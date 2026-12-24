@@ -33,6 +33,9 @@ export interface BarnTreeGame {
     tight: boolean, force: number, length: number, stow(): unknown };
 }
 
+/** The scrap bin as the console works it (workshop/scrapBin.ts). */
+interface ScrapBinDebug { describe(): string, sync(): void, debugOld(where: 'bench' | 'bin' | 'clear'): string }
+
 type BarnBranches = { generator: GroupNode, lying: GroupNode, boosterPack: GroupNode, spares: GroupNode, photos: GroupNode, towRope: GroupNode };
 
 export function barnBranches({ g }: Pick<TreeContext<BarnTreeGame>, 'g'>): BarnBranches {
@@ -71,4 +74,22 @@ export function barnBranches({ g }: Pick<TreeContext<BarnTreeGame>, 'g'>): BarnB
   }), 'the tow rope on the utility quads');
 
   return { generator, lying, boosterPack, spares, photos, towRope };
+}
+
+/** The game as the scrap bin's branch reads it. */
+export interface ScrapTreeGame {
+  bench: { old: { params: { benchShown: number, binShown: number } }, scrap?: ScrapBinDebug | null };
+}
+
+/** The scrap bin by the workbench and the old parts (#2190), under farm (the top level takes nothing new, tests/consoleTopLevel.test.js). */
+export function scrapBinBranch(g: ScrapTreeGame): GroupNode {
+  const scrap = (): ScrapBinDebug => needs(g.bench.scrap, 'the scrap bin');
+  return group(() => ({
+    now: text(() => scrap().describe(), 'where the scrap bin stands, and the old parts on the bench, in your hands, in your pocket and in the bin'),
+    benchShown: num(() => g.bench.old.params.benchShown, (v) => ((g.bench.old.params.benchShown = Math.round(v)), scrap().sync()), 1, 6, '', 'old parts lying on the bench at once'),
+    binShown: num(() => g.bench.old.params.binShown, (v) => ((g.bench.old.params.binShown = Math.round(v)), scrap().sync()), 1, 6, '', 'old parts showing on top of the bin\'s scrap'),
+    lay: flag(() => false, (v) => v && scrap().debugOld('bench'), 'set to true: lay an old plug on the bench, as a plug change does'),
+    throw: flag(() => false, (v) => v && scrap().debugOld('bin'), 'set to true: throw an old plug in the bin'),
+    clear: flag(() => false, (v) => v && scrap().debugOld('clear'), 'set to true: take every old part away'),
+  }), 'the scrap bin by the workbench and the old parts (#2190)');
 }

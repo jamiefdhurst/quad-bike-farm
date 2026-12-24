@@ -10,7 +10,7 @@ import { buildScrapBin, binSpots, lyingLift } from './scrapBinModel.ts';
 import { MOST_SHOWN, oldName, type OldParts } from './oldParts.ts';
 import { holdInView } from '../items/heldView.ts';
 import type { PartShelf } from './partModels.ts';
-import type { PartReading } from './heldPart.ts';
+import { PART_READINGS, type PartReading } from './heldPart.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
 
 /** A place in the barn as the layout resolves it, in the world. */
@@ -233,6 +233,26 @@ export class ScrapBin {
   jobsOwn(): boolean {
     const last = this.bench.old.onBench.at(-1);
     return !!last && this.bench.laid === last.part;
+  }
+
+  /**
+   * For the panel, the console and the scene: `where` 'bench' lays an old plug on the bench as a plug change would, 'bin' throws one in, and
+   * 'clear' takes every old part away. The plug's reading goes round them in turn, so each looks different.
+   */
+  debugOld(where: 'bench' | 'bin' | 'clear'): string {
+    const old = this.bench.old;
+    if (where === 'clear') old.clear();
+    else {
+      const kinds = PART_READINGS.plug ?? ['oily'];
+      const reading = { part: 'plug', kind: kinds[(old.binned + old.bench.length) % kinds.length], gap: 0.7 };
+      if (where === 'bench') old.lay(reading);
+      else {
+        old.pocketIt(reading);
+        old.throwIn(true);
+      }
+    }
+    this.sync();
+    return old.describe();
   }
 
   /** For the panel and the console: where the bin stands and where the old parts are. */

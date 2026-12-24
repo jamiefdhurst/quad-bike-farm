@@ -489,6 +489,12 @@ export function buildGirlsTab(d: GirlsPanel): void {
     toast(u ? g.keyBoard.debugPut(u.id, 'grass') : 'There is no farm vehicle with a key');
   });
   button(shop, 'Hang every key back on the key board', () => toast(g.keyBoard.debugHangAll()));
+  show(shop, 'the scrap bin and the old parts', () => needs(g.bench.scrap, 'the scrap bin').describe()); // #2190
+  slider(shop, 'old parts shown on the bench', () => g.bench.old.params.benchShown, (v) => ((g.bench.old.params.benchShown = v), g.bench.scrap?.sync()), 1, 6, 1);
+  slider(shop, 'old parts shown in the bin', () => g.bench.old.params.binShown, (v) => ((g.bench.old.params.binShown = v), g.bench.scrap?.sync()), 1, 6, 1);
+  button(shop, 'Lay an old plug on the bench', () => toast(needs(g.bench.scrap, 'the scrap bin').debugOld('bench')));
+  button(shop, 'Throw an old plug in the scrap bin', () => toast(needs(g.bench.scrap, 'the scrap bin').debugOld('bin')));
+  button(shop, 'Take every old part away', () => toast(needs(g.bench.scrap, 'the scrap bin').debugOld('clear')));
   show(shop, 'the tools', () => g.toolBoard.describe());
   button(shop, 'Leave the 13 mm spanner lying 2 m ahead of you', () => toast(g.toolBoard.debugPut('spanner13', 'here')));
   button(shop, 'Put every tool back where it lives', () => toast(g.toolBoard.debugPut('all')));

@@ -55,6 +55,15 @@ export class OldParts {
     this.version++;
   }
 
+  /** Every old part gone: off the bench, out of your hands and pocket, and the bin down to its own scrap (the panel's). */
+  clear(): void {
+    this.bench = [];
+    this.pocket = [];
+    this.bin = [];
+    this.inHand = null;
+    this.version++;
+  }
+
   /** In the yard, where there is no bench: in your pocket. */
   pocketIt(reading: PartReading): void {
     this.pocket.push(reading);
