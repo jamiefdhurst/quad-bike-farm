@@ -4,16 +4,16 @@
 // collider for whatever you could ride into. Places are `layout.farmstead.yard` (layout.js `yardKitLayout`); the painted ground is yardGround.ts.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { weedModels, weedMaterial } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
+import { streamFor, skipDraws } from './propStreams.ts';
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { spareBaleSpike, spikeMaterials } from './kits/baleSpike.ts';
 import { timberTexture } from './kits/timber.ts';
-import { tiledInstances } from './tiledInstances.ts';
 import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
 import { concreteTexture } from './kits/concrete.ts';
-import { streamFor } from './propStreams.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
@@ -83,33 +83,6 @@ export function strawTexture(random: Random): THREE.CanvasTexture {
       ctx.moveTo(x, y);
       ctx.lineTo(x + Math.cos(a) * (14 + random() * 30), y + Math.sin(a) * 14);
       ctx.stroke();
-    }
-  });
-}
-
-/** A nettle clump on a transparent card: serrated leaves up a stem, dark green. */
-export function nettleTexture(random: Random): THREE.CanvasTexture {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    for (let s = 0; s < 4; s++) {
-      const x0 = 22 + s * 28 + random() * 8;
-      ctx.strokeStyle = 'rgb(54,86,38)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x0, h);
-      ctx.lineTo(x0 + (random() - 0.5) * 14, 14 + random() * 20);
-      ctx.stroke();
-      for (let k = 0; k < 5; k++) {
-        const y = h - 18 - k * 20 - random() * 6;
-        for (const side of [-1, 1]) {
-          ctx.fillStyle = `rgb(${40 + random() * 22},${88 + random() * 36},${30 + random() * 18})`;
-          ctx.beginPath();
-          ctx.moveTo(x0, y);
-          for (let t = 0; t <= 6; t++) ctx.lineTo(x0 + side * (4 + t * 3.4), y - 6 + (t % 2 ? 3 : -3) - t * 1.2);
-          for (let t = 6; t >= 0; t--) ctx.lineTo(x0 + side * (4 + t * 3.4), y + 6 + (t % 2 ? -3 : 3) - t * 1.2);
-          ctx.fill();
-        }
-      }
     }
   });
 }
@@ -730,17 +703,35 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
 // Where the gate posts and the weeds stand are worked out in yardPlaces.ts (#1227), with the rest of the yard's places; here too for the kit's list.
 export { gatePosts, weedSpots };
 
-/** Nettles and weeds as crossed cards, instanced by tile, at `weedSpots` (whose patches the placement list reads). */
+/** The numbers the yard's own nettle card drew before its weeds came from the nature kit (#1422), still drawn so every weed and everything after stands where it stood. */
+const OLD_CARD_DRAWS = 152;
+/** The share of the yard's weeds of each kind, the rest thistles: nettles thick at the walls' feet, docks and grass among them. */
+const YARD_WEEDS = { nettle: 0.5, dock: 0.25, grass: 0.18 };
+
+/**
+ * The yard's weeds at `weedSpots` (whose patches the placement list reads): nettles, docks, grass tufts and the odd thistle from the nature kit (#1422),
+ * each kind instanced by tile, every one where the old crossed card stood, at its size and turned its way.
+ */
 function nettles({ layout, heights, random, drawDistance }: Pick<BuildContext, 'layout' | 'heights' | 'random'> & { drawDistance?: DrawDistance | null }): THREE.Group {
-  const material = new THREE.MeshStandardMaterial({ map: nettleTexture(random), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 });
-  const card = mergeGeometries([new THREE.PlaneGeometry(0.45, 0.45).translate(0, 0.22, 0), new THREE.PlaneGeometry(0.45, 0.45).rotateY(Math.PI / 2).translate(0, 0.22, 0)]);
+  skipDraws(random, OLD_CARD_DRAWS);
+  const kindOf = streamFor('yardWeedKinds');
+  const lists: Record<'nettle' | 'dock' | 'grass' | 'thistle', THREE.Matrix4[]> = { nettle: [], dock: [], grass: [], thistle: [] };
   const up = new THREE.Vector3(0, 1, 0);
-  const matrices = weedSpots(layout, random).map((p) => {
+  for (const p of weedSpots(layout, random)) {
     const s = 0.5 + random() * 0.8;
-    return new THREE.Matrix4().compose(new THREE.Vector3(p.x, heights.heightAt(p.x, p.z) - 0.02, p.z), new THREE.Quaternion().setFromAxisAngle(up, random() * 3.14), new THREE.Vector3(s, s, s));
-  });
-  const group = tiledInstances(card, material, matrices, { name: 'yardWeeds' });
-  return drawDistance ? drawDistance.add(group, 'coverDistance') : group;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(p.x, heights.heightAt(p.x, p.z) - 0.02, p.z), new THREE.Quaternion().setFromAxisAngle(up, random() * 3.14), new THREE.Vector3(s, s, s));
+    const k = kindOf();
+    lists[k < YARD_WEEDS.nettle ? 'nettle' : k < YARD_WEEDS.nettle + YARD_WEEDS.dock ? 'dock' : k < YARD_WEEDS.nettle + YARD_WEEDS.dock + YARD_WEEDS.grass ? 'grass' : 'thistle'].push(m);
+  }
+  const group = new THREE.Group();
+  group.name = 'yardWeeds';
+  for (const [kind, geometry] of weedModels(streamFor('yardWeedModels'), ['nettle', 'dock', 'grass', 'thistle'], { scale: 0.65 })) {
+    if (!lists[kind].length) continue;
+    // Each kind's tiles go to the draw distance on their own: it reads the bounds of each child of what it is given, and this group's are groups.
+    const tiles = placeInNumbers({ geometry, material: weedMaterial(kind) }, lists[kind], { name: `yardWeeds-${kind}` });
+    group.add(drawDistance ? drawDistance.add(tiles, 'coverDistance') : tiles);
+  }
+  return group;
 }
 
 // The stackyard -------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -855,7 +846,6 @@ export const KIT: Kit = {
     { name: 'ironTexture', about: 'Black wrought iron, hammered and pitted, with a brown rust bloom', takes: 'random', sample: () => texturePanel(ironTexture(sampleRandom())) },
     { name: 'rubberTexture', about: 'Worn black rubber for tyres and hose', takes: 'random', sample: () => texturePanel(rubberTexture(sampleRandom())) },
     { name: 'strawTexture', about: 'Straw stalks for bales and loose straw', takes: 'random', sample: () => texturePanel(strawTexture(sampleRandom())) },
-    { name: 'nettleTexture', about: 'A clump of nettles on a transparent card', takes: 'random', sample: () => texturePanel(nettleTexture(sampleRandom())) },
     {
       name: 'buildYardGates', about: 'The posts of the steel field gates at the yard\'s ways out, stone or timber with their hinge pins; set down at its middle on the real farm\'s ground',
       takes: '{ scene, layout, heights, fixedBox, random }', sample: () => sampleYard(buildYardGates),

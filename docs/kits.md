@@ -153,6 +153,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 1 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim | random |  |  | 1 | 72 | 1 | 1 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 3 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
@@ -173,7 +174,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 18 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 19 |
 
 ### Stone
 
@@ -263,7 +264,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 39 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 38 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 46 |
 
@@ -315,9 +316,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `ironTexture` | Black wrought iron, hammered and pitted, with a brown rust bloom | random |  |  | 1 | 2 | 1 | 2 |
 | `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 0 |
 | `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 1 |
-| `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
 | `buildYardGates` | The posts of the steel field gates at the yard's ways out, stone or timber with their hinge pins; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 504 | 4 | 1 |
-| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 23 | 27,888 | 17 | 1 |
+| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 39 | 30,980 | 17 | 1 |
 | `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 8 | 4,796 | 8 | 1 |
 
 ### The dairy farm

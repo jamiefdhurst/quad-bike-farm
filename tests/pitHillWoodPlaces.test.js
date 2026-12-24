@@ -13,7 +13,8 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { hedgeReach } from './helpers/hedgeModels.js';
 import { builtColliders, buildOne, heights, fields as helperFields } from './helpers/pitHillWood.js';
 import { pitSiteDeal, PIT_DRAWS, RELIC_GROWTH_DRAWS, FENCE_STRANDS, EXCAVATOR_BOXES } from '../src/world/pitPlaces.ts';
-import { vergeMakers } from '../src/world/laneVerge.ts';
+import { OLD_VERGE_DRAWS } from '../src/world/laneVerge.ts';
+import { skipDraws as skip } from '../src/world/propStreams.ts';
 import { tussockModel, reedModel, rushModel, sedgeModel, birchModel } from '../src/world/kits/nature.ts';
 import { timberTexture } from '../src/world/kits/timber.ts';
 import { rustTexture } from '../src/world/quarryTextures.ts';
@@ -130,7 +131,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' places (#1229)", 
 
   it("skips the draws buildPitGrowth's plants take before the relics' weeds, by RELIC_GROWTH_DRAWS", () => {
     const grow = counted(streamFor('pitRelicGrowth'));
-    vergeMakers(grow);
+    skip(grow, OLD_VERGE_DRAWS); // the verge's plants' draws, still taken where the pit's weeds came from the kit (#1422)
     tussockModel(grow, { height: 0.42, blades: 26 });
     reedModel(grow, { height: 1.55, blades: 14, seeds: 0.5, dead: 2 });
     rushModel(grow);

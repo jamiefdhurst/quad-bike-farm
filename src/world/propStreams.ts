@@ -17,3 +17,8 @@ export function streamFor(name: string): () => number {
   for (let i = 0; i < name.length; i++) h = Math.imul(h ^ name.charCodeAt(i), 16777619);
   return seeded(((1234 + (h >>> 0)) % 2147483646) + 1);
 }
+
+/** Draws `n` numbers from `random` and drops them: where a builder no longer draws something itself, so all it places after stands where it stood (#1422). */
+export function skipDraws(random: () => number, n: number): void {
+  for (let i = 0; i < n; i++) random();
+}

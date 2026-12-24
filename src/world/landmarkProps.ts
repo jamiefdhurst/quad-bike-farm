@@ -8,6 +8,9 @@
 // crown or its water, which goes in the scene on its own and is drawn like the farm's other trees, so a tree stays in sight from the gate.
 
 import * as THREE from 'three';
+import { weedModels, weedMaterial } from './kits/nature.ts';
+import { placeInNumbers } from './kits/inNumbers.ts';
+import { streamFor, skipDraws } from './propStreams.ts';
 import { frostReeds } from './waterIceView.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { enableShadows } from './assets.ts';
@@ -15,7 +18,6 @@ import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
 import { leafCrown, treeLeafMaterial, twigSprays, type Twig } from './kits/nature.ts';
-import { streamFor } from './propStreams.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -886,8 +888,8 @@ export function buildGateposts(c: LandmarkContext, spot: LandmarkSpot): THREE.Gr
   local.add(mesh(mergeGeometries(stumps), std(texturesOf(c).bark.oak), 'hedgeStumps'));
   group.add(groundDisc(heights, local.position, 3.2, 2.0, texturesOf(c).earth, { segs: 20 }));
   // Nettles and long grass at the feet of the posts.
-  const nettles = frondGeometry(random, 6, 0.75, 0.05, 0.18);
-  const mats: THREE.Matrix4[] = [];
+  skipDraws(random, 18); // what the old nettles' fronds drew before they came from the kit (#1422), so all after stands where it stood
+  const mats: Record<'nettle' | 'grass', THREE.Matrix4[]> = { nettle: [], grass: [] };
   for (const sx of [-half, half]) {
     for (let i = 0; i < 6; i++) {
       const a = random() * TAU;
@@ -895,13 +897,20 @@ export function buildGateposts(c: LandmarkContext, spot: LandmarkSpot): THREE.Gr
       const lz = Math.sin(a) * (0.3 + random() * 0.5);
       const wx = x + lx * Math.cos(spot.yaw ?? 0) + lz * Math.sin(spot.yaw ?? 0);
       const wz = z - lx * Math.sin(spot.yaw ?? 0) + lz * Math.cos(spot.yaw ?? 0);
-      mats.push(matrixAt(wx, heights.heightAt(wx, wz) - 0.03, wz, random() * TAU, 0.8 + random() * 0.6));
+      mats[i % 3 === 2 ? 'grass' : 'nettle'].push(matrixAt(wx, heights.heightAt(wx, wz) - 0.03, wz, random() * TAU, 0.8 + random() * 0.6));
     }
   }
-  const nettleMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  group.add(tiledInstances(nettles, nettleMat, mats, { name: 'gatepostNettles' }));
+  group.add(weedGroup('gatepostNettles', weedModels(streamFor('gatepostWeeds'), ['nettle', 'grass']), mats));
   finish(group);
   return group;
+}
+
+/** A landmark's weeds from the nature kit (#1422): a group named `name` with each kind's `mats` instanced by tile. */
+function weedGroup<K extends 'nettle' | 'grass'>(name: string, models: Array<[K, THREE.BufferGeometry]>, mats: Record<K, THREE.Matrix4[]>): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+  for (const [kind, geometry] of models) if (mats[kind].length) g.add(placeInNumbers({ geometry, material: weedMaterial(kind) }, mats[kind], { name: `${name}-${kind}` }));
+  return g;
 }
 
 // ---- The cast-iron roller ----
@@ -949,17 +958,17 @@ export function buildRoller(c: LandmarkContext, spot: LandmarkSpot): THREE.Group
   bars.push(worldBox(0.2, 0.025, 0.14, 0.3).translate(0, 1.15, 0.78)); // its bracket, the seat long gone
   local.add(mesh(mergeGeometries(bars), iron, 'rollerFrame'));
   // Grass and nettles grown up round the drums, thick on the sunk one's side.
-  const clumps = frondGeometry(random, 7, 0.7, 0.045, 0.2);
-  const mats: THREE.Matrix4[] = [];
+  skipDraws(random, 21); // what the old clumps' fronds drew before they came from the kit (#1422), so all after stands where it stood
+  const mats: Record<'nettle' | 'grass', THREE.Matrix4[]> = { nettle: [], grass: [] };
   for (let i = 0; i < 9; i++) {
     const a = random() * TAU;
     const lx = Math.cos(a) * (0.5 + random() * 0.9);
     const lz = Math.sin(a) * (0.4 + random() * 1.4) + 0.3;
     const wx = x + lx * Math.cos(yaw) + lz * Math.sin(yaw);
     const wz = z - lx * Math.sin(yaw) + lz * Math.cos(yaw);
-    mats.push(matrixAt(wx, heights.heightAt(wx, wz) - 0.03, wz, random() * TAU, 0.8 + random() * 0.7));
+    mats[i % 2 ? 'nettle' : 'grass'].push(matrixAt(wx, heights.heightAt(wx, wz) - 0.03, wz, random() * TAU, 0.8 + random() * 0.7));
   }
-  group.add(tiledInstances(clumps, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), mats, { name: 'rollerGrass' }));
+  group.add(weedGroup('rollerGrass', weedModels(streamFor('rollerWeeds'), ['grass', 'nettle']), mats));
   const y = heights.heightAt(x, z);
   c.fixedBox(x, y + 0.5, z, ROLLER_BOX.hx, 0.5, ROLLER_BOX.hz, yaw); // as the placement list has it (fieldLandmarks.ts `landmarkFittings`)
   finish(group);
