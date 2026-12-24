@@ -217,3 +217,9 @@ describe('the sounds new to #2230', () => {
     }
   });
 });
+
+describe('the FAQ (#2230)', () => {
+  it('says a pour sounds of what is poured', () => {
+    expect(readSource('src/faq/sections/basics.ts')).toContain('a pour sounds of what is poured');
+  });
+});
