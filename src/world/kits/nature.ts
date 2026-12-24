@@ -1078,14 +1078,16 @@ export function dockModel(random: Random, { height = 0.9, red = 0, cards = false
     parts.push(strip({ yaw, len: 0.38 + random() * 0.14, width: 0.19 + random() * 0.04, lean: 0.6 + random() * 0.35, droop: 0.35, segs: 3, col: 'dock', taper: 0, shade }));
   }
   const h = height * (0.8 + random() * 0.4);
-  const stem = new THREE.CylinderGeometry(0.008, 0.016, h, 5, 1, cards);
+  const stem = new THREE.CylinderGeometry(cards ? 0.005 : 0.008, cards ? 0.01 : 0.016, h, 5, 1, cards);
   stem.translate(0, h / 2, 0);
   parts.push(coloured(stem, '#6a4a2c'));
   if (cards) {
-    for (let y = h * 0.45; y < h; y += 0.06) {
-      for (let k = 0; k < 3; k++) {
-        const rust = ['#8a4a26', '#7a3e20', '#9b5a2e'][Math.floor(random() * 3)] ?? '#8a4a26';
-        parts.push(coloured(strip({ y, yaw: (k / 3) * TAU + random(), len: 0.045, width: 0.035, lean: 0.9, droop: 0.3, segs: 1, col: 'white', taper: 0.5 }), rust));
+    for (let y = h * 0.4; y < h; y += 0.045) { // short branches held up off the stem, crowded with seeds, more of them higher up
+      const up = (y - h * 0.4) / (h * 0.6);
+      for (let k = 0; k < 2 + Math.round(up * 2); k++) {
+        const rust = ['#8a3a1e', '#7a3018', '#a0522d', '#6e2c16'][Math.floor(random() * 4)] ?? '#8a3a1e';
+        const len = 0.05 + random() * 0.06 * (1 - up * 0.5);
+        parts.push(coloured(strip({ y, yaw: random() * TAU, len, width: 0.026, lean: 0.35 + random() * 0.4, droop: 0.1, segs: 1, col: 'white', taper: 0.35 }), rust));
       }
     }
     return merge(parts);
@@ -1110,15 +1112,15 @@ export const WEED_KINDS: readonly WeedKind[] = ['nettle', 'dock', 'grass', 'this
  * `nodes` pairs of opposite, toothed, pointed leaves all the way up, each pair at right angles to the one below, the lower ones broad and held out and
  * the top ones smaller and drooping, and a tuft of young leaves at the tip.
  */
-export function nettleModel(random: Random, { height = 0.8, stems = 6, nodes = 6 }: { height?: number, stems?: number, nodes?: number } = {}): THREE.BufferGeometry {
+export function nettleModel(random: Random, { height = 0.8, stems = 6, nodes = 7 }: { height?: number, stems?: number, nodes?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const up = new THREE.Vector3(0, 1, 0);
   const leaf = height / 0.8; // the leaves' size goes with the clump's
   for (let s = 0; s < stems; s++) {
     const at = random() * TAU;
-    const r = 0.02 + random() * 0.08;
-    const h = height * (0.7 + random() * 0.4);
-    const lean = 0.04 + random() * 0.12;
+    const r = 0.01 + random() * 0.05;
+    const h = height * (0.6 + random() * 0.4);
+    const lean = 0.04 + random() * 0.1;
     const turn = random() * TAU;
     const foot = new THREE.Vector3(Math.cos(at) * r, -0.02, Math.sin(at) * r);
     const top = foot.clone().add(new THREE.Vector3(Math.cos(at) * lean * h, h, Math.sin(at) * lean * h));
@@ -1127,18 +1129,18 @@ export function nettleModel(random: Random, { height = 0.8, stems = 6, nodes = 6
     stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, axis.clone().normalize())).translate(foot.x, foot.y, foot.z);
     parts.push(coloured(stem, random() < 0.5 ? '#4a5a2a' : '#54452c')); // some stems purplish
     for (let n = 0; n < nodes; n++) {
-      const f = (n + 1) / (nodes + 0.7);
+      const f = Math.sqrt((n + 0.6) / (nodes + 0.2)); // the pairs closer together the higher they are, as a nettle's are
       const p = foot.clone().lerp(top, f);
       const size = 0.14 * leaf * (1 - f * 0.55);
       const yaw = turn + (n % 2) * (Math.PI / 2) + (random() - 0.5) * 0.35;
       for (const side of [0, Math.PI]) {
         const g = 0.82 + random() * 0.18;
         const shade = new THREE.Color(g, g, g * 0.95);
-        parts.push(strip({ x: p.x, y: p.y, z: p.z, yaw: yaw + side, len: size, width: size * 0.62, lean: 0.95 + f * 0.45 + random() * 0.2, droop: 0.2 + f * 0.65, segs: f < 0.45 ? 2 : 1, col: 'nettle', taper: 0, shade }));
+        parts.push(strip({ x: p.x, y: p.y, z: p.z, yaw: yaw + side, len: size, width: size * 0.62, lean: 0.95 + f * f * 0.75 + random() * 0.2, droop: 0.2 + f * f * 1.1, segs: f < 0.6 ? 2 : 1, col: 'nettle', taper: 0, shade }));
       }
     }
     for (let k = 0; k < 3; k++) {
-      parts.push(strip({ x: top.x, y: top.y - 0.01, z: top.z, yaw: turn + (k / 3) * TAU, len: 0.045 * leaf, width: 0.03 * leaf, lean: 0.45, droop: 0.9, segs: 1, col: 'nettle', taper: 0 }));
+      parts.push(strip({ x: top.x, y: top.y - 0.01, z: top.z, yaw: turn + (k / 3) * TAU, len: 0.05 * leaf, width: 0.032 * leaf, lean: 1.2, droop: 1.3, segs: 2, col: 'nettle', taper: 0 })); // the young leaves at the tip, hanging
     }
   }
   return merge(parts);
@@ -1158,11 +1160,12 @@ export function parsleyModel(random: Random, { height = 0.95 }: { height?: numbe
     const yaw = random() * TAU;
     const lean = 0.04 + random() * 0.14;
     const h = height * (0.85 + random() * 0.25);
-    for (const t of [0, Math.PI / 2]) parts.push(strip({ yaw: yaw + t, len: h, width: 0.012, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0.3, shade: '#5b8a3c' }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
+    for (const y of [h * 0.35, h * 0.6]) parts.push(strip({ y, yaw: yaw + random() * TAU, len: 0.16 * (1.2 - y / h), width: 0.1, lean: 0.9, droop: 0.5, segs: 2, col: 'parsley', taper: 0 }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
+    for (const t of [0, Math.PI / 2]) parts.push(strip({ yaw: yaw + t, len: h - 0.03, width: 0.012, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0.3, shade: '#5b8a3c' }).rotateZ(Math.cos(yaw) * lean).rotateX(-Math.sin(yaw) * lean));
     const top = new THREE.Vector3(0, h, 0).applyEuler(new THREE.Euler(-Math.sin(yaw) * lean, 0, Math.cos(yaw) * lean));
     const r = 0.08 + random() * 0.04; // the head's umbels spread a hand and more across
     const a = random() * TAU;
-    parts.push(strip({ x: top.x - Math.cos(a) * r, y: top.y - 0.01, z: top.z - Math.sin(a) * r, yaw: a, len: 2 * r, width: 2 * r, lean: 1.3, droop: 0.35, segs: 2, col: 'umbel', taper: 0 }));
+    parts.push(strip({ x: top.x - Math.cos(a) * r, y: top.y - 0.03, z: top.z - Math.sin(a) * r, yaw: a, len: 2 * r, width: 2 * r, lean: 1.0, droop: 0.65, segs: 3, col: 'umbel', taper: 0 }));
   }
   return merge(parts);
 }
