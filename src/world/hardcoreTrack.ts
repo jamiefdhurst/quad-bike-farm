@@ -68,9 +68,10 @@ const WATER_LIFT = 0.05;
 /**
  * A pothole's water (#1447): a ribbon down the outline its paint is drawn round (`potholeDabs`), a little narrower than its mud, draped over the
  * ground just above the hardcore, in the farm's puddle water so it takes the sky and freezes like the rest. Its UVs run 0 to 1 along and across
- * it, for the ice's cracks. `dabs` are another outline's (the drive's potholes', tarmacTracks.ts `ellipseDabs`, #1471).
+ * it, for the ice's cracks.
  */
-export function potholeWater(h: { x: number, z: number, r: number, tilt: number }, heightAt: (x: number, z: number) => number, dabs = potholeDabs(h)): PotholeWater | null {
+export function potholeWater(h: { x: number, z: number, r: number, tilt: number }, heightAt: (x: number, z: number) => number): PotholeWater | null {
+  const dabs = potholeDabs(h);
   if (dabs.length < 2) return null;
   const tx = Math.cos(h.tilt);
   const tz = Math.sin(h.tilt);

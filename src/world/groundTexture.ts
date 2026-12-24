@@ -1890,8 +1890,8 @@ export type HandLaid<Q> = Q & { corners: XZ[], outline: XZ[] };
 /**
  * A square of repair as it was laid by hand (#1471): turned a few degrees off the road's line (the `i`th of every 35 from the 17th cut across it at
  * 26 to 43), each corner pushed a little off square, the corners rounded, and drawn in about its middle if a corner would reach past the tarmac's
- * edge (`across` is how far its middle is from the road's); about one in three is a pothole filled by hand instead, a lumpy round. Its shape comes from where it lies, not the random stream, so everything the stream deals
- * after it is where it was.
+ * edge (`across` is how far its middle is from the road's); about one in three is a pothole filled by hand instead, a lumpy round. Its shape comes
+ * from where it lies, not the random stream, so everything the stream deals after it is where it was.
  */
 export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i: number, halfWidth: number, across: number): HandLaid<Q> {
   const hp = (n: number): number => {

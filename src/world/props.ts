@@ -42,7 +42,7 @@ import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
-import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.ts';
+import { buildRoadMesh, grassStripTexture } from './roadMesh.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
@@ -152,7 +152,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
   const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
-  const tarmacTracks = run('buildTarmacTracks', () => buildTarmacTracks(c)); // the drive's and her track's tarmac, the drive's seams, straw and potholes' water (#1471)
+  run('buildTarmacTracks', () => buildTarmacTracks(c)); // the tarmac of the drive, her track and farmTrack, with the drive's seams, straw and potholes (#1471)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
@@ -160,7 +160,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildTrees', () => buildTrees(c));
   run('buildDistantTrees', () => buildDistantTrees(c));
   c.later.push({ name: 'grass', build: () => run('buildGrass', () => buildGrass(c)) }, { name: 'stubble', build: () => run('buildStubble', () => buildStubble(c)) });
-  const puddles = [...run('buildPuddles', () => buildPuddles(c)), ...hardcore.water, ...tarmacTracks.water]; // the potholes' after the track's, in the ice's order (world.ts)
+  const puddles = [...run('buildPuddles', () => buildPuddles(c)), ...hardcore.water]; // the potholes' after the track's, in the ice's order (world.ts)
   run('buildBogs', () => buildBogs(c));
   const hillProps = ctx.fields.hill ? run('buildHill', () => buildHill(c)) : null;
   if (ctx.fields.woods) run('buildWoods', () => buildWoods(c));
@@ -169,7 +169,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
   const isSwap = (s: unknown): s is HedgeSwap => s instanceof HedgeSwap;
-  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, potholes: [...hardcore.potholes, ...tarmacTracks.potholes], yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
+  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, potholes: hardcore.potholes, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
 }
 
 function buildBarn(c: BuildContext): ReturnType<typeof buildBarnShed> {
@@ -527,7 +527,7 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */
 export function laneTexture(): HTMLCanvasElement {
-  return roadTexture();
+  return tarmacTexture(null, 'lane').image;
 }
 
 /** Whether (x, z) is on the concrete yard `slab` (a rectangle), if the farm has one. */

@@ -25,13 +25,13 @@ const offAxis = (a, b) => {
 };
 
 describe('the drive\'s repairs, laid by hand (#1471)', () => {
-  it('gives every patch at least one edge off the drive\'s axis, and one or two cut right across at an angle', () => {
+  it('gives every patch at least one edge off the drive\'s axis, and one or two of those laid cut right across at an angle', () => {
     expect(plan.patches).toHaveLength(DRIVE_PLAN.patches);
     let angled = 0;
     for (const q of plan.patches) {
       const edges = q.corners.map((p, i) => offAxis(p, q.corners[(i + 1) % 4]));
       expect(Math.max(...edges), `the patch at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBeGreaterThan(2);
-      if (Math.min(...edges) > 20) angled++;
+      if (Math.min(...edges) > 20 && !q.over) angled++;
     }
     expect(angled).toBeGreaterThanOrEqual(1);
     expect(angled).toBeLessThanOrEqual(2);
@@ -88,7 +88,7 @@ describe('the tarmac laid over the drive and her track (#1471)', () => {
     expect(tarmacTexture(createRandom(4), 'drive').image.width).toBe(1024);
   });
 
-  it('lays it along the drive and her track, with water in each of the drive\'s potholes for the ice', () => {
+  it('lays it along the drive and her track, and each of the drive\'s potholes as the paint has it, ungrained', () => {
     const scene = new THREE.Scene();
     const heights = { heightAt: () => 0 };
     const built = buildTarmacTracks({ scene, roads: net, heights, drawDistance: new DrawDistance({}), layout: LAYOUT, fields });
@@ -98,7 +98,8 @@ describe('the tarmac laid over the drive and her track (#1471)', () => {
     const covers = (road) => strips.some((m) => { const t = m.userData.tile; return road.samples.some((p) => p.x >= t.minX && p.x <= t.maxX && p.z >= t.minZ && p.z <= t.maxZ); });
     expect(covers(drive)).toBe(true);
     expect(covers(her)).toBe(true);
-    expect(built.potholes.map((h) => [h.x, h.z])).toEqual(DRIVE_PLAN.potholes.map(([x, z]) => fromPlan([x, z])));
-    expect(built.water).toHaveLength(DRIVE_PLAN.potholes.length);
+    const holes = tarmacMarks(drive, plan).filter((m) => m.texture === 0);
+    expect(holes.map((m) => [m.tris[0], m.tris[1]])).toEqual(DRIVE_PLAN.potholes.map(([x, z]) => fromPlan([x, z])));
+    for (const m of holes) expect(m.shade).toEqual([1, 1, 1]);
   });
 });
