@@ -1210,7 +1210,7 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
         const t = (y - from) / (to - from);
         const bead = poolRows.reduce((s, p) => s + Math.exp(-(((y - p + 4) / 9) ** 2)), 0); // where it sat on a hoop's top and spread along it
         const half = (w / 2) * (wide + (narrow - wide) * t ** 0.8) * (1 + 0.35 * bead / (wide + (narrow - wide) * t ** 0.8)) * (1 + 0.04 * Math.sin(y * 0.21));
-        row(x0 + 0.6 * Math.sin(y * 0.05), y, half, Math.min(1, 0.85 + 0.25 * bead));
+        row(x0 + 2.5 * Math.sin(y * 0.031) + 1.2 * Math.sin(y * 0.083 + 1), y, half, Math.min(1, 0.85 + 0.25 * bead)); // wavering a little as it runs
       }
       const drop = (w / 2) * narrow * 1.5; // the drop where it stopped, rounded
       const g = ctx.createRadialGradient(x0, to, 0, x0, to, drop);

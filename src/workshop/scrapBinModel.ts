@@ -150,7 +150,7 @@ function oldPlug(white: THREE.Material, steel: THREE.Material): THREE.Group {
 function scrapBed(random: () => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'scrapBed';
-  const inner = SCRAP_BIN.r - SCRAP_BIN.wall - 0.002;
+  const inner = SCRAP_BIN.r - SCRAP_BIN.wall - 0.0004; // hard against the inside wall, so no sliver of the paint shows round its edge
   const floor = new THREE.CircleGeometry(inner, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2);
   const p = floor.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
@@ -178,7 +178,7 @@ function scrapBed(random: () => number): THREE.Group {
     g.add(bit);
   }
   // The bent bracket: a strip of painted angle bent at about 120 degrees, its holes' bolts long gone.
-  const paint = workshopMaterial('paint', { colour: '#5a646c', chips: 0.8, oil: 0.5, dust: 0.3 });
+  const paint = workshopMaterial('paint', { colour: '#7a2a1e', chips: 0.8, oil: 0.5, dust: 0.3 }); // red, off a machine, so it stands apart from the steel
   const bracket = new THREE.Group();
   const legA = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.004, 0.026), paint);
   legA.position.x = 0.05;
@@ -211,7 +211,7 @@ function scrapBed(random: () => number): THREE.Group {
   hose.rotation.set(0.12, 0.4, -0.08);
   g.add(hose);
   // The torn gasket: a flat fibre ring with a piece gone, lying on the hose's edge.
-  const gasket = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.047, 28, 1, 0.4, Math.PI * 2 - 1.1).rotateX(-Math.PI / 2), workshopMaterial('paint', { colour: '#8a6a40', chips: 0.1, oil: 0.7 }));
+  const gasket = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.047, 28, 1, 0.4, Math.PI * 2 - 1.1).rotateX(-Math.PI / 2), workshopMaterial('paint', { colour: '#5e4a30', chips: 0.1, oil: 0.9 })); // fibre soaked dark with oil
   gasket.position.set(-0.055, SCRAP_BIN.bed + 0.03, 0.055);
   gasket.rotation.set(-0.15, 0.3, 0.12);
   g.add(gasket);
@@ -364,8 +364,8 @@ export function buildScrapBin(): THREE.Group {
   const outside = new THREE.Mesh(wallGeometry(r, () => 0, 45, false, 96, CUT.out), paint); // a centimetre a row, fine enough for the dents to shade
   outside.name = 'drum';
   const insideGeo = wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true, 72, CUT.in);
-  scaleUVs(insideGeo, 3, 3); // the rust's blotches at a few centimetres, not one tile round the whole drum
-  const inside = new THREE.Mesh(insideGeo, paletteMaterial('rust', { colour: '#a0968c' }));
+  scaleUVs(insideGeo, 3.8, 1.8); // the kit's quarter-metre tile, as it is laid on everywhere
+  const inside = new THREE.Mesh(insideGeo, workshopMaterial('steel', { chips: 0, oil: 0.9, dust: 0.3 })); // dark oily steel, no tiled rust blocks
   inside.name = 'drumInside';
   // The cut: a bright band either side of the edge where the snips went, carrying on from the wall's top, and the edge itself.
   const cutOut = new THREE.Mesh(wallGeometry(r, (t) => rimHeight(t) - CUT.out, 1, false, 96), bright);
