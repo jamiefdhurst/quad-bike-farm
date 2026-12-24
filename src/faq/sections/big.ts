@@ -319,8 +319,8 @@ export const BIG = {
     },
     {
       q: 'Is the bale spike in the stackyard the one on the tractor?',
-      a: `It is a spare of the same one: the same red carriage, rusty plate and spike, drawn by the same builder as the tractor's, parked on a stand of two legs and a foot
-          as a tool stands once it is off a tractor. It is only to look at: the spike you use is the one on the tractor's back.`,
+      a: `It is a spare of the same one, the same red carriage, rusty plate and spike as the tractor's, parked on a stand of two legs and a foot as a tool
+          stands once it is off a tractor. It is only to look at: the spike you use is the one on the tractor's back.`,
     },
     {
       q: 'How do I do the silage job?',
