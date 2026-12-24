@@ -245,6 +245,9 @@ export async function buildWorldModels() {
   const { buildHardcoreTracks } = await import('../../src/world/hardcoreTrack.ts');
   const { DrawDistance } = await import('../../src/world/tiledInstances.ts');
   add('world', 'hardcoreTracks', buildHardcoreTracks, (b) => b({ ...c, scene: new THREE.Scene(), roads: roadNetwork(c.layout), drawDistance: new DrawDistance({}) }));
+  // The drive's and her track's tarmac (#1471), with its seams, straw and potholes' water, built the same way.
+  const { buildTarmacTracks } = await import('../../src/world/tarmacTracks.ts');
+  add('world', 'tarmacTracks', buildTarmacTracks, (b) => b({ ...c, scene: new THREE.Scene(), roads: roadNetwork(c.layout), drawDistance: new DrawDistance({}) }));
   // The lanes' signs, the A-road's junctions and the lane's fittings (#687), the lorry, a drain and a stile.
   shared('passingPlaceSign', 'singleTrackSign', 'nationalLimitSign', 'bendsSign', 'fordSign', 'chevronBoard', 'signPost', 'depthGauge', 'fingerpost');
   shared('giveWaySign', 'fingerpostArms', 'gritBin', 'gritHeap', 'postbox', 'binStand', 'busStopFlag', 'lorry', 'drainGrate', 'stile');

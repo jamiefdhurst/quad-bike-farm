@@ -63,7 +63,7 @@ export interface TrackPlan {
 
 /** What an old drive has that the plain road does not: see `planWear`. */
 export interface RoadWear {
-  patches?: Array<RoadPoint & { w: number, l: number, tone: number, shade: number }>;
+  patches?: Array<HandLaid<RoadPoint & { w: number, l: number, tone: number, shade: number }>>;
   gravel?: Float64Array;
   potholes?: Array<XZ & { r: number, tilt: number, rim: number }>;
   washes?: Array<{ smears: Array<XZ & { rx: number, rz: number, a: number }>, straw: Array<XZ & { yaw: number, len: number }> }>;
@@ -276,7 +276,7 @@ export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [
   const net = roadNetwork(layout);
   const all: GroundRoad[] = net.roads;
   const roads: GroundPlan['roads'] = all.filter((r) => r.draw === 'ground')
-    .map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed) }));
+    .map((road) => ({ road, plan: road.surface === 'tarmac' ? groundRoadPlan(road, fields) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed) }));
   // The tarmac goes on last, so a track that crosses it (the boundary track over the drive by the grid, #1200) meets it rather than cutting through it.
   roads.sort((a, b) => Number(a.road.surface === 'tarmac') - Number(b.road.surface === 'tarmac'));
   // The loop's ruts run round it and on into their start; the lane's from its gate through the ford, as its old dabs did.
@@ -1879,6 +1879,55 @@ export function planRoad(road: GroundRoad, fields: Pick<Fields, 'tarmacAt'>, ran
   return { speckle: Float64Array.from(speckle), bites, ...planWear(road, random) };
 }
 
+/** A tarmac road's plan as the ground paints it, from the stream it always was: for the layer laid over it too (tarmacTracks.ts, #1471). */
+export function groundRoadPlan(road: GroundRoad, fields: Pick<Fields, 'tarmacAt'>): RoadPlan {
+  return planRoad(road, fields, rand(5));
+}
+
+/** A repair with its shape as it was laid: its four `corners` and its `outline` round them, rounded, in metres on the ground. */
+export type HandLaid<Q> = Q & { corners: XZ[], outline: XZ[] };
+
+/**
+ * A square of repair as it was laid by hand (#1471): turned a few degrees off the road's line (the `i`th of every 35 from the 17th cut across it at
+ * 26 to 43), each corner pushed a little off square, the corners rounded, and drawn in about its middle if a corner would reach past the tarmac's
+ * edge (`across` is how far its middle is from the road's). Its shape comes from where it lies, not the random stream, so everything the stream deals
+ * after it is where it was.
+ */
+export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i: number, halfWidth: number, across: number): HandLaid<Q> {
+  const hp = (n: number): number => {
+    const v = Math.sin((q.x * 12.9898 + q.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const way = hp(1) < 0.5 ? -1 : 1;
+  const turn = way * (i % 35 === 17 ? 0.45 + hp(2) * 0.3 : 0.06 + hp(2) * 0.06);
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  const size = Math.min(q.w, q.l);
+  // The corners in the road's frame, [along, across], turned and pushed off square.
+  let local = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([u, v], k): [number, number] => {
+    const [a, b] = [u * q.l, v * q.w];
+    return [a * cos - b * sin + (hp(3 + k) - 0.5) * 0.14 * size, a * sin + b * cos + (hp(7 + k) - 0.5) * 0.14 * size];
+  });
+  const room = halfWidth - 0.12;
+  const fit = Math.max(0.3, Math.min(1, ...local.filter(([, b]) => b !== 0).map(([, b]) => (room - Math.sign(b) * across) / Math.abs(b))));
+  local = local.map(([a, b]) => [a * fit, b * fit]);
+  const r = 0.05 + hp(11) * 0.12;
+  const outline: Array<[number, number]> = [];
+  local.forEach((p, j) => {
+    const toward = (o: [number, number]): [number, number] => {
+      const len = Math.hypot(o[0] - p[0], o[1] - p[1]);
+      const t = Math.min(r, len * 0.3) / len;
+      return [p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t];
+    };
+    const [a, b] = [toward(local[(j + 3) % 4]), toward(local[(j + 1) % 4])];
+    for (let k = 0; k <= 4; k++) {
+      const t = k / 4;
+      outline.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * p[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * p[1] + t * t * b[1]]);
+    }
+  });
+  const world = ([a, b]: [number, number]): XZ => ({ x: q.x + q.tx * a - q.tz * b, z: q.z + q.tz * a + q.tx * b });
+  return { ...q, corners: local.map(world), outline: outline.map(world) };
+}
+
 /**
  * What an old farm drive has that the plain road does not (#568), worked out once like the speckle: `patches` squares of repair laid in the tarmac, the
  * gravel the edges have broken into, the water-filled `potholes` and the mud and straw the tractors have carried out of the gateways (`washes`). A road
@@ -1891,12 +1940,15 @@ function planWear(road: GroundRoad, random: Random): RoadWear {
     return { x: p.x - p.tz * across, z: p.z + p.tx * across, tx: p.tx, tz: p.tz };
   };
   if (road.patches) {
-    // Squares of repair, each a tarmac a little darker or lighter than what it mends, set square to the road, some of them laid over another.
+    // Squares of repair, each a tarmac a little darker or lighter than what it mends, laid by hand a little off square (`handLaid`), some of them
+    // laid over another.
     out.patches = [];
     for (let i = 0; i < road.patches; i++) {
       const size = 0.9 + random() * 1.9;
-      const at = pt(random() * road.length, (random() * 2 - 1) * (road.halfWidth - size * 0.5 - 0.1));
-      out.patches.push({ ...at, w: size * (0.8 + random() * 0.6), l: size, tone: random() < 0.6 ? 0 : 1, shade: 0.5 + random() * 0.5 });
+      const s = random() * road.length;
+      const across = (random() * 2 - 1) * (road.halfWidth - size * 0.5 - 0.1);
+      const at = pt(s, across);
+      out.patches.push(handLaid({ ...at, w: size * (0.8 + random() * 0.6), l: size, tone: random() < 0.6 ? 0 : 1, shade: 0.5 + random() * 0.5 }, i, road.halfWidth, across));
     }
   }
   if (road.edge === 'gravel') {
@@ -1988,21 +2040,20 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
       ctx.fillRect(px, pz, size, size);
     }
   }
-  // Squares of repair: a different tarmac let in, its edge a hairline of tar, the odd one cracked.
+  // Repairs laid by hand: a different tarmac let in, its edge sealed with a band of tar (sharp from the seat in the layer over it, tarmacTracks.ts).
   for (const q of plan.patches ?? []) {
     if (!c.inWin(q.x, q.z, 2.5)) continue;
-    const corner = (a: number, b: number): [number, number] => c.toPx(q.x + q.tx * q.l * a - q.tz * q.w * b, q.z + q.tz * q.l * a + q.tx * q.w * b);
-    const [p0, p1, p2, p3] = [corner(-0.5, -0.5), corner(0.5, -0.5), corner(0.5, 0.5), corner(-0.5, 0.5)];
     ctx.beginPath();
-    ctx.moveTo(p0[0], p0[1]);
-    ctx.lineTo(p1[0], p1[1]);
-    ctx.lineTo(p2[0], p2[1]);
-    ctx.lineTo(p3[0], p3[1]);
+    q.outline.forEach((p, k) => {
+      const [px, pz] = c.toPx(p.x, p.z);
+      if (k) ctx.lineTo(px, pz);
+      else ctx.moveTo(px, pz);
+    });
     ctx.closePath();
     ctx.fillStyle = q.tone ? `rgba(92,90,86,${0.3 * q.shade})` : `rgba(24,24,24,${0.28 * q.shade})`;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(18,18,18,0.3)';
-    ctx.lineWidth = Math.max(1, 0.03 * s);
+    ctx.strokeStyle = 'rgba(18,18,18,0.4)';
+    ctx.lineWidth = Math.max(1, 0.06 * s);
     ctx.stroke();
   }
   // Potholes, holding last night's rain: a dark rim of broken edge, the water pale with the sky, a bright edge on its far side.

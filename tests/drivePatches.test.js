@@ -1,0 +1,100 @@
+import { describe, it, expect, vi, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { LAYOUT, DRIVE_PLAN, fromPlan } from '../src/world/layout.ts';
+import { createFields } from '../src/world/fields.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { groundRoadPlan } from '../src/world/groundTexture.ts';
+import { tarmacMarks, buildTarmacTracks } from '../src/world/tarmacTracks.ts';
+import { tarmacTexture, TARMAC_KINDS } from '../src/world/kits/roads.ts';
+import { tarmacPixels } from '../src/world/roadMesh.ts';
+import { DrawDistance } from '../src/world/tiledInstances.ts';
+import { createRandom } from '../src/core/random.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+
+// The drive's tarmac, sharp from the seat (#1471): its repairs laid by hand, a little off the drive's line, and its potholes and the gateways' washes
+// where DRIVE_PLAN puts them, carried onto the layer laid over its paint.
+
+const net = roadNetwork(LAYOUT);
+const fields = createFields(LAYOUT);
+const drive = net.road('farm');
+const plan = groundRoadPlan(drive, fields);
+/** Degrees the line from `a` to `b` lies off the drive's line or square across it, whichever is nearer. */
+const offAxis = (a, b) => {
+  const deg = (Math.abs(Math.atan2(b.z - a.z, b.x - a.x) - Math.atan2(drive.samples[1].z - drive.samples[0].z, drive.samples[1].x - drive.samples[0].x)) * 180) / Math.PI % 90;
+  return Math.min(deg, 90 - deg);
+};
+
+describe('the drive\'s repairs, laid by hand (#1471)', () => {
+  it('gives every patch at least one edge off the drive\'s axis, and one or two cut right across at an angle', () => {
+    expect(plan.patches).toHaveLength(DRIVE_PLAN.patches);
+    let angled = 0;
+    for (const q of plan.patches) {
+      const edges = q.corners.map((p, i) => offAxis(p, q.corners[(i + 1) % 4]));
+      expect(Math.max(...edges), `the patch at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBeGreaterThan(2);
+      if (Math.min(...edges) > 20) angled++;
+    }
+    expect(angled).toBeGreaterThanOrEqual(1);
+    expect(angled).toBeLessThanOrEqual(2);
+  });
+
+  it('rounds its corners, and keeps every patch on the tarmac', () => {
+    for (const q of plan.patches) {
+      expect(q.outline.length).toBeGreaterThan(q.corners.length * 3);
+      for (const p of q.outline) expect(Math.abs(p.z - drive.points[0][1])).toBeLessThan(drive.halfWidth);
+    }
+  });
+
+  it('seals every patch\'s seam in the layer laid over the paint', () => {
+    const seams = tarmacMarks(drive, plan).filter((m) => m.shade[0] < 1);
+    expect(seams).toHaveLength(plan.patches.length);
+  });
+});
+
+describe('the drive\'s potholes and washes, where DRIVE_PLAN puts them (#1471)', () => {
+  it('paints the potholes where the plan has them', () => {
+    expect(plan.potholes.map((h) => [h.x, h.z, h.r])).toEqual(DRIVE_PLAN.potholes.map(([x, z, r]) => [...fromPlan([x, z]), r]));
+  });
+
+  it('lays the gateways\' straw sharp over the tarmac, round each wash the plan has', () => {
+    const straw = tarmacMarks(drive, plan).filter((m) => m.shade[0] > 1);
+    expect(straw.length).toBe(DRIVE_PLAN.washes.length * 40);
+    for (const [i, w] of DRIVE_PLAN.washes.entries()) {
+      const [x, z] = fromPlan(w);
+      for (const m of straw.slice(i * 40, i * 40 + 40)) {
+        expect(Math.abs(m.tris[0] - x)).toBeLessThan(3.6);
+        expect(Math.abs(m.tris[1] - z)).toBeLessThan(3.6);
+      }
+    }
+  });
+});
+
+describe('the tarmac laid over the drive and her track (#1471)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('is a kind of the roads kit, and the lane\'s is the tarmac it always was', () => {
+    expect(TARMAC_KINDS).toEqual(['lane', 'drive']);
+    const look = { seed: 311, bands: 5 };
+    // A canvas that keeps the pixels put on it, as the lane's are put (roadTexture).
+    const put = [];
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData: (img) => put.push(img.data) }) }) });
+    expect(tarmacTexture(null, 'lane', look).image).toBeTruthy();
+    expect(put[0]).toEqual(tarmacPixels({ ...look, size: 128 }));
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    expect(() => tarmacTexture(null, 'drive')).toThrow(/random/);
+    expect(tarmacTexture(createRandom(4), 'drive').image.width).toBe(1024);
+  });
+
+  it('lays it along the drive and her track, with water in each of the drive\'s potholes for the ice', () => {
+    const scene = new THREE.Scene();
+    const heights = { heightAt: () => 0 };
+    const built = buildTarmacTracks({ scene, roads: net, heights, drawDistance: new DrawDistance({}), layout: LAYOUT, fields });
+    const strips = [];
+    built.group.traverse((o) => { if (o.name === 'tarmacStrip') strips.push(o); });
+    const her = net.road('neighbour');
+    const covers = (road) => strips.some((m) => { const t = m.userData.tile; return road.samples.some((p) => p.x >= t.minX && p.x <= t.maxX && p.z >= t.minZ && p.z <= t.maxZ); });
+    expect(covers(drive)).toBe(true);
+    expect(covers(her)).toBe(true);
+    expect(built.potholes.map((h) => [h.x, h.z])).toEqual(DRIVE_PLAN.potholes.map(([x, z]) => fromPlan([x, z])));
+    expect(built.water).toHaveLength(DRIVE_PLAN.potholes.length);
+  });
+});

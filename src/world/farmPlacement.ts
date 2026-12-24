@@ -566,6 +566,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
     buildUpperThornby: 'the far hamlet on the hill, beyond the map',
     buildBrookCulvert: 'under the road where the brook crosses it',
     buildHardcoreTracks: 'the stone tracks\' surface, loose stones a few centimetres across and the water in their potholes, with no collider',
+    buildTarmacTracks: 'the drive\'s and her track\'s surface and the water in the drive\'s potholes, laid over the ground with no collider',
     buildPuddles: 'water in the ground',
     buildBogs: 'mud in the ground',
     buildGrass: 'ground cover',

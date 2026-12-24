@@ -28,6 +28,8 @@ import { buildVillage } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
 import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
+import { buildTarmacTracks } from './tarmacTracks.ts';
+import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
@@ -150,6 +152,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
   const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
+  const tarmacTracks = run('buildTarmacTracks', () => buildTarmacTracks(c)); // the drive's and her track's tarmac, the drive's seams, straw and potholes' water (#1471)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
@@ -157,7 +160,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildTrees', () => buildTrees(c));
   run('buildDistantTrees', () => buildDistantTrees(c));
   c.later.push({ name: 'grass', build: () => run('buildGrass', () => buildGrass(c)) }, { name: 'stubble', build: () => run('buildStubble', () => buildStubble(c)) });
-  const puddles = [...run('buildPuddles', () => buildPuddles(c)), ...hardcore.water]; // the potholes' after the track's, in the ice's order (world.ts)
+  const puddles = [...run('buildPuddles', () => buildPuddles(c)), ...hardcore.water, ...tarmacTracks.water]; // the potholes' after the track's, in the ice's order (world.ts)
   run('buildBogs', () => buildBogs(c));
   const hillProps = ctx.fields.hill ? run('buildHill', () => buildHill(c)) : null;
   if (ctx.fields.woods) run('buildWoods', () => buildWoods(c));
@@ -166,7 +169,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
   const isSwap = (s: unknown): s is HedgeSwap => s instanceof HedgeSwap;
-  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, potholes: hardcore.potholes, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
+  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, potholes: [...hardcore.potholes, ...tarmacTracks.potholes], yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
 }
 
 function buildBarn(c: BuildContext): ReturnType<typeof buildBarnShed> {
@@ -499,7 +502,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
   // broken where a side road opens onto it.
   const a = net.road('aRoad');
   if (a) {
-    const texture = new THREE.CanvasTexture(roadTexture({ seed: 421, ...a.texture }));
+    const texture = tarmacTexture(null, 'lane', { seed: 421, ...a.texture });
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
     buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
@@ -513,7 +516,7 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
   const net = roadNetwork(layout);
   const road = net.road('backLane');
   if (!road) return;
-  const tarmac = new THREE.CanvasTexture(roadTexture({ seed: 311, ...road.texture }));
+  const tarmac = tarmacTexture(null, 'lane', { seed: 311, ...road.texture });
   tarmac.wrapS = tarmac.wrapT = THREE.RepeatWrapping;
   tarmac.colorSpace = THREE.SRGBColorSpace;
   const grass = new THREE.CanvasTexture(grassStripTexture());

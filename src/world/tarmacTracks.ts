@@ -1,0 +1,107 @@
+// The drive's and her track's tarmac, sharp from the seat (#1471). Both are painted into the ground (`drawRoad` in groundTexture.ts), so the mud, the
+// rain, the frost and the snow lie on them, but at the ground's resolution they read from the seat as a blurred grey band. Here they get the roads
+// kit's drive tarmac laid along them as a detail layer, as the stone tracks have their hardcore (#1447, groundDetail.ts), with the repairs' sealed
+// seams and the straw carried out of the gateways laid sharp over it, and the potholes' water as meshes of their own over it, freezing with the farm's
+// puddles. Nothing here is solid, and it draws only from its own stream, so every collider and everything else the farm deals is as it was.
+
+import * as THREE from 'three';
+import type { BuildContext } from './buildContext.ts';
+import { tarmacTexture, TARMAC_TILE } from './kits/roads.ts';
+import { detailLayerMaterial } from './kits/detailLayer.ts';
+import { detailStrips, alongOf, tiled, type DetailMark, type PaintedRoad } from './groundDetail.ts';
+import { potholeWater, type PotholeWater, type Pothole } from './hardcoreTrack.ts';
+import { groundRoadPlan, type RoadPlan } from './groundTexture.ts';
+import { offSlab } from './roads.ts';
+import { streamFor } from './propStreams.ts';
+
+/** How far the layer reaches past the tarmac's edge each side, over the broken edge's grit (m). */
+const MARGIN = 0.25;
+/** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
+const SEAM = 0.07;
+const SEAM_SHADE = 0.5;
+/** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
+const STRAW = 0.014;
+const STRAW_SHADE: [number, number, number] = [1.95, 1.75, 1.15];
+
+/**
+ * The marks laid sharp over a tarmac road's layer from its plan (`planRoad`): each repair's sealed seam, a band `SEAM` wide just inside its outline,
+ * and each stalk of straw carried out of a gateway (`washes`). Pure: the same marks from the same plan.
+ */
+export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
+  const marks: DetailMark[] = [];
+  for (const q of plan.patches ?? []) {
+    const ring = q.outline;
+    const cx = ring.reduce((t, p) => t + p.x, 0) / ring.length;
+    const cz = ring.reduce((t, p) => t + p.z, 0) / ring.length;
+    const inner = ring.map((p) => {
+      const d = Math.hypot(p.x - cx, p.z - cz);
+      const k = d > SEAM * 2 ? 1 - SEAM / d : 0.5;
+      return { x: cx + (p.x - cx) * k, z: cz + (p.z - cz) * k };
+    });
+    const tris: number[] = [];
+    ring.forEach((p, i) => {
+      const n = ring[(i + 1) % ring.length];
+      const a = inner[i];
+      const b = inner[(i + 1) % ring.length];
+      tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
+    });
+    marks.push({ tris, shade: [SEAM_SHADE, SEAM_SHADE, SEAM_SHADE], s: alongOf(road, q.x, q.z) });
+  }
+  for (const w of plan.washes ?? []) {
+    for (const t of w.straw) {
+      const dx = Math.cos(t.yaw);
+      const dz = Math.sin(t.yaw);
+      const [ox, oz] = [-dz * STRAW / 2, dx * STRAW / 2];
+      const [ex, ez] = [t.x + dx * t.len, t.z + dz * t.len];
+      marks.push({ tris: [t.x - ox, t.z - oz, ex - ox, ez - oz, t.x + ox, t.z + oz, ex - ox, ez - oz, ex + ox, ez + oz, t.x + ox, t.z + oz], shade: STRAW_SHADE, s: alongOf(road, t.x, t.z) });
+    }
+  }
+  return marks;
+}
+
+/**
+ * A pothole in the tarmac as the paint draws its water (`drawRoad`: an ellipse `r` long down its tilt and three quarters of that across), as the dabs
+ * `potholeWater` lays its ribbon down, so the water covers the painted water and leaves the dark rim of broken edge round it.
+ */
+export function ellipseDabs(h: { x: number, z: number, r: number, tilt: number }): Array<{ x: number, z: number, w: number }> {
+  const tx = Math.cos(h.tilt);
+  const tz = Math.sin(h.tilt);
+  const dabs: Array<{ x: number, z: number, w: number }> = [];
+  for (let t = -h.r; t <= h.r + 1e-6; t += 0.05) {
+    const u = t / h.r;
+    dabs.push({ x: h.x + tx * t, z: h.z + tz * t, w: (0.75 * h.r * Math.sqrt(Math.max(0, 1 - u * u))) / 0.85 }); // potholeWater lays 0.85 of a dab's width
+  }
+  return dabs;
+}
+
+/** Lays the drive's tarmac and her track's along every tarmac road painted into the ground, with the drive's seams, straw and potholes' water. */
+export function buildTarmacTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'drawDistance' | 'layout' | 'fields'>): { group: THREE.Group, water: PotholeWater[], potholes: Pothole[] } {
+  const group = new THREE.Group();
+  group.name = 'tarmacTracks';
+  // The strips and the potholes' water, each a draw call of its own, are cut off with the hardcore's at `hardcoreDistance`, past where the layer has
+  // faded into the ground's paint.
+  const near = new THREE.Group();
+  near.name = 'tarmacNear';
+  const water: PotholeWater[] = [];
+  const potholes: Pothole[] = [];
+  const roads = c.roads.roads.filter((r) => r.surface === 'tarmac' && r.draw === 'ground');
+  if (!roads.length) return { group, water, potholes };
+  const map = tarmacTexture(streamFor('tarmacTracks'), 'drive');
+  for (const road of roads) {
+    const plan = groundRoadPlan(road, c.fields);
+    const across = 2 * (road.halfWidth + MARGIN);
+    const material = detailLayerMaterial(map, { name: 'tarmac', repeat: across / TARMAC_TILE.across });
+    const [from, to] = offSlab(road, c.layout.farmstead?.slab);
+    for (const m of detailStrips(road, c.heights, material, [from, Math.min(to, road.length - 1)], { across, along: TARMAC_TILE.along, wheels: 0.8, marks: tarmacMarks(road, plan), name: 'tarmacStrip' })) near.add(m);
+    for (const h of plan.potholes ?? []) {
+      const mesh = potholeWater(h, (x, z) => c.heights.heightAt(x, z), ellipseDabs(h));
+      if (!mesh) continue;
+      near.add(tiled(mesh));
+      water.push(mesh);
+      potholes.push({ x: h.x, z: h.z, r: h.r * 1.4 });
+    }
+  }
+  if (near.children.length) group.add(c.drawDistance.add(near, 'hardcoreDistance'));
+  c.scene.add(group);
+  return { group, water, potholes };
+}
