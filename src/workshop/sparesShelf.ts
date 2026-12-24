@@ -13,6 +13,7 @@ import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TY
 import { needs } from '../core/needs.ts';
 import { prop } from '../core/saveData.ts';
 import { keysIn } from '../input/keysNow.ts';
+import { NewParts, type NewPartsGame } from './newParts.ts';
 
 /** The keys, as a card open on the screen reads them. */
 export type CardKeys = Pick<Input, 'takeWheelSteps' | 'wasPressed'>;
@@ -32,8 +33,8 @@ function wearOf(p: SpareEngine): number {
   return typeof wear === 'number' ? wear : 0;
 }
 
-/** The game, as the parts rack reads it. */
-export interface SparesGame {
+/** The game, as the parts rack reads it: and as a new part off it does (newParts.ts, #2189). */
+export interface SparesGame extends NewPartsGame {
   seed: number;
   scene: THREE.Object3D;
   world: {
@@ -45,7 +46,7 @@ export interface SparesGame {
   interaction: ItemInteraction;
   handsFull: boolean;
   hud: { toast(text: string, seconds?: number): void };
-  player: { moveEnabled: boolean };
+  player: NewPartsGame['player'] & { moveEnabled: boolean };
   daylight?: { darkness: number } | null;
 }
 
@@ -69,6 +70,7 @@ export class SparesShelf {
   declare titleEl: HTMLElement;
   declare bodyEl: HTMLElement;
   declare keysEl: HTMLElement;
+  declare newParts: NewParts;
 
   constructor(game: SparesGame) {
     this.game = game;
@@ -128,6 +130,9 @@ export class SparesShelf {
     this.seen = {};
     this.build();
     this.paintCrates();
+    const unseen = this.proxy.material;
+    if (Array.isArray(unseen)) throw new TypeError('the parts rack\'s target has one unseen look');
+    this.newParts = new NewParts(game, { parts: this.model, tyres: this.tyreModel, tyreTarget: this.tyreProxy, unseen }, this.spares); // a part a job by hand fits, fetched off the racks (#2189)
   }
 
   get isOpen(): boolean {
@@ -200,6 +205,7 @@ export class SparesShelf {
     if (this.spares.update(dt, free) && host.debugVisit('post')) this.spares.sentOff();
     this.paintCrates();
     this.remarkOnStock();
+    this.newParts.update(dt);
   }
 
   /** A girl near the barn says so when a part runs down to the last one, or out. */
@@ -216,7 +222,7 @@ export class SparesShelf {
 
   describe(): string {
     const sp = this.spares;
-    return `${ALL_PART_IDS.map((id) => `${id} ${sp.count(id)}${sp.ordered[id] ? `+${sp.ordered[id]} ordered` : ''}${sp.waiting[id] ? `+${sp.waiting[id]} parcel` : ''}`).join(', ')}${sp.due !== null ? `; van due in ${Math.max(0, Math.round(sp.due))} s` : ''}`;
+    return `${this.newParts.describe()}; ${ALL_PART_IDS.map((id) => `${id} ${sp.count(id)}${sp.ordered[id] ? `+${sp.ordered[id]} ordered` : ''}${sp.waiting[id] ? `+${sp.waiting[id]} parcel` : ''}`).join(', ')}${sp.due !== null ? `; van due in ${Math.max(0, Math.round(sp.due))} s` : ''}`;
   }
 
   /** Every crate to `n` (the debug panel's fill and empty). */

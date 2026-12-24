@@ -52,7 +52,14 @@ function setup(id = 'farm300', given = null) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera();
   scene.add(camera);
-  const shelf = { n: { plug: 2 }, count(p) { return this.n[p] ?? 0; }, take(p) { this.n[p]--; } };
+  // The shelf, and a new part fetched off it into your hands (#2189): `useOn` fetches the step's part as a player would before E on it.
+  const shelf = {
+    n: { plug: 2 }, inHand: null, laid: null,
+    count(p) { return this.n[p] ?? 0; }, take(p) { this.n[p]--; },
+    move(lot, where) { if (where === 'job') [this.laid, this.inHand] = [lot, null]; },
+    fit(id, n, where = 'hand') { const had = where === 'job' ? this.laid : this.inHand; if (had?.id !== id) return false; if (where === 'job') this.laid = null; else this.inHand = null; return true; },
+    unlay() { this.laid = null; },
+  };
   const game = {
     scene,
     camera,
@@ -79,9 +86,28 @@ function setup(id = 'farm300', given = null) {
   return { bench, game, unit, kit, items, itemFor, shelf };
 }
 
+/**
+ * The new part the step on `key` fits fetched off the shelf into your hands (#2189), as a player brings it: off the count as it comes, and laid
+ * ready by its part first where the step is done with a tool (the tool put by for that press, and back in your hands after).
+ */
+function fetchFor(t, key) {
+  const hand = t.bench?.hand?.hand;
+  const want = hand?.fits;
+  const act = hand?.act;
+  if (!want || !t.shelf || act?.on !== key || t.shelf.inHand || t.shelf.count(want.id) < want.n) return;
+  for (let i = 0; i < want.n; i++) t.shelf.take(want.id);
+  t.shelf.inHand = { ...want };
+  if (act.with === 'hand') return;
+  const tool = t.kit.held();
+  if (tool) t.kit.put(tool, 'board');
+  t.itemFor(key).interact(); // laid ready by its part
+  if (tool) t.kit.put(tool, 'held');
+}
+
 /** E pressed on a part, then held for `seconds`, then let go. */
 function useOn(t, key, seconds = 0) {
   const item = t.itemFor(key);
+  fetchFor(t, key);
   item.interact();
   for (let s = 0; s < seconds; s += 1 / 60) {
     item.hold(1 / 60);
@@ -2260,6 +2286,7 @@ describe('the jobs that can be done with the engine running (#2122)', () => {
   const press = (t) => {
     const act = t.game.bench.hand.hand.act;
     if (act.with !== 'hand' && t.kit.held() !== act.with) t.kit.takeOut(act.with);
+    fetchFor(t, act.on);
     t.game.bench.hand.use(act.on);
   };
 

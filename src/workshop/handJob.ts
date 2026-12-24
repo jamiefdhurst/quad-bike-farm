@@ -2318,24 +2318,24 @@ export class HandJob {
   }
 
   /**
-   * The new parts this job still has to fit, from the step now to its end, and how many in all (#2189): what the shelf hands you, a car's
-   * plug for each plug still to do. Null when it fits no more.
+   * The next new part this job has to fit, from the step now on, and how many that step fits (#2189): what the shelf hands you, one step's
+   * worth at a time, as your hands hold one thing and the spanner after it is the next (a car's next plug is fetched for its own round).
+   * Null when it fits no more.
    */
   stillWants(): { id: string, n: number } | null {
+    if (this.done) return null;
     const steps = this.job.def.steps;
-    let id: string | null = null;
-    let n = 0;
-    let each = 0;
-    steps.forEach((s, i) => {
+    for (let i = this.job.index; i < steps.length; i++) {
+      if (i === this.job.index && this.laid === this.stepKey) continue;
+      const p = this.partOf(steps[i]);
+      if (p) return p;
+    }
+    if (this.round >= this.rounds - 1) return null;
+    for (const s of steps) {
       const p = this.partOf(s);
-      if (!p || (id !== null && p.id !== id)) return;
-      id = p.id;
-      each += p.n;
-      if (i > this.job.index || (i === this.job.index && this.laid !== this.stepKey)) n += p.n;
-    });
-    if (id === null || this.done) return null;
-    n += each * Math.max(0, this.rounds - this.round - 1);
-    return n > 0 ? { id, n } : null;
+      if (p) return p; // the next round's
+    }
+    return null;
   }
 
   /** E pressed on `part` with `tool` in your hands (null when they are empty), and `carrying` the new parts in them off the shelf (#2189). */

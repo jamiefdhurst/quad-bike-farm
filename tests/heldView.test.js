@@ -13,7 +13,9 @@ const CARRIED = ['jerryCan', 'hoseGun', 'toolbox', 'oilBottle', 'coolantBottle',
   // #224: the dipstick and the rag you wipe it on, and the stick you dip the tank with.
   'dipstick', 'dipRag', 'tankStick',
   // #517: the kit's hand tools, held up by the handle with the working end in view.
-  ...TOOL_IDS.map((id) => `tool:${id}`)];
+  ...TOOL_IDS.map((id) => `tool:${id}`),
+  // #2189: a new part off the spares shelf, by how big it is.
+  'newPart:small', 'newPart:medium', 'newPart:large', 'newPart:huge'];
 
 describe('what you hold, framed with your hand out of shot', () => {
   it('has a place for everything you carry in front of you, and nothing else', () => {
