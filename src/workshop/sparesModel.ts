@@ -5,7 +5,7 @@ import { worldBox } from '../world/outbuildingProps.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { plank } from '../world/kits/timber.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
-import { WORKSHOP_TILE, labelMaterial, slottedAngleMaterial, tiledUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, labelMaterial, slottedAngleMaterial, sparkPlug, tiledUVs, workshopMaterial } from '../world/kits/workshop.ts';
 
 type Vec3 = number[];
 const BIN_PLASTIC = () => workshopMaterial('plastic', { colour: '#2c5c9e', dust: 0.4 }); // the blue of a parts bin
@@ -92,20 +92,9 @@ function tray(w: number, d: number, h: number, material: THREE.Material) {
   return g;
 }
 
-/** A spark plug standing up: ceramic, a steel hex, the thread with its electrode, and the terminal on top. */
+/** A spark plug standing up: the workshop kit's (#2227), drawn 2.2 times over to be seen across the barn. */
 function plug(M: Mats) {
-  const g = new THREE.Group();
-  const part = (geo: THREE.BufferGeometry, m: THREE.Material, y: number) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.y = y;
-    o.castShadow = true;
-    g.add(o);
-  };
-  part(new THREE.CylinderGeometry(0.0075, 0.0075, 0.022, 8), M.steel, 0.011); // the thread
-  part(new THREE.BoxGeometry(0.003, 0.006, 0.001), M.steel, 0.024); // the electrode
-  part(new THREE.CylinderGeometry(0.0125, 0.0125, 0.012, 6), M.steel, 0.028); // hex
-  part(new THREE.CylinderGeometry(0.0085, 0.0095, 0.045, 10), M.ceramic, 0.0565); // insulator
-  part(new THREE.CylinderGeometry(0.0035, 0.0035, 0.014, 6), M.brass, 0.0865); // terminal
+  const g = sparkPlug({ steel: M.steel, ceramic: M.ceramic, terminal: M.brass });
   g.scale.setScalar(2.2);
   return g;
 }

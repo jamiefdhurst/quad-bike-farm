@@ -48,6 +48,7 @@ import type { Tea, TeaContext, TeaEvent } from '../npc/tea.ts';
 import type { LightEvent, WorkLight } from '../npc/workLight.ts';
 import { workSpot, type GirlBench, type GirlBenchEvent } from '../npc/girlBench.ts';
 import type { BarnFind } from '../vehicle/barnFind.ts';
+import { benchStand } from '../world/barn.ts';
 import { carryWeight } from '../npc/carrying.ts';
 import { showSilencer } from '../workshop/kitYardSteps.ts';
 import { findFlockSpot } from '../world/flock.ts';
@@ -1207,8 +1208,9 @@ export function scrapBin(g: SceneGame, say: Say): string[] {
   scrap.debugOld('bench');
   scrap.debugOld('bench');
   const at = g.world.layout.scrapBin;
-  const b = g.world.layout.bench;
-  g.player.position.set(b.x - b.length / 4, g.player.position.y, at.z + 1.1); // in front of the bench's left half, where you work a quad in the bay
+  const stand = benchStand(g.world.layout, -g.world.layout.bench.length / 4); // where `tp me to bench` stands you, at its left half, where you work a quad in the bay
+  if (!stand) return ['this farm has no workbench'];
+  g.player.position.set(stand.x, g.player.position.y, stand.z);
   g.player.yaw = Math.atan2(-(at.x - g.player.position.x), -(at.z - g.player.position.z)); // facing the bin
   say('player.pitch -30'); // looking down into it
   return ['two old plugs lie on the bench and one is in the scrap bin at the bench\'s end: [E] on one on the bench picks it up, [E] on the bin throws it in with a clatter, [G] lays it back'];

@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
-import { oilRunGeometry, tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
+import { oilRunGeometry, ragMesh, tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { dentIn } from '../world/kits/metal.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { trimMaterial } from '../vehicle/detail/trim.ts';
 
 // What lies on the barn's workbench for no job (#1411): the red oil can, two jars of screws and nuts, and an oily rag. They were the barn's own
 // plain shapes (world/barnBuild.ts); the tool kit lays them on the bench now (workshop/toolBoard.ts), as they need the decal and trim kits.
@@ -114,25 +113,19 @@ function buildScrewJars(): THREE.Group {
   return g;
 }
 
-/** A rag left on the bench: dark cloth (the trim kit's), crumpled into folds and a heap at one end, its corners lifting. Lies at the origin. */
+/** The bench top's rag, as it lies: about 26 cm by 20, crumpled flat (#1411). */
+export const BENCH_RAG = { w: 0.26, d: 0.2 };
+
+/** A rag left on the bench: the workshop kit's (#2227), crumpled into folds and a heap at one end, its edges lifting. Lies at the origin. */
 function buildRag(): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(0.26, 0.2, 18, 14).rotateX(-Math.PI / 2);
-  const pos = geo.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  return ragMesh((u, s, out) => {
+    const x = u * BENCH_RAG.w;
+    const z = (s - 0.5) * BENCH_RAG.d;
     const fold = 0.007 * Math.max(0, Math.sin(x * 46 + z * 14)) ** 2 + 0.004 * Math.max(0, Math.sin(z * 60 - x * 20));
     const heap = 0.022 * Math.exp(-((x + 0.05) ** 2 + (z - 0.02) ** 2) / 0.0025);
     const edge = 0.006 * Math.max(0, Math.abs(x) / 0.13 - 0.8) * 5 * (0.5 + 0.5 * Math.sin(z * 30));
-    pos.setY(i, 0.0015 + fold + heap + edge);
-  }
-  geo.computeVertexNormals();
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.25, uv.getY(i) * 0.2); // the weave a coarse tea-towel check
-  const rag = new THREE.Mesh(geo, trimMaterial('cloth', '#77756a', { roughness: 1 })); // oily grey
-  rag.name = 'rag';
-  rag.castShadow = rag.receiveShadow = true;
-  return rag;
+    out.set(x, 0.0015 + fold + heap + edge, z);
+  }, { across: 18, along: 14 });
 }
 
 /** The bench top's things together, laid where they always lay on a bench `length` long, from the middle of its top. */

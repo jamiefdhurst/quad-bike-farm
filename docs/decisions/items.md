@@ -728,3 +728,12 @@ Jamie, 24 December 2026: "we should need to pick the new part from the shelf in 
 - **Where**: `note` on the prompt's one shape, drawn by `Hud.setPrompt` as `.prompt-note` under the words and over the keys, in the keys row's own 13 px and colour, no new font, colour or frame. `contain: inline-size` gives it no width of its own, so it wraps inside the prompt's width rather than widening it on a small window.
 - Decided without Jamie, on the issue: the seven lines' words, shown only where the chips are, and wrapping rather than widening.
 
+## The scrap bin's rag, plug and hose from the kits (#2227)
+
+- **One rag**: `ragMesh` on the workshop kit builds a sheet of the rag's cotton (`ragMaterial`, now private to the kit) laid point by point by a shape its caller passes, so the bench top's crumple and the bin's drape over the rim are two shapes of one builder, each with the grid it had. The bench top's rag was a dark trim cloth with a coarse check; it is now the same cotton with rounded corners and oil stains, and like the bin's it casts no shadow, as a cut-out sheet's shadow is a square. `docs/kits.md` lists it once, as `ragMesh`.
+- **One plug**: the parts rack's plug moved to the kit as `sparkPlug`, a mesh for each material; the rack draws it 2.2 times over as before and the bin's bed two old ones at 0.75, a real 16 mm hex, the terminal in the oily steel.
+- **The hose** is the vehicle kit's `hoseGeometry`, which can now lay texture coordinates in metres (`uvs`), so the dusty rubber tiles along it.
+- **Cost** (`node tools/cost.mjs`): the bin from 36 draw calls, 19,386 triangles and 15 materials to 32, 19,812 and 15 (#2190's 27 and 13 were counted before its last round added the nuts and washers and the oily lining); the parts rack from 284 draw calls to 268; the bench top unchanged at 7 and 6.
+- **Old parts on the bench** lie from 23.4 cm past the middle of the bench top's rag, 11 cm apart (`benchSlot` in `workshop/scrapBin.ts`): a piston in the first slot lay on the rag's corner. The sixth, at the tuning's top, still ends where it did.
+- **The debug throw** (`OldParts.throwOne`) puts a plug of its own in the bin and leaves your hands and pocket alone; before, it threw whatever you held.
+- **The scene** stands you from the bench's own stand, `benchStand` in `world/barn.ts`, which `tp me to bench` now uses too, so it is right whichever way the barn is turned.

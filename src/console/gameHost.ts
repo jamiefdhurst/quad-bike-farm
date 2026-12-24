@@ -17,7 +17,7 @@ import type { RoadSample } from '../world/roads.ts';
 import { labelSpot, type Point, type Rect, type XZ } from '../hud/farmMap.ts';
 import { BUILT_KINDS } from '../world/fieldLandmarks.ts';
 import { neighbourGate, type NeighbourFarmData } from '../world/neighbourFarm.ts';
-import { barnFrame, barnLocal, outsideDoor, type BarnData } from '../world/barn.ts';
+import { barnFrame, barnLocal, benchStand, outsideDoor, type BarnData } from '../world/barn.ts';
 import { sAlong } from '../world/laneSigns.ts';
 import { layByOf } from '../world/aRoadFittings.ts';
 import { gridPlace } from '../world/moor.ts';
@@ -141,8 +141,7 @@ export const VEHICLE_VERBS: { name: string, help: string }[] = [
 
 /** In front of the workbench, inside the barn, whichever way the barn is turned. */
 export function benchSpot(layout: Pick<PlacesLayout, 'barn' | 'bench' | 'barnLocal'>): Maybe {
-  const b = barnLocal(layout).bench;
-  return b && layout.barn ? barnFrame(layout).toWorld(b.x, b.z + 1.4) : null;
+  return benchStand(layout);
 }
 
 /** Where you stand to look at the bottle shelf (#246): 1.3 m out from the wall it stands against. */

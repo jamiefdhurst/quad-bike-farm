@@ -1109,7 +1109,7 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
  * foot), which hangs nearest the oil. Its outline is cut out of the canvas: corners rounded off and a hem that sags a little and is softly
  * frayed, so a plain sheet of triangles reads as cloth. Two-sided, for a cloth hung over something. Shared.
  */
-export function ragMaterial(): THREE.MeshStandardMaterial {
+function ragMaterial(): THREE.MeshStandardMaterial {
   return sharedOn('rag', () => drawn('rag', 256, (ctx, w, h, random) => {
     ctx.clearRect(0, 0, w, h);
     // The cloth's outline: rounded corners, the hem's line sagging and wandering gently, frayed in short soft threads.
@@ -1178,6 +1178,64 @@ export function ragMaterial(): THREE.MeshStandardMaterial {
       ctx.fillRect(x, hemAt(x) - 1, 1, 2 + random() * 4);
     }
   }), '#8a8476', { roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5 });
+}
+
+/**
+ * A rag (#2190, #2227), the one the bench top and the scrap bin share: a sheet of the rag's cotton (ragMaterial), `across` by `along` cells,
+ * each point put where `lay(u, s, out)` says, `u` across it from -0.5 to 0.5 and `s` along it from 0 (the canvas's top) to 1 (its hem), so how
+ * it lies is the caller's: crumpled flat on the bench, or draped over the scrap bin's rim. Laid flat with `s` along +z, it faces up. It takes
+ * shadow but casts none: a cut-out sheet's shadow stood the bin's rag off the side on a square of its own (#2190).
+ */
+export function ragMesh(lay: (u: number, s: number, out: THREE.Vector3) => void, { across = 16, along = 30 }: { across?: number, along?: number } = {}): THREE.Mesh {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const at = new THREE.Vector3();
+  for (let j = 0; j <= along; j++) {
+    for (let i = 0; i <= across; i++) {
+      lay(i / across - 0.5, j / along, at);
+      pos.push(at.x, at.y, at.z);
+      uv.push(i / across, 1 - j / along); // the canvas's top at s 0, its hem at s 1
+    }
+  }
+  for (let j = 0; j < along; j++) {
+    for (let i = 0; i < across; i++) {
+      const a = j * (across + 1) + i;
+      const b = a + across + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1); // its material is two-sided: an underside that shows is cloth too
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const rag = new THREE.Mesh(geo, ragMaterial());
+  rag.name = 'rag';
+  rag.castShadow = false;
+  rag.receiveShadow = true;
+  return rag;
+}
+
+/** How long the kit's spark plug is standing up, from the foot of its thread to the top of its terminal, in metres. */
+export const SPARK_PLUG_LENGTH = 0.0935;
+
+/**
+ * A spark plug standing up (#2227), the one the parts rack stands in its bin, a job by hand takes off it into your hands, and the scrap bin's
+ * bed has two old ones of: the thread with its electrode, the hex, the insulator and the terminal on top, from y 0 to `SPARK_PLUG_LENGTH`. A
+ * third over a real plug's size, as the rack drew it first; the rack draws it 2.2 times that to be seen across the barn and the bin 0.75, a
+ * real 16 mm hex. One mesh for each material, so an old one whose terminal is the steel's is two.
+ */
+export function sparkPlug({ steel, ceramic, terminal }: { steel: THREE.Material, ceramic: THREE.Material, terminal: THREE.Material }): THREE.Group {
+  const p = new Parts();
+  p.add(steel, new THREE.CylinderGeometry(0.0075, 0.0075, 0.022, 8), 0, 0.011, 0); // the thread
+  p.add(steel, new THREE.BoxGeometry(0.003, 0.006, 0.001), 0, 0.024, 0); // the electrode
+  p.add(steel, new THREE.CylinderGeometry(0.0125, 0.0125, 0.012, 6), 0, 0.028, 0); // the hex
+  p.add(ceramic, new THREE.CylinderGeometry(0.0085, 0.0095, 0.045, 10), 0, 0.0565, 0); // the insulator
+  p.add(terminal, new THREE.CylinderGeometry(0.0035, 0.0035, 0.014, 6), 0, 0.0865, 0); // the terminal
+  const g = p.build();
+  g.name = 'sparkPlug';
+  return g;
 }
 
 /**
@@ -1476,8 +1534,14 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).translate(0, 0.3, 0), footRingMaterial()),
     },
     {
-      name: 'ragMaterial', about: 'A workshop rag\'s cotton, grey-brown with use, broad soft oil stains, rounded corners cut out, two-sided', takes: 'nothing',
-      sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), ragMaterial()),
+      name: 'ragMesh', about: 'A workshop rag: grey-brown cotton with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it',
+      takes: 'lay(u, s, out), { across, along }',
+      sample: () => ragMesh((u, s, out) => out.set(u * 0.3, 0.45 - s * 0.3, 0.02 * Math.sin(u * 14))),
+    },
+    {
+      name: 'sparkPlug', about: 'A spark plug standing up: the thread and its electrode, the hex, the insulator and the terminal, a mesh for each material',
+      takes: '{ steel, ceramic, terminal }',
+      sample: () => sparkPlug({ steel: workshopMaterial('steel'), ceramic: workshopMaterial('plastic', { colour: '#efece4' }), terminal: brassMaterial() }),
     },
     {
       name: 'oilDribbleMaterial', about: 'Old oil run straight down a side, glossy and see-through, beaded along each ridge it met', takes: 'pools',

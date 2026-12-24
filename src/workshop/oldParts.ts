@@ -137,6 +137,15 @@ export class OldParts {
     return going.map((r) => clatterOf(r.part));
   }
 
+  /** One old part straight into the bin, leaving your hands and pocket as they are (the panel's and the console's throw, #2227). */
+  throwOne(reading: PartReading): string {
+    this.bin.push(reading);
+    this.bin.splice(0, Math.max(0, this.bin.length - MOST_SHOWN));
+    this.binned++;
+    this.version++;
+    return clatterOf(reading.part);
+  }
+
   /** For the panel and the console. */
   describe(): string {
     const list = (rs: PartReading[]): string => (rs.length ? rs.map((r) => `${oldName(r.part)} (${r.kind})`).join(', ') : 'none');

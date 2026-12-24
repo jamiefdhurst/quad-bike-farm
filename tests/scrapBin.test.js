@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { vehiclesFor } from './helpers/partReach.js';
 import { playStandIn, playAtBench, playInYard, putAway } from './helpers/playByHand.js';
 import { ScrapBin } from '../src/workshop/scrapBin.ts';
-import { OldParts, DEFAULT_OLD_PART_PARAMS, OLD_PART_STUFF, clatterOf } from '../src/workshop/oldParts.ts';
+import { OldParts, DEFAULT_OLD_PART_PARAMS, OLD_PART_STUFF, MOST_SHOWN, clatterOf } from '../src/workshop/oldParts.ts';
 import { PartShelf } from '../src/workshop/partModels.ts';
 import { PART_READINGS } from '../src/workshop/heldPart.ts';
 import { YARD_JOBS } from '../src/workshop/yardJobs.ts';
@@ -13,6 +13,9 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { BARN_NEW } from '../src/world/barnPlan.ts';
 import { SCRAP_BIN, buildScrapBin } from '../src/workshop/scrapBinModel.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { BENCH_RAG, benchTopSpots } from '../src/workshop/benchTopModel.ts';
+import { barnFrame } from '../src/world/barn.ts';
+import { scrapBin as scrapBinScene } from '../src/debug/sceneSetups.ts';
 
 // A scrap bin by the workbench to throw old parts in (#2190): the old part a job takes off and you look at lies on the bench until it is
 // picked up again, goes in your pocket in the yard, and E on the bin throws in the one in your hands, or with them empty all you pocketed.
@@ -175,6 +178,87 @@ describe('what the bin and the bench show (#2190)', () => {
   it('has no two faces on one plane, which would flicker: the cut band carries on from the wall, and the rag lies off the steel', () => {
     const fights = coplanarOverlaps(buildScrapBin(), { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((f) => `${f.a}/${f.b} ${'xyz'[f.axis]}${f.dir > 0 ? '+' : '-'} at ${f.at.map((v) => v.toFixed(3))}`)).toEqual([]);
+  });
+});
+
+describe('the scrap bin\'s debug throw, the bench\'s slots and its scene (#2227)', () => {
+  vi.stubGlobal('speechSynthesis', { speak: vi.fn(), cancel: vi.fn() });
+  let built;
+  beforeAll(async () => {
+    [built] = await vehiclesFor(['farm300']);
+  });
+
+  it('costs no more draw calls or materials with the kits\' rag, plug and hose than it did built by hand (#2227: 36 and 15 before)', () => {
+    const meshes = [];
+    buildScrapBin().traverse((o) => o instanceof THREE.Mesh && meshes.push(o));
+    expect(meshes.length).toBeLessThanOrEqual(32);
+    expect(new Set(meshes.map((m) => m.material)).size).toBeLessThanOrEqual(15);
+  });
+
+  it('the debug throw puts an old plug of its own in the bin and leaves the part in your hands alone (#2227)', () => {
+    const s = withBin(built);
+    s.old.lay(plug('worn'));
+    s.old.pickUp(0);
+    s.old.pocketIt(plug('rich'));
+    s.scrap.sync();
+    s.scrap.debugOld('bin');
+    expect(s.old.pocket.map((r) => r.kind), 'and the one in your pocket still there').toEqual(['rich']);
+    expect(s.old.inHand?.kind, 'the worn plug is still in your hands').toBe('worn');
+    expect(s.scrap.inHand?.model.parent, 'and still in view').toBe(s.game.camera);
+    expect(s.old.inBin, 'one of its own in the bin').toHaveLength(1);
+    expect(s.old.binned).toBe(1);
+  });
+
+  it('lays no old part on the bench top\'s rag, however many lie there (#2227)', () => {
+    const s = withBin(built);
+    s.old.params.benchShown = MOST_SHOWN;
+    const b = s.game.world.layout.bench;
+    const yaw = b.yaw ?? 0;
+    const at = benchTopSpots(b.length).rag;
+    const mid = { x: b.x + Math.cos(yaw) * at.x + Math.sin(yaw) * at.z, z: b.z - Math.sin(yaw) * at.x + Math.cos(yaw) * at.z };
+    const turn = yaw + at.ry;
+    const inRag = [];
+    for (const part of ['plug', 'piston']) {
+      s.old.clear();
+      for (let i = 0; i < MOST_SHOWN; i++) s.old.lay({ part, kind: PART_READINGS[part][i % PART_READINGS[part].length], gap: 0.7, scuff: 0.5 });
+      s.scrap.sync();
+      s.scrap.benchSlots.forEach((slot, i) => {
+        slot.model.updateMatrixWorld(true);
+        slot.model.traverseVisible((o) => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const p = o.geometry.getAttribute('position');
+          const v = new THREE.Vector3();
+          for (let k = 0; k < p.count; k++) {
+            v.fromBufferAttribute(p, k).applyMatrix4(o.matrixWorld);
+            const dx = v.x - mid.x;
+            const dz = v.z - mid.z;
+            const along = dx * Math.cos(turn) - dz * Math.sin(turn); // in the rag's own frame
+            const across = dx * Math.sin(turn) + dz * Math.cos(turn);
+            if (Math.abs(along) < BENCH_RAG.w / 2 && Math.abs(across) < BENCH_RAG.d / 2) {
+              inRag.push(`${part} in slot ${i}`);
+              return;
+            }
+          }
+        });
+      });
+    }
+    expect([...new Set(inRag)]).toEqual([]);
+  });
+
+  it('the scene stands you at the bench from its own stand, whichever way the barn is turned (#2227)', () => {
+    const barn = { x: 10, z: 20, yaw: Math.PI / 2 };
+    const local = { barn, bench: { x: 6.5, z: 7.7, yaw: 0, length: 4.2, height: 0.92 }, scrapBin: { x: 4.1, z: 8, yaw: 0 } };
+    const f = barnFrame({ barn });
+    const world = (p) => ({ ...p, ...f.toWorld(p.x, p.z), yaw: (p.yaw ?? 0) + barn.yaw });
+    const layout = { barn, barnLocal: local, bench: world(local.bench), scrapBin: world(local.scrapBin) };
+    const g = { bench: { scrap: { debugOld: () => '' } }, world: { layout }, player: { position: new THREE.Vector3(), yaw: 0 } };
+    scrapBinScene(g, () => {});
+    const stand = f.toWorld(local.bench.x - local.bench.length / 4, local.bench.z + 1.4); // the bench's stand, 1.4 m out, at its left half
+    expect(g.player.position.x).toBeCloseTo(stand.x, 5);
+    expect(g.player.position.z).toBeCloseTo(stand.z, 5);
+    const bin = layout.scrapBin;
+    const facing = new THREE.Vector3(-Math.sin(g.player.yaw), 0, -Math.cos(g.player.yaw));
+    expect(facing.dot(new THREE.Vector3(bin.x - stand.x, 0, bin.z - stand.z).normalize()), 'facing the bin').toBeCloseTo(1, 5);
   });
 });
 

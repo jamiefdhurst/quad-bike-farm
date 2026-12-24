@@ -159,6 +159,21 @@ export const barnBaleSeats = <S>(layout: { barnBaleSpots?: Array<readonly number
   id: string, kind: string, x: number, z: number, yaw: number, seat: S | undefined, surface: string,
 }> => (layout.barnBaleSpots ?? []).map(([x, z, yaw], i) => ({ id: `barnBale${i}`, kind: 'shelter', x, z, yaw, seat: layout.baleSeat, surface: 'roundBale' }));
 
+/** m: how far in front of the workbench you stand to work at it, as `tp me to bench` stands you. */
+export const BENCH_STAND = 1.4;
+
+/**
+ * Where you stand at the workbench (#2227): `BENCH_STAND` in front of it and `along` metres along it from its middle (towards its vice end),
+ * whichever way the barn is turned. Null with no barn or bench.
+ */
+export function benchStand(
+  layout: { barn?: Pick<BarnData, 'x' | 'z' | 'yaw'> | null, bench?: Spot | null, barnLocal?: { bench?: Spot | null } | null },
+  along = 0,
+): Spot | null {
+  const b = (layout.barnLocal ?? layout).bench;
+  return b && layout.barn ? barnFrame(layout).toWorld(b.x + along, b.z + BENCH_STAND) : null;
+}
+
 /** The barn's own things (`bench`, `bay`, `desk`...) in the barn's frame: `layout.barnLocal`, or the layout itself when the barn is not turned. */
 // Typed as the layout it is given: the barn's own things are the same names in the same shape, only turned.
 export const barnLocal = <L extends object>(layout: L & { barnLocal?: Omit<L, 'barnLocal'> | null }): Omit<L, 'barnLocal'> => layout.barnLocal ?? layout;
