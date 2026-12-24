@@ -434,3 +434,10 @@ Jamie's answers: **freeze everything** (the sim, the girls, the clock and weathe
 - **The brake as it was.** `pressSpace` (`getOnOff.ts`) does both: in the seat the brake, on foot `board`. A press is only the frame the key or the pad's button went down, and the frame you get on is an on-foot one, so the press is never seen from the seat (`tests/getOnWithSpace.test.js`, with the real `Input`, holding the key through 31 frames of keyboard repeat and the pad's `Y` held across the change of seat). Free-fly keeps `Space` for up.
 - Decided without Jamie, on the issue: one key for getting on and the brake; Space only where `E` used to get you on; righting and knocking stay `E`; `E`'s line on foot names the fire, the hut and the flask rather than "sit"; free-fly keeps `Space`.
 
+
+## A chip written Shift names Shift (#2231)
+
+- **What showed.** The adjustment's chip for turning a setting the other way (`OTHER_WAY_CHIP`, #2186) is written `Shift`; `keyNow` turns that into its code, `ShiftLeft`, and `keyLabel` had no name for it, so the code itself was shown. The pad's `LB` on foot was right.
+- **What has a name now.** `LABELS` in `src/input/keyMap.ts` writes both sides of Shift, Alt, Ctrl and Cmd as their caps, and Caps Lock and the four arrows as `Caps Lock` and `↑ ↓ ← →`. Those are every fixed key a player can meet through `keyLabel`: the one chip that names a modifier today, and the key editor's "can't be used: the game keeps it" when one of the fixed keys is pressed there. The arrows are written as the help page draws them.
+- **Left as they are.** `Tab`, `Enter`, `Backspace` and the function keys already read as their caps. `ContextMenu`, `IntlBackslash` and the rarer keys a player can bind to (`PageUp`, `Delete`, `NumpadAdd`) keep their codes: none is named by a chip, and the editor's own word for one is plain enough.
+- **A moved key.** Shift is fixed, so the editor can't move it and the chip always says Shift; a binding that did put another key in its place would be named, as every other chip's is (`tests/keyMap.test.js`).

@@ -89,6 +89,16 @@ describe('remappable keys', () => {
     expect(keyLabel('Space')).toBe('Space');
   });
 
+  it('names a chip written Shift as Shift, and the other modifiers as their caps (#2231)', () => {
+    expect(keyNow('Shift', {})).toBe('Shift');
+    for (const [code, cap] of [['ShiftLeft', 'Shift'], ['ShiftRight', 'Shift'], ['AltLeft', 'Alt'], ['AltRight', 'Alt'],
+      ['ControlLeft', 'Ctrl'], ['ControlRight', 'Ctrl'], ['MetaLeft', 'Cmd'], ['MetaRight', 'Cmd'], ['CapsLock', 'Caps Lock'],
+      ['ArrowUp', '↑'], ['ArrowDown', '↓'], ['ArrowLeft', '←'], ['ArrowRight', '→']]) expect(keyLabel(code)).toBe(cap);
+    expect(keyNow('Shift', rebind({}, 'ShiftLeft', 'KeyO'))).toBe('Shift'); // Shift is fixed, so the editor can't move it
+    expect(keyNow('Shift', { ShiftLeft: 'KeyO' })).toBe('O'); // but a key standing in for it is named, as for every other chip
+    expect(keyNow('Shift', {}, 'foot')).toBe('LB'); // the pad's button for it is as it was
+  });
+
   it('puts the key that does it now in place of a token in a message (#1898)', () => {
     const b = rebind({}, 'KeyE', 'KeyG'); // E's action on G and G's on E
     expect(keyText('Hold [E] to fill it   ·   [G] put it down', {})).toBe('Hold E to fill it   ·   G put it down');
