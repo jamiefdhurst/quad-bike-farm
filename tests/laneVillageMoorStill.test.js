@@ -94,8 +94,8 @@ function built(name, alter = () => {}) {
 const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
-  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '331f3938' },
-  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '0f3cd897' }, // #1422, as buildBackLaneProps'
+  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '48b3347c' },
+  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '50dffc00' }, // #1422, as buildBackLaneProps'
   buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
   buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '2dae9a55' },
   buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5d9180b0' },
@@ -114,7 +114,7 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
 /** Back Lane as main built it before #1241, with the footpath's stile standing on the common. */
 // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
 // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
-const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '353dd7f3' };
+const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '5e75ae7f' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
