@@ -420,7 +420,7 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
   const hang = coatHook(first.leaf, leafW * 0.35, 1.18 + 0.03);
   // The chain round the two closing stiles.
   const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12), new THREE.MeshStandardMaterial({ color: 0x55504a, metalness: 0.5, roughness: 0.6 }));
-  chain.position.set(0, 0.95, 0);
+  chain.position.set(0, Math.min(...hangs) - y + 0.95, 0); // on both closing stiles where the two leaves hang at their posts' own heights (the yard's, #1419)
   chain.rotation.y = Math.PI / 2;
   g.add(chain);
   enableShadows(g);
