@@ -31,7 +31,7 @@ function placeOf(layout: YardGroundLayout, which: 'slab' | 'stackyard'): Rect {
 }
 
 const BAY = 6; // m between the tarred joints, as the yard was laid in bays
-const CELL = 2; // m of mottling
+const CELL = 5; // m between the weathering's soft patches
 
 /** Where the yard's wear lies, in game metres from the layout (`layout.farmstead.yard`), or null on a layout with no yard to paint. */
 export const yardMarks = (layout: YardGroundLayout): YardMarks | null => layout.farmstead?.yard ?? null;
@@ -73,7 +73,7 @@ function blob(c: YardPaintContext, ctx: Ctx, s: number, x: number, z: number, rx
   ctx.restore();
 }
 
-/** Old yard concrete: pale grey bays mottled by cell, tarred joints with a pale lip, a few patched bays and hairline cracks, the central drain with its gully. */
+/** Old yard concrete: weathered grey, mottled in soft patches, muck along the ways across it, a few patched bays, oil stains and the damp by the drain. */
 export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layout: YardGroundLayout, hash: Hash): void {
   const r = placeOf(layout, 'slab');
   const marks = yardMarks(layout);
@@ -81,28 +81,47 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
   if (!c.inWin(mid[0], mid[1], Math.max(r.maxX - r.minX, r.maxZ - r.minZ) / 2 + 1)) return;
   ctx.fillStyle = '#7d786d'; // weathered, warm grey: an old working yard's, not new pale concrete (#1404)
   ctx.fillRect(...rect(c, r));
+  // Weathering in soft patches of every size, light and dark, never on the bays' grid, so no bay reads as a tile (#1404).
   for (let x = r.minX; x < r.maxX; x += CELL) {
     for (let z = r.minZ; z < r.maxZ; z += CELL) {
-      if (!c.inWin(x, z, CELL)) continue;
-      const h = hash(64, Math.floor(x / CELL), Math.floor(z / CELL));
-      const [qx, qz] = c.toPx(x, z);
-      ctx.fillStyle = h < 0.5 ? `rgba(255,255,255,${0.03 + h * 0.08})` : h > 0.93 ? `rgba(40,34,26,${0.06 + (h - 0.93) * 1.5})` : `rgba(0,0,0,${0.02 + (h - 0.5) * 0.1})`;
-      ctx.fillRect(qx, qz, CELL * s, CELL * s);
+      const i = Math.floor(x / CELL);
+      const j = Math.floor(z / CELL);
+      const cx = x + hash(64, i, j) * CELL;
+      const cz = z + hash(65, i, j) * CELL;
+      const rr = CELL * (0.5 + hash(66, i, j) * 0.9);
+      if (!c.inWin(cx, cz, rr)) continue;
+      const h = hash(67, i, j);
+      blob(c, ctx, s, cx, cz, rr, rr * (0.5 + hash(68, i, j) * 0.5), h < 0.45 ? `rgba(225,222,214,${0.04 + h * 0.08})` : h > 0.85 ? `rgba(58,48,34,${0.05 + (h - 0.85) * 0.5})` : `rgba(20,18,16,${0.02 + (h - 0.45) * 0.08})`);
     }
+  }
+  // Muck carried in on the tyres along the ways across it, thickest by the barn's doors: in from the drive, and out to the stone track south.
+  if (marks?.drain) {
+    const gx = marks.drain.x;
+    const gz = marks.drain.z1;
+    for (const [ex, ez] of [[r.maxX, gz], [r.minX + 6, r.maxZ]]) {
+      const len = Math.hypot(ex - gx, ez - gz);
+      for (let t = 0; t < len; t += 2.5) {
+        const k = hash(69, t, ex);
+        const near = 1 - t / len; // the more, the nearer the doors
+        const ax = gx + ((ex - gx) * t) / len + (k - 0.5) * 6;
+        const az = gz + ((ez - gz) * t) / len + (hash(70, t, ez) - 0.5) * 6;
+        if (c.inWin(ax, az, 3)) blob(c, ctx, s, ax, az, 1.5 + k * 2.5, 1 + k, `rgba(66,54,38,${0.04 + near * 0.12})`);
+      }
+    }
+    if (c.inWin(gx, gz, 8)) blob(c, ctx, s, gx, gz + 3, 8, 6, 'rgba(66,54,38,0.16)');
   }
   // Patched bays: a bay cut out and relaid in newer, paler concrete, with its own joint round it.
   for (let x = Math.floor(r.minX / BAY) * BAY; x < r.maxX; x += BAY) {
     for (let z = Math.floor(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) {
       if (!c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
       const h = hash(71, x / BAY, z / BAY);
-      if (h > 0.12) continue;
-      const w = BAY * (0.4 + h * 3);
+      if (h > 0.05) continue;
+      const w = BAY * (0.3 + h * 6);
       const px = x + hash(72, x / BAY, z / BAY) * (BAY - w);
       const pz = z + hash(73, x / BAY, z / BAY) * (BAY - w);
       const [qx, qz] = c.toPx(px, pz);
-      ctx.fillStyle = 'rgba(205,203,196,0.45)';
+      ctx.fillStyle = 'rgba(200,197,188,0.2)';
       ctx.fillRect(qx, qz, w * s, w * s);
-      ctx.strokeStyle = 'rgba(40,38,35,0.25)'; // its saw-cut edge, faint here: the ground's paint is ten pixels a metre
     }
   }
   // The joints, the brushing and the hairline cracks are drawn sharp over this by the ground's shader from the concrete kit's bays (#1404), on the same 6 m lines.
