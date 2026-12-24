@@ -96,7 +96,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
   /** 0 at either end of the track to 1 by `ENDS` m in, so the earth where it meets the yard or a gateway shows through. */
   // Ragged, not ruled across: each line along the strip comes in its own distance further, the wheel lines furthest, where the earth is carried.
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - WHEEL_LINE_OFFSET) < 0.4 ? 1.2 : 0); };
-  const fadeAt = (s: number, c: number): number => { const t = Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS); return Math.max(0, t * t * (3 - 2 * t)); };
+  const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
   const meshes: THREE.Mesh[] = [];
   for (let start = 0; start < pts.length - 1;) {
     let end = start + 1;

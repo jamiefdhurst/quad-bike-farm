@@ -1698,8 +1698,9 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         const across = (hp(t * 7 + 4) - 0.5) * h.r * 0.3;
         if (w > 0.03) dabs.push({ x: h.x + tx * t - tz * across, z: h.z + tz * t + tx * across, w });
       }
-      for (const d of dabs) soft(d.x, d.z, d.w * 1.7 + 0.08, '64,56,44', 0.22); // the wet mud and stone round it
-      for (const d of dabs) soft(d.x, d.z, d.w, '82,80,72', 0.32); // the water: the mud's colour, a little grey from the sky
+      for (const d of dabs) soft(d.x, d.z, d.w * 1.8 + 0.1, '96,72,46', 0.24); // the wet brown mud and stone round it
+      for (const d of dabs) soft(d.x, d.z, d.w, '78,62,44', 0.34); // the muddy water
+      for (const d of dabs) soft(d.x, d.z, d.w * 0.5, '150,156,160', 0.18); // the sky in it, soft, so no sheen with an edge
       for (let i = 0; i < 7; i++) {
         const d = dabs[Math.floor(hp(i + 40) * dabs.length)];
         if (!d) continue;
@@ -1745,11 +1746,13 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
       const p = pointAt(road, at);
       if (!c.inWin(p.x, p.z, 10)) continue;
       const along = (t: number): RoadPoint => pointAt(road, Math.max(0, Math.min(road.length, at + dir * t)));
-      for (let t = 0; t < 3.4; t += 0.3) {
-        for (const off of [-1.2, -0.4, 0.4, 1.2]) {
+      // Each line along it reaches its own way in, so the patch has no straight edge across the track.
+      for (const off of [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5]) {
+        const reach = 1.6 + hash(at + off * 6.1) * 3.2;
+        for (let t = 0; t < reach; t += 0.3) {
           const q = along(t + hash(at + t * 3.3 + off) * 0.3);
-          const across = off + (hash(at + t * 7.1 + off * 5) - 0.5) * 0.5;
-          soft(q.x - q.tz * across, q.z + q.tx * across, 0.5 + hash(at + t * 1.9 + off * 3) * 0.4, '104,78,50', 0.75 * (1 - t / 3.4) ** 1.5);
+          const across = off + (hash(at + t * 7.1 + off * 5) - 0.5) * 0.6;
+          soft(q.x - q.tz * across, q.z + q.tx * across, 0.35 + hash(at + t * 1.9 + off * 3) * 0.4, '104,78,50', 0.7 * (1 - t / reach) ** 1.5);
         }
       }
       for (const [k, off] of [-1.55, -0.8, 0.8, 1.55].entries()) {
