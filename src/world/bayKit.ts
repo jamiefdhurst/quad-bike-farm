@@ -133,7 +133,7 @@ function trayLip(): THREE.BufferGeometry {
   return geo;
 }
 
-/** Oil lying in a tray: near black, with the rainbow film of a sheen on it in soft rings and a pale streak where the light catches it. */
+/** Oil lying in a tray: brown-black, with the rainbow film of a sheen on it in soft rings; the lamps give its highlight, as it is drawn glossy. */
 export function oilSheenTexture(random: () => number): THREE.CanvasTexture {
   return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = 'rgb(30,22,14)'; // used oil: brown-black, light enough that the film on it shows, not a hole in the floor
@@ -150,8 +150,6 @@ export function oilSheenTexture(random: () => number): THREE.CanvasTexture {
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    ctx.fillStyle = 'rgba(210,205,190,0.2)'; // where the bulb's light lies on it
-    ctx.fillRect(w * 0.15, h * 0.3, w * 0.6, h * 0.08);
   });
 }
 
