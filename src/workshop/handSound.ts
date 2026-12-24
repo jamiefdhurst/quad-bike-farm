@@ -5,6 +5,7 @@
 // Jamie, 24 December 2026: "Sounds for pouring, screwing things in, etc. could be better".
 
 import type { HandSoundKind } from '../audio/workshopAudio.ts';
+import { OLD_PART_STUFF } from './oldParts.ts';
 
 /** A step of a bench job as the sound reads it (jobShapes.ts StepDef). */
 export interface SoundStep { id: string; text: string; kind: string }
@@ -41,10 +42,15 @@ const RUBBERY = new Set(['plugCap', 'airFilter', 'intakeBoot']);
 /** Parts of rubber, paper or cloth, which land on the bench with a dull thud; anything else is metal and knocks. */
 const SOFT_PART = /tube|tyre|belt|filter|gasket|packing|rubber|strip|boot|bandage|tie|wiper|tarp/i;
 
-/** How a part laid on the bench sounds, by what it is made of. */
+/** How a part laid on the bench sounds, by what it is made of: an old part's as oldParts.ts records it (#2190), any other by its name. */
 export function laidSound(part: string): HandSoundKind {
+  const stuff = OLD_PART_STUFF[part];
+  if (stuff) return stuff === 'metal' ? 'laidMetal' : 'laidSoft';
   return SOFT_PART.test(part) ? 'laidSoft' : 'laidMetal';
 }
+
+/** A cap taken off or put on by a press whose spec says neither (a car's tank cap behind its flap, the filler cap on): by its words. */
+const capWay = (step: SoundStep): 'off' | 'on' => (/\b(on|back|close)\b/i.test(step.text) && !/\boff\b/i.test(step.text) ? 'on' : 'off');
 
 /**
  * The sound step `step` makes, done as `act` says: a hold's sound that follows its window, a press's one-off, or a turn's click. A hold by
@@ -69,5 +75,6 @@ export function stepSound(step: SoundStep, act: SoundAct): StepSound {
   const cap = CAPS.has(act.on);
   if (act.off || act.auto || act.opens === true) return rubbery ? 'rubberOff' : cap ? 'capOff' : 'partOff';
   if (act.back || act.fits || act.opens === false) return rubbery ? 'rubberOn' : cap ? 'capOn' : 'partOn';
+  if (cap && act.on !== 'dipstick') return capWay(step) === 'on' ? 'capOn' : 'capOff'; // the dipstick dipped again stays a press
   return 'press';
 }

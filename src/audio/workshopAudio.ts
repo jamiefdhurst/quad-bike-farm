@@ -690,19 +690,22 @@ export class WorkshopAudio {
 
   /** The stream's band and level this frame, followed smoothly so it never steps. */
   streamTo(now: PourNow | null, at: Where | null): void {
-    const ctx = this.live();
     const s = this.stream;
-    if (!ctx || !s) return;
-    const t = ctx.currentTime;
-    if (!now || !this.held) {
-      s.gain.gain.setTargetAtTime(0, t, 0.03);
+    const any = this.hub?.ctx;
+    // Stopping is done muted or paused too, or a pour let go while the sound is off would run on once it is back on.
+    if ((!now || !this.held) && s && any) {
+      s.gain.gain.setTargetAtTime(0, any.currentTime, 0.03);
       return;
     }
+    const ctx = this.live();
+    const held = this.held;
+    if (!ctx || !s || !now || !held) return;
+    const t = ctx.currentTime;
     s.low.frequency.setTargetAtTime(now.centre, t, 0.05);
     s.high.frequency.setTargetAtTime(now.centre * 2.1, t, 0.05);
     s.low.Q.value = now.q;
     s.high.Q.value = now.q * 1.5;
-    s.gain.gain.setTargetAtTime(now.level * this.params[this.held] * this.params.volume * POUR_STREAM, t, 0.03);
+    s.gain.gain.setTargetAtTime(now.level * this.params[held] * this.params.volume * POUR_STREAM, t, 0.03);
     this.place(s.panner, at);
   }
 

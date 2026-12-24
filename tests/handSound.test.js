@@ -252,6 +252,42 @@ describe('the sounds of a job by hand in play, the audio stubbed (#2191)', () =>
     expect(call[1]).not.toBeNull();
   });
 
+  it('a stripped thread, a rounded hex, a new part laid ready, an adjuster\'s click and air on the line each play their own by name', () => {
+    const s = upTo('carb', 'tight');
+    const names = () => s.sounds.play.mock.calls.map(([n]) => n);
+    s.host.handle([{ type: 'stripped' }]);
+    expect(names()).toContain('stripped');
+    s.host.handle([{ type: 'rounded', part: 'floatBowl' }]);
+    expect(names()).toContain('rounded');
+    s.host.handle([{ type: 'laid', part: 'plug' }]);
+    expect(names()).toContain('laidMetal');
+    s.host.handle([{ type: 'laid', part: 'tube' }]);
+    expect(names()).toContain('laidSoft');
+    // A turn's click, done as the step under way says: the step and its spec put in place as a turn on the idle screw, then on a tyre valve.
+    const hand = s.host.hand;
+    const turn = { id: 'turn', text: 'Turn the idle screw', kind: 'turn' };
+    Object.defineProperty(hand, 'step', { get: () => turn, configurable: true });
+    Object.defineProperty(hand, 'act', { get: () => ({ with: 'flatScrewdriver', on: 'idleScrew' }), configurable: true });
+    s.host.handle([{ type: 'click' }]);
+    expect(names().at(-1)).toBe('adjuster');
+    Object.defineProperty(hand, 'act', { get: () => ({ with: 'hand', on: 'valve_fl' }), configurable: true });
+    s.host.handle([{ type: 'click' }]);
+    expect(names().at(-1)).toBe('air');
+    expect(s.game.audioHub.useCue).toHaveBeenCalledWith('tap'); // the tool's tap kept beside it
+  });
+
+  it('caps a spec flags neither way go by their words, and an old part laid back on the bench knocks for what it is', () => {
+    const press = (text) => ({ id: 'x', text, kind: 'press' });
+    expect(stepSound(press('Take the tank cap off'), { with: 'hand', on: 'fuelFlap' })).toBe('capOff');
+    expect(stepSound(press('Tank cap back on'), { with: 'hand', on: 'tankFiller' })).toBe('capOn');
+    expect(stepSound(press('Filler cap on'), { with: 'hand', on: 'oilFiller' })).toBe('capOn');
+    for (const s of everyStep().filter((x) => x.step.kind === 'press' && /\bcap\b/i.test(x.step.text) && /^(tankCap|radiatorCap|expansionCap|oilFiller|fuelFlap|tankFiller)$/.test(x.act.on))) {
+      expect(stepSound(s.step, s.act), `${s.kind}.${s.step.id}`).toMatch(/^cap(On|Off)$/);
+    }
+    expect(laidSound('filter')).toBe('laidSoft'); // as oldParts.ts has it: paper
+    expect(laidSound('chain')).toBe('laidMetal');
+  });
+
   it('oil poured in on the Farm 300: the oil\'s pour, told how far to the line it is', () => {
     const s = upTo('sump', 'pour');
     const key = s.host.hand.act.on;
