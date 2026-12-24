@@ -37,6 +37,22 @@ export function barnFrameZs(outer: { minZ: number, maxZ: number }): number[] {
   return zs;
 }
 
+/**
+ * The portal frames' steel columns, one against each long wall at every frame (barn coordinates, each a box of half-sizes `hx` and `hz`), but none in the
+ * doorway, where the doors' header carries the frame (one at a jamb stays) (#1389). What stands by a wall keeps clear of these (the bales, #1410).
+ */
+export function barnColumns(shape: Pick<BarnShape, 'x' | 'outer' | 'wall' | 'door'>): Array<{ x: number, z: number, hx: number, hz: number }> {
+  const inX = shape.outer.maxX - shape.wall - shape.x; // the long walls' inside faces from the middle
+  const columns: Array<{ x: number, z: number, hx: number, hz: number }> = [];
+  for (const z of barnFrameZs(shape.outer)) {
+    for (const sx of [-1, 1]) {
+      if (sx > 0 && z > shape.door.minZ + 0.3 && z < shape.door.maxZ - 0.3) continue;
+      columns.push({ x: shape.x + sx * (inX - 0.14), z, hx: 0.13, hz: 0.08 });
+    }
+  }
+  return columns;
+}
+
 /** The roof's numbers from the shape: the slope's angle, the eaves' height and distance out from the middle (the overhang included) and the slope's length. */
 export function roofOf(shape: Pick<BarnShape, 'ridge' | 'wallHeight' | 'outer'>, overhang = 0.35): Roof {
   const rise = shape.ridge - shape.wallHeight;
@@ -176,12 +192,13 @@ export function buildWideShell(c: WideShellContext): { roof: Roof, frameZs: numb
 
   // Portal frames: a steel column against each side of the barn and a pair of rafters up to the ridge, every 3.25 m along it, with a tie rod across and a purlin line along each slope.
   const frameZs = barnFrameZs(outer);
+  const columns = barnColumns(shape);
   const inX = outer.maxX - wall - shape.x; // the long walls' inside faces from the middle (`outer` has the anchor in it: added twice, the columns stood in the middle, #1389)
   const rafterLen = Math.hypot(roof.half, roof.rise);
   for (const z of frameZs) {
     for (const sx of [-1, 1]) {
-      const inDoorway = sx > 0 && z > door.minZ + 0.3 && z < door.maxZ - 0.3; // the doors' header carries this frame: no column in the way in (one at a jamb stays) (#1389)
-      if (!inDoorway) add(box(0.26, wallHeight - 0.1, 0.16, steel), shape.x + sx * (inX - 0.14), floorY + (wallHeight - 0.1) / 2, z, { cast: false });
+      const column = columns.find((c) => c.z === z && Math.sign(c.x - shape.x) === sx); // none in the doorway (barnColumns)
+      if (column) add(box(column.hx * 2, wallHeight - 0.1, column.hz * 2, steel), column.x, floorY + (wallHeight - 0.1) / 2, z, { cast: false });
       // The rafter: a steel I-beam 22 cm deep, its flanges 12 cm wide on one side and 14 on the other, so their faces at the ridge are not in one plane.
       const flange = sx < 0 ? 0.12 : 0.14;
       const a = -sx * roof.slope;

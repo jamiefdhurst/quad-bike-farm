@@ -43,12 +43,14 @@ function barnPlan() {
   const onShelf = (key: string): Anchored => at('barn', placeOnShelf(shelf, key));
   return {
     barn: at('barn', { x: 0, z: 0, yaw: 0, ...BARN_NEW, door: { ...BARN_NEW.door } }),
-    // Straw bales to sit on, scattered by the back wall where it is dry, and not in a row (each turned a different way).
+    // Straw bales to sit on, scattered towards the back wall where it is dry, and not in a row (each turned a different way). A girl climbs on from
+    // 1.65 m behind the seat (npc/companionResting.ts restStandAt), so each stands far enough off the walls and the columns for her to get round behind
+    // it (#1410: by the wall, two of those places were in it and she never sat).
     barnBaleSpots: at('barn', [
-      [-7.2, 6.1, Math.PI / 2 + 0.2],
-      [-6.5, 8.0, Math.PI / 2 - 0.35],
-      [-7.7, 9.8, Math.PI / 2 + 0.05],
-      [-5.6, 11.2, Math.PI * 0.8],
+      [-6.2, 5.9, Math.PI / 2 + 0.2],
+      [-5.3, 7.9, Math.PI / 2 - 0.35],
+      [-6.2, 9.9, Math.PI / 2 + 0.05],
+      [-4.3, 10.8, Math.PI * 0.8],
     ]),
     bench: at('barn', { ...bench, yaw: 0, depth: 0.7, height: 0.92 }),
     benchCharger: at('barn', { x: bench.x - 1.7, z: -12.2, yaw: 0 }),
