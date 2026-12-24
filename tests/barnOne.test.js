@@ -8,7 +8,9 @@ import { PLAN_ORIGIN } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { barnShape, barnFrame, barnDoors, localWallBoxes, detourBoxes, barnLampShare, insideBarn, lampShadowLive, lightBarn, DEFAULT_BARN_PARAMS } from '../src/world/barn.ts';
-import { barnFrameZs } from '../src/world/barnWide.ts';
+import { barnFrameZs, barnColumns } from '../src/world/barnWide.ts';
+import { BALE } from '../src/world/outbuildings.ts';
+import { restStandAt } from '../src/npc/companionResting.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 
@@ -256,5 +258,75 @@ describe('what the yard keeps out of the barn', () => {
     const can = two.jerryCanSpots.find((j) => j.where === 'behind the barn');
     expect(Math.hypot(can.x - two.barn.x, can.z - two.barn.z)).toBeLessThan(20);
     expect(insideBarn(two, can.x, can.z, -0.5)).toBe(false);
+  });
+});
+
+// The girls' way onto the barn's bales (#1410): each climbs on from where she stands behind the seat (restStandAt), and #1389's columns stand against the walls.
+// Found walking #1199: two of those places were in or behind the back wall and one against the side wall, so she walked about and never sat.
+describe('the girls\' way onto the barn\'s straw bales', async () => {
+  const { barnBaleSeats } = await import('../src/world/barn.ts');
+  const { DESK } = await import('../src/workshop/deskModel.ts');
+  const GIRL = 0.25; // her capsule's radius (npc/companion.ts CAPSULE_RADIUS): a girl's width is twice it
+  const seats = barnBaleSeats(L); // in the barn's own frame, as the walls and columns below are
+  const rect = (x, z, hx, hz, yaw = 0) => ({ x, z, hx, hz, yaw });
+  // How far (x, z) is from a box turned by `yaw` (0 inside it).
+  const away = (b, x, z) => {
+    const dx = x - b.x;
+    const dz = z - b.z;
+    const u = dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw); // along its x, turned as the box is
+    const v = dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw);
+    return Math.hypot(Math.max(0, Math.abs(u) - b.hx), Math.max(0, Math.abs(v) - b.hz));
+  };
+  const walls = localWallBoxes(L).map((w) => rect(w.x, w.z, w.hx, w.hz));
+  const columns = barnColumns(shape).map((c) => rect(c.x, c.z, c.hx, c.hz));
+  // A bale lies on its side, its axis along (cos yaw, -sin yaw) (props.ts buildBales): half its length that way, its radius across.
+  const bales = L.barnBaleSpots.map(([x, z, yaw]) => rect(x, z, BALE.length / 2, BALE.radius, yaw));
+  const stands = seats.map((s) => restStandAt(s));
+  // The rest of what she walks round on the way: the bench, the desk, the covered vehicles and the big bay (as solid, though she may cross its pit).
+  const others = [
+    rect(L.bench.x, L.bench.z, L.bench.length / 2, L.bench.depth / 2), rect(L.desk.x, L.desk.z, DESK.depth / 2, DESK.length / 2),
+    rect(L.rusty.x, L.rusty.z, 1.4, 0.8, L.rusty.yaw), rect(L.plover.x, L.plover.z, 1.4, 0.8, L.plover.yaw), rect(L.bay2.x, L.bay2.z, L.bay2.halfX, L.bay2.halfZ),
+  ];
+
+  it('has each bale\'s way on clear of every wall, column and other bale by a girl\'s width', () => {
+    for (const [i, p] of stands.entries()) {
+      for (const b of [...walls, ...columns]) expect(away(b, p.x, p.z), `bale ${i}: wall or column at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}`).toBeGreaterThanOrEqual(GIRL * 2);
+      for (const [j, b] of bales.entries()) expect(away(b, p.x, p.z), `bale ${i}'s way on, from bale ${j}`).toBeGreaterThanOrEqual(GIRL * 2);
+    }
+  });
+
+  it('stands no bale against a column', () => {
+    for (const [i, b] of bales.entries()) {
+      for (const c of columns) expect(Math.min(...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, d]) => away(b, c.x + a * c.hx, c.z + d * c.hz))), `bale ${i}`).toBeGreaterThanOrEqual(GIRL * 2);
+    }
+  });
+
+  it('reaches every bale\'s way on from the doorway, walking round the bales and everything else in the barn', () => {
+    const step = 0.1;
+    const { inner, door } = shape;
+    const nx = Math.round((inner.maxX - inner.minX) / step);
+    const nz = Math.round((inner.maxZ - inner.minZ) / step);
+    const solid = [...walls, ...columns, ...bales, ...others];
+    const free = (i, k) => solid.every((b) => away(b, inner.minX + (i + 0.5) * step, inner.minZ + (k + 0.5) * step) >= GIRL);
+    const cell = (x, z) => [Math.floor((x - inner.minX) / step), Math.floor((z - inner.minZ) / step)];
+    const seen = new Set();
+    const [i0, k0] = cell(door.x - 0.6, (door.minZ + door.maxZ) / 2);
+    expect(free(i0, k0)).toBe(true); // just in at the doors
+    const queue = [[i0, k0]];
+    seen.add(i0 * nz + k0);
+    while (queue.length) {
+      const [i, k] = queue.pop();
+      for (const [a, d] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ni = i + a;
+        const nk = k + d;
+        if (ni < 0 || nk < 0 || ni >= nx || nk >= nz || seen.has(ni * nz + nk) || !free(ni, nk)) continue;
+        seen.add(ni * nz + nk);
+        queue.push([ni, nk]);
+      }
+    }
+    for (const [i, p] of stands.entries()) {
+      const [ci, ck] = cell(p.x, p.z);
+      expect(seen.has(ci * nz + ck), `bale ${i}'s way on at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`).toBe(true);
+    }
   });
 });

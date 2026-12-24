@@ -68,14 +68,21 @@ export interface RestingGirl extends RestingMixin {
   turnToward(dt: number, yaw: number): void;
 }
 
+/**
+ * Where she stands to climb up onto a spot, on the flat: the foot of the hut's steps, or back from the seat (behind a bale, so she climbs over it), or for
+ * shelter with no seat the spot itself. Her way in has to be clear for her to get there (the barn's bales, #1410).
+ */
+export function restStandAt(spot: GirlRestSpot): { x: number, z: number } {
+  if (spot.stand) return { x: spot.stand.x, z: spot.stand.z }; // the foot of the hut's steps
+  if (spot.kind === 'shelter' && spot.seat === undefined) return { x: spot.x, z: spot.z }; // shelter without a seat: she just stands there
+  const back = spot.kind === 'bale' || spot.kind === 'shelter' ? 1.65 : 0.9;
+  return { x: spot.x - Math.sin(yawOf(spot)) * back, z: spot.z - Math.cos(yawOf(spot)) * back };
+}
+
 export const restingMethods: RestingMixin & ThisType<RestingGirl> = {
   /** Where she stands to climb up (or, for shelter, where she stands). */
   restStandPoint(spot) {
-    if (spot.stand) return new THREE.Vector3(spot.stand.x, this.world.heightAt(spot.stand.x, spot.stand.z), spot.stand.z); // the foot of the hut's steps
-    const stands = spot.kind === 'shelter' && spot.seat === undefined; // shelter without a seat: she just stands there
-    const back = spot.kind === 'bale' || spot.kind === 'shelter' ? 1.65 : 0.9;
-    const x = stands ? spot.x : spot.x - Math.sin(yawOf(spot)) * back;
-    const z = stands ? spot.z : spot.z - Math.cos(yawOf(spot)) * back;
+    const { x, z } = restStandAt(spot);
     return new THREE.Vector3(x, this.world.heightAt(x, z), z);
   },
 
