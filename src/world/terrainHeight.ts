@@ -1,7 +1,7 @@
 // Height of the land at any (x, z). Pure function of the layout, used to build
 // the physics heightfield, the visual mesh and to place props and the NPC.
 
-import { slabPlane } from './yardSlab.ts';
+import { slabCrest, slabPlane } from './yardSlab.ts';
 
 const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -49,7 +49,7 @@ export type TerrainLayout = Parameters<typeof createFieldShape>[0] & Parameters<
   & Parameters<typeof createOutbuildings>[0] & Parameters<typeof createBrook>[0] & VillageShapeLayout & Parameters<typeof roadNetwork>[0]
   & Parameters<typeof hutShape>[0] & Parameters<typeof floorBlend>[0] & {
     yard: { x: number, z: number, radius: number },
-    farmstead?: { slab?: { minX: number, maxX: number, minZ: number, maxZ: number } | null } | null,
+    farmstead?: { slab?: { minX: number, maxX: number, minZ: number, maxZ: number } | null, yard?: { drain?: { x: number, z0: number, z1: number } } } | null,
     trackHalfWidth: number,
     trackDepth: number,
     puddleRadius: number,
@@ -129,9 +129,10 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
   // The river's surface only falls: it is cut deeper where the land along its line rises (brook.js).
   if (brook) brook.useGround((x: number): number => natural(x, brook.zAt(x)));
 
-  // The farmstead's concrete slab (#1404), laid to one plane fitted to the ground under it, through the barn's floor at the yard's anchor (yardSlab.ts).
+  // The farmstead's concrete slab (#1404), laid flat through the barn's floor at the yard's anchor with a fall along the drain to its gully, on a
+  // shelf in the land with banks up and down to it (yardSlab.ts).
   const slabRect = layout.farmstead?.slab;
-  const slab = slabRect ? slabPlane(slabRect, natural, yard, yardHeight) : null;
+  const slab = slabRect ? slabPlane(slabRect, yard, yardHeight, layout.farmstead?.yard?.drain ?? { x: yard.x, z0: yard.z, z1: yard.z }) : null;
 
   // The ground the gravel pit is cut into: the lie at its middle, the whole patch round it eased to it (quarry.groundAt).
   const quarryLevel = quarry ? natural(quarry.pit.x, quarry.pit.z) : 0;
@@ -170,10 +171,16 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     if (laid) h += (laid.level - h) * laid.k;
     h -= roads.ditchAt(x, z); // the ditch along the low side of Back Lane (#686)
 
-    // The yard: the farmstead's slab laid to its plane, easing back into the land over its shoulder; on a farm with no slab, flattened round the barn.
+    // The yard: the farmstead's slab laid to its plane, its banks meeting the land beyond; on a farm with no slab, flattened round the barn.
     if (slab) {
-      const k = slab.weight(x, z);
-      if (k > 0) h += (slab.at(x, z) - h) * k;
+      const before = h;
+      h = slab.laid(x, z, h);
+      // A levelled road up a bank (the drive) is laid level across again, at the bank's height along its middle, from the bank's crest out.
+      if (h !== before) {
+        const crest = slabCrest(slab.rect, x, z);
+        const relaid = crest > 0 ? roads.levelAt(x, z, (cx: number, cz: number): number => slab.laid(cx, cz, lie(cx, cz)), (cx: number, cz: number): number => slab.laid(cx, cz, natural(cx, cz))) : null;
+        if (relaid) h += (relaid.level - h) * relaid.k * crest;
+      }
     }
     else {
       const yd = Math.hypot(x - yard.x, z - yard.z);

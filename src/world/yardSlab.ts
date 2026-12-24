@@ -1,24 +1,36 @@
-// The farmstead's concrete slab as laid (#1404): one plane, with a shoulder easing it back into the land at its edges, and its surface. The slab is
-// plan (425 to 615, 317 to 415), 190 by 98 m, on land that falls about 10 m from west to east across it, so it is laid to the land's own fall (the
-// plane that fits the ground under it) rather than level: a plane at 1 in 80 would stand on banks of 4 to 6 m and meet the drive 6 m over it.
-// The plane passes through the barn's floor level at the yard's anchor, so the barn's doors open onto it. Pure: no Three.js.
+// The farmstead's concrete slab as laid (#1404): a flat shelf in the land, one plane with a gentle fall along the drain to its gully, and grass
+// banks easing it back into the land beyond its edges. The slab is plan (425 to 615, 317 to 415), 190 by 98 m, on land that falls about 10 m from
+// west to east across it, so the flat yard is cut about 5 m into the land on its west side and stands on about 6 m of fill on its east, and the land
+// beyond keeps falling (about 1 in 12) away from it. So each bank has a set steepness, rounded at its crest and toe, and meets the land where it
+// can, rather than a set width, which would be steep where the yard stands highest. Pure: no Three.js.
 
 type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 
-/** m over which the slab's edge eases back into the land beyond it. */
-export const SLAB_SHOULDER = 12;
+/** The slab's fall along the drain to its gully: 1 in 80, as a yard is laid so its water runs off without its being seen to slope. */
+export const SLAB_FALL = 1 / 80;
+/** The banks' steepest, rise over run: 1 in 5, a grass bank a quad drives up and a tractor mows across. Gentler banks reach further than the land
+ * lets them: it falls about 1 in 12 away from the yard, so a 1 in 8 bank would run 130 m out where the yard stands 6 m over it, and a 1 in 6 one
+ * reaches the wood's gate, the hill's fittings and a quad's spot past the track's far bend, which stand where they stood. */
+export const BANK = 1 / 5;
+/** m over which a bank's crest is rounded from the flat of the slab, so its edge is no kerb. */
+export const CREST = 8;
+/** m of height over which a bank's toe is rounded into the land. */
+const TOE = 0.8;
 /** m either side of the slab's edge over which its surface goes from concrete to whatever is beyond: a hand's width, as the roads' edge is. */
 const EDGE = 0.05;
-/** m between the points the plane is fitted to. */
-const FIT_STEP = 4;
-
-const smoothstep = (a: number, b: number, v: number): number => {
-  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** m (x, z) is inside the rectangle's nearest edge: negative outside it. */
 const inside = (r: Rect, x: number, z: number): number => Math.min(x - r.minX, r.maxX - x, z - r.minZ, r.maxZ - z);
+
+/** m from (x, z) out to the rectangle, 0 on or in it: round at the corners, so the banks turn them as one slope. */
+export const outsideSlab = (r: Rect, x: number, z: number): number =>
+  Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
+
+/** 0..1 how far (x, z) is over the crest of the slab's bank: 0 on the slab, 1 once the bank is at its steepest. */
+export function slabCrest(r: Rect, x: number, z: number): number {
+  const t = Math.min(1, outsideSlab(r, x, z) / CREST);
+  return t * t * (3 - 2 * t);
+}
 
 /** 0..1 how much of (x, z) is the slab's concrete, with a soft edge a hand's width across; 0 on a layout with no slab. */
 export function slabAt(r: Rect | null | undefined, x: number, z: number): number {
@@ -27,60 +39,41 @@ export function slabAt(r: Rect | null | undefined, x: number, z: number): number
   return d >= EDGE ? 1 : d <= -EDGE ? 0 : (d + EDGE) / (2 * EDGE);
 }
 
-/** The slab's plane: its height at (x, z), how much of the ground there is laid to it (1 on the slab, easing to 0 over the shoulder), and its fall. */
+/** The slab's plane, and the ground as laid round it: `laid(x, z, h)` is the ground at (x, z) that was `h` before the yard was laid. */
 export interface SlabPlane {
   rect: Rect;
   at(x: number, z: number): number;
-  weight(x: number, z: number): number;
+  laid(x: number, z: number, h: number): number;
   /** m the plane rises a metre east (x) and south (z). */
   fall: { x: number, z: number };
 }
 
+/** `v` held within ±`c`, rounded over `t` either side of the limit so the bank's toe has no kink. */
+function softClamp(v: number, c: number, t: number): number {
+  const a = Math.abs(v);
+  const r = Math.min(t, c);
+  if (a <= c - r) return v;
+  if (a >= c + r) return Math.sign(v) * c;
+  const over = a - (c - r);
+  return Math.sign(v) * (a - over * over / (4 * r));
+}
+
 /**
- * The plane fitted (least squares) to `ground` over `rect`, moved up or down to pass through `level` at `through`, so the barn's floor and the yard
- * meet at its doors. `ground` is the land as it lies there before it is laid.
+ * The slab laid flat through `level` at `through` (the barn's floor at the yard's anchor, so its doors open onto it), falling `SLAB_FALL` along
+ * `drain` from its head (`z0`) to its gully (`z1`). Beyond its edges the ground is held within a bank of `BANK` of the plane, so the land comes up
+ * or down to meet it.
  */
-export function slabPlane(rect: Rect, ground: (x: number, z: number) => number, through: { x: number, z: number }, level: number): SlabPlane {
-  let n = 0;
-  let sx = 0;
-  let sz = 0;
-  let sh = 0;
-  let sxx = 0;
-  let szz = 0;
-  let sxz = 0;
-  let sxh = 0;
-  let szh = 0;
-  const cx = (rect.minX + rect.maxX) / 2;
-  const cz = (rect.minZ + rect.maxZ) / 2;
-  for (let x = rect.minX; x <= rect.maxX + 1e-9; x += FIT_STEP) {
-    for (let z = rect.minZ; z <= rect.maxZ + 1e-9; z += FIT_STEP) {
-      const dx = x - cx;
-      const dz = z - cz;
-      const h = ground(x, z);
-      n++;
-      sx += dx;
-      sz += dz;
-      sh += h;
-      sxx += dx * dx;
-      szz += dz * dz;
-      sxz += dx * dz;
-      sxh += dx * h;
-      szh += dz * h;
-    }
-  }
-  // The normal equations for h = a + b dx + c dz, with the means taken out.
-  const mx = sx / n;
-  const mz = sz / n;
-  const mh = sh / n;
-  const vxx = sxx / n - mx * mx;
-  const vzz = szz / n - mz * mz;
-  const vxz = sxz / n - mx * mz;
-  const vxh = sxh / n - mx * mh;
-  const vzh = szh / n - mz * mh;
-  const det = vxx * vzz - vxz * vxz;
-  const b = det ? (vxh * vzz - vzh * vxz) / det : 0;
-  const c = det ? (vzh * vxx - vxh * vxz) / det : 0;
-  const at = (x: number, z: number): number => level + b * (x - through.x) + c * (z - through.z);
-  const weight = (x: number, z: number): number => 1 - smoothstep(0, SLAB_SHOULDER, -inside(rect, x, z));
-  return { rect, at, weight, fall: { x: b, z: c } };
+export function slabPlane(rect: Rect, through: { x: number, z: number }, level: number, drain: { x: number, z0: number, z1: number }): SlabPlane {
+  const fall = { x: 0, z: Math.sign(drain.z0 - drain.z1) * SLAB_FALL };
+  const at = (x: number, z: number): number => level + fall.x * (x - through.x) + fall.z * (z - through.z);
+  const laid = (x: number, z: number, h: number): number => {
+    const d = outsideSlab(rect, x, z);
+    const p = at(x, z);
+    if (d <= 0) return p;
+    const run = d < CREST ? d * d / (2 * CREST) : d - CREST / 2; // the bank's run, rounded at its crest
+    const c = BANK * run;
+    if (Math.abs(h - p) <= c - Math.min(TOE, c)) return h; // the land beyond the bank's toe, as it lay
+    return p + softClamp(h - p, c, TOE);
+  };
+  return { rect, at, laid, fall };
 }

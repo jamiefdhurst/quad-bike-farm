@@ -11,10 +11,14 @@ import { createMudState, updateMudBuildUp } from '../src/effects/mudBuildUp.ts';
 import { DEFAULT_MUD_PARAMS } from '../src/effects/quadMud.ts';
 import { floorBlend } from '../src/world/barn.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
+import { BANK, SLAB_FALL, outsideSlab } from '../src/world/yardSlab.ts';
 
-// The yard's slab (#1404): concrete under the tyres, laid to one plane, and joined to the stone track at its south-west corner.
+// The yard's slab (#1404): concrete under the tyres, laid flat on a shelf in the land with banks up and down to it, and joined to the stone track at
+// its south-west corner.
 
-const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+const track = new Track(LAYOUT.trackPoints);
+const heights = createTerrainHeight(LAYOUT, track);
+const before = createTerrainHeight({ ...LAYOUT, farmstead: { ...LAYOUT.farmstead, slab: null } }, track); // the land as it lay
 const fields = createFields(LAYOUT);
 const s = LAYOUT.farmstead.slab;
 const BAY = 6;
@@ -96,6 +100,13 @@ describe('the yard slab is laid to one plane (#1404)', () => {
     }
   });
 
+  it('falls 1 in 80 along the drain to its gully, and is level across it', () => {
+    const { x, z0, z1 } = LAYOUT.farmstead.yard.drain;
+    expect(plane.at(x, z0) - plane.at(x, z1)).toBeCloseTo(Math.abs(z0 - z1) * SLAB_FALL, 6); // the gully is the low end
+    expect(plane.at(s.minX, z0)).toBeCloseTo(plane.at(s.maxX, z0), 6);
+    expect(Math.abs(heights.heightAt(x, z1) - plane.at(x, z1))).toBeLessThan(0.005);
+  });
+
   it('meets the barn\'s floor at its doors', () => {
     const { x, z } = LAYOUT.yard; // the yard's anchor, out of the barn's doors at the gully
     expect(Math.abs(plane.at(x, z) - heights.heightAt(x, z))).toBeLessThan(0.005);
@@ -137,5 +148,69 @@ describe('the yard slab meets the stone track south (#1404)', () => {
     }
     expect(gaps).toEqual([]);
     expect(fields.tarmacAt(a[0], a[1])).toBe(1); // it starts on the slab
+  });
+});
+
+/** Each placed thing with any of it off the slab where the banks moved the ground: [thing, its middle and corners]. */
+function onTheBanks() {
+  const out = [];
+  for (const p of farmPlacements(LAYOUT, { fields })) {
+    const pts = [[p.x, p.z], ...p.corners];
+    if (pts.some(([x, z]) => outsideSlab(s, x, z) > 0 && Math.abs(heights.heightAt(x, z) - before.heightAt(x, z)) > 0.02)) out.push([p, pts]);
+  }
+  return out;
+}
+
+// Things built along the ground, piece by piece, as it lies: they climb a bank as they climb a hill.
+const FOLLOWS = new Set(['hedge', 'hedgeLeaves', 'rail', 'wall']);
+
+describe('the yard slab stands on a shelf, with banks to the land (#1404)', () => {
+  const ring = [];
+  for (let x = s.minX - 70; x <= s.maxX + 70; x += 3) for (let z = s.minZ - 70; z <= s.maxZ + 70; z += 3) if (outsideSlab(s, x, z) > 0) ring.push([x, z]);
+  const slope = (h, x, z) => Math.hypot(h(x + 1, z) - h(x - 1, z), h(x, z + 1) - h(x, z - 1)) / 2;
+
+  it('reaches no further than 60 m out, past which the land lies as it did', () => {
+    for (const [x, z] of ring) if (outsideSlab(s, x, z) > 60) expect(heights.heightAt(x, z), `(${x}, ${z})`).toBe(before.heightAt(x, z));
+  });
+
+  it('has banks no steeper than 1 in 5, or the land where it was steeper already', () => {
+    const steep = [];
+    for (const [x, z] of ring) {
+      if (track.distanceTo(x, z, 20) < LAYOUT.trackHalfWidth + 3) continue; // the track's dish is cut into the bank as into the land, its sides on top
+      const g = slope(heights.heightAt, x, z);
+      if (g > Math.max(BANK, slope(before.heightAt, x, z)) + 0.03) steep.push(`(${x}, ${z}) 1 in ${(1 / g).toFixed(1)}`);
+    }
+    expect(steep).toEqual([]);
+  });
+
+  it('brings the drive down its bank in one even ramp, level with the slab at its edge', () => {
+    const z = LAYOUT.roads.find((r) => r.id === 'farm').points[0][1];
+    expect(Math.abs(heights.heightAt(s.maxX, z) - heights.slab.at(s.maxX, z))).toBeLessThan(0.01);
+    let last = heights.heightAt(s.maxX, z);
+    for (let x = s.maxX + 1; x <= s.maxX + 70; x++) {
+      const h = heights.heightAt(x, z);
+      expect(last - h, `x ${x}`).toBeGreaterThanOrEqual(-0.01); // only ever down, away from the yard
+      expect(last - h, `x ${x}`).toBeLessThanOrEqual(BANK + 0.01);
+      last = h;
+    }
+    expect(last).toBe(before.heightAt(s.maxX + 70, z)); // and on the land as it lay at its foot
+  });
+
+  it('has nothing near it floating or buried: what stands is as level as it stood, what runs along the ground follows the bank', () => {
+    const things = onTheBanks();
+    expect(things.length).toBeGreaterThan(100); // the hedges, the rails, the garden's wall, the gates and the heaps round the yard
+    const off = [];
+    for (const [p, pts] of things) {
+      const lean = (h) => Math.max(...pts.map(([x, z]) => Math.abs(h(x, z) - h(p.x, p.z))));
+      if (FOLLOWS.has(p.kind)) {
+        // Laid along the ground: across its length the ground is a bank, never a step.
+        const run = Math.max(...pts.map(([x, z]) => Math.hypot(x - p.x, z - p.z)));
+        if (lean(heights.heightAt) > (BANK + 0.1) * run + 0.05) off.push(`${p.kind} ${p.name} at (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`);
+      }
+      else if (lean(heights.heightAt) > Math.max(0.2, lean(before.heightAt) + 0.05)) {
+        off.push(`${p.kind} ${p.name} at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}): ${lean(heights.heightAt).toFixed(2)} m off at a corner`);
+      }
+    }
+    expect(off).toEqual([]);
   });
 });
