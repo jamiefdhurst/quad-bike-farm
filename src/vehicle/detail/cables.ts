@@ -38,7 +38,7 @@ export function cableGeometry(anchors: readonly (readonly number[])[], r: number
 }
 
 /** How a hose is drawn: its sag, the points between anchors, its sides, and whether it is ribbed. */
-export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean }
+export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean }
 
 /**
  * A hose of radius `r` through `anchors`: rubber that sags less than a cable, optionally `ribbed` (a corrugated coolant or air hose),
@@ -49,11 +49,13 @@ export function hoseGeometry(anchors: readonly (readonly number[])[], r: number,
 export function hoseGeometry(
   anchors: readonly (readonly number[])[],
   r: number,
-  { sag = 0.015, steps = 10, radial = 10, ribbed = false, clamps = true }: HoseOpts & { clamps?: boolean } = {},
+  { sag = 0.015, steps = 10, radial = 10, ribbed = false, clamps = true, uvs = false }: HoseOpts & { clamps?: boolean } = {},
 ): { hose: THREE.BufferGeometry; clamps: THREE.BufferGeometry | null } {
   const path = cablePath(anchors, { sag, steps });
   const radius = ribbed ? (_t: number, i: number) => r * (i % 2 ? 0.88 : 1) : r;
-  const hose = sweepGeometry(ribbed ? densify(path, 3) : path, radius, { radial });
+  const swept = ribbed ? densify(path, 3) : path;
+  const hose = sweepGeometry(swept, radius, { radial });
+  if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
   if (!clamps) return { hose, clamps: null };
   const bands: THREE.BufferGeometry[] = [];
   for (const [at, next] of [[path[0], path[1]], [path[path.length - 1], path[path.length - 2]]]) {
@@ -67,6 +69,26 @@ export function hoseGeometry(
     bands.push(band);
   }
   return { hose, clamps: mergeGeometries(bands) };
+}
+
+/**
+ * Texture coordinates in metres for a tube swept along `path` (quadGeometry.ts sweepGeometry's rings of `radial`, then its end caps): u along
+ * the path, v round it, for a hose drawn in a tiled material (the scrap bin's coil, #2227). The caps' points take their ring's.
+ */
+function sweptUVs(path: readonly number[][], r: number, radial: number, count: number): number[] {
+  const uv: number[] = [];
+  let along = 0;
+  path.forEach((p, i) => {
+    if (i) along += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1], p[2] - path[i - 1][2]);
+    for (let k = 0; k < radial; k++) uv.push(along, (k / radial) * 2 * Math.PI * r);
+  });
+  const rings = uv.length / 2;
+  for (let i = rings; i < count; i++) { // the caps: their middle, then their ring again
+    const ring = i - rings < radial + 1 ? 0 : path.length - 1;
+    const k = (i - rings) % (radial + 1);
+    uv.push(uv[(ring * radial + Math.max(0, k - 1)) * 2], uv[(ring * radial + Math.max(0, k - 1)) * 2 + 1]);
+  }
+  return uv;
 }
 
 /** Each span cut into `n`, so a ribbed hose has ribs closer than its path's points. */
@@ -104,7 +126,7 @@ export const KIT: Kit = {
     },
     {
       name: 'hoseGeometry', about: 'A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group',
-      takes: 'anchors, r, { sag, steps, radial, ribbed, clamps }', sample: (): THREE.Object3D => {
+      takes: 'anchors, r, { sag, steps, radial, ribbed, clamps, uvs }', sample: (): THREE.Object3D => {
         const { hose, clamps } = hoseGeometry(SAMPLE_RUN, 0.015, { ribbed: true });
         const g = new THREE.Group();
         g.add(sampleMesh(hose), sampleMesh(clamps, sampleMaterial()));
