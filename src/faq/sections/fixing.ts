@@ -584,6 +584,14 @@ export const FIXING = {
       tip: 'The workshop manual lies open on the workbench: E to read it, the arrows to turn the page.',
     },
     {
+      q: 'What pressure should each vehicle\'s tyres be?',
+      a: `Each kind runs its own, front and rear, and its page in the workshop manual gives them in psi and bar with how far either way is still in tolerance. A quad's are 4 psi all
+          round (half a psi either way); a bike's 22 front and 26 rear; the ride-on mower's 10 and 14 (a psi either way); the tractor's 20 front and 14 on its big rears; the Yak's 15 and 18; and a car's 28 front and 30 rear
+          (the rest, 2 psi either way). A tyre a quarter under its own pressure grips, rolls and bounces as a quad's does a quarter under, whatever it is on, so soft for mud means the same on all of them, and Amy calls a tyre
+          soft at the same share under on every one.`,
+      tip: 'A quad runs 4 psi, a car 28 front and 30 rear, the tractor 20 and 14. The manual\'s first page for each vehicle has its own.',
+    },
+    {
       q: 'What should I set the idle or the tyres to?',
       a: `What the workshop manual's specifications page says. It is the first page of every vehicle's chapter, straight after the contents: each thing you
           can adjust as it left the factory and how far it may be off (its tolerance), only what that vehicle has. The warm tickover, the tyres and the fuel are on
@@ -758,7 +766,8 @@ export const FIXING = {
     {
       q: 'How do I set one tyre\'s pressure?',
       a: `With the foot pump, anywhere. Take it down from its outline on the tool board over the workbench (<kbd>E</kbd> on it), walk up to any vehicle standing still with nobody on it,
-          and look at a tyre valve: it says the tyre's pressure. Hold <kbd>E</kbd> there and you pump, a stroke at a time, half a psi a stroke, the gauge read under the crosshair; let go at the pressure
+          and look at a tyre valve: it says the tyre's pressure. Hold <kbd>E</kbd> there and you pump, a stroke at a time (half a psi a stroke on a quad, 2 psi on a car, the strokes coming quicker on a bigger tyre so it
+          fills in the time a quad's does), the gauge read under the crosshair; let go at the pressure
           you want (a tap does nothing). Hold on past what the tyre is rated for and it is blown up too hard, as on the compressor's line. To let one down you need nothing at all: with empty hands,
           hold <kbd>E</kbd> on its valve and your thumb lets the air out with a hiss, a click at a time. The engine can be running for either.
           The compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?") does the same about four times quicker, with the vehicle in reach of its hose in the barn:
@@ -780,7 +789,7 @@ export const FIXING = {
     },
     {
       q: 'Why does it pull to one side and feel draggy?',
-      a: `A tyre let down too far (under about 2 psi, read at its valve) squashes off its rim: the bars pull towards it and it drags. Pump it
+      a: `A tyre let down too far (to about half what it should be: under about 2 psi on a quad, 15 on a car, read at its valve) squashes off its rim: the bars pull towards it and it drags. Pump it
           back up with the foot pump on its valve, or at the compressor. A slow puncture does much the same, and the gauge's reading shows it going down.`,
     },
     {

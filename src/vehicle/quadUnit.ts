@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { TyrePsi } from './tyres.ts';
 import { hasLiftSeat } from './bonnet.ts';
 import { quadLayout, type SHARED_WHEELS } from './quadPhysics.ts';
 import { registerTuning, TUNE } from '../core/tuning.ts';
@@ -60,6 +61,7 @@ export interface UnitSpec extends StrengthSpec, SteamSpec {
   id: string;
   name: string;
   label: string; // every spec has one (quadSpecs.ts)
+  tyrePsi?: TyrePsi; // its kind's stock tyre pressures, front and rear; none on a quad (#2183)
   engine?: Partial<EngineParams>;
   vehicle?: Partial<typeof DEFAULT_VEHICLE_PARAMS>;
   fuel?: Partial<FuelParams>;
@@ -182,6 +184,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
     solo: spec.solo,
     plateNumber: spec.plateNumber,
     chainDrive: !!spec.chainDrive,
+    tyrePsi: spec.tyrePsi ?? null, // its kind's own tyre pressures (#2183)
     liftSeat: hasLiftSeat(spec), // the four-wheeled quads' seats come off (bonnet.ts, #922)
     strengthSpec: spec, // names its hidden strength, if any (strength.ts)
     ...(spec.wheels && { layout: quadLayout(spec.wheels) }), // a quad on its own real track and tyres (#235): the Hornet, the Adder

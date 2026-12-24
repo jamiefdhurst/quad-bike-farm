@@ -6,6 +6,7 @@ import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAM
 import { entryText } from '../src/workshop/logbook.ts';
 import { AMY_MOT_LINES, JESS_MOT_LINES } from '../src/npc/motLines.ts';
 import { TOR_SPEC, CRAG_SPEC, FINCH_SPEC, HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { TyreSet } from '../src/vehicle/tyres.ts';
 
 const sound = () => ({
   wear: { bulbs: 0.1, blades: 0.1, horn: 0.1 },
@@ -83,6 +84,17 @@ describe('the sheet', () => {
     expect(c.wear.bulbs).toBe(0.9);
     expect(c.faults.gasket).toBe(0.4);
     expect(inspect(c).fails).toEqual(['lights', 'brakes', 'leak']);
+  });
+
+  it('fails a Tor\'s tyre let down past the same share of its own pressure as a quad\'s 2.2 psi, and passes one near its 28 (#2183)', () => {
+    const tor = (psi) => {
+      const tyres = new TyreSet();
+      tyres.useStock(TOR_SPEC.tyrePsi);
+      tyres.psi = psi;
+      return { quad: { motWear: new MotWear(), faults: { started: {}, levels: {} }, brakes: { binding: false, heat: 0, wet: 0 }, tyres }, engine: { coolantLeak: 0, silencerBlown: 0 } };
+    };
+    expect(itemFails('tyres', readCondition(tor([14, 28, 30, 30])))).toBe(true); // 14 of 28 is 2 of a quad's 4
+    expect(itemFails('tyres', readCondition(tor([26, 26, 28, 28])))).toBe(false);
   });
 });
 

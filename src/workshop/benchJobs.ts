@@ -779,7 +779,7 @@ export class BenchJob implements FinishedJob {
       this.advance(events);
       return events;
     }
-    const each = (step.each ?? 0.35) * this.params.holdScale;
+    const each = (step.each ?? 0.35) * this.params.holdScale * (this.turner?.pace?.(step.id) ?? 1); // a car's tyre's stroke comes quicker (#2183)
     while (this.holding && this.held >= (this.clicks + 1) * each) {
       const r = this.turner ? this.turner.click(step.id) : this.clicks < 1 ? 'moved' : 'end';
       if (r === 'moved') {
@@ -890,7 +890,7 @@ export function finishJob(job: FinishedJob, target: JobTarget, P: BenchParams = 
   }
   if (job.kind === 'tyre') {
     faults.fix('puncture');
-    target.tyres?.level(target.tyres.tune.stockPsi); // pumped up to the pressure it should be
+    target.tyres?.level(target.tyres.tune.stockPsi); // pumped up to the pressure it should be: on the quads' scale, each wheel's own (#2183)
     if (botched) faults.leave('puncture', P.botchedLevel);
     return botched ? 'Wheel is back on, but the tyre is not holding' : 'Tyre patched, pumped and holding';
   }

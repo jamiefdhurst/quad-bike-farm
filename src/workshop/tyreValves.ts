@@ -195,7 +195,7 @@ export class TyreValves {
     const unit = needs(this.unit, 'the vehicle by you');
     const valve = needs(v, 'the valve looked at'); // (only one of the valves is ever available to look at)
     const words = wheelWords(unit.quad.layout?.wheels ?? [], valve.i);
-    const psi = pressureSaid(this.psi(unit, valve), unit.quad.tyres.tune); // and how it stands against the manual's specifications (#2123)
+    const psi = pressureSaid(this.psi(unit, valve), unit.quad.tyres.band(valve.i)); // against that wheel's own on the manual's page (#2123, #2183)
     if (this.hands() !== 'pump') return { action: `Let the ${words} tyre down (${psi})`, hold: true, keys: [] };
     const pump = `Pump the ${words} tyre up (${psi})`;
     if (!this.punctured(unit, valve)) return { action: pump, hold: true, keys: [['G', 'Put the foot pump down']] };

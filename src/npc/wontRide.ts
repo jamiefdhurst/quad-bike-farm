@@ -2,7 +2,7 @@
 // her logbook before the game began; she forgets it the moment the fault is put right, so "until it's fixed" needs no bookkeeping in
 // the bench or the yard. Jess rides it anyway. Pure logic, no Three.js. Her lines are in walkLines.js.
 
-import { DEFAULT_WALK_PARAMS, type QuadCondition } from './walkRound.ts';
+import { DEFAULT_WALK_PARAMS, quadPsi, type QuadCondition } from './walkRound.ts';
 
 export const DEFAULT_WONT_PARAMS = {
   amyWontRide: 1, // chance, each time she learns of a fault, that she refuses to ride that quad until it's fixed (0 switches it off)
@@ -29,7 +29,7 @@ export function stillWrong(finding: string, { tyres, faults, stockPsi = 4 }: Qua
   if (finding === 'walkPuncture') return faults.started.puncture && faults.levels.puncture >= W.punctureFrom;
   if (finding === 'walkSoftTyre') {
     const wheels = tyres.wheels ? tyres.wheels.map((w) => w.i) : tyres.psi.map((_, i) => i);
-    return wheels.some((i) => tyres.psi[i] <= stockPsi - W.softPsi);
+    return wheels.some((i) => quadPsi(tyres, i) <= stockPsi - W.softPsi);
   }
   const kind = FAULT_OF_FINDING[finding];
   return !!kind && faults.started[kind] && faults.levels[kind] >= W.faultFrom;

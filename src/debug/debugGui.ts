@@ -568,7 +568,9 @@ export class DebugGui {
     // The tyres as vehicle/tyres.ts makes them. The views the scenes and the bench have of a unit disagree over the worst axle (#1985), which
     // leaves the tyres on the joined unit with no type at all, so they are read as the class that they are.
     const tyres = (): TyreSet => unit().quad.tyres;
-    WHEEL_NAMES.forEach((name, i) => set(t, `${name} psi`, () => round(tyres().psi[i] ?? NaN, 1), (v) => { tyres().psi[i] = v; unit().quad.physics.applyParams(); }, 0.5, 7, 0.1));
+    show(t, 'stock pressures', () => tyres().stockText()); // its kind's own, front and rear (#2183)
+    // A car's run to 49 psi and its gauge's half a psi, a quad's to 7 and a tenth (tyres.ts maxOf, gaugeStep).
+    WHEEL_NAMES.forEach((name, i) => set(t, `${name} psi`, () => round(tyres().psi[i] ?? NaN, 1), (v) => { tyres().psi[i] = v; unit().quad.physics.applyParams(); }, tyres().ventMinOf(i), tyres().maxOf(i), tyres().gaugeStep));
     show(t, 'off the rim (per wheel)', () => [0, 1, 2, 3].map((i) => tyres().rimLevel(i).toFixed(2)).join('  '));
     show(t, 'front tyres', () => entryOf(BRANDS, tyres().brand.front, 'tyre brand').label);
     show(t, 'rear tyres', () => entryOf(BRANDS, tyres().brand.rear, 'tyre brand').label);

@@ -13,6 +13,7 @@ import { Faults } from '../src/vehicle/faults.ts';
 import { FuelSystem } from '../src/vehicle/fuelSystem.ts';
 import { Sump } from '../src/vehicle/sump.ts';
 import { TyreSet, newTyres } from '../src/vehicle/tyres.ts';
+import { TOR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { AirFilter } from '../src/vehicle/airFilter.ts';
 import { QuirkSet } from '../src/vehicle/quirks.ts';
 import { BarnFind } from '../src/vehicle/barnFind.ts';
@@ -627,5 +628,34 @@ describe('what else the farm keeps', () => {
     const c = new BarnFind({ jobs: ['brake'] });
     c.restore({ finished: ['plug', 'brake'] });
     expect([...c.finished]).toEqual(['brake']);
+  });
+});
+
+// Each kind of vehicle runs its own pressures (#2183), and the save keeps them on the scale it always has: 4 is a tyre's stock, on every kind.
+describe('each kind\'s tyre pressures in the save (#2183)', () => {
+  const car = () => {
+    const u = unit({ strokes: 4 }, TOR_SPEC);
+    u.quad.tyres.useStock(TOR_SPEC.tyrePsi);
+    return u;
+  };
+
+  it('loads a car saved before at 3.5 all round an eighth under its own stock, a quad as saved, and one saved after the same; the version stays', () => {
+    expect(SAVE_VERSION).toBe(2); // what main's code saved as before #2183
+    // main's code wrote each tyre's pressure as it held it, and a car held the quads' 4 psi: here let down to 3.5.
+    const before = JSON.parse(JSON.stringify({ ...captureVehicle(car()), tyres: { psi: [3.5, 3.5, 3.5, 3.5], brand: { front: 'trackmaster', rear: 'trackmaster' }, tread: { front: 1, rear: 1 } } }));
+    const loaded = car();
+    restoreVehicle(loaded, before);
+    expect(loaded.quad.tyres.psi).toEqual([24.5, 24.5, 26.25, 26.25]);
+    loaded.quad.tyres.psi.forEach((psi, i) => expect(psi / loaded.quad.tyres.stockOf(i)).toBeCloseTo(7 / 8, 10));
+    const quad = unit({ strokes: 4 });
+    quad.quad.tyres.psi = [3.5, 4.2, 1.8, 5];
+    const back = unit({ strokes: 4 });
+    restoreVehicle(back, JSON.parse(JSON.stringify(captureVehicle(quad))));
+    expect(back.quad.tyres.psi).toEqual([3.5, 4.2, 1.8, 5]);
+    const after = JSON.parse(JSON.stringify(captureVehicle(loaded)));
+    after.tyres.psi.forEach((v) => expect(v).toBeCloseTo(3.5, 10)); // on the scale it always was
+    const again = car();
+    restoreVehicle(again, after);
+    again.quad.tyres.psi.forEach((psi, i) => expect(psi).toBeCloseTo(loaded.quad.tyres.psi[i], 10));
   });
 });

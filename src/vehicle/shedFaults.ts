@@ -53,7 +53,7 @@ export const DEFAULT_SHED_FAULT_PARAMS = {
   bearingSeconds: 15000,
   // What they do at their worst.
   tyreColdBelow: 6, // degrees C under which the air has contracted enough to matter; the colder, the quicker it starts
-  tyreLeakBleed: 0.002, // psi a second off every tyre
+  tyreLeakBleed: 0.002, // psi a second off every tyre (these four are a quad's: another kind loses the same share of its own, faults.ts applyTyreFaults)
   tyreColdDrop: 1.6, // psi that the tyres cannot hold above stock
   tyreUnevenDrop: 1.8, // psi that one tyre sits under stock
   valveCoreBleed: 0.004, // psi a second off that wheel, while the vehicle stands (it seeps when parked, so it is flat in the morning)

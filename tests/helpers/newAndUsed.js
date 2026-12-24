@@ -32,6 +32,7 @@ export function secondHand(spec) {
   const motWear = new MotWear();
   motWear.deal(createRandom(3));
   const tyres = new TyreSet({ ...dealTyres(createRandom(4)), tread: { front: 0.4, rear: 0.1 }, brand: { front: 'trackmaster', rear: 'other' } });
+  tyres.useStock(spec.tyrePsi); // on its kind's own pressures, as vehicle/quad.ts puts a dealt set (#2183)
   return {
     spec,
     engine: {
