@@ -36,6 +36,9 @@ const rgba = (c: Rgb, a = 1): string => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const HEATHER_OLD = [88, 72, 62];
 const HEATHER_YOUNG = [122, 108, 70];
 const MOOR_GRASS = [140, 134, 84];
+const HEATHER_LITTER = [64, 50, 36];
+const HEATHER_MOSS = [98, 106, 62];
+const HEATHER_PEAT = [46, 36, 26];
 const BRACKEN_LITTER = [118, 84, 50];
 const SPHAGNUM = [112, 130, 70];
 const SPHAGNUM_DARK = [58, 74, 40];
@@ -82,6 +85,10 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       const age = moor.heatherAge(cx, cz);
       let col = mix(MOOR_GRASS, mix(HEATHER_YOUNG, HEATHER_OLD, age), Math.min(1, heather * 1.4));
       col = mix(col, BRACKEN_LITTER, moor.brackenAt(cx, cz) * 0.8);
+      if (heather > 0) { // the carpet's floor under the stands (#1430): dark twiggy litter, grey-green moss and the odd bare peat, by the cover alone
+        const n = moor.patch(cx, cz, 2.3, 37);
+        col = mix(col, n < 0.36 ? HEATHER_PEAT : n > 0.66 ? HEATHER_MOSS : HEATHER_LITTER, Math.min(1, heather * 1.4) * 0.45);
+      }
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
       col = col.map((v) => Math.round(v * (0.84 + lump * 0.32)));
       const [px, pz] = c.toPx(x, z);

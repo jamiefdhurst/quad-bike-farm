@@ -25,6 +25,10 @@ const TAU = Math.PI * 2;
 /** A column of the plants' atlas. */
 export type AtlasColumn = 'blade' | 'plume' | 'rush' | 'sedge' | 'thistle' | 'dock' | 'bark' | 'white' | 'birch'
   | 'ashBark' | 'beechBark' | 'deadBark' | 'silverBark' | 'birchSpray' | 'ash' | 'beech' | 'hazel' | 'holly' | 'oak' | 'alder';
+/** A column of the Moor's page of the atlas (#1430). */
+export type MoorColumn = 'heather' | 'heatherBloom' | 'bracken';
+/** A column of either page. */
+export type PlantColumn = AtlasColumn | MoorColumn;
 
 /** How wide the atlas is in pixels (256 tall). Widened from 512 to 1024 for the landmark trees' leaves (#955), every pixel before it where it was. */
 export const ATLAS_WIDTH = 1024;
@@ -52,6 +56,20 @@ export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
   beech: first(0.8125, 0.875), hazel: first(0.875, 0.9375), holly: first(0.9375, 1),
   oak: px(512, 640), alder: px(640, 768),
 };
+
+/** How wide the Moor's page is in pixels (256 tall). */
+export const MOOR_PAGE_WIDTH = 256;
+/**
+ * The Moor's page of the atlas (#1430): its own 256 by 256 texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch
+ * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page), a heather spray, the same spray
+ * in flower, and a bracken frond 128 px wide so its pinnae keep their shape close up.
+ */
+export const MOOR_PAGE: Record<MoorColumn | 'white', readonly [number, number]> = {
+  white: [48 / 256, 64 / 256], heather: [64 / 256, 96 / 256], heatherBloom: [96 / 256, 128 / 256], bracken: [128 / 256, 1],
+};
+const isMoorColumn = (col: PlantColumn): col is MoorColumn => col === 'heather' || col === 'heatherBloom' || col === 'bracken';
+/** Where a column is across its page. */
+export const columnSpan = (col: PlantColumn): readonly [number, number] => (isMoorColumn(col) ? MOOR_PAGE[col] : ATLAS[col]);
 
 /**
  * The plants' texture (`draw` given a 2D context, so a test can draw it on a stand-in). 1024 by 256: six columns of 32 px, the white patch and the
@@ -557,11 +575,144 @@ function drawLandmarkLeaves(
   });
 }
 
+/**
+ * The Moor's page (#1430), each column clipped to itself. `heather` is a spray of
+ * ling: wiry dark brown stems forking up from the foot, the top two thirds thick with tiny grey-green needle leaves; `heatherBloom` is the same spray
+ * (the same stream) with the bell flowers along its tips. `bracken` is a frond pale enough for the season's colour to tint it: a bare stalk, then
+ * a triangle of paired pinnae off the rachis, each cut into rows of rounded pinnules, shortening to the tip.
+ */
+export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = 256): void {
+  const s = h / 256;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = '#ffffff';
+  g.fillRect(MOOR_PAGE.white[0] * w, 0, (MOOR_PAGE.white[1] - MOOR_PAGE.white[0]) * w, h);
+  const seededRnd = (seed: number): (() => number) => { let v = seed; return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646; };
+  const inColumn = (k: MoorColumn, draw: (bw: number) => void): void => {
+    const x0 = MOOR_PAGE[k][0] * w;
+    const bw = (MOOR_PAGE[k][1] - MOOR_PAGE[k][0]) * w;
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0); // from the canvas's own corner, whatever the columns before left set
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    g.beginPath();
+    g.rect(x0, 0, bw, h);
+    g.clip();
+    g.translate(x0, 0);
+    draw(bw);
+    g.restore();
+  };
+  const heather = (bw: number, bloom: boolean): void => {
+    const rnd = seededRnd(1430);
+    const line = (pts: number[][], width: number, colour: string): void => {
+      g.strokeStyle = colour;
+      g.lineWidth = width;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+      g.stroke();
+    };
+    const greens = ['#3f4a2a', '#4d5832', '#5b673c', '#6a7148', '#57603f', '#737a58'];
+    const bells = ['#a8619f', '#c07cb8', '#8f4c8a', '#d49cc9', '#b56aa8'];
+    // The shoots: from forks low on the stem out to tips spread over the column's top.
+    const shoots: number[][][] = [];
+    for (let i = 0; i < 6; i++) {
+      const fx = bw / 2 + (rnd() - 0.5) * 6 * s;
+      const fy = h * (0.6 + rnd() * 0.18);
+      const tx = bw * (0.1 + (i / 5) * 0.8) + (rnd() - 0.5) * 3 * s;
+      const ty = h * (0.03 + rnd() * 0.12);
+      shoots.push([[fx, fy], [(fx + tx) / 2 + (rnd() - 0.5) * 5 * s, (fy + ty) / 2], [tx, ty]]);
+    }
+    // A soft mass of needles behind the shoots' tops, ragged at its edge, so the spray stays whole as it shrinks with distance.
+    for (let i = 0; i < 70; i++) {
+      const y = h * (0.04 + rnd() * 0.5);
+      const x = bw * (0.08 + rnd() * 0.84) * (0.6 + 0.4 * (1 - y / h)) + bw * 0.2 * (y / h);
+      g.fillStyle = greens[Math.floor(rnd() * 3)];
+      g.beginPath(); g.ellipse(x, y, (2.4 + rnd() * 2.2) * s, (4 + rnd() * 4) * s, (rnd() - 0.5) * 0.8, 0, TAU); g.fill();
+    }
+    // The woody stem and shoots: dark brown, greyer where the bark has aged, thinning upwards.
+    line([[bw / 2, h], [bw / 2 + (rnd() - 0.5) * 3 * s, h * 0.8], [bw / 2 + (rnd() - 0.5) * 4 * s, h * 0.62]], 3.2 * s, '#33251a');
+    line([[bw / 2 - 1, h], [bw * 0.3, h * 0.72]], 1.6 * s, '#4a3a2c');
+    for (const p of shoots) line(p, 1.4 * s, rnd() < 0.3 ? '#5a4a3a' : '#3b2b1f');
+    // The needles: tiny scale leaves pressed along every shoot in fours, thickest towards the tips.
+    for (const p of shoots) {
+      for (let t = 0.15; t <= 1; t += 0.035) {
+        const seg = t < 0.5 ? 0 : 1;
+        const u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+        const x = p[seg][0] + (p[seg + 1][0] - p[seg][0]) * u;
+        const y = p[seg][1] + (p[seg + 1][1] - p[seg][1]) * u;
+        for (const side of [-1, 1]) {
+          g.strokeStyle = greens[Math.floor(rnd() * greens.length)];
+          g.lineWidth = 1.3 * s;
+          const len = (2.2 + rnd() * 1.8) * s;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + side * len * 0.8, y - len * 0.7); g.stroke();
+        }
+        const [b0, b1, b2, b3] = [rnd(), rnd(), rnd(), rnd()]; // drawn in both columns, so the two sprays stay the same spray
+        if (bloom && t > 0.55 && b0 < 0.75) { // the bells along a flowering shoot's top, on short stalks either side
+          g.fillStyle = bells[Math.floor(b1 * bells.length)];
+          g.beginPath(); g.ellipse(x + (b2 - 0.5) * 5 * s, y + (b3 - 0.5) * 3 * s, 1.9 * s, 2.3 * s, 0, 0, TAU); g.fill();
+        }
+      }
+    }
+  };
+  inColumn('heather', (bw) => heather(bw, false));
+  inColumn('heatherBloom', (bw) => heather(bw, true));
+  inColumn('bracken', (bw) => {
+    const rnd = seededRnd(1431);
+    const mid = bw / 2;
+    const foot = h * 0.66; // the blade starts a third of the way up; below it the bare stalk
+    const pairs = 13;
+    const tone = (): string => { const l = 205 + Math.floor(rnd() * 40); return `rgb(${l - 8},${l},${l - 26})`; };
+    for (let i = 0; i < pairs; i++) {
+      const y = foot - (i / pairs) * (foot - 6 * s);
+      const reach = (bw * 0.47) * Math.pow(1 - i / (pairs + 1), 0.75) * (i === 0 ? 0.85 : 1);
+      for (const side of [-1, 1]) {
+        const lift = 0.35 + rnd() * 0.12; // each pinna rises a little from the rachis
+        const n = Math.max(3, Math.round(reach / (4.6 * s)));
+        g.strokeStyle = '#a9a888';
+        g.lineWidth = 1.1 * s;
+        g.beginPath(); g.moveTo(mid, y); g.lineTo(mid + side * reach, y - reach * lift); g.stroke();
+        for (let j = 0; j < n; j++) { // the pinnules, a pair to each step along the pinna, longest at its foot
+          const t = (j + 0.5) / n;
+          const px0 = mid + side * reach * t;
+          const py0 = y - reach * lift * t;
+          const len = (2.2 + 5.2 * (1 - t) * Math.min(1, reach / (bw * 0.3))) * s;
+          g.fillStyle = tone();
+          for (const up of [-1, 1]) {
+            g.beginPath();
+            g.ellipse(px0 + side * len * 0.25, py0 + up * len * 0.55, len * 0.38, len * 0.62, side * up * 0.5, 0, TAU);
+            g.fill();
+          }
+        }
+      }
+    }
+    g.strokeStyle = '#8e8a68'; // the rachis and the stalk below it, browner at the foot
+    g.lineWidth = 2 * s;
+    g.beginPath(); g.moveTo(mid, foot); g.lineTo(mid, 4 * s); g.stroke();
+    g.strokeStyle = '#7a6a4e';
+    g.lineWidth = 3 * s;
+    g.beginPath(); g.moveTo(mid, h); g.lineTo(mid, foot); g.stroke();
+  });
+}
+
 let atlas: THREE.CanvasTexture | null = null;
 /** The one atlas texture, made on first use. */
 export function plantAtlas(): THREE.CanvasTexture {
   atlas ??= canvasTexture(ATLAS_WIDTH, 256, (g, w, h) => drawPlantAtlas(g, w, h));
   return atlas;
+}
+
+let moorPage: THREE.CanvasTexture | null = null;
+/** The Moor's page of the atlas (#1430), made on first use. */
+export function moorPlantAtlas(): THREE.CanvasTexture {
+  moorPage ??= canvasTexture(MOOR_PAGE_WIDTH, 256, (g, w, h) => drawMoorPage(g, w, h));
+  return moorPage;
+}
+
+/** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. */
+export function moorPlantMaterial(): THREE.MeshLambertMaterial {
+  const page = typeof document !== 'undefined';
+  return new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
 }
 
 /** The plants' material: the atlas, cut out where it is see-through, both faces, tinted by each instance's colour and each part's vertex colour. */
@@ -597,11 +748,11 @@ function coloured(geo: THREE.BufferGeometry, hex: THREE.ColorRepresentation): TH
  */
 export function strip(
   { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff' }: {
-    x?: number, z?: number, y?: number, yaw?: number, len: number, width: number, lean?: number, droop?: number, segs?: number, col?: AtlasColumn,
+    x?: number, z?: number, y?: number, yaw?: number, len: number, width: number, lean?: number, droop?: number, segs?: number, col?: PlantColumn,
     taper?: number, shade?: THREE.ColorRepresentation,
   },
 ): THREE.BufferGeometry {
-  const [u0, u1] = ATLAS[col].map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
+  const [u0, u1] = columnSpan(col).map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
   const pos: number[] = [];
   const uv: number[] = [];
   const ca = Math.cos(yaw);
@@ -711,17 +862,134 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
   return merge(parts);
 }
 
-/** A meadow tussock: a rough clump of coarse grass, green with old straw blades through it, a little higher in the middle. */
-export function tussockModel(random: Random, { height = 0.48, blades = 32 }: { height?: number, blades?: number } = {}): THREE.BufferGeometry {
+/**
+ * A meadow tussock: a rough clump of coarse grass, green with old straw blades through it, a little higher in the middle. The Moor's (#1430) asks
+ * for finer blades (`width`), a skirt of `straw` dead blades flopped out round its foot, and a raised `base` of old straw and litter it grows from.
+ */
+export function tussockModel(
+  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean } = {},
+): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
+  const lift = base ? 0.07 : 0;
   for (let i = 0; i < blades; i++) {
     const yaw = random() * Math.PI * 2;
     const r = random() * 0.2;
     const old = random() < 0.3;
-    parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len: height * (0.6 + random() * 0.6) * (1 - r * 1.5), width: 0.05, lean: 0.12 + r * 2, droop: 0.15 + random() * 0.3, segs: 3, col: 'sedge', shade: old ? '#d9c690' : '#c8d8a0' }));
+    parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, y: lift, yaw, len: height * (0.6 + random() * 0.6) * (1 - r * 1.5), width, lean: 0.12 + r * 2, droop: 0.15 + random() * 0.3, segs: 3, col: 'sedge', shade: old ? '#d9c690' : '#c8d8a0' }));
+  }
+  for (let i = 0; i < straw; i++) { // last year's blades, dead and bleached, bowed right over and lying out round the foot
+    const yaw = (i / straw) * TAU + random() * 0.5;
+    parts.push(strip({ x: Math.cos(yaw) * 0.12, z: Math.sin(yaw) * 0.12, y: lift * 0.6, yaw, len: height * (0.55 + random() * 0.35), width: width * 1.2, lean: 0.9 + random() * 0.4, droop: 0.5 + random() * 0.3, segs: 3, col: 'sedge', taper: 0.7, shade: random() < 0.5 ? '#e8d8a8' : '#cdb784' }));
+  }
+  if (base) { // the stool: a low hummock of packed straw and litter the tussock stands up on
+    const stool = new THREE.CylinderGeometry(0.17, 0.24, lift + 0.02, 9, 1);
+    stool.translate(0, (lift + 0.02) / 2 - 0.02, 0);
+    parts.push(coloured(stool, '#5e4a2c'));
   }
   return merge(parts);
 }
+
+/** How dark a heather clump is at its foot and how its sprays light: the tangle of stems in the shade under the top, the top lit as one rounded clump. */
+function shadeClump(geo: THREE.BufferGeometry, top: number): void {
+  const pos = geo.getAttribute('position');
+  const col = geo.getAttribute('color');
+  const normal = geo.getAttribute('normal');
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.max(0, Math.min(1, pos.getY(i) / top));
+    const k = 0.38 + 0.62 * t * t * (3 - 2 * t);
+    col.setXYZ(i, col.getX(i) * k, col.getY(i) * k, col.getZ(i) * k);
+    const n = new THREE.Vector3(pos.getX(i), pos.getY(i) * 1.6 + 0.5, pos.getZ(i)).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+}
+
+/**
+ * A clump of heather (ling, #1430), about 1 m across and 0.5 m high before its instance scales it: sprays from the heather column on cards that
+ * lean out from the middle into a dome, the middle's crossed, over a low dark heart of old stems so no ground shows at its foot, dark below and lit
+ * as one rounded clump. `leggy` 1 is an old plant: its sprays in a ring round a bare middle, the woody stems showing under them. Each spray's
+ * `userData.bloomKey` (a share, one a vertex, -1 off the sprays) says how early in the flowering it turns, for `bloomHeather`.
+ */
+export function heatherModel(random: Random, { sprays = 12, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const keys: number[] = [];
+  const add = (g: THREE.BufferGeometry, key: number): void => { parts.push(g); for (let i = 0; i < g.getAttribute('position').count; i++) keys.push(key); };
+  const heart = new THREE.CylinderGeometry(0.42 - leggy * 0.1, 0.62, 0.12, 8, 1, true);
+  heart.translate(0, 0.04, 0);
+  add(coloured(heart, '#2a2016'), -1);
+  const top = 0.5;
+  for (let i = 0; i < sprays; i++) {
+    const a = (i / sprays) * TAU + random() * 0.5;
+    const r = leggy ? 0.25 + random() * 0.2 : random() * 0.3;
+    const lean = Math.min(1.25, 0.35 + r * 1.5 + leggy * 0.25);
+    const len = 0.58 + random() * 0.22;
+    add(strip({ x: Math.cos(a) * r * 0.5, z: Math.sin(a) * r * 0.5, yaw: a, len, width: 0.4 + random() * 0.14, lean, droop: 0.12, segs: 2, col: 'heather', taper: 0.15 }), random());
+  }
+  for (let i = 0; i < (leggy ? 1 : 3); i++) { // the middle's sprays, crossed, holding the dome's top up
+    const yaw = random() * Math.PI;
+    const key = random();
+    for (const turn of [0, Math.PI / 2]) add(strip({ yaw: yaw + turn, len: top + random() * 0.08, width: 0.42, lean: 0.08, droop: 0.05, segs: 2, col: 'heather', taper: 0.2 }), key);
+  }
+  for (let i = 0; i < Math.round(leggy * 4); i++) { // an old plant's woody stems, bent out from the foot
+    const a = random() * TAU;
+    const out = 0.25 + random() * 0.15;
+    add(coloured(barkStem([0, 0, 0], [Math.cos(a) * out, 0.22 + random() * 0.08, Math.sin(a) * out], 0.022, 0.012, 0, 1, 4), '#3a2c20'), -1);
+  }
+  const geo = merge(parts);
+  shadeClump(geo, top);
+  geo.userData.bloomKey = new Float32Array(keys);
+  geo.userData.baseU = Float32Array.from(geo.getAttribute('uv').array);
+  return geo;
+}
+
+/**
+ * Puts a heather clump's flowers on (#1430): every spray whose `bloomKey` is under `share` (0 none, 1 all) is cut from the flowering column. Its uvs
+ * only, in place, so every instance of it turns at once and nothing is built.
+ */
+export function bloomHeather(geo: THREE.BufferGeometry, share: number): void {
+  const keys: unknown = geo.userData.bloomKey;
+  const base: unknown = geo.userData.baseU;
+  if (!(keys instanceof Float32Array) || !(base instanceof Float32Array)) throw new TypeError('bloomHeather: not a heatherModel');
+  const uv = geo.getAttribute('uv');
+  const shift = MOOR_PAGE.heatherBloom[0] - MOOR_PAGE.heather[0];
+  for (let i = 0; i < uv.count; i++) uv.setX(i, base[i * 2] + (keys[i] >= 0 && keys[i] < share ? shift : 0));
+  uv.needsUpdate = true;
+}
+
+/**
+ * A patch of bracken (#1430), its fronds about 1 m long before its instance scales them: each frond a card from the bracken column, its bare stalk
+ * rising from the ground and its blade of paired pinnae arching over and held out flat. `lie` 0 is summer's, standing; 1 is winter's, the dead
+ * fronds fallen nearly flat. The same `random` makes the same fronds at any `lie`, so one can be eased into the other (`lieBetween`).
+ */
+export function brackenModel(random: Random, { fronds = 5, lie = 0 }: { fronds?: number, lie?: number } = {}): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let f = 0; f < fronds; f++) {
+    const yaw = (f / fronds) * TAU + random() * 0.9;
+    const r = random() * 0.12;
+    const len = 1 + random() * 0.3;
+    const lean = 0.15 + random() * 0.2;
+    const droop = 0.2 + random() * 0.12;
+    parts.push(strip({
+      x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len, width: 0.5 + random() * 0.12, segs: 4, col: 'bracken', taper: 0,
+      lean: lean + (1.3 - lean) * lie, droop: droop * (1 - lie * 0.75), shade: '#ffffff',
+    }));
+  }
+  const geo = merge(parts);
+  const normal = geo.getAttribute('normal');
+  for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0); // lit as the patch's top, from both faces alike
+  return geo;
+}
+
+/** Eases a bracken patch between its standing and its fallen shapes (`brackenModel` from the same stream at `lie` 0 and 1), in place. */
+export function lieBetween(geo: THREE.BufferGeometry, standing: THREE.BufferGeometry, fallen: THREE.BufferGeometry, lie: number): void {
+  const out = geo.getAttribute('position');
+  const a = standing.getAttribute('position');
+  const b = fallen.getAttribute('position');
+  for (let i = 0; i < out.count * 3; i++) out.array[i] = a.array[i] + (b.array[i] - a.array[i]) * lie;
+  out.needsUpdate = true;
+}
+
+/** The Moor's tussock (#1430): fine blades from a raised base with last year's straw round its foot. */
+export const MOOR_TUSSOCK = { height: 0.5, blades: 30, width: 0.032, straw: 10, base: true } as const;
 
 /** A spear thistle: a flat rosette of spiny leaves, and a stem with two or three side shoots, each with a green spiny bulb and a purple tuft. */
 export function thistleModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
@@ -1769,6 +2037,10 @@ export const KIT: Kit = {
     farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
+    drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
+    columnSpan: 'says where a column is across its page of the atlas',
+    bloomHeather: 'flowers a heatherModel in place, a share of its sprays, by its uvs',
+    lieBetween: 'eases a brackenModel between its standing and fallen shapes in place',
   },
   pieces: [
     {
@@ -1795,7 +2067,21 @@ export const KIT: Kit = {
     { name: 'reedModel', about: 'A clump of common reed with plumes and dead stalks, about 1.6 m', takes: 'random, { height, blades, seeds, dead }', sample: () => plantSample(reedModel(sampleRandom())) },
     { name: 'rushModel', about: 'A clump of rushes', takes: 'random, { height, stems }', sample: () => plantSample(rushModel(sampleRandom())) },
     { name: 'sedgeModel', about: 'A clump of sedge', takes: 'random, { height, blades }', sample: () => plantSample(sedgeModel(sampleRandom())) },
-    { name: 'tussockModel', about: 'A low tussock of grass', takes: 'random, { height, blades }', sample: () => plantSample(tussockModel(sampleRandom())) },
+    {
+      name: 'tussockModel', about: 'A low tussock of grass, or the Moor\'s with fine blades, a straw skirt and a raised base', takes: 'random, { height, blades, width, straw, base }',
+      kinds: ['meadow', 'moor'], sample: (kind) => plantSample(kind === 'moor' ? tussockModel(sampleRandom(), MOOR_TUSSOCK) : tussockModel(sampleRandom())),
+    },
+    {
+      name: 'heatherModel', about: 'A clump of heather: sprays of needles on wiry stems in a dome over a dark heart, young and tight or old and leggy; bloomHeather flowers it',
+      takes: 'random, { sprays, leggy }', kinds: ['young', 'old', 'flowering'],
+      sample: (kind?: string): THREE.Mesh => { const g = heatherModel(sampleRandom(), { leggy: kind === 'old' ? 1 : 0 }); if (kind === 'flowering') bloomHeather(g, 1); return sampleMesh(g, moorPlantMaterial()); },
+    },
+    {
+      name: 'brackenModel', about: 'A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other', takes: 'random, { fronds, lie }',
+      kinds: ['summer', 'winter'], sample: (kind) => sampleMesh(brackenModel(sampleRandom(), { lie: kind === 'winter' ? 1 : 0 }), moorPlantMaterial()),
+    },
+    { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a heather spray, the same in flower, and a bracken frond (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
+    { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the heather and the bracken', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
     {
