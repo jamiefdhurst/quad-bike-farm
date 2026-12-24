@@ -882,10 +882,9 @@ export function tussockModel(
     const yaw = (i / straw) * TAU + random() * 0.5;
     parts.push(strip({ x: Math.cos(yaw) * 0.12, z: Math.sin(yaw) * 0.12, y: lift * 0.6, yaw, len: height * (0.55 + random() * 0.35), width: width * 1.2, lean: 0.9 + random() * 0.4, droop: 0.5 + random() * 0.3, segs: 3, col: 'sedge', taper: 0.7, shade: random() < 0.5 ? '#e8d8a8' : '#cdb784' }));
   }
-  if (base) { // the stool: a low hummock of packed straw and litter the tussock stands up on
-    const stool = new THREE.CylinderGeometry(0.17, 0.24, lift + 0.02, 9, 1);
-    stool.translate(0, (lift + 0.02) / 2 - 0.02, 0);
-    parts.push(coloured(stool, '#5e4a2c'));
+  for (let i = 0; base && i < straw; i++) { // the stool: a mound of old straw packed round the foot, short and bowed, that the live blades rise out of
+    const yaw = (i / straw) * TAU + random() * 0.6;
+    parts.push(strip({ x: Math.cos(yaw) * 0.05, z: Math.sin(yaw) * 0.05, yaw, len: 0.16 + random() * 0.06, width: width * 2.2, lean: 0.7 + random() * 0.3, droop: 0.6, segs: 2, col: 'sedge', taper: 0.4, shade: random() < 0.5 ? '#bfa878' : '#a89060' }));
   }
   return merge(parts);
 }
@@ -909,7 +908,7 @@ function shadeClump(geo: THREE.BufferGeometry, top: number): void {
  * cushions (from the same `random`), so the patch's outline is broken shoots. `leggy` 1 is an old plant: its cushions in a ring round a bare middle. Each spray's
  * `userData.bloomKey` (a share, one a vertex, -1 off the sprays) says how early in the flowering it turns, for `bloomHeather`.
  */
-export function heatherModel(random: Random, { sprays = 18, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
+export function heatherModel(random: Random, { sprays = 36, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const keys: number[] = [];
   const add = (g: THREE.BufferGeometry, key: number): void => { parts.push(g); for (let i = 0; i < g.getAttribute('position').count; i++) keys.push(key); };
@@ -918,11 +917,11 @@ export function heatherModel(random: Random, { sprays = 18, leggy = 0 }: { spray
   // round its edge, so the patch's outline is broken shoots, not the canopy's smooth rim.
   for (const c of heatherCushions(random, leggy)) {
     for (let i = 0; i < sprays / 3; i++) {
-      const a = random() * TAU;
-      const reach = 0.35 + random() * 0.65;
-      const r = reach * c.r * 0.95;
-      const len = (leggy ? 0.36 : 0.3) + random() * 0.12;
-      add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y: c.h * (1 - reach * reach) * 0.6, yaw: a + (random() - 0.5) * 1.2, len, width: 0.1 + random() * 0.05, lean: 0.12 + reach * 0.7, droop: 0.1, segs: 1, col: 'heather', taper: 0.25 }), random());
+      const a = (i / (sprays / 3)) * TAU + random() * 0.5;
+      const skirt = i % 2 === 0; // every other shoot round the foot, leaning out over the ground so the cushion's rim is ragged
+      const reach = skirt ? 0.85 + random() * 0.15 : 0.3 + random() * 0.45;
+      const r = reach * c.r;
+      add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y: skirt ? 0 : c.h * (1 - reach * reach) * 0.85, yaw: a, len: 0.18 + random() * 0.08, width: 0.12 + random() * 0.05, lean: skirt ? 0.9 + random() * 0.3 : 0.6 + reach * 0.5, droop: 0.12, segs: 1, col: 'heather', taper: 0.25 }), random());
     }
   }
   const geo = merge(parts);
@@ -936,8 +935,8 @@ export function heatherModel(random: Random, { sprays = 18, leggy = 0 }: { spray
 function heatherCushions(random: Random, leggy: number): { x: number, z: number, r: number, h: number }[] {
   return [0, 1, 2].map((i) => {
     const a = (i / 3) * TAU + random() * 1.2;
-    const d = leggy ? 0.6 + random() * 0.15 : 0.3 + random() * 0.25;
-    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 0.5 + random() * 0.15, h: (leggy ? 0.3 : 0.36) + random() * 0.1 };
+    const d = leggy ? 0.85 + random() * 0.1 : 0.3 + random() * 0.25;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: leggy ? 0.42 + random() * 0.1 : 0.5 + random() * 0.15, h: (leggy ? 0.3 : 0.36) + random() * 0.1 };
   });
 }
 
@@ -947,9 +946,9 @@ export function drawHeatherCanopy(g: CanvasRenderingContext2D, w = 512, h = 256)
   let v = 1430;
   const rnd = (): number => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
   const tones = ['#4f5232', '#5e6440', '#6c704a', '#7a7a52', '#6a5a3c', '#7c6444', '#57583a', '#8a8460'];
-  const bells = ['#8e5f92', '#9b6a9e', '#a877a8', '#86578a', '#b386b2'];
+  const bells = ['#8a6a8e', '#94709a', '#9e7aa4', '#86668a', '#a684aa'];
   for (const [x0, bloom] of [[0, false], [half, true]] as const) {
-    g.fillStyle = '#2e2a1c'; // the dark of the stems and the shade inside the bush, showing between the shoots
+    g.fillStyle = bloom ? '#4a4436' : '#3a3626'; // the dark of the stems and the shade inside the bush, showing between the shoots
     g.fillRect(x0, 0, half, h);
     for (let i = 0; i < 5200; i++) { // the shoots' tips: short strokes of needles, crowded, in olive, grey-green and brown
       const x = x0 + rnd() * half;
@@ -960,7 +959,7 @@ export function drawHeatherCanopy(g: CanvasRenderingContext2D, w = 512, h = 256)
       g.lineWidth = 1.2 + rnd();
       g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
       const b = rnd();
-      if (bloom && b < 0.45) { // the bells, tiny and crowded along the shoots' ends
+      if (bloom && b < 0.6) { // the bells, tiny and crowded along the shoots' ends
         g.fillStyle = bells[Math.floor(rnd() * bells.length)];
         g.beginPath(); g.ellipse(x + Math.cos(a) * len, y + Math.sin(a) * len, 1.4 + rnd(), 1.7 + rnd(), a, 0, TAU); g.fill();
       }
@@ -986,7 +985,7 @@ export function heatherCanopyModel(random: Random, { leggy = 0 }: { leggy?: numb
   const keys: number[] = [];
   for (const c of heatherCushions(random, leggy)) {
     const p1 = random() * TAU; const p2 = random() * TAU; const p3 = random() * TAU;
-    const dome = new THREE.SphereGeometry(1, 16, 6, 0, TAU, 0, Math.PI / 2).toNonIndexed();
+    const dome = new THREE.SphereGeometry(1, 14, 4, 0, TAU, 0, Math.PI / 2).toNonIndexed();
     const pos = dome.getAttribute('position');
     const uv = dome.getAttribute('uv');
     const key = random();
@@ -998,7 +997,10 @@ export function heatherCanopyModel(random: Random, { leggy = 0 }: { leggy?: numb
       const px = c.x + x * c.r * wob;
       const pz = c.z + z * c.r * wob;
       pos.setXYZ(i, px, y < 0.05 ? -0.04 : y * c.h * lift, pz);
-      uv.setXY(i, 0.5 * (0.5 + (px - c.x) / (2.6 * c.r)), 0.5 + (pz - c.z) / (1.3 * c.r)); // from above, the left half; each cushion its own square
+      const side = (1 - y) * c.h * 1.4; // the sides unrolled outwards, so they take as much of the page as their height and are not streaked
+      const ux = px - c.x + Math.cos(a) * side;
+      const uz = pz - c.z + Math.sin(a) * side;
+      uv.setXY(i, 0.5 * (0.5 + ux / (3.4 * c.r)), 0.5 + uz / (1.7 * c.r)); // from above, the left half; each cushion its own square
       keys.push(key);
     }
     dome.computeVertexNormals();
@@ -1034,14 +1036,14 @@ export function bloomHeather(geo: THREE.BufferGeometry, share: number): void {
  * rising from the ground and its blade of paired pinnae arching over and held out flat. `lie` 0 is summer's, standing; 1 is winter's, the dead
  * fronds fallen nearly flat. The same `random` makes the same fronds at any `lie`, so one can be eased into the other (`lieBetween`).
  */
-export function brackenModel(random: Random, { fronds = 5, lie = 0 }: { fronds?: number, lie?: number } = {}): THREE.BufferGeometry {
+export function brackenModel(random: Random, { fronds = 8, lie = 0 }: { fronds?: number, lie?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let f = 0; f < fronds; f++) {
     const yaw = (f / fronds) * TAU + random() * 0.9;
     const r = random() * 0.12;
-    const len = 1 + random() * 0.3;
-    const lean = 0.15 + random() * 0.2;
-    const droop = 0.2 + random() * 0.12;
+    const len = 1.15 + random() * 0.3;
+    const lean = 0.28 + random() * 0.17; // none bolt upright: every frond arches over from its stalk
+    const droop = 0.32 + random() * 0.15;
     parts.push(strip({
       x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len, width: 0.5 + random() * 0.12, segs: 4, col: 'bracken', taper: 0,
       lean: lean + (1.3 - lean) * lie, droop: droop * (1 - lie * 0.75), shade: '#ffffff',
@@ -1063,7 +1065,7 @@ export function lieBetween(geo: THREE.BufferGeometry, standing: THREE.BufferGeom
 }
 
 /** The Moor's tussock (#1430): fine blades from a raised base with last year's straw round its foot. */
-export const MOOR_TUSSOCK = { height: 0.5, blades: 30, width: 0.032, straw: 10, base: true } as const;
+export const MOOR_TUSSOCK = { height: 0.5, blades: 48, width: 0.04, straw: 12, base: true } as const;
 
 /** A spear thistle: a flat rosette of spiny leaves, and a stem with two or three side shoots, each with a green spiny bulb and a purple tuft. */
 export function thistleModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {

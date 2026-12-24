@@ -63,7 +63,8 @@ describe('the Moor\'s plants through the year (#1430)', () => {
     const again = tussockModel(seeded(5), { height: 0.48, blades: 32, width: 0.05, straw: 0, base: false });
     expect(Array.from(again.getAttribute('position').array)).toEqual(Array.from(meadow.getAttribute('position').array));
     const moor = tussockModel(seeded(5), MOOR_TUSSOCK);
-    expect(uIn(moor, 'white')).toBeGreaterThan(0); // the stool
+    const low = (g) => { const p = g.getAttribute('position'); let n = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.08) n++; return n; };
+    expect(low(moor)).toBeGreaterThan(low(meadow) * 1.5); // the stool: old straw packed low round the foot
     expect(moor.getAttribute('position').count).toBeGreaterThan(meadow.getAttribute('position').count * 0.9);
   });
 });
