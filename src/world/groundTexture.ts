@@ -1551,11 +1551,6 @@ function paintHeadland(c: PaintContext, polygon: readonly (readonly number[])[],
   });
 }
 
-/**
- * What the farm's tracks have that the plain road does not (#689), worked out once like `planRoad`'s: for the stone track, the potholes holding water, the
- * drainage grips cut across it, the loose stones at its edges and the nettles and docks of its verge, and the crown's grass in broken runs; for the grass
- * track, the tyre-puddles and the mud at every gateway it goes through, where the ruts are deepest.
- */
 /** Where a pothole in the hardcore lies, down the wheel line it is worn in: a soft dab every 10 cm, `w` its half-width there in metres (#1447). */
 export function potholeDabs(h: XZ & { r: number, tilt: number }): Array<XZ & { w: number }> {
   const hp = (n: number): number => {
@@ -1580,6 +1575,11 @@ export function trackPotholes(all: readonly GroundRoad[], fields: Pick<Fields, '
   return all.filter((r) => r.draw === 'ground' && r.surface === 'stone').flatMap((road) => planTrack(road, fields, rand(5 + all.indexOf(road)), rutSeed).puddles);
 }
 
+/**
+ * What the farm's tracks have that the plain road does not (#689), worked out once like `planRoad`'s: for the stone track, the potholes holding water, the
+ * drainage grips cut across it, the loose stones at its edges and the nettles and docks of its verge, and the crown's grass in broken runs; for the grass
+ * track, the tyre-puddles and the mud at every gateway it goes through, where the ruts are deepest.
+ */
 export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance' | 'hill'>, random: Random, rutSeed?: number | null): TrackPlan {
   const pt = (s: number, across: number): RoadPoint => {
     const p: RoadPoint = pointAt(road, Math.min(road.length, Math.max(0, s)));
@@ -1638,6 +1638,25 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
     }
     // The grass crown between the ruts: broken runs, not a line.
     for (let s = 0; s < road.length; s += 4 + random() * 9) out.crown.push({ s, len: 2 + random() * 7, w: 0.3 + random() * 0.45 });
+    // Mud carried onto it at its field gateways (#1447), found as the grass track's below (not the yard's, whose earth read as a band across the
+    // mouth from the yard), but dealt from a hash of where it is, so no number
+    // drawn for the rest of the plan moves.
+    const hg = (n: number): number => {
+      const v = Math.sin(n * 91.3458 + 47.853) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    let lastGate = -99;
+    for (let s = 0; s < road.length; s += 1) {
+      const p = pt(s, 0);
+      if (s < 12 || s - lastGate < 8 || fields.hedgeDistance(p.x, p.z) > 2.5) continue; // not at the yard's gateway, where it leaves the slab
+      lastGate = s;
+      const smears: TrackPlan['gates'][number]['smears'] = [];
+      for (let i = 0; i < 12; i++) {
+        const n = s * 1.37 + i * 7.11;
+        smears.push({ s: s + (hg(n) - 0.5) * 7, across: (hg(n + 0.1) * 2 - 1) * 1.2, rx: 0.7 + hg(n + 0.2) * 1.5, rz: 0.4 + hg(n + 0.3) * 0.6, a: 0.2 + hg(n + 0.4) * 0.3 });
+      }
+      out.gates.push({ s, smears });
+    }
   } else {
     // Gateways: where the track meets a hedge line, within 2.5 m of it; one patch of mud for every 8 m of track that is.
     let last = -99;
@@ -1798,6 +1817,13 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         const [px, pz] = c.toPx(g[i], g[i + 1]);
         ctx.fillStyle = tones[g[i + 2]];
         ctx.fillRect(px, pz, Math.max(1, g[i + 3] * s), Math.max(1, g[i + 3] * s * 0.8));
+      }
+    }
+    // The mud at its field gateways (#1447), as on the grass track.
+    for (const gate of plan.gates) {
+      for (const m of gate.smears) {
+        const p = pointAt(road, Math.min(road.length, Math.max(0, m.s)));
+        blot(p.x - p.tz * m.across, p.z + p.tx * m.across, m.rx, m.rz, `rgba(66,48,30,${m.a})`);
       }
     }
     return;
