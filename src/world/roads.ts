@@ -921,3 +921,17 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
 
   return { roads, road, onRoad, tarmacAt, hardBoxes, stoneAt, grassTrackAt, trackAt, surfaceAt, nearest, onCarriageway, pointsAlong, lanePath, passingPlaces: (id: string): PassingBay[] => got(id).bays, levelAt, ditchAt, cuttings, boundsOf, drawnLiftAt, drawnBoxes, placeOn: (id: string, x: number, z: number, reach = Infinity): RoadHit | null => { const r = byId.get(id); return r ? nearestOn(r, x, z, null, reach) : null; }, pointAt: (id: string, s: number): RoadPoint => pointAt(got(id), s) };
 }
+
+/**
+ * Where `road` runs off the yard's concrete `slab` at either end (#1447), as distances along it: [0, its length] where neither end starts on it.
+ * The earth trodden onto a stone track, and its hardcore coming in, start here rather than under the concrete.
+ */
+export function offSlab(road: Pick<Road, 'samples' | 'length'>, slab?: { minX: number, minZ: number, maxX: number, maxZ: number } | null): [number, number] {
+  const S = road.samples;
+  const on = (p: RoadSample): boolean => !!slab && p.x > slab.minX && p.x < slab.maxX && p.z > slab.minZ && p.z < slab.maxZ;
+  let i = 0;
+  while (i < S.length - 1 && on(S[i])) i++;
+  let j = S.length - 1;
+  while (j > i && on(S[j])) j--;
+  return [i ? S[i].s : 0, j < S.length - 1 ? S[j].s : road.length];
+}

@@ -66,3 +66,16 @@ describe('the stone tracks\' hardcore (#1447)', () => {
     expect(hardcoreStones(road, createRandom(9))).toEqual(hardcoreStones(road, createRandom(9)));
   });
 });
+
+describe('where a stone track leaves the yard (#1447)', () => {
+  it('starts its trodden earth and its hardcore where it comes off the slab, not under the concrete', async () => {
+    const { offSlab } = await import('../src/world/roads.ts');
+    const samples = samplesAlong([[26, -45], [26, -60]]);
+    const road = { samples, length: samples[samples.length - 1].s };
+    const [from, to] = offSlab(road, { minX: -95, minZ: -48, maxX: 95, maxZ: 50 });
+    expect(from).toBeGreaterThanOrEqual(3);
+    expect(from).toBeLessThan(4.5);
+    expect(to).toBe(road.length);
+    expect(offSlab(road, null)).toEqual([0, road.length]);
+  });
+});

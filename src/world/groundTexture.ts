@@ -7,7 +7,7 @@ import { paintAnimalRuns, type RunLayout } from './runGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
-import { roadNetwork, pointAt, filletOutline, type RoadDef, type RoadSample } from './roads.ts';
+import { roadNetwork, pointAt, filletOutline, offSlab, type RoadDef, type RoadSample } from './roads.ts';
 import { paintMoor } from './moorPaint.ts';
 import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
@@ -59,6 +59,7 @@ export interface TrackPlan {
   worn: Pt[];
   ruts: RutLine; // the grass track's wheel lines, dealt from the farm's seed (trackRuts.ts, #833)
   quiet: Array<[number, number]>; // stretches [from, to) in metres where it runs down the green lane, whose own ruts are painted there
+  ends: [number, number]; // where it leaves the yard's slab at either end, in metres along it (`offSlab`), where the earth is trodden onto it
 }
 
 /** What an old drive has that the plain road does not: see `planWear`. */
@@ -276,7 +277,7 @@ export function createGroundPlan({ track, layout, fields, puddles = [], bogs = [
   const net = roadNetwork(layout);
   const all: GroundRoad[] = net.roads;
   const roads: GroundPlan['roads'] = all.filter((r) => r.draw === 'ground')
-    .map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed) }));
+    .map((road) => ({ road, plan: road.surface === 'tarmac' ? planRoad(road, fields, rand(5)) : { ...planTrack(road, fields, rand(5 + all.indexOf(road)), layout.rutSeed), ends: offSlab(road, layout.farmstead?.slab) } }));
   // The tarmac goes on last, so a track that crosses it (the boundary track over the drive by the grid, #1200) meets it rather than cutting through it.
   roads.sort((a, b) => Number(a.road.surface === 'tarmac') - Number(b.road.surface === 'tarmac'));
   // The loop's ruts run round it and on into their start; the lane's from its gate through the ford, as its old dabs did.
@@ -1582,10 +1583,15 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
     }
     if (start >= 0) quiet.push([start, road.length + 1]);
   }
-  const out: TrackPlan = { puddles: [], grips: [], stones: [], tufts: [], crown: [], gates: [], worn: road.worn ?? [], ruts, quiet };
+  const out: TrackPlan = { puddles: [], grips: [], stones: [], tufts: [], crown: [], gates: [], worn: road.worn ?? [], ruts, quiet, ends: [0, road.length] };
   for (let s = 20 + random() * 30; s < road.length; s += (stone ? 45 : 35) + random() * (stone ? 70 : 60)) {
-    const at = pt(s, (random() * 2 - 1) * road.halfWidth * 0.6);
-    out.puddles.push({ x: at.x, z: at.z, r: (stone ? 0.28 : 0.16) + random() * (stone ? 0.3 : 0.25), tilt: random() * Math.PI, rim: random() });
+    // On the stone, a pothole worn in one of the wheel lines (0.8 m out, as the hardcore's `WHEEL_LINE_OFFSET`), long the way the wheels go (#1447);
+    // the draws are the same either way, so the rest of the plan is too.
+    const lean = random() * 2 - 1;
+    const at = pt(s, stone ? (lean < 0 ? -1 : 1) * 0.8 + lean * 0.1 : lean * road.halfWidth * 0.6);
+    const r = (stone ? 0.28 : 0.16) + random() * (stone ? 0.3 : 0.25);
+    const spin = random() * Math.PI;
+    out.puddles.push({ x: at.x, z: at.z, r, tilt: stone ? Math.atan2(at.tz, at.tx) : spin, rim: random() });
   }
   if (stone) {
     for (let s = 30 + random() * 40; s < road.length - 10; s += 55 + random() * 40) {
@@ -1663,22 +1669,43 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
     ctx.ellipse(px, pz, rx * s, rz * s, tilt, 0, Math.PI * 2);
     ctx.fill();
   };
+  /** A round dab of `rgb` fading to nothing at its edge, `a` at its middle, so many of them build a shape with no outline. */
+  const soft = (x: number, z: number, r: number, rgb: string, a: number): void => {
+    if (a <= 0.01 || !c.inWin(x, z, r + 1)) return;
+    const [px, pz] = c.toPx(x, z);
+    const g = ctx.createRadialGradient(px, pz, 0, px, pz, r * s);
+    g.addColorStop(0, `rgba(${rgb},${a.toFixed(2)})`);
+    g.addColorStop(0.5, `rgba(${rgb},${(a * 0.7).toFixed(2)})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(px - r * s, pz - r * s, r * 2 * s, r * 2 * s);
+  };
   const puddle = (h: TrackPlan['puddles'][number]): void => {
     if (stone) {
-      // A pothole in the hardcore (#1447): a broken outline of overlapping blots placed by a hash of where it is (no number drawn), a soft
-      // wet-dark rim of mud and stone round brown-grey water, no sheen.
+      // A pothole in the hardcore (#1447), worn along the wheel line it lies in: soft-edged dabs of wet mud and stone down its length, so it has
+      // no outline to it, round water the mud's colour, and a few chips breaking its edge. Shaped by a hash of where it is (no number drawn).
       const hp = (n: number): number => {
         const v = Math.sin((h.x * 12.9898 + h.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
         return v - Math.floor(v);
       };
-      const lobes = Array.from({ length: 6 }, (_, i) => {
-        const a = h.tilt + (i / 6) * Math.PI * 2 + hp(i) * 0.6;
-        const d = h.r * (0.25 + 0.35 * hp(i + 10));
-        return { x: h.x + Math.cos(a) * d, z: h.z + Math.sin(a) * d * 0.75, r: h.r * (0.45 + 0.3 * hp(i + 20)), tilt: hp(i + 30) * Math.PI };
-      });
-      for (const l of lobes) blot(l.x, l.z, l.r + 0.12, l.r * 0.8 + 0.1, 'rgba(70,62,50,0.35)', l.tilt); // the wet rim, soft
-      for (const l of lobes) blot(l.x, l.z, l.r + 0.05, l.r * 0.8 + 0.04, 'rgba(56,50,40,0.5)', l.tilt);
-      for (const l of lobes) blot(l.x, l.z, l.r * 0.85, l.r * 0.68, 'rgba(76,74,66,0.55)', l.tilt); // the water: the mud's colour, a little grey from the sky
+      const tx = Math.cos(h.tilt);
+      const tz = Math.sin(h.tilt);
+      const len = h.r * (2.4 + hp(1) * 1.4);
+      const dabs: Array<{ x: number, z: number, w: number }> = [];
+      for (let t = -len / 2; t <= len / 2; t += 0.1) {
+        const u = (2 * t) / len;
+        const w = h.r * (0.35 + 0.35 * hp(t * 13 + 2)) * Math.sqrt(Math.max(0, 1 - u * u * u * u)) * (0.8 + 0.4 * Math.sin(u * 5 + hp(3) * 6));
+        const across = (hp(t * 7 + 4) - 0.5) * h.r * 0.3;
+        if (w > 0.03) dabs.push({ x: h.x + tx * t - tz * across, z: h.z + tz * t + tx * across, w });
+      }
+      for (const d of dabs) soft(d.x, d.z, d.w * 1.7 + 0.08, '64,56,44', 0.22); // the wet mud and stone round it
+      for (const d of dabs) soft(d.x, d.z, d.w, '82,80,72', 0.32); // the water: the mud's colour, a little grey from the sky
+      for (let i = 0; i < 7; i++) {
+        const d = dabs[Math.floor(hp(i + 40) * dabs.length)];
+        if (!d) continue;
+        const a = hp(i + 50) * Math.PI * 2;
+        blot(d.x + Math.cos(a) * d.w, d.z + Math.sin(a) * d.w, 0.03 + hp(i + 60) * 0.05, 0.03 + hp(i + 70) * 0.04, 'rgba(176,168,148,0.8)', a);
+      }
       return;
     }
     blot(h.x, h.z, h.r + 0.08, h.r * 0.75 + 0.06, 'rgba(54,42,28,0.7)', h.tilt);
@@ -1711,26 +1738,34 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         blot(p.x - p.tz * across, p.z + p.tx * across, r, r * (0.6 + 0.6 * hash(n + 0.25)), `rgba(84,110,52,${(0.3 + 0.45 * end).toFixed(2)})`, hash(n + 0.75) * Math.PI);
       }
     }
-    // Earth carried onto the stone where it meets the yard or a gateway at either end: trodden brown, darkest in the middle, ragged at its edge.
-    for (const at of [0, road.length]) {
+    // Earth carried onto the stone where it meets the yard or a gateway at either end, from where it leaves the yard's slab (#1447): a trodden
+    // brown patch the track's width, deepest at the end and thinning over 3 m, tongues of it a tyre wide in the wheel lines (the quads' and a
+    // tractor's) each reaching its own way in, and clods between, so it reads from across the yard.
+    for (const [at, dir] of [[plan.ends[0], 1], [plan.ends[1], -1]] as const) {
       const p = pointAt(road, at);
-      if (!c.inWin(p.x, p.z, 5)) continue;
-      // Tongues of it a tyre wide in the wheel lines (the quads' and a tractor's), each reaching its own way in, and a few clods between.
-      for (const [k, off] of [-1.55, -0.8, 0.8, 1.55].entries()) {
-        const reach = 1.2 + hash(at + k * 4.1) * 3.4;
-        for (let t = 0; t < reach; t += 0.25) {
-          const q = pointAt(road, Math.max(0, Math.min(road.length, at + (at ? -t : t))));
-          const across = off + (hash(at + k * 9.3 + t * 2.7) - 0.5) * 0.22;
-          const r = (0.16 + hash(at + k + t * 5.3) * 0.12) * (1 - (t / reach) * 0.5);
-          blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 1.6, `rgba(${80 + Math.round(hash(k + t) * 16)},64,46,${(0.75 * (1 - t / reach) + 0.1).toFixed(2)})`, Math.atan2(q.tz, q.tx));
+      if (!c.inWin(p.x, p.z, 10)) continue;
+      const along = (t: number): RoadPoint => pointAt(road, Math.max(0, Math.min(road.length, at + dir * t)));
+      for (let t = 0; t < 3.4; t += 0.3) {
+        for (const off of [-1.2, -0.4, 0.4, 1.2]) {
+          const q = along(t + hash(at + t * 3.3 + off) * 0.3);
+          const across = off + (hash(at + t * 7.1 + off * 5) - 0.5) * 0.5;
+          soft(q.x - q.tz * across, q.z + q.tx * across, 0.5 + hash(at + t * 1.9 + off * 3) * 0.4, '104,78,50', 0.75 * (1 - t / 3.4) ** 1.5);
         }
       }
-      for (let i = 0; i < 14; i++) {
-        const back = hash(at + i * 1.7) ** 2 * 3.5;
-        const q = pointAt(road, Math.max(0, Math.min(road.length, at + (at ? -back : back))));
+      for (const [k, off] of [-1.55, -0.8, 0.8, 1.55].entries()) {
+        const reach = 2.5 + hash(at + k * 4.1) * 4;
+        for (let t = 0; t < reach; t += 0.25) {
+          const q = along(t);
+          const across = off + (hash(at + k * 9.3 + t * 2.7) - 0.5) * 0.25;
+          const r = (0.22 + hash(at + k + t * 5.3) * 0.16) * (1 - (t / reach) * 0.5);
+          blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 1.6, `rgba(${92 + Math.round(hash(k + t) * 18)},68,42,${(0.8 * (1 - t / reach) + 0.1).toFixed(2)})`, Math.atan2(q.tz, q.tx));
+        }
+      }
+      for (let i = 0; i < 22; i++) {
+        const q = along(hash(at + i * 1.7) ** 2 * 6);
         const across = (hash(at + i * 2.3 + 0.4) - 0.5) * road.halfWidth * 2;
         const r = 0.12 + hash(at + i * 3.1) * 0.3;
-        blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 0.7, 'rgba(84,66,46,0.5)', hash(i * 5.7) * Math.PI);
+        blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 0.7, 'rgba(88,66,42,0.6)', hash(i * 5.7) * Math.PI);
       }
     }
     // Drainage grips: a trench cut across it at a slant, dark with a pale lip of what was thrown out.

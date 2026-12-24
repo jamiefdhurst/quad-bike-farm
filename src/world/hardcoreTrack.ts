@@ -9,6 +9,7 @@ import type { BuildContext } from './buildContext.ts';
 import { stoneTexture, hardcoreMaterial, HARDCORE_TILE } from './kits/stone.ts';
 import { stoneModel, rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
+import { offSlab } from './roads.ts';
 
 /** Metres from the track's middle to the middle of each wheel line, where the ground paints them (`drawTrack`). */
 export const WHEEL_LINE_OFFSET = 0.8;
@@ -86,11 +87,12 @@ export function hardcoreStones(road: StoneTrack, random: () => number): LooseSto
 }
 
 /** The strip of hardcore along `road`, a mesh every `CHUNK` m, following the ground. */
-function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], material: THREE.Material): THREE.Mesh[] {
+function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], material: THREE.Material, ends: [number, number]): THREE.Mesh[] {
   const half = HARDCORE_TILE.across / 2;
   const pts = stepsAlong(road.samples, STEP);
-  const first = pts.length ? pts[0].s : 0;
-  const last = pts.length ? pts[pts.length - 1].s : 0;
+  // It comes in from where the track leaves the yard's slab, not under the concrete (`offSlab`).
+  const first = Math.max(pts.length ? pts[0].s : 0, ends[0]);
+  const last = Math.min(pts.length ? pts[pts.length - 1].s : 0, ends[1]);
   /** 0 at either end of the track to 1 by `ENDS` m in, so the earth where it meets the yard or a gateway shows through. */
   // Ragged, not ruled across: each line along the strip comes in its own distance further, the wheel lines furthest, where the earth is carried.
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - WHEEL_LINE_OFFSET) < 0.4 ? 1.2 : 0); };
@@ -134,7 +136,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
 }
 
 /** Lays the hardcore and its loose stones along every stone track painted into the ground. */
-export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance'>): THREE.Group {
+export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance' | 'layout'>): THREE.Group {
   const group = new THREE.Group();
   group.name = 'hardcoreTracks';
   const tracks = c.roads.roads.filter((r) => r.surface === 'stone' && r.draw === 'ground');
@@ -149,7 +151,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   const e = new THREE.Euler();
   let lumps = 0;
   for (const road of tracks) {
-    for (const m of hardcoreStrips(road, c.heights, material)) group.add(m);
+    for (const m of hardcoreStrips(road, c.heights, material, offSlab(road, c.layout.farmstead?.slab))) group.add(m);
     for (const st of hardcoreStones(road, c.random)) {
       const r = st.size / 2;
       const lump = st.size >= 0.15;
