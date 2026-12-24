@@ -80,7 +80,7 @@ const jet = (): JobDef => ({
   steps: [
     { id: 'bowl', text: 'Undo the float bowl', kind: 'hold', need: 1, tool: 'screwdriver' },
     { id: 'out', text: 'Unscrew the main jet', kind: 'hold', need: 0.6, tool: 'screwdriver' },
-    turn('Pick the jet you want from the jet kit, a size at a time', 'Pick a bigger jet from the jet kit, a size at a time', 'Pick a smaller jet from the jet kit, a size at a time', undefined, 0.5),
+    turn('Pick the jet you want, a size at a time: a new one off stock comes from the shelf', 'Pick a bigger jet, a size at a time: a new one off stock comes from the shelf', 'Pick a smaller jet, a size at a time: a new one off stock comes from the shelf', undefined, 0.5),
     { id: 'in', text: 'Screw the jet in: snug, not tight', kind: 'hold', need: 0.4, limit: 1, tool: 'screwdriver' },
     { id: 'refit', text: 'Put the bowl back', kind: 'press' },
     { id: 'tight', text: 'Do the bowl screws up: snug, not tight', kind: 'hold', need: 0.6, limit: 1.3, tool: 'screwdriver' },

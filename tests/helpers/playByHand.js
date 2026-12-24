@@ -31,6 +31,11 @@ import { showSilencer } from '../../src/workshop/kitYardSteps.ts';
 import { aimsAt, lookAt, middleOf, placesToStand } from '../../src/workshop/partReach.ts';
 import { pitPlaces, standIn, vehiclesFor } from './partReach.js';
 import { HAND_JOB_STOPS } from './handJobStops.js';
+import { fakeCanvas } from './vehicleModels.js';
+import { Spares, DEFAULT_SPARES_PARAMS, ALL_PART_IDS } from '../../src/workshop/spares.ts';
+import { NewParts } from '../../src/workshop/newParts.ts';
+import { buildSparesModel } from '../../src/workshop/sparesModel.ts';
+import { buildTyreRackModel } from '../../src/workshop/tyreRackModel.ts';
 
 // A player's stand-in (#2125): it plays a job by hand as you would, going only by what the game shows. The guide under the crosshair says
 // which step, which part and which tool; the stand-in fetches that tool from where it is (the tool board over the bench, the open
@@ -61,6 +66,31 @@ function promptWords(p) {
   return { words: p.info ?? p.text ?? '', act: false, hold: false, keys: p.keys };
 }
 
+/** A spares shelf with nine of everything on it, so every job by hand has its part to fetch (#2189). */
+function shelf() {
+  const sp = new Spares({ ...DEFAULT_SPARES_PARAMS }, () => 0.5);
+  for (const id of ALL_PART_IDS) sp.counts[id] = 9;
+  return sp;
+}
+
+/** The parts rack and the tyre rack, built as the barn has them, standing 4 m behind the vehicle and facing it, the tyre rack beside the other. */
+function racks() {
+  const had = globalThis.document;
+  globalThis.document = { createElement: () => fakeCanvas() };
+  try {
+    const parts = buildSparesModel();
+    parts.position.set(-1, 0, -4);
+    const tyres = buildTyreRackModel();
+    tyres.position.set(2.5, 0, -4.4);
+    const tyreTarget = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.6, 1), new THREE.MeshBasicMaterial({ visible: false }));
+    tyreTarget.position.set(2.5, 1.3, -4);
+    for (const r of [parts, tyres, tyreTarget]) r.updateMatrixWorld(true);
+    return { parts, tyres, tyreTarget, unseen: tyreTarget.material };
+  } finally {
+    globalThis.document = had;
+  }
+}
+
 /**
  * Vehicle `built` (one of partReach.js vehiclesFor's) in the stand-in game, at the bench or (`yard`) with the toolbox put down open by it.
  * Built on #1878's stand-in; the vehicle stands where that has it, the bench, the tool board and the toolbox where the farm's layout has them.
@@ -85,6 +115,7 @@ export function playStandIn(built, { yard = false } = {}) {
     // What a finished job does to the vehicle reads these (benchJobs.ts finishJob): kit fitted, the bulbs' and blades' wear.
     snorkel: { fitted: false, canFit: true, fit: vi.fn() }, motWear: { horn: 0, renew: vi.fn() },
   });
+  unit.quad.tyres.tread = { front: 0, rear: 0 }; // worn down, so new tyres are wanted and the rack has the job's own size to fetch (#2189)
   unit.audio = { params: {} }; // the engine's own sound, carried out with it (engineSwap.ts)
   // A pair of spotlamps and the snow blade, as the quad keeps them (quad.ts), for the jobs that fit them or take them off.
   const kit = JOB_SPECS[s.id]?.jobs ?? {};
@@ -107,19 +138,23 @@ export function playStandIn(built, { yard = false } = {}) {
     input: { isDown: (code) => keys.has(code), wasPressed: () => false },
     grassCoverAt: () => 0, lost: { p: { ...DEFAULT_LOST_PARAMS } }, farm: { day: 3 }, shed, shedParams: { hoseReach: 13 },
     units: [unit], podRack: null, stickyStarter: { tap: vi.fn() }, utvTainted: () => false, tools: { putToolboxDown: vi.fn() },
-    spares: { count: () => 9, has: () => true, take: vi.fn(), give: vi.fn(), engines: [] },
+    spares: shelf(),
     power: { batteryOut: vi.fn((u) => (battery = { unitId: u.id })), batteryIn: vi.fn(() => (battery = null)), heldBattery: () => battery, batteryOf: () => null },
     batteries: { get: () => s.looseBattery ?? null }, charger: { params: { ...DEFAULT_CHARGER_PARAMS } }, // one out, lying by it (readyFor)
     openWheel: (title, options) => wheels.push({ title, options }),
   });
   Object.assign(game.player, { lookEnabled: true, moveEnabled: true, getViewRay: (ray) => ray.copy(s.view) });
   game.toolbox = new Toolbox({ scene: game.scene, world: game.world, position: new THREE.Vector3(LAYOUT.toolbox.x, 0, LAYOUT.toolbox.z), yaw: LAYOUT.toolbox.yaw });
-  Object.defineProperty(game, 'handsFull', { configurable: true, get: () => !!game.toolBoard?.held || game.toolbox.held || !!battery });
+  Object.defineProperty(game, 'handsFull', { configurable: true, get: () => !!game.toolBoard?.held || game.toolbox.held || !!battery || !!game.spares.inHand });
   game.toolBoard = new ToolBoard(game);
   game.bench = s.bench;
   s.bench.stillFound = (u) => !!u.barnFind && !u.barnFind.ready;
   game.workshop = new Workshop(game);
   game.yardPick = new YardPick(game);
+  // The spares shelf's racks (#2189), stood a few metres off with their faces to the vehicle, where each new part is fetched from.
+  s.racks = racks();
+  for (const r of [s.racks.parts, s.racks.tyres, s.racks.tyreTarget]) game.scene.add(r);
+  game.newParts = new NewParts(game, s.racks, game.spares);
   Object.assign(s, { log: [], toasts, keys, wheels, view: new THREE.Ray(), yard, board: game.toolBoard, box: game.toolbox, ws: game.workshop, pick: game.yardPick, carry: () => battery, holdBattery: (u) => (battery = u ? { unitId: u.id } : null) });
   if (yard) {
     wornForTheBox(s);
@@ -320,6 +355,25 @@ export function takeTool(s, name) {
   return null;
 }
 
+/**
+ * Fetches the new part a step says to (#2189): looks at what offers to take it on the racks, from a step in front of it, and presses E. Null
+ * when it is in your hands, else why not.
+ */
+export function fetchPart(s) {
+  frame(s);
+  const [item] = offering(s, (w) => w.act && /^Take (a new|\d+ new) /.test(w.words));
+  if (!item) return `nothing on the racks offers a new part: ${offering(s, (w) => !w.act && /^(Fetch|No) /.test(w.words)).map((i) => promptWords(i.prompt()).words).join('; ')}`;
+  const at = new THREE.Box3().setFromObject(item.target).getCenter(new THREE.Vector3());
+  const eye = new THREE.Vector3(at.x, YOU.eyeHeight, at.z + 1.1); // stood in front of the rack, which faces the vehicle (+z)
+  const landed = look(s, eye, at);
+  if (landed !== item) return `a look at the rack lands on ${nameOf(s, landed)}`;
+  const words = promptWords(item.prompt()).words;
+  item.interact();
+  if (!s.game.spares.inHand) return `E on "${words}" put nothing in your hands`;
+  s.log.push(`${words.toLowerCase()} off the rack`);
+  return null;
+}
+
 /** The guide under the crosshair, read: the job, the step's words, the part (its name and where), the tool, any fixture. Null with none. */
 export function readGuide(s) {
   const status = s.host.status();
@@ -371,10 +425,18 @@ export function playJob(s, pit = false) {
       [item] = offering(s, (w) => w.act && w.keys?.some?.((k) => k[0] === 'B'));
       if (!item) return stop('no part offers the step', 'something is held up and nothing offers to lay it down');
     } else {
-      const why = g.tool ? takeTool(s, g.tool) : putAway(s) ? null : 'the tool in your hands could not be put down';
+      // A new part in your hands (#2189) is laid ready by its part or fitted before the step's tool is fetched: your hands hold one thing.
+      const carrying = !!s.game.spares.inHand;
+      const why = carrying ? null : g.tool ? takeTool(s, g.tool) : putAway(s) ? null : 'the tool in your hands could not be put down';
       if (why) return stop('the tool can\'t be got', why);
+      // The step's part says to fetch a new one off the spares shelf: the tool goes back, and the part is fetched off its rack.
+      if (!carrying && offering(s, (w) => !w.act && /^Fetch /.test(w.words)).length) {
+        const got = putAway(s) ? fetchPart(s) : 'the tool in your hands could not be put down';
+        if (got) return stop('the part can\'t be got', got);
+        continue;
+      }
       for (const r of g.readings) {
-        const offers = offering(s, (w) => w.words.startsWith(r.text));
+        const offers = offering(s, (w) => w.words.startsWith(r.text) || (w.act && w.words.startsWith('Lay the ') && w.words.endsWith(` ready by the ${r.part}`)));
         item = offers.find((i) => promptWords(i.prompt()).words.includes(`the ${r.part}`)) ?? offers[0];
         if (item) Object.assign(g, r);
         if (item) break;

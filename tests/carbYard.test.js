@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { Faults, DEFAULT_FAULT_PARAMS as FP } from '../src/vehicle/faults.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
 import { HandJob, HAND, jobSpec } from '../src/workshop/handJob.ts';
@@ -25,7 +26,7 @@ describe("the toolbox's carb clean, by hand in the yard", () => {
       const h = new HandJob(job, spec);
       for (let guard = 0; h.step && guard < 20; guard++) {
         const a = h.act;
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         if (h.holding) for (let t = 0; t < h.job.needSeconds + 0.05; t += 1 / 60) h.update(1 / 60);
         if (h.holding) h.release();
       }

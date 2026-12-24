@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, PARTS, jobSpec, yardFilter, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob, jobAvailable } from '../src/workshop/benchJobs.ts';
 import { FUEL_AIR_KINDS, bleedTurner } from '../src/workshop/fuelAirSteps.ts';
@@ -28,7 +29,7 @@ function hold(h, seconds, keep = false) {
 /** One step done right, a hold let go inside its window; its events and `with@on`. */
 function stepRight(h) {
   const a = h.act;
-  const out = h.use(a.with === HAND ? null : a.with, a.on);
+  const out = use(h, a.with === HAND ? null : a.with, a.on);
   if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
   return { out, used: `${a.with}@${a.on}` };
 }
@@ -153,7 +154,7 @@ describe('each job done by hand, on every vehicle that has it (#1613)', () => {
   it('a wrong tool slips: the 13 mm spanner rounds the bleed screw, a screwdriver that does not fit cams out of a drain screw', () => {
     for (const id of having('bleed')) {
       const h = upTo(id, 'bleed', 'open');
-      expect(types(h.use('spanner13', 'bleedScrew')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner13', 'bleedScrew')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(h.step.id, id).toBe('open'); // nothing came undone
       expect(types(upTo(id, 'pumpOut', 'bowl').use('crossScrewdriver', 'fuelFilter')), `${id} filter drain`).toEqual(['slip']);
@@ -177,7 +178,7 @@ describe('each job done by hand, on every vehicle that has it (#1613)', () => {
   it('too much force strips the bleed screw and the drain screws, in their own words, and the job is botched', () => {
     for (const id of having('bleed')) {
       const h = upTo(id, 'bleed', 'close');
-      h.use('spanner10', 'bleedScrew');
+      use(h, 'spanner10', 'bleedScrew');
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.job.botched, id).toBe(true);
       expect(h.strippedText, id).toMatch(/bleed screw.*stripped/);
@@ -185,25 +186,25 @@ describe('each job done by hand, on every vehicle that has it (#1613)', () => {
     for (const id of having('pumpOut').filter((v) => jobSpec(v, 'pumpOut').steps.shut)) {
       const a = jobSpec(id, 'pumpOut').steps.shut;
       const h = upTo(id, 'pumpOut', 'shut');
-      h.use(a.with, a.on);
+      use(h, a.with, a.on);
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.strippedText, id).toMatch(/drain screw has stripped/);
     }
     for (const id of having('water')) {
       const a = jobSpec(id, 'water').steps.shut;
       const h = upTo(id, 'water', 'shut');
-      h.use(a.with, a.on);
+      use(h, a.with, a.on);
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.strippedText, id).toMatch(/stripped/);
     }
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     for (const id of having('bleed')) {
       expect(early(job(id, 'bleed'), null, 'liftPump'), id).toBe('Slacken the bleed screw first');
       const h = job(id, 'bleed');
-      h.use(null, 'liftPump');
+      use(h, null, 'liftPump');
       expect(h.step.id, id).toBe('open'); // nothing went
     }
     expect(early(job('farm300', 'pumpOut'), 'crossScrewdriver', 'floatBowl')).toBe('Pump the tank out first');
@@ -220,7 +221,7 @@ describe('what each job leaves (#1613)', () => {
     const q = dieselQuad(1);
     const h = upTo('crag', 'bleed', 'pump');
     h.job.turner = bleedTurner(q, 0.4);
-    h.use(null, 'liftPump');
+    use(h, null, 'liftPump');
     hold(h, 2, true);
     expect(q.fuel.airLock).toBeGreaterThan(0); // two seconds of a six-second bleed
     expect(q.fuel.airLock).toBeLessThan(1);
@@ -245,12 +246,12 @@ describe('what each job leaves (#1613)', () => {
     const q = dieselQuad(1);
     const h = upTo('crag', 'bleed', 'pump');
     h.job.turner = bleedTurner(q, 0.4);
-    h.use(null, 'liftPump');
+    use(h, null, 'liftPump');
     hold(h, 1); // let go after a second
     doRight(h);
     expect(finishJob(h.job, { fuel: q.fuel })).toMatch(/^Not all the air is out/);
     const s = upTo('crag', 'bleed', 'close');
-    s.use('spanner10', 'bleedScrew');
+    use(s, 'spanner10', 'bleedScrew');
     hold(s, 2);
     const f2 = { airLock: 0, litres: 5 };
     s.job.turner = { click: () => 'end' };

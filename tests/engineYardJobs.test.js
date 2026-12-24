@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { ENGINE_YARD_KINDS } from '../src/workshop/engineYardSteps.ts';
@@ -28,7 +29,7 @@ function hold(h, seconds, keep = false) {
 function stepRight(h) {
   const a = h.act;
   if (a.opens !== undefined) return { out: h.cover(a.opens), used: `${a.with}@${a.on}` };
-  const out = h.use(a.with === HAND ? null : a.with, a.on);
+  const out = use(h, a.with === HAND ? null : a.with, a.on);
   if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
   return { out, used: `${a.with}@${a.on}` };
 }
@@ -51,7 +52,7 @@ function upTo(id, kind, step) {
 /** Holds the step's own tool on its part well past its window: what it said. */
 function overdo(h) {
   const a = h.act;
-  h.use(a.with === HAND ? null : a.with, a.on);
+  use(h, a.with === HAND ? null : a.with, a.on);
   return hold(h, 3);
 }
 
@@ -126,7 +127,7 @@ describe('each job done by hand, on every vehicle that has it (#1614)', () => {
   });
 
   it('a wrong tool slips: the wrong spanner on a plug, a drain plug, a mount bolt, a terminal or a head nut; a screwdriver is no hammer', () => {
-    const slips = (h, tool, part) => types(h.use(tool, part));
+    const slips = (h, tool, part) => types(use(h, tool, part));
     expect(slips(upTo('farm300', 'yardService', 'out'), 'spanner13', 'plug')).toEqual(['slip']);
     for (const id of DIESELS) {
       const h = upTo(id, 'yardService', 'drain');
@@ -159,7 +160,7 @@ describe('each job done by hand, on every vehicle that has it (#1614)', () => {
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('farm300', 'yardService'), 'plugSpanner', 'plug')).toBe('The cap is still on it');
     expect(early(upTo('farm300', 'yardService', 'gap'), null, 'plug')).toBe("Set the new plug's gap first");
     for (const id of DIESELS) expect(early(job(id, 'yardService'), null, 'oilFiller'), id).toBe('Do the drain plug up first');

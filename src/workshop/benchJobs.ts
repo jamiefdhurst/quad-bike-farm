@@ -164,7 +164,7 @@ export const JOBS: Record<string, JobDef> = {
     steps: [
       { id: 'jack', text: 'Jack the quad up', kind: 'press' },
       { id: 'off', text: 'Undo the nuts and take the wheel off', kind: 'hold', need: 1, tool: 'socket set' },
-      { id: 'patch', text: 'Lever the tyre off the rim and put a new inner tube in', kind: 'press', part: 'tube', tool: 'tyre levers' },
+      { id: 'patch', text: 'Lever the tyre off the rim and put a new inner tube from the shelf in', kind: 'press', part: 'tube', tool: 'tyre levers' },
       { id: 'on', text: 'Put the wheel back on', kind: 'press', tool: 'socket set' },
       { id: 'pump', text: 'Pump it up: stop at the right pressure', kind: 'hold', need: 1.1, limit: 2.3 },
     ],
@@ -788,11 +788,12 @@ export class BenchJob implements FinishedJob {
     } else events.push({ type: 'step', index: this.index });
   }
 
-  press(): JobEvent[] {
+  /** A press on the step. `fetched`: its part came off the shelf already, into your hands for a job by hand (#2189), so none is taken here. */
+  press(fetched = false): JobEvent[] {
     const events: JobEvent[] = [];
     const tyreStep = this.step?.part === TYRES_PART ? this.tyres : null;
     const part = tyreStep ? tyreStep.part : this.step?.part;
-    if (part && this.spares) {
+    if (part && this.spares && !fetched) {
       const need = tyreStep ? tyreStep.count : 1;
       if (this.spares.count(part) < need) return [{ type: 'noPart', part }];
       for (let i = 0; i < need; i++) this.spares.take(part);

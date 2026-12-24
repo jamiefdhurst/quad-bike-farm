@@ -255,5 +255,6 @@ export function buildTyreRackModel(): THREE.Group {
     }
   };
   g.userData.sizes = Object.keys(TYRE_SIZES);
+  g.userData.stacks = Object.fromEntries(stacks.map((s) => [tyrePart(s.b.size), s.mesh])); // each size's stack, for its glow and a tyre held (#2189)
   return g;
 }

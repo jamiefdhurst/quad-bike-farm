@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, PARTS, PLUG_HEXES, WHEEL_NUT_SIZES, jobSpec, jobWheel, wheelWords, handedTool, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { TOOL_BY_ID, TOOL_IDS, KIT_SLOTS } from '../src/items/toolKit.ts';
@@ -22,10 +23,10 @@ const types = (events) => events.map((e) => e.type);
 /** The job done right, up to and including step `upTo` (or all of it). */
 function doneRight(h, upTo = 'tight') {
   const steps = [
-    ['lead', () => h.use(null, 'plugCap')],
-    ['out', () => (h.use('plugSpanner', 'plug'), hold(h, 1.2))],
-    ['fit', () => h.use(null, 'plug')],
-    ['tight', () => (h.use('plugSpanner', 'plug'), hold(h, 0.9))],
+    ['lead', () => use(h, null, 'plugCap')],
+    ['out', () => (use(h, 'plugSpanner', 'plug'), hold(h, 1.2))],
+    ['fit', () => use(h, null, 'plug')],
+    ['tight', () => (use(h, 'plugSpanner', 'plug'), hold(h, 0.9))],
   ];
   const out = [];
   for (const [id, go] of steps) {
@@ -38,16 +39,16 @@ function doneRight(h, upTo = 'tight') {
 describe("the Farm 300's plug, changed by hand", () => {
   it('is done with the plug spanner on its plug: the right tool turns it, and the job finishes clean', () => {
     const h = plugJob();
-    expect(h.use(null, 'plugCap').map((e) => e.type)).toEqual(['step']);
+    expect(use(h, null, 'plugCap').map((e) => e.type)).toEqual(['step']);
     expect(h.step.id).toBe('out');
-    h.use('plugSpanner', 'plug');
+    use(h, 'plugSpanner', 'plug');
     expect(h.holding).toBe(true);
     expect(h.turning).toBe('plugSpanner'); // its working end goes on the plug
     expect(types(hold(h, 1.2))).toContain('look'); // undone, the old plug comes out in your fingers and is held up
     expect(h.step.id).toBe('fit');
-    h.use(null, 'plug');
+    use(h, null, 'plug');
     expect(h.step.id).toBe('tight');
-    h.use('plugSpanner', 'plug');
+    use(h, 'plugSpanner', 'plug');
     const end = hold(h, 0.9);
     expect(types(end)).toContain('done');
     expect(h.job.botched).toBe(false);
@@ -58,18 +59,18 @@ describe("the Farm 300's plug, changed by hand", () => {
 
   it('a wrong spanner slips on the plug, and held on it rounds the hex', () => {
     const h = plugJob();
-    h.use(null, 'plugCap');
-    expect(h.use('spanner13', 'plug')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'plug' }]);
+    use(h, null, 'plugCap');
+    expect(use(h, 'spanner13', 'plug')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'plug' }]);
     expect(h.holding).toBe(true);
     expect(hold(h, 0.2)).toEqual([]); // let go in time: only slipped
     expect(h.step.id).toBe('out');
     expect(h.rounded.plug).toBeUndefined();
-    h.use('spanner10', 'plug');
+    use(h, 'spanner10', 'plug');
     expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1))).toEqual(['rounded']);
     expect(h.rounded.plug).toBe(true);
     expect(h.step.id).toBe('out'); // still in
     // The right spanner on a rounded plug takes longer to shift.
-    h.use('plugSpanner', 'plug');
+    use(h, 'plugSpanner', 'plug');
     hold(h, 1.2, true);
     expect(h.step.id).toBe('out');
     hold(h, 1.2);
@@ -79,7 +80,7 @@ describe("the Farm 300's plug, changed by hand", () => {
   it('rounding the new plug doing it up botches the job', () => {
     const h = plugJob();
     doneRight(h, 'fit');
-    h.use('spanner13', 'plug');
+    use(h, 'spanner13', 'plug');
     hold(h, 1);
     expect(h.job.botched).toBe(true);
     expect(h.job.flaws).toEqual([{ step: 'tight', how: 'rounded' }]);
@@ -88,7 +89,7 @@ describe("the Farm 300's plug, changed by hand", () => {
   it('overtightening strips the thread', () => {
     const h = plugJob();
     doneRight(h, 'fit');
-    h.use('plugSpanner', 'plug');
+    use(h, 'plugSpanner', 'plug');
     const ev = hold(h, 2, true);
     expect(types(ev)).toContain('stripped');
     expect(types(ev)).not.toContain('flaw');
@@ -103,22 +104,22 @@ describe("the Farm 300's plug, changed by hand", () => {
   it("won't take the new plug before the old one is out, or the spanner before the cap is off", () => {
     const shelf = spares();
     const h = plugJob(shelf);
-    expect(h.use('plugSpanner', 'plug')).toEqual([{ type: 'early', step: 'out', text: 'The cap is still on it' }]);
-    h.use(null, 'plugCap');
-    expect(h.use(null, 'plug')).toEqual([{ type: 'early', step: 'fit', text: "A new plug won't go in with the old one still in" }]);
+    expect(use(h, 'plugSpanner', 'plug')).toEqual([{ type: 'early', step: 'out', text: 'The cap is still on it' }]);
+    use(h, null, 'plugCap');
+    expect(use(h, null, 'plug')).toEqual([{ type: 'early', step: 'fit', text: "A new plug won't go in with the old one still in" }]);
     expect(h.step.id).toBe('out');
     expect(shelf.n.plug).toBe(3); // no new plug used
-    h.use('plugSpanner', 'plug');
+    use(h, 'plugSpanner', 'plug');
     hold(h, 1.2);
-    expect(types(h.use(null, 'plug'))).toEqual(['step']); // out now: in it goes
+    expect(types(use(h, null, 'plug'))).toEqual(['step']); // out now: in it goes
     expect(shelf.n.plug).toBe(2);
   });
 
   it('wants the spanner when your hands are empty, and the right thing on the right part', () => {
     const h = plugJob();
-    h.use(null, 'plugCap');
-    expect(h.use(null, 'plugCap')).toEqual([{ type: 'notHere', part: 'plugCap' }]);
-    expect(types(h.use('pliers', 'plug'))).toEqual(['wrongTool']);
+    use(h, null, 'plugCap');
+    expect(use(h, null, 'plugCap')).toEqual([{ type: 'notHere', part: 'plugCap' }]);
+    expect(types(use(h, 'pliers', 'plug'))).toEqual(['wrongTool']);
   });
 
   it('goes past a step the vehicle has not got', () => {
@@ -155,7 +156,7 @@ describe('the guide', () => {
   it('names the next step and picks out its part', () => {
     const h = plugJob();
     expect(h.guide()).toMatchObject({ text: 'Pull the plug cap off', part: 'plugCap', node: 'plugCap', with: HAND, tool: null });
-    h.use(null, 'plugCap');
+    use(h, null, 'plugCap');
     expect(h.guide()).toMatchObject({ text: 'Undo the old plug with the spanner', part: 'plug', node: 'plugSeat', tool: 'plug spanner', where: 'in the cylinder head, under its cap' });
   });
 });
@@ -203,7 +204,7 @@ describe('pointing at the right part', () => {
       const at = h.job.index;
       for (const part of others) {
         for (const tool of [null, ...TOOL_IDS]) {
-          expect(h.use(tool, part)).toEqual([]);
+          expect(use(h, tool, part)).toEqual([]);
           expect(h.holding).toBe(false);
           expect(h.update(1)).toEqual([]);
           h.release();
@@ -216,10 +217,10 @@ describe('pointing at the right part', () => {
 
   it('the right tool on the named part still does the job, after all that', () => {
     const h = plugJob();
-    for (const part of others) h.use('plugSpanner', part);
-    expect(types(h.use(null, 'plugCap'))).toContain('step');
-    for (const part of others) h.use(null, part);
-    h.use('plugSpanner', 'plug');
+    for (const part of others) use(h, 'plugSpanner', part);
+    expect(types(use(h, null, 'plugCap'))).toContain('step');
+    for (const part of others) use(h, null, part);
+    use(h, 'plugSpanner', 'plug');
     hold(h, 1.2);
     expect(h.step.id).toBe('fit');
   });
@@ -247,10 +248,10 @@ const plugOn = (id, shelf = shelfOf(8)) => new HandJob(new BenchJob('plug', DEFA
 /** One plug changed right: the cap off by hand, the plug spanner on the plug to undo it, the new one in by hand, nipped up. */
 function onePlugRight(h) {
   const out = [];
-  out.push(...h.use(null, 'plugCap'));
-  out.push(...h.use('plugSpanner', 'plug'), ...hold(h, 1.2));
-  out.push(...h.use(null, 'plug'));
-  out.push(...h.use('plugSpanner', 'plug'), ...hold(h, 0.9));
+  out.push(...use(h, null, 'plugCap'));
+  out.push(...use(h, 'plugSpanner', 'plug'), ...hold(h, 1.2));
+  out.push(...use(h, null, 'plug'));
+  out.push(...use(h, 'plugSpanner', 'plug'), ...hold(h, 0.9));
   return out;
 }
 
@@ -286,8 +287,8 @@ describe('the plug, changed by hand on every vehicle that has one (#1458)', () =
   it('a wrong spanner slips on every vehicle\'s plug and, held on, rounds it', () => {
     for (const id of PLUGGED) {
       const h = plugOn(id);
-      h.use(null, 'plugCap');
-      expect(types(h.use('spanner13', 'plug')), id).toEqual(['slip']);
+      use(h, null, 'plugCap');
+      expect(types(use(h, 'spanner13', 'plug')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
       expect(h.step.id, id).toBe('out');
     }
@@ -298,11 +299,11 @@ describe('the plug, changed by hand on every vehicle that has one (#1458)', () =
       const h = plugOn(id);
       const rounds = JOB_SPECS[id].rounds?.length ?? 1;
       for (let r = 0; r < rounds - 1; r++) onePlugRight(h);
-      h.use(null, 'plugCap');
-      h.use('plugSpanner', 'plug');
+      use(h, null, 'plugCap');
+      use(h, 'plugSpanner', 'plug');
       hold(h, 1.2);
-      h.use(null, 'plug');
-      h.use('plugSpanner', 'plug');
+      use(h, null, 'plug');
+      use(h, 'plugSpanner', 'plug');
       expect(types(hold(h, 2, true)), id).toContain('stripped');
       expect(h.stripped, id).toBe(true);
       expect(h.done, id).toBe(true);
@@ -312,9 +313,9 @@ describe('the plug, changed by hand on every vehicle that has one (#1458)', () =
   it("won't undo a plug with its cap still on, or take a new one before the old is out, on any vehicle", () => {
     for (const id of PLUGGED) {
       const h = plugOn(id);
-      expect(types(h.use('plugSpanner', 'plug')), id).toEqual(['early']);
-      h.use(null, 'plugCap');
-      expect(types(h.use(null, 'plug')), id).toEqual(['early']);
+      expect(types(use(h, 'plugSpanner', 'plug')), id).toEqual(['early']);
+      use(h, null, 'plugCap');
+      expect(types(use(h, null, 'plug')), id).toEqual(['early']);
       expect(h.step.id, id).toBe('out');
     }
   });
@@ -326,50 +327,50 @@ describe("the old bike's points, cleaned and gapped by hand (#1458)", () => {
   it('the cover off with the flat screwdriver, the file and the feeler gauge on the points, the cover back', () => {
     const h = pointsJob();
     expect(h.guide()).toMatchObject({ part: 'pointsCover', with: 'flatScrewdriver', name: 'magneto cover' });
-    expect(types(h.use('flatScrewdriver', 'pointsCover'))).toEqual(['step']);
+    expect(types(use(h, 'flatScrewdriver', 'pointsCover'))).toEqual(['step']);
     expect(h.guide()).toMatchObject({ part: 'points', with: 'pointsFile' });
-    h.use('pointsFile', 'points');
+    use(h, 'pointsFile', 'points');
     expect(types(hold(h, 1.1))).toEqual(['step']);
-    h.use('feelerGauge', 'points');
+    use(h, 'feelerGauge', 'points');
     expect(types(hold(h, 0.9))).toEqual(['step']); // let go in the window
     expect(h.guide()).toMatchObject({ part: 'pointsCover', with: 'flatScrewdriver' });
-    expect(types(h.use('flatScrewdriver', 'pointsCover'))).toEqual(['done']);
+    expect(types(use(h, 'flatScrewdriver', 'pointsCover'))).toEqual(['done']);
     expect(h.job.botched).toBe(false);
   });
 
   it('a wrong tool slips: the cross-head screwdriver cams out of the slotted screws; a spanner on the points does nothing', () => {
     const h = pointsJob();
-    expect(h.use('crossScrewdriver', 'pointsCover')).toEqual([{ type: 'slip', tool: 'crossScrewdriver', part: 'pointsCover' }]);
+    expect(use(h, 'crossScrewdriver', 'pointsCover')).toEqual([{ type: 'slip', tool: 'crossScrewdriver', part: 'pointsCover' }]);
     expect(h.holding).toBe(false); // nothing to hold on: it just cams out
     expect(h.step.id).toBe('cover');
-    h.use('flatScrewdriver', 'pointsCover');
-    expect(types(h.use('spanner10', 'points'))).toEqual(['wrongTool']);
-    expect(types(h.use(null, 'points'))).toEqual(['needsTool']);
+    use(h, 'flatScrewdriver', 'pointsCover');
+    expect(types(use(h, 'spanner10', 'points'))).toEqual(['wrongTool']);
+    expect(types(use(h, null, 'points'))).toEqual(['needsTool']);
     expect(h.step.id).toBe('file');
   });
 
   it('forcing the feeler gauge snaps a blade and opens the gap too wide, and the job is botched', () => {
     const h = pointsJob();
-    h.use('flatScrewdriver', 'pointsCover');
-    h.use('pointsFile', 'points');
+    use(h, 'flatScrewdriver', 'pointsCover');
+    use(h, 'pointsFile', 'points');
     hold(h, 1.1);
-    h.use('feelerGauge', 'points');
+    use(h, 'feelerGauge', 'points');
     const ev = hold(h, 2, true);
     expect(ev.find((e) => e.type === 'forced')).toMatchObject({ step: 'gap', text: "You forced the gauge and snapped a blade off it: the gap's opened too wide" });
     expect(types(ev)).not.toContain('stripped');
     expect(h.job.botched).toBe(true);
-    h.use('flatScrewdriver', 'pointsCover');
+    use(h, 'flatScrewdriver', 'pointsCover');
     expect(h.done).toBe(true);
   });
 
   it('a step out of order does not go: the file with the cover on, the gauge before the file, the cover back before the gap', () => {
     const h = pointsJob();
-    expect(h.use('pointsFile', 'points')).toEqual([{ type: 'early', step: 'file', text: 'The magneto cover is still on' }]);
-    h.use('flatScrewdriver', 'pointsCover');
-    expect(h.use('feelerGauge', 'points')).toEqual([{ type: 'early', step: 'gap', text: 'Clean the contacts before you set the gap' }]);
-    h.use('pointsFile', 'points');
+    expect(use(h, 'pointsFile', 'points')).toEqual([{ type: 'early', step: 'file', text: 'The magneto cover is still on' }]);
+    use(h, 'flatScrewdriver', 'pointsCover');
+    expect(use(h, 'feelerGauge', 'points')).toEqual([{ type: 'early', step: 'gap', text: 'Clean the contacts before you set the gap' }]);
+    use(h, 'pointsFile', 'points');
     hold(h, 1.1);
-    expect(h.use('flatScrewdriver', 'pointsCover')).toEqual([{ type: 'early', step: 'refit', text: 'Set the gap before the cover goes back' }]);
+    expect(use(h, 'flatScrewdriver', 'pointsCover')).toEqual([{ type: 'early', step: 'refit', text: 'Set the gap before the cover goes back' }]);
     expect(h.step.id).toBe('gap');
   });
 });
@@ -423,7 +424,7 @@ describe('tyres by hand on every vehicle (#1459)', () => {
     for (let guard = 0; h.step && guard < 20; guard++) {
       const a = h.act;
       used.push(`${a.with}@${a.on}`);
-      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      out.push(...use(h, a.with === HAND ? null : a.with, a.on));
       if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     }
     return { out, used };
@@ -464,7 +465,7 @@ describe('tyres by hand on every vehicle (#1459)', () => {
     expect(kits('bead')).toEqual(['bead sealer', 'compressor']);
     expect(kits('valveCore')).toEqual(['valve core tool', 'compressor']);
     const h = wheelJob('bruin', 'plugTyre');
-    h.use(null, 'tyre');
+    use(h, null, 'tyre');
     expect(h.guide()).toMatchObject({ kit: 'reamer', tool: null, name: 'tyre' });
   });
 
@@ -473,11 +474,11 @@ describe('tyres by hand on every vehicle (#1459)', () => {
     for (const spec of ALL_SPECS) {
       const h = wheelJob(spec.id, 'tyre');
       const nut = h.parts.wheelNuts ? 'wheelNuts' : 'axleNut';
-      h.use(null, 'wheel');
-      expect(types(h.use('spanner13', nut)), spec.id).toEqual(['slip']);
+      use(h, null, 'wheel');
+      expect(types(use(h, 'spanner13', nut)), spec.id).toEqual(['slip']);
       expect(types(hold(h, 1)), spec.id).toContain('rounded');
       expect(h.step.id).toBe('off');
-      h.use('socketSet', nut);
+      use(h, 'socketSet', nut);
       hold(h, h.job.needSeconds + 0.05, true);
       expect(h.step.id, `${spec.id}: a rounded nut is slower to shift`).toBe('off');
       hold(h, h.job.needSeconds * DEFAULT_HAND_JOB_PARAMS.roundedSlow);
@@ -491,11 +492,11 @@ describe('tyres by hand on every vehicle (#1459)', () => {
       const windowed = h.job.def.steps.find((s) => s.limit);
       for (let guard = 0; h.step.id !== windowed.id && guard < 20; guard++) {
         const a = h.act;
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         if (h.holding) hold(h, h.job.needSeconds + 0.05);
       }
       const a = h.act;
-      h.use(a.with === HAND ? null : a.with, a.on);
+      use(h, a.with === HAND ? null : a.with, a.on);
       const out = hold(h, h.job.limitSeconds + 0.2);
       const forced = out.find((e) => e.type === 'forced');
       expect(forced?.text, kind).toMatch(/too hard|too much air/i);
@@ -505,18 +506,18 @@ describe('tyres by hand on every vehicle (#1459)', () => {
 
   it("a step out of order doesn't go: the levers on a tyre still on its wheel, the pump with the wheel off, the nuts back before the tube", () => {
     const h = wheelJob('hornet', 'tyre');
-    expect(h.use('socketSet', 'wheelNuts')).toEqual([{ type: 'early', step: 'off', text: 'Jack it up before the wheel comes off' }]);
-    h.use(null, 'wheel');
-    expect(h.use('tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
-    h.use('socketSet', 'wheelNuts');
+    expect(use(h, 'socketSet', 'wheelNuts')).toEqual([{ type: 'early', step: 'off', text: 'Jack it up before the wheel comes off' }]);
+    use(h, null, 'wheel');
+    expect(use(h, 'tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
+    use(h, 'socketSet', 'wheelNuts');
     hold(h, 1.1);
-    expect(h.use('footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Put the wheel back on first' });
-    expect(h.use('socketSet', 'wheelNuts')[0]).toMatchObject({ type: 'early', text: 'Put the new tube in first' });
+    expect(use(h, 'footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Put the wheel back on first' });
+    expect(use(h, 'socketSet', 'wheelNuts')[0]).toMatchObject({ type: 'early', text: 'Put the new tube in first' });
     expect(h.step.id).toBe('patch');
     const p = wheelJob('hornet', 'plugTyre');
-    expect(p.use('footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Plug the hole first' });
+    expect(use(p, 'footPump', 'valve')[0]).toMatchObject({ type: 'early', text: 'Plug the hole first' });
     const b = wheelJob('hornet', 'bead');
-    expect(b.use('tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
+    expect(use(b, 'tyreLevers', 'tyre')[0]).toMatchObject({ type: 'early', text: 'Take the wheel off first' });
   });
 
   it('the job is on the wheel it is for, said in words', () => {
@@ -570,7 +571,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
     for (let guard = 0; h.step && guard < 20; guard++) {
       const a = h.act;
       used.push(`${a.with}@${a.on}`);
-      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      out.push(...use(h, a.with === HAND ? null : a.with, a.on));
       if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     }
     return { out, used };
@@ -580,7 +581,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
     const h = job(id, kind);
     for (let guard = 0; h.step && h.step.id !== step && guard < 20; guard++) {
       const a = h.act;
-      h.use(a.with === HAND ? null : a.with, a.on);
+      use(h, a.with === HAND ? null : a.with, a.on);
       if (h.holding) hold(h, h.job.needSeconds + 0.05);
     }
     return h;
@@ -658,7 +659,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
     }
     for (const id of withTap()) {
       const h = upTo(id, 'tap', 'out');
-      expect(types(h.use('spanner10', 'fuelTap')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner10', 'fuelTap')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(h.step.id, id).toBe('out'); // nothing came undone
     }
@@ -667,37 +668,37 @@ describe('the carb and the fuel by hand (#1460)', () => {
 
   it('a tool in your hands on a step done by hand is put down first: it never slips or rounds the fixing', () => {
     const h = upTo('rusty', 'fuel', 'flush'); // fresh fuel at the tap by hand, though the tap's nut is a 13 mm fixing
-    expect(types(h.use('spanner13', 'fuelTap'))).toEqual(['handsFull']);
+    expect(types(use(h, 'spanner13', 'fuelTap'))).toEqual(['handsFull']);
     expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1))).not.toContain('rounded');
     const c = upTo('farm300', 'carb', 'jets');
-    expect(types(c.use('flatScrewdriver', 'carb'))).toEqual(['handsFull']); // the carb's clamps are slotted, but the jets are blown by mouth
+    expect(types(use(c, 'flatScrewdriver', 'carb'))).toEqual(['handsFull']); // the carb's clamps are slotted, but the jets are blown by mouth
     expect(c.job.flaws).toEqual([]);
   });
 
   it('too much force: the bowl screws and the clamps strip in their own words, too long in the washer or too much fuel is forced', () => {
     for (const id of withCarb()) {
       const c = upTo(id, 'carb', 'tight');
-      c.use('crossScrewdriver', 'floatBowl');
+      use(c, 'crossScrewdriver', 'floatBowl');
       expect(types(hold(c, 2)), id).toContain('stripped');
       expect(c.job.botched, id).toBe(true);
       expect(c.strippedText, id).toMatch(/bowl.*stripped/);
       const d = upTo(id, 'degum', 'on');
-      d.use('flatScrewdriver', 'carb');
+      use(d, 'flatScrewdriver', 'carb');
       hold(d, 2);
       expect(d.strippedText, id).toMatch(/clamp/);
       const w = upTo(id, 'degum', 'dip');
-      w.use(null, 'washer');
+      use(w, null, 'washer');
       const forced = hold(w, 3).find((e) => e.type === 'forced');
       expect(forced?.text, id).toMatch(/solvent/);
     }
     for (const id of withTap()) {
       const h = upTo(id, 'tap', 'wash');
-      h.use(null, 'washer');
+      use(h, null, 'washer');
       expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/gauze has torn/);
     }
     for (const id of ['rusty', 'plover']) {
       const h = upTo(id, 'fuel', 'flush');
-      h.use(null, 'fuelTap');
+      use(h, null, 'fuelTap');
       const out = hold(h, 3);
       expect(out.find((e) => e.type === 'forced')?.text, id).toMatch(/fresh fuel/);
       expect(types(out), id).not.toContain('stripped'); // fuel through the tap is not the tap's nut
@@ -705,7 +706,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('farm300', 'carb'), 'crossScrewdriver', 'floatBowl')).toBe('Take the air box lid off first');
     expect(early(upTo('farm300', 'carb', 'bowl'), null, 'carb')).toBe('The float bowl is still on');
     expect(early(upTo('tor', 'carb', 'jets'), null, 'floatBowl')).toBe('Blow the jets through first');
@@ -716,7 +717,7 @@ describe('the carb and the fuel by hand (#1460)', () => {
     expect(early(job('rusty', 'fuel'), 'flatScrewdriver', 'sedimentBowl')).toBe('Put a can under it first');
     expect(early(upTo('plover', 'fuel', 'drain'), null, 'fuelTap')).toBe('Open the drain first');
     const h = job('rusty', 'fuel');
-    h.use('flatScrewdriver', 'sedimentBowl');
+    use(h, 'flatScrewdriver', 'sedimentBowl');
     expect(h.step.id).toBe('tray'); // nothing went
   });
 });
@@ -729,7 +730,7 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
   function stepRight(h) {
     const a = h.act;
     if (a.wait) h.tick(h.p.settleSeconds + 0.1);
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -804,7 +805,7 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
     for (const id of having('coolant')) {
       expect(types(upTo(id, 'coolant', 'clip').use('crossScrewdriver', 'hoseClip')), `${id} clip`).toEqual(['slip']);
       const h = upTo(id, 'coolant', 'stat');
-      expect(types(h.use('spanner13', 'thermostat')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner13', 'thermostat')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(h.step.id, id).toBe('stat'); // nothing came undone
     }
@@ -814,34 +815,34 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
   it('too much force: the clip strips, and too much oil or coolant poured is forced in its own words', () => {
     for (const id of having('coolant')) {
       const c = upTo(id, 'coolant', 'clip');
-      c.use('flatScrewdriver', 'hoseClip');
+      use(c, 'flatScrewdriver', 'hoseClip');
       expect(types(hold(c, 2)), id).toContain('stripped');
       expect(c.strippedText, id).toMatch(/hose clip.*stripped/);
       const p = upTo(id, 'coolant', 'pour');
-      p.use(null, p.act.on);
+      use(p, null, p.act.on);
       expect(hold(p, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/overflow/);
       expect(p.job.botched, id).toBe(true);
     }
     for (const id of having('oil')) {
       const h = upTo(id, 'oil', 'pour');
-      h.use(null, 'tankCap');
+      use(h, null, 'tankCap');
       expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/Too much oil/);
     }
     for (const id of having('sump')) {
       const h = upTo(id, 'sump', 'pour');
-      h.use(null, h.act.on);
+      use(h, null, h.act.on);
       expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/top mark/);
     }
   });
 
   it("a step out of order doesn't go: a hot cap, the dipstick before the oil has settled, and each part before its turn", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     const hot = job('crag', 'coolant');
     hot.hot = true;
     expect(early(hot, null, 'radiatorCap')).toMatch(/too hot/);
     expect(hot.step.id).toBe('cool');
     hot.hot = false;
-    hot.use(null, 'radiatorCap');
+    use(hot, null, 'radiatorCap');
     expect(hot.step.id).toBe('clip');
     expect(early(job('bruin', 'coolant'), 'flatScrewdriver', 'hoseClip')).toBe('Let it cool and take the cap off first');
     expect(early(upTo('bruin', 'coolant', 'clip'), 'spanner10', 'thermostat')).toBe('See to the weeping hose clip first');
@@ -862,7 +863,7 @@ describe('topping up by hand: two-stroke oil, engine oil and coolant (#1461)', (
     const dip = upTo('farm300', 'sump', 'recheck');
     expect(early(dip, null, 'dipstick')).toBe('Give it a minute to settle before you dip it');
     dip.tick(DEFAULT_HAND_JOB_PARAMS.settleSeconds + 0.1);
-    dip.use(null, 'dipstick');
+    use(dip, null, 'dipstick');
     expect(dip.step.id).toBe('close');
   });
 
@@ -883,7 +884,7 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
   /** One step done right (a hold let go inside its window); its `with@on`. */
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -970,7 +971,7 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
     }
     for (const id of having('snorkel')) {
       const h = job(id, 'snorkel');
-      expect(types(h.use('spanner10', 'snorkelBase')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner10', 'snorkelBase')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(h.step.id, id).toBe('hole'); // nothing was bolted on
       expect(types(upTo(id, 'snorkel', 'seal').use('crossScrewdriver', 'snorkelJoint')), id).toEqual(['slip']);
@@ -983,28 +984,28 @@ describe('air in by hand: the filter, the intake boot and the snorkel (#1462)', 
   it('too much force: the boot clips and the snorkel clips strip, and too much filter oil is forced in its own words', () => {
     for (const id of having('boot')) {
       const h = upTo(id, 'boot', 'fit');
-      h.use('flatScrewdriver', 'intakeBoot');
+      use(h, 'flatScrewdriver', 'intakeBoot');
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.strippedText, id).toMatch(/boot clip.*stripped/);
     }
     for (const id of having('snorkel')) {
       for (const [step, part] of [['seal', 'snorkelJoint'], ['hose', 'snorkelClamp']]) {
         const h = upTo(id, 'snorkel', step);
-        h.use('flatScrewdriver', part);
+        use(h, 'flatScrewdriver', part);
         expect(types(hold(h, 2)), `${id} ${step}`).toContain('stripped');
         expect(h.strippedText, `${id} ${step}`).toMatch(/water in/);
       }
     }
     for (const id of having('filter')) {
       const h = upTo(id, 'filter', 'blow');
-      h.use(null, 'washer');
+      use(h, null, 'washer');
       expect(hold(h, 3).find((e) => e.type === 'forced')?.text, id).toMatch(/Too much oil/);
       expect(h.job.botched, id).toBe(true);
     }
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('farm300', 'filter'), null, 'washer')).toBe('Lift the filter out first');
     expect(early(upTo('farm300', 'filter', 'out'), null, 'airBoxClips')).toBe('Seat the filter back in first');
     expect(early(upTo('crag', 'filter', 'blow'), null, 'airFilter')).toBe('Oil it first');
@@ -1038,7 +1039,7 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -1116,7 +1117,7 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
   it('a wrong tool slips: the 13 mm spanner on the silencer bolts, the 10 mm on the clamp, and a held one rounds them', () => {
     for (const id of having('packing')) {
       const h = job(id, 'packing');
-      expect(types(h.use('spanner13', 'silencer')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner13', 'silencer')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(h.step.id, id).toBe('off'); // nothing was undone
     }
@@ -1132,7 +1133,7 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
 
   it('too much force: the packing rammed and the bandage split are forced, and the clamp done up too hard strips', () => {
     const forced = (h, part) => {
-      h.use(null, part);
+      use(h, null, part);
       return hold(h, 3).find((e) => e.type === 'forced')?.text;
     };
     for (const id of having('packing')) {
@@ -1143,20 +1144,20 @@ describe('the exhaust by hand: packing, the patch and the joint (#1463)', () => 
     for (const id of having('exhaust')) {
       expect(forced(upTo(id, 'exhaust', 'patch'), 'silencer'), id).toMatch(/bandage has split/);
       const h = upTo(id, 'exhaust', 'refit');
-      h.use('spanner13', 'exhaustJoint');
+      use(h, 'spanner13', 'exhaustJoint');
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.strippedText, id).toMatch(/rattle loose/);
     }
     for (const id of having('exhaustJoint')) {
       const h = upTo(id, 'exhaustJoint', 'tight');
-      h.use('spanner13', 'exhaustJoint');
+      use(h, 'spanner13', 'exhaustJoint');
       expect(types(hold(h, 2)), id).toContain('stripped');
       expect(h.strippedText, id).toMatch(/blow again/);
     }
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('hornet', 'packing'), null, 'silencer')).toBe('Undo the silencer first');
     expect(early(upTo('tz65', 'packing', 'old'), 'spanner10', 'silencer')).toBe('Pack it first');
     expect(early(job('farm300', 'exhaust'), 'spanner13', 'exhaustJoint')).toBe('Look along the exhaust first');
@@ -1202,7 +1203,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -1282,7 +1283,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
 
   it('the old piston comes out to look at once the barrel is off', () => {
     const h = upTo('asp', 'topEnd', 'barrel');
-    const out = h.use(null, 'barrel');
+    const out = use(h, null, 'barrel');
     out.push(...hold(h, h.job.needSeconds + 0.05));
     expect(out.find((e) => e.type === 'look')).toMatchObject({ part: 'piston' });
     expect(h.step.id).toBe('piston');
@@ -1292,7 +1293,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
     for (const id of having('topEnd')) {
       for (const tool of ['spanner10', 'spanner13']) {
         const h = job(id, 'topEnd');
-        expect(types(h.use(tool, 'headNuts')), `${id} ${tool}`).toEqual(['slip']);
+        expect(types(use(h, tool, 'headNuts')), `${id} ${tool}`).toEqual(['slip']);
         expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
         expect(h.step.id, id).toBe('head'); // nothing was undone
       }
@@ -1310,7 +1311,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
 
   it('too much force: a ring snaps forcing the barrel, the adjusters pinch the gauge, and a head nut or a locknut strips', () => {
     const forced = (h, tool, part) => {
-      h.use(tool, part);
+      use(h, tool, part);
       return hold(h, 3).find((e) => e.type === 'forced')?.text;
     };
     for (const id of having('topEnd')) {
@@ -1318,7 +1319,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
       expect(forced(h, null, 'barrel'), id).toMatch(/a ring has snapped/);
       expect(h.job.botched, id).toBe(true);
       const t = upTo(id, 'topEnd', 'tight');
-      t.use('socketSet', 'headNuts');
+      use(t, 'socketSet', 'headNuts');
       expect(types(hold(t, 2)), id).toContain('stripped');
       expect(t.strippedText, id).toMatch(/head stud's thread has stripped/);
     }
@@ -1328,14 +1329,14 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
       expect(forced(g, 'flatScrewdriver', 'valveAdjusters'), id).toMatch(/pinched tight/);
       expect(g.job.outcome('gap'), id).toBe('over');
       const l = upTo(id, 'valves', 'lock');
-      l.use('spanner10', 'valveAdjusters');
+      use(l, 'spanner10', 'valveAdjusters');
       expect(types(hold(l, 2)), id).toContain('stripped');
       expect(l.strippedText, id).toMatch(/creep back wide/);
     }
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('hornet', 'topEnd'), null, 'barrel')).toBe('Take the head off first');
     expect(early(job('tz65', 'topEnd'), null, 'piston')).toBe('Ease the barrel off first');
     expect(early(upTo('plover', 'topEnd', 'piston'), null, 'barrel')).toBe('Fit the new piston and rings first');
@@ -1364,7 +1365,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
     expect(finishJob(t.job, { engine: e, faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/New piston and rings in/);
     expect(e.scuff).toBe(0);
     const snapped = upTo('t185', 'topEnd', 'refit');
-    snapped.use(null, 'barrel');
+    use(snapped, null, 'barrel');
     hold(snapped, 3);
     doRight(snapped);
     expect(finishJob(snapped.job, { engine: engine(), faults: faults(), fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/a ring snapped/);
@@ -1380,7 +1381,7 @@ describe('inside the engine by hand: the top end, the big-bore kit and the valve
     expect(finishJob(v.job, { engine: {}, faults: fv, fuel: {} }, DEFAULT_BENCH_PARAMS)).toMatch(/tick has gone/);
     expect(fv.levels.valves).toBeUndefined();
     const l = upTo('finch', 'valves', 'lock');
-    l.use('spanner10', 'valveAdjusters');
+    use(l, 'spanner10', 'valveAdjusters');
     hold(l, 2);
     doRight(l);
     const fl = faults();
@@ -1396,7 +1397,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -1417,7 +1418,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
   }
   const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
   const forced = (h, tool, part) => {
-    h.use(tool, part);
+    use(h, tool, part);
     return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
   };
 
@@ -1489,7 +1490,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
     for (const id of having('mounts')) {
       for (const tool of ['spanner10', 'spanner13']) {
         const h = upTo(id, 'mounts', 'bolts');
-        expect(types(h.use(tool, 'engineMounts')), `${id} ${tool}`).toEqual(['slip']);
+        expect(types(use(h, tool, 'engineMounts')), `${id} ${tool}`).toEqual(['slip']);
         expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
         expect(h.step.id, id).toBe('bolts'); // nothing was undone
       }
@@ -1530,7 +1531,7 @@ describe('the engine out and in by hand: the mounts, the sump gasket and the spa
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     expect(early(job('farm300', 'mounts'), 'socketSet', 'engineMounts')).toBe('Put the jack under the sump first');
     expect(early(upTo('hartley', 'mounts', 'bolts'), null, 'engineMounts')).toBe('Undo the mount bolts first');
     expect(early(upTo('tz65', 'mounts', 'swap'), null, 'sump')).toBe('Drop the new rubbers in first');
@@ -1600,7 +1601,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -1621,10 +1622,10 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
   }
   const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
   const forced = (h, tool, part) => {
-    h.use(tool, part);
+    use(h, tool, part);
     return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
   };
-  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+  const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
@@ -1723,7 +1724,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
   });
 
   it('a wrong tool slips: on the guard, the axle nuts, the adjusters, the belt cover, the cable locknut and the clutch, and held on it rounds them', () => {
-    const slips = (h, tool, part) => types(h.use(tool, part));
+    const slips = (h, tool, part) => types(use(h, tool, part));
     for (const id of having('chain')) {
       expect(slips(job(id, 'chain'), 'spanner13', 'chainGuard'), id).toEqual(['slip']); // undone in one go: it slips off
       expect(slips(job(id, 'chainWash'), 'spanner13', 'chainGuard'), id).toEqual(['slip']);
@@ -1755,7 +1756,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
     const tyre = job('farm300', 'tyre');
     for (let guard = 0; tyre.step.id !== 'on' && guard < 10; guard++) {
       const a = tyre.act;
-      tyre.use(a.with === HAND ? null : a.with, a.on);
+      use(tyre, a.with === HAND ? null : a.with, a.on);
       if (tyre.holding) hold(tyre, tyre.job.needSeconds + 0.05);
     }
     expect(slips(tyre, 'spanner13', 'wheelNuts')).toEqual(['slip']);
@@ -1860,7 +1861,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -1881,10 +1882,10 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
   }
   const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
   const forced = (h, tool, part) => {
-    h.use(tool, part);
+    use(h, tool, part);
     return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
   };
-  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+  const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
   const BIKES = ['plover', 'shepherd', 'tz65'];
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
@@ -1986,7 +1987,7 @@ describe('brakes and wheels by hand: the seized brake, the caked brakes, the cal
   });
 
   it('a wrong tool slips: the 10 mm spanner on the caliper or the brake cam, a spanner on the wheel, hub or axle nut, and held on it rounds them', () => {
-    const slips = (h, tool, part) => types(h.use(tool, part));
+    const slips = (h, tool, part) => types(use(h, tool, part));
     for (const id of having('caliper')) {
       const h = upTo(id, 'caliper', 'off');
       expect(slips(h, 'spanner10', 'caliper'), id).toEqual(['slip']);
@@ -2088,7 +2089,7 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   /** One step done right: a seat or bonnet step by E on it and then the game saying it is off (or back on), anything else as the drive's. */
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (a.opens !== undefined) {
       expect(out).toEqual([{ type: 'cover', open: a.opens, part: a.on }]);
       out.push(...h.cover(null)); // on its way: not yet
@@ -2115,10 +2116,10 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   }
   const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
   const tooFar = (h, tool, part) => {
-    h.use(tool, part);
+    use(h, tool, part);
     return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
   };
-  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+  const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
 
   it('every vehicle the bench offers each job on has it in its spec, and no other', async () => {
     const { ALL_SPECS, buildAllModels } = await import('./helpers/vehicleModels.js');
@@ -2198,18 +2199,18 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   it('a wrong spanner slips, and the flat screwdriver cams out of the rim screw', () => {
     for (const id of having('chargeOn')) {
       const h = upTo(id, 'chargeOn', 'black');
-      expect(h.use('spanner13', 'blackTerminal'), id).toEqual([{ type: 'slip', tool: 'spanner13', part: 'blackTerminal' }]);
+      expect(use(h, 'spanner13', 'blackTerminal'), id).toEqual([{ type: 'slip', tool: 'spanner13', part: 'blackTerminal' }]);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
       expect(h.step.id, id).toBe('black');
     }
     for (const id of having('spotlamps')) {
       const h = job(id, 'spotlamps');
-      expect(h.use('spanner10', 'spotStalks'), id).toEqual([{ type: 'slip', tool: 'spanner10', part: 'spotStalks' }]);
+      expect(use(h, 'spanner10', 'spotStalks'), id).toEqual([{ type: 'slip', tool: 'spanner10', part: 'spotStalks' }]);
       h.release();
     }
     for (const id of having('electrics')) {
       const h = job(id, 'electrics');
-      expect(h.use('flatScrewdriver', 'headlamp'), id).toEqual([{ type: 'slip', tool: 'flatScrewdriver', part: 'headlamp' }]);
+      expect(use(h, 'flatScrewdriver', 'headlamp'), id).toEqual([{ type: 'slip', tool: 'flatScrewdriver', part: 'headlamp' }]);
       expect(h.step.id, id).toBe('rims');
     }
   });
@@ -2252,7 +2253,7 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   it("the seat or bonnet step waits for it to be off or up, and one already off is past at once; the menu's job is the same steps", () => {
     const h = job('farm300', 'chargeOn');
     expect(h.step.id).toBe('seat');
-    expect(h.use('spanner10', 'seat')).toEqual([{ type: 'handsFull', tool: 'spanner10' }]); // put the spanner down first
+    expect(use(h, 'spanner10', 'seat')).toEqual([{ type: 'handsFull', tool: 'spanner10' }]); // put the spanner down first
     expect(h.cover(false)).toEqual([]);
     expect(h.step.id).toBe('seat');
     expect(types(h.cover(true))).toEqual(['step']);
@@ -2268,7 +2269,7 @@ describe('the electrics by hand: bulbs, blades and horn, the battery and spotlam
   it('a stripped terminal leaves the battery back in, with a poor contact the terminals fault stands for', () => {
     const h = upTo('tor', 'chargeOff', 'red');
     hold(h, 0, true);
-    h.use('spanner10', 'redTerminal');
+    use(h, 'spanner10', 'redTerminal');
     hold(h, 3);
     doRight(h);
     expect(h.done).toBe(true);
@@ -2289,7 +2290,7 @@ describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the
   const job = (id, kind) => new HandJob(new BenchJob(kind, DEFAULT_BENCH_PARAMS, { count: () => 9, take: () => {} }), jobSpec(id, kind));
   function stepRight(h) {
     const a = h.act;
-    const out = h.use(a.with === HAND ? null : a.with, a.on);
+    const out = use(h, a.with === HAND ? null : a.with, a.on);
     if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
     return { out, used: `${a.with}@${a.on}` };
   }
@@ -2310,10 +2311,10 @@ describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the
   }
   const having = (kind) => Object.keys(JOB_SPECS).filter((id) => JOB_SPECS[id].jobs[kind]).sort();
   const tooFar = (h, tool, part) => {
-    h.use(tool, part);
+    use(h, tool, part);
     return hold(h, 3).find((e) => e.type === 'forced' || e.type === 'stripped');
   };
-  const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+  const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
 
   it('every vehicle with these jobs has them in its job spec: the crash on all, the plastic on the quads with plastics, the tarp on the barn finds, the blade on the RB300, the kickstart on the old bike', async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
@@ -2388,25 +2389,25 @@ describe('the body and kit by hand: crash damage, cracked plastic, the tarp, the
     for (const id of having('crash')) {
       const h = upTo(id, 'crash', 'off');
       const nut = h.act.on;
-      expect(h.use('spanner10', nut), id).toEqual([{ type: 'slip', tool: 'spanner10', part: nut }]);
+      expect(use(h, 'spanner10', nut), id).toEqual([{ type: 'slip', tool: 'spanner10', part: nut }]);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.1)), id).toEqual(['rounded']);
       expect(h.step.id, id).toBe('off');
     }
     const plate = job('rb300', 'snowBlade');
-    expect(plate.use('spanner10', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'bladeMount' }]);
+    expect(use(plate, 'spanner10', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'bladeMount' }]);
     plate.release();
     const pin = upTo('rb300', 'snowBlade', 'pin');
-    expect(pin.use('spanner10', 'anglePin')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'anglePin' }]);
+    expect(use(pin, 'spanner10', 'anglePin')).toEqual([{ type: 'slip', tool: 'spanner10', part: 'anglePin' }]);
     pin.release();
     const off = upTo('rb300', 'snowBladeOff', 'plate');
-    expect(off.use('spanner13', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'bladeMount' }]);
+    expect(use(off, 'spanner13', 'bladeMount')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'bladeMount' }]);
     const kick = job('plover', 'kick');
-    expect(kick.use('spanner13', 'clutchCover')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'clutchCover' }]);
+    expect(use(kick, 'spanner13', 'clutchCover')).toEqual([{ type: 'slip', tool: 'spanner13', part: 'clutchCover' }]);
     expect(kick.step.id).toBe('cover');
     for (const id of having('plasticTie')) {
       const h = upTo(id, 'plasticTie', 'trim');
-      expect(h.use('flatScrewdriver', 'plastic'), id).toEqual([{ type: 'wrongTool', tool: 'flatScrewdriver', wants: 'pliers' }]);
-      expect(h.use(null, 'plastic'), id).toEqual([{ type: 'needsTool', tool: 'pliers' }]);
+      expect(use(h, 'flatScrewdriver', 'plastic'), id).toEqual([{ type: 'wrongTool', tool: 'flatScrewdriver', wants: 'pliers' }]);
+      expect(use(h, null, 'plastic'), id).toEqual([{ type: 'needsTool', tool: 'pliers' }]);
     }
     for (const id of having('tarp')) expect(job(id, 'tarp').use('hammer', 'tarp'), id).toEqual([{ type: 'handsFull', tool: 'hammer' }]);
   });

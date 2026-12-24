@@ -1,4 +1,6 @@
+import { Spares, DEFAULT_SPARES_PARAMS } from '../src/workshop/spares.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, jobSpec, specProblems } from '../src/workshop/handJob.ts';
 import { YARD_JOB_BY_ID } from '../src/workshop/yardJobs.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -54,7 +56,7 @@ function doRight(h, clicks = 2) {
   for (let guard = 0; h.step && guard < 40; guard++) {
     const a = h.act;
     const s = h.step;
-    out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+    out.push(...use(h, a.with === HAND ? null : a.with, a.on));
     if (!h.holding) continue;
     const P = h.job.params;
     if (s.kind === 'turn') out.push(...hold(h, clicks * s.each * P.holdScale + 0.02));
@@ -62,7 +64,7 @@ function doRight(h, clicks = 2) {
     if (h.holding) out.push(...h.release());
     // A turn step waits to be told it is done (#2186): a tap of E.
     if (s.kind === 'turn' && h.step === s && h.job.waiting) {
-      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      out.push(...use(h, a.with === HAND ? null : a.with, a.on));
       out.push(...h.release());
     }
   }
@@ -80,7 +82,7 @@ describe('a tyre\'s stroke at its own pace (#2183)', () => {
     const clicksIn = (pace) => {
       const t = Object.assign(turner(100), { pace: () => pace });
       const h = job('farm300', 'tyresUp', t);
-      for (let g = 0; g < 10 && !(h.step?.kind === 'turn' && h.holding); g++) h.use(h.act.with === HAND ? null : h.act.with, h.act.on);
+      for (let g = 0; g < 10 && !(h.step?.kind === 'turn' && h.holding); g++) use(h, h.act.with === HAND ? null : h.act.with, h.act.on);
       return hold(h, 1.5).filter((e) => e.type === 'click').length;
     };
     const one = clicksIn(1);
@@ -188,7 +190,7 @@ describe('each job done with its right tools on its right parts (#1470)', () => 
   it('a tap on a turn step leaves the setting as it is', () => {
     const t = turner(5);
     const h = job('farm300', 'idleUp', t);
-    h.use('flatScrewdriver', 'idleScrew');
+    use(h, 'flatScrewdriver', 'idleScrew');
     const out = h.release();
     expect(h.done).toBe(true);
     expect(t.n).toBe(0);
@@ -203,26 +205,26 @@ describe('a wrong tool slips (#1470)', () => {
       const h = job('farm300', kind, t);
       for (const s of before) {
         const a = h.spec.steps[s];
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         hold(h, 1);
         if (h.holding) h.release();
       }
-      expect(types(h.use('crossScrewdriver', part)), kind).toEqual(['slip']);
+      expect(types(use(h, 'crossScrewdriver', part)), kind).toEqual(['slip']);
       expect(t.n, kind).toBe(0);
     }
   });
 
   it("the 13 mm spanner slips on the throttle stop's 10 mm locknut and rounds it held on", () => {
     const h = job('farm300', 'stopOut');
-    expect(types(h.use('spanner13', 'stopNut'))).toEqual(['slip']);
+    expect(types(use(h, 'spanner13', 'stopNut'))).toEqual(['slip']);
     expect(types(hold(h, 1))).toContain('rounded');
   });
 
   it("the spanners slip on a CVT's spring bolts, which want the socket set", () => {
     const h = job('bruin', 'pulleyStiffer');
-    h.use('socketSet', 'beltCover');
+    use(h, 'socketSet', 'beltCover');
     hold(h, 1.2);
-    expect(types(h.use('spanner10', 'pulleySprings'))).toEqual(['slip']);
+    expect(types(use(h, 'spanner10', 'pulleySprings'))).toEqual(['slip']);
   });
 });
 
@@ -232,12 +234,12 @@ describe('too much force strips or snaps (#1470)', () => {
       const h = job('farm300', kind, turner(1));
       for (let guard = 0; h.step?.kind !== 'turn' && guard < 5; guard++) {
         const a = h.act;
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         hold(h, 1.2);
         if (h.holding) h.release();
       }
       const a = h.act;
-      h.use(a.with === HAND ? null : a.with, a.on);
+      use(h, a.with === HAND ? null : a.with, a.on);
       const out = hold(h, 5);
       expect(types(out), kind).toContain('against');
       const forced = out.find((e) => e.type === 'forced');
@@ -248,10 +250,10 @@ describe('too much force strips or snaps (#1470)', () => {
 
   it('let go at the end before it is forced, nothing is done', () => {
     const h = job('farm300', 'idleUp', turner(1));
-    h.use('flatScrewdriver', 'idleScrew');
+    use(h, 'flatScrewdriver', 'idleScrew');
     hold(h, DEFAULT_BENCH_PARAMS.turnForce * 0.5 + 0.4);
     h.release();
-    h.use('flatScrewdriver', 'idleScrew'); // let go, the job waits to be told it is done (#2186): a tap
+    use(h, 'flatScrewdriver', 'idleScrew'); // let go, the job waits to be told it is done (#2186): a tap
     h.release();
     expect(h.done).toBe(true);
     expect(h.job.botched).toBe(false);
@@ -270,13 +272,13 @@ describe('too much force strips or snaps (#1470)', () => {
       const h = job(id, kind, turner(1, 'end'));
       for (let guard = 0; h.step?.id !== step && guard < 10; guard++) {
         const a = h.act;
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         if (h.holding) hold(h, (h.step.need ?? h.step.each) + 0.05);
         if (h.holding) h.release();
-        if (h.job.waiting) (h.use(a.with === HAND ? null : a.with, a.on), h.release()); // the turn step waits to be told it is done (#2186): a tap
+        if (h.job.waiting) (use(h, a.with === HAND ? null : a.with, a.on), h.release()); // the turn step waits to be told it is done (#2186): a tap
       }
       const a = h.act;
-      h.use(a.with, a.on);
+      use(h, a.with, a.on);
       expect(types(hold(h, 3)), kind).toContain('stripped');
       expect(h.strippedText, kind).toMatch(/stripped/);
     }
@@ -326,6 +328,17 @@ const clickOn = (ws, unit, kind, n, step = 'turn') => {
 };
 
 describe("the toolbox's turner (#1470)", () => {
+  it('a new jet fetched into your hands is the one the first click off stock fits: off the shelf once, and nothing left out (#2189)', () => {
+    const t = toolbox();
+    const sp = new Spares({ ...DEFAULT_SPARES_PARAMS }, () => 0.5);
+    t.ws.game.spares = sp;
+    const had = sp.count('jet');
+    expect(sp.toHand('jet', 1)).toBe(1);
+    clickOn(t.ws, t.unit, 'jetBigger', 1);
+    expect(sp.count('jet')).toBe(had - 1);
+    expect(sp.out).toEqual([]);
+  });
+
   it('moves each setting a click its way, says where it is for the guide, and stops at the end of its travel', () => {
     const { ws, unit } = toolbox();
     const idle = unit.engine.params.idleRpmWarm;
@@ -398,7 +411,7 @@ describe('back to stock by hand (#1470)', () => {
       for (let guard = 0; h.step && guard < 20; guard++) {
         const a = h.act;
         const id = h.step.id;
-        h.use(a.with === HAND ? null : a.with, a.on);
+        use(h, a.with === HAND ? null : a.with, a.on);
         const out = hold(h, h.step.need + 0.05);
         if (out.some((e) => e.type === 'step' || e.type === 'done')) done.push(id);
       }
@@ -962,7 +975,7 @@ describe('an adjustment by hand stays on until you say it is done (#2186)', () =
   const toTurn = (h) => {
     for (let guard = 0; h.step && h.step.kind !== 'turn' && guard < 20; guard++) {
       const a = h.act;
-      h.use(a.with === HAND ? null : a.with, a.on);
+      use(h, a.with === HAND ? null : a.with, a.on);
       if (h.holding) hold(h, h.step.need * P.holdScale + 0.05);
       if (h.holding) h.release();
     }
@@ -970,7 +983,7 @@ describe('an adjustment by hand stays on until you say it is done (#2186)', () =
   /** E held on the turn step's part for `clicks` clicks and let go. */
   const turnFor = (h, clicks) => {
     const a = h.act;
-    h.use(a.with === HAND ? null : a.with, a.on);
+    use(h, a.with === HAND ? null : a.with, a.on);
     hold(h, clicks * h.step.each * P.holdScale * (h.job.turner?.pace?.(h.step.id) ?? 1) + 0.02);
     if (h.holding) h.release();
   };
@@ -1006,7 +1019,7 @@ describe('an adjustment by hand stays on until you say it is done (#2186)', () =
       h.job.reverse = false;
       const at = h.job.index;
       const a = h.act;
-      h.use(a.with === HAND ? null : a.with, a.on);
+      use(h, a.with === HAND ? null : a.with, a.on);
       h.release(); // a tap: done
       expect(h.done || h.job.index > at, `${id} ${kind}: done goes on`).toBe(true);
       expect(read(), `${id} ${kind}: done keeps it`).toBe(back);

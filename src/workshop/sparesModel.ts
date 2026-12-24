@@ -530,6 +530,7 @@ export function buildSparesModel(): THREE.Group {
 
   // Shows that many of each part.
   let last = '';
+  g.userData.shown = shown; // each part's units, for picking one off the shelf and its glow while a job by hand wants it (#2189)
   g.userData.setCounts = (counts: Record<string, number | undefined>) => {
     const key = JSON.stringify(counts);
     if (key === last) return;

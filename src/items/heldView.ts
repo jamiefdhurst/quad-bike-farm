@@ -73,6 +73,22 @@ const TOOLS_HELD: Record<string, HeldEntry> = {
 };
 
 /**
+ * The sizes a new part off the spares shelf is held at (#2189): `r` is the most it reaches from its middle, `at` where that middle is held.
+ * A plug, a jet, a bearing or a core is small; a tube, a belt or a gasket's box middling; a quad's tyre large and a tractor's huge.
+ */
+export const NEW_PART_SIZES: Record<string, { r: number, at: Vec3 }> = {
+  small: { r: 0.08, at: [0.08, -0.2, -0.32] },
+  medium: { r: 0.2, at: [0.12, -0.33, -0.55] },
+  large: { r: 0.4, at: [0.2, -0.55, -0.95] },
+  huge: { r: 0.8, at: [0.3, -1.0, -1.8] },
+};
+
+/** The size a new part of reach `r` is held at: the smallest that takes it. */
+export function newPartSize(r: number): string {
+  return Object.entries(NEW_PART_SIZES).find(([, e]) => r <= e.r)?.[0] ?? 'huge';
+}
+
+/**
  * Each thing you can carry: `at` and `rot` (an XYZ Euler, as three.js takes it) place its model in the camera's space, `grip` is where a
  * hand would hold it (every point must be out of shot) and `show` the part you see (at least one point in shot). `tip`, if any, is how far it
  * tips forward about its grip while you use it (the jerry can pouring), so the grip, where your hand would be, never moves; checked too.
@@ -119,6 +135,9 @@ export const HELD: Record<string, HeldEntry> = {
   dipRag: { at: [-0.12, -0.215, -0.3], rot: [0.3, 0.4, 0], grip: [[0, -0.04, 0]], show: [[0, 0.04, 0]] },
   // The stick you dip the tank with, held by its top end out of shot, the wet end up in the view: wet up to the tank's full depth shows.
   tankStick: { at: [-0.06, 0.06, -0.38], rot: [-0.459, -0.122, -2.727], grip: [[0, 0.34, 0], [0, 0.38, 0], [0, 0.42, 0]], show: [[0, 0, 0], [0, 0.2, 0]] },
+  // A new part off the spares shelf (#2189), held low in front of you by its underside with its top in view, by how big it is
+  // (`NEW_PART_SIZES`): the model is centred on its own middle (workshop/newParts.ts), so its underside is `r` below it.
+  ...Object.fromEntries(Object.entries(NEW_PART_SIZES).map(([size, { r, at }]) => [`newPart:${size}`, { at, rot: [0.3, 0.3, 0], grip: [[0, -r, 0]], show: [[0, r * 0.5, 0]] }])),
   // The kit's hand tools (#517), as `tool:<id>`.
   ...Object.fromEntries(Object.entries(TOOLS_HELD).map(([id, e]) => [`tool:${id}`, e])),
 };

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { use } from './helpers/fetched.js';
 import { HandJob, HAND, JOB_SPECS, jobSpec, specProblems, DEFAULT_HAND_JOB_PARAMS } from '../src/workshop/handJob.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, finishJob } from '../src/workshop/benchJobs.ts';
 import { KIT_YARD_KINDS, kitWhyNot, showSilencer, silencerParts } from '../src/workshop/kitYardSteps.ts';
@@ -35,7 +36,7 @@ function hold(h, seconds, keep = false) {
 }
 function stepRight(h) {
   const a = h.act;
-  const out = h.use(a.with === HAND ? null : a.with, a.on);
+  const out = use(h, a.with === HAND ? null : a.with, a.on);
   if (h.holding) out.push(...hold(h, h.job.needSeconds + 0.05));
   return { out, used: `${a.with}@${a.on}` };
 }
@@ -56,7 +57,7 @@ function upTo(id, kind, step) {
 }
 function overdo(h) {
   const a = h.act;
-  h.use(a.with === HAND ? null : a.with, a.on);
+  use(h, a.with === HAND ? null : a.with, a.on);
   return hold(h, 3);
 }
 
@@ -116,7 +117,7 @@ describe('each job done by hand, on every vehicle that has it (#1615)', () => {
   it("a wrong tool slips: the 13 mm on the silencer's bolts, the cross-head in the pod clamp's slot, a spanner on it", () => {
     for (const id of having('silencerOff')) {
       const h = job(id, 'silencerOff');
-      expect(types(h.use('spanner13', 'silencer')), id).toEqual(['slip']);
+      expect(types(use(h, 'spanner13', 'silencer')), id).toEqual(['slip']);
       expect(types(hold(h, DEFAULT_HAND_JOB_PARAMS.roundAfter + 0.05)), id).toContain('rounded');
       expect(types(upTo(id, 'silencerOn', 'bolts').use('spanner13', 'silencer')), id).toEqual(['slip']);
     }
@@ -142,7 +143,7 @@ describe('each job done by hand, on every vehicle that has it (#1615)', () => {
   });
 
   it("a step out of order doesn't go", () => {
-    const early = (h, tool, part) => h.use(tool, part).find((e) => e.type === 'early')?.text;
+    const early = (h, tool, part) => use(h, tool, part).find((e) => e.type === 'early')?.text;
     for (const id of having('silencerOff')) {
       const off = job(id, 'silencerOff');
       expect(early(off, null, 'silencer'), id).toBe("Undo the silencer's bolts first");

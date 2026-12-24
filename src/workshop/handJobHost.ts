@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { registerTuning, TUNE } from '../core/tuning.ts';
 import { HandJob, HAND, DEFAULT_HAND_JOB_PARAMS, HAND_JOB_PARAM_RANGES, WHEEL_JOB_KINDS, BRAKE_JOB_KINDS, airByHand, jobSpec, jobWheel, wheelWords, handedTool, isSpanner, isSpot, yardFilter } from './handJob.ts';
 import type { HandJobParams, HandJobSpec, HandPart, HandStep } from './handJob.ts';
+import { PARTS as SHELF_PARTS, fetchText, newParts, type Spares } from './spares.ts';
 import { BenchJob, JOBS, offFirst, withEngineRunning, type BenchParams, type JobShelf } from './benchJobs.ts';
 import { type JobEvent, type StepDef, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
@@ -65,7 +66,7 @@ export interface HandJobGame {
   yardPick?: { unit: { label: string, quad: { model: THREE.Object3D } } | null, groups: { part: string, name: string, node: THREE.Object3D, at: HandPart | null }[], proxies: THREE.Mesh[], unglow?(): void } | null;
   input?: { wasPressed?: (code: string) => boolean, isDown?: (code: string) => boolean } | null;
   units: HandUnit[];
-  spares: JobShelf | null;
+  spares: (JobShelf & Partial<Pick<Spares, 'inHand' | 'fit' | 'move' | 'unlay'>>) | null; // the new part in your hands, and fitting it (#2189)
   world?: { groundHeightAt?: (x: number, z: number) => number, farDetail?: { wake?(root: THREE.Object3D): void } | null, sightBuildings?: Building[] } | null;
   shed?: { has(id: string, day: number | undefined): boolean } | null;
   farm?: { day: number } | null;
@@ -357,6 +358,7 @@ export class HandJobHost {
   stop(): void {
     if (!this.hand) return;
     if (this.bench.held) this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart('back')); // the old part held up goes back in
+    this.game.spares?.unlay?.(); // a new part laid ready by its part goes back on the shelf; one in your hands stays there (#2189)
     this.hand = null;
     this.showMeter();
     this.lookedAt = null;
@@ -654,6 +656,15 @@ export class HandJobHost {
     if (!this.guiding) return tool ? { action: `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part && tool === g.with, keys: [['G', 'Put it down']] } : { action: `Take hold of the ${part.name}`, hold: hold && key === g.part && g.with === HAND };
     const says = this.names(g.text, part.name);
     const turn = key === g.part && hand.job.waiting ? this.turnChips() : []; // done, and the other way, on the part a setting is turned at (#2186)
+    // The step's new part (#2189): with it in your hands a step by hand fits it and one done with a tool has it laid ready by its part;
+    // without, it says to fetch one off the shelf, or that the shelf is bare and where to order one.
+    const fits = key === g.part && (!tool || tool === g.with) ? hand.fits : null;
+    if (fits) {
+      const held = this.carrying();
+      const have = !tool && held?.id === fits.id && held.n >= fits.n;
+      if (!have) return { info: this.shelf ? fetchText(this.shelf, fits.id, fits.n) : `Fetch ${newParts(fits.id, fits.n)}`, keys: tool ? [['G', 'Put it down']] : [] };
+      if (g.with !== HAND) return { action: `Lay ${fits.n === 1 ? `the new ${SHELF_PARTS[fits.id].one}` : `the ${fits.n} new ${SHELF_PARTS[fits.id].many}`} ready by the ${part.name}` };
+    }
     if (tool) return { action: tool === g.with && key === g.part ? says : `Put the ${toolName} on the ${part.name}`, hold: hold && key === g.part, keys: [['G', 'Put it down'], ...(tool === g.with ? turn : [])] };
     if (key === g.part && g.with === HAND) return turn.length ? { action: says, hold, keys: turn } : { action: says, hold };
     if (key === g.part) return { info: `${says}: it wants the ${g.tool}`, keys: [] };
@@ -674,12 +685,34 @@ export class HandJobHost {
     return text.toLowerCase().includes(last) ? text : `${text} (the ${name})`;
   }
 
+  /** The new parts in your hands off the shelf (#2189), or null. */
+  carrying(): { id: string, n: number } | null {
+    const lot = this.game.spares?.inHand;
+    return lot ? { id: lot.id, n: lot.n } : null;
+  }
+
+  /** The shelf, for what a step's new part says: the game's own (a stand-in's may count nothing). */
+  get shelf(): Pick<Spares, 'count'> | null {
+    return this.game.spares ?? null;
+  }
+
   /** E on part `key`. */
   use(key: string): void {
     if (!this.hand) return;
     if (this.bench.held) return this.putPart('bench', !!this.hand.parts[key]?.fixture);
     this.snug = false;
-    this.handle(this.hand.use(this.kit?.held() ?? null, key));
+    const hand = this.hand;
+    const step = hand.step;
+    const before = hand.stepKey;
+    const laid = hand.laid === before;
+    const fits = step ? hand.partOf(step) : null;
+    const events = hand.use(this.kit?.held() ?? null, key, this.carrying());
+    // The new part (#2189): laid ready by its part, it leaves your hands; the step done, it is fitted, from your hands or from where it was laid.
+    const sp = this.game.spares;
+    const inHand = sp?.inHand;
+    for (const e of events) if (e.type === 'laid' && inHand) sp?.move?.(inHand, 'job', e.n);
+    if (fits && step?.kind === 'press' && (hand.done || hand.stepKey !== before)) sp?.fit?.(fits.id, fits.n, laid ? 'job' : 'hand');
+    this.handle(events);
     this.eHeld = this.hand?.holding ?? false;
   }
 
@@ -783,6 +816,8 @@ export class HandJobHost {
       else if (e.type === 'wrongTool') hud.toast(`The ${TOOL_BY_ID[String(e.tool)]?.name ?? e.tool} is no good for that`);
       else if (e.type === 'handsFull') hud.toast(`Put the ${toolName(e.tool)} down first`);
       else if (e.type === 'notHere') hud.toast(`The ${name(e.part)} is done with`);
+      else if (e.type === 'fetch') hud.toast(this.shelf ? fetchText(this.shelf, String(e.part), e.n ?? 1) : `Fetch ${newParts(String(e.part), e.n ?? 1)}`); // no new part in your hands (#2189)
+      else if (e.type === 'laid') this.game.audioHub?.useCue?.('putDown');
       else if (e.type === 'look') {
         look = true;
         this.lookedAt = e.part; // what is held up, to name it at the parts washer (#1462)
@@ -1292,7 +1327,7 @@ export class HandJobHost {
   wheelOptions(c: ToolGirl): WheelOption[] {
     const g = this.hand?.guide();
     const kit = this.kit;
-    if (!g || g.with === HAND || !kit || kit.held()) return [];
+    if (!g || g.with === HAND || !kit || kit.held() || this.carrying()) return []; // a new part in your hands fills them (#2189)
     const toHand = [...kit.toHand(!this.yard)]; // out in the yard only the box is to hand
     if (!toHand.includes(g.with)) return [];
     return [{
@@ -1323,7 +1358,9 @@ export class HandJobHost {
       return 'laid the old part on the bench';
     }
     const step = needs(this.hand.step, 'the step now');
-    if (step.kind === 'press') this.handle(this.hand.job.press());
+    const part = this.hand.partOf(step);
+    const fetched = !!part && !!(this.game.spares?.fit?.(part.id, part.n, 'hand') || this.game.spares?.fit?.(part.id, part.n, 'job')); // a part fetched is the one fitted (#2189)
+    if (step.kind === 'press') this.handle(this.hand.job.press(fetched));
     else {
       this.hand.job.startHold();
       // A turn step (#1470) goes one click on; any other hold is held as long as it needs.
@@ -1373,6 +1410,15 @@ export class HandJobHost {
     this.start(unit, job, needs(yardSpec(unit), 'the job in the yard'), { yard: true });
     this.bench.say('jobStart', kind);
     return `started ${job.def.name.toLowerCase()} by hand on the ${unit.label}, as the toolbox does in the yard${kind === 'plug' && unit.quad.model.getObjectByName('bonnet') ? ': lift the bonnet to get at it' : ''}`;
+  }
+
+  /** The job on now moved on to its step `stepId` as if the steps before were done (#2189: the debug scene at a part's fetch). */
+  debugSkipTo(stepId: string): string {
+    const job = this.hand?.job;
+    const i = job ? job.def.steps.findIndex((s) => s.id === stepId) : -1;
+    if (!job || i < 0) return `no job by hand on with a step "${stepId}"`;
+    job.index = i;
+    return `on to "${job.def.steps[i].text}"`;
   }
 
   /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */

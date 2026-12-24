@@ -23,7 +23,7 @@ export interface BarnTreeGame {
   lost: { describe(): unknown, lying: Record<string, unknown> };
   debugLoseThing(kind: string): unknown;
   boosterPack: { engine: { battery: number } };
-  sparesShelf: { describe(): unknown, paintCrates(): unknown, debugOrderAll(): unknown, collect(): unknown };
+  sparesShelf: { newParts: { describe(): string }, describe(): unknown, paintCrates(): unknown, debugOrderAll(): unknown, collect(): unknown };
   spares: { count(id: string): number, counts: Record<string, number>, hasParcel: boolean };
   photos: {
     describe(): unknown, wall: { photos: unknown[] }, press(): unknown, clear(): unknown, modeActive: boolean, enterMode(): unknown, exitMode(): unknown,
@@ -52,6 +52,7 @@ export function barnBranches({ g }: Pick<TreeContext<BarnTreeGame>, 'g'>): BarnB
   const spares = group(() => ({
     now: text(() => g.sparesShelf.describe(), 'what is on the rack, on order and in the parcel'),
     ...Object.fromEntries(ALL_PART_IDS.map((id) => [id, num(() => g.spares.count(id), (v) => ((g.spares.counts[id] = Math.max(0, Math.round(v))), g.sparesShelf.paintCrates()), 0, 20, '', `${PART[id].many} on the rack`)])),
+    out: text(() => g.sparesShelf.newParts.describe(), 'new parts off the shelf for a job by hand: in your hands, laid at the job, in the toolbox or put down (#2189)'),
     orderAll: flag(() => false, (v) => v && g.sparesShelf.debugOrderAll(), 'set to true: order a pack of every part'),
     openParcel: flag(() => false, (v) => v && g.spares.hasParcel && g.sparesShelf.collect(), 'set to true: open the parcel at the barn door'),
   }), 'the spares shelf in the barn');

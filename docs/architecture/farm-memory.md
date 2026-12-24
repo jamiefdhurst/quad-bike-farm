@@ -21,7 +21,7 @@ One save in the browser's `localStorage`, under `SAVE_KEY`, written as JSON. The
 | The girls: favour, falling out, skills, romance, lessons, how they care for the quads, their coats | `captureGirls` (`src/farm/farmState.ts`) | `restoreGirls`, in `restoreDay` (`src/farm/farmKeeper.ts`) |
 | The purse, what was bought and sold, the shed kit | `Market.toJSON` (`src/farm/classifieds.ts`), `Shed.toJSON` (`src/farm/shed.ts`) | `restore` on each, as the load deals the fleet (`src/farm/vehicleDeal.ts`) |
 | The bucket list, discoveries, records, challenges, photos, show rosettes | each one's `toJSON` | `restoreDay` |
-| The logbook, the day's stories, spares, keys, tools, bales, logs, hay and the field jobs, lost things, batteries | each one's `toJSON` | where each is built, or `restoreDay` |
+| The logbook, the day's stories, spares (a new part out in your hands, the toolbox or on the ground counted back on the shelf, #2189), keys, tools, bales, logs, hay and the field jobs, lost things, batteries | each one's `toJSON` | where each is built, or `restoreDay` |
 
 Each kept value is turned down overnight where it should be: only part of a quad's mud is still on it in the morning (`mudKept`), and only part of each girl's favour carries over (`favourKept`); those are in `DEFAULT_FARM_PARAMS`, under "Farm that remembers" in the Tune tab.
 
