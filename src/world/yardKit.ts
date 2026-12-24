@@ -167,7 +167,11 @@ export interface BarnGearMats { timber: THREE.Material; worn: THREE.Material; st
 /** The hose reel: its axle 1.15 m up and 0.25 m out, so the hose you pull leaves the back of its coil 0.1 m out, where items/hose.ts takes it. */
 const REEL = { y: 1.15, z: 0.25, half: 0.17, core: 0.1, flange: 0.2, hose: 0.0115, pitch: 0.024, turns: [13, 10], perTurn: 16 };
 /** The bucket's pressed pail as [radius, height]: its foot, the tapered side, the rim rolled outwards, then down the inside to its floor. */
-const PAIL: readonly (readonly [number, number])[] = [[0, 0], [0.112, 0], [0.116, 0.005], [0.15, 0.288], [0.156, 0.294], [0.155, 0.3], [0.149, 0.302], [0.145, 0.296], [0.111, 0.016], [0, 0.016]];
+const side = (a: readonly [number, number], b: readonly [number, number], n: number): [number, number][] =>
+  Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]);
+/** The pail's outside as [radius, height] (its foot, the tapered side in steps so it can dent, the rim rolled outwards) and its inside, down to its floor. */
+const PAIL_OUT: readonly (readonly [number, number])[] = [[0, 0], [0.112, 0], ...side([0.116, 0.005], [0.15, 0.288], 12), [0.156, 0.294], [0.155, 0.3], [0.149, 0.302]];
+const PAIL_IN: readonly (readonly [number, number])[] = [[0.149, 0.302], ...side([0.145, 0.296], [0.111, 0.016], 12), [0, 0.016]];
 const NAIL = { x: 1.4, y: 1.55, r: 0.003 };
 const TWINE = 0.0018; // a strand of baler twine's radius
 
@@ -218,6 +222,11 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   const rb = ra + 2 * REEL.hose - 0.001;
   const [n1, n2] = REEL.turns.map((t) => t * REEL.perTurn);
   const coil: number[][] = [];
+  for (let i = -4; i < 0; i++) { // its inner end, down through the drum into the hub, where it is clipped
+    const t = (2 * Math.PI * i) / REEL.perTurn + Math.PI / 2;
+    const r = ra + (i / 4) * 0.05;
+    coil.push([rx - 0.156, ry + r * Math.cos(t), rz + r * Math.sin(t)]);
+  }
   for (let i = 0; i <= n1 + n2; i++) {
     const t = (2 * Math.PI * i) / REEL.perTurn + Math.PI / 2; // from the front, so it ends at the front heading down
     const j = i - n1;
@@ -234,11 +243,11 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   // One hose from its first turn to the nozzle, so it runs off the coil without a seam; the kit's ribs and stripe repeat over 2 m of the texture's u.
   const path = [...coil, ...new THREE.CatmullRomCurve3(tail.map(([x, y, z]) => new THREE.Vector3(x, y, z))).getPoints(48).slice(1).map((p) => [p.x, p.y, p.z])];
   const wound = hoseGeometry(path, REEL.hose, { sag: 0, steps: 1, radial: 8, clamps: false }).hose;
-  // The sweep has no uv: u is the length along it, 8 vertices round each point of the path (quadGeometry.ts sweepGeometry), v round it; its caps' are 0.
+  // The sweep has no uv: u is the length along it (the kit's ribs every 2.3 cm), 8 vertices round each point of the path (quadGeometry.ts sweepGeometry), v round it; its caps' are 0.
   const uvs: number[] = [];
   for (let i = 0, along = 0; i < path.length; i++) {
     if (i) along += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
-    for (let j = 0; j < 8; j++) uvs.push(along / 2, j / 8);
+    for (let j = 0; j < 8; j++) uvs.push(along / 30, j / 8); // the kit's texture is 1,280 ribs to a u: one every 2.3 cm, coarse enough not to shimmer
   }
   while (uvs.length < wound.getAttribute('position').count * 2) uvs.push(0, 0);
   wound.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -263,11 +272,11 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   const turn = (a: number, at: number): number => Math.atan2(Math.sin(a - at), Math.cos(a - at)) ** 2;
   const dent = (x: number, y: number, z: number): number => {
     const a = Math.atan2(z, x);
-    return 1 - 0.13 * Math.exp(-(turn(a, 1.25) / 0.1 + ((y - 0.15) ** 2) / 0.0025)) - 0.07 * Math.exp(-(turn(a, 2.3) / 0.03 + ((y - 0.3) ** 2) / 0.0015));
+    return 1 - 0.16 * Math.exp(-(turn(a, 1.75) / 0.12 + ((y - 0.15) ** 2) / 0.004)) - 0.07 * Math.exp(-(turn(a, 2.3) / 0.03 + ((y - 0.3) ** 2) / 0.0015));
   };
   const inside = new THREE.MeshStandardMaterial({ map: galvanisedTexture(streamFor('barnGearPail'), 'dull'), color: 0x8c8b80, roughness: 0.75, metalness: 0.35 });
-  for (const [from, to, material] of [[0, 7, steel], [6, PAIL.length, inside]] as const) {
-    const pail = new THREE.LatheGeometry(PAIL.slice(from, to).map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  for (const [profile, material] of [[PAIL_OUT, steel], [PAIL_IN, inside]] as const) {
+    const pail = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 40);
     const at = pail.getAttribute('position');
     const tex = pail.getAttribute('uv');
     for (let v = 0; v < at.count; v++) {
@@ -281,7 +290,13 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
     add('bucket', material, put(pail, bx, by, bz));
   }
   const outside = (y: number): number => 0.116 + ((0.15 - 0.116) * (y - 0.005)) / 0.283;
-  for (const y of [0.06, 0.245]) add('bucket', steel, put(new THREE.TorusGeometry(outside(y) + 0.001, 0.0035, 5, 28), bx, by + y, bz, 0, Math.PI / 2));
+  for (const y of [0.06, 0.245]) {
+    const band = new THREE.TorusGeometry(outside(y) + 0.001, 0.0035, 5, 40).rotateX(Math.PI / 2).translate(0, y, 0);
+    const p = band.getAttribute('position');
+    for (let v = 0; v < p.count; v++) p.setXYZ(v, p.getX(v) * dent(p.getX(v), p.getY(v), p.getZ(v)), p.getY(v), p.getZ(v) * dent(p.getX(v), p.getY(v), p.getZ(v))); // dented with the side
+    band.computeVertexNormals();
+    add('bucket', steel, band.translate(bx, by, bz));
+  }
   for (const s of [-1, 1]) add('bucket', steel, put(worldBox(0.008, 0.035, 0.022), bx + s * 0.15, by + 0.27, bz));
   add('bucket', steel, put(new THREE.TorusGeometry(0.156, 0.0035, 5, 20, Math.PI), bx, by + 0.27, bz, 0, -1.345));
   const water = new THREE.MeshStandardMaterial({ map: canvasTexture(64, 64, (ctx, w, h) => {
@@ -361,8 +376,8 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   const top = NAIL.y + NAIL.r + TWINE - 0.0004;
   const side = NAIL.r + TWINE - 0.0002;
   const strand = (pts: number[][], i: number): void => add('twine', blue[i % 2], cableGeometry(pts, TWINE, { sag: 0, steps: 3, radial: 4 }));
-  for (let i = 0; i < 16; i++) {
-    const z = 0.009 + (0.04 * (i + 0.5)) / 16;
+  for (let i = 0; i < 22; i++) {
+    const z = 0.009 + (0.04 * (i + 0.5)) / 22;
     const gather = 0.024 + (z - 0.026) * 0.4;
     const low = gather + (random() - 0.5) * 0.012;
     const off = (random() - 0.5) * 0.016; // where its fold hangs across the hank
