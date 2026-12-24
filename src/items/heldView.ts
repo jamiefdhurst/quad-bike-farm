@@ -74,13 +74,13 @@ const TOOLS_HELD: Record<string, HeldEntry> = {
 
 /**
  * The sizes a new part off the spares shelf is held at (#2189): `r` is the most it reaches from its middle, `at` where that middle is held.
- * A plug, a jet, a bearing or a core is small; a tube, a belt or a gasket's box middling; a quad's tyre large and a tractor's huge.
+ * A plug or a jet is small; a core on its card, a piston, a boxed bearing or gasket, a tube or a belt middling; a quad's tyre large and a tractor's huge.
  */
 export const NEW_PART_SIZES: Record<string, { r: number, at: Vec3 }> = {
-  // Shot from the player's eye (#2220), each part at its own size: a plug, a jet, a core's card, a piston, a boxed bearing in your fingers
-  // at the foot of the view; a belt, a tube, a boxed gasket a little further; a tyre held up face on, only its top in view, the middle clear.
-  small: { r: 0.07, at: [0.08, -0.23, -0.32] },
-  medium: { r: 0.22, at: [0.12, -0.36, -0.55] },
+  // Shot from the player's eye (#2220), each part at its own size: a plug or a jet in your fingers at the foot of the view, its hex in it;
+  // the middling ones a little further; a tyre held up face on, only its top in view, the middle clear.
+  small: { r: 0.055, at: [0.07, -0.2, -0.3] },
+  medium: { r: 0.22, at: [0.1, -0.3, -0.45] },
   large: { r: 0.42, at: [0.1, -0.6, -0.7] },
   huge: { r: 0.6, at: [0.12, -0.72, -0.85] },
 };

@@ -33,8 +33,8 @@ export interface NewPartsGame {
 
 /** The glow on the rack (#2220): by day the job's emissive on a white plug only whitened it, so a glowing part is drawn toward the glow's colour too. */
 export const DEFAULT_NEW_PART_PARAMS = {
-  glowStrength: 0.7, // the rack's glow, times a job by hand's step part's (at 1 a tyre stack's top was a flat orange block)
-  glowTint: 0.35, // how far a glowing part's own colour is drawn toward the glow's, so a white plug shows it in daylight
+  glowStrength: 0.5, // the rack's pulse, times a job by hand's step part's (at 1 a tyre stack's top was a flat orange block with no tread)
+  glowTint: 0.6, // how far a glowing part's own colour is drawn toward the glow's: lit, so a tyre keeps its tread, and steady, so by day it isn't lost at the pulse's foot
 };
 export type NewPartParams = typeof DEFAULT_NEW_PART_PARAMS;
 export const NEW_PART_PARAM_RANGES = { glowStrength: [0, 2, 0.05], glowTint: [0, 1, 0.05] } as const;
