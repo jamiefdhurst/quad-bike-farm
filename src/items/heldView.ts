@@ -78,11 +78,11 @@ const TOOLS_HELD: Record<string, HeldEntry> = {
  */
 export const NEW_PART_SIZES: Record<string, { r: number, at: Vec3, top?: number }> = {
   // Shot from the player's eye (#2220), each part at its own size: a plug or a jet in your fingers at the foot of the view, its hex in it;
-  // the middling ones a little further; a tyre held up face on, only its top in view, the middle clear. With a `top`, each part is held by its
-  // own height, its top there (newPartHeight), so a kid's tyre shows as a quad's does and a bearing's box is whole, its label in view.
+  // the middling ones a little further; a tyre held up face on, only its top in view, the middle clear. A tyre is held by its own height, its
+  // top at `top` (newPartHeight), so a kid's shows as a quad's does; not a middling part, which held so floated whole in view, unheld.
   small: { r: 0.055, at: [0.07, -0.2, -0.3] },
-  medium: { r: 0.22, at: [0.1, -0.3, -0.45], top: -0.165 },
-  large: { r: 0.42, at: [0.1, -0.6, -0.7], top: -0.33 },
+  medium: { r: 0.22, at: [0.1, -0.3, -0.45] },
+  large: { r: 0.42, at: [0.1, -0.6, -0.7], top: -0.345 },
   huge: { r: 0.6, at: [0.12, -0.72, -0.85], top: -0.38 },
 };
 

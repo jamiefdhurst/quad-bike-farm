@@ -291,7 +291,8 @@ export class NewParts {
     if (lots !== this.seen) this.sync(); // moved by something else: a job fitting it, a farm loaded with it back on the shelf
     const pool = this.game.bench?.hand?.materials;
     const w = this.wanted();
-    const want = w && !this.spares.inHand && pool ? `${w.id}:${this.spares.count(w.id)}` : '';
+    // The tint in the key too, so moving it in the Tune tab shows the glow again with it (it goes on as the glow is shown, #2220).
+    const want = w && !this.spares.inHand && pool ? `${w.id}:${this.spares.count(w.id)}:${this.params.glowTint}` : '';
     if (want !== this.glowing) {
       this.glowing = want;
       this.glow.clear();
