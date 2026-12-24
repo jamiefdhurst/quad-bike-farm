@@ -65,18 +65,18 @@ function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials): void {
  */
 function troughTexture(random: Random): THREE.CanvasTexture {
   const base = galvanisedTexture(random, 'spangle');
-  return canvasTexture(512, 256, (ctx, w, h) => {
+  return canvasTexture(1024, 512, (ctx, w, h) => {
     ctx.drawImage(base.image, 0, 0, w, h);
     ctx.fillStyle = 'rgba(96,100,102,0.32)'; // gone dull with weather
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) { // faint streaks along it
+    for (let i = 0; i < 180; i++) { // faint streaks along it
       ctx.fillStyle = `rgba(${random() < 0.5 ? '228,232,234' : '52,54,56'},${0.06 + random() * 0.1})`;
-      ctx.fillRect(random() * w, random() * h, 20 + random() * 90, 1 + random() * 2);
+      ctx.fillRect(random() * w, random() * h, 40 + random() * 180, 1 + random() * 3);
     }
-    for (let i = 0; i < 80; i++) { // scuffs: short faint bright scratches
+    for (let i = 0; i < 160; i++) { // scuffs: short faint bright scratches
       ctx.fillStyle = `rgba(222,226,228,${0.18 + random() * 0.2})`;
       ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 1.5 + random() * 3.5, 0.4 + random() * 0.4, random() * Math.PI, 0, Math.PI * 2);
+      ctx.ellipse(random() * w, random() * h, 3 + random() * 7, 0.6 + random() * 0.6, random() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
     for (let i = 0; i < 12; i++) { // the odd speck of rust where it has been knocked through
@@ -85,8 +85,8 @@ function troughTexture(random: Random): THREE.CanvasTexture {
     }
     // Mud as a crust thrown up from the ground (look round 4: three rounds of blotches read as dots): fine grains, thickest at the bottom of the
     // fold (v 0.5) and climbing toward the rims at each end (u 0 and 1), thinning to a ragged edge and the odd flick above it.
-    const reach = (u: number): number => 0.14 + 0.22 * Math.pow(Math.max(0, 1 - Math.min(u, 1 - u) / 0.2), 1.5); // how far up the fold from its bottom
-    for (let i = 0; i < 14000; i++) {
+    const reach = (u: number): number => 0.16 + 0.24 * Math.pow(Math.max(0, 1 - Math.min(u, 1 - u) / 0.2), 1.5); // how far up the fold from its bottom
+    for (let i = 0; i < 42000; i++) {
       const u = random();
       const v = random();
       const up = Math.abs(v - 0.5) / reach(u); // 0 at the bottom, 1 at the mud's edge
@@ -94,14 +94,14 @@ function troughTexture(random: Random): THREE.CanvasTexture {
       if (ragged > 1.05) continue;
       const thick = Math.max(0, 1 - ragged);
       const tone = random() * 26;
-      ctx.fillStyle = `rgba(${84 + tone},${70 + tone * 0.8},${54 + tone * 0.6},${0.12 + thick * 0.5})`;
-      ctx.fillRect(u * w, v * h, 1 + random() * 2.2, 1 + random() * 1.6);
+      ctx.fillStyle = `rgba(${104 + tone},${88 + tone * 0.8},${68 + tone * 0.6},${0.14 + thick * 0.55})`; // dried, a pale earthy grey-brown
+      ctx.fillRect(u * w, v * h, 1 + random() * 2.5, 1 + random() * 2);
     }
-    for (let i = 0; i < 160; i++) { // flicks above the crust
+    for (let i = 0; i < 320; i++) { // flicks above the crust
       const u = random() < 0.5 ? random() * 0.22 : 1 - random() * 0.22;
       const v = 0.5 + (random() < 0.5 ? -1 : 1) * reach(u) * (1 + random() * 0.4);
-      ctx.fillStyle = `rgba(92,76,58,${0.3 + random() * 0.3})`;
-      ctx.fillRect(u * w, v * h, 1 + random() * 1.5, 1);
+      ctx.fillStyle = `rgba(104,88,68,${0.3 + random() * 0.3})`;
+      ctx.fillRect(u * w, v * h, 1 + random() * 2.5, 1 + random());
     }
   });
 }
@@ -164,7 +164,7 @@ function endPiece(outline: ReadonlyArray<[number, number]>, side: number): THREE
   geo.translate(side * (FEED_TROUGH.length / 2 + 0.001), 0, 0);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.11 : 0.89) + pos.getZ(i) * 0.4, 0.5 - pos.getY(i) * 1.3); // the texture's ends, the ground at its muddiest row
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.14 : 0.86) + pos.getZ(i) * 0.85, 0.5 - pos.getY(i) * 1.3); // the texture's ends at the sheet's own scale, the ground at its muddiest row
   return geo;
 }
 
@@ -175,7 +175,7 @@ function endPiece(outline: ReadonlyArray<[number, number]>, side: number): THREE
 function endPlate(side: number): THREE.BufferGeometry[] {
   const { halfWidth: hw, rimY } = FEED_TROUGH;
   const round = troughProfile(-0.01).slice(1, -1); // the bottom's round, a centimetre outside the sheet
-  const plate: Array<[number, number]> = [[-(hw - 0.01), rimY - 0.002], [-hw, rimY - 0.012], ...round, [hw, rimY - 0.012], [hw - 0.01, rimY - 0.002]]; // its top corners cut in, inside the rim's tight corners
+  const plate: Array<[number, number]> = [[-(hw - 0.02), rimY - 0.004], [-(hw - 0.006), rimY - 0.02], ...round, [hw - 0.006, rimY - 0.02], [hw - 0.02, rimY - 0.004]]; // its top corners cut in, inside the rim's tight corners
   const feet = [-1, 1].map((s) => endPiece([[s * 0.2, 0], [s * 0.12, 0], [s * 0.11, 0.13], [s * 0.175, 0.17]], side)); // up into the plate, which hides their tops
   return [endPiece(plate, side), ...feet];
 }
@@ -197,7 +197,7 @@ function rim(): THREE.BufferGeometry {
   const geo = new THREE.TubeGeometry(curve, 48, rimR, 5, true);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.3 + (0.4 * (pos.getX(i) + length / 2)) / length, 0.03 + (pos.getY(i) - rimY) * 0.5); // the clean steel along the texture's top edge, above the mud
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.3 + (0.4 * (pos.getX(i) + length / 2)) / length, 0.02 + uv.getY(i) * 0.08); // the clean steel along the texture's top edge, above the mud, its grain round the tube
   return geo;
 }
 
@@ -205,11 +205,11 @@ function rim(): THREE.BufferGeometry {
 function crossBars(): THREE.BufferGeometry[] {
   const { halfWidth: hw, rimY, length } = FEED_TROUGH;
   return [-1, 1].map((s) => {
-    const geo = new THREE.CylinderGeometry(0.009, 0.009, hw * 2 + 0.012, 6, 1);
+    const geo = new THREE.CylinderGeometry(0.009, 0.009, hw * 2 + 0.012, 8, 1);
     geo.rotateX(Math.PI / 2);
     geo.translate((s * length) / 6, rimY + 0.008, 0);
     const uv = geo.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.46 + s * 0.04 + uv.getX(i) * 0.015, 0.04 + uv.getY(i) * 0.03); // a patch of the clean steel
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.42 + s * 0.08 + uv.getX(i) * 0.06, 0.02 + uv.getY(i) * 0.1); // a patch of the clean steel, its grain along the bar
     return geo;
   });
 }
@@ -247,7 +247,7 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
   if (!geo) throw new Error('the feed layer did not merge');
   const pos = geo.getAttribute('position');
   const uvs = geo.getAttribute('uv');
-  const lump = (x: number, a: number): number => 0.006 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7) - 0.012 * a * a; // a heap, highest in the middle
+  const lump = (x: number, a: number): number => (1 - a * a) * (0.004 + 0.004 * Math.sin(x * 23 + a * 5) * Math.cos(x * 9 - a * 7)); // heaped a little in the middle, never below where it meets the sides
   let shown = -1;
   const mesh = new THREE.Mesh(geo, feedMaterial());
   mesh.name = 'trough feed';
@@ -266,7 +266,7 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     });
     pellets.forEach((p, k) => {
       const cx = p.along;
-      const cz = p.across * w;
+      const cz = p.across * Math.max(0, w - 0.014); // kept a pellet's length in from the sides
       const cy = y + lump(cx, -p.across) * Math.min(1, w / 0.1) + p.size * 0.4;
       const c = Math.cos(p.turn);
       const s = Math.sin(p.turn);
@@ -290,7 +290,7 @@ let troughSteel: THREE.MeshStandardMaterial | null = null;
 /** The feed trough's steel (`troughTexture`), a dull shine. Shared; never change or dispose of it. */
 function troughMaterial(): THREE.MeshStandardMaterial {
   if (troughSteel) return troughSteel;
-  troughSteel = new THREE.MeshStandardMaterial({ map: troughTexture(createRandom(0x7e0c)), metalness: 0.4, roughness: 0.58 });
+  troughSteel = new THREE.MeshStandardMaterial({ map: troughTexture(createRandom(0x7e0c)), metalness: 0.3, roughness: 0.6 }); // less metal than that and the round rim and bars took the sky's blue
   return troughSteel;
 }
 
