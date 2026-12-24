@@ -5,7 +5,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { heatherDress, brackenLie } from '../src/world/moorCover.ts';
-import { heatherModel, heatherCanopyModel, bloomHeather, brackenModel, lieBetween, tussockModel, columnSpan, MOOR_PAGE, MOOR_TUSSOCK } from '../src/world/kits/nature.ts';
+import { heatherModel, heatherCanopyModel, bloomHeather, brackenModel, lieBetween, tussockModel, columnSpan, MOOR_TUSSOCK } from '../src/world/kits/nature.ts';
 import { seeded } from '../src/world/propStreams.ts';
 
 // The Moor's heather, bracken and tussocks as the real plants, cut from the plants' atlas (#1430).
@@ -38,12 +38,13 @@ describe('the Moor\'s plants through the year (#1430)', () => {
     expect(heatherDress({ month: 7, dom: 15 }).bloom).toBe(1);
     expect(heatherDress({ month: 10, dom: 15 }).bloom).toBe(0);
     const g = heatherModel(seeded(2));
-    const sprays = uIn(g, 'heather');
-    expect(sprays).toBeGreaterThan(0);
+    const onLeft = () => { const uv = g.getAttribute('uv'); let n = 0; for (let i = 0; i < uv.count; i++) if (uv.getX(i) < 0.5) n++; return n; }; // the tuft page: its flowering half on the right
+    const sprays = g.getAttribute('uv').count;
+    expect(onLeft()).toBe(sprays);
     bloomHeather(g, 1);
-    expect(uIn(g, 'heatherBloom')).toBe(sprays);
+    expect(onLeft()).toBe(0);
     bloomHeather(g, 0);
-    expect(uIn(g, 'heather')).toBe(sprays);
+    expect(onLeft()).toBe(sprays);
   });
   it('makes heather darker at its foot and an old clump open in the middle', () => {
     const g = heatherModel(seeded(3));

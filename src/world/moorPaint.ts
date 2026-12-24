@@ -39,6 +39,7 @@ const MOOR_GRASS = [140, 134, 84];
 const HEATHER_LITTER = [64, 50, 36];
 const HEATHER_MOSS = [98, 106, 62];
 const HEATHER_PEAT = [46, 36, 26];
+const HEATHER_CANOPY = [80, 76, 52]; // the heather canopy page's mean, so a gap between patches reads as the carpet in shade, not a hole in it
 const BRACKEN_LITTER = [118, 84, 50];
 const SPHAGNUM = [112, 130, 70];
 const SPHAGNUM_DARK = [58, 74, 40];
@@ -88,7 +89,7 @@ export function* paintMoor(c: MoorPaintContext, layout: MoorPaintLayout): Genera
       if (heather > 0) { // the carpet's floor under the stands (#1430): dark twiggy litter, grey-green moss and the odd bare peat, by the cover alone
         const n = moor.patch(cx, cz, 2.3, 37);
         const floor = n < 0.5 ? mix(HEATHER_PEAT, HEATHER_LITTER, Math.min(1, n * 2)) : mix(HEATHER_LITTER, HEATHER_MOSS, (n - 0.5) * 2); // blended, never switched
-        col = mix(col, floor, Math.min(1, heather * 1.4) * 0.7);
+        col = mix(col, mix(floor, HEATHER_CANOPY, 0.55), Math.min(1, heather * 1.4) * 0.8);
       }
       const lump = moor.patch(cx, cz, 5, 29) * 0.6 + moor.patch(cx, cz, 1.7, 31) * 0.4;
       col = col.map((v) => Math.round(v * (0.84 + lump * 0.32)));

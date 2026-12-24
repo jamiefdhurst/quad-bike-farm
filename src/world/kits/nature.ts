@@ -713,7 +713,7 @@ export function moorPlantAtlas(): THREE.CanvasTexture {
 /** The Moor's plants' material (#1430): `plantMaterial` on the Moor's page, so the same shader. */
 export function moorPlantMaterial(): THREE.MeshLambertMaterial {
   const page = typeof document !== 'undefined';
-  return new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
+  return litFromAbove(new THREE.MeshLambertMaterial({ map: page ? moorPlantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
 }
 
 /** The plants' material: the atlas, cut out where it is see-through, both faces, tinted by each instance's colour and each part's vertex colour. */
@@ -821,8 +821,13 @@ export function reedModel(
   return merge(parts);
 }
 
-/** A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, a few with a brown flower cluster near the top on one side. */
-export function rushModel(random: Random, { height = 0.95, stems = 40 }: { height?: number, stems?: number } = {}): THREE.BufferGeometry {
+/**
+ * A soft rush tuft: a dense fan of round dark stems, nearly upright, splaying out, a few with a brown flower cluster near the top on one side.
+ * `onStem` (the Moor's, #1430) hangs each cluster on its stem's own bend as a small textured tuft, not an untextured bead beside it.
+ */
+export function rushModel(
+  random: Random, { height = 0.95, stems = 40, onStem = false }: { height?: number, stems?: number, onStem?: boolean } = {},
+): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < stems; i++) {
     const yaw = random() * Math.PI * 2;
@@ -830,8 +835,16 @@ export function rushModel(random: Random, { height = 0.95, stems = 40 }: { heigh
     const lean = 0.05 + random() * 0.35;
     const x = Math.cos(yaw) * random() * 0.12;
     const z = Math.sin(yaw) * random() * 0.12;
-    parts.push(strip({ x, z, yaw, len: h, width: 0.017, lean, droop: 0.08 + random() * 0.15, segs: 3, col: 'rush', taper: 0.85 }));
-    if (random() < 0.3) {
+    const droop = 0.08 + random() * 0.15;
+    parts.push(strip({ x, z, yaw, len: h, width: 0.017, lean, droop, segs: 3, col: 'rush', taper: 0.85 }));
+    if (onStem && random() < 0.3) { // the cluster where the stem is at two thirds of its length, as `strip` bends it, splaying out to one side
+      const t = 2 / 3;
+      const a = lean + droop * t * 1.6;
+      const out = h * t * Math.sin(a);
+      const y = h * t * Math.cos(a) - h * droop * t * t * 0.5;
+      const shade = ['#8a6a44', '#9a7a4c', '#7a5c3a'][Math.floor(random() * 3)];
+      for (const turn of [0.6, 2.2]) parts.push(strip({ x: x + Math.cos(yaw) * out, z: z + Math.sin(yaw) * out, y: y - 0.02, yaw: yaw + turn, len: 0.07, width: 0.045, lean: 0.5, droop: 0.4, segs: 1, col: 'plume', taper: 0.5, shade }));
+    } else if (!onStem && random() < 0.3) {
       const t = 0.7;
       const head = new THREE.IcosahedronGeometry(0.022, 0).scale(1, 1.6, 1);
       head.translate(x + Math.cos(yaw) * h * t * Math.sin(lean + 0.1) + 0.012, h * t, z + Math.sin(yaw) * h * t * Math.sin(lean + 0.1));
@@ -878,13 +891,14 @@ export function tussockModel(
     const old = random() < 0.3;
     parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, y: lift, yaw, len: height * (0.6 + random() * 0.6) * (1 - r * 1.5), width, lean: 0.12 + r * 2, droop: 0.15 + random() * 0.3, segs: 3, col: 'sedge', shade: old ? '#d9c690' : '#c8d8a0' }));
   }
-  for (let i = 0; i < straw; i++) { // last year's blades, dead and bleached, bowed right over and lying out round the foot
-    const yaw = (i / straw) * TAU + random() * 0.5;
-    parts.push(strip({ x: Math.cos(yaw) * 0.12, z: Math.sin(yaw) * 0.12, y: lift * 0.6, yaw, len: height * (0.55 + random() * 0.35), width: width * 1.2, lean: 0.9 + random() * 0.4, droop: 0.5 + random() * 0.3, segs: 3, col: 'sedge', taper: 0.7, shade: random() < 0.5 ? '#e8d8a8' : '#cdb784' }));
+  for (let i = 0; i < straw; i++) { // last year's blades, dead and bleached, flopped over every which way and tangled round the foot, not spokes
+    const yaw = random() * TAU;
+    const r = 0.04 + random() * 0.12;
+    parts.push(strip({ x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, y: lift * (0.3 + random() * 0.6), yaw: yaw + (random() - 0.5) * 1.4, len: height * (0.3 + random() * 0.6), width: width * 0.9, lean: 0.6 + random() * 0.8, droop: 0.3 + random() * 0.6, segs: 3, col: 'sedge', taper: 0.8, shade: random() < 0.5 ? '#e8d8a8' : '#cdb784' }));
   }
-  for (let i = 0; base && i < straw; i++) { // the stool: a mound of old straw packed round the foot, short and bowed, that the live blades rise out of
-    const yaw = (i / straw) * TAU + random() * 0.6;
-    parts.push(strip({ x: Math.cos(yaw) * 0.05, z: Math.sin(yaw) * 0.05, yaw, len: 0.16 + random() * 0.06, width: width * 2.2, lean: 0.7 + random() * 0.3, droop: 0.6, segs: 2, col: 'sedge', taper: 0.4, shade: random() < 0.5 ? '#bfa878' : '#a89060' }));
+  for (let i = 0; base && i < straw * 2; i++) { // the stool: a mound of fine old straw packed round the foot, short and bowed, that the live blades rise out of
+    const yaw = random() * TAU;
+    parts.push(strip({ x: Math.cos(yaw) * 0.04, z: Math.sin(yaw) * 0.04, yaw, len: 0.1 + random() * 0.1, width: width * 1.1, lean: 0.4 + random() * 0.7, droop: 0.5 + random() * 0.4, segs: 2, col: 'sedge', taper: 0.6, shade: random() < 0.5 ? '#bfa878' : '#a89060' }));
   }
   return merge(parts);
 }
@@ -913,40 +927,104 @@ export function heatherModel(random: Random, { sprays = 36, leggy = 0 }: { spray
   const keys: number[] = [];
   const add = (g: THREE.BufferGeometry, key: number): void => { parts.push(g); for (let i = 0; i < g.getAttribute('position').count; i++) keys.push(key); };
   const top = 0.45;
-  // The fringe over `heatherCanopyModel`'s cushions (same `random`, so the same cushions): narrow sprays standing out of each cushion's crown and
-  // round its edge, so the patch's outline is broken shoots, not the canopy's smooth rim.
+  const [u0, u1] = columnSpan('heather');
+  // The fringe over `heatherCanopyModel`'s cushions (same `random`, so the same cushions): tufts cut from the canopy's own shoots (the tuft page,
+  // `heatherTuftMaterial`), rooted in the dome and standing up out of its rim and crown, so the outline is bristling shoots the colour of the
+  // dome, and each cushion's fringe flowers with it (its `key`).
   for (const c of heatherCushions(random, leggy)) {
     for (let i = 0; i < sprays / 3; i++) {
       const a = (i / (sprays / 3)) * TAU + random() * 0.5;
-      const skirt = i % 2 === 0; // every other shoot round the foot, leaning out over the ground so the cushion's rim is ragged
-      const reach = skirt ? 0.85 + random() * 0.15 : 0.3 + random() * 0.45;
+      const rim = i % 3 !== 2; // two in three round the rim, the rest through the crown
+      const reach = rim ? 0.78 + random() * 0.2 : 0.15 + random() * 0.5;
       const r = reach * c.r;
-      add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y: skirt ? 0 : c.h * (1 - reach * reach) * 0.85, yaw: a, len: 0.18 + random() * 0.08, width: 0.12 + random() * 0.05, lean: skirt ? 0.9 + random() * 0.3 : 0.6 + reach * 0.5, droop: 0.12, segs: 1, col: 'heather', taper: 0.25 }), random());
+      const y = rim ? -0.03 : c.h * Math.sqrt(Math.max(0, 1 - reach * reach)) * 0.8; // rooted inside the dome's skin, never stood off it
+      const len = (rim ? 0.2 : 0.14) + random() * 0.1 + c.h * (rim ? 0.3 : 0);
+      const lean = rim ? 0.25 + random() * 0.35 : 0.1 + random() * 0.25;
+      for (const turn of rim ? [0] : [0, Math.PI / 2]) add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y, yaw: a + turn, len, width: len * 1.1, lean, droop: 0.15, segs: 1, col: 'heather', taper: 0 }), c.key);
     }
   }
   const geo = merge(parts);
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setX(i, ((uv.getX(i) - u0) / (u1 - u0)) * 0.5); // onto the tuft page's left half
   shadeClump(geo, top);
   geo.userData.bloomKey = new Float32Array(keys);
-  geo.userData.baseU = Float32Array.from(geo.getAttribute('uv').array);
+  geo.userData.baseU = Float32Array.from(uv.array);
+  geo.userData.bloomShift = 0.5;
   return geo;
 }
 
+/** The heather tufts' page (#1430): a tuft of shoots on the left, rising from a dark foot, its tips ragged against nothing; the same in flower on the right. */
+export function drawHeatherTufts(g: CanvasRenderingContext2D, w = 256, h = 128): void {
+  const half = w / 2;
+  for (const [x0, bloom] of [[0, false], [half, true]] as const) {
+    let v = 1432; // the same tuft in both halves
+    const rnd = (): number => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
+    for (let s = 0; s < 70; s++) { // the shoots, fanning up out of the foot, needled along their upper part
+      const fx = x0 + half * (0.15 + rnd() * 0.7);
+      const a = -Math.PI / 2 + (fx - x0 - half / 2) / half * 1.1 + (rnd() - 0.5) * 0.5;
+      const len = h * (0.45 + rnd() * 0.5);
+      const tx = fx + Math.cos(a) * len;
+      const ty = h + Math.sin(a) * len;
+      g.strokeStyle = '#3a3626';
+      g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(fx, h); g.lineTo(tx, ty); g.stroke();
+      for (let k = 0; k < 14; k++) {
+        const t = 0.35 + rnd() * 0.65;
+        const x = fx + (tx - fx) * t;
+        const y = h + (ty - h) * t;
+        const b = a + (rnd() - 0.5) * 1.6;
+        const l = 3 + rnd() * 4;
+        g.strokeStyle = HEATHER_TONES[Math.floor(rnd() * HEATHER_TONES.length)];
+        g.lineWidth = 1.2 + rnd();
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke();
+        const p = rnd();
+        if (bloom && t > 0.55 && p < 0.6) {
+          g.fillStyle = HEATHER_BELLS[Math.floor(rnd() * HEATHER_BELLS.length)];
+          g.beginPath(); g.ellipse(x + Math.cos(b) * l, y + Math.sin(b) * l, 1.4 + rnd(), 1.7 + rnd(), b, 0, TAU); g.fill();
+        }
+      }
+    }
+  }
+}
+
+let tuftPage: THREE.CanvasTexture | null = null;
+/** The heather fringe's material (#1430): the tuft page, cut out, both faces lit as the patch's top like the canopy under it. */
+export function heatherTuftMaterial(): THREE.MeshLambertMaterial {
+  const page = typeof document !== 'undefined';
+  if (page) tuftPage ??= canvasTexture(256, 128, (g, w, h) => drawHeatherTufts(g, w, h));
+  return litFromAbove(new THREE.MeshLambertMaterial({ map: page ? tuftPage : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+}
+
+/**
+ * Lights both faces of a two-sided plant by the normals it was given (#1430), so a card's back is not lit as facing the ground and drawn near black
+ * (three.js turns a back face's normal over).
+ */
+export function litFromAbove<T extends THREE.Material>(mat: T): T {
+  mat.onBeforeCompile = (shader): void => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
+  mat.customProgramCacheKey = (): string => 'litFromAbove';
+  return mat;
+}
+
 /** The three cushions a heather patch is (#1430), the canopy's and the fringe's alike: an old plant's in a ring round a bare middle. */
-function heatherCushions(random: Random, leggy: number): { x: number, z: number, r: number, h: number }[] {
+function heatherCushions(random: Random, leggy: number): { x: number, z: number, r: number, h: number, key: number }[] {
   return [0, 1, 2].map((i) => {
     const a = (i / 3) * TAU + random() * 1.2;
     const d = leggy ? 0.85 + random() * 0.1 : 0.3 + random() * 0.25;
-    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: leggy ? 0.42 + random() * 0.1 : 0.5 + random() * 0.15, h: (leggy ? 0.3 : 0.36) + random() * 0.1 };
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: leggy ? 0.42 + random() * 0.1 : 0.5 + random() * 0.15, h: (leggy ? 0.3 : 0.36) + random() * 0.1, key: random() };
   });
 }
+
+/** The heather's shoots' tones, olive, grey-green and brown, and its bells' mauves: the canopy's and the tufts' pages alike, so the two are one plant. */
+const HEATHER_TONES = ['#4f5232', '#5e6440', '#6c704a', '#7a7a52', '#6a5a3c', '#7c6444', '#57583a', '#8a8460'];
+const HEATHER_BELLS = ['#8a6a8e', '#94709a', '#9e7aa4', '#86668a', '#a684aa'];
 
 /** The heather canopy's page (#1430): on the left a square of the top of a heather bush close packed, on the right the same in flower. */
 export function drawHeatherCanopy(g: CanvasRenderingContext2D, w = 512, h = 256): void {
   const half = w / 2;
   let v = 1430;
   const rnd = (): number => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
-  const tones = ['#4f5232', '#5e6440', '#6c704a', '#7a7a52', '#6a5a3c', '#7c6444', '#57583a', '#8a8460'];
-  const bells = ['#8a6a8e', '#94709a', '#9e7aa4', '#86668a', '#a684aa'];
+  const tones = HEATHER_TONES;
+  const bells = HEATHER_BELLS;
   for (const [x0, bloom] of [[0, false], [half, true]] as const) {
     g.fillStyle = bloom ? '#4a4436' : '#3a3626'; // the dark of the stems and the shade inside the bush, showing between the shoots
     g.fillRect(x0, 0, half, h);
@@ -985,15 +1063,15 @@ export function heatherCanopyModel(random: Random, { leggy = 0 }: { leggy?: numb
   const keys: number[] = [];
   for (const c of heatherCushions(random, leggy)) {
     const p1 = random() * TAU; const p2 = random() * TAU; const p3 = random() * TAU;
-    const dome = new THREE.SphereGeometry(1, 14, 4, 0, TAU, 0, Math.PI / 2).toNonIndexed();
+    const dome = new THREE.SphereGeometry(1, 20, 4, 0, TAU, 0, Math.PI / 2).toNonIndexed();
     const pos = dome.getAttribute('position');
     const uv = dome.getAttribute('uv');
-    const key = random();
+    const key = c.key;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i); const y = pos.getY(i); const z = pos.getZ(i);
       const a = Math.atan2(z, x);
-      const wob = 1 + 0.14 * Math.sin(3 * a + p1) + 0.08 * Math.sin(5 * a + p2); // a ragged edge, the same either side of the seam
-      const lift = 1 + 0.18 * Math.sin(2 * a + p3);
+      const wob = 1 + 0.14 * Math.sin(3 * a + p1) + 0.08 * Math.sin(5 * a + p2) + 0.06 * Math.sin(9 * a + p3); // a ragged edge, the same either side of the seam
+      const lift = 1 + 0.18 * Math.sin(2 * a + p3) + 0.12 * Math.sin(7 * a + p1) * y; // the top lumped as well as the rim
       const px = c.x + x * c.r * wob;
       const pz = c.z + z * c.r * wob;
       pos.setXYZ(i, px, y < 0.05 ? -0.04 : y * c.h * lift, pz);
@@ -1039,13 +1117,14 @@ export function bloomHeather(geo: THREE.BufferGeometry, share: number): void {
 export function brackenModel(random: Random, { fronds = 8, lie = 0 }: { fronds?: number, lie?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (let f = 0; f < fronds; f++) {
-    const yaw = (f / fronds) * TAU + random() * 0.9;
-    const r = random() * 0.12;
-    const len = 1.15 + random() * 0.3;
-    const lean = 0.28 + random() * 0.17; // none bolt upright: every frond arches over from its stalk
+    const yaw = random() * TAU; // each frond up from the creeping rhizome on its own, not a crown of them round one heart, so no palm and no star
+    const r = 0.1 + random() * 0.45;
+    const at = random() * TAU; // where it comes up, apart from which way it leans
+    const len = 0.95 + random() * 0.55;
+    const lean = 0.22 + random() * 0.25; // none bolt upright: every frond arches over from its stalk
     const droop = 0.32 + random() * 0.15;
     parts.push(strip({
-      x: Math.cos(yaw) * r, z: Math.sin(yaw) * r, yaw, len, width: 0.5 + random() * 0.12, segs: 4, col: 'bracken', taper: 0,
+      x: Math.cos(at) * r, z: Math.sin(at) * r, yaw, len, width: 0.5 + random() * 0.12, segs: 4, col: 'bracken', taper: 0,
       lean: lean + (1.3 - lean) * lie, droop: droop * (1 - lie * 0.75), shade: '#ffffff',
     }));
   }
@@ -1065,7 +1144,7 @@ export function lieBetween(geo: THREE.BufferGeometry, standing: THREE.BufferGeom
 }
 
 /** The Moor's tussock (#1430): fine blades from a raised base with last year's straw round its foot. */
-export const MOOR_TUSSOCK = { height: 0.5, blades: 48, width: 0.04, straw: 12, base: true } as const;
+export const MOOR_TUSSOCK = { height: 0.5, blades: 56, width: 0.022, straw: 14, base: true } as const;
 
 /** A spear thistle: a flat rosette of spiny leaves, and a stem with two or three side shoots, each with a green spiny bulb and a purple tuft. */
 export function thistleModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
@@ -2115,6 +2194,9 @@ export const KIT: Kit = {
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
     drawHeatherCanopy: 'paints the heather canopy\'s page onto a canvas handed in; heatherCanopyMaterial is the piece',
+    drawHeatherTufts: 'paints the heather fringe\'s tuft page onto a canvas handed in; heatherTuftMaterial is its material',
+    heatherTuftMaterial: 'makes the material heatherModel\'s fringe is drawn with, on the tuft page',
+    litFromAbove: 'lights both faces of a two-sided plant by its own normals, so a card\'s back is not drawn near black',
     columnSpan: 'says where a column is across its page of the atlas',
     bloomHeather: 'flowers a heatherModel in place, a share of its sprays, by its uvs',
     lieBetween: 'eases a brackenModel between its standing and fallen shapes in place',
