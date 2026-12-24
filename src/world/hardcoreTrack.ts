@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { BuildContext } from './buildContext.ts';
 import { stoneTexture, hardcoreMaterial, HARDCORE_TILE } from './kits/stone.ts';
-import { stoneModel, fieldStoneMaterial } from './kits/nature.ts';
+import { stoneModel, rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 
 /** Metres from the track's middle to the middle of each wheel line, where the ground paints them (`drawTrack`). */
@@ -92,7 +92,9 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
   const first = pts.length ? pts[0].s : 0;
   const last = pts.length ? pts[pts.length - 1].s : 0;
   /** 0 at either end of the track to 1 by `ENDS` m in, so the earth where it meets the yard or a gateway shows through. */
-  const fadeAt = (s: number): number => { const t = Math.min(1, (s - first) / ENDS, (last - s) / ENDS); return Math.max(0, t * t * (3 - 2 * t)); };
+  // Ragged, not ruled across: each line along the strip comes in its own distance further, the wheel lines furthest, where the earth is carried.
+  const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - WHEEL_LINE_OFFSET) < 0.4 ? 1.2 : 0); };
+  const fadeAt = (s: number, c: number): number => { const t = Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS); return Math.max(0, t * t * (3 - 2 * t)); };
   const meshes: THREE.Mesh[] = [];
   for (let start = 0; start < pts.length - 1;) {
     let end = start + 1;
@@ -108,7 +110,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
         const at = offset(p, -half + t * half * 2);
         pos.push(at.x, heights.heightAt(at.x, at.z) + LIFT, at.z);
         uvs.push(t, p.s / HARDCORE_TILE.along);
-        fades.push(fadeAt(p.s));
+        fades.push(fadeAt(p.s, c));
         if (i > start && c < COLS - 1) {
           const a = (i - start - 1) * COLS + c;
           const b = (i - start) * COLS + c;
@@ -138,24 +140,34 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   const tracks = c.roads.roads.filter((r) => r.surface === 'stone' && r.draw === 'ground');
   if (!tracks.length) return group;
   const material = hardcoreMaterial(stoneTexture(c.random, 'hardcore'));
-  const matrices: THREE.Matrix4[] = [];
-  const colours: THREE.Color[] = [];
+  // The stones in three sets: the small ones on the kit's cobble, and the lumps (15 cm and more) on two of its rock shapes, half each, so no two
+  // lumps side by side are the same shape.
+  const sets = [0, 1, 2].map((): { matrices: THREE.Matrix4[], colours: THREE.Color[] } => ({ matrices: [], colours: [] }));
   const grey = new THREE.Color(0.86, 0.82, 0.74);
   const buff = new THREE.Color(0.84, 0.76, 0.6);
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
+  let lumps = 0;
   for (const road of tracks) {
     for (const m of hardcoreStrips(road, c.heights, material)) group.add(m);
     for (const st of hardcoreStones(road, c.random)) {
       const r = st.size / 2;
+      const lump = st.size >= 0.15;
+      const set = sets[lump ? 1 + (lumps++ % 2) : 0];
+      const long = 0.75 + ((st.yaw * 3.7) % 0.5); // drawn out one way or the other, from its turn (no number drawn)
       e.set((st.tone - 0.5) * 0.4, st.yaw, (st.size * 7) % 0.3);
-      matrices.push(new THREE.Matrix4().compose(
-        new THREE.Vector3(st.x, c.heights.heightAt(st.x, st.z) + r * 0.2, st.z), q.setFromEuler(e), new THREE.Vector3(r, r * (0.8 + st.tone * 0.5), r),
+      set.matrices.push(new THREE.Matrix4().compose(
+        new THREE.Vector3(st.x, c.heights.heightAt(st.x, st.z) + r * (lump ? 0.1 : 0.2), st.z), q.setFromEuler(e), new THREE.Vector3(r * long, r * (0.8 + st.tone * 0.5) * (lump ? 0.7 : 1), r / long),
       ));
-      colours.push(grey.clone().lerp(buff, st.tone * st.tone).multiplyScalar(1.25 + st.tone * 0.25));
+      set.colours.push(grey.clone().lerp(buff, st.tone * st.tone).multiplyScalar(1.25 + st.tone * 0.25));
     }
   }
-  if (matrices.length) group.add(c.drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: fieldStoneMaterial() }, matrices, { colors: colours, name: 'hardcoreStones' }), 'roughDistance'));
+  // The lumps' shapes are made after every stone is dealt, so the stones are the same whatever the shapes draw.
+  const shapes = [stoneModel(), rockGeometry(c.random, 2, 'block'), rockGeometry(c.random, 2, 'slab')];
+  sets.forEach((set, i) => {
+    if (!set.matrices.length) return;
+    group.add(c.drawDistance.add(placeInNumbers({ geometry: shapes[i], material: fieldStoneMaterial() }, set.matrices, { colors: set.colours, name: i ? 'hardcoreLumps' : 'hardcoreStones' }), 'roughDistance'));
+  });
   c.scene.add(group);
   return group;
 }
