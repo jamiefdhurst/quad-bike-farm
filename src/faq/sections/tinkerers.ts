@@ -67,7 +67,7 @@ export const TINKERERS = {
           reel with the hose wound on in turns and its end lying out on the concrete to the nozzle, with a dented galvanised bucket beside it, a yard broom and a square
           shovel leant on the wall, a hank of blue baler twine on a nail and a pallet leant by them; a stack of pallets and a pile of old tyres stand at the west corner, and nettles
           grow along the wall's foot. Steel field gates hang on stone and timber posts at the yard's three ways out (Home Ground, the hay field and the stone track north), tied back open to a stake with a loop of blue baler twine; look at one on foot and press <kbd>E</kbd> to shut it, and again to open it. The girls leave them open. The stackyard has a hardcore floor, square bales
-          stacked in the Dutch barn beside the round ones, loose straw and a bale spike. In the yard you can hear a loose sheet of tin on the barn roof knock in the gusts (never in still air), and close to the gear on the barn's end wall a tap dripping into the bucket; the
+          stacked in the Dutch barn beside the round ones, loose straw and a spare of the tractor's bale spike parked on its stand. In the yard you can hear a loose sheet of tin on the barn roof knock in the gusts (never in still air), and close to the gear on the barn's end wall a tap dripping into the bucket; the
           rattle goes quiet inside the barn and fades away beyond the concrete. <code>tp me barnwall</code>, <code>homegate</code> and <code>stackbales</code> take you to the wall's gear, the gate and the bales.`,
     },
     {

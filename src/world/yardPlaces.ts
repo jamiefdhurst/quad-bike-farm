@@ -277,7 +277,7 @@ export function stackyardPlaces(k: YardSpots): {
     bales,
     dropped: { ...thing('prop', 'the square bale dropped at the stack\'s foot', x + 0.3, z - 0.75, B.l / 2 * Math.cos(tip) + B.h / 2 * Math.sin(tip), B.twine / 2, 0.55, false, own), tip },
     round: k.round.map((r) => thing('prop', 'a round bale in the stackyard', r.x, r.z, 0.6, 0.6, 0, true, own)),
-    spike: thing('prop', 'the bale spike on its stand', k.spike.x, k.spike.z, 0.35, 0.35, 0, true, own),
+    spike: thing('prop', 'the spare bale spike on its stand', k.spike.x, k.spike.z, 0.86, 0.38, 0, true, own), // the spike east along x, its stand's skids west (#1420)
   };
 }
 

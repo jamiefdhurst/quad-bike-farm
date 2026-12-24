@@ -12,6 +12,7 @@ import { KIT as fencing } from '../world/kits/fencing.ts';
 import { KIT as gates } from '../world/kits/gates.ts';
 import { KIT as ground } from '../world/kits/ground.ts';
 import { KIT as metal } from '../world/kits/metal.ts';
+import { KIT as baleSpike } from '../world/kits/baleSpike.ts';
 import { KIT as nature } from '../world/kits/nature.ts';
 import { KIT as palette } from '../world/kits/palette.ts';
 import { KIT as stone } from '../world/kits/stone.ts';
@@ -72,6 +73,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/gates.ts', kit: gates },
   { file: 'src/world/kits/ground.ts', kit: ground },
   { file: 'src/world/kits/metal.ts', kit: metal },
+  { file: 'src/world/kits/baleSpike.ts', kit: baleSpike },
   { file: 'src/world/kits/nature.ts', kit: nature },
   { file: 'src/world/kits/palette.ts', kit: palette },
   { file: 'src/world/kits/stone.ts', kit: stone },
