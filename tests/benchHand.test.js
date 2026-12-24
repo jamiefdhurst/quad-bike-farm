@@ -837,8 +837,10 @@ describe("the Bruin's throttle stop, on its thumb throttle (#1878)", () => {
   });
 });
 
-describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
-  it('stands open from the job starting, a tool comes out of its trays, and it shuts once the job is over and the menu closed, or picked up', async () => {
+describe('the toolbox at the bench while a job by hand is on (#1860, #2188)', () => {
+  // #1860 had the box stand open through a job begun at the bench, its tools in the trays; since #2188 it stands shut there, its tools hung
+  // on the board over it, and they go into its trays when it is picked up.
+  it('stands shut from the job starting, a tool comes off the board, and its tools go in its trays when it is picked up and hang again when it is back', async () => {
     const { LAYOUT } = await import('../src/world/layout.ts');
     const { Toolbox } = await import('../src/items/toolbox.ts');
     const { ToolBoard } = await import('../src/workshop/toolBoard.ts');
@@ -855,34 +857,40 @@ describe('the toolbox at the bench while a job by hand is on (#1860)', () => {
     const settle = () => {
       for (let i = 0; i < 60; i++) tb.update(1 / 30);
     };
-    const take = () => t.items.find((i) => i.isAvailable?.() && i.prompt() === 'Take the flat screwdriver out of the toolbox');
+    const take = () => t.items.find((i) => i.isAvailable?.() && i.prompt() === 'Take the flat screwdriver down');
+    const onBoard = () => tb.models.flatScrewdriver.parent === tb.board;
     expect(t.bench.toolboxHere()).toBe(true);
-    t.bench.unit = t.unit; // the menu open on the Farm 300: the box stands open beside it, as before
+    t.bench.unit = t.unit; // the menu open on the Farm 300: the box stands shut beside it, its tools on the board
     settle();
-    expect(g.toolbox.open).toBe(1);
+    expect(g.toolbox.open).toBe(0);
+    expect(onBoard()).toBe(true);
     t.bench.begin('plug');
     expect(t.bench.isOpen, 'the menu closed').toBe(false);
     expect(t.bench.hand.active).toBe(true);
     settle();
-    expect(g.toolbox.open, 'open through the job by hand').toBe(1);
-    expect(take(), 'a tool in its trays to take').toBeTruthy();
+    expect(g.toolbox.open, 'shut through the job by hand').toBe(0);
+    expect(tb.shutForJob(), 'and it says so').toBe(true);
+    expect(take(), 'a tool on the board to take').toBeTruthy();
     take().interact();
     expect(tb.kit.held()).toBe('flatScrewdriver');
-    tb.putInBox();
+    tb.hangUp();
+    expect(onBoard(), 'hung back on its place').toBe(true);
     t.bench.hand.stop(); // left
     settle();
     expect(g.toolbox.open, 'the job left and the menu closed: shut').toBe(0);
-    expect(take()).toBeUndefined();
+    expect(tb.shutForJob()).toBe(false);
     t.bench.unit = t.unit;
     t.bench.begin('plug');
     settle();
-    expect(g.toolbox.open).toBe(1);
     g.toolbox.pickUp(g.camera); // picked up mid-job
     settle();
     expect(g.toolbox.open, 'picked up: shut').toBe(0);
+    expect(tb.models.flatScrewdriver.parent?.userData?.boxSlot, 'in its tray').toBe('flatScrewdriver');
+    expect(take()).toBeUndefined();
     g.toolbox.putDown(new THREE.Vector3(LAYOUT.toolbox.x, 0.92, LAYOUT.toolbox.z), 0);
     settle();
-    expect(g.toolbox.open, 'back on the bench with the job still on').toBe(1);
+    expect(g.toolbox.open, 'back on the bench with the job still on').toBe(0);
+    expect(onBoard(), 'its tools hung again').toBe(true);
     for (let i = 0; i < 20 && t.bench.hand.active; i++) t.bench.hand.debugStep(); // through to a clean plug, as byhand next does
     expect(t.bench.hand.active, 'the job finished').toBe(false);
     settle();
@@ -2429,14 +2437,14 @@ describe('the Farm 300\'s plug change played by a player\'s stand-in from the to
   // other job on every vehicle is played the same way in tests/benchHandPlayQuads.test.js and tests/benchHandPlayOthers.test.js.
   vi.stubGlobal('speechSynthesis', { speak: vi.fn(), cancel: vi.fn() });
 
-  it('at the bench, starting with the socket set in your hands: hung back on the board, the plug spanner out of the toolbox, a new plug in', async () => {
+  it('at the bench, starting with the socket set in your hands: hung back on the board, the plug spanner off the board (#2188), a new plug in', async () => {
     const [built] = await vehiclesFor(['farm300']);
     const s = playStandIn(built);
     expect(takeTool(s, 'socket set')).toBe(null);
     expect(s.board.kit.held()).toBe('socketSet');
     expect(playAtBench(s, 'plug')).toEqual({ done: true });
     expect(s.log).toContain('hung the socket set on the tool board');
-    expect(s.log).toContain('took the plug spanner out of the toolbox');
+    expect(s.log).toContain('took the plug spanner off the tool board'); // with the toolbox on the bench its tools hang on the board (#2188)
     expect(s.toasts).toContain('New plug in, and it fires first time');
   });
 

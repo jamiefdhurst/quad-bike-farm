@@ -6,11 +6,11 @@ import { seen, type DEFAULT_LOST_PARAMS } from '../items/lostThings.ts';
 import { holdInView } from '../items/heldView.ts';
 import { ToolKit, TOOL_BY_ID, TOOL_IDS, DEFAULT_TOOL_KIT_PARAMS, TOOL_KIT_PARAM_RANGES, PANEL_TOOLS } from '../items/toolKit.ts';
 import type { ToolKitParams, ToolAt, BorrowOffer } from '../items/toolKit.ts';
-import { buildToolModels } from '../items/toolModels.ts';
+import { buildToolModels, hangPose } from '../items/toolModels.ts';
 import { TOOL_SHAPES } from '../items/toolShapes.ts';
 import { BOX_SLOTS, layFlat, type Toolbox } from '../items/toolbox.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
-import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool } from './toolBoardModel.ts';
+import { BOARD, BOARD_SLOTS, buildToolBoardModel, hangTool, hungMiddle } from './toolBoardModel.ts';
 import { buildBenchTop } from './benchTopModel.ts';
 import { needs } from '../core/needs.ts';
 
@@ -65,6 +65,10 @@ const spotOf = (a: ToolAt): { x: number, z: number, yaw: number } => ({ x: a.x ?
  * borrowing one and Amy putting one back are offers to the girls' chooser; the game walks them there.
  */
 const UP = new THREE.Vector3(0, 1, 0);
+/** What the toolbox on the bench says through a job begun there (#2188), as it stands shut with its tools on the board. */
+export const SHUT_WORDS = 'Its tools are on the board while you work at the bench';
+/** Degrees: a look this near a tool on the board takes it (Interactable.cone), as a look near a job's part does (#2118); the places are spaced for it (#2188). */
+const BOARD_CONE = 6;
 
 export class ToolBoard {
   declare game: ToolBoardGame;
@@ -82,6 +86,7 @@ export class ToolBoard {
   declare boardProxy: THREE.Mesh;
   declare wellProxy: THREE.Mesh;
   declare standingOpen?: boolean;
+  declare hanging: boolean;
 
   constructor(game: ToolBoardGame) {
     this.game = game;
@@ -106,6 +111,7 @@ export class ToolBoard {
     this.look = 0;
     this.addBoardActs();
     this.addBoxActs();
+    this.hanging = false; // the toolbox on the bench, its tools hung on the board (#2188): set by sync
     this.lying = {}; // tool id -> proxy for picking one up where it lies
     for (const id of TOOL_IDS) this.addLyingAct(id);
     this.sync();
@@ -134,17 +140,19 @@ export class ToolBoard {
   addBoardActs(): void {
     const g = this.game;
     const free = () => !g.player.isRiding && !g.handsFull;
-    // Each tool on the board: look at it to take it down.
+    // Each tool on the board: look at it, or near it, to take it down. The toolbox's own hang there while the box is on the bench (#2188).
     for (const id of Object.keys(BOARD_SLOTS)) {
       const shape = TOOL_SHAPES[id];
-      const w = Math.max(0.06, ...shape.outline.map((p) => (p.length === 3 ? p[2] * 2 : p[2])));
+      const w = Math.max(0.06, ...(BOARD_SLOTS[id].outline ?? shape.outline).map((p) => (p.length === 3 ? p[2] * 2 : p[2])));
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(w + 0.02, shape.len + 0.02, 0.08), new THREE.MeshBasicMaterial({ visible: false }));
-      proxy.position.set(BOARD_SLOTS[id].x, BOARD.y + BOARD_SLOTS[id].y + (shape.flip ? -1 : 1) * (shape.len / 2), BOARD.batten + BOARD.depth + 0.04);
+      const mid = hungMiddle(id);
+      proxy.position.set(mid.x, BOARD.y + mid.y, BOARD.batten + BOARD.depth + 0.04);
       this.board.add(proxy);
       g.interaction.add({
         target: proxy,
         priority: 1,
-        isAvailable: () => free() && this.kit.place(id) === 'board',
+        cone: () => BOARD_CONE,
+        isAvailable: () => free() && this.onBoard(id),
         prompt: () => `Take ${this.the(id)} down`,
         feedback: 'pickUp',
         interact: () => this.takeOut(id),
@@ -152,24 +160,25 @@ export class ToolBoard {
     }
     // The board as a whole, with a tool in your hands: hang it back on its outline.
     this.boardProxy = new THREE.Mesh(new THREE.BoxGeometry(BOARD.width, BOARD.height, 0.12), new THREE.MeshBasicMaterial({ visible: false }));
-    this.boardProxy.position.set(0, BOARD.y, BOARD.batten + 0.06);
+    this.boardProxy.position.set(BOARD.x, BOARD.y, BOARD.batten + 0.06);
     this.board.add(this.boardProxy);
     g.interaction.add({
       target: this.boardProxy,
       isAvailable: () => !g.player.isRiding && !!this.kit.held(),
       prompt: () => {
         const id = this.heldNow();
-        if (TOOL_BY_ID[id].home !== 'board') return { info: `${this.name(id)[0].toUpperCase()}${this.name(id).slice(1)} live${id === 'pliers' ? '' : 's'} in the toolbox`, keys: [['G', 'Put it down']] };
+        if (TOOL_BY_ID[id].home !== 'board' && !this.hanging) return { info: `${this.name(id)[0].toUpperCase()}${this.name(id).slice(1)} live${id === 'pliers' ? '' : 's'} in the toolbox`, keys: [['G', 'Put it down']] };
         return { action: `Hang ${this.the(id)} on its outline`, keys: [['G', 'Put it down']] };
       },
       feedback: 'putDown',
       interact: () => this.hangUp(),
     });
-    // The toolbox, standing somewhere, with a tool in your hands: it goes in. Over picking the box up, which wants your hands free anyway.
+    // The toolbox, standing somewhere, with a tool in your hands: it goes in. Over picking the box up, which wants your hands free anyway. On
+    // the bench one of its own hangs on the board instead, so only a board tool goes in there, to take out to the yard (#2188).
     g.interaction.add({
       target: this.toolbox.proxy,
       priority: 1,
-      isAvailable: () => !g.player.isRiding && !!this.kit.held() && !this.toolbox.held && !this.toolbox.carried,
+      isAvailable: () => !g.player.isRiding && !!this.kit.held() && !this.toolbox.held && !this.toolbox.carried && !(this.hanging && TOOL_BY_ID[this.heldNow()].home === 'box'),
       prompt: () => ({ action: `Put ${this.the(this.heldNow())} in the toolbox`, keys: [['G', 'Put it down']] }),
       feedback: 'putDown',
       interact: () => this.putInBox(),
@@ -252,9 +261,32 @@ export class ToolBoard {
     return true;
   }
 
+  /** E on the board with a tool in your hands: on its outline, or one of the toolbox's on its own place while the box is on the bench (#2188). */
   hangUp(): void {
-    if (!this.kit.hangUp()) return;
+    const id = this.kit.held();
+    if (!id) return;
+    if (TOOL_BY_ID[id].home === 'box' ? !(this.hanging && this.kit.putInBox()) : !this.kit.hangUp()) return;
     this.sync();
+  }
+
+  /**
+   * Whether the toolbox is on the bench, its tools hung on the board (#2188): there, not in your hands or a girl's, and not stood open by a
+   * vehicle in a bay as in the yard. The bench says what "there" is (Bench.toolboxHere), as it wants the box there to open.
+   */
+  boxHangs(): boolean {
+    return !this.standingOpen && !this.toolbox.held && !this.toolbox.carried && !!this.game.bench?.toolboxHere?.();
+  }
+
+  /** Whether `id` hangs on the board now: on its outline, or one of the toolbox's in it while the box is on the bench. */
+  onBoard(id: string): boolean {
+    const p = this.kit.place(id);
+    return p === 'board' || (p === 'box' && this.hanging && TOOL_BY_ID[id].home === 'box');
+  }
+
+  /** While a job by hand begun at the bench is on, the toolbox there stands shut, as its tools are on the board (#2188): its prompt says so. */
+  shutForJob(): boolean {
+    const hand = this.game.bench?.hand;
+    return this.hanging && !!hand?.active && !hand.yard;
   }
 
   putInBox(): void {
@@ -303,12 +335,15 @@ export class ToolBoard {
 
   update(dt: number): void {
     for (const id of this.kit.update(dt)) this.leaveOnBench(id); // Jess gives in, and leaves it on the bench rather than its outline
-    const g = this.game;
-    // The toolbox opens while it stands open by a vehicle (#1616) and while you work at the bench beside it: the menu open, or a job by hand
-    // begun from it, which closes the menu but still wants the tools in the trays (#1860). Picked up, it is no longer here, and shuts.
-    const atBench = !!g.bench && (g.bench.isOpen || (!!g.bench.hand?.active && !g.bench.hand.yard));
-    this.toolbox.setOpen(!!(this.standingOpen || (atBench && g.bench?.toolboxHere?.())));
+    // The toolbox opens while it stands open by a vehicle (#1616). On the bench it stays shut and its tools hang on the board over it (#2188,
+    // where #1860 had it open through a job): put there they go up, picked up they go back in, a board tool packed in it hangs back up.
+    this.toolbox.setOpen(!!this.standingOpen);
     if (this.toolbox.held || this.toolbox.carried) this.standingOpen = false;
+    const hangs = this.boxHangs();
+    if (hangs !== this.hanging) {
+      if (hangs) for (const id of this.inWell()) this.kit.put(id, 'board');
+      this.sync();
+    }
     this.toolbox.update(dt);
     this.look -= dt;
     if (this.look > 0) return;
@@ -332,15 +367,17 @@ export class ToolBoard {
   /** Puts every model where the kit says its tool is. */
   sync(): void {
     const g = this.game;
-    const inBox = this.kit.inPlace('box');
+    this.hanging = this.boxHangs();
+    const inBox = this.hanging ? [] : this.kit.inPlace('box'); // on the bench the box's own hang on the board (#2188)
     this.toolbox.holdTools(Object.fromEntries(Object.entries(this.models).filter(([id]) => inBox.includes(id))), inBox);
     for (const id of TOOL_IDS) {
       const a = this.kit.at[id];
       const m = this.models[id];
       const proxy = this.lying[id];
       proxy.visible = false;
-      if (a.place === 'box' && BOX_SLOTS[id]) continue; // the toolbox lays it in its slot (holdTools)
-      if (a.place === 'box') {
+      hangPose(m, id, false); // shut and fanned as it lies; hangTool opens or folds it again
+      if (a.place === 'box' && BOX_SLOTS[id] && !this.hanging) continue; // the toolbox lays it in its slot (holdTools)
+      if (a.place === 'box' && !BOX_SLOTS[id]) {
         m.removeFromParent(); // a board tool put in the box has no slot of its own there: in it, out of sight
         continue;
       }
@@ -348,7 +385,7 @@ export class ToolBoard {
       m.visible = true;
       m.scale.setScalar(1);
       m.rotation.order = 'XYZ';
-      if (a.place === 'board') hangTool(this.board, m, id);
+      if (a.place === 'board' || a.place === 'box') hangTool(this.board, m, id); // a box tool here only while the box is on the bench
       else if (a.place === 'held') {
         g.camera.add(m);
         holdInView(m, `tool:${id}`); // its handle, and your hand, just out of shot (heldView.ts)
@@ -399,7 +436,7 @@ export class ToolBoard {
   borrowOffers(c: ToolGirl): (BorrowOffer & { take: () => void })[] {
     const me = c.root.position;
     const ctx = { girls: [{ id: c.character.id, free: c.availability().free, weight: c.params.borrowToolWeight ?? 0, distance: Math.hypot(me.x - this.stand.x, me.z - this.stand.z) }], pick: c.chance('borrowPick') }; // which she takes
-    return this.kit.offers(ctx).map((o) => ({ ...o, take: () => this.handleBorrow(this.kit.take(o)) }));
+    return this.kit.offers(ctx, this.hanging).map((o) => ({ ...o, take: () => this.handleBorrow(this.kit.take(o)) }));
   }
 
   /** She goes to the board and takes it down, giggling, and keeps it until you ask. */
@@ -407,7 +444,7 @@ export class ToolBoard {
     const c = this.game.companions.find((o) => o.character.id === e.girl);
     if (!c) return;
     const go = c.sneakTo(this.stand, () => {
-      if (!this.kit.borrowed(e.tool, e.girl)) return;
+      if (!this.kit.borrowed(e.tool, e.girl, this.hanging)) return; // off the board, where the box's hang while it is on the bench
       this.sync();
       c.voice.say('prankGiggle', { force: true });
     });
@@ -416,7 +453,7 @@ export class ToolBoard {
 
   /** The debug panel and console: she borrows one now, whatever she'd choose. */
   forceBorrow(girl = 'jess', id: string | null = null): string {
-    const tool = id ?? this.kit.borrowable()[0];
+    const tool = id ?? this.kit.borrowable(this.hanging)[0];
     if (!tool) return 'nothing on the board to borrow';
     this.handleBorrow({ girl, tool });
     return `${girl} is off to borrow the ${this.name(tool)}`;
@@ -461,7 +498,7 @@ export class ToolBoard {
       this.sync();
       const toBox = TOOL_BY_ID[id].home === 'box' && !this.toolbox.held && !this.toolbox.carried;
       const box = this.toolbox.model.position;
-      const dest = TOOL_BY_ID[id].home === 'board' ? this.stand : toBox ? { x: box.x + 0.6, z: box.z + 0.6 } : this.stand;
+      const dest = TOOL_BY_ID[id].home === 'board' || this.hanging ? this.stand : toBox ? { x: box.x + 0.6, z: box.z + 0.6 } : this.stand; // the box on the bench: its place on the board
       const put = () => {
         this.carrying = null;
         if (TOOL_BY_ID[id].home === 'board') this.kit.put(id, 'board');

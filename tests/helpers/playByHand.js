@@ -284,7 +284,7 @@ export function putAway(s) {
   const id = s.board.kit.held();
   if (!id) return true;
   const tool = TOOLS.find((t) => t.id === id);
-  const toBoard = !s.yard && tool.home === 'board';
+  const toBoard = !s.yard && (tool.home === 'board' || s.board.hanging); // at the bench the box's own hang on the board too (#2188)
   const [item] = offering(s, (w) => w.act && (toBoard ? w.words === `Hang the ${tool.name} on its outline` : w.words === `Put the ${tool.name} in the toolbox`));
   if (item && pressOnKit(s, item) === true) {
     s.log.push(`${toBoard ? `hung the ${tool.name} on the tool board` : `put the ${tool.name} in the toolbox`}`);
@@ -479,7 +479,7 @@ export function playAtBench(s, kind) {
   s.bench.job = null;
   s.bench.begin(kind);
   if (s.bench.unit) s.bench.close();
-  settle(s, 0.6); // the toolbox's trays swing open for the job
+  settle(s, 0.6); // the job under way, the box shut on the bench and its tools on the board (#2188)
   return playJob(s, SHED_JOBS[kind]?.piece === 'pit');
 }
 
