@@ -1411,6 +1411,15 @@ export class HandJobHost {
   }
 
   /** Starts job `kind` by hand on the vehicle at the bench, as its menu row does, whatever is to hand. */
+  /** The job on now moved on to its step `stepId` as if the steps before were done (#2189: the debug scene at a part's fetch). */
+  debugSkipTo(stepId: string): string {
+    const job = this.hand?.job;
+    const i = job ? job.def.steps.findIndex((s) => s.id === stepId) : -1;
+    if (!job || i < 0) return `no job by hand on with a step "${stepId}"`;
+    job.index = i;
+    return `on to "${job.def.steps[i].text}"`;
+  }
+
   debugStart(kindWord = 'plug'): string {
     const kind = kindOf(kindWord);
     const unit = this.bench.unitAtBench();
