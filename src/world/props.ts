@@ -27,6 +27,7 @@ import { buildUpperThornby } from './upperThornby.ts';
 import { buildVillage } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
+import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { Scatter } from './scatter.ts';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
@@ -72,7 +73,7 @@ export interface PropBale { mesh: THREE.Mesh; collider: ReturnType<FixedBox>; x:
 /** What `buildProps` hands back to the world. */
 export interface BuiltProps {
   hedgeSwaps: HedgeSwap[]; treeSwaps: HedgeSwap[]; barn: ReturnType<typeof buildBarnShed>; yardLights: ReturnType<typeof buildYardLights>;
-  vane: ReturnType<typeof buildWeatherVane>; jumpRamp: ReturnType<typeof buildJumpRamp> | null; silage: Array<PropBale & { id: string }>; puddles: PuddleMesh[];
+  vane: ReturnType<typeof buildWeatherVane>; jumpRamp: ReturnType<typeof buildJumpRamp> | null; silage: Array<PropBale & { id: string }>; puddles: PuddleMesh[]; potholes: Pothole[];
   yard: ReturnType<typeof buildYardFurniture>; pitEntrance: THREE.Group | null; gates: Gate[]; neighbourFarm: ReturnType<typeof buildNeighbourFarm>;
   neighbourLand: ReturnType<typeof buildNeighbourLand>; village: ReturnType<typeof buildVillage>; gateParams: GateParams | undefined; moor: ReturnType<typeof buildMoorProps>;
   stream: ReturnType<typeof buildHill>['stream'] | null; hut: ReturnType<typeof buildHill>['hut']; anchors: BuildContext['anchors']; later: BuildContext['later'];
@@ -148,6 +149,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const village = run('buildVillage', () => buildVillage({ ...c, laneTexture }));
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
+  const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
@@ -155,7 +157,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildTrees', () => buildTrees(c));
   run('buildDistantTrees', () => buildDistantTrees(c));
   c.later.push({ name: 'grass', build: () => run('buildGrass', () => buildGrass(c)) }, { name: 'stubble', build: () => run('buildStubble', () => buildStubble(c)) });
-  const puddles = run('buildPuddles', () => buildPuddles(c));
+  const puddles = [...run('buildPuddles', () => buildPuddles(c)), ...hardcore.water]; // the potholes' after the track's, in the ice's order (world.ts)
   run('buildBogs', () => buildBogs(c));
   const hillProps = ctx.fields.hill ? run('buildHill', () => buildHill(c)) : null;
   if (ctx.fields.woods) run('buildWoods', () => buildWoods(c));
@@ -164,7 +166,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const jumpRamp = ctx.layout.jumpRamp ? run('buildJumpRamp', () => buildJumpRamp(c)) : null;
   const treeSwap = run('scatter', () => c.scatter.build(c.scene)); // every builder's oaks and bushes, the far ones swapped in beyond treeFullDistance
   const isSwap = (s: unknown): s is HedgeSwap => s instanceof HedgeSwap;
-  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
+  return { hedgeSwaps: [hedgeSwap, hillProps?.wallSwap, neighbourLand?.hedgeSwap, backLane?.hedgeSwap, moor?.hedgeSwap, aRoad?.hedgeSwap, pitEntrance?.userData.hedgeSwap].filter(isSwap), treeSwaps: [treeSwap, quarrySite?.userData.treeSwap].filter(isSwap), barn, yardLights, vane, jumpRamp, silage, puddles, potholes: hardcore.potholes, yard, pitEntrance, gates, neighbourFarm, neighbourLand, village, gateParams: c.gateParams, moor, stream: hillProps?.stream ?? null, hut: hillProps?.hut ?? null, anchors: c.anchors, later: c.later };
 }
 
 function buildBarn(c: BuildContext): ReturnType<typeof buildBarnShed> {

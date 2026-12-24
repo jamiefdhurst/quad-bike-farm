@@ -45,6 +45,7 @@ import { PuddleIce, DEFAULT_PUDDLE_ICE_PARAMS, PUDDLE_ICE_PARAM_RANGES } from '.
 import { PuddleIceView } from './puddleIceView.ts';
 import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARAMS, POND_ICE_PARAM_RANGES, DEFAULT_RIVER_ICE_PARAMS, RIVER_ICE_PARAM_RANGES } from './pondIce.ts';
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.ts';
+import { HARDCORE_SNOW } from './kits/stone.ts';
 import * as THREE from 'three';
 import { villageMudBounds } from './village.ts';
 import type { FarmLayout } from './buildContext.ts';
@@ -267,7 +268,7 @@ export class World {
     // A skin of ice on the track's puddles on a frosty day (puddleIce.js): wheels crack it and break it.
     this.puddleIceParams = { ...DEFAULT_PUDDLE_ICE_PARAMS };
     registerTuning(TUNE.world, 'Puddle ice', this.puddleIceParams, PUDDLE_ICE_PARAM_RANGES);
-    this.puddleIce = new PuddleIce(this.heights.puddles, layout.puddleRadius, this.puddleIceParams);
+    this.puddleIce = new PuddleIce([...this.heights.puddles, ...(this.props.potholes ?? [])], layout.puddleRadius, this.puddleIceParams); // and the stone tracks' potholes, each its own size (#1447)
     this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce, streamFor('puddleCracks')); // the cracks, the same on every farm as the puddles
     this.puddleIceStarted = false;
     // And on the ponds, and along the edges of the river and the stream in a hard frost, never their middles (pondIce.js, #248).
@@ -630,6 +631,7 @@ export class World {
       this.terrain.frost.value = this.weather.frost;
       REED_FROST.value = this.weather.frost; // and on the reeds round the ponds (waterIceView.ts)
       this.terrain.snow.value = this.weather.cover;
+      HARDCORE_SNOW.value = this.weather.cover; // and the stone tracks' hardcore fades under it (kits/stone.ts)
       this.weather.update(dt);
       this.updateRoadWet(dt);
       this.updateStream(dt);

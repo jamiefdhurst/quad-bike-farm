@@ -14,6 +14,7 @@
     "stain"
   ],
   "allowed": [
+    { "file": "src/world/hardcoreTrack.ts", "name": "hardcoreStones", "why": "where the stone tracks' loose stones lie, pure; the stones are the nature kit's stoneModel (#1447)" },
     {
       "file": "src/debug/sceneSetups.ts",
       "name": "gateClimb",

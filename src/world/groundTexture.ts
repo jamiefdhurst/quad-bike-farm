@@ -1551,6 +1551,30 @@ function paintHeadland(c: PaintContext, polygon: readonly (readonly number[])[],
   });
 }
 
+/** Where a pothole in the hardcore lies, down the wheel line it is worn in: a soft dab every 10 cm, `w` its half-width there in metres (#1447). */
+export function potholeDabs(h: XZ & { r: number, tilt: number }): Array<XZ & { w: number }> {
+  const hp = (n: number): number => {
+    const v = Math.sin((h.x * 12.9898 + h.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const tx = Math.cos(h.tilt);
+  const tz = Math.sin(h.tilt);
+  const len = h.r * (2.4 + hp(1) * 1.4);
+  const dabs: Array<XZ & { w: number }> = [];
+  for (let t = -len / 2; t <= len / 2; t += 0.1) {
+    const u = (2 * t) / len;
+    const w = h.r * (0.35 + 0.35 * hp(t * 13 + 2)) * Math.sqrt(Math.max(0, 1 - u * u * u * u)) * (0.8 + 0.4 * Math.sin(u * 5 + hp(3) * 6));
+    const across = (hp(t * 7 + 4) - 0.5) * h.r * 0.3;
+    if (w > 0.03) dabs.push({ x: h.x + tx * t - tz * across, z: h.z + tz * t + tx * across, w });
+  }
+  return dabs;
+}
+
+/** The potholes the ground plan wears into the stone tracks (`planTrack`'s, from the same draws), for their water (hardcoreTrack.ts, #1447). */
+export function trackPotholes(all: readonly GroundRoad[], fields: Pick<Fields, 'hedgeDistance' | 'hill'>, rutSeed?: number | null): TrackPlan['puddles'] {
+  return all.filter((r) => r.draw === 'ground' && r.surface === 'stone').flatMap((road) => planTrack(road, fields, rand(5 + all.indexOf(road)), rutSeed).puddles);
+}
+
 /**
  * What the farm's tracks have that the plain road does not (#689), worked out once like `planRoad`'s: for the stone track, the potholes holding water, the
  * drainage grips cut across it, the loose stones at its edges and the nettles and docks of its verge, and the crown's grass in broken runs; for the grass
@@ -1584,8 +1608,13 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
   }
   const out: TrackPlan = { puddles: [], grips: [], stones: [], tufts: [], crown: [], gates: [], worn: road.worn ?? [], ruts, quiet };
   for (let s = 20 + random() * 30; s < road.length; s += (stone ? 45 : 35) + random() * (stone ? 70 : 60)) {
-    const at = pt(s, (random() * 2 - 1) * road.halfWidth * 0.6);
-    out.puddles.push({ x: at.x, z: at.z, r: (stone ? 0.28 : 0.16) + random() * (stone ? 0.3 : 0.25), tilt: random() * Math.PI, rim: random() });
+    // On the stone, a pothole worn in one of the wheel lines (0.8 m out, as the hardcore's `WHEEL_LINE_OFFSET`), long the way the wheels go (#1447);
+    // the draws are the same either way, so the rest of the plan is too.
+    const lean = random() * 2 - 1;
+    const at = pt(s, stone ? (lean < 0 ? -1 : 1) * 0.8 + lean * 0.1 : lean * road.halfWidth * 0.6);
+    const r = (stone ? 0.28 : 0.16) + random() * (stone ? 0.3 : 0.25);
+    const spin = random() * Math.PI;
+    out.puddles.push({ x: at.x, z: at.z, r, tilt: stone ? Math.atan2(at.tz, at.tx) : spin, rim: random() });
   }
   if (stone) {
     for (let s = 30 + random() * 40; s < road.length - 10; s += 55 + random() * 40) {
@@ -1609,6 +1638,25 @@ export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance'
     }
     // The grass crown between the ruts: broken runs, not a line.
     for (let s = 0; s < road.length; s += 4 + random() * 9) out.crown.push({ s, len: 2 + random() * 7, w: 0.3 + random() * 0.45 });
+    // Mud carried onto it at its field gateways (#1447), found as the grass track's below (not the yard's, whose earth read as a band across the
+    // mouth from the yard), but dealt from a hash of where it is, so no number
+    // drawn for the rest of the plan moves.
+    const hg = (n: number): number => {
+      const v = Math.sin(n * 91.3458 + 47.853) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    let lastGate = -99;
+    for (let s = 0; s < road.length; s += 1) {
+      const p = pt(s, 0);
+      if (s < 12 || s - lastGate < 8 || fields.hedgeDistance(p.x, p.z) > 2.5) continue; // not at the yard's gateway, where it leaves the slab
+      lastGate = s;
+      const smears: TrackPlan['gates'][number]['smears'] = [];
+      for (let i = 0; i < 12; i++) {
+        const n = s * 1.37 + i * 7.11;
+        smears.push({ s: s + (hg(n) - 0.5) * 7, across: (hg(n + 0.1) * 2 - 1) * 1.2, rx: 0.7 + hg(n + 0.2) * 1.5, rz: 0.4 + hg(n + 0.3) * 0.6, a: 0.2 + hg(n + 0.4) * 0.3 });
+      }
+      out.gates.push({ s, smears });
+    }
   } else {
     // Gateways: where the track meets a hedge line, within 2.5 m of it; one patch of mud for every 8 m of track that is.
     let last = -99;
@@ -1663,8 +1711,38 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
     ctx.ellipse(px, pz, rx * s, rz * s, tilt, 0, Math.PI * 2);
     ctx.fill();
   };
+  /** A round dab of `rgb` fading to nothing at its edge, `a` at its middle, so many of them build a shape with no outline. */
+  const soft = (x: number, z: number, r: number, rgb: string, a: number): void => {
+    if (a <= 0.01 || !c.inWin(x, z, r + 1)) return;
+    const [px, pz] = c.toPx(x, z);
+    const g = ctx.createRadialGradient(px, pz, 0, px, pz, r * s);
+    g.addColorStop(0, `rgba(${rgb},${a.toFixed(2)})`);
+    g.addColorStop(0.5, `rgba(${rgb},${(a * 0.7).toFixed(2)})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(px - r * s, pz - r * s, r * 2 * s, r * 2 * s);
+  };
   const puddle = (h: TrackPlan['puddles'][number]): void => {
-    blot(h.x, h.z, h.r + 0.08, h.r * 0.75 + 0.06, stone ? 'rgba(48,42,34,0.8)' : 'rgba(54,42,28,0.7)', h.tilt);
+    if (stone) {
+      // A pothole in the hardcore (#1447): its water is a mesh of its own over the middle (`potholeWater`, hardcoreTrack.ts), freezing with the
+      // farm's other puddles, as paint under the hardcore's detail layer can't show water. The paint is the wet mud round it, soft-edged dabs down
+      // the same outline (`potholeDabs`) so it has no edge of its own, darker where the water laps, and a few chips breaking its edge.
+      const dabs = potholeDabs(h);
+      const hp = (n: number): number => {
+        const v = Math.sin((h.x * 12.9898 + h.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      for (const d of dabs) soft(d.x, d.z, d.w * 2 + 0.14, '84,64,42', 0.3); // the wet brown mud and stone round it
+      for (const d of dabs) soft(d.x, d.z, d.w * 1.25 + 0.04, '58,46,34', 0.45); // darker and wetter where the water laps
+      for (let i = 0; i < 7; i++) {
+        const d = dabs[Math.floor(hp(i + 40) * dabs.length)];
+        if (!d) continue;
+        const a = hp(i + 50) * Math.PI * 2;
+        blot(d.x + Math.cos(a) * d.w * 1.3, d.z + Math.sin(a) * d.w * 1.3, 0.03 + hp(i + 60) * 0.05, 0.03 + hp(i + 70) * 0.04, 'rgba(176,168,148,0.8)', a);
+      }
+      return;
+    }
+    blot(h.x, h.z, h.r + 0.08, h.r * 0.75 + 0.06, 'rgba(54,42,28,0.7)', h.tilt);
     blot(h.x, h.z, h.r, h.r * 0.75, 'rgba(118,132,142,0.7)', h.tilt);
     blot(h.x - h.r * 0.2, h.z - h.r * 0.22, h.r * 0.55, h.r * 0.22, 'rgba(210,222,230,0.45)', h.tilt);
   };
@@ -1673,23 +1751,26 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
     line(0, road.halfWidth * 2, '#8b867a'); // the chippings: limestone grey
     line(0, road.halfWidth * 2 - 0.5, 'rgba(150,143,126,0.5)'); // paler where they are packed
     for (const off of [-0.8, 0.8]) {
-      line(off, 0.62, 'rgba(176,168,148,0.6)'); // the wheel ruts: compacted bright chippings
-      line(off, 0.3, 'rgba(206,198,176,0.35)');
+      line(off, 0.62, 'rgba(112,106,92,0.5)'); // the wheel lines: chippings packed smooth and darker (#1447)
+      line(off, 0.3, 'rgba(100,95,84,0.3)');
     }
-    // The crown: a broken run of grass between the ruts.
+    // The crown: a broken run of grass between the ruts, feathered at its ends and ragged at its sides (#1447): a blob every 0.3 m, its width
+    // and its place across wandering by a hash of where it is (no number drawn), thinning out over the run's first and last metre and a half.
+    const hash = (n: number): number => {
+      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
     for (const k of plan.crown) {
       const a = pointAt(road, Math.min(road.length, k.s));
       if (!c.inWin(a.x, a.z, k.len + 2)) continue;
-      const b = pointAt(road, Math.min(road.length, k.s + k.len));
-      const [x0, z0] = c.toPx(a.x, a.z);
-      const [x1, z1] = c.toPx(b.x, b.z);
-      ctx.strokeStyle = 'rgba(84,110,52,0.85)';
-      ctx.lineWidth = k.w * s;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x0, z0);
-      ctx.lineTo(x1, z1);
-      ctx.stroke();
+      for (let t = 0; t <= k.len; t += 0.3) {
+        const p = pointAt(road, Math.min(road.length, k.s + t));
+        const n = k.s * 7.3 + t * 3.1;
+        const end = Math.min(1, t / 1.5, (k.len - t) / 1.5);
+        const r = (k.w / 2) * (0.45 + 0.7 * hash(n)) * (0.35 + 0.65 * end);
+        const across = (hash(n + 0.5) - 0.5) * k.w * 0.5;
+        blot(p.x - p.tz * across, p.z + p.tx * across, r, r * (0.6 + 0.6 * hash(n + 0.25)), `rgba(84,110,52,${(0.3 + 0.45 * end).toFixed(2)})`, hash(n + 0.75) * Math.PI);
+      }
     }
     // Drainage grips: a trench cut across it at a slant, dark with a pale lip of what was thrown out.
     for (const g of plan.grips) {
@@ -1736,6 +1817,13 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         const [px, pz] = c.toPx(g[i], g[i + 1]);
         ctx.fillStyle = tones[g[i + 2]];
         ctx.fillRect(px, pz, Math.max(1, g[i + 3] * s), Math.max(1, g[i + 3] * s * 0.8));
+      }
+    }
+    // The mud at its field gateways (#1447), as on the grass track.
+    for (const gate of plan.gates) {
+      for (const m of gate.smears) {
+        const p = pointAt(road, Math.min(road.length, Math.max(0, m.s)));
+        blot(p.x - p.tz * m.across, p.z + p.tx * m.across, m.rx, m.rz, `rgba(66,48,30,${m.a})`);
       }
     }
     return;

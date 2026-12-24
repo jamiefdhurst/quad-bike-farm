@@ -74,3 +74,16 @@ describe('puddle ice', () => {
     expect(DEFAULT_PUDDLE_ICE_PARAMS.gripSlip).toBeLessThan(surfaceGrip(DEFAULT_VEHICLE_PARAMS, 0, 1));
   });
 });
+
+describe('a puddle of its own size (#1447)', () => {
+  it('ices only as far as its own r, the stone track potholes being smaller than the track puddles', () => {
+    const ice = new PuddleIce([{ x: 0, z: 0 }, { x: 10, z: 0, r: 0.5 }], 1.7);
+    ice.settle(-10);
+    expect(ice.coverAt(0.6, 0)).toBe(1);
+    expect(ice.coverAt(10.6, 0)).toBe(0);
+    expect(ice.coverAt(10.1, 0)).toBe(1);
+    expect(ice.iceIndexAt(10.3, 0)).toBe(1);
+    expect(ice.iceIndexAt(10.5, 0)).toBe(-1);
+    expect(ice.iceIndexAt(1.2, 0)).toBe(0);
+  });
+});

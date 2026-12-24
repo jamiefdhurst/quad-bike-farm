@@ -240,6 +240,11 @@ export async function buildWorldModels() {
     for (const x of b({ ...c2, scene: new THREE.Group() }, roadNetwork(two).road('backLane'), () => false)) g.add(x);
     return g;
   });
+  // The stone tracks' hardcore, its potholes' water and its loose stones (#1447), on every stone track of the farm, with a real draw distance so
+  // the stones and strips it hands over are in the group.
+  const { buildHardcoreTracks } = await import('../../src/world/hardcoreTrack.ts');
+  const { DrawDistance } = await import('../../src/world/tiledInstances.ts');
+  add('world', 'hardcoreTracks', buildHardcoreTracks, (b) => b({ ...c, scene: new THREE.Scene(), roads: roadNetwork(c.layout), drawDistance: new DrawDistance({}) }));
   // The lanes' signs, the A-road's junctions and the lane's fittings (#687), the lorry, a drain and a stile.
   shared('passingPlaceSign', 'singleTrackSign', 'nationalLimitSign', 'bendsSign', 'fordSign', 'chevronBoard', 'signPost', 'depthGauge', 'fingerpost');
   shared('giveWaySign', 'fingerpostArms', 'gritBin', 'gritHeap', 'postbox', 'binStand', 'busStopFlag', 'lorry', 'drainGrate', 'stile');

@@ -6,6 +6,7 @@ export const DEFAULT_GRAPHICS_PARAMS = {
   renderScale: 1.5, // pixels drawn per screen point at most (2 is full Retina); never more than the screen has
   coverDistance: 70, // metres the grass and the stubble are drawn out to (0: all of it)
   roughDistance: 75, // metres the tussocks and bracken on the hill are drawn out to (0: all of it)
+  hardcoreDistance: 85, // metres the stone tracks' hardcore and its potholes' water are drawn out to, from a chunk's nearest edge: past the 80 m it fades out by (0: all)
   setPieceDistance: 160, // metres a set piece (the neighbour's farm, brushwood, logs, cone courses, the village) is drawn out to, from its nearest edge (0: all)
   fullDistance: 45, // metres from its nearest edge within which the village is drawn in full, not as a plain far version (0: always full)
   neighbourFullDistance: 90, // the same for the neighbour's farm, which is seen from the lane 45 m off its wall: from the lane you see the dairy's detail (0: always full)
@@ -33,6 +34,7 @@ export const GRAPHICS_PARAM_RANGES: Record<keyof GraphicsParams, [number, number
   renderScale: [0.5, 3, 0.25],
   coverDistance: [0, 400, 5],
   roughDistance: [0, 400, 5],
+  hardcoreDistance: [0, 400, 5],
   setPieceDistance: [0, 600, 10],
   fullDistance: [0, 400, 5],
   neighbourFullDistance: [0, 400, 5],
