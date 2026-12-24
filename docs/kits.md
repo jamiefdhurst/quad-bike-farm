@@ -51,7 +51,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 2,688 | 2 | 2 |
+| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 3,008 | 2 | 2 |
 
 ### Animal parts
 
@@ -142,7 +142,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 3 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
 | `fieldStoneMaterial` | The field stones' one material: thin beds, grain and lichen, moss to the north | nothing |  |  | 1 | 288 | 1 | 3 |
-| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 2 |
+| `chippingGeometry` | A chip of stone or gravel a metre across, scaled down by its instance | nothing |  |  | 1 | 20 | 1 | 1 |
 | `stoneModel` | A loose stone or cobble, flattened | nothing |  |  | 1 | 80 | 1 | 2 |
 | `birchModel` | A young birch with its white stem and sprays of leaves, its foot at the origin, or with `mature` a grown silver birch of the wood (the wood places that one with its far version) | random, { height, branches, facing, mature, leaf } | young, grown | farTreeModel | 1 | 252 | 1 | 2 |
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |

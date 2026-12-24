@@ -13,7 +13,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { galvanisedTexture } from './metal.ts';
-import { chippingGeometry } from './nature.ts';
 import { feedMaterial } from '../orchardKit.ts';
 import { dairyMaterials, piece } from '../dairyKit.ts';
 import { createRandom } from '../../core/random.ts';
@@ -59,13 +58,14 @@ function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials): void {
 }
 
 /** Where the sheet has a row of points along its length (0 one end, 1 the other): close at the ends, where the mud is, so it fades in over a hand's width. */
-const STATIONS = [0, 0.04, 0.09, 0.15, 0.3, 0.5, 0.7, 0.85, 0.91, 0.96, 1];
+const STATIONS = [0, 0.03, 0.07, 0.11, 0.16, 0.22, 0.35, 0.5, 0.65, 0.78, 0.84, 0.89, 0.93, 0.97, 1];
 
 /** Splashed mud, 0 clean to 1 caked: thick up each end of the trough and along its foot, thinning toward the middle and the rim (#1399). */
-export function troughMud(x: number, y: number): number {
-  const end = Math.max(0, Math.min(1, (Math.abs(x) - (FEED_TROUGH.length / 2 - 0.2)) / 0.2)); // the last 20 cm of each end
-  const low = Math.max(0, 1 - y / 0.22);
-  return Math.min(1, end * (0.45 + 0.55 * low) + low * 0.35);
+export function troughMud(x: number, y: number, z = 0): number {
+  const end = Math.max(0, Math.min(1, (Math.abs(x) - (FEED_TROUGH.length / 2 - 0.26)) / 0.22)); // the last quarter metre of each end
+  const low = Math.max(0, 1 - y / 0.2);
+  const splash = 0.5 + 0.5 * Math.sin(x * 41 + z * 57 + y * 23) * Math.cos(x * 17 - z * 29 + y * 61); // blotchy, not a smooth fade
+  return Math.max(0, Math.min(1, (end * (0.55 + 0.45 * low) + low * 0.3) * (0.6 + 0.8 * splash)));
 }
 
 /** Vertex colours for the steel: white (the texture as it is) where clean, the mud's brown where it is caked. */
@@ -73,8 +73,8 @@ function mudColours(geo: THREE.BufferGeometry): void {
   const pos = geo.getAttribute('position');
   const colour: number[] = [];
   for (let i = 0; i < pos.count; i++) {
-    const m = troughMud(pos.getX(i), pos.getY(i)) * 0.85;
-    colour.push(1 - m * 0.52, 1 - m * 0.62, 1 - m * 0.72);
+    const m = troughMud(pos.getX(i), pos.getY(i), pos.getZ(i));
+    colour.push(1 - m * 0.6, 1 - m * 0.7, 1 - m * 0.8); // to a dark earthy brown where it is caked
   }
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
 }
@@ -84,7 +84,7 @@ function troughProfile(inset: number): Array<[number, number]> {
   const { halfWidth: hw, rimY, bottomY, radius: r } = FEED_TROUGH;
   const cy = bottomY + r;
   const pts: Array<[number, number]> = [[-(hw - inset), rimY]];
-  const n = 14;
+  const n = 10;
   for (let i = 0; i <= n; i++) {
     const a = Math.PI + (i / n) * Math.PI;
     pts.push([Math.cos(a) * (r - inset), cy + Math.sin(a) * (r - inset)]);
@@ -109,7 +109,7 @@ function sheetFace(pts: ReadonlyArray<[number, number]>, outward: boolean): THRE
     if (k > 0) s += Math.hypot(z - pts[k - 1][0], y - pts[k - 1][1]);
     for (const x of along) {
       position.push(x, y, z);
-      uv.push((x + half) / 1.2, s / 0.6);
+      uv.push((x + half) / 0.45, s / 0.45);
     }
   });
   for (let k = 0; k + 1 < pts.length; k++) {
@@ -128,27 +128,32 @@ function sheetFace(pts: ReadonlyArray<[number, number]>, outward: boolean): THRE
   return geo;
 }
 
-/** An end plate at x = `side` * half the length: a plate the sheet's end is welded into, its foot on the ground either side of an arch. */
-function endPlate(side: number): THREE.BufferGeometry {
-  const { plateHalf: w, rimY, length } = FEED_TROUGH;
+/** A flat outline in (z, y) as a plate `depth` thick standing across the trough at its end (`side` -1 or 1), its uvs on the texture's muddy ends. */
+function endPiece(outline: ReadonlyArray<[number, number]>, side: number): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(-w, 0);
-  shape.lineTo(-0.13, 0);
-  shape.quadraticCurveTo(-0.11, 0.04, 0, 0.042); // the arch between its feet, under the bottom's round
-  shape.quadraticCurveTo(0.11, 0.04, 0.13, 0);
-  shape.lineTo(w, 0);
-  shape.lineTo(w, rimY + 0.004);
-  shape.lineTo(-w, rimY + 0.004);
+  outline.forEach(([z, y], i) => (i ? shape.lineTo(z, y) : shape.moveTo(z, y)));
   shape.closePath();
   const depth = 0.006;
-  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 5 });
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
   geo.translate(0, 0, -depth / 2);
   geo.rotateY(Math.PI / 2);
-  geo.translate(side * (length / 2 + 0.001), 0, 0);
+  geo.translate(side * (FEED_TROUGH.length / 2 + 0.001), 0, 0);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.04 : 0.96) + pos.getZ(i) * 0.12, pos.getY(i) / 0.6); // the muddy ends of the texture
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.04 : 0.96) + pos.getZ(i) * 0.12, pos.getY(i) / 0.5); // the ends of the texture
   return geo;
+}
+
+/**
+ * An end plate at x = `side` * half the length, as a real trough's: the sheet's end welded into a plate cut to the sheet's outside a centimetre proud of it,
+ * its top straight across under the rim, and two splayed feet from it to the ground.
+ */
+function endPlate(side: number): THREE.BufferGeometry[] {
+  const { halfWidth: hw, rimY } = FEED_TROUGH;
+  const round = troughProfile(-0.01).slice(1, -1); // the bottom's round, a centimetre outside the sheet
+  const plate: Array<[number, number]> = [[-hw, rimY + 0.003], ...round, [hw, rimY + 0.003]];
+  const feet = [-1, 1].map((s) => endPiece([[s * 0.2, 0], [s * 0.12, 0], [s * 0.11, 0.13], [s * 0.175, 0.17]], side)); // up into the plate, which hides their tops
+  return [endPiece(plate, side), ...feet];
 }
 
 /** The rolled rim: a tube round the top, along the sheet's edges and over the end plates, its corners a little rounded. */
@@ -171,7 +176,7 @@ function rim(): THREE.BufferGeometry {
   if (flat.length > 1 && flat[0].distanceTo(flat[flat.length - 1]) < 1e-6) flat.pop();
   const pts = flat.map((q) => new THREE.Vector3(q.x, y, q.y));
   const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-  const geo = new THREE.TubeGeometry(curve, 56, rimR, 5, true);
+  const geo = new THREE.TubeGeometry(curve, 44, rimR, 5, true);
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * 0.05);
   return geo;
@@ -211,8 +216,8 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
   const unitTop: Array<[number, number]> = [];
   const tp = top.getAttribute('position');
   for (let i = 0; i < topCount; i++) unitTop.push([tp.getX(i) * 2 * half, tp.getY(i) * 2]);
-  const pellets: Pellet[] = Array.from({ length: 60 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.006 + random() * 0.004 }));
-  const chip = chippingGeometry().toNonIndexed();
+  const pellets: Pellet[] = Array.from({ length: 48 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.006 + random() * 0.004 }));
+  const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down
   const chipPos = chip.getAttribute('position');
   const chipCount = chipPos.count;
   const geo = mergeGeometries([top, ...pellets.map(() => chip.clone())]);
@@ -231,17 +236,17 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     shown = l;
     const y = bottomY + sheet + 0.004 + l * (feedTop - bottomY - sheet);
     const w = troughWidthAt(y) - 0.003;
-    unitTop.forEach(([x, a], i) => pos.setXYZ(i, x, y + lump(x, a) * Math.min(1, w / 0.1), a * w));
+    unitTop.forEach(([x, a], i) => pos.setXYZ(i, x, y + lump(x, a) * Math.min(1, w / 0.1), -a * w)); // across as -z, so it faces up
     pellets.forEach((p, k) => {
       const cx = p.along;
       const cz = p.across * w;
-      const cy = y + lump(cx, p.across) * Math.min(1, w / 0.1) + p.size * 0.4;
+      const cy = y + lump(cx, -p.across) * Math.min(1, w / 0.1) + p.size * 0.4;
       const c = Math.cos(p.turn);
       const s = Math.sin(p.turn);
       for (let i = 0; i < chipCount; i++) {
-        const vx = chipPos.getX(i) * p.size * 1.6; // a pellet is longer than it is wide
-        const vy = chipPos.getY(i) * p.size * 0.7;
-        const vz = chipPos.getZ(i) * p.size;
+        const vx = chipPos.getX(i) * p.size * 2.2; // a pellet is longer than it is wide
+        const vy = chipPos.getY(i) * p.size * 1.1;
+        const vz = chipPos.getZ(i) * p.size * 1.1;
         pos.setXYZ(topCount + k * chipCount + i, cx + vx * c - vz * s, cy + vy, cz + vx * s + vz * c);
       }
     });
@@ -270,8 +275,8 @@ function feedTrough(random: Random): TroughModel {
   const parts = [
     sheetFace(troughProfile(0), true),
     sheetFace(troughProfile(FEED_TROUGH.sheet), false),
-    endPlate(-1),
-    endPlate(1),
+    ...endPlate(-1),
+    ...endPlate(1),
     rim(),
     ...crossBars(),
   ].map((g) => (g.index ? g.toNonIndexed() : g));
@@ -283,7 +288,7 @@ function feedTrough(random: Random): TroughModel {
   if (!steelGeo) throw new Error('the trough did not merge');
   const steel = new THREE.Mesh(steelGeo, troughMaterial());
   steel.name = 'trough';
-  steel.castShadow = steel.receiveShadow = true;
+  steel.castShadow = true; // its two faces of sheet 4 mm apart shadowed each other in a fine grid (look round 1), so it takes no shadows itself
   group.add(steel);
   const feed = feedLayer(random);
   group.add(feed.mesh);
