@@ -6,10 +6,14 @@ import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { DEFAULT_FUEL_PARAMS, FuelSystem } from '../src/vehicle/fuelSystem.ts';
 import { DEFAULT_TUNE_PARAMS, stockSettings } from '../src/vehicle/tuneUp.ts';
-import { TyreSet } from '../src/vehicle/tyres.ts';
+import { TyreSet, dealTyres, DEFAULT_TYRE_PARAMS } from '../src/vehicle/tyres.ts';
+import { finishJob } from '../src/workshop/benchJobs.ts';
+import { Faults } from '../src/vehicle/faults.ts';
+import { makePristine } from '../src/vehicle/pristine.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { applyIdle, applyTopRpm, pickIdle } from '../src/vehicle/quadVariation.ts';
 import { FOR_SALE } from '../src/farm/classifieds.ts';
-import { dealt } from './helpers/newAndUsed.js';
+import { dealt, secondHand } from './helpers/newAndUsed.js';
 
 // The specifications page (#2123): its figures are read from what the game runs on, so a vehicle as it is built at its stock settings
 // reads in tolerance on every row its page has, at either end of what it can be dealt.
@@ -24,8 +28,18 @@ function built(spec, at) {
   applyIdle(engine, vehicle, pickIdle(spec.idleRange, random));
   applyTopRpm(spec, engine, random);
   const fuel = new FuelSystem({ ...DEFAULT_FUEL_PARAMS, ...spec.fuel });
-  return { engine, vehicle, fuel, tyres: new TyreSet(), settings: stockSettings({ engine }) };
+  return { engine, vehicle, fuel, tyres: fitted(spec), settings: stockSettings({ engine }) };
 }
+
+/** A new set of `spec`'s tyres as the game fits them (vehicle/quad.ts): on its kind's own stock, front and rear (#2183). */
+function fitted(spec, set) {
+  const t = new TyreSet(set);
+  t.useStock(spec.tyrePsi);
+  return t;
+}
+
+/** The band on the page wheel `i`'s reading of `row` goes against: the rear's own where the tyres row gives one (#2183). */
+const bandOf = (row, v, i) => (row.key === 'tyres' && row.rear && !v.tyres.isFrontWheel(i) ? row.rear : row.band);
 
 /** What the game holds for each row's setting on vehicle `v`. */
 const READ = {
@@ -50,7 +64,7 @@ describe('the specifications page against the game', () => {
           const read = READ[row.key];
           expect(read, `${c.id}: no reading for ${row.key}`).toBeTypeOf('function');
           const values = [read(v)].flat();
-          for (const value of values) expect(againstBand(value, row.band, row.unit), `${c.id} ${row.key} at ${value}`).toBe('in tolerance');
+          values.forEach((value, i) => expect(againstBand(value, bandOf(row, v, i), row.unit), `${c.id} ${row.key} at ${value}`).toBe('in tolerance'));
         }
       }
     }
@@ -74,7 +88,7 @@ describe('the specifications page against the game', () => {
         const engine = unit.engine.params;
         const v = { engine, vehicle: unit.quad.params, fuel: unit.quad.fuel, tyres: unit.quad.tyres, settings: stockSettings({ engine }) };
         for (const row of c.pages[0].specs) {
-          for (const value of [READ[row.key](v)].flat()) expect(againstBand(value, row.band, row.unit), `new ${c.id} ${row.key} at ${value}`).toBe('in tolerance');
+          [READ[row.key](v)].flat().forEach((value, i) => expect(againstBand(value, bandOf(row, v, i), row.unit), `new ${c.id} ${row.key} at ${value}`).toBe('in tolerance'));
         }
       }
     }
@@ -94,5 +108,41 @@ describe('the specifications page against the game', () => {
     const farm300 = QUAD_SPECS.find((s) => s.id === 'farm300');
     const tyres = specRows(farm300, { springs: true }, { stockPsi: 5, psiStep: 1 }).find((r) => r.key === 'tyres');
     expect(tyres).toMatchObject({ factory: '5 psi (0.34 bar)', tolerance: '4 to 6 psi', band: [4, 6] });
+  });
+});
+
+// Each kind of vehicle runs its own pressures (#2183): a car's page reads 28 psi front and 30 rear, and nothing sets a tyre to stock outside it.
+describe('each kind\'s own tyre pressures (#2183)', () => {
+  const tyresRow = (spec) => specRows(spec, { springs: false }).find((r) => r.key === 'tyres');
+
+  it('a car\'s page reads 28 psi front and 30 rear, with their bar and a click either way', () => {
+    for (const spec of [TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC]) {
+      expect(tyresRow(spec), spec.id).toMatchObject({
+        what: 'Tyres', factory: '28 psi (1.93 bar) front, 30 psi (2.07 bar) rear', tolerance: '26 to 30 psi front, 28 to 32 psi rear', band: [26, 30], rear: [28, 32],
+      });
+    }
+    expect(tyresRow(HARTLEY_SPEC)).toMatchObject({ factory: '20 psi (1.38 bar) front, 14 psi (0.97 bar) rear', tolerance: '18 to 22 psi front, 12 to 16 psi rear' });
+    expect(tyresRow(QUAD_SPECS[0])).toMatchObject({ what: 'Tyres, front and rear', factory: '4 psi (0.28 bar)', tolerance: '3.5 to 4.5 psi' });
+  });
+
+  it('no vehicle is dealt, set to stock or made brand new at a pressure outside its own page\'s tolerance', () => {
+    const still = { ...DEFAULT_TYRE_PARAMS, startBias: 0, startSpread: 0, oddOneChance: 0 }; // the deal with nothing off: what it is dealt round
+    const check = (c, t, how) => {
+      const row = c.pages[0].specs.find((r) => r.key === 'tyres');
+      t.psi.forEach((psi, i) => expect(againstBand(psi, t.isFrontWheel(i) === false && row.rear ? row.rear : row.band, 'psi'), `${c.id} ${how} wheel ${i} at ${psi}`).toBe('in tolerance'));
+    };
+    for (const c of chapters) {
+      const spec = SPECS.find((s) => s.id === c.id);
+      check(c, fitted(spec, dealTyres(createRandom(5), DEFAULT_TUNE_PARAMS.stockPsi, still)), 'dealt');
+      const t = fitted(spec, dealTyres(createRandom(6), DEFAULT_TUNE_PARAMS.stockPsi));
+      t.level(stockSettings({ engine: DEFAULT_ENGINE_PARAMS }).tyres); // the toolbox's back to stock
+      check(c, t, 'back to stock');
+      const bench = fitted(spec, dealTyres(createRandom(7), DEFAULT_TUNE_PARAMS.stockPsi));
+      finishJob({ kind: 'newTyres', tyres: { axle: 'rear' } }, { engine: { params: {} }, faults: new Faults(undefined, stream(1, 'test')), tyres: bench });
+      check(c, bench, 'new tyres at the bench');
+      const unit = secondHand(spec);
+      makePristine(unit, undefined);
+      check(c, unit.quad.tyres, 'brand new');
+    }
   });
 });

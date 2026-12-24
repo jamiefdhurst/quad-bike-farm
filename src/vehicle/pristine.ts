@@ -70,7 +70,7 @@ export function makePristine(unit: PristineUnit, quirkParams: QuirkParams | unde
   if (q.tyres) {
     const fresh = newTyres(q.tyres.tune?.stockPsi ?? 4);
     const brand = q.tyres.brand.front; // whatever it was dealt, on all four
-    q.tyres.psi = fresh.psi;
+    q.tyres.toStock(); // each wheel at its own, front and rear (#2183)
     q.tyres.brand = { front: brand, rear: brand };
     q.tyres.tread = fresh.tread;
   }

@@ -735,16 +735,18 @@ export function clutchSlipUnderPower(wear: number, throttle: number, p: FaultPar
  * stands, a cold morning puts a ceiling under stock on all four, and the odd tyre sits lower. Pressures are floats here; they only round when pumped.
  */
 export function applyTyreFaults(
-  tyres: { tune: { stockPsi: number }; realWheels: { i: number }[]; psi: number[]; P: { ventMinPsi: number } },
+  tyres: { tune: { stockPsi: number }; realWheels: { i: number }[]; psi: number[]; P: { ventMinPsi: number }; stockOf?(i: number): number; scale?(i: number): number },
   faults: Faults, dt: number,
 ): void {
-  const stock = tyres.tune.stockPsi;
   const bleed = faults.tyreBleed * dt;
   for (const w of tyres.realWheels) {
-    let psi = tyres.psi[w.i] - bleed;
-    if (w.i === faults.wheelOf.valveCore) psi -= faults.coreBleed * dt;
-    if (faults.coldDrop > 0) psi = Math.min(psi, stock - faults.coldDrop);
-    if (faults.unevenDrop > 0 && w.i === faults.wheelOf.tyreUneven) psi = Math.min(psi, stock - faults.unevenDrop);
-    tyres.psi[w.i] = Math.max(tyres.P.ventMinPsi, psi);
+    // Each figure is in psi of a quad's tyre: another kind's loses the same share of its own stock (tyres.ts scale, #2183).
+    const s = tyres.scale ? tyres.scale(w.i) : 1;
+    const stock = tyres.stockOf ? tyres.stockOf(w.i) : tyres.tune.stockPsi;
+    let psi = tyres.psi[w.i] - bleed * s;
+    if (w.i === faults.wheelOf.valveCore) psi -= faults.coreBleed * dt * s;
+    if (faults.coldDrop > 0) psi = Math.min(psi, stock - faults.coldDrop * s);
+    if (faults.unevenDrop > 0 && w.i === faults.wheelOf.tyreUneven) psi = Math.min(psi, stock - faults.unevenDrop * s);
+    tyres.psi[w.i] = Math.max(tyres.P.ventMinPsi * s, psi);
   }
 }

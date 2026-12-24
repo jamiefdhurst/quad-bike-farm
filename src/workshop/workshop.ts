@@ -50,8 +50,15 @@ export type TuneParams = typeof DEFAULT_TUNE_PARAMS;
 interface WorkshopTyres {
   psi: number[];
   meanPsi: number;
+  meanOffset: number; // over its own stock on average, as a quad's psi (#2183)
+  kindPsi: object | null; // its kind's own stock, or null on a quad
   realWheels: { i: number }[];
   P: { maxPsi: number, ventMinPsi: number, pumpStep: number };
+  band(i: number): [number, number];
+  stroke(i: number): number;
+  maxOf(i: number): number;
+  ventMinOf(i: number): number;
+  stockText(): string;
   gauge(tyre: number | undefined, puncture: number): string;
   reading(tyre: number | undefined, puncture: number): number[];
   treadText(): string;
@@ -155,7 +162,7 @@ interface TuneRow {
   name: string;
   explain: string;
   value(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
-  stock(st: TuneSettings, stock: TuneStock): string;
+  stock(st: TuneSettings, stock: TuneStock, unit?: WorkshopUnit): string;
   effect(s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string;
   /** How it stands against the manual's specifications (specSheet.ts, #2123), for the engine's own model's spec: "in tolerance", or how far out. */
   againstSpec?(s: TuneSettings, spec: { idleRange?: readonly number[] }): string;
@@ -285,9 +292,9 @@ export const ROWS: TuneRow[] = [
       'Softer tyres grip better in mud and on slopes but squash and bounce about. Harder ones roll easier and feel sharper on the track, but slide about in the wet.',
     // The gauge reads each wheel. The setting levels all four to one pressure, so the readings change as you adjust.
     value: (s, P, unit) => unit.quad.tyres.gauge(unit.quad.faults.tyre, unit.quad.faults.started.puncture ? unit.quad.faults.levels.puncture : 0),
-    stock: (st) => `all ${st.tyres.toFixed(1)} psi`,
+    stock: (st, stock, unit) => (unit?.quad.tyres.kindPsi ? unit.quad.tyres.stockText() : `all ${st.tyres.toFixed(1)} psi`), // a car's front and rear (#2183)
     effect: (s: TuneSettings, P: TuneParams, unit: WorkshopUnit): string => {
-      const grip = -P.psiGrip * (unit.quad.tyres.meanPsi - P.stockPsi);
+      const grip = -P.psiGrip * unit.quad.tyres.meanOffset;
       return Math.abs(grip) < 0.005 ? 'about as it should be' : `average grip ${pct(grip)}, ${grip > 0 ? 'bouncier' : 'firmer'}`;
     },
   },
@@ -857,13 +864,13 @@ export class Workshop {
       const t = q.tyres;
       const i = this.wheelIndex(unit, wheel ?? 'fl');
       if (i < 0) return '';
-      return `${pressureSaid(this.psiSaid(unit)[i], t.tune)}; tread ${t.treadText()}`;
+      return `${pressureSaid(this.psiSaid(unit)[i], t.band(i))}; tread ${t.treadText()}`;
     }
     if (job.row) {
       const row = needs(ROWS.find((r) => r.key === job.row), `the ${job.row} row`);
       const { settings, stock } = this.entryFor(unit);
       const st = stockSettings(stock, this.params);
-      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock)}: ${row.effect(settings, this.params, unit)}${this.specSaid(row, settings, unit)}`;
+      return `${row.value(settings, this.params, unit)}, stock ${row.stock(st, stock, unit)}: ${row.effect(settings, this.params, unit)}${this.specSaid(row, settings, unit)}`;
     }
     if (job.id === 'service' || job.id === 'plugChange' || job.id === 'strip') {
       if (e.seized) return 'seized solid: it needs its top end rebuilt at the bench';
@@ -1061,9 +1068,9 @@ export class Workshop {
       const t = unit.quad.tyres;
       const i = this.wheelIndex(unit, step);
       if (i < 0) return 'end';
-      if (way.dir > 0 && t.psi[i] >= t.P.maxPsi - 1e-6) return 'stop'; // blown up past what it is rated for, held on
-      if (way.dir < 0 && t.psi[i] <= t.P.ventMinPsi + 1e-6) return 'end';
-      t.pump(i, way.dir * t.P.pumpStep);
+      if (way.dir > 0 && t.psi[i] >= t.maxOf(i) - 1e-6) return 'stop'; // blown up past what it is rated for, held on
+      if (way.dir < 0 && t.psi[i] <= t.ventMinOf(i) + 1e-6) return 'end';
+      t.pump(i, way.dir * t.stroke(i)); // a stroke is the same share of its own stock on every kind (#2183)
       unit.quad.physics.applyParams();
       q.tyresByHand = true; // back to stock levels them again
       return 'moved';
@@ -1087,7 +1094,7 @@ export class Workshop {
   tuneReading(unit: WorkshopUnit, key: string | undefined, step?: string): string {
     if (key === 'tyres') {
       const i = this.wheelIndex(unit, String(step));
-      return i < 0 ? '' : `The gauge: ${pressureSaid(this.psiSaid(unit)[i], unit.quad.tyres.tune)}`;
+      return i < 0 ? '' : `The gauge: ${pressureSaid(this.psiSaid(unit)[i], unit.quad.tyres.band(i))}`;
     }
     const row = ROWS.find((r) => r.key === key);
     const q = this.entryFor(unit);

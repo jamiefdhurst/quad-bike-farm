@@ -890,7 +890,7 @@ export function finishJob(job: FinishedJob, target: JobTarget, P: BenchParams = 
   }
   if (job.kind === 'tyre') {
     faults.fix('puncture');
-    target.tyres?.level(target.tyres.tune.stockPsi); // pumped up to the pressure it should be
+    target.tyres?.level(target.tyres.tune.stockPsi); // pumped up to the pressure it should be: on the quads' scale, each wheel's own (#2183)
     if (botched) faults.leave('puncture', P.botchedLevel);
     return botched ? 'Wheel is back on, but the tyre is not holding' : 'Tyre patched, pumped and holding';
   }

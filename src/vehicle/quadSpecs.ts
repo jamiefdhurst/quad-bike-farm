@@ -28,6 +28,18 @@ import { sayName, fullName } from './names.ts';
 import { HORNET_WHEELS } from './hornetBody.ts';
 import { RACER_WHEELS } from './racerBody.ts';
 
+/**
+ * Each kind's stock tyre pressures in psi, front and rear (#2183), which a spec that isn't a quad's names as its `tyrePsi`. A quad's is the
+ * toolbox's one `stockPsi` (tuneUp.ts), 4 all round, the Tune tab's figure for them. The kind is the workshop manual's (VEHICLE_BOOKS).
+ */
+export const TYRE_PSI = {
+  bike: { front: 22, rear: 26 },
+  mower: { front: 10, rear: 14 },
+  tractor: { front: 20, rear: 14 }, // a big rear on a small front: the rears carry the weight on a wide, soft carcass
+  utv: { front: 15, rear: 18 },
+  car: { front: 28, rear: 30 },
+} as const;
+
 export const QUAD_SPECS = [
   {
     // Kestrel-style farm quad: soft, steady, low warm idle. The original tuning.
@@ -578,6 +590,7 @@ export const EXTRA_SPECS = [
     id: 'tz65',
     stockBhp: 6, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+    tyrePsi: TYRE_PSI.bike, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
     bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     miniMoto: true,
@@ -877,6 +890,7 @@ export const EXTRA_SPECS = [
     id: 'shepherd',
     stockBhp: 13, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has; a 21 inch tyre of its own is a later idea
+    tyrePsi: TYRE_PSI.bike, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
     bodyWear: 0.45, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
     farmBike: true,
@@ -980,6 +994,7 @@ export const EXTRA_SPECS = [
     id: 'clipper',
     stockBhp: 8, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has
+    tyrePsi: TYRE_PSI.mower, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
     bodyWear: 0.55, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     mower: true,
     barLights: 'switch', // a plain on / off rocker (P: off, on; lightSwitch.js), starting off
@@ -1083,6 +1098,7 @@ export const EXTRA_SPECS = [
 export const HARTLEY_SPEC = {
   id: 'hartley',
   tyreSize: 'tractor', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.tractor, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.0, z: 1.37 }, // where its steam leaves, in the model's own space: just behind the grille, under the nose's top (#916)
   steadyLights: true, // a battery runs its lights
@@ -1230,6 +1246,7 @@ export const YAK_SPEC = {
   id: 'yak',
   wipers: ['slow'], // the windscreen wipers' speeds after off (wipers.js): one speed, on or off
   tyreSize: 'utv', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.utv, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.3, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 0.78, z: 1.36 }, // where its steam leaves, in the model's own space: just behind the mesh grille, under the hood's front edge (#916)
   label: sayName('yak'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -1385,6 +1402,7 @@ export const TOR_SPEC = {
   id: 'tor',
   wipers: ['slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a two-speed toggle on the dash
   tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.08, z: 1.58 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('tor'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -1536,6 +1554,7 @@ export const CRAG_SPEC = {
   id: 'crag',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 1.04, z: 1.67 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('crag'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -1715,6 +1734,7 @@ export const FINCH_SPEC = {
   id: 'finch',
   wipers: ['slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk with two speeds
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.2, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts): a careful owner's car
   radiatorAt: { x: 0, y: 0.62, z: 1.77 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('finch'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -1800,6 +1820,7 @@ export const GRIFFIN_SPEC = {
   id: 'griffin',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.35, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   radiatorAt: { x: 0, y: 0.66, z: 1.85 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('griffin'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -1896,6 +1917,7 @@ export const VAUCLAIR_SPEC = {
   id: 'vauclair',
   wipers: ['int', 'slow', 'fast'], // the windscreen wipers' speeds after off (wipers.js): a stalk: intermittent, slow and fast
   tyreSize: 'car', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
+  tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.12, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts): an everyday old car (0.3 and 0.2 read as rusty on silver)
   radiatorAt: { x: 0, y: 0.66, z: 1.92 }, // where its steam leaves, in the model's own space: just behind the grille, under the bonnet's front edge (#916)
   label: sayName('vauclair'), // what the girls and the toasts call it (vehicle/names.ts)
@@ -2011,6 +2033,7 @@ export const VAUCLAIR_SPEC = {
 export const PLOVER_SPEC = {
   id: 'plover',
   tyreSize: 'kid', // which tyres the barn stocks for it (tyres.js TYRE_SIZES): the nearest it has; a 19 inch tyre of its own is a later idea
+  tyrePsi: TYRE_PSI.bike, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.8, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
   chainDrive: true, // a drive chain that stretches, wants oil and can jump the sprocket (faults.js)
   classicBike: true,

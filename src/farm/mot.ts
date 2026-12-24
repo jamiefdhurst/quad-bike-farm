@@ -51,7 +51,7 @@ export interface MotUnit {
     faults: { started?: Partial<Record<string, unknown>>, levels?: Partial<Record<string, number>> };
     motWear?: { capture(): MotCondition['wear'] } | null;
     brakes?: { binding?: boolean, heat?: number, wet?: number } | null;
-    tyres?: { tread?: { front?: number, rear?: number }, psi: number[] } | null;
+    tyres?: { tread?: { front?: number, rear?: number }, psi: number[], onQuadScale?(i: number): number } | null;
   };
   engine: { coolantLeak?: number, silencerBlown?: number };
 }
@@ -163,7 +163,7 @@ export function readCondition(unit: MotUnit): MotCondition {
     brakes: { binding: !!q.brakes?.binding, heat: q.brakes?.heat ?? 0, wet: q.brakes?.wet ?? 0 },
     faults,
     tread: { front: q.tyres?.tread?.front ?? 1, rear: q.tyres?.tread?.rear ?? 1 },
-    psi: q.tyres ? [...q.tyres.psi] : [],
+    psi: q.tyres ? q.tyres.psi.map((v, i) => q.tyres?.onQuadScale?.(i) ?? v) : [], // a car's as the same share of a quad's, as psiMin is one's (#2183)
     coolantLeak: e.coolantLeak ?? 0,
     silencerBlown: e.silencerBlown ?? 0,
   };

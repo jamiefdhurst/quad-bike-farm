@@ -41,7 +41,7 @@ import { Indicators, INDICATOR_PARAMS } from './indicators.ts';
 import { Wipers } from './wipers.ts';
 import { poseWipers, poseWiperStalk } from './wiperModel.ts';
 import { SeatBelts, BELT_SEATS, beltLampMode, beltLampLit } from './seatBelts.ts';
-import { TyreSet } from './tyres.ts';
+import { TyreSet, type TyrePsi } from './tyres.ts';
 import { wearLook, wornTyre } from './detail/tread.ts';
 import { frostTexture } from './frostTexture.ts';
 import { frostAfter, frostedColour, DEFAULT_FROST_PARAMS } from './seatFrost.ts';
@@ -328,6 +328,8 @@ export interface QuadOpts extends QuadLookOpts {
   /** true: the pod's off / dipped / main beam; 'switch': a plain on / off switch (a string, as the specs give it). */
   barLights?: boolean | string;
   driverStand?: { x: number; z: number } | null;
+  /** Its kind's stock tyre pressures, front and rear (quadSpecs.ts TYRE_PSI); none on a quad, which runs on the toolbox's (#2183). */
+  tyrePsi?: TyrePsi | null;
   benchStand?: { x: number; z: number } | null;
   chainDrive?: boolean;
   strengthSpec?: StrengthSpec | null;
@@ -473,6 +475,7 @@ export class Quad {
   declare seatBase: { color: number; roughness: number } | null;
   declare shownFrost: number;
   declare tyres: TyreSet;
+  declare tyrePsi: TyrePsi | null;
   declare riderLean: RiderLean | null;
   declare bike: BikeLean | null;
   declare manual: boolean;
@@ -564,7 +567,7 @@ export class Quad {
     layout = QUAD_LAYOUT, groundOffset = GROUND_OFFSET, gearbox = null, tractor = false, proxy = null, wheelShake = 0.6, noHeadlight = false, steadyLights = false,
     decay = null, reverseStyle = 'knee', chokeStyle = 'thumb', tapStyle = 'left', controlsParams = DEFAULT_CONTROLS_PARAMS, drive = null, wipers = null,
     handLever = false, crank = false, landRover = false, utv = false, car = false, lightSwitch = false, barLights = false, driverStand = null, benchStand = null,
-    chainDrive = false, strengthSpec = null, liftSeat = false, look = null, luck,
+    chainDrive = false, strengthSpec = null, liftSeat = false, look = null, luck, tyrePsi = null,
   }: QuadOpts) {
     this.luck = luck;
     this.strengthSpec = strengthSpec;
@@ -758,6 +761,8 @@ export class Quad {
     this.riderLean = this.model.userData.riderLean ? new RiderLean(DEFAULT_RIDER_LEAN_PARAMS) : null; // the three-wheeler's rider leaning in (riderLean.js)
     this.bike = this.model.userData.bike ? new BikeLean(DEFAULT_BIKE_PARAMS) : null; // a two-wheeler's balance and lean (bikeLean.js)
     this.tyres.useLayout(layout.wheels);
+    this.tyrePsi = tyrePsi; // every set dealt it is put on these (TyreSet.useStock)
+    this.tyres.useStock(tyrePsi);
     this.physics.applyParams();
     // The tractor has a clutch pedal and a gearbox rather than a CVT; everything reads the same drivetrain fields.
     this.manual = !!gearbox; // a clutch and gearbox: the tractor and the manual quads

@@ -29,10 +29,13 @@ const FAULT_FINDING: Record<string, string> = { belt: 'walkBelt', cable: 'walkCa
 
 /** What she reads of a quad going round it: its tyres, its faults and the pressure its tyres should be. */
 export interface QuadCondition {
-  tyres: { psi: number[], wheels?: { i: number }[] | null },
+  tyres: { psi: number[], wheels?: { i: number }[] | null, onQuadScale?(i: number): number }, // a car's read as the same share of a quad's (#2183)
   faults: { started: Record<string, boolean | undefined>, levels: Record<string, number> },
   stockPsi?: number,
 }
+
+/** Wheel `i`'s pressure as she feels it: the same share of a quad's stock as it is of its own, so a car's 21 psi is soft as a quad's 3 is (#2183). */
+export const quadPsi = (tyres: QuadCondition['tyres'], i: number): number => (tyres.onQuadScale ? tyres.onQuadScale(i) : tyres.psi[i]);
 
 /**
  * What a walk-round finds on this quad, most important first.
@@ -46,7 +49,7 @@ export function walkRound({ tyres, faults, stockPsi = 4, random }: QuadCondition
   if (punctured && random() < P.tyreFindChance) found.push('walkPuncture');
   else if (!punctured) {
     const wheels = tyres.wheels ? tyres.wheels.map((w) => w.i) : tyres.psi.map((_, i) => i);
-    const soft = wheels.some((i) => tyres.psi[i] <= stockPsi - P.softPsi);
+    const soft = wheels.some((i) => quadPsi(tyres, i) <= stockPsi - P.softPsi);
     if (soft && random() < P.tyreFindChance) found.push('walkSoftTyre');
   }
   for (const kind of ['belt', 'cable', 'carb']) {

@@ -130,6 +130,7 @@ export function addLateQuad(game: DeliveryGame, spawn: DealSpawn, spec: DealSpec
   new VehicleDeal(game).applyHistory(unit, random, pickFaultChance(random));
   unit.quad.tyres = new TyreSet(dealTyres(random, 4, game.tyreParams), game.tyreParams);
   unit.quad.tyres.useLayout(unit.quad.layout.wheels);
+  unit.quad.tyres.useStock(unit.quad.tyrePsi); // a bike's or a mower's own pressures (#2183)
   unit.quad.brakes = new BrakeState(game.brakeParams, random);
   unit.quad.brakes.setBinding(random() < game.brakeParams.bindChance);
   unit.quad.iceCable = new FrozenCable(game.frozenCableParams, random);

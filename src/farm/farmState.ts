@@ -58,7 +58,7 @@ interface KeptQuad {
   filter?: { clog: number } | null;
   fuel: KeptFuel;
   faults: KeptFaults;
-  tyres?: { psi: number[], brand: object, tread: object } | null;
+  tyres?: { psi: number[], brand: object, tread: object, savedPsi?(): number[], restorePsi?(saved: number[]): void } | null; // vehicle/tyres.ts TyreSet
   sump?: { level: number } | null;
   spotlamps?: (Keeps & { fitted?: boolean }) | null;
   snorkel?: (Keeps & { fitted?: boolean }) | null;
@@ -145,7 +145,7 @@ export function captureVehicle(unit: KeptUnit, extra: UnitExtra = {}): SavedVehi
     filter: q.filter?.clog ?? 0,
     fuel: { litres: q.fuel.litres, tap: q.fuel.tap, ...Object.fromEntries(FUEL_KEPT.map((k) => [k, Reflect.get(q.fuel, k) ?? 0])) },
     faults: { tyre: q.faults.tyre, rodWheel: q.faults.rodWheel, rimWheel: q.faults.rimWheel, plasticPiece: q.faults.plasticPiece, ...Object.fromEntries(FAULT_FIELDS.map((k) => [k, { ...q.faults[k] }])) },
-    tyres: q.tyres ? { psi: [...q.tyres.psi], brand: { ...q.tyres.brand }, tread: { ...q.tyres.tread } } : null,
+    tyres: q.tyres ? { psi: q.tyres.savedPsi?.() ?? [...q.tyres.psi], brand: { ...q.tyres.brand }, tread: { ...q.tyres.tread } } : null, // on the quads' scale, 4 its stock (#2183)
     sump: q.sump ? q.sump.level : null,
     spotlamps: q.spotlamps?.fitted ? q.spotlamps.capture() : null,
     snorkel: q.snorkel?.fitted ? q.snorkel.capture() : null,
@@ -256,7 +256,10 @@ export function restoreVehicle(unit: KeptUnit, s: SavedVehicle | null | undefine
     q.faults.dropUnfit?.(); // a save from before #258 can carry a fault in a part it hasn't got (a belt on a geared quad)
   }
   if (s.tyres && q.tyres) {
-    if (Array.isArray(s.tyres.psi) && s.tyres.psi.length === q.tyres.psi.length && s.tyres.psi.every(num)) q.tyres.psi = [...s.tyres.psi];
+    if (Array.isArray(s.tyres.psi) && s.tyres.psi.length === q.tyres.psi.length && s.tyres.psi.every(num)) {
+      if (q.tyres.restorePsi) q.tyres.restorePsi(s.tyres.psi); // each at the share of its own stock it was saved at (#2183)
+      else q.tyres.psi = [...s.tyres.psi];
+    }
     if (s.tyres.brand) Object.assign(q.tyres.brand, s.tyres.brand);
     if (s.tyres.tread) Object.assign(q.tyres.tread, s.tyres.tread);
   }

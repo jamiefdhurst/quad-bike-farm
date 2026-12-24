@@ -164,7 +164,7 @@ export interface JobTyres {
   worstAxle: 'front' | 'rear'; // the more worn end (vehicle/tyres.ts)
   axleWheels(axle: string): { i: number }[]; // its wheels, each with its index
   topUp(wheel: number): void;
-  level(psi: number): void;
+  level(psi: number): void; // on the quads' scale: 4 is every wheel at its own stock (vehicle/tyres.ts, #2183)
   replace(axle: 'front' | 'rear'): void;
 }
 

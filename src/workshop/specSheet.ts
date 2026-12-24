@@ -9,6 +9,7 @@ import { DEFAULT_VEHICLE_PARAMS } from '../vehicle/vehicleParams.ts';
 import { DEFAULT_FUEL_PARAMS, DIESEL_CLEAN } from '../vehicle/fuelSystem.ts';
 import { DEFAULT_TUNE_PARAMS } from '../vehicle/tuneUp.ts';
 import { CLUTCH_MARGIN_RPM } from '../vehicle/quadVariation.ts';
+import { tyreFigures, type TyrePsi } from '../vehicle/tyres.ts';
 
 /** A vehicle's spec (vehicle/quadSpecs.ts), as the page reads it: its dealt ranges and its own params over the defaults. */
 export interface SheetSpec {
@@ -19,6 +20,7 @@ export interface SheetSpec {
   engine?: object;
   vehicle?: object;
   fuel?: object;
+  tyrePsi?: TyrePsi; // its kind's own stock pressures, front and rear; none on a quad (#2183)
 }
 
 /** The toolbox's tunables the page reads (vehicle/tuneUp.ts): the tyres' stock pressure and the setting's click. */
@@ -37,6 +39,7 @@ export interface SpecRow {
   factory: string;
   tolerance: string;
   band: [number, number];
+  rear?: [number, number]; // the tyres row's rear band, where its kind's rears run another pressure (#2183); `band` is then the front's
   unit: SheetUnit;
 }
 
@@ -105,9 +108,9 @@ export function againstBand(value: number, band: readonly number[], unit: SheetU
   return `${AMOUNT[unit](unit === 'psi' ? Math.round(off * 10) / 10 : off)} ${v > hi ? 'high' : 'low'}`;
 }
 
-/** A tyre's gauge: its pressure and how it stands against the page's band. */
-export function pressureSaid(psi: number, P: SheetTune): string {
-  return `${psi.toFixed(1)} psi, ${againstBand(psi, pressureBand(P), 'psi')}`;
+/** A tyre's gauge: its pressure and how it stands against its wheel's band on the page (TyreSet.band), or a quad's from the tunables. */
+export function pressureSaid(psi: number, band: SheetTune | readonly [number, number]): string {
+  return `${psi.toFixed(1)} psi, ${againstBand(psi, 'stockPsi' in band ? pressureBand(band) : band, 'psi')}`;
 }
 
 /** Whether a vehicle of this spec has springs to swap for its clutch (the manual's facts: a manual clutch, or a CVT's drive pulley). */
@@ -147,10 +150,24 @@ export function specRows(spec: SheetSpec, { springs }: SheetOptions, tune: Sheet
     const own = springs ? 'the springs it came with' : 'as it came';
     rows.push({ key: 'clutch', what: 'Clutch bites at', factory: rpmText(middle(clutch, 10)), tolerance: clutch[0] === clutch[1] ? own : bandText(clutch, 'rpm'), band: clutch, unit: 'rpm' });
   }
-  const psi = tune.stockPsi;
-  rows.push({ key: 'tyres', what: 'Tyres, front and rear', factory: `${psiText(psi)} psi (${(psi * BAR_PER_PSI).toFixed(2)} bar)`, tolerance: bandText(pressureBand(tune), 'psi'), band: pressureBand(tune), unit: 'psi' });
+  rows.push(tyresRow(spec, tune));
   rows.push(fuelRow(e, fuel));
   return rows;
+}
+
+/**
+ * The tyres' row (#2183): a quad's one pressure all round, or its kind's front and rear, each with its bar and a click either way. The
+ * band is the front's and `rear` the rear's; the yard reads each wheel against its own (TyreSet.band).
+ */
+function tyresRow(spec: SheetSpec, tune: SheetTune): SpecRow {
+  const f = tyreFigures(spec.tyrePsi, tune);
+  const said = (psi: number): string => `${psiText(psi)} psi (${(psi * BAR_PER_PSI).toFixed(2)} bar)`;
+  const band = (psi: number): [number, number] => [psi - f.click, psi + f.click];
+  if (!spec.tyrePsi) return { key: 'tyres', what: 'Tyres, front and rear', factory: said(f.front), tolerance: bandText(pressureBand(tune), 'psi'), band: pressureBand(tune), unit: 'psi' };
+  return {
+    key: 'tyres', what: 'Tyres', factory: `${said(f.front)} front, ${said(f.rear)} rear`,
+    tolerance: `${bandText(band(f.front), 'psi')} front, ${bandText(band(f.rear), 'psi')} rear`, band: band(f.front), rear: band(f.rear), unit: 'psi',
+  };
 }
 
 /** The fuel it runs on, and what the game holds right in its tank: a two-stroke's oil, none in a four-stroke's, no petrol in a diesel's. */

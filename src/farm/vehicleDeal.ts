@@ -22,7 +22,7 @@ import { pickReading, pickRelatedReading, DEFAULT_BULB_CHECK_PARAMS, BULB_CHECK_
 import { pickHistory, pickFaultChance, type QuadHistory, DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES } from '../vehicle/history.ts';
 import { PodRack } from '../vehicle/pods.ts';
 import { buildPod } from '../vehicle/dashPod.ts';
-import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet } from '../vehicle/tyres.ts';
+import { DEFAULT_TYRE_PARAMS, TYRE_PARAM_RANGES, dealTyres, TyreSet, type TyrePsi } from '../vehicle/tyres.ts';
 import { DEFAULT_FUEL_WATER_PARAMS, FUEL_WATER_RANGES } from '../vehicle/fuelWater.ts';
 import { DEFAULT_BRAKE_PARAMS, BRAKE_PARAM_RANGES, BrakeState } from '../vehicle/brakeState.ts';
 import { DEFAULT_CARB_ICE_PARAMS, CARB_ICE_PARAM_RANGES } from '../vehicle/carbIcing.ts';
@@ -156,6 +156,7 @@ interface DealEngine {
 /** A quad as the deal reads it, and as a tractor's tow chain pulls it (items/chain.ts). */
 interface DealQuad extends TowedQuad {
   params: typeof DEFAULT_VEHICLE_PARAMS;
+  tyrePsi: TyrePsi | null; // its kind's own tyre pressures, none on a quad (#2183)
   engine: DealEngine;
   model: Quad['model'];
   bodyRoot: { add(o: unknown): void };
@@ -408,6 +409,7 @@ export class VehicleDeal {
     for (const unit of g.units) {
       const tyres = new TyreSet(dealTyres(tyreRandom, 4, tyreParams), tyreParams);
       tyres.useLayout(unit.quad.layout.wheels);
+      tyres.useStock(unit.quad.tyrePsi); // dealt on the quads' scale, put on its kind's own (#2183)
       unit.quad.tyres = tyres;
     }
     // Every quad starts parked properly, with its brake on; after that it's down to whoever gets off one (vehicle/handbrake.ts).
@@ -621,6 +623,7 @@ export class VehicleDeal {
     unit.engine.wear = P.wear[0] + (P.wear[1] - P.wear[0]) * random();
     const tyres = new TyreSet(dealTyres(random, 4, g.tyreParams), g.tyreParams);
     tyres.useLayout(unit.quad.layout.wheels);
+    tyres.useStock(unit.quad.tyrePsi);
     unit.quad.tyres = tyres;
     unit.quad.parkBrake = true;
     unit.quad.seatFrost = 0;

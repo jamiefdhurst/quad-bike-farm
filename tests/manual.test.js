@@ -247,3 +247,19 @@ describe('the steps on the card', () => {
     expect(() => writeGuide({ setItem: () => { throw new Error('blocked'); } }, false)).not.toThrow();
   });
 });
+
+// Each kind of vehicle runs its own pressures (#2183): a car's job pages print its 28 psi front and 30 rear, and no other figure.
+describe('a car\'s tyre pressures in the book (#2183)', () => {
+  it('prints 28 psi front and 30 rear with their bar on every job page with a tyre pressure, and no other figure', () => {
+    for (const spec of [TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC]) {
+      const chapter = bookChapters([spec])[0];
+      const pages = chapter.pages.slice(1).filter((p) => p.figures.some(([what]) => what === 'Tyre pressure'));
+      expect(pages.length, spec.id).toBeGreaterThan(5);
+      for (const p of pages) {
+        expect(p.figures.find(([what]) => what === 'Tyre pressure')?.[1], `${spec.id} ${p.kind}`).toBe('28 psi (1.93 bar) front, 30 psi (2.07 bar) rear');
+        // Any other figure in psi is the bead's seating pressure, which is not a pressure to run at.
+        for (const [what, value] of p.figures) if (/\bpsi\b/.test(String(value)) && what !== 'Tyre pressure') expect(what, `${spec.id} ${p.kind}`).toBe('To seat the bead, most');
+      }
+    }
+  });
+});

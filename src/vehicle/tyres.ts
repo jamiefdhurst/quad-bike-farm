@@ -24,7 +24,8 @@ const AXLES: Axle[] = ['front', 'rear'];
 /** A set of tyres as dealt or saved: pressure per wheel, brand and tread per axle. */
 export interface TyreSetData { psi: number[]; brand: Record<Axle, string>; tread: Record<Axle, number> }
 
-/** The toolbox's tyre tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab. */
+/** The toolbox's tyre tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab. Every figure is a quad's, read by
+ *  another kind as a share of its own stock (#2183). */
 export interface TyreTune { stockPsi: number; psiStep: number; psiGrip: number; psiMudGrip: number; psiRolling: number; psiStiffness: number }
 
 /** A real wheel: its physics index, its gauge name and whether it is at the front. */
@@ -120,6 +121,33 @@ export const TYRE_PARAM_RANGES = {
   replaceBelow: [0, 1, 0.05],
 };
 
+/** A kind's stock pressures in psi, front and rear (quadSpecs.ts TYRE_PSI); a quad has none of its own and runs on the toolbox's `stockPsi`. */
+export interface TyrePsi { readonly front: number; readonly rear: number }
+
+/** The scale every kind's pressures are saved on (farm/farmState.ts): 4 is its stock, as a quad's is, so a save means what it always has (#2183). */
+export const SAVED_STOCK_PSI = 4;
+
+/** What a kind's gauge reads to and what a click of its setting is: its stock front and rear, and both in psi (tyreFigures). */
+export interface TyreFigures { front: number; rear: number; gauge: number; click: number }
+
+const GAUGE_STEPS = [0.1, 0.5, 1];
+const CLICK_STEPS = [0.1, 0.2, 0.5, 1, 2, 5];
+const niceDown = (v: number, steps: number[]): number => steps.reduce((best, s) => (s <= v + 1e-9 ? s : best), steps[0]);
+/** `v` to the nearest `step` of a gauge, with no float left over: a tractor's 14 reads 14, not 14.000000000000002. */
+const onGauge = (v: number, step: number): number => (step >= 1 ? Math.round(v / step) * step : Math.round(v / step) / Math.round(1 / step));
+
+/**
+ * A kind's figures (#2183): its stock front and rear, what its gauge reads to, and the click of the toolbox's setting, which is its
+ * tolerance either way. A quad's are the toolbox's own; another kind's are the quads' scaled to its mean stock and rounded down to a figure
+ * a gauge shows, so a car's gauge reads to half a psi and its click is 2 psi, not the 3.5 the quads' half a psi would scale to.
+ */
+export function tyreFigures(kind: TyrePsi | null | undefined, tune: { stockPsi: number; psiStep: number }): TyreFigures {
+  if (!kind) return { front: tune.stockPsi, rear: tune.stockPsi, gauge: 0.1, click: tune.psiStep };
+  const scale = (kind.front + kind.rear) / 2 / tune.stockPsi;
+  const gauge = niceDown(0.1 * scale, GAUGE_STEPS);
+  return { front: kind.front, rear: kind.rear, gauge, click: Math.max(gauge, niceDown(tune.psiStep * scale, CLICK_STEPS)) };
+}
+
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const round = (v: number, step: number): number => Math.round(v / step) * step;
@@ -159,6 +187,7 @@ export class TyreSet {
   declare P: TyreParams;
   declare tune: TyreTune;
   declare wheels: TyreWheel[] | null;
+  declare kindPsi: TyrePsi | null;
 
   /** `tune` is the toolbox's tunables (tuneUp.js): the psi effects live there, so they stay in the Tune tab. */
   constructor(
@@ -171,6 +200,100 @@ export class TyreSet {
     this.P = P;
     this.tune = tune;
     this.wheels = null; // [{ i, name, front }] when the vehicle isn't a plain four-wheeler (see useLayout)
+    this.kindPsi = null; // its kind's own stock front and rear, or null for a quad's, which is the toolbox's stockPsi (useStock, #2183)
+  }
+
+  /**
+   * Puts the set on its kind's own stock pressures (#2183), after useLayout: the pressures it holds, dealt or new on the quads' scale, go to
+   * the same share of each wheel's own stock, on its gauge. A quad has none of its own and is left as it is.
+   */
+  useStock(kind: TyrePsi | null | undefined): void {
+    if (!kind || this.kindPsi) return;
+    this.kindPsi = kind;
+    this.psi = this.psi.map((v, i) => onGauge(v * this.scale(i), this.gaugeStep));
+  }
+
+  /** Its kind's figures: stock front and rear, the gauge's step and the setting's click (tyreFigures). */
+  get figures(): TyreFigures {
+    return tyreFigures(this.kindPsi, this.tune);
+  }
+
+  /** What its gauge reads to: a tenth of a psi on a quad, half a psi on a car. */
+  get gaugeStep(): number {
+    return this.kindPsi ? this.figures.gauge : 0.1;
+  }
+
+  /** A click of the toolbox's setting, its tolerance either way: half a psi on a quad, 2 psi on a car. */
+  get click(): number {
+    return this.figures.click;
+  }
+
+  /** Whether wheel `i` is at the front. */
+  isFrontWheel(i: number): boolean {
+    return !!(this.wheels ? this.wheels.find((w) => w.i === i)?.front : isFront(i));
+  }
+
+  /** The pressure wheel `i` should be at: its kind's own, front or rear, or the quads' stockPsi. */
+  stockOf(i: number): number {
+    const k = this.kindPsi;
+    return k ? (this.isFrontWheel(i) ? k.front : k.rear) : this.tune.stockPsi;
+  }
+
+  /** How many of wheel `i`'s psi are one of a quad's: its stock over the quads'. Every figure given in psi of a quad's tyre is times this. */
+  scale(i: number): number {
+    return this.kindPsi ? this.stockOf(i) / this.tune.stockPsi : 1;
+  }
+
+  /** How far wheel `i` is over its own stock (under, negative), as the same share of a quad's: what grip, rolling and bounce go by. */
+  offset(i: number): number {
+    return this.kindPsi ? (this.psi[i] - this.stockOf(i)) / this.scale(i) : this.psi[i] - this.tune.stockPsi;
+  }
+
+  /** Wheel `i`'s pressure on the quads' scale, the same share of their stock as it is of its own: what a girl's squeeze and the MOT judge. */
+  onQuadScale(i: number): number {
+    return this.kindPsi ? this.psi[i] / this.scale(i) : this.psi[i];
+  }
+
+  /** The tolerance for wheel `i`: its own stock a click either way, as its page in the manual gives it (workshop/specSheet.ts). */
+  band(i: number): [number, number] {
+    const stock = this.stockOf(i);
+    return [stock - this.click, stock + this.click];
+  }
+
+  /** What a stroke of the pump, or a thumb on the valve, moves wheel `i` by: the quads' `pumpStep` as a share of its own stock, on its gauge. */
+  stroke(i: number): number {
+    return this.kindPsi ? Math.max(this.gaugeStep, onGauge(this.P.pumpStep * this.scale(i), this.gaugeStep)) : this.P.pumpStep;
+  }
+
+  /** The most wheel `i` can be pumped to. */
+  maxOf(i: number): number {
+    return this.P.maxPsi * this.scale(i);
+  }
+
+  /** The least wheel `i` can be let down to at the valve. */
+  ventMinOf(i: number): number {
+    return this.P.ventMinPsi * this.scale(i);
+  }
+
+  /** The pressures as the save keeps them: on the quads' scale, 4 its stock (farm/farmState.ts, #2183). A quad's are its own. */
+  savedPsi(): number[] {
+    return this.kindPsi ? this.psi.map((v, i) => (v * SAVED_STOCK_PSI) / this.stockOf(i)) : [...this.psi];
+  }
+
+  /** Pressures read from the save, each put at the same share of its own stock as it was saved at of 4. */
+  restorePsi(saved: number[]): void {
+    this.psi = this.kindPsi ? saved.map((v, i) => (v * this.stockOf(i)) / SAVED_STOCK_PSI) : [...saved];
+  }
+
+  /** "all 4.0 psi", or "28 psi front, 30 psi rear": what it should be at. */
+  stockText(): string {
+    const k = this.kindPsi;
+    return k ? `${k.front} psi front, ${k.rear} psi rear` : `all ${this.tune.stockPsi.toFixed(1)} psi`;
+  }
+
+  /** `v` as the gauge reads it. */
+  private onGauge(v: number): number {
+    return this.kindPsi ? onGauge(v, this.gaugeStep) : round(v, 0.1);
   }
 
   /** A bike or a three-wheeler has fewer tyres than four: the gauge and the front/rear split follow its real wheels (outriggers have none). */
@@ -185,15 +308,24 @@ export class TyreSet {
     return psi.reduce((a, b) => a + b, 0) / psi.length;
   }
 
-  /** Pumps (or lets down) every tyre to the same pressure: the toolbox's setting. */
+  /**
+   * Pumps (or lets down) every tyre to the same pressure on the quads' scale: the toolbox's setting. A quad's all go to `psi`; another kind's
+   * each go to the same share of its own stock, so 4 is every wheel at its own stock (#2183).
+   */
   level(psi: number): void {
     const v = clamp(psi, this.P.minPsi, this.P.maxPsi);
-    this.psi = this.psi.map(() => v);
+    this.psi = this.psi.map((_, i) => (this.kindPsi ? onGauge(v * this.scale(i), this.gaugeStep) : v));
   }
 
-  /** Brings one tyre up to at least `psi` (a plugged tyre's hand pump); never lets any air out. Returns the new pressure. */
+  /** Every tyre at its own stock, front and rear. */
+  toStock(): void {
+    this.level(this.tune.stockPsi);
+  }
+
+  /** Brings one tyre up to at least `psi` on the quads' scale (a plugged tyre's hand pump); never lets any air out. Returns the new pressure. */
   topUp(i: number, psi: number = this.P.plugPsi): number {
-    if (this.psi[i] < psi) this.psi[i] = round(clamp(psi, this.P.ventMinPsi, this.P.maxPsi), 0.1);
+    const want = psi * this.scale(i);
+    if (this.psi[i] < want) this.psi[i] = this.onGauge(clamp(want, this.ventMinOf(i), this.maxOf(i)));
     return this.psi[i];
   }
 
@@ -205,13 +337,13 @@ export class TyreSet {
 
   /** Pumps one tyre up (positive) or lets air out (negative), by `psi`; returns the new pressure. */
   pump(i: number, psi: number): number {
-    this.psi[i] = round(clamp(this.psi[i] + psi, this.P.ventMinPsi, this.P.maxPsi), 0.1);
+    this.psi[i] = this.onGauge(clamp(this.psi[i] + psi, this.ventMinOf(i), this.maxOf(i)));
     return this.psi[i];
   }
 
   /** 0..1 how far a tyre is down below the pressure where it starts to roll off the rim. */
   rimLevel(i: number): number {
-    return clamp((this.P.rimPsi - this.psi[i]) / Math.max(0.1, this.P.rimPsi), 0, 1);
+    return clamp((this.P.rimPsi - this.onQuadScale(i)) / Math.max(0.1, this.P.rimPsi), 0, 1);
   }
 
   /** Radians the bars are pulled by tyres let right down (positive is left); added to the puncture's pull. */
@@ -242,7 +374,7 @@ export class TyreSet {
     const axle = (this.wheels ? this.wheels.find((w) => w.i === i)?.front : isFront(i)) ? 'front' : 'rear';
     const brand = BRAND_BY_ID[this.brand[axle]];
     const tread = this.tread[axle];
-    const pressure = 1 - lerp(t.psiGrip, t.psiMudGrip, m) * (this.psi[i] - t.stockPsi);
+    const pressure = 1 - lerp(t.psiGrip, t.psiMudGrip, m) * this.offset(i);
     const treadFactor = lerp(1 - this.P.treadDryLoss * (1 - tread), 1 - this.P.treadMudLoss * (1 - tread), m);
     return Math.max(0.2, pressure) * lerp(brand.grass, brand.mud, m) * treadFactor;
   }
@@ -296,12 +428,20 @@ export class TyreSet {
 
   /** Rolling resistance multiplier from the average pressure: harder tyres roll easier. */
   get rollingFactor(): number {
-    return Math.max(0, 1 - this.tune.psiRolling * (this.meanPsi - this.tune.stockPsi));
+    return Math.max(0, 1 - this.tune.psiRolling * this.meanOffset);
+  }
+
+  /** How far the tyres are over their own stock on average (under, negative), as a quad's psi. */
+  get meanOffset(): number {
+    if (!this.kindPsi) return this.meanPsi - this.tune.stockPsi;
+    const real = this.realWheels;
+    const sum = (f: (i: number) => number): number => real.reduce((a, w) => a + f(w.i), 0);
+    return (sum((i) => this.psi[i]) - sum((i) => this.stockOf(i))) / sum((i) => this.scale(i));
   }
 
   /** Suspension stiffness multiplier for a wheel: soft tyres squash and bounce more. */
   stiffness(i: number): number {
-    return 1 + this.tune.psiStiffness * (this.psi[i] - this.tune.stockPsi);
+    return 1 + this.tune.psiStiffness * this.offset(i);
   }
 
   /** "FL 3.8  FR 4.3  RL 4.0  RR 4.1 psi" (a bike's reads "F 3.8  R 4.0 psi") */
