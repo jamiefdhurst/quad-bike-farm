@@ -13,7 +13,7 @@ import { Spares, DEFAULT_SPARES_PARAMS, SPARES_PARAM_RANGES, PARTS, PART_IDS, TY
 import { needs } from '../core/needs.ts';
 import { prop } from '../core/saveData.ts';
 import { keysIn } from '../input/keysNow.ts';
-import { NewParts, type NewPartsGame } from './newParts.ts';
+import { NewParts, NEW_PART_PARAM_RANGES, type NewPartsGame } from './newParts.ts';
 
 /** The keys, as a card open on the screen reads them. */
 export type CardKeys = Pick<Input, 'takeWheelSteps' | 'wasPressed'>;
@@ -134,6 +134,7 @@ export class SparesShelf {
     const unseen = this.proxy.material;
     if (Array.isArray(unseen)) throw new TypeError('the parts rack\'s target has one unseen look');
     this.newParts = new NewParts(game, { parts: this.model, tyres: this.tyreModel, tyreTarget: this.tyreProxy, unseen }, this.spares); // a part a job by hand fits, fetched off the racks (#2189)
+    registerTuning(TUNE.items, 'New parts', this.newParts.params, NEW_PART_PARAM_RANGES); // the glow on the rack while a job wants its part (#2220)
   }
 
   get isOpen(): boolean {
