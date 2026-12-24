@@ -44,6 +44,25 @@ export function promptKeys(normal: NormalPrompt | null, rewrite: ((p: NormalProm
   };
 }
 
+/** The meter by the prompt while E is held on a step by hand (#2187, workshop/holdMeter.ts): every position along the bar 0 to 1. */
+export interface MeterView {
+  kind: 'hold' | 'turn';
+  fill: number;
+  band: [number, number] | null; // where letting go is good
+  past: number | null; // where too far begins, to the bar's end
+  zone: 'short' | 'good' | 'over' | null;
+  word: string;
+  stock: number | null; // a turn step's stock mark
+  stops: [boolean, boolean]; // a turn step's ends where held on it is forced
+}
+
+/** The meter's size and place (its Tune group, "Hold meter"): px. */
+export interface MeterLook {
+  width: number;
+  height: number;
+  gap: number;
+}
+
 export class Hud {
   declare root: HTMLElement;
   declare crosshair: HTMLElement;
@@ -57,6 +76,8 @@ export class Hud {
   declare bucket: HTMLElement;
   declare fadeEl: HTMLElement;
   declare promptSig: string | undefined;
+  declare meterEl: HTMLElement | null;
+  declare meterOn: boolean;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -80,6 +101,8 @@ export class Hud {
     this.bucket.style.display = 'none';
     this.fadeEl = this.el('div', 'fade');
     this.fadeEl.style.opacity = '0';
+    this.meterEl = null; // built the first time a hold shows it
+    this.meterOn = false;
   }
 
   /** The black screen for a cut away (0 clear, 1 black). */
@@ -130,6 +153,62 @@ export class Hud {
       for (const [key, label] of p.keys) row.appendChild(chip(key, label));
       el.appendChild(row);
     }
+    if (this.meterOn) this.placeMeter();
+  }
+
+  /**
+   * The meter in the prompt, under its words and over its other keys (#2187), or none. Inside the prompt so it goes wherever the prompt
+   * goes: every close-up screen hides the prompt, and the meter with it. The zone sets how the fill is drawn as well as its words: thin short
+   * of the window, full and edged in it, striped past it (style.css), so it reads without the colours.
+   */
+  setMeter(m: MeterView | null, look: MeterLook): void {
+    this.meterOn = !!m;
+    if (!m) {
+      this.meterEl?.remove();
+      return;
+    }
+    const el = this.meterEl ?? this.buildMeter();
+    const [bar, band, past, fill, stock, lo, hi, word] = Array.from(el.querySelectorAll<HTMLElement>('[data-part]'));
+    const pc = (x: number): string => `${(x * 100).toFixed(1)}%`;
+    el.dataset.kind = m.kind;
+    el.dataset.zone = m.zone ?? 'none';
+    el.style.marginTop = `${look.gap}px`;
+    bar.style.width = `${look.width}px`;
+    bar.style.height = `${look.height}px`;
+    band.hidden = !m.band;
+    if (m.band) Object.assign(band.style, { left: pc(m.band[0]), width: pc(m.band[1] - m.band[0]) });
+    past.hidden = m.past === null;
+    if (m.past !== null) past.style.left = pc(m.past);
+    fill.style.width = pc(m.fill);
+    stock.hidden = m.stock === null;
+    if (m.stock !== null) stock.style.left = pc(m.stock);
+    lo.hidden = !m.stops[0];
+    hi.hidden = !m.stops[1];
+    if (word.textContent !== m.word) word.textContent = m.word;
+    if (el.parentNode !== this.prompt) this.placeMeter();
+  }
+
+  /** The meter's parts, made once: the bar with its window, too far, fill, stock mark and stops, and its words. */
+  buildMeter(): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'meter';
+    const part = (cls: string, tag = 'div'): HTMLElement => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      e.dataset.part = cls;
+      return e;
+    };
+    const bar = part('meter-bar');
+    bar.append(part('meter-band'), part('meter-past'), part('meter-fill'), part('meter-stock'), part('meter-stop meter-lo'), part('meter-stop meter-hi'));
+    el.append(bar, part('meter-word', 'span'));
+    this.meterEl = el;
+    return el;
+  }
+
+  /** Puts the meter under the prompt's words, before its row of other keys. */
+  placeMeter(): void {
+    if (!this.meterEl || !this.prompt.firstChild) return;
+    this.prompt.insertBefore(this.meterEl, this.prompt.querySelector('.prompt-keys'));
   }
 
   setStatus(raw: string): void {
