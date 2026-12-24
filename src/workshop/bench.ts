@@ -93,7 +93,7 @@ interface BenchOwnGame {
   girlBench: { pendingFor(unitId: string): { job: BenchJob } | null | undefined };
   notebook: { note(unit: BenchUnit, entry: object, by: { by: string }): void };
   notice(kind: string, at: THREE.Vector3, how: { key: string }): void;
-  input?: { exitPointerLock?: () => void, requestPointerLock?: () => void } | null;
+  input?: { exitPointerLock?: () => void, requestPointerLock?: () => Promise<boolean> | void } | null;
   toolbox: { held: boolean, model: THREE.Object3D };
   stickyStarter: { tap(unit: BenchUnit): boolean };
   girlBenchFinished(job: BenchJob): void;
@@ -489,10 +489,14 @@ export class Bench {
     this.fromPit = false;
     this.el.style.display = 'none';
     document.body.classList.remove('bench-open');
-    document.getElementById('overlay')?.classList.remove('bench');
     this.game.player.moveEnabled = true;
     this.game.player.lookEnabled = true;
-    this.game.input?.requestPointerLock?.();
+    // The card stays away until the pointer is back. The browser takes a frame or two to give it, and with the card up for them the game
+    // paused and the sound was stopped and started again as a job began or the menu shut (#2185). Refused, the card comes up to click, as ever.
+    const overlay = document.getElementById('overlay');
+    const asked = this.game.input?.requestPointerLock?.();
+    if (asked) void asked.then(() => this.unit || overlay?.classList.remove('bench')); // not if the menu has opened again meanwhile
+    else overlay?.classList.remove('bench');
   }
 
   /** A girl nearby says something about it: `job` picks a job's own line where it has one (benchLines.js JOB_BENCH_LINES). */

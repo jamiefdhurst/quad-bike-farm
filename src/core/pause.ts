@@ -10,3 +10,8 @@ export function overlayPauses(classes: Iterable<string>, display = ''): boolean 
   const list = [...classes];
   return !RUNS_UNDER.some((c) => list.includes(c));
 }
+
+/** The pointer taken or let go (game.ts): playing, the card is put away; let go, it comes up, unless the bench or the tuning panel keeps it away. */
+export function cardOnLock(classes: { toggle(name: string, on: boolean): unknown }, locked: boolean): void {
+  classes.toggle('hidden', locked);
+}

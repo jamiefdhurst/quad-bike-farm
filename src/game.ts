@@ -22,7 +22,7 @@ import { DEFAULT_BODY_AGE_PARAMS, BODY_AGE_PARAM_RANGES, bodyWearOf } from './ve
 import { applyIdle, applyTopRpm, applyVariation, pickIdle } from './vehicle/quadVariation.ts';
 import { AudioHub } from './audio/engineAudio.ts';
 import { RideWind } from './audio/rideAudio.ts';
-import { overlayPauses } from './core/pause.ts';
+import { cardOnLock, overlayPauses } from './core/pause.ts';
 import { Later } from './core/later.ts';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES, pixelRatioFor, nextFrameAt } from './core/graphics.ts';
 import { FrameWatch } from './core/frameWatch.ts';
@@ -589,10 +589,10 @@ export class Game {
     overlay.addEventListener('click', () => {
       if (!this.card.playable) return; // the card is still finishing (start/startCardHost.ts): "Ready" says when it takes the click
       this.audioHub.unlock();
-      this.input.requestPointerLock();
+      void this.input.requestPointerLock();
     });
     this.input.on('lockchange', (locked) => {
-      overlay.classList.toggle('hidden', !!locked);
+      cardOnLock(overlay.classList, !!locked);
       if (!locked) {
         this.input.padPlaying = false;
         this.closeMenu();

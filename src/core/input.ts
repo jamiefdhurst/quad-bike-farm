@@ -39,6 +39,7 @@ export class Input {
   mouseButtonsDown: Set<number>;
   pointerLocked: boolean;
   listeners: Record<InputEvent, Listener[]>;
+  lockWaiters: Array<(locked: boolean) => void>;
   hadInteraction: boolean;
   padParams: typeof DEFAULT_PAD_PARAMS;
   pad: PadController;
@@ -64,6 +65,7 @@ export class Input {
     this.mouseButtonsDown = new Set();
     this.pointerLocked = false;
     this.listeners = { lockchange: [], firstinteraction: [], padchange: [] };
+    this.lockWaiters = []; // each asking for the pointer, told when the browser has given it or not (requestPointerLock)
     this.hadInteraction = false;
 
     // The gamepad: its keys are in `down` too, and `padDown` says which of them came from it (a trigger is an amount, not a key).
@@ -123,7 +125,9 @@ export class Input {
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === this.element;
       this.listeners.lockchange.forEach((fn) => fn(this.pointerLocked));
+      this.lockSettled(this.pointerLocked);
     });
+    document.addEventListener('pointerlockerror', () => this.lockSettled(false));
   }
 
   /** The ids of the gamepads the browser can see (it only lists one once a button has been pressed on it). */
@@ -228,9 +232,25 @@ export class Input {
     this.released.add(code);
   }
 
-  requestPointerLock(): void {
-    // From the pad there is no click to allow it, so it may well be refused; the game plays on without it.
-    if (!this.pointerLocked) this.element.requestPointerLock?.()?.catch?.(() => {});
+  /**
+   * Asks for the pointer. Resolves true once the browser has given it (or it was already held) and false when it is refused or let go
+   * first, so whoever asked can keep the card away until then: the browser takes a frame or two over it (#2185). Never rejects.
+   */
+  requestPointerLock(): Promise<boolean> {
+    if (this.pointerLocked) return Promise.resolve(true);
+    if (!this.element.requestPointerLock) return Promise.resolve(false);
+    return new Promise((done) => {
+      this.lockWaiters.push(done);
+      // From the pad there is no click to allow it, so it may well be refused; the game plays on without it.
+      this.element.requestPointerLock()?.catch?.(() => this.lockSettled(false));
+    });
+  }
+
+  /** The browser has given the pointer or not: everyone waiting on requestPointerLock is told. */
+  lockSettled(locked: boolean): void {
+    const waiting = this.lockWaiters;
+    this.lockWaiters = [];
+    for (const done of waiting) done(locked);
   }
 
   exitPointerLock(): void {
