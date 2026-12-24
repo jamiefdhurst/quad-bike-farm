@@ -189,15 +189,14 @@ function paintPig(g: Ctx, r: Random): void {
     }
     g.globalAlpha = 1;
     blotch(g, r, x + 0.68 * w, y + 0.7 * h, 30, 14, COLOUR.spot); // one over her left eye, as an Old Spot often has
-    g.strokeStyle = 'rgba(140, 95, 90, 0.2)'; // a faint wrinkle or two across the top of her snout (four rings read as a trunk)
-    g.lineWidth = 1.2;
-    for (let i = 0; i < 2; i++) {
-      const cy = y + h * (0.28 + i * 0.045);
+    for (let i = 0; i < 120; i++) { // the skin's mottle, as on her body, so her head is not paler than she is (no wrinkles: rings across her snout read as a trunk)
+      g.globalAlpha = 0.05 + r() * 0.05;
+      g.fillStyle = r() < 0.75 ? COLOUR.pink : '#d8b7aa';
       g.beginPath();
-      g.moveTo(x + w * 0.4, cy);
-      g.quadraticCurveTo(x + w * 0.5, cy - 3, x + w * 0.6, cy);
-      g.stroke();
+      g.ellipse(x + r() * w, y + h * (0.3 + r() * 0.7), 8 + r() * 20, 5 + r() * 12, 0, 0, Math.PI * 2);
+      g.fill();
     }
+    g.globalAlpha = 1;
     bristles(g, r, x, y, w, h, 1600, 'rgba(255, 250, 240, 0.18)', 4);
     mud(g, r, x, y + h * 0.12, w * 0.12, h * 0.12, 180, 0.45, COLOUR.mud); // mud on her chin from rooting
     mud(g, r, x + w, y + h * 0.12, w * 0.12, h * 0.12, 180, 0.45, COLOUR.mud);
@@ -346,7 +345,7 @@ export const PIG = {
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
-  eye: [0.152, 0.052, 0.11],
+  eye: [0.172, 0.045, 0.1], // on her face's skin: her fuller face (round 10) had grown over them
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
 const EAR = { pitch: 0.7, yaw: 0.4, roll: 0.2, length: 0.27, width: 0.11 }; // from clear of her skull's top (its root sunk into it), from the side of her crown, drooping past her eye toward her snout and out over it; set further in or hung from the top it went into her face (round 10) or stood up like a cap brim (round 11)
@@ -603,7 +602,7 @@ export interface PigState { mode: string; t: number; phase: number; pace: number
  */
 export interface PigPose {
   drop: number; roll: number; bob: number; headPitch: number; headYaw: number; headDrop: number; headForward: number;
-  earFlop: [number, number]; earSplay: [number, number]; legSwing: [number, number, number, number]; legTuck: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
+  earFlop: [number, number]; earSplay: [number, number]; earRoll: [number, number]; legSwing: [number, number, number, number]; legTuck: [number, number, number, number]; legLift: [number, number, number, number]; tailWag: number; tailLift: number;
 }
 
 /** How far she rolls onto her side to sleep (radians), and how high her middle then lies: half her width at the hams. */
@@ -624,7 +623,7 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
   const amp = walking ? SWING * Math.min(1, pace / 0.7) : 0;
   const pose: PigPose = {
     drop: 0, roll: 0, bob: 0, headPitch: 0, headYaw: 0, headDrop: 0, headForward: 0,
-    earFlop: [0, 0], earSplay: [1, 1], legSwing: [0, 0, 0, 0], legTuck: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
+    earFlop: [0, 0], earSplay: [1, 1], earRoll: [0, 0], legSwing: [0, 0, 0, 0], legTuck: [0, 0, 0, 0], legLift: [0, 0, 0, 0], tailWag: 0, tailLift: 0,
   };
   // The tail swishes now and then as a content pig's does, in bouts.
   const bout = Math.max(0, Math.sin(t * 0.8 + phase * 3));
@@ -633,8 +632,9 @@ export function pigPose({ mode, t, phase, pace, look, looking }: PigState): PigP
     pose.roll = LIE;
     pose.legSwing = [-0.25, -0.2, 0.25, 0.3];
     pose.legTuck = [-0.08, -0.3, -0.08, -0.3]; // the upper pair let down onto the lower
-    pose.earFlop = [-0.1, 0.7]; // the upper ear flopped down over her face
-    pose.earSplay = [1.6, 0]; // and lying along it, not splayed up into the sky; the lower one tucked toward the ground
+    pose.earFlop = [-0.2, -0.2]; // both ears laid forward along her face
+    pose.earSplay = [0, 0];
+    pose.earRoll = [1.4, 1.4]; // turned flat against it, the upper one on her cheek and the lower between her cheek and the ground, neither standing free
     pose.headPitch = looking ? -0.2 : 0.05;
     pose.headYaw = looking ? 0.2 : -0.28;
     pose.tailWag *= 0.3;
@@ -681,7 +681,7 @@ export function posePig(model: PigModel, pose: PigPose): void {
   model.head.rotation.set(PIG.headTilt + pose.headPitch, pose.headYaw, 0, 'YXZ');
   model.ears.forEach((e, k) => {
     const splay = pose.earSplay[k] ?? 1;
-    e.pivot.rotation.set(EAR.pitch + (pose.earFlop[k] ?? 0), e.side * EAR.yaw * splay, -e.side * EAR.roll * splay);
+    e.pivot.rotation.set(EAR.pitch + (pose.earFlop[k] ?? 0), e.side * EAR.yaw * splay, -e.side * (EAR.roll * splay + (pose.earRoll[k] ?? 0)));
   });
   const base = [PIG.frontLeg[1], PIG.frontLeg[1], PIG.hindLeg[1], PIG.hindLeg[1]];
   model.legs.forEach((leg, k) => {
