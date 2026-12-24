@@ -196,6 +196,7 @@ export async function buildWorldModels() {
   add('setPiece', 'stackyardKit', yardKit.buildStackyardKit, (b) => b(c2));
   const yardLights = await import('../../src/world/yardLights.ts');
   add('setPiece', 'yardLights', yardLights.buildYardLights, (b) => b(c2));
+  shared('barnGear', 'lampPole');
   const vane = await import('../../src/world/weatherVane.ts');
   add('setPiece', 'weatherVane', vane.buildWeatherVane, (b) => b(c2));
   const trim = await import('../../src/world/barnTrim.ts');
@@ -392,7 +393,8 @@ export function pieceCost(group) {
       const g = o.geometry;
       const groups = Array.isArray(o.material) && g?.groups?.length ? g.groups.filter((gr) => o.material[gr.materialIndex]?.visible !== false).length : 1;
       c.drawCalls += groups;
-      if (o.isMesh && g?.attributes?.position) c.triangles += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1);
+      const n = g?.index ? g.index.count : g?.attributes?.position?.count;
+      if (o.isMesh && typeof n === "number") c.triangles += (n / 3) * (o.isInstancedMesh && typeof o.count === "number" ? o.count : 1); // a draw-distance stub answers any lookup with itself, so it counts no triangles
     }
     o.children.forEach(walk);
   };

@@ -3,22 +3,13 @@
 // the glass lit when on. They run off the generator like the barn's bulb and come on after dark (`yardLightLevel`). The lights are made once, here, and only dimmed.
 
 import * as THREE from 'three';
-import { worldBox } from './outbuildingProps.ts';
-import { timberTexture } from './kits/timber.ts';
-import { bag, put, restingHeight } from './yardKit.ts';
-import { galvanisedTexture } from './kits/metal.ts';
-import { concreteTexture } from './kits/concrete.ts';
+import { bag, restingHeight, lampMaterials, lampPoleParts, poleMaterials, floodlight, POLE, type LampMaterials } from './yardKit.ts';
 import { barnFrame, barnShape, barnInOwnFrame, isBarnLayout, type BarnLayout } from './barn.ts';
-import type { Bag } from './yardKit.ts';
 import type { BuildContext } from './buildContext.ts';
 import { poleSpot, yardLightPole } from './yardPlaces.ts';
 
-/** The floodlights' materials. */
-type LampMaterials = Record<'black' | 'grey' | 'pir' | 'lens', THREE.MeshStandardMaterial>;
 
 export const FLOOD_CANDELA = 120; // candela of each floodlight at full, the cone's brightness on the yard
-const POLE = { h: 6.2, r: 0.115, arm: 1.1 };
-const TILT = 0.7; // radians a floodlight's face is tipped down
 
 /** 0..1 how brightly the yard lights burn: off in daylight, up through dusk, and off when the generator is. */
 export function yardLightLevel(darkness: number, powered: boolean): number {
@@ -37,35 +28,6 @@ export function gableSpot(layout: BarnLayout, floorY: number): { x: number, y: n
   // The barn has no gable over its doors: the light hangs on the wall under the eaves, past where the door leaves rest.
   const p = f.toWorld(s.outer.maxX + 0.3, s.z + (s.door.maxZ - s.z) + 4.4);
   return { x: p.x, y: floorY + s.wallHeight - 0.6, z: p.z, heading: f.headingToWorld(Math.PI / 2) };
-}
-
-/** A black halogen floodlight, built facing local +z with its mounting plate at the origin: bracket, finned housing, hood, glass, a PIR sensor under it. */
-function floodlight(b: Bag, mats: LampMaterials, lens: THREE.Material): { head: THREE.Group, sensor: THREE.Mesh, plate: Bag } {
-  const { black, grey } = mats;
-  b.add(grey, put(worldBox(0.14, 0.2, 0.025, 1), 0, 0, 0.0125)); // the mounting plate, bolted to the wall or arm
-  b.add(black, put(worldBox(0.05, 0.05, 0.22, 1), 0, 0.02, 0.13)); // the arm it hangs from
-  const head = new THREE.Group();
-  const h = bag();
-  h.add(black, put(worldBox(0.34, 0.25, 0.12, 1), 0, 0, 0));
-  for (let i = -3; i <= 3; i++) h.add(black, put(worldBox(0.012, 0.22, 0.05, 1), i * 0.045, 0, -0.085)); // the cooling fins on the back
-  h.add(black, put(worldBox(0.38, 0.015, 0.1, 1), 0, 0.135, 0.07)); // the hood over the glass
-  for (const s of [-1, 1]) h.add(black, put(worldBox(0.015, 0.25, 0.09, 1), s * 0.18, 0, 0.055)); // and its cheeks
-  h.add(grey, put(worldBox(0.31, 0.015, 0.14, 1), 0, -0.1325, 0.0)); // a steel lip along the bottom edge
-  for (const [x, y] of [[-0.15, 0.1], [0.15, 0.1], [-0.15, -0.1], [0.15, -0.1]]) h.add(grey, put(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 6), x, y, 0.062, 0, Math.PI / 2)); // screws
-  const body = h.group();
-  body.name = 'floodlightBody';
-  head.add(body);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.2), lens);
-  glass.name = 'lens';
-  glass.position.set(0, 0, 0.0615);
-  glass.userData.keepFar = true;
-  head.add(glass);
-  head.position.set(0, 0.02, 0.26);
-  head.rotation.x = TILT; // tipped down: +z forward, rotating about x by +tilt turns the face towards -y
-  const sensor = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mats.pir);
-  sensor.rotation.x = Math.PI;
-  sensor.position.set(0, -0.19, 0.28);
-  return { head, sensor, plate: b };
 }
 
 /** One lamp: the floodlight group at (x, y, z) facing `heading`, its spot light (off) aimed at the ground `reach` metres out, and the lens. Returns { group, light, lens }. */
@@ -91,12 +53,7 @@ function lamp(mats: LampMaterials, x: number, y: number, z: number, heading: num
 export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'>): THREE.Group | null {
   if (!layout.farmstead?.yard) return null;
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
-  const mats: LampMaterials = {
-    black: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.55 }),
-    grey: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 }),
-    pir: new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.35, transparent: true, opacity: 0.9 }),
-    lens: new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.08, metalness: 0.1, emissive: 0xfff0c8, emissiveIntensity: 0 }),
-  };
+  const mats = lampMaterials(random);
   const group = new THREE.Group();
   group.name = 'yardLights';
   const lamps: { group: THREE.Group, light: THREE.SpotLight }[] = [];
@@ -108,26 +65,26 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
   group.add(onGable.group);
   lamps.push(onGable);
 
-  // On the pole behind the tanks, its head out on an arm over the yard (south, the way the tanks' labels face).
+  // On the pole behind the tanks, clamped just under its top and tipped down at the yard (south, the way the tanks' labels face; #1405).
   const pole = yardLightPole(layout);
   const y0 = restingHeight(ground, pole.x, pole.z, 0.3, 0.3);
-  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [66, 52, 38]), roughness: 0.95 }); // creosoted
-  const concrete = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 });
+  const { timber, concrete } = poleMaterials(random); // creosoted timber, precast concrete
   const b = bag();
-  b.add(timber, put(new THREE.CylinderGeometry(POLE.r * 0.85, POLE.r, POLE.h, 10), pole.x, y0 + POLE.h / 2 - 0.4, pole.z));
-  b.add(timber, put(new THREE.CylinderGeometry(POLE.r * 0.7, POLE.r * 0.85, 0.05, 10), pole.x, y0 + POLE.h - 0.4, pole.z)); // the cut top, bevelled
-  b.add(concrete, put(new THREE.CylinderGeometry(0.26, 0.32, 0.3, 12), pole.x, y0 + 0.1, pole.z)); // a collar of concrete round the foot
-  b.add(mats.grey, put(worldBox(0.07, 0.07, POLE.arm, 1), pole.x, y0 + POLE.h - 0.7, pole.z + POLE.arm / 2)); // the arm out over the yard
-  const reach = POLE.arm * 0.75;
-  b.add(mats.grey, put(new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(reach, 0.6), 6), pole.x, y0 + POLE.h - 1.0, pole.z + reach / 2, 0, Math.atan2(reach, 0.6))); // the brace under it
-  for (const dy of [-0.55, -1.5]) b.add(mats.grey, put(worldBox(0.3, 0.025, 0.3, 1), pole.x, y0 + POLE.h - 0.4 + dy, pole.z)); // two steel straps round the pole
-  b.add(mats.black, put(worldBox(0.2, 0.26, 0.1, 1), pole.x - 0.18, y0 + 1.6, pole.z + 0.04)); // the junction box low on the pole
-  b.add(mats.black, put(new THREE.CylinderGeometry(0.014, 0.014, POLE.h - 2.3, 6), pole.x - 0.12, y0 + 1.7 + (POLE.h - 2.3) / 2, pole.z + 0.07)); // the conduit up to the arm
-  group.add(b.group());
-  const head = lamp(mats, pole.x, y0 + POLE.h - 0.62, pole.z + POLE.arm + 0.02, 0, ground(pole.x, pole.z + 6), 5); // heading 0: south (+z), out over the yard
-  group.add(head.group);
-  lamps.push(head);
-  fixedBox(pole.x, y0 + POLE.h / 2 - 0.4, pole.z, pole.collider, POLE.h / 2, pole.collider, 0);
+  const { parts, glass, facing } = lampPoleParts(mats, timber, concrete);
+  const head = new THREE.Group();
+  head.name = 'floodlight';
+  for (const p of parts) {
+    p.geo.translate(pole.x, y0, pole.z);
+    if (p.material !== mats.lens) b.add(p.material, p.geo);
+    else head.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens', userData: { keepFar: true } }));
+  }
+  group.add(b.group(), head);
+  // Its cone from the glass, aimed where the arm's lamp always lit: 6.1 m out over the yard.
+  const light = new THREE.SpotLight(0xfff0d0, 0, 34, 0.75, 0.55, 1.5);
+  light.position.set(pole.x + glass.x + facing.x * 0.05, y0 + glass.y + facing.y * 0.05, pole.z + glass.z + facing.z * 0.05);
+  light.target.position.set(pole.x, ground(pole.x, pole.z + 6), pole.z + 6.12);
+  lamps.push({ group: head, light });
+  fixedBox(pole.x, y0 + POLE.h / 2 - POLE.sunk, pole.z, pole.collider, POLE.h / 2, pole.collider, 0);
 
   for (const l of lamps) scene.add(l.light, l.light.target); // in the scene, not the group: far detail hides the group, and a light going missing would recompile every shader
   /** Sets both floodlights to `level` (0..1): the cone and the glass. */
@@ -136,7 +93,7 @@ export function buildYardLights({ scene, layout, heights, fixedBox, random }: Pi
     mats.lens.emissiveIntensity = level * 2.2;
   };
   group.userData.pole = { x: pole.x, z: pole.z };
-  group.userData.lamps = lamps.map((l) => ({ x: l.group.position.x, y: l.group.position.y, z: l.group.position.z }));
+  group.userData.lamps = lamps.map((l) => ({ x: l.light.position.x, y: l.light.position.y, z: l.light.position.z }));
   scene.add(group);
   return group;
 }

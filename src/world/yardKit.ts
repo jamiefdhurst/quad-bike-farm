@@ -10,7 +10,9 @@ import { stoneTexture } from './kits/stone.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { timberTexture } from './kits/timber.ts';
 import { tiledInstances } from './tiledInstances.ts';
-import { hoseGeometry } from '../vehicle/detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
+import { concreteTexture } from './kits/concrete.ts';
+import { streamFor } from './propStreams.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
@@ -154,6 +156,361 @@ export const put = <G extends THREE.BufferGeometry>(geo: G, x: number, y: number
   return geo.translate(x, y, z);
 };
 
+// The barn wall's gear (#1405) -----------------------------------------------------------------------------------------------------------------------------------------
+
+/** One part of the wall gear: its material and its geometry in the gear's frame (x along the wall, z out of it, y up from the gear's ground). */
+export type GearPart = [THREE.Material, THREE.BufferGeometry];
+
+/** The materials the yard already makes from its stream for the gear: the handles' bare timber, their hand-darkened grips and dull galvanised steel. */
+export interface BarnGearMats { timber: THREE.Material; worn: THREE.Material; steel: THREE.Material }
+
+/** The hose reel: its axle 1.15 m up and 0.25 m out, so the hose you pull leaves the back of its coil 0.1 m out, where items/hose.ts takes it. */
+const REEL = { y: 1.15, z: 0.25, half: 0.17, core: 0.1, flange: 0.2, hose: 0.0115, pitch: 0.024, turns: [13, 10], perTurn: 16 };
+/** The bucket's pressed pail as [radius, height]: its foot, the tapered side, the rim rolled outwards, then down the inside to its floor. */
+const PAIL: readonly (readonly [number, number])[] = [[0, 0], [0.112, 0], [0.116, 0.005], [0.15, 0.288], [0.156, 0.294], [0.155, 0.3], [0.149, 0.302], [0.145, 0.296], [0.111, 0.016], [0, 0.016]];
+const NAIL = { x: 1.4, y: 1.55, r: 0.003 };
+const TWINE = 0.0018; // a strand of baler twine's radius
+
+/**
+ * The gear on the barn's east end wall by piece, each a list of parts in the gear's frame: a green steel hose reel on a backplate with its hose
+ * wound on in turns and its tail on the ground to the nozzle, a dented galvanised bucket under it with water in the bottom, a yard broom and a
+ * square shovel leant on the wall, and a hank of blue baler twine on a nail. `floor(x, z)` is the ground's height there, so what stands on it
+ * stands on it where it is. The pieces are named for tests/barnGear.test.js, which checks each meets the ground, the wall or what it hangs on.
+ */
+export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x: number, z: number) => number): Map<string, GearPart[]> {
+  const pieces = new Map<string, GearPart[]>();
+  const add = (name: string, material: THREE.Material, geo: THREE.BufferGeometry): void => {
+    const list = pieces.get(name) ?? [];
+    list.push([material, geo]);
+    pieces.set(name, list);
+  };
+  const green = paletteMaterial('paintedSteel', { colour: 0x2e6b38, wear: 0.4 });
+  const grip = paletteMaterial('plastic', { colour: 0x1d1d1d });
+  const hose = gardenHoseMaterial(); // the same hose you pull off it (items/hose.ts)
+  const random = streamFor('barnGear');
+  const cyl = (r: number, len: number, sides = 12, r2 = r): THREE.CylinderGeometry => new THREE.CylinderGeometry(r, r2, len, sides);
+
+  // The hose reel: a backplate with its edges folded out on four coach screws, two arms out to the axle, a deep drum between pressed flanges with
+  // the hose wound on it in two layers, a crank on the side, and the hose's tail falling from the front of the coil to the ground and the nozzle.
+  const rx = GEAR_AT.reel[0];
+  const { y: ry, z: rz } = REEL;
+  add('backplate', green, put(worldBox(0.46, 0.3, 0.012), rx, ry, 0.004));
+  for (const s of [-1, 1]) add('backplate', green, put(worldBox(0.44, 0.012, 0.026), rx, ry + s * 0.143, 0.023));
+  for (const dx of [-0.2, 0.2]) for (const dy of [-0.11, 0.11]) add('backplate', steel, put(cyl(0.009, 0.008, 8), rx + dx, ry + dy, 0.012, 0, Math.PI / 2));
+  for (const s of [-1, 1]) {
+    add('bracket', green, put(worldBox(0.008, 0.07, 0.272), rx + s * 0.195, ry, 0.142));
+    add('bracket', green, put(worldBox(0.006, 0.03, 0.12), rx + s * 0.189, ry - 0.07, 0.056, 0, -0.625)); // a gusset welded inside each arm
+    add('bracket', green, put(cyl(0.035, 0.02, 16), rx + s * 0.195, ry, rz, 0, 0, Math.PI / 2));
+  }
+  add('axle', steel, put(cyl(0.012, 0.43, 10), rx, ry, rz, 0, 0, Math.PI / 2));
+  add('drum', green, put(new THREE.CylinderGeometry(REEL.core, REEL.core, 2 * REEL.half, 24, 1, true), rx, ry, rz, 0, 0, Math.PI / 2));
+  for (const s of [-1, 1]) {
+    const fx = rx + s * (REEL.half + 0.004);
+    add('drum', green, put(cyl(REEL.flange, 0.006, 32), fx, ry, rz, 0, 0, Math.PI / 2));
+    add('drum', green, put(new THREE.TorusGeometry(REEL.flange, 0.008, 6, 32), fx, ry, rz, Math.PI / 2));
+    add('drum', green, put(cyl(0.04, 0.012, 16, 0.045), fx + s * 0.007, ry, rz, 0, 0, Math.PI / 2));
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      add('drum', green, put(worldBox(0.004, 0.012, 0.09), fx + s * 0.005, ry + 0.12 * Math.sin(a), rz + 0.12 * Math.cos(a), 0, -a)); // pressed ribs
+    }
+  }
+  const ra = REEL.core + REEL.hose - 0.001;
+  const rb = ra + 2 * REEL.hose - 0.001;
+  const [n1, n2] = REEL.turns.map((t) => t * REEL.perTurn);
+  const coil: number[][] = [];
+  for (let i = 0; i <= n1 + n2; i++) {
+    const t = (2 * Math.PI * i) / REEL.perTurn + Math.PI / 2; // from the front, so it ends at the front heading down
+    const j = i - n1;
+    const x = j <= 0 ? -0.156 + (0.312 * i) / n1 : 0.156 - REEL.pitch / 2 - (REEL.pitch * j) / REEL.perTurn; // the second layer in the first's grooves
+    const r = j <= 0 ? ra : ra + (rb - ra) * Math.min(1, j / (REEL.perTurn / 2));
+    coil.push([rx + x, ry + r * Math.cos(t), rz + r * Math.sin(t)]);
+  }
+  add('woundHose', hose, hoseGeometry(coil, REEL.hose, { sag: 0, steps: 1, radial: 8, clamps: false }).hose);
+  const [ex, ey, ez] = coil[coil.length - 1];
+  const nx = rx + GEAR_AT.nozzle[0];
+  const nz = GEAR_AT.reel[1] + GEAR_AT.nozzle[1];
+  const lie = (x: number, z: number): number[] => [x, floor(x, z) + REEL.hose - 0.001, z];
+  const tail = [[ex, ey, ez], [ex - 0.004, ey - 0.25, ez + 0.006], [ex - 0.02, 0.5, ez + 0.03], [ex - 0.06, floor(ex - 0.06, 0.56) + 0.12, 0.56], lie(rx - 0.17, 0.72),
+    lie(rx - 0.24, 0.98), lie(nx + 0.13, nz - 0.03), lie(nx + 0.07, nz)];
+  const lying = hoseGeometry(tail, REEL.hose, { sag: 0, steps: 6, radial: 8, clamps: false }).hose;
+  const lp = lying.getAttribute('position');
+  for (let v = 0; v < lp.count; v++) lp.setY(v, Math.max(lp.getY(v), floor(lp.getX(v), lp.getZ(v)) - 0.002)); // flat under its weight where it lies, never into the ground
+  lying.computeVertexNormals();
+  add('hoseTail', hose, lying);
+  const brass = brassMaterial();
+  const ny = floor(nx, nz) + 0.025;
+  add('nozzle', brass, put(cyl(0.02, 0.1, 12, 0.023), nx + 0.02, ny, nz, 0, 0, Math.PI / 2));
+  add('nozzle', brass, put(cyl(0.026, 0.026, 12), nx - 0.045, ny, nz, 0, 0, Math.PI / 2));
+  add('crank', green, put(cyl(0.022, 0.024, 12), rx + 0.21, ry, rz, 0, 0, Math.PI / 2));
+  const dir = [-0.6, 0.8]; // the crank's arm, down and out from the axle
+  add('crank', green, put(worldBox(0.01, 0.13, 0.026), rx + 0.226, ry + dir[0] * 0.065, rz + dir[1] * 0.065, 0, Math.atan2(dir[1], dir[0])));
+  add('crank', grip, put(cyl(0.014, 0.067, 10), rx + 0.2625, ry + dir[0] * 0.13, rz + dir[1] * 0.13, 0, 0, Math.PI / 2));
+
+  // The bucket: a galvanised pail with a rolled rim and two pressed bands, dented on its front, its bail flopped back onto the rim, a little
+  // water in the bottom, standing on the ground under the reel.
+  const [bx, bz] = GEAR_AT.bucket;
+  const by = floor(bx, bz) - 0.002;
+  const pail = new THREE.LatheGeometry(PAIL.map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  const at = pail.getAttribute('position');
+  for (let v = 0; v < at.count; v++) {
+    const [x, y, z] = [at.getX(v), at.getY(v), at.getZ(v)];
+    if (Math.hypot(x, z) < 0.05) continue;
+    const da = Math.atan2(Math.sin(Math.atan2(z, x) - 0.9), Math.cos(Math.atan2(z, x) - 0.9));
+    const k = 1 - 0.07 * Math.exp(-((da * da) / 0.12 + ((y - 0.155) ** 2) / 0.003));
+    at.setXYZ(v, x * k, y, z * k);
+  }
+  pail.computeVertexNormals();
+  add('bucket', steel, put(pail, bx, by, bz));
+  const outside = (y: number): number => 0.116 + ((0.15 - 0.116) * (y - 0.005)) / 0.283;
+  for (const y of [0.06, 0.245]) add('bucket', steel, put(new THREE.TorusGeometry(outside(y) + 0.001, 0.0035, 5, 28), bx, by + y, bz, 0, Math.PI / 2));
+  for (const s of [-1, 1]) add('bucket', steel, put(worldBox(0.008, 0.035, 0.022), bx + s * 0.15, by + 0.27, bz));
+  add('bucket', steel, put(new THREE.TorusGeometry(0.156, 0.0035, 5, 20, Math.PI), bx, by + 0.27, bz, 0, -1.345));
+  const water = new THREE.MeshStandardMaterial({ map: canvasTexture(64, 64, (ctx, w, h) => {
+    ctx.fillStyle = '#3a3a31';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = random() < 0.5 ? 'rgba(92,84,64,0.35)' : 'rgba(30,32,30,0.3)';
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 5, 2 + random() * 5); // silt and the sky's dark in it
+    }
+  }), roughness: 0.05, metalness: 0.15 });
+  add('water', water, put(new THREE.CircleGeometry(0.117, 24), bx, by + 0.05, bz, 0, -Math.PI / 2));
+
+  // A tool leant on the wall: its parts built upright in their own frame, tipped back about x by `tip`, along to `x`, out until the nearest
+  // point of its handle touches the wall, and down until the lowest point of it is on the ground.
+  const lean = (parts: [string, THREE.Material, THREE.BufferGeometry][], x: number, tip: number, handle: string): void => {
+    for (const [, , geo] of parts) geo.rotateX(tip).translate(x, 0, 0);
+    const box = new THREE.Box3();
+    for (const [name, , geo] of parts) {
+      geo.computeBoundingBox();
+      if (name === handle && geo.boundingBox) box.union(geo.boundingBox);
+    }
+    let low = Infinity;
+    for (const [, , geo] of parts) {
+      geo.translate(0, 0, 0.0005 - box.min.z);
+      const p = geo.getAttribute('position');
+      for (let v = 0; v < p.count; v++) low = Math.min(low, p.getY(v) - floor(p.getX(v), p.getZ(v)));
+    }
+    for (const [name, material, geo] of parts) add(name, material, geo.translate(0, -0.003 - low, 0));
+  };
+  const along = (geo: THREE.BufferGeometry, from: number[], to: number[]): THREE.BufferGeometry => {
+    const d = new THREE.Vector3(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    return geo.translate((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
+  };
+  // The yard broom: two rows of stiff tufts in a timber stock, the handle in a galvanised socket on the stock's top at the angle you push it,
+  // dark from hands at its top; it rests on the front of its bristles.
+  {
+    const bristle = [paletteMaterial('plastic', { colour: 0x4b3b27 }), paletteMaterial('plastic', { colour: 0x3a2d1f })];
+    const parts: [string, THREE.Material, THREE.BufferGeometry][] = [];
+    for (const [row, z] of [-0.017, 0.017].entries()) {
+      for (let i = 0; i < 16; i++) parts.push(['broomHead', bristle[(i + row) % 2], put(cyl(0.011, 0.105, 6, 0.0135), -0.225 + i * 0.03, 0.0525, z)]);
+    }
+    parts.push(['broomHead', timber, put(worldBox(0.5, 0.05, 0.072), 0, 0.125, 0)]);
+    parts.push(['broomHead', steel, put(worldBox(0.1, 0.006, 0.05), 0, 0.152, 0)]);
+    const alpha = 0.5;
+    const d = [0, Math.cos(alpha), -Math.sin(alpha)];
+    const p = (t: number): number[] => [0, 0.15 + d[1] * t, d[2] * t];
+    parts.push(['broomHead', steel, along(cyl(0.02, 0.07, 12), p(-0.01), p(0.06))]);
+    parts.push(['broomHandle', timber, along(cyl(0.0145, 1.05, 8), p(-0.03), p(1.02))]);
+    parts.push(['broomHandle', worn, along(cyl(0.0145, 0.37, 8), p(1.02), p(1.39))]);
+    lean(parts, GEAR_AT.brush, alpha - 0.21, 'broomHandle');
+  }
+  // The square shovel: a pressed blade with its sides turned up, on a socket and frog cranked forward from the shaft, a timber shaft and a D
+  // handle worn dark; it rests on the edge of its blade.
+  {
+    const parts: [string, THREE.Material, THREE.BufferGeometry][] = [];
+    const blade = [put(worldBox(0.24, 0.28, 0.003), 0, -0.14, 0), put(worldBox(0.003, 0.26, 0.032), -0.1175, -0.15, 0.0175),
+      put(worldBox(0.003, 0.26, 0.032), 0.1175, -0.15, 0.0175), put(worldBox(0.06, 0.12, 0.006), 0, -0.05, -0.0045)];
+    for (const geo of blade) parts.push(['shovelBlade', steel, geo.rotateX(-0.3)]);
+    parts.push(['shovelBlade', steel, put(cyl(0.021, 0.2, 12, 0.027), 0, 0.09, -0.004)]);
+    parts.push(['shovelShaft', timber, put(cyl(0.017, 0.7, 8), 0, 0.52, -0.004)]);
+    parts.push(['shovelShaft', worn, put(cyl(0.017, 0.16, 8), 0, 0.95, -0.004)]);
+    for (const s of [-1, 1]) parts.push(['shovelShaft', worn, along(cyl(0.011, 0.17, 8), [0, 1.0, -0.004], [s * 0.057, 1.16, -0.004])]);
+    parts.push(['shovelShaft', worn, put(cyl(0.016, 0.13, 10), 0, 1.16, -0.004, 0, 0, Math.PI / 2)]);
+    lean(parts, GEAR_AT.shovel, -0.2, 'shovelShaft');
+  }
+
+  // A hank of blue baler twine on a nail: a dozen loops over it, gathered under it by a few turns of twine round them, their folds hanging
+  // at different lengths against the wall, and three loose ends hanging longer.
+  add('nail', steel, put(cyl(NAIL.r, 0.085, 6), NAIL.x, NAIL.y, 0.0175, 0, Math.PI / 2));
+  add('nail', steel, put(cyl(0.007, 0.002, 10), NAIL.x, NAIL.y, 0.061, 0, Math.PI / 2));
+  const blue = [paletteMaterial('plastic', { colour: 0x2b5fb8 }), paletteMaterial('plastic', { colour: 0x1f4c9c })];
+  const top = NAIL.y + NAIL.r + TWINE - 0.0004;
+  const side = NAIL.r + TWINE - 0.0002;
+  const strand = (pts: number[][], i: number): void => add('twine', blue[i % 2], cableGeometry(pts, TWINE, { sag: 0, steps: 3, radial: 4 }));
+  for (let i = 0; i < 12; i++) {
+    const z = 0.009 + (0.04 * (i + 0.5)) / 12;
+    const low = 0.012 + random() * 0.026;
+    const spread = 0.004 + random() * 0.012;
+    const yb = 1.06 + random() * 0.12;
+    const s = random() < 0.5 ? -1 : 1;
+    const gather = 0.026 + (z - 0.026) * 0.5;
+    const leg = (k: number): number[][] => [[NAIL.x + k * (0.005 + random() * 0.009), 1.47, gather], [NAIL.x + k * (spread + 0.003), 1.3, (low + gather) / 2]];
+    const fold = [NAIL.x + s * 0.004, yb, low];
+    strand([fold, [NAIL.x - spread * 0.8, yb + 0.012, low], ...leg(-1).reverse(), [NAIL.x - side, NAIL.y, z], [NAIL.x - side * 0.7, NAIL.y + side * 0.7, z],
+      [NAIL.x, top, z], [NAIL.x + side * 0.7, NAIL.y + side * 0.7, z], [NAIL.x + side, NAIL.y, z], ...leg(1), [NAIL.x + spread * 0.8, yb + 0.012, low], fold], i);
+  }
+  const wrap: number[][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const t = (i / 16) * Math.PI * 2;
+    wrap.push([NAIL.x + 0.018 * Math.cos(t), 1.487 - 0.02 * (i / 64), 0.027 + 0.017 * Math.sin(t)]);
+  }
+  const [wx, wy, wz] = wrap[wrap.length - 1];
+  strand([...wrap, [wx + 0.004, wy - 0.06, wz], [wx + 0.006, 1.2, wz - 0.004], [wx + 0.002, 1.0, wz - 0.006], [wx - 0.012, 0.975, wz - 0.004], [wx - 0.016, 0.99, wz]], 0);
+  for (const [dx, end] of [[-0.01, 0.94], [0.006, 1.02]]) {
+    strand([[NAIL.x + dx, 1.5, 0.03], [NAIL.x + dx * 1.5, 1.44, 0.028], [NAIL.x + dx * 2.2, 1.2, 0.022], [NAIL.x + dx * 2.6, end + 0.03, 0.02], [NAIL.x + dx * 2.6 + 0.01, end, 0.022]], 1);
+  }
+  return pieces;
+}
+
+/** The barn wall's gear alone, on flat ground, for the look bench (src/debug/benchPieces.ts): merged by material as the yard merges it. */
+export function buildBarnGear(): THREE.Group {
+  const random = streamFor('barnGearBench');
+  const steel = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 });
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
+  const worn = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [96, 82, 62]), roughness: 0.97 });
+  const b = bag();
+  for (const parts of barnGearPieces({ timber, worn, steel }, () => 0).values()) for (const [material, geo] of parts) b.add(material, geo);
+  const group = b.group();
+  group.name = 'barnGear';
+  return group;
+}
+
+/** A black halogen floodlight, built facing local +z with its mounting plate at the origin: bracket, finned housing, hood, glass, a PIR sensor under it. */
+export function floodlight(b: Bag, mats: LampMaterials, lens: THREE.Material): { head: THREE.Group, sensor: THREE.Mesh, plate: Bag } {
+  const { black, grey } = mats;
+  b.add(grey, put(worldBox(0.14, 0.2, 0.025, 1), 0, 0, 0.0125)); // the mounting plate, bolted to the wall or arm
+  b.add(black, put(worldBox(0.05, 0.05, 0.22, 1), 0, 0.02, 0.13)); // the arm it hangs from
+  const head = new THREE.Group();
+  const h = bag();
+  h.add(black, put(worldBox(0.34, 0.25, 0.12, 1), 0, 0, 0));
+  for (let i = -3; i <= 3; i++) h.add(black, put(worldBox(0.012, 0.22, 0.05, 1), i * 0.045, 0, -0.085)); // the cooling fins on the back
+  h.add(black, put(worldBox(0.38, 0.015, 0.1, 1), 0, 0.135, 0.07)); // the hood over the glass
+  for (const s of [-1, 1]) h.add(black, put(worldBox(0.015, 0.25, 0.09, 1), s * 0.18, 0, 0.055)); // and its cheeks
+  h.add(grey, put(worldBox(0.31, 0.015, 0.14, 1), 0, -0.1325, 0.0)); // a steel lip along the bottom edge
+  for (const [x, y] of [[-0.15, 0.1], [0.15, 0.1], [-0.15, -0.1], [0.15, -0.1]]) h.add(grey, put(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 6), x, y, 0.062, 0, Math.PI / 2)); // screws
+  const body = h.group();
+  body.name = 'floodlightBody';
+  head.add(body);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.2), lens);
+  glass.name = 'lens';
+  glass.position.set(0, 0, 0.0615);
+  glass.userData.keepFar = true;
+  head.add(glass);
+  head.position.set(0, 0.02, 0.26);
+  head.rotation.x = TILT; // tipped down: +z forward, rotating about x by +tilt turns the face towards -y
+  const sensor = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mats.pir);
+  sensor.rotation.x = Math.PI;
+  sensor.position.set(0, -0.19, 0.28);
+  return { head, sensor, plate: b };
+}
+
+// The yard's floodlight pole (#1405), for yardLights.ts --------------------------------------------------------------------------------------------------------------
+
+/** The floodlights' materials. */
+export type LampMaterials = Record<'black' | 'grey' | 'pir' | 'lens', THREE.MeshStandardMaterial>;
+export const POLE = { h: 6.2, r: 0.115, sunk: 0.4 }; // its height from its foot, sunk 0.4 m, and its radius there; it tapers to 0.85 of that at the top
+export const TILT = 0.7; // radians a floodlight's face is tipped down
+
+/** The pole's creosoted timber and its collar's precast concrete, drawn from `random` after the lamps' materials, as the yard always drew them. */
+export function poleMaterials(random: () => number): { timber: THREE.MeshStandardMaterial, concrete: THREE.MeshStandardMaterial } {
+  return {
+    timber: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [66, 52, 38]), roughness: 0.95 }),
+    concrete: new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'precast'), roughness: 0.95 }),
+  };
+}
+
+/** The floodlights' materials, drawn from `random` in the order the yard always drew them. */
+export function lampMaterials(random: () => number): LampMaterials {
+  return {
+    black: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.5, metalness: 0.55 }),
+    grey: new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.5, metalness: 0.5 }),
+    pir: new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0xcfd6d8, roughness: 0.08, metalness: 0.1, emissive: 0xfff0c8, emissiveIntensity: 0 }),
+  };
+}
+
+/** One part of the pole: a piece's name (for tests/barnGear.test.js), its material and its geometry in the pole's frame (its axis at x = z = 0, the ground at 0). */
+export interface PolePart { name: string; material: THREE.Material; geo: THREE.BufferGeometry }
+
+/** The pole's radius `y` metres above the ground. */
+const poleRadius = (y: number): number => POLE.r * (1 - (0.15 * (y + POLE.sunk)) / POLE.h);
+const LAMP = { y: 5.62, clampY: [5.49, 5.75] }; // the lamp's plate's height up the pole, and the two bands' that hold its bracket
+
+/**
+ * The timber pole and its floodlight (#1405), in the pole's frame: a creosoted pole in a concrete collar, a galvanised flat bracket held to it
+ * just under its top by two clamp bands bolted at the sides, a short knuckle arm off the bracket with the PIR under it, and on it a galvanised
+ * work lamp (the detail kit's) tipped down at the yard to the south (+z), nothing standing out past it but the lamp's own head. The conduit
+ * runs up the pole from the junction box and the lamp's cable comes out of it to the lamp's back. Returns its parts and where the lamp's
+ * glass is and faces, for the light.
+ */
+export function lampPoleParts(mats: LampMaterials, timber: THREE.Material, concrete: THREE.Material): { parts: PolePart[], glass: THREE.Vector3, facing: THREE.Vector3 } {
+  const parts: PolePart[] = [];
+  const add = (name: string, material: THREE.Material, geo: THREE.BufferGeometry): void => { parts.push({ name, material, geo }); };
+  const top = POLE.h - POLE.sunk;
+  add('pole', timber, put(new THREE.CylinderGeometry(poleRadius(top), POLE.r, POLE.h, 12), 0, POLE.h / 2 - POLE.sunk, 0));
+  add('pole', timber, put(new THREE.CylinderGeometry(poleRadius(top) * 0.82, poleRadius(top), 0.05, 12), 0, top + 0.025, 0)); // the cut top, bevelled
+  add('collar', concrete, put(new THREE.CylinderGeometry(0.26, 0.32, 0.3, 12), 0, 0.1, 0));
+  add('junction', mats.black, put(worldBox(0.2, 0.26, 0.1, 1), -0.18, 1.6, 0.04)); // the junction box low on the pole
+  // The bracket: a flat bar down the pole's face, held by the two bands.
+  const face = (y: number): number => poleRadius(y) - 0.001;
+  add('bracket', mats.grey, put(worldBox(0.05, 0.32, 0.006), 0, LAMP.y, face(LAMP.y) + 0.003));
+  for (const y of LAMP.clampY) {
+    const r = poleRadius(y);
+    add('band', mats.grey, new THREE.LatheGeometry([[r - 0.002, -0.02], [r + 0.011, -0.02], [r + 0.011, 0.02], [r - 0.002, 0.02], [r - 0.002, -0.02]].map(([a, b]) => new THREE.Vector2(a, b)), 20).translate(0, y, 0));
+    for (const s of [-1, 1]) {
+      add('band', mats.grey, put(worldBox(0.026, 0.03, 0.018), s * (r + 0.02), y, 0));
+      add('band', mats.grey, put(new THREE.CylinderGeometry(0.005, 0.005, 0.034, 6), s * (r + 0.024), y, 0, 0, Math.PI / 2)); // its bolt
+    }
+  }
+  // The lamp: the yard's floodlight in galvanised steel, its mounting plate bolted to the bracket's face, its own short arm out to the head
+  // tipped down at the yard, the PIR under it.
+  const lamp = new THREE.Group();
+  const plate = bag();
+  const fl = floodlight(plate, { ...mats, black: mats.grey }, mats.lens);
+  fl.sensor.name = 'pir';
+  fl.sensor.position.set(0, -0.003, 0.06); // hung under the lamp's arm, clear of its head
+  lamp.add(plate.group(), fl.head, fl.sensor);
+  lamp.position.set(0, LAMP.y, face(LAMP.y) + 0.004);
+  lamp.updateMatrixWorld(true);
+  let glass = new THREE.Vector3();
+  lamp.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    if (o.name === 'lens') glass = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+    add(o.name === 'pir' ? 'pir' : 'lamp', o.material instanceof THREE.Material ? o.material : mats.grey, o.geometry.clone().applyMatrix4(o.matrixWorld));
+  });
+  const facing = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
+  // The conduit up the pole's south-west face from the junction box to under the lower band, and the lamp's cable out of it to the plate.
+  const hug = (y: number, k = 0.012): number[] => [-(poleRadius(y) + k) * 0.8, y, (poleRadius(y) + k) * 0.6];
+  const conduit = [1.65, 2.5, 3.5, 4.5, 5.42].map((y) => hug(y));
+  add('conduit', mats.black, cableGeometry(conduit, 0.014, { sag: 0, steps: 2, radial: 8 }));
+  for (const y of [2.2, 3.2, 4.2, 5.2]) {
+    const [x, , z] = hug(y);
+    add('conduit', mats.grey, put(new THREE.TorusGeometry(0.016, 0.004, 4, 10), x, y, z, 0, Math.PI / 2)); // its saddles
+  }
+  const end = conduit[conduit.length - 1];
+  const into = [-0.05, LAMP.y - 0.08, face(LAMP.y) + 0.016]; // the gland at the plate's lower corner
+  add('cable', mats.black, cableGeometry([[end[0], end[1] - 0.02, end[2]], [end[0] * 0.8, end[1] + 0.04, end[2] + 0.02], [into[0] - 0.01, into[1] - 0.03, into[2] + 0.005], into],
+    0.006, { sag: 0, steps: 4, radial: 6 }));
+  return { parts, glass, facing };
+}
+
+/** The pole and its floodlight alone, for the look bench (src/debug/benchPieces.ts). */
+export function buildLampPole(): THREE.Group {
+  const random = streamFor('lampPoleBench');
+  const mats = lampMaterials(random);
+  const { timber, concrete } = poleMaterials(random);
+  const b = bag();
+  const group = new THREE.Group();
+  for (const p of lampPoleParts(mats, timber, concrete).parts) {
+    if (p.material === mats.lens) group.add(Object.assign(new THREE.Mesh(p.geo, mats.lens), { name: 'lens' }));
+    else b.add(p.material, p.geo);
+  }
+  group.add(b.group());
+  group.name = 'lampPole';
+  return group;
+}
+
 // The steel gates at the yard's ways out -------------------------------------------------------------------------------------------------------------------------------
 
 const POST = YARD_POST;
@@ -199,55 +556,22 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 98, 72]), roughness: 0.95 });
   const oldTimber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [96, 82, 62]), roughness: 0.97 });
   const rubber = new THREE.MeshStandardMaterial({ map: rubberTexture(random), roughness: 0.95 });
-  const hoseGreen = gardenHoseMaterial(); // the hose's ribbed green with its stripe, and its worn brass, from the workshop kit (#1358)
-  const brass = brassMaterial();
-  const bristle = new THREE.MeshStandardMaterial({ color: 0x4a3c2a, roughness: 1 });
-  const blue = new THREE.MeshStandardMaterial({ color: 0x2c5fae, roughness: 0.8 });
   const b = bag();
   const ground = (x: number, z: number): number => heights.heightAt(x, z);
   // The gear on the barn's east end wall, built in its own frame (x along the wall, z out of it, y up from the ground) and then turned and set down at `k.wall`.
+  // What stands on the ground stands on it where it is (`floor`), as the yard falls along the wall (#1405).
+  const gearY = restingHeight(ground, k.wall.x + 0.6, k.wall.z - 1.2, 0.6, 2.4); // 1.2 m out of the wall and 3.6 m along it
+  const [cos, sin] = [Math.cos(k.wall.yaw), Math.sin(k.wall.yaw)];
+  const floor = (x: number, z: number): number => ground(k.wall.x + x * cos + z * sin, k.wall.z - x * sin + z * cos) - gearY;
   const gear = bag();
   const g = gear.add;
+  for (const parts of barnGearPieces({ timber, worn: oldTimber, steel }, floor).values()) for (const [material, geo] of parts) g(material, geo);
   {
-    // The hose reel: a backplate on two screws, a drum between flanges with the hose wound on it, a crank, and the hose's tail going down to a brass nozzle on the ground.
-    const [x, z] = GEAR_AT.reel; // the backplate sunk a centimetre into the wall
-    const y = 1.15;
-    g(oldTimber, put(worldBox(0.5, 0.5, 0.05, 0.5), x, y, z + 0.025));
-    g(iron, put(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 20), x, y, z + 0.1, 0, Math.PI / 2));
-    g(iron, put(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 20), x, y, z + 0.27, 0, Math.PI / 2));
-    g(hoseGreen, put(new THREE.CylinderGeometry(0.17, 0.17, 0.155, 20), x, y, z + 0.185, 0, Math.PI / 2));
-    g(iron, put(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), x, y, z + 0.3, 0, Math.PI / 2));
-    g(iron, put(worldBox(0.17, 0.02, 0.02, 1), x + 0.07, y, z + 0.34));
-    g(iron, put(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 8), x + 0.15, y, z + 0.37, 0, Math.PI / 2));
-    for (const dx of [-0.2, 0.2]) g(steel, put(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 8), x + dx, y + 0.2, z + 0.055, 0, Math.PI / 2));
-    const { hose, clamps } = hoseGeometry([[x, y - 0.17, z + 0.19], [x + 0.05, y - 0.5, z + 0.3], [x - 0.2, 0.03, z + 0.75], [x - 0.35, 0.025, z + 1.3]], 0.014, { sag: 0.1, steps: 8 });
-    g(hoseGreen, hose);
-    if (clamps) g(steel, clamps);
-    g(brass, put(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 10), x + GEAR_AT.nozzle[0], 0.03, z + GEAR_AT.nozzle[1], 0, 0, Math.PI / 2));
-  }
-  {
-    // The yard brush and the shovel leaning on the wall.
-    const { brush, shovel, bucket: [bx, bz], pallet } = GEAR_AT;
-    g(timber, put(new THREE.CylinderGeometry(0.014, 0.014, 1.45, 8), brush, 0.72, 0.1, 0, 0.12));
-    g(timber, put(worldBox(0.5, 0.045, 0.085, 0.25), brush, 0.065, 0.2));
-    g(bristle, put(worldBox(0.48, 0.045, 0.075, 0.25), brush, 0.02, 0.2));
-    g(timber, put(new THREE.CylinderGeometry(0.016, 0.016, 1.0, 8), shovel, 0.55, 0.12, 0, 0.18));
-    g(timber, put(worldBox(0.17, 0.035, 0.035, 1), shovel, 1.06, 0.04));
-    g(steel, put(new THREE.BoxGeometry(0.24, 0.012, 0.28), shovel, 0.04, 0.3, 0, -0.14));
-    // The bucket: a galvanised pail, rim rolled over, a bail across it.
-    g(steel, put(new THREE.CylinderGeometry(0.15, 0.115, 0.3, 16, 1, true), bx, 0.15, bz));
-    g(steel, put(new THREE.CylinderGeometry(0.115, 0.115, 0.012, 16), bx, 0.006, bz));
-    g(steel, put(new THREE.TorusGeometry(0.152, 0.01, 6, 16), bx, 0.3, bz, 0, Math.PI / 2));
-    g(iron, put(new THREE.TorusGeometry(0.15, 0.005, 5, 12, Math.PI), bx, 0.3, bz));
-    // The coil of blue baler twine on a nail, a loose end hanging.
-    g(iron, put(new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6), 1.4, 1.55, 0.04, 0, Math.PI / 2));
-    g(blue, put(new THREE.TorusGeometry(0.075, 0.032, 8, 16), 1.4, 1.49, 0.08));
-    g(blue, put(new THREE.CylinderGeometry(0.004, 0.004, 0.32, 5), 1.45, 1.29, 0.09, 0, 0, 0.1));
     // A pallet leaned on the wall, on its edge and tipped back: five boards across three blocks.
+    const { pallet } = GEAR_AT;
     for (let i = 0; i < 5; i++) g(oldTimber, put(worldBox(1.2, 0.022, 0.1, 0.6), pallet, 0.4 + (i - 2) * 0.175 * 0.97, 0.13 - (i - 2) * 0.03, 0, -0.17));
     for (const dx of [-0.5, 0, 0.5]) g(oldTimber, put(worldBox(0.1, 0.8, 0.09, 0.5), pallet + dx, 0.4, 0.16, 0, -0.17));
   }
-  const gearY = restingHeight(ground, k.wall.x + 0.6, k.wall.z - 1.2, 0.6, 2.4); // 1.2 m out of the wall and 3.6 m along it
   for (const [material, geos] of gear.entries()) {
     for (const geo of geos) b.add(material, geo.rotateY(k.wall.yaw).translate(k.wall.x, gearY, k.wall.z));
   }
@@ -461,6 +785,13 @@ export const KIT: Kit = {
     put: 'puts a geometry into a bag',
     gatePosts: 'where the gate posts stand, as positions',
     weedSpots: 'where the weeds grow, as positions',
+    barnGearPieces: 'the barn wall\'s gear as named parts, for the yard\'s furniture and the test that checks what each meets',
+    buildBarnGear: 'the barn wall\'s gear alone for the look bench, the yard\'s own built with its furniture',
+    lampMaterials: 'the floodlights\' materials, for yardLights.ts, which is not a kit',
+    poleMaterials: 'the floodlight pole\'s timber and concrete, for yardLights.ts, which is not a kit',
+    floodlight: 'the yard\'s floodlight, for yardLights.ts and the pole',
+    lampPoleParts: 'the floodlight pole as named parts, for yardLights.ts and the test that checks what each meets',
+    buildLampPole: 'the floodlight pole alone for the look bench, the yard\'s own built with its lights',
   },
   pieces: [
     { name: 'ironTexture', about: 'Black wrought iron, hammered and pitted, with a brown rust bloom', takes: 'random', sample: () => texturePanel(ironTexture(sampleRandom())) },

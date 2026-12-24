@@ -87,7 +87,7 @@ export const WEED_REACH = 0.3;
  * Where buildYardFurniture stands the barn wall's gear, in the wall's own frame (x along it, z out of it): the hose reel's backplate, its nozzle on the
  * ground (from the backplate), the bucket, the brush and the shovel (along the wall) and the leaned pallet's middle (along it).
  */
-export const GEAR_AT = { reel: [0, -0.01], nozzle: [-0.43, 1.32], bucket: [-0.25, 1.0], brush: 0.75, shovel: 1.15, pallet: 3.0 } as const;
+export const GEAR_AT = { reel: [0, -0.01], nozzle: [-0.43, 1.32], bucket: [0.12, 0.33], brush: 0.75, shovel: 1.15, pallet: 3.0 } as const;
 
 /**
  * Each piece of the gear that stands on the yard's ground as [name, minX, maxX, minZ, maxZ] in the wall's frame, round `GEAR_AT`: the reel's crank

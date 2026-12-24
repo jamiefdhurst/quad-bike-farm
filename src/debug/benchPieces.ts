@@ -76,6 +76,7 @@ import { CarriedBottle } from '../items/bottle.ts';
 import { buildBottleModel } from '../items/bottleModels.ts';
 import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
+import { buildBarnGear, buildLampPole } from '../world/yardKit.ts';
 import { WoodPiece, StackView } from '../items/woodPieces.ts';
 
 /** What a piece is built with: the test helper hands its own streams and a tracer, the bench its own streams and the builder as it is. */
@@ -161,6 +162,9 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'cairn', (k) => k.trace(buildCairn)(k.random)),
   piece('world', 'bridleGate', (k) => k.trace(buildBridleGate)(k.random)),
   piece('world', 'ladderStile', (k) => k.trace(signs.buildLadderStile)(k.random)),
+  // The yard's barn wall gear and the floodlight's pole (#1405).
+  piece('world', 'barnGear', (k) => k.trace(buildBarnGear)()),
+  piece('world', 'lampPole', (k) => k.trace(buildLampPole)()),
   // The lanes' signs and furniture (#687).
   piece('world', 'passingPlaceSign', (k) => k.trace(signs.buildPassingPlaceSign)()),
   piece('world', 'singleTrackSign', (k) => k.trace(signs.buildSingleTrackSign)()),

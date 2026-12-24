@@ -1451,11 +1451,6 @@
       "count": 1
     }
   },
-  "src/world/yardLights.ts": {
-    "farm/material-from-kit": {
-      "count": 6
-    }
-  },
   "tests/airFilter.test.js": {
     "no-unused-vars": {
       "count": 1
