@@ -78,6 +78,7 @@ export class Hud {
   declare promptSig: string | undefined;
   declare meterEl: HTMLElement | null;
   declare meterOn: boolean;
+  declare meterSig: string;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -103,6 +104,7 @@ export class Hud {
     this.fadeEl.style.opacity = '0';
     this.meterEl = null; // built the first time a hold shows it
     this.meterOn = false;
+    this.meterSig = '';
   }
 
   /** The black screen for a cut away (0 clear, 1 black). */
@@ -131,7 +133,10 @@ export class Hud {
     this.promptSig = sig;
     const el = this.prompt;
     el.replaceChildren();
-    if (!p) return;
+    if (!p) {
+      if (this.meterOn) this.placeMeter(); // the moment past a job's last window, with nothing left to look at
+      return;
+    }
     const chip = (key: string, label: string, cls = ''): HTMLSpanElement => {
       const row = document.createElement('span');
       row.className = `prompt-item ${cls}`;
@@ -165,9 +170,13 @@ export class Hud {
     this.meterOn = !!m;
     if (!m) {
       this.meterEl?.remove();
+      this.meterSig = '';
       return;
     }
     const el = this.meterEl ?? this.buildMeter();
+    const sig = `${m.kind} ${m.zone} ${m.fill.toFixed(3)} ${m.band} ${m.past} ${m.stock} ${m.stops} ${m.word} ${look.width} ${look.height} ${look.gap}`;
+    if (sig === this.meterSig && el.parentNode === this.prompt) return; // a hold's frames where nothing on the bar moved
+    this.meterSig = sig;
     const [bar, band, past, fill, lo, hi, stock, word] = Array.from(el.querySelectorAll<HTMLElement>('[data-part]'));
     const pc = (x: number): string => `${(x * 100).toFixed(1)}%`;
     el.dataset.kind = m.kind;
@@ -205,9 +214,9 @@ export class Hud {
     return el;
   }
 
-  /** Puts the meter under the prompt's words, before its row of other keys. */
+  /** Puts the meter under the prompt's words, before its row of other keys; alone in it when it has none (past a job's last window). */
   placeMeter(): void {
-    if (!this.meterEl || !this.prompt.firstChild) return;
+    if (!this.meterEl) return;
     this.prompt.insertBefore(this.meterEl, this.prompt.querySelector('.prompt-keys'));
   }
 
@@ -271,6 +280,11 @@ export class Hud {
 
   hideBucket(): void {
     this.bucket.style.display = 'none';
+  }
+
+  /** The controls help is showing (H). */
+  get helpOpen(): boolean {
+    return this.help.style.display !== 'none';
   }
 
   get bucketOpen(): boolean {

@@ -59,7 +59,23 @@ describe('the meter on a job by hand (#2187)', () => {
     expect(s.meter.band[1]).toBe(s.meter.past); // too far from the window's end to the bar's
     holdOn(s, 'floatBowl', (j) => j.step?.id !== 'tight');
     expect(job.flaws.map((f) => f.step)).toContain('tight'); // held past its end: done up too tight
-    expect(s.meter).toBeNull(); // and the step is over, so the meter goes
+    // The step is over, but the meter stays a moment while E is down, striped past the window, so you see why.
+    expect(s.meter).toMatchObject({ kind: 'hold', zone: 'over', word: 'Too tight' });
+    expect(s.meter.fill).toBeGreaterThan(s.meter.past);
+    const P = s.host.meterParams;
+    for (let t = 0; t < P.overShow * 0.8; t += FRAME) frame(s);
+    expect(s.meter).toMatchObject({ zone: 'over' });
+    for (let t = 0; t < P.overShow * 0.4; t += FRAME) frame(s);
+    expect(s.meter).toBeNull(); // and then it goes
+  });
+
+  it('past the window, letting go takes the meter away at once', () => {
+    const s = upTo('carb', 'tight');
+    holdOn(s, 'floatBowl', (j) => j.step?.id !== 'tight');
+    expect(s.meter).toMatchObject({ zone: 'over' });
+    s.keys.delete('KeyE');
+    frame(s);
+    expect(s.meter).toBeNull();
   });
 
   it('goes the frame E is let go, and never shows with a screen open', () => {
@@ -75,6 +91,21 @@ describe('the meter on a job by hand (#2187)', () => {
     holdOn(s, 'floatBowl', (j) => j.held >= need * 0.8);
     expect(s.meter).toBeNull();
     s.game.player.lookEnabled = true;
+    // The screens that open over the game with neither a page class nor the look taken: the map, the bucket list, the controls help, the
+    // debug panel, the console and photo mode, each as the game says it is open.
+    const screens = [
+      [s.game, 'farmMap', { isOpen: true }], [s.game.hud, 'bucketOpen', true], [s.game.hud, 'helpOpen', true],
+      [s.game, 'debugGui', { visible: true }], [s.game, 'console', { visible: true }], [s.game, 'photos', { modeActive: true }],
+    ];
+    let at = 0.8;
+    for (const [on, key, open] of screens) {
+      const was = on[key];
+      on[key] = open;
+      at += 0.01;
+      holdOn(s, 'floatBowl', (j) => j.held >= need * at);
+      expect(s.meter, key).toBeNull();
+      on[key] = was;
+    }
     holdOn(s, 'floatBowl', (j) => j.held >= need * 0.9);
     expect(s.meter).toMatchObject({ kind: 'hold' });
     s.keys.delete('KeyE');

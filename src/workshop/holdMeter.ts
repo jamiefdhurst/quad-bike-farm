@@ -12,6 +12,7 @@ export const DEFAULT_HOLD_METER_PARAMS = {
   height: 10, // px, the bar's height
   gap: 6, // px between the prompt's words and the bar
   pastShare: 0.22, // of the bar, the part past the window marked as too far
+  overShow: 0.8, // s the meter stays up, striped with the too-far words, after a hold runs past its window while E is still down
 };
 export type HoldMeterParams = typeof DEFAULT_HOLD_METER_PARAMS;
 
@@ -20,6 +21,7 @@ export const HOLD_METER_PARAM_RANGES: Record<keyof HoldMeterParams, [number, num
   height: [4, 20, 1],
   gap: [0, 24, 1],
   pastShare: [0.1, 0.4, 0.02],
+  overShow: [0, 2, 0.1],
 };
 
 /** What the words beside the bar say in each part of a hold's bar: short of the window, in it, and past it. */
