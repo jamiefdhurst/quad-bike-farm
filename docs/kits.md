@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-54 kit modules, 255 pieces.
+54 kit modules, 252 pieces.
 
 ## Kits by thing
 
@@ -137,12 +137,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
 | `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
-| `heatherModel` | The fringe of a patch of heather: tufts of shoots standing out of heatherCanopyModel's rims and crowns; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 96 | 1 | 1 |
 | `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, winter |  | 1 | 64 | 1 | 2 |
-| `heatherCanopyModel` | A patch of heather: three lumpy cushions of close-packed shoots run together, with heatherModel's fringe | random, { leggy } | young, old, flowering |  | 2 | 516 | 2 | 1 |
-| `heatherCanopyMaterial` | The heather canopy's material, on its own page: close-packed shoots, and the same in flower | nothing |  |  | 1 | 288 | 1 | 1 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a heather spray, the same in flower, and a bracken frond (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
-| `moorPlantMaterial` | The plants' material on the Moor's page, for the heather and the bracken | nothing |  |  | 1 | 288 | 1 | 2 |
+| `moorPlantMaterial` | The plants' material on the Moor's page, for the bracken | nothing |  |  | 1 | 288 | 1 | 2 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim | random |  |  | 1 | 72 | 1 | 1 |

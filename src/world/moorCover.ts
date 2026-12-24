@@ -39,17 +39,6 @@ export function moorColours(date: MonthDay): { heather: number; bracken: number;
   return { heather: colourAt(HEATHER, m), bracken: colourAt(BRACKEN, m), tussock: colourAt(TUSSOCK, m), cotton: Math.max(0, Math.min(1, cotton)) };
 }
 
-// The heather's own colours are in its texture (the plants' atlas, #1430): through the year only a tint over them, duller and browner from the
-// autumn to the spring, and a share of its sprays in flower from the middle of July to the end of September.
-const HEATHER_TINT = [[0, 0xc2b2a2], [3.5, 0xcabaa8], [5, 0xffffff], [7, 0xf6f2f0], [9.6, 0xe2d2be], [10.8, 0xc6b6a4]];
-
-/** The heather's dress today (#1430): `tint` over its texture, and `bloom`, the share of its sprays in flower (0 to 1). */
-export function heatherDress(date: MonthDay): { tint: number; bloom: number } {
-  const m = monthPosition(date);
-  const bloom = m < 6.5 ? 0 : m < 7.3 ? (m - 6.5) / 0.8 : m < 8.8 ? 1 : m < 9.7 ? 1 - (m - 8.8) / 0.9 : 0;
-  return { tint: colourAt(HEATHER_TINT, m), bloom };
-}
-
 /**
  * How far the bracken has fallen (#1430): 0 standing from when the new fronds are up in May until the first frosts, 1 the dead fronds lying flat
  * from November through the winter, easing between in October and April.
