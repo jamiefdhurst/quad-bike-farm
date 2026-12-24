@@ -2070,6 +2070,24 @@ export const JOB_SPECS: Record<string, VehicleJobSpec | undefined> = Object.from
 );
 
 /**
+ * Every step by hand on vehicle `vehicleId` that fits a new part off the spares shelf (#2189), found from its job spec as the game has it:
+ * a step with a shelf part (a vehicle's own tyres for the new tyres job, which names them `TYRES_PART`), and the main jet's turn step, which
+ * takes one off stock. Not a tyre plug, which is the toolbox's kit's.
+ */
+export function shelfSteps(vehicleId: string): { kind: string, step: string, part: string }[] {
+  const v = JOB_SPECS[vehicleId];
+  const out: { kind: string, step: string, part: string }[] = [];
+  for (const [kind, steps] of Object.entries(v?.jobs ?? {})) {
+    for (const st of JOBS[kind]?.steps ?? []) {
+      if (!steps[st.id]) continue;
+      const part = st.part === TYRES_PART || (st.part && ON_SHELF.has(st.part)) ? st.part : st.kind === 'turn' && TUNE_WAYS[kind]?.key === 'jet' ? 'jet' : null;
+      if (part) out.push({ kind, step: st.id, part });
+    }
+  }
+  return out;
+}
+
+/**
  * The spec for doing job `kind` on vehicle `vehicleId` by hand, { parts, steps }, or null when that job runs in the menu as before. A wheel
  * job is on `wheel` (its node's name, wheel_fl when not given), said as `where` ("front left") in the guide (#1459).
  */

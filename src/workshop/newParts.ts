@@ -63,6 +63,7 @@ export class NewParts {
   declare wellProxy: THREE.Mesh | null;
   declare glow: YardGlow;
   declare glowing: string;
+  declare seen: string;
 
   constructor(game: NewPartsGame, racks: Racks, spares: Spares) {
     this.game = game;
@@ -104,6 +105,7 @@ export class NewParts {
     this.addBoxActs();
     this.glow = new YardGlow();
     this.glowing = '';
+    this.seen = '';
     this.sync();
   }
 
@@ -231,6 +233,7 @@ export class NewParts {
   /** Each part's model where its lot is: held in view, lying at your feet, or out of sight (on the shelf, in the toolbox, fitted). */
   sync(): void {
     const g = this.game;
+    this.seen = this.spares.out.map((l) => `${l.id}${l.n}${l.where}`).join();
     for (const [id, m] of Object.entries(this.models)) {
       const held = this.spares.inHand?.id === id;
       if (held && m.held.parent !== g.camera) {
@@ -255,6 +258,8 @@ export class NewParts {
   /** Each frame: G puts a held part down, and the part the job wants glows on the rack until it is in your hands. */
   update(dt: number): void {
     if (this.spares.inHand && !this.game.player.isRiding && this.game.input?.wasPressed('KeyG')) this.putDown();
+    const lots = this.spares.out.map((l) => `${l.id}${l.n}${l.where}`).join();
+    if (lots !== this.seen) this.sync(); // moved by something else: a job fitting it, a farm loaded with it back on the shelf
     const pool = this.game.bench?.hand?.materials;
     const w = this.wanted();
     const want = w && !this.spares.inHand && pool ? `${w.id}:${this.spares.count(w.id)}` : '';
