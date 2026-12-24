@@ -266,7 +266,7 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   add('crank', grip, put(cyl(0.014, 0.067, 10), rx + 0.2625, ry + dir[0] * 0.13, rz + dir[1] * 0.13, 0, 0, Math.PI / 2));
 
   // The bucket: a galvanised pail with a rolled rim and two pressed bands, dented on its front, its bail flopped back onto the rim, a little
-  // water in the bottom, standing on the ground under the reel.
+  // water in the bottom, standing on the ground beside the hose where it falls from the reel, clear of the weed at the wall's foot in front of the drum.
   const [bx, bz] = GEAR_AT.bucket;
   const by = floor(bx, bz) - 0.002;
   // Two dents: a flat-bottomed knock in its side, round to the left where it breaks its outline, and a ding in its rim. Its inside is duller and darker, stained by what it has held.
