@@ -26,6 +26,9 @@ import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { DrawDistance } from './tiledInstances.ts';
 
+/** How much brighter, in linear light, the gutter's concrete is than the palette's, so its lips match the slab beside them on screen: (135 / 77) ** 2.2. */
+const GUTTER_MATCH = 3.4;
+
 /** The builders' context as the yard's pieces read it. */
 type YardContext = Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'>;
 
@@ -309,6 +312,9 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     // Drawn in front of the slab where they meet it, so no seam flickers between (yardGutter.ts): its own copy of the shared concrete, its texture kept.
     const concrete = paletteMaterial('concrete', { colour: 0x76726b, wear: 0.8 }); // the slab's own weathered grey (yardGround.ts)
     const material = Object.assign(concrete.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexColors: true });
+    // The slab is the ground's shader painting its own map, not this material, and the palette's concrete drew at 0.58 of its brightness on screen
+    // (round 6: lips 77 against the slab's 135). Lifted in linear light by that ratio to the screen's power, so its lips land on the slab's grey.
+    material.color.multiplyScalar(GUTTER_MATCH);
     const gutter = new THREE.Mesh(g, material);
     gutter.name = 'yardGutter';
     gutter.receiveShadow = true;
