@@ -7618,7 +7618,10 @@
    "b": "wet",
    "boundary": 2,
    "at": 70.396421,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-wood-wet-0",
+   "tied": true
   },
   {
    "a": "wood",
@@ -7690,7 +7693,10 @@
    "b": "brook",
    "boundary": 37,
    "at": 217.40722,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-hay-brook-10",
+   "tied": true
   },
   {
    "a": "farmstead",
@@ -7753,14 +7759,20 @@
    "b": "north",
    "boundary": 5,
    "at": 106.117859,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-home-north-18",
+   "tied": true
   },
   {
    "a": "home",
    "b": "wet",
    "boundary": 13,
    "at": 71.061213,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-home-wet-19",
+   "tied": true
   },
   {
    "a": "drive",
@@ -7812,14 +7824,20 @@
    "b": "ley",
    "boundary": 41,
    "at": 55,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-brook-ley-26",
+   "tied": true
   },
   {
    "a": "brook",
    "b": "south",
    "boundary": 42,
    "at": 60,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-brook-south-27",
+   "tied": true
   },
   {
    "a": "hill",
@@ -7899,7 +7917,10 @@
    "b": "south",
    "boundary": 42,
    "at": 153.383571,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-brook-south-38",
+   "tied": true
   },
   {
    "a": "hill",
@@ -7913,14 +7934,20 @@
    "b": "far",
    "boundary": 14,
    "at": 150.802505,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-wet-far-40",
+   "tied": true
   },
   {
    "a": "wood",
    "b": "wet",
    "boundary": 2,
    "at": 155.559077,
-   "half": 2.5
+   "half": 2.5,
+   "gate": true,
+   "id": "field-wood-wet-41",
+   "tied": true
   }
  ],
  "jobFields": {
