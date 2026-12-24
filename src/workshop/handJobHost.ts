@@ -510,6 +510,7 @@ export class HandJobHost {
         feedback: 'own', // a step's own sound (latch, the spanner turning or slipping) and the part moving
         interact: () => this.use(key),
         hold: (dt) => this.holdOn(dt),
+        holdSound: 'own', // each step's own (handSound.ts, #2191)
       });
     }
     const node = needs(this.nodes[key], `the ${key}'s node`);
@@ -828,11 +829,6 @@ export class HandJobHost {
     this.game.audioHub?.useCue?.(clickCue(act));
     const sound = step && act ? this.soundOf(step, act) : null;
     if (sound && sound !== 'pump' && sound !== 'hiss') this.sounds.play(sound, this.partWhere(act?.on));
-  }
-
-  /** Whether a hold of a job by hand is sounding as its own this frame, so the game's glug for any other hold stays quiet (#2191). */
-  get ownSound(): boolean {
-    return !!this.hand?.holding || this.holdSound !== null; // a turn step's hold too, whose sound is its clicks
   }
 
   /** `byhand sound <name>` (#2191): plays one of the workshop's sounds by name, a hold's as a fixing done up through its window, at the step's part or at you. */

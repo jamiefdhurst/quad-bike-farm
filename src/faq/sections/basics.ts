@@ -55,6 +55,7 @@ export const BASICS = {
     {
       q: 'What does the prompt in the middle of the screen mean?',
       a: `Look at anything you can use and it says what <kbd>E</kbd> does. "hold E" means the job takes time (pouring, filling, washing, forking muck): keep the key down until it is done.
+          Each sounds of what it is: a pour sounds of what is poured (petrol, diesel, oil, coolant, water), its note rising as what it fills fills up, with the last drips as you let go; feed patters, muck is forked, and the kettle, the snow chains and the pit cover make their own.
           Other keys that work on the same thing are listed under it, such as <kbd>G</kbd> to put down what you are holding. A line with no key is the game saying why you can't, such as "The jerry can is full".`,
       tip: 'The prompt says "hold E" for a job that takes time, "E" for a press.',
     },
@@ -237,7 +238,7 @@ export const BASICS = {
     {
       q: 'Is there sound I should turn up?',
       a: `Yes, play with sound on. Every engine is built from real recordings and you'll often hear a problem (a misfire, a slipping belt,
-          tappets ticking, pinking) long before anything shows. The girls speak too, with captions at the bottom of the screen. <kbd>N</kbd> mutes.`,
+          tappets ticking, pinking) long before anything shows. Every pour sounds of what is poured, its note rising as it fills. The girls speak too, with captions at the bottom of the screen. <kbd>N</kbd> mutes.`,
       tip: 'Listen to the engines: most faults are heard before they are seen.',
     },
     {

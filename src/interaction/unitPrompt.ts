@@ -18,6 +18,7 @@ import { loadedPrompt, strapDown, type LoadingGame } from '../vehicle/trailerLoa
 import { nearerPassenger } from './seatLook.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
+import type { HoldSoundNow } from '../audio/holdSounds.ts';
 
 /** What a vehicle's own controls are, for the keys its prompt lists. */
 /** A vehicle, as E on it reads it: the real one the game hands in (#1891), as E hands it on to getting on, loading and the hooks. */
@@ -308,6 +309,18 @@ export function unitHold(game: UnitPromptGame, unit: PromptUnit, dt: number): bo
   return poured;
 }
 
+/**
+ * What holding E by a vehicle sounds like (#2230), in unitHold's order: coolant poured, anti-gel poured as oil is, a boost silent, the hose's
+ * own spray, and a can's petrol or diesel with its note rising as the tank's gauge does.
+ */
+export function unitHoldSound(game: Pick<UnitPromptGame, 'coolantBottle' | 'antiGelBottle' | 'power' | 'hose'>, unit: PromptUnit): HoldSoundNow {
+  if (game.coolantBottle.held) return { sound: 'pourCoolant', full: unit.engine.coolant };
+  if (game.antiGelBottle.held) return { sound: 'pourOil', full: unit.quad.fuel.antiGel };
+  if (game.power.heldBattery()?.unitId === BOOSTER_ID) return 'none';
+  if (game.hose.held) return 'own';
+  return { sound: 'pourPetrol', full: unit.quad.fuel.level };
+}
+
 /** E and Space on a vehicle (`interaction.add`): its prompt, what E does, what holding E does and what Space does (getting on, #2119). */
 export function addUnitPrompt(game: UnitPromptGame, unit: PromptUnit): void {
   unit.interaction = game.interaction.add({
@@ -317,6 +330,7 @@ export function addUnitPrompt(game: UnitPromptGame, unit: PromptUnit): void {
     feedback: 'own',
     interact: () => unitPress(game, unit),
     hold: (dt: number) => unitHold(game, unit, dt),
+    holdSound: () => unitHoldSound(game, unit),
     board: () => unitGetOn(game, unit),
   });
 }

@@ -106,7 +106,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/engine/` | 2 | The engine model, pure logic with no Three.js: the state machine, mixture, temperatures, wear and each fault an engine can have. |
 | `src/vibration/` | 2 | The vibration model: damped oscillators kicked by each firing, and the engine mounts. |
 | `src/input/` | 2 | The control map for each context, remappable keys, the gamepad and its rumble, and the keys a message names as they are now (`keysNow.ts`). |
-| `src/audio/` | 3 | Every sound: the engine worklet and its recordings, the ride, the girls' voices played back, animals, birds, places, the radio, the cues for using things and the workshop's sounds of a job by hand (`workshopAudio.ts`). |
+| `src/audio/` | 3 | Every sound: the engine worklet and its recordings, the ride, the girls' voices played back, animals, birds, places, the radio, the cues for using things and the workshop's sounds of a job by hand (`workshopAudio.ts`), which every hold on E plays by the name it gives (`holdSounds.ts`). |
 | `src/effects/` | 3 | What the vehicles and weather put in the air and on surfaces: exhaust smoke, dust, mud, rain on glass, snow, breath, lights. |
 | `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the rules of the lane's traffic and its visits (drawn and run from `src/visitors/`) and the village. |
 | `src/world/kits/` | 4 | Shared builders the world's props are made from: fencing, gates, timber, stone, walls. |

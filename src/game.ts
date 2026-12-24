@@ -2663,10 +2663,10 @@ export class Game {
         else if (tree && this.winch.anchor === tree) this.winch.unhook(this.camera);
       }
       this.pushOnFoot(input, focused?.unit);
-      // Holding E pours fuel or fills the can.
+      // Holding E works what you look at; its sound is the one it names (audio/holdSounds.ts, #2230).
       this.wrongMix = null;
       if (!input.isDown('KeyE')) this.eHeld = 0;
-      if (focused?.hold && input.isDown('KeyE') && focused.hold(dt)) pouring = true;
+      if (input.isDown('KeyE') && this.interaction.hold(focused, dt)) pouring = true;
       // The winch hook, tow chain and tow rope are taken with E at where they are kept (items/towKitHost.ts) and put back with G.
       // Putting something down makes its small sound: whatever G did, if your hands are empty of what they held.
       const putting = input.wasPressed('KeyG') && this.handsFull;
@@ -2758,7 +2758,6 @@ export class Game {
     this.notebook.update(dt);
     this.sparesShelf.update(dt);
     fb.lap('player and items', performance.now());
-    this.audioHub.setPouring(pouring && !this.bench.hand.ownSound, dt); // a job by hand's hold makes its own sound (#2191)
     this.features.run('audio: hub', fs, this.guard, this);
     this.rideWind.update(dt, board ? board.quad.speed : 0);
     fb.lap('audio', performance.now());

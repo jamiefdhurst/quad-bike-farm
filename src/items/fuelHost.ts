@@ -89,6 +89,7 @@ export function setUpFuel(game: object, random: () => number): void {
     feedback: 'hold',
     interact: () => {},
     hold: (dt: number) => g.can.held && g.can.fill(g.can.params.fillRate * dt) > 0,
+    holdSound: () => ({ sound: 'pourPetrol', full: g.can.litres / g.can.params.capacity }), // petrol into the can, rising as it fills (#2230)
   });
   g.interaction.add({
     target: bowser.proxy,
@@ -96,5 +97,6 @@ export function setUpFuel(game: object, random: () => number): void {
     feedback: 'hold',
     interact: () => {},
     hold: (dt: number) => g.can.held && g.can.fill(g.can.params.fillRate * dt, 0, 1) > 0,
+    holdSound: () => ({ sound: 'pourPetrol', full: g.can.litres / g.can.params.capacity }), // diesel pours as petrol does
   });
 }

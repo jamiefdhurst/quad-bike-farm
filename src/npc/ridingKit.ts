@@ -228,6 +228,7 @@ export function buildFieldTrailers(game: FieldTrailersGame): { sprayer: SprayerT
       if (item) tip.load(item);
     },
     hold: (dt: number) => game.farmJobs.forkMuck(dt),
+    holdSound: 'muck', // forkfuls thrown into the tub (#2230)
   });
   return { sprayer, harrows };
 }

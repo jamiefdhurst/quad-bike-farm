@@ -12,6 +12,7 @@ import { FeedBucket, FeedBin } from './feedBucket.ts';
 import type { ItemWorld } from './itemShapes.ts';
 import { AnimalAudio } from '../audio/animalAudio.ts';
 import type { SoundHub } from '../audio/soundHub.ts';
+import type { HoldSound } from '../audio/holdSounds.ts';
 
 type Which = 'hens' | 'pig';
 interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
@@ -26,6 +27,7 @@ interface Interactable {
   feedback: string;
   interact: () => void;
   hold?: (dt: number) => boolean;
+  holdSound?: HoldSound;
 }
 
 /** The game as the hens and the pig are made on it and fed: what it reads, and the fields they are kept in for their feature and the rest. */
@@ -92,6 +94,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
       feedback: 'hold',
       interact: () => {},
       hold: (dt) => feedAnimals(game, which, dt),
+      holdSound: 'feed', // pellets poured from the bucket (#2230)
     });
   };
   proxyFor(L.pen, 'hens');
@@ -103,6 +106,7 @@ export function setUpFarmAnimals(game: FeedingGame): void {
     feedback: 'hold',
     interact: () => {},
     hold: (dt) => bucket.held && bucket.fill(dt),
+    holdSound: () => ({ sound: 'feed', full: bucket.feed }), // rising as the bucket fills
   });
   game.interaction.add({
     target: bucket.proxy,

@@ -121,8 +121,6 @@ export class AudioHub {
   declare windFilter: BiquadFilterNode;
   declare windGain: GainNode;
   declare windPhase: number;
-  declare pourFilter: BiquadFilterNode;
-  declare pourGain: GainNode;
   declare hoseFilter: BiquadFilterNode;
   declare hoseGain: GainNode;
   declare rainFilter: BiquadFilterNode;
@@ -136,7 +134,6 @@ export class AudioHub {
   declare nextDrip: number;
   declare reverb: ConvolverNode;
   declare reverbOut: GainNode;
-  declare glugTimer: number;
   declare listenerPosition?: Where;
   declare stepBuffers?: Record<string, AudioBuffer>;
   declare useBuffers?: Record<string, AudioBuffer>;
@@ -241,22 +238,12 @@ export class AudioHub {
     wind.start();
     this.windPhase = this.random() * 10;
 
-    // Fuel pouring: white noise through a band-pass that glugs about.
+    // White noise for the grass's hiss below (#1431), drawn as it was when the jerry can's glug shared it (gone, #2230), so the hub's chance
+    // after it is dealt as before.
     const len = ctx.sampleRate * 2;
     const noise = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = this.random() * 2 - 1;
-    const pour = ctx.createBufferSource();
-    pour.buffer = noise;
-    pour.loop = true;
-    this.pourFilter = ctx.createBiquadFilter();
-    this.pourFilter.type = 'bandpass';
-    this.pourFilter.Q.value = 3;
-    this.pourFilter.frequency.value = 700;
-    this.pourGain = ctx.createGain();
-    this.pourGain.gain.value = 0;
-    pour.connect(this.pourFilter).connect(this.pourGain).connect(this.master);
-    pour.start();
     // The grass hissing at the top of the Moor's strongest gusts (#1431): the same noise on a fixed, broad band, so nothing sweeps or rings.
     const whistle = ctx.createBufferSource();
     whistle.buffer = noise;
@@ -309,7 +296,6 @@ export class AudioHub {
     this.reverb.buffer = barnImpulse(ctx, 1.6, this.random);
     this.reverbOut = ctx.createGain();
     this.reverb.connect(this.reverbOut).connect(this.master);
-    this.glugTimer = 0;
     this.ready = true;
   }
 
@@ -576,22 +562,6 @@ export class AudioHub {
     } else panner.setPosition(at.x, at.y, at.z);
     src.connect(env).connect(panner).connect(this.master);
     src.start(t);
-  }
-
-  setPouring(active: boolean, dt: number): void {
-    if (!this.ready) return;
-    const t = liveContext(this).currentTime;
-    if (!active) {
-      this.pourGain.gain.setTargetAtTime(0, t, 0.05);
-      return;
-    }
-    // A glug every so often: the pitch jumps and the level swells.
-    this.glugTimer -= dt;
-    if (this.glugTimer <= 0) {
-      this.glugTimer = 0.09 + this.random() * 0.12;
-      this.pourFilter.frequency.setTargetAtTime(450 + this.random() * 700, t, 0.02);
-      this.pourGain.gain.setTargetAtTime(this.params.pourVolume * (0.6 + this.random() * 0.6), t, 0.03);
-    }
   }
 
   /** Starts loading a bank unless it's loaded or on its way. */

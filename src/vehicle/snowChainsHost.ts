@@ -141,6 +141,7 @@ export class SnowChainsHost {
         feedback: 'hold',
         interact: () => {},
         hold: (dt: number) => this.work(unit, i, dt),
+        holdSound: 'own', // the chain's clinks and the tensioner's latch
       });
     }
   }

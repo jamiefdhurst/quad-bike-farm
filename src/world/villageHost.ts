@@ -125,6 +125,7 @@ export class VillageHost {
         feedback: 'hold',
         interact: () => {},
         hold: (dt: number) => this.pour(pump, dt),
+        holdSound: () => ({ sound: 'pourPetrol', full: g.can.litres / g.can.params.capacity }), // petrol or diesel into the can, rising as it fills (#2230)
       });
     }
     for (const part of this.built.partProxies) {

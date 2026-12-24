@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { validFeedback } from './feedback.ts';
 import type { Feedback } from './feedback.ts';
 import type { RawPrompt } from './prompt.ts';
+import type { HoldSound } from '../audio/holdSounds.ts';
 import type { Companion } from '../npc/companion.ts';
 import type { QuadUnit } from '../vehicle/quadUnit.ts';
 
@@ -14,6 +15,7 @@ export interface Interactable {
   board?: () => void; // Space on foot: getting on or in a vehicle (#2119, interaction/unitPrompt.ts)
   feedback: Feedback;
   hold?: (dt: number) => boolean;
+  holdSound?: HoldSound; // with a hold: what holding E sounds like, a sound's name, 'own' or 'none' (audio/holdSounds.ts, #2230)
   range?: () => number;
   priority?: number;
   cone?: () => number; // degrees: a look this near its middle takes it over a direct hit on anything of lower priority (#2118); 0, only a direct hit
@@ -39,6 +41,7 @@ export interface Viewer {
  *     board(): void,             optional, called when Space is pressed on foot while focused: getting on or in a vehicle (#2119)
  *     feedback: string | () => string, what it gives back: a cue (pickUp, putDown, latch, paper), 'own' or 'hold' (feedback.js)
  *     hold(dt): boolean,         optional, called every frame E is held; true while something is happening
+ *     holdSound,                 with a hold: what it sounds like, a sound's name (with how full, for a pour), 'own' or 'none' (#2230)
  *     range(): number,           optional, how far away it can be reached (defaults to the player's reach)
  *     priority: number,          optional, defaults to 0: a direct hit on a higher priority item wins over a nearer one (the toolbox on
  *                                the workbench, whose own box is in front of it)
@@ -57,6 +60,7 @@ export interface Viewer {
 export class Interaction {
   declare items: Interactable[];
   declare focused: Interactable | null;
+  declare holding: Interactable | null;
   declare focusPoint: THREE.Vector3 | null | undefined;
   declare coneCos: number;
   declare raycaster: THREE.Raycaster;
@@ -67,6 +71,7 @@ export class Interaction {
   constructor({ coneDegrees = 8 }: { coneDegrees?: number } = {}) {
     this.items = [];
     this.focused = null;
+    this.holding = null; // what E was held on and worked this frame, till its sound has read it (audio/holdSoundFeature.ts)
     this.coneCos = Math.cos((coneDegrees * Math.PI) / 180);
     this.raycaster = new THREE.Raycaster();
     this.ray = new THREE.Ray();
@@ -80,6 +85,13 @@ export class Interaction {
     if (!validFeedback(item.feedback)) throw new Error('An interactable needs feedback (see feedback.js)');
     this.items.push(item);
     return item;
+  }
+
+  /** A frame of E held on `item`: works its hold, and keeps the item as what is held this frame if it worked. Whether it did. */
+  hold(item: Interactable | null | undefined, dt: number): boolean {
+    if (!item?.hold?.(dt)) return false;
+    this.holding = item;
+    return true;
   }
 
   /** Updates `focused` from the player's view. */

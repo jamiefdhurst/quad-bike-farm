@@ -15,7 +15,7 @@ const audio = (g: AudioGame, dt: number): void => {
   g.footsteps.update(dt);
 };
 
-// On the feature list (src/features.ts): every frame, after the pouring's sound is set.
+// On the feature list (src/features.ts): every frame, after a hold's sound is set (audio/holdSoundFeature.ts).
 export const audioFeature = defineFeature({
   name: 'updateAudio',
   stage: 'audio: hub',

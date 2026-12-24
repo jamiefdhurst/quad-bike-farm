@@ -510,7 +510,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(shop, 'Turn the steps on the bench card off, or on again', () => (manual().setGuide(!manual().guide), toast(`Steps on the card ${manual().guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
   // The workshop's sounds of a job by hand by name (#2191), as `byhand sound <name>` plays them: a hold's through its window.
-  for (const name of HAND_SOUNDS) button(shop, `Play the "${name}" sound of a job by hand`, () => toast(g.bench.hand.debugSound(name)));
+  for (const name of HAND_SOUNDS) button(shop, `Play the "${name}" sound of a job by hand or a hold on E`, () => toast(g.bench.hand.debugSound(name)));
   // Whether a look reaches each part (#2117): the job's own parts in the toast, every part it names with byhand targets in the console.
   button(shop, "Say whether a look reaches each part of the job by hand (or the open toolbox's)", () => toast(g.bench.hand.debugTargets(null, { short: true })));
   button(shop, "Flash each part of the job by hand (or the open toolbox's) in turn, or stop it", () => toast(g.bench.hand.debugFlash(g.bench.hand.flash.on)));

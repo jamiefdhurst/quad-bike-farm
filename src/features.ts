@@ -91,6 +91,7 @@ import { generatorFeature } from './items/generatorFeature.ts';
 import { barnFindFeature } from './vehicle/barnFindFeature.ts';
 import { kickBackFeature } from './npc/kickBackFeature.ts';
 import { audioFeature } from './audio/audioFeature.ts';
+import { holdSoundFeature } from './audio/holdSoundFeature.ts';
 import { workLightFeature } from './npc/workLightFeature.ts';
 import { trailerGuideFeature } from './npc/trailerGuideFeature.ts';
 import { tidyUpFeature } from './npc/tidyUpHost.ts';
@@ -194,7 +195,7 @@ export const FRAME_POINTS = [
   'player and items: rumble', // after you move
   'player and items: tow', // after the cans
   'player and items: power', // after the bench
-  'audio: hub', // after the pouring
+  'audio: hub', // after the notebook and the spares shelf
   'world, weather and effects: lights', // after the ride's wind
   'world, weather and effects: boards', // after the tidy load on the racks
   'world, weather and effects: weather', // after the world's own update
@@ -354,6 +355,7 @@ export const FEATURES = [
   generatorFeature,
   barnFindFeature,
   kickBackFeature,
+  holdSoundFeature,
   audioFeature,
   workLightFeature,
   trailerGuideFeature,

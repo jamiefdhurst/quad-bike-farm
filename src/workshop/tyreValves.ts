@@ -171,6 +171,7 @@ export class TyreValves {
       feedback: 'hold', // only a held E works it, and each click has its sound (a stroke of the pump, a hiss)
       interact: () => this.press(i),
       hold: (dt) => this.hold(i, dt),
+      holdSound: 'own', // a job by hand: the foot pump's strokes or a thumb's hiss
     });
     return proxy;
   }
