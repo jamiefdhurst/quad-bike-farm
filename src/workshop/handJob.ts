@@ -69,6 +69,8 @@ export interface HandStep {
   last?: boolean;
   pumped?: boolean; // worked with the foot pump in place of the compressor's line (#2121): slower by `pumpSlow`, a pump's stroke each click
   vented?: boolean; // air let out with a thumb on the valve (#2121): a hiss each click
+  down?: HandStep; // the step as it is done turning its setting down, where that wants something else: a thumb on the valve, not the foot pump (#2186)
+  up?: HandStep; // and up, on a job started the other way: the foot pump, not a thumb (#2186)
 }
 
 /** A job's steps by hand, by the BenchJob step's id: null for one the vehicle hasn't got. */
@@ -126,6 +128,7 @@ export const DEFAULT_HAND_JOB_PARAMS = {
   coneDegrees: 6, // degrees off a part's middle a look can be and still take it over the vehicle it is on (#2118)
   glowFrom: 8, // m from the step's part it glows from, so it shows across the bay; what draws through the bodywork waits until you're at it (#2118)
   pumpSlow: 4, // how many times as long a tyre takes to pump up with the foot pump as on the compressor's line, its forcing too (#2121)
+  leaveDistance: 5, // m from the vehicle's middle that walking away ends an adjustment waiting on its turn step, as done (#2186)
 };
 
 export type HandJobParams = typeof DEFAULT_HAND_JOB_PARAMS;
@@ -139,6 +142,7 @@ export const HAND_JOB_PARAM_RANGES = {
   coneDegrees: [0, 20, 0.5],
   glowFrom: [2, 20, 0.5],
   pumpSlow: [1, 10, 0.5],
+  leaveDistance: [2, 20, 0.5],
 };
 
 /** `with` a step can name besides a tool's id: your bare hands (a cap, a new part screwed in by hand, an old part to look at). */
@@ -2039,12 +2043,12 @@ export function airByHand(spec: HandJobSpec, kind: string): HandJobSpec {
     if (!a || a.kit !== 'compressor') return a;
     const rest: HandStep = { ...a };
     delete rest.kit;
-    if (kind === 'tyresDown') {
-      delete rest.over; // let right down is the end of it, no harm done
-      return { ...rest, vented: true, text: `Let air out of the ${said(a.on)} tyre with your thumb on the valve: let go at the pressure you want` };
-    }
     if (kind === STOCK_KIND) return { ...rest, with: 'footPump', pumped: true, text: 'Bring every tyre to the pressure it came with, on the foot pump' };
-    return { ...rest, with: 'footPump', pumped: true, text: `Pump the ${said(a.on)} tyre up with the foot pump: let go at the pressure you want` };
+    const down: HandStep = { ...rest, vented: true, text: `Let air out of the ${said(a.on)} tyre with your thumb on the valve: let go at the pressure you want` };
+    delete down.over; // let right down is the end of it, no harm done
+    const up: HandStep = { ...rest, with: 'footPump', pumped: true, text: `Pump the ${said(a.on)} tyre up with the foot pump: let go at the pressure you want` };
+    // One job either way (#2186): up on the foot pump, down with your thumb; the way it was started is the step, the other way its variant.
+    return kind === 'tyresDown' ? { ...down, up } : { ...up, down };
   };
   if (TUNE_WAYS[kind]?.key !== 'tyres' && kind !== STOCK_KIND) return spec;
   return { ...spec, steps: Object.fromEntries(Object.entries(spec.steps).map(([id, a]) => [id, kind !== STOCK_KIND || id === 'tyres' ? swap(a) : a])) };
@@ -2262,9 +2266,10 @@ export class HandJob {
     return Object.values(this.spec.steps).some((a) => a?.on === part);
   }
 
-  /** The current step's spec: { with, on, early }. */
+  /** The current step's spec: { with, on, early }, the way its setting goes now where that is done otherwise (#2186: a tyre let down by thumb). */
   get act(): HandStep | null {
-    return this.step ? this.spec.steps[this.step.id] : null;
+    const a = this.step ? this.spec.steps[this.step.id] : null;
+    return a?.down && this.job.way < 0 ? a.down : a?.up && this.job.way > 0 ? a.up : a;
   }
 
   /** The current step's spec, which the code here takes as there. */
@@ -2283,7 +2288,7 @@ export class HandJob {
     const act = this.actNow;
     const part = this.parts[act.on];
     // A hand step's own words where the bench's don't fit the vehicle (the expansion tank cap, a bike's handlebars, #1461).
-    return { text: act.text ?? step.text, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
+    return { text: act.text ?? this.job.stepText, part: act.on, node: part.node, name: part.name, where: part.where, with: act.with, tool: act.with === HAND ? null : TOOL_BY_ID[act.with].name, kit: act.kit ?? null };
   }
 
   /** E pressed on `part` with `tool` in your hands (null when they are empty). */
@@ -2347,6 +2352,7 @@ export class HandJob {
     }
     // A tyre on the foot pump goes up `pumpSlow` times slower than on the compressor's line, and takes as much longer to force (#2121).
     const slow = this.act?.pumped ? this.p.pumpSlow : 1;
+    this.job.slowBy = slow; // so a tap saying a tyre is done is timed in real seconds (#2186)
     const events = this.job.update(dt / slow).map((e) => (e.type === 'flaw' && e.how === 'over' ? this.over(e) : e));
     if (!this.job.holding) this.turning = null;
     if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;

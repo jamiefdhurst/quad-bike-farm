@@ -16,9 +16,9 @@ import { getTuningGroups, TUNE } from '../src/core/tuning.ts';
 import { tuningTree } from '../src/console/gameTree.ts';
 import { resolve } from '../src/console/shell.ts';
 import { BenchJob, DEFAULT_BENCH_PARAMS, JOBS, finishJob } from '../src/workshop/benchJobs.ts';
-import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, STOCK_KIND, STOCK_ORDER } from '../src/workshop/tuneSteps.ts';
+import { TUNE_KINDS, TUNE_WAYS, TUNE_JOBS, TUNE_JOB_KINDS, STOCK_KIND, STOCK_ORDER, settingJob } from '../src/workshop/tuneSteps.ts';
 import { Workshop } from '../src/workshop/workshop.ts';
-import { HandJobHost } from '../src/workshop/handJobHost.ts';
+import { HandJobHost, TAP_DONE, OTHER_WAY_CHIP } from '../src/workshop/handJobHost.ts';
 import { ToolKit } from '../src/items/toolKit.ts';
 import { TyreSet } from '../src/vehicle/tyres.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
@@ -60,6 +60,11 @@ function doRight(h, clicks = 2) {
     if (s.kind === 'turn') out.push(...hold(h, clicks * s.each * P.holdScale + 0.02));
     else out.push(...hold(h, s.need * P.holdScale + 0.05));
     if (h.holding) out.push(...h.release());
+    // A turn step waits to be told it is done (#2186): a tap of E.
+    if (s.kind === 'turn' && h.step === s && h.job.waiting) {
+      out.push(...h.use(a.with === HAND ? null : a.with, a.on));
+      out.push(...h.release());
+    }
   }
   return out;
 }
@@ -139,7 +144,7 @@ describe('every vehicle with these jobs has them in its job spec (#1470)', () =>
     for (const kind of TUNE_KINDS) {
       expect(JOBS[kind], kind).toBe(TUNE_JOBS[kind]);
       expect(groupOf(kind), kind).toBe('tuning');
-      expect(MANUAL_KINDS, kind).toContain(kind);
+      expect(MANUAL_KINDS, kind).toContain(settingJob(kind)); // one page for each setting, both ways in turning to it (#2186)
     }
   });
 });
@@ -246,6 +251,8 @@ describe('too much force strips or snaps (#1470)', () => {
     h.use('flatScrewdriver', 'idleScrew');
     hold(h, DEFAULT_BENCH_PARAMS.turnForce * 0.5 + 0.4);
     h.release();
+    h.use('flatScrewdriver', 'idleScrew'); // let go, the job waits to be told it is done (#2186): a tap
+    h.release();
     expect(h.done).toBe(true);
     expect(h.job.botched).toBe(false);
   });
@@ -266,6 +273,7 @@ describe('too much force strips or snaps (#1470)', () => {
         h.use(a.with === HAND ? null : a.with, a.on);
         if (h.holding) hold(h, (h.step.need ?? h.step.each) + 0.05);
         if (h.holding) h.release();
+        if (h.job.waiting) (h.use(a.with === HAND ? null : a.with, a.on), h.release()); // the turn step waits to be told it is done (#2186): a tap
       }
       const a = h.act;
       h.use(a.with, a.on);
@@ -736,23 +744,22 @@ describe('the foot pump on a tyre valve, with no toolbox, job or compressor (#21
     for (let s = 0; s < 0.3 * P.holdScale + 0.05; s += 1 / 60) host.holdOn(1 / 60);
     expect(c.unit.quad.tyres.psi[2]).toBeCloseTo(3.5); // the line moves the raw pressure half a psi, as before
     host.handle(host.hand.release());
+    host.use('valve_rl'); // let go, the job waits to be told it is done (#2186): a tap
+    host.handle(host.hand.release());
     expect(c.game.hud.toast).toHaveBeenLastCalledWith(expect.stringMatching(new RegExp(`The tyres: 4\\.0, 4\\.0, ${figure(valveAt(c, 'rl').prompt().action, /\(([\d.]+) psi, [^)]*\)/).toFixed(1)}, 4\\.0 psi`)));
   });
 
-  it("the toolbox's \"Pump the tyres up\" says the pump is on the tool board, and starts on the foot pump in the box or your hands", () => {
+  it("the toolbox's one tyre job starts by thumb with the foot pump on the tool board, and on the foot pump in the box or your hands (#2186: it was two jobs)", () => {
     const t = yard({ pump: 'board', box: true });
     const valves = t.pick.groups.find((g) => g.name === 'tyre valve');
-    t.pick.use(valves);
-    const [up, down] = t.wheels[0].options;
-    expect(up).toMatchObject({ label: 'Pump the tyres up', hint: 'The foot pump is on the tool board: fetch it to pump the tyres up' });
-    expect(down.label).toBe('Let the tyres down');
-    expect(down.hint).toBe(t.ws.yardHint(YARD_JOB_BY_ID['row:tyres:down']));
-    up.run();
-    expect(t.game.bench.hand.active).toBe(false);
-    expect(t.game.hud.toast).toHaveBeenLastCalledWith('The foot pump is on the tool board', 3);
-    down.run(); // a thumb on the valve: nothing to fetch
-    expect(t.game.bench.hand.hand.job.kind).toBe('tyresDown');
-    expect(t.game.bench.hand.hand.spec.steps.fl).toMatchObject({ with: HAND, on: 'valve_fl', vented: true });
+    expect(valves.jobs.map((j) => j.id)).toEqual(['row:tyres:up']);
+    expect(t.pick.prompt(valves).action).toMatch(/^Set the tyre pressures \(/);
+    t.pick.use(valves); // a thumb on the valve: nothing to fetch to let air out
+    const host = t.game.bench.hand;
+    expect(host.hand.job.kind).toBe('tyresDown');
+    expect(host.hand.act).toMatchObject({ with: HAND, on: 'valve_fl', vented: true });
+    host.hand.job.reverse = true; // Shift held: pumping it up wants the foot pump, which is on the board
+    expect(host.hand.act).toMatchObject({ with: 'footPump', on: 'valve_fl', pumped: true });
     for (const pump of ['box', 'held']) {
       const u = yard({ pump, box: true });
       u.ws.yardRun(u.unit, YARD_JOB_BY_ID['row:tyres:up']);
@@ -844,3 +851,167 @@ function keptUnit(tyres) {
     mud: { state: { body: 0, wheels: 0, wet: 0, washed: 0 } },
   };
 }
+
+describe('an adjustment by hand stays on until you say it is done (#2186)', () => {
+  let farm300;
+  beforeAll(async () => {
+    [farm300] = await buildAllModels(['farm300']);
+  });
+  const P = DEFAULT_BENCH_PARAMS;
+  const click = 0.35 * P.holdScale; // the idle screw's click
+
+  /** The Farm 300 in the yard with "Set the idle" begun by hand from the open toolbox and the flat screwdriver in your hands. */
+  const idleJob = () => {
+    const t = yardGame(farm300);
+    const host = t.game.bench.hand;
+    t.ws.unit = t.unit;
+    expect(t.ws.startTune('idleUp')).toBe(true);
+    t.kit.takeOut('flatScrewdriver');
+    const item = t.game.interaction.items.find((x) => x.target === host.proxies.idleScrew);
+    const idle = () => t.ws.entryFor(t.unit).settings.idle;
+    /** E held on the idle screw for `seconds`, then let go, as the bench's update lets go of it. */
+    const holdE = (seconds) => {
+      item.interact();
+      for (let s = 0; s < seconds && host.hand?.holding; s += 1 / 60) item.hold(1 / 60);
+      if (host.hand?.holding) host.handle(host.hand.release());
+    };
+    return { ...t, host, item, idle, holdE, stock: idle() };
+  };
+
+  it('E held on the idle screw for two clicks and let go: the job is still on, the idle two clicks up', () => {
+    const { host, idle, holdE, stock } = idleJob();
+    holdE(2 * click + 0.05);
+    expect(host.hand).not.toBeNull();
+    expect(host.hand.job.step.kind).toBe('turn');
+    expect(idle()).toBe(stock + 2 * DEFAULT_TUNE_PARAMS.idleStep);
+  });
+
+  it('the console\'s byhand next turns it a click and says it is done, as a tap would, so it gets past the turn step', () => {
+    const { host, idle, stock } = idleJob();
+    host.debugStep();
+    expect(idle()).toBe(stock + DEFAULT_TUNE_PARAMS.idleStep);
+    expect(host.hand?.job.step?.kind ?? 'done').not.toBe('turn');
+  });
+
+  it('a tap is timed in real seconds: a hold as long as a tap in the foot pump\'s slowed time is not one', () => {
+    const { host } = idleJob();
+    const job = host.hand.job;
+    const short = P.doneTap * P.holdScale * 0.6; // under a tap, and under a click
+    job.startHold();
+    job.slowBy = 4; // the seconds come in four times slow, as the foot pump's do: 0.6 of a tap is 2.4 taps of real time
+    job.update(short);
+    job.releaseHold();
+    expect(job.step.kind).toBe('turn');
+    job.startHold();
+    job.slowBy = 1;
+    job.update(short);
+    job.releaseHold();
+    expect(job.step?.kind ?? 'done').not.toBe('turn');
+  });
+
+  it('held again it carries on from there, Shift held with it turns it the other way, and the reading stays under the crosshair between', () => {
+    const { host, item, idle, holdE, stock, game } = idleJob();
+    const step = DEFAULT_TUNE_PARAMS.idleStep;
+    holdE(2 * click + 0.05);
+    expect(host.status()).toMatch(/\nIdle screw: [\d,]+ rpm, (in tolerance|[\d,]+ rpm (high|low))$/); // let go, it still reads (#2123)
+    holdE(click + 0.05);
+    expect(idle()).toBe(stock + 3 * step);
+    expect(item.prompt().action).toMatch(/^Wind the idle screw in/);
+    expect(item.prompt().keys).toEqual(expect.arrayContaining([['E', TAP_DONE], ['Shift', OTHER_WAY_CHIP]]));
+    game.input.isDown = (code) => code === 'ShiftLeft';
+    host.update(1 / 60); // the bench's update reads Shift
+    expect(item.prompt().action).toMatch(/^Back the idle screw out/); // the same part, the other way
+    holdE(2 * click + 0.05);
+    expect(idle()).toBe(stock + step);
+    expect(host.hand).not.toBeNull();
+  });
+
+  it('a tap of E says it is done: the job ends with the setting kept, and what it left is said', () => {
+    const { host, idle, holdE, stock, game } = idleJob();
+    holdE(2 * click + 0.05);
+    holdE(0.05);
+    expect(host.hand).toBeNull();
+    expect(idle()).toBe(stock + 2 * DEFAULT_TUNE_PARAMS.idleStep);
+    expect(game.hud.toast.mock.calls.flat().join('\n')).toMatch(/Idle screw: [\d,]+ rpm/);
+  });
+
+  it('B looking at the vehicle stops it with the setting where it was left', () => {
+    const { host, idle, holdE, stock, game, unit } = idleJob();
+    holdE(2 * click + 0.05);
+    game.interaction.focused = { unit };
+    game.input.wasPressed = (code) => code === 'KeyB';
+    host.update(1 / 60);
+    expect(host.hand).toBeNull();
+    expect(game.hud.toast).toHaveBeenLastCalledWith('Bench work stopped');
+    expect(idle()).toBe(stock + 2 * DEFAULT_TUNE_PARAMS.idleStep);
+  });
+
+  it('walking away from the vehicle ends it as done, the setting kept; stood by it, it stays on', () => {
+    const { host, idle, holdE, stock, game } = idleJob();
+    holdE(2 * click + 0.05);
+    host.update(1 / 60);
+    expect(host.hand).not.toBeNull();
+    game.player.position.set(host.params.leaveDistance + 0.5, 0, 0);
+    host.update(1 / 60);
+    expect(host.hand).toBeNull();
+    expect(idle()).toBe(stock + 2 * DEFAULT_TUNE_PARAMS.idleStep);
+    expect(game.hud.toast.mock.calls.flat().join('\n')).toMatch(/Idle screw: [\d,]+ rpm/);
+  });
+
+  /** Does a job's steps right up to its turn step, each with its own tool on its own part. */
+  const toTurn = (h) => {
+    for (let guard = 0; h.step && h.step.kind !== 'turn' && guard < 20; guard++) {
+      const a = h.act;
+      h.use(a.with === HAND ? null : a.with, a.on);
+      if (h.holding) hold(h, h.step.need * P.holdScale + 0.05);
+      if (h.holding) h.release();
+    }
+  };
+  /** E held on the turn step's part for `clicks` clicks and let go. */
+  const turnFor = (h, clicks) => {
+    const a = h.act;
+    h.use(a.with === HAND ? null : a.with, a.on);
+    hold(h, clicks * h.step.each * P.holdScale * (h.job.turner?.pace?.(h.step.id) ?? 1) + 0.02);
+    if (h.holding) h.release();
+  };
+
+  it('for every setting of TUNE_WAYS: a hold let go leaves the job on, a second carries on, the other way is on the same part, and done keeps it', () => {
+    const settings = [...new Set(Object.values(TUNE_WAYS).map((w) => w.key))];
+    const done = new Set();
+    for (const kind of TUNE_JOB_KINDS.filter((k) => k !== STOCK_KIND)) {
+      const key = TUNE_WAYS[kind].key;
+      const id = having(kind).find((v) => QUAD_SPECS.some((s) => s.id === v));
+      const { ws, unit, tyres } = toolbox(QUAD_SPECS.find((s) => s.id === id));
+      const h = new HandJob(new BenchJob(kind, P, ws.game.spares), jobSpec(id, kind));
+      h.job.turner = ws.turnerFor(unit, kind);
+      const read = () => (key === 'tyres' ? tyres.psi[0] : ws.entryFor(unit).settings[key]);
+      toTurn(h);
+      const was = read();
+      const part = h.act.on;
+      const words = h.guide().text;
+      turnFor(h, 1);
+      const one = read();
+      expect(one, `${id} ${kind}: the first hold moves it`).not.toBe(was);
+      expect(h.done, `${id} ${kind}`).toBe(false);
+      expect(h.step.kind, `${id} ${kind}: let go, the job stays on its turn step`).toBe('turn');
+      turnFor(h, 1);
+      const two = read();
+      expect(Math.sign(two - one), `${id} ${kind}: a second hold carries on its way`).toBe(Math.sign(one - was));
+      h.job.reverse = true;
+      expect(h.act.on, `${id} ${kind}: the other way on the same part`).toBe(part);
+      expect(h.guide().text, `${id} ${kind}: the other way in its own words`).not.toBe(words);
+      turnFor(h, 1);
+      const back = read();
+      expect(Math.sign(back - two), `${id} ${kind}: the other way`).toBe(-Math.sign(one - was));
+      h.job.reverse = false;
+      const at = h.job.index;
+      const a = h.act;
+      h.use(a.with === HAND ? null : a.with, a.on);
+      h.release(); // a tap: done
+      expect(h.done || h.job.index > at, `${id} ${kind}: done goes on`).toBe(true);
+      expect(read(), `${id} ${kind}: done keeps it`).toBe(back);
+      done.add(key);
+    }
+    expect([...done].sort()).toEqual(settings.sort());
+  });
+});

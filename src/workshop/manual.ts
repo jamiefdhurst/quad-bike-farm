@@ -6,7 +6,7 @@
 // are. Pure: no Three.js or DOM.
 
 import { JOBS, JOB_KINDS, ENGINE_JOB_KINDS } from './benchJobs.ts';
-import { TUNE_KINDS } from './tuneSteps.ts';
+import { TUNE_JOB_KINDS, settingJob } from './tuneSteps.ts';
 import { FUEL_AIR_KINDS } from './fuelAirSteps.ts';
 import { ENGINE_YARD_KINDS } from './engineYardSteps.ts';
 import { KIT_YARD_KINDS } from './kitYardSteps.ts';
@@ -299,7 +299,7 @@ export function hasPage(kind: string, f: ManualFacts): boolean {
 }
 
 /** Every job with a page somewhere in the book: the menu's, the shed kit's, the engine swaps, the full service's own two and the barn finds'. */
-export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_KINDS, ...FUEL_AIR_KINDS, ...ENGINE_YARD_KINDS, ...KIT_YARD_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
+export const MANUAL_KINDS = [...new Set([...JOB_KINDS, ...TUNE_JOB_KINDS, ...FUEL_AIR_KINDS, ...ENGINE_YARD_KINDS, ...KIT_YARD_KINDS, 'plugTyre', 'filter', 'belt', 'snowBlade', 'snowBladeOff', 'chargeOn', 'chargeOff', ...SHED_JOB_KINDS, ...ENGINE_JOB_KINDS, ...BARN_FIND])];
 
 // The figures ------------------------------------------------------------------------------------------------------------------------
 
@@ -562,14 +562,14 @@ export class ManualBook {
   /** Opens it at job `kind` in vehicle `id`'s chapter. False when the book has no such page. */
   openAt(id: string, kind: string): boolean {
     const ci = this.chapters.findIndex((c) => c.id === id);
-    const pi = ci < 0 ? -1 : this.chapters[ci].pages.findIndex((p) => p.kind === kind);
+    const pi = ci < 0 ? -1 : this.chapters[ci].pages.findIndex((p) => p.kind === settingJob(kind)); // "Wind the idle down" is the idle's page (#2186)
     if (pi < 0) return false;
     this.at = { chapter: ci, page: pi };
     return true;
   }
 
   isAt(id: string, kind: string): boolean {
-    return this.chapter?.id === id && this.page?.kind === kind;
+    return this.chapter?.id === id && this.page?.kind === settingJob(kind);
   }
 
   /** The page number printed at its foot: counted through the whole book, two to a spread. */

@@ -177,17 +177,14 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     box.removeFromParent();
   });
 
-  it('opens a wheel of a part\'s jobs, its reading in the title and each way\'s trade-off as its hint, and starts the one picked', () => {
+  it('offers one job on the idle screw, both ways in it, its reading on the prompt, and starts it on E (#2186: it was a wheel of a job each way)', () => {
     const { game, pick, wheels } = yard();
     pick.update(1);
     const idle = groupWith(pick, 'row:idle:up');
-    expect(idle.jobs.map((j) => j.id)).toEqual(['row:idle:up', 'row:idle:down']);
-    expect(pick.prompt(idle)).toEqual({ action: 'Work on the idle screw', keys: [] });
+    expect(idle.jobs.map((j) => j.id)).toEqual(['row:idle:up']);
+    expect(pick.prompt(idle).action).toMatch(/^Set the idle \([\d,]+ rpm, stock [\d,]+ rpm: warm idle, (in tolerance|[\d,]+ rpm (high|low))\)$/); // (#2123)
     pick.use(idle);
-    expect(wheels[0].title).toMatch(/^The idle screw: [\d,]+ rpm, stock [\d,]+ rpm: warm idle, (in tolerance|[\d,]+ rpm (high|low))$/); // (#2123)
-    expect(wheels[0].options.map((o) => o.label)).toEqual(['Wind the idle up', 'Wind the idle down']);
-    expect(wheels[0].options[0].hint).toMatch(/tickover/);
-    wheels[0].options[0].run();
+    expect(wheels).toEqual([]);
     expect(game.bench.hand.hand.job.kind).toBe('idleUp');
   });
 
@@ -250,7 +247,7 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
   });
 
   it('with the engine running the idle screw offers its job and the plug cap says to switch it off first (#2122)', () => {
-    const { game, pick, unit, ws, wheels } = yard();
+    const { game, pick, unit, ws } = yard();
     unit.engine.isRunning = true;
     unit.engine.state = 'running';
     game.toolbox.held = true;
@@ -261,9 +258,8 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     pick.update(1);
     expect(pick.unit).toBe(unit);
     const idle = groupWith(pick, 'row:idle:up');
-    expect(pick.prompt(idle)).toEqual({ action: 'Work on the idle screw', keys: [] });
-    pick.use(idle);
-    expect(wheels[0].options.map((o) => o.hint)).not.toContainEqual(expect.stringMatching(/off first/));
+    expect(pick.prompt(idle).action).toMatch(/^Set the idle \(/); // its one job (#2186), not refused
+    expect(pick.prompt(idle).action).not.toMatch(/off first/);
     const plug = groupWith(pick, 'plugChange');
     const off = `switch the ${unit.label} off first`;
     expect(pick.prompt(plug)).toEqual({ info: `The ${plug.name}: ${off}`, keys: [] });
@@ -273,10 +269,10 @@ describe('the toolbox in the yard, with no panel (#1616)', () => {
     expect(game.hud.toast).toHaveBeenLastCalledWith(`Switch the ${unit.label} off first`);
     // The mixture, the throttle stop and the tyres offer theirs; the rest say to switch it off, on a part or a wheel's slice.
     for (const id of ['row:mixture:up', 'row:mixture:down', 'row:limiter:up', 'row:limiter:down', 'row:tyres:down']) expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID[id]), id).toBeNull();
-    expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID['row:tyres:up'])).toMatch(/^The foot pump is on the tool board/); // no compressor: the pump, not the engine
+    expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID['row:tyres:up'])).toBeNull(); // no compressor and the pump on the board: the one tyre job starts by thumb (#2186)
     for (const id of ['row:revs:up', 'row:clutch:up', 'service', 'mounts', 'terminals', 'silencer']) expect(ws.yardWhyNot(unit, YARD_JOB_BY_ID[id]), id).toBe(`Switch the ${unit.label} off first`);
-    wheels[0].options[1].run();
-    expect(game.bench.hand.hand.job.kind).toBe('idleDown');
+    pick.use(idle);
+    expect(game.bench.hand.hand.job.kind).toBe('idleUp'); // with it running (#2122), both ways in the one job (#2186)
   });
 
   it('the toolbox is not put down by a running vehicle with someone on it, at the bars or on the back (#2122)', () => {
@@ -334,8 +330,11 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
   it('on the Farm 300, the Hornet, the Bruin and the tractor, between them every one of the panel\'s jobs', () => {
     const seen = new Set();
     const wrong = [];
+    const quick = new Set(); // rows shown on a vehicle with no job by hand for them: the quick way, both ways of it offered
     for (const id of ['farm300', 'hornet', 'bruin', 'hartley']) {
-      const { pick } = ready(id);
+      const r = ready(id);
+      const { pick } = r;
+      for (const j of YARD_JOBS) if (j.row && r.ws.yardShown(r.unit, j) && !j.kinds.some((k) => r.game.bench.hand.tuneSpec(r.unit, k))) quick.add(j.id);
       pick.update(1);
       const offered = pick.groups.flatMap((g) => g.jobs.map((job) => ({ g, job })));
       for (const { g, job } of offered) {
@@ -348,6 +347,7 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
         const kind = t.game.bench.hand.hand?.job.kind;
         if (!job.kinds.some((k) => JOB_SPECS[id]?.jobs?.[k])) {
           if (kind) wrong.push(`${id} ${job.id}: has no job by hand, yet started ${kind}`); // the old quick way (a four-stroke freed in the yard)
+          else seen.add(job.id); // offered as the quick way, which is what the tractor's clutch bite is to be (#2186)
           continue;
         }
         const want = job.row === 'clutch' ? (job.dir > 0 ? ['clutchStiffer', 'pulleyStiffer'] : ['clutchSofter', 'pulleySofter']) : [BY_HAND[job.id]];
@@ -356,7 +356,11 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
       }
     }
     expect(wrong).toEqual([]);
-    expect(YARD_JOBS.map((j) => j.id).filter((id) => !seen.has(id) && id !== 'reset' && id !== 'podOff')).toEqual([]);
+    // A row's other way is in its one job by hand (#2186), offered on its own only as the quick way (the tractor's clutch bite): a row is
+    // let off only where it is never the quick way on any of the four, so the quick way's rows are still held to being offered.
+    const inJob = (j) => j.row && !quick.has(j.id);
+    expect(YARD_JOBS.filter((j) => !seen.has(j.id) && j.id !== 'reset' && j.id !== 'podOff' && !inJob(j)).map((j) => j.id)).toEqual([]);
+    expect(quick.size).toBeGreaterThan(0); // the tractor's clutch bite at least
   });
 
   it('puts a part\'s jobs on the part whose target its own would lie inside, so a look can have each: the strip down on the plug cap (#2125)', () => {
@@ -481,15 +485,16 @@ describe('a slow puncture, from the foot pump on the tool board to the job (#186
     }
     const t = punctured('box');
     const rl = (t.unit.quad.tyres.psi[2] * (1 - t.unit.quad.tyres.P.flatDrop * 0.5)).toFixed(1);
-    const work = '{"action":"Work on the tyre valve","keys":[]}';
     // Each valve's pressure and how it stands against the specifications' 3.5 to 4.5 psi (#2123): the sound ones at 4.0, the punctured one under.
     const against = (psi) => (psi === '4.0' ? 'in tolerance' : `${(3.5 - Number(psi)).toFixed(1)} psi low`);
+    // The box's one tyre job on each valve (#2186: it was two, on a wheel), its reading after it.
+    const set = (w, psi = '4.0') => `tyre valve ${w}: {"action":"Set the tyre pressures (${psi} psi, ${against(psi)}; tread Front 100%   Rear 100%)","keys":[]}`;
     const pumpUp = (w, words, psi = '4.0', then = '') => `valve ${w}: {"action":"Pump the ${words} tyre up (${psi} psi, ${against(psi)})${then}","hold":true,"keys":[["G","Put the foot pump down"]]}`;
     const letDown = (w, words, psi = '4.0') => `valve ${w}: {"action":"Let the ${words} tyre down (${psi} psi, ${against(psi)})","hold":true,"keys":[]}`;
     const mended = ": it won't hold until the puncture is mended. ";
     expect(say).toEqual({
-      'box': [`tyre valve fl: ${work}`, `tyre valve fr: ${work}`, `tyre valve rl: ${work}`, `tyre valve rr: ${work}`, 'tyre rl: {"action":"Pump and patch the tyres","keys":[]}'],
-      'board': [`tyre valve fl: ${work}`, `tyre valve fr: ${work}`, `tyre valve rl: ${work}`, `tyre valve rr: ${work}`, 'tyre rl: {"info":"The foot pump is on the tool board: fetch it to pump and patch the tyres","keys":[]}'],
+      'box': [set('fl'), set('fr'), set('rl', rl), set('rr'), 'tyre rl: {"action":"Pump and patch the tyres","keys":[]}'],
+      'board': [set('fl'), set('fr'), set('rl', rl), set('rr'), 'tyre rl: {"info":"The foot pump is on the tool board: fetch it to pump and patch the tyres","keys":[]}'],
       'held': ['tyre rl: {"action":"Pump and patch the tyres","keys":[]}', pumpUp('fl', 'front left'), pumpUp('fr', 'front right'), pumpUp('rl', 'rear left', rl, `${mended}Start \\"Pump and patch the tyres\\" on the tyre`), pumpUp('rr', 'rear right')],
       'held, no box': [pumpUp('fl', 'front left'), pumpUp('fr', 'front right'), pumpUp('rl', 'rear left', rl, `${mended}Put the toolbox down by it first`), pumpUp('rr', 'rear right')],
       'no box': [letDown('fl', 'front left'), letDown('fr', 'front right'), letDown('rl', 'rear left', rl), letDown('rr', 'rear right')],

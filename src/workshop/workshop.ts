@@ -12,10 +12,10 @@ import { seatAccess, bedAccess } from '../vehicle/bonnet.ts';
 import { pressureWhyNot, type Shed } from '../farm/shed.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { jobSpec, yardFilter, HAND, type HandJobSpec } from './handJob.ts';
-import { BenchJob, offFirst, withEngineRunning, type BenchParams } from './benchJobs.ts';
+import { BenchJob, JOBS, offFirst, withEngineRunning, type BenchParams } from './benchJobs.ts';
 import { type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
-import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, type TuneWay } from './tuneSteps.ts';
+import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, OTHER_WAY, type TuneWay } from './tuneSteps.ts';
 import { YARD_REPAIR_JOBS } from './engineYardSteps.ts';
 import { POD_NAMES, isKitYardKind, kitWhyNot, showSilencer, type PodRackLike } from './kitYardSteps.ts';
 import type { YardJob } from './yardJobs.ts';
@@ -397,6 +397,9 @@ export class Workshop {
   adjust(key: string, direction: number | undefined): boolean {
     // Done by hand on its part where the vehicle has a job for it (#1470): the job starts.
     const byHand = Object.keys(TUNE_WAYS).find((k) => TUNE_WAYS[k]?.key === key && TUNE_WAYS[k]?.dir === direction && this.game.bench?.hand?.tuneSpec(this.unit, k));
+    // The tyres with no foot pump to hand start by thumb, the same one job the other way in (#2186): Shift with E says it wants the pump.
+    const other = byHand && key === 'tyres' && this.unit && this.tuneWhyNot(this.unit, byHand) ? OTHER_WAY[byHand] : undefined;
+    if (other && this.unit && !this.tuneWhyNot(this.unit, other)) return this.startTune(other);
     if (byHand) return this.startTune(byHand);
     if (this.lacks(`row:${key}`)) return false;
     const unit = this.unitNow;
@@ -896,6 +899,8 @@ export class Workshop {
     if (job.id === 'battery') return unit.engine.batteryOut ? 'Put the battery back in' : 'Take the battery out';
     if (job.id === 'drain' && unit.engine.params.runsOnDiesel) return 'Pump the petrol out of the tank';
     if (job.id === 'drain' && unit.engine.params.injected) return 'Pump out the tank';
+    const byHand = job.row ? job.kinds.find((k) => this.game.bench?.hand?.tuneSpec(unit, k)) : undefined;
+    if (byHand) return JOBS[byHand]?.name ?? job.label; // one job for each setting by hand, either way (#2186): "Set the idle"
     return job.label;
   }
 
@@ -979,7 +984,9 @@ export class Workshop {
     const off = this.runningWhyNot(unit, job);
     if (off) return off;
     const kind = job.row === 'tyres' ? job.kinds[0] : null;
-    const why = kind ? this.tuneWhyNot(unit, kind) : job.kind === 'puncture' && unit.quad.faults.started.puncture ? this.footPumpWhere() : null;
+    // The one tyre job (#2186) starts by thumb, letting air out, when the foot pump isn't to hand: only pumping up wants it.
+    const thumb = kind && OTHER_WAY[kind] && !this.tuneWhyNot(unit, String(OTHER_WAY[kind]));
+    const why = kind ? (thumb ? null : this.tuneWhyNot(unit, kind)) : job.kind === 'puncture' && unit.quad.faults.started.puncture ? this.footPumpWhere() : null;
     return why && `${why}: fetch it to ${job.label[0].toLowerCase()}${job.label.slice(1)}`;
   }
 
@@ -1046,8 +1053,10 @@ export class Workshop {
     const before = { ...q.settings };
     const turner = {
       clicked: false, // whether anything moved, for the girls' word at the end
-      click: (step: string): TurnClick => {
-        const r = this.tuneClick(unit, needs(way, `the ${kind} job's setting`), step);
+      // The way comes from the job (#2186): one job turns its setting either way, Shift held turning it round.
+      click: (step: string, dir?: number): TurnClick => {
+        const own = needs(way, `the ${kind} job's setting`);
+        const r = this.tuneClick(unit, { key: own.key, dir: dir ?? own.dir }, step);
         if (r === 'moved') turner.clicked = true;
         return r;
       },

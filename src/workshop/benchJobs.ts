@@ -9,7 +9,7 @@ import { canRebuildTopEnd, readScoring, rebuildTopEnd, type TopEndEngine } from 
 import { tyrePart } from '../vehicle/tyres.ts';
 import { SHED_JOBS, finishShedJob } from './shedJobs.ts';
 import { PLASTIC_WORDS, hasBoot, hasCarb } from '../vehicle/faults.ts';
-import { TUNE_JOBS } from './tuneSteps.ts';
+import { TUNE_JOBS, TUNE_WAYS } from './tuneSteps.ts';
 import { FUEL_AIR_JOBS, finishFuelAirJob } from './fuelAirSteps.ts';
 import { ENGINE_YARD_JOBS, finishEngineYardJob } from './engineYardSteps.ts';
 import { KIT_YARD_JOBS, finishKitYardJob } from './kitYardSteps.ts';
@@ -53,6 +53,7 @@ export const DEFAULT_BENCH_PARAMS = {
   filterYard: 0.15, // clog left in an air filter knocked out by hand in the yard, with no washer or filter oil (#1613), until the bench washes it
   silencerStrippedBlown: 0.4, // silencer blown-out level left by a bolt stripped putting it back on (#1615): it rattles and blows
   turnForce: 0.8, // seconds a setting can be held on against the end of its travel before it is forced (#1470): a screw strips, a dial snaps
+  doneTap: 0.25, // seconds: E let go on a turn step sooner than this, with nothing turned, is a tap saying the setting is done (#2186)
 };
 
 /** The bench's tuning. */
@@ -95,6 +96,7 @@ export const BENCH_PARAM_RANGES = {
   filterYard: [0, 1, 0.05],
   silencerStrippedBlown: [0, 1, 0.05],
   turnForce: [0.2, 3, 0.1],
+  doneTap: [0.05, 1, 0.05],
   chainBotched: [0, 1, 0.05],
   crashBotched: [0, 1, 0.05],
   chainOilShort: [0, 1, 0.05],
@@ -682,6 +684,17 @@ export class BenchJob implements FinishedJob {
   declare turner: Turner | null;
   declare clicks: number;
   declare against: number;
+  /** The other way asked for (Shift held with E, #2186), read as a hold begins. */
+  declare reverse: boolean;
+  /** The way the hold under way turns a setting, +1 or -1, or 0 with none (#2186). */
+  declare turnWay: number;
+  /** The hold under way has come to a jet or a spring there is no more of: nothing more turns until it is let go (#2186). */
+  declare ended: boolean;
+  /** The step under way has turned its setting at least a click: walking away from it then is done with it (#2186). */
+  declare turned: boolean;
+  /** Letting go ends the turn step, as before #2186: the foot pump or a thumb at a valve outside any job (tyreValves.ts, #2121). */
+  declare letGoEnds: boolean;
+  declare slowBy: number; // how many times slower than real time the hold's seconds come in (the foot pump's), so a tap is timed in real ones
   /** Done by hand in the yard, so left rough until the bench (set by whoever starts it: workshop.ts, handJobHost.ts). */
   declare rough?: boolean;
   /** One of a full service's jobs (bench.ts). */
@@ -704,6 +717,29 @@ export class BenchJob implements FinishedJob {
     this.turner = null;
     this.clicks = 0;
     this.against = 0;
+    this.reverse = false;
+    this.turnWay = 0;
+    this.ended = false;
+    this.turned = false;
+    this.letGoEnds = false;
+    this.slowBy = 1;
+  }
+
+  /** The way a turn step's setting goes on the hold under way, or on the next: the job's own (TUNE_WAYS), turned round by `reverse`. */
+  get way(): number {
+    if (this.holding && this.turnWay) return this.turnWay;
+    return (TUNE_WAYS[this.kind]?.dir ?? 1) * (this.reverse ? -1 : 1);
+  }
+
+  /** Whether the step under way is a turn step that waits for you to say it is done (#2186); with no turner (the menu, a girl) it never waits. */
+  get waiting(): boolean {
+    return !!this.step?.untilDone && !!this.turner && !this.letGoEnds;
+  }
+
+  /** The step's words: a turn step's the way it goes now (#2186), or its own. */
+  get stepText(): string {
+    const s = this.stepNow;
+    return (this.way > 0 ? s.up : s.down) ?? s.text;
   }
 
   get step(): StepDef | null {
@@ -737,6 +773,7 @@ export class BenchJob implements FinishedJob {
   advance(events: JobEvent[]): void {
     this.holding = false;
     this.held = 0;
+    this.turned = false;
     this.index++;
     if (this.index >= this.def.steps.length) {
       this.done = true;
@@ -759,10 +796,14 @@ export class BenchJob implements FinishedJob {
 
   startHold(): JobEvent[] {
     if (this.step?.kind === 'hold' || this.step?.kind === 'turn') {
+      this.turnWay = 0;
+      const way = this.way;
       this.holding = true;
       this.held = 0;
       this.clicks = 0;
       this.against = 0;
+      this.ended = false;
+      this.turnWay = way;
     }
     return [];
   }
@@ -780,15 +821,17 @@ export class BenchJob implements FinishedJob {
       return events;
     }
     const each = (step.each ?? 0.35) * this.params.holdScale * (this.turner?.pace?.(step.id) ?? 1); // a car's tyre's stroke comes quicker (#2183)
-    while (this.holding && this.held >= (this.clicks + 1) * each) {
-      const r = this.turner ? this.turner.click(step.id) : this.clicks < 1 ? 'moved' : 'end';
+    while (this.holding && !this.ended && this.held >= (this.clicks + 1) * each) {
+      const r = this.turner ? this.turner.click(step.id, this.turnWay || this.way) : this.clicks < 1 ? 'moved' : 'end';
       if (r === 'moved') {
         this.clicks++;
+        this.turned = true;
         events.push({ type: 'click', step: step.id });
       } else if (r === 'stop') {
         this.against = 1e-6; // against the end: held on, it is forced
         events.push({ type: 'against', step: step.id });
-      } else this.advance(events);
+      } else if (this.waiting) this.ended = true; // no more in the kit: it waits for the other way, or done (#2186)
+      else this.advance(events);
       if (r !== 'moved') break;
     }
     return events;
@@ -812,6 +855,15 @@ export class BenchJob implements FinishedJob {
     const events: JobEvent[] = [];
     if (!this.holding) return events;
     const step = this.stepNow;
+    if (step.kind === 'turn' && this.waiting) {
+      // Let go, the setting stays where it is and the job stays on, to be listened to (#2186); a tap that turned nothing says it is done.
+      const tap = this.clicks === 0 && this.held * this.slowBy < this.params.doneTap * this.params.holdScale; // in real seconds, on the foot pump too
+      this.holding = false;
+      this.held = 0;
+      this.turnWay = 0;
+      if (tap) this.advance(events);
+      return events;
+    }
     if (step.kind === 'turn') {
       this.advance(events); // let go where it is: a tap leaves it as it was
       return events;
@@ -827,6 +879,20 @@ export class BenchJob implements FinishedJob {
       this.holding = false;
       this.held = 0;
     }
+    return events;
+  }
+
+  /**
+   * "Done" said on a turn step that waits (#2186), as a tap of E does: the step is done where the setting is. `whole` (walked away from the
+   * vehicle) ends the whole job as done there, any steps after it left as they are.
+   */
+  sayDone(whole = false): JobEvent[] {
+    const events: JobEvent[] = [];
+    if (!this.waiting || this.holding) return events;
+    // Only settings are skipped (the other tyres): a step after it that puts something back (the jet's bowl, the clutch's cover, the stop's
+    // locknut) is still to do, so walking off there says only this step is done and the job carries on.
+    if (whole && this.def.steps.slice(this.index + 1).every((s) => s.kind === 'turn')) this.index = this.def.steps.length - 1;
+    this.advance(events);
     return events;
   }
 

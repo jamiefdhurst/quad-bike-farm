@@ -540,10 +540,10 @@ export function buildGirlsTab(d: GirlsPanel): void {
   for (const [kind, what] of [['crash', 'Mend the crash damage'], ['plasticTie', 'Cable-tie the cracked plastic (a quad)'], ['tarp', 'Take the tarp off (a barn find)'], ['snowBlade', 'Fit the snow blade (the RB300)'], ['snowBladeOff', 'Take the snow blade off (the RB300)'], ['kick', 'Free the seized kickstart (the old bike)']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1469)`, () => toast(g.bench.hand.debugStart(kind)));
   }
-  for (const [kind, what] of [['idleUp', 'Wind the idle up'], ['leaner', 'Set the mixture leaner (a carb)'], ['jetBigger', 'Fit a bigger main jet (a two-stroke)'], ['stopOut', 'Wind the throttle stop out (petrol)'], ['revsUp', 'Raise the rev limiter (petrol)'], ['clutchStiffer', 'Fit stiffer clutch springs (a manual clutch)'], ['pulleyStiffer', 'Fit stiffer clutch springs (a CVT)'], ['tyresUp', 'Pump the tyres up (the compressor)'], ['stock', 'Put it back to stock']]) {
+  for (const [kind, what] of [['idleUp', 'Set the idle'], ['leaner', 'Set the mixture (a carb)'], ['jetBigger', 'Change the main jet (a two-stroke)'], ['stopOut', 'Set the throttle stop (petrol)'], ['revsUp', 'Set the rev limiter (petrol)'], ['clutchStiffer', 'Change the clutch springs (a manual clutch)'], ['pulleyStiffer', 'Change the clutch springs (a CVT)'], ['tyresUp', 'Set the tyre pressures (the compressor)'], ['stock', 'Put it back to stock']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1470)`, () => toast(g.bench.hand.debugStart(kind)));
   }
-  button(shop, 'Wind the idle up by hand on the nearest vehicle, as the toolbox does in the yard (#1470)', () => toast(g.bench.hand.debugYard(null, 'idleUp')));
+  button(shop, 'Set the idle by hand on the nearest vehicle, as the toolbox does in the yard (#1470)', () => toast(g.bench.hand.debugYard(null, 'idleUp')));
   for (const [kind, what] of [['bleed', 'Bleed the fuel at the lift pump (a diesel)'], ['pumpOut', 'Pump out the tank and carb'], ['water', 'Drain the water at the tap (petrol, with a tap)']]) {
     button(shop, `${what} by hand on the vehicle at the bench (#1613)`, () => toast(g.bench.hand.debugStart(kind)));
   }

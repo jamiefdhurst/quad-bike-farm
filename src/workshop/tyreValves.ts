@@ -227,7 +227,9 @@ export class TyreValves {
     const kind = hands === 'pump' ? 'tyresUp' : 'tyresDown';
     const spec = host.tuneSpec(unit, kind, { wheel: v.wheel, byHand: true });
     if (!spec) return false;
-    host.start(unit, new BenchJob(kind, g.bench.params, g.spares ?? null), spec, { yard: true });
+    const job = new BenchJob(kind, g.bench.params, g.spares ?? null);
+    job.letGoEnds = true; // the pump or a thumb at a valve outside any job stops as you let go, as it always has (#2186 leaves it)
+    host.start(unit, job, spec, { yard: true });
     host.use(`valve_${v.wheel}`); // E on the valve: the turn step's hold begins
     this.on = -1;
     this.look = 0; // look again at once when the job is done

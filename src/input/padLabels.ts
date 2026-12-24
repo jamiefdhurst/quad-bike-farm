@@ -17,7 +17,7 @@ export interface PadPromptLike {
 // works with buttons of its own (gamepad.js menuKeys): A presses, B backs out, the D-pad picks; 'notebook' every other close-up, where A
 // and B only close it (padHost.ts context).
 export const PAD_BUTTONS: Record<string, Record<string, string>> = {
-  foot: { KeyE: 'A', KeyG: 'B', Enter: 'RB', KeyX: 'X', Space: 'Y', KeyV: 'LT', ArrowLeft: 'D-pad left', ArrowRight: 'D-pad right' },
+  foot: { KeyE: 'A', KeyG: 'B', Enter: 'RB', KeyX: 'X', Space: 'Y', KeyV: 'LT', ShiftLeft: 'LB', ArrowLeft: 'D-pad left', ArrowRight: 'D-pad right' },
   ride: { KeyE: 'B', Enter: 'A', KeyL: 'X', Space: 'Y', KeyB: 'RB', KeyC: 'L3', KeyW: 'RT', KeyS: 'LT' },
   menu: { KeyE: 'A', KeyB: 'B', Escape: 'B', KeyW: 'D-pad up', KeyS: 'D-pad down', ArrowLeft: 'D-pad left', ArrowRight: 'D-pad right' },
   notebook: { KeyB: 'B', Escape: 'B' },
@@ -26,6 +26,7 @@ export const PAD_BUTTONS: Record<string, Record<string, string>> = {
 /** The code a prompt's key letter stands for: 'G' is KeyG, '6' Digit6, 'Enter' itself. */
 export function keyCode(label: string): string {
   if (label === 'Esc') return 'Escape';
+  if (label === 'Shift') return 'ShiftLeft';
   if (/^[A-Z]$/.test(label)) return `Key${label}`;
   if (/^[0-9]$/.test(label)) return `Digit${label}`;
   return label;
