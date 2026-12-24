@@ -1471,3 +1471,10 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **What.** `tools/strays.mjs` reads the reporters whose parent is launchd with `limit.mjs`'s own `crashReporters` (ps and lsof) and prints one line, the count by folder. With `--stop` it stops those whose folder is in the checkout or `quad-bike-sim-worktrees` but in no worktree `git worktree list` still has, as nothing can be running there. One with no folder it can read, or a folder outside the repo, may be Jamie's own Chrome's, and one in a live worktree (a stopped queue item's) may be a session's, so they are only counted.
 - **When.** At the start of `/todo`, `/tidy`, `/perf` and `/queue`, beside `tools/upToDate.sh`, in the queue's check after each subagent, and before each `certify.mjs` run, which prints the line and never fails on it.
 - **The warning.** More than 20 left after the stop prints a warning naming the folders and exits 1; the session passes it on and carries on. Twenty is well above the handful a day's runs leave when `limit.mjs` is doing its job, and far below the hundreds that hurt.
+
+## The belt's real-time slices judged on the best of three lays (#2179)
+
+- **Why.** `tests/beltLaidAhead.test.js` timed each slice of a lay with `performance.now()` and allowed one at or over `max(10, whole / 2)` ms. With the 163 files that dress a girl in the run on a loaded Mac, two pauses landed in one lay and failed both of #1410's certified runs with `expected 2 to be less than or equal to 1`.
+- **What.** The lay is timed again up to three times and judged on the one with the fewest big slices, which still has to be at most one, with more than three slices; the threshold is as it was. A quiet machine lays once, as before.
+- **Not taken.** Big slices allowed as a share (one in ten, at least one): a lay here is seven slices (a whole lay about 30 ms, slices about 3 ms), so the share is still one, and two pauses would still fail it.
+- **The proof stays in it.** A stand-in test puts a 20 ms pause in two of the first lay's slices: judged on that lay alone it fails with the issue's message, and best of three passes.
