@@ -262,7 +262,7 @@ export async function buildWorldModels() {
   add('world', 'driveVerge', drive.buildDriveVerge, (b) => b(c2));
 
   // The barn's props and what hangs or lies on them.
-  shared('tyreRack', 'sparesRack', 'bottleShelf', 'lyingKey', 'toolBoard', 'toolHammer', 'toolKit', 'keyBoard', 'batteryCharger', 'trolley-jack', 'axle-stand', 'benchTop');
+  shared('tyreRack', 'sparesRack', 'bottleShelf', 'lyingKey', 'toolBoard', 'toolHammer', 'toolKit', 'keyBoard', 'batteryCharger', 'trolley-jack', 'axle-stand', 'benchTop', 'scrapBin');
   shared('jumperRack', 'helmetHooks', 'barn-desk', 'wallClock', 'snackTin');
 
   // The rest of what the world's builders make, each into a scene of its own so the model is what it put there.

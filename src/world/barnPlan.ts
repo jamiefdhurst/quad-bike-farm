@@ -71,6 +71,9 @@ function barnPlan() {
     // The tool board (#517) on the bench's wall over its back-wall half, clear of the clock: where the tools that don't live in the toolbox hang,
     // each on its outline. `stand` is where a girl reaches it from, in front of the bench.
     toolBoard: at('barn', { x: bench.x - 0.95, z: -INNER_Z, yaw: 0, stand: { x: bench.x - 0.95, z: -11.4 } }), // on the bench's wall over the bench, at eye height for whoever works at it, apart from the calendar on the back wall
+    // The scrap bin (#2190) on the floor just past the bench's back-wall end (the vice and the parts washer are at the other), near the wall,
+    // within two steps of where you stand at the bench's left half; +z of its own the walkway side, where its dents are.
+    scrapBin: at('barn', { x: bench.x - bench.length / 2 - 0.22, z: -12.32, yaw: 0 }),
     // The farm desk against the back wall and its stool, by the boards: where the paperwork is done (the computer for the classifieds is #806's).
     desk: at('barn', { x: -8.45, z: -8.6, yaw: 0 }), // facing the doors, its back to the wall
     // By the doors, on the yard side: the bell on its post beside the east leaf's resting place, and the generator off the west wall (yard frame: plan z 347 is its 0).

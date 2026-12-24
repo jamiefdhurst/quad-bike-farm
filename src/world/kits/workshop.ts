@@ -961,6 +961,112 @@ export function brassMaterial(): THREE.MeshStandardMaterial {
   }), '#b08a3c', { roughness: 0.35, metalness: 0.8 });
 }
 
+/** The made-up oil firm whose drums end up as the barn's scrap bin (#2190): its name and lines, never a real make (tools/realMakes.json). */
+export const DRUM_LABEL = { name: 'FELLSIDE', lines: ['MULTIGRADE MOTOR OIL', '20W-50', '25 L'] };
+
+/**
+ * An old oil drum's side (#2190), for a cylinder whose u goes once round it from +z towards +x and whose v runs from its foot (0) to its top
+ * (1): its maker's colour faded by the sun, more towards the top, chalky and scuffed, the ghost of its label at `labelU` round from +z with the
+ * name and lines rubbed half away, rust creeping up from the foot and freckling higher, and a dark grime where it stands. Shared for each
+ * colour and place; never change it.
+ */
+export function drumPaintMaterial(colour = '#2d6a4c', labelU = 0.15): THREE.MeshStandardMaterial {
+  const key = `drum ${colour} ${labelU}`;
+  return sharedOn(key, () => drawn(key, 512, (ctx, w, h, random) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, w, h);
+    const sun = ctx.createLinearGradient(0, 0, 0, h); // faded most at the top, where the light falls
+    sun.addColorStop(0, 'rgba(226,214,180,0.34)');
+    sun.addColorStop(0.7, 'rgba(226,214,180,0.12)');
+    sun.addColorStop(1, 'rgba(226,214,180,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { // chalky blooms and darker patches
+      const x = random() * w;
+      const y = random() * h;
+      const r = 6 + random() * 40;
+      const c = random() < 0.55 ? '235,228,206' : '20,30,22';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${c},${0.06 + random() * 0.1})`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // The ghost of the label: a paler panel and its lettering, worn away in strokes, as if years of hands and rain had rubbed it.
+    const lx = labelU * w;
+    const lw = w * 0.15;
+    const top = h * 0.28;
+    const lh = h * 0.42;
+    ctx.fillStyle = 'rgba(232,222,190,0.13)';
+    ctx.fillRect(lx - lw / 2, top, lw, lh);
+    ctx.strokeStyle = 'rgba(232,222,190,0.18)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(lx - lw / 2 + 4, top + 4, lw - 8, lh - 8);
+    ctx.fillStyle = 'rgba(150,52,32,0.2)';
+    ctx.fillRect(lx - lw / 2 + 4, top + lh * 0.2, lw - 8, lh * 0.2);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(244,236,212,0.3)';
+    ctx.font = `bold ${Math.round(lh * 0.15)}px sans-serif`;
+    ctx.fillText(DRUM_LABEL.name, lx, top + lh * 0.3, lw - 12);
+    ctx.fillStyle = 'rgba(30,40,32,0.24)';
+    DRUM_LABEL.lines.forEach((line, i) => {
+      ctx.font = `bold ${Math.round(lh * (i ? 0.13 : 0.075))}px sans-serif`;
+      ctx.fillText(line, lx, top + lh * (0.55 + i * 0.15), lw - 12);
+    });
+    for (let i = 0; i < 110; i++) { // rubbed away: strokes of the faded paint over the label, mostly across
+      const x = lx - lw / 2 + random() * lw;
+      const y = top + random() * lh;
+      ctx.strokeStyle = `rgba(${random() < 0.5 ? '72,118,92' : '88,130,104'},${0.25 + random() * 0.45})`;
+      ctx.lineWidth = 1 + random() * 6;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (random() - 0.3) * 40, y + (random() - 0.5) * 10);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 60; i++) { // scratches to the steel's grey
+      const x = random() * w;
+      const y = random() * h;
+      ctx.strokeStyle = `rgba(170,168,160,${0.15 + random() * 0.3})`;
+      ctx.lineWidth = 0.6 + random();
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (random() - 0.5) * 30, y + (random() - 0.5) * 8);
+      ctx.stroke();
+    }
+    // Rust from the foot (the canvas's foot is the drum's), ragged and bubbling up, and freckles of it higher up.
+    // A ragged front, higher in places, solid under it and breaking up into a scatter of fine grains above it, never round blots.
+    const p1 = random() * 6;
+    const p2 = random() * 6;
+    for (let x = 0; x < w; x += 2) {
+      const front = h * (0.8 - 0.06 * Math.sin(x * 0.045 + p1) ** 2 - 0.04 * Math.sin(x * 0.17 + p2) - random() * 0.025);
+      const run = ctx.createLinearGradient(0, front, 0, h);
+      run.addColorStop(0, 'rgba(126,62,26,0.35)');
+      run.addColorStop(0.4, 'rgba(118,58,24,0.7)');
+      run.addColorStop(1, 'rgba(84,42,20,0.95)');
+      ctx.fillStyle = run;
+      ctx.fillRect(x, front, 2, h - front);
+    }
+    for (let i = 0; i < 2600; i++) {
+      const x = random() * w;
+      const y = h * (0.98 - random() ** 1.8 * 0.4);
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '142,72,28' : '96,48,20'},${0.15 + random() * 0.35})`;
+      ctx.fillRect(x, y, 1 + random() * 2, 1 + random() * 1.5);
+    }
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(130,64,26,${0.3 + random() * 0.4})`;
+      ctx.beginPath();
+      ctx.arc(random() * w, random() * h * 0.75, 0.8 + random() * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const grime = ctx.createLinearGradient(0, h * 0.9, 0, h); // the floor's dirt where it stands
+    grime.addColorStop(0, 'rgba(28,22,16,0)');
+    grime.addColorStop(1, 'rgba(28,22,16,0.6)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, h * 0.9, w, h * 0.1);
+  }, 256), colour, { roughness: 0.72, metalness: 0.25 });
+}
+
 /**
  * Solvent and oil run down a painted side from the rim above it: a dark tide just under the edge and drips down from it, see-through
  * elsewhere. For a plane laid a millimetre off the side with its top at the rim (the canvas's top is the plane's top), twice as wide as tall.
@@ -1193,6 +1299,10 @@ export const KIT: Kit = {
       name: 'stainMaterial', about: 'A fuel or oil spill\'s stain with a tide line and runs, or feed spilt round a bin\'s foot, see-through round it',
       takes: 'kind', kinds: ['fuel', 'oil', 'feed'],
       sample: (kind = 'fuel') => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), stainMaterial(kind === 'oil' || kind === 'feed' ? kind : 'fuel')),
+    },
+    {
+      name: 'drumPaintMaterial', about: 'An old oil drum\'s side: a made-up maker\'s colour faded by the sun, the ghost of its label, rust from the foot', takes: 'colour, labelU',
+      sample: () => sampleMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.45, 32, 1, true).translate(0, 0.25, 0), drumPaintMaterial()),
     },
     {
       name: 'dripsMaterial', about: 'Solvent run down a painted side from the rim above it: a dark tide under the edge and drips', takes: 'nothing',

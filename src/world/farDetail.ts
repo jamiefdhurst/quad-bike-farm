@@ -44,7 +44,7 @@ export const VEHICLE_NAMES = ['quad', 'trailer', 'tipTrailer', 'sprayer', 'harro
 /** The barn's fixtures, drawn only within `barnPropsDistance`: the boards-and-racks clutter inside it that cannot be seen from outside. Never
  * anything standing outside the barn (the fuel tanks and the generator stand outside its walls, and vanished at 15 m: #402);
  * tests/farDetail.test.js checks each one with a place in the layout is inside the barn. */
-export const BARN_PROP_NAMES = ['tyreRack', 'sparesRack', 'batteryCharger', 'helmetHooks', 'wallClock', 'barn-desk', 'jumperRack', 'snackTin', 'axle-stand', 'trolley-jack', 'keyBoard', 'bottleShelf', 'toolBoard', 'benchTop'];
+export const BARN_PROP_NAMES = ['tyreRack', 'sparesRack', 'batteryCharger', 'helmetHooks', 'wallClock', 'barn-desk', 'jumperRack', 'snackTin', 'axle-stand', 'trolley-jack', 'keyBoard', 'bottleShelf', 'toolBoard', 'benchTop', 'scrapBin'];
 /**
  * Whole set pieces, drawn only within `setPieceDistance` of their nearest edge. The village and the neighbour's farm have a cheap far version
  * (`userData.farVersion`, world/farVersion.ts) instead: always drawn, and swapped for the full one within `fullDistance`.

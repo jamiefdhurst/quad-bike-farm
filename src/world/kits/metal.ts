@@ -384,6 +384,27 @@ export function chequerPlate(): THREE.MeshStandardMaterial {
   return chequerMat;
 }
 
+/**
+ * Pushes a dent into a can's side: round about `angle` (radians round from +z towards +x) and `y`, deepest at its middle and easing out over
+ * `reach`, as a tin dropped on its side keeps. The oil can on the bench
+ * and the scrap bin by it (#2190) take it from here.
+ */
+export function dentIn(geo: THREE.BufferGeometry, angle: number, y: number, depth: number, reach: number): void {
+  const pos = geo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    let d = Math.atan2(x, z) - angle;
+    d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+    const k = 1 - Math.hypot(d * r, pos.getY(i) - y) / reach;
+    if (k <= 0) continue;
+    const s = (r - depth * k * k * (3 - 2 * k)) / r;
+    pos.setXYZ(i, x * s, pos.getY(i), z * s);
+  }
+  geo.computeVertexNormals();
+}
+
 /** What the metal kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Metal',
@@ -396,6 +417,14 @@ export const KIT: Kit = {
     {
       name: 'paintedSteelTexture', about: 'Painted steel gone to rust from the foot, one tile that stretches to the wall\'s height', takes: 'random, base colour, rustAmount, { wear, chalk, rust, grime }',
       sample: () => texturePanel(paintedSteelTexture(sampleRandom(), '#3c5a7a', 0.5), 2, 2),
+    },
+    {
+      name: 'dentIn', about: 'A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps', takes: 'geometry, angle, y, depth, reach',
+      sample: () => {
+        const geo = new THREE.CylinderGeometry(0.15, 0.15, 0.45, 48, 18, true).translate(0, 0.225, 0);
+        dentIn(geo, 0, 0.22, 0.02, 0.07);
+        return sampleMesh(geo, galvanised());
+      },
     },
     { name: 'galvanised', about: 'Hot-dip galvanised steel for the trailers\' metalwork, one shared material', takes: 'nothing', sample: () => materialBall(galvanised()) },
     {

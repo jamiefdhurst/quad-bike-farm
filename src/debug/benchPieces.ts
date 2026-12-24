@@ -34,6 +34,7 @@ import { buildToolBoardModel, BENCH_POSES as BOARD_POSES } from '../workshop/too
 import { buildToolModel, buildToolModels } from '../items/toolModels.ts';
 import { buildChargerModel } from '../workshop/chargerModel.ts';
 import { buildBenchTop } from '../workshop/benchTopModel.ts';
+import { buildScrapBin } from '../workshop/scrapBinModel.ts';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
 import { buildDesk } from '../workshop/deskModel.ts';
 import { buildTin } from '../world/moneyTin.ts';
@@ -205,6 +206,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('barnProp', 'keyBoard', (k) => k.trace(buildKeyBoardModel)(KEY_NAMES, () => 0.5)),
   piece('barnProp', 'batteryCharger', (k) => k.trace(buildChargerModel)().group),
   piece('barnProp', 'benchTop', (k) => k.trace(buildBenchTop)()),
+  piece('barnProp', 'scrapBin', (k) => k.trace(buildScrapBin)()),
   piece('barnProp', 'trolley-jack', (k) => k.trace(buildJack)()),
   piece('barnProp', 'axle-stand', (k) => k.trace(buildAxleStand)()),
   piece('barnProp', 'barn-desk', (k) => k.trace(buildDesk)(k.random)),
