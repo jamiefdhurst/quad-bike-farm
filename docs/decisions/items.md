@@ -667,3 +667,18 @@ After the recheck: walking away ends the whole job only when nothing but setting
 - **What threw**: E held past the window on a job's last step (the float bowl's screws in "Clean the carb") ends the job inside the hold the game runs on the focused part, and the HUD asks that same part for its prompt in the same frame, before the interaction looks again. `HandJobHost.prompt` took a job as on (`handNow`) and threw "the job by hand is missing"; the frame guard caught it and that frame's prompt was lost. #2187's headless run saw it; the play-by-hand stand-in never runs the HUD.
 - **The fix**: with no job on, a part's prompt is nothing to show (`null`), as `available` already says it isn't there. The same covers a press on a last step that ends the job.
 - **Checked beside it**, the same frame, in `tests/handJobPrompt.test.js`: the line under the crosshair (none), the meter (#2187's moment past the window stays), and what the interaction asks next (`available`, the reach, the cone, `coneFirst`, the hold, E) all go by `this.hand?` and don't throw.
+
+## The smoke test's quad put in the bay at its resting height (#2207)
+
+- **The sighting**: #2202's certified run found the switched-off Farm 300 in the bay at 1.17 m/s as the bench's menu opened, and at 1.04 m/s about 1.5 s later in the yard, so the menu shut and the yard job stopped ("Bench work stopped").
+- **What the runs showed**: the scenes put vehicle after vehicle on the yard's one spot (`tp <vehicle> to yard`), so the Farm 300 sits on a car or is pressed under one. `placeAt` keeps the height a quad had over the ground where it was, so `handJobsStartStop` put it in the bay in mid-air or below the floor, and opened the menu half a second later: a race. Its speed each 0.1 s after the placing, switched off and nobody on it:
+
+| Runs | Where it was | Speed (m/s) |
+| --- | --- | --- |
+| 3, 5, 6 | 0.41 to 0.45 m high on a car | 0.98 to 1.14, 2.28 to 2.44, 0.92 to 1.62, then 0.25 to 0.53 |
+| 4, 7, 8 | 0.31 m low under a car or the tractor | 0.63 to 0.68, 0.80, 0.46, then under 0.1 |
+| 2 (whole play part) | 0.13 m high, by the Adder | 0.39, 0.20, 0.20, 0.26, 0.26 |
+
+- **Not shown**: none of eight runs kept it over 1 m/s for two seconds, as the certified run's did, and none failed. The race is shown; that it is what the certified run met is not. No run showed a parked, switched-off quad rolling in play: each settled once on the floor. The issue stays open for a second sighting.
+- **The fix**, the queue's coordinator's choice rather than Jamie's: the stage stands the quad at its resting height on the bay's floor (`floorTopAt` less `groundOffset` times its scale) and waits up to 3 s for it to be under 0.3 m/s for three looks before it opens the menu, and the Farm 300 the same before the yard job; one that never is still fails, naming what it saw. The 1 m/s that stops a job is unchanged.
+- **What a next sighting says**: the failure line names the vehicle's place, its height over the ground, velocity and spin, asleep or parked, who is on it, what is within 4 m and which step last placed it (`smoke.mjs` names that step on every `physics.reset` in the play part). `SMOKE_HANDJOBS=1` runs the stage after a `SMOKE_SCENES` list.
