@@ -726,9 +726,12 @@ function nettles({ layout, heights, random, drawDistance }: Pick<BuildContext, '
   const group = new THREE.Group();
   group.name = 'yardWeeds';
   for (const [kind, geometry] of weedModels(streamFor('yardWeedModels'), ['nettle', 'dock', 'grass', 'thistle'], { scale: 0.65 })) {
-    if (lists[kind].length) group.add(placeInNumbers({ geometry, material: weedMaterial(kind) }, lists[kind], { name: `yardWeeds-${kind}` }));
+    if (!lists[kind].length) continue;
+    // Each kind's tiles go to the draw distance on their own: it reads the bounds of each child of what it is given, and this group's are groups.
+    const tiles = placeInNumbers({ geometry, material: weedMaterial(kind) }, lists[kind], { name: `yardWeeds-${kind}` });
+    group.add(drawDistance ? drawDistance.add(tiles, 'coverDistance') : tiles);
   }
-  return drawDistance ? drawDistance.add(group, 'coverDistance') : group;
+  return group;
 }
 
 // The stackyard -------------------------------------------------------------------------------------------------------------------------------------------------------
