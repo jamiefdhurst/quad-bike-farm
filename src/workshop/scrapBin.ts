@@ -12,6 +12,8 @@ import { holdInView } from '../items/heldView.ts';
 import type { PartShelf } from './partModels.ts';
 import { PART_READINGS, type PartReading } from './heldPart.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
+import { laidSound } from './handSound.ts';
+import type { HandSoundKind } from '../audio/workshopAudio.ts';
 
 /** A place in the barn as the layout resolves it, in the world. */
 interface Spot { x: number, z: number, yaw?: number }
@@ -38,6 +40,7 @@ export interface ScrapBench {
   held: unknown;
   laid: string | null; // the part the job itself has lying on the bench, its own model, which goes once the job is past it
   clearPart(): void;
+  hand?: { sounds: { play(kind: HandSoundKind, at: { x: number, y: number, z: number } | null): void } }; // the knock of a part laid on it (#2191)
 }
 
 /** How near the bench you are for G to lay the old part in your hands back on it, in metres from its middle (the toolbox's reach is 2.5). */
@@ -133,6 +136,7 @@ export class ScrapBin {
       prompt: () => ({ action: `Put the ${oldName(old.inHand?.part ?? 'part')} back on the bench`, keys: [['G', 'Put it down']] }),
       feedback: 'putDown',
       interact: () => {
+        this.knockOnBench();
         old.layBack();
         this.sync();
       },
@@ -147,14 +151,23 @@ export class ScrapBin {
     this.sync();
   }
 
+  /** The old part in your hands laid back on the bench: a knock on its top for what it is made of (#2191). */
+  knockOnBench(): void {
+    const part = this.bench.old.inHand?.part;
+    const b = this.game.world.layout.bench;
+    if (part) this.bench.hand?.sounds.play(laidSound(part), { x: b.x, y: b.height, z: b.z });
+  }
+
   /** G with an old part in your hands: back on the bench if you are by it, otherwise in your pocket. */
   putDown(): void {
     const old = this.bench.old;
     if (!old.inHand) return;
     const b = this.game.world.layout.bench;
     const p = this.game.player.position;
-    if (Math.hypot(p.x - b.x, p.z - b.z) < BY_THE_BENCH) old.layBack();
-    else old.pocketHeld();
+    if (Math.hypot(p.x - b.x, p.z - b.z) < BY_THE_BENCH) {
+      this.knockOnBench();
+      old.layBack();
+    } else old.pocketHeld();
     this.game.audioHub?.useCue?.('putDown');
     this.sync();
   }

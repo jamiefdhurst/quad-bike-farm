@@ -73,6 +73,7 @@ import { clothWindText } from '../npc/clothWind.ts';
 import { debugCat, debugDog, debugZapFence } from '../world/animalsHost.ts';
 import { debugAnimals } from '../items/feedingHost.ts';
 import { stream } from '../core/random.ts';
+import { HAND_SOUNDS } from '../audio/workshopAudio.ts';
 
 /** The game as the Girls tab reads it: as the console does, and what only the panel reads. */
 export type PanelGame = Omit<ConsoleGame, keyof PanelOwnGame> & PanelOwnGame;
@@ -508,6 +509,8 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(shop, "Open the workshop manual's close-up at the Farm 300's specifications", () => toast(manual().debugOpen('farm300', SPECS_KIND, { read: true })));
   button(shop, 'Turn the steps on the bench card off, or on again', () => (manual().setGuide(!manual().guide), toast(`Steps on the card ${manual().guide ? 'on' : 'off'}`)));
   show(shop, 'the job by hand', () => g.bench.hand.describe());
+  // The workshop's sounds of a job by hand by name (#2191), as `byhand sound <name>` plays them: a hold's through its window.
+  for (const name of HAND_SOUNDS) button(shop, `Play the "${name}" sound of a job by hand`, () => toast(g.bench.hand.debugSound(name)));
   // Whether a look reaches each part (#2117): the job's own parts in the toast, every part it names with byhand targets in the console.
   button(shop, "Say whether a look reaches each part of the job by hand (or the open toolbox's)", () => toast(g.bench.hand.debugTargets(null, { short: true })));
   button(shop, "Flash each part of the job by hand (or the open toolbox's) in turn, or stop it", () => toast(g.bench.hand.debugFlash(g.bench.hand.flash.on)));

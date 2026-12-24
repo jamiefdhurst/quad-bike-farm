@@ -23,6 +23,9 @@ import { partReport, reportText, middleOf, lookFrom, drawsSomething, shownMiddle
 import { PartFlash } from './partFlash.ts';
 import { DEFAULT_HOLD_METER_PARAMS, HOLD_METER_PARAM_RANGES, holdMeter, meterWords, screenOpen, turnMeter, type HoldMeter, type HoldMeterParams, type MeterWords } from './holdMeter.ts';
 import { GLOW, glowPulse } from './yardGlow.ts';
+import { WorkshopAudio, WORKSHOP_SOUND_PARAM_RANGES, HAND_SOUNDS, HOLD_SOUNDS, isHandSound, type HandSoundKind, type WorkshopHub } from '../audio/workshopAudio.ts';
+import { stepSound, laidSound, type StepSound } from './handSound.ts';
+import { stream } from '../core/random.ts';
 import { buildingBlocks } from '../npc/sight.ts';
 import type { Building } from '../npc/detour.ts';
 import type { ToolGirl, WheelOption } from './toolBoard.ts';
@@ -58,7 +61,8 @@ export interface HandJobGame {
   console?: { visible: boolean } | null;
   debugGui?: { visible: boolean } | null;
   photos?: { modeActive: boolean } | null;
-  audioHub?: { useCue?: (name: string) => void } | null;
+  audioHub?: (WorkshopHub & { useCue?: (name: string) => void }) | null; // the workshop's own sounds play through it too (#2191)
+  seed?: number; // the day's, for the workshop sounds' stream
   // Which way you look and how far you reach, for `byhand aim` and the report (#2117): a stand-in may have neither.
   player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number }, lookEnabled?: boolean };
   // The open toolbox's parts on the vehicle by it, for the report and the flash with no job on (yardPick.ts, #2117).
@@ -196,7 +200,10 @@ export class HandJobHost {
   declare cutFor: { node: THREE.Object3D, model: THREE.Object3D, step: unknown, own: Set<THREE.Object3D>, meshes: THREE.Mesh[] } | null;
   declare angle: number;
   declare pulse: number;
-  declare turnIn: number;
+  declare sounds: WorkshopAudio;
+  declare soundAt: THREE.Vector3;
+  declare holdSound: HandSoundKind | null;
+  declare holdFresh: boolean;
   declare eHeld: boolean;
   declare yard: boolean;
   declare nodes: Record<string, THREE.Object3D | undefined>;
@@ -262,7 +269,12 @@ export class HandJobHost {
     this.cutFor = null; // the step's part and the vehicle's drawn meshes, gathered once for the step rather than every look (seeThrough)
     this.angle = 0;
     this.pulse = 0;
-    this.turnIn = 0;
+    // The workshop's own sounds (#2191), each step's from what it is done with and on, heard at the step's part; their levels in the Tune tab.
+    this.sounds = new WorkshopAudio(game.audioHub ?? null, stream(game.seed ?? 0, 'workshopSound'));
+    registerTuning(TUNE.items, 'Workshop sounds', this.sounds.params, WORKSHOP_SOUND_PARAM_RANGES);
+    this.soundAt = new THREE.Vector3();
+    this.holdSound = null; // the sound of the hold under way, let go when a frame passes without E held on it
+    this.holdFresh = false;
     this.eHeld = false;
   }
 
@@ -723,6 +735,11 @@ export class HandJobHost {
   meter(): HoldMeter | null {
     if (this.screenUp()) return null;
     if (this.overFor > 0 && this.overMeter) return this.overMeter;
+    return this.holdReading();
+  }
+
+  /** The hold's reading as it is, screens or not: what the meter shows (meter) and what the hold's sound follows (holdSounds, #2191). */
+  holdReading(): HoldMeter | null {
     const job = this.hand?.job;
     if (!job?.holding || !job.step) return null;
     if (job.step.kind === 'turn') {
@@ -775,18 +792,73 @@ export class HandJobHost {
       this.snug = true; // snug: a click to say let go now, before it strips
       this.game.audioHub?.useCue?.('latch');
     }
-    if (this.hand?.turning) {
-      this.turnIn -= dt;
-      if (this.turnIn <= 0) {
-        this.turnIn = 0.35;
-        this.game.audioHub?.useCue?.('tap'); // the spanner working the hex round
-      }
-    }
+    this.holdSounds(dt);
     return !!this.hand?.holding;
+  }
+
+  /**
+   * The hold's own sound this frame (#2191): a fixing worked towards tight, a pour, or work by hand, told the meter's reading as the HUD is
+   * given it, so the sound comes up to "good" as the bar does. A turn step's sound is its clicks (handle).
+   */
+  holdSounds(dt: number): void {
+    const hand = this.hand;
+    const step = hand?.step;
+    const act = hand?.act;
+    if (!hand?.holding || !step || !act || step.kind !== 'hold') return;
+    const kind = this.soundOf(step, act);
+    const reading = this.holdReading();
+    if (!reading || !isHandSound(kind) || !HOLD_SOUNDS.includes(kind)) return;
+    this.holdSound = kind;
+    this.holdFresh = true;
+    this.sounds.hold(kind, reading, dt, this.partWhere(act.on));
+  }
+
+  /**
+   * A turn step's click (#1470): the tool's tap as ever, with an adjuster's detent or a burst of air on the compressor's line at the part
+   * under it (#2191); the foot pump's stroke and a thumb's hiss as they were (#2121).
+   */
+  clickSound(): void {
+    const hand = this.hand;
+    const step = hand?.step;
+    const act = hand?.act;
+    this.game.audioHub?.useCue?.(clickCue(act));
+    const sound = step && act ? this.soundOf(step, act) : null;
+    if (sound && sound !== 'pump' && sound !== 'hiss') this.sounds.play(sound, this.partWhere(act?.on));
+  }
+
+  /** Whether a hold of a job by hand is sounding as its own this frame, so the game's glug for any other hold stays quiet (#2191). */
+  get ownSound(): boolean {
+    return !!this.hand?.holding || this.holdSound !== null; // a turn step's hold too, whose sound is its clicks
+  }
+
+  /** `byhand sound <name>` (#2191): plays one of the workshop's sounds by name, a hold's as a fixing done up through its window, at the step's part or at you. */
+  debugSound(name: string | undefined): string {
+    if (!name || !isHandSound(name)) return `byhand sound wants one of: ${HAND_SOUNDS.join(', ')}`;
+    this.sounds.attach();
+    const grains = this.sounds.playThrough(name, this.partWhere(this.hand?.act?.on));
+    return this.sounds.live() ? `played ${name}: ${grains} grains${HOLD_SOUNDS.includes(name) ? ', as a hold through its window' : ''}` : `${name} is silent: the sound isn't on yet (click into the game), or it is muted`;
+  }
+
+  /** The sound step `step` makes done as `act` says (handSound.ts). */
+  soundOf(step: StepDef, act: HandStep): StepSound {
+    return stepSound(step, act);
+  }
+
+  /** Where part `key` of the job is, for its sound to come from; null (at you) where it has no node. */
+  partWhere(key: string | null | undefined): THREE.Vector3 | null {
+    const node = key ? this.nodes[key] : null;
+    return node ? node.getWorldPosition(this.soundAt) : null;
+  }
+
+  /** A sound of the workshop's own, or a cue a step already had (the foot pump's and the thumb's, #2121), at part `key`. */
+  playSound(sound: StepSound, key: string | null | undefined): void {
+    if (sound === 'pump' || sound === 'hiss') this.game.audioHub?.useCue?.(sound);
+    else this.sounds.play(sound, this.partWhere(key));
   }
 
   /** The old part held up: E lays it on the bench (in the yard, puts it in your pocket) and the job carries on, B puts it back and the job stops. */
   putPart(choice: string, into = false): void {
+    if (choice === 'bench' && !this.yard && !into && this.lookedAt) this.sounds.play(laidSound(this.lookedAt), null); // laid on the bench: a knock for what it is (#2191)
     const left = this.bench.asIfOpen(this.unit, this.handNow.job, () => this.bench.putPart(choice, this.yard && !into));
     if (this.yard || into) this.bench.clearPart(); // no bench out here: it went in your pocket; or it went into the parts washer (#1462)
     if (!left) this.stop();
@@ -810,6 +882,7 @@ export class HandJobHost {
       }
       else if (e.type === 'rounded') {
         this.game.audioHub?.useCue?.('slip');
+        this.sounds.play('rounded', this.partWhere(e.part)); // the spanner skidding round the hex's corners (#2191)
         hud.toast(this.handNow.job.limitSeconds ? `You've rounded the new ${name(e.part)}'s hex off` : `You've rounded the ${name(e.part)}'s hex off: it'll be a fight to shift now`, 3);
         this.bench.say('flaw');
       } else if (e.type === 'needsTool') hud.toast(`It wants the ${toolName(e.tool)}`);
@@ -817,13 +890,19 @@ export class HandJobHost {
       else if (e.type === 'handsFull') hud.toast(`Put the ${toolName(e.tool)} down first`);
       else if (e.type === 'notHere') hud.toast(`The ${name(e.part)} is done with`);
       else if (e.type === 'fetch') hud.toast(this.shelf ? fetchText(this.shelf, String(e.part), e.n ?? 1) : `Fetch ${newParts(String(e.part), e.n ?? 1)}`); // no new part in your hands (#2189)
-      else if (e.type === 'laid') this.game.audioHub?.useCue?.('putDown');
+      else if (e.type === 'laid') {
+        this.game.audioHub?.useCue?.('putDown');
+        this.sounds.play(laidSound(String(e.part)), this.partWhere(this.hand?.act?.on)); // the new part laid by where it goes, a knock for what it is (#2191)
+      }
       else if (e.type === 'look') {
         look = true;
         this.lookedAt = e.part; // what is held up, to name it at the parts washer (#1462)
       }
-      else if (e.type === 'stripped') this.game.audioHub?.useCue?.('slip');
-      else if (e.type === 'click') this.game.audioHub?.useCue?.(clickCue(this.hand?.act)); // a setting a click on (#1470): the guide reads it out
+      else if (e.type === 'stripped') {
+        this.game.audioHub?.useCue?.('slip');
+        this.sounds.play('stripped', this.partWhere(this.hand?.act?.on)); // the thread tearing out (#2191)
+      }
+      else if (e.type === 'click') this.clickSound(); // a setting a click on (#1470): the guide reads it out
       else if (e.type === 'against') this.game.audioHub?.useCue?.('slip'); // at the end of its travel: held on, it is forced
       else if (e.type === 'forced') {
         hud.toast(String(e.text), 3);
@@ -837,7 +916,7 @@ export class HandJobHost {
     if (!benchEvents.length && !look) return;
     const hand = this.handNow;
     // A step done: the part it was on moves (the cap off), and the bench says and finishes as it does for a job in the menu.
-    for (const e of benchEvents) if (e.type === 'step' || e.type === 'done') this.stepDone(hand.job.def.steps[e.type === 'done' ? hand.job.def.steps.length - 1 : (e.index ?? NaN) - 1]);
+    for (const e of benchEvents) if (e.type === 'step' || e.type === 'done') this.stepDone(hand.job.def.steps[e.type === 'done' ? hand.job.def.steps.length - 1 : (e.index ?? NaN) - 1], true);
     if (benchEvents.some((e) => e.type === 'step' || e.type === 'done')) this.game.audioHub?.useCue?.('latch');
     const unit = this.unit;
     this.bench.asIfOpen(unit, hand.job, () => this.bench.handle(benchEvents, look));
@@ -868,10 +947,11 @@ export class HandJobHost {
   }
 
   /** What the step that was just done leaves: a part taken off (the cap, the magneto cover) is moved aside, and one put back is back. */
-  stepDone(step: StepDef | undefined): void {
+  stepDone(step: StepDef | undefined, sound = false): void {
     if (!step) return;
     const hand = this.handNow;
     const act = hand.spec.steps[step.id];
+    if (sound && act && step.kind === 'press') this.playSound(this.soundOf(step, act), act.on); // a press's own sound: a cap's pop, a part seated (#2191)
     if (act?.off) this.off[act.on] = true;
     if (act?.back) delete this.off[act.on];
     if (hand.kind === STOCK_KIND && act) this.game.workshop?.resetOne(this.unit, stockKey(step.id)); // a step done, not one gone past // back to stock, a setting at a time (#1470)
@@ -1210,6 +1290,13 @@ export class HandJobHost {
   /** Each frame (from the bench's update): letting go of E, the tool turning, the glow, and the job stopping if the vehicle goes. */
   update(dt: number): void {
     this.flash.tick(dt, this.params.flashSeconds); // `byhand flash` (#2117), with a job on or the toolbox's parts in the yard
+    this.sounds.attach(); // every buffer and voice the workshop's sounds need, made once the sound is (#2191): a check after that
+    // A frame gone by with no hold sounding (E let go, or the step ended under it): a pour stops and drips, the rest stop.
+    if (this.holdSound && !this.holdFresh) {
+      this.sounds.release(this.partWhere(this.hand?.act?.on));
+      this.holdSound = null;
+    }
+    this.holdFresh = false;
     // Past its window the step ends at once: the meter stays a moment, striped with what it did, while E stays down; let go, it goes (#2187).
     if (this.overFor > 0) this.overFor = this.game.input?.isDown?.('KeyE') ? this.overFor - dt : 0;
     if (!this.hand) {

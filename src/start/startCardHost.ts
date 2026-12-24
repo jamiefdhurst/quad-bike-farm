@@ -38,6 +38,7 @@ export type StartCardGame = BuildAheadGame & ShaderGame & BeltsGame & MergeGame 
   mirrorParams: { enabled: number, drawDistance: number }; // enabled: 0 or 1, a tunable
   mirrorViewOf(unit: { quad: { model: Object3D } }): MirrorView | undefined;
   companions: { root: Object3D }[];
+  bench: { hand: { sounds: { attach(): void } } }; // the workshop's sounds of a job by hand, made behind the card once the sound is built (#2191)
 };
 
 /**
@@ -91,6 +92,7 @@ export class StartCardHost {
     const g = this.g;
     g.guard.run('layBeltsAhead', () => layGirlsBelts(g, BELTS_AHEAD_MS));
     g.guard.run('buildAhead', () => (g.aheadDone = !buildAhead(g, BUILD_AHEAD_MS, baked) && this.aheadPrepared()));
+    g.guard.run('workshopSounds', () => g.bench.hand.sounds.attach()); // its samples, not in a frame of play (#2191)
   }
 
   /**

@@ -435,6 +435,16 @@ export const FIXING = {
       tip: 'On a job by hand, let go of E while the hold meter under the prompt is in its green band: before it is loose, past it too tight.',
     },
     {
+      q: 'On a job by hand, can I hear when to let go?',
+      a: `Yes. Each step sounds like what it is, from where the part is. A screw ticks round as the screwdriver turns it, the ticks slowing and ringing higher as it
+          tightens, and gives a short creak as it comes into the meter's green band; a spanner goes on in quarter turns with a knock each time it goes back on the
+          hex; the socket set drives and its ratchet clicks coming back, straining and clicking quicker once it is tight. So "good" is the creak, with the latch's
+          click beside it. A stripped thread crunches and a rounded hex skids. A pour runs into the filler with its note rising as the level comes up, glugs from the
+          bottle and drips when you stop (oil slower and lower than coolant). A cap pops off and twists back on, a plug cap or a rubber boot squeaks, and a part laid
+          on the bench knocks for what it is made of. "Workshop sounds" in the Tune tab has each one's level, and the console's <code>byhand sound screw</code> (or
+          any of them by name) plays one.`,
+    },
+    {
       q: 'On a job by hand, do I have to aim right at the part?',
       a: `No: a look near the part is enough. Point roughly at it and it is the part you get, not the vehicle it is on, and when two parts are close together the one the
           step is on wins. The step's part glows from across the bay, so you can see where to go, and once you are stood at it whatever it sits on under the bodywork
