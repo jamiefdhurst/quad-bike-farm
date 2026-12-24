@@ -256,7 +256,7 @@ export const FIXING = {
     {
       q: 'How do I fix things?',
       a: `Pick up the red toolbox from the workbench, take it to a switched-off quad (or a running one with nobody on it, for the idle, the mixture, the throttle stop and the tyres) and press <kbd>E</kbd>: it goes down open at your feet beside it. There is no panel: every job is on the
-          quad's own parts, and while it stands open every part it has a job on glows softly, so you can see where to look. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the idle screw's in and out, the pod mount), <kbd>E</kbd> opens a
+          quad's own parts, and while it stands open every part it has a job on glows softly, so you can see where to look. Look at a part and the prompt names its job (<kbd>E</kbd> starts it), or, where a part has several (the pod mount, the battery), <kbd>E</kbd> opens a
           wheel of them with what the part reads now. Then the job is done by hand there, with the tools from the box. You can plug a puncture (with a tyre plug from the kit in the toolbox, or a spare inner tube if the kit is empty),
           swap the belt on a quad that has one rather than a gearbox (using a spare from the rack), oil the cable, clean the carb, nip up the engine mounts or put a chain back on and oil it. Servicing it, nipping up the mounts, cleaning the battery terminals, tapping the starter, stripping a nipped-up
           engine down, cleaning the air filter, bleeding a diesel, pumping out the tank and draining the water at the tap are each done by hand on the vehicle itself. "Clean the battery terminals" scrubs the posts with the wire brush and does clear the fault completely. The other quick fixes leave a mild fault behind; for a proper job, use the workbench, which has one for each: "Free and oil the throttle cable" and "Change the drive belt" for the cable and the belt. Each fix does its job if there is one and
@@ -777,8 +777,9 @@ export const FIXING = {
           you want (a tap does nothing). Hold on past what the tyre is rated for and it is blown up too hard, as on the compressor's line. To let one down you need nothing at all: with empty hands,
           hold <kbd>E</kbd> on its valve and your thumb lets the air out with a hiss, a click at a time. The engine can be running for either.
           The compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?") does the same about four times quicker, with the vehicle in reach of its hose in the barn:
-          put the toolbox down by it and <kbd>E</kbd> on a valve opens "Pump the tyres up" or "Let the tyres down", done a valve at a time on its line. Without the compressor those two go on the foot pump
-          (fetched into the box or your hands first) and your thumb instead. Softer tyres grip better in mud, harder ones roll easier on the track.`,
+          put the toolbox down by it and <kbd>E</kbd> on a valve starts "Set the tyre pressures", done a valve at a time on its line: hold <kbd>E</kbd> to air it, <kbd>Shift</kbd> with it to let air out,
+          and tap <kbd>E</kbd> when the gauge is right to go on to the next. Without the compressor it goes on the foot pump (fetched into the box or your hands first) and your thumb instead,
+          and with the pump not to hand it starts by thumb. Softer tyres grip better in mud, harder ones roll easier on the track.`,
       tip: 'Foot pump in your hands, hold E on a tyre valve to pump it up; empty hands, hold E to let it down. The compressor is quicker.',
     },
     {
@@ -807,15 +808,18 @@ export const FIXING = {
     {
       q: 'What can I tune with the toolbox?',
       a: `The idle screw, the carb mixture, the throttle stop (screw it out for more top speed), the rev limiter, the clutch springs and the tyre pressures (on the compressor, or the foot pump without one), plus
-          the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and its wheel says the trade-off. Each is done by hand on its part of the vehicle: see the next question.
+          the main jet on a two-stroke, from the jet kit. Each part reads its setting, its stock value and what it does, and has one job that turns it either way. Each is done by hand on its part of the vehicle: see the next question.
           The idle, the mixture, the throttle stop and the tyres can be done with the engine running; the rest want it switched off.
           Taking the silencer off makes it louder, rawer and a little stronger. "Put it back to stock" puts everything back as it came.`,
     },
     {
       q: 'How do I change the idle, the mixture, the jet, the throttle stop, the rev limiter, the clutch springs or the tyre pressures?',
-      a: `By hand, on the part itself. With the toolbox down by the vehicle, <kbd>E</kbd> on the part opens a wheel of its two ways (or pick the job under Tuning
+      a: `By hand, on the part itself. With the toolbox down by the vehicle, <kbd>E</kbd> on the part starts its one job, "Set the idle" and the rest (or pick it under Tuning
           in the workbench's menu), and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
-          hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair, and let go where you want it (a tap leaves it as it is).
+          hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair; hold <kbd>Shift</kbd> as well and it goes the other way.
+          Let go and the job stays on, the setting where you left it and its reading still under the crosshair, so you can listen to the tickover settle and go again either way.
+          When it is right, tap <kbd>E</kbd> on the part: that says it is done, and the job carries on to its next step or finishes. <kbd>B</kbd> looking at the vehicle stops the job, leaving the setting as it is,
+          and walking away from the vehicle once you have turned it counts as done.
           The idle and mixture screws are on the side of the carb (on a diesel, the idle screw is at the injection pump), turned with the flat screwdriver.
           A new main jet goes in under the float bowl, which comes off with the cross-head. The throttle stop is on the throttle's housing on the bars (a quad's thumb
           throttle, a bike's twist grip; on a petrol car or the mower, beside the cable at the throttle's end): its locknut against the housing on the 10 mm spanner, the stop screw out past it.
@@ -825,7 +829,7 @@ export const FIXING = {
           The idle, the mixture, the throttle stop and the tyres can be set with the engine running, so you hear the tickover come up or down a click at a time and
           see it on the rev counter where it has one: start it, get off (it keeps running), then put the toolbox down by it or open the workbench. A part whose jobs want it off says
           so, and so does its row on the workbench, greyed; everything else wants it switched off first. Moving it or getting on stops the job, running or not.`,
-      tip: 'Tuning is done by hand on the part: hold E on a turn step and let go when the reading under the crosshair is where you want it.',
+      tip: 'Tuning by hand: hold E to turn it, Shift with E the other way, let go to listen, and tap E when it is right.',
     },
     {
       q: 'How do I put a vehicle back to stock?',
