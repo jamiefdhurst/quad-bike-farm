@@ -182,6 +182,12 @@ function paintPig(g: Ctx, r: Random): void {
     grad.addColorStop(0.4, COLOUR.skin);
     g.fillStyle = grad;
     g.fillRect(x, y, w, h);
+    for (const [half, alpha] of [[0.16, 0.22], [0.11, 0.3], [0.06, 0.35]] as const) { // pinker over the top, as her back is, so her head and neck are one skin
+      g.globalAlpha = alpha;
+      g.fillStyle = '#e9a08c';
+      g.fillRect(x + w * (0.5 - half), y + h * 0.35, w * half * 2, h * 0.65);
+    }
+    g.globalAlpha = 1;
     blotch(g, r, x + 0.68 * w, y + 0.7 * h, 30, 14, COLOUR.spot); // one over her left eye, as an Old Spot often has
     g.strokeStyle = 'rgba(140, 95, 90, 0.2)'; // a faint wrinkle or two across the top of her snout (four rings read as a trunk)
     g.lineWidth = 1.2;
@@ -336,20 +342,20 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
 export const PIG = {
   head: [0, 0.6, 0.45],
   headTilt: 0.45,
-  ear: [0.08, 0.2, 0.04],
+  ear: [0.14, 0.18, 0.06],
   frontLeg: [0.07, 0.33, 0.33],
   hindLeg: [0.075, 0.35, -0.38],
   /** Her eyes' middles in her head's frame, one side (the other is its mirror). */
   eye: [0.152, 0.052, 0.11],
 } as const;
 /** How her ears hang at rest, in her head's frame: down over her face, splayed out, their outer edges drooping. */
-const EAR = { pitch: 0.3, yaw: 0.18, roll: 0.2, length: 0.27, width: 0.11 }; // from clear of her skull's top (its root sunk into it), forward over her brow and eyes: hung lower, it went into her face (round 10)
+const EAR = { pitch: 0.7, yaw: 0.4, roll: 0.2, length: 0.27, width: 0.11 }; // from clear of her skull's top (its root sunk into it), from the side of her crown, drooping past her eye toward her snout and out over it; set further in or hung from the top it went into her face (round 10) or stood up like a cap brim (round 11)
 
 /** Her body from the neck (s 0) to the rump (1): half its width, the top of her back and the bottom of her belly, in metres from the ground. */
 const BODY = {
   front: 0.52, back: -0.64, // her neck ends inside her head's back, so it shows no prow over her face as she roots
   w: [[0, 0.16], [0.1, 0.19], [0.2, 0.225], [0.3, 0.245], [0.55, 0.25], [0.8, 0.28], [0.92, 0.28], [1, 0.26]],
-  top: [[0, 0.7], [0.1, 0.74], [0.2, 0.765], [0.3, 0.78], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
+  top: [[0, 0.62], [0.1, 0.69], [0.2, 0.75], [0.3, 0.78], [0.32, 0.775], [0.6, 0.81], [0.8, 0.8], [0.92, 0.76], [1, 0.72]],
   bottom: [[0, 0.47], [0.1, 0.39], [0.22, 0.31], [0.5, 0.28], [0.68, 0.3], [0.82, 0.32], [0.92, 0.4], [1, 0.45]],
 } as const;
 
@@ -401,9 +407,9 @@ function bodyGeometry(): THREE.BufferGeometry {
 /** Her head from the disc of her snout (s 0) back to her poll (1), in her head's frame (+z along it): half its width, its height above and below. */
 const HEAD = {
   front: 0.38, length: 0.52,
-  w: [[0, 0.056], [0.1, 0.06], [0.2, 0.085], [0.33, 0.13], [0.5, 0.165], [0.75, 0.19], [1, 0.2]], // a short broad snout widening into her face, her jowl as wide as her neck
-  up: [[0, 0.046], [0.12, 0.05], [0.25, 0.06], [0.42, 0.09], [0.55, 0.125], [0.7, 0.14], [0.85, 0.135], [1, 0.11]], // her poll falling into her neck's top line // a brow rising off the snout
-  down: [[0, 0.046], [0.12, 0.05], [0.25, 0.07], [0.45, 0.13], [0.62, 0.185], [0.85, 0.21], [1, 0.21]],
+  w: [[0, 0.06], [0.1, 0.063], [0.18, 0.075], [0.27, 0.115], [0.4, 0.155], [0.55, 0.172], [0.75, 0.19], [1, 0.2]], // a short straight snout, then her face broadening, her jowl as wide as her neck
+  up: [[0, 0.05], [0.1, 0.052], [0.2, 0.062], [0.32, 0.09], [0.55, 0.125], [0.7, 0.14], [0.85, 0.135], [1, 0.11]], // her poll falling into her neck's top line // a brow rising off the snout
+  down: [[0, 0.05], [0.1, 0.053], [0.2, 0.07], [0.38, 0.13], [0.62, 0.185], [0.85, 0.21], [1, 0.21]],
 } as const;
 
 function headRing(s: number): Ring {
