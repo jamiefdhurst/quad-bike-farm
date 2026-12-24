@@ -12,6 +12,7 @@ import { lettered } from './dairyTextures.ts';
 import { yardMarks } from './neighbourYard.ts';
 import { paintSlabWear } from './kits/concretePaint.ts';
 import { createRandom } from '../core/random.ts';
+import { troughModel } from './kits/stockGear.ts';
 import type { DairyMaterials, Piece } from './dairyKit.ts';
 import type { YardMark, YardPiece, YardShape } from './neighbourYard.ts';
 
@@ -376,15 +377,7 @@ export function buildYardFurniture(
       solid(f, 0, 0, 0.62, 0.6, 0.62);
     },
     waterTrough(P, f) {
-      const L = f.hx * 2;
-      P.box(L - 0.06, 0.05, 0.56, m.galv, 0, 0.025, 0, 1); // the floor, between the walls
-      for (const s of [-1, 1]) P.box(L, 0.45, 0.04, m.galv, 0, 0.25, s * 0.3, 1);
-      for (const s of [-1, 1]) P.box(0.04, 0.45, 0.56, m.galv, s * (f.hx - 0.02), 0.25, 0, 1); // the ends, between the long walls
-      P.box(L - 0.1, 0.02, 0.5, m.glass, 0, 0.4, 0, 1); // the water, a little under the lip
-      for (const s of [-1, 1]) P.tube(0.022, L + 0.04, m.galv, 0, 0.485, s * 0.3, 'x', 0.022, 6); // the rolled rim
-      P.box(0.04, 0.3, 0.04, m.galv, -f.hx + 0.2, 0.62, -0.25, 0.3); // the ball cock's arm, up from the end
-      P.between([-f.hx + 0.2, 0.46, -0.25], [-f.hx + 0.5, 0.5, -0.05], 0.012, m.galv, 5);
-      P.add(new THREE.SphereGeometry(0.075, 8, 6), m.rubber, -f.hx + 0.5, 0.455, -0.05); // the float
+      troughModel({ kind: 'water', P, hx: f.hx, m }); // from the stock gear kit, as the pig's trough is (#1399)
       solid(f, 0, 0, f.hx, 0.25, 0.32);
     },
     hoseHook(P) {

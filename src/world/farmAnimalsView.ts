@@ -11,6 +11,7 @@ import { fencePostPieces, fenceRailGeometry, hexNettingMaterial, HEX_NETTING } f
 import { orchardSpots } from './runGround.ts';
 import { henModel, henPose, poseHen, type HenBreedName, type HenModel } from './kits/farmAnimals.ts';
 import { pigModel, pigPose, posePig, type PigModel } from './kits/pig.ts';
+import { troughModel, type TroughModel } from './kits/stockGear.ts';
 import type { FarmAnimals } from './farmAnimals.ts';
 import type * as R from '@dimforge/rapier3d';
 
@@ -173,26 +174,17 @@ function placed<T extends THREE.Object3D>(house: T, x: number, z: number, ground
   return house;
 }
 
-function buildTrough(x: number, z: number, yaw: number, groundAt: GroundAt): THREE.Group {
-  const g = new THREE.Group();
-  const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 0.3), mat(0x5c5f63, { metalness: 0.4 }));
-  t.position.y = 0.07;
-  g.add(t);
-  g.position.set(x, groundAt(x, z), z);
-  g.rotation.y = yaw;
-  return shadowed(g);
-}
-
 export class FarmAnimalsView {
-  declare animals: Pick<FarmAnimals, 'pen' | 'sty' | 'hens' | 'pig'>;
+  declare animals: Pick<FarmAnimals, 'pen' | 'sty' | 'hens' | 'pig' | 'troughFeed'>;
   declare groundAt: GroundAt;
   declare root: THREE.Group;
   declare hens: HenBody[];
   declare pig: PigModel;
+  declare trough: TroughModel;
   declare time: number;
 
   constructor({ scene, animals, groundAt, physics, RAPIER }: {
-    scene: THREE.Object3D, animals: Pick<FarmAnimals, 'pen' | 'sty' | 'hens' | 'pig'>, groundAt: GroundAt, physics: R.World, RAPIER: typeof R,
+    scene: THREE.Object3D, animals: Pick<FarmAnimals, 'pen' | 'sty' | 'hens' | 'pig' | 'troughFeed'>, groundAt: GroundAt, physics: R.World, RAPIER: typeof R,
   }) {
     this.animals = animals;
     this.groundAt = groundAt;
@@ -206,7 +198,9 @@ export class FarmAnimalsView {
     const spots = orchardSpots(pen, sty); // where runGround.ts paints the ground worn round them
     this.root.add(placed(buildHenHouse(random), spots.henHouse.x, spots.henHouse.z, groundAt));
     this.root.add(placed(buildPigArk(random), spots.ark.x, spots.ark.z, groundAt));
-    this.root.add(buildTrough(spots.trough.x, spots.trough.z, 0, groundAt));
+    // The pig's galvanised trough against the sty's fence (#1399), leant to the slope like the houses, its pellets filled from what she has been given.
+    this.trough = troughModel({ kind: 'feed', random: createRandom(0x7f0e) });
+    this.root.add(placed(this.trough.group, spots.trough.x, spots.trough.z, groundAt));
     this.hens = animals.hens.map((h, i) => {
       const model = henModel(HEN_FLOCK[i % HEN_FLOCK.length] ?? 'hybrid');
       // each her own size, as hens of one flock are not (the critic saw four of one bird), and casting and taking shadows as main's hens did
@@ -240,6 +234,8 @@ export class FarmAnimalsView {
     this.pig.group.position.set(pg.x, this.groundAt(pg.x, pg.z), pg.z);
     this.pig.group.rotation.y = pg.heading;
     // A short-stepped walk, her snout down rooting, up and round to look at you, lying flat on her side, her ears and tail with it (#1398).
-    posePig(this.pig, pigPose({ mode: pg.mode, t, phase: 0.7, pace: pg.speed, look: pg.lookYaw, looking: pg.look > 0 }));
+    this.trough.fill(this.animals.troughFeed); // rewritten in place only when the level has moved
+    // Eating at her trough she is posed rooting: her snout down in it, nudging (#1399).
+    posePig(this.pig, pigPose({ mode: pg.mode === 'eat' ? 'root' : pg.mode, t, phase: 0.7, pace: pg.speed, look: pg.lookYaw, looking: pg.look > 0 }));
   }
 }
