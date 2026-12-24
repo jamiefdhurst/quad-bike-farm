@@ -339,6 +339,24 @@ describe('the new part on the racks, in your hands and in the toolbox (#2189)', 
     expect(face.y).toBeGreaterThan(0.5);
   });
 
+  it('a part is held by its own height, so a kid\'s tyre shows as much as a quad\'s and none of a size sinks (#2220)', () => {
+    const t = racks();
+    const top = (id) => {
+      t.sp.counts[id] = Math.max(1, t.sp.count(id));
+      t.sp.toHand(id, 1);
+      t.np.sync();
+      const m = t.np.models[id];
+      const y = m.held.position.y + m.h;
+      t.sp.putBack();
+      t.np.sync();
+      return y;
+    };
+    expect(t.np.models.tyreKid.size).toBe(t.np.models.tyreQuad.size);
+    expect(t.np.models.tyreKid.h).toBeLessThan(t.np.models.tyreQuad.h - 0.05);
+    expect(top('tyreKid')).toBeCloseTo(top('tyreQuad'), 6);
+    expect(top('bearing')).toBeCloseTo(top('belt'), 6);
+  });
+
   it('a part put down lies on the top of the floor, the barn slab, not on the ground under it (#2220)', () => {
     const t = racks({ id: 'gasket', n: 1 });
     t.offering('Take a new').interact();

@@ -6,7 +6,7 @@
 // built in play; the glow borrows the job by hand's material pool, as the open toolbox's does (yardGlow.ts).
 
 import * as THREE from 'three';
-import { holdInView, newPartSize } from '../items/heldView.ts';
+import { holdInView, newPartHeight, newPartSize } from '../items/heldView.ts';
 import { YardGlow } from './yardGlow.ts';
 import { ON_SHELF, PARTS, PART_IDS, TYRE_IDS, newParts, type PartLot, type Spares } from './spares.ts';
 import type { ItemInteraction } from '../items/itemShapes.ts';
@@ -47,7 +47,7 @@ type Face = 'held' | 'lying';
  * pose's `r` is how far it reaches from there (#2220). Held, a flat thing (a tyre, a tube, a boxed gasket) turns its broad face to you; lying,
  * anything lies on its broadest face (a plug on its side, a belt flat), as it would put down.
  */
-function centred(model: THREE.Object3D, face: Face): { group: THREE.Group, r: number } {
+function centred(model: THREE.Object3D, face: Face): { group: THREE.Group, r: number, h: number } {
   const group = new THREE.Group();
   model.position.set(0, 0, 0);
   model.rotation.set(0, 0, 0);
@@ -67,7 +67,8 @@ function centred(model: THREE.Object3D, face: Face): { group: THREE.Group, r: nu
   const mid = box.getCenter(new THREE.Vector3());
   model.position.sub(mid);
   group.add(model);
-  return { group, r: box.getSize(new THREE.Vector3()).length() / 2 };
+  const size = box.getSize(new THREE.Vector3());
+  return { group, r: size.length() / 2, h: size.y / 2 };
 }
 
 /** The racks, as built and placed in the barn: the parts rack's units by part and the tyre rack's stacks by size, and the tyre rack's target. */
@@ -83,7 +84,7 @@ export class NewParts {
   declare spares: Spares;
   declare unseen: THREE.Material;
   declare units: Record<string, THREE.Object3D[]>;
-  declare models: Record<string, { held: THREE.Group, lying: THREE.Group, size: string }>;
+  declare models: Record<string, { held: THREE.Group, lying: THREE.Group, size: string, h: number }>;
   declare lyingProxies: Record<string, THREE.Mesh>;
   declare wellProxy: THREE.Mesh | null;
   declare glow: YardGlow;
@@ -108,7 +109,7 @@ export class NewParts {
       const copy = (): THREE.Object3D => (unit instanceof THREE.InstancedMesh ? new THREE.Mesh(unit.geometry, unit.material) : unit.clone());
       const held = centred(copy(), 'held');
       const lying = centred(copy(), 'lying');
-      this.models[id] = { held: held.group, lying: lying.group, size: newPartSize(held.r) };
+      this.models[id] = { held: held.group, lying: lying.group, size: newPartSize(held.r), h: held.h };
       held.group.name = `new-${id}`;
       lying.group.name = `new-${id}-lying`;
       const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.3), this.unseen);
@@ -266,6 +267,7 @@ export class NewParts {
       if (held && m.held.parent !== g.camera) {
         g.camera.add(m.held);
         holdInView(m.held, `newPart:${m.size}`);
+        m.held.position.y = newPartHeight(m.size, m.h); // by its own height, so the smaller ones of a size don't sink (#2220)
       } else if (!held) m.held.removeFromParent();
       const lot = this.lying(id);
       const proxy = this.lyingProxies[id];
