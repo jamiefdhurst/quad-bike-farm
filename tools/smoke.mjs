@@ -6,7 +6,8 @@
 // The girls and the sound are made to run, as neither happens on its own in a run this short (#764): the girls are still riding the trailer when it ends unless
 // they are got down, so each is asked to choose something and it fails if she doesn't; the audio runs live and silent, not muted, with a radio on within earshot,
 // and it fails if the audio context isn't running or the radio's live path didn't run. An audio context's own error (the device or the renderer
-// failing) fails it with a line saying what the run was doing then and whether the context was running again by the end (tools/smokeSound.mjs, #2015).
+// failing) fails it with a line saying what the run was doing then and whether the context was running again by the end (tools/smokeSound.mjs, #2015),
+// and on a Mac whether macOS's audio server failed just before it, which is the device and not the game (#2192).
 // Then it does what a player and the girls can do (#767, tools/smokeActions.mjs): every girl action for each girl who can do it, every vehicle verb on every
 // vehicle, E on every prompt that offers an action (stood beside it, held ones held), a ride on every vehicle, and every scene. Each is read from the game's own
 // list, so a new one is covered with nothing added, and a throw in any of them fails the run naming it. What would end the run is left out, in one list each at
@@ -43,7 +44,7 @@ import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryM
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
-import { installSoundWatch, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
+import { installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -190,7 +191,10 @@ async function run() {
     await page.evaluate(() => smokeWait(2));
     for (const o of await page.evaluate(oddPositions)) note(`odd: ${o}`);
   }
-  for (const l of soundErrorLines(await page.evaluate(readSoundWatch))) note(l); // as well as the browser's own console.error, never instead
+  const sound = await page.evaluate(readSoundWatch);
+  // On a Mac, the audio server's own failures beside the errors say when it was the device (smokeSound.mjs, #2192); read only after an error.
+  const device = sound.errors.length ? readDeviceFailures(Math.min(...sound.errors.map((e) => e.wall)), Date.now()) : [];
+  for (const l of soundErrorLines(sound, device)) note(l); // as well as the browser's own console.error, never instead
   const guarded = await page.evaluate(() => game.guard.summary());
   for (const g of guarded) note(`feature ${g.name} threw ${g.count}x: ${g.message}`);
   const ran = await page.evaluate(() => game.firstFrameDone === true);
