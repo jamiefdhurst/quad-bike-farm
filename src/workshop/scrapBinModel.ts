@@ -20,6 +20,12 @@ const CUT = { out: 0.007, in: 0.006 };
 /** Where things are round the drum, in radians from +z (the walkway) towards +x: the label faces the bench, the fold and the handle beside it. */
 const ROUND = { label: 0.95, fold: 1.45, handle: 2.35, dribble: 0.62, rag: -0.95, dents: [0.15, -0.12] }; // the dents clear of the rag and the run
 
+/** Scales a geometry's UVs, so a shared tiling texture repeats over it at a size that suits a small part. */
+function scaleUVs(geo: THREE.BufferGeometry, u: number, v: number): void {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
+}
+
 /** A little seeded random, so the rim's cut and the scrap lie the same every time (nothing about the bin is dealt). */
 function seeded(seed: number): () => number {
   let v = seed;
@@ -41,7 +47,7 @@ function foldOut(theta: number, y: number): number {
   const root = rimHeight(theta) - 0.035;
   if (across <= 0 || y <= root) return 0;
   const eased = across * across * (3 - 2 * across);
-  return eased * (y - root) * 0.53; // bent out about 28 degrees from its root
+  return eased * (y - root) * 0.9; // bent out about 42 degrees from its root, so it breaks the drum's outline
 
 }
 
@@ -144,18 +150,33 @@ function oldPlug(white: THREE.Material, steel: THREE.Material): THREE.Group {
 function scrapBed(random: () => number): THREE.Group {
   const g = new THREE.Group();
   g.name = 'scrapBed';
-  const rust = paletteMaterial('rust');
   const inner = SCRAP_BIN.r - SCRAP_BIN.wall - 0.002;
   const floor = new THREE.CircleGeometry(inner, 28, 0, Math.PI * 2).rotateX(-Math.PI / 2);
   const p = floor.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const edge = Math.hypot(p.getX(i), p.getZ(i)) / inner;
-    p.setY(i, (1 - edge * edge) * (0.006 + random() * 0.012)); // heaped a little in the middle, lumpy
+    p.setY(i, (1 - edge * edge) * (0.012 + random() * 0.02)); // heaped in the middle and lumpy with what lies under it
   }
   floor.computeVertexNormals();
-  const bed = new THREE.Mesh(floor, rust);
+  scaleUVs(floor, 3, 3); // the rust's blotches a few centimetres across, not one tile over the whole bed
+  const bed = new THREE.Mesh(floor, paletteMaterial('rust', { colour: '#7a726c' })); // darker than the wall, in the drum's shadow and oil
   bed.position.y = SCRAP_BIN.bed;
   g.add(bed);
+  // Odds and ends among it: nuts, washers and a bolt, steel gone dull with oil.
+  const dull = workshopMaterial('steel', { chips: 0, oil: 0.8, dust: 0.4 });
+  for (let i = 0; i < 9; i++) {
+    const a = random() * Math.PI * 2;
+    const d = 0.02 + random() * (inner - 0.04);
+    const kind = i % 3;
+    const geo = kind === 0 ? new THREE.CylinderGeometry(0.008, 0.008, 0.007, 6) : kind === 1 ? new THREE.CylinderGeometry(0.011, 0.011, 0.0018, 14) : new THREE.CylinderGeometry(0.004, 0.004, 0.05, 8);
+    const bit = new THREE.Mesh(geo, dull);
+    const x = Math.cos(a) * d;
+    const z = Math.sin(a) * d;
+    const edge = d / inner;
+    bit.position.set(x, SCRAP_BIN.bed + (1 - edge * edge) * 0.014 + 0.004, z);
+    bit.rotation.set(kind === 2 ? Math.PI / 2 : (random() - 0.5) * 0.6, random() * Math.PI, (random() - 0.5) * 0.5);
+    g.add(bit);
+  }
   // The bent bracket: a strip of painted angle bent at about 120 degrees, its holes' bolts long gone.
   const paint = workshopMaterial('paint', { colour: '#5a646c', chips: 0.8, oil: 0.5, dust: 0.3 });
   const bracket = new THREE.Group();
@@ -185,8 +206,8 @@ function scrapBed(random: () => number): THREE.Group {
     const rr = 0.058 - t * 0.012;
     turns.push(new THREE.Vector3(Math.cos(a) * rr, 0.012 + t * 0.016 + Math.sin(a * 0.5) * 0.004, Math.sin(a) * rr));
   }
-  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 90, 0.0075, 7, false), workshopMaterial('rubber', { dust: 0.6, oil: 0.2 }));
-  hose.position.set(0.035, SCRAP_BIN.bed + 0.006, -0.025);
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(turns), 90, 0.0075, 7, false), workshopMaterial('rubber', { dust: 0.8, oil: 0.2 })); // dusty grey, so it shows on the dark bed
+  hose.position.set(0.035, SCRAP_BIN.bed + 0.016, -0.025);
   hose.rotation.set(0.12, 0.4, -0.08);
   g.add(hose);
   // The torn gasket: a flat fibre ring with a piece gone, lying on the hose's edge.
@@ -338,11 +359,12 @@ export function buildScrapBin(): THREE.Group {
   g.name = 'scrapBin';
   const { r, wall, hoops } = SCRAP_BIN;
   const paint = drumPaintMaterial('#2d6a4c', ROUND.label / (Math.PI * 2));
-  const rust = paletteMaterial('rust');
   const bright = workshopMaterial('steel', { chips: 0, oil: 0, dust: 0 });
   const outside = new THREE.Mesh(wallGeometry(r, () => 0, 45, false, 96, CUT.out), paint); // a centimetre a row, fine enough for the dents to shade
   outside.name = 'drum';
-  const inside = new THREE.Mesh(wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true, 72, CUT.in), rust);
+  const insideGeo = wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true, 72, CUT.in);
+  scaleUVs(insideGeo, 3, 3); // the rust's blotches at a few centimetres, not one tile round the whole drum
+  const inside = new THREE.Mesh(insideGeo, paletteMaterial('rust', { colour: '#a0968c' }));
   inside.name = 'drumInside';
   // The cut: a bright band either side of the edge where the snips went, carrying on from the wall's top, and the edge itself.
   const cutOut = new THREE.Mesh(wallGeometry(r, (t) => rimHeight(t) - CUT.out, 1, false, 96), bright);
@@ -354,7 +376,11 @@ export function buildScrapBin(): THREE.Group {
     hoop.position.y = y;
     g.add(hoop);
   }
-  const chime = new THREE.Mesh(new THREE.TorusGeometry(r - 0.001, 0.0055, 6, 72).rotateX(Math.PI / 2), paletteMaterial('rust', { colour: '#b0aaa4' })); // the rolled seam at the foot, rusted through and darker than the bed's
+  // The rolled seam at the foot, rusted through and darker than the wall's rust: the rust tiled ten times round it and a strip of it across,
+  // so its blotches and streaks show along the ring rather than one tile stretched round it reading as a flat band.
+  const chimeGeo = new THREE.TorusGeometry(r - 0.001, 0.0055, 6, 72).rotateX(Math.PI / 2);
+  scaleUVs(chimeGeo, 10, 0.25);
+  const chime = new THREE.Mesh(chimeGeo, paletteMaterial('rust', { colour: '#8f8780' }));
   chime.position.y = 0.005;
   g.add(chime);
   g.add(scrapBed(random), dribble(), rag(), handle(workshopMaterial('steel', { chips: 0, oil: 0.4, dust: 0.4 }), paint));
@@ -410,15 +436,37 @@ const TIP = 1.05;
  */
 function tipTowards(model: THREE.Object3D): void {
   model.rotation.set(0, -Math.PI / 4, -TIP, 'YXZ'); // tipped towards +x, then turned so that is the corner
-  model.position.y += (SCRAP_BIN.r + 0.005) * Math.sin(TIP); // on the chime's edge, which stands a little proud of the wall
+  setDown(model);
   const ring = model.getObjectByName('footRing');
   if (ring) ring.visible = false;
 }
 
-/** The look bench's poses (tools/bench.mjs --pose): tipped towards the close-up so the bed shows, and the same with old parts thrown in. */
+/** Stands a posed drum on the ground at its lowest point, so a tipped one rests on its chime's edge rather than hanging in the air. */
+function setDown(model: THREE.Object3D): void {
+  model.updateMatrixWorld(true);
+  model.position.y -= new THREE.Box3().setFromObject(model).min.y;
+}
+
+/**
+ * Turns the drum so what is at `theta` round it (radians from +z towards +x) faces +x, and leans it a little towards +z so it is wider that
+ * way: the look bench's close-up is then taken square on from +x or -x (benchViews.ts takes the larger side, and of two the same the one with
+ * more on it), and the oil run's and the rag's own triangles put it on +x.
+ */
+function faceCloseUp(model: THREE.Object3D, theta: number): void {
+  model.rotation.set(0.12, Math.PI / 2 - theta, 0);
+  setDown(model);
+}
+
+/**
+ * The look bench's poses (tools/bench.mjs --pose): tipped towards the close-up so the bed shows, and the same with old parts thrown in; and
+ * each feature on the side turned square on to the close-up (the walkway side and its dents, the oil run, the rag) or the fold seen edge on.
+ */
 export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
   { name: 'tipped', pose: (model: THREE.Object3D): void => tipTowards(model) },
-  { name: 'walkway', pose: (model: THREE.Object3D): void => void (model.rotation.y = Math.PI / 2) }, // its +z side, the dents, to the close-up
+  { name: 'walkway', pose: (model: THREE.Object3D): void => faceCloseUp(model, 0) },
+  { name: 'run', pose: (model: THREE.Object3D): void => faceCloseUp(model, ROUND.dribble) },
+  { name: 'rag', pose: (model: THREE.Object3D): void => faceCloseUp(model, ROUND.rag) },
+  { name: 'fold', pose: (model: THREE.Object3D): void => faceCloseUp(model, ROUND.fold - Math.PI / 2) }, // the fold at +z, on the edge seen from x
   {
     name: 'parts',
     pose: (model: THREE.Object3D): void => {

@@ -1143,9 +1143,9 @@ export function ragMaterial(): THREE.MeshStandardMaterial {
     grime.addColorStop(1, 'rgba(46,38,26,0.42)');
     ctx.fillStyle = grime;
     ctx.fillRect(0, 0, w, h);
-    // Three broad stains where oil soaked in: each a cluster of soft blots round a middle, darkest there and feathering out, a paler tide-line
+    // Four broad stains where oil soaked in, one on the part that hangs inside: each a cluster of soft blots round a middle, darkest there and feathering out, a paler tide-line
     // of thinner oil just outside it, as oil wicks through cotton.
-    for (const [sx, sy, size] of [[0.3, 0.62, 0.22], [0.72, 0.4, 0.16], [0.55, 0.85, 0.13]]) {
+    for (const [sx, sy, size] of [[0.3, 0.62, 0.22], [0.72, 0.42, 0.16], [0.55, 0.85, 0.13], [0.6, 0.16, 0.15]]) { // the last on the fall inside
       const cx = sx * w;
       const cy = sy * h;
       const reach = size * w;
@@ -1197,9 +1197,9 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
     const row = (x: number, y: number, half: number, dark: number): void => {
       const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
       g.addColorStop(0, 'rgba(96,60,20,0)');
-      g.addColorStop(0.3, `rgba(70,42,14,${0.5 * dark})`);
-      g.addColorStop(0.5, `rgba(24,14,6,${0.8 * dark})`);
-      g.addColorStop(0.7, `rgba(70,42,14,${0.5 * dark})`);
+      g.addColorStop(0.3, `rgba(74,44,14,${0.38 * dark})`);
+      g.addColorStop(0.5, `rgba(28,16,6,${0.6 * dark})`);
+      g.addColorStop(0.7, `rgba(74,44,14,${0.38 * dark})`);
       g.addColorStop(1, 'rgba(96,60,20,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - half, y, half * 2, 1.5);
@@ -1231,7 +1231,7 @@ export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THR
     tongue(x0, 0, h * 0.9, 0.4, 0.11);
     const split = Math.max(...poolRows); // the lower edge of the first bead it met, coming down
     tongue(x0 + w * 0.17, Math.min(...poolRows) + 3, split - 14, 0.13, 0.08);
-  }, 512), '#2a1a0c', { transparent: true, depthWrite: false, roughness: 0.12, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  }, 512), '#2a1a0c', { transparent: true, depthWrite: false, roughness: 0.18, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
 /**
