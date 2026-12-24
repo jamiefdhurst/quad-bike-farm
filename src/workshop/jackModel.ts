@@ -4,11 +4,11 @@ import { Parts } from '../world/parts.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
+import { boltsMesh } from '../vehicle/detail/fixings.ts';
 
 // The trolley jack and axle stands that wait by the big bay in the barn (layout.jack, layout.axleStands). Props only, built from a few
 // dozen primitives each; local axes: +x is the front of the jack (the lifting arm), +y up. Triangle count is small, as there are two stands.
 
-const blue = new THREE.MeshStandardMaterial({ color: 0x1f4f8f, roughness: 0.5, metalness: 0.35 });
 const steel = new THREE.MeshStandardMaterial({ color: 0x777b7f, roughness: 0.45, metalness: 0.8 });
 const chrome = new THREE.MeshStandardMaterial({ color: 0xbfc4c8, roughness: 0.2, metalness: 0.95 });
 const black = new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.85 });
@@ -24,7 +24,6 @@ function put(group: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Materi
 }
 
 const cyl = (r: number, h: number, seg = 12) => new THREE.CylinderGeometry(r, r, h, seg);
-const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
 
 /**
  * A long-reach hydraulic trolley jack: two pressed-steel channels for a chassis, fixed wheels at the front and swivel castors at the back,
@@ -139,34 +138,47 @@ export function buildJack(): THREE.Group {
 }
 
 /**
- * A ratchet axle stand: a pyramid base of three flat legs, a square column with ratchet teeth up one face sliding in a red sleeve, a pawl
- * lever, and a saddle on top. About 0.4 m high, 0.28 m across.
+ * A ratchet axle stand (#1411), after a 3 tonne pressed-steel stand: three legs pressed from sheet, each a channel with its edges folded down
+ * and a flat foot turned out at the floor, welded up into a square sleeve; a bare steel column with ratchet teeth up its front sliding in the
+ * sleeve; a cast saddle with a V for the axle on top; and the locking handle, a bent bar on a bolted pivot that drops its pawl into the teeth.
+ * In the Workshop kit's chipped blue with oil on it, as the trolley jack beside it is in its red. About 0.5 m high, 0.38 m across the feet.
  */
 export function buildAxleStand(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'axle-stand';
-  // Base: a hub ring with three legs splayed out, each a flat bar with a foot pad.
-  put(g, cyl(0.05, 0.03, 12), blue, 0, 0.05, 0);
+  const paint = workshopMaterial('paint', { colour: '#1f4f8f', chips: 0.6, oil: 0.2, dust: 0.2 });
+  const bare = workshopMaterial('steel', { oil: 0.4 });
+  const cast = workshopMaterial('paint', { colour: '#2c2e30', chips: 0.3, oil: 0.4 });
+  const grip = workshopMaterial('rubber');
+  const p = new Parts();
+  // The legs: three channels from a foot at the floor up into the sleeve's corners, their sides folded down, each foot a pad turned out flat.
+  const foot = { r: 0.17, y: 0.012 };
+  const top = { r: 0.026, y: 0.25 };
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + 0.3;
-    const leg = new THREE.Group();
-    put(leg, box(0.17, 0.025, 0.045), blue, 0.1, 0.03, 0, [0, 0, -0.18]);
-    put(leg, box(0.04, 0.012, 0.06), black, 0.19, 0.006, 0);
-    leg.rotation.y = a;
-    g.add(leg);
+    const leg = new Parts();
+    leg.beam(paint, foot.r, foot.y + 0.02, top.r, top.y, 0.004, 0.05, 0, 0.25); // the web, on top
+    for (const s of [-1, 1]) leg.beam(paint, foot.r - 0.004, foot.y + 0.004, top.r, top.y - 0.016, 0.03, 0.004, s * 0.023, 0.25); // the folded edges
+    leg.box(paint, 0.06, 0.006, 0.058, foot.r + 0.022, 0.003, 0, 0, 0.25); // the foot, flat on the floor
+    leg.box(paint, 0.008, 0.026, 0.05, foot.r + 0.003, 0.016, 0, 0, 0.25); // the web turned down into the foot
+    p.merge(leg, new THREE.Matrix4().makeRotationY(a));
   }
-  // The sleeve over the bottom of the column, with a slot the teeth show through.
-  put(g, box(0.07, 0.17, 0.07), blue, 0, 0.145, 0);
-  put(g, box(0.02, 0.1, 0.012), black, 0, 0.15, 0.036);
-  // The column, with ratchet teeth along its front face (one small wedge per notch).
-  put(g, box(0.05, 0.3, 0.05), steel, 0, 0.3, 0);
-  for (let i = 0; i < 7; i++) put(g, box(0.034, 0.012, 0.012), chrome, 0, 0.24 + i * 0.03, 0.03);
-  // The pawl lever across the front of the sleeve, a bent rod with a ball end.
-  put(g, cyl(0.005, 0.1, 6), steel, 0.04, 0.205, 0.042, [0, 0, Math.PI / 2 - 0.4]);
-  put(g, new THREE.SphereGeometry(0.011, 8, 6), black, 0.08, 0.185, 0.042);
-  // The saddle: a small steel cup with a V notch for the axle.
-  put(g, box(0.1, 0.02, 0.08), steel, 0, 0.465, 0);
-  put(g, box(0.1, 0.03, 0.012), steel, 0, 0.49, 0.034);
-  put(g, box(0.1, 0.03, 0.012), steel, 0, 0.49, -0.034);
+  // The sleeve, with a collar round its top where the column comes out, and the pawl's housing on its front.
+  p.box(paint, 0.062, 0.15, 0.062, 0, 0.215, 0, 0, 0.25);
+  p.box(paint, 0.072, 0.016, 0.072, 0, 0.298, 0, 0, 0.25);
+  p.box(paint, 0.04, 0.05, 0.022, 0, 0.27, 0.04, 0, 0.25);
+  // The column: bare steel, square, with its teeth up the front face from the collar to near the top.
+  p.box(bare, 0.044, 0.18, 0.044, 0, 0.385, 0, 0, 0.25);
+  for (let i = 0; i < 9; i++) p.add(bare, new THREE.CylinderGeometry(0.0075, 0.0075, 0.04, 3).rotateZ(Math.PI / 2).scale(1, 0.75, 1), 0, 0.312 + i * 0.016, 0.02);
+  // The saddle: a cast cup with a V for the axle, on a boss over the column's top.
+  p.add(cast, new THREE.CylinderGeometry(0.03, 0.026, 0.02, 12), 0, 0.482, 0);
+  p.extrude(cast, [[-0.05, 0], [0.05, 0], [0.05, 0.03], [0.03, 0.03], [0, 0.008], [-0.03, 0.03], [-0.05, 0.03]], 0.07, 0, 0.475, 0);
+  // The locking handle: a bar bent out of the pawl's housing and down, with a grip on its end.
+  p.rod(bare, [0, 0.27, 0.053], [0.07, 0.255, 0.075], 0.006);
+  p.rod(bare, [0.07, 0.255, 0.075], [0.105, 0.2, 0.08], 0.006);
+  p.rod(grip, [0.098, 0.211, 0.079], [0.11, 0.19, 0.081], 0.009);
+  g.add(p.build());
+  // The pawl's pivot bolt and the bolts holding the housing.
+  g.add(boltsMesh([[0, 0.27, 0.051], [-0.013, 0.252, 0.051], [0.013, 0.252, 0.051]], [0, 0, 1], bare, { size: 0.012, kind: 'hex', name: 'standBolts' }));
   return g;
 }

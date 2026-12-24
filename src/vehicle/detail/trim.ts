@@ -73,7 +73,8 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   const g = c.getContext('2d');
   if (!g) throw new TypeError('trimTexture: no 2D context');
   const img = g.createImageData(k.size, k.size);
-  for (let i = 0; i < px.length; i++) {
+  // A stand-in canvas in a test may have no pixels to write: the texture is then blank, as nothing draws it.
+  for (let i = 0; img.data && i < px.length; i++) {
     img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = px[i];
     img.data[i * 4 + 3] = 255;
   }
@@ -91,7 +92,8 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
  * them; the kit's lofts don't, so use it on panels, floors and liners).
  */
 export function trimMaterial(kind: string, colour: THREE.ColorRepresentation, { roughness = 0.75 }: { roughness?: number } = {}): THREE.MeshStandardMaterial {
-  const tex = trimTexture(kind);
+  // Built without a page (a test that dresses the barn), it is the plain colour, as the workshop kit's are.
+  const tex = typeof document === 'undefined' ? null : trimTexture(kind);
   return new THREE.MeshStandardMaterial({ color: colour, map: tex, bumpMap: tex, bumpScale: TRIM_KINDS[kind].bump * 400, roughness });
 }
 

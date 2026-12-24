@@ -61,10 +61,10 @@ describe('what each keeps (#1411)', () => {
 
   it('the jumper rack: its name, where it stands, its size, and every jumper and coat hung and hidden as the girls take them', async () => {
     const { JumperRail } = await import('../src/world/jumperRail.ts');
-    const { JUMPERS } = await import('../src/npc/jumpers.ts');
+    const { JUMPERS, garmentCloth } = await import('../src/npc/jumpers.ts');
     const { COATS } = await import('../src/npc/coats.ts');
     const scene = new THREE.Scene();
-    const rail = new JumperRail(scene, LAYOUT, () => 0.4, JUMPERS, COATS);
+    const rail = new JumperRail(scene, LAYOUT, () => 0.4, JUMPERS, COATS, garmentCloth);
     const r = LAYOUT.jumperRail;
     expect(rail.group.name).toBe('jumperRack');
     expect(rail.group.parent).toBe(scene);

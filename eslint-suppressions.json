@@ -204,7 +204,7 @@
   },
   "src/items/boosterPack.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 1
     }
   },
   "src/items/bottle.ts": {
@@ -269,7 +269,7 @@
   },
   "src/items/jumpLeads.ts": {
     "farm/material-from-kit": {
-      "count": 5
+      "count": 2
     }
   },
   "src/items/lunchBag.ts": {
@@ -851,7 +851,7 @@
   },
   "src/workshop/chargerModel.ts": {
     "farm/material-from-kit": {
-      "count": 9
+      "count": 2
     }
   },
   "src/workshop/deskModel.ts": {
@@ -866,7 +866,7 @@
   },
   "src/workshop/jackModel.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 3
     }
   },
   "src/workshop/keyBoard.ts": {
@@ -1157,11 +1157,8 @@
     }
   },
   "src/world/jumperRail.ts": {
-    "farm/material-from-kit": {
-      "count": 4
-    },
     "import-x/no-restricted-paths": {
-      "count": 2
+      "count": 1
     }
   },
   "src/world/kits/catalogue.ts": {

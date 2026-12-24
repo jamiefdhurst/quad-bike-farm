@@ -57,6 +57,8 @@ import type { LAYOUT } from '../world/layout.ts';
 import { buildFarmhouse } from '../world/neighbourFarmProps.ts';
 import { neighbourFarmShape } from '../world/neighbourFarm.ts';
 import { JumperRail } from '../world/jumperRail.ts';
+import { JUMPERS, garmentCloth } from '../npc/jumpers.ts';
+import { COATS } from '../npc/coats.ts';
 import { HelmetHooks } from '../world/helmetHooks.ts';
 import { WallClock } from '../world/weatherStation.ts';
 import { BiscuitTinView } from '../world/biscuitTinView.ts';
@@ -238,7 +240,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     return k.trace(buildFarmhouse)(shape, 0, { fixedBox: () => {}, random: k.random }).group;
   }),
   // The barn's props a class puts in the scene.
-  inScene('barnProp', 'jumperRack', (k, scene) => new (k.trace(JumperRail))(scene, k.layout, k.heightAt)),
+  inScene('barnProp', 'jumperRack', (k, scene) => new (k.trace(JumperRail))(scene, k.layout, k.heightAt, JUMPERS, COATS, garmentCloth)),
   inScene('barnProp', 'helmetHooks', (k, scene) => new (k.trace(HelmetHooks))(scene, k.layout, k.heightAt)),
   inScene('barnProp', 'wallClock', (k, scene) => (new (k.trace(WallClock))(scene), scene)),
   inScene('barnProp', 'snackTin', (k, scene) => (new (k.trace(BiscuitTinView))({ scene, world: ground(k) }), scene)),

@@ -1,3 +1,5 @@
+import type * as THREE from 'three';
+import { trimMaterial } from '../vehicle/detail/trim.ts';
 // Jumpers from the barn. There are two on a rail in the barn, grey and beige, oversized and dull, and neither girl likes
 // them. When the day has been cold or wet for a while a girl stood about goes and puts one on; once it has been warm and
 // dry for a while she goes back and hangs it up, or (as people really do, #186) ties it round her waist by its sleeves where
@@ -292,4 +294,12 @@ export class Jumpers {
     this.pending[offer.girl] = { kind: 'fetch', jumper: jumper.id, until: this.clock + this.p.timeout };
     return { type: 'fetch', girl: offer.girl, jumper: jumper.id };
   }
+}
+
+/**
+ * The cloth a jumper or coat hanging on the barn's peg stand is drawn in (#1411, world/jumperRail.ts): the trim kit's woven cloth for a jumper's
+ * knit, the same with a waxed sheen for a wax jacket's cotton, and the kit's pile for a coat's corduroy collar, each in the garment's own colour.
+ */
+export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
+  return kind === 'cord' ? trimMaterial('carpet', colour) : trimMaterial('cloth', colour, { roughness: kind === 'wax' ? 0.42 : 1 });
 }

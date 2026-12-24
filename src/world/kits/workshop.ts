@@ -35,6 +35,7 @@ import { reflectiveTapeTexture } from '../villageTextures.ts';
 import { timberTexture } from './timber.ts';
 import { oilStainTexture } from './ground.ts';
 import { materialBall, sampleMesh, texturePanel, type Kit } from './catalogue.ts';
+import { Parts } from '../parts.ts';
 
 export const WORKSHOP_STUFFS = ['paint', 'steel', 'heat', 'rubber', 'plastic', 'cone', 'mesh'] as const;
 export type WorkshopStuff = typeof WORKSHOP_STUFFS[number];
@@ -1013,6 +1014,53 @@ export function tiledUVs<G extends THREE.BufferGeometry>(geo: G, u: number, v: n
   return geo;
 }
 
+/** Where a clamp lies: the middle of its pivot on the surface (y its underside) and its turn, its jaws towards -z before the turn. */
+export interface ClampSpot { x: number; y: number; z: number; ry?: number }
+
+/**
+ * A crocodile clamp lying on its side (#1411), as on jump leads, a jump pack and a battery charger: two halves on a steel pivot pin with a coiled
+ * spring, each a copper-coloured jaw with teeth along its inner edge and a moulded handle in `handle` flaring out behind the pivot, opened by
+ * `open` radians. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, so a model's clamps cost
+ * nothing more than its own materials and the brass. The cable meets the handles' end at +z, about size / 2 behind the pivot.
+ */
+export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12): Parts {
+  const k = size / 0.15;
+  const brass = brassMaterial();
+  const steel = workshopMaterial('steel', { oil: 0.3 });
+  const handleT = 0.024 * k;
+  const jawT = 0.012 * k;
+  // A flat profile (x across, v along the clamp, +v to the handle) laid flat: v becomes z and its thickness y, its foot `lift` off y = 0.
+  const slab = (points: ReadonlyArray<readonly [number, number]>, t: number, lift: number): THREE.BufferGeometry => {
+    const geo = new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, v]) => new THREE.Vector2(x * k, v * k))), { depth: t, bevelEnabled: false, steps: 1 });
+    geo.rotateX(Math.PI / 2);
+    geo.translate(0, t + lift, 0);
+    return geo;
+  };
+  const base = new THREE.Matrix4().compose(new THREE.Vector3(at.x, at.y, at.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), at.ry ?? 0), new THREE.Vector3(1, 1, 1));
+  for (const s of [-1, 1]) {
+    const turn = new THREE.Matrix4().makeRotationY((s * open) / 2);
+    const place = (geo: THREE.BufferGeometry): THREE.BufferGeometry => geo.applyMatrix4(turn).applyMatrix4(base);
+    // The jaw: narrow at the tip, wider back to the pivot, its inner edge a hair off the middle so the two jaws meet along their teeth.
+    parts.add(brass, place(slab([[s * 0.002, -0.075], [s * 0.011, -0.072], [s * 0.014, -0.004], [s * 0.003, -0.004]], jawT, (handleT - jawT) / 2)));
+    for (let i = 0; i < 6; i++) {
+      const tooth = new THREE.CylinderGeometry(0.0028 * k, 0.0028 * k, jawT * 0.9, 3);
+      tooth.rotateY((-s * Math.PI) / 2);
+      tooth.translate(s * 0.0035 * k, handleT / 2, (-0.068 + i * 0.011) * k);
+      parts.add(brass, place(tooth));
+    }
+    // The handle: a moulded sleeve flaring out behind the pivot to a rounded end, with a ridge along it for the thumb.
+    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.022, 0.05], [s * 0.019, 0.075], [s * 0.006, 0.075], [s * 0.004, 0.02]], handleT, 0)));
+    const ridge = new THREE.BoxGeometry(0.004 * k, handleT * 0.5, 0.05 * k);
+    ridge.rotateY(-s * 0.16);
+    ridge.translate(s * 0.0185 * k, handleT * 0.5, 0.035 * k);
+    parts.add(handle, place(ridge));
+  }
+  // The pin through both halves and the spring coiled round it, above and below.
+  parts.add(steel, new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, handleT + 0.004 * k, 8).translate(0, handleT / 2, -0.008 * k).applyMatrix4(base));
+  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 5, 12).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
+  return parts;
+}
+
 /** What the workshop kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Workshop',
@@ -1068,6 +1116,10 @@ export const KIT: Kit = {
     {
       name: 'gardenHoseMaterial', about: 'A green garden hose, ribbed, with a yellow maker\'s stripe along it, for a tube whose u runs along it', takes: 'nothing',
       sample: () => sampleMesh(new THREE.TorusGeometry(0.2, 0.03, 10, 32).translate(0, 0.3, 0), gardenHoseMaterial()),
+    },
+    {
+      name: 'crocClamp', about: 'A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts',
+      takes: 'parts, handle, { x, y, z, ry }, size, open', sample: () => crocClamp(new Parts(), workshopMaterial('plastic', { colour: '#b51f1a' }), { x: 0, y: 0, z: 0 }).build(),
     },
     { name: 'brassMaterial', about: 'Brass fittings, tarnished and worn bright where they are handled', takes: 'nothing', sample: () => materialBall(brassMaterial()) },
     {
