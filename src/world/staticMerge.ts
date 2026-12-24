@@ -75,7 +75,7 @@ interface Missing { layout: string; names: string[]; vertices: number; indices: 
 interface MergeRoot {
   root: THREE.Object3D; job: MergeJob | null; objects: WeakMap<THREE.Object3D, Float64Array>; seen: Map<SingleMesh, Seen>; merged: Set<SingleMesh>; left: Set<SingleMesh>;
   proxies: SingleMesh[]; shadowProxies: SingleMesh[]; shadowLone: SingleMesh[]; missing: Missing[]; restless: WeakMap<SingleMesh, number>; gen: number;
-  mergedAt: number; hold: number; settled: number;
+  mergedAt: number; hold: number; settled: number; quiet: number;
 }
 
 /** The spares to make behind the next card: a layout and size, and how many. */
@@ -431,8 +431,7 @@ export class StaticMerge {
     // drawn unmerged for a while each time it came back into view. Judged from scratch (behind the start card) it is merged as if it were in view, so its
     // first merge is not made in play when you come near it (#1804).
     if (!root.visible && !fresh) return false;
-    let e = this.roots.get(root);
-    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold, settled: -Infinity }));
+    const e = this.entry(root);
     const gen = ++e.gen;
     const want: SingleMesh[] = [];
     const walk = (o: THREE.Object3D, moved: boolean, hidden: boolean): void => {
@@ -481,6 +480,12 @@ export class StaticMerge {
       this.punch(e, m);
     }
     if (changed) e.hold = Math.min(e.hold * 2, 30); // a root that keeps changing is left alone for longer each time
+    // Something is being done to it (`touch`, #1402): it stays out whole until it has held still for its hold after the last touch. Judged from scratch
+    // it is merged as if it stood still, so the frame budget's count does not depend on what was being done to it.
+    if (!fresh && now < e.quiet) {
+      this.drop(e);
+      return false;
+    }
     // A root that went without a spare is merged again once there is one for each group it went without: made behind a card (`topUp`), or come back to
     // the pool from another root in play. Judged from scratch (the frame budget's count) it is merged at once, so the count does not depend on the pool.
     const retry = this.retry.has(e) && (fresh || this.spareFor(e));
@@ -517,6 +522,27 @@ export class StaticMerge {
     }
     this.carry(e, deadline);
     return true;
+  }
+
+  /** The entry for `root`, made the first time it is asked for. */
+  entry(root: THREE.Object3D): MergeRoot {
+    let e = this.roots.get(root);
+    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold, settled: -Infinity, quiet: -Infinity }));
+    return e;
+  }
+
+  /**
+   * Something is being done to `root` at `now` (seconds, the clock `update` is given): cranked, its key or choke worked, mounted, pushed or open at the
+   * bench (#1402). All of it is put back at once, its merged geometries kept as spares, and it is not merged again until it has held still for its hold after
+   * the last touch. A part at a time, as each drifted past `EPS`, left the parts shaken by less drawn still in the merged copy while the rest shook: a
+   * parked quad looked like two as it was cranked. Nothing it does while touched makes it restless, as none of it is merged then.
+   */
+  touch(root: THREE.Object3D, now: number): void {
+    const e = this.entry(root);
+    e.quiet = Math.max(e.quiet, now + e.hold);
+    if (!e.job && !e.proxies.length && !e.shadowProxies.length && !e.merged.size && !e.left.size) return; // already out: a touch a frame costs nothing more
+    this.drop(e);
+    this.unmerge(e);
   }
 
   /** Builds the merges in hand until `deadline` (on `clock`), each put in whole when it is done. Returns whether none is left (#1819). */

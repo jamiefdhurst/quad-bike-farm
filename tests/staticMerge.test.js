@@ -961,3 +961,134 @@ describe('a part that changes blanked out of its merge (#1824)', () => {
     expect(drawn(root).filter((m) => !m.userData.mergedProxy).length).toBeLessThanOrEqual(7); // the parts that moved, drawn as themselves, and the mirrored door
   });
 });
+
+describe('a vehicle taken out of the merge whole at any touch (#1402)', () => {
+  /** A parked stand-in quad: a sprung body that shakes with its bars on it, and parts on the root itself (eight boxes, two materials). */
+  function quad() {
+    const root = new THREE.Group();
+    root.name = 'quad';
+    const body = new THREE.Group();
+    const bars = new THREE.Group();
+    bars.add(box(steel, 0, 2), box(steel, 1, 2));
+    body.add(box(paint, 0, 1), box(paint, 1, 1), box(steel, 2, 1), bars);
+    root.add(body, box(steel, 3), box(steel, 4), box(paint, 5));
+    root.updateMatrixWorld(true);
+    return { root, body, bars };
+  }
+  /** The parts a merged copy draws: frozen where they were merged, however the vehicle shakes. */
+  const inCopy = (root) => drawn(root).filter((p) => p.userData.mergedProxy).flatMap((p) => p.userData.sources.filter((m) => p.geometry.userData.spans?.get(m)));
+  /** The parts drawn as themselves. */
+  const alone = (root) => drawn(root).filter((m) => !m.userData.mergedProxy);
+  /** A frame of the engine turning: the body heaves by under `EPS` (1 mm) and the bars by over it (1 cm), back and forth. */
+  const shake = ({ root, body, bars }, i) => {
+    body.position.y = i % 2 ? 0.001 : -0.001;
+    bars.position.x = i % 2 ? 0.01 : 0;
+    root.updateMatrixWorld(true);
+  };
+  const frame = (sm, root, t) => {
+    sm.update(root, t);
+    while (!sm.carryOn());
+  };
+
+  it('takes the whole of it out the moment it is cranked or mounted, and never draws a part both alone and in the merged copy', () => {
+    const q = quad();
+    const { root } = q;
+    const sm = new StaticMerge(); // the game's 2 s hold
+    sm.update(root, 0, true); // merged behind the start card
+    expect(sm.counts(root)).toEqual({ merged: 8, proxies: 2 });
+    let i = 0;
+    for (let t = 1; t <= 3; t += 0.25) {
+      sm.touch(root, t); // the starter turning, then the engine running
+      expect(inCopy(root)).toEqual([]); // the moment it is touched: nothing of it in a merged copy
+      shake(q, i++);
+      frame(sm, root, t);
+      expect(inCopy(root)).toEqual([]); // the parts shaken by under EPS too, not left merged where they were
+      expect(alone(root)).toHaveLength(8);
+      expect(sm.counts(root)).toEqual({ merged: 0, proxies: 0 });
+    }
+    // Still from 3 s on: merged again only once it has held still for its hold after the last touch.
+    for (let t = 3.25; t < 5; t += 0.25) {
+      frame(sm, root, t);
+      expect(sm.counts(root).merged).toBe(0);
+      expect(alone(root)).toHaveLength(8);
+    }
+    frame(sm, root, 5);
+    expect(sm.counts(root)).toEqual({ merged: 8, proxies: 2 });
+    expect(alone(root)).toEqual([]);
+    // Mounted at 6 s: all of it put back at once, before a look, and merged again at its hold after the last touch.
+    sm.touch(root, 6);
+    expect(inCopy(root)).toEqual([]);
+    expect(alone(root)).toHaveLength(8);
+    for (const t of [6, 6.5, 7, 7.75]) frame(sm, root, t);
+    expect(sm.counts(root).merged).toBe(0);
+    frame(sm, root, 8);
+    expect(sm.counts(root)).toEqual({ merged: 8, proxies: 2 });
+    for (const m of drawn(root)) expect(inCopy(root).includes(m)).toBe(false); // never a part both alone and in the copy
+  });
+
+  it('does not make a touched vehicle restless: its hold is the same after as before', () => {
+    const q = quad();
+    const sm = new StaticMerge({ hold: 2 });
+    sm.update(q.root, 0, true);
+    for (let t = 1, i = 0; t <= 3; t += 0.25, i++) {
+      sm.touch(q.root, t);
+      shake(q, i);
+      frame(sm, q.root, t);
+    }
+    expect(sm.roots.get(q.root).hold).toBe(2);
+  });
+
+  it('merges a vehicle nobody touches exactly as before, whatever is done to the one beside it', () => {
+    const touched = quad();
+    const left = quad();
+    const alone2 = quad(); // the same vehicle under a merge that is never touched at all: how it merges now
+    const sm = new StaticMerge();
+    const before = new StaticMerge();
+    const seen = [];
+    const was = [];
+    sm.update(touched.root, 0, true);
+    for (let t = 0, i = 0; t <= 8; t += 0.25, i++) {
+      if (t >= 1 && t <= 3) {
+        sm.touch(touched.root, t);
+        shake(touched, i);
+      }
+      if (t === 4) for (const v of [left, alone2]) { v.bars.position.x = 0.02; v.root.updateMatrixWorld(true); } // its own bars knocked once
+      frame(sm, touched.root, t);
+      frame(sm, left.root, t);
+      frame(before, alone2.root, t);
+      seen.push(JSON.stringify([sm.counts(left.root), alone(left.root).length]));
+      was.push(JSON.stringify([before.counts(alone2.root), alone(alone2.root).length]));
+    }
+    expect(seen).toEqual(was);
+    expect(sm.counts(left.root)).toEqual({ merged: 6, proxies: 2 }); // its knocked bars still out, waiting longer of their own (RESTLESS), as before
+  });
+
+  it('merges a touched vehicle at once when judged from scratch, so the frame budget\'s count is as it was', () => {
+    const q = quad();
+    const sm = new StaticMerge();
+    sm.touch(q.root, 0); // touched before it was ever looked at
+    sm.update(q.root, 0.25, true);
+    expect(sm.counts(q.root)).toEqual({ merged: 8, proxies: 2 });
+  });
+
+  it('is stirred through FarDetail, which puts the vehicle back whole and keeps it out for its hold, and leaves what is not merged alone', () => {
+    const { root } = quad();
+    const scene = new THREE.Scene();
+    const other = new THREE.Group();
+    other.name = 'not-merged';
+    scene.add(root, other);
+    scene.updateMatrixWorld(true);
+    const fd = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const at = new THREE.Vector3(0, 0, 5);
+    fd.update(at, 0, true, true);
+    expect(fd.merge.counts(root).merged).toBe(8);
+    fd.stir(root);
+    fd.stir(other);
+    expect(fd.merge.roots.has(other)).toBe(false);
+    expect(fd.merge.counts(root).merged).toBe(0);
+    for (let i = 0; i < 7; i++) fd.update(at, 0.25); // 1.75 s on
+    expect(fd.merge.counts(root).merged).toBe(0);
+    for (let i = 0; i < 2; i++) fd.update(at, 0.25);
+    expect(fd.merge.counts(root).merged).toBe(8);
+  });
+});
