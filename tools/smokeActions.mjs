@@ -619,7 +619,7 @@ export async function runEveryScene({ wait, only = null }) {
  * A job by hand started and stopped at the bench and one in the yard (#2185), so what is built in play (#1787) is counted as each starts
  * and as each ends: at the bench the menu opened on the Farm 300 in the bay and the plug change started from it, as E on its row does (the menu
  * shuts as it begins), then stopped as B looking at the vehicle stops it; in the yard the toolbox put down open by the Farm 300 and its plug
- * change started as E on the cap does, then stopped. Returns { ran, listed, problems }.
+ * change started as E on the cap does, then stopped. Each is looked at from beside the vehicle until the cutaway fades something. Returns { ran, listed, problems }.
  */
 export async function handJobsStartStop({ wait }) {
   const g = game;
@@ -683,6 +683,18 @@ export async function handJobsStartStop({ wait }) {
       problems.push(`jobs by hand ${t.where}: nothing started (${said})`);
       continue;
     }
+    // Stood beside it looking at the step's part, so the cutaway fades what is in the way and its see-through copies are drawn: where the
+    // scenes left you it fades nothing as often as not, and a run passed or failed on that by chance (#2185, as #2128 found for a speck).
+    const key = hand.hand?.act?.on;
+    const at = hand.unit.quad.position;
+    for (let i = 0; i < 8 && !hand.faded.size; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      run(`tp me ${(at.x + Math.sin(a) * 1.8).toFixed(2)} ${(at.z + Math.cos(a) * 1.8).toFixed(2)} 0`);
+      await sleep(100);
+      hand.debugAim(key);
+      await sleep(400);
+    }
+    if (!hand.faded.size) problems.push(`jobs by hand ${t.where}: the cutaway faded nothing from any side of the ${hand.unit.label}, looking at its ${key}`);
     window.smokeDoing = `a job by hand ${t.where}, ending`;
     hand.stop();
     await sleep(wait + 500);
