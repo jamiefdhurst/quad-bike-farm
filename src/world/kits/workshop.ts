@@ -1070,7 +1070,7 @@ export function drumPaintMaterial(colour = '#2d6a4c', labelU = 0.15): THREE.Mesh
 }
 
 /** How wide the square that `footRingMaterial` is drawn on is, in metres, for a drum 0.3 m across standing in its middle. */
-export const FOOT_RING_SIZE = 0.5;
+export const FOOT_RING_SIZE = 0.75;
 
 /**
  * The dark ring of old oil on the floor round a drum's foot (#2190), for a square `FOOT_RING_SIZE` across laid flat a few millimetres up with
@@ -1083,8 +1083,8 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
     const foot = (0.15 / FOOT_RING_SIZE) * w; // the drum's radius on the canvas
     for (let i = 0; i < 260; i++) { // soft blots round the foot, thickest against it, thinning outward
       const a = random() * Math.PI * 2;
-      const d = foot + random() ** 1.8 * w * 0.27;
       const r = 4 + random() * 14;
+      const d = foot + random() ** 1.8 * (w * 0.46 - foot - r); // every blot inside the square, so no edge of it ever shows on the floor
       const x = c + Math.cos(a) * d;
       const y = c + Math.sin(a) * d;
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -1100,7 +1100,7 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
     ring.addColorStop(1, 'rgba(18,13,8,0)');
     ctx.fillStyle = ring;
     ctx.fillRect(0, 0, w, h);
-  }), '#ffffff', { transparent: true, depthWrite: false, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // its colour all the canvas's, matte so no sheen lightens it
+  }), '#ffffff', { transparent: true, depthWrite: false, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // its colour all the canvas's, fully matte so only its darkening shows, not a square of other sheen
 }
 
 /**
