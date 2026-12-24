@@ -30,7 +30,7 @@ import { buildTyreRackModel } from '../workshop/tyreRackModel.ts';
 import { buildSparesModel } from '../workshop/sparesModel.ts';
 import { buildBottleShelfModel } from '../world/bottleShelfModel.ts';
 import { buildKeyBoardModel, buildHungKey } from '../workshop/keyBoardModel.ts';
-import { buildToolBoardModel } from '../workshop/toolBoardModel.ts';
+import { buildToolBoardModel, BENCH_POSES as BOARD_POSES } from '../workshop/toolBoardModel.ts';
 import { buildToolModel, buildToolModels } from '../items/toolModels.ts';
 import { buildChargerModel } from '../workshop/chargerModel.ts';
 import { buildBenchTop } from '../workshop/benchTopModel.ts';
@@ -191,7 +191,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('barnProp', 'sparesRack', (k) => k.trace(buildSparesModel)()),
   piece('barnProp', 'bottleShelf', (k) => k.trace(buildBottleShelfModel)(k.random)),
   piece('item', 'lyingKey', (k) => k.trace(buildHungKey)('twine', 0xc8302c, () => 0.5)),
-  piece('barnProp', 'toolBoard', (k) => k.trace(buildToolBoardModel)()),
+  piece('barnProp', 'toolBoard', (k) => k.trace(buildToolBoardModel)(), BOARD_POSES),
   piece('item', 'toolHammer', (k) => k.trace(buildToolModel)('hammer')),
   piece('item', 'toolKit', (k) => {
     const g = new THREE.Group();

@@ -238,6 +238,7 @@ function feelerGauge(): THREE.Group {
     add(leaf, box(0.011, l, 0.0006, i % 2 ? m.chrome : m.oily), 0, l / 2, 0, 'feeler-leaf');
     leaf.position.set(0, 0.006, (i - 1.5) * 0.0032); // fanned out on the pivot, each a little apart from the next
     leaf.rotation.z = (i - 1.5) * 0.2;
+    leaf.userData.fan = leaf.rotation.z; // fanned out as it lies; folded flat together hung on the board (hangPose)
     g.add(leaf);
   }
   return g;
@@ -254,9 +255,11 @@ function pliers(random: () => number): THREE.Group {
     add(arm, box(0.008, 0.03, 0.006, m.chrome), 0, 0.125, 0, 'pliers-arm'); // on from the grip's end
     arm.position.set(s * 0.0095, 0.0, 0);
     arm.rotation.z = -s * 0.11;
+    arm.userData.pivot = { side: s, x: arm.position.x, z: arm.rotation.z }; // shut; opened about the joint hung on the board (hangPose)
     g.add(arm);
     const jaw = add(g, box(0.008, 0.05, 0.0065, m.oily), s * 0.0043, 0.165, s * 0.0032, 'pliers-jaw'); // the two jaws cross over each other at the joint
     jaw.rotation.z = s * 0.06;
+    jaw.userData.pivot = { side: -s, x: jaw.position.x, y: jaw.position.y, z: jaw.rotation.z };
   }
   add(g, cyl(0.0105, 0.0105, 0.019, m.chrome, 12), 0, 0.137, 0, 'pliers-joint').rotation.x = Math.PI / 2;
   return g;
@@ -483,6 +486,34 @@ const BUILD: Record<string, (random: () => number) => THREE.Group> = {
   hammer: (r) => hammer(r),
   pointsFile: (r) => pointsFile(r),
 };
+
+const JOINT = 0.137; // the pliers' joint, up from the handles' ends
+const PLIERS_OPEN = 0.25; // how far each handle swings out about the joint, hung open over its peg (radians)
+
+/** Turns a part of the pliers `a` about the joint from where it was built. */
+function aboutJoint(o: THREE.Object3D, a: number): void {
+  const p = o.userData.pivot;
+  const y0 = p.y ?? 0;
+  const [dx, dy] = [p.x, y0 - JOINT]; // from the joint
+  o.position.x = dx * Math.cos(a) - dy * Math.sin(a);
+  o.position.y = JOINT + dx * Math.sin(a) + dy * Math.cos(a);
+  o.rotation.z = p.z + a;
+}
+
+/**
+ * A tool as it hangs on the board (#2188), or back as it is anywhere else: the pliers opened over their peg, handles down, and the feeler
+ * gauge's leaves folded together. The rest hang as they are.
+ */
+export function hangPose(model: THREE.Object3D, id: string, hung: boolean): void {
+  if (id === 'pliers') {
+    for (const o of model.children) {
+      const side = o.userData.pivot?.side;
+      if (side) aboutJoint(o, hung ? side * PLIERS_OPEN : 0);
+    }
+  } else if (id === 'feelerGauge') {
+    for (const o of model.children) if (o.userData.fan !== undefined) o.rotation.z = hung ? 0 : o.userData.fan;
+  }
+}
 
 /** One tool's model, named `tool-<id>`, casting and taking shadows. */
 export function buildToolModel(id: string, random: () => number = seeded(id.length * 97 + id.charCodeAt(0))): THREE.Group {
