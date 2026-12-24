@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { wholeSourceTest } from './helpers/wholeSource.js';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { isSource } from '../tools/sourceFiles.mjs';
@@ -33,7 +34,7 @@ describe('the glossary', () => {
     }
   });
 
-  it('keeps every listed variant out of the game and docs/game.md', () => {
+  wholeSourceTest('keeps every listed variant out of the game and docs/game.md', 30000, () => {
     const found = [];
     for (const r of rows) {
       for (const v of r.not) {

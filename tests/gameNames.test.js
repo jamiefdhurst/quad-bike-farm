@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { namesAskedOfGame, readGameNames } from './helpers/gameNames.js';
 import { sourceFiles as srcFiles } from '../tools/sourceFiles.mjs';
+import { wholeSourceTest } from './helpers/wholeSource.js';
 
 // Files where `g` is not the game, with why. The game's own `g` is a parameter or `this.g` in a host, and the debug and console code is handed it.
 const LEFT_OUT = {
@@ -32,10 +33,10 @@ describe('names asked of the game', () => {
     );
   });
 
-  it('are none in src, so a method renamed or moved fails here and not only when the line runs', () => {
+  wholeSourceTest('are none in src, so a method renamed or moved fails here and not only when the line runs', 120000, () => {
     const found = namesAskedOfGame(sourceFiles(), { leftOut: LEFT_OUT, root: SRC, paramsAreGame });
     expect(found.map((a) => `${a.file}:${a.line} ${a.name}`)).toEqual([]);
-  }, 120000);
+  });
 
   it('says why each file is left out, and that file exists', () => {
     const have = new Set(sourceFiles().map((f) => f.slice(SRC.length)));

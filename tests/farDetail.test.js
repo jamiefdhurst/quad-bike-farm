@@ -13,6 +13,8 @@ import { distanceToTile } from '../src/world/tiles.ts';
 import { fromPlan, LANE_PLAN } from '../src/world/layout.ts';
 import { approachSignSpecs } from '../src/world/village.ts';
 import { stream } from '../src/core/random.ts';
+import { sourceFiles, readSource } from '../tools/sourceFiles.mjs';
+import { wholeSourceTest } from './helpers/wholeSource.js';
 
 const params = { ...DEFAULT_GRAPHICS_PARAMS };
 const box = (w, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, w, w), mat ?? new THREE.MeshStandardMaterial());
@@ -444,11 +446,12 @@ describe('vehicles standing in a set piece (#399)', () => {
 });
 
 describe('the names FarDetail looks for', () => {
-  it('are all still given to something in src, so a rename cannot quietly leave a set piece undrawn-never', async () => {
-    const { execSync } = await import('node:child_process');
+  wholeSourceTest('are all still given to something in src, so a rename cannot quietly leave a set piece undrawn-never', 30000, () => {
+    // src is read once and every name looked for in it, not a grep of the whole of src for each name: that took 9 s alone and over 30 s on a busy Mac (#2193).
+    const texts = sourceFiles('src').map((f) => readSource(f));
     for (const name of [...VEHICLE_NAMES, ...BARN_PROP_NAMES, ...SET_PIECE_NAMES]) {
-      const found = execSync(`grep -rlE "name = '${name}'" src || true`, { encoding: 'utf8' });
-      expect(found.trim(), name).not.toBe('');
+      const found = texts.some((text) => text.includes(`name = '${name}'`)) ? name : '';
+      expect(found, name).not.toBe('');
     }
   });
 });
