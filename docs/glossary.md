@@ -86,6 +86,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | tolerance | How far a setting may be off the factory figure and still be right, as the specifications page gives it | leeway |
 | steps on the card | The switch at the foot of the bench menu that shows a job's steps on the bench card and names them on a job by hand; off, the workshop manual is the only place they are | on-screen guide, step list |
 | job by hand | A bench job done on the vehicle itself rather than in the bench menu: each step with the right tool on the right part (the Farm 300's plug first) | hands-on job, manual job |
+| hold meter | The bar under the prompt while `E` is held on a step by hand, filling as you hold, with the green band where letting go is good and the hatched part past it too far; on a setting, where it is along its travel with its stock mark | hold bar, timing bar, progress bar |
 | the guide | The lines under the crosshair during a job by hand naming the step, where its part is and what it wants, with the part glowing | the helper, the walkthrough |
 | plug cap | The rubber cap on the end of the plug lead, pushed on over the spark plug's top | plug boot, HT cap, spark plug cap |
 | magneto cover | The round alloy cover on the left of the old bike's crankcase, held on by three slotted screws, over its flywheel magneto and points | flywheel cover |
