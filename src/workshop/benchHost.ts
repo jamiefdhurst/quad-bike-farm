@@ -117,9 +117,11 @@ export function setUpBench(game: BenchKitGame): void {
   const shelf = new SparesShelf(g); // the parts rack on the barn wall: plugs, tubes, belts, jets and pistons, which run out (workshop/spares.ts)
   g.sparesShelf = shelf;
   g.spares = shelf.spares;
-  const unseen = shelf.proxy.material;
-  if (Array.isArray(unseen)) throw new TypeError('the parts rack\'s target has one unseen look');
-  bench.scrap = new ScrapBin(g, bench, unseen); // the scrap bin at the bench's end, and the old parts on the bench and in it (#2190)
+  if (g.world.props?.barn) { // the scrap bin at the bench's end where the world built the barn, and the old parts on the bench and in it (#2190)
+    const unseen = shelf.proxy.material;
+    if (Array.isArray(unseen)) throw new TypeError('the parts rack\'s target has one unseen look');
+    bench.scrap = new ScrapBin(g, bench, unseen);
+  }
   const girlBench = new GirlBench(undefined, bench.params, stream(g.seed, 'girlBench')); // a girl working on a quad at the bench
   g.girlBench = girlBench;
   registerTuning(TUNE.items, 'Girl at the bench', girlBench.p, GIRL_BENCH_PARAM_RANGES);

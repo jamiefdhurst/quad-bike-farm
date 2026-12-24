@@ -23,7 +23,9 @@ export interface ScrapBinGame {
   interaction: ItemInteraction;
   handsFull: boolean;
   player: { isRiding: boolean, position: THREE.Vector3 };
-  world: { layout: { scrapBin: Spot, bench: Spot & { length: number, height: number } }, heightAt(x: number, z: number): number, floorTopAt(x: number, z: number): number };
+  world: { layout: { scrapBin: Spot, bench: Spot & { length: number, height: number } }, heightAt(x: number, z: number): number, floorTopAt(x: number, z: number): number;
+    props?: { barn?: object }; // the barn the world built, which the bin stands in (benchHost.ts makes none without it, as in a stand-in game)
+  };
   input?: { wasPressed(code: string): boolean } | null;
   audioHub?: { useCue?(name: string): void } | null;
 }
@@ -70,8 +72,8 @@ export class ScrapBin {
     // The parts thrown in lie beside the bin's own group, not in it, as the bin's still meshes are merged (world/staticMerge.ts).
     this.binParts = new THREE.Group();
     this.binParts.name = 'scrapBinParts';
-    this.binParts.position.copy(this.model.position);
-    this.binParts.rotation.copy(this.model.rotation);
+    this.binParts.position.set(at.x, y, at.z);
+    this.binParts.rotation.y = at.yaw ?? 0;
     game.scene.add(this.binParts);
     this.benchSlots = [];
     this.binSlots = [];

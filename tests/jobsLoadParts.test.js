@@ -220,7 +220,7 @@ describe('the bench and its kit (benchHost.ts)', () => {
   const benchGame = () => {
     const unit = () => ({ quad: { tyres: {}, physics: { applyParams: vi.fn() } } });
     return {
-      scene: new THREE.Scene(), world: { layout: LAYOUT, fields: {}, track: {}, floorTopAt: () => 0 }, seed: 7, units: [unit(), unit()], interaction: interaction(), camera: {},
+      scene: new THREE.Scene(), world: { layout: LAYOUT, fields: {}, track: {} }, seed: 7, units: [unit(), unit()], interaction: interaction(), camera: {},
       handsFull: false, companions: [girl('amy')], achievements: { note: vi.fn() }, nearBench: () => true, hose: new Stub(), rackLoads: { onRack: () => false },
     };
   };
