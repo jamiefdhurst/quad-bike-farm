@@ -43,7 +43,7 @@ export function freezeTarget(p: Pick<typeof DEFAULT_PUDDLE_ICE_PARAMS, 'freezeBe
 }
 
 export class PuddleIce {
-  declare puddles: Array<{ x: number; z: number }>;
+  declare puddles: Array<{ x: number; z: number; r?: number }>;
   declare radius: number;
   declare params: typeof DEFAULT_PUDDLE_ICE_PARAMS;
   declare thickness: number[];
@@ -51,8 +51,11 @@ export class PuddleIce {
   declare open: number[];
   declare events: IceEvent[];
 
-  /** `puddles` are where they are (the terrain's own list); `radius` is the hollow's, and the water is the middle of it. */
-  constructor(puddles: Array<{ x: number; z: number }>, radius: number, params = { ...DEFAULT_PUDDLE_ICE_PARAMS }) {
+  /**
+   * `puddles` are where they are (the terrain's own list, then the stone tracks' potholes); `radius` is the hollow's, or a puddle's own `r` where it
+   * has one (a pothole, #1447), and the water is the middle of it.
+   */
+  constructor(puddles: Array<{ x: number; z: number; r?: number }>, radius: number, params = { ...DEFAULT_PUDDLE_ICE_PARAMS }) {
     this.puddles = puddles;
     this.radius = radius;
     this.params = params;
@@ -92,10 +95,10 @@ export class PuddleIce {
 
   /** How much of the puddle at (x, z) is under ice, 0..1: the middle of a frozen one is 1, the open water of a melted one 0. */
   coverAt(x: number, z: number): number {
-    const R = this.radius;
     let c = 0;
     for (let i = 0; i < this.puddles.length; i++) {
       if (!this.isIce(i)) continue;
+      const R = this.puddles[i].r ?? this.radius;
       const pd = Math.hypot(x - this.puddles[i].x, z - this.puddles[i].z);
       if (pd >= R) continue;
       c = Math.max(c, 1 - smoothstep(R * 0.45, R * 0.85, pd));
@@ -106,11 +109,11 @@ export class PuddleIce {
   /** Index of the frozen puddle whose water is under (x, z), or -1. */
   iceIndexAt(x: number, z: number): number {
     let best = -1;
-    let bestD = this.radius * 0.85;
+    let bestD = Infinity;
     for (let i = 0; i < this.puddles.length; i++) {
       if (!this.isIce(i)) continue;
       const pd = Math.hypot(x - this.puddles[i].x, z - this.puddles[i].z);
-      if (pd < bestD) {
+      if (pd < (this.puddles[i].r ?? this.radius) * 0.85 && pd < bestD) {
         bestD = pd;
         best = i;
       }

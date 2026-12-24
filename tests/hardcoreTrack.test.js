@@ -79,3 +79,23 @@ describe('where a stone track leaves the yard (#1447)', () => {
     expect(offSlab(road, null)).toEqual([0, road.length]);
   });
 });
+
+describe('the potholes\' water (#1447)', () => {
+  it('lies over each pothole a little above the ground, facing up, its UVs 0 to 1', async () => {
+    const { potholeWater } = await import('../src/world/hardcoreTrack.ts');
+    for (const tilt of [0, 1.1, 2.6, -2]) {
+      const mesh = potholeWater({ x: 5, z: -3, r: 0.4, tilt }, () => 2);
+      const pos = mesh.geometry.getAttribute('position');
+      const normal = mesh.geometry.getAttribute('normal');
+      const uv = mesh.geometry.getAttribute('uv');
+      for (let i = 0; i < pos.count; i++) {
+        expect(pos.getY(i)).toBeCloseTo(2.05, 5);
+        expect(Math.hypot(pos.getX(i), pos.getZ(i))).toBeLessThan(0.4 * 2.2);
+        expect(normal.getY(i)).toBeGreaterThan(0.99);
+        expect(uv.getX(i)).toBeGreaterThanOrEqual(0);
+        expect(uv.getX(i)).toBeLessThanOrEqual(1);
+      }
+      expect(mesh.material.transparent).toBe(true);
+    }
+  });
+});

@@ -1557,6 +1557,30 @@ function paintHeadland(c: PaintContext, polygon: readonly (readonly number[])[],
  * drainage grips cut across it, the loose stones at its edges and the nettles and docks of its verge, and the crown's grass in broken runs; for the grass
  * track, the tyre-puddles and the mud at every gateway it goes through, where the ruts are deepest.
  */
+/** Where a pothole in the hardcore lies, down the wheel line it is worn in: a soft dab every 10 cm, `w` its half-width there in metres (#1447). */
+export function potholeDabs(h: XZ & { r: number, tilt: number }): Array<XZ & { w: number }> {
+  const hp = (n: number): number => {
+    const v = Math.sin((h.x * 12.9898 + h.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const tx = Math.cos(h.tilt);
+  const tz = Math.sin(h.tilt);
+  const len = h.r * (2.4 + hp(1) * 1.4);
+  const dabs: Array<XZ & { w: number }> = [];
+  for (let t = -len / 2; t <= len / 2; t += 0.1) {
+    const u = (2 * t) / len;
+    const w = h.r * (0.35 + 0.35 * hp(t * 13 + 2)) * Math.sqrt(Math.max(0, 1 - u * u * u * u)) * (0.8 + 0.4 * Math.sin(u * 5 + hp(3) * 6));
+    const across = (hp(t * 7 + 4) - 0.5) * h.r * 0.3;
+    if (w > 0.03) dabs.push({ x: h.x + tx * t - tz * across, z: h.z + tz * t + tx * across, w });
+  }
+  return dabs;
+}
+
+/** The potholes the ground plan wears into the stone tracks (`planTrack`'s, from the same draws), for their water (hardcoreTrack.ts, #1447). */
+export function trackPotholes(all: readonly GroundRoad[], fields: Pick<Fields, 'hedgeDistance' | 'hill'>, rutSeed?: number | null): TrackPlan['puddles'] {
+  return all.filter((r) => r.draw === 'ground' && r.surface === 'stone').flatMap((road) => planTrack(road, fields, rand(5 + all.indexOf(road)), rutSeed).puddles);
+}
+
 export function planTrack(road: GroundRoad, fields: Pick<Fields, 'hedgeDistance' | 'hill'>, random: Random, rutSeed?: number | null): TrackPlan {
   const pt = (s: number, across: number): RoadPoint => {
     const p: RoadPoint = pointAt(road, Math.min(road.length, Math.max(0, s)));
@@ -1682,30 +1706,21 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
   };
   const puddle = (h: TrackPlan['puddles'][number]): void => {
     if (stone) {
-      // A pothole in the hardcore (#1447), worn along the wheel line it lies in: soft-edged dabs of wet mud and stone down its length, so it has
-      // no outline to it, round water the mud's colour, and a few chips breaking its edge. Shaped by a hash of where it is (no number drawn).
+      // A pothole in the hardcore (#1447): its water is a mesh of its own over the middle (`potholeWater`, hardcoreTrack.ts), freezing with the
+      // farm's other puddles, as paint under the hardcore's detail layer can't show water. The paint is the wet mud round it, soft-edged dabs down
+      // the same outline (`potholeDabs`) so it has no edge of its own, darker where the water laps, and a few chips breaking its edge.
+      const dabs = potholeDabs(h);
       const hp = (n: number): number => {
         const v = Math.sin((h.x * 12.9898 + h.z * 78.233 + n * 37.719) * 0.731) * 43758.5453;
         return v - Math.floor(v);
       };
-      const tx = Math.cos(h.tilt);
-      const tz = Math.sin(h.tilt);
-      const len = h.r * (2.4 + hp(1) * 1.4);
-      const dabs: Array<{ x: number, z: number, w: number }> = [];
-      for (let t = -len / 2; t <= len / 2; t += 0.1) {
-        const u = (2 * t) / len;
-        const w = h.r * (0.35 + 0.35 * hp(t * 13 + 2)) * Math.sqrt(Math.max(0, 1 - u * u * u * u)) * (0.8 + 0.4 * Math.sin(u * 5 + hp(3) * 6));
-        const across = (hp(t * 7 + 4) - 0.5) * h.r * 0.3;
-        if (w > 0.03) dabs.push({ x: h.x + tx * t - tz * across, z: h.z + tz * t + tx * across, w });
-      }
-      for (const d of dabs) soft(d.x, d.z, d.w * 1.8 + 0.1, '96,72,46', 0.24); // the wet brown mud and stone round it
-      for (const d of dabs) soft(d.x, d.z, d.w, '78,62,44', 0.34); // the muddy water
-      for (const d of dabs) soft(d.x, d.z, d.w * 0.5, '150,156,160', 0.18); // the sky in it, soft, so no sheen with an edge
+      for (const d of dabs) soft(d.x, d.z, d.w * 2 + 0.14, '84,64,42', 0.3); // the wet brown mud and stone round it
+      for (const d of dabs) soft(d.x, d.z, d.w * 1.25 + 0.04, '58,46,34', 0.45); // darker and wetter where the water laps
       for (let i = 0; i < 7; i++) {
         const d = dabs[Math.floor(hp(i + 40) * dabs.length)];
         if (!d) continue;
         const a = hp(i + 50) * Math.PI * 2;
-        blot(d.x + Math.cos(a) * d.w, d.z + Math.sin(a) * d.w, 0.03 + hp(i + 60) * 0.05, 0.03 + hp(i + 70) * 0.04, 'rgba(176,168,148,0.8)', a);
+        blot(d.x + Math.cos(a) * d.w * 1.3, d.z + Math.sin(a) * d.w * 1.3, 0.03 + hp(i + 60) * 0.05, 0.03 + hp(i + 70) * 0.04, 'rgba(176,168,148,0.8)', a);
       }
       return;
     }
@@ -1739,36 +1754,26 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
         blot(p.x - p.tz * across, p.z + p.tx * across, r, r * (0.6 + 0.6 * hash(n + 0.25)), `rgba(84,110,52,${(0.3 + 0.45 * end).toFixed(2)})`, hash(n + 0.75) * Math.PI);
       }
     }
-    // Earth carried onto the stone where it meets the yard or a gateway at either end, from where it leaves the yard's slab (#1447): a trodden
-    // brown patch the track's width, deepest at the end and thinning over 3 m, tongues of it a tyre wide in the wheel lines (the quads' and a
-    // tractor's) each reaching its own way in, and clods between, so it reads from across the yard.
+    // Earth carried onto the stone where it leaves the yard's slab at either end (#1447), no wider than the stone: a tongue a tyre wide in each
+    // wheel line and a thinner one up the crown, each starting its own way back from the concrete and reaching its own way in, so the patch has
+    // no straight edge either way; laid as scattered round clods and dabs (no runs of them, which streak), thinning as they go.
     for (const [at, dir] of [[plan.ends[0], 1], [plan.ends[1], -1]] as const) {
       const p = pointAt(road, at);
       if (!c.inWin(p.x, p.z, 10)) continue;
       const along = (t: number): RoadPoint => pointAt(road, Math.max(0, Math.min(road.length, at + dir * t)));
-      // Each line along it reaches its own way in, so the patch has no straight edge across the track.
-      for (const off of [-1.5, -0.9, -0.3, 0.3, 0.9, 1.5]) {
-        const reach = 1.6 + hash(at + off * 6.1) * 3.2;
-        for (let t = 0; t < reach; t += 0.3) {
-          const q = along(t + hash(at + t * 3.3 + off) * 0.3);
-          const across = off + (hash(at + t * 7.1 + off * 5) - 0.5) * 0.6;
-          soft(q.x - q.tz * across, q.z + q.tx * across, 0.35 + hash(at + t * 1.9 + off * 3) * 0.4, '104,78,50', 0.7 * (1 - t / reach) ** 1.5);
+      for (const [k, off] of [-0.8, 0, 0.8].entries()) {
+        const from = hash(at + k * 2.9) * 0.9;
+        const reach = (off ? 2.6 : 1.4) + hash(at + k * 4.1) * (off ? 3 : 1.5);
+        const n = Math.round(reach * (off ? 9 : 4));
+        for (let i = 0; i < n; i++) {
+          const f = hash(at + k * 11.3 + i * 0.731) ** 1.6; // more of them near the start
+          const q = along(from + f * reach);
+          const across = off + (hash(at + k * 5.7 + i * 1.37) - 0.5) * (off ? 0.55 : 0.35);
+          const fade = 1 - f;
+          const r = (0.1 + hash(at + k * 3.3 + i * 2.11) * 0.22) * (0.6 + 0.4 * fade);
+          if (hash(at + i * 0.37 + k) < 0.35) soft(q.x - q.tz * across, q.z + q.tx * across, r * 2.2, '98,74,48', 0.45 * fade);
+          else blot(q.x - q.tz * across, q.z + q.tx * across, r, r * (0.6 + hash(i + k * 7.7) * 0.5), `rgba(${84 + Math.round(hash(k + i * 3.1) * 22)},${62 + Math.round(hash(i + k) * 12)},40,${(0.35 + 0.5 * fade).toFixed(2)})`, hash(i * 5.7 + k) * Math.PI);
         }
-      }
-      for (const [k, off] of [-1.55, -0.8, 0.8, 1.55].entries()) {
-        const reach = 2.5 + hash(at + k * 4.1) * 4;
-        for (let t = 0; t < reach; t += 0.25) {
-          const q = along(t);
-          const across = off + (hash(at + k * 9.3 + t * 2.7) - 0.5) * 0.25;
-          const r = (0.22 + hash(at + k + t * 5.3) * 0.16) * (1 - (t / reach) * 0.5);
-          blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 1.6, `rgba(${92 + Math.round(hash(k + t) * 18)},68,42,${(0.8 * (1 - t / reach) + 0.1).toFixed(2)})`, Math.atan2(q.tz, q.tx));
-        }
-      }
-      for (let i = 0; i < 22; i++) {
-        const q = along(hash(at + i * 1.7) ** 2 * 6);
-        const across = (hash(at + i * 2.3 + 0.4) - 0.5) * road.halfWidth * 2;
-        const r = 0.12 + hash(at + i * 3.1) * 0.3;
-        blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 0.7, 'rgba(88,66,42,0.6)', hash(i * 5.7) * Math.PI);
       }
     }
     // Drainage grips: a trench cut across it at a slant, dark with a pale lip of what was thrown out.

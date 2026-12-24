@@ -268,7 +268,7 @@ export class World {
     // A skin of ice on the track's puddles on a frosty day (puddleIce.js): wheels crack it and break it.
     this.puddleIceParams = { ...DEFAULT_PUDDLE_ICE_PARAMS };
     registerTuning(TUNE.world, 'Puddle ice', this.puddleIceParams, PUDDLE_ICE_PARAM_RANGES);
-    this.puddleIce = new PuddleIce(this.heights.puddles, layout.puddleRadius, this.puddleIceParams);
+    this.puddleIce = new PuddleIce([...this.heights.puddles, ...(this.props.potholes ?? [])], layout.puddleRadius, this.puddleIceParams); // and the stone tracks' potholes, each its own size (#1447)
     this.puddleIceView = new PuddleIceView(this.props.puddles ?? [], this.puddleIce, streamFor('puddleCracks')); // the cracks, the same on every farm as the puddles
     this.puddleIceStarted = false;
     // And on the ponds, and along the edges of the river and the stream in a hard frost, never their middles (pondIce.js, #248).

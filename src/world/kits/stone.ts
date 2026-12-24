@@ -12,7 +12,7 @@
 //   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 
 import { canvasTexture } from '../outbuildingProps.ts';
-import { ShaderMaterial, CustomBlending, AddEquation, DstColorFactor, SrcColorFactor, type CanvasTexture } from 'three';
+import { ShaderMaterial, MeshStandardMaterial, CustomBlending, AddEquation, DstColorFactor, SrcColorFactor, type CanvasTexture } from 'three';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -558,6 +558,14 @@ export const HARDCORE_SNOW = { value: 0 };
  * leaving the ground as it was, so it gives no light of its own and needs none. It fades to nothing by `far` metres, where the ground's
  * paint is sharp enough, and at the strip's sides into the verge.
  */
+/**
+ * The water standing in a stone track's pothole (#1447): the farm's puddle water (props.ts `buildPuddles`), brown and glossy so it takes the sky,
+ * one for each pothole so the ice on one can crack while the next is sound (puddleIceView.ts).
+ */
+export function potholeWaterMaterial(): MeshStandardMaterial {
+  return new MeshStandardMaterial({ color: 0x4a4236, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.88 });
+}
+
 export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?: number, far?: number } = {}): ShaderMaterial {
   return new ShaderMaterial({
     name: 'hardcore',
@@ -622,5 +630,5 @@ export const KIT: Kit = {
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
   ],
-  helpers: { hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
+  helpers: { potholeWaterMaterial: 'The water in a stone track\'s pothole (#1447): the farm\'s puddle water, one a pothole for its ice; water, not stone, so it has no sample', hardcoreMaterial: 'The stone tracks\' hardcore laid over the ground\'s own paint as a detail layer (#1447): a look over the ground, not a thing, so the hardcore kind is its sample' },
 };

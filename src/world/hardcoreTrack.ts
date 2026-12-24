@@ -6,10 +6,12 @@
 
 import * as THREE from 'three';
 import type { BuildContext } from './buildContext.ts';
-import { stoneTexture, hardcoreMaterial, HARDCORE_TILE } from './kits/stone.ts';
+import { stoneTexture, hardcoreMaterial, potholeWaterMaterial, HARDCORE_TILE } from './kits/stone.ts';
 import { stoneModel, rockGeometry, fieldStoneMaterial } from './kits/nature.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { offSlab } from './roads.ts';
+import { potholeDabs, trackPotholes } from './groundTexture.ts';
+import { rutSeedOf } from './trackRuts.ts';
 
 /** Metres from the track's middle to the middle of each wheel line, where the ground paints them (`drawTrack`). */
 export const WHEEL_LINE_OFFSET = 0.8;
@@ -136,11 +138,69 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
 }
 
 /** Lays the hardcore and its loose stones along every stone track painted into the ground. */
-export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance' | 'layout'>): THREE.Group {
+/** A pothole's water, with a material of its own as a puddle's disc has (props.ts `buildPuddles`), so it freezes on its own (puddleIceView.ts). */
+export type PotholeWater = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+
+/** Where a pothole's water lies and how far it reaches, for the ice on it (puddleIce.ts). */
+export interface Pothole { x: number; z: number; r: number }
+
+/** How far above the ground a pothole's water lies: just over the hardcore's strip (`LIFT`), as it is the strip you see. */
+const WATER_LIFT = 0.05;
+
+/**
+ * A pothole's water (#1447): a ribbon down the outline its paint is drawn round (`potholeDabs`), a little narrower than its mud, draped over the
+ * ground just above the hardcore, in the farm's puddle water so it takes the sky and freezes like the rest. Its UVs run 0 to 1 along and across
+ * it, for the ice's cracks.
+ */
+export function potholeWater(h: { x: number, z: number, r: number, tilt: number }, heightAt: (x: number, z: number) => number): PotholeWater | null {
+  const dabs = potholeDabs(h);
+  if (dabs.length < 2) return null;
+  const tx = Math.cos(h.tilt);
+  const tz = Math.sin(h.tilt);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  dabs.forEach((d, i) => {
+    const w = d.w * 0.85;
+    for (const side of [-1, 1]) {
+      const x = d.x - tz * side * w;
+      const z = d.z + tx * side * w;
+      pos.push(x - h.x, heightAt(x, z) + WATER_LIFT, z - h.z);
+      uv.push(i / (dabs.length - 1), (side + 1) / 2);
+    }
+    if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  // Wound so it faces up whichever way the pothole runs.
+  const [ax, , az] = [pos[3] - pos[0], 0, pos[5] - pos[2]];
+  const [bx, , bz] = [pos[6] - pos[0], 0, pos[8] - pos[2]];
+  geo.setIndex(az * bx - ax * bz > 0 ? index : index.map((_, i) => index[i - (i % 3) + 2 - (i % 3)]));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, potholeWaterMaterial());
+  mesh.position.set(h.x, 0, h.z);
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 1; // over the hardcore's strip, which is drawn blended
+  mesh.name = 'potholeWater';
+  return mesh;
+}
+
+export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance' | 'layout' | 'fields'>): { group: THREE.Group, water: PotholeWater[], potholes: Pothole[] } {
   const group = new THREE.Group();
   group.name = 'hardcoreTracks';
+  const water: PotholeWater[] = [];
+  const potholes: Pothole[] = [];
   const tracks = c.roads.roads.filter((r) => r.surface === 'stone' && r.draw === 'ground');
-  if (!tracks.length) return group;
+  if (!tracks.length) return { group, water, potholes };
+  // The potholes' water, where the ground plan wears them (the same plan the paint draws their mud from).
+  for (const h of trackPotholes(c.roads.roads, c.fields, rutSeedOf(c.layout))) {
+    const mesh = potholeWater(h, (x, z) => c.heights.heightAt(x, z));
+    if (!mesh) continue;
+    group.add(mesh);
+    water.push(mesh);
+    potholes.push({ x: h.x, z: h.z, r: h.r * 1.4 });
+  }
   const material = hardcoreMaterial(stoneTexture(c.random, 'hardcore'));
   // The stones in three sets: the small ones on the kit's cobble, and the lumps (15 cm and more) on two of its rock shapes, half each, so no two
   // lumps side by side are the same shape.
@@ -171,5 +231,5 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
     group.add(c.drawDistance.add(placeInNumbers({ geometry: shapes[i], material: fieldStoneMaterial() }, set.matrices, { colors: set.colours, name: i ? 'hardcoreLumps' : 'hardcoreStones' }), 'roughDistance'));
   });
   c.scene.add(group);
-  return group;
+  return { group, water, potholes };
 }
