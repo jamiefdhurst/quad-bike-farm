@@ -15,7 +15,7 @@ import { SoundPath, distanceLevel, airCutoff, type Room } from './propagation.ts
 import { rainHeard } from '../world/barn.ts';
 import { yardBed } from '../world/yardBed.ts';
 import { tinKnock, TIN_LOUD, TIN_SHAPES } from './yardTin.ts';
-import { moorBed } from '../world/moorBed.ts';
+import { moorBed, windHeard } from '../world/moorBed.ts';
 import { MoorAudio } from './moorAudio.ts';
 import { RiverAudio } from './riverAudio.ts';
 import { WoodsAudio } from './woodsAudio.ts';
@@ -141,6 +141,8 @@ export class AudioHub {
   declare stepBuffers?: Record<string, AudioBuffer>;
   declare useBuffers?: Record<string, AudioBuffer>;
   declare moorWind?: number;
+  declare moorLevel?: number;
+  declare whistleGain?: GainNode;
   declare moorAudio?: MoorAudio;
   declare riverAudio?: RiverAudio;
   declare woodsAudio?: WoodsAudio;
@@ -255,6 +257,18 @@ export class AudioHub {
     this.pourGain.gain.value = 0;
     pour.connect(this.pourFilter).connect(this.pourGain).connect(this.master);
     pour.start();
+    // The grass hissing at the top of the Moor's strongest gusts (#1431): the same noise on a fixed, broad band, so nothing sweeps or rings.
+    const whistle = ctx.createBufferSource();
+    whistle.buffer = noise;
+    whistle.loop = true;
+    const grass = ctx.createBiquadFilter();
+    grass.type = 'bandpass';
+    grass.frequency.value = 2600;
+    grass.Q.value = 0.9;
+    this.whistleGain = ctx.createGain();
+    this.whistleGain.gain.value = 0;
+    whistle.connect(grass).connect(this.whistleGain).connect(this.master);
+    whistle.start();
     // The hose: a bright hiss, with a patter when it hits something.
     const hose = ctx.createBufferSource();
     hose.buffer = noise;
@@ -460,6 +474,7 @@ export class AudioHub {
   setMoor(moor: MoorHeard | null, wind: number): void {
     const bed = moorBed(moor?.level ?? 0, moor?.birds ?? { curlew: 0, lark: 0 }, wind);
     this.moorWind = bed.wind;
+    this.moorLevel = moor?.level ?? 0;
     this.moorAudio ??= new MoorAudio(this, this.chance('moorBirds'));
     this.moorAudio.update(bed, this.params.moorVolume);
   }
@@ -639,9 +654,10 @@ export class AudioHub {
 
     this.windPhase += dt;
     const gust = 0.7 + 0.3 * Math.sin(this.windPhase * 0.23) * Math.sin(this.windPhase * 0.071 + 1);
-    const open = 1 + p.moorWind * (this.moorWind ?? 0); // the Moor is open ground: more of it, and a higher rush
-    ease(this.windGain.gain, p.ambientVolume * gust * open, 0.5);
-    ease(this.windFilter.frequency, (300 + 250 * gust) * (1 + 0.5 * (this.moorWind ?? 0)), 0.5);
+    const heard = windHeard(gust, this.moorLevel ?? 0, this.moorWind ?? 0, p); // the Moor is open ground: more of it, a broad rush swelling with the gust (#1431)
+    ease(this.windGain.gain, p.ambientVolume * heard.gain, 0.5);
+    ease(this.windFilter.frequency, heard.cutoff, 0.5);
+    if (this.whistleGain) ease(this.whistleGain.gain, p.moorWhistleVolume * heard.whistle, 0.5);
   }
 }
 

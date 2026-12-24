@@ -32,6 +32,28 @@ export function moorBirds(date: { month: number }, darkness = 0): MoorBirds {
   return { curlew: inMonths(CURLEW_MONTHS, date.month) ? day : 0, lark: inMonths(LARK_MONTHS, date.month) ? day : 0 };
 }
 
+/** The sound params `windHeard` reads (audio/audioParams.ts). */
+export interface MoorWindParams { moorWind: number; moorWindCutoff: number; moorWindSwing: number; moorWindSwell: number; moorWhistleFrom: number }
+
+/**
+ * The ambient wind for the gust now (0.4 to 1, `EngineAudio.update`'s), how much of the Moor you are on (`moorHeard`, 0..1) and its extra wind (`moorBed`'s
+ * `wind`) (#1431): `gain` and `cutoff` for the wind's noise and lowpass, and `whistle` 0..1 for the grass's hiss. Off the Moor the gust moves the cutoff from
+ * 300 to 550 Hz as it always has. On it the cutoff sits in one broad band and the gust swells the loudness instead, as wind over open ground does, and the
+ * grass hisses on a fixed band only at the top of the strongest gusts: a cutoff swept by the gust over loud noise warbled like a synth.
+ */
+export function windHeard(gust: number, level: number, extra: number, p: MoorWindParams): { gain: number; cutoff: number; whistle: number } {
+  const m = Math.min(1, Math.max(0, level));
+  const d = Math.min(1, Math.max(-1, (gust - 0.7) / 0.3)); // where the gust is from its lull (-1) to its top (1)
+  const off = 300 + 250 * gust;
+  const moor = p.moorWindCutoff * (1 + p.moorWindSwing * d);
+  const top = Math.max(0, (gust - p.moorWhistleFrom) / (1 - Math.min(0.99, p.moorWhistleFrom)));
+  return {
+    gain: gust ** (1 + p.moorWindSwell * m) * (1 + p.moorWind * extra),
+    cutoff: off + (moor - off) * m,
+    whistle: m * Math.min(1, extra) * top * top,
+  };
+}
+
 /**
  * What to play for `level` (`moorHeard`), `birds` (`moorBirds`) and the weather's wind (0..1): `wind` the extra share of wind (never none, even in a calm: the Moor is open),
  * and `curlewEvery` and `larkEvery`, the seconds between their calls, Infinity when out of earshot or season.
