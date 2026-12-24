@@ -694,6 +694,7 @@ export class BenchJob implements FinishedJob {
   declare turned: boolean;
   /** Letting go ends the turn step, as before #2186: the foot pump or a thumb at a valve outside any job (tyreValves.ts, #2121). */
   declare letGoEnds: boolean;
+  declare slowBy: number; // how many times slower than real time the hold's seconds come in (the foot pump's), so a tap is timed in real ones
   /** Done by hand in the yard, so left rough until the bench (set by whoever starts it: workshop.ts, handJobHost.ts). */
   declare rough?: boolean;
   /** One of a full service's jobs (bench.ts). */
@@ -721,6 +722,7 @@ export class BenchJob implements FinishedJob {
     this.ended = false;
     this.turned = false;
     this.letGoEnds = false;
+    this.slowBy = 1;
   }
 
   /** The way a turn step's setting goes on the hold under way, or on the next: the job's own (TUNE_WAYS), turned round by `reverse`. */
@@ -855,7 +857,7 @@ export class BenchJob implements FinishedJob {
     const step = this.stepNow;
     if (step.kind === 'turn' && this.waiting) {
       // Let go, the setting stays where it is and the job stays on, to be listened to (#2186); a tap that turned nothing says it is done.
-      const tap = this.clicks === 0 && this.held < this.params.doneTap * this.params.holdScale;
+      const tap = this.clicks === 0 && this.held * this.slowBy < this.params.doneTap * this.params.holdScale; // in real seconds, on the foot pump too
       this.holding = false;
       this.held = 0;
       this.turnWay = 0;
@@ -887,7 +889,9 @@ export class BenchJob implements FinishedJob {
   sayDone(whole = false): JobEvent[] {
     const events: JobEvent[] = [];
     if (!this.waiting || this.holding) return events;
-    if (whole) this.index = this.def.steps.length - 1;
+    // Only settings are skipped (the other tyres): a step after it that puts something back (the jet's bowl, the clutch's cover, the stop's
+    // locknut) is still to do, so walking off there says only this step is done and the job carries on.
+    if (whole && this.def.steps.slice(this.index + 1).every((s) => s.kind === 'turn')) this.index = this.def.steps.length - 1;
     this.advance(events);
     return events;
   }

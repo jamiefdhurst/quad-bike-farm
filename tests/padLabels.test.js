@@ -62,5 +62,7 @@ describe('prompts on a gamepad', () => {
     expect(keyCode('G')).toBe('KeyG');
     expect(keyCode('6')).toBe('Digit6');
     expect(keyCode('Enter')).toBe('Enter');
+    expect(keyCode('Shift')).toBe('ShiftLeft'); // the other way of a setting by hand (#2186), LB on foot
+    expect(padButton('Shift', 'foot')).toBe('LB');
   });
 });

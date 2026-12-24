@@ -330,8 +330,11 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
   it('on the Farm 300, the Hornet, the Bruin and the tractor, between them every one of the panel\'s jobs', () => {
     const seen = new Set();
     const wrong = [];
+    const quick = new Set(); // rows shown on a vehicle with no job by hand for them: the quick way, both ways of it offered
     for (const id of ['farm300', 'hornet', 'bruin', 'hartley']) {
-      const { pick } = ready(id);
+      const r = ready(id);
+      const { pick } = r;
+      for (const j of YARD_JOBS) if (j.row && r.ws.yardShown(r.unit, j) && !j.kinds.some((k) => r.game.bench.hand.tuneSpec(r.unit, k))) quick.add(j.id);
       pick.update(1);
       const offered = pick.groups.flatMap((g) => g.jobs.map((job) => ({ g, job })));
       for (const { g, job } of offered) {
@@ -344,6 +347,7 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
         const kind = t.game.bench.hand.hand?.job.kind;
         if (!job.kinds.some((k) => JOB_SPECS[id]?.jobs?.[k])) {
           if (kind) wrong.push(`${id} ${job.id}: has no job by hand, yet started ${kind}`); // the old quick way (a four-stroke freed in the yard)
+          else seen.add(job.id); // offered as the quick way, which is what the tractor's clutch bite is to be (#2186)
           continue;
         }
         const want = job.row === 'clutch' ? (job.dir > 0 ? ['clutchStiffer', 'pulleyStiffer'] : ['clutchSofter', 'pulleySofter']) : [BY_HAND[job.id]];
@@ -352,8 +356,11 @@ describe('every job the toolbox offers on a part starts by hand on the vehicle, 
       }
     }
     expect(wrong).toEqual([]);
-    // A row's other way is in its one job by hand (#2186), offered on its own only as the quick way (the tractor's clutch bite).
-    expect(YARD_JOBS.map((j) => j.id).filter((id) => !seen.has(id) && id !== 'reset' && id !== 'podOff' && !/^row:\w+:down$/.test(id))).toEqual([]);
+    // A row's other way is in its one job by hand (#2186), offered on its own only as the quick way (the tractor's clutch bite): a row is
+    // let off only where it is never the quick way on any of the four, so the quick way's rows are still held to being offered.
+    const inJob = (j) => j.row && !quick.has(j.id);
+    expect(YARD_JOBS.filter((j) => !seen.has(j.id) && j.id !== 'reset' && j.id !== 'podOff' && !inJob(j)).map((j) => j.id)).toEqual([]);
+    expect(quick.size).toBeGreaterThan(0); // the tractor's clutch bite at least
   });
 
   it('puts a part\'s jobs on the part whose target its own would lie inside, so a look can have each: the strip down on the plug cap (#2125)', () => {

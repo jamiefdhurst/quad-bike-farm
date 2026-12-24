@@ -886,6 +886,29 @@ describe('an adjustment by hand stays on until you say it is done (#2186)', () =
     expect(idle()).toBe(stock + 2 * DEFAULT_TUNE_PARAMS.idleStep);
   });
 
+  it('the console\'s byhand next turns it a click and says it is done, as a tap would, so it gets past the turn step', () => {
+    const { host, idle, stock } = idleJob();
+    host.debugStep();
+    expect(idle()).toBe(stock + DEFAULT_TUNE_PARAMS.idleStep);
+    expect(host.hand?.job.step?.kind ?? 'done').not.toBe('turn');
+  });
+
+  it('a tap is timed in real seconds: a hold as long as a tap in the foot pump\'s slowed time is not one', () => {
+    const { host } = idleJob();
+    const job = host.hand.job;
+    const short = P.doneTap * P.holdScale * 0.6; // under a tap, and under a click
+    job.startHold();
+    job.slowBy = 4; // the seconds come in four times slow, as the foot pump's do: 0.6 of a tap is 2.4 taps of real time
+    job.update(short);
+    job.releaseHold();
+    expect(job.step.kind).toBe('turn');
+    job.startHold();
+    job.slowBy = 1;
+    job.update(short);
+    job.releaseHold();
+    expect(job.step?.kind ?? 'done').not.toBe('turn');
+  });
+
   it('held again it carries on from there, Shift held with it turns it the other way, and the reading stays under the crosshair between', () => {
     const { host, item, idle, holdE, stock, game } = idleJob();
     const step = DEFAULT_TUNE_PARAMS.idleStep;

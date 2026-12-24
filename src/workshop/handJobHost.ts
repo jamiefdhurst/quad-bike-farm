@@ -1255,6 +1255,8 @@ export class HandJobHost {
       // A turn step (#1470) goes one click on; any other hold is held as long as it needs.
       this.handle(this.hand.update(step.kind === 'turn' ? (step.each ?? 0.35) * this.bench.params.holdScale + 1e-3 : this.hand.job.needSeconds));
       if (this.hand?.job.holding) this.handle(this.hand.release());
+      // A setting by hand stays on after the let-go (#2186): the console's step says it is done, as a tap of E would.
+      if (this.hand?.job.waiting && this.hand.step === step) this.handle(this.hand.job.sayDone());
     }
     return `done: ${step.text}`;
   }

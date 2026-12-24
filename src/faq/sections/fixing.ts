@@ -779,7 +779,7 @@ export const FIXING = {
           The compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?") does the same about four times quicker, with the vehicle in reach of its hose in the barn:
           put the toolbox down by it and <kbd>E</kbd> on a valve starts "Set the tyre pressures", done a valve at a time on its line: hold <kbd>E</kbd> to air it, <kbd>Shift</kbd> with it to let air out,
           and tap <kbd>E</kbd> when the gauge is right to go on to the next. Without the compressor it goes on the foot pump (fetched into the box or your hands first) and your thumb instead,
-          and with the pump not to hand it starts by thumb. Softer tyres grip better in mud, harder ones roll easier on the track.`,
+          and with the pump not to hand it starts by thumb, where <kbd>E</kbd> lets air out and <kbd>Shift</kbd> with it pumps. Softer tyres grip better in mud, harder ones roll easier on the track.`,
       tip: 'Foot pump in your hands, hold E on a tyre valve to pump it up; empty hands, hold E to let it down. The compressor is quicker.',
     },
     {

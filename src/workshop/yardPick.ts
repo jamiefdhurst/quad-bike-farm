@@ -3,7 +3,7 @@ import { TUNE } from '../core/tuning.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { JOBS } from './benchJobs.ts';
 import { isSpot, jobSpec, yardFilter, type HandPart } from './handJob.ts';
-import { isTuneKind } from './tuneSteps.ts';
+import { isTuneKind, settingJob } from './tuneSteps.ts';
 import { YARD_JOBS, firstNode, groupByPart, type YardJob } from './yardJobs.ts';
 import { needs } from '../core/needs.ts';
 import { nodeMiddle } from './partReach.ts';
@@ -207,9 +207,10 @@ export class YardPick {
     const where: Record<string, PartPlace | undefined> = {};
     for (const job of YARD_JOBS) {
       if (!ws.yardShown(unit, job)) continue;
-      // One job for each setting done by hand (#2186): its row's other way is in the job, so only the first is offered. A vehicle with no
-      // job by hand for the row (a car's clutch bite) keeps both ways of the quick way.
-      if (job.row && (job.dir ?? 1) < 0 && job.kinds.some((k) => this.host?.tuneSpec(unit, k))) continue;
+      // One job for each setting done by hand (#2186): its row's other way is in the job, so only the row that starts the way the bench
+      // and the manual do is offered (the mixture's is leaner, its down row). A vehicle with no job by hand for the row (a car's clutch
+      // bite) keeps both ways of the quick way.
+      if (job.row && job.kinds.every((k) => settingJob(k) !== k) && job.kinds.some((k) => this.host?.tuneSpec(unit, k))) continue;
       for (const p of this.partFor(unit, job)) {
         list.push({ part: p.part, job });
         where[p.part] ??= p;

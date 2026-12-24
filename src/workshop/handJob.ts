@@ -2352,6 +2352,7 @@ export class HandJob {
     }
     // A tyre on the foot pump goes up `pumpSlow` times slower than on the compressor's line, and takes as much longer to force (#2121).
     const slow = this.act?.pumped ? this.p.pumpSlow : 1;
+    this.job.slowBy = slow; // so a tap saying a tyre is done is timed in real seconds (#2186)
     const events = this.job.update(dt / slow).map((e) => (e.type === 'flaw' && e.how === 'over' ? this.over(e) : e));
     if (!this.job.holding) this.turning = null;
     if (events.some((e) => e.type === 'step' || e.type === 'done')) this.since = 0;
