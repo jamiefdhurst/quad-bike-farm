@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { mouldedPlasticMaterial, wetOilMaterial } from '../world/kits/workshop.ts';
+import { mouldedPlasticMaterial, oilRunGeometry, wetOilMaterial } from '../world/kits/workshop.ts';
 
 // The four bottles' looks (#246): each its own shape and colour rather than one bottle in four sizes. Each is a moulded plastic bottle: a body
 // with rounded, bevelled edges (real edges the light picks out, rather than grime painted into the colour), a shoulder up to the neck, a ribbed cap,
@@ -116,37 +116,6 @@ function windowTexture(): THREE.CanvasTexture | null {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
-}
-
-/**
- * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
- * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
- */
-export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
-  const pos: number[] = [];
-  const index: number[] = [];
-  const tangent = new THREE.Vector3();
-  const side = new THREE.Vector3();
-  const last = path.length - 1;
-  path.forEach(([p, n], i) => {
-    tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
-    side.crossVectors(tangent, n).normalize();
-    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
-    for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
-      pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
-    }
-    if (i > 0) {
-      const a = (i - 1) * 3;
-      const b = i * 3;
-      index.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); // wound to face out along the normals
-    }
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); // none drawn, but a merge wants one
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 /**

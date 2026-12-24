@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { Parts } from '../world/parts.ts';
-import { tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
+import { oilRunGeometry, tiledUVs, wetOilMaterial, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { trimMaterial } from '../vehicle/detail/trim.ts';
-import { oilRunGeometry } from '../items/bottleModels.ts';
 
 // What lies on the barn's workbench for no job (#1411): the red oil can, two jars of screws and nuts, and an oily rag. They were the barn's own
 // plain shapes (world/barnBuild.ts); the tool kit lays them on the bench now (workshop/toolBoard.ts), as they need the decal and trim kits.
@@ -107,7 +106,7 @@ function buildScrewJars(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'screwJars';
   const glass = paletteMaterial('glass');
-  const steel = workshopMaterial('steel', { oil: 0.3 });
+  const steel = workshopMaterial('steel', { oil: 0.5 }); // the can's steel, so the bench top costs one material less
   const p = new Parts();
   const random = seeded(1411);
   for (let i = 0; i < 2; i++) {

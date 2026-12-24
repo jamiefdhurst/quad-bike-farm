@@ -1027,6 +1027,37 @@ export function wetOilMaterial(): THREE.MeshStandardMaterial {
   return m;
 }
 
+/**
+ * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
+ * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
+ */
+export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const index: number[] = [];
+  const tangent = new THREE.Vector3();
+  const side = new THREE.Vector3();
+  const last = path.length - 1;
+  path.forEach(([p, n], i) => {
+    tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
+    side.crossVectors(tangent, n).normalize();
+    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
+    for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
+      pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
+    }
+    if (i > 0) {
+      const a = (i - 1) * 3;
+      const b = i * 3;
+      index.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); // wound to face out along the normals
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); // none drawn, but a merge wants one
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** The clamps' metal (#1411): a crocodile clamp's copper-plated jaws and its steel pin and spring in one material, told apart by vertex colour. */
 function clampMetal(): THREE.MeshStandardMaterial {
   const old = flat.get('clampMetal');
@@ -1176,6 +1207,10 @@ export const KIT: Kit = {
       takes: 'parts, handle, { x, y, z, ry }, size, open', sample: () => crocClamp(new Parts(), workshopMaterial('plastic', { colour: '#b51f1a' }), { x: 0, y: 0, z: 0 }).build(),
     },
     { name: 'wetOilMaterial', about: 'Oil run down a side: dark amber, wet and glossy, a little see-through', takes: 'nothing', sample: () => materialBall(wetOilMaterial()) },
+    {
+      name: 'oilRunGeometry', about: 'A run of oil down a surface: a flat wet bead along a path, narrowing to its end, for wetOilMaterial', takes: 'path of [point, normal], wide, narrow',
+      sample: () => sampleMesh(oilRunGeometry([0, 1, 2, 3, 4, 5].map((i) => [new THREE.Vector3(Math.sin(i) * 0.01, 0.3 - i * 0.05, 0), new THREE.Vector3(0, 0, 1)] as const), 0.012, 0.005), wetOilMaterial()),
+    },
     { name: 'brassMaterial', about: 'Brass fittings, tarnished and worn bright where they are handled', takes: 'nothing', sample: () => materialBall(brassMaterial()) },
     {
       name: 'mouldedPlasticMaterial', about: 'A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked', takes: 'colour, dust',
