@@ -295,9 +295,18 @@ describe('the girls\' way onto the barn\'s straw bales', async () => {
     }
   });
 
+  // A box's four corners, turned as it is (the inverse of `away`'s turn).
+  const corners = (b) => [[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, d]) => {
+    const u = a * b.hx;
+    const v = d * b.hz;
+    return [b.x + u * Math.cos(b.yaw) + v * Math.sin(b.yaw), b.z - u * Math.sin(b.yaw) + v * Math.cos(b.yaw)];
+  });
   it('stands no bale against a column', () => {
     for (const [i, b] of bales.entries()) {
-      for (const c of columns) expect(Math.min(...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, d]) => away(b, c.x + a * c.hx, c.z + d * c.hz))), `bale ${i}`).toBeGreaterThanOrEqual(GIRL * 2);
+      for (const c of columns) {
+        const gap = Math.min(...corners(c).map(([x, z]) => away(b, x, z)), ...corners(b).map(([x, z]) => away(c, x, z))); // two boxes are nearest at a corner of one
+        expect(gap, `bale ${i}`).toBeGreaterThanOrEqual(GIRL * 2);
+      }
     }
   });
 
