@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
+import { createHash } from 'node:crypto';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { DrawDistance } from '../src/world/tiledInstances.ts';
@@ -44,5 +45,14 @@ describe('the Moor\'s plants keep their numbers and draw distance (#1430)', () =
     expect(count('moor heather')).toBe(44000);
     expect(count('moor bracken')).toBe(6500);
     expect(count('moor tussocks') + count('moor rushes')).toBe(651);
+  });
+  it('stands the tussocks, rushes and cotton grass where main had them', () => { // pinned from a hash of every placement that matched main's
+    const hash = createHash('sha1');
+    for (const name of ['moor tussocks', 'moor rushes', 'moor cotton grass']) {
+      groups.find((x) => x.group.name === name).group.traverse((o) => {
+        if (o instanceof THREE.InstancedMesh) for (let i = 0; i < o.count; i++) hash.update(Array.from(o.instanceMatrix.array.slice(i * 16, i * 16 + 16), (v) => v.toFixed(4)).join());
+      });
+    }
+    expect(hash.digest('hex').slice(0, 12)).toBe('22d58ff37a16');
   });
 });

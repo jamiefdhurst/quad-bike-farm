@@ -666,12 +666,11 @@ function coloured(geo: THREE.BufferGeometry, hex: THREE.ColorRepresentation): TH
 /**
  * One textured strip: `segs` pieces from its foot at (x, 0, z) out along `yaw`, `len` long, `width` wide at its widest, rising at `lean` from upright and
  * bowing over by `droop` (0 straight, 1 its tip at its foot's height). `col` names the atlas column; `taper` 1 to a point, 0 the same width all along.
- * `v0` starts it that far up its column (#1430), for a piece cut from a blade's upper part.
  */
 export function strip(
-  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff', v0 = 0 }: {
+  { x = 0, z = 0, y = 0, yaw = 0, len, width, lean = 0.1, droop = 0.1, segs = 4, col = 'blade', taper = 1, shade = '#ffffff' }: {
     x?: number, z?: number, y?: number, yaw?: number, len: number, width: number, lean?: number, droop?: number, segs?: number, col?: PlantColumn,
-    taper?: number, shade?: THREE.ColorRepresentation, v0?: number,
+    taper?: number, shade?: THREE.ColorRepresentation,
   },
 ): THREE.BufferGeometry {
   const [u0, u1] = columnSpan(col).map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET)); // a little in from the column's edges, so its neighbour doesn't bleed in
@@ -694,7 +693,7 @@ export function strip(
     const quad = [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]] as const;
     for (const [p, s] of quad) {
       pos.push(p.px + p.sx * s, p.py, p.pz + p.sz * s);
-      uv.push(s < 0 ? u0 : u1, v0 + p.t * (1 - v0));
+      uv.push(s < 0 ? u0 : u1, p.t);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -890,11 +889,11 @@ function raisedTussock(random: Random, { height, blades, width, straw }: { heigh
 
 /**
  * A cotton grass head (#1430): three crossed cards of the Moor page's cotton column, a soft tuft of white hairs, 2 m across before its instance
- * scales it to a few centimetres, centred on its middle, on a thin green stalk six times as long. Lit as a top from both faces.
+ * scales it to a few centimetres, centred on its middle, on a thin green stalk long enough to reach the ground under the highest head at the smallest scale. Lit as a top from both faces.
  */
 export function cottonHeadModel(): THREE.BufferGeometry {
   const heads = [0, 1, 2].map((k) => strip({ y: -1, yaw: (k * Math.PI) / 3, len: 2, width: 2, lean: 0, droop: 0, segs: 1, col: 'cotton', taper: 0 }));
-  const stalk = strip({ y: -7.2, len: 6.4, width: 0.07, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0, shade: '#6f7f3c' }); // down to the tuft it stands over
+  const stalk = strip({ y: -12, len: 11.2, width: 0.07, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0, shade: '#6f7f3c' }); // down to the tuft it stands over
   const geo = merge([...heads, stalk]);
   const normal = geo.getAttribute('normal');
   for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
