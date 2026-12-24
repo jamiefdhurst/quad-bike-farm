@@ -2521,7 +2521,6 @@ export class Game {
     fb.lap('building ahead', performance.now());
     if (this.paused && this.firstFrameDone) {
       this.guard.dropFrame(); // a paused frame is not timed, so its stocking is not added to the next one's
-      this.bench.hand.sounds.attach(); // the workshop's sounds made behind the card, once the sound is built, not in play (#2191)
       this.dayEnd.update(dt); // a fade to the next day carries on if the pointer lock is let go of
       if (this.redraw || started - (this.pausedDrawAt ?? 0) > 500) {
         this.renderer.render(this.scene, this.camera);
