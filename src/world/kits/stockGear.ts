@@ -14,7 +14,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { galvanisedTexture } from './metal.ts';
 import { canvasTexture } from '../outbuildingProps.ts';
-import { feedMaterial } from '../orchardKit.ts';
 import { dairyMaterials, piece } from '../dairyKit.ts';
 import { createRandom } from '../../core/random.ts';
 import type { Random } from '../../core/saveData.ts';
@@ -315,18 +314,18 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
   const unitTop: Array<[number, number]> = [];
   const tp = top.getAttribute('position');
   for (let i = 0; i < topCount; i++) unitTop.push([tp.getX(i) * 2 * half, tp.getY(i) * 2]);
-  const pellet = (across: number, along: number): Pellet => ({ across, along, turn: random() * Math.PI, size: 0.004 + random() * 0.0025 });
-  const pellets: Pellet[] = Array.from({ length: 150 }, () => pellet((random() * 2 - 1) * 0.85, (random() * 2 - 1) * (half - 0.02)));
+  const pellet = (across: number, along: number): Pellet => ({ across, along, turn: random() * Math.PI, size: 0.005 + random() * 0.0015 });
+  const pellets: Pellet[] = Array.from({ length: 90 }, () => pellet((random() * 2 - 1) * 0.85, (random() * 2 - 1) * (half - 0.02))); // loose on top of the packed layer
   const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
   const chipUv = chip.getAttribute('uv');
-  for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.2 + chipUv.getX(i) * 0.12, 0.5 + chipUv.getY(i) * 0.08); // a patch of the feed's own speckle, so a pellet is its colour on average and not one dark or orange speck
+  for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.2 + chipUv.getX(i) * 0.06, 0.5 + chipUv.getY(i) * 0.04); // a patch of the packed pellets, so a loose one is their colour on average
   const chipPos = chip.getAttribute('position');
   const chipNormal = chip.getAttribute('normal');
   const chipCount = chipPos.count;
-  const spilt: Pellet[] = Array.from({ length: 28 }, (_, k) => { // spilt over the rim onto the ground round it: both long sides in turn, spread along them, and a few off each end
+  const spilt: Pellet[] = Array.from({ length: 36 }, (_, k) => { // spilt over the rim onto the ground round it, close in under its sides: both long sides in turn, spread along them, and a few off each end
     const side = k % 2 ? 1 : -1;
-    if (k >= 24) return pellet((random() * 2 - 1) * 0.15, side * (half + 0.03 + random() * 0.12));
-    return pellet(side * (FEED_TROUGH.plateHalf + 0.02 + Math.pow(random(), 2) * 0.22), -(half + 0.05) + ((Math.floor(k / 2) + random()) / 12) * 2 * (half + 0.05));
+    if (k >= 30) return pellet((random() * 2 - 1) * 0.15, side * (half + 0.02 + random() * 0.08));
+    return pellet(side * (FEED_TROUGH.plateHalf + 0.005 + Math.pow(random(), 2) * 0.14), -(half + 0.05) + ((Math.floor(k / 2) + random()) / 15) * 2 * (half + 0.05));
   });
   const geo = mergeGeometries([top, ...pellets.map(() => chip.clone()), ...spilt.map(() => chip.clone())]);
   if (!geo) throw new Error('the feed layer did not merge');
@@ -339,7 +338,7 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     + 0.0025 * Math.sin(x * 71 + a * 13) * Math.sin(x * 47 - a * 29) * (1 - a * a * a * a);
   const edge = (x: number, a: number): number => 0.005 * Math.sin(x * 6.1 + a * 2) + 0.003 * Math.sin(x * 15.7 - a) + 0.002 * Math.sin(x * 37 + a * 3); // where it meets the sides, up and down along them as it was poured
   let shown = -1;
-  const mesh = new THREE.Mesh(geo, feedMaterial());
+  const mesh = new THREE.Mesh(geo, pigFeedMaterial());
   mesh.name = 'trough feed';
   mesh.receiveShadow = true;
   mesh.userData.creature = true; // goes down as the pig eats, so never in the still merge (staticMerge.ts)
@@ -382,12 +381,12 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     unitTop.forEach(([x, a], i) => {
       const [px, py, pz] = at(x, a);
       pos.setXYZ(i, px, py, pz);
-      da.fromArray(at(x, a + 0.01)).sub(new THREE.Vector3(px, py, pz));
-      dx.fromArray(at(x + 0.005, a)).sub(new THREE.Vector3(px, py, pz));
+      da.fromArray(at(x, Math.min(1, a + 0.01))).sub(new THREE.Vector3(...at(x, Math.max(-1, a - 0.01)))); // either side of it, never past the edge
+      dx.fromArray(at(x + 0.005, a)).sub(new THREE.Vector3(...at(x - 0.005, a)));
       n.crossVectors(da, dx).normalize();
       if (n.y < 0) n.negate();
       nor.setXYZ(i, n.x, n.y, n.z);
-      uvs.setXY(i, x / 0.1, (-a * w) / 0.1); // the feed's texture a tile every 10 cm, as in the bucket
+      uvs.setXY(i, x / 0.08, (-a * w) / 0.08); // the pellets' tile every 8 cm, at their own size
     });
     pellets.forEach((p, k) => {
       const a = -p.across * Math.max(0, w - 0.014) / w; // kept a pellet's length in from the sides
@@ -401,6 +400,54 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
     geo.computeBoundingBox();
   };
   return { mesh, fill };
+}
+
+/**
+ * Sow nuts packed as they lie in a trough (#1399): fawn pellets 5 mm across and about 10 long, lying every way and over each other, each
+ * with its shadow under it and the light on its top, the dark between them. One tile 8 cm square that repeats without a seam, so a pellet is
+ * its real size; the hens' mixed feed, 2 mm specks at a 10 cm tile, read as sand or sawdust here (rounds 8 and 9).
+ */
+function pigFeedTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#4a3420';
+    ctx.fillRect(0, 0, w, h);
+    const r = 8; // half a pellet's width in pixels, 3.2 to the millimetre
+    for (let i = 0; i < 420; i++) {
+      const x = random() * w;
+      const y = random() * h;
+      const turn = random() * Math.PI;
+      const long = r * (1.6 + random() * 0.7);
+      const tone = random() * 34;
+      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h], [w, h], [-w, -h], [w, -h], [-w, h]]) { // drawn again across each edge, so the tile has no seam
+        const cx = x + ox;
+        const cy = y + oy;
+        if (cx < -long - 4 || cx > w + long + 4 || cy < -long - 4 || cy > h + long + 4) continue;
+        ctx.fillStyle = 'rgba(34,22,12,0.55)'; // its shadow on what it lies on
+        ctx.beginPath();
+        ctx.ellipse(cx + 2.5, cy + 3, long, r, turn, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgb(${142 + tone},${106 + tone * 0.8},${66 + tone * 0.6})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, long, r, turn, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(240,214,170,0.4)'; // the light along its top
+        ctx.beginPath();
+        ctx.ellipse(cx - 1.5, cy - 2.5, long * 0.75, r * 0.4, turn, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+}
+
+let pigFeed: THREE.MeshStandardMaterial | null = null;
+/** The pig's feed in her trough (`pigFeedTexture`), bumped by its own shading so the pellets take the light. Shared; never change or dispose of it. */
+function pigFeedMaterial(): THREE.MeshStandardMaterial {
+  if (pigFeed) return pigFeed;
+  const page = typeof document !== 'undefined';
+  const map = page ? pigFeedTexture(createRandom(0x50f1)) : null;
+  pigFeed = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 1.5, color: page ? 0xffffff : 0x9a7444, roughness: 0.9 });
+  pigFeed.name = 'pig feed';
+  return pigFeed;
 }
 
 let troughSteel: THREE.MeshStandardMaterial | null = null;

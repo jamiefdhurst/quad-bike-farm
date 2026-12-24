@@ -51,7 +51,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 3,040 | 2 | 2 |
+| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 2,520 | 2 | 2 |
 
 ### Animal parts
 
@@ -319,7 +319,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `buildHenHouse` | The hens' house: a boarded box on four short legs under a felt apex roof, pop-hole, slide and one ramp, nest box with its lid hinged at the wall, netted vents, and a feeder; facing +x, 1.0 by 1.4 m | random, merge |  |  | 8 | 1,856 | 8 | 2 |
 | `buildPigArk` | The pig's ark: three curved galvanised sheets lapped on two timber runners, capped ends, a boarded back, a boarded front with a low doorway, straw inside; facing +x, 2.4 m long | random, merge |  |  | 6 | 2,084 | 6 | 2 |
 | `feedTexture` | Layers pellets and mixed corn, a tile every 10 cm | random |  |  | 1 | 2 | 1 | 0 |
-| `feedMaterial` | The feed as one shared material: the hens' feeder and the feed bucket | nothing |  |  | 1 | 288 | 1 | 2 |
+| `feedMaterial` | The feed as one shared material: the hens' feeder and the feed bucket | nothing |  |  | 1 | 288 | 1 | 1 |
 
 ### The entrance
 
