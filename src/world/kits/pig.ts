@@ -477,7 +477,7 @@ function earGeometry(): THREE.BufferGeometry {
   return onto(geo, 'ear');
 }
 
-/** Two toes of a cloven trotter and the dew claws behind, their soles at `ground` in the leg's frame. */
+/** Two short toes of a cloven trotter on a horn cap that closes the leg's end, their soles at `ground` in the leg's frame (no dew claws: lying down they read as more claws). */
 function trotter(ground: number): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
@@ -719,7 +719,7 @@ export const KIT: Kit = {
     {
       name: 'pigModel',
       takes: 'nothing',
-      about: 'A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a long snout with a wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig',
+      about: 'A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a short broad snout with a flat wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig',
       sample: (): THREE.Object3D => pigModel().group,
     },
     {
