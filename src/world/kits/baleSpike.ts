@@ -64,9 +64,10 @@ export function spikeSteelTexture(random: Random): THREE.CanvasTexture {
 
 /** The spare's materials: the tractor's red, its rusty plate, the bare steel spike and the dark boss, each painted steel weathered as a spare left out. */
 export function spikeMaterials(random: Random): SpareMaterials {
-  const painted = (base: string, rust: number, roughness: number, metalness: number): THREE.MeshStandardMaterial =>
-    new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, base, rust), roughness, metalness });
-  const red = painted('#b02a20', 0.35, 0.5, 0.1);
+  const painted = (base: string, rust: number, roughness: number, metalness: number, worn = 0): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({
+    map: paintedSteelTexture(random, base, rust, worn ? { wear: random, chalk: worn * 0.6, rust: worn, grime: worn } : {}), roughness, metalness,
+  });
+  const red = painted('#b02a20', 0.6, 0.55, 0.1, 0.5); // chipped, chalky and grimed with rust at the feet, a spare left out (the critic found it toy-new)
   const spike = new THREE.MeshStandardMaterial({ map: spikeSteelTexture(random), roughness: 0.55, metalness: 0.6 }); // clean matt black, as the tractor's is
   return { plate: painted('#4b3a2e', 0.9, 0.7, 0.5), block: red, spike, boss: painted('#353738', 0.1, 0.65, 0.35), stand: red, pin: spike };
 }
@@ -95,7 +96,10 @@ export function spareBaleSpike(m: SpareMaterials): THREE.Group {
     const top = blockFoot + 0.04; // up inside the block's foot, where it is pinned
     rbox(0.05, top - 0.045, 0.05, 0.008, m.stand, s * 0.3, (top + 0.045) / 2, legZ, stand); // the leg, from inside the skid up into the block
     add(new THREE.CylinderGeometry(0.011, 0.011, 0.11, 8).rotateZ(Math.PI / 2), m.pin, stand).position.set(s * 0.3, blockFoot + 0.015, legZ); // its pin through block and leg
-    rbox(0.08, 0.05, 1.2, 0.01, m.stand, s * 0.3, 0.025, 0.25, stand); // the skid, back past the leg and forward under the spike
+    for (const e of [-1, 1]) { // a head one end and a washer the other, each 1 mm into the block's side
+      add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 10).rotateZ(Math.PI / 2), m.pin, stand).position.set(s * 0.3 + e * 0.04, blockFoot + 0.015, legZ);
+    }
+    rbox(0.08, 0.05, 1.45, 0.01, m.stand, s * 0.3, 0.025, 0.125, stand); // the skid, back past the leg and forward under most of the spike, so it looks as steady as it is
   }
   rbox(0.52, 0.04, 0.06, 0.008, m.stand, 0, 0.02, legZ, stand); // the bar across, its ends inside the skids and its top below theirs
   g.add(stand);

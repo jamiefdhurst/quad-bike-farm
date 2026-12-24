@@ -129,7 +129,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `spikeSteelTexture` | A bale spike's clean matt black steel, mottled and scuffed along it | random |  |  | 1 | 2 | 1 | 0 |
 | `baleSpikeCarriage` | The spike and its carriage plate, built into a group in the tractor's frame: the tractor's mast and the spare both use it | parent, materials |  |  | 5 | 996 | 4 | 1 |
-| `spareBaleSpike` | A spare of the tractor's bale spike parked on a stand of two legs and a foot, for the stackyard | materials |  |  | 12 | 2,560 | 4 | 1 |
+| `spareBaleSpike` | A spare of the tractor's bale spike parked on a stand of two legs and a foot, for the stackyard | materials |  |  | 16 | 2,720 | 4 | 1 |
 
 ### Nature
 
@@ -313,7 +313,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `nettleTexture` | A clump of nettles on a transparent card | random |  |  | 1 | 2 | 1 | 0 |
 | `buildYardGates` | The posts of the steel field gates at the yard's ways out, stone or timber with their hinge pins; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 504 | 4 | 1 |
 | `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 23 | 27,888 | 17 | 1 |
-| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 8 | 4,636 | 8 | 1 |
+| `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 8 | 4,796 | 8 | 1 |
 
 ### The dairy farm
 
