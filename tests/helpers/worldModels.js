@@ -205,6 +205,7 @@ export async function buildWorldModels() {
   add('world', 'barnWideTrim', trim.buildWideTrim, (b) => b({ shape: barnShape(barnTwo), floorY: 0, roof: roofOf(barnShape(barnTwo)), random: c.random }));
   const bayKit = await import('../../src/world/bayKit.ts');
   add('world', 'bayKit', bayKit.buildBayKit, (b) => b({ bays: [c.layout.bay, c.layout.bay2], floorY: 0, random: c.random }));
+  add('world', 'barnGully', bayKit.buildGully, (b) => b({ x: 0, z: 0, groundY: 0 }));
 
   // The drive's cattle grid and reflector posts (#568): the grid is built with today's layout's and the new farm's, which place it in different gateways.
   const drive = await import('../../src/world/driveProps.ts');

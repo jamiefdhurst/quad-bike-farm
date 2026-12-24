@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-54 kit modules, 243 pieces.
+54 kit modules, 245 pieces.
 
 ## Kits by thing
 
@@ -89,7 +89,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 4 |
 | `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 3 |
-| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 5 |
+| `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 6 |
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 6 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 6 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
@@ -102,7 +102,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
-| `gratePieces` | A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x | kind | road, gully |  | 11 | 132 | 1 | 1 |
+| `gratePieces` | A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x | kind | road, gully |  | 11 | 132 | 1 | 2 |
 | `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 2 |
 | `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, or the tracks alone | kind | ramp, bank, ruts |  | 1 | 2 | 1 | 0 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
@@ -346,12 +346,14 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 ### The bays
 
-`src/world/bayKit.ts`: The barn's working bays marked the way a farm would: hazard-striped wheel stops and corner kerbs, an oil stain and a drip tray.
+`src/world/bayKit.ts`: The barn's working bays marked the way a farm would: hazard-striped wheel stops and corner kerbs, an oil stain and a drip tray, and the floor's gully.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `hazardTexture` | Concrete with diagonal yellow and black hazard stripes, worn through at the corners and the top | random |  |  | 1 | 2 | 1 | 0 |
-| `buildBayKit` | The kit for each bay: a wheel stop at the back, a kerb at each corner, an oil stain and a drip tray, in the barn's frame (x along the barn) | { bays: [{ x, z, halfX, halfZ }], floorY, random } |  |  | 5 | 334 | 5 | 1 |
+| `oilSheenTexture` | Oil lying in a tray: near black, with a rainbow sheen in soft rings | random |  |  | 1 | 2 | 1 | 0 |
+| `buildGully` | The barn floor's gully: the ground kit's grate with silt under its slots, let into the slab | { x, z, groundY } |  |  | 2 | 132 | 2 | 1 |
+| `buildBayKit` | The kit for each bay: a wheel stop at the back, a kerb at each corner, an oil stain and a drip tray, in the barn's frame (x along the barn) | { bays: [{ x, z, halfX, halfZ }], floorY, random } |  |  | 5 | 434 | 5 | 1 |
 
 ### The relics
 

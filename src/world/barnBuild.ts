@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { barnShape, barnFrame, isBarnData } from './barn.ts';
 import { buildJack, buildAxleStand } from '../workshop/jackModel.ts';
 import { buildDesk, DESK } from '../workshop/deskModel.ts';
-import { buildBayKit } from './bayKit.ts';
+import { buildBayKit, buildGully, gullyPlace, GULLY } from './bayKit.ts';
 import { buildWideShell, barnFrameZs } from './barnWide.ts';
 import { timberTexture } from './kits/timber.ts';
 import { concreteTexture } from './kits/concrete.ts';
@@ -93,13 +93,16 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   };
   const box = (sx: number, sy: number, sz: number, mat: THREE.Material) => new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
 
-  // Floor: a slab just proud of the flattened ground (its top SLAB_TOP over it).
+  // Floor: a slab just proud of the flattened ground (its top SLAB_TOP over it). It has no polygon offset (#1409): drawn pulled towards the camera, it hid the
+  // lowest two points of everything standing on it, so the bays' kerbs sank and their drip trays went from a few metres off. The ground under it is 11 mm
+  // down, which the depth buffer tells apart out to about 90 m, and the walls hide the floor from further than that.
   // The inspection pit's opening is cut through it (workshop/shedModels.ts builds the trench below); `pitPlug` fills the hole while the pit isn't bought.
-  const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'floor', { repeat: [4 / sizeX, 4 / sizeZ] }), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'floor', { repeat: [4 / sizeX, 4 / sizeZ] }), roughness: 0.95 });
   const slabMesh = (path: THREE.Shape) => {
     const geometry = new THREE.ExtrudeGeometry(path, { depth: SLAB_DEPTH, bevelEnabled: false });
     geometry.rotateX(-Math.PI / 2); // drawn in (x, -z), then laid down: the picture runs in metres, so the concrete is the same size on every piece
     const mesh = new THREE.Mesh(geometry, floorMat);
+    mesh.name = 'barnSlab';
     mesh.position.y = floorY + SLAB_TOP - SLAB_DEPTH;
     mesh.receiveShadow = true;
     return mesh;
@@ -126,7 +129,11 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
     pitPlug.add(inner);
     scene.add(pitPlug);
   }
+  // The gully by the doors: a square cut in the slab under the grate's frame, so its sump lies below the floor's top (bayKit.ts, #1409).
+  const gully = gullyPlace(shape.door);
+  slabShape.holes.push(rectOn(new THREE.Path(), gully.x - GULLY.hole / 2, gully.x + GULLY.hole / 2, gully.z - GULLY.hole / 2, gully.z + GULLY.hole / 2));
   group.add(slabMesh(slabShape));
+  group.add(buildGully({ ...gully, groundY: floorY }));
 
   // The barn's walls, roof and doors (barnWide.ts).
   buildWideShell({ shape, layout, floorY, random, group, add, box, fixedBox, boards, white, timber, steel });
@@ -200,7 +207,7 @@ export function buildBarnShed({ scene, layout: worldLayout, heights, fixedBox: f
   // The tool board over it is its own (workshop/toolBoardModel.ts, #517).
   fixedBox(b.x, floorY + b.height / 2, b.z, b.length / 2, b.height / 2, b.depth / 2);
   // The bays for working on a quad: a wheel stop, corner kerbs, an oil stain and a drip tray each, with no paint on the floor (bayKit.ts, #404).
-  group.add(buildBayKit({ bays: [layout.bay, layout.bay2].filter((bay): bay is Bay => !!bay), floorY, random }));
+  group.add(buildBayKit({ bays: [layout.bay, layout.bay2].filter((bay): bay is Bay => !!bay), floorY: floorY + SLAB_TOP, random })); // on the slab, not under it (#1409)
   if (layout.desk) {
     // The farm desk and its stool, against the back wall by the boards (the new barn's).
     const desk = buildDesk(random);
