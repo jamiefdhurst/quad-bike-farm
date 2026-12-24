@@ -627,6 +627,8 @@ export async function handJobsStartStop({ wait }) {
   const problems = [];
   let ran = 0;
   const hand = g.bench.hand;
+  let trace = '';
+  const said = []; // what each try used and how it settled, printed by smoke.mjs (#2207)
   const getOff = async () => {
     for (let i = 0; i < 20 && g.boardUnit; i++) {
       if (g.riddenUnit) g.tryDismount();
@@ -637,6 +639,18 @@ export async function handJobsStartStop({ wait }) {
   const run = (line) => {
     const printed = g.console.shell.run(line);
     if (printed.some((l) => l.kind === 'error')) problems.push(`jobs by hand: ${line}: ${printed.map((l) => l.text).join(' / ')}`);
+  };
+  // Waits, up to 3 s of game time, for the vehicle to go under 0.3 m/s for three looks in a row, a tenth of a second apart: well under the 1 m/s
+  // that stops a job or shuts the menu (#2207), so one still settling on its springs is waited for rather than failed. Returns what it saw.
+  const stillFor = async (u) => {
+    const seen = [];
+    let calm = 0;
+    for (let i = 0; i < 30 && calm < 3; i++) {
+      await sleep(100);
+      seen.push(f2(u.quad.speed));
+      calm = u.quad.speed < 0.3 ? calm + 1 : 0;
+    }
+    return { still: calm >= 3, text: `${calm >= 3 ? 'at rest' : 'still moving'} after ${(seen.length / 10).toFixed(1)} s, its speed each 0.1 s: ${seen.join(', ')}` };
   };
   const tries = [
     {
@@ -651,11 +665,20 @@ export async function handJobsStartStop({ wait }) {
         const u = g.girlUnits.find(free) ?? g.units.find((x) => x.model === 'farm300' && free(x));
         if (!u) return 'no quad free and switched off to put in the bay';
         const bay = g.world.layout.bay;
-        u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
-        await sleep(500); // a frame to move it to the bay, which the bench reads
+        const was = about(u);
+        // Stood on the bay's floor at its resting height (#2207): placeAt keeps the height it had over the ground where it was, and the scenes
+        // put vehicle after vehicle on the yard's one spot, so it could be sitting on a car's bonnet or pressed into the ground under one. Put in
+        // the bay at that height it fell or sprang up and was still bouncing at over 1 m/s when the bench read it, which shut the menu.
+        const yaw = bay.yaw ?? 0;
+        u.quad.physics.reset(bay.x, g.world.floorTopAt(bay.x, bay.z) - u.quad.groundOffset * u.quad.scale, bay.z, yaw);
+        u.quad.placeAt(bay.x, bay.z, yaw); // from where it now is, so the same height, with the model brought to it
+        const rest = await stillFor(u);
+        trace = `before it was placed ${was}; ${rest.text}`;
+        said.push(`at the bench, the ${u.label} ${rest.text}`);
+        if (!rest.still) return `the ${u.label} did not come to rest in the bay (${state(u)}; ${trace})`;
         g.bench.open();
         await sleep(wait);
-        if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'}; ${state(u)})`;
+        if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'}; ${state(u)}; ${trace})`;
         return null;
       },
       start: () => hand.debugStart('plug'),
@@ -665,13 +688,31 @@ export async function handJobsStartStop({ wait }) {
       setUp: async () => {
         const out = g.console.host.runScene('yardToolbox', g.console.shell);
         await sleep(1000);
-        return out.failed ? out.join(' / ') : null;
+        if (out.failed) return out.join(' / ');
+        // The Farm 300 still, wherever the bench left it or the scenes put it (on the yard's spot among the others), before its job starts (#2207).
+        const red = g.units.find((x) => x.model === 'farm300');
+        const rest = red ? await stillFor(red) : null;
+        if (rest && !rest.still) return `the ${red.label} did not come to rest by the toolbox (${state(red)}; ${rest.text})`;
+        return null;
       },
       start: () => hand.debugYard('farm300', 'plug'),
     },
   ];
-  // What stops a job or keeps the menu shut (Bench.open, HandJobHost.update), for a failure to name.
-  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s` : 'no vehicle'}`;
+  // What stops a job or keeps the menu shut (Bench.open, HandJobHost.update), for a failure to name; then where the vehicle is and what is about
+  // it, to tell what has it moving (#2207): its velocity, its height over the ground, what last placed it and anything near.
+  const f2 = (n) => n.toFixed(2);
+  const about = (u) => {
+    const q = u.quad;
+    const b = q.physics.body;
+    const p = b.translation();
+    const v = b.linvel();
+    const w = b.angvel();
+    const near = g.units.filter((x) => x !== u && x.quad.position.distanceTo(q.position) < 4).map((x) => `${x.id} ${f2(x.quad.position.distanceTo(q.position))} m off at ${f2(x.quad.speed)} m/s`);
+    const girls = g.companions.filter((c) => c.position?.distanceTo?.(q.position) < 2.5).map((c) => c.name);
+    const placed = q.smokePlaced ? `last placed in ${q.smokePlaced.doing} at y ${f2(q.smokePlaced.y)}` : 'not placed in the play part';
+    return `at ${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)} over ground ${f2(g.world.groundHeightAt(p.x, p.z))}, velocity ${f2(v.x)}, ${f2(v.y)}, ${f2(v.z)}, spin ${f2(w.x)}, ${f2(w.y)}, ${f2(w.z)}, ${b.isSleeping() ? 'asleep' : 'awake'}, parked ${!!q.physics.parked}, ${placed}; on it ${[q.driver, q.rider, q.passenger].filter(Boolean).map((c) => c.name ?? 'you').join(', ') || 'nobody'}; near ${[...near, ...girls].join(', ') || 'nothing'}`;
+  };
+  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s, ${about(u)}` : 'no vehicle'}`;
   for (const t of tries) {
     await getOff();
     window.smokeDoing = `a job by hand ${t.where}, set up`;
@@ -709,7 +750,7 @@ export async function handJobsStartStop({ wait }) {
     else ran++;
   }
   g.console.host.runScene('end', g.console.shell);
-  return { ran, listed: tries.length, problems };
+  return { ran, listed: tries.length, problems, said };
 }
 
 /**

@@ -32,6 +32,7 @@
 //   SMOKE_PART=load                only load, measure the frame budget, run the phases and load the seed again to compare what it dealt (CI's Smoke load job, on the build)
 //   SMOKE_PART=play                only load, make the girls and sound run, do every action, ride and scene, and measure what that reached (CI's Smoke play job, SMOKE_DEV=1)
 //   SMOKE_SCENES=girlbench         the play part with only those scenes (by commas) after the girls and sound are made to run, and no reach measured (#2128)
+//   SMOKE_HANDJOBS=1               with SMOKE_SCENES, the jobs by hand at the bench and in the yard after them (#2207)
 // With no SMOKE_PART it runs both parts in one load, as before the split (#1182). Each part fails on the same errors, so neither job is blind to a fault.
 import { existsSync, writeFileSync } from 'node:fs';
 import { cpus, totalmem } from 'node:os';
@@ -67,6 +68,8 @@ const PLAYS = PART !== 'load'; // the girls and sound made to run, every action,
 // so what one scene builds in play shows every time, not only on a run where nothing before it happened to build it first. What the run reached
 // and the known makers that built nothing are not held to it, as most of the run is left out.
 const ONLY_SCENES = (process.env.SMOKE_SCENES ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+// SMOKE_HANDJOBS=1 with SMOKE_SCENES: the jobs by hand at the bench and in the yard after those scenes, as the whole run has them after every scene (#2207).
+const HAND_JOBS_AFTER = process.env.SMOKE_HANDJOBS === '1';
 if (ONLY_SCENES.length && !PLAYS) {
   console.error('smoke: SMOKE_SCENES runs scenes, which only the play part does: leave SMOKE_PART unset or make it play.');
   process.exit(2);
@@ -282,6 +285,18 @@ async function measureBudget(page, note) {
 
 // The girls choose and a radio plays, then everything a player and the girls can do; then the girls are got down, for the phases if they follow.
 async function play(page, note) {
+  // What last placed each vehicle, and in which step, for a failure that finds one moving where it was put (#2207). Only names it: the reset is
+  // called as before with the same arguments, and it runs only when something places a vehicle, never each frame, so it costs a frame nothing.
+  await page.evaluate(() => {
+    for (const u of game.units) {
+      const ph = u.quad.physics;
+      const reset = ph.reset.bind(ph);
+      ph.reset = (x, y, z, yaw) => {
+        u.quad.smokePlaced = { doing: window.smokeDoing ?? 'loading', y };
+        reset(x, y, z, yaw);
+      };
+    }
+  });
   const madeToRun = await page.evaluate(async (limit) => {
     const g = game;
     window.smokeDoing = 'the girls made to choose and the radio played';
@@ -337,7 +352,8 @@ async function play(page, note) {
   if (!madeToRun.radio) note(`no radio was heard in ${MADE_TO_RUN_SECONDS} s of game time, so the radio's live path did not run`);
   for (const c of madeToRun.girls) if (!c.chose) note(`${c.name} chose nothing in ${MADE_TO_RUN_SECONDS} s of game time (${c.state}${c.goal ? ` to ${c.goal}` : ''}${c.waiting ? `, ${c.waiting}` : ''})`);
   // Then everything a player and the girls can do, each read from the game's own list (tools/smokeActions.mjs).
-  const stages = ONLY_SCENES.length ? [['scenes', runEveryScene, { wait: ACTION_WAIT_MS, only: ONLY_SCENES }]] : [
+  const handJobs = ['jobs by hand started and stopped', handJobsStartStop, { wait: ACTION_WAIT_MS }]; // at the bench and in the yard, as each starts and ends (#2185)
+  const stages = ONLY_SCENES.length ? [['scenes', runEveryScene, { wait: ACTION_WAIT_MS, only: ONLY_SCENES }], ...(HAND_JOBS_AFTER ? [handJobs] : [])] : [
     ['girl actions', doGirlActions, { wait: ACTION_WAIT_MS, leftOut: GIRL_ACTIONS_LEFT_OUT, vehicle: 'farm300' }],
     ['deliveries', deliverEach, { wait: ACTION_WAIT_MS }], // first, so the vehicles it brings are used by what follows (#1347)
     ['collections', collectEach, { wait: ACTION_WAIT_MS }], // then one of them taken away again, so what follows runs over the fleet without it (#1348)
@@ -346,7 +362,7 @@ async function play(page, note) {
     ['prompts', pressPrompts, { wait: VERB_WAIT_MS, leftOut: PROMPTS_LEFT_OUT.map((p) => p.name) }],
     ['rides', rideEach, { ms: RIDE_MS, keys: RIDE_KEYS, minMetres: RIDE_MIN_M, leftOut: RIDES_LEFT_OUT.map((r) => r.name) }], // each must move its vehicle (#1990)
     ['scenes', runEveryScene, { wait: ACTION_WAIT_MS }],
-    ['jobs by hand started and stopped', handJobsStartStop, { wait: ACTION_WAIT_MS }], // at the bench and in the yard, as each starts and ends (#2185)
+    handJobs,
     ['the post\'s call', postCall, { wait: ACTION_WAIT_MS }], // Bev's word at the barn door, which no short run reaches by chance (#122)
   ];
   for (const [name, fn, arg] of stages) {
