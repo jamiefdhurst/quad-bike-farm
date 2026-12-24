@@ -323,6 +323,22 @@ describe('the new part on the racks, in your hands and in the toolbox (#2189)', 
     expect(t.sp.count('belt')).toBe(1);
   });
 
+  it('held and put down, a part is its own size, not the rack\'s bigger one: a plug lies on its side, and a tyre is held face on (#2220)', () => {
+    const t = racks({ id: 'plug', n: 1 });
+    expect(t.np.units.plug[0].scale.x).toBeGreaterThan(2); // the rack draws its plugs bigger, to be seen across the barn
+    t.offering('Take a new spark plug').interact();
+    expect(t.np.models.plug.held.children[0].scale.toArray()).toEqual([1, 1, 1]);
+    t.np.putDown();
+    const lying = new THREE.Box3().setFromObject(t.np.models.plug.lying).getSize(new THREE.Vector3());
+    expect(Math.max(lying.x, lying.z)).toBeCloseTo(0.094, 2); // the plug's length, along the floor
+    expect(lying.y).toBeLessThan(0.03);
+    const tyre = t.np.models.tyreQuad.held.children[0];
+    tyre.updateMatrix();
+    const face = tyre.geometry.boundingBox.clone().applyMatrix4(tyre.matrix).getSize(new THREE.Vector3());
+    expect(face.z).toBeLessThan(Math.min(face.x, face.y)); // its tread's width toward you, its round face to you
+    expect(face.y).toBeGreaterThan(0.5);
+  });
+
   it('a part put down lies on the top of the floor, the barn slab, not on the ground under it (#2220)', () => {
     const t = racks({ id: 'gasket', n: 1 });
     t.offering('Take a new').interact();
