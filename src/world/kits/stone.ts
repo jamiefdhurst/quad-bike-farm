@@ -477,10 +477,10 @@ function hardcore(random: () => number): Texture {
       const wheel = wheelness(x);
       const crown = Math.abs(acrossOf(x)) < 0.42 ? 1 : 0;
       const roll = random();
-      if (roll < wheel * 0.75) continue;
+      if (roll < wheel * 0.55) continue;
       const r = (1.2 + random() * (2.6 + crown * 2.4)) * (1 - wheel * 0.45);
-      const v = 112 + random() * 92;
-      const buff = random() < 0.35 ? 18 + random() * 16 : random() * 8;
+      const v = 108 + random() * 70;
+      const buff = random() < 0.5 ? 18 + random() * 18 : random() * 8;
       chip(x, y, r, rgb(v + buff, v + buff * 0.8, v - 6 + buff * 0.2), rgba(52, 48, 40, 0.45));
     }
     // The wheel lines: packed smooth and darker, a fine even grain with the odd fleck, soft at their sides.
@@ -496,9 +496,9 @@ function hardcore(random: () => number): Texture {
       ctx.fillRect(cx - 0.36 * P, 0, 0.72 * P, h);
       for (let i = 0; i < 3800; i++) {
         const x = cx + (random() + random() - 1) * 0.3 * P;
-        const v = 96 + random() * 48;
-        ctx.fillStyle = rgba(v, v - 3, v - 10, 0.55);
-        ctx.fillRect(x, random() * h, 1, 1 + random());
+        const v = 84 + random() * 80;
+        ctx.fillStyle = rgba(v, v - 3, v - 10, 0.6);
+        ctx.fillRect(x, random() * h, 1 + random(), 1 + random());
       }
     }
     // Grass up the crown in broken runs, thickest in the middle, blades and tufts over the stone.
@@ -562,10 +562,13 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return new ShaderMaterial({
     name: 'hardcore',
     uniforms: { map: { value: map }, uSnow: HARDCORE_SNOW, uNear: { value: near }, uFar: { value: far } },
-    vertexShader: `varying vec2 vUv;
+    vertexShader: `attribute float fade;
+      varying float vFade;
+      varying vec2 vUv;
       varying float vDist;
       void main() {
         vUv = uv;
+        vFade = fade;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -574,6 +577,7 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
       uniform float uSnow;
       uniform float uNear;
       uniform float uFar;
+      varying float vFade;
       varying vec2 vUv;
       varying float vDist;
       void main() {
@@ -582,7 +586,7 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
         vec3 mean = pow(textureLod(map, vec2(0.5), 12.0).rgb, vec3(1.0 / 2.2));
         vec3 shade = clamp(texel / max(mean, vec3(0.02)), 0.45, 1.75);
         float side = smoothstep(0.0, 0.07, vUv.x) * smoothstep(1.0, 0.93, vUv.x);
-        float amount = (1.0 - smoothstep(uNear, uFar, vDist)) * side * (1.0 - 0.9 * uSnow);
+        float amount = (1.0 - smoothstep(uNear, uFar, vDist)) * side * vFade * (1.0 - 0.9 * uSnow);
         gl_FragColor = vec4(mix(vec3(0.5), shade * 0.5, amount), 1.0);
       }`,
     transparent: true,

@@ -1665,7 +1665,7 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
   };
   const puddle = (h: TrackPlan['puddles'][number]): void => {
     blot(h.x, h.z, h.r + 0.08, h.r * 0.75 + 0.06, stone ? 'rgba(48,42,34,0.8)' : 'rgba(54,42,28,0.7)', h.tilt);
-    blot(h.x, h.z, h.r, h.r * 0.75, 'rgba(118,132,142,0.7)', h.tilt);
+    blot(h.x, h.z, h.r, h.r * 0.75, stone ? 'rgba(78,84,86,0.78)' : 'rgba(118,132,142,0.7)', h.tilt); // the stone track's darker: water over a muddy bottom (#1447)
     blot(h.x - h.r * 0.2, h.z - h.r * 0.22, h.r * 0.55, h.r * 0.22, 'rgba(210,222,230,0.45)', h.tilt);
   };
   if (stone) {
@@ -1676,20 +1676,35 @@ export function drawTrack(c: PaintContext, road: GroundRoad, plan: TrackPlan): v
       line(off, 0.62, 'rgba(112,106,92,0.5)'); // the wheel lines: chippings packed smooth and darker (#1447)
       line(off, 0.3, 'rgba(100,95,84,0.3)');
     }
-    // The crown: a broken run of grass between the ruts.
+    // The crown: a broken run of grass between the ruts, feathered at its ends and ragged at its sides (#1447): a blob every 0.3 m, its width
+    // and its place across wandering by a hash of where it is (no number drawn), thinning out over the run's first and last metre and a half.
+    const hash = (n: number): number => {
+      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
     for (const k of plan.crown) {
       const a = pointAt(road, Math.min(road.length, k.s));
       if (!c.inWin(a.x, a.z, k.len + 2)) continue;
-      const b = pointAt(road, Math.min(road.length, k.s + k.len));
-      const [x0, z0] = c.toPx(a.x, a.z);
-      const [x1, z1] = c.toPx(b.x, b.z);
-      ctx.strokeStyle = 'rgba(84,110,52,0.85)';
-      ctx.lineWidth = k.w * s;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x0, z0);
-      ctx.lineTo(x1, z1);
-      ctx.stroke();
+      for (let t = 0; t <= k.len; t += 0.3) {
+        const p = pointAt(road, Math.min(road.length, k.s + t));
+        const n = k.s * 7.3 + t * 3.1;
+        const end = Math.min(1, t / 1.5, (k.len - t) / 1.5);
+        const r = (k.w / 2) * (0.45 + 0.7 * hash(n)) * (0.35 + 0.65 * end);
+        const across = (hash(n + 0.5) - 0.5) * k.w * 0.5;
+        blot(p.x - p.tz * across, p.z + p.tx * across, r, r * (0.6 + 0.6 * hash(n + 0.25)), `rgba(84,110,52,${(0.3 + 0.45 * end).toFixed(2)})`, hash(n + 0.75) * Math.PI);
+      }
+    }
+    // Earth carried onto the stone where it meets the yard or a gateway at either end: trodden brown, darkest in the middle, ragged at its edge.
+    for (const at of [0, road.length]) {
+      const p = pointAt(road, at);
+      if (!c.inWin(p.x, p.z, 5)) continue;
+      for (let i = 0; i < 26; i++) {
+        const back = (at ? -1 : 1) * hash(at + i * 1.7) * 3.2;
+        const across = (hash(at + i * 2.3 + 0.4) - 0.5) * road.halfWidth * 2.2;
+        const q = pointAt(road, Math.max(0, Math.min(road.length, at + back)));
+        const r = 0.35 + hash(at + i * 3.1) * 0.7;
+        blot(q.x - q.tz * across, q.z + q.tx * across, r, r * 0.7, `rgba(${84 + Math.round(hash(i + at) * 20)},66,44,${(0.35 + 0.3 * (1 - Math.abs(back) / 3.2)).toFixed(2)})`, hash(i * 5.7) * Math.PI);
+      }
     }
     // Drainage grips: a trench cut across it at a slant, dark with a pale lip of what was thrown out.
     for (const g of plan.grips) {

@@ -22,6 +22,8 @@ const CHUNK = 40;
 const STEP = 1.5;
 /** Points across a strip. */
 const COLS = 9;
+/** Metres over which the hardcore comes in from each end of a track, where the earth is trodden onto it. */
+const ENDS = 3.5;
 
 interface TrackPoint { x: number; z: number; tx: number; tz: number; s: number }
 /** A stone track as the road network has it: its half width and its samples along the middle. */
@@ -87,11 +89,16 @@ export function hardcoreStones(road: StoneTrack, random: () => number): LooseSto
 function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], material: THREE.Material): THREE.Mesh[] {
   const half = HARDCORE_TILE.across / 2;
   const pts = stepsAlong(road.samples, STEP);
+  const first = pts.length ? pts[0].s : 0;
+  const last = pts.length ? pts[pts.length - 1].s : 0;
+  /** 0 at either end of the track to 1 by `ENDS` m in, so the earth where it meets the yard or a gateway shows through. */
+  const fadeAt = (s: number): number => { const t = Math.min(1, (s - first) / ENDS, (last - s) / ENDS); return Math.max(0, t * t * (3 - 2 * t)); };
   const meshes: THREE.Mesh[] = [];
   for (let start = 0; start < pts.length - 1;) {
     let end = start + 1;
     while (end < pts.length - 1 && pts[end].s - pts[start].s < CHUNK) end++;
     const pos: number[] = [];
+    const fades: number[] = [];
     const uvs: number[] = [];
     const idx: number[] = [];
     for (let i = start; i <= end; i++) {
@@ -101,6 +108,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
         const at = offset(p, -half + t * half * 2);
         pos.push(at.x, heights.heightAt(at.x, at.z) + LIFT, at.z);
         uvs.push(t, p.s / HARDCORE_TILE.along);
+        fades.push(fadeAt(p.s));
         if (i > start && c < COLS - 1) {
           const a = (i - start - 1) * COLS + c;
           const b = (i - start) * COLS + c;
@@ -111,6 +119,7 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setAttribute('fade', new THREE.Float32BufferAttribute(fades, 1));
     g.setIndex(idx);
     g.computeBoundingSphere();
     const m = new THREE.Mesh(g, material);
@@ -131,7 +140,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   const material = hardcoreMaterial(stoneTexture(c.random, 'hardcore'));
   const matrices: THREE.Matrix4[] = [];
   const colours: THREE.Color[] = [];
-  const grey = new THREE.Color(0.8, 0.79, 0.75);
+  const grey = new THREE.Color(0.86, 0.82, 0.74);
   const buff = new THREE.Color(0.84, 0.76, 0.6);
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -143,7 +152,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
       matrices.push(new THREE.Matrix4().compose(
         new THREE.Vector3(st.x, c.heights.heightAt(st.x, st.z) + r * 0.2, st.z), q.setFromEuler(e), new THREE.Vector3(r, r * (0.8 + st.tone * 0.5), r),
       ));
-      colours.push(grey.clone().lerp(buff, st.tone * st.tone).multiplyScalar(0.85 + st.tone * 0.25));
+      colours.push(grey.clone().lerp(buff, st.tone * st.tone).multiplyScalar(1.25 + st.tone * 0.25));
     }
   }
   if (matrices.length) group.add(c.drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: fieldStoneMaterial() }, matrices, { colors: colours, name: 'hardcoreStones' }), 'roughDistance'));
