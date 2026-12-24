@@ -89,7 +89,7 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   g.add(dial);
   const pivot = new THREE.Group();
   pivot.position.set(-0.04, 0.012 + H * 0.58 - 0.0295, fz + 0.0045);
-  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.0014, 0.05, 0.0012), paletteMaterial('paintedSteel', { colour: '#9a1810' }));
+  const needle = new THREE.Mesh(new THREE.BoxGeometry(0.0014, 0.05, 0.0012), paletteMaterial('plastic', { colour: '#b51f1a' })); // the clamps' red
   needle.position.y = 0.022;
   pivot.add(needle);
   g.add(pivot);
