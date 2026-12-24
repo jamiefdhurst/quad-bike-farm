@@ -168,15 +168,15 @@ export function fieldPlan(layout: PlanLayout): FieldPlan {
 }
 
 /** Where a field gate tied open stands (#1448): its gap's middle, the line's turn and the way it swings back, into the field where stock graze. */
-export interface TiedGateSpot { id: string; x: number; z: number; yaw: number; width: number; dir: number; gap: Gap }
+export interface TiedOpenSpot { id: string; x: number; z: number; yaw: number; width: number; dir: number; gap: Gap }
 
 /**
  * The field gates the plan hangs tied open (`tied` on a gateway, layout.ts `stockGates`): one in each such gateway, across its gap, swung back
  * into `stock`'s side (the first of the two fields that is one, else field `a`). `yaw` turns a gate built along x to lie along the line; `dir` is
  * 1 to swing it towards the gate's own -z, -1 towards +z (props.ts `buildFiveBarGate`).
  */
-export function tiedGateSpots(gateways: readonly Gateway[], stock: readonly string[]): TiedGateSpot[] {
-  const out: TiedGateSpot[] = [];
+export function tiedOpenSpots(gateways: readonly Gateway[], stock: readonly string[]): TiedOpenSpot[] {
+  const out: TiedOpenSpot[] = [];
   for (const w of gateways) {
     const g = w.gap;
     if (!g?.tied || !g.id) continue;

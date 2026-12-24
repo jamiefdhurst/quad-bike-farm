@@ -5,7 +5,7 @@
 // Positions are game metres; `toPlan` turns one into the plan's metres (docs/farm-plan.md) for a message.
 
 import { PLAN_ORIGIN, STOCK_FIELDS } from './layout.ts';
-import { tiedGateSpots } from './fieldPlan.ts';
+import { tiedOpenSpots } from './fieldPlan.ts';
 import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
@@ -313,7 +313,7 @@ export function farmPlacements(
   // The gates (props.ts): each fills its own gateway, solid while it is shut.
   if (layout.gate) add(box('gate', `the ${layout.gate.side ?? ''} field gate`.replace('  ', ' '), layout.gate.x, layout.gate.z, layout.gate.width / 2 + 0.2, 0.2, 0, !layout.gate.open, { gate: true }));
   // The field gates tied open where stock graze (props.ts `buildFieldGates`, #1448): a leaf across each gap, swung back, so not solid.
-  for (const g of tiedGateSpots(fields.gateways, STOCK_FIELDS)) add(box('gate', 'a field gate, tied open', g.x, g.z, g.width / 2, 0.2, g.yaw, false, { gate: true }));
+  for (const g of tiedOpenSpots(fields.gateways, STOCK_FIELDS)) add(box('gate', 'a field gate, tied open', g.x, g.z, g.width / 2, 0.2, g.yaw, false, { gate: true }));
   for (const g of layout.quarry?.gates ?? []) {
     add(box('gate', `the pit's ${g.open ? 'farm' : 'lane'} gate`, g.x, g.z, g.width / 2, 0.2, Math.atan2(-g.inward[0], -g.inward[1]), !g.open, { gate: true })); // across the fence, square to the way in
   }
