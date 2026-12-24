@@ -117,7 +117,9 @@ describe('the girls\' belts laid before play', () => {
     expect(belt.userData.fittedTo.outfit).toBe(girlIn.left.outfit);
   });
 
-  it('takes much less than a whole lay in any frame of play, in real time', () => {
+  // One lay in real time: each slice's time, and how many are big beside the whole lay's. `pauses` are the slices a stand-in pause of
+  // 20 ms is put in, as a clean-up or the rest of the suite on a busy Mac would.
+  const layTimed = (pauses = []) => {
     reset();
     const t0 = performance.now();
     fitBeltTo(belt, rig, {});
@@ -129,12 +131,32 @@ describe('the girls\' belts laid before play', () => {
     for (let laying = true; laying; ) {
       const a = performance.now();
       laying = fitGirlsBelts({ model, belts }, girlIn);
+      if (pauses.includes(times.length)) for (const p = performance.now(); performance.now() - p < 20; );
       times.push(performance.now() - a);
     }
-    // The slices are small beside the budget; the margin is for a busy machine, and the whole for scale. One may be caught by a pause
-    // that isn't the lay's (a clean-up, or the rest of the suite on a busy Mac): the counting clock above holds the budget itself.
-    const big = times.filter((t) => t >= Math.max(10, whole / 2));
-    expect(big.length).toBeLessThanOrEqual(1);
+    return { times, big: times.filter((t) => t >= Math.max(10, whole / 2)).length };
+  };
+  // Laid up to three times and judged on the lay with the fewest big slices (#2179): the slices are small beside the budget, the margin
+  // is for a busy machine and the whole for scale. One may be caught by a pause that isn't the lay's, and on a busy Mac two pauses can
+  // land in one lay of seven slices, but not in every lay of three. The counting clock above holds the budget itself.
+  const bestOfThree = (pausesInFirst) => {
+    let best = null;
+    for (let n = 0; n < 3 && !(best && best.big <= 1); n++) {
+      const lay = layTimed(n === 0 ? pausesInFirst : []);
+      if (!best || lay.big < best.big) best = lay;
+    }
+    return best;
+  };
+
+  it('takes much less than a whole lay in any frame of play, in real time', () => {
+    const { big, times } = bestOfThree();
+    expect(big).toBeLessThanOrEqual(1);
+    expect(times.length).toBeGreaterThan(3);
+  });
+
+  it('holds on a busy Mac, though two pauses that aren\'t the lay\'s land in one lay (#2179)', () => {
+    const { big, times } = bestOfThree([1, 3]); // 20 ms each, in the first lay's second and fourth slices
+    expect(big).toBeLessThanOrEqual(1);
     expect(times.length).toBeGreaterThan(3);
   });
 
