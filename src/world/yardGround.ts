@@ -79,7 +79,7 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
   const marks = yardMarks(layout);
   const mid = [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];
   if (!c.inWin(mid[0], mid[1], Math.max(r.maxX - r.minX, r.maxZ - r.minZ) / 2 + 1)) return;
-  ctx.fillStyle = '#8d8b85';
+  ctx.fillStyle = '#7d786d'; // weathered, warm grey: an old working yard's, not new pale concrete (#1404)
   ctx.fillRect(...rect(c, r));
   for (let x = r.minX; x < r.maxX; x += CELL) {
     for (let z = r.minZ; z < r.maxZ; z += CELL) {
@@ -112,11 +112,12 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
       if (hash(90, x / BAY, z / BAY) > 0.09 || !c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
       const ox = x + 1 + hash(91, x / BAY, z / BAY) * (BAY - 2);
       const oz = z + 1 + hash(92, x / BAY, z / BAY) * (BAY - 2);
+      blob(c, ctx, s, ox, oz, 1.1, 0.8, 'rgba(56,44,30,0.2)'); // the brown halo it has soaked out into
       for (let k = 0; k < 5; k++) {
         const a = hash(93 + k, x / BAY, z / BAY) * Math.PI * 2;
         const d = hash(98 + k, x / BAY, z / BAY) * 0.35;
         const rr = 0.18 + hash(103 + k, x / BAY, z / BAY) * 0.3;
-        blob(c, ctx, s, ox + Math.cos(a) * d, oz + Math.sin(a) * d, rr, rr * (0.6 + hash(108 + k, x / BAY, z / BAY) * 0.4), 'rgba(24,22,20,0.42)');
+        blob(c, ctx, s, ox + Math.cos(a) * d, oz + Math.sin(a) * d, rr, rr * (0.6 + hash(108 + k, x / BAY, z / BAY) * 0.4), 'rgba(34,28,22,0.3)');
       }
     }
   }

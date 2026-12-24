@@ -285,7 +285,7 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
   // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it.
   {
     const { x, z } = P.gully;
-    const y = restingHeight(ground, x, z, 0.4, 0.4);
+    const y = restingHeight(ground, x, z, 0.4, 0.4) - 0.044; // set down so its frame's top is flush with the slab, over the gutter's end (#1404)
     addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, y, z);
   }
   // The drain: a dished concrete gutter cast into the slab, falling north to the gully under the grate (yardGutter.ts, #1404). The ground isn't drawn over it.
@@ -298,8 +298,8 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
       return g;
     };
     const parts = gutterParts(k.drain, ground);
-    b.add(paletteMaterial('concrete', { colour: 0xc4c1b8, wear: 0.6 }), geometry(parts.dish));
-    b.add(paletteMaterial('concrete', { colour: 0x6e6a62, wear: 1 }), geometry(parts.invert)); // the wet, silted line down its middle
+    b.add(paletteMaterial('concrete', { colour: 0x9c978c, wear: 0.8 }), geometry(parts.dish));
+    b.add(paletteMaterial('concrete', { colour: 0x4a453d, wear: 1 }), geometry(parts.invert)); // the wet, silted line down its middle
   }
   const group = b.group();
   group.name = 'yardFurniture';

@@ -338,7 +338,7 @@ function bays(random: () => number): Texture {
       const across = (bx + by) % 2 === 0; // each bay brushed across its width, the next the other way, as they were laid alternately
       // The brushed finish: fine ridges a couple of millimetres apart, wavering a little where the brush was dragged.
       for (let t = 0; t < px / 2; t += 1.5 + random() * 2.5) {
-        ctx.strokeStyle = random() < 0.5 ? `rgba(255,255,255,${0.05 + random() * 0.07})` : `rgba(0,0,0,${0.05 + random() * 0.08})`;
+        ctx.strokeStyle = random() < 0.5 ? `rgba(255,255,255,${0.03 + random() * 0.04})` : `rgba(0,0,0,${0.03 + random() * 0.05})`;
         ctx.lineWidth = 0.8 + random() * 0.8;
         ctx.beginPath();
         const wob = (random() - 0.5) * 3;
@@ -354,11 +354,11 @@ function bays(random: () => number): Texture {
       for (let i = 0; i < 6; i++) {
         const x = x0 + 20 + random() * (px / 2 - 40);
         const y = y0 + 20 + random() * (px / 2 - 40);
-        const r = 1.5 + random() * 2.5;
-        ctx.fillStyle = 'rgba(225,225,225,0.35)';
+        const r = 0.8 + random() * 1.4;
+        ctx.fillStyle = 'rgba(225,225,225,0.25)';
         ctx.beginPath(); ctx.arc(x, y, r + 1.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = 'rgba(40,40,40,0.75)';
-        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(60,60,60,0.45)';
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * (0.5 + random() * 0.5), random() * Math.PI, 0, Math.PI * 2); ctx.fill();
       }
       // Hairline cracks: one or two to a bay, wandering in from a joint or a corner.
       const cracks = 1 + Math.floor(random() * 2);
@@ -395,7 +395,7 @@ function bays(random: () => number): Texture {
       }
     }
     // The tarred expansion joints at its edges, half on each side so two tiles side by side make one: black sealant about 2 cm across with a pale lip.
-    for (const [w, style] of [[4.2, 'rgba(205,205,205,0.4)'], [2.2, 'rgba(14,14,14,1)']] as const) {
+    for (const [w, style] of [[4.2, 'rgba(190,190,190,0.3)'], [2.2, 'rgba(34,32,30,0.9)']] as const) {
       ctx.fillStyle = style;
       ctx.fillRect(0, 0, px, w);
       ctx.fillRect(0, px - w, px, w);

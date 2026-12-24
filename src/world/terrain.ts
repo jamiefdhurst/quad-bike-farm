@@ -15,7 +15,7 @@ import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift
 import { context2d } from '../core/pageElement.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { streamFor } from './propStreams.ts';
-import { GUTTER_HALF } from './yardGutter.ts';
+import { GUTTER_CUT } from './yardGutter.ts';
 import type * as R from '@dimforge/rapier3d';
 import type { Bounds, GroundParams, Tile } from './groundTiles.ts';
 import type { PaintJob } from './groundPaint.ts';
@@ -212,7 +212,7 @@ export function createTerrain(
   const yard = {
     map: yardMap,
     rect: new THREE.Vector4(...(slabRect ? [slabRect.minX, slabRect.minZ, slabRect.maxX, slabRect.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)),
-    cut: new THREE.Vector4(...(slabRect && drain ? [drain.x - GUTTER_HALF, Math.min(drain.z0, drain.z1), drain.x + GUTTER_HALF, Math.max(drain.z0, drain.z1)] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)),
+    cut: new THREE.Vector4(...(slabRect && drain ? [drain.x - GUTTER_CUT, Math.min(drain.z0, drain.z1), drain.x + GUTTER_CUT, Math.max(drain.z0, drain.z1)] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)),
   };
   const shared: GroundShared = {
     detailTex,
