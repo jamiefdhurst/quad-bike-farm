@@ -243,11 +243,12 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   // One hose from its first turn to the nozzle, so it runs off the coil without a seam; the kit's ribs and stripe repeat over 2 m of the texture's u.
   const path = [...coil, ...new THREE.CatmullRomCurve3(tail.map(([x, y, z]) => new THREE.Vector3(x, y, z))).getPoints(48).slice(1).map((p) => [p.x, p.y, p.z])];
   const wound = hoseGeometry(path, REEL.hose, { sag: 0, steps: 1, radial: 8, clamps: false }).hose;
-  // The sweep has no uv: u is the length along it (the kit's ribs every 2.3 cm), 8 vertices round each point of the path (quadGeometry.ts sweepGeometry), v round it; its caps' are 0.
+  // The sweep has no uv: u is the length along it (the kit's ribs every 2.3 cm), 8 vertices round each point of the path (quadGeometry.ts sweepGeometry) with no seam vertex, so v runs
+  // round and back (0 to 1 to 0) and no face wraps the whole texture; its caps' are 0.
   const uvs: number[] = [];
   for (let i = 0, along = 0; i < path.length; i++) {
     if (i) along += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]);
-    for (let j = 0; j < 8; j++) uvs.push(along / 30, j / 8); // the kit's texture is 1,280 ribs to a u: one every 2.3 cm, coarse enough not to shimmer
+    for (let j = 0; j < 8; j++) uvs.push(along / 30, 1 - Math.abs(j / 4 - 1)); // the kit's texture is 1,280 ribs to a u: one every 2.3 cm, coarse enough not to shimmer
   }
   while (uvs.length < wound.getAttribute('position').count * 2) uvs.push(0, 0);
   wound.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -268,11 +269,11 @@ export function barnGearPieces({ timber, worn, steel }: BarnGearMats, floor: (x:
   // water in the bottom, standing on the ground under the reel.
   const [bx, bz] = GEAR_AT.bucket;
   const by = floor(bx, bz) - 0.002;
-  // Two dents: a knock in its side and a ding in its rim, both towards you. Its inside is duller and darker, stained by what it has held.
+  // Two dents: a flat-bottomed knock in its side, round to the left where it breaks its outline, and a ding in its rim. Its inside is duller and darker, stained by what it has held.
   const turn = (a: number, at: number): number => Math.atan2(Math.sin(a - at), Math.cos(a - at)) ** 2;
   const dent = (x: number, y: number, z: number): number => {
     const a = Math.atan2(z, x);
-    return 1 - 0.16 * Math.exp(-(turn(a, 1.75) / 0.12 + ((y - 0.15) ** 2) / 0.004)) - 0.07 * Math.exp(-(turn(a, 2.3) / 0.03 + ((y - 0.3) ** 2) / 0.0015));
+    return 1 - 0.2 * Math.exp(-((turn(a, 2.9) / 0.06 + ((y - 0.15) ** 2) / 0.0035) ** 2)) - 0.07 * Math.exp(-(turn(a, 2.3) / 0.03 + ((y - 0.3) ** 2) / 0.0015));
   };
   const inside = new THREE.MeshStandardMaterial({ map: galvanisedTexture(streamFor('barnGearPail'), 'dull'), color: 0x8c8b80, roughness: 0.75, metalness: 0.35 });
   for (const [profile, material] of [[PAIL_OUT, steel], [PAIL_IN, inside]] as const) {
