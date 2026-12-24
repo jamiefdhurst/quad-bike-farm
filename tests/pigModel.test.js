@@ -92,6 +92,32 @@ describe('the pig (#1398)', () => {
     for (const leg of meshes(lying, 'pig leg')) expect(box([leg]).max.y).toBeLessThan(body.max.y);
   });
 
+  it('has her ears outside her head with only their roots in it, standing, rooting and looking at you', () => {
+    // Round 10 made her head fuller and its top grew over the ears' roots: buried, they still lay across the ray the test above casts, but
+    // only their tips showed. A point is inside her head if a ray straight up from it crosses her head's skin an odd number of times.
+    const up = new THREE.Vector3(0, 1, 0);
+    const p = new THREE.Vector3();
+    for (const s of [{}, { mode: 'root' }, { looking: true, look: 0.4 }]) {
+      const pig = posed(s);
+      const skin = meshes(pig, 'pig head')[0];
+      const solid = new THREE.Mesh(skin.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      solid.matrixWorld.copy(skin.matrixWorld);
+      solid.matrixAutoUpdate = false;
+      const ray = new THREE.Raycaster();
+      const inside = (at) => {
+        ray.set(at, up);
+        return ray.intersectObject(solid, false).length % 2 === 1;
+      };
+      for (const ear of meshes(pig, 'pig ear')) {
+        const pos = ear.geometry.getAttribute('position');
+        let buried = 0;
+        for (let i = 0; i < pos.count; i++) if (inside(p.fromBufferAttribute(pos, i).applyMatrix4(ear.matrixWorld))) buried++;
+        expect(buried / pos.count, `ear buried in ${JSON.stringify(s)}`).toBeLessThan(0.2);
+        expect(buried, `ear's root in her head in ${JSON.stringify(s)}`).toBeGreaterThan(0); // no sky under its root
+      }
+    }
+  });
+
   it('has her ears hanging forward over her eyes: from in front, an ear is in the way of each eye', () => {
     const pig = posed({});
     const ears = meshes(pig, 'pig ear');
