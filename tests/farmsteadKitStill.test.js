@@ -55,15 +55,18 @@ const BEFORE = {
   buildYardGates: { colliders: 6, colliderHash: '3895ec50', drawnHash: 'ead8293a' },
   // The drawn hash is new for the yard's gutter and the gully's grate set flush over its end (#1404); its colliders are main's.
   // → Jamie agreed: "Agree to all" (24 December 2026), to new hashes only for the gutter.
-  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '4c2ef0c9' },
+  // Drawn again for the barn wall's gear rebuilt (#1405), its colliders still main's. → Jamie agreed: "OK sure" (24 December 2026), to re-recording a
+  // drawn hash when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same.
+  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '0f288c73' },
   buildStackyardKit: { colliders: 4, colliderHash: '2a55cb11', drawnHash: '4ba71734' },
-  buildYardLights: { colliders: 1, colliderHash: '6a85cc0a', drawnHash: '6e2496f7' },
+  // Drawn again for the pole's floodlight clamped to its top (#1405), its collider main's. → Jamie agreed: "OK sure" (24 December 2026), as above.
+  buildYardLights: { colliders: 1, colliderHash: '6a85cc0a', drawnHash: '1bbc8c99' },
 };
 /**
  * The yard's furniture with the nettles at its gateposts kept out of the farmstead's kept-clear rectangles (#1227): its colliders are main's, and
  * built on a farm with none kept clear it draws all of main's, so the nettles that moved are the only change.
  */
-const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: '423a297f' }; // drawn: the gutter (#1404), as above
+const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: '5d21fe6d' }; // drawn: the gutter (#1404) and the barn wall's gear (#1405), as above
 const noneKeptClear = { ...LAYOUT, farmstead: { ...LAYOUT.farmstead, keptClear: [] } };
 
 describe("the farmstead's kit stands where it stood (#1227)", () => {
