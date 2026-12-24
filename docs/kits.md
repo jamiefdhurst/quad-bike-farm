@@ -153,9 +153,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height, red, cards } |  |  | 1 | 696 | 1 | 1 |
-| `nettleModel` | A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422) | random, { height, stems, nodes } |  |  | 1 | 300 | 1 | 0 |
-| `parsleyModel` | Cow parsley: feathery leaves at its foot and flat white flower heads (#1422) | random, { height } |  |  | 1 | 72 | 1 | 0 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light } |  |  | 1 | 94 | 1 | 1 |
+| `nettleModel` | A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422) | random, { height, stems, nodes } |  |  | 1 | 336 | 1 | 0 |
+| `parsleyModel` | Cow parsley: feathery leaves at its foot and flat white flower heads (#1422) | random, { height } |  |  | 1 | 122 | 1 | 0 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light } | nettle, dock, grass, thistle, parsley |  | 1 | 336 | 1 | 1 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim | random |  |  | 1 | 72 | 1 | 1 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 3 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
@@ -319,7 +319,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rubberTexture` | Worn black rubber for tyres and hose | random |  |  | 1 | 2 | 1 | 0 |
 | `strawTexture` | Straw stalks for bales and loose straw | random |  |  | 1 | 2 | 1 | 1 |
 | `buildYardGates` | The posts of the steel field gates at the yard's ways out, stone or timber with their hinge pins; set down at its middle on the real farm's ground | { scene, layout, heights, fixedBox, random } |  |  | 4 | 504 | 4 | 1 |
-| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 39 | 42,952 | 18 | 1 |
+| `buildYardFurniture` | The barn wall's gear (hose reel, brush, shovel, bucket), the pallets and tyres, the gully grate, nettles and standing water | { scene, layout, heights, fixedBox, random, drawDistance } |  |  | 39 | 46,924 | 18 | 1 |
 | `buildStackyardKit` | The stackyard's square bales stacked in bond, two round bales, loose straw and the bale spike | { scene, layout, heights, fixedBox, random } |  |  | 8 | 4,796 | 8 | 1 |
 
 ### The dairy farm

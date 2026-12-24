@@ -944,9 +944,10 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
  * a raised `base`, is `raisedTussock`: fine blades (`width`) in a dome over `straw` dead ones.
  */
 export function tussockModel(
-  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean } = {},
+  random: Random, { height = 0.48, blades = 32, width = 0.05, straw = 0, base = false, soft = false }: { height?: number, blades?: number, width?: number, straw?: number, base?: boolean, soft?: boolean } = {},
 ): THREE.BufferGeometry {
   if (base) return raisedTussock(random, { height, blades, width, straw });
+  if (soft) return softTuft(random, { height, blades });
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < blades; i++) {
     const yaw = random() * Math.PI * 2;
@@ -986,6 +987,26 @@ function leanNormalsUp(geo: THREE.BufferGeometry, k: number): THREE.BufferGeomet
     n.setXYZ(i, v.x, v.y, v.z);
   }
   return geo;
+}
+
+/**
+ * A weed's grass tuft (#1422): `blades` broad blades from a tight foot, the middle ones nearly upright and the outer ones arching further over,
+ * each bent in five pieces so it curves and does not kink, wide enough not to break up against the sky, with a few gone to straw, and lit as a lump
+ * so no drooping tip is drawn dark.
+ */
+function softTuft(random: Random, { height, blades }: { height: number, blades: number }): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < blades; i++) {
+    const at = random() * TAU;
+    const u = random(); // how far out it stands, and so how far over it leans and arches
+    const r = 0.015 + u * 0.08;
+    const old = random() < 0.2;
+    parts.push(strip({
+      x: Math.cos(at) * r, z: Math.sin(at) * r, yaw: at + (random() - 0.5) * 0.5, len: height * (0.7 + random() * 0.45) * (1 - u * 0.3), width: 0.065,
+      lean: 0.06 + u * 0.55 + random() * 0.1, droop: 0.1 + u * 0.3 + random() * 0.12, segs: 5, col: 'blade', taper: 0.7, shade: old ? '#e6d6a0' : '#d8e6b0',
+    }));
+  }
+  return leanNormalsUp(merge(parts), 0.8);
 }
 
 /**
@@ -1029,7 +1050,8 @@ export function cottonHeadModel(): THREE.BufferGeometry {
 }
 
 /** A spear thistle: a flat rosette of spiny leaves, and a stem with two or three side shoots, each with a green spiny bulb and a purple tuft. */
-export function thistleModel(random: Random, { height = 0.95 }: { height?: number } = {}): THREE.BufferGeometry {
+export function thistleModel(random: Random, { height = 0.95, leafy = false }: { height?: number, leafy?: boolean } = {}): THREE.BufferGeometry {
+  if (leafy) return leafyThistle(random, height);
   const parts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 8; i++) {
     const yaw = (i / 8) * Math.PI * 2 + random() * 0.4;
@@ -1061,6 +1083,52 @@ export function thistleModel(random: Random, { height = 0.95 }: { height?: numbe
     tuft.rotateX(Math.PI);
     tuft.translate(x, y + 0.05, z);
     parts.push(coloured(tuft, random() < 0.8 ? '#8e3f86' : '#a5938a'));
+  }
+  return merge(parts);
+}
+
+/**
+ * A spear thistle as the weeds grow it (#1422): its rosette, a stem leafy all the way up with spiny leaves held out and turning down, two or three
+ * side shoots, and on each head a rounded spiny green bulb, smooth-shaded so it is not a cut gem, crowned with a brush of purple florets splaying
+ * out from its top. The brush is lit as a lump, so its cards are not edge-on slivers.
+ */
+function leafyThistle(random: Random, height: number): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let i = 0; i < 9; i++) {
+    const yaw = (i / 9) * TAU + random() * 0.4;
+    parts.push(strip({ yaw, len: 0.26 + random() * 0.08, width: 0.1, lean: 1.25, droop: 0.2, segs: 3, col: 'thistle', taper: 0.5 }));
+  }
+  const stem = new THREE.CylinderGeometry(0.007, 0.013, height, 6, 1, true);
+  stem.translate(0, height / 2, 0);
+  parts.push(coloured(stem, '#5c6e34'));
+  for (let k = 0; k < 6; k++) { // the leaves up the stem, each turned on from the last and smaller higher up
+    const f = ((k + 0.6) / 6) * 0.82;
+    const len = 0.2 * (1 - f * 0.55);
+    parts.push(strip({ y: height * f, yaw: k * 2.4 + random() * 0.5, len, width: len * 0.5, lean: 0.85 + random() * 0.3, droop: 0.45, segs: 2, col: 'thistle', taper: 0.5 }));
+  }
+  const heads = [[0, height, 0]];
+  for (let i = 0; i < 2 + Math.floor(random() * 2); i++) {
+    const yaw = random() * TAU;
+    const y0 = height * (0.6 + random() * 0.22);
+    const len = 0.14 + random() * 0.1;
+    const shoot = new THREE.CylinderGeometry(0.005, 0.007, len, 4, 1, true);
+    shoot.translate(0, len / 2, 0);
+    shoot.rotateZ(-0.6);
+    shoot.rotateY(-yaw);
+    shoot.translate(0, y0, 0);
+    parts.push(coloured(shoot, '#5c6e34'));
+    heads.push([Math.cos(yaw) * len * 0.56, y0 + len * 0.82, Math.sin(yaw) * len * 0.56]);
+  }
+  for (const [x = 0, y = 0, z = 0] of heads) {
+    const bulb = new THREE.SphereGeometry(0.03, 7, 5).scale(1, 1.2, 1);
+    bulb.translate(x, y, z);
+    parts.push(coloured(bulb, '#66763a'));
+    const purple = random() < 0.85 ? '#9a4590' : '#a5938a'; // the odd head gone over to its grey down
+    const brush = [];
+    for (let j = 0; j < 7; j++) {
+      brush.push(strip({ x, y: y + 0.026, z, yaw: (j / 7) * TAU + random() * 0.4, len: 0.04, width: 0.026, lean: j ? 0.45 : 0, droop: 0.05, segs: 1, col: 'white', taper: 0.25, shade: purple }));
+    }
+    parts.push(leanNormalsUp(merge(brush), 1));
   }
   return merge(parts);
 }
@@ -1178,8 +1246,8 @@ export function weedModel(kind: WeedKind, random: Random, { light = false }: { l
   const height = WEED_HEIGHT[kind];
   if (kind === 'nettle') return nettleModel(random, light ? { height, stems: 3, nodes: 5 } : { height });
   if (kind === 'dock') return dockModel(random, { height, red: 0.35, cards: true });
-  if (kind === 'grass') return tussockModel(random, { height, blades: light ? 14 : 22 });
-  if (kind === 'thistle') return thistleModel(random, { height });
+  if (kind === 'grass') return tussockModel(random, { height, blades: light ? 12 : 18, soft: true });
+  if (kind === 'thistle') return thistleModel(random, { height, leafy: true });
   return parsleyModel(random, { height });
 }
 
@@ -1187,6 +1255,9 @@ export function weedModel(kind: WeedKind, random: Random, { light = false }: { l
 export function weedModels<K extends WeedKind>(random: Random, kinds: readonly K[], { scale = 1, light = false }: { scale?: number, light?: boolean } = {}): Array<[K, THREE.BufferGeometry]> {
   return kinds.map((k) => [k, weedModel(k, random, { light }).scale(scale, scale, scale)]);
 }
+
+/** The kind a catalogue name means, a dock for one it doesn't know. */
+const weedKind = (name?: string): WeedKind => WEED_KINDS.find((w) => w === name) ?? 'dock';
 
 let weedLeaves: THREE.MeshLambertMaterial | null = null;
 let weedPage: THREE.MeshLambertMaterial | null = null;
@@ -2227,7 +2298,8 @@ export const KIT: Kit = {
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height, red, cards }', sample: () => plantSample(dockModel(sampleRandom())) },
     { name: 'nettleModel', about: 'A clump of nettles: square stems with pairs of toothed leaves all the way up (#1422)', takes: 'random, { height, stems, nodes }', sample: () => sampleMesh(nettleModel(sampleRandom()), weedMaterial('nettle')) },
     { name: 'parsleyModel', about: 'Cow parsley: feathery leaves at its foot and flat white flower heads (#1422)', takes: 'random, { height }', sample: () => sampleMesh(parsleyModel(sampleRandom()), weedMaterial('parsley')) },
-    { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }', sample: () => plantSample(weedModel('dock', sampleRandom())) },
+    { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }',
+      kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {
       name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim', takes: 'random',
       sample: () => sampleMesh(cowpatModel(sampleRandom()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
