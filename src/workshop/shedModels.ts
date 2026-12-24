@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.ts';
-import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, PIT_DRUM } from './pitShape.ts';
+import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, PIT_DRUM, housingEnd } from './pitShape.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { chequerPlate } from '../world/kits/metal.ts';
@@ -755,7 +755,7 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   // Its crank handle folds flat on the lid with its grip standing 7 cm above it, inside the pit's width where no wheel runs and under any
   // car's floor parked over it; the drum and its
   // cradles show from in the trench.
-  const lidEnd = coverStart(halfX).x - 0.03; // a slot before the cover starts, the lead slat running down through it clear of the lid
+  const lidEnd = housingEnd({ halfX }); // where its collider ends too (pitShape.ts)
   const lidLen = lidEnd + halfX;
   const lid = new THREE.Mesh(worldBox(lidLen, 0.008, halfZ * 2 - 0.004, CHEQUER), chequerPlate());
   lid.position.set(-halfX + lidLen / 2, 0.027, 0);
@@ -787,7 +787,7 @@ const SLAT = 0.1; // a cover slat's pitch along the pit
 
 /** Where the flat of the cover starts, off the top of the drum: x along the pit, y the slats' middle. */
 function coverStart(halfX: number): THREE.Vector2 {
-  return new THREE.Vector2(-halfX + PIT_DRUM.inset + 0.12, 0.026);
+  return new THREE.Vector2(housingEnd({ halfX }) + 0.03, 0.026); // a slot past the housing's lid, the lead slat running down through it clear of the lid
 }
 
 /** One cover slat: a chequer-plate strip with a rolled hinge knuckle along its leading edge, centred on its own middle, long along x. */

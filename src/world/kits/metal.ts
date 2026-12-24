@@ -322,7 +322,6 @@ export function rustRunsMaterial(): THREE.MeshStandardMaterial {
   return rustRuns;
 }
 
-/** What the metal kit holds (#1895, catalogue.ts). */
 let chequerMat: THREE.MeshStandardMaterial | null = null;
 
 /**
@@ -383,6 +382,7 @@ export function chequerPlate(): THREE.MeshStandardMaterial {
   return chequerMat;
 }
 
+/** What the metal kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Metal',
   about: 'Galvanised and painted steel, new and rusted',
