@@ -64,7 +64,7 @@ const BEFORE = {
   // Drawn again for the spare bale spike on its stand in place of the plate, post and cone (#1420, "In `buildStackyardKit`, stand a spare spike"), and its
   // collider (the fourth) fitted to the spare and set on the ground under it: the other three are main's, box for box. → Jamie agreed: "OK sure" (24
   // December 2026), to re-recording a drawn hash when the issue rebuilds that builder's pieces; the spike's collider changes only as the issue removes it.
-  buildStackyardKit: { colliders: 4, colliderHash: 'cbb3fe87', drawnHash: 'b5bf38fd' },
+  buildStackyardKit: { colliders: 4, colliderHash: 'cbb3fe87', drawnHash: 'a645f8ad' },
   // Drawn again for the pole's floodlight clamped to its top (#1405), its collider main's. → Jamie agreed: "OK sure" (24 December 2026), as above.
   buildYardLights: { colliders: 1, colliderHash: '6a85cc0a', drawnHash: '1bbc8c99' },
 };
