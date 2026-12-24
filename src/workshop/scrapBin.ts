@@ -79,6 +79,15 @@ export class ScrapBin {
     this.binSlots = [];
     this.inHand = null;
     this.pool = new Map();
+    // Every copy that can be shown at once, made now at load: a clone made in play makes a throwaway geometry and material for each of its
+    // meshes (a bare Mesh's own, before the shared ones go in), which the smoke test counts as built in play. The bench and the bin show
+    // at most MOST_SHOWN each, and one more is in your hands.
+    const shelf = bench.parts;
+    if (shelf) {
+      for (const part of ['plug', 'piston']) {
+        for (const kind of PART_READINGS[part] ?? []) this.pool.set(`${part}:${kind}`, Array.from({ length: MOST_SHOWN * 2 + 1 }, () => shelf.copy({ part, kind, gap: 0.7 })));
+      }
+    }
     this.seen = -1;
     this.ownSeen = false;
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.36), unseen);
