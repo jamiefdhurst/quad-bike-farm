@@ -301,14 +301,21 @@ export const FIXING = {
     {
       q: 'Where are the tools, and why won\'t a job start?',
       a: `Every job needs its tools to hand. The toolbox holds the plug spanner, the 10 mm and 13 mm spanners, the feeler gauge, the pliers, the tyre gauge, the flat screwdriver and the wire brush,
-          loose in its trays: they show when it stands open, by a vehicle or on the workbench while you use the bench or do a job you began there by hand. The rest hang on the tool board over the workbench, each on its painted outline: the tyre levers, the foot pump, the socket set, the
+          loose in its trays: they show when it stands open by a vehicle. While the toolbox is on the workbench they hang on the tool board over it instead, each on its own painted outline, so they are easy to take; pick the box up and they go back in it, put it back and they hang again. The rest live on the board, each on its painted outline: the tyre levers, the foot pump, the socket set, the
           cross-head screwdriver, the hammer and the points file. At the bench, what is in the box, on the board or in your hands is to hand; out in the field, only what is in the box you carried.
           So a puncture in the field wants the foot pump fetched from the board and put in the box first (and the socket set and the tyre levers too if it needs a tube rather than a plug) (<kbd>E</kbd> on one takes it down, <kbd>E</kbd> at the toolbox puts it in).
           A job without its tool says which one it wants and where it is, and the bench crosses that tool's name through. With the toolbox standing open, <kbd>E</kbd> on a tool in its trays
-          takes it out into your hands (a board tool you put in the box lies in the well: <kbd>E</kbd> there, and a wheel if there are several). A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
+          takes it out into your hands (a board tool you put in the box lies in the well: <kbd>E</kbd> there, and a wheel if there are several; put the box back on the bench and it hangs on its outline again). A tool you put down (<kbd>G</kbd>) and leave is missing next time, and in long grass you have to nearly tread on it to see it.
           Amy puts a tool left lying back on its outline or in the box. Jess borrows one off the board now and then and keeps it till you ask her for it on her wheel; if you don't, she leaves it on the bench in the end, not on its outline.
           The farm remembers where every tool is.`,
       tip: 'A job won\'t start? It names the tool it wants: in the field it has to be in the toolbox.',
+    },
+    {
+      q: 'Why is the toolbox shut on the workbench, and where are its tools?',
+      a: `On the bench the toolbox is for carrying: its own tools hang on the tool board over it, each on its own painted outline beside the board's, the spanners by size with their sizes on tape under them. Take one down
+          with <kbd>E</kbd> and hang it back with <kbd>E</kbd> at the board, as a board tool. Through a job by hand you began at the bench the box stays shut, and says so if you look at it. Pick it up when you go out and its
+          tools go into its trays with it; put it back on the bench and they hang up again. A tool in your hands, left lying or borrowed by Jess stays where it is. Out in the yard it opens on its trays by the vehicle, as ever.`,
+      tip: 'On the workbench the toolbox\'s tools hang on the board over it. Pick the box up and they go in it.',
     },
     {
       q: 'Why does the throttle still stick after I oiled the cable?',
