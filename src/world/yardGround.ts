@@ -102,42 +102,30 @@ export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layo
       const [qx, qz] = c.toPx(px, pz);
       ctx.fillStyle = 'rgba(205,203,196,0.45)';
       ctx.fillRect(qx, qz, w * s, w * s);
-      ctx.strokeStyle = 'rgba(40,38,35,0.55)';
-      ctx.lineWidth = Math.max(1, 0.04 * s);
-      ctx.strokeRect(qx, qz, w * s, w * s);
+      ctx.strokeStyle = 'rgba(40,38,35,0.25)'; // its saw-cut edge, faint here: the ground's paint is ten pixels a metre
     }
   }
-  // Tarred expansion joints: a dark core with a faint pale lip either side where the tar has squeezed out and dried.
-  const joints: number[][][] = [];
-  for (let x = Math.ceil(r.minX / BAY) * BAY; x < r.maxX; x += BAY) joints.push([[x, r.minZ], [x, r.maxZ]]);
-  for (let z = Math.ceil(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) joints.push([[r.minX, z], [r.maxX, z]]);
-  for (const [a, b] of joints) {
-    stroke(c, ctx, s, [a, b], 'rgba(190,188,180,0.35)', 0.16);
-    stroke(c, ctx, s, [a, b], 'rgba(28,26,24,0.62)', 0.045);
-  }
-  // Hairline cracks: short jagged runs from a joint, a few to a bay, by cell.
+  // The joints, the brushing and the hairline cracks are drawn sharp over this by the ground's shader from the concrete kit's bays (#1404), on the same 6 m lines.
+  // Oil: a few bays where something stood and dripped, a dark ragged stain soaked into the concrete, never a circle (#1404).
   for (let x = Math.floor(r.minX / BAY) * BAY; x < r.maxX; x += BAY) {
     for (let z = Math.floor(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) {
-      if (!c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
-      for (let k = 0; k < 3; k++) {
-        const h = hash(74 + k, x / BAY, z / BAY);
-        if (h > 0.45) continue;
-        let px = x + hash(77, x / BAY + k, z / BAY) * BAY;
-        let pz = z + hash(78, x / BAY, z / BAY + k) * BAY;
-        const pts = [[px, pz]];
-        const a = hash(79, x / BAY + k, z / BAY + k) * Math.PI * 2;
-        for (let i = 1; i < 6; i++) pts.push([(px += Math.cos(a + (hash(80 + i, x / BAY, z / BAY + k) - 0.5)) * 0.7), (pz += Math.sin(a + (hash(80 + i, x / BAY + k, z / BAY) - 0.5)) * 0.7)]);
-        stroke(c, ctx, s, pts, 'rgba(34,32,30,0.6)', 0.025);
+      if (hash(90, x / BAY, z / BAY) > 0.09 || !c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
+      const ox = x + 1 + hash(91, x / BAY, z / BAY) * (BAY - 2);
+      const oz = z + 1 + hash(92, x / BAY, z / BAY) * (BAY - 2);
+      for (let k = 0; k < 5; k++) {
+        const a = hash(93 + k, x / BAY, z / BAY) * Math.PI * 2;
+        const d = hash(98 + k, x / BAY, z / BAY) * 0.35;
+        const rr = 0.18 + hash(103 + k, x / BAY, z / BAY) * 0.3;
+        blob(c, ctx, s, ox + Math.cos(a) * d, oz + Math.sin(a) * d, rr, rr * (0.6 + hash(108 + k, x / BAY, z / BAY) * 0.4), 'rgba(24,22,20,0.42)');
       }
     }
   }
   if (!marks) return;
-  // The central drain: a shallow channel along the yard's middle falling to the gully by the barn, its grate a darker square.
+  // The central drain is its own dished gutter (yardGutter.ts, #1404): here only the damp either side of it, darkest round the gully where it all runs.
   if (marks.drain) {
     const d = marks.drain;
-    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(60,58,54,0.8)', 0.42);
-    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(22,21,20,0.85)', 0.16);
-    blob(c, ctx, s, d.x, d.z1, 1.2, 1.2, 'rgba(18,17,16,0.55)');
+    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(62,60,55,0.22)', 1.3);
+    blob(c, ctx, s, d.x, d.z1, 1.6, 1.4, 'rgba(30,29,27,0.4)');
   }
 }
 

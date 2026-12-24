@@ -129,7 +129,7 @@ describe('the kits by thing (#1414)', () => {
       globalThis.document = was;
     }
     expect(STONE_KINDS).toEqual(['rubble', 'dressed', 'old', 'new', 'slate', 'gritstone', 'pit', 'field']);
-    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding', 'shuttered']);
+    expect(CONCRETE_KINDS).toEqual(['floor', 'slab', 'poured', 'precast', 'scraped', 'panel', 'hardstanding', 'shuttered', 'bays']);
     expect(GALVANISED_KINDS).toEqual(['spangle', 'plain', 'bright', 'dull']);
   });
 });

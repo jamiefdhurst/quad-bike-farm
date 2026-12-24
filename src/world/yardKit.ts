@@ -14,6 +14,8 @@ import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { gutterParts, type GutterPart } from './yardGutter.ts';
 import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
@@ -285,6 +287,19 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     const { x, z } = P.gully;
     const y = restingHeight(ground, x, z, 0.4, 0.4);
     addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, y, z);
+  }
+  // The drain: a dished concrete gutter cast into the slab, falling north to the gully under the grate (yardGutter.ts, #1404). The ground isn't drawn over it.
+  if (k.drain) {
+    const geometry = ({ positions, uvs }: GutterPart): THREE.BufferGeometry => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v * 0.5), 2)); // the poured concrete's tile is 2 m
+      g.computeVertexNormals();
+      return g;
+    };
+    const parts = gutterParts(k.drain, ground);
+    b.add(paletteMaterial('concrete', { colour: 0xc4c1b8, wear: 0.6 }), geometry(parts.dish));
+    b.add(paletteMaterial('concrete', { colour: 0x6e6a62, wear: 1 }), geometry(parts.invert)); // the wet, silted line down its middle
   }
   const group = b.group();
   group.name = 'yardFurniture';

@@ -13,6 +13,9 @@ import { lowerUnderPit, type Pit } from '../workshop/pitShape.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.ts';
 
 import { context2d } from '../core/pageElement.ts';
+import { concreteTexture } from './kits/concrete.ts';
+import { streamFor } from './propStreams.ts';
+import { GUTTER_HALF } from './yardGutter.ts';
 import type * as R from '@dimforge/rapier3d';
 import type { Bounds, GroundParams, Tile } from './groundTiles.ts';
 import type { PaintJob } from './groundPaint.ts';
@@ -64,6 +67,8 @@ interface GroundShared {
   skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch;
   wear: { map: THREE.Texture, index: THREE.Texture, origin: THREE.Vector2, tile: number, dims: THREE.Vector2, atlas: number };
   roadMud: { map: THREE.Texture, origin: THREE.Vector2, size: THREE.Vector2 };
+  /** The yard's slab close to (#1404): its bays' light and shade over `rect`, and `cut`, the drain's gutter, where the ground is not drawn. */
+  yard: { map: THREE.Texture, rect: THREE.Vector4, cut: THREE.Vector4 };
 }
 
 /** What one ground material's painting covers, as uniforms it keeps. */
@@ -199,8 +204,19 @@ export function createTerrain(
   const qr = fields.quarry?.rect;
   const quarryRect = new THREE.Vector4(...(qr ? [qr.minX, qr.minZ, qr.maxX, qr.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)); // the pit's field, for its gravel grain
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
+  // The yard's slab close to (#1404): the concrete kit's bays, laid over its rectangle, and the drain's gutter cut out of the ground for its own mesh.
+  const slabRect = layout.farmstead?.slab;
+  const drain = layout.farmstead?.yard?.drain;
+  const yardMap = slabRect ? concreteTexture(streamFor('yardBays'), 'bays') : blank;
+  yardMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const yard = {
+    map: yardMap,
+    rect: new THREE.Vector4(...(slabRect ? [slabRect.minX, slabRect.minZ, slabRect.maxX, slabRect.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)),
+    cut: new THREE.Vector4(...(slabRect && drain ? [drain.x - GUTTER_HALF, Math.min(drain.z0, drain.z1), drain.x + GUTTER_HALF, Math.max(drain.z0, drain.z1)] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const)),
+  };
   const shared: GroundShared = {
     detailTex,
+    yard,
     quarryRect,
     pitHole,
     frost,
@@ -540,7 +556,7 @@ export function createTerrain(
  * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
 function addDetailLayer(
-  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch }: GroundShared,
+  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
   { origin, size, tarmacMap, tarmacOrigin, tarmacSize }: OwnUniforms,
 ): void {
   const scale = 0.45;
@@ -556,6 +572,9 @@ function addDetailLayer(
     shader.uniforms.wearAtlas = { value: wear.atlas };
     shader.uniforms.quarryRect = { value: quarryRect };
     shader.uniforms.pitHole = { value: pitHole };
+    shader.uniforms.yardMap = { value: yard.map };
+    shader.uniforms.yardRect = { value: yard.rect };
+    shader.uniforms.yardCut = { value: yard.cut };
     shader.uniforms.uFrost = frost;
     shader.uniforms.uSnow = snow;
     shader.uniforms.uRoadWet = roadWet;
@@ -583,7 +602,7 @@ function addDetailLayer(
       .replace('#include <common>', '#include <common>\nuniform vec2 groundOrigin;\nuniform vec2 groundSize;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWorldN = normalize(mat3(modelMatrix) * objectNormal);\nvMapUv = (vWorldXZ - groundOrigin) / groundSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -591,6 +610,16 @@ function addDetailLayer(
         float detail = texture2D(detailMap, vWorldXZ * ${scale.toFixed(3)}).r;
         float detail2 = texture2D(detailMap, vWorldXZ * ${(scale * 0.13).toFixed(3)}).r;
         diffuseColor.rgb *= mix(0.72, 1.28, detail) * mix(0.85, 1.15, detail2);
+        // The yard's slab close to (#1404): the drain's gutter is its own mesh, so the ground isn't drawn over it; the rest takes the bays' joints, brushing
+        // and cracks, 12 m at a time, each 12 m mirrored by a hash of its cell so it doesn't repeat (the joints fall on the same lines either way).
+        if (vWorldXZ.x > yardCut.x && vWorldXZ.x < yardCut.z && vWorldXZ.y > yardCut.y && vWorldXZ.y < yardCut.w) discard;
+        if (vWorldXZ.x > yardRect.x && vWorldXZ.x < yardRect.z && vWorldXZ.y > yardRect.y && vWorldXZ.y < yardRect.w) {
+          vec2 yardT = vWorldXZ / 12.0;
+          vec2 yardCell = floor(yardT);
+          vec2 yardFlip = step(0.5, fract(sin(vec2(dot(yardCell, vec2(12.9898, 78.233)), dot(yardCell, vec2(39.3468, 11.135)))) * 43758.5453));
+          vec2 yardUv = mix(fract(yardT), 1.0 - fract(yardT), yardFlip);
+          diffuseColor.rgb *= textureGrad(yardMap, yardUv, dFdx(yardT), dFdy(yardT)).r * 2.0;
+        }
         // The pit's gravel: the painted ground is about ten pixels a metre, so the walls would show their texels. Fine grit goes over it from the
         // detail map in all three planes (weighted by the face's lean), so a steep wall is as sharp as the floor and nothing stretches.
         float pitIn = step(quarryRect.x, vWorldXZ.x) * step(vWorldXZ.x, quarryRect.z) * step(quarryRect.y, vWorldXZ.y) * step(vWorldXZ.y, quarryRect.w);
