@@ -8,6 +8,12 @@ import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from
 export const FIELD_KINDS = ['grass', 'arable', 'hay', 'ley', 'wood', 'pasture', 'rough', 'yard', 'lane'];
 /** What stands along a boundary. A `none` one is a line you can cross anywhere (two fields that run into each other). */
 export const BOUNDARY_KINDS = ['hedge', 'wall', 'fence', 'rail', 'none'];
+/**
+ * The kinds a builder stands along a line today, which the map draws (#1448): the hedges (props.ts `buildHedges`), Home Ground's rails
+ * (farmsteadProps.ts) and the pit's post and wire (quarryProps.ts). A wall joins them when #696 builds the farm's drystone walls; until then a
+ * line of kind 'wall' is on neither the ground nor the map.
+ */
+export const STANDING_KINDS = ['hedge', 'rail', 'fence'];
 
 /** A point on the plan, [x, z]. */
 export type PlanPoint = readonly number[];
@@ -15,8 +21,8 @@ export type PlanPoint = readonly number[];
 /** A straight line: its two ends, its length and the unit direction it runs (polygons.js). */
 export interface Edge { x1: number; z1: number; x2: number; z2: number; length: number; dx: number; dz: number }
 
-/** A gap in a boundary, `half` m either side of `at` metres along it, and whatever else says what is in it (`gate`, `shut`, `id`). */
-export interface Gap { at: number; half: number; id?: string; shut?: boolean; climb?: boolean; [k: string]: unknown }
+/** A gap in a boundary, `half` m either side of `at` metres along it, and whatever else says what is in it (`gate`, `shut`, `id`, `tied`). */
+export interface Gap { at: number; half: number; id?: string; shut?: boolean; climb?: boolean; tied?: boolean; [k: string]: unknown }
 
 /** A boundary's own things beyond its line: a taller `height`, a `coarse` hedge and the like. */
 export type BoundaryExtra = Record<string, unknown>;
@@ -159,4 +165,26 @@ export function fieldPlan(layout: PlanLayout): FieldPlan {
   for (const b of boundaries) for (const g of b.gaps) if (g.id) gates[g.id] = g;
   const wander: Record<string, PlanPoint[]> = Object.fromEntries(Object.entries(layout.wander ?? {}).map(([k, pts]) => [k, clockwise(pts)]));
   return { fields, boundaries, gateways, gates, wander };
+}
+
+/** Where a field gate tied open stands (#1448): its gap's middle, the line's turn and the way it swings back, into the field where stock graze. */
+export interface TiedGateSpot { id: string; x: number; z: number; yaw: number; width: number; dir: number; gap: Gap }
+
+/**
+ * The field gates the plan hangs tied open (`tied` on a gateway, layout.ts `stockGates`): one in each such gateway, across its gap, swung back
+ * into `stock`'s side (the first of the two fields that is one, else field `a`). `yaw` turns a gate built along x to lie along the line; `dir` is
+ * 1 to swing it towards the gate's own -z, -1 towards +z (props.ts `buildFiveBarGate`).
+ */
+export function tiedGateSpots(gateways: readonly Gateway[], stock: readonly string[]): TiedGateSpot[] {
+  const out: TiedGateSpot[] = [];
+  for (const w of gateways) {
+    const g = w.gap;
+    if (!g?.tied || !g.id) continue;
+    const { edge, at } = w.via;
+    const mid = pointAlong(edge, at);
+    const into = stock.includes(w.a) || !stock.includes(w.b) ? w.pa : w.pb;
+    const plusZ = (into.x - mid.x) * -edge.dz + (into.z - mid.z) * edge.dx > 0; // the gate's own +z is (-dz, dx) on the plan
+    out.push({ id: g.id, x: mid.x, z: mid.z, yaw: Math.atan2(-edge.dz, edge.dx), width: 2 * g.half - 0.2, dir: plusZ ? -1 : 1, gap: g });
+  }
+  return out;
 }
