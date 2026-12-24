@@ -634,9 +634,11 @@ export class HandJobHost {
     return !this.off[key] || back;
   }
 
-  /** What looking at part `key` says, with what is in your hands. */
+  /** What looking at part `key` says, with what is in your hands; nothing with no job on. */
   prompt(key: string): ItemPrompt {
-    const hand = this.handNow;
+    // The job can end inside the hold on the part (its last step held past its window), and the HUD asks the same part that frame (#2202).
+    const hand = this.hand;
+    if (!hand) return null;
     const part = needs(hand.parts[key], `the ${key}`);
     // A part this job doesn't touch: it is named, and nothing is offered (#222). Without the guide, only its name.
     if (!hand.uses(key)) return { info: this.guiding ? `The ${part.name}: not part of this job` : `The ${part.name}`, keys: [] };
