@@ -65,10 +65,6 @@ export function gatePosts<G extends { x: number, z: number, along?: string }>(ga
 }
 
 /**
- * Each post of the yard's gates with the leaf hung on it tied back open (#1419, props.ts `buildYardLeaves`): hinged at (x, z) on the post's face
- * towards the gateway and tied back into the yard as `yardTieBack` says (the rail's +x side, a hedge's `inward` side), `length` m along its local x turned `yaw`.
- */
-/**
  * How each yard gate's leaves are tied back open (#1419): `angle` from shut (pointing along the line to the gateway's middle) towards the yard, and
  * `out` m its hinges sit off the line towards the yard. Home Ground's rail stands at the top of the yard's 1 in 5 bank, which falls half a metre over a
  * leaf's length, so its leaves go back 135° beside the rail rather than square out over the bank, hung at the post face's yard-side edge to clear the
@@ -78,6 +74,10 @@ export function yardTieBack(gate: { along?: string }): { angle: number; out: num
   return gate.along === 'z' ? { angle: Math.PI * 0.75, out: YARD_POST.w / 2 - 0.02 } : { angle: Math.PI / 2 - 0.05, out: 0 };
 }
 
+/**
+ * Each post of the yard's gates with the leaf hung on it tied back open (#1419, props.ts `buildYardLeaves`): hinged at (x, z) on the post's face
+ * towards the gateway and tied back into the yard as `yardTieBack` says (the rail's +x side, a hedge's `inward` side), `length` m along its local x turned `yaw`.
+ */
 export function yardExits<G extends Spot & { along?: string; inward: number }>(gates: readonly G[]): Array<{ x: number; z: number; side: number; gate: G; leaf: Spot & { yaw: number; length: number } }> {
   return gatePosts(gates).map(({ x, z, side, gate }) => {
     const alongZ = gate.along === 'z';
