@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { TyreSet, dealTyres, newTyres, BRANDS, WHEEL_NAMES, DEFAULT_TYRE_PARAMS as P } from '../src/vehicle/tyres.ts';
 import { DEFAULT_TUNE_PARAMS as T } from '../src/vehicle/tuneUp.ts';
 import { describeVehicle } from '../src/debug/startReport.ts';
-import { createRandom } from '../src/core/random.ts';
+import { createRandom, stream } from '../src/core/random.ts';
 import { byId } from './helpers/newAndUsed.js';
+import { Faults, applyTyreFaults } from '../src/vehicle/faults.ts';
 
 const many = (n, f) => Array.from({ length: n }, (_, i) => f(createRandom(i + 1)));
 const fresh = (set = newTyres(T.stockPsi)) => new TyreSet(set, P, T);
@@ -252,6 +253,26 @@ describe('each kind\'s own pressures (#2183)', () => {
     expect(fitted(byId.hartley).click).toBe(2);
     expect(fitted(byId.clipper).click).toBe(1);
     expect(fitted(byId.farm300).click).toBe(T.psiStep);
+  });
+
+  it('scales the least and most, the plug\'s pump and a slow leak to another kind\'s own stock', () => {
+    const quad = fitted(byId.farm300);
+    const car = fitted(byId.tor);
+    quad.level(9);
+    car.level(9);
+    expect(quad.psi).toEqual([P.maxPsi, P.maxPsi, P.maxPsi, P.maxPsi]);
+    expect(car.psi).toEqual([P.maxPsi * 7, P.maxPsi * 7, P.maxPsi * 7.5, P.maxPsi * 7.5]); // 49 and 52.5: as far over its own as a quad's 7
+    quad.psi = [0, 0, 0, 0];
+    car.psi = [0, 0, 0, 0];
+    expect([quad.topUp(0), car.topUp(0), car.topUp(3)]).toEqual([P.plugPsi, P.plugPsi * 7, P.plugPsi * 7.5]); // the plug's little pump: 21 and 22.5
+    expect([quad.pump(1, -10), car.pump(1, -50)]).toEqual([P.ventMinPsi, P.ventMinPsi * 7]); // let right down at the valve
+    const f = new Faults(undefined, stream(1, 'test'));
+    f.begin('tyreLeak');
+    f.levels.tyreLeak = 1;
+    const leaky = [fitted(byId.farm300), fitted(byId.tor)];
+    for (let n = 0; n < 600; n++) for (const t of leaky) applyTyreFaults(t, f, 1);
+    for (const i of [0, 3]) expect(leaky[1].psi[i] / leaky[1].stockOf(i), `car wheel ${i}`).toBeCloseTo(leaky[0].psi[i] / 4, 10);
+    expect(leaky[0].psi[0]).toBeLessThan(4); // it did leak
   });
 
   it('pumps a car\'s tyre from a quarter down to stock in the strokes a quad\'s takes', () => {

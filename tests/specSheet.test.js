@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
+import { TYRE_PSI, QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../src/vehicle/quadSpecs.ts';
 import { VEHICLE_BOOKS, bookChapters } from '../src/workshop/manual.ts';
 import { againstBand, pressureSaid, settingOn, specRows } from '../src/workshop/specSheet.ts';
 import { DEFAULT_ENGINE_PARAMS } from '../src/engine/engineParams.ts';
@@ -114,6 +114,14 @@ describe('the specifications page against the game', () => {
 // Each kind of vehicle runs its own pressures (#2183): a car's page reads 28 psi front and 30 rear, and nothing sets a tyre to stock outside it.
 describe('each kind\'s own tyre pressures (#2183)', () => {
   const tyresRow = (spec) => specRows(spec, { springs: false }).find((r) => r.key === 'tyres');
+
+  it('gives every vehicle the pressures of its kind in the book, and a quad none of its own but the toolbox\'s', () => {
+    for (const c of chapters) {
+      const spec = SPECS.find((s) => s.id === c.id);
+      const kind = VEHICLE_BOOKS[c.id].kind;
+      expect(spec.tyrePsi ?? null, c.id).toEqual(kind === 'quad' ? null : TYRE_PSI[kind]);
+    }
+  });
 
   it('a car\'s page reads 28 psi front and 30 rear, with their bar and a click either way', () => {
     for (const spec of [TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC]) {
