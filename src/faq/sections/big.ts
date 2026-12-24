@@ -318,6 +318,11 @@ export const BIG = {
       tip: 'The tractor\'s bale spike: ] and [ raise and lower it, then reverse into a standing silage bale.',
     },
     {
+      q: 'Is the bale spike in the stackyard the one on the tractor?',
+      a: `It is a spare of the same one: the same red carriage, rusty plate and spike, drawn by the same builder as the tractor's, parked on a stand of two legs and a foot
+          as a tool stands once it is off a tractor. It is only to look at: the spike you use is the one on the tractor's back.`,
+    },
+    {
       q: 'How do I do the silage job?',
       a: `When it's on the chalkboard, spike three of the wrapped silage bales beside the barn one at a time and leave them on the floor of the Dutch barn's open bay, out east
           (the bay with no bale stack in it). The job ticks off once the third is down.`,
