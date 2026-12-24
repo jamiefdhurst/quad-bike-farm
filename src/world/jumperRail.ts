@@ -119,8 +119,8 @@ export function hangingJumperRings(J: Hanging = HANGING_JUMPER, around = 28): Sh
     const ring: ShadedPoint[] = [];
     for (let i = 0; i < around; i++) {
       const ang = (i / around) * Math.PI * 2;
-      const fold = 1 + 0.035 * v * Math.sin(5 * ang + 2.3) + 0.02 * v * Math.sin(9 * ang + 0.7);
-      const [x, z] = loop(width * fold, depth * (1 + 0.3 * (fold - 1)), ang); // the folds hang across it, hardly in its depth
+      const fold = 1 + 0.055 * v * Math.sin(5 * ang + 2.3) + 0.03 * v * Math.sin(9 * ang + 0.7);
+      const [x, z] = loop(width * fold, depth * (1 + 0.5 * (fold - 1)), ang); // the folds hang across it and a little into its depth
       // The top of the body follows the shoulders; below that it hangs straight.
       const top = shoulderAt(x) - 0.01;
       const y = top + (J.shoulderY - J.slope - J.length - top) * v;
@@ -232,7 +232,7 @@ function hangingJumper(color: THREE.ColorRepresentation, cloth: GarmentCloth, co
   knit.castShadow = true;
   knit.receiveShadow = true;
   g.add(knit);
-  g.add(new THREE.Mesh(inside, cloth('cord', COAT_COLLAR_COLOUR))); // the dark inside of the hem and cuffs, in the collar's cord as it is never seen lit
+  g.add(new THREE.Mesh(inside, knit.material)); // the inside of the hem and cuffs, in the garment's own cloth
   if (coat) {
     // The corduroy collar, turned down round the neck.
     const collar = new THREE.Mesh(new THREE.CylinderGeometry(J.neckX + 0.012, J.neckX + 0.03, 0.045, 20, 1, true), cloth('cord', COAT_COLLAR_COLOUR));

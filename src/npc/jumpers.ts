@@ -302,7 +302,7 @@ export class Jumpers {
  */
 export function garmentCloth(kind: 'knit' | 'wax' | 'cord', colour: THREE.ColorRepresentation): THREE.Material {
   const key = `${kind} ${String(colour)}`;
-  const made = cloths.get(key) ?? (kind === 'cord' ? doubleSided(trimMaterial('carpet', colour)) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.22 }) : trimMaterial('knit', colour, { roughness: 1 })));
+  const made = cloths.get(key) ?? (kind === 'cord' ? doubleSided(trimMaterial('carpet', colour)) : (kind === 'wax' ? trimMaterial('wax', colour, { roughness: 0.55 }) : trimMaterial('knit', colour, { roughness: 1 })));
   cloths.set(key, made);
   return made;
 }

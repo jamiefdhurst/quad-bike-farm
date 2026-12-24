@@ -147,7 +147,9 @@ function buildRag(): THREE.Mesh {
     pos.setY(i, 0.0015 + fold + heap + edge);
   }
   geo.computeVertexNormals();
-  const rag = new THREE.Mesh(geo, trimMaterial('cloth', '#3d3f3c', { roughness: 1 }));
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.25, uv.getY(i) * 0.2); // the weave a coarse tea-towel check
+  const rag = new THREE.Mesh(geo, trimMaterial('cloth', '#77756a', { roughness: 1 })); // oily grey
   rag.name = 'rag';
   rag.castShadow = rag.receiveShadow = true;
   return rag;

@@ -19,7 +19,7 @@ export const TRIM_KINDS: Record<string, TrimKind> = {
   headlining: { size: 128, repeat: 10, holes: 8, bump: 0.001 }, // perforated
   doorCard: { size: 128, repeat: 2, ribs: 6, grain: 0.06, bump: 0.002 }, // pressed horizontal ribs in vinyl
   plastic: { size: 128, repeat: 6, grain: 0.05, bump: 0.001 }, // dash and console plastic: a leathery grain
-  knit: { size: 128, repeat: 3, stitches: 8, grain: 0.05, bump: 0.008 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
+  knit: { size: 128, repeat: 2, stitches: 8, grain: 0.05, bump: 0.008 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
   wax: { size: 128, repeat: 1, creases: 14, grain: 0.03, bump: 0.006 }, // waxed cotton: mottled, creased down where it hangs (#1411)
 };
 
@@ -70,8 +70,8 @@ function creaseField(n: number, count: number, rand: () => number): Float32Array
         const side = py * dx - px * dy;
         const d = Math.abs(side) / w;
         const fade = Math.sin((Math.PI * along) / len);
-        if (d < 1) out[y * n + x] += 0.22 * fade * (1 - d * d);
-        else if (side > 0 && d < 2.6) out[y * n + x] -= 0.14 * fade * (1 - (d - 1) / 1.6);
+        if (d < 1) out[y * n + x] += 0.12 * fade * (1 - d * d);
+        else if (side > 0 && d < 2.6) out[y * n + x] -= 0.1 * fade * (1 - (d - 1) / 1.6);
       }
     }
   }

@@ -1098,14 +1098,10 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
     parts.add(metal, tinted(place(slab(jaw, jawT, (handleT - jawT) / 2)), CLAMP_COPPER));
     // The fold along the jaw's back, where the plate is turned over: a raised rib, darker.
     if (!small) parts.add(metal, tinted(place(new THREE.BoxGeometry(0.004 * k, 0.003 * k, 0.056 * k).translate(s * 0.0118 * k, (handleT + jawT) / 2 + 0.0012 * k, -0.042 * k)), CLAMP_FOLD));
-    // The handle: a moulded sleeve flaring out behind the pivot to a rounded end, with a ridge along it for the thumb.
-    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.024, 0.05], [s * 0.022, 0.075], [s * 0.014, 0.075], [s * 0.008, 0.02]], handleT, 0)));
-    const ridge = new THREE.BoxGeometry(0.004 * k, handleT * 0.5, 0.05 * k);
-    ridge.rotateY(-s * 0.16);
-    ridge.translate(s * 0.02 * k, handleT * 0.5, 0.035 * k);
-    parts.add(handle, place(ridge));
+    // The handle: a plain moulded lever behind the pivot, easing out a little to its rounded end.
+    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.016, 0.03], [s * 0.017, 0.068], [s * 0.014, 0.076], [s * 0.008, 0.076], [s * 0.005, 0.03]], handleT, 0)));
     // The spring's leg, from the coil back along the handle, pressing it out.
-    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.004 * k, pivotZ), new THREE.Vector3(s * 0.014 * k, handleT + 0.0012 * k, 0.03 * k), 0.0018 * k, small ? 3 : 5)), CLAMP_STEEL));
+    parts.add(metal, tinted(place(rod(new THREE.Vector3(s * 0.0075 * k, springY + 0.002 * k, pivotZ), new THREE.Vector3(s * 0.011 * k, handleT + 0.0012 * k, 0.03 * k), 0.0016 * k, small ? 3 : 5)), CLAMP_STEEL));
   }
   // The pin through both halves, riveted over at its top, and the spring coiled round it three turns.
   parts.add(metal, tinted(new THREE.CylinderGeometry(0.0032 * k, 0.0032 * k, handleT + 0.012 * k, 6).translate(0, (handleT + 0.012 * k) / 2 - 0.0005, pivotZ).applyMatrix4(base), CLAMP_STEEL));
@@ -1113,9 +1109,9 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
   const coil: THREE.Vector3[] = [];
   for (let i = 0; i <= 36; i++) {
     const a = (i / 36) * 3 * Math.PI * 2;
-    coil.push(new THREE.Vector3(0.0085 * k * Math.cos(a), springY + 0.01 * k * (i / 36), pivotZ + 0.0085 * k * Math.sin(a)));
+    coil.push(new THREE.Vector3(0.0085 * k * Math.cos(a), springY + 0.017 * k * (i / 36), pivotZ + 0.0085 * k * Math.sin(a)));
   }
-  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 36, 0.002 * k, 3).applyMatrix4(base), CLAMP_STEEL));
+  parts.add(metal, tinted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil), small ? 14 : 42, 0.0016 * k, small ? 3 : 4).applyMatrix4(base), CLAMP_STEEL));
   return parts;
 }
 

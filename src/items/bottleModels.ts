@@ -138,7 +138,7 @@ export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THRE
     if (i > 0) {
       const a = (i - 1) * 3;
       const b = i * 3;
-      index.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
+      index.push(a, a + 1, b, a + 1, b + 1, b, a + 1, a + 2, b + 1, a + 2, b + 2, b + 1); // wound to face out along the normals
     }
   });
   const geo = new THREE.BufferGeometry();
