@@ -137,7 +137,6 @@ function hardcoreStrips(road: StoneTrack, heights: BuildContext['heights'], mate
   return meshes;
 }
 
-/** Lays the hardcore and its loose stones along every stone track painted into the ground. */
 /** A pothole's water, with a material of its own as a puddle's disc has (props.ts `buildPuddles`), so it freezes on its own (puddleIceView.ts). */
 export type PotholeWater = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 
@@ -186,6 +185,7 @@ export function potholeWater(h: { x: number, z: number, r: number, tilt: number 
   return mesh;
 }
 
+/** Lays the hardcore and its loose stones along every stone track painted into the ground. */
 export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance' | 'layout' | 'fields'>): { group: THREE.Group, water: PotholeWater[], potholes: Pothole[] } {
   const group = new THREE.Group();
   group.name = 'hardcoreTracks';
@@ -212,7 +212,9 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   let lumps = 0;
   for (const road of tracks) {
     for (const m of hardcoreStrips(road, c.heights, material, offSlab(road, c.layout.farmstead?.slab))) group.add(m);
+    const slab = c.layout.farmstead?.slab;
     for (const st of hardcoreStones(road, c.random)) {
+      if (slab && st.x > slab.minX && st.x < slab.maxX && st.z > slab.minZ && st.z < slab.maxZ) continue; // none on the yard's concrete, before the track begins
       const r = st.size / 2;
       const lump = st.size >= 0.15;
       const set = sets[lump ? 1 + (lumps++ % 2) : 0];

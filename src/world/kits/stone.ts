@@ -552,13 +552,6 @@ function hardcore(random: () => number): Texture {
 export const HARDCORE_SNOW = { value: 0 };
 
 /**
- * The hardcore laid over the stone track's own ground (#1447): the ground keeps its paint, its light, its puddles, mud, frost and snow, and this
- * brings it up or down by how much lighter or darker each texel of the hardcore is than the texture's mean (its smallest mipmap), so the track
- * is as sharp from the seat as the texture. It is the old two-times-modulate detail layer: it draws `2 x texel x ground`, a mid-grey texel
- * leaving the ground as it was, so it gives no light of its own and needs none. It fades to nothing by `far` metres, where the ground's
- * paint is sharp enough, and at the strip's sides into the verge.
- */
-/**
  * The water standing in a stone track's pothole (#1447): the farm's puddle water (props.ts `buildPuddles`), brown and glossy so it takes the sky,
  * one for each pothole so the ice on one can crack while the next is sound (puddleIceView.ts).
  */
@@ -566,6 +559,13 @@ export function potholeWaterMaterial(): MeshStandardMaterial {
   return new MeshStandardMaterial({ color: 0x4a4236, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.88 });
 }
 
+/**
+ * The hardcore laid over the stone track's own ground (#1447): the ground keeps its paint, its light, its puddles, mud, frost and snow, and this
+ * brings it up or down by how much lighter or darker each texel of the hardcore is than the texture's mean (its smallest mipmap), so the track
+ * is as sharp from the seat as the texture. It is the old two-times-modulate detail layer: it draws `2 x texel x ground`, a mid-grey texel
+ * leaving the ground as it was, so it gives no light of its own and needs none. It fades to nothing by `far` metres, where the ground's
+ * paint is sharp enough, and at the strip's sides into the verge.
+ */
 export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?: number, far?: number } = {}): ShaderMaterial {
   return new ShaderMaterial({
     name: 'hardcore',

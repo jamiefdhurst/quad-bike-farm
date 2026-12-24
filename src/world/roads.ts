@@ -924,7 +924,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
 
 /**
  * Where `road` runs off the yard's concrete `slab` at either end (#1447), as distances along it: [0, its length] where neither end starts on it.
- * The earth trodden onto a stone track, and its hardcore coming in, start here rather than under the concrete.
+ * A stone track's hardcore comes in from here rather than under the concrete.
  */
 export function offSlab(road: Pick<Road, 'samples' | 'length'>, slab?: { minX: number, minZ: number, maxX: number, maxZ: number } | null): [number, number] {
   const S = road.samples;
