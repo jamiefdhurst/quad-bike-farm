@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-55 kit modules, 259 pieces.
+55 kit modules, 260 pieces.
 
 ## Kits by thing
 
@@ -227,12 +227,13 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 4 |
 | `drumPaintMaterial` | An old oil drum's side: a made-up maker's colour faded by the sun, the ghost of its label, rust from the foot | colour, labelU |  |  | 1 | 64 | 1 | 1 |
 | `footRingMaterial` | The dark ring of old oil on the floor round a drum's foot, see-through round it | nothing |  |  | 1 | 2 | 1 | 1 |
-| `ragMaterial` | A workshop rag's cotton, grey-brown with use, blotted with oil and frayed at its hem, two-sided | nothing |  |  | 1 | 2 | 1 | 1 |
+| `ragMaterial` | A workshop rag's cotton, grey-brown with use, broad soft oil stains, rounded corners cut out, two-sided | nothing |  |  | 1 | 2 | 1 | 1 |
+| `oilDribbleMaterial` | Old oil run straight down a side, glossy and see-through, beaded along each ridge it met | pools |  |  | 1 | 2 | 1 | 1 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
 | `gardenHoseMaterial` | A green garden hose, ribbed, with a yellow maker's stripe along it, for a tube whose u runs along it | nothing |  |  | 1 | 640 | 1 | 2 |
 | `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 2 | 712 | 2 | 3 |
-| `wetOilMaterial` | Oil run down a side: dark amber, wet and glossy, a little see-through | nothing |  |  | 1 | 288 | 1 | 3 |
-| `oilRunGeometry` | A run of oil down a surface: a flat wet bead along a path, narrowing to its end, for wetOilMaterial | path of [point, normal], wide, narrow |  |  | 1 | 20 | 1 | 3 |
+| `wetOilMaterial` | Oil run down a side: dark amber, wet and glossy, a little see-through | nothing |  |  | 1 | 288 | 1 | 2 |
+| `oilRunGeometry` | A run of oil down a surface: a flat wet bead along a path, narrowing to its end, for wetOilMaterial | path of [point, normal], wide, narrow |  |  | 1 | 20 | 1 | 2 |
 | `brassMaterial` | Brass fittings, tarnished and worn bright where they are handled | nothing |  |  | 1 | 288 | 1 | 3 |
 | `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 4 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |

@@ -1104,51 +1104,134 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
 }
 
 /**
- * A workshop rag (#2190): a pale grey cotton gone grey-brown with use, its weave showing, smeared and blotted with black oil and frayed
- * threads at its hem (the canvas's foot). Two-sided, for a cloth hung over something. Shared.
+ * A workshop rag (#2190): a cut of old cotton sheet gone grey-brown with use, its weave showing, with a few broad soft stains of black oil
+ * soaked into it (darkest at their middles, feathering out through the weave, never a hard stroke), dirtier towards the hem (the canvas's
+ * foot), which hangs nearest the oil. Its outline is cut out of the canvas: corners rounded off and a hem that sags a little and is softly
+ * frayed, so a plain sheet of triangles reads as cloth. Two-sided, for a cloth hung over something. Shared.
  */
 export function ragMaterial(): THREE.MeshStandardMaterial {
   return sharedOn('rag', () => drawn('rag', 256, (ctx, w, h, random) => {
-    ctx.fillStyle = '#9c968a';
-    ctx.fillRect(0, 0, w, h);
+    ctx.clearRect(0, 0, w, h);
+    // The cloth's outline: rounded corners, the hem's line sagging and wandering gently, frayed in short soft threads.
+    const corner = w * 0.16;
+    const hemAt = (x: number): number => h - 10 - 5 * Math.sin((x / w) * Math.PI) + 2.5 * Math.sin((x / w) * 11 + 1.7);
+    ctx.beginPath();
+    ctx.moveTo(corner, 2);
+    ctx.lineTo(w - corner, 2);
+    ctx.quadraticCurveTo(w - 2, 2, w - 2, corner);
+    ctx.lineTo(w - 2, hemAt(w) - corner);
+    ctx.quadraticCurveTo(w - 2, hemAt(w - 2), w - corner, hemAt(w - corner));
+    for (let x = w - corner; x > corner; x -= 4) ctx.lineTo(x, hemAt(x));
+    ctx.quadraticCurveTo(2, hemAt(2), 2, hemAt(0) - corner);
+    ctx.lineTo(2, corner);
+    ctx.quadraticCurveTo(2, 2, corner, 2);
+    ctx.closePath();
+    ctx.fillStyle = '#a29b8e';
+    ctx.fill();
+    ctx.save();
+    ctx.clip(); // everything else is drawn inside the cloth
     for (let x = 0; x < w; x += 3) { // the weave, both ways
-      ctx.fillStyle = `rgba(60,56,50,${0.08 + random() * 0.08})`;
+      ctx.fillStyle = `rgba(60,56,50,${0.07 + random() * 0.07})`;
       ctx.fillRect(x, 0, 1, h);
     }
     for (let y = 0; y < h; y += 3) {
-      ctx.fillStyle = `rgba(240,236,226,${0.05 + random() * 0.06})`;
+      ctx.fillStyle = `rgba(240,236,226,${0.05 + random() * 0.05})`;
       ctx.fillRect(0, y, w, 1);
     }
-    const grime = ctx.createLinearGradient(0, 0, 0, h); // dirtier towards the hem, which hangs in the oil
-    grime.addColorStop(0, 'rgba(40,32,22,0)');
-    grime.addColorStop(1, 'rgba(40,32,22,0.5)');
+    const grime = ctx.createLinearGradient(0, 0, 0, h); // dirtier towards the hem
+    grime.addColorStop(0, 'rgba(46,38,26,0.05)');
+    grime.addColorStop(1, 'rgba(46,38,26,0.42)');
     ctx.fillStyle = grime;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 3; i++) { // wipes: a hand dragged across it, each a streak of dabs fading along the way it went
-      let x = random() * w;
-      let y = h * (0.15 + random() * 0.7);
-      const a = random() * Math.PI;
-      const len = 60 + random() * 90;
-      for (let t = 0; t < len; t += 3) {
-        const fade = 1 - t / len;
-        const r = (5 + random() * 9) * (0.5 + fade * 0.6);
-        ctx.fillStyle = `rgba(22,16,10,${0.1 + 0.25 * fade * random()})`;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * 1.6, r * 0.7, a + (random() - 0.5) * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        x += Math.cos(a) * 3 + (random() - 0.5) * 2;
-        y += Math.sin(a) * 3 + (random() - 0.5) * 2;
+    // Three broad stains where oil soaked in: each a cluster of soft blots round a middle, darkest there and feathering out, a paler tide-line
+    // of thinner oil just outside it, as oil wicks through cotton.
+    for (const [sx, sy, size] of [[0.3, 0.62, 0.22], [0.72, 0.4, 0.16], [0.55, 0.85, 0.13]]) {
+      const cx = sx * w;
+      const cy = sy * h;
+      const reach = size * w;
+      const tide = ctx.createRadialGradient(cx, cy, reach * 0.7, cx, cy, reach * 1.35);
+      tide.addColorStop(0, 'rgba(92,70,40,0.18)');
+      tide.addColorStop(1, 'rgba(92,70,40,0)');
+      ctx.fillStyle = tide;
+      ctx.fillRect(cx - reach * 1.4, cy - reach * 1.4, reach * 2.8, reach * 2.8);
+      for (let i = 0; i < 22; i++) {
+        const a = random() * Math.PI * 2;
+        const d = random() ** 1.5 * reach * 0.6;
+        const x = cx + Math.cos(a) * d;
+        const y = cy + Math.sin(a) * d * 0.8;
+        const r = reach * (0.25 + random() * 0.35);
+        const blot = ctx.createRadialGradient(x, y, 0, x, y, r);
+        blot.addColorStop(0, `rgba(26,19,12,${0.16 + random() * 0.12})`);
+        blot.addColorStop(0.6, 'rgba(34,25,15,0.08)');
+        blot.addColorStop(1, 'rgba(34,25,15,0)');
+        ctx.fillStyle = blot;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
     }
-    for (let i = 0; i < 400; i++) { // and fine grime, lodged more in its lower half
-      ctx.fillStyle = `rgba(30,24,16,${0.08 + random() * 0.15})`;
-      ctx.fillRect(random() * w, h * random() ** 0.6, 1 + random() * 2, 1 + random() * 2);
+    for (let i = 0; i < 300; i++) { // fine grime caught in the weave, more in its lower half
+      ctx.fillStyle = `rgba(30,24,16,${0.06 + random() * 0.12})`;
+      ctx.fillRect(random() * w, h * random() ** 0.6, 1 + random() * 1.5, 1 + random() * 1.5);
     }
-    for (let i = 0; i < 70; i++) { // frayed threads at the hem
-      ctx.fillStyle = `rgba(70,64,56,${0.3 + random() * 0.4})`;
-      ctx.fillRect(random() * w, h - random() * 10, 1, 3 + random() * 8);
+    ctx.restore();
+    for (let x = corner * 0.7; x < w - corner * 0.7; x += 2 + random() * 3) { // short frayed threads off the hem, the cloth's own colour
+      ctx.fillStyle = `rgba(110,102,90,${0.6 + random() * 0.4})`;
+      ctx.fillRect(x, hemAt(x) - 1, 1, 2 + random() * 4);
     }
-  }), '#8a8476', { roughness: 0.95, side: THREE.DoubleSide });
+  }), '#8a8476', { roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5 });
+}
+
+/**
+ * Old engine oil run down a painted side (#2190), for a patch of it whose u goes across the run and whose v runs from the foot (0) to just
+ * under the rim (1), with `pools` the v of each place the run met a ridge and beaded along it: one tongue of oil straight down under its own
+ * weight from where it came over the rim, widest there (about 40 per cent of the patch) and thinning to a sixth of it, see-through amber at
+ * its edges and near black down its middle, a short second tongue split off at the first bead, and a drop where each stops. Wet and glossy,
+ * see-through elsewhere, laid a millimetre off the side. Shared for each set of pools.
+ */
+export function oilDribbleMaterial(pools: readonly number[] = [0.33, 0.69]): THREE.MeshStandardMaterial {
+  const key = `dribble ${pools.map((p) => p.toFixed(3)).join(' ')}`;
+  return sharedOn(key, () => drawn(key, 128, (ctx, w, h, random) => {
+    ctx.clearRect(0, 0, w, h);
+    const rowOf = (v: number): number => (1 - v) * h; // the canvas's top is the patch's top
+    const poolRows = pools.map(rowOf);
+    /** One row of a tongue at canvas `y`: `half` wide either side of `x`, darkest down its middle, amber and fading over its outer third. */
+    const row = (x: number, y: number, half: number, dark: number): void => {
+      const g = ctx.createLinearGradient(x - half, 0, x + half, 0);
+      g.addColorStop(0, 'rgba(96,60,20,0)');
+      g.addColorStop(0.3, `rgba(70,42,14,${0.5 * dark})`);
+      g.addColorStop(0.5, `rgba(24,14,6,${0.8 * dark})`);
+      g.addColorStop(0.7, `rgba(70,42,14,${0.5 * dark})`);
+      g.addColorStop(1, 'rgba(96,60,20,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - half, y, half * 2, 1.5);
+    };
+    /** A tongue from canvas row `from` to `to`, `wide` to `narrow` across (as fractions of the patch), beading at each pool it passes. */
+    const tongue = (x0: number, from: number, to: number, wide: number, narrow: number): void => {
+      for (let y = from; y < to; y++) {
+        const t = (y - from) / (to - from);
+        const bead = poolRows.reduce((s, p) => s + Math.exp(-(((y - p) / 5) ** 2)), 0); // where it sat on a hoop's top and spread along it
+        const half = (w / 2) * (wide + (narrow - wide) * t ** 0.7) * (1 + 0.9 * bead) * (1 + 0.04 * Math.sin(y * 0.21));
+        row(x0 + 0.6 * Math.sin(y * 0.05), y, half, Math.min(1, 0.85 + 0.25 * bead));
+      }
+      const drop = (w / 2) * narrow * 1.5; // the drop where it stopped, rounded
+      const g = ctx.createRadialGradient(x0, to, 0, x0, to, drop);
+      g.addColorStop(0, 'rgba(20,12,5,0.85)');
+      g.addColorStop(0.6, 'rgba(60,36,12,0.5)');
+      g.addColorStop(1, 'rgba(96,60,20,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x0, to, drop, drop * 1.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const x0 = w * (0.46 + (random() - 0.5) * 0.04);
+    const over = ctx.createRadialGradient(x0, 0, 0, x0, 0, w * 0.32); // where it came over the rim: a wider, thinner smear under the edge
+    over.addColorStop(0, 'rgba(30,18,8,0.6)');
+    over.addColorStop(1, 'rgba(96,60,20,0)');
+    ctx.fillStyle = over;
+    ctx.fillRect(0, 0, w, w * 0.32);
+    tongue(x0, 0, h * 0.9, 0.4, 0.11);
+    const split = Math.max(...poolRows); // the lower edge of the first bead it met, coming down
+    tongue(x0 + w * 0.17, Math.min(...poolRows) + 3, split - 14, 0.13, 0.08);
+  }, 512), '#2a1a0c', { transparent: true, depthWrite: false, roughness: 0.12, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
 /**
@@ -1221,9 +1304,7 @@ export function wetOilMaterial(): THREE.MeshStandardMaterial {
  * A run of oil down a surface (#1411): a flat bead along `path` (each point with the surface's outward normal there), `wide` across at its start
  * narrowing to `narrow`, a hair off the surface at its edges and swelling a little along its middle, so it reads as a wet streak, not a cord.
  */
-export function oilRunGeometry(
-  path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number, swell?: (i: number) => number,
-): THREE.BufferGeometry {
+export function oilRunGeometry(path: ReadonlyArray<readonly [THREE.Vector3, THREE.Vector3]>, wide: number, narrow: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const index: number[] = [];
   const tangent = new THREE.Vector3();
@@ -1232,7 +1313,7 @@ export function oilRunGeometry(
   path.forEach(([p, n], i) => {
     tangent.subVectors(path[Math.min(last, i + 1)][0], path[Math.max(0, i - 1)][0]).normalize();
     side.crossVectors(tangent, n).normalize();
-    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (swell ? swell(i) : 1 + 0.14 * Math.sin(i * 1.9)); // `swell`: its own width along it
+    const half = ((wide + (narrow - wide) * (i / last)) / 2) * (1 + 0.14 * Math.sin(i * 1.9));
     for (const [across, lift] of [[-1, 0.0003], [0, 0.0003 + half * 0.32], [1, 0.0003]]) {
       pos.push(p.x + n.x * lift + side.x * across * half, p.y + n.y * lift + side.y * across * half, p.z + n.z * lift + side.z * across * half);
     }
@@ -1395,8 +1476,12 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).translate(0, 0.3, 0), footRingMaterial()),
     },
     {
-      name: 'ragMaterial', about: 'A workshop rag\'s cotton, grey-brown with use, blotted with oil and frayed at its hem, two-sided', takes: 'nothing',
+      name: 'ragMaterial', about: 'A workshop rag\'s cotton, grey-brown with use, broad soft oil stains, rounded corners cut out, two-sided', takes: 'nothing',
       sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), ragMaterial()),
+    },
+    {
+      name: 'oilDribbleMaterial', about: 'Old oil run straight down a side, glossy and see-through, beaded along each ridge it met', takes: 'pools',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(0.06, 0.42).translate(0, 0.3, 0), oilDribbleMaterial()),
     },
     {
       name: 'dripsMaterial', about: 'Solvent run down a painted side from the rim above it: a dark tide under the edge and drips', takes: 'nothing',

@@ -12,6 +12,7 @@ import { FarmKeeper } from '../src/farm/farmKeeper.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { BARN_NEW } from '../src/world/barnPlan.ts';
 import { SCRAP_BIN, buildScrapBin } from '../src/workshop/scrapBinModel.ts';
+import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // A scrap bin by the workbench to throw old parts in (#2190): the old part a job takes off and you look at lies on the bench until it is
 // picked up again, goes in your pocket in the yard, and E on the bin throws in the one in your hands, or with them empty all you pocketed.
@@ -169,6 +170,11 @@ describe('what the bin and the bench show (#2190)', () => {
     expect(size.y).toBeCloseTo(0.45, 1);
     expect(size.x).toBeGreaterThan(0.29);
     expect(size.x).toBeLessThan(0.36);
+  });
+
+  it('has no two faces on one plane, which would flicker: the cut band carries on from the wall, and the rag lies off the steel', () => {
+    const fights = coplanarOverlaps(buildScrapBin(), { gap: 0.003, minArea: 2e-5, textured: true });
+    expect(fights.map((f) => `${f.a}/${f.b} ${'xyz'[f.axis]}${f.dir > 0 ? '+' : '-'} at ${f.at.map((v) => v.toFixed(3))}`)).toEqual([]);
   });
 });
 

@@ -6,13 +6,16 @@
 // walkway; the old parts thrown in are laid on the bed by workshop/scrapBin.ts at `binSpots`. Every material comes from a kit.
 
 import * as THREE from 'three';
-import { FOOT_RING_SIZE, drumPaintMaterial, footRingMaterial, oilRunGeometry, ragMaterial, wetOilMaterial, workshopMaterial } from '../world/kits/workshop.ts';
+import { FOOT_RING_SIZE, drumPaintMaterial, footRingMaterial, oilDribbleMaterial, ragMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { dentIn } from '../world/kits/metal.ts';
 import { buildHeldPart } from './partModels.ts';
 
 /** The drum's size in metres: a 25 litre drum's, about 0.3 m across and 0.45 m tall, and how high its bed of scrap comes. */
 export const SCRAP_BIN = { r: 0.15, h: 0.45, wall: 0.0012, bed: 0.31, hoops: [0.15, 0.3] };
+
+/** m: how deep the bright band the snips left is, outside and in, under the cut rim. */
+const CUT = { out: 0.007, in: 0.006 };
 
 /** Where things are round the drum, in radians from +z (the walkway) towards +x: the label faces the bench, the fold and the handle beside it. */
 const ROUND = { label: 0.95, fold: 1.45, handle: 2.35, dribble: 0.62, rag: -0.95, dents: [0.15, -0.12] }; // the dents clear of the rag and the run
@@ -44,16 +47,17 @@ function foldOut(theta: number, y: number): number {
 
 /**
  * A wall of the drum: `rows` rings from `y0(theta)` to the rim, at `radius`, facing out (or in, for the inside), its u once round from +z and
- * its v from the foot (0) to the full height (1), the fold bent out with it.
+ * its v from the foot (0) to the full height (1), the fold bent out with it. `drop` stops it that far under the rim, where the bright cut
+ * band takes over edge to edge rather than lying a hair off it (two faces that close flicker: tests/barnOne.test.js).
  */
-function wallGeometry(radius: number, y0: (theta: number) => number, rows: number, inward: boolean, around = 72): THREE.BufferGeometry {
+function wallGeometry(radius: number, y0: (theta: number) => number, rows: number, inward: boolean, around = 72, drop = 0): THREE.BufferGeometry {
   const pos: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
   for (let j = 0; j <= rows; j++) {
     for (let i = 0; i <= around; i++) {
       const theta = (i / around) * Math.PI * 2;
-      const top = rimHeight(theta);
+      const top = rimHeight(theta) - drop;
       const bottom = y0(theta);
       const y = bottom + ((top - bottom) * j) / rows;
       const out = foldOut(theta, y);
@@ -74,10 +78,26 @@ function wallGeometry(radius: number, y0: (theta: number) => number, rows: numbe
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(index);
-  // Knocked by boots and the barrow on the walkway side, each between the hoops (which would stand off a dent across them).
-  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.228 : 0.075, k ? 0.026 : 0.03, k ? 0.062 : 0.068);
+  dentAll(geo);
   geo.computeVertexNormals();
+  // The ring's first and last columns are the same place round the drum: one normal for both, or a shading seam runs down through the dent.
+  const n = geo.getAttribute('normal');
+  for (let j = 0; j <= rows; j++) {
+    const a = j * (around + 1);
+    const b = a + around;
+    const nx = n.getX(a) + n.getX(b);
+    const ny = n.getY(a) + n.getY(b);
+    const nz = n.getZ(a) + n.getZ(b);
+    const len = Math.hypot(nx, ny, nz) || 1;
+    n.setXYZ(a, nx / len, ny / len, nz / len);
+    n.setXYZ(b, nx / len, ny / len, nz / len);
+  }
   return geo;
+}
+
+/** Knocked by boots and the barrow on the walkway side, each between the hoops (which would stand off a dent across them); the oil on it too. */
+function dentAll(geo: THREE.BufferGeometry): void {
+  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.228 : 0.075, k ? 0.026 : 0.03, k ? 0.062 : 0.068);
 }
 
 /** The cut edge across the wall's thickness, from the inside to the outside, along the rim. */
@@ -177,77 +197,96 @@ function scrapBed(random: () => number): THREE.Group {
   return g;
 }
 
-/** The oil run down the side at `ROUND.dribble`, from just under the rim to the foot, lifted over the hoops. */
-function dribble(): THREE.Group {
-  const g = new THREE.Group();
-  g.name = 'dribble';
-  const random = seeded(4502);
-  // A run from `from` down to `to` (heights), starting round at `theta0` and wandering `drift` radians over its length, wide where it starts
-  // and thin where it ends: its width rises and falls slowly as a smoothed walk, and it pools above each hoop where it paused, then runs on.
-  const run = (theta0: number, from: number, to: number, drift: number, wide: number, narrow: number, endPool: boolean): void => {
-    const path: (readonly [THREE.Vector3, THREE.Vector3])[] = [];
-    const widths: number[] = [];
-    let theta = theta0;
-    let walk = 0;
-    let w = 1;
-    for (let y = from; y > to; y -= 0.004) {
-      const pool = SCRAP_BIN.hoops.reduce((s, h) => s + Math.exp(-(((y - h - 0.012) / 0.008) ** 2)), 0); // just above a hoop
-      walk = walk * 0.85 + (random() - 0.5) * 0.02;
-      theta += (walk + drift * 0.004 / (from - to)) * (1 - 0.8 * pool); // it wanders less where it pooled
-      const bump = SCRAP_BIN.hoops.reduce((s, h) => s + 0.0062 * Math.exp(-(((y - h) / 0.0065) ** 2)), 0); // over the hoops, not through them
-      const n = new THREE.Vector3(Math.sin(theta), 0, Math.cos(theta));
-      path.push([n.clone().multiplyScalar(SCRAP_BIN.r + 0.0016 + bump).setY(y), n] as const);
-      w += (0.75 + random() * 0.5 - w) * 0.12; // a slow change, over a few centimetres
-      widths.push(w + 0.9 * pool);
-    }
-    if (endPool) widths[widths.length - 1] = widths[widths.length - 2] = 2.2; // a drop hanging where it stopped
-    g.add(new THREE.Mesh(oilRunGeometry(path, wide, narrow, (i) => widths[i]), wetOilMaterial()));
-  };
-  const top = rimHeight(ROUND.dribble) - 0.01;
-  run(ROUND.dribble, top, 0.035, 0.17, 0.024, 0.005, false); // the main run, thinning out a few centimetres above the ring on the floor
-  run(ROUND.dribble + 0.03, SCRAP_BIN.hoops[1] - 0.008, 0.2, -0.22, 0.014, 0.006, true); // a second, split off under the top hoop and stopped
-  return g;
-}
+/** How wide the patch of side the oil run is painted on, in radians round the drum (about 6 cm), and where its foot is. */
+const DRIBBLE = { span: 0.42, foot: 0.02 };
 
-/** The oily rag over the rim at `ROUND.rag`: a cloth 0.2 m wide hung across it, a short end inside and a longer one down the outside, creased. */
-function rag(): THREE.Mesh {
-  const W = 0.14;
-  const along = 24;
-  const across = 12;
+/**
+ * The oil run down the side at `ROUND.dribble` (second approach, #2190): not a strip of its own but a see-through glossy wet patch of the side,
+ * a skin a millimetre off the paint that follows it over the hoops and into the dents, with the run painted on it (oilDribbleMaterial):
+ * straight down under its own weight from where it came over the rim, thinning as it goes, beaded along the top of each hoop.
+ */
+function dribble(): THREE.Mesh {
+  const around = 14;
+  const rows = 110;
   const pos: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
-  const inLen = 0.09;
-  const over = 0.014; // the cloth round the rim's edge
-  const random = seeded(951);
-  const hem: number[] = [];
-  for (let i = 0; i <= across; i++) hem.push(0.15 + (random() - 0.5) * 0.05 + (i >= across - 1 ? 0.045 : 0));
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= around; i++) {
+      const theta = ROUND.dribble + (i / around - 0.5) * DRIBBLE.span;
+      const top = rimHeight(theta) - 0.004;
+      const y = DRIBBLE.foot + ((top - DRIBBLE.foot) * j) / rows;
+      const bump = SCRAP_BIN.hoops.reduce((s, h) => s + 0.0066 * Math.exp(-(((y - h) / 0.0068) ** 2)), 0); // over the hoops' roll, not through them
+      const r = SCRAP_BIN.r + 0.0011 + bump;
+      pos.push(r * Math.sin(theta), y, r * Math.cos(theta));
+      uv.push(i / around, (y - DRIBBLE.foot) / (SCRAP_BIN.h - 0.004 - DRIBBLE.foot));
+    }
+  }
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < around; i++) {
+      const a = j * (around + 1) + i;
+      const b = a + around + 1;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  dentAll(geo);
+  geo.computeVertexNormals();
+  const pools = SCRAP_BIN.hoops.map((h) => (h + 0.007 - DRIBBLE.foot) / (SCRAP_BIN.h - 0.004 - DRIBBLE.foot)); // on top of each hoop's roll
+  const m = new THREE.Mesh(geo, oilDribbleMaterial(pools));
+  m.name = 'dribble';
+  return m;
+}
+
+/**
+ * The oily rag over the rim at `ROUND.rag` (second approach, #2190): a soft cotton square folded in half and thrown over the edge, as a rag left
+ * to dry is hung, so it lies in a rounded roll over the rim, a short fall inside and a longer one down the outside that gathers into a few broad,
+ * soft folds as it hangs, deeper towards the hem. Its outline (rounded corners, a hem that sags a little) and its stains are its material's
+ * (ragMaterial), cut out of a plain sheet, so nothing about it is pointed.
+ */
+function rag(): THREE.Mesh {
+  const W = 0.15;
+  const along = 30;
+  const across = 16;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const inLen = 0.06;
+  const lift = 0.0045; // how far the cloth lies off the steel either side, its own thickness and give (more than 3 mm: tests/barnOne.test.js)
+  const roll = SCRAP_BIN.wall / 2 + lift; // the roll's radius over the rim
+  const over = Math.PI * roll;
+  const outLen = 0.1;
+  const total = inLen + over + outLen;
+  const mid = SCRAP_BIN.r - SCRAP_BIN.wall / 2;
   for (let j = 0; j <= along; j++) {
     for (let i = 0; i <= across; i++) {
-      const outLen = hem[i]; // its hem torn unevenly, one corner hanging longer
-      const s = (j / along) * (inLen + over + outLen);
-      const down = Math.max(0, s - inLen - over);
-      const w = (i / across - 0.5) * W * (1 - Math.min(0.2, down * 0.9)) + 0.012 * Math.sin(down * 30); // its sides drawn in a little and swaying as it hangs
+      const u = i / across - 0.5;
+      const s = (j / along) * total;
+      const fall = s < inLen ? (inLen - s) / inLen : Math.max(0, s - inLen - over) / outLen; // 0 at the rim, 1 at either end
+      const w = u * W * (1 - 0.12 * fall); // drawn in a little as it hangs
       const theta = ROUND.rag + w / SCRAP_BIN.r;
       const rimY = rimHeight(theta);
+      // Broad soft folds, about 4.5 cm apart, flat over the rim where it is pulled tight and deepening as it falls.
+      const fold = 0.0065 * fall * (0.5 + 0.5 * Math.sin((w / 0.045) * Math.PI * 2 + 0.7)) + 0.002 * fall * Math.sin(w * 90 + 1.3);
       let r: number;
       let y: number;
-      const crease = 0.004 * Math.sin(w * 70 + s * 9) + 0.003 * Math.sin(s * 55 - w * 30);
       if (s < inLen) {
-        r = SCRAP_BIN.r - SCRAP_BIN.wall - 0.004 - (inLen - s) * 0.12 - Math.max(0, crease);
-        y = rimY - (inLen - s) + 0.003;
+        r = SCRAP_BIN.r - SCRAP_BIN.wall - lift - fold - (inLen - s) * 0.08; // hanging in, leaning off the wall towards the middle
+        y = rimY - (inLen - s);
       } else if (s < inLen + over) {
-        const a = ((s - inLen) / over) * Math.PI;
-        r = SCRAP_BIN.r - 0.0006 - Math.cos(a) * 0.0045;
-        y = rimY + 0.003 + Math.sin(a) * 0.003;
+        const a = ((s - inLen) / over) * Math.PI; // round the rim from the inside to the outside
+        r = mid - Math.cos(a) * roll;
+        y = rimY + Math.sin(a) * roll;
       } else {
         const d = s - inLen - over;
-        // Hanging against the side, lifted over the top hoop's roll and lying into the creases, not stood off it.
-        r = SCRAP_BIN.r + 0.0025 + Math.max(0, crease) * 0.5 + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.0062 * Math.exp(-(((rimY - d - h) / 0.009) ** 2)), 0);
-        y = rimY + 0.002 - d;
+        r = SCRAP_BIN.r + lift + fold + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.0062 * Math.exp(-(((rimY - d - h) / 0.009) ** 2)), 0);
+        y = rimY - d;
       }
       pos.push(r * Math.sin(theta), y, r * Math.cos(theta));
-      uv.push(i / across, j / along);
+      uv.push(i / across, 1 - j / along); // the inside end at the canvas's top, the hem at its foot
     }
   }
   for (let j = 0; j < along; j++) {
@@ -301,13 +340,13 @@ export function buildScrapBin(): THREE.Group {
   const paint = drumPaintMaterial('#2d6a4c', ROUND.label / (Math.PI * 2));
   const rust = paletteMaterial('rust');
   const bright = workshopMaterial('steel', { chips: 0, oil: 0, dust: 0 });
-  const outside = new THREE.Mesh(wallGeometry(r, () => 0, 45, false, 96), paint); // a centimetre a row, fine enough for the dents to shade
+  const outside = new THREE.Mesh(wallGeometry(r, () => 0, 45, false, 96, CUT.out), paint); // a centimetre a row, fine enough for the dents to shade
   outside.name = 'drum';
-  const inside = new THREE.Mesh(wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true), rust);
+  const inside = new THREE.Mesh(wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true, 72, CUT.in), rust);
   inside.name = 'drumInside';
-  // The cut: a bright band either side of the edge where the snips went, and the edge itself.
-  const cutOut = new THREE.Mesh(wallGeometry(r + 0.0015, (t) => rimHeight(t) - 0.007, 1, false), bright);
-  const cutIn = new THREE.Mesh(wallGeometry(r - wall - 0.0015, (t) => rimHeight(t) - 0.006, 1, true), bright);
+  // The cut: a bright band either side of the edge where the snips went, carrying on from the wall's top, and the edge itself.
+  const cutOut = new THREE.Mesh(wallGeometry(r, (t) => rimHeight(t) - CUT.out, 1, false, 96), bright);
+  const cutIn = new THREE.Mesh(wallGeometry(r - wall, (t) => rimHeight(t) - CUT.in, 1, true), bright);
   const edge = new THREE.Mesh(rimTopGeometry(), bright);
   g.add(outside, inside, cutOut, cutIn, edge);
   for (const y of hoops) { // the pressed hoops, rolled out of the wall
@@ -315,7 +354,7 @@ export function buildScrapBin(): THREE.Group {
     hoop.position.y = y;
     g.add(hoop);
   }
-  const chime = new THREE.Mesh(new THREE.TorusGeometry(r - 0.001, 0.0055, 6, 72).rotateX(Math.PI / 2), rust); // the rolled seam at the foot, rusted through
+  const chime = new THREE.Mesh(new THREE.TorusGeometry(r - 0.001, 0.0055, 6, 72).rotateX(Math.PI / 2), paletteMaterial('rust', { colour: '#b0aaa4' })); // the rolled seam at the foot, rusted through and darker than the bed's
   chime.position.y = 0.005;
   g.add(chime);
   g.add(scrapBed(random), dribble(), rag(), handle(workshopMaterial('steel', { chips: 0, oil: 0.4, dust: 0.4 }), paint));
@@ -361,13 +400,17 @@ export function layInBin(bin: THREE.Object3D, models: THREE.Object3D[]): void {
   });
 }
 
+/** How far the look bench's poses tip the drum, in radians from upright. */
+const TIP = 1.05;
+
 /**
- * Tips the drum's top towards the look bench's close-up (at +x) on the edge of its foot, so the bed inside shows, with the ring on the
- * floor left out: it lies under a drum standing, not on one tipped.
+ * Tips the drum's top over on the edge of its foot, towards a corner between +x and +z, so it is as wide to the look bench's close-up from
+ * either side and the close-up is taken from the side its mouth faces (benchViews.ts chooses between sides that wide by what is on them),
+ * looking into it at the bed. The ring on the floor is left out: it lies under a drum standing, not on one tipped.
  */
 function tipTowards(model: THREE.Object3D): void {
-  model.rotation.z = -0.75;
-  model.position.y += (SCRAP_BIN.r + 0.005) * Math.sin(0.75); // on the chime's edge, which stands a little proud of the wall
+  model.rotation.set(0, -Math.PI / 4, -TIP, 'YXZ'); // tipped towards +x, then turned so that is the corner
+  model.position.y += (SCRAP_BIN.r + 0.005) * Math.sin(TIP); // on the chime's edge, which stands a little proud of the wall
   const ring = model.getObjectByName('footRing');
   if (ring) ring.visible = false;
 }
