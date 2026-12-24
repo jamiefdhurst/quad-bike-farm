@@ -770,11 +770,11 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
   const cz = halfZ - 0.075;
   const crankIron = paletteMaterial('castIron', { colour: '#26282a', wear: 0.5 }); // black cast iron, darker than the lid's plate
   g.add(box(0.06, 0.003, 0.05, crankIron, dx, lidTop + 0.0025, cz)); // a cast iron pad over the spindle that it pivots on, bolted through the lid
-  g.add(box(0.035, 0.003, 0.035, crankIron, dx - 0.12, lidTop + 0.0025, cz)); // and a rest under its grip, the arm crossing bare plate between
+  g.add(box(0.035, 0.003, 0.035, crankIron, dx - 0.09, lidTop + 0.0025, cz)); // and a rest under its grip, the arm crossing bare plate between
   g.add(cyl(0.022, 0.022, 0.034, crankIron, dx, lidTop + 0.02, cz, 'y', 16)); // the pivot, a round boss over the spindle, standing 1 cm proud of the arm
-  g.add(cyl(0.013, 0.013, 0.13, steel, dx - 0.065, lidTop + 0.0145, cz, 'x', 10)); // the folded handle, the crank's arm
-  g.add(cyl(0.016, 0.016, 0.055, rubber, dx - 0.12, lidTop + 0.045, cz, 'y', 10)); // its grip, a sleeve standing up off the arm's free end to turn it by
-  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), rubber).translateX(dx - 0.12).translateY(lidTop + 0.0725).translateZ(cz)); // the grip's rounded end
+  g.add(cyl(0.013, 0.013, 0.1, steel, dx - 0.05, lidTop + 0.0145, cz, 'x', 10)); // the folded handle, the crank's arm, its grip 4 cm in from the lid's end
+  g.add(cyl(0.016, 0.016, 0.055, rubber, dx - 0.09, lidTop + 0.045, cz, 'y', 10)); // its grip, a sleeve standing up off the arm's free end to turn it by
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), rubber).translateX(dx - 0.09).translateY(lidTop + 0.0725).translateZ(cz)); // the grip's rounded end
   g.add(drumG);
   g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
   for (const m of g.children) m.receiveShadow = true;
