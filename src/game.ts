@@ -2758,7 +2758,7 @@ export class Game {
     this.notebook.update(dt);
     this.sparesShelf.update(dt);
     fb.lap('player and items', performance.now());
-    this.audioHub.setPouring(pouring, dt);
+    this.audioHub.setPouring(pouring && !this.bench.hand.ownSound, dt); // a job by hand's hold makes its own sound (#2191)
     this.features.run('audio: hub', fs, this.guard, this);
     this.rideWind.update(dt, board ? board.quad.speed : 0);
     fb.lap('audio', performance.now());

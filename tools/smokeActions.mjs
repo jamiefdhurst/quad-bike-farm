@@ -743,6 +743,12 @@ export async function handJobsStartStop({ wait }) {
       faded += hand.faded.size;
     }
     if (!faded) problems.push(`jobs by hand ${t.where}: the cutaway faded nothing from any side of the ${hand.unit.label}, looking at its ${key}`);
+    // The workshop's sounds (#2191), live and silent: the step now done as its own sound, then every one of them by name, a hold's played
+    // through its window and a pour's to its line, so a fault in their code shows here rather than at the bench.
+    window.smokeDoing = `a job by hand ${t.where}, its sounds`;
+    run('byhand next');
+    for (const name of Object.keys(hand.sounds.params).filter((k) => k !== 'volume' && k !== 'refDistance')) run(`byhand sound ${name}`);
+    await sleep(2000);
     window.smokeDoing = `a job by hand ${t.where}, ending`;
     hand.stop();
     await sleep(wait + 500);
