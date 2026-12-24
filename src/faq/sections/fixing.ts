@@ -868,6 +868,8 @@ export const FIXING = {
           in the workbench's menu), and the guide under the crosshair names each step and where its part is. The setting itself moves on a step you hold:
           hold <kbd>E</kbd> with the tool on the part and it goes a click at a time, the setting read out under the crosshair; hold <kbd>Shift</kbd> as well and it goes the other way.
           Let go and the job stays on, the setting where you left it and its reading still under the crosshair, so you can listen to the tickover settle and go again either way.
+          While it waits, a line under the prompt's words says what each way does ("In: a faster, steadier tickover. Out: a quieter, lazier one" on the idle screw), so that is where to read
+          what a setting does; with the steps on the card turned off it is left out, like the rest of the guide.
           When it is right, tap <kbd>E</kbd> on the part: that says it is done, and the job carries on to its next step or finishes. <kbd>B</kbd> looking at the vehicle stops the job, leaving the setting as it is,
           and walking away from the vehicle once you have turned it counts as done.
           The idle and mixture screws are on the side of the carb (on a diesel, the idle screw is at the injection pump), turned with the flat screwdriver.
