@@ -1036,10 +1036,12 @@ export function drumPaintMaterial(colour = '#2d6a4c', labelU = 0.15): THREE.Mesh
     }
     // Rust from the foot (the canvas's foot is the drum's), ragged and bubbling up, and freckles of it higher up.
     // A ragged front, higher in places, solid under it and breaking up into a scatter of fine grains above it, never round blots.
-    const p1 = random() * 6;
-    const p2 = random() * 6;
+    let walk = 0; // the front's height wanders as a walk, smoothed, so no two stretches of it are alike
+    let front = h * 0.8;
     for (let x = 0; x < w; x += 2) {
-      const front = h * (0.8 - 0.06 * Math.sin(x * 0.045 + p1) ** 2 - 0.04 * Math.sin(x * 0.17 + p2) - random() * 0.025);
+      walk = walk * 0.9 + (random() - 0.5) * 0.06;
+      const target = h * (0.8 + walk - (random() < 0.04 ? random() * 0.1 : 0)); // now and then a blister of it reaching higher
+      front += (target - front) * 0.35;
       const run = ctx.createLinearGradient(0, front, 0, h);
       run.addColorStop(0, 'rgba(126,62,26,0.35)');
       run.addColorStop(0.4, 'rgba(118,58,24,0.7)');
@@ -1065,6 +1067,76 @@ export function drumPaintMaterial(colour = '#2d6a4c', labelU = 0.15): THREE.Mesh
     ctx.fillStyle = grime;
     ctx.fillRect(0, h * 0.9, w, h * 0.1);
   }, 256), colour, { roughness: 0.72, metalness: 0.25 });
+}
+
+/** How wide the square that `footRingMaterial` is drawn on is, in metres, for a drum 0.3 m across standing in its middle. */
+export const FOOT_RING_SIZE = 0.5;
+
+/**
+ * The dark ring of old oil on the floor round a drum's foot (#2190), for a square `FOOT_RING_SIZE` across laid flat a few millimetres up with
+ * the drum in its middle: darkest just outside the foot, ragged, and fading out about 14 cm beyond it, see-through elsewhere. Shared.
+ */
+export function footRingMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('foot ring', () => drawn('foot ring', 256, (ctx, w, h, random) => {
+    ctx.clearRect(0, 0, w, h);
+    const c = w / 2;
+    const foot = (0.15 / FOOT_RING_SIZE) * w; // the drum's radius on the canvas
+    for (let i = 0; i < 260; i++) { // soft blots round the foot, thickest against it, thinning outward
+      const a = random() * Math.PI * 2;
+      const d = foot + random() ** 1.8 * w * 0.27;
+      const r = 4 + random() * 14;
+      const x = c + Math.cos(a) * d;
+      const y = c + Math.sin(a) * d;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const k = 0.1 + 0.25 * (1 - (d - foot) / (w * 0.27));
+      g.addColorStop(0, `rgba(22,16,10,${k})`);
+      g.addColorStop(1, 'rgba(22,16,10,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const ring = ctx.createRadialGradient(c, c, foot * 0.9, c, c, foot + w * 0.12); // and a darker band hard against the foot
+    ring.addColorStop(0, 'rgba(18,13,8,0.7)');
+    ring.addColorStop(0.35, 'rgba(18,13,8,0.35)');
+    ring.addColorStop(1, 'rgba(18,13,8,0)');
+    ctx.fillStyle = ring;
+    ctx.fillRect(0, 0, w, h);
+  }), '#16100a', { transparent: true, depthWrite: false, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+/**
+ * A workshop rag (#2190): a pale grey cotton gone grey-brown with use, its weave showing, smeared and blotted with black oil and frayed
+ * threads at its hem (the canvas's foot). Two-sided, for a cloth hung over something. Shared.
+ */
+export function ragMaterial(): THREE.MeshStandardMaterial {
+  return sharedOn('rag', () => drawn('rag', 256, (ctx, w, h, random) => {
+    ctx.fillStyle = '#9c968a';
+    ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 3) { // the weave, both ways
+      ctx.fillStyle = `rgba(60,56,50,${0.08 + random() * 0.08})`;
+      ctx.fillRect(x, 0, 1, h);
+    }
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = `rgba(240,236,226,${0.05 + random() * 0.06})`;
+      ctx.fillRect(0, y, w, 1);
+    }
+    for (let i = 0; i < 26; i++) { // oil: blotted where hands wiped on it, darkest in the middle of each
+      const x = random() * w;
+      const y = random() * h;
+      const r = 6 + random() * 30;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(24,18,12,${0.45 + random() * 0.4})`);
+      g.addColorStop(0.6, 'rgba(44,34,22,0.25)');
+      g.addColorStop(1, 'rgba(44,34,22,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * (0.4 + random() * 0.6), random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < 70; i++) { // frayed threads at the hem
+      ctx.fillStyle = `rgba(70,64,56,${0.3 + random() * 0.4})`;
+      ctx.fillRect(random() * w, h - random() * 10, 1, 3 + random() * 8);
+    }
+  }), '#8a8476', { roughness: 0.95, side: THREE.DoubleSide });
 }
 
 /**
@@ -1303,6 +1375,14 @@ export const KIT: Kit = {
     {
       name: 'drumPaintMaterial', about: 'An old oil drum\'s side: a made-up maker\'s colour faded by the sun, the ghost of its label, rust from the foot', takes: 'colour, labelU',
       sample: () => sampleMesh(new THREE.CylinderGeometry(0.15, 0.15, 0.45, 32, 1, true).translate(0, 0.25, 0), drumPaintMaterial()),
+    },
+    {
+      name: 'footRingMaterial', about: 'The dark ring of old oil on the floor round a drum\'s foot, see-through round it', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).translate(0, 0.3, 0), footRingMaterial()),
+    },
+    {
+      name: 'ragMaterial', about: 'A workshop rag\'s cotton, grey-brown with use, blotted with oil and frayed at its hem, two-sided', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.PlaneGeometry(0.3, 0.3).translate(0, 0.3, 0), ragMaterial()),
     },
     {
       name: 'dripsMaterial', about: 'Solvent run down a painted side from the rim above it: a dark tide under the edge and drips', takes: 'nothing',

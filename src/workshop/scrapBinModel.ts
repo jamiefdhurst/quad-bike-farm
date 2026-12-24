@@ -6,10 +6,9 @@
 // walkway; the old parts thrown in are laid on the bed by workshop/scrapBin.ts at `binSpots`. Every material comes from a kit.
 
 import * as THREE from 'three';
-import { drumPaintMaterial, oilRunGeometry, stainMaterial, wetOilMaterial, workshopMaterial } from '../world/kits/workshop.ts';
+import { FOOT_RING_SIZE, drumPaintMaterial, footRingMaterial, oilRunGeometry, ragMaterial, wetOilMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { dentIn } from '../world/kits/metal.ts';
-import { trimMaterial } from '../vehicle/detail/trim.ts';
 import { buildHeldPart } from './partModels.ts';
 
 /** The drum's size in metres: a 25 litre drum's, about 0.3 m across and 0.45 m tall, and how high its bed of scrap comes. */
@@ -35,11 +34,12 @@ function rimHeight(theta: number): number {
 function foldOut(theta: number, y: number): number {
   let d = theta - ROUND.fold;
   d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
-  const across = Math.max(0, 1 - Math.abs(d) / 0.2);
-  const root = rimHeight(theta) - 0.045;
+  const across = Math.min(1, Math.max(0, (0.13 - Math.abs(d)) / 0.08)); // flat across its middle, easing out either side: about 5 cm wide
+  const root = rimHeight(theta) - 0.035;
   if (across <= 0 || y <= root) return 0;
-  const t = (y - root) / 0.045;
-  return across ** 0.5 * t * t * 0.045;
+  const eased = across * across * (3 - 2 * across);
+  return eased * (y - root) * 0.53; // bent out about 28 degrees from its root
+
 }
 
 /**
@@ -74,7 +74,7 @@ function wallGeometry(radius: number, y0: (theta: number) => number, rows: numbe
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(index);
-  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.235 : 0.085, k ? 0.011 : 0.007, k ? 0.06 : 0.045); // knocked by boots and the barrow on the walkway side
+  for (const [k, angle] of ROUND.dents.entries()) dentIn(geo, angle, k ? 0.235 : 0.085, k ? 0.015 : 0.012, k ? 0.06 : 0.045); // knocked by boots and the barrow on the walkway side
   geo.computeVertexNormals();
   return geo;
 }
@@ -88,7 +88,7 @@ function rimTopGeometry(around = 72): THREE.BufferGeometry {
     const theta = (i / around) * Math.PI * 2;
     const y = rimHeight(theta);
     const out = foldOut(theta, y);
-    for (const rr of [r - wall - 0.0006 + out, r + 0.0006 + out]) pos.push(rr * Math.sin(theta), y - out * 0.25, rr * Math.cos(theta));
+    for (const rr of [r - wall - 0.0016 + out, r + 0.0016 + out]) pos.push(rr * Math.sin(theta), y - out * 0.25, rr * Math.cos(theta));
   }
   for (let i = 0; i < around; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   const geo = new THREE.BufferGeometry();
@@ -177,36 +177,40 @@ function scrapBed(random: () => number): THREE.Group {
 }
 
 /** The oil run down the side at `ROUND.dribble`, from just under the rim to the foot, lifted over the hoops. */
-function dribble(): THREE.Mesh {
-  const path: (readonly [THREE.Vector3, THREE.Vector3])[] = [];
-  const top = rimHeight(ROUND.dribble) - 0.012;
-  for (let y = top; y > 0.004; y -= 0.005) {
-    const theta = ROUND.dribble + 0.025 * Math.sin(y * 21) + (top - y) * 0.05;
-    const bump = SCRAP_BIN.hoops.reduce((s, h) => s + 0.0058 * Math.exp(-(((y - h) / 0.0065) ** 2)), 0);
-    const r = SCRAP_BIN.r + 0.0008 + bump;
-    const n = new THREE.Vector3(Math.sin(theta), 0, Math.cos(theta));
-    path.push([n.clone().multiplyScalar(r).setY(y), n] as const);
-  }
-  const m = new THREE.Mesh(oilRunGeometry(path, 0.014, 0.005), wetOilMaterial());
-  m.name = 'dribble';
-  return m;
+function dribble(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'dribble';
+  // A run from `from` down to `to` (heights), starting round at `theta0` and wandering, wide where it starts and thin where it ends.
+  const run = (theta0: number, from: number, to: number, drift: number, wide: number, narrow: number): void => {
+    const path: (readonly [THREE.Vector3, THREE.Vector3])[] = [];
+    for (let y = from; y > to; y -= 0.004) {
+      const theta = theta0 + 0.02 * Math.sin(y * 23) + (from - y) * drift;
+      const bump = SCRAP_BIN.hoops.reduce((s, h) => s + 0.0062 * Math.exp(-(((y - h) / 0.0065) ** 2)), 0); // over the hoops, not through them
+      const n = new THREE.Vector3(Math.sin(theta), 0, Math.cos(theta));
+      path.push([n.clone().multiplyScalar(SCRAP_BIN.r + 0.0016 + bump).setY(y), n] as const);
+    }
+    g.add(new THREE.Mesh(oilRunGeometry(path, wide, narrow), wetOilMaterial()));
+  };
+  const top = rimHeight(ROUND.dribble) - 0.01;
+  run(ROUND.dribble, top, 0.006, 0.05, 0.025, 0.007); // the main run, down to the ring on the floor
+  run(ROUND.dribble + 0.01, SCRAP_BIN.hoops[1] - 0.008, 0.17, -0.25, 0.01, 0.004); // a second, split off under the top hoop
+  return g;
 }
 
 /** The oily rag over the rim at `ROUND.rag`: a cloth 0.2 m wide hung across it, a short end inside and a longer one down the outside, creased. */
 function rag(): THREE.Mesh {
-  const W = 0.2;
-  const along = 22;
+  const W = 0.14;
+  const along = 24;
   const across = 12;
   const pos: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
   const inLen = 0.09;
-  const outLen = 0.17;
   const over = 0.014; // the cloth round the rim's edge
-  const total = inLen + over + outLen;
   for (let j = 0; j <= along; j++) {
-    const s = (j / along) * total;
     for (let i = 0; i <= across; i++) {
+      const outLen = 0.16 + 0.025 * Math.sin(i * 1.9 + 0.4) + 0.012 * Math.sin(i * 4.3); // its hem ragged, longer at one corner
+      const s = (j / along) * (inLen + over + outLen);
       const w = (i / across - 0.5) * W;
       const theta = ROUND.rag + w / SCRAP_BIN.r;
       const rimY = rimHeight(theta);
@@ -222,18 +226,19 @@ function rag(): THREE.Mesh {
         y = rimY + 0.003 + Math.sin(a) * 0.003;
       } else {
         const d = s - inLen - over;
-        r = SCRAP_BIN.r + 0.004 + d * 0.06 + Math.max(0, crease) + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.006 * Math.exp(-(((rimY - d - h) / 0.01) ** 2)), 0);
+        // Hanging against the side, lifted over the top hoop's roll and lying into the creases, not stood off it.
+        r = SCRAP_BIN.r + 0.0025 + Math.max(0, crease) * 0.5 + SCRAP_BIN.hoops.reduce((sum, h) => sum + 0.0062 * Math.exp(-(((rimY - d - h) / 0.009) ** 2)), 0);
         y = rimY + 0.002 - d;
       }
       pos.push(r * Math.sin(theta), y, r * Math.cos(theta));
-      uv.push((i / across) * 0.8, (j / along) * 1.6); // a coarse tea-towel check, as the rag on the bench
+      uv.push(i / across, j / along);
     }
   }
   for (let j = 0; j < along; j++) {
     for (let i = 0; i < across; i++) {
       const a = j * (across + 1) + i;
       const b = a + across + 1;
-      index.push(a, a + 1, b, a + 1, b + 1, b, a, b, a + 1, a + 1, b, b + 1); // both faces: its underside shows inside the drum
+      index.push(a, b, a + 1, a + 1, b, b + 1); // its material is two-sided: the underside shows inside the drum
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -241,7 +246,7 @@ function rag(): THREE.Mesh {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, trimMaterial('cloth', '#8a8172', { roughness: 0.85 })); // oily grey-brown, a little darker than the bench's
+  const m = new THREE.Mesh(geo, ragMaterial());
   m.name = 'rag';
   return m;
 }
@@ -285,8 +290,8 @@ export function buildScrapBin(): THREE.Group {
   const inside = new THREE.Mesh(wallGeometry(r - wall, () => SCRAP_BIN.bed - 0.02, 8, true), rust);
   inside.name = 'drumInside';
   // The cut: a bright band either side of the edge where the snips went, and the edge itself.
-  const cutOut = new THREE.Mesh(wallGeometry(r + 0.0005, (t) => rimHeight(t) - 0.007, 1, false), bright);
-  const cutIn = new THREE.Mesh(wallGeometry(r - wall - 0.0005, (t) => rimHeight(t) - 0.006, 1, true), bright);
+  const cutOut = new THREE.Mesh(wallGeometry(r + 0.0015, (t) => rimHeight(t) - 0.007, 1, false), bright);
+  const cutIn = new THREE.Mesh(wallGeometry(r - wall - 0.0015, (t) => rimHeight(t) - 0.006, 1, true), bright);
   const edge = new THREE.Mesh(rimTopGeometry(), bright);
   g.add(outside, inside, cutOut, cutIn, edge);
   for (const y of hoops) { // the pressed hoops, rolled out of the wall
@@ -298,8 +303,8 @@ export function buildScrapBin(): THREE.Group {
   chime.position.y = 0.005;
   g.add(chime);
   g.add(scrapBed(random), dribble(), rag(), handle(workshopMaterial('steel', { chips: 0, oil: 0.4, dust: 0.4 }), paint));
-  const ring = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56).rotateX(-Math.PI / 2), stainMaterial('oil')); // the dark ring on the floor round its foot
-  ring.position.y = 0.0015;
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).rotateX(-Math.PI / 2), footRingMaterial()); // the dark ring on the floor round its foot
+  ring.position.y = 0.003;
   ring.name = 'footRing';
   g.add(ring);
   g.traverse((o) => {
@@ -322,6 +327,12 @@ export function binSpots(n: number): { x: number, y: number, z: number, yaw: num
   return spots;
 }
 
+/** How high an old part's middle lies above what it lies on, on its side: its radius (the bench's own laying, bench.ts layOnBench). */
+export function lyingLift(part: string): number {
+  return LIFT[part] ?? 0.02;
+}
+const LIFT: Record<string, number | undefined> = { plug: 0.009, piston: 0.033, filter: 0.02, chain: 0.004 };
+
 /** Lays copies of old parts' models on the bed at `binSpots`, each as it looked held up (workshop/scrapBin.ts does the same in the game). */
 export function layInBin(bin: THREE.Object3D, models: THREE.Object3D[]): void {
   binSpots(models.length).forEach((s, i) => {
@@ -334,13 +345,20 @@ export function layInBin(bin: THREE.Object3D, models: THREE.Object3D[]): void {
   });
 }
 
+/** Tips the drum's top towards the bench's close-up (at -z) on the edge of its foot, so the bed inside shows. */
+function tipTowards(model: THREE.Object3D): void {
+  model.rotation.x = -0.75;
+  model.position.y += SCRAP_BIN.r * Math.sin(0.75);
+}
+
 /** The look bench's poses (tools/bench.mjs --pose): tipped towards the close-up so the bed shows, and the same with old parts thrown in. */
 export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object3D): void }> = [
-  { name: 'tipped', pose: (model) => void (model.rotation.z = -0.75) },
+  { name: 'tipped', pose: (model: THREE.Object3D): void => tipTowards(model) },
+  { name: 'walkway', pose: (model: THREE.Object3D): void => void (model.rotation.y = Math.PI / 2) }, // its +z side, the dents, to the close-up
   {
     name: 'parts',
-    pose: (model) => {
-      model.rotation.z = -0.75;
+    pose: (model: THREE.Object3D): void => {
+      tipTowards(model);
       layInBin(model, [buildHeldPart({ part: 'plug', kind: 'oily', gap: 0.7 }), buildHeldPart({ part: 'piston', kind: 'deep', scuff: 0.6 })]);
     },
   },

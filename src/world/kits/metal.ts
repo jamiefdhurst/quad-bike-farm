@@ -420,7 +420,7 @@ export const KIT: Kit = {
     },
     {
       name: 'dentIn', about: 'A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps', takes: 'geometry, angle, y, depth, reach',
-      sample: () => {
+      sample: (): THREE.Mesh => {
         const geo = new THREE.CylinderGeometry(0.15, 0.15, 0.45, 48, 18, true).translate(0, 0.225, 0);
         dentIn(geo, 0, 0.22, 0.02, 0.07);
         return sampleMesh(geo, galvanised());
