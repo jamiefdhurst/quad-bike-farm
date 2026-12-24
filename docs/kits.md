@@ -19,7 +19,7 @@ A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbe
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding, shuttered, bays |  | 1 | 2 | 1 | 16 |
+| `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding, shuttered, bays |  | 1 | 2 | 1 | 15 |
 
 ### Concrete paint
 

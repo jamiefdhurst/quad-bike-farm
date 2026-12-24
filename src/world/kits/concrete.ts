@@ -13,7 +13,8 @@
 //   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
 
 import { canvasTexture } from '../outbuildingProps.ts';
-import { NoColorSpace, type CanvasTexture } from 'three';
+import { NoColorSpace, RepeatWrapping, type CanvasTexture } from 'three';
+import { streamFor } from '../propStreams.ts';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
@@ -417,10 +418,21 @@ export function concreteTexture(random: () => number, kind: string, options?: Co
   return make(random, options);
 }
 
+let yardBays: Texture | null = null;
+/** The yard slab's bays, drawn once and shared by the ground's shader (terrain.ts) and the drain's gutter (yardKit.ts), so the two are one concrete. */
+export function yardBaysTexture(): Texture {
+  if (!yardBays) {
+    yardBays = concreteTexture(streamFor('yardBays'), 'bays');
+    yardBays.wrapS = yardBays.wrapT = RepeatWrapping; // the gutter's uvs run on past one tile; the ground's shader takes its own fract
+  }
+  return yardBays;
+}
+
 /** What the concrete kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Concrete',
   about: 'Poured, precast and slab concrete textures, by kind',
+  helpers: { yardBaysTexture: 'The yard slab\'s bays drawn once, so the ground\'s shader and the drain\'s gutter share one texture and match' },
   pieces: [
     {
       name: 'concreteTexture', about: 'A concrete texture of a kind, drawn from a random stream', takes: 'random, kind, { repeat, metres, wear }',

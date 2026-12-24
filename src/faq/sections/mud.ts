@@ -8,8 +8,8 @@ export const MUD = {
     {
       q: 'Why does the yard never muddy my tyres?',
       a: `The yard is a concrete slab, hard standing like the roads: it grips like tarmac, never wears into ruts and puts no mud on a tyre. Mud you
-          bring in from the fields sheds off on it over the first 20 m, as on the drive. It is laid flat on a shelf in the land, falling 1 in 80 along its
-          drain to the gully by the barn, with grass banks of 1 in 5 up and down to the land round it, and the drive comes up to it at 1 in 8.`,
+          bring in from the fields sheds off on it after a short way, as on the drive. It is laid almost flat on a shelf in the land, falling gently
+          along its drain to the gully by the barn, with grass banks up and down to the land round it, and the drive comes up to it on a gentle ramp.`,
     },
     {
       q: 'I’m stuck in a bog.',

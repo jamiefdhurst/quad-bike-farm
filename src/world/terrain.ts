@@ -13,8 +13,7 @@ import { lowerUnderPit, type Pit } from '../workshop/pitShape.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders } from './hardLift.ts';
 
 import { context2d } from '../core/pageElement.ts';
-import { concreteTexture } from './kits/concrete.ts';
-import { streamFor } from './propStreams.ts';
+import { yardBaysTexture } from './kits/concrete.ts';
 import { GUTTER_CUT } from './yardGutter.ts';
 import type * as R from '@dimforge/rapier3d';
 import type { Bounds, GroundParams, Tile } from './groundTiles.ts';
@@ -25,15 +24,6 @@ import type { NeighbourLand } from './patchwork.ts';
 import type { WearTiles } from './wearTiles.ts';
 import type { FarLandLayout } from './farLandView.ts';
 
-let yardBays: THREE.Texture | null = null;
-/** The yard slab's bays (the concrete kit's), drawn once and shared by the ground's shader and the drain's gutter (yardKit.ts), so the two are one concrete. */
-export function yardBaysTexture(): THREE.Texture {
-  if (!yardBays) {
-    yardBays = concreteTexture(streamFor('yardBays'), 'bays');
-    yardBays.wrapS = yardBays.wrapT = THREE.RepeatWrapping; // the gutter's uvs run on past one tile; the ground's shader takes its own fract
-  }
-  return yardBays;
-}
 
 export { patchAt } from './patchwork.ts';
 
