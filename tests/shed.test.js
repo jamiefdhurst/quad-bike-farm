@@ -101,7 +101,9 @@ describe('where the kit stands', () => {
     const bay = LAYOUT.bay2;
     expect(pit.x - pit.halfX).toBeGreaterThan(bay.x - bay.halfX);
     expect(pit.x + pit.halfX).toBeLessThan(bay.x + bay.halfX);
-    expect(Math.abs(pit.z - bay.z)).toBeLessThan(0.5);
+    // Jamie, 24 December 2026, on #1423: "2. Yes": the pit may sit 1.05 m off the bay's middle, moved so a vehicle parked in the bay clears its steps;
+    // its opening stays inside the bay, as the two lines above hold.
+    expect(Math.abs(pit.z - bay.z)).toBeLessThan(1.1);
     const hole = rect(pit.x, pit.z, pit.halfX + 0.1, pit.halfZ + 0.1);
     for (const o of [LAYOUT.jack, ...LAYOUT.axleStands]) expect(overlap(hole, rect(o.x, o.z, 0.4, 0.4))).toBe(false);
   });

@@ -7,6 +7,14 @@ export const PIT_STEPS = 4; // concrete steps down at the +x end, each a fifth o
 export const PIT_TREAD = 0.28; // how deep each tread is
 export const PIT_KERB = 0.09; // the angle iron round the opening, standing 3.5 cm proud of the floor
 export const PIT_RISE = PIT_DEPTH / (PIT_STEPS + 1);
+/**
+ * The cover's drum (#1423), hung in the -x end of the opening under the floor so nothing parked over the pit meets it: its axis `inset` in from
+ * the end wall and `y` below the floor, and `r` the slats wound on it. `slats` is the slats' half width across the pit, resting on a steel ledge
+ * `ledge` wide down each side of the opening.
+ */
+export const PIT_DRUM = { inset: 0.15, y: -0.125, r: 0.105, slats: 0.405, ledge: 0.062 };
+const HOUSING_PAST_DRUM = 0.09; // the housing's lid runs this far on past the drum's axis, to a slot before the cover's flat starts
+const HOUSING_HY = 0.05; // half the housing lid's collider's height, its top the cover's
 const SLAB = 0.011; // the barn's slab stands this far above the ground (barnBuild.ts): the drawn pit hangs from it
 const RING = 2.6; // how far the floor's boxes reach out from the opening: past every 1 m triangle of the ground that is lowered (LOWER_REACH + a diagonal)
 const LOWER_REACH = 1.05; // the ground's grid points this near the opening are lowered, so no triangle of it spans any of the hole
@@ -54,15 +62,28 @@ export function coverLength(pit: Pick<Pit, 'halfX'>): number {
   return pit.halfX * 2 + PIT_KERB * 2;
 }
 
+/**
+ * Where the drum housing's chequer-plate lid ends along the pit (#1423): it covers the -x end of the opening from the kerb to here for good,
+ * whatever the cover does, so only the opening past it can be open. The drawn lid (shedModels.ts) and its collider (pitBoxes) both read it.
+ */
+export function housingEnd(pit: Pick<Pit, 'halfX'>): number {
+  return -pit.halfX + PIT_DRUM.inset + HOUSING_PAST_DRUM;
+}
+
+/** Whether (x, z) is over the part of the opening that can be open, past the housing's lid, `margin` metres larger each way. */
+function inOpenPart(pit: Pit, x: number, z: number, margin = 0): boolean {
+  return inOpening(pit, x, z, margin) && pitLocal(pit, x, z).x > housingEnd(pit) - margin;
+}
+
 /** Whether (x, z) is over the opening, `margin` metres larger each way (negative: in from its edges). */
 export function inOpening(pit: Pit, x: number, z: number, margin = 0): boolean {
   const l = pitLocal(pit, x, z);
   return Math.abs(l.x) < pit.halfX + margin && Math.abs(l.z) < pit.halfZ + margin;
 }
 
-/** Whether (x, z) is under the cover, which runs from the -x end `covered` metres along. */
+/** Whether (x, z) is under the cover, which runs from the -x end `covered` metres along, or under the housing's lid, which never opens. */
 export function underCover(pit: Pit, x: number, z: number, covered: number): boolean {
-  return pitLocal(pit, x, z).x < -pit.halfX - PIT_KERB + covered;
+  return pitLocal(pit, x, z).x < Math.max(-pit.halfX - PIT_KERB + covered, housingEnd(pit));
 }
 
 /** The step (0 the top) whose tread is under local x, or -1 for the floor. */
@@ -81,9 +102,9 @@ export function pitDrop(pit: Pit, x: number, z: number, covered = 0, open = true
   return i >= 0 ? -PIT_RISE * (i + 1) : -PIT_DEPTH;
 }
 
-/** Whether someone at (x, z) with their feet at `y` is down in the pit: over the opening and below the floor (`floorY`, the ground there). */
+/** Whether someone at (x, z) with their feet at `y` is down in the pit: over its open part and below the floor (`floorY`, the ground there). */
 export function downInPit(pit: Pit, x: number, z: number, y: number, floorY: number): boolean {
-  return inOpening(pit, x, z) && y < floorY - PIT_RISE * 1.5;
+  return inOpenPart(pit, x, z) && y < floorY - PIT_RISE * 1.5;
 }
 
 /**
@@ -91,8 +112,8 @@ export function downInPit(pit: Pit, x: number, z: number, y: number, floorY: num
  * `wheels` are its wheels' contacts ({ contact, point }), `at` its body's position.
  */
 export function vehicleDown(pit: Pit, floorY: number, wheels: WheelContact[] = [], at: { x: number, y: number, z: number } | null = null): boolean {
-  if (wheels.some((w) => w.contact && w.point.y < floorY - 0.1 && inOpening(pit, w.point.x, w.point.z, 0.3))) return true;
-  return !!at && at.y < floorY - 0.3 && inOpening(pit, at.x, at.z, 1);
+  if (wheels.some((w) => w.contact && w.point.y < floorY - 0.1 && inOpenPart(pit, w.point.x, w.point.z, 0.3))) return true;
+  return !!at && at.y < floorY - 0.3 && inOpenPart(pit, at.x, at.z, 1);
 }
 
 /** Whether someone at (x, z), feet at `y`, stands on the cover where winding it back to `next` metres would open the pit under them. */
@@ -104,7 +125,7 @@ export function onCoverToOpen(pit: Pit, x: number, z: number, y: number, floorY:
 export function openBox(pit: Pit, covered: number, margin = 0): { minX: number, maxX: number, minZ: number, maxZ: number } | null {
   const from = -pit.halfX - PIT_KERB + covered;
   if (from >= pit.halfX) return null;
-  const lx0 = Math.max(-pit.halfX, from) - margin;
+  const lx0 = Math.max(-pit.halfX, from) - margin; // over the housing's lid too: walking round it as well costs a girl nothing
   const lx1 = pit.halfX + margin;
   const lz = pit.halfZ + margin;
   const pts = [pitWorld(pit, lx0, -lz), pitWorld(pit, lx1, -lz), pitWorld(pit, lx1, lz), pitWorld(pit, lx0, lz)];
@@ -128,7 +149,8 @@ function box(pit: Pit, lx: number, y: number, lz: number, hx: number, hy: number
 
 /**
  * The solid boxes of the pit with the floor at `floorY` (the ground's height there, which the barn keeps flat): four round the opening whose
- * tops are the floor and whose inner faces are the walls, the pit's floor, and a block for each step. The ground under them is lowered
+ * tops are the floor and whose inner faces are the walls, the pit's floor, a block for each step, and the drum housing's lid over the -x end
+ * of the opening from its kerb (#1423), held whatever the cover does. The ground under them is lowered
  * (`lowerUnderPit`), so these are what is met.
  */
 export function pitBoxes(pit: Pit, floorY: number): PitBox[] {
@@ -144,6 +166,9 @@ export function pitBoxes(pit: Pit, floorY: number): PitBox[] {
     box(pit, -hx - RING / 2, y, 0, RING / 2, hy, hz),
     box(pit, 0, top - D - 0.2, 0, hx, 0.2, hz), // the pit's floor
   ];
+  const lid0 = -hx - PIT_KERB;
+  const lid1 = housingEnd(pit);
+  out.push(box(pit, (lid0 + lid1) / 2, floorY + 0.02 - HOUSING_HY, 0, (lid1 - lid0) / 2, HOUSING_HY, hz + PIT_KERB)); // the housing's lid
   for (let i = 0; i < PIT_STEPS; i++) {
     const t = top - PIT_RISE * (i + 1);
     out.push(box(pit, hx - PIT_TREAD * (i + 0.5), (t + top - D) / 2, 0, PIT_TREAD / 2, (t - (top - D)) / 2, hz));
@@ -155,8 +180,7 @@ export function pitBoxes(pit: Pit, floorY: number): PitBox[] {
 export function lidBox(pit: Pit, floorY: number, covered: number): PitBox | null {
   const len = Math.min(coverLength(pit), Math.max(0, covered));
   if (len < 0.01) return null;
-  const hy = 0.05;
-  return box(pit, -pit.halfX - PIT_KERB + len / 2, floorY + 0.02 - hy, 0, len / 2, hy, pit.halfZ + PIT_KERB);
+  return box(pit, -pit.halfX - PIT_KERB + len / 2, floorY + 0.02 - HOUSING_HY, 0, len / 2, HOUSING_HY, pit.halfZ + PIT_KERB);
 }
 
 /**

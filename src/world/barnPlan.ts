@@ -84,7 +84,7 @@ function barnPlan() {
     shed: at('barn', {
       compressor: { x: -8.45, z: -2.4, yaw: Math.PI / 2 },
       washer: { x: bench.x + 2.65, z: -12.05, yaw: 0 },
-      pit: { x: 4, z: 0, yaw: 0, halfX: 1.9, halfZ: 0.45 },
+      pit: { x: 5.05, z: 0, yaw: 0, halfX: 1.9, halfZ: 0.45 }, // its steps' head towards the doors, past the back of the longest vehicle parked in the bay (#1423)
       catalogue: { x: bench.x + 0.45, z: -12.14, yaw: 0.2 },
     }),
     rusty: at('barn', { x: -5.8, z: 0.4, yaw: 0.15 }),

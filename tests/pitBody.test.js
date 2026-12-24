@@ -124,6 +124,17 @@ describe('the inspection pit as a real hole (#329)', () => {
     expect(over.x).toBeLessThan(-2);
   });
 
+  it('holds the drum housing\'s lid solid with the cover wound right back, and opens the pit only past it, to fall or climb into (#1423)', () => {
+    const { world } = barnFloor(PIT, 0);
+    const ball = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-1.75, 0.2, 0));
+    world.createCollider(RAPIER.ColliderDesc.ball(0.04), ball);
+    for (let i = 0; i < 90; i++) world.step();
+    expect(ball.translation().y).toBeGreaterThan(-0.05);
+    expect(pitDrop(PIT, -1.75, 0, 0)).toBe(0);
+    expect(downInPit(PIT, -1.75, 0, -1, 0)).toBe(false);
+    expect(pitDrop(PIT, -1.5, 0, 0)).toBeCloseTo(-PIT_DEPTH, 6); // past the lid, still open
+  });
+
   it('drops a quad driven carelessly into the open part, which gets stuck or tips', () => {
     const r = drive(barnFloor(PIT, 0).world, 0.35, 4);
     expect(r.drop > 0.3 || r.tipped > 20, JSON.stringify(r)).toBe(true);
