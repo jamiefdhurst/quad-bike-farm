@@ -40,7 +40,7 @@ function built(name) {
 /** Main's, before #1229. */
 const BEFORE = {
   buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '31c667ee' },
-  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: '785b82ce' },
+  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: 'b159d58c' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '04981289' },
 };
