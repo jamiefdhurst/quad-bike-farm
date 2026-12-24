@@ -23,6 +23,7 @@ export interface PromptObject {
   key?: string;
   keys?: KeyChip[];
   keyLabel?: string; // the pad's button for the main key, once input/padLabels.ts has rewritten it
+  note?: string; // a short line under the words and over the chips: what each way of a setting does while its job waits (#2211)
 }
 
 /** Whatever an interactable's prompt() returns: a string, a shape, or nothing to show. */

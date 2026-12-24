@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { Hud } from '../src/hud/hud.ts';
 import { DEFAULT_HOLD_METER_PARAMS, holdMeter, turnMeter } from '../src/workshop/holdMeter.ts';
 
@@ -98,5 +99,31 @@ describe('the hold meter on the HUD (#2187)', () => {
     expect(part(hud, 'meter-lo').hidden).toBe(true);
     expect(part(hud, 'meter-hi').hidden).toBe(false);
     expect(part(hud, 'meter-word').textContent).toBe('On the mark');
+  });
+});
+
+describe("what each way does, in a waiting adjustment's prompt (#2211)", () => {
+  const WAYS = 'In: a faster, steadier tickover. Out: a quieter, lazier one';
+  const waiting = { action: 'Wind the idle screw in a click at a time', hold: true, keys: [['E', 'Tap when it is right: done'], ['Shift', 'Hold it as well to turn the other way']], note: WAYS };
+
+  it('is drawn in the prompt, under its words and over its keys, and goes when the prompt has none', () => {
+    const hud = new Hud(el());
+    hud.setPrompt(waiting);
+    expect(hud.prompt.children.map((c) => c.className)).toEqual(['prompt-item prompt-main', 'prompt-note', 'prompt-keys']);
+    expect(hud.prompt.querySelector('.prompt-note').textContent).toBe(WAYS);
+    hud.setPrompt({ ...waiting, note: undefined }); // E held: the meter has its place
+    expect(hud.prompt.querySelector('.prompt-note')).toBeNull();
+  });
+
+  it("wraps inside the prompt's width in the keys row's own type, never widening it", () => {
+    const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+    const rule = (sel) => new RegExp(`\\n${sel.replace('.', '\\.')} \\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    const note = rule('.prompt-note');
+    expect(note).toMatch(/contain: inline-size;/); // no width of its own: the prompt's words and keys set it
+    expect(note).toMatch(/white-space: normal;/); // the prompt itself is nowrap
+    expect(rule('.prompt')).toMatch(/white-space: nowrap;/);
+    const keys = rule('.prompt-keys');
+    for (const prop of ['font-size', 'color']) expect(note, prop).toContain(new RegExp(`${prop}: [^;]+;`).exec(keys)[0]);
+    expect(note).not.toMatch(/font-family|background|border/); // no new font, colour or frame
   });
 });
