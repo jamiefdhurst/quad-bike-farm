@@ -14,6 +14,9 @@ import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, gateLeafPieces, addPieces } from './kits/gates.ts';
 import { gratePieces } from './kits/ground.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { yardBaysTexture } from './kits/concrete.ts';
+import { GUTTER_CUT, GUTTER_LIFT, gutterParts } from './yardGutter.ts';
 import { brassMaterial, gardenHoseMaterial } from './kits/workshop.ts';
 import { LAYOUT } from './layout.ts';
 import { createTerrainHeight } from './terrainHeight.ts';
@@ -280,14 +283,41 @@ export function buildYardFurniture({ scene, layout, heights, fixedBox, random, d
     b.add(rubber, put(new THREE.TorusGeometry(0.3, 0.1, 10, 20), lean.x, leanY + 0.4, lean.z, lean.turn, 0.05));
     fixedBox(x, restingHeight(ground, x, z, P.tyres.hx, P.tyres.hz) + 0.25, z, P.tyres.hx, 0.27, P.tyres.hz, P.tyres.turn);
   }
-  // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it.
-  {
+  // The gully grate (the ground kit's): a kerbed frame flush with the concrete, a dark sump, slots across it. On the slab (#1404) it is cast iron
+  // the gutter's width, set in its north end on its line, so it lies in the ground's cut with its frame's top on the slab's surface.
+  if (k.drain) {
+    const fit = (1.7 * GUTTER_CUT) / 0.71; // the ground kit's grate is 0.71 m across its frame: inside the dish's lips
+    const z = k.drain.z1 + Math.sign(k.drain.z0 - k.drain.z1) * GUTTER_CUT;
+    const pieces = gratePieces('gully').map((p) => ({ ...p, geo: p.geo.clone().scale(fit, 1, fit) }));
+    addPieces(b, { sump: iron, bars: iron }, pieces, k.drain.x, ground(k.drain.x, z) + GUTTER_LIFT - 0.029, z); // its frame's top level with the gutter's edge
+  }
+  else {
     const { x, z } = P.gully;
-    const y = restingHeight(ground, x, z, 0.4, 0.4);
-    addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, y, z);
+    addPieces(b, { sump: iron, bars: steel }, gratePieces('gully'), x, restingHeight(ground, x, z, 0.4, 0.4) - 0.044, z);
   }
   const group = b.group();
   group.name = 'yardFurniture';
+  // The drain: a dished concrete gutter cast into the slab, falling north to the gully under the grate (yardGutter.ts, #1404). The ground isn't drawn
+  // over it. Its own mesh, not the bag's: the bag keeps only position, normal and uv when it merges, and the dish's grading is in its colours.
+  if (k.drain) {
+    const { positions, uvs, normals, wet } = gutterParts(k.drain, ground);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.map((v) => v / 12), 2)); // the slab's bays, 12 m to a tile, as the ground lays them
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); // the dish's own curve, smooth across it (yardGutter.ts)
+    // The slab's concrete on the lips, only darkened down the dish to the damp, silted invert, about an eighth darker and a touch cooler.
+    g.setAttribute('color', new THREE.Float32BufferAttribute(wet.flatMap((w) => [1 - 0.13 * w, 1 - 0.125 * w, 1 - 0.11 * w]), 3));
+    // The slab is the ground's shader, not a material: its painted grey (yardGround.ts) times its bays' light and shade, doubled (terrain.ts). The
+    // gutter is drawn the same, the bays' own texture over that grey, so its lips are the slab's concrete; drawn in front of the slab where they meet it.
+    const material = Object.assign(paletteMaterial('concrete', { wear: 0.8 }).clone(), {
+      map: yardBaysTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexColors: true,
+    });
+    material.color.set(0x7d786d).multiplyScalar(2);
+    const gutter = new THREE.Mesh(g, material);
+    gutter.name = 'yardGutter';
+    gutter.receiveShadow = true;
+    group.add(gutter);
+  }
   // Standing water: a flat gloss disc over each low spot that shows with the ground's wetness (`standingWater`).
   const water = k.puddles.map((p) => {
     const material = new THREE.MeshStandardMaterial({ color: 0x353a3f, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0, depthWrite: false });

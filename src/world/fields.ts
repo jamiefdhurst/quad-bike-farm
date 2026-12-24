@@ -16,6 +16,7 @@ import { createFieldMap } from './fieldMap.ts';
 import { clockwise, polygonBounds, polygonEdges, distanceToEdges } from './polygons.ts';
 import type { Boundary, Edge, Gap, Gateway, PlanLayout, PlanPoint } from './fieldPlan.ts';
 import type { FieldMap, Rect } from './fieldMap.ts';
+import { slabAt } from './yardSlab.ts';
 import type { Hill, HillData } from './hill.ts';
 import type { Brook, BrookLayout } from './brook.ts';
 
@@ -40,6 +41,7 @@ export interface StubbleField {
 
 /** What the fields read of the layout, and what they hand on to the hill, the brook and the rest. */
 export type FieldsLayout = PlanLayout & BrookLayout & QuarryLayout & OutbuildingsLayout & {
+  farmstead?: { slab?: Rect | null } | null,
   roads?: RoadDef[] | null,
   hill?: HillData | null,
   outline: PlanPoint[],
@@ -116,16 +118,19 @@ export function createFields(layout: FieldsLayout): Fields {
 
   /**
    * 0..1 how much of (x, z) is tarmac or concrete: every road (world/roads.ts: the farm road and the hardstanding at its end, the public lane,
-   * and the village's street with its pavements), and the village's car park and forecourt, with a soft edge a hand's width across.
+   * and the village's street with its pavements), the village's car park and forecourt, and the farmstead's concrete slab (#1404: tarmac's grip, no
+   * wear and mud shed onto it as onto a road), with a soft edge a hand's width across.
    */
   const village = villageShape(layout);
+  const slab = layout.farmstead?.slab ?? null;
   function tarmacAt(x: number, z: number): number {
-    const t: number = roads.tarmacAt(x, z);
-    return village && t < 1 ? Math.max(t, village.tarmacAt(x, z)) : t;
+    let t: number = roads.tarmacAt(x, z);
+    if (village && t < 1) t = Math.max(t, village.tarmacAt(x, z));
+    return slab && t < 1 ? Math.max(t, slabAt(slab, x, z)) : t;
   }
 
   /** Boxes that hold every place `tarmacAt` could be above 0: the roads' and the village's (roadWet.js builds the shine's mask only inside them). */
-  const tarmacBoxes = (): Rect[] => [...roads.hardBoxes('tarmac'), ...(village ? village.tarmacBoxes() : [])];
+  const tarmacBoxes = (): Rect[] => [...roads.hardBoxes('tarmac'), ...(village ? village.tarmacBoxes() : []), ...(slab ? [{ minX: slab.minX - 0.1, maxX: slab.maxX + 0.1, minZ: slab.minZ - 0.1, maxZ: slab.maxZ + 0.1 }] : [])];
 
   // The headland (#689): a strip of grass this wide inside every arable field's own edge, where the crop never grows.
   const headlandWidth = layout.headlands.width;
@@ -146,7 +151,7 @@ export function createFields(layout: FieldsLayout): Fields {
   }
 
   /** 0..1 how loose the ground is here, as the gravel pit's is: the pit's own and the stone tracks', which are compacted, so less (`stoneLoose`, surfaces.ts). */
-  const stoneAt = (x: number, z: number): number => roads.stoneAt(x, z);
+  const stoneAt = (x: number, z: number): number => (slab ? roads.stoneAt(x, z) * (1 - slabAt(slab, x, z)) : roads.stoneAt(x, z)); // a track run onto the slab is concrete there
 
   const shape = createFieldShape(layout);
 

@@ -31,7 +31,7 @@ function placeOf(layout: YardGroundLayout, which: 'slab' | 'stackyard'): Rect {
 }
 
 const BAY = 6; // m between the tarred joints, as the yard was laid in bays
-const CELL = 2; // m of mottling
+const CELL = 5; // m between the weathering's soft patches
 
 /** Where the yard's wear lies, in game metres from the layout (`layout.farmstead.yard`), or null on a layout with no yard to paint. */
 export const yardMarks = (layout: YardGroundLayout): YardMarks | null => layout.farmstead?.yard ?? null;
@@ -73,71 +73,80 @@ function blob(c: YardPaintContext, ctx: Ctx, s: number, x: number, z: number, rx
   ctx.restore();
 }
 
-/** Old yard concrete: pale grey bays mottled by cell, tarred joints with a pale lip, a few patched bays and hairline cracks, the central drain with its gully. */
+/** Old yard concrete: weathered grey, mottled in soft patches, muck along the ways across it, a few patched bays, oil stains and the damp by the drain. */
 export function paintYardConcrete(c: YardPaintContext, ctx: Ctx, s: number, layout: YardGroundLayout, hash: Hash): void {
   const r = placeOf(layout, 'slab');
   const marks = yardMarks(layout);
   const mid = [(r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2];
   if (!c.inWin(mid[0], mid[1], Math.max(r.maxX - r.minX, r.maxZ - r.minZ) / 2 + 1)) return;
-  ctx.fillStyle = '#8d8b85';
+  ctx.fillStyle = '#7d786d'; // weathered, warm grey: an old working yard's, not new pale concrete (#1404)
   ctx.fillRect(...rect(c, r));
+  // Weathering in soft patches of every size, light and dark, never on the bays' grid, so no bay reads as a tile (#1404).
   for (let x = r.minX; x < r.maxX; x += CELL) {
     for (let z = r.minZ; z < r.maxZ; z += CELL) {
-      if (!c.inWin(x, z, CELL)) continue;
-      const h = hash(64, Math.floor(x / CELL), Math.floor(z / CELL));
-      const [qx, qz] = c.toPx(x, z);
-      ctx.fillStyle = h < 0.5 ? `rgba(255,255,255,${0.03 + h * 0.08})` : h > 0.93 ? `rgba(40,34,26,${0.06 + (h - 0.93) * 1.5})` : `rgba(0,0,0,${0.02 + (h - 0.5) * 0.1})`;
-      ctx.fillRect(qx, qz, CELL * s, CELL * s);
+      const i = Math.floor(x / CELL);
+      const j = Math.floor(z / CELL);
+      const cx = x + hash(64, i, j) * CELL;
+      const cz = z + hash(65, i, j) * CELL;
+      const rr = CELL * (0.5 + hash(66, i, j) * 0.9);
+      if (!c.inWin(cx, cz, rr)) continue;
+      const h = hash(67, i, j);
+      blob(c, ctx, s, cx, cz, rr, rr * (0.5 + hash(68, i, j) * 0.5), h < 0.45 ? `rgba(225,222,214,${0.06 + h * 0.12})` : h > 0.85 ? `rgba(58,48,34,${0.08 + (h - 0.85) * 0.7})` : `rgba(20,18,16,${0.03 + (h - 0.45) * 0.12})`);
     }
+  }
+  // Muck carried in on the tyres along the ways across it, thickest by the barn's doors: in from the drive, and out to the stone track south.
+  if (marks?.drain) {
+    const gx = marks.drain.x;
+    const gz = marks.drain.z1;
+    for (const [ex, ez] of [[r.maxX, gz], [r.minX + 6, r.maxZ]]) {
+      const len = Math.hypot(ex - gx, ez - gz);
+      for (let t = 0; t < len; t += 2.5) {
+        const k = hash(69, t, ex);
+        const near = 1 - t / len; // the more, the nearer the doors
+        const wander = Math.sin(t / 9 + ex) * 4; // the way bends as it is driven, not a ruled line
+        const ax = gx + ((ex - gx) * t) / len + (k - 0.5) * 7 - ((ez - gz) / len) * wander;
+        const az = gz + ((ez - gz) * t) / len + (hash(70, t, ez) - 0.5) * 7 + ((ex - gx) / len) * wander;
+        if (c.inWin(ax, az, 3)) blob(c, ctx, s, ax, az, 1.5 + k * 2.5, 1 + k, `rgba(66,54,38,${0.04 + near * 0.12})`);
+      }
+    }
+    if (c.inWin(gx, gz, 8)) blob(c, ctx, s, gx, gz + 3, 8, 6, 'rgba(66,54,38,0.16)');
   }
   // Patched bays: a bay cut out and relaid in newer, paler concrete, with its own joint round it.
   for (let x = Math.floor(r.minX / BAY) * BAY; x < r.maxX; x += BAY) {
     for (let z = Math.floor(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) {
       if (!c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
       const h = hash(71, x / BAY, z / BAY);
-      if (h > 0.12) continue;
-      const w = BAY * (0.4 + h * 3);
+      if (h > 0.05) continue;
+      const w = BAY * (0.3 + h * 6);
       const px = x + hash(72, x / BAY, z / BAY) * (BAY - w);
       const pz = z + hash(73, x / BAY, z / BAY) * (BAY - w);
       const [qx, qz] = c.toPx(px, pz);
-      ctx.fillStyle = 'rgba(205,203,196,0.45)';
+      ctx.fillStyle = 'rgba(200,197,188,0.1)'; // faint: relaid long ago and weathered nearly to the rest
       ctx.fillRect(qx, qz, w * s, w * s);
-      ctx.strokeStyle = 'rgba(40,38,35,0.55)';
-      ctx.lineWidth = Math.max(1, 0.04 * s);
-      ctx.strokeRect(qx, qz, w * s, w * s);
     }
   }
-  // Tarred expansion joints: a dark core with a faint pale lip either side where the tar has squeezed out and dried.
-  const joints: number[][][] = [];
-  for (let x = Math.ceil(r.minX / BAY) * BAY; x < r.maxX; x += BAY) joints.push([[x, r.minZ], [x, r.maxZ]]);
-  for (let z = Math.ceil(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) joints.push([[r.minX, z], [r.maxX, z]]);
-  for (const [a, b] of joints) {
-    stroke(c, ctx, s, [a, b], 'rgba(190,188,180,0.35)', 0.16);
-    stroke(c, ctx, s, [a, b], 'rgba(28,26,24,0.62)', 0.045);
-  }
-  // Hairline cracks: short jagged runs from a joint, a few to a bay, by cell.
+  // The joints, the brushing and the hairline cracks are drawn sharp over this by the ground's shader from the concrete kit's bays (#1404), on the same 6 m lines.
+  // Oil: a few bays where something stood and dripped, a dark ragged stain soaked into the concrete, never a circle (#1404).
   for (let x = Math.floor(r.minX / BAY) * BAY; x < r.maxX; x += BAY) {
     for (let z = Math.floor(r.minZ / BAY) * BAY; z < r.maxZ; z += BAY) {
-      if (!c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
-      for (let k = 0; k < 3; k++) {
-        const h = hash(74 + k, x / BAY, z / BAY);
-        if (h > 0.45) continue;
-        let px = x + hash(77, x / BAY + k, z / BAY) * BAY;
-        let pz = z + hash(78, x / BAY, z / BAY + k) * BAY;
-        const pts = [[px, pz]];
-        const a = hash(79, x / BAY + k, z / BAY + k) * Math.PI * 2;
-        for (let i = 1; i < 6; i++) pts.push([(px += Math.cos(a + (hash(80 + i, x / BAY, z / BAY + k) - 0.5)) * 0.7), (pz += Math.sin(a + (hash(80 + i, x / BAY + k, z / BAY) - 0.5)) * 0.7)]);
-        stroke(c, ctx, s, pts, 'rgba(34,32,30,0.6)', 0.025);
+      if (hash(90, x / BAY, z / BAY) > 0.09 || !c.inWin(x + BAY / 2, z + BAY / 2, BAY)) continue;
+      const ox = x + 1 + hash(91, x / BAY, z / BAY) * (BAY - 2);
+      const oz = z + 1 + hash(92, x / BAY, z / BAY) * (BAY - 2);
+      blob(c, ctx, s, ox, oz, 1.1, 0.8, 'rgba(56,44,30,0.2)'); // the brown halo it has soaked out into
+      for (let k = 0; k < 5; k++) {
+        const a = hash(93 + k, x / BAY, z / BAY) * Math.PI * 2;
+        const d = hash(98 + k, x / BAY, z / BAY) * 0.35;
+        const rr = 0.18 + hash(103 + k, x / BAY, z / BAY) * 0.3;
+        blob(c, ctx, s, ox + Math.cos(a) * d, oz + Math.sin(a) * d, rr, rr * (0.6 + hash(108 + k, x / BAY, z / BAY) * 0.4), 'rgba(34,28,22,0.3)');
       }
     }
   }
   if (!marks) return;
-  // The central drain: a shallow channel along the yard's middle falling to the gully by the barn, its grate a darker square.
+  // The central drain is its own dished gutter (yardGutter.ts, #1404): here only the damp either side of it, darkest round the gully where it all runs.
   if (marks.drain) {
     const d = marks.drain;
-    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(60,58,54,0.8)', 0.42);
-    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(22,21,20,0.85)', 0.16);
-    blob(c, ctx, s, d.x, d.z1, 1.2, 1.2, 'rgba(18,17,16,0.55)');
+    stroke(c, ctx, s, [[d.x, d.z0], [d.x, d.z1]], 'rgba(62,60,55,0.1)', 2.2); // faint and wide, so it shades off rather than lining the lips
+    blob(c, ctx, s, d.x, d.z1, 1.6, 1.4, 'rgba(30,29,27,0.4)');
   }
 }
 

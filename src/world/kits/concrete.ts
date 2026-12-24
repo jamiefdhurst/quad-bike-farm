@@ -8,10 +8,13 @@
 //   scraped   scraped and hosed every day, the blade's ridges and long damp streaks (the dairy)
 //   panel     a slurry store's precast panels with joints, bolts, a stain from the top and green at the foot (the dairy)
 //   hardstanding  an old slab gone grey-green, cracked and mossed, a broken corner (`wear` its weathering stream; the Old Pit's container)
+//   bays      the farmstead yard's slab close to (#1404): 12 m of it at 85 px a metre, grey about the middle, laid over the ground by its shader as
+//             light and shade: four 6 m bays brushed across, tarred expansion joints at its edges, a saw-cut across the middle, hairline cracks, pop-outs
 //   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
 
 import { canvasTexture } from '../outbuildingProps.ts';
-import type { CanvasTexture } from 'three';
+import { NoColorSpace, RepeatWrapping, type CanvasTexture } from 'three';
+import { streamFor } from '../propStreams.ts';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
@@ -321,7 +324,91 @@ function shuttered(random: () => number, { metres = 1.2 }: ConcreteOptions = {})
   });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: ConcreteOptions) => Texture) | undefined> = { floor, slab, poured, precast, scraped, panel, hardstanding, shuttered };
+/**
+ * The yard's slab close to (#1404), as light and shade about a mid grey (0.5 is no change), not a colour: the ground's paint gives the colour, the stains
+ * and the patches, and this the sharpness from the seat. 12 m square, so its edges and its middle fall on the bays' 6 m joints however it is mirrored.
+ */
+function bays(random: () => number): Texture {
+  const px = 1024;
+  const tex = canvasTexture(px, px, (ctx: CanvasRenderingContext2D) => {
+    ctx.fillStyle = rgb(128, 128, 128);
+    ctx.fillRect(0, 0, px, px);
+    for (const [bx, by] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const x0 = bx * px / 2;
+      const y0 = by * px / 2;
+      const across = (bx + by) % 2 === 0; // each bay brushed across its width, the next the other way, as they were laid alternately
+      // The brushed finish: fine ridges a couple of millimetres apart, wavering a little where the brush was dragged.
+      for (let t = 0; t < px / 2; t += 1.5 + random() * 2.5) {
+        ctx.strokeStyle = random() < 0.5 ? `rgba(255,255,255,${0.03 + random() * 0.04})` : `rgba(0,0,0,${0.03 + random() * 0.05})`;
+        ctx.lineWidth = 0.8 + random() * 0.8;
+        ctx.beginPath();
+        const wob = (random() - 0.5) * 3;
+        for (let u = 0; u <= px / 2; u += 32) {
+          const a = t + Math.sin(u * 0.02 + wob) * 1.2;
+          if (across) ctx.lineTo(x0 + u, y0 + a);
+          else ctx.lineTo(x0 + a, y0 + u);
+        }
+        ctx.stroke();
+      }
+      grain(ctx, px, px, random, 2200, 0.1);
+      // Pop-outs: a stone near the top spalled out, leaving a small dark pit with a pale rim.
+      for (let i = 0; i < 6; i++) {
+        const x = x0 + 20 + random() * (px / 2 - 40);
+        const y = y0 + 20 + random() * (px / 2 - 40);
+        const r = 0.8 + random() * 1.4;
+        ctx.fillStyle = 'rgba(225,225,225,0.25)';
+        ctx.beginPath(); ctx.arc(x, y, r + 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(60,60,60,0.45)';
+        ctx.beginPath(); ctx.ellipse(x, y, r, r * (0.5 + random() * 0.5), random() * Math.PI, 0, Math.PI * 2); ctx.fill();
+      }
+      // Hairline cracks: one or two to a bay, wandering in from a joint or a corner.
+      const cracks = 1 + Math.floor(random() * 2);
+      for (let i = 0; i < cracks; i++) {
+        let x = x0 + (random() < 0.5 ? 2 : random() * px / 2);
+        let y = y0 + (x === x0 + 2 ? random() * px / 2 : 2);
+        let a = Math.atan2(y0 + px / 4 - y, x0 + px / 4 - x) + (random() - 0.5) * 1.2;
+        ctx.strokeStyle = `rgba(30,30,30,${0.55 + random() * 0.3})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        const steps = 10 + Math.floor(random() * 18);
+        for (let k = 0; k < steps; k++) {
+          a += (random() - 0.5) * 0.9;
+          x += Math.cos(a) * (6 + random() * 8);
+          y += Math.sin(a) * (6 + random() * 8);
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+    // The saw-cut across the middle each way: a dark kerf about 5 mm wide with its arrises a little chipped and paler.
+    for (const horizontal of [true, false]) {
+      for (const [w, style] of [[3.4, 'rgba(200,200,200,0.55)'], [1.3, 'rgba(26,26,26,0.95)']] as const) {
+        ctx.fillStyle = style;
+        if (horizontal) ctx.fillRect(0, px / 2 - w / 2, px, w);
+        else ctx.fillRect(px / 2 - w / 2, 0, w, px);
+      }
+      for (let u = 0; u < px; u += 8 + random() * 30) { // chips out of the arris
+        ctx.fillStyle = 'rgba(60,60,60,0.6)';
+        const c = 1 + random() * 2;
+        if (horizontal) ctx.fillRect(u, px / 2 + (random() < 0.5 ? -c - 0.5 : 0.5), c * 2, c);
+        else ctx.fillRect(px / 2 + (random() < 0.5 ? -c - 0.5 : 0.5), u, c, c * 2);
+      }
+    }
+    // The tarred expansion joints at its edges, half on each side so two tiles side by side make one: black sealant about 2 cm across with a pale lip.
+    for (const [w, style] of [[4.2, 'rgba(190,190,190,0.3)'], [2.2, 'rgba(34,32,30,0.9)']] as const) {
+      ctx.fillStyle = style;
+      ctx.fillRect(0, 0, px, w);
+      ctx.fillRect(0, px - w, px, w);
+      ctx.fillRect(0, 0, w, px);
+      ctx.fillRect(px - w, 0, w, px);
+    }
+  });
+  tex.colorSpace = NoColorSpace; // light and shade, read as it is
+  return tex;
+}
+
+const KINDS: Record<string, ((random: () => number, options?: ConcreteOptions) => Texture) | undefined> = { floor, slab, poured, precast, scraped, panel, hardstanding, shuttered, bays };
 export const CONCRETE_KINDS = Object.keys(KINDS);
 
 /** A concrete texture of `kind` (one of `CONCRETE_KINDS`), drawn from `random`; `options` go to the kind (floor's `repeat`, slab's `metres`, hardstanding's `wear`). */
@@ -331,10 +418,21 @@ export function concreteTexture(random: () => number, kind: string, options?: Co
   return make(random, options);
 }
 
+let yardBays: Texture | null = null;
+/** The yard slab's bays, drawn once and shared by the ground's shader (terrain.ts) and the drain's gutter (yardKit.ts), so the two are one concrete. */
+export function yardBaysTexture(): Texture {
+  if (!yardBays) {
+    yardBays = concreteTexture(streamFor('yardBays'), 'bays');
+    yardBays.wrapS = yardBays.wrapT = RepeatWrapping; // the gutter's uvs run on past one tile; the ground's shader takes its own fract
+  }
+  return yardBays;
+}
+
 /** What the concrete kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Concrete',
   about: 'Poured, precast and slab concrete textures, by kind',
+  helpers: { yardBaysTexture: 'The yard slab\'s bays drawn once, so the ground\'s shader and the drain\'s gutter share one texture and match' },
   pieces: [
     {
       name: 'concreteTexture', about: 'A concrete texture of a kind, drawn from a random stream', takes: 'random, kind, { repeat, metres, wear }',

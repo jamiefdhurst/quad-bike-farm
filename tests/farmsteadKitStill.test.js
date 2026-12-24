@@ -14,7 +14,10 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 // matrix and instances (with the lights and where they aim), built on the farm's ground from each builder's own stream as buildProps runs it. A
 // change that moves anything of theirs, or draws one number more or less before something it places, changes a hash here.
 
-const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+// Built on the ground as it lay before the yard's slab was laid as a shelf (#1404), so it still pins where the kit stands on the land: the shelf
+// moves everything on and round the yard up or down with it, which tests/yardSlab.test.js checks.
+// → Jamie agreed: "Agree to all" (24 December 2026), to this test being built on the old ground, with new hashes only for the yard's gutter.
+const heights = createTerrainHeight({ ...LAYOUT, farmstead: { ...LAYOUT.farmstead, slab: null } }, new Track(LAYOUT.trackPoints));
 const BUILDERS = { buildGardenWall, buildYardGates, buildYardFurniture, buildStackyardKit, buildYardLights };
 
 /** FNV-1a over a string, as hex. */
@@ -50,7 +53,9 @@ const pinned = ({ weeds: _, ...rest }) => rest;
 const BEFORE = {
   buildGardenWall: { colliders: 95, colliderHash: 'cef54c67', drawnHash: '2859e436' },
   buildYardGates: { colliders: 6, colliderHash: '3895ec50', drawnHash: 'ead8293a' },
-  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '6e98eda6' },
+  // The drawn hash is new for the yard's gutter and the gully's grate set flush over its end (#1404); its colliders are main's.
+  // → Jamie agreed: "Agree to all" (24 December 2026), to new hashes only for the gutter.
+  buildYardFurniture: { colliders: 2, colliderHash: 'b161d4af', drawnHash: '4c2ef0c9' },
   buildStackyardKit: { colliders: 4, colliderHash: '2a55cb11', drawnHash: '4ba71734' },
   buildYardLights: { colliders: 1, colliderHash: '6a85cc0a', drawnHash: '6e2496f7' },
 };
@@ -58,7 +63,7 @@ const BEFORE = {
  * The yard's furniture with the nettles at its gateposts kept out of the farmstead's kept-clear rectangles (#1227): its colliders are main's, and
  * built on a farm with none kept clear it draws all of main's, so the nettles that moved are the only change.
  */
-const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: 'ec7078d8' };
+const NETTLES_KEPT_OUT = { colliders: 2, colliderHash: 'b161d4af', drawnHash: '423a297f' }; // drawn: the gutter (#1404), as above
 const noneKeptClear = { ...LAYOUT, farmstead: { ...LAYOUT.farmstead, keptClear: [] } };
 
 describe("the farmstead's kit stands where it stood (#1227)", () => {

@@ -6,6 +6,12 @@ export const MUD = {
   title: 'Mud, weather and the ground',
   entries: [
     {
+      q: 'Why does the yard never muddy my tyres?',
+      a: `The yard is a concrete slab, hard standing like the roads: it grips like tarmac, never wears into ruts and puts no mud on a tyre. Mud you
+          bring in from the fields sheds off on it after a short way, as on the drive. It is laid almost flat on a shelf in the land, falling gently
+          along its drain to the gully by the barn, with grass banks up and down to the land round it, and the drive comes up to it on a gentle ramp.`,
+    },
+    {
       q: 'I’m stuck in a bog.',
       a: `Go into a bog slowly, or stop in one, and it drags you down. Not too deep: rock it, forwards, backwards, forwards, and each change of direction
           works it looser. Too deep: use the RB300's winch (look at the RB300's hook, <kbd>E</kbd> to take it, walk it over, <kbd>E</kbd> on the stuck

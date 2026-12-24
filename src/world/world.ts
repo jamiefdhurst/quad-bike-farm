@@ -20,7 +20,7 @@ import { streamFor } from './propStreams.ts';
 import { SLAB_TOP } from './barnBuild.ts';
 import { DEFAULT_BARN_PARAMS, BARN_PARAM_RANGES, underRoof, insideBarn, indoorLevel } from './barn.ts';
 import { buildingsWalkedRound, walledBuildings } from './walkedRound.ts';
-import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES } from './groundWear.ts';
+import { DEFAULT_WEAR_PARAMS, WEAR_PARAM_RANGES, hardGround } from './groundWear.ts';
 import { WearTiles } from './wearTiles.ts';
 import { farFog } from './farLand.ts';
 import { Sky, SKY_PARAMS, SKY_RANGES } from './sky.ts';
@@ -219,11 +219,7 @@ export class World {
     registerTuning(TUNE.world, 'Sky', this.sky.params, SKY_RANGES);
 
     // Tyres wear the fields (groundWear.js); the yard, the barn floors, the roads and the stone tracks are hard and never do.
-    const exempt = (x: number, z: number): boolean => {
-      if (Math.hypot(x - layout.yard.x, z - layout.yard.z) < layout.yard.radius) return true;
-      if (this.fields.tarmacAt(x, z) > 0.3 || this.fields.stoneAt(x, z) > 0.3) return true; // the stone tracks are hardcore (#689)
-      return this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5);
-    };
+    const exempt = hardGround({ yard: layout.yard, tarmacAt: this.fields.tarmacAt, stoneAt: this.fields.stoneAt, built: (x, z) => this.inBarn(x, z, 1) || this.outbuildings.builtAt(x, z, 0.5) });
     this.wearParams = { ...DEFAULT_WEAR_PARAMS };
     registerTuning(TUNE.world, 'Ground wear', this.wearParams, WEAR_PARAM_RANGES);
     this.wear = timed('world · wear', () => new WearTiles({ bounds: this.fields.wearBounds, ground: groundBounds(layout), exempt, soak: this.fields.soakAt, lane: this.fields.laneAt, params: this.wearParams }));
@@ -240,6 +236,8 @@ export class World {
     const street = this.roads.road('street');
     if (farm) grids.push(grid(this.roads.boundsOf('farm', GRID_MARGIN)));
     if (farm && lane) grids.push(grid(this.roads.boundsOf('lane', GRID_MARGIN, layout.publicLane.open)));
+    const slab = layout.farmstead?.slab; // the farmstead's concrete (#1404): mud brought onto it is shed and lies there as on the roads
+    if (farm && slab) grids.push(grid({ minX: slab.minX - GRID_MARGIN, maxX: slab.maxX + GRID_MARGIN, minZ: slab.minZ - GRID_MARGIN, maxZ: slab.maxZ + GRID_MARGIN }));
     const vArea = layout.village?.area;
     if (farm && street && lane && vArea) {
       for (const b of villageMudBounds(layout, this.roads, GRID_MARGIN)) grids.push(grid(b));

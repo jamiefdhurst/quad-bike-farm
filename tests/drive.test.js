@@ -46,7 +46,9 @@ describe('the drive on the new farm', () => {
     for (let x = road.fromX + 2; x < road.toX - 2; x += 7) {
       expect(fields.tarmacAt(x, road.z), `x ${x}`).toBeGreaterThan(0.9);
       // The bellmouth's corners round the drive's edges out for the last `bellmouth` m (#816): hard standing there, beyond the verge's edge.
-      expect(fields.tarmacAt(x, road.z + road.halfWidth + 1), `verge x ${x}`).toBeLessThan(x > road.toX - road.bellmouth - 2 ? 1.1 : 0.1);
+      // The drive's first 3 m lie on the yard's concrete (#1404), so its verge starts where the slab ends.
+      // → Jamie agreed: "Agree to all" (24 December 2026), to the drive test's verge check starting where the slab ends.
+      if (x > two.farmstead.slab.maxX) expect(fields.tarmacAt(x, road.z + road.halfWidth + 1), `verge x ${x}`).toBeLessThan(x > road.toX - road.bellmouth - 2 ? 1.1 : 0.1);
       // Nothing between the tarmac and the crops: no hedge within 8 m of the middle, both sides, except at the lane end's own boundary.
       if (x < road.toX - 25) for (const side of [-1, 1]) expect(fields.hedgeDistance(x, road.z + side * 8), `hedge x ${x}`).toBeGreaterThan(1.5);
     }
