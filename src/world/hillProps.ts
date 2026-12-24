@@ -17,9 +17,7 @@ import { waterEdge, waterShade, riffleFoam } from './riverPlaces.ts';
 import { context2d } from '../core/pageElement.ts';
 import { needs } from '../core/needs.ts';
 import { streamFor } from './propStreams.ts';
-import { rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape, brackenModel, moorPlantMaterial } from './kits/nature.ts';
-import { skipDraws } from './lanePlaces.ts';
-import { placeInNumbers } from './kits/inNumbers.ts';
+import { rockGeometry, layStoneUvs, fieldStoneMaterial, STONE_SHAPE_NAMES, type StoneShape } from './kits/nature.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Hill, HillPond } from './hill.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -359,9 +357,7 @@ export function frondGeometry(random: () => number, fronds: number, length: numb
 /** Bracken in thick patches over the rough (hill.brackenAt), knee to waist high, some turning russet. No collider: you ride through it. */
 function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hill: Hill): void {
   const p = hill.pasture;
-  // The kit's frond (#1430), the Moor's, drawn from its own stream; the old cards' 12 draws are still taken, so every patch stands where it stood.
-  skipDraws(random, 12);
-  const geo = brackenModel(streamFor('hill bracken shape'));
+  const geo = frondGeometry(random, 4, 0.9, 0.16, 0.45);
   const count = 4500;
   const matrices: THREE.Matrix4[] = [];
   const colors: THREE.Color[] = [];
@@ -378,7 +374,8 @@ function buildBracken({ scene, heights, random, drawDistance }: BuildContext, hi
     else col.setHSL(0.23 + random() * 0.04, 0.35 + random() * 0.15, 0.5 + random() * 0.15);
     colors.push(col);
   }
-  scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: moorPlantMaterial() }, matrices, { colors, name: 'bracken' }), 'roughDistance'));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  scene.add(drawDistance.add(tiledInstances(geo, material, matrices, { colors, name: 'bracken' }), 'roughDistance'));
 }
 
 /** Tussocks of long, coarse grass all over the pasture, the two fields beside the lane and along the lane's banks: rough grazing, never mown. */
