@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { buildFarHedges, HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
-import { heatherModel, bloomHeather, brackenModel, lieBetween, tussockModel, rushModel, plantMaterial, moorPlantMaterial, MOOR_TUSSOCK } from './kits/nature.ts';
+import { heatherModel, heatherCanopyModel, heatherCanopyMaterial, bloomHeather, brackenModel, lieBetween, tussockModel, rushModel, plantMaterial, moorPlantMaterial, MOOR_TUSSOCK } from './kits/nature.ts';
 import { streamFor } from './propStreams.ts';
 import { roadNetwork } from './roads.ts';
 import { wallPieces } from './moor.ts';
@@ -37,7 +37,7 @@ type MoorPlan = FarmLayout['moor'];
 
 /** The plants' materials by kind. */
 interface PlantMaterials {
-  heather: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
+  heather: THREE.MeshLambertMaterial; heatherTop: THREE.MeshLambertMaterial; bracken: THREE.MeshLambertMaterial; tussock: THREE.MeshLambertMaterial; rush: THREE.MeshLambertMaterial; cotton: THREE.MeshLambertMaterial;
 }
 
 /** The shapes the season changes (#1430): the heather clumps flowered by their uvs, and the bracken eased between standing and fallen. */
@@ -267,7 +267,7 @@ function buildPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'> & Partial<Pick<BuildContext, 'streamFor' | 'later'>>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare,
 ): MoorPlants {
   // Every plant is cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint.
-  const mats: PlantMaterials = { heather: moorPlantMaterial(), bracken: moorPlantMaterial(), tussock: plantMaterial(), rush: plantMaterial(), cotton: new THREE.MeshLambertMaterial({ color: 0xffffff }) };
+  const mats: PlantMaterials = { heather: moorPlantMaterial(), heatherTop: heatherCanopyMaterial(), bracken: moorPlantMaterial(), tussock: plantMaterial(), rush: plantMaterial(), cotton: new THREE.MeshLambertMaterial({ color: 0xffffff }) };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true, shapes: null, bloom: 0, lie: 0 };
   const build = (): void => {
     const random = c.streamFor ? c.streamFor('moor plants') : c.random;
@@ -338,11 +338,16 @@ function scatterPlants(
   });
   skipDraws(random, OLD_DRAWS.heather);
   const shapes = streamFor('moor plant shapes');
-  const young = heatherModel(shapes);
-  const old = heatherModel(shapes, { leggy: 1 });
+  const youngTop = heatherCanopyModel(streamFor('moor heather young'));
+  const young = heatherModel(streamFor('moor heather young'));
+  const oldTop = heatherCanopyModel(streamFor('moor heather old'), { leggy: 1 });
+  const old = heatherModel(streamFor('moor heather old'), { leggy: 1 });
   const [olds, youngs] = splitBy(heather, (m) => moor.heatherAge(m.elements[12] ?? 0, m.elements[14] ?? 0) > LEGGY_AGE);
   scene.add(drawDistance.add(placeInNumbers({ geometry: young, material: mats.heather }, youngs.matrices, { colors: youngs.colors, name: 'moor heather' }), 'roughDistance'));
   scene.add(drawDistance.add(placeInNumbers({ geometry: old, material: mats.heather }, olds.matrices, { colors: olds.colors, name: 'moor heather old' }), 'roughDistance'));
+  // The patches' bodies, under the fringes, on the same spots (#1430).
+  scene.add(drawDistance.add(placeInNumbers({ geometry: youngTop, material: mats.heatherTop }, youngs.matrices, { colors: youngs.colors, name: 'moor heather canopy' }), 'roughDistance'));
+  scene.add(drawDistance.add(placeInNumbers({ geometry: oldTop, material: mats.heatherTop }, olds.matrices, { colors: olds.colors, name: 'moor heather old canopy' }), 'roughDistance'));
 
   // Bracken on the lower slopes: one shape eased between its standing and fallen ones as the year turns, bounded by both so neither is culled early.
   skipDraws(random, OLD_DRAWS.bracken);
@@ -383,7 +388,7 @@ function scatterPlants(
   }
   const cottonGroup = drawDistance.add(tiledInstances(new THREE.IcosahedronGeometry(1, 0), mats.cotton, heads, { name: 'moor cotton grass' }), 'roughDistance');
   scene.add(cottonGroup);
-  return { cotton: cottonGroup, shapes: { heather: [young, old], bracken: fronds, standing, fallen } };
+  return { cotton: cottonGroup, shapes: { heather: [young, old, youngTop, oldTop], bracken: fronds, standing, fallen } };
 }
 
 /**
@@ -520,6 +525,7 @@ export function buildMoorProps(c: BuildContext): {
     const k = moorColours(date);
     const heatherNow = heatherDress(date);
     plants.mats.heather.color.setHex(heatherNow.tint);
+    plants.mats.heatherTop.color.setHex(heatherNow.tint);
     plants.mats.bracken.color.setHex(k.bracken);
     plants.mats.tussock.color.setHex(k.tussock).lerp(WHITE, 0.45); // the texture's green and straw are the blades' own: the day's colour only leans them
     plants.bloom = heatherNow.bloom;

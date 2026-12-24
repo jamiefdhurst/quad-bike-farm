@@ -905,36 +905,112 @@ function shadeClump(geo: THREE.BufferGeometry, top: number): void {
 }
 
 /**
- * A patch of heather (ling, #1430), about 2 m across and 0.4 m high before its instance scales it: three low cushions run together, each of narrow
- * spikes of needles from the heather column, their feet in the ground, upright in the middle and leaning out at the edge, darker below. `leggy`
- * 1 is an old plant: its cushions in a ring round a bare middle, the sprays longer and sprawling, the woody stems on the texture's foot showing. Each spray's
+ * The fringe of a patch of heather (ling, #1430): narrow sprays of needles standing out of the crowns and edges of `heatherCanopyModel`'s three
+ * cushions (from the same `random`), so the patch's outline is broken shoots. `leggy` 1 is an old plant: its cushions in a ring round a bare middle. Each spray's
  * `userData.bloomKey` (a share, one a vertex, -1 off the sprays) says how early in the flowering it turns, for `bloomHeather`.
  */
-export function heatherModel(random: Random, { sprays = 42, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
+export function heatherModel(random: Random, { sprays = 18, leggy = 0 }: { sprays?: number, leggy?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const keys: number[] = [];
   const add = (g: THREE.BufferGeometry, key: number): void => { parts.push(g); for (let i = 0; i < g.getAttribute('position').count; i++) keys.push(key); };
-  const top = 0.4;
-  // A patch, not one bush: three cushions run together, so the stands touch and the Moor reads as one carpet with gaps where the patches end.
-  // An old plant's cushions sit in a ring round a bare middle, its sprays longer and sprawling lower; a young one's packed tight and upright.
-  const cushions = [0, 1, 2].map((i) => {
-    const a = (i / 3) * TAU + random() * 1.2;
-    const d = leggy ? 0.55 + random() * 0.15 : 0.25 + random() * 0.3;
-    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 0.42 + random() * 0.12 };
-  });
-  for (let i = 0; i < sprays; i++) { // narrow spikes of needles at many angles, upright in a cushion's middle and leaning out at its edge
-    const c = cushions[i % 3];
-    const a = random() * TAU;
-    const r = (leggy ? 0.45 + random() * 0.55 : Math.sqrt(random())) * c.r;
-    const reach = r / c.r;
-    const len = leggy ? 0.42 + random() * 0.14 : (0.36 + random() * 0.14) * (1 - reach * 0.3);
-    const lean = leggy ? 0.55 + reach * 0.5 : 0.08 + reach * 0.9;
-    add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, yaw: a + (random() - 0.5) * 1.2, len, width: 0.12 + random() * 0.06, lean, droop: 0.1, segs: 1, col: 'heather', taper: 0.25 }), random());
+  const top = 0.45;
+  // The fringe over `heatherCanopyModel`'s cushions (same `random`, so the same cushions): narrow sprays standing out of each cushion's crown and
+  // round its edge, so the patch's outline is broken shoots, not the canopy's smooth rim.
+  for (const c of heatherCushions(random, leggy)) {
+    for (let i = 0; i < sprays / 3; i++) {
+      const a = random() * TAU;
+      const reach = 0.35 + random() * 0.65;
+      const r = reach * c.r * 0.95;
+      const len = (leggy ? 0.36 : 0.3) + random() * 0.12;
+      add(strip({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, y: c.h * (1 - reach * reach) * 0.6, yaw: a + (random() - 0.5) * 1.2, len, width: 0.1 + random() * 0.05, lean: 0.12 + reach * 0.7, droop: 0.1, segs: 1, col: 'heather', taper: 0.25 }), random());
+    }
   }
   const geo = merge(parts);
   shadeClump(geo, top);
   geo.userData.bloomKey = new Float32Array(keys);
   geo.userData.baseU = Float32Array.from(geo.getAttribute('uv').array);
+  return geo;
+}
+
+/** The three cushions a heather patch is (#1430), the canopy's and the fringe's alike: an old plant's in a ring round a bare middle. */
+function heatherCushions(random: Random, leggy: number): { x: number, z: number, r: number, h: number }[] {
+  return [0, 1, 2].map((i) => {
+    const a = (i / 3) * TAU + random() * 1.2;
+    const d = leggy ? 0.6 + random() * 0.15 : 0.3 + random() * 0.25;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, r: 0.5 + random() * 0.15, h: (leggy ? 0.3 : 0.36) + random() * 0.1 };
+  });
+}
+
+/** The heather canopy's page (#1430): on the left a square of the top of a heather bush close packed, on the right the same in flower. */
+export function drawHeatherCanopy(g: CanvasRenderingContext2D, w = 512, h = 256): void {
+  const half = w / 2;
+  let v = 1430;
+  const rnd = (): number => ((v = (v * 16807) % 2147483647) - 1) / 2147483646;
+  const tones = ['#4f5232', '#5e6440', '#6c704a', '#7a7a52', '#6a5a3c', '#7c6444', '#57583a', '#8a8460'];
+  const bells = ['#8e5f92', '#9b6a9e', '#a877a8', '#86578a', '#b386b2'];
+  for (const [x0, bloom] of [[0, false], [half, true]] as const) {
+    g.fillStyle = '#2e2a1c'; // the dark of the stems and the shade inside the bush, showing between the shoots
+    g.fillRect(x0, 0, half, h);
+    for (let i = 0; i < 5200; i++) { // the shoots' tips: short strokes of needles, crowded, in olive, grey-green and brown
+      const x = x0 + rnd() * half;
+      const y = rnd() * h;
+      const a = rnd() * TAU;
+      const len = 3 + rnd() * 5;
+      g.strokeStyle = tones[Math.floor(rnd() * tones.length)];
+      g.lineWidth = 1.2 + rnd();
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+      const b = rnd();
+      if (bloom && b < 0.45) { // the bells, tiny and crowded along the shoots' ends
+        g.fillStyle = bells[Math.floor(rnd() * bells.length)];
+        g.beginPath(); g.ellipse(x + Math.cos(a) * len, y + Math.sin(a) * len, 1.4 + rnd(), 1.7 + rnd(), a, 0, TAU); g.fill();
+      }
+    }
+  }
+}
+
+let canopyPage: THREE.CanvasTexture | null = null;
+/** The heather canopy's material (#1430): its own page, as a bush's top wants more pixels than the Moor page's columns have. */
+export function heatherCanopyMaterial(): THREE.MeshLambertMaterial {
+  const page = typeof document !== 'undefined';
+  if (page) canopyPage ??= canvasTexture(512, 256, (g, w, h) => drawHeatherCanopy(g, w, h));
+  return new THREE.MeshLambertMaterial({ map: page ? canopyPage : null, vertexColors: true });
+}
+
+/**
+ * The body of a patch of heather (#1430), about 2 m across before its instance scales it: three low lumpy cushions run together, each a dome of
+ * the canopy's page laid on from above, its rim sunk in the ground and darker towards it, lit as a rounded top. `heatherModel` from the same
+ * `random` is its fringe of shoots. Flowered by `bloomHeather` (`bloomKey` and `bloomShift`, the page's other half).
+ */
+export function heatherCanopyModel(random: Random, { leggy = 0 }: { leggy?: number } = {}): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const keys: number[] = [];
+  for (const c of heatherCushions(random, leggy)) {
+    const p1 = random() * TAU; const p2 = random() * TAU; const p3 = random() * TAU;
+    const dome = new THREE.SphereGeometry(1, 16, 6, 0, TAU, 0, Math.PI / 2).toNonIndexed();
+    const pos = dome.getAttribute('position');
+    const uv = dome.getAttribute('uv');
+    const key = random();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i); const y = pos.getY(i); const z = pos.getZ(i);
+      const a = Math.atan2(z, x);
+      const wob = 1 + 0.14 * Math.sin(3 * a + p1) + 0.08 * Math.sin(5 * a + p2); // a ragged edge, the same either side of the seam
+      const lift = 1 + 0.18 * Math.sin(2 * a + p3);
+      const px = c.x + x * c.r * wob;
+      const pz = c.z + z * c.r * wob;
+      pos.setXYZ(i, px, y < 0.05 ? -0.04 : y * c.h * lift, pz);
+      uv.setXY(i, 0.5 * (0.5 + (px - c.x) / (2.6 * c.r)), 0.5 + (pz - c.z) / (1.3 * c.r)); // from above, the left half; each cushion its own square
+      keys.push(key);
+    }
+    dome.computeVertexNormals();
+    parts.push(dome);
+  }
+  const geo = mergeGeometries(parts);
+  const n = geo.getAttribute('position').count;
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  shadeClump(geo, 0.4);
+  geo.userData.bloomKey = new Float32Array(keys);
+  geo.userData.baseU = Float32Array.from(geo.getAttribute('uv').array);
+  geo.userData.bloomShift = 0.5;
   return geo;
 }
 
@@ -945,9 +1021,10 @@ export function heatherModel(random: Random, { sprays = 42, leggy = 0 }: { spray
 export function bloomHeather(geo: THREE.BufferGeometry, share: number): void {
   const keys: unknown = geo.userData.bloomKey;
   const base: unknown = geo.userData.baseU;
-  if (!(keys instanceof Float32Array) || !(base instanceof Float32Array)) throw new TypeError('bloomHeather: not a heatherModel');
+  if (!(keys instanceof Float32Array) || !(base instanceof Float32Array)) throw new TypeError('bloomHeather: not a heatherModel or heatherCanopyModel');
   const uv = geo.getAttribute('uv');
-  const shift = MOOR_PAGE.heatherBloom[0] - MOOR_PAGE.heather[0];
+  const own: unknown = geo.userData.bloomShift; // the canopy's page has its flowering half beside it; the sprays' column is the Moor page's
+  const shift = typeof own === 'number' ? own : MOOR_PAGE.heatherBloom[0] - MOOR_PAGE.heather[0];
   for (let i = 0; i < uv.count; i++) uv.setX(i, base[i * 2] + (keys[i] >= 0 && keys[i] < share ? shift : 0));
   uv.needsUpdate = true;
 }
@@ -2035,6 +2112,7 @@ export const KIT: Kit = {
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
+    drawHeatherCanopy: 'paints the heather canopy\'s page onto a canvas handed in; heatherCanopyMaterial is the piece',
     columnSpan: 'says where a column is across its page of the atlas',
     bloomHeather: 'flowers a heatherModel in place, a share of its sprays, by its uvs',
     lieBetween: 'eases a brackenModel between its standing and fallen shapes in place',
@@ -2077,6 +2155,12 @@ export const KIT: Kit = {
       name: 'brackenModel', about: 'A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other', takes: 'random, { fronds, lie }',
       kinds: ['summer', 'winter'], sample: (kind) => sampleMesh(brackenModel(sampleRandom(), { lie: kind === 'winter' ? 1 : 0 }), moorPlantMaterial()),
     },
+    {
+      name: 'heatherCanopyModel', about: 'The body of a patch of heather: three lumpy cushions of close-packed shoots run together, heatherModel its fringe', takes: 'random, { leggy }',
+      kinds: ['young', 'old', 'flowering'],
+      sample: (kind?: string): THREE.Mesh => { const r = sampleRandom(); const g = heatherCanopyModel(r, { leggy: kind === 'old' ? 1 : 0 }); if (kind === 'flowering') bloomHeather(g, 1); return sampleMesh(g, heatherCanopyMaterial()); },
+    },
+    { name: 'heatherCanopyMaterial', about: 'The heather canopy\'s material, on its own page: close-packed shoots, and the same in flower', takes: 'nothing', sample: () => materialBall(heatherCanopyMaterial()) },
     { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a heather spray, the same in flower, and a bracken frond (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the heather and the bracken', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },

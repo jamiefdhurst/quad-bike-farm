@@ -5,7 +5,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { heatherDress, brackenLie } from '../src/world/moorCover.ts';
-import { heatherModel, bloomHeather, brackenModel, lieBetween, tussockModel, columnSpan, MOOR_PAGE, MOOR_TUSSOCK } from '../src/world/kits/nature.ts';
+import { heatherModel, heatherCanopyModel, bloomHeather, brackenModel, lieBetween, tussockModel, columnSpan, MOOR_PAGE, MOOR_TUSSOCK } from '../src/world/kits/nature.ts';
 import { seeded } from '../src/world/propStreams.ts';
 
 // The Moor's heather, bracken and tussocks as the real plants, cut from the plants' atlas (#1430).
@@ -55,7 +55,7 @@ describe('the Moor\'s plants through the year (#1430)', () => {
     }
     expect(low / lowN).toBeLessThan((high / highN) * 0.85);
     const near = (geo) => { const p = geo.getAttribute('position'); let n = 0; for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < 0.3 && p.getY(i) > 0.25) n++; return n; };
-    expect(near(heatherModel(seeded(3), { leggy: 1 }))).toBeLessThan(near(g));
+    expect(near(heatherCanopyModel(seeded(3), { leggy: 1 }))).toBeLessThan(near(heatherCanopyModel(seeded(3)))); // an old patch's cushions ring a bare middle
     g.computeBoundingBox(); expect(g.boundingBox.max.x - g.boundingBox.min.x).toBeGreaterThan(1.3); // a patch of cushions run together, so the stands touch
   });
   it('gives the Moor\'s tussock a straw skirt and a raised base, and leaves the meadow\'s as it was', () => {

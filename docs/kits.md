@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-54 kit modules, 253 pieces.
+54 kit modules, 255 pieces.
 
 ## Kits by thing
 
@@ -137,8 +137,10 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `rushModel` | A clump of rushes | random, { height, stems } |  |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
 | `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
-| `heatherModel` | A patch of heather: three cushions of narrow needle sprays run together, tight when young, sprawling round a bare middle when old; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 84 | 1 | 1 |
+| `heatherModel` | A patch of heather: three cushions of narrow needle sprays run together, tight when young, sprawling round a bare middle when old; bloomHeather flowers it | random, { sprays, leggy } | young, old, flowering |  | 1 | 36 | 1 | 1 |
 | `brackenModel` | A patch of bracken fronds, arching in summer or fallen flat in winter (lie); lieBetween eases one into the other | random, { fronds, lie } | summer, winter |  | 1 | 40 | 1 | 2 |
+| `heatherCanopyModel` | The body of a patch of heather: three lumpy cushions of close-packed shoots run together, heatherModel its fringe | random, { leggy } | young, old, flowering |  | 1 | 528 | 1 | 1 |
+| `heatherCanopyMaterial` | The heather canopy's material, on its own page: close-packed shoots, and the same in flower | nothing |  |  | 1 | 288 | 1 | 1 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a heather spray, the same in flower, and a bracken frond (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the heather and the bracken | nothing |  |  | 1 | 288 | 1 | 2 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
