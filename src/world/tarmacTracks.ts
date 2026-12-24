@@ -16,10 +16,10 @@ import { streamFor } from './propStreams.ts';
 
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
 const SEAM = 0.09;
-const SEAM_SHADE = 0.72;
+const SEAM_SHADE = 0.8;
 /** A repair's own fill: a newer, darker binder with its chippings less proud (how much of the layer's texture still shows through it). */
-const FILL_SHADE = 0.8;
-const FILL_TEXTURE = 0.15;
+const FILL_SHADE = 0.85;
+const FILL_TEXTURE = 0.1;
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
 const STRAW = 0.012;
 const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
@@ -50,7 +50,7 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
       fill.push(cx, cz, a.x, a.z, b.x, b.z);
       // Run on by hand: here and there a gap where the tar missed.
       const v = Math.sin((p.x * 12.9898 + p.z * 78.233) * 0.731) * 43758.5453;
-      if (v - Math.floor(v) < 0.2) return;
+      if (v - Math.floor(v) < 0.33) return;
       tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
     });
     const s = alongOf(road, q.x, q.z);

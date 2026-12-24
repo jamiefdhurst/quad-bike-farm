@@ -1890,7 +1890,7 @@ export type HandLaid<Q> = Q & { corners: XZ[], outline: XZ[] };
 /**
  * A square of repair as it was laid by hand (#1471): turned a few degrees off the road's line (the `i`th of every 35 from the 17th cut across it at
  * 26 to 43), each corner pushed a little off square, the corners rounded, and drawn in about its middle if a corner would reach past the tarmac's
- * edge (`across` is how far its middle is from the road's). Its shape comes from where it lies, not the random stream, so everything the stream deals
+ * edge (`across` is how far its middle is from the road's); about one in three is a pothole filled by hand instead, a lumpy round. Its shape comes from where it lies, not the random stream, so everything the stream deals
  * after it is where it was.
  */
 export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i: number, halfWidth: number, across: number): HandLaid<Q> {
@@ -1936,6 +1936,18 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
     }
   });
   const world = ([a, b]: [number, number]): XZ => ({ x: q.x + q.tx * a - q.tz * b, z: q.z + q.tz * a + q.tx * b });
+  if (i % 35 !== 17 && hp(19) < 0.3) {
+    // One in three a pothole filled by hand, a shovelful of cold-lay tamped in: a lumpy round 0.4 to 1.2 m across, kept on the tarmac.
+    const rb = 0.2 + hp(20) * 0.4;
+    const radii = Array.from({ length: 16 }, (_, k) => rb * (0.7 + 0.6 * hp(21 + k)));
+    const reach = Math.max(...radii);
+    const k0 = Math.min(1, (halfWidth - 0.12 - Math.abs(across)) / reach);
+    const blob = radii.map((rad, k): [number, number] => {
+      const a = turn + (k / 16) * Math.PI * 2;
+      return [Math.cos(a) * rad * k0, Math.sin(a) * rad * k0];
+    });
+    return { ...q, corners: [2, 6, 10, 14].map((k) => world(blob[k])), outline: blob.map(world) };
+  }
   return { ...q, corners: local.map(world), outline: outline.map(world) };
 }
 
@@ -2063,7 +2075,7 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
     ctx.closePath();
     ctx.fillStyle = q.tone ? `rgba(92,90,86,${0.3 * q.shade})` : `rgba(24,24,24,${0.28 * q.shade})`;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(18,18,18,0.4)';
+    ctx.strokeStyle = 'rgba(18,18,18,0.22)';
     ctx.lineWidth = Math.max(1, 0.06 * s);
     ctx.stroke();
   }

@@ -25,8 +25,8 @@ const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.ro
  * long, about 7.5 mm a texel: a grey-black binder, blotched where it is fresher or more weathered, its chippings a centimetre to five across in
  * mid greys with the odd warm granite one, each with a dark lee where the binder holds it, mostly under the binder. In the two wheel lines (0.8 m
  * either side of the middle, as the paint polishes them) the binder is worn off the stones in patches, so more show, larger and a little paler.
- * A few hairline cracks run along it, mostly out towards the edges. Past its ragged edge it is a flat tone a little over the binder's, with no
- * stones: the layer only lightens or darkens the paint, so a grey stone there would come out as a bright fleck of the verge's green, and the
+ * A few hairline cracks run along it, mostly out towards the edges. Past its ragged edge it is a flat tone of the tile's mean, with no stones,
+ * so the verge's paint is left as it is: the layer only lightens or darkens the paint, so a grey stone there would come out as a bright fleck of the verge's green, and the
  * gravel the edge has broken into is the paint's. Everything wraps along, so it tiles without a seam.
  */
 function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
@@ -54,7 +54,7 @@ function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
     for (let y = 0; y < h; y += 2) {
       for (const side of [-1, 1]) {
         const e = mid + side * edgeAt(y, side) * P;
-        ctx.fillStyle = rgba(66, 65, 63);
+        ctx.fillStyle = rgba(57, 57, 55);
         ctx.fillRect(side < 0 ? 0 : e, y, side < 0 ? e : w - e, 2);
       }
     }
