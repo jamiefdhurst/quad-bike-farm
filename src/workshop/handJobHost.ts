@@ -20,6 +20,7 @@ import type { Interactable } from '../interaction/interaction.ts';
 import type { KeyChip } from '../interaction/prompt.ts';
 import { partReport, reportText, middleOf, lookFrom, drawsSomething, shownMiddle, nodeMiddle, type PartAim, type PartReach, type ReachWorld } from './partReach.ts';
 import { PartFlash } from './partFlash.ts';
+import { DEFAULT_HOLD_METER_PARAMS, HOLD_METER_PARAM_RANGES, holdMeter, meterWords, screenOpen, turnMeter, type HoldMeter, type HoldMeterParams, type MeterWords } from './holdMeter.ts';
 import { GLOW, glowPulse } from './yardGlow.ts';
 import { buildingBlocks } from '../npc/sight.ts';
 import type { Building } from '../npc/detour.ts';
@@ -42,6 +43,7 @@ export interface HandBench {
   handle(events: JobEvent[], look?: boolean): void;
   unitAtBench(): HandUnit | null;
   startByHand(unit: HandUnit, kind: string, spec: HandJobSpec): void;
+  readonly isOpen?: boolean; // the bench's menu is open
 }
 
 /** The game, as a job by hand reads it. */
@@ -49,7 +51,12 @@ export interface HandJobGame {
   scene: THREE.Object3D;
   camera: THREE.Camera;
   interaction: ItemInteraction & { items?: Interactable[], focused?: Interactable | null }; // everything you can look at, for the report's looks (#2117), and what you look at now (#2118)
-  hud: { toast(text: string, seconds?: number): void };
+  hud: { toast(text: string, seconds?: number): void, setMeter?(meter: HoldMeter | null, look: HoldMeterParams): void, readonly bucketOpen?: boolean, readonly helpOpen?: boolean };
+  // The screens that open over the game without a page class or taking the look, which the hold meter hides under (#2187).
+  farmMap?: { isOpen: boolean } | null;
+  console?: { visible: boolean } | null;
+  debugGui?: { visible: boolean } | null;
+  photos?: { modeActive: boolean } | null;
   audioHub?: { useCue?: (name: string) => void } | null;
   // Which way you look and how far you reach, for `byhand aim` and the report (#2117): a stand-in may have neither.
   player: { isRiding: boolean, position: THREE.Vector3, yaw?: number, pitch?: number, params?: { interactRange: number, eyeHeight: number }, lookEnabled?: boolean };
@@ -203,12 +210,21 @@ export class HandJobHost {
   declare coversWere: THREE.Object3D[] | undefined;
   declare onPart: string | null | undefined;
   declare flash: PartFlash;
+  declare meterParams: HoldMeterParams;
+  declare meterShown: boolean;
+  declare overMeter: HoldMeter | null;
+  declare overFor: number;
 
   constructor(game: HandJobGame, bench: HandBench) {
     this.game = game;
     this.bench = bench;
     this.params = { ...DEFAULT_HAND_JOB_PARAMS };
     registerTuning(TUNE.items, 'Jobs by hand', this.params, HAND_JOB_PARAM_RANGES);
+    this.meterParams = { ...DEFAULT_HOLD_METER_PARAMS }; // the meter by the prompt while E is held on a step (#2187): its size and place
+    registerTuning(TUNE.items, 'Hold meter', this.meterParams, HOLD_METER_PARAM_RANGES);
+    this.meterShown = false;
+    this.overMeter = null; // the meter as a hold ran past its window, kept up `overShow` seconds while E stays down
+    this.overFor = 0;
     this.hand = null; // the HandJob under way
     this.unit = null;
     this.proxies = {}; // part key -> its proxy, made the first time a job needs it and moved to each vehicle's node
@@ -342,6 +358,7 @@ export class HandJobHost {
     if (!this.hand) return;
     if (this.bench.held) this.bench.asIfOpen(this.unit, this.hand.job, () => this.bench.putPart('back')); // the old part held up goes back in
     this.hand = null;
+    this.showMeter();
     this.lookedAt = null;
     this.off = {};
     this.layWheel(false);
@@ -664,13 +681,62 @@ export class HandJobHost {
     this.eHeld = this.hand?.holding ?? false;
   }
 
+  /**
+   * The meter by the prompt (#2187), while E is held on a step: a hold's bar with its window from the job's own need and limit, or a turn
+   * step's setting along its travel (none for one with no setting, the lift pump's strokes). Null with nothing held or a screen open.
+   */
+  meter(): HoldMeter | null {
+    if (this.screenUp()) return null;
+    if (this.overFor > 0 && this.overMeter) return this.overMeter;
+    const job = this.hand?.job;
+    if (!job?.holding || !job.step) return null;
+    if (job.step.kind === 'turn') {
+      const travel = job.turner?.travel?.(job.step.id);
+      return travel ? turnMeter(travel) : null;
+    }
+    return holdMeter(job.held, job.needSeconds, job.limitSeconds, this.meterWordsNow(), this.meterParams);
+  }
+
+  /** The words beside a hold's bar for the step under way: its own words for too far, or a fixing's, or a pour's (holdMeter.ts meterWords). */
+  meterWordsNow(): MeterWords {
+    const act = this.hand?.act;
+    return meterWords({ over: act?.over, tool: !!act && act.with !== HAND });
+  }
+
+  /** Whether a screen is open over the game: the bench's menu, one that takes the look (a wheel, the tool board), or a page's close-up (the manual). */
+  screenUp(): boolean {
+    const g = this.game;
+    if (this.bench.isOpen || g.player.lookEnabled === false) return true;
+    // The map, the bucket list, the controls help, the debug panel, the console and photo mode open over the game with neither.
+    if (g.farmMap?.isOpen || g.hud.bucketOpen || g.hud.helpOpen || g.debugGui?.visible || g.console?.visible || g.photos?.modeActive) return true;
+    return typeof document !== 'undefined' && screenOpen(String(document.body?.className ?? ''));
+  }
+
+  /** Gives the HUD the meter as it is now, or takes it away; nothing to do while it is away and stays away. */
+  showMeter(): void {
+    const m = this.meter();
+    if (!m && !this.meterShown) return;
+    this.meterShown = !!m;
+    this.game.hud.setMeter?.(m, this.meterParams);
+  }
+
   /** E held on the part. True while something is turning. */
   holdOn(dt: number): boolean {
     if (!this.hand?.holding) return false;
     this.eHeld = true;
+    const job = this.hand.job;
+    // A hold with a window, as it is before this frame: if this frame takes it past the limit (the job's own flaw for too far, stripped
+    // or forced), the meter stays a moment just past the window, striped with the too-far words (#2187).
+    const was = job.holding && job.limitSeconds && job.step?.kind === 'hold' ? { id: job.step.id, need: job.needSeconds, limit: job.limitSeconds, words: this.meterWordsNow(), flaws: job.flaws.length } : null;
     this.handle(this.hand.update(dt));
-    const job = this.hand?.job;
-    if (job?.holding && job.limitSeconds && job.held >= job.needSeconds && !this.snug) {
+    if (was && job.flaws.slice(was.flaws).some((f) => f.step === was.id && (f.how === 'over' || f.how === 'stripped'))) {
+      const past = holdMeter(was.limit, was.need, was.limit, was.words, this.meterParams);
+      this.overMeter = { ...past, fill: past.fill + (1 - past.fill) * 0.35 }; // a little into too far, so the fill shows it went past
+      this.overFor = this.meterParams.overShow;
+      this.showMeter();
+    }
+    const now = this.hand?.job;
+    if (now?.holding && now.limitSeconds && now.held >= now.needSeconds && !this.snug) {
       this.snug = true; // snug: a click to say let go now, before it strips
       this.game.audioHub?.useCue?.('latch');
     }
@@ -1107,7 +1173,12 @@ export class HandJobHost {
   /** Each frame (from the bench's update): letting go of E, the tool turning, the glow, and the job stopping if the vehicle goes. */
   update(dt: number): void {
     this.flash.tick(dt, this.params.flashSeconds); // `byhand flash` (#2117), with a job on or the toolbox's parts in the yard
-    if (!this.hand) return;
+    // Past its window the step ends at once: the meter stays a moment, striped with what it did, while E stays down; let go, it goes (#2187).
+    if (this.overFor > 0) this.overFor = this.game.input?.isDown?.('KeyE') ? this.overFor - dt : 0;
+    if (!this.hand) {
+      if (this.meterShown) this.showMeter(); // the job ended in the hold (done, or past its window): the meter goes with it
+      return;
+    }
     const unit = this.unitNow;
     // The engine running stops only a job without the mark (#2122): the idle, the mixture, the stop and the tyres are set with it running.
     const runningStops = unit.engine.isRunning && !withEngineRunning(this.hand.job.kind);
@@ -1133,6 +1204,7 @@ export class HandJobHost {
     }
     if (this.hand.holding && (!this.eHeld || !input?.isDown?.('KeyE'))) this.handle(this.hand.release());
     this.eHeld = false; // holdOn sets it again next frame while E stays down on the part
+    this.showMeter(); // after the let-go, so it goes the frame E is let go (#2187)
     if (!this.hand) return;
     this.hand.tick(dt); // the oil settling before you dip it again (#1461)
     this.hand.hot = this.capHot(unit.engine); // the cooling's cap stays on while it would scald (#1461)

@@ -13,7 +13,7 @@ import { pressureWhyNot, type Shed } from '../farm/shed.ts';
 import { TOOL_BY_ID, type ToolKit } from '../items/toolKit.ts';
 import { jobSpec, yardFilter, HAND, type HandJobSpec } from './handJob.ts';
 import { BenchJob, JOBS, offFirst, withEngineRunning, type BenchParams } from './benchJobs.ts';
-import { type FinishedJob, type TurnClick, type Turner } from './jobShapes.ts';
+import { type FinishedJob, type TurnClick, type TurnTravel, type Turner } from './jobShapes.ts';
 import { needs } from '../core/needs.ts';
 import { TUNE_WAYS, STOCK_KIND, STOCK_ORDER, OTHER_WAY, type TuneWay } from './tuneSteps.ts';
 import { YARD_REPAIR_JOBS } from './engineYardSteps.ts';
@@ -29,6 +29,7 @@ import {
   captureStock,
   stockSettings,
   nudge,
+  limits,
   applyTune,
   type TuneSettings,
   type TuneStock,
@@ -59,6 +60,7 @@ interface WorkshopTyres {
   strokePace(i: number): number;
   maxOf(i: number): number;
   ventMinOf(i: number): number;
+  stockOf(i: number): number;
   stockText(): string;
   gauge(tyre: number | undefined, puncture: number): string;
   reading(tyre: number | undefined, puncture: number): number[];
@@ -183,6 +185,8 @@ const FAST_SAY_AFTER = 1.5; // seconds above the old top speed, with her on the 
 const YARD_BY_HAND: Record<string, string | undefined> = { chain: 'chain', belt: 'newBelt', cable: 'cable' };
 /** The jobs by hand that are left rough when the toolbox starts them in the yard (#1459, #1460, #1466); the plug kit's is its own. */
 const ROUGH_BY_HAND = ['tyre', 'carb', 'chain', 'newBelt', 'cable'];
+/** The settings whose ends are only the end of the kit (no more jets or springs), no harm going on; every other screw or dial is forced. */
+const SOFT_ENDS = ['jet', 'clutch'];
 const REPAIR_DONE: Record<string, string | undefined> = {
   puncture: 'Put a spare inner tube in and pumped it up: it will do for now',
   plug: 'Reamed the hole, pushed a tyre plug in and pumped it up: it holds, though the bench would do it better',
@@ -1061,6 +1065,7 @@ export class Workshop {
         return r;
       },
       reading: (step: string): string => this.tuneReading(unit, way?.key, step),
+      travel: (step: string): TurnTravel | null => this.tuneTravel(unit, way?.key, step), // for the meter by the prompt (#2187)
       pace: (step: string): number => (way?.key === 'tyres' && this.wheelIndex(unit, step) >= 0 ? unit.quad.tyres.strokePace(this.wheelIndex(unit, step)) : 1),
       done: (job: FinishedJob | null): string => this.tuneDone(unit, kind, before, job, turner.clicked),
     };
@@ -1088,7 +1093,7 @@ export class Workshop {
     }
     const next = nudge(q.settings, way.key, way.dir, q.stock, this.params);
     // A jet or a spring there is no more of in the kit is the end of it, no harm done; a screw or a dial wound on past its end is forced.
-    const soft = way.key === 'jet' || way.key === 'clutch';
+    const soft = SOFT_ENDS.includes(way.key);
     if (next[way.key] === q.settings[way.key]) return soft ? 'end' : 'stop';
     const shelf = way.key === 'jet' ? jetShelfChange(q.settings.jet, next.jet) : null;
     if (shelf === 'take' && !this.game.spares.has('jet')) {
@@ -1099,6 +1104,25 @@ export class Workshop {
     else if (shelf === 'give') this.game.spares.give('jet');
     this.apply(next, unit);
     return 'moved';
+  }
+
+  /**
+   * Where a turn step's setting is along its travel, for the meter by the prompt (#2187): a tyre between let right down and the most it is
+   * rated for (forced only blown past that), or a setting between its limits (tuneUp.ts limits), forced at both ends unless it is a jet
+   * or a spring, whose ends are only the end of the kit. Null with no setting or no such wheel.
+   */
+  tuneTravel(unit: WorkshopUnit, key: string | undefined, step: string): TurnTravel | null {
+    if (!key) return null;
+    if (key === 'tyres') {
+      const t = unit.quad.tyres;
+      const i = this.wheelIndex(unit, step);
+      return i < 0 ? null : { at: t.psi[i], lo: t.ventMinOf(i), hi: t.maxOf(i), stock: t.stockOf(i), forcedLo: false, forcedHi: true };
+    }
+    const q = this.entryFor(unit);
+    const [lo, hi] = limits(key, q.settings, q.stock, this.params);
+    const forced = !SOFT_ENDS.includes(key);
+    const stock: TuneSettings = stockSettings(q.stock, this.params);
+    return { at: q.settings[key], lo, hi, stock: stock[key], forcedLo: forced, forcedHi: forced };
   }
 
   /** What the guide reads out on a turn step: the setting as it is now, as its part says it (a tyre's own gauge). */

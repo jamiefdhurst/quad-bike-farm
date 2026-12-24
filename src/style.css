@@ -388,6 +388,105 @@ body {
   color: #fff;
 }
 
+/* The meter under a job by hand's prompt while E is held (#2187, hud.ts setMeter): the bench menu's bar's own colours (bench.css .bn-hold),
+   as #413's tokens aren't in yet. Short of the window the fill is a thin strip, in it full and edged, past it striped, so the three read
+   apart without the colours; too far and a forced end are hatched. */
+.meter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.meter-bar {
+  position: relative;
+  width: 200px;
+  height: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.meter-band,
+.meter-past,
+.meter-fill,
+.meter-stock,
+.meter-stop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.meter-band {
+  background: rgba(110, 200, 110, 0.45);
+}
+
+.meter-past,
+.meter-stop {
+  right: 0;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0 2px, transparent 2px 5px);
+}
+
+.meter-stop {
+  width: 5px;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.5) 0 2px, rgba(255, 255, 255, 0.4) 2px 4px); /* shows over the fill too */
+}
+
+.meter-lo {
+  left: 0;
+  right: auto;
+}
+
+.meter-fill {
+  left: 0;
+  width: 0;
+  background: rgba(240, 240, 232, 0.9);
+}
+
+.meter[data-zone='short'] .meter-fill {
+  top: 60%;
+}
+
+.meter[data-zone='good'] .meter-fill {
+  box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.5);
+}
+
+.meter[data-zone='over'] .meter-fill {
+  background: repeating-linear-gradient(135deg, rgba(240, 240, 232, 0.9) 0 3px, transparent 3px 6px);
+}
+
+.meter-stock {
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85); /* dark with a light edge: it shows over the fill and the bare bar alike */
+}
+
+.meter-word {
+  min-width: 5.5em;
+  text-align: left;
+}
+
+.meter-word:empty {
+  display: none;
+}
+
+.meter[data-zone='good'] .meter-word {
+  font-weight: 600;
+  color: #fff;
+}
+
+.meter [hidden] {
+  display: none;
+}
+
+/* Under the pause card the game has stopped, so a hold's meter would stand still: it goes, as the card is a screen open over the game. */
+body:has(#overlay:not(.hidden):not(.tuning)) .meter {
+  display: none;
+}
+
 .status {
   position: absolute;
   left: 16px;

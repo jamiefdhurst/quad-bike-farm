@@ -52,7 +52,18 @@ export interface Turner {
   click(stepId: string, way?: number): TurnClick; // `way` +1 or -1: a tuning job's setting goes either way in one job (#2186)
   pace?(stepId: string): number; // how long a click takes, times the step's own: a car's tyre's smaller stroke comes quicker (#2183)
   reading?(stepId: string): string;
+  travel?(stepId: string): TurnTravel | null; // where the setting is along its travel, for the meter by the prompt (#2187)
   done?(job: FinishedJob): string;
+}
+
+/** Where a turn step's setting is: the setting now, the ends of its travel, its stock, and whether held on at each end it is forced (#2187). */
+export interface TurnTravel {
+  at: number;
+  lo: number;
+  hi: number;
+  stock: number;
+  forcedLo: boolean;
+  forcedHi: boolean;
 }
 
 /** Everything a step can say happened: the bench job's own, and a job by hand's (handJob.ts). */

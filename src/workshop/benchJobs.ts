@@ -670,6 +670,13 @@ export function plugCondition(engine: PlugEngine, P: BenchParams = DEFAULT_BENCH
  * (with `update(dt)` while held) for a hold. Each returns the events it caused:
  * { type: 'step', index }, { type: 'flaw', step, how: 'short' | 'over' } and { type: 'done' }.
  */
+/** How a hold with a window goes let go `held` seconds in: short of `need` it is short, at `limit` or past it over, between good (#2187: the meter's band is this). */
+export type HoldOutcome = 'short' | 'good' | 'over';
+export function holdOutcome(held: number, need: number, limit: number): HoldOutcome {
+  if (held < need) return 'short';
+  return limit && held >= limit ? 'over' : 'good';
+}
+
 export class BenchJob implements FinishedJob {
   declare spares: JobShelf | null;
   declare tyres: TyreJob | null;
@@ -843,7 +850,7 @@ export class BenchJob implements FinishedJob {
     const step = this.stepNow;
     if (step.kind === 'turn') return this.turnOn(dt, events);
     this.held += dt;
-    if (this.limitSeconds && this.held >= this.limitSeconds) {
+    if (this.limitSeconds && holdOutcome(this.held, this.needSeconds, this.limitSeconds) === 'over') {
       this.flaws.push({ step: step.id, how: 'over' });
       events.push({ type: 'flaw', step: step.id, how: 'over' });
       this.advance(events);
@@ -869,7 +876,7 @@ export class BenchJob implements FinishedJob {
       return events;
     }
     if (this.limitSeconds) {
-      if (this.held < this.needSeconds) {
+      if (holdOutcome(this.held, this.needSeconds, this.limitSeconds) === 'short') {
         this.flaws.push({ step: step.id, how: 'short' });
         events.push({ type: 'flaw', step: step.id, how: 'short' });
       }

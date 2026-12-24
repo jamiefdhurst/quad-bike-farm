@@ -44,6 +44,25 @@ export function promptKeys(normal: NormalPrompt | null, rewrite: ((p: NormalProm
   };
 }
 
+/** The meter by the prompt while E is held on a step by hand (#2187, workshop/holdMeter.ts): every position along the bar 0 to 1. */
+export interface MeterView {
+  kind: 'hold' | 'turn';
+  fill: number;
+  band: [number, number] | null; // where letting go is good
+  past: number | null; // where too far begins, to the bar's end
+  zone: 'short' | 'good' | 'over' | null;
+  word: string;
+  stock: number | null; // a turn step's stock mark
+  stops: [boolean, boolean]; // a turn step's ends where held on it is forced
+}
+
+/** The meter's size and place (its Tune group, "Hold meter"): px. */
+export interface MeterLook {
+  width: number;
+  height: number;
+  gap: number;
+}
+
 export class Hud {
   declare root: HTMLElement;
   declare crosshair: HTMLElement;
@@ -57,6 +76,9 @@ export class Hud {
   declare bucket: HTMLElement;
   declare fadeEl: HTMLElement;
   declare promptSig: string | undefined;
+  declare meterEl: HTMLElement | null;
+  declare meterOn: boolean;
+  declare meterSig: string;
 
   constructor(root: HTMLElement) {
     this.root = root;
@@ -80,6 +102,9 @@ export class Hud {
     this.bucket.style.display = 'none';
     this.fadeEl = this.el('div', 'fade');
     this.fadeEl.style.opacity = '0';
+    this.meterEl = null; // built the first time a hold shows it
+    this.meterOn = false;
+    this.meterSig = '';
   }
 
   /** The black screen for a cut away (0 clear, 1 black). */
@@ -108,7 +133,10 @@ export class Hud {
     this.promptSig = sig;
     const el = this.prompt;
     el.replaceChildren();
-    if (!p) return;
+    if (!p) {
+      if (this.meterOn) this.placeMeter(); // the moment past a job's last window, with nothing left to look at
+      return;
+    }
     const chip = (key: string, label: string, cls = ''): HTMLSpanElement => {
       const row = document.createElement('span');
       row.className = `prompt-item ${cls}`;
@@ -130,6 +158,66 @@ export class Hud {
       for (const [key, label] of p.keys) row.appendChild(chip(key, label));
       el.appendChild(row);
     }
+    if (this.meterOn) this.placeMeter();
+  }
+
+  /**
+   * The meter in the prompt, under its words and over its other keys (#2187), or none. Inside the prompt so it goes wherever the prompt
+   * goes: every close-up screen hides the prompt, and the meter with it. The zone sets how the fill is drawn as well as its words: thin short
+   * of the window, full and edged in it, striped past it (style.css), so it reads without the colours.
+   */
+  setMeter(m: MeterView | null, look: MeterLook): void {
+    this.meterOn = !!m;
+    if (!m) {
+      this.meterEl?.remove();
+      this.meterSig = '';
+      return;
+    }
+    const el = this.meterEl ?? this.buildMeter();
+    const sig = `${m.kind} ${m.zone} ${m.fill.toFixed(3)} ${m.band} ${m.past} ${m.stock} ${m.stops} ${m.word} ${look.width} ${look.height} ${look.gap}`;
+    if (sig === this.meterSig && el.parentNode === this.prompt) return; // a hold's frames where nothing on the bar moved
+    this.meterSig = sig;
+    const [bar, band, past, fill, lo, hi, stock, word] = Array.from(el.querySelectorAll<HTMLElement>('[data-part]'));
+    const pc = (x: number): string => `${(x * 100).toFixed(1)}%`;
+    el.dataset.kind = m.kind;
+    el.dataset.zone = m.zone ?? 'none';
+    el.style.marginTop = `${look.gap}px`;
+    bar.style.width = `${look.width}px`;
+    bar.style.height = `${look.height}px`;
+    band.hidden = !m.band;
+    if (m.band) Object.assign(band.style, { left: pc(m.band[0]), width: pc(m.band[1] - m.band[0]) });
+    past.hidden = m.past === null;
+    if (m.past !== null) past.style.left = pc(m.past);
+    fill.style.width = pc(m.fill);
+    stock.hidden = m.stock === null;
+    if (m.stock !== null) stock.style.left = pc(m.stock);
+    lo.hidden = !m.stops[0];
+    hi.hidden = !m.stops[1];
+    if (word.textContent !== m.word) word.textContent = m.word;
+    if (el.parentNode !== this.prompt) this.placeMeter();
+  }
+
+  /** The meter's parts, made once: the bar with its window, too far, fill, stock mark and stops, and its words. */
+  buildMeter(): HTMLElement {
+    const el = document.createElement('div');
+    el.className = 'meter';
+    const part = (cls: string, tag = 'div'): HTMLElement => {
+      const e = document.createElement(tag);
+      e.className = cls;
+      e.dataset.part = cls;
+      return e;
+    };
+    const bar = part('meter-bar');
+    bar.append(part('meter-band'), part('meter-past'), part('meter-fill'), part('meter-stop meter-lo'), part('meter-stop meter-hi'), part('meter-stock')); // stops and the mark over the fill
+    el.append(bar, part('meter-word', 'span'));
+    this.meterEl = el;
+    return el;
+  }
+
+  /** Puts the meter under the prompt's words, before its row of other keys; alone in it when it has none (past a job's last window). */
+  placeMeter(): void {
+    if (!this.meterEl) return;
+    this.prompt.insertBefore(this.meterEl, this.prompt.querySelector('.prompt-keys'));
   }
 
   setStatus(raw: string): void {
@@ -192,6 +280,11 @@ export class Hud {
 
   hideBucket(): void {
     this.bucket.style.display = 'none';
+  }
+
+  /** The controls help is showing (H). */
+  get helpOpen(): boolean {
+    return this.help.style.display !== 'none';
   }
 
   get bucketOpen(): boolean {
