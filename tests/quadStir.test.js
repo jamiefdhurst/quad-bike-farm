@@ -86,6 +86,8 @@ describe('a parked vehicle stirs the still merge at any touch (#1402)', () => {
   it('stirs it every frame it is cranked, pushed or open at the bench', () => {
     for (const [what, set] of [
       ['cranked', (q) => { q.starter = true; }],
+      ['its cord, kickstart or handle drawn', (q) => { q.pullHeld = 0.3; }],
+      ['its pull turning it over', (q) => { q.engine.pullLeft = 5; }],
       ['pushed', (q) => { q.pushDir = 1; }],
       ['at the bench', (q) => { q.inHand = true; }],
     ]) {

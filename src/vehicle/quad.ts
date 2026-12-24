@@ -1925,7 +1925,8 @@ export class Quad {
   }
 
   /**
-   * Whether anything is being done to it this frame (#1402): the starter turning, pushed or open at the bench, all the while they last; the engine
+   * Whether anything is being done to it this frame (#1402): the starter turning, a pull-start, kickstart or starting handle drawn or turning, pushed or
+   * open at the bench, all the while they last; the engine
    * starting or stopping, someone getting on or off, or its key, choke or hand throttle worked, the frame it happens. Each shakes or moves its parts, so
    * far detail keeps none of it merged meanwhile. Neither someone sat on it nor an engine idling is a touch after it began: the game opens with you in the
    * car and a car idling by the spawn, each merged as before, its parts that shake past `EPS` left out (world/staticMerge.ts).
@@ -1941,7 +1942,7 @@ export class Quad {
     this.seenHand = this.handSetting;
     this.seenOn = aboard;
     this.seenRun = running;
-    return worked || this.starter || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
+    return worked || this.starter || this.pullHeld > 0 || e.pullLeft > 0 || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
   }
 
   /**
