@@ -375,6 +375,7 @@ export class Quad {
   declare seenChoke: number;
   declare seenHand: number;
   declare seenOn: number;
+  declare seenRun: boolean;
   declare noHeadlight: boolean;
   declare steadyLights: boolean;
   declare towJam: boolean;
@@ -604,6 +605,7 @@ export class Quad {
     this.seenChoke = 0;
     this.seenHand = 0;
     this.seenOn = 0; // who was on it or at its controls (`aboard`)
+    this.seenRun = false;
     this.noHeadlight = noHeadlight; // the lamp is only for show (the yellow and orange): it never lights
     this.steadyLights = steadyLights; // a battery runs the headlight, so it doesn't follow the engine (headlight.js)
     this.towJam = false; // a trailer on the hook is folded against it: no more reversing into it (vehicle/trailer.ts)
@@ -1923,19 +1925,23 @@ export class Quad {
   }
 
   /**
-   * Whether anything is being done to it this frame (#1402): the starter turning or the engine running, pushed or open at the bench, all the while they
-   * last; someone getting on or off, or its key, choke or hand throttle worked, the frame it happens. Each shakes or moves its parts, so far detail keeps
-   * none of it merged meanwhile. Someone sat still on it with the engine off is not a touch after the moment they got on: you start the game in the car.
+   * Whether anything is being done to it this frame (#1402): the starter turning, pushed or open at the bench, all the while they last; the engine
+   * starting or stopping, someone getting on or off, or its key, choke or hand throttle worked, the frame it happens. Each shakes or moves its parts, so
+   * far detail keeps none of it merged meanwhile. Neither someone sat on it nor an engine idling is a touch after it began: the game opens with you in the
+   * car and a car idling by the spawn, each merged as before, its parts that shake past `EPS` left out (world/staticMerge.ts).
    */
   stirred(): boolean {
     const e = this.engine;
     const aboard = (this.input ? 1 : 0) | (this.driver ? 2 : 0) | (this.passenger ? 4 : 0);
-    const worked = this.seenKey !== null && (e.ignitionOn !== this.seenKey || this.choke !== this.seenChoke || this.handSetting !== this.seenHand || aboard !== this.seenOn);
+    const running = e.isRunning;
+    const worked = this.seenKey !== null
+      && (e.ignitionOn !== this.seenKey || this.choke !== this.seenChoke || this.handSetting !== this.seenHand || aboard !== this.seenOn || running !== this.seenRun);
     this.seenKey = e.ignitionOn;
     this.seenChoke = this.choke;
     this.seenHand = this.handSetting;
     this.seenOn = aboard;
-    return worked || this.starter || e.isRunning || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
+    this.seenRun = running;
+    return worked || this.starter || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
   }
 
   /**

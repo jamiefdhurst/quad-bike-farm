@@ -71,10 +71,21 @@ describe('a parked vehicle stirs the still merge at any touch (#1402)', () => {
     expect(frames(5)).toBe(0);
   });
 
-  it('stirs it every frame it is cranked or runs, pushed or open at the bench', () => {
+  it('stirs it the frame its engine starts or stops, and not while it idles: a car idles by the spawn from the start', () => {
+    const { q, frames } = bruin();
+    frames(2);
+    let running = true;
+    Object.defineProperty(q.engine, 'isRunning', { get: () => running });
+    expect(frames(1)).toBe(1);
+    expect(frames(10)).toBe(0);
+    running = false;
+    expect(frames(1)).toBe(1);
+    expect(frames(5)).toBe(0);
+  });
+
+  it('stirs it every frame it is cranked, pushed or open at the bench', () => {
     for (const [what, set] of [
       ['cranked', (q) => { q.starter = true; }],
-      ['running', (q) => { Object.defineProperty(q.engine, 'isRunning', { get: () => true }); }],
       ['pushed', (q) => { q.pushDir = 1; }],
       ['at the bench', (q) => { q.inHand = true; }],
     ]) {
