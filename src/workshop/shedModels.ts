@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { boardFont } from '../world/boardFont.ts';
-import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, coverLength } from './pitShape.ts';
+import { PIT_DEPTH, PIT_STEPS, PIT_KERB, PIT_TREAD, PIT_DRUM } from './pitShape.ts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { chequerPlate } from '../world/kits/metal.ts';
+import { buildLamp } from '../vehicle/detail/lamps.ts';
+import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
 import { WORKSHOP_TILE, cutOutShadows, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
-import { hoseGeometry } from '../vehicle/detail/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { concreteTexture } from '../world/kits/concrete.ts';
 import { streamFor } from '../world/propStreams.ts';
@@ -357,31 +361,6 @@ function pitFloorTexture() {
   return t;
 }
 
-/** Steel chequer plate: raised diamonds on a worn grey, for the cover's slats. */
-function chequerTexture() {
-  const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
-  const ctx = context2d(c);
-  ctx.fillStyle = '#7d8286';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 8; x++) {
-      const a = (x + y) % 2 ? 0.7854 : -0.7854;
-      ctx.save();
-      ctx.translate(x * 16 + 8, y * 16 + 8);
-      ctx.rotate(a);
-      ctx.fillStyle = '#a3a8ac';
-      ctx.fillRect(-6, -2, 12, 4);
-      ctx.restore();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
-}
-
 /** A texture shared by the faces of one surface, repeated `u` by `v` times over it. */
 /** A small canvas texture: `paint(ctx, w, h, rand)` draws it, with a fixed stream so it is the same every load. */
 function painted(w: number, h: number, paint: (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number) => void) {
@@ -659,56 +638,173 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
     g.add(cap);
     for (let i = 0; i < 6; i++) g.add(box(0.06, 0.012, 0.12, steel, -halfX + 0.2 + i * ((halfX * 2) / 5), 0.006, s * guideZ)); // its feet, bolted down
   }
-  // The grab rail at the head of the steps: two posts up from the floor of the pit through the first tread and a bar across, 45 cm above the floor.
-  for (const dz of [-0.33, 0.33]) g.add(cyl(0.015, 0.015, 0.45 + rise * 2, steel, halfX - 0.2, (0.45 - rise * 2) / 2, dz));
-  g.add(cyl(0.015, 0.015, 0.66, steel, halfX - 0.2, 0.45, 0, 'z'));
-  // Two caged lamps on the -z wall, 60 cm below the floor: a bracket, a frosted tube along the wall and two cage bars. The tube glows (it is the lamp).
-  for (const lampX of [0.05, 0.55]) {
-    g.add(box(0.26, 0.1, 0.05, steel, lampX, -0.6, -halfZ + 0.015));
-    const tube = cyl(0.035, 0.035, 0.22, glow, lampX, -0.6, -halfZ + 0.075, 'x', 14);
-    tube.name = 'lens';
-    g.add(tube);
-    for (const dy of [-0.05, 0.05]) g.add(box(0.24, 0.012, 0.012, steel, lampX, -0.6 + dy, -halfZ + 0.075));
+  // #1423: the grab rail beside the head of the steps, on the +z side, not across them: two posts on base plates bolted to the floor just
+  // outside the kerb, a top bar at hand height along the top treads and a knee rail, in yellow paint. It stands past the back of the longest
+  // vehicle parked in the big bay (tests/pitClear.test.js), so nothing parked over the pit meets it and the way down is clear.
+  const yellow = paletteMaterial('paintedSteel', { colour: '#d8a919', wear: 0.45 });
+  const rail = new THREE.Group();
+  rail.name = 'pitRail';
+  const railZ = halfZ + kerb + 0.075;
+  const [r0, r1] = [halfX - 0.4, halfX + 0.3];
+  const railBolts = new Parts();
+  for (const x of [r0, r1]) {
+    const post = cyl(0.021, 0.021, 0.955, yellow, x, 0.4805, railZ, 'y', 12); // its foot inside the base plate
+    post.name = 'pitRailPost';
+    rail.add(post);
+    rail.add(box(0.12, 0.01, 0.12, yellow, x, 0.003, railZ)); // its base plate, a little into the slab
+    addBolts(railBolts, steel, [[x - 0.04, 0.008, railZ - 0.04], [x + 0.04, 0.008, railZ - 0.04], [x - 0.04, 0.008, railZ + 0.04], [x + 0.04, 0.008, railZ + 0.04]].map(([a, , c]) => [a, 0.007, c]), [0, 1, 0], 0.011, { washer: false });
   }
-  // The roll-up cover's drum standing beyond the -x end, in two cradles; the slats that wind off it are buildPitCover's.
-  const spanZ = halfZ * 2 + kerb * 2 + 0.02;
-  const drum = cyl(0.12, 0.12, spanZ + 0.06, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 2, 3), roughness: 0.5, metalness: 0.5 }), -halfX - kerb - 0.2, 0.12, 0, 'z', 24); // the slats wound on it
-  g.add(drum);
-  // The slats coming off the top of the drum and down to the kerb, where the cover starts: always there, however far it is wound.
-  const from = new THREE.Vector2(-halfX - kerb - 0.2 + 0.02, 0.235);
-  const to = new THREE.Vector2(-halfX - kerb + 0.01, 0.04);
-  const lip = box(from.distanceTo(to), 0.008, spanZ - 0.01, new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 0.3, 2), roughness: 0.5, metalness: 0.5 }), (from.x + to.x) / 2, (from.y + to.y) / 2, 0);
-  lip.rotation.z = Math.atan2(to.y - from.y, to.x - from.x);
-  g.add(lip);
-  g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.04, 'z', 24)); // its end plates
-  g.add(cyl(0.125, 0.125, 0.02, steel, -halfX - kerb - 0.2, 0.12, -spanZ / 2 - 0.04, 'z', 24));
-  for (const s of [-1, 1]) g.add(box(0.06, 0.1, 0.05, steel, -halfX - kerb - 0.2, 0.05, s * (spanZ / 2 + 0.07))); // the two cradles it turns in
-  g.add(cyl(0.012, 0.012, 0.22, steel, -halfX - kerb - 0.2, 0.12, spanZ / 2 + 0.17, 'z', 8)); // the winding handle's shaft
-  g.add(box(0.03, 0.16, 0.03, steel, -halfX - kerb - 0.2, 0.2, spanZ / 2 + 0.28)); // its crank
-  g.add(cyl(0.024, 0.024, 0.09, rubber, -halfX - kerb - 0.2, 0.27, spanZ / 2 + 0.335, 'z', 10)); // and its grip, set into it, fatter than the crank so their sides don't meet
+  for (const [y, r] of [[0.95, 0.021], [0.5, 0.016]]) rail.add(cyl(r, r, r1 - r0, yellow, (r0 + r1) / 2, y, railZ, 'x', 12)); // the top bar and the knee rail, into the posts
+  for (const x of [r0, r1]) rail.add(new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), yellow).translateX(x).translateY(0.96).translateZ(railZ)); // the posts' domed caps
+  rail.add(railBolts.build({ castShadow: false }));
+  g.add(rail);
+  // #1423: two caged bulkhead lamps on the -z wall, 60 cm below the floor: a cast oval body screwed to the block, the detail kit's round lamp
+  // in front of it with its glass drawn out to a frosted dome (`lens`, the glow ShedView.setLamps dims), a heavy wire cage over the dome on a
+  // ring, and the cable in grey conduit clipped up the wall to a box under the kerb.
+  const cast = paletteMaterial('castIron', { colour: '#4a4e52', wear: 0.35 });
+  const wire = paletteMaterial('paintedSteel', { colour: '#2a2b2c', wear: 0.25 });
+  const conduit = paletteMaterial('plastic', { colour: '#8e8d87' });
+  const lampBits = new Parts();
+  const wallZ = -halfZ;
+  for (const lampX of [0.05, 0.55]) {
+    const ly = -0.62;
+    const face = wallZ + 0.045; // the cast body's front
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.074, 0.048, 28).rotateX(Math.PI / 2).scale(1.4, 1, 1), cast);
+    body.position.set(lampX, ly, wallZ + 0.021); // 3 mm into the wall
+    g.add(body);
+    const head = buildLamp('round', { r: 0.048, mats: { body: cast, rim: cast } });
+    head.position.set(lampX, ly, face - 0.004);
+    head.traverse((o) => {
+      if (o instanceof THREE.Mesh && o.name === 'lens') {
+        o.material = glow;
+        o.scale.z = 3.2; // the shallow headlamp glass drawn out to a dome
+      }
+    });
+    g.add(head);
+    // The cage: a ring round the dome's foot and three heavy wires over it, each a half hoop through its crown.
+    const ring = new THREE.TorusGeometry(0.056, 0.0045, 6, 28).translate(0, 0, 0.004);
+    lampBits.add(wire, ring, lampX, ly, face);
+    for (let k = 0; k < 3; k++) {
+      const hoop = new THREE.TorusGeometry(0.056, 0.004, 6, 18, Math.PI).rotateX(Math.PI / 2).scale(1, 1, 0.85).rotateZ((k * Math.PI) / 3).translate(0, 0, 0.004);
+      lampBits.add(wire, hoop, lampX, ly, face);
+    }
+    addBolts(lampBits, steel, [[lampX - 0.08, ly, face], [lampX + 0.08, ly, face]], [0, 0, 1], 0.009, { washer: false, kind: 'pan' });
+    // The conduit from the top of the body up the wall, clipped twice, into a little box under the kerb.
+    const cz = wallZ + 0.014;
+    lampBits.add(conduit, cableGeometry([[lampX, ly + 0.05, cz], [lampX, -0.12, cz]], 0.011, { sag: 0, steps: 2, radial: 8 }), 0, 0, 0);
+    for (const y of [ly + 0.18, ly + 0.36]) lampBits.add(wire, worldBox(0.036, 0.014, 0.012), lampX, y, cz + 0.006); // its saddle clips
+    lampBits.add(conduit, worldBox(0.075, 0.06, 0.035).deleteAttribute('uv'), lampX, -0.1, wallZ + 0.0165); // the box, into the wall a little (plain, as the conduit it joins)
+  }
+  const lampsMesh = lampBits.build();
+  lampsMesh.name = 'pitLamps';
+  g.add(lampsMesh);
+  // #1423: the ledges the cover's slats rest on, a steel flat down each long side of the opening, welded under the kerb's lip.
+  for (const s of [-1, 1]) {
+    const ledge = box(halfX * 2, 0.006, PIT_DRUM.ledge, steel, 0, 0.017, s * (halfZ + 0.002 - PIT_DRUM.ledge / 2));
+    ledge.name = 'pitLedge';
+    g.add(ledge);
+  }
+  // #1423: the roll-up cover's drum, hung in the -x end of the opening under the floor so nothing parked over the pit meets it: the slats wound
+  // on it, steel flanges at its ends, its axle in two cradles bolted to the side walls, and a crank on the +z end. The slats that run off it
+  // over the opening are buildPitCover's; the few always curving off its top onto the flat are `pitCoverLead`.
+  const drumG = new THREE.Group();
+  drumG.name = 'pitDrum';
+  const dx = -halfX + PIT_DRUM.inset;
+  const dy = PIT_DRUM.y;
+  const W = PIT_DRUM.slats * 2;
+  const roll = new THREE.Mesh(scaledUVs(new THREE.CylinderGeometry(PIT_DRUM.r, PIT_DRUM.r, W - 0.004, 32), (2 * Math.PI * PIT_DRUM.r) / CHEQUER, W / CHEQUER), chequerPlate());
+  roll.rotation.x = Math.PI / 2;
+  roll.position.set(dx, dy, 0);
+  roll.name = 'pitDrumBarrel';
+  drumG.add(roll);
+  for (const s of [-1, 1]) {
+    drumG.add(cyl(PIT_DRUM.r + 0.012, PIT_DRUM.r + 0.012, 0.008, steel, dx, dy, s * (W / 2 + 0.002), 'z', 32)); // its flanges
+    const plate = box(0.15, 0.16, 0.012, steel, dx - 0.02, dy - 0.02, s * (halfZ - 0.006)); // the cradle, bolted to the side wall
+    drumG.add(plate);
+    drumG.add(cyl(0.032, 0.032, 0.03, cast, dx, dy, s * (halfZ - 0.024), 'z', 16)); // its bearing
+  }
+  drumG.add(cyl(0.016, 0.016, halfZ * 2 - 0.03, steel, dx, dy, 0, 'z', 12)); // the axle, through the roll into both bearings
+  // The crank on the +z end, between the roll's flange and the cradle: an arm off the axle and a rubber grip turned in, clear of the roll.
+  const crankA = -0.9; // its arm hangs down and towards the steps
+  const arm = box(0.16, 0.026, 0.01, steel, dx + Math.cos(crankA) * 0.07, dy + Math.sin(crankA) * 0.07, halfZ - 0.03);
+  arm.rotation.z = crankA;
+  drumG.add(arm);
+  const gx = dx + Math.cos(crankA) * 0.142;
+  const gy = dy + Math.sin(crankA) * 0.142;
+  drumG.add(cyl(0.013, 0.013, 0.075, rubber, gx, gy, halfZ - 0.07, 'z', 10));
+  drumG.add(cyl(0.007, 0.007, 0.012, steel, gx, gy, halfZ - 0.028, 'z', 8)); // the grip's pin through the arm
+  const drumBolts = new Parts();
+  for (const s of [-1, 1]) addBolts(drumBolts, steel, [[dx - 0.075, dy + 0.04, s * (halfZ - 0.012)], [dx - 0.075, dy - 0.08, s * (halfZ - 0.012)], [dx + 0.035, dy - 0.08, s * (halfZ - 0.012)]], [0, 0, -s], 0.009);
+  drumG.add(drumBolts.build({ castShadow: false }));
+  // The slats always coming off the top of the drum, round its crown and onto the flat where the cover starts, hinged edge to edge.
+  const leadSlats = new THREE.Group();
+  leadSlats.name = 'pitCoverLead';
+  const rs = PIT_DRUM.r + 0.006;
+  const on = (deg: number) => new THREE.Vector2(dx + rs * Math.cos((deg * Math.PI) / 180), dy + rs * Math.sin((deg * Math.PI) / 180));
+  const path = [coverStart(halfX), on(68), on(121), on(174)];
+  for (let i = 0; i + 1 < path.length; i++) leadSlats.add(slatBetween(path[i], path[i + 1]));
+  g.add(drumG);
+  g.add(leadSlats); // the cover's, driven over like its flat, so not the drum's
   for (const m of g.children) m.receiveShadow = true;
   return { group: g, size: { x: halfX * 2 + 0.6, y: D, z: halfZ * 2 + 0.4 }, lamp: glow }; // `lamp` is the glowing material: it goes dark with the barn's bulb when the generator stops (ShedView.setLamps)
 }
 
+/** The chequer plate's tile, in metres (the Metal kit's `chequerPlate`). */
+const CHEQUER = 0.12;
+const SLAT = 0.1; // a cover slat's pitch along the pit
+
+/** A geometry's UVs stretched to `u` by `v` tiles. */
+function scaledUVs(geo: THREE.BufferGeometry, u: number, v: number): THREE.BufferGeometry {
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v);
+  return geo;
+}
+
+/** Where the flat of the cover starts, off the top of the drum: x along the pit, y the slats' middle. */
+function coverStart(halfX: number): THREE.Vector2 {
+  return new THREE.Vector2(-halfX + PIT_DRUM.inset + 0.12, 0.026);
+}
+
+/** One cover slat: a chequer-plate strip with a rolled hinge knuckle along its leading edge, centred on its own middle, long along x. */
+function slatGeometry(len: number): THREE.BufferGeometry {
+  const W = PIT_DRUM.slats * 2;
+  const plate = worldBox(len - 0.006, 0.01, W, CHEQUER);
+  const knuckle = new THREE.CylinderGeometry(0.0065, 0.0065, W - 0.03, 8).rotateX(Math.PI / 2).translate(len / 2 - 0.004, 0, 0);
+  return mergeGeometries([plate, knuckle]) ?? plate;
+}
+
+/** A slat laid from a to b (x, y in the pit's frame). */
+function slatBetween(a: THREE.Vector2, b: THREE.Vector2): THREE.Mesh {
+  const m = new THREE.Mesh(slatGeometry(a.distanceTo(b)), chequerPlate());
+  m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
+  m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x) + Math.PI; // its knuckle towards the drum
+  m.receiveShadow = true;
+  return m;
+}
+
 /**
- * The pit's roll-up cover: chequer-plate slats laid over the opening from the -x end, as many as `setCovered(metres)` says, the rest wound on
- * the drum (buildPit). Its own object, not merged with the pit, as it moves. Same frame as the pit's group.
+ * The pit's roll-up cover: chequer-plate slats hinged edge to edge, laid over the opening on its ledges from the drum (buildPit's, in the -x end)
+ * towards the steps, as many as `setCovered(metres)` says (counted, as the cover's collider is, from the -x kerb), the rest wound on the drum.
+ * Its own object, not merged with the pit, as it moves. Same frame as the pit's group.
  */
 export function buildPitCover({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?: number } = {}): { group: THREE.Group, slats: THREE.Mesh[], setCovered(metres: number): void } {
+  void halfZ; // the slats' width is the drum's (PIT_DRUM), resting on the opening's ledges
   const g = new THREE.Group();
   g.name = 'pit-cover';
-  const slatMat = new THREE.MeshStandardMaterial({ map: tiled(chequerTexture(), 1, 2), roughness: 0.5, metalness: 0.5 });
-  const slatW = 0.1;
-  const spanZ = halfZ * 2 + PIT_KERB * 2 + 0.02;
+  const geo = slatGeometry(SLAT);
+  const start = coverStart(halfX);
+  const n = Math.floor((halfX - 0.01 - start.x) / SLAT);
   const slats: THREE.Mesh[] = [];
-  const n = Math.ceil(coverLength({ halfX }) / slatW);
   for (let i = 0; i < n; i++) {
-    const m = box(slatW - 0.006, 0.01, spanZ, slatMat, -halfX - PIT_KERB + slatW * (i + 0.5), 0.04, 0);
+    const m = new THREE.Mesh(geo, chequerPlate());
+    m.position.set(start.x + SLAT * (i + 0.5), start.y, 0);
+    m.rotation.z = Math.PI; // its knuckle towards the drum, as the lead's
     m.receiveShadow = true;
     slats.push(m);
     g.add(m);
   }
-  const setCovered = (metres: number) => slats.forEach((m, i) => (m.visible = (i + 1) * slatW <= metres + slatW * 0.5));
+  const from = -halfX - PIT_KERB; // where the cover's collider starts (pitShape.ts lidBox)
+  const setCovered = (metres: number) => slats.forEach((m, i) => (m.visible = start.x + SLAT * (i + 1) - from <= metres + SLAT * 0.5));
   return { group: g, slats, setCovered };
 }
 

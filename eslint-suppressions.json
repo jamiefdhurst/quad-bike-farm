@@ -761,7 +761,7 @@
   },
   "src/vehicle/trailerParts.ts": {
     "farm/material-from-kit": {
-      "count": 21
+      "count": 19
     }
   },
   "src/vehicle/transporterModel.ts": {
@@ -911,7 +911,7 @@
   },
   "src/workshop/shedModels.ts": {
     "farm/material-from-kit": {
-      "count": 18
+      "count": 15
     }
   },
   "src/workshop/shedPictures.ts": {

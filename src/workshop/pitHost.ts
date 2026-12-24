@@ -7,7 +7,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { buildPitCover } from './shedModels.ts';
 import { PitBody, type PitPhysics, type PitRapier } from './pitBody.ts';
 import { PitCover, DEFAULT_PIT_COVER_PARAMS, PIT_COVER_PARAM_RANGES } from './pitCover.ts';
-import { PIT_KERB, pitDrop, pitLocal, pitWorld, pitWalk, openBox, coverLength, downInPit, inOpening, stepAt, vehicleDown, onCoverToOpen } from './pitShape.ts';
+import { PIT_DRUM, pitDrop, pitLocal, pitWorld, pitWalk, openBox, coverLength, downInPit, inOpening, stepAt, vehicleDown, onCoverToOpen } from './pitShape.ts';
 import type { Pit, FlatPoint } from './pitShape.ts';
 import { inBay, type Bay } from './benchJobs.ts';
 import { needs } from '../core/needs.ts';
@@ -194,10 +194,10 @@ export class PitHost {
     const g = this.g;
     const pit = this.pit;
     const invisible = new THREE.MeshBasicMaterial({ visible: false });
-    // The drum and its handle, beyond the -x end.
-    const drumAt = pitWorld(pit, -pit.halfX - PIT_KERB - 0.2, 0);
+    // The drum and its handle, hung in the -x end of the opening (#1423).
+    const drumAt = pitWorld(pit, -pit.halfX + PIT_DRUM.inset, 0);
     this.drumProxy = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, pit.halfZ * 2 + 0.7), invisible);
-    this.drumProxy.position.set(drumAt.x, this.floorY + 0.2, drumAt.z);
+    this.drumProxy.position.set(drumAt.x, this.floorY - 0.05, drumAt.z); // round the drum under the floor and the slats coming off it
     this.drumProxy.rotation.y = pit.yaw ?? 0;
     g.scene.add(this.drumProxy);
     // The underside of whatever is over the opening, seen from down in it.

@@ -328,65 +328,8 @@ export function addEye(parent: THREE.Object3D, x: number, y: number, z: number, 
   parent.add(ring);
 }
 
-let chequerMat: THREE.MeshStandardMaterial | null = null;
-
-/**
- * Aluminium chequer plate for the ramps' walking face: lozenge-shaped raised bars in rows turned a quarter turn from each other, bright on their tops and
- * shaded at their lower edges, on a brushed grey with scuffs worn through the pattern, tiling every 12 cm. Falls back to plain aluminium without a canvas.
- */
-export function chequerPlate(): THREE.MeshStandardMaterial {
-  if (chequerMat) return chequerMat;
-  if (typeof document === 'undefined') return (chequerMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.45, metalness: 0.7 }));
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = context2d(c);
-  g.fillStyle = '#8d9498';
-  g.fillRect(0, 0, 128, 128);
-  for (let y = 0; y < 128; y += 2) { // brushing
-    g.fillStyle = y % 4 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
-    g.fillRect(0, y, 128, 1);
-  }
-  const bar = (cx: number, cy: number, angle: number) => {
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(angle);
-    g.fillStyle = 'rgba(30,34,38,0.55)'; // the shaded lower edge
-    g.beginPath();
-    g.ellipse(1.5, 2, 15, 4.2, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#c4cacd'; // the bar's top
-    g.beginPath();
-    g.ellipse(0, 0, 15, 4, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.35)';
-    g.beginPath();
-    g.ellipse(-1, -1, 10, 1.4, 0, 0, Math.PI * 2);
-    g.fill();
-    g.restore();
-  };
-  for (let row = 0; row < 2; row++) for (let col = 0; col < 2; col++) {
-    bar(16 + col * 64 + (row ? 32 : 0), 16 + row * 64, ((row + col) % 2 ? 1 : -1) * Math.PI / 4);
-    bar(48 + col * 64 + (row ? 32 : 0), 48 + row * 64 - (row ? 0 : 0), ((row + col) % 2 ? -1 : 1) * Math.PI / 4);
-  }
-  let seed = 17;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  g.strokeStyle = 'rgba(40,44,48,0.3)'; // scuffs worn across the pattern
-  g.lineWidth = 0.8;
-  for (let i = 0; i < 16; i++) {
-    const x = rand() * 128;
-    const y = rand() * 128;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + (rand() - 0.5) * 50, y + (rand() - 0.5) * 14);
-    g.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  chequerMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 0.42, metalness: 0.65 });
-  return chequerMat;
-}
+// The chequer plate is the Metal kit's (#1423: the inspection pit's cover is its second use); the trailers take it from here as before.
+export { chequerPlate } from '../world/kits/metal.ts';
 
 /** A flat face `w` by `len` facing the -Y side of its group (the ramp's walking face), with a texture repeating every `tile` metres, its length along +Z. */
 export function walkingFace(parent: THREE.Object3D, w: number, len: number, y: number, z: number, mat: THREE.Material, tile = 0.12): THREE.Mesh {

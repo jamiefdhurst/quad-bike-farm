@@ -657,7 +657,7 @@ export const FIXING = {
     },
     {
       q: 'How do I open and close the inspection pit?',
-      a: `With its cover. The steel cover rolls onto a drum at the end of the pit away from the steps: look at the drum and hold <kbd>E</kbd> to wind the cover back off the pit, and hold it again
+      a: `With its cover. The steel cover rolls onto a drum hung just under the floor at the end of the pit away from the steps: look at the drum and hold <kbd>E</kbd> to wind the cover back off the pit, and hold it again
           to wind it back over. Each hold goes the other way from the last, and letting go stops it where it is, so you can leave it part pulled back. It starts each day wound right over.
           With the cover over you can walk or drive straight across; where it is wound back the pit is open. Its lamps come on with the barn's strip lights when the generator is running.`,
       tip: 'Hold E at the pit cover\'s drum to wind it back or over; letting go stops it part way.',

@@ -7,6 +7,12 @@ export const PIT_STEPS = 4; // concrete steps down at the +x end, each a fifth o
 export const PIT_TREAD = 0.28; // how deep each tread is
 export const PIT_KERB = 0.09; // the angle iron round the opening, standing 3.5 cm proud of the floor
 export const PIT_RISE = PIT_DEPTH / (PIT_STEPS + 1);
+/**
+ * The cover's drum (#1423), hung in the -x end of the opening under the floor so nothing parked over the pit meets it: its axis `inset` in from
+ * the end wall and `y` below the floor, and `r` the slats wound on it. `slats` is the slats' half width across the pit, resting on a steel ledge
+ * `ledge` wide down each side of the opening.
+ */
+export const PIT_DRUM = { inset: 0.15, y: -0.125, r: 0.105, slats: 0.405, ledge: 0.062 };
 const SLAB = 0.011; // the barn's slab stands this far above the ground (barnBuild.ts): the drawn pit hangs from it
 const RING = 2.6; // how far the floor's boxes reach out from the opening: past every 1 m triangle of the ground that is lowered (LOWER_REACH + a diagonal)
 const LOWER_REACH = 1.05; // the ground's grid points this near the opening are lowered, so no triangle of it spans any of the hole
