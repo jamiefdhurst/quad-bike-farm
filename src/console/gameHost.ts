@@ -479,6 +479,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       barnwall: farmstead.barnwall, // the barn's east wall's gear: the new farm's (#817)
       homegate: farmstead.homegate, // the steel gate at Home Ground's rail
       stackbales: farmstead.stackbales, // the square bales, straw and spike in the stackyard
+      sty: layout.farmAnimals ? { x: (layout.farmAnimals.sty.minX + layout.farmAnimals.sty.maxX) / 2, z: layout.farmAnimals.sty.minZ - 1.4 } : null, // outside the pig's sty, at its fence (#1398)
       animals: layout.farmAnimals ? { x: layout.farmAnimals.pen.maxX + 2.5, z: (layout.farmAnimals.pen.minZ + layout.farmAnimals.sty.maxZ) / 2 } : null,
       road: layout.road?.pad ?? (layout.road ? { x: (layout.road.fromX + layout.road.toX) / 2, z: layout.road.z } : null), // the pad, or halfway along the drive
       cattlegrid: layout.road?.grid ? { x: layout.road.grid.x - 8, z: layout.road.z } : null, // the drive's cattle grid, from the yard side

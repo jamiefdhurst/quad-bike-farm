@@ -10,7 +10,7 @@ import { AMY_FARM_JOB_LINES, JESS_FARM_JOB_LINES } from '../src/npc/farmJobLines
 const pen = { minX: 0, maxX: 7, minZ: 0, maxZ: 7 };
 const sty = { minX: 10, maxX: 15, minZ: 0, maxZ: 5 };
 const make = (params = {}, seed = 3, henKeepOut = []) =>
-  new FarmAnimals({ pen, sty, random: createRandom(seed), henKeepOut, params: { ...DEFAULT_ANIMAL_PARAMS, ...params } });
+  new FarmAnimals({ pen, sty, random: createRandom(seed), pigRandom: createRandom(seed + 1000), henKeepOut, params: { ...DEFAULT_ANIMAL_PARAMS, ...params } });
 const run = (a, seconds, ctx = {}, dt = 0.1) => {
   const events = [];
   for (let t = 0; t < seconds; t += dt) events.push(...a.update(dt, ctx));
@@ -258,7 +258,7 @@ describe('the hens in the run for a minute (#1397)', () => {
   const minute = (seed, where = { pen, sty, keepOut: [] }) => {
     const P = where.pen;
     const a = new FarmAnimals({
-      pen: P, sty: where.sty, random: createRandom(seed), henKeepOut: where.keepOut, params: { ...DEFAULT_ANIMAL_PARAMS, startHunger: 0 },
+      pen: P, sty: where.sty, random: createRandom(seed), pigRandom: createRandom(seed + 1000), henKeepOut: where.keepOut, params: { ...DEFAULT_ANIMAL_PARAMS, startHunger: 0 },
     });
     const p = a.p;
     const steps = [];
@@ -366,5 +366,90 @@ describe('what the girls say', () => {
         expect(l).not.toMatch(/—|–/);
       }
     }
+  });
+});
+
+describe('a content pig at her fence (#1398)', () => {
+  const SOUNDS = new Set(['grunt', 'snort', 'snuffle', 'squeal']);
+  const fence = { x: sty.minX - 1, z: 2.5 }; // a metre outside her west fence
+  const far = { x: -60, z: 2.5 };
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    it(`seed ${seed}: is heard within 10 s of your coming to her fence, whenever you come`, () => {
+      const a = make({ startHunger: 0, hungerSeconds: 1e6 }, seed);
+      for (const wait of [0, 17, 41, 6]) {
+        run(a, wait, { you: far, near: false });
+        const heard = run(a, 10, { you: fence, near: true }).filter((e) => SOUNDS.has(e.type));
+        expect(heard.length, `after ${wait} s away`).toBeGreaterThan(0);
+        run(a, 5, { you: far, near: false });
+      }
+    });
+  }
+});
+
+describe('the pig\'s voices and her look at you (#1398)', () => {
+  const fence = { x: sty.minX - 1, z: 2.5 };
+  const far = { x: -60, z: 2.5 };
+  const content = { startHunger: 0, hungerSeconds: 1e6 };
+
+  it('grunts once as you come to her fence, and looks round at you a while', () => {
+    const a = make(content, 5);
+    run(a, 3, { you: far });
+    a.pig.sound = 99; // nothing on her timer: the grunt is the greeting
+    const first = a.update(0.1, { you: fence, near: true });
+    expect(first.filter((e) => e.type === 'grunt')).toHaveLength(1);
+    expect(a.pig.look).toBeGreaterThan(0);
+    const toYou = Math.atan2(fence.x - a.pig.x, fence.z - a.pig.z);
+    const off = Math.atan2(Math.sin(toYou - a.pig.heading), Math.cos(toYou - a.pig.heading));
+    expect(Math.sign(a.pig.lookYaw)).toBe(Math.sign(off));
+    expect(Math.abs(a.pig.lookYaw)).toBeLessThanOrEqual(0.8);
+    // staying put does not greet again
+    expect(run(a, 2, { you: fence, near: true }).filter((e) => e.type === 'grunt')).toHaveLength(0);
+    run(a, a.p.pigLookSeconds, { you: fence, near: true });
+    expect(a.pig.look).toBe(0);
+    expect(a.pig.lookYaw).toBe(0);
+  });
+
+  it('squeals rather than grunts at you when she is hungry', () => {
+    const a = make({ startHunger: 1, hungerSeconds: 1e6 }, 5);
+    a.pig.sound = 99;
+    const first = a.update(0.1, { you: fence, near: true });
+    expect(first.filter((e) => e.type === 'grunt')).toHaveLength(0);
+  });
+
+  it('snorts and snuffles while she roots and walks, each from where she stands, and not while she lies asleep', () => {
+    const a = make(content, 9);
+    a.wakePig();
+    const rooting = [];
+    for (let i = 0; i < 100; i++) {
+      a.pig.mode = 'root';
+      a.pig.timer = 5;
+      for (const e of a.update(0.1, { you: far })) if (e.type === 'snort' || e.type === 'snuffle') rooting.push({ e, x: a.pig.x, z: a.pig.z });
+    }
+    expect(rooting.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(rooting.map((r) => r.e.type))).toEqual(new Set(['snort', 'snuffle']));
+    for (const r of rooting) expect([r.e.x, r.e.z]).toEqual([r.x, r.z]);
+    let asleep = 0;
+    for (let i = 0; i < 300; i++) {
+      a.pig.mode = 'rest';
+      a.pig.timer = 5;
+      asleep += a.update(0.1, { you: far }).filter((e) => e.type === 'snort' || e.type === 'snuffle').length;
+    }
+    expect(asleep).toBe(0);
+  });
+
+  it('draws her snorts from her own stream, so they move none of the hens\' or her own wandering', () => {
+    const one = new FarmAnimals({ pen, sty, random: createRandom(4), pigRandom: createRandom(1), params: { ...DEFAULT_ANIMAL_PARAMS, ...content } });
+    const two = new FarmAnimals({ pen, sty, random: createRandom(4), pigRandom: createRandom(2), params: { ...DEFAULT_ANIMAL_PARAMS, ...content } });
+    run(one, 60, { you: far });
+    run(two, 60, { you: far });
+    expect(two.hens.map((h) => [h.x, h.z])).toEqual(one.hens.map((h) => [h.x, h.z]));
+    expect([two.pig.x, two.pig.z]).toEqual([one.pig.x, one.pig.z]);
+  });
+
+  it('wakes from the panel and the console to root about', () => {
+    const a = make(content, 2);
+    a.pig.mode = 'rest';
+    a.wakePig();
+    expect(a.pig.mode).toBe('root');
   });
 });

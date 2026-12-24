@@ -227,8 +227,8 @@ describe('the hens and the pig (updateFarmAnimals)', () => {
   it('scatters the hens with a squawk and a word from the farm jobs, and grunts', () => {
     const say = vi.fn();
     let ctx = null;
-    const farmAnimals = { pig: { x: 10, z: 0 }, update: (dt, c) => ((ctx = c), [{ type: 'scatter', x: 1, z: 2 }, { type: 'grunt', x: 10, z: 0 }]) };
-    const animalAudio = { cluck: vi.fn(), squawk: vi.fn(), squeal: vi.fn(), grunt: vi.fn() };
+    const farmAnimals = { pig: { x: 10, z: 0 }, update: (dt, c) => ((ctx = c), [{ type: 'scatter', x: 1, z: 2 }, { type: 'grunt', x: 10, z: 0 }, { type: 'snort', x: 10, z: 0 }, { type: 'snuffle', x: 10, z: 0 }]) };
+    const animalAudio = { cluck: vi.fn(), squawk: vi.fn(), squeal: vi.fn(), grunt: vi.fn(), snort: vi.fn(), snuffle: vi.fn() };
     const game = standInGame(farmAnimalsFeature, {
       farmAnimals, farmAnimalsView: { update: vi.fn() }, animalAudio, animalParams: {}, units: [unitAt('red', 3)], boardUnit: null, player: you(),
       farmJobs: { say },
@@ -238,6 +238,8 @@ describe('the hens and the pig (updateFarmAnimals)', () => {
     expect(ctx).toMatchObject({ you: { x: 0, z: 0 }, near: true, threats: [{ x: 3, z: 0, running: false, speed: 0 }] });
     expect(animalAudio.squawk).toHaveBeenCalled();
     expect(animalAudio.grunt).toHaveBeenCalled();
+    expect(animalAudio.snort).toHaveBeenCalledWith({ type: 'snort', x: 10, z: 0 }); // each from where she stands (#1398)
+    expect(animalAudio.snuffle).toHaveBeenCalledWith({ type: 'snuffle', x: 10, z: 0 });
     expect(say).toHaveBeenCalledWith('hensScatter', false, at(1, 2));
     expect(farmAnimalsFeature.tuning(h)[0].name).toBe('Farm animals');
   });

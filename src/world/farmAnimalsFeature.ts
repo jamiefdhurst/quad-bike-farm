@@ -15,7 +15,7 @@ interface AnimalsGame {
     update(dt: number, ctx: { threats: object[], you: { x: number, z: number }, near: boolean }): AnimalEvent[];
   };
   farmAnimalsView: { update(dt: number): void };
-  animalAudio: { cluck(e: AnimalEvent): void, squawk(e: AnimalEvent): void, squeal(e: AnimalEvent): void, grunt(e: AnimalEvent): void };
+  animalAudio: { cluck(e: AnimalEvent): void, squawk(e: AnimalEvent): void, squeal(e: AnimalEvent): void, grunt(e: AnimalEvent): void, snort(e: AnimalEvent): void, snuffle(e: AnimalEvent): void };
   animalParams: object;
   units: AnimalUnit[];
   boardUnit: AnimalUnit | null;
@@ -54,6 +54,8 @@ export class FarmAnimalsWatch {
         g.farmJobs?.say('hensScatter', false, new THREE.Vector3(e.x, 0, e.z));
       } else if (e.type === 'squeal') g.animalAudio.squeal(e);
       else if (e.type === 'grunt') g.animalAudio.grunt(e);
+      else if (e.type === 'snort') g.animalAudio.snort(e);
+      else if (e.type === 'snuffle') g.animalAudio.snuffle(e);
     }
   }
 }

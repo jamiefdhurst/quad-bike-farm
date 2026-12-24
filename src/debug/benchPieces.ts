@@ -38,6 +38,7 @@ import { buildDesk } from '../workshop/deskModel.ts';
 import { buildTin } from '../world/moneyTin.ts';
 import { buildBiscuitTin, buildPlankShelf, BENCH_POSES as TIN_POSES } from '../world/biscuitTin.ts';
 import { henModel, BENCH_POSES as HEN_POSES } from '../world/kits/farmAnimals.ts';
+import { pigModel, BENCH_POSES as PIG_POSES } from '../world/kits/pig.ts';
 import { buildRosette } from '../world/trophyShelf.ts';
 import { buildBoosterModel } from '../items/boosterPack.ts';
 import { buildBatteryModel } from '../items/battery.ts';
@@ -144,6 +145,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'hen', (k) => k.trace(henModel)('hybrid').group, HEN_POSES), // the hens in the run (#1397): a brown hybrid, a Light Sussex, a speckled one
   piece('world', 'henSussex', (k) => k.trace(henModel)('sussex').group, HEN_POSES),
   piece('world', 'henSpeckled', (k) => k.trace(henModel)('speckled').group, HEN_POSES),
+  piece('world', 'pig', (k) => k.trace(pigModel)().group, PIG_POSES), // the orchard's pig (#1398): a Gloucestershire Old Spot sow
   piece('world', 'farmQuad', (k) => k.trace(buildFarmQuad)(0x4c6a3c)), // the neighbour's quad, worn (#925)
   piece('world', 'loaderTractor', (k) => k.trace(buildLoaderTractorModel)({ bodyColor: 0x23548f })), // her newer tractor with its front loader (#926)
   piece('world', 'transporter', (k) => k.trace(buildTransporter)()), // the vehicle mover's pickup and tilt-bed trailer (#1345)

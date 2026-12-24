@@ -5,6 +5,8 @@ import type { Kit } from '../world/kits/catalogue.ts';
 import { KIT as concrete } from '../world/kits/concrete.ts';
 import { KIT as concretePaint } from '../world/kits/concretePaint.ts';
 import { KIT as farmAnimals } from '../world/kits/farmAnimals.ts';
+import { KIT as animalParts } from '../world/kits/animalParts.ts';
+import { KIT as pig } from '../world/kits/pig.ts';
 import { KIT as fencing } from '../world/kits/fencing.ts';
 import { KIT as gates } from '../world/kits/gates.ts';
 import { KIT as ground } from '../world/kits/ground.ts';
@@ -62,6 +64,8 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/concrete.ts', kit: concrete },
   { file: 'src/world/kits/concretePaint.ts', kit: concretePaint },
   { file: 'src/world/kits/farmAnimals.ts', kit: farmAnimals },
+  { file: 'src/world/kits/pig.ts', kit: pig },
+  { file: 'src/world/kits/animalParts.ts', kit: animalParts },
   { file: 'src/world/kits/fencing.ts', kit: fencing },
   { file: 'src/world/kits/gates.ts', kit: gates },
   { file: 'src/world/kits/ground.ts', kit: ground },

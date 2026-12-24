@@ -100,6 +100,7 @@ export function farmBranches({ g }: Pick<TreeContext<FarmTreeGame>, 'g'>): { far
     feedBucket: num(() => g.feedBucket.feed, (v) => g.feedBucket.setFeed(v), 0, 1, '', 'feed in the bucket, 0 empty to 1 full'),
     feedJob: flag(() => g.jobBoard.has('feed'), (v) => v && debugAnimals(g, 'job'), 'the feeding job is on the board (setting it puts it there)'),
     hensScatter: flag(() => false, (v) => v && debugAnimals(g, 'scatter'), 'set to true: the hens scatter'),
+    pigAwake: flag(() => g.farmAnimals.pig.mode !== 'rest', (v) => v && debugAnimals(g, 'wake'), 'the pig is up (setting it true wakes her to root about, snorting)'),
     muckDone: flag(() => g.muck.done, (v) => v && g.farmJobs.debugFinishMuck(), 'the muck job is done (ticks the board)'),
     bonfire: text(() => `${g.bonfire.state}, ${g.bonfire.piled} on the pile, ${Math.round(g.bonfire.intensity * 100)}% blaze`, 'the bonfire (world/bonfire.js)'),
     radios: flag(() => g.radioUnits().some((u) => needs(u.quad.radio, 'its radio').on), (v) => setAllRadios(g, v), 'every radio in the Tor, the Crag and the cars: set on or off together'),

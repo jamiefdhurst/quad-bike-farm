@@ -70,10 +70,10 @@ export function setUpFarmAnimals(game: FeedingGame): void {
   const scene = game.scene;
   const params = { ...DEFAULT_ANIMAL_PARAMS };
   game.animalParams = params;
-  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), henKeepOut: henKeepOut(L.pen, L.sty), params });
+  const a = new FarmAnimals({ pen: L.pen, sty: L.sty, random: stream(game.farmSeed, 'farmAnimals'), pigRandom: stream(game.seed, 'pigSnorts'), henKeepOut: henKeepOut(L.pen, L.sty), params });
   game.farmAnimals = a;
   game.farmAnimalsView = new FarmAnimalsView({ scene, animals: a, groundAt: (x: number, z: number) => world.groundHeightAt(x, z), physics: game.physics, RAPIER: game.RAPIER });
-  game.animalAudio = new AnimalAudio(game.audioHub, stream(game.seed, 'animalSound'));
+  game.animalAudio = new AnimalAudio(game.audioHub, stream(game.seed, 'animalSound'), stream(game.seed, 'pigVoice'));
   const bin = new FeedBin({ scene, world, position: L.bin, yaw: L.bin.yaw });
   const bucket = new FeedBucket({ scene, world, position: L.bucket, yaw: L.bucket.yaw });
   game.feedBin = bin;
@@ -172,6 +172,7 @@ export function debugAnimals(game: FeedingGame, action: string): boolean {
     for (const hen of a.hens) hen.panic = a.p.panicSeconds;
     game.animalAudio?.squawk({ x: h.x, z: h.z });
   } else if (action === 'squeal') game.animalAudio?.squeal(a.pig);
+  else if (action === 'wake') a.wakePig();
   else if (action === 'day') {
     a.reset();
     bucket.setFeed(0);

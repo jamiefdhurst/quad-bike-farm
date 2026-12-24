@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-51 kit modules, 240 pieces.
+53 kit modules, 242 pieces.
 
 ## Kits by thing
 
@@ -29,12 +29,27 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### Farm animals
 
-`src/world/kits/farmAnimals.ts`: The farm's animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, and the sheep, #885, join it).
+`src/world/kits/farmAnimals.ts`: The farm's animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, is pig.ts, from the same animal parts; the sheep, #885, join them).
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `henModel` | A British backyard hen about 40 cm tall, facing +z: round body tipped forward, tail up, layered feathers, red comb and wattles, yellow beak, scaly legs with three toes forward; posed with henPose and poseHen | breed | hybrid, speckled, sussex |  | 7 | 6,268 | 1 | 2 |
 | `henTexture` | A hen breed's painted atlas: layered body feathers, wing, tail, neck hackles, head, fluff, comb, scaly legs, beak and eye | breed | hybrid, speckled, sussex |  | 1 | 2 | 1 | 0 |
+
+### Farm animals: the pig
+
+`src/world/kits/pig.ts`: The orchard's pig, built as the hens are (farmAnimals.ts) from the animal parts: a Gloucestershire Old Spot sow on one painted atlas.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `pigModel` | A Gloucestershire Old Spot sow about 1.5 m long and 0.8 m high, facing +z: deep round body, lop ears over her eyes, a short broad snout with a flat wet disc, short legs on cloven trotters, a curled tail, mud on her legs and belly; posed with pigPose and posePig | nothing |  |  | 9 | 9,592 | 1 | 2 |
+| `pigTexture` | The pig's painted atlas: pinkish white skin, white bristles, black spots, mud, pink ears, the snout's disc and nostrils, horn trotters, the tail's tassel | nothing |  |  | 1 | 2 | 1 | 0 |
+
+### Animal parts
+
+`src/world/kits/animalParts.ts`: The shapes the farm animals are built from, shared by the hens (farmAnimals.ts) and the pig (pig.ts).
+
+No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 ### Fencing
 
@@ -218,7 +233,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 36 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 37 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 
@@ -609,7 +624,7 @@ Heard, not seen: not stood in the line-up or priced.
 | --- | --- | ---: |
 | `PlaceBed` | A place's bed: looped layers of filtered noise (or a source of their own), each from a panner or all round, and one-off calls on their own clocks, played from what its heard function says | 3 |
 | `WorldCaller` | The way out for a call from a point in the world: heard within so far, through a panner there, duller the further off (the sheep's, the wildlife's) | 2 |
-| `noiseBuffer` | Seconds of white noise, looped by a bed and cut from for knocks and washes | 2 |
+| `noiseBuffer` | Seconds of white noise, looped by a bed and cut from for knocks and washes | 3 |
 | `owlKewick` | The female tawny owl's sharp "ke-wick" | 2 |
 | `owlHoot` | The male tawny owl's hoot, the long "hoo", a pause, and the wavering "hoo-oo-oo-oo" | 2 |
 | `pondDrip` | A drop into a pond, a quick falling plink | 2 |

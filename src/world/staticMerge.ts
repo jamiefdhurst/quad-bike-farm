@@ -20,6 +20,15 @@ const RESTLESS_MAX = 120; // seconds: the longest a part that keeps changing wai
 const MESH_BEFORE_RENDER = THREE.Object3D.prototype.onBeforeRender;
 const MATERIAL_BEFORE_RENDER = THREE.Material.prototype.onBeforeRender;
 
+/**
+ * Whether a child of a merged root is the root's own to merge: not a merged mesh, not a girl riding on it (#1682) and not an animal that moves about
+ * on its own (`userData.creature`, #1398). A pig that held still while she slept was merged, and stood up drawn where she lay for up to a look's
+ * gap (2 s for a root further than 15 m), her ears left floating at the height they were merged at.
+ */
+function own(c: THREE.Object3D): boolean {
+  return !c.userData.mergedProxy && !c.userData.rider && !c.userData.creature;
+}
+
 /** A mesh with one material: what can be merged. */
 export type SingleMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
 
@@ -458,9 +467,9 @@ export class StaticMerge {
         // settled in play's first seconds, and on a slow runner it moved the yard's count by about 100 calls with nothing new drawn (#1928).
         if (s.shown && s.layers === DRAWN && (kept || fresh || now - s.since >= Math.max(e.hold, e.restless.get(o) ?? 0))) want.push(o);
       }
-      for (const c of o.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, moved, hidden); // not into a girl riding on it (#1682)
+      for (const c of o.children) if (own(c)) walk(c, moved, hidden);
     };
-    for (const c of root.children) if (!c.userData.mergedProxy && !c.userData.rider) walk(c, false, false);
+    for (const c of root.children) if (own(c)) walk(c, false, false);
     for (const [m, s] of e.seen) if (s.gen !== gen) e.seen.delete(m);
     let changed = false;
     for (const m of [...e.merged, ...e.left]) {

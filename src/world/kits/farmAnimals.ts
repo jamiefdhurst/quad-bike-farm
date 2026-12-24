@@ -13,10 +13,10 @@
 //   poseHen(model, pose)     puts a pose on a model
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
 import { texturePanel, type Kit } from './catalogue.ts';
+import { bake, shaded, shapedSphere, tint, tube } from './animalParts.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Random = () => number;
@@ -94,16 +94,6 @@ const ATLAS = {
 type Patch = keyof typeof ATLAS;
 
 const SIZE = 512;
-
-/**
- * An #rrggbb colour lightened (f > 1) or darkened (f < 1), as #rrggbb again, so a tint can be tinted (an rgb() string here once came out
- * NaN when tinted again, which the canvas ignores, leaving the last colour: the black net over round three's heads).
- */
-function tint(hex: string, f: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (s: number) => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f)));
-  return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
-}
 
 /** The patch's rectangle on the canvas in pixels: x, y (from the top), w, h. */
 function px(patch: Patch): [number, number, number, number] {
@@ -382,62 +372,6 @@ function onto(geo: THREE.BufferGeometry, patch: Patch): THREE.BufferGeometry {
   const mv = 0.006;
   const uv = geo.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + mu + uv.getX(i) * (u1 - u0 - mu * 2), v0 + mv + uv.getY(i) * (v1 - v0 - mv * 2));
-  return geo;
-}
-
-/** Light reaching each vertex (as its colour): `shade(y)` of its height in the part's frame, 1 where the sky reaches. */
-function shaded(geo: THREE.BufferGeometry, shade: (x: number, y: number, z: number) => number = () => 1): THREE.BufferGeometry {
-  const pos = geo.getAttribute('position');
-  const c: number[] = [];
-  for (let i = 0; i < pos.count; i++) {
-    const s = shade(pos.getX(i), pos.getY(i), pos.getZ(i));
-    c.push(s, s - 0.03 * (1 - s), s - 0.1 * (1 - s)); // shade a little warm, so a white hen goes warm grey under her and not green-grey
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
-  return geo;
-}
-
-/** Parts baked into one geometry: each made non-indexed with only position, normal, uv and colour, so any mix merges. */
-function bake(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const ready = parts.map((p) => {
-    const g = p.index ? p.toNonIndexed() : p;
-    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
-    g.clearGroups();
-    return g;
-  });
-  const merged = mergeGeometries(ready);
-  if (!merged) throw new Error('the hen\'s parts would not merge');
-  return merged;
-}
-
-/** A sphere of radius 1 reshaped point by point by `shape` (given the unit sphere's point), its normals worked out again. */
-function shapedSphere(ws: number, hs: number, shape: (x: number, y: number, z: number) => [number, number, number], poles?: THREE.Vector3): THREE.BufferGeometry {
-  const geo = new THREE.SphereGeometry(1, ws, hs);
-  // `poles` turns the sphere first so its poles (where its uvs pinch) point that way and its uvs' rows run round that axis: the body's
-  // poles go under her neck and under her tail, where they are hidden, and its feathers lie pointing back along her.
-  if (poles) geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), poles.clone().normalize()));
-  const pos = geo.getAttribute('position');
-  for (let i = 0; i < pos.count; i++) {
-    const [x, y, z] = shape(pos.getX(i), pos.getY(i), pos.getZ(i));
-    pos.setXYZ(i, x, y, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
-}
-
-/**
- * A tapered tube from `a` to `b` (each [x, y, z]), `ra` and `rb` its radii at each end, `sides` round and `rings` along, open at both ends:
- * the neck, a shank, a toe. Its uvs run round it (u) and from `a` to `b` (v).
- */
-function tube(a: readonly number[], b: readonly number[], ra: number, rb: number, sides: number, rings = 1): THREE.BufferGeometry {
-  const [ax = 0, ay = 0, az = 0] = a;
-  const [bx = 0, by = 0, bz = 0] = b;
-  const len = Math.hypot(bx - ax, by - ay, bz - az);
-  const geo = new THREE.CylinderGeometry(rb, ra, len, sides, rings, true);
-  geo.translate(0, len / 2, 0);
-  const dir = new THREE.Vector3(bx - ax, by - ay, bz - az).normalize();
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
-  geo.translate(ax, ay, az);
   return geo;
 }
 
@@ -1029,7 +963,7 @@ export const BENCH_POSES: ReadonlyArray<{ name: string, pose(model: THREE.Object
 
 export const KIT: Kit = {
   name: 'Farm animals',
-  about: 'The farm\'s animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, and the sheep, #885, join it)',
+  about: 'The farm\'s animals built one way, each a few moving parts on one painted atlas: the hens (the pig, #1398, is pig.ts, from the same animal parts; the sheep, #885, join them)',
   pieces: [
     {
       name: 'henModel',

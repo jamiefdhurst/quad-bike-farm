@@ -10,6 +10,7 @@ import { timberTexture } from './kits/timber.ts';
 import { fencePostPieces, fenceRailGeometry, hexNettingMaterial, HEX_NETTING } from './kits/fencing.ts';
 import { orchardSpots } from './runGround.ts';
 import { henModel, henPose, poseHen, type HenBreedName, type HenModel } from './kits/farmAnimals.ts';
+import { pigModel, pigPose, posePig, type PigModel } from './kits/pig.ts';
 import type { FarmAnimals } from './farmAnimals.ts';
 import type * as R from '@dimforge/rapier3d';
 
@@ -17,14 +18,11 @@ type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 type GroundAt = (x: number, z: number) => number;
 /** A hen as drawn (the farm animals kit's `henModel`), her own phase so they don't all peck together, and the way she faced last frame (to step as she turns). */
 interface HenBody { model: HenModel; phase: number; heading: number }
-/** The pig as drawn. */
-interface PigBody { group: THREE.Group; body: THREE.Object3D; head: THREE.Object3D; legs: THREE.Group[] }
 
 /** Each hen's size beside the kit's (#1397): a flock's hens differ by a few per cent, the Sussex the biggest, as a heavier breed. */
 const HEN_SIZE = [1, 1.05, 0.95, 0.98];
 /** The four hens' breeds (#1397): two rust-red hybrids, a Light Sussex and a speckled one, all hens. */
 const HEN_FLOCK: readonly HenBreedName[] = ['hybrid', 'sussex', 'hybrid', 'speckled'];
-const PIG_PINK = 0xe8a8a0;
 const FENCE_H = 1.05;
 
 const mat = (color: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
@@ -34,59 +32,6 @@ const shadowed = <T extends THREE.Object3D>(o: T): T => {
   });
   return o;
 };
-
-function buildPig(): PigBody {
-  const g = new THREE.Group();
-  const skin = mat(PIG_PINK, { roughness: 0.75 });
-  const dark = mat(0xc98880, { roughness: 0.8 });
-  const body = new THREE.Group(); // lowers when she lies down
-  const trunk = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skin);
-  trunk.scale.set(0.34, 0.34, 0.62);
-  trunk.position.set(0, 0.52, 0);
-  body.add(trunk);
-  const head = new THREE.Group();
-  head.position.set(0, 0.5, 0.55);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), skin);
-  skull.scale.set(1, 0.95, 1.05);
-  head.add(skull);
-  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.17, 10), dark);
-  snout.rotation.x = Math.PI / 2;
-  snout.position.set(0, -0.05, 0.22);
-  head.add(snout);
-  const nose = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.012, 10), mat(0xb87068));
-  nose.rotation.x = Math.PI / 2;
-  nose.position.set(0, -0.05, 0.31);
-  head.add(nose);
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.15, 5), dark);
-    ear.position.set(side * 0.13, 0.17, 0.0);
-    ear.rotation.set(0.5, 0, -side * 0.6);
-    head.add(ear);
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 5), mat(0x1a1a1a));
-    eye.position.set(side * 0.12, 0.05, 0.16);
-    head.add(eye);
-  }
-  body.add(head);
-  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 5, 10, Math.PI * 1.6), dark);
-  tail.position.set(0, 0.6, -0.62);
-  body.add(tail);
-  g.add(body);
-  const legs = [];
-  for (const [x, z] of [[-0.17, 0.33], [0.17, 0.33], [-0.17, -0.33], [0.17, -0.33]]) {
-    const pivot = new THREE.Group();
-    pivot.position.set(x, 0.3, z);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.3, 7), skin);
-    leg.position.y = -0.15;
-    pivot.add(leg);
-    const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.045, 0.04, 7), mat(0x3a2e2a));
-    hoof.position.y = -0.29;
-    pivot.add(hoof);
-    g.add(pivot);
-    legs.push(pivot);
-  }
-  shadowed(g);
-  return { group: g, body, head, legs };
-}
 
 /** How the hens' run is wired (#1396): the netting stapled to the rails' outer face, from 3 cm into the ground up to the top rail's top. */
 const NETTING = { out: 0.093, below: 0.03, top: 1.05, every: 0.5 };
@@ -243,7 +188,7 @@ export class FarmAnimalsView {
   declare groundAt: GroundAt;
   declare root: THREE.Group;
   declare hens: HenBody[];
-  declare pig: PigBody;
+  declare pig: PigModel;
   declare time: number;
 
   constructor({ scene, animals, groundAt, physics, RAPIER }: {
@@ -266,10 +211,12 @@ export class FarmAnimalsView {
       const model = henModel(HEN_FLOCK[i % HEN_FLOCK.length] ?? 'hybrid');
       // each her own size, as hens of one flock are not (the critic saw four of one bird), and casting and taking shadows as main's hens did
       model.group.scale.setScalar(HEN_SIZE[i % HEN_SIZE.length] ?? 1);
+      model.group.userData.creature = true; // moves about on her own, so never in the still merge (staticMerge.ts)
       this.root.add(shadowed(model.group));
       return { model, phase: i * 1.7, heading: h.heading };
     });
-    this.pig = buildPig();
+    this.pig = pigModel(); // a Gloucestershire Old Spot from the farm animals kit (#1398)
+    this.pig.group.userData.creature = true; // never merged with the sty while she sleeps: she stood up drawn where she lay (staticMerge.ts)
     this.root.add(this.pig.group);
     this.time = 0;
     this.update(0);
@@ -290,16 +237,9 @@ export class FarmAnimalsView {
       poseHen(v.model, henPose({ mode: h.mode, t, phase: v.phase, pace: Math.max(h.speed, turning * 0.05) }));
     });
     const pg = this.animals.pig;
-    const v = this.pig;
-    const lying = pg.mode === 'rest';
-    v.group.position.set(pg.x, this.groundAt(pg.x, pg.z), pg.z);
-    v.group.rotation.y = pg.heading;
-    v.body.position.y = lying ? -0.14 : 0;
-    const swing = pg.speed > 0 ? Math.sin(t * 6) * 0.45 : 0;
-    v.legs.forEach((leg, i) => (leg.rotation.x = i === 0 || i === 3 ? swing : -swing));
-    v.legs.forEach((leg) => leg.scale.setY(lying ? 0.45 : 1)); // folded under her
-    // Rooting: the head goes down and swings from side to side; walking she bobs it.
-    v.head.rotation.x = pg.mode === 'root' ? 0.5 + Math.sin(t * 3) * 0.1 : pg.mode === 'walk' ? Math.sin(t * 6) * 0.05 : 0;
-    v.head.rotation.y = pg.mode === 'root' ? Math.sin(t * 1.7) * 0.4 : 0;
+    this.pig.group.position.set(pg.x, this.groundAt(pg.x, pg.z), pg.z);
+    this.pig.group.rotation.y = pg.heading;
+    // A short-stepped walk, her snout down rooting, up and round to look at you, lying flat on her side, her ears and tail with it (#1398).
+    posePig(this.pig, pigPose({ mode: pg.mode, t, phase: 0.7, pace: pg.speed, look: pg.lookYaw, looking: pg.look > 0 }));
   }
 }
