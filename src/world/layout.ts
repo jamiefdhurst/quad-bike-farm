@@ -14,18 +14,19 @@ import { barnRaw } from './barnPlan.ts';
 import { STONE_TRACKS_PLAN, FARM_BRIDGE_PLAN, BOUNDARY_TRACK_PLAN, HEADLAND_WIDTH, boundaryTrackPoints, trackGateways, headlandRing, densify } from './farmTracks.ts';
 import { JOB_FIELDS, fieldWorkPlaces } from './jobFields.ts';
 import { createBrook } from './brook.ts';
+import { STANDING_KINDS } from './fieldPlan.ts';
 import { intersectPolygons, polygonArea, polygonBounds, clockwise, edgeBetween, insetPolygon, pointInPolygon, distanceToEdges, polygonEdges, pointAlong } from './polygons.ts';
 
 /** A point, plan or game metres: [x, z]. */
 export type Pt = number[];
 /** A gateway as the plan gives it: the two fields, where, and how it is made. */
-export interface GatewayPlan { a: string; b: string; at: Pt; why?: string; half?: number; gate?: boolean; id?: string; shut?: boolean; river?: boolean }
+export interface GatewayPlan { a: string; b: string; at: Pt; why?: string; half?: number; gate?: boolean; id?: string; shut?: boolean; river?: boolean; tied?: boolean }
 /** A field cut back to the outline, plan metres. */
 export interface PlanField { name: string; label: string; kind: string; points: Pt[] }
 /** A line between two fields (or a field and 'out'), as a run of points, and what it is made of. */
 export interface BoundaryRun { a: string; b: string; points: Pt[]; kind: string }
 /** A gateway placed on its line: the line's index, metres along it, its half width and how far it was moved to fit. */
-export interface PlacedGateway { a: string; b: string; boundary: number; at: number; half: number; moved: number; gate?: boolean; id?: string; shut?: boolean }
+export interface PlacedGateway { a: string; b: string; boundary: number; at: number; half: number; moved: number; gate?: boolean; id?: string; shut?: boolean; tied?: boolean }
 
 /** Where the game's (0, 0) is on the plan: the middle of the yard. */
 export const PLAN_ORIGIN = [520, 365];
@@ -487,13 +488,31 @@ export function placeGateways(runs: Array<Pick<BoundaryRun, 'a' | 'b' | 'points'
     if (!best) throw new Error(`gateway ${g.a} to ${g.b}: they share no line`);
     const half = g.half ?? GATEWAY_HALF;
     const at = Math.min(Math.max(best.s, half + 1), best.length - half - 1);
-    return { a: g.a, b: g.b, boundary: best.boundary, at, half, moved: Math.abs(at - best.s) + best.d, ...(g.gate && { gate: true, id: g.id, shut: !!g.shut }), ...(!g.gate && g.shut && { shut: true }) };
+    return { a: g.a, b: g.b, boundary: best.boundary, at, half, moved: Math.abs(at - best.s) + best.d, ...(g.gate && { gate: true, id: g.id, shut: !!g.shut, ...(g.tied && { tied: true }) }), ...(!g.gate && g.shut && { shut: true }) };
   });
 }
 
 // The grass track round the boundary (#689) crosses every line between two fields once: each crossing is a gateway, an open gap, added here so the
 // plan's own list above stays the places the plan names.
 GATEWAYS_PLAN.push(...trackGateways(boundaryTrackPoints(OUTLINE_PLAN), boundariesOf(clippedFields()), GATEWAYS_PLAN));
+
+/** Where stock graze (#1448): the grazing (Wet Meadow, the sheep field, Brook Meadow), the hill and Home Ground. */
+export const STOCK_FIELDS = ['home', 'wet', 'sheep', 'hill', 'brook'];
+
+/**
+ * A gate in every gateway with stock on a side (#1448), as a British farm keeps them: a five-bar field gate tied back open (`tied`, built by
+ * props.ts `buildFieldGates`), in a line that stands (`STANDING_KINDS`; a wall's gateways get theirs with the wall, #696). Not the river's water
+ * gates, a gateway that has its own gate already, or the farmstead's, which the yard's own three fill (#1419). Arable to arable stays open.
+ */
+function stockGates(plan: GatewayPlan[], runs: BoundaryRun[]): void {
+  plan.forEach((g, i) => {
+    if (g.gate || g.shut || g.river || g.a === 'farmstead' || g.b === 'farmstead' || !(STOCK_FIELDS.includes(g.a) || STOCK_FIELDS.includes(g.b))) return;
+    const run = runs.find((r) => (r.a === g.a && r.b === g.b) || (r.a === g.b && r.b === g.a));
+    if (!run || !STANDING_KINDS.includes(run.kind)) return;
+    Object.assign(g, { gate: true, tied: true, id: `field-${g.a}-${g.b}-${i}` });
+  });
+}
+stockGates(GATEWAYS_PLAN, boundariesOf(clippedFields()));
 
 const movePoints = (pts: readonly (readonly number[])[]): Pt[] => pts.map(fromPlan);
 
@@ -916,7 +935,7 @@ function fieldsOfPlan() {
     outline: movePoints(clockwise(OUTLINE_PLAN)),
     fields: fields.map((f) => ({ name: f.name, label: f.label, kind: f.kind, points: movePoints(f.points), traits: traitsOf(f), fixed: FIXED_NAMES.includes(f.name) })),
     boundaries: runs.map((r) => ({ points: movePoints(r.points), kind: r.kind, between: [r.a, r.b] })),
-    gateways: gateways.map(({ a, b, boundary, at, half, gate, id, shut }) => ({ a, b, boundary, at, half, ...(gate && { gate, id }), ...(shut && { shut }) })),
+    gateways: gateways.map(({ a, b, boundary, at, half, gate, id, shut, tied }) => ({ a, b, boundary, at, half, ...(gate && { gate, id }), ...(shut && { shut }), ...(tied && { tied }) })),
   };
 }
 

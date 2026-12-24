@@ -1,3 +1,5 @@
+import { tiedGateSpots } from './fieldPlan.ts';
+import { STOCK_FIELDS } from './layout.ts';
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { swayMaterials } from '../effects/windSway.ts';
@@ -124,7 +126,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const barn = run('buildBarn', () => buildBarn(c));
   const hedgeSwap = run('buildHedges', () => buildHedges(c));
   c.gateParams = { ...DEFAULT_GATE_PARAMS }; // shared by the gates, tuned in the panel
-  const gates = run('gates', () => [buildGate(c), buildQuarryGate(c), buildBypassGate(c), buildMoorGate(c)].filter((g): g is Gate => !!g));
+  const gates = run('gates', () => [buildGate(c), buildQuarryGate(c), buildBypassGate(c), buildMoorGate(c), ...buildFieldGates(c)].filter((g): g is Gate => !!g));
   const pitEntrance = run('buildPitLaneGate', () => buildPitLaneGate(c)); // the pit's shut lane gate and its entrance (#685, #1002)
   run('buildCattleGrid', () => buildCattleGrid(c));
   run('buildReflectorPosts', () => buildReflectorPosts(c));
@@ -337,6 +339,14 @@ function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefin
   const b = layout.road?.bypass;
   if (!b) return;
   return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass });
+}
+
+/**
+ * A five-bar field gate tied back open in every gateway with stock on a side (#1448, layout.ts `stockGates`, fieldPlan.ts `tiedGateSpots`): the
+ * same gate as the pit's farm gate, on its own posts across the gap, swung back into the field where stock graze. Shut with E like the rest.
+ */
+function buildFieldGates(c: PropsContext): Gate[] {
+  return tiedGateSpots(c.fields.gateways, STOCK_FIELDS).map((g) => buildFiveBarGate(c, { id: g.id, gate: { x: g.x, width: g.width, open: true }, z: g.z, dir: g.dir, yaw: g.yaw, gap: g.gap }));
 }
 
 /** The moor gate in Hill Pasture's wall onto Back Lane and the common (layout.moor.gate, #713): the same steel gates as the bypass, hung across the wall and swung out onto the lane. */
