@@ -89,8 +89,8 @@ function buildModel(): THREE.Group {
   };
   g.add(cable(red, redPlastic), cable(black, blackPlastic));
   const clamps = new Parts();
-  crocClamp(clamps, redPlastic, { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.44, true);
-  crocClamp(clamps, blackPlastic, { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.4, true);
+  crocClamp(clamps, redPlastic, { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0, true); // shut, as a sprung clamp lies when let go
+  crocClamp(clamps, blackPlastic, { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0, true);
   g.add(clamps.build());
   return g;
 }

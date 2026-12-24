@@ -125,8 +125,8 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], dark);
   // The rubber mat the battery stands on.
   p.box(workshopMaterial('rubber', { oil: 0.4, dust: 0.3 }), 0.34, 0.004, 0.24, CHARGER_SLOT.x, 0.002, CHARGER_SLOT.z, 0, 0.25);
-  crocClamp(p, red, { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.42, true);
-  crocClamp(p, dark, { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.38, true);
+  crocClamp(p, red, { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0, true); // shut, as a sprung clamp lies when let go
+  crocClamp(p, dark, { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0, true);
   g.add(p.build());
   const set = ({ level = 0, charging = false, full = false }: { level?: number, charging?: boolean, full?: boolean }): void => {
     pivot.rotation.z = -(NEEDLE_FROM + Math.max(0, Math.min(1, level)) * (NEEDLE_TO - NEEDLE_FROM));
