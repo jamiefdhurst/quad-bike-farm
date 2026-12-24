@@ -13,9 +13,9 @@ export interface TrackPoint { x: number; z: number; tx: number; tz: number; s: n
 export interface PaintedRoad { halfWidth: number; samples: readonly TrackPoint[] }
 /**
  * A mark laid sharp over the strip: triangles on the ground as [x, z] pairs, three points to a triangle, the shade it brings the ground to (rgb,
- * 1 leaving it as it is, up to 2), and how far along the road it lies, for which strip it goes in and how it fades.
+ * 1 leaving it as it is, up to 2), how much of the layer's texture shows through it (`texture`, none unless it says), and how far along the road it lies, for which strip it goes in and how it fades.
  */
-export interface DetailMark { tris: number[]; shade: [number, number, number]; s: number }
+export interface DetailMark { tris: number[]; shade: [number, number, number]; texture?: number; s: number }
 
 /** How far the strip stands over the ground it follows: enough to stay over the drawn ground's own triangles, too little to see. */
 const LIFT = 0.04;
@@ -105,6 +105,11 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
         }
       }
     }
+    /** How far across the road (x, z) lies from its middle, by the sample nearest `s` along it. */
+    const alongAcross = (x: number, z: number, s: number): number => {
+      const p = pts.reduce((b, q) => (Math.abs(q.s - s) < Math.abs(b.s - s) ? q : b), pts[start]);
+      return -(x - p.x) * p.tz + (z - p.z) * p.tx;
+    };
     const from = pts[start].s;
     const to = end === pts.length - 1 ? Infinity : pts[end].s;
     for (const m of marks) {
@@ -119,9 +124,9 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
         for (let v = 0; v < 6; v += 2) {
           idx.push(pos.length / 3);
           pos.push(tri[v], heights.heightAt(tri[v], tri[v + 1]) + LIFT + MARK_LIFT, tri[v + 1]);
-          uvs.push(0.5, m.s / shape.along);
+          uvs.push(Math.min(0.93, Math.max(0.07, 0.5 + (alongAcross(tri[v], tri[v + 1], m.s)) / shape.across)), alongOf(road, tri[v], tri[v + 1]) / shape.along);
           fades.push(fade);
-          shades.push(...m.shade, 0);
+          shades.push(...m.shade, m.texture ?? 0);
         }
       }
     }

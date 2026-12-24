@@ -11,25 +11,37 @@ import { canvasTexture } from '../outbuildingProps.ts';
 import { roadTexture, type TarmacLook } from '../roadMesh.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
-/** The drive's tarmac's tile in metres: across the drive and its broken edges (the drive is 6 m), and along it before it repeats. */
-export const TARMAC_TILE = { across: 6.5, along: 6.5 };
+/** The drive's tarmac's tile in metres along the road before it repeats; across, it is as wide as the road and its broken edges (`TARMAC_EDGE`). */
+export const TARMAC_TILE = { along: 6.5 };
+/** How far the drive tarmac's tile reaches past the road's edge each side (m): the edge broken into gravel, crisp stones on the verge's paint. */
+export const TARMAC_EDGE = 0.9;
 
 export const TARMAC_KINDS = ['lane', 'drive'];
 
 const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 
 /**
- * Old farm-drive tarmac (#1471), 1024 square over `TARMAC_TILE`, about 6 mm a texel: a grey-black binder, blotched where it is fresher or more
- * weathered, packed with chippings a centimetre to three across in greys with the odd warm granite one, each with a dark lee where the binder holds
- * it. In the two wheel lines (0.8 m either side of the middle, as the paint polishes them) the binder is worn off the stones, so more show and
- * they are paler and bigger; a few hairline cracks run along it, mostly out towards the edges. Everything wraps, so it tiles without a seam.
+ * Old farm-drive tarmac (#1471), a strip across a road `halfWidth` m each side of its middle and `TARMAC_EDGE` past each edge, `TARMAC_TILE.along`
+ * long, about 7.5 mm a texel: a grey-black binder, blotched where it is fresher or more weathered, packed with chippings a centimetre to three across
+ * in greys with the odd warm granite one, each with a dark lee where the binder holds it. In the two wheel lines (0.8 m either side of the middle, as
+ * the paint polishes them) the binder is worn off the stones in patches, so a few more show, a little paler. A few hairline cracks run along it,
+ * mostly out towards the edges, and past its ragged edge the gravel it has broken into lies as loose stones on a ground of the binder's mean, so
+ * the verge's paint shows between them. Everything wraps along, so it tiles without a seam.
  */
-function drive(random: () => number): THREE.CanvasTexture {
-  const w = 1024;
-  const h = 1024;
-  const P = w / TARMAC_TILE.across; // texels a metre
+function drive(random: () => number, halfWidth: number): THREE.CanvasTexture {
+  const across = 2 * (halfWidth + TARMAC_EDGE);
+  const P = 1024 / 7.8; // texels a metre: 1024 across the drive's 7.8 m
+  const w = Math.round(across * P);
+  const h = Math.round(TARMAC_TILE.along * P);
   const mid = w / 2;
-  const worn = (x: number): number => Math.max(0, 1 - Math.abs(Math.abs((x - mid) / P) - 0.8) / 0.38); // 1 in the middle of a wheel line
+  // Worn in patches down each wheel line, not a continuous band: whole waves down the tile, so it wraps.
+  const waves = [0, 1].map(() => ({ k: 2 + Math.floor(random() * 4), f: random() * Math.PI * 2 }));
+  const worn = (x: number, y: number): number => Math.max(0, 1 - Math.abs(Math.abs((x - mid) / P) - 0.8) / 0.38)
+    * Math.max(0, waves.reduce((t, v) => t + 0.5 * Math.sin((v.k * Math.PI * 2 * y) / h + v.f + Math.sign(x - mid)), 0));
+  // The tarmac's ragged edge, metres from the middle: bitten back and pushed out, the same at the top and the bottom of the tile.
+  const edges = [0, 1, 2].map(() => ({ k: 3 + Math.floor(random() * 12), a: 0.03 + random() * 0.07, f: random() * Math.PI * 2 }));
+  const edgeAt = (y: number, side: number): number => halfWidth - 0.08 + edges.reduce((t, v) => t + v.a * Math.sin((v.k * Math.PI * 2 * y) / h + v.f + side * 2), 0);
+  const onTarmac = (x: number, y: number): boolean => Math.abs(x - mid) / P < edgeAt(y, Math.sign(x - mid));
   return canvasTexture(w, h, (ctx: CanvasRenderingContext2D) => {
     /** Draws `draw` at (x, y) and again across each edge it reaches within `r`, so the tile wraps. */
     const wrap = (x: number, y: number, r: number, draw: (x: number, y: number) => void): void => {
@@ -37,6 +49,14 @@ function drive(random: () => number): THREE.CanvasTexture {
     };
     ctx.fillStyle = rgba(56, 56, 54);
     ctx.fillRect(0, 0, w, h);
+    // Past the edge, the binder's mean, so the layer leaves the verge's paint as it is but for the stones on it.
+    for (let y = 0; y < h; y += 2) {
+      for (const side of [-1, 1]) {
+        const e = mid + side * edgeAt(y, side) * P;
+        ctx.fillStyle = rgba(72, 71, 68);
+        ctx.fillRect(side < 0 ? 0 : e, y, side < 0 ? e : w - e, 2);
+      }
+    }
     // The binder's unevenness: broad soft blotches, blacker where it is fresher or oil has dripped, greyer where it has weathered.
     for (let i = 0; i < 420; i++) {
       const x = random() * w;
@@ -63,10 +83,11 @@ function drive(random: () => number): THREE.CanvasTexture {
       const yaw = random() * Math.PI;
       const sides = 4 + Math.floor(random() * 3);
       const jag = [0, 1, 2, 3, 4, 5].map(() => 0.6 + random() * 0.5);
-      const wear = worn(x);
-      if (show > 0.42 + wear * 0.45) continue; // under the binder
-      const r = size * (1 + wear * 0.45);
-      const tone = v + wear * 28;
+      const wear = worn(x, y);
+      const off = Math.abs(x - mid) / P - edgeAt(y, Math.sign(x - mid)); // m past the edge: the gravel thins out over the verge
+      if (off > 0 ? show > 0.3 * Math.max(0, 1 - off / TARMAC_EDGE) ** 1.5 : show > 0.42 + wear * 0.2) continue; // under the binder, or no gravel there
+      const r = size * (1 + wear * 0.25) * (off > 0 ? 1.3 : 1);
+      const tone = v + wear * 10 + (off > 0 ? 18 : 0);
       const pts = Array.from({ length: sides }, (_, k) => {
         const a = yaw + (k / sides) * Math.PI * 2;
         return [Math.cos(a) * r * jag[k], Math.sin(a) * r * jag[k] * 0.8];
@@ -88,7 +109,7 @@ function drive(random: () => number): THREE.CanvasTexture {
     ctx.lineCap = 'round';
     for (let i = 0; i < 7; i++) {
       const out = random() < 0.7;
-      let x = out ? (random() < 0.5 ? 0.12 + random() * 0.14 : 0.74 + random() * 0.14) * w : random() * w;
+      let x = mid + (out ? (random() < 0.5 ? -1 : 1) * (halfWidth - 0.3 - random() * 0.8) * P : (random() - 0.5) * halfWidth * P);
       let y = random() * h;
       const len = 30 + random() * 70;
       const lean = (random() - 0.5) * 0.5;
@@ -97,6 +118,7 @@ function drive(random: () => number): THREE.CanvasTexture {
       for (let k = 0; k < len; k++) {
         const nx = x + (random() - 0.5 + lean) * 4;
         const ny = y + 3 + random() * 3;
+        if (!onTarmac(x, y)) break;
         wrap(x, y, 8, (px, py) => {
           ctx.beginPath();
           ctx.moveTo(px, py);
@@ -117,13 +139,13 @@ function lane(look: TarmacLook): THREE.CanvasTexture {
 
 /**
  * A tarmac texture of `kind` (one of `TARMAC_KINDS`): the lane's from `look` (its seed, repairs and bands, as roadMesh.ts's `TarmacLook`), the drive's
- * drawn from `random`.
+ * drawn from `random` for a road `halfWidth` m each side of its middle.
  */
-export function tarmacTexture(random: (() => number) | null, kind = 'lane', look: TarmacLook = {}): THREE.CanvasTexture {
+export function tarmacTexture(random: (() => number) | null, kind = 'lane', look: TarmacLook = {}, { halfWidth = 3 }: { halfWidth?: number } = {}): THREE.CanvasTexture {
   if (kind === 'lane') return lane(look);
   if (kind === 'drive') {
     if (!random) throw new TypeError('the drive\'s tarmac is drawn from a random stream');
-    return drive(random);
+    return drive(random, halfWidth);
   }
   throw new Error(`no tarmac of kind "${kind}": ${TARMAC_KINDS.join(', ')}`);
 }
@@ -134,7 +156,7 @@ export const KIT: Kit = {
   about: 'The farm\'s tarmac by kind, for the roads laid as meshes and the ones painted into the ground',
   pieces: [
     {
-      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the lane\'s seeded carriageway, or the drive\'s chippings in a worn binder', takes: 'random, kind, look', kinds: TARMAC_KINDS,
+      name: 'tarmacTexture', about: 'A tarmac texture of a kind: the lane\'s seeded carriageway, or the drive\'s chippings in a worn binder', takes: 'random, kind, look, { halfWidth }', kinds: TARMAC_KINDS,
       sample: (kind = 'lane') => texturePanel(tarmacTexture(sampleRandom(), kind), 2, 2),
     },
   ],

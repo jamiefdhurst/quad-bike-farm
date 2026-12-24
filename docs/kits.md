@@ -190,7 +190,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `tarmacTexture` | A tarmac texture of a kind: the lane's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look | lane, drive |  | 1 | 2 | 1 | 2 |
+| `tarmacTexture` | A tarmac texture of a kind: the lane's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look, { halfWidth } | lane, drive |  | 1 | 2 | 1 | 2 |
 
 ### Detail layer
 

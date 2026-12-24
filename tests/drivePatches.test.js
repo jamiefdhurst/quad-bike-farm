@@ -45,7 +45,7 @@ describe('the drive\'s repairs, laid by hand (#1471)', () => {
   });
 
   it('seals every patch\'s seam in the layer laid over the paint', () => {
-    const seams = tarmacMarks(drive, plan).filter((m) => m.shade[0] < 1);
+    const seams = tarmacMarks(drive, plan).filter((m) => m.shade[0] < 1 && !m.texture);
     expect(seams).toHaveLength(plan.patches.length);
   });
 });

@@ -1905,7 +1905,7 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
   // The corners in the road's frame, [along, across], turned and pushed off square.
   let local = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(([u, v], k): [number, number] => {
     const [a, b] = [u * q.l, v * q.w];
-    return [a * cos - b * sin + (hp(3 + k) - 0.5) * 0.14 * size, a * sin + b * cos + (hp(7 + k) - 0.5) * 0.14 * size];
+    return [a * cos - b * sin + (hp(3 + k) - 0.5) * 0.24 * size, a * sin + b * cos + (hp(7 + k) - 0.5) * 0.24 * size];
   });
   const room = halfWidth - 0.12;
   const fit = Math.max(0.3, Math.min(1, ...local.filter(([, b]) => b !== 0).map(([, b]) => (room - Math.sign(b) * across) / Math.abs(b))));
@@ -1922,6 +1922,15 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
     for (let k = 0; k <= 4; k++) {
       const t = k / 4;
       outline.push([(1 - t) ** 2 * a[0] + 2 * (1 - t) * t * p[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * p[1] + t * t * b[1]]);
+    }
+    // The edge on to the next corner, cut by hand: a low wobble either side of the line.
+    const n = local[(j + 1) % 4];
+    const [ex, ez] = [n[0] - p[0], n[1] - p[1]];
+    const len = Math.hypot(ex, ez);
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4;
+      const wob = (hp(13 + j * 4 + k) - 0.5) * 0.06;
+      outline.push([p[0] + ex * t - (ez / len) * wob, p[1] + ez * t + (ex / len) * wob]);
     }
   });
   const world = ([a, b]: [number, number]): XZ => ({ x: q.x + q.tx * a - q.tz * b, z: q.z + q.tz * a + q.tx * b });

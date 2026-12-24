@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import type { BuildContext } from './buildContext.ts';
-import { tarmacTexture, TARMAC_TILE } from './kits/roads.ts';
+import { tarmacTexture, TARMAC_TILE, TARMAC_EDGE } from './kits/roads.ts';
 import { detailLayerMaterial } from './kits/detailLayer.ts';
 import { detailStrips, alongOf, tiled, type DetailMark, type PaintedRoad } from './groundDetail.ts';
 import { potholeWater, type PotholeWater, type Pothole } from './hardcoreTrack.ts';
@@ -14,11 +14,12 @@ import { groundRoadPlan, type RoadPlan } from './groundTexture.ts';
 import { offSlab } from './roads.ts';
 import { streamFor } from './propStreams.ts';
 
-/** How far the layer reaches past the tarmac's edge each side, over the broken edge's grit (m). */
-const MARGIN = 0.25;
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
-const SEAM = 0.07;
-const SEAM_SHADE = 0.5;
+const SEAM = 0.08;
+const SEAM_SHADE = 0.66;
+/** A repair's own fill: a newer, darker binder with its chippings less proud (how much of the layer's texture still shows through it). */
+const FILL_SHADE = 0.86;
+const FILL_TEXTURE = 0.4;
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
 const STRAW = 0.014;
 const STRAW_SHADE: [number, number, number] = [1.95, 1.75, 1.15];
@@ -35,17 +36,26 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
     const cz = ring.reduce((t, p) => t + p.z, 0) / ring.length;
     const inner = ring.map((p) => {
       const d = Math.hypot(p.x - cx, p.z - cz);
-      const k = d > SEAM * 2 ? 1 - SEAM / d : 0.5;
+      const v = Math.sin((p.x * 7.13 + p.z * 31.7) * 1.31) * 43758.5453;
+      const band = SEAM * (0.6 + 0.8 * (v - Math.floor(v))); // as wide as the tar ran
+      const k = d > band * 2 ? 1 - band / d : 0.5;
       return { x: cx + (p.x - cx) * k, z: cz + (p.z - cz) * k };
     });
     const tris: number[] = [];
+    const fill: number[] = [];
     ring.forEach((p, i) => {
       const n = ring[(i + 1) % ring.length];
       const a = inner[i];
       const b = inner[(i + 1) % ring.length];
+      fill.push(cx, cz, a.x, a.z, b.x, b.z);
+      // Run on by hand: here and there a gap where the tar missed.
+      const v = Math.sin((p.x * 12.9898 + p.z * 78.233) * 0.731) * 43758.5453;
+      if (v - Math.floor(v) < 0.1) return;
       tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
     });
-    marks.push({ tris, shade: [SEAM_SHADE, SEAM_SHADE, SEAM_SHADE], s: alongOf(road, q.x, q.z) });
+    const s = alongOf(road, q.x, q.z);
+    marks.push({ tris: fill, shade: [FILL_SHADE, FILL_SHADE, FILL_SHADE], texture: FILL_TEXTURE, s });
+    marks.push({ tris, shade: [SEAM_SHADE, SEAM_SHADE, SEAM_SHADE], s });
   }
   for (const w of plan.washes ?? []) {
     for (const t of w.straw) {
@@ -86,11 +96,12 @@ export function buildTarmacTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'hei
   const potholes: Pothole[] = [];
   const roads = c.roads.roads.filter((r) => r.surface === 'tarmac' && r.draw === 'ground');
   if (!roads.length) return { group, water, potholes };
-  const map = tarmacTexture(streamFor('tarmacTracks'), 'drive');
+  const random = streamFor('tarmacTracks');
   for (const road of roads) {
     const plan = groundRoadPlan(road, c.fields);
-    const across = 2 * (road.halfWidth + MARGIN);
-    const material = detailLayerMaterial(map, { name: 'tarmac', repeat: across / TARMAC_TILE.across });
+    const across = 2 * (road.halfWidth + TARMAC_EDGE);
+    const map = tarmacTexture(random, 'drive', {}, { halfWidth: road.halfWidth }); // a strip as wide as the road, its edge where the road's is
+    const material = detailLayerMaterial(map, { name: 'tarmac' });
     const [from, to] = offSlab(road, c.layout.farmstead?.slab);
     for (const m of detailStrips(road, c.heights, material, [from, Math.min(to, road.length - 1)], { across, along: TARMAC_TILE.along, wheels: 0.8, marks: tarmacMarks(road, plan), name: 'tarmacStrip' })) near.add(m);
     for (const h of plan.potholes ?? []) {
