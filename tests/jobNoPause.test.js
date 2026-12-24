@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { Bench } from '../src/workshop/bench.ts';
 import { cardOnLock, overlayPauses } from '../src/core/pause.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { vehiclesFor } from './helpers/partReach.js';

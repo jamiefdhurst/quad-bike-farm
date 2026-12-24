@@ -39,7 +39,7 @@ import { createServer, preview } from 'vite';
 import puppeteer from 'puppeteer-core';
 import { BUDGET_FARM, MEASURE_ARGS, check, measureInPage } from './frameBudget.mjs';
 import { LOAD_TIMEOUT_MS, PROTOCOL_TIMEOUT_MS, chromePath, glSaid, loadStepLines, recordLoadSteps, rendererOf, smokeGL, stubDraws, waitForReady } from './frameBudgetRun.mjs';
-import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDES_LEFT_OUT, RIDE_KEYS, RIDE_MIN_M, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, spawnEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall } from './smokeActions.mjs';
+import { ACTION_WAIT_MS, GIRL_ACTIONS_LEFT_OUT, HUNG_FACTOR, HUNG_FLAT_S, PROMPTS_LEFT_OUT, RIDES_LEFT_OUT, RIDE_KEYS, RIDE_MIN_M, RIDE_MS, VERB_WAIT_MS, VEHICLE_VERBS_LEFT_OUT, doGirlActions, deliverEach, collectEach, spawnEach, doVehicleVerbs, installGameClock, pressPrompts, rideEach, runEveryScene, postCall, handJobsStartStop } from './smokeActions.mjs';
 import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryMarkdown } from './smokeCoverage.mjs';
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
@@ -346,6 +346,7 @@ async function play(page, note) {
     ['prompts', pressPrompts, { wait: VERB_WAIT_MS, leftOut: PROMPTS_LEFT_OUT.map((p) => p.name) }],
     ['rides', rideEach, { ms: RIDE_MS, keys: RIDE_KEYS, minMetres: RIDE_MIN_M, leftOut: RIDES_LEFT_OUT.map((r) => r.name) }], // each must move its vehicle (#1990)
     ['scenes', runEveryScene, { wait: ACTION_WAIT_MS }],
+    ['jobs by hand started and stopped', handJobsStartStop, { wait: ACTION_WAIT_MS }], // at the bench and in the yard, as each starts and ends (#2185)
     ['the post\'s call', postCall, { wait: ACTION_WAIT_MS }], // Bev's word at the barn door, which no short run reaches by chance (#122)
   ];
   for (const [name, fn, arg] of stages) {
