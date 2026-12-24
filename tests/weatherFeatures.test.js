@@ -299,7 +299,7 @@ describe('the day and the weather', () => {
       weather: { rain: 0, snow: 0, wind: 1, warmth: 1 },
       weatherHost: { updateSnowCoat: vi.fn(), updateWind: vi.fn() },
       world: {
-        streamEvent: null, indoor: () => 0, covered: () => false, inBarn: () => false, barnParams: {}, yardHeard: () => 0, moorHeard: () => 0, tapHeard: () => 0,
+        streamEvent: null, indoor: () => 0, covered: () => false, inBarn: () => false, barnParams: {}, yardHeard: () => 0, moorHeard: () => 0, tapHeard: () => 0, yardTinAt: () => null,
         props: { barn: { lights: [], bulbs: [bulb(), bulb()] } }, sky: { hemi: { intensity: 1 } }, layout: { barn: { x: 0, z: 0 } },
       },
       camera: { position: at(0) }, companions: [], wind: { x: 2, z: -1 }, rain: falling(), snow: falling(), audioHub: { setRain: vi.fn() }, date: {},

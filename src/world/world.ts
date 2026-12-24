@@ -1,6 +1,6 @@
 import { timed } from '../core/loadSteps.ts';
 import { createRiver, describeRiverZone } from './river.ts';
-import { yardHeard, tapAt, tapHeard } from './yardBed.ts';
+import { yardHeard, tapAt, tapHeard, tinAt } from './yardBed.ts';
 import { moorHeard, moorBirds } from './moorBed.ts';
 import { createMoorSense } from './moorSense.ts';
 import { createCattleGrid, createLaneGrid, gridNear } from './cattleGrid.ts';
@@ -93,6 +93,8 @@ interface At { x: number; z: number }
 const GRID_MARGIN = 1 - EDGE; // a road's bounds already include its soft edge: a grid reaches a metre past the tarmac
 
 export class World {
+  /** The yard's loose tin, once `yardTinAt` has worked it out (#1408). */
+  declare tinSpot?: { x: number, y: number, z: number } | null;
   declare layout: WorldLayout;
   declare autumn: boolean;
   declare drawDistance: DrawDistance;
@@ -570,6 +572,14 @@ export class World {
   /** 0..1 how much of the yard's sound bed to play at (x, z): see `yardHeard`. */
   yardHeard(x: number, z: number, indoor = 0): number {
     return yardHeard(this.layout, x, z, indoor);
+  }
+
+  /** The loose sheet of tin on the barn roof's eaves (`tinAt`, #1408), in the world, or null with no barn. */
+  yardTinAt(): { x: number, y: number, z: number } | null {
+    if (this.tinSpot !== undefined) return this.tinSpot; // it never moves, so it is worked out once
+    const at = tinAt(this.layout);
+    this.tinSpot = at ? { ...at, y: this.groundHeightAt(at.x, at.z) + at.y } : null;
+    return this.tinSpot;
   }
 
   /** The dripping tap at the barn wall (`tapAt`) and how loud it is at (x, z) (`tapHeard`), or null with no yard kit. */

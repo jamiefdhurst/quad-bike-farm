@@ -17,6 +17,9 @@ interface Shade { clone(): Shade; copy(v: Shade): Shade; multiplyScalar(s: numbe
 interface LitMaterial { uniforms?: Record<string, { value: Shade } | undefined>; userData: { baseLight?: Shade } }
 interface Tinted { color: { setHex(hex: number): { multiplyScalar(s: number): unknown } } }
 interface WindXZ { x: number; z: number }
+
+/** The yard's loose tin for the sound (#1408): where it is and the gust now, or null with no barn. */
+const tinNow = (at: { x: number, y: number, z: number } | null, gust: number): { at: { x: number, y: number, z: number }, gust: number } | null => (at ? { at, gust } : null);
 interface Smoke { material?: LitMaterial; params: { windX: number, windZ: number }; darkness: number }
 interface WeatherUnit {
   smoke: Smoke;
@@ -47,6 +50,7 @@ interface WeatherWorld {
   yardHeard(x: number, z: number, indoor: number): unknown;
   moorHeard(x: number, z: number, date: object, darkness: number): unknown;
   tapHeard(x: number, z: number, indoor: number): unknown;
+  yardTinAt(): { x: number, y: number, z: number } | null;
   props?: { barn?: Barn };
   sky: { hemi: { intensity: number } };
   layout: { barn: BarnData };
@@ -57,11 +61,11 @@ interface WeatherGame {
   world: WeatherWorld;
   camera: { position: Point };
   companions: AirGirl[];
-  wind: WindXZ;
+  wind: WindXZ & { gust: number };
   rain: Falling & { lines?: { material?: Tinted } };
   snow: Falling & { points?: { material?: Tinted } };
   audioHub: {
-    setRain(rain: number, indoor: number, barn: object, yard: unknown, wind: number, moor: unknown, tap: unknown): void;
+    setRain(rain: number, indoor: number, barn: object, yard: unknown, wind: number, moor: unknown, tap: unknown, tin: unknown): void;
     room?: { inside(x: number, z: number): boolean, params: object, listenerIn: boolean };
   };
   date: object;
@@ -121,7 +125,7 @@ export class WeatherFrame {
     game.rain.update(dt, game.camera, w.rain, 1, (x, z) => world.covered(x, z));
     game.snow.update(dt, game.camera, w.snow, 1, (x, z) => world.covered(x, z));
     game.updateLeafFall(dt);
-    game.audioHub.setRain(w.rain, indoor, world.barnParams, world.yardHeard(cam.x, cam.z, indoor), w.wind, world.moorHeard(cam.x, cam.z, game.date, game.daylight.darkness), world.tapHeard(cam.x, cam.z, indoor)); // the yard's tin and tap (#817), the Moor's wind and birds (#821)
+    game.audioHub.setRain(w.rain, indoor, world.barnParams, world.yardHeard(cam.x, cam.z, indoor), w.wind, world.moorHeard(cam.x, cam.z, game.date, game.daylight.darkness), world.tapHeard(cam.x, cam.z, indoor), tinNow(world.yardTinAt(), wind.gust)); // the yard's tin and tap (#817, #1408), the Moor's wind and birds (#821)
     game.updateStorm(dt, indoor);
     game.audioHub.room ??= { inside: (x, z) => world.inBarn(x, z), params: world.barnParams, listenerIn: false };
     game.audioHub.room.listenerIn = world.inBarn(cam.x, cam.z);
