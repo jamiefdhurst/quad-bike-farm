@@ -307,10 +307,11 @@ export const FARM = {
     {
       q: 'How do I feed the hens and the pig?',
       a: `On some days "Feed the hens and the pig" is on the chalkboard, on top of the day's others. Pick up the feed bucket by the bin against the barn's north wall (look at it and press <kbd>E</kbd>), then
-          hold <kbd>E</kbd> at the bin to fill it. Carry it round to the hens' run and the pig's sty behind the barn, stand right up to the fence and hold <kbd>E</kbd> on each: a few seconds
-          feeds them. One full bucket does both. <kbd>G</kbd> puts the bucket down. When both have been fed the job is ticked off and pays like any other. You can feed them on a day it is not on the board, and they are
+          hold <kbd>E</kbd> at the bin to fill it. Carry it round to the hens' run and the pig's sty behind the barn. The hens you feed over any part of their fence: stand right up to it and hold <kbd>E</kbd>.
+          The pig you feed into her trough: go along her fence to the galvanised trough inside it, stand by it and hold <kbd>E</kbd> to pour the feed in. The bucket tips over the rails,
+          the trough fills with pellets and she comes over and eats it down. A few seconds' pouring feeds each lot. One full bucket does both. <kbd>G</kbd> puts the bucket down. When both have been fed the job is ticked off and pays like any other. You can feed them on a day it is not on the board, and they are
           hungry again as the day goes on, but nothing happens to them if you never do.`,
-      tip: 'Fill the feed bucket at the bin by the barn, then hold E at the hens\' run and the pig\'s sty.',
+      tip: 'Fill the feed bucket at the bin by the barn, then hold E at the hens\' fence and pour the pig\'s into her trough.',
     },
     {
       q: 'Where do the hens and the pig live?',
@@ -318,7 +319,7 @@ export const FARM = {
           to it, a nest box on the end with a lid you'd lift for the eggs, and a feeder and a drinker standing in the run. The ground is scratched bare, with droppings,
           feathers and a dust bath in a corner. The four hens are two rust-red hybrids, a speckled hen and a white Light Sussex with a black neck and tail: they wander
           apart, peck at the ground in bouts with their heads jerking forward as they walk, and keep out of the house, the feeder and the drinker and off each other.
-          The pig has a boarded sty with a tin ark on wooden skids, straw inside, and a muddy wallow by the trough. She is a Gloucestershire Old Spot, the old orchard
+          The pig has a boarded sty with a tin ark on wooden skids, straw inside, a round-bottomed galvanised trough along the fence with a rolled rim and cross-bars over it, and a muddy wallow by the trough. She is a Gloucestershire Old Spot, the old orchard
           pig: pinkish white with a few big black spots, her ears flopping forward over her eyes and mud up her legs. She dozes flat on her side, wanders about in short
           quick steps and roots with her snout in the ground, snorting and snuffling. Come up to her fence and she grunts at you and lifts her head to look at you;
           a content pig grunts every few seconds.`,

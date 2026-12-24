@@ -634,12 +634,13 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(out, 'Put the cat asleep on the nearest vehicle', () => debugCat(g, 'perch') || toast('No open vehicle to put it on'));
   button(out, 'Shoo the cat', () => debugCat(g, 'shoo') || toast('The cat is not near enough, or is already off'));
   button(out, 'Keep the cat in the barn / let it out', () => debugCat(g, 'shelter'));
-  show(out, 'hens and pig', () => `hens ${Math.round(g.farmAnimals.hunger.hens * 100)}% hungry (${g.farmAnimals.hens.map((h) => h.mode).join('/')}), pig ${Math.round(g.farmAnimals.hunger.pig * 100)}% hungry (${g.farmAnimals.pig.mode}); bucket ${Math.round(g.feedBucket.feed * 100)}%; feed job ${g.jobBoard.has('feed') ? (g.jobBoard.finished.has('feed') ? 'done' : 'on the board') : 'not today'}`);
+  show(out, 'hens and pig', () => `hens ${Math.round(g.farmAnimals.hunger.hens * 100)}% hungry (${g.farmAnimals.hens.map((h) => h.mode).join('/')}), pig ${Math.round(g.farmAnimals.hunger.pig * 100)}% hungry (${g.farmAnimals.pig.mode}), her trough ${Math.round(g.farmAnimals.troughFeed * 100)}% full; bucket ${Math.round(g.feedBucket.feed * 100)}%; feed job ${g.jobBoard.has('feed') ? (g.jobBoard.finished.has('feed') ? 'done' : 'on the board') : 'not today'}`);
   button(out, 'Make the hens and the pig hungry', () => debugAnimals(g, 'hungry'));
   button(out, 'Fill the feed bucket', () => debugAnimals(g, 'bucket'));
   button(out, 'Scatter the hens', () => debugAnimals(g, 'scatter'));
   button(out, 'Make the pig squeal', () => debugAnimals(g, 'squeal'));
   button(out, 'Wake the pig', () => debugAnimals(g, 'wake'));
+  button(out, 'Fill the pig\'s trough', () => debugAnimals(g, 'trough'));
   button(out, 'Put the feeding job on the board', () => debugAnimals(g, 'job'));
   button(out, 'Feed them both now', () => debugAnimals(g, 'fed'));
   button(out, 'A fresh day for the animals', () => debugAnimals(g, 'day'));

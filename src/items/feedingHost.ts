@@ -176,6 +176,7 @@ export function debugAnimals(game: FeedingGame, action: string): boolean {
     game.animalAudio?.squawk({ x: h.x, z: h.z });
   } else if (action === 'squeal') game.animalAudio?.squeal(a.pig);
   else if (action === 'wake') a.wakePig();
+  else if (action === 'trough') a.troughFeed = 1; // a whole feed in her trough: she comes to it and eats it down (#1399)
   else if (action === 'day') {
     a.reset();
     bucket.setFeed(0);
