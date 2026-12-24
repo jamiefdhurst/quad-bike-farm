@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { AudioHub } from '../src/audio/engineAudio.ts';
 import { chances } from '../src/core/random.ts';
+import { windHeard } from '../src/world/moorBed.ts';
+import { DEFAULT_SOUND_PARAMS } from '../src/audio/audioParams.ts';
 
 // The ambient wind on the Moor and off it (#1431): its lowpass's cutoff and its gain over ten minutes of gusts, read from AudioHub.update with a
 // stand-in context. Nothing here makes a sound.
@@ -51,6 +53,14 @@ describe('the Moor\'s wind (#1431)', () => {
     expect(on.length).toBeLessThan(whistle.length * 0.3);
     const loudest = Math.max(...gain);
     whistle.forEach((v, i) => { if (v > 0) expect(gain[i]).toBeGreaterThan(loudest * 0.6); });
+  });
+
+  it('blends from the wind off the Moor into the Moor\'s at its fading edge, with no jump', () => {
+    const off = windHeard(1, 0, 0, DEFAULT_SOUND_PARAMS).cutoff;
+    const on = windHeard(1, 1, 0, DEFAULT_SOUND_PARAMS).cutoff;
+    const edge = windHeard(1, 0.5, 0, DEFAULT_SOUND_PARAMS).cutoff;
+    expect(edge).toBeGreaterThan(Math.min(off, on));
+    expect(edge).toBeLessThan(Math.max(off, on));
   });
 
   it('is the wind it always was off the Moor', () => {

@@ -444,7 +444,7 @@ export const DEFAULT_FAR_SOUND_PARAMS = {
 };
 
 export const FAR_SOUND_PARAM_RANGES = {
-  tractorVolume: [0, 3, 0.05],
+  tractorVolume: [0, 6, 0.05],
   planeVolume: [0, 3, 0.05],
   tractorEvery: [30, 3600, 30],
   planeEvery: [60, 7200, 60],
