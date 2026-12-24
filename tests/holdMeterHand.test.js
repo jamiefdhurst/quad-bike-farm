@@ -43,7 +43,7 @@ function holdOn(s, key, until) {
 }
 
 describe('the meter on a job by hand (#2187)', () => {
-  it('doing the float bowl screws up: loose at a quarter, good in the window, gone with the thread stripped past its end', () => {
+  it('doing the float bowl screws up: loose at a quarter, good in the window, too tight past its end', () => {
     const s = upTo('carb', 'tight');
     const job = s.host.hand.job;
     const [need, limit] = [job.needSeconds, job.limitSeconds];
