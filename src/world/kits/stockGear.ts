@@ -73,28 +73,35 @@ function troughTexture(random: Random): THREE.CanvasTexture {
       ctx.fillStyle = `rgba(${random() < 0.5 ? '228,232,234' : '52,54,56'},${0.06 + random() * 0.1})`;
       ctx.fillRect(random() * w, random() * h, 20 + random() * 90, 1 + random() * 2);
     }
-    for (let i = 0; i < 70; i++) { // scuffs: short bright scratches at any angle
-      ctx.fillStyle = `rgba(222,226,228,${0.3 + random() * 0.4})`;
+    for (let i = 0; i < 80; i++) { // scuffs: short faint bright scratches
+      ctx.fillStyle = `rgba(222,226,228,${0.18 + random() * 0.2})`;
       ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 3 + random() * 10, 0.5 + random() * 0.5, random() * Math.PI, 0, Math.PI * 2);
+      ctx.ellipse(random() * w, random() * h, 1.5 + random() * 3.5, 0.4 + random() * 0.4, random() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
     }
-    for (let i = 0; i < 24; i++) { // the odd speck of rust where it has been knocked through
-      ctx.fillStyle = `rgba(${120 + random() * 30},${70 + random() * 20},40,${0.3 + random() * 0.3})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 1.5, 1 + random() * 1.5);
+    for (let i = 0; i < 12; i++) { // the odd speck of rust where it has been knocked through
+      ctx.fillStyle = `rgba(${118 + random() * 20},${82 + random() * 14},${56 + random() * 10},${0.25 + random() * 0.2})`;
+      ctx.fillRect(random() * w, random() * h, 1 + random(), 1 + random());
     }
-    for (const end of [0, 1]) { // mud up each end, in blotches and splashes
-      for (let i = 0; i < 260; i++) {
-        const d = Math.pow(random(), 1.8) * w * 0.26; // how far in from the end: most of it near the end
-        const y = random() * h;
-        const low = 1 - Math.abs(y / h - 0.5) * 1.4; // the bottom of the fold (v 0.5) the muddiest
-        const a = Math.max(0, (1 - d / (w * 0.26)) * (0.35 + 0.65 * low)) * (0.5 + random() * 0.5);
-        if (a < 0.05) continue;
-        ctx.fillStyle = `rgba(${66 + random() * 34},${48 + random() * 24},${30 + random() * 16},${Math.min(0.95, a)})`;
-        ctx.beginPath();
-        ctx.ellipse(end ? w - d : d, y, 2 + random() * 9, 2 + random() * 6, random() * 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
+    // Mud as a crust thrown up from the ground (look round 4: three rounds of blotches read as dots): fine grains, thickest at the bottom of the
+    // fold (v 0.5) and climbing toward the rims at each end (u 0 and 1), thinning to a ragged edge and the odd flick above it.
+    const reach = (u: number): number => 0.14 + 0.22 * Math.pow(Math.max(0, 1 - Math.min(u, 1 - u) / 0.2), 1.5); // how far up the fold from its bottom
+    for (let i = 0; i < 14000; i++) {
+      const u = random();
+      const v = random();
+      const up = Math.abs(v - 0.5) / reach(u); // 0 at the bottom, 1 at the mud's edge
+      const ragged = up + (random() - 0.5) * 0.35;
+      if (ragged > 1.05) continue;
+      const thick = Math.max(0, 1 - ragged);
+      const tone = random() * 26;
+      ctx.fillStyle = `rgba(${84 + tone},${70 + tone * 0.8},${54 + tone * 0.6},${0.12 + thick * 0.5})`;
+      ctx.fillRect(u * w, v * h, 1 + random() * 2.2, 1 + random() * 1.6);
+    }
+    for (let i = 0; i < 160; i++) { // flicks above the crust
+      const u = random() < 0.5 ? random() * 0.22 : 1 - random() * 0.22;
+      const v = 0.5 + (random() < 0.5 ? -1 : 1) * reach(u) * (1 + random() * 0.4);
+      ctx.fillStyle = `rgba(92,76,58,${0.3 + random() * 0.3})`;
+      ctx.fillRect(u * w, v * h, 1 + random() * 1.5, 1);
     }
   });
 }
@@ -157,7 +164,7 @@ function endPiece(outline: ReadonlyArray<[number, number]>, side: number): THREE
   geo.translate(side * (FEED_TROUGH.length / 2 + 0.001), 0, 0);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.11 : 0.89) + pos.getZ(i) * 0.4, 0.5 + (pos.getY(i) - 0.16) * 1.6); // the texture's muddy ends, at the steel's scale
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (side < 0 ? 0.11 : 0.89) + pos.getZ(i) * 0.4, 0.5 - pos.getY(i) * 1.3); // the texture's ends, the ground at its muddiest row
   return geo;
 }
 
@@ -168,7 +175,7 @@ function endPiece(outline: ReadonlyArray<[number, number]>, side: number): THREE
 function endPlate(side: number): THREE.BufferGeometry[] {
   const { halfWidth: hw, rimY } = FEED_TROUGH;
   const round = troughProfile(-0.01).slice(1, -1); // the bottom's round, a centimetre outside the sheet
-  const plate: Array<[number, number]> = [[-(hw - 0.016), rimY - 0.002], [-hw, rimY - 0.02], ...round, [hw, rimY - 0.02], [hw - 0.016, rimY - 0.002]]; // its top corners cut in under the rim's round corners
+  const plate: Array<[number, number]> = [[-(hw - 0.01), rimY - 0.002], [-hw, rimY - 0.012], ...round, [hw, rimY - 0.012], [hw - 0.01, rimY - 0.002]]; // its top corners cut in, inside the rim's tight corners
   const feet = [-1, 1].map((s) => endPiece([[s * 0.2, 0], [s * 0.12, 0], [s * 0.11, 0.13], [s * 0.175, 0.17]], side)); // up into the plate, which hides their tops
   return [endPiece(plate, side), ...feet];
 }
@@ -176,8 +183,8 @@ function endPlate(side: number): THREE.BufferGeometry[] {
 /** The rolled rim: a tube round the top, along the sheet's edges and over the end plates, turning each corner in a round. */
 function rim(): THREE.BufferGeometry {
   const { halfWidth: hw, rimY, length, rimR } = FEED_TROUGH;
-  const hx = length / 2 + 0.002;
-  const c = 0.03; // the corners' round
+  const hx = length / 2 + 0.003; // over the end plates' tops
+  const c = 0.008; // the corners' round, tight as a rolled edge's, so it hugs the sheet's and the plate's corners
   const pts: THREE.Vector3[] = [];
   const corners = [[hx - c, hw - c, 0], [hx - c, -(hw - c), Math.PI / 2], [-(hx - c), -(hw - c), Math.PI], [-(hx - c), hw - c, (3 * Math.PI) / 2]] as const;
   for (const [cx, cz, a0] of corners) {
@@ -190,7 +197,7 @@ function rim(): THREE.BufferGeometry {
   const geo = new THREE.TubeGeometry(curve, 48, rimR, 5, true);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (pos.getX(i) + length / 2) / length, 0.04 + (pos.getY(i) - rimY) * 3); // the texture's top edge, muddy at the ends
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.3 + (0.4 * (pos.getX(i) + length / 2)) / length, 0.03 + (pos.getY(i) - rimY) * 0.5); // the clean steel along the texture's top edge, above the mud
   return geo;
 }
 
@@ -202,7 +209,7 @@ function crossBars(): THREE.BufferGeometry[] {
     geo.rotateX(Math.PI / 2);
     geo.translate((s * length) / 6, rimY + 0.008, 0);
     const uv = geo.getAttribute('uv');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + s / 6 + uv.getX(i) * 0.02, 0.05 + uv.getY(i) * 0.9); // the same steel as the sheet, across it
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.46 + s * 0.04 + uv.getX(i) * 0.015, 0.04 + uv.getY(i) * 0.03); // a patch of the clean steel
     return geo;
   });
 }
@@ -230,8 +237,10 @@ function feedLayer(random: Random): { mesh: THREE.Mesh, fill(level: number): voi
   const unitTop: Array<[number, number]> = [];
   const tp = top.getAttribute('position');
   for (let i = 0; i < topCount; i++) unitTop.push([tp.getX(i) * 2 * half, tp.getY(i) * 2]);
-  const pellets: Pellet[] = Array.from({ length: 100 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.006 + random() * 0.004 }));
-  const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
+  const pellets: Pellet[] = Array.from({ length: 90 }, () => ({ across: (random() * 2 - 1) * 0.85, along: (random() * 2 - 1) * (half - 0.02), turn: random() * Math.PI, size: 0.0045 + random() * 0.003 }));
+  const chip = new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true).rotateZ(Math.PI / 2).toNonIndexed(); // a pellet: a short cylinder lying down (its ends too small to see)
+  const chipUv = chip.getAttribute('uv');
+  for (let i = 0; i < chipUv.count; i++) chipUv.setXY(i, 0.3 + chipUv.getX(i) * 0.03, 0.6 + chipUv.getY(i) * 0.03); // a pellet's speck of the feed's colour, not a stripe across it
   const chipPos = chip.getAttribute('position');
   const chipCount = chipPos.count;
   const geo = mergeGeometries([top, ...pellets.map(() => chip.clone())]);
