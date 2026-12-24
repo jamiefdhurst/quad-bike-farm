@@ -69,3 +69,38 @@ describe('the shader step behind the start card (#2034)', () => {
     expect(split.asking + split.paused + split.driver + split.shadows).toBeLessThanOrEqual(ms + 1); // parts of the whole, not more than it
   });
 });
+
+describe("the job by hand's cutaway behind the start card (#2185)", () => {
+  /** A vehicle with one mesh, and a bench whose hand job records every root it is asked to stand see-through copies in for. */
+  const vehicle = (name) => {
+    const model = new THREE.Group();
+    model.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name })));
+    return model;
+  };
+  const withBench = (g) => {
+    const asked = [];
+    g.bench = { parts: { models: new Map() }, hand: { plug: undefined, seeThroughStandIns: (root) => (asked.push(root), { back: undefined, more: false }) } };
+    return asked;
+  };
+
+  it("are asked for every vehicle on the farm in the shader step, and counted", async () => {
+    const { g } = standIn();
+    g.weatherHost.coatAhead = () => null;
+    const asked = withBench(g);
+    const quad = vehicle('quad paint');
+    g.units = [{ quad: { model: quad } }];
+    await prepareGameShaders(g);
+    expect(asked).toContain(quad);
+    expect(Number.isFinite(g.shaderPrep.seeThrough)).toBe(true);
+  });
+
+  it('are asked for a vehicle arriving behind the card, and for nothing else made ahead', async () => {
+    const { g, view, build } = standIn();
+    const asked = withBench(g);
+    build(view.rigs, 'post', 'red polo');
+    const arriving = vehicle('new paint');
+    g.looksAhead = { looks: new Map([['bought', { quad: { model: arriving } }]]) };
+    await prepareAheadShaders(g);
+    expect(asked).toEqual([arriving]);
+  });
+});

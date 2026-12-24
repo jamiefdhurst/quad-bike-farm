@@ -1068,7 +1068,7 @@ export class HandJobHost {
       if (!(o instanceof THREE.Mesh) || !own || !drawsSomething(own)) return;
       let copy = copies.get(own);
       if (!copy) {
-        if (done.has(own) || !this.materials.keeps(own)) return; // a kind the pool keeps no spares of is never one of its copies
+        if (done.has(own) || !this.materials.keeps(own)) return; // a kind the pool keeps no spares of `take` clones in play: no vehicle has one
         if (!this.materials.left(own)) return void (more = true);
         copy = this.materials.take(own);
         Object.assign(copy, { transparent: true, depthWrite: false });
