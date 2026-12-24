@@ -63,8 +63,9 @@ export const TINKERERS = {
     {
       q: 'What is in the yard?',
       a: `The yard is old concrete, laid in bays with tarred joints, a few bays patched and cracked, a drain down its middle to a gully by the barn doors, darker polished
-          tracks where the quads run in and mud tracked in from each way out. After rain the low spots fill with water (the ground has to have been wet a while). Against the barn's east end wall hang a hose
-          reel, a yard brush, a shovel and a bucket, with a coil of blue baler twine on a nail and a pallet leant by them; a stack of pallets and a pile of old tyres stand at the west corner, and nettles
+          tracks where the quads run in and mud tracked in from each way out. After rain the low spots fill with water (the ground has to have been wet a while). Against the barn's east end wall hangs a green hose
+          reel with the hose wound on in turns and its end lying out on the concrete to the nozzle, with a dented galvanised bucket beside it, a yard broom and a square
+          shovel leant on the wall, a hank of blue baler twine on a nail and a pallet leant by them; a stack of pallets and a pile of old tyres stand at the west corner, and nettles
           grow along the wall's foot. Steel field gates, hung open on stone and timber posts, stand at the ways out to Home Ground and the south field. The stackyard has a hardcore floor, square bales
           stacked in the Dutch barn beside the round ones, loose straw and a bale spike. In the yard you can hear a loose sheet of tin on the barn roof knock in the gusts (never in still air), and close to the gear on the barn's end wall a tap dripping into the bucket; the
           rattle goes quiet inside the barn and fades away beyond the concrete. <code>tp me barnwall</code>, <code>homegate</code> and <code>stackbales</code> take you to the wall's gear, the gate and the bales.`,

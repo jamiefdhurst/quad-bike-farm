@@ -520,7 +520,7 @@ export const FARM = {
     },
     {
       q: 'Why is the yard dark at night, and what is the lamp on the pole?',
-      a: `Two floodlights light the yard once it is dark: one on the barn's door gable, over the doors, and one on a timber pole behind the two fuel tanks, shining out over the yard. They run off the same generator as the barn light, so with it switched off the yard is as dark as the night makes it. Start the generator (<kbd>E</kbd> at it) and they come up through dusk.`,
+      a: `Two floodlights light the yard once it is dark: one on the barn's door gable, over the doors, and one clamped to the top of a timber pole behind the two fuel tanks, tipped down over the yard. They run off the same generator as the barn light, so with it switched off the yard is as dark as the night makes it. Start the generator (<kbd>E</kbd> at it) and they come up through dusk.`,
       tip: 'The yard floodlights, like the barn light, need the generator running.',
     },
     {
