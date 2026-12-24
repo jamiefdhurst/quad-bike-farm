@@ -120,7 +120,7 @@ export function hangingJumperRings(J: Hanging = HANGING_JUMPER, around = 28): Sh
     for (let i = 0; i < around; i++) {
       const ang = (i / around) * Math.PI * 2;
       const fold = 1 + 0.035 * v * Math.sin(5 * ang + 2.3) + 0.02 * v * Math.sin(9 * ang + 0.7);
-      const [x, z] = loop(width * fold, depth * fold, ang);
+      const [x, z] = loop(width * fold, depth * (1 + 0.3 * (fold - 1)), ang); // the folds hang across it, hardly in its depth
       // The top of the body follows the shoulders; below that it hangs straight.
       const top = shoulderAt(x) - 0.01;
       const y = top + (J.shoulderY - J.slope - J.length - top) * v;

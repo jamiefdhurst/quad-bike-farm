@@ -212,9 +212,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 4 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |
 | `gardenHoseMaterial` | A green garden hose, ribbed, with a yellow maker's stripe along it, for a tube whose u runs along it | nothing |  |  | 1 | 640 | 1 | 2 |
-| `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 3 | 384 | 3 | 3 |
+| `crocClamp` | A crocodile clamp lying on its side: copper jaws with teeth, moulded handles, a pivot and its spring, into a set of parts | parts, handle, { x, y, z, ry }, size, open |  |  | 3 | 328 | 3 | 3 |
 | `brassMaterial` | Brass fittings, tarnished and worn bright where they are handled | nothing |  |  | 1 | 288 | 1 | 3 |
-| `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 3 |
+| `mouldedPlasticMaterial` | A big matt polyethylene moulding, sun-faded at the top and scuffed low down, dusty if asked | colour, dust |  |  | 1 | 128 | 1 | 4 |
 | `sleeveMaterial` | A road cone's reflective sleeve, white tape scuffed at its edges, a word on it or none | word |  |  | 1 | 40 | 1 | 1 |
 
 ## Buildings

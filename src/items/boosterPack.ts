@@ -103,7 +103,13 @@ export function buildBoosterModel(): THREE.Group {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / w + 0.5, uv.getY(i) / bodyH + 0.5);
   p.add(black, body, 0, h * 0.04 + h * 0.37, -d / 2 + bevel);
   p.box(rubber, w * 1.1, h * 0.1, d * 1.2, 0, h * 0.05, 0, 0, 0.25); // the rubber foot, wider than the caps all round
-  for (const sx of [-1, 1]) p.box(yellow, w * 0.12, h * 0.73, d * 1.1, sx * w * 0.47, h * 0.07 + h * 0.365, 0, 0, 0.25); // end caps, proud of the body
+  // The end caps, proud of the body, moulded with rounded edges.
+  const capW = w * 0.12 - 2 * bevel;
+  for (const sx of [-1, 1]) {
+    const cap = new THREE.ExtrudeGeometry(roundedOblong(d * 1.1 - 2 * bevel, h * 0.73 - 2 * bevel, 0.012), { depth: capW, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 4 });
+    cap.rotateY(Math.PI / 2);
+    p.add(yellow, cap, sx * w * 0.47 - capW / 2, h * 0.07 + h * 0.365, 0);
+  }
   p.box(yellow, w * 0.8, h * 0.06, d * 0.9, 0, h * 0.8, 0, 0, 0.25); // the lid trim, standing above the body's top
   // The handle across the top, from two posts that stop short of the bar's ends.
   for (const sx of [-1, 1]) p.box(yellow, 0.016, h * 0.2, 0.016, sx * w * 0.3, h * 0.9, 0, 0, 0.25);

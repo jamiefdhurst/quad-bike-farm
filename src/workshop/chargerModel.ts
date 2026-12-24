@@ -72,7 +72,7 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   const W = 0.26;
   const D = 0.15;
   const H = 0.14;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(rubber, new THREE.CylinderGeometry(0.012, 0.014, 0.012, 10), sx * (W / 2 - 0.02), 0.006, sz * (D / 2 - 0.02)); // feet
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(rubber, new THREE.CylinderGeometry(0.012, 0.014, 0.012, 6), sx * (W / 2 - 0.02), 0.006, sz * (D / 2 - 0.02)); // feet
   p.box(shell, W, H, D, 0, 0.012 + H / 2, 0, 0, 0.25);
   p.box(dark, W + 0.01, 0.012, D + 0.01, 0, 0.012 + H, 0, 0, 0.25); // the lid's lip
   // Vent slots moulded in both sides.
@@ -123,8 +123,8 @@ export function buildChargerModel(): { group: THREE.Group, set(s: { level?: numb
   lead([[W / 2 - 0.004, 0.1, 0.03], [W / 2 + 0.04, 0.04, 0.09], [sx - 0.08 - 0.04, 0.012, clipZ]], '#a81c16');
   lead([[W / 2 - 0.004, 0.08, 0.04], [W / 2 + 0.05, 0.03, 0.1], [sx + 0.08 - 0.04, 0.012, clipZ]], '');
   p.add(trimMaterial('rubberMat', '#3a3a3a'), new THREE.BoxGeometry(0.34, 0.006, 0.24), CHARGER_SLOT.x, 0.003, CHARGER_SLOT.z);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.12);
-  crocClamp(p, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.15);
+  crocClamp(p, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: sx - 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.26);
+  crocClamp(p, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: sx + 0.08, y: 0.006, z: clipZ, ry: -Math.PI / 2 }, 0.07, 0.22);
   g.add(p.build());
   const set = ({ level = 0, charging = false, full = false }: { level?: number, charging?: boolean, full?: boolean }): void => {
     pivot.rotation.z = -(NEEDLE_FROM + Math.max(0, Math.min(1, level)) * (NEEDLE_TO - NEEDLE_FROM));

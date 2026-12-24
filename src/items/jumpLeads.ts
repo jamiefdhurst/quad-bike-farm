@@ -73,7 +73,7 @@ function buildModel(): THREE.Group {
       const t = i / n;
       const a = start + t * turns * Math.PI * 2;
       // Pulled oval by the hand that coiled it, and kinked where it lay: the same wave for both, so the black stays clear of the red.
-      const R = (from + (to - from) * t) * (1 + 0.08 * Math.sin(2 * a + phase) + 0.04 * Math.sin(5 * a + 2 * phase));
+      const R = (from + (to - from) * t) * (1 + 0.11 * Math.sin(2 * a + phase) + 0.05 * Math.sin(5 * a + 2 * phase));
       out.push([1.08 * R * Math.cos(a), r, 0.94 * R * Math.sin(a)]);
     }
     return out;
@@ -87,8 +87,8 @@ function buildModel(): THREE.Group {
   };
   g.add(cable(red, '#a81c16'), cable(black));
   const clamps = new Parts();
-  crocClamp(clamps, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.14);
-  crocClamp(clamps, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.14);
+  crocClamp(clamps, paletteMaterial('plastic', { colour: '#b51f1a' }), { x: -0.09, y: 0, z: -0.225, ry: 0.05 }, 0.15, 0.3);
+  crocClamp(clamps, paletteMaterial('plastic', { colour: '#1c1c1c' }), { x: 0.09, y: 0, z: -0.225, ry: -0.05 }, 0.15, 0.26);
   g.add(clamps.build());
   return g;
 }

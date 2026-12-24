@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { cableGeometry } from '../vehicle/detail/cables.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
+import { mouldedPlasticMaterial } from '../world/kits/workshop.ts';
 
 // The four bottles' looks (#246): each its own shape and colour rather than one bottle in four sizes. Each is a moulded plastic bottle: a body
 // with rounded, bevelled edges (real edges the light picks out, rather than grime painted into the colour), a shoulder up to the neck, a ribbed cap,
@@ -129,10 +130,10 @@ function dent(body: THREE.ExtrudeGeometry, look: BottleLook): void {
   const v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i);
-    const k = 1 - v.distanceTo(centre) / 0.03;
+    const k = 1 - v.distanceTo(centre) / 0.034;
     if (k <= 0) continue;
     const toAxis = new THREE.Vector3(-v.x, 0, -v.z).normalize();
-    v.addScaledVector(toAxis, 0.0065 * k * k);
+    v.addScaledVector(toAxis, 0.011 * k * k);
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   body.deleteAttribute('normal');
@@ -170,7 +171,7 @@ export function buildBottleModel(name: string): THREE.Group {
   body.rotateX(-Math.PI / 2);
   body.translate(0, bevel, 0);
   if (look.worn) dent(body, look);
-  g.add(new THREE.Mesh(body, plastic));
+  g.add(new THREE.Mesh(body, look.worn ? mouldedPlasticMaterial(look.plastic) : plastic)); // the worn one scuffed and grimed low down
   // The shoulder, tapering from the body's oblong to the round neck.
   const shoulder = new THREE.CylinderGeometry(0.5, 1, look.shoulder, 20, 1);
   shoulder.scale(look.w / 2 - bevel * 0.5, 1, look.d / 2 - bevel * 0.5);
@@ -215,14 +216,14 @@ export function buildBottleModel(name: string): THREE.Group {
   g.add(back);
   if (look.worn) {
     // Oil run from under the cap: a dark bead down the shoulder, over the edge and down the front above the label, ending in a drop.
-    const oil = paletteMaterial('plastic', { colour: '#3d2407' });
+    const oil = paletteMaterial('glass', { colour: '#9a6414' }); // glossy amber, the light through it
     const onShoulder = (t: number): number => (look.d / 2 - bevel * 0.5) * (1 - t * 0.5) + 0.0008;
     const foot = bodyH - 0.002;
     const end = bodyH * 0.78;
     const bead = new THREE.Mesh(cableGeometry([
       [0.006, foot + look.shoulder, onShoulder(1)], [0.007, foot + look.shoulder * 0.5, onShoulder(0.5)], [0.008, foot, onShoulder(0)],
       [0.0085, bodyH - bevel - 0.002, look.d / 2 + 0.0008], [0.009, end, look.d / 2 + 0.0008],
-    ], 0.0015, { sag: 0, steps: 4, radial: 6 }), oil);
+    ], 0.0019, { sag: 0, steps: 4, radial: 6 }), oil);
     bead.name = 'oilBead';
     g.add(bead);
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 8, 6).scale(1, 1.4, 0.7), oil);

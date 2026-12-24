@@ -556,7 +556,7 @@ export const GIRLS = {
     },
     {
       q: 'Why are the jumpers on the rack different colours from my last farm?',
-      a: `Each farm has its own two jumpers on the rail in the barn, in colours dealt when the farm is new: grey and beige among
+      a: `Each farm has its own two jumpers on the pegs of the stand in the barn, in colours dealt when the farm is new: grey and beige among
           them, or navy, bottle green, burgundy, mustard, oatmeal, charcoal, heather blue, rust or moss. They stay the same on that
           farm from day to day. The girls put one on when they've been cold or wet for a while, and once it's warm and dry they either hang
           it back up or tie it round their waist.`,
@@ -578,7 +578,7 @@ export const GIRLS = {
     },
     {
       q: 'Where do the girls get their coats from?',
-      a: `Two Barbour-style wax jackets hang at the far end of the clothes rack in the barn, past the jumpers. When it has been raining
+      a: `Two Barbour-style wax jackets hang on the pegs of the stand in the barn, on its far side from the jumpers. When it has been raining
           on a girl for a little while and she is stood about, she hurries over and puts one on, over her jumper if she has one. The front
           is done up two thirds of the way, so you can still see her polo's collar and her jumper at the neck. Once it has been dry for a
           couple of minutes she goes back and hangs it up, or, if a quad or a field gate is near and the day isn't cool, slings it over that

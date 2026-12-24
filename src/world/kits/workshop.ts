@@ -1019,13 +1019,13 @@ export interface ClampSpot { x: number; y: number; z: number; ry?: number }
 
 /**
  * A crocodile clamp lying on its side (#1411), as on jump leads, a jump pack and a battery charger: two halves on a steel pivot pin with a coiled
- * spring, each a copper-coloured jaw with teeth along its inner edge and a moulded handle in `handle` flaring out behind the pivot, opened by
+ * spring, each a copper-plated jaw with teeth along its inner edge and a moulded handle in `handle` flaring out behind the pivot, opened by
  * `open` radians. `size` is its length (0.15 m for jump leads, about 0.08 for a charger's). Its parts go into `parts`, so a model's clamps cost
  * nothing more than its own materials and the brass. The cable meets the handles' end at +z, about size / 2 behind the pivot.
  */
 export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, size = 0.15, open = 0.12): Parts {
   const k = size / 0.15;
-  const brass = brassMaterial();
+  const brass = workshopMaterial('paint', { colour: '#b8733a', chips: 0.1, oil: 0.5 }); // copper-plated jaws, gone dull and oily
   const steel = workshopMaterial('steel', { oil: 0.3 });
   const handleT = 0.024 * k;
   const jawT = 0.012 * k;
@@ -1049,15 +1049,15 @@ export function crocClamp(parts: Parts, handle: THREE.Material, at: ClampSpot, s
       parts.add(brass, place(tooth));
     }
     // The handle: a moulded sleeve flaring out behind the pivot to a rounded end, with a ridge along it for the thumb.
-    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.022, 0.05], [s * 0.019, 0.075], [s * 0.006, 0.075], [s * 0.004, 0.02]], handleT, 0)));
+    parts.add(handle, place(slab([[s * 0.003, -0.012], [s * 0.012, -0.012], [s * 0.024, 0.05], [s * 0.022, 0.075], [s * 0.014, 0.075], [s * 0.008, 0.02]], handleT, 0)));
     const ridge = new THREE.BoxGeometry(0.004 * k, handleT * 0.5, 0.05 * k);
     ridge.rotateY(-s * 0.16);
-    ridge.translate(s * 0.0185 * k, handleT * 0.5, 0.035 * k);
+    ridge.translate(s * 0.02 * k, handleT * 0.5, 0.035 * k);
     parts.add(handle, place(ridge));
   }
   // The pin through both halves and the spring coiled round it, above and below.
   parts.add(steel, new THREE.CylinderGeometry(0.0035 * k, 0.0035 * k, handleT + 0.004 * k, 6).translate(0, handleT / 2, -0.008 * k).applyMatrix4(base));
-  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 4, 8).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
+  for (const y of [-0.001, handleT + 0.001]) parts.add(steel, new THREE.TorusGeometry(0.0065 * k, 0.0014 * k, 3, 6).rotateX(Math.PI / 2).translate(0, y, -0.008 * k).applyMatrix4(base));
   return parts;
 }
 
