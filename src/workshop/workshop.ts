@@ -56,6 +56,7 @@ interface WorkshopTyres {
   P: { maxPsi: number, ventMinPsi: number, pumpStep: number };
   band(i: number): [number, number];
   stroke(i: number): number;
+  strokePace(i: number): number;
   maxOf(i: number): number;
   ventMinOf(i: number): number;
   stockText(): string;
@@ -1051,6 +1052,7 @@ export class Workshop {
         return r;
       },
       reading: (step: string): string => this.tuneReading(unit, way?.key, step),
+      pace: (step: string): number => (way?.key === 'tyres' && this.wheelIndex(unit, step) >= 0 ? unit.quad.tyres.strokePace(this.wheelIndex(unit, step)) : 1),
       done: (job: FinishedJob | null): string => this.tuneDone(unit, kind, before, job, turner.clicked),
     };
     return turner;

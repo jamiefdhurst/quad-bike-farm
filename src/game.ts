@@ -820,9 +820,7 @@ export class Game {
     unit.quad.usage.odoMiles = pickReading(rangeOf(spec.odoRange, 'odometer range'), random);
     const [wearLo, wearHi] = rangeOf(spec.wearRange, 'wear range');
     unit.engine.wear = wearLo + (wearHi - wearLo) * random();
-    unit.quad.tyres = new TyreSet(dealTyres(random, 4, this.tyreParams), this.tyreParams);
-    unit.quad.tyres.useLayout(unit.quad.layout.wheels);
-    unit.quad.tyres.useStock(unit.quad.tyrePsi); // a car's own pressures (#2183)
+    unit.quad.fitTyres(new TyreSet(dealTyres(random, 4, this.tyreParams), this.tyreParams)); // at a car's own pressures (#2183)
     const quirkCount = spec.id === 'finch' ? { countTwo: 0, countThree: 0 } : spec.id === 'griffin' ? { countTwo: 0.7, countThree: 0.3 } : {};
     unit.quad.quirks = new QuirkSet(pickQuirks(featuresOf(spec, false), random, { ...this.quirkParams, ...quirkCount }), this.quirkParams, unit.quad.luck('quirks'));
     unit.quad.brakes = new BrakeState(this.brakeParams, random);

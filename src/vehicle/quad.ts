@@ -476,6 +476,13 @@ export class Quad {
   declare shownFrost: number;
   declare tyres: TyreSet;
   declare tyrePsi: TyrePsi | null;
+
+  /** Fits a set dealt on the quads' scale: on its real wheels, at its kind's own pressures (#2183). */
+  fitTyres(set: TyreSet): void {
+    set.useLayout(this.layout.wheels);
+    set.useStock(this.tyrePsi);
+    this.tyres = set;
+  }
   declare riderLean: RiderLean | null;
   declare bike: BikeLean | null;
   declare manual: boolean;

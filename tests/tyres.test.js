@@ -275,18 +275,23 @@ describe('each kind\'s own pressures (#2183)', () => {
     expect(leaky[0].psi[0]).toBeLessThan(4); // it did leak
   });
 
-  it('pumps a car\'s tyre from a quarter down to stock in the strokes a quad\'s takes', () => {
-    const strokes = (t, i) => {
+  it('pumps a car\'s tyre from a quarter down to stock in about the time a quad\'s takes, a whole psi or two a stroke', () => {
+    /** Strokes from a quarter down to stock, and how long they take in a quad's strokes. */
+    const fill = (t, i) => {
       t.psi[i] = t.stockOf(i) * 0.75;
       let n = 0;
       while (t.psi[i] < t.stockOf(i) - 1e-6 && n < 50) {
         t.pump(i, t.stroke(i));
         n++;
       }
-      return n;
+      return n * t.strokePace(i);
     };
-    const quad = strokes(fitted(byId.farm300), 0);
+    const quad = fill(fitted(byId.farm300), 0);
     expect(quad).toBe(2);
-    for (const i of [0, 3]) expect(Math.abs(strokes(fitted(byId.tor), i) - quad), `car wheel ${i}`).toBeLessThanOrEqual(1);
+    const car = fitted(byId.tor);
+    expect([car.stroke(0), car.stroke(3)]).toEqual([2, 2]); // not the 3.5 a quad's half a psi scales to
+    expect(fitted(byId.farm300).strokePace(0)).toBe(1);
+    for (const i of [0, 3]) expect(Math.abs(fill(fitted(byId.tor), i) - quad), `car wheel ${i}`).toBeLessThanOrEqual(0.5);
+    for (const i of [0, 3]) expect(Math.abs(fill(fitted(byId.hartley), i) - quad), `tractor wheel ${i}`).toBeLessThanOrEqual(0.5);
   });
 });

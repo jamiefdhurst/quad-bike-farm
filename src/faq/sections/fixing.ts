@@ -766,8 +766,8 @@ export const FIXING = {
     {
       q: 'How do I set one tyre\'s pressure?',
       a: `With the foot pump, anywhere. Take it down from its outline on the tool board over the workbench (<kbd>E</kbd> on it), walk up to any vehicle standing still with nobody on it,
-          and look at a tyre valve: it says the tyre's pressure. Hold <kbd>E</kbd> there and you pump, a stroke at a time (half a psi a stroke on a quad, and the same share of a bigger tyre's pressure, so a car's takes
-          the strokes a quad's does), the gauge read under the crosshair; let go at the pressure
+          and look at a tyre valve: it says the tyre's pressure. Hold <kbd>E</kbd> there and you pump, a stroke at a time (half a psi a stroke on a quad, 2 psi on a car, the strokes coming quicker on a bigger tyre so it
+          fills in the time a quad's does), the gauge read under the crosshair; let go at the pressure
           you want (a tap does nothing). Hold on past what the tyre is rated for and it is blown up too hard, as on the compressor's line. To let one down you need nothing at all: with empty hands,
           hold <kbd>E</kbd> on its valve and your thumb lets the air out with a hiss, a click at a time. The engine can be running for either.
           The compressor from the shed catalogue (see "How do I buy a compressor, a parts washer or a pit?") does the same about four times quicker, with the vehicle in reach of its hose in the barn:

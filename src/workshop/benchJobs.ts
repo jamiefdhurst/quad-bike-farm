@@ -779,7 +779,7 @@ export class BenchJob implements FinishedJob {
       this.advance(events);
       return events;
     }
-    const each = (step.each ?? 0.35) * this.params.holdScale;
+    const each = (step.each ?? 0.35) * this.params.holdScale * (this.turner?.pace?.(step.id) ?? 1); // a car's tyre's stroke comes quicker (#2183)
     while (this.holding && this.held >= (this.clicks + 1) * each) {
       const r = this.turner ? this.turner.click(step.id) : this.clicks < 1 ? 'moved' : 'end';
       if (r === 'moved') {

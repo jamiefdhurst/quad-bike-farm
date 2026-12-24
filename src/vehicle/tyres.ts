@@ -260,9 +260,20 @@ export class TyreSet {
     return [stock - this.click, stock + this.click];
   }
 
-  /** What a stroke of the pump, or a thumb on the valve, moves wheel `i` by: the quads' `pumpStep` as a share of its own stock, on its gauge. */
+  /**
+   * What a stroke of the pump, a click of the compressor's line or a thumb on the valve moves wheel `i` by: the quads' `pumpStep`, and on
+   * another kind its share of the wheel's own stock rounded down to a figure a gauge shows (a car's 2 psi, not the 3.5 the share is).
+   */
   stroke(i: number): number {
-    return this.kindPsi ? Math.max(this.gaugeStep, onGauge(this.P.pumpStep * this.scale(i), this.gaugeStep)) : this.P.pumpStep;
+    return this.kindPsi ? Math.max(this.gaugeStep, niceDown(this.P.pumpStep * this.scale(i), CLICK_STEPS)) : this.P.pumpStep;
+  }
+
+  /**
+   * How long a stroke on wheel `i` takes, times a quad's: a smaller stroke than the share comes as much quicker, so a car's tyre fills or
+   * empties in the time a quad's does for the same share of its stock (#2183). 1 on a quad.
+   */
+  strokePace(i: number): number {
+    return this.kindPsi ? this.stroke(i) / (this.P.pumpStep * this.scale(i)) : 1;
   }
 
   /** The most wheel `i` can be pumped to. */

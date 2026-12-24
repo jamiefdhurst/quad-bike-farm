@@ -70,6 +70,20 @@ const job = (id, kind, t = turner(), only = null) => {
   return h;
 };
 
+describe('a tyre\'s stroke at its own pace (#2183)', () => {
+  it('clicks a turn step as much quicker as its turner says, so a car\'s smaller stroke comes faster', () => {
+    const clicksIn = (pace) => {
+      const t = Object.assign(turner(100), { pace: () => pace });
+      const h = job('farm300', 'tyresUp', t);
+      for (let g = 0; g < 10 && !(h.step?.kind === 'turn' && h.holding); g++) h.use(h.act.with === HAND ? null : h.act.with, h.act.on);
+      return hold(h, 1.5).filter((e) => e.type === 'click').length;
+    };
+    const one = clicksIn(1);
+    expect(one).toBeGreaterThan(1);
+    expect(clicksIn(0.5)).toBeGreaterThanOrEqual(2 * one - 1);
+  });
+});
+
 describe('every vehicle with these jobs has them in its job spec (#1470)', () => {
   it('as the toolbox panel shows each setting: the idle and tyres on all, the mixture on a carb, the jet on a two-stroke, the stop and limiter on petrol', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');

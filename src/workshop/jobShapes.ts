@@ -45,6 +45,7 @@ export type TurnClick = 'moved' | 'stop' | 'end';
 /** What moves a setting as a turn step clicks round (#1470), what the guide reads out, and what it says once the job is done. */
 export interface Turner {
   click(stepId: string): TurnClick;
+  pace?(stepId: string): number; // how long a click takes, times the step's own: a car's tyre's smaller stroke comes quicker (#2183)
   reading?(stepId: string): string;
   done?(job: FinishedJob): string;
 }
