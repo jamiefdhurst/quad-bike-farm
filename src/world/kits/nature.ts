@@ -1326,10 +1326,7 @@ export function thistleModel(random: Random, { height = 0.95 }: { height?: numbe
   return merge(parts);
 }
 
-/**
- * A broad-leaved dock: a rosette of big oval leaves, raised a little, and a tall stem of rusty-brown seed whorls. `red` is the share of its leaves gone
- * red (none by default); `cards` draws each whorl as three small rusty cards rather than seeds, for weeds placed in their thousands (#1422).
- */
+/** A broad-leaved dock: a rosette of big oval leaves, raised a little, and a tall stem of rusty-brown seed whorls. */
 export function dockModel(random: Random, { height = 0.9 }: { height?: number } = {}): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const leaves = 6 + Math.floor(random() * 3);
@@ -2525,7 +2522,7 @@ export const KIT: Kit = {
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
-    { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height, red, cards }', sample: () => plantSample(dockModel(sampleRandom())) },
+    { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }',
       kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {
