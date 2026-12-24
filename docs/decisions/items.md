@@ -702,3 +702,12 @@ Jamie, 24 December 2026: "we should need to pick the new part from the shelf in 
 - The toolbox takes a part shut or open, and gives it back from its open well, so it goes to the yard in the box; at the bench the box stands shut (#2188), so a part goes in by E on the box and comes out where it is opened.
 - Not fetched: a tyre plug (the toolbox's own kit), and the bench menu's and the girls' jobs, which take the part at the step as before (`BenchJob.press`).
 
+## The new part shot in your hands, at your feet and on the rack (#2220)
+
+- **How it was shot**: in the running game past the card, `scene handPlugFetch`, each part put in your hands with `spares.toHand`, three rounds, crops at full size (`.scratch/pp/new2220.mjs`, the looks table on the issue). Stood with `player.moveTo` on the floor's top: the scene's `tp` left the eye 0.7 m high in a headless run.
+- **Its own size**: held and lying copies were the racks' units at the racks' scale, which draws them bigger to be seen across the barn (a plug 2.2 times, 0.206 m long; a jet 2.6). The copy is now drawn at scale 1, the builder's real size, and a gasket's and a bearing's is the boxed unit, not the open tray with the part beside it.
+- **Held**: a flat part (a tyre, a tube, a gasket's box) turns its broad face to you, so a tyre is held up face on with only its top arc in the foot of the view, not as a tray. The four places moved for the parts that fall in each: small (0.055) a plug or a jet at 0.3 m, its hex in view; medium (0.22) at 0.45 m; large (0.42) and huge (0.6) at 0.7 and 0.85 m, where huge had held a tractor tyre 1.8 m off, smaller than a quad's.
+- **Lying**: on the floor's top (`floorTopAt`: the barn slab stands 11 mm proud of the ground, and every part sat in it) and on its broadest face, a plug on its side and a belt flat.
+- **The glow**: emissive on a white plug only whitened it by day, and on a black tyre stack was a flat orange block lost at the pulse's foot. The glowing copy's own colour is drawn 0.6 of the way to the glow's (`glowTint`), lit so the tread shows, under a pulse at 0.5 of a step part's (`glowStrength`); "New parts" in the Tune tab, Items. The open toolbox's glow is unchanged.
+- The racks' units themselves (a plain belt and tube, a flat yellow jet, tyre lugs through the hole) failed the bar held up close and are their own issue.
+
