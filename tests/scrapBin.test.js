@@ -188,6 +188,13 @@ describe('the scrap bin\'s debug throw, the bench\'s slots and its scene (#2227)
     [built] = await vehiclesFor(['farm300']);
   });
 
+  it('costs no more draw calls or materials with the kits\' rag, plug and hose than it did built by hand (#2227: 36 and 15 before)', () => {
+    const meshes = [];
+    buildScrapBin().traverse((o) => o instanceof THREE.Mesh && meshes.push(o));
+    expect(meshes.length).toBeLessThanOrEqual(32);
+    expect(new Set(meshes.map((m) => m.material)).size).toBeLessThanOrEqual(15);
+  });
+
   it('the debug throw puts an old plug of its own in the bin and leaves the part in your hands alone (#2227)', () => {
     const s = withBin(built);
     s.old.lay(plug('worn'));
