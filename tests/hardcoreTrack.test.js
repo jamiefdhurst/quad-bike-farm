@@ -99,3 +99,37 @@ describe('the potholes\' water (#1447)', () => {
     }
   });
 });
+
+describe('the hardcore\'s draw distance (#1447)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('hands every strip and pothole\'s water to the draw distance, cut off only past where the layer has faded out', async () => {
+    const THREE = await import('three');
+    const { buildHardcoreTracks } = await import('../src/world/hardcoreTrack.ts');
+    const { DrawDistance } = await import('../src/world/tiledInstances.ts');
+    const { roadNetwork } = await import('../src/world/roads.ts');
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
+    const { headlessContext } = await import('./helpers/worldModels.js');
+    const c = headlessContext();
+    const drawDistance = new DrawDistance(DEFAULT_GRAPHICS_PARAMS);
+    const { group, water } = buildHardcoreTracks({ ...c, roads: roadNetwork(c.layout), drawDistance });
+    const strips = [];
+    group.traverse((o) => { if (o.name === 'hardcoreStrip') strips.push(o); });
+    expect(strips.length).toBeGreaterThan(0);
+    expect(water.length).toBeGreaterThan(0);
+    const near = drawDistance.groups.find((g) => g.key === 'hardcoreDistance');
+    expect(near, 'the strips and the water are registered at hardcoreDistance').toBeTruthy();
+    for (const m of [...strips, ...water]) {
+      expect(m.parent).toBe(near.group);
+      expect(m.userData.tile.maxX).toBeGreaterThanOrEqual(m.userData.tile.minX);
+    }
+    // No chunk is cut while it can still be seen: the layer has faded into the ground's paint by the material's far distance.
+    expect(DEFAULT_GRAPHICS_PARAMS.hardcoreDistance).toBeGreaterThanOrEqual(strips[0].material.uniforms.uFar.value);
+    const box = new THREE.Box3().setFromObject(water[0]);
+    const at = box.getCenter(new THREE.Vector3());
+    drawDistance.update({ x: at.x, z: at.z });
+    expect(water[0].visible).toBe(true);
+    drawDistance.update({ x: at.x + 2000, z: at.z });
+    expect([...strips, ...water].every((m) => !m.visible)).toBe(true);
+  });
+});

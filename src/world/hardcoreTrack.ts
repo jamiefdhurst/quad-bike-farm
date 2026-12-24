@@ -189,6 +189,10 @@ export function potholeWater(h: { x: number, z: number, r: number, tilt: number 
 export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'heights' | 'random' | 'drawDistance' | 'layout' | 'fields'>): { group: THREE.Group, water: PotholeWater[], potholes: Pothole[] } {
   const group = new THREE.Group();
   group.name = 'hardcoreTracks';
+  // The strips and the potholes' water, each a draw call of its own, are cut off by the draw distance like the stones, at `hardcoreDistance`:
+  // past where the layer has faded into the ground's paint (`hardcoreMaterial`'s `far`), so no chunk goes while it can still be seen.
+  const near = new THREE.Group();
+  near.name = 'hardcoreNear';
   const water: PotholeWater[] = [];
   const potholes: Pothole[] = [];
   const tracks = c.roads.roads.filter((r) => r.surface === 'stone' && r.draw === 'ground');
@@ -197,7 +201,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   for (const h of trackPotholes(c.roads.roads, c.fields, rutSeedOf(c.layout))) {
     const mesh = potholeWater(h, (x, z) => c.heights.heightAt(x, z));
     if (!mesh) continue;
-    group.add(mesh);
+    near.add(tiled(mesh));
     water.push(mesh);
     potholes.push({ x: h.x, z: h.z, r: h.r * 1.4 });
   }
@@ -211,7 +215,7 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
   const e = new THREE.Euler();
   let lumps = 0;
   for (const road of tracks) {
-    for (const m of hardcoreStrips(road, c.heights, material, offSlab(road, c.layout.farmstead?.slab))) group.add(m);
+    for (const m of hardcoreStrips(road, c.heights, material, offSlab(road, c.layout.farmstead?.slab))) near.add(tiled(m));
     const slab = c.layout.farmstead?.slab;
     for (const st of hardcoreStones(road, c.random)) {
       if (slab && st.x > slab.minX && st.x < slab.maxX && st.z > slab.minZ && st.z < slab.maxZ) continue; // none on the yard's concrete, before the track begins
@@ -232,6 +236,15 @@ export function buildHardcoreTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'h
     if (!set.matrices.length) return;
     group.add(c.drawDistance.add(placeInNumbers({ geometry: shapes[i], material: fieldStoneMaterial() }, set.matrices, { colors: set.colours, name: i ? 'hardcoreLumps' : 'hardcoreStones' }), 'roughDistance'));
   });
+  if (near.children.length) group.add(c.drawDistance.add(near, 'hardcoreDistance'));
   c.scene.add(group);
   return { group, water, potholes };
+}
+
+/** Gives a mesh its bounds on the ground in `userData.tile`, as a tile of instances has them, for the draw distance to measure from. */
+function tiled<M extends THREE.Mesh>(mesh: M): M {
+  mesh.geometry.computeBoundingBox();
+  const b = mesh.geometry.boundingBox;
+  if (b) mesh.userData.tile = { minX: b.min.x + mesh.position.x, maxX: b.max.x + mesh.position.x, minZ: b.min.z + mesh.position.z, maxZ: b.max.z + mesh.position.z };
+  return mesh;
 }
