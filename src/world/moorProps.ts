@@ -287,7 +287,7 @@ function buildPlants(
   c: Pick<BuildContext, 'scene' | 'heights' | 'random' | 'drawDistance'> & Partial<Pick<BuildContext, 'streamFor' | 'later'>>, M: Pick<MoorPlan, 'bounds'>, moor: Moor, bare: Bare,
 ): MoorPlants {
   // The tussocks, rushes and cotton grass are cut from the plants' atlas (#1430), each kind with a material of its own for the day's tint; the heather
-  // is its old dome, by vertex colour, until #2210, and the bracken its old fronds, tinted by the day alone, until #2215.
+  // is its old dome, by vertex colour, until #2210, and the bracken its old fronds, tinted by the day alone, until #2210 too.
   const mats: PlantMaterials = { heather: new THREE.MeshLambertMaterial({ vertexColors: true }), bracken: new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), tussock: litFromAbove(plantMaterial()), rush: litFromAbove(plantMaterial()), cotton: moorPlantMaterial() };
   const plants: MoorPlants = { mats, cottonGroup: null, cottonShown: true };
   const build = (): void => {

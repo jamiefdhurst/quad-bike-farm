@@ -62,7 +62,7 @@ export const MOOR_PAGE_WIDTH = 256;
 /**
  * The Moor's page of the atlas (#1430): its own 256 by 256 texture, as the first page's 768 to 1024 is held for the next tree's leaves. A white patch
  * where the first page's is (`WHITE_UV` falls in it, so a part `coloured` shows its vertex colour on either page) and a cotton grass head; the
- * rest is free (the heather went to #2210 and the bracken to #2215).
+ * rest is free (the heather and the bracken went to #2210).
  */
 export const MOOR_PAGE: Record<MoorColumn | 'white', readonly [number, number]> = {
   cotton: [0, 32 / 256], white: [48 / 256, 64 / 256],
