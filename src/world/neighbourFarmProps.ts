@@ -25,7 +25,7 @@ import {
 import { postboxTexture } from './villageTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
-import { binTexture } from './kits/streetFurniture.ts';
+import { binTexture, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import type { GateParams } from './gates.ts';
 import type { NeighbourFarmShape, ParkedSpot } from './neighbourFarm.ts';
 import type * as R from '@dimforge/rapier3d';
@@ -115,7 +115,8 @@ function mergeStatic(group: THREE.Group): void {
     if (!(o instanceof THREE.Mesh)) continue;
     o.updateMatrix();
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix);
-    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    const keep = ['position', 'normal', 'uv', ...(o.material instanceof THREE.Material && o.material.vertexColors ? ['color'] : [])]; // the bins' colours
+    for (const name of Object.keys(geo.attributes)) if (!keep.includes(name)) geo.deleteAttribute(name);
     const list = byMaterial.get(o.material) ?? [];
     if (!byMaterial.has(o.material)) byMaterial.set(o.material, list);
     list.push(geo);
@@ -513,15 +514,15 @@ export function buildFarmhouse(
   box(1.3, 1.0, 0.6, bark, stackX, y0 + 0.5, lean.outer.maxZ + 0.62, 1); // the stack's sides, bark
   add(worldBox(1.2, 0.98, 0.02, 1), logs, stackX, y0 + 0.5, lean.outer.maxZ + 0.93); // its sawn ends
   fixedBox(stackX, y0 + 0.5, lean.outer.maxZ + 0.62, 0.65, 0.5, 0.31);
-  const ribs = binTexture(random);
-  const bin = (x: number, colour: THREE.ColorRepresentation, lidColour: THREE.ColorRepresentation): void => {
-    const body = add(new THREE.CylinderGeometry(0.36, 0.3, 0.95, 4, 1), new THREE.MeshStandardMaterial({ map: ribs, color: colour, roughness: 0.6 }), x, y0 + 0.5, northZ - 0.5, Math.PI / 4);
-    body.scale.set(1, 1, 1.15);
-    box(0.68, 0.07, 0.8, mat(lidColour, { roughness: 0.55 }), x, y0 + 1.0, northZ - 0.5, 1);
+  binTexture(random); // her bins' old ribbed side, drawn for nothing now, its draws still taken so what is dealt after stands where it did
+  const bins: THREE.BufferGeometry[] = [];
+  const bin = (x: number, body: string, lid: string): void => { // the Street furniture kit's, handles out to the yard so the number reads from it
+    bins.push(wheelieBin({ body, lid, number: '17' }).rotateY(Math.PI).translate(x, y0 + 0.012, northZ - 0.5));
     fixedBox(x, y0 + 0.5, northZ - 0.5, 0.34, 0.52, 0.4);
   };
-  bin(h.outer.maxX - 2.5, 0x2f6b3a, 0x24562e);
-  bin(h.outer.maxX - 1.7, 0x2a2d30, 0x1d1f21);
+  bin(h.outer.maxX - 2.5, '#2f6b3a', '#24562e');
+  bin(h.outer.maxX - 1.7, '#2a2d30', '#1d1f21');
+  add(mergeGeometries(bins, false), wheelieBinMaterial(), 0, 0, 0).name = 'bins';
 
   // The garden: a lawn walled off from the yard with a drystone wall and capping, a gate in line with the door (hung open, so the path in is clear), a flagged path to the step,
   // a bench under the window and a trough of flowers.

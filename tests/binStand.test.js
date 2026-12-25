@@ -5,10 +5,11 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // The bin stand at the drive's end is a farm's own (#1474, Jamie at the drive's mouth: "The bin store is so basic it's not worth me spending any
 // more time commenting on it"): a weathered timber deck on sleepers, moulded wheelie bins and a recycling box with a net and a brick, long grass
-// round it. The wheelie bin is the Street furniture kit's, which took the neighbour's ribbed bin side (`binTexture`) as the second set of bins; the
-// neighbour's bins draw exactly what they drew before. The lane fittings' drawn hash in laneVillageMoorStill.test.js was re-recorded for it, its
+// round it. The wheelie bin is the Street furniture kit's, which took the neighbour's ribbed bin side (`binTexture`) as the second set of bins, and
+// the neighbour's bins are the kit's wheelie bin too, where hers stood. The lane fittings' drawn hash in laneVillageMoorStill.test.js was re-recorded for it, its
 // colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that
-// builder's pieces).
+// builder's pieces). The recheck's fixes built the neighbour's bins from the kit's wheelie bin as well, so the farmhouse's drawing changed with them
+// (the same "OK sure"), its colliders and its stream exactly main's.
 
 /** A canvas that writes down every call and every setting made on it. */
 function recordingCanvas(calls) {
@@ -38,6 +39,19 @@ async function binTextureFn() {
   return kit.binTexture ?? old.binTexture;
 }
 
+/** Her farmhouse as the bench builds it, its fixed boxes and the next number its stream deals after it. */
+async function farmhouse() {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+  const { buildFarmhouse } = await import('../src/world/neighbourFarmProps.ts');
+  const { neighbourFarmShape } = await import('../src/world/neighbourFarm.ts');
+  const { LAYOUT } = await import('../src/world/layout.ts');
+  const boxes = [];
+  const random = seeded(31);
+  const { group } = buildFarmhouse(neighbourFarmShape(LAYOUT), 0, { fixedBox: (...a) => boxes.push(a), random });
+  group.updateMatrixWorld(true);
+  return { group, boxes, colliders: hash(said(boxes)), next: random().toFixed(8) };
+}
+
 async function stand() {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { buildBinStand } = await import('../src/world/roadFurniture.ts');
@@ -56,6 +70,43 @@ describe('the bin stand at the drive\'s end (#1474)', () => {
     const kit = await import('../src/world/kits/streetFurniture.ts');
     expect(kit.KIT.pieces.map((p) => p.name)).toEqual(expect.arrayContaining(['wheelieBin', 'binTexture']));
     expect('binTexture' in (await import('../src/world/neighbourTextures.ts'))).toBe(false);
+  });
+
+  // Her bins were rebuilt from the kit's moulded wheelie bin by the recheck's fix (#1474): what her farmhouse draws changed with them (Jamie, 24
+  // December 2026, "OK sure": a builder's drawn hash may be re-recorded when the issue rebuilds its pieces), its colliders and its stream main's.
+  it('stands the neighbour\'s bins as the kit\'s wheelie bins where main stood hers: every collider and every number dealt after them main\'s', async () => {
+    const { group, boxes, colliders, next } = await farmhouse();
+    expect({ boxes: boxes.length, colliders, next }).toEqual({ boxes: 20, colliders: 'd13a625e', next: '0.61234579' }); // main's, recorded before the change
+    const { wheelieBinMaterial } = await import('../src/world/kits/streetFurniture.ts');
+    const bins = [];
+    group.traverse((o) => o.isMesh && o.material === wheelieBinMaterial() && bins.push(o));
+    expect(bins.length).toBe(1); // both bins, one draw call
+    expect(bins[0].geometry.getAttribute('color')).toBeTruthy();
+    const binBoxes = boxes.filter((b) => b[3] === 0.34 && b[4] === 0.52 && b[5] === 0.4); // her bins' colliders, main's
+    expect(binBoxes.length).toBe(2);
+    const drawn = new THREE.Box3().setFromObject(bins[0]);
+    const xs = binBoxes.map((b) => b[0]);
+    expect(drawn.min.x).toBeGreaterThan(Math.min(...xs) - 0.36);
+    expect(drawn.max.x).toBeLessThan(Math.max(...xs) + 0.36);
+    expect(drawn.min.z).toBeGreaterThan(binBoxes[0][2] - 0.42);
+    expect(drawn.max.z).toBeLessThan(binBoxes[0][2] + 0.42);
+    expect(drawn.max.y).toBeGreaterThan(1.0); // a wheelie bin, lid and all
+  });
+
+  it('weathers its timber grey, each board its own shade, in the timber kit\'s material: no green in it (the moss is the strips in the grass\'s mesh)', async () => {
+    const timber = (await stand()).getObjectByName('timber');
+    expect(timber.material.name).toBe('timber shaded');
+    const c = timber.geometry.getAttribute('color');
+    let green = 0;
+    for (let i = 0; i < c.count; i++) green = Math.max(green, c.getY(i) - Math.max(c.getX(i), c.getZ(i)));
+    expect(green).toBeLessThan(0.02);
+  });
+
+  it('paints its bins\' number on the handle side, the neighbour\'s different from the stand\'s', async () => {
+    const { wheelieBin } = await import('../src/world/kits/streetFurniture.ts');
+    const strokes = (number) => wheelieBin({ body: '#3d7f45', lid: '#25552c', number }).getAttribute('position').array.join(',');
+    expect(strokes('14')).toBe(strokes(undefined)); // the stand's, as it was
+    expect(strokes('17')).not.toBe(strokes('14'));
   });
 
   it('is drawn in at most three draw calls: its timber, its bins and its grass', async () => {
@@ -80,7 +131,7 @@ describe('the bin stand at the drive\'s end (#1474)', () => {
 
   it('has no two faces fighting', async () => {
     const g = await stand();
-    g.remove(g.getObjectByName('grass')); // the grass's blades are the nature kit's tussocks, crossing as grass does
+    g.remove(g.getObjectByName('grass')); // the grass's blades are the nature kit's tussocks, crossing as grass does, and the moss's lumpy strips in its mesh lie over the wood a centimetre thick
     const fights = coplanarOverlaps(g, { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(3))}`)).toEqual([]);
   });

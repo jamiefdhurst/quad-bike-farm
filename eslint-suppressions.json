@@ -1227,7 +1227,7 @@
   },
   "src/world/neighbourFarmProps.ts": {
     "farm/material-from-kit": {
-      "count": 17
+      "count": 16
     },
     "import-x/no-restricted-paths": {
       "count": 1
@@ -1273,7 +1273,7 @@
   },
   "src/world/roadFurniture.ts": {
     "farm/material-from-kit": {
-      "count": 13
+      "count": 12
     }
   },
   "src/world/roadMesh.ts": {
