@@ -204,7 +204,7 @@ function cartDoor(
   band: (at: Frame, x: number, y: number, z: number, long: number, s: number) => void,
 ): void {
   const half = DOOR.w / 2;
-  const foot = yard + 0.07; // the boards' foot, 3 cm over the sill
+  const foot = 0.07; // the boards' foot, 3 cm over the sill
   const tall = DOOR.h - foot;
   const face = -0.16; // the boards' face
   at.add(new THREE.PlaneGeometry(DOOR.w, DOOR.h), dark, 0, DOOR.h / 2, -DEPTH.door);
@@ -217,10 +217,10 @@ function cartDoor(
     at.add(worldBox(0.27, DOOR.h, DEPTH.door - 0.06, TILE.u, TILE.v), rubble, s * (half + 0.145), DOOR.h / 2 - 0.02, -0.17); // the bed the jamb's stones are laid in
     const n = DOOR_PAGE.boards;
     const w = half / n;
-    for (let k = 0; k < n; k++) at.add(paintedBoard(w, tall, s > 0 ? (k * 4 + 2) % n : k, 0.07), boards, s * (k + 0.5) * w, foot + tall / 2, face - 0.0175 - (k % 2) * 0.004);
+    for (let k = 0; k < n; k++) at.add(paintedBoard(w, tall, s > 0 ? (k * 4 + 2) % n : k, foot), boards, s * (k + 0.5) * w, foot + tall / 2, face - 0.0175 - (k % 2) * 0.004);
     for (const y of [0.6, 1.75, 2.85]) band(at, s * half, y, face, 0.85, -s);
   }
-  at.add(paintedBoard(0.1, tall - 0.03, 5, 0.07), boards, 0.02, foot + tall / 2, face + 0.012); // the cover strip
+  at.add(paintedBoard(0.1, tall - 0.03, 5, foot), boards, 0.02, foot + tall / 2, face + 0.012); // the cover strip
   // The hasp hinged on the left-hand leaf, over the strip to its staple on the right-hand one, the padlock hanging from the staple in front of it, and a pull handle.
   at.box(0.06, 0.07, 0.034, steel, -0.125, 1.2, face + 0.015, 0.6);
   at.box(0.27, 0.045, 0.008, steel, 0.005, 1.2, face + 0.036, 0.6);
@@ -231,19 +231,20 @@ function cartDoor(
   at.box(0.03, 0.3, 0.02, steel, 0.34, 1.28, face + 0.055, 0.6);
   for (const y of [1.16, 1.4]) at.box(0.024, 0.04, 0.05, steel, 0.34, y, face + 0.026, 0.6);
   // The drop bolt on the right-hand leaf: a round bar in two keeps, its handle turned out, down into its socket in the sill.
-  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), steel, 0.13, yard + 0.34, face + 0.024);
-  at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), steel, 0.175, yard + 0.57, face + 0.024);
-  for (const y of [0.21, 0.47]) at.box(0.07, 0.045, 0.036, steel, 0.13, yard + y, face + 0.016, 0.6);
-  // The sill: poured concrete from inside the leaves out over the yard's edge, 4 cm over it with a ramped lip, scuffed where the wheels go in.
-  const profile = new THREE.Shape([[-0.33, -0.25], [0.8, -0.25], [0.8, 0.005], [0.5, 0.04], [-0.33, 0.04]].map(([z = NaN, y = NaN]) => new THREE.Vector2(-z, y)));
+  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), steel, 0.13, 0.34, face + 0.024);
+  at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), steel, 0.175, 0.57, face + 0.024);
+  for (const y of [0.21, 0.47]) at.box(0.07, 0.045, 0.036, steel, 0.13, y, face + 0.016, 0.6);
+  // The sill: poured concrete from inside the leaves and down in a ramp onto the yard's, over the ground that falls away in front of the wall, scuffed where the wheels go in.
+  const lip = SILL_PAGE.along - 0.33; // m out from the wall's face
+  const profile = new THREE.Shape([[-0.33, yard - 0.25], [lip, yard - 0.25], [lip, yard + 0.005], [0.12, 0.04], [-0.33, 0.04]].map(([z = NaN, y = NaN]) => new THREE.Vector2(-z, y)));
   const sill = new THREE.ExtrudeGeometry(profile, { depth: SILL_PAGE.across, bevelEnabled: false });
-  sill.rotateY(Math.PI / 2).translate(-SILL_PAGE.across / 2, yard, 0);
+  sill.rotateY(Math.PI / 2).translate(-SILL_PAGE.across / 2, 0, 0);
   const pos = sill.getAttribute('position');
   const uv = sill.getAttribute('uv');
   const turned = sill.getAttribute('normal');
   for (let i = 0; i < uv.count; i++) {
-    const z = 0.8 - pos.getZ(i);
-    const down = yard + 0.04 - pos.getY(i); // its edges take the page's by how far down they are, so nothing on it is drawn out into stripes
+    const z = lip - pos.getZ(i);
+    const down = 0.04 - pos.getY(i); // its edges take the page's by how far down they are, so nothing on it is drawn out into stripes
     if (Math.abs(turned.getX(i)) > 0.9) uv.setXY(i, z / SILL_PAGE.across, down / SILL_PAGE.along);
     else uv.setXY(i, pos.getX(i) / SILL_PAGE.across + 0.5, (turned.getZ(i) > 0.9 ? down : z) / SILL_PAGE.along);
   }

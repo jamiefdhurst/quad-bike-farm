@@ -112,7 +112,7 @@ const BEFORE = {
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
   // barn's own group left out every other mesh, its texture's place too, hashes as main's.
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'a065c0b8' },
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'c35c2b54' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

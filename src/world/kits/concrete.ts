@@ -622,7 +622,7 @@ export function yardBaysTexture(): Texture {
 }
 
 /** What the sill's page covers: the sill's width across the doorway and its depth from the yard's edge (the page's foot) in under the doors, m. */
-export const SILL_PAGE = { across: 4, along: 1.16 };
+export const SILL_PAGE = { across: 4, along: 1.83 };
 
 let sill: MeshStandardMaterial | null = null;
 
@@ -634,7 +634,7 @@ export function sillMaterial(): MeshStandardMaterial {
   if (sill) return sill;
   const page = typeof document !== 'undefined';
   const random = streamFor('concrete sill');
-  const map = page ? canvasTexture(1024, 300, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  const map = page ? canvasTexture(1024, 468, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#87847b';
     ctx.fillRect(0, 0, w, h);
     const daub = (x: number, y: number, rx: number, ry: number, style: string): void => {
@@ -664,7 +664,7 @@ export function sillMaterial(): MeshStandardMaterial {
       }
     }
     for (let i = 0; i < 260; i++) { // mud: most against the doors, some trodden across
-      const y = random() < 0.6 ? random() ** 2 * h * 0.5 : random() * h;
+      const y = random() < 0.6 ? random() ** 2 * h * 0.4 : random() * h;
       daub(random() * w, y, 2 + random() * 12, 1.5 + random() * 5, `rgba(${84 + random() * 24},${68 + random() * 18},${46 + random() * 12},${0.12 + random() * 0.3})`);
     }
     for (let i = 0; i < 46; i++) daub(random() * w, h - random() * 12, 4 + random() * 12, 2 + random() * 6, `rgba(${random() < 0.5 ? '70,66,58' : '196,190,176'},0.5)`); // its lip, chipped
