@@ -7,8 +7,8 @@ import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
-import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.ts';
-import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry } from './villageKit.ts';
+import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
+import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, flowerClump, flowerTub } from './villageKit.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -18,6 +18,7 @@ import type { VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { FixedBox } from './buildContext.ts';
 import { streamFor } from './propStreams.ts';
+import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
 import type { ShopItem, GaragePart } from './villageShop.ts';
 
@@ -149,15 +150,15 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   const win = (x: number, y: number, z: number, face: number, h = 1.2, opts: Partial<Parameters<typeof windowAt>[2]> = {}): void => windowAt(f, m, { x, y, h, w: 0.95, face, wallZ: z, lintel, ...opts });
   const shut = index % 2 === 0 ? M.paintDark : null;
   for (const x of [-2.4, 2.4]) {
-    win(x, 1.55, front, 1, 1.2, { shutters: shut, flowers: index % 3 === 0 });
+    win(x, 1.55, front, 1, 1.2, { shutters: shut, flowers: index % 3 === 0, bed: index });
     win(x, 3.45, front, 1, 1.05, { shutters: shut });
     win(x, 1.55, back, -1);
     win(x, 3.45, back, -1, 1.05);
   }
   win(0, 3.45, front, 1, 1.05, { shutters: shut });
   win(0, 3.45, back, -1, 1.05);
-  doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: index % 2 === 1 }); // a porch stands over the others
-  if (index % 2 === 0) porch(f, m, { x: 0, wallZ: front, face: 1, roofMat: roof });
+  doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: index % 2 === 1, porch: index % 2 === 0 }); // a porch stands over the others
+  if (index % 2 === 0) porch(f, m, { x: 0, wallZ: front, face: 1, rise: 0.34, roofMat: roof }); // under the middle window's cill
   // The side walls: a window each, and an outside tap and a water butt on the one.
   for (const sx of [-1, 1]) {
     const sf = sideFrame(f, b, sx);
@@ -166,8 +167,8 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   }
   // Tubs of flowers by the door.
   for (const sx of [-1, 1]) {
-    f.add(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 10), M.pot, sx * 1.05, 0.16, front + 0.55);
-    for (let k = 0; k < 4; k++) f.add(new THREE.IcosahedronGeometry(0.1, 0), M.blooms[(k + index) % 4], sx * 1.05 + (k - 1.5) * 0.07, 0.4 + (k % 2) * 0.05, front + 0.55 + ((k % 3) - 1) * 0.06);
+    const at = f.world(sx * 1.05, front + 0.55);
+    flowerTub(f, M, { x: sx * 1.05, z: front + 0.55, y: ctx.heights.heightAt(at.x, at.z) - f.y0 + (hollow ? 0 : TERRACE_LIFT), index }); // on the street's terrace, or the lane's grass
   }
   // A hedge down each side and across the back, for a garden, no deeper than the village's wall leaves room for.
   // The back hedge is a touch taller and wider than the sides, so their tops and ends never share a plane (`gardenHedges`, which farmPlacement.js lists).
@@ -410,7 +411,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   // Hanging baskets either side of the door.
   for (const sx of [-1, 1]) {
     f.add(new THREE.SphereGeometry(0.2, 8, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.iron, sx * 1.55, 2.2, front + 0.4);
-    for (let k = 0; k < 6; k++) f.add(new THREE.IcosahedronGeometry(0.09, 0), M.blooms[k % 4], sx * 1.55 + Math.cos(k) * 0.14, 2.3 + (k % 2) * 0.04, front + 0.4 + Math.sin(k) * 0.14);
+    f.add(flowerClump(stream(1511, 'pubBaskets', sx), { r: 0.19, index: 0, size: 0.8 }), M.bedding, sx * 1.55, 2.19, front + 0.4);
     f.box(0.03, 0.03, 0.4, M.iron, sx * 1.55, 2.55, front + 0.2, 0.6);
   }
   hangingSign(ctx, f, pubSignTexture(random, b.name), -7.5, 4.0, front);

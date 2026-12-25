@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 287 pieces.
+59 kit modules, 292 pieces.
 
 ## Kits by thing
 
@@ -184,6 +184,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a cotton grass head (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 8 | 1 | 1 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
+| `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
 | `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 3 |
@@ -208,7 +209,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 28 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 29 |
 
 ### Stone
 
@@ -320,11 +321,15 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `shellAndRoof` | The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes | frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters } |  |  | 25 | 508 | 6 | 3 |
 | `gableGeometry` | A gable end: a triangle standing on y = 0 facing along x, its uvs tiled | width, rise, depth, tile, vOffset |  |  | 1 | 8 | 1 | 1 |
 | `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 33 | 716 | 8 | 2 |
-| `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 26 | 424 | 10 | 2 |
-| `flowerBox` | A window box of flowers: a trough with a row of bright blooms and trailing green | frame, materials, x, y, z, w, face |  |  | 17 | 332 | 6 | 1 |
+| `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel } |  |  | 17 | 280 | 7 | 2 |
+| `flowerBox` | A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front | frame, materials, x, y, z, w, face, index |  |  | 6 | 156 | 3 | 0 |
+| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size } |  |  | 1 | 72 | 1 | 2 |
+| `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, y, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
+| `coirMat` | A coir doormat with a rubber edge, on a door's step | frame, materials, x, z |  |  | 2 | 24 | 2 | 1 |
+| `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z, y |  |  | 6 | 208 | 2 | 1 |
 | `bayWindow` | A three-sided bay window on a stone base under a lead hood | frame, materials, { x, w, depth, h, base, wallZ, face, lit } |  |  | 22 | 264 | 5 | 2 |
-| `doorAt` | A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp } |  |  | 15 | 400 | 7 | 2 |
-| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, wallZ, face, roofMat } |  |  | 12 | 140 | 5 | 2 |
+| `doorAt` | A six-panel front door in its frame with black iron furniture, a stone surround and step, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp, porch } |  |  | 25 | 664 | 7 | 2 |
+| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, rise, wallZ, face, roofMat } |  |  | 12 | 140 | 4 | 2 |
 | `dormer` | A dormer in the front slope: cheeks, a little gabled roof and a window in its face | frame, materials, { x, b, roofInfo, lit, roofMat } |  |  | 34 | 612 | 8 | 2 |
 | `crossGable` | A gabled wing standing out of the front wall with its own pitched roof sunk into the main slope | frame, materials, { x, w, projection, wallZ, wallHeight, ridge, roofMat, mainRidge, roofInfo } |  |  | 33 | 600 | 6 | 1 |
 
@@ -336,7 +341,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 41 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 46 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 47 |
 
 ### Village textures
 

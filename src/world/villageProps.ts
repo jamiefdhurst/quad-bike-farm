@@ -5,13 +5,13 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH } from './village.ts';
+import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, villageSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
-import { buildFarm } from './villageFarm.ts';
+import { buildFarm, apronTop } from './villageFarm.ts';
 import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
 import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
 import { worldBox } from './outbuildingProps.ts';
@@ -62,7 +62,8 @@ export function mergeInto(root: THREE.Object3D): void {
   });
   for (const o of meshes) {
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld));
-    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    const kept = ['position', 'normal', 'uv', ...(o.material instanceof THREE.Material && o.material.vertexColors ? ['color'] : [])]; // the bedding's shade (#1511)
+    for (const name of Object.keys(geo.attributes)) if (!kept.includes(name)) geo.deleteAttribute(name);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
     const geos = byMaterial.get(o.material) ?? [];
     if (!byMaterial.has(o.material)) byMaterial.set(o.material, geos);
@@ -523,11 +524,11 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     const gapZ = Math.abs(edge - front);
     if (gapZ < 0.4) continue;
     const reach = Math.min(gapZ, TERRACE[b.kind]);
-    groundPatch(ctx, b.outer.minX - 0.3, front - face * 0.1, b.outer.maxX + 0.3, front + face * reach, 0.09, M.paving);
+    groundPatch(ctx, b.outer.minX - 0.3, front - face * 0.1, b.outer.maxX + 0.3, front + face * reach, TERRACE_LIFT, M.paving);
     if (gapZ > reach + 0.2) {
       const door = 'door' in b ? b.door : undefined;
       const px = (typeof door === 'object' ? door.x : undefined) ?? b.x; // a cottage's door is its paint, with no place
-      groundPatch(ctx, px - 0.8, front + face * (reach - 0.1), px + 0.8, edge, 0.09, M.paving);
+      groundPatch(ctx, px - 0.8, front + face * (reach - 0.1), px + 0.8, edge, TERRACE_LIFT, M.paving);
     }
   }
 
@@ -535,7 +536,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // The street's cottages and the lane's houses: the plain pair of storeys, or one of the other designs (#543).
   [...S.buildings.filter((b) => b.kind === 'cottage'), ...S.laneBuildings.filter((b) => b.kind !== 'barn')].forEach((b, i) => {
     const c = 'approach' in b && b.approach ? actx : ctx;
-    return b.design !== undefined && HOUSE_DESIGNS.includes(b.design) ? buildHouse(c, b, i) : buildCottage(c, b, i);
+    const yard = S.v.approach?.farm;
+    return b.design !== undefined && HOUSE_DESIGNS.includes(b.design) ? buildHouse(c, b, i, yard && b.kind === 'farmhouse' ? apronTop(heights, yard) : undefined) : buildCottage(c, b, i);
   });
   buildFarm(actx);
   buildPub(ctx, S.pub);

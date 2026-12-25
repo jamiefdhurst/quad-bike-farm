@@ -11,10 +11,7 @@ import { isSource } from '../tools/sourceFiles.mjs';
 const KIT = 'src/world/kits/nature.ts';
 
 const NOT_STONES = [
-  { file: 'src/world/villageKit.ts', count: 2, why: "a window box's flower heads and leaves" },
-  { file: 'src/world/villageBuildings.ts', count: 4, why: "blooms and a climber's leaves on the village's buildings" },
-  { file: 'src/world/villageFurniture.ts', count: 2, why: "a planter's leaves and blooms" },
-  { file: 'src/world/villageHouses.ts', count: 1, why: "a house's window-box blooms" },
+  { file: 'src/world/villageBuildings.ts', count: 2, why: "a climber's leaves on the pub and sweets on the shop's counter" },
   { file: 'src/world/villageProps.ts', count: 1, why: "a village tree's crown" },
   { file: 'src/world/props.ts', count: 1, why: "the far trees' crowns" },
   { file: 'src/world/landmarkProps.ts', count: 1, why: "a tree's clumps of leaves (`foliage`)" },

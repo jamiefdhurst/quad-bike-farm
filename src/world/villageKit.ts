@@ -8,6 +8,9 @@ import { worldBox } from './outbuildingProps.ts';
 import type { FixedBox } from './buildContext.ts';
 import { crossGableBox } from './villagePlaces.ts';
 import { makeVillageMaterials, type VillageMaterials } from './villageMaterials.ts';
+import { stream } from '../core/random.ts';
+import type { Random } from '../core/saveData.ts';
+import { BEDDING_CARD, BEDDING_INSET, BEDDING_PAGE, type BeddingKind } from './kits/nature.ts';
 import { sampleRandom, sampleMesh, type Kit } from './kits/catalogue.ts';
 
 /**
@@ -109,7 +112,8 @@ export function shellAndRoof(
   const pitch = Math.atan2(drop, over);
   const len = halfX * 2 + verge * 2;
   for (const side of [-1, 1]) {
-    const slab = f.box(len, thick, slope, m.roof, 0, R + thick / 2 - drop / 2, (side * over) / 2, 1);
+    // The two slopes cross at the ridge, so the front one runs 6 mm further out at each end: with their ends in one plane they flickered (#1511).
+    const slab = f.box(len + (side > 0 ? 0.012 : 0), thick, slope, m.roof, 0, R + thick / 2 - drop / 2, (side * over) / 2, 1);
     slab.rotation.x = side * pitch;
     // The fascia along the eave's edge and the gutter on it.
     const lowY = R + thick / 2 - drop - 0.02;
@@ -122,15 +126,16 @@ export function shellAndRoof(
     // A soffit closing the underside of the overhang: flat at the fascia's lower edge, from the wall out to it (never above the roof's slope).
     f.box(len - 0.1, 0.03, eave + 0.05, m.fascia, 0, lowY - 0.135, side * (halfZ + (eave + 0.05) / 2 - 0.05), 0.6);
   }
-  // The barge boards climbing each gable edge, and the ridge tiles.
+  // The barge boards climbing each gable edge, and the ridge tiles, their ends clear of the boards'.
   const bargeLen = Math.hypot(over, drop) + 0.05;
   for (const side of [-1, 1]) {
     for (const zs of [-1, 1]) {
-      const bd = f.box(0.035, 0.2, bargeLen, m.fascia, side * (halfX + verge), R - drop / 2 - 0.02, (zs * over) / 2, 0.6);
+      // The front board stands 6 mm proud of the back one where they cross under the ridge, for the same reason (#1511).
+      const bd = f.box(0.035, 0.2, bargeLen, m.fascia, side * (halfX + verge + (zs > 0 ? 0.006 : 0)), R - drop / 2 - 0.02, (zs * over) / 2, 0.6);
       bd.rotation.x = zs * pitch;
     }
   }
-  const ridgeCap = f.box(len, 0.16, 0.16, m.ridgeCap ?? m.roof, 0, R + thick + 0.02, 0, 0.6);
+  const ridgeCap = f.box(len + 0.07, 0.16, 0.16, m.ridgeCap ?? m.roof, 0, R + thick + 0.02, 0, 0.6);
   ridgeCap.rotation.x = Math.PI / 4;
   // Downpipes at the front corners and the back: a swan neck from the gutter in to the wall, then straight down into the ground.
   if (gutters) {
@@ -177,12 +182,12 @@ export function chimney(
 /**
  * A window in the wall facing `face` (+1 front, -1 back) at local x, with its centre `y` up. Sashes behind a painted frame with a middle bar, a
  * projecting stone cill on two corbels, and a lintel (a stone slab, or a soldier course of brick over it). `lit` windows glow after dark.
- * `shutters` hangs a pair either side; `box` puts a flower box on the cill.
+ * `shutters` hangs a pair either side; `flowers` hangs a flower box under the cill, its planting starting at `bed`.
  */
 export function windowAt(
   f: Frame, m: KitMaterials,
-  { x, y, w = 1, h = 1.2, face = 1, lit = true, shutters = null, flowers = false, wallZ, lintel = 'stone' }: {
-    x: number, y: number, w?: number, h?: number, face?: number, lit?: boolean, shutters?: THREE.Material | null, flowers?: boolean, wallZ: number, lintel?: string,
+  { x, y, w = 1, h = 1.2, face = 1, lit = true, shutters = null, flowers = false, bed: first = 0, wallZ, lintel = 'stone' }: {
+    x: number, y: number, w?: number, h?: number, face?: number, lit?: boolean, shutters?: THREE.Material | null, flowers?: boolean, bed?: number, wallZ: number, lintel?: string,
   },
 ): void {
   const z = wallZ;
@@ -197,7 +202,8 @@ export function windowAt(
   glass.userData.window = true;
   f.box(w, 0.045, 0.08, m.paint, x, y, z + out, 0.6); // the meeting rail across the middle
   // The cill: a slab sticking out 0.12 m, longer than the frame, on a pair of small corbels.
-  f.box(w + 0.34, 0.07, 0.2, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.1, 1);
+  const cill = f.box(w + 0.34, 0.07, 0.2, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.1, 1);
+  cill.userData.cill = true;
   for (const sx of [-1, 1]) f.box(0.07, 0.1, 0.12, m.stone, x + sx * (w / 2 + 0.04), y - h / 2 - bar - 0.1, z + s * 0.06, 1);
   // The lintel.
   if (lintel === 'brick') {
@@ -213,20 +219,168 @@ export function windowAt(
       for (let k = -2; k <= 2; k++) f.box(w / 2 - 0.05, 0.02, 0.045, m.paintDark, x + sx * (w / 2 + w / 4 + bar + 0.02), y + k * (h / 5.4), z + out + s * 0.005, 0.6); // louvres
     }
   }
-  if (flowers) flowerBox(f, m, x, y - h / 2 - bar - 0.22, z + s * 0.22, w + 0.1, s);
+  if (flowers) flowerBox(f, m, x, y - h / 2 - bar - 0.22, z + s * 0.22, w + 0.1, s, first);
 }
 
-/** A window box of flowers: a trough on the wall under a cill with a row of bright blobs and trailing green. */
-export function flowerBox(f: Frame, m: Pick<KitMaterials, 'timber' | 'blooms' | 'leaf'>, x: number, y: number, z: number, w: number, s = 1): void {
-  f.box(w, 0.2, 0.2, m.timber, x, y, z, 0.6);
-  const n = Math.max(3, Math.round(w / 0.16));
-  for (let i = 0; i < n; i++) {
-    const px = x - w / 2 + 0.1 + (i * (w - 0.2)) / (n - 1);
-    const colour = m.blooms[i % m.blooms.length];
-    const o = f.add(new THREE.IcosahedronGeometry(0.075 + (i % 3) * 0.012, 0), colour, px, y + 0.17 + (i % 2) * 0.03, z);
-    o.scale.y = 0.85;
-    f.add(new THREE.IcosahedronGeometry(0.06, 0), m.leaf, px + 0.04, y + 0.03, z + s * 0.1);
+/** The bedding a house plants, its first the tallest: each house starts a kind further on, so no two neighbours' flowers are the same. */
+const BEDS: readonly BeddingKind[] = ['geranium', 'marigold', 'petunia', 'daisy'];
+const bed = (i: number): BeddingKind => BEDS[((i % BEDS.length) + BEDS.length) % BEDS.length] ?? 'geranium';
+
+/** A planting's vertices as they build up, all on the bedding page (kits/nature.ts), so a pot, its soil and its flowers are one mesh. */
+class Planting {
+  private readonly pos: number[] = [];
+  private readonly uv: number[] = [];
+  private readonly normal: number[] = [];
+  private readonly shade: number[] = [];
+
+  /** A four-sided piece, its corners going round from the foot's left: each [x, y, z, u, v], with a normal for each. */
+  quad(c: ReadonlyArray<readonly [number, number, number, number, number]>, normals: readonly THREE.Vector3[], shade: number): void {
+    for (const i of [0, 1, 2, 0, 2, 3]) {
+      const v = c[i];
+      const n = normals[i];
+      if (!v || !n) continue;
+      this.pos.push(v[0], v[1], v[2]);
+      this.uv.push(v[3], v[4]);
+      this.normal.push(n.x, n.y, n.z);
+      this.shade.push(shade, shade, shade);
+    }
   }
+
+  geometry(): THREE.BufferGeometry {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.normal, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.shade, 3));
+    return g;
+  }
+
+  /**
+   * A sprig of `kind` on a card standing at (x, y, z), its width along `face` (radians round), its head leaning out along `out` by `lean` and `size` of
+   * the height it is painted. One that trails goes out over a rim `lip` above its foot and hangs instead. Lit as part of the clump, up and out, not as a flat card.
+   */
+  sprig(random: Random, kind: BeddingKind, x: number, y: number, z: number, face: number, out: number, lean: number, size: number, lip = 0.015): void {
+    const [c0, c1] = BEDDING_PAGE[kind];
+    const us = random() < 0.5 ? [c0 + BEDDING_INSET, c1 - BEDDING_INSET] as const : [c1 - BEDDING_INSET, c0 + BEDDING_INSET] as const;
+    const half = (BEDDING_CARD.w * size) / 2;
+    const tall = BEDDING_CARD.h * size;
+    const sx = Math.cos(face) * half;
+    const sz = Math.sin(face) * half;
+    const ox = Math.cos(out);
+    const oz = Math.sin(out);
+    // How far out and up its foot, middle and head are.
+    const path: ReadonlyArray<readonly [number, number, number]> = kind === 'trail'
+      ? [[-0.02, 0, 0], [0.05, lip + 0.015, 0.2], [0.085 + lean * 0.04, lip - tall * 0.78, 0.98]]
+      : [[0, 0, 0], [Math.sin(lean * 0.6) * tall * 0.5, Math.cos(lean * 0.6) * tall * 0.5, 0.49], [Math.sin(lean * 0.6) * tall * 0.5 + Math.sin(lean * 1.4) * tall * 0.5, (Math.cos(lean * 0.6) + Math.cos(lean * 1.4)) * tall * 0.5, 0.98]];
+    const shade = 0.84 + random() * 0.16;
+    const foot = new THREE.Vector3(ox * 0.6, 1, oz * 0.6).normalize();
+    const head = kind === 'trail' ? new THREE.Vector3(ox, 0.7, oz).normalize() : foot;
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [r0, y0, v0] = path[i] ?? [0, 0, 0];
+      const [r1, y1, v1] = path[i + 1] ?? [0, 0, 0];
+      const [ax, az, bx, bz] = [x + ox * r0, z + oz * r0, x + ox * r1, z + oz * r1];
+      this.quad([[ax - sx, y + y0, az - sz, us[0], v0], [ax + sx, y + y0, az + sz, us[1], v0], [bx + sx, y + y1, bz + sz, us[1], v1], [bx - sx, y + y1, bz - sz, us[0], v1]], [i ? head : foot, i ? head : foot, head, head], shade);
+    }
+  }
+
+  /** A pot turned round the y axis through `rings` ([radius, height] from its foot, outside, over the lip and in), with soil across it at the last. */
+  pot(column: 'clay' | 'staves', rings: ReadonlyArray<readonly [number, number]>, top: number, sides = 12): void {
+    const [c0, c1] = BEDDING_PAGE[column];
+    const [s0, s1] = BEDDING_PAGE.soil;
+    const at = (i: number): number => (i / sides) * Math.PI * 2;
+    const across = (i: number): number => { const t = (i / sides) * 4 % 2; return c0 + BEDDING_INSET + (c1 - c0 - BEDDING_INSET * 2) * (t > 1 ? 2 - t : t); }; // there and back, so it meets itself
+    for (let i = 0; i < sides; i++) {
+      const [a, b] = [at(i), at(i + 1)];
+      for (let k = 0; k + 1 < rings.length; k++) {
+        const [r0, y0] = rings[k] ?? [0, 0];
+        const [r1, y1] = rings[k + 1] ?? [0, 0];
+        const n = (t: number): THREE.Vector3 => new THREE.Vector3(Math.cos(t) * (y1 - y0), r0 - r1, Math.sin(t) * (y1 - y0)).normalize(); // round, not flat between its sides
+        const v = (y: number): number => 0.02 + 0.96 * Math.min(1, y / top);
+        this.quad([[Math.cos(b) * r0, y0, Math.sin(b) * r0, across(i + 1), v(y0)], [Math.cos(a) * r0, y0, Math.sin(a) * r0, across(i), v(y0)],
+          [Math.cos(a) * r1, y1, Math.sin(a) * r1, across(i), v(y1)], [Math.cos(b) * r1, y1, Math.sin(b) * r1, across(i + 1), v(y1)]], [n(b), n(a), n(a), n(b)], 1);
+      }
+      const [r, y] = rings.at(-1) ?? [0, 0];
+      const up = new THREE.Vector3(0, 1, 0);
+      const u = (s0 + s1) / 2;
+      const half = (s1 - s0) * 0.35;
+      this.quad([[0, y, 0, u, 0.5], [Math.cos(b) * r, y, Math.sin(b) * r, u + half * Math.cos(b), 0.5 + 0.4 * Math.sin(b)], [Math.cos(a) * r, y, Math.sin(a) * r, u + half * Math.cos(a), 0.5 + 0.4 * Math.sin(a)], [0, y, 0, u, 0.5]], [up, up, up, up], 1);
+    }
+  }
+
+  /** A clump in a round pot of radius `r` or, with `along`, a trough that long and 2 `r` deep facing +z, its soil at `y`: tall in the middle, shorter round it, trailing over the edge. A trough `under` a cill is planted in front of it. */
+  clump(random: Random, { r, along = 0, y = 0, index = 0, size = 1, lip = 0.015, under = false }: { r: number, along?: number, y?: number, index?: number, size?: number, lip?: number, under?: boolean }): void {
+    const TAU = Math.PI * 2;
+    if (along) {
+      const n = Math.max(2, Math.round(along / 0.14));
+      const [back, fore, sway] = under ? [0.35, 0.65, 0.3] : [-0.35, 0.35, 0.9]; // where its two rows stand, and how far round a sprig turns
+      const end = along / 2 - 0.09; // so no sprig hangs past the trough's ends
+      const at = (i: number, of: number): number => Math.max(-end, Math.min(end, -along / 2 + ((i + 0.5) / of) * along + (random() - 0.5) * 0.04));
+      for (let i = 0; i < n; i++) this.sprig(random, bed(index + i * 2 + Math.round(random() * 0.8)), at(i, n), y - 0.01, r * back, (random() - 0.5) * sway, Math.PI / 2, 0.05 + random() * 0.15, size * (0.78 + random() * 0.2));
+      for (let i = 0; i < n; i++) this.sprig(random, bed(index + 1 + Math.floor(random() * 3)), at(i + 0.5, n + 1), y - 0.01, r * fore, (random() - 0.5) * sway, Math.PI / 2, 0.35 + random() * 0.3, size * (0.55 + random() * 0.22));
+      const t = Math.max(2, Math.round(along / 0.2));
+      for (let i = 0; i < t; i++) this.sprig(random, 'trail', Math.max(0.05 - end, Math.min(end - 0.05, at(i, t))), y + 0.005, r * 0.75, (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
+      return;
+    }
+    const turn = random() * TAU;
+    for (let i = 0; i < 4; i++) this.sprig(random, bed(index), Math.cos(turn + i * 1.6) * r * 0.25, y - 0.01, Math.sin(turn + i * 1.6) * r * 0.25, turn + (i / 4) * Math.PI, turn + i * 1.6, 0.06 + random() * 0.16, size * (0.88 + random() * 0.2));
+    for (let i = 0; i < 8; i++) {
+      const a = turn + ((i + random() * 0.4) / 8) * TAU;
+      this.sprig(random, bed(index + 1 + (i % 2) * 2 - (i % 4 === 3 ? 1 : 0)), Math.cos(a) * r * 0.62, y - 0.01, Math.sin(a) * r * 0.62, a + Math.PI / 2 + (random() - 0.5) * 0.7, a, 0.4 + random() * 0.45, size * (0.6 + random() * 0.22));
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = turn + ((i + random() * 0.5) / 6) * TAU;
+      this.sprig(random, 'trail', Math.cos(a) * r * 0.86, y + 0.01, Math.sin(a) * r * 0.86, a + Math.PI / 2, a, random(), size * (0.42 + random() * 0.38), lip);
+    }
+  }
+}
+
+/**
+ * A clump of summer bedding for the material `m.bedding`, its soil at y = 0: whole painted sprigs on cards, the tallest in the middle, others of other kinds
+ * leaning out round them and lobelia trailing over the edge. For a round pot of radius `r`, or with `along` a trough that long facing +z, `under` a cill if its plants must keep in front of one.
+ */
+export function flowerClump(random: Random, o: { r: number, along?: number, index?: number, size?: number, under?: boolean }): THREE.BufferGeometry {
+  const p = new Planting();
+  p.clump(random, o);
+  return p.geometry();
+}
+
+/** The numbers one planting is grown from, by its house and its place on it (to the centimetre), so nothing dealt from the village's own moves. */
+const flowersAt = (index: number, ...at: number[]): Random => stream(1511, 'villageFlowers', index, ...at.map((v) => Math.round(v * 100)));
+
+/** What a tub is: its rings from the foot round its lip to its soil ([radius, height]), and how big its planting grows. */
+const TUBS = {
+  terracotta: { column: 'clay', top: 0.33, size: 1, rings: [[0.135, 0], [0.186, 0.25], [0.208, 0.252], [0.214, 0.325], [0.205, 0.33], [0.186, 0.325], [0.182, 0.285]] },
+  small: { column: 'clay', top: 0.22, size: 0.66, rings: [[0.085, 0], [0.12, 0.165], [0.136, 0.167], [0.14, 0.215], [0.133, 0.22], [0.12, 0.215], [0.118, 0.185]] },
+  barrel: { column: 'staves', top: 0.38, size: 1.15, rings: [[0.225, 0], [0.262, 0.19], [0.28, 0.375], [0.274, 0.38], [0.252, 0.375], [0.248, 0.33]] },
+} as const;
+
+/** A tub or pot of flowers standing at local (x, z) on ground `y` over the floor: a terracotta pot, a small one or a half barrel, all one mesh. `index` starts its planting. */
+export function flowerTub(f: Frame, m: Pick<KitMaterials, 'bedding'>, { x, z, y: ground = 0, kind = 'terracotta', index = 0 }: { x: number, z: number, y?: number, kind?: keyof typeof TUBS, index?: number }): THREE.Mesh {
+  const { column, top, size, rings } = TUBS[kind];
+  const [r, y] = rings[rings.length - 1] ?? [0.18, 0.28];
+  const p = new Planting();
+  p.pot(column, rings, top);
+  p.clump(flowersAt(index, x), { r, y, index, size, lip: top - y });
+  const o = f.add(p.geometry(), m.bedding, x, ground - 0.005, z);
+  o.userData.tub = kind;
+  return o;
+}
+
+/** Turns a level timber's grain to run along it: the texture's runs up. */
+function grainAlong(timber: THREE.Mesh): void {
+  const uv = timber.geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+}
+
+/** A window box of flowers: a timber trough on two iron brackets under a cill, planted thick and trailing over its front. */
+export function flowerBox(f: Frame, m: Pick<KitMaterials, 'timber' | 'iron' | 'bedding'>, x: number, y: number, z: number, w: number, s = 1, index = 0): void {
+  grainAlong(f.box(w, 0.2, 0.2, m.timber, x, y, z, 0.6));
+  for (const sx of [-1, 1]) {
+    f.box(0.025, 0.02, 0.35, m.iron, x + sx * w * 0.36, y - 0.105, z - s * 0.08, 0.6); // a bracket under it, back to the wall and up its front
+    f.box(0.02, 0.05, 0.01, m.iron, x + sx * w * 0.36, y - 0.09, z + s * 0.103, 0.6);
+  }
+  const o = f.add(flowerClump(flowersAt(index, x, y), { r: 0.1, along: w, index, size: 0.8, under: true }), m.bedding, x, y + 0.085, z, s > 0 ? 0 : Math.PI);
+  o.userData.windowBox = true;
 }
 
 /** A flat slab in the plan of a bay: `w` wide at the wall, `front` wide `depth` out, grown `grow` all round, `thick` tall, its foot at y = 0. */
@@ -289,54 +443,109 @@ export function bayWindow(
   slab(bayPlan(w, front, depth, 0.2, 0.06), roofMat ?? m.lead, base + h + 0.17);
 }
 
+/** How high a front door's step stands and where its furniture is on it, in metres over the ground: the letterbox is 0.9 m up the door itself, on its middle rail, and 0.96 over the street's paving. */
+const DOOR = { step: 0.15, letterbox: 1.05, knob: 1.1, keyhole: 1.0, knocker: 1.59 } as const;
+
+/** A door's black iron, all one set, on the face at `z` of a door `w` wide: a letterbox on the middle rail, a knob on its rose over a keyhole on the lock side, and a ring knocker. */
+function doorFurniture(f: Frame, iron: THREE.Material, x: number, w: number, z: number, s: number): void {
+  const named = (o: THREE.Mesh, furniture: string): THREE.Mesh => { o.userData.furniture = furniture; return o; };
+  const disc = (r: number, d: number, dx: number, y: number, out: number, sides = 10): THREE.Mesh => {
+    const o = f.add(new THREE.CylinderGeometry(r, r, d, sides), iron, x + dx, y, z + s * out);
+    o.rotation.x = Math.PI / 2;
+    return o;
+  };
+  named(f.box(0.27, 0.08, 0.016, iron, x, DOOR.letterbox, z + s * 0.004, 0.6), 'letterbox');
+  f.box(0.2, 0.044, 0.012, iron, x, DOOR.letterbox - 0.002, z + s * 0.014, 0.6).rotation.x = s * 0.1; // the flap, hung a little open at its foot
+  const lock = s * (w / 2 - 0.066); // the middle of the lock stile, on the right as you face it whichever way the wall faces
+  disc(0.03, 0.014, lock, DOOR.knob, 0.004);
+  disc(0.011, 0.05, lock, DOOR.knob, 0.03, 6);
+  const knob = named(f.add(new THREE.SphereGeometry(0.03, 10, 7), iron, x + lock, DOOR.knob, z + s * 0.058), 'knob');
+  knob.scale.z = 0.72;
+  disc(0.015, 0.012, lock, DOOR.keyhole, 0.003, 8);
+  disc(0.027, 0.02, 0, DOOR.knocker + 0.052, 0.006);
+  const ring = named(f.add(new THREE.TorusGeometry(0.046, 0.0085, 5, 14), iron, x, DOOR.knocker, z + s * 0.022), 'knocker');
+  ring.rotation.x = s * -0.14; // hung from its rose, its foot resting on the stud
+  disc(0.013, 0.02, 0, DOOR.knocker - 0.05, 0.004, 8);
+}
+
 /**
- * A front door in the wall facing `face` at local x: a painted door with panels and brass, a frame, an optional glazed transom over it (three bars
- * of dark glass, lit after dark), a lintel, a step and a number.
+ * A front door in the wall facing `face` at local x: a painted six-panel door set back in a timber frame, its iron, an optional glazed transom over it (three
+ * bars of dark glass, lit after dark), a stone surround (a jamb each side and a lintel across them), a step and a number. Under a `porch` the lintel is lower
+ * and shorter, so it stays under the porch's roof where that meets the wall (it stood out through it, #1511).
  */
 export function doorAt(
   f: Frame, m: KitMaterials,
-  { x, w = 0.95, h = 2.05, face = 1, wallZ, colour, number = null, doorMat = null, fanlight = false, lamp = true }: {
+  { x, w = 0.95, h = 2.05, face = 1, wallZ, colour, number = null, doorMat = null, fanlight = false, lamp = true, porch: under = false }: {
     x: number, w?: number, h?: number, face?: number, wallZ: number, colour?: string | object, number?: string | number | null, doorMat?: THREE.Material | null, fanlight?: boolean, lamp?: boolean,
+    porch?: boolean,
   },
 ): void {
   const s = face;
-  const fanH = fanlight ? 0.3 : 0;
-  const top = h + 0.2 + fanH; // the top of the frame
-  f.box(w + 0.3, top, 0.1, m.paint, x, top / 2, wallZ + s * 0.04, 0.6); // the frame
-  const door = f.add(worldBox(w, h, 0.06, w, h), doorMat ?? m.doors[String(colour)], x, h / 2, wallZ + s * 0.08);
+  const bar = 0.09;
+  const glass = fanlight ? 0.15 : 0;
+  const top = h + (fanlight ? 0.04 + glass : 0) + 0.06; // the top of the frame
+  for (const sx of [-1, 1]) f.box(bar, top, 0.14, m.paint, x + sx * (w / 2 + bar / 2 - 0.006), top / 2, wallZ + s * 0.05, 0.6);
+  f.box(w + 0.02, 0.066, 0.12, m.paint, x, top - 0.034, wallZ + s * 0.05, 0.6); // the frame's head, let in between its sides
+  const foot = DOOR.step - 0.01;
+  const door = f.add(worldBox(w, h - foot, 0.06, w, h - foot), doorMat ?? m.doors[String(colour)], x, (h + foot) / 2, wallZ + s * 0.045);
   door.userData.door = true;
-  f.add(new THREE.SphereGeometry(0.035, 8, 6), m.brass, x + w / 2 - 0.13, 1.0, wallZ + s * 0.14); // the knob
-  f.add(new THREE.BoxGeometry(0.1, 0.03, 0.02), m.brass, x, 1.46, wallZ + s * 0.115); // the knocker's plate
-  f.add(new THREE.TorusGeometry(0.04, 0.008, 6, 12), m.brass, x, 1.4, wallZ + s * 0.125); // and its ring
+  doorFurniture(f, m.iron, x, w, wallZ + s * 0.075, s);
   if (fanlight) {
-    f.box(w, 0.3, 0.04, m.fanGlass, x, h + 0.06 + 0.15, wallZ + s * 0.075, 0.6);
-    for (const k of [-1, 0, 1]) f.box(0.03, 0.3, 0.05, m.paint, x + (k * w) / 4, h + 0.21, wallZ + s * 0.08, 0.6);
-    f.box(w, 0.05, 0.05, m.paint, x, h + 0.035, wallZ + s * 0.08, 0.6); // the transom rail over the door
+    f.box(w, glass + 0.04, 0.04, m.fanGlass, x, h + 0.04 + glass / 2, wallZ + s * 0.05, 0.6);
+    for (const k of [-1, 0, 1]) f.box(0.03, glass + 0.02, 0.05, m.paint, x + (k * w) / 4, h + 0.04 + glass / 2, wallZ + s * 0.07, 0.6);
+    f.box(w, 0.05, 0.11, m.paint, x, h + 0.02, wallZ + s * 0.05, 0.6); // the transom rail over the door
   }
-  f.box(w + 0.7, 0.16, 0.14, m.stone, x, top + 0.07, wallZ + s * 0.07, 1); // the lintel
-  f.box(w + 0.5, 0.15, 0.55, m.stone, x, 0.075, wallZ + s * 0.3, 1); // the step
+  const stone = 0.2;
+  const outer = w / 2 + bar + stone - 0.02;
+  for (const sx of [-1, 1]) f.box(stone, top + 0.02, 0.17, m.dressed, x + sx * (outer - stone / 2), top / 2, wallZ + s * 0.06, 1); // the surround's jambs, against the frame
+  if (under) f.box((w / 2 + 0.17) * 2, 0.1, 0.2, m.dressed, x, top + 0.045, wallZ + s * 0.06, 1); // its lintel
+  else f.box(outer * 2 + 0.1, 0.18, 0.2, m.dressed, x, top + 0.085, wallZ + s * 0.06, 1);
+  f.box(w + 0.5, DOOR.step + 0.2, 0.55, m.dressed, x, DOOR.step / 2 - 0.1, wallZ + s * 0.3, 1); // the step, sunk so no gap shows under it
   if (number != null) {
     const plate = f.box(0.14, 0.12, 0.02, m.paint, x + w / 2 + 0.38, 1.7, wallZ + s * 0.025, 0.6);
     plate.userData.plate = number;
   }
-  if (lamp) f.add(new THREE.CylinderGeometry(0.06, 0.07, 0.2, 8), m.lampGlow, x - w / 2 - 0.45, 2.05, wallZ + s * 0.09);
+  if (lamp) f.add(new THREE.CylinderGeometry(0.06, 0.07, 0.2, 8), m.lampGlow, x - w / 2 - 0.45, 2.05, wallZ + s * 0.05);
 }
 
-/** A gabled porch over a door: two posts on stone bases, a beam, side beams to the wall and a tiled roof that meets the wall. */
+/** A coir doormat with a dark rubber edge, lying on a door's step at local (x, z). Nothing solid: you walk over it. */
+export function coirMat(f: Frame, m: Pick<KitMaterials, 'iron' | 'thatch'>, x: number, z: number): void {
+  const o = f.box(0.66, 0.02, 0.4, m.iron, x, DOOR.step + 0.004, z, 0.6);
+  o.rotation.y = 0.03; // never quite straight
+  const pile = f.box(0.6, 0.03, 0.34, m.thatch, x, DOOR.step + 0.012, z, 0.35);
+  pile.rotation.y = 0.03;
+  o.userData.doormat = true;
+}
+
+/** A boot scraper at local (x, z) on ground `y` over the floor: an iron blade between two uprights with ball tops, let into a block of stone. Nothing solid, as the tubs aren't. */
+export function bootScraper(f: Frame, m: Pick<KitMaterials, 'iron' | 'dressed'>, x: number, z: number, y = 0): void {
+  f.box(0.38, 0.3, 0.17, m.dressed, x, y - 0.1, z, 1); // 5 cm of it out of the ground
+  for (const sx of [-1, 1]) {
+    f.box(0.024, 0.2, 0.024, m.iron, x + sx * 0.13, y + 0.14, z, 0.6);
+    f.add(new THREE.SphereGeometry(0.021, 8, 6), m.iron, x + sx * 0.13, y + 0.25, z);
+  }
+  const blade = f.box(0.25, 0.05, 0.008, m.iron, x, y + 0.165, z, 0.6);
+  blade.userData.bootScraper = true;
+}
+
+/**
+ * A gabled porch over a door: two posts on stone bases, a beam, side beams to the wall and a tiled roof that meets the wall. `rise` is its roof's, lower where a
+ * window's cill comes down close over it.
+ */
 export function porch(
   f: Frame, m: KitMaterials,
-  { x, w = 1.7, depth = 1.3, height = 2.35, wallZ, face = 1, roofMat }: { x: number, w?: number, depth?: number, height?: number, wallZ: number, face?: number, roofMat?: THREE.Material },
+  { x, w = 1.7, depth = 1.3, height = 2.35, rise = 0.55, wallZ, face = 1, roofMat }: { x: number, w?: number, depth?: number, height?: number, rise?: number, wallZ: number, face?: number, roofMat?: THREE.Material },
 ): void {
   const s = face;
   const zOuter = wallZ + s * depth;
   for (const sx of [-1, 1]) {
-    f.box(0.3, 0.2, 0.3, m.stone, x + sx * w / 2, 0.1, zOuter, 1);
+    f.box(0.3, 0.55, 0.3, m.stone, x + sx * w / 2, -0.075, zOuter, 1); // its base, sunk so it stands on ground lower than the floor
     f.box(0.13, height - 0.2, 0.13, m.timber, x + sx * w / 2, 0.2 + (height - 0.2) / 2, zOuter, 0.6);
-    f.box(0.1, 0.18, depth, m.timber, x + sx * w / 2, height - 0.09, wallZ + s * depth / 2, 0.6);
+    grainAlong(f.box(0.1, 0.18, depth, m.timber, x + sx * w / 2, height - 0.075, wallZ + s * depth / 2, 0.6));
   }
-  f.box(w + 0.3, 0.18, 0.12, m.timber, x, height - 0.09, zOuter, 0.6);
+  // The front beam stands 2 cm proud of the posts and 1.5 cm lower than the side beams: 5 mm and level, they flickered against each other from the yard (#1511).
+  grainAlong(f.box(w + 0.3, 0.18, 0.17, m.timber, x, height - 0.09, zOuter, 0.6));
   // The roof: two slopes to a ridge running out from the wall.
-  const rise = 0.55;
   const half = w / 2 + 0.25;
   const slopeLen = Math.hypot(half, rise);
   const ang = Math.atan2(rise, half);
@@ -348,7 +557,7 @@ export function porch(
   }
   // The gable end in the wall's material above the beam, as a thin triangle facing out (gableGeometry faces along x, so it is turned to face z).
   f.add(gableGeometry(w + 0.5, rise, 0.1, 1.5), m.wall, x, height, zOuter + s * 0.1, Math.PI / 2);
-  f.box(0.04, 0.2, depth + 0.36, m.fascia, x, height + rise + 0.04, wallZ + s * (depth / 2 + 0.13), 0.6); // the ridge board, a little past both slopes
+  f.box(0.16, 0.05, depth + 0.35, roofMat, x, height + rise + 0.05, wallZ + s * (depth / 2 + 0.12), 1); // its ridge, a cap of the roof's own, a little past both slopes
 }
 
 /**
@@ -464,15 +673,31 @@ export const KIT: Kit = {
     },
     {
       name: 'windowAt', about: 'A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked',
-      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel }',
+      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel }',
       sample: () => sampleHouse((f, m, b) => {
         f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
         windowAt(f, m, { x: 0, y: 2.6, wallZ: b.halfZ, flowers: true });
       }),
     },
     {
-      name: 'flowerBox', about: 'A window box of flowers: a trough with a row of bright blooms and trailing green', takes: 'frame, materials, x, y, z, w, face',
+      name: 'flowerBox', about: 'A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front', takes: 'frame, materials, x, y, z, w, face, index',
       sample: () => sampleHouse((f, m) => { flowerBox(f, m, 0, 0.5, 0, 1.2); }),
+    },
+    {
+      name: 'flowerClump', about: 'A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material', takes: 'random, { r, along, index, size }',
+      sample: () => sampleHouse((f, m) => { f.add(flowerClump(sampleRandom(), { r: 0.18 }), m.bedding, 0, 0.3, 0); }),
+    },
+    {
+      name: 'flowerTub', about: 'A tub or pot of flowers, its pot, soil and planting one mesh', takes: 'frame, materials, { x, z, y, kind, index }', kinds: ['terracotta', 'small', 'barrel'],
+      sample: (kind) => sampleHouse((f, m) => { flowerTub(f, m, { x: 0, z: 0, kind: kind === 'small' || kind === 'barrel' ? kind : 'terracotta' }); }),
+    },
+    {
+      name: 'coirMat', about: 'A coir doormat with a rubber edge, on a door\'s step', takes: 'frame, materials, x, z',
+      sample: () => sampleHouse((f, m) => { coirMat(f, m, 0, 0); }),
+    },
+    {
+      name: 'bootScraper', about: 'An iron boot scraper let into a block of stone', takes: 'frame, materials, x, z, y',
+      sample: () => sampleHouse((f, m) => { bootScraper(f, m, 0, 0); }),
     },
     {
       name: 'bayWindow', about: 'A three-sided bay window on a stone base under a lead hood', takes: 'frame, materials, { x, w, depth, h, base, wallZ, face, lit }',
@@ -482,15 +707,15 @@ export const KIT: Kit = {
       }),
     },
     {
-      name: 'doorAt', about: 'A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked',
-      takes: 'frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp }',
+      name: 'doorAt', about: 'A six-panel front door in its frame with black iron furniture, a stone surround and step, a house number and a lamp, and a fanlight if asked',
+      takes: 'frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp, porch }',
       sample: () => sampleHouse((f, m, b) => {
         f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
         doorAt(f, m, { x: 0, wallZ: b.halfZ, colour: '#7a1f2b', number: 3, fanlight: true });
       }),
     },
     {
-      name: 'porch', about: 'A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof', takes: 'frame, materials, { x, w, depth, height, wallZ, face, roofMat }',
+      name: 'porch', about: 'A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof', takes: 'frame, materials, { x, w, depth, height, rise, wallZ, face, roofMat }',
       sample: () => sampleHouse((f, m, b) => {
         f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
         porch(f, m, { x: 0, wallZ: b.halfZ, roofMat: m.clay });
