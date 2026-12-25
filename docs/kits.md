@@ -369,8 +369,8 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `dairyMaterials` | The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs | random, the yard's concrete |  |  | 34 | 9,792 | 34 | 3 |
-| `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 467 | 7,642 | 24 | 1 |
+| `dairyMaterials` | The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs | random, the yard's concrete |  |  | 35 | 10,080 | 35 | 3 |
+| `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 485 | 7,858 | 25 | 1 |
 | `buildCollectingYard` | The collecting yard south of the parlour: a scraped slab with a kerb, galvanised rails, a muck channel, a backing gate and a hosepipe on a reel | { minX, maxX, maxZ, gap }, { outer: { maxZ } } of the parlour, ground y0, materials, { fixedBox } |  |  | 120 | 3,060 | 5 | 1 |
 | `buildTankRoom` | The bulk milk tank's block room with a lean-to roof, the stainless tank through its door and the tanker's pipe stub; its door faces south | { x, z, halfX, halfZ, wallHeight }, { x, halfX } of the parlour, ground y0, materials, { fixedBox } |  |  | 47 | 1,876 | 10 | 1 |
 | `buildSlurryStore` | The slurry store: a round tank of precast panels with a lipped top, a steel ladder and hoop, a danger board and the dark crust inside | { x, z, r, height }, ground y0, materials, { fixedBox } |  |  | 54 | 4,268 | 6 | 1 |
