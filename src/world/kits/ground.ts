@@ -4,6 +4,7 @@
 //   oilStainTexture(random, kind):
 //     pool   a dark pool with a ragged edge and drips running off it (the barn's bays)
 //     blot   a soft dark blot, drawn without a random stream (the rolling road's deck)
+//   slurrySpillTexture(random)   slurry spilt and dried, a ragged pool with drops thrown out (under the slurry store's loading pipe, #1489)
 //   gratePieces(kind):
 //     road   a cast-iron grating of seven slotted bars in a concrete frame, 0.6 by 0.4 m, flush with a road's edge (Back Lane's drains)
 //     gully  a kerbed square frame flush with the concrete, a dark sump and six slots across it, 0.64 m square (the yard's gully)
@@ -19,7 +20,7 @@
 // kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
 
 import * as THREE from 'three';
-import { canvasTexture, worldBox } from '../outbuildingProps.ts';
+import { canvasTexture, lumpyNoise, paintPixels, worldBox } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
 import { streamFor } from '../propStreams.ts';
 import { grassStripTexture } from '../roadMesh.ts';
@@ -74,6 +75,39 @@ export function oilStainTexture(random: Random | null, kind = 'pool'): THREE.Can
   }
   if (kind === 'blot') return blot();
   throw new Error(`no oil stain of kind "${kind}": the kinds are ${STAIN_KINDS.join(', ')}`);
+}
+
+/** Slurry spilt on hard ground and dried where it lay, see-through round it: splashes run together, thin and thick in it, and drops thrown out. Laid once. */
+export function slurrySpillTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(256, 256, (ctx, w, h) => {
+    const pools = Array.from({ length: 13 }, (_, i) => { // the biggest where the hose drips, smaller ones off it
+      const a = random() * Math.PI * 2;
+      const out = i ? 0.08 + random() * 0.2 : 0;
+      return { x: 0.5 + Math.cos(a) * out, y: 0.5 + Math.sin(a) * out * 0.8, r: i ? 0.02 + random() * 0.05 : 0.1 };
+    });
+    const [bendX, bendY, fretX, fretY, thin, grit] = [7, 7, 24, 24, 9, 40].map((n) => lumpyNoise(random, n));
+    paintPixels(ctx, w, h, (data) => {
+      for (let i = 0; i < w * h; i++) {
+        const u = (i % w) / w;
+        const v = Math.floor(i / w) / h;
+        const x = u + bendX(u, v) * 0.05 + fretX(u, v) * 0.014;
+        const y = v + bendY(u, v) * 0.05 + fretY(u, v) * 0.014;
+        const wet = pools.reduce((sum, p) => sum + (p.r * p.r) / ((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) + 1e-4), 0);
+        const edge = Math.max(0, 0.48 - Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5))) / 0.06; // gone before the tile's edge
+        const inside = Math.min(1, Math.max(0, (wet - 0.95) / 0.35)) * Math.min(1, edge); // how far in from its rim, where it dried last and darkest
+        const thick = 0.68 + thin(u, v) * 0.22 + grit(u, v) * 0.12 + (random() - 0.5) * 0.2;
+        data.set([62, 50, 31, 255 * 0.72 * inside * (1.5 - inside * 0.5) * thick], i * 4);
+      }
+    });
+    for (let i = 0; i < 70; i++) {
+      const a = random() * Math.PI * 2;
+      const out = 0.24 + random() * random() * 0.23;
+      ctx.fillStyle = `rgba(62,50,31,${0.35 + random() * 0.35})`;
+      ctx.beginPath();
+      ctx.ellipse(w * (0.5 + Math.cos(a) * out), h * (0.5 + Math.sin(a) * out), 0.8 + random() * 3.2, 0.7 + random() * 1.4, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
 }
 
 export const EARTH_KINDS = ['ramp', 'bank', 'ruts'];
@@ -417,6 +451,7 @@ export const KIT: Kit = {
       name: 'oilStainTexture', about: 'An oil stain on a transparent ground, laid flat on the yard', takes: 'random, kind', kinds: STAIN_KINDS,
       sample: (kind = 'pool') => texturePanel(oilStainTexture(sampleRandom(), kind), 1.5, 1.5),
     },
+    { name: 'slurrySpillTexture', about: 'Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out', takes: 'random', sample: () => texturePanel(slurrySpillTexture(sampleRandom()), 1.7, 2.1) },
     {
       name: 'gratePieces', about: 'A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
       sample: (kind = 'road') => rolePieces(gratePieces(kind)),

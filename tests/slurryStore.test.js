@@ -178,6 +178,22 @@ describe('the neighbour\'s slurry store put right (#1489)', () => {
     expect(n).toBe(10579);
   });
 
+  it('grows no weeds where the ladder is climbed or the tanker\'s hose goes on', () => {
+    const weeds = g.children.find((m) => m.name === 'storeWeeds');
+    const at = (mesh) => Math.atan2(mesh.position.x - store.x, mesh.position.z - store.z);
+    const pipe = at(g.children.find((m) => m.name === 'loadingPipe'));
+    const pos = weeds.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const a = Math.atan2(pos.getX(i), pos.getZ(i));
+      expect(a > pipe - 0.1 && a < 0.15, `a weed ${a.toFixed(2)} round from the ladder`).toBe(false);
+    }
+  });
+
+  it('lays the spill clear above the apron and the joints it crosses', () => {
+    const top = (name) => new THREE.Box3().setFromObject(g.children.find((m) => m.name === name)).max.y;
+    expect(top('slurrySpill')).toBeGreaterThan(Math.max(top('storeApron'), top('storeApronJoints')) + 0.0035);
+  });
+
   it('has no faces fighting for one plane', () => {
     expect(coplanarOverlaps(g, { gap: 0.003, minArea: 2e-5, textured: true }).map((f) => `${f.axis} at ${f.at.map((v) => v.toFixed(2))}`)).toEqual([]);
   });

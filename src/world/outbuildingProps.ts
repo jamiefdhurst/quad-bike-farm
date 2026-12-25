@@ -40,6 +40,24 @@ export function paintPixels(ctx: CanvasRenderingContext2D, w: number, h: number,
 }
 
 /**
+ * Smooth noise of `n` lumps to a tile each way, -1 to 1, that carries on over the tile's edges: asked at `u`, `v` from 0 up to 1 across it. For a texture
+ * worked out a pixel at a time (`paintPixels`), so it is plain sums and no arrays.
+ */
+export function lumpyNoise(random: Random, n: number): (u: number, v: number) => number {
+  const at = Float32Array.from({ length: n * n }, () => random() * 2 - 1);
+  return (u, v) => {
+    const i = Math.floor(u * n);
+    const j = Math.floor(v * n);
+    const i2 = (i + 1) % n;
+    const j2 = (j + 1) % n;
+    const s = (u * n - i) * (u * n - i) * (3 - 2 * (u * n - i));
+    const t = (v * n - j) * (v * n - j) * (3 - 2 * (v * n - j));
+    const top = at[j * n + i] * (1 - s) + at[j * n + i2] * s;
+    return top * (1 - t) + (at[j2 * n + i] * (1 - s) + at[j2 * n + i2] * s) * t;
+  };
+}
+
+/**
  * Corrugated sheet, one tile 1.2 m across (u) and 3 m down (v): sixteen corrugations shaded light to dark across each, the base colour
  * blotched, and rust running down from the laps and fixings, `rust` 0..1 how much. `foot` is how strong the rust band along the bottom edge
  * is at the edge itself, 0..1: by default 0.6 of `rust`, stronger for a sheet that stands in wet ground (the pig's ark). It draws nothing
@@ -446,6 +464,7 @@ export const KIT: Kit = {
   about: 'The tin sheet and the world-scaled box the farm\'s outbuildings, sheds and the village are made from',
   helpers: {
     paintPixels: 'Fills a canvas a pixel at a time, for a texture worked out rather than drawn',
+    lumpyNoise: 'Smooth noise that meets itself over a tile\'s edges, for such a texture',
     buildOutbuildings: 'builds the farmstead\'s outbuildings whole from the game\'s build context (physics, the bales): the place, not a piece',
   },
   pieces: [

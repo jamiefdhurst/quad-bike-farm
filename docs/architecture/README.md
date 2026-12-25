@@ -109,7 +109,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/audio/` | 3 | Every sound: the engine worklet and its recordings, the ride, the girls' voices played back, animals, birds, places, the radio, the cues for using things and the workshop's sounds of a job by hand (`workshopAudio.ts`), which every hold on E plays by the name it gives (`holdSounds.ts`). |
 | `src/effects/` | 3 | What the vehicles and weather put in the air and on surfaces: exhaust smoke, dust, mud, rain on glass, snow, breath, lights. |
 | `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the rules of the lane's traffic and its visits (drawn and run from `src/visitors/`) and the village. |
-| `src/world/kits/` | 4 | Shared builders the world's props are made from: fencing, gates, timber, stone, walls, and the cables and hoses the vehicles' models run too. |
+| `src/world/kits/` | 4 | Shared builders the world's props are made from: fencing, gates, timber, stone, walls, safety signs, and the cables, hoses and bolts the vehicles' models use too. |
 | `src/vehicle/` | 5 | Every vehicle: its spec, model, physics, drivetrain, controls, dash, faults, wear and attachments, and the `QuadUnit` that ties them together. |
 | `src/vehicle/detail/` | 5 | The detail kit every vehicle model is dressed with: decals, lamps, seats, tread, wear and real sizes. |
 | `src/items/` | 5 | What you pick up, carry and use: cans, bottles, tools, batteries, the hose, the winch's kit, keys and the hosts that run them. |

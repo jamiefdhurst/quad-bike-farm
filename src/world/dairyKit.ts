@@ -11,7 +11,7 @@ import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
-import { stainlessTexture, slurryCrustTexture, slurrySpillTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
+import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
@@ -19,6 +19,7 @@ import { castConcreteTexture, concreteTexture, CAST_BANDS, PANEL_CELLS } from '.
 import { weedMaterial, weedModel } from './kits/nature.ts';
 import { boltCircle, boltsMesh } from './kits/fixings.ts';
 import { dangerSignTexture } from './kits/safetySigns.ts';
+import { slurrySpillTexture } from './kits/ground.ts';
 import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { FixedBox } from './buildContext.ts';
 
@@ -822,7 +823,7 @@ function loadingPipe(put: (geo: THREE.BufferGeometry, mat: THREE.Material, name:
     boxAt(0.16, 0.19, 0.03, 0, y - 0.285, 0),
     boltGeos([[-0.055, y - 0.27, 0.015], [0.055, y - 0.27, 0.015]], [0, 0, 1], 0.026),
     boxAt(0.05, 0.04, 0.28, 0, y - 0.225, 0.12),
-    new THREE.BoxGeometry(0.03, 0.03, 0.22).rotateX(-0.5).translate(0, y - 0.285, 0.11),
+    new THREE.BoxGeometry(0.03, 0.03, 0.25).rotateX(-0.5).translate(0, y - 0.285, 0.11),
     boxAt(0.22, 0.145, 0.04, 0, y - 0.144, 0.225),
     ...strap(0.225, y - 0.085),
     // The post on the apron under its outer end.
@@ -904,13 +905,13 @@ function storeWeeds(P: Piece, r: number, x: number, z: number): void {
     grown.push(weedModel(kind, random).scale(scale, scale, scale).rotateY(random() * Math.PI * 2).translate(Math.sin(a) * out, y - down, Math.cos(a) * out));
   };
   for (let clump = 0; clump < 26; clump++) { // no docks: their flat leaves lie along the slab and each other
-    const a = random() * Math.PI * 2;
+    const a = 0.3 + random() * (Math.PI * 2 - 0.9); // from past the ladder round to short of the pipe, as the tufts are
     const n = 1 + Math.floor(random() * 5);
     for (let i = 0; i < n; i++) grow('grass', a + (random() - 0.5) * 0.16, r + 3.2 + random() * 0.14, 0, 0.35 + random() * 0.5);
     if (random() < 0.4) grow(random() < 0.6 ? 'nettle' : 'thistle', a, r + 3.3, 0, 0.35 + random() * 0.25);
   }
   for (let i = 0; i < 32; i++) {
-    const a = 0.25 + random() * (Math.PI * 2 - 0.8); // round from past the ladder to short of the pipe
+    const a = 0.25 + random() * (Math.PI * 2 - 0.8);
     grow('grass', a, r + 0.31 + random() * 0.05, 0.03, 0.2 + random() * 0.25);
   }
   P.add(joined(grown), weedMaterial('grass'), x, 0, z).name = 'storeWeeds'; // every kind is on the one page
@@ -952,7 +953,7 @@ export function buildSlurryStore(s: { x: number, z: number, r: number, height: n
   sign(signBoard(0.6, 0.8).translate(0, 1.55, 0), m.danger, 'dangerSign');
   sign(boltGeos([-1, 1].flatMap((e) => [-1, 1].map((f) => [e * 0.284, 1.55 + f * 0.384, 0.008])), [0, 0, 1], 0.014), steel, 'dangerSignFixings');
   loadingPipe(onWall(-(2 * Math.PI) / panels.length), { steel, iron: paletteMaterial('castIron', { colour: 0x4a4d4d, wear: 0.4 }), blue: m.valve }, 0.7, 0.03); // out of the middle of the next panel to the west
-  onWall(-(2 * Math.PI) / panels.length)(new THREE.PlaneGeometry(1.7, 2.1).rotateX(-Math.PI / 2).translate(0.1, 0.034, 1.45), m.spill, 'slurrySpill');
+  onWall(-(2 * Math.PI) / panels.length)(new THREE.PlaneGeometry(1.7, 2.1).rotateX(-Math.PI / 2).translate(0.1, 0.038, 1.45), m.spill, 'slurrySpill');
   // Colliders: a ring of boxes along the wall.
   const n = 16;
   for (let k = 0; k < n; k++) {

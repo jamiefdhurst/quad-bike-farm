@@ -1,5 +1,6 @@
 // Safety signs (#1489): the boards that say what will hurt you, drawn on a canvas with their lettering fitted inside them. Begun with the slurry
-// store's sign, the second of its kind after the pit's DANGER boards, whose texture came here from quarryTextures.ts as it was.
+// store's sign and the pit's DANGER boards, whose texture came here from quarryTextures.ts as it was. The electric fence's warning plate
+// (electricFenceBuild.ts) is drawn by the fence itself.
 //
 //   board     black on yellow, a heading and up to three lines, over a strip of plain galvanised steel for the sign's back and edges (the pit's)
 //   triangle  a white board, the black-edged yellow warning triangle over a yellow panel of black lettering, three wide by four tall (the slurry store's;
