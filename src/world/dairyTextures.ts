@@ -29,43 +29,85 @@ export function stainlessTexture(random: () => number): Texture {
   });
 }
 
-/** The crust on a slurry store: dark brown, cracked into plates, with straw and a wet gleam in the cracks. One tile is 3 m. */
+/**
+ * The crust on a slurry store (#1489): dried brown skin cracked into plates that fit one another, paler where it is driest and black where it is still wet,
+ * with straw in it. One tile is 6 m, and everything carries on over its edges, so no seam or grid shows from the top of the ladder.
+ */
 export function slurryCrustTexture(random: () => number): Texture {
-  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#4b3a24';
+  return canvasTexture(1024, 1024, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const rnd = (a: number, b: number): number => a + random() * (b - a);
+    /** Draws at (x, y) and again a tile over wherever `reach` crosses the edge. */
+    const wrapped = (x: number, y: number, reach: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) {
+        if (x + dx > -reach && x + dx < w + reach && y + dy > -reach && y + dy < h + reach) draw(x + dx, y + dy);
+      }
+    };
+    const patch = (r: number, colour: string, alpha: number): void => wrapped(random() * w, random() * h, r, (x, y) => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${colour},${alpha})`);
+      g.addColorStop(0.6, `rgba(${colour},${alpha * 0.5})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    ctx.fillStyle = '#4f3f29';
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 150; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '90,70,40' : '30,22,12'},${0.2 + random() * 0.3})`;
-      const [x, y, rx, ry] = [random() * w, random() * h, 3 + random() * 15, 2 + random() * 9];
-      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { // carried on over the tile's edges, so no seam shows where two meet
+    for (let i = 0; i < 34; i++) patch(rnd(70, 210), random() < 0.55 ? '122,102,70' : '34,26,15', rnd(0.14, 0.34));
+    // The plates: a honeycomb with every corner pushed about, each cell its own shade and each edge a crack of its own width, some of them closed.
+    const cols = 20; // even, and a whole number to the tile, so the last row and column meet the first
+    const rows = 22;
+    const [cw, ch] = [w / cols, h / rows];
+    const push = Array.from({ length: cols * rows * 2 }, () => [rnd(-0.34, 0.34) * cw, rnd(-0.3, 0.3) * ch] satisfies [number, number]);
+    /** Corner `k` (0 the upper, 1 the lower) of the upright edge left of cell (i, j). */
+    const corner = (i: number, j: number, k: number): [number, number] => {
+      const p = push[((((j % rows) + rows) % rows) * cols + (((i % cols) + cols) % cols)) * 2 + k] ?? [0, 0];
+      return [(i + (j % 2 ? 0.5 : 0)) * cw + p[0], (j + (k ? 0.72 : 0.28)) * ch + p[1]];
+    };
+    for (let j = 0; j < rows; j++) {
+      const odd = j % 2;
+      for (let i = 0; i < cols; i++) {
+        const cell = [corner(i, j, 0), corner(i + odd, j - 1, 1), corner(i + 1, j, 0), corner(i + 1, j, 1), corner(i + odd, j + 1, 0), corner(i, j, 1)];
+        // Rows above and below are half a cell over: their corners are read a row on, which past the tile's edge is the first row again.
+        const shade = random() < 0.5 ? '138,116,80' : '30,22,12';
+        const tone = rnd(0.02, 0.15);
+        const edges = [0, 1, 2].map(() => (random() < 0.42 ? 0 : rnd(0.6, 3.6)));
+        const bend = [0, 1, 2].map(() => [rnd(-6, 6), rnd(-6, 6)] satisfies [number, number]);
+        const [x0, y0] = cell[0];
+        wrapped(x0, y0, cw * 2, (x, y) => {
+          const at = cell.map(([cx, cy]) => [cx + x - x0, cy + y - y0] satisfies [number, number]);
+          ctx.fillStyle = `rgba(${shade},${tone})`;
+          ctx.beginPath();
+          at.forEach(([cx, cy], n) => (n ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy)));
+          ctx.closePath();
+          ctx.fill();
+          ctx.lineCap = 'round';
+          edges.forEach((wide, n) => { // three of its six edges: the others are its neighbours'
+            if (!wide) return;
+            const [ax, ay] = at[(n + 5) % 6];
+            const [bx, by] = at[n];
+            ctx.strokeStyle = 'rgba(20,14,7,0.7)';
+            ctx.lineWidth = wide;
+            ctx.beginPath();
+            ctx.moveTo(ax, ay);
+            ctx.quadraticCurveTo((ax + bx) / 2 + bend[n][0], (ay + by) / 2 + bend[n][1], bx, by);
+            ctx.stroke();
+          });
+        });
+      }
+    }
+    for (let i = 0; i < 16; i++) patch(rnd(40, 130), '104,84,54', rnd(0.2, 0.45)); // skinned over again since it cracked
+    for (let i = 0; i < 12; i++) patch(rnd(30, 90), '18,13,8', rnd(0.25, 0.5)); // still wet
+    for (let i = 0; i < 900; i++) { // straw and chaff, trodden in flat
+      const turn = random() * Math.PI;
+      const long = rnd(3, 13);
+      ctx.strokeStyle = `rgba(${random() < 0.7 ? '176,148,88' : '112,90,54'},${rnd(0.2, 0.6)})`;
+      ctx.lineWidth = rnd(0.7, 1.5);
+      wrapped(random() * w, random() * h, 14, (x, y) => {
         ctx.beginPath();
-        ctx.ellipse(x + rx + dx, y + ry + dy, rx, ry, i, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    for (let i = 0; i < 160; i++) {
-      ctx.strokeStyle = `rgba(170,140,75,${0.25 + random() * 0.35})`;
-      const x = random() * w;
-      const y = random() * h;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (random() - 0.5) * 24, y + (random() - 0.5) * 24);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(15,10,5,0.7)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 70; i++) {
-      // Short, forking cracks between plates, not lines right across.
-      let x = random() * w;
-      let y = random() * h;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let k = 0; k < 3; k++) {
-        x += (random() - 0.5) * 22;
-        y += (random() - 0.5) * 22;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(turn) * long, y + Math.sin(turn) * long);
+        ctx.stroke();
+      });
     }
   });
 }

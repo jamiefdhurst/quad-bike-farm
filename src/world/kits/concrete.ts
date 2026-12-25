@@ -11,6 +11,8 @@
 //   bays      the farmstead yard's slab close to (#1404): 12 m of it at 85 px a metre, grey about the middle, laid over the ground by its shader as
 //             light and shade: four 6 m bays brushed across, tarred expansion joints at its edges, a saw-cut across the middle, hairline cracks, pop-outs
 //   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
+//
+//   castConcreteTexture   on its own, as it is two parts of a thing in one tile: a damp green foot under a plain face, seamless round a tank (the slurry store)
 
 import { canvasTexture } from '../outbuildingProps.ts';
 import { NoColorSpace, RepeatWrapping, type CanvasTexture } from 'three';
@@ -171,22 +173,24 @@ const CELL = { w: 320, h: 480 }; // px a panel: 136 a metre on a panel 2.36 m wi
 /** One precast panel painted into a cell `w` by `h` at the origin, everything about it from `random`: how dark it cast, its weeps, joints, spill and foot. */
 function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number): void {
   const rnd = (a: number, b: number): number => a + random() * (b - a);
-  /** A run down the face from (x, y), `len` long: a wide faint wash closing to a thin darker line in it, all dying away downwards. */
+  /** A run down the face from (x, y), `len` long: strongest down its middle, its head rounded, its foot ragged and both dying away. */
   const run = (x: number, y: number, len: number, wide: number, colour: string, alpha: number): void => {
-    let along = x;
-    for (const [k, a] of [[1, alpha * 0.16], [0.8, alpha * 0.2], [0.6, alpha * 0.26], [0.4, alpha * 0.36], [0.18, alpha * 0.8]] satisfies [number, number][]) {
-      const g = ctx.createLinearGradient(0, y, 0, y + len * (0.6 + 0.4 * k));
+    for (let dx = -wide / 2; dx < wide / 2; dx += 1.5) {
+      const off = (dx * 2) / wide;
+      const strength = (1 - off * off) * (0.65 + random() * 0.35);
+      const top = y + off * off * wide * 0.7;
+      const down = len * (0.45 + 0.55 * strength) * (0.75 + random() * 0.25);
+      const g = ctx.createLinearGradient(0, top, 0, top + down);
       g.addColorStop(0, `rgba(${colour},0)`);
-      g.addColorStop(0.05, `rgba(${colour},${a})`);
-      g.addColorStop(0.45, `rgba(${colour},${a * 0.55})`);
+      g.addColorStop(0.18, `rgba(${colour},${alpha * strength})`);
+      g.addColorStop(0.5, `rgba(${colour},${alpha * strength * 0.6})`);
       g.addColorStop(1, `rgba(${colour},0)`);
       ctx.fillStyle = g;
-      ctx.fillRect(along - (wide * k) / 2, y, wide * k, len);
-      along += rnd(-0.06, 0.06) * wide;
+      ctx.fillRect(x + dx, top, 1.5, down);
     }
   };
   const tone = rnd(-13, 11); // each cast from its own batch
-  const warm = rnd(-3, 5);
+  const warm = rnd(-1, 3);
   ctx.fillStyle = rgb(Math.round(160 + tone + warm), Math.round(158 + tone), Math.round(149 + tone - warm));
   ctx.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { // the cloudy patches of a face cast flat, pale and dark
@@ -200,7 +204,6 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  grain(ctx, w, h, random, 1700, 0.055);
   for (let i = 0; i < 70; i++) { // air holes
     ctx.fillStyle = `rgba(48,46,40,${rnd(0.25, 0.6)})`;
     const s = rnd(1, 2.6);
@@ -243,10 +246,10 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
   for (const side of [0, 1]) {
     const pale = random() < 0.5;
     let t = rnd(6, 10);
-    const tones = [rnd(0.6, 0.85), rnd(0.6, 0.85)];
+    const phase = rnd(0, 6);
     for (let y = 0; y < h; y += 2) {
       t = Math.min(11, Math.max(5, t + rnd(-0.5, 0.5))); // its edge wanders as it was trowelled
-      ctx.fillStyle = `rgba(${pale ? '188,185,174' : '104,101,92'},${tones[Math.floor(y / 90) % 2]})`;
+      ctx.fillStyle = `rgba(${pale ? '188,185,174' : '104,101,92'},${0.72 + 0.12 * Math.sin(y * 0.03 + phase)})`;
       ctx.fillRect(side ? w - t : 0, y, t, 2);
     }
     const leaks = Math.floor(rnd(0, 5));
@@ -259,13 +262,15 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
     height = Math.min(0.25, Math.max(0.05, height + rnd(-0.009, 0.009)));
     const up = damp * h * (height + 0.04 * Math.sin(x * 0.021 + tone) + 0.012 * random());
     const g = ctx.createLinearGradient(0, h, 0, h - up);
-    const c = Math.sin(x * 0.013 + tone * 2) > -0.4 ? '74,88,48' : '66,62,48';
+    const green = 0.65 + 0.35 * Math.sin(x * 0.019 + tone * 2); // from brown damp to green growth and back, never at a line
+    const c = `${Math.round(66 + 8 * green)},${Math.round(62 + 26 * green)},48`;
     g.addColorStop(0, `rgba(${c},0.8)`);
     g.addColorStop(0.5, `rgba(${c},0.42)`);
     g.addColorStop(1, `rgba(${c},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(x, h - up, 2, up);
   }
+  grain(ctx, w, h, random, 4200, 0.06); // the sand in it, over the stains as well
 }
 
 /**
@@ -284,6 +289,63 @@ function panel(random: () => number): Texture {
         paintPanel(ctx, CELL.w, CELL.h, random);
         ctx.restore();
       }
+    }
+  });
+}
+
+/** The parts of `castConcreteTexture`, as [v0, v1]: a band with damp and green growing up it from its foot, for an upstand, and the plain face above it. */
+export const CAST_BANDS: { foot: [number, number]; face: [number, number] } = { foot: [0.01, 0.26], face: [0.34, 0.99] };
+
+/**
+ * Concrete cast round a tank (#1489), with no crack, joint or edge to come round again: clouds, ragged damp and grit that carry on from one tile to the
+ * next across `u`. Up `v` it is two bands (`CAST_BANDS`), so an upstand and the slab at its foot take one material. One tile is about 6.4 m across.
+ */
+export function castConcreteTexture(random: () => number): Texture {
+  return canvasTexture(1024, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const rnd = (a: number, b: number): number => a + random() * (b - a);
+    const cloud = (x: number, y: number, r: number, colour: string, alpha: number): void => {
+      for (const dx of [-w, 0, w]) {
+        if (x + dx + r < 0 || x + dx - r > w) continue;
+        const g = ctx.createRadialGradient(x + dx, y, 0, x + dx, y, r);
+        g.addColorStop(0, `rgba(${colour},${alpha})`);
+        g.addColorStop(0.5, `rgba(${colour},${alpha * 0.55})`);
+        g.addColorStop(1, `rgba(${colour},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x + dx - r, y - r, r * 2, r * 2);
+      }
+    };
+    ctx.fillStyle = '#a3a097';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) cloud(random() * w, random() * h, rnd(30, 130), random() < 0.5 ? '206,203,192' : '98,96,86', rnd(0.05, 0.14));
+    for (let i = 0; i < 26; i++) { // damp and old spills: a straggle of soft blots, never one round one
+      let x = random() * w;
+      let y = random() * h * 0.66;
+      const colour = random() < 0.6 ? '78,70,54' : '92,92,84';
+      const alpha = rnd(0.05, 0.13);
+      for (let k = 0; k < 9; k++) {
+        cloud((x + w) % w, y, rnd(6, 26), colour, alpha);
+        x += rnd(-24, 24);
+        y += rnd(-12, 12);
+      }
+    }
+    const footTop = h * (1 - CAST_BANDS.foot[1]);
+    for (let x = 0; x < w; x += 2) { // the upstand's foot, its waves whole ones across the tile so they meet
+      const t = (x / w) * Math.PI * 2;
+      const up = (h - footTop) * (0.62 + 0.16 * Math.sin(t * 3 + 1) + 0.1 * Math.sin(t * 7) + 0.06 * Math.sin(t * 17 + 2) + 0.05 * random());
+      const green = 0.6 + 0.4 * Math.sin(t * 5 + 0.7);
+      const g = ctx.createLinearGradient(0, h, 0, h - up);
+      const c = `${Math.round(66 + 6 * green)},${Math.round(62 + 24 * green)},46`;
+      g.addColorStop(0, `rgba(${c},0.72)`);
+      g.addColorStop(0.45, `rgba(${c},0.4)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, h - up, 2, up);
+    }
+    grain(ctx, w, h, random, 26000, 0.08);
+    for (let i = 0; i < 260; i++) { // pits
+      ctx.fillStyle = `rgba(52,50,44,${rnd(0.2, 0.5)})`;
+      const s = rnd(1, 2.4);
+      ctx.fillRect(random() * w, random() * h, s, s);
     }
   });
 }
@@ -531,6 +593,10 @@ export const KIT: Kit = {
     {
       name: 'concreteTexture', about: 'A concrete texture of a kind, drawn from a random stream', takes: 'random, kind, { repeat, metres, wear }',
       kinds: CONCRETE_KINDS, sample: (kind = 'poured') => texturePanel(concreteTexture(sampleRandom(), kind, { wear: sampleRandom() }), 2, 2),
+    },
+    {
+      name: 'castConcreteTexture', about: 'Concrete cast round a tank, seamless across: a damp green foot and a plain face above it (`CAST_BANDS`), with no crack to repeat', takes: 'random',
+      sample: () => texturePanel(castConcreteTexture(sampleRandom()), 6.4, 3.2),
     },
   ],
 };
