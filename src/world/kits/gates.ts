@@ -205,15 +205,18 @@ function yardLeaf(len: number): GatePiece[] {
 function fieldLeaf(len: number): GatePiece[] {
   const out: GatePiece[] = [];
   const box = (bw: number, bh: number, bd: number, x: number, y: number, rz = 0): void => {
-    const geo = new THREE.BoxGeometry(bw, bh, bd);
-    if (rz) geo.rotateZ(rz);
+    const lying = bw > bh;
+    const geo = lying ? worldBox(bh, bw, bd, 0.5, 1.7) : worldBox(bw, bh, bd, 0.5, 1.7); // the timber's grain runs up its texture, so a bar is a stile laid down
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + out.length * 0.37, uv.getY(i) + out.length * 0.61); // no two bars from one part of the wood
+    geo.rotateZ((lying ? Math.PI / 2 : 0) + rz);
     out.push(piece('wood', geo.translate(x, y, 0)));
   };
   for (let i = 0; i < 5; i++) box(len, 0.09, 0.05, len / 2, 0.22 + i * 0.235);
   box(0.12, 1.2, 0.07, 0.06, 0.68);
   box(0.12, 1.2, 0.07, len - 0.06, 0.68);
-  box(0.09, 1.0, 0.05, len * 0.5, 0.68);
-  box(Math.hypot(len - 0.2, 0.94), 0.09, 0.05, len / 2, 0.68, Math.atan2(0.94, len - 0.2));
+  box(0.09, 1.0, 0.06, len * 0.5, 0.68); // each its own depth, so no two faces share a plane and flicker where they cross (#1490)
+  box(Math.hypot(len - 0.2, 0.94), 0.09, 0.04, len / 2, 0.68, Math.atan2(0.94, len - 0.2));
   return out;
 }
 
@@ -300,10 +303,37 @@ const sampleGateMaterials = (): GateMaterials => {
 };
 
 /** What the gates kit holds (#1895, catalogue.ts). */
+/** A point `t` (0 to 1) of the way round something `long` by `deep` m, lying a little slack round it, centred on (x, y, z). */
+export function slackRound(t: number, x: number, y: number, z: number, long: number, deep: number): THREE.Vector3 {
+  const a = t * Math.PI * 2;
+  const corner = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) ** 0.8; // squarer than round: it lies on the timber's faces
+  return new THREE.Vector3(x + Math.cos(a) * (long / 2) * corner, y - 0.02 * Math.cos(a), z + Math.sin(a) * (deep / 2) * corner);
+}
+
+/** Baler twine wound twice round something, with its two ends left hanging from the knot. */
+export function twineTie(parts: Parts, mat: THREE.Material, x: number, y: number, z: number, long: number, deep: number): void {
+  const tube = (pts: THREE.Vector3[], closed: boolean): void => {
+    parts.add(mat, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, closed), closed ? 32 : 6, 0.005, 5, closed));
+  };
+  for (const up of [0, 0.022]) tube(Array.from({ length: 16 }, (_, i) => slackRound(i / 16, x, y + up + 0.008 * Math.sin(i * 1.3 + up * 90), z, long, deep)), true);
+  const knot = slackRound(0.29, x, y + 0.011, z, long + 0.01, deep + 0.01);
+  parts.add(mat, new THREE.SphereGeometry(0.014, 7, 5).translate(knot.x, knot.y, knot.z));
+  for (const s of [-1, 1]) tube([knot, knot.clone().add(new THREE.Vector3(s * 0.03, -0.06, 0.012)), knot.clone().add(new THREE.Vector3(s * 0.04, -0.15, 0.004))], false);
+}
+
 export const KIT: Kit = {
   name: 'Gates',
-  about: 'Gate posts and gate leaves by kind, and the bridle gate',
+  about: 'Gate posts and gate leaves by kind, the bridle gate, and the twine that ties one open',
+  helpers: { slackRound: 'gives a point of the way round something square, a little slack: the line a chain or twine lies on' },
   pieces: [
+    {
+      name: 'twineTie', about: 'Baler twine wound twice round a gate\'s stile and its stake, its ends hanging from the knot', takes: 'parts, material, x, y, z, how long and deep what it goes round is',
+      sample: (): THREE.Object3D => {
+        const parts = new Parts();
+        twineTie(parts, sampleMaterial(), 0, 0.3, 0, 0.25, 0.14);
+        return parts.build();
+      },
+    },
     {
       name: 'gatePostPieces', about: 'A gate post as pieces for `addPieces`, standing at its origin', takes: 'kind, { w, h, sink, mid, tile, cap, side }', kinds: GATE_POST_KINDS,
       sample: (kind = 'precast') => gatePost(kind, sampleGateMaterials()),

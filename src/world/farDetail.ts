@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { distanceToTile, type TileBounds } from './tiles.ts';
 import { drawFull } from './farVersion.ts';
 import { StaticMerge } from './staticMerge.ts';
-import { FarStrips, FarInstances, type FarSwap } from './farBatch.ts';
+import { FarStrips, FarInstances, PIECE_BATCH_TILE, type FarSwap } from './farBatch.ts';
 import { meshMaterials } from './assets.ts';
 import type { GraphicsParams } from '../core/graphics.ts';
 
@@ -49,7 +49,7 @@ export const BARN_PROP_NAMES = ['tyreRack', 'sparesRack', 'batteryCharger', 'hel
  * Whole set pieces, drawn only within `setPieceDistance` of their nearest edge. The village and the neighbour's farm have a cheap far version
  * (`userData.farVersion`, world/farVersion.ts) instead: always drawn, and swapped for the full one within `fullDistance`.
  */
-export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'neighbourFarm', 'neighbourLand', 'backLane', 'brushwood', 'logs', 'trailMarkers', 'coneCourse', 'climbCones', 'riverside', 'brookFence', 'lineUpSleepers', 'quarrySite', 'pitFence', 'pitFlags', 'pitEntrance', 'shepherdsHut', 'rolling-road-trailer',
+export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'neighbourFarm', 'neighbourLand', 'neighbourStock', 'backLane', 'brushwood', 'logs', 'trailMarkers', 'coneCourse', 'climbCones', 'riverside', 'brookFence', 'lineUpSleepers', 'quarrySite', 'pitFence', 'pitFlags', 'pitEntrance', 'shepherdsHut', 'rolling-road-trailer',
   // The field landmarks (#815): the trees have a far version, so they stay in sight from the gates; the others go beyond `setPieceDistance`.
   'loneOak', 'oldGateposts', 'deadElm', 'farPond', 'castRoller', 'loneAsh', 'brookAlders', 'bigOaks', 'pollardOak',
   // Hollow Wood's veteran oak and the woodpile's lean-to and block (#683).
@@ -224,7 +224,7 @@ export class FarDetail {
     this.hedgeSwaps = []; // the swaps of the hedges' blocks and the wall's stones for far strips (hedgeFar.ts), set by the world once the props are built
     this.treeSwaps = []; // the swap of every oak and bush for its far version (scatter.ts, treeFar.ts), set the same way
     this.pieceSwaps = []; // the swap of every kit piece placed in numbers that carries a far version (kits/inNumbers.ts, #2029), found in the scene the same way
-    this.farBatches = []; // the far strips drawn a 300 m tile at a time and the far oaks and bushes a 240 m one (farBatch.ts, #1076), made by `batchFar` once the swaps are set
+    this.farBatches = []; // the far strips drawn a 300 m tile at a time and the far oaks, bushes and kit pieces a bigger one (farBatch.ts, #1076, #1490), made by `batchFar` once the swaps are set
     this.batchSync = { ms: 0, worst: 0, rebuilt: 0 }; // the last sync's time, the worst since load, and how many big tiles it rebuilt (`perf`, the panel)
     this.merge = new StaticMerge(); // the still meshes of the vehicles, the barn and the farm animals, drawn as a few (and their shadows as one, once `drawShadowsWith` is called)
     this.nextLook = new WeakMap(); // root -> when it is next looked at (seconds on `elapsed`)
@@ -293,7 +293,7 @@ export class FarDetail {
       for (const swap of this.treeSwaps) swap.update(position, this.params.treeFullDistance, true);
       for (const swap of this.pieceSwaps) swap.update(position, this.params.pieceFullDistance, true);
     }
-    this.farBatches = [new FarStrips(this.hedgeSwaps), new FarInstances([...this.treeSwaps, ...this.pieceSwaps])];
+    this.farBatches = [new FarStrips(this.hedgeSwaps), new FarInstances(this.treeSwaps, { home: position }), new FarInstances(this.pieceSwaps, { tileSize: PIECE_BATCH_TILE })];
   }
 
   /** How the far batches stand (`perf`, the Frame time folder): how many big tiles, how many drawn, and the last and worst sync's time. */

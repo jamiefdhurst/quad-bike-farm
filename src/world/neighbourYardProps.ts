@@ -12,7 +12,7 @@ import { lettered } from './dairyTextures.ts';
 import { yardMarks } from './neighbourYard.ts';
 import { paintSlabWear } from './kits/concretePaint.ts';
 import { createRandom } from '../core/random.ts';
-import { troughModel } from './kits/stockGear.ts';
+import { ringFeederModel, troughModel } from './kits/stockGear.ts';
 import type { DairyMaterials, Piece } from './dairyKit.ts';
 import type { YardMark, YardPiece, YardShape } from './neighbourYard.ts';
 
@@ -334,7 +334,6 @@ export function buildYardFurniture(
     const s = Math.sin(f.yaw ?? 0);
     colliders.push(fixedBox(f.x + dx * c + dz * s, y0 + lift + hy, f.z - dx * s + dz * c, hx, hy, hz, f.yaw ?? 0));
   };
-  const ring = (P: Piece, r: number, tube: number, mat: THREE.Material, y: number, seg = 18): THREE.Mesh => P.add(new THREE.TorusGeometry(r, tube, 5, seg), mat, 0, y, 0, 0, Math.PI / 2, 0);
 
   const make: Partial<Record<string, (P: Piece, f: YardPiece) => void>> = {
     silageTrough(P, f) {
@@ -354,15 +353,7 @@ export function buildYardFurniture(
       solid(f, 0, 0, 0.6, 0.3, 0.5);
     },
     balefeeder(P, f) {
-      const R = 1.0;
-      for (const y of [0.22, 0.6, 0.98]) ring(P, R, 0.032, m.galv, y, 22);
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * TAU;
-        P.tube(0.022, 1.0, m.galv, Math.cos(a) * R, 0.53, Math.sin(a) * R, 'y', 0.022, 5); // on the feet, 3 cm up
-      }
-      for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) P.box(0.1, 0.06, 0.4, m.galv, Math.cos(a) * R, 0.03, Math.sin(a) * R, 0.5, a); // the feet
-      P.tube(0.7, 1.15, m.hay, 0.05, 0.58, 0.04, 'y', 0.68, 14); // the bale, half eaten and lopsided
-      P.tube(0.62, 0.04, m.hay, 0.05, 1.17, 0.04, 'y', 0.6, 14);
+      ringFeederModel({ P, m }); // from the stock gear kit, as the ones out in her fields are (#1490)
       solid(f, 0, 0, 1.0, 0.5, 1.0);
     },
     wrappedBale(P, f) {

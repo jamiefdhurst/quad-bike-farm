@@ -14,6 +14,8 @@
     "stain"
   ],
   "allowed": [
+    { "file": "src/world/landDressing.ts", "name": "buildLandGate", "why": "the neighbour's field gate put together from the kit's posts and field leaf (kits/gates.ts), with its chain or its twine; builds no post or leaf of its own" },
+    { "file": "src/world/neighbourLand.ts", "name": "landGatePlan", "why": "where such a gate stands in its gap; builds nothing" },
     { "file": "src/world/props.ts", "name": "buildFieldGates", "why": "hangs the kit's five-bar gate (kits/gates.ts gateLeaf, gatePost) tied open in each stock gateway (#1448); builds no gate of its own" },
     { "file": "src/world/neighbourFarmProps.ts", "name": "buildNameBoard", "why": "her farm's name on the Street furniture kit's nameBoard; builds nothing of its own (#1481)" },
     { "file": "src/world/neighbourFarmProps.ts", "name": "nameBoardSpot", "why": "where her name board hangs, read from the layout, pure; builds nothing (#1481)" },

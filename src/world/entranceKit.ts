@@ -134,6 +134,18 @@ function placeLink(parts: Parts, material: THREE.Material, p: Vec3, dir: Vec3, u
   parts.add(material, geo, p[0], p[1], p[2]);
 }
 
+const LINK = 0.036; // m from one link of a chain laid along a line to the next
+
+/** A chain of real links along `at` (a point for each `t` from 0 to 1), alternate links on edge. */
+export function chainAlong(parts: Parts, mat: THREE.Material, at: (t: number) => THREE.Vector3, long: number): void {
+  const n = 2 * Math.round(long / LINK / 2);
+  for (let i = 0; i < n; i++) {
+    const p = at(i / n);
+    const d = at((i + 1) / n).sub(at((i - 1) / n));
+    placeLink(parts, mat, [p.x, p.y, p.z], [d.x, d.y, d.z], i % 2 === 0);
+  }
+}
+
 /**
  * A chain wrapped round two gate stiles `apart` m apart at height `y` (the gate's frame: x along it, z out), and a padlock through its front links
  * with a short tail hanging under it. Returns where the lock hangs.
@@ -497,6 +509,10 @@ export const KIT: Kit = {
       name: 'addChainAndLock', about: 'A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it',
       takes: 'parts, lock materials, height y, how far apart the stiles are',
       sample: () => sampleParts((parts) => { addChainAndLock(parts, lockMaterials(), 1, 1.6); }),
+    },
+    {
+      name: 'chainAlong', about: 'A chain of real links laid along any line, alternate links on edge', takes: 'parts, material, a point for each t from 0 to 1, how many metres long',
+      sample: () => sampleParts((parts) => { chainAlong(parts, lockMaterials().chain, (t) => new THREE.Vector3(t - 0.5, 0.4 - 0.2 * Math.sin(t * Math.PI), 0), 1.1); }),
     },
     {
       name: 'addPadlock', about: 'A laminated padlock of thin plates with a keyway and shackle, its face towards +z', takes: 'parts, lock materials, x, y, z',

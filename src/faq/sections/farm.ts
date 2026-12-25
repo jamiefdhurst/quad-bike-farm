@@ -458,6 +458,11 @@ export const FARM = {
           parlour's sounds are duller from outside it, and nothing of hers is heard from more than 80 m beyond her wall.`,
     },
     {
+      q: 'What is in the neighbour\'s fields?',
+      a: `Her dairy cows, in the two fields at the north end, and what they need: a galvanised water trough and a steel ring feeder of hay by a gateway in each field, with the ground round them and in the gateways trodden to mud. Oaks and ashes stand along her hedges. The gates between her fields are only for show: four are chained shut and two are tied back with orange twine. The one you can open is on the lane, north of her track (look at it and press <kbd>E</kbd>), and lets you into the first of the cows' fields.`,
+      tip: 'The gate in the neighbour\'s hedge north of her track opens with E, and lets you in among her cows.',
+    },
+    {
       q: 'Can I open the neighbour\'s gate, and can I drive her vehicles?',
       a: `You can open the gate: get off, look at it and press <kbd>E</kbd>, and again to shut it (it will not shut with someone in the way). Her Moorland, buggy, tractors, quad and trailer are for show for now, so you cannot drive them.`,
       tip: 'The neighbour\'s gate opens with E, like the farm\'s. Her vehicles are only for show.',

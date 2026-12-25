@@ -56,6 +56,7 @@ import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
 import type { LAYOUT } from '../world/layout.ts';
+import { buildLandGate, buildLandStock } from '../world/landDressing.ts';
 import { buildFarmhouse } from '../world/neighbourFarmProps.ts';
 import { neighbourFarmShape } from '../world/neighbourFarm.ts';
 import { JumperRail } from '../world/jumperRail.ts';
@@ -152,6 +153,10 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'henSussex', (k) => k.trace(henModel)('sussex').group, HEN_POSES),
   piece('world', 'henSpeckled', (k) => k.trace(henModel)('speckled').group, HEN_POSES),
   piece('world', 'pig', (k) => k.trace(pigModel)().group, PIG_POSES), // the orchard's pig (#1398): a Gloucestershire Old Spot sow
+  // One of the neighbour's field gates, shut and tied open, and a field's trough and ring feeder with what grows round them (#1490).
+  piece('world', 'landGateShut', (k) => k.trace(buildLandGate)(5, false)),
+  piece('world', 'landGateOpen', (k) => k.trace(buildLandGate)(5, true)),
+  piece('setPiece', 'neighbourStock', (k) => k.trace(buildLandStock)({ field: 'yardField', trough: { x: -2.2, z: 0, yaw: 0 }, feeder: { x: 1.6, z: 0 } }, () => 0)),
   piece('world', 'pigTrough', (k) => k.trace(feedTroughSample)(1), TROUGH_POSES), // her galvanised feed trough (#1399), full, half eaten, low and empty
   piece('world', 'farmQuad', (k) => k.trace(buildFarmQuad)(0x4c6a3c)), // the neighbour's quad, worn (#925)
   piece('world', 'loaderTractor', (k) => k.trace(buildLoaderTractorModel)({ bodyColor: 0x23548f })), // her newer tractor with its front loader (#926)

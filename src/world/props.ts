@@ -148,7 +148,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildUpperThornby', () => buildUpperThornby(c)); // the far hamlet on the hill to the west, seen from Back Lane (#686)
   const backLane = run('buildBackLaneProps', () => buildBackLaneProps(c)); // Back Lane's hedges and gates (#686)
   const moor = run('buildMoorProps', () => buildMoorProps(c)); // the Moor beyond it: ridge wall, stile, trig pillar, grids and plants (#713)
-  const neighbourLand = run('buildNeighbourLand', () => buildNeighbourLand(c)); // her fields across the lane, at far-ground detail (#569)
+  const neighbourLand = run('buildNeighbourLand', () => buildNeighbourLand(c)); // her fields across the lane (#569), with their trees, gates, troughs and feeders (#1490)
   const aRoad = run('buildARoadProps', () => buildARoadProps(c)); // the A-road's hedges and the junctions' furniture (#687)
   run('buildLaneFittings', () => buildLaneFittings(c)); // the lane's cottages, gateways, bin and postbox (#687)
   const village = run('buildVillage', () => buildVillage({ ...c, laneTexture }));

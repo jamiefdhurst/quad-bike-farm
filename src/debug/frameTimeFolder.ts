@@ -70,7 +70,7 @@ export function buildFrameTime(d: FrameTimePanel): GUI {
   show(f, 'Ground pools', () => { const p = g.world.terrain.poolStats(); return `${p.made} made at load, ${p.freeGeometries} meshes and ${p.freeSlots} paintings free, ${p.grown} made in play`; });
   // The ground's painting (world/groundPaint.js): the tiles painted at full size, those waiting, and the longest a frame has spent painting one.
   show(f, 'Ground painting', () => { const t = g.world.terrain.paintStats(); return `${t.painted} tiles painted, ${t.waiting} waiting, slowest frame ${t.worstFrameMs.toFixed(1)} ms (hand-over ${t.worstFinishMs.toFixed(1)} ms)`; });
-  // The far hedges a 300 m tile at a time and the far oaks and bushes a 240 m one (world/farBatch.ts, #1076): how many big tiles are drawn, and the worst rebuild after a swap.
+  // The far hedges a 300 m tile at a time and the far oaks, bushes and kit pieces a bigger one (world/farBatch.ts, #1076, #1490): how many big tiles are drawn, and the worst rebuild after a swap.
   show(f, 'Far batches', () => { const b = g.world.farDetail.batchStats(); return `${b.drawn} of ${b.tiles} drawn, worst rebuild ${b.worstMs.toFixed(2)} ms`; });
   // The still merge's spares (world/staticMerge.ts, #1804): what a merge is written into in play, which makes none; a root waiting has a group left unmerged.
   show(f, 'Still merge spares', () => { const s = g.world.farDetail.merge.spares(); return `${s.geometries} kept, ${(s.bytes / 1048576).toFixed(1)} MB, ${s.waiting} waiting for one`; });

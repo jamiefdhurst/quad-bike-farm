@@ -1,15 +1,32 @@
-// The neighbour's land across the lane (layout.neighbourLand, #569): her fields, their hedges and her cows, drawn at far-ground detail. Pure: no Three.js.
-// Her hedges are leafy blocks near and plain strips far (the farm's own, hedgeFar.ts), with a collider along each stretch (so you can't ride through
-// them) and gaps where a way through will be; the ground's tones and the dark line along each hedge are patchwork.ts `landColor`.
+// The neighbour's land across the lane (layout.neighbourLand, #569): her fields, their hedges, her cows, the gates in her gaps and the troughs and ring
+// feeders by them (#1490). Pure: no Three.js. Her hedges are leafy blocks near and plain strips far (the farm's own, hedgeFar.ts), with a collider along
+// each stretch (so you can't ride through them) and a gate in every gap her track doesn't go through (`landGateways`); the ground's tones and the dark line along each hedge are patchwork.ts `landColor`.
 
 import { HEDGE_SOLID_HALF, HEDGE_WOBBLE } from './hedgeSolid.ts';
+import type { KitThing } from './yardPlaces.ts';
 
 /** One of her hedge lines: along `axis` at `at`, from `from` to `to`, with its gaps `[a, b]`. */
 export interface LandLine { axis: string; at: number; from: number; to: number; gaps: number[][] }
 /** One of her fields. */
 export interface LandField { name: string; minX: number; maxX: number; minZ: number; maxZ: number }
-/** Her land as the layout has it (`layout.neighbourLand`). */
-export interface NeighbourLand { hedge: { width: number }; lines: LandLine[]; fields: LandField[]; gate?: { x: number; z: number; width: number } | null }
+/** A field's water trough (turned `yaw`, 0 lying along x) and its ring feeder (#1490). */
+export interface LandStock { field: string; trough: { x: number; z: number; yaw: number }; feeder: { x: number; z: number } }
+/** Her land as the layout has it (`layout.neighbourLand`): `open` is the middle of each gap whose gate is tied open. */
+export interface NeighbourLand {
+  hedge: { width: number }; lines: LandLine[]; fields: LandField[]; gate?: { x: number; z: number; width: number } | null;
+  open?: Array<{ x: number; z: number }>; stock?: LandStock[];
+}
+/** What her gateways are worked out from: her land, the roads (her track among them) and the lane's own field gateways. */
+export interface LandGatewayLayout {
+  neighbourLand?: Pick<NeighbourLand, 'lines' | 'gate' | 'open'> | null;
+  roads?: ReadonlyArray<{ points: number[][] }> | null;
+  laneFittings?: { gateways: ReadonlyArray<{ x: number; z: number }> } | null;
+}
+/**
+ * A gap in one of her hedges: its middle, the way its hedge runs (`axis` 'x' stands at one x and runs along z), its width, and what is in it: a `track`,
+ * her working `north` field gate (neighbourLandProps.ts), the `lane`'s own gateway (laneFittingsProps.ts) or a `field` gate, scenery, shut or tied `open`.
+ */
+export interface LandGateway { x: number; z: number; axis: string; width: number; kind: 'track' | 'north' | 'lane' | 'field'; open: boolean }
 /** A hedge stretch's box, before its corners are known. */
 interface StretchBox { axis: string; at: number; from: number; to: number; x: number; z: number; hx: number; hz: number; hw: number; gapBefore: boolean; gapAfter: boolean }
 /** A hedge stretch of her land (`hedgeStretches`). */
@@ -119,4 +136,75 @@ export function gapAt(line: Pick<LandLine, 'gaps'>, along: number): boolean {
 export function neighbourLandShape<L extends NeighbourLand>(layout: { neighbourLand?: L | null }): (L & { stretches: LandStretch[] }) | null {
   const land = layout.neighbourLand;
   return land ? { ...land, stretches: hedgeStretches(land) } : null;
+}
+
+/** Every gap in her hedges and what stands in it, in the order of `lines` and their `gaps` (#1490). */
+export function landGateways(layout: LandGatewayLayout): LandGateway[] {
+  const land = layout.neighbourLand;
+  if (!land) return [];
+  return land.lines.flatMap((line) => line.gaps.map(([a, b]): LandGateway => {
+    const mid = (a + b) / 2;
+    const [x, z] = line.axis === 'x' ? [line.at, mid] : [mid, line.at];
+    const inGap = (p: { x: number; z: number }): boolean => {
+      const [across, along] = line.axis === 'x' ? [p.x, p.z] : [p.z, p.x];
+      return Math.abs(across - line.at) < 1 && along > a && along < b;
+    };
+    /** Whether a road goes through the gap: a leg of its line crosses the hedge's line between the gap's edges. */
+    const crossed = (r: { points: number[][] }): boolean => r.points.some((q, i) => {
+      const p = r.points[i - 1];
+      if (!p) return false;
+      const [k, along] = line.axis === 'x' ? [0, 1] : [1, 0]; // which of [x, z] is across the hedge, and which along it
+      if ((p[k] - line.at) * (q[k] - line.at) > 0 || p[k] === q[k]) return false;
+      const at = p[along] + ((q[along] - p[along]) * (line.at - p[k])) / (q[k] - p[k]);
+      return at > a && at < b;
+    });
+    const kind = (layout.roads ?? []).some(crossed) ? 'track'
+      : land.gate && inGap(land.gate) ? 'north'
+        : (layout.laneFittings?.gateways ?? []).some(inGap) ? 'lane' : 'field';
+    return { x, z, axis: line.axis, width: b - a, kind, open: kind === 'field' && (land.open ?? []).some(inGap) };
+  }));
+}
+
+/** m: a field gate's posts' half-width, and how far short of each post's face the leaf stops, for its hinges and its chain. */
+export const LAND_GATE = { post: 0.1, clear: 0.02 };
+/** How far past square an open leaf is swung, radians. */
+export const LAND_GATE_SWING = Math.PI / 2 + 0.08;
+/** A field gate's leaf's length in a gap `width` m wide. */
+export const landLeafLength = (width: number): number => width - 2 * (LAND_GATE.post + LAND_GATE.clear);
+
+/**
+ * Where a field gate stands in its gap: `yaw` turns the gate's own frame (its hinge post at -x, its shutting post at +x, swinging open to +z) into the
+ * gap, so an open leaf lies in the field on the far side of the hedge from the lane or the yard; its two posts; and its leaf's box, `half` m long each way.
+ */
+export function landGatePlan(g: Pick<LandGateway, 'x' | 'z' | 'axis' | 'width' | 'open'>): {
+  x: number; z: number; yaw: number; posts: Array<{ x: number; z: number }>; leaf: { x: number; z: number; half: number; turn: number };
+} {
+  const yaw = g.axis === 'x' ? Math.PI / 2 : 0;
+  const out = (lx: number, lz: number): { x: number; z: number } => ({ x: g.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: g.z - lx * Math.sin(yaw) + lz * Math.cos(yaw) });
+  const half = landLeafLength(g.width) / 2;
+  const hinge = -g.width / 2 + LAND_GATE.post + LAND_GATE.clear;
+  const swing = g.open ? LAND_GATE_SWING : 0;
+  return {
+    x: g.x, z: g.z, yaw, posts: [out(-g.width / 2, 0), out(g.width / 2, 0)],
+    leaf: { ...out(hinge + half * Math.cos(swing), half * Math.sin(swing)), half, turn: yaw - swing },
+  };
+}
+
+/** m: half a field trough's length and depth, a ring feeder's radius to its outside, and how high each is solid. */
+export const LAND_STOCK = { troughX: 0.95, troughZ: 0.33, feeder: 1.1, troughTop: 0.5, feederTop: 1.15 };
+
+/** Her field gates, troughs and ring feeders as the farm's list of placed things takes them (farmPlacement.ts), each by its collider. */
+export function landThings(layout: LandGatewayLayout & { neighbourLand?: Pick<NeighbourLand, 'stock'> | null }): KitThing[] {
+  const out: KitThing[] = [];
+  for (const g of landGateways(layout).filter((k) => k.kind === 'field')) {
+    const p = landGatePlan(g);
+    const gate = { kind: 'gate', solid: true, gate: true };
+    for (const q of p.posts) out.push({ ...gate, name: "a post of the neighbour's field gate", x: q.x, z: q.z, hx: LAND_GATE.post, hz: LAND_GATE.post, turn: 0 });
+    out.push({ ...gate, name: `the neighbour's field gate, ${g.open ? 'tied open' : 'shut'}`, x: p.leaf.x, z: p.leaf.z, hx: p.leaf.half, hz: 0.06, turn: p.leaf.turn });
+  }
+  for (const k of layout.neighbourLand?.stock ?? []) {
+    out.push({ kind: 'trough', name: `the water trough in the neighbour's ${k.field} field`, x: k.trough.x, z: k.trough.z, hx: LAND_STOCK.troughX, hz: LAND_STOCK.troughZ, turn: k.trough.yaw, solid: true });
+    out.push({ kind: 'prop', name: `the ring feeder in the neighbour's ${k.field} field`, x: k.feeder.x, z: k.feeder.z, hx: LAND_STOCK.feeder, hz: LAND_STOCK.feeder, turn: 0, solid: true, round: true });
+  }
+  return out;
 }
