@@ -295,7 +295,7 @@ export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?
   if (face === undefined) return refuse('latched leaf', kind, Object.keys(LATCH_FACE));
   const s = sideOf(kind, side);
   const bolt = face + BOLT_OFF;
-  const from = bolt - 0.05, to = post + 0.002;
+  const from = bolt - 0.05, to = post - 0.004;
   return [ironwork(kind, [
     plate(0.012, 0.16, to - from, 0.002 - post, LATCH_Y, (s * (from + to)) / 2), // 4 mm proud of the post's inner face
     plate(0.13, 0.05, 0.012, 0.0565 - post, LATCH_Y, s * post), // and a strap from it round its corner

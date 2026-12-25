@@ -339,6 +339,7 @@ export function buildFiveBarGate(
   // Each gate's posts, stake and catch, leaf and latch, and twine one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
   for (const part of [posts, leaf, tie]) mergeInto(part);
   enableShadows(g);
+  for (const part of [posts, leaf]) part.traverse((o) => { if (o instanceof THREE.Mesh && o.material === iron) o.castShadow = false; }); // nor do a latch and its catch
   if (ground) tie.traverse((o) => { o.castShadow = false; }); // a 1 cm loop of twine casts no shadow worth a draw call in the shadow pass
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.
