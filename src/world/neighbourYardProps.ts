@@ -281,9 +281,11 @@ export function buildYardMarks(shape: YardShape, random: () => number, y: number
     paintYardMarks(ctx, slab, marks);
   });
   map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping;
+  // Drawn towards you by a constant offset only: one that grows with the view's slope drew the marks through whatever lies a little higher the further off you
+  // stood, and the slab's rim and drain lines came through the slurry store's apron (#1489).
   const geo = new THREE.PlaneGeometry(w, d);
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   mesh.position.set((slab.minX + slab.maxX) / 2, y + 0.006, (slab.minZ + slab.maxZ) / 2);
   mesh.name = 'yardMarks';
   mesh.castShadow = false;
