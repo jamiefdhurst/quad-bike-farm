@@ -287,9 +287,9 @@ export function earthMaterial(kind = 'ramp'): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** The verge's grass (`grassStripTexture`, world/roadMesh.ts) as a ground of its own, a tile every `tile` m over a patch `across` m wide: the look bench's ground (#2155). */
-export function grassMaterial(across: number, tile = 1.5): THREE.MeshStandardMaterial {
-  const t = new THREE.CanvasTexture(grassStripTexture());
+/** The verge's grass (`grassStripTexture`, world/roadMesh.ts) as a ground of its own, a tile every `tile` m, `size` pixels of it, over a patch `across` m wide: the look bench's ground (#2155) and the small farmhouse's lawns (#1513). */
+export function grassMaterial(across: number, tile = 1.5, size = 64): THREE.MeshStandardMaterial {
+  const t = new THREE.CanvasTexture(grassStripTexture({ size }));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.repeat.set(across / tile, across / tile);

@@ -34,6 +34,7 @@ export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare ease
 export const CAR_PARK_LIFT = 0.06; // m: the car park's flat sheet, over the ground at its middle
 export const FORECOURT_LIFT = 0.07; // m: the garage's concrete slab
 export const APRON_LIFT = 0.07; // m: the car park's way in, as the road
+export const YARD_LIFT = 0.05; // m: the small farm's concrete, laid flat over its levelled yard
 /** How high the street's terraces, the paving in front of its houses, lie over the ground: what a pot by a door there stands on. */
 export const TERRACE_LIFT = 0.09;
 
@@ -164,6 +165,9 @@ export function roadMarks(S: VillageShape): { centre: Mark[], giveWay: Mark[] } 
   }
   return { centre, giveWay: S.street.markings.giveWay ? giveWay : [] };
 }
+
+const FARM_INSET = 1.5; // m: more than a square of the ground's grid, so its slope from their floors to the yard is all under them
+const grown = (r: Bounds, m: number): Bounds => ({ minX: r.minX - m, maxX: r.maxX + m, minZ: r.minZ - m, maxZ: r.maxZ + m });
 
 /** Where a building's front is: the z of its front wall, and which way the front faces (+1 south, towards +z; -1 north). */
 /**
@@ -321,7 +325,9 @@ function buildShape(layout: VillageShapeLayout) {
   // What is levelled: each building to the ground at its middle, the forecourt likewise, and the car park to the ground at its mouth on the road's
   // side, easing back over longer, so the way in from the road isn't a ramp.
   const pads = [
-    ...[...buildings, ...laneBuildings].map((b) => ({ r: b.outer, at: [b.x, b.z], reach: 3.5 })),
+    // (the small farm's house and barn stand on a yard levelled lower than their floors, so theirs stop `FARM_INSET` inside their walls: the ground's grid is a metre, and
+    // stepping down at the wall it sloped out over the yard's concrete, a strip of grass at their feet, #1513)
+    ...[...buildings, ...laneBuildings].map((b) => ({ r: b.kind === 'farmhouse' || b.kind === 'barn' ? grown(b.outer, -FARM_INSET) : b.outer, at: [b.x, b.z], reach: 3.5 })),
     { r: carPark, at: [(carPark.minX + carPark.maxX) / 2, carPark.maxZ + 3], reach: 7 },
   ];
   if (v.approach) {
@@ -451,6 +457,9 @@ function buildShape(layout: VillageShapeLayout) {
   const net = roadNetwork(layout);
   const apron = { minX: carPark.entry.minX, maxX: carPark.entry.maxX, minZ: carPark.maxZ - 0.2, maxZ: net.placeOn('street', (carPark.entry.minX + carPark.entry.maxX) / 2, carPark.maxZ)?.at.z ?? carPark.maxZ }; // to the street's middle, under its tarmac
   const carParkTop = (ground: (x: number, z: number) => number): number => ground((carPark.minX + carPark.maxX) / 2, (carPark.minZ + carPark.maxZ) / 2) + CAR_PARK_LIFT;
+  const farm = v.approach?.farm;
+  const yardSlab = farm ? grown(farm.yard, -farm.wall / 2) : null; // to the inside of its wall
+  const yardTop = (ground: (x: number, z: number) => number): number => (farm ? ground((farm.yard.minX + farm.yard.maxX) / 2, (farm.yard.minZ + farm.yard.maxZ) / 2) + YARD_LIFT : 0);
   function drawnLiftAt(x: number, z: number, ground: (x: number, z: number) => number, reach = 0): { on: number, near: number } {
     let on = 0;
     let near = 0;
@@ -460,6 +469,10 @@ function buildShape(layout: VillageShapeLayout) {
     };
     const dPark = outside(carPark, x, z);
     if (dPark <= reach) add(dPark, 0, Math.max(0, Math.min(0.3, carParkTop(ground) - ground(x, z)))); // its sheet is flat: the ground is asked only near it
+    if (yardSlab) {
+      const d = outside(yardSlab, x, z);
+      if (d <= reach) add(d, 0, Math.max(0, Math.min(YARD_LIFT, yardTop(ground) - ground(x, z)))); // the small farm's concrete, flat to its walls (#1513)
+    }
     add(outside(forecourt, x, z), 0, FORECOURT_LIFT);
     add(outside(apron, x, z), 0, APRON_LIFT);
     const n = net.placeOn('street', x, z, Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach);
@@ -476,9 +489,8 @@ function buildShape(layout: VillageShapeLayout) {
 
   /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
   function drawnBoxes(reach = 0): Bounds[] {
-    const grow = (r: Bounds, m: number): Bounds => ({ minX: r.minX - m, maxX: r.maxX + m, minZ: r.minZ - m, maxZ: r.maxZ + m });
     const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
-    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grow({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron].map((r) => grow(r, reach))];
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron, ...(yardSlab ? [yardSlab] : [])].map((r) => grown(r, reach))];
   }
 
   return {

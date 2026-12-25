@@ -1,5 +1,5 @@
 // The small farm on the lane's approach to Nether Thornby (#819): a stone farmhouse (villageHouses.ts) and a stone barn round a walled yard, its gateway on a track
-// from the lane. The yard is a concrete apron inside a drystone wall with coping, with a trough, barrels, pallets and milk churns. Built from the village kit in the
+// from the lane. The yard is concrete laid in bays inside a drystone wall with coping, with a trough, barrels, pallets and milk churns. Built from the village kit in the
 // village's `ctx` (villageProps.ts); the farmhouse itself is `buildHouse`.
 
 import * as THREE from 'three';
@@ -10,11 +10,15 @@ import { shellAndRoof, type Frame } from './villageKit.ts';
 import { dressBarn } from './stoneBarn.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
-import type { VillageShape } from './village.ts';
+import { YARD_LIFT, type VillageShape } from './village.ts';
+import { laySlab, layGarden, growWeeds } from './smallFarmGarden.ts';
 import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** The small farm as the village's layout has it: its yard, wall and gateway, and its house and barn. */
 type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
+
+/** What of the village's context the yard is built with. */
+type YardContext = Pick<VillageContext, 'root' | 'groups' | 'M' | 'fixedBox' | 'random'> & { heights: Pick<VillageContext['heights'], 'heightAt'> };
 
 /**
  * The stone barn, in its own frame (its front, with the cart door, faces the yard): rubble walls on a plinth with dressed quoins at the corners, a pair of painted board
@@ -55,7 +59,7 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
   const R = 0.56;
   const lean = 0.2;
   const wheel = new THREE.Group();
-  wheel.position.set(b.halfX + 2 * R * Math.sin(lean) + 0.08, 0, 1.0);
+  wheel.position.set(b.halfX + 2 * R * Math.sin(lean) + 0.08, yardTop === undefined ? 0 : yardTop - f.y0, 1.0); // on the yard's concrete, which is lower than the barn's floor
   wheel.rotation.z = lean; // its top towards the wall
   const part = (geo: THREE.BufferGeometry, mat: THREE.Material): THREE.Mesh => {
     const o = new THREE.Mesh(geo, mat);
@@ -78,14 +82,14 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
 }
 
 /** The height of the top of the yard's concrete, a flat slab a hand over the ground in the yard's middle. */
-export const apronTop = (heights: VillageContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + 0.05;
+export const apronTop = (heights: YardContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + YARD_LIFT;
 
 /**
  * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,
  * in pieces no longer than 6 m standing on the ground at their middles with 60 cm in it, under a rounded coping of the same stone 16 cm deep and 8 cm proud of
  * each face, and solid a piece from 10 cm under the ground to 10 cm over the wall's top, as thick as the coping.
  */
-function wallRun(ctx: VillageContext, sides: readonly WallSide[], d: number, h: number): THREE.Group {
+function wallRun(ctx: YardContext, sides: readonly WallSide[], d: number, h: number): THREE.Group {
   const { M, heights, fixedBox, random } = ctx;
   return drystoneWall({
     sides, heights, fixedBox, random, stone: M.stone, cap: M.stone,
@@ -100,7 +104,7 @@ function wallRun(ctx: VillageContext, sides: readonly WallSide[], d: number, h: 
 }
 
 /** A stone gatepier: a squared block with a capstone, 0.6 m square and `h` tall, standing on the ground. */
-function pier(ctx: VillageContext, x: number, z: number, h: number): void {
+function pier(ctx: YardContext, x: number, z: number, h: number): void {
   const { M, heights } = ctx;
   const gy = heights.heightAt(x, z);
   const g = new THREE.Group();
@@ -120,31 +124,19 @@ function pier(ctx: VillageContext, x: number, z: number, h: number): void {
 }
 
 /**
- * The walled yard: a concrete apron on the levelled ground, the drystone wall round it with its gateway in the west wall between two piers and an open five-bar gate
+ * The walled yard: its concrete and the farmhouse's front garden (smallFarmGarden.ts, #1513) on the levelled ground, the drystone wall round it with its gateway in the west wall between two piers and an open five-bar gate
  * tied back along the wall inside, a stone trough, barrels, a stack of pallets and milk churns by the farmhouse door.
  */
-export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
+export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
   const { M, heights, random } = ctx;
   const y = farm.yard;
-  const cx = (y.minX + y.maxX) / 2;
-  const cz = (y.minZ + y.maxZ) / 2;
   const wall = farm.wall;
   const gz = farm.gateway.z;
   const half = farm.gateway.width / 2;
-  // Its underside is in the ground and never seen, so it is left off (BoxGeometry's -y face, the fourth of six, six indices each), as the neighbour's hidden faces are.
-  const geo = worldBox(y.maxX - y.minX - wall, 0.3, y.maxZ - y.minZ - wall, 2.4);
-  const index = geo.getIndex();
-  if (!index) throw new TypeError('The yard\'s apron has no index'); // reading it threw
-  const idx = index.array;
-  geo.setIndex([...idx.slice(0, 18), ...idx.slice(24)]);
-  geo.clearGroups(); // its six face groups would point past the shorter index
-  const slab = new THREE.Mesh(geo, M.concrete);
-  slab.position.set(cx, apronTop(heights, farm) - 0.15, cz);
-  slab.receiveShadow = true;
-  const apron = new THREE.Group(); // in a group of its own, which the village merges (a lone mesh would be removed from the scene by the merge)
-  apron.add(slab);
-  ctx.root.add(apron);
-  ctx.groups.push(apron);
+  const top = apronTop(heights, farm);
+  laySlab(ctx, farm, top);
+  layGarden(ctx, farm, top);
+  growWeeds(ctx, farm, top);
   // At each corner the north and south walls run on to the outside of the corner and the east and west walls stand 2 cm lower, so their copings, which overlap
   // there, are never in one plane: they flickered at every corner when they were (found testing #1204).
   // The east and west walls are laid north to south, which turns their stone's texture the way it has always lain.

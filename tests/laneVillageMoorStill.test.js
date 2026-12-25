@@ -11,6 +11,7 @@ import { buildMoorProps } from '../src/world/moorProps.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { smallFarmGarden } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -109,7 +110,8 @@ const BEFORE = {
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
   // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias, and merged each cottage to a mesh a material: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '2923a6f5' },
+  // #1513 took the two cottages' walls down to the ground at their back corners: drawn re-recorded, colliders and colliderHash exactly main's.
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '6cd228ed' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
@@ -121,7 +123,9 @@ const BEFORE = {
   // door jambs were made 1 cm thicker, as they lay in one plane with the bricks beside them.
   // #1512 did the same to every eave of the village's: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and every piece but the
   // gutters, the pipes and the soffits where main had it.
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '2a342f52' },
+  // #1513 laid the small farm's yard anew and gave its farmhouse a front garden, whose wall, gateposts and gate are colliders of their own: re-recorded for
+  // those, and with them taken out the colliders and colliderHash are main's 208 and 79903ef5 (the test below).
+  buildVillage: { colliders: 217, colliderHash: '3d921bf0', drawnHash: '057bf10f' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -131,6 +135,23 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
     const now = built(name);
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+});
+
+describe("the small farmhouse's garden (#1513)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('is all the village gained: its wall, two gateposts and gate taken out, every collider is where main had it', () => {
+    const garden = smallFarmGarden(LAYOUT.village.approach.farm);
+    const [x0, x1, z0, z1] = [garden.outside.minX - 0.1, garden.outside.maxX + 0.1, garden.outside.minZ - 0.1, garden.outside.maxZ + 0.1];
+    let taken = 0;
+    const now = built('buildVillage', (_scene, boxes) => {
+      const left = boxes.filter(([x, , z, hx, , hz]) => !(x - hx > x0 && x + hx < x1 && z - hz > z0 && z + hz < z1 && !(hx === 0.2 && hz === 0.2))); // (the churns, 0.2 m, were there)
+      taken = boxes.length - left.length;
+      boxes.splice(0, boxes.length, ...left);
+    });
+    expect(taken).toBe(9); // six runs of wall, two posts, the gate
+    expect([now.colliders, now.colliderHash]).toEqual([208, '79903ef5']);
   });
 });
 

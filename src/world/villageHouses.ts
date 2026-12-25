@@ -7,6 +7,8 @@ import { frameFor, sideFrame, underfoot, mixed, type VillageContext, type Buildi
 import { gardenHedges, frontDoorX, FRONT_GARDEN, TERRACE_LIFT, type GardenHedge, type VillageShape } from './village.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
+import { gateCatchPieces, gateHookPieces, gateLeafPieces, type GatePiece } from './kits/gates.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** What of the village's context a house is built with. */
@@ -52,13 +54,14 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, b: Hous
     const cap = groundAt(ctx, f, p.x, p.z) + 1.27;
     f.box(0.28, 0.07, 0.28, M.stone, p.x, cap, p.z, 1);
   }
-  // The gate: a top rail, a bottom rail and a diagonal brace between the posts, its slats upright, hung on the left post.
+  // The gate, shut and latched between the posts: the gates kit's garden one (#1513), its pales to the lane.
   const gy = groundAt(ctx, f, doorX, z);
-  f.box(gap * 2 - 0.2, 0.08, 0.05, M.timber, doorX, gy + 1.0, z, 0.6);
-  f.box(gap * 2 - 0.2, 0.08, 0.05, M.timber, doorX, gy + 0.3, z, 0.6);
-  for (let k = -3; k <= 3; k++) f.box(0.07, 0.8, 0.04, M.timber, doorX + k * 0.24, gy + 0.65, z, 0.6);
-  const brace = f.box(1.8, 0.07, 0.04, M.timber, doorX, gy + 0.65, z + 0.03, 0.6);
-  brace.rotation.z = 0.38;
+  const [face, mats] = [gap - VILLAGE_SOLID.gatepost / 2, { wood: M.timber, iron: M.iron }];
+  const hinge = doorX - face + HINGE_OFF;
+  const hang = (pieces: readonly GatePiece[], x: number): void => { for (const p of pieces) f.add(p.geo, p.role === 'iron' ? mats.iron : mats.wood, x, gy, z); };
+  hang(gateLeafPieces('garden', 2 * face - HINGE_OFF - LATCH_GAP, { latch: -1 }), hinge);
+  hang(gateHookPieces('garden', HINGE_OFF), hinge);
+  hang(gateCatchPieces('garden', { post: VILLAGE_SOLID.gatepost / 2, side: -1 }), doorX + gap);
   // The path: flagstones from the doorstep to the gate, each laid on the ground where it lies.
   const flags = Math.floor((depth - 0.8) / 1.0);
   for (let k = 0; k < flags; k++) {

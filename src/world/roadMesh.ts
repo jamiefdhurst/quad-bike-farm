@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
-import { canvasTexture } from './outbuildingProps.ts';
+import { canvasTexture, paintPixels } from './outbuildingProps.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** A point of a run of road: where it is and which way it runs, and how far along where it says. */
@@ -183,9 +183,7 @@ export function grassStripTexture(opts: { size?: number, seed?: number } = {}): 
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = context2d(c, 'The grass strip');
-  const img = g.createImageData(size, size);
-  img.data.set(grassStripPixels({ ...opts, size }));
-  g.putImageData(img, 0, 0);
+  paintPixels(g, size, size, (data) => data.set(grassStripPixels({ ...opts, size })));
   return c;
 }
 
