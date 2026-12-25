@@ -92,19 +92,20 @@ export function layYard(random: Random, { wide, deep, bay, ways, walls }: YardUs
   const mud: YardBlot[] = [];
   for (const way of ways) {
     const long = lengthOf(way);
-    for (let s = 0; s < long; s += between(0.5, 1.1)) {
+    for (let s = 0; s < long; s += between(0.22, 0.5)) {
       const p = along(way, s);
       for (const side of [-1, 1]) {
-        const off = side * TRACK + between(-0.34, 0.34);
-        const run = between(0.9, 3.2);
+        const off = side * TRACK + (between(-0.3, 0.3) + between(-0.3, 0.3)) / 2;
+        const run = between(1.2, 4.2);
         const [x, z] = [p.x - p.tz * off, p.z + p.tx * off];
         const bend = between(-0.12, 0.12);
-        scuffs.push({ points: [[x, z], [x + p.tx * run * 0.5 - p.tz * bend, z + p.tz * run * 0.5 + p.tx * bend], [x + p.tx * run, z + p.tz * run]], width: between(0.08, 0.22), dark: between(0.03, 0.12) });
+        scuffs.push({ points: [[x, z], [x + p.tx * run * 0.5 - p.tz * bend, z + p.tz * run * 0.5 + p.tx * bend], [x + p.tx * run, z + p.tz * run]], width: between(0.02, 0.1), dark: between(0.025, 0.08) });
       }
       const fresh = Math.max(0.18, 1 - s / 22);
-      for (let k = 0; k < 4 * fresh; k++) {
+      for (let k = 0; k < 5 * fresh; k++) {
         const off = (random() < 0.8 ? (random() < 0.5 ? -1 : 1) * TRACK : 0) + between(-0.4, 0.4);
-        mud.push(blot(p.x - p.tz * off + between(-0.4, 0.4), p.z + p.tx * off + between(-0.4, 0.4), between(0.04, 0.1 + 0.3 * fresh), between(0.12, 0.2 + 0.3 * fresh)));
+        const [mx, mz] = [p.x - p.tz * off + between(-0.4, 0.4), p.z + p.tx * off + between(-0.4, 0.4)];
+        mud.push({ ...blot(mx, mz, random() ** 2 * (0.12 + 0.5 * fresh) + 0.02, between(0.1, 0.16 + 0.3 * fresh), between(0.12, 0.5)), turn: Math.atan2(p.tz, p.tx) + between(-0.25, 0.25) }); // smeared the way the wheel went
       }
     }
   }

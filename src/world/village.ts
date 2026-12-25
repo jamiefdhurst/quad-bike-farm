@@ -438,14 +438,18 @@ function buildShape(layout: VillageShapeLayout) {
     return natural(p0[0], p0[1]) * (1 - t) + natural(p1[0], p1[1]) * t;
   }
 
+  /** The small farm's concrete, to the inside of its wall (#1513), and the farm it is of. */
+  const farm = v.approach?.farm;
+  const yardSlab = farm ? grown(farm.yard, -farm.wall / 2) : null;
   /**
-   * 0..1 how much of (x, z) is the village's own hard standing besides the street (which is a road, world/roads.ts): the car park and the
-   * garage's forecourt, with the same soft edge a hand's width across as the roads'.
+   * 0..1 how much of (x, z) is the village's own hard standing besides the street (which is a road, world/roads.ts): the car park, the
+   * garage's forecourt and the small farm's yard, with the same soft edge a hand's width across as the roads'.
    */
   const EDGE = 0.15;
   function tarmacAt(x: number, z: number): number {
-    if (!inRect(a, x, z, 1)) return 0;
     const onRect = (r: Bounds): number => 1 - smooth(clamp01(outside(r, x, z) / (2 * EDGE)));
+    if (yardSlab && inRect(yardSlab, x, z, 1)) return onRect(yardSlab);
+    if (!inRect(a, x, z, 1)) return 0;
     return Math.max(onRect(carPark), onRect(forecourt));
   }
 
@@ -457,8 +461,6 @@ function buildShape(layout: VillageShapeLayout) {
   const net = roadNetwork(layout);
   const apron = { minX: carPark.entry.minX, maxX: carPark.entry.maxX, minZ: carPark.maxZ - 0.2, maxZ: net.placeOn('street', (carPark.entry.minX + carPark.entry.maxX) / 2, carPark.maxZ)?.at.z ?? carPark.maxZ }; // to the street's middle, under its tarmac
   const carParkTop = (ground: (x: number, z: number) => number): number => ground((carPark.minX + carPark.maxX) / 2, (carPark.minZ + carPark.maxZ) / 2) + CAR_PARK_LIFT;
-  const farm = v.approach?.farm;
-  const yardSlab = farm ? grown(farm.yard, -farm.wall / 2) : null; // to the inside of its wall
   const yardTop = (ground: (x: number, z: number) => number): number => (farm ? ground((farm.yard.minX + farm.yard.maxX) / 2, (farm.yard.minZ + farm.yard.maxZ) / 2) + YARD_LIFT : 0);
   function drawnLiftAt(x: number, z: number, ground: (x: number, z: number) => number, reach = 0): { on: number, near: number } {
     let on = 0;
@@ -500,8 +502,8 @@ function buildShape(layout: VillageShapeLayout) {
     tarmacAt,
     drawnLiftAt,
     drawnBoxes,
-    /** Where its own hard standing could be (the car park and the forecourt, and the edge's width round them). */
-    tarmacBoxes: () => [carPark, forecourt].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
+    /** Where its own hard standing could be (the car park, the forecourt and the small farm's yard, and the edge's width round them). */
+    tarmacBoxes: () => [carPark, forecourt, ...(yardSlab ? [yardSlab] : [])].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
     areaWeight,
     planeAt,
     limit: v.limit,

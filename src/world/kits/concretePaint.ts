@@ -326,9 +326,9 @@ export function paintLaidYard(ctx: CanvasRenderingContext2D, px: number, yard: L
     ctx.lineWidth = 0.022 * px;
     ctx.stroke();
   }
-  for (const b of yard.damp) soft(b, '54,58,40', b.dark);
+  for (const b of yard.damp) soft(b, '50,52,36', b.dark * 1.4);
   for (const l of yard.scuffs) line(l.points, `rgba(30,29,28,${l.dark})`, l.width * px);
-  for (const b of yard.mud) blot(b, `rgba(${76 + b.edge.length},${66},${42},${b.dark})`);
+  for (const b of yard.mud) soft(b, '82,68,48', b.dark, 3);
   for (const b of yard.oil) soft(b, '30,25,20', b.dark * 2, 3);
   for (const l of yard.cracks) { // a crack's edges have weathered pale either side of the dark
     line(l.points, `rgba(196,190,176,${l.dark * 0.22})`, l.width * px * 3.2);

@@ -4,6 +4,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { villageShape } from '../src/world/village.ts';
+import { createFields } from '../src/world/fields.ts';
 import { createHardLift } from '../src/world/hardLift.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { buildFarmYard, buildBarn, apronTop } from '../src/world/villageFarm.ts';
@@ -93,6 +94,13 @@ describe('the small farm\'s concrete', () => {
     }
     expect(worst).toBeLessThan(0.01);
     expect(lift.boxes().some((b) => on(b, farm.yard.minX + 5, farm.yard.minZ + 5))).toBe(true); // and is asked for there
+  });
+
+  it('is ridden on as hard standing, not as the grass it lies on', () => {
+    const fields = createFields(LAYOUT);
+    for (const [x, z] of [[farm.gateway.x + 4, farm.gateway.z], [slab.maxX - 3, slab.minZ + 3], [farm.barn.x, farm.barn.z - farm.barn.halfZ - 2]]) expect(fields.tarmacAt(x, z)).toBe(1);
+    expect(fields.tarmacAt(slab.maxX + 3, slab.minZ + 3)).toBe(0);
+    expect(fields.tarmacBoxes().some((b) => on(b, slab.maxX - 3, slab.minZ + 3))).toBe(true);
   });
 
   it('repeats no mark: its picture lies over the yard once, no two bays are one tone, and no two marks have one shape', () => {
