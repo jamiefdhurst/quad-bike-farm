@@ -188,7 +188,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `beddingMaterial` | The village tubs' and window boxes' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it | nothing |  |  | 1 | 288 | 1 | 1 |
 | `thistleModel` | A thistle with its flower | random, { height } |  |  | 1 | 232 | 1 | 2 |
 | `dockModel` | A dock plant with its broad leaves and seed spike | random, { height } |  |  | 1 | 696 | 1 | 1 |
-| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 4 |
+| `weedModel` | Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422) | kind, random, { light, top } | nettle, dock, grass, thistle, parsley |  | 1 | 48 | 1 | 4 |
 | `cowpatModel` | A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings | random, { folded } | lumpy, folded |  | 1 | 72 | 1 | 2 |
 | `rockGeometry` | A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot | random, detail, shape | boulder, slab, long, block |  | 1 | 320 | 1 | 4 |
 | `rockMaterial` | The rocks' material: a stone texture under each rock's own tint, with moss on its north side | random, kind |  |  | 1 | 288 | 1 | 1 |
@@ -326,7 +326,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 133 | 2,228 | 9 | 2 |
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel } |  |  | 17 | 280 | 7 | 2 |
 | `flowerBox` | A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front | frame, materials, x, y, z, w, face, index |  |  | 6 | 156 | 3 | 0 |
-| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size } |  |  | 1 | 72 | 1 | 3 |
+| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size, trails } |  |  | 1 | 72 | 1 | 3 |
 | `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, y, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
 | `coirMat` | A coir doormat with a rubber edge, on a door's step | frame, materials, x, z |  |  | 2 | 24 | 2 | 1 |
 | `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z, y |  |  | 6 | 208 | 2 | 1 |

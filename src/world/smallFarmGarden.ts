@@ -12,7 +12,7 @@ import { grassMaterial } from './kits/ground.ts';
 import { gateCatchPieces, gateHookPieces, gateLeafPieces, gatePostPieces, type GateMaterials, type GatePiece } from './kits/gates.ts';
 import { BEDDING_INSET, BEDDING_PAGE, weedMaterial, weedModel } from './kits/nature.ts';
 import { flowerClump } from './villageKit.ts';
-import { layYard, bayRects, jointRects, type LaidYard } from './laidYard.ts';
+import { JOINT_UNDER, layYard, bayRects, jointRects, type LaidYard } from './laidYard.ts';
 import { streamFor } from './propStreams.ts';
 import { smallFarmGarden, smallFarmYardSpots, GARDEN_PIECE } from './villagePlaces.ts';
 import type { VillageContext } from './villageBuildings.ts';
@@ -82,7 +82,20 @@ export function laySlab(ctx: Pick<VillageContext, 'root' | 'groups'>, farm: Smal
   for (const r of bayRects(yard, holes)) flat(r, 0, [uvAt(r.minX, r.minZ), uvAt(r.minX, r.maxZ), uvAt(r.maxX, r.maxZ), uvAt(r.maxX, r.minZ)]);
   const tar = { x: farm.barn.x - s.minX, z: farm.barn.z - s.minZ }; // under the barn, where nobody sees the swatch
   const swatch = uvAt(tar.x + TAR_SWATCH / 2, tar.z + TAR_SWATCH / 2);
-  for (const r of jointRects(yard, holes)) flat(r, -YARD.tar, [swatch, swatch, swatch, swatch]);
+  const dark = [swatch, swatch, swatch, swatch];
+  for (const r of jointRects(yard, holes)) {
+    flat(r, -YARD.tar, dark);
+    // The bays' two edges down to the tar, or a low look across the joint goes in over it, under the next bay and out to the field below.
+    const low = -YARD.tar - 0.002;
+    const [x0, x1, z0, z1] = [r.minX + JOINT_UNDER, r.maxX - JOINT_UNDER, r.minZ + JOINT_UNDER, r.maxZ - JOINT_UNDER];
+    if (r.maxX - r.minX < r.maxZ - r.minZ) {
+      quad([[x0, low, r.maxZ], [x0, low, r.minZ], [x0, 0, r.minZ], [x0, 0, r.maxZ]], dark, [1, 0, 0]);
+      quad([[x1, low, r.minZ], [x1, low, r.maxZ], [x1, 0, r.maxZ], [x1, 0, r.minZ]], dark, [-1, 0, 0]);
+    } else {
+      quad([[r.minX, low, z0], [r.maxX, low, z0], [r.maxX, 0, z0], [r.minX, 0, z0]], dark, [0, 0, 1]);
+      quad([[r.maxX, low, z1], [r.minX, low, z1], [r.minX, 0, z1], [r.maxX, 0, z1]], dark, [0, 0, -1]);
+    }
+  }
   // Its edge at the gateway, the one side of it you see.
   const [z0, z1] = [farm.gateway.z - farm.gateway.width / 2 - 0.3 - s.minZ, farm.gateway.z + farm.gateway.width / 2 + 0.3 - s.minZ];
   quad([[0, -YARD.deep, z0], [0, -YARD.deep, z1], [0, 0, z1], [0, 0, z0]], [uvAt(YARD.deep, z0), uvAt(YARD.deep, z1), uvAt(0, z1), uvAt(0, z0)], [-1, 0, 0]);
@@ -138,13 +151,13 @@ export function smallFarmWeeds(farm: SmallFarm): YardWeed[] {
   return out;
 }
 
-/** How much of a grass's sprig is kept in the yard and at the lawns' edges: trodden short, under its flowering stalks. */
+/** How much of a weed's sprig is kept in the yard and at the lawns' edges: trodden short, under its flowering stalks. */
 const SHORT = 0.55;
 
 /** Grows them, one mesh from two of each kind, their feet on the concrete at `top`. */
 export function growWeeds(ctx: Pick<VillageContext, 'root' | 'groups'>, farm: SmallFarm, top: number): void {
   const random = streamFor('smallFarmWeedModels');
-  const models = { grass: [0, 1, 2].map(() => weedModel('grass', random, { light: true, top: SHORT })), dock: [0, 1].map(() => weedModel('dock', random, { light: true })) };
+  const models = { grass: [0, 1, 2].map(() => weedModel('grass', random, { light: true, top: SHORT })), dock: [0, 1].map(() => weedModel('dock', random, { light: true, top: SHORT })) };
   const m = new THREE.Matrix4();
   const geos = smallFarmWeeds(farm).map((w, i) => {
     const list = models[w.kind];

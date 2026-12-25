@@ -763,7 +763,7 @@ export const KIT: Kit = {
       sample: () => sampleHouse((f, m) => { flowerBox(f, m, 0, 0.5, 0, 1.2); }),
     },
     {
-      name: 'flowerClump', about: 'A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material', takes: 'random, { r, along, index, size }',
+      name: 'flowerClump', about: 'A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material', takes: 'random, { r, along, index, size, trails }',
       sample: () => sampleHouse((f, m) => { f.add(flowerClump(sampleRandom(), { r: 0.18 }), m.bedding, 0, 0.3, 0); }),
     },
     {

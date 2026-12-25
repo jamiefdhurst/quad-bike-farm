@@ -26,6 +26,7 @@ export interface LaidYard {
 export interface YardUse { wide: number; deep: number; bay: number; ways: ReadonlyArray<ReadonlyArray<Point>>; walls: readonly Rect[] }
 
 const JOINT = 0.026; // m, a tarred expansion joint
+export const JOINT_UNDER = 0.01; // m, how far its tar runs in under the bay each side
 const TRACK = 0.72; // m from the middle of a way to each wheel's line
 
 /** The point `d` m along a line of points, with the way it is heading there. */
@@ -148,7 +149,7 @@ export function bayRects(yard: LaidYard, holes: readonly Rect[] = []): Rect[] {
 
 /** The joints' tar, a strip along each line between the bays and a centimetre in under them, cut round `holes`. */
 export function jointRects(yard: LaidYard, holes: readonly Rect[] = []): Rect[] {
-  const half = yard.joint / 2 + 0.01;
+  const half = yard.joint / 2 + JOINT_UNDER;
   const xs = [...new Set(yard.bays.map((b) => b.x))].filter((x) => x > 1e-6);
   const zs = [...new Set(yard.bays.map((b) => b.z))].filter((z) => z > 1e-6);
   const down = xs.map((x) => ({ minX: x - half, maxX: x + half, minZ: 0, maxZ: yard.deep }));

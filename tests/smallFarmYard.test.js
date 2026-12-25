@@ -83,6 +83,25 @@ describe('the small farm\'s concrete', () => {
     expect(bare).toEqual([]);
   });
 
+  it('shows its tar down a joint however far off you look across it, and never the field under the slab', () => {
+    const [mesh] = meshes((o) => o.material.name === 'laid concrete yard');
+    const yard = smallFarmLaid(farm);
+    const bay = yard.bays.find((b) => b.x > 1 && b.z > 1);
+    const eye = 1.6;
+    for (const [jx, jz, dx, dz] of [[slab.minX + bay.x, slab.minZ + bay.z + 2.1, 1, 0], [slab.minX + bay.x + 2.1, slab.minZ + bay.z, 0, 1]]) {
+      for (const far of [4, 10, 15, 30]) {
+        for (const way of [-1, 1]) {
+          for (let k = -0.9; k < 1; k += 0.2) {
+            const at = new THREE.Vector3(jx + dx * k * yard.joint / 2, top, jz + dz * k * yard.joint / 2);
+            const from = at.clone().add(new THREE.Vector3(-dx * way * far * 0.05, eye * 0.05, -dz * way * far * 0.05)); // the last of the line from the eye
+            const hit = new THREE.Raycaster(from, at.clone().sub(from).normalize(), 0, 3).intersectObject(mesh, false)[0];
+            expect(hit?.point.distanceTo(at), `${far} m off, ${k}`).toBeLessThan(0.12);
+          }
+        }
+      }
+    }
+  });
+
   it('is what you stand on: the physics ground comes up to it, to the centimetre, wherever you can', () => {
     const lift = createHardLift(LAYOUT, heights.heightAt);
     const solid = (x, z) => heights.heightAt(x, z) + lift.liftAt(x, z);
