@@ -38,7 +38,7 @@ export interface SparesGame extends NewPartsGame {
   seed: number;
   scene: THREE.Object3D;
   world: {
-    layout: { barn: BarnData, bench: { x: number, length: number }, helmetHooks: { x: number, length: number } };
+    layout: { barn: BarnData, bench: { x: number, length: number }, helmetHooks: { x: number, length: number }, sparesRack: { x: number, z: number } };
     heightAt(x: number, z: number): number;
     groundHeightAt(x: number, z: number): number;
     floorTopAt(x: number, z: number): number;
@@ -80,8 +80,7 @@ export class SparesShelf {
     registerTuning(TUNE.items, 'Spares shelf', this.params, SPARES_PARAM_RANGES);
     const L = game.world.layout;
     const own = barnLocal(L); // the racks are placed in the barn's own frame and put in the world turned with it
-    const x = own.bench.x - own.bench.length / 2 - 1.2;
-    const z = own.barn.z - own.barn.halfZ + own.barn.wall + 0.16;
+    const { x, z } = own.sparesRack;
     const floor = game.world.heightAt(L.barn.x, L.barn.z); // the barn's floor is level
     this.model = buildSparesModel();
     placeInBarn(L, this.model, x, floor, z);

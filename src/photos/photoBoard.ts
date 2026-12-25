@@ -1,6 +1,6 @@
 import './photoBoard.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from '../world/barn.ts';
+import { barnLocal, barnShape, placeInBarn, type WallSpot } from '../world/barn.ts';
 import { boardFont } from '../world/boardFont.ts';
 import type { PhotoWall, Print } from './photos.ts';
 import { keysIn } from '../input/keysNow.ts';
@@ -19,14 +19,14 @@ const PIN_COLOURS = ['#c43a2e', '#2f6fb5', '#e0b42c', '#3f9a4c'];
 
 /** What the board reads of the game: the barn it hangs in, the scene, you, and the girls' names for the captions. */
 export interface BoardGame {
-  world: { layout: Parameters<typeof barnShape>[0], heightAt(x: number, z: number): number };
+  world: { layout: Parameters<typeof barnShape>[0] & { photoBoard: WallSpot }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   player: { moveEnabled: boolean };
   companions: { character: { id: string, name: string } }[];
 }
 
 /**
- * The cork board in the barn, on the back wall south of the chalkboards: the photos, pinned at random and a little askew, drawn on a canvas
+ * The cork board in the barn, on the back wall past the calendar: the photos, pinned at random and a little askew, drawn on a canvas
  * that's redrawn when one is added. Look at it and press E for a bigger view (a card of the prints with when they were taken).
  */
 export class PhotoBoardView {
@@ -62,8 +62,8 @@ export class PhotoBoardView {
       bar.position.set(0.005, dy, dz);
       group.add(bar);
     }
-    // South of the two chalkboards (z - 2 each side of the calendar), clear of the barn's end wall.
-    placeInBarn(game.world.layout, group, shape.inner.minX + 0.06, floorY + 1.6, shape.z - 3.65);
+    const at = barnLocal(game.world.layout).photoBoard;
+    placeInBarn(game.world.layout, group, at.x, floorY + at.y, at.z);
     game.scene.add(group);
     this.group = group;
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.4, BOARD_H + 0.1, BOARD_W + 0.1), new THREE.MeshBasicMaterial({ visible: false }));

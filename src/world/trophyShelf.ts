@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { barnShape, placeInBarn, type BarnLayout } from './barn.ts';
+import { barnLocal, barnShape, placeInBarn, type BarnLayout, type WallSpot } from './barn.ts';
 
 /** What the shelf reads of the game. */
 export interface TrophyShelfGame {
-  world: { layout: BarnLayout, heightAt(x: number, z: number): number };
+  world: { layout: BarnLayout & { trophyShelf: WallSpot }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
 }
 
@@ -52,7 +52,8 @@ export class TrophyShelf {
     }
     this.rosettes = new THREE.Group();
     group.add(this.rosettes);
-    placeInBarn(game.world.layout, group, shape.inner.minX + 0.06, floorY + 1.02, shape.z); // under the calendar (its middle 1.75 m up, 1.2 m tall)
+    const at = barnLocal(game.world.layout).trophyShelf; // under the calendar
+    placeInBarn(game.world.layout, group, at.x, floorY + at.y, at.z);
     game.scene.add(group);
     this.group = group;
   }

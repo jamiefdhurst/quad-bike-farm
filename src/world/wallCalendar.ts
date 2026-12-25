@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { barnShape, placeInBarn, type BarnLayout } from './barn.ts';
+import { barnLocal, barnShape, placeInBarn, type BarnLayout, type WallSpot } from './barn.ts';
 import { MONTH_DAYS, type FarmDate } from './seasons.ts';
 import { context2d } from '../core/pageElement.ts';
 import { boardFont } from './boardFont.ts';
@@ -17,7 +17,7 @@ export interface CalendarCell { n: number; label: number; state: 'past' | 'today
 
 /** What the calendar reads of the game. */
 export interface WallCalendarGame {
-  world: { layout: BarnLayout, heightAt(x: number, z: number): number };
+  world: { layout: BarnLayout & { calendar: WallSpot }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
 }
 
@@ -159,7 +159,7 @@ function missMudguard(ctx: CanvasRenderingContext2D, x0: number, y0: number, w: 
 export const PICTURES: Picture[] = [missMudguard];
 
 /**
- * A wall calendar on the barn's back wall, between the jobs board and the records board: a funny picture across the top and the month
+ * A wall calendar on the barn's back wall, beside the jobs board (barnPlan.ts `calendar`): a funny picture across the top and the month
  * under it, with each day gone crossed off in red and today circled. Drawn on a canvas once, when the barn is built (the day does not
  * change while it is loaded). Nothing to press: you read it from where you stand.
  */
@@ -192,7 +192,8 @@ export class WallCalendar {
     nail.position.set(0.012, CAL_H / 2 - 0.02, 0);
     group.add(nail);
     // Level with the boards' middle; the boards' backing is 1 cm off the plaster, this is the same.
-    placeInBarn(game.world.layout, group, shape.inner.minX + 0.06, floorY + 1.75, shape.z);
+    const at = barnLocal(game.world.layout).calendar;
+    placeInBarn(game.world.layout, group, at.x, floorY + at.y, at.z);
     game.scene.add(group);
     this.group = group;
     this.draw(date);

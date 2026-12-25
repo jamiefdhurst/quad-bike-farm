@@ -53,6 +53,12 @@ export function barnColumns(shape: Pick<BarnShape, 'x' | 'outer' | 'wall' | 'doo
   return columns;
 }
 
+/** Each side wall's two windows, 1.2 m by 0.9 m: [along the wall from its middle, the height of their middle over the floor]. */
+export const GABLE_WINDOWS: Array<[number, number]> = [[-3.6, 2.7], [3.6, 2.7]];
+
+/** m: how far a window's timber surround inside reaches from the window's middle, its cill the widest and lowest of it: what hangs on that wall keeps clear of it. */
+export const WINDOW_FRAME = { halfWidth: 0.7, up: 0.53, down: 0.51 };
+
 /** The roof's numbers from the shape: the slope's angle, the eaves' height and distance out from the middle (the overhang included) and the slope's length. */
 export function roofOf(shape: Pick<BarnShape, 'ridge' | 'wallHeight' | 'outer'>, overhang = 0.35): Roof {
   const rise = shape.ridge - shape.wallHeight;
@@ -99,7 +105,7 @@ export function buildWideShell(c: WideShellContext): { roof: Roof, frameZs: numb
   const back = add(wallMesh([[-hz, 0], [hz, 0], [hz, wallHeight], [-hz, wallHeight]], wall), outer.minX + wall, floorY, shape.z);
   back.rotation.y = -Math.PI / 2;
   // The side walls, each with its gable up to the ridge.
-  const windows = [[-3.6, 2.7], [3.6, 2.7]]; // each gable's two windows, 1.2 m by 0.9 m, [along the wall from its middle, height of the middle]
+  const windows = GABLE_WINDOWS;
   const glass = new THREE.MeshStandardMaterial({ color: 0xa9c0c4, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.35 });
   for (const side of [-1, 1]) {
     const gable = wallMesh([[-sizeX / 2, 0], [sizeX / 2, 0], [sizeX / 2, wallHeight], [0, ridge], [-sizeX / 2, wallHeight]], wall, boardMat(THREE.DoubleSide), windows.map(([u, v]) => [u, v, 1.2, 0.9]));
@@ -119,8 +125,8 @@ export function buildWideShell(c: WideShellContext): { roof: Roof, frameZs: numb
       add(box(0.035, 0.9, 0.03, white), x, y, zOut - out * wall / 2 + out * 0.012 - out * 0.02, { cast: false });
       // And inside, a timber surround.
       const zi = zOut - out * wall;
-      add(box(1.34, 0.06, 0.05, timber), x, y + 0.5, zi - out * 0.02, { cast: false });
-      add(box(1.4, 0.05, 0.12, timber), x, y - 0.485, zi - out * 0.05, { cast: false });
+      add(box(1.34, 0.06, 0.05, timber), x, y + WINDOW_FRAME.up - 0.03, zi - out * 0.02, { cast: false });
+      add(box(WINDOW_FRAME.halfWidth * 2, 0.05, 0.12, timber), x, y - WINDOW_FRAME.down + 0.025, zi - out * 0.05, { cast: false });
       for (const sx of [-1, 1]) add(box(0.07, 0.92, 0.07, timber), x + sx * 0.645, y, zi - out * 0.03, { cast: false });
     }
     // A louvred vent in the apex: a frame and slats, so the gable is not plain boards up to the ridge.

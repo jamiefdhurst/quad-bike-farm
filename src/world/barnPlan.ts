@@ -71,6 +71,18 @@ function barnPlan() {
     // The tool board (#517) on the bench's wall over its back-wall half, clear of the clock: where the tools that don't live in the toolbox hang,
     // each on its outline. `stand` is where a girl reaches it from, in front of the bench.
     toolBoard: at('barn', { x: bench.x - 0.95, z: -INNER_Z, yaw: 0, stand: { x: bench.x - 0.95, z: -11.4 } }), // on the bench's wall over the bench, at eye height for whoever works at it, apart from the calendar on the back wall
+    // What hangs on the back wall, `y` its middle (a shelf's top) over the floor. The roof's columns stand against this wall every 3.25 m from its middle
+    // (barnWide.ts `barnColumns`), so each thing keeps to the wall between two of them (#1491, `tests/barnWalls.test.js`).
+    jobsBoard: at('barn', { x: -INNER_X + 0.06, z: -2, y: 1.75 }),
+    recordsBoard: at('barn', { x: -INNER_X + 0.06, z: 2, y: 1.75 }),
+    calendar: at('barn', { x: -INNER_X + 0.06, z: 0, y: 1.75 }),
+    trophyShelf: at('barn', { x: -INNER_X + 0.06, z: 0, y: 1.02 }), // the rosettes, under the calendar
+    photoBoard: at('barn', { x: -INNER_X + 0.06, z: -3.65, y: 1.6 }),
+    classifieds: at('barn', { x: -INNER_X + 0.06, z: 3.75, y: 1.7 }),
+    roadSheet: at('barn', { x: -INNER_X + 0.03, z: 6, y: 1.5 }), // the rolling road's results, on the wall past the small ads
+    snackTin: at('barn', { x: -INNER_X + 0.005, z: 2.2, y: 0.85 }), // under the records
+    // The parts rack on the bench's wall, past the bench's back-wall end.
+    sparesRack: at('barn', { x: bench.x - bench.length / 2 - 1.2, z: -INNER_Z + 0.16 }),
     // The scrap bin (#2190) on the floor just past the bench's back-wall end (the vice and the parts washer are at the other), stood a little
     // out towards the walkway so the bench's end leg and top don't hide its mouth from where you stand at the bench's left half, within two
     // steps of there; +z of its own the walkway side, where its dents are.

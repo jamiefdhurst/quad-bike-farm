@@ -52,6 +52,9 @@ export interface BarnData {
   door: { halfWidth: number, height: number };
 }
 
+/** Where something hangs on one of the barn's inside walls (barnPlan.ts), in the barn's own frame, `y` up from its floor. */
+export interface WallSpot { x: number, z: number, y: number }
+
 /** What the barn's questions read of the layout. A layout without a barn is a TypeError, as reading it always was. */
 export interface BarnLayout { barn?: BarnData | null }
 
