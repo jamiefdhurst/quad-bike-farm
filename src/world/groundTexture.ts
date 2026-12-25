@@ -1884,8 +1884,8 @@ export function groundRoadPlan(road: GroundRoad, fields: Pick<Fields, 'tarmacAt'
   return planRoad(road, fields, rand(5));
 }
 
-/** A repair with its shape as it was laid: its four `corners` and its `outline` round them, rounded, in metres on the ground. */
-export type HandLaid<Q> = Q & { corners: XZ[], outline: XZ[] };
+/** A repair with its shape as it was laid: its four `corners` and its `outline` round them, rounded, in metres on the ground; `round` if a pothole filled by hand. */
+export type HandLaid<Q> = Q & { corners: XZ[], outline: XZ[], round?: boolean };
 
 /**
  * A square of repair as it was laid by hand (#1471): turned a few degrees off the road's line (the `i`th of every 35 from the 17th cut across it at
@@ -1936,16 +1936,20 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
   });
   const world = ([a, b]: [number, number]): XZ => ({ x: q.x + q.tx * a - q.tz * b, z: q.z + q.tz * a + q.tx * b });
   if (i % 35 !== 17 && hp(19) < 0.3) {
-    // One in three a pothole filled by hand, a shovelful of cold-lay tamped in: a lumpy round 0.4 to 1.2 m across, kept on the tarmac.
+    // One in three a pothole filled by hand, a shovelful of cold-lay tamped in: a lumpy round 0.4 to 1.2 m across, kept on the tarmac. Its lumps
+    // are two or three slow bulges round it, not a radius each point: sixteen dealt on their own made a spiky star whose seam read as a broken ring.
     const rb = 0.2 + hp(20) * 0.4;
-    const radii = Array.from({ length: 16 }, (_, k) => rb * (0.7 + 0.6 * hp(21 + k)));
+    const radii = Array.from({ length: 16 }, (_, k) => {
+      const t = (k / 16) * Math.PI * 2;
+      return rb * (1 + 0.14 * Math.sin(2 * t + hp(21) * 6.28) + 0.08 * Math.sin(3 * t + hp(22) * 6.28));
+    });
     const reach = Math.max(...radii);
     const k0 = Math.min(1, (halfWidth - 0.12 - Math.abs(across)) / reach);
     const blob = radii.map((rad, k): [number, number] => {
       const a = turn + (k / 16) * Math.PI * 2;
       return [Math.cos(a) * rad * k0, Math.sin(a) * rad * k0];
     });
-    return { ...q, corners: [2, 6, 10, 14].map((k) => world(blob[k])), outline: blob.map(world) };
+    return { ...q, corners: [2, 6, 10, 14].map((k) => world(blob[k])), outline: blob.map(world), round: true };
   }
   return { ...q, corners: local.map(world), outline: outline.map(world) };
 }
@@ -2068,7 +2072,8 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
       ctx.fillRect(px, pz, size, size);
     }
   }
-  // Repairs laid by hand: a different tarmac let in, its edge sealed with a band of tar (sharp from the seat in the layer over it, tarmacTracks.ts).
+  // Repairs laid by hand: a newer tarmac let in, darker than what it mends, some a browner black (`tone`), its edge sealed with a band of tar (sharp
+  // from the seat in the layer over it, tarmacTracks.ts). A paler fill under the layer's darker one read as no fill at all, only its seam.
   for (const q of plan.patches ?? []) {
     if (q.over || !c.inWin(q.x, q.z, 2.5)) continue;
     ctx.beginPath();
@@ -2078,13 +2083,14 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
       else ctx.moveTo(px, pz);
     });
     ctx.closePath();
-    ctx.fillStyle = q.tone ? `rgba(92,90,86,${0.3 * q.shade})` : `rgba(24,24,24,${0.28 * q.shade})`;
+    ctx.fillStyle = q.tone ? `rgba(44,42,38,${0.2 + 0.15 * q.shade})` : `rgba(22,22,22,${0.2 + 0.15 * q.shade})`;
     ctx.fill();
     ctx.strokeStyle = 'rgba(18,18,18,0.22)';
     ctx.lineWidth = Math.max(1, 0.06 * s);
     ctx.stroke();
   }
-  // Potholes, holding last night's rain: a dark rim of broken edge, the water pale with the sky, a bright edge on its far side.
+  // Potholes, holding last night's rain: a dark rim of broken edge, the water near black under the bank with a small glint of sky, so it reads the same
+  // painted far off as through the layer near to (tarmacTracks.ts); a pale sky over the whole of it read as a lid from the seat (#1471).
   for (const h of plan.potholes ?? []) {
     if (!c.inWin(h.x, h.z, h.r + 1)) continue;
     const [px, pz] = c.toPx(h.x, h.z);
@@ -2092,13 +2098,13 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
     ctx.beginPath();
     ctx.ellipse(px, pz, (h.r + 0.1) * s, (h.r * 0.75 + 0.08) * s, h.tilt, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(118,132,142,0.75)';
+    ctx.fillStyle = 'rgba(34,37,40,0.85)';
     ctx.beginPath();
     ctx.ellipse(px, pz, h.r * s, h.r * 0.75 * s, h.tilt, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = 'rgba(210,222,230,0.5)';
+    ctx.fillStyle = 'rgba(150,160,170,0.22)';
     ctx.beginPath();
-    ctx.ellipse(px - h.r * 0.2 * s, pz - h.r * 0.22 * s, h.r * 0.55 * s, h.r * 0.22 * s, h.tilt, 0, Math.PI * 2);
+    ctx.ellipse(px - h.r * 0.25 * s, pz - h.r * 0.25 * s, h.r * 0.3 * s, h.r * 0.1 * s, h.tilt, 0, Math.PI * 2);
     ctx.fill();
   }
   // Polished a little lighter where the wheels run, about 1.6 m apart.

@@ -17,9 +17,10 @@ import { streamFor } from './propStreams.ts';
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
 const SEAM = 0.09;
 const SEAM_SHADE = 0.8;
-/** A repair's own fill: a newer, darker binder with its chippings less proud (how much of the layer's texture still shows through it). */
-const FILL_SHADE = 0.9;
-const FILL_TEXTURE = 0.05;
+/** A repair's own fill: a newer binder with its chippings less proud (how much of the layer's texture still shows through it), a little darker over
+ *  the paint's own darker fill (`drawRoad`), so the two agree as the layer fades out ahead. */
+const FILL_SHADE = 0.95;
+const FILL_TEXTURE = 0.2;
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
 const STRAW = 0.012;
 const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
@@ -50,9 +51,10 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
       const a = inner[i];
       const b = inner[(i + 1) % ring.length];
       fill.push(cx, cz, a.x, a.z, b.x, b.z);
-      // Run on by hand: here and there a gap where the tar missed.
+      // Run on by hand: here and there a gap where the tar missed, but not round a pothole filled by hand, so small that the gaps broke its seam into
+      // a ring of dashes.
       const v = Math.sin((p.x * 12.9898 + p.z * 78.233) * 0.731) * 43758.5453;
-      if (v - Math.floor(v) < 0.33) return;
+      if (!q.round && v - Math.floor(v) < 0.33) return;
       tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
     });
     const s = alongOf(road, q.x, q.z);
