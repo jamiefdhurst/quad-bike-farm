@@ -129,7 +129,7 @@ export interface MouthPoint { x: number, z: number, u: number, v: number, fade: 
  * The drive's tarmac layer carried over its bellmouth onto the lane (#1475): the strip is as wide as the drive, its edge in its texture, so it stopped
  * square across the mouth and left the flares as soft paint. Here the strip's outer metre hands over (`keep`, for detailStrips) to a piece over both
  * corners and the drive's edges between them, its grain the strip's own middle mirrored back and forth across, so it has no edge but the corners'
- * curves; it fades out round the repairs laid there and `keepOff` (the postbox and the bin stand: none of it under their feet). Null for a road with
+ * curves; it fades out round the repairs laid there and anything in `keepOff` (none since #1474 moved the postbox and the bin stand off it). Null for a road with
  * no bellmouth. Pure: `points` and `tris` (indices, three to a triangle, wound to face up) from the road and its plan alone.
  */
 export function mouthPiece(road: PaintedRoad & { length: number, fillets?: readonly Fillet[] | null }, plan: Pick<RoadPlan, 'patches'>, keepOff: ReadonlyArray<{ x: number, z: number, r: number }>): { keep: (s: number, across: number) => number, points: MouthPoint[], tris: number[] } | null {
@@ -211,8 +211,9 @@ export function buildTarmacTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'hei
     const map = tarmacTexture(random, 'drive', {}, { halfWidth: road.halfWidth }); // a strip as wide as the road, its edge where the road's is
     const material = detailLayerMaterial(map, { name: 'tarmac', hole });
     const [from, to] = offSlab(road, c.layout.farmstead?.slab);
-    const F = c.layout.laneFittings;
-    const mouth = mouthPiece(road, plan, F ? [{ ...F.postbox, r: 0.5 }, { ...F.binStand, r: 0.9 }] : []);
+    // Nothing kept off: the postbox and the bin stand stand on the verge clear of the bellmouth's corners (#1474), so fading the layer round
+    // them would only wear a pale bite into the tarmac where nothing stands.
+    const mouth = mouthPiece(road, plan, []);
     const strips = detailStrips(road, c.heights, material, [from, Math.min(to, road.length - 1)], { across, along: TARMAC_TILE.along, wheels: 0.8, marks: tarmacMarks(road, plan), name: 'tarmacStrip', keep: mouth?.keep });
     // The mouth's piece goes in the last of the strip's meshes, so it costs no draw call of its own.
     const last = strips[strips.length - 1];
