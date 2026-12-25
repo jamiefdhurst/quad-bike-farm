@@ -15,7 +15,7 @@ import { Parts } from './parts.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { timberTexture } from './kits/timber.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
-import { Gate, LATCH_GAP } from './gates.ts';
+import { Gate, HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { buildLandDressing } from './landDressing.ts';
 import { standHedgeTrees } from './hedgeTrees.ts';
 import { landTreeSpots } from './treeSpots.ts';
@@ -41,7 +41,7 @@ function groundRange(s: Pick<LandStretch, 'from' | 'to' | 'axis' | 'at'>, ground
   return [lo, hi];
 }
 
-const LANE_GATE = { post: 0.12, hinge: 0.055, lift: 0.02 }; // m: its posts' half width, its hinge line off the post's face (its straps turn clear of it) and its leaf off the ground
+const LANE_GATE = { post: 0.12, hinge: HINGE_OFF, lift: 0.02 }; // m: its posts' half width, its hinge line off the post's face (its straps turn clear of it) and its leaf off the ground
 
 /**
  * One of her field gates on the lane (#1492): the north one (`land.gate`) and the lane's into her yard field (laneFittingsProps.ts). A timber post each

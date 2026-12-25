@@ -4,7 +4,7 @@
 
 import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from './polygons.ts';
 import type { Pt } from './polygons.ts';
-import { LATCH_GAP } from './gates.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 
 /** What a field is. `kind` on each field in the plan is one of these. */
 export const FIELD_KINDS = ['grass', 'arable', 'hay', 'ley', 'wood', 'pasture', 'rough', 'yard', 'lane'];
@@ -185,7 +185,7 @@ export function leafRoutes(reserved: { footpath?: Routes, bridleway?: Routes } |
 }
 
 /** m a swung leaf keeps from a footpath's or bridleway's line: the half-width kept for it (farmPlacement.ts `ROUTE_HALF`). */
-const LEAF_ROUTE_CLEAR = 0.97; // (a metre until #1492 hung the leaves 2.5 cm further off their posts)
+const LEAF_ROUTE_CLEAR = 1;
 
 /** How far (x, z) is from the line through `pts`. */
 function fromLine(pts: readonly Pt[], x: number, z: number): number {
@@ -200,7 +200,7 @@ function fromLine(pts: readonly Pt[], x: number, z: number): number {
 }
 
 /** m: how a field gate hangs in props.ts `buildFiveBarGate`: its hinge line in from its hinge post's middle, and its posts' half width. */
-export const FIELD_GATE = { hinge: 0.175, post: 0.12 };
+export const FIELD_GATE = { hinge: 0.12 + HINGE_OFF, post: 0.12 };
 /** How long a field gate's leaf is, `width` m between its posts' middles: from its hinge line to `LATCH_GAP` off the shutting post's face (#1492). */
 export const fieldLeafLength = (width: number): number => width - FIELD_GATE.hinge - FIELD_GATE.post - LATCH_GAP;
 

@@ -18,6 +18,8 @@ export const GATE_PARAM_RANGES = {
 
 /** m: how far a shut leaf's end stops short of its shutting post's face, its bolt across the gap into the post's catch (kits/gates.ts, #1492): enough to swing by it. */
 export const LATCH_GAP = 0.015;
+/** m a latched leaf's hinge line stands off its hinge post's face, so its stile and straps turn clear of the post (#1492). */
+export const HINGE_OFF = 0.055;
 
 export type GateParams = typeof DEFAULT_GATE_PARAMS;
 

@@ -1,5 +1,5 @@
 // What makes the lane one other people use (#687): the pair of cottages on its east side with their gardens and front wall, one more field
-// gateway in her hedge, a grit bin on the outside of the northern bend, and at the end of our drive a postbox on its post and a bin stand. Where each goes is
+// gate that opens in her hedge (#1492), a grit bin on the outside of the northern bend, and at the end of our drive a postbox on its post and a bin stand. Where each goes is
 // `layout.laneFittings` (layout.js `laneFittingsLayout`); the cottages are the village's (villageBuildings.ts `buildCottage`, villageKit.ts) turned to face the lane.
 
 import * as THREE from 'three';

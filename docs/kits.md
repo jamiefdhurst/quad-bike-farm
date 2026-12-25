@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 284 pieces.
+59 kit modules, 285 pieces.
 
 ## Kits by thing
 
@@ -115,13 +115,14 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `twineTie` | Baler twine wound twice round a gate's stile and its stake, its ends hanging from the knot | parts, material, x, y, z, how long and deep what it goes round is |  |  | 1 | 816 | 1 | 1 |
 | `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 6 |
 | `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir, latch } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 5 |
-| `gateHookPieces` | The two hooks out of a hinge post that a latched leaf's straps hang on, as pieces for `addPieces` | the leaf's kind, how far its hinge line is off the post | five-bar, field |  | 1 | 112 | 1 | 3 |
-| `gateCatchPieces` | The catch on a shutting post that a latched leaf's bolt shuts into, wrapped round the post's corner, as pieces for `addPieces` | the leaf's kind, { post, side } | five-bar, field |  | 3 | 940 | 3 | 3 |
+| `gateStrapPieces` | A leaf's two strap hinges, bolted through, for one held shut without a latch (a latched leaf has its own), as pieces for `addPieces` | the leaf's kind | five-bar, field |  | 1 | 1,048 | 1 | 1 |
+| `gateHookPieces` | The two hooks out of a hinge post that a latched leaf's straps hang on, as pieces for `addPieces` | the leaf's kind, how far its hinge line is off the post | five-bar, field |  | 1 | 112 | 1 | 4 |
+| `gateCatchPieces` | The catch on a shutting post that a latched leaf's bolt shuts into, wrapped round the post's corner, as pieces for `addPieces` | the leaf's kind, { post, side } | five-bar, field |  | 3 | 1,676 | 3 | 3 |
 | `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 10 |
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 4 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir, latch } | five-bar, field, yard, steel |  | 11 | 132 | 1 | 5 |
 | `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 1 |
-| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 6 | 1,088 | 2 | 2 |
+| `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 6 | 1,824 | 2 | 2 |
 
 ### Ground
 
@@ -303,7 +304,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 1 |
+| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 2 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 18 |
 
 ## Buildings

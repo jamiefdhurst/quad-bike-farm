@@ -15,8 +15,9 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 //   - the pit's lane gate (quarryProps.ts), the neighbour's yard gate (neighbourFarmProps.ts) and the village's closed road (villageProps.ts): two leaves
 //     that meet in the middle, so neither has a shutting post. The steel pairs (props.ts) do too, but the issue names the one by the grid: held below.
 //   - her garden gate (neighbourFarmProps.ts): a metre-wide path's, hung open for good, and no field gate.
-//   - the river gateway (riverProps.ts): hung open for good on Brook Meadow's way in, its leaf solid where it lies, and nothing shuts it.
-// Back Lane's hang open too, but the issue names them: they are turned shut here to be measured.
+//   - the river gateway (riverProps.ts): hung open for good on Brook Meadow's way in, and nothing shuts it. A leaf long enough to reach its other post has a
+//     longer collider, and those are pinned (pitHillWoodStill.test.js).
+// Back Lane's hang open too, but have no solid leaf: they are turned shut here to be measured.
 
 const NEAR = 0.02 + 1e-6; // m
 const NONE = { fixedBox: () => undefined, gateParams: { ...DEFAULT_GATE_PARAMS } };
@@ -163,9 +164,12 @@ describe('a field gate shut', () => {
   });
 
   it('leaves nothing but the catch at the post when it is open: every bit of the latch goes with the leaf', () => {
-    for (const { name, posts, leaf } of gates) {
-      expect(leaf.getObjectById(posts.id), name).toBeUndefined();
-      leaf.traverse((o) => expect(o, name).not.toBe(posts));
+    for (const g of gates) {
+      const { face } = closing(g);
+      g.pose(1);
+      const left = [...points(g.posts, g.frame, isIron), ...points(g.leaf, g.frame, isIron).filter((p) => p.x > face - 0.5)];
+      expect(left.filter((p) => p.x > 0.05 && p.x < face - 0.02 && p.y < 1.55 && Math.abs(p.z) < 0.5), g.name).toEqual([]); // between the hooks and the catch's lips, under the posts' caps
+      g.pose(0);
     }
   });
 });

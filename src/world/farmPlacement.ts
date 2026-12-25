@@ -357,7 +357,7 @@ export function farmPlacements(
     const stile = laneStile(backLane);
     if (stile) add(box('gate', "Back Lane's stile", stile.x, stile.z, stile.box.hx, stile.box.hz, stile.yaw, true, { gate: true }));
   }
-  // The lane's fittings (aRoadProps.ts, laneFittingsProps.ts): the gateways' posts and shut leaves, the grit bins, the postbox, the bin stand, the fingerposts and signs.
+  // The lane's fittings (aRoadProps.ts, laneFittingsProps.ts): the gateways' posts and leaves (gates that start shut, #1492), the grit bins, the postbox, the bin stand, the fingerposts and signs.
   const F = layout.laneFittings;
   if (F) {
     for (const g of F.gateways) add(box('gate', `the lane's gateway at plan z ${toPlan(g.x, g.z)[1]}`, g.x, g.z, 0.12, g.width / 2 + 0.12, 0, true, { gate: true })); // its shut leaf and its two posts

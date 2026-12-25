@@ -15,7 +15,7 @@ import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FA
 import { matrixAt } from './hillProps.ts';
 import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePost } from './kits/gates.ts';
 import { Parts } from './parts.ts';
-import { LATCH_GAP } from './gates.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
 import { roadStrip, washTexture } from './roadMesh.ts';
@@ -31,8 +31,6 @@ type GroupAt = (s: number) => THREE.Group;
 
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
 export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.ts'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
-
-const HINGE_OFF = 0.055; // m a gate's hinge line stands off its post's face, so its straps turn clear of it (#1492)
 
 function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, group: THREE.Group, points: RoadSample[]): void {
   const { heights, fixedBox, random } = c;

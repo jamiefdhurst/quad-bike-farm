@@ -159,7 +159,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
   run('buildTarmacTracks', () => buildTarmacTracks(c)); // the tarmac of the drive, her track and farmTrack, with the drive's seams, straw and potholes (#1471)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
-  if (neighbourLand) gates.push(neighbourLand.gate); // and so do her north field gate
+  if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   if (laneFittings) gates.push(...laneFittings.gates); // and the lane's gate into her yard field (#1492)
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
   const silage = bale.silage;
