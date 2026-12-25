@@ -1617,7 +1617,7 @@ const SPRIG_GUTTER = 8;
  * few heights, so leaves face every way and its outline is ragged, and the foot's leaves again on shorter cards lying further out. Each card bends
  * back a little in two pieces (one where `light`), and the clump's normals lean up so a card's back is lit as its front, not drawn near black.
  */
-function sprigClump(kind: WeedKind, random: Random, light: boolean): THREE.BufferGeometry {
+function sprigClump(kind: WeedKind, random: Random, light: boolean, top = 1): THREE.BufferGeometry {
   const s = SPRIG[kind];
   const [c0, c1] = MOOR_PAGE[s.col];
   const inset = SPRIG_GUTTER / MOOR_PAGE_WIDTH; // the painted part of the column, as `drawWeedSprigs` clips it
@@ -1665,7 +1665,7 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean): THREE.Buffe
   for (let i = 0; i < n; i++) {
     const at = (i / n) * TAU + random() * 0.6;
     const face = (i / n) * Math.PI + (random() - 0.5) * 0.4; // spread evenly over a half turn, so no two lie edge-on together and every way is faced
-    card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), 1);
+    card(at, s.spread * (0.3 + random() * 0.7), face, s.lean[0] + random() * (s.lean[1] - s.lean[0]), s.size[0] + random() * (s.size[1] - s.size[0]), top);
   }
   const [l0, l1] = MOOR_PAGE[DOCK_LEAF.col];
   for (let i = 0; i < (light ? Math.ceil(s.leaves / 2) : s.leaves); i++) { // a dock's leaves, lying out from its root, rising and then laid back down
@@ -1714,9 +1714,10 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean): THREE.Buffe
 /** The height each weed is made at (m): a nettle's, a grass tuft's and a cow parsley's to their tops, a dock's and a thistle's to their flowers. */
 export const WEED_HEIGHT: Record<WeedKind, number> = { nettle: 0.8, dock: 0.9, grass: 0.45, thistle: 0.9, parsley: 0.95 };
 
-/** One weed of `kind` at its own size (#1422), a clump of its painted sprig; `light` cuts it to fewer, flatter cards for a place that stands thousands (the lanes' verges). */
-export function weedModel(kind: WeedKind, random: Random, { light = false }: { light?: boolean } = {}): THREE.BufferGeometry {
-  return sprigClump(kind, random, light);
+/** One weed of `kind` at its own size (#1422), a clump of its painted sprig; `light` cuts it to fewer, flatter cards for a place that stands thousands (the lanes' verges), and
+ * `top` keeps only that share of each sprig from its foot: a tuft trodden or grazed short, with no flowering stalks (#1513). */
+export function weedModel(kind: WeedKind, random: Random, { light = false, top = 1 }: { light?: boolean, top?: number } = {}): THREE.BufferGeometry {
+  return sprigClump(kind, random, light, top);
 }
 
 /** One weed of each of `kinds`, made in that order from `random` and scaled by `scale`, as [kind, model] pairs for a place to stand with `placeInNumbers`. */

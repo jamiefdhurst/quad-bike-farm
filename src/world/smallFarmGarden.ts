@@ -24,7 +24,7 @@ type Rect = { minX: number, maxX: number, minZ: number, maxZ: number };
 /** m: about how big the yard's bays are, how far the tar in the joints lies under the concrete, and how far the slab goes down at its edges. */
 const YARD = { bay: 5.5, tar: 0.004, deep: 0.3 };
 /** m: the garden's flags, how far the lawn stands over them, how deep the paving along the house is and the bed under the wall, and half the path's width. */
-const GARDEN = { flag: 0.62, gap: 0.012, lawn: 0.03, paved: 1.22, bed: 0.5, path: 0.62 };
+const GARDEN = { flag: 0.62, gap: 0.012, lawn: 0.012, paved: 1.22, bed: 0.5, path: 0.62 };
 
 /** The concrete's rectangle: the yard to the inside of its wall. */
 export const smallFarmSlab = (farm: SmallFarm): Rect => {
@@ -138,10 +138,13 @@ export function smallFarmWeeds(farm: SmallFarm): YardWeed[] {
   return out;
 }
 
+/** How much of a grass's sprig is kept in the yard and at the lawns' edges: trodden short, under its flowering stalks. */
+const SHORT = 0.55;
+
 /** Grows them, one mesh from two of each kind, their feet on the concrete at `top`. */
 export function growWeeds(ctx: Pick<VillageContext, 'root' | 'groups'>, farm: SmallFarm, top: number): void {
   const random = streamFor('smallFarmWeedModels');
-  const models = { grass: [0, 1, 2].map(() => weedModel('grass', random, { light: true })), dock: [0, 1].map(() => weedModel('dock', random, { light: true })) };
+  const models = { grass: [0, 1, 2].map(() => weedModel('grass', random, { light: true, top: SHORT })), dock: [0, 1].map(() => weedModel('dock', random, { light: true })) };
   const m = new THREE.Matrix4();
   const geos = smallFarmWeeds(farm).map((w, i) => {
     const list = models[w.kind];
@@ -255,14 +258,42 @@ export function layGarden(ctx: Pick<VillageContext, 'root' | 'groups' | 'M' | 'f
       strip.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(0.9), 3));
       soil.push(strip.toNonIndexed());
     }
-    const clumps = Math.round((maxX - minX) / 1.1);
+    const clumps = Math.round((maxX - minX) / 0.62);
     for (let k = 0; k < clumps; k++) {
-      const geo = flowerClump(random, { r: 0.14, along: 0.5 + random() * 0.25, index: Math.floor(random() * 6), size: 0.85 + random() * 0.45 });
-      geo.translate(minX + 0.45 + ((maxX - minX - 0.9) * (k + 0.2 + random() * 0.6)) / clumps, top + 0.01, bed + 0.2 + random() * 0.08);
+      const geo = flowerClump(random, { r: 0.15 + random() * 0.05, trails: false, index: Math.floor(random() * 6), size: 0.8 + random() * 0.45 });
+      geo.translate(minX + 0.45 + ((maxX - minX - 0.9) * (k + 0.3 + random() * 0.4)) / clumps, top + 0.01, bed + 0.2 + random() * 0.08);
       soil.push(geo);
     }
   }
+  // Soil under the flags too, a hand below their tops, so it is that you see down a joint and not the field.
+  const under = (r: Rect): void => {
+    const [nx, nz] = [Math.ceil((r.maxX - r.minX) / 0.8), Math.ceil((r.maxZ - r.minZ) / 0.8)];
+    const [w, d] = [(r.maxX - r.minX) / nx, (r.maxZ - r.minZ) / nz];
+    for (let k = 0; k < nx * nz; k++) {
+      const cell = new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(r.minX + ((k % nx) + 0.5) * w, top - 0.028, r.minZ + (Math.floor(k / nx) + 0.5) * d);
+      const uv = cell.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), 0.05 + 0.85 * uv.getY(i));
+      cell.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(uv.count * 3).fill(0.7), 3));
+      soil.push(cell.toNonIndexed());
+    }
+  };
+  under({ minX: inside.minX, maxX: inside.maxX, minZ: front, maxZ: inside.maxZ });
+  under({ minX: mid - GARDEN.path - 0.01, maxX: mid + GARDEN.path + 0.01, minZ: inside.maxZ, maxZ: g.outside.maxZ - 0.01 });
+  for (const [minX, maxX] of [[inside.minX, house.minX], [house.maxX, inside.maxX]] as const) under({ minX, maxX, minZ: inside.minZ, maxZ: front });
   put(mergeGeometries(soil), M.bedding);
+  // Tufts the mower misses along the lawns' edges, leaning out over the flags and the soil.
+  const blades = [0, 1, 2].map(() => weedModel('grass', random, { light: true, top: SHORT }));
+  const edge: THREE.BufferGeometry[] = [];
+  const tuft = (x: number, z: number): void => {
+    const size = 0.09 + random() * 0.1;
+    const blade = blades[Math.floor(random() * blades.length)];
+    if (blade) edge.push(blade.clone().scale(size, size, size).rotateY(random() * Math.PI * 2).translate(x, top + 0.004, z));
+  };
+  for (const [minX, maxX, path] of [[inside.minX, mid - GARDEN.path, 1], [mid + GARDEN.path, inside.maxX, -1]] as const) {
+    for (const z of [paved, bed]) for (let x = minX + 0.05; x < maxX; x += 0.06 + random() * 0.2) tuft(x, z);
+    for (let z = paved; z < bed; z += 0.05 + random() * 0.15) tuft(path > 0 ? maxX : minX, z);
+  }
+  put(mergeGeometries(edge), weedMaterial('grass'));
   ctx.root.add(group);
   ctx.groups.push(group);
 }

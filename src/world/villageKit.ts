@@ -378,7 +378,7 @@ class Planting {
   }
 
   /** A clump in a round pot of radius `r` or, with `along`, a trough that long and 2 `r` deep facing +z, its soil at `y`: tall in the middle, shorter round it, trailing over the edge. A trough `under` a cill is planted in front of it. */
-  clump(random: Random, { r, along = 0, y = 0, index = 0, size = 1, lip = 0.015, under = false }: { r: number, along?: number, y?: number, index?: number, size?: number, lip?: number, under?: boolean }): void {
+  clump(random: Random, { r, along = 0, y = 0, index = 0, size = 1, lip = 0.015, under = false, trails = true }: { r: number, along?: number, y?: number, index?: number, size?: number, lip?: number, under?: boolean, trails?: boolean }): void {
     const TAU = Math.PI * 2;
     if (along) {
       const n = Math.max(2, Math.round(along / 0.14));
@@ -397,7 +397,7 @@ class Planting {
       const a = turn + ((i + random() * 0.4) / 8) * TAU;
       this.sprig(random, bed(index + 1 + (i % 2) * 2 - (i % 4 === 3 ? 1 : 0)), Math.cos(a) * r * 0.62, y - 0.01, Math.sin(a) * r * 0.62, a + Math.PI / 2 + (random() - 0.5) * 0.7, a, 0.4 + random() * 0.45, size * (0.6 + random() * 0.22));
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; trails && i < 6; i++) { // over a pot's edge: in a bed there is none
       const a = turn + ((i + random() * 0.5) / 6) * TAU;
       this.sprig(random, 'trail', Math.cos(a) * r * 0.86, y + 0.01, Math.sin(a) * r * 0.86, a + Math.PI / 2, a, random(), size * (0.42 + random() * 0.38), lip);
     }
@@ -406,9 +406,10 @@ class Planting {
 
 /**
  * A clump of summer bedding for the material `m.bedding`, its soil at y = 0: whole painted sprigs on cards, the tallest in the middle, others of other kinds
- * leaning out round them and lobelia trailing over the edge. For a round pot of radius `r`, or with `along` a trough that long facing +z, `under` a cill if its plants must keep in front of one.
+ * leaning out round them and lobelia trailing over the edge. For a round pot of radius `r`, or with `along` a trough that long facing +z, `under` a cill if its plants must keep in front of one;
+ * in the ground, a round one with `trails` off.
  */
-export function flowerClump(random: Random, o: { r: number, along?: number, index?: number, size?: number, under?: boolean }): THREE.BufferGeometry {
+export function flowerClump(random: Random, o: { r: number, along?: number, index?: number, size?: number, under?: boolean, trails?: boolean }): THREE.BufferGeometry {
   const p = new Planting();
   p.clump(random, o);
   return p.geometry();

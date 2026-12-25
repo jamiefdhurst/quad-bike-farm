@@ -71,15 +71,21 @@ export function layYard(random: Random, { wide, deep, bay, ways, walls }: YardUs
     const near = random() < 0.5;
     crack(b.x + (acrossX ? random() * w : near ? 0 : w), b.z + (acrossX ? (near ? 0 : d) : random() * d), acrossX ? (near ? 1 : -1) * Math.PI / 2 : near ? 0 : Math.PI, 6 + Math.floor(random() * 15), between(0.007, 0.018));
   }
-  const patches: YardPatch[] = Array.from({ length: 7 }, () => {
-    const [x, z] = [between(2, wide - 4), between(2, deep - 4)];
-    const [pw, pd, turn] = [between(0.7, 2.6), between(0.6, 1.9), between(-0.09, 0.09)];
+  // A patch is sawn out of one bay and filled, so each lies inside its own, clear of the joints and of what stands on the yard.
+  const patches: YardPatch[] = [];
+  const spare = [...bays];
+  while (patches.length < 7 && spare.length) {
+    const [b] = spare.splice(Math.floor(random() * spare.length), 1);
+    if (!b) break;
+    const [pw, pd, turn] = [between(0.7, 2.6), between(0.6, 1.9), between(-0.06, 0.06)];
+    const [x, z] = [b.x + between(0.35, b.w - pw - 0.35), b.z + between(0.35, b.d - pd - 0.35)];
+    if (walls.some((r) => r.maxX - r.minX < wide - 1 && x < r.maxX + 0.4 && x + pw > r.minX - 0.4 && z < r.maxZ + 0.4 && z + pd > r.minZ - 0.4)) continue;
     const corners = [[0, 0], [pw, 0], [pw, pd], [0, pd]].map(([u = 0, v = 0]): Point => {
       const [a, b] = [u + between(-0.05, 0.05), v + between(-0.05, 0.05)];
       return [x + a * Math.cos(turn) - b * Math.sin(turn), z + a * Math.sin(turn) + b * Math.cos(turn)];
     });
-    return { corners, tone: between(-1, 1) };
-  });
+    patches.push({ corners, tone: between(-1, 1) });
+  }
   // Oil: a few places where something stood and dripped, each a dark heart in the stain it has soaked out into.
   const oil: YardBlot[] = [];
   for (let i = 0; i < 9; i++) {

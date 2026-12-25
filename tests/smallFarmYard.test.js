@@ -126,6 +126,10 @@ describe('the small farm\'s concrete', () => {
       expect(all, name).toBeGreaterThan(4);
       expect(own, name).toBe(all);
     }
+    for (const p of yard.patches) { // each sawn out of one bay, clear of the buildings
+      expect(yard.bays.some((b) => p.corners.every(([x, z]) => x > b.x && x < b.x + b.w && z > b.z && z < b.z + b.d))).toBe(true);
+      expect(p.corners.some(([x, z]) => buildings.some((r) => on(r, slab.minX + x, slab.minZ + z)))).toBe(false);
+    }
     expect(bayRects(yard).length).toBe(yard.bays.length);
     expect(yard.bays.length).toBeGreaterThanOrEqual(54);
   });
