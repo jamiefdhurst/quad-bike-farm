@@ -8,6 +8,7 @@ import { timberTexture } from './kits/timber.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { paintedSteelTexture } from './kits/metal.ts';
 import { tussockModel, plantMaterial } from './kits/nature.ts';
+import { earthMaterial } from './kits/ground.ts';
 import { Parts } from './parts.ts';
 import { addBolts } from './entranceKit.ts';
 import { addRustStreaks, streakMaterial } from './relicKit.ts';
@@ -137,7 +138,7 @@ export function buildPostbox(random: Random): THREE.Group {
   g.add(bracket.build());
 
   // The box: its body, a cast lip round its foot, the hood arched a little from back to front and over the sides, and the slot's small hood.
-  const red = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(own, '#b3151b', 0.2, { chalk: 0.1, grime: 0.25 }), roughness: 0.5, metalness: 0.2 });
+  const red = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(own, '#b3151b', 0.2, { chalk: 0, grime: 0.25 }), roughness: 0.5, metalness: 0.2 });
   red.name = 'lampRed';
   const body = new Parts();
   body.box(red, 0.3, 0.42, 0.25, 0, 1.29, 0.206, 0, 1);
@@ -159,9 +160,25 @@ export function buildPostbox(random: Random): THREE.Group {
   plate.position.set(0, face.top - face.h / 2, face.z);
   g.add(plate);
 
-  // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, on the verge, none on the lane's side.
-  const tufts = [[-0.17, -0.01], [0.16, -0.06], [-0.07, -0.17], [0.09, -0.19], [-0.15, -0.14]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).translate(x, -0.03, z));
-  const grass = new THREE.Mesh(mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false), plantMaterial());
+  // The post was dug in through the tarmac's edge, and the verge has crept back over the broken edge round it: a ragged patch of earth 2.5 cm
+  // proud of the road from the post's front back to the verge behind it, grown over with long grass, so the post stands in the verge, not the road.
+  const rim: THREE.Vector2[] = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2; // the shape's y is the post's -z once laid flat: from 0.1 m in front of the post to 0.7 m behind it
+    rim.push(new THREE.Vector2(Math.sin(a) * (0.22 + own() * 0.05), 0.3 - Math.cos(a) * (0.38 + own() * 0.04)));
+  }
+  const turfShape = new THREE.ExtrudeGeometry(new THREE.Shape(rim), { depth: 0.045, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.02, 0);
+  const turf = new THREE.Mesh(turfShape, earthMaterial('bank'));
+  turf.name = 'turf';
+  g.add(turf);
+
+  // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, on the turf, none on the lane's side. Each tussock is
+  // drawn in to a third of its spread and a shade darker, so it stands up round the post like the verge's own and doesn't splay over the road.
+  const tufts = [[-0.14, -0.02], [0.13, -0.05], [-0.06, -0.15], [0.07, -0.2], [-0.12, -0.32], [0.1, -0.38], [-0.03, -0.5], [0.13, -0.56], [-0.15, -0.58]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).scale(0.55, 1, 0.55).translate(x, 0, z));
+  const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
+  const tint = grassGeo.getAttribute('color');
+  if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.72;
+  const grass = new THREE.Mesh(grassGeo, plantMaterial());
   grass.name = 'grass';
   g.add(grass);
   return g;
