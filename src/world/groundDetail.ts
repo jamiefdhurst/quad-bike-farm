@@ -18,7 +18,7 @@ export interface PaintedRoad { halfWidth: number; samples: readonly TrackPoint[]
 export interface DetailMark { tris: number[]; shade: [number, number, number]; texture?: number; s: number }
 
 /** How far the strip stands over the ground it follows: enough to stay over the drawn ground's own triangles, too little to see. */
-const LIFT = 0.04;
+export const LIFT = 0.04;
 /** How far a mark stands over the strip's own height, so it is never under the ground where the strip spans a dip. */
 const MARK_LIFT = 0.012;
 /** A mark's longest edge (m): a longer one is cut into pieces, each laid at the ground's height, so the strip under its middle does not rise through
@@ -66,7 +66,8 @@ export function alongOf(road: PaintedRoad, x: number, z: number): number {
 }
 
 /** How a strip is laid: its width and its texture's length along (m), how far out its wheel lines are (where it comes in last at its ends), its meshes' name. */
-export interface StripShape { across: number; along: number; wheels: number; name: string; marks?: readonly DetailMark[] }
+/** A strip's shape; `keep(s, across)` is how much of the layer it keeps at a point (1 unless it says), where another piece of the layer takes over (the drive's mouth, tarmacTracks.ts). */
+export interface StripShape { across: number; along: number; wheels: number; name: string; marks?: readonly DetailMark[]; keep?: (s: number, across: number) => number }
 
 /**
  * The strip of the layer along `road`, a mesh every `CHUNK` m, following the ground from `ends[0]` to `ends[1]` m along it. Each point carries its
@@ -81,7 +82,7 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
   // Ragged, not ruled across: each line along the strip comes in its own distance further, the wheel lines furthest, where the earth is carried.
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - shape.wheels) < 0.4 ? 1.2 : 0); };
   /** 0 at either end of the road to 1 by `ENDS` m in, so it comes in out of the ground's own paint where it leaves the yard. */
-  const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
+  const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t) * (shape.keep ? shape.keep(s, -half + (c / (COLS - 1)) * half * 2) : 1); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
   /** The last of the strip's steps at or before `s` along (the first if none is). */
   const stepAt = (s: number): number => {
     let [lo, hi] = [0, pts.length - 1];
