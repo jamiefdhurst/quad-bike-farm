@@ -233,8 +233,8 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       // The game's: the yard wall round the small farm on the lane, its north and south walls and its east and west 2 cm lower.
       const open = built(LAYOUT);
       const farm = open.scene.getObjectByName('village-farm-walls');
-      expect(open.walls.length).toBe(2);
-      expect(open.walls.every((w) => w.parent === farm)).toBe(true);
+      expect(open.walls.filter((w) => w.parent === farm).length).toBe(2);
+      expect(open.walls.filter((w) => w.parent !== farm).map((w) => w.parent.name)).toEqual(['small farm garden wall', 'small farm garden wall']); // its farmhouse's front garden's, front and sides (#1513)
       expect(open.scene.getObjectByName('village-walls')).toBeUndefined();
       // Its own collider a piece, never turned: as thick as the coping across the wall, from 10 cm under the ground at its middle to 10 cm over the top.
       const { yard, wall, wallHeight } = villageShape(LAYOUT).v.approach.farm;
@@ -252,8 +252,8 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const [a, b] = street.slice(-2);
       const beyond = [0, 10, 20, 30].map((d) => [b.x + (b.x - a.x) * d, b.z + (b.z - a.z) * d + d * 0.2]);
       const closed = built({ ...LAYOUT, village: { ...LAYOUT.village, end: { beyond, back: 6, rise: 1.5 } } });
-      expect(closed.walls.length).toBe(3);
-      expect(closed.walls[2].parent).toBe(closed.scene.getObjectByName('village-walls'));
+      expect(closed.walls.length).toBe(5); // the farm's two, its garden's two and these
+      expect(closed.walls[4].parent).toBe(closed.scene.getObjectByName('village-walls'));
     } finally {
       vi.unstubAllGlobals();
     }
