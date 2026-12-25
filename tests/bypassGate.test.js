@@ -82,9 +82,7 @@ describe('the field gate by the cattle grid', () => {
     // Into the post by about the 0.1 to 0.2 m its cards' leaves stop inside their corners, so the leaves (not the corners) meet its face: with the corners
     // on the face, the piece drew in the game but its leaves stood no nearer the post than the edge block's, leaving the slot (the probe, #1476 round H).
     expect(far - nearest).toBeGreaterThanOrEqual(0.15);
-    // No corner past its gap side, where the leaf hangs: a probe drawing the piece bright (#1476) showed its leaves still thinning 0.1 m short of
-    // the face with the corners 0.2 m in, so they stand all but the post's depth in, and the leaves themselves stop 0.1 m or more inside that.
-    expect(far - nearest).toBeLessThanOrEqual(2 * POST_HALF);
+    expect(far - nearest).toBeLessThanOrEqual(2 * POST_HALF - 0.1); // and at least 0.1 m behind its gap side, clear of the leaf hung on it
     for (const v of kept) {
       const dx = Math.max(box.minX - v.x, 0, v.x - box.maxX);
       const dz = Math.max(box.minZ - v.z, 0, v.z - box.maxZ);
