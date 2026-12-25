@@ -259,7 +259,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `stainMaterial` | A fuel or oil spill's stain with a tide line and runs, or feed spilt round a bin's foot, see-through round it | kind | fuel, oil, feed |  | 1 | 2 | 1 | 5 |
 | `drumPaintMaterial` | An old oil drum's side: a made-up maker's colour faded by the sun, the ghost of its label, rust from the foot | colour, labelU |  |  | 1 | 64 | 1 | 1 |
 | `footRingMaterial` | The dark ring of old oil on the floor round a drum's foot, see-through round it | nothing |  |  | 1 | 2 | 1 | 1 |
-| `ragMesh` | A workshop rag: grey-brown cotton with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it | lay(u, s, out), { across, along, colour } |  |  | 1 | 960 | 1 | 6 |
+| `ragMesh` | A workshop rag: grey-brown cotton with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it | lay(u, s, out), { across, along, colour, pattern, part } |  |  | 1 | 960 | 1 | 7 |
 | `sparkPlug` | A spark plug standing up: the thread and its electrode, the hex, the insulator and the terminal, a mesh for each material | { steel, ceramic, terminal } |  |  | 3 | 132 | 3 | 2 |
 | `oilDribbleMaterial` | Old oil run straight down a side, glossy and see-through, beaded along each ridge it met | pools |  |  | 1 | 2 | 1 | 1 |
 | `dripsMaterial` | Solvent run down a painted side from the rim above it: a dark tide under the edge and drips | nothing |  |  | 1 | 2 | 1 | 1 |

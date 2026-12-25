@@ -36,7 +36,7 @@ const glows = (m: THREE.Material): m is Glowing => 'emissive' in m && m.emissive
 
 export class DipView {
   declare camera: THREE.Object3D;
-  declare built: { stick: THREE.Group, rag: THREE.Group, neck: [THREE.Group, THREE.Group], tankStick: [THREE.Group, THREE.Group] };
+  declare built: { stick: THREE.Group, rag: THREE.Mesh, neck: [THREE.Group, THREE.Group], tankStick: [THREE.Group, THREE.Group] };
   declare models: THREE.Object3D[];
   declare hidden: THREE.Object3D[];
   declare kind: 'oil' | 'tank' | null;
