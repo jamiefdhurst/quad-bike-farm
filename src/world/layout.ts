@@ -240,8 +240,8 @@ export const LANE_FITTINGS_PLAN = {
   cottages: { rect: [920, 418, 944, 442], yaw: Math.PI / 2, gardenDepth: 12 }, // a pair, semi-detached, their fronts to the lane
   gateways: [{ at: [912, 205], width: 4.5 }], // none at the small farm's track mouth (z 459.5): a shut leaf stood across its track, and the hedge is open there anyway (#1082)
   gritBins: [[906, -5]], // by the bend, on its outside, beside Back Lane's mouth (at (905, -2) it stood on the edge of Back Lane's tarmac, #1187); the junctions have their own
-  postbox: [900.8, 338], // west verge, north of the drive's mouth
-  binStand: [900.8, 353], // and south of it
+  postbox: [898.5, 338], // west verge, north of the drive's mouth, clear of its bellmouth's tarmac (#1474)
+  binStand: [898.65, 353], // and south of it, clear of the tarmac too
 };
 
 /**
