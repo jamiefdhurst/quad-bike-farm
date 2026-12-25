@@ -2768,4 +2768,5 @@ Jamie, at the small farm: "Gutter goes through roof soffits and isn't joined up 
 - **The gully stands on what is there** (`ground`): the yard's concrete, the street's terraces or the land, not the building's floor, which the farmhouse's is 16 cm over.
 - **`tests/villageGutters.test.js`** measures all of it from the meshes of the 19 buildings with gutters, against every other piece of the same building. `main`'s fail it 277 times over for what they cross.
 - **Not done:** the thatched houses have none, as thatch throws its rain clear. The parlour's square galvanised gutters and the neighbour's farmhouse's are other shapes and stay with them.
-COSTLINE
+- **The soffits stopped 2.5 mm short of the fascias**, a line of daylight along every eave behind the new gutters. They run 7 mm into them now, 6 mm up from the fascia's foot so the two never share a plane.
+- **Cost.** At the village the same 871 draw calls, all of it in stuff the street has, and 2.363M triangles to 2.391M. Colliders are `main`'s.

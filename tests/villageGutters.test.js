@@ -139,6 +139,21 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
     expect(through).toEqual([]);
   }, 60000);
 
+  it('hang from fascias their soffits run into, with no line of daylight between them', () => {
+    const open = [];
+    for (const b of buildings) {
+      const at = (test) => boards(b, test).map((m) => boxOf(m, b));
+      const soffits = at((p) => p.height === 0.03 && p.depth < 1);
+      expect(soffits, b.id).toHaveLength(2);
+      for (const s of soffits) {
+        const fascia = at(isFascia).find((o) => Math.sign(o.min.z) === Math.sign(s.min.z + s.max.z));
+        const into = s.max.z > 0 ? s.max.z - fascia.min.z : fascia.max.z - s.min.z;
+        if (into < 0.005) open.push(`${b.id}: ${(into * 1000).toFixed(1)} mm`);
+      }
+    }
+    expect(open).toEqual([]);
+  });
+
   it('lie under the roof\'s edge and out past it, their backs to the fascia, so what runs off falls in', () => {
     const wrong = [];
     for (const { b, name, box, out } of runs) {

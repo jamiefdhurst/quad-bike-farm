@@ -123,8 +123,9 @@ export function shellAndRoof(
     // The fascia along the eave's edge.
     const lowY = R + thick / 2 - drop - 0.02;
     f.box(len, 0.16, 0.035, m.fascia, 0, lowY - 0.07, side * (over + 0.02), 0.6);
-    // A soffit closing the underside of the overhang: flat at the fascia's lower edge, from the wall out to it (never above the roof's slope).
-    f.box(len - 0.1, 0.03, eave + 0.05, m.fascia, 0, lowY - 0.135, side * (halfZ + (eave + 0.05) / 2 - 0.05), 0.6);
+    // A soffit closing the underside of the overhang: 6 mm over the fascia's lower edge, from the wall out into its back (never above the roof's slope).
+    // It stopped 2.5 mm short, and a line of daylight showed along every eave (#1512).
+    f.box(len - 0.1, 0.03, eave + 0.06, m.fascia, 0, lowY - 0.129, side * (halfZ + (eave + 0.06) / 2 - 0.05), 0.6);
   }
   // The barge boards climbing each gable edge, and the ridge tiles, their ends clear of the boards'.
   const bargeLen = Math.hypot(over, drop) + 0.05;
