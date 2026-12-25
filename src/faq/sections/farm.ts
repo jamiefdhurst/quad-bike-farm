@@ -370,7 +370,7 @@ export const FARM = {
     },
     {
       q: 'Why is there a gate tied open in the gateways between the fields?',
-      a: `Every gateway with stock on one side or both (Home Ground, the grazing fields, the hill and Brook Meadow) has a five-bar field gate, as a farm keeps them, swung back and tied to a stake with baler twine so you can ride straight through. Shut one with E when you want stock or the girls kept to a side. The girls know they are meant to stand open, so they never go round shutting them. Where a footpath or the bridleway runs along a hedge, the gate swings back the other way, off it. Gateways between two arable fields have no gate.`,
+      a: `The gateways in the hedges with stock on one side or both (Home Ground, the grazing fields and Brook Meadow) have a five-bar field gate, as a farm keeps them, swung back and tied to a stake with baler twine so you can ride straight through. Shut one with E when you want stock or the girls kept to a side. The girls know they are meant to stand open, so they never go round shutting them. Where a footpath or the bridleway runs along a hedge, the gate swings back the other way, off it. Gateways between two arable fields have no gate, and the six in the drystone-wall lines round the Sheep Field and the hill get theirs when the walls are built.`,
       tip: 'Look at a tied-open field gate on foot and press E to shut it.',
     },
     {
