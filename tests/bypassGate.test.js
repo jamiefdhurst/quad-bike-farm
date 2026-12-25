@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { layHedge, endGaps } from '../src/world/hedgeLay.ts';
+import { layHedge, endGaps, postBoards, BOARD_THICK } from '../src/world/hedgeLay.ts';
 import { leafReach } from '../src/world/hedgeSolid.ts';
 import { gridWings, WING_POST_HALF } from '../src/world/driveProps.ts';
 import { glbModel } from './helpers/hedgeModels.js';
@@ -66,5 +66,22 @@ describe('the field gate by the cattle grid', () => {
     const nearest = Math.min(...leaves);
     expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
     expect(nearest - far).toBeLessThan(0.02); // within a hair, where #1123's set-back left 0.12 m
+  });
+
+  it('closes the slot at its far post with boards from the post\'s face into the hedge, clear of the gateway and the leaf\'s swing', () => {
+    const sgn = Math.sign(b.z - LAYOUT.road.z);
+    const far = b.z + sgn * (b.width / 2 + 2 * POST_HALF);
+    const boards = postBoards({ x: b.x, z: far }, { x: 0, z: sgn });
+    expect(boards.length).toBeGreaterThanOrEqual(2);
+    for (const p of boards) {
+      const near = sgn * (p.z - far) - p.run / 2;
+      expect(near).toBeLessThan(0); // nailed into the post's face, no seam of light
+      expect(near).toBeGreaterThan(-2 * POST_HALF + 0.1); // and well short of its gap side, where the leaf hangs and swings
+      expect(Math.abs(p.x - b.x) + BOARD_THICK / 2).toBeLessThan(POST_HALF); // inside the post's width, so none stands out into the lane or the field
+      expect(sgn * (p.z - far) + p.run / 2).toBeLessThan(1); // into the hedge's end, under its leaves
+    }
+    const tops = boards.map((p) => p.y + p.tall / 2);
+    expect(Math.max(...tops)).toBeLessThan(LAYOUT.hedgeHeight * 0.8); // under the hedge's top, so the leaves close over them
+    expect(Math.min(...boards.map((p) => p.y - p.tall / 2))).toBeGreaterThan(0); // off the ground
   });
 });

@@ -34,7 +34,7 @@ import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
-import { layHedge, endGaps } from './hedgeLay.ts';
+import { layHedge, endGaps, postBoards, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -363,6 +363,14 @@ function coatHook(leaf: THREE.Object3D, x: number, top: number): THREE.Object3D 
 function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefined {
   const b = layout.road?.bypass;
   if (!b) return;
+  // The far post's hedge-side face (its posts are 0.3 m, buildSteelGate) and the way along the line into the hedge: boards close the slot (#1476).
+  const into = Math.sign(b.z - (layout.road?.z ?? b.z)) || 1;
+  const boards = postBoards({ x: b.x, z: b.z + into * (b.width / 2 + 0.3) }, { x: 0, z: into });
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), silveredTimberMaterial('post'), boards.length);
+  boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, c.heights.heightAt(p.x, p.z) + p.y, p.z, 0, BOARD_THICK, p.tall, p.run)));
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  c.scene.add(mesh);
   return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass });
 }
 

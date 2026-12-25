@@ -243,3 +243,26 @@ export function layLaneHedge(road: Parameters<typeof sidePoint>[0] & Parameters<
   }
   return { blocks, colliders, at };
 }
+
+const BOARD_RUN = 0.6; // m a gate post's boards run into the hedge from its face (#1476)
+const BOARD_INTO = 0.03; // m they start inside the post's face, nailed to it, so no seam of light shows between them
+const BOARD_TALL = 0.25; // m each board's height
+const BOARD_GAP = 0.04; // m between boards, as a rough close-boarded patch
+const BOARD_FIRST = 0.2; // m the lowest board stands off the ground, clear of the grass
+const BOARD_COUNT = 5; // boards, up to about 1.65 m, where the hedge's leaves close over the slot on their own
+export const BOARD_THICK = 0.035; // m each board's thickness across the hedge
+
+/** A board nailed from a gate's post into the hedge's end: its middle along the line `x`, `z`, height `y` above the ground, length and height. */
+export interface PostBoard { x: number; z: number; y: number; run: number; tall: number }
+
+/**
+ * Boards closing the slot between a gate's post and the hedge's end (#1476): a hedge's own leaves, cut and stood into the post, still thinned to
+ * nothing at its face and left the field showing from the lane, so a farmer's patch of boards runs from the post's face (`x`, `z`) along the line
+ * `into` the hedge, the leaves round and over them.
+ */
+export function postBoards(face: { x: number, z: number }, into: { x: number, z: number }): PostBoard[] {
+  const mid = BOARD_RUN / 2 - BOARD_INTO;
+  return Array.from({ length: BOARD_COUNT }, (_, i) => ({
+    x: face.x + into.x * mid, z: face.z + into.z * mid, y: BOARD_FIRST + i * (BOARD_TALL + BOARD_GAP) + BOARD_TALL / 2, run: BOARD_RUN, tall: BOARD_TALL,
+  }));
+}
