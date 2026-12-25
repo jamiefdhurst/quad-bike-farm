@@ -79,7 +79,7 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
     wall,
     floor: paletteMaterial('concrete', { colour: 0x35332e }), // damp, and in shadow under the bars
     steel: paletteMaterial('galvanised'),
-    bearer: paletteMaterial('rust'), // dark under the bars, not bright galvanised (#1480)
+    bearer: paletteMaterial('rust', { colour: 0x4a3a2e }), // dark under the bars, not bright galvanised (#1480)
     silt: paletteMaterial('concrete', { colour: 0x5a4630 }),
     leaves: pitMaterial('leaves'),
     water: pitMaterial('water'),

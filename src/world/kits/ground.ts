@@ -331,7 +331,7 @@ function dampDown(geo: THREE.BufferGeometry, depth: number): THREE.BufferGeometr
 function pitLeaves(random: Random, hl: number, hw: number, y: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
-  const tones = [[0.2, 0.1, 0.03], [0.3, 0.18, 0.06], [0.42, 0.28, 0.09], [0.12, 0.07, 0.03]];
+  const tones = [[0.06, 0.03, 0.01], [0.1, 0.05, 0.015], [0.14, 0.08, 0.022], [0.04, 0.024, 0.01]]; // linear: dark wet browns, not tan
   for (let i = 0; i < 150; i++) {
     const x = (random() - 0.5) * (2 * hl - 0.1);
     const z = random() < 0.6 ? (random() < 0.5 ? -1 : 1) * (hw - 0.05 - random() * 0.5) : (random() - 0.5) * (2 * hw - 0.1);
@@ -417,7 +417,7 @@ const pitMats: Partial<Record<'leaves' | 'water', THREE.MeshStandardMaterial>> =
 export function pitMaterial(kind: 'leaves' | 'water'): THREE.MeshStandardMaterial {
   return (pitMats[kind] ??= kind === 'leaves'
     ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })
-    : new THREE.MeshStandardMaterial({ color: 0x2c2f2c, roughness: 0.05, metalness: 0.2 }));
+    : new THREE.MeshStandardMaterial({ color: 0x202320, roughness: 0.04, metalness: 0.6, envMapIntensity: 1.6 })); // the sky's sheen, seen from above
 }
 
 /** What the ground kit holds (#1895, catalogue.ts). */
