@@ -82,6 +82,16 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - shape.wheels) < 0.4 ? 1.2 : 0); };
   /** 0 at either end of the road to 1 by `ENDS` m in, so it comes in out of the ground's own paint where it leaves the yard. */
   const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
+  /** The strip's fade at `s` along and `across`, as its points carry it between them, so a mark laid over it fades exactly as it does. */
+  const fadeUnder = (s: number, across: number): number => {
+    const cf = Math.max(0, Math.min(COLS - 1, (across / shape.across + 0.5) * (COLS - 1)));
+    const c0 = Math.min(COLS - 2, Math.floor(cf));
+    let [lo, hi] = [0, pts.length - 1];
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].s > s) hi = mid; else lo = mid; }
+    const u = Math.max(0, Math.min(1, (s - pts[lo].s) / Math.max(1e-6, pts[hi].s - pts[lo].s)));
+    const row = (p: TrackPoint): number => fadeAt(p.s, c0) + (fadeAt(p.s, c0 + 1) - fadeAt(p.s, c0)) * (cf - c0);
+    return row(pts[lo]) + (row(pts[hi]) - row(pts[lo])) * u;
+  };
   const marks = shape.marks ?? [];
   const meshes: THREE.Mesh[] = [];
   for (let start = 0; start < pts.length - 1;) {
@@ -117,16 +127,24 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
     const to = end === pts.length - 1 ? Infinity : pts[end].s;
     for (const m of marks) {
       if ((start > 0 && m.s < from) || m.s >= to) continue;
-      const fade = fadeAt(m.s, (COLS - 1) / 2);
-      if (fade <= 0) continue;
-      for (let k = 0; k + 5 < m.tris.length; k += 6) for (const tri of cutUp(m.tris.slice(k, k + 6))) {
-        for (let v = 0; v < 6; v += 2) {
-          idx.push(pos.length / 3);
-          pos.push(tri[v], heights.heightAt(tri[v], tri[v + 1]) + LIFT + MARK_LIFT, tri[v + 1]);
-          uvs.push(Math.min(0.93, Math.max(0.07, 0.5 + (alongAcross(tri[v], tri[v + 1], m.s)) / shape.across)), alongOf(road, tri[v], tri[v + 1]) / shape.along);
-          fades.push(fade);
-          shades.push(...m.shade, (m.texture ?? 0) - 1); // over the strip's own lift, so less 1 takes it back out (kits/detailLayer.ts)
-        }
+      // Each point takes the strip's own fade and its place across (so its side fades as the strip's does), not one for the whole mark: where
+      // the two differed, the mark's correction overshot the strip's grain and a crack came out pale through a repair (round 11).
+      const points: number[] = [];
+      for (let k = 0; k + 5 < m.tris.length; k += 6) for (const tri of cutUp(m.tris.slice(k, k + 6))) points.push(...tri);
+      const at: Array<{ x: number, z: number, s: number, u: number, fade: number }> = [];
+      for (let v = 0; v + 1 < points.length; v += 2) {
+        const [x, z] = [points[v], points[v + 1]];
+        const s = alongOf(road, x, z);
+        const across = alongAcross(x, z, m.s);
+        at.push({ x, z, s, u: 0.5 + across / shape.across, fade: fadeUnder(s, across) });
+      }
+      if (!at.some((p) => p.fade > 0)) continue;
+      for (const p of at) {
+        idx.push(pos.length / 3);
+        pos.push(p.x, heights.heightAt(p.x, p.z) + LIFT + MARK_LIFT, p.z);
+        uvs.push(p.u, p.s / shape.along);
+        fades.push(p.fade);
+        shades.push(...m.shade, (m.texture ?? 0) - 1); // over the strip's own lift, so less 1 takes it back out (kits/detailLayer.ts)
       }
     }
     const g = new THREE.BufferGeometry();

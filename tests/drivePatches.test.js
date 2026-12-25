@@ -130,4 +130,32 @@ describe('the marks laid in the layer\'s strips (#1471)', () => {
     }
     expect(pieces.reduce((t, p) => t + area(p), 0)).toBeCloseTo(Math.abs(area(tri)), 9);
   });
+
+  it('fades each point of a mark as the strip under it fades there, across and along, so its correction cancels and no crack shows pale', async () => {
+    const { detailStrips } = await import('../src/world/groundDetail.ts');
+    const [a, b] = [drive.samples[0], drive.samples[1]];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const [tx, tz] = [(b.x - a.x) / len, (b.z - a.z) / len];
+    const at = (s, across) => [a.x + tx * s - tz * across, a.z + tz * s + tx * across];
+    // A square 1.2 m across, 1 to 2.2 m in from the drive's end where the strip comes in ragged, and out to its side where it fades in.
+    const tris = [...at(1, 1.6), ...at(2.2, 1.6), ...at(2.2, 2.8), ...at(1, 1.6), ...at(2.2, 2.8), ...at(1, 2.8)];
+    const shape = { across: 6, along: 4, wheels: 0.8, name: 'test', marks: [{ tris, shade: [0.8, 0.8, 0.8], texture: 0, s: 1.6 }] };
+    const [mesh] = detailStrips(drive, { heightAt: () => 0 }, new THREE.MeshBasicMaterial(), [0, 1000], shape);
+    const { fade, uv, mark } = mesh.geometry.attributes;
+    const rows = [];
+    for (let i = 0; i < fade.count; i++) if (mark.getW(i) === 1) (rows[Math.floor(i / 9)] ??= []).push({ f: fade.getX(i), s: uv.getY(i) * 4 });
+    let seen = 0;
+    for (let i = 0; i < fade.count; i++) {
+      if (mark.getW(i) !== -1) continue;
+      const [u, s] = [uv.getX(i), uv.getY(i) * 4];
+      const r = rows.findIndex((row, k) => k + 1 < rows.length && s >= row[0].s && s <= rows[k + 1][0].s);
+      const c = Math.max(0, Math.min(7.999, u * 8));
+      const across = (row) => row[Math.floor(c)].f + (row[Math.floor(c) + 1].f - row[Math.floor(c)].f) * (c - Math.floor(c));
+      const w = (s - rows[r][0].s) / (rows[r + 1][0].s - rows[r][0].s);
+      expect(fade.getX(i), `the mark's point ${u.toFixed(2)} across, ${s.toFixed(2)} m along`).toBeCloseTo(across(rows[r]) + (across(rows[r + 1]) - across(rows[r])) * w, 5);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(30);
+    expect(new Set(Array.from({ length: fade.count }, (_, i) => (mark.getW(i) === -1 ? fade.getX(i).toFixed(3) : '')).filter(Boolean)).size).toBeGreaterThan(3);
+  });
 });
