@@ -58,7 +58,7 @@ export function endGaps(h: HedgeLine, lines: readonly HedgeLine[]): HedgeLine['g
  * Returns its blocks and solid boxes, and the point `across` m off its line `s` m along it.
  */
 export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushDraws = true, waterAt = null, ends = [] }: {
-  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushDraws?: boolean, waterAt?: At | null, ends?: HedgeLine["gaps"],
+  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushDraws?: boolean, waterAt?: At | null, ends?: HedgeLine['gaps'],
 }): { blocks: HedgeBlock[], colliders: HedgeCollider[], pointAt(s: number, across?: number): { x: number, z: number } } {
   const flip = h.dx - h.dz < 0 ? -1 : 1;
   const side = { x: -h.dz * flip, z: h.dx * flip };
