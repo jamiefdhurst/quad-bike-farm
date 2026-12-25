@@ -41,9 +41,12 @@ export function slurryCrustTexture(random: () => number): Texture {
     const lumps = (n: number): ((x: number, y: number) => number) => {
       const at = Float32Array.from({ length: n * n }, () => rnd(-1, 1));
       return (x, y) => {
-        const [u, v] = [(((x / w) % 1) + 1) % 1 * n, (((y / h) % 1) + 1) % 1 * n];
-        const [i, j] = [Math.floor(u), Math.floor(v)];
-        const [i2, j2] = [(i + 1) % n, (j + 1) % n];
+        const u = (x / w) * n; // plain sums and no arrays: a million pixels ask seven of these each
+        const v = (y / h) * n;
+        const i = Math.floor(u);
+        const j = Math.floor(v);
+        const i2 = (i + 1) % n;
+        const j2 = (j + 1) % n;
         const s = (u - i) * (u - i) * (3 - 2 * (u - i));
         const t = (v - j) * (v - j) * (3 - 2 * (v - j));
         const top = at[j * n + i] * (1 - s) + at[j * n + i2] * s;
@@ -60,14 +63,17 @@ export function slurryCrustTexture(random: () => number): Texture {
           const k = wander(x, y) * 3.5;
           const px = (x + bendX(x, y) * 13 + k) / size;
           const py = (y + bendY(x, y) * 13 - k) / size;
-          const [ci, cj] = [Math.floor(px), Math.floor(py)];
+          const ci = Math.floor(px);
+          const cj = Math.floor(py);
           let near = 9;
           let next = 9;
           let tone = 0;
           for (let dj = -1; dj <= 1; dj++) {
             for (let di = -1; di <= 1; di++) {
               const cell = mid[((cj + dj + n) % n) * n + ((ci + di + n) % n)];
-              const d = Math.hypot(ci + di + cell[0] - px, cj + dj + cell[1] - py);
+              const ex = ci + di + cell[0] - px;
+              const ey = cj + dj + cell[1] - py;
+              const d = Math.sqrt(ex * ex + ey * ey);
               if (d < near) {
                 next = near;
                 near = d;
