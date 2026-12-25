@@ -35,7 +35,7 @@ export function stainlessTexture(random: () => number): Texture {
  * carries on over its edges; what is wet and what is dry is laid over the whole store by `crustDisc` (dairyKit.ts), so no patch comes round again.
  */
 export function slurryCrustTexture(random: () => number): Texture {
-  return canvasTexture(1024, 1024, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  return canvasTexture(960, 960, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     const rnd = (a: number, b: number): number => a + random() * (b - a);
     const [broad, bump, fine, bendX, bendY, wander, open] = [9, 60, 200, 26, 26, 90, 14].map((n) => lumpyNoise(random, n));
     const n = 22; // plates to the tile each way: 27 cm or so
