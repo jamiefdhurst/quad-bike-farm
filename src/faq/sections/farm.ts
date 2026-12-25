@@ -369,6 +369,11 @@ export const FARM = {
       tip: 'Look at a gate on foot and press E to open or shut it.',
     },
     {
+      q: 'Why is there a gate tied open in the gateways between the fields?',
+      a: `Every gateway with stock on one side or both (Home Ground, the grazing fields, the hill and Brook Meadow) has a five-bar field gate, as a farm keeps them, swung back and tied to a stake with baler twine so you can ride straight through. Shut one with E when you want stock or the girls kept to a side. The girls know they are meant to stand open, so they never go round shutting them. Where a footpath or the bridleway runs along a hedge, the gate swings back the other way, off it. Gateways between two arable fields have no gate.`,
+      tip: 'Look at a tied-open field gate on foot and press E to shut it.',
+    },
+    {
       q: 'Where does a hedge stop being solid?',
       a: `Where its leaves stop. A hedge is solid about 1.3 m either side of its line, as far as the leaves reach, and its leaves run right up to the edge of every gateway, so what you bump into beside a gap is always the hedge you can see. The same goes for the neighbour's hedges across the lane, whose corners close with leaves too. Where a hedge runs down to a stream it stops on the bank, so nothing solid stands in the water: the green lane's hedge at the ford ends there.`,
     },
