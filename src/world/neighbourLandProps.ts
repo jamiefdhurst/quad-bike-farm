@@ -45,7 +45,7 @@ const LANE_GATE = { post: 0.12, hinge: 0.055, lift: 0.02 }; // m: its posts' hal
 
 /**
  * One of her field gates on the lane (#1492): the north one (`land.gate`) and the lane's into her yard field (laneFittingsProps.ts). A timber post each
- * side and one five-bar leaf hung on two hooks from the south post, shut at the start on the spring latch into its catch on the north one, that swings
+ * side and one five-bar leaf hung on two hooks from the north post, shut at the start on the spring latch into its catch on the south one, that swings
  * in to the field (east). Opens like the others (E). Its posts and its leaf are a mesh a material. Returns the `Gate`.
  */
 export function buildLaneFieldGate(

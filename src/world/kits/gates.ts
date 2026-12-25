@@ -47,7 +47,7 @@ export interface LeafOpts { dir?: number; latch?: number }
 export interface PieceTarget { add(material: THREE.Material, geo: THREE.BufferGeometry): unknown }
 
 /** The leaves that take a spring latch, and how far each one's face stands from its middle where the latch is bolted on, m. */
-const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.05, field: 0.035 };
+const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.045, field: 0.035 };
 /** Where such a leaf's two strap hinges lie, on a bar each, and its stile's and its bars' half thickness under them, m. */
 const HINGES: Partial<Record<string, { up: readonly number[], stile: number, bar: number }>> = {
   'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 },
@@ -272,7 +272,7 @@ function straps(kind: string): THREE.BufferGeometry[] {
   return h.up.flatMap((y) => [
     new THREE.CylinderGeometry(0.024, 0.024, 0.055, 10).translate(0, y, 0),
     plate(0.131, 0.045, 2 * (h.stile + 0.006), 0.0615, y, 0),
-    plate(0.5, 0.04, 2 * (h.bar + 0.005), 0.37, y, 0),
+    plate(0.5, 0.04, 2 * (h.bar + 0.007), 0.37, y, 0),
   ]);
 }
 

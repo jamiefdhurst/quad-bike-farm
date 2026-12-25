@@ -185,7 +185,7 @@ export function leafRoutes(reserved: { footpath?: Routes, bridleway?: Routes } |
 }
 
 /** m a swung leaf keeps from a footpath's or bridleway's line: the half-width kept for it (farmPlacement.ts `ROUTE_HALF`). */
-const LEAF_ROUTE_CLEAR = 1;
+const LEAF_ROUTE_CLEAR = 0.97; // (a metre until #1492 hung the leaves 2.5 cm further off their posts)
 
 /** How far (x, z) is from the line through `pts`. */
 function fromLine(pts: readonly Pt[], x: number, z: number): number {
@@ -200,7 +200,7 @@ function fromLine(pts: readonly Pt[], x: number, z: number): number {
 }
 
 /** m: how a field gate hangs in props.ts `buildFiveBarGate`: its hinge line in from its hinge post's middle, and its posts' half width. */
-export const FIELD_GATE = { hinge: 0.15, post: 0.12 };
+export const FIELD_GATE = { hinge: 0.175, post: 0.12 };
 /** How long a field gate's leaf is, `width` m between its posts' middles: from its hinge line to `LATCH_GAP` off the shutting post's face (#1492). */
 export const fieldLeafLength = (width: number): number => width - FIELD_GATE.hinge - FIELD_GATE.post - LATCH_GAP;
 

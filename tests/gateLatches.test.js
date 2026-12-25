@@ -73,33 +73,34 @@ const frameOf = (o, turn = 0) => {
 beforeAll(() => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   c = { ...headlessContext(), ...NONE };
-  const add = (name, leaf, posts, turn = 0) => gates.push({ name, leaf, posts, frame: frameOf(leaf, turn) });
+  const add = (name, leaf, posts, turn = 0, pose = undefined) => gates.push({ name, leaf, posts, pose, frame: frameOf(leaf, turn) });
   const Z = -Math.PI / 2; // a five-bar leaf runs along its own z
 
   const hers = new THREE.Group();
-  buildLaneFieldGate({ ...c, id: 'laneField', at: c.layout.laneFittings.gateways[0], group: hers });
-  add('her lane gate', hers.getObjectByName('gateLeaf'), hers.getObjectByName('gatePosts'), Z);
+  const { pose: swing } = buildLaneFieldGate({ ...c, id: 'laneField', at: c.layout.laneFittings.gateways[0], group: hers });
+  add('her lane gate', hers.getObjectByName('gateLeaf'), hers.getObjectByName('gatePosts'), Z, swing);
 
   for (const gate of buildFieldGates({ ...c, scene: new THREE.Scene() })) {
     gate.pose(0);
     const leaf = gate.hang.parent;
-    add(gate.id, leaf, leaf.parent.getObjectByName('gatePosts'));
+    add(gate.id, leaf, leaf.parent.getObjectByName('gatePosts'), 0, gate.pose);
   }
   const scene = new THREE.Scene();
-  buildFiveBarGate({ ...c, scene, heights: { heightAt: () => 0 } }, { id: 'south', gate: { x: 0, width: 4 }, z: 0, dir: 1, gap: {} });
-  add('the south gate', scene.getObjectByName('gateLeaf'), scene.getObjectByName('gatePosts'));
+  const south = buildFiveBarGate({ ...c, scene, heights: { heightAt: () => 0 } }, { id: 'south', gate: { x: 0, width: 4 }, z: 0, dir: 1, gap: {} });
+  add('the south gate', scene.getObjectByName('gateLeaf'), scene.getObjectByName('gatePosts'), 0, south.pose);
 
   const lanes = new THREE.Group().add(...buildBackLaneProps({ ...c, scene: new THREE.Scene() }).groups);
   const swung = [];
   lanes.traverse((o) => { if (o.name === 'gateLeaf') swung.push(o); });
   for (const [i, leaf] of swung.entries()) {
-    leaf.parent.rotation.y = 0;
+    const hung = leaf.parent, open = hung.rotation.y;
+    hung.rotation.y = 0;
     // Its posts and its catch stand loose in their stretch of road's group: taken out on their own, clear of the leaf.
     const at = frameOf(leaf, Z), posts = new THREE.Group();
     for (const o of leaf.parent.parent.parent.children) {
       if (o.name === 'gatepost' || o.name === 'gateCatch') posts.add(o.clone());
     }
-    gates.push({ name: `Back Lane's gate ${i}`, leaf, posts, frame: at });
+    gates.push({ name: `Back Lane's gate ${i}`, leaf, posts, frame: at, pose: (a) => { hung.rotation.y = a * open; } });
   }
 
 }, 60000);
@@ -144,6 +145,20 @@ describe('a field gate shut', () => {
     for (const g of gates) {
       const { wood, bolt, face } = closing(g);
       expect(Math.max(...[...wood, ...bolt].map((p) => Math.hypot(p.x, p.z))), g.name).toBeLessThan(face - 0.002);
+    }
+  });
+
+  it('swings right open without its hinge end running into the post it hangs from', () => {
+    for (const g of gates) {
+      const post = points(g.posts, g.frame, (o) => !isIron(o)).filter((p) => Math.abs(p.x) < 0.45 && Math.abs(p.z) < 0.3);
+      const [x, z] = [range(post, 'x'), range(post, 'z')];
+      expect(x[1], `${g.name}: a post behind its hinge line`).toBeLessThan(0);
+      for (const a of [0, 0.5, 1]) {
+        g.pose(a);
+        const into = points(g.leaf, g.frame).filter((p) => p.x > x[0] && p.x < x[1] - 0.001 && p.z > z[0] && p.z < z[1]);
+        expect(into, `${g.name}, ${a} open`).toEqual([]);
+      }
+      g.pose(0);
     }
   });
 

@@ -16,7 +16,7 @@ const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147
 const fields = createFields(LAYOUT);
 const b = LAYOUT.road.bypass;
 const POST_HALF = 0.15; // the gate's square posts are 0.3 m (props.ts `buildSteelGate`)
-const leafW = b.width / 2 - 0.05;
+const leafW = b.width / 2 - 0.01;
 // The gate's gap, posts and all, and the quarter it swings through into the drive (its swing is -1, west), with a hand's room round it.
 const box = { minX: b.x - leafW - 0.1, maxX: b.x + POST_HALF, minZ: b.z - b.width / 2 - 2 * POST_HALF, maxZ: b.z + b.width / 2 + 2 * POST_HALF };
 const near = (h) => [0, h.length].some((s) => Math.hypot(h.x1 + h.dx * s - b.x, h.z1 + h.dz * s - b.z) < 30);
