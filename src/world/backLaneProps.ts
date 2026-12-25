@@ -13,7 +13,7 @@ import { leafReach } from './hedgeSolid.ts';
 import { layLaneHedge } from './hedgeLay.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
-import { addPieces, gateCatchPieces, gateLeafPieces, gatePost } from './kits/gates.ts';
+import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePost } from './kits/gates.ts';
 import { Parts } from './parts.ts';
 import { LATCH_GAP } from './gates.ts';
 import { timberTexture } from './kits/timber.ts';
@@ -31,6 +31,8 @@ type GroupAt = (s: number) => THREE.Group;
 
 export const LANE_HEDGE_HEIGHT = 2.5; // m: a tall hedge on a single-track lane, taller than the farm's
 export { GATE_HALF, FORD_OPEN, STILE_HALF, MOOR_SIDE, BRIDLE_GATE_OFFSET, BRIDLE_HALF, laneGates, moorStretch, laneGaps } from './laneHedges.ts'; // where the hedge breaks: pure, so the farm's list of placed things can read it (farmPlacement.js, #1187)
+
+const HINGE_OFF = 0.055; // m a gate's hinge line stands off its post's face, so its straps turn clear of it (#1492)
 
 function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, group: THREE.Group, points: RoadSample[]): void {
   const { heights, fixedBox, random } = c;
@@ -65,7 +67,7 @@ function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, 
     group.add(m);
   }
   // Hung from the hinge post and swung open back along the hedge, as a gate left open for the tractor.
-  const hinge = along(-GATE_HALF + 0.25);
+  const hinge = along(-GATE_HALF + 0.1 + LANE_POSTS.gate + HINGE_OFF);
   const pivot = new THREE.Group();
   pivot.position.set(hinge.x - mid.tz * g.side * 0.0, heights.heightAt(hinge.x, hinge.z) + 0.02, hinge.z);
   pivot.rotation.y = yaw;
@@ -75,7 +77,9 @@ function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, 
   const reach = Math.hypot(shut.x - hinge.x, shut.z - hinge.z) - LANE_POSTS.gate - LATCH_GAP;
   const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', reach, { latch: -g.side })).build();
   leaf.name = 'gateLeaf';
-  const caught = addPieces(new Parts(), { iron }, gateCatchPieces('five-bar', { post: LANE_POSTS.gate, side: -g.side })).build();
+  // The post's irons, about the shutting post: its catch, and the hooks on the other the leaf hangs from.
+  const irons = addPieces(new Parts(), { iron }, gateCatchPieces('five-bar', { post: LANE_POSTS.gate, side: -g.side }));
+  const caught = addPieces(irons, { iron }, gateHookPieces('five-bar', HINGE_OFF), 0, 0, -Math.hypot(shut.x - hinge.x, shut.z - hinge.z)).build();
   caught.name = 'gateCatch';
   caught.position.set(shut.x, pivot.position.y, shut.z);
   caught.rotation.y = yaw;

@@ -40,7 +40,7 @@ import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.ts';
-import { gatePost, gateLeaf, gateCatchPieces, addPieces, slackRound } from './kits/gates.ts';
+import { gatePost, gateLeaf, gateCatchPieces, gateHookPieces, addPieces, slackRound } from './kits/gates.ts';
 import { chainAlong } from './entranceKit.ts';
 import { Parts } from './parts.ts';
 import { roadNetwork } from './roads.ts';
@@ -319,6 +319,7 @@ export function buildFiveBarGate(
     leaf.matrixWorldNeedsUpdate = true;
   };
   hangAt(gate.open ? 1 : 0);
+  posts.add(addPieces(new Parts(), { iron }, gateHookPieces('field', FIELD_GATE.hinge - FIELD_GATE.post), leaf.position.x, leaf.position.y).build());
   posts.add(gateCatch(iron, w / 2, leaf.position.y + shutFall * leafW, dir));
   g.add(leaf);
   const hang = coatHook(leaf, leafW * 0.3, 0.22 + 4 * 0.235 + 0.045); // over the top bar near the hinge, swinging with the leaf (#186)

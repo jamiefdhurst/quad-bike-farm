@@ -10,8 +10,9 @@ import { blockWidth, leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
 import { buildHerd } from './cattleModel.ts';
-import { addPieces, gateCatchPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { Parts } from './parts.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { timberTexture } from './kits/timber.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
 import { Gate, LATCH_GAP } from './gates.ts';
@@ -56,7 +57,7 @@ export function buildLaneFieldGate(
   const y = heights.heightAt(g.x, g.z);
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
   const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
+  const iron = paletteMaterial('castIron', { wear: 0.5 });
   const half = g.width / 2;
   const { post: P, hinge: off, lift } = LANE_GATE;
   const hinge = -half + P + off;
@@ -68,10 +69,7 @@ export function buildLaneFieldGate(
     addPieces(posts, { post, cap: iron }, gatePostPieces('capped'), 0, 0, z);
     fixedBox(g.x, y + 0.7, g.z + z, 0.12, 0.95, 0.12);
   }
-  for (const hy of [0.3, 1.0]) { // the hooks its straps hang on: a pin up through each strap's eye, and its arm out of the post under it
-    posts.add(iron, new THREE.CylinderGeometry(0.014, 0.014, 0.12, 8), 0, lift + hy, hinge);
-    posts.add(iron, new THREE.BoxGeometry(0.03, 0.026, off + 0.03), 0, lift + hy - 0.04, hinge - off / 2);
-  }
+  addPieces(posts, { iron }, gateHookPieces('five-bar', off), 0, lift, hinge);
   addPieces(posts, { iron }, gateCatchPieces('five-bar', { post: P, side: -1 }), 0, lift, half);
   const postGroup = posts.build();
   postGroup.name = 'gatePosts';

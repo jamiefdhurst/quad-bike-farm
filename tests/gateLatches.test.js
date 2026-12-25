@@ -197,7 +197,7 @@ describe('the other gates', () => {
     const wood = points(leaf, new THREE.Matrix4(), (o) => !isIron(o));
     expect(0.7 - range(wood, 'z')[1]).toBeLessThanOrEqual(NEAR); // its posts' faces are 1.4 m apart
     expect(0.7 - range(wood, 'z')[1]).toBeGreaterThan(0.005);
-    expect(0.7 + range(wood, 'z')[0]).toBeLessThanOrEqual(NEAR);
+    expect(0.7 + range(wood, 'z')[0]).toBeLessThan(0.06); // hung on its hooks, which reach from the post to its straps
   });
 
   it('has no two faces of a latch or a catch fighting, and refuses a latch on a leaf that takes none', () => {

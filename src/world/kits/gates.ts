@@ -23,7 +23,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox } from '../outbuildingProps.ts';
 import { silveredTimberMaterial, timberTexture } from './timber.ts';
-import { paletteMaterial } from './palette.ts';
 import type { Random } from '../../core/saveData.ts';
 import { Parts } from '../parts.ts';
 import { LATCH_GAP } from '../gates.ts';
@@ -49,6 +48,10 @@ export interface PieceTarget { add(material: THREE.Material, geo: THREE.BufferGe
 
 /** The leaves that take a spring latch, and how far each one's face stands from its middle where the latch is bolted on, m. */
 const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.05, field: 0.035 };
+/** Where such a leaf's two strap hinges lie, on a bar each, and its stile's and its bars' half thickness under them, m. */
+const HINGES: Partial<Record<string, { up: readonly number[], stile: number, bar: number }>> = {
+  'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 },
+};
 const LATCH_Y = 0.95; // m up the leaf: its bolt, and the catch on the post
 const BOLT_OUT = 0.01; // m the bolt's nose stands out past the leaf's end, inside `LATCH_GAP` (gates.ts) so it swings by the post
 const BOLT_OFF = 0.014; // m the bolt's middle stands off the leaf's face
@@ -262,8 +265,28 @@ function ironwork(kind: string, geos: THREE.BufferGeometry[], name: string): Gat
 /** `side` along the leaf's own thickness (a five-bar leaf's x, a field leaf's z) as the z it is worked out at before the turn. */
 const sideOf = (kind: string, side: number): number => (kind === 'five-bar' ? -side : side);
 
+/** A latched leaf's strap hinges, each round its stile and along a bar, with the eye that drops over its hook's pin at the hinge line. */
+function straps(kind: string): THREE.BufferGeometry[] {
+  const h = HINGES[kind];
+  if (!h) return refuse('latched leaf', kind, Object.keys(HINGES));
+  return h.up.flatMap((y) => [
+    new THREE.CylinderGeometry(0.024, 0.024, 0.055, 10).translate(0, y, 0),
+    plate(0.131, 0.045, 2 * (h.stile + 0.006), 0.0615, y, 0),
+    plate(0.5, 0.04, 2 * (h.bar + 0.005), 0.37, y, 0),
+  ]);
+}
+
+/** The two hooks a latched leaf of `kind` hangs on (#1492), its hinge line at the origin and `off` m from its hinge post's face: a pin up through each strap's eye, and its arm out of the post under it. Role iron. */
+export function gateHookPieces(kind: string, off: number): GatePiece[] {
+  const h = HINGES[kind];
+  if (!h) return refuse('latched leaf', kind, Object.keys(HINGES));
+  return [ironwork(kind, h.up.flatMap((y) => [
+    new THREE.CylinderGeometry(0.013, 0.013, 0.13, 8).translate(0, y - 0.01, 0), plate(off + 0.03, 0.026, 0.03, -off / 2, y - 0.046, 0),
+  ]), 'hooks')];
+}
+
 /**
- * A spring latch on a leaf's closing stile (#1492): a backplate, a flat bolt through two keepers with its nose out past the leaf's end, and the 0.6 m
+ * A spring latch on a leaf's closing stile (#1492), and its strap hinges: a backplate, a flat bolt through two keepers with its nose out past the leaf's end, and the 0.6 m
  * spring bar that draws it, its foot bolted down and its grip standing over the top rail, where you reach it from the saddle. Role iron.
  */
 function springLatch(kind: string, len: number, side: number): GatePiece {
@@ -272,6 +295,7 @@ function springLatch(kind: string, len: number, side: number): GatePiece {
   const s = sideOf(kind, side);
   const u = len - 0.06; // up the middle of the stile
   const geos = [
+    ...straps(kind),
     plate(0.052, 0.36, 0.012, u, 0.96, s * face), // half let into the stile, so the two share no plane
     plate(0.114 + BOLT_OUT, 0.026, 0.014, len + (BOLT_OUT - 0.114) / 2, LATCH_Y, s * (face + BOLT_OFF)),
     plate(0.012, 0.05, 0.03, len - 0.1, LATCH_Y, s * (face + 0.015)),
@@ -279,7 +303,7 @@ function springLatch(kind: string, len: number, side: number): GatePiece {
     plate(0.034, 0.05, 0.028, u, 0.815, s * (face + 0.014)), // the bar's foot
     new THREE.BoxGeometry(0.028, 0.62, 0.007).rotateX(s * 0.0435).translate(u, 1.11, s * (face + 0.0415)), // leaning out a little to its grip
     new THREE.CylinderGeometry(0.008, 0.008, 0.036, 8).rotateX(Math.PI / 2).translate(u, LATCH_Y, s * (face + 0.028)), // the pin through the bar and the bolt
-    new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8).rotateZ(Math.PI / 2).translate(u, 1.42, s * (face + 0.055)), // the grip
+    new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8).rotateZ(Math.PI / 2).translate(u - 0.02, 1.42, s * (face + 0.055)), // the grip, clear of a post's cap
     boltHead(u, 1.1, s * (face + 0.009)), boltHead(u, 0.875, s * (face + 0.009)),
   ];
   return ironwork(kind, geos, 'latch');
@@ -304,9 +328,9 @@ export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?
   ], 'catch')];
 }
 
-/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). `opts.latch` puts a spring latch on a five-bar or field leaf's closing stile, its handle on the + or - side of the leaf's thickness (1 or -1). */
+/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). `opts.latch` puts a spring latch on a five-bar or field leaf's closing stile and strap hinges on its other, its handle on the + or - side of the leaf's thickness (1 or -1). */
 export function gateLeafPieces(kind: string, len: number, opts: LeafOpts = {}): GatePiece[] {
-  if (opts.latch) return [...gateLeafPieces(kind, len, { ...opts, latch: 0 }), springLatch(kind, len, opts.latch)];
+  if (opts.latch) return [...gateLeafPieces(kind, len, { ...opts, latch: 0 }).filter((p) => p.role !== 'iron'), springLatch(kind, len, opts.latch)]; // its ironwork in place of the plain leaf's
   if (kind === 'five-bar') return fiveBarLeaf(len);
   if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
@@ -357,8 +381,9 @@ export function buildBridleGate(random: Random): THREE.Group {
     post.position.z = sz * (w / 2 + 0.08);
     g.add(post);
   }
-  const hinge = -w / 2 + 0.02;
+  const off = 0.055, hinge = -w / 2 + off;
   const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', w / 2 - LATCH_GAP - hinge, { latch: 1 }), 0, 0, hinge);
+  addPieces(leaf, { iron }, gateHookPieces('five-bar', off), 0, 0, hinge);
   addPieces(leaf, { iron }, gateCatchPieces('five-bar', { post: 0.08, side: 1 }), 0, 0, w / 2 + 0.08);
   g.add(leaf.build());
   return g;
@@ -412,11 +437,15 @@ export const KIT: Kit = {
       sample: (kind = 'five-bar') => gateLeaf(kind, 3.0, sampleGateMaterials()),
     },
     {
+      name: 'gateHookPieces', about: 'The two hooks out of a hinge post that a latched leaf\'s straps hang on, as pieces for `addPieces`', takes: 'the leaf\'s kind, how far its hinge line is off the post',
+      kinds: Object.keys(HINGES), sample: (kind = 'five-bar') => addPieces(new Parts(), sampleGateMaterials(), gateHookPieces(kind, 0.055)).build(),
+    },
+    {
       name: 'gateCatchPieces', about: 'The catch on a shutting post that a latched leaf\'s bolt shuts into, wrapped round the post\'s corner, as pieces for `addPieces`', takes: 'the leaf\'s kind, { post, side }',
       kinds: Object.keys(LATCH_FACE),
-      sample: (kind = 'five-bar') => {
+      sample: (kind = 'five-bar'): THREE.Object3D => {
         // The end of a leaf shut on it: a metre of gate, run along x, and the post.
-        const mats: GateMaterials = { wood: silveredTimberMaterial('leaf'), post: silveredTimberMaterial('post'), iron: paletteMaterial('castIron', { wear: 0.5 }) };
+        const mats: GateMaterials = { wood: silveredTimberMaterial('leaf'), post: silveredTimberMaterial('post'), iron: sampleMaterial() };
         const turn = kind === 'five-bar' ? Math.PI / 2 : 0, side = turn ? -1 : 1; // its latch to the front
         const parts = addPieces(new Parts(), mats, gateLeafPieces(kind, 1, { latch: side }), 0, 0, 0, turn);
         addPieces(parts, mats, gatePostPieces('square'), 1 + LATCH_GAP + 0.12);
