@@ -7,7 +7,7 @@
 //           gritstone  an octagonal gritstone shaft with a collar and a domed top, hinge pins or a catch on its inner face (Top Field's old gateposts)
 //           bridle     a plain timber post with an iron cap (the Moor's bridle gates)
 //           square     a plain square post, its sizes and any cap given (the farm's own field gates, the bypass and moor gates, the river gateway, the village's road end)
-//           capped     a timber hedge-gate post with an iron cap (the neighbour's north field gate, Back Lane's gateway, the lane cottages' field)
+//           capped     a timber hedge-gate post with an iron cap (the neighbour's two field gates on the lane, Back Lane's gateway)
 //           pier       a stone pier sunk below the ground with a wider cap (the neighbour's yard gateway and garden gate)
 //   leaves  five-bar   a timber field gate, top bar, four rails, stiles, a brace, strap hinges and a latch (the neighbour's, the lanes', the village's)
 //           field      the farm's own five-bar gate in plain timber, five bars, two stiles, a mid stile and a brace (the south gate, the pit's farm gate)
@@ -201,6 +201,17 @@ function fiveBarLeaf(len: number): GatePiece[] {
   return out;
 }
 
+/** A five-bar leaf's pieces with the timber's grain run along its rails and its brace, not across them: u and v swapped on each one's two broad faces (a box's first eight corners). */
+export function grainAlongRails(pieces: GatePiece[]): GatePiece[] {
+  for (const { role, geo } of pieces) {
+    geo.computeBoundingBox();
+    const box = geo.boundingBox, uv = geo.getAttribute('uv');
+    if (role !== 'wood' || !box || box.max.z - box.min.z <= box.max.y - box.min.y) continue;
+    for (let i = 0; i < Math.min(8, uv.count); i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+  }
+  return pieces;
+}
+
 /** A steel leaf in tube `len` long along local +x from its hinge, 1.2 m high: seven rails with a heavier top one, two stiles and a brace. Role steel. */
 function yardLeaf(len: number): GatePiece[] {
   const out: GatePiece[] = [];
@@ -333,7 +344,10 @@ export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?
 
 /** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). `opts.latch` puts a spring latch on a five-bar or field leaf's closing stile and strap hinges on its other, its handle on the + or - side of the leaf's thickness (1 or -1). */
 export function gateLeafPieces(kind: string, len: number, opts: LeafOpts = {}): GatePiece[] {
-  if (opts.latch) return [...gateLeafPieces(kind, len, { ...opts, latch: 0 }).filter((p) => p.role !== 'iron'), springLatch(kind, len, opts.latch)]; // its ironwork in place of the plain leaf's
+  if (opts.latch) {
+    const wood = gateLeafPieces(kind, len, { ...opts, latch: 0 }).filter((p) => p.role !== 'iron'); // its ironwork in place of the plain leaf's
+    return [...(kind === 'five-bar' ? grainAlongRails(wood) : wood), springLatch(kind, len, opts.latch)];
+  }
   if (kind === 'five-bar') return fiveBarLeaf(len);
   if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
@@ -421,7 +435,10 @@ export function twineTie(parts: Parts, mat: THREE.Material, x: number, y: number
 export const KIT: Kit = {
   name: 'Gates',
   about: 'Gate posts and gate leaves by kind, the bridle gate, and the twine that ties one open',
-  helpers: { slackRound: 'gives a point of the way round something square, a little slack: the line a chain or twine lies on' },
+  helpers: {
+    slackRound: 'gives a point of the way round something square, a little slack: the line a chain or twine lies on',
+    grainAlongRails: 'turns the grain of a five-bar leaf\'s pieces along its rails, for a plain leaf a place hangs itself; a latched one has it done',
+  },
   pieces: [
     {
       name: 'twineTie', about: 'Baler twine wound twice round a gate\'s stile and its stake, its ends hanging from the knot', takes: 'parts, material, x, y, z, how long and deep what it goes round is',

@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { createRiver } from './river.ts';
-import { addPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { addPieces, grainAlongRails, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
@@ -233,13 +233,6 @@ function buildRiversideCover(
 /** The gateway's two ends as `riverGateway` reads them: the gap's ends and how wide it is. */
 type Gateway = RiverGateway;
 
-/** A five-bar piece's u and v swapped on its two broad faces (a box's first eight corners), so the timber's grain runs along a rail, not across it. */
-function grainAlong(geo: THREE.BufferGeometry): THREE.BufferGeometry {
-  const uv = geo.getAttribute('uv');
-  for (let i = 0; i < Math.min(8, uv.count); i++) uv.setXY(i, uv.getY(i), uv.getX(i));
-  return geo;
-}
-
 /**
  * The gateway from Hay Meadow (#998): a square hanging post with the leaf's two pins in its face and a shutting post with the latch's keeper, and the
  * kit's five-bar leaf hung open on the pins, lying back along the way through's line, so it stands clear of it; all in the palette's timber and cast
@@ -271,12 +264,7 @@ function riverGateway(
   const postGroup = posts.build();
   postGroup.name = 'riverGatewayPosts';
 
-  const pieces = gateLeafPieces('five-bar', len).map((p) => {
-    p.geo.computeBoundingBox();
-    const box = p.geo.boundingBox;
-    return box && p.role === 'wood' && box.max.z - box.min.z > box.max.y - box.min.y ? { ...p, geo: grainAlong(p.geo) } : p;
-  });
-  const leaf = addPieces(new Parts(), { wood: timber, iron }, pieces, hx, hy, hz, yaw).build();
+  const leaf = addPieces(new Parts(), { wood: timber, iron }, grainAlongRails(gateLeafPieces('five-bar', len)), hx, hy, hz, yaw).build();
   leaf.name = 'riverGatewayLeaf';
   leaf.userData.hinge = { x: hx, y: hy, z: hz, yaw, len };
   // Its collider: the leaf's 1.34 m stiles and its length, a hand's breadth thick, turned with it.
