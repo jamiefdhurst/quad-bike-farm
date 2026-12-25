@@ -240,7 +240,7 @@ export function buildBinStand(random: Random): THREE.Group {
   // patch, so the stand stays at three draw calls.
   const mossDark = new THREE.Color('#556b2a');
   const mossLight = new THREE.Color('#64782f');
-  const strip = (axis: 'x' | 'y', from: number, to: number, c1: number, c2: number, r1: number, r2: number, along = 16): THREE.BufferGeometry => {
+  const strip = (axis: 'x' | 'y', from: number, to: number, c1: number, c2: number, r1: number, r2: number, along = 16, shade = 1): THREE.BufferGeometry => {
     const geo = new THREE.SphereGeometry(1, 6, along); // its poles along y, the strip's length
     if (axis === 'x') geo.rotateZ(Math.PI / 2);
     const pos = geo.getAttribute('position');
@@ -253,7 +253,7 @@ export function buildBinStand(random: Random): THREE.Group {
       const [ra, rb] = axis === 'x' ? [pos.getY(i), pos.getZ(i)] : [pos.getX(i), pos.getZ(i)];
       const w = mid + t * half;
       const lump = 0.65 + 0.22 * Math.sin(w * 23 + p1) + 0.16 * Math.sin(w * 61 + p2);
-      const thick = axis === 'x' ? 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14) : 1.3 - 0.6 * (t + 1) / 2; // at the posts; at the foot
+      const thick = axis === 'x' ? 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14) : 1.15 - 0.4 * (t + 1) / 2; // at the posts; at the foot
       const r = Math.hypot(ra, rb);
       const k = r > 1e-6 ? (Math.sqrt(Math.max(0, 1 - t ** 6)) * lump * thick) / r : 0; // flat along its length, then a quick taper
       if (axis === 'x') pos.setXYZ(i, w, c1 + ra * k * r1, c2 + rb * k * r2);
@@ -261,7 +261,7 @@ export function buildBinStand(random: Random): THREE.Group {
     }
     geo.computeVertexNormals();
     const flat = geo.toNonIndexed();
-    const c = mossDark.clone().lerp(mossLight, own());
+    const c = mossDark.clone().lerp(mossLight, own()).multiplyScalar(shade); // on an upright face it meets the light square on, so darker
     const at = flat.getAttribute('position');
     const normal = flat.getAttribute('normal');
     const colours = new Float32Array(at.count * 3);
@@ -280,20 +280,23 @@ export function buildBinStand(random: Random): THREE.Group {
     return flat;
   };
   const mossy: THREE.BufferGeometry[] = [];
-  const run = (y: number, z: number, h: number, d: number): void => { // most of a board's length, with two or three uneven gaps
-    for (let x = -0.88; x < 0.8;) {
-      const end = Math.min(0.88, x + 0.35 + own() * 0.4);
+  const run = (y: number, z: number, h: number, d: number, reach: number): void => { // most of a board's length, with two or three uneven gaps
+    for (let x = -reach; x < reach - 0.08;) {
+      const end = Math.min(reach, x + 0.35 + own() * 0.4);
       mossy.push(strip('x', x, end, y, z, h, d));
       x = end + 0.04 + own() * 0.12;
     }
   };
-  run(0.41, -0.4275, 0.011, 0.02); // along the top of the back's bottom board
-  run(0.122, -0.402, 0.01, 0.026); // over the deck's back lip, down into the gap before the back
+  run(0.41, -0.4275, 0.011, 0.02, 0.81); // along the top of the back's bottom board, stopping at the posts' inner faces
+  run(0.122, -0.402, 0.01, 0.026, 0.84); // over the deck's back lip, down into the gap before the back
   for (const x of [-0.66, 0, 0.66]) mossy.push(strip('x', x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
-  for (const px of [-0.84, 0.84]) { // up each post's foot from the ground, on its back and both sides
-    const up = 0.06 + own() * 0.04;
-    mossy.push(strip('y', -0.02, up, px, -0.496, 0.032, 0.011, 10));
-    for (const side of [-1, 1]) mossy.push(strip('y', -0.02, up * (0.7 + own() * 0.3), px + side * 0.03, -0.47, 0.011, 0.03, 10));
+  for (const px of [-0.84, 0.84]) { // up each post's foot from below the ground, in two or three thin patches a face with ragged tops, hugging it
+    for (const dx of [-0.014, 0.012]) mossy.push(strip('y', -0.05, 0.05 + own() * 0.05, px + dx, -0.496, 0.012 + own() * 0.006, 0.005, 8, 0.8));
+    for (const side of [-1, 1]) {
+      for (const dz of [-0.016, 0.004, 0.02].slice(0, 2 + Math.floor(own() * 2))) {
+        mossy.push(strip('y', -0.05, 0.04 + own() * 0.06, px + side * 0.03, -0.466 + dz, 0.005, 0.009 + own() * 0.005, 8, 0.8));
+      }
+    }
   }
   const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...mossy], false), plantMaterial());
   grass.name = 'grass';
