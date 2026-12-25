@@ -8,6 +8,8 @@ import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } fr
 import { nationalLimitTexture } from './roadSigns.ts';
 import { signMaterial, type VillageContext } from './villageBuildings.ts';
 import { approachSignSpecs } from './village.ts';
+import { flowerClump } from './villageKit.ts';
+import { stream } from '../core/random.ts';
 import { VILLAGE_SOLID } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
 
 /** A mesh at (px, py, pz) in group `g`. */
@@ -120,8 +122,7 @@ export function villageSignAt(ctx: VillageContext, x: number, z: number, yaw: nu
   // The planter: a stone trough of soil with a rim, the plants sunk in it.
   box(2.4, 0.34, 0.8, M.stone, 0, 0.17, 0.95);
   box(2.2, 0.08, 0.6, M.bark, 0, 0.36, 0.95);
-  for (let k = 0; k < 9; k++) put(g, new THREE.IcosahedronGeometry(0.17, 0), M.leaf, -1 + k * 0.25, 0.46, 0.95 + ((k % 2) - 0.5) * 0.25);
-  for (let k = 0; k < 14; k++) put(g, new THREE.IcosahedronGeometry(0.08, 0), M.blooms[k % 4], -1 + (k * 2) / 13, 0.58 + (k % 3) * 0.04, 0.95 + ((k % 2) - 0.5) * 0.2);
+  put(g, flowerClump(stream(1511, 'sign planter'), { r: 0.3, along: 2.2, index: 0 }), M.bedding, 0, 0.39, 0.95);
   ctx.root.add(g);
   ctx.groups.push(g);
   ctx.fixedBox(x, y + 0.8, z, VILLAGE_SOLID.villageSign[0], 0.8, VILLAGE_SOLID.villageSign[1]);

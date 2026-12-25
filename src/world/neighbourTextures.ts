@@ -11,8 +11,11 @@ type Texture = CanvasTexture<HTMLCanvasElement>;
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 
-/** The front door, one tile being the whole door (0.9 by 2.05 m): four raised panels, a brass letterbox and a lock plate, in `colour`. */
-export function doorTexture(random: () => number, colour = '#2d4a3a'): Texture {
+/** A panelled door's rows of panels, as [top, height] in its 512 px: a short pair, a tall pair over the middle rail (0.83 to 1.07 m up a 2.05 m door) and a pair under it. */
+const DOOR_PANELS = [[32, 58], [116, 124], [310, 144]] as const;
+
+/** A painted timber front door, one tile the whole door: six panels in stiles and rails, with a brass letterbox and lock plate painted on unless the door carries its own (`brass`). */
+export function doorTexture(random: () => number, colour = '#2d4a3a', { brass = true }: { brass?: boolean } = {}): Texture {
   return canvasTexture(256, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = colour;
     ctx.fillRect(0, 0, w, h);
@@ -20,27 +23,31 @@ export function doorTexture(random: () => number, colour = '#2d4a3a'): Texture {
       ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.03 + random() * 0.05})`;
       ctx.fillRect(random() * w, 0, 1 + random() * 2, h);
     }
+    // A sunk panel with a raised field in it: its moulding dark where it is in shade (the top and left) and light where it catches the light.
     const panel = (x: number, y: number, pw: number, ph: number): void => {
-      ctx.fillStyle = 'rgba(0,0,0,0.28)'; // the moulding's shadow, top and left
+      ctx.fillStyle = 'rgba(0,0,0,0.34)';
       ctx.fillRect(x - 5, y - 5, pw + 10, ph + 10);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)'; // and its lit edge, bottom and right
-      ctx.fillRect(x - 1, y - 1, pw + 7, ph + 7);
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.fillRect(x - 1, y - 1, pw + 6, ph + 6);
       ctx.fillStyle = colour;
       ctx.fillRect(x, y, pw, ph);
-      ctx.fillStyle = 'rgba(0,0,0,0.12)';
-      ctx.fillRect(x + 8, y + 8, pw - 16, ph - 16);
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      ctx.fillRect(x, y, pw, ph);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(x + 9, y + 9, pw - 18, ph - 18);
+      ctx.fillStyle = colour;
+      ctx.fillRect(x + 11, y + 11, pw - 20, ph - 20);
     };
-    panel(40, 40, 176, 150);
-    panel(40, 216, 176, 120);
-    panel(40, 360, 176, 110);
-    ctx.fillStyle = '#b8a24a'; // letterbox
-    ctx.fillRect(80, 200, 96, 14);
+    for (const [y, ph] of DOOR_PANELS) for (const x of [36, 142]) panel(x, y, 78, ph);
+    if (!brass) return;
+    ctx.fillStyle = '#b8a24a'; // the letterbox, on the middle rail
+    ctx.fillRect(84, 268, 88, 14);
     ctx.fillStyle = '#6b5d28';
-    ctx.fillRect(86, 204, 84, 4);
-    ctx.fillStyle = '#b8a24a'; // lock plate
-    ctx.fillRect(196, 330, 22, 48);
+    ctx.fillRect(90, 272, 76, 4);
+    ctx.fillStyle = '#b8a24a'; // the lock plate, behind the knob on the lock side
+    ctx.fillRect(220, 238, 18, 48);
     ctx.fillStyle = '#3a3218';
-    ctx.fillRect(203, 346, 8, 8);
+    ctx.fillRect(226, 270, 6, 9);
   });
 }
 

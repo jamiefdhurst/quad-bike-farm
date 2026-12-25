@@ -83,6 +83,8 @@ import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
 import { buildBarnGear, buildLampPole } from '../world/yardKit.ts';
 import { buildBarn } from '../world/villageFarm.ts';
+import { buildHouse } from '../world/villageHouses.ts';
+import { worldBox } from '../world/outbuildingProps.ts';
 import { mergeInto } from '../world/villageProps.ts';
 import { villageShape } from '../world/village.ts';
 import { makeVillageMaterials } from '../world/villageMaterials.ts';
@@ -147,6 +149,30 @@ const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: R
 );
 
 /** The barn's key board as the game hangs it, with every key the farm can have. */
+/** One of the lane's houses by its design (#1511), on flat ground facing +z: the whole house, or with `door` only what is within 1.9 m of its door, on a piece of its wall. */
+function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow', door = false): THREE.Group {
+  const root = new THREE.Group();
+  const S = villageShape(k.layout);
+  for (const b of S?.laneBuildings ?? []) {
+    if (b.kind === 'barn' || b.design !== design) continue;
+    const M = makeVillageMaterials(k.seeded(1511), { doorColours: typeof b.door === 'string' ? [b.door] : [], renders: ['paint' in b ? b.paint : undefined] });
+    if (!S) continue;
+    const { group } = k.trace(buildHouse)({ ...FLAT, root, S, groups: [], M }, { ...b, x: 0, z: 0, yaw: 0 }, 3);
+    if (door) {
+      group.updateMatrixWorld(true);
+      for (const o of [...group.children]) {
+        const at = new THREE.Box3().setFromObject(o);
+        if (at.min.x < -1.9 || at.max.x > 1.9 || at.max.y > 3.2 || at.min.z < b.halfZ - 0.2) o.removeFromParent();
+      }
+      const wall = new THREE.Mesh(worldBox(3.8, 3.1, 0.2, 1.2), M.stone);
+      wall.position.set(0, 1.55, b.halfZ - 0.1);
+      group.add(wall);
+    }
+    mergeInto(group);
+  }
+  return root;
+}
+
 const KEY_NAMES = ['Farm 300', 'Bruin', 'RB300', 'Hornet', 'Adder', 'Shepherd', 'Asp 50', 'TZ 65', 'T185', 'Clipper 12', 'Ursa 450', 'Plover', 'Hartley 35', 'Yak', 'Tor', 'Crag'];
 
 /** In the test helper's order; it builds them by name among its own, so each draws from its streams just where it always did. */
@@ -196,6 +222,10 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     mergeInto(barn.group);
     return root;
   }),
+  // The small farm's farmhouse and a lane house (#1511), their doors, pots and window boxes, merged as the village merges them.
+  piece('world', 'smallFarmhouse', (k) => villageHouse(k, 'farmhouse')),
+  piece('world', 'smallFarmhouseDoor', (k) => villageHouse(k, 'farmhouse', true)),
+  piece('world', 'laneBungalow', (k) => villageHouse(k, 'bungalow')),
   // The lanes' signs and furniture (#687).
   piece('world', 'passingPlaceSign', (k) => k.trace(signs.buildPassingPlaceSign)()),
   piece('world', 'singleTrackSign', (k) => k.trace(signs.buildSingleTrackSign)()),

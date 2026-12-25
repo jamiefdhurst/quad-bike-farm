@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { corrugatedTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
+import { beddingMaterial } from './kits/nature.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { doorTexture, sashTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
@@ -21,7 +23,7 @@ const std = (color: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterial
  */
 export function makeVillageMaterials(random: Random, { doorColours = [], renders = [] }: { doorColours?: readonly string[], renders?: ReadonlyArray<string | undefined> } = {}): VillageMaterials {
   const m = materialSet(random);
-  for (const c of doorColours) m.doors[c] = new THREE.MeshStandardMaterial({ map: doorTexture(random, c), roughness: 0.5 });
+  for (const c of doorColours) m.doors[c] = new THREE.MeshStandardMaterial({ map: doorTexture(random, c, { brass: false }), roughness: 0.5 });
   for (const c of renders) m.renders[String(c)] = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', c), roughness: 0.9 });
   const setNight = (darkness: number): void => {
     const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
@@ -42,6 +44,7 @@ function materialSet(random: Random) {
   const doorPaints: Record<string, THREE.MeshStandardMaterial> = {};
   return {
     stone: new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 }),
+    dressed: paletteMaterial('dressedStone'), // a door's surround and step (#1511)
     brick: new THREE.MeshStandardMaterial({ map: brickTexture(random), roughness: 0.92 }),
     brickDark: std(0x6b3a2c),
     render: new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#e4dcc4'), roughness: 0.9 }),
@@ -69,6 +72,7 @@ function materialSet(random: Random) {
     bark: std(0x4a3a2a, { roughness: 1 }),
     crown: std(0x3f6a2c, { roughness: 1 }),
     blooms: [std(0xd8423a, { roughness: 0.7 }), std(0xf0c030, { roughness: 0.7 }), std(0xc064c8, { roughness: 0.7 }), std(0xf4f0e8, { roughness: 0.7 })],
+    bedding: beddingMaterial(), // the tubs' and window boxes' planting (#1511), on numbers of its own
     glass: new THREE.MeshStandardMaterial({ map: glassMap, roughness: 0.2, metalness: 0.2 }),
     // Windows and lamps glow once it is dark (setNight): the emissive is scaled with the darkness, never a light.
     glow: new THREE.MeshStandardMaterial({ map: glassMap, emissive: 0xffffff, emissiveMap: litMap, emissiveIntensity: 0, roughness: 0.4 }),

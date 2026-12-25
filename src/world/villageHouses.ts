@@ -4,10 +4,14 @@
 
 import * as THREE from 'three';
 import { frameFor, sideFrame, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
-import { gardenHedges, frontDoorX, FRONT_GARDEN, type GardenHedge } from './village.ts';
-import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerBox, type Frame, type KitMaterials } from './villageKit.ts';
+import { gardenHedges, frontDoorX, FRONT_GARDEN, type GardenHedge, type VillageShape } from './village.ts';
+import type { TerrainHeight } from './terrainHeight.ts';
+import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
+
+/** What of the village's context a house is built with. */
+type HouseContext = Pick<VillageContext, 'root' | 'groups' | 'fixedBox' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> };
 
 /** A house: a cottage of the street or the lane, or the small farm's farmhouse. */
 type House = BuildingOf<'cottage' | 'farmhouse'>;
@@ -16,14 +20,14 @@ type House = BuildingOf<'cottage' | 'farmhouse'>;
 export { HOUSE_DESIGNS } from './villagePlaces.ts';
 
 /** The height of a point of the house's local (x, z) over its floor, from the ground there: where a path or a hedge stands on a sloping garden. */
-function groundAt(ctx: Pick<VillageContext, 'heights'>, f: Frame, lx: number, lz: number): number {
+function groundAt(ctx: Pick<HouseContext, 'heights'>, f: Frame, lx: number, lz: number): number {
   const p = f.world(lx, lz);
   return ctx.heights.heightAt(p.x, p.z) - f.y0;
 }
 
 /** A box standing on the ground at local (x, z), sunk `sink` m so no gap shows on a slope, `h` tall above it. */
 function standing(
-  ctx: Pick<VillageContext, 'heights'>, f: Frame, w: number, h: number, d: number, mat: THREE.Material, x: number, z: number,
+  ctx: Pick<HouseContext, 'heights'>, f: Frame, w: number, h: number, d: number, mat: THREE.Material, x: number, z: number,
   { sink = 0.3, solid = false, tile = 1 }: { sink?: number, solid?: boolean, tile?: number } = {},
 ): THREE.Mesh {
   const g = groundAt(ctx, f, x, z);
@@ -36,7 +40,7 @@ function standing(
  * The front garden of a house on the lane: a hedge across at `depth` m out from the front wall with a timber gate and gateposts opposite the door, and a flagged path
  * from the door to the gate. The hedge's runs are `gardenHedges`' front ones (village.ts), each stopping short of the gate by its posts and at the house's plot.
  */
-function frontGarden(ctx: VillageContext, f: Frame, b: House, hedges: GardenHedge[]): void {
+function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, b: House, hedges: GardenHedge[]): void {
   const { M } = ctx;
   const { depth, gap } = FRONT_GARDEN;
   const doorX = frontDoorX(b);
@@ -79,7 +83,7 @@ function frontGarden(ctx: VillageContext, f: Frame, b: House, hedges: GardenHedg
 }
 
 /** The hedges down each side and across the back of a garden, as a cottage has (`gardenHedges`' side and back ones, none for the small farm's farmhouse). */
-function backGarden(ctx: VillageContext, f: Frame, hedges: GardenHedge[]): void {
+function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: GardenHedge[]): void {
   const { M } = ctx;
   for (const p of hedges) {
     if (p.part === 'front') continue;
@@ -88,12 +92,9 @@ function backGarden(ctx: VillageContext, f: Frame, hedges: GardenHedge[]): void 
   }
 }
 
-/** Tubs of flowers either side of a door at local x, in front of the wall. */
-function doorTubs(f: Frame, M: Pick<VillageMaterials, 'pot' | 'blooms'>, x: number, front: number, index: number, spread = 1.05): void {
-  for (const sx of [-1, 1]) {
-    f.add(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 10), M.pot, x + sx * spread, 0.16, front + 0.55);
-    for (let k = 0; k < 4; k++) f.add(new THREE.IcosahedronGeometry(0.1, 0), M.blooms[(k + index) % 4], x + sx * spread + (k - 1.5) * 0.07, 0.4 + (k % 2) * 0.05, front + 0.55 + ((k % 3) - 1) * 0.06);
-  }
+/** Pots of flowers either side of a door at local x, in front of the wall; `index` gives a house its own. */
+function doorTubs(f: Frame, M: Pick<VillageMaterials, 'bedding'>, x: number, front: number, index: number, spread = 1.05): void {
+  for (const sx of [-1, 1]) flowerTub(f, M, { x: x + sx * spread, z: front + 0.55, index });
 }
 
 /** The back and side windows every house has: two a floor on the back wall, one a floor on each end. */
@@ -116,7 +117,7 @@ function plainSides(
  * One house of design `b.design` (`HOUSE_DESIGNS`), `index` its place in the village so no two neighbours repeat a number or a flower. The lane's houses (`b.approach`)
  * have a front garden and bins; `b.wall` is 'brick', 'stone' or 'render' (`b.paint`).
  */
-export function buildHouse(ctx: VillageContext, b: House, index: number): Frame {
+export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
   const { M } = ctx;
   const f = frameFor(ctx, b);
   const thatched = b.design === 'thatched';
@@ -134,9 +135,9 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
     // Low eaves with the upstairs windows tucked into the thatch, a deep porch on the door, a big stone stack on one end and a low one on the other.
     chimney(f, b, m, -b.halfX + 0.9, { pots: 1, rise: 1.4, w: 1.2, d: 0.8, mat: M.stone });
     chimney(f, b, m, b.halfX - 0.9, { pots: 2, rise: 1.2, mat: M.stone });
-    for (const x of [-b.halfX * 0.55, b.halfX * 0.55]) windowAt(f, m, { x, y: 1.4, w: 0.95, h: 1.15, face: 1, wallZ: front, lintel, flowers: true });
+    for (const x of [-b.halfX * 0.55, b.halfX * 0.55]) windowAt(f, m, { x, y: 1.4, w: 0.95, h: 1.15, face: 1, wallZ: front, lintel, flowers: true, bed: index });
     dormers([-b.halfX * 0.55, b.halfX * 0.55]);
-    doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2 });
+    doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, porch: true });
     porch(f, m, { x: 0, wallZ: front, face: 1, roofMat: M.thatch });
     doorTubs(f, M, 0, front, index);
     plainSides(f, m, b, { lintel, floors: [1.4, 3.1] });
@@ -150,7 +151,7 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
     windowAt(f, m, { x: gx, y: 3.75, w: 1.0, h: 1.2, face: 1, wallZ: front + 1.1, lintel, flowers: false });
     windowAt(f, m, { x: doorX, y: 3.75, w: 0.95, h: 1.05, face: 1, wallZ: front, lintel });
     windowAt(f, m, { x: b.halfX * 0.05 + 0.2, y: 1.55, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel });
-    doorAt(f, m, { x: doorX, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: true });
+    doorAt(f, m, { x: doorX, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: true, porch: true });
     porch(f, m, { x: doorX, wallZ: front, face: 1, roofMat: roof });
     doorTubs(f, M, doorX, front, index);
     for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.4, w: 1.05, d: 0.75 });
@@ -158,7 +159,7 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
   } else if (b.design === 'bungalow') {
     // One storey under a low hipped-looking roof: a wide picture window, a smaller one and the door under a flat canopy, one stack.
     doorX = frontDoorX(b) + 0.5; // the canopy's middle: the door itself is half a metre left of it, where village.ts puts the gate
-    windowAt(f, m, { x: -b.halfX * 0.38, y: 1.4, w: 2.2, h: 1.25, face: 1, wallZ: front, lintel, shutters: null, flowers: index % 2 === 0 });
+    windowAt(f, m, { x: -b.halfX * 0.38, y: 1.4, w: 2.2, h: 1.25, face: 1, wallZ: front, lintel, shutters: null, flowers: index % 2 === 0, bed: index });
     windowAt(f, m, { x: -b.halfX * 0.85 + 0.3, y: 1.4, w: 0.9, h: 1.2, face: 1, wallZ: front, lintel });
     windowAt(f, m, { x: b.halfX * 0.78, y: 1.4, w: 0.9, h: 1.2, face: 1, wallZ: front, lintel });
     doorAt(f, m, { x: doorX - 0.5, w: 0.95, h: 2.05, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, lamp: true });
@@ -175,7 +176,7 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
     const doors = ('doors' in b ? b.doors : undefined) ?? [b.door, b.door, b.door];
     for (let h = 0; h < 3; h++) {
       const x0 = -b.halfX + third * (h + 0.5);
-      windowAt(f, m, { x: x0 - 1.6, y: 1.5, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel, flowers: h === 1 });
+      windowAt(f, m, { x: x0 - 1.6, y: 1.5, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel, flowers: true, bed: index + h });
       windowAt(f, m, { x: x0 - 1.6, y: 3.4, w: 0.95, h: 1.05, face: 1, wallZ: front, lintel });
       windowAt(f, m, { x: x0 + 1.5, y: 3.4, w: 0.95, h: 1.05, face: 1, wallZ: front, lintel });
       doorAt(f, m, { x: x0 + 1.5, w: 0.95, wallZ: front, face: 1, colour: doors[h], number: 5 + h * 2 + index * 6, fanlight: h === 2, lamp: h !== 1 });
@@ -186,7 +187,6 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
       }
       for (const dy of [-1, 1]) windowAt(f, m, { x: x0 + dy * 1.55, y: 1.55, w: 0.95, h: 1.2, face: -1, wallZ: -front, lintel });
       windowAt(f, m, { x: x0, y: 3.45, w: 0.95, h: 1.05, face: -1, wallZ: -front, lintel });
-      flowerBox(f, m, x0 - 1.6, 0.8, front + 0.1, 1.0, 1);
     }
     for (const x of [-b.halfX + 0.9, -third / 2, third / 2, b.halfX - 0.9]) chimney(f, b, m, x, { pots: 2, rise: 1.2, w: 0.95, d: 0.7 });
     for (const sx of [-1, 1]) {
@@ -197,18 +197,21 @@ export function buildHouse(ctx: VillageContext, b: House, index: number): Frame 
   } else {
     // The farmhouse: five bays of sash windows, the door in the middle under a stone-framed porch, big stacks at each end, a lamp over the door, a boot scraper.
     for (const x of [-4.4, -2.2, 2.2, 4.4]) {
-      windowAt(f, m, { x, y: 1.6, w: 1.0, h: 1.25, face: 1, wallZ: front, lintel, flowers: x === 2.2 });
+      windowAt(f, m, { x, y: 1.6, w: 1.0, h: 1.25, face: 1, wallZ: front, lintel, flowers: x === 2.2, bed: index });
       windowAt(f, m, { x, y: 3.55, w: 1.0, h: 1.1, face: 1, wallZ: front, lintel });
     }
     windowAt(f, m, { x: 0, y: 3.55, w: 1.0, h: 1.1, face: 1, wallZ: front, lintel });
-    doorAt(f, m, { x: 0, w: 1.0, h: 2.1, wallZ: front, face: 1, colour: b.door, number: null, fanlight: true });
-    porch(f, m, { x: 0, wallZ: front, face: 1, roofMat: roof });
-    doorTubs(f, M, 0, front, index);
+    doorAt(f, m, { x: 0, w: 1.0, h: 2.1, wallZ: front, face: 1, colour: b.door, number: null, fanlight: true, porch: true });
+    porch(f, m, { x: 0, wallZ: front, face: 1, rise: 0.42, roofMat: roof }); // its ridge under the middle window's cill, which it ran up through (#1511)
+    // A half barrel one side of the door, a pot and a smaller one the other; a mat on the step and a scraper on the way to it.
+    flowerTub(f, M, { x: -1.12, z: front + 0.55, kind: 'barrel', index });
+    flowerTub(f, M, { x: 1.08, z: front + 0.5, index: index + 1 });
+    flowerTub(f, M, { x: 1.42, z: front + 0.68, kind: 'small', index: index + 3 });
+    coirMat(f, m, 0, front + 0.35);
+    bootScraper(f, m, -0.55, front + 0.78);
     for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.5, w: 1.2, d: 0.85 });
     dormers([-3.3, 3.3]);
     plainSides(f, m, b, { lintel });
-    f.box(0.3, 0.2, 0.12, M.iron, 1.5, 0.1, front + 0.2, 0.6); // the boot scraper
-    f.box(0.04, 0.3, 0.04, M.iron, 1.5, 0.3, front + 0.2, 0.6);
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
   backGarden(ctx, f, hedges);

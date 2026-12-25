@@ -62,7 +62,8 @@ export function mergeInto(root: THREE.Object3D): void {
   });
   for (const o of meshes) {
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld));
-    for (const name of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv'].includes(name)) geo.deleteAttribute(name);
+    const kept = ['position', 'normal', 'uv', ...(o.material instanceof THREE.Material && o.material.vertexColors ? ['color'] : [])]; // the bedding's shade (#1511)
+    for (const name of Object.keys(geo.attributes)) if (!kept.includes(name)) geo.deleteAttribute(name);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
     const geos = byMaterial.get(o.material) ?? [];
     if (!byMaterial.has(o.material)) byMaterial.set(o.material, geos);

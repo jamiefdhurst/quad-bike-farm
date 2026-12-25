@@ -1031,6 +1031,236 @@ export function plantMaterial(): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ map: page ? plantAtlas() : null, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide });
 }
 
+/** What bedding is planted in the village's tubs and window boxes (#1511), each a whole sprig from the side: three that stand up and one that hangs. */
+export type BeddingKind = 'geranium' | 'marigold' | 'petunia' | 'daisy' | 'trail';
+/** The bedding page's columns, across: the sprigs, then what they are planted in (a terracotta pot's clay, a half barrel's staves and hoops) and their soil. */
+export const BEDDING_PAGE: Record<BeddingKind | 'clay' | 'staves' | 'soil', readonly [number, number]> = {
+  geranium: [0, 160 / 1024], marigold: [160 / 1024, 320 / 1024], petunia: [320 / 1024, 480 / 1024], daisy: [480 / 1024, 640 / 1024], trail: [640 / 1024, 800 / 1024],
+  clay: [800 / 1024, 880 / 1024], staves: [880 / 1024, 992 / 1024], soil: [992 / 1024, 1],
+};
+/** A bedding sprig's card, in metres. */
+export const BEDDING_CARD = { w: 0.3, h: 0.36 } as const;
+/** How far in from a column's edge its card or pot is cut, so its neighbour doesn't bleed in: the sprigs' gutter is clear, the pots' is their own paint. */
+export const BEDDING_INSET = 5 / 1024;
+
+/** A round, scalloped leaf (a pelargonium's) of radius `r`, with the darker ring it has. */
+function roundLeaf(g: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, fill: string, light: string, ring: string): void {
+  const edge = (k: number): Pt[] => Array.from({ length: 28 }, (_, i): Pt => {
+    const a = turn + (i / 28) * TAU;
+    const notch = 1 - 0.75 * Math.max(0, 1 - Math.abs(((i / 28 + 0.5) % 1) - 0.5) * 14); // the slit to its stalk
+    const rr = r * k * notch * (1 + 0.06 * Math.cos(i * TAU / 4));
+    return [x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.85];
+  });
+  fillPts(g, edge(1), fill);
+  fillPts(g, edge(0.86), light);
+  fillPts(g, edge(0.62), ring);
+  fillPts(g, edge(0.48), light);
+}
+
+/** The bedding sprigs, each on a card `BEDDING_CARD` in metres from the middle of its foot, y up. After the RHS's summer container bedding. */
+const BEDDING_PAINT: Record<BeddingKind, (g: CanvasRenderingContext2D, rnd: () => number) => void> = {
+  // A zonal pelargonium: a mound of round ringed leaves, and heads of red florets held over it on bare stalks.
+  geranium: (g, rnd) => {
+    for (let i = 0; i < 26; i++) {
+      const f = i / 26;
+      roundLeaf(g, (rnd() - 0.5) * 0.2, 0.02 + f * 0.17 * (0.7 + rnd() * 0.4), 0.026 + rnd() * 0.014, rnd() * TAU, ...pickOf<readonly [string, string, string]>(rnd, [['#2c4a22', '#35592a', '#24401c'], ['#3a5f2c', '#477038', '#2f4f24'], ['#446b33', '#52793f', '#375a2a']]));
+    }
+    for (const [hx, hy] of [[-0.085, 0.21], [0.09, 0.225], [-0.02, 0.3], [0.04, 0.25], [-0.055, 0.265]] as const) {
+      band(g, bentLine(hx * 0.4, 0.1, Math.PI / 2 - hx * 2, hy - 0.1, 0, 4), 0.005, 0.004, '#5a7a40');
+      for (let k = 0; k < 22; k++) {
+        const a = rnd() * TAU;
+        const r = Math.sqrt(rnd()) * 0.034;
+        const x = hx + Math.cos(a) * r;
+        const y = hy + Math.sin(a) * r * 0.8;
+        const tone = pick(rnd, r > 0.026 ? ['#8e2a2a', '#9c3230'] : ['#ae3a36', '#bc4a42', '#a23432', '#c65c50']);
+        for (let q = 0; q < 5; q++) dot(g, x + Math.cos(a + q * TAU / 5) * 0.0065, y + Math.sin(a + q * TAU / 5) * 0.0055, 0.0055, tone);
+      }
+    }
+  },
+  // French marigolds: ferny dark leaves and ruffled gold and orange heads at a few heights.
+  marigold: (g, rnd) => {
+    for (let i = 0; i < 34; i++) {
+      const line = bentLine((rnd() - 0.5) * 0.12, 0, Math.PI / 2 + (rnd() - 0.5) * 1.7, 0.1 + rnd() * 0.12, 0.5, 6);
+      band(g, line, 0.004, 0.002, '#3a5226');
+      for (let t = 0.25; t <= 1; t += 0.15) for (const side of [-1, 1]) {
+        const { p: [x, y], a } = sprigAt(line, t);
+        const l = 0.022 + rnd() * 0.01;
+        leaf(g, bentLine(x, y, a + side * 0.9, l, 0.3, 4), (u) => l * 0.2 * Math.sin(Math.PI * u), { fill: pick(rnd, ['#2c4a20', '#365826', '#426630']), light: pick(rnd, ['#44682f', '#507638']), rib: '#5a7c40' });
+      }
+    }
+    for (const [x, y] of [[-0.1, 0.15], [0.095, 0.17], [-0.045, 0.215], [0.035, 0.24], [0.0, 0.16], [0.075, 0.105], [-0.085, 0.09]] as const) {
+      const [outer, mid, inner] = pickOf(rnd, [['#a8702a', '#c88f34', '#d9ae4c'], ['#b08030', '#d0a040', '#dcbc62']] as const);
+      const r = 0.026 + rnd() * 0.006;
+      for (const [k, tone] of [[1, outer], [0.72, mid], [0.4, inner]] as const) for (let q = 0; q < 11; q++) dot(g, x + Math.cos((q / 11) * TAU + k) * r * k * 0.72, y + Math.sin((q / 11) * TAU + k) * r * k * 0.6, r * 0.32, q % 3 ? tone : mid);
+      dot(g, x, y, r * 0.22, '#c47a14');
+    }
+  },
+  // Petunias: soft oval leaves and open purple trumpets, five-lobed, dark in the throat, facing every way.
+  petunia: (g, rnd) => {
+    for (let i = 0; i < 40; i++) {
+      const y = rnd() * 0.17;
+      const l = 0.045 + rnd() * 0.02;
+      leaf(g, bentLine((rnd() - 0.5) * 0.18, y, Math.PI / 2 + (rnd() - 0.5) * 2.6, l, 0.4, 6), (t) => l * 0.27 * Math.sin(Math.PI * t ** 0.8), { fill: pick(rnd, ['#3a5a2c', '#446634', '#4e703a']), light: pick(rnd, ['#577a42', '#62854a']), rib: '#7a9a5c' });
+    }
+    for (const [x, y, sq] of [[-0.09, 0.12, 0.8], [0.085, 0.135, 0.75], [-0.03, 0.19, 0.95], [0.05, 0.215, 0.7], [0.005, 0.1, 0.9], [-0.075, 0.205, 0.6], [0.1, 0.06, 0.8]] as const) {
+      const r = 0.03 + rnd() * 0.006;
+      const turn = rnd() * TAU;
+      const [edge, body, vein] = pickOf(rnd, [['#85589a', '#75488a', '#4a2a5c'], ['#9468a6', '#815496', '#543264']] as const);
+      const lobes = (k: number, fill: string): void => fillPts(g, Array.from({ length: 40 }, (_, i): Pt => {
+        const a = (i / 40) * TAU;
+        const rr = r * k * (0.86 + 0.14 * Math.cos(5 * a));
+        return [x + Math.cos(a + turn) * rr, y + Math.sin(a + turn) * rr * sq];
+      }), fill);
+      lobes(1, edge);
+      lobes(0.88, body);
+      for (let q = 0; q < 5; q++) band(g, bentLine(x, y, turn + (q / 5) * TAU, r * 0.75, 0, 2), 0.003, 0.001, vein);
+      dot(g, x, y, r * 0.24, '#3a1650');
+      dot(g, x, y - r * 0.05, r * 0.09, '#c8b450');
+    }
+  },
+  // Marguerites: fine grey-green leaves and white daisies with yellow eyes on thin stalks.
+  daisy: (g, rnd) => {
+    for (let i = 0; i < 70; i++) band(g, bentLine((rnd() - 0.5) * 0.16, rnd() * 0.05, Math.PI / 2 + (rnd() - 0.5) * 2.2, 0.06 + rnd() * 0.11, 0.5, 5), 0.007, 0.001, pick(rnd, ['#4c6844', '#587650', '#64825a', '#3e5a38']));
+    for (const [x, y, sq] of [[-0.1, 0.17, 0.8], [0.09, 0.19, 0.9], [-0.05, 0.25, 0.85], [0.03, 0.285, 0.7], [0.0, 0.18, 0.95], [0.1, 0.105, 0.8], [-0.09, 0.09, 0.75], [0.055, 0.235, 0.9], [-0.01, 0.22, 0.6]] as const) {
+      band(g, bentLine(x * 0.5, 0.06, Math.PI / 2 - x * 1.8, Math.max(0.02, y - 0.06), 0, 3), 0.003, 0.002, '#5e7c4c');
+      const r = 0.022 + rnd() * 0.005;
+      const turn = rnd() * TAU;
+      for (let q = 0; q < 14; q++) {
+        const a = turn + (q / 14) * TAU;
+        g.fillStyle = q % 2 ? '#f2f0e8' : '#dedcd2';
+        g.beginPath();
+        g.ellipse(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62 * sq, r * 0.4, r * 0.14, Math.atan2(Math.sin(a) * sq, Math.cos(a)), 0, TAU);
+        g.fill();
+      }
+      dot(g, x, y, r * 0.3, '#d8a020');
+      dot(g, x - r * 0.06, y + r * 0.08, r * 0.17, '#eec040');
+    }
+  },
+  // Trailing lobelia with a little ivy: strands from the foot, thick at first and thinning to loose ends, painted as they hang, their ends at the card's top.
+  trail: (g, rnd) => {
+    for (let s = 0; s < 13; s++) {
+      const x0 = -0.125 + (s / 12) * 0.25;
+      const ivy = s % 6 === 3;
+      const line = bentLine(x0, 0, Math.PI / 2 + (rnd() - 0.5) * 0.3, 0.17 + rnd() * 0.17, (rnd() - 0.5) * 0.6, 8);
+      band(g, line, 0.004, 0.0015, '#4a6238');
+      for (let t = 0.03; t <= 1; t += ivy ? 0.1 : 0.055) {
+        const { p: [x, y], a } = sprigAt(line, t);
+        const side = rnd() < 0.5 ? -1 : 1;
+        const l = ivy ? 0.034 - t * 0.012 : 0.024 - t * 0.008;
+        leaf(g, bentLine(x, y, a + side * 1.0, l, 0.3, 4), (u) => l * (ivy ? 0.46 : 0.2) * Math.sin(Math.PI * u ** 0.6), { fill: pick(rnd, ['#2e4a26', '#3a5a2e']), light: pick(rnd, ['#4a6c3a', '#557844']), rib: ivy ? '#a8b888' : '#6a8a52' });
+        if (!ivy && rnd() < 0.62) {
+          const fx = x + (rnd() - 0.5) * 0.022;
+          const tone = pick(rnd, ['#5c66a8', '#6c76b6', '#4e5896', '#838cc4']);
+          for (const [dx, dy] of [[-0.005, -0.003], [0, -0.006], [0.005, -0.003], [-0.0025, 0.005], [0.0025, 0.005]] as const) dot(g, fx + dx, y + dy, 0.0042, tone);
+          dot(g, fx, y, 0.0022, '#eef0f8');
+        }
+      }
+    }
+  },
+};
+const BEDDING_KINDS: readonly BeddingKind[] = ['geranium', 'marigold', 'petunia', 'daisy', 'trail'];
+
+/** One of `list`, whatever its things are. */
+function pickOf<T>(rnd: () => number, list: readonly [T, ...T[]]): T {
+  return list[Math.floor(rnd() * list.length)] ?? list[0];
+}
+
+/** Paints the bedding page (#1511), each column clipped to itself, on numbers of its own so nothing dealt from a place's stream moves. */
+export function drawBeddingPage(g: CanvasRenderingContext2D, w = 1024, h = 256): void {
+  g.clearRect(0, 0, w, h);
+  const px = w / 1024;
+  const column = (k: keyof typeof BEDDING_PAGE, gutter: number, draw: (x0: number, cw: number, rnd: () => number) => void): void => {
+    const [u0, u1] = BEDDING_PAGE[k];
+    let seed = 1511 + k.length * 131 + k.charCodeAt(0);
+    g.save();
+    g.beginPath();
+    g.rect(u0 * w + gutter, gutter, (u1 - u0) * w - gutter * 2, h - gutter);
+    g.clip();
+    draw(u0 * w, (u1 - u0) * w, () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646);
+    g.restore();
+  };
+  for (const k of BEDDING_KINDS) column(k, 4 * px, (x0, cw, rnd) => {
+    g.translate(x0 + cw / 2, h);
+    g.scale(cw / BEDDING_CARD.w, -h / BEDDING_CARD.h);
+    BEDDING_PAINT[k](g, rnd);
+    if (k === 'trail') return;
+    const shade = g.createLinearGradient(0, 0, 0, BEDDING_CARD.h * 0.4); // its heart is in its own shade
+    shade.addColorStop(0, 'rgba(12,18,8,0.6)');
+    shade.addColorStop(1, 'rgba(12,18,8,0)');
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = shade;
+    g.fillRect(-BEDDING_CARD.w / 2, 0, BEDDING_CARD.w, BEDDING_CARD.h);
+  });
+  // Old terracotta: warm clay in soft blotches, white with lime where the damp dries out of it, green at its foot.
+  column('clay', 0, (x0, cw, rnd) => {
+    g.fillStyle = '#a4623f';
+    g.fillRect(x0, 0, cw, h);
+    for (let i = 0; i < 420; i++) {
+      const y = rnd() * h;
+      const lime = rnd() < 0.3 && y < h * 0.75;
+      g.fillStyle = lime ? `rgba(222,206,184,${0.04 + rnd() * 0.09})` : y > h * 0.7 && rnd() < 0.5 ? `rgba(70,84,44,${0.05 + rnd() * 0.1})` : `rgba(${rnd() < 0.5 ? '70,34,18' : '206,136,96'},${0.03 + rnd() * 0.08})`;
+      g.beginPath();
+      g.ellipse(x0 + rnd() * cw, y, (3 + rnd() * 12) * px, (2 + rnd() * 9) * px, rnd() * 3, 0, TAU);
+      g.fill();
+    }
+  });
+  // A half barrel: weathered oak staves with dark joints between them, and two rusting hoops.
+  column('staves', 0, (x0, cw, rnd) => {
+    for (let s = 0; s < 7; s++) {
+      const sx = x0 + (s * cw) / 7;
+      const t = Math.floor(rnd() * 26);
+      g.fillStyle = `rgb(${104 + t},${82 + t},${58 + t})`;
+      g.fillRect(sx, 0, cw / 7, h);
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = `rgba(${rnd() < 0.55 ? '40,28,18' : '176,156,128'},${0.08 + rnd() * 0.14})`;
+        g.fillRect(sx + rnd() * (cw / 7), rnd() * h * 0.4, px, h * (0.3 + rnd() * 0.6));
+      }
+      g.fillStyle = 'rgba(20,14,9,0.85)';
+      g.fillRect(sx, 0, 1.6 * px, h);
+    }
+    for (const y of [0.13, 0.66]) {
+      const hh = h * 0.12;
+      g.fillStyle = 'rgba(16,11,8,0.5)';
+      g.fillRect(x0, y * h + hh, cw, h * 0.02);
+      g.fillStyle = '#4e4640';
+      g.fillRect(x0, y * h, cw, hh);
+      g.fillStyle = 'rgba(160,152,144,0.45)';
+      g.fillRect(x0, y * h, cw, h * 0.014);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `rgba(${rnd() < 0.6 ? '122,66,34' : '40,32,28'},${0.15 + rnd() * 0.3})`;
+        g.fillRect(x0 + rnd() * cw, y * h + rnd() * hh, (2 + rnd() * 7) * px, (1 + rnd() * 5) * px);
+      }
+    }
+    const damp = g.createLinearGradient(0, h * 0.7, 0, h);
+    damp.addColorStop(0, 'rgba(30,30,16,0)');
+    damp.addColorStop(1, 'rgba(30,30,16,0.5)');
+    g.fillStyle = damp;
+    g.fillRect(x0, h * 0.7, cw, h * 0.3);
+  });
+  column('soil', 0, (x0, cw, rnd) => {
+    g.fillStyle = '#33261b';
+    g.fillRect(x0, 0, cw, h);
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = pick(rnd, ['#241a12', '#463526', '#2c2018', '#58452f']);
+      g.fillRect(x0 + rnd() * cw, rnd() * h, (1 + rnd() * 2) * px, (1 + rnd() * 2) * px);
+    }
+  });
+}
+
+let bedding: THREE.MeshLambertMaterial | null = null;
+/** The one material of every tub, pot and window box's planting (#1511), its pot and soil with it: the plants' material on the bedding page, so the same shader. */
+export function beddingMaterial(): THREE.MeshLambertMaterial {
+  if (!bedding) {
+    let map: THREE.CanvasTexture | null = null;
+    if (typeof document !== 'undefined') {
+      map = canvasTexture(1024, 256, (g, w, h) => drawBeddingPage(g, w, h));
+      map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; // a card's top row would take in the page's bottom row
+    }
+    bedding = litFromAbove(new THREE.MeshLambertMaterial({ map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  }
+  return bedding;
+}
+
 const WHITE_UV = [(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5];
 
 /** A part with no texture of its own: its colour on every vertex and its uvs on the white patch. Non-indexed. */
@@ -2564,6 +2794,7 @@ export const KIT: Kit = {
     isStoneShape: 'says whether a name is one of rockGeometry\'s shapes',
     layStoneUvs: 'lays a stone\'s texture on it again, a metre a tile, once a place has sized it',
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
+    drawBeddingPage: 'paints the bedding page onto a canvas handed in; beddingMaterial is the piece',
     litFromAbove: 'lights both faces of a two-sided plant by its own normals, so a card\'s back is not drawn near black',
     columnSpan: 'says where a column is across its page of the atlas',
   },
@@ -2599,6 +2830,7 @@ export const KIT: Kit = {
     { name: 'moorPlantAtlas', about: 'The Moor\'s page of the plants\' atlas: a cotton grass head (#1430)', takes: 'nothing', sample: () => texturePanel(moorPlantAtlas(), 1, 1) },
     { name: 'cottonHeadModel', about: 'A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor\'s in June', takes: 'nothing', sample: () => sampleMesh(cottonHeadModel().scale(0.05, 0.065, 0.05), moorPlantMaterial()) },
     { name: 'moorPlantMaterial', about: 'The plants\' material on the Moor\'s page, for the cotton grass', takes: 'nothing', sample: () => materialBall(moorPlantMaterial()) },
+    { name: 'beddingMaterial', about: 'The village tubs\' and window boxes\' planting, one shared material with their clay, staves and soil on the same page (#1511); flowerClump and flowerTub plant with it', takes: 'nothing', sample: () => materialBall(beddingMaterial()) },
     { name: 'thistleModel', about: 'A thistle with its flower', takes: 'random, { height }', sample: () => plantSample(thistleModel(sampleRandom())) },
     { name: 'dockModel', about: 'A dock plant with its broad leaves and seed spike', takes: 'random, { height }', sample: () => plantSample(dockModel(sampleRandom())) },
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }',
