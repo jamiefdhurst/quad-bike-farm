@@ -1,13 +1,14 @@
 // The small furniture of a road's edge (#687), a kit for any road like roadSigns.ts: a council grit bin and a heap of grit, a postbox on its post, a bin stand
-// with wheelie bins, and a bus stop flag with its timetable case. Each `build...` makes one thing standing at the origin facing +z, ready to be placed and turned.
+// with the Street furniture kit's wheelie bins, and a bus stop flag with its timetable case. Each `build...` makes one thing standing at the origin facing +z, ready to be placed and turned.
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { timberTexture } from './kits/timber.ts';
+import { timberTexture, plank } from './kits/timber.ts';
+import { binPart, binBrick, recyclingBox, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { paintedSteelTexture } from './kits/metal.ts';
-import { tussockModel, plantMaterial } from './kits/nature.ts';
+import { tussockModel, plantMaterial, ATLAS } from './kits/nature.ts';
 import { Parts } from './parts.ts';
 import { addBolts } from './entranceKit.ts';
 import { addRustStreaks, streakMaterial } from './relicKit.ts';
@@ -16,7 +17,6 @@ import { postboxTexture, POSTBOX_LAMP } from './villageTextures.ts';
 import type { Random } from '../core/saveData.ts';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
-const rubber = new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.9 });
 
 function text(ctx: CanvasRenderingContext2D, lines: readonly string[], x: number, y: number, size: number, colour: string, gap = 1.15): void {
   ctx.fillStyle = colour;
@@ -172,46 +172,125 @@ export function buildPostbox(random: Random): THREE.Group {
 }
 
 /**
- * A bin stand at a farm's drive end: a low timber deck 1.6 by 0.8 m on two bearers with a back board, and on it a green wheelie bin, a black one and a blue
- * recycling box, each with a lid, a handle and wheels. Facing +z.
+ * A farm's bin stand at its drive end (#1474), where the bin lorry picks up: a low deck of weathered boards nailed across three railway sleepers bedded
+ * in the ground, a slatted back on two posts with moss along its foot, and on the deck the Street furniture kit's green wheelie bin with a brick on its
+ * lid, a black one with a blue lid and a blue recycling box with a net, and long verge grass round its back and its south end, where the lane's tarmac
+ * isn't. Its timber, its bins and its grass are a draw call each. It takes from `random` only the deck's grain, as it always has, and everything else
+ * from its own stream, so what the lane deals after it is unchanged. Facing +z.
  */
 export function buildBinStand(random: Random): THREE.Group {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 100, 78]), roughness: 0.95 });
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
+  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 100, 78]), roughness: 0.95, vertexColors: true });
+  const own = streamFor('bin stand');
+
+  // The timber, weathered grey and each board a shade of its own, green with moss towards the back and low down, where it stays damp.
+  const timber: THREE.BufferGeometry[] = [];
+  const moss = [0.18, 0.36, 0.05];
+  const across = (geo: THREE.BufferGeometry): THREE.BufferGeometry => { // a board's grain along its length, not across it
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+    return geo;
   };
-  for (const x of [-0.65, 0.65]) add(worldBox(0.1, 0.12, 0.84, 1), wood, x, 0.06, 0);
-  for (let i = 0; i < 5; i++) add(worldBox(1.6, 0.03, 0.15, 1), wood, 0, 0.135, -0.32 + i * 0.16);
-  add(worldBox(1.7, 0.7, 0.04, 1), wood, 0, 0.5, -0.46); // the back board
-  add(worldBox(1.74, 0.05, 0.08, 1), wood, 0, 0.88, -0.46); // its capping
-  const wheelie = (x: number, body: string, lid: string): void => {
-    const bin = new THREE.Group();
-    bin.position.set(x, 0.15, 0.02);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.78, 0.55), new THREE.MeshStandardMaterial({ map: plasticTexture(body, false), roughness: 0.75 }));
-    b.position.y = 0.42;
-    bin.add(b);
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 0.6), new THREE.MeshStandardMaterial({ map: plasticTexture(lid, false), roughness: 0.75 }));
-    l.position.set(0, 0.84, 0.01);
-    bin.add(l);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.03, 0.04), rubber);
-    bar.position.set(0, 0.75, -0.3);
-    bin.add(bar);
-    for (const sx of [-1, 1]) {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 12), rubber);
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(sx * 0.26, 0.1, -0.2);
-      bin.add(wheel);
+  const lay = (geo: THREE.BufferGeometry, x: number, y: number, z: number, shade: readonly number[], ends?: readonly number[]): void => {
+    geo.translate(x, y, z);
+    timber.push(binPart(geo, (px, py, pz, n) => {
+      if (ends && Math.abs(n.z) > 0.5) return [ends[0], ends[1], ends[2]]; // a sleeper's sawn end, dark
+      const patchy = 0.75 + 0.25 * Math.sin(px * 19 + pz * 7);
+      const m = Math.min(1, Math.max(0, (-pz - 0.25) / 0.08)) * Math.min(1, Math.max(0, (0.5 - py) / 0.12)) * patchy;
+      const at = (k: number): number => shade[k] + (moss[k] - shade[k]) * m;
+      return [at(0), at(1), at(2)];
+    }, [0, 1, 0, 1]));
+  };
+  for (const x of [-0.66, 0, 0.66]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42], [0.22, 0.18, 0.15]); // the sleepers, dark with creosote, bedded in the ground
+  for (let i = 0; i < 5; i++) {
+    const z = -0.32 + i * 0.16;
+    const t = 0.82 + own() * 0.16;
+    lay(across(plank(1.74, 0.025, 0.15)), 0, 0.1105, z, [t * 0.96, t * 0.95, t * 0.97]); // a deck board, 1 cm from the next
+    for (const x of [-0.66, 0, 0.66]) for (const dz of [-0.045, 0.045]) lay(plank(0.012, 0.006, 0.012), x + (own() - 0.5) * 0.03, 0.1235, z + dz, [0.16, 0.14, 0.13]); // its nails' heads
+  }
+  for (const x of [-0.84, 0.84]) lay(plank(0.06, 1.233, 0.06), x, 0.3665, -0.466, [0.78, 0.76, 0.74]); // the back's posts, set in the ground
+  for (const y of [0.335, 0.535, 0.735]) lay(across(plank(1.76, 0.15, 0.025)), 0, y, -0.4275, [0.86, 0.85, 0.86]); // its boards, a gap between each
+  lay(across(plank(1.82, 0.025, 0.08)), 0, 0.9925, -0.46, [0.8, 0.79, 0.8]); // and its capping
+  const deck = new THREE.Mesh(mergeGeometries(timber, false), wood);
+  deck.name = 'timber';
+  g.add(deck);
+
+  // The bins and the box on the deck, in the kit's one material: a green bin with a brick on its lid, a black one with a blue lid, the box with its net.
+  const top = 0.121; // the deck's top, less 2 mm so they stand in it
+  const bins = new THREE.Mesh(mergeGeometries([
+    wheelieBin({ body: '#3d7f45', lid: '#25552c' }).translate(-0.57, top, -0.04),
+    wheelieBin({ body: '#3a3d40', lid: '#2f62b8' }).translate(0.03, top, -0.04),
+    binBrick().rotateY(0.3).translate(-0.59, top + 1.018, -0.1),
+    recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, own).rotateY(-0.06).translate(0.61, top, 0.03),
+  ], false), wheelieBinMaterial());
+  bins.name = 'bins';
+  g.add(bins);
+
+  // Long verge grass round its back and its south end (-x), where the mower doesn't reach; none in front or at the north end, which stand on the
+  // lane's and the drive's tarmac.
+  const spots = [[-1.0, -0.15], [-1.02, -0.4], [-0.95, -0.64], [-0.68, -0.62], [-0.4, -0.66], [-0.15, -0.7], [0.05, -0.76], [-0.8, -0.86], [-0.45, -0.9], [0.22, -0.86], [-0.25, -1.0], [-0.62, -1.06], [-1.08, -0.82]];
+  const tufts = spots.map(([x, z]) => tussockModel(own, { height: 0.42 + own() * 0.25, blades: 20, width: 0.03, straw: 12 }).scale(0.65, 1, 0.65).translate(x, -0.03, z));
+  const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
+  const tint = grassGeo.getAttribute('color');
+  if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.78;
+
+  // Moss in long, low, lumpy strips about a centimetre thick, dull olive, thickest where wood meets wood and fading out at their ends (the back
+  // faces north, so a stain in the timber read as grey wood, and separate cushions read as peas): along the top of the back's bottom board, over
+  // the deck's back lip, and on the sleepers' back ends (patches up the posts' feet came out lime on their upright faces, so there are none). In the grass's material, on its atlas's white
+  // patch, so the stand stays at three draw calls.
+  const mossDark = new THREE.Color('#556b2a');
+  const mossLight = new THREE.Color('#64782f');
+  const mossStrip = (from: number, to: number, y: number, z: number, h: number, d: number, along = 16): THREE.BufferGeometry => {
+    const geo = new THREE.SphereGeometry(1, 6, along).rotateZ(Math.PI / 2); // its poles along x, along its length
+    const pos = geo.getAttribute('position');
+    const p1 = own() * Math.PI * 2;
+    const p2 = own() * Math.PI * 2;
+    const mid = (from + to) / 2;
+    const half = (to - from) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const t = -pos.getX(i);
+      const [ra, rb] = [pos.getY(i), pos.getZ(i)];
+      const w = mid + t * half;
+      const lump = 0.65 + 0.22 * Math.sin(w * 23 + p1) + 0.16 * Math.sin(w * 61 + p2);
+      const thick = 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14); // thickest towards the posts
+      const r = Math.hypot(ra, rb);
+      const k = r > 1e-6 ? (Math.sqrt(Math.max(0, 1 - t ** 6)) * lump * thick) / r : 0; // flat along its length, then a quick taper
+      pos.setXYZ(i, w, y + ra * k * h, z + rb * k * d);
     }
-    g.add(bin);
+    geo.computeVertexNormals();
+    const flat = geo.toNonIndexed();
+    const c = mossDark.clone().lerp(mossLight, own());
+    const at = flat.getAttribute('position');
+    const normal = flat.getAttribute('normal');
+    const colours = new Float32Array(at.count * 3);
+    const uvs = new Float32Array(at.count * 2);
+    for (let i = 0; i < at.count; i++) {
+      const tip = 1 + 0.14 * Math.max(0, Math.sin(at.getX(i) * 90 + at.getY(i) * 70 + p1)); // a few lighter tips
+      const lit = (0.76 + 0.18 * Math.max(0, normal.getY(i))) * tip; // darker round its sides, where it meets the wood, than on its crown
+      colours.set([c.r * lit, c.g * lit, c.b * lit], i * 3);
+      uvs.set([(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5], i * 2);
+    }
+    flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    flat.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    for (const [name, attr] of Object.entries(grassGeo.attributes)) { // anything else the grass carries, as nothing
+      if (!flat.getAttribute(name)) flat.setAttribute(name, new THREE.BufferAttribute(new Float32Array(at.count * attr.itemSize), attr.itemSize));
+    }
+    return flat;
   };
-  wheelie(-0.5, '#2e6b34', '#1d1e20');
-  wheelie(0.1, '#26282b', '#26282b');
-  const box = add(new THREE.BoxGeometry(0.44, 0.34, 0.36), new THREE.MeshStandardMaterial({ map: plasticTexture('#2058a8', false), roughness: 0.75 }), 0.62, 0.32, 0.08);
-  void box;
+  const mossy: THREE.BufferGeometry[] = [];
+  const run = (y: number, z: number, h: number, d: number, reach: number): void => { // most of a board's length, with two or three uneven gaps
+    for (let x = -reach; x < reach - 0.08;) {
+      const end = Math.min(reach, x + 0.35 + own() * 0.4);
+      mossy.push(mossStrip(x, end, y, z, h, d));
+      x = end + 0.04 + own() * 0.12;
+    }
+  };
+  run(0.41, -0.4275, 0.011, 0.02, 0.81); // along the top of the back's bottom board, stopping at the posts' inner faces
+  run(0.122, -0.402, 0.01, 0.026, 0.84); // over the deck's back lip, down into the gap before the back
+  for (const x of [-0.66, 0, 0.66]) mossy.push(mossStrip(x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
+  const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...mossy], false), plantMaterial());
+  grass.name = 'grass';
+  g.add(grass);
   return g;
 }
 

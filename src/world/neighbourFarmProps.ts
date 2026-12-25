@@ -19,12 +19,13 @@ import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, build
 import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.ts';
 import {
-  doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture,
+  doorTexture, sashTexture, barrelTexture, barkTexture, logEndTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
 } from './neighbourTextures.ts';
 import { postboxTexture } from './villageTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
+import { binTexture } from './kits/streetFurniture.ts';
 import type { GateParams } from './gates.ts';
 import type { NeighbourFarmShape, ParkedSpot } from './neighbourFarm.ts';
 import type * as R from '@dimforge/rapier3d';
