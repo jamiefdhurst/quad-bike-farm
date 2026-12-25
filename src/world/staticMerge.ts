@@ -330,14 +330,24 @@ export function mergeShadows(list: readonly MergeItem[]): { proxies: SingleMesh[
   return whole(mergeShadowsSteps(list));
 }
 
-/** `least`: how few casters are worth a shadow mesh. */
-function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null = null, least = 2): Generator<undefined, { proxies: SingleMesh[], casters: Set<SingleMesh> }, unknown> {
+const SHADOW_SQUARE = 30; // m: a place merged for good has a shadow mesh for each square of ground this big, so the sun's pass leaves out those beyond its reach (#2276)
+/** Which square of the root's ground `item` stands in, by the middle of its mesh. */
+function squareOf(item: MergeItem): string {
+  const { geometry } = item.mesh;
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  if (!geometry.boundingSphere) throw new TypeError('a geometry with no bounding sphere'); // (computing it always makes one)
+  const { x, z } = _v.copy(geometry.boundingSphere.center).applyMatrix4(item.matrix);
+  return `${Math.floor(x / SHADOW_SQUARE)},${Math.floor(z / SHADOW_SQUARE)}`;
+}
+
+/** `forGood`: a place merged once (`StaticMerge.settle`), its shadows a mesh a square, one of a single caster too. */
+function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null = null, forGood = false): Generator<undefined, { proxies: SingleMesh[], casters: Set<SingleMesh> }, unknown> {
   const groups = new Map<string, MergeItem[]>();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
     const mat = item.mesh.material;
     const pos = geo(item).attributes.position;
-    const key = `${mat.side}|${mat.shadowSide}|${pos.itemSize}${pos.array.constructor.name}${pos.normalized ? 'n' : ''}`;
+    const key = `${mat.side}|${mat.shadowSide}|${pos.itemSize}${pos.array.constructor.name}${pos.normalized ? 'n' : ''}${forGood ? `|${squareOf(item)}` : ''}`;
     const group = groups.get(key) ?? [];
     if (!groups.has(key)) groups.set(key, group);
     group.push(item);
@@ -345,7 +355,7 @@ function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null =
   const proxies: SingleMesh[] = [];
   const casters = new Set<SingleMesh>();
   for (const items of groups.values()) {
-    if (items.length < least) continue;
+    if (items.length < 2 && !forGood) continue;
     const mat = items[0].mesh.material;
     const geometry = yield* mergedGeometry(items, ['position'], spare);
     if (!geometry) continue; // each casts its own shadow until a spare is made behind a card (#1804)
@@ -365,7 +375,7 @@ function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null =
 /** The merge of `list` by material and, with `shadows`, its shadows, a step a mesh: what `StaticMerge` builds a few milliseconds a frame (#1819). */
 function* mergeSteps(list: readonly MergeItem[], shadows: boolean, spare: SpareAsk, forGood = false): Generator<undefined, MergeResult, unknown> {
   const { proxies, merged } = yield* mergeByMaterialSteps(list, spare, forGood ? (i) => settleKey(i, shadows) : null);
-  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh)), spare, forGood ? 1 : 2) : null;
+  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh)), spare, forGood) : null;
   return { proxies, merged, shadow };
 }
 
