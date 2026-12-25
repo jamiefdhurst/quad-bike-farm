@@ -3,7 +3,7 @@
 // lane across a front garden with a hedge, a gate and a path, so each has a `frontGarden`. `ctx` is the village's, as in villageBuildings.ts.
 
 import * as THREE from 'three';
-import { frameFor, sideFrame, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
+import { frameFor, sideFrame, underfoot, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { gardenHedges, frontDoorX, FRONT_GARDEN, TERRACE_LIFT, type GardenHedge, type VillageShape } from './village.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
@@ -127,7 +127,12 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
   const lintel = b.wall === 'brick' ? 'brick' : 'stone';
   const front = b.halfZ;
   const paved = 'approach' in b && b.approach ? 0 : TERRACE_LIFT; // the street's houses have a terrace by the door
-  const info = shellAndRoof(f, b, m, { plinthMat, eave: thatched ? 0.6 : b.design === 'bungalow' ? 0.5 : 0.4, verge: thatched ? 0.36 : 0.28, thick: thatched ? 0.3 : 0.1, gutters: !thatched });
+  // What stands out through the front eave, which the gutter stops either side of: a gabled house's cross gable, and a bungalow's lead canopy, which sheds its own rain.
+  const wing = gableOf(b);
+  const through = b.design === 'gabled' ? { x: wing.x, half: wing.w / 2 } : b.design === 'bungalow' ? { x: frontDoorX(b), half: 0.95 } : null;
+  const info = shellAndRoof(f, b, m, { plinthMat, eave: thatched ? 0.6 : b.design === 'bungalow' ? 0.5 : 0.4, verge: thatched ? 0.36 : 0.28, thick: thatched ? 0.3 : 0.1, gutters: !thatched,
+    gap: through && [through.x - through.half - 0.03, through.x + through.half + 0.03], ground: yardTop === undefined ? underfoot(ctx, f, paved) : () => yardTop - f.y0,
+  });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const dormers = (xs: number[]): void => xs.forEach((x) => dormer(f, m, { x, b, roofInfo: info, roofMat: roof }));
   let doorX = 0;
@@ -143,7 +148,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     plainSides(f, m, b, { lintel, floors: [1.4, 3.1] });
   } else if (b.design === 'gabled') {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
-    const { x: gx, w: gw, projection } = gableOf(b); // where the placement list has it (villagePlaces.ts, #1228)
+    const { x: gx, w: gw, projection } = wing; // where the placement list has it (villagePlaces.ts, #1228)
     doorX = frontDoorX(b); // where village.ts puts the front garden's gate
     crossGable(f, m, { x: gx, w: gw, projection, wallZ: front, wallHeight: b.wallHeight, ridge: b.wallHeight + 1.7, roofMat: roof, mainRidge: b.ridge, roofInfo: info });
     bayWindow(f, m, { x: gx, w: 2.6, depth: 0.55, h: 1.5, base: 0.7, wallZ: front + 1.1 });

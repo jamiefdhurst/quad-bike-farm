@@ -12,6 +12,8 @@ import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
 import { BEDDING_CARD, BEDDING_INSET, BEDDING_PAGE, type BeddingKind } from './kits/nature.ts';
 import { sampleRandom, sampleMesh, type Kit } from './kits/catalogue.ts';
+import { sweepGeometry } from './kits/cables.ts';
+import { gratePieces } from './kits/ground.ts';
 
 /**
  * The village's materials as a building's pieces read them (villageMaterials.ts), with the building's own walls and roof in `wall`, `roof` and
@@ -91,13 +93,16 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
 /**
  * The walls and the roof. `b`: { halfX, halfZ, wallHeight, ridge }. `m`: { wall, roof, ridgeCap, fascia, iron, stone }. Walls are a plinth and a block
  * (the block's foot sunk 0.4 m so no gap shows on a slope); the roof overhangs the eaves by `eave` and the gables by `verge`, with fascia and
- * barge boards, ridge tiles, gutters on both slopes and a downpipe at the corner each end. Returns where the eaves and ridge are.
- * A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
+ * barge boards, ridge tiles, a gutter under each eave (`eavesGutter`) and a downpipe near the corner each end (`downpipe`). Returns where the eaves and
+ * ridge are. A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
+ * `gap` is the stretch of the front, local x to x, that something standing out through its eave takes (a cross gable), where the gutter stops either side. `pipes` puts
+ * the front's and the back's downpipes elsewhere than 20 cm in from the corners, and `ground` is the height at a local (x, z) of what they drain onto.
  */
 export function shellAndRoof(
   f: Frame, b: KitBuilding, m: KitMaterials,
-  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true, gables = true }: {
+  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true, gables = true, gap = null, pipes = {}, ground = () => 0 }: {
     eave?: number, verge?: number, plinth?: number, plinthMat?: THREE.Material | null, thick?: number, gutters?: boolean, solidWalls?: boolean, gables?: boolean,
+    gap?: readonly [number, number] | null, pipes?: { front?: readonly number[], back?: readonly number[] }, ground?: (x: number, z: number) => number,
   } = {},
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
@@ -115,16 +120,12 @@ export function shellAndRoof(
     // The two slopes cross at the ridge, so the front one runs 6 mm further out at each end: with their ends in one plane they flickered (#1511).
     const slab = f.box(len + (side > 0 ? 0.012 : 0), thick, slope, m.roof, 0, R + thick / 2 - drop / 2, (side * over) / 2, 1);
     slab.rotation.x = side * pitch;
-    // The fascia along the eave's edge and the gutter on it.
+    // The fascia along the eave's edge.
     const lowY = R + thick / 2 - drop - 0.02;
     f.box(len, 0.16, 0.035, m.fascia, 0, lowY - 0.07, side * (over + 0.02), 0.6);
-    if (gutters) {
-      // A half-round trough hung from the fascia, open at the top (the half-cylinder's curve faces down), with its ends stopped by the caps.
-      const g = f.add(new THREE.CylinderGeometry(0.07, 0.07, len - 0.1, 10, 1, false, 0, Math.PI), m.gutter ?? m.iron, 0, lowY - 0.01, side * (over + 0.07));
-      g.rotation.z = -Math.PI / 2;
-    }
-    // A soffit closing the underside of the overhang: flat at the fascia's lower edge, from the wall out to it (never above the roof's slope).
-    f.box(len - 0.1, 0.03, eave + 0.05, m.fascia, 0, lowY - 0.135, side * (halfZ + (eave + 0.05) / 2 - 0.05), 0.6);
+    // A soffit closing the underside of the overhang: 6 mm over the fascia's lower edge, from the wall out into its back and from barge board to barge board
+    // (never above the roof's slope). It stopped short of all three, and a line of daylight showed along every eave (#1512).
+    f.box(len - 0.03, 0.03, eave + 0.06, m.fascia, 0, lowY - 0.129, side * (halfZ + (eave + 0.06) / 2 - 0.05), 0.6);
   }
   // The barge boards climbing each gable edge, and the ridge tiles, their ends clear of the boards'.
   const bargeLen = Math.hypot(over, drop) + 0.05;
@@ -137,23 +138,92 @@ export function shellAndRoof(
   }
   const ridgeCap = f.box(len + 0.07, 0.16, 0.16, m.ridgeCap ?? m.roof, 0, R + thick + 0.02, 0, 0.6);
   ridgeCap.rotation.x = Math.PI / 4;
-  // Downpipes at the front corners and the back: a swan neck from the gutter in to the wall, then straight down into the ground.
   if (gutters) {
-    const reach = over + 0.07 - (halfZ + 0.06); // how far the gutter stands out from the wall
-    const neckDrop = 0.45;
-    const neckLen = Math.hypot(reach, neckDrop);
-    const gutterY = R + thick / 2 - drop - 0.02 - 0.01;
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        const px = sx * (halfX - 0.2);
-        const neck = f.add(new THREE.CylinderGeometry(0.035, 0.035, neckLen, 8), m.iron, px, gutterY - neckDrop / 2, sz * (halfZ + 0.06 + reach / 2));
-        neck.rotation.x = sz * Math.atan2(reach, neckDrop);
-        const top = gutterY - neckDrop;
-        f.add(new THREE.CylinderGeometry(0.035, 0.035, top + sink, 8), m.iron, px, (top - sink) / 2, sz * (halfZ + 0.06));
-      }
+    const end = len / 2 - 0.05; // clear of the barge boards
+    const edge = R + thick / 2 - drop; // the slab's middle at its edge
+    const corners = [0.2 - halfX, halfX - 0.2];
+    for (const side of [-1, 1]) {
+      // Its rim just under the slab's lower edge and its back against the fascia's face, so what runs off the roof falls in it.
+      const eaves: Eaves = { y: edge - (thick / 2) * Math.cos(pitch) - 0.005, fascia: side * (over + 0.0375), under: edge - 0.17, wall: side * halfZ };
+      const down = (side > 0 ? pipes.front : pipes.back) ?? corners;
+      const runs = side > 0 && gap ? [[-end, gap[0]], [gap[1], end]] as const : [[-end, end]] as const;
+      for (const [a, z] of runs) eavesGutter(f, m, eaves, a, z, down.filter((x) => x > a && x < z));
+      // A gully stands on the highest ground under its corners, so on a slope no grass comes over its kerb.
+      const foot = (x: number): number => Math.max(...[-1, 1].flatMap((dx) => [-1, 1].map((dz) => ground(x + dx * 0.17, side * (halfZ + PIPE.gully + dz * 0.17)))));
+      for (const x of down) downpipe(f, m, eaves, x, foot(x));
     }
   }
   return { over, drop, pitch, thick, lowY: R + thick / 2 - drop };
+}
+
+/** Where a gutter hangs, in the building's frame: its rim's height, the z of the fascia's outer face, the height of the fascia's foot, and the z of the wall below. */
+export interface Eaves { y: number; fascia: number; under: number; wall: number }
+
+/** m: a half-round gutter's radius, the straps' and stop ends' round it, and the furthest apart its brackets are. */
+const GUTTER = { r: 0.07, round: 0.077, bracket: 1.2 };
+/** m: a downpipe's radius, how far its middle stands off the wall (clear of a plinth and the barn's weathered course), how far apart its clips are and how far out its gully is. */
+const PIPE = { r: 0.035, out: 0.1, clip: 1.9, gully: 0.25 };
+/** The z of a gutter's middle, its back against the fascia. */
+const gutterZ = (e: Eaves): number => e.fascia + Math.sign(e.fascia - e.wall) * (GUTTER.r + 0.0005);
+
+/** Marks a gutter's or a downpipe's piece with what it is, for the tests. */
+function rain(piece: THREE.Mesh, kind: 'trough' | 'stopEnd' | 'bracket' | 'outlet' | 'pipe' | 'clip' | 'gully'): THREE.Mesh {
+  piece.userData.rain = kind;
+  return piece;
+}
+
+/**
+ * A half-round iron gutter along an eave from local x `x0` to `x1` (#1512): a trough outside the fascia, a stop end at each end, straps under it from
+ * plates screwed to the fascia, and an outlet through its bottom at each of `outlets`, which a `downpipe` at the same x starts in.
+ */
+export function eavesGutter(f: Frame, m: Pick<KitMaterials, 'gutter'>, e: Eaves, x0: number, x1: number, outlets: readonly number[] = []): void {
+  const z = gutterZ(e);
+  const out = Math.sign(e.fascia - e.wall);
+  const half = (kind: 'trough' | 'stopEnd' | 'bracket' | 'outlet', r: number, long: number, x: number, open = true): void => { // a half round lying along x, its curve down
+    rain(f.add(new THREE.CylinderGeometry(r, r, long, 8, 1, open, 0, Math.PI), m.gutter, x, e.y, z), kind).rotation.z = -Math.PI / 2;
+  };
+  half('trough', GUTTER.r, x1 - x0, (x0 + x1) / 2);
+  for (const [x, s] of [[x0, 1], [x1, -1]] as const) half('stopEnd', GUTTER.round, 0.03, x + s * 0.005, false);
+  const n = Math.max(1, Math.ceil((x1 - x0 - 0.3) / GUTTER.bracket));
+  for (let i = 0; i <= n; i++) {
+    const at = x0 + 0.15 + (i * (x1 - x0 - 0.3)) / n;
+    const near = outlets.find((x) => Math.abs(x - at) < 0.13);
+    const x = near === undefined ? at : near + (at < near ? -0.13 : 0.13); // beside an outlet, not over it
+    half('bracket', GUTTER.round, 0.028, x);
+    rain(f.box(0.034, 0.09, 0.012, m.gutter, x, e.y - 0.06, e.fascia + out * 0.002, 0.6), 'bracket'); // its plate, 4 mm into the fascia
+  }
+  for (const x of outlets) {
+    half('outlet', GUTTER.round, 0.12, x);
+    rain(f.add(new THREE.CylinderGeometry(0.048, 0.037, 0.075, 8, 1, true), m.gutter, x, e.y - 0.0875, z), 'outlet');
+  }
+}
+
+/**
+ * The downpipe from a gutter's outlet at local x (#1512): straight down clear of the fascia's foot, a swan neck in to the wall, down it on clips with ears, and a
+ * shoe turned out over a gully on the ground at `foot`. One swept pipe from end to end, so no joint of it can gap.
+ */
+export function downpipe(f: Frame, m: Pick<KitMaterials, 'gutter' | 'iron' | 'dressed'>, e: Eaves, x: number, foot: number): void {
+  const out = Math.sign(e.fascia - e.wall);
+  const z = gutterZ(e);
+  const wz = e.wall + out * PIPE.out;
+  const top = Math.min(e.under - 0.05, e.y - 0.175); // where it turns in: under the fascia's foot, which the neck then clears
+  const neck = top - Math.abs(z - wz) * 0.8;
+  const points = [[z, e.y - 0.1], [z, top], [wz, neck], [wz, foot + 0.23], [wz + out * 0.1, foot + 0.1]].map(([pz = NaN, py = NaN]) => new THREE.Vector3(x, py, pz));
+  // Each bend is turned in two, 4 cm either side of its corner.
+  const path = points.flatMap((p, i) => {
+    const [a, b] = [points[i - 1], points[i + 1]];
+    return a && b ? [a, b].map((to) => p.clone().add(to.clone().sub(p).setLength(0.04))) : [p];
+  });
+  rain(f.add(sweepGeometry(path, PIPE.r, { radial: 8, caps: false }), m.gutter, 0, 0, 0), 'pipe');
+  const [high, low] = [neck - 0.14, Math.max(foot + 0.3, -0.3)]; // no lower than the wall goes, where the ground falls away from it
+  const n = Math.max(1, Math.ceil((high - low) / PIPE.clip));
+  for (let i = 0; i <= n; i++) {
+    const y = high + ((low - high) * i) / n;
+    rain(f.add(new THREE.CylinderGeometry(0.047, 0.047, 0.05, 6), m.gutter, x, y, wz), 'clip');
+    rain(f.box(0.14, 0.034, PIPE.out + 0.005, m.gutter, x, y, e.wall + out * (PIPE.out - 0.005) / 2, 0.6), 'clip'); // its ears, into the wall
+  }
+  const stuff: Record<string, THREE.Material> = { kerb: m.dressed, sump: m.iron, bars: m.gutter };
+  for (const { role, geo } of gratePieces('trap')) rain(f.add(geo, stuff[role], x, foot, e.wall + out * PIPE.gully), 'gully');
 }
 
 /**
@@ -660,8 +730,16 @@ export const KIT: Kit = {
   pieces: [
     {
       name: 'shellAndRoof', about: 'The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes',
-      takes: 'frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters }',
+      takes: 'frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters, gap, pipes, ground }',
       sample: () => sampleHouse((f, m, b) => { shellAndRoof(f, b, m); }),
+    },
+    {
+      name: 'eavesGutter', about: 'A half-round iron gutter along a fascia on straps, with stop ends and an outlet for each downpipe', takes: 'frame, materials, { y, fascia, under, wall }, x0, x1, outlets',
+      sample: () => sampleHouse((f, m) => { eavesGutter(f, m, { y: 2.6, fascia: 0.45, under: 2.47, wall: 0 }, -1.5, 1.5, [1.2]); }),
+    },
+    {
+      name: 'downpipe', about: 'A downpipe from a gutter\'s outlet: a swan neck in to the wall, clips down it and a shoe over a gully', takes: 'frame, materials, { y, fascia, under, wall }, x, foot',
+      sample: () => sampleHouse((f, m) => { downpipe(f, m, { y: 2.6, fascia: 0.45, under: 2.47, wall: 0 }, 0, 0); }),
     },
     {
       name: 'gableGeometry', about: 'A gable end: a triangle standing on y = 0 facing along x, its uvs tiled', takes: 'width, rise, depth, tile, vOffset',
@@ -729,7 +807,7 @@ export const KIT: Kit = {
       name: 'crossGable', about: 'A gabled wing standing out of the front wall with its own pitched roof sunk into the main slope',
       takes: 'frame, materials, { x, w, projection, wallZ, wallHeight, ridge, roofMat, mainRidge, roofInfo }',
       sample: () => sampleHouse((f, m, b) => {
-        const roofInfo = shellAndRoof(f, b, m);
+        const roofInfo = shellAndRoof(f, b, m, { gap: [-1.83, 1.83] });
         crossGable(f, m, { x: 0, wallZ: b.halfZ, wallHeight: b.wallHeight, ridge: 6.4, roofMat: m.clay, mainRidge: b.ridge, roofInfo });
       }),
     },

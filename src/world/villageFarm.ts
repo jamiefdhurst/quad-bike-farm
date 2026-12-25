@@ -26,7 +26,9 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
   const { M } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.stone, roof: M.tin, ridgeCap: M.tin, iron: M.gutter }); // its downpipes in the gutters' metal
-  shellAndRoof(f, b, m, { eave: 0.45, solidWalls: false, gables: false });
+  // Its downpipes stand on the stone between the last slit and the corner's quoins, clear of the lean-to's roof.
+  const down = [1 - b.halfX, b.halfX - 1];
+  shellAndRoof(f, b, m, { eave: 0.45, solidWalls: false, gables: false, pipes: { front: down, back: down }, ground: yardTop === undefined ? () => 0 : () => yardTop - f.y0 });
   dressBarn(f, b, M, 0.7, yardTop === undefined ? 0 : yardTop - f.y0);
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   // The lean-to cart shed on the east end: a roof sloping down from the end wall on three posts, open to the yard, with a cart wheel leant against the wall.

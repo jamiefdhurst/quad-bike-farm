@@ -8,7 +8,7 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
-import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, flowerClump, flowerTub } from './villageKit.ts';
+import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -83,6 +83,14 @@ export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox
   return new Frame({ group, x: b.x, z: b.z, yaw: b.yaw, y0, fixedBox: ctx.fixedBox });
 }
 
+/** The height over building `f`'s floor of what lies round its walls at a local (x, z): the ground there, with paving `lift` m over it along the front. */
+export function underfoot(ctx: { heights: Pick<TerrainHeight, 'heightAt'> }, f: Frame, lift = 0): (x: number, z: number) => number {
+  return (x, z) => {
+    const p = f.world(x, z);
+    return ctx.heights.heightAt(p.x, p.z) - f.y0 + (z > 0 ? lift : 0);
+  };
+}
+
 /** A frame for a wall at the end of a building (sx = +1 east, -1 west): local +z points out from the wall, local x runs along it. */
 export function sideFrame(f: Frame, b: { halfX: number }, sx: number): Frame {
   const group = new THREE.Group();
@@ -124,7 +132,7 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   const roof = b.wall === 'stone' ? M.slate : M.clay;
   const m = mixed(M, { wall, roof, ridgeCap: roof });
   const plinthMat = b.wall === 'brick' ? M.brickDark : M.stone;
-  shellAndRoof(f, b, m, { plinthMat, solidWalls: !hollow });
+  shellAndRoof(f, b, m, { plinthMat, solidWalls: !hollow, ground: underfoot(ctx, f, hollow ? 0 : TERRACE_LIFT) });
   if (hollow) {
     // Four walls 0.3 m thick (a plinth course under each, sunk 0.4 m), the floor and a ceiling, round a hollow house.
     const wH = b.wallHeight;
@@ -260,7 +268,7 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
  * neck to the wall, the kitchen's window with its cill, a back door, and the render's weather streaked down from the drip and green at its foot.
  * Nothing here is solid: the extension keeps its one collider.
  */
-export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: VillageMaterials, back: number): void {
+export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: VillageMaterials, back: number, ground: (x: number, z: number) => number = () => 0): void {
   const outer = back - 3.0; // the back wall's outer face
   f.box(6.43, 0.65, 0.33, M.brick, 0, 0.125, back - 2.875, 1); // the plinth, sunk 0.2 m, its back run between the sides' so no faces share
   for (const sx of [-1, 1]) f.box(0.32, 0.65, 3.04, M.brick, sx * 3.375, 0.125, back - 1.52, 1);
@@ -268,17 +276,10 @@ export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: 
   for (const sx of [-1, 1]) f.box(0.025, 0.24, 3.4, M.fascia, sx * 3.7125, 3.23, back - 1.5, 0.6);
   f.box(7.5, 0.04, 0.06, M.lead, 0, 3.36, back - 3.215, 1); // the drip trim along its top
   for (const sx of [-1, 1]) f.box(0.06, 0.035, 3.39, M.lead, sx * 3.715, 3.3575, back - 1.505, 1);
-  const gutter = f.add(new THREE.CylinderGeometry(0.06, 0.06, 7.3, 10, 1, false, 0, Math.PI), M.gutter, 0, 3.12, back - 3.29);
-  gutter.rotation.z = -Math.PI / 2;
-  // The downpipe at the east corner: a swan neck from the gutter back to the wall, then down it on two brackets to a shoe over a gully.
-  const px = 3.2;
-  const neck = f.add(new THREE.CylinderGeometry(0.035, 0.035, 0.33, 8), M.gutter, px, 2.96, back - 3.185);
-  neck.rotation.x = -Math.atan2(0.21, 0.24);
-  f.add(new THREE.CylinderGeometry(0.035, 0.035, 2.75, 8), M.gutter, px, 1.46, outer - 0.08); // clear of the plinth's face below
-  for (const y of [0.8, 2.1]) f.box(0.1, 0.03, 0.09, M.gutter, px, y, outer - 0.045, 0.6);
-  const shoe = f.add(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8), M.gutter, px, 0.1, outer - 0.12);
-  shoe.rotation.x = 0.6;
-  f.box(0.3, 0.06, 0.3, M.iron, px, 0.01, outer - 0.2, 1); // the gully's grate
+  const eaves = { y: 3.18, fascia: back - 3.225, under: 3.11, wall: outer };
+  const px = 3.2; // the downpipe, at the east corner
+  eavesGutter(f, M, eaves, -3.65, 3.65, [px]);
+  downpipe(f, M, eaves, px, ground(px, outer - 0.25));
   windowAt(f, m, { x: -1.6, y: 1.65, w: 1.2, h: 0.9, wallZ: outer, face: -1 });
   // The kitchen's back door, not a front door (#1358's recheck): half glazed in a plain frame, a lever handle on a back plate and a steel kick
   // plate, a concrete step and a bulkhead light over it, and no knocker or letterbox, as a back door has none.
@@ -383,7 +384,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   const { M, S, random } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.renders['#ece5d0'], roof: M.slate, ridgeCap: M.slate });
-  const info = shellAndRoof(f, b, m, { plinthMat: M.brick, plinth: 0.85 });
+  const info = shellAndRoof(f, b, m, { plinthMat: M.brick, plinth: 0.85, ground: underfoot(ctx, f, TERRACE_LIFT) });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const front = b.halfZ;
   const back = -b.halfZ;
@@ -424,7 +425,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   f.box(7, 3.2, 0.25, M.renders['#ece5d0'], 0, 1.6 - 0.2, back - 2.875, 1.2);
   for (const sx of [-1, 1]) f.box(0.25, 3.2, 3, M.renders['#ece5d0'], sx * 3.375, 1.6 - 0.2, back - 1.5, 1.2);
   f.box(7.4, 0.2, 3.4, M.lead, 0, 3.25, back - 1.5, 1);
-  kitchenDressing(f, m, M, back);
+  kitchenDressing(f, m, M, back, underfoot(ctx, f));
   f.add(new THREE.CylinderGeometry(0.16, 0.16, 1.8, 10), M.lead, 1.8, 4.1, back - 1.5);
   f.add(new THREE.CylinderGeometry(0.21, 0.16, 0.12, 10), M.lead, 1.8, 5.0, back - 1.5);
   const parts = pubParts(b); // where the placement list has them (villagePlaces.ts, #1228)
@@ -574,7 +575,8 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   const { M, random } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.brick, roof: M.slate, ridgeCap: M.slate });
-  const info = shellAndRoof(f, b, m, { plinthMat: M.stone, solidWalls: false });
+  // Its front pipes stand out by the corners, either side of the name board.
+  const info = shellAndRoof(f, b, m, { plinthMat: M.stone, solidWalls: false, ground: underfoot(ctx, f, TERRACE_LIFT), pipes: { front: [0.1 - b.halfX, b.halfX - 0.1] } });
   void info;
   const { halfX, halfZ, wallHeight: wH } = b;
   const t = 0.3; // the walls' thickness
@@ -763,7 +765,8 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const { M, S, random } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.brick, roof: M.tin, ridgeCap: M.tin });
-  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2 });
+  // The front's west pipe comes down between the stack of tyres and the roller door.
+  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2, ground: underfoot(ctx, f, FORECOURT_LIFT), pipes: { front: [0.8 - b.halfX, b.halfX - 0.2] } });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const front = b.halfZ;
   // Two workshop bays, each a roller door in a steel frame with its shutter box over it, and an ordinary steel door at the end for staff.

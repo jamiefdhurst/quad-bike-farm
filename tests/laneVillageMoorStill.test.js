@@ -108,7 +108,8 @@ const BEFORE = {
   // (Jamie, 25 December 2026, "Yes"): re-recorded, and with the two at main's places the colliderHash is main's b0a780e1, so only their two moved.
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '56b68113' },
+  // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias, and merged each cottage to a mesh a material: drawn re-recorded, colliders and colliderHash exactly main's.
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '2923a6f5' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
@@ -118,7 +119,9 @@ const BEFORE = {
   // #2276 shared the pumps', drums' and pasties' materials, so fewer meshes are merged in another order: drawn re-recorded, colliders and colliderHash exactly
   // main's (Jamie's rule above), and every triangle, its material's look and its shadow main's (373,170 of them, sorted and hashed on both). Then the shop's
   // door jambs were made 1 cm thicker, as they lay in one plane with the bricks beside them.
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'e99f77e0' },
+  // #1512 did the same to every eave of the village's: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and every piece but the
+  // gutters, the pipes and the soffits where main had it.
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '2a342f52' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

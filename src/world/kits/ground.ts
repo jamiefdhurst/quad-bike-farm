@@ -8,6 +8,7 @@
 //   gratePieces(kind):
 //     road   a cast-iron grating of seven slotted bars in a concrete frame, 0.6 by 0.4 m, flush with a road's edge (Back Lane's drains)
 //     gully  a kerbed square frame flush with the concrete, a dark sump and six slots across it, 0.64 m square (the yard's gully)
+//     trap   a downpipe's gully (#1512): a stone kerb 0.34 m square round a dark sump, four bars over it, few enough triangles for one at every pipe
 //   buildDrainGrate()   the road grate as a group, in its own materials
 //   cattleGridPieces(size, random) (#1480): a cattle grid over its pit, the kerbs and sills its walls, bars kerb to kerb on bearers, silt and leaves
 //                       on its floor (the drive's grid; the Moor's, #1760)
@@ -31,7 +32,7 @@ import { materialBall, rolePieces, sampleRandom, texturePanel, type Kit } from '
 export interface GratePiece { role: string; geo: THREE.BufferGeometry }
 
 export const STAIN_KINDS = ['pool', 'blot'];
-export const GRATE_KINDS = ['road', 'gully'];
+export const GRATE_KINDS = ['road', 'gully', 'trap'];
 
 /** A dark oil stain with a ragged edge: a soft pool with a few drips running off it, on a transparent ground. */
 function pool(random: Random): THREE.CanvasTexture {
@@ -313,10 +314,19 @@ function gullyGrate(): GratePiece[] {
   return out;
 }
 
+/** A downpipe's gully: its kerb runs into the ground, so it stands on a slope, with the bars let in at its top over the dark sump, flat strips as nobody sees their undersides. */
+function trapGrate(): GratePiece[] {
+  const out = [at('sump', new THREE.PlaneGeometry(0.26, 0.26).rotateX(-Math.PI / 2), 0, 0.041, 0)];
+  for (const s of [-1, 1]) out.push(at('kerb', worldBox(0.34, 0.2, 0.05, 1), 0, -0.05, s * 0.145), at('kerb', worldBox(0.05, 0.2, 0.24, 1), s * 0.145, -0.05, 0));
+  for (let i = 0; i < 4; i++) out.push(at('bars', new THREE.PlaneGeometry(0.024, 0.238).rotateX(-Math.PI / 2), -0.09 + i * 0.06, 0.048, 0));
+  return out;
+}
+
 /** A drain grate of `kind` (GRATE_KINDS) as pieces. */
 export function gratePieces(kind: string): GratePiece[] {
   if (kind === 'road') return roadGrate();
   if (kind === 'gully') return gullyGrate();
+  if (kind === 'trap') return trapGrate();
   throw new Error(`no grate of kind "${kind}": the kinds are ${GRATE_KINDS.join(', ')}`);
 }
 
@@ -453,7 +463,7 @@ export const KIT: Kit = {
     },
     { name: 'slurrySpillTexture', about: 'Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out', takes: 'random', sample: () => texturePanel(slurrySpillTexture(sampleRandom()), 1.7, 2.1) },
     {
-      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
+      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
       sample: (kind = 'road') => rolePieces(gratePieces(kind)),
     },
     {
