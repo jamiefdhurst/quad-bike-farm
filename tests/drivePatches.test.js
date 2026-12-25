@@ -115,3 +115,18 @@ describe('the tarmac laid over the drive and her track (#1471)', () => {
     for (const m of holes) expect(m.shade).toEqual([1, 1, 1]);
   });
 });
+
+describe('the marks laid in the layer\'s strips (#1471)', () => {
+  it('cuts a mark\'s triangle into pieces no wider than 0.3 m, facing up, that cover the same ground', async () => {
+    const { cutUp } = await import('../src/world/groundDetail.ts');
+    const area = ([ax, az, bx, bz, cx, cz]) => ((bz - az) * (cx - ax) - (bx - ax) * (cz - az)) / 2;
+    const tri = [0, 0, 0, 2.1, 1.3, 0.4]; // wound face down, as the fill's fan may be given
+    const pieces = cutUp(tri);
+    expect(pieces.length).toBeGreaterThan(1);
+    for (const p of pieces) {
+      expect(area(p)).toBeGreaterThan(0);
+      for (let k = 0; k < 6; k += 2) expect(Math.hypot(p[k] - p[(k + 2) % 6], p[k + 1] - p[(k + 3) % 6])).toBeLessThanOrEqual(0.3 + 1e-9);
+    }
+    expect(pieces.reduce((t, p) => t + area(p), 0)).toBeCloseTo(Math.abs(area(tri)), 9);
+  });
+});

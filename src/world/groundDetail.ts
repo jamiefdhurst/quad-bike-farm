@@ -20,7 +20,10 @@ export interface DetailMark { tris: number[]; shade: [number, number, number]; t
 /** How far the strip stands over the ground it follows: enough to stay over the drawn ground's own triangles, too little to see. */
 const LIFT = 0.04;
 /** How far a mark stands over the strip's own height, so it is never under the ground where the strip spans a dip. */
-const MARK_LIFT = 0.004;
+const MARK_LIFT = 0.012;
+/** A mark's longest edge (m): a longer one is cut into pieces, each laid at the ground's height, so the strip under its middle does not rise through
+ *  it where the road is crowned or the ground bulges. A repair's fill, a fan of 1 to 2 m triangles, was hidden under the strip but for its seam (#1471). */
+const MARK_STEP = 0.3;
 /** Metres of road a strip mesh covers, so what is behind you is not drawn. */
 const CHUNK = 40;
 /** The longest step along a strip, so it follows the ground between the road's samples. */
@@ -116,11 +119,7 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
       if ((start > 0 && m.s < from) || m.s >= to) continue;
       const fade = fadeAt(m.s, (COLS - 1) / 2);
       if (fade <= 0) continue;
-      for (let k = 0; k + 5 < m.tris.length; k += 6) {
-        // Wound to face up, as the strip's own triangles are, whichever way the mark's points were given.
-        const [ax, az, bx, bz, cx, cz] = m.tris.slice(k, k + 6);
-        const up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0;
-        const tri = up ? [ax, az, bx, bz, cx, cz] : [ax, az, cx, cz, bx, bz];
+      for (let k = 0; k + 5 < m.tris.length; k += 6) for (const tri of cutUp(m.tris.slice(k, k + 6))) {
         for (let v = 0; v < 6; v += 2) {
           idx.push(pos.length / 3);
           pos.push(tri[v], heights.heightAt(tri[v], tri[v + 1]) + LIFT + MARK_LIFT, tri[v + 1]);
@@ -144,6 +143,27 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
     start = end;
   }
   return meshes;
+}
+
+/**
+ * A mark's triangle [ax, az, bx, bz, cx, cz] cut into n * n equal pieces, none with an edge over `MARK_STEP`, each wound to face up as the strip's
+ * own triangles are, whichever way the mark's points were given.
+ */
+export function cutUp(t: number[]): number[][] {
+  const [ax, az, bx, bz, cx, cz] = t;
+  const up = (bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0;
+  const [p, q, r]: Array<[number, number]> = up ? [[ax, az], [bx, bz], [cx, cz]] : [[ax, az], [cx, cz], [bx, bz]];
+  const n = Math.max(1, Math.ceil(Math.max(Math.hypot(q[0] - p[0], q[1] - p[1]), Math.hypot(r[0] - q[0], r[1] - q[1]), Math.hypot(p[0] - r[0], p[1] - r[1])) / MARK_STEP));
+  /** The point i steps towards q and j towards r from p. */
+  const at = (i: number, j: number): [number, number] => [p[0] + ((q[0] - p[0]) * i + (r[0] - p[0]) * j) / n, p[1] + ((q[1] - p[1]) * i + (r[1] - p[1]) * j) / n];
+  const out: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; i + j < n; j++) {
+      out.push([...at(i, j), ...at(i + 1, j), ...at(i, j + 1)]);
+      if (i + j < n - 1) out.push([...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j + 1)]);
+    }
+  }
+  return out;
 }
 
 /** Gives a mesh its bounds on the ground in `userData.tile`, as a tile of instances has them, for the draw distance to measure from. */
