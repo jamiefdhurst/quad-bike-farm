@@ -124,4 +124,26 @@ describe('the still street drawn a call a material (#2276)', () => {
     expect(flag.matrixWorld.elements[12]).toBeCloseTo(5);
     expect(worked).not.toHaveBeenCalled();
   });
+
+  it('is merged again behind the next card after a switch in play, and works out what is put in it once', () => {
+    const w = settled(build());
+    const village = stills(w.scene).find((o) => o.name === 'village');
+    const before = drawn(village).length;
+    w.far.update({ x: 0, y: 0, z: 0 }, 1, true); // play begins
+    w.far.update({ x: 0, y: 0, z: 0 }, 1, true);
+    for (const mergeStill of [0, 1]) {
+      w.far.params = { ...w.far.params, mergeStill };
+      w.far.mergeStill({ x: 0, y: 0, z: 0 });
+    }
+    expect(w.far.settled).toBe(false); // nothing is made in play
+    expect(drawn(village).length).toBeGreaterThan(before * 2);
+    settled(w);
+    expect(w.far.settled).toBe(true);
+    expect(drawn(village).length).toBe(before);
+    const late = new THREE.Group();
+    late.position.x = 7;
+    village.add(late);
+    w.scene.updateMatrixWorld();
+    expect(late.matrixWorld.elements[12]).toBeCloseTo(7);
+  });
 });

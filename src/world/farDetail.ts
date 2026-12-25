@@ -146,7 +146,7 @@ export function skipMatricesWhileHidden(o: THREE.Object3D): void {
 
 const held = new WeakSet<THREE.Object3D>(); // the still places `holdMatrices` has done
 /**
- * A place that never moves keeps the matrices it has: the village's 3,000 objects, the originals of its merged pieces most of them, were each composed again
+ * A place that never moves keeps the matrices it has: the village's 1,700 objects, the originals of its merged pieces most of them, were each composed again
  * every frame it was drawn (#2276). What is `apart` in it is still worked out, and so is all of it once if something is put in it or taken out. Three
  * passes `force` down every frame, as working out the scene's own matrix marks it changed, so it says nothing here.
  */
@@ -275,7 +275,7 @@ export class FarDetail {
       else if (BARN_PROP_NAMES.includes(o.name)) this.within(o, position, this.params.barnPropsDistance);
       else if (SET_PIECE_NAMES.includes(o.name) && o.userData.farVersion) {
         this.swap(o, position, fresh);
-        if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399)
+        if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399): what a place merged for good has already drawn whole is not (#2276)
       }
       else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance, fresh);
       else this.findSmall(o);
@@ -386,6 +386,11 @@ export class FarDetail {
   settleStill(deadline: number): boolean {
     for (const o of this.scene.children) {
       if (o.userData.still !== true) continue;
+      for (const p of this.specks.get(o)?.parts ?? []) {
+        if (!p.off) continue; // too small to see from here is no reason to leave it out of the merge for good
+        p.mesh.layers.set(0);
+        p.off = false;
+      }
       for (const v of this.vehiclesIn(o)) {
         v.updateWorldMatrix(true, true);
         const e = v.matrixWorld.elements;
