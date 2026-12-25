@@ -778,16 +778,18 @@ function storeLadder(P: Piece, steel: THREE.Material, lx: number, lz: number, wa
   const R = Math.hypot(half, middle);
   const end = Math.PI - Math.asin(half / R);
   const levels = [2.35, 3.05, 3.75, h + 0.75];
+  const tabs: THREE.BufferGeometry[] = [];
   const hoopBolts: number[][] = [];
   const facing: number[][] = [];
   for (const y of levels) {
     P.add(sweptRing([[R, -0.025], [R, 0.025], [R - 0.006, 0.025], [R - 0.006, -0.025], [R, -0.025]], 20, 4, [0, 0.12], -end, end), steel, lx, y, lz + middle).name = 'ladderHoop';
     for (const e of [-1, 1]) {
-      hoopBolts.push([e * (half + 0.023), y, 0]); // through its stile, which the hoop's end is let into
+      tabs.push(boxAt(0.006, 0.044, 0.044, e * (half + 0.024), y, 0)); // the hoop's end, turned flat against the stile's side and bolted through it
+      hoopBolts.push([e * (half + 0.026), y, 0]);
       facing.push([e, 0, 0]);
     }
   }
-  P.add(boltGeos(hoopBolts, facing, 0.018), steel, lx, 0, lz).name = 'ladderHoopBolts';
+  P.add(joined([...tabs, boltGeos(hoopBolts, facing, 0.018)]), steel, lx, 0, lz).name = 'ladderHoopBolts';
   const top = levels[levels.length - 1];
   const straps = [-2, -1, 0, 1, 2].map((a) => new THREE.BoxGeometry(0.04, top - levels[0] + 0.024, 0.005).translate(0, (top + levels[0]) / 2, R - 0.0075).rotateY(a)); // inside the hoops, let into them a millimetre
   P.add(joined(straps), steel, lx, 0, lz + middle).name = 'ladderStraps';
