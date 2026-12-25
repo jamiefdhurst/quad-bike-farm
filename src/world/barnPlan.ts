@@ -75,8 +75,8 @@ function barnPlan() {
     // (barnWide.ts `barnColumns`), so each thing keeps to the wall between two of them (#1491, `tests/barnWalls.test.js`).
     jobsBoard: at('barn', { x: -INNER_X + 0.06, z: -2, y: 1.75 }),
     recordsBoard: at('barn', { x: -INNER_X + 0.06, z: 2, y: 1.75 }),
-    calendar: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 1.75 }), // on past the jobs
-    trophyShelf: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 0.85 }), // the rosettes, hung over it and under the calendar
+    calendar: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 1.825 }), // on past the jobs, its top level with theirs
+    trophyShelf: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 0.88 }), // the rosettes, hung over it and under the calendar
     photoBoard: at('barn', { x: -INNER_X + 0.06, z: -7.6, y: 1.6 }), // past the calendar by the desk, where the old bike under its sheet doesn't hide it from the doors
     classifieds: at('barn', { x: -INNER_X + 0.06, z: 4.3, y: 1.7 }),
     roadSheet: at('barn', { x: -INNER_X + 0.03, z: 5.5, y: 1.5 }), // the rolling road's results, on the wall past the small ads

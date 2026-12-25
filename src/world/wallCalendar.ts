@@ -191,7 +191,7 @@ export class WallCalendar {
     nail.rotation.z = Math.PI / 2;
     nail.position.set(0.012, CAL_H / 2 - 0.02, 0);
     group.add(nail);
-    // Level with the boards' middle; the boards' backing is 1 cm off the plaster, this is the same.
+    // Its top is level with the chalkboards'; their backing is 1 cm off the plaster, this is the same.
     const at = barnLocal(game.world.layout).calendar;
     placeInBarn(game.world.layout, group, at.x, floorY + at.y, at.z);
     game.scene.add(group);
