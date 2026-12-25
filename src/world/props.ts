@@ -13,7 +13,7 @@ import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
 import { buildYardGates, buildYardFurniture, buildStackyardKit, restingHeight } from './yardKit.ts';
 import { gatePosts, gapAt, yardTieBack, YARD_POST, YARD_GATE_HALF } from './yardPlaces.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { silveredTimberMaterial } from './kits/timber.ts';
+import { silveredTimberMaterial, plank } from './kits/timber.ts';
 import { buildYardLights } from './yardLights.ts';
 import { buildWeatherVane } from './weatherVane.ts';
 import { buildJumpRamp } from './jumpRamp.ts';
@@ -34,7 +34,7 @@ import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
-import { layHedge, endGaps } from './hedgeLay.ts';
+import { layHedge, endGaps, postBoards, postLeaves, bypassPostFace, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -185,6 +185,7 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
   const { hedgeThickness: T } = layout;
   const hedgeModel = model(models, 'hedge').scene;
   const hedgeSize = modelBounds(hedgeModel).getSize(new THREE.Vector3());
+  const hedgeTop = modelBounds(hedgeModel).max.y; // its leaves' top above its origin
   const blockReach = leafReach(hedgeModel, hedgeSize); // how far its leaves reach, so none hangs past the solid part (hedgeSolid.js, #829)
   const hedgeMatrices: THREE.Matrix4[] = [];
   const farPieces: FarPiece[] = []; // the far version's strips (hedgeFar.ts), one for each block, from the same numbers
@@ -225,6 +226,13 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
       });
     });
     for (const k of lay.colliders) fixedBox(k.x, k.y, k.z, k.hx, k.hy, k.hz, k.turn);
+  }
+  // The hedge's leaves carried over the cattle grid field gate's boards to its far post's top (#1476): one more block in the same draw.
+  const post = layout.road ? bypassPostFace(layout.road, heights.heightAt) : null;
+  if (post) {
+    const v = postLeaves(post.face, post.into, blockReach, T);
+    const base = heights.heightAt(v.x, v.z) - 0.2; // sunk as the hedge's blocks are
+    hedgeMatrices.push(matrixAt(v.x, base, v.z, v.spin, v.width / hedgeSize.x, (post.ground + v.top - base) / hedgeTop, v.deep / hedgeSize.z));
   }
   // Hedges don't cast shadows: there are hundreds of instances and the shadow pass would double their cost.
   swayMaterials(hedgeModel, 'hedge', layout.hedgeHeight);
@@ -363,6 +371,17 @@ function coatHook(leaf: THREE.Object3D, x: number, top: number): THREE.Object3D 
 function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefined {
   const b = layout.road?.bypass;
   if (!b) return;
+  const post = layout.road ? bypassPostFace(layout.road, c.heights.heightAt) : null;
+  const boards = post ? postBoards(post.face, post.into) : [];
+  const first = boards[0];
+  if (post && first) {
+    // All one size, so one plank with its grain to scale (kits/timber.ts), instanced unscaled.
+    const mesh = new THREE.InstancedMesh(plank(BOARD_THICK, first.tall, first.run), silveredTimberMaterial('post'), boards.length);
+    boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, post.ground + p.y, p.z, 0, 1)));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    c.scene.add(mesh);
+  }
   return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass });
 }
 
