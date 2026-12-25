@@ -1,4 +1,4 @@
-// Painted canvases for a dairy yard (dairyKit.ts, #569): brushed stainless, the slurry store's crust, a roller shutter, a warning board and a
+// Painted canvases for a dairy yard (dairyKit.ts, #569): brushed stainless, the slurry store's crust, a roller shutter and a
 // lettered label (its galvanised steel, scraped concrete and the slurry store's panels are kinds in kits/metal.ts and kits/concrete.ts). Nothing is loaded: each is
 // drawn once at build time from the props' seeded random, one tile being the size its comment gives so worldBox can lay it over any shape. Lettering
 // is made up and sits on flat faces.
@@ -36,7 +36,12 @@ export function slurryCrustTexture(random: () => number): Texture {
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 150; i++) {
       ctx.fillStyle = `rgba(${random() < 0.5 ? '90,70,40' : '30,22,12'},${0.2 + random() * 0.3})`;
-      ctx.fillRect(random() * w, random() * h, 6 + random() * 30, 4 + random() * 18);
+      const [x, y, rx, ry] = [random() * w, random() * h, 3 + random() * 15, 2 + random() * 9];
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { // carried on over the tile's edges, so no seam shows where two meet
+        ctx.beginPath();
+        ctx.ellipse(x + rx + dx, y + ry + dy, rx, ry, i, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     for (let i = 0; i < 160; i++) {
       ctx.strokeStyle = `rgba(170,140,75,${0.25 + random() * 0.35})`;
@@ -128,7 +133,7 @@ export function fanDripTexture(random: () => number): Texture {
   });
 }
 
-/** A board of `lines` of lettering on `ground` with a black border, the lines' sizes `sizes` px, for the warning board and the collection point's. Tile is the board. */
+/** A board of `lines` of lettering on `ground` with a black border, the lines' sizes `sizes` px, for the collection point's and the teat dip's. Tile is the board. */
 export function lettered(lines: string[], { ground = '#f2c40f', ink = '#161412', sizes = [], w = 256, h = 192 }: {
   ground?: string, ink?: string, sizes?: number[], w?: number, h?: number,
 } = {}): Texture {

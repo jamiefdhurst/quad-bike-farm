@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-58 kit modules, 274 pieces.
+59 kit modules, 275 pieces.
 
 ## Kits by thing
 
@@ -66,6 +66,14 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 2 |
+
+### Safety signs
+
+`src/world/kits/safetySigns.ts`: Danger boards, drawn with their lettering inside them, by kind.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `dangerSignTexture` | A danger sign's face: a black on yellow board with a galvanised strip for its back, or a warning triangle over a lettered panel | random, kind, heading, lines | board, triangle |  | 1 | 2 | 1 | 2 |
 
 ### Animal parts
 
@@ -281,6 +289,15 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 20 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 14 |
 
+### Fixings
+
+`src/world/kits/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 1 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 18 |
+
 ## Buildings
 
 ### Buildings
@@ -306,7 +323,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 40 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 41 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 45 |
 
@@ -373,7 +390,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 485 | 7,858 | 25 | 1 |
 | `buildCollectingYard` | The collecting yard south of the parlour: a scraped slab with a kerb, galvanised rails, a muck channel, a backing gate and a hosepipe on a reel | { minX, maxX, maxZ, gap }, { outer: { maxZ } } of the parlour, ground y0, materials, { fixedBox } |  |  | 120 | 3,060 | 5 | 1 |
 | `buildTankRoom` | The bulk milk tank's block room with a lean-to roof, the stainless tank through its door and the tanker's pipe stub; its door faces south | { x, z, halfX, halfZ, wallHeight }, { x, halfX } of the parlour, ground y0, materials, { fixedBox } |  |  | 47 | 1,876 | 10 | 1 |
-| `buildSlurryStore` | The slurry store: a round tank of precast panels with a lipped top, a steel ladder and hoop, a danger board and the dark crust inside | { x, z, r, height }, ground y0, materials, { fixedBox } |  |  | 54 | 4,268 | 6 | 1 |
+| `buildSlurryStore` | The slurry store: a round tank of precast panels under a ring beam, a hooped steel ladder, a danger sign on its wall, a valved loading pipe and the dark crust inside | { x, z, r, height }, ground y0, materials, { fixedBox } |  |  | 35 | 6,416 | 6 | 1 |
 
 ### The orchard
 
@@ -522,15 +539,6 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 3,302 | 2 | 4 |
 | `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 940 | 2 | 8 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
-
-### Fixings
-
-`src/vehicle/detail/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for the vehicles' flanges and panels.
-
-| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
-| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 1 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 17 |
 
 ### Lamps
 

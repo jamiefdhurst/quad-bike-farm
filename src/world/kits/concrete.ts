@@ -6,7 +6,7 @@
 //   poured    pale poured concrete with pits, a hairline crack and damp at the foot (the village, the lane, the bridges, the Moor)
 //   precast   weathered precast with air holes, damp streaks, algae at the foot and a shutter seam (the yard's kit, the entrance, the bays, the fuel tank)
 //   scraped   scraped and hosed every day, the blade's ridges and long damp streaks (the dairy)
-//   panel     a slurry store's precast panels with joints, bolts, a stain from the top and green at the foot (the dairy)
+//   panel     twelve of a slurry store's precast wall panels in one texture, no two alike: grooves, joints, weeps, a spill and green at the foot (the dairy)
 //   hardstanding  an old slab gone grey-green, cracked and mossed, a broken corner (`wear` its weathering stream; the Old Pit's container)
 //   bays      the farmstead yard's slab close to (#1404): 12 m of it at 85 px a metre, grey about the middle, laid over the ground by its shader as
 //             light and shade: four 6 m bays brushed across, tarred expansion joints at its edges, a saw-cut across the middle, hairline cracks, pop-outs
@@ -164,33 +164,127 @@ function scraped(random: () => number): Texture {
   });
 }
 
-/** A slurry store's wall of precast panels: 2.4 m wide, joints and two rows of bolts, a dark stain down from the top and green at the foot. One tile is 2.4 m across by 3.6 m. */
-function panel(random: () => number): Texture {
-  return canvasTexture(256, 384, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#9b9890';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,250' : '50,48,40'},${0.03 + random() * 0.06})`;
-      ctx.fillRect(random() * w, random() * h, 3 + random() * 30, 1 + random() * 8);
-    }
-    for (let i = 0; i < 16; i++) {
-      const x = random() * w;
-      const g = ctx.createLinearGradient(0, 0, 0, h * (0.3 + random() * 0.5));
-      g.addColorStop(0, 'rgba(58,46,30,0.42)');
-      g.addColorStop(1, 'rgba(58,46,30,0)');
+/** How the `panel` kind lays its panels out: `cols` by `rows` cells, each one whole panel, `u` across it and `v` up it. */
+export const PANEL_CELLS: { cols: number; rows: number } = { cols: 4, rows: 3 };
+const CELL = { w: 320, h: 480 }; // px a panel: 136 a metre on a panel 2.36 m wide
+
+/** One precast panel painted into a cell `w` by `h` at the origin, everything about it from `random`: how dark it cast, its weeps, joints, spill and foot. */
+function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number): void {
+  const rnd = (a: number, b: number): number => a + random() * (b - a);
+  /** A run down the face from (x, y), `len` long: a wide faint wash closing to a thin darker line in it, all dying away downwards. */
+  const run = (x: number, y: number, len: number, wide: number, colour: string, alpha: number): void => {
+    let along = x;
+    for (const [k, a] of [[1, alpha * 0.16], [0.8, alpha * 0.2], [0.6, alpha * 0.26], [0.4, alpha * 0.36], [0.18, alpha * 0.8]] satisfies [number, number][]) {
+      const g = ctx.createLinearGradient(0, y, 0, y + len * (0.6 + 0.4 * k));
+      g.addColorStop(0, `rgba(${colour},0)`);
+      g.addColorStop(0.05, `rgba(${colour},${a})`);
+      g.addColorStop(0.45, `rgba(${colour},${a * 0.55})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
       ctx.fillStyle = g;
-      ctx.fillRect(x, 0, 2 + random() * 9, h);
+      ctx.fillRect(along - (wide * k) / 2, y, wide * k, len);
+      along += rnd(-0.06, 0.06) * wide;
     }
-    const foot = ctx.createLinearGradient(0, h * 0.78, 0, h);
-    foot.addColorStop(0, 'rgba(70,92,48,0)');
-    foot.addColorStop(1, 'rgba(70,92,48,0.5)');
-    ctx.fillStyle = foot;
-    ctx.fillRect(0, h * 0.78, w, h * 0.22);
-    ctx.fillStyle = 'rgba(30,28,24,0.7)';
-    ctx.fillRect(0, 0, 4, h);
-    ctx.fillRect(w - 2, 0, 2, h);
-    ctx.fillStyle = 'rgba(40,38,34,0.6)';
-    for (const y of [h * 0.18, h * 0.82]) for (let x = 24; x < w; x += 52) ctx.fillRect(x, y, 5, 5);
+  };
+  const tone = rnd(-13, 11); // each cast from its own batch
+  const warm = rnd(-3, 5);
+  ctx.fillStyle = rgb(Math.round(160 + tone + warm), Math.round(158 + tone), Math.round(149 + tone - warm));
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) { // the cloudy patches of a face cast flat, pale and dark
+    const x = random() * w;
+    const y = random() * h;
+    const r = rnd(28, 120);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    const c = random() < 0.5 ? '214,211,200' : '92,90,80';
+    g.addColorStop(0, `rgba(${c},${rnd(0.05, 0.17)})`);
+    g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  grain(ctx, w, h, random, 1700, 0.055);
+  for (let i = 0; i < 70; i++) { // air holes
+    ctx.fillStyle = `rgba(48,46,40,${rnd(0.25, 0.6)})`;
+    const s = rnd(1, 2.6);
+    ctx.fillRect(random() * w, random() * h, s, s);
+  }
+  // The mould's level grooves, at the same heights on every panel so they run on round the store: a dark line with its lower lip catching the light.
+  for (const v of [0.2, 0.42, 0.63, 0.83]) {
+    const y = Math.round(h * v);
+    ctx.fillStyle = `rgba(44,42,36,${rnd(0.5, 0.75)})`;
+    ctx.fillRect(0, y, w, 4);
+    ctx.fillStyle = `rgba(226,224,214,${rnd(0.2, 0.42)})`;
+    ctx.fillRect(0, y + 4, w, 2);
+    const weeps = Math.floor(rnd(0, 4.5));
+    for (let k = 0; k < weeps; k++) run(random() * w, y + 3, rnd(24, 120), rnd(4, 15), random() < 0.72 ? '72,62,44' : '222,220,210', rnd(0.12, 0.34));
+  }
+  const cast = Math.floor(rnd(1, 4)); // hairline cracks, a panel or two with none to speak of
+  for (let i = 0; i < cast; i++) {
+    let x = random() * w;
+    let y = random() * h;
+    ctx.strokeStyle = `rgba(56,52,44,${rnd(0.2, 0.45)})`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let k = 0; k < 7; k++) {
+      x += rnd(-9, 9);
+      y += rnd(5, 20);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // Slurry gone over the top: a bad one on one panel in three or so, a few thin runs on the rest.
+  const bad = random() < 0.34;
+  const from = rnd(0.1, 0.9) * w;
+  const runs = Math.floor(bad ? rnd(14, 26) : rnd(3, 8));
+  for (let i = 0; i < runs; i++) {
+    const x = bad ? from + (random() + random() - 1) * w * 0.34 : random() * w;
+    run(x, -4, bad ? rnd(0.2, 0.85) * h : rnd(0.08, 0.4) * h, rnd(5, bad ? 26 : 14), '62,48,29', bad ? rnd(0.2, 0.42) : rnd(0.1, 0.28));
+  }
+  // The upright joints, half on each panel: mortar, lighter or darker than the panel, thick and thin, with damp or lime coming out of it.
+  for (const side of [0, 1]) {
+    const pale = random() < 0.5;
+    let t = rnd(6, 10);
+    const tones = [rnd(0.6, 0.85), rnd(0.6, 0.85)];
+    for (let y = 0; y < h; y += 2) {
+      t = Math.min(11, Math.max(5, t + rnd(-0.5, 0.5))); // its edge wanders as it was trowelled
+      ctx.fillStyle = `rgba(${pale ? '188,185,174' : '104,101,92'},${tones[Math.floor(y / 90) % 2]})`;
+      ctx.fillRect(side ? w - t : 0, y, t, 2);
+    }
+    const leaks = Math.floor(rnd(0, 5));
+    for (let k = 0; k < leaks; k++) run(side ? w - rnd(2, 14) : rnd(2, 14), random() * h * 0.7, rnd(40, 190), rnd(8, 24), pale ? '224,222,212' : '60,54,38', rnd(0.18, 0.4));
+  }
+  // The foot: damp soaking up and green on it, higher in some places than others and on some panels than others.
+  const damp = rnd(0.6, 1.5);
+  let height = rnd(0.1, 0.2);
+  for (let x = 0; x < w; x += 2) {
+    height = Math.min(0.25, Math.max(0.05, height + rnd(-0.009, 0.009)));
+    const up = damp * h * (height + 0.04 * Math.sin(x * 0.021 + tone) + 0.012 * random());
+    const g = ctx.createLinearGradient(0, h, 0, h - up);
+    const c = Math.sin(x * 0.013 + tone * 2) > -0.4 ? '74,88,48' : '66,62,48';
+    g.addColorStop(0, `rgba(${c},0.8)`);
+    g.addColorStop(0.5, `rgba(${c},0.42)`);
+    g.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(x, h - up, 2, up);
+  }
+}
+
+/**
+ * A slurry store's precast wall panels (#1489), twelve of them in one texture (`PANEL_CELLS`), so a ring of panels takes one material and no two that
+ * meet are alike. Each cell is one whole panel, 2.4 m across by 3.6 m, its upright joints at its edges and the mould's grooves at the same heights on all.
+ */
+function panel(random: () => number): Texture {
+  return canvasTexture(CELL.w * PANEL_CELLS.cols, CELL.h * PANEL_CELLS.rows, (ctx: CanvasRenderingContext2D) => {
+    for (let row = 0; row < PANEL_CELLS.rows; row++) {
+      for (let col = 0; col < PANEL_CELLS.cols; col++) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(col * CELL.w, row * CELL.h, CELL.w, CELL.h);
+        ctx.clip();
+        ctx.translate(col * CELL.w, row * CELL.h);
+        paintPanel(ctx, CELL.w, CELL.h, random);
+        ctx.restore();
+      }
+    }
   });
 }
 

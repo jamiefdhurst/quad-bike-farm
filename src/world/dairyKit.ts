@@ -1,20 +1,23 @@
 // A small British dairy farm's yard, built from boxes and tubes (#569): the milking parlour with its row of high windows, extractor fan, roller shutter and
 // pressure washer; the collecting yard in front of it with its galvanised rails, backing gate, scraped concrete, muck channel and hosepipe; the bulk milk
-// tank's room with the stainless tank seen through its door and the pipe stub for the tanker's hose; and the slurry store with its ladder and warning board.
+// tank's room with the stainless tank seen through its door and the pipe stub for the tanker's hose; and the slurry store with its hooped ladder, its danger sign and its loading pipe.
 // Every builder takes the piece's shape (neighbourFarm.js), the ground height `y0` of her levelled yard and the shared materials (`dairyMaterials`), and
 // returns a group of meshes placed in game metres, for the yard to merge by material with the house and the barn (neighbourFarmProps.ts `mergeStatic`);
 // `fixedBox(x, y, z, hx, hy, hz, yaw)` makes each collider.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { streamFor } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import { galvanisedTexture } from './kits/metal.ts';
-import { concreteTexture } from './kits/concrete.ts';
+import { concreteTexture, PANEL_CELLS } from './kits/concrete.ts';
+import { boltCircle, boltsMesh } from './kits/fixings.ts';
+import { dangerSignTexture } from './kits/safetySigns.ts';
 import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { FixedBox } from './buildContext.ts';
 
@@ -34,6 +37,12 @@ export interface Piece {
   sheet(w: number, d: number, mat: THREE.Material, x: number, y: number, z: number, tileU?: number, tileV?: number): THREE.Mesh;
   tube(r: number, len: number, mat: THREE.Material, x: number, y: number, z: number, axis?: string, r2?: number, seg?: number): THREE.Mesh;
   between(a: number[], b: number[], r: number, mat: THREE.Material, seg?: number): THREE.Mesh;
+}
+
+/** The slurry store's panels (#1489), from a stream of their own: the 768 numbers the one repeated panel took are still taken, so what is dealt after it is what it was. */
+function storePanels(random: () => number): THREE.Texture {
+  skipDraws(random, 768);
+  return concreteTexture(streamFor('slurry panels'), 'panel');
 }
 
 /** The materials every piece shares, so the yard merges them to one mesh each. `concrete` is the yard's own slab, for the slab under the tank room. */
@@ -64,9 +73,9 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     muck: std({ color: 0x2b2216, roughness: 0.35 }),
     timber: std({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 }),
     shutter: std({ map: rollerShutterTexture(random), metalness: 0.4, roughness: 0.5 }),
-    slurryWall: std({ map: concreteTexture(random, 'panel'), roughness: 0.95, side: THREE.DoubleSide }),
+    slurryWall: std({ map: storePanels(random), roughness: 0.95, side: THREE.DoubleSide }),
     slurryCrust: std({ map: slurryCrustTexture(random), roughness: 0.6 }),
-    danger: std({ map: lettered(['DANGER', 'SLURRY', 'Gas. Deep. Keep out'], { sizes: [46, 40, 17] }), roughness: 0.6 }),
+    danger: std({ map: dangerSignTexture(streamFor('slurry sign'), 'triangle', 'DANGER: SLURRY', ['Risk of drowning', 'and toxic gas', 'KEEP OUT']), roughness: 0.55 }),
     collect: std({ map: lettered(['MILK', 'COLLECTION', 'POINT'], { ground: '#e9e6dc', sizes: [36, 30, 30], w: 256, h: 160 }), roughness: 0.6 }),
     label: std({ map: lettered(['TEAT', 'DIP'], { ground: '#f4f2ea', ink: '#1d4f8c', sizes: [30, 30], w: 128, h: 96 }), roughness: 0.6 }),
     // The parlour's (#1482), their textures from streams of their own so the draws above are what they were.
@@ -620,41 +629,249 @@ export function buildTankRoom(r: Omit<DairyBuilding, 'ridge'>, parlour: Pick<Dai
   return P.group;
 }
 
+/** One wall panel of the slurry store: which of the texture's panels it is (concrete.ts `PANEL_CELLS`), and whether it is that one seen the other way round. */
+export interface StorePanel { cell: number; flip: boolean }
+
+/** Deals `n` panels round the store: each of the texture's twelve once, then each once more the other way round, so all of a ring of 24 differ and no two that meet are the same. Pure. */
+export function slurryPanels(n: number, random: () => number): StorePanel[] {
+  const order = Array.from({ length: PANEL_CELLS.cols * PANEL_CELLS.rows }, (_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [order[i], order[j]] = [order[j] ?? 0, order[i] ?? 0];
+  }
+  const out = Array.from({ length: n }, (_, i) => ({ cell: order[i % order.length] ?? 0, flip: Math.floor(i / order.length) % 2 === 1 }));
+  const last = out[n - 1];
+  if (n > 2 && last && last.cell === out[0]?.cell) last.cell = out[Math.floor(n / 2) + 1]?.cell ?? 0; // the ring's end meets its start
+  return out;
+}
+
+/** Grows a geometry a quad at a time from corners given anticlockwise as seen from its face, each [x, y, z, nx, ny, nz, u, v]. */
+function quads(): { quad(a: number[], b: number[], c: number[], d: number[]): void, geometry(): THREE.BufferGeometry } {
+  const at: number[] = [];
+  const nrm: number[] = [];
+  const uv: number[] = [];
+  return {
+    quad(a, b, c, d) {
+      for (const p of [a, b, c, a, c, d]) {
+        at.push(...p.slice(0, 3));
+        nrm.push(...p.slice(3, 6));
+        uv.push(...p.slice(6, 8));
+      }
+    },
+    geometry() {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      return g;
+    },
+  };
+}
+
 /**
- * The slurry store (`s`: x, z, r, height): a round tank of precast concrete panels 3.6 m high with a lipped top, a plinth and apron at its foot, a steel ladder
- * up the outside with a safety hoop at the top, a danger board on a post beside it, a loading pipe at the foot, and the dark crust of the slurry in the top.
+ * A profile of [radius, height] points swept about the y axis from angle `from` to `to` (0 is +z, a quarter turn +x) in `seg` steps, its edges sharp and
+ * its round smooth. A profile going up the outside, in over the top and down the inside faces outwards. The texture is `tile` m a tile, along the arc and
+ * along the profile, beginning `start` of a tile up it.
+ */
+function sweptRing(profile: [number, number][], seg: number, tile: number, from = 0, to = Math.PI * 2, start = 0): THREE.BufferGeometry {
+  const G = quads();
+  let along = start * tile;
+  for (let p = 1; p < profile.length; p++) {
+    const [r0, y0] = profile[p - 1];
+    const [r1, y1] = profile[p];
+    const len = Math.hypot(r1 - r0, y1 - y0);
+    const nr = (y1 - y0) / len;
+    const ny = (r0 - r1) / len;
+    const corner = (a: number, r: number, y: number, v: number): number[] => [Math.sin(a) * r, y, Math.cos(a) * r, Math.sin(a) * nr, ny, Math.cos(a) * nr, (a * profile[0][0]) / tile, v / tile];
+    for (let i = 0; i < seg; i++) {
+      const a0 = from + ((to - from) * i) / seg;
+      const a1 = from + ((to - from) * (i + 1)) / seg;
+      G.quad(corner(a0, r0, y0, along), corner(a1, r0, y0, along), corner(a1, r1, y1, along + len), corner(a0, r1, y1, along + len));
+    }
+    along += len;
+  }
+  return G.geometry();
+}
+
+/** The store's wall, `r` in radius and `h` high: its panels edge to edge, the first one's middle facing +z, each with its edges turned in 3 cm to an upright joint 1.8 cm deep. */
+function panelWall(r: number, h: number, panels: readonly StorePanel[]): THREE.BufferGeometry {
+  const G = quads();
+  const { cols, rows } = PANEL_CELLS;
+  const turn = (Math.PI * 2) / panels.length;
+  const edge = 0.03 / (turn * r); // the chamfer, as a share of the panel
+  const inside = 0.008; // of a cell, kept off its edge so a neighbour's paint never bleeds in from far off
+  const across = [0, edge, 0.25, 0.5, 0.75, 1 - edge, 1];
+  panels.forEach(({ cell, flip }, i) => {
+    const col = cell % cols;
+    const row = Math.floor(cell / cols);
+    const corner = (t: number, up: number, lean: number): number[] => {
+      const a = (i - 0.5 + t) * turn;
+      const rad = t === 0 || t === 1 ? r - 0.018 : r;
+      const u = (col + inside + (flip ? 1 - t : t) * (1 - inside * 2)) / cols;
+      const v = (rows - 1 - row + inside + up * (1 - inside * 2)) / rows;
+      return [Math.sin(a) * rad, up * h, Math.cos(a) * rad, Math.sin(a + lean), 0, Math.cos(a + lean), u, v];
+    };
+    for (let k = 1; k < across.length; k++) {
+      const [t0, t1] = [across[k - 1], across[k]];
+      const lean = k === 1 ? -Math.atan(0.6) : k === across.length - 1 ? Math.atan(0.6) : 0; // the chamfers face into the joint
+      G.quad(corner(t0, 0, lean), corner(t1, 0, lean), corner(t1, 1, lean), corner(t0, 1, lean));
+    }
+  });
+  return G.geometry();
+}
+
+/** Pieces of a fitting as one mesh, in one material. */
+const joined = (geos: THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g)));
+/** Bolts as a geometry that joins with the rest of a fitting: they have no texture of their own, so they take one spot of it. */
+function boltGeos(points: number[][], normal: number[] | number[][], size: number): THREE.BufferGeometry {
+  const g = boltsMesh(points, normal, paletteMaterial('galvanised'), { size, washer: false }).geometry;
+  const n = g.getAttribute('position').count;
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2).fill(0.3), 2));
+  return g;
+}
+const boxAt = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+/** A disc or a length of pipe lying along z from `z0` to `z1`. */
+const pipeAt = (r: number, y: number, z0: number, z1: number, seg = 16): THREE.BufferGeometry => new THREE.CylinderGeometry(r, r, z1 - z0, seg).rotateX(Math.PI / 2).translate(0, y, (z0 + z1) / 2);
+/** The same standing up, from `y0` to `y1` at (x, z). */
+const postAt = (r: number, x: number, z: number, y0: number, y1: number, seg = 8): THREE.BufferGeometry => new THREE.CylinderGeometry(r, r, y1 - y0, seg).translate(x, (y0 + y1) / 2, z);
+
+/**
+ * The ladder's safety cage and the ladder: two stiles from feet on the apron to 0.9 m over the lip, rungs every 0.3 m, brackets bolted to the wall, and
+ * from 2.35 m up hoops 0.74 m across that start on one stile, go out round the climber's back and end on the other, open towards the wall, with five
+ * upright straps joining them. `lz` is the ladder's plane, the wall behind it (-z) and the climber in front (+z).
+ */
+function storeLadder(P: Piece, steel: THREE.Material, lx: number, lz: number, wallZ: number, h: number): void {
+  const half = 0.22;
+  for (const e of [-1, 1]) {
+    P.between([lx + e * half, 0.035, lz], [lx + e * half, h + 0.9, lz], 0.025, steel, 8).name = 'ladderStile';
+    P.box(0.12, 0.012, 0.1, steel, lx + e * half, 0.034, lz + 0.03, 0.5); // its foot on the apron
+  }
+  for (let ry = 0.4; ry < h + 0.8; ry += 0.3) P.between([lx - half, ry, lz], [lx + half, ry, lz], 0.016, steel, 6);
+  const brackets: THREE.BufferGeometry[] = [];
+  const bolts: number[][] = [];
+  for (const ry of [0.6, 1.8, 3.0]) {
+    for (const e of [-1, 1]) {
+      const out = lz - wallZ;
+      brackets.push(boxAt(0.05, 0.05, out + 0.03, e * half, ry, (out - 0.03) / 2)); // the arm, from in the wall to the stile
+      brackets.push(boxAt(0.1, 0.18, 0.03, e * half, ry, 0)); // its plate
+      for (const s of [-1, 1]) bolts.push([e * half, ry + s * 0.06, 0.015]);
+    }
+  }
+  P.add(joined([...brackets, boltGeos(bolts, [0, 0, 1], 0.022)]), steel, lx, 0, wallZ).name = 'ladderBrackets';
+  // The hoops: a circle through both stiles, its middle 0.3 m out from the ladder, taken the long way round.
+  const middle = 0.3;
+  const R = Math.hypot(half, middle);
+  const end = Math.PI - Math.asin(half / R);
+  const levels = [2.35, 3.05, 3.75, h + 0.75];
+  const hoopBolts: number[][] = [];
+  const facing: number[][] = [];
+  for (const y of levels) {
+    P.add(sweptRing([[R, -0.025], [R, 0.025], [R - 0.006, 0.025], [R - 0.006, -0.025], [R, -0.025]], 14, 0.5, -end, end), steel, lx, y, lz + middle).name = 'ladderHoop';
+    for (const e of [-1, 1]) {
+      const a = e * (end - 0.12);
+      hoopBolts.push([Math.sin(a) * R, y, middle + Math.cos(a) * R]);
+      facing.push([Math.sin(a), 0, Math.cos(a)]);
+    }
+  }
+  P.add(boltGeos(hoopBolts, facing, 0.018), steel, lx, 0, lz).name = 'ladderHoopBolts';
+  const top = levels[levels.length - 1];
+  const straps = [-2, -1, 0, 1, 2].map((a) => new THREE.BoxGeometry(0.04, top - levels[0] + 0.024, 0.005).translate(0, (top + levels[0]) / 2, R - 0.0075).rotateY(a)); // inside the hoops, let into them a millimetre
+  P.add(joined(straps), steel, lx, 0, lz + middle).name = 'ladderStraps';
+}
+
+/**
+ * The loading pipe, for the tanker's hose, in a frame whose wall is z = 0 with +z out of it, placed by `put`: a 170 mm galvanised pipe out of the wall
+ * through a bolted flange, held by a bracket from the wall and a post from the apron, to a cast-iron gate valve between bolted flanges, its handwheel on
+ * the stem that rises through the valve's yoke, and a capped coupling at the end. `y` is the pipe's middle.
+ */
+function loadingPipe(put: (geo: THREE.BufferGeometry, mat: THREE.Material, name: string) => void, steel: THREE.Material, iron: THREE.Material, y: number, floor: number): void {
+  const ring = (n: number, r: number, z: number): number[][] => boltCircle(n, r, 0.39).map(([bx, by]) => [bx, y + by, z]);
+  /** A strap over the pipe at `z`, down to `foot` either side. */
+  const strap = (z: number, foot: number): THREE.BufferGeometry[] => [
+    new THREE.TorusGeometry(0.09, 0.009, 5, 10, Math.PI).translate(0, y, z), ...[-1, 1].map((e) => postAt(0.009, e * 0.09, z, foot, y, 5)),
+  ];
+  put(joined([
+    pipeAt(0.17, y, -0.02, 0.02, 20), // the flange on the wall
+    pipeAt(0.084, y, -0.05, 0.33, 14),
+    pipeAt(0.145, y, 0.322, 0.342, 18),
+    pipeAt(0.145, y, 0.558, 0.578, 18),
+    pipeAt(0.084, y, 0.56, 0.84, 14),
+    pipeAt(0.108, y, 0.8, 0.86, 14), // the coupling
+    boltGeos(ring(8, 0.133, 0.02), [0, 0, 1], 0.03),
+    boltGeos(ring(8, 0.117, 0.578), [0, 0, 1], 0.024),
+    boltGeos(ring(8, 0.117, 0.322), [0, 0, -1], 0.024),
+    // The bracket off the wall, under the pipe: a bolted plate, an arm with a brace beneath, and a cradle up to the pipe with a strap over it.
+    boxAt(0.16, 0.15, 0.03, 0, y - 0.27, 0),
+    boltGeos([[-0.055, y - 0.27, 0.015], [0.055, y - 0.27, 0.015]], [0, 0, 1], 0.026),
+    boxAt(0.05, 0.04, 0.28, 0, y - 0.225, 0.12),
+    new THREE.BoxGeometry(0.03, 0.03, 0.22).rotateX(-0.5).translate(0, y - 0.285, 0.11),
+    boxAt(0.22, 0.145, 0.04, 0, y - 0.144, 0.225),
+    ...strap(0.225, y - 0.085),
+    // The post on the apron under its outer end.
+    postAt(0.03, 0, 0.69, floor, y - 0.09, 10),
+    boxAt(0.22, 0.03, 0.06, 0, y - 0.092, 0.69),
+    ...strap(0.69, y - 0.1),
+    boxAt(0.2, 0.014, 0.16, 0, floor + 0.004, 0.69),
+    boltGeos([[-0.07, floor + 0.011, 0.69], [0.07, floor + 0.011, 0.69]], [0, 1, 0], 0.024),
+  ]), steel, 'loadingPipe');
+  const wheel = y + 0.47;
+  put(joined([
+    pipeAt(0.142, y, 0.338, 0.362, 18),
+    pipeAt(0.142, y, 0.538, 0.562, 18),
+    new THREE.SphereGeometry(0.128, 14, 8).scale(1, 1, 0.8).translate(0, y, 0.45), // the body
+    new THREE.CylinderGeometry(0.07, 0.085, 0.14, 12).translate(0, y + 0.13, 0.45), // the bonnet
+    postAt(0.105, 0, 0.45, y + 0.19, y + 0.215, 14),
+    boltGeos(boltCircle(6, 0.085).map(([bx, bz]) => [bx, y + 0.215, 0.45 + bz]), [0, 1, 0], 0.02),
+    ...[-1, 1].map((e) => boxAt(0.022, 0.17, 0.034, e * 0.05, y + 0.295, 0.45)), // the yoke's two legs
+    boxAt(0.13, 0.03, 0.044, 0, y + 0.385, 0.45),
+    postAt(0.014, 0, 0.45, y + 0.18, wheel + 0.05), // the stem, from in the bonnet up through the yoke and the wheel's hub
+    pipeAt(0.1, y, 0.855, 0.885, 14), // the cap on the coupling, with its lever arms
+    ...[-1, 1].map((e) => boxAt(0.024, 0.024, 0.11, e * 0.112, y, 0.84)),
+  ]), iron, 'loadingValve');
+  put(joined([
+    new THREE.TorusGeometry(0.125, 0.013, 6, 20).rotateX(Math.PI / 2).translate(0, wheel, 0.45),
+    postAt(0.03, 0, 0.45, wheel - 0.022, wheel + 0.022, 10),
+    ...[0, 1].map((k) => new THREE.CylinderGeometry(0.009, 0.009, 0.25, 6).rotateZ(Math.PI / 2).rotateY((k * Math.PI) / 2 + 0.4).translate(0, wheel, 0.45)),
+  ]), iron, 'handwheel');
+}
+
+/** A sign's board `w` by `h`, its back let into the wall at z = 0: the texture on its front, and the plain white of the texture's edge on its sides. */
+function signBoard(w: number, h: number): THREE.BufferGeometry {
+  const board = new THREE.BoxGeometry(w, h, 0.02).translate(0, 0, -0.002);
+  const uv = board.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) if (i < 16 || i >= 20) uv.setXY(i, 0.01, 0.5);
+  return board;
+}
+
+/**
+ * The slurry store (`s`: x, z, r, height): a round tank of precast concrete panels 3.6 m high, each panel its own, under a ring beam poured along the top, a
+ * plinth and apron at its foot, a steel ladder up the outside with safety hoops round the climber, a danger sign fixed to the wall beside it, a valved
+ * loading pipe out through the wall, and the dark crust of the slurry in the top.
  */
 export function buildSlurryStore(s: { x: number, z: number, r: number, height: number }, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
   const P = piece(y0, 'slurryStore');
   const { x, z, r, height: h } = s;
-  const wall = new THREE.CylinderGeometry(r, r, h + 0.4, 96, 3, true);
-  const uv = wall.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ((2 * Math.PI * r) / 2.4), uv.getY(i) * ((h + 0.4) / 3.6)); // panels 2.4 m wide
-  P.add(wall, m.slurryWall, x, (h - 0.4) / 2, z);
-  P.add(new THREE.RingGeometry(0.01, r - 0.02, 96, 5), m.slurryCrust, x, h - 0.45, z, 0, -Math.PI / 2, 0); // the crust, 0.45 m below the lip
-  P.add(new THREE.TorusGeometry(r - 0.05, 0.14, 8, 48), m.scraped, x, h + 0.02, z, 0, Math.PI / 2, 0).scale.set(1, 1, 1); // the lip
-  const plinth = P.add(new THREE.CylinderGeometry(r + 0.25, r + 0.3, 0.3, 48, 1), m.scraped, x, 0.15, z); // the plinth at the foot
-  void plinth;
-  P.add(new THREE.RingGeometry(r + 0.28, r + 3.2, 96, 3), m.scraped, x, 0.03, z, 0, -Math.PI / 2, 0); // the apron round it
-  // The ladder on the south side, up to the lip, with its safety hoop above 2.3 m and a gate across the top.
-  const lx = x;
-  const lz = z + r + 0.35;
-  for (const e of [-1, 1]) P.between([lx + e * 0.22, 0.2, lz], [lx + e * 0.22, h + 0.9, lz], 0.025, m.galv, 8);
-  for (let ry = 0.4; ry < h + 0.8; ry += 0.3) P.between([lx - 0.22, ry, lz], [lx + 0.22, ry, lz], 0.016, m.galv, 6);
-  for (const ry of [0.6, 1.8, 3.0]) for (const e of [-1, 1]) P.box(0.05, 0.05, 0.4, m.galv, lx + e * 0.22, ry, lz - 0.2, 0.3); // the stand-off brackets
-  for (const ry of [2.6, 3.1, 3.6]) {
-    for (let a = -3; a <= 3; a++) P.between([lx + Math.sin((a * Math.PI) / 7) * 0.4, ry, lz + 0.2 - Math.cos((a * Math.PI) / 7) * 0.4 + 0.2], [lx + Math.sin(((a + 1) * Math.PI) / 7) * 0.4, ry, lz + 0.2 - Math.cos(((a + 1) * Math.PI) / 7) * 0.4 + 0.2], 0.015, m.galv, 5);
-  }
-  // The warning board on a post by the ladder: yellow, black-bordered, lettered, 0.8 by 0.6 m.
-  P.tube(0.05, 2.0, m.galv, lx + 1.4, 1.0, lz + 0.4, 'y', 0.05, 8);
-  P.box(0.8, 0.6, 0.03, m.danger, lx + 1.4, 1.8, lz + 0.43, 0.8);
-  // The loading pipe: a galvanised elbow out of the wall near the foot to a valve with a wheel, for the tanker's pump.
-  const px = x - 2.4;
-  const pz = z + r + 0.1;
-  P.between([px, 0.5, pz - 0.05], [px, 0.5, pz + 0.9], 0.09, m.galv, 10);
-  P.between([px, 0.5, pz + 0.9], [px, 0.1, pz + 0.9], 0.08, m.galv, 10); // down to the valve, a little thinner than the run
-  P.box(0.2, 0.2, 0.2, m.galv, px, 0.5, pz + 0.45, 0.4);
-  P.add(new THREE.TorusGeometry(0.1, 0.012, 6, 14), m.dark, px, 0.72, pz + 0.45, 0, Math.PI / 2, 0); // the valve's wheel
+  const concrete = paletteMaterial('concrete', { wear: 0.4 });
+  const steel = paletteMaterial('galvanised', { wear: 0.3 });
+  const panels = slurryPanels(Math.round((2 * Math.PI * r) / 2.4), streamFor('slurry store panels'));
+  P.add(panelWall(r, h, panels), m.slurryWall, x, 0, z).name = 'storeWall';
+  const crust = new THREE.CircleGeometry(r - 0.02, 72).rotateX(-Math.PI / 2);
+  const uv = crust.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 * r) / 3, (uv.getY(i) * 2 * r) / 3); // 3 m a tile
+  P.add(crust, m.slurryCrust, x, h - 0.45, z); // 0.45 m below the lip
+  P.add(sweptRing([[r - 0.03, h - 0.07], [r + 0.06, h - 0.07], [r + 0.06, h + 0.13], [r + 0.03, h + 0.16], [r - 0.16, h + 0.16], [r - 0.19, h + 0.13], [r - 0.19, h - 0.07], [r - 0.03, h - 0.07]], 72, 2.4, 0, Math.PI * 2, 0.35), concrete, x, 0, z).name = 'storeLip'; // the ring beam, above the texture's damp foot
+  P.add(sweptRing([[r + 0.3, 0], [r + 0.255, 0.27], [r + 0.225, 0.3], [r - 0.04, 0.3]], 72, 2.4), concrete, x, 0, z).name = 'storePlinth';
+  // The apron, a slab of its own over the yard's: its top 1.5 cm above it with a turned edge down into the ground, so it ends at an edge you can see, on the concrete and on the grass.
+  P.add(sweptRing([[r + 3.2, -0.05], [r + 3.2, 0.019], [r + 3.18, 0.03], [r + 0.2, 0.03]], 72, 3), concrete, x, 0, z).name = 'storeApron';
+  storeLadder(P, steel, x, z + r + 0.35, z + r, h); // on the south side
+  /** Puts a fitting made in the wall's own frame (z = 0 its face, +z out) on the wall at angle `a` round from the ladder. */
+  const onWall = (a: number) => (geo: THREE.BufferGeometry, mat: THREE.Material, name: string): void => {
+    P.add(geo, mat, x + Math.sin(a) * r, 0, z + Math.cos(a) * r, a).name = name;
+  };
+  const sign = onWall(0.8 / r); // on the ladder's own panel, clear of its hoops
+  sign(signBoard(0.6, 0.8).translate(0, 1.55, 0), m.danger, 'dangerSign');
+  sign(boltGeos([-1, 1].flatMap((e) => [-1, 1].map((f) => [e * 0.284, 1.55 + f * 0.384, 0.008])), [0, 0, 1], 0.014), steel, 'dangerSignFixings');
+  loadingPipe(onWall(-(2 * Math.PI) / panels.length), steel, m.iron, 0.7, 0.03); // out of the middle of the next panel to the west
   // Colliders: a ring of boxes along the wall.
   const n = 16;
   for (let k = 0; k < n; k++) {
@@ -673,6 +890,7 @@ export const KIT: Kit = {
   about: 'A small British dairy farm\'s yard, built from boxes and tubes: the milking parlour, collecting yard, bulk tank room and slurry store',
   helpers: {
     piece: 'a geometry bag the dairy\'s builders fill',
+    slurryPanels: 'which of the texture\'s panels goes where round the slurry store',
   },
   pieces: [
     {
@@ -695,9 +913,9 @@ export const KIT: Kit = {
       sample: () => buildTankRoom({ x: 0, z: 0, halfX: 2, halfZ: 2, wallHeight: 2.6 }, { x: -6, halfX: 4 }, 0, sampleDairy(), { fixedBox: () => undefined }),
     },
     {
-      name: 'buildSlurryStore', about: 'The slurry store: a round tank of precast panels with a lipped top, a steel ladder and hoop, a danger board and the dark crust inside',
+      name: 'buildSlurryStore', about: 'The slurry store: a round tank of precast panels under a ring beam, a hooped steel ladder, a danger sign on its wall, a valved loading pipe and the dark crust inside',
       takes: '{ x, z, r, height }, ground y0, materials, { fixedBox }',
-      sample: () => buildSlurryStore({ x: 0, z: 0, r: 5, height: 3.6 }, 0, sampleDairy(), { fixedBox: () => undefined }),
+      sample: () => buildSlurryStore({ x: 0, z: 0, r: 9, height: 3.6 }, 0, sampleDairy(), { fixedBox: () => undefined }),
     },
   ],
 };
