@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { measureSignBoard } from './helpers/signBoard.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, DRIVE_PLAN, LANE_PLAN, GATEWAYS_PLAN, newFields } from '../src/world/layout.ts';
 import { createRoads } from '../src/world/roads.ts';
@@ -126,6 +127,26 @@ describe('the cattle grid on the drive', () => {
     const sign = group.getObjectByName('gridSign');
     expect(sign.position.z).toBeGreaterThan(road.z + road.halfWidth); // south of the drive: the left, heading west off the lane
     expect(sign.position.x).toBeGreaterThan(road.grid.wingX); // on the lane side of the boundary, facing the lane
+  });
+
+  it('stands the standard warning triangle by the grid, no plate under it, its post where it stood (#1472)', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildCattleGrid } = await import('../src/world/driveProps.ts');
+    const heights = createTerrainHeight(two, new Track(two.trackPoints));
+    const group = buildCattleGrid({ scene: new THREE.Scene(), layout: two, heights, fixedBox: () => {}, grid, random: createRandom(3) });
+    const sign = group.getObjectByName('gridSign');
+    const { board, outside, fill, below } = measureSignBoard(sign);
+    expect(board).not.toBeNull();
+    expect(outside).toBe(0);
+    expect(fill).toBeGreaterThan(0.95);
+    expect(below).toEqual([]);
+    const post = new THREE.Box3().setFromObject(sign.getObjectByName('signPost')).getCenter(new THREE.Vector3());
+    const length = grid.maxX - grid.minX;
+    const width = grid.maxZ - grid.minZ;
+    expect(post.x).toBeCloseTo(grid.x + length / 2 + 2.2, 3); // main's spot, on the left as you turn in
+    expect(post.z).toBeCloseTo(grid.z + width / 2 + 1.1, 3);
+    const facing = new THREE.Vector3(0, 0, 1).transformDirection(board.matrixWorld);
+    expect(facing.x).toBeGreaterThan(0.99); // its face to the east, the lane
   });
 
   it('closes the gateway round the grid: the wings stand in the lane boundary, kerb to mouth edge, so the only way past is the grid or the field gate (#961)', async () => {

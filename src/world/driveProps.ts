@@ -8,7 +8,8 @@ import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
-import { cattleGridSignTexture, reflectorPostTexture } from './villageTextures.ts';
+import { reflectorPostTexture } from './villageTextures.ts';
+import { buildCattleGridSign } from './roadSigns.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
@@ -16,7 +17,7 @@ import type { BuildContext } from './buildContext.ts';
 import type { CattleGrid } from './cattleGrid.ts';
 
 /** The textures the drive's pieces share (`texturesOf`). */
-interface DriveTextures { concrete: THREE.Texture; steel: THREE.Texture; sign: THREE.Texture; post: THREE.Texture; timber: THREE.Texture }
+interface DriveTextures { concrete: THREE.Texture; steel: THREE.Texture; post: THREE.Texture; timber: THREE.Texture }
 
 /** The props context with the cattle grid (`createCattleGrid`), and the drive's textures once drawn. */
 export type DriveContext = BuildContext & { grid?: CattleGrid | null; driveTextures?: DriveTextures };
@@ -29,7 +30,6 @@ const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {
 const texturesOf = (c: DriveContext): DriveTextures => (c.driveTextures ??= {
   concrete: concreteTexture(c.random, 'poured'),
   steel: galvanisedTexture(c.random, 'bright'),
-  sign: cattleGridSignTexture(),
   post: reflectorPostTexture(c.random),
   timber: timberTexture(c.random, 'bare', [94, 76, 56]),
 });
@@ -105,23 +105,14 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
     deck.add(clod);
   }
 
-  // The sign: a red-bordered triangle over a plate, on a galvanised post by the verge, facing the lane, on the left as you turn in (we drive on the
-  // left; #1200 had it on the right).
-  const sign = new THREE.Group();
+  // The sign: the standard warning triangle (#1472), by the verge facing the lane, on the left as you turn in (we drive on the left; #1200 had it on
+  // the right). Its post stands where it did: buildCattleGridSign stands it 3 cm behind the group's middle, which the turn puts 3 cm west.
+  const sign = buildCattleGridSign();
   sign.name = 'gridSign';
   const sx = grid.x + length / 2 + 2.2;
   const sz = grid.z + (width / 2 + 1.1);
-  sign.position.set(sx, heights.heightAt(sx, sz), sz);
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 2.2, 8), steel);
-  post.position.y = 1.1;
-  sign.add(post);
-  const face = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.97, 0.02), [paint, paint, paint, paint, std(tex.sign, { roughness: 0.55 }), paint]);
-  face.position.set(0.04, 1.78, 0);
-  face.rotation.y = Math.PI / 2; // its face to the east, the lane
-  sign.add(face);
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), steel);
-  cap.position.y = 2.2;
-  sign.add(cap);
+  sign.position.set(sx + 0.03, heights.heightAt(sx, sz), sz);
+  sign.rotation.y = Math.PI / 2; // its face to the east, the lane
   group.add(sign);
   enableShadows(group);
   scene.add(group);

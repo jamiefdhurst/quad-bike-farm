@@ -177,6 +177,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'depthGauge', (k) => k.trace(signs.buildDepthGauge)(k.random)),
   piece('world', 'fingerpost', (k) => k.trace(signs.buildFingerpost)(k.random)),
   piece('world', 'giveWaySign', (k) => k.trace(signs.buildGiveWaySign)()),
+  piece('world', 'cattleGridSign', (k) => k.trace(signs.buildCattleGridSign)()), // the drive's and the Moor's grids (#1472)
   piece('world', 'fingerpostArms', (k) => k.trace(signs.buildFingerpostArms)(k.random, [{ lines: ['Kelby 4'], yaw: 0 }, { lines: ['Ashwell 3'], yaw: Math.PI }])),
   piece('world', 'gritBin', (k) => k.trace(furniture.buildGritBin)()),
   piece('world', 'gritHeap', (k) => k.trace(furniture.buildGritHeap)()),

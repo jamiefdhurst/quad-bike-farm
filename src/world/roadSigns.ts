@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture } from './villageTextures.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** A picture drawn on a sign's canvas, `w` by `h`. */
@@ -207,6 +208,9 @@ export function fingerpostTexture(lines: readonly string[]): THREE.CanvasTexture
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
 const back = new THREE.MeshStandardMaterial({ color: 0x8e9396, roughness: 0.6, metalness: 0.3 });
+/** A sign's printed face: its texture on a lightly sheened plate, every sign's the same. */
+const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.1, ...extra });
 
 /**
  * A sign on a post: a face of `w` by `h` m, its bottom at `bottom` m, a steel post with a cap and a back plate that shows grey from behind, a rim round the
@@ -224,7 +228,7 @@ export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bo
   const triangle = shape === 'triangle';
   const geo = shape === 'round' ? new THREE.CircleGeometry(w / 2, 28) : new THREE.PlaneGeometry(w, h);
   const diamond = shape === 'diamond' || triangle;
-  const face = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.45, metalness: 0.1, transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
+  const face = new THREE.Mesh(geo, signFace(texture, { transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
   face.position.set(0, bottom + h / 2, 0.012);
   g.add(face);
   // The back plate has the face's own outline: a diamond's is turned, so its corners do not show grey round the white.
@@ -479,7 +483,89 @@ export function sheepSignTexture(): THREE.CanvasTexture {
   });
 }
 
-/** The "Cattle grid" warning on a post, 0.78 by 0.97 m with its plate. */
-export const buildCattleGridSign = (): THREE.Group => buildSignPost(cattleGridSignTexture(), 0.78, 0.97, { bottom: 0.95 });
+const ROOT3 = Math.sqrt(3);
+
+/**
+ * A warning triangle's board (#1472): an aluminium plate `side` m a side, point up, its corners rounded as the real plate's are, 4 mm thick, its foot's
+ * middle at the origin. The texture is mapped corner to corner onto its front; its back and edge are plain galvanised.
+ */
+function warningTriangleBoard(map: THREE.Texture, side: number, round = 0.02, depth = 0.004): THREE.Mesh {
+  const rise = (side * ROOT3) / 2;
+  const sharp = [new THREE.Vector2(0, rise), new THREE.Vector2(-side / 2, 0), new THREE.Vector2(side / 2, 0)];
+  const shape = new THREE.Shape();
+  sharp.forEach((p, i) => {
+    const towards = (q: THREE.Vector2 | undefined): THREE.Vector2 => (q ?? p).clone().sub(p).normalize().multiplyScalar(round * ROOT3).add(p);
+    const from = towards(sharp[(i + 2) % 3]);
+    if (i === 0) shape.moveTo(from.x, from.y);
+    else shape.lineTo(from.x, from.y);
+    const to = towards(sharp[(i + 1) % 3]);
+    shape.quadraticCurveTo(p.x, p.y, to.x, to.y);
+  });
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 4 });
+  // The lids come first, back then front, then the edge: the front takes the face, the back and the edge the galvanised.
+  const [lids, edge] = geo.groups;
+  if (!lids || !edge) throw new TypeError('An extruded board has its lids and its edge');
+  const half = lids.count / 2;
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  for (let i = lids.start + half; i < lids.start + lids.count; i++) uv.setXY(i, (pos.getX(i) + side / 2) / side, pos.getY(i) / rise);
+  geo.clearGroups();
+  geo.addGroup(lids.start, half, 1);
+  geo.addGroup(lids.start + half, half, 0);
+  geo.addGroup(edge.start, edge.count, 1);
+  const board = new THREE.Mesh(geo, [signFace(map), paletteMaterial('galvanised')]);
+  board.name = 'signBoard';
+  return board;
+}
+
+/** A galvanised channel across a sign's back, `long` m, open to the post: the C its clips hook into. Built along x, its closed side at z = 0. */
+function signChannel(long: number, tall = 0.035, deep = 0.02, thick = 0.004): THREE.Mesh {
+  const c = new THREE.Shape();
+  const pts: Array<[number, number]> = [[0, -tall / 2], [deep, -tall / 2], [deep, tall / 2], [0, tall / 2], [0, tall / 2 - thick], [deep - thick, tall / 2 - thick],
+    [deep - thick, -tall / 2 + thick], [0, -tall / 2 + thick]];
+  pts.forEach(([u, v], i) => (i === 0 ? c.moveTo(-u, v) : c.lineTo(-u, v)));
+  c.closePath();
+  const geo = new THREE.ExtrudeGeometry(c, { depth: long, bevelEnabled: false });
+  geo.rotateY(Math.PI / 2); // the C's depth now along z, its length along x
+  geo.translate(-long / 2, 0, -deep);
+  const channel = new THREE.Mesh(geo, paletteMaterial('galvanised'));
+  channel.name = 'signChannel';
+  return channel;
+}
+
+/**
+ * The cattle grid warning (#1472): the standard triangle alone, point up, 750 mm a side, with no plate, on a galvanised board clipped to its post by two
+ * channels across its back. The post stands as buildSignPost stood it (3 cm behind the group's middle, its top at 1.92 m), and the board's foot is
+ * high enough that the post's cap is hidden behind the board's point.
+ */
+export function buildCattleGridSign(): THREE.Group {
+  const g = new THREE.Group();
+  const side = 0.75;
+  const top = 1.92;
+  const foot = 1.4;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), paletteMaterial('galvanised'));
+  post.name = 'signPost';
+  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
+  g.add(post);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), paletteMaterial('galvanised'));
+  cap.position.set(0, top + 0.012, -0.03); // over the post's top by 3 mm, so no light shows under it from behind
+  g.add(cap);
+  const back = 0.027; // the board's back: just clear of the post's front with the channel between
+  const board = warningTriangleBoard(cattleGridSignTexture(), side);
+  board.position.set(0, foot, back);
+  g.add(board);
+  for (const up of [0.12, 0.4]) {
+    // Each channel shorter than the board is wide at its height, so none shows past the edge; a band round the post hooks into it.
+    const channel = signChannel(Math.min(0.44, side - (2 * (up + 0.03)) / ROOT3 - 0.06));
+    channel.position.set(0, foot + up, back + 0.0005); // into the board by half a millimetre, its inside face clear of the board's back
+    g.add(channel);
+    const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.026, 10), paletteMaterial('galvanised'));
+    clip.name = 'signClip';
+    clip.position.set(0, foot + up, -0.03);
+    g.add(clip);
+  }
+  return g;
+}
 /** The "Sheep on road" warning on a post, the same size. */
 export const buildSheepSign = (): THREE.Group => buildSignPost(sheepSignTexture(), 0.78, 0.97, { bottom: 0.95 });
