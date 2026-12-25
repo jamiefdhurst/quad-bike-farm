@@ -12,6 +12,7 @@ import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dorme
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
+import { hoseGeometry } from './kits/cables.ts';
 import type { VillageShape, GardenHouse } from './village.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
@@ -941,14 +942,8 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
       w.box(0.07, 0.11, 0.05, accent, hx + 0.01, 1.12, hz, 0.6); // the nozzle's body
       w.box(0.04, 0.03, 0.16, M.iron, hx + 0.01, 1.19, hz + s * 0.05, 0.6); // its grip, back towards the hose
       w.add(new THREE.TorusGeometry(0.03, 0.008, 6, 10), steel, hx, 1.19, hz + s * 0.13); // the swivel
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(hx, 1.15, hz + s * 0.13),
-        new THREE.Vector3(hx + 0.1, 0.8, hz + s * 0.15),
-        new THREE.Vector3(hx + 0.14, 0.4, hz + s * 0.12),
-        new THREE.Vector3(hx + 0.04, 0.3, hz + s * 0.04),
-        new THREE.Vector3(px + 0.27, 0.3, hz),
-      ]);
-      w.add(new THREE.TubeGeometry(curve, 20, 0.026, 8), rubber, 0, 0, 0);
+      const run = [[hx, 1.15, hz + s * 0.13], [hx + 0.1, 0.8, hz + s * 0.15], [hx + 0.14, 0.4, hz + s * 0.12], [hx + 0.04, 0.3, hz + s * 0.04], [px + 0.27, 0.3, hz]];
+      w.add(hoseGeometry(run, 0.026, { sag: 0, steps: 5, radial: 8, clamps: false }).hose, rubber, 0, 0, 0); // the kit's hose (#2238), through the points the curve took
     }
     w.solid(px, 0.95, pz, VILLAGE_SOLID.pump[0], 0.95, VILLAGE_SOLID.pump[1]);
     for (const s of [-1, 1]) bollard(w, bollardMat, px + s * 0.55, pz, 0.7, 0.06); // a guard each side of the pump

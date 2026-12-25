@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, mesh, merge, rounded, type KitMats } from './parts.ts';
-import { cablePath } from './cables.ts';
+import { cablePath } from '../../world/kits/cables.ts';
 import { sampleMesh, sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 
 type V3 = readonly number[];

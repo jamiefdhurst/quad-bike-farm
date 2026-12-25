@@ -3,7 +3,7 @@ import { boardFont } from '../world/boardFont.ts';
 import { Parts } from '../world/parts.ts';
 import { crocClamp, mouldedPlasticMaterial, workshopMaterial } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
-import { cableGeometry } from '../vehicle/detail/cables.ts';
+import { cableGeometry } from '../world/kits/cables.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
 import { buildLampLens, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 

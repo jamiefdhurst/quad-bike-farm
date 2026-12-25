@@ -5,7 +5,7 @@ import { bentTube, rod } from './quadGeometry.ts';
 import type { Point } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import { boltsMesh } from './detail/fixings.ts';
-import { cableGeometry } from './detail/cables.ts';
+import { cableGeometry } from '../world/kits/cables.ts';
 import { cableTies } from './detail/cableTies.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { RB300_DECK, RB300_FACE, RB300_CAGE, RB300_RACKS, RB300_TAIL_X, cagePieces, rearFaceAt } from './rb300Body.ts';

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sweepGeometry } from '../quadGeometry.ts';
-import { sampleMaterial, sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
+import { sampleMaterial, sampleMesh, type Kit } from './catalogue.ts';
 
-// Cables and hoses for the vehicle models (TODO 87): throttle and brake cables from the bars, wiring looms, fuel and coolant hoses,
+// Cables and hoses for the vehicle models (TODO 87), and the hoses and leads the world's models run (#2238: here in the world's kits, as a
+// world model may not reach up into the vehicles' folder, LAYERS in eslint.config.js): throttle and brake cables from the bars, wiring looms, fuel and coolant hoses,
 // hydraulic pipes. A cable runs through the points it's clipped to and sags a little between them under its own weight (`cablePath`,
 // pure, tested); it is swept into a tube along that. Points are [x, y, z] in the frame of the part it's fixed to.
 
@@ -32,6 +32,79 @@ export function cablePath(anchors: readonly (readonly number[])[], { sag = 0.04,
   return out;
 }
 
+/** A point of a path: a vector or [x, y, z]. */
+export type Point = THREE.Vector3 | readonly number[];
+
+const v3 = (p: Point): THREE.Vector3 => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
+
+/**
+ * A round tube swept along points, with parallel-transported frames so it
+ * doesn't twist. `radius` can be a number or a function of (t 0..1, index).
+ */
+export function sweepGeometry(
+  points: readonly Point[],
+  radius: number | ((t: number, i: number) => number),
+  { radial = 8, closed = false, caps = true }: { radial?: number; closed?: boolean; caps?: boolean } = {},
+): THREE.BufferGeometry {
+  const pts = points.map(v3);
+  const n = pts.length;
+  const rad = typeof radius === 'function' ? radius : () => radius;
+  const T = pts.map((p, i) => {
+    const prev = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)];
+    const next = closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
+    return next.clone().sub(prev).normalize();
+  });
+  const ref = Math.abs(T[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const N = new THREE.Vector3().crossVectors(T[0], ref).normalize();
+  const B = new THREE.Vector3();
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (i > 0) N.addScaledVector(T[i], -N.dot(T[i])).normalize();
+    B.crossVectors(T[i], N);
+    const r = rad(n > 1 ? i / (n - 1) : 0, i);
+    for (let k = 0; k < radial; k++) {
+      const a = (k / radial) * Math.PI * 2;
+      const c = Math.cos(a) * r;
+      const s = Math.sin(a) * r;
+      pos.push(pts[i].x + c * N.x + s * B.x, pts[i].y + c * N.y + s * B.y, pts[i].z + c * N.z + s * B.z);
+    }
+  }
+  const segs = closed ? n : n - 1;
+  for (let i = 0; i < segs; i++) {
+    const i2 = (i + 1) % n;
+    for (let k = 0; k < radial; k++) {
+      const k2 = (k + 1) % radial;
+      const a = i * radial + k;
+      const b = i2 * radial + k;
+      const c = i2 * radial + k2;
+      const d = i * radial + k2;
+      idx.push(a, d, b, b, d, c);
+    }
+  }
+  if (!closed && caps) {
+    // Flat end caps on their own vertices so they shade flat.
+    const ends: [number, boolean][] = [[0, true], [n - 1, false]];
+    for (const [ring, flip] of ends) {
+      const base = pos.length / 3;
+      const p = pts[ring];
+      pos.push(p.x, p.y, p.z);
+      for (let k = 0; k < radial; k++) pos.push(pos[(ring * radial + k) * 3], pos[(ring * radial + k) * 3 + 1], pos[(ring * radial + k) * 3 + 2]);
+      for (let k = 0; k < radial; k++) {
+        const a = base + 1 + k;
+        const b = base + 1 + ((k + 1) % radial);
+        if (flip) idx.push(base, b, a);
+        else idx.push(base, a, b);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 /** A cable or thin pipe of radius `r` through `anchors`. Options as `cablePath`, plus `radial` sides. */
 export function cableGeometry(anchors: readonly (readonly number[])[], r: number, { sag = 0.04, steps = 8, radial = 6 }: { sag?: number; steps?: number; radial?: number } = {}): THREE.BufferGeometry {
   return sweepGeometry(cablePath(anchors, { sag, steps }), r, { radial });
@@ -40,7 +113,8 @@ export function cableGeometry(anchors: readonly (readonly number[])[], r: number
 /** How a hose is drawn: its sag, the points between anchors, its sides, and whether it is ribbed. */
 // `uvs` lays texture coordinates in metres (sweptUVs). The sweep has no seam column, so one facet in `radial` carries v from its last ring point
 // back to 0, the texture squeezed across it: unseen on a mottled stuff, it would show on a striped one (gardenHoseMaterial).
-export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean }
+// `uvs: 'tube'` lays them as THREE.TubeGeometry does instead, for a material made for one (roundUVs).
+export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean | 'tube' }
 
 /**
  * A hose of radius `r` through `anchors`: rubber that sags less than a cable, optionally `ribbed` (a corrugated coolant or air hose),
@@ -56,9 +130,14 @@ export function hoseGeometry(
   const path = cablePath(anchors, { sag, steps });
   const radius = ribbed ? (_t: number, i: number) => r * (i % 2 ? 0.88 : 1) : r;
   const swept = ribbed ? densify(path, 3) : path;
-  const hose = sweepGeometry(swept, radius, { radial });
-  if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
-  if (!clamps) return { hose, clamps: null };
+  let hose = sweepGeometry(swept, radius, { radial, caps: uvs !== 'tube' }); // a tube's ends are open, as THREE.TubeGeometry's are
+  if (uvs === 'tube') hose = roundUVs(hose, swept, radial);
+  else if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
+  return { hose, clamps: clamps ? hoseClamps(path, r, radial) : null };
+}
+
+/** A worm-drive clamp's band at each end of a hose of radius `r` along `path`, in one geometry. */
+function hoseClamps(path: readonly number[][], r: number, radial: number): THREE.BufferGeometry {
   const bands: THREE.BufferGeometry[] = [];
   for (const [at, next] of [[path[0], path[1]], [path[path.length - 1], path[path.length - 2]]]) {
     const a = new THREE.Vector3(at[0], at[1], at[2]);
@@ -70,7 +149,7 @@ export function hoseGeometry(
     band.deleteAttribute('uv');
     bands.push(band);
   }
-  return { hose, clamps: mergeGeometries(bands) };
+  return mergeGeometries(bands);
 }
 
 /**
@@ -91,6 +170,26 @@ function sweptUVs(path: readonly number[][], r: number, radial: number, count: n
     uv.push(uv[(ring * radial + Math.max(0, k - 1)) * 2], uv[(ring * radial + Math.max(0, k - 1)) * 2 + 1]);
   }
   return uv;
+}
+
+/**
+ * Texture coordinates as THREE.TubeGeometry lays them, for a material made for a tube (the garden hose's ribs and stripe, #2238): u from 0 to 1
+ * along the whole path, v from 0 to 1 round it. The sweep has no seam column, so the hose is drawn unindexed, its smooth normals kept, and
+ * each facet that closes the ring takes v 1 where its points have 0, rather than the texture squeezed back across that one facet.
+ */
+function roundUVs(hose: THREE.BufferGeometry, path: readonly number[][], radial: number): THREE.BufferGeometry {
+  const uv = sweptUVs(path, 1 / (2 * Math.PI), radial, hose.getAttribute('position').count); // v round it in turns
+  const total = uv[(path.length - 1) * radial * 2] || 1;
+  for (let i = 0; i < uv.length; i += 2) uv[i] /= total;
+  hose.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const flat = hose.toNonIndexed();
+  const v = flat.getAttribute('uv');
+  for (let t = 0; t < v.count; t += 3) {
+    const vs = [v.getY(t), v.getY(t + 1), v.getY(t + 2)];
+    if (Math.max(...vs) - Math.min(...vs) < 0.5) continue;
+    for (let k = 0; k < 3; k++) if (vs[k] < 0.5) v.setY(t + k, vs[k] + 1);
+  }
+  return flat;
 }
 
 /** Each span cut into `n`, so a ribbed hose has ribs closer than its path's points. */
@@ -120,6 +219,7 @@ export const KIT: Kit = {
   helpers: {
     cablePath: 'a cable\'s path, as points',
     pathLength: 'a path\'s length, a number',
+    sweepGeometry: 'the round tube every cable and hose here is swept as, and the quads\' bent tubes too: geometry for the caller\'s material',
   },
   pieces: [
     {

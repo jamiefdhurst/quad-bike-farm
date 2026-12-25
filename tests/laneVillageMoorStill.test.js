@@ -103,7 +103,9 @@ const BEFORE = {
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
   buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '85fb112f' },
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5d9180b0' },
+  // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
+  // exactly main's (Jamie's rule above, 24 December 2026).
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'afee37f8' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

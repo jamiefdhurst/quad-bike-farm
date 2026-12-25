@@ -12,7 +12,7 @@ import { stoneTexture } from './kits/stone.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { spareBaleSpike, spikeMaterials } from './kits/baleSpike.ts';
 import { timberTexture } from './kits/timber.ts';
-import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
+import { cableGeometry, hoseGeometry } from './kits/cables.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { mergedGroup } from './farmsteadProps.ts';
 import { gatePostPieces, addPieces } from './kits/gates.ts';

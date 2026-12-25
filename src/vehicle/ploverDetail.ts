@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.ts';
-import { cableGeometry, hoseGeometry } from './detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { markBelow, partMark } from './partMarks.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bentTube, loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.ts';
 import type { Point } from './quadGeometry.ts';
-import { cableGeometry, hoseGeometry } from './detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { markBelow, partMark } from './partMarks.ts';
 import type { MatSet } from './detail/parts.ts';
 import { discGeometry, caliperGeometry } from './detail/brakes.ts';

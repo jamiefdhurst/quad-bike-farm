@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { glowTexture, LENS_GLOW } from './quadModel.ts';
-import { cableGeometry } from './detail/cables.ts';
+import { cableGeometry } from '../world/kits/cables.ts';
 import { boltsMesh } from './detail/fixings.ts';
 import { buildToggle } from './detail/switchgear.ts';
 

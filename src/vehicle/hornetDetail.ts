@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bentTube, loftGeometry, rod } from './quadGeometry.ts';
-import { cableGeometry, hoseGeometry } from './detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { partMark } from './partMarks.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import type { MatSet } from './detail/parts.ts';

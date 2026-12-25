@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { worldBox } from '../world/outbuildingProps.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { brassMaterial, gardenHoseMaterial, tiledUVs, tubeUVs, workshopMaterial, WORKSHOP_TILE } from '../world/kits/workshop.ts';
+import { hoseGeometry } from '../world/kits/cables.ts';
 import { holdInView } from './heldView.ts';
 import type { ItemWorld } from './itemShapes.ts';
 
@@ -56,10 +57,11 @@ function buildReel(): THREE.Group {
   tap.name = 'hoseTap';
   g.add(tap);
   // The short feed from the tap's connector round into the reel's hub on the far side from the crank.
-  const feed = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.865, 0.12), new THREE.Vector3(0.12, 0.85, 0.2), new THREE.Vector3(0.22, 0.79, 0.25), new THREE.Vector3(0.225, 0.63, 0.25),
-    new THREE.Vector3(0.2, 0.55, 0.25), // over the flange's rim and down into the hub
-  ]), 20, 0.011, 8, false), green);
+  // The cable kit's hose (#2238), laid as a tube's so the green's ribs and stripe run along it as they did.
+  const feed = new THREE.Mesh(hoseGeometry([
+    [0, 0.865, 0.12], [0.12, 0.85, 0.2], [0.22, 0.79, 0.25], [0.225, 0.63, 0.25],
+    [0.2, 0.55, 0.25], // over the flange's rim and down into the hub
+  ], 0.011, { sag: 0, steps: 5, radial: 8, clamps: false, uvs: 'tube' }).hose, green);
   g.add(feed);
   for (const side of [-1, 1]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.75, 0.04), steel); // its foot pushed into the ground

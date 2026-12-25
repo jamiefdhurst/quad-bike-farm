@@ -8,7 +8,7 @@ import { oilStainTexture } from '../world/kits/ground.ts';
 import { rustedGalvanised, rustRunsMaterial } from '../world/kits/metal.ts';
 import { tiledUVs } from '../world/kits/workshop.ts';
 import { addBolts, addPadlock } from '../world/entranceKit.ts';
-import { hoseGeometry } from '../vehicle/detail/cables.ts';
+import { hoseGeometry } from '../world/kits/cables.ts';
 import { buildGaugeBezel, buildVent } from '../vehicle/detail/switchgear.ts';
 import { buildHinge } from '../vehicle/detail/fittings.ts';
 import { drawDecal, type DecalLayout } from '../vehicle/detail/decals.ts';

@@ -37,7 +37,7 @@ import { KIT as brakesDetail } from '../vehicle/detail/brakes.ts';
 import { KIT as budgetsDetail } from '../vehicle/detail/budgets.ts';
 import { KIT as cabControlsDetail } from '../vehicle/detail/cabControls.ts';
 import { KIT as cableTiesDetail } from '../vehicle/detail/cableTies.ts';
-import { KIT as cablesDetail } from '../vehicle/detail/cables.ts';
+import { KIT as cables } from '../world/kits/cables.ts';
 import { KIT as chainDriveDetail } from '../vehicle/detail/chainDrive.ts';
 import { KIT as decalsDetail } from '../vehicle/detail/decals.ts';
 import { KIT as fittingsDetail } from '../vehicle/detail/fittings.ts';
@@ -86,6 +86,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/timber.ts', kit: timber },
   { file: 'src/world/kits/walls.ts', kit: walls },
   { file: 'src/world/kits/workshop.ts', kit: workshop },
+  { file: 'src/world/kits/cables.ts', kit: cables },
   // The buildings'
   { file: 'src/world/villageKit.ts', kit: villageKit },
   { file: 'src/world/outbuildingProps.ts', kit: outbuildingProps },
@@ -104,7 +105,6 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/budgets.ts', kit: budgetsDetail },
   { file: 'src/vehicle/detail/cabControls.ts', kit: cabControlsDetail },
   { file: 'src/vehicle/detail/cableTies.ts', kit: cableTiesDetail },
-  { file: 'src/vehicle/detail/cables.ts', kit: cablesDetail },
   { file: 'src/vehicle/detail/chainDrive.ts', kit: chainDriveDetail },
   { file: 'src/vehicle/detail/decals.ts', kit: decalsDetail },
   { file: 'src/vehicle/detail/fittings.ts', kit: fittingsDetail },

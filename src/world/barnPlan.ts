@@ -57,7 +57,7 @@ function barnPlan() {
     toolbox: at('barn', { x: bench.x - 0.1, z: -12.3, yaw: 0.1, lift: 0.92 }),
     benchOil: at('barn', { x: bench.x + 0.75, z: -12.3, yaw: 0.2 }),
     benchLeads: at('barn', { x: bench.x - 0.75, z: -12.3, yaw: 0.4 }),
-    benchPack: at('barn', { x: bench.x + 1, z: -12.08, yaw: 0.15 }),
+    benchPack: at('barn', { x: bench.x + 1, z: -12.025, yaw: 0 }), // at the front, clear of the bench top's rag behind it (#2238)
     bottleShelf: at('barn', { ...shelf, yaw: 0 }),
     oilBottle: onShelf('oilBottle'),
     coolantBottle: onShelf('coolantBottle'),

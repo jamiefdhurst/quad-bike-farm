@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { boltsMesh } from './fixings.ts';
-import { cableGeometry } from './cables.ts';
+import { cableGeometry } from '../../world/kits/cables.ts';
 import { cabMats } from './parts.ts';
 import { type Kit } from '../../world/kits/catalogue.ts';
 

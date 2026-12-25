@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { boltGeometry, boltCircle, boltRow, boltsMesh, BOLT_KINDS } from '../src/vehicle/detail/fixings.ts';
-import { cablePath, cableGeometry, hoseGeometry, pathLength } from '../src/vehicle/detail/cables.ts';
+import { cablePath, cableGeometry, hoseGeometry, pathLength } from '../src/world/kits/cables.ts';
 import { discGeometry, caliperGeometry, drumGeometry } from '../src/vehicle/detail/brakes.ts';
 
 const box = (g) => {
@@ -79,5 +79,23 @@ describe('brakes', () => {
     const { drum, plate } = drumGeometry({ r: 0.085 });
     expect(box(drum).max.y).toBeLessThan(0.085 * 1.1);
     expect(plate.attributes.position.count).toBeGreaterThan(0);
+  });
+});
+
+describe('a hose laid as a tube (#2238)', () => {
+  it('runs u from 0 to 1 along it and v from 0 to 1 round it, the ring closed on v 1 rather than squeezed back to 0', () => {
+    const radial = 8;
+    const { hose } = hoseGeometry([[0, 0.865, 0.12], [0.12, 0.85, 0.2], [0.22, 0.79, 0.25], [0.2, 0.55, 0.25]], 0.011, { sag: 0, steps: 5, radial, clamps: false, uvs: 'tube' });
+    const uv = hose.getAttribute('uv');
+    const us = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
+    const vs = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+    expect(Math.min(...us)).toBeCloseTo(0, 6);
+    expect(Math.max(...us)).toBeCloseTo(1, 6);
+    expect(Math.min(...vs)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...vs)).toBeLessThanOrEqual(1);
+    for (let t = 0; t < uv.count; t += 3) {
+      const spread = Math.max(vs[t], vs[t + 1], vs[t + 2]) - Math.min(vs[t], vs[t + 1], vs[t + 2]);
+      expect(spread, `triangle ${t / 3}`).toBeLessThanOrEqual(1 / radial + 1e-6);
+    }
   });
 });

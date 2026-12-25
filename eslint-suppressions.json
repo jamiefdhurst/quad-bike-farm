@@ -911,7 +911,7 @@
   },
   "src/workshop/shedModels.ts": {
     "farm/material-from-kit": {
-      "count": 15
+      "count": 14
     }
   },
   "src/workshop/shedPictures.ts": {
@@ -1004,7 +1004,7 @@
   },
   "src/world/bottleShelfModel.ts": {
     "farm/material-from-kit": {
-      "count": 10
+      "count": 9
     }
   },
   "src/world/brookProps.ts": {
@@ -1438,11 +1438,6 @@
       "count": 2
     },
     "no-restricted-globals": {
-      "count": 1
-    }
-  },
-  "src/world/yardKit.ts": {
-    "import-x/no-restricted-paths": {
       "count": 1
     }
   },
