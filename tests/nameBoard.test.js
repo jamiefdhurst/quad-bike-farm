@@ -117,7 +117,7 @@ describe('her own letter box on the gatepost (#1481)', () => {
     expect(words.map((w) => w.text).join(' ')).not.toMatch(/GR|ER|ROYAL|MAIL|OFFICE/);
     const fills = calls.filter((c) => c[0] === 'set' && c[1] === 'fillStyle').map((c) => c[2]);
     expect(fills.filter(red)).toEqual([]);
-    expect(box.getObjectByName('letterBoxFlap')).toBeTruthy();
+    expect(box.getObjectByName('letterBoxLidAndFlap')).toBeTruthy();
     const body = box.getObjectByName('letterBoxBody');
     const size = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
     expect(size.x).toBeGreaterThan(0.25);

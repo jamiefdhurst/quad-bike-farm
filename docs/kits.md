@@ -61,8 +61,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `wheelieBin` | A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z | colours of its body, lid and dirt, its house number |  |  | 1 | 704 | 1 | 2 |
 | `recyclingBox` | A kerbside recycling box with its rim, what is in it and a net over it | colours of the box and its net, random |  |  | 1 | 560 | 1 | 1 |
-| `letterBox` | A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z | random, its paint |  |  | 5 | 268 | 3 | 1 |
-| `nameBoard` | A farm's name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, a line under it, its size |  |  | 4 | 152 | 4 | 1 |
+| `letterBox` | A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z | random, its paint |  |  | 4 | 348 | 3 | 1 |
+| `nameBoard` | A farm's name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, its size |  |  | 4 | 152 | 4 | 1 |
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 2 |
@@ -312,7 +312,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `pavingTexture` | Paving slabs for the village footways | random |  |  | 1 | 2 | 1 | 1 |
 | `carParkTexture` | The pub car park's tarmac with its painted bays, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
 | `hedgeTexture` | A clipped hedge's leafy face | random |  |  | 1 | 2 | 1 | 1 |
-| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 3 |
+| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 2 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 1 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
 | `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 2 |

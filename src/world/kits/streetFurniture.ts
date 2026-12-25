@@ -8,7 +8,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture } from '../outbuildingProps.ts';
 import { paintedSteelTexture } from './metal.ts';
 import { plank, timberTexture } from './timber.ts';
-import { fasciaTexture } from '../villageTextures.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, texturePanel, materialBall, type Kit } from './catalogue.ts';
 
@@ -246,37 +245,41 @@ const LB = { foot: 0.04, top: 0.38, hinge: 0.355, flap: 0.065, lock: 0.14, post:
 
 /**
  * A private letter box's face (#1481), the box's front as one tile (0.3 by 0.34 m): its dark paint mottled, the shadow of the slot round the flap,
- * POST in small white letters, the door's seam, and rust run down from the flap's hinge and chipped along the door's foot.
+ * POST in small white letters, the door's seam, and rust run down from the flap's hinge and its lip.
  */
 function letterBoxFace(random: () => number, paint: string): Texture {
   return canvasTexture(192, 218, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     const row = (y: number): number => ((LB.top - y) / (LB.top - LB.foot)) * h; // a height on the box to a row of the face
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + random() * 0.05})`;
-      ctx.fillRect(random() * w, random() * h, 3 + random() * 12, 2 + random() * 6);
+    for (let i = 0; i < 240; i++) { // the paint's mottling: brushed over more than once, faded where the sun reaches
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,255,255'},${0.04 + random() * 0.07})`;
+      ctx.fillRect(random() * w, random() * h, 3 + random() * 16, 2 + random() * 8);
     }
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; // the slot's shadow, showing round the flap
     ctx.fillRect(w * 0.1, row(LB.hinge - 0.004), w * 0.8, row(LB.hinge - LB.flap - 0.008) - row(LB.hinge - 0.004));
-    for (const x of [w * 0.1, w * 0.88]) { // the rust from the hinge's ends, run down the paint
-      const top = row(LB.hinge);
-      const g = ctx.createLinearGradient(0, top, 0, top + 40 + random() * 20);
-      g.addColorStop(0, 'rgba(126,64,26,0.9)');
-      g.addColorStop(1, 'rgba(126,64,26,0)');
+    const streak = (x: number, top: number, len: number, wide: number, a: number): void => { // rust run down the paint, narrowing as it goes
+      const g = ctx.createLinearGradient(0, top, 0, top + len);
+      g.addColorStop(0, `rgba(122,60,24,${a})`);
+      g.addColorStop(1, 'rgba(122,60,24,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(x, top, 4 + random() * 4, 60);
+      ctx.beginPath();
+      ctx.moveTo(x - wide / 2, top);
+      ctx.lineTo(x + wide / 2, top);
+      ctx.lineTo(x + wide * 0.15, top + len);
+      ctx.lineTo(x - wide * 0.15, top + len);
+      ctx.fill();
+    };
+    for (const x of [w * 0.073, w * 0.927]) { // from the hinge's knuckles at the flap's ends, where the pin has rusted
+      for (let i = 0; i < 3; i++) streak(x + (random() - 0.5) * 12, row(LB.hinge) - 3, 60 + random() * 100, 4 + random() * 7, 0.55 + random() * 0.35);
     }
+    for (let i = 0; i < 5; i++) streak(w * (0.15 + random() * 0.7), row(LB.hinge - LB.flap), 20 + random() * 60, 2 + random() * 5, 0.3 + random() * 0.35); // off the flap's lip
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; // the door's seam, with the light catching its upper lip
     ctx.lineWidth = 2;
     ctx.strokeRect(w * 0.07, row(LB.doorTop), w * 0.86, row(LB.doorFoot) - row(LB.doorTop));
     ctx.strokeStyle = 'rgba(255,255,255,0.12)';
     ctx.lineWidth = 1;
     ctx.strokeRect(w * 0.07 + 2, row(LB.doorTop) + 2, w * 0.86 - 4, row(LB.doorFoot) - row(LB.doorTop) - 4);
-    for (let i = 0; i < 26; i++) { // chips gone to rust along the foot
-      ctx.fillStyle = `rgba(${110 + Math.floor(random() * 30)},${56 + Math.floor(random() * 20)},24,${0.4 + random() * 0.4})`;
-      ctx.fillRect(random() * w, h - 3 - random() * random() * 22, 2 + random() * 6, 1 + random() * 3);
-    }
     ctx.fillStyle = '#f1efe6';
     ctx.font = 'bold 24px sans-serif';
     ctx.textAlign = 'center';
@@ -295,7 +298,7 @@ export function letterBox(random: () => number, paint = '#21392b'): THREE.Group 
   g.name = 'letterBox';
   const steel = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, paint, 0.3), roughness: 0.6, metalness: 0.25 });
   const face = new THREE.MeshStandardMaterial({ map: letterBoxFace(random, paint), roughness: 0.6, metalness: 0.25 });
-  const black = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, '#24221f', 0.8), roughness: 0.7, metalness: 0.4 });
+  const black = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, '#6b625a', 0.8), roughness: 0.7, metalness: 0.4, vertexColors: true });
   const at = (geo: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0): THREE.BufferGeometry => {
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz)).setPosition(x, y, z);
     return geo.applyMatrix4(m);
@@ -311,32 +314,68 @@ export function letterBox(random: () => number, paint = '#21392b'): THREE.Group 
   add(mergeGeometries([
     at(new THREE.BoxGeometry(0.33, 0.024, 0.18), 0, LB.top + 0.01, 0.1), // the lid, overhanging the front and the sides
     at(new THREE.BoxGeometry(0.34, 0.03, 0.01), 0, LB.top + 0.003, 0.195), // its drip edge
-  ]), steel, 'letterBoxLid');
-  const flap = add(at(new THREE.BoxGeometry(0.23, LB.flap, 0.008), 0, -LB.flap / 2, 0.004), steel, 'letterBoxFlap');
-  flap.position.set(0, LB.hinge, 0.166);
-  flap.rotation.x = -0.08; // hanging a little open at its foot, as a flap does that has been pushed a thousand times
-  const bolts = [-1, 1].flatMap((s) => [0.03, 0.412].map((y) => at(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), s * 0.16, y, 0.01, Math.PI / 2)));
+    // the flap, hanging a little open at its foot, as a flap does that has been pushed a thousand times
+    at(at(new THREE.BoxGeometry(0.23, LB.flap, 0.008), 0, -LB.flap / 2, 0.004), 0, LB.hinge, 0.166, -0.08),
+  ]), steel, 'letterBoxLidAndFlap');
+  const tint = (geo: THREE.BufferGeometry, c: [number, number, number]): THREE.BufferGeometry => {
+    const flat = geo.toNonIndexed();
+    flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => c).flat(), 3));
+    return flat;
+  };
+  const iron: [number, number, number] = [0.34, 0.33, 0.32]; // the black paint, over the worn steel's texture
+  const rust: [number, number, number] = [0.95, 0.6, 0.4];
+  const bolts = [-1, 1].flatMap((s) => [0.03, 0.412].map((y) => tint(at(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), s * 0.16, y, 0.01, Math.PI / 2), iron)));
   add(mergeGeometries([
-    at(new THREE.BoxGeometry(0.34, 0.42, 0.008), 0, 0.21, 0.004), // the plate
-    at(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 8), 0, LB.hinge, 0.172, 0, Math.PI / 2), // the flap's hinge pin
-    at(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 12), 0.1, LB.lock, 0.171, Math.PI / 2), // the door's lock
+    tint(at(new THREE.BoxGeometry(0.34, 0.42, 0.008), 0, 0.21, 0.004), iron), // the plate
+    tint(at(new THREE.CylinderGeometry(0.007, 0.007, 0.27, 8), 0, LB.hinge, 0.176, 0, Math.PI / 2), rust), // the flap's hinge pin, rusted
+    ...[-1, 1].map((s) => tint(at(new THREE.CylinderGeometry(0.012, 0.012, 0.022, 10), s * 0.128, LB.hinge, 0.174, 0, Math.PI / 2), rust)), // its knuckles
+    tint(at(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 12), 0.1, LB.lock, 0.171, Math.PI / 2), iron), // the door's lock
     ...bolts,
-  ].map((geo) => geo.toNonIndexed())), black, 'letterBoxIron');
+  ]), black, 'letterBoxIron');
   return g;
 }
 
 /**
- * A farm's name board for a wall (#1481, the neighbour's the first): `text` and `sub` in cream capitals on a dark green painted panel, raised on a
+ * A name board's painted face (#1481): `text` in one line of cream capitals as tall as the panel takes, drawn narrower where the name is long so
+ * it fills the width, on dark green with the brush's streaks and a thin cream line inset round it. The panel is `w` by `h` m.
+ */
+function nameBoardFace(random: () => number, text: string, w: number, h: number): Texture {
+  return canvasTexture(1024, Math.round((1024 * h) / w), (ctx: CanvasRenderingContext2D, cw: number, ch: number) => {
+    ctx.fillStyle = '#143020';
+    ctx.fillRect(0, 0, cw, ch);
+    for (let i = 0; i < 160; i++) { // the brush's streaks along the board
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + random() * 0.04})`;
+      ctx.fillRect(random() * cw, random() * ch, 40 + random() * 200, 1 + random() * 2);
+    }
+    ctx.strokeStyle = '#e6dcb8';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(14, 14, cw - 28, ch - 28);
+    const size = Math.round(ch * 0.8); // a bold sans's capitals are about 0.72 of its size: about 0.28 m on a 0.48 m panel
+    ctx.font = `bold ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const squeeze = Math.min(1, (cw - 70) / Math.max(1, ctx.measureText(text).width));
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2 + size * 0.36); // the capitals' middle on the panel's
+    ctx.scale(squeeze, 1);
+    ctx.fillStyle = '#f6f0da';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  });
+}
+
+/**
+ * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream capitals on a dark green painted panel, raised on a
  * bare timber backing board screwed to the stone at its corners, so only its face is painted and the back against the wall is plain timber.
  * `w` by `h` m. In its own frame: the back at z 0 (a few millimetres into the wall), the painted face +z, its middle at y 0.
  */
-export function nameBoard(random: () => number, { text, sub, w, h }: { text: string, sub: string, w: number, h: number }): THREE.Group {
+export function nameBoard(random: () => number, { text, w, h }: { text: string, w: number, h: number }): THREE.Group {
   const g = new THREE.Group();
   g.name = 'nameBoard';
   const bare = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.92 });
   const edge = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#24402e'), roughness: 0.7 });
   const painted = new THREE.MeshStandardMaterial({
-    map: fasciaTexture(random, { text, sub, bg: '#1f3d2b', fg: '#ece4c8', accent: '#ddd3ab', width: 1024, height: 272, font: 'bold 104px Georgia, serif' }),
+    map: nameBoardFace(random, text, w - 0.08, h - 0.08),
     roughness: 0.7,
   });
   const iron = new THREE.MeshStandardMaterial({ color: 0x3a3632, metalness: 0.5, roughness: 0.6 });
@@ -362,7 +401,7 @@ export const KIT: Kit = {
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
     { name: 'letterBox', about: 'A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z', takes: 'random, its paint', sample: () => letterBox(streamFor('kitSample')) },
-    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, a line under it, its size', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', sub: 'DAIRY FARM', w: 1.9, h: 0.56 }) },
+    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },

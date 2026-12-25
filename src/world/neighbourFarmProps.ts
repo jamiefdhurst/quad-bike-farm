@@ -571,8 +571,8 @@ export function buildFarmhouse(
   return { group, glow, lampGlow };
 }
 
-/** Her name board's size (#1481): about as wide as the old one, and as tall as fits under the wall's capping with its middle at 1 m. */
-const NAME_BOARD = { w: 1.9, h: 0.56 };
+/** Her name board's size (#1481): as long as a farm's board on a field wall runs, and as tall as fits under the wall's capping with its middle at 1 m. */
+const NAME_BOARD = { w: 1.8, h: 0.56 };
 
 /** Where a piece on her gateway stands: its place, its height over the yard's level, and its turn (its front +z turned to the lane). */
 export interface GatewaySpot { x: number, y: number, z: number, yaw: number }
@@ -592,7 +592,7 @@ export function letterBoxSpot(s: GatewayShape): GatewaySpot {
 
 /** Her name board (#1481): her farm's name, as her yard has always called it, on the Street furniture kit's board. */
 export function buildNameBoard(random: () => number): THREE.Group {
-  return nameBoard(random, { text: 'LOW HOLLINS', sub: 'DAIRY FARM', ...NAME_BOARD });
+  return nameBoard(random, { text: 'LOW HOLLINS', ...NAME_BOARD });
 }
 
 export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }): NeighbourFarmProps | null {
