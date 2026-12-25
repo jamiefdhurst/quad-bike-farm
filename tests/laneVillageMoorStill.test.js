@@ -115,7 +115,10 @@ const BEFORE = {
   // barn's own group left out every other mesh, its texture's place too, hashes as main's.
   // #1511 rebuilt every front door, tub and window box and moved the roofs' and porches' crossing ends clear of each other: drawn re-recorded, colliders and
   // colliderHash exactly main's (Jamie's rule above).
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'b981ecdd' },
+  // #2276 shared the pumps', drums' and pasties' materials, so fewer meshes are merged in another order: drawn re-recorded, colliders and colliderHash exactly
+  // main's (Jamie's rule above), and every triangle, its material's look and its shadow main's (373,170 of them, sorted and hashed on both). Then the shop's
+  // door jambs were made 1 cm thicker, as they lay in one plane with the bricks beside them.
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'e99f77e0' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

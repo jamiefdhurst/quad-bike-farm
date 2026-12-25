@@ -19,7 +19,7 @@ export const DEFAULT_GRAPHICS_PARAMS = {
   shadowSize: 64, // metres across the square the sun's shadows are drawn in (it was 90, centred on you)
   shadowAhead: 22, // metres that square is pushed ahead of you along the way you look, so little is drawn behind you (0: centred on you)
   partPixels: 1, // screen points a part's bounding sphere has to span (radius) to be drawn: a bolt, a cable or a fender too far off to see is left out (0: all drawn)
-  mergeStill: 1, // 1: the meshes of a vehicle, the barn or the animals' pens that hold still are drawn merged by material, a few calls for hundreds (0: each drawn alone)
+  mergeStill: 1, // 1: the meshes of a vehicle, the barn or the animals' pens that hold still are drawn merged by material, a few calls for hundreds (0: each drawn alone) (the village too, put back at once but merged again only behind the next card, #2276)
   featureSliceMs: 1.5, // milliseconds a frame the features of the slower tiers share (core/featureSchedule.ts, #1892): when it is spent the rest wait a frame
   mergeBudgetMs: 2, // milliseconds a frame spent building a merge of still meshes; the rest waits for the next frame, the originals drawn till it is whole (#1819)
   mergeShadows: 1, // 1: and their shadows drawn as one mesh for each of them, whatever the materials (0: each merged mesh casts its own)

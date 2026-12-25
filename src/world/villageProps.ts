@@ -455,10 +455,14 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   if (!S) return null;
   const root = new THREE.Group();
   root.name = 'village';
+  root.userData.still = true; // merged whole once behind the start card (FarDetail.settleStill, #2276)
   // The lane's approach (#819) is a set piece of its own (#1087): in the village's group it stretched the village's bounds 140 m up the lane, so the
   // whole street, the pub and its cars drew in full from the lane and the field across it.
   const approach = S.laneBuildings.length ? new THREE.Group() : null;
-  if (approach) approach.name = 'villageApproach';
+  if (approach) {
+    approach.name = 'villageApproach';
+    approach.userData.still = true;
+  }
   const homes = [...layout.village.cottages, ...(layout.village.approach?.houses ?? []), ...(layout.village.approach ? [layout.village.approach.farm.house] : [])];
   // Every home's door is a paint.
   const doorColours = ['#2d4a3a', '#7a1f2b', ...homes.flatMap((b) => [...(typeof b.door === 'string' ? [b.door] : []), ...(('doors' in b ? b.doors : undefined) ?? [])])];

@@ -144,6 +144,27 @@ export function skipMatricesWhileHidden(o: THREE.Object3D): void {
   };
 }
 
+const held = new WeakSet<THREE.Object3D>(); // the still places `holdMatrices` has done
+/**
+ * A place that never moves keeps the matrices it has: the village's 1,700 objects, the originals of its merged pieces most of them, were each composed again
+ * every frame it was drawn (#2276). What is `apart` in it is still worked out, and so is all of it once if something is put in it or taken out. Three
+ * passes `force` down every frame, as working out the scene's own matrix marks it changed, so it says nothing here.
+ */
+export function holdMatrices(o: THREE.Object3D, apart: readonly THREE.Object3D[] = []): void {
+  o.updateWorldMatrix(true, true);
+  if (held.has(o)) return;
+  held.add(o);
+  const update = o.updateMatrixWorld;
+  let children = o.children.length;
+  o.updateMatrixWorld = function (this: THREE.Object3D, force?: boolean): void {
+    if (!this.visible) return;
+    if (this.children.length !== children) {
+      children = this.children.length;
+      update.call(this, force);
+    } else for (const c of apart) c.updateMatrixWorld(true);
+  };
+}
+
 /** Screen points to a radian of the view, from the vertical field of view in degrees and the window's height in points. */
 export function pixelsPerRadian(fov: number, height: number): number {
   return height / 2 / Math.tan((fov * Math.PI) / 360);
@@ -202,6 +223,7 @@ export class FarDetail {
   declare looks: number;
   declare merging: Set<THREE.Object3D>;
   declare mergedAhead: boolean;
+  declare settled: boolean;
   declare updates: number;
   declare shadowsWrapped?: boolean;
 
@@ -231,6 +253,7 @@ export class FarDetail {
     this.looks = 0;
     this.merging = new Set(); // the roots it has looked at, so a switch off puts them all back
     this.mergedAhead = false; // whether the merge behind the start card is done, or play began first (`mergeAhead`)
+    this.settled = false; // whether the pieces that never move are merged for good (`settleStill`)
     this.updates = 0; // looks and frames given to `update`: the game's first frame, before the card, is one; any more and play has begun
   }
 
@@ -252,7 +275,7 @@ export class FarDetail {
       else if (BARN_PROP_NAMES.includes(o.name)) this.within(o, position, this.params.barnPropsDistance);
       else if (SET_PIECE_NAMES.includes(o.name) && o.userData.farVersion) {
         this.swap(o, position, fresh);
-        if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399)
+        if (o.visible) for (const v of this.vehiclesIn(o)) this.vehicle(v, position, fresh); // the vehicles standing in it are trimmed like those in the farm (#399): what a place merged for good has already drawn whole is not (#2276)
       }
       else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance, fresh);
       else this.findSmall(o);
@@ -275,12 +298,14 @@ export class FarDetail {
    */
   mergeAhead(position: Here, ms: number): boolean {
     const deadline = performance.now() + ms;
+    const still = this.settled || !(this.params.mergeStill > 0);
     if (this.mergedAhead || this.updates > 1) {
+      if (!still) this.settled = this.settleStill(deadline); // the street, if play began before it was merged, behind the next card (#2276)
       this.merge.topUp(deadline); // behind any card: the spares play went without are made, a paused frame's share at a time (#1804)
       return (this.mergedAhead = true);
     }
     this.mergeStill(position, true, false, deadline);
-    if (this.merge.building || !this.merge.topUp(deadline)) return false; // and a spare of each size it made, for play to write into
+    if (this.merge.building || !(this.settled || still) || !this.merge.topUp(deadline)) return false; // and a spare of each size it made, for play to write into
     return (this.mergedAhead = true);
   }
 
@@ -324,6 +349,7 @@ export class FarDetail {
   mergeStill(position: Here, fresh = false, between = false, deadline = fresh ? Infinity : performance.now() + this.params.mergeBudgetMs): void {
     const shadows = !!this.shadowsWrapped && this.params.mergeShadows > 0;
     if (!(this.params.mergeStill > 0) || shadows !== this.merge.shadows) {
+      this.settled = false;
       for (const o of this.merging) this.merge.release(o); // off, or the shadows switched: everything put back, and merged again the new way
       this.merging.clear();
       this.merge.dropSpares();
@@ -331,6 +357,7 @@ export class FarDetail {
       if (!(this.params.mergeStill > 0)) return;
     }
     if (!this.merge.carryOn(deadline) || between) return; // the merges in hand first: a new one waits until they are whole
+    if (!this.settled && (this.merge.makeNew || fresh) && !(this.settled = this.settleStill(deadline))) return;
     for (const o of this.merging) {
       if (o.parent) continue;
       this.merge.release(o, true); // gone from the scene (a visitor driven off): its merged geometries are spares for the next to arrive (#1804)
@@ -348,6 +375,41 @@ export class FarDetail {
       this.merging.add(o);
       if (this.merge.update(o, this.elapsed, fresh, deadline)) again++;
     }
+  }
+
+  /**
+   * Merges the places that never move (`userData.still`: the village, its approach and, as a group of its own inside it, the cars parked there) once for good
+   * (#2276): a call a material and one or two for the shadows, whatever the builders put in them, and no matrices worked out for them again (`holdMatrices`).
+   * Something in one that changes in play is marked `userData.apart` and draws itself, and so does a box to look at (`userData.proxyId`). Returns whether
+   * it is done.
+   */
+  settleStill(deadline: number): boolean {
+    for (const o of this.scene.children) {
+      if (o.userData.still !== true) continue;
+      for (const p of this.specks.get(o)?.parts ?? []) {
+        if (!p.off) continue; // too small to see from here is no reason to leave it out of the merge for good
+        p.mesh.layers.set(0);
+        p.off = false;
+      }
+      for (const v of this.vehiclesIn(o)) {
+        v.updateWorldMatrix(true, true);
+        const e = v.matrixWorld.elements;
+        this.vehicle(v, { x: e[12], z: e[14] }, true); // whole, as it is up close, but for its bolts' shadows
+      }
+      const roots = [o];
+      const apart: THREE.Object3D[] = [];
+      o.traverse((c) => {
+        if (c === o) return;
+        if (c.userData.still === true) roots.push(c);
+        else if (c.userData.apart) apart.push(c);
+      });
+      for (const root of roots) {
+        this.merging.add(root); // so a switch off puts it back
+        if (!this.merge.settle(root, (c) => c.userData.still === true || !!c.userData.apart || !!c.userData.proxyId, deadline)) return false;
+      }
+      holdMatrices(o, apart);
+    }
+    return true;
   }
 
   /**

@@ -64,6 +64,7 @@ function materialSet(random: Random) {
     gutter: std(0x2b3033, { roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }),
     brass: std(0xb8a24a, { roughness: 0.4, metalness: 0.7 }),
     pot: std(0x9a5a38),
+    groundPaint: std(0xe9e7dc), // the garage's bay lines and lettering on its floor and forecourt
     concrete: new THREE.MeshStandardMaterial({ map: concreteTexture(random, 'slab'), roughness: 0.95 }),
     paving: new THREE.MeshStandardMaterial({ map: pavingTexture(random), roughness: 0.95 }),
     kerb: std(0x9b9a92, { roughness: 0.95 }),
