@@ -107,7 +107,7 @@ export function buildGritHeap(): THREE.Group {
 
 /**
  * A postbox on a post at a farm's drive end (#1473): a lamp box, squarish cast iron 0.3 m wide, 0.42 m tall and 0.25 m deep under a slightly curved
- * hood, bolted by a steel bracket to the face of a square timber post 1.9 m tall, with long grass round the post's foot. Its face is the Village
+ * hood, bolted by a steel bracket to the face of a square timber post 1.9 m tall, with long grass at the back of its post. Its face is the Village
  * textures kit's lamp box (`postboxTexture(random, 'lamp')`): "POST OFFICE" and a crown over the slot, which has its own small cast hood, and the door
  * below, its seam round the collection plate. It takes from `random` only the post's grain, as it always has, and everything else from its own
  * stream, so what the lane deals after it is unchanged. The slot faces +z.
@@ -160,7 +160,7 @@ export function buildPostbox(random: Random): THREE.Group {
   g.add(plate);
 
   // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, none on the lane's side. Each tussock is
-  // drawn in to a third of its spread and a shade darker, so it stands up round the post like the verge's own and doesn't splay over the road.
+  // drawn in to about half its spread and a shade darker, so it stands up round the post like the verge's own and doesn't splay over the road.
   const tufts = [[-0.14, -0.02], [0.13, -0.05], [-0.06, -0.15], [0.07, -0.2], [-0.12, -0.32], [0.1, -0.38]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).scale(0.55, 1, 0.55).translate(x, 0, z));
   const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
   const tint = grassGeo.getAttribute('color');

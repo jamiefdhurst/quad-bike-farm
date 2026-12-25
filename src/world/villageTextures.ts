@@ -1062,7 +1062,6 @@ export function heightPlateTexture(text = '2.1m'): Texture {
 /** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
 const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
 
-/** What the village textures kit holds (#1895, world/kits/catalogue.ts). */
 /**
  * A postbox's face, the whole face one tile. `wall` (the neighbour's box in her gatepost, 0.3 by 0.42 m): red cast iron with a raised border, a white plate of times and the slot's brass-edged recess.
  * `lamp` (a lamp box on a post at a drive's end, 0.28 by 0.39 m, #1473): laid out by `POSTBOX_LAMP`.
@@ -1297,6 +1296,7 @@ function lampBoxFace(random: () => number): Texture {
   });
 }
 
+/** What the village textures kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Village textures',
   about: 'The village\'s drawn textures: brick, tiles and thatch, signwriting and road signs, the pumps, the shop and the garage',
