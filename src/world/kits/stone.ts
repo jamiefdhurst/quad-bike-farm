@@ -681,7 +681,7 @@ export const KIT: Kit = {
   about: 'Stone textures for walls, buildings and the pit, by kind',
   pieces: [
     {
-      name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp }',
+      name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp, long }',
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
   ],

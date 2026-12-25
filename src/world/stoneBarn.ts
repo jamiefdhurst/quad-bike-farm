@@ -9,6 +9,8 @@ import { Frame, type KitBuilding } from './villageKit.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { paintedDoorMaterial, DOOR_PAGE } from './kits/timber.ts';
 import { sillMaterial, SILL_PAGE } from './kits/concrete.ts';
+import { addPadlock } from './entranceKit.ts';
+import { Parts } from './parts.ts';
 import { boltsMesh } from './kits/fixings.ts';
 import { rustedGalvanised } from './kits/metal.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
@@ -76,11 +78,10 @@ function reveal({ x, y, w, h }: BarnOpening, depth: number, back: { w: number, h
     return deep ? [x + (sx * back.w) / 2, y + (sy * back.h) / 2, -depth] : [x + (sx * w) / 2, y + (sy * h) / 2, 0];
   };
   for (let i = 0; i < 4; i++) {
-    const long = i % 2 ? h : w;
     const from = (x + y + i) * 0.37; // each side its own bit of the stone
-    pos.push(...at(i, false), ...at(i + 1, false), ...at(i + 1, true), ...at(i, false), ...at(i + 1, true), ...at(i, true));
-    const at2 = [[0, 0], [long, 0], [long, depth], [0, 0], [long, depth], [0, depth]];
-    uv.push(...at2.flatMap(([a = NaN, d = NaN]) => (i % 2 ? [from + d / TILE.u, from + a / TILE.v] : [from + a / TILE.u, from + d / TILE.v]))); // its courses level
+    const quad = [at(i, false), at(i + 1, false), at(i + 1, true), at(i, false), at(i + 1, true), at(i, true)];
+    pos.push(...quad.flat());
+    uv.push(...quad.flatMap(([px = NaN, py = NaN, pz = NaN]) => (i % 2 ? [from - pz / TILE.u, (py + SUNK) / TILE.v] : [px / TILE.u, from - pz / TILE.v]))); // from where each corner is, so a splayed side's courses run level into the wall's
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -151,6 +152,10 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
     const runs = notch.length ? [[-half - 0.04, -DOOR.w / 2 - JAMB + 0.02], [DOOR.w / 2 + JAMB - 0.02, half + 0.04]] : [end ? [0.06 - half, half - 0.06] : [-half - 0.04, half + 0.04]];
     for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a, plinth + SUNK, 0.1, TILE.u, TILE.v), rubble, (a + z) / 2, (plinth - SUNK) / 2, -0.01);
     for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a + 0.02, 0.07, 0.12, 2), dressed, (a + z) / 2, plinth, 0.003); // its weathered course
+    for (const s of notch.length ? [-1, 1] : []) { // and on above the jamb's wide lowest stone to the narrower one
+      wall.add(worldBox(JAMB - 0.3, plinth - 0.55, 0.1, TILE.u, TILE.v), rubble, s * (DOOR.w / 2 + 0.28 + (JAMB - 0.3) / 2), (plinth + 0.55) / 2, -0.01);
+      wall.add(worldBox(JAMB - 0.3, 0.07, 0.12, 2), dressed, s * (DOOR.w / 2 + 0.27 + (JAMB - 0.3) / 2), plinth, 0.003);
+    }
 
     for (const o of own) {
       const g = new THREE.Group(); // each opening's pieces together, so a test can measure them
@@ -228,17 +233,19 @@ function cartDoor(
   at.box(0.27, 0.045, 0.008, steel, 0.005, 1.2, face + 0.036, 0.6);
   at.box(0.055, 0.08, 0.034, steel, 0.105, 1.2, face + 0.014, 0.6);
   at.add(new THREE.TorusGeometry(0.016, 0.005, 6, 10).rotateY(Math.PI / 2), steel, 0.105, 1.2, face + 0.046);
-  at.add(new THREE.TorusGeometry(0.018, 0.0045, 6, 10), steel, 0.105, 1.18, face + 0.056);
-  at.box(0.055, 0.05, 0.024, M.gutter, 0.105, 1.146, face + 0.057, 0.6);
+  const lock = new Parts();
+  addPadlock(lock, { lock: M.gutter, dark }, 0.105, 1.152, face + 0.056);
+  at.group.add(lock.build());
   at.box(0.03, 0.3, 0.02, steel, 0.34, 1.28, face + 0.055, 0.6);
   for (const y of [1.16, 1.4]) at.box(0.024, 0.04, 0.05, steel, 0.34, y, face + 0.026, 0.6);
   // The drop bolt on the right-hand leaf: a round bar in two keeps, its handle turned out, down into its socket in the sill.
   at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), steel, 0.13, 0.34, face + 0.024);
   at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), steel, 0.175, 0.57, face + 0.024);
   for (const y of [0.21, 0.47]) at.box(0.07, 0.045, 0.036, steel, 0.13, y, face + 0.016, 0.6);
-  // The sill: poured concrete from inside the leaves and down in a ramp onto the yard's, over the ground that falls away in front of the wall, scuffed where the wheels go in.
+  // The sill: poured concrete from inside the leaves, down a short splay and out level with the yard's, scuffed where the wheels go in. The splay ends 40 cm from the wall, as
+  // the concrete isn't solid: the ground under it is what you stand on, and only against the doors is it far below.
   const lip = SILL_PAGE.along - 0.33; // m out from the wall's face
-  const profile = new THREE.Shape([[-0.33, yard - 0.25], [lip, yard - 0.25], [lip, yard + 0.005], [0.12, 0.04], [-0.33, 0.04]].map(([z = NaN, y = NaN]) => new THREE.Vector2(-z, y)));
+  const profile = new THREE.Shape([[-0.33, yard - 0.25], [lip, yard - 0.25], [lip, yard + 0.005], [0.4, yard + 0.03], [0.1, 0.04], [-0.33, 0.04]].map(([z = NaN, y = NaN]) => new THREE.Vector2(-z, y)));
   const sill = new THREE.ExtrudeGeometry(profile, { depth: SILL_PAGE.across, bevelEnabled: false });
   sill.rotateY(Math.PI / 2).translate(-SILL_PAGE.across / 2, 0, 0);
   const pos = sill.getAttribute('position');

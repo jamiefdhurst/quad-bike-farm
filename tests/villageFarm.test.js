@@ -128,7 +128,7 @@ describe('the small farm\'s barn and its openings', () => {
     expect(walls.map((o) => `${o.axis}${o.dir} ${o.area.toFixed(3)} ${o.at.map((v) => v.toFixed(2))}`)).toEqual([]);
   });
 
-  it('ramps the door\'s sill down from the doors to the yard\'s concrete, which lies lower than the barn\'s floor', async () => {
+  it('steps the door\'s sill down from the doors to the yard\'s concrete, inside the 40 cm the barn\'s wall keeps you out of, as it isn\'t solid', async () => {
     const { buildBarn } = await import('../src/world/villageFarm.ts');
     const { makeVillageMaterials } = await import('../src/world/villageMaterials.ts');
     const at = new THREE.Group();
@@ -136,7 +136,8 @@ describe('the small farm\'s barn and its openings', () => {
     at.updateMatrixWorld(true);
     const top = (z) => new THREE.Raycaster(new THREE.Vector3(0.6, 6, b.halfZ + z), new THREE.Vector3(0, -1, 0)).intersectObject(at, true)[0].point.y - 4.8;
     expect(top(1.49)).toBeCloseTo(0.006, 2); // its lip on the yard
-    expect(top(0.1)).toBeCloseTo(0.24, 3); // and level at the doors' foot
+    expect(top(0.1)).toBeCloseTo(0.24, 3); // level at the doors' foot
+    for (const z of [0.42, 0.7, 1.1]) expect(top(z)).toBeLessThan(0.035); // and no more than a skim of concrete over your feet where you can stand
   });
 
   it('is as solid as it was: one box to the walls\' faces and the lean-to\'s three posts', () => {
