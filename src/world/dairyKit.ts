@@ -11,18 +11,19 @@ import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
-import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
+import { stainlessTexture, slurryCrustTexture, slurrySpillTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { castConcreteTexture, concreteTexture, CAST_BANDS, PANEL_CELLS } from './kits/concrete.ts';
+import { weedMaterial, weedModel } from './kits/nature.ts';
 import { boltCircle, boltsMesh } from './kits/fixings.ts';
 import { dangerSignTexture } from './kits/safetySigns.ts';
 import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { FixedBox } from './buildContext.ts';
 
 /** The materials every piece of the dairy shares: the yard's own slab, and the kit's. */
-export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label' | 'roof' | 'pane' | 'stain' | 'lamp' | 'body' | 'doorSteel' | 'iron' | 'cast' | 'valve' | 'fibre' | 'soffit' | 'floorIn' | 'galvIn' | 'blockIn', THREE.MeshStandardMaterial>;
+export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label' | 'roof' | 'pane' | 'stain' | 'lamp' | 'body' | 'doorSteel' | 'iron' | 'cast' | 'valve' | 'spill' | 'fibre' | 'soffit' | 'floorIn' | 'galvIn' | 'blockIn', THREE.MeshStandardMaterial>;
 /** A building of the dairy: its middle, half sizes, wall height and ridge. */
 export interface DairyBuilding { x: number; z: number; halfX: number; halfZ: number; wallHeight: number; ridge: number }
 /** What the builders need besides: a collider maker, when there is a physics world. */
@@ -96,6 +97,7 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     doorSteel: paletteMaterial('paintedSteel', { colour: 0x4a5c52, wear: 0.8 }),
     iron: paletteMaterial('castIron'),
     cast: std({ map: castConcreteTexture(streamFor('slurry concrete')), roughness: 0.93 }), // the slurry store's ring beam, plinth and apron (#1489)
+    spill: std({ map: slurrySpillTexture(streamFor('slurry spill')), roughness: 0.75, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }), // under the loading pipe
     valve: std({ map: paintedSteelTexture(streamFor('slurry valve'), '#355f86', 0.45), roughness: 0.55, metalness: 0.15 }), // its valve's blue paint, gone to rust in places
     // The parlour's inside, out of the sun under its roof: the floor's, the steel's and the blocks' own textures darkened, so it reads dim through the
     // gates and under the shutter (#1482).
@@ -891,6 +893,28 @@ function crustDisc(r: number, random: () => number): THREE.BufferGeometry {
 }
 
 /**
+ * What grows round the store: grass, nettles and thistles in clumps where the apron's edge meets the ground, uneven and with gaps, and small tufts in the
+ * corner at the plinth's foot, each rooted a few millimetres deeper than the last so two that touch never share a plane, and none where the ladder is climbed or the tanker's hose goes on.
+ */
+function storeWeeds(P: Piece, r: number, x: number, z: number): void {
+  const random = streamFor('slurry store weeds');
+  let grown = 0;
+  const grow = (kind: 'grass' | 'nettle' | 'thistle', a: number, out: number, y: number, scale: number): void => {
+    P.add(weedModel(kind, random).scale(scale, scale, scale), weedMaterial(kind), x + Math.sin(a) * out, y - (grown++ % 8) * 0.004, z + Math.cos(a) * out, random() * Math.PI * 2).name = 'storeWeed';
+  };
+  for (let clump = 0; clump < 26; clump++) { // no docks: their flat leaves lie along the slab and each other
+    const a = random() * Math.PI * 2;
+    const n = 1 + Math.floor(random() * 5);
+    for (let i = 0; i < n; i++) grow('grass', a + (random() - 0.5) * 0.16, r + 3.2 + random() * 0.14, 0, 0.35 + random() * 0.5);
+    if (random() < 0.4) grow(random() < 0.6 ? 'nettle' : 'thistle', a, r + 3.3, 0, 0.35 + random() * 0.25);
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = 0.25 + random() * (Math.PI * 2 - 0.8); // round from past the ladder to short of the pipe
+    grow('grass', a, r + 0.31 + random() * 0.05, 0.03, 0.2 + random() * 0.25);
+  }
+}
+
+/**
  * The slurry store (`s`: x, z, r, height): a round tank of precast concrete panels 3.6 m high, each panel its own, under a ring beam poured along the top, a
  * plinth and apron at its foot, a steel ladder up the outside with safety hoops round the climber, a danger sign fixed to the wall beside it, a valved
  * loading pipe out through the wall, and the dark crust of the slurry in the top.
@@ -898,7 +922,7 @@ function crustDisc(r: number, random: () => number): THREE.BufferGeometry {
 export function buildSlurryStore(s: { x: number, z: number, r: number, height: number }, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
   const P = piece(y0, 'slurryStore');
   const { x, z, r, height: h } = s;
-  const steel = paletteMaterial('galvanised', { wear: 0.3 });
+  const steel = paletteMaterial('galvanised', { wear: 0.6 });
   const panels = slurryPanels(Math.round((2 * Math.PI * r) / 2.4), streamFor('slurry store panels'));
   P.add(panelWall(r, h, panels), m.slurryWall, x, 0, z).name = 'storeWall';
   P.add(crustDisc(r - 0.02, streamFor('slurry crust patches')), m.slurryCrust, x, h - 0.45, z); // 0.45 m below the lip
@@ -908,7 +932,15 @@ export function buildSlurryStore(s: { x: number, z: number, r: number, height: n
   P.add(sweptRing([[r + 3.2, -0.05], [r + 3.2, 0.019], [r + 3.18, 0.03], [r + 0.2, 0.03]], 72, 12, CAST_BANDS.face), m.cast, x, 0, z).name = 'storeApron';
   // The bays it was poured in: a tarred joint between each, let into it all but 4 mm.
   const bays = 16;
-  P.add(joined(Array.from({ length: bays }, (_, i) => boxAt(0.014, 0.02, 2.94, 0, 0.024, r + 1.71).rotateY(((i + 0.5) * Math.PI * 2) / bays))), m.dark, x, 0, z).name = 'storeApronJoints';
+  P.add(joined(Array.from({ length: bays }, (_, i) => boxAt(0.024, 0.02, 2.94, 0, 0.024, r + 1.71).rotateY(((i + 0.5) * Math.PI * 2) / bays))), m.muck, x, 0, z).name = 'storeApronJoints';
+  // The ring beam's joints, one over each of the panels' own: a thin strip 4 mm proud right round it, drawn in to where its flats are at their middles.
+  const flat = Math.cos(Math.PI / 72);
+  const section = [[0.064, -0.074], [0.064, 0.132], [0.032, 0.164], [-0.162, 0.164], [-0.194, 0.132], [-0.194, -0.074]].map(([out, up]) => [(r + out) * flat, h + up] satisfies [number, number]);
+  P.add(joined(panels.map((_, k) => {
+    const a = ((k + 0.5) * Math.PI * 2) / panels.length;
+    return sweptRing(section, 1, 1, [0, 1], a - 0.0007, a + 0.0007);
+  })), m.muck, x, 0, z).name = 'storeLipJoints';
+  storeWeeds(P, r, x, z);
   storeLadder(P, steel, x, z + r + 0.35, z + r, h); // on the south side
   /** Puts a fitting made in the wall's own frame (z = 0 its face, +z out) on the wall at angle `a` round from the ladder. */
   const onWall = (a: number) => (geo: THREE.BufferGeometry, mat: THREE.Material, name: string): void => {
@@ -917,7 +949,8 @@ export function buildSlurryStore(s: { x: number, z: number, r: number, height: n
   const sign = onWall(0.8 / r); // on the ladder's own panel, clear of its hoops
   sign(signBoard(0.6, 0.8).translate(0, 1.55, 0), m.danger, 'dangerSign');
   sign(boltGeos([-1, 1].flatMap((e) => [-1, 1].map((f) => [e * 0.284, 1.55 + f * 0.384, 0.008])), [0, 0, 1], 0.014), steel, 'dangerSignFixings');
-  loadingPipe(onWall(-(2 * Math.PI) / panels.length), { steel, iron: m.iron, blue: m.valve }, 0.7, 0.03); // out of the middle of the next panel to the west
+  loadingPipe(onWall(-(2 * Math.PI) / panels.length), { steel, iron: paletteMaterial('castIron', { colour: 0x4a4d4d, wear: 0.4 }), blue: m.valve }, 0.7, 0.03); // out of the middle of the next panel to the west
+  onWall(-(2 * Math.PI) / panels.length)(new THREE.PlaneGeometry(1.7, 2.1).rotateX(-Math.PI / 2).translate(0.1, 0.034, 1.45), m.spill, 'slurrySpill');
   // Colliders: a ring of boxes along the wall.
   const n = 16;
   for (let k = 0; k < n; k++) {

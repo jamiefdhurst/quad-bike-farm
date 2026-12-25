@@ -82,16 +82,16 @@ export function slurryCrustTexture(random: () => number): Texture {
             }
           }
           const edge = (next - near) * size * 0.5; // px in from the crack
-          const wide = Math.max(0.35, 1.5 + open(x, y) * 2.2); // where it has pulled apart, and where it has not
-          const crack = Math.max(0, 1 - edge / (wide + 0.9));
+          const wide = Math.max(0, 1 + open(x, y) * 3.4); // where it has pulled apart, and where it is still one skin
+          const crack = Math.max(0, 1 - edge / (wide + 0.9)) * Math.min(1, wide + 0.12);
           const curl = Math.max(0, 1 - Math.abs(edge - wide - 3) / 4) * Math.min(1, wide / 2.5); // the plate's edge dried up paler
           const fade = Math.min(1, edge / 9) * Math.min(1, wide / 1.6); // a plate's own shade only where a crack parts it from the next
           const light = 1 + broad(x, y) * 0.12 + bump(x, y) * 0.15 + fine(x, y) * 0.12 + (random() - 0.5) * 0.2 + tone * 0.1 * fade + curl * 0.16;
           const lit = light * (1 - crack * (0.45 + 0.35 * Math.min(1, wide / 2)));
           const o = (y * w + x) * 4;
-          data[o] = 92 * lit;
-          data[o + 1] = 75 * lit;
-          data[o + 2] = 50 * lit;
+          data[o] = 72 * lit;
+          data[o + 1] = 58 * lit;
+          data[o + 2] = 38 * lit;
           data[o + 3] = 255;
         }
       }
@@ -109,6 +109,38 @@ export function slurryCrustTexture(random: () => number): Texture {
         ctx.lineTo(x + dx + Math.cos(turn) * long, y + dy + Math.sin(turn) * long);
       }
       ctx.stroke();
+    }
+  });
+}
+
+/** Slurry spilt on concrete and dried where it lay, see-through round it: a pool with a ragged edge, thin and thick in it, and drops thrown out. One tile, laid once. */
+export function slurrySpillTexture(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    // Splashes that run together: the biggest where the hose drips, smaller ones off it.
+    const pools = Array.from({ length: 13 }, (_, i) => {
+      const a = random() * Math.PI * 2;
+      const out = i ? 0.07 + random() * 0.19 : 0;
+      return { x: Math.cos(a) * out, y: Math.sin(a) * out * 0.8, r: i ? 0.02 + random() * 0.05 : 0.11 };
+    });
+    paintPixels(ctx, w, h, (data) => {
+      for (let i = 0; i < w * h; i++) {
+        const x = (i % w) / w - 0.5;
+        const y = Math.floor(i / w) / h - 0.5;
+        const bx = x + 0.012 * Math.sin(y * 70) + 0.006 * Math.sin(y * 151 + 1);
+        const by = y + 0.012 * Math.sin(x * 63 + 2) + 0.006 * Math.sin(x * 139);
+        const wet = pools.reduce((sum, p) => sum + (p.r * p.r) / ((bx - p.x) * (bx - p.x) + (by - p.y) * (by - p.y) + 1e-4), 0);
+        const inside = Math.min(1, Math.max(0, (wet - 0.95) / 0.35)) * Math.min(1, Math.max(0, (0.48 - Math.max(Math.abs(x), Math.abs(y))) / 0.06)); // how far in from its edge
+        const thick = 0.7 + 0.18 * Math.sin(x * 31 + Math.sin(y * 19) * 2) + 0.12 * Math.sin(y * 47 + Math.sin(x * 27) * 2) + (random() - 0.5) * 0.24;
+        data.set([62, 50, 31, 255 * 0.72 * inside * (1.5 - inside * 0.5) * thick], i * 4); // darker at the rim, where it dried last
+      }
+    });
+    for (let i = 0; i < 70; i++) {
+      const a = random() * Math.PI * 2;
+      const out = 0.26 + random() * 0.21;
+      ctx.fillStyle = `rgba(62,50,31,${0.35 + random() * 0.35})`;
+      ctx.beginPath();
+      ctx.ellipse(w * (0.5 + Math.cos(a) * out), h * (0.5 + Math.sin(a) * out), 0.8 + random() * 3.2, 0.7 + random() * 1.4, a, 0, Math.PI * 2);
+      ctx.fill();
     }
   });
 }

@@ -267,9 +267,11 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
     let t = rnd(6, 10);
     const phase = rnd(0, 6);
     for (let y = 0; y < h; y += 2) {
-      t = Math.min(11, Math.max(5, t + rnd(-0.5, 0.5))); // its edge wanders as it was trowelled
+      t = Math.min(11, Math.max(6, t + rnd(-0.2, 0.2))); // its edge wanders a little as it was trowelled
       ctx.fillStyle = `rgba(${pale ? '178,175,164' : '104,101,92'},${0.72 + 0.12 * Math.sin(y * 0.03 + phase)})`;
       ctx.fillRect(side ? w - t : 0, y, t, 2);
+      ctx.fillStyle = 'rgba(48,45,38,0.55)'; // the panel's own edge, in shadow behind the mortar
+      ctx.fillRect(side ? w - t - 1.5 : t, y, 1.5, 2);
     }
     const leaks = Math.floor(rnd(0, 5));
     for (let k = 0; k < leaks; k++) run(side ? w - rnd(2, 14) : rnd(2, 14), random() * h * 0.7, rnd(40, 190), rnd(8, 24), pale ? '224,222,212' : '60,54,38', rnd(0.18, 0.4));
@@ -360,6 +362,19 @@ export function castConcreteTexture(random: () => number): Texture {
       g.addColorStop(1, `rgba(${c},0)`);
       ctx.fillStyle = g;
       ctx.fillRect(x, h - up, 2, up);
+    }
+    const [out, back] = CAST_BANDS.face.map((v) => h * (1 - v)); // soil trodden and washed in over the slab's edge, and silt lying in the corner at its back
+    for (let x = 0; x < w; x += 2) {
+      const t = (x / w) * Math.PI * 2;
+      const wave = 0.55 + 0.25 * Math.sin(t * 4 + 2) + 0.2 * Math.sin(t * 11) + 0.25 * random();
+      for (const [y, up, c, alpha] of [[out, -h * 0.075 * wave, '70,58,38', 0.62], [back, h * 0.06 * wave, '58,56,36', 0.7]] satisfies [number, number, string, number][]) {
+        const g = ctx.createLinearGradient(0, y, 0, y + up);
+        g.addColorStop(0, `rgba(${c},${alpha})`);
+        g.addColorStop(0.4, `rgba(${c},${alpha * 0.55})`);
+        g.addColorStop(1, `rgba(${c},0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(x, Math.min(y, y + up), 2, Math.abs(up));
+      }
     }
     grain(ctx, w, h, random, 9000, 0.08);
     sand(ctx, w, h, random);
