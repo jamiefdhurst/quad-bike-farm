@@ -147,7 +147,7 @@ export const MUD = {
     },
     {
       q: 'Where do I get a helmet and goggles, and do I need them?',
-      a: `On the hooks on the barn's south wall, inside the door: yours (red), your goggles, and the girls' own helmets when they are not wearing them.
+      a: `On the hooks on the barn's west wall, at the doors' end: yours (red), your goggles, and the girls' own helmets when they are not wearing them.
           Look at a hook and press <kbd>E</kbd> to put yours on, and again to hang it back up. You do not need them, but Amy minds if you ride an open
           vehicle without a helmet and says so, and thinks better of you when you put one on. Goggles keep most of the mud off your view, and show a
           rubber frame round the edges. They stay on, and are remembered from one day to the next, until you hang them up.`,

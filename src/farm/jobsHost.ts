@@ -213,9 +213,9 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
   g.marketTalkParams = talkParams;
   registerTuning(TUNE.items, 'Money talk', talkParams, MARKET_TALK_RANGES);
   g.marketTalk = new MarketTalk(talkParams);
-  g.trophyShelf = new TrophyShelf({ game: g }); // under it: a rosette for each show placed at (farm/showDay.ts)
+  g.trophyShelf = new TrophyShelf({ game: g }); // under the calendar: a rosette for each show placed at (farm/showDay.ts)
   g.wallCalendar = new WallCalendar({ game: g, date: g.date }); // beside the jobs board: the days crossed off
-  g.photos = new PhotoHost(g); // the camera key and the cork board beside the chalkboards (photos/)
+  g.photos = new PhotoHost(g); // the camera key and the cork board by the barn's desk (photos/)
   g.dayEnd = new DayEndHost(g); // calling it a day at the wall calendar, the show, the card and the fade
   registerTuning(TUNE.items, 'Muck job', made(g.muckParams, 'the muck job'), MUCK_PARAM_RANGES);
   registerTuning(TUNE.items, 'Job board', made(g.jobBoardParams, "the job board's tuning"), JOB_BOARD_PARAM_RANGES);

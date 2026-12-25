@@ -20,7 +20,7 @@ export const BARN_NEW = {
 const INNER_X = BARN_NEW.halfX - BARN_NEW.wall; // 8.8: the inside face of the doors' wall (and, negative, of the back wall)
 const INNER_Z = BARN_NEW.halfZ - BARN_NEW.wall; // 12.8: the inside faces of the two side walls
 
-/** A girl's way in from the yard to the south wall's hooks and rack, round the big bay: out in the yard, just inside the doors, then along the side. */
+/** A girl's way in from the yard to the west wall's hooks and rack, round the big bay: out in the yard, just inside the doors, then along the side. */
 const WAY_IN = [{ x: 11.3, z: 0 }, { x: 7.6, z: 0 }, { x: 7.6, z: 8 }];
 
 /**
@@ -105,7 +105,7 @@ function barnPlan() {
     }),
     rusty: at('barn', { x: -5.8, z: 0.4, yaw: 0.15 }),
     plover: at('barn', { x: -5.2, z: -3.8, yaw: Math.PI }),
-    // The rack for the two jumpers and the helmets' hooks, on the south side wall (z 12.8), each reached from the doors by the way along the side.
+    // The rack for the two jumpers and the helmets' hooks, on the west side wall (z 12.8), each reached from the doors by the way along the side.
     jumperRail: at('barn', { x: 3.2, z: 11.7, yaw: 0, y: 1.7, length: 1.3, stand: { x: 4.6, z: 11.7 }, door: { in: [...WAY_IN, { x: 4.6, z: 10.7 }], out: { ...WAY_IN[0] } } }),
     helmetHooks: at('barn', { x: 7.6, z: INNER_Z - 0.02, yaw: 0, y: 1.5, length: 1.6, stand: { x: 7.6, z: 11.8 }, door: { in: [...WAY_IN, { x: 7.6, z: 10.8 }], out: { ...WAY_IN[0] } } }),
   } satisfies Record<string, Anchored>;

@@ -374,7 +374,7 @@ export function girlsWays(game: GirlsLoadGame): void {
 
 /**
  * The jumpers and wax jackets on the barn rail, in colours this farm dealt (npc/jumpers.ts, coats.js), tied round her waist or left on a
- * rack (npc/layersHost.ts), and the helmets and goggles on the hooks by the barn's south wall (npc/headgear.ts), hers starting there.
+ * rack (npc/layersHost.ts), and the helmets and goggles on the hooks by the barn's west wall (npc/headgear.ts), hers starting there.
  * `random` is what the jumpers and coats choose with day to day.
  */
 export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
@@ -389,7 +389,7 @@ export function hangGirlsKit(game: GirlsLoadGame, random: () => number): void {
   const heightAt = (x: number, z: number): number => game.world.heightAt(x, z);
   game.jumperRail = new JumperRail(game.scene, game.world.layout, heightAt, game.jumpers.list, game.coats.list, garmentCloth);
   game.layers = new LayersHost(game); // the two, tied round her waist, sleeves up, a coat left on a rack or gate (npc/layersHost.ts, #186)
-  // Helmets and goggles from the hooks by the barn's south wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
+  // Helmets and goggles from the hooks by the barn's west wall (npc/headgear.ts): yours, and one on each girl's head when she wears hers.
   game.headgear = new Headgear(undefined, stream(game.seed, 'headgear'));
   game.helmetHooks = new HelmetHooks(game.scene, game.world.layout, heightAt);
   game.helmetView = new HelmetView(game.scene, heightAt);

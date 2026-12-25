@@ -11,7 +11,7 @@ type Vec3 = number[];
 const BIN_PLASTIC = () => workshopMaterial('plastic', { colour: '#2c5c9e', dust: 0.4 }); // the blue of a parts bin
 const STEEL = '#5d6a72'; // the rack's grey-blue enamel
 
-// The parts rack on the barn's back wall: a ply back board with a rack of slotted steel angle in front of it, two pressed-steel shelves and
+// The parts rack on the bench's wall in the barn: a ply back board with a rack of slotted steel angle in front of it, two pressed-steel shelves and
 // pegs (#738: the shelves and bins worn, the labels hand-written, from the workshop kit), and the eight parts in the
 // kind of thing each comes in: the shed jobs' gaskets and bearings in printed card boxes, the valve cores in bags on cards on a peg. Origin on the floor under the middle of the board, the board against the wall, facing +z. Every part
 // is built to its maximum and `setCounts` shows as many as are on the shelf, so a part that runs out leaves an empty tray or bare pegs.
