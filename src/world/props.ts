@@ -1,4 +1,4 @@
-import { tiedOpenSpots } from './fieldPlan.ts';
+import { tiedOpenSpots, leafRoutes } from './fieldPlan.ts';
 import { STOCK_FIELDS } from './layout.ts';
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
@@ -259,30 +259,42 @@ function buildPitLaneGate(c: BuildContext): THREE.Group | null {
 /**
  * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into its field: 1 towards -z (the south hedge), -1 towards +z.
  * `yaw` turns the whole gate about its middle, for a fence along z (the pit's west side): then +z in the gate's own frame points along `yaw` into the field.
+ * `ground` stands each post, the stake and the leaf's closing stile on their own ground rather than the gateway's middle (#1448's, on falling
+ * ground), the leaf hung at its post and leaning to meet the ground under its free end; `restsOpen` keeps the girls from shutting it (#1419).
  */
 function buildFiveBarGate(
   { scene, heights, fixedBox, gateParams }: Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'>,
-  { id, gate, z: F, dir, gap, yaw = 0 }: { id: string, gate: { x: number, width: number, open?: boolean }, z: number, dir: number, gap: GateGap, yaw?: number },
+  { id, gate, z: F, dir, gap, yaw = 0, ground = false, restsOpen = false }: {
+    id: string, gate: { x: number, width: number, open?: boolean }, z: number, dir: number, gap: GateGap, yaw?: number, ground?: boolean, restsOpen?: boolean,
+  },
 ): Gate {
   const y = heights.heightAt(gate.x, F);
+  /** The ground at (lx, lz) in the gate's own frame, above the group's middle: 0 for a gate stood whole at its middle. */
+  const groundAt = (lx: number, lz: number): number => ground ? heights.heightAt(gate.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), F - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - y : 0;
   const wood = new THREE.MeshStandardMaterial({ color: 0x8b7d66, roughness: 0.9 });
   const postMat = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
   const g = new THREE.Group();
+  if (ground) g.name = `gate:${id}`; // the field gates' own name, for the test models (the older two keep theirs, and their drawn hashes)
   g.position.set(gate.x, y, F);
   g.rotation.y = yaw;
   const w = gate.width;
 
   for (const sx of [-1, 1]) {
     const post = gatePost('square', { post: postMat });
-    post.position.x = (sx * w) / 2;
+    post.position.set((sx * w) / 2, groundAt((sx * w) / 2, 0), 0);
     g.add(post);
   }
   // The field leaf (kits/gates.ts), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
   const leafW = w - 0.3;
   const leaf = gateLeaf('field', leafW, { wood });
-  leaf.position.set(-w / 2 + 0.15, 0, 0);
+  leaf.position.set(-w / 2 + 0.15, groundAt(-w / 2, 0), 0);
   const swing = dir * (Math.PI / 2 + 0.08); // swung right open
+  // Leaning about its hinge so the closing stile meets the ground under it, shut against the far post or swung open (no more than 0.8 m either way, a steep gateway).
+  const lean = (lx: number, lz: number): number => Math.atan2(Math.max(-0.8, Math.min(0.8, groundAt(lx, lz) - leaf.position.y)), leafW);
+  const openEnd = new THREE.Vector3(leafW, 0, 0).applyAxisAngle(UP, swing).add(leaf.position);
+  const shutLean = lean(w / 2 - 0.15, 0), openLean = lean(openEnd.x, openEnd.z);
   leaf.rotation.y = gate.open ? swing : 0;
+  leaf.rotation.z = gate.open ? openLean : shutLean;
   g.add(leaf);
   const hang = coatHook(leaf, leafW * 0.3, 0.22 + 4 * 0.235 + 0.045); // over the top bar near the hinge, swinging with the leaf (#186)
   const tie = new THREE.Group(); // the stake it's tied to, shown when it is swung right open
@@ -291,10 +303,10 @@ function buildFiveBarGate(
     // The stake it's tied to, by the closing end, and a loop of orange baler twine round the two.
     const end = new THREE.Vector3(leafW, 0, 0).applyAxisAngle(UP, swing).add(leaf.position);
     const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), postMat);
-    stake.position.set(end.x - 0.12, 0.5, end.z);
+    stake.position.set(end.x - 0.12, groundAt(end.x - 0.12, end.z) + 0.5, end.z);
     tie.add(stake);
     const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 10), new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: 0.8 }));
-    twine.position.set(end.x - 0.06, 0.92, end.z);
+    twine.position.set(end.x - 0.06, leaf.position.y + Math.sin(openLean) * leafW + Math.cos(openLean) * 0.92, end.z);
     twine.rotation.x = Math.PI / 2;
     tie.add(twine);
   }
@@ -310,12 +322,14 @@ function buildFiveBarGate(
     open: !!gate.open,
     pose: (a: number) => {
       leaf.rotation.y = a * swing;
+      leaf.rotation.z = shutLean + (openLean - shutLean) * a;
       tie.visible = a > 0.99;
     },
     solid: fixedBox(gate.x, y + 0.8, F, w / 2 + 0.2, 0.9, 0.2, yaw) ?? null,
     swungSolid: fixedBox(gate.x + mid.x, y + 0.7, F + mid.z, leafW / 2, 0.7, 0.08, swing + yaw) ?? null,
     gap,
     hang,
+    restsOpen,
   });
 }
 
@@ -345,8 +359,9 @@ function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefin
  * A five-bar field gate tied back open in every gateway with stock on a side (#1448, layout.ts `stockGates`, fieldPlan.ts `tiedOpenSpots`): the
  * same gate as the pit's farm gate, on its own posts across the gap, swung back into the field where stock graze. Shut with E like the rest.
  */
-function buildFieldGates(c: PropsContext): Gate[] {
-  return tiedOpenSpots(c.fields.gateways, STOCK_FIELDS).map((g) => buildFiveBarGate(c, { id: g.id, gate: { x: g.x, width: g.width, open: true }, z: g.z, dir: g.dir, yaw: g.yaw, gap: g.gap }));
+export function buildFieldGates(c: PropsContext): Gate[] {
+  return tiedOpenSpots(c.fields.gateways, STOCK_FIELDS, leafRoutes(c.layout.reserved)).map((g) =>
+    buildFiveBarGate(c, { id: g.id, gate: { x: g.x, width: g.width, open: true }, z: g.z, dir: g.dir, yaw: g.yaw, gap: g.gap, ground: true, restsOpen: true }));
 }
 
 /** The moor gate in Hill Pasture's wall onto Back Lane and the common (layout.moor.gate, #713): the same steel gates as the bypass, hung across the wall and swung out onto the lane. */

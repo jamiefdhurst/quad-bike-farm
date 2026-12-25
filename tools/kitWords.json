@@ -14,6 +14,7 @@
     "stain"
   ],
   "allowed": [
+    { "file": "src/world/props.ts", "name": "buildFieldGates", "why": "hangs the kit's five-bar gate (kits/gates.ts gateLeaf, gatePost) tied open in each stock gateway (#1448); builds no gate of its own" },
     { "file": "src/world/neighbourFarmProps.ts", "name": "buildNameBoard", "why": "her farm's name on the Street furniture kit's nameBoard; builds nothing of its own (#1481)" },
     { "file": "src/world/neighbourFarmProps.ts", "name": "nameBoardSpot", "why": "where her name board hangs, read from the layout, pure; builds nothing (#1481)" },
     { "file": "src/world/hardcoreTrack.ts", "name": "hardcoreStones", "why": "where the stone tracks' loose stones lie, pure; the stones are the nature kit's stoneModel (#1447)" },
