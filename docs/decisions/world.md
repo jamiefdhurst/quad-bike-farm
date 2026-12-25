@@ -2577,3 +2577,5 @@ The texture is the triangle (a red border about a twelfth of the side, a white g
 - **The board's foot is at 1.4 m**, so the post's cap is hidden behind the point (the triangle stood 1.24 to 1.92 m over the old plate). Nothing under it.
 - The sign's printed face is one helper (`signFace`) that `buildSignPost` shares, so the file's count of materials made by hand did not rise.
 - The Moor's pinned drawn hash was re-recorded for it; its colliders and colliderHash are main's (Jamie's "OK sure" of 24 December 2026).
+- The face is drawn at 512 by 444 so the border's edge stays crisp, with a little road dust low down and faint streaks (the critic found it spotless). The post
+  and cap are the palette's galvanised, the cap over the post's top by 3 mm (the recheck found it floating 5 mm above).

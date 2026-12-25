@@ -544,12 +544,12 @@ export function buildCattleGridSign(): THREE.Group {
   const side = 0.75;
   const top = 1.92;
   const foot = 1.4;
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steel);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), paletteMaterial('galvanised'));
   post.name = 'signPost';
   post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
   g.add(post);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), steel);
-  cap.position.set(0, top + 0.02, -0.03);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), paletteMaterial('galvanised'));
+  cap.position.set(0, top + 0.012, -0.03); // over the post's top by 3 mm, so no light shows under it from behind
   g.add(cap);
   const back = 0.027; // the board's back: just clear of the post's front with the channel between
   const board = warningTriangleBoard(cattleGridSignTexture(), side);
