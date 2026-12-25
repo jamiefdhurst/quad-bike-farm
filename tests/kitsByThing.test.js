@@ -151,10 +151,10 @@ describe('the timber, walls and ground kits (#1416)', () => {
   });
 
   it('makes each grate as pieces lying on the ground, and refuses one it has not got', () => {
-    expect(GRATE_KINDS).toEqual(['road', 'gully']);
+    expect(GRATE_KINDS).toEqual(['road', 'gully', 'trap']);
     for (const kind of GRATE_KINDS) {
       const pieces = gratePieces(kind);
-      expect(new Set(pieces.map((p) => p.role)), kind).toEqual(new Set(kind === 'road' ? ['frame', 'sump', 'bars'] : ['sump', 'bars']));
+      expect(new Set(pieces.map((p) => p.role)), kind).toEqual(new Set({ road: ['frame', 'sump', 'bars'], gully: ['sump', 'bars'], trap: ['kerb', 'sump', 'bars'] }[kind]));
       for (const p of pieces) {
         p.geo.computeBoundingBox();
         expect(p.geo.boundingBox.max.y, kind).toBeLessThan(0.06); // flush with the ground it lies in
