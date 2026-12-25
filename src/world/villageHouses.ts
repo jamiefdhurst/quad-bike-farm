@@ -4,10 +4,9 @@
 
 import * as THREE from 'three';
 import { frameFor, sideFrame, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
-import { gardenHedges, frontDoorX, FRONT_GARDEN, type GardenHedge, type VillageShape } from './village.ts';
+import { gardenHedges, frontDoorX, FRONT_GARDEN, TERRACE_LIFT, type GardenHedge, type VillageShape } from './village.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
-import type { VillageMaterials } from './villageMaterials.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** What of the village's context a house is built with. */
@@ -92,9 +91,9 @@ function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: 
   }
 }
 
-/** Pots of flowers either side of a door at local x, in front of the wall; `index` gives a house its own. */
-function doorTubs(f: Frame, M: Pick<VillageMaterials, 'bedding'>, x: number, front: number, index: number, spread = 1.05): void {
-  for (const sx of [-1, 1]) flowerTub(f, M, { x: x + sx * spread, z: front + 0.55, index });
+/** Pots of flowers either side of a door at local x, in front of the wall, on paving `paved` m over the ground; `index` gives a house its own. */
+function doorTubs(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, x: number, front: number, index: number, paved: number, spread = 1.05): void {
+  for (const sx of [-1, 1]) flowerTub(f, ctx.M, { x: x + sx * spread, z: front + 0.55, y: groundAt(ctx, f, x + sx * spread, front + 0.55) + paved, index });
 }
 
 /** The back and side windows every house has: two a floor on the back wall, one a floor on each end. */
@@ -115,9 +114,9 @@ function plainSides(
 
 /**
  * One house of design `b.design` (`HOUSE_DESIGNS`), `index` its place in the village so no two neighbours repeat a number or a flower. The lane's houses (`b.approach`)
- * have a front garden and bins; `b.wall` is 'brick', 'stone' or 'render' (`b.paint`).
+ * have a front garden and bins; `b.wall` is 'brick', 'stone' or 'render' (`b.paint`). `yardTop` is the height of the yard's concrete the farmhouse's pots stand on.
  */
-export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
+export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?: number): Frame {
   const { M } = ctx;
   const f = frameFor(ctx, b);
   const thatched = b.design === 'thatched';
@@ -127,6 +126,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
   const plinthMat = b.wall === 'brick' ? M.brickDark : M.stone;
   const lintel = b.wall === 'brick' ? 'brick' : 'stone';
   const front = b.halfZ;
+  const paved = 'approach' in b && b.approach ? 0 : TERRACE_LIFT; // the street's houses have a terrace by the door
   const info = shellAndRoof(f, b, m, { plinthMat, eave: thatched ? 0.6 : b.design === 'bungalow' ? 0.5 : 0.4, verge: thatched ? 0.36 : 0.28, thick: thatched ? 0.3 : 0.1, gutters: !thatched });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const dormers = (xs: number[]): void => xs.forEach((x) => dormer(f, m, { x, b, roofInfo: info, roofMat: roof }));
@@ -139,7 +139,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
     dormers([-b.halfX * 0.55, b.halfX * 0.55]);
     doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, porch: true });
     porch(f, m, { x: 0, wallZ: front, face: 1, roofMat: M.thatch });
-    doorTubs(f, M, 0, front, index);
+    doorTubs(ctx, f, 0, front, index, paved);
     plainSides(f, m, b, { lintel, floors: [1.4, 3.1] });
   } else if (b.design === 'gabled') {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
@@ -153,7 +153,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
     windowAt(f, m, { x: b.halfX * 0.05 + 0.2, y: 1.55, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel });
     doorAt(f, m, { x: doorX, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: true, porch: true });
     porch(f, m, { x: doorX, wallZ: front, face: 1, roofMat: roof });
-    doorTubs(f, M, doorX, front, index);
+    doorTubs(ctx, f, doorX, front, index, paved);
     for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.4, w: 1.05, d: 0.75 });
     plainSides(f, m, b, { lintel });
   } else if (b.design === 'bungalow') {
@@ -167,7 +167,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
     canopy.rotation.x = 0.06;
     for (const sx of [-1, 1]) f.box(0.09, 2.45, 0.09, M.paint, doorX - 0.5 + sx * 0.85, 1.22, front + 0.95, 0.6);
     chimney(f, b, m, b.halfX * 0.3, { pots: 2, rise: 1.0, w: 0.9, d: 0.7 });
-    doorTubs(f, M, doorX - 0.5, front, index, 1.3);
+    doorTubs(ctx, f, doorX - 0.5, front, index, paved, 1.3);
     plainSides(f, m, b, { lintel, upper: false, floors: [1.4, 3] });
     doorX -= 0.5;
   } else if (b.design === 'terrace') {
@@ -203,15 +203,13 @@ export function buildHouse(ctx: HouseContext, b: House, index: number): Frame {
     windowAt(f, m, { x: 0, y: 3.55, w: 1.0, h: 1.1, face: 1, wallZ: front, lintel });
     doorAt(f, m, { x: 0, w: 1.0, h: 2.1, wallZ: front, face: 1, colour: b.door, number: null, fanlight: true, porch: true });
     porch(f, m, { x: 0, wallZ: front, face: 1, rise: 0.42, roofMat: roof }); // its ridge under the middle window's cill, which it ran up through (#1511)
-    // A half barrel one side of the door, a pot and a smaller one the other; a mat on the step and a scraper on the way to it.
-    flowerTub(f, M, { x: -1.12, z: front + 0.55, kind: 'barrel', index });
-    flowerTub(f, M, { x: 1.08, z: front + 0.5, index: index + 1 });
-    flowerTub(f, M, { x: 1.42, z: front + 0.68, kind: 'small', index: index + 3 });
+    // A half barrel one side of the door, a pot and a smaller one the other; a mat on the step and a scraper on the way to it. All of it but the mat on the yard.
+    const y = yardTop === undefined ? groundAt(ctx, f, 0, front + 0.8) : yardTop - f.y0;
+    flowerTub(f, M, { x: -1.3, z: front + 0.8, y, kind: 'barrel', index });
+    flowerTub(f, M, { x: 1.12, z: front + 0.75, y, index: index + 1 });
+    flowerTub(f, M, { x: 1.48, z: front + 0.92, y, kind: 'small', index: index + 3 });
     coirMat(f, m, 0, front + 0.35);
-    bootScraper(f, m, -0.55, front + 0.78);
-    for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.5, w: 1.2, d: 0.85 });
-    dormers([-3.3, 3.3]);
-    plainSides(f, m, b, { lintel });
+    bootScraper(f, m, -0.5, front + 0.8, y);
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
   backGarden(ctx, f, hedges);

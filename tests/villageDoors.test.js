@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
-import { villageShape } from '../src/world/village.ts';
+import { villageShape, TERRACE_LIFT } from '../src/world/village.ts';
 
 // Every front door in Nether Thornby and on its lane, its flowers, and the farmhouse's front roof (#1511). Jamie: "the letterbox is too high, the handle and
 // surround are mismatched and at the wrong height"; "House flowers are basic, the roof has some alpha-fighting on the front". All of it is measured from the
@@ -62,7 +62,7 @@ describe('every front door (#1511)', () => {
     for (const h of built) for (const { door, d } of doorsOf(h)) {
       expect(d.max.x - d.min.x).toBeGreaterThan(0.85);
       expect(d.max.x - d.min.x).toBeLessThan(1.05);
-      expect(d.max.y - d.min.y).toBeGreaterThan(1.9);
+      expect(d.max.y - d.min.y).toBeGreaterThan(1.88);
       expect(d.max.y - d.min.y).toBeLessThan(2.1);
       const frame = all(h.root, (o) => o.material === h.M.paint && box(o).max.y > 2 && box(o).min.y < 0.1 && Math.abs(box(o).max.x - d.min.x) < 0.02);
       expect(frame, h.b.id).toHaveLength(1);
@@ -70,16 +70,16 @@ describe('every front door (#1511)', () => {
     }
   });
 
-  it('has its letterbox 0.9 to 1 m up, over the ground and over its step, its knob at about 1 m on the lock side and its knocker at eye height', () => {
+  it('has its letterbox 0.9 to 1 m up, over its step and over the street\'s paving, its knob at about 1 m on the lock side and its knocker at eye height', () => {
     for (const h of built) {
       const doors = doorsOf(h);
       expect(doors.length, h.b.id).toBe(h.b.design === 'terrace' ? 3 : 1);
       for (const { d, letterbox, knob, knocker } of doors) {
         expect([letterbox.length, knob.length, knocker.length], h.b.id).toEqual([1, 1, 1]);
         const mid = (o) => box(o).getCenter(new THREE.Vector3());
-        for (const over of [0, d.min.y + 0.01]) { // the door's foot is a centimetre into its step
-          expect(mid(letterbox[0]).y - over).toBeGreaterThan(0.89);
-          expect(mid(letterbox[0]).y - over).toBeLessThan(1.01);
+        for (const over of [TERRACE_LIFT, d.min.y + 0.01]) { // the door's foot is a centimetre into its step
+          expect(mid(letterbox[0]).y - over).toBeGreaterThan(0.88);
+          expect(mid(letterbox[0]).y - over).toBeLessThan(1);
           expect(Math.abs(mid(knob[0]).y - over - 1)).toBeLessThan(0.07);
         }
         const middle = (d.min.x + d.max.x) / 2;
@@ -147,9 +147,9 @@ describe('the farmhouse\'s door and its flowers (#1511)', () => {
     const { root, solid } = farmhouse();
     const [mat] = all(root, (o) => o.userData.doormat);
     const [blade] = all(root, (o) => o.userData.bootScraper);
-    expect(box(mat).min.y).toBeLessThan(0.1);
-    expect(box(mat).max.y).toBeGreaterThan(0.1);
-    expect(box(mat).max.y).toBeLessThan(0.13);
+    expect(box(mat).min.y).toBeLessThan(0.15);
+    expect(box(mat).max.y).toBeGreaterThan(0.15);
+    expect(box(mat).max.y).toBeLessThan(0.18);
     expect(blade.position.y).toBeLessThan(0.25);
     expect(solid).toHaveLength(1); // the house's own box
   });

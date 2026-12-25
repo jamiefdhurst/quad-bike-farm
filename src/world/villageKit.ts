@@ -349,14 +349,14 @@ const TUBS = {
   barrel: { column: 'staves', top: 0.38, size: 1.15, rings: [[0.225, 0], [0.262, 0.19], [0.28, 0.375], [0.274, 0.38], [0.252, 0.375], [0.248, 0.33]] },
 } as const;
 
-/** A tub or pot of flowers standing at local (x, z): a terracotta pot, a small one or a half barrel, all one mesh. `index` starts its planting. */
-export function flowerTub(f: Frame, m: Pick<KitMaterials, 'bedding'>, { x, z, kind = 'terracotta', index = 0 }: { x: number, z: number, kind?: keyof typeof TUBS, index?: number }): THREE.Mesh {
+/** A tub or pot of flowers standing at local (x, z) on ground `y` over the floor: a terracotta pot, a small one or a half barrel, all one mesh. `index` starts its planting. */
+export function flowerTub(f: Frame, m: Pick<KitMaterials, 'bedding'>, { x, z, y: ground = 0, kind = 'terracotta', index = 0 }: { x: number, z: number, y?: number, kind?: keyof typeof TUBS, index?: number }): THREE.Mesh {
   const { column, top, size, rings } = TUBS[kind];
   const [r, y] = rings[rings.length - 1] ?? [0.18, 0.28];
   const p = new Planting();
   p.pot(column, rings, top);
   p.clump(stream(1511, 'village flowers', index, Math.round(x * 100)), { r, y, index, size, lip: top - y });
-  const o = f.add(p.geometry(), m.bedding, x, 0, z);
+  const o = f.add(p.geometry(), m.bedding, x, ground - 0.005, z);
   o.userData.tub = kind;
   return o;
 }
@@ -434,8 +434,8 @@ export function bayWindow(
   slab(bayPlan(w, front, depth, 0.2, 0.06), roofMat ?? m.lead, base + h + 0.17);
 }
 
-/** How high a front door's step stands and where its furniture is on it, in metres over the ground: the letterbox is 0.9 m up the door itself, on its middle rail. */
-const DOOR = { step: 0.1, letterbox: 1.0, knob: 1.06, keyhole: 0.96, knocker: 1.55 } as const;
+/** How high a front door's step stands and where its furniture is on it, in metres over the ground: the letterbox is 0.9 m up the door itself, on its middle rail, and 0.95 over the street's paving. */
+const DOOR = { step: 0.15, letterbox: 1.04, knob: 1.1, keyhole: 1.0, knocker: 1.59 } as const;
 
 /** A door's black iron, all one set, on the face at `z` of a door `w` wide: a letterbox on the middle rail, a knob on its rose over a keyhole on the lock side, and a ring knocker. */
 function doorFurniture(f: Frame, iron: THREE.Material, x: number, w: number, z: number, s: number): void {
@@ -508,14 +508,14 @@ export function coirMat(f: Frame, m: Pick<KitMaterials, 'iron' | 'thatch'>, x: n
   o.userData.doormat = true;
 }
 
-/** A boot scraper on the ground at local (x, z): an iron blade between two uprights with ball tops, let into a block of stone. Nothing solid, as the tubs aren't. */
-export function bootScraper(f: Frame, m: Pick<KitMaterials, 'iron' | 'dressed'>, x: number, z: number): void {
-  f.box(0.38, 0.3, 0.17, m.dressed, x, -0.1, z, 1); // 5 cm of it out of the ground
+/** A boot scraper at local (x, z) on ground `y` over the floor: an iron blade between two uprights with ball tops, let into a block of stone. Nothing solid, as the tubs aren't. */
+export function bootScraper(f: Frame, m: Pick<KitMaterials, 'iron' | 'dressed'>, x: number, z: number, y = 0): void {
+  f.box(0.38, 0.3, 0.17, m.dressed, x, y - 0.1, z, 1); // 5 cm of it out of the ground
   for (const sx of [-1, 1]) {
-    f.box(0.024, 0.2, 0.024, m.iron, x + sx * 0.13, 0.14, z, 0.6);
-    f.add(new THREE.SphereGeometry(0.021, 8, 6), m.iron, x + sx * 0.13, 0.25, z);
+    f.box(0.024, 0.2, 0.024, m.iron, x + sx * 0.13, y + 0.14, z, 0.6);
+    f.add(new THREE.SphereGeometry(0.021, 8, 6), m.iron, x + sx * 0.13, y + 0.25, z);
   }
-  const blade = f.box(0.25, 0.05, 0.008, m.iron, x, 0.165, z, 0.6);
+  const blade = f.box(0.25, 0.05, 0.008, m.iron, x, y + 0.165, z, 0.6);
   blade.userData.bootScraper = true;
 }
 
@@ -530,7 +530,7 @@ export function porch(
   const s = face;
   const zOuter = wallZ + s * depth;
   for (const sx of [-1, 1]) {
-    f.box(0.3, 0.2, 0.3, m.stone, x + sx * w / 2, 0.1, zOuter, 1);
+    f.box(0.3, 0.55, 0.3, m.stone, x + sx * w / 2, -0.075, zOuter, 1); // its base, sunk so it stands on ground lower than the floor
     f.box(0.13, height - 0.2, 0.13, m.timber, x + sx * w / 2, 0.2 + (height - 0.2) / 2, zOuter, 0.6);
     f.box(0.1, 0.18, depth, m.timber, x + sx * w / 2, height - 0.075, wallZ + s * depth / 2, 0.6);
   }
@@ -679,7 +679,7 @@ export const KIT: Kit = {
       sample: () => sampleHouse((f, m) => { f.add(flowerClump(sampleRandom(), { r: 0.18 }), m.bedding, 0, 0.3, 0); }),
     },
     {
-      name: 'flowerTub', about: 'A tub or pot of flowers, its pot, soil and planting one mesh', takes: 'frame, materials, { x, z, kind, index }', kinds: ['terracotta', 'small', 'barrel'],
+      name: 'flowerTub', about: 'A tub or pot of flowers, its pot, soil and planting one mesh', takes: 'frame, materials, { x, z, y, kind, index }', kinds: ['terracotta', 'small', 'barrel'],
       sample: (kind) => sampleHouse((f, m) => { flowerTub(f, m, { x: 0, z: 0, kind: kind === 'small' || kind === 'barrel' ? kind : 'terracotta' }); }),
     },
     {
@@ -687,7 +687,7 @@ export const KIT: Kit = {
       sample: () => sampleHouse((f, m) => { coirMat(f, m, 0, 0); }),
     },
     {
-      name: 'bootScraper', about: 'An iron boot scraper let into a block of stone', takes: 'frame, materials, x, z',
+      name: 'bootScraper', about: 'An iron boot scraper let into a block of stone', takes: 'frame, materials, x, z, y',
       sample: () => sampleHouse((f, m) => { bootScraper(f, m, 0, 0); }),
     },
     {

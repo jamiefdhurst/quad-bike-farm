@@ -7,7 +7,7 @@ import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
-import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT } from './village.ts';
+import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
 import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, flowerClump, flowerTub } from './villageKit.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
@@ -166,7 +166,10 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
     windowAt(sf, m, { x: 0, y: 3.45, w: 0.9, h: 1.0, wallZ: 0, face: 1, lintel });
   }
   // Tubs of flowers by the door.
-  for (const sx of [-1, 1]) flowerTub(f, M, { x: sx * 1.05, z: front + 0.55, index });
+  for (const sx of [-1, 1]) {
+    const at = f.world(sx * 1.05, front + 0.55);
+    flowerTub(f, M, { x: sx * 1.05, z: front + 0.55, y: ctx.heights.heightAt(at.x, at.z) - f.y0 + (hollow ? 0 : TERRACE_LIFT), index }); // on the street's terrace, or the lane's grass
+  }
   // A hedge down each side and across the back, for a garden, no deeper than the village's wall leaves room for.
   // The back hedge is a touch taller and wider than the sides, so their tops and ends never share a plane (`gardenHedges`, which farmPlacement.js lists).
   const depth = ctx.S.gardenDepth(b);

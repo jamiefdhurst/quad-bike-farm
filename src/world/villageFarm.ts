@@ -76,7 +76,7 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
 }
 
 /** The height of the top of the yard's concrete, a flat slab a hand over the ground in the yard's middle. */
-const apronTop = (heights: VillageContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + 0.05;
+export const apronTop = (heights: VillageContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + 0.05;
 
 /**
  * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,

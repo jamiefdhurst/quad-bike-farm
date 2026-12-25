@@ -34,6 +34,8 @@ export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare ease
 export const CAR_PARK_LIFT = 0.06; // m: the car park's flat sheet, over the ground at its middle
 export const FORECOURT_LIFT = 0.07; // m: the garage's concrete slab
 export const APRON_LIFT = 0.07; // m: the car park's way in, as the road
+/** How high the street's terraces, the paving in front of its houses, lie over the ground: what a pot by a door there stands on. */
+export const TERRACE_LIFT = 0.09;
 
 /**
  * Which of the street's samples have no pavement on `side` (the sign of an offset across it, positive the right of the way it is drawn: the north side
