@@ -34,7 +34,7 @@ import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
-import { layHedge, endGaps, hedgeEndPieces, hedgeEndSlice, sliceTriangles, endPiecePlace } from './hedgeLay.ts';
+import { layHedge, endGaps } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -187,9 +187,6 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
   const hedgeSize = modelBounds(hedgeModel).getSize(new THREE.Vector3());
   const blockReach = leafReach(hedgeModel, hedgeSize); // how far its leaves reach, so none hangs past the solid part (hedgeSolid.js, #829)
   const hedgeMatrices: THREE.Matrix4[] = [];
-  const endMatrices: THREE.Matrix4[] = []; // the end pieces at gates' posts (#1476)
-  const bounds = modelBounds(hedgeModel);
-  const slice = hedgeEndSlice((bounds.min.x + bounds.max.x) / 2, hedgeSize.x);
   const farPieces: FarPiece[] = []; // the far version's strips (hedgeFar.ts), one for each block, from the same numbers
   const waterAt = farmWaterAt(layout, heights); // a hedge stops on the bank where its line runs into a stream or a pond (#1216)
 
@@ -198,8 +195,7 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
   for (const h of fields.hedges) {
     const own = h.height; // a hedge's own height, where it is taller than the rest
     const H = own === null || own === undefined ? layout.hedgeHeight : Number(own);
-    const ends = endGaps(h, fields.hedges);
-    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, waterAt, ends }); // no bushes in them (#1124)
+    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, waterAt, ends: endGaps(h, fields.hedges) }); // no bushes in them (#1124)
     const blocks: Array<{ s: number, x: number, z: number, top: number, width: number, gap: boolean }> = []; // { s, x, z, top, width, gap } for the far version: gap where a stretch starts (a gateway before it)
     let prevS: number | null = null;
     for (const b of lay.blocks) {
@@ -209,10 +205,6 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
       const gap = last === null || h.gaps.some((g) => last < g.at && b.s > g.at) || b.s - last > 3.5;
       blocks.push({ s: b.s, x: b.x, z: b.z, top: b.y + H * b.tall * FAR_HEDGE_TOP, width: b.width * FAR_HEDGE_WIDTH, gap });
       prevS = b.s;
-    }
-    for (const p of hedgeEndPieces(h, lay, { heightAt: heights.heightAt, blockReach, ends })) {
-      const m = endPiecePlace(p, H, hedgeSize, slice.lo);
-      endMatrices.push(matrixAt(m.x, m.y, m.z, m.yaw, m.sx, m.sy, m.sz));
     }
     const pointAt = lay.pointAt;
 
@@ -237,28 +229,9 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
   // Hedges don't cast shadows: there are hundreds of instances and the shadow pass would double their cost.
   swayMaterials(hedgeModel, 'hedge', layout.hedgeHeight);
   const near = instanceModel(hedgeModel, hedgeMatrices, { castShadow: false });
-  if (endMatrices.length) near.add(...instanceModel(hedgeEndCut(hedgeModel, slice.lo, slice.hi), endMatrices, { castShadow: false }).children);
   const far = buildFarHedges(farPieces, { tint: leafTint(hedgeModel) });
   scene.add(near, far);
   return new HedgeSwap(near, far);
-}
-
-/** The hedge model cut to its slice from `lo` to `hi` along x (#1476): its own leaf cards and material, none past `lo`. */
-function hedgeEndCut(root: THREE.Object3D, lo: number, hi: number): THREE.Object3D {
-  const cut = root.clone();
-  cut.updateMatrixWorld(true);
-  const v = new THREE.Vector3();
-  cut.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const src: THREE.BufferGeometry = o.geometry;
-    const p = src.getAttribute('position');
-    const index = src.index ? Array.from(src.index.array) : Array.from({ length: p.count }, (_, i) => i);
-    const g = new THREE.BufferGeometry();
-    for (const name of Object.keys(src.attributes)) g.setAttribute(name, src.getAttribute(name));
-    g.setIndex(sliceTriangles((i) => v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).x, index, lo, hi));
-    o.geometry = g;
-  });
-  return cut;
 }
 
 function buildGate(c: PropsContext): Gate {
