@@ -9,7 +9,10 @@
     "PreToolUse": [
       {
         "matcher": "Bash",
-        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/noBareIssueCreate.mjs\"" }]
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/noBareIssueCreate.mjs\"" },
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/tools/hooks/noScratchWipe.mjs\"" }
+        ]
       }
     ]
   }
