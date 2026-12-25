@@ -380,6 +380,13 @@ export function buildRoadMesh(
   // (or, for a road that ends on another, its reverse), so the one strip builder serves both.
   if (bell && bellEnd === 'end') meshes.push(...roadStrip({ samples: reversed(run), heights }, -road.halfWidth, road.halfWidth, lift, body, { flare: bell, crown }));
   else meshes.push(...roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { flare: bell, crown }));
+  // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
+  // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
+  const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), crown }) : []));
+  if (patches.length && meshes.length) {
+    meshes[0].geometry = mergeGeometries([meshes[0].geometry, ...patches.map((m) => m.geometry)], false);
+    meshes[0].geometry.computeBoundingSphere();
+  }
   if (road.markings.centre === 'dashed') {
     const [on, off] = road.dash ?? [3, 6];
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
@@ -429,8 +436,20 @@ export function buildRoadMesh(
   return meshes;
 }
 
-/** A road painted into the ground whose give-way line is drawn with the road it joins: the road and its points a metre apart. */
-export interface JoiningGiveWay { road: Pick<MeshRoad, 'markings' | 'halfWidth'>, points: RunPoint[] }
+/**
+ * A road painted into the ground whose give-way line is drawn with the road it joins: the road and its points a metre apart, and its `mouth` on the
+ * road it joins, the samples between its bellmouth's outer ends and the side it opens on (1 for roadStrip's positive offsets), where that road's edge is patched.
+ */
+export interface JoiningGiveWay { road: Pick<MeshRoad, 'markings' | 'halfWidth'>, points: RunPoint[], mouth?: { from: number, to: number, side: number } | null }
+
+/** How far a road's edge patch across a joining road's mouth reaches in over its edge and out past it (m): out to 0.15 m short of the drive's give-way line. */
+export const MOUTH_PATCH = [0.3, 0.25];
+
+/** The offsets across a road `halfWidth` m each side of its middle of its edge patch on `side` (roadStrip's a and b). */
+export function edgePatch(halfWidth: number, side: number): [number, number] {
+  const [inner, outer] = MOUTH_PATCH;
+  return side > 0 ? [halfWidth - inner, halfWidth + outer] : [-(halfWidth + outer), -(halfWidth - inner)];
+}
 
 /** How far over its ground a joining road's give-way line is laid (m): over the drive's tarmac layer, which lies a centimetre up (groundDetail.ts). */
 const JOINING_LIFT = 0.02;
@@ -442,7 +461,15 @@ const JOINING_LIFT = 0.02;
 export function joiningGiveWays(net: Pick<RoadNetwork, 'roads' | 'pointsAlong'>, id: string): Array<JoiningGiveWay & { road: Road }> {
   return net.roads
     .filter((r) => r.draw === 'ground' && r.markings.giveWay && r.junctions.some((j) => j.onto === id))
-    .map((r) => ({ road: r, points: net.pointsAlong(r.id, { step: 1 }) }));
+    .map((r) => {
+      const host = net.pointsAlong(id, { step: 1 });
+      const nearest = (x: number, z: number): number => host.reduce((best, p, i) => (Math.hypot(p.x - x, p.z - z) < Math.hypot(host[best].x - x, host[best].z - z) ? i : best), 0);
+      const ends = r.fillets.map((f) => nearest(f.x + f.vx * f.r, f.z + f.vz * f.r));
+      const corner = r.fillets[0];
+      const p = corner ? host[nearest(corner.x, corner.z)] : null;
+      const side = corner && p ? Math.sign((corner.x - p.x) * -p.tz + (corner.z - p.z) * p.tx) : 0;
+      return { road: r, points: net.pointsAlong(r.id, { step: 1 }), mouth: ends.length && side ? { from: Math.min(...ends), to: Math.max(...ends), side } : null };
+    });
 }
 
 /** `samples` the other way round (as a road that ends on another is read from its junction): the order and the way each points. */
@@ -471,7 +498,8 @@ export function giveWayMarks(road: Pick<MeshRoad, 'markings' | 'halfWidth'>, run
         const [on, gapAcross] = dash;
         const n = Math.floor((2 * road.halfWidth - 0.4 + gapAcross) / (on + gapAcross));
         const first = -(n * (on + gapAcross) - gapAcross) / 2;
-        for (let i = 0; i < n; i++) marks.push({ s: at(gap + off), len: 0.3, a: first + i * (on + gapAcross), b: first + i * (on + gapAcross) + on });
+        // Each dash a third as deep as it is long, 0.2 m for 0.6 m as the real ones are: 0.3 m read as near-squares from the seat (#1475).
+        for (let i = 0; i < n; i++) marks.push({ s: at(gap + off), len: on / 3, a: first + i * (on + gapAcross), b: first + i * (on + gapAcross) + on });
       } else {
         for (let a = -road.halfWidth + 0.2; a < road.halfWidth - 0.4; a += 0.6) marks.push({ s: at(gap + off), len: 0.3, a, b: a + 0.35 });
       }
