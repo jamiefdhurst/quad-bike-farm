@@ -8,7 +8,7 @@ import { timberTexture, plank } from './kits/timber.ts';
 import { binPart, binBrick, recyclingBox, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { paintedSteelTexture } from './kits/metal.ts';
-import { tussockModel, plantMaterial } from './kits/nature.ts';
+import { tussockModel, plantMaterial, ATLAS } from './kits/nature.ts';
 import { Parts } from './parts.ts';
 import { addBolts } from './entranceKit.ts';
 import { addRustStreaks, streakMaterial } from './relicKit.ts';
@@ -233,7 +233,44 @@ export function buildBinStand(random: Random): THREE.Group {
   const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
   const tint = grassGeo.getAttribute('color');
   if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.78;
-  const grass = new THREE.Mesh(grassGeo, plantMaterial());
+
+  // Moss in raised cushions 1 to 2 cm thick, bright olive where their tops catch the sky (the back faces north, so a stain in the timber read as
+  // grey wood): along the top of the back's bottom board, over the deck's back lip and in a collar round each post's foot. In the grass's material,
+  // on its atlas's white patch, so the stand stays at three draw calls.
+  const mossLow = new THREE.Color('#6f8f34');
+  const mossHigh = new THREE.Color('#7d9e3c');
+  const cushion = (x: number, y: number, z: number, rx: number, h: number, rz: number): THREE.BufferGeometry => {
+    const geo = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed().scale(rx, h, rz).rotateY(own() * Math.PI).translate(x, y, z);
+    const c = mossLow.clone().lerp(mossHigh, own());
+    const normal = geo.getAttribute('normal');
+    const colours = new Float32Array(normal.count * 3);
+    const uvs = new Float32Array(normal.count * 2);
+    for (let i = 0; i < normal.count; i++) {
+      const lit = 0.82 + 0.26 * Math.max(0, normal.getY(i)); // darker round its sides, where it meets the wood, than on its crown
+      colours.set([c.r * lit, c.g * lit, c.b * lit], i * 3);
+      uvs.set([(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5], i * 2);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    for (const [name, attr] of Object.entries(grassGeo.attributes)) { // anything else the grass carries, as nothing
+      if (!geo.getAttribute(name)) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(normal.count * attr.itemSize), attr.itemSize));
+    }
+    return geo;
+  };
+  const cushions: THREE.BufferGeometry[] = [];
+  for (let x = -0.82; x < 0.84; x += 0.16 + own() * 0.12) { // along the bottom board's top, in clumps with gaps between
+    cushions.push(cushion(x, 0.408, -0.4275, 0.035 + own() * 0.04, 0.012 + own() * 0.008, 0.02));
+  }
+  for (let x = -0.8; x < 0.82; x += 0.22 + own() * 0.16) { // over the deck's back lip, down into the gap before the back
+    cushions.push(cushion(x, 0.12, -0.402, 0.04 + own() * 0.045, 0.014 + own() * 0.006, 0.026));
+  }
+  for (const px of [-0.84, 0.84]) { // a collar round each post's foot, where it comes out of the ground
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + own() * 0.5;
+      cushions.push(cushion(px + Math.cos(a) * 0.042, 0.005, -0.466 + Math.sin(a) * 0.042, 0.03 + own() * 0.012, 0.016 + own() * 0.006, 0.026));
+    }
+  }
+  const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...cushions], false), plantMaterial());
   grass.name = 'grass';
   g.add(grass);
   return g;
