@@ -1916,7 +1916,7 @@ export function handLaid<Q extends RoadPoint & { w: number, l: number }>(q: Q, i
   local.forEach((p, j) => {
     const toward = (o: [number, number]): [number, number] => {
       const len = Math.hypot(o[0] - p[0], o[1] - p[1]);
-      const t = Math.min(0.05 + hp(40 + j) * 0.25, len * 0.3) / len; // each corner rounded as the rake left it, 5 to 30 cm
+      const t = Math.min(Math.max(0.05 + hp(40 + j) * 0.25, 0.1 * size), len * 0.3) / len; // each corner rounded as the rake left it, 5 to 30 cm, a big one's more
       return [p[0] + (o[0] - p[0]) * t, p[1] + (o[1] - p[1]) * t];
     };
     const [a, b] = [toward(local[(j + 3) % 4]), toward(local[(j + 1) % 4])];
