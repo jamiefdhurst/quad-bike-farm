@@ -20,7 +20,8 @@ import { buildJumpRamp } from './jumpRamp.ts';
 import { buildHill } from './hillProps.ts';
 import { buildWoods } from './woodsProps.ts';
 import { buildQuarry, buildPitEntrance } from './quarryProps.ts';
-import { buildFieldLandmarks, ivy, leafMaterial } from './landmarkProps.ts';
+import { buildFieldLandmarks, crownCards } from './landmarkProps.ts';
+import { sprayTexture, plantMaterial } from './woodPlants.ts';
 import { buildOutbuildings } from './outbuildingProps.ts';
 import { buildNeighbourFarm } from './neighbourFarmProps.ts';
 import { buildNeighbourLand } from './neighbourLandProps.ts';
@@ -363,19 +364,28 @@ function coatHook(leaf: THREE.Object3D, x: number, top: number): THREE.Object3D 
 function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefined {
   const b = layout.road?.bypass;
   if (!b) return;
-  return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass, ivyPost: -1 });
+  return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass, growthPost: -1 });
 }
 
-/** The ivy up the bypass gate's far post (#1476): its trunk radius, a little over the square post's half, and how high it climbs, short of the post's top. */
-export const BYPASS_IVY = { radius: 0.17, top: 1.8 };
+/** The hawthorn grown up the bypass gate's far post (#1476): the height it climbs to, short of the post's 2.1 m top, its spray cards' size, and how far out of the post's face the sprays' middles stand towards the hedge. */
+export const BYPASS_GROWTH = { top: 1.75, step: 0.2, size: 0.4, out: [0.03, 0.2] };
 
 /**
- * Ivy up a gate's post on its hedge side and round its back (#1476), as on a field gatepost in a hedge (geograph.org.uk 6775765): its clumps stand
- * out from the post's face into the slot the hedge's leaves leave beside it, so the field doesn't show through from the lane. In the gate's frame,
- * centred on the post: `side` -1 for the post at the gate's -x end, its hedge out along -x. From a stream of its own, so no other draw moves.
+ * Hawthorn shoots up a gate's post on its hedge side and round its back (#1476), as a roadside hedge grows up a field gatepost and half hides it
+ * (geograph.org.uk 6775765): the hedge's own sprays (`crownCards`, the hawthorn half of `sprayTexture`), standing out of the post's face across the
+ * slot the hedge's leaves leave beside it, so the field doesn't show through from the lane. In the gate's frame, centred on the post: `side` -1 for
+ * the post at the gate's -x end, its hedge out along -x. Nothing reaches past the post's gap face. From a stream of its own, so no other draw moves.
  */
-export function bypassIvy(side: number): THREE.BufferGeometry {
-  return ivy(streamFor('bypassPostIvy'), BYPASS_IVY.radius, 0.02, BYPASS_IVY.top, side < 0 ? Math.PI : 0);
+export function bypassGrowth(side: number, random: () => number = streamFor('bypassPostGrowth')): THREE.BufferGeometry {
+  const { top, step, size, out } = BYPASS_GROWTH;
+  const face = 0.15; // the post's half (buildSteelGate's 0.3 m posts)
+  const centres: THREE.Vector3[] = [];
+  for (let y = 0.12; y <= top - size / 2; y += step) {
+    for (const o of out) centres.push(new THREE.Vector3(side * (face + o), y + random() * step * 0.5, (random() - 0.5) * 0.3));
+    // Round the back, on the lane side and the field side by turns, its middle far enough from the gap that no card reaches past the post.
+    centres.push(new THREE.Vector3(side * (0.13 + random() * 0.05), y + random() * step, (centres.length % 2 ? 1 : -1) * (face + 0.04)));
+  }
+  return crownCards(random, centres, size, 0);
 }
 
 /**
@@ -401,11 +411,11 @@ function buildMoorGate({ layout, fields, ...c }: PropsContext): Gate {
  */
 function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swing, gap, turn = 0, posts = true, y = heights.heightAt(x, z), open = false,
   steel = new THREE.MeshStandardMaterial({ color: 0xa8adaf, metalness: 0.6, roughness: 0.45 }), tie = null, restsOpen = false, reach = null, wide = Math.PI / 2 - 0.05,
-  hangs = [y, y], out = 0, ivyPost = 0 }:
+  hangs = [y, y], out = 0, growthPost = 0 }:
   Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'> & {
     layout?: unknown, id: string, x: number, z: number, w: number, swing: number, gap: GateGap, turn?: number, posts?: boolean, y?: number, open?: boolean,
     steel?: THREE.Material, tie?: { stake: THREE.Material, twine: THREE.Material } | null, restsOpen?: boolean, reach?: { x: number, z: number } | null,
-    wide?: number, hangs?: readonly number[], out?: number, ivyPost?: number,
+    wide?: number, hangs?: readonly number[], out?: number, growthPost?: number,
   }): Gate {
   const timber = new THREE.MeshStandardMaterial({ color: 0x5e4c38, roughness: 0.95 });
   const g = new THREE.Group();
@@ -418,12 +428,12 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
       const post = gatePost('square', { post: timber }, { w: 0.3, h: 2.1 });
       post.position.x = sx * (w / 2 + 0.15);
       g.add(post);
-      if (sx === ivyPost) { // ivy up its hedge side (#1476), `ivyPost` the end of the gate it climbs at
-        const climbing = new THREE.Mesh(bypassIvy(sx), leafMaterial());
-        climbing.name = 'gateIvy';
-        climbing.position.x = post.position.x;
-        climbing.castShadow = climbing.receiveShadow = true;
-        g.add(climbing);
+      if (sx === growthPost) { // hawthorn up its hedge side (#1476), `growthPost` the end of the gate it grows at
+        const growth = new THREE.Mesh(bypassGrowth(sx), plantMaterial(sprayTexture(streamFor('bypassPostSprays'))));
+        growth.name = 'gateGrowth';
+        growth.position.x = post.position.x;
+        growth.receiveShadow = true;
+        g.add(growth);
       }
     }
   }
