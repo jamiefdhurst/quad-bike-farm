@@ -3,6 +3,7 @@
 //
 //   rubble     rough walling in lime mortar, damp at the foot (the field shed, the garden wall, the bridges, the lane's walls and the yard's gateposts)
 //   dressed    squared pale gritstone for lintels, mullions, copings and surrounds (the neighbour's farmhouse)
+//   tooled     the face of one dressed block, no joints in it: for a quoin, a jamb or a long lintel built as stones of their own (the small farm's barn, #1510)
 //   old        rough dark gritstone of the 1700s in uneven courses (the neighbour's farmhouse)
 //   new        the later wing's paler, squarer stone (the neighbour's farmhouse)
 //   slate      stone slates for a roof, courses shrinking to the ridge (the neighbour's farmhouse)
@@ -18,38 +19,53 @@ import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 
+/** What a kind takes: rubble's `damp` at its foot and its `long` tile. */
+export interface StoneOptions { damp?: boolean; long?: boolean }
+
 const rgb = (r: number, g: number, b: number): string => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 
 /**
  * Rough stone walling, one tile 2 m square: courses of irregular grey-buff stones in pale lime mortar, darker and greener low down (`damp`).
+ * `long` makes the tile 4 m along and joins it to itself there, for a long wall seen whole.
  * The damp is in the tile, so a wall taller than the tile gets a second dark band part way up: leave it out (`damp: false`) for one that is.
  */
-function rubble(random: () => number, { damp = true }: { damp?: boolean } = {}): Texture {
-  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+function rubble(random: () => number, { damp = true, long = false }: StoneOptions = {}): Texture {
+  return canvasTexture(long ? 1024 : 512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#9a9384';
     ctx.fillRect(0, 0, w, h);
     let y = 0;
     while (y < h) {
       const ch = 22 + random() * 26;
       let x = -random() * 40;
-      while (x < w) {
-        const sw = 30 + random() * 70;
+      const end = long ? w + x : w; // a long tile's course ends where its next tile's first stone starts
+      while (x < end) {
+        let sw = 30 + random() * 70;
+        if (long && end - x - sw < 30) sw = end - x;
         const shade = 95 + random() * 60;
         const warm = random() * 18;
         ctx.fillStyle = `rgb(${shade + warm},${shade + warm * 0.6},${shade - 6})`;
-        ctx.beginPath();
         const inset = 2.5;
-        ctx.moveTo(x + inset + random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + ch - inset - random() * 3);
-        ctx.lineTo(x + inset + random() * 3, y + ch - inset - random() * 3);
-        ctx.closePath();
-        ctx.fill();
+        const l0 = x + inset + random() * 3, t0 = y + inset + random() * 3;
+        const r0 = x + sw - inset - random() * 3, t1 = y + inset + random() * 3;
+        const r1 = x + sw - inset - random() * 3, b0 = y + ch - inset - random() * 3;
+        const l1 = x + inset + random() * 3, b1 = y + ch - inset - random() * 3;
+        const ends = long && x < 0 ? [0, w] : [0]; // the stone across the join is drawn at both ends
+        for (const dx of ends) {
+          ctx.beginPath();
+          ctx.moveTo(l0 + dx, t0);
+          ctx.lineTo(r0 + dx, t1);
+          ctx.lineTo(r1 + dx, b0);
+          ctx.lineTo(l1 + dx, b1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        if (long) weather(ctx, random, [l0, t0, r0, t1, r1, b0, l1, b1], ends);
         x += sw;
       }
       y += ch;
     }
+    if (long) return crusts(ctx, w, h, random);
     // Lichen and grime.
     for (let i = 0; i < 160; i++) {
       const x = random() * w;
@@ -98,6 +114,90 @@ function dressed(random: () => number): Texture {
     for (let i = 0; i < 60; i++) {
       ctx.fillStyle = `rgba(30,28,22,${0.05 + random() * 0.1})`; // soot and rain streaks
       ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 10 + random() * 40);
+    }
+  });
+}
+
+/** A laid stone's own face, for the long tile: its grain, its top edge catching the light and its foot in shade, inside its corners `q` (x and y, clockwise from the top left), the same at each of its `ends`. */
+function weather(ctx: CanvasRenderingContext2D, random: () => number, q: readonly number[], ends: readonly number[]): void {
+  const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0, dx = 0, dy = 0] = q;
+  for (let i = (bx - ax) * (dy - ay) / 34; i > 0; i--) {
+    const l = random() < 0.5 ? 60 + random() * 30 : 170 + random() * 40;
+    ctx.fillStyle = rgba(l + 6, l, l - 10, 0.1 + random() * 0.2);
+    const x = ax + 2 + random() * (Math.min(bx, cx) - ax - 6), y = Math.max(ay, by) + random() * (Math.min(cy, dy) - Math.max(ay, by) - 2);
+    const wide = 1 + random() * 4, high = 1 + random() * 1.6;
+    for (const end of ends) ctx.fillRect(x + end, y, wide, high);
+  }
+  const edge = (x0: number, y0: number, x1: number, y1: number, style: string, width: number): void => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    for (const end of ends) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + end, y0);
+      ctx.lineTo(x1 + end, y1);
+      ctx.stroke();
+    }
+  };
+  edge(ax, ay + 0.8, bx, by + 0.8, 'rgba(226,220,200,0.4)', 1.4);
+  edge(dx, dy, cx, cy, 'rgba(34,30,24,0.6)', 2);
+  edge(bx, by, cx, cy, 'rgba(40,36,30,0.3)', 1.2);
+}
+
+/** Lichen and dirt on the long tile: loose patches of small crusts, no two alike and none with an edge you can follow, whole across the tile's joins. */
+function crusts(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number): void {
+  for (let i = 0; i < 120; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const reach = 8 + random() * 26;
+    const pale = random() < 0.45;
+    for (let k = 0; k < 26; k++) {
+      const a = random() * Math.PI * 2;
+      const d = random() * random() * reach;
+      const r = 0.8 + random() * 3;
+      ctx.fillStyle = pale ? rgba(166, 172, 122, 0.12 + random() * 0.2) : rgba(44, 42, 32, 0.07 + random() * 0.12);
+      for (const mx of [-w, 0, w]) {
+        for (const my of [-h, 0, h]) {
+          ctx.beginPath();
+          ctx.ellipse(x + Math.cos(a) * d * 1.4 + mx, y + Math.sin(a) * d + my, r * (1 + random()), r, random() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
+}
+
+/** One dressed block's face with no joints (#1510): grey-buff stone, a mason's slanting tool marks across it, pits, soot and a little pale lichen. One tile is two metres and joins itself. */
+function tooled(random: () => number): Texture {
+  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(148, 142, 128);
+    ctx.fillRect(0, 0, w, h);
+    const around = (x: number, y: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) draw(x + dx, y + dy);
+    };
+    const daub = (x: number, y: number, rx: number, ry: number, style: string): void => around(x, y, (px, py) => {
+      ctx.fillStyle = style;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    for (let i = 0; i < 90; i++) daub(random() * w, random() * h, 10 + random() * 46, 8 + random() * 30, `rgba(${random() < 0.5 ? '92,86,74' : '188,180,160'},${0.05 + random() * 0.08})`);
+    for (let i = 0; i < 1500; i++) { // the chisel's strokes, slanting one way
+      const l = random() < 0.5 ? 84 + random() * 30 : 176 + random() * 30;
+      const len = 5 + random() * 13;
+      ctx.strokeStyle = rgba(l + 6, l, l - 12, 0.12 + random() * 0.16);
+      ctx.lineWidth = 0.8 + random();
+      around(random() * w, random() * h, (x, y) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len * 0.5, y - len);
+        ctx.stroke();
+      });
+    }
+    for (let i = 0; i < 260; i++) daub(random() * w, random() * h, 0.6 + random() * 1.5, 0.6 + random() * 1.2, rgba(58, 52, 44, 0.3 + random() * 0.3));
+    for (let i = 0; i < 70; i++) { // lichen, small pale crusts in loose patches
+      const x = random() * w;
+      const y = random() * h;
+      for (let k = 0; k < 6; k++) daub(x + (random() - 0.5) * 22, y + (random() - 0.5) * 18, 1 + random() * 4, 1 + random() * 3, rgba(182, 184, 158, 0.14 + random() * 0.2));
     }
   });
 }
@@ -565,11 +665,11 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field, hardcore };
+const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */
-export function stoneTexture(random: () => number, kind = 'rubble', options?: { damp?: boolean }): Texture {
+export function stoneTexture(random: () => number, kind = 'rubble', options?: StoneOptions): Texture {
   const make = KINDS[kind];
   if (!make) throw new Error(`no stone of kind "${kind}": ${STONE_KINDS.join(', ')}`);
   return make(random, options);
@@ -581,7 +681,7 @@ export const KIT: Kit = {
   about: 'Stone textures for walls, buildings and the pit, by kind',
   pieces: [
     {
-      name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp }',
+      name: 'stoneTexture', about: 'A stone texture of a kind, drawn from a random stream', takes: 'random, kind, { damp, long }',
       kinds: STONE_KINDS, sample: (kind = 'rubble') => texturePanel(stoneTexture(sampleRandom(), kind), 2, 2),
     },
   ],

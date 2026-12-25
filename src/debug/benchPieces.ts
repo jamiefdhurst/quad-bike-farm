@@ -82,6 +82,10 @@ import { buildBottleModel } from '../items/bottleModels.ts';
 import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
 import { buildBarnGear, buildLampPole } from '../world/yardKit.ts';
+import { buildBarn } from '../world/villageFarm.ts';
+import { mergeInto } from '../world/villageProps.ts';
+import { villageShape } from '../world/village.ts';
+import { makeVillageMaterials } from '../world/villageMaterials.ts';
 import { WoodPiece, StackView } from '../items/woodPieces.ts';
 
 /** What a piece is built with: the test helper hands its own streams and a tracer, the bench its own streams and the builder as it is. */
@@ -184,6 +188,14 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   // The yard's barn wall gear and the floodlight's pole (#1405).
   piece('world', 'barnGear', (k) => k.trace(buildBarnGear)()),
   piece('world', 'lampPole', (k) => k.trace(buildLampPole)()),
+  // The small farm's stone barn (#1510), merged as the village merges it.
+  piece('world', 'smallFarmBarn', (k) => {
+    const root = new THREE.Group();
+    const at = villageShape(k.layout)?.laneBuildings.find((b) => b.kind === 'barn');
+    const barn = k.trace(buildBarn)({ ...FLAT, root, groups: [], M: makeVillageMaterials(k.seeded(1510)) }, at && { ...at, x: 0, z: 0, yaw: 0 });
+    mergeInto(barn.group);
+    return root;
+  }),
   // The lanes' signs and furniture (#687).
   piece('world', 'passingPlaceSign', (k) => k.trace(signs.buildPassingPlaceSign)()),
   piece('world', 'singleTrackSign', (k) => k.trace(signs.buildSingleTrackSign)()),

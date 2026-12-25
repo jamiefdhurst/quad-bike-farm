@@ -33,7 +33,6 @@ const NOT_MODELS = {
   'items/lostThingsFeature.ts: LostLook': 'not a model: the feature\'s look at what lies out in the grass, exported so the game\'s fields can name its type (#1891)',
   'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
   'world/villageHouses.ts: buildHouse': 'the village\'s houses in their other designs (a thatched cottage, a larger house, a bungalow, a terrace, the farmhouse), made inside buildVillage on the new farm ("villageNew")',
-  'world/villageFarm.ts: buildBarn': 'the small farm\'s barn, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.ts: buildFarmYard': 'the small farm\'s walled yard, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.ts: buildFarm': 'the small farm\'s barn and yard, made inside buildVillage on the new farm ("villageNew")',
   'world/barnWide.ts: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',

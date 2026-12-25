@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
 import { frameFor, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
-import { shellAndRoof, windowAt, type Frame } from './villageKit.ts';
+import { shellAndRoof, type Frame } from './villageKit.ts';
+import { dressBarn } from './stoneBarn.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import type { VillageShape } from './village.ts';
 import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, VILLAGE_SOLID } from './villagePlaces.ts';
@@ -15,51 +17,18 @@ import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIEC
 type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
 
 /**
- * The stone barn, in its own frame (its front, with the cart door, faces the yard): rubble walls on a plinth with quoins at the corners, a pair of boarded cart doors in a
- * timber frame under a stone lintel, ventilation slits in rows, a pair of small windows, a slate roof with gutters and a lean-to cart shed on posts at the east end.
+ * The stone barn, in its own frame (its front, with the cart door, faces the yard): rubble walls on a plinth with dressed quoins at the corners, a pair of painted board
+ * doors for the machinery under a stone lintel, louvred windows and rows of splayed ventilation slits set into the stone (stoneBarn.ts, #1510), a tin roof with gutters and a
+ * lean-to cart shed on posts at the east end. `yardTop` is the height of the yard's concrete, which the doors' sill meets (the barn's own floor if not given).
  */
-export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined): Frame {
+export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageContext, 'M'>, b: BuildingOf<'barn'> | undefined, yardTop?: number): Frame {
   if (!b) throw new TypeError('the small farm has no barn'); // framing it threw
   const { M } = ctx;
   const f = frameFor(ctx, b);
-  const m = mixed(M, { wall: M.stone, roof: M.tin, ridgeCap: M.tin });
-  shellAndRoof(f, b, m, { plinthMat: M.stone, plinth: 0.7, eave: 0.45 });
+  const m = mixed(M, { wall: M.stone, roof: M.tin, ridgeCap: M.tin, iron: M.gutter }); // its downpipes in the gutters' metal
+  shellAndRoof(f, b, m, { eave: 0.45, solidWalls: false, gables: false });
+  dressBarn(f, b, M, 0.7, yardTop === undefined ? 0 : yardTop - f.y0);
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
-  const front = b.halfZ;
-  const back = -b.halfZ;
-  // Quoins: the big dressed stones up each corner, in lighter courses standing a hair proud of the walls.
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      for (let k = 0; k < 6; k++) {
-        const wide = k % 2 ? 0.5 : 0.7;
-        f.box(wide, 0.62, 0.62, M.render, sx * (b.halfX - wide / 2 + 0.02), 0.7 + k * 0.7, sz * (b.halfZ - 0.31 + 0.02), 1);
-      }
-    }
-  }
-  // The cart door: two leaves of boarded timber in a frame, a stone lintel and jambs, iron strap hinges and a ring handle.
-  const dw = 3.4;
-  const dh = 3.3;
-  f.box(dw + 0.8, dh + 0.5, 0.2, M.stone, 0, (dh + 0.5) / 2, front + 0.02, 1);
-  for (const sx of [-1, 1]) {
-    f.box(dw / 2 - 0.04, dh, 0.08, M.weathered, sx * (dw / 4), dh / 2, front + 0.1, 0.5);
-    f.box(0.12, dh, 0.12, M.timber, sx * (dw / 2 - 0.02), dh / 2, front + 0.13, 0.6);
-    for (const y of [0.7, dh - 0.7]) f.box(dw / 2 - 0.2, 0.14, 0.03, M.iron, sx * (dw / 4), y, front + 0.16, 0.6);
-    f.add(new THREE.TorusGeometry(0.1, 0.014, 6, 14), M.iron, sx * 0.3, 1.2, front + 0.14);
-  }
-  f.box(0.1, dh, 0.14, M.timber, 0, dh / 2, front + 0.14, 0.6); // the meeting stile
-  f.box(dw + 1.1, 0.34, 0.3, M.stone, 0, dh + 0.55, front + 0.05, 1); // the lintel
-  f.box(dw + 0.9, 0.12, 0.16, M.lead, 0, dh + 0.78, front + 0.05, 1); // its drip
-  // Ventilation slits in two rows either side of the door and a pair of small windows.
-  for (const sx of [-1, 1]) {
-    for (let k = 0; k < 4; k++) {
-      const x = sx * (3.2 + k * 2.4);
-      for (const y of [1.8, 3.2]) f.box(0.16, 0.8, 0.08, M.paintDark, x, y, front + 0.03, 0.6);
-    }
-  }
-  for (const x of [-7.6, 7.6]) windowAt(f, m, { x, y: 2.1, w: 0.9, h: 0.9, face: 1, wallZ: front, lintel: 'stone', lit: false });
-  // The back wall's slits and a pitching hole each end of the roof's gable.
-  for (let k = -5; k <= 5; k++) f.box(0.16, 0.8, 0.08, M.paintDark, k * 2.3, 2.6, back - 0.03, 0.6);
-  for (const sx of [-1, 1]) f.box(0.7, 0.5, 0.08, M.paintDark, sx * (b.halfX - 0.2), b.wallHeight + 0.9, 0.0, 0.6).rotation.y = Math.PI / 2;
   // The lean-to cart shed on the east end: a roof sloping down from the end wall on three posts, open to the yard, with a cart wheel leant against the wall.
   const L = VILLAGE_SOLID.leanTo;
   const pitch = 0.22;
@@ -77,7 +46,7 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
   const postH = plateTop - 0.18;
   for (const { z } of posts) {
     f.box(0.2, postH, 0.2, M.timber, px, postH / 2, z, 0.6);
-    f.box(0.5, 0.2, 0.5, M.stone, px, -0.1, z, 1);
+    f.box(0.5, 0.2, 0.5, paletteMaterial('dressedStone'), px, -0.1, z, 1);
     f.solid(px, postH / 2, z, VILLAGE_SOLID.barnPost, postH / 2, VILLAGE_SOLID.barnPost);
   }
   // A cart wheel leant against the end wall: iron tyre, felloes, ten spokes and a hub, its foot on the ground and its top on the wall.
@@ -92,7 +61,7 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
     wheel.add(o);
     return o;
   };
-  part(new THREE.TorusGeometry(R, 0.035, 6, 24), M.iron).rotation.y = Math.PI / 2;
+  part(new THREE.TorusGeometry(R, 0.035, 6, 24), M.gutter).rotation.y = Math.PI / 2;
   part(new THREE.TorusGeometry(R - 0.06, 0.04, 6, 24), M.weathered).rotation.y = Math.PI / 2;
   part(new THREE.CylinderGeometry(0.09, 0.11, 0.24, 10), M.weathered).rotation.z = Math.PI / 2;
   for (let k = 0; k < 10; k++) {
@@ -105,6 +74,9 @@ export function buildBarn(ctx: VillageContext, b: BuildingOf<'barn'> | undefined
   f.group.add(wheel);
   return f;
 }
+
+/** The height of the top of the yard's concrete, a flat slab a hand over the ground in the yard's middle. */
+const apronTop = (heights: VillageContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + 0.05;
 
 /**
  * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,
@@ -165,7 +137,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   geo.setIndex([...idx.slice(0, 18), ...idx.slice(24)]);
   geo.clearGroups(); // its six face groups would point past the shorter index
   const slab = new THREE.Mesh(geo, M.concrete);
-  slab.position.set(cx, heights.heightAt(cx, cz) - 0.1, cz);
+  slab.position.set(cx, apronTop(heights, farm) - 0.15, cz);
   slab.receiveShadow = true;
   const apron = new THREE.Group(); // in a group of its own, which the village merges (a lone mesh would be removed from the scene by the merge)
   apron.add(slab);
@@ -290,5 +262,5 @@ export function buildFarm(ctx: VillageContext): void {
   const farm = ctx.S.v.approach?.farm;
   if (!farm) return;
   buildFarmYard(ctx, farm);
-  buildBarn(ctx, ctx.S.laneBuildings.find((b): b is BuildingOf<'barn'> => b.kind === 'barn'));
+  buildBarn(ctx, ctx.S.laneBuildings.find((b): b is BuildingOf<'barn'> => b.kind === 'barn'), apronTop(ctx.heights, farm));
 }

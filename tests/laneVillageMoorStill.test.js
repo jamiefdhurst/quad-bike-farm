@@ -110,7 +110,9 @@ const BEFORE = {
   buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'ed73d6f0' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'afee37f8' },
+  // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
+  // barn's own group left out every other mesh, its texture's place too, hashes as main's.
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5775d465' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

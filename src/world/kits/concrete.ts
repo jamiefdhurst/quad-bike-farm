@@ -12,15 +12,16 @@
 //             light and shade: four 6 m bays brushed across, tarred expansion joints at its edges, a saw-cut across the middle, hairline cracks, pop-outs
 //   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
 //
+//   sillMaterial   on its own too: a doorway's poured sill whole, scuffed by tyres (#1510: the small farm's barn)
 //   castConcreteTexture   on its own, as it is two parts of a thing in one tile: a damp green foot under a plain face, seamless round a tank (the slurry store)
 
 import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
-import { NoColorSpace, RepeatWrapping, type CanvasTexture } from 'three';
+import { MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
 import { streamFor } from '../propStreams.ts';
 import { context2d } from '../../core/pageElement.ts';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
-import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
+import { texturePanel, sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 /** What a kind takes: floor's `repeat`, slab's and shuttered's `metres`, hardstanding's `wear`. */
@@ -620,6 +621,66 @@ export function yardBaysTexture(): Texture {
   return yardBays;
 }
 
+/** What the sill's page covers: the sill's width across the doorway and its depth from the yard's edge (the page's foot) in under the doors, m. */
+export const SILL_PAGE = { across: 4, along: 1.83 };
+
+let sill: MeshStandardMaterial | null = null;
+
+/**
+ * A farm doorway's poured concrete sill (#1510), the whole of it a page (`SILL_PAGE`): pale and pitted, black rubber scuffed across it in the two lines the wheels take, the
+ * tread's bars showing at their edges, mud trodden in between them and against the doors, and its lip chipped. One shared material from its own stream; never change it.
+ */
+export function sillMaterial(): MeshStandardMaterial {
+  if (sill) return sill;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('concrete sill');
+  const map = page ? canvasTexture(1024, 468, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#87847b';
+    ctx.fillRect(0, 0, w, h);
+    const daub = (x: number, y: number, rx: number, ry: number, style: string): void => {
+      ctx.fillStyle = style;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (let i = 0; i < 90; i++) daub(random() * w, random() * h, 14 + random() * 50, 6 + random() * 22, `rgba(${random() < 0.5 ? '78,74,66' : '208,204,192'},${0.04 + random() * 0.07})`);
+    grain(ctx, w, h, random, 2600, 0.12);
+    for (const track of [0.29, 0.71]) {
+      for (let i = 0; i < 150; i++) { // the rubber: long smears the way the wheels go, thick in the middle of the track
+        const off = (random() + random() - 1) * w * 0.062;
+        ctx.fillStyle = `rgba(28,27,26,${0.06 + random() * 0.13})`;
+        ctx.fillRect(track * w + off, random() * h - h * 0.25, 2 + random() * 9, h * (0.25 + random() * 0.7));
+      }
+      for (let y = -10; y < h; y += 17) { // the tread's bars, each side of it
+        for (const s of [-1, 1]) {
+          if (random() < 0.25) continue;
+          ctx.fillStyle = `rgba(34,31,28,${0.14 + random() * 0.2})`;
+          ctx.save();
+          ctx.translate(track * w + s * w * 0.036, y);
+          ctx.rotate(s * 0.5);
+          ctx.fillRect(-17, 0, 34, 7);
+          ctx.restore();
+        }
+      }
+    }
+    for (let i = 0; i < 260; i++) { // mud: most against the doors, some trodden across
+      const y = random() < 0.6 ? random() ** 2 * h * 0.4 : random() * h;
+      daub(random() * w, y, 2 + random() * 12, 1.5 + random() * 5, `rgba(${84 + random() * 24},${68 + random() * 18},${46 + random() * 12},${0.12 + random() * 0.3})`);
+    }
+    for (let i = 0; i < 46; i++) daub(random() * w, h - random() * 12, 3 + random() * 9, 1.5 + random() * 3, `rgba(${random() < 0.6 ? '70,66,58' : '176,170,156'},0.4)`); // its lip, chipped
+    ctx.strokeStyle = 'rgba(48,45,40,0.6)'; // a crack across the corner
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    let x = w * 0.83;
+    ctx.moveTo(x, h);
+    for (let y = h; y > h * 0.2; y -= 12) ctx.lineTo(x += random() * 14 - 3, y);
+    ctx.stroke();
+  }) : null;
+  sill = new MeshStandardMaterial({ color: page ? 0xffffff : 0x7d7a72, map, roughness: 0.93 });
+  sill.name = 'concrete sill';
+  return sill;
+}
+
 /** What the concrete kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Concrete',
@@ -633,6 +694,10 @@ export const KIT: Kit = {
     {
       name: 'castConcreteTexture', about: 'Concrete cast round a tank, seamless across: a damp green foot and a plain face above it (`CAST_BANDS`), with no crack to repeat', takes: 'random',
       sample: () => texturePanel(castConcreteTexture(sampleRandom()), 6.4, 3.2),
+    },
+    {
+      name: 'sillMaterial', about: 'A farm doorway\'s poured sill, scuffed by tyres and muddy at the doors, the whole sill a page (`SILL_PAGE`), one shared material', takes: 'nothing',
+      sample: () => sampleMesh(new PlaneGeometry(SILL_PAGE.across, SILL_PAGE.along).rotateX(-Math.PI / 2).translate(0, 0.02, 0), sillMaterial()),
     },
   ],
 };

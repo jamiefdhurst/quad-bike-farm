@@ -89,11 +89,12 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
  * The walls and the roof. `b`: { halfX, halfZ, wallHeight, ridge }. `m`: { wall, roof, ridgeCap, fascia, iron, stone }. Walls are a plinth and a block
  * (the block's foot sunk 0.4 m so no gap shows on a slope); the roof overhangs the eaves by `eave` and the gables by `verge`, with fascia and
  * barge boards, ridge tiles, gutters on both slopes and a downpipe at the corner each end. Returns where the eaves and ridge are.
+ * A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
  */
 export function shellAndRoof(
   f: Frame, b: KitBuilding, m: KitMaterials,
-  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true }: {
-    eave?: number, verge?: number, plinth?: number, plinthMat?: THREE.Material | null, thick?: number, gutters?: boolean, solidWalls?: boolean,
+  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true, gables = true }: {
+    eave?: number, verge?: number, plinth?: number, plinthMat?: THREE.Material | null, thick?: number, gutters?: boolean, solidWalls?: boolean, gables?: boolean,
   } = {},
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
@@ -101,7 +102,7 @@ export function shellAndRoof(
   if (solidWalls) f.box(halfX * 2, wH + sink, halfZ * 2, m.wall, 0, (wH - sink) / 2, 0, 1.2);
   if (solidWalls) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
   // The gables, set into the ends of the roof.
-  for (const side of [-1, 1]) f.add(gableGeometry(halfZ * 2, R - wH, 0.4, 1.2, (wH + sink) / 1.2), m.wall, side * (halfX - 0.2), wH, 0);
+  if (gables) for (const side of [-1, 1]) f.add(gableGeometry(halfZ * 2, R - wH, 0.4, 1.2, (wH + sink) / 1.2), m.wall, side * (halfX - 0.2), wH, 0);
   const over = halfZ + eave;
   const drop = (R - wH) * (over / halfZ);
   const slope = Math.hypot(over, drop);

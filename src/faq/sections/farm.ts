@@ -478,6 +478,11 @@ export const FARM = {
       tip: 'The village builds up as you drive in: 30 signs, three houses, a small farm, then the garage and the street.',
     },
     {
+      q: 'Can I go into the barn at the small farm?',
+      a: `No. The small farm on the lane before Nether Thornby belongs to somebody else: ride into its yard and look round, but the barn's green doors are bolted at the foot and padlocked. The
+          narrow openings in its walls let the air through to dry what is stored inside, and the light over the doors comes on at dusk.`,
+    },
+    {
       q: 'What can I hear in Nether Thornby?',
       a: `The village has a sound of its own, which comes in as you get near and changes along it. On the lane's bridge you hear the brook running under the arch,
           louder in rain. By the pub there is the murmur of a room and the chink of glasses: quiet at lunchtime and in the afternoon, busiest from about seven to half
