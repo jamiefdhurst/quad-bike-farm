@@ -1,5 +1,5 @@
-// Painted canvases for the neighbour's yard (neighbourFarmProps.ts): the front door, sash windows, ribbed
-// plastic bins and a barrel, bark and sawn log ends. The postbox's face is the Village textures kit's (villageTextures.ts, #1473). Nothing is loaded: each is drawn once at build time from the
+// Painted canvases for the neighbour's yard (neighbourFarmProps.ts): the front door, sash windows, a
+// barrel (the bins' ribbed side is the Street furniture kit's, #1474), bark and sawn log ends. The postbox's face is the Village textures kit's (villageTextures.ts, #1473). Nothing is loaded: each is drawn once at build time from the
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
 import { canvasTexture } from './outbuildingProps.ts';
@@ -62,29 +62,6 @@ export function sashTexture(lit = false): Texture {
     const bar = 5;
     for (const x of [0, w / 2 - bar / 2, w - bar]) ctx.fillRect(x, 0, bar, h);
     for (const y of [0, h / 3 - bar / 2, (2 * h) / 3 - bar / 2, h - bar]) ctx.fillRect(0, y, w, bar);
-  });
-}
-
-/** A wheelie bin's body in greyscale (the material's colour tints it): vertical ribs and a moulded band, one tile being the bin's side. */
-export function binTexture(random: () => number): Texture {
-  return canvasTexture(128, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#d6d6d6';
-    ctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 8) {
-      ctx.fillStyle = 'rgba(0,0,0,0.13)';
-      ctx.fillRect(x, 10, 3, h - 10);
-      ctx.fillStyle = 'rgba(255,255,255,0.18)';
-      ctx.fillRect(x + 3, 10, 2, h - 10);
-    }
-    ctx.fillStyle = 'rgba(0,0,0,0.18)';
-    ctx.fillRect(0, 4, w, 5); // the rim under the lid
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; // house number, stencilled
-    ctx.font = 'bold 22px sans-serif';
-    ctx.fillText('14', w * 0.38, h * 0.55);
-    for (let i = 0; i < 70; i++) {
-      ctx.fillStyle = `rgba(30,28,20,${0.04 + random() * 0.08})`;
-      ctx.fillRect(random() * w, random() * h, 1 + random() * 3, 2 + random() * 10);
-    }
   });
 }
 
