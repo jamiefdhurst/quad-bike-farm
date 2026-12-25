@@ -148,7 +148,9 @@ export function shellAndRoof(
       const down = (side > 0 ? pipes.front : pipes.back) ?? corners;
       const runs = side > 0 && gap ? [[-end, gap[0]], [gap[1], end]] as const : [[-end, end]] as const;
       for (const [a, z] of runs) eavesGutter(f, m, eaves, a, z, down.filter((x) => x > a && x < z));
-      for (const x of down) downpipe(f, m, eaves, x, ground(x, side * (halfZ + PIPE.gully)));
+      // A gully stands on the highest ground under its corners, so on a slope no grass comes over its kerb.
+      const foot = (x: number): number => Math.max(...[-1, 1].flatMap((dx) => [-1, 1].map((dz) => ground(x + dx * 0.17, side * (halfZ + PIPE.gully + dz * 0.17)))));
+      for (const x of down) downpipe(f, m, eaves, x, foot(x));
     }
   }
   return { over, drop, pitch, thick, lowY: R + thick / 2 - drop };

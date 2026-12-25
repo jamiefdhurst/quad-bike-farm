@@ -463,7 +463,7 @@ export const KIT: Kit = {
     },
     { name: 'slurrySpillTexture', about: 'Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out', takes: 'random', sample: () => texturePanel(slurrySpillTexture(sampleRandom()), 1.7, 2.1) },
     {
-      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
+      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
       sample: (kind = 'road') => rolePieces(gratePieces(kind)),
     },
     {

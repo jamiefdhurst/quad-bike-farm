@@ -246,14 +246,18 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
         if (mouth.y - gully.max.y < 0.01 || mouth.y - gully.max.y > 0.08) wrong.push(`${name}: the shoe at ${x.toFixed(1)} is ${(mouth.y - gully.max.y).toFixed(2)} m over its gully`);
         // The sump lies over the ground inside its kerb, or the paving shows through the bars.
         const sump = b.rain.gully.filter((m) => m.geometry.type === 'PlaneGeometry' && m.geometry.parameters.width > 0.2).map((m) => boxOf(m, b)).find((o) => Math.abs((o.min.x + o.max.x) / 2 - x) < 0.01 && Math.sign(o.min.z) === out && Math.abs(o.min.z - wall.z) < 0.4);
-        // What lies beside the gully: the highest thing drawn a centimetre off its outer edge, or the bare ground.
-        const beside = V((gully.min.x + gully.max.x) / 2, gully.max.y + 0.3, out > 0 ? gully.max.z + 0.01 : gully.min.z - 0.01).applyMatrix4(b.group.matrixWorld);
-        const ray = new THREE.Raycaster(beside, V(0, -1), 0, 2);
-        ray.camera = new THREE.PerspectiveCamera();
-        const ground = ray.intersectObject(scene, true)[0]?.point.y ?? heights.heightAt(beside.x, beside.z);
-        const over = gully.max.y + b.group.position.y - ground;
-        if (sump.max.y + b.group.position.y - ground < 0.0005) wrong.push(`${name}: what is beside the gully at ${x.toFixed(1)} is over its sump`);
+        // What lies beside the gully, a centimetre off each corner of its kerb: the highest thing drawn there, or the bare ground.
+        const beside = [[gully.min.x - 0.01, gully.min.z], [gully.min.x - 0.01, gully.max.z], [gully.max.x + 0.01, gully.min.z], [gully.max.x + 0.01, gully.max.z]].map(([px, pz]) => {
+          const p = V(px, gully.max.y + 0.3, pz).applyMatrix4(b.group.matrixWorld);
+          const ray = new THREE.Raycaster(p, V(0, -1), 0, 2);
+          ray.camera = new THREE.PerspectiveCamera();
+          return ray.intersectObject(scene, true)[0]?.point.y ?? heights.heightAt(p.x, p.z);
+        });
+        const [low, high] = [Math.min(...beside) - b.group.position.y, Math.max(...beside) - b.group.position.y];
+        const over = gully.max.y - high;
+        if (sump.max.y - high < 0.0005) wrong.push(`${name}: what is beside the gully at ${x.toFixed(1)} is over its sump`);
         if (over < 0.01 || over > 0.08) wrong.push(`${name}: the gully at ${x.toFixed(1)} stands ${(over * 100).toFixed(1)} cm over what is beside it`);
+        if (gully.min.y > low) wrong.push(`${name}: the gully at ${x.toFixed(1)} hangs ${((gully.min.y - low) * 100).toFixed(1)} cm clear of the ground on its low side`);
       }
     }
     expect(wrong).toEqual([]);
