@@ -68,14 +68,12 @@ describe("the drive's mouth on the lane", () => {
     const points = net.pointsAlong('lane', { step: 1 });
     expect(j.mouth).toBeTruthy();
     // From one corner's outer end to the other's, along the lane's west edge (the side the drive opens on).
-    for (const f of drive.fillets) {
-      const z = f.z + f.vz * f.r;
-      expect(points[j.mouth.from].z).toBeLessThanOrEqual(z + 0.5);
-      expect(points[j.mouth.to].z).toBeGreaterThanOrEqual(z - 0.5);
-    }
     const [a, b] = edgePatch(lane.halfWidth, j.mouth.side);
     const p = points[j.mouth.from];
     const outX = p.x - p.tz * (j.mouth.side > 0 ? b : a);
+    // Its outer edge lies over a corner at both ends, so no square end of it stands out over the verge, and it reaches most of the way along each.
+    for (const k of [j.mouth.from, j.mouth.to]) expect(Math.min(...drive.fillets.map((f) => filletDistance(f, outX, points[k].z)))).toBeLessThan(0);
+    expect(points[j.mouth.to].z - points[j.mouth.from].z).toBeGreaterThan(2 * drive.halfWidth + 2 * 8);
     expect(outX).toBeLessThan(end.x - lane.halfWidth); // out over the drive's paint
     const rows = giveWayMarks(drive, drive.samples).map((m) => end.x - (drive.length - m.s) + m.len / 2);
     expect(outX).toBeGreaterThan(Math.max(...rows) + 0.1); // and clear of its give-way line

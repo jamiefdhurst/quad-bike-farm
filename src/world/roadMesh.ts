@@ -225,7 +225,7 @@ export function pointOn(samples: readonly RoadPoint[], s: number): RoadPoint {
  * with z towards you), lying `lift` m over the ground (`heights.heightAt`), `cols` points across. The meshes come back (the caller adds them).
  *   from, to   the sample range it covers; `skip(p, i)` drops samples (a gap for a car park's mouth)
  *   flare      widen it by `flare.width` at the start, easing out over `flare.length` samples (a bellmouth)
- *   uv         texture repeats across
+ *   uv         texture repeats across, from `uvFrom` (a patch that shows the texture's middle, not its pale edge)
 
  *   crown      { height, half }: the road's camber, raised `height` m in the middle and falling to nothing `half` m out each side
  *   clampX     stop at this x (a strip meeting another road stops at its edge); `lead` are samples laid out before the first so the slanting end squashes flat
@@ -233,8 +233,8 @@ export function pointOn(samples: readonly RoadPoint[], s: number): RoadPoint {
  */
 export function roadStrip(
   { samples, heights }: RoadRun, a: number, b: number, lift: number, material: THREE.Material,
-  { from = 0, to = Infinity, skip = null, flare = null, uv = 1, cols = 5, clampX = Infinity, clampMin = -Infinity, lead = [], crown = null }: {
-    from?: number, to?: number, skip?: Skip, flare?: Flare | null, uv?: number, cols?: number, clampX?: number, clampMin?: number, lead?: readonly RunPoint[], crown?: Crown | null,
+  { from = 0, to = Infinity, skip = null, flare = null, uv = 1, uvFrom = 0, cols = 5, clampX = Infinity, clampMin = -Infinity, lead = [], crown = null }: {
+    from?: number, to?: number, skip?: Skip, flare?: Flare | null, uv?: number, uvFrom?: number, cols?: number, clampX?: number, clampMin?: number, lead?: readonly RunPoint[], crown?: Crown | null,
   } = {},
 ): THREE.Mesh[] {
   const at = (i: number): RunPoint => (i < 0 ? lead[lead.length + i] : samples[i]);
@@ -267,7 +267,7 @@ export function roadStrip(
         const x = Math.max(clampMin, Math.min(clampX, p.x + nx * o));
         const z = p.z + nz * o;
         pos.push(x, heights.heightAt(x, z) + lift + (crown ? crownAt(crown, o) : 0), z);
-        uvs.push(t * uv, i / 4);
+        uvs.push(uvFrom + t * uv, i / 4);
       }
       if (k > 0) {
         for (let c = 0; c < cols - 1; c++) {
@@ -382,7 +382,7 @@ export function buildRoadMesh(
   else meshes.push(...roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { flare: bell, crown }));
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
-  const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), crown }) : []));
+  const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
   if (patches.length && meshes.length) {
     meshes[0].geometry = mergeGeometries([meshes[0].geometry, ...patches.map((m) => m.geometry)], false);
     meshes[0].geometry.computeBoundingSphere();
@@ -464,11 +464,15 @@ export function joiningGiveWays(net: Pick<RoadNetwork, 'roads' | 'pointsAlong'>,
     .map((r) => {
       const host = net.pointsAlong(id, { step: 1 });
       const nearest = (x: number, z: number): number => host.reduce((best, p, i) => (Math.hypot(p.x - x, p.z - z) < Math.hypot(host[best].x - x, host[best].z - z) ? i : best), 0);
-      const ends = r.fillets.map((f) => nearest(f.x + f.vx * f.r, f.z + f.vz * f.r));
+      // From where each corner's curve is as far out as the patch reaches (square ends past it stood out over the verge), a sample further in.
+      const ends = r.fillets.map((f) => {
+        const b = f.r - Math.sqrt(f.r ** 2 - (f.r - MOUTH_PATCH[1]) ** 2);
+        return nearest(f.x + f.vx * b, f.z + f.vz * b);
+      });
       const corner = r.fillets[0];
       const p = corner ? host[nearest(corner.x, corner.z)] : null;
       const side = corner && p ? Math.sign((corner.x - p.x) * -p.tz + (corner.z - p.z) * p.tx) : 0;
-      return { road: r, points: net.pointsAlong(r.id, { step: 1 }), mouth: ends.length && side ? { from: Math.min(...ends), to: Math.max(...ends), side } : null };
+      return { road: r, points: net.pointsAlong(r.id, { step: 1 }), mouth: ends.length && side ? { from: Math.min(...ends) + 1, to: Math.max(...ends) - 1, side } : null };
     });
 }
 

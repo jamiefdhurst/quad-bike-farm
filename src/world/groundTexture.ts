@@ -2043,6 +2043,14 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
         else ctx.lineTo(px, pz);
       });
       ctx.closePath();
+      // And on a metre and more under the road it meets, whose edge stands a few centimetres over the ground: the verge's green under it showed
+      // through as a line along the lane's edge across the corners (#1475).
+      [[-1.2, 0], [0, 0], [0, f.r], [-1.2, f.r]].forEach(([a, b], k) => {
+        const [px, pz] = c.toPx(f.x + f.ux * a + f.vx * b, f.z + f.uz * a + f.vz * b);
+        if (k === 0) ctx.moveTo(px, pz);
+        else ctx.lineTo(px, pz);
+      });
+      ctx.closePath();
     }
     for (const q of pads) {
       if (!c.inWin(q.x, q.z, q.radius + grow + 1)) continue;
