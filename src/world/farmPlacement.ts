@@ -9,7 +9,7 @@ import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
 import { Track } from './track.ts';
-import { layHedge, layLaneHedge } from './hedgeLay.ts';
+import { layHedge, layLaneHedge, endGaps } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
@@ -262,7 +262,7 @@ export function farmPlacements(
     for (const h of fields.hedges) {
       const between = h.between; // (a list of the two fields' names, or not there)
       const name = `hedge ${Array.isArray(between) ? between.join('|') : ''}`.trim();
-      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, waterAt });
+      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, waterAt, ends: endGaps(h, fields.hedges) });
       for (const b of lay.blocks) add(disc('hedgeLeaves', name, b.x, b.z, blockReach * b.width, false));
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }

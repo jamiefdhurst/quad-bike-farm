@@ -3,6 +3,8 @@
 import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth } from './hedgeSolid.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 
+const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first block a metre short of it and a block's leaves up to about 1.3 m, its box 2 m
+const THIN_HALF = 0.12; // m either side of its line a box is solid where no block can stand between two gateways (#1476), as the cattle grid's wing is
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
 const SHORE_STEP = 0.1; // m between the points a hedge's solid part is tried against the water, so it stops within that of the edge (#1216)
@@ -29,12 +31,34 @@ export interface HedgeBlock { s: number; across: number; x: number; z: number; y
 export interface HedgeCollider { s0: number; s1: number; across?: number; x: number; z: number; y: number; hx: number; hy: number; hz: number; turn: number }
 
 /**
+ * The gates' gaps on the lines that run straight on from either end of `h`, in `h`'s own metres along (#1476). A line lays its first block a metre short
+ * of its start and its box two, so a gate on the next line within that of the corner (the field gate beside the drive's cattle grid) had leaves and a
+ * box over it; `layHedge` keeps clear of these (`ends`).
+ */
+export function endGaps(h: HedgeLine, lines: readonly HedgeLine[]): HedgeLine['gaps'] {
+  const ends: HedgeLine['gaps'] = [];
+  const tips = (l: HedgeLine): number[][] => [[l.x1, l.z1], [l.x1 + l.dx * l.length, l.z1 + l.dz * l.length]];
+  for (const o of lines) {
+    if (o === h || Math.abs(o.dx * h.dz - o.dz * h.dx) > 1e-6) continue; // only a line running the same way
+    if (!tips(o).some(([x, z]) => tips(h).some(([a, c]) => Math.hypot(x - a, z - c) < 0.01))) continue; // and on from one of its ends
+    const along = (o.x1 - h.x1) * h.dx + (o.z1 - h.z1) * h.dz;
+    const dir = o.dx * h.dx + o.dz * h.dz;
+    for (const g of o.gaps) {
+      const at = along + dir * g.at;
+      if (g.gate && ((at < 0 && at + g.half > -END_ROOM) || (at > h.length && at - g.half < h.length + END_ROOM))) ends.push({ at, half: g.half, gate: g.gate });
+    }
+  }
+  return ends;
+}
+
+/**
  * `o` is { T, H, heightAt, random, blockReach (leafReach of the hedge model), bushDraws: whether to take the draws the bushes it no longer has took
- *   (below), waterAt(x, z): the water's depth there (waterAt.ts), so the hedge stops on the bank where its line runs into a stream or a pond (#1216) }.
+ *   (below), waterAt(x, z): the water's depth there (waterAt.ts), so the hedge stops on the bank where its line runs into a stream or a pond (#1216),
+ *   ends: the gates on the lines running on from its ends (`endGaps`) }.
  * Returns its blocks and solid boxes, and the point `across` m off its line `s` m along it.
  */
-export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushDraws = true, waterAt = null }: {
-  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushDraws?: boolean, waterAt?: At | null,
+export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bushDraws = true, waterAt = null, ends = [] }: {
+  T: number, H: number, heightAt: At, random: () => number, blockReach: number, bushDraws?: boolean, waterAt?: At | null, ends?: HedgeLine["gaps"],
 }): { blocks: HedgeBlock[], colliders: HedgeCollider[], pointAt(s: number, across?: number): { x: number, z: number } } {
   const flip = h.dx - h.dz < 0 ? -1 : 1;
   const side = { x: -h.dz * flip, z: h.dx * flip };
@@ -76,8 +100,12 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
       if (h.gaps.some((o) => o !== g && Math.abs(at - o.at) < clearOf(o, width))) continue; // two gateways too close for a block between
       s = at;
     }
-    const { x, z } = pointAt(s, across);
-    const block = { s, across, x, z, y: heightAt(x, z) - 0.2, width, spin: random() * Math.PI * 2, tall: 0.8 + random() * 0.45 };
+    // A gate on the line running on from this one's end (#1476): the block stands clear of it, and the next step goes on from where this one was, so
+    // no draw moves.
+    const e = ends.find((g) => Math.abs(s - g.at) < clearOf(g, width));
+    const bs = e ? e.at + (e.at < 0 ? 1 : -1) * (clearOf(e, width) + EDGE_BACK) : s;
+    const { x, z } = pointAt(bs, across);
+    const block = { s: bs, across, x, z, y: heightAt(x, z) - 0.2, width, spin: random() * Math.PI * 2, tall: 0.8 + random() * 0.45 };
     if (!wetDisc(x, z, blockReach * width, s)) blocks.push(block);
     // The hedges had a bush in about a third of their blocks until #1124 dropped them: capped to stay inside the solid part (#829), every one was
     // hidden in the blocks. Its draws are still taken and thrown away, as the builder's stream runs on through every hedge and a draw dropped here
@@ -141,6 +169,9 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
     });
   }
   const colliders: HedgeCollider[] = [];
+  // A stretch between two gateways too short for a block (under half a metre, as where the drive's mouth meets the field gate beside its grid) has no
+  // leaves, so its box is only a post's thickness: it closes the line without standing a hedge's width out where nothing grows (#1476).
+  const thin = (a: number, b: number): boolean => b - a < 0.5 && a > -2 && b < h.length + 2;
   for (const [a, b] of spans) {
     let lowest = Infinity;
     let highest = -Infinity;
@@ -149,17 +180,25 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
       highest = Math.max(highest, groundAt(s));
     }
     const pieces = Math.max(1, Math.ceil((b - a) / 20), Math.ceil((highest - lowest) / 0.5));
-    for (let k = 0; k < pieces; k++) {
-      const pa = a + ((b - a) * k) / pieces;
-      const pb = a + ((b - a) * (k + 1)) / pieces;
-      const mid = pointAt((pa + pb) / 2);
-      colliders.push({
-        s0: pa, s1: pb, across: HEDGE_SOLID_HALF, x: mid.x, z: mid.z, y: heightAt(mid.x, mid.z) + H / 2 - 0.3, hx: h.alongX === false ? HEDGE_SOLID_HALF : (pb - pa) / 2, hy, hz: h.alongX === false ? (pb - pa) / 2 : HEDGE_SOLID_HALF,
-        turn: h.alongX === null ? Math.atan2(-h.dz, h.dx) : 0,
-      });
-    }
+    for (let k = 0; k < pieces; k++) colliders.push(boxOf(a + ((b - a) * k) / pieces, a + ((b - a) * (k + 1)) / pieces, thin(a, b) ? THIN_HALF : HEDGE_SOLID_HALF));
   }
-  return { blocks, colliders, pointAt };
+  function boxOf(pa: number, pb: number, half = HEDGE_SOLID_HALF): HedgeCollider {
+    const mid = pointAt((pa + pb) / 2);
+    return {
+      s0: pa, s1: pb, across: half, x: mid.x, z: mid.z, y: heightAt(mid.x, mid.z) + H / 2 - 0.3, hx: h.alongX === false ? half : (pb - pa) / 2, hy, hz: h.alongX === false ? (pb - pa) / 2 : half,
+      turn: h.alongX === null ? Math.atan2(-h.dz, h.dx) : 0,
+    };
+  }
+  // Clear of a gate on the line running on from either end (#1476): the box over it is cut back to the gap's edge, the rest stand as they were.
+  const cut = (c: HedgeCollider): HedgeCollider[] => {
+    let [s0, s1] = [c.s0, c.s1];
+    for (const g of ends) {
+      if (g.at < 0 && s0 < g.at + g.half) s0 = g.at + g.half;
+      if (g.at > h.length && s1 > g.at - g.half) s1 = g.at - g.half;
+    }
+    return s1 <= s0 ? [] : s0 === c.s0 && s1 === c.s1 ? [c] : [boxOf(s0, s1)];
+  };
+  return { blocks, colliders: ends.length ? colliders.flatMap(cut) : colliders, pointAt };
 }
 
 const LANE_CHUNK = 6; // m a lane hedge's collider is at longest
