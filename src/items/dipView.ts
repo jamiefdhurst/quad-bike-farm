@@ -182,6 +182,7 @@ export class DipView {
     this.hidden = [];
     this.kind = null;
     this.stick = this.rag = this.neck = this.tankStick = null;
+    for (const m of this.lit ?? []) if (glows(m)) m.emissive.setScalar(0); // the rag's is the kit's material: leave it unlit for whatever shares it
     this.lit = [];
   }
 }
