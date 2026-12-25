@@ -9,7 +9,7 @@ import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
 import { Track } from './track.ts';
-import { layHedge, layLaneHedge } from './hedgeLay.ts';
+import { layHedge, layLaneHedge, endGaps } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
@@ -262,7 +262,7 @@ export function farmPlacements(
     for (const h of fields.hedges) {
       const between = h.between; // (a list of the two fields' names, or not there)
       const name = `hedge ${Array.isArray(between) ? between.join('|') : ''}`.trim();
-      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, waterAt });
+      const lay = layHedge(h, { T, H: typeof h.height === 'number' ? h.height : layout.hedgeHeight, heightAt: flat, random, blockReach, waterAt, ends: endGaps(h, fields.hedges) });
       for (const b of lay.blocks) add(disc('hedgeLeaves', name, b.x, b.z, blockReach * b.width, false));
       for (const k of lay.colliders) add(box('hedge', name, k.x, k.z, k.hx, k.hz, k.turn, true));
     }
@@ -578,7 +578,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
 // The rules ------------------------------------------------------------------
 
 /** A way through a hedge or a boundary, kept clear: its middle, the way along the line, `half` m either side and `across` m through. */
-export interface Opening { name: string; x: number; z: number; ux: number; uz: number; half: number; across: number }
+export interface Opening { name: string; x: number; z: number; ux: number; uz: number; half: number; across: number; shut?: boolean }
 
 /** What the rules need of the farm: see `placementContext`. */
 export interface PlacementContext {
@@ -608,12 +608,13 @@ export function placementContext(
   if (kept) return kept;
   const h = heights ?? createTerrainHeight(layout, new Track(layout.trackPoints));
   // The openings: every gateway of the farm's (`GATEWAYS_PLAN`, through `fields.gateways`), a rectangle `half` m either side of its middle along the line and
-  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, any stile and the bridle gates). A shut one has no way through, so is left out.
+  // a hedge's solid half-thickness across, and Back Lane's gaps (its gates, the ford, any stile and the bridle gates). A shut one has no way through, but its gate
+  // still has to hang and swing in it, so it is kept for the hedge alone (`shut`; #1476, Long Piece's hedge over the field gate by the cattle grid).
   const openings: Opening[] = [];
   for (const g of fields.gateways) {
-    if (!g.gap || g.gap.shut) continue; // a way across with no gap of its own (fieldPlan.js) has no opening to keep clear
+    if (!g.gap) continue; // a way across with no gap of its own (fieldPlan.js) has no opening to keep clear
     const e = g.via.edge;
-    openings.push({ name: `the gateway ${g.a}|${g.b}${g.gap.id ? ` (${g.gap.id})` : ''}`, x: e.x1 + e.dx * g.via.at, z: e.z1 + e.dz * g.via.at, ux: e.dx, uz: e.dz, half: g.gap.half, across: HEDGE_SOLID_HALF });
+    openings.push({ name: `the gateway ${g.a}|${g.b}${g.gap.id ? ` (${g.gap.id})` : ''}`, x: e.x1 + e.dx * g.via.at, z: e.z1 + e.dz * g.via.at, ux: e.dx, uz: e.dz, half: g.gap.half, across: HEDGE_SOLID_HALF, ...(g.gap.shut ? { shut: true } : {}) });
   }
   const backLane = roads.road('backLane');
   if (backLane) {
@@ -692,11 +693,12 @@ export function pointsIn(corners: Pt[], step = 0.5, inset = PLACE_TOLERANCE): Pt
   return pts;
 }
 
-/** Rule: nothing solid and no hedge in a gateway's opening. A gate is its gateway's own. */
+/** Rule: nothing solid and no hedge in a gateway's opening, and no hedge in a shut one's. A gate is its gateway's own. */
 export function gatewayBreak(t: Placed, ctx: Pick<PlacementContext, 'openings'>): string | null {
   if (t.gate || !(t.solid || t.kind === 'hedgeLeaves')) return null;
   const tb = boundsOf(t.corners);
   for (const o of ctx.openings) {
+    if (o.shut && t.kind !== 'hedge' && t.kind !== 'hedgeLeaves') continue;
     const reach = o.half + o.across;
     if (tb.maxX < o.x - reach || tb.minX > o.x + reach || tb.maxZ < o.z - reach || tb.minZ > o.z + reach) continue;
     const opening = boxCorners(o.x, o.z, o.half, o.across, Math.atan2(-o.uz, o.ux));

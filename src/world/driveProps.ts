@@ -41,6 +41,23 @@ export function vergeGrassHeight(along: number, { short = 0.1, long = 0.55, cutT
   return short + (long - short) * t * t * (3 - 2 * t);
 }
 
+/** Half the wing's square post (kits/fencing.ts, `short`). */
+export const WING_POST_HALF = 0.07;
+
+/**
+ * Where the grid's two wings run across the gateway, north (-1) then south (1): `z0` at the kerb, `z1` at the end post. `width` is the grid's, `mouth`
+ * the gateway's half-width. A wing on the side of the field gate beside the grid (`bypass`, its middle `z` and `width` between its posts) runs on to it.
+ * Pure, for the tests.
+ */
+export function gridWings({ z, width, mouth, bypass = null }: { z: number, width: number, mouth: number, bypass?: { z: number, width: number } | null }): Array<{ side: number, z0: number, z1: number }> {
+  return [-1, 1].map((side) => {
+    const z1 = z + side * (width / 2 + Math.max(0.5, mouth - width / 2));
+    // Its end post set a few centimetres into the gate's 0.3 m hinge post, rather than a lamb's width short of it (#1476).
+    const gate = bypass && Math.sign(bypass.z - z) === side ? bypass.z - side * (bypass.width / 2 + 0.3 + WING_POST_HALF - 0.03) : null;
+    return { side, z0: z + side * (width / 2 + 0.28), z1: gate !== null && Math.abs(gate - z1) < 1 ? gate : z1 };
+  });
+}
+
 /**
  * The cattle grid (world/cattleGrid.js) across the road: a pit with galvanised bars laid over it on bearers, concrete sills at each end the bars rest on,
  * concrete kerbs along the road's edge with their tops painted white, a "Cattle grid" sign on a post by the verge facing the lane, and a post-and-rail wing each
@@ -121,11 +138,8 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   // so there is no way round the grid; today's stand at the grid's own x).
   const wingX = layout.road.grid?.wingX ?? grid.x;
   const mouth = layout.road.grid?.mouth ?? layout.road.halfWidth + layout.road.verge;
-  const reach = mouth - width / 2;
   const timber = std(tex.timber);
-  for (const side of [-1, 1]) {
-    const z0 = grid.z + side * (width / 2 + 0.28);
-    const z1 = grid.z + side * (width / 2 + Math.max(0.5, reach));
+  for (const { z0, z1 } of gridWings({ z: grid.z, width, mouth, bypass: layout.road.bypass })) {
     const len = Math.abs(z1 - z0);
     const mid = (z0 + z1) / 2;
     const fy = heights.heightAt(wingX, mid);

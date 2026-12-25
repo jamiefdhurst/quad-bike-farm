@@ -31,7 +31,7 @@ import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
-import { layHedge } from './hedgeLay.ts';
+import { layHedge, endGaps } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -192,7 +192,7 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
   for (const h of fields.hedges) {
     const own = h.height; // a hedge's own height, where it is taller than the rest
     const H = own === null || own === undefined ? layout.hedgeHeight : Number(own);
-    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, waterAt }); // no bushes in them (#1124)
+    const lay = layHedge(h, { T, H, heightAt: heights.heightAt, random, blockReach, waterAt, ends: endGaps(h, fields.hedges) }); // no bushes in them (#1124)
     const blocks: Array<{ s: number, x: number, z: number, top: number, width: number, gap: boolean }> = []; // { s, x, z, top, width, gap } for the far version: gap where a stretch starts (a gateway before it)
     let prevS: number | null = null;
     for (const b of lay.blocks) {
