@@ -17,12 +17,15 @@ import { streamFor } from './propStreams.ts';
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
 const SEAM = 0.09;
 const SEAM_SHADE = 0.75;
-/** A repair's own fill: a newer binder with its chippings less proud (how much of the layer's texture still shows through it), over the paint's own
- *  darker fill (`drawRoad`), by its `tone`: the near-black tone 0 left as the paint has it (it read as a black mat with the grain taken out, round 10),
- *  the browner tone 1 brought down a little (it read too near the old tarmac from the seat), so both read as newer, darker tarmac and agree with the paint
- *  as the layer fades out ahead. */
-const FILL_SHADE = [1, 0.86];
-const FILL_TEXTURE = 0.35;
+/** A repair's own fill: a newer binder with its chippings less proud (how much of the layer's texture still shows through it: the old cracks are in
+ *  that texture, kits/roads.ts, so a bigger share brought them back through the fill, round 11), and how dark the paint's fill and its together bring
+ *  the tarmac, by its `tone`: the near-black tone 0 about as the paint has it at its darkest (darker read as a black mat with the grain taken out, round
+ *  10), the browner tone 1 brought down a little (it read too near the old tarmac from the seat). The layer makes up what the paint's fill (`drawRoad`,
+ *  tone 0 rgb 22 and tone 1 44 at 0.2 + 0.15 `shade` over the drive's 75) leaves, so a faint one reads as well as a strong one. */
+const FILL_TOTAL = [0.75, 0.72];
+const FILL_TEXTURE = 0.18;
+/** How dark a repair's fill as `drawRoad` paints it brings the drive's tarmac. */
+const painted = (q: { tone: number, shade: number }): number => 1 - (0.2 + 0.15 * q.shade) * (1 - (q.tone ? 44 : 22) / 75);
 /** A stalk of straw's width (m) and how it lightens the tarmac under it, yellower than grey. */
 const STRAW = 0.012;
 const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
@@ -57,7 +60,8 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
       tris.push(p.x, p.z, n.x, n.z, a.x, a.z, n.x, n.z, b.x, b.z, a.x, a.z);
     });
     const s = alongOf(road, q.x, q.z);
-    marks.push({ tris: fill, shade: [FILL_SHADE[q.tone ? 1 : 0], FILL_SHADE[q.tone ? 1 : 0], FILL_SHADE[q.tone ? 1 : 0]], texture: FILL_TEXTURE, s });
+    const fillShade = Math.min(1, FILL_TOTAL[q.tone ? 1 : 0] / painted(q));
+    marks.push({ tris: fill, shade: [fillShade, fillShade, fillShade], texture: FILL_TEXTURE, s });
     marks.push({ tris, shade: [SEAM_SHADE, SEAM_SHADE, SEAM_SHADE], s });
   }
   for (const w of plan.washes ?? []) {
