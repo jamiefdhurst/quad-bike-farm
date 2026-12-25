@@ -60,7 +60,7 @@ type SpareAsk = (template: Template, vertices: number, indices: number | null) =
 interface MergeResult { proxies: SingleMesh[]; merged: SingleMesh[]; shadow: { proxies: SingleMesh[], casters: Set<SingleMesh> } | null }
 
 /** A merge being built over several frames (#1819). */
-interface MergeJob { want: Set<SingleMesh>; list: MergeItem[]; at: number; taken: THREE.BufferGeometry[]; steps: Generator<undefined, MergeResult | undefined, unknown> }
+interface MergeJob { settles?: boolean; want: Set<SingleMesh>; list: MergeItem[]; at: number; taken: THREE.BufferGeometry[]; steps: Generator<undefined, MergeResult | undefined, unknown> }
 
 /** How a mesh was at the last look: since when, and what it was then. */
 interface Seen {
@@ -76,6 +76,7 @@ interface MergeRoot {
   root: THREE.Object3D; job: MergeJob | null; objects: WeakMap<THREE.Object3D, Float64Array>; seen: Map<SingleMesh, Seen>; merged: Set<SingleMesh>; left: Set<SingleMesh>;
   proxies: SingleMesh[]; shadowProxies: SingleMesh[]; shadowLone: SingleMesh[]; missing: Missing[]; restless: WeakMap<SingleMesh, number>; gen: number;
   mergedAt: number; hold: number; settled: number; quiet: number;
+  still: boolean; // merged once for good (`settle`)
 }
 
 /** The spares to make behind the next card: a layout and size, and how many. */
@@ -154,12 +155,13 @@ function templateOf(first: GeometryLike, names: readonly string[], indexed: bool
   return { layout: `${attrs.map((a) => `${a.name}${a.itemSize}${a.Array.name}${a.normalized ? 'n' : ''}`).join(',')}|${indexed ? 'i' : ''}`, attrs, indexed };
 }
 
-/** A merged geometry of `template` with room for `capacity(vertices)` vertices and `capacity(indices)` indices, nothing drawn of it yet. */
-function blank(template: Template, vertices: number, indices: number): THREE.BufferGeometry {
+/** A merged geometry of `template` with room for `capacity(vertices)` vertices and `capacity(indices)` indices (with `exact` just as many as asked for), nothing drawn of it yet. */
+function blank(template: Template, vertices: number, indices: number, exact = false): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
-  const room = capacity(vertices);
+  const room = exact ? vertices : capacity(vertices);
+  const indexRoom = exact ? indices : capacity(indices);
   for (const a of template.attrs) g.setAttribute(a.name, new THREE.BufferAttribute(new a.Array(room * a.itemSize), a.itemSize, a.normalized));
-  if (template.indexed) g.setIndex(new THREE.BufferAttribute(room > 65536 ? new Uint32Array(capacity(indices)) : new Uint16Array(capacity(indices)), 1));
+  if (template.indexed) g.setIndex(new THREE.BufferAttribute(room > 65536 ? new Uint32Array(indexRoom) : new Uint16Array(indexRoom), 1));
   g.setDrawRange(0, 0);
   g.userData.layout = template.layout; // the spares it can stand in for once it is no longer drawn
   return g;
@@ -527,8 +529,35 @@ export class StaticMerge {
   /** The entry for `root`, made the first time it is asked for. */
   entry(root: THREE.Object3D): MergeRoot {
     let e = this.roots.get(root);
-    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold, settled: -Infinity, quiet: -Infinity }));
+    if (!e) this.roots.set(root, (e = { root, job: null, objects: new WeakMap(), seen: new Map(), merged: new Set(), left: new Set(), proxies: [], shadowProxies: [], shadowLone: [], missing: [], restless: new WeakMap(), gen: 0, mergedAt: -Infinity, hold: this.hold, settled: -Infinity, quiet: -Infinity, still: false }));
     return e;
+  }
+
+  /**
+   * Merges `root` once for good (#2276): a place that never moves (the village's street, a car parked in it), whose every shown mesh is merged as it stands
+   * and never looked at again, so it costs nothing a look and no spares are kept for it; its geometries are made just big enough. Behind a card only, as it
+   * makes them. `apart` says what is left to draw itself, with all under it. Built until `deadline`, the rest at the next `carryOn`. Returns whether it has
+   * been merged.
+   */
+  settle(root: THREE.Object3D, apart: (o: THREE.Object3D) => boolean = () => false, deadline = Infinity): boolean {
+    const e = this.entry(root);
+    if (e.still) return true;
+    if (e.job) return this.carry(e, deadline) && e.still;
+    root.updateWorldMatrix(true, true);
+    const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    const list: MergeItem[] = [];
+    const walk = (o: THREE.Object3D): void => {
+      if (!o.visible || !own(o) || apart(o)) return;
+      if (o instanceof THREE.Mesh && mergeCandidate(o) && o.material.visible && o.layers.mask === DRAWN) {
+        list.push({ mesh: o, matrix: new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld), kept: geometryNow(o) });
+      }
+      for (const c of o.children) walk(c);
+    };
+    for (const c of root.children) walk(c);
+    const fit: SpareAsk = (template, vertices, indices) => blank(template, vertices, indices ?? 0, true);
+    e.job = { settles: true, want: new Set(list.map((i) => i.mesh)), list, at: -Infinity, taken: [], steps: mergeSteps(list, this.shadows, fit) };
+    this.jobs.add(e);
+    return this.carry(e, deadline) && e.still;
   }
 
   /**
@@ -724,6 +753,7 @@ export class StaticMerge {
     const job = e.job;
     if (!job) throw new TypeError('no merge to put in'); // reading it threw
     const { want, at } = job;
+    e.still = !!job.settles;
     e.job = null;
     this.jobs.delete(e);
     this.unmerge(e);

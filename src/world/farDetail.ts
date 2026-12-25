@@ -202,6 +202,7 @@ export class FarDetail {
   declare looks: number;
   declare merging: Set<THREE.Object3D>;
   declare mergedAhead: boolean;
+  declare settled: boolean;
   declare updates: number;
   declare shadowsWrapped?: boolean;
 
@@ -231,6 +232,7 @@ export class FarDetail {
     this.looks = 0;
     this.merging = new Set(); // the roots it has looked at, so a switch off puts them all back
     this.mergedAhead = false; // whether the merge behind the start card is done, or play began first (`mergeAhead`)
+    this.settled = false; // whether the pieces that never move are merged for good (`settleStill`)
     this.updates = 0; // looks and frames given to `update`: the game's first frame, before the card, is one; any more and play has begun
   }
 
@@ -275,12 +277,14 @@ export class FarDetail {
    */
   mergeAhead(position: Here, ms: number): boolean {
     const deadline = performance.now() + ms;
+    const still = this.settled || !(this.params.mergeStill > 0);
     if (this.mergedAhead || this.updates > 1) {
+      if (!still) this.settled = this.settleStill(deadline); // the street, if play began before it was merged, behind the next card (#2276)
       this.merge.topUp(deadline); // behind any card: the spares play went without are made, a paused frame's share at a time (#1804)
       return (this.mergedAhead = true);
     }
     this.mergeStill(position, true, false, deadline);
-    if (this.merge.building || !this.merge.topUp(deadline)) return false; // and a spare of each size it made, for play to write into
+    if (this.merge.building || !(this.settled || still) || !this.merge.topUp(deadline)) return false; // and a spare of each size it made, for play to write into
     return (this.mergedAhead = true);
   }
 
@@ -324,6 +328,7 @@ export class FarDetail {
   mergeStill(position: Here, fresh = false, between = false, deadline = fresh ? Infinity : performance.now() + this.params.mergeBudgetMs): void {
     const shadows = !!this.shadowsWrapped && this.params.mergeShadows > 0;
     if (!(this.params.mergeStill > 0) || shadows !== this.merge.shadows) {
+      this.settled = false;
       for (const o of this.merging) this.merge.release(o); // off, or the shadows switched: everything put back, and merged again the new way
       this.merging.clear();
       this.merge.dropSpares();
@@ -331,6 +336,7 @@ export class FarDetail {
       if (!(this.params.mergeStill > 0)) return;
     }
     if (!this.merge.carryOn(deadline) || between) return; // the merges in hand first: a new one waits until they are whole
+    if (!this.settled && (this.merge.makeNew || fresh) && !(this.settled = this.settleStill(deadline))) return;
     for (const o of this.merging) {
       if (o.parent) continue;
       this.merge.release(o, true); // gone from the scene (a visitor driven off): its merged geometries are spares for the next to arrive (#1804)
@@ -348,6 +354,29 @@ export class FarDetail {
       this.merging.add(o);
       if (this.merge.update(o, this.elapsed, fresh, deadline)) again++;
     }
+  }
+
+  /**
+   * Merges the set pieces that never move (`userData.still`: the village and its approach) and the vehicles parked in them once for good (#2276): a call a
+   * material and one or two for the shadows, whatever the builders put in them. Each of those vehicles is a root of its own, as it is trimmed on its own
+   * (`vehicle`); its small parts stay in its merge past the detail distance. Something in one that changes in play is marked `userData.apart` and draws
+   * itself, and so does a box to look at (`userData.proxyId`). Returns whether it is done.
+   */
+  settleStill(deadline: number): boolean {
+    for (const o of this.scene.children) {
+      if (o.userData.still !== true) continue;
+      const parked = this.vehiclesIn(o);
+      for (const v of parked) {
+        v.updateWorldMatrix(true, true);
+        const e = v.matrixWorld.elements;
+        this.vehicle(v, { x: e[12], z: e[14] }, true); // whole, as it is up close, but for its bolts' shadows
+      }
+      for (const root of [o, ...parked]) {
+        this.merging.add(root); // so a switch off puts it back
+        if (!this.merge.settle(root, (c) => parked.includes(c) || !!c.userData.apart || !!c.userData.proxyId, deadline)) return false;
+      }
+    }
+    return true;
   }
 
   /**
