@@ -1497,3 +1497,10 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **A hook, not an instruction.** `tools/hooks/noScratchWipe.mjs`, a `PreToolUse` hook on Bash beside `noBareIssueCreate.mjs`, refuses `git clean` with `-x` or `-X`, any `git clean` naming `.scratch`, and `rm -r` on `.scratch` itself; `tests/noScratchWipe.test.js` holds it to the command that did it.
 - **The rule.** `todo.md` and `queue.md` now say a file you made is deleted by its own exact path with a plain `rm`, never a folder, a glob or `git clean`.
 
+
+## The console line checker knows the items you can move (#2259)
+
+- **What it was.** `tools/consolePath.sh` said NO to `tp oil-bottle to yard`, which the game runs: the stand-in game in `tests/consolePaths.test.js` knew me, the vehicles and the girls but no items, so a line moving one could never come back `ok`, and `CLAUDE.md` gives a line to Jamie only on `ok`. Asked in #2148; Jamie, 25 December 2026: "3 yes".
+- **Read, not copied.** The stand-in's `things()` takes the keys of the `items` list in `src/console/gameHost.ts`, read through `readSource` as the `tp` places are, so an item added there is known to the checker at once. A misspelt one comes back NO with every name it knows, items included. If the list moves, the helper throws, naming it, rather than quietly knowing none.
+- **No note on the output.** The issue foresaw an item a farm has only once it is bought coming back `ok` with a note. Every item on the list is made at load today (`items/fuelHost.ts`, `items/bottlesHost.ts`, `items/feedingHost.ts`, `workshop/benchHost.ts`), so none is bought, and a note on each would be wrong. The note is in the stand-in's comment instead, as the job line's is: every item is on the stand-in farm, so an `ok` may name one a real farm hasn't got if that ever changes.
+- **Its own examples checked.** `tools/consolePath.sh` with no lines used to find nothing and exit 1; it now checks the examples in its header, so the header can't show a line that doesn't run, and a tick that names the script alone runs as that check.
