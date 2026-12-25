@@ -834,14 +834,14 @@ export function cattleGridSignTexture(): Texture {
     ctx.ellipse(164, 146, 15, 16, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
-    for (const [x, y] of [[102, 136], [86, 134], [77, 140], [71, 152], [75, 160], [85, 160], [100, 158]]) ctx.lineTo(x, y);
+    for (const [x, y] of [[104, 134], [84, 131], [74, 138], [68, 152], [72, 163], [86, 163], [102, 158]]) ctx.lineTo(x, y);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    for (const [x, y] of [[82, 137], [75, 126], [79, 125], [88, 135]]) ctx.lineTo(x, y);
-    for (const [x, y] of [[91, 136], [98, 129], [99, 139]]) ctx.lineTo(x, y);
+    for (const [x, y] of [[84, 134], [81, 123], [86, 122], [90, 133]]) ctx.lineTo(x, y);
+    for (const [x, y] of [[93, 134], [100, 127], [101, 137]]) ctx.lineTo(x, y);
     ctx.fill();
-    for (const lx of [100, 113, 152, 165]) ctx.fillRect(lx, 156, 8, 36);
+    for (const lx of [99, 113, 150, 164]) ctx.fillRect(lx, 156, 11, 36);
     ctx.beginPath();
     ctx.ellipse(146, 166, 7, 5, 0, 0, Math.PI * 2);
     ctx.ellipse(182, 182, 4, 6, 0, 0, Math.PI * 2);
