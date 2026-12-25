@@ -99,6 +99,13 @@ describe('remappable keys', () => {
     expect(keyNow('Shift', {}, 'foot')).toBe('LB'); // the pad's button for it is as it was
   });
 
+  it('names the keys a bracket chip stands for once they are moved, and the brackets while they are not (#2236)', () => {
+    expect(keyNow('[ ]', {})).toBe('[ ]'); // the hand throttle's and the spark lever's chip, as it reads with the keys as they come
+    expect(keyNow('[ ]', rebind({}, 'BracketLeft', 'KeyO'))).toBe('O ]');
+    expect(keyNow('[ ]', rebind({}, 'BracketRight', 'Slash'))).toBe('[ /');
+    expect(keyNow('[ ]', {}, 'ride')).toBe('R3 ring R3 ring'); // on a pad both are on the ring, as the choke's Q Z are
+  });
+
   it('puts the key that does it now in place of a token in a message (#1898)', () => {
     const b = rebind({}, 'KeyE', 'KeyG'); // E's action on G and G's on E
     expect(keyText('Hold [E] to fill it   ·   [G] put it down', {})).toBe('Hold E to fill it   ·   G put it down');
