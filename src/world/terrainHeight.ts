@@ -28,6 +28,7 @@ import { createOutbuildings } from './outbuildings.ts';
 import { createBrook } from './brook.ts';
 import { villageShape, type VillageShapeLayout } from './village.ts';
 import { roadNetwork } from './roads.ts';
+import { createCattleGrid } from './cattleGrid.ts';
 import { createLandform } from './landform.ts';
 import { pondsOf, pondShape, type LandmarkPlace } from './fieldLandmarks.ts';
 import { createMoor, laneEdgeAt, type MoorLayout } from './moor.ts';
@@ -288,4 +289,15 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
   }
 
   return { heightAt, naturalAt: natural, mudAt, puddleAt, bogAt, puddles, bogs, hill, woods, quarry, brook, moor, slab };
+}
+
+/**
+ * The ground's holes (#1480): where none of the drawn ground is, as something is built down into it in its place (terrain.ts, and the tarmac layer
+ * over the drive). Today, the drive's cattle grid's pit: its deck's rectangle and no more, the kerbs and sills standing over its edges and running down
+ * to its floor (kits/ground.ts `cattleGridPieces`). `heightAt` is not cut there, so the heightfield, the wheels, the girls and anything stood on the
+ * ground still find the deck's level over the pit, and nothing drops into it.
+ */
+export function groundHoles(layout: Parameters<typeof createCattleGrid>[0]): Array<{ minX: number, minZ: number, maxX: number, maxZ: number }> {
+  const grid = createCattleGrid(layout);
+  return grid ? [{ minX: grid.minX, minZ: grid.minZ, maxX: grid.maxX, maxZ: grid.maxZ }] : [];
 }

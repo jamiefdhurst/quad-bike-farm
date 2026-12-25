@@ -21,12 +21,13 @@ export const DETAIL_SNOW = { value: 0 };
  * already done, so at -1 the old grain cancels at any fade and leaves its own flat shade (#1471; a mark that only darkened showed the old cracks
  * through it, and one whose fade was not the strip's showed them pale).
  */
-export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail', near = 35, far = 80, repeat = 1 }: { name?: string, near?: number, far?: number, repeat?: number } = {}): THREE.ShaderMaterial {
+export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail', near = 35, far = 80, repeat = 1, hole = null }: { name?: string, near?: number, far?: number, repeat?: number, hole?: THREE.Vector4 | null } = {}): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
     name,
-    uniforms: { map: { value: map }, uSnow: DETAIL_SNOW, uNear: { value: near }, uFar: { value: far }, uRepeat: { value: repeat } },
+    uniforms: { map: { value: map }, uSnow: DETAIL_SNOW, uNear: { value: near }, uFar: { value: far }, uRepeat: { value: repeat }, uHole: { value: hole ?? new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1) } },
     vertexShader: `attribute float fade;
       attribute vec4 mark;
+      varying vec2 vHoleXZ;
       varying float vFade;
       varying vec4 vMark;
       varying vec2 vUv;
@@ -34,6 +35,7 @@ export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail',
       void main() {
         vUv = uv;
         vFade = fade;
+        vHoleXZ = (modelMatrix * vec4(position, 1.0)).xz;
         vMark = mark;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vDist = -mv.z;
@@ -44,11 +46,14 @@ export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail',
       uniform float uNear;
       uniform float uFar;
       uniform float uRepeat;
+      uniform vec4 uHole;
+      varying vec2 vHoleXZ;
       varying float vFade;
       varying vec4 vMark;
       varying vec2 vUv;
       varying float vDist;
       void main() {
+        if (vHoleXZ.x > uHole.x && vHoleXZ.x < uHole.z && vHoleXZ.y > uHole.y && vHoleXZ.y < uHole.w) discard; // a hole in the ground (terrainHeight.ts groundHoles)
         // In the screen's own encoding, as the ground it falls on has been written in.
         vec3 texel = pow(texture2D(map, vec2(0.5 + (vUv.x - 0.5) * uRepeat, vUv.y)).rgb, vec3(1.0 / 2.2));
         vec3 mean = pow(textureLod(map, vec2(0.5), 12.0).rgb, vec3(1.0 / 2.2));

@@ -14,6 +14,7 @@ import { groundRoadPlan, type RoadPlan } from './groundTexture.ts';
 import { offSlab, filletDistance, type Fillet } from './roads.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { streamFor } from './propStreams.ts';
+import { groundHoles } from './terrainHeight.ts';
 
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
 const SEAM = 0.09;
@@ -201,11 +202,14 @@ export function buildTarmacTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'hei
   const roads = c.roads.roads.filter((r) => r.surface === 'tarmac' && r.draw === 'ground');
   if (!roads.length) return { group };
   const random = streamFor('tarmacTracks');
+  // None of the layer over the cattle grid's pit, which the ground isn't drawn over either (#1480).
+  const [pit] = groundHoles(c.layout);
+  const hole = pit ? new THREE.Vector4(pit.minX, pit.minZ, pit.maxX, pit.maxZ) : null;
   for (const road of roads) {
     const plan = groundRoadPlan(road, c.fields);
     const across = 2 * (road.halfWidth + TARMAC_EDGE);
     const map = tarmacTexture(random, 'drive', {}, { halfWidth: road.halfWidth }); // a strip as wide as the road, its edge where the road's is
-    const material = detailLayerMaterial(map, { name: 'tarmac' });
+    const material = detailLayerMaterial(map, { name: 'tarmac', hole });
     const [from, to] = offSlab(road, c.layout.farmstead?.slab);
     const F = c.layout.laneFittings;
     const mouth = mouthPiece(road, plan, F ? [{ ...F.postbox, r: 0.5 }, { ...F.binStand, r: 0.9 }] : []);

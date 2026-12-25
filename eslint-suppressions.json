@@ -1039,7 +1039,7 @@
   },
   "src/world/driveProps.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 6
     }
   },
   "src/world/dust.ts": {

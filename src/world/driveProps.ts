@@ -6,13 +6,15 @@
 import * as THREE from 'three';
 import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
-import { worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { reflectorPostTexture } from './villageTextures.ts';
 import { buildCattleGridSign } from './roadSigns.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { fencePostPieces, fenceRailGeometry } from './kits/fencing.ts';
+import { cattleGridPieces, pitMaterial } from './kits/ground.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { streamFor } from './propStreams.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { CattleGrid } from './cattleGrid.ts';
 
@@ -29,7 +31,7 @@ const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {
 /** The textures the drive's pieces share, drawn the first time and kept on the context. */
 const texturesOf = (c: DriveContext): DriveTextures => (c.driveTextures ??= {
   concrete: concreteTexture(c.random, 'poured'),
-  steel: galvanisedTexture(c.random, 'bright'),
+  steel: galvanisedTexture(c.random, 'bright'), // the grid's steel is the palette's now (#1480), but it is still drawn, so what comes after it is dealt as it was
   post: reflectorPostTexture(c.random),
   timber: timberTexture(c.random, 'bare', [94, 76, 56]),
 });
@@ -59,10 +61,10 @@ export function gridWings({ z, width, mouth, bypass = null }: { z: number, width
 }
 
 /**
- * The cattle grid (world/cattleGrid.js) across the road: a pit with galvanised bars laid over it on bearers, concrete sills at each end the bars rest on,
- * concrete kerbs along the road's edge with their tops painted white, a "Cattle grid" sign on a post by the verge facing the lane, and a post-and-rail wing each
- * side closing the rest of the gateway so the grid is the way through. The ground stays solid under it (the wheels ride it flat); the rumble is in the
- * vibration model. `c` is the props context with `grid` (createCattleGrid). The deck leans with the road, as the ground along it does.
+ * The cattle grid (world/cattleGrid.js) across the road: a pit 0.45 m deep with galvanised bars laid over it kerb to kerb on bearers, concrete sills at
+ * each end and concrete kerbs along the road's edges as its walls, the kerbs' tops painted white, a "Cattle grid" sign on a post by the verge facing the lane, and a post-and-rail wing each
+ * side closing the rest of the gateway so the grid is the way through. The ground is not drawn over the pit, but its height is not cut there (#1480):
+ * the wheels ride the deck's level flat, and the rumble is in the vibration model. `c` is the props context with `grid` (createCattleGrid). The deck leans with the road, as the ground along it does.
  */
 export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   const { scene, layout, heights, fixedBox, grid } = c;
@@ -70,10 +72,17 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   const tex = texturesOf(c);
   const length = grid.maxX - grid.minX;
   const width = grid.maxZ - grid.minZ;
-  const concrete = std(tex.concrete);
-  const paint = new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.85 });
-  const steel = std(tex.steel, { metalness: 0.65, roughness: 0.42 });
-  const pitMat = std(tex.concrete, { color: 0x2a2926, roughness: 1 }); // the pit, in shadow under the bars
+  const paint = std(tex.concrete, { color: 0xd8d6cc, roughness: 0.85 }); // white paint over the concrete, worn to its grain (#1480)
+  const wall = std(tex.concrete, { vertexColors: true }); // darker and damper down into the pit (kits/ground.ts `cattleGridPieces`)
+  const mats: Record<string, THREE.Material | THREE.Material[]> = {
+    kerb: [paint, paint, paint, wall, wall, wall], // the tops and ends painted white
+    wall,
+    floor: paletteMaterial('concrete', { colour: 0x35332e }), // damp, and in shadow under the bars
+    steel: paletteMaterial('galvanised'),
+    bearer: paletteMaterial('rust', { colour: 0x4a3a2e }), // dark under the bars, not bright galvanised (#1480)
+    silt: paletteMaterial('concrete', { colour: 0x5a4630 }),
+    leaves: pitMaterial(),
+  };
 
   const group = new THREE.Group();
   group.name = 'cattleGrid';
@@ -83,32 +92,17 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   deck.position.set(grid.x, (y0 + y1) / 2, grid.z);
   deck.rotation.z = Math.atan2(y1 - y0, length);
   group.add(deck);
-  const part = (geo: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    deck.add(m);
-    return m;
-  };
-
-  // The pit's floor, dark, with the bearers across it that the bars lie on.
-  part(worldBox(length, 0.02, width - 0.1, 1), pitMat, 0, 0.01, 0);
-  for (const sx of [-1, 1]) part(worldBox(0.1, 0.07, width - 0.1, 0.5), steel, sx * (length / 2 - 0.22), 0.045, 0);
-  // The bars, one a pitch, lying across the road just proud of the tarmac.
-  const n = Math.floor(length / grid.pitch);
-  const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, width - 0.12, 8).rotateX(Math.PI / 2), steel, n);
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < n; i++) bars.setMatrixAt(i, m.makeTranslation(-length / 2 + (i + 0.5) * grid.pitch, 0.085, 0));
-  deck.add(bars);
-  // Sills at each end, which the bars rest on, a hand's width taller than the tarmac.
-  for (const sx of [-1, 1]) part(worldBox(0.4, 0.11, width + 0.1, 1), concrete, sx * (length / 2 + 0.2), 0.055, 0);
-  // Kerbs along each edge of the road, their tops and ends painted white (the faces in order +x, -x, +y, -y, +z, -z).
-  const kerbMat = [paint, paint, paint, concrete, concrete, concrete];
-  // (Set a centimetre into the ground and a hand short of the sills' ends, so no two faces share a plane.)
-  for (const sz of [-1, 1]) part(worldBox(length + 0.76, 0.21, 0.28, 1), kerbMat, 0, 0.095, sz * (width / 2 + 0.14));
+  // The pit, sunk where the ground is not drawn (terrainHeight.ts `groundHoles`), the kerbs and sills its walls, the bars across it kerb to kerb.
+  for (const p of cattleGridPieces({ length, width, pitch: grid.pitch }, streamFor('cattle grid pit'))) {
+    const mesh = new THREE.Mesh(p.geo, mats[p.role]);
+    if (p.name) mesh.name = p.name;
+    deck.add(mesh);
+  }
   // Wisps of straw and a smear of mud on the bars, carried in on the tyres.
   const strawMat = new THREE.MeshStandardMaterial({ color: 0xc9b27a, roughness: 1 });
   for (let i = 0; i < 7; i++) {
     const wisp = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.25 + c.random() * 0.3, 4), strawMat);
+    wisp.name = 'gridStraw';
     wisp.position.set((c.random() - 0.5) * length, 0.12, (c.random() - 0.5) * (width - 1));
     wisp.rotation.set(Math.PI / 2 + (c.random() - 0.5) * 0.4, 0, c.random() * Math.PI);
     deck.add(wisp);
@@ -118,6 +112,7 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
   for (let i = 0; i < 6; i++) {
     const clod = new THREE.Mesh(new THREE.SphereGeometry(0.04 + c.random() * 0.05, 6, 4), mud);
     clod.scale.y = 0.5;
+    clod.name = 'gridMud';
     clod.position.set((c.random() - 0.5) * length, 0.115, (c.random() - 0.5) * (width - 1.2));
     deck.add(clod);
   }
