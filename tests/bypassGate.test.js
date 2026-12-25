@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { layHedge, endGaps, postBoards, BOARD_THICK } from '../src/world/hedgeLay.ts';
-import { leafReach } from '../src/world/hedgeSolid.ts';
+import { layHedge, endGaps, postBoards, postLeaves, BOARD_THICK, POST_TALL } from '../src/world/hedgeLay.ts';
+import { leafReach, HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK } from '../src/world/hedgeSolid.ts';
 import { gridWings, WING_POST_HALF } from '../src/world/driveProps.ts';
 import { glbModel } from './helpers/hedgeModels.js';
 
@@ -72,7 +72,7 @@ describe('the field gate by the cattle grid', () => {
     const sgn = Math.sign(b.z - LAYOUT.road.z);
     const far = b.z + sgn * (b.width / 2 + 2 * POST_HALF);
     const boards = postBoards({ x: b.x, z: far }, { x: 0, z: sgn });
-    expect(boards.length).toBeGreaterThanOrEqual(2);
+    expect(boards.length).toBe(6);
     for (const p of boards) {
       const near = sgn * (p.z - far) - p.run / 2;
       expect(near).toBeLessThan(0); // nailed into the post's face, no seam of light
@@ -81,7 +81,25 @@ describe('the field gate by the cattle grid', () => {
       expect(sgn * (p.z - far) + p.run / 2).toBeLessThan(1); // into the hedge's end, under its leaves
     }
     const tops = boards.map((p) => p.y + p.tall / 2);
-    expect(Math.max(...tops)).toBeLessThan(LAYOUT.hedgeHeight * 0.8); // under the hedge's top, so the leaves close over them
+    expect(Math.max(...tops)).toBeGreaterThan(POST_TALL - 0.25); // up to the post's top, where the leaves carried over them close the rest
+    expect(Math.max(...tops)).toBeLessThan(POST_TALL); // and under it
     expect(Math.min(...boards.map((p) => p.y - p.tall / 2))).toBeGreaterThan(0); // off the ground
+  });
+
+  it('carries the hedge\'s leaves over the boards\' outer half to the post\'s top, their reach clear of the gateway and the leaf\'s swing', () => {
+    const sgn = Math.sign(b.z - LAYOUT.road.z);
+    const far = b.z + sgn * (b.width / 2 + 2 * POST_HALF);
+    const v = postLeaves({ x: b.x, z: far }, { x: 0, z: sgn }, blockReach, LAYOUT.hedgeThickness);
+    const along = sgn * (v.z - far);
+    expect(along - blockReach * v.deep).toBeGreaterThan(-2 * POST_HALF + 0.1); // its nearest leaf inside the post at most, well short of its gap side
+    expect(along - blockReach * v.deep).toBeLessThan(0); // and into the post's face, so no seam of sky between them
+    for (const p of postBoards({ x: b.x, z: far }, { x: 0, z: sgn })) {
+      const [near, end] = [sgn * (p.z - far) - p.run / 2, sgn * (p.z - far) + p.run / 2];
+      expect(along - v.deep / 2).toBeLessThan((near + end) / 2); // the block reaches forward over the board's outer half
+      expect(end).toBeLessThan(along + v.deep / 2 - 0.2); // and the board's far end sits well inside it
+    }
+    expect(blockReach * v.width).toBeLessThanOrEqual(HEDGE_SOLID_HALF + HEDGE_LEAF_SLACK); // across the line, no farther than a hedge block's leaves
+    expect(Math.abs(v.x - b.x)).toBeLessThan(1e-9); // on the hedge's line
+    expect(v.top).toBe(POST_TALL); // up to the post's full height
   });
 });

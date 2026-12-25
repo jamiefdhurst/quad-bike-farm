@@ -1,6 +1,6 @@
 // One hedge line laid out as numbers (#829): its leafy blocks and the boxes that are solid, so a test can check the boxes cover the leaves.
 // props.ts turns these into instances and colliders. `h` is a line from `fields.hedges`: { x1, z1, dx, dz, length, gaps, height?, coarse?, alongX }.
-import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth } from './hedgeSolid.ts';
+import { HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK, HEDGE_WOBBLE, blockWidth, widestBlock } from './hedgeSolid.ts';
 import { sidePoint, hedgeOffset } from './laneHedges.ts';
 
 const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first block a metre short of it and a block's leaves up to about 1.3 m, its box 2 m
@@ -249,7 +249,7 @@ const BOARD_INTO = 0.03; // m they start inside the post's face, nailed to it, s
 const BOARD_TALL = 0.25; // m each board's height
 const BOARD_GAP = 0.04; // m between boards, as a rough close-boarded patch
 const BOARD_FIRST = 0.2; // m the lowest board stands off the ground, clear of the grass
-const BOARD_COUNT = 5; // boards, up to about 1.65 m, where the hedge's leaves close over the slot on their own
+const BOARD_COUNT = 6; // boards, up to about 1.9 m, so no sky shows over the top one under the leaves carried to the post's top
 export const BOARD_THICK = 0.035; // m each board's thickness across the hedge
 
 /** A board nailed from a gate's post into the hedge's end: its middle along the line `x`, `z`, height `y` above the ground, length and height. */
@@ -265,4 +265,21 @@ export function postBoards(face: { x: number, z: number }, into: { x: number, z:
   return Array.from({ length: BOARD_COUNT }, (_, i) => ({
     x: face.x + into.x * mid, z: face.z + into.z * mid, y: BOARD_FIRST + i * (BOARD_TALL + BOARD_GAP) + BOARD_TALL / 2, run: BOARD_RUN, tall: BOARD_TALL,
   }));
+}
+
+export const POST_TALL = 2.1; // m a steel gate's timber posts stand (props.ts `buildSteelGate`)
+const LEAVES_DEEP = 1.0; // m along the line the leaf block over a gate post's boards runs
+const LEAVES_INTO_POST = 0.1; // m its leaves' farthest reach may go into the post's face: hidden in the timber and 0.2 m clear of its gap side
+
+/** A hedge block carried over a gate post's boards: its middle `x`, `z`, its `spin`, `width` across the line, `deep` along it and `top` above the ground. */
+export interface PostLeaves { x: number; z: number; spin: number; width: number; deep: number; top: number }
+
+/**
+ * The hedge's own leaves carried forward over the outer half of a gate post's boards and up to the post's top (#1476), so the boards' far ends
+ * sit in the leaves and no sky shows over them: one block of the hedge model, `reach` its leaves' reach (hedgeSolid.ts `leafReach`), set along
+ * `into` from the post's face so that reach ends just inside the post and never in its gap, and no wider than a hedge block may be (`T`).
+ */
+export function postLeaves(face: { x: number, z: number }, into: { x: number, z: number }, reach: number, T: number): PostLeaves {
+  const mid = reach * LEAVES_DEEP - LEAVES_INTO_POST;
+  return { x: face.x + into.x * mid, z: face.z + into.z * mid, spin: Math.atan2(into.x, into.z), width: Math.min(T, widestBlock(reach, 0)), deep: LEAVES_DEEP, top: POST_TALL };
 }
