@@ -72,8 +72,8 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     // The parlour's (#1482), their textures from streams of their own so the draws above are what they were.
     roof: std({ map: fibre, roughness: 0.85, metalness: 0.05 }), // the roof's sheets, one-sided now they have depth
     fibre: std({ map: fibre, roughness: 0.9 }), // the parlour's walls above the block: pale fibre-cement, which doesn't rust
-    // Its sheets' undersides and the verges' boards, which face the ground and are lit by the sky's olive bounce from it: tinted against that so they read grey.
-    soffit: std({ map: fibre, color: 0xb0b2f0, roughness: 0.9 }),
+    // Its sheets' undersides and the window heads, which face the ground and are lit by the sky's olive bounce from it: tinted against that so they read grey.
+    soffit: std({ map: fibre, color: 0xc4c6e0, roughness: 0.9 }),
     pane: std({ map: dirtyGlassTexture(streamFor('parlour glass')), roughness: 0.3, metalness: 0.2 }),
     stain: std({ map: fanDripTexture(streamFor('parlour drip')), color: 0x4a4640, transparent: true, depthWrite: false, roughness: 0.9 }),
     lamp: std({ color: 0xeef0ee, emissive: 0xf0f4ff, emissiveIntensity: 0, roughness: 0.3 }), // the floodlights' panels, lit by the yard after dark
@@ -230,7 +230,7 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding): void {
     strip.position.set(sx, P.y0 + topAt(over / 2) - 0.03, z + side * (over / 2));
     const bw = side > 0 ? 0.087 : 0.091; // the barge board from inside the gable out to the flashing, the two sides' faces 4 mm apart at the ridge
     const bx = x + e * (halfX - 0.015 + bw / 2);
-    const board = P.box(bw, 0.2, slope, m.soffit, bx, 0, 0, 0.6);
+    const board = P.box(bw, 0.2, slope, m.fibre, bx, 0, 0, 0.6);
     board.rotation.x = side * pitch;
     board.position.set(bx, P.y0 + topAt(over / 2) - (ROOF_THICK - 0.005 + 0.1) / Math.cos(pitch), z + side * (over / 2));
   }
@@ -440,7 +440,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   // between the cow gates, its wide beam over the collecting yard in front of them and on to the yard's middle where the pole stood. Each is a real light the yard sets after dark.
   const floods = [
     { ...ledFlood(P, m, westX + 0.005, wh + 0.36, z, -Math.PI / 2, 0.55, p.ridge - 0.006), aim: new THREE.Vector3(x - 27, y0, z + 4) },
-    { ...ledFlood(P, m, x - 7.5, 2.86, southZ + 0.015, 0, 0.35, wh), aim: new THREE.Vector3(x - 12, y0, z + 17) },
+    { ...ledFlood(P, m, x - 7.5, 2.86, southZ + 0.015, 0, 0.5, wh), aim: new THREE.Vector3(x - 9, y0, z + 12) },
   ];
   P.group.userData.floods = floods.map((f) => ({ at: f.at, aim: f.aim }));
 
