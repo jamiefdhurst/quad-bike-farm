@@ -68,7 +68,7 @@ const TAU = Math.PI * 2;
 const std = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map, roughness: 0.95, metalness: 0, ...extra });
 /** The landmarks' textures, drawn the first time a landmark needs them and kept on the context. */
 const texturesOf = (c: LandmarkContext): LandmarkTextures => (c.landmarkTextures ??= landmarkTextures(c.random));
-const leafMaterial = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+export const leafMaterial = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
 
 /**
  * Draws `n` from `random` and throws them away (#955). The crowns were clumps of icospheres dealt from the props' stream; their leaves are dealt

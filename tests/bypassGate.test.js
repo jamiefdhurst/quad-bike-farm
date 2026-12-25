@@ -5,6 +5,7 @@ import { layHedge, endGaps } from '../src/world/hedgeLay.ts';
 import { leafReach } from '../src/world/hedgeSolid.ts';
 import { gridWings, WING_POST_HALF } from '../src/world/driveProps.ts';
 import { glbModel } from './helpers/hedgeModels.js';
+import { bypassIvy } from '../src/world/props.ts';
 
 // The field gate beside the drive's cattle grid (#1476): the hedge keeps out of its gap and its leaves' swing, and the grid's south wing runs on to
 // its hinge post. Laid as props.ts lays the hedges, with the gaps of the line that runs on from each end (`endGaps`).
@@ -66,5 +67,17 @@ describe('the field gate by the cattle grid', () => {
     const nearest = Math.min(...leaves);
     expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
     expect(nearest - far).toBeLessThan(0.02); // within a hair, where #1123's set-back left 0.12 m
+  });
+  it('has ivy up its far post\'s hedge side that fills the slot to the hedge\'s leaves, and none in its gap', () => {
+    // In the gate's frame, centred on the far post (at its -x end): the hedge out along -x, the gap along +x.
+    const pos = bypassIvy(-1).getAttribute('position');
+    let reach = 0;
+    let intoGap = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      reach = Math.max(reach, -pos.getX(i) - POST_HALF);
+      intoGap = Math.max(intoGap, pos.getX(i) - POST_HALF);
+    }
+    expect(reach).toBeGreaterThan(0.2); // past the 0.1 to 0.2 m the hedge's leaf cards stop short of the post's face
+    expect(intoGap).toBeLessThan(0); // nothing past the post's gap face, where the gate shuts
   });
 });
