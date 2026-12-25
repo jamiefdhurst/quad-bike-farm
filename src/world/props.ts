@@ -26,7 +26,7 @@ import { buildNeighbourLand } from './neighbourLandProps.ts';
 import { buildBackLaneProps } from './backLaneProps.ts';
 import { buildMoorProps } from './moorProps.ts';
 import { buildUpperThornby } from './upperThornby.ts';
-import { buildVillage } from './villageProps.ts';
+import { buildVillage, mergeInto } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
 import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
@@ -280,10 +280,12 @@ function buildFiveBarGate(
   g.rotation.y = yaw;
   const w = gate.width;
 
+  const posts = new THREE.Group();
+  g.add(posts);
   for (const sx of [-1, 1]) {
     const post = gatePost('square', { post: postMat });
     post.position.set((sx * w) / 2, groundAt((sx * w) / 2, 0), 0);
-    g.add(post);
+    posts.add(post);
   }
   // The field leaf (kits/gates.ts), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
   const leafW = w - 0.3;
@@ -312,6 +314,8 @@ function buildFiveBarGate(
     twine.rotation.x = Math.PI / 2;
     tie.add(twine);
   }
+  // The field gates' posts, leaf and tie each one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
+  if (ground) for (const part of [posts, leaf, tie]) mergeInto(part);
   enableShadows(g);
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.
