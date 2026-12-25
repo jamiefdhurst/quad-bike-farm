@@ -294,6 +294,9 @@ describe('her yard built on the new farm', () => {
     built.group.updateMatrixWorld(true);
     expect(built.group.name).toBe('neighbourFarm');
     expect(built.group.userData.fullDistanceKey).toBe('neighbourFullDistance'); // drawn in full from the lane (#973)
+    const bins = [];
+    built.group.traverse((o) => o.isMesh && o.material?.name === 'wheelie bin' && bins.push(o));
+    expect(bins.map((o) => Boolean(o.geometry.getAttribute('color')))).toEqual([true]); // her bins keep their colours through the yard's merge (#1474)
     expect(built.gate.x).toBeCloseTo(S.gateway.x, 6);
     const y = S.yard;
     const onWall = ([x, , z]) => x < y.minX + 1 || x > y.maxX - 1 || z < y.minZ + 1 || z > y.maxZ - 1; // along the wall's line, the gateposts and the gate

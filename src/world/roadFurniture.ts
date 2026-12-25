@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { timberTexture, plank } from './kits/timber.ts';
+import { timberTexture, plank, shadedTimberMaterial } from './kits/timber.ts';
 import { binPart, binBrick, recyclingBox, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { paintedSteelTexture } from './kits/metal.ts';
@@ -180,12 +180,11 @@ export function buildPostbox(random: Random): THREE.Group {
  */
 export function buildBinStand(random: Random): THREE.Group {
   const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [118, 100, 78]), roughness: 0.95, vertexColors: true });
+  const wood = shadedTimberMaterial(random, [118, 100, 78]);
   const own = streamFor('bin stand');
 
-  // The timber, weathered grey and each board a shade of its own, green with moss towards the back and low down, where it stays damp.
+  // The timber, weathered grey and each board a shade of its own (the moss is raised strips, in the grass's mesh below).
   const timber: THREE.BufferGeometry[] = [];
-  const moss = [0.18, 0.36, 0.05];
   const across = (geo: THREE.BufferGeometry): THREE.BufferGeometry => { // a board's grain along its length, not across it
     const uv = geo.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
@@ -193,13 +192,7 @@ export function buildBinStand(random: Random): THREE.Group {
   };
   const lay = (geo: THREE.BufferGeometry, x: number, y: number, z: number, shade: readonly number[], ends?: readonly number[]): void => {
     geo.translate(x, y, z);
-    timber.push(binPart(geo, (px, py, pz, n) => {
-      if (ends && Math.abs(n.z) > 0.5) return [ends[0], ends[1], ends[2]]; // a sleeper's sawn end, dark
-      const patchy = 0.75 + 0.25 * Math.sin(px * 19 + pz * 7);
-      const m = Math.min(1, Math.max(0, (-pz - 0.25) / 0.08)) * Math.min(1, Math.max(0, (0.5 - py) / 0.12)) * patchy;
-      const at = (k: number): number => shade[k] + (moss[k] - shade[k]) * m;
-      return [at(0), at(1), at(2)];
-    }, [0, 1, 0, 1]));
+    timber.push(binPart(geo, (_x, _y, _z, n) => (ends && Math.abs(n.z) > 0.5 ? [ends[0], ends[1], ends[2]] : [shade[0], shade[1], shade[2]]), [0, 1, 0, 1])); // a sleeper's sawn end dark
   };
   for (const x of [-0.66, 0, 0.66]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42], [0.22, 0.18, 0.15]); // the sleepers, dark with creosote, bedded in the ground
   for (let i = 0; i < 5; i++) {

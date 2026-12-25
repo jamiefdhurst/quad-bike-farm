@@ -1,7 +1,7 @@
 // Street furniture (#1474): what stands at a road's edge or a house's back door and isn't the road's own. Begun with the wheelie bin, as the bin stand
 // at the drive's end built the second set of bins after the neighbour's: the ribbed side they share (`binTexture`), one material for every bin and box
 // (`wheelieBinMaterial`, its colours in the vertices, so a stand of bins is one draw call), a moulded wheelie bin and a recycling box with its net.
-// The neighbour's own bins keep their four-sided shape on this texture, as moving them onto the moulded bin would change what she has.
+// The neighbour's bins by her front wall and the stand's at the drive's end are both the moulded bin, each with its own house number.
 
 import * as THREE from 'three';
 import { canvasTexture } from '../outbuildingProps.ts';
@@ -113,15 +113,15 @@ const facing = (front: Rect, sides: Rect, top: Rect = PLAIN) => (n: THREE.Vector
 const boxAt = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const rod = (r: number, len: number, x: number, y: number, z: number, seg = 10): THREE.BufferGeometry => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(Math.PI / 2).translate(x, y, z);
 
-/** A wheelie bin's colours by name: its body, its lid and the dirt splashed up round its foot. */
-export interface WheelieBinColours { body: string, lid: string, dirt?: string }
+/** A wheelie bin's colours by name: its body, its lid and the dirt splashed up round its foot; and its house number, of the digits 1, 4 and 7. */
+export interface WheelieBinColours { body: string, lid: string, dirt?: string, number?: string }
 
 /**
  * A moulded wheelie bin, about 180 litres, standing on its feet and wheels at the origin: a ribbed body widening to its rim, a hinged lid with a lip
  * at its opening edge, a handle bar on two arms, an axle and two wheels at the hinge side (+z, the side you wheel it by), the house number painted in
  * white on that side, and dirt round its foot. One geometry for `wheelieBinMaterial`, its colours in its vertices.
  */
-export function wheelieBin({ body, lid, dirt = '#5e4e3a' }: WheelieBinColours): THREE.BufferGeometry {
+export function wheelieBin({ body, lid, dirt = '#5e4e3a', number = '14' }: WheelieBinColours): THREE.BufferGeometry {
   const B = tone(body);
   const L = tone(lid);
   const D = tone(dirt);
@@ -135,7 +135,7 @@ export function wheelieBin({ body, lid, dirt = '#5e4e3a' }: WheelieBinColours): 
     return mix(D, B, Math.min(1, Math.max(0, (y - 0.07) / edge)));
   };
   parts.push(tapered(0.44, 0.56, wt, dt, 0.06, H, muddy, facing(RIBS, RIBS)));
-  parts.push(...houseNumber(0.06, H, 0.56 / 2, dt / 2, 0.56)); // painted on the handle's side, half way up
+  parts.push(...houseNumber(number, 0.06, H, 0.56 / 2, dt / 2, 0.56)); // painted on the handle's side, half way up
   parts.push(binPart(boxAt(wt + 0.02, 0.05, dt + 0.02, 0, H - 0.02, 0), B, facing(PLAIN, PLAIN))); // the rim
   parts.push(binPart(boxAt(wt + 0.04, 0.035, dt + 0.04, 0, H + 0.0215, 0), L, facing(PLAIN, PLAIN, LID))); // the lid
   parts.push(binPart(boxAt(wt, 0.064, 0.027, 0, H + 0.002, -(dt / 2 + 0.0215)), L)); // its lip, to lift it by
@@ -151,20 +151,24 @@ export function wheelieBin({ body, lid, dirt = '#5e4e3a' }: WheelieBinColours): 
   return merged(parts);
 }
 
+// The painted digits' strokes, about their cell's centre: [x, y, width, height, tilt in the face]; the strokes are 18 mm wide.
+const S = 0.018;
+const DIGITS: Record<string, readonly (readonly number[])[]> = {
+  1: [[0.005, 0, S, 0.12], [-0.008, 0.045, 0.026, S]], // the upright and its flag
+  4: [[0.015, 0, S, 0.12], [-0.01, -0.012, 0.06, S], [-0.028, 0.026, S, 0.058]], // the upright, the bar and the arm
+  7: [[0, 0.051, 0.06, S], [0.01, -0.008, S, 0.11, -0.3]], // the top and the stroke down from it
+};
+
 /**
- * "14" painted in white on a bin's side that runs from half-depth `zb` at `y0` to `zt` at `y1`, its digits 12 cm tall centred at `y`: strokes 18 mm
- * wide standing 2 mm off the face, leaning back with it.
+ * A house number of two digits painted in white on a bin's side that runs from half-depth `zb` at `y0` to `zt` at `y1`, its digits 12 cm tall
+ * centred at `y`: strokes standing 2 mm off the face, leaning back with it.
  */
-function houseNumber(y0: number, y1: number, zb: number, zt: number, y: number): THREE.BufferGeometry[] {
+function houseNumber(number: string, y0: number, y1: number, zb: number, zt: number, y: number): THREE.BufferGeometry[] {
   const white = tone('#ecebe3');
   const lean = Math.atan2(zt - zb, y1 - y0);
   const zAt = (yy: number): number => zb + ((zt - zb) * (yy - y0)) / (y1 - y0);
-  const stroke = (x: number, yy: number, w: number, h: number): THREE.BufferGeometry => binPart(new THREE.BoxGeometry(w, h, 0.006).rotateX(lean).translate(x, yy, zAt(yy) - 0.001 * Math.cos(lean)), white);
-  const s = 0.018;
-  return [
-    stroke(-0.045, y, s, 0.12), stroke(-0.058, y + 0.045, 0.026, s), // the 1 and its flag
-    stroke(0.065, y, s, 0.12), stroke(0.04, y - 0.012, 0.06, s), stroke(0.022, y + 0.026, s, 0.058), // the 4: its upright, its bar and its arm
-  ];
+  const stroke = (x: number, yy: number, w: number, h: number, tilt = 0): THREE.BufferGeometry => binPart(new THREE.BoxGeometry(w, h, 0.006).rotateZ(tilt).rotateX(lean).translate(x, yy, zAt(yy) - 0.001 * Math.cos(lean)), white);
+  return [...number].flatMap((d, i) => (DIGITS[d] ?? []).map(([x, dy, w, h, tilt]) => stroke((i - 0.5) * 0.1 + x, y + dy, w, h, tilt)));
 }
 
 /** A colour by name for a recycling box, its net and what is in it. */
@@ -229,7 +233,7 @@ export const KIT: Kit = {
   name: 'Street furniture',
   about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices',
   pieces: [
-    { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
+    { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },

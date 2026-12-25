@@ -216,6 +216,16 @@ export function barkMaterial(): THREE.MeshStandardMaterial {
   return sharedBark;
 }
 
+/**
+ * Bare timber for a piece of many boards in one mesh (#1474), each board's shade in its vertices over the grain, drawn from `random` so a builder
+ * whose timber always came from its own stream deals what it did after it.
+ */
+export function shadedTimberMaterial(random: Random, colour: readonly number[]): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', colour), roughness: 0.95, vertexColors: true });
+  m.name = 'timber shaded';
+  return m;
+}
+
 /** A fresh cut end of a stick (#738): pale wood with a darker heart and a ring of bark round it, for a disc on the end of a cylinder (UVs 0..1). */
 export function cutEndMaterial(): THREE.MeshStandardMaterial {
   if (cutEnd) return cutEnd;
@@ -414,6 +424,14 @@ export const KIT: Kit = {
     {
       name: 'timberTexture', about: 'Bare, painted or boarded timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
+    },
+    {
+      name: 'shadedTimberMaterial', about: 'Bare timber with each board\'s shade in its vertices, for many boards in one mesh', takes: 'random, colour',
+      sample: (): THREE.Object3D => {
+        const geo = plank(2, 0.2, 0.05).translate(0, 0.1, 0);
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(geo.getAttribute('position').count * 3).fill(0.8), 3)); // one board's shade
+        return sampleMesh(geo, shadedTimberMaterial(sampleRandom(), [118, 100, 78]));
+      },
     },
     { name: 'plank', about: 'A plank or board with its grain to scale', takes: 'w, h, d, tile', sample: () => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0)) },
     {
