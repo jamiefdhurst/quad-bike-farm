@@ -81,8 +81,7 @@ export function buildCattleGrid(c: DriveContext): THREE.Group | null {
     steel: paletteMaterial('galvanised'),
     bearer: paletteMaterial('rust', { colour: 0x4a3a2e }), // dark under the bars, not bright galvanised (#1480)
     silt: paletteMaterial('concrete', { colour: 0x5a4630 }),
-    leaves: pitMaterial('leaves'),
-    water: pitMaterial('water'),
+    leaves: pitMaterial(),
   };
 
   const group = new THREE.Group();
