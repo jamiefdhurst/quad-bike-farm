@@ -5,7 +5,7 @@ import { worldBox } from '../world/outbuildingProps.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { plank } from '../world/kits/timber.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
-import { WORKSHOP_TILE, labelMaterial, slottedAngleMaterial, sparkPlug, tiledUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, labelMaterial, ragMesh, slottedAngleMaterial, sparkPlug, tiledUVs, workshopMaterial } from '../world/kits/workshop.ts';
 
 type Vec3 = number[];
 const BIN_PLASTIC = () => workshopMaterial('plastic', { colour: '#2c5c9e', dust: 0.4 }); // the blue of a parts bin
@@ -515,7 +515,18 @@ export function buildSparesModel(): THREE.Group {
   // A few things for company: a tin of grease and a rag at the front of the lower shelf, under the belts.
   add(new THREE.CylinderGeometry(0.045, 0.045, 0.06, 14), mat(0x2f6b3a, { roughness: 0.5 }), 0.4, low + 0.032, 0.07);
   add(new THREE.CylinderGeometry(0.047, 0.047, 0.012, 14), M.steel, 0.4, low + 0.068, 0.07);
-  add(new THREE.BoxGeometry(0.15, 0.025, 0.1), mat(0x3a3c3e, { roughness: 1 }), 0.62, low + 0.0285, 0.06).rotation.y = 0.3;
+  const ragFold = 0.006; // the radius of the rag's fold, round and soft: the workshop kit's rag (#2238), 15 cm by 20 folded in half, the top half a little short
+  const rag = ragMesh((u, s, out) => {
+    const x = u * 0.15;
+    const d = s * 0.2; // along the cloth from its top edge
+    const wrinkle = 0.0015 * Math.sin(x * 70 + d * 40);
+    if (d < 0.1) out.set(x, 0.001 + wrinkle * 0.3, d - 0.05); // flat on the shelf
+    else if (d < 0.1 + Math.PI * ragFold) out.set(x, 0.001 + ragFold - ragFold * Math.cos((d - 0.1) / ragFold), 0.05 + ragFold * Math.sin((d - 0.1) / ragFold));
+    else out.set(x, 0.001 + 2 * ragFold + wrinkle, 0.05 - (d - 0.1 - Math.PI * ragFold)); // folded back over it
+  }, { across: 10, along: 30 });
+  rag.position.set(0.62, low, 0.06);
+  rag.rotation.y = 0.3;
+  g.add(rag);
 
   // Shows that many of each part.
   let last = '';

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addRearLights, addJockeyWheel, addChain, addCable, beam, chequerPlate } from '../vehicle/trailerParts.ts';
 import { galvanised } from '../world/kits/metal.ts';
 import { oilStainTexture } from '../world/kits/ground.ts';
+import { ragMesh } from '../world/kits/workshop.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mergeStatic } from '../vehicle/quadGeometry.ts';
 import { RIG } from '../world/rollingRoadSite.ts';
@@ -377,9 +378,25 @@ function addToolChest(body: THREE.Object3D): void {
   const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.115, 0.28, 12), MAT.grey);
   bucket.position.set(0.5, 0.14, 0.3);
   g.add(bucket);
-  const rag = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 5), MAT.cream);
-  rag.scale.y = 0.5;
-  rag.position.set(0.5, 0.29, 0.3);
+  // A rag stuffed in its mouth, the workshop kit's (#2238): bunched up in a mound over the top, its corners hanging down over the rim,
+  // a few millimetres off the bucket's tapered side.
+  const rag = ragMesh((u, s, out) => {
+    const x = u * 0.36;
+    const z = (s - 0.5) * 0.36;
+    const r = Math.hypot(x, z) || 1e-6;
+    let y;
+    let reach;
+    if (r <= 0.14) {
+      const t = r / 0.14;
+      y = 0.285 + 0.03 * (1 - t * t) + 0.006 * Math.sin(x * 60) * Math.sin(z * 55) * (1 - t);
+      reach = r * (0.153 / 0.14);
+    } else {
+      y = 0.285 - (r - 0.14);
+      reach = 0.115 + 0.035 * (y / 0.28) + 0.007; // the side's radius at that height, and the cloth's few millimetres
+    }
+    out.set((x / r) * reach, y, (z / r) * reach);
+  }, { across: 18, along: 18 });
+  rag.position.set(0.5, 0, 0.3);
   g.add(rag);
 }
 
