@@ -60,7 +60,7 @@ type SpareAsk = (template: Template, vertices: number, indices: number | null) =
 interface MergeResult { proxies: SingleMesh[]; merged: SingleMesh[]; shadow: { proxies: SingleMesh[], casters: Set<SingleMesh> } | null }
 
 /** A merge being built over several frames (#1819). */
-interface MergeJob { settles?: boolean; want: Set<SingleMesh>; list: MergeItem[]; at: number; taken: THREE.BufferGeometry[]; steps: Generator<undefined, MergeResult | undefined, unknown> }
+interface MergeJob { settles?: boolean; /* merged for good */ want: Set<SingleMesh>; list: MergeItem[]; at: number; taken: THREE.BufferGeometry[]; steps: Generator<undefined, MergeResult | undefined, unknown> }
 
 /** How a mesh was at the last look: since when, and what it was then. */
 interface Seen {
@@ -187,7 +187,7 @@ function* mergedGeometry(
   // Always indexed, its parts without an index numbered in order, so a merge of the wear bake's un-indexed parts and one of smooth parts can be written into
   // the same spares (#1804: four in five of play's misses were un-indexed merges with no spare of their own).
   const indexed = true;
-  const template = templateOf(geo(items[0]), names, indexed);
+  const template = templateOf(geo(items.find((i) => names.every((k) => geo(i).attributes[k])) ?? items[0]), names, indexed);
   const reused = spare ? spare(template, vertices, indexed ? indices : null) : null;
   if (reused === false) return null;
   const out = reused ?? blank(template, vertices, indices);
@@ -206,7 +206,8 @@ function* mergedGeometry(
     for (const name of names) {
       const from = g.attributes[name];
       const to = out.attributes[name];
-      if (name === 'position' || name === 'normal') {
+      if (!from) to.array.fill(0, at * to.itemSize, (at + count) * to.itemSize); // a part with none (`settleKey`) is drawn as if it were all 0
+      else if (name === 'position' || name === 'normal') {
         for (let i = 0; i < count; i++) {
           _v.fromBufferAttribute(from, i);
           if (name === 'position') box.expandByPoint(_v.applyMatrix4(matrix));
@@ -254,13 +255,24 @@ export function mergeByMaterial(list: readonly MergeItem[]): { proxies: SingleMe
   return whole(mergeByMaterialSteps(list));
 }
 
-/** `spare`, when given, is asked for a geometry to write each group into (`mergedGeometry`, #1804). */
-function* mergeByMaterialSteps(list: readonly MergeItem[], spare: SpareAsk | null = null): Generator<undefined, { proxies: SingleMesh[], merged: SingleMesh[] }, unknown> {
+/**
+ * What a mesh of a place merged for good (`StaticMerge.settle`, #2276) is grouped by beside its material: whether it is shaded and its attributes, but not a
+ * place in a texture it lacks (none draws as 0, 0, which is what it is given) nor, where `shadows` draws its shadow apart, whether it casts one.
+ */
+function settleKey(item: MergeItem, shadows: boolean): string {
+  const { mesh } = item;
+  const { uv: _uv, ...attributes } = geo(item).attributes;
+  const cast = mesh.castShadow && !(shadows && shadowMergeable(mesh));
+  return `${mesh.material.uuid}|${cast ? 1 : 0}${mesh.receiveShadow ? 1 : 0}|${mesh.renderOrder}|${attributeKey({ attributes, index: null })}`;
+}
+
+/** `spare`, when given, is asked for a geometry to write each group into (`mergedGeometry`, #1804); `keyOf` what to group by in place of the usual. */
+function* mergeByMaterialSteps(list: readonly MergeItem[], spare: SpareAsk | null = null, keyOf: ((item: MergeItem) => string) | null = null): Generator<undefined, { proxies: SingleMesh[], merged: SingleMesh[] }, unknown> {
   const groups = new Map<string, MergeItem[]>();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
     const m = item.mesh;
-    const key = `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${m.renderOrder}|${attributeKey(geo(item))}`;
+    const key = keyOf ? keyOf(item) : `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${m.renderOrder}|${attributeKey(geo(item))}`;
     const group = groups.get(key) ?? [];
     if (!groups.has(key)) groups.set(key, group);
     group.push(item);
@@ -269,7 +281,8 @@ function* mergeByMaterialSteps(list: readonly MergeItem[], spare: SpareAsk | nul
   const merged: SingleMesh[] = [];
   for (const items of groups.values()) {
     if (items.length < 2) continue;
-    const geometry = yield* mergedGeometry(items, undefined, spare);
+    const names = [...new Set(items.flatMap((i) => Object.keys(geo(i).attributes)))];
+    const geometry = yield* mergedGeometry(items, names, spare);
     if (!geometry) continue; // no spare to write it into in play: drawn as it is until one is made behind a card (#1804)
     const first = items[0].mesh;
     const proxy = new THREE.Mesh(geometry, first.material);
@@ -317,7 +330,8 @@ export function mergeShadows(list: readonly MergeItem[]): { proxies: SingleMesh[
   return whole(mergeShadowsSteps(list));
 }
 
-function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null = null): Generator<undefined, { proxies: SingleMesh[], casters: Set<SingleMesh> }, unknown> {
+/** `least`: how few casters are worth a shadow mesh. */
+function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null = null, least = 2): Generator<undefined, { proxies: SingleMesh[], casters: Set<SingleMesh> }, unknown> {
   const groups = new Map<string, MergeItem[]>();
   for (const item of list) {
     if (item.matrix.determinant() <= 0) continue;
@@ -331,7 +345,7 @@ function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null =
   const proxies: SingleMesh[] = [];
   const casters = new Set<SingleMesh>();
   for (const items of groups.values()) {
-    if (items.length < 2) continue;
+    if (items.length < least) continue;
     const mat = items[0].mesh.material;
     const geometry = yield* mergedGeometry(items, ['position'], spare);
     if (!geometry) continue; // each casts its own shadow until a spare is made behind a card (#1804)
@@ -349,9 +363,9 @@ function* mergeShadowsSteps(list: readonly MergeItem[], spare: SpareAsk | null =
 }
 
 /** The merge of `list` by material and, with `shadows`, its shadows, a step a mesh: what `StaticMerge` builds a few milliseconds a frame (#1819). */
-function* mergeSteps(list: readonly MergeItem[], shadows: boolean, spare: SpareAsk): Generator<undefined, MergeResult, unknown> {
-  const { proxies, merged } = yield* mergeByMaterialSteps(list, spare);
-  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh)), spare) : null;
+function* mergeSteps(list: readonly MergeItem[], shadows: boolean, spare: SpareAsk, forGood = false): Generator<undefined, MergeResult, unknown> {
+  const { proxies, merged } = yield* mergeByMaterialSteps(list, spare, forGood ? (i) => settleKey(i, shadows) : null);
+  const shadow = shadows ? yield* mergeShadowsSteps(list.filter((i) => shadowMergeable(i.mesh)), spare, forGood ? 1 : 2) : null;
   return { proxies, merged, shadow };
 }
 
@@ -555,7 +569,7 @@ export class StaticMerge {
     };
     for (const c of root.children) walk(c);
     const fit: SpareAsk = (template, vertices, indices) => blank(template, vertices, indices ?? 0, true);
-    e.job = { settles: true, want: new Set(list.map((i) => i.mesh)), list, at: -Infinity, taken: [], steps: mergeSteps(list, this.shadows, fit) };
+    e.job = { settles: true, want: new Set(list.map((i) => i.mesh)), list, at: -Infinity, taken: [], steps: mergeSteps(list, this.shadows, fit, true) };
     this.jobs.add(e);
     return this.carry(e, deadline) && e.still;
   }
@@ -770,7 +784,7 @@ export class StaticMerge {
       // The shadows of all of it in a call or two (#1041): a merged mesh whose sources are all in the shadow mesh stops casting, and a mesh drawn alone has
       // its own shadow turned off during the shadow pass only.
       for (const p of shadow.proxies) root.add(p);
-      for (const p of proxies) if (p.castShadow && p.userData.sources.every((m: SingleMesh) => shadow.casters.has(m))) p.castShadow = false;
+      for (const p of proxies) if (p.castShadow && p.userData.sources.every((m: SingleMesh) => shadow.casters.has(m) || (job.settles && !m.castShadow))) p.castShadow = false;
       e.shadowProxies = shadow.proxies;
       e.shadowLone = [...shadow.casters].filter((m) => !e.merged.has(m));
       if (shadow.proxies.length) this.live.add(e);

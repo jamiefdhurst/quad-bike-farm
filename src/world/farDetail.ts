@@ -144,6 +144,27 @@ export function skipMatricesWhileHidden(o: THREE.Object3D): void {
   };
 }
 
+const held = new WeakSet<THREE.Object3D>(); // the still places `holdMatrices` has done
+/**
+ * A place that never moves keeps the matrices it has: the village's 3,000 objects, the originals of its merged pieces most of them, were each composed again
+ * every frame it was drawn (#2276). What is `apart` in it is still worked out, and so is all of it once if something is put in it or taken out. Three
+ * passes `force` down every frame, as working out the scene's own matrix marks it changed, so it says nothing here.
+ */
+export function holdMatrices(o: THREE.Object3D, apart: readonly THREE.Object3D[] = []): void {
+  o.updateWorldMatrix(true, true);
+  if (held.has(o)) return;
+  held.add(o);
+  const update = o.updateMatrixWorld;
+  let children = o.children.length;
+  o.updateMatrixWorld = function (this: THREE.Object3D, force?: boolean): void {
+    if (!this.visible) return;
+    if (this.children.length !== children) {
+      children = this.children.length;
+      update.call(this, force);
+    } else for (const c of apart) c.updateMatrixWorld(true);
+  };
+}
+
 /** Screen points to a radian of the view, from the vertical field of view in degrees and the window's height in points. */
 export function pixelsPerRadian(fov: number, height: number): number {
   return height / 2 / Math.tan((fov * Math.PI) / 360);
@@ -357,24 +378,31 @@ export class FarDetail {
   }
 
   /**
-   * Merges the set pieces that never move (`userData.still`: the village and its approach) and the vehicles parked in them once for good (#2276): a call a
-   * material and one or two for the shadows, whatever the builders put in them. Each of those vehicles is a root of its own, as it is trimmed on its own
-   * (`vehicle`); its small parts stay in its merge past the detail distance. Something in one that changes in play is marked `userData.apart` and draws
-   * itself, and so does a box to look at (`userData.proxyId`). Returns whether it is done.
+   * Merges the places that never move (`userData.still`: the village, its approach and, as a group of its own inside it, the cars parked there) once for good
+   * (#2276): a call a material and one or two for the shadows, whatever the builders put in them, and no matrices worked out for them again (`holdMatrices`).
+   * Something in one that changes in play is marked `userData.apart` and draws itself, and so does a box to look at (`userData.proxyId`). Returns whether
+   * it is done.
    */
   settleStill(deadline: number): boolean {
     for (const o of this.scene.children) {
       if (o.userData.still !== true) continue;
-      const parked = this.vehiclesIn(o);
-      for (const v of parked) {
+      for (const v of this.vehiclesIn(o)) {
         v.updateWorldMatrix(true, true);
         const e = v.matrixWorld.elements;
         this.vehicle(v, { x: e[12], z: e[14] }, true); // whole, as it is up close, but for its bolts' shadows
       }
-      for (const root of [o, ...parked]) {
+      const roots = [o];
+      const apart: THREE.Object3D[] = [];
+      o.traverse((c) => {
+        if (c === o) return;
+        if (c.userData.still === true) roots.push(c);
+        else if (c.userData.apart) apart.push(c);
+      });
+      for (const root of roots) {
         this.merging.add(root); // so a switch off puts it back
-        if (!this.merge.settle(root, (c) => parked.includes(c) || !!c.userData.apart || !!c.userData.proxyId, deadline)) return false;
+        if (!this.merge.settle(root, (c) => c.userData.still === true || !!c.userData.apart || !!c.userData.proxyId, deadline)) return false;
       }
+      holdMatrices(o, apart);
     }
     return true;
   }

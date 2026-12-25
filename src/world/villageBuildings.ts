@@ -544,6 +544,11 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   const reg = () => `${pick(letters)}${Math.floor(random() * 90) + 10}${pick(letters)} ${pick(letters)}${pick(letters)}${pick(letters)}`;
   const taken = bays.map((bay) => ({ bay, r: random() })).sort((p, q) => p.r - q.r).slice(0, 3); // three, as before: each car is a good many draw calls
   const cars: { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] = [];
+  // Together in a group of their own, so they are merged with each other, sharing most materials, and left out together with the car park behind you (#2276).
+  const parked = new THREE.Group();
+  parked.name = 'village-parked';
+  parked.userData.still = true;
+  ctx.root.add(parked);
   for (const { bay: { bay, x: px, z: pz } } of taken) {
     const kind = pick(kinds);
     const colour = pick(colours);
@@ -551,7 +556,7 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
     const gy = y + CAR_PARK_LIFT; // on the car park's sheet
     body.object.position.set(px, gy - body.spec.offset - (body.spec.layout.spawnSag ?? 0), pz);
     body.object.rotation.y = bay.row === 'north' ? Math.PI : 0;
-    ctx.root.add(body.object);
+    parked.add(body.object);
     const size = PARKED_SIZES[kind];
     if (!size) throw new TypeError(`no parked size for ${kind}`); // reading its height threw
     ctx.fixedBox(px, gy + size.h / 2, pz, size.hw, size.h / 2, size.hl);
