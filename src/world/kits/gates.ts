@@ -273,15 +273,18 @@ function straps(kind: string): THREE.BufferGeometry[] {
     new THREE.CylinderGeometry(0.024, 0.024, 0.055, 10).translate(0, y, 0),
     plate(0.131, 0.045, 2 * (h.stile + 0.006), 0.0615, y, 0),
     plate(0.5, 0.04, 2 * (h.bar + 0.007), 0.37, y, 0),
+    new THREE.CylinderGeometry(0.019, 0.019, 2 * (h.bar + 0.003), 10).rotateX(Math.PI / 2).translate(0.62, y, 0), // its rounded end
+    ...[-1, 1].flatMap((side) => [boltHead(0.095, y, side * (h.stile + 0.003)), ...[0.3, 0.55].map((u) => boltHead(u, y, side * (h.bar + 0.011)))]), // coach bolts right through, the stile's sunk so it turns clear of the post
   ]);
 }
 
-/** The two hooks a latched leaf of `kind` hangs on (#1492), its hinge line at the origin and `off` m from its hinge post's face: a pin up through each strap's eye, and its arm out of the post under it. Role iron. */
+/** The two hooks a latched leaf of `kind` hangs on (#1492), its hinge line at the origin and `off` m from its hinge post's face: a pin up through each strap's eye, and its arm out of a plate on the post under it. Role iron. */
 export function gateHookPieces(kind: string, off: number): GatePiece[] {
   const h = HINGES[kind];
   if (!h) return refuse('latched leaf', kind, Object.keys(HINGES));
   return [ironwork(kind, h.up.flatMap((y) => [
     new THREE.CylinderGeometry(0.013, 0.013, 0.13, 8).translate(0, y - 0.01, 0), plate(off + 0.03, 0.026, 0.03, -off / 2, y - 0.046, 0),
+    plate(0.012, 0.1, 0.06, -off - 0.004, y - 0.078, 0), // its plate let into the post, 2 mm proud so the swung leaf turns clear of it
   ]), 'hooks')];
 }
 

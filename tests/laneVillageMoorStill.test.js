@@ -95,19 +95,19 @@ const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched and re-hung its field gates' leaves: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'd4039825' },
+  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'f13f2173' },
   buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '50dffc00' }, // #1422, as buildBackLaneProps'
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '5e2e02d1' },
+  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '51410ee1' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
   // #1474 then moved the postbox 2.3 m and the bin stand 2.15 m west, clear of the bellmouth's tarmac, and laid a worn patch in front of the stand
   // (Jamie, 25 December 2026, "Yes"): re-recorded, and with the two at main's places the colliderHash is main's b0a780e1, so only their two moved.
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'cf4764a9' },
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '8a94f695' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'afee37f8' },
@@ -127,7 +127,7 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
 // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
 // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
-const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: '8b308e42' };
+const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: 'c8786774' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
