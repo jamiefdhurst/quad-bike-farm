@@ -80,7 +80,7 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     timber: std({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 }),
     shutter: std({ map: rollerShutterTexture(random), metalness: 0.4, roughness: 0.5 }),
     slurryWall: std({ map: storePanels(random), roughness: 0.95, side: THREE.DoubleSide }),
-    slurryCrust: std({ map: storeCrust(random), roughness: 0.75 }),
+    slurryCrust: std({ map: storeCrust(random), roughness: 0.8, vertexColors: true }),
     danger: std({ map: dangerSignTexture(streamFor('slurry sign'), 'triangle', 'DANGER: SLURRY', ['Risk of drowning', 'and toxic gas', 'KEEP OUT']), roughness: 0.55 }),
     collect: std({ map: lettered(['MILK', 'COLLECTION', 'POINT'], { ground: '#e9e6dc', sizes: [36, 30, 30], w: 256, h: 160 }), roughness: 0.6 }),
     label: std({ map: lettered(['TEAT', 'DIP'], { ground: '#f4f2ea', ink: '#1d4f8c', sizes: [30, 30], w: 128, h: 96 }), roughness: 0.6 }),
@@ -862,6 +862,33 @@ function signBoard(w: number, h: number): THREE.BufferGeometry {
 }
 
 /**
+ * The crust's disc, radius `r`, at y 0: `slurryCrustTexture` at 6 m a tile, with where it is wet and where it has dried pale laid over the whole of it once
+ * as vertex colours, and a dark wet edge where it meets the wall.
+ */
+function crustDisc(r: number, random: () => number): THREE.BufferGeometry {
+  const g = new THREE.RingGeometry(0.02, r, 72, 10).rotateX(-Math.PI / 2);
+  const pos = g.getAttribute('position');
+  const uv = g.getAttribute('uv');
+  const patches = Array.from({ length: 26 }, () => {
+    const a = random() * Math.PI * 2;
+    const d = Math.sqrt(random()) * r;
+    return { x: Math.cos(a) * d, z: Math.sin(a) * d, reach: 1.1 + random() * 2.6, by: random() < 0.5 ? -0.42 : 0.34 };
+  });
+  const colours = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    uv.setXY(i, x / 6, z / 6);
+    let light = 1;
+    for (const p of patches) light += p.by * Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / p.reach);
+    if (Math.hypot(x, z) > r - 0.1) light *= 0.5;
+    colours.fill(Math.min(1.45, Math.max(0.4, light)), i * 3, i * 3 + 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  return g;
+}
+
+/**
  * The slurry store (`s`: x, z, r, height): a round tank of precast concrete panels 3.6 m high, each panel its own, under a ring beam poured along the top, a
  * plinth and apron at its foot, a steel ladder up the outside with safety hoops round the climber, a danger sign fixed to the wall beside it, a valved
  * loading pipe out through the wall, and the dark crust of the slurry in the top.
@@ -872,10 +899,7 @@ export function buildSlurryStore(s: { x: number, z: number, r: number, height: n
   const steel = paletteMaterial('galvanised', { wear: 0.3 });
   const panels = slurryPanels(Math.round((2 * Math.PI * r) / 2.4), streamFor('slurry store panels'));
   P.add(panelWall(r, h, panels), m.slurryWall, x, 0, z).name = 'storeWall';
-  const crust = new THREE.CircleGeometry(r - 0.02, 72).rotateX(-Math.PI / 2);
-  const uv = crust.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * 2 * r) / 6, (uv.getY(i) * 2 * r) / 6); // 6 m a tile
-  P.add(crust, m.slurryCrust, x, h - 0.45, z); // 0.45 m below the lip
+  P.add(crustDisc(r - 0.02, streamFor('slurry crust patches')), m.slurryCrust, x, h - 0.45, z); // 0.45 m below the lip
   P.add(sweptRing([[r - 0.03, h - 0.07], [r + 0.06, h - 0.07], [r + 0.06, h + 0.13], [r + 0.03, h + 0.16], [r - 0.16, h + 0.16], [r - 0.19, h + 0.13], [r - 0.19, h - 0.07], [r - 0.03, h - 0.07]], 72, 9, [0.45, 0.85]), m.cast, x, 0, z).name = 'storeLip'; // the ring beam
   P.add(sweptRing([[r + 0.3, 0], [r + 0.255, 0.27], [r + 0.225, 0.3], [r - 0.04, 0.3]], 72, 9, CAST_BANDS.foot), m.cast, x, 0, z).name = 'storePlinth';
   // The apron, a slab of its own over the yard's: its top 1.5 cm above it with a turned edge down into the ground, so it ends at an edge you can see, on the concrete and on the grass.

@@ -14,9 +14,10 @@
 //
 //   castConcreteTexture   on its own, as it is two parts of a thing in one tile: a damp green foot under a plain face, seamless round a tank (the slurry store)
 
-import { canvasTexture } from '../outbuildingProps.ts';
+import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
 import { NoColorSpace, RepeatWrapping, type CanvasTexture } from 'three';
 import { streamFor } from '../propStreams.ts';
+import { context2d } from '../../core/pageElement.ts';
 import { paintConcrete } from './concretePaint.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
@@ -166,6 +167,24 @@ function scraped(random: () => number): Texture {
   });
 }
 
+/**
+ * The sand in a concrete face, over everything painted on it: every pixel a little lighter or darker. The canvas draws a soft gradient with a regular
+ * dither, and a few laid over one another add up to a fine woven grid you can see from a metre off (#1489); this breaks it up.
+ */
+function sand(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number): void {
+  const size = 256;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = size;
+  paintPixels(context2d(tile, 'sand'), size, size, (data) => {
+    for (let i = 0; i < size * size; i++) {
+      const v = random() + random() - 1;
+      data.fill(v > 0 ? 255 : 0, i * 4, i * 4 + 3);
+      data[i * 4 + 3] = Math.abs(v) * 34;
+    }
+  });
+  for (let y = 0; y < h; y += size) for (let x = 0; x < w; x += size) ctx.drawImage(tile, x, y);
+}
+
 /** How the `panel` kind lays its panels out: `cols` by `rows` cells, each one whole panel, `u` across it and `v` up it. */
 export const PANEL_CELLS: { cols: number; rows: number } = { cols: 4, rows: 3 };
 const CELL = { w: 320, h: 480 }; // px a panel: 136 a metre on a panel 2.36 m wide
@@ -175,7 +194,7 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
   const rnd = (a: number, b: number): number => a + random() * (b - a);
   /** A run down the face from (x, y), `len` long: strongest down its middle, its head rounded, its foot ragged and both dying away. */
   const run = (x: number, y: number, len: number, wide: number, colour: string, alpha: number): void => {
-    for (let dx = -wide / 2; dx < wide / 2; dx += 1.5) {
+    for (let dx = -wide / 2; dx < wide / 2; dx += 2) {
       const off = (dx * 2) / wide;
       const strength = (1 - off * off) * (0.65 + random() * 0.35);
       const top = y + off * off * wide * 0.7;
@@ -186,7 +205,7 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
       g.addColorStop(0.5, `rgba(${colour},${alpha * strength * 0.6})`);
       g.addColorStop(1, `rgba(${colour},0)`);
       ctx.fillStyle = g;
-      ctx.fillRect(x + dx, top, 1.5, down);
+      ctx.fillRect(Math.round(x + dx), top, 2, down); // on whole pixels, or each strip's edge shows as a line
     }
   };
   const tone = rnd(-13, 11); // each cast from its own batch
@@ -249,7 +268,7 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
     const phase = rnd(0, 6);
     for (let y = 0; y < h; y += 2) {
       t = Math.min(11, Math.max(5, t + rnd(-0.5, 0.5))); // its edge wanders as it was trowelled
-      ctx.fillStyle = `rgba(${pale ? '188,185,174' : '104,101,92'},${0.72 + 0.12 * Math.sin(y * 0.03 + phase)})`;
+      ctx.fillStyle = `rgba(${pale ? '178,175,164' : '104,101,92'},${0.72 + 0.12 * Math.sin(y * 0.03 + phase)})`;
       ctx.fillRect(side ? w - t : 0, y, t, 2);
     }
     const leaks = Math.floor(rnd(0, 5));
@@ -270,7 +289,7 @@ function paintPanel(ctx: CanvasRenderingContext2D, w: number, h: number, random:
     ctx.fillStyle = g;
     ctx.fillRect(x, h - up, 2, up);
   }
-  grain(ctx, w, h, random, 4200, 0.06); // the sand in it, over the stains as well
+  grain(ctx, w, h, random, 2600, 0.06);
 }
 
 /**
@@ -290,6 +309,7 @@ function panel(random: () => number): Texture {
         ctx.restore();
       }
     }
+    sand(ctx, CELL.w * PANEL_CELLS.cols, CELL.h * PANEL_CELLS.rows, random);
   });
 }
 
@@ -341,7 +361,8 @@ export function castConcreteTexture(random: () => number): Texture {
       ctx.fillStyle = g;
       ctx.fillRect(x, h - up, 2, up);
     }
-    grain(ctx, w, h, random, 26000, 0.08);
+    grain(ctx, w, h, random, 9000, 0.08);
+    sand(ctx, w, h, random);
     for (let i = 0; i < 260; i++) { // pits
       ctx.fillStyle = `rgba(52,50,44,${rnd(0.2, 0.5)})`;
       const s = rnd(1, 2.4);

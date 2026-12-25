@@ -31,6 +31,14 @@ export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingC
   return tex;
 }
 
+/** Paints a `w` by `h` canvas a pixel at a time: `pixels` is handed its RGBA bytes to fill. A test's stand-in canvas has no pixels, and is left as it is. */
+export function paintPixels(ctx: CanvasRenderingContext2D, w: number, h: number, pixels: (data: Uint8ClampedArray) => void): void {
+  const img: ImageData | undefined = ctx.createImageData(w, h);
+  if (!img?.data) return;
+  pixels(img.data);
+  ctx.putImageData(img, 0, 0);
+}
+
 /**
  * Corrugated sheet, one tile 1.2 m across (u) and 3 m down (v): sixteen corrugations shaded light to dark across each, the base colour
  * blotched, and rust running down from the laps and fixings, `rust` 0..1 how much. `foot` is how strong the rust band along the bottom edge
@@ -437,6 +445,7 @@ export const KIT: Kit = {
   name: 'Outbuilding props',
   about: 'The tin sheet and the world-scaled box the farm\'s outbuildings, sheds and the village are made from',
   helpers: {
+    paintPixels: 'Fills a canvas a pixel at a time, for a texture worked out rather than drawn',
     buildOutbuildings: 'builds the farmstead\'s outbuildings whole from the game\'s build context (physics, the bales): the place, not a piece',
   },
   pieces: [
