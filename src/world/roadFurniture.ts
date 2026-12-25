@@ -167,14 +167,14 @@ export function buildPostbox(random: Random): THREE.Group {
     const a = (i / 16) * Math.PI * 2; // the shape's y is the post's -z once laid flat: from 0.1 m in front of the post to 0.7 m behind it
     rim.push(new THREE.Vector2(Math.sin(a) * (0.22 + own() * 0.05), 0.3 - Math.cos(a) * (0.38 + own() * 0.04)));
   }
-  const turfShape = new THREE.ExtrudeGeometry(new THREE.Shape(rim), { depth: 0.045, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.02, 0);
+  const turfShape = new THREE.ExtrudeGeometry(new THREE.Shape(rim), { depth: 0.16, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -0.025, 0); // its top 2.5 cm over the road, which lies 7 cm over the ground the post is sunk 4 cm into
   const turf = new THREE.Mesh(turfShape, earthMaterial('bank'));
   turf.name = 'turf';
   g.add(turf);
 
   // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, on the turf, none on the lane's side. Each tussock is
   // drawn in to a third of its spread and a shade darker, so it stands up round the post like the verge's own and doesn't splay over the road.
-  const tufts = [[-0.14, -0.02], [0.13, -0.05], [-0.06, -0.15], [0.07, -0.2], [-0.12, -0.32], [0.1, -0.38], [-0.03, -0.5], [0.13, -0.56], [-0.15, -0.58]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).scale(0.55, 1, 0.55).translate(x, 0, z));
+  const tufts = [[-0.14, -0.02], [0.13, -0.05], [-0.06, -0.15], [0.07, -0.2], [-0.12, -0.32], [0.1, -0.38], [-0.03, -0.5], [0.13, -0.56], [-0.15, -0.58]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).scale(0.55, 1, 0.55).translate(x, 0.12, z));
   const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
   const tint = grassGeo.getAttribute('color');
   if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.72;
