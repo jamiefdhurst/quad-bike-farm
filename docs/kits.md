@@ -174,7 +174,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 19 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 20 |
 
 ### Stone
 
@@ -312,7 +312,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `rollerDoorTexture` | The garage's roller shutter door | random |  |  | 1 | 2 | 1 | 1 |
 | `phoneGlassTexture` | The glass of the phone box, bright when lit | lit |  |  | 1 | 2 | 1 | 1 |
 | `noticeTexture` | A notice board's pinned papers under a heading | random, heading, lines |  |  | 1 | 2 | 1 | 3 |
-| `cattleGridSignTexture` | A cattle grid warning sign | nothing |  |  | 1 | 2 | 1 | 2 |
+| `cattleGridSignTexture` | A cattle grid warning sign | nothing |  |  | 1 | 2 | 1 | 1 |
 | `reflectorPostTexture` | A roadside reflector post | random |  |  | 1 | 2 | 1 | 1 |
 | `bladeSignTexture` | A projecting blade sign's board, each line the same size, fitted to the width | random, lines, { bg, fg, width, height } |  |  | 1 | 2 | 1 | 1 |
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |

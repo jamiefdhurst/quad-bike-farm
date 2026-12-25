@@ -809,42 +809,49 @@ export function noticeTexture(random: () => number, heading: string, lines = 9):
   });
 }
 
-/** The warning sign for a cattle grid: a red-bordered white triangle with a black cow in it, and a plate under it that says so. One texture is the sign, triangle over plate. */
+/**
+ * The warning sign for a cattle grid (#1472): the standard British triangle alone, point up, a red border round a white ground with a black cow on it,
+ * and no plate. The canvas is the triangle's own shape (its sharp apex at the top middle, its base along the foot), so the board maps it corner to
+ * corner; the red runs out past the board's rounded corners.
+ */
 export function cattleGridSignTexture(): Texture {
-  return canvasTexture(256, 320, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#9a9ea0'; // the back, showing round the edges
+  return canvasTexture(256, 222, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#c4171d';
     ctx.fillRect(0, 0, w, h);
-    const tri = (inset: number, colour: string): void => {
-      ctx.fillStyle = colour;
-      ctx.beginPath();
-      ctx.moveTo(w / 2, 6 + inset * 1.7);
-      ctx.lineTo(w - 8 - inset * 1.5, 226 - inset * 0.55);
-      ctx.lineTo(8 + inset * 1.5, 226 - inset * 0.55);
-      ctx.closePath();
-      ctx.fill();
-    };
-    tri(0, '#c4171d');
-    tri(20, '#fff');
-    // The cow: body, head and horns, four legs, a tail, in black.
-    ctx.fillStyle = '#111';
-    ctx.fillRect(86, 130, 82, 34);
-    ctx.fillRect(160, 112, 22, 28);
-    ctx.fillRect(178, 120, 14, 12);
-    ctx.fillRect(166, 104, 4, 10);
-    ctx.fillRect(180, 104, 4, 10);
-    for (const lx of [92, 108, 140, 158]) ctx.fillRect(lx, 160, 7, 30);
-    ctx.fillRect(80, 134, 6, 24);
-    // The plate: black lettering on white in a black border.
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(18, 240, w - 36, 64);
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(18, 240, w - 36, 64);
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 34px Arial, Helvetica, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('CATTLE GRID', w / 2, 273);
+    // The white ground: the triangle drawn in by the border's width on every side, about its middle (the border about a twelfth of the side).
+    const inset = 1 - (w * 0.085) / (h / 3);
+    const [mx, my] = [w / 2, (2 * h) / 3];
+    const corners = [[w / 2, 0], [w, h], [0, h]].map(([x = 0, y = 0]) => [mx + (x - mx) * inset, my + (y - my) * inset]);
+    ctx.fillStyle = '#fbfbf6';
+    ctx.beginPath();
+    for (const [x = 0, y = 0] of corners) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fill();
+    // The cow side on, facing left as the sign's does: body and rump, head low with horns and an ear, four legs, an udder and a tufted tail.
+    ctx.fillStyle = '#121212';
+    ctx.beginPath();
+    ctx.ellipse(134, 148, 42, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(164, 146, 15, 16, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    for (const [x, y] of [[102, 136], [86, 134], [77, 140], [71, 152], [75, 160], [85, 160], [100, 158]]) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    for (const [x, y] of [[82, 137], [75, 126], [79, 125], [88, 135]]) ctx.lineTo(x, y);
+    for (const [x, y] of [[91, 136], [98, 129], [99, 139]]) ctx.lineTo(x, y);
+    ctx.fill();
+    for (const lx of [100, 113, 152, 165]) ctx.fillRect(lx, 156, 8, 36);
+    ctx.beginPath();
+    ctx.ellipse(146, 166, 7, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(182, 182, 4, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#121212';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(177, 140);
+    ctx.quadraticCurveTo(186, 160, 182, 178);
+    ctx.stroke();
   });
 }
 

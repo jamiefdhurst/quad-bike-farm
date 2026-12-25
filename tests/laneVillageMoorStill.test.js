@@ -96,7 +96,9 @@ const BEFORE = {
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '48b3347c' },
   buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '50dffc00' }, // #1422, as buildBackLaneProps'
-  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '897568b0' },
+  // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
+  // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
+  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: '7fd17dfa' },
   buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '2dae9a55' },
   buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5d9180b0' },
 };
