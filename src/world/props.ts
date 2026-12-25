@@ -42,7 +42,7 @@ import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
-import { buildRoadMesh, grassStripTexture } from './roadMesh.ts';
+import { buildRoadMesh, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
@@ -497,7 +497,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
   tarmac.colorSpace = THREE.SRGBColorSpace;
   // One point a metre, as fine as the terrain's own grid, or its bumps show through.
   const points = net.pointsAlong('lane', { step: 1 });
-  buildRoadMesh({ scene, road, points, heights, texture: tarmac });
+  buildRoadMesh({ scene, road, points, heights, texture: tarmac, joining: joiningGiveWays(net, 'lane') });
   // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road in its own newer tarmac and with its edge lines
   // broken where a side road opens onto it.
   const a = net.road('aRoad');

@@ -6,7 +6,8 @@
 // frost and the snow that lie on the ground lie on it. It is still drawn from the same road data, and the same tarmac look.
 
 import * as THREE from 'three';
-import { dashes, type RoadPoint } from './roads.ts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { context2d } from '../core/pageElement.ts';
 
@@ -36,7 +37,7 @@ export interface MeshRoad {
   camber?: number;
   bellmouth?: Flare | null;
   junctions?: { end: string }[];
-  markings: { centre?: string, edge?: boolean, giveWay?: boolean | string, giveWayAt?: number, triangle?: boolean };
+  markings: { centre?: string, edge?: boolean, giveWay?: boolean | string, giveWayAt?: number, giveWayDash?: number[], triangle?: boolean };
   dash?: number[];
   lineWidth?: number;
   edgeBreaks?: { s: number, half: number }[];
@@ -361,7 +362,9 @@ const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits:
  * (the village), through roadStrip and kerbFace above. Adds the meshes to `scene` and returns them.
  */
 export function buildRoadMesh(
-  { scene, road, points, heights, texture }: { scene: THREE.Object3D, road: MeshRoad | null | undefined, points?: RunPoint[] | null, heights: RoadRun['heights'], texture: THREE.Texture },
+  { scene, road, points, heights, texture, joining = [] }: {
+    scene: THREE.Object3D, road: MeshRoad | null | undefined, points?: RunPoint[] | null, heights: RoadRun['heights'], texture: THREE.Texture, joining?: readonly JoiningGiveWay[],
+  },
 ): THREE.Mesh[] {
   if (!road) throw new TypeError('no road to draw'); // reading it threw
   const run = points ?? road.samples;
@@ -410,14 +413,36 @@ export function buildRoadMesh(
   }
   // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, which a road joining a wider road sets to clear its edge, for
   // traffic leaving onto another road, and a white triangle painted in the way in (`giveWayMarks`).
-  if (road.markings.giveWay) {
+  // The give-way lines of the roads painted into the ground that join this one (`joining`, joiningGiveWays) go in the same mesh, a hair over their
+  // ground, so they cost no draw call of their own (#1475).
+  if (road.markings.giveWay || joining.length) {
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
-    const lines = paintMarks(ctx, giveWayMarks(road, run), line, lift + 0.02);
-    if (lines) meshes.push(lines);
+    const parts = [
+      road.markings.giveWay ? paintMarks(ctx, giveWayMarks(road, run), line, lift + 0.02) : null,
+      ...joining.map((j) => paintMarks({ samples: j.points, heights }, giveWayMarks(j.road, j.points), line, JOINING_LIFT)),
+    ].filter((m): m is THREE.Mesh => !!m);
+    if (parts.length > 1) parts[0].geometry = mergeGeometries(parts.map((m) => m.geometry), false);
+    if (parts.length) meshes.push(parts[0]);
   }
   if (bell) meshes.push(...bellmouthKerbs({ samples: bellEnd === 'end' ? reversed(run) : run, heights }, road, lift, bellEnd === 'end'));
   for (const m of meshes) scene.add(m);
   return meshes;
+}
+
+/** A road painted into the ground whose give-way line is drawn with the road it joins: the road and its points a metre apart. */
+export interface JoiningGiveWay { road: Pick<MeshRoad, 'markings' | 'halfWidth'>, points: RunPoint[] }
+
+/** How far over its ground a joining road's give-way line is laid (m): over the drive's tarmac layer, which lies a centimetre up (groundDetail.ts). */
+const JOINING_LIFT = 0.02;
+
+/**
+ * The roads painted into the ground (`draw: 'ground'`) that meet road `id` and have a give-way line (the drive at the lane, #1475), each with its
+ * points, for `buildRoadMesh`'s `joining`.
+ */
+export function joiningGiveWays(net: Pick<RoadNetwork, 'roads' | 'pointsAlong'>, id: string): Array<JoiningGiveWay & { road: Road }> {
+  return net.roads
+    .filter((r) => r.draw === 'ground' && r.markings.giveWay && r.junctions.some((j) => j.onto === id))
+    .map((r) => ({ road: r, points: net.pointsAlong(r.id, { step: 1 }) }));
 }
 
 /** `samples` the other way round (as a road that ends on another is read from its junction): the order and the way each points. */
@@ -439,8 +464,17 @@ export function giveWayMarks(road: Pick<MeshRoad, 'markings' | 'halfWidth'>, run
   const marks: RoadMark[] = [];
   for (const end of ends) {
     const at = (d: number): number => (end === 'start' ? d : total - d); // s of a point `d` m from the junction end
+    const dash = road.markings.giveWayDash;
     for (const off of [0, 0.45]) {
-      for (let a = -road.halfWidth + 0.2; a < road.halfWidth - 0.4; a += 0.6) marks.push({ s: at(gap + off), len: 0.3, a, b: a + 0.35 });
+      if (dash) {
+        // `giveWayDash: [on, off]`: whole dashes, as many as fit 0.2 m inside each edge, the row centred across the road.
+        const [on, gapAcross] = dash;
+        const n = Math.floor((2 * road.halfWidth - 0.4 + gapAcross) / (on + gapAcross));
+        const first = -(n * (on + gapAcross) - gapAcross) / 2;
+        for (let i = 0; i < n; i++) marks.push({ s: at(gap + off), len: 0.3, a: first + i * (on + gapAcross), b: first + i * (on + gapAcross) + on });
+      } else {
+        for (let a = -road.halfWidth + 0.2; a < road.halfWidth - 0.4; a += 0.6) marks.push({ s: at(gap + off), len: 0.3, a, b: a + 0.35 });
+      }
     }
     // The way in keeps left as it comes to the junction: that is the +offset side of a road whose junction is its start, the -offset side where it is its end.
     const lane = end === 'start' ? 1 : -1;

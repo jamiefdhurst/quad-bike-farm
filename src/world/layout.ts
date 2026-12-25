@@ -965,7 +965,9 @@ function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
     { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: L.halfWidth, points: lanePoints, junction: { end: 'start', onto: 'aRoad' }, markings: { centre: 'dashed', giveWay: 'start', giveWayAt: GIVE_WAY_AT }, verge: 1, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8 } },
     {
       id: 'farm', name: 'the drive', surface: 'tarmac', halfWidth: D.halfWidth, points: [[fromX, z], [toX, z]], junction: { end: 'end', onto: 'lane' }, fillets: driveFillets(D, L),
-      markings: { centre: 'none' }, verge: D.verge, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [2, 0] }, edge: 'gravel', patches: D.patches,
+      // A give-way line across its mouth (#1475): two rows of 0.6 m dashes half a metre behind the lane's edge, and no triangle, as a private drive has none.
+      markings: { centre: 'none', giveWay: 'end', giveWayAt: L.halfWidth + 0.5, giveWayDash: [0.6, 0.3], triangle: false },
+      verge: D.verge, hedged: false, draw: 'ground', level: { shoulder: 3, lead: [2, 0] }, edge: 'gravel', patches: D.patches,
       potholes: road.potholes.map(({ x, z, r }) => ({ x, z, r })), washes: road.washes,
     },
   ];
