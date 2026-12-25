@@ -72,7 +72,7 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     // The parlour's (#1482), their textures from streams of their own so the draws above are what they were.
     roof: std({ map: fibre, roughness: 0.85, metalness: 0.05 }), // the roof's sheets, one-sided now they have depth
     fibre: std({ map: fibre, roughness: 0.9 }), // the parlour's walls above the block: pale fibre-cement, which doesn't rust
-    // Its sheets' undersides and the window heads, which face the ground and are lit by the sky's olive bounce from it: tinted against that so they read grey.
+    // Its sheets' undersides and the window heads, which face the ground and are lit by the sky's olive bounce from it: tinted against that towards grey.
     soffit: std({ map: fibre, color: 0xc4c6e0, roughness: 0.9 }),
     pane: std({ map: dirtyGlassTexture(streamFor('parlour glass')), roughness: 0.3, metalness: 0.2 }),
     stain: std({ map: fanDripTexture(streamFor('parlour drip')), color: 0x4a4640, transparent: true, depthWrite: false, roughness: 0.9 }),
@@ -200,7 +200,7 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding): void {
     const gz = z + side * (over + 0.085); // its back 5 mm into the fascia, so no light shows between them
     const gy = edgeTop - ROOF_THICK - 0.2;
     P.box(len, 0.1, 0.16, m.galv, x, gy, gz, 1); // the gutter
-    for (let bx = -len / 2 + 0.45; bx < len / 2 - 0.3; bx += 1.5) P.box(0.035, 0.012, 0.175, m.galv, x + bx, gy - 0.054, z + side * (over + 0.0875), 0.3); // its brackets, under it
+    for (let bx = -len / 2 + 0.6; bx < len / 2 - 0.3; bx += 1.5) P.box(0.035, 0.012, 0.175, m.galv, x + bx, gy - 0.054, z + side * (over + 0.0875), 0.3); // its brackets, under it
     for (const e of [-1, 1]) P.box(0.02, 0.13, 0.17, m.galv, x + e * (len / 2 + 0.01), gy + 0.01, gz, 0.3); // its stop ends
     for (const e of [-1, 1]) { // the downpipe: down from the outlet, a swan neck back to the wall, clipped down it, a shoe at the foot
       const px = x + e * (halfX - 0.35);
@@ -230,14 +230,14 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding): void {
     strip.position.set(sx, P.y0 + topAt(over / 2) - 0.03, z + side * (over / 2));
     const bw = side > 0 ? 0.087 : 0.091; // the barge board from inside the gable out to the flashing, the two sides' faces 4 mm apart at the ridge
     const bx = x + e * (halfX - 0.015 + bw / 2);
-    const board = P.box(bw, 0.2, slope, m.fibre, bx, 0, 0, 0.6);
+    const board = P.box(bw, 0.2, slope - 0.004, m.fibre, bx, 0, 0, 0.6); // 2 mm short of the sheets' ends, so its end and theirs don't share a plane
     board.rotation.x = side * pitch;
     board.position.set(bx, P.y0 + topAt(over / 2) - (ROOF_THICK - 0.005 + 0.1) / Math.cos(pitch), z + side * (over / 2));
   }
 }
 
 /** One of the parlour's LED floodlights (#1482), built facing +z and then set on a wall at (x, y, z) facing `heading`: a plate on the wall with its cable
- * in conduit up under the eaves, an arm, a yoke, and the slim finned head tipped down `tilt` with its lit panel. Returns where the light comes from and its way. */
+ * in conduit up into the roof's sheets at `reach`, an arm, a yoke, and the slim finned head tipped down `tilt` with its lit panel. Returns where the light comes from and its way. */
 function ledFlood(P: Piece, m: DairyMaterials, x: number, y: number, z: number, heading: number, tilt: number, reach: number): { at: THREE.Vector3, way: THREE.Vector3 } {
   const L = piece(0, 'flood');
   L.box(0.11, 0.15, 0.02, m.galv, 0, 0, 0.01, 0.3); // the plate
@@ -265,8 +265,8 @@ type Hole = { at: number; w: number; lo: number; hi: number };
 /**
  * The milking parlour (`p`: x, z, halfX, halfZ, wallHeight, ridge): a long low building in block to 2.2 m and fibre-cement sheeting above, a row of small
  * high windows set into both long walls, two cow gates and a steel man's door on the side facing the collecting yard (the south), a roller shutter half up
- * and louvred vents in the west gable, the extractor fan in the east gable, an inside seen through the gates and under the shutter (the pit between two
- * raised standings with their herringbone rails), two LED floodlights over the yard, and a pressure washer and a stack of teat-dip drums by the man's door.
+ * and louvred vents in the west gable, the extractor fan in the east gable, an inside seen through the gates and under the shutter (the pit sunk between
+ * the cows' standings, with their herringbone rails), two LED floodlights over the yard, and a pressure washer and a stack of teat-dip drums by the man's door.
  * `group.userData.floods` lists the floodlights: where each shines from and the ground it is aimed at, for the yard to light (#1482).
  */
 export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
@@ -395,8 +395,8 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   stain.name = 'drip stain';
 
   // The inside, dim, seen through the gates and under the shutter: the cows' standings on the scraped floor they walk in on, the pit sunk down the
-  // middle between them (its dark mouth 3 cm under the floor, as the ground can't be dug) with a galvanised kerb on each edge, the milk line low in
-  // the pit, each standing's herringbone (a breast rail on the pit side, a rump rail at the back and the stall divisions angled between them), and
+  // middle between them (its dark mouth 3 cm under the floor, as the ground can't be dug) with a galvanised kerb on each edge, the milk line along
+  // the pit's mouth, each standing's herringbone (a breast rail on the pit side, a rump rail at the back and the stall divisions angled between them), and
   // the blocks inside grimed darker to the windows' foot.
   const ix = halfX - t - 0.01;
   const iz = halfZ - t - 0.01;
@@ -408,7 +408,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   for (const side of [-1, 1]) {
     const [k0, k1] = [z + side * 0.99, z + side * 1.06];
     laidBox(P, m.galvIn, x - run - 0.01, x + run + 0.01, 0.04, 0.11, Math.min(k0, k1), Math.max(k0, k1), 1, 1); // the kerb
-    P.tube(0.03, run * 2 - 0.02, m.stainless, x, -0.12, z + side * 0.85, 'x', 0.03, 8); // the milk line, down in the pit
+    P.tube(0.03, run * 2 - 0.02, m.stainless, x, 0.06, z + side * 0.85, 'x', 0.03, 8); // the milk line, just over the pit's mouth
     P.tube(0.03, run * 2, m.galvIn, x, 1.05, z + side * 1.25, 'x', 0.03, 8); // the breast rail
     P.tube(0.03, run * 2, m.galvIn, x, 1.05, z + side * back, 'x', 0.03, 8); // the rump rail
     const posts = Math.round(run / 1.1);
