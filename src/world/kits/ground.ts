@@ -386,14 +386,17 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
   }
   for (const sz of [-1, 1]) steel.push(worldBox(span, 0.01, 0.087, 1).translate(0, top - 0.005, sz * (hw - 0.0315)), worldBox(span, 0.064, 0.01, 1).translate(0, top - 0.038, sz * (hw - 0.001)));
   pieces.push({ role: 'bearer', name: 'gridBearers', geo: mergeGeometries(steel) });
-  // Silt washed to the walls' feet in low mounds, a few out in the middle.
+  // Silt washed to the walls' feet in low mounds, a few out in the middle, none under the puddle (they would poke through it).
+  const [poolX, poolZ, poolRx, poolRz] = [0.4, hw - 1.32, 0.7, 0.42];
   const silt: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 16; i++) {
     const r = 0.12 + random() * 0.3;
     const h = 0.025 + random() * 0.04;
     const z = random() < 0.65 ? (random() < 0.5 ? -1 : 1) * (hw - r * 0.5) : (random() - 0.5) * (width - 2 * r);
     const x = (random() - 0.5) * (length - r);
-    silt.push(new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, r * (0.6 + random() * 0.6)).translate(x, floorY - 0.004, z));
+    const sr = r * (0.6 + random() * 0.6);
+    if (((x - poolX) / (poolRx * 1.1 + r)) ** 2 + ((z - poolZ) / (poolRz * 1.1 + sr)) ** 2 < 1) continue;
+    silt.push(new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(r, h, sr).translate(x, floorY - 0.004, z));
   }
   pieces.push({ role: 'silt', name: 'gridSilt', geo: mergeGeometries(silt) });
   pieces.push({ role: 'leaves', name: 'gridLeaves', geo: pitLeaves(random, hl, hw, floorY) });
@@ -404,7 +407,7 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
     const k = 0.75 + random() * 0.35;
     pp.setXYZ(i, pp.getX(i) * k, 0, pp.getZ(i) * k);
   }
-  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(0.7, 1, 0.42).translate(0.4, floorY + 0.035, hw - 1.32) });
+  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(poolRx, 1, poolRz).translate(poolX, floorY + 0.035, poolZ) });
   return pieces;
 }
 
