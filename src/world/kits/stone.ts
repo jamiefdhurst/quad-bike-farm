@@ -12,7 +12,8 @@
 //   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 
 import { canvasTexture } from '../outbuildingProps.ts';
-import { ShaderMaterial, MeshStandardMaterial, CustomBlending, AddEquation, DstColorFactor, SrcColorFactor, type CanvasTexture } from 'three';
+import { MeshStandardMaterial, type ShaderMaterial, type CanvasTexture } from 'three';
+import { detailLayerMaterial } from './detailLayer.ts';
 import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -546,12 +547,6 @@ function hardcore(random: () => number): Texture {
 }
 
 /**
- * Snow lying on the farm, 0 to 1, as the ground has it (world.ts sets it with the terrain's): the hardcore's detail fades under it, so the snow
- * on the stone track is the ground's own, smooth white.
- */
-export const HARDCORE_SNOW = { value: 0 };
-
-/**
  * The water standing in a stone track's pothole (#1447): the farm's puddle water (props.ts `buildPuddles`), brown and glossy so it takes the sky,
  * one for each pothole so the ice on one can crack while the next is sound (puddleIceView.ts).
  */
@@ -567,47 +562,7 @@ export function potholeWaterMaterial(): MeshStandardMaterial {
  * paint is sharp enough, and at the strip's sides into the verge.
  */
 export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?: number, far?: number } = {}): ShaderMaterial {
-  return new ShaderMaterial({
-    name: 'hardcore',
-    uniforms: { map: { value: map }, uSnow: HARDCORE_SNOW, uNear: { value: near }, uFar: { value: far } },
-    vertexShader: `attribute float fade;
-      varying float vFade;
-      varying vec2 vUv;
-      varying float vDist;
-      void main() {
-        vUv = uv;
-        vFade = fade;
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vDist = -mv.z;
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: `uniform sampler2D map;
-      uniform float uSnow;
-      uniform float uNear;
-      uniform float uFar;
-      varying float vFade;
-      varying vec2 vUv;
-      varying float vDist;
-      void main() {
-        // In the screen's own encoding, as the ground it falls on has been written in.
-        vec3 texel = pow(texture2D(map, vUv).rgb, vec3(1.0 / 2.2));
-        vec3 mean = pow(textureLod(map, vec2(0.5), 12.0).rgb, vec3(1.0 / 2.2));
-        vec3 shade = clamp(texel / max(mean, vec3(0.02)), 0.45, 1.75);
-        float side = smoothstep(0.0, 0.07, vUv.x) * smoothstep(1.0, 0.93, vUv.x);
-        float amount = (1.0 - smoothstep(uNear, uFar, vDist)) * side * vFade * (1.0 - 0.9 * uSnow);
-        gl_FragColor = vec4(mix(vec3(0.5), shade * 0.5, amount), 1.0);
-      }`,
-    transparent: true,
-    depthWrite: false,
-    blending: CustomBlending,
-    blendEquation: AddEquation,
-    blendSrc: DstColorFactor,
-    blendDst: SrcColorFactor,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-    fog: false,
-  });
+  return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
 const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field, hardcore };

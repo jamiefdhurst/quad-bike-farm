@@ -28,6 +28,8 @@ import { buildVillage } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
 import { buildFarmBridge } from './farmBridge.ts';
 import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
+import { buildTarmacTracks } from './tarmacTracks.ts';
+import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
 import { layHedge } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
@@ -40,7 +42,7 @@ import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
-import { buildRoadMesh, roadTexture, grassStripTexture } from './roadMesh.ts';
+import { buildRoadMesh, grassStripTexture } from './roadMesh.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
 import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
@@ -150,6 +152,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
   const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
+  run('buildTarmacTracks', () => buildTarmacTracks(c)); // the tarmac of the drive, her track and farmTrack, with the drive's seams, straw and potholes (#1471)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
@@ -499,7 +502,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
   // broken where a side road opens onto it.
   const a = net.road('aRoad');
   if (a) {
-    const texture = new THREE.CanvasTexture(roadTexture({ seed: 421, ...a.texture }));
+    const texture = tarmacTexture(null, 'lane', { seed: 421, ...a.texture });
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
     buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
@@ -513,7 +516,7 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
   const net = roadNetwork(layout);
   const road = net.road('backLane');
   if (!road) return;
-  const tarmac = new THREE.CanvasTexture(roadTexture({ seed: 311, ...road.texture }));
+  const tarmac = tarmacTexture(null, 'lane', { seed: 311, ...road.texture });
   tarmac.wrapS = tarmac.wrapT = THREE.RepeatWrapping;
   tarmac.colorSpace = THREE.SRGBColorSpace;
   const grass = new THREE.CanvasTexture(grassStripTexture());
@@ -524,7 +527,7 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */
 export function laneTexture(): HTMLCanvasElement {
-  return roadTexture();
+  return tarmacTexture(null, 'lane').image;
 }
 
 /** Whether (x, z) is on the concrete yard `slab` (a rectangle), if the farm has one. */

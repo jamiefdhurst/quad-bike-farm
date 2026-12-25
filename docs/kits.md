@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-55 kit modules, 261 pieces.
+57 kit modules, 262 pieces.
 
 ## Kits by thing
 
@@ -184,6 +184,20 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit, field, hardcore |  | 1 | 2 | 1 | 14 |
 
+### Roads
+
+`src/world/kits/roads.ts`: The farm's tarmac by kind, for the roads laid as meshes and the ones painted into the ground.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `tarmacTexture` | A tarmac texture of a kind: the lane's seeded carriageway, or the drive's chippings in a worn binder | random, kind, look, { halfWidth } | lane, drive |  | 1 | 2 | 1 | 2 |
+
+### Detail layer
+
+`src/world/kits/detailLayer.ts`: The layer that sharpens ground painted into the ground's texture, by lightening and darkening its paint.
+
+No pieces of its own: A look over the ground, not a thing: the stone kit's hardcore and the roads kit's drive tarmac show it.
+
 ### Timber
 
 `src/world/kits/timber.ts`: Timber textures, planks and the boards over a window.
@@ -265,7 +279,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 38 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 39 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 46 |
 
