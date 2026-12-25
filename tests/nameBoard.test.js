@@ -82,7 +82,7 @@ describe('the neighbour\'s name board on her wall (#1481)', () => {
     expect(words.some((w) => w.text === 'LOW HOLLINS' && pale(w.fill))).toBe(true); // what her yard's board has always said
     expect(words.every((w) => w.text === w.text.toUpperCase())).toBe(true);
     const face = board.getObjectByName('nameBoardFace');
-    const painted = face.material[face.geometry.groups.find((g) => g.start === 30).materialIndex]; // the +z face, to the lane
+    const painted = face.material[face.geometry.groups.at(-1).materialIndex]; // the +z face, to the lane, drawn last
     expect(painted.map).toBeTruthy();
     expect(face.material.filter((m) => m === painted)).toHaveLength(1);
     const back = board.getObjectByName('nameBoardBack');
@@ -117,7 +117,7 @@ describe('her own letter box on the gatepost (#1481)', () => {
     expect(words.map((w) => w.text).join(' ')).not.toMatch(/GR|ER|ROYAL|MAIL|OFFICE/);
     const fills = calls.filter((c) => c[0] === 'set' && c[1] === 'fillStyle').map((c) => c[2]);
     expect(fills.filter(red)).toEqual([]);
-    expect(box.getObjectByName('letterBoxLidAndFlap')).toBeTruthy();
+    expect(box.getObjectByName('letterBoxBody').geometry.attributes.position.count).toBeGreaterThan(24 * 3); // the flap and the lid merged into the body
     const body = box.getObjectByName('letterBoxBody');
     const size = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
     expect(size.x).toBeGreaterThan(0.25);

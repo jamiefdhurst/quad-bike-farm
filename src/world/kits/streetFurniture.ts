@@ -240,6 +240,21 @@ function facedBox(w: number, h: number, d: number): THREE.BoxGeometry {
   return geo;
 }
 
+/**
+ * A faced box with more parts in its first material merged in, still two draw calls (#1481): the parts' triangles go in before the box's +z face,
+ * so the first material's run is one group and the face the second.
+ */
+function facedWith(box: THREE.BufferGeometry, parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const all = mergeGeometries([box, ...parts].map((geo) => { const c = geo.clone(); c.clearGroups(); return c; }));
+  if (!all.index) throw new TypeError('facedWith: the merged geometry has no index');
+  const index = Array.from(all.index.array);
+  all.setIndex([...index.slice(0, 30), ...index.slice(36), ...index.slice(30, 36)]);
+  all.clearGroups();
+  all.addGroup(0, index.length - 6, 0);
+  all.addGroup(index.length - 6, 6, 1);
+  return all;
+}
+
 /** Where on the letter box things stand, in metres from the foot of its plate (#1481): the body's foot and top, the flap's hinge and the lock. */
 const LB = { foot: 0.04, top: 0.38, hinge: 0.355, flap: 0.065, lock: 0.14, post: 0.25, doorTop: 0.22, doorFoot: 0.055 };
 
@@ -291,7 +306,8 @@ function letterBoxFace(random: () => number, paint: string): Texture {
 /**
  * A private letter box (#1481), as a farm has on its gatepost rather than the Royal Mail's: a dark green steel box 0.3 m wide, 0.34 m tall and
  * 0.16 m deep under a lid with a drip edge, a flap hung over its slot on a pin, a lock in its door, on a black plate bolted to whatever it is fixed
- * to. Its back is at z 0 on that face and its front +z; y 0 is the plate's foot. Three materials of its own; the black parts are one mesh.
+ * to. Its back is at z 0 on that face and its front +z; y 0 is the plate's foot. Three materials of its own, in three draw calls: the body with its lid and
+ * flap, its painted face, and the black parts (the hinge rusted in their vertex colours).
  */
 export function letterBox(random: () => number, paint = '#21392b'): THREE.Group {
   const g = new THREE.Group();
@@ -310,13 +326,12 @@ export function letterBox(random: () => number, paint = '#21392b'): THREE.Group 
     return o;
   };
   const h = LB.top - LB.foot;
-  add(at(facedBox(0.3, h, 0.16), 0, LB.foot + h / 2, 0.086), [steel, face], 'letterBoxBody');
-  add(mergeGeometries([
+  add(facedWith(at(facedBox(0.3, h, 0.16), 0, LB.foot + h / 2, 0.086), [
     at(new THREE.BoxGeometry(0.33, 0.024, 0.18), 0, LB.top + 0.01, 0.1), // the lid, overhanging the front and the sides
     at(new THREE.BoxGeometry(0.34, 0.03, 0.01), 0, LB.top + 0.003, 0.195), // its drip edge
     // the flap, hanging a little open at its foot, as a flap does that has been pushed a thousand times
     at(at(new THREE.BoxGeometry(0.23, LB.flap, 0.008), 0, -LB.flap / 2, 0.004), 0, LB.hinge, 0.166, -0.08),
-  ]), steel, 'letterBoxLidAndFlap');
+  ]), [steel, face], 'letterBoxBody');
   const tint = (geo: THREE.BufferGeometry, c: [number, number, number]): THREE.BufferGeometry => {
     const flat = geo.toNonIndexed();
     flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => c).flat(), 3));
@@ -347,20 +362,40 @@ function nameBoardFace(random: () => number, text: string, w: number, h: number)
       ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + random() * 0.04})`;
       ctx.fillRect(random() * cw, random() * ch, 40 + random() * 200, 1 + random() * 2);
     }
+    for (let i = 0; i < 70; i++) { // the paint's mottling, where it was touched up and where the weather has had it
+      const x = random() * cw;
+      const y = random() * ch;
+      const r = 12 + random() * 46;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.55 ? '255,255,255' : '0,0,0';
+      g.addColorStop(0, `rgba(${c},0.07)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const chalk = ctx.createLinearGradient(0, ch * 0.55, 0, ch); // chalked paler towards its foot, where the rain runs off
+    chalk.addColorStop(0, 'rgba(210,220,200,0)');
+    chalk.addColorStop(1, 'rgba(210,220,200,0.16)');
+    ctx.fillStyle = chalk;
+    ctx.fillRect(0, ch * 0.55, cw, ch * 0.45);
     ctx.strokeStyle = '#e6dcb8';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(14, 14, cw - 28, ch - 28);
-    const size = Math.round(ch * 0.8); // a bold sans's capitals are about 0.72 of its size: about 0.28 m on a 0.48 m panel
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, cw - 20, ch - 20);
+    const size = Math.round(ch * 0.9); // a bold sans's capitals are about 0.72 of its size: about 0.31 m on a 0.48 m panel
     ctx.font = `bold ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    const squeeze = Math.min(1, (cw - 70) / Math.max(1, ctx.measureText(text).width));
+    const squeeze = Math.min(1, (cw - 56) / Math.max(1, ctx.measureText(text).width));
     ctx.save();
     ctx.translate(cw / 2, ch / 2 + size * 0.36); // the capitals' middle on the panel's
     ctx.scale(squeeze, 1);
     ctx.fillStyle = '#f6f0da';
     ctx.fillText(text, 0, 0);
     ctx.restore();
+    for (let i = 0; i < 260; i++) { // the cream worn through to the green in flecks, and grimed, so the letters are painted, not stuck on
+      ctx.fillStyle = random() < 0.6 ? `rgba(20,48,32,${0.3 + random() * 0.4})` : `rgba(60,52,40,${0.08 + random() * 0.1})`;
+      ctx.fillRect(random() * cw, ch * 0.12 + random() * ch * 0.76, 1 + random() * 4, 1 + random() * 3);
+    }
   });
 }
 
@@ -378,18 +413,16 @@ export function nameBoard(random: () => number, { text, w, h }: { text: string, 
     map: nameBoardFace(random, text, w - 0.08, h - 0.08),
     roughness: 0.7,
   });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x3a3632, metalness: 0.5, roughness: 0.6 });
-  const back = new THREE.Mesh(plank(w, h, 0.03), bare);
+  const back = new THREE.Mesh(plank(h, w, 0.03).rotateZ(Math.PI / 2), bare); // laid on its side, so its grain runs along the board
   back.name = 'nameBoardBack';
   back.position.z = 0.012;
-  const face = new THREE.Mesh(facedBox(w - 0.08, h - 0.08, 0.016), [edge, painted]);
+  // The screws' heads, painted over with the panel's edges when it went up, merged into the panel so the board is three draw calls.
+  const screws = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8)
+    .applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(sx * (w / 2 - 0.02), sy * (h / 2 - 0.02), 0))));
+  const face = new THREE.Mesh(facedWith(facedBox(w - 0.08, h - 0.08, 0.016), screws), [edge, painted]);
   face.name = 'nameBoardFace';
   face.position.z = 0.03;
-  const screws = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8)
-    .applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(sx * (w / 2 - 0.02), sy * (h / 2 - 0.02), 0.03)).toNonIndexed()));
-  const heads = new THREE.Mesh(mergeGeometries(screws), iron);
-  heads.name = 'nameBoardScrews';
-  g.add(back, face, heads);
+  g.add(back, face);
   return g;
 }
 
