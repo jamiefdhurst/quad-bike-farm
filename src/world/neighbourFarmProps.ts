@@ -813,7 +813,7 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   // The dairy, on the new farm's neighbour: the parlour, the collecting yard, the bulk tank's room and the slurry store (dairyKit.ts), merged with the rest by material.
   // The yard's furniture deals from a stream of its own, so the numbers the rest of the farm takes from `random` are what they were (#969).
   const yardRandom = createRandom(911);
-  const floods: { at: THREE.Vector3, aim: THREE.Vector3 }[] = []; // the parlour's floodlights (#1482), lit by setNight
+  const floods: { at: THREE.Vector3, aim: THREE.Vector3, spread: number }[] = []; // the parlour's floodlights (#1482), lit by setNight
   const dm = dairyMaterials(s.parlour ? random : yardRandom, yardConcrete);
   if (s.parlour) {
     if (!s.collecting || !s.tankRoom || !s.slurry) throw new TypeError('Her parlour needs its collecting yard, its tank room and its slurry store');
@@ -859,7 +859,7 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   // The parlour's floodlights throw real light on her yard after dark (#1482): made here, once, off, and only dimmed, in the scene rather than the
   // group, as far detail hides the group and a light going missing would recompile every shader.
   const floodLights = floods.map((f) => {
-    const light = new THREE.SpotLight(0xf2f5ff, 0, 34, 0.8, 0.5, 1.5);
+    const light = new THREE.SpotLight(0xf2f5ff, 0, 34, f.spread, 0.5, 1.5);
     light.position.copy(f.at);
     light.target.position.copy(f.aim);
     scene.add(light, light.target);

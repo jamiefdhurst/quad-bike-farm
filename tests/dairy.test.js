@@ -183,6 +183,69 @@ describe('the dairy built', () => {
     }
   });
 
+  it('has each gable and its end wall in one sheet: one plane and one run of ribs, to the corners, with no step where they meet (#1482)', () => {
+    const p = S.parlour;
+    const g = built.parlour;
+    g.updateMatrixWorld(true);
+    const top = y0 + p.wallHeight;
+    const ray = new THREE.Raycaster();
+    const at = (e, y, z) => { // the building's skin seen from outside its end, at (y, z)
+      ray.set(new THREE.Vector3(p.x + e * (p.halfX + 5), y, z), new THREE.Vector3(-e, 0, 0));
+      return ray.intersectObject(g, true).find((h) => h.object.material === dm.fibre);
+    };
+    for (const e of [-1, 1]) for (const out of [-4.5, -3, 3, 4.5]) {
+      const [below, above] = [at(e, top - 0.02, p.z + out), at(e, top + 0.02, p.z + out)];
+      expect(Math.abs(above.point.x - below.point.x), `end ${e}, ${out} m out`).toBeLessThan(1e-3);
+      expect(above.uv.x, 'the ribs carry on').toBeCloseTo(below.uv.x, 3);
+    }
+    for (const e of [-1, 1]) for (const s of [-1, 1]) { // and round the corner, where the long wall's end shows under the gable
+      const [end, wall] = [at(e, top - 0.3, p.z + s * (p.halfZ - 0.1)), at(e, top - 0.3, p.z + s * (p.halfZ - 0.4))];
+      expect(Math.abs(end.point.x - wall.point.x), `corner ${e},${s}`).toBeLessThan(1e-3);
+    }
+  });
+
+  it('lights what is under the parlour\'s roof as under cover, and nothing out of doors (#1482)', () => {
+    const p = S.parlour;
+    const g = built.parlour;
+    g.updateMatrixWorld(true);
+    const covered = Object.keys(dm).filter((k) => dm[k].customProgramCacheKey?.() === 'underCover').sort();
+    expect(covered).toEqual(['blockIn', 'fibreIn', 'floorIn', 'galvIn', 'pitIn', 'soffit']);
+    const inside = new Set(covered.filter((k) => k !== 'soffit').map((k) => dm[k]));
+    const ray = new THREE.Raycaster();
+    const first = (x, y, z, way) => {
+      ray.set(new THREE.Vector3(p.x + x, y0 + y, p.z + z), new THREE.Vector3(...way));
+      return ray.intersectObject(g, true)[0].object.material;
+    };
+    const name = (m) => Object.keys(dm).find((k) => dm[k] === m);
+    for (const x of [-7, 0.4, 7.4]) {
+      for (const way of [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) expect(inside.has(first(x, 1.6, 0.2, way)), `inside at ${x} looking ${way}: ${name(first(x, 1.6, 0.2, way))}`).toBe(true);
+      for (const y of [1.6, 2.3]) expect(inside.has(first(x, y, 0.2, [1, 0, 0])), `the east end at ${y}`).toBe(true);
+      expect(inside.has(first(x, 3.6, 0.2, [0, 0, -1])), 'a rafter, a purlin or the sheets').toBe(true);
+      // From outside: the walls in the open air's light, and what looks down at you from the eaves in theirs.
+      for (const [y, side] of [[1.2, -1], [2.35, -1], [3.1, -1], [2.35, 1], [3.1, 1]]) expect(covered.includes(name(first(x, y, side * 12, [0, 0, -side]))), `outside at ${y}`).toBe(false);
+      for (const side of [-1, 1]) for (const out of [0.15, 0.43]) expect(name(first(x + 0.31, 1.6, side * (p.halfZ + out), [0, 1, 0])), `overhead ${out} m out`).toBe('soffit');
+    }
+  });
+
+  it('takes its fill from three\'s own shader where it says it does (#1482)', () => {
+    const shader = { uniforms: {}, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    dm.fibreIn.onBeforeCompile(shader);
+    expect(shader.uniforms.uUnderCover.value).toBeLessThan(1);
+    for (const put of ['uniform float uUnderCover;', 'directLight.color = vec3( 0.0 )', 'irradiance = vec3( dot( irradiance, coverGrey ) ) * coverShare']) expect(shader.fragmentShader).toContain(put);
+    const names = THREE.ShaderChunk.lights_fragment_begin + THREE.ShaderChunk.lights_fragment_maps + THREE.ShaderChunk.common; // what it reads, by three's names
+    for (const read of ['vDirectionalShadowCoord[ i ]', 'vec3 irradiance =', 'iblIrradiance +=', 'radiance +=', 'transformNormalByInverseViewMatrix']) expect(names).toContain(read);
+  });
+
+  it('aims the south floodlight so its beam takes in both cow gates\' feet and the collecting yard out to its middle (#1482)', () => {
+    const p = S.parlour;
+    const { at, aim, spread } = built.parlour.userData.floods[1];
+    const axis = aim.clone().sub(at).normalize();
+    const c = S.collecting;
+    for (const [x, z] of [[p.x - 9, c.minZ], [p.x - 3, c.minZ], [p.x - 9, c.minZ + 3], [p.x - 3, c.minZ + 3], [(c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2]]) {
+      expect(axis.angleTo(new THREE.Vector3(x, y0, z).sub(at)), `${x}, ${z}`).toBeLessThan(spread * 0.92);
+    }
+  });
+
   it('has an inside behind the cow gates and a steel door with a kick plate (#1482)', () => {
     const p = S.parlour;
     const g = built.parlour;
