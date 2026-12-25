@@ -2579,3 +2579,13 @@ The texture is the triangle (a red border about a twelfth of the side, a white g
 - The Moor's pinned drawn hash was re-recorded for it; its colliders and colliderHash are main's (Jamie's "OK sure" of 24 December 2026).
 - The face is drawn at 512 by 444 so the border's edge stays crisp, with a little road dust low down and faint streaks (the critic found it spotless). The post
   and cap are the palette's galvanised, the cap over the post's top by 3 mm (the recheck found it floating 5 mm above).
+
+## The postbox at the drive's end as a lamp box (#1473)
+
+Jamie at the drive's mouth: "The postbox is weird and doesn't look right, it has a black line through the text and it should be more boxy, with a better texture."
+
+- **A lamp box, not a pillar.** `buildPostbox` is a box 0.3 m wide, 0.42 m tall and 0.25 m deep with a cast lip round its foot and a hood arched 26 mm from back to front, bolted by a galvanised plate and two straps to the face of the same timber post, with three of the nature kit's tussocks round the post's foot. The post, its collider and its place are main's.
+- **The face is one texture**, `postboxTexture(random, 'lamp')`, laid out by `POSTBOX_LAMP` so the model stands the slot's cast hood over the slot and nothing in front of the plate; the door's seam is drawn round the plate and the keyhole, never through them (`tests/postbox.test.js` walks every triangle in front of the face). "POST OFFICE" and a crown are cast in relief; the crown has no monarch's initials, so the cipher is no one's in particular.
+- **The second postbox moved its texture into the Village textures kit** (the rule of two). The neighbour's wall box calls it with the default `wall` kind and draws exactly what it drew: a hash of every call on its canvas is pinned to main's (`9adbb023`).
+- **Its own stream.** It takes from the lane's stream only the post's grain, as before, and everything new from `streamFor('postbox lamp box')`, so the bin stand after it is dealt the same; the lane fittings' drawn hash was re-recorded, its colliders and colliderHash main's (Jamie's "OK sure" of 24 December 2026).
+- The red is the metal kit's `paintedSteelTexture` (the palette's painted steel has no texture), chipped to primer and grimed at the foot by the face's own drawing.
