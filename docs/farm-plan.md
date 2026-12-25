@@ -131,7 +131,7 @@ New moves:
 - #708 See further on a clear day, with a far landscape beyond the map's edges
 - #692 Open the new farm: make it the default (the breaking release; until then the new map is built behind `?layout=2`, with a piece not yet moved left at today's numbers)
 
-Existing: #565 (rewritten: Brook Meadow), #568 (rewritten: the drive), #569 (the neighbour across the lane), #616 (drag races on the drive), #615 (girls stuck behind the Dutch barn), #845 (gaps where a gate meets a hedge), #614 (the fuel bowsers), #558, #311, and the village fixes #386, #536, #537, #539, #542.
+Existing: #565 (rewritten: Brook Meadow), #568 (rewritten: the drive), #569 (the neighbour across the lane), #616 (drag races on the drive), #615 (girls stuck behind the Dutch barn), #614 (the fuel bowsers), #558, #311, and the village fixes #386, #536, #537, #539, #542.
 
 ### 2 · The farmstead and the missing parts
 
@@ -148,7 +148,7 @@ New:
 - #715 Build Nether Thornby's church, its tower seen from the farm and its bells heard across it
 - #716 Nether Thornby's village hall, playing field and war memorial
 
-Existing: #613 (bigger barn), #617 (machinery shed), #145 (cattle), #622, #624 (the sheep field's wall and barn). Moved in from 1, as they add new things rather than fix what is there: #832, #1421, #1538, #1549, #1551.
+Existing: #613 (bigger barn), #617 (machinery shed), #145 (cattle), #622, #624 (the sheep field's wall and barn). Moved in from 1, as they add new things rather than fix what is there: #832, #1421, #1538, #1549, #1551. #835 (the texture of the fences, gates and grid) and #845 (gaps where a gate meets a hedge) moved in from 1 on 25 December, as both wait for #696.
 
 ### 3 · Crops
 
