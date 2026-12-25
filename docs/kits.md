@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-57 kit modules, 262 pieces.
+57 kit modules, 263 pieces.
 
 ## Kits by thing
 
@@ -115,9 +115,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
-| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 5 |
+| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 6 |
 | `dentIn` | A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps | geometry, angle, y, depth, reach |  |  | 1 | 1,728 | 1 | 2 |
-| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 16 |
+| `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 17 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
 | `chequerPlate` | Aluminium chequer plate, raised bars tiling every 12 cm in metre UVs, one shared material (a walking face, a pit cover) | nothing |  |  | 1 | 288 | 1 | 5 |
 | `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
@@ -142,12 +142,12 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 2 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
-| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 6 |
+| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 7 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 6 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
-| `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 4 |
+| `tussockModel` | A low tussock of grass, or the Moor's with fine blades, a straw skirt and a raised base | random, { height, blades, width, straw, base } | meadow, moor |  | 1 | 192 | 1 | 5 |
 | `moorPlantAtlas` | The Moor's page of the plants' atlas: a cotton grass head (#1430) | nothing |  |  | 1 | 2 | 1 | 0 |
 | `cottonHeadModel` | A cotton grass head: a soft tuft of white hairs on crossed cards, the Moor's in June | nothing |  |  | 1 | 8 | 1 | 1 |
 | `moorPlantMaterial` | The plants' material on the Moor's page, for the cotton grass | nothing |  |  | 1 | 288 | 1 | 1 |
@@ -174,7 +174,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 20 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 21 |
 
 ### Stone
 
@@ -318,6 +318,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
 | `privatePlateTexture` | A small private plate for a gate | random, lines |  |  | 1 | 2 | 1 | 1 |
+| `postboxTexture` | A postbox face, the whole face one tile: the wall box in the neighbour gatepost or a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering | random, kind (wall or lamp) |  |  | 1 | 2 | 1 | 2 |
 | `heightPlateTexture` | A height barrier's plate with its limit | text |  |  | 1 | 2 | 1 | 1 |
 
 ## Places
@@ -367,7 +368,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `lockMaterials` | A chain's and a padlock's materials: chain gone brown, the lock's steel, its dark keyway | nothing |  |  | 3 | 864 | 3 | 1 |
 | `entranceMaterials` | The kit's materials, all lit: dull galvanising, precast concrete, rusty yellow paint, reflective tape, chain and lock steel, earth | random |  |  | 10 | 2,880 | 10 | 1 |
 | `rustyPaintTexture` | Old paint on steel gone mostly to rust, one tile 0.6 m, for a barrier or a post left out for years | random, base colour |  |  | 1 | 2 | 1 | 0 |
-| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 10 |
+| `addBolts` | Hex bolt heads with washers at some points, each facing along a normal, put into a `Parts` | parts, material, points, normal, size, { washer } |  |  | 1 | 216 | 1 | 11 |
 | `addHinges` | The hinges that hang a gate leaf on a post: a strap through the post's face and a collar round the leaf's stile at each height | parts, materials, postFace x, stileX, heights, y0 |  |  | 2 | 248 | 2 | 1 |
 | `addChainAndLock` | A chain wrapped round two gate stiles with a padlock through its front links and a short tail hanging under it | parts, lock materials, height y, how far apart the stiles are |  |  | 3 | 9,672 | 3 | 2 |
 | `addPadlock` | A laminated padlock of thin plates with a keyway and shackle, its face towards +z | parts, lock materials, x, y, z |  |  | 2 | 172 | 2 | 2 |
@@ -398,9 +399,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `streakMaterial` | The rust streaks' material: see-through, drawn over the face it hangs on | random |  |  | 1 | 288 | 1 | 2 |
+| `streakMaterial` | The rust streaks' material: see-through, drawn over the face it hangs on | random |  |  | 1 | 288 | 1 | 3 |
 | `relicMaterials` | The kit's materials: rust streaks, weathered ply and planks, rusty steel, dark fixings, weathered plastic | random |  |  | 6 | 1,728 | 6 | 1 |
-| `addRustStreaks` | Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z | parts, material, streaks |  |  | 2 | 16 | 2 | 2 |
+| `addRustStreaks` | Rust streaks hanging from a pin or bolt down a face, as decals just off it; here down a plain wall facing +z | parts, material, streaks |  |  | 2 | 16 | 2 | 3 |
 | `brokenPaneGeometry` | A pane broken through with a jagged hole, the glass left round it, flat in x-y facing +z with uvs 0..1 | w, h, random, { hole, size } |  |  | 1 | 18 | 1 | 1 |
 | `shardsGeometry` | A scatter of glass shards lying flat | random, count, spread |  |  | 1 | 8 | 1 | 1 |
 | `addFoldingTable` | A steel-legged folding table left out, 0.8 by 0.6 m: a swollen grey chipboard top and rusty tube legs | parts, materials, x, y, z, yaw, tilt |  |  | 2 | 204 | 2 | 1 |

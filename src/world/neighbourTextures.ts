@@ -1,5 +1,5 @@
 // Painted canvases for the neighbour's yard (neighbourFarmProps.ts): the front door, sash windows, ribbed
-// plastic bins and a barrel, bark and sawn log ends, and the postbox's face. Nothing is loaded: each is drawn once at build time from the
+// plastic bins and a barrel, bark and sawn log ends. The postbox's face is the Village textures kit's (villageTextures.ts, #1473). Nothing is loaded: each is drawn once at build time from the
 // props' seeded random, one tile being a metre (or the size named) so worldBox can lay it over any shape.
 
 import { canvasTexture } from './outbuildingProps.ts';
@@ -270,40 +270,6 @@ export function logEndTexture(random: () => number): Texture {
       else ctx.lineTo(c + Math.cos(a) * rr, c + Math.sin(a) * rr);
     }
     ctx.stroke();
-  });
-}
-
-/** The postbox's face (0.3 by 0.42 m): red cast iron with a raised border, a white plate of times and the slot's brass-edged recess. */
-export function postboxTexture(random: () => number): Texture {
-  return canvasTexture(192, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#b4141b';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,120,110'},${0.03 + random() * 0.06})`;
-      ctx.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 3);
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(14, 14, w - 28, h - 28);
-    ctx.fillStyle = '#1a0608'; // the slot
-    ctx.fillRect(34, 46, w - 68, 14);
-    ctx.fillStyle = '#c9a54a';
-    ctx.fillRect(30, 42, w - 60, 3);
-    ctx.fillRect(30, 61, w - 60, 3);
-    ctx.fillStyle = '#ecebe3'; // the collection plate
-    ctx.fillRect(40, 150, w - 80, 70);
-    ctx.fillStyle = '#222';
-    ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('LETTERS', 58, 172);
-    ctx.font = '12px sans-serif';
-    ctx.fillText('MON-SAT 4.15', 54, 192);
-    ctx.fillText('SUN  NONE', 62, 210);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.font = 'bold 22px serif';
-    ctx.fillText('GR', 78, 118); // a cipher: a king, not a maker
   });
 }
 

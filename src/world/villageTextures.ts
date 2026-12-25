@@ -1062,6 +1062,240 @@ export function heightPlateTexture(text = '2.1m'): Texture {
 /** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
 const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
 
+/**
+ * A postbox's face, the whole face one tile. `wall` (the neighbour's box in her gatepost, 0.3 by 0.42 m): red cast iron with a raised border, a white plate of times and the slot's brass-edged recess.
+ * `lamp` (a lamp box on a post at a drive's end, 0.28 by 0.39 m, #1473): laid out by `POSTBOX_LAMP`.
+ */
+export function postboxTexture(random: () => number, kind: 'wall' | 'lamp' = 'wall'): Texture {
+  if (kind === 'lamp') return lampBoxFace(random);
+  return canvasTexture(192, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#b4141b';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,120,110'},${0.03 + random() * 0.06})`;
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 3);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(14, 14, w - 28, h - 28);
+    ctx.fillStyle = '#1a0608'; // the slot
+    ctx.fillRect(34, 46, w - 68, 14);
+    ctx.fillStyle = '#c9a54a';
+    ctx.fillRect(30, 42, w - 60, 3);
+    ctx.fillRect(30, 61, w - 60, 3);
+    ctx.fillStyle = '#ecebe3'; // the collection plate
+    ctx.fillRect(40, 150, w - 80, 70);
+    ctx.fillStyle = '#222';
+    ctx.font = 'bold 15px sans-serif';
+    ctx.fillText('LETTERS', 58, 172);
+    ctx.font = '12px sans-serif';
+    ctx.fillText('MON-SAT 4.15', 54, 192);
+    ctx.fillText('SUN  NONE', 62, 210);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.font = 'bold 22px serif';
+    ctx.fillText('GR', 78, 118); // a cipher: a king, not a maker
+  });
+}
+
+/**
+ * Where the lamp box's face (`postboxTexture(random, 'lamp')`) puts things, as fractions of the face across (x, from the left) and down (y, from the
+ * top), so the model can stand its hood over the slot and keep everything else off the plate: the door's seam runs round the plate, never through it.
+ */
+export const POSTBOX_LAMP = {
+  slot: { x0: 0.17, x1: 0.83, y0: 0.355, y1: 0.39 },
+  door: { x0: 0.08, x1: 0.92, y0: 0.44, y1: 0.95 },
+  plate: { x0: 0.17, x1: 0.83, y0: 0.5, y1: 0.75 },
+  keyhole: { x: 0.5, y: 0.85 },
+} as const;
+
+/**
+ * A lamp box's face (0.28 by 0.39 m), the whole face one tile: pillar-box red cast iron chipped to grey primer at its corners and edges, with rust run
+ * down from under its hood, "POST OFFICE" and a crown cast in relief above the slot, the slot's dark mouth, and the door below it, its seam round a
+ * white enamel plate of collection times and a keyhole under the plate. A cipher of no one in particular: a crown, not a monarch's initials.
+ */
+function lampBoxFace(random: () => number): Texture {
+  return canvasTexture(448, 624, (ctx: Ctx, w: number, h: number) => {
+    const L = POSTBOX_LAMP;
+    const red = '#b3151b';
+    ctx.fillStyle = red;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { // the paint's mottle over the casting's grain
+      ctx.fillStyle = `rgba(${random() < 0.55 ? '60,0,0' : '255,140,130'},${0.03 + random() * 0.06})`;
+      ctx.fillRect(random() * w, random() * h, 2 + random() * 10, 1 + random() * 3);
+    }
+    const grime = ctx.createLinearGradient(0, h * 0.7, 0, h);
+    grime.addColorStop(0, 'rgba(40,24,16,0)');
+    grime.addColorStop(1, 'rgba(40,24,16,0.3)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, 0, w, h);
+    /** Draws `shape` as cast in relief: a shadow below and right, a catch of light above and left, then the paint over it. */
+    const relief = (shape: (dx: number, dy: number) => void, fill = '#c41c22'): void => {
+      ctx.fillStyle = 'rgba(30,0,0,0.55)';
+      shape(2.5, 2.5);
+      ctx.fillStyle = 'rgba(255,190,180,0.45)';
+      shape(-1.5, -1.5);
+      ctx.fillStyle = fill;
+      shape(0, 0);
+    };
+    /** A sunk line (the door's seam, the frame's edge): dark in the groove, a light lip below and right of it. */
+    const groove = (x0: number, y0: number, x1: number, y1: number, width: number): void => {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = 'rgba(255,170,160,0.35)';
+      ctx.strokeRect(x0 + 1.5, y0 + 1.5, x1 - x0, y1 - y0);
+      ctx.strokeStyle = 'rgba(25,0,0,0.85)';
+      ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    };
+    groove(9, 9, w - 9, h - 9, 3); // the cast frame round the face
+    ctx.font = 'bold 50px Georgia, "Times New Roman", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const title = 'POST OFFICE';
+    const fit = Math.min(1, (w * 0.84) / ctx.measureText(title).width);
+    ctx.font = `bold ${Math.floor(50 * fit)}px Georgia, "Times New Roman", serif`;
+    relief((dx, dy) => ctx.fillText(title, w / 2 + dx, h * 0.095 + dy));
+    // The crown: a band, five points with a ball on each, arches meeting under a ball and cross.
+    const cx = w / 2;
+    const cy = h * 0.225;
+    relief((dx, dy) => {
+      const x = cx + dx;
+      const y = cy + dy;
+      ctx.fillRect(x - 58, y + 22, 116, 16);
+      ctx.beginPath();
+      ctx.moveTo(x - 58, y + 24);
+      for (let i = 0; i <= 4; i++) {
+        const px = x - 52 + i * 26;
+        const py = y - 10 - (i === 2 ? 22 : i % 2 ? 8 : 0);
+        ctx.lineTo(px - 9, y + 12);
+        ctx.lineTo(px, py);
+        ctx.lineTo(px + 9, y + 12);
+      }
+      ctx.lineTo(x + 58, y + 24);
+      ctx.closePath();
+      ctx.fill();
+      for (let i = 0; i <= 4; i++) {
+        ctx.beginPath();
+        ctx.arc(x - 52 + i * 26, y - 14 - (i === 2 ? 22 : i % 2 ? 8 : 0), 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillRect(x - 3, y - 62, 6, 22); // the cross on top
+      ctx.fillRect(x - 10, y - 55, 20, 6);
+    });
+    for (let i = 0; i < 5; i++) { // the band's jewels, sunk
+      ctx.fillStyle = 'rgba(40,0,0,0.6)';
+      ctx.fillRect(cx - 50 + i * 24, cy + 27, 8, 6);
+    }
+    // The slot's dark mouth, its lower lip catching the light.
+    const sx0 = L.slot.x0 * w;
+    const sx1 = L.slot.x1 * w;
+    const sy0 = L.slot.y0 * h;
+    const sy1 = L.slot.y1 * h;
+    ctx.fillStyle = '#120304';
+    ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
+    ctx.fillStyle = 'rgba(255,180,170,0.4)';
+    ctx.fillRect(sx0, sy1, sx1 - sx0, 2);
+    // The door's seam, all the way round the plate and the keyhole, and the plate inside it.
+    groove(L.door.x0 * w, L.door.y0 * h, L.door.x1 * w, L.door.y1 * h, 3);
+    const px0 = L.plate.x0 * w;
+    const py0 = L.plate.y0 * h;
+    const pw = (L.plate.x1 - L.plate.x0) * w;
+    const ph = (L.plate.y1 - L.plate.y0) * h;
+    ctx.fillStyle = 'rgba(20,0,0,0.5)';
+    ctx.fillRect(px0 + 3, py0 + 3, pw, ph);
+    ctx.fillStyle = '#f2f0e7';
+    ctx.fillRect(px0, py0, pw, ph);
+    for (let i = 0; i < 60; i++) { // enamel worn at its edges
+      ctx.fillStyle = `rgba(90,80,60,${0.05 + random() * 0.1})`;
+      ctx.fillRect(px0 + random() * pw, py0 + (random() < 0.5 ? random() * 6 : ph - random() * 6), 2 + random() * 4, 1 + random() * 2);
+    }
+    ctx.strokeStyle = '#151515';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(px0 + 7, py0 + 7, pw - 14, ph - 14);
+    ctx.fillStyle = '#7d7f80';
+    for (const sx of [px0 + 14, px0 + pw - 14]) { // its two screws
+      ctx.beginPath();
+      ctx.arc(sx, py0 + ph / 2, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const lines: Array<[string, number]> = [['COLLECTION', 30], ['MON - FRI  5.15 pm', 24], ['SATURDAY  12 noon', 24], ['SUNDAY  NONE', 22]];
+    ctx.fillStyle = '#141414';
+    lines.forEach(([line, size], i) => {
+      ctx.font = `bold ${size}px Arial, Helvetica, sans-serif`;
+      const s = Math.min(1, (pw - 44) / ctx.measureText(line).width);
+      ctx.font = `bold ${Math.floor(size * s)}px Arial, Helvetica, sans-serif`;
+      ctx.fillText(line, px0 + pw / 2, py0 + ph * (0.22 + i * 0.19));
+    });
+    // The keyhole under the plate, in its round steel cover.
+    const kx = L.keyhole.x * w;
+    const ky = L.keyhole.y * h;
+    ctx.fillStyle = 'rgba(20,0,0,0.5)';
+    ctx.beginPath();
+    ctx.arc(kx + 2, ky + 2, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8c8a84';
+    ctx.beginPath();
+    ctx.arc(kx, ky, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0c0c0c';
+    ctx.beginPath();
+    ctx.arc(kx, ky - 3, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(kx - 3, ky);
+    ctx.lineTo(kx + 3, ky);
+    ctx.lineTo(kx + 4, ky + 9);
+    ctx.lineTo(kx - 4, ky + 9);
+    ctx.closePath();
+    ctx.fill();
+    // Chips to grey primer where it is knocked: the corners most, then the edges.
+    const chip = (x: number, y: number, r: number): void => {
+      ctx.beginPath();
+      for (let a = 0; a < 7; a++) {
+        const t = (a / 7) * Math.PI * 2;
+        const rr = r * (0.5 + random() * 0.6);
+        ctx.lineTo(x + Math.cos(t) * rr, y + Math.sin(t) * rr * 0.8);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(70,20,16,0.7)';
+      ctx.fill();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(0.75, 0.75);
+      ctx.translate(-x, -y);
+      ctx.fillStyle = '#8e8d87';
+      ctx.fill();
+      ctx.restore();
+      if (random() < 0.35) {
+        ctx.fillStyle = '#6e3a1e';
+        ctx.fillRect(x - 1, y - 1, 2 + random() * 2, 2 + random() * 2);
+      }
+    };
+    for (const [cxr, cyr] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      for (let i = 0; i < 9; i++) chip(Math.abs(cxr * w - random() * 34), Math.abs(cyr * h - random() * 34), 4 + random() * 8);
+    }
+    for (let i = 0; i < 14; i++) {
+      const side = Math.floor(random() * 4);
+      const along = random();
+      const x = side === 0 ? random() * 8 : side === 1 ? w - random() * 8 : along * w;
+      const y = side === 2 ? random() * 8 : side === 3 ? h - random() * 8 : along * h;
+      chip(x, y, 2 + random() * 5);
+    }
+    for (let i = 0; i < 4; i++) chip(L.door.x0 * w + random() * (L.door.x1 - L.door.x0) * w, L.door.y0 * h + (random() < 0.5 ? 0 : (L.door.y1 - L.door.y0) * h), 2 + random() * 3);
+    // Rust run down from under the hood.
+    for (let i = 0; i < 6; i++) {
+      const x = 20 + random() * (w - 40);
+      const len = 20 + random() * 60;
+      const run = ctx.createLinearGradient(0, 0, 0, len);
+      run.addColorStop(0, 'rgba(112,52,22,0.55)');
+      run.addColorStop(1, 'rgba(112,52,22,0)');
+      ctx.fillStyle = run;
+      ctx.fillRect(x, 0, 2 + random() * 3, len);
+    }
+  });
+}
+
 /** What the village textures kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Village textures',
@@ -1099,6 +1333,7 @@ export const KIT: Kit = {
     { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
     { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
     { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },
+    { name: 'postboxTexture', about: 'A postbox face, the whole face one tile: the wall box in the neighbour gatepost or a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering', takes: 'random, kind (wall or lamp)', sample: () => panelOf(postboxTexture(sampleRandom(), 'lamp'), 0.4) },
     { name: 'heightPlateTexture', about: 'A height barrier\'s plate with its limit', takes: 'text', sample: () => panelOf(heightPlateTexture('2.1m'), 0.5) },
   ],
 };

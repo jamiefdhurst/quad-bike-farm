@@ -3,7 +3,16 @@
 
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { timberTexture } from './kits/timber.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { paintedSteelTexture } from './kits/metal.ts';
+import { tussockModel, plantMaterial } from './kits/nature.ts';
+import { Parts } from './parts.ts';
+import { addBolts } from './entranceKit.ts';
+import { addRustStreaks, streakMaterial } from './relicKit.ts';
+import { streamFor } from './propStreams.ts';
+import { postboxTexture, POSTBOX_LAMP } from './villageTextures.ts';
 import type { Random } from '../core/saveData.ts';
 
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
@@ -97,42 +106,68 @@ export function buildGritHeap(): THREE.Group {
 }
 
 /**
- * A postbox on a post at a farm's drive end: a timber post 1.9 m tall and a red pillar-box-red lamp box on it, 0.36 m wide, 0.5 m tall, with a domed top, a
- * posting slot under a small hood, a white collection plate, a black door line and a base ring. The slot faces +z.
+ * A postbox on a post at a farm's drive end (#1473): a lamp box, squarish cast iron 0.3 m wide, 0.42 m tall and 0.25 m deep under a slightly curved
+ * hood, bolted by a steel bracket to the face of a square timber post 1.9 m tall, with long grass at the back of its post. Its face is the Village
+ * textures kit's lamp box (`postboxTexture(random, 'lamp')`): "POST OFFICE" and a crown over the slot, which has its own small cast hood, and the door
+ * below, its seam round the collection plate. It takes from `random` only the post's grain, as it always has, and everything else from its own
+ * stream, so what the lane deals after it is unchanged. The slot faces +z.
  */
 export function buildPostbox(random: Random): THREE.Group {
   const g = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [112, 96, 74]), roughness: 0.95 });
-  const red = new THREE.MeshStandardMaterial({ color: 0xb2121b, roughness: 0.45, metalness: 0.2 });
+  const own = streamFor('postbox lamp box');
   const post = new THREE.Mesh(worldBox(0.14, 1.9, 0.14, 1), wood);
   post.position.y = 0.75;
   g.add(post);
-  const foot = new THREE.Mesh(worldBox(0.34, 0.08, 0.34, 1), new THREE.MeshStandardMaterial({ color: 0x9b9a94, roughness: 1 }));
+  const foot = new THREE.Mesh(worldBox(0.34, 0.08, 0.34, 1), paletteMaterial('concrete'));
   foot.position.y = -0.2;
   g.add(foot);
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    g.add(m);
-    return m;
-  };
-  add(new THREE.BoxGeometry(0.2, 0.46, 0.04), steel, 0, 1.2, -0.1); // the bracket plate behind the box
-  add(new THREE.CylinderGeometry(0.19, 0.19, 0.4, 14), red, 0, 1.3, 0.04);
-  const dome = add(new THREE.SphereGeometry(0.19, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), red, 0, 1.5, 0.04);
-  dome.scale.y = 0.7;
-  add(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14), red, 0, 1.08, 0.04); // the base ring
-  add(new THREE.BoxGeometry(0.24, 0.045, 0.02), rubber, 0, 1.43, 0.225); // the slot
-  add(new THREE.BoxGeometry(0.28, 0.03, 0.07), red, 0, 1.47, 0.225); // and its hood
-  const plate = canvasTexture(128, 96, (ctx, w, h) => {
-    ctx.fillStyle = '#f4f2e6';
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(3, 3, w - 6, h - 6);
-    text(ctx, ['LAST', 'COLLECTION', '4.30 pm', 'MON - SAT'], w / 2, h / 2, 15, '#111', 1.05);
-  });
-  add(new THREE.PlaneGeometry(0.17, 0.13), new THREE.MeshStandardMaterial({ map: plate, roughness: 0.6 }), 0, 1.22, 0.2325);
-  add(new THREE.BoxGeometry(0.005, 0.24, 0.008), rubber, 0.0, 1.3, 0.2325 - 0.12 + 0.12); // the door's seam below the plate
+
+  // The bracket: a galvanised plate on the post's face that the box is bolted to, and two straps round the post, bolted through its sides.
+  const galv = paletteMaterial('galvanised', { wear: 0.1 });
+  const bracket = new Parts();
+  bracket.box(galv, 0.34, 0.4, 0.012, 0, 1.29, 0.075, 0, 1); // a little wider than the box, so its bolts show either side
+  addBolts(bracket, galv, [-0.16, 0.16].flatMap((x) => [[x, 1.13, 0.0805], [x, 1.45, 0.0805]]), [0, 0, 1], 0.016, { washer: false });
+  for (const y of [1.17, 1.41]) {
+    for (const side of [-1, 1]) bracket.box(galv, 0.008, 0.04, 0.149, side * 0.074, y, 0.0005, 0, 1);
+    bracket.box(galv, 0.148, 0.04, 0.008, 0, y, -0.074, 0, 1);
+    addBolts(bracket, galv, [[0.0775, y, 0.02]], [1, 0, 0], 0.012, { washer: false });
+    addBolts(bracket, galv, [[-0.0775, y, 0.02]], [-1, 0, 0], 0.012, { washer: false });
+  }
+  g.add(bracket.build());
+
+  // The box: its body, a cast lip round its foot, the hood arched a little from back to front and over the sides, and the slot's small hood.
+  const red = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(own, '#b3151b', 0.2, { chalk: 0, grime: 0.25 }), roughness: 0.62, metalness: 0.1 });
+  red.name = 'lampRed';
+  const body = new Parts();
+  body.box(red, 0.3, 0.42, 0.25, 0, 1.29, 0.206, 0, 1);
+  body.box(red, 0.312, 0.024, 0.252, 0, 1.086, 0.211, 0, 1);
+  const arch: number[][] = [[-0.068, 1.497]];
+  for (let i = 0; i <= 10; i++) arch.push([-(0.068 + (i / 10) * 0.284), 1.509 + 0.026 * Math.sin((i / 10) * Math.PI)]);
+  arch.push([-0.352, 1.497]);
+  body.extrude(red, arch.reverse(), 0.33, 0, 0, 0, Math.PI / 2);
+  const face = { w: 0.28, h: 0.39, top: 1.49, z: 0.334 };
+  const slotTop = face.top - POSTBOX_LAMP.slot.y0 * face.h;
+  const lip = face.z + 0.003; // the slot's hood: a cast wedge 25 cm wide, standing 22 mm off the face over the slot and sloping down to its front edge
+  body.extrude(red, [[-lip, slotTop], [-(lip + 0.022), slotTop], [-(lip + 0.022), slotTop + 0.007], [-lip, slotTop + 0.024]], 0.25, 0, 0, 0, Math.PI / 2);
+  addRustStreaks(body, streakMaterial(own), [-0.125, 0.125].map((x, i) => ({ x, y: face.top - 0.002, z: face.z + 0.005, normal: '+z' as const, len: 0.08 + i * 0.03, w: 0.03 })));
+  const lamp = body.build();
+  lamp.name = 'lampBody';
+  g.add(lamp);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(face.w, face.h, 0.01), new THREE.MeshStandardMaterial({ map: postboxTexture(own, 'lamp'), roughness: 0.5, metalness: 0.15 }));
+  plate.name = 'lampFace';
+  plate.position.set(0, face.top - face.h / 2, face.z);
+  g.add(plate);
+
+  // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, none on the lane's side. Each tussock is
+  // drawn in to about half its spread and a shade darker, so it stands up round the post like the verge's own and doesn't splay over the road.
+  const tufts = [[-0.14, -0.02], [0.13, -0.05], [-0.06, -0.15], [0.07, -0.2], [-0.12, -0.32], [0.1, -0.38]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).scale(0.55, 1, 0.55).translate(x, 0, z));
+  const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
+  const tint = grassGeo.getAttribute('color');
+  if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.72;
+  const grass = new THREE.Mesh(grassGeo, plantMaterial());
+  grass.name = 'grass';
+  g.add(grass);
   return g;
 }
 

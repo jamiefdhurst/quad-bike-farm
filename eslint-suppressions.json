@@ -1273,7 +1273,7 @@
   },
   "src/world/roadFurniture.ts": {
     "farm/material-from-kit": {
-      "count": 18
+      "count": 17
     }
   },
   "src/world/roadMesh.ts": {

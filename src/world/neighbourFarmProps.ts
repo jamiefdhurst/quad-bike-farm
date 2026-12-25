@@ -19,9 +19,10 @@ import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, build
 import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.ts';
 import {
-  doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture, postboxTexture,
+  doorTexture, sashTexture, binTexture, barrelTexture, barkTexture, logEndTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
 } from './neighbourTextures.ts';
+import { postboxTexture } from './villageTextures.ts';
 import { timberTexture } from './kits/timber.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
 import type { GateParams } from './gates.ts';
