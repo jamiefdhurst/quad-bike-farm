@@ -7,7 +7,7 @@ import { paintAnimalRuns, type RunLayout } from './runGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
-import { roadNetwork, pointAt, filletOutline, type RoadDef, type RoadSample } from './roads.ts';
+import { roadNetwork, pointAt, filletOutline, filletDistance, type RoadDef, type RoadSample } from './roads.ts';
 import { paintMoor } from './moorPaint.ts';
 import { pointInPolygon } from './polygons.ts';
 import { heapPatches } from './pitGrowth.ts';
@@ -2043,6 +2043,14 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
         else ctx.lineTo(px, pz);
       });
       ctx.closePath();
+      // And on a metre and more under the road it meets, whose edge stands a few centimetres over the ground: the verge's green under it showed
+      // through as a line along the lane's edge across the corners (#1475).
+      [[-1.2, 0], [0, 0], [0, f.r], [-1.2, f.r]].forEach(([a, b], k) => {
+        const [px, pz] = c.toPx(f.x + f.ux * a + f.vx * b, f.z + f.uz * a + f.vz * b);
+        if (k === 0) ctx.moveTo(px, pz);
+        else ctx.lineTo(px, pz);
+      });
+      ctx.closePath();
     }
     for (const q of pads) {
       if (!c.inWin(q.x, q.z, q.radius + grow + 1)) continue;
@@ -2132,8 +2140,10 @@ export function drawRoad(c: PaintContext, road: GroundRoad, plan: RoadPlan): voi
   if (plan.gravel && c.fine) {
     const tones = ['rgba(150,144,128,0.85)', 'rgba(104,98,86,0.85)', 'rgba(190,182,160,0.8)'];
     const g = plan.gravel;
+    // None in a bellmouth, nor the last half metre of the edge where it opens: there the tarmac runs on unbroken (#1475).
+    const mouth = road.fillets ?? [];
     for (let i = 0; i < g.length; i += 4) {
-      if (!c.inWin(g[i], g[i + 1], 0.3)) continue;
+      if (!c.inWin(g[i], g[i + 1], 0.3) || mouth.some((f) => filletDistance(f, g[i], g[i + 1], 0.6) < 0)) continue;
       const [px, pz] = c.toPx(g[i], g[i + 1]);
       ctx.fillStyle = tones[g[i + 2]];
       ctx.fillRect(px, pz, Math.max(1, g[i + 3] * s), Math.max(1, g[i + 3] * s * 0.8));

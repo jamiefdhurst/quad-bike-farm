@@ -377,6 +377,11 @@ export const FARM = {
       a: `The field hedges have an old oak standing in them every 50 to 100 m or so, the way a real hedgerow does: about 45 over the farm. Their trunks are solid, so you bump off one as you would a tree in the wood, and each is somewhere to hook the winch. None stands in a gateway or a few metres either side of one, on a track, or in or by the farmstead: the yard, the stackyard, the orchard and the garden are clear. The wood and the pit's field have trees of their own, and the hill's hedges have their own few oaks.`,
     },
     {
+      q: 'What are the white dashes across the end of the drive?',
+      a: `A give-way line, as at the end of any drive onto a public road: two rows of short white dashes across the drive, half a metre back from the lane's edge, where you stop and look both ways before you pull out. The drive's tarmac runs on under the lane's edge and round its wide rounded corners, so the tyres stay on tarmac all the way out. Nothing makes you stop there.`,
+      tip: 'The white dashes at the end of the drive are a give-way line: look both ways for the lane\'s traffic before you pull out.',
+    },
+    {
       q: 'Who is that on the lane, and why has someone come in?',
       a: `Over the cattle grid at the end of the drive is a quiet public lane, which you can ride along (see “Can I ride out onto the lane?”). A van, a Moorland, a tractor or a Yak goes by now and then, less after dark. Now and then a visitor turns in: the post, once a day, which Bev brings in her red Moorland Crag (see “Who is Bev?”), or the neighbour from over the lane, who drives in in her green Moorland Tor, parks at the barn and stands about for a while (her yard is empty while she is out). About once a week the tuner comes too, towing her rolling road (see “What is the rolling road?”). Jess waves at them, Amy less often. If you are in their way they wait, then hoot, so pull over.`,
       tip: 'The post van and neighbours come in over the cattle grid. Pull over for them.',

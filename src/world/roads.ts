@@ -58,7 +58,7 @@ export interface RoadDef {
   points: number[][];
   halfWidth: number;
   pavement?: number;
-  markings?: { centre?: string; edge?: boolean; giveWay?: boolean | string; giveWayAt?: number };
+  markings?: { centre?: string; edge?: boolean; giveWay?: boolean | string; giveWayAt?: number; giveWayDash?: number[]; triangle?: boolean };
   verge?: number;
   hedged?: boolean;
   junction?: RoadJunction | RoadJunction[] | null;
@@ -90,7 +90,7 @@ export interface Road extends Omit<RoadDef, 'pavement' | 'pads' | 'fillets' | 'm
   hard: number;
   pads: RoadPad[];
   fillets: Fillet[];
-  markings: { centre: string; edge: boolean; giveWay: boolean | string; giveWayAt?: number };
+  markings: { centre: string; edge: boolean; giveWay: boolean | string; giveWayAt?: number; giveWayDash?: number[]; triangle?: boolean };
   camber: number;
   junctions: RoadJunction[];
   samples: RoadSample[];
@@ -324,14 +324,14 @@ function buildGrid(b: Bounds, segs: RoadSeg[], cell: number): RoadGrid {
 /**
  * How far (x, z) is outside a fillet (negative inside): the corner between a side road's edge and the road it meets, rounded off with an arc of radius `r`.
  * In the fillet's own axes, `a` along the side road from its corner and `b` out from the side road, it is the square [0, r] by [0, r] less the disc of radius `r`
- * about (r, r).
+ * about (r, r). `grow` m more of it reaches back under the two roads it joins (a < 0, b < 0), so its soft edges there lie under their hard standing.
  */
-export function filletDistance(f: Fillet, x: number, z: number): number {
+export function filletDistance(f: Fillet, x: number, z: number, grow = 0): number {
   const dx = x - f.x;
   const dz = z - f.z;
   const a = dx * f.ux + dz * f.uz;
   const b = dx * f.vx + dz * f.vz;
-  return Math.max(-a, -b, a - f.r, b - f.r, f.r - Math.hypot(f.r - a, f.r - b));
+  return Math.max(-a - grow, -b - grow, a - f.r, b - f.r, f.r - Math.hypot(f.r - a, f.r - b));
 }
 
 /** The points round a fillet's edge ([x, z] each, in order), for painting it: the corner, along the side road to where the arc starts, round the arc, and back. */
@@ -566,7 +566,9 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
         t = Math.max(t, 1 - smoothstep(q.radius - EDGE, q.radius + EDGE, Math.hypot(x - q.x, z - q.z)));
       }
     }
-    for (const f of r.fillets ?? []) t = Math.max(t, 1 - smoothstep(-EDGE, EDGE, filletDistance(f, x, z)));
+    // A bellmouth's corner reaches under the side road's edge and the road it meets (#1475): where its soft edge met theirs, the two halves made a
+    // seam of grass down each edge of the drive's mouth and along the lane's edge across it.
+    for (const f of r.fillets ?? []) t = Math.max(t, 1 - smoothstep(-EDGE, EDGE, filletDistance(f, x, z, 2 * EDGE)));
     const bays = g.bays[ci];
     if (t < 1 && bays) {
       for (const bi of bays) {

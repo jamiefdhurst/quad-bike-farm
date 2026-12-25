@@ -336,7 +336,14 @@
     }
    ],
    "markings": {
-    "centre": "none"
+    "centre": "none",
+    "giveWay": "end",
+    "giveWayAt": 3.1,
+    "giveWayDash": [
+     0.6,
+     0.3
+    ],
+    "triangle": false
    },
    "verge": 7,
    "hedged": false,

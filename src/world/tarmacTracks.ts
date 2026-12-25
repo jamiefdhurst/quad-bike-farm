@@ -9,9 +9,10 @@ import * as THREE from 'three';
 import type { BuildContext } from './buildContext.ts';
 import { tarmacTexture, TARMAC_TILE, TARMAC_EDGE } from './kits/roads.ts';
 import { detailLayerMaterial } from './kits/detailLayer.ts';
-import { detailStrips, alongOf, type DetailMark, type PaintedRoad } from './groundDetail.ts';
+import { detailStrips, alongOf, tiled, LIFT, type DetailMark, type PaintedRoad } from './groundDetail.ts';
 import { groundRoadPlan, type RoadPlan } from './groundTexture.ts';
-import { offSlab } from './roads.ts';
+import { offSlab, filletDistance, type Fillet } from './roads.ts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { streamFor } from './propStreams.ts';
 
 /** The width of a repair's sealed seam, the band of tar run round its edge (m), and how dark it brings the tarmac. */
@@ -112,6 +113,81 @@ export function potholeTris(h: { x: number, z: number, r: number, tilt: number }
   return tris;
 }
 
+/** The mouth's piece of the layer: its grid (m), how far it reaches in under the road from its edge, where the strip hands over to it (m, about one
+ *  of the strip's columns), and over how far it comes in along the road and at the bellmouth's curved edge (m). */
+const MOUTH_CELL = 0.5;
+const MOUTH_HANDOVER = 1.05;
+const MOUTH_ACROSS = 1;
+const MOUTH_ALONG = 2;
+const MOUTH_ARC = 0.3;
+
+/** A point of the mouth's piece of the layer: where it is, its texture's place (as the strip's `uv`) and how much of the layer it carries. */
+export interface MouthPoint { x: number, z: number, u: number, v: number, fade: number }
+
+/**
+ * The drive's tarmac layer carried over its bellmouth onto the lane (#1475): the strip is as wide as the drive, its edge in its texture, so it stopped
+ * square across the mouth and left the flares as soft paint. Here the strip's outer metre hands over (`keep`, for detailStrips) to a piece over both
+ * corners and the drive's edges between them, its grain the strip's own middle mirrored back and forth across, so it has no edge but the corners'
+ * curves; it fades out round the repairs laid there and `keepOff` (the postbox and the bin stand: none of it under their feet). Null for a road with
+ * no bellmouth. Pure: `points` and `tris` (indices, three to a triangle, wound to face up) from the road and its plan alone.
+ */
+export function mouthPiece(road: PaintedRoad & { length: number, fillets?: readonly Fillet[] | null }, plan: Pick<RoadPlan, 'patches'>, keepOff: ReadonlyArray<{ x: number, z: number, r: number }>): { keep: (s: number, across: number) => number, points: MouthPoint[], tris: number[] } | null {
+  const fillets = road.fillets ?? [];
+  if (!fillets.length) return null;
+  const end = road.samples[road.samples.length - 1];
+  const [nx, nz] = [-end.tz, end.tx];
+  const back = fillets.map((f) => road.length - alongOf(road, f.x, f.z)); // each corner, in m back from the road's end
+  const start = Math.min(...back.map((b, i) => road.length - b - fillets[i].r));
+  const clamp01 = (t: number): number => Math.max(0, Math.min(1, t));
+  const keep = (s: number, across: number): number => 1 - clamp01((s - start) / MOUTH_ALONG) * clamp01((Math.abs(across) - (road.halfWidth - MOUTH_HANDOVER)) / MOUTH_ACROSS);
+  const repairs = (plan.patches ?? []).filter((q) => !q.over).map((q) => ({ x: q.x, z: q.z, r: Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z))) + 0.2 }));
+  const clear = [...keepOff, ...repairs];
+  // The strip's middle, mirrored back and forth every 2 m across (its folds on the grid's lines), so the piece shows none of the texture's edge.
+  const across = 2 * (road.halfWidth + TARMAC_EDGE);
+  const fold = (d: number): number => { const m = (((d + 2) % 8) + 8) % 8; return m < 4 ? m - 2 : 6 - m; };
+  const reach = road.halfWidth + Math.max(...fillets.map((f) => f.r)) + MOUTH_CELL;
+  const [q0, q1] = [Math.min(...back) - MOUTH_HANDOVER, Math.max(...back.map((b, i) => b + fillets[i].r)) + MOUTH_CELL];
+  const rows = Math.ceil((q1 - q0) / MOUTH_CELL);
+  const cols = 2 * Math.ceil(reach / MOUTH_CELL);
+  const grid: MouthPoint[] = [];
+  for (let i = 0; i <= rows; i++) {
+    const q = q0 + i * MOUTH_CELL;
+    for (let j = 0; j <= cols; j++) {
+      const d = (j - cols / 2) * MOUTH_CELL;
+      const [x, z] = [end.x - end.tx * q + nx * d, end.z - end.tz * q + nz * d];
+      const s = road.length - q;
+      // Inside a corner, or the drive's own half beside it, up to its middle and a little under the lane.
+      const inside = Math.min(...fillets.map((f) => filletDistance(f, x, z, road.halfWidth)));
+      let fade = (1 - keep(s, d)) * clamp01(-inside / MOUTH_ARC);
+      for (const k of clear) fade *= clamp01((Math.hypot(x - k.x, z - k.z) - k.r) / 0.5);
+      grid.push({ x, z, u: 0.5 + fold(d) / across, v: s / TARMAC_TILE.along, fade });
+    }
+  }
+  const points: MouthPoint[] = [];
+  const index = new Map<number, number>();
+  const at = (k: number): number => {
+    let n = index.get(k);
+    if (n === undefined) { n = points.length; index.set(k, n); points.push(grid[k]); }
+    return n;
+  };
+  const tris: number[] = [];
+  const tri = (a: number, b: number, c: number): void => {
+    const [p, q, r] = [grid[a], grid[b], grid[c]];
+    const up = (q.z - p.z) * (r.x - p.x) - (q.x - p.x) * (r.z - p.z) > 0; // as cutUp winds the strip's marks (groundDetail.ts)
+    tris.push(at(a), ...(up ? [at(b), at(c)] : [at(c), at(b)]));
+  };
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const k = i * (cols + 1) + j;
+      const cell = [k, k + 1, k + cols + 1, k + cols + 2];
+      if (!cell.some((n) => grid[n].fade > 0)) continue;
+      tri(cell[0], cell[1], cell[2]);
+      tri(cell[1], cell[3], cell[2]);
+    }
+  }
+  return { keep, points, tris };
+}
+
 /**
  * Lays the drive tarmac along every tarmac road painted into the ground (the drive, her track and `farmTrack`), with the drive's seams, straw and
  * potholes as marks in its strips.
@@ -131,7 +207,24 @@ export function buildTarmacTracks(c: Pick<BuildContext, 'scene' | 'roads' | 'hei
     const map = tarmacTexture(random, 'drive', {}, { halfWidth: road.halfWidth }); // a strip as wide as the road, its edge where the road's is
     const material = detailLayerMaterial(map, { name: 'tarmac' });
     const [from, to] = offSlab(road, c.layout.farmstead?.slab);
-    for (const m of detailStrips(road, c.heights, material, [from, Math.min(to, road.length - 1)], { across, along: TARMAC_TILE.along, wheels: 0.8, marks: tarmacMarks(road, plan), name: 'tarmacStrip' })) near.add(m);
+    const F = c.layout.laneFittings;
+    const mouth = mouthPiece(road, plan, F ? [{ ...F.postbox, r: 0.5 }, { ...F.binStand, r: 0.9 }] : []);
+    const strips = detailStrips(road, c.heights, material, [from, Math.min(to, road.length - 1)], { across, along: TARMAC_TILE.along, wheels: 0.8, marks: tarmacMarks(road, plan), name: 'tarmacStrip', keep: mouth?.keep });
+    // The mouth's piece goes in the last of the strip's meshes, so it costs no draw call of its own.
+    const last = strips[strips.length - 1];
+    if (mouth && mouth.tris.length && last) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(mouth.points.flatMap((p) => [p.x, c.heights.heightAt(p.x, p.z) + LIFT, p.z]), 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(mouth.points.flatMap((p) => [p.u, p.v]), 2));
+      g.setAttribute('fade', new THREE.Float32BufferAttribute(mouth.points.map((p) => p.fade), 1));
+      g.setAttribute('mark', new THREE.Float32BufferAttribute(mouth.points.flatMap(() => [1, 1, 1, 1]), 4));
+      g.setIndex(mouth.tris);
+      const merged = mergeGeometries([last.geometry, g], false);
+      merged.computeBoundingSphere();
+      last.geometry = merged;
+      tiled(last);
+    }
+    for (const m of strips) near.add(m);
   }
   if (near.children.length) group.add(c.drawDistance.add(near, 'hardcoreDistance'));
   c.scene.add(group);
