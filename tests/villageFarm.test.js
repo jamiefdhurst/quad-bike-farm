@@ -128,6 +128,17 @@ describe('the small farm\'s barn and its openings', () => {
     expect(walls.map((o) => `${o.axis}${o.dir} ${o.area.toFixed(3)} ${o.at.map((v) => v.toFixed(2))}`)).toEqual([]);
   });
 
+  it('lays the door\'s sill to meet the yard\'s concrete, whatever the ground does under the barn', async () => {
+    const { buildBarn } = await import('../src/world/villageFarm.ts');
+    const { makeVillageMaterials } = await import('../src/world/villageMaterials.ts');
+    const at = new THREE.Group();
+    buildBarn({ root: at, groups: [], heights: { heightAt: () => 5 }, fixedBox: () => {}, M: makeVillageMaterials(() => 0.5) }, b, 4.8);
+    at.updateMatrixWorld(true);
+    const top = (z) => new THREE.Raycaster(new THREE.Vector3(0.6, 6, b.halfZ + z), new THREE.Vector3(0, -1, 0)).intersectObject(at, true)[0].point.y - 4.8;
+    expect(top(0.79)).toBeCloseTo(0.006, 2); // its lip at the yard's edge
+    expect(top(0.3)).toBeCloseTo(0.04, 3); // and a wheel's bump up to the doors
+  });
+
   it('is as solid as it was: one box to the walls\' faces and the lean-to\'s three posts', () => {
     expect(boxes).toHaveLength(4);
     expect(boxes[0]).toEqual([0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ]);

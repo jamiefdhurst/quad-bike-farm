@@ -151,7 +151,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 8 |
 | `dentIn` | A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps | geometry, angle, y, depth, reach |  |  | 1 | 1,728 | 1 | 2 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 17 |
-| `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
+| `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 3 |
 | `chequerPlate` | Aluminium chequer plate, raised bars tiling every 12 cm in metre UVs, one shared material (a walking face, a pit cover) | nothing |  |  | 1 | 288 | 1 | 5 |
 | `rustRunsMaterial` | Rust at a painted side's seam and foot, see-through between, for a plane laid off the side | nothing |  |  | 1 | 2 | 1 | 1 |
 

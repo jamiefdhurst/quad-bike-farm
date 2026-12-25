@@ -19,15 +19,15 @@ type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
 /**
  * The stone barn, in its own frame (its front, with the cart door, faces the yard): rubble walls on a plinth with dressed quoins at the corners, a pair of painted board
  * doors for the machinery under a stone lintel, louvred windows and rows of splayed ventilation slits set into the stone (stoneBarn.ts, #1510), a tin roof with gutters and a
- * lean-to cart shed on posts at the east end.
+ * lean-to cart shed on posts at the east end. `yardTop` is the height of the yard's concrete, which the doors' sill meets (the barn's own floor if not given).
  */
-export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageContext, 'M'>, b: BuildingOf<'barn'> | undefined): Frame {
+export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageContext, 'M'>, b: BuildingOf<'barn'> | undefined, yardTop?: number): Frame {
   if (!b) throw new TypeError('the small farm has no barn'); // framing it threw
   const { M } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.stone, roof: M.tin, ridgeCap: M.tin, iron: M.gutter }); // its downpipes in the gutters' metal
   shellAndRoof(f, b, m, { eave: 0.45, solidWalls: false, gables: false });
-  dressBarn(f, b, M, 0.7);
+  dressBarn(f, b, M, 0.7, yardTop === undefined ? 0 : yardTop - f.y0);
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   // The lean-to cart shed on the east end: a roof sloping down from the end wall on three posts, open to the yard, with a cart wheel leant against the wall.
   const L = VILLAGE_SOLID.leanTo;
@@ -74,6 +74,9 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
   f.group.add(wheel);
   return f;
 }
+
+/** The height of the top of the yard's concrete, a flat slab a hand over the ground in the yard's middle. */
+const apronTop = (heights: VillageContext['heights'], { yard: y }: SmallFarm): number => heights.heightAt((y.minX + y.maxX) / 2, (y.minZ + y.maxZ) / 2) + 0.05;
 
 /**
  * The yard's drystone wall along `sides` (each straight along x or z), `h` above the ground and `d` thick: the walls kit's, laid as this yard's always was,
@@ -134,7 +137,7 @@ export function buildFarmYard(ctx: VillageContext, farm: SmallFarm): void {
   geo.setIndex([...idx.slice(0, 18), ...idx.slice(24)]);
   geo.clearGroups(); // its six face groups would point past the shorter index
   const slab = new THREE.Mesh(geo, M.concrete);
-  slab.position.set(cx, heights.heightAt(cx, cz) - 0.1, cz);
+  slab.position.set(cx, apronTop(heights, farm) - 0.15, cz);
   slab.receiveShadow = true;
   const apron = new THREE.Group(); // in a group of its own, which the village merges (a lone mesh would be removed from the scene by the merge)
   apron.add(slab);
@@ -259,5 +262,5 @@ export function buildFarm(ctx: VillageContext): void {
   const farm = ctx.S.v.approach?.farm;
   if (!farm) return;
   buildFarmYard(ctx, farm);
-  buildBarn(ctx, ctx.S.laneBuildings.find((b): b is BuildingOf<'barn'> => b.kind === 'barn'));
+  buildBarn(ctx, ctx.S.laneBuildings.find((b): b is BuildingOf<'barn'> => b.kind === 'barn'), apronTop(ctx.heights, farm));
 }

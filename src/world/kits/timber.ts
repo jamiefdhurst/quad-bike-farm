@@ -383,7 +383,7 @@ export function feltMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** What the painted door's page covers (`paintedDoorMaterial`): a leaf's boards side by side across it, and its height, m. */
-export const DOOR_PAGE = { boards: 9, height: 3.4 };
+export const DOOR_PAGE = { boards: 9, height: 3.6 };
 
 let doorPaint: THREE.MeshStandardMaterial | null = null;
 

@@ -69,9 +69,11 @@ function rubble(random: () => number, { damp = true, long = false }: StoneOption
       const yy = random() * h;
       const r = 3 + random() * 14;
       ctx.fillStyle = random() < 0.4 ? `rgba(160,170,110,${0.2 + random() * 0.25})` : `rgba(40,40,30,${0.08 + random() * 0.12})`;
-      ctx.beginPath();
-      ctx.arc(x, yy, r, 0, Math.PI * 2);
-      ctx.fill();
+      for (const [dx, dy] of long ? [[0, 0], [-w, 0], [w, 0], [0, -h], [0, h]] as const : [[0, 0]] as const) { // one across a join is on both sides of it
+        ctx.beginPath();
+        ctx.arc(x + dx, yy + dy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     if (!damp) return;
     const rise = ctx.createLinearGradient(0, h * 0.6, 0, h);
