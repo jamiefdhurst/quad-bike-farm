@@ -1566,9 +1566,10 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).translate(0, 0.3, 0), footRingMaterial()),
     },
     {
-      name: 'ragMesh', about: 'A workshop rag: grey-brown cotton with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it',
-      takes: 'lay(u, s, out), { across, along, colour, pattern, part }',
-      sample: () => ragMesh((u, s, out) => out.set(u * 0.3, 0.45 - s * 0.3, 0.02 * Math.sin(u * 14))),
+      name: 'ragMesh',
+      about: 'A workshop rag: grey-brown cotton, or cut from an old checked shirt, with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it',
+      takes: 'lay(u, s, out), { across, along, colour, pattern, part }', kinds: ['plain', 'check'],
+      sample: (kind = 'plain') => ragMesh((u, s, out) => out.set(u * 0.3, 0.45 - s * 0.3, 0.02 * Math.sin(u * 14)), { pattern: kind === 'check' ? 'check' : 'plain' }),
     },
     {
       name: 'sparkPlug', about: 'A spark plug standing up: the thread and its electrode, the hex, the insulator and the terminal, a mesh for each material',
