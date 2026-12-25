@@ -28,6 +28,8 @@ const OWN_TREES = ['wood', 'pit', 'drive'];
 const isList = (v: unknown): v is unknown[] => Array.isArray(v);
 /** m: an oak's trunk radius at a scale of 1, as its collider. */
 export const OAK_TRUNK = 0.32;
+/** m in each oak model's own x and z at a scale of 1 (tree-oak-a.glb, tree-oak-b.glb): the middle of its trunk's lowest 2.5 m from its origin, so the trunk and not the origin stands on a hedge's line (#1448). */
+export const OAK_LEAN: ReadonlyArray<readonly [number, number]> = [[0.03, 0.16], [0.07, 0.13]];
 
 /** What the oaks read of the layout besides what the placement rules do: the Home Loop and the hill's own oaks. */
 export type OakLayout = PlacementLayout & { trackPoints?: number[][] | null, hill?: { hedgeOaks?: number[][] | null } | null };
@@ -41,19 +43,19 @@ export type ClumpLayout = Parameters<typeof nearNeighbourYard>[0] & Parameters<t
  * farmstead, on the Home Loop, by one of the hill's oaks, or breaks a placement rule (farmPlacement.js: a track, water, a reserved place, a building),
  * so every draw is taken whatever is kept and one rule changing moves no other oak. `ctx` is `placementContext`'s.
  */
-export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => number, ctx: PlacementContext = placementContext(layout, { fields })): Array<{ x: number, z: number, v: number, s: number, yaw: number }> {
+export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => number, ctx: PlacementContext = placementContext(layout, { fields })): Array<{ x: number, z: number, ox: number, oz: number, v: number, s: number, yaw: number }> {
   const P = HEDGE_OAKS;
   const yard = fields.polygons?.farmstead;
   const loop = layout.trackPoints ? new Track(layout.trackPoints) : null;
   const hillOaks = layout.hill?.hedgeOaks ?? [];
-  const out: Array<{ x: number, z: number, v: number, s: number, yaw: number }> = [];
+  const out: Array<{ x: number, z: number, ox: number, oz: number, v: number, s: number, yaw: number }> = [];
   for (const h of fields.hedges) {
     const between: unknown = h.between ?? []; // the fields a hedge is between, a list on every hedge that has them
     const ownTrees = isList(between) && between.some((b) => OWN_TREES.some((t) => t === b));
     const gap = isList(between) && between.includes('out') ? P.outerGap : P.gap;
     let lastAt = -Infinity; // where the last oak on this line stood
     for (let s = P.first[0] + random() * (P.first[1] - P.first[0]); s < h.length - P.endClear; s += gap[0] + random() * (gap[1] - gap[0])) {
-      const across = (random() - 0.5) * 0.6; // in the hedge, a little either side of its line
+      random(); // was a step either side of the line, still drawn so no later oak moves: each trunk stands on its hedge's line (#1448)
       const v = random() < 0.5 ? 0 : 1;
       const sc = 1.35 + random() * 0.6;
       const yaw = random() * Math.PI * 2;
@@ -62,15 +64,17 @@ export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => n
       const by = h.gaps.find((g) => Math.abs(s - g.at) < g.half + P.gatewayClear);
       const at = by ? by.at + by.half + P.gatewayClear + 0.5 : s;
       if (by && (at > h.length - P.endClear || h.gaps.some((g) => Math.abs(at - g.at) < g.half + P.gatewayClear) || at - lastAt < P.apart)) continue;
-      const x = h.x1 + h.dx * at - h.dz * across;
-      const z = h.z1 + h.dz * at + h.dx * across;
+      const x = h.x1 + h.dx * at;
+      const z = h.z1 + h.dz * at;
       if (yard && pointInPolygon(yard, x, z, -P.farmsteadClear)) continue;
       if (loop && loop.distanceTo(x, z, P.homeLoopClear + 1) < P.homeLoopClear) continue;
       if (hillOaks.some(([ox, oz]) => Math.hypot(x - ox, z - oz) < P.oakClear)) continue;
       const t = { kind: 'tree', name: 'a hedgerow oak', x, z, corners: circleCorners(x, z, OAK_TRUNK * sc), solid: true };
       if (placementBreaks(t, layout, ctx).length) continue;
       lastAt = at;
-      out.push({ x, z, v, s: sc, yaw });
+      // The model's origin, its trunk's lean turned with it (as matrixAt turns it) and taken off, so the trunk is at (x, z).
+      const [lx = 0, lz = 0] = OAK_LEAN[v] ?? [];
+      out.push({ x, z, ox: x - (lx * Math.cos(yaw) + lz * Math.sin(yaw)) * sc, oz: z - (-lx * Math.sin(yaw) + lz * Math.cos(yaw)) * sc, v, s: sc, yaw });
     }
   }
   return out;
