@@ -7,6 +7,7 @@ const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first 
 const THIN_HALF = 0.12; // m either side of its line a box is solid where no block can stand between two gateways (#1476), as the cattle grid's wing is
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
 const POST_HUG = 0.04; // m a block's leaves stand into a gate's gap on the line running on from its end, to the post's face 0.05 in, so no slot shows (#1476)
+const END_CUT = 0.3; // of the hedge model's length, the slice across its middle that stands at a gate's post as an end piece (#1476)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
 const SHORE_STEP = 0.1; // m between the points a hedge's solid part is tried against the water, so it stops within that of the edge (#1216)
 const COARSE_STEP = 0.5; // m between the first tries, refined to SHORE_STEP only beside water
@@ -27,6 +28,12 @@ export interface HedgeLine {
 
 /** A leafy block of a hedge: how far along and across its line, where, how wide, its spin and how tall. */
 export interface HedgeBlock { s: number; across: number; x: number; z: number; y: number; width: number; spin: number; tall: number }
+
+/**
+ * An end piece of hedge at a gate's post on the line running on from a hedge's end (#1476): `x`, `z` the post's face on the hedge's side, `into`
+ * the way along the line into the hedge, `width` and `tall` the edge block's beside it.
+ */
+export interface HedgeEndPiece { x: number; z: number; y: number; width: number; tall: number; into: { x: number, z: number } }
 
 /** A solid box of a hedge, from `s0` to `s1` along it, `turn` its yaw and its middle x, y, z. */
 export interface HedgeCollider { s0: number; s1: number; across?: number; x: number; z: number; y: number; hx: number; hy: number; hz: number; turn: number }
@@ -201,6 +208,50 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
     return s1 <= s0 ? [] : s0 === c.s0 && s1 === c.s1 ? [c] : [boxOf(s0, s1)];
   };
   return { blocks, colliders: ends.length ? colliders.flatMap(cut) : colliders, pointAt };
+}
+
+/**
+ * The end pieces of a laid hedge (#1476), one at the post of each gate on the line running on from its ends. The edge block there brings its
+ * reach to the post (`POST_HUG`), but its own leaf cards stop 0.1 to 0.2 m inside that, so a slot still showed the field beside the post from the
+ * lane: a slice of the hedge's own model (`hedgeEndSlice`) stands against the post's face with the edge block's width, height and place across.
+ * No draws: the numbers are the block's.
+ */
+export function hedgeEndPieces(h: HedgeLine, lay: { blocks: HedgeBlock[], pointAt(s: number, across?: number): { x: number, z: number } }, { heightAt, blockReach, ends }: {
+  heightAt: At, blockReach: number, ends: HedgeLine['gaps'],
+}): HedgeEndPiece[] {
+  return ends.flatMap((e) => {
+    const into = e.at < 0 ? 1 : -1;
+    const k = lay.blocks.find((b) => Math.abs(b.s - (e.at + into * (e.half + blockReach * b.width - POST_HUG))) < 1e-6);
+    if (!k) return [];
+    const f = lay.pointAt(e.at + into * (e.half - POST_HUG), k.across);
+    return [{ x: f.x, z: f.z, y: heightAt(f.x, f.z) - 0.2, width: k.width, tall: k.tall, into: { x: h.dx * into, z: h.dz * into } }];
+  });
+}
+
+/** The end piece's slice of the hedge model along its x, about the middle `mid` of a model `length` long: `lo` on the post's side. */
+export function hedgeEndSlice(mid: number, length: number): { lo: number, hi: number } {
+  return { lo: mid - (END_CUT / 2) * length, hi: mid + (END_CUT / 2) * length };
+}
+
+/** The triangles of `index` (three to one) with every corner at or past `lo` in x, so none reaches the post, and their middle by `hi`. */
+export function sliceTriangles(xAt: (i: number) => number, index: number[], lo: number, hi: number): number[] {
+  const keep: number[] = [];
+  for (let t = 0; t + 2 < index.length; t += 3) {
+    const xs = [xAt(index[t]), xAt(index[t + 1]), xAt(index[t + 2])];
+    if (Math.min(...xs) >= lo && (xs[0] + xs[1] + xs[2]) / 3 <= hi) keep.push(index[t], index[t + 1], index[t + 2]);
+  }
+  return keep;
+}
+
+/**
+ * Where an end piece's model stands: turned so its x runs along the line into the hedge, scaled as the edge block is (its cards at the hedge's
+ * own aspect), with its slice's post side `lo` (model x) on the post's face.
+ */
+export function endPiecePlace(p: HedgeEndPiece, H: number, size: { x: number, y: number, z: number }, lo: number): {
+  x: number, y: number, z: number, yaw: number, sx: number, sy: number, sz: number,
+} {
+  const sx = p.width / size.x;
+  return { x: p.x - p.into.x * lo * sx, y: p.y, z: p.z - p.into.z * lo * sx, yaw: Math.atan2(-p.into.z, p.into.x), sx, sy: (H / size.y) * p.tall, sz: p.width / size.z };
 }
 
 const LANE_CHUNK = 6; // m a lane hedge's collider is at longest

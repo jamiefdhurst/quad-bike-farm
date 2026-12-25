@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { layHedge, endGaps } from '../src/world/hedgeLay.ts';
+import * as THREE from 'three';
+import { layHedge, endGaps, hedgeEndPieces, endPiecePlace, hedgeEndSlice, sliceTriangles } from '../src/world/hedgeLay.ts';
 import { leafReach } from '../src/world/hedgeSolid.ts';
 import { gridWings, WING_POST_HALF } from '../src/world/driveProps.ts';
 import { glbModel } from './helpers/hedgeModels.js';
@@ -66,5 +67,33 @@ describe('the field gate by the cattle grid', () => {
     const nearest = Math.min(...leaves);
     expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
     expect(nearest - far).toBeLessThan(0.02); // within a hair, where #1123's set-back left 0.12 m
+  });
+
+  it('has an end piece of the hedge\'s own model at its far post, cut to stand on the hedge\'s side of the post\'s face and fill the slot', () => {
+    const far = b.z + Math.sign(b.z - LAYOUT.road.z) * (b.width / 2 + 2 * POST_HALF);
+    const pieces = lines.flatMap((h, i) => hedgeEndPieces(h, laid[i], { heightAt: () => 0, blockReach, ends: endGaps(h, fields.hedges) })).filter((p) => Math.hypot(p.x - b.x, p.z - b.z) < 8);
+    expect(pieces).toHaveLength(1);
+    const xs = hedge.verts.map((v) => v[0]);
+    const { lo } = hedgeEndSlice((Math.min(...xs) + Math.max(...xs)) / 2, hedge.size.x);
+    const m = endPiecePlace(pieces[0], LAYOUT.hedgeHeight, hedge.size, lo);
+    const at = new THREE.Matrix4().compose(new THREE.Vector3(m.x, m.y, m.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.yaw), new THREE.Vector3(m.sx, m.sy, m.sz));
+    const kept = hedge.verts.filter((v) => v[0] >= lo).map((v) => new THREE.Vector3(...v).applyMatrix4(at)); // every corner a slice keeps
+    const nearest = Math.min(...kept.map((v) => v.z));
+    expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
+    expect(nearest - far).toBeLessThan(0.02);
+    for (const v of kept) {
+      const dx = Math.max(box.minX - v.x, 0, v.x - box.maxX);
+      const dz = Math.max(box.minZ - v.z, 0, v.z - box.maxZ);
+      expect(Math.hypot(dx, dz), `a leaf at (${v.x.toFixed(2)}, ${v.z.toFixed(2)})`).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(v.x - b.x)).toBeLessThan(1.4); // inside the hedge's solid part either side of its line
+    }
+    // Scaled as the edge block beside it is, so its cards are the hedge's own shape, not stretched along the line.
+    const k = laid.flatMap((l) => l.blocks).find((q) => q.width === pieces[0].width && q.tall === pieces[0].tall);
+    expect([m.sx, m.sy, m.sz]).toEqual([k.width / hedge.size.x, (LAYOUT.hedgeHeight / hedge.size.y) * k.tall, k.width / hedge.size.z]);
+  });
+
+  it('cuts the end piece to whole triangles, none with a corner past the post\'s side of its slice', () => {
+    const x = [-1, -0.2, 0.1, 0.3, 0.2, 0.4, 0.5, 0.9, 1.2];
+    expect(sliceTriangles((i) => x[i], [0, 1, 2, 3, 4, 5, 6, 7, 8], -0.3, 0.9)).toEqual([3, 4, 5, 6, 7, 8]);
   });
 });
