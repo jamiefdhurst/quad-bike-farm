@@ -113,7 +113,8 @@ export function cableGeometry(anchors: readonly (readonly number[])[], r: number
 /** How a hose is drawn: its sag, the points between anchors, its sides, and whether it is ribbed. */
 // `uvs` lays texture coordinates in metres (sweptUVs). The sweep has no seam column, so one facet in `radial` carries v from its last ring point
 // back to 0, the texture squeezed across it: unseen on a mottled stuff, it would show on a striped one (gardenHoseMaterial).
-export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean }
+// `uvs: 'tube'` lays them as THREE.TubeGeometry does instead, for a material made for one (roundUVs).
+export interface HoseOpts { sag?: number; steps?: number; radial?: number; ribbed?: boolean; uvs?: boolean | 'tube' }
 
 /**
  * A hose of radius `r` through `anchors`: rubber that sags less than a cable, optionally `ribbed` (a corrugated coolant or air hose),
@@ -129,9 +130,14 @@ export function hoseGeometry(
   const path = cablePath(anchors, { sag, steps });
   const radius = ribbed ? (_t: number, i: number) => r * (i % 2 ? 0.88 : 1) : r;
   const swept = ribbed ? densify(path, 3) : path;
-  const hose = sweepGeometry(swept, radius, { radial });
-  if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
-  if (!clamps) return { hose, clamps: null };
+  let hose = sweepGeometry(swept, radius, { radial });
+  if (uvs === 'tube') hose = roundUVs(hose, swept, radial);
+  else if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
+  return { hose, clamps: clamps ? hoseClamps(path, r, radial) : null };
+}
+
+/** A worm-drive clamp's band at each end of a hose of radius `r` along `path`, in one geometry. */
+function hoseClamps(path: readonly number[][], r: number, radial: number): THREE.BufferGeometry {
   const bands: THREE.BufferGeometry[] = [];
   for (const [at, next] of [[path[0], path[1]], [path[path.length - 1], path[path.length - 2]]]) {
     const a = new THREE.Vector3(at[0], at[1], at[2]);
@@ -143,7 +149,7 @@ export function hoseGeometry(
     band.deleteAttribute('uv');
     bands.push(band);
   }
-  return { hose, clamps: mergeGeometries(bands) };
+  return mergeGeometries(bands);
 }
 
 /**
@@ -164,6 +170,26 @@ function sweptUVs(path: readonly number[][], r: number, radial: number, count: n
     uv.push(uv[(ring * radial + Math.max(0, k - 1)) * 2], uv[(ring * radial + Math.max(0, k - 1)) * 2 + 1]);
   }
   return uv;
+}
+
+/**
+ * Texture coordinates as THREE.TubeGeometry lays them, for a material made for a tube (the garden hose's ribs and stripe, #2238): u from 0 to 1
+ * along the whole path, v from 0 to 1 round it. The sweep has no seam column, so the hose is drawn unindexed, its smooth normals kept, and
+ * each facet that closes the ring takes v 1 where its points have 0, rather than the texture squeezed back across that one facet.
+ */
+function roundUVs(hose: THREE.BufferGeometry, path: readonly number[][], radial: number): THREE.BufferGeometry {
+  const uv = sweptUVs(path, 1 / (2 * Math.PI), radial, hose.getAttribute('position').count); // v round it in turns
+  const total = uv[(path.length - 1) * radial * 2] || 1;
+  for (let i = 0; i < uv.length; i += 2) uv[i] /= total;
+  hose.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const flat = hose.toNonIndexed();
+  const v = flat.getAttribute('uv');
+  for (let t = 0; t < v.count; t += 3) {
+    const vs = [v.getY(t), v.getY(t + 1), v.getY(t + 2)];
+    if (Math.max(...vs) - Math.min(...vs) < 0.5) continue;
+    for (let k = 0; k < 3; k++) if (vs[k] < 0.5) v.setY(t + k, vs[k] + 1);
+  }
+  return flat;
 }
 
 /** Each span cut into `n`, so a ribbed hose has ribs closer than its path's points. */
