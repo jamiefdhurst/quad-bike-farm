@@ -12,6 +12,9 @@ import { timberTexture } from './kits/timber.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import * as furniture from './roadFurniture.ts';
+import { groundDisc } from './landmarkProps.ts';
+import { wornEarthTexture } from './landmarkTextures.ts';
+import { streamFor } from './propStreams.ts';
 import { cottagePlans, cottageBoxes, frontWallRuns, FRONT_WALL } from './lanePlaces.ts';
 import type { BuildContext } from './buildContext.ts';
 
@@ -19,6 +22,13 @@ import type { BuildContext } from './buildContext.ts';
 export { cottagePlans, cottageBoxes, COTTAGE_FRONT, type CottagePlan, type CottageBox } from './lanePlaces.ts';
 
 const SINK = 0.04; // m a post stands into the ground
+
+/**
+ * The worn patch in front of the bin stand (#1474), where the bins are wheeled out to the lane: an ellipse of the landmark kit's worn earth, its
+ * centre `dx` east and `dz` south of the stand's, `rx` by `rz` m. It keeps to the wedge of grass between the stand's front and the bellmouth's
+ * tarmac, which narrows to the north, so it sits towards the stand's south end, in front of the green and the black bin.
+ */
+export const BIN_STAND_PATCH = { dx: 0.82, dz: 0.3, rx: 0.4, rz: 0.75 };
 
 /** Builds the lane's fittings. `c` is the props context (props.ts). Null on a farm without them. */
 export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | null {
@@ -91,6 +101,11 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
   fixedBox(F.postbox.x, heights.heightAt(F.postbox.x, F.postbox.z) + 1, F.postbox.z, 0.1, 1.1, 0.1);
   at(furniture.buildBinStand(random), F.binStand.x, F.binStand.z, face, 0);
   fixedBox(F.binStand.x, heights.heightAt(F.binStand.x, F.binStand.z) + 0.5, F.binStand.z, 0.4, 0.5, 0.9);
+  const patch = { x: F.binStand.x + BIN_STAND_PATCH.dx, z: F.binStand.z + BIN_STAND_PATCH.dz };
+  const worn = groundDisc(heights, { ...patch, y: heights.heightAt(patch.x, patch.z) }, BIN_STAND_PATCH.rx, BIN_STAND_PATCH.rz,
+    wornEarthTexture(streamFor('bin stand worn patch')), { segs: 20 });
+  worn.name = 'binStandWorn';
+  group.add(worn);
   scene.add(group);
   return { group };
 }

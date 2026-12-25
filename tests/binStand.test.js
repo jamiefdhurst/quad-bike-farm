@@ -129,6 +129,29 @@ describe('the bin stand at the drive\'s end (#1474)', () => {
     }
   });
 
+  it('stands it and the postbox clear of the drive\'s bellmouth tarmac, its worn patch in front on the grass (Jamie, 25 December 2026, "Yes")', async () => {
+    const { LAYOUT } = await import('../src/world/layout.ts');
+    const { roadNetwork } = await import('../src/world/roads.ts');
+    const { BIN_STAND_PATCH: P } = await import('../src/world/laneFittingsProps.ts');
+    const net = roadNetwork(LAYOUT);
+    const F = LAYOUT.laneFittings;
+    // Every 2 cm cell of a footprint, measured with the road network's own surface: none may be tarmac.
+    const onTarmac = (cx, cz, inside, [x0, x1, z0, z1]) => {
+      const cells = [];
+      for (let x = x0; x <= x1 + 1e-9; x += 0.02) for (let z = z0; z <= z1 + 1e-9; z += 0.02) {
+        const s = inside(x, z) && net.surfaceAt(cx + x, cz + z);
+        if (s && s.surface === 'tarmac' && s.t > 0) cells.push([+(cx + x).toFixed(2), +(cz + z).toFixed(2)]);
+      }
+      return cells;
+    };
+    const all = () => true;
+    expect(onTarmac(F.postbox.x, F.postbox.z, all, [-0.25, 0.25, -0.25, 0.25]), 'the postbox').toEqual([]);
+    expect(onTarmac(F.binStand.x, F.binStand.z, all, [-0.5, 0.43, -0.91, 0.91]), 'the bin stand').toEqual([]);
+    const ellipse = (x, z) => (x / P.rx) ** 2 + (z / P.rz) ** 2 <= 1;
+    expect(onTarmac(F.binStand.x + P.dx, F.binStand.z + P.dz, ellipse, [-P.rx, P.rx, -P.rz, P.rz]), 'the worn patch').toEqual([]);
+    expect(P.dx - P.rx, 'the patch starts at the stand\'s front').toBeLessThanOrEqual(0.43);
+  });
+
   it('has no two faces fighting', async () => {
     const g = await stand();
     g.remove(g.getObjectByName('grass')); // the grass's blades are the nature kit's tussocks, crossing as grass does, and the moss's lumpy strips in its mesh lie over the wood a centimetre thick
