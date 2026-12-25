@@ -10,7 +10,7 @@ import { FOOT_RING_SIZE, SPARK_PLUG_LENGTH, WORKSHOP_TILE, drumPaintMaterial, fo
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { dentIn } from '../world/kits/metal.ts';
 import { buildHeldPart } from './partModels.ts';
-import { hoseGeometry } from '../vehicle/detail/cables.ts';
+import { hoseGeometry } from '../world/kits/cables.ts';
 
 /** The drum's size in metres: a 25 litre drum's, about 0.3 m across and 0.45 m tall, and how high its bed of scrap comes. */
 export const SCRAP_BIN = { r: 0.15, h: 0.45, wall: 0.0012, bed: 0.31, hoops: [0.15, 0.3] };

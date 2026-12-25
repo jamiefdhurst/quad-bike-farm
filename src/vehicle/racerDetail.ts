@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { bentTube, loftGeometry, rod } from './quadGeometry.ts';
 import type { Point } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
-import { cableGeometry } from './detail/cables.ts';
+import { cableGeometry } from '../world/kits/cables.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { HORNET_VBARS, HORNET_LAMP, barAt, hornetCross } from './hornetBody.ts';
 import { RACER_SHROUD, RACER_LOUVRES, RACER_GRILLE, RACER_TAIL, RACER_FLANK, RACER_SIDE_PLATE, RACER_POD, shroudTop } from './racerBody.ts';

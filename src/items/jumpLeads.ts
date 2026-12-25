@@ -3,7 +3,7 @@ import { holdInView } from './heldView.ts';
 import { Parts } from '../world/parts.ts';
 import { crocClamp } from '../world/kits/workshop.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
-import { cableGeometry } from '../vehicle/detail/cables.ts';
+import { cableGeometry } from '../world/kits/cables.ts';
 import type { ItemWorld, GroundSpot } from './itemShapes.ts';
 
 // A pair of jump leads, left by the petrol tank. Pick them up, clamp one end on a

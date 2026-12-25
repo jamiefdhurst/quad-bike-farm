@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeStatic } from './quadGeometry.ts';
-import { cableGeometry, hoseGeometry } from './detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { boltsMesh, boltRow } from './detail/fixings.ts';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.ts';
 import { paintSurface } from './detail/paintSurface.ts';

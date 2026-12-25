@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { chequerPlate } from '../world/kits/metal.ts';
 import { buildLamp } from '../vehicle/detail/lamps.ts';
-import { cableGeometry, hoseGeometry } from '../vehicle/detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
 import { WORKSHOP_TILE, cutOutShadows, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';

@@ -7,7 +7,7 @@ import { buildMirror } from './detail/mirrors.ts';
 import { buildGrille, buildWiper, buildGrabHandle, buildDoorHandle } from './detail/fittings.ts';
 import { buildSeat } from './detail/seats.ts';
 import { buildSteeringWheel } from './detail/steeringWheel.ts';
-import { hoseGeometry } from './detail/cables.ts';
+import { hoseGeometry } from '../world/kits/cables.ts';
 import { boltsMesh, boltRow } from './detail/fixings.ts';
 import { plate } from './cabModel.ts';
 import { paintSurface as surface } from './detail/paintSurface.ts';

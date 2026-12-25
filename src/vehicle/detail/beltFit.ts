@@ -5,7 +5,7 @@
 // outermost), its middle and both edges; then the run is pulled taut between its ends on the car, giving a little into a hollow as
 // webbing pressed into clothes does.
 //
-import { cablePath } from './cables.ts';
+import { cablePath } from '../../world/kits/cables.ts';
 import type { Kit } from '../../world/kits/catalogue.ts';
 
 // Pure (bar the curve the webbing is drawn along, cables.js): what she is made of comes in as triangles ({ positions, tris }: flat [x, y, z, ...] points in the vehicle's frame and three

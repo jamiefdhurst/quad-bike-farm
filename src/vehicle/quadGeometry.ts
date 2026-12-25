@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sweepGeometry, type Point } from '../world/kits/cables.ts';
+
+// The tube sweep lives with the cable kit (#2238), where the world's models can reach it too; the vehicle models still take it from here.
+export { sweepGeometry, type Point };
 
 // Procedural geometry for the quads: bent tubes, lofted plastics, fender
 // shells, tyres and rims. Everything here is built once when a quad is made.
-
-/** A point: a vector, or [x, y, z]. */
-export type Point = THREE.Vector3 | readonly number[];
 
 const v3 = (p: Point): THREE.Vector3 => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
 
@@ -35,74 +36,6 @@ export function roundPath(corners: readonly Point[], bend: number, steps = 4, cl
     }
   }
   return out;
-}
-
-/**
- * A round tube swept along points, with parallel-transported frames so it
- * doesn't twist. `radius` can be a number or a function of (t 0..1, index).
- */
-export function sweepGeometry(
-  points: readonly Point[],
-  radius: number | ((t: number, i: number) => number),
-  { radial = 8, closed = false, caps = true }: { radial?: number; closed?: boolean; caps?: boolean } = {},
-): THREE.BufferGeometry {
-  const pts = points.map(v3);
-  const n = pts.length;
-  const rad = typeof radius === 'function' ? radius : () => radius;
-  const T = pts.map((p, i) => {
-    const prev = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)];
-    const next = closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)];
-    return next.clone().sub(prev).normalize();
-  });
-  const ref = Math.abs(T[0].y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
-  const N = new THREE.Vector3().crossVectors(T[0], ref).normalize();
-  const B = new THREE.Vector3();
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (i > 0) N.addScaledVector(T[i], -N.dot(T[i])).normalize();
-    B.crossVectors(T[i], N);
-    const r = rad(n > 1 ? i / (n - 1) : 0, i);
-    for (let k = 0; k < radial; k++) {
-      const a = (k / radial) * Math.PI * 2;
-      const c = Math.cos(a) * r;
-      const s = Math.sin(a) * r;
-      pos.push(pts[i].x + c * N.x + s * B.x, pts[i].y + c * N.y + s * B.y, pts[i].z + c * N.z + s * B.z);
-    }
-  }
-  const segs = closed ? n : n - 1;
-  for (let i = 0; i < segs; i++) {
-    const i2 = (i + 1) % n;
-    for (let k = 0; k < radial; k++) {
-      const k2 = (k + 1) % radial;
-      const a = i * radial + k;
-      const b = i2 * radial + k;
-      const c = i2 * radial + k2;
-      const d = i * radial + k2;
-      idx.push(a, d, b, b, d, c);
-    }
-  }
-  if (!closed && caps) {
-    // Flat end caps on their own vertices so they shade flat.
-    const ends: [number, boolean][] = [[0, true], [n - 1, false]];
-    for (const [ring, flip] of ends) {
-      const base = pos.length / 3;
-      const p = pts[ring];
-      pos.push(p.x, p.y, p.z);
-      for (let k = 0; k < radial; k++) pos.push(pos[(ring * radial + k) * 3], pos[(ring * radial + k) * 3 + 1], pos[(ring * radial + k) * 3 + 2]);
-      for (let k = 0; k < radial; k++) {
-        const a = base + 1 + k;
-        const b = base + 1 + ((k + 1) % radial);
-        if (flip) idx.push(base, b, a);
-        else idx.push(base, a, b);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
 }
 
 /** A bent tube through the corner points, with rounded bends. */

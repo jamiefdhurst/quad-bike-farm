@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { cableGeometry, hoseGeometry } from './detail/cables.ts';
-import type { HoseOpts } from './detail/cables.ts';
+import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
+import type { HoseOpts } from '../world/kits/cables.ts';
 import { paintSurface } from './detail/paintSurface.ts';
 
 // What is under a quad's seat, and the seat coming off (#922). After a utility quad with its seat off (a big-bore four-wheeled farm

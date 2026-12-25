@@ -1441,11 +1441,6 @@
       "count": 1
     }
   },
-  "src/world/yardKit.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
   "tests/airFilter.test.js": {
     "no-unused-vars": {
       "count": 1
