@@ -143,7 +143,7 @@ export function buildBottleShelfModel(random: () => number): THREE.Group {
   const lumps = Array.from({ length: 38 }, () => random());
   const rag = ragMesh((u, s, out) => {
     const lump = lumps[(Math.round((u + 0.5) * 8) + Math.round(s * 6) * 9) % lumps.length];
-    out.set(u * 0.2, 0.006 + lump * 0.008 + 0.006 * Math.max(0, Math.sin(u * 20 + s * 4)), (s - 0.5) * 0.15);
+    out.set(u * 0.2, 0.001 + lump * 0.008 + 0.006 * Math.max(0, Math.sin(u * 20 + s * 4)), (s - 0.5) * 0.15);
   }, { across: 8, along: 6 });
   rag.position.set(-0.1, odds, 0.2);
   rag.rotation.y = 0.4;

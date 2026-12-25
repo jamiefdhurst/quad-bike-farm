@@ -130,7 +130,7 @@ export function hoseGeometry(
   const path = cablePath(anchors, { sag, steps });
   const radius = ribbed ? (_t: number, i: number) => r * (i % 2 ? 0.88 : 1) : r;
   const swept = ribbed ? densify(path, 3) : path;
-  let hose = sweepGeometry(swept, radius, { radial });
+  let hose = sweepGeometry(swept, radius, { radial, caps: uvs !== 'tube' }); // a tube's ends are open, as THREE.TubeGeometry's are
   if (uvs === 'tube') hose = roundUVs(hose, swept, radial);
   else if (uvs) hose.setAttribute('uv', new THREE.Float32BufferAttribute(sweptUVs(swept, r, radial, hose.getAttribute('position').count), 2));
   return { hose, clamps: clamps ? hoseClamps(path, r, radial) : null };
