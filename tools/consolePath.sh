@@ -6,5 +6,7 @@
 # so a line that moves any of them can be checked. Paths under `vehicle.<id>` and `girl.<name>` can't be checked this way, so read their
 # branches in src/console/tree/ (vehicles.ts, girls.ts) for those.
 set -eu
+# With no lines it checks the examples above, so the header can't show a line that doesn't run.
+[ $# -gt 0 ] || set -- 'lane.kids on' 'tp me 105 -17' 'tp me to barn' 'tp oil-bottle to yard' 'mist vauclair' weather.time
 cd "$(dirname "$0")/.."
 CONSOLE_LINES=$(printf '%s\n' "$@") npx vitest run tests/consolePaths.test.js 2>&1 | grep -E '^(ok|NO|skip) '
