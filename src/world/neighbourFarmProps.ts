@@ -15,6 +15,7 @@ import { createRandom } from '../core/random.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { buildYardFurniture, buildYardMarks } from './neighbourYardProps.ts';
+import { FLOOD_CANDELA } from './yardLights.ts';
 import { dairyMaterials, buildParlour, buildCollectingYard, buildTankRoom, buildSlurryStore } from './dairyKit.ts';
 import { Gate } from './gates.ts';
 import { gateLeaf, gatePostPieces } from './kits/gates.ts';
@@ -812,11 +813,14 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   // The dairy, on the new farm's neighbour: the parlour, the collecting yard, the bulk tank's room and the slurry store (dairyKit.ts), merged with the rest by material.
   // The yard's furniture deals from a stream of its own, so the numbers the rest of the farm takes from `random` are what they were (#969).
   const yardRandom = createRandom(911);
+  const floods: { at: THREE.Vector3, aim: THREE.Vector3 }[] = []; // the parlour's floodlights (#1482), lit by setNight
   const dm = dairyMaterials(s.parlour ? random : yardRandom, yardConcrete);
   if (s.parlour) {
     if (!s.collecting || !s.tankRoom || !s.slurry) throw new TypeError('Her parlour needs its collecting yard, its tank room and its slurry store');
     const deps = { fixedBox };
-    for (const made of [buildParlour(s.parlour, y0, dm, deps), buildCollectingYard(s.collecting, s.parlour, y0, dm, deps), buildTankRoom(s.tankRoom, s.parlour, y0, dm, deps), buildSlurryStore(s.slurry, y0, dm, deps)]) {
+    const parlour = buildParlour(s.parlour, y0, dm, deps);
+    floods.push(...parlour.userData.floods);
+    for (const made of [parlour, buildCollectingYard(s.collecting, s.parlour, y0, dm, deps), buildTankRoom(s.tankRoom, s.parlour, y0, dm, deps), buildSlurryStore(s.slurry, y0, dm, deps)]) {
       for (const o of [...made.children]) group.add(o);
     }
   }
@@ -826,7 +830,7 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   for (const o of [...furniture.group.children]) group.add(o);
   const marks = buildYardMarks(s, yardRandom, top);
   group.add(marks.mesh);
-  const noShadow = new Set<THREE.Material | THREE.Material[]>([marks.mesh.material, furniture.steam]);
+  const noShadow = new Set<THREE.Material | THREE.Material[]>([marks.mesh.material, furniture.steam, dm.stain]);
 
   mergeStatic(group);
 
@@ -846,12 +850,21 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
   }
 
   enableShadows(group);
-  for (const o of group.children) if (o instanceof THREE.Mesh && noShadow.has(o.material)) o.castShadow = false; // the marks' decal and the muck's steam cast no shadow
+  for (const o of group.children) if (o instanceof THREE.Mesh && noShadow.has(o.material)) o.castShadow = false; // the marks' decal, the muck's steam and the fan's stain cast no shadow
   scene.add(group);
   const far = farNeighbourFarm(s, y0);
   group.userData.farVersion = far;
   far.visible = false; // FarDetail shows it, and hides the full yard, from a distance
   scene.add(far);
+  // The parlour's floodlights throw real light on her yard after dark (#1482): made here, once, off, and only dimmed, in the scene rather than the
+  // group, as far detail hides the group and a light going missing would recompile every shader.
+  const floodLights = floods.map((f) => {
+    const light = new THREE.SpotLight(0xf2f5ff, 0, 34, 0.8, 0.5, 1.5);
+    light.position.copy(f.at);
+    light.target.position.copy(f.aim);
+    scene.add(light, light.target);
+    return light;
+  });
   return {
     group,
     far,
@@ -871,7 +884,9 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
       const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
       farmhouse.glow.emissiveIntensity = k * (indoors ? 1.4 : 0.9);
       farmhouse.lampGlow.emissiveIntensity = k * 1.6;
-      furniture.glow.emissiveIntensity = k * 2; // the yard light and the barn's gable light: emissive only, no light in the pool
+      furniture.glow.emissiveIntensity = k * 2; // the barn's gable light: emissive only, no light in the pool
+      dm.lamp.emissiveIntensity = k * 2.2; // the parlour's floodlights: their panels, and the light they throw on the yard (#1482)
+      for (const l of floodLights) l.intensity = FLOOD_CANDELA * k;
     },
   };
 }

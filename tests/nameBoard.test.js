@@ -179,6 +179,6 @@ describe('her yard with the board and the box (#1481)', () => {
     let h = 2166136261;
     const s = JSON.stringify(boxes);
     for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-    expect({ boxes: boxes.length, colliders: (h >>> 0).toString(16), next: random().toFixed(8) }).toEqual({ boxes: 86, colliders: '3328efbf', next: '0.03149602' });
+    expect({ boxes: boxes.length, colliders: (h >>> 0).toString(16), next: random().toFixed(8) }).toEqual({ boxes: 85, colliders: 'f451293', next: '0.03149602' }); // the pole light's collider gone with it (#1482)
   });
 });

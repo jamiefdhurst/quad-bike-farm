@@ -17,7 +17,7 @@ describe('what stands about the neighbour\'s yard (#911)', () => {
   it('lists every kind of piece the issue names, each with a footprint', () => {
     const kinds = new Set(S.furniture.map((f) => f.kind));
     for (const k of ['silageTrough', 'mineralTub', 'balefeeder', 'wrappedBale', 'waterTrough', 'hoseHook', 'yardTap', 'barrow', 'leaningTools', 'scrapeBlade', 'palletStack', 'limeBags',
-      'feedSacks', 'tyreStack', 'ibcTank', 'muckHeap', 'henCoop', 'catOnWall', 'kennel', 'dogBowl', 'bootsAtDoor', 'churnStand', 'nameBoard', 'yardLight']) {
+      'feedSacks', 'tyreStack', 'ibcTank', 'muckHeap', 'henCoop', 'catOnWall', 'kennel', 'dogBowl', 'bootsAtDoor', 'churnStand', 'nameBoard']) {
       expect(kinds.has(k), k).toBe(true);
       expect(YARD_KINDS[k], k).toBeTruthy();
     }
@@ -177,16 +177,12 @@ describe('the yard\'s furniture built', () => {
     expect(box.max.y).toBeLessThan(y0 + 6.2);
   });
 
-  it('has the yard light on a pole about 5.5 m and the gable light high on the barn', () => {
-    const light = S.furniture.find((f) => f.kind === 'yardLight');
-    const b = new THREE.Box3();
-    let pole = 0;
-    built.group.traverse((o) => {
-      if (!o.isMesh) return;
-      b.setFromObject(o);
-      if (Math.abs((b.min.x + b.max.x) / 2 - light.x) < 1 && Math.abs((b.min.z + b.max.z) / 2 - light.z) < 0.3) pole = Math.max(pole, b.max.y - y0);
-    });
-    expect(pole).toBeGreaterThan(5.4);
+  it('has no light on a pole in the yard, as the parlour\'s floodlights light it (#1482), and stands its pieces with their colliders', () => {
+    expect(S.furniture.some((f) => f.kind === 'yardLight')).toBe(false);
+    expect(YARD_KINDS.yardLight).toBeUndefined();
+    let tall = 0;
+    built.group.traverse((o) => { if (o.isMesh) tall = Math.max(tall, new THREE.Box3().setFromObject(o).max.y - y0); });
+    expect(tall).toBeGreaterThan(5.4); // the barn's gable light, high on its wall
     expect(built.colliders.length).toBeGreaterThan(10);
   });
 

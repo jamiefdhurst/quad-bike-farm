@@ -314,7 +314,6 @@ export const NEIGHBOUR_PLAN = {
     { kind: 'dogBowl', x: 18.2, z: 18.9 },
     { kind: 'bootsAtDoor', x: 14.1, z: 33.15 }, // on the scullery's back door step,
     { kind: 'muckHeap', x: -6, z: 38.8 },
-    { kind: 'yardLight', x: 1.5, z: 0.5 },
   ],
   slab: { minX: -47, maxX: 47, minZ: -42, maxZ: 21.3 },
 };
