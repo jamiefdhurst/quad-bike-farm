@@ -125,7 +125,7 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
           pos.push(tri[v], heights.heightAt(tri[v], tri[v + 1]) + LIFT + MARK_LIFT, tri[v + 1]);
           uvs.push(Math.min(0.93, Math.max(0.07, 0.5 + (alongAcross(tri[v], tri[v + 1], m.s)) / shape.across)), alongOf(road, tri[v], tri[v + 1]) / shape.along);
           fades.push(fade);
-          shades.push(...m.shade, m.texture ?? 0);
+          shades.push(...m.shade, (m.texture ?? 0) - 1); // over the strip's own lift, so less 1 takes it back out (kits/detailLayer.ts)
         }
       }
     }

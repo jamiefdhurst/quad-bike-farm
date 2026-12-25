@@ -15,8 +15,9 @@ export const DETAIL_SNOW = { value: 0 };
  * and snow, and this brings it up or down by how much lighter or darker each texel of `map` is than the texture's mean (its smallest mipmap), so a
  * track painted at the ground's resolution reads sharp from the seat. It fades out between `near` and `far` m, into the paint alone. It is laid on a
  * strip (groundDetail.ts) whose `uv.x` runs 0 to 1 across it, the sides fading in, the texture `repeat` times across it about its middle, with a
- * `fade` at each point (0 to 1) and a `mark`: a shade it brings the ground to as well (rgb), and how much of `map` shows (a: 1 on the strip, 0 for a
- * mark laid over it, such as a repair's sealed seam).
+ * `fade` at each point (0 to 1) and a `mark`: a shade it brings the ground to as well (rgb), and the power of `map`'s lift (a: 1 on the strip). A mark
+ * laid over the strip, such as a repair's sealed seam, multiplies the ground again on top of it, so its `a` is how much of `map` it leaves showing
+ * less 1: at -1 it takes the strip's grain back out and leaves its own flat shade (#1471; a mark that only darkened showed the old cracks through it).
  */
 export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail', near = 35, far = 80, repeat = 1 }: { name?: string, near?: number, far?: number, repeat?: number } = {}): THREE.ShaderMaterial {
   const material = new THREE.ShaderMaterial({
@@ -49,7 +50,7 @@ export function detailLayerMaterial(map: THREE.Texture, { name = 'groundDetail',
         // In the screen's own encoding, as the ground it falls on has been written in.
         vec3 texel = pow(texture2D(map, vec2(0.5 + (vUv.x - 0.5) * uRepeat, vUv.y)).rgb, vec3(1.0 / 2.2));
         vec3 mean = pow(textureLod(map, vec2(0.5), 12.0).rgb, vec3(1.0 / 2.2));
-        vec3 shade = mix(vec3(1.0), clamp(texel / max(mean, vec3(0.02)), 0.45, 1.75), vMark.a) * vMark.rgb;
+        vec3 shade = pow(clamp(texel / max(mean, vec3(0.02)), 0.45, 1.75), vec3(vMark.a)) * vMark.rgb;
         float side = smoothstep(0.0, 0.07, vUv.x) * smoothstep(1.0, 0.93, vUv.x);
         float amount = (1.0 - smoothstep(uNear, uFar, vDist)) * side * vFade * (1.0 - 0.9 * uSnow);
         gl_FragColor = vec4(mix(vec3(0.5), shade * 0.5, amount), 1.0);
