@@ -82,12 +82,18 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
   const ragged = (c: number): number => { const v = Math.sin(c * 91.7 + 13.1) * 43758.5453; return (v - Math.floor(v)) * 1.6 + (Math.abs(Math.abs(c / (COLS - 1) * 2 - 1) * half - shape.wheels) < 0.4 ? 1.2 : 0); };
   /** 0 at either end of the road to 1 by `ENDS` m in, so it comes in out of the ground's own paint where it leaves the yard. */
   const fadeAt = (s: number, c: number): number => { const t = Math.max(0, Math.min(1, (s - first - ragged(c)) / ENDS, (last - s - ragged(c + 17)) / ENDS)); return t * t * (3 - 2 * t); }; // clamped before the curve: below 0 it climbs again, and lit the strip over the concrete in false colours
+  /** The last of the strip's steps at or before `s` along (the first if none is). */
+  const stepAt = (s: number): number => {
+    let [lo, hi] = [0, pts.length - 1];
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].s > s) hi = mid; else lo = mid; }
+    return lo;
+  };
   /** The strip's fade at `s` along and `across`, as its points carry it between them, so a mark laid over it fades exactly as it does. */
   const fadeUnder = (s: number, across: number): number => {
     const cf = Math.max(0, Math.min(COLS - 1, (across / shape.across + 0.5) * (COLS - 1)));
     const c0 = Math.min(COLS - 2, Math.floor(cf));
-    let [lo, hi] = [0, pts.length - 1];
-    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (pts[mid].s > s) hi = mid; else lo = mid; }
+    const lo = stepAt(s);
+    const hi = Math.min(pts.length - 1, lo + 1);
     const u = Math.max(0, Math.min(1, (s - pts[lo].s) / Math.max(1e-6, pts[hi].s - pts[lo].s)));
     const row = (p: TrackPoint): number => fadeAt(p.s, c0) + (fadeAt(p.s, c0 + 1) - fadeAt(p.s, c0)) * (cf - c0);
     return row(pts[lo]) + (row(pts[hi]) - row(pts[lo])) * u;
@@ -118,24 +124,22 @@ export function detailStrips(road: PaintedRoad, heights: BuildContext['heights']
         }
       }
     }
-    /** How far across the road (x, z) lies from its middle, by the sample nearest `s` along it. */
-    const alongAcross = (x: number, z: number, s: number): number => {
-      const p = pts.reduce((b, q) => (Math.abs(q.s - s) < Math.abs(b.s - s) ? q : b), pts[start]);
-      return -(x - p.x) * p.tz + (z - p.z) * p.tx;
-    };
     const from = pts[start].s;
     const to = end === pts.length - 1 ? Infinity : pts[end].s;
     for (const m of marks) {
       if ((start > 0 && m.s < from) || m.s >= to) continue;
       // Each point takes the strip's own fade and its place across (so its side fades as the strip's does), not one for the whole mark: where
       // the two differed, the mark's correction overshot the strip's grain and a crack came out pale through a repair (round 11).
+      // How far across the road a point lies from its middle, by the step nearest the mark along it.
+      const k = stepAt(m.s);
+      const near = k + 1 < pts.length && pts[k + 1].s - m.s < m.s - pts[k].s ? pts[k + 1] : pts[k];
       const points: number[] = [];
       for (let k = 0; k + 5 < m.tris.length; k += 6) for (const tri of cutUp(m.tris.slice(k, k + 6))) points.push(...tri);
       const at: Array<{ x: number, z: number, s: number, u: number, fade: number }> = [];
       for (let v = 0; v + 1 < points.length; v += 2) {
         const [x, z] = [points[v], points[v + 1]];
         const s = alongOf(road, x, z);
-        const across = alongAcross(x, z, m.s);
+        const across = -(x - near.x) * near.tz + (z - near.z) * near.tx;
         at.push({ x, z, s, u: 0.5 + across / shape.across, fade: fadeUnder(s, across) });
       }
       if (!at.some((p) => p.fade > 0)) continue;
