@@ -7,6 +7,8 @@ const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first 
 const THIN_HALF = 0.12; // m either side of its line a box is solid where no block can stand between two gateways (#1476), as the cattle grid's wing is
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
 const POST_HUG = 0.04; // m a block's leaves stand into a gate's gap on the line running on from its end, to the post's face 0.05 in, so no slot shows (#1476)
+const SPRIG_WIDTH = 0.6; // m wide, the sprig against that post: a big block's visible leaves stop 0.1 to 0.2 m inside its reach, a sprig's a fifth of that
+const SPRIG_SPIN = (3 * Math.PI) / 4; // its turn, the hedge model's widest leaves toward the post (0.61 of its width, 0.50 square on)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
 const SHORE_STEP = 0.1; // m between the points a hedge's solid part is tried against the water, so it stops within that of the edge (#1216)
 const COARSE_STEP = 0.5; // m between the first tries, refined to SHORE_STEP only beside water
@@ -85,6 +87,7 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
   const clearOf = (g: HedgeLine['gaps'][number], width: number): number => g.half + Math.max(blockReach * width, g.gate ? 0.9 : 0);
   // The gap edges with box beyond them inside the laid stretch, each to get a block right at it (#1123): `${i}-` before gap i, `${i}+` after it.
   const open = new Set(h.gaps.flatMap((g, i) => [...(g.at - g.half > -1 ? [`${i}-`] : []), ...(g.at + g.half < h.length + 1 ? [`${i}+`] : [])]));
+  const hugged = new Set<HedgeLine['gaps'][number]>(); // the gates on its ends that have their sprig
   for (let s = -1; s <= h.length + 1; s += h.coarse ? 2.2 + random() * 0.6 : 1.1 + random() * 0.5) {
     const across = (random() - 0.5) * HEDGE_WOBBLE;
     const width = blockWidth(T, random(), blockReach, across, h.coarse ? 1.5 : 1);
@@ -108,6 +111,14 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
     const bs = e ? e.at + (e.at < 0 ? 1 : -1) * (e.half + blockReach * width - POST_HUG) : s;
     const { x, z } = pointAt(bs, across);
     const block = { s: bs, across, x, z, y: heightAt(x, z) - 0.2, width, spin: random() * Math.PI * 2, tall: 0.8 + random() * 0.45 };
+    if (e && !hugged.has(e)) {
+      // And a sprig on the line against the post, filling the slot the big block's leaves leave in front of it. Its turn and height are set, not
+      // drawn, so no draw moves.
+      hugged.add(e);
+      const ss = e.at + (e.at < 0 ? 1 : -1) * (e.half + blockReach * SPRIG_WIDTH - POST_HUG);
+      const p = pointAt(ss);
+      blocks.push({ s: ss, across: 0, x: p.x, z: p.z, y: heightAt(p.x, p.z) - 0.2, width: SPRIG_WIDTH, spin: SPRIG_SPIN, tall: 0.9 });
+    }
     if (!wetDisc(x, z, blockReach * width, s)) blocks.push(block);
     // The hedges had a bush in about a third of their blocks until #1124 dropped them: capped to stay inside the solid part (#829), every one was
     // hidden in the blocks. Its draws are still taken and thrown away, as the builder's stream runs on through every hedge and a draw dropped here
