@@ -83,7 +83,9 @@ export function buildDipRag(): THREE.Mesh {
   const corner = ragMesh((u, s, out) => {
     const k = (u + 0.5 - u0) / (1 - u0) - 0.5; // across it, -0.5 to 0.5
     const t = (s - s0) / (1 - s0); // 0 under the mound to 1 at its tip
-    out.set(0.02 + t * 0.05, 0.012 - t * t * 0.055 + 0.005 * Math.sin(k * 11), 0.022 + k * 0.06 * (1 - 0.45 * t) + 0.004 * Math.sin(t * 7));
+    // Its root and its cut inner edge are tucked under the mound, so only the loose fold and the frayed hem show.
+    const reach = t * 0.055 * (0.55 + 0.45 * (k + 0.5));
+    out.set(0.008 + reach, 0.012 - t * t * 0.055 + 0.005 * Math.sin(k * 11), 0.015 + k * 0.045 * (1 - 0.3 * t) + 0.004 * Math.sin(t * 7));
   }, { across: 10, along: 10, pattern: 'check', part: [u0, 1, s0, 1] });
   rag.add(corner);
   return rag;

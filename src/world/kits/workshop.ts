@@ -1189,8 +1189,8 @@ function ragMaterial(colour: string | null = null, pattern: RagPattern = 'plain'
       for (let i = 0; i < 14; i++) {
         const y = h * (0.38 + random() * 0.24);
         const x = w * (0.3 + random() * 0.2);
-        ctx.fillStyle = `rgba(28,20,12,${0.1 + random() * 0.14})`;
-        ctx.fillRect(x, y, w * (0.15 + random() * 0.25), 2 + random() * 4);
+        ctx.fillStyle = `rgba(28,20,12,${0.2 + random() * 0.18})`;
+        ctx.fillRect(x, y, w * (0.15 + random() * 0.25), 3 + random() * 5);
       }
     }
     ctx.restore();
