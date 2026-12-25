@@ -1,7 +1,8 @@
 // The neighbour's land across the lane drawn (world/neighbourLand.ts has its shape): her hedges, in the scene like the farm's own, as leafy blocks within
 // `hedgeFullDistance` and plain far strips beyond (hedgeFar.ts, swapped by distance like props.ts's) with a collider a stretch, her north field gate in
-// the lane's hedge, and her dairy cows in the two north fields (cattleModel.ts). Far-ground detail: the grass and the dark hedge lines are in the
-// ground (patchwork.ts). The gate and the herd are the set piece named in farDetail.ts, drawn out to `setPieceDistance` from its nearest edge.
+// the lane's hedge, and her dairy cows in the two north fields (cattleModel.ts), with the trees in her hedges (hedgeTrees.ts) and the field gates,
+// troughs and ring feeders (landDressing.ts, #1490). The grass, the dark hedge lines and the poached mud are in the
+// ground (patchwork.ts, poachedGround.ts). The gate and the herd are the set piece named in farDetail.ts, drawn out to `setPieceDistance` from its nearest edge.
 
 import * as THREE from 'three';
 import { neighbourLandShape, layLandStretch } from './neighbourLand.ts';
@@ -13,6 +14,11 @@ import { gateLeaf, gatePost } from './kits/gates.ts';
 import { timberTexture } from './kits/timber.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
 import { Gate } from './gates.ts';
+import { buildLandDressing } from './landDressing.ts';
+import { standHedgeTrees } from './hedgeTrees.ts';
+import { landTreeSpots } from './treeSpots.ts';
+import { placementContext } from './farmPlacement.ts';
+import { streamFor } from './propStreams.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
 import type { FarPiece } from './hedgeFar.ts';
 import type { GateParams } from './gates.ts';
@@ -80,7 +86,7 @@ function buildNorthFieldGate(
   });
 }
 
-/** Builds her land: the far hedge strips and their colliders, the north field gate and the herd. `c` is the props context (props.ts). Null on a farm without her land. */
+/** Builds her land: the far hedge strips and their colliders, the north field gate, the herd, the trees in her hedges, and her fields' gates, troughs and feeders. `c` is the props context (props.ts). Null on a farm without her land. */
 export function buildNeighbourLand(
   c: BuildContext & { gateParams?: GateParams },
 ): { group: THREE.Group, gate: Gate, land: HerLand, hedgeSwap: HedgeSwap } | null {
@@ -134,5 +140,8 @@ export function buildNeighbourLand(
   group.add(buildHerd(land.cows, groundAt, 'neighbourHerd'));
   enableShadows(group); // the gate and the herd only: the hedges are in the scene, not here, and cast none
   scene.add(group);
+  // In streams of their own, so nothing dealt above moves; the list of placed things reads the same (farmPlacement.ts).
+  standHedgeTrees(c, landTreeSpots(layout, streamFor('neighbourTrees'), placementContext(layout, { fields: c.fields, heights })), 'neighbourTrees');
+  buildLandDressing(c);
   return { group, gate, land, hedgeSwap };
 }

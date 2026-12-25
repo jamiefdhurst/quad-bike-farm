@@ -229,6 +229,13 @@ export async function buildWorldModels() {
   // The neighbour's land across the lane (#569) and her cows, on the new farm's ground.
   const { buildNeighbourLand } = await import('../../src/world/neighbourLandProps.ts');
   add('setPiece', 'neighbourLand', buildNeighbourLand, (b) => (b(c2), found('neighbourLand')));
+  // Her fields' gates, troughs and feeders (#1490), whole and a piece at a time.
+  const { buildLandDressing } = await import('../../src/world/landDressing.ts');
+  add('world', 'landDressing', buildLandDressing, (b) => {
+    const { gates, stock } = b({ ...c2, scene: new THREE.Group() });
+    return new THREE.Group().add(gates, ...stock);
+  });
+  shared('landGateShut', 'landGateOpen', 'neighbourStock');
   // Back Lane's gates and hedges (#686), on the new farm's ground: its furniture is a group to each stretch of road (#1018), all of them checked as one.
   const { buildBackLaneProps } = await import('../../src/world/backLaneProps.ts');
   add('setPiece', 'backLane', buildBackLaneProps, (b) => {

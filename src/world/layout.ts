@@ -320,11 +320,13 @@ export const NEIGHBOUR_PLAN = {
 
 /**
  * The neighbour's land (#569), plan metres: her fields east of the lane as the plan's map has them, a block from the lane's hedge (x 912) to x 1290
- * and from z -18 to 560 (#687 cut it back from the map's -60 and 1290), cut by hedges at z 150, x 1110, x 1230 (below z 150) and z 420. Drawn at far-ground detail: each field's own grass tone in
- * the ground and the outer ring, her hedges as plain strips (hedgeFar.ts) with a collider each, no leaves, and her 22 dairy cows on the plan's map
- * as scenery in the two north fields. `lines` run along x (`x`: a hedge at that x from `from` to `to` in z) or along z (`z`), with `gaps` open
- * where a gate or a way through will be (the lane's hedge has her track's and her north field gate's). The north field gate is in the lane's hedge
- * at plan z 130 (the map ends the herd's walk, `M912 286 V130 H930`, there: #714 walks them). The village's field (z 560 on) is #688's.
+ * and from z -18 to 560 (#687 cut it back from the map's -60 and 1290), cut by hedges at z 150, x 1110, x 1230 (below z 150) and z 420. Each field's own grass tone is in
+ * the ground and the outer ring, her hedges are the farm's own, leafy near and plain strips far, with a collider each and oaks and ashes along them
+ * (hedgeTrees.ts), and her 22 dairy cows are on the plan's map
+ * as scenery in the two north fields. `lines` run along x (`x`: a hedge at that x from `from` to `to` in z) or along z (`z`), with `gaps` where a
+ * gate hangs or her track goes through (the lane's hedge has her track's, her north field gate's and the lane's own gateway's; every other gap has a
+ * field gate, #1490, tied open where `open` names its middle). `stock` is each field's water trough, turned `turn` degrees from lying along x, and its
+ * ring feeder, by a gateway (landDressing.ts). The north field gate is in the lane's hedge at plan z 130 (the map ends the herd's walk, `M912 286 V130 H930`, there: #714 walks them). The village's field (z 560 on) is #688's.
  */
 export const NEIGHBOUR_LAND_PLAN = {
   fields: [
@@ -349,6 +351,15 @@ export const NEIGHBOUR_LAND_PLAN = {
     { z: 560, from: 912, to: 1282, gaps: [] },
   ],
   northGate: { at: [912, 130], width: 5 },
+  open: [[1110, 100.5], [1002.5, 420]], // the herd's two north fields run together, and the south field is open to the yard's
+  stock: [
+    { field: 'northWest', trough: { at: [918.5, 118], turn: 90 }, feeder: [935, 110] }, // clear of the herd's way in at z 130 (#714)
+    { field: 'northEast', trough: { at: [1114.5, 91], turn: 90 }, feeder: [1131, 84] },
+    { field: 'yardField', trough: { at: [918.5, 214.5], turn: 90 }, feeder: [934, 197] },
+    { field: 'middle', trough: { at: [1181, 154.5], turn: 0 }, feeder: [1187, 168] },
+    { field: 'east', trough: { at: [1234.5, 311], turn: 90 }, feeder: [1248, 320] },
+    { field: 'south', trough: { at: [1010.5, 424.5], turn: 0 }, feeder: [1018, 439] },
+  ],
   hedge: { width: 1.6, height: 2.2 },
   // The map's own 22 dairy cows, from its drawing code.
   cows: [
@@ -1100,6 +1111,10 @@ function placeNeighbourLand(L: typeof NEIGHBOUR_LAND_PLAN = NEIGHBOUR_LAND_PLAN)
       ? { axis: 'x', at: px(l.x), from: pz(l.from), to: pz(l.to), gaps: l.gaps.map(([a, b]) => [pz(a), pz(b)]) }
       : { axis: 'z', at: pz(l.z), from: px(l.from), to: px(l.to), gaps: l.gaps.map(([a, b]) => [px(a), px(b)]) })),
     gate: { x: px(L.northGate.at[0]), z: pz(L.northGate.at[1]), width: L.northGate.width },
+    open: L.open.map(([x, z]) => ({ x: px(x), z: pz(z) })),
+    stock: L.stock.map((k) => ({
+      field: k.field, trough: { x: px(k.trough.at[0]), z: pz(k.trough.at[1]), yaw: (k.trough.turn * Math.PI) / 180 }, feeder: { x: px(k.feeder[0]), z: pz(k.feeder[1]) },
+    })),
     hedge: { ...L.hedge },
     cows: L.cows.map(([x, z], i) => ({ x: px(x), z: pz(z), yaw: (i * golden) % (2 * Math.PI) })),
   };

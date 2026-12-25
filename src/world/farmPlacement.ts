@@ -16,7 +16,7 @@ import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
 import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
 import { aRoadGaps, junctionSites, junctionFittings, bendBins, layByOf } from './aRoadFittings.ts';
-import { neighbourLandShape, type NeighbourLand } from './neighbourLand.ts';
+import { neighbourLandShape, landThings, type NeighbourLand } from './neighbourLand.ts';
 import { neighbourFarmShape } from './neighbourFarm.ts';
 import { yardFootprints } from './neighbourYard.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
@@ -27,7 +27,7 @@ import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageDat
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
 import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
-import { hedgeOakSpots, distantTreeSpots, OAK_TRUNK } from './treeSpots.ts';
+import { hedgeOakSpots, distantTreeSpots, landTreeSpots, HEDGE_TREES, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
 import { riversidePlaces, fenceStretches, riverGatewayPlan, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
@@ -302,6 +302,7 @@ export function farmPlacements(
   if (land) {
     for (const s of land.stretches) add(box('hedge', "the neighbour's hedge", s.x, s.z, s.hx, s.hz, 0, true));
     if (land.gate) add(box('gate', "the neighbour's field gate", land.gate.x, land.gate.z, 0.1, land.gate.width / 2, 0, true, { gate: true }));
+    add(...landThings(layout).map(fromKit)); // the field gates in her other gaps, her troughs and her ring feeders (landDressing.ts, #1490)
   }
   // The rails along Home Ground and the pit's post and wire (farmsteadProps.ts `buildHomeRails`, quarryProps.ts `buildPitBoundary`).
   add(...boundaryLines(layout, 'rail', 0.07), ...boundaryLines(layout, 'fence', 0.07));
@@ -470,6 +471,10 @@ export function farmPlacements(
   for (const p of R.powerLine.poles) add(disc('pole', 'a pole of the 11 kV line', p[0], p[1], 0.15, false, { reserved: 'pole' }));
   // The trees: the farm's hedgerow oaks (props.ts `buildTrees`, #1217), solid trunks, and the clumps on the far hedgerows (`buildDistantTrees`), which have none.
   for (const t of hedgeOakSpots(layout, fields, streamFor('buildTrees'), placementContext(layout, { fields, roads }))) add(disc('tree', 'a hedgerow oak', t.x, t.z, OAK_TRUNK * t.s, true));
+  for (const t of landTreeSpots(layout, streamFor('neighbourTrees'), placementContext(layout, { fields, roads }))) {
+    const sort = HEDGE_TREES[t.sort];
+    add(disc('tree', "a tree in the neighbour's hedge", t.x, t.z, sort.trunk * sort.wide * t.s, true)); // (hedgeTrees.ts, #1490)
+  }
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));
   // The hill's wood and gorse, the flask rock's seat, the hut's steps, and the oaks and thorns of the meadows (hillPlaces.ts, #1229), from the hill's stream.

@@ -3,6 +3,7 @@
 
 import { patchAt } from './patchwork.ts';
 import { nearNeighbourYard } from './neighbourFarm.ts';
+import { landFieldAt, landGateways, type LandGatewayLayout, type NeighbourLand } from './neighbourLand.ts';
 import { inVillage, nearApproach } from './village.ts';
 import { inLaneFittings } from './aRoadFittings.ts';
 import { pointInPolygon } from './polygons.ts';
@@ -35,7 +36,7 @@ export const OAK_LEAN: ReadonlyArray<readonly [number, number]> = [[0.03, 0.16],
 export type OakLayout = PlacementLayout & { trackPoints?: number[][] | null, hill?: { hedgeOaks?: number[][] | null } | null };
 
 /** What the far clumps read of the layout: how far the land runs, the ground's edge, and what they keep out of. */
-export type ClumpLayout = Parameters<typeof nearNeighbourYard>[0] & Parameters<typeof inVillage>[0] & Parameters<typeof inLaneFittings>[0] & { outerSize: number, ground: { maxZ: number } };
+export type ClumpLayout = Parameters<typeof nearNeighbourYard>[0] & Parameters<typeof inVillage>[0] & Parameters<typeof inLaneFittings>[0] & { outerSize: number, ground: { maxZ: number }, neighbourLand?: Pick<NeighbourLand, 'fields'> | null };
 
 /**
  * The oaks `buildTrees` stands (props.ts) along the new farm's hedges (`fields.hedges`), each with a trunk collider, as `laneTrees` stands Back Lane's:
@@ -81,6 +82,84 @@ export function hedgeOakSpots(layout: OakLayout, fields: Fields, random: () => n
 }
 
 /**
+ * The hedgerow trees near enough to be looked at, by species and shape (#1490): one set for the farm, stood by hedgeTrees.ts. The two oaks are the farm's
+ * own models and the two ashes the nature kit's, each drawn out in proportion (`wide` across, `tall` up), so eight sorts of tree cost four models'
+ * draws. `share` is how often each is dealt, `scale` its size (an oak model is 7 m high, an ash 15 m) and `trunk` its trunk's radius at a scale of 1.
+ */
+export const HEDGE_TREES: ReadonlyArray<{ name: string, model: 'oakA' | 'oakB' | 'ashA' | 'ashB', wide: number, tall: number, scale: readonly [number, number], trunk: number, share: number }> = [
+  { name: 'a spreading oak', model: 'oakA', wide: 1.18, tall: 0.9, scale: [1.5, 1.9], trunk: OAK_TRUNK, share: 3 },
+  { name: 'an upright oak', model: 'oakA', wide: 0.92, tall: 1.12, scale: [1.4, 1.75], trunk: OAK_TRUNK, share: 2 },
+  { name: 'a round-headed oak', model: 'oakB', wide: 1.1, tall: 0.95, scale: [1.5, 1.85], trunk: OAK_TRUNK, share: 3 },
+  { name: 'a young oak', model: 'oakB', wide: 0.95, tall: 1, scale: [1, 1.25], trunk: OAK_TRUNK, share: 2 },
+  { name: 'a tall ash', model: 'ashA', wide: 0.95, tall: 1.08, scale: [0.85, 1], trunk: 0.34, share: 2 },
+  { name: 'an open-crowned ash', model: 'ashA', wide: 1.15, tall: 0.9, scale: [0.8, 0.95], trunk: 0.34, share: 2 },
+  { name: 'a broad ash', model: 'ashB', wide: 1.2, tall: 0.92, scale: [0.75, 0.95], trunk: 0.34, share: 2 },
+  { name: 'a young ash', model: 'ashB', wide: 0.95, tall: 1, scale: [0.55, 0.7], trunk: 0.34, share: 2 },
+];
+
+/** A hedgerow tree of the set: where its trunk stands, which sort (an index into `HEDGE_TREES`), its size and its turn. */
+export interface HedgeTreeSpot { x: number, z: number, sort: number, s: number, yaw: number }
+
+/** A sort of tree from the set, dealt by its share. */
+function dealSort(r: number): number {
+  let left = r * HEDGE_TREES.reduce((n, t) => n + t.share, 0);
+  return Math.max(0, HEDGE_TREES.findIndex((t) => (left -= t.share) < 0));
+}
+
+/** The neighbour's hedgerow trees (#1490): how far apart along her hedges, and what they keep clear of. */
+export const LAND_TREES = {
+  first: [10, 30], // m along a hedge to its first tree
+  gap: [26, 52], // m between trees along a hedge
+  gatewayClear: 6, // m beyond a gap's edge kept clear, so a crown doesn't hang over the gate
+  endClear: 6, // m kept from each end of a hedge
+  gardenClear: 6, // m from the lane's cottages' and houses' gardens
+};
+
+/** What her hedges' trees read of the layout besides what the placement rules do. */
+export type LandTreeLayout = PlacementLayout & Parameters<typeof nearApproach>[0] & Parameters<typeof inLaneFittings>[0] & LandGatewayLayout;
+
+/**
+ * The trees that stand in the neighbour's hedges (#1490), each trunk on its hedge's line: her hedges had none, only the far clumps in her fields. Dealt
+ * along every line but the one beside the A-road, whose own hedge trees stand there; every draw is taken whatever is kept, as `hedgeOakSpots` does.
+ */
+export function landTreeSpots(layout: LandTreeLayout, random: () => number, ctx: PlacementContext = placementContext(layout)): HedgeTreeSpot[] {
+  const land = layout.neighbourLand;
+  if (!land) return [];
+  const P = LAND_TREES;
+  const between = ([a, b]: readonly number[]): number => a + random() * (b - a);
+  const gateways = landGateways(layout);
+  const aRoadSide = Math.max(...land.lines.filter((l) => l.axis === 'x').map((l) => l.at));
+  const out: HedgeTreeSpot[] = [];
+  for (const line of land.lines) {
+    for (let at = line.from + between(P.first); at < line.to - P.endClear; at += between(P.gap)) {
+      const sort = dealSort(random());
+      const tree = HEDGE_TREES[sort];
+      const s = between(tree.scale);
+      const yaw = random() * Math.PI * 2;
+      const [x, z] = line.axis === 'x' ? [line.at, at] : [at, line.at];
+      if (line.axis === 'x' && line.at === aRoadSide) continue;
+      if (at < line.from + P.endClear || gateways.some((g) => Math.hypot(g.x - x, g.z - z) < g.width / 2 + P.gatewayClear)) continue;
+      if (nearApproach(layout, x, z, P.gardenClear) || inLaneFittings(layout, x, z, P.gardenClear)) continue;
+      const r = tree.trunk * tree.wide * s;
+      if (placementBreaks({ kind: 'tree', name: tree.name, x, z, corners: circleCorners(x, z, r), solid: true }, layout, ctx).length) continue;
+      out.push({ x, z, sort, s, yaw });
+    }
+  }
+  return out;
+}
+
+/** m from a road within which a far clump is seen for what it is, a ball on a stick (#1490): the hedges there have trees of the set above instead. */
+export const CLUMP_CLEAR = 150;
+/**
+ * Whether a far clump at (x, z) would be seen that close from a road. Only the neighbour's land has hedgerow trees to stand in the clumps' place yet:
+ * #1515 does the same for the fields along every other road by taking the first line out.
+ */
+function clumpTooNear(layout: ClumpLayout, roads: Pick<RoadNetwork, 'nearest'>, x: number, z: number): boolean {
+  if (!layout.neighbourLand || !landFieldAt(layout.neighbourLand, x, z)) return false;
+  return !!roads.nearest(x, z, CLUMP_CLEAR);
+}
+
+/**
  * The low-poly clumps `buildDistantTrees` stands along the far hedgerows (props.ts), no colliders: [{ x, z, s (trunk scale), crown: [yaw, sx, sy, sz] }].
  * `fields` and `roads` are the farm's (createFields, roadNetwork). The crowns' colours are drawn after, by the builder.
  */
@@ -88,7 +167,7 @@ export function distantTreeSpots(layout: ClumpLayout, fields: Pick<Fields, 'outs
   const out: Array<{ x: number, z: number, s: number, crown: number[] }> = [];
   const reach = layout.outerSize / 2 - 20;
   let tries = 0;
-  while (out.length < 520 && tries++ < 25000) {
+  while (out.length < 520 && tries++ < 60000) {
     const x = (random() * 2 - 1) * reach;
     const z = (random() * 2 - 1) * reach;
     // Well clear of the farm's hedges, and none on the ground through the south gate, which is kept for the hill.
@@ -101,6 +180,7 @@ export function distantTreeSpots(layout: ClumpLayout, fields: Pick<Fields, 'outs
     if (inVillage(layout, x, z, 14)) continue; // nor in the village
     if (nearApproach(layout, x, z, 14)) continue; // nor in the lane houses' gardens or the small farm's yard (#1085)
     if (roads.nearest(x, z, 14) || inLaneFittings(layout, x, z, 14)) continue; // nor on a road or its verge, nor in the lane's cottages' gardens (#687)
+    if (clumpTooNear(layout, roads, x, z)) continue; // nor in the neighbour's fields where you'd see one close from the lane (#1490)
     out.push({ x, z, s, crown });
   }
   return out;
