@@ -232,6 +232,15 @@ function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out;
 }
 
+/** A box whose +z face takes the second material and every other face the first: two draw calls, not six (the +z face is built as -z and turned). */
+function facedBox(w: number, h: number, d: number): THREE.BoxGeometry {
+  const geo = new THREE.BoxGeometry(w, h, d).rotateY(Math.PI);
+  geo.clearGroups();
+  geo.addGroup(0, 30, 0);
+  geo.addGroup(30, 6, 1);
+  return geo;
+}
+
 /** Where on the letter box things stand, in metres from the foot of its plate (#1481): the body's foot and top, the flap's hinge and the lock. */
 const LB = { foot: 0.04, top: 0.38, hinge: 0.355, flap: 0.065, lock: 0.14, post: 0.25, doorTop: 0.22, doorFoot: 0.055 };
 
@@ -298,7 +307,7 @@ export function letterBox(random: () => number, paint = '#21392b'): THREE.Group 
     return o;
   };
   const h = LB.top - LB.foot;
-  add(at(new THREE.BoxGeometry(0.3, h, 0.16), 0, LB.foot + h / 2, 0.086), [steel, steel, steel, steel, face, steel], 'letterBoxBody');
+  add(at(facedBox(0.3, h, 0.16), 0, LB.foot + h / 2, 0.086), [steel, face], 'letterBoxBody');
   add(mergeGeometries([
     at(new THREE.BoxGeometry(0.33, 0.024, 0.18), 0, LB.top + 0.01, 0.1), // the lid, overhanging the front and the sides
     at(new THREE.BoxGeometry(0.34, 0.03, 0.01), 0, LB.top + 0.003, 0.195), // its drip edge
@@ -334,7 +343,7 @@ export function nameBoard(random: () => number, { text, sub, w, h }: { text: str
   const back = new THREE.Mesh(plank(w, h, 0.03), bare);
   back.name = 'nameBoardBack';
   back.position.z = 0.012;
-  const face = new THREE.Mesh(new THREE.BoxGeometry(w - 0.08, h - 0.08, 0.016), [edge, edge, edge, edge, painted, edge]);
+  const face = new THREE.Mesh(facedBox(w - 0.08, h - 0.08, 0.016), [edge, painted]);
   face.name = 'nameBoardFace';
   face.position.z = 0.03;
   const screws = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8)

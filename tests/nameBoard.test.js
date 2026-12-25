@@ -82,7 +82,7 @@ describe('the neighbour\'s name board on her wall (#1481)', () => {
     expect(words.some((w) => w.text === 'LOW HOLLINS' && pale(w.fill))).toBe(true); // what her yard's board has always said
     expect(words.every((w) => w.text === w.text.toUpperCase())).toBe(true);
     const face = board.getObjectByName('nameBoardFace');
-    const painted = face.material[4]; // +z, to the lane
+    const painted = face.material[face.geometry.groups.find((g) => g.start === 30).materialIndex]; // the +z face, to the lane
     expect(painted.map).toBeTruthy();
     expect(face.material.filter((m) => m === painted)).toHaveLength(1);
     const back = board.getObjectByName('nameBoardBack');
