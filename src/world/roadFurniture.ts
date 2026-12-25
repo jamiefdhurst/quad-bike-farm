@@ -174,8 +174,8 @@ export function buildPostbox(random: Random): THREE.Group {
 /**
  * A farm's bin stand at its drive end (#1474), where the bin lorry picks up: a low deck of weathered boards nailed across three railway sleepers bedded
  * in the ground, a slatted back on two posts with moss along its foot, and on the deck the Street furniture kit's green wheelie bin with a brick on its
- * lid, a black one with a blue lid and a blue recycling box with a net, and long verge grass round its back and its south end, where the lane's tarmac
- * isn't. Its timber, its bins and its grass are a draw call each. It takes from `random` only the deck's grain, as it always has, and everything else
+ * lid, a black one with a blue lid and a blue recycling box with a net, and long verge grass round its back and its south end, worn
+ * ground in front, where the bins are wheeled out. Its timber, its bins and its grass are a draw call each. It takes from `random` only the deck's grain, as it always has, and everything else
  * from its own stream, so what the lane deals after it is unchanged. Facing +z.
  */
 export function buildBinStand(random: Random): THREE.Group {
@@ -219,8 +219,8 @@ export function buildBinStand(random: Random): THREE.Group {
   bins.name = 'bins';
   g.add(bins);
 
-  // Long verge grass round its back and its south end (-x), where the mower doesn't reach; none in front or at the north end, which stand on the
-  // lane's and the drive's tarmac.
+  // Long verge grass round its back and its south end (-x), where the mower doesn't reach; none in front, where the bins are wheeled out over
+  // worn ground (laneFittingsProps.ts), or at the north end, which is 6 cm from the drive's bellmouth (#1474).
   const spots = [[-1.0, -0.15], [-1.02, -0.4], [-0.95, -0.64], [-0.68, -0.62], [-0.4, -0.66], [-0.15, -0.7], [0.05, -0.76], [-0.8, -0.86], [-0.45, -0.9], [0.22, -0.86], [-0.25, -1.0], [-0.62, -1.06], [-1.08, -0.82]];
   const tufts = spots.map(([x, z]) => tussockModel(own, { height: 0.42 + own() * 0.25, blades: 20, width: 0.03, straw: 12 }).scale(0.65, 1, 0.65).translate(x, -0.03, z));
   const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
