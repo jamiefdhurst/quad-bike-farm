@@ -314,11 +314,11 @@ function gullyGrate(): GratePiece[] {
   return out;
 }
 
-/** A downpipe's gully: its kerb runs into the ground, so it stands on a slope, with the bars down inside it over the dark sump, flat strips as nobody sees their undersides. */
+/** A downpipe's gully: its kerb runs into the ground, so it stands on a slope, with the bars let in at its top over the dark sump, flat strips as nobody sees their undersides. */
 function trapGrate(): GratePiece[] {
-  const out = [at('sump', new THREE.PlaneGeometry(0.26, 0.26).rotateX(-Math.PI / 2), 0, 0.015, 0)];
-  for (const s of [-1, 1]) out.push(at('kerb', worldBox(0.34, 0.2, 0.05, 1), 0, -0.05, s * 0.145), at('kerb', worldBox(0.05, 0.193, 0.24, 1), s * 0.145, -0.0535, 0));
-  for (let i = 0; i < 4; i++) out.push(at('bars', new THREE.PlaneGeometry(0.024, 0.25).rotateX(-Math.PI / 2), -0.09 + i * 0.06, 0.03, 0));
+  const out = [at('sump', new THREE.PlaneGeometry(0.26, 0.26).rotateX(-Math.PI / 2), 0, 0.041, 0)];
+  for (const s of [-1, 1]) out.push(at('kerb', worldBox(0.34, 0.2, 0.05, 1), 0, -0.05, s * 0.145), at('kerb', worldBox(0.05, 0.2, 0.24, 1), s * 0.145, -0.05, 0));
+  for (let i = 0; i < 4; i++) out.push(at('bars', new THREE.PlaneGeometry(0.024, 0.238).rotateX(-Math.PI / 2), -0.09 + i * 0.06, 0.048, 0));
   return out;
 }
 

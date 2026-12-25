@@ -147,7 +147,7 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
     expect(through).toEqual([]);
   }, 60000);
 
-  it('hang from fascias their soffits run into, with no line of daylight between them', () => {
+  it('hang from fascias their soffits run into, and into the barge boards, with no line of daylight between them', () => {
     const open = [];
     for (const b of buildings) {
       const at = (test) => boards(b, test).map((m) => boxOf(m, b));
@@ -156,6 +156,9 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
       for (const s of soffits) {
         const fascia = at(isFascia).find((o) => Math.sign(o.min.z) === Math.sign(s.min.z + s.max.z));
         const into = s.max.z > 0 ? s.max.z - fascia.min.z : fascia.max.z - s.min.z;
+        const barges = b.all.filter((m) => m.geometry.parameters?.width === 0.035 && m.geometry.parameters.height === 0.2).map((m) => boxOf(m, b));
+        const ends = Math.min(...[-1, 1].map((e) => Math.max(...barges.filter((o) => Math.sign(o.min.x) === e).map((o) => (e > 0 ? s.max.x - o.min.x : o.max.x - s.min.x)))));
+        if (ends < 0.001) open.push(`${b.id}: ${(ends * 1000).toFixed(1)} mm from a barge board`);
         if (into < 0.005) open.push(`${b.id}: ${(into * 1000).toFixed(1)} mm`);
       }
     }
@@ -241,12 +244,15 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
         const gully = at('gully').reduce((box, o) => box.union(o.box), new THREE.Box3());
         if (mouth.x < gully.min.x || mouth.x > gully.max.x || mouth.z < gully.min.z + 0.05 || mouth.z > gully.max.z - 0.05) wrong.push(`${name}: the shoe at ${x.toFixed(1)} isn't over its gully`);
         if (mouth.y - gully.max.y < 0.01 || mouth.y - gully.max.y > 0.08) wrong.push(`${name}: the shoe at ${x.toFixed(1)} is ${(mouth.y - gully.max.y).toFixed(2)} m over its gully`);
+        // The sump lies over the ground inside its kerb, or the paving shows through the bars.
+        const sump = b.rain.gully.filter((m) => m.geometry.type === 'PlaneGeometry' && m.geometry.parameters.width > 0.2).map((m) => boxOf(m, b)).find((o) => Math.abs((o.min.x + o.max.x) / 2 - x) < 0.01 && Math.sign(o.min.z) === out && Math.abs(o.min.z - wall.z) < 0.4);
         // What lies beside the gully: the highest thing drawn a centimetre off its outer edge, or the bare ground.
         const beside = V((gully.min.x + gully.max.x) / 2, gully.max.y + 0.3, out > 0 ? gully.max.z + 0.01 : gully.min.z - 0.01).applyMatrix4(b.group.matrixWorld);
         const ray = new THREE.Raycaster(beside, V(0, -1), 0, 2);
         ray.camera = new THREE.PerspectiveCamera();
         const ground = ray.intersectObject(scene, true)[0]?.point.y ?? heights.heightAt(beside.x, beside.z);
         const over = gully.max.y + b.group.position.y - ground;
+        if (sump.max.y + b.group.position.y - ground < 0.0005) wrong.push(`${name}: what is beside the gully at ${x.toFixed(1)} is over its sump`);
         if (over < 0.01 || over > 0.08) wrong.push(`${name}: the gully at ${x.toFixed(1)} stands ${(over * 100).toFixed(1)} cm over what is beside it`);
       }
     }
