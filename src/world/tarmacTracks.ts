@@ -37,6 +37,15 @@ const STRAW_SHADE: [number, number, number] = [1.3, 1.22, 1.02];
  */
 export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
   const marks: DetailMark[] = [];
+  // Each mark divides the strip's grain out of what is under it, so one laid over another divides it out twice and the cracks come out pale: a
+  // pothole or a stalk of straw that reaches a laid repair is left to the repair's fill, which has taken most of the grain out already.
+  const laid = (plan.patches ?? []).filter((q) => !q.over).map((q) => ({ x: q.x, z: q.z, r: Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z))) }));
+  const onRepair = (x: number, z: number, r: number): boolean => laid.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + r);
+  /** Whether (x, z) lies inside a laid repair's outline. */
+  const inRepair = (x: number, z: number): boolean => (plan.patches ?? []).some((q) => !q.over && q.outline.reduce((inside, p, i) => {
+    const o = q.outline[(i + 1) % q.outline.length];
+    return (p.z > z) !== (o.z > z) && x < p.x + ((z - p.z) * (o.x - p.x)) / (o.z - p.z) ? !inside : inside;
+  }, false));
   for (const q of plan.patches ?? []) {
     if (q.over) continue;
     const ring = q.outline;
@@ -79,10 +88,10 @@ export function tarmacMarks(road: PaintedRoad, plan: RoadPlan): DetailMark[] {
         tris.push(x - ox, z - oz, ex - ox, ez - oz, x + ox, z + oz, ex - ox, ez - oz, ex + ox, ez + oz, x + ox, z + oz);
         [x, z] = [ex, ez];
       }
-      marks.push({ tris, shade: STRAW_SHADE, s: alongOf(road, t.x, t.z) });
+      if (!inRepair(t.x, t.z) && !(plan.potholes ?? []).some((h) => Math.hypot(t.x - h.x, t.z - h.z) < h.r + 0.35)) marks.push({ tris, shade: STRAW_SHADE, s: alongOf(road, t.x, t.z) });
     }
   }
-  for (const h of plan.potholes ?? []) marks.push({ tris: potholeTris(h), shade: [1, 1, 1], texture: 0, s: alongOf(road, h.x, h.z) });
+  for (const h of plan.potholes ?? []) if (!onRepair(h.x, h.z, h.r + 0.1)) marks.push({ tris: potholeTris(h), shade: [1, 1, 1], texture: 0, s: alongOf(road, h.x, h.z) });
   return marks;
 }
 

@@ -74,14 +74,11 @@ describe('the drive\'s potholes and washes, where DRIVE_PLAN puts them (#1471)',
 
   it('lays the gateways\' straw sharp over the tarmac, round each wash the plan has', () => {
     const straw = tarmacMarks(drive, plan).filter((m) => m.shade[0] > 1);
-    expect(straw.length).toBe(DRIVE_PLAN.washes.length * 40);
-    for (const [i, w] of DRIVE_PLAN.washes.entries()) {
-      const [x, z] = fromPlan(w);
-      for (const m of straw.slice(i * 40, i * 40 + 40)) {
-        expect(Math.abs(m.tris[0] - x)).toBeLessThan(3.6);
-        expect(Math.abs(m.tris[1] - z)).toBeLessThan(3.6);
-      }
-    }
+    // All 40 of each wash's stalks but the few that fall on a laid repair or a pothole, left to what is under them (a mark over a mark).
+    expect(straw.length).toBeLessThanOrEqual(DRIVE_PLAN.washes.length * 40);
+    expect(straw.length).toBeGreaterThan(DRIVE_PLAN.washes.length * 40 - 12);
+    const washes = DRIVE_PLAN.washes.map((w) => fromPlan(w));
+    for (const m of straw) expect(washes.some(([x, z]) => Math.abs(m.tris[0] - x) < 3.6 && Math.abs(m.tris[1] - z) < 3.6)).toBe(true);
   });
 });
 
@@ -112,7 +109,13 @@ describe('the tarmac laid over the drive and her track (#1471)', () => {
     expect(covers(drive)).toBe(true);
     expect(covers(her)).toBe(true);
     const holes = tarmacMarks(drive, plan).filter((m) => m.texture === 0);
-    expect(holes.map((m) => [m.tris[0], m.tris[1]])).toEqual(DRIVE_PLAN.potholes.map(([x, z]) => fromPlan([x, z])));
+    // One that reaches a laid repair is left to the repair's fill: a mark over a mark divides the grain out twice and shows it pale.
+    const laid = plan.patches.filter((q) => !q.over).map((q) => ({ ...q, r: Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z))) }));
+    const onRepair = (h) => laid.some((q) => Math.hypot(h.x - q.x, h.z - q.z) < q.r + h.r + 0.1);
+    const free = plan.potholes.filter((h) => !onRepair(h));
+    expect(free.length).toBeGreaterThan(0);
+    expect(free.length).toBeLessThan(plan.potholes.length);
+    expect(holes.map((m) => [m.tris[0], m.tris[1]])).toEqual(DRIVE_PLAN.potholes.map(([x, z]) => fromPlan([x, z])).filter(([x, z]) => free.some((h) => h.x === x && h.z === z)));
     for (const m of holes) expect(m.shade).toEqual([1, 1, 1]);
   });
 });
