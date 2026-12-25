@@ -24,7 +24,7 @@ import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from
 import type { FixedBox } from './buildContext.ts';
 
 /** The materials every piece of the dairy shares: the yard's own slab, and the kit's. */
-export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label' | 'roof' | 'pane' | 'stain' | 'lamp' | 'body' | 'doorSteel' | 'iron' | 'cast' | 'valve' | 'spill' | 'fibre' | 'soffit' | 'floorIn' | 'galvIn' | 'blockIn' | 'fibreIn' | 'pitIn' | 'coursed', THREE.MeshStandardMaterial>;
+export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label' | 'roof' | 'pane' | 'stain' | 'lamp' | 'body' | 'doorSteel' | 'iron' | 'cast' | 'valve' | 'spill' | 'fibre' | 'soffit' | 'floorIn' | 'galvIn' | 'blockIn' | 'fibreIn' | 'pitMouth' | 'pitIn' | 'coursed', THREE.MeshStandardMaterial>;
 /** A building of the dairy: its middle, half sizes, wall height and ridge. */
 export interface DairyBuilding { x: number; z: number; halfX: number; halfZ: number; wallHeight: number; ridge: number }
 /** What the builders need besides: a collider maker, when there is a physics world. */
@@ -104,6 +104,59 @@ function underCover(m: THREE.MeshStandardMaterial, share: number, sun = 0): THRE
   return m;
 }
 
+/** The pit (#1482): how long, how far from its middle to each wall, how deep, and its steps down at the west end. */
+export const PIT = { length: 22, half: 1, depth: 0.95, steps: 4, going: 0.28 };
+
+// The ground can't be dug, so the pit is one flat face over its mouth that draws what the eye would see down through it: from where the line of sight
+// crosses the mouth it goes on to the first of the floor, the walls and the steps, and takes that place's texture, darker the deeper it is. The mouth's
+// uv is metres along from the west end and across from the middle, so the parlour has to stand square to the world, as it does.
+const PIT_GLSL = `{
+    vec3 way = transformNormalByInverseViewMatrix( - normalize( vViewPosition ), viewMatrix );
+    way.y = min( way.y, - 1e-4 );
+    if ( abs( way.z ) < 1e-4 ) way.z = 1e-4; // straight along it, no wall is met
+    vec2 at = vMapUv;
+    vec2 gx = dFdx( vMapUv );
+    vec2 gy = dFdy( vMapUv );
+    const float RISE = PIT_DEPTH / float( PIT_STEPS + 1 );
+    float t = - PIT_DEPTH / way.y;
+    float face = 1.0; // the floor and the treads
+    float sideT = ( ( way.z > 0.0 ? PIT_HALF : - PIT_HALF ) - at.y ) / way.z;
+    if ( sideT < t ) { t = sideT; face = 2.0; }
+    float endT = way.x > 1e-5 ? ( PIT_LENGTH - at.x ) / way.x : way.x < - 1e-5 ? - at.x / way.x : 1e5;
+    if ( endT < t ) { t = endT; face = 3.0; }
+    for ( int k = 0; k < PIT_STEPS; k ++ ) {
+      float down = RISE * float( k + 1 );
+      float tread = - down / way.y;
+      float x = at.x + way.x * tread;
+      if ( tread < t && x >= PIT_GOING * float( k ) && x <= PIT_GOING * float( k + 1 ) ) { t = tread; face = 1.0; }
+      float riser = way.x < - 1e-5 ? ( PIT_GOING * float( k + 1 ) - at.x ) / way.x : - 1.0;
+      float y = - way.y * riser;
+      if ( riser > 0.0 && riser < t && y >= down && y <= down + RISE ) { t = riser; face = 3.0; }
+    }
+    vec3 hit = vec3( at.x + way.x * t, - way.y * t, at.y + way.z * t ); // metres along, down and across
+    vec2 tile = vec2( 1.8, 1.35 );
+    vec3 seen = face < 1.5 ? textureGrad( map, hit.xz / 3.1, gx / 3.1, gy / 3.1 ).rgb
+      : textureGrad( uPitBlocks, vec2( face < 2.5 ? hit.x : hit.z, - hit.y ) / tile, gx / tile, gy / tile ).rgb * 0.8;
+    float nose = face < 1.5 && hit.y < PIT_DEPTH - 0.01 ? smoothstep( 0.0, 0.05, PIT_GOING - mod( hit.x, PIT_GOING ) ) : 1.0; // a tread's edge, worn pale
+    diffuseColor.rgb *= seen * mix( 1.25, 1.0, nose ) * mix( 1.0, 0.4, hit.y / PIT_DEPTH );
+  }`;
+
+/** The pit's mouth, under the roof's light like the rest: `blocks` is what its walls are built of. */
+function pitMouth(m: THREE.MeshStandardMaterial, blocks: THREE.Texture): THREE.MeshStandardMaterial {
+  underCover(m, UNDER_COVER.inside);
+  const cover = m.onBeforeCompile.bind(m);
+  m.onBeforeCompile = (shader, renderer) => {
+    cover(shader, renderer);
+    shader.uniforms.uPitBlocks = { value: blocks };
+    const defines = `#define PIT_LENGTH ${PIT.length.toFixed(2)}\n#define PIT_HALF ${PIT.half.toFixed(2)}\n#define PIT_DEPTH ${PIT.depth.toFixed(2)}\n#define PIT_STEPS ${PIT.steps}\n#define PIT_GOING ${PIT.going.toFixed(2)}`;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\n${defines}\nuniform sampler2D uPitBlocks;`)
+      .replace('#include <map_fragment>', PIT_GLSL);
+  };
+  m.customProgramCacheKey = () => 'pitMouth';
+  return m;
+}
+
 /** The materials every piece shares, so the yard merges them to one mesh each. `concrete` is the yard's own slab, for the slab under the tank room. */
 export function dairyMaterials(random: () => number, concrete: THREE.Material): DairyMaterials {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
@@ -158,6 +211,7 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     galvIn: underCover(std({ map: galv.map, color: 0xf0ece4, metalness: 0.4, roughness: 0.6 }), UNDER_COVER.inside),
     blockIn: underCover(std({ map: coursed, color: 0xdcdcd8, roughness: 0.95 }), UNDER_COVER.inside),
     pitIn: underCover(std({ map: trodden, color: 0x86847e, roughness: 0.95 }), UNDER_COVER.inside),
+    pitMouth: pitMouth(std({ map: trodden, color: 0xb4b0a8, roughness: 0.95 }), coursed),
     fibreIn: underCover(std({ map: fibre, color: 0xdededa, roughness: 0.95 }), UNDER_COVER.inside),
   };
 }
@@ -335,8 +389,8 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding, t: number): 
     const gy = edgeTop - ROOF_THICK - 0.2;
     P.box(len, 0.1, 0.16, m.galv, x, gy, gz, 1); // the gutter
     for (let bx = -len / 2 + 0.6; bx < len / 2 - 0.3; bx += 1.5) { // its brackets, a strap under it from the fascia and up its front
-      P.box(0.035, 0.012, 0.175, m.galv, x + bx, gy - 0.054, z + side * (over + 0.0875), 0.3);
-      P.box(0.027, 0.11, 0.012, m.galv, x + bx, gy, z + side * (over + 0.172), 0.3);
+      P.box(0.035, 0.012, 0.168, m.galv, x + bx, gy - 0.054, z + side * (over + 0.084), 0.3);
+      P.box(0.027, 0.117, 0.012, m.galv, x + bx, gy - 0.0085, z + side * (over + 0.172), 0.3);
     }
     for (const e of [-1, 1]) P.box(0.02, 0.13, 0.17, m.galv, x + e * (len / 2 + 0.01), gy + 0.01, gz, 0.3); // its stop ends
     for (const e of [-1, 1]) { // the downpipe: down from the outlet, a swan neck back to the wall, clipped down it, a shoe at the foot
@@ -368,7 +422,7 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding, t: number): 
     strip.position.set(sx, P.y0 + topAt(over / 2 - 0.02) - 0.03, z + side * (over / 2 - 0.02));
     const bw = side > 0 ? 0.087 : 0.091; // the barge board from inside the gable out to the flashing, the two sides' faces 4 mm apart at the ridge
     const bx = x + e * (halfX - 0.015 + bw / 2);
-    const board = P.box(bw, 0.2, slope - 0.004, m.fibre, bx, 0, 0, 1.2); // 2 mm short of the sheets' ends, so its end and theirs don't share a plane
+    const board = P.box(bw, 0.2, slope - 0.004, m.white, bx, 0, 0, 1.2); // 2 mm short of the sheets' ends, so its end and theirs don't share a plane
     board.rotation.x = side * pitch;
     board.position.set(bx, P.y0 + topAt(over / 2) - (ROOF_THICK - 0.005 + 0.1) / Math.cos(pitch), z + side * (over / 2));
   }
@@ -488,7 +542,10 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
     laidBox(P, m.concrete, gx - 1.45, gx + 1.45, 2.29, 2.51, southZ - 0.02, southZ + 0.18, 3.7, 3.7); // the lintel, its marks its own
     for (const ry of [0.4, 0.75, 1.1, 1.45]) P.tube(0.025, 2.5, m.galv, gx, ry, southZ + 0.16, 'x', 0.025, 8);
     for (const e of [-1, 1]) P.tube(0.03, 1.17, m.galv, gx + e * 1.22, 0.92, southZ + 0.16, 'y', 0.03, 8); // the leaf's stiles, clear of the grating
-    for (const [e, y] of [[-1, 0.52], [-1, 1.34], [1, 1.12]]) P.box(0.15, 0.06, 0.05, m.iron, gx + e * 1.26, y, southZ + 0.165, 0.3); // its two hinges and its latch, on the posts
+    for (const y of [0.52, 1.34]) P.box(0.15, 0.06, 0.05, m.iron, gx - 1.26, y, southZ + 0.165, 0.3); // its two hinges, on the post
+    P.box(0.05, 0.2, 0.03, m.galv, gx + 1.21, 1.12, southZ + 0.205, 0.3); // its latch: a plate on the leaf's stile and a bolt across to the other post
+    P.tube(0.014, 0.16, m.iron, gx + 1.25, 1.12, southZ + 0.232, 'x', 0.014, 6);
+    P.box(0.03, 0.09, 0.03, m.iron, gx + 1.18, 1.075, southZ + 0.234, 0.3); // and the bolt's handle, hanging
   }
   // The man's door: a steel door in a steel frame in its opening, pressed panels, a stainless kick plate, three hinges, a lever and a lock, over a step.
   const dx = x + doorAt;
@@ -547,7 +604,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   stain.name = 'drip stain';
 
   // The inside, under its roof's light (`underCover`), seen through the gates and under the shutter: the cows' standings on the scraped floor they walk in on, the pit sunk down the
-  // middle between them (its dark mouth 3 cm under the floor, as the ground can't be dug) with a galvanised kerb on each edge, the milk
+  // middle between them (3 cm under the floor and drawn, as the ground can't be dug) with a galvanised kerb on each edge, the milk
   // line over the rail along it with a cluster hung at every other stall, and each standing's herringbone (a breast rail on the pit side, a rump rail at the back and the stall divisions angled between them).
   const ix = halfX - t - 0.01;
   const iz = halfZ - t - 0.01;
@@ -555,14 +612,11 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   const back = Math.min(3.4, iz - 0.8); // the rump rail, out from the pit's middle, leaving a way along the wall
   for (const e of [-1, 1]) laidBox(P, m.floorIn, Math.min(x + e * ix, x + e * run), Math.max(x + e * ix, x + e * run), -0.05, 0.05, z - iz, z + iz, 3.1, 3.1); // the floor at each end
   for (const side of [-1, 1]) laidBox(P, m.floorIn, x - run, x + run, -0.05, 0.05, Math.min(z + side, z + side * iz), Math.max(z + side, z + side * iz), 3.1, 3.1); // the standings
-  // The pit, all of it between the yard's slab (1.5 cm up) and the standings: its floor, a strip of its block walls down each side and across the far end, as they show foreshortened from the standings, and the steps
-  // down into it at the shutter's end, each lower and darker than the last.
-  const [pw, pe] = [x - run, x + run];
-  laidBox(P, m.pitIn, pw + 0.9, pe - 0.2, -0.5, 0.026, z - 0.78, z + 0.78, 2, 2);
-  for (const side of [-1, 1]) laidBox(P, m.blockIn, pw, pe, -0.5, 0.032, Math.min(z + side * 0.78, z + side), Math.max(z + side * 0.78, z + side), 1.8, 1.35, z + side * 0.78);
-  laidBox(P, m.blockIn, pe - 0.2, pe, -0.5, 0.032, z - 0.78, z + 0.78, 1.8, 1.35);
-  for (let k = 0; k < 3; k++) laidBox(P, k < 2 ? m.floorIn : m.pitIn, pw + k * 0.3, pw + 0.3 + k * 0.3, -0.5, 0.045 - k * 0.006, z - 0.78, z + 0.78, 3.1, 3.1);
-  for (const e of [-1, 1]) for (const side of e < 0 ? [-1, 1] : [0]) P.box(0.07, 0.07, side ? 0.36 : 2.1, m.galvIn, x + e * (run + 0.025), 0.068, z + side * 0.87, 1); // the kerb across its ends, open at the steps
+  const mouth = P.add(new THREE.PlaneGeometry(run * 2, PIT.half * 2), m.pitMouth, x, 0.032, z, 0, -Math.PI / 2); // the pit, drawn down through its mouth (`PIT_GLSL`)
+  mouth.name = 'pit';
+  const mouthUv = mouth.geometry.getAttribute('uv');
+  for (let i = 0; i < mouthUv.count; i++) mouthUv.setXY(i, mouthUv.getX(i) * PIT.length, (0.5 - mouthUv.getY(i)) * PIT.half * 2);
+  P.box(0.07, 0.07, 2.12, m.galvIn, x + run + 0.025, 0.068, z, 1); // the kerb across its far end; the other is open to the steps
   for (const side of [-1, 1]) {
     const [k0, k1] = [z + side * 0.99, z + side * 1.06];
     laidBox(P, m.galvIn, x - run - 0.01, x + run + 0.01, 0.04, 0.11, Math.min(k0, k1), Math.max(k0, k1), 1, 1); // the kerb
@@ -580,9 +634,9 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
       const px = x - run + 0.6 + k * 1.15;
       P.between([px, 1.04, z + side * 1.25], [px + 1.5, 1.04, z + side * back], 0.025, m.galvIn); // a stall's division, angled as the cows stand
       if (k % 2) continue; // between two stalls, a cluster hung up on the pit's side of the rail, its hose down from the milk line
-      P.between([px + 0.5, 1.31, z + side * 1.23], [px + 0.56, 0.62, z + side * 1.14], 0.013, m.pitIn, 4);
+      P.between([px + 0.56, 1.31, z + side * 1.23], [px + 0.56, 0.62, z + side * 1.14], 0.013, m.pitIn, 4);
       P.tube(0.055, 0.07, m.galvIn, px + 0.56, 0.6, z + side * 1.14, 'y', 0.03, 6); // its claw, and the four cups round it
-      for (const [cx, cz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) P.add(new THREE.CylinderGeometry(0.024, 0.018, 0.16, 4, 1, true), m.pitIn, px + 0.56 + cx * 0.05, 0.53, z + side * 1.14 + cz * 0.05, 0, cz * -0.25, cx * 0.25);
+      for (const [cx, cz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) P.add(new THREE.CylinderGeometry(0.024, 0.018, 0.16, 4, 1, true), m.pitIn, px + 0.56 + cx * 0.05, 0.53, z + side * 1.14 + cz * 0.05, 0, cz * -0.12, cx * 0.12);
     }
   }
 

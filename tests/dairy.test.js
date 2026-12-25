@@ -94,6 +94,7 @@ describe('the dairy\'s places on the plan (#569)', () => {
 });
 
 describe('the dairy built', () => {
+  let PIT;
   const boxes = [];
   let built;
   let dm;
@@ -101,6 +102,7 @@ describe('the dairy built', () => {
   beforeAll(async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const dairy = await import('../src/world/dairyKit.ts');
+    PIT = dairy.PIT;
     const random = createRandom(4);
     dm = dairy.dairyMaterials(random, new THREE.MeshStandardMaterial({ color: 0x9d9b94 }));
     y0 = 3;
@@ -208,8 +210,8 @@ describe('the dairy built', () => {
     const p = S.parlour;
     const g = built.parlour;
     g.updateMatrixWorld(true);
-    const covered = Object.keys(dm).filter((k) => dm[k].customProgramCacheKey?.() === 'underCover').sort();
-    expect(covered).toEqual(['blockIn', 'fibreIn', 'floorIn', 'galvIn', 'pitIn', 'soffit']);
+    const covered = Object.keys(dm).filter((k) => dm[k].onBeforeCompile.toString().includes('uUnderCover') || k === 'pitMouth').sort();
+    expect(covered).toEqual(['blockIn', 'fibreIn', 'floorIn', 'galvIn', 'pitIn', 'pitMouth', 'soffit']);
     const inside = new Set(covered.filter((k) => k !== 'soffit').map((k) => dm[k]));
     const ray = new THREE.Raycaster();
     const first = (x, y, z, way) => {
@@ -234,6 +236,25 @@ describe('the dairy built', () => {
     for (const put of ['uniform float uUnderCover;', 'directLight.color = vec3( 0.0 )', 'irradiance = vec3( dot( irradiance, coverGrey ) ) * coverShare']) expect(shader.fragmentShader).toContain(put);
     const names = THREE.ShaderChunk.lights_fragment_begin + THREE.ShaderChunk.lights_fragment_maps + THREE.ShaderChunk.common; // what it reads, by three's names
     for (const read of ['vDirectionalShadowCoord[ i ]', 'vec3 irradiance =', 'iblIrradiance +=', 'radiance +=', 'transformNormalByInverseViewMatrix']) expect(names).toContain(read);
+  });
+
+  it('draws the pit down through its mouth, from its own measurements (#1482)', () => {
+    const shader = { uniforms: {}, fragmentShader: THREE.ShaderLib.physical.fragmentShader };
+    dm.pitMouth.onBeforeCompile(shader);
+    expect(shader.uniforms.uPitBlocks.value).toBe(dm.blockIn.map);
+    expect(shader.uniforms.uUnderCover.value).toBeLessThan(1); // under the roof's light like the rest
+    expect(shader.fragmentShader).toContain(`#define PIT_LENGTH ${PIT.length.toFixed(2)}\n`);
+    expect(shader.fragmentShader).not.toContain('#include <map_fragment>');
+    const mouth = built.parlour.getObjectByName('pit');
+    const box = new THREE.Box3().setFromObject(mouth);
+    expect(box.max.x - box.min.x).toBeCloseTo(PIT.length, 3);
+    expect(box.max.z - box.min.z).toBeCloseTo(PIT.half * 2, 3);
+    const [pos, uv] = [mouth.geometry.getAttribute('position'), mouth.geometry.getAttribute('uv')];
+    for (let i = 0; i < uv.count; i++) { // the uv is metres east from the steps and south from the middle, which the drawing counts on
+      const at = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mouth.matrixWorld);
+      expect(uv.getX(i)).toBeCloseTo(at.x - box.min.x, 3);
+      expect(uv.getY(i)).toBeCloseTo(at.z - S.parlour.z, 3);
+    }
   });
 
   it('aims the south floodlight so its beam takes in both cow gates\' feet and the collecting yard out to its middle (#1482)', () => {
