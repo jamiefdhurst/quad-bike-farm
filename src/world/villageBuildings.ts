@@ -556,6 +556,8 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
     const gy = y + CAR_PARK_LIFT; // on the car park's sheet
     body.object.position.set(px, gy - body.spec.offset - (body.spec.layout.spawnSag ?? 0), pz);
     body.object.rotation.y = bay.row === 'north' ? Math.PI : 0;
+    // Its lamps are off for good: the halos round them were drawn, clear, a call each.
+    for (const halo of [...(body.object.userData.beams ?? []), ...(body.object.userData.tailHalos ?? [])]) halo.visible = false;
     parked.add(body.object);
     const size = PARKED_SIZES[kind];
     if (!size) throw new TypeError(`no parked size for ${kind}`); // reading its height threw
@@ -609,7 +611,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   // The shopfront: a bow window on the front wall with its glass open to the shop, the fascia over it, the door standing open.
   bayWindow(f, mixed(M, { glow: M.clear, glass: M.clear }), { x: bayX, w: 4.4, depth: 0.5, h: 1.8, base: 0.65, wallZ: halfZ, roofMat: M.lead, lit: false });
   signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: b.sub, bg: '#2a4a36', fg: '#f0e6b8', font: 'bold 84px Georgia, serif', width: 1536, height: 192 }), 10.4, 0.8, 0, 3.4, halfZ, 1, 0.4);
-  for (const sx of [-1, 1]) f.box(0.1, 2.25, t + 0.06, M.paint, doorX + sx * (doorHalf + 0.05), 1.12, halfZ - t / 2, 0.6); // the door frame, jambs and head
+  for (const sx of [-1, 1]) f.box(0.11, 2.25, t + 0.06, M.paint, doorX + sx * (doorHalf + 0.045), 1.12, halfZ - t / 2, 0.6); // the door frame, jambs and head, the jambs 1 cm in front of the bricks they line
   f.box(doorHalf * 2 + 0.2, 0.1, t + 0.06, M.paint, doorX, 2.2, halfZ - t / 2, 0.6);
   f.box(1.3, 0.1, 0.1, M.stone, doorX, 2.25, halfZ, 1); // lintel
   // The step is deep enough to stand the open door on, which hangs from the right jamb swung out to 75 degrees, clear of the step and the doorway.
@@ -675,8 +677,9 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.group.add(warmer);
   { const o = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.04, 0.4), M.iron); o.position.set(0, 0.02, 0); warmer.add(o); }
   { const o = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.36, 0.36), M.clear); o.position.set(0, 0.22, 0); warmer.add(o); }
+  const crust = new THREE.MeshStandardMaterial({ color: 0xc88a45, roughness: 0.8 });
   for (let k = 0; k < 4; k++) {
-    const pasty = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 3, 8), new THREE.MeshStandardMaterial({ color: 0xc88a45, roughness: 0.8 }));
+    const pasty = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.13, 3, 8), crust);
     pasty.rotation.z = Math.PI / 2;
     pasty.position.set(-0.24 + k * 0.16, 0.1, ((k % 2) - 0.5) * 0.14);
     warmer.add(pasty);
@@ -792,7 +795,8 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   }
   f.solid(parts.tyres.x, 0.9, parts.tyres.z, VILLAGE_SOLID.tyres, 0.9, VILLAGE_SOLID.tyres);
   const lid = new THREE.MeshStandardMaterial({ color: 0x25282b, roughness: 0.5, metalness: 0.5 });
-  const drums = [0x2f5f9a, 0x2f5f9a, 0x8a2a22].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.35 }));
+  const [blueDrum, redDrum] = [0x2f5f9a, 0x8a2a22].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.35 }));
+  const drums = [blueDrum, blueDrum, redDrum];
   for (let i = 0; i < 3; i++) {
     const dxp = parts.drums[i]?.x ?? NaN;
     const dzp = parts.drums[i]?.z ?? NaN;
@@ -837,7 +841,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const turn = Math.cos(b.yaw) > 0 ? 1 : -1; // the frame is turned about when the garage faces north (yaw Math.PI), so its offsets are the world's negated
   const bayWorld = { x: b.x + turn * bayX, z: b.z + turn * bayZ };
   const bayY = ctx.heights.heightAt(bayWorld.x, bayWorld.z) - f.y0 + 0.07;
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xe9e7dc, roughness: 0.85 });
+  const lineMat = M.groundPaint;
   const paint = (w: number, d: number, x: number, z: number): THREE.Mesh => f.box(w, 0.012, d, lineMat, x, bayY, z, 0.6);
   paint(bayLen, 0.1, bayX, bayZ - bayWid / 2);
   paint(bayLen, 0.1, bayX, bayZ + bayWid / 2);
@@ -917,13 +921,18 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
     ctx.night.push({ mat, strength });
     return mat;
   };
+  const body = new THREE.MeshStandardMaterial({ color: 0xdcdcd4, roughness: 0.4, metalness: 0.3 }); // the pumps' case, the same on each
+  // Two pumps of a grade have the same face, header and trim, so they share them (#2276).
+  const gradeMats = (c: typeof colours[number]) => ({
+    face: lit(pumpFaceTexture(c.grade, c.band, c.price), 0.35), header: lit(pumpHeaderTexture(c.band), 0.6),
+    accent: new THREE.MeshStandardMaterial({ color: new THREE.Color(c.band), roughness: 0.5 }),
+  });
+  const grades = new Map<string, ReturnType<typeof gradeMats>>();
   xs.forEach((px, i) => {
     const c = colours[i];
-    const face = lit(pumpFaceTexture(c.grade, c.band, c.price), 0.35);
+    const { face, header, accent } = grades.get(c.grade) ?? gradeMats(c);
+    grades.set(c.grade, { face, header, accent });
     const side = new THREE.MeshStandardMaterial({ map: pumpSideTexture(sideDirt, c.band), roughness: 0.45, metalness: 0.15 });
-    const header = lit(pumpHeaderTexture(c.band), 0.6);
-    const body = new THREE.MeshStandardMaterial({ color: 0xdcdcd4, roughness: 0.4, metalness: 0.3 });
-    const accent = new THREE.MeshStandardMaterial({ color: new THREE.Color(c.band), roughness: 0.5 });
     w.box(0.7, 0.14, 0.45, M.kerb, px, 0.23, pz, 1); // the base it is bolted to
     w.box(0.6, 0.3, 0.4, skirt, px, 0.45, pz, 0.6); // the dark skirt
     w.box(0.56, 1.1, 0.36, body, px, 1.15, pz, 0.6);
@@ -989,7 +998,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   for (const dz of [-1.6, 1.6]) w.box(cw - 1.6, 0.04, 0.4, M.signGlow, cx, cy - 0.34, pz + dz, 0.6);
   w.box(cw + 0.08, 0.09, cd + 0.08, yellow, cx, cy - 0.12, pz, 0.6);
   // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.ts `forecourtMarkings`).
-  const paintMat = new THREE.MeshStandardMaterial({ color: 0xe9e7dc, roughness: 0.85 });
+  const paintMat = M.groundPaint;
   const onGround = (px: number, pzz: number, lift: number): number => ctx.heights.heightAt(px, pzz) - w.y0 + lift;
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);
   for (const m of marks.lines) w.box(m.w, 0.012, m.d, paintMat, m.x, onGround(m.x, m.z, 0.11), m.z, 0.6);
