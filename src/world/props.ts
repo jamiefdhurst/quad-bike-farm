@@ -13,7 +13,7 @@ import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
 import { buildYardGates, buildYardFurniture, buildStackyardKit, restingHeight } from './yardKit.ts';
 import { gatePosts, gapAt, yardTieBack, YARD_POST, YARD_GATE_HALF } from './yardPlaces.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { silveredTimberMaterial } from './kits/timber.ts';
+import { silveredTimberMaterial, plank } from './kits/timber.ts';
 import { buildYardLights } from './yardLights.ts';
 import { buildWeatherVane } from './weatherVane.ts';
 import { buildJumpRamp } from './jumpRamp.ts';
@@ -373,11 +373,15 @@ function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefin
   if (!b) return;
   const post = layout.road ? bypassPostFace(layout.road, c.heights.heightAt) : null;
   const boards = post ? postBoards(post.face, post.into) : [];
-  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), silveredTimberMaterial('post'), boards.length);
-  boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, (post?.ground ?? 0) + p.y, p.z, 0, BOARD_THICK, p.tall, p.run)));
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  c.scene.add(mesh);
+  const first = boards[0];
+  if (post && first) {
+    // All one size, so one plank with its grain to scale (kits/timber.ts), instanced unscaled.
+    const mesh = new THREE.InstancedMesh(plank(BOARD_THICK, first.tall, first.run), silveredTimberMaterial('post'), boards.length);
+    boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, post.ground + p.y, p.z, 0, 1)));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    c.scene.add(mesh);
+  }
   return buildSteelGate({ ...c, layout, id: 'bypass', x: b.x, z: b.z, w: b.width, swing: -1, gap: fields.gates.bypass });
 }
 

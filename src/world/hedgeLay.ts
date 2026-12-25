@@ -259,10 +259,10 @@ export interface PostFace { face: { x: number, z: number }; into: { x: number, z
  * into the hedge, and the post's own ground, the gate's middle, where `buildSteelGate` stands both posts: the boards and leaves matched to the
  * post's top stand there too, not on the ground under themselves, which rises 0.1 m towards the hedge and stood the boards 0.2 m over it.
  */
-export function bypassPostFace(road: { z: number, bypass?: { x: number, z: number, width: number } | null }, heightAt: (x: number, z: number) => number): PostFace | null {
+export function bypassPostFace(road: { z?: number, bypass?: { x: number, z: number, width: number } | null }, heightAt: (x: number, z: number) => number): PostFace | null {
   const b = road.bypass;
   if (!b) return null;
-  const into = Math.sign(b.z - road.z) || 1;
+  const into = Math.sign(b.z - (road.z ?? b.z)) || 1;
   return { face: { x: b.x, z: b.z + into * (b.width / 2 + 0.3) }, into: { x: 0, z: into }, ground: heightAt(b.x, b.z) };
 }
 

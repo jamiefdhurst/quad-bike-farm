@@ -10,7 +10,7 @@ import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
 import { Track } from './track.ts';
-import { layHedge, layLaneHedge, endGaps } from './hedgeLay.ts';
+import { layHedge, layLaneHedge, endGaps, bypassPostFace, postBoards, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
@@ -341,6 +341,10 @@ export function farmPlacements(
     }
   }
   if (layout.road?.bypass) add(box('gate', 'the bypass gate', layout.road.bypass.x, layout.road.bypass.z, 0.2, layout.road.bypass.width / 2 + 0.3, 0, true, { gate: true }));
+  const post = layout.road ? bypassPostFace(layout.road, flat) : null;
+  // The boards from its far post into the hedge's end (#1476). The leaf block over them is left off: a disc of its reach overstates it along the
+  // line, into the gateway, where its tips stop 0.09 m into the post (tests/bypassGate.test.js holds them there).
+  if (post) for (const p of postBoards(post.face, post.into)) add(box('prop', 'a board at the bypass gate\'s far post', p.x, p.z, BOARD_THICK / 2, p.run / 2, 0, false));
   add(box('gate', 'the moor gate', layout.moor.gate.x, layout.moor.gate.z, 0.2, layout.moor.gate.width / 2 + 0.3, layout.moor.gate.yaw, true, { gate: true }));
   const backLane = roads.road('backLane');
   if (backLane) {
