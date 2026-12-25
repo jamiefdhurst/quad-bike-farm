@@ -263,7 +263,7 @@ export class World {
     this.farDetail.hedgeSwaps = this.props.hedgeSwaps; // the hedges' and the sheep field wall's far strips swap in by distance (hedgeFar.ts)
     this.farDetail.treeSwaps = this.props.treeSwaps; // and so do the oaks and bushes, every builder's (scatter.ts, treeFar.ts)
     this.farDetail.pieceSwaps = farSwapsIn(scene); // and every kit piece placed in numbers with a far version, wherever it was placed (kits/inNumbers.ts, #2029)
-    timed('world · far batches', () => this.farDetail.batchFar(layout.spawn.player)); // and every far one is drawn a big tile at a time, 300 m for the strips and 240 m for the trees (farBatch.ts, #1076)
+    timed('world · far batches', () => this.farDetail.batchFar(layout.spawn.player)); // and every far one is drawn a big tile at a time, 300 m for the strips and 240 to 960 m for the trees (farBatch.ts, #1076, #1490)
 
     // A skin of ice on the track's puddles on a frosty day (puddleIce.js): wheels crack it and break it.
     this.puddleIceParams = { ...DEFAULT_PUDDLE_ICE_PARAMS };

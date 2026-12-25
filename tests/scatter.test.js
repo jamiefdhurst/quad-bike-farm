@@ -129,6 +129,22 @@ describe('Scatter', () => {
     expect(batched.sync()).toBe(0);
   });
 
+  it('draws the far oaks in tiles twice across away from where you start, each instance still once (#1490)', () => {
+    const scatter = new Scatter();
+    const spots = [at(10, 10), at(300, 10), at(970, 10), at(1210, 10), at(1450, 10)];
+    scatter.oaks(models, [spots, []]);
+    const scene = new THREE.Scene();
+    const swap = scatter.build(scene);
+    swap.update({ x: -5000, z: 0 }, 100, true); // all of them far
+    const xs = (batched) => {
+      const bark = batched.batches[0].mesh.material;
+      return batched.batches.filter((b) => b.mesh.material === bark).map((b) => b.ranges.map((r) => Math.round(r.mesh.userData.tile.minX / 10) * 10));
+    };
+    const batched = new FarInstances([swap], { home: { x: 0, z: 0 } });
+    expect(xs(batched)).toEqual([[10], [300], [970, 1210], [1450]]);
+    expect(batched.batches.reduce((n, b) => n + b.mesh.count, 0)).toBe(spots.length * new Set(batched.batches.map((b) => b.mesh.material)).size);
+  });
+
   it('builds nothing and gives no swap when no builder placed anything', () => {
     const scatter = new Scatter();
     scatter.oaks(models, [[], []]);

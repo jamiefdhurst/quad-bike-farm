@@ -1,14 +1,15 @@
 // The far hedge strips, far oaks and far bushes drawn in big tiles (#1076). Each builder's far strips (hedgeFar.ts) and the scattered far oaks and
 // bushes (scatter.ts) are one mesh a 60 m tile, so that `HedgeSwap` can swap a tile for its near version on its own; on the new map that was up to
 // 174 calls a view for the strips alone. Here every far 60 m mesh is taken out of the drawing and gathered by its parent, its look (material,
-// geometry and shadow settings) and the big tile it is in (300 m for the strips, 240 m for the trees): one mesh a big tile draws the 60 m tiles of it that the swaps have made far. The
+// geometry and shadow settings) and the big tile it is in (300 m for the
+// strips, 480 m for the trees, or 240 m near where you start, and 960 m for the kit's pieces): one mesh a big tile draws the 60 m tiles of it that the swaps have made far. The
 // swaps still decide each 60 m tile by writing `visible` on its far mesh; `sync` reads those flags and rebuilds only a big tile where one changed.
 // The strips' big mesh holds every member's triangles and an index of the far ones; the trees' is an InstancedMesh refilled with the far ones'
 // instances. Its bounds are the whole big tile's, so it is culled less finely than the 60 m meshes were: a few more triangles for far fewer calls.
-// docs/decisions/performance.md, "The far hedges, oaks and bushes in big tiles (#1076)".
+// docs/decisions/performance.md, "The far hedges, oaks and bushes in big tiles (#1076)" and "Far trees in bigger tiles (#1490)".
 
 import * as THREE from 'three';
-import { tileKey } from './tiles.ts';
+import { tileKey, distanceToTile } from './tiles.ts';
 
 /** A swap (`HedgeSwap`) as the batches read it: its tiles' far meshes. */
 export interface FarSwap { tiles: Map<string, { far: THREE.Object3D[] }> }
@@ -34,11 +35,23 @@ interface TreeRange { mesh: THREE.InstancedMesh; count: number; matrices: Float3
 export interface TreeBatch extends TreeGroup { ranges: TreeRange[]; mesh: THREE.InstancedMesh }
 
 export const BATCH_TILE = 240; // m a side of a big tile of far oaks and bushes: four 60 m tiles (MODEL_TILE) across
+export const PIECE_BATCH_TILE = 960; // and of the far versions of pieces placed in numbers (the wood's trees, the hedgerow ashes, gates), few enough triangles to be drawn whole (#1490)
 export const STRIP_BATCH_TILE = 300; // and of far strips, five across: at 240 m the moor's far views had 34 big tiles of hedge in view, over the 30 calls #1076 asked for, and strips are few triangles
 
-const tileOf = (mesh: THREE.Object3D, size: number): string => {
+/** Where you start: the big tiles away from it are twice across. */
+type Home = { x: number, z: number } | null;
+const WIDE_FROM = 200; // m from `home` to a tile twice across, or it stays as its four quarters: round the yard there are no triangles to spare for whole ones (#1490)
+
+/** The key of the big tile a far mesh is drawn in, `size` a side, or twice that away from `home`. */
+const tileOf = (mesh: THREE.Object3D, size: number, home: Home = null): string => {
   const t = mesh.userData.tile;
-  return tileKey((t.minX + t.maxX) / 2, (t.minZ + t.maxZ) / 2, size);
+  const x = (t.minX + t.maxX) / 2;
+  const z = (t.minZ + t.maxZ) / 2;
+  const wide = size * 2;
+  const minX = Math.floor(x / wide) * wide;
+  const minZ = Math.floor(z / wide) * wide;
+  if (!home || distanceToTile({ minX, maxX: minX + wide, minZ, maxZ: minZ + wide }, home.x, home.z) < WIDE_FROM) return tileKey(x, z, size);
+  return `wide ${tileKey(x, z, wide)}`;
 };
 
 /** A key for what a material looks like, so the strips of two builders (each makes its own, alike) share a batch. */
@@ -177,14 +190,14 @@ export class FarStrips {
 export class FarInstances {
   declare batches: TreeBatch[];
 
-  constructor(swaps: Iterable<FarSwap>, { tileSize = BATCH_TILE }: { tileSize?: number } = {}) {
+  constructor(swaps: Iterable<FarSwap>, { tileSize = BATCH_TILE, home = null }: { tileSize?: number, home?: Home } = {}) {
     this.batches = [];
     const byKey = new Map<string, TreeGroup>();
     for (const mesh of farMembers(swaps)) {
       if (!(mesh instanceof THREE.InstancedMesh)) continue;
       const root = mesh.parent;
       if (!root) continue; // (farMembers has only those with one)
-      const key = [root.uuid, mesh.geometry.uuid, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, !!mesh.instanceColor, tileOf(mesh, tileSize)].join('/');
+      const key = [root.uuid, mesh.geometry.uuid, mesh.material.uuid, mesh.castShadow, mesh.receiveShadow, !!mesh.instanceColor, tileOf(mesh, tileSize, home)].join('/');
       let b = byKey.get(key);
       if (!b) byKey.set(key, (b = { root, members: [] }));
       b.members.push(mesh);
