@@ -368,7 +368,7 @@ function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefin
 }
 
 /** The hawthorn grown up the bypass gate's far post (#1476): the height it climbs to, short of the post's 2.1 m top, its spray cards' size, and how far out of the post's face the sprays' middles stand towards the hedge. */
-export const BYPASS_GROWTH = { top: 2.0, step: 0.2, size: 0.45, out: [0.03, 0.18, 0.33], lift: 1.12 };
+export const BYPASS_GROWTH = { top: 1.75, step: 0.2, size: 0.4, out: [0.03, 0.2] };
 
 /**
  * Hawthorn shoots up a gate's post on its hedge side and round its back (#1476), as a roadside hedge grows up a field gatepost and half hides it
@@ -377,27 +377,15 @@ export const BYPASS_GROWTH = { top: 2.0, step: 0.2, size: 0.45, out: [0.03, 0.18
  * the post at the gate's -x end, its hedge out along -x. Nothing reaches past the post's gap face. From a stream of its own, so no other draw moves.
  */
 export function bypassGrowth(side: number, random: () => number = streamFor('bypassPostGrowth')): THREE.BufferGeometry {
-  const { top, step, size, out, lift } = BYPASS_GROWTH;
+  const { top, step, size, out } = BYPASS_GROWTH;
   const face = 0.15; // the post's half (buildSteelGate's 0.3 m posts)
   const centres: THREE.Vector3[] = [];
   for (let y = 0.12; y <= top - size / 2; y += step) {
     for (const o of out) centres.push(new THREE.Vector3(side * (face + o), y + random() * step * 0.5, (random() - 0.5) * 0.3));
     // Round the back, on the lane side and the field side by turns, its middle far enough from the gap that no card reaches past the post.
-    centres.push(new THREE.Vector3(side * (0.16 + random() * 0.04), y + random() * step, (centres.length % 2 ? 1 : -1) * (face + 0.04)));
+    centres.push(new THREE.Vector3(side * (0.13 + random() * 0.05), y + random() * step, (centres.length % 2 ? 1 : -1) * (face + 0.04)));
   }
-  // Each card both ways round, its normal up on both, for a material drawn one side only: a two-sided one turns a card's back face's normal down,
-  // and half the sprays showed near black from the lane.
-  const one = crownCards(random, centres, size, 0);
-  const both = (name: string, k: number, scale = 1): THREE.Float32BufferAttribute => {
-    const a = one.getAttribute(name).array;
-    const out: number[] = Array.from(a, (v) => v * scale);
-    for (let t = 0; t < a.length; t += 3 * k) for (const i of [0, 2, 1]) for (let j = 0; j < k; j++) out.push((a[t + i * k + j] ?? NaN) * scale);
-    return new THREE.Float32BufferAttribute(out, k);
-  };
-  const geo = new THREE.BufferGeometry();
-  for (const [name, k] of [['position', 3], ['uv', 2], ['normal', 3]] as const) geo.setAttribute(name, both(name, k));
-  geo.setAttribute('color', both('color', 3, lift)); // a shade lighter, as the hedge's leaves are against the spray texture's dark hawthorn
-  return geo;
+  return crownCards(random, centres, size, 0);
 }
 
 /**
@@ -441,9 +429,7 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
       post.position.x = sx * (w / 2 + 0.15);
       g.add(post);
       if (sx === growthPost) { // hawthorn up its hedge side (#1476), `growthPost` the end of the gate it grows at
-        const sprays = plantMaterial(sprayTexture(streamFor('bypassPostSprays')));
-        sprays.side = THREE.FrontSide; // the cards are there both ways round (`bypassGrowth`)
-        const growth = new THREE.Mesh(bypassGrowth(sx), sprays);
+        const growth = new THREE.Mesh(bypassGrowth(sx), plantMaterial(sprayTexture(streamFor('bypassPostSprays'))));
         growth.name = 'gateGrowth';
         growth.position.x = post.position.x;
         growth.receiveShadow = true;
