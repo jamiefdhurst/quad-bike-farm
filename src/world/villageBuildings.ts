@@ -158,7 +158,7 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   win(0, 3.45, front, 1, 1.05, { shutters: shut });
   win(0, 3.45, back, -1, 1.05);
   doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: index % 2 === 1, porch: index % 2 === 0 }); // a porch stands over the others
-  if (index % 2 === 0) porch(f, m, { x: 0, wallZ: front, face: 1, rise: 0.36, roofMat: roof }); // under the middle window's cill
+  if (index % 2 === 0) porch(f, m, { x: 0, wallZ: front, face: 1, rise: 0.34, roofMat: roof }); // under the middle window's cill
   // The side walls: a window each, and an outside tap and a water butt on the one.
   for (const sx of [-1, 1]) {
     const sf = sideFrame(f, b, sx);

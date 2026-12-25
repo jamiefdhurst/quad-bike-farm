@@ -108,14 +108,14 @@ const BEFORE = {
   // (Jamie, 25 December 2026, "Yes"): re-recorded, and with the two at main's places the colliderHash is main's b0a780e1, so only their two moved.
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '8daef951' },
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '56b68113' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
   // barn's own group left out every other mesh, its texture's place too, hashes as main's.
   // #1511 rebuilt every front door, tub and window box and moved the roofs' and porches' crossing ends clear of each other: drawn re-recorded, colliders and
   // colliderHash exactly main's (Jamie's rule above).
-  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '684f8325' },
+  buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: 'b981ecdd' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

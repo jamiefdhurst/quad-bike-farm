@@ -202,7 +202,8 @@ export function windowAt(
   glass.userData.window = true;
   f.box(w, 0.045, 0.08, m.paint, x, y, z + out, 0.6); // the meeting rail across the middle
   // The cill: a slab sticking out 0.12 m, longer than the frame, on a pair of small corbels.
-  f.box(w + 0.34, 0.07, 0.2, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.1, 1);
+  const cill = f.box(w + 0.34, 0.07, 0.2, m.stone, x, y - h / 2 - bar - 0.035, z + s * 0.1, 1);
+  cill.userData.cill = true;
   for (const sx of [-1, 1]) f.box(0.07, 0.1, 0.12, m.stone, x + sx * (w / 2 + 0.04), y - h / 2 - bar - 0.1, z + s * 0.06, 1);
   // The lintel.
   if (lintel === 'brick') {
@@ -306,15 +307,16 @@ class Planting {
     }
   }
 
-  /** A clump in a round pot of radius `r` or, with `along`, a trough that long and 2 `r` deep facing +z, its soil at `y`: tall in the middle, shorter round it, trailing over the edge. */
-  clump(random: Random, { r, along = 0, y = 0, index = 0, size = 1, lip = 0.015 }: { r: number, along?: number, y?: number, index?: number, size?: number, lip?: number }): void {
+  /** A clump in a round pot of radius `r` or, with `along`, a trough that long and 2 `r` deep facing +z, its soil at `y`: tall in the middle, shorter round it, trailing over the edge. A trough `under` a cill is planted in front of it. */
+  clump(random: Random, { r, along = 0, y = 0, index = 0, size = 1, lip = 0.015, under = false }: { r: number, along?: number, y?: number, index?: number, size?: number, lip?: number, under?: boolean }): void {
     const TAU = Math.PI * 2;
     if (along) {
       const n = Math.max(2, Math.round(along / 0.14));
+      const [back, fore, sway] = under ? [0.35, 0.65, 0.3] : [-0.35, 0.35, 0.9]; // where its two rows stand, and how far round a sprig turns
       const end = along / 2 - 0.09; // so no sprig hangs past the trough's ends
       const at = (i: number, of: number): number => Math.max(-end, Math.min(end, -along / 2 + ((i + 0.5) / of) * along + (random() - 0.5) * 0.04));
-      for (let i = 0; i < n; i++) this.sprig(random, bed(index + i * 2 + Math.round(random() * 0.8)), at(i, n), y - 0.01, -r * 0.35, (random() - 0.5) * 0.9, Math.PI / 2, 0.05 + random() * 0.15, size * (0.78 + random() * 0.2));
-      for (let i = 0; i < n; i++) this.sprig(random, bed(index + 1 + Math.floor(random() * 3)), at(i + 0.5, n + 1), y - 0.01, r * 0.35, (random() - 0.5) * 0.9, Math.PI / 2, 0.35 + random() * 0.3, size * (0.55 + random() * 0.22));
+      for (let i = 0; i < n; i++) this.sprig(random, bed(index + i * 2 + Math.round(random() * 0.8)), at(i, n), y - 0.01, r * back, (random() - 0.5) * sway, Math.PI / 2, 0.05 + random() * 0.15, size * (0.78 + random() * 0.2));
+      for (let i = 0; i < n; i++) this.sprig(random, bed(index + 1 + Math.floor(random() * 3)), at(i + 0.5, n + 1), y - 0.01, r * fore, (random() - 0.5) * sway, Math.PI / 2, 0.35 + random() * 0.3, size * (0.55 + random() * 0.22));
       const t = Math.max(2, Math.round(along / 0.2));
       for (let i = 0; i < t; i++) this.sprig(random, 'trail', Math.max(0.05 - end, Math.min(end - 0.05, at(i, t))), y + 0.005, r * 0.75, (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
       return;
@@ -334,9 +336,9 @@ class Planting {
 
 /**
  * A clump of summer bedding for the material `m.bedding`, its soil at y = 0: whole painted sprigs on cards, the tallest in the middle, others of other kinds
- * leaning out round them and lobelia trailing over the edge. For a round pot of radius `r`, or with `along` a trough that long facing +z.
+ * leaning out round them and lobelia trailing over the edge. For a round pot of radius `r`, or with `along` a trough that long facing +z, `under` a cill if its plants must keep in front of one.
  */
-export function flowerClump(random: Random, o: { r: number, along?: number, index?: number, size?: number }): THREE.BufferGeometry {
+export function flowerClump(random: Random, o: { r: number, along?: number, index?: number, size?: number, under?: boolean }): THREE.BufferGeometry {
   const p = new Planting();
   p.clump(random, o);
   return p.geometry();
@@ -377,7 +379,7 @@ export function flowerBox(f: Frame, m: Pick<KitMaterials, 'timber' | 'iron' | 'b
     f.box(0.025, 0.02, 0.35, m.iron, x + sx * w * 0.36, y - 0.105, z - s * 0.08, 0.6); // a bracket under it, back to the wall and up its front
     f.box(0.02, 0.05, 0.01, m.iron, x + sx * w * 0.36, y - 0.09, z + s * 0.103, 0.6);
   }
-  const o = f.add(flowerClump(flowersAt(index, x, y), { r: 0.1, along: w, index, size: 0.8 }), m.bedding, x, y + 0.085, z, s > 0 ? 0 : Math.PI);
+  const o = f.add(flowerClump(flowersAt(index, x, y), { r: 0.1, along: w, index, size: 0.8, under: true }), m.bedding, x, y + 0.085, z, s > 0 ? 0 : Math.PI);
   o.userData.windowBox = true;
 }
 
@@ -441,8 +443,8 @@ export function bayWindow(
   slab(bayPlan(w, front, depth, 0.2, 0.06), roofMat ?? m.lead, base + h + 0.17);
 }
 
-/** How high a front door's step stands and where its furniture is on it, in metres over the ground: the letterbox is 0.9 m up the door itself, on its middle rail, and 0.95 over the street's paving. */
-const DOOR = { step: 0.15, letterbox: 1.04, knob: 1.1, keyhole: 1.0, knocker: 1.59 } as const;
+/** How high a front door's step stands and where its furniture is on it, in metres over the ground: the letterbox is 0.9 m up the door itself, on its middle rail, and 0.96 over the street's paving. */
+const DOOR = { step: 0.15, letterbox: 1.05, knob: 1.1, keyhole: 1.0, knocker: 1.59 } as const;
 
 /** A door's black iron, all one set, on the face at `z` of a door `w` wide: a letterbox on the middle rail, a knob on its rose over a keyhole on the lock side, and a ring knocker. */
 function doorFurniture(f: Frame, iron: THREE.Material, x: number, w: number, z: number, s: number): void {
@@ -671,7 +673,7 @@ export const KIT: Kit = {
     },
     {
       name: 'windowAt', about: 'A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked',
-      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel }',
+      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel }',
       sample: () => sampleHouse((f, m, b) => {
         f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
         windowAt(f, m, { x: 0, y: 2.6, wallZ: b.halfZ, flowers: true });

@@ -5,13 +5,14 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { villageShape, TERRACE_LIFT } from '../src/world/village.ts';
 
-// Every front door in Nether Thornby and on its lane, its flowers, and the farmhouse's front roof (#1511). Jamie: "the letterbox is too high, the handle and
+// The front door of every house and cottage in Nether Thornby and on its lane, their flowers, and the farmhouse's front roof (#1511). Jamie: "the letterbox is too high, the handle and
 // surround are mismatched and at the wrong height"; "House flowers are basic, the roof has some alpha-fighting on the front". All of it is measured from the
-// meshes `buildHouse` makes and from what is painted on the door, not from the numbers that placed them.
+// meshes `buildHouse` and `buildCottage` make and from what is painted on the door, not from the numbers that placed them.
 const S = villageShape(LAYOUT);
-const HOUSES = [...S.buildings, ...S.laneBuildings].filter((b) => b.design);
+const HOUSES = [...S.buildings, ...S.laneBuildings].filter((b) => b.design || b.kind === 'cottage');
 let painted; // every rectangle filled on the canvases: { fill, x, y, w, h }
 let built;
+let build; // one house, on what ground it's given
 
 /** A canvas that keeps the rectangles filled on it. */
 function recordingCanvas() {
@@ -30,20 +31,24 @@ beforeAll(async () => {
   painted = [];
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   const { buildHouse } = await import('../src/world/villageHouses.ts');
+  const { buildCottage } = await import('../src/world/villageBuildings.ts');
   const { makeVillageMaterials } = await import('../src/world/villageMaterials.ts');
   const { doorTexture } = await import('../src/world/neighbourTextures.ts');
   vi.stubGlobal('document', { createElement: recordingCanvas });
   doorTexture(() => 0.5, '#2d4a3a', { brass: false });
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
-  built = HOUSES.map((at, i) => {
+  build = (at, i, { heightAt = () => 0, yardTop, ...rest } = {}) => {
     const b = { ...at, x: 0, z: 0, yaw: 0 };
     const root = new THREE.Group();
     const M = makeVillageMaterials(() => 0.5, { doorColours: [b.door, ...(b.doors ?? [])], renders: [b.paint] });
     const solid = [];
-    buildHouse({ root, S, groups: [], heights: { heightAt: () => 0 }, fixedBox: (...a) => void solid.push(a), M, random: () => 0.5, night: [] }, b, i);
+    const ctx = { root, S, groups: [], heights: { heightAt }, fixedBox: (...a) => void solid.push(a), M, random: () => 0.5, night: [] };
+    if (b.design) buildHouse(ctx, b, i, yardTop);
+    else buildCottage(ctx, b, i, rest);
     root.updateMatrixWorld(true);
     return { b, root, M, solid };
-  });
+  };
+  built = HOUSES.map((at, i) => build(at, i));
 }, 60000);
 
 const box = (o) => new THREE.Box3().setFromObject(o);
@@ -78,7 +83,7 @@ describe('every front door (#1511)', () => {
         expect([letterbox.length, knob.length, knocker.length], h.b.id).toEqual([1, 1, 1]);
         const mid = (o) => box(o).getCenter(new THREE.Vector3());
         for (const over of [TERRACE_LIFT, d.min.y + 0.01]) { // the door's foot is a centimetre into its step
-          expect(mid(letterbox[0]).y - over).toBeGreaterThan(0.88);
+          expect(mid(letterbox[0]).y - over).toBeGreaterThan(0.89);
           expect(mid(letterbox[0]).y - over).toBeLessThan(1);
           expect(Math.abs(mid(knob[0]).y - over - 1)).toBeLessThan(0.07);
         }
@@ -162,6 +167,44 @@ describe('the farmhouse\'s door and its flowers (#1511)', () => {
 
   it('stands a half barrel and terracotta pots by it', () => {
     expect(all(farmhouse().root, (o) => o.userData.tub).map((o) => o.userData.tub).sort()).toEqual(['barrel', 'small', 'terracotta']);
+  });
+
+  it('stands the pots, the scraper and the porch on the ground they are on: the yard, the street\'s paving or a garden\'s grass', () => {
+    const feet = (h) => all(h.root, (o) => o.userData.tub).map((o) => box(o).min.y);
+    const at = (test) => HOUSES.findIndex(test);
+    const one = (i, o) => build(HOUSES[i], i, o);
+    const farm = one(at((b) => b.design === 'farmhouse'), { heightAt: (x, z) => (Math.abs(z) > 4 ? -0.3 : 0), yardTop: -0.21 });
+    expect(feet(farm)).toHaveLength(3);
+    for (const y of feet(farm)) expect(y).toBeCloseTo(-0.21, 1.9);
+    const [blade] = all(farm.root, (o) => o.userData.bootScraper);
+    expect(box(blade).min.y + 0.21).toBeLessThan(0.2);
+    expect(box(blade).min.y + 0.21).toBeGreaterThan(0.1);
+    const base = all(farm.root, (o) => o.material === farm.M.stone && o.position.z > farm.b.halfZ + 1.2 && o.position.y < 1).map(box);
+    expect(base).toHaveLength(2);
+    for (const q of base) expect(q.min.y).toBeLessThan(-0.21);
+    const slope = (x, z) => z * 0.05;
+    for (const [test, lift, o] of [[(b) => b.design && !b.approach && b.design !== 'farmhouse' && b.design !== 'terrace', TERRACE_LIFT], [(b) => !b.design, TERRACE_LIFT], [(b) => !b.design, 0, { hollow: true }], [(b) => b.approach && b.design === 'thatched', 0]]) {
+      const h = one(at(test), { heightAt: slope, ...o });
+      expect(feet(h), h.b.id).toHaveLength(2);
+      for (const y of feet(h)) expect(y, h.b.id).toBeCloseTo(slope(0, h.b.halfZ + 0.55) + lift, 1.9);
+    }
+  });
+
+  it('grows no window box up through the cill over it', () => {
+    let seen = 0;
+    for (const h of built) {
+      const cills = all(h.root, (o) => o.userData.cill).map(box);
+      for (const o of all(h.root, (q) => q.userData.windowBox)) {
+        seen++;
+        const p = o.geometry.getAttribute('position');
+        const v = (i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        for (let i = 0; i < p.count; i += 3) {
+          const t = new THREE.Triangle(v(i), v(i + 1), v(i + 2));
+          expect(cills.some((q) => q.intersectsTriangle(t)), `${h.b.id} ${i}`).toBe(false);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(8);
   });
 
   it('plants every tub and window box with sprigs of three kinds or more at different heights, one mesh each in the one material', async () => {
