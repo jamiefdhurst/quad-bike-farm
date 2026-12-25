@@ -2564,3 +2564,16 @@ The yard's weeds were crossed flat cards, and each place built its own nettles, 
 - **The potholes' water** is the paint's own, under a mark with none of the layer's texture (`potholeTris`), so it is not grained and reads as dark wet tarmac. A ribbon of the stone tracks' water over each (`potholeWater`) read as a pale lid from the seat, so it went (recheck round 1); the drive's potholes freeze only as the paint frosts, as on main, where they were never on the ice's list.
 - **The paint** keeps the mud, rain, frost, snow, gravel edge and mud smears; the layer fades under snow with the hardcore's (`DETAIL_SNOW`).
 
+## The cattle grid sign as the standard triangle (#1472)
+
+Jamie, walking the drive's grid for #1200: "The cattle grid sign should just be the triangle, not the text, like a standard British sign." The sign is now
+the triangle alone, point up, 750 mm a side: a 4 mm board cut to the triangle's own shape with its corners rounded, the face mapped corner to corner onto
+its front, its back and edge plain galvanised from the palette, and two galvanised channels across the back with a band round the post hooked into each.
+The texture is the triangle (a red border about a twelfth of the side, a white ground and a black cow side on), with no plate and no grey round it.
+
+- **One sign for every grid.** `buildCattleGridSign` (`roadSigns.ts`) is the Moor's and now the drive's too, which had drawn its own box with the old
+  texture on it. Its post stands where each stood (the drive's 3 cm turned into the group's position), its top at 1.92 m as the Moor's was; the drive's
+  post was 2.2 m and is now the Moor's height, so both grids show the same sign.
+- **The board's foot is at 1.4 m**, so the post's cap is hidden behind the point (the triangle stood 1.24 to 1.92 m over the old plate). Nothing under it.
+- The sign's printed face is one helper (`signFace`) that `buildSignPost` shares, so the file's count of materials made by hand did not rise.
+- The Moor's pinned drawn hash was re-recorded for it; its colliders and colliderHash are main's (Jamie's "OK sure" of 24 December 2026).

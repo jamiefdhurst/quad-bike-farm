@@ -105,7 +105,8 @@ export const TINKERERS = {
       a: `The farm road is a drive: 290 m of old tarmac from the yard straight out to the lane, its chippings showing in a worn binder, patched by hand in
           repairs a little off square with their seams sealed in tar, its edges broken into gravel, mud and straw carried out of the field gateways, and a few
           potholes holding dark rainwater, newer and darker tarmac filled into some of them by hand. It is open to the crops either side (no hedges, just a grass verge, cut short by the lane and longer further in). The cattle grid is at the lane end, so you
-          drive in without opening a gate. For stock and horses, which can't cross a grid, there is a shut field gate beside it (press <kbd>E</kbd> at it). The girls' cars
+          drive in without opening a gate, past the warning sign on the left as you turn in: the standard red triangle with a black cow on it, and no words, as
+          on any British road. For stock and horses, which can't cross a grid, there is a shut field gate beside it (press <kbd>E</kbd> at it). The girls' cars
           and the visitors come and go over the grid. The lane is straight at the foot of it. <code>tp me cattlegrid</code> takes you there,
           <code>scene drive</code> sets it up in daylight and <code>lane.bypassGate true</code> opens the field gate.`,
     },
