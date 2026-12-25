@@ -331,18 +331,18 @@ function dampDown(geo: THREE.BufferGeometry, depth: number): THREE.BufferGeometr
 function pitLeaves(random: Random, hl: number, hw: number, y: number): THREE.BufferGeometry {
   const pos: number[] = [];
   const col: number[] = [];
-  const tones = [[0.55, 0.36, 0.14], [0.42, 0.27, 0.12], [0.62, 0.47, 0.2], [0.3, 0.22, 0.12]];
+  const tones = [[0.2, 0.1, 0.03], [0.3, 0.18, 0.06], [0.42, 0.28, 0.09], [0.12, 0.07, 0.03]];
   for (let i = 0; i < 150; i++) {
     const x = (random() - 0.5) * (2 * hl - 0.1);
     const z = random() < 0.6 ? (random() < 0.5 ? -1 : 1) * (hw - 0.05 - random() * 0.5) : (random() - 0.5) * (2 * hw - 0.1);
     const a = random() * Math.PI * 2;
-    const long = 0.035 + random() * 0.03;
-    const half = long * 0.6;
+    const long = 0.015 + random() * 0.025;
+    const half = long * 0.38;
     const ly = y + 0.002 + random() * 0.004;
     const tone = tones[Math.floor(random() * tones.length)];
     const [ca, sa] = [Math.cos(a), Math.sin(a)];
     const p = (u: number, v: number, lift: number): number[] => [x + u * ca - v * sa, ly + lift, z + u * sa + v * ca];
-    const [stem, tip, left, right] = [p(-long, 0, 0.002), p(long, 0, 0.007), p(0, half, 0), p(0, -half, 0)];
+    const [stem, tip, left, right] = [p(-long, 0, 0.002), p(long, 0, 0.007), p(-long * 0.2, half, 0.001), p(-long * 0.2, -half, 0.001)];
     pos.push(...stem, ...right, ...tip, ...stem, ...tip, ...left);
     for (let k = 0; k < 6; k++) col.push(...tone);
   }
@@ -358,7 +358,7 @@ function pitLeaves(random: Random, hl: number, hw: number, y: number): THREE.Buf
  * `length` along the road by `width` across, and the pit exactly that size. Kerbs along each side, their inner faces the pit's side walls, and sills at
  * each end, their inner faces its end walls, run down `depth` to its floor. The bars, one a `pitch`, reach from a centimetre off one kerb to a centimetre
  * off the other, resting on a galvanised angle along each side wall and on I-section bearers running sill to sill. Silt, leaves and a puddle lie on
- * the floor, from `random`. Roles: kerb (box faces +x, -x, +y, -y, +z, -z, for its painted top and ends), wall (the sills), floor, steel, silt,
+ * the floor, from `random`. Roles: kerb (box faces +x, -x, +y, -y, +z, -z, for its painted top and ends), wall (the sills), floor, steel (the bars), bearer, silt,
  * leaves, water; the kerbs and sills carry vertex colours, darker and damper down into the pit. The drive's grid (driveProps.ts) and the Moor's (#1760).
  */
 export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH }: { length: number, width: number, pitch: number, depth?: number }, random: Random): CattleGridPiece[] {
@@ -385,7 +385,7 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
     steel.push(worldBox(span, 0.012, 0.1, 1).translate(0, top - 0.006, z), worldBox(span, 0.106, 0.01, 1).translate(0, top - 0.06, z), worldBox(span, 0.012, 0.1, 1).translate(0, top - 0.114, z));
   }
   for (const sz of [-1, 1]) steel.push(worldBox(span, 0.01, 0.087, 1).translate(0, top - 0.005, sz * (hw - 0.0315)), worldBox(span, 0.064, 0.01, 1).translate(0, top - 0.038, sz * (hw - 0.001)));
-  pieces.push({ role: 'steel', name: 'gridBearers', geo: mergeGeometries(steel) });
+  pieces.push({ role: 'bearer', name: 'gridBearers', geo: mergeGeometries(steel) });
   // Silt washed to the walls' feet in low mounds, a few out in the middle.
   const silt: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 16; i++) {
@@ -404,7 +404,7 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
     const k = 0.75 + random() * 0.35;
     pp.setXYZ(i, pp.getX(i) * k, 0, pp.getZ(i) * k);
   }
-  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(0.6, 1, 0.34).translate(-hl + 0.75, floorY + 0.02, hw - 0.42) });
+  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(0.7, 1, 0.42).translate(0.4, floorY + 0.02, hw - 1.32) });
   return pieces;
 }
 
@@ -414,7 +414,7 @@ const pitMats: Partial<Record<'leaves' | 'water', THREE.MeshStandardMaterial>> =
 export function pitMaterial(kind: 'leaves' | 'water'): THREE.MeshStandardMaterial {
   return (pitMats[kind] ??= kind === 'leaves'
     ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })
-    : new THREE.MeshStandardMaterial({ color: 0x1b1c19, roughness: 0.08, metalness: 0.15 }));
+    : new THREE.MeshStandardMaterial({ color: 0x2c2f2c, roughness: 0.05, metalness: 0.2 }));
 }
 
 /** What the ground kit holds (#1895, catalogue.ts). */
@@ -431,7 +431,7 @@ export const KIT: Kit = {
       sample: (kind = 'road') => rolePieces(gratePieces(kind)),
     },
     {
-      name: 'cattleGridPieces', about: 'A cattle grid over its pit by role (kerb, wall, floor, steel, silt, leaves, water): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH', takes: 'size, random',
+      name: 'cattleGridPieces', about: 'A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves, water): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH', takes: 'size, random',
       sample: () => rolePieces(cattleGridPieces({ length: 3.6, width: 6.6, pitch: 0.16 }, sampleRandom())),
     },
     { name: 'pitMaterial', about: 'A cattle grid pit\'s leaves, coloured in their vertices, or its dark glossy puddle', takes: 'kind', sample: () => materialBall(pitMaterial('water')) },
