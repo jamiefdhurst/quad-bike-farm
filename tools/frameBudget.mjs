@@ -36,9 +36,11 @@ export const BUDGETS = {
   // Since #753 (the far ground of each 256 m square drawn as one mesh) every spot but the spawn is 70 to 320 calls fewer, held to about 8% over
   // again (yard 945, village 1,483, wood 946, hilltop 821, hairpins 965, junction 577, pit gate 1,131, Moor's ridge 894 and middle 757, the far
   // views 675, 977 and 759, the river 935, the lane's approach 991); the triangles moved under 0.05M and keep their budgets.
+  // Since #2276 (the village, its approach and the cars parked in it merged once for good) the village is 871 calls, from 1,475, held to about 8% over; no
+  // other spot moved but the lane's approach, by 3.
   spawn: { calls: 340, triangles: 2.03e6 },
   yard: { calls: 1020, triangles: 2.02e6 },
-  village: { calls: 1600, triangles: 2.45e6 },
+  village: { calls: 940, triangles: 2.45e6 },
   wood: { calls: 1020, triangles: 3.69e6 },
   hilltop: { calls: 890, triangles: 2.30e6 },
   hairpins: { calls: 1040, triangles: 2.25e6 },
