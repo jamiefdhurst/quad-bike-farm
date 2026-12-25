@@ -134,6 +134,7 @@ const PIT_GLSL = `{
       if ( riser > 0.0 && riser < t && y >= down && y <= down + RISE ) { t = riser; face = 3.0; }
     }
     vec3 hit = vec3( at.x + way.x * t, - way.y * t, at.y + way.z * t ); // metres along, down and across
+    if ( face > 2.5 ) gx = gy = vec2( min( length( gx ), length( gy ) ) ); // what faces you square on isn't drawn out as the mouth is
     vec2 tile = vec2( 1.8, 1.35 );
     vec3 seen = face < 1.5 ? textureGrad( map, hit.xz / 3.1, gx / 3.1, gy / 3.1 ).rgb
       : textureGrad( uPitBlocks, vec2( face < 2.5 ? hit.x : hit.z, - hit.y ) / tile, gx / tile, gy / tile ).rgb * 0.8;
@@ -422,7 +423,7 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding, t: number): 
     strip.position.set(sx, P.y0 + topAt(over / 2 - 0.02) - 0.03, z + side * (over / 2 - 0.02));
     const bw = side > 0 ? 0.087 : 0.091; // the barge board from inside the gable out to the flashing, the two sides' faces 4 mm apart at the ridge
     const bx = x + e * (halfX - 0.015 + bw / 2);
-    const board = P.box(bw, 0.2, slope - 0.004, m.white, bx, 0, 0, 1.2); // 2 mm short of the sheets' ends, so its end and theirs don't share a plane
+    const board = P.box(bw, 0.2, slope - 0.004, m.white, bx, 0, 0, 0.6); // 2 mm short of the sheets' ends, so its end and theirs don't share a plane
     board.rotation.x = side * pitch;
     board.position.set(bx, P.y0 + topAt(over / 2) - (ROOF_THICK - 0.005 + 0.1) / Math.cos(pitch), z + side * (over / 2));
   }
@@ -545,6 +546,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
     for (const y of [0.52, 1.34]) P.box(0.15, 0.06, 0.05, m.iron, gx - 1.26, y, southZ + 0.165, 0.3); // its two hinges, on the post
     P.box(0.05, 0.2, 0.03, m.galv, gx + 1.21, 1.12, southZ + 0.205, 0.3); // its latch: a plate on the leaf's stile and a bolt across to the other post
     P.tube(0.014, 0.16, m.iron, gx + 1.25, 1.12, southZ + 0.232, 'x', 0.014, 6);
+    P.box(0.05, 0.09, 0.05, m.galv, gx + 1.31, 1.12, southZ + 0.184, 0.3); // the keep on the post it slides through
     P.box(0.03, 0.09, 0.03, m.iron, gx + 1.18, 1.075, southZ + 0.234, 0.3); // and the bolt's handle, hanging
   }
   // The man's door: a steel door in a steel frame in its opening, pressed panels, a stainless kick plate, three hinges, a lever and a lock, over a step.
@@ -570,7 +572,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   for (let i = 0; i < bu.count; i++) bu.setXY(i, bp.getY(i) / 1.2, bp.getZ(i) / 1.2);
   P.box(0.08, 0.06, 3.32, m.galv, westX - 0.05, 1.37, z, 0.5); // its bottom bar
   P.box(0.3, 0.3, 3.46, m.galv, westX - 0.17, 2.95, z, 1); // the roller's box, a hair past the guides each end
-  for (const e of [-1, 1]) P.box(0.1, 2.95, 0.12, m.galv, westX - 0.07, 1.475, z + e * 1.66, 0.5); // the guides
+  for (const e of [-1, 1]) faceTo(P, P.box(0.1, 2.95, 0.12, m.galv, westX - 0.07, 1.475, z + e * 1.66, 0.5), [1, 0, 0], m.galvIn); // the guides
   // Louvred vents in the gable above it, low enough to sit inside its slope, and the extractor fan in the east gable: a round housing on a plate,
   // its rim with the grille's bars cut to it at its mouth, the fan behind, and the stain run down the wall from under it.
   for (const e of [-1, 1]) { // each a galvanised frame round a dark opening, its blades tipped down and out
@@ -620,7 +622,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   for (const side of [-1, 1]) {
     const [k0, k1] = [z + side * 0.99, z + side * 1.06];
     laidBox(P, m.galvIn, x - run - 0.01, x + run + 0.01, 0.04, 0.11, Math.min(k0, k1), Math.max(k0, k1), 1, 1); // the kerb
-    P.tube(0.045, run * 2 - 0.02, m.galvIn, x, 1.32, z + side * 1.25, 'x', 0.03, 8); // the milk line, on the breast rail's posts
+    P.tube(0.045, run + ix + 0.02, m.galvIn, x + (ix - run) / 2 + 0.01, 1.32, z + side * 1.25, 'x', 0.045, 8); // the milk line, on the breast rail's posts and on into the east wall, the tank room's side
     P.tube(0.03, run * 2, m.galvIn, x, 1.05, z + side * 1.25, 'x', 0.03, 8); // the breast rail
     P.tube(0.03, run * 2, m.galvIn, x, 1.05, z + side * back, 'x', 0.03, 8); // the rump rail
     const posts = Math.round(run / 1.1);
@@ -664,7 +666,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   for (const [ox, oz] of [[-0.33, -0.2], [0.33, -0.2], [0, 0.32]]) {
     P.tube(0.27, 0.8, m.drum, px + ox, 0.56, southZ + 0.7 + oz, 'y', 0.27, 16);
     P.tube(0.285, 0.06, m.dark, px + ox, 0.975, southZ + 0.7 + oz, 'y', 0.285, 16); // its lid, sunk a little into the drum
-    P.box(0.25, 0.18, 0.02, m.label, px + ox, 0.6, southZ + 0.7 + oz + 0.275, 0.3); // the label (flat, on its front)
+    P.add(new THREE.BoxGeometry(0.25, 0.18, 0.02), m.label, px + ox, 0.6, southZ + 0.7 + oz + 0.275); // the label (flat, on its front), the whole of it to a face
   }
 
   fixedBox?.(x, y0 + wh / 2, z, halfX, wh / 2 + 0.5, halfZ);
