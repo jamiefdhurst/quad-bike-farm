@@ -16,9 +16,10 @@ const onLine = (h, x, z) => {
 };
 
 describe("the farm's hedgerow oaks (#1217)", () => {
-  it('stands about 50 of them, each in one of the farm\'s hedges, on the same draws every time', () => {
-    expect(oaks.length).toBeGreaterThan(35);
-    expect(oaks.length).toBeLessThan(70);
+  // About 80 since #1448 stood one every 25 to 55 m (Jamie, 25 December 2026: "Yes, but new issues in milestone 1", agreeing 60 to 110).
+  it('stands about 80 of them, each in one of the farm\'s hedges, on the same draws every time', () => {
+    expect(oaks.length).toBeGreaterThan(60);
+    expect(oaks.length).toBeLessThan(110);
     for (const o of oaks) expect(fields.hedges.some((h) => onLine(h, o.x, o.z) !== null), `(${o.x}, ${o.z})`).toBe(true);
     expect(hedgeOakSpots(LAYOUT, fields, streamFor('buildTrees'))).toEqual(oaks);
   });
