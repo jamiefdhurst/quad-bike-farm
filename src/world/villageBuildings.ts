@@ -134,16 +134,17 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   const plinthMat = b.wall === 'brick' ? M.brickDark : M.stone;
   shellAndRoof(f, b, m, { plinthMat, solidWalls: !hollow, ground: underfoot(ctx, f, hollow ? 0 : TERRACE_LIFT) });
   if (hollow) {
-    // Four walls 0.3 m thick (a plinth course under each, sunk 0.4 m), the floor and a ceiling, round a hollow house.
+    // Four walls 0.3 m thick (a plinth course under each), sunk 1.1 m as the ground falls 0.87 m below the south one's floor at its back corner (#1513), the floor and a ceiling, round a hollow house.
     const wH = b.wallHeight;
     const t = 0.3;
+    const sunk = 1.1;
     for (const sz of [-1, 1]) {
-      f.box(b.halfX * 2, wH + 0.4, t, m.wall, 0, (wH - 0.4) / 2, sz * (b.halfZ - t / 2), 1.2);
-      f.box(b.halfX * 2 + 0.08, 0.9, t + 0.08, plinthMat, 0, 0.05, sz * (b.halfZ - t / 2), 1);
+      f.box(b.halfX * 2, wH + sunk, t, m.wall, 0, (wH - sunk) / 2, sz * (b.halfZ - t / 2), 1.2);
+      f.box(b.halfX * 2 + 0.08, 0.5 + sunk, t + 0.08, plinthMat, 0, (0.5 - sunk) / 2, sz * (b.halfZ - t / 2), 1);
     }
     for (const sx of [-1, 1]) {
-      f.box(t, wH + 0.4, b.halfZ * 2 - 2 * t, m.wall, sx * (b.halfX - t / 2), (wH - 0.4) / 2, 0, 1.2);
-      f.box(t + 0.08, 0.9, b.halfZ * 2 - 2 * t, plinthMat, sx * (b.halfX - t / 2), 0.05, 0, 1);
+      f.box(t, wH + sunk, b.halfZ * 2 - 2 * t, m.wall, sx * (b.halfX - t / 2), (wH - sunk) / 2, 0, 1.2);
+      f.box(t + 0.08, 0.5 + sunk, b.halfZ * 2 - 2 * t, plinthMat, sx * (b.halfX - t / 2), (0.5 - sunk) / 2, 0, 1);
     }
     f.box(b.halfX * 2 - 2 * t, 0.12, b.halfZ * 2 - 2 * t, M.weathered, 0, 0.02, 0, 1.2); // the floor
     f.box(b.halfX * 2 - 2 * t, 0.12, b.halfZ * 2 - 2 * t, m.wall, 0, wH - 0.2, 0, 1.2); // the ceiling under the roof
