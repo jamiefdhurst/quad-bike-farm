@@ -52,6 +52,18 @@ describe('the drive\'s repairs, laid by hand (#1471)', () => {
     const reach = (q) => Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
     for (const [i, q] of laid.entries()) for (const o of laid.slice(0, i)) expect(Math.hypot(o.x - q.x, o.z - q.z)).toBeGreaterThanOrEqual(reach(o) + reach(q));
   });
+
+  it('fills each pothole filled by hand as a lumpy round, not a spiky star, its seam run all the way round', () => {
+    const rounds = plan.patches.filter((q) => q.round && !q.over);
+    expect(rounds.length).toBeGreaterThan(5);
+    const marks = tarmacMarks(drive, plan);
+    for (const q of rounds) {
+      const r = q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z));
+      for (const [k, v] of r.entries()) expect(Math.abs(v - r[(k + 1) % r.length]) / v, `the round at ${q.x.toFixed(1)}, ${q.z.toFixed(1)}`).toBeLessThan(0.25);
+      const seam = marks.find((m) => !m.texture && m.shade[0] < 1 && m.tris[0] === q.outline[0].x && m.tris[1] === q.outline[0].z);
+      expect(seam?.tris.length).toBe(q.outline.length * 12);
+    }
+  });
 });
 
 describe('the drive\'s potholes and washes, where DRIVE_PLAN puts them (#1471)', () => {
