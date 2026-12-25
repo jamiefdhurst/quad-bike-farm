@@ -451,7 +451,7 @@ export function edgePatch(halfWidth: number, side: number): [number, number] {
   return side > 0 ? [halfWidth - inner, halfWidth + outer] : [-(halfWidth + outer), -(halfWidth - inner)];
 }
 
-/** How far over its ground a joining road's give-way line is laid (m): over the drive's tarmac layer, which lies a centimetre up (groundDetail.ts). */
+/** How far over its ground a joining road's give-way line is laid (m): under the drive's tarmac layer (4 cm up, groundDetail.ts), which only scales what is under it, so it wears the line rather than hiding it. */
 const JOINING_LIFT = 0.02;
 
 /**
