@@ -48,8 +48,8 @@ const LOOKS: Record<Stuff, StuffLook> = {
   },
   stone: { about: 'Rubble stone', colour: 0xffffff, roughness: 0.95, metalness: 0, texture: (random) => stoneTexture(random, 'rubble') },
   rubble: {
-    about: 'Rubble stone with no damp in it, for a wall taller than its 2 m tile', colour: 0xffffff, roughness: 0.95, metalness: 0,
-    texture: (random) => stoneTexture(random, 'rubble', { damp: false }),
+    about: 'Rubble stone with no damp in it, in a tile 4 m along and 2 m up that joins itself, for a long wall', colour: 0xffffff, roughness: 0.95, metalness: 0,
+    texture: (random) => stoneTexture(random, 'rubble', { damp: false, long: true }),
   },
   dressedStone: { about: 'A dressed block of stone, tooled, with no joints in it', colour: 0xffffff, roughness: 0.95, metalness: 0, texture: (random) => stoneTexture(random, 'tooled') },
   brick: { about: 'Brick', colour: 0xffffff, roughness: 0.92, metalness: 0, texture: (random) => brickTexture(random) },

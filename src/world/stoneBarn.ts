@@ -23,8 +23,9 @@ const SLIT = { w: 0.24, h: 0.84 };
 /** How far back into the wall each opening goes, and how wide and high a slit is at its back: its sides splay in. */
 const DEPTH = { door: 0.36, window: 0.3, slit: 0.36, hatch: 0.2 };
 const SLIT_BACK = { w: 0.09, h: 0.68 };
-const TILE = 2; // m a tile of the walls' stone
+const TILE = { u: 4, v: 2 }; // m a tile of the walls' stone
 const SUNK = 0.4; // m the walls go into the ground
+const BED = 0.01; // m of shadow between one big stone and the next
 const JAMB = 0.45; // m the widest of the door's jamb stones
 
 /** Every opening in the barn's four walls. */
@@ -60,7 +61,7 @@ function wallSheet(outline: readonly (readonly [number, number])[], holes: reado
   }
   const geo = new THREE.ShapeGeometry(shape);
   const uv = geo.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE, (uv.getY(i) + SUNK) / TILE);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / TILE.u, (uv.getY(i) + SUNK) / TILE.v);
   return geo;
 }
 
@@ -74,11 +75,11 @@ function reveal({ x, y, w, h }: BarnOpening, depth: number, back: { w: number, h
     return deep ? [x + (sx * back.w) / 2, y + (sy * back.h) / 2, -depth] : [x + (sx * w) / 2, y + (sy * h) / 2, 0];
   };
   for (let i = 0; i < 4; i++) {
-    const long = (i % 2 ? h : w) / TILE;
-    const deep = depth / TILE;
+    const long = i % 2 ? h : w;
     const from = (x + y + i) * 0.37; // each side its own bit of the stone
     pos.push(...at(i, false), ...at(i + 1, false), ...at(i + 1, true), ...at(i, false), ...at(i + 1, true), ...at(i, true));
-    uv.push(...[[0, 0], [long, 0], [long, deep], [0, 0], [long, deep], [0, deep]].flatMap(([u = NaN, v = NaN]) => (i % 2 ? [from + v, from + u] : [from + u, from + v])));
+    const at2 = [[0, 0], [long, 0], [long, depth], [0, 0], [long, depth], [0, depth]];
+    uv.push(...at2.flatMap(([a = NaN, d = NaN]) => (i % 2 ? [from + d / TILE.u, from + a / TILE.v] : [from + a / TILE.u, from + d / TILE.v]))); // its courses level
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -110,6 +111,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
   const dressed = paletteMaterial('dressedStone');
   const dark = paletteMaterial('timber', { colour: 0x15130f }); // the dark inside
   const boards = paintedDoorMaterial();
+  const steel = paletteMaterial('galvanised', { wear: 0.8 });
   const openings = barnOpenings(b);
   const { halfX, halfZ, wallHeight: wH, ridge } = b;
   let laid = 0;
@@ -128,9 +130,9 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
   };
   /** A flat steel band across a door's boards from its hanging side (`s` the way it runs) with its bolts, and the pin it turns on. */
   const band = (at: Frame, x: number, y: number, z: number, long: number, s: number): void => {
-    at.box(long, 0.055, 0.012, M.lead, x + (s * long) / 2, y, z + 0.004, 0.6);
-    at.add(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8), M.lead, x + s * 0.012, y, z + 0.012);
-    at.group.add(boltsMesh([0.12, 0.4, 0.68].map((u) => [x + s * long * (u + 0.1), y, z + 0.009]), [0, 0, 1], M.lead, { size: 0.02, kind: 'dome', washer: false }));
+    at.box(long, 0.055, 0.012, steel, x + (s * long) / 2, y, z + 0.004, 0.6);
+    at.add(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 8), steel, x + s * 0.012, y, z + 0.012);
+    at.group.add(boltsMesh([0.12, 0.4, 0.68].map((u) => [x + s * long * (u + 0.1), y, z + 0.009]), [0, 0, 1], steel, { size: 0.02, kind: 'dome', washer: false }));
   };
 
   for (const face of ['front', 'back', 'left', 'right'] as const) {
@@ -143,7 +145,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
     wall.add(wallSheet(outline, own.filter((o) => o.kind !== 'door')), rubble, 0, 0, 0);
     // The plinth, 4 cm proud of the wall, the ends' between the long walls' and stopping either side of the door's jambs.
     const runs = notch.length ? [[-half - 0.04, -DOOR.w / 2 - JAMB + 0.02], [DOOR.w / 2 + JAMB - 0.02, half + 0.04]] : [end ? [0.06 - half, half - 0.06] : [-half - 0.04, half + 0.04]];
-    for (const [a = NaN, z = NaN] of runs) wall.box(z - a, plinth + SUNK, 0.1, rubble, (a + z) / 2, (plinth - SUNK) / 2, -0.01, TILE);
+    for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a, plinth + SUNK, 0.1, TILE.u, TILE.v), rubble, (a + z) / 2, (plinth - SUNK) / 2, -0.01);
 
     for (const o of own) {
       const g = new THREE.Group(); // each opening's pieces together, so a test can measure them
@@ -152,7 +154,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
       const at = new Frame({ group: g, x: f.x, z: f.z, yaw: f.yaw, y0: f.y0, fixedBox: f.fixedBox });
       const { x, y, w, h } = o;
       if (o.kind === 'door') {
-        cartDoor(at, M, boards, dark, block, band);
+        cartDoor(at, M, { boards, dark, rubble, steel }, block, band);
         dress(at, o, DEPTH.door, 0.36, 0.42, false);
         continue;
       }
@@ -183,7 +185,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
     for (const sz of [-1, 1]) {
       for (let k = 0; k < n; k++) {
         const [w, d] = k % 2 ? [0.42, 0.72] : [0.72, 0.42];
-        block(f, w, tall, d, sx * (halfX - w / 2 + 0.02), plinth + (k + 0.5) * tall, sz * (halfZ - d / 2 + 0.02));
+        block(f, w, tall - BED, d, sx * (halfX - w / 2 + 0.02), plinth + (k + 0.5) * tall, sz * (halfZ - d / 2 + 0.02));
       }
     }
   }
@@ -194,7 +196,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
  * padlock across it, a drop bolt down into the sill and a pull handle; the concrete sill the yard runs onto; the light over the lintel; and two hooks beside it, a rope coiled on one.
  */
 function cartDoor(
-  at: Frame, M: VillageMaterials, boards: THREE.Material, dark: THREE.Material, block: (at: Frame, w: number, h: number, d: number, x: number, y: number, z: number) => void,
+  at: Frame, M: VillageMaterials, { boards, dark, rubble, steel }: Record<'boards' | 'dark' | 'rubble' | 'steel', THREE.Material>, block: (at: Frame, w: number, h: number, d: number, x: number, y: number, z: number) => void,
   band: (at: Frame, x: number, y: number, z: number, long: number, s: number) => void,
 ): void {
   const half = DOOR.w / 2;
@@ -205,41 +207,50 @@ function cartDoor(
   for (const s of [-1, 1]) {
     for (let k = 0; k < 6; k++) {
       const w = k % 2 ? 0.3 : JAMB;
-      block(at, w, 0.55, DEPTH.door + 0.01, s * (half + w / 2), (k + 0.5) * 0.55, (0.03 - DEPTH.door) / 2); // stopping short of the dark behind and the lintel's back
+      block(at, w, 0.55 - BED, DEPTH.door + 0.01, s * (half + w / 2), (k + 0.5) * 0.55, (0.03 - DEPTH.door) / 2); // stopping short of the dark behind and the lintel's back
     }
+    at.add(worldBox(0.27, DOOR.h, DEPTH.door - 0.06, TILE.u, TILE.v), rubble, s * (half + 0.145), DOOR.h / 2 - 0.02, -0.17); // the bed the jamb's stones are laid in
     const n = DOOR_PAGE.boards;
     const w = half / n;
     for (let k = 0; k < n; k++) at.add(paintedBoard(w, tall, s > 0 ? (k * 4 + 2) % n : k, foot), boards, s * (k + 0.5) * w, foot + tall / 2, face - 0.0175 - (k % 2) * 0.004);
     for (const y of [0.6, 1.75, 2.85]) band(at, s * half, y, face, 0.85, -s);
   }
   at.add(paintedBoard(0.1, tall - 0.03, 5, foot), boards, 0.02, foot + tall / 2, face + 0.012); // the cover strip
-  // The hasp over its staple, the padlock through it, and a pull handle on each side of the strip.
-  at.box(0.24, 0.045, 0.008, M.lead, -0.09, 1.2, face + 0.034, 0.6);
-  at.add(new THREE.TorusGeometry(0.02, 0.005, 6, 10).rotateY(Math.PI / 2), M.lead, -0.01, 1.2, face + 0.042);
-  at.add(new THREE.TorusGeometry(0.018, 0.0045, 6, 10, Math.PI), M.lead, -0.01, 1.168, face + 0.055);
-  at.box(0.055, 0.05, 0.024, M.gutter, -0.01, 1.146, face + 0.055, 0.6);
-  at.box(0.03, 0.3, 0.02, M.lead, 0.24, 1.28, face + 0.055, 0.6);
-  for (const y of [1.15, 1.41]) at.box(0.024, 0.04, 0.05, M.lead, 0.24, y > 1.3 ? 1.4 : 1.16, face + 0.026, 0.6);
+  // The hasp hinged on the left-hand leaf, over the strip to its staple on the right-hand one, the padlock hanging from the staple in front of it, and a pull handle.
+  at.box(0.06, 0.07, 0.034, steel, -0.125, 1.2, face + 0.015, 0.6);
+  at.box(0.27, 0.045, 0.008, steel, 0.005, 1.2, face + 0.036, 0.6);
+  at.box(0.055, 0.08, 0.034, steel, 0.105, 1.2, face + 0.014, 0.6);
+  at.add(new THREE.TorusGeometry(0.016, 0.005, 6, 10).rotateY(Math.PI / 2), steel, 0.105, 1.2, face + 0.046);
+  at.add(new THREE.TorusGeometry(0.018, 0.0045, 6, 10), steel, 0.105, 1.18, face + 0.056);
+  at.box(0.055, 0.05, 0.024, M.gutter, 0.105, 1.146, face + 0.057, 0.6);
+  at.box(0.03, 0.3, 0.02, steel, 0.34, 1.28, face + 0.055, 0.6);
+  for (const y of [1.16, 1.4]) at.box(0.024, 0.04, 0.05, steel, 0.34, y, face + 0.026, 0.6);
   // The drop bolt on the right-hand leaf: a round bar in two keeps, its handle turned out, down into its socket in the sill.
-  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), M.lead, 0.13, 0.37, face + 0.024);
-  at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), M.lead, 0.175, 0.6, face + 0.024);
-  for (const y of [0.24, 0.5]) at.box(0.07, 0.045, 0.036, M.lead, 0.13, y, face + 0.016, 0.6);
+  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.62, 8), steel, 0.13, 0.37, face + 0.024);
+  at.add(new THREE.CylinderGeometry(0.009, 0.009, 0.1, 8).rotateZ(Math.PI / 2), steel, 0.175, 0.6, face + 0.024);
+  for (const y of [0.24, 0.5]) at.box(0.07, 0.045, 0.036, steel, 0.13, y, face + 0.016, 0.6);
   // The sill: poured concrete from inside the leaves out over the yard's edge, 3 cm over it with a ramped lip, scuffed where the wheels go in.
   const profile = new THREE.Shape([[-0.33, -0.2], [0.8, -0.2], [0.8, 0.03], [0.5, 0.08], [-0.33, 0.08]].map(([z = NaN, y = NaN]) => new THREE.Vector2(-z, y)));
   const sill = new THREE.ExtrudeGeometry(profile, { depth: SILL_PAGE.across, bevelEnabled: false });
   sill.rotateY(Math.PI / 2).translate(-SILL_PAGE.across / 2, 0, 0);
   const pos = sill.getAttribute('position');
   const uv = sill.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / SILL_PAGE.across + 0.5, (0.8 - pos.getZ(i)) / SILL_PAGE.along);
+  const turned = sill.getAttribute('normal');
+  for (let i = 0; i < uv.count; i++) {
+    const z = 0.8 - pos.getZ(i);
+    const down = 0.08 - pos.getY(i); // its edges take the page's by how far down they are, so nothing on it is drawn out into stripes
+    if (Math.abs(turned.getX(i)) > 0.9) uv.setXY(i, z / SILL_PAGE.across, down / SILL_PAGE.along);
+    else uv.setXY(i, pos.getX(i) / SILL_PAGE.across + 0.5, (turned.getZ(i) > 0.9 ? down : z) / SILL_PAGE.along);
+  }
   at.add(sill, sillMaterial(), 0, 0, 0);
   // The light: a bulkhead over the lintel, its glass behind two bars, its conduit up into the eaves.
   const ly = 3.83;
-  at.add(new THREE.CylinderGeometry(0.115, 0.125, 0.05, 16).rotateX(Math.PI / 2), M.lead, 0, ly, 0.02);
+  at.add(new THREE.CylinderGeometry(0.115, 0.125, 0.05, 16).rotateX(Math.PI / 2), steel, 0, ly, 0.02);
   const glass = at.add(new THREE.SphereGeometry(0.095, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), M.lampGlow, 0, ly, 0.04);
   glass.scale.z = 0.8;
   glass.userData.lamp = true;
-  for (const turn of [0, Math.PI / 2]) at.add(new THREE.TorusGeometry(0.1, 0.006, 6, 12, Math.PI).rotateX(Math.PI / 2).rotateZ(turn), M.lead, 0, ly, 0.035).scale.z = 0.85;
-  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.26, 8), M.lead, 0, ly + 0.23, 0.016);
+  for (const turn of [0, Math.PI / 2]) at.add(new THREE.TorusGeometry(0.1, 0.006, 6, 12, Math.PI).rotateX(Math.PI / 2).rotateZ(turn), steel, 0, ly, 0.035).scale.z = 0.85;
+  at.add(new THREE.CylinderGeometry(0.011, 0.011, 0.26, 8), steel, 0, ly + 0.23, 0.016);
   // Two hooks on the jamb side: a plate, an arm out of it and a turned-up end.
   for (const x of [2.5, 2.85]) {
     at.box(0.05, 0.14, 0.012, M.gutter, x, 1.72, 0.004, 0.6);

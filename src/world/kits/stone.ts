@@ -19,40 +19,52 @@ import { texturePanel, sampleRandom, type Kit } from './catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
 
+/** What a kind takes: rubble's `damp` at its foot and its `long` tile. */
+export interface StoneOptions { damp?: boolean; long?: boolean }
+
 const rgb = (r: number, g: number, b: number): string => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 const rgba = (r: number, g: number, b: number, a = 1): string => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
 
 /**
  * Rough stone walling, one tile 2 m square: courses of irregular grey-buff stones in pale lime mortar, darker and greener low down (`damp`).
+ * `long` makes the tile 4 m along and joins it to itself there, for a long wall seen whole.
  * The damp is in the tile, so a wall taller than the tile gets a second dark band part way up: leave it out (`damp: false`) for one that is.
  */
-function rubble(random: () => number, { damp = true }: { damp?: boolean } = {}): Texture {
-  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+function rubble(random: () => number, { damp = true, long = false }: StoneOptions = {}): Texture {
+  return canvasTexture(long ? 1024 : 512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#9a9384';
     ctx.fillRect(0, 0, w, h);
     let y = 0;
     while (y < h) {
       const ch = 22 + random() * 26;
       let x = -random() * 40;
-      while (x < w) {
-        const sw = 30 + random() * 70;
+      const end = long ? w + x : w; // a long tile's course ends where its next tile's first stone starts
+      while (x < end) {
+        let sw = 30 + random() * 70;
+        if (long && end - x - sw < 30) sw = end - x;
         const shade = 95 + random() * 60;
         const warm = random() * 18;
         ctx.fillStyle = `rgb(${shade + warm},${shade + warm * 0.6},${shade - 6})`;
-        ctx.beginPath();
         const inset = 2.5;
-        ctx.moveTo(x + inset + random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + inset + random() * 3);
-        ctx.lineTo(x + sw - inset - random() * 3, y + ch - inset - random() * 3);
-        ctx.lineTo(x + inset + random() * 3, y + ch - inset - random() * 3);
-        ctx.closePath();
-        ctx.fill();
+        const l0 = x + inset + random() * 3, t0 = y + inset + random() * 3;
+        const r0 = x + sw - inset - random() * 3, t1 = y + inset + random() * 3;
+        const r1 = x + sw - inset - random() * 3, b0 = y + ch - inset - random() * 3;
+        const l1 = x + inset + random() * 3, b1 = y + ch - inset - random() * 3;
+        for (const dx of long && x < 0 ? [0, w] : [0]) { // the stone across the join is drawn at both ends
+          ctx.beginPath();
+          ctx.moveTo(l0 + dx, t0);
+          ctx.lineTo(r0 + dx, t1);
+          ctx.lineTo(r1 + dx, b0);
+          ctx.lineTo(l1 + dx, b1);
+          ctx.closePath();
+          ctx.fill();
+        }
         x += sw;
       }
       y += ch;
     }
     // Lichen and grime.
-    for (let i = 0; i < 160; i++) {
+    for (let i = 0; i < (long ? 320 : 160); i++) {
       const x = random() * w;
       const yy = random() * h;
       const r = 3 + random() * 14;
@@ -602,11 +614,11 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, field, hardcore };
+const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */
-export function stoneTexture(random: () => number, kind = 'rubble', options?: { damp?: boolean }): Texture {
+export function stoneTexture(random: () => number, kind = 'rubble', options?: StoneOptions): Texture {
   const make = KINDS[kind];
   if (!make) throw new Error(`no stone of kind "${kind}": ${STONE_KINDS.join(', ')}`);
   return make(random, options);

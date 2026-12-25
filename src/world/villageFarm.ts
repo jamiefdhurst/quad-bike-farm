@@ -8,6 +8,7 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { frameFor, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { shellAndRoof, type Frame } from './villageKit.ts';
 import { dressBarn } from './stoneBarn.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import type { VillageShape } from './village.ts';
 import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, VILLAGE_SOLID } from './villagePlaces.ts';
@@ -45,7 +46,7 @@ export function buildBarn(ctx: Parameters<typeof frameFor>[0] & Pick<VillageCont
   const postH = plateTop - 0.18;
   for (const { z } of posts) {
     f.box(0.2, postH, 0.2, M.timber, px, postH / 2, z, 0.6);
-    f.box(0.5, 0.2, 0.5, M.stone, px, -0.1, z, 1);
+    f.box(0.5, 0.2, 0.5, paletteMaterial('dressedStone'), px, -0.1, z, 1);
     f.solid(px, postH / 2, z, VILLAGE_SOLID.barnPost, postH / 2, VILLAGE_SOLID.barnPost);
   }
   // A cart wheel leant against the end wall: iron tyre, felloes, ten spokes and a hub, its foot on the ground and its top on the wall.
