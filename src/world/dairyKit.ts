@@ -898,9 +898,10 @@ function crustDisc(r: number, random: () => number): THREE.BufferGeometry {
  */
 function storeWeeds(P: Piece, r: number, x: number, z: number): void {
   const random = streamFor('slurry store weeds');
-  let grown = 0;
+  const grown: THREE.BufferGeometry[] = [];
   const grow = (kind: 'grass' | 'nettle' | 'thistle', a: number, out: number, y: number, scale: number): void => {
-    P.add(weedModel(kind, random).scale(scale, scale, scale), weedMaterial(kind), x + Math.sin(a) * out, y - (grown++ % 8) * 0.004, z + Math.cos(a) * out, random() * Math.PI * 2).name = 'storeWeed';
+    const down = (grown.length % 8) * 0.004;
+    grown.push(weedModel(kind, random).scale(scale, scale, scale).rotateY(random() * Math.PI * 2).translate(Math.sin(a) * out, y - down, Math.cos(a) * out));
   };
   for (let clump = 0; clump < 26; clump++) { // no docks: their flat leaves lie along the slab and each other
     const a = random() * Math.PI * 2;
@@ -912,6 +913,7 @@ function storeWeeds(P: Piece, r: number, x: number, z: number): void {
     const a = 0.25 + random() * (Math.PI * 2 - 0.8); // round from past the ladder to short of the pipe
     grow('grass', a, r + 0.31 + random() * 0.05, 0.03, 0.2 + random() * 0.25);
   }
+  P.add(joined(grown), weedMaterial('grass'), x, 0, z).name = 'storeWeeds'; // every kind is on the one page
 }
 
 /**
