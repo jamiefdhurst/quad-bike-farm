@@ -36,8 +36,7 @@ export function binTexture(random: () => number): Texture {
   });
 }
 
-// The texture's parts: the ribs with the number painted in their middle, the ribs either side of it, and the plain band over the rim.
-const NUMBERED: Rect = [0, 1, 0.06, 0.92];
+// The texture's parts: the ribs either side of its own number (a bin's number is painted, `houseNumber`), the lid's and the plain band over the rim.
 const RIBS: Rect = [0, 0.34, 0.06, 0.92];
 const LID: Rect = [0, 1, 0.06, 0.38];
 const PLAIN: Rect = [0.1, 0.9, 0.972, 0.99];
@@ -45,7 +44,7 @@ const PLAIN: Rect = [0.1, 0.9, 0.972, 0.99];
 let shared: THREE.MeshStandardMaterial | null = null;
 /** The one material every wheelie bin and recycling box is drawn in: the ribbed side tinted by each part's colour in its vertices. */
 export function wheelieBinMaterial(): THREE.MeshStandardMaterial {
-  shared ??= new THREE.MeshStandardMaterial({ map: binTexture(streamFor('wheelie bin')), vertexColors: true, roughness: 0.62 });
+  shared ??= new THREE.MeshStandardMaterial({ map: binTexture(() => 0), vertexColors: true, roughness: 0.62 }); // its streaks all in a corner: they read as wood grain on a bin
   shared.name = 'wheelie bin';
   return shared;
 }
@@ -60,7 +59,7 @@ const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] 
  * A part for the shared material: `geo` (already in place) made non-indexed, coloured by `colour` (a colour, or one for each point), and its texture
  * taken from `rect` (one for every face, or one by the face's outward direction).
  */
-export function binPart(geo: THREE.BufferGeometry, colour: RGB | ((x: number, y: number, z: number) => RGB), rect: Rect | ((n: THREE.Vector3) => Rect) = PLAIN): THREE.BufferGeometry {
+export function binPart(geo: THREE.BufferGeometry, colour: RGB | ((x: number, y: number, z: number, n: THREE.Vector3) => RGB), rect: Rect | ((n: THREE.Vector3) => Rect) = PLAIN): THREE.BufferGeometry {
   const g = geo.index ? geo.toNonIndexed() : geo;
   const pos = g.getAttribute('position');
   const uv = g.getAttribute('uv');
@@ -68,8 +67,8 @@ export function binPart(geo: THREE.BufferGeometry, colour: RGB | ((x: number, y:
   const colours = new Float32Array(pos.count * 3);
   const n = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
-    colours.set(typeof colour === 'function' ? colour(pos.getX(i), pos.getY(i), pos.getZ(i)) : colour, i * 3);
     n.fromBufferAttribute(normal, i);
+    colours.set(typeof colour === 'function' ? colour(pos.getX(i), pos.getY(i), pos.getZ(i), n) : colour, i * 3);
     const [u0, u1, v0, v1] = typeof rect === 'function' ? rect(n) : rect;
     uv.setXY(i, u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * uv.getY(i));
   }
@@ -81,8 +80,8 @@ export function binPart(geo: THREE.BufferGeometry, colour: RGB | ((x: number, y:
  * A box tapering from `wb` by `db` at `y0` to `wt` by `dt` at `y1`, in `rows` bands closer together at its foot (where the dirt is), its top and
  * bottom left open. Each face's texture comes from `rect` by its direction, before the taper.
  */
-function tapered(wb: number, db: number, wt: number, dt: number, y0: number, y1: number, colour: (y: number) => RGB, rect: (n: THREE.Vector3) => Rect): THREE.BufferGeometry {
-  const box = new THREE.BoxGeometry(1, 1, 1, 1, 6, 1).toNonIndexed();
+function tapered(wb: number, db: number, wt: number, dt: number, y0: number, y1: number, colour: (y: number, x: number, z: number) => RGB, rect: (n: THREE.Vector3) => Rect): THREE.BufferGeometry {
+  const box = new THREE.BoxGeometry(1, 1, 1, 4, 6, 4).toNonIndexed();
   const pos = box.getAttribute('position');
   const uv = box.getAttribute('uv');
   const normal = box.getAttribute('normal');
@@ -95,10 +94,12 @@ function tapered(wb: number, db: number, wt: number, dt: number, y0: number, y1:
     if (Math.abs(n.y) > 0.5) continue; // the open top and bottom (a triangle's three points share its direction)
     const t = Math.pow(pos.getY(i) + 0.5, 1.6);
     const y = y0 + t * (y1 - y0);
-    p.push(pos.getX(i) * (wb + (wt - wb) * t), y, pos.getZ(i) * (db + (dt - db) * t));
+    const x = pos.getX(i) * (wb + (wt - wb) * t);
+    const z = pos.getZ(i) * (db + (dt - db) * t);
+    p.push(x, y, z);
     const [u0, u1, v0, v1] = rect(n);
     t2.push(u0 + (u1 - u0) * uv.getX(i), v0 + (v1 - v0) * t); // up the side as it is drawn, so the number stays half way up
-    c.push(...colour(y));
+    c.push(...colour(y, x, z));
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -129,8 +130,12 @@ export function wheelieBin({ body, lid, dirt = '#5e4e3a' }: WheelieBinColours): 
   const wt = 0.52;
   const dt = 0.66;
   const parts: THREE.BufferGeometry[] = [];
-  const muddy = (y: number): RGB => mix(D, B, Math.min(1, Math.max(0, (y - 0.07) / 0.22)));
-  parts.push(tapered(0.44, 0.56, wt, dt, 0.06, H, muddy, facing(NUMBERED, RIBS)));
+  const muddy = (y: number, x = 0, z = 0): RGB => { // splashed up unevenly, higher in places
+    const edge = 0.17 + 0.07 * Math.sin(x * 41 + z * 17) * Math.sin(x * 13 - z * 29);
+    return mix(D, B, Math.min(1, Math.max(0, (y - 0.07) / edge)));
+  };
+  parts.push(tapered(0.44, 0.56, wt, dt, 0.06, H, muddy, facing(RIBS, RIBS)));
+  parts.push(...houseNumber(0.06, H, 0.56 / 2, dt / 2, 0.56)); // painted on the handle's side, half way up
   parts.push(binPart(boxAt(wt + 0.02, 0.05, dt + 0.02, 0, H - 0.02, 0), B, facing(PLAIN, PLAIN))); // the rim
   parts.push(binPart(boxAt(wt + 0.04, 0.035, dt + 0.04, 0, H + 0.0215, 0), L, facing(PLAIN, PLAIN, LID))); // the lid
   parts.push(binPart(boxAt(wt, 0.064, 0.027, 0, H + 0.002, -(dt / 2 + 0.0215)), L)); // its lip, to lift it by
@@ -146,6 +151,22 @@ export function wheelieBin({ body, lid, dirt = '#5e4e3a' }: WheelieBinColours): 
   return merged(parts);
 }
 
+/**
+ * "14" painted in white on a bin's side that runs from half-depth `zb` at `y0` to `zt` at `y1`, its digits 12 cm tall centred at `y`: strokes 18 mm
+ * wide standing 2 mm off the face, leaning back with it.
+ */
+function houseNumber(y0: number, y1: number, zb: number, zt: number, y: number): THREE.BufferGeometry[] {
+  const white = tone('#ecebe3');
+  const lean = Math.atan2(zt - zb, y1 - y0);
+  const zAt = (yy: number): number => zb + ((zt - zb) * (yy - y0)) / (y1 - y0);
+  const stroke = (x: number, yy: number, w: number, h: number): THREE.BufferGeometry => binPart(new THREE.BoxGeometry(w, h, 0.006).rotateX(lean).translate(x, yy, zAt(yy) - 0.001 * Math.cos(lean)), white);
+  const s = 0.018;
+  return [
+    stroke(-0.045, y, s, 0.12), stroke(-0.058, y + 0.045, 0.026, s), // the 1 and its flag
+    stroke(0.065, y, s, 0.12), stroke(0.04, y - 0.012, 0.06, s), stroke(0.022, y + 0.026, s, 0.058), // the 4: its upright, its bar and its arm
+  ];
+}
+
 /** A colour by name for a recycling box, its net and what is in it. */
 export interface RecyclingBoxColours { box: string, net: string }
 
@@ -158,13 +179,16 @@ export function recyclingBox({ box, net }: RecyclingBoxColours, random: () => nu
   const N = tone(net);
   const H = 0.34;
   const parts: THREE.BufferGeometry[] = [];
-  parts.push(tapered(0.44, 0.32, 0.5, 0.38, 0, H, (y) => mix(tone('#4c4232'), B, Math.min(1, y / 0.12)), facing(RIBS, RIBS)));
+  parts.push(tapered(0.44, 0.32, 0.5, 0.38, 0, H, (y: number) => mix(tone('#4c4232'), B, Math.min(1, y / 0.12)), facing(RIBS, RIBS)));
   for (const s of [-1, 1]) { // the rim, rolled over: two long sides and two short, the short a little lower so no two tops share a plane
     parts.push(binPart(boxAt(0.52, 0.03, 0.03, 0, H - 0.005, s * 0.19), B));
     parts.push(binPart(boxAt(0.03, 0.026, 0.38, s * 0.25, H - 0.009, 0), B));
   }
   parts.push(binPart(boxAt(0.48, 0.01, 0.36, 0, H - 0.09, 0), tone('#2a2c2e'))); // the dark under what is in it
-  parts.push(binPart(boxAt(0.2, 0.05, 0.26, -0.11, H - 0.06, 0.02).rotateY(0.1), tone('#d8d4c8'))); // folded paper
+  parts.push(binPart(boxAt(0.22, 0.012, 0.16, -0.12, H - 0.075, -0.07).rotateZ(0.12), tone('#9a7a52'))); // folded card, propped
+  parts.push(binPart(boxAt(0.2, 0.012, 0.15, -0.08, H - 0.06, 0.08).rotateY(0.15), tone('#d8d4c8'))); // a newspaper
+  for (let i = 0; i < 4; i++) parts.push(binPart(boxAt(0.14, 0.006, 0.012, -0.08, H - 0.053, 0.04 + i * 0.025).rotateY(0.15), tone('#6a6a66'))); // its print, in columns
+  parts.push(binPart(boxAt(0.16, 0.03, 0.12, -0.13, H - 0.076, 0.11).rotateY(-0.3), tone('#c8b48a'))); // a cereal packet, flattened
   parts.push(binPart(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 10).rotateX(Math.PI / 2).rotateY(0.5).translate(0.1, H - 0.05, -0.04), tone('#4f7f4a'))); // a bottle, lying
   parts.push(binPart(new THREE.CylinderGeometry(0.033, 0.033, 0.11, 10).rotateZ(Math.PI / 2 + 0.2 * random()).translate(0.13, H - 0.055, 0.1), tone('#9aa0a4'))); // a can
   for (const z of [-0.12, -0.04, 0.04, 0.12]) parts.push(binPart(boxAt(0.54, 0.006, 0.006, 0, H + 0.016, z), N)); // the net's cords along

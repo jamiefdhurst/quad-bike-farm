@@ -59,8 +59,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `wheelieBin` | A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z | colours of its body, lid and dirt |  |  | 1 | 500 | 1 | 1 |
-| `recyclingBox` | A kerbside recycling box with its rim, what is in it and a net over it | colours of the box and its net, random |  |  | 1 | 344 | 1 | 1 |
+| `wheelieBin` | A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z | colours of its body, lid and dirt |  |  | 1 | 704 | 1 | 1 |
+| `recyclingBox` | A kerbside recycling box with its rim, what is in it and a net over it | colours of the box and its net, random |  |  | 1 | 560 | 1 | 1 |
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 1 |

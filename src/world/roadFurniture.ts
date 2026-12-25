@@ -185,25 +185,32 @@ export function buildBinStand(random: Random): THREE.Group {
 
   // The timber, weathered grey and each board a shade of its own, green with moss towards the back and low down, where it stays damp.
   const timber: THREE.BufferGeometry[] = [];
-  const moss = [0.42, 0.56, 0.24];
-  const lay = (geo: THREE.BufferGeometry, x: number, y: number, z: number, shade: readonly number[]): void => {
+  const moss = [0.26, 0.44, 0.1];
+  const across = (geo: THREE.BufferGeometry): THREE.BufferGeometry => { // a board's grain along its length, not across it
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+    return geo;
+  };
+  const lay = (geo: THREE.BufferGeometry, x: number, y: number, z: number, shade: readonly number[], ends?: readonly number[]): void => {
     geo.translate(x, y, z);
-    timber.push(binPart(geo, (_px, py, pz) => {
-      const m = Math.min(1, Math.max(0, (-pz - 0.28) / 0.16)) * (py < 0.45 ? 0.85 : 0.2);
+    timber.push(binPart(geo, (px, py, pz, n) => {
+      if (ends && Math.abs(n.z) > 0.5) return [ends[0], ends[1], ends[2]]; // a sleeper's sawn end, dark
+      const patchy = 0.75 + 0.25 * Math.sin(px * 19 + pz * 7);
+      const m = Math.min(1, Math.max(0, (-pz - 0.3) / 0.1)) * Math.min(1, Math.max(0, (0.42 - py) / 0.14)) * patchy;
       const at = (k: number): number => shade[k] + (moss[k] - shade[k]) * m;
       return [at(0), at(1), at(2)];
     }, [0, 1, 0, 1]));
   };
-  for (const x of [-0.6, 0.6]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42]); // the sleepers, dark with creosote, bedded in the ground
+  for (const x of [-0.66, 0, 0.66]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42], [0.3, 0.26, 0.22]); // the sleepers, dark with creosote, bedded in the ground
   for (let i = 0; i < 5; i++) {
     const z = -0.32 + i * 0.16;
     const t = 0.82 + own() * 0.16;
-    lay(plank(1.74, 0.025, 0.15), 0, 0.1105, z, [t * 0.96, t * 0.95, t * 0.97]); // a deck board, 1 cm from the next
-    for (const x of [-0.6, 0.6]) for (const dz of [-0.045, 0.045]) lay(plank(0.012, 0.006, 0.012), x + (own() - 0.5) * 0.03, 0.1235, z + dz, [0.16, 0.14, 0.13]); // its nails' heads
+    lay(across(plank(1.74, 0.025, 0.15)), 0, 0.1105, z, [t * 0.96, t * 0.95, t * 0.97]); // a deck board, 1 cm from the next
+    for (const x of [-0.66, 0, 0.66]) for (const dz of [-0.045, 0.045]) lay(plank(0.012, 0.006, 0.012), x + (own() - 0.5) * 0.03, 0.1235, z + dz, [0.16, 0.14, 0.13]); // its nails' heads
   }
   for (const x of [-0.84, 0.84]) lay(plank(0.06, 1.233, 0.06), x, 0.3665, -0.466, [0.78, 0.76, 0.74]); // the back's posts, set in the ground
-  for (const y of [0.335, 0.535, 0.735]) lay(plank(1.76, 0.15, 0.025), 0, y, -0.4275, [0.86, 0.85, 0.86]); // its boards, a gap between each
-  lay(plank(1.82, 0.025, 0.08), 0, 0.9925, -0.46, [0.8, 0.79, 0.8]); // and its capping
+  for (const y of [0.335, 0.535, 0.735]) lay(across(plank(1.76, 0.15, 0.025)), 0, y, -0.4275, [0.86, 0.85, 0.86]); // its boards, a gap between each
+  lay(across(plank(1.82, 0.025, 0.08)), 0, 0.9925, -0.46, [0.8, 0.79, 0.8]); // and its capping
   const deck = new THREE.Mesh(mergeGeometries(timber, false), wood);
   deck.name = 'timber';
   g.add(deck);
@@ -221,7 +228,7 @@ export function buildBinStand(random: Random): THREE.Group {
 
   // Long verge grass round its back and its south end (-x), where the mower doesn't reach; none in front or at the north end, which stand on the
   // lane's and the drive's tarmac.
-  const spots = [[-1.0, -0.15], [-1.02, -0.4], [-0.95, -0.64], [-0.68, -0.62], [-0.4, -0.66], [-0.15, -0.7], [0.05, -0.76], [-0.8, -0.86], [-0.45, -0.9]];
+  const spots = [[-1.0, -0.15], [-1.02, -0.4], [-0.95, -0.64], [-0.68, -0.62], [-0.4, -0.66], [-0.15, -0.7], [0.05, -0.76], [-0.8, -0.86], [-0.45, -0.9], [0.22, -0.86], [-0.25, -1.0], [-0.62, -1.06], [-1.08, -0.82]];
   const tufts = spots.map(([x, z]) => tussockModel(own, { height: 0.42 + own() * 0.25, blades: 20, width: 0.03, straw: 12 }).scale(0.65, 1, 0.65).translate(x, -0.03, z));
   const grassGeo = mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false);
   const tint = grassGeo.getAttribute('color');

@@ -102,7 +102,7 @@ const BEFORE = {
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
-  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '05844808' },
+  buildLaneFittings: { colliders: 17, colliderHash: 'b0a780e1', drawnHash: '3b3b0448' },
   buildVillage: { colliders: 208, colliderHash: '79903ef5', drawnHash: '5d9180b0' },
 };
 
