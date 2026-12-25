@@ -13,6 +13,7 @@ import { buildGardenWall, buildHomeRails } from './farmsteadProps.ts';
 import { buildYardGates, buildYardFurniture, buildStackyardKit, restingHeight } from './yardKit.ts';
 import { gatePosts, gapAt, yardTieBack, YARD_POST, YARD_GATE_HALF } from './yardPlaces.ts';
 import { paletteMaterial } from './kits/palette.ts';
+import { silveredTimberMaterial } from './kits/timber.ts';
 import { buildYardLights } from './yardLights.ts';
 import { buildWeatherVane } from './weatherVane.ts';
 import { buildJumpRamp } from './jumpRamp.ts';
@@ -271,9 +272,9 @@ function buildFiveBarGate(
   const y = heights.heightAt(gate.x, F);
   /** The ground at (lx, lz) in the gate's own frame, above the group's middle: 0 for a gate stood whole at its middle. */
   const groundAt = (lx: number, lz: number): number => ground ? heights.heightAt(gate.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), F - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - y : 0;
-  // The field gates in the palette's grained timber, the posts darker and more weathered (#1448); the older two keep their plain colours, and their drawn hashes.
-  const wood = ground ? paletteMaterial('timber', { wear: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x8b7d66, roughness: 0.9 });
-  const postMat = ground ? paletteMaterial('timber', { colour: 0xb8a68c, wear: 0.7 }) : new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
+  // The field gates in silvered timber, the posts darker and more weathered (#1448); the older two keep their plain colours, and their drawn hashes.
+  const wood = ground ? silveredTimberMaterial('leaf') : new THREE.MeshStandardMaterial({ color: 0x8b7d66, roughness: 0.9 });
+  const postMat = ground ? silveredTimberMaterial('post') : new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
   const g = new THREE.Group();
   if (ground) g.name = `gate:${id}`; // the field gates' own name, for the test models (the older two keep theirs, and their drawn hashes)
   g.position.set(gate.x, y, F);
@@ -307,16 +308,17 @@ function buildFiveBarGate(
     const end = new THREE.Vector3(leafW, 0, 0).applyAxisAngle(UP, swing).add(leaf.position);
     const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), postMat);
     stake.position.set(end.x - 0.12, groundAt(end.x - 0.12, end.z) + 0.5, end.z);
-    tie.add(stake);
+    (ground ? posts : tie).add(stake); // a field gate's stake stands while it is shut too, one mesh with its posts (#1448)
     const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 10),
       ground ? paletteMaterial('plastic', { colour: 0xe0782a }) : new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: 0.8 }));
     twine.position.set(end.x - 0.06, leaf.position.y + Math.sin(openLean) * leafW + Math.cos(openLean) * 0.92, end.z);
     twine.rotation.x = Math.PI / 2;
     tie.add(twine);
   }
-  // The field gates' posts, leaf and tie each one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
+  // The field gates' posts and stake, leaf and twine each one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
   if (ground) for (const part of [posts, leaf, tie]) mergeInto(part);
   enableShadows(g);
+  if (ground) tie.traverse((o) => { o.castShadow = false; }); // a 1 cm loop of twine casts no shadow worth a draw call in the shadow pass
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.
   const mid = new THREE.Vector3(leafW / 2, 0, 0).applyAxisAngle(UP, swing).add(leaf.position).applyAxisAngle(UP, yaw);

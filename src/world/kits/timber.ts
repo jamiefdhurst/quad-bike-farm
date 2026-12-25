@@ -254,6 +254,32 @@ export function cutEndMaterial(): THREE.MeshStandardMaterial {
   return cutEnd;
 }
 
+/** The silvered timber's two kinds (#1448): a field gate's leaf, and the darker posts it hangs on. */
+export const SILVERED_KINDS = ['leaf', 'post'] as const;
+const SILVERED: Record<(typeof SILVERED_KINDS)[number], { colour: readonly number[], roughness: number }> = {
+  leaf: { colour: [164, 156, 142], roughness: 0.95 },
+  post: { colour: [136, 128, 114], roughness: 0.97 },
+};
+const silvered = new Map<string, THREE.MeshStandardMaterial>();
+
+/**
+ * Bare oak gone silver-grey from years out in the weather, its grain showing (#1448): an old field gate's, lighter and greyer than the palette's
+ * brown timber, the posts darker. One shared material a kind, from its own stream; never change it.
+ */
+export function silveredTimberMaterial(kind: (typeof SILVERED_KINDS)[number]): THREE.MeshStandardMaterial {
+  const old = silvered.get(kind);
+  if (old) return old;
+  const { colour, roughness } = SILVERED[kind];
+  const page = typeof document !== 'undefined';
+  const [r = 0, g = 0, b = 0] = colour;
+  const m = new THREE.MeshStandardMaterial({
+    color: page ? 0xffffff : new THREE.Color(r / 255, g / 255, b / 255), map: page ? timberTexture(kind === 'leaf' ? streamFor('timber silvered leaf') : streamFor('timber silvered post'), 'bare', colour) : null, roughness,
+  });
+  m.name = `timber silvered ${kind}`;
+  silvered.set(kind, m);
+  return m;
+}
+
 let clad: THREE.MeshStandardMaterial | null = null;
 let felt: THREE.MeshStandardMaterial | null = null;
 
@@ -432,6 +458,10 @@ export const KIT: Kit = {
         geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(geo.getAttribute('position').count * 3).fill(0.8), 3)); // one board's shade
         return sampleMesh(geo, shadedTimberMaterial(sampleRandom(), [118, 100, 78]));
       },
+    },
+    {
+      name: 'silveredTimberMaterial', about: 'An old field gate\'s bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind', takes: 'kind',
+      kinds: SILVERED_KINDS, sample: (kind = 'leaf') => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0), silveredTimberMaterial(kind === 'post' ? 'post' : 'leaf')),
     },
     { name: 'plank', about: 'A plank or board with its grain to scale', takes: 'w, h, d, tile', sample: () => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0)) },
     {
