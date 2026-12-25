@@ -64,5 +64,7 @@ describe('prompts on a gamepad', () => {
     expect(keyCode('Enter')).toBe('Enter');
     expect(keyCode('Shift')).toBe('ShiftLeft'); // the other way of a setting by hand (#2186), LB on foot
     expect(padButton('Shift', 'foot')).toBe('LB');
+    expect(keyCode('[')).toBe('BracketLeft'); // the hand throttle's and the spark lever's chip, '[ ]' (#2236)
+    expect(keyCode(']')).toBe('BracketRight');
   });
 });

@@ -23,10 +23,12 @@ export const PAD_BUTTONS: Record<string, Record<string, string>> = {
   notebook: { KeyB: 'B', Escape: 'B' },
 };
 
-/** The code a prompt's key letter stands for: 'G' is KeyG, '6' Digit6, 'Enter' itself. */
+/** The code a prompt's key letter stands for: 'G' is KeyG, '6' Digit6, '[' BracketLeft, 'Enter' itself. */
 export function keyCode(label: string): string {
   if (label === 'Esc') return 'Escape';
   if (label === 'Shift') return 'ShiftLeft';
+  if (label === '[') return 'BracketLeft'; // the hand throttle's and the spark lever's chip, '[ ]' (#2236)
+  if (label === ']') return 'BracketRight';
   if (/^[A-Z]$/.test(label)) return `Key${label}`;
   if (/^[0-9]$/.test(label)) return `Digit${label}`;
   return label;
