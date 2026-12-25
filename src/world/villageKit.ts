@@ -316,7 +316,7 @@ class Planting {
       for (let i = 0; i < n; i++) this.sprig(random, bed(index + i * 2 + Math.round(random() * 0.8)), at(i, n), y - 0.01, -r * 0.35, (random() - 0.5) * 0.9, Math.PI / 2, 0.05 + random() * 0.15, size * (0.78 + random() * 0.2));
       for (let i = 0; i < n; i++) this.sprig(random, bed(index + 1 + Math.floor(random() * 3)), at(i + 0.5, n + 1), y - 0.01, r * 0.35, (random() - 0.5) * 0.9, Math.PI / 2, 0.35 + random() * 0.3, size * (0.55 + random() * 0.22));
       const t = Math.max(2, Math.round(along / 0.2));
-      for (let i = 0; i < t; i++) this.sprig(random, 'trail', at(i, t), y + 0.005, r * 0.75, (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
+      for (let i = 0; i < t; i++) this.sprig(random, 'trail', Math.max(0.05 - end, Math.min(end - 0.05, at(i, t))), y + 0.005, r * 0.75, (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
       return;
     }
     const turn = random() * TAU;
@@ -342,6 +342,9 @@ export function flowerClump(random: Random, o: { r: number, along?: number, inde
   return p.geometry();
 }
 
+/** The numbers one planting is grown from, by its house and its place on it (to the centimetre), so nothing dealt from the village's own moves. */
+const flowersAt = (index: number, ...at: number[]): Random => stream(1511, 'villageFlowers', index, ...at.map((v) => Math.round(v * 100)));
+
 /** What a tub is: its rings from the foot round its lip to its soil ([radius, height]), and how big its planting grows. */
 const TUBS = {
   terracotta: { column: 'clay', top: 0.33, size: 1, rings: [[0.135, 0], [0.186, 0.25], [0.208, 0.252], [0.214, 0.325], [0.205, 0.33], [0.186, 0.325], [0.182, 0.285]] },
@@ -355,22 +358,26 @@ export function flowerTub(f: Frame, m: Pick<KitMaterials, 'bedding'>, { x, z, y:
   const [r, y] = rings[rings.length - 1] ?? [0.18, 0.28];
   const p = new Planting();
   p.pot(column, rings, top);
-  p.clump(stream(1511, 'village flowers', index, Math.round(x * 100)), { r, y, index, size, lip: top - y });
+  p.clump(flowersAt(index, x), { r, y, index, size, lip: top - y });
   const o = f.add(p.geometry(), m.bedding, x, ground - 0.005, z);
   o.userData.tub = kind;
   return o;
 }
 
+/** Turns a level timber's grain to run along it: the texture's runs up. */
+function grainAlong(timber: THREE.Mesh): void {
+  const uv = timber.geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+}
+
 /** A window box of flowers: a timber trough on two iron brackets under a cill, planted thick and trailing over its front. */
 export function flowerBox(f: Frame, m: Pick<KitMaterials, 'timber' | 'iron' | 'bedding'>, x: number, y: number, z: number, w: number, s = 1, index = 0): void {
-  const trough = f.box(w, 0.2, 0.2, m.timber, x, y, z, 0.6);
-  const uv = trough.geometry.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); // its boards run along it, not up it
+  grainAlong(f.box(w, 0.2, 0.2, m.timber, x, y, z, 0.6));
   for (const sx of [-1, 1]) {
     f.box(0.025, 0.02, 0.35, m.iron, x + sx * w * 0.36, y - 0.105, z - s * 0.08, 0.6); // a bracket under it, back to the wall and up its front
     f.box(0.02, 0.05, 0.01, m.iron, x + sx * w * 0.36, y - 0.09, z + s * 0.103, 0.6);
   }
-  const o = f.add(flowerClump(stream(1511, 'village flowers', index, Math.round(x * 100), Math.round(y * 100)), { r: 0.1, along: w, index, size: 0.8 }), m.bedding, x, y + 0.085, z, s > 0 ? 0 : Math.PI);
+  const o = f.add(flowerClump(flowersAt(index, x, y), { r: 0.1, along: w, index, size: 0.8 }), m.bedding, x, y + 0.085, z, s > 0 ? 0 : Math.PI);
   o.userData.windowBox = true;
 }
 
@@ -532,10 +539,10 @@ export function porch(
   for (const sx of [-1, 1]) {
     f.box(0.3, 0.55, 0.3, m.stone, x + sx * w / 2, -0.075, zOuter, 1); // its base, sunk so it stands on ground lower than the floor
     f.box(0.13, height - 0.2, 0.13, m.timber, x + sx * w / 2, 0.2 + (height - 0.2) / 2, zOuter, 0.6);
-    f.box(0.1, 0.18, depth, m.timber, x + sx * w / 2, height - 0.075, wallZ + s * depth / 2, 0.6);
+    grainAlong(f.box(0.1, 0.18, depth, m.timber, x + sx * w / 2, height - 0.075, wallZ + s * depth / 2, 0.6));
   }
   // The front beam stands 2 cm proud of the posts and 1.5 cm lower than the side beams: 5 mm and level, they flickered against each other from the yard (#1511).
-  f.box(w + 0.3, 0.18, 0.17, m.timber, x, height - 0.09, zOuter, 0.6);
+  grainAlong(f.box(w + 0.3, 0.18, 0.17, m.timber, x, height - 0.09, zOuter, 0.6));
   // The roof: two slopes to a ridge running out from the wall.
   const half = w / 2 + 0.25;
   const slopeLen = Math.hypot(half, rise);
@@ -548,7 +555,7 @@ export function porch(
   }
   // The gable end in the wall's material above the beam, as a thin triangle facing out (gableGeometry faces along x, so it is turned to face z).
   f.add(gableGeometry(w + 0.5, rise, 0.1, 1.5), m.wall, x, height, zOuter + s * 0.1, Math.PI / 2);
-  f.box(0.04, 0.12, depth + 0.36, m.fascia, x, height + rise + 0.02, wallZ + s * (depth / 2 + 0.13), 0.6); // the ridge board, a little past both slopes
+  f.box(0.16, 0.05, depth + 0.35, roofMat, x, height + rise + 0.05, wallZ + s * (depth / 2 + 0.12), 1); // its ridge, a cap of the roof's own, a little past both slopes
 }
 
 /**

@@ -411,7 +411,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   // Hanging baskets either side of the door.
   for (const sx of [-1, 1]) {
     f.add(new THREE.SphereGeometry(0.2, 8, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.iron, sx * 1.55, 2.2, front + 0.4);
-    f.add(flowerClump(stream(1511, 'pub baskets', sx), { r: 0.19, index: 0, size: 0.8 }), M.bedding, sx * 1.55, 2.19, front + 0.4);
+    f.add(flowerClump(stream(1511, 'pubBaskets', sx), { r: 0.19, index: 0, size: 0.8 }), M.bedding, sx * 1.55, 2.19, front + 0.4);
     f.box(0.03, 0.03, 0.4, M.iron, sx * 1.55, 2.55, front + 0.2, 0.6);
   }
   hangingSign(ctx, f, pubSignTexture(random, b.name), -7.5, 4.0, front);

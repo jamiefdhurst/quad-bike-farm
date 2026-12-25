@@ -324,12 +324,12 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 17 | 280 | 7 | 2 |
 | `flowerBox` | A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front | frame, materials, x, y, z, w, face, index |  |  | 6 | 156 | 3 | 0 |
 | `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size } |  |  | 1 | 72 | 1 | 2 |
-| `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
+| `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, y, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
 | `coirMat` | A coir doormat with a rubber edge, on a door's step | frame, materials, x, z |  |  | 2 | 24 | 2 | 1 |
-| `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z |  |  | 6 | 208 | 2 | 1 |
+| `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z, y |  |  | 6 | 208 | 2 | 1 |
 | `bayWindow` | A three-sided bay window on a stone base under a lead hood | frame, materials, { x, w, depth, h, base, wallZ, face, lit } |  |  | 22 | 264 | 5 | 2 |
 | `doorAt` | A six-panel front door in its frame with black iron furniture, a stone surround and step, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp, porch } |  |  | 25 | 664 | 7 | 2 |
-| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, rise, wallZ, face, roofMat } |  |  | 12 | 140 | 5 | 2 |
+| `porch` | A gabled porch over a door: two posts on stone bases, beams to the wall and a tiled roof | frame, materials, { x, w, depth, height, rise, wallZ, face, roofMat } |  |  | 12 | 140 | 4 | 2 |
 | `dormer` | A dormer in the front slope: cheeks, a little gabled roof and a window in its face | frame, materials, { x, b, roofInfo, lit, roofMat } |  |  | 34 | 612 | 8 | 2 |
 | `crossGable` | A gabled wing standing out of the front wall with its own pitched roof sunk into the main slope | frame, materials, { x, w, projection, wallZ, wallHeight, ridge, roofMat, mainRidge, roofInfo } |  |  | 33 | 600 | 6 | 1 |
 

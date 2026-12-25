@@ -1057,6 +1057,12 @@ function roundLeaf(g: CanvasRenderingContext2D, x: number, y: number, r: number,
   fillPts(g, edge(0.48), light);
 }
 
+/** A flower's stalk, from the middle of its plant up to its head at (x, y): thick enough to be seen from the path, where a true one is lost. */
+function stalk(g: CanvasRenderingContext2D, x: number, y: number): void {
+  const [x0, y0] = [x * 0.4, y * 0.3];
+  band(g, bentLine(x0, y0, Math.atan2(y - y0, x - x0), Math.hypot(x - x0, y - y0), 0, 3), 0.008, 0.006, '#54743c');
+}
+
 /** The bedding sprigs, each on a card `BEDDING_CARD` in metres from the middle of its foot, y up. After the RHS's summer container bedding. */
 const BEDDING_PAINT: Record<BeddingKind, (g: CanvasRenderingContext2D, rnd: () => number) => void> = {
   // A zonal pelargonium: a mound of round ringed leaves, and heads of red florets held over it on bare stalks.
@@ -1066,7 +1072,7 @@ const BEDDING_PAINT: Record<BeddingKind, (g: CanvasRenderingContext2D, rnd: () =
       roundLeaf(g, (rnd() - 0.5) * 0.2, 0.02 + f * 0.17 * (0.7 + rnd() * 0.4), 0.026 + rnd() * 0.014, rnd() * TAU, ...pickOf<readonly [string, string, string]>(rnd, [['#2c4a22', '#35592a', '#24401c'], ['#3a5f2c', '#477038', '#2f4f24'], ['#446b33', '#52793f', '#375a2a']]));
     }
     for (const [hx, hy] of [[-0.085, 0.21], [0.09, 0.225], [-0.02, 0.3], [0.04, 0.25], [-0.055, 0.265]] as const) {
-      band(g, bentLine(hx * 0.4, 0.1, Math.PI / 2 - hx * 2, hy - 0.1, 0, 4), 0.005, 0.004, '#5a7a40');
+      band(g, bentLine(hx * 0.4, 0.1, Math.PI / 2 - hx * 2, hy - 0.1, 0, 4), 0.008, 0.006, '#5a7a40');
       for (let k = 0; k < 22; k++) {
         const a = rnd() * TAU;
         const r = Math.sqrt(rnd()) * 0.034;
@@ -1089,6 +1095,7 @@ const BEDDING_PAINT: Record<BeddingKind, (g: CanvasRenderingContext2D, rnd: () =
       }
     }
     for (const [x, y] of [[-0.1, 0.15], [0.095, 0.17], [-0.045, 0.215], [0.035, 0.24], [0.0, 0.16], [0.075, 0.105], [-0.085, 0.09]] as const) {
+      stalk(g, x, y);
       const [outer, mid, inner] = pickOf(rnd, [['#a8702a', '#c88f34', '#d9ae4c'], ['#b08030', '#d0a040', '#dcbc62']] as const);
       const r = 0.026 + rnd() * 0.006;
       for (const [k, tone] of [[1, outer], [0.72, mid], [0.4, inner]] as const) for (let q = 0; q < 11; q++) dot(g, x + Math.cos((q / 11) * TAU + k) * r * k * 0.72, y + Math.sin((q / 11) * TAU + k) * r * k * 0.6, r * 0.32, q % 3 ? tone : mid);
@@ -1122,7 +1129,7 @@ const BEDDING_PAINT: Record<BeddingKind, (g: CanvasRenderingContext2D, rnd: () =
   daisy: (g, rnd) => {
     for (let i = 0; i < 70; i++) band(g, bentLine((rnd() - 0.5) * 0.16, rnd() * 0.05, Math.PI / 2 + (rnd() - 0.5) * 2.2, 0.06 + rnd() * 0.11, 0.5, 5), 0.007, 0.001, pick(rnd, ['#4c6844', '#587650', '#64825a', '#3e5a38']));
     for (const [x, y, sq] of [[-0.1, 0.17, 0.8], [0.09, 0.19, 0.9], [-0.05, 0.25, 0.85], [0.03, 0.285, 0.7], [0.0, 0.18, 0.95], [0.1, 0.105, 0.8], [-0.09, 0.09, 0.75], [0.055, 0.235, 0.9], [-0.01, 0.22, 0.6]] as const) {
-      band(g, bentLine(x * 0.5, 0.06, Math.PI / 2 - x * 1.8, Math.max(0.02, y - 0.06), 0, 3), 0.003, 0.002, '#5e7c4c');
+      stalk(g, x, y);
       const r = 0.022 + rnd() * 0.005;
       const turn = rnd() * TAU;
       for (let q = 0; q < 14; q++) {
@@ -1200,7 +1207,7 @@ export function drawBeddingPage(g: CanvasRenderingContext2D, w = 1024, h = 256):
       const lime = rnd() < 0.3 && y < h * 0.75;
       g.fillStyle = lime ? `rgba(222,206,184,${0.04 + rnd() * 0.09})` : y > h * 0.7 && rnd() < 0.5 ? `rgba(70,84,44,${0.05 + rnd() * 0.1})` : `rgba(${rnd() < 0.5 ? '70,34,18' : '206,136,96'},${0.03 + rnd() * 0.08})`;
       g.beginPath();
-      g.ellipse(x0 + rnd() * cw, y, (3 + rnd() * 12) * px, (2 + rnd() * 9) * px, rnd() * 3, 0, TAU);
+      g.ellipse(x0 + rnd() * cw, y, (1 + rnd() * 4) * px, (3 + rnd() * 10) * px, 0, 0, TAU); // the page is drawn three times as wide as it is tall round a pot, so these come out round
       g.fill();
     }
   });
