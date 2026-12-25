@@ -145,6 +145,59 @@ describe('the dairy built', () => {
     expect(slurryTop).toBeLessThan(5.2); // the ladder's top and the hoop stand above the lip
   });
 
+  it('rests the parlour\'s roof on its walls, with no gap under the sheets for a shadow to flicker in (#1482)', () => {
+    const g = built.parlour;
+    g.updateMatrixWorld(true);
+    let wallTop = -Infinity;
+    g.traverse((o) => { if (o.isMesh && o.material === dm.cement && o.geometry.type === 'BoxGeometry') wallTop = Math.max(wallTop, new THREE.Box3().setFromObject(o).max.y); });
+    const ray = new THREE.Raycaster();
+    for (const side of [-1, 1]) for (const dx of [-6, 1, 6]) {
+      ray.set(new THREE.Vector3(S.parlour.x + dx, y0 + S.parlour.wallHeight - 0.05, S.parlour.z + side * (S.parlour.halfZ + 0.05)), new THREE.Vector3(0, 1, 0));
+      const hit = ray.intersectObject(g, true)[0];
+      expect(hit, 'a roof over the eaves').toBeTruthy();
+      expect(hit.point.y, `the gap under the sheets on side ${side} at ${dx}`).toBeLessThanOrEqual(wallTop);
+    }
+  });
+
+  it('keeps everything on the gables under the roof, and sets the windows into the wall (#1482)', () => {
+    const p = S.parlour;
+    const rise = p.ridge - p.wallHeight;
+    const g = built.parlour;
+    g.updateMatrixWorld(true);
+    const under = (out) => y0 + p.wallHeight + rise * (1 - out / p.halfZ); // the roof's line over the walls, at `out` from the ridge
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      const b = new THREE.Box3().setFromObject(o);
+      const onGable = (b.min.x + b.max.x) / 2 < p.x - p.halfX + 0.3 || (b.min.x + b.max.x) / 2 > p.x + p.halfX - 0.3;
+      if (!onGable || b.min.y < y0 + p.wallHeight - 0.5 || b.max.z - b.min.z > 2) return; // not on a gable, below the eaves, or a verge's flashing
+      if (o.geometry.type === 'ExtrudeGeometry') return; // the gable itself
+      const out = Math.max(Math.abs(b.min.z - p.z), Math.abs(b.max.z - p.z));
+      expect(b.max.y, `${o.name || o.geometry.type} at ${b.min.z.toFixed(2)}`).toBeLessThan(under(out));
+    });
+    const panes = [];
+    g.traverse((o) => o.isMesh && o.material === dm.pane && panes.push(new THREE.Box3().setFromObject(o)));
+    expect(panes.length).toBeGreaterThanOrEqual(16);
+    for (const b of panes) {
+      const back = b.max.z < p.z ? (p.z - p.halfZ) - b.min.z : b.max.z - (p.z + p.halfZ);
+      expect(back, 'the glass behind the wall\'s face').toBeLessThan(-0.05);
+    }
+  });
+
+  it('has an inside behind the cow gates and a steel door with a kick plate (#1482)', () => {
+    const p = S.parlour;
+    const g = built.parlour;
+    const ray = new THREE.Raycaster();
+    for (const gx of [p.x - 9, p.x - 3]) { // looking in through a gate from the collecting yard: past the rails, into the building, the standing or the back wall
+      ray.set(new THREE.Vector3(gx + 0.6, y0 + 1.3, p.z + p.halfZ + 3), new THREE.Vector3(0, 0, -1));
+      const hits = ray.intersectObject(g, true).filter((h) => h.object.material !== dm.galv);
+      expect(hits[0].point.z, 'seen into the building').toBeLessThan(p.z + p.halfZ - 0.3);
+    }
+    let kick = false;
+    g.traverse((o) => { if (o.isMesh && o.material === dm.stainless && Math.abs(new THREE.Box3().setFromObject(o).max.z - (p.z + p.halfZ)) < 0.02) kick = true; });
+    expect(kick).toBe(true);
+    expect(g.userData.floods.length).toBeGreaterThanOrEqual(2);
+  });
+
   it('has a ladder: two rails and rungs every 0.3 m, a safety hoop and a warning board on a post', () => {
     const rungs = built.slurry.children.filter((o) => o.geometry?.type === 'CylinderGeometry' && o.geometry.parameters.radiusTop === 0.016);
     expect(rungs.length).toBeGreaterThanOrEqual(12);

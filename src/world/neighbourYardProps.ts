@@ -564,14 +564,6 @@ export function buildYardFurniture(
       }
       solid(f, 0, 0, 0.5, 0.5, 0.3);
     },
-    yardLight(P, f) {
-      P.box(0.3, 0.05, 0.3, m.galv, 0, 0.025, 0, 1);
-      P.tube(0.06, 5.5, m.galv, 0, 2.8, 0, 'y', 0.075, 8);
-      P.box(0.9, 0.08, 0.1, m.galv, 0.4, 5.5, 0, 0.5);
-      P.box(0.5, 0.1, 0.28, m.galv, 0.8, 5.52, 0, 0.5); // the hood
-      P.box(0.44, 0.04, 0.22, m.lamp, 0.8, 5.455, 0, 0.5); // the lens, glowing at night
-      solid(f, 0, 0, 0.1, 2.75, 0.1);
-    },
   };
   for (const f of shape.furniture) {
     const fn = make[f.kind];

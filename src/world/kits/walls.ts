@@ -85,8 +85,16 @@ export function drystoneWall(
 }
 
 /** Concrete blocks, one tile 1.8 m across and 1.2 m up: 440 by 215 mm blocks, stretcher bond, weathered. */
-export function blockTexture(random: Random): THREE.CanvasTexture {
+export function blockTexture(random: Random, kind: 'plain' | 'stained' = 'plain'): THREE.CanvasTexture {
   return canvasTexture(512, 256, (ctx, w, h) => {
+    paintBlocks(ctx, w, h, random);
+    if (kind === 'stained') stainBlocks(ctx, w, h, streamFor('blockStains'));
+  });
+}
+
+/** The plain block wall: blocks of a grey each on a mortar ground, a few dark smudges. Draws from `random` as it always did. */
+function paintBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
+  {
     ctx.fillStyle = '#8d8b85';
     ctx.fillRect(0, 0, w, h);
     const bw = (w * 0.44) / 1.8;
@@ -102,7 +110,51 @@ export function blockTexture(random: Random): THREE.CanvasTexture {
       ctx.fillStyle = `rgba(60,55,45,${0.05 + random() * 0.1})`;
       ctx.fillRect(random() * w, random() * h, 4 + random() * 40, 2 + random() * 20);
     }
-  });
+  }
+}
+
+/**
+ * The working building's blocks over the plain ones (#1482): the coarse aggregate speckled through each block's face, its tone pulled about in
+ * patches, raked mortar joints in shadow with a lit lip under each, chipped arrises, and grime and lime run down across the courses in streaks.
+ * From a stream of its own, so the plain blocks' draws are what they were.
+ */
+function stainBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
+  const bw = (w * 0.44) / 1.8;
+  const bh = (h * 0.215) / 1.2;
+  for (let r = 0; r * bh < h; r++) {
+    for (let x = (r % 2) * -bw * 0.5; x < w; x += bw) {
+      const y = r * bh;
+      const tone = random() * 0.18;
+      ctx.fillStyle = random() < 0.5 ? `rgba(70,64,52,${tone})` : `rgba(196,192,180,${tone * 0.7})`;
+      ctx.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
+      for (let i = 0; i < 70; i++) { // the aggregate: dark and pale grits a pixel or two across
+        const g = random() < 0.55 ? 70 + random() * 40 : 175 + random() * 40;
+        ctx.fillStyle = `rgba(${g},${g - 3},${g - 8},${0.35 + random() * 0.4})`;
+        const s = 1 + random() * 1.6;
+        ctx.fillRect(x + 2 + random() * (bw - 5), y + 2 + random() * (bh - 5), s, s);
+      }
+      if (random() < 0.3) { // a chipped arris
+        ctx.fillStyle = 'rgba(80,76,68,0.55)';
+        ctx.fillRect(x + (random() < 0.5 ? 1.5 : bw - 7), y + (random() < 0.5 ? 1.5 : bh - 4), 3 + random() * 4, 2 + random() * 2);
+      }
+      ctx.fillStyle = 'rgba(42,38,32,0.75)'; // the joints raked back: in shadow under the block above and beside the last
+      ctx.fillRect(x - 1.5, y - 1.5, bw, 3);
+      ctx.fillRect(x - 1.5, y, 3, bh);
+      ctx.fillStyle = 'rgba(205,200,188,0.45)'; // the mortar's lit lip
+      ctx.fillRect(x, y + 1.5, bw - 3, 1);
+    }
+  }
+  for (let i = 0; i < 16; i++) { // grime and lime run down from the joints, across the courses
+    const x = random() * w;
+    const y = random() * h;
+    const len = 20 + random() * 90;
+    const lime = random() < 0.3;
+    const grad = ctx.createLinearGradient(0, y, 0, y + len);
+    grad.addColorStop(0, lime ? 'rgba(226,224,212,0.4)' : 'rgba(52,46,34,0.32)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, 2 + random() * 6, len);
+  }
 }
 
 /** A run of block wall `len` along x, `h` high and `thick` through, centred on the origin, the blocks of `blockTexture` to scale on every face. */

@@ -5,7 +5,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { headlessContext } from './helpers/worldModels.js';
 import { buildNeighbourFarm } from '../src/world/neighbourFarmProps.ts';
 import { NeighbourHost } from '../src/visitors/neighbourHost.ts';
-import { createNeighbourFarm } from '../src/world/neighbourFarm.ts';
+import { createNeighbourFarm, neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../src/world/neighbourLook.ts';
 
 // The neighbour in the running game while she is out calling at the farm (#908): a stand-in game, since game.ts is never built in tests.
@@ -63,6 +63,7 @@ describe('the neighbour while she is calling at the farm', () => {
 
 describe('her Tor in the yard', () => {
   let built;
+  let scene;
   const colliders = [];
   beforeAll(() => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
@@ -72,7 +73,26 @@ describe('her Tor in the yard', () => {
       colliders.push(col);
       return col;
     };
+    scene = c.scene;
     built = buildNeighbourFarm(c);
+  });
+
+  it('lights her yard from the parlour\'s floodlights after dark, off by day (#1482)', () => {
+    const S = neighbourFarmShape(LAYOUT);
+    const p = S.parlour.outer;
+    const spots = scene.children.filter((o) => o.isSpotLight && o.position.x > p.minX - 1 && o.position.x < p.maxX + 1 && o.position.z > p.minZ - 1 && o.position.z < p.maxZ + 1);
+    expect(spots).toHaveLength(2);
+    for (const l of spots) {
+      const t = l.target.position;
+      expect(t.x > S.yard.minX && t.x < S.yard.maxX && t.z > S.yard.minZ && t.z < S.yard.maxZ, 'aimed into her yard').toBe(true);
+      expect(t.x > p.minX && t.x < p.maxX && t.z > p.minZ && t.z < p.maxZ, 'not at the parlour itself').toBe(false);
+      expect(l.position.y - t.y).toBeGreaterThan(2.5); // high on the wall, tipped down
+    }
+    built.setNight(0);
+    for (const l of spots) expect(l.intensity).toBe(0);
+    built.setNight(1);
+    for (const l of spots) expect(l.intensity).toBeGreaterThan(50);
+    built.setNight(0);
   });
 
   it('lays the slab in four meshes of four different 16 m tiles (#1146)', () => {
