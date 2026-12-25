@@ -36,7 +36,7 @@ const glows = (m: THREE.Material): m is Glowing => 'emissive' in m && m.emissive
 
 export class DipView {
   declare camera: THREE.Object3D;
-  declare built: { stick: THREE.Group, rag: THREE.Group, neck: [THREE.Group, THREE.Group], tankStick: [THREE.Group, THREE.Group] };
+  declare built: { stick: THREE.Group, rag: THREE.Mesh, neck: [THREE.Group, THREE.Group], tankStick: [THREE.Group, THREE.Group] };
   declare models: THREE.Object3D[];
   declare hidden: THREE.Object3D[];
   declare kind: 'oil' | 'tank' | null;
@@ -182,6 +182,7 @@ export class DipView {
     this.hidden = [];
     this.kind = null;
     this.stick = this.rag = this.neck = this.tankStick = null;
+    for (const m of this.lit ?? []) if (glows(m)) m.emissive.setScalar(0); // the rag's is the kit's material: leave it unlit for whatever shares it
     this.lit = [];
   }
 }

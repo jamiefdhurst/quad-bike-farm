@@ -1108,10 +1108,13 @@ export function footRingMaterial(): THREE.MeshStandardMaterial {
  * soaked into it (darkest at their middles, feathering out through the weave, never a hard stroke), dirtier towards the hem (the canvas's
  * foot), which hangs nearest the oil. Its outline is cut out of the canvas: corners rounded off and a hem that sags a little and is softly
  * frayed, so a plain sheet of triangles reads as cloth. Two-sided, for a cloth hung over something. Shared, for each `colour`: a rag of another
- * cloth (the pit's red one, #2238) is the same cotton dyed, its colour multiplying the canvas, so it shares the one texture.
+ * cloth (the pit's red one, #2238) is the same cotton dyed, its colour multiplying the canvas, so it shares the one texture. `pattern` 'check'
+ * is a cut of old checked shirt (the rag you wipe the dipstick on, #2238): a faded red and cream check woven in under the same weave, grime,
+ * stains and fray, on a texture of its own.
  */
-function ragMaterial(colour: string | null = null): THREE.MeshStandardMaterial {
-  return sharedOn(colour ? `rag ${colour}` : 'rag', () => drawn('rag', 256, (ctx, w, h, random) => {
+function ragMaterial(colour: string | null = null, pattern: RagPattern = 'plain'): THREE.MeshStandardMaterial {
+  const cut = pattern === 'plain' ? 'rag' : `rag ${pattern}`;
+  return sharedOn(colour ? `${cut} ${colour}` : cut, () => drawn(cut, 256, (ctx, w, h, random) => {
     ctx.clearRect(0, 0, w, h);
     // The cloth's outline: rounded corners, the hem's line sagging and wandering gently, frayed in short soft threads.
     const corner = w * 0.26;
@@ -1127,10 +1130,19 @@ function ragMaterial(colour: string | null = null): THREE.MeshStandardMaterial {
     ctx.lineTo(2, corner);
     ctx.quadraticCurveTo(2, 2, corner, 2);
     ctx.closePath();
-    ctx.fillStyle = '#a29b8e';
+    ctx.fillStyle = pattern === 'check' ? '#c9bc9f' : '#a29b8e';
     ctx.fill();
     ctx.save();
     ctx.clip(); // everything else is drawn inside the cloth
+    if (pattern === 'check') { // a shirt's check: red bands both ways over the cream, darker where they cross, faded with washing
+      const step = w / 13;
+      ctx.fillStyle = 'rgba(128,46,38,0.5)';
+      for (let x = 0; x < w; x += step) ctx.fillRect(x, 0, step / 2, h);
+      for (let y = 0; y < h; y += step) ctx.fillRect(0, y, w, step / 2);
+      ctx.fillStyle = 'rgba(70,20,18,0.25)'; // a dark thread down the middle of each band
+      for (let x = step / 4; x < w; x += step) ctx.fillRect(x - 0.5, 0, 1, h);
+      for (let y = step / 4; y < h; y += step) ctx.fillRect(0, y - 0.5, w, 1);
+    }
     for (let x = 0; x < w; x += 3) { // the weave, both ways
       ctx.fillStyle = `rgba(60,56,50,${0.07 + random() * 0.07})`;
       ctx.fillRect(x, 0, 1, h);
@@ -1173,23 +1185,37 @@ function ragMaterial(colour: string | null = null): THREE.MeshStandardMaterial {
       ctx.fillStyle = `rgba(30,24,16,${0.06 + random() * 0.12})`;
       ctx.fillRect(random() * w, h * random() ** 0.6, 1 + random() * 1.5, 1 + random() * 1.5);
     }
+    if (pattern === 'check') { // the dipstick's wiped on its middle, over and over: dark streaks of old oil along one way
+      for (let i = 0; i < 14; i++) {
+        const y = h * (0.38 + random() * 0.24);
+        const x = w * (0.3 + random() * 0.2);
+        ctx.fillStyle = `rgba(28,20,12,${0.2 + random() * 0.18})`;
+        ctx.fillRect(x, y, w * (0.15 + random() * 0.25), 3 + random() * 5);
+      }
+    }
     ctx.restore();
     for (let x = corner * 0.7; x < w - corner * 0.7; x += 2 + random() * 3) { // short frayed threads off the hem, the cloth's own colour
       ctx.fillStyle = `rgba(110,102,90,${0.6 + random() * 0.4})`;
       ctx.fillRect(x, hemAt(x) - 1, 1, 2 + random() * 4);
     }
-  }), '#8a8476', { roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, ...(colour ? { color: colour } : {}) });
+  }), pattern === 'check' ? '#a8705e' : '#8a8476', { roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, ...(colour ? { color: colour } : {}) });
 }
+
+/** What a rag was cut from: the workshop's plain cotton sheet, or an old checked shirt. */
+export type RagPattern = 'plain' | 'check';
 
 /**
  * A rag (#2190, #2227), the one the bench top and the scrap bin share: a sheet of the rag's cotton (ragMaterial), `across` by `along` cells,
  * each point put where `lay(u, s, out)` says, `u` across it from -0.5 to 0.5 and `s` along it from 0 (the canvas's top) to 1 (its hem), so how
  * it lies is the caller's: crumpled flat on the bench, or draped over the scrap bin's rim. Laid flat with `s` along +z, it faces up. It takes
- * shadow but casts none: a cut-out sheet's shadow stood the bin's rag off the side on a square of its own (#2190). `colour` dyes the cotton.
+ * shadow but casts none: a cut-out sheet's shadow stood the bin's rag off the side on a square of its own (#2190). `colour` dyes the cotton,
+ * and `pattern` 'check' cuts it from an old checked shirt instead. `part` lays only that piece of the sheet, [u from, u to, s from, s to] of it
+ * from 0 to 1, with `u` and `s` still running over the whole sheet: a corner of a bunched rag hanging loose, laid on its own (#2238).
  */
 export function ragMesh(
   lay: (u: number, s: number, out: THREE.Vector3) => void,
-  { across = 16, along = 30, colour = null }: { across?: number, along?: number, colour?: string | null } = {},
+  { across = 16, along = 30, colour = null, pattern = 'plain', part = [0, 1, 0, 1] }:
+    { across?: number, along?: number, colour?: string | null, pattern?: RagPattern, part?: [number, number, number, number] } = {},
 ): THREE.Mesh {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -1197,9 +1223,11 @@ export function ragMesh(
   const at = new THREE.Vector3();
   for (let j = 0; j <= along; j++) {
     for (let i = 0; i <= across; i++) {
-      lay(i / across - 0.5, j / along, at);
+      const u = part[0] + (part[1] - part[0]) * (i / across);
+      const s = part[2] + (part[3] - part[2]) * (j / along);
+      lay(u - 0.5, s, at);
       pos.push(at.x, at.y, at.z);
-      uv.push(i / across, 1 - j / along); // the canvas's top at s 0, its hem at s 1
+      uv.push(u, 1 - s); // the canvas's top at s 0, its hem at s 1
     }
   }
   for (let j = 0; j < along; j++) {
@@ -1214,7 +1242,7 @@ export function ragMesh(
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(index);
   geo.computeVertexNormals();
-  const rag = new THREE.Mesh(geo, ragMaterial(colour));
+  const rag = new THREE.Mesh(geo, ragMaterial(colour, pattern));
   rag.name = 'rag';
   rag.castShadow = false;
   rag.receiveShadow = true;
@@ -1538,9 +1566,10 @@ export const KIT: Kit = {
       sample: () => sampleMesh(new THREE.PlaneGeometry(FOOT_RING_SIZE, FOOT_RING_SIZE).translate(0, 0.3, 0), footRingMaterial()),
     },
     {
-      name: 'ragMesh', about: 'A workshop rag: grey-brown cotton with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it',
-      takes: 'lay(u, s, out), { across, along, colour }',
-      sample: () => ragMesh((u, s, out) => out.set(u * 0.3, 0.45 - s * 0.3, 0.02 * Math.sin(u * 14))),
+      name: 'ragMesh',
+      about: 'A workshop rag: grey-brown cotton, or cut from an old checked shirt, with broad soft oil stains and rounded corners, laid flat, crumpled or draped as its caller lays it',
+      takes: 'lay(u, s, out), { across, along, colour, pattern, part }', kinds: ['plain', 'check'],
+      sample: (kind = 'plain') => ragMesh((u, s, out) => out.set(u * 0.3, 0.45 - s * 0.3, 0.02 * Math.sin(u * 14)), { pattern: kind === 'check' ? 'check' : 'plain' }),
     },
     {
       name: 'sparkPlug', about: 'A spark plug standing up: the thread and its electrode, the hex, the insulator and the terminal, a mesh for each material',

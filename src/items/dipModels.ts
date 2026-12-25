@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { STICK, TANK_STICK } from '../vehicle/dipCheck.ts';
 import { DEFAULT_DIP_PARAMS } from '../vehicle/tankDip.ts';
+import { ragMesh } from '../world/kits/workshop.ts';
 
 const std = (color: number, roughness = 0.6, metalness = 0, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
@@ -61,51 +62,33 @@ export function buildDipstick(): THREE.Group {
 }
 
 /**
- * The rag, bunched up: a crumpled lump of an old checked shirt, oily where it has wiped sticks before. Its bottom is where your hand
- * holds it.
+ * The rag, bunched up: the workshop kit's rag (#2238) cut from an old checked shirt, its middle pushed up into a mound by your fingers and
+ * the rest gathered down round it into your hand in pleats, oily where it has wiped sticks before, and its frayed hem corner hanging loose
+ * out over the side. Its bottom is where your hand holds it. Laid once, as it is built: the wipe only moves it.
  */
-export function buildDipRag(): THREE.Group {
-  const geo = new THREE.IcosahedronGeometry(0.04, 3);
-  const pos = geo.attributes.position;
-  const colours = [];
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    // Crumpled: pushed in and out in folds, squashed flat a little.
-    const fold = 1 + 0.18 * Math.sin(v.x * 140 + v.y * 60) * Math.cos(v.z * 120 - v.y * 40) + 0.08 * Math.sin(v.y * 210);
-    v.multiplyScalar(fold);
-    v.y *= 0.8;
-    pos.setXYZ(i, v.x, v.y, v.z);
-    // A faded red and cream check, darkened with oil towards the top where the sticks are wiped.
-    const check = (Math.floor((v.x + 1) * 90) + Math.floor((v.z + 1) * 90)) % 2 === 0;
-    const base = check ? [0.62, 0.2, 0.17] : [0.84, 0.78, 0.66];
-    const oil = Math.max(0, Math.min(0.7, (v.y + 0.01) * 16 + 0.25 * Math.sin(v.x * 300)));
-    colours.push(...base.map((c, k) => c * (1 - oil) + [0.12, 0.09, 0.05][k] * oil));
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  geo.computeVertexNormals();
-  const g = new THREE.Group();
-  g.name = 'held-rag';
-  const cloth = std(0xffffff, 0.95, 0, { vertexColors: true, side: THREE.DoubleSide });
-  add(g, geo, cloth);
-  // A corner of it hanging loose over the top, curled, with a frayed hem along its edge.
-  const flap = new THREE.PlaneGeometry(0.05, 0.06, 6, 8);
-  const fp = flap.attributes.position;
-  const flapColours = [];
-  for (let i = 0; i < fp.count; i++) {
-    const x = fp.getX(i);
-    const y = fp.getY(i);
-    fp.setZ(i, 0.012 * Math.sin((y + 0.03) * 40) + 0.006 * Math.sin(x * 120));
-    const check = (Math.floor((x + 1) * 90) + Math.floor((y + 1) * 90)) % 2 === 0;
-    flapColours.push(...(check ? [0.62, 0.2, 0.17] : [0.84, 0.78, 0.66]));
-  }
-  flap.setAttribute('color', new THREE.Float32BufferAttribute(flapColours, 3));
-  flap.computeVertexNormals();
-  const f = add(g, flap, cloth, 0.022, 0.03, 0.01);
-  f.rotation.set(-0.6, 0.3, 0.5);
-  add(f, new THREE.CylinderGeometry(0.0015, 0.0015, 0.05, 5).rotateZ(Math.PI / 2), std(0x8a3a30, 1), 0, -0.03, 0);
-  for (let i = 0; i < 6; i++) add(f, new THREE.CylinderGeometry(0.0005, 0.0005, 0.006, 3), std(0xd8cdb4, 1), -0.022 + i * 0.009, -0.033, 0); // loose threads
-  return g;
+export function buildDipRag(): THREE.Mesh {
+  const rag = ragMesh((u, s, out) => {
+    const ds = s - 0.5;
+    const a = Math.atan2(ds, u);
+    const c = Math.min(1, Math.max(Math.abs(u), Math.abs(ds)) * 2); // 0 at the middle of the cloth, 1 at its edges
+    // Pleats that deepen as it gathers, a fold pushed in on one side, and the cloth's own soft creases over all of it.
+    const r = 0.04 * (1 + 0.2 * c * c * Math.sin(a * 7 + c * 5) - 0.16 * Math.exp(-(((a - 2.2) / 0.5) ** 2)) * c
+      + 0.04 * Math.sin(u * 23 + s * 17) * Math.cos(s * 19 - u * 11));
+    const down = c * Math.PI * 0.86; // from the top of the mound
+    out.set(r * Math.sin(down) * Math.cos(a), r * Math.cos(down) * 0.85, r * Math.sin(down) * Math.sin(a));
+  }, { across: 26, along: 26, pattern: 'check' });
+  rag.name = 'held-rag';
+  // The hem's corner, pulled out from under the mound and hanging over its side towards you, gathered narrower as it falls.
+  const [u0, s0] = [0.62, 0.66];
+  const corner = ragMesh((u, s, out) => {
+    const k = (u + 0.5 - u0) / (1 - u0) - 0.5; // across it, -0.5 to 0.5
+    const t = (s - s0) / (1 - s0); // 0 under the mound to 1 at its tip
+    // Its root and its cut inner edge are tucked under the mound, so only the loose fold and the frayed hem show.
+    const reach = t * 0.055 * (0.55 + 0.45 * (k + 0.5));
+    out.set(0.008 + reach, 0.012 - t * t * 0.055 + 0.005 * Math.sin(k * 11), 0.015 + k * 0.045 * (1 - 0.3 * t) + 0.004 * Math.sin(t * 7));
+  }, { across: 10, along: 10, pattern: 'check', part: [u0, 1, s0, 1] });
+  rag.add(corner);
+  return rag;
 }
 
 /**
