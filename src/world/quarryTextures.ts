@@ -428,41 +428,6 @@ export function cladding(
   });
 }
 
-/** The lettered part of a sign texture is its top SIGN_V of the canvas; the strip under it is plain galvanised steel, for a sign's back and edges. */
-export const SIGN_SIZE: { w: number; h: number; face: number } = { w: 512, h: 512, face: 360 };
-
-/** A hazard sign: black on yellow, a heading and up to three lines, readable on a flat face, with a strip of plain galvanised steel under it. */
-export function signTexture(random: () => number, heading: string, lines: string[], { bg = '#e8c52a', fg = '#1a1a1a' }: { bg?: string; fg?: string } = {}): Texture {
-  const { w: W, h: H, face: F } = SIGN_SIZE;
-  return canvasTexture(W, H, (ctx: CanvasRenderingContext2D) => {
-    ctx.fillStyle = '#d9d6cb';
-    ctx.fillRect(0, 0, W, F);
-    ctx.fillStyle = bg;
-    ctx.fillRect(14, 14, W - 28, F - 28);
-    ctx.strokeStyle = fg;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(24, 24, W - 48, F - 48);
-    ctx.fillStyle = fg;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 70px Arial, Helvetica, sans-serif';
-    ctx.fillText(heading, W / 2, 108);
-    ctx.font = 'bold 40px Arial, Helvetica, sans-serif';
-    lines.forEach((l, i) => ctx.fillText(l, W / 2, 176 + i * 52));
-    // Weathering and a bullet hole or two.
-    for (let i = 0; i < 40; i++) {
-      ctx.fillStyle = `rgba(80,60,30,${0.05 + random() * 0.12})`;
-      ctx.fillRect(random() * W, random() * F, 3 + random() * 30, 3 + random() * 6);
-    }
-    // The galvanised strip: a dull grey with water stains.
-    ctx.fillStyle = '#8b9093';
-    ctx.fillRect(0, F, W, H - F);
-    for (let i = 0; i < 30; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '60,60,56' : '200,204,206'},${0.05 + random() * 0.12})`;
-      ctx.fillRect(random() * W, F + random() * (H - F), 6 + random() * 40, 3 + random() * 10);
-    }
-  });
-}
-
 /** A small painted notice (the container's number plate, the cabin's door sign): `lines` in `fg` on `bg`, with a border. */
 export function plateTexture(
   lines: string[],

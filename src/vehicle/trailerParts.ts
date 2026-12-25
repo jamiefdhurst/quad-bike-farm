@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GALVANISED_FALLBACK } from '../world/kits/metal.ts';
 import { treadTyre } from './detail/tread.ts';
-import { boltsMesh, boltCircle } from './detail/fixings.ts';
+import { boltsMesh, boltCircle } from '../world/kits/fixings.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
 import { buildLamp } from './detail/lamps.ts';
 import { bentTube, rod } from './quadGeometry.ts';
@@ -51,7 +51,7 @@ export function box(w: number, h: number, d: number, mat: THREE.Material, x: num
 /**
  * A wheel group named `name` at (x, radius, 0) with a child group `spin` that the game turns. The tyre is the kit's (detail/tread.ts: `kind`,
  * 'farm' for the bale trailer's implement tyre, 'atv' for the little one's), the rim a pressed steel dish with its lip, a hub with its grease cap
- * and a ring of wheel nuts (detail/fixings.ts), and a valve. `width` is the tyre's.
+ * and a ring of wheel nuts (world/kits/fixings.ts), and a valve. `width` is the tyre's.
  */
 export function buildWheel(name: string, x: number, radius: number, width: number, kind = 'farm'): THREE.Group {
   const w = new THREE.Group();

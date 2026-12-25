@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { bentTube, rod } from './quadGeometry.ts';
-import { boltsMesh } from './detail/fixings.ts';
+import { boltsMesh } from '../world/kits/fixings.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { discGeometry, caliperGeometry } from './detail/brakes.ts';

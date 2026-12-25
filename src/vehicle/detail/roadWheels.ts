@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, type KitMats } from './parts.ts';
-import { boltCircle } from './fixings.ts';
+import { boltCircle } from '../../world/kits/fixings.ts';
 import { lathe } from '../quadGeometry.ts';
 import { type Kit } from '../../world/kits/catalogue.ts';
 

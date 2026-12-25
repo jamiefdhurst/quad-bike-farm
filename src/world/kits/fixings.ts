@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sampleMaterial, sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
+import { sampleMaterial, sampleMesh, type Kit } from './catalogue.ts';
 
-// Bolt heads, nuts and washers for the vehicle models (TODO 87). Small, so a vehicle's bolts on one material are merged into one
+// Bolt heads, nuts and washers for the vehicle models (TODO 87) and the world's (#1489: here in the world's kits, as a world model may not reach up into
+// the vehicles' folder, LAYERS in eslint.config.js, as the cables are). Small, so a vehicle's bolts on one material are merged into one
 // mesh (`boltsMesh`). The placing is pure (`boltCircle`, `boltRow`, tested). Every bolt stands on y = 0 with its head up (+Y) in its
 // own frame, and is turned to face the surface's normal when placed.
 
@@ -100,7 +101,7 @@ export function boltsMesh(points: readonly Xyz[], normal: Xyz | readonly Xyz[], 
 /** What the fixings kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Fixings',
-  about: 'Bolts, nuts and washers, singly or in a row or circle, for the vehicles\' flanges and panels',
+  about: 'Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels',
   helpers: {
     boltCircle: 'where bolts go round a circle, as points for boltsMesh',
     boltRow: 'where bolts go along a row, as points for boltsMesh',

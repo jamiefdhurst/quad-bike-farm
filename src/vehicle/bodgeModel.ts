@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { glowTexture, LENS_GLOW } from './quadModel.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
-import { boltsMesh } from './detail/fixings.ts';
+import { boltsMesh } from '../world/kits/fixings.ts';
 import { buildToggle } from './detail/switchgear.ts';
 
 // A previous owner's bodges, as you see them (#165; the logic is bodges.js). Each is hidden until the quad has it:

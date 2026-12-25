@@ -2,7 +2,7 @@ import { part } from './part.ts';
 import * as THREE from 'three';
 import { PART_MAT, box, buildWheel, addMudguard, addJockeyWheel, addRearLights, addChain, addCable, addLeafSpring, addUBolts, beam, addGusset, addEye } from './trailerParts.ts';
 import { galvanised } from '../world/kits/metal.ts';
-import { boltsMesh } from './detail/fixings.ts';
+import { boltsMesh } from '../world/kits/fixings.ts';
 import { decalMesh } from './detail/decals.ts';
 import { mergeStatic, rod } from './quadGeometry.ts';
 import { addFarmTrailerWear, farmTrailerMaterials, JOCKEY_DOWN } from './tipTrailerFarm.ts';

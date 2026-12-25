@@ -16,6 +16,7 @@ import { KIT as metal } from '../world/kits/metal.ts';
 import { KIT as baleSpike } from '../world/kits/baleSpike.ts';
 import { KIT as nature } from '../world/kits/nature.ts';
 import { KIT as palette } from '../world/kits/palette.ts';
+import { KIT as safetySigns } from '../world/kits/safetySigns.ts';
 import { KIT as stone } from '../world/kits/stone.ts';
 import { KIT as roads } from '../world/kits/roads.ts';
 import { KIT as detailLayer } from '../world/kits/detailLayer.ts';
@@ -41,7 +42,7 @@ import { KIT as cables } from '../world/kits/cables.ts';
 import { KIT as chainDriveDetail } from '../vehicle/detail/chainDrive.ts';
 import { KIT as decalsDetail } from '../vehicle/detail/decals.ts';
 import { KIT as fittingsDetail } from '../vehicle/detail/fittings.ts';
-import { KIT as fixingsDetail } from '../vehicle/detail/fixings.ts';
+import { KIT as fixings } from '../world/kits/fixings.ts';
 import { KIT as lampsDetail } from '../vehicle/detail/lamps.ts';
 import { KIT as linkChainDetail } from '../vehicle/detail/linkChain.ts';
 import { KIT as mirrorsDetail } from '../vehicle/detail/mirrors.ts';
@@ -72,6 +73,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/pig.ts', kit: pig },
   { file: 'src/world/kits/stockGear.ts', kit: stockGear },
   { file: 'src/world/kits/streetFurniture.ts', kit: streetFurniture },
+  { file: 'src/world/kits/safetySigns.ts', kit: safetySigns },
   { file: 'src/world/kits/animalParts.ts', kit: animalParts },
   { file: 'src/world/kits/fencing.ts', kit: fencing },
   { file: 'src/world/kits/gates.ts', kit: gates },
@@ -108,7 +110,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/chainDrive.ts', kit: chainDriveDetail },
   { file: 'src/vehicle/detail/decals.ts', kit: decalsDetail },
   { file: 'src/vehicle/detail/fittings.ts', kit: fittingsDetail },
-  { file: 'src/vehicle/detail/fixings.ts', kit: fixingsDetail },
+  { file: 'src/world/kits/fixings.ts', kit: fixings },
   { file: 'src/vehicle/detail/lamps.ts', kit: lampsDetail },
   { file: 'src/vehicle/detail/linkChain.ts', kit: linkChainDetail },
   { file: 'src/vehicle/detail/mirrors.ts', kit: mirrorsDetail },

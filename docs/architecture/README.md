@@ -111,7 +111,7 @@ The lint (`npm run lint`, `LAYERS` in `eslint.config.js`) puts each folder in a 
 | `src/world/` | 4 | The farm: the layout, the ground and its tiles, fields, roads, buildings, props, the weather and the day, places and their hosts, the rules of the lane's traffic and its visits (drawn and run from `src/visitors/`) and the village. |
 | `src/world/kits/` | 4 | Shared builders the world's props are made from: fencing, gates, timber, stone, walls, and the cables and hoses the vehicles' models run too. |
 | `src/vehicle/` | 5 | Every vehicle: its spec, model, physics, drivetrain, controls, dash, faults, wear and attachments, and the `QuadUnit` that ties them together. |
-| `src/vehicle/detail/` | 5 | The detail kit every vehicle model is dressed with: fixings, decals, lamps, seats, tread, wear and real sizes. |
+| `src/vehicle/detail/` | 5 | The detail kit every vehicle model is dressed with: decals, lamps, seats, tread, wear and real sizes. |
 | `src/items/` | 5 | What you pick up, carry and use: cans, bottles, tools, batteries, the hose, the winch's kit, keys and the hosts that run them. |
 | `src/npc/` | 6 | The girls: the companion and her rig, her states, needs and choices, her lines, her voice, her clothes and how they are fitted, and the other people about the farm. |
 | `src/player/` | 6 | You: walking, sitting, looking, the zoom. |

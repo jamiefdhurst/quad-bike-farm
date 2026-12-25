@@ -5,7 +5,7 @@ import { cableGeometry } from '../world/kits/cables.ts';
 import { markBattery, partMark } from './partMarks.ts';
 import { treadTyre } from './detail/tread.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
-import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 import { buildSteeringWheel } from './detail/steeringWheel.ts';
 import { buildGrille } from './detail/fittings.ts';
 import { buildLever } from './detail/cabControls.ts';

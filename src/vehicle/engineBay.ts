@@ -3,7 +3,7 @@ import { loftGeometry, mergeStatic } from './quadGeometry.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import type { HoseOpts } from '../world/kits/cables.ts';
 import { partMark, markBattery } from './partMarks.ts';
-import { boltsMesh, boltRow, boltCircle } from './detail/fixings.ts';
+import { boltsMesh, boltRow, boltCircle } from '../world/kits/fixings.ts';
 import { buildBonnetCatch } from './detail/fittings.ts';
 import { rounded, merge, mesh, keepGroup } from './detail/parts.ts';
 import { paintSurface } from './detail/paintSurface.ts';

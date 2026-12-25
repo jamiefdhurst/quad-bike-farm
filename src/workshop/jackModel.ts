@@ -4,7 +4,7 @@ import { Parts } from '../world/parts.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { WORKSHOP_TILE, stainMaterial, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
-import { boltsMesh } from '../vehicle/detail/fixings.ts';
+import { boltsMesh } from '../world/kits/fixings.ts';
 
 // The trolley jack and axle stands that wait by the big bay in the barn (layout.jack, layout.axleStands). Props only, built from a few
 // dozen primitives each; local axes: +x is the front of the jack (the lifting arm), +y up. Triangle count is small, as there are two stands.

@@ -24,7 +24,7 @@ import { stoneTexture } from './kits/stone.ts';
 import { gatePost, GRITSTONE_POST } from './kits/gates.ts';
 import { barkTexture } from './neighbourTextures.ts';
 import { rustTexture } from './quarryTextures.ts';
-import { boltsMesh, boltCircle } from '../vehicle/detail/fixings.ts';
+import { boltsMesh, boltCircle } from './kits/fixings.ts';
 import { POND, OAK_TRUNK_R, OAK_SCALE, LANDMARK_TRUNK, ROLLER_BOX, oakTrunk, oldGatewaySides } from './fieldLandmarks.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { FieldLandmarkPlan } from './layout.ts';

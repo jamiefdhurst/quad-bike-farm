@@ -6,7 +6,7 @@ import { decalMesh } from './detail/decals.ts';
 import { buildLamp } from './detail/lamps.ts';
 import { buildMirror } from './detail/mirrors.ts';
 import { buildGrille, buildWiper, buildDoorHandle } from './detail/fittings.ts';
-import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 import { rounded } from './detail/parts.ts';
 import { paintSurface } from './detail/paintSurface.ts';
 import { chequerPlate } from './trailerParts.ts';
