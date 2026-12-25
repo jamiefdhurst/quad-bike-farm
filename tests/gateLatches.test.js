@@ -4,8 +4,6 @@ import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { buildFiveBarGate, buildFieldGates, bypassGate, buildYardLeaves } from '../src/world/props.ts';
 import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
-import { buildRiverside } from '../src/world/riverProps.ts';
-import { riverGatewayPlan } from '../src/world/riverPlaces.ts';
 import { buildLandGate } from '../src/world/landDressing.ts';
 import { buildLaneFieldGate } from '../src/world/neighbourLandProps.ts';
 import { buildBridleGate, gateCatchPieces, gateLeafPieces } from '../src/world/kits/gates.ts';
@@ -18,7 +16,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 //   - the pit's lane gate (quarryProps.ts), the neighbour's yard gate (neighbourFarmProps.ts) and the village's closed road (villageProps.ts): two leaves
 //     that meet in the middle, so neither has a shutting post. The steel pairs (props.ts) do too, but the issue names the one by the grid: held below.
 //   - her garden gate (neighbourFarmProps.ts): a metre-wide path's, hung open for good, and no field gate.
-// Back Lane's and the river gateway (riverProps.ts) hang open for good: they are turned shut here to be measured.
+// Back Lane's hang open for good: they are turned shut here to be measured.
 
 const NEAR = 0.02 + 1e-6; // m
 const NONE = { fixedBox: () => undefined, gateParams: { ...DEFAULT_GATE_PARAMS } };
@@ -105,25 +103,11 @@ beforeAll(() => {
     gates.push({ name: `Back Lane's gate ${i}`, leaf, posts, frame: at, pose: (a) => { hung.rotation.y = a * open; } });
   }
 
-  // The river gateway, from the riverside as the game builds it, its leaf turned about its hinge to the other post.
-  const meadow = new THREE.Scene();
-  buildRiverside({ ...c, scene: meadow });
-  const river = meadow.getObjectByName('riverGatewayLeaf');
-  const { x, y, z, yaw } = river.userData.hinge;
-  const { posts: stood } = riverGatewayPlan(c.fields.gateways.find((w) => w.a === 'hay' && w.b === 'brook'));
-  const far = stood.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) > Math.hypot(b.x - x, b.z - z) ? a : b));
-  const turn = Math.atan2(far.x - x, far.z - z) - yaw, hung = new THREE.Group();
-  hung.position.set(x, y, z);
-  river.parent.add(hung);
-  hung.attach(river);
-  hung.rotation.y = turn;
-  gates.push({ name: 'the river gateway', leaf: river, posts: meadow.getObjectByName('riverGatewayPosts'), pose: (a) => { hung.rotation.y = (1 - a) * turn; },
-    frame: new THREE.Matrix4().makeRotationY(yaw + turn + Z).setPosition(x, y, z) });
 }, 60000);
 
 describe('a field gate shut', () => {
-  it('is one of every kind the farm hangs from one post: hers, the nine field gates, the south gate, Back Lane\'s five and the river gateway', () => {
-    expect(gates.map((g) => g.name).length).toBe(1 + 9 + 1 + 5 + 1);
+  it('is one of every kind the farm hangs from one post: hers, the nine field gates, the south gate and Back Lane\'s five', () => {
+    expect(gates.map((g) => g.name).length).toBe(1 + 9 + 1 + 5);
   });
 
   it('has its leaf\'s end within 2 cm of its shutting post\'s face and not in it, all the way up', () => {
@@ -250,6 +234,13 @@ describe('the other gates', () => {
     expect(0.7 - range(wood, 'z')[1]).toBeLessThanOrEqual(NEAR); // its posts' faces are 1.4 m apart
     expect(0.7 - range(wood, 'z')[1]).toBeGreaterThan(0.005);
     expect(0.7 + range(wood, 'z')[0]).toBeLessThan(0.06); // hung on its hooks, which reach from the post to its straps
+  });
+
+  it('runs the timber\'s grain along a latched five-bar leaf\'s rails: the texture\'s v runs the length of the top rail\'s broad faces', () => {
+    const rail = gateLeafPieces('five-bar', 4, { latch: 1 }).find((p) => p.role === 'wood' && (p.geo.computeBoundingBox(), p.geo.boundingBox.min.y > 1.1));
+    const uv = rail.geo.getAttribute('uv');
+    const v = Array.from({ length: 8 }, (_, i) => uv.getY(i)); // its two broad faces' corners
+    expect(Math.max(...v) - Math.min(...v)).toBeGreaterThan(3);
   });
 
   it('has no two faces of a latch or a catch fighting, and refuses a latch on a leaf that takes none', () => {

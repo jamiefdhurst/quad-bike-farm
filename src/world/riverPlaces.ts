@@ -3,7 +3,6 @@
 // crossing, the tussocks, thistles, docks and cowpats over Brook Meadow, and the stock fence along the brook to the lane's verge. Pure: no Three.js.
 // Everything comes from its own random stream (`streamFor('riverside')`), so it is the same however the other builders draw.
 
-import { LATCH_GAP } from './gates.ts';
 import { streamFor } from './propStreams.ts';
 import { pointInPolygon, polygonBounds } from './polygons.ts';
 import { roadNetwork, type RoadDef, type RoadNetwork } from './roads.ts';
@@ -176,35 +175,6 @@ export function fenceStretches(fence: Pick<BrookFence, 'points' | 'gaps'> | null
 /** m: a willow's trunk collider for each unit of its scale (riverProps.ts), and the big old crack willow's scale beside the farm bridge's place. */
 export const WILLOW_TRUNK = 0.3;
 export const CRACK_WILLOW_SCALE = 1.9;
-
-/** The gateway's two ends as `riverGatewayPlan` reads them: the gap's ends and how wide it is. */
-export interface RiverGateway { pa: { x: number, z: number }; pb: { x: number, z: number }; gap?: { half: number } | null }
-
-/**
- * Where the gateway from Hay Meadow into Brook Meadow stands (#998, #1229), on the ground: its middle (cx, cz), the way across it (tx, tz, a unit
- * vector), `half` m from the middle to each post, the two posts, the hinge line 7 cm off the hanging post's face (hx, hz), and the leaf hung open
- * `yaw` along the way through, `len` long, with its collider's middle. riverProps.ts `riverGateway` builds it here and the placement list reads it.
- */
-export function riverGatewayPlan(gateway: RiverGateway): {
-  cx: number, cz: number, tx: number, tz: number, half: number, posts: Array<{ x: number, z: number }>, off: number,
-  hx: number, hz: number, yaw: number, len: number, leaf: { x: number, z: number },
-} {
-  const cx = (gateway.pa.x + gateway.pb.x) / 2;
-  const cz = (gateway.pa.z + gateway.pb.z) / 2;
-  const nx = gateway.pb.x - gateway.pa.x;
-  const nz = gateway.pb.z - gateway.pa.z;
-  const nl = Math.hypot(nx, nz) || 1;
-  const tx = -nz / nl;
-  const tz = nx / nl;
-  const half = (gateway.gap?.half ?? 2.5) + 0.25;
-  const posts = [-1, 1].map((sgn) => ({ x: cx + tx * half * sgn, z: cz + tz * half * sgn }));
-  const off = 0.07; // the hinge line off the hanging post's face, towards the gap, so the leaf's stile and straps, turned open past square, stand clear of the post
-  const hx = cx + tx * (half - 0.14 - off);
-  const hz = cz + tz * (half - 0.14 - off);
-  const yaw = Math.atan2(nx, nz) - 0.12; // hung open, lying along the way through's line, on the side of the post
-  const len = 2 * (half - 0.14) - off - LATCH_GAP; // long enough to meet the shutting post, as every field gate's leaf is (#1492)
-  return { cx, cz, tx, tz, half, posts, off, hx, hz, yaw, len, leaf: { x: hx + Math.sin(yaw) * len / 2, z: hz + Math.cos(yaw) * len / 2 } };
-}
 
 /**
  * Everything small the river and the brook have, from the layout and the brook (brook.js), in game metres. Each plant or stone is { x, z, s, yaw, water }

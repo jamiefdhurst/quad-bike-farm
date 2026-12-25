@@ -122,9 +122,8 @@ export async function buildWorldModels() {
   const { buildRiverside } = await import('../../src/world/riverProps.ts');
   add('setPiece', 'riverside', buildRiverside, (b) => (b(c), found('riverside')));
   add('setPiece', 'brookFence', buildRiverside, () => found('brookFence')); // made by the same call (#999)
-  // The first of the new farm's water gates and the gateway from Hay Meadow, held to the test on their own (#998): the riverside as a whole hides them.
+  // The first of the new farm's water gates, held to the test on its own (#998): the riverside as a whole hides it.
   add('world', 'riverGate', buildRiverside, () => found('riverGate'));
-  add('world', 'riverGateway', buildRiverside, () => found('riverGateway'));
   const { buildWoods } = await import('../../src/world/woodsProps.ts');
   add('setPiece', 'logs', buildWoods, (b) => (b(c), found('logs')));
   add('setPiece', 'trailMarkers', buildWoods, () => found('trailMarkers')); // made by the same call

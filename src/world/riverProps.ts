@@ -1,5 +1,5 @@
 // What stands in the riverside meadow (world/river.ts): the white posts that mark the crossing, the water gates where the river crosses a
-// boundary, the gateway from Hay Meadow, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
+// boundary, reeds along both banks, willows leaning over the water and the farm's oaks in the corners. All procedural but the oaks.
 // On the new farm (#999) also the crossing's gravel up its landings, its ruts and loose stones, rushes and sedge at the wet edges, the meadow's tussocks,
 // thistles, docks and cowpats, and the brook's reeds and stock fence to the lane's verge, placed by riverPlaces.js and drawn from the nature kit (kits/nature.ts).
 
@@ -8,12 +8,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { createRiver } from './river.ts';
-import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { addPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
-import { riversidePlaces, riverGatewayPlan, CRACK_WILLOW_SCALE, WILLOW_TRUNK, type RiverGateway } from './riverPlaces.ts';
+import { riversidePlaces, CRACK_WILLOW_SCALE, WILLOW_TRUNK } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
 import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
@@ -230,48 +230,6 @@ function buildRiversideCover(
   }
 }
 
-/** The gateway's two ends as `riverGateway` reads them: the gap's ends and how wide it is. */
-type Gateway = RiverGateway;
-
-/**
- * The gateway from Hay Meadow (#998): a square hanging post with the leaf's two hooks in its face and a shutting post with its latch's catch, and the
- * kit's five-bar leaf hung open on the pins, lying back along the way through's line, so it stands clear of it; all in the palette's timber and cast
- * iron, the leaf's grain along its rails. The leaf has a collider along it, so you can't ride through it, and its group carries where it is hung
- * (`userData.hinge`: x, y, z and the yaw it is turned by, its length along +z from there).
- */
-function riverGateway(
-  gateway: Gateway, heights: Pick<TerrainHeight, 'heightAt'>, fixedBox: BuildContext['fixedBox'], { timber, iron }: { timber: THREE.Material, iron: THREE.Material },
-): THREE.Group {
-  const plan = riverGatewayPlan(gateway); // where each piece stands, which the placement list reads (#1229)
-  const { cx, cz, tx, tz, half, off, hx, hz, yaw, len } = plan;
-  const shut = Math.atan2(-tx, -tz); // the way the leaf would lie shut, which its posts are set square to
-  const posts = new Parts();
-  for (const { x: px, z: pz } of plan.posts) {
-    const foot = heights.heightAt(px, pz) - 0.4;
-    addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz, shut); // 40 cm of it in the ground
-    fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
-  }
-  // The hinge line 7 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
-  const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.07; // its latch end, downhill, still clear of the grass
-  // Turned the way the leaf would lie shut (#1492): the hooks its straps hang on, out of the hanging post, and the catch its latch would shut into on the
-  // other, on the side it swings away from.
-  const side = -Math.sign(Math.sin(yaw - shut));
-  addPieces(posts, { iron }, gateHookPieces('five-bar', off), hx, hy, hz, shut);
-  addPieces(posts, { iron }, gateCatchPieces('five-bar', { post: 0.14, side }), cx - tx * half, hy, cz - tz * half, shut);
-  const postGroup = posts.build();
-  postGroup.name = 'riverGatewayPosts';
-
-  const leaf = addPieces(new Parts(), { wood: timber, iron }, gateLeafPieces('five-bar', len, { latch: side }), hx, hy, hz, yaw).build();
-  leaf.name = 'riverGatewayLeaf';
-  leaf.userData.hinge = { x: hx, y: hy, z: hz, yaw, len };
-  // Its collider: the leaf's 1.34 m stiles and its length, a hand's breadth thick, turned with it.
-  fixedBox(plan.leaf.x, hy + 0.66, plan.leaf.z, 0.06, 0.68, len / 2, yaw);
-  const all = new THREE.Group();
-  all.name = 'riverGateway';
-  all.add(postGroup, leaf);
-  return all;
-}
-
 /** Builds the riverside meadow's props and their colliders. `c` is the props context (props.ts). */
 export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType<typeof createRiver>> } | null {
   const { scene, models, layout, heights, physics, RAPIER, random, anchors, fixedBox, drawDistance, fields } = c;
@@ -354,10 +312,6 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     group.add(gate);
     fixedBox(h.x, base + 0.3, h.z, 0.2, 1.8, h.half);
   }
-
-  // The gateway from Hay Meadow (the plan's (420, 545)): two stout posts and a five-bar leaf hung open, standing clear of the way through.
-  const gateway = (fields.gateways ?? []).find((w) => w.a === 'hay' && w.b === 'brook');
-  if (gateway && layout.hill.riverside.gates) group.add(riverGateway(gateway, heights, fixedBox, { timber, iron }));
 
   // The gravel laid over the crossing, a hand's breadth under the surface: a strip across the river between the posts, its pebbles breaking it. With
   // shaped banks (#999) it runs on up both landings to the field, narrowing as it climbs, so it tapers into the banks rather than stopping on the grass.

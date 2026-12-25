@@ -30,7 +30,7 @@ import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
 import { hedgeOakSpots, distantTreeSpots, landTreeSpots, HEDGE_TREES, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
-import { riversidePlaces, fenceStretches, riverGatewayPlan, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
+import { riversidePlaces, fenceStretches, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, ENTRANCE } from './pitEntrance.ts';
 import { pitGrowth } from './pitGrowth.ts';
 import { quarryPlants } from './quarry.ts';
@@ -496,13 +496,6 @@ export function farmPlacements(
     for (const w of river.willows()) add(disc('tree', 'a willow by the river', w.x, w.z, 0.48, true));
     const crack = layout.hill?.riverside?.crackWillow; // beside the farm bridge's place, bigger than the rest (#1229)
     if (crack) add(disc('tree', 'the crack willow by the river', crack[0] ?? NaN, crack[1] ?? NaN, WILLOW_TRUNK * CRACK_WILLOW_SCALE, true));
-    // The gateway from Hay Meadow (riverProps.ts `riverGateway`, #998, #1229): its two posts and its leaf hung open, the gateway's own.
-    const way = (fields.gateways ?? []).find((w) => w.a === 'hay' && w.b === 'brook');
-    if (way) {
-      const g = riverGatewayPlan(way);
-      for (const p of g.posts) add(box('gate', "a post of Brook Meadow's gateway from Hay Meadow", p.x, p.z, 0.14, 0.14, 0, true, { gate: true }));
-      add(box('gate', "the leaf of Brook Meadow's gateway from Hay Meadow", g.leaf.x, g.leaf.z, 0.06, g.len / 2, g.yaw, true, { gate: true }));
-    }
     for (const r of river.reeds(streamFor('riverReeds'))) add(disc('plant', 'a reed by the river', r.x, r.z, 0.2, false, { water: brook.waterAt(r.x, r.z) > 0.05 }));
     const P = riversidePlaces(layout, brook, { roads });
     if (!P) throw new TypeError('Brook Meadow has no places'); // as reading the places of none always did

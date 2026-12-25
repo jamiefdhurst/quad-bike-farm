@@ -6,6 +6,7 @@ import {
   farmPlacements, placementContext, placementBreaks, PLACEMENT_RULES, PLACEMENT_SOURCES, toPlan, boxCorners, circleCorners, overlapDepth,
   gatewayBreak, waterBreak, trackBreak, plotBreak, reservedBreak, buildingBreak,
 } from '../src/world/farmPlacement.ts';
+import { createFields } from '../src/world/fields.ts';
 import { hedgeReach } from './helpers/hedgeModels.js';
 
 // Everything placed on the new farm, checked against every placement rule (#1187): a hedge or a prop in a gateway, something standing in the brook,
@@ -164,5 +165,19 @@ describe('each rule, on things made up for it', () => {
     expect(overlapDepth(boxCorners(0, 0, 1, 1), boxCorners(2, 0, 1, 1))).toBeCloseTo(0, 6);
     expect(overlapDepth(boxCorners(0, 0, 1, 1), boxCorners(0, 3, 1, 1))).toBeLessThan(0);
     expect(overlapDepth(boxCorners(0, 0, 2, 0.1, Math.PI / 4), boxCorners(0, 0, 0.1, 0.1))).toBeGreaterThan(0);
+  });
+});
+
+describe('one gate to a gateway (#1492)', () => {
+  it('has no gateway with two gates, or a gatepost of another, in its gap', () => {
+    const gates = things.filter((t) => t.kind === 'gate');
+    const whose = (name) => name.replace(/^(a post|a leaf|the leaf) of /, '').replace(/, tied back open$/, ''); // a gate's own posts and leaves count as it
+    const ways = createFields(LAYOUT).gateways.filter((w) => w.gap);
+    expect(ways.length).toBeGreaterThan(30);
+    const two = ways.map((w) => {
+      const x = (w.pa.x + w.pb.x) / 2, z = (w.pa.z + w.pb.z) / 2;
+      return { way: `${w.a}|${w.b}`, gates: [...new Set(gates.filter((t) => Math.hypot(t.x - x, t.z - z) < w.gap.half + 0.6).map((t) => whose(t.name)))] };
+    }).filter((w) => w.gates.length > 1);
+    expect(two).toEqual([]);
   });
 });

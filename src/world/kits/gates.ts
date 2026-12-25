@@ -6,7 +6,7 @@
 //           timber     the same in timber (the yard's gates at the hay field's hedge)
 //           gritstone  an octagonal gritstone shaft with a collar and a domed top, hinge pins or a catch on its inner face (Top Field's old gateposts)
 //           bridle     a plain timber post with an iron cap (the Moor's bridle gates)
-//           square     a plain square post, its sizes and any cap given (the farm's own field gates, the bypass and moor gates, the river gateway, the village's road end)
+//           square     a plain square post, its sizes and any cap given (the farm's own field gates, the bypass and moor gates, the village's road end)
 //           capped     a timber hedge-gate post with an iron cap (the neighbour's two field gates on the lane, Back Lane's gateway)
 //           pier       a stone pier sunk below the ground with a wider cap (the neighbour's yard gateway and garden gate)
 //   leaves  five-bar   a timber field gate, top bar, four rails, stiles, a brace, strap hinges and a latch (the neighbour's, the lanes', the village's)
