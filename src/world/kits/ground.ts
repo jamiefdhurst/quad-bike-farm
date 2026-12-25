@@ -404,7 +404,7 @@ export function cattleGridPieces({ length, width, pitch, depth = GRID_PIT_DEPTH 
     const k = 0.75 + random() * 0.35;
     pp.setXYZ(i, pp.getX(i) * k, 0, pp.getZ(i) * k);
   }
-  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(0.7, 1, 0.42).translate(0.4, floorY + 0.02, hw - 1.32) });
+  pieces.push({ role: 'water', name: 'gridPuddle', geo: pool.scale(0.7, 1, 0.42).translate(0.4, floorY + 0.035, hw - 1.32) });
   return pieces;
 }
 
