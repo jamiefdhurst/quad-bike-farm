@@ -7,6 +7,7 @@ import { roadNetwork } from './roads.ts';
 import { bendBins } from './aRoadFittings.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage } from './villageBuildings.ts';
+import { mergeInto } from './villageProps.ts';
 import { buildLaneFieldGate } from './neighbourLandProps.ts';
 import type { Gate, GateParams } from './gates.ts';
 import { worldBox } from './outbuildingProps.ts';
@@ -50,7 +51,7 @@ export function buildLaneFittings(c: BuildContext & { gateParams?: GateParams })
   const depth = F.cottages.gardenDepth;
   const ctx = { root: group, S: { gardenDepth: () => depth }, M, heights, fixedBox: () => {}, random, groups: [], night: [] }; // its colliders are cottageBoxes
   plans.forEach((b, i) => {
-    buildCottage(ctx, b, i, { hollow: true });
+    mergeInto(buildCottage(ctx, b, i, { hollow: true }).group); // a call a material, as the village's are, not one for every strap of its gutters (#1512)
     const y = heights.heightAt(b.x, b.z);
     for (const q of cottageBoxes(b, depth)) fixedBox(q.x, y + q.h / 2, q.z, q.hx, q.h / 2 + 0.3, q.hz);
   });

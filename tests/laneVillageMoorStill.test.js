@@ -108,8 +108,8 @@ const BEFORE = {
   // (Jamie, 25 December 2026, "Yes"): re-recorded, and with the two at main's places the colliderHash is main's b0a780e1, so only their two moved.
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
-  // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'b7ffd5ca' },
+  // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias, and merged each cottage to a mesh a material: drawn re-recorded, colliders and colliderHash exactly main's.
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '89e8e8c6' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the

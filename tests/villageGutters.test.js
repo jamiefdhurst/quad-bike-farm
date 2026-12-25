@@ -118,6 +118,14 @@ describe('the village\'s gutters and downpipes (#1512)', () => {
     expect(runs).toHaveLength(19 * 2 + 3 + 3 + 1); // the three gabled houses' wings, the three bungalows' canopies, and the pub's kitchen
   });
 
+  it('cost the lane\'s two cottages no draw call a strap: each is a mesh a material, as the village\'s are', () => {
+    for (const id of ['village-lane1', 'village-lane2']) {
+      const materials = [];
+      buildings.find((b) => b.id === id).group.traverse((o) => { if (o.isMesh) materials.push(o.material); });
+      expect(new Set(materials).size, id).toBe(materials.length);
+    }
+  });
+
   it('cross no soffit, fascia, slab, window, sign or anything else on their building', () => {
     const through = [];
     for (const b of buildings) {
