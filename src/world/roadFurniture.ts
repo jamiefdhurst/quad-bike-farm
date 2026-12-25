@@ -240,7 +240,7 @@ export function buildBinStand(random: Random): THREE.Group {
   // patch, so the stand stays at three draw calls.
   const mossDark = new THREE.Color('#556b2a');
   const mossLight = new THREE.Color('#64782f');
-  const strip = (from: number, to: number, y: number, z: number, h: number, d: number, along = 16): THREE.BufferGeometry => {
+  const mossStrip = (from: number, to: number, y: number, z: number, h: number, d: number, along = 16): THREE.BufferGeometry => {
     const geo = new THREE.SphereGeometry(1, 6, along).rotateZ(Math.PI / 2); // its poles along x, the strip's length
     const pos = geo.getAttribute('position');
     const p1 = own() * Math.PI * 2;
@@ -281,13 +281,13 @@ export function buildBinStand(random: Random): THREE.Group {
   const run = (y: number, z: number, h: number, d: number, reach: number): void => { // most of a board's length, with two or three uneven gaps
     for (let x = -reach; x < reach - 0.08;) {
       const end = Math.min(reach, x + 0.35 + own() * 0.4);
-      mossy.push(strip(x, end, y, z, h, d));
+      mossy.push(mossStrip(x, end, y, z, h, d));
       x = end + 0.04 + own() * 0.12;
     }
   };
   run(0.41, -0.4275, 0.011, 0.02, 0.81); // along the top of the back's bottom board, stopping at the posts' inner faces
   run(0.122, -0.402, 0.01, 0.026, 0.84); // over the deck's back lip, down into the gap before the back
-  for (const x of [-0.66, 0, 0.66]) mossy.push(strip(x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
+  for (const x of [-0.66, 0, 0.66]) mossy.push(mossStrip(x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
   const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...mossy], false), plantMaterial());
   grass.name = 'grass';
   g.add(grass);
