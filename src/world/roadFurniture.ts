@@ -124,9 +124,10 @@ export function buildPostbox(random: Random): THREE.Group {
   g.add(foot);
 
   // The bracket: a galvanised plate on the post's face that the box is bolted to, and two straps round the post, bolted through its sides.
-  const galv = paletteMaterial('galvanised', { wear: 0.4 });
+  const galv = paletteMaterial('galvanised', { wear: 0.1 });
   const bracket = new Parts();
-  bracket.box(galv, 0.2, 0.4, 0.012, 0, 1.29, 0.075, 0, 1);
+  bracket.box(galv, 0.34, 0.4, 0.012, 0, 1.29, 0.075, 0, 1); // a little wider than the box, so its bolts show either side
+  addBolts(bracket, galv, [-0.16, 0.16].flatMap((x) => [[x, 1.13, 0.0805], [x, 1.45, 0.0805]]), [0, 0, 1], 0.016, { washer: false });
   for (const y of [1.17, 1.41]) {
     for (const side of [-1, 1]) bracket.box(galv, 0.008, 0.04, 0.149, side * 0.074, y, 0.0005, 0, 1);
     bracket.box(galv, 0.148, 0.04, 0.008, 0, y, -0.074, 0, 1);
@@ -147,8 +148,9 @@ export function buildPostbox(random: Random): THREE.Group {
   body.extrude(red, arch.reverse(), 0.33, 0, 0, 0, Math.PI / 2);
   const face = { w: 0.28, h: 0.39, top: 1.49, z: 0.334 };
   const slotTop = face.top - POSTBOX_LAMP.slot.y0 * face.h;
-  body.box(red, 0.2, 0.016, 0.024, 0, slotTop + 0.009, face.z + 0.014, 0, 1);
-  addRustStreaks(body, streakMaterial(own), [-0.125, 0.125].map((x, i) => ({ x, y: face.top - 0.002, z: face.z + 0.005, normal: '+z' as const, len: 0.05 + i * 0.03, w: 0.03 })));
+  const lip = face.z + 0.003; // the slot's hood: a cast wedge 25 cm wide, standing 22 mm off the face over the slot and sloping down to its front edge
+  body.extrude(red, [[-lip, slotTop], [-(lip + 0.022), slotTop], [-(lip + 0.022), slotTop + 0.007], [-lip, slotTop + 0.024]], 0.25, 0, 0, 0, Math.PI / 2);
+  addRustStreaks(body, streakMaterial(own), [-0.125, 0.125].map((x, i) => ({ x, y: face.top - 0.002, z: face.z + 0.005, normal: '+z' as const, len: 0.08 + i * 0.03, w: 0.03 })));
   const lamp = body.build();
   lamp.name = 'lampBody';
   g.add(lamp);
@@ -157,8 +159,8 @@ export function buildPostbox(random: Random): THREE.Group {
   plate.position.set(0, face.top - face.h / 2, face.z);
   g.add(plate);
 
-  // Long grass round the post's foot, where the mower doesn't reach.
-  const tufts = [[-0.13, 0.06], [0.12, 0.1], [0.02, -0.14]].map(([x, z]) => tussockModel(own, { height: 0.4 + own() * 0.15, blades: 24, straw: 6 }).translate(x, -0.03, z));
+  // Long grass round the post's foot, where the mower doesn't reach: at its sides and back, on the verge, none on the lane's side.
+  const tufts = [[-0.17, -0.01], [0.16, -0.06], [-0.07, -0.17], [0.09, -0.19], [-0.15, -0.14]].map(([x, z]) => tussockModel(own, { height: 0.35 + own() * 0.2, blades: 18, width: 0.028, straw: 10 }).translate(x, -0.03, z));
   const grass = new THREE.Mesh(mergeGeometries(tufts.map((t) => (t.index ? t.toNonIndexed() : t)), false), plantMaterial());
   grass.name = 'grass';
   g.add(grass);
