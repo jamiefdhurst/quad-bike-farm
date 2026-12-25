@@ -20,8 +20,8 @@ import { MowGrid, DEFAULT_MOW_PARAMS, MOW_PARAM_RANGES, lawnPlots } from '../wor
 import { MowView, type LawnPatch } from '../world/mowView.ts';
 import { ClassifiedsView, type ClassifiedsGame, type ClassifiedsMarket } from '../visitors/classifiedsView.ts';
 import { MoneyTinView } from '../world/moneyTinView.ts';
-import { TrophyShelf } from '../world/trophyShelf.ts';
-import { WallCalendar } from '../world/wallCalendar.ts';
+import { TrophyShelf, type TrophyShelfGame } from '../world/trophyShelf.ts';
+import { WallCalendar, type WallCalendarGame } from '../world/wallCalendar.ts';
 import { createSurfaceSampler, type SurfaceWorld } from '../audio/rideEvents.ts';
 import { CoinAudio } from '../audio/coinAudio.ts';
 import type { SoundHub, Where } from '../audio/soundHub.ts';
@@ -73,7 +73,8 @@ interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'playe
   handsFull: boolean;
   units: MowGame['units']; // (the mower among them)
   player: PhotoGame['player'] & JobBoardGame['player'] & { isRiding: boolean };
-  world: PhotoGame['world'] & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0], terrain: { lawnPatch: LawnPatch } }; // (the mowing's ground underfoot, audio/rideEvents.ts, its lawns and their stripes)
+  world: PhotoGame['world'] & ClassifiedsGame['world'] & JobBoardGame['world'] & TrophyShelfGame['world'] & WallCalendarGame['world'] // the barn's walls, for each thing hung on them
+    & SurfaceWorld & { layout: Parameters<typeof lawnPlots>[0], terrain: { lawnPatch: LawnPatch } }; // (the mowing's ground underfoot, audio/rideEvents.ts, its lawns and their stripes)
   audioHub: PhotoGame['audioHub'] & SoundHub & MowGame['audioHub']; // (the coin tin's chink, the mower's latch)
   refreshMarketViews(): void;
   saySomethingAboutMoney(situation: string, o?: { chance?: number }): unknown;
@@ -212,9 +213,9 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
   g.marketTalkParams = talkParams;
   registerTuning(TUNE.items, 'Money talk', talkParams, MARKET_TALK_RANGES);
   g.marketTalk = new MarketTalk(talkParams);
-  g.trophyShelf = new TrophyShelf({ game: g }); // under it: a rosette for each show placed at (farm/showDay.ts)
-  g.wallCalendar = new WallCalendar({ game: g, date: g.date }); // between the two boards: the days crossed off
-  g.photos = new PhotoHost(g); // the camera key and the cork board beside the chalkboards (photos/)
+  g.trophyShelf = new TrophyShelf({ game: g }); // under the calendar: a rosette for each show placed at (farm/showDay.ts)
+  g.wallCalendar = new WallCalendar({ game: g, date: g.date }); // beside the jobs board: the days crossed off
+  g.photos = new PhotoHost(g); // the camera key and the cork board by the barn's desk (photos/)
   g.dayEnd = new DayEndHost(g); // calling it a day at the wall calendar, the show, the card and the fade
   registerTuning(TUNE.items, 'Muck job', made(g.muckParams, 'the muck job'), MUCK_PARAM_RANGES);
   registerTuning(TUNE.items, 'Job board', made(g.jobBoardParams, "the job board's tuning"), JOB_BOARD_PARAM_RANGES);

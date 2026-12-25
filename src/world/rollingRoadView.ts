@@ -1,9 +1,9 @@
 import './rollingRoad.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.ts';
+import { barnLocal, placeInBarn } from './barn.ts';
 import { stockRpm, slipLines, type KeptRun, type RoadLog, type RunResult } from '../farm/rollingRoad.ts';
 import { context2d } from '../core/pageElement.ts';
-import type { BarnData, BarnLayout } from './barn.ts';
+import type { BarnData, BarnLayout, WallSpot } from './barn.ts';
 
 /** What the sheet reads of a quad's spec: its stock power and where its engine makes it (some vehicles have neither). */
 export interface SheetSpec { stockBhp?: number; topRpmRange?: number[] }
@@ -214,10 +214,10 @@ export class RoadSlip {
 }
 
 /**
- * Where the sheet hangs: on the barn's back wall (its own -x) just past the cork board, 6 m along from the middle, at eye height. The wall
- * under the boards is behind the bales, and the boards themselves are full.
+ * Where the sheet hangs: on the barn's back wall (its own -x) just past the small ads (barnPlan.ts `roadSheet`), at eye height. The wall under
+ * the boards is behind the bales, and the boards themselves are full.
  */
-export function sheetAnchor(layout: BarnLayout, floorY: number): { x: number, y: number, z: number } {
-  const shape = barnShape(layout);
-  return { x: shape.inner.minX + 0.03, y: floorY + 1.5, z: shape.z + 6.0 };
+export function sheetAnchor(layout: BarnLayout & { roadSheet: WallSpot }, floorY: number): { x: number, y: number, z: number } {
+  const at = barnLocal(layout).roadSheet;
+  return { x: at.x, y: floorY + at.y, z: at.z };
 }

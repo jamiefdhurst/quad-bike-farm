@@ -1,12 +1,12 @@
 import '../world/classifieds.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from '../world/barn.ts';
+import { barnLocal, barnShape, placeInBarn } from '../world/barn.ts';
 import { boardFont } from '../world/boardFont.ts';
 import { AdPictures, adKey, unitKey } from './adPictures.ts';
 import { bodyWearOf } from '../vehicle/bodyAge.ts';
 import { adSpec, type PictureSpec } from '../vehicle/vehiclePictures.ts';
 import { context2d } from '../core/pageElement.ts';
-import type { BarnLayout } from '../world/barn.ts';
+import type { BarnLayout, WallSpot } from '../world/barn.ts';
 import type { BoardInput } from '../world/jobBoard.ts';
 import { keysIn } from '../input/keysNow.ts';
 
@@ -21,7 +21,7 @@ export interface BoardSaleItem {
 
 /** What the board reads and calls on the game. */
 export interface ClassifiedsGame {
-  world: { layout: BarnLayout, heightAt(x: number, z: number): number };
+  world: { layout: BarnLayout & { classifieds: WallSpot }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   player: { moveEnabled: boolean };
   hud: { toast(text: string, seconds?: number): void };
@@ -84,7 +84,6 @@ export class ClassifiedsView {
     this.market = market;
     const shape = barnShape(game.world.layout);
     const floorY = game.world.heightAt(shape.x, shape.z);
-    // On the back (west) wall beside the chalkboards, the photo board and the calendar, 2 cm clear of the plaster.
     const canvas = document.createElement('canvas');
     canvas.width = PX_W;
     canvas.height = PX_H;
@@ -103,7 +102,8 @@ export class ClassifiedsView {
       bar.position.set(0.005, dy, dz);
       group.add(bar);
     }
-    placeInBarn(game.world.layout, group, shape.inner.minX + 0.06, floorY + 1.7, shape.z + 3.75);
+    const at = barnLocal(game.world.layout).classifieds; // on the back wall beside the records
+    placeInBarn(game.world.layout, group, at.x, floorY + at.y, at.z);
     game.scene.add(group);
     this.group = group;
     this.proxy = new THREE.Mesh(new THREE.BoxGeometry(0.4, BOARD_H + 0.1, BOARD_W + 0.1), new THREE.MeshBasicMaterial({ visible: false }));

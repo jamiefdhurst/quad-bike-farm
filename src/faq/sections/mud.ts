@@ -147,7 +147,7 @@ export const MUD = {
     },
     {
       q: 'Where do I get a helmet and goggles, and do I need them?',
-      a: `On the hooks on the barn's south wall, inside the door: yours (red), your goggles, and the girls' own helmets when they are not wearing them.
+      a: `On the hooks on the barn's west wall, at the doors' end: yours (red), your goggles, and the girls' own helmets when they are not wearing them.
           Look at a hook and press <kbd>E</kbd> to put yours on, and again to hang it back up. You do not need them, but Amy minds if you ride an open
           vehicle without a helmet and says so, and thinks better of you when you put one on. Goggles keep most of the mud off your view, and show a
           rubber frame round the edges. They stay on, and are remembered from one day to the next, until you hang them up.`,
@@ -285,11 +285,11 @@ export const MUD = {
     },
     {
       q: 'What time is it?',
-      a: `Look at the clock on the barn wall, past the end of the workbench, or the clock on a dash that has one. Each game starts at its own
+      a: `Look at the clock on the barn wall, over the vice end of the workbench, or the clock on a dash that has one. Each game starts at its own
           time, some in the morning and some in the afternoon, and the day runs on about twelve times faster than real time, so a morning
-          start reaches dusk in about forty minutes and an afternoon one in ten or so. Beside the clock are a thermometer and a barometer (the
-          barometer drops before rain comes on) and, hung under them, the forecast board.`,
-      tip: 'The clock on the barn wall tells you how long until dark; the barometer beside it drops before rain.',
+          start reaches dusk in about forty minutes and an afternoon one in ten or so. On the barn's front wall, just inside the doors,
+          are a thermometer and a barometer (the barometer drops before rain comes on) and, hung under them, the forecast board.`,
+      tip: 'The clock on the barn wall tells you how long until dark; the barometer by the doors drops before rain.',
     },
     {
       q: 'Does the weather change during the day?',
@@ -310,10 +310,10 @@ export const MUD = {
     },
     {
       q: 'How do I read the forecast board?',
-      a: `It hangs in the barn under the clock, on the north wall past the end of the workbench. It has three chalk pictures, for the morning,
+      a: `It hangs in the barn just inside the doors, on the same wall as them, under the thermometer and the barometer. It has three chalk pictures, for the morning,
           the afternoon and the evening, with the part of the day it is now boxed and the ones gone by faded. Plan the jobs round it: do the
           muck before the rain it shows, or wait for the sun it promises. Amy reads it and tells you what it says; Jess hardly looks.`,
-      tip: 'The forecast board under the barn clock shows morning, afternoon and evening. Plan the jobs round it.',
+      tip: 'The forecast board inside the barn doors shows morning, afternoon and evening. Plan the jobs round it.',
     },
     {
       q: 'Why was the forecast wrong?',

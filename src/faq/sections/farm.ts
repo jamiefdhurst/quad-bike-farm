@@ -431,7 +431,7 @@ export const FARM = {
     },
     {
       q: 'Where do I see my earlier results?',
-      a: `On the results sheet on the barn's back wall, just past the cork board beyond the first post. It appears after the first run and has a graph for each of the last four quads run: the power across the revs, a dashed line for stock and the figures from the latest run beside the one before. The farm keeps the last few runs of every quad, so you can run one before and after you tune it and read both.`,
+      a: `On the results sheet on the barn's back wall, just left of the cork board of small ads. It appears after the first run and has a graph for each of the last four quads run: the power across the revs, a dashed line for stock and the figures from the latest run beside the one before. The farm keeps the last few runs of every quad, so you can run one before and after you tune it and read both.`,
     },
     {
       q: 'Who are the kids on little motorbikes on the lane?',
@@ -535,7 +535,7 @@ export const FARM = {
     },
     {
       q: 'Why is the barn dark, and why has the charger gone dead?',
-      a: `The barn light, the yard's floodlights and the bench charger all run off the generator along the barn's south wall, round the back, and it is switched off every morning. Walk up to it and press <kbd>E</kbd> to pull the cord. It may take a few pulls. If nothing happens at all and it only wheezes, the tank is empty.`,
+      a: `The barn light, the yard's floodlights and the bench charger all run off the generator along the barn's west wall, and it is switched off every morning. Walk up to it and press <kbd>E</kbd> to pull the cord. It may take a few pulls. If nothing happens at all and it only wheezes, the tank is empty.`,
       tip: 'The barn light and the charger need the generator running: pull its cord with E.',
     },
     {
@@ -575,12 +575,12 @@ export const FARM = {
     },
     {
       q: 'Why does the bench say there is no spark plug (or tube, or piston) on the shelf?',
-      a: `The parts rack on the barn's back wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing and a valve core are each used up when you fit one: a plug change or the top-end rebuild at the bench, the gasket, bearing and valve core jobs that need the shed kit, or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). In a job by hand the part comes off the rack when you take it into your hands to carry to the job, not when it is fitted, and goes back on if you put it back. With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>8</kbd>.`,
+      a: `The parts rack on the barn's east wall, past the end of the workbench, is counted. A new plug, an inner tube, a drive belt, a main jet, a piston and rings, a sump gasket, a wheel bearing and a valve core are each used up when you fit one: a plug change or the top-end rebuild at the bench, the gasket, bearing and valve core jobs that need the shed kit, or a service with the toolbox (<kbd>V</kbd>) which wants a plug, a tube for a puncture or a belt swap with the toolbox in the yard, and a main jet when you fit a size other than the stock one (put the stock one back and the other goes back on the rack). In a job by hand the part comes off the rack when you take it into your hands to carry to the job, not when it is fitted, and goes back on if you put it back. With none left the job is greyed out and says what is missing. Look at the rack and press <kbd>E</kbd> to see what is there and order a pack with <kbd>1</kbd> to <kbd>8</kbd>.`,
       tip: 'Spares are counted. Order more at the parts rack on the barn wall.',
     },
     {
       q: 'How do I order spare parts, and when do they come?',
-      a: `Look at the parts rack in the barn (back wall, beyond the workbench), press <kbd>E</kbd> and press the number of the part to order a pack. Tyres have their own rack, on the barn's west end wall, and work the same way. About five minutes later the post van comes up the drive (if no one else is visiting, and only in daylight) and leaves a parcel by the barn door. Look at the parcel and press <kbd>E</kbd> to open it and put what is in it on the rack. An order you have not had by the end of the day is still on its way the next morning, and so is a parcel you have not opened. You can only order what the rack would have room for.`,
+      a: `Look at the parts rack in the barn (east wall, beyond the workbench), press <kbd>E</kbd> and press the number of the part to order a pack. Tyres have their own rack, on the barn's west end wall, and work the same way. About five minutes later the post van comes up the drive (if no one else is visiting, and only in daylight) and leaves a parcel by the barn door. Look at the parcel and press <kbd>E</kbd> to open it and put what is in it on the rack. An order you have not had by the end of the day is still on its way the next morning, and so is a parcel you have not opened. You can only order what the rack would have room for.`,
     },
     {
       q: 'How do I wave at the girls?',
@@ -597,7 +597,7 @@ export const FARM = {
     },
     {
       q: 'How do I take a photo?',
-      a: `Press 7, on foot or on a quad. The camera comes up, any girl in front of you reacts, and a moment later the shutter goes. The shot is pinned on the cork board on the barn's back wall, south of the chalkboards. It throws away a shot of nothing but sky or a blank wall, and there is a short wait between shots.`,
+      a: `Press 7, on foot or on a quad. The camera comes up, any girl in front of you reacts, and a moment later the shutter goes. The shot is pinned on the cork board on the barn's back wall, by the farm desk. It throws away a shot of nothing but sky or a blank wall, and there is a short wait between shots.`,
       tip: 'Press 7 to take a photo, or 8 for photo mode. They get pinned in the barn.',
     },
     {

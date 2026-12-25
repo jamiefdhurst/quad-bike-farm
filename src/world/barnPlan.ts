@@ -20,7 +20,7 @@ export const BARN_NEW = {
 const INNER_X = BARN_NEW.halfX - BARN_NEW.wall; // 8.8: the inside face of the doors' wall (and, negative, of the back wall)
 const INNER_Z = BARN_NEW.halfZ - BARN_NEW.wall; // 12.8: the inside faces of the two side walls
 
-/** A girl's way in from the yard to the south wall's hooks and rack, round the big bay: out in the yard, just inside the doors, then along the side. */
+/** A girl's way in from the yard to the west wall's hooks and rack, round the big bay: out in the yard, just inside the doors, then along the side. */
 const WAY_IN = [{ x: 11.3, z: 0 }, { x: 7.6, z: 0 }, { x: 7.6, z: 8 }];
 
 /**
@@ -65,12 +65,24 @@ function barnPlan() {
     plugAdditive: onShelf('plugAdditive'),
     moneyTin: at('barn', { x: -8,  z: -INNER_Z, y: 1.05 }),
     // On the doors' wall beside the doorway: the thermometer, the barometer and the forecast together (the clock is on the bench's wall, `clock`).
-    weatherStation: at('barn', { x: INNER_X, z: -6.4, yaw: -Math.PI / 2, y: 1.65 }), // on the doors' wall, facing back into the barn
+    weatherStation: at('barn', { x: INNER_X, z: -4.6, yaw: -Math.PI / 2, y: 1.65 }), // on the doors' wall between two of the roof's columns, facing back into the barn
     keyBoard: at('barn', { x: INNER_X, z: 4.6, yaw: -Math.PI / 2 }), // the key board (#210), on the doors' wall the other side of the doorway, facing back into the barn
-    clock: at('barn', { x: bench.x, z: -INNER_Z, yaw: 0, y: 2.05 }),
+    clock: at('barn', { x: bench.x + 1.1, z: -INNER_Z, yaw: 0, y: 2.05 }), // over the bench's vice end, beside the window (#1491)
     // The tool board (#517) on the bench's wall over its back-wall half, clear of the clock: where the tools that don't live in the toolbox hang,
     // each on its outline. `stand` is where a girl reaches it from, in front of the bench.
-    toolBoard: at('barn', { x: bench.x - 0.95, z: -INNER_Z, yaw: 0, stand: { x: bench.x - 0.95, z: -11.4 } }), // on the bench's wall over the bench, at eye height for whoever works at it, apart from the calendar on the back wall
+    toolBoard: at('barn', { x: bench.x - 0.95, z: -INNER_Z, yaw: 0, stand: { x: bench.x - 0.95, z: -11.4 } }), // on the bench's wall over the bench, at eye height for whoever works at it, left of the clock
+    // What hangs on the back wall, `y` its middle (a shelf's top) over the floor. The roof's columns stand against this wall every 3.25 m from its middle
+    // (barnWide.ts `barnColumns`), so each thing keeps to the wall between two of them (#1491, `tests/barnWalls.test.js`).
+    jobsBoard: at('barn', { x: -INNER_X + 0.06, z: -2, y: 1.75 }),
+    recordsBoard: at('barn', { x: -INNER_X + 0.06, z: 2, y: 1.75 }),
+    calendar: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 1.825 }), // on past the jobs, its top level with theirs
+    trophyShelf: at('barn', { x: -INNER_X + 0.06, z: -4.1, y: 0.88 }), // the rosettes, hung over it and under the calendar
+    photoBoard: at('barn', { x: -INNER_X + 0.06, z: -7.6, y: 1.6 }), // past the calendar by the desk, where the old bike under its sheet doesn't hide it from the doors
+    classifieds: at('barn', { x: -INNER_X + 0.06, z: 4.3, y: 1.7 }),
+    roadSheet: at('barn', { x: -INNER_X + 0.03, z: 5.5, y: 1.5 }), // the rolling road's results, on the wall past the small ads
+    snackTin: at('barn', { x: -INNER_X + 0.005, z: 2.2, y: 0.7 }), // under the records, low enough that its lid stands open below them
+    // The parts rack on the bench's wall, past the bench's back-wall end.
+    sparesRack: at('barn', { x: bench.x - bench.length / 2 - 1.2, z: -INNER_Z + 0.16 }),
     // The scrap bin (#2190) on the floor just past the bench's back-wall end (the vice and the parts washer are at the other), stood a little
     // out towards the walkway so the bench's end leg and top don't hide its mouth from where you stand at the bench's left half, within two
     // steps of there; +z of its own the walkway side, where its dents are.
@@ -93,7 +105,7 @@ function barnPlan() {
     }),
     rusty: at('barn', { x: -5.8, z: 0.4, yaw: 0.15 }),
     plover: at('barn', { x: -5.2, z: -3.8, yaw: Math.PI }),
-    // The rack for the two jumpers and the helmets' hooks, on the south side wall (z 12.8), each reached from the doors by the way along the side.
+    // The rack for the two jumpers and the helmets' hooks, on the west side wall (z 12.8), each reached from the doors by the way along the side.
     jumperRail: at('barn', { x: 3.2, z: 11.7, yaw: 0, y: 1.7, length: 1.3, stand: { x: 4.6, z: 11.7 }, door: { in: [...WAY_IN, { x: 4.6, z: 10.7 }], out: { ...WAY_IN[0] } } }),
     helmetHooks: at('barn', { x: 7.6, z: INNER_Z - 0.02, yaw: 0, y: 1.5, length: 1.6, stand: { x: 7.6, z: 11.8 }, door: { in: [...WAY_IN, { x: 7.6, z: 10.8 }], out: { ...WAY_IN[0] } } }),
   } satisfies Record<string, Anchored>;

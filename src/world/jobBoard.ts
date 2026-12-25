@@ -1,9 +1,9 @@
 import './jobBoard.css';
 import * as THREE from 'three';
-import { barnShape, placeInBarn } from './barn.ts';
+import { barnLocal, barnShape, placeInBarn } from './barn.ts';
 import { boardFont } from './boardFont.ts';
 import { context2d, elementIn } from '../core/pageElement.ts';
-import type { BarnLayout } from './barn.ts';
+import type { BarnLayout, WallSpot } from './barn.ts';
 import type { Records } from './records.ts';
 import type { Challenges } from './challenges.ts';
 import type { JobBoard } from './farmJobs.ts';
@@ -14,7 +14,7 @@ export interface BoardInput { takeWheelSteps(): unknown; wasPressed(code: string
 
 /** The game, as the chalkboards read it: the barn they hang in, the scene, whether you can move, and the two challenges they start. */
 export interface JobBoardGame {
-  world: { layout: BarnLayout, heightAt(x: number, z: number): number };
+  world: { layout: BarnLayout & { jobsBoard: WallSpot, recordsBoard: WallSpot }, heightAt(x: number, z: number): number };
   scene: THREE.Object3D;
   player: { moveEnabled: boolean };
   coldRun: { active: boolean, time: number, left: Set<string> };
@@ -83,12 +83,11 @@ export class JobBoardView {
     this.challenges = challenges;
     const shape = barnShape(game.world.layout);
     const floorY = game.world.heightAt(shape.x, shape.z);
-    // Both boards hang inside, on the back (west) wall, side by side: the jobs to the south, the records to the north. The backing is 1 cm off
-    // the plaster, and each layer in front of it 2 cm clear of the last.
-    const x = shape.inner.minX + 0.06;
-    const y = floorY + 1.75;
-    this.jobs = this.hangBoard(x, y, shape.z - 2);
-    this.recordsBoard = this.hangBoard(x, y, shape.z + 2);
+    // Both boards hang inside, on the back wall, side by side with a column between them (barnPlan.ts). The backing is 1 cm off the plaster, and
+    // each layer in front of it 2 cm clear of the last.
+    const own = barnLocal(game.world.layout);
+    this.jobs = this.hangBoard(own.jobsBoard.x, floorY + own.jobsBoard.y, own.jobsBoard.z);
+    this.recordsBoard = this.hangBoard(own.recordsBoard.x, floorY + own.recordsBoard.y, own.recordsBoard.z);
     this.canvas = this.jobs.canvas;
     this.proxy = this.jobs.proxy;
     this.recordsProxy = this.recordsBoard.proxy;

@@ -21,7 +21,7 @@ import { DEFAULT_ROAD_PARAMS, ROAD_PARAM_RANGES, RollingRun, RoadLog, canRun, da
 import type * as R from '@dimforge/rapier3d';
 import type { RigSite } from '../world/rollingRoadSite.ts';
 import type { SheetSpec } from '../world/rollingRoadView.ts';
-import type { BarnLayout, BarnData } from '../world/barn.ts';
+import type { BarnLayout, BarnData, WallSpot } from '../world/barn.ts';
 import type { TrafficCtx, TrafficParams, VisitPlaces, Drive, VisitEvent } from '../world/traffic.ts';
 import type { TrafficView } from './trafficView.ts';
 import type { PostParams } from '../world/traffic.ts';
@@ -58,7 +58,7 @@ export interface RoadGame {
   farmSeed: number;
   audioHub: AudioHub;
   scene: THREE.Object3D;
-  world: { layout: BarnLayout & { barn?: Pick<BarnData, 'x' | 'z' | 'yaw'> | null }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
+  world: { layout: BarnLayout & { barn?: Pick<BarnData, 'x' | 'z' | 'yaw'> | null, roadSheet: WallSpot }, heightAt(x: number, z: number): number, groundHeightAt(x: number, z: number): number };
   interaction: { add(o: object): void };
   player: { isRiding: boolean, position: THREE.Vector3 };
   farm?: { day: number } | null;

@@ -11,7 +11,7 @@ import { resolveLayout, type Anchor, type Resolved } from './layoutAnchors.ts';
 export const BARN_KEYS: string[] = [
   'barn', 'barnBaleSpots', 'bench', 'benchCharger', 'weatherStation', 'jumperRail', 'helmetHooks', 'moneyTin', 'bay', 'bay2', 'shed',
   'clock', 'desk', 'jack', 'axleStands', 'rusty', 'plover', 'toolbox', 'benchOil', 'benchLeads', 'benchPack', 'keyBoard', 'bottleShelf', 'toolBoard',
-  'scrapBin',
+  'scrapBin', 'jobsBoard', 'recordsBoard', 'calendar', 'trophyShelf', 'photoBoard', 'classifieds', 'roadSheet', 'snackTin', 'sparesRack',
 ];
 
 /** The layout resolved from `raw` with these `anchors`, and `barnLocal` beside it: the barn's keys with the barn not turned. */

@@ -4,7 +4,7 @@ import { Parts } from './parts.ts';
 import { addBolts } from './entranceKit.ts';
 import { paintedBoardMaterial, workshopMaterial } from './kits/workshop.ts';
 
-// The hooks by the barn's south wall (headgear.js): a board with four pegs, Amy's helmet, Jess's, yours, and your goggles hanging from the
+// The hooks by the barn's west wall (headgear.js): a board with four pegs, Amy's helmet, Jess's, yours, and your goggles hanging from the
 // last. `show` says which helmets are hanging there (a girl who has hers, or you wearing yours, takes it off the peg).
 
 const BOARD = { h: 0.16, d: 0.03 };
