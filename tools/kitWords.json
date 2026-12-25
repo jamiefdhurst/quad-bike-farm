@@ -179,6 +179,11 @@
       "why": "where the hedge block carried over that post's boards goes (#1476); builds no post"
     },
     {
+      "file": "src/world/hedgeLay.ts",
+      "name": "bypassPostFace",
+      "why": "where the cattle grid field gate's far post's face and ground are (#1476), for its boards and leaves; builds no post"
+    },
+    {
       "file": "src/world/laneHedges.ts",
       "name": "laneGates",
       "why": "where the lane hedge's gateways are; builds nothing"

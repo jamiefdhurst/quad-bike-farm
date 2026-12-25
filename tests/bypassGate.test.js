@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
-import { layHedge, endGaps, postBoards, postLeaves, BOARD_THICK, POST_TALL } from '../src/world/hedgeLay.ts';
+import { layHedge, endGaps, postBoards, postLeaves, bypassPostFace, BOARD_THICK, POST_TOP, LEAVES_THIN } from '../src/world/hedgeLay.ts';
+import { gatePostPieces } from '../src/world/kits/gates.ts';
 import { leafReach, HEDGE_SOLID_HALF, HEDGE_LEAF_SLACK } from '../src/world/hedgeSolid.ts';
 import { gridWings, WING_POST_HALF } from '../src/world/driveProps.ts';
 import { glbModel } from './helpers/hedgeModels.js';
@@ -72,7 +73,7 @@ describe('the field gate by the cattle grid', () => {
     const sgn = Math.sign(b.z - LAYOUT.road.z);
     const far = b.z + sgn * (b.width / 2 + 2 * POST_HALF);
     const boards = postBoards({ x: b.x, z: far }, { x: 0, z: sgn });
-    expect(boards.length).toBe(6);
+    expect(boards.length).toBe(7);
     for (const p of boards) {
       const near = sgn * (p.z - far) - p.run / 2;
       expect(near).toBeLessThan(0); // nailed into the post's face, no seam of light
@@ -80,10 +81,22 @@ describe('the field gate by the cattle grid', () => {
       expect(Math.abs(p.x - b.x) + BOARD_THICK / 2).toBeLessThan(POST_HALF); // inside the post's width, so none stands out into the lane or the field
       expect(sgn * (p.z - far) + p.run / 2).toBeLessThan(1); // into the hedge's end, under its leaves
     }
+    const rows = [...boards].sort((p, q) => p.y - q.y);
+    rows.slice(1).forEach((p, i) => expect(Math.abs(p.y - p.tall / 2 - (rows[i].y + rows[i].tall / 2))).toBeLessThan(1e-9)); // edge to edge, no gap to see the field through
     const tops = boards.map((p) => p.y + p.tall / 2);
-    expect(Math.max(...tops)).toBeGreaterThan(POST_TALL - 0.25); // up to the post's top, where the leaves carried over them close the rest
-    expect(Math.max(...tops)).toBeLessThan(POST_TALL); // and under it
-    expect(Math.min(...boards.map((p) => p.y - p.tall / 2))).toBeGreaterThan(0); // off the ground
+    expect(Math.max(...tops)).toBeGreaterThan(POST_TOP - 0.1); // up to the post's top, where the leaves carried over them close the rest
+    expect(Math.max(...tops)).toBeLessThanOrEqual(POST_TOP); // and not over it
+    expect(Math.min(...boards.map((p) => p.y - p.tall / 2))).toBeGreaterThan(0); // off the post's ground
+    expect(Math.min(...boards.map((p) => p.y - p.tall / 2))).toBeLessThan(0.05); // and down to it, no slot under them
+  });
+
+  it('has the post\'s top where the gate\'s post kit puts it, and stands the boards and leaves on the post\'s own ground', () => {
+    const top = Math.max(...gatePostPieces('square', { w: 0.3, h: 2.1 }).map((p) => (p.geo.computeBoundingBox(), p.geo.boundingBox.max.y)));
+    expect(top).toBeCloseTo(POST_TOP, 6); // buildSteelGate's 2.1 m post stands 0.3 m in the ground, so its top is 1.8 m up, not 2.1
+    const slope = (x, z) => 0.1 * z + 0.01 * x; // ground rising along the line, as it does there
+    const post = bypassPostFace(LAYOUT.road, slope);
+    expect(post.ground).toBe(slope(b.x, b.z)); // the gate's middle, where buildSteelGate stands both posts, not under the boards
+    expect(post.face.z).toBeCloseTo(b.z + Math.sign(b.z - LAYOUT.road.z) * (b.width / 2 + 2 * POST_HALF), 9);
   });
 
   it('carries the hedge\'s leaves over the boards\' outer half to the post\'s top, their reach clear of the gateway and the leaf\'s swing', () => {
@@ -91,8 +104,16 @@ describe('the field gate by the cattle grid', () => {
     const far = b.z + sgn * (b.width / 2 + 2 * POST_HALF);
     const v = postLeaves({ x: b.x, z: far }, { x: 0, z: sgn }, blockReach, LAYOUT.hedgeThickness);
     const along = sgn * (v.z - far);
-    expect(along - blockReach * v.deep).toBeGreaterThan(-2 * POST_HALF + 0.1); // its nearest leaf inside the post at most, well short of its gap side
-    expect(along - blockReach * v.deep).toBeLessThan(0); // and into the post's face, so no seam of sky between them
+    const lo = Math.min(...hedge.verts.map((p) => p[2]));
+    const tips = along + v.deep * lo / hedge.size.z; // the hedge model's nearest leaf along the line
+    expect(tips).toBeGreaterThan(-2 * POST_HALF + 0.1); // inside the post at most, well short of its gap side
+    expect(tips).toBeLessThan(0); // and into the post's face, so no seam of sky between them
+    // Where the leaves read: 5% of the model's points nearer the post than that, the loose tips. A sliver of board shows, no more.
+    const zs = hedge.verts.map((p) => (p[2] - lo) / hedge.size.z).sort((p, q) => p - q);
+    const reads = tips + v.deep * zs[Math.floor(0.05 * zs.length)];
+    expect(reads).toBeGreaterThanOrEqual(0.04);
+    expect(reads).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(zs[Math.floor(0.05 * zs.length)] - LEAVES_THIN)).toBeLessThan(0.01); // the model the constant was measured on
     for (const p of postBoards({ x: b.x, z: far }, { x: 0, z: sgn })) {
       const [near, end] = [sgn * (p.z - far) - p.run / 2, sgn * (p.z - far) + p.run / 2];
       expect(along - v.deep / 2).toBeLessThan((near + end) / 2); // the block reaches forward over the board's outer half
@@ -100,6 +121,6 @@ describe('the field gate by the cattle grid', () => {
     }
     expect(blockReach * v.width).toBeLessThanOrEqual(HEDGE_SOLID_HALF + HEDGE_LEAF_SLACK); // across the line, no farther than a hedge block's leaves
     expect(Math.abs(v.x - b.x)).toBeLessThan(1e-9); // on the hedge's line
-    expect(v.top).toBe(POST_TALL); // up to the post's full height
+    expect(v.top).toBe(POST_TOP); // up to the post's top
   });
 });

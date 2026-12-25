@@ -34,7 +34,7 @@ import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
 import { tarmacTexture } from './kits/roads.ts';
 import { Scatter } from './scatter.ts';
-import { layHedge, endGaps, postBoards, postLeaves, BOARD_THICK } from './hedgeLay.ts';
+import { layHedge, endGaps, postBoards, postLeaves, bypassPostFace, BOARD_THICK } from './hedgeLay.ts';
 import { farmWaterAt } from './waterAt.ts';
 import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
@@ -228,11 +228,11 @@ function buildHedges({ scene, models, layout, heights, fields, fixedBox, random 
     for (const k of lay.colliders) fixedBox(k.x, k.y, k.z, k.hx, k.hy, k.hz, k.turn);
   }
   // The hedge's leaves carried over the cattle grid field gate's boards to its far post's top (#1476): one more block in the same draw.
-  const post = bypassPostFace(layout);
+  const post = layout.road ? bypassPostFace(layout.road, heights.heightAt) : null;
   if (post) {
     const v = postLeaves(post.face, post.into, blockReach, T);
     const base = heights.heightAt(v.x, v.z) - 0.2; // sunk as the hedge's blocks are
-    hedgeMatrices.push(matrixAt(v.x, base, v.z, v.spin, v.width / hedgeSize.x, (heights.heightAt(post.face.x, post.face.z) + v.top - base) / hedgeTop, v.deep / hedgeSize.z));
+    hedgeMatrices.push(matrixAt(v.x, base, v.z, v.spin, v.width / hedgeSize.x, (post.ground + v.top - base) / hedgeTop, v.deep / hedgeSize.z));
   }
   // Hedges don't cast shadows: there are hundreds of instances and the shadow pass would double their cost.
   swayMaterials(hedgeModel, 'hedge', layout.hedgeHeight);
@@ -368,21 +368,13 @@ function coatHook(leaf: THREE.Object3D, x: number, top: number): THREE.Object3D 
  * The field gate beside the drive's cattle grid (layout.road.bypass), in the boundary on the lane: for stock and horses, which can't cross the grid, on its own
  * posts so it stands clear of the grid's wing, shut and chained. The same steel gates as the big one, swung back into the drive. Only the new farm has it.
  */
-/** The cattle grid field gate's far post's hedge-side face (its posts are 0.3 m, buildSteelGate) and the way along the line into the hedge (#1476). */
-function bypassPostFace(layout: BuildContext['layout']): { face: { x: number, z: number }, into: { x: number, z: number } } | null {
-  const b = layout.road?.bypass;
-  if (!b) return null;
-  const into = Math.sign(b.z - (layout.road?.z ?? b.z)) || 1;
-  return { face: { x: b.x, z: b.z + into * (b.width / 2 + 0.3) }, into: { x: 0, z: into } };
-}
-
 function buildBypassGate({ layout, fields, ...c }: PropsContext): Gate | undefined {
   const b = layout.road?.bypass;
   if (!b) return;
-  const post = bypassPostFace(layout);
+  const post = layout.road ? bypassPostFace(layout.road, c.heights.heightAt) : null;
   const boards = post ? postBoards(post.face, post.into) : [];
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), silveredTimberMaterial('post'), boards.length);
-  boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, c.heights.heightAt(p.x, p.z) + p.y, p.z, 0, BOARD_THICK, p.tall, p.run)));
+  boards.forEach((p, i) => mesh.setMatrixAt(i, matrixAt(p.x, (post?.ground ?? 0) + p.y, p.z, 0, BOARD_THICK, p.tall, p.run)));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   c.scene.add(mesh);
