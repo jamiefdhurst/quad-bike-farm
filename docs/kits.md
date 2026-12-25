@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 6 pieces carry a far version: `birchModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-58 kit modules, 271 pieces.
+58 kit modules, 273 pieces.
 
 ## Kits by thing
 
@@ -55,12 +55,14 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### Street furniture
 
-`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices.
+`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `wheelieBin` | A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z | colours of its body, lid and dirt, its house number |  |  | 1 | 704 | 1 | 2 |
 | `recyclingBox` | A kerbside recycling box with its rim, what is in it and a net over it | colours of the box and its net, random |  |  | 1 | 560 | 1 | 1 |
+| `letterBox` | A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z | random, its paint |  |  | 3 | 348 | 3 | 1 |
+| `nameBoard` | A farm's name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, its size |  |  | 3 | 152 | 3 | 1 |
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 2 |
@@ -129,7 +131,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `galvanisedTexture` | A galvanised steel texture of a kind | random, kind | spangle, plain, bright, dull |  | 1 | 2 | 1 | 11 |
-| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 6 |
+| `paintedSteelTexture` | Painted steel gone to rust from the foot, one tile that stretches to the wall's height | random, base colour, rustAmount, { wear, chalk, rust, grime } |  |  | 1 | 2 | 1 | 7 |
 | `dentIn` | A dent pushed into a round side, deepest at its middle and easing out, as a tin dropped on its side keeps | geometry, angle, y, depth, reach |  |  | 1 | 1,728 | 1 | 2 |
 | `galvanised` | Hot-dip galvanised steel for the trailers' metalwork, one shared material | nothing |  |  | 1 | 288 | 1 | 17 |
 | `rustedGalvanised` | Galvanised steel left out, with rust blooming from the low edges | rust 0 to 1, seed |  |  | 1 | 288 | 1 | 2 |
@@ -219,9 +221,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
-| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 31 |
+| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 32 |
 | `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 1 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 13 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 14 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `cladMaterial` | A shed's overlap boards, weathered grey, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
@@ -333,7 +335,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
 | `privatePlateTexture` | A small private plate for a gate | random, lines |  |  | 1 | 2 | 1 | 1 |
-| `postboxTexture` | A postbox face, the whole face one tile: the wall box in the neighbour gatepost or a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering | random, kind (wall or lamp) |  |  | 1 | 2 | 1 | 2 |
+| `postboxTexture` | A postbox face, the whole face one tile: a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering | random |  |  | 1 | 2 | 1 | 1 |
 | `heightPlateTexture` | A height barrier's plate with its limit | text |  |  | 1 | 2 | 1 | 1 |
 
 ## Places

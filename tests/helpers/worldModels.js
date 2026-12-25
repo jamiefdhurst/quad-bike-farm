@@ -264,6 +264,11 @@ export async function buildWorldModels() {
   // What stands about her yard (#911): every piece the layout lists, built together as the yard builds them.
   const yardProps = await import('../../src/world/neighbourYardProps.ts');
   add('world', 'yardFurniture', yardProps.buildYardFurniture, (b) => b(nf, y0, dm, { random: c.random }));
+  // Her name board on the wall by the gateway and her letter box on the gatepost (#1481).
+  const her = await import('../../src/world/neighbourFarmProps.ts');
+  add('world', 'nameBoard', her.buildNameBoard, (b) => b(c.random));
+  const street = await import('../../src/world/kits/streetFurniture.ts');
+  add('world', 'letterBox', street.letterBox, (b) => b(c.random));
   const cattle = await import('../../src/world/cattleModel.ts');
   shared('cow');
   add('world', 'herd', cattle.buildHerd, (b) => b(two.neighbourLand.cows, () => 0));

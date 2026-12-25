@@ -108,7 +108,7 @@ export function buildGritHeap(): THREE.Group {
 /**
  * A postbox on a post at a farm's drive end (#1473): a lamp box, squarish cast iron 0.3 m wide, 0.42 m tall and 0.25 m deep under a slightly curved
  * hood, bolted by a steel bracket to the face of a square timber post 1.9 m tall, with long grass at the back of its post. Its face is the Village
- * textures kit's lamp box (`postboxTexture(random, 'lamp')`): "POST OFFICE" and a crown over the slot, which has its own small cast hood, and the door
+ * textures kit's lamp box (`postboxTexture(random)`): "POST OFFICE" and a crown over the slot, which has its own small cast hood, and the door
  * below, its seam round the collection plate. It takes from `random` only the post's grain, as it always has, and everything else from its own
  * stream, so what the lane deals after it is unchanged. The slot faces +z.
  */
@@ -154,7 +154,7 @@ export function buildPostbox(random: Random): THREE.Group {
   const lamp = body.build();
   lamp.name = 'lampBody';
   g.add(lamp);
-  const plate = new THREE.Mesh(new THREE.BoxGeometry(face.w, face.h, 0.01), new THREE.MeshStandardMaterial({ map: postboxTexture(own, 'lamp'), roughness: 0.5, metalness: 0.15 }));
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(face.w, face.h, 0.01), new THREE.MeshStandardMaterial({ map: postboxTexture(own), roughness: 0.5, metalness: 0.15 }));
   plate.name = 'lampFace';
   plate.position.set(0, face.top - face.h / 2, face.z);
   g.add(plate);

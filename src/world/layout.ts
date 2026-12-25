@@ -286,7 +286,7 @@ export const NEIGHBOUR_PLAN = {
   slurry: { x: -27.5, z: 25.5, r: 9, height: 3.6 },
   floor: { at: { x: -51.5, z: 0 }, reach: 16 }, // levelled to the lie at plan (946, 292.5)
   // What stands about the yard (#911; neighbourYard.js `YARD_KINDS` gives each its size), as offsets from her anchor: the feed passage along the barn's south wall, the
-  // west strip between the barn and the wall, the gateway's churn and name board, the door's kennel, the muck heap at the south wall and the light's pole.
+  // west strip between the barn and the wall, the gateway's churns and the name board on the wall's lane face beside it (#1481), the door's kennel, the muck heap at the south wall and the light's pole.
   // The way from the gateway to the barn door, the collecting yard's gap and the tank room's strip is kept clear (tests/neighbourYard.test.js).
   furniture: [
     { kind: 'silageTrough', x: -27.5, z: -17.08 }, // plan (970, 275.5)
@@ -308,7 +308,7 @@ export const NEIGHBOUR_PLAN = {
     { kind: 'tyreStack', x: -44.6, z: -18.5 },
     { kind: 'catOnWall', x: -47.25, z: -10 },
     { kind: 'churnStand', x: -45.5, z: -7 },
-    { kind: 'nameBoard', x: -45.4, z: 6.8 },
+    { kind: 'nameBoard', x: -47.5, z: -6.35 }, // on the wall's lane face north of the gateway, its back on the stone, clear of the gatepost (#1481)
     { kind: 'kennel', x: 19.4, z: 19.2 },
     { kind: 'dogBowl', x: 18.2, z: 18.9 },
     { kind: 'bootsAtDoor', x: 14.1, z: 33.15 }, // on the scullery's back door step,

@@ -1063,41 +1063,11 @@ export function heightPlateTexture(text = '2.1m'): Texture {
 const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
 
 /**
- * A postbox's face, the whole face one tile. `wall` (the neighbour's box in her gatepost, 0.3 by 0.42 m): red cast iron with a raised border, a white plate of times and the slot's brass-edged recess.
- * `lamp` (a lamp box on a post at a drive's end, 0.28 by 0.39 m, #1473): laid out by `POSTBOX_LAMP`.
+ * A postbox's face, the whole face one tile: a lamp box on a post at a drive's end, 0.28 by 0.39 m (#1473), laid out by `POSTBOX_LAMP`. The
+ * neighbour's red wall box in her gatepost was its other kind until her own letter box took its place (#1481).
  */
-export function postboxTexture(random: () => number, kind: 'wall' | 'lamp' = 'wall'): Texture {
-  if (kind === 'lamp') return lampBoxFace(random);
-  return canvasTexture(192, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#b4141b';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,120,110'},${0.03 + random() * 0.06})`;
-      ctx.fillRect(random() * w, random() * h, 2 + random() * 8, 1 + random() * 3);
-    }
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(14, 14, w - 28, h - 28);
-    ctx.fillStyle = '#1a0608'; // the slot
-    ctx.fillRect(34, 46, w - 68, 14);
-    ctx.fillStyle = '#c9a54a';
-    ctx.fillRect(30, 42, w - 60, 3);
-    ctx.fillRect(30, 61, w - 60, 3);
-    ctx.fillStyle = '#ecebe3'; // the collection plate
-    ctx.fillRect(40, 150, w - 80, 70);
-    ctx.fillStyle = '#222';
-    ctx.font = 'bold 15px sans-serif';
-    ctx.fillText('LETTERS', 58, 172);
-    ctx.font = '12px sans-serif';
-    ctx.fillText('MON-SAT 4.15', 54, 192);
-    ctx.fillText('SUN  NONE', 62, 210);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.font = 'bold 22px serif';
-    ctx.fillText('GR', 78, 118); // a cipher: a king, not a maker
-  });
+export function postboxTexture(random: () => number): Texture {
+  return lampBoxFace(random);
 }
 
 /**
@@ -1333,7 +1303,7 @@ export const KIT: Kit = {
     { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
     { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
     { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },
-    { name: 'postboxTexture', about: 'A postbox face, the whole face one tile: the wall box in the neighbour gatepost or a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering', takes: 'random, kind (wall or lamp)', sample: () => panelOf(postboxTexture(sampleRandom(), 'lamp'), 0.4) },
+    { name: 'postboxTexture', about: 'A postbox face, the whole face one tile: a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering', takes: 'random', sample: () => panelOf(postboxTexture(sampleRandom()), 0.4) },
     { name: 'heightPlateTexture', about: 'A height barrier\'s plate with its limit', takes: 'text', sample: () => panelOf(heightPlateTexture('2.1m'), 0.5) },
   ],
 };

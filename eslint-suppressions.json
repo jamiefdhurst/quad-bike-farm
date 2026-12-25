@@ -1227,7 +1227,7 @@
   },
   "src/world/neighbourFarmProps.ts": {
     "farm/material-from-kit": {
-      "count": 16
+      "count": 15
     },
     "import-x/no-restricted-paths": {
       "count": 1

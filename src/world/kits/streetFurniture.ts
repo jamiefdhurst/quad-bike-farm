@@ -4,7 +4,10 @@
 // The neighbour's bins by her front wall and the stand's at the drive's end are both the moulded bin, each with its own house number.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../outbuildingProps.ts';
+import { paintedSteelTexture } from './metal.ts';
+import { plank, timberTexture } from './timber.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, texturePanel, materialBall, type Kit } from './catalogue.ts';
 
@@ -228,13 +231,221 @@ function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return out;
 }
 
+/** A box whose +z face takes the second material and every other face the first: two draw calls, not six (the +z face is built as -z and turned). */
+function facedBox(w: number, h: number, d: number): THREE.BoxGeometry {
+  const geo = new THREE.BoxGeometry(w, h, d).rotateY(Math.PI);
+  geo.clearGroups();
+  geo.addGroup(0, 30, 0);
+  geo.addGroup(30, 6, 1);
+  return geo;
+}
+
+/**
+ * A faced box with more parts in its first material merged in, still two draw calls (#1481): the parts' triangles go in before the box's +z face,
+ * so the first material's run is one group and the face the second. The box must come from `facedBox`, its face at indices 30 to 35.
+ */
+function facedWith(box: THREE.BufferGeometry, parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const all: THREE.BufferGeometry | null = mergeGeometries([box, ...parts].map((geo) => { const c = geo.clone(); c.clearGroups(); return c; }));
+  if (!all || !all.index) throw new TypeError('facedWith: the box (from facedBox) and its parts must all be indexed, with the same attributes');
+  const index = Array.from(all.index.array);
+  all.setIndex([...index.slice(0, 30), ...index.slice(36), ...index.slice(30, 36)]);
+  all.clearGroups();
+  all.addGroup(0, index.length - 6, 0);
+  all.addGroup(index.length - 6, 6, 1);
+  return all;
+}
+
+/** Where on the letter box things stand, in metres from the foot of its plate (#1481): the body's foot and top, the flap's hinge and the lock. */
+const LB = { foot: 0.04, top: 0.38, hinge: 0.355, flap: 0.065, lock: 0.14, post: 0.25, doorTop: 0.22, doorFoot: 0.055 };
+
+/**
+ * A private letter box's face (#1481), the box's front as one tile (0.3 by 0.34 m): its dark paint mottled, the shadow of the slot round the flap,
+ * POST in small white letters, the door's seam, and rust run down from the flap's hinge and its lip.
+ */
+function letterBoxFace(random: () => number, paint: string): Texture {
+  return canvasTexture(192, 218, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const row = (y: number): number => ((LB.top - y) / (LB.top - LB.foot)) * h; // a height on the box to a row of the face
+    ctx.fillStyle = paint;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { // the paint's mottling, soft-edged so it never reads as blocks: brushed over more than once, faded where the sun reaches
+      const x = random() * w;
+      const y = random() * h;
+      const r = 4 + random() * 18;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.5 ? '0,0,0' : '255,255,255';
+      g.addColorStop(0, `rgba(${c},${0.06 + random() * 0.08})`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; // the slot's shadow, showing round the flap
+    ctx.fillRect(w * 0.1, row(LB.hinge - 0.004), w * 0.8, row(LB.hinge - LB.flap - 0.008) - row(LB.hinge - 0.004));
+    const streak = (x: number, top: number, len: number, wide: number, a: number): void => { // rust run down the paint, narrowing as it goes
+      const g = ctx.createLinearGradient(0, top, 0, top + len);
+      g.addColorStop(0, `rgba(122,60,24,${a})`);
+      g.addColorStop(1, 'rgba(122,60,24,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(x - wide / 2, top);
+      ctx.lineTo(x + wide / 2, top);
+      ctx.lineTo(x + wide * 0.15, top + len);
+      ctx.lineTo(x - wide * 0.15, top + len);
+      ctx.fill();
+    };
+    for (const x of [w * 0.073, w * 0.927]) { // from the hinge's knuckles at the flap's ends, where the pin has rusted
+      for (let i = 0; i < 3; i++) streak(x + (random() - 0.5) * 12, row(LB.hinge) - 3, 60 + random() * 100, 4 + random() * 7, 0.55 + random() * 0.35);
+    }
+    for (let i = 0; i < 5; i++) streak(w * (0.15 + random() * 0.7), row(LB.hinge - LB.flap), 20 + random() * 60, 2 + random() * 5, 0.3 + random() * 0.35); // off the flap's lip
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; // the door's seam, with the light catching its upper lip
+    ctx.lineWidth = 2;
+    ctx.strokeRect(w * 0.07, row(LB.doorTop), w * 0.86, row(LB.doorFoot) - row(LB.doorTop));
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(w * 0.07 + 2, row(LB.doorTop) + 2, w * 0.86 - 4, row(LB.doorFoot) - row(LB.doorTop) - 4);
+    ctx.fillStyle = '#f1efe6';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('POST', w / 2, row(LB.post));
+    for (let i = 0; i < 40; i++) { // the white worn through in flecks, so it was painted on
+      ctx.fillStyle = `rgba(33,57,43,${0.4 + random() * 0.4})`;
+      ctx.fillRect(w * 0.3 + random() * w * 0.4, row(LB.post) - 12 + random() * 24, 1 + random() * 2, 1 + random() * 2);
+    }
+  });
+}
+
+/**
+ * A private letter box (#1481), as a farm has on its gatepost rather than the Royal Mail's: a dark green steel box 0.3 m wide, 0.34 m tall and
+ * 0.16 m deep under a lid with a drip edge, a flap hung over its slot on a pin, a lock in its door, on a black plate bolted to whatever it is fixed
+ * to. Its back is at z 0 on that face and its front +z; y 0 is the plate's foot. Three materials of its own, in three draw calls: the body with its lid and
+ * flap, its painted face, and the black parts (the hinge rusted in their vertex colours).
+ */
+export function letterBox(random: () => number, paint = '#21392b'): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'letterBox';
+  const steel = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, paint, 0.3), roughness: 0.6, metalness: 0.25 });
+  const face = new THREE.MeshStandardMaterial({ map: letterBoxFace(random, paint), roughness: 0.6, metalness: 0.25 });
+  const black = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(random, '#6b625a', 0.8), roughness: 0.7, metalness: 0.4, vertexColors: true });
+  const at = (geo: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, rz = 0): THREE.BufferGeometry => {
+    const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz)).setPosition(x, y, z);
+    return geo.applyMatrix4(m);
+  };
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], name: string): THREE.Mesh => {
+    const o = new THREE.Mesh(geo, m);
+    o.name = name;
+    g.add(o);
+    return o;
+  };
+  const h = LB.top - LB.foot;
+  add(facedWith(at(facedBox(0.3, h, 0.16), 0, LB.foot + h / 2, 0.086), [
+    at(new THREE.BoxGeometry(0.33, 0.024, 0.18), 0, LB.top + 0.01, 0.1), // the lid, overhanging the front and the sides
+    at(new THREE.BoxGeometry(0.34, 0.03, 0.01), 0, LB.top + 0.003, 0.195), // its drip edge
+    // the flap, hanging a little open at its foot, as a flap does that has been pushed a thousand times
+    at(at(new THREE.BoxGeometry(0.23, LB.flap, 0.008), 0, -LB.flap / 2, 0.004), 0, LB.hinge, 0.166, -0.08),
+  ]), [steel, face], 'letterBoxBody');
+  const tint = (geo: THREE.BufferGeometry, c: [number, number, number]): THREE.BufferGeometry => {
+    const flat = geo.toNonIndexed();
+    flat.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position.count }, () => c).flat(), 3));
+    return flat;
+  };
+  const iron: [number, number, number] = [0.34, 0.33, 0.32]; // the black paint, over the worn steel's texture
+  const rust: [number, number, number] = [0.95, 0.6, 0.4];
+  const bolts = [-1, 1].flatMap((s) => [0.03, 0.412].map((y) => tint(at(new THREE.CylinderGeometry(0.008, 0.008, 0.008, 8), s * 0.16, y, 0.01, Math.PI / 2), iron)));
+  add(mergeGeometries([
+    tint(at(new THREE.BoxGeometry(0.34, 0.42, 0.008), 0, 0.21, 0.004), iron), // the plate
+    tint(at(new THREE.CylinderGeometry(0.007, 0.007, 0.27, 8), 0, LB.hinge, 0.176, 0, Math.PI / 2), rust), // the flap's hinge pin, rusted
+    ...[-1, 1].map((s) => tint(at(new THREE.CylinderGeometry(0.012, 0.012, 0.022, 10), s * 0.128, LB.hinge, 0.174, 0, Math.PI / 2), rust)), // its knuckles
+    tint(at(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 12), 0.1, LB.lock, 0.171, Math.PI / 2), iron), // the door's lock
+    ...bolts,
+  ]), black, 'letterBoxIron');
+  return g;
+}
+
+/**
+ * A name board's painted face (#1481): `text` in one line of cream capitals as tall as the panel takes, drawn narrower where the name is long so
+ * it fills the width, on dark green with the brush's streaks and a thin cream line inset round it. The panel is `w` by `h` m.
+ */
+function nameBoardFace(random: () => number, text: string, w: number, h: number): Texture {
+  return canvasTexture(1024, Math.round((1024 * h) / w), (ctx: CanvasRenderingContext2D, cw: number, ch: number) => {
+    ctx.fillStyle = '#143020';
+    ctx.fillRect(0, 0, cw, ch);
+    for (let i = 0; i < 160; i++) { // the brush's streaks along the board
+      ctx.fillStyle = `rgba(${random() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + random() * 0.04})`;
+      ctx.fillRect(random() * cw, random() * ch, 40 + random() * 200, 1 + random() * 2);
+    }
+    for (let i = 0; i < 70; i++) { // the paint's mottling, where it was touched up and where the weather has had it
+      const x = random() * cw;
+      const y = random() * ch;
+      const r = 12 + random() * 46;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.55 ? '255,255,255' : '0,0,0';
+      g.addColorStop(0, `rgba(${c},0.07)`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const chalk = ctx.createLinearGradient(0, ch * 0.55, 0, ch); // chalked paler towards its foot, where the rain runs off
+    chalk.addColorStop(0, 'rgba(210,220,200,0)');
+    chalk.addColorStop(1, 'rgba(210,220,200,0.16)');
+    ctx.fillStyle = chalk;
+    ctx.fillRect(0, ch * 0.55, cw, ch * 0.45);
+    ctx.strokeStyle = '#e6dcb8';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, cw - 20, ch - 20);
+    const size = Math.round(ch * 0.9); // a bold sans's capitals are about 0.72 of its size: about 0.31 m on a 0.48 m panel
+    ctx.font = `bold ${size}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    const squeeze = Math.min(1, (cw - 56) / Math.max(1, ctx.measureText(text).width));
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2 + size * 0.36); // the capitals' middle on the panel's
+    ctx.scale(squeeze, 1);
+    ctx.fillStyle = '#f6f0da';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+    for (let i = 0; i < 260; i++) { // the cream worn through to the green in flecks, and grimed, so the letters are painted, not stuck on
+      ctx.fillStyle = random() < 0.6 ? `rgba(20,48,32,${0.3 + random() * 0.4})` : `rgba(60,52,40,${0.08 + random() * 0.1})`;
+      ctx.fillRect(random() * cw, ch * 0.12 + random() * ch * 0.76, 1 + random() * 4, 1 + random() * 3);
+    }
+  });
+}
+
+/**
+ * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream capitals on a dark green painted panel, raised on a
+ * bare timber backing board screwed to the stone at its corners, so only its face is painted and the back against the wall is plain timber.
+ * `w` by `h` m. In its own frame: the back at z 0 (a few millimetres into the wall), the painted face +z, its middle at y 0.
+ */
+export function nameBoard(random: () => number, { text, w, h }: { text: string, w: number, h: number }): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'nameBoard';
+  const bare = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.92 });
+  const edge = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#24402e'), roughness: 0.7 });
+  const painted = new THREE.MeshStandardMaterial({
+    map: nameBoardFace(random, text, w - 0.08, h - 0.08),
+    roughness: 0.7,
+  });
+  const back = new THREE.Mesh(plank(h, w, 0.03).rotateZ(Math.PI / 2), bare); // laid on its side, so its grain runs along the board
+  back.name = 'nameBoardBack';
+  back.position.z = 0.012;
+  // The screws' heads, painted over with the panel's edges when it went up, merged into the panel so the board is three draw calls.
+  const screws = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8)
+    .applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(sx * (w / 2 - 0.02), sy * (h / 2 - 0.02), 0))));
+  const face = new THREE.Mesh(facedWith(facedBox(w - 0.08, h - 0.08, 0.016), screws), [edge, painted]);
+  face.name = 'nameBoardFace';
+  face.position.z = 0.03;
+  g.add(back, face);
+  return g;
+}
+
 /** What the street furniture kit holds (#1474, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Street furniture',
-  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices',
+  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall',
   pieces: [
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
+    { name: 'letterBox', about: 'A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z', takes: 'random, its paint', sample: () => letterBox(streamFor('kitSample')) },
+    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },
