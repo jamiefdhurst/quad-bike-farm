@@ -275,7 +275,7 @@ function buildPitLaneGate(c: BuildContext): THREE.Group | null {
  * ground), the leaf hung at its post and falling with the ground to its free end, its stiles upright; `restsOpen` keeps the girls from shutting it (#1419).
  */
 export function buildFiveBarGate(
-  { scene, heights, fixedBox, gateParams }: Pick<PropsContext, 'scene' | 'fixedBox' | 'gateParams'> & { heights: Pick<PropsContext['heights'], 'heightAt'> },
+  { scene, heights, fixedBox, gateParams, drawDistance }: Pick<PropsContext, 'scene' | 'fixedBox' | 'gateParams'> & { heights: Pick<PropsContext['heights'], 'heightAt'>, drawDistance?: Pick<PropsContext['drawDistance'], 'add'> },
   { id, gate, z: F, dir, gap, yaw = 0, ground = false, restsOpen = false }: {
     id: string, gate: { x: number, width: number, open?: boolean }, z: number, dir: number, gap: GateGap, yaw?: number, ground?: boolean, restsOpen?: boolean,
   },
@@ -340,7 +340,19 @@ export function buildFiveBarGate(
   // Each gate's posts, stake and catch, leaf and latch, and twine one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
   for (const part of [posts, leaf, tie]) mergeInto(part);
   enableShadows(g);
-  for (const part of [posts, leaf]) part.traverse((o) => { if (o instanceof THREE.Mesh && o.material === iron) o.castShadow = false; }); // nor do a latch and its catch
+  // Its latch, catch and hinges cast no shadow and are cut off with the ground cover: too small to see from there, and a draw call each (#1492).
+  const near = { minX: gate.x, maxX: gate.x, minZ: F, maxZ: F };
+  for (const part of [posts, leaf]) {
+    const irons = new THREE.Group();
+    irons.name = 'ironwork';
+    irons.add(...part.children.filter((o) => o instanceof THREE.Mesh && o.material === iron));
+    for (const o of irons.children) {
+      o.castShadow = false;
+      o.userData.tile = near;
+    }
+    part.add(irons);
+    drawDistance?.add(irons, 'coverDistance');
+  }
   if (ground) tie.traverse((o) => { o.castShadow = false; }); // a 1 cm loop of twine casts no shadow worth a draw call in the shadow pass
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.

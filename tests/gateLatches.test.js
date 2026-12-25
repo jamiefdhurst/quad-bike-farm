@@ -10,6 +10,7 @@ import { buildLandGate } from '../src/world/landDressing.ts';
 import { buildLaneFieldGate } from '../src/world/neighbourLandProps.ts';
 import { buildBridleGate, gateCatchPieces, gateLeafPieces } from '../src/world/kits/gates.ts';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
+import { DrawDistance } from '../src/world/tiledInstances.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 // Every single-leaf field gate meets its shutting post and is latched to it (#1492), measured from the meshes as they are built, over every place that hangs
@@ -185,6 +186,24 @@ describe('a field gate shut', () => {
       expect(left.filter((p) => p.x > 0.05 && p.x < face - 0.02 && p.y < 1.55 && Math.abs(p.z) < 0.5), g.name).toEqual([]); // between the hooks and the catch's lips, under the posts' caps
       g.pose(0);
     }
+  });
+});
+
+describe('a field gate far off', () => {
+  it('is drawn without its latch, catch and hinges past the ground cover\'s distance, and with them near', () => {
+    const drawDistance = new DrawDistance({ coverDistance: 60 });
+    const scene = new THREE.Scene();
+    buildFiveBarGate({ ...c, scene, drawDistance, heights: { heightAt: () => 0 } }, { id: 'south', gate: { x: 0, width: 4 }, z: 0, dir: 1, gap: {} });
+    const drawn = () => {
+      const out = { iron: 0, wood: 0 };
+      scene.traverseVisible((o) => { if (o.isMesh) out[isIron(o) ? 'iron' : 'wood']++; });
+      return out;
+    };
+    drawDistance.update({ x: 0, z: 59 });
+    const near = drawn();
+    expect(near.iron).toBe(2); // the leaf's and the posts'
+    drawDistance.update({ x: 0, z: 61 });
+    expect(drawn()).toEqual({ iron: 0, wood: near.wood });
   });
 });
 
