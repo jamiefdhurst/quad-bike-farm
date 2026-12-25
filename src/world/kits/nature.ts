@@ -1497,8 +1497,39 @@ export function weedMaterial(kind: WeedKind): THREE.MeshLambertMaterial {
   return (weedPage ??= moorPlantMaterial());
 }
 
-/** A cowpat: a flattened lumpy disc, dark and wet at its rim and crusted lighter on top with a dip in the middle. */
-export function cowpatModel(random: Random): THREE.BufferGeometry {
+/** A cowpat's section, [radius, height] from its rim, which goes on down into the ground, up over the folds it fell in to its dipped middle. */
+const COWPAT_FOLDS = [[0.235, -0.028], [0.24, 0.006], [0.222, 0.026], [0.19, 0.03], [0.172, 0.024], [0.15, 0.037], [0.12, 0.04], [0.102, 0.033], [0.08, 0.044], [0.04, 0.043], [0.001, 0.036]];
+
+/** A round flat pat in rings where it folded as it fell (#1490), dark and wet between them and at its rim, crusted lighter on top. */
+function foldedPat(random: Random): THREE.BufferGeometry {
+  const age = random(); // from fresh, dark and wet, to dry and grey
+  const flat = 0.6 + random() * 0.5;
+  const phase = [random() * TAU, random() * TAU, random() * TAU];
+  const geo = new THREE.LatheGeometry(COWPAT_FOLDS.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  const pos = geo.getAttribute('position');
+  const colors = new Float32Array(pos.count * 3);
+  const dark = new THREE.Color('#453524');
+  const crust = new THREE.Color('#75624a');
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    const k = 1 + 0.08 * Math.sin(a * 2 + phase[0]) + 0.03 * Math.sin(a * 5 + phase[1]) + 0.015 * Math.sin(a * 9 + phase[2] + r * 30); // by angle alone, so the seam stays shut
+    pos.setXYZ(i, x * k, y > 0 ? y * flat + 0.005 * Math.sin(a * 3 + phase[1]) * Math.min(1, y / 0.02) : y, z * k);
+    const up = Math.max(0, Math.min(1, (y - 0.02) / 0.02));
+    c.copy(dark).lerp(crust, up * (0.35 + age * 0.55 + 0.1 * Math.sin(a * 3 + phase[2]))).multiplyScalar(0.7 + age * 0.45).toArray(colors, i * 3);
+  }
+  geo.computeVertexNormals();
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE_UV[0], WHITE_UV[1]);
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo.toNonIndexed();
+}
+
+/** A cowpat: a flattened lumpy disc, dark and wet at its rim and crusted lighter on top with a dip in the middle (Brook Meadow's), or `folded`, round and in rings (the neighbour's fields'). */
+export function cowpatModel(random: Random, { folded = false }: { folded?: boolean } = {}): THREE.BufferGeometry {
+  if (folded) return foldedPat(random);
   const geo = new THREE.CylinderGeometry(0.2, 0.24, 0.045, 12, 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -2416,7 +2447,9 @@ export function farTreeModel(
   const sprayTris: unknown = geo.userData.spray;
   if (typeof solid !== 'number' || typeof sprayTris !== 'number') throw new TypeError('not one of the wood\'s trees'); // reading its parts threw
   const all = geo.attributes.position.count / 3;
-  const parts = stems ? [simplifyGeometry(slice(geo, 0, solid), FAR_STEM_TRIANGLES).toNonIndexed()] : [];
+  // A tree that stands alone keeps its trunk as it is (`userData.trunk`, how many of its first triangles are), as simplified it can go altogether (#1490).
+  const trunk: unknown = geo.userData.trunk;
+  const parts = !stems ? [] : typeof trunk === 'number' ? [slice(geo, 0, trunk)] : [simplifyGeometry(slice(geo, 0, solid), FAR_STEM_TRIANGLES).toNonIndexed()];
   const p = new THREE.Vector3();
   const sprays: Array<{ one: THREE.BufferGeometry, centre: THREE.Vector3 }> = [];
   for (let s = solid; s + sprayTris <= all; s += sprayTris) {
@@ -2452,6 +2485,51 @@ export const FAR_SHRUB_GROW = 2.6;
  */
 export function farShrubModel(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return farTreeModel(geo, { keep: FAR_SHRUB_KEEP, grow: FAR_SHRUB_GROW, stems: false });
+}
+
+/** How many leaf cards a hedge's ash has, four triangles each. */
+const HEDGE_ASH_CARDS = 760;
+
+/**
+ * An ash standing in a hedge (#1490), about `height` m: grown in the open, so its trunk is short and its limbs start low and go on up round a leader
+ * into a full domed crown with only chinks of sky through it, where the wood's `ashModel` is drawn up thin between its neighbours. Its crown is the lone
+ * ash's (`leafCrown`), so it takes `treeLeafMaterial('ash')`, bark and all, one draw, and turns with the season.
+ */
+export function hedgeAshModel(random: Random, { height = 15 }: { height?: number } = {}): THREE.BufferGeometry {
+  const k = height / 15;
+  const sway = (): number => (random() - 0.5) * 0.3 * k;
+  const stem = [
+    new THREE.Vector3(0, -0.25, 0), new THREE.Vector3(sway(), height * 0.13, sway()), new THREE.Vector3(sway(), height * 0.27, sway()),
+    new THREE.Vector3(sway() * 2, height * 0.45, sway() * 2), new THREE.Vector3(sway() * 3, height * 0.64, sway() * 3), new THREE.Vector3(sway() * 3, height * 0.8, sway() * 3),
+  ];
+  const solid = stemRun(withFoot(stem, 1.1), 0.36 * k, 0.05 * k, 'ashBark', { flare: 1.45 }); // one run from root to top, so there is no step where the limbs leave it
+  const trunk = merge(solid).attributes.position.count / 3;
+  const boughs: Bough[] = [];
+  branchOut(random, stem[2], UP, { fork: 5, len: height * 0.2, radius: 0.17 * k, levels: 2, spread: 0.95, upward: 0.24, shrink: 0.7 }, boughs);
+  branchOut(random, stem[3], UP, { fork: 4, len: height * 0.17, radius: 0.12 * k, levels: 1, spread: 0.85, upward: 0.26, shrink: 0.7 }, boughs);
+  branchOut(random, stem[4], UP, { fork: 3, len: height * 0.13, radius: 0.08 * k, levels: 1, spread: 0.7, upward: 0.3, shrink: 0.7 }, boughs);
+  solid.push(...boughBark(boughs, 'ashBark', 2.2));
+  // A dome: a skirt of clumps round the lower limbs, another higher and further in, its heart and its top, each a little out of true.
+  const clumps: LeafClump[] = [];
+  const ring = (n: number, out: number, y: number, r: number): void => {
+    const turn = random() * TAU;
+    for (let i = 0; i < n; i++) {
+      const a = turn + ((i + (random() - 0.5) * 0.5) / n) * TAU;
+      const d = height * out * (0.88 + random() * 0.24);
+      clumps.push({ at: new THREE.Vector3(Math.cos(a) * d, height * (y + (random() - 0.5) * 0.05), Math.sin(a) * d), r: height * r * (0.9 + random() * 0.2) });
+    }
+  };
+  ring(8, 0.26, 0.45, 0.14);
+  ring(6, 0.2, 0.63, 0.15);
+  ring(3, 0.08, 0.79, 0.14);
+  clumps.push({ at: new THREE.Vector3(0, height * 0.58, 0), r: height * 0.17 }, { at: new THREE.Vector3(stem[5].x, height * 0.87, stem[5].z), r: height * 0.1 });
+  const crown = leanNormalsUp(leafCrown(random, 'ash', clumps, { cards: HEDGE_ASH_CARDS, size: 1.15 * k, flat: 0.85 }), 0.5); // its skirt lit a little by the sky, or it is black from the lane
+  const body = merge(solid);
+  const geo = merge([body, crown.index ? crown.toNonIndexed() : crown]);
+  geo.userData.solid = body.attributes.position.count / 3;
+  geo.userData.trunk = trunk;
+  geo.userData.spray = LEAF_SPRAYS.ash.segs * 2;
+  return geo;
 }
 
 /** The plants' material, for a sample of a plant geometry. */
@@ -2526,8 +2604,8 @@ export const KIT: Kit = {
     { name: 'weedModel', about: 'Any of the weeds every place grows (nettle, dock, grass, thistle, parsley), as the places make them (#1422)', takes: 'kind, random, { light }',
       kinds: [...WEED_KINDS], sample: (kind) => sampleMesh(weedModel(weedKind(kind), sampleRandom()), weedMaterial(weedKind(kind))) },
     {
-      name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim', takes: 'random',
-      sample: () => sampleMesh(cowpatModel(sampleRandom()), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
+      name: 'cowpatModel', about: 'A cowpat: a flattened lumpy disc, dark at its rim, or round and folded in rings', takes: 'random, { folded }', kinds: ['lumpy', 'folded'],
+      sample: (kind) => sampleMesh(cowpatModel(sampleRandom(), { folded: kind === 'folded' }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })),
     },
     {
       name: 'rockGeometry', about: 'A rock about 1 m across, base near y = 0, in one of four shapes, its stone texture laid on by its uvs and soil at its foot', takes: 'random, detail, shape',
@@ -2542,6 +2620,7 @@ export const KIT: Kit = {
       takes: 'random, { height, branches, facing, mature, leaf }', kinds: ['young', 'grown'], far: 'farTreeModel',
       sample: (kind) => plantSample(kind === 'grown' ? birchModel(sampleRandom(), { height: 12, mature: true }) : birchModel(sampleRandom(), { height: 2 })),
     },
+    { name: 'hedgeAshModel', about: 'An ash standing in a hedge, about 15 m: a short trunk and a full domed crown of the lone ash\'s leaves', takes: 'random, { height }', far: 'farTreeModel', sample: () => sampleMesh(hedgeAshModel(sampleRandom()), treeLeafMaterial('ash')) },
     { name: 'ashModel', about: 'An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(ashModel(sampleRandom())) },
     { name: 'beechModel', about: 'A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(beechModel(sampleRandom())) },
     { name: 'hazelModel', about: 'A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hazelModel(sampleRandom())) },

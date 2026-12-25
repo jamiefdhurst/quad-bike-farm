@@ -7,7 +7,11 @@
 //                                             stand it on the ground as feet, a rolled rim round its top, two cross-bars so she can't stand in it,
 //                                             scuffed and muddy at its ends; its pellets a layer that `fill(level)` sets, 0 empty to 1 full
 //
-// The trough's steel is one mesh; the pellets are another, kept out of the still merge (`userData.creature`, staticMerge.ts) as they go down
+//   ringFeederModel({ P, m, kind, random })   a steel ring feeder round a round bale (#1490): 'bars' is the neighbour's yard's (#911), 'sheeted' the one
+//                                             out in a field, with a sheet round its foot and what is left of its bale; `fieldGearMaterials()` is what
+//                                             a trough and a feeder in a field are made of
+//
+// The pig's trough's steel is one mesh; the pellets are another, kept out of the still merge (`userData.creature`, staticMerge.ts) as they go down
 // while the pig eats, and moved by rewriting their positions in place, never by building them again.
 
 import * as THREE from 'three';
@@ -18,7 +22,9 @@ import { dairyMaterials, piece } from '../dairyKit.ts';
 import { createRandom } from '../../core/random.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Piece } from '../dairyKit.ts';
-import { sampleMaterial, sampleRandom, sideBySide, type Kit } from './catalogue.ts';
+import { materialBall, sampleMaterial, sampleRandom, sideBySide, type Kit } from './catalogue.ts';
+import { paletteMaterial } from './palette.ts';
+import { streamFor } from '../propStreams.ts';
 
 /** The pig's feed trough in metres (#1399): 1.2 m long, its rim 0.3 m up, its sheet folded round a bottom 6 cm off the ground. */
 export const FEED_TROUGH = {
@@ -38,23 +44,40 @@ export interface WaterTroughMaterials { galv: THREE.Material; glass: THREE.Mater
 
 /** What to build: the neighbour's water trough into her yard's piece, or the pig's feed trough on its own. */
 export type TroughOptions =
-  | { kind: 'water', P: Piece, hx: number, m: WaterTroughMaterials }
+  | { kind: 'water', P: Piece, hx: number, m: WaterTroughMaterials, finished?: boolean }
   | { kind: 'feed', random: Random, setIn: number }; // setIn: how far it is stood into the ground, which the feed spilt round it lies on
 
 /** A trough as built: its group, and how full of feed it looks (the water trough's level never changes). */
 export interface TroughModel { group: THREE.Group; fill(level: number): void }
 
-/** The neighbour's water trough (#911), as her yard has always drawn it: the calls and their order are hers, so the yard's merge comes out the same. */
-function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials): void {
+/**
+ * The neighbour's water trough (#911), as her yard has always drawn it: the calls and their order are hers, so the
+ * yard's merge comes out the same. `finished` (#1490), for one you walk up to in a field, carries the rolled rim round its ends and puts a valve on the
+ * ball cock for a pipe to come to.
+ */
+function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials, finished = false): void {
   const L = hx * 2;
   P.box(L - 0.06, 0.05, 0.56, m.galv, 0, 0.025, 0, 1); // the floor, between the walls
   for (const s of [-1, 1]) P.box(L, 0.45, 0.04, m.galv, 0, 0.25, s * 0.3, 1);
   for (const s of [-1, 1]) P.box(0.04, 0.45, 0.56, m.galv, s * (hx - 0.02), 0.25, 0, 1); // the ends, between the long walls
   P.box(L - 0.1, 0.02, 0.5, m.glass, 0, 0.4, 0, 1); // the water, a little under the lip
-  for (const s of [-1, 1]) P.tube(0.022, L + 0.04, m.galv, 0, 0.485, s * 0.3, 'x', 0.022, 6); // the rolled rim
-  P.box(0.04, 0.3, 0.04, m.galv, -hx + 0.2, 0.62, -0.25, 0.3); // the ball cock's arm, up from the end
-  P.between([-hx + 0.2, 0.46, -0.25], [-hx + 0.5, 0.5, -0.05], 0.012, m.galv, 5);
-  P.add(new THREE.SphereGeometry(0.075, 8, 6), m.rubber, -hx + 0.5, 0.455, -0.05); // the float
+  const rim = finished ? 0.026 : 0.022;
+  for (const s of [-1, 1]) P.tube(rim, L + 0.04, m.galv, 0, 0.485, s * 0.3, 'x', rim, 6); // the rolled rim
+  if (!finished) {
+    P.box(0.04, 0.3, 0.04, m.galv, -hx + 0.2, 0.62, -0.25, 0.3); // the ball cock's arm, up from the end
+    P.between([-hx + 0.2, 0.46, -0.25], [-hx + 0.5, 0.5, -0.05], 0.012, m.galv, 5);
+    P.add(new THREE.SphereGeometry(0.075, 8, 6), m.rubber, -hx + 0.5, 0.455, -0.05); // the float
+    return;
+  }
+  for (const s of [-1, 1]) { // the rim carried round the ends, its corners closed
+    P.tube(rim, 0.6, m.galv, s * (hx - 0.014), 0.485, 0, 'z', rim, 6);
+    for (const t of [-1, 1]) P.add(new THREE.SphereGeometry(0.032, 8, 6), m.galv, s * (hx + 0.006), 0.485, t * 0.3);
+  }
+  P.box(0.075, 0.07, 0.11, m.galv, -hx + 0.2, 0.53, -0.25, 0.3); // the valve, its nut and its spout down into the water
+  P.tube(0.022, 0.03, m.galv, -hx + 0.2, 0.53, -0.32, 'z', 0.022, 6);
+  P.tube(0.012, 0.13, m.galv, -hx + 0.2, 0.44, -0.225, 'y', 0.012, 8);
+  P.between([-hx + 0.2, 0.525, -0.22], [-hx + 0.5, 0.45, -0.05], 0.01, m.galv, 8); // the arm that works it, down into the float
+  P.add(new THREE.SphereGeometry(0.06, 18, 12), m.rubber, -hx + 0.5, 0.43, -0.05);
 }
 
 /**
@@ -491,7 +514,7 @@ function feedTrough(random: Random, setIn: number): TroughModel {
 /** A trough: the neighbour's water trough into her yard's piece, or the pig's feed trough (#1399). */
 export function troughModel(o: TroughOptions): TroughModel {
   if (o.kind === 'water') {
-    waterTrough(o.P, o.hx, o.m);
+    waterTrough(o.P, o.hx, o.m, o.finished);
     return { group: o.P.group, fill: () => {} };
   }
   return feedTrough(o.random, o.setIn);
@@ -516,10 +539,175 @@ export function feedTroughSample(level = 1): THREE.Group {
   return t.group;
 }
 
+/** The materials a ring feeder takes: its galvanised tube and sheet, and the hay in it. */
+export interface RingFeederMaterials { galv: THREE.Material; hay: THREE.Material }
+
+const TAU = Math.PI * 2;
+
+/** A cylinder's wall seen from inside: the same open tube turned inside out. */
+function insideOut(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  for (const name of ['position', 'normal', 'uv']) {
+    const a = g.getAttribute(name);
+    for (let t = 0; t < a.count; t += 3) {
+      for (let k = 0; k < a.itemSize; k++) {
+        const b = a.getComponent(t + 1, k);
+        a.setComponent(t + 1, k, a.getComponent(t + 2, k));
+        a.setComponent(t + 2, k, b);
+      }
+    }
+  }
+  const n = g.getAttribute('normal');
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
+  return g;
+}
+
+/** What is left of a round bale the herd has been at (#1490): slumped, wider at its foot, its sides pulled into hollows and its top torn and uneven, its foot at y 0. */
+function eatenBale(random: Random): THREE.BufferGeometry {
+  const profile = [[0.8, 0.02], [0.8, 0.12], [0.77, 0.3], [0.74, 0.5], [0.7, 0.66], [0.62, 0.79], [0.48, 0.87], [0.28, 0.9], [0.1, 0.9], [0.001, 0.9]];
+  const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 44);
+  const phase = [random() * TAU, random() * TAU, random() * TAU, random() * TAU];
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const a = Math.atan2(z, x);
+    const r = Math.hypot(x, z);
+    const eaten = 1 - 0.34 * Math.exp(-((Math.atan2(Math.sin(a - phase[3]), Math.cos(a - phase[3])) / 0.75) ** 2)) * Math.min(1, y / 0.35); // the side they have been at
+    const pulled = eaten + 0.09 * Math.sin(a * 3 + phase[0] + y * 2) + 0.05 * Math.sin(a * 7 + phase[1] - y * 5) + 0.03 * Math.sin(a * 13 + phase[3] + y * 11) + 0.02 * Math.sin(a * 19 - y * 23);
+    const torn = y * (0.1 * Math.sin(a * 2 + phase[2]) + 0.05 * Math.sin(a * 5 + phase[1])) * r;
+    pos.setXYZ(i, x * pulled, y + torn, z * pulled);
+    uv.setXY(i, uv.getX(i) * 4, uv.getY(i) * 1.6);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * A steel ring feeder round a round bale, about the piece's middle. The neighbour's yard's (#911) is `kind` 'bars', the calls and their order as her
+ * yard has always drawn it, so its merge comes out the same. The one out in a field is 'sheeted' (#1490): 2.1 m across in three sections bolted
+ * together, a sheet round its foot to keep the hay in, upright bars to feed between, and a slumped bale with wisps pulled out over the sheet.
+ */
+export function ringFeederModel({ P, m, kind = 'bars', random }: { P: Piece, m: RingFeederMaterials, kind?: 'bars' | 'sheeted', random?: Random }): THREE.Group {
+  const hoop = (R: number, r: number, y: number, seg: number): void => {
+    P.add(new THREE.TorusGeometry(R, r, 5, seg), m.galv, 0, y, 0, 0, Math.PI / 2, 0);
+  };
+  if (kind === 'bars') {
+    const R = 1.0;
+    for (const y of [0.22, 0.6, 0.98]) hoop(R, 0.032, y, 22);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU;
+      P.tube(0.022, 1.0, m.galv, Math.cos(a) * R, 0.53, Math.sin(a) * R, 'y', 0.022, 5); // on the feet, 3 cm up
+    }
+    for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) P.box(0.1, 0.06, 0.4, m.galv, Math.cos(a) * R, 0.03, Math.sin(a) * R, 0.5, a); // the feet
+    P.tube(0.7, 1.15, m.hay, 0.05, 0.58, 0.04, 'y', 0.68, 14); // the bale, half eaten and lopsided
+    P.tube(0.62, 0.04, m.hay, 0.05, 1.17, 0.04, 'y', 0.6, 14);
+    return P.group;
+  }
+  if (!random) throw new TypeError('A sheeted ring feeder needs a stream for its bale');
+  const R = 1.05;
+  const wall = (r: number): THREE.BufferGeometry => {
+    const geo = new THREE.CylinderGeometry(r, r, 0.56, 36, 1, true);
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 0.28); // two metres a tile, a whole number of them round
+    return geo;
+  };
+  P.add(wall(R + 0.004), m.galv, 0, 0.28, 0); // the sheet round its foot, its foot 0 to 3 cm in the mud
+  P.add(insideOut(wall(R - 0.004)), m.galv, 0, 0.28, 0);
+  for (const [y, r] of [[0.03, 0.026], [0.56, 0.026], [1.12, 0.03]]) hoop(R, r, y, 36);
+  const bars = 18;
+  for (let i = 0; i < bars; i++) {
+    const a = ((i + 0.5) / bars) * TAU;
+    P.tube(0.02, 0.58, m.galv, Math.cos(a) * R, 0.84, Math.sin(a) * R, 'y', 0.02, 6); // from inside the sheet's hoop up into the top one
+  }
+  for (let i = 0; i < 3; i++) { // the plates its three sections are bolted together by, standing off the sheet
+    const a = (i / 3) * TAU;
+    P.box(0.03, 1.08, 0.09, m.galv, Math.cos(a) * (R + 0.024), 0.57, Math.sin(a) * (R + 0.024), 0.5, -a);
+    for (const y of [0.18, 0.42, 0.98]) {
+      const bolt = new THREE.CylinderGeometry(0.014, 0.014, 0.02, 6);
+      bolt.rotateZ(Math.PI / 2);
+      P.add(bolt, m.galv, Math.cos(a) * (R + 0.044), y, Math.sin(a) * (R + 0.044), -a);
+    }
+  }
+  P.add(eatenBale(random), m.hay, 0.06, 0, -0.04);
+  /** A stalk through `pts`, tapering to nothing it catches on. */
+  const stalk = (pts: number[][], r: number): void => {
+    P.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 4, r, 3), m.hay, 0, 0, 0);
+  };
+  for (let i = 0; i < 13; i++) { // locks of hay pulled out over the sheet and left hanging down it, a dozen stalks from one place
+    const a = random() * TAU;
+    const long = 0.16 + random() * 0.22;
+    for (let j = 0; j < 12; j++) {
+      const from = a + (random() - 0.5) * 0.16;
+      const to = from + (random() - 0.5) * 0.16;
+      const drop = long * (0.45 + random() * 0.65);
+      const out = 0.045 + random() * 0.035;
+      const at = (turn: number, r: number, y: number): number[] => [Math.cos(turn) * (R + r), y, Math.sin(turn) * (R + r)];
+      stalk([at(from, -0.13, 0.55 + random() * 0.06), at(from, 0, 0.6 + random() * 0.015), at((from + to) / 2, out, 0.57), at(to, out * 0.8, 0.57 - drop)], 0.0022 + random() * 0.0016);
+    }
+  }
+  for (let i = 0; i < 70; i++) { // and the bale's own loose ends, standing out of its torn top and lying on the ground inside the ring
+    const a = random() * TAU;
+    const low = i % 3 === 0;
+    const r = low ? 0.86 + random() * 0.12 : random() * 0.3;
+    const y = low ? 0.05 : 0.8;
+    const turn = random() * TAU;
+    const len = 0.12 + random() * 0.16;
+    const x = 0.06 * (low ? 0 : 1) + Math.cos(a) * r;
+    const z = Math.sin(a) * r - (low ? 0 : 0.04);
+    stalk([[x, y - 0.06, z], [x + Math.cos(turn) * len * 0.4, y + 0.05 + random() * 0.05, z + Math.sin(turn) * len * 0.4], [x + Math.cos(turn) * len * (low ? 0.6 : 1), y + (low ? 0 : 0.03), z + Math.sin(turn) * len * (low ? 0.6 : 1)]], 0.0026);
+  }
+  return P.group;
+}
+
+/** Hay as it hangs together in a bale: stalks lying every way but mostly along it, pale over dark, a metre a tile. */
+function baleHayTexture(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#746440';
+    ctx.fillRect(0, 0, w, h);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5200; i++) {
+      const lit = i / 5200; // the later ones lie on top and catch the light
+      const x = random() * w;
+      const y = random() * h;
+      const turn = (random() - 0.5) * (random() < 0.7 ? 0.9 : 3);
+      const len = 14 + random() * 46;
+      ctx.strokeStyle = `rgba(${86 + lit * 80 + random() * 32},${76 + lit * 72 + random() * 28},${40 + lit * 38 + random() * 22},${0.45 + random() * 0.4})`;
+      ctx.lineWidth = 1 + random() * 1.6;
+      for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { // across the edges too, so the tile has no seam
+        const ex = Math.cos(turn) * len;
+        const ey = Math.sin(turn) * len;
+        if (x + ox + ex < -len || x + ox > w + len || y + oy + Math.abs(ey) < -len || y + oy > h + len) continue;
+        ctx.beginPath();
+        ctx.moveTo(x + ox, y + oy);
+        ctx.quadraticCurveTo(x + ox + ex / 2, y + oy + ey / 2 + (i % 7) - 3, x + ox + ex, y + oy + ey);
+        ctx.stroke();
+      }
+    }
+  });
+}
+
+let fieldGear: (WaterTroughMaterials & RingFeederMaterials) | null = null;
+/**
+ * What a trough and a ring feeder out in a field are made of (#1490), shared by every one: galvanised steel gone dull, dark water, black rubber and
+ * pipe, and hay. Each texture from a stream of its own; never change one.
+ */
+export function fieldGearMaterials(): WaterTroughMaterials & RingFeederMaterials {
+  if (fieldGear) return fieldGear;
+  const page = typeof document !== 'undefined';
+  const galv = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x949899, map: page ? galvanisedTexture(streamFor('field gear galvanised'), 'field') : null, roughness: 0.6, metalness: 0.35 });
+  const hay = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0xb09a5c, map: page ? baleHayTexture(streamFor('field gear hay')) : null, roughness: 1 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x232b27, roughness: 0.12, metalness: 0.2 });
+  fieldGear = { galv, hay, glass, rubber: paletteMaterial('rubber') };
+  return fieldGear;
+}
+
 /** What the stock gear kit holds (#1399, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Stock gear',
-  about: 'What a farm\'s animals eat and drink from: troughs',
+  about: 'What a farm\'s animals eat and drink from: troughs and ring feeders',
   helpers: {
     troughWidthAt: 'half the width inside the feed trough at a height, for where its pellets lie',
     feedTroughSample: 'the feed trough built and filled, for the bench and the catalogue',
@@ -532,8 +720,17 @@ export const KIT: Kit = {
         if (kind !== 'water') return feedTroughSample(1);
         const P = piece(0, 'waterTrough');
         const dm = dairyMaterials(sampleRandom(), sampleMaterial());
-        return sideBySide([troughModel({ kind: 'water', P, hx: 0.9, m: dm }).group]);
+        return sideBySide([troughModel({ kind: 'water', P, hx: 0.9, m: dm }).group]); // (her yard's; a field's is `finished`)
       },
+    },
+    {
+      name: 'ringFeederModel', about: 'A steel ring feeder round a round bale: the neighbour\'s yard\'s in bars, or a field\'s with a sheet round its foot and a slumped, pulled-at bale',
+      takes: '{ P, m: { galv, hay }, kind, random }', kinds: ['sheeted', 'bars'],
+      sample: (kind?: string): THREE.Object3D => ringFeederModel({ P: piece(0, 'ringFeeder'), m: fieldGearMaterials(), kind: kind === 'bars' ? 'bars' : 'sheeted', random: sampleRandom() }),
+    },
+    {
+      name: 'fieldGearMaterials', about: 'What a trough or a ring feeder out in a field is made of: dull galvanised steel, dark water, rubber and hay, shared', takes: 'nothing',
+      sample: (): THREE.Object3D => sideBySide([fieldGearMaterials().galv, fieldGearMaterials().hay].map((m) => materialBall(m))),
     },
   ],
 };

@@ -6,6 +6,7 @@
 //     plain     a dull grey with a few water stains (the Old Pit's cabin)
 //     bright    spangled silver-grey with darker streaks and a little white and red rust (the village, the drive, the Moor)
 //     dull      gone dull, streaked along its length, rust where it has been knocked (the yard's kit, the barn's trim, the bays, the yard's lights, the fuel tank)
+//     field     mottled and chalky with thin runs down it, no tile edge (the troughs and ring feeders out in the fields)
 //   paintedSteelTexture   painted steel rusting from the foot (the Old Pit's container, cabin and screening plant)
 //   galvanised(), rustedGalvanised()   the trailers' galvanised materials, clean and left out (the trailers, the sprayer, the rolling road)
 //   rustRunsMaterial()    rust along a painted side's welded seam and up from its foot, see-through between, for a plane off it (#1358: the fuel tank)
@@ -110,7 +111,43 @@ function dull(random: Random): THREE.CanvasTexture {
   });
 }
 
-const GALVANISED: Partial<Record<string, (random: Random) => THREE.CanvasTexture>> = { spangle, plain, bright, dull };
+/**
+ * Galvanised sheet that has stood out in a field for years (#1490): dull mottled grey gone chalky in clouds, thin runs down it and rust begun in pin
+ * pricks and a few scrapes. No tile edge shows, as everything near one is painted again across it; two metres a tile, v up.
+ */
+function field(random: Random): THREE.CanvasTexture {
+  return canvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = rgb(140, 145, 146);
+    ctx.fillRect(0, 0, w, h);
+    const wrapped = (x: number, y: number, rx: number, ry: number, draw: () => void): void => {
+      for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
+        if (x + ox + rx < 0 || x + ox - rx > w || y + oy + ry < 0 || y + oy - ry > h) continue;
+        ctx.save();
+        ctx.translate(x + ox, y + oy);
+        draw();
+        ctx.restore();
+      }
+    };
+    const cloud = (rx: number, ry: number, colour: string, alpha: number): void => wrapped(random() * w, random() * h, rx, ry, () => {
+      ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(${colour},${alpha})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+    });
+    for (let i = 0; i < 90; i++) cloud(20 + random() * 60, 16 + random() * 50, random() < 0.55 ? '182,187,186' : '98,104,106', 0.1 + random() * 0.16);
+    for (let i = 0; i < 260; i++) cloud(2 + random() * 6, 2 + random() * 6, random() < 0.5 ? '205,208,205' : '84,90,92', 0.12 + random() * 0.2); // the last of its spangle
+    for (let i = 0; i < 46; i++) cloud(0.8 + random() * 2, 30 + random() * 70, random() < 0.6 ? '88,86,80' : '196,199,196', 0.12 + random() * 0.16); // runs down it
+    for (let i = 0; i < 70; i++) cloud(0.8 + random() * 1.8, 0.8 + random() * 2.6, '134,78,40', 0.35 + random() * 0.4);
+    for (let i = 0; i < 9; i++) {
+      const [rx, ry] = [4 + random() * 9, 3 + random() * 6];
+      cloud(rx, ry, '128,76,42', 0.4 + random() * 0.2);
+    }
+  });
+}
+
+const GALVANISED: Partial<Record<string, (random: Random) => THREE.CanvasTexture>> = { spangle, plain, bright, dull, field };
 export const GALVANISED_KINDS = Object.keys(GALVANISED);
 
 /** A galvanised steel texture of `kind` (one of `GALVANISED_KINDS`), drawn from `random`. */
