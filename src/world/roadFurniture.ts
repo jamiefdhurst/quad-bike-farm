@@ -241,7 +241,7 @@ export function buildBinStand(random: Random): THREE.Group {
   const mossDark = new THREE.Color('#556b2a');
   const mossLight = new THREE.Color('#64782f');
   const mossStrip = (from: number, to: number, y: number, z: number, h: number, d: number, along = 16): THREE.BufferGeometry => {
-    const geo = new THREE.SphereGeometry(1, 6, along).rotateZ(Math.PI / 2); // its poles along x, the strip's length
+    const geo = new THREE.SphereGeometry(1, 6, along).rotateZ(Math.PI / 2); // its poles along x, along its length
     const pos = geo.getAttribute('position');
     const p1 = own() * Math.PI * 2;
     const p2 = own() * Math.PI * 2;
