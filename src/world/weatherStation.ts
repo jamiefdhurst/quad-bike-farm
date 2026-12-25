@@ -5,8 +5,8 @@ import { boardFont } from './boardFont.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { BarnData } from './barn.ts';
 
-// The clock and the little weather station on the barn's north wall, by the door end of the bench: three round dials on a board, a
-// clock, a thermometer and a barometer. The time and the temperature are the day's (daylight.js); the barometer reads the weather and
+// The clock over the barn's bench and the little weather station beside its doors: round dials on a board, a thermometer and a barometer
+// (and the clock, where the layout has no place of its own for it), with the forecast slate under them. The time and the temperature are the day's (daylight.js); the barometer reads the weather and
 // falls ahead of rain, as a real one does. Each dial is drawn on a canvas and redrawn only when what it shows has moved on. The angles
 // are pure and tested; the drawing needs a browser.
 

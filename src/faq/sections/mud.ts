@@ -285,11 +285,11 @@ export const MUD = {
     },
     {
       q: 'What time is it?',
-      a: `Look at the clock on the barn wall, past the end of the workbench, or the clock on a dash that has one. Each game starts at its own
+      a: `Look at the clock on the barn wall, over the vice end of the workbench, or the clock on a dash that has one. Each game starts at its own
           time, some in the morning and some in the afternoon, and the day runs on about twelve times faster than real time, so a morning
-          start reaches dusk in about forty minutes and an afternoon one in ten or so. Beside the clock are a thermometer and a barometer (the
-          barometer drops before rain comes on) and, hung under them, the forecast board.`,
-      tip: 'The clock on the barn wall tells you how long until dark; the barometer beside it drops before rain.',
+          start reaches dusk in about forty minutes and an afternoon one in ten or so. On the barn's front wall, just inside the doors,
+          are a thermometer and a barometer (the barometer drops before rain comes on) and, hung under them, the forecast board.`,
+      tip: 'The clock on the barn wall tells you how long until dark; the barometer by the doors drops before rain.',
     },
     {
       q: 'Does the weather change during the day?',
@@ -310,10 +310,10 @@ export const MUD = {
     },
     {
       q: 'How do I read the forecast board?',
-      a: `It hangs in the barn under the clock, on the north wall past the end of the workbench. It has three chalk pictures, for the morning,
+      a: `It hangs in the barn just inside the doors, on the same wall as them, under the thermometer and the barometer. It has three chalk pictures, for the morning,
           the afternoon and the evening, with the part of the day it is now boxed and the ones gone by faded. Plan the jobs round it: do the
           muck before the rain it shows, or wait for the sun it promises. Amy reads it and tells you what it says; Jess hardly looks.`,
-      tip: 'The forecast board under the barn clock shows morning, afternoon and evening. Plan the jobs round it.',
+      tip: 'The forecast board inside the barn doors shows morning, afternoon and evening. Plan the jobs round it.',
     },
     {
       q: 'Why was the forecast wrong?',

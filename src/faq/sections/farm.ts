@@ -431,7 +431,7 @@ export const FARM = {
     },
     {
       q: 'Where do I see my earlier results?',
-      a: `On the results sheet on the barn's back wall, just past the cork board beyond the first post. It appears after the first run and has a graph for each of the last four quads run: the power across the revs, a dashed line for stock and the figures from the latest run beside the one before. The farm keeps the last few runs of every quad, so you can run one before and after you tune it and read both.`,
+      a: `On the results sheet on the barn's back wall, just left of the cork board of small ads. It appears after the first run and has a graph for each of the last four quads run: the power across the revs, a dashed line for stock and the figures from the latest run beside the one before. The farm keeps the last few runs of every quad, so you can run one before and after you tune it and read both.`,
     },
     {
       q: 'Who are the kids on little motorbikes on the lane?',
@@ -597,7 +597,7 @@ export const FARM = {
     },
     {
       q: 'How do I take a photo?',
-      a: `Press 7, on foot or on a quad. The camera comes up, any girl in front of you reacts, and a moment later the shutter goes. The shot is pinned on the cork board on the barn's back wall, south of the chalkboards. It throws away a shot of nothing but sky or a blank wall, and there is a short wait between shots.`,
+      a: `Press 7, on foot or on a quad. The camera comes up, any girl in front of you reacts, and a moment later the shutter goes. The shot is pinned on the cork board on the barn's back wall, by the farm desk. It throws away a shot of nothing but sky or a blank wall, and there is a short wait between shots.`,
       tip: 'Press 7 to take a photo, or 8 for photo mode. They get pinned in the barn.',
     },
     {

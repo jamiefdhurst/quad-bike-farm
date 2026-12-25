@@ -97,7 +97,7 @@ export const BIG = {
     },
     {
       q: 'How do I buy another vehicle?',
-      a: `Check the cork board of small ads on the barn's back wall, south of the calendar and the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
+      a: `Check the cork board of small ads on the barn's back wall, left of the records, and press <kbd>E</kbd> for a close look. Most days it is bare, but
           now and then a neighbour has something for sale: a quad, the tractor, the buggy or a Moorland, in a colour that may not be the one you know, worn to some degree (or, now and then, brand new).
           Each ad has a photo of the vehicle pinned to its corner, in that colour and showing its wear, and the close look shows it beside the ad's words (the photos are taken while the start or pause card is up, so one wanted in play turns up after your next pause). Press <kbd>1</kbd>, <kbd>2</kbd> or <kbd>3</kbd> to buy that ad. The money comes out of the tin straight away, and the vehicle mover brings it a couple of hours later on
           her tilt-bed trailer (a toast says about when), or the next morning if you buy it late in the afternoon. Any model can be advertised, one your farm already has too, so you can buy a second of a model: it arrives as a machine of its own beside the first, and the girls
@@ -204,7 +204,7 @@ export const BIG = {
     },
     {
       q: 'How do I tell which day I am on?',
-      a: `Look at the calendar on the barn's back wall, between the two chalkboards. Every day gone is crossed off in red and today is circled. The page is the month, with its real number of days under the weekdays, and it turns over at the end of the month. The farm has its own calendar and
+      a: `Look at the calendar on the barn's back wall, to the right of the two chalkboards. Every day gone is crossed off in red and today is circled. The page is the month, with its real number of days under the weekdays, and it turns over at the end of the month. The farm has its own calendar and
           its own year, not today's date: a new farm starts on a date picked at random, and every day you play is the next one. The start screen's "Continue" button also says which day you are about to play.`,
       tip: 'The calendar in the barn crosses off each day and circles today.',
     },

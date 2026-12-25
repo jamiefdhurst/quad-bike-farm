@@ -26,7 +26,7 @@ export interface BoardGame {
 }
 
 /**
- * The cork board in the barn, on the back wall past the calendar: the photos, pinned at random and a little askew, drawn on a canvas
+ * The cork board in the barn, on the back wall by the desk: the photos, pinned at random and a little askew, drawn on a canvas
  * that's redrawn when one is added. Look at it and press E for a bigger view (a card of the prints with when they were taken).
  */
 export class PhotoBoardView {
