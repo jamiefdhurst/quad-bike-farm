@@ -140,7 +140,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 2 |
 | `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, or the tracks alone | kind | ramp, bank, ruts |  | 1 | 2 | 1 | 0 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
-| `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it | across, tile |  |  | 1 | 288 | 1 | 2 |
+| `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse's lawns are it | across, tile, size |  |  | 1 | 288 | 1 | 2 |
 
 ### Metal
 

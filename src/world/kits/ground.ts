@@ -477,6 +477,6 @@ export const KIT: Kit = {
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
     },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
-    { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it', takes: 'across, tile', sample: () => materialBall(grassMaterial(2)) },
+    { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
   ],
 };

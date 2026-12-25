@@ -125,7 +125,7 @@ const BEFORE = {
   // gutters, the pipes and the soffits where main had it.
   // #1513 laid the small farm's yard anew and gave its farmhouse a front garden, whose wall, gateposts and gate are colliders of their own: re-recorded for
   // those, and with them taken out the colliders and colliderHash are main's 208 and 79903ef5 (the test below).
-  buildVillage: { colliders: 217, colliderHash: '3d921bf0', drawnHash: '057bf10f' },
+  buildVillage: { colliders: 217, colliderHash: '3d921bf0', drawnHash: '07177289' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

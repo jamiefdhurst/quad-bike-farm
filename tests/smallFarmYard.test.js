@@ -152,11 +152,12 @@ describe('the small farm\'s concrete', () => {
 describe('the farmhouse\'s front garden', () => {
   it('has a flagged path from its gate to the door\'s step', () => {
     const flags = meshes((o) => o.material === M.paving);
+    const laid = [...flags, ...meshes((o) => o.material.name === 'laid concrete yard')];
     const step = Math.max(...meshes((o) => o.material === M.dressed).map((o) => new THREE.Box3().setFromObject(o)).filter((b) => b.min.x < farm.house.x - 0.3 && b.max.x > farm.house.x + 0.3 && b.max.y < top + 0.5).map((b) => b.max.z));
     expect(step).toBeGreaterThan(garden.front);
     for (const dx of [-0.4, 0.02, 0.4]) {
       const missing = [];
-      for (let z = step; z < garden.outside.maxZ - 0.02; z += 0.05) if (![0, 0.02, 0.05].some((d) => down(farm.house.x + dx + d, z + d, flags))) missing.push(z);
+      for (let z = step; z < garden.outside.maxZ - 0.02; z += 0.05) if (![0, 0.02, 0.05].some((d) => down(farm.house.x + dx + d, Math.min(z + d, garden.outside.maxZ - 0.01), laid)?.object.material === M.paving)) missing.push(z); // the flags on top, with no concrete over them
       expect(missing).toEqual([]);
     }
   });

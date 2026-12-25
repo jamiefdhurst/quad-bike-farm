@@ -61,6 +61,8 @@ export function laySlab(ctx: Pick<VillageContext, 'root' | 'groups'>, farm: Smal
   const yard = smallFarmLaid(farm);
   const g = smallFarmGarden(farm);
   const hole = { minX: g.inside.minX - s.minX - 0.1, maxX: g.inside.maxX - s.minX + 0.1, minZ: g.inside.minZ - s.minZ, maxZ: g.inside.maxZ - s.minZ + 0.1 };
+  const mid = (g.posts[0].x + g.posts[1].x) / 2 - s.minX;
+  const holes = [hole, { minX: mid - GARDEN.path, maxX: mid + GARDEN.path, minZ: hole.minZ, maxZ: g.outside.maxZ - s.minZ }]; // and out through the gate, where the path's flags are
   const pos: number[] = [];
   const uv: number[] = [];
   const normal: number[] = [];
@@ -77,10 +79,10 @@ export function laySlab(ctx: Pick<VillageContext, 'root' | 'groups'>, farm: Smal
   const up = [0, 1, 0] as const;
   const flat = (r: Rect, y: number, uvs: ReadonlyArray<readonly [number, number]>): void =>
     quad([[r.minX, y, r.minZ], [r.minX, y, r.maxZ], [r.maxX, y, r.maxZ], [r.maxX, y, r.minZ]], uvs, up);
-  for (const r of bayRects(yard, [hole])) flat(r, 0, [uvAt(r.minX, r.minZ), uvAt(r.minX, r.maxZ), uvAt(r.maxX, r.maxZ), uvAt(r.maxX, r.minZ)]);
+  for (const r of bayRects(yard, holes)) flat(r, 0, [uvAt(r.minX, r.minZ), uvAt(r.minX, r.maxZ), uvAt(r.maxX, r.maxZ), uvAt(r.maxX, r.minZ)]);
   const tar = { x: farm.barn.x - s.minX, z: farm.barn.z - s.minZ }; // under the barn, where nobody sees the swatch
   const swatch = uvAt(tar.x + TAR_SWATCH / 2, tar.z + TAR_SWATCH / 2);
-  for (const r of jointRects(yard, [hole])) flat(r, -YARD.tar, [swatch, swatch, swatch, swatch]);
+  for (const r of jointRects(yard, holes)) flat(r, -YARD.tar, [swatch, swatch, swatch, swatch]);
   // Its edge at the gateway, the one side of it you see.
   const [z0, z1] = [farm.gateway.z - farm.gateway.width / 2 - 0.3 - s.minZ, farm.gateway.z + farm.gateway.width / 2 + 0.3 - s.minZ];
   quad([[0, -YARD.deep, z0], [0, -YARD.deep, z1], [0, 0, z1], [0, 0, z0]], [uvAt(YARD.deep, z0), uvAt(YARD.deep, z1), uvAt(0, z1), uvAt(0, z0)], [-1, 0, 0]);

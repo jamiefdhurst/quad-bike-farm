@@ -740,7 +740,7 @@ export function laidYardMaterial(yard: LaidYard, tar: { x: number, z: number }):
     diffuseColor.rgb *= 0.35 + 1.3 * texture2D(laidGrain, laidUv).r;
   }`);
   };
-  mat.customProgramCacheKey = (): string => `laidYard ${yard.wide.toFixed(2)} ${yard.deep.toFixed(2)}`;
+  mat.customProgramCacheKey = (): string => `laidYard ${yard.wide.toFixed(3)} ${yard.deep.toFixed(3)} ${bay.map((v) => v.toFixed(4)).join(' ')}`;
   return mat;
 }
 
