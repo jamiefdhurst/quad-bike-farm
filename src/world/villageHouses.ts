@@ -210,6 +210,9 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     flowerTub(f, M, { x: 1.48, z: front + 0.92, y, kind: 'small', index: index + 3 });
     coirMat(f, m, 0, front + 0.35);
     bootScraper(f, m, -0.5, front + 0.8, y);
+    for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.5, w: 1.2, d: 0.85 });
+    dormers([-3.3, 3.3]);
+    plainSides(f, m, b, { lintel });
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
   backGarden(ctx, f, hedges);

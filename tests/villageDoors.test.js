@@ -154,6 +154,12 @@ describe('the farmhouse\'s door and its flowers (#1511)', () => {
     expect(solid).toHaveLength(1); // the house's own box
   });
 
+  it('keeps its chimneys, its dormers and its back and side windows round them', () => {
+    const { root, M, b } = farmhouse();
+    expect(all(root, (o) => o.material === M.pot && box(o).max.y > b.ridge + 1.5)).toHaveLength(12); // three pots a stack, each with its rim
+    expect(all(root, (o) => o.userData.window)).toHaveLength(9 + 2 + 4 + 4);
+  });
+
   it('stands a half barrel and terracotta pots by it', () => {
     expect(all(farmhouse().root, (o) => o.userData.tub).map((o) => o.userData.tub).sort()).toEqual(['barrel', 'small', 'terracotta']);
   });
