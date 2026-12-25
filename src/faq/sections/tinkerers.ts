@@ -122,7 +122,7 @@ export const TINKERERS = {
     },
     {
       q: "What is in the neighbour's yard, besides the dairy?",
-      a: `The things a working yard has about it. At her gate a name board on two posts (Low Hollins Dairy Farm) and a pair of milk churns on a stand, with a cat on the wall. Along the barn's
+      a: `The things a working yard has about it. At her gate her name board on the wall facing the lane (Low Hollins Dairy Farm), her own green letter box on the gatepost and a pair of milk churns on a stand, with a cat on the wall. Along the barn's
           south wall is the feed passage: a concrete trough of silage, a tub of mineral lick on a pallet, a galvanised water trough with its ball cock, a hose on its hook and a yard tap. Out in the yard stand a steel
           feeder round a bale and two wrapped silage bales with the plastic torn off at the top; by the barn door lean a brush, a shovel and a fork, with a wheelbarrow and a parked scraper blade. West of the barn are the
           pallets, a blue tank on a stand, a bag of lime, tied feed sacks and a stack of tyres, and a hen coop and its run. By her back door there are boots on the step, and by the front a collie's kennel and bowl, with its chain
