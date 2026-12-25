@@ -60,6 +60,8 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
   };
   /** The field gates tied open in the stock gateways (world/props.ts `buildFieldGates`, #1448). */
   const fieldGates = (): Array<LaneGate & { id: string }> => (g.trafficHost.gates ?? []).filter((gt) => gt.id.startsWith('field-'));
+  /** The neighbour's two field gates on the lane (world/neighbourLandProps.ts `buildLaneFieldGate`, #1492). */
+  const herGates = (): LaneGate[] => ['northField', 'laneField'].flatMap((id) => g.trafficHost.gate(id) ?? []);
   const fence = group(() => ({
     on: flag(() => g.fence.live, (v) => { g.fenceParams.live = v ? 1 : 0; }, 'whether the electric fence on the hill is switched on'),
     last: text(() => (g.fence.lastZap ? `${g.fence.lastZap.id} (${g.fence.lastZap.kind})` : 'nobody yet'), 'who last got a jolt from it'),
@@ -86,12 +88,14 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
     neighbour: flag(() => false, (v) => v && g.trafficHost.debugVisit('neighbour'), 'set to true: a neighbour calls'),
     southGate: flag(() => southGate().isOpen, (v) => southGate().set(!!v), 'the south gate onto the green lane: true is open'),
     bypassGate: flag(() => !!g.trafficHost.gate('bypass')?.isOpen, (v) => g.trafficHost.gate('bypass')?.set(!!v), 'the field gate beside the drive\'s cattle grid: true is open (the new farm only)'),
+    herGates: flag(() => herGates().length > 0 && herGates().every((gt) => gt.isOpen), (v) => herGates().forEach((gt) => gt.set(!!v)),
+      'the neighbour\'s two field gates on the lane, into her north field and her yard field (#1492): true is both open, false shuts them'),
     yardHomeGate: flag(() => !!g.trafficHost.gate('yardHome')?.isOpen, (v) => g.trafficHost.gate('yardHome')?.set(!!v), 'the yard\'s gate onto Home Ground, in its rail: true is open (tied back)'),
     yardHayGate: flag(() => !!g.trafficHost.gate('yardHay')?.isOpen, (v) => g.trafficHost.gate('yardHay')?.set(!!v), 'the yard\'s gate onto Hay Meadow, in its hedge: true is open (tied back)'),
     yardTopGate: flag(() => !!g.trafficHost.gate('yardTop')?.isOpen, (v) => g.trafficHost.gate('yardTop')?.set(!!v), 'the yard\'s gate on the stone track north: true is open (tied back)'),
     fieldGates: flag(() => fieldGates().length > 0 && fieldGates().every((gt) => gt.isOpen), (v) => fieldGates().forEach((gt) => gt.set(!!v)),
       'the field gates tied open in every gateway where stock graze (#1448): true is all open, false shuts them all'),
-  }), 'the public lane, the A-road, the visitors and the two gates');
+  }), 'the public lane, the A-road, the visitors and the gates');
   const road = group(() => ({
     now: text(() => g.trafficHost.road.describe(), 'the tuner and her rolling road: the next road day, where she is and what is on the sheet'),
     price: num(() => g.trafficHost.road.params.price, (v) => (g.trafficHost.road.params.price = Math.round(v)), 0, 100, '£', 'what a run costs from the tin'),

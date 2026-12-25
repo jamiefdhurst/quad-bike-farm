@@ -7,8 +7,8 @@ import { roadNetwork } from './roads.ts';
 import { bendBins } from './aRoadFittings.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage } from './villageBuildings.ts';
-import { gateLeaf, gatePost } from './kits/gates.ts';
-import { timberTexture } from './kits/timber.ts';
+import { buildLaneFieldGate } from './neighbourLandProps.ts';
+import type { Gate, GateParams } from './gates.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import * as furniture from './roadFurniture.ts';
@@ -31,7 +31,7 @@ const SINK = 0.04; // m a post stands into the ground
 export const BIN_STAND_PATCH = { dx: 0.7, dz: 0.3, rx: 0.45, rz: 0.85 }; // from under the deck's front edge
 
 /** Builds the lane's fittings. `c` is the props context (props.ts). Null on a farm without them. */
-export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | null {
+export function buildLaneFittings(c: BuildContext & { gateParams?: GateParams }): { group: THREE.Group, gates: Gate[] } | null {
   const { scene, layout, heights, fixedBox, random } = c;
   const F = layout.laneFittings;
   if (!F) return null;
@@ -68,24 +68,8 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
     fixedBox(frontX, y + 0.5, (z0 + z1) / 2, FRONT_WALL.half, 0.55, len / 2);
   }
 
-  // One more field gateway in her hedge (none at the small farm's track, which is open, #1082): a timber post each side and a shut five-bar leaf between, the leaf hung from the south post.
-  const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
-  const postWood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
-  for (const g of F.gateways) {
-    const y = heights.heightAt(g.x, g.z);
-    const half = g.width / 2;
-    for (const dz of [-half, half]) {
-      const post = gatePost('capped', { post: postWood, cap: iron });
-      post.position.set(g.x, y, g.z + dz);
-      group.add(post);
-      fixedBox(g.x, y + 0.7, g.z + dz, 0.12, 0.95, 0.12);
-    }
-    const leaf = gateLeaf('five-bar', g.width - 0.34, { wood, iron });
-    leaf.position.set(g.x, y + 0.02, g.z - half + 0.15);
-    group.add(leaf);
-    fixedBox(g.x, y + 0.9, g.z, 0.1, 0.9, half - 0.1);
-  }
+  // One more field gateway in her hedge (none at the small farm's track, which is open, #1082): the same gate as her north one, into her yard field (#1492).
+  const gates = F.gateways.map((g, i) => buildLaneFieldGate({ id: i ? `laneField${i}` : 'laneField', at: g, group, heights, fixedBox, gateParams: c.gateParams, random }));
 
   // A grit bin on the outside of the northern bend, facing the road.
   const lane = roadNetwork(layout).road('lane');
@@ -107,5 +91,5 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
   worn.name = 'binStandWorn';
   group.add(worn);
   scene.add(group);
-  return { group };
+  return { group, gates };
 }

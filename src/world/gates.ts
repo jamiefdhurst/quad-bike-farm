@@ -16,6 +16,9 @@ export const GATE_PARAM_RANGES = {
   youRadius: [0.25, 3, 0.25],
 };
 
+/** m: how far a shut leaf's end stops short of its shutting post's face, its bolt across the gap into the post's catch (kits/gates.ts, #1492): enough to swing by it. */
+export const LATCH_GAP = 0.015;
+
 export type GateParams = typeof DEFAULT_GATE_PARAMS;
 
 /** A point in the world, something that can stand in a gateway. */

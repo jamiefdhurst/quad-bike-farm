@@ -141,6 +141,7 @@ const round = (v: number, n = 2): number => Math.round(v * 10 ** n) / 10 ** n;
 
 /** A read-only line over a getter. */
 /** The yard's three working gates' ids (world/props.ts `buildYardLeaves`, #1419). */
+const HER_GATES = ['northField', 'laneField'];
 const YARD_GATES = ['yardHome', 'yardHay', 'yardTop'];
 /** The field gates tied open in the stock gateways (world/props.ts `buildFieldGates`, #1448), by their ids' start. */
 const isFieldGate = (gate: { id: string }): boolean => gate.id.startsWith('field-');
@@ -672,6 +673,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(out, 'Swing the bypass gate', () => { const gate = g.trafficHost.gate('bypass'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a gate beside its grid'); });
   button(out, 'Swing the yard\'s three gates', () => YARD_GATES.forEach((id) => { const gate = g.trafficHost.gate(id); if (gate) g.trafficHost.toggle(gate); })); // Home Ground's, Hay Meadow's, the stone track's (#1419)
   button(out, 'Swing the field gates tied open in the stock gateways', () => g.trafficHost.gates.filter(isFieldGate).forEach((gate) => g.trafficHost.toggle(gate))); // #1448
+  button(out, 'Swing the neighbour\'s two field gates on the lane', () => HER_GATES.forEach((id) => { const gate = g.trafficHost.gate(id); if (gate) g.trafficHost.toggle(gate); })); // into her north field and her yard field (#1492)
   button(out, 'Swing the moor gate', () => { const gate = g.trafficHost.gate('moor'); return gate ? g.trafficHost.toggle(gate) : toast('Only the new farm has a moor gate'); });
   show(out, 'the moor', () => g.world.props.moor?.describe() ?? 'none on this farm');
   slider(out, 'moor month (0 January)', () => g.world.props.moor?.month ?? 0, (v) => g.world.props.moor?.setDate({ month: Math.round(v), dom: 15 }), 0, 11, 1);

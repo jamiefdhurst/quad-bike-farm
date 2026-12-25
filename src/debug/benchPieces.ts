@@ -57,6 +57,9 @@ import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
 import type { LAYOUT } from '../world/layout.ts';
 import { buildLandGate, buildLandStock } from '../world/landDressing.ts';
+import { buildLaneFieldGate, LANE_GATE_POSES } from '../world/neighbourLandProps.ts';
+import { buildFiveBarGate } from '../world/props.ts';
+import { DEFAULT_GATE_PARAMS } from '../world/gates.ts';
 import { buildFarmhouse } from '../world/neighbourFarmProps.ts';
 import { neighbourFarmShape } from '../world/neighbourFarm.ts';
 import { JumperRail } from '../world/jumperRail.ts';
@@ -128,6 +131,9 @@ const inScene = (kind: PieceKind, name: string, make: (k: BenchKit, scene: THREE
     return modelOf(make(k, scene), scene);
   });
 
+/** Flat ground with nothing solid on it, for a piece that stands itself on the farm's. */
+const FLAT = { heights: { heightAt: () => 0 }, fixedBox: () => undefined };
+
 /** The ground a carried item stands on, and where. */
 const ground = (k: BenchKit): { layout: typeof LAYOUT, heightAt: (x: number, z: number) => number, groundHeightAt: (x: number, z: number) => number } => (
   { layout: k.layout, heightAt: k.heightAt, groundHeightAt: k.heightAt }
@@ -156,6 +162,13 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   // One of the neighbour's field gates, shut and tied open, and a field's trough and ring feeder with what grows round them (#1490).
   piece('world', 'landGateShut', (k) => k.trace(buildLandGate)(5, false)),
   piece('world', 'landGateOpen', (k) => k.trace(buildLandGate)(5, true)),
+  // The latched gates (#1492): hers on the lane, shut or open, and the farm's own field gate, shut.
+  piece('world', 'laneFieldGate', (k) => {
+    const group = new THREE.Group();
+    k.trace(buildLaneFieldGate)({ id: 'laneField', at: { x: 0, z: 0, width: 4.5 }, group, heights: { heightAt: () => 0 }, fixedBox: () => undefined, random: k.seeded(1492) });
+    return group;
+  }, LANE_GATE_POSES),
+  inScene('world', 'fieldGate', (k, scene) => void k.trace(buildFiveBarGate)({ scene, ...FLAT, gateParams: { ...DEFAULT_GATE_PARAMS } }, { id: 'bench', gate: { x: 0, width: 4 }, z: 0, dir: 1, gap: {}, ground: true })),
   piece('setPiece', 'neighbourStock', (k) => k.trace(buildLandStock)({ field: 'yardField', trough: { x: -2.2, z: 0, yaw: 0 }, feeder: { x: 1.6, z: 0 } }, () => 0)),
   piece('world', 'pigTrough', (k) => k.trace(feedTroughSample)(1), TROUGH_POSES), // her galvanised feed trough (#1399), full, half eaten, low and empty
   piece('world', 'farmQuad', (k) => k.trace(buildFarmQuad)(0x4c6a3c)), // the neighbour's quad, worn (#925)

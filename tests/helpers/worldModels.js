@@ -235,7 +235,7 @@ export async function buildWorldModels() {
     const { gates, stock } = b({ ...c2, scene: new THREE.Group() });
     return new THREE.Group().add(gates, ...stock);
   });
-  shared('landGateShut', 'landGateOpen', 'neighbourStock');
+  shared('landGateShut', 'landGateOpen', 'laneFieldGate', 'fieldGate', 'neighbourStock');
   // Back Lane's gates and hedges (#686), on the new farm's ground: its furniture is a group to each stretch of road (#1018), all of them checked as one.
   const { buildBackLaneProps } = await import('../../src/world/backLaneProps.ts');
   add('setPiece', 'backLane', buildBackLaneProps, (b) => {

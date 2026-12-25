@@ -222,7 +222,7 @@ describe('the new buildings, built', () => {
     let s = 99;
     const random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
     buildLaneFittings({ ...headlessContext(), scene: new THREE.Scene(), random, layout: two, heights: createTerrainHeight(two, new Track(two.trackPoints)),
-      fixedBox: (x, y, z, hx, hy, hz) => laneBoxes.push({ x, y, z, hx, hy, hz }) });
+      fixedBox: (x, y, z, hx, hy, hz) => void laneBoxes.push({ x, y, z, hx, hy, hz }) });
     carsFor = (seed) => make(seed).cars.map((q) => `${q.kind}${q.colour}${q.bay}`).join();
   });
 

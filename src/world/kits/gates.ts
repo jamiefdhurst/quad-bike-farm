@@ -12,6 +12,7 @@
 //   leaves  five-bar   a timber field gate, top bar, four rails, stiles, a brace, strap hinges and a latch (the neighbour's, the lanes', the village's)
 //           field      the farm's own five-bar gate in plain timber, five bars, two stiles, a mid stile and a brace (the south gate, the pit's farm gate)
 //           yard       a galvanised steel gate in tube, seven rails, two stiles and a brace (the yard's gates, the Old Pit's lane gate)
+//           (a five-bar or field leaf that shuts to a post takes a spring latch, `latch`, and its post the catch it shuts into, `gateCatchPieces`)
 //           steel      the farm's own steel gate, the yard's rails with its brace from the hinge's foot and strap hinges (the bypass and moor gates)
 //
 // A post or leaf is a list of pieces, `{ role, geo }` in its own frame (a post's axis at x = z = 0 with the ground at y = 0; a leaf's hinge end at
@@ -21,9 +22,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox } from '../outbuildingProps.ts';
-import { timberTexture } from './timber.ts';
+import { silveredTimberMaterial, timberTexture } from './timber.ts';
+import { paletteMaterial } from './palette.ts';
 import type { Random } from '../../core/saveData.ts';
 import { Parts } from '../parts.ts';
+import { LATCH_GAP } from '../gates.ts';
 import { sampleMaterial, sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 
 /** A piece of a post or leaf: its geometry in its own frame, the role naming the material it takes, and a name for the mesh where it has one. */
@@ -38,8 +41,17 @@ export interface PostCap { w: number; h: number; y?: number; tile?: number }
 /** A post's sizes, by kind: its width, height, depth in the ground and middle, its texture's tile, its cap, and a gritstone post's side. */
 export interface GatePostOpts { w?: number; h?: number; sink?: number; mid?: number; tile?: number | null; cap?: number | PostCap | null; side?: number }
 
+/** A leaf's options: the way a steel one runs (`dir`), and the side its spring latch's handle is on (`latch`, 1 or -1; none left out). */
+export interface LeafOpts { dir?: number; latch?: number }
+
 /** Anything pieces can be put into: a `Parts` or a merging bag. */
 export interface PieceTarget { add(material: THREE.Material, geo: THREE.BufferGeometry): unknown }
+
+/** The leaves that take a spring latch, and how far each one's face stands from its middle where the latch is bolted on, m. */
+const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.05, field: 0.035 };
+const LATCH_Y = 0.95; // m up the leaf: its bolt, and the catch on the post
+const BOLT_OUT = 0.01; // m the bolt's nose stands out past the leaf's end, inside `LATCH_GAP` (gates.ts) so it swings by the post
+const BOLT_OFF = 0.014; // m the bolt's middle stands off the leaf's face
 
 export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle', 'square', 'capped', 'pier'];
 export const GATE_LEAF_KINDS = ['five-bar', 'field', 'yard', 'steel'];
@@ -237,8 +249,64 @@ function steelLeaf(len: number, { dir = 1 }: { dir?: number } = {}): GatePiece[]
   return out;
 }
 
-/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). */
-export function gateLeafPieces(kind: string, len: number, opts: { dir?: number } = {}): GatePiece[] {
+/** A box `l` along the leaf, `h` high and `d` through, its middle at (u, y, w). */
+const plate = (l: number, h: number, d: number, u: number, y: number, w: number): THREE.BufferGeometry => new THREE.BoxGeometry(l, h, d).translate(u, y, w);
+/** A bolt's head on a face looking along the leaf's thickness. */
+const boltHead = (u: number, y: number, w: number): THREE.BufferGeometry => new THREE.CylinderGeometry(0.014, 0.014, 0.012, 6).rotateX(Math.PI / 2).translate(u, y, w);
+
+/** Ironwork worked out along +x, its handle's side at `side` z, as one piece in its leaf's frame: a five-bar leaf lies along z, so it is turned to. */
+function ironwork(kind: string, geos: THREE.BufferGeometry[], name: string): GatePiece {
+  const geo = mergeGeometries(geos);
+  return piece('iron', kind === 'five-bar' ? geo.rotateY(-Math.PI / 2) : geo, name);
+}
+/** `side` along the leaf's own thickness (a five-bar leaf's x, a field leaf's z) as the z it is worked out at before the turn. */
+const sideOf = (kind: string, side: number): number => (kind === 'five-bar' ? -side : side);
+
+/**
+ * A spring latch on a leaf's closing stile (#1492): a backplate, a flat bolt through two keepers with its nose out past the leaf's end, and the 0.6 m
+ * spring bar that draws it, its foot bolted down and its grip standing over the top rail, where you reach it from the saddle. Role iron.
+ */
+function springLatch(kind: string, len: number, side: number): GatePiece {
+  const face = LATCH_FACE[kind];
+  if (face === undefined) return refuse('latched leaf', kind, Object.keys(LATCH_FACE));
+  const s = sideOf(kind, side);
+  const u = len - 0.06; // up the middle of the stile
+  const geos = [
+    plate(0.052, 0.36, 0.012, u, 0.96, s * face), // half let into the stile, so the two share no plane
+    plate(0.114 + BOLT_OUT, 0.026, 0.014, len + (BOLT_OUT - 0.114) / 2, LATCH_Y, s * (face + BOLT_OFF)),
+    plate(0.012, 0.05, 0.03, len - 0.1, LATCH_Y, s * (face + 0.015)),
+    plate(0.012, 0.05, 0.03, len - 0.022, LATCH_Y, s * (face + 0.015)),
+    plate(0.034, 0.05, 0.028, u, 0.815, s * (face + 0.014)), // the bar's foot
+    new THREE.BoxGeometry(0.028, 0.62, 0.007).rotateX(s * 0.0435).translate(u, 1.11, s * (face + 0.0415)), // leaning out a little to its grip
+    new THREE.CylinderGeometry(0.008, 0.008, 0.036, 8).rotateX(Math.PI / 2).translate(u, LATCH_Y, s * (face + 0.028)), // the pin through the bar and the bolt
+    new THREE.CylinderGeometry(0.012, 0.012, 0.1, 8).rotateZ(Math.PI / 2).translate(u, 1.42, s * (face + 0.055)), // the grip
+    boltHead(u, 1.1, s * (face + 0.009)), boltHead(u, 0.875, s * (face + 0.009)),
+  ];
+  return ironwork(kind, geos, 'latch');
+}
+
+/**
+ * The catch a leaf of `kind`'s latch shuts into, on a post `post` m from its middle to its face (#1492), in the post's frame with the leaf coming to it from
+ * the leaf's own hinge end: a strike plate on the post's inner face with a round lip either side of the bolt's nose, strapped round the post's corner and bolted to the
+ * face on `side`, the latch's side. Hung at the leaf's own height. Role iron.
+ */
+export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?: number, side?: number } = {}): GatePiece[] {
+  const face = LATCH_FACE[kind];
+  if (face === undefined) return refuse('latched leaf', kind, Object.keys(LATCH_FACE));
+  const s = sideOf(kind, side);
+  const bolt = face + BOLT_OFF;
+  const from = bolt - 0.05, to = post + 0.002;
+  return [ironwork(kind, [
+    plate(0.012, 0.16, to - from, 0.002 - post, LATCH_Y, (s * (from + to)) / 2), // 4 mm proud of the post's inner face
+    plate(0.13, 0.05, 0.012, 0.0565 - post, LATCH_Y, s * post), // and a strap from it round its corner
+    ...[-1, 1].map((d) => new THREE.CylinderGeometry(0.009, 0.009, 0.07, 10).translate(-post - 0.004, LATCH_Y, s * (bolt + d * 0.018))),
+    boltHead(0.03 - post, LATCH_Y, s * (post + 0.009)), boltHead(0.095 - post, LATCH_Y, s * (post + 0.009)),
+  ], 'catch')];
+}
+
+/** A gate leaf of `kind` (GATE_LEAF_KINDS), `len` m long from its hinge, as pieces: a five-bar leaf lies along z, the others along x (a steel one the way `opts.dir` points). `opts.latch` puts a spring latch on a five-bar or field leaf's closing stile, its handle on the + or - side of the leaf's thickness (1 or -1). */
+export function gateLeafPieces(kind: string, len: number, opts: LeafOpts = {}): GatePiece[] {
+  if (opts.latch) return [...gateLeafPieces(kind, len, { ...opts, latch: 0 }), springLatch(kind, len, opts.latch)];
   if (kind === 'five-bar') return fiveBarLeaf(len);
   if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
@@ -275,9 +343,9 @@ function piecesGroup(pieces: readonly GatePiece[], mats: GateMaterials, name?: s
 export const gatePost = (kind: string, mats: GateMaterials, opts: GatePostOpts = {}): THREE.Group => piecesGroup(gatePostPieces(kind, opts), mats, 'gatepost');
 
 /** A gate leaf of `kind`, `len` m, as a group of meshes in `mats` (by role), its hinge end at the group's origin. */
-export const gateLeaf = (kind: string, len: number, mats: GateMaterials, opts: { dir?: number } = {}): THREE.Group => piecesGroup(gateLeafPieces(kind, len, opts), mats);
+export const gateLeaf = (kind: string, len: number, mats: GateMaterials, opts: LeafOpts = {}): THREE.Group => piecesGroup(gateLeafPieces(kind, len, opts), mats);
 
-/** A bridle gate, 1.4 m between its iron-capped timber posts, swung shut: a five-bar leaf between them. Its length along local z. */
+/** A bridle gate, 1.4 m between its iron-capped timber posts, swung shut and latched: a five-bar leaf between them. Its length along local z. */
 export function buildBridleGate(random: Random): THREE.Group {
   const g = new THREE.Group();
   g.name = 'bridleGate';
@@ -289,9 +357,10 @@ export function buildBridleGate(random: Random): THREE.Group {
     post.position.z = sz * (w / 2 + 0.08);
     g.add(post);
   }
-  const leaf = gateLeaf('five-bar', w - 0.1, { wood, iron });
-  leaf.position.z = -(w - 0.1) / 2; // the leaf's hinge end is at its origin: slide it between the posts
-  g.add(leaf);
+  const hinge = -w / 2 + 0.02;
+  const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', w / 2 - LATCH_GAP - hinge, { latch: 1 }), 0, 0, hinge);
+  addPieces(leaf, { iron }, gateCatchPieces('five-bar', { post: 0.08, side: 1 }), 0, 0, w / 2 + 0.08);
+  g.add(leaf.build());
   return g;
 }
 
@@ -339,8 +408,20 @@ export const KIT: Kit = {
       sample: (kind = 'precast') => gatePost(kind, sampleGateMaterials()),
     },
     {
-      name: 'gateLeafPieces', about: 'A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x', takes: 'kind, len, { dir }', kinds: GATE_LEAF_KINDS,
+      name: 'gateLeafPieces', about: 'A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x', takes: 'kind, len, { dir, latch }', kinds: GATE_LEAF_KINDS,
       sample: (kind = 'five-bar') => gateLeaf(kind, 3.0, sampleGateMaterials()),
+    },
+    {
+      name: 'gateCatchPieces', about: 'The catch on a shutting post that a latched leaf\'s bolt shuts into, wrapped round the post\'s corner, as pieces for `addPieces`', takes: 'the leaf\'s kind, { post, side }',
+      kinds: Object.keys(LATCH_FACE),
+      sample: (kind = 'five-bar') => {
+        // The end of a leaf shut on it: a metre of gate, run along x, and the post.
+        const mats: GateMaterials = { wood: silveredTimberMaterial('leaf'), post: silveredTimberMaterial('post'), iron: paletteMaterial('castIron', { wear: 0.5 }) };
+        const turn = kind === 'five-bar' ? Math.PI / 2 : 0, side = turn ? -1 : 1; // its latch to the front
+        const parts = addPieces(new Parts(), mats, gateLeafPieces(kind, 1, { latch: side }), 0, 0, 0, turn);
+        addPieces(parts, mats, gatePostPieces('square'), 1 + LATCH_GAP + 0.12);
+        return addPieces(parts, mats, gateCatchPieces(kind, { side }), 1 + LATCH_GAP + 0.12, 0, 0, turn).build();
+      },
     },
     {
       name: 'addPieces', about: 'Puts gate pieces into a `Parts` (or anything with `add`), each in its role\'s material, turned and moved into place',
@@ -351,7 +432,7 @@ export const KIT: Kit = {
       sample: (kind = 'precast') => gatePost(kind, sampleGateMaterials()),
     },
     {
-      name: 'gateLeaf', about: 'A gate leaf as a group of meshes, its hinge end at the origin and running along +x', takes: 'kind, len, mats, { dir }', kinds: GATE_LEAF_KINDS,
+      name: 'gateLeaf', about: 'A gate leaf as a group of meshes, its hinge end at the origin and running along +x', takes: 'kind, len, mats, { dir, latch }', kinds: GATE_LEAF_KINDS,
       sample: (kind = 'five-bar') => gateLeaf(kind, 3.0, sampleGateMaterials()),
     },
     {

@@ -64,7 +64,7 @@ function built(name, alter = () => {}) {
   const hedge = hedgeModel();
   const c = {
     scene, layout: LAYOUT, heights, fields, track: new Track(LAYOUT.trackPoints),
-    fixedBox: (...a) => boxes.push(a), random: streamFor(name), streamFor, later: [], anchors: [], gateParams: {},
+    fixedBox: (...a) => void boxes.push(a), random: streamFor(name), streamFor, later: [], anchors: [], gateParams: {},
     physics, RAPIER,
     drawDistance: { add: (o) => o },
     scatter: { oaks: (_m, lists) => oaks.push(...lists.map((l, i) => `${i}:${l.map((m) => fixed(m.elements, 4)).join(';')}`)), bushes: () => {} },
