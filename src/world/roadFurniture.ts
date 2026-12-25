@@ -236,32 +236,30 @@ export function buildBinStand(random: Random): THREE.Group {
 
   // Moss in long, low, lumpy strips about a centimetre thick, dull olive, thickest where wood meets wood and fading out at their ends (the back
   // faces north, so a stain in the timber read as grey wood, and separate cushions read as peas): along the top of the back's bottom board, over
-  // the deck's back lip, on the sleepers' back ends and up the back and sides of each post's foot. In the grass's material, on its atlas's white
+  // the deck's back lip, and on the sleepers' back ends (patches up the posts' feet came out lime on their upright faces, so there are none). In the grass's material, on its atlas's white
   // patch, so the stand stays at three draw calls.
   const mossDark = new THREE.Color('#556b2a');
   const mossLight = new THREE.Color('#64782f');
-  const strip = (axis: 'x' | 'y', from: number, to: number, c1: number, c2: number, r1: number, r2: number, along = 16, shade = 1): THREE.BufferGeometry => {
-    const geo = new THREE.SphereGeometry(1, 6, along); // its poles along y, the strip's length
-    if (axis === 'x') geo.rotateZ(Math.PI / 2);
+  const strip = (from: number, to: number, y: number, z: number, h: number, d: number, along = 16): THREE.BufferGeometry => {
+    const geo = new THREE.SphereGeometry(1, 6, along).rotateZ(Math.PI / 2); // its poles along x, the strip's length
     const pos = geo.getAttribute('position');
     const p1 = own() * Math.PI * 2;
     const p2 = own() * Math.PI * 2;
     const mid = (from + to) / 2;
     const half = (to - from) / 2;
     for (let i = 0; i < pos.count; i++) {
-      const t = axis === 'x' ? -pos.getX(i) : pos.getY(i);
-      const [ra, rb] = axis === 'x' ? [pos.getY(i), pos.getZ(i)] : [pos.getX(i), pos.getZ(i)];
+      const t = -pos.getX(i);
+      const [ra, rb] = [pos.getY(i), pos.getZ(i)];
       const w = mid + t * half;
       const lump = 0.65 + 0.22 * Math.sin(w * 23 + p1) + 0.16 * Math.sin(w * 61 + p2);
-      const thick = axis === 'x' ? 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14) : 1.15 - 0.4 * (t + 1) / 2; // at the posts; at the foot
+      const thick = 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14); // thickest towards the posts
       const r = Math.hypot(ra, rb);
       const k = r > 1e-6 ? (Math.sqrt(Math.max(0, 1 - t ** 6)) * lump * thick) / r : 0; // flat along its length, then a quick taper
-      if (axis === 'x') pos.setXYZ(i, w, c1 + ra * k * r1, c2 + rb * k * r2);
-      else pos.setXYZ(i, c1 + ra * k * r1, w, c2 + rb * k * r2);
+      pos.setXYZ(i, w, y + ra * k * h, z + rb * k * d);
     }
     geo.computeVertexNormals();
     const flat = geo.toNonIndexed();
-    const c = mossDark.clone().lerp(mossLight, own()).multiplyScalar(shade); // on an upright face it meets the light square on, so darker
+    const c = mossDark.clone().lerp(mossLight, own());
     const at = flat.getAttribute('position');
     const normal = flat.getAttribute('normal');
     const colours = new Float32Array(at.count * 3);
@@ -283,21 +281,13 @@ export function buildBinStand(random: Random): THREE.Group {
   const run = (y: number, z: number, h: number, d: number, reach: number): void => { // most of a board's length, with two or three uneven gaps
     for (let x = -reach; x < reach - 0.08;) {
       const end = Math.min(reach, x + 0.35 + own() * 0.4);
-      mossy.push(strip('x', x, end, y, z, h, d));
+      mossy.push(strip(x, end, y, z, h, d));
       x = end + 0.04 + own() * 0.12;
     }
   };
   run(0.41, -0.4275, 0.011, 0.02, 0.81); // along the top of the back's bottom board, stopping at the posts' inner faces
   run(0.122, -0.402, 0.01, 0.026, 0.84); // over the deck's back lip, down into the gap before the back
-  for (const x of [-0.66, 0, 0.66]) mossy.push(strip('x', x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
-  for (const px of [-0.84, 0.84]) { // up each post's foot from below the ground, in two or three thin patches a face with ragged tops, hugging it
-    for (const dx of [-0.014, 0.012]) mossy.push(strip('y', -0.05, 0.05 + own() * 0.05, px + dx, -0.496, 0.012 + own() * 0.006, 0.005, 8, 0.8));
-    for (const side of [-1, 1]) {
-      for (const dz of [-0.016, 0.004, 0.02].slice(0, 2 + Math.floor(own() * 2))) {
-        mossy.push(strip('y', -0.05, 0.04 + own() * 0.06, px + side * 0.03, -0.466 + dz, 0.005, 0.009 + own() * 0.005, 8, 0.8));
-      }
-    }
-  }
+  for (const x of [-0.66, 0, 0.66]) mossy.push(strip(x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
   const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...mossy], false), plantMaterial());
   grass.name = 'grass';
   g.add(grass);
