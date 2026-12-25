@@ -40,6 +40,18 @@ function lettering(calls) {
   return out;
 }
 
+/** The normals of a geometry's last group's triangles: the painted face's, which `facedWith` puts last. */
+function lastGroupNormals(geo) {
+  const g = geo.groups.at(-1);
+  const p = geo.attributes.position;
+  const out = [];
+  for (let i = g.start; i < g.start + g.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, geo.index.array[i + k]));
+    out.push(new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).normalize());
+  }
+  return out;
+}
+
 const hex = (s) => (typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : null);
 const pale = (s) => { const c = hex(s); return !!c && Math.min(...c) >= 0xc0; }; // white or cream
 const red = (s) => { const c = hex(s); return !!c && c[0] > 0x80 && c[1] < 0x40 && c[2] < 0x40; };
@@ -84,6 +96,7 @@ describe('the neighbour\'s name board on her wall (#1481)', () => {
     const face = board.getObjectByName('nameBoardFace');
     const painted = face.material[face.geometry.groups.at(-1).materialIndex]; // the +z face, to the lane, drawn last
     expect(painted.map).toBeTruthy();
+    expect(lastGroupNormals(face.geometry).map((n) => n.z.toFixed(6))).toEqual(['1.000000', '1.000000']); // and drawn on the face to the lane, not the stone
     expect(face.material.filter((m) => m === painted)).toHaveLength(1);
     const back = board.getObjectByName('nameBoardBack');
     expect(back.material.map).toBeTruthy();
@@ -119,6 +132,7 @@ describe('her own letter box on the gatepost (#1481)', () => {
     expect(fills.filter(red)).toEqual([]);
     expect(box.getObjectByName('letterBoxBody').geometry.attributes.position.count).toBeGreaterThan(24 * 3); // the flap and the lid merged into the body
     const body = box.getObjectByName('letterBoxBody');
+    expect(lastGroupNormals(body.geometry).map((n) => n.z.toFixed(6))).toEqual(['1.000000', '1.000000']); // the face texture on its front
     const size = new THREE.Box3().setFromObject(body).getSize(new THREE.Vector3());
     expect(size.x).toBeGreaterThan(0.25);
     expect(size.x).toBeLessThan(0.4);

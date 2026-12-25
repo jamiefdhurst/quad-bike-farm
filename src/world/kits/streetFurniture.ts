@@ -242,11 +242,11 @@ function facedBox(w: number, h: number, d: number): THREE.BoxGeometry {
 
 /**
  * A faced box with more parts in its first material merged in, still two draw calls (#1481): the parts' triangles go in before the box's +z face,
- * so the first material's run is one group and the face the second.
+ * so the first material's run is one group and the face the second. The box must come from `facedBox`, its face at indices 30 to 35.
  */
 function facedWith(box: THREE.BufferGeometry, parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const all = mergeGeometries([box, ...parts].map((geo) => { const c = geo.clone(); c.clearGroups(); return c; }));
-  if (!all.index) throw new TypeError('facedWith: the merged geometry has no index');
+  const all: THREE.BufferGeometry | null = mergeGeometries([box, ...parts].map((geo) => { const c = geo.clone(); c.clearGroups(); return c; }));
+  if (!all || !all.index) throw new TypeError('facedWith: the box (from facedBox) and its parts must all be indexed, with the same attributes');
   const index = Array.from(all.index.array);
   all.setIndex([...index.slice(0, 30), ...index.slice(36), ...index.slice(30, 36)]);
   all.clearGroups();
@@ -267,9 +267,16 @@ function letterBoxFace(random: () => number, paint: string): Texture {
     const row = (y: number): number => ((LB.top - y) / (LB.top - LB.foot)) * h; // a height on the box to a row of the face
     ctx.fillStyle = paint;
     ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 240; i++) { // the paint's mottling: brushed over more than once, faded where the sun reaches
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '0,0,0' : '255,255,255'},${0.04 + random() * 0.07})`;
-      ctx.fillRect(random() * w, random() * h, 3 + random() * 16, 2 + random() * 8);
+    for (let i = 0; i < 90; i++) { // the paint's mottling, soft-edged so it never reads as blocks: brushed over more than once, faded where the sun reaches
+      const x = random() * w;
+      const y = random() * h;
+      const r = 4 + random() * 18;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      const c = random() < 0.5 ? '0,0,0' : '255,255,255';
+      g.addColorStop(0, `rgba(${c},${0.06 + random() * 0.08})`);
+      g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; // the slot's shadow, showing round the flap
     ctx.fillRect(w * 0.1, row(LB.hinge - 0.004), w * 0.8, row(LB.hinge - LB.flap - 0.008) - row(LB.hinge - 0.004));
@@ -300,6 +307,10 @@ function letterBoxFace(random: () => number, paint: string): Texture {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('POST', w / 2, row(LB.post));
+    for (let i = 0; i < 40; i++) { // the white worn through in flecks, so it was painted on
+      ctx.fillStyle = `rgba(33,57,43,${0.4 + random() * 0.4})`;
+      ctx.fillRect(w * 0.3 + random() * w * 0.4, row(LB.post) - 12 + random() * 24, 1 + random() * 2, 1 + random() * 2);
+    }
   });
 }
 
