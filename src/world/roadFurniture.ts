@@ -172,7 +172,7 @@ export function buildPostbox(random: Random): THREE.Group {
 }
 
 /**
- * A farm's bin stand at its drive end (#1474), where the bin lorry picks up: a low deck of weathered boards nailed across two railway sleepers bedded
+ * A farm's bin stand at its drive end (#1474), where the bin lorry picks up: a low deck of weathered boards nailed across three railway sleepers bedded
  * in the ground, a slatted back on two posts with moss along its foot, and on the deck the Street furniture kit's green wheelie bin with a brick on its
  * lid, a black one with a blue lid and a blue recycling box with a net, and long verge grass round its back and its south end, where the lane's tarmac
  * isn't. Its timber, its bins and its grass are a draw call each. It takes from `random` only the deck's grain, as it always has, and everything else
@@ -185,7 +185,7 @@ export function buildBinStand(random: Random): THREE.Group {
 
   // The timber, weathered grey and each board a shade of its own, green with moss towards the back and low down, where it stays damp.
   const timber: THREE.BufferGeometry[] = [];
-  const moss = [0.26, 0.44, 0.1];
+  const moss = [0.18, 0.36, 0.05];
   const across = (geo: THREE.BufferGeometry): THREE.BufferGeometry => { // a board's grain along its length, not across it
     const uv = geo.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
@@ -196,12 +196,12 @@ export function buildBinStand(random: Random): THREE.Group {
     timber.push(binPart(geo, (px, py, pz, n) => {
       if (ends && Math.abs(n.z) > 0.5) return [ends[0], ends[1], ends[2]]; // a sleeper's sawn end, dark
       const patchy = 0.75 + 0.25 * Math.sin(px * 19 + pz * 7);
-      const m = Math.min(1, Math.max(0, (-pz - 0.3) / 0.1)) * Math.min(1, Math.max(0, (0.42 - py) / 0.14)) * patchy;
+      const m = Math.min(1, Math.max(0, (-pz - 0.25) / 0.08)) * Math.min(1, Math.max(0, (0.5 - py) / 0.12)) * patchy;
       const at = (k: number): number => shade[k] + (moss[k] - shade[k]) * m;
       return [at(0), at(1), at(2)];
     }, [0, 1, 0, 1]));
   };
-  for (const x of [-0.66, 0, 0.66]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42], [0.3, 0.26, 0.22]); // the sleepers, dark with creosote, bedded in the ground
+  for (const x of [-0.66, 0, 0.66]) lay(plank(0.22, 0.2, 0.86), x, 0, 0, [0.5, 0.46, 0.42], [0.22, 0.18, 0.15]); // the sleepers, dark with creosote, bedded in the ground
   for (let i = 0; i < 5; i++) {
     const z = -0.32 + i * 0.16;
     const t = 0.82 + own() * 0.16;
@@ -218,9 +218,9 @@ export function buildBinStand(random: Random): THREE.Group {
   // The bins and the box on the deck, in the kit's one material: a green bin with a brick on its lid, a black one with a blue lid, the box with its net.
   const top = 0.121; // the deck's top, less 2 mm so they stand in it
   const bins = new THREE.Mesh(mergeGeometries([
-    wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }).translate(-0.57, top, 0),
-    wheelieBin({ body: '#3a3d40', lid: '#2f62b8' }).translate(0.03, top, 0),
-    binBrick().rotateY(0.3).translate(-0.59, top + 1.018, -0.06),
+    wheelieBin({ body: '#3d7f45', lid: '#25552c' }).translate(-0.57, top, -0.04),
+    wheelieBin({ body: '#3a3d40', lid: '#2f62b8' }).translate(0.03, top, -0.04),
+    binBrick().rotateY(0.3).translate(-0.59, top + 1.018, -0.1),
     recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, own).rotateY(-0.06).translate(0.61, top, 0.03),
   ], false), wheelieBinMaterial());
   bins.name = 'bins';

@@ -44,7 +44,7 @@ const PLAIN: Rect = [0.1, 0.9, 0.972, 0.99];
 let shared: THREE.MeshStandardMaterial | null = null;
 /** The one material every wheelie bin and recycling box is drawn in: the ribbed side tinted by each part's colour in its vertices. */
 export function wheelieBinMaterial(): THREE.MeshStandardMaterial {
-  shared ??= new THREE.MeshStandardMaterial({ map: binTexture(() => 0), vertexColors: true, roughness: 0.62 }); // its streaks all in a corner: they read as wood grain on a bin
+  shared ??= new THREE.MeshStandardMaterial({ map: binTexture(() => 0), vertexColors: true, roughness: 0.78 }); // its streaks all in a corner: they read as wood grain on a bin
   shared.name = 'wheelie bin';
   return shared;
 }
