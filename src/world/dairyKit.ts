@@ -388,7 +388,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   // The floodlights (#1482): one on the west gable over the shutter, lighting the way between her barn and the parlour, and one at the south wall's
   // west end under the eaves, lighting the yard's middle where the pole stood. Each is a real light the yard sets after dark.
   const floods = [
-    { ...ledFlood(P, m, westX - 0.01, wh + 0.36, z, -Math.PI / 2, 0.55), aim: new THREE.Vector3(x - 27, y0, z + 4) },
+    { ...ledFlood(P, m, westX + 0.005, wh + 0.36, z, -Math.PI / 2, 0.55), aim: new THREE.Vector3(x - 27, y0, z + 4) },
     { ...ledFlood(P, m, x - 13.6, 2.86, southZ + 0.015, 0, 0.5), aim: new THREE.Vector3(x - 19, y0, z + 22) },
   ];
   P.group.userData.floods = floods.map((f) => ({ at: f.at, aim: f.aim }));

@@ -287,7 +287,7 @@ export const NEIGHBOUR_PLAN = {
   slurry: { x: -27.5, z: 25.5, r: 9, height: 3.6 },
   floor: { at: { x: -51.5, z: 0 }, reach: 16 }, // levelled to the lie at plan (946, 292.5)
   // What stands about the yard (#911; neighbourYard.js `YARD_KINDS` gives each its size), as offsets from her anchor: the feed passage along the barn's south wall, the
-  // west strip between the barn and the wall, the gateway's churns and the name board on the wall's lane face beside it (#1481), the door's kennel, the muck heap at the south wall and the light's pole.
+  // west strip between the barn and the wall, the gateway's churns and the name board on the wall's lane face beside it (#1481), the door's kennel, the muck heap at the south wall.
   // The way from the gateway to the barn door, the collecting yard's gap and the tank room's strip is kept clear (tests/neighbourYard.test.js).
   furniture: [
     { kind: 'silageTrough', x: -27.5, z: -17.08 }, // plan (970, 275.5)
