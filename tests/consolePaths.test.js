@@ -14,7 +14,9 @@ import { readSource } from '../tools/sourceFiles.mjs';
 
 // `tools/consolePath.sh 'lane.kids on' 'tp me 105 -17' 'mist vauclair'` runs each line through the real command table and tree, so nothing
 // reaches Jamie unrun. The game is a stand-in: it has no vehicles of its own (the stand-in knows every vehicle by its model name:
-// farm300, tor, crag, vauclair ...), `tp` places are read from gameHost.ts, and a value is parsed but never set. A NO about a vehicle id may be the stand-in, not the line.
+// farm300, tor, crag, vauclair ...), `tp` places and the things you carry that `tp` moves (oil-bottle, petrol-can ...) are read from gameHost.ts, and
+// a value is parsed but never set. A NO about a vehicle id may be the stand-in, not the line. Every item is on the stand-in farm (#2259): a real farm
+// makes each at load today, but one it only gets once bought would be ok here before the farm has it, as a job line is.
 const root = () => buildGameTree({ units: [], companions: [], weather: {} }, {});
 const asked = (process.env.CONSOLE_LINES ?? '').split('\n').filter((l) => l.trim());
 
@@ -25,6 +27,15 @@ const placeNames = () => {
   return [...new Set([...spots.matchAll(/^ {6}(\w+):/gm)].map((m) => m[1]).concat(FIELDS_PLAN.map((f) => f.name), BUILT_KINDS.map((k) => k.toLowerCase())))];
 };
 
+// The things you carry that `tp` can move, by the names the game gives them: the keys of `items` in gameHost.ts, read as placeNames reads its
+// spots, so a new item is known here the day it is added there (#2259). Every one is on the stand-in farm; a real farm makes each at load.
+const itemNames = () => {
+  const src = readSource('src/console/gameHost.ts');
+  const start = src.indexOf('const items: Record<string, MaybeItem> = {');
+  if (start < 0) throw new Error('consolePaths: the items list in src/console/gameHost.ts has moved; read it from where it is now');
+  return [...src.slice(start, src.indexOf('};', start)).matchAll(/^ {4}'?([\w-]+)'?: g\.\w+,/gm)].map((m) => m[1]);
+};
+
 // Every job is on this stand-in farm, so a job line that is NO here may be a job a real farm does not have (`job` on its own lists them).
 const anything = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : anything()), apply: () => 0 });
 const standInJobs = () => jobActions(new Proxy({ serviceJob: { name: '', kinds: [], left: new Set() } }, { get: (t, k) => (k in t ? t[k] : anything()) })).jobs;
@@ -32,11 +43,12 @@ const standInJobs = () => jobActions(new Proxy({ serviceJob: { name: '', kinds: 
 const standIn = () => {
   const vehicles = [...Object.keys(VEHICLE_NAMES), 'rusty'];
   const places = Object.fromEntries(placeNames().map((n) => [n, { x: 0, z: 0 }]));
+  const items = itemNames();
   const base = {
     vehicleVerbs: VEHICLE_VERBS,
     vehicles: () => vehicles.map((id) => ({ id, name: id, summary: '' })),
     girls: () => ['amy', 'jess'],
-    things: () => ['me', ...vehicles, 'amy', 'jess'],
+    things: () => ['me', ...vehicles, 'amy', 'jess', ...items],
     places: () => places,
     locate: () => ({ x: 0, y: 0, z: 0, heading: 0 }),
     put: (thing, spot) => `${thing} to ${spot.x}, ${spot.z}`,
@@ -100,6 +112,15 @@ describe('console lines', () => {
       expect(check(shell, `scene ${id}`)).toMatch(/^ok/);
       expect(check(shell, `scene ${id.toLowerCase()}`)).toMatch(/^ok/);
     }
+  });
+
+  it('moves an item the game lists, and names them all when one is misspelt (#2259)', () => {
+    const shell = new Shell({ root: root(), commands: buildCommands(standIn()) });
+    expect(itemNames()).toContain('oil-bottle');
+    expect(check(shell, 'tp oil-bottle to yard')).toMatch(/^ok/);
+    const wrong = check(shell, 'tp oil-botle to yard');
+    expect(wrong).toMatch(/^NO .*nothing called "oil-botle" to move/);
+    for (const name of itemNames()) expect(wrong).toContain(name);
   });
 
   it.runIf(asked.length)('answers for the lines asked about', () => {
