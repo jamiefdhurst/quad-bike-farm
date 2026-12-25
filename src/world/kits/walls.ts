@@ -124,8 +124,8 @@ function stainBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random
   for (let r = 0; r * bh < h; r++) {
     for (let x = (r % 2) * -bw * 0.5; x < w; x += bw) {
       const y = r * bh;
-      const tone = random() * 0.18;
-      ctx.fillStyle = random() < 0.5 ? `rgba(70,64,52,${tone})` : `rgba(196,192,180,${tone * 0.7})`;
+      const tone = 0.06 + random() * 0.3; // every block a little weathered, some much more
+      ctx.fillStyle = random() < 0.65 ? `rgba(62,56,44,${tone})` : `rgba(196,192,180,${tone * 0.6})`;
       ctx.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
       for (let i = 0; i < 70; i++) { // the aggregate: dark and pale grits a pixel or two across
         const g = random() < 0.55 ? 70 + random() * 40 : 175 + random() * 40;
@@ -144,13 +144,13 @@ function stainBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random
       ctx.fillRect(x, y + 1.5, bw - 3, 1);
     }
   }
-  for (let i = 0; i < 16; i++) { // grime and lime run down from the joints, across the courses
+  for (let i = 0; i < 44; i++) { // grime and lime run down from the joints, across the courses
     const x = random() * w;
     const y = random() * h;
     const len = 20 + random() * 90;
     const lime = random() < 0.3;
     const grad = ctx.createLinearGradient(0, y, 0, y + len);
-    grad.addColorStop(0, lime ? 'rgba(226,224,212,0.4)' : 'rgba(52,46,34,0.32)');
+    grad.addColorStop(0, lime ? 'rgba(226,224,212,0.45)' : 'rgba(46,40,28,0.5)');
     grad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, 2 + random() * 6, len);

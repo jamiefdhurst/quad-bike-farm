@@ -149,7 +149,7 @@ describe('the dairy built', () => {
     const g = built.parlour;
     g.updateMatrixWorld(true);
     let wallTop = -Infinity;
-    g.traverse((o) => { if (o.isMesh && o.material === dm.cement && o.geometry.type === 'BoxGeometry') wallTop = Math.max(wallTop, new THREE.Box3().setFromObject(o).max.y); });
+    g.traverse((o) => { if (o.isMesh && o.material === dm.fibre && o.geometry.type === 'BoxGeometry' && o.rotation.x === 0) wallTop = Math.max(wallTop, new THREE.Box3().setFromObject(o).max.y); });
     const ray = new THREE.Raycaster();
     for (const side of [-1, 1]) for (const dx of [-6, 1, 6]) {
       ray.set(new THREE.Vector3(S.parlour.x + dx, y0 + S.parlour.wallHeight - 0.05, S.parlour.z + side * (S.parlour.halfZ + 0.05)), new THREE.Vector3(0, 1, 0));

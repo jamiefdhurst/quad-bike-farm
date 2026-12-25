@@ -120,7 +120,7 @@ export function fanDripTexture(random: () => number): Texture {
       const x = w * 0.15 + random() * w * 0.7;
       const len = h * (0.25 + random() * 0.75);
       const grad = ctx.createLinearGradient(0, 0, 0, len);
-      grad.addColorStop(0, `rgba(58,50,36,${0.3 + random() * 0.3})`);
+      grad.addColorStop(0, `rgba(58,50,36,${0.55 + random() * 0.35})`);
       grad.addColorStop(1, 'rgba(58,50,36,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(x, 0, 1 + random() * 4, len);
