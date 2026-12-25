@@ -1004,7 +1004,7 @@
   },
   "src/world/bottleShelfModel.ts": {
     "farm/material-from-kit": {
-      "count": 10
+      "count": 9
     }
   },
   "src/world/brookProps.ts": {

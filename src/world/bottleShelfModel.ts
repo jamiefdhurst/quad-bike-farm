@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { BOTTLE_SHELF, SHELF_PLACES, PLACE_OUT } from './bottleShelf.ts';
 import { timberTexture } from './kits/timber.ts';
 import { canvasTexture } from './outbuildingProps.ts';
+import { ragMesh } from './kits/workshop.ts';
 
 // The bottle shelf's model (#246): a sturdy homemade shelf of sawn timber against the barn's bench wall. Five 75 by 50 posts (none at the front in the middle, where it would stand in front of a can), a bearer across under
 // each board at each pair, three boards of four planks with a gap between them and a batten along the front as a lip, a diagonal brace at each end,
@@ -138,11 +139,13 @@ export function buildBottleShelfModel(random: () => number): THREE.Group {
   funnel.rotation.z = Math.PI / 2 - 0.25;
   funnel.position.set(-0.55, odds + 0.07, 0.2);
   g.add(funnel);
-  const rag = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.018, 0.15, 4, 1, 3), new THREE.MeshStandardMaterial({ color: '#8a7f6a', roughness: 1 }));
-  const ragPos = rag.geometry.attributes.position;
-  for (let i = 0; i < ragPos.count; i++) if (ragPos.getY(i) > 0) ragPos.setY(i, ragPos.getY(i) + (random() - 0.5) * 0.012); // crumpled
-  rag.geometry.computeVertexNormals();
-  rag.position.set(-0.1, odds + 0.012, 0.2);
+  // The workshop kit's rag (#2238), crumpled by the 38 numbers the box it was drew from the shelf's stream, so nothing dealt after it moves.
+  const lumps = Array.from({ length: 38 }, () => random());
+  const rag = ragMesh((u, s, out) => {
+    const lump = lumps[(Math.round((u + 0.5) * 8) + Math.round(s * 6) * 9) % lumps.length];
+    out.set(u * 0.2, 0.006 + lump * 0.008 + 0.006 * Math.max(0, Math.sin(u * 20 + s * 4)), (s - 0.5) * 0.15);
+  }, { across: 8, along: 6 });
+  rag.position.set(-0.1, odds, 0.2);
   rag.rotation.y = 0.4;
   g.add(rag);
   const tinMat = new THREE.MeshStandardMaterial({ color: '#8c9196', roughness: 0.45, metalness: 0.6 });
