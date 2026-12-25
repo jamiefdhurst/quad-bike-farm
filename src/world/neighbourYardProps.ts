@@ -1,5 +1,5 @@
 // The things a working dairy yard has about it (#911), drawn: the feed passage, the bale feeder and wrapped bales, the water trough and tap, the tools, the
-// stores, the muck heap, the hens' coop, a cat on the wall, the kennel, the churn and name board at the gate, the lights and the marks on the concrete. Where each
+// stores, the muck heap, the hens' coop, a cat on the wall, the kennel, the churn at the gate (her name board is on the wall, neighbourFarmProps.ts), the lights and the marks on the concrete. Where each
 // stands is the layout's (`furniture`, neighbourYard.js); this builds each in its own frame (origin on the ground at its place, along x and z, turned by its yaw)
 // and returns meshes for the yard to merge by material with the house and the barn (neighbourFarmProps.ts). The hens, the cat and the dog are set dressing, not the
 // farm's animals: Cat, Dog and FarmAnimals (cat.js, dog.js, farmAnimals.js) are written for our own yard's places and tuning, so a second set would need machines of
@@ -143,7 +143,7 @@ function steamTexture(): THREE.CanvasTexture {
 
 /** The materials the pieces add to the dairy's shared ones (`dairyMaterials`): kept few, as every one is a draw call in the yard. */
 export function yardMaterials(random: () => number): Record<
-  'silage' | 'wrap' | 'hay' | 'muck' | 'ibc' | 'sack' | 'lime' | 'hen' | 'cat' | 'board' | 'steam' | 'lamp', THREE.MeshStandardMaterial
+  'silage' | 'wrap' | 'hay' | 'muck' | 'ibc' | 'sack' | 'lime' | 'hen' | 'cat' | 'steam' | 'lamp', THREE.MeshStandardMaterial
 > {
   return {
     silage: std({ map: silageTexture(random), roughness: 1 }),
@@ -155,7 +155,6 @@ export function yardMaterials(random: () => number): Record<
     lime: std({ map: lettered(['AGRI', 'LIME', '25 kg'], { ground: '#ecebe4', sizes: [24, 34, 18], w: 128, h: 96 }), roughness: 0.9 }),
     hen: std({ color: 0x8a4c24, roughness: 0.95 }),
     cat: std({ color: 0x26221f, roughness: 0.95 }),
-    board: std({ map: lettered(['LOW HOLLINS', 'DAIRY FARM'], { ground: '#e6e2d2', ink: '#1f3b2c', sizes: [62, 50], w: 512, h: 192 }), roughness: 0.6 }),
     steam: std({ map: steamTexture(), transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, roughness: 1 }),
     lamp: std({ color: 0xe6e0c8, emissive: 0xffe0a0, emissiveIntensity: 0, roughness: 0.4 }),
   };
@@ -564,16 +563,6 @@ export function buildYardFurniture(
         P.add(new THREE.TorusGeometry(0.06, 0.012, 4, 8), m.galv, s * 0.24 - 0.12, 1.62, 0, 0, 0, -0.5);
       }
       solid(f, 0, 0, 0.5, 0.5, 0.3);
-    },
-    nameBoard(P, f) {
-      for (const s of [-1, 1]) P.box(0.13, 2.2, 0.13, m.timber, 0, 1.1, s * 0.92, 0.6);
-      P.add(worldBox(0.06, 0.72, 1.9, 1.9, 0.72), m.board, 0, 1.55, 0);
-      for (const y of [1.55 - 0.375, 1.55 + 0.375]) P.box(0.09, 0.05, 1.98, m.timber, 0, y, 0, 0.6); // the frame's top and bottom
-      for (const s of [-1, 1]) P.box(0.09, 0.76, 0.05, m.timber, 0, 1.55, s * 0.975, 0.6);
-      P.box(0.17, 0.05, 0.17, m.timber, 0, 2.22, 0.92, 0.6);
-      P.box(0.17, 0.05, 0.17, m.timber, 0, 2.22, -0.92, 0.6);
-      solid(f, 0, 0.92, 0.07, 1.1, 0.07);
-      solid(f, 0, -0.92, 0.07, 1.1, 0.07);
     },
     yardLight(P, f) {
       P.box(0.3, 0.05, 0.3, m.galv, 0, 0.025, 0, 1);

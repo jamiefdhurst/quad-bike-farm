@@ -53,8 +53,8 @@ export const YARD_KINDS: Record<string, YardKind | undefined> = {
   dogBowl: { hx: 0.2, hz: 0.2 },
   bootsAtDoor: { hx: 0.2, hz: 0.15 },
   churnStand: { hx: 0.45, hz: 0.45 },
-  nameBoard: { hx: 0.1, hz: 1.1 },
   yardLight: { hx: 0.25, hz: 0.25 },
+  nameBoard: { hx: 0, hz: 0, onWall: true }, // fixed to the wall's lane face beside the gateway (#1481), so nothing in the yard is kept clear for it
 };
 
 const quarter = (yaw: number): boolean => Math.abs(Math.sin(yaw)) > 0.999;

@@ -1,5 +1,5 @@
 // The neighbour's farm drawn (world/neighbourFarm.ts has its shapes): a drystone wall round a concrete yard with a gateway onto the lane (stone
-// gateposts, a five-bar gate swung back, a postbox), the upland farmhouse (`buildFarmhouse`: windows that glow after dark),
+// gateposts, a five-bar gate swung back, her name board on the wall and a letter box on the gatepost), the upland farmhouse (`buildFarmhouse`: windows that glow after dark),
 // the barn (block walls, green sheeting, a rusty roof, a stack of bales inside), a water butt, a bin, a log pile and a bench, and three of the
 // farm's own vehicle models parked about. All procedural, with colliders for the walls, the buildings and the vehicles.
 
@@ -22,10 +22,10 @@ import {
   doorTexture, sashTexture, barrelTexture, barkTexture, logEndTexture,
   limewashTexture, castIronTexture, lawnTexture, flowersTexture, logStackTexture,
 } from './neighbourTextures.ts';
-import { postboxTexture } from './villageTextures.ts';
 import { timberTexture } from './kits/timber.ts';
+import { streamFor } from './propStreams.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
-import { binTexture, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
+import { binTexture, letterBox, nameBoard, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import type { GateParams } from './gates.ts';
 import type { NeighbourFarmShape, ParkedSpot } from './neighbourFarm.ts';
 import type * as R from '@dimforge/rapier3d';
@@ -571,6 +571,30 @@ export function buildFarmhouse(
   return { group, glow, lampGlow };
 }
 
+/** Her name board's size (#1481): about as wide as the old one, and as tall as fits under the wall's capping with its middle at 1 m. */
+const NAME_BOARD = { w: 1.9, h: 0.56 };
+
+/** Where a piece on her gateway stands: its place, its height over the yard's level, and its turn (its front +z turned to the lane). */
+export interface GatewaySpot { x: number, y: number, z: number, yaw: number }
+type GatewayShape = { gateway: { x: number, minZ: number, maxZ: number, side: string }, yard: { wall: number }, furniture: Array<{ kind: string, x: number, z: number }> };
+
+/** Her name board's spot (#1481): where the layout lists it, on the wall's lane face north of the gateway (the left as you drive in), its middle 1 m up. */
+export function nameBoardSpot(s: GatewayShape): GatewaySpot | null {
+  const at = s.furniture.find((f) => f.kind === 'nameBoard');
+  return at ? { x: at.x, y: 1, z: at.z, yaw: (s.gateway.side === 'west' ? -1 : 1) * Math.PI / 2 } : null;
+}
+
+/** Her letter box's spot (#1481): bolted to the south gatepost's lane face where the postbox was, its lid at about 1.3 m. */
+export function letterBoxSpot(s: GatewayShape): GatewaySpot {
+  const out = s.gateway.side === 'west' ? -1 : 1;
+  return { x: s.gateway.x + out * 0.4, y: 0.92, z: s.gateway.maxZ + 0.3, yaw: out * Math.PI / 2 };
+}
+
+/** Her name board (#1481): her farm's name, as her yard has always called it, on the Street furniture kit's board. */
+export function buildNameBoard(random: () => number): THREE.Group {
+  return nameBoard(random, { text: 'LOW HOLLINS', sub: 'DAIRY FARM', ...NAME_BOARD });
+}
+
 export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }): NeighbourFarmProps | null {
   const { scene, layout, heights, fixedBox, random, gateParams } = c;
   const nf = createNeighbourFarm(layout);
@@ -679,15 +703,17 @@ export function buildNeighbourFarm(c: BuildContext & { gateParams?: GateParams }
     solid: fixedBox(gx, gateY, s.gateway.z, 0.1, 0.9, gap / 2) ?? null,
   });
 
-  // The postbox: a cast-iron box set into the south gatepost's lane face, with a hood over its slot, a plate of times and a collar.
-  const pz = s.gateway.maxZ + 0.3;
-  const faceX = gx + 0.4 * out;
-  const postbox = new THREE.MeshStandardMaterial({ map: postboxTexture(random), roughness: 0.45, metalness: 0.2 });
-  const ironRed = mat(0x9c1218, { roughness: 0.45, metalness: 0.2 });
-  box(0.04, 0.5, 0.4, ironRed, faceX + 0.01 * out, y0 + 1.1, pz, 1); // the frame
-  add(worldBox(0.03, 0.42, 0.3, 0.3, 0.42), postbox, faceX + 0.04 * out, y0 + 1.1, pz); // the face: one texture tile, reading from the lane
-  add(new THREE.BoxGeometry(0.1, 0.05, 0.36), ironRed, faceX + 0.07 * out, y0 + 1.28, pz); // the hood over the slot
-  add(new THREE.BoxGeometry(0.06, 0.02, 0.32), iron, faceX + 0.05 * out, y0 + 1.31, pz); // the hood's lip
+  // Her name board on the wall's lane face north of the gateway and her own letter box on the south gatepost (#1481), each from a stream of its own
+  // and with no collider, standing a few centimetres proud as the postbox did. The red postbox that stood there drew 720 numbers for its face: they
+  // are still taken, so what is dealt after it (the farmhouse, the barn) stands where it did.
+  for (let i = 0; i < 720; i++) random();
+  const gatewayPieces: Array<[THREE.Group, GatewaySpot | null]> = [[buildNameBoard(streamFor('neighbour name board')), nameBoardSpot(s)], [letterBox(streamFor('neighbour letter box')), letterBoxSpot(s)]];
+  for (const [model, spot] of gatewayPieces) {
+    if (!spot) continue;
+    model.position.set(spot.x, y0 + spot.y, spot.z);
+    model.rotation.y = spot.yaw;
+    group.add(model);
+  }
 
   // The farmhouse (#910), with its wing, scullery, garden, water butt, bins and bench: its parts join the yard's group and its windows glow at night.
   const farmhouse = buildFarmhouse(s, y0, { fixedBox, random });

@@ -9,33 +9,10 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 // exactly what it drew before. The lane fittings' drawn hash in laneVillageMoorStill.test.js was re-recorded for it, its colliders and colliderHash
 // exactly main's (Jamie, 24 December 2026, "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
 
-/** A canvas that writes down every call and every setting made on it. */
-function recordingCanvas(calls) {
-  const ctx = new Proxy({}, {
-    get: (t, k) => (k in t ? t[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 10 }) : (...args) => (calls.push([k, ...args]), { addColorStop: (...a) => calls.push(['stop', ...a]) })),
-    set: (t, k, v) => (calls.push(['set', k, v]), (t[k] = v), true),
-  });
-  return { width: 0, height: 0, style: {}, getContext: () => ctx };
-}
-
 const seeded = (seed) => () => {
   seed = (seed * 16807) % 2147483647;
   return (seed - 1) / 2147483646;
 };
-
-/** FNV-1a over a string, as hex. */
-function hash(s) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return (h >>> 0).toString(16).padStart(8, '0');
-}
-const said = (calls) => JSON.stringify(calls, (_k, v) => (typeof v === 'number' ? Number(v.toFixed(4)) : v));
-
-async function postboxTextureFn() {
-  const kit = await import('../src/world/villageTextures.ts');
-  const old = await import('../src/world/neighbourTextures.ts');
-  return kit.postboxTexture ?? old.postboxTexture;
-}
 
 async function lampBox() {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
@@ -46,12 +23,8 @@ async function lampBox() {
 }
 
 describe('the postbox at the drive\'s end (#1473)', () => {
-  it('draws the neighbour\'s wall box exactly as main drew it, from the Village textures kit', async () => {
-    const calls = [];
-    vi.stubGlobal('document', { createElement: () => recordingCanvas(calls) });
-    const postboxTexture = await postboxTextureFn();
-    postboxTexture(seeded(7));
-    expect(hash(said(calls))).toBe('9adbb023'); // main's, recorded before the move
+  // The neighbour's wall box was this face's other kind, its drawing pinned here to main's; her own letter box took its place and the kind went (#1481).
+  it('keeps the lamp box\'s face in the Village textures kit', async () => {
     const kit = await import('../src/world/villageTextures.ts');
     expect(kit.KIT.pieces.map((p) => p.name)).toContain('postboxTexture');
     expect('postboxTexture' in (await import('../src/world/neighbourTextures.ts'))).toBe(false);
