@@ -2656,3 +2656,13 @@ Jamie, riding the new farm: the map drew a line on Home Ground's south side with
 
 - **The bellmouth keeps nothing off now (#1474).** With the postbox and the bin stand moved onto the verge clear of the bellmouth's corners, the drive's mouth piece (`src/world/tarmacTracks.ts`) no longer fades its tarmac round them: the fade reached a few tenths of a metre into the tarmac where nothing stands. `mouthPiece` still takes a `keepOff` list for anything later stood on it.
 
+
+## The neighbour's parlour put right, its inside and its floodlights (#1482)
+
+Found walking her yard (#1200): vents through the roof, a downpipe short of its gutter, windows stuck on the face, plain blocks, a fan's grille floating, the shutter's steel out of line, a flicker under the eaves, black panels for doorways, the house's door, and a street light on a pole.
+
+- **The flicker** was a 2 cm gap between the wall tops and gables and a one-sided-thin roof sheet drawn double-sided and casting its shadow: too wide for the coplanar test's 3 mm, so `tests/dairy.test.js` now looks up from under the eaves and fails a roof whose underside is above the walls' top. The sheets have their corrugation's 6 cm depth and lie with the wall tops and the gables inside them.
+- **The walls are cut round their openings** (`wallRun` in `dairyKit.ts`), each piece's texture laid by where it is in the world so courses and ribs carry across: the windows are set 6 cm back with a frame, dirty glass and a cill in the opening's foot; the gates and the half-raised shutter open onto an inside (a scraped floor, the pit between two standings raised 0.95 m with kerbs, the milk line and herringbone rails), dim, with no light of its own.
+- **The blocks** are the walls kit's new `stained` kind: the plain blocks' draws, then from a stream of its own coarse grit, patchy tone, raked joints, chips and runs of grime and lime, so nothing else dealt from her farm's stream changes.
+- **The door** is painted steel from the palette in a steel frame, with pressed panels, a stainless kick plate, hinges, a lever and a lock, over a step that runs in under it.
+- **The floodlights**: two slim LED heads (one on the west gable, one under the eaves at the south wall's west end) replace the pole, which is gone from the layout with its collider. Each throws a real `SpotLight` made at load, off, and dimmed by `setNight` with its panel, at the pole lamp's curve and the farm yard's `FLOOD_CANDELA`; the barn's gable light stays glow only until #1484. Two, not three, as each costs every lit pixel.
