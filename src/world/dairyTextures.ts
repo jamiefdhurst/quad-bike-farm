@@ -87,6 +87,47 @@ export function rollerShutterTexture(random: () => number): Texture {
   });
 }
 
+/** A parlour window's dirty glass, one tile the pane (#1482): dark with the dim inside, filmed grey with dust, thickest in the corners and along the bottom, cobweb in a corner and rain-runs down it. */
+export function dirtyGlassTexture(random: () => number): Texture {
+  return canvasTexture(128, 64, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2b3336');
+    g.addColorStop(1, '#3b403d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    const edge = ctx.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.62);
+    edge.addColorStop(0, 'rgba(150,146,132,0)');
+    edge.addColorStop(1, 'rgba(150,146,132,0.55)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(120,112,96,0.45)';
+    ctx.fillRect(0, h - 9, w, 9); // the dust settled along the bottom
+    for (let i = 0; i < 14; i++) { // rain-runs, cleaner streaks through the film
+      ctx.fillStyle = `rgba(30,36,38,${0.25 + random() * 0.3})`;
+      ctx.fillRect(random() * w, random() * h * 0.4, 1 + random() * 2, h * (0.3 + random() * 0.6));
+    }
+    ctx.strokeStyle = 'rgba(210,210,200,0.35)'; // a cobweb in the top corner
+    ctx.lineWidth = 0.7;
+    for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(4 + k * 5, 22 - k * 3.5); ctx.stroke(); }
+  });
+}
+
+/** The stain run down a wall from under a fan's housing (#1482): see-through but for a brown-grey wash, widest at the top and fading out down the wall. Tile is the stain. */
+export function fanDripTexture(random: () => number): Texture {
+  return canvasTexture(64, 128, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < 22; i++) {
+      const x = w * 0.15 + random() * w * 0.7;
+      const len = h * (0.25 + random() * 0.75);
+      const grad = ctx.createLinearGradient(0, 0, 0, len);
+      grad.addColorStop(0, `rgba(58,50,36,${0.3 + random() * 0.3})`);
+      grad.addColorStop(1, 'rgba(58,50,36,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, 0, 1 + random() * 4, len);
+    }
+  });
+}
+
 /** A board of `lines` of lettering on `ground` with a black border, the lines' sizes `sizes` px, for the warning board and the collection point's. Tile is the board. */
 export function lettered(lines: string[], { ground = '#f2c40f', ink = '#161412', sizes = [], w = 256, h = 192 }: {
   ground?: string, ink?: string, sizes?: number[], w?: number, h?: number,

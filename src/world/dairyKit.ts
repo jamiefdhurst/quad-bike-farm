@@ -10,14 +10,16 @@ import { corrugatedTexture, worldBox } from './outbuildingProps.ts';
 import { blockTexture } from './kits/walls.ts';
 import { doorTexture, barrelTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
-import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered } from './dairyTextures.ts';
+import { stainlessTexture, slurryCrustTexture, rollerShutterTexture, lettered, dirtyGlassTexture, fanDripTexture } from './dairyTextures.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { streamFor } from './propStreams.ts';
 import { galvanisedTexture } from './kits/metal.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { sampleRandom, sampleMaterial, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
 import type { FixedBox } from './buildContext.ts';
 
 /** The materials every piece of the dairy shares: the yard's own slab, and the kit's. */
-export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label', THREE.MeshStandardMaterial>;
+export type DairyMaterials = { concrete: THREE.Material } & Record<'block' | 'cement' | 'galv' | 'stainless' | 'scraped' | 'white' | 'green' | 'door' | 'glass' | 'dark' | 'rubber' | 'hose' | 'drum' | 'washer' | 'muck' | 'timber' | 'shutter' | 'slurryWall' | 'slurryCrust' | 'danger' | 'collect' | 'label' | 'roof' | 'pane' | 'stain' | 'lamp' | 'body' | 'doorSteel' | 'iron', THREE.MeshStandardMaterial>;
 /** A building of the dairy: its middle, half sizes, wall height and ridge. */
 export interface DairyBuilding { x: number; z: number; halfX: number; halfZ: number; wallHeight: number; ridge: number }
 /** What the builders need besides: a collider maker, when there is a physics world. */
@@ -40,7 +42,7 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
   const cementTop = std({ map: corrugatedTexture(random, '#a6aaa4', 0.08), roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide });
   return {
     concrete,
-    block: std({ map: blockTexture(random), roughness: 0.9 }),
+    block: std({ map: blockTexture(random, 'stained'), roughness: 0.9 }),
     cement: cementTop,
     galv: std({ map: galvanisedTexture(random, 'spangle'), metalness: 0.55, roughness: 0.45 }),
     stainless: std({ map: stainlessTexture(random), metalness: 0.85, roughness: 0.28 }),
@@ -62,6 +64,14 @@ export function dairyMaterials(random: () => number, concrete: THREE.Material): 
     danger: std({ map: lettered(['DANGER', 'SLURRY', 'Gas. Deep. Keep out'], { sizes: [46, 40, 17] }), roughness: 0.6 }),
     collect: std({ map: lettered(['MILK', 'COLLECTION', 'POINT'], { ground: '#e9e6dc', sizes: [36, 30, 30], w: 256, h: 160 }), roughness: 0.6 }),
     label: std({ map: lettered(['TEAT', 'DIP'], { ground: '#f4f2ea', ink: '#1d4f8c', sizes: [30, 30], w: 128, h: 96 }), roughness: 0.6 }),
+    // The parlour's (#1482), their textures from streams of their own so the draws above are what they were.
+    roof: std({ map: cementTop.map, roughness: 0.85, metalness: 0.05 }), // the roof's sheets, one-sided now they have depth
+    pane: std({ map: dirtyGlassTexture(streamFor('parlour glass')), roughness: 0.3, metalness: 0.2 }),
+    stain: std({ map: fanDripTexture(streamFor('parlour drip')), transparent: true, depthWrite: false, roughness: 0.9 }),
+    lamp: std({ color: 0xeef0ee, emissive: 0xf0f4ff, emissiveIntensity: 0, roughness: 0.3 }), // the floodlights' panels, lit by the yard after dark
+    body: paletteMaterial('paintedSteel', { colour: 0x2e3133, wear: 0.2 }), // the floodlights' grey powder-coat
+    doorSteel: paletteMaterial('paintedSteel', { colour: 0x4a5c52, wear: 0.4 }),
+    iron: paletteMaterial('castIron'),
   };
 }
 
@@ -126,86 +136,262 @@ function gable(P: Piece, mat: THREE.Material, x: number, base: number, z: number
   return P.add(geo, mat, x, base, z);
 }
 
-/** The parlour's roof: two sheets of fibre cement over a ridge cap, eaves and gable overhang, fascias, and gutters on both long sides with a downpipe at each end. */
-function longRoof(P: Piece, m: DairyMaterials, c: DairyBuilding): void {
-  const { x, z, halfX, halfZ, wallHeight: wh, ridge } = c;
-  const over = halfZ + 0.35;
-  const drop = (ridge - wh) * (over / halfZ);
-  const slope = Math.hypot(over, drop);
-  const pitch = Math.atan2(drop, over);
-  for (const side of [-1, 1]) {
-    const sheet = P.sheet(halfX * 2 + 0.5, slope, m.cement, x, ridge + 0.02 - drop / 2, z + (side * over) / 2);
-    sheet.rotation.x = side * pitch;
-    P.box(halfX * 2 + 0.5, 0.2, 0.06, m.white, x, wh - 0.05, z + side * (over + 0.02), 0.6); // the fascia board along the eaves
-    P.box(halfX * 2 + 0.3, 0.1, 0.16, m.galv, x, wh - 0.22, z + side * (over + 0.1), 1); // the gutter
+/** A box from x0 to x1, ya to yb above the ground and z0 to z1, its texture laid by where each face is in the world, `tileU` by `tileV` m a tile, so the pieces a wall is cut into carry on each other's courses and ribs. */
+function laidBox(P: Piece, mat: THREE.Material, x0: number, x1: number, ya: number, yb: number, z0: number, z1: number, tileU: number, tileV: number): THREE.Mesh {
+  const geo = new THREE.BoxGeometry(x1 - x0, yb - ya, z1 - z0);
+  geo.translate((x0 + x1) / 2, (ya + yb) / 2, (z0 + z1) / 2);
+  const pos = geo.getAttribute('position');
+  const nrm = geo.getAttribute('normal');
+  const uv = geo.getAttribute('uv');
+  for (let i = 0; i < pos.count; i++) {
+    const side = Math.abs(nrm.getX(i)) > 0.5;
+    const top = Math.abs(nrm.getY(i)) > 0.5;
+    uv.setXY(i, (side ? pos.getZ(i) : pos.getX(i)) / tileU, (top ? pos.getZ(i) : pos.getY(i)) / tileV);
   }
-  P.box(halfX * 2 + 0.5, 0.1, 0.34, m.galv, x, ridge + 0.1, z, 1); // the ridge cap
-  for (const side of [-1, 1]) for (const e of [-1, 1]) P.tube(0.045, wh - 0.4, m.galv, x + e * (halfX - 0.2), (wh - 0.4) / 2, z + side * (over + 0.1), 'y', 0.045, 8); // the downpipes
+  return P.add(geo, mat, 0, 0, 0);
 }
+
+/** How the parlour's roof lies: the top of its sheets `ROOF_LIFT` over the eaves' wall top at the wall's face, `ROOF_THICK` deep (a big-six sheet's corrugation), so the walls' tops and the gables sit inside it. */
+export const ROOF_LIFT = 0.05;
+export const ROOF_THICK = 0.06;
+
+/**
+ * The parlour's roof (#1482): two runs of fibre-cement sheet with the depth of their corrugation, lying on the walls with the walls' tops and the gables
+ * inside them (a 2 cm gap under a sheet that cast its shadow on both sides flickered along the eaves), a rolled ridge, galvanised flashing down each verge,
+ * a fascia under the sheets' edge, gutters the fascia's length with stop ends, and at each corner a downpipe from the gutter's outlet by a swan neck
+ * to the wall, clipped down it to a shoe at the ground.
+ */
+function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding): void {
+  const { x, z, halfX, halfZ, wallHeight: wh, ridge } = c;
+  const rise = ridge - wh;
+  const over = halfZ + 0.35;
+  const len = halfX * 2 + 0.5;
+  const pitch = Math.atan2(rise, halfZ);
+  const topAt = (out: number): number => wh + ROOF_LIFT + rise * (1 - out / halfZ); // the sheets' top, `out` from the ridge's line
+  const slope = Math.hypot(over, rise * (over / halfZ));
+  for (const side of [-1, 1]) {
+    const geo = new THREE.BoxGeometry(len, ROOF_THICK, slope);
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * len) / 1.2, (uv.getY(i) * slope) / 3);
+    const sheet = P.add(geo, m.roof, x, 0, 0);
+    const mid = over / 2;
+    sheet.rotation.x = side * pitch;
+    // The box's middle, half its depth under the top's line, so its top runs along `topAt`.
+    sheet.position.set(x, P.y0 + topAt(mid) - (ROOF_THICK / 2) / Math.cos(pitch), z + side * mid);
+    const edgeTop = topAt(over);
+    P.box(len, 0.19, 0.05, m.white, x, edgeTop - ROOF_THICK - 0.085, z + side * (over - 0.015), 0.6); // the fascia, under the sheets' edge
+    const gz = z + side * (over + 0.1);
+    const gy = edgeTop - ROOF_THICK - 0.2;
+    P.box(len, 0.1, 0.16, m.galv, x, gy, gz, 1); // the gutter
+    for (const e of [-1, 1]) P.box(0.02, 0.13, 0.17, m.galv, x + e * (len / 2 + 0.01), gy + 0.01, gz, 0.3); // its stop ends
+    for (const e of [-1, 1]) { // the downpipe: down from the outlet, a swan neck back to the wall, clipped down it, a shoe at the foot
+      const px = x + e * (halfX - 0.35);
+      const wallZ = z + side * (halfZ + 0.015 + 0.06);
+      const top = gy - 0.03;
+      const neck = top - 0.25;
+      const bend = neck - 0.35;
+      const r = 0.045;
+      P.between([px, top + 0.04, gz], [px, neck - 0.02, gz], r, m.galv, 8);
+      P.between([px, neck + 0.02, gz], [px, bend - 0.02, wallZ], r, m.galv, 8);
+      P.between([px, bend + 0.02, wallZ], [px, 0.22, wallZ], r, m.galv, 8);
+      P.between([px, 0.25, wallZ], [px, 0.06, wallZ + side * 0.12], r, m.galv, 8);
+      for (const cy of [0.9, 2.0, bend - 0.25]) {
+        P.box(0.12, 0.05, 0.1, m.galv, px, cy, wallZ, 0.3); // the clip round it
+        P.box(0.03, 0.04, 0.03, m.galv, px, cy, z + side * (halfZ + 0.015 + 0.008), 0.3); // its lug into the wall
+      }
+    }
+  }
+  // The ridge: a rolled cap along the top, sunk on the sheets.
+  P.box(len - 0.04, 0.1, 0.36, m.galv, x, ridge + ROOF_LIFT + 0.03, z, 1);
+  P.tube(0.06, len - 0.02, m.galv, x, ridge + ROOF_LIFT + 0.08, z, 'x', 0.06, 10);
+  // The verges' flashing: a galvanised strip down each end of the sheets, over their edge.
+  for (const e of [-1, 1]) for (const side of [-1, 1]) {
+    const sx = x + e * (len / 2 + (side > 0 ? 0.012 : 0.018)); // the two sides' strips 6 mm apart where they meet at the ridge
+    const strip = P.box(0.015, 0.14, slope, m.galv, sx, 0, 0, 0.5);
+    strip.rotation.x = side * pitch;
+    strip.position.set(sx, P.y0 + topAt(over / 2) - 0.03, z + side * (over / 2));
+  }
+}
+
+/** One of the parlour's LED floodlights (#1482), built facing +z and then set on a wall at (x, y, z) facing `heading`: a plate on the wall with its cable
+ * in conduit up under the eaves, an arm, a yoke, and the slim finned head tipped down `tilt` with its lit panel. Returns where the light comes from and its way. */
+function ledFlood(P: Piece, m: DairyMaterials, x: number, y: number, z: number, heading: number, tilt: number): { at: THREE.Vector3, way: THREE.Vector3 } {
+  const L = piece(0, 'flood');
+  L.box(0.11, 0.15, 0.02, m.galv, 0, 0, 0.01, 0.3); // the plate
+  L.tube(0.012, 0.32, m.dark, 0, 0.23, 0.012, 'y', 0.012, 6); // the conduit up to the eaves
+  L.box(0.035, 0.035, 0.12, m.body, 0, 0, 0.075, 0.3); // the arm
+  L.box(0.33, 0.03, 0.03, m.body, 0, -0.01, 0.13, 0.3); // the yoke's bar
+  for (const s of [-1, 1]) L.box(0.015, 0.09, 0.04, m.body, s * 0.172, 0.03, 0.15, 0.3); // its cheeks
+  const H = piece(0, 'head');
+  H.box(0.3, 0.22, 0.045, m.body, 0, 0, 0, 0.3); // the body
+  H.box(0.27, 0.19, 0.008, m.lamp, 0, 0, 0.026, 0.3); // the panel of LEDs, lit at night
+  for (let k = 0; k < 6; k++) H.box(0.012, 0.2, 0.03, m.body, -0.125 + k * 0.05, 0, -0.035, 0.3); // the fins on its back
+  const tip = new THREE.Matrix4().makeRotationX(tilt).setPosition(0, 0.03, 0.16);
+  for (const o of [...H.group.children]) { o.updateMatrix(); o.applyMatrix4(tip); L.group.add(o); }
+  const place = new THREE.Matrix4().makeRotationY(heading).setPosition(x, P.y0 + y, z);
+  for (const o of [...L.group.children]) { o.updateMatrix(); o.applyMatrix4(place); P.group.add(o); }
+  const way = new THREE.Vector3(0, -Math.sin(tilt), Math.cos(tilt)).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
+  const at = new THREE.Vector3(0, 0.03, 0.2).applyMatrix4(tip).applyMatrix4(place);
+  return { at, way };
+}
+
+/** A gap in a wall: `at` along it from its middle, `w` wide, from `lo` to `hi` above the ground. */
+type Hole = { at: number; w: number; lo: number; hi: number };
 
 /**
  * The milking parlour (`p`: x, z, halfX, halfZ, wallHeight, ridge): a long low building in block to 2.2 m and fibre-cement sheeting above, a row of small
- * high windows down both long sides, two cow gates and a green man's door on the side facing the collecting yard (the south), a roller shutter and vents
- * in the west gable, the extractor fan in the east gable, and a pressure washer and a stack of teat-dip drums by the man's door.
+ * high windows set into both long walls, two cow gates and a steel man's door on the side facing the collecting yard (the south), a roller shutter half up
+ * and louvred vents in the west gable, the extractor fan in the east gable, an inside seen through the gates and under the shutter (the pit between two
+ * raised standings with their herringbone rails), two LED floodlights over the yard, and a pressure washer and a stack of teat-dip drums by the man's door.
+ * `group.userData.floods` lists the floodlights: where each shines from and the ground it is aimed at, for the yard to light (#1482).
  */
 export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { fixedBox }: DairyDeps = {}): THREE.Group {
   const P = piece(y0, 'parlour');
   const { x, z, halfX, halfZ, wallHeight: wh } = p;
   const t = 0.25;
   const low = 2.2;
-  // `out` is the way the wall faces ([x, z] unit): the cladding laps 1.5 cm over the block on the outside only, so no two walls' faces share a plane at the corners.
-  const wall = (cx: number, cz: number, w: number, d: number, out: number[]) => {
-    P.box(w, low + 0.4, d, m.block, cx, (low - 0.4) / 2, cz, 1.8); // the block, sunk 0.4 m
-    P.box(w + Math.abs(out[0]) * 0.015, wh - low, d + Math.abs(out[1]) * 0.015, m.cement, cx + out[0] * 0.0075, low + (wh - low) / 2, cz + out[1] * 0.0075, 1.2);
+  const wallTop = wh + 0.04; // into the roof's sheets, so no gap under them
+  // A wall along x (at its outer face z = `face`) or along z (x = `face`), facing `out` (+1 or -1): block to `low`, the sheeting above lapping 1.5 cm over
+  // the block on the outside only, so no two walls' faces share a plane at the corners, cut round its `holes`.
+  const wallRun = (alongX: boolean, mid: number, len: number, face: number, out: number, holes: Hole[]): void => {
+    const cuts = [...new Set([-len / 2, len / 2, ...holes.flatMap((h) => [h.at - h.w / 2, h.at + h.w / 2])])].sort((a, b) => a - b);
+    const slab = (a: number, b: number, ya: number, yb: number, mat: THREE.Material, lap: number, tileU: number): void => {
+      const n0 = Math.min(face - out * t, face + out * lap);
+      const n1 = Math.max(face - out * t, face + out * lap);
+      if (alongX) laidBox(P, mat, mid + a, mid + b, ya, yb, n0, n1, tileU, 1.2);
+      else laidBox(P, mat, n0, n1, ya, yb, mid + a, mid + b, tileU, 1.2);
+    };
+    for (let i = 0; i + 1 < cuts.length; i++) {
+      const a = cuts[i];
+      const b = cuts[i + 1];
+      const c = (a + b) / 2;
+      let spans = [[-0.4, wallTop]];
+      for (const h of holes) {
+        if (c > h.at - h.w / 2 && c < h.at + h.w / 2) spans = spans.flatMap(([s, e]) => [[s, Math.min(e, h.lo)], [Math.max(s, h.hi), e]]).filter(([s, e]) => e - s > 1e-3);
+      }
+      for (const [s, e] of spans) {
+        if (s < low) slab(a, b, s, Math.min(e, low), m.block, 0, 1.8);
+        if (e > low) slab(a, b, Math.max(s, low), e, m.cement, 0.015, 1.2);
+      }
+    }
   };
-  wall(x, z - halfZ + t / 2, halfX * 2, t, [0, -1]);
-  wall(x, z + halfZ - t / 2, halfX * 2, t, [0, 1]);
-  wall(x - halfX + t / 2, z, t, halfZ * 2 - 2 * t, [-1, 0]);
-  wall(x + halfX - t / 2, z, t, halfZ * 2 - 2 * t, [1, 0]);
+  const southZ = z + halfZ;
+  const northZ = z - halfZ;
+  const westX = x - halfX;
+  const eastX = x + halfX;
+  const gates = [-9, -3];
+  const doorAt = 10;
+  const win = { w: 0.96, lo: 2.42, hi: 2.98 };
+  const windowsOn = (side: number): number[] => [...Array(9).keys()].filter((k) => !(side > 0 && (k === 1 || k === 3))).map((k) => -12 + k * 3); // none over the gates
+  wallRun(true, x, halfX * 2, southZ, 1, [...windowsOn(1).map((at) => ({ at, ...win })), ...gates.map((at) => ({ at, w: 2.5, lo: -0.4, hi: 2.3 })), { at: doorAt, w: 1.0, lo: -0.4, hi: 2.25 }]);
+  wallRun(true, x, halfX * 2, northZ, -1, windowsOn(-1).map((at) => ({ at, ...win })));
+  wallRun(false, z, halfZ * 2 - 2 * t, westX, -1, [{ at: 0, w: 3.2, lo: -0.4, hi: 2.8 }]);
+  wallRun(false, z, halfZ * 2 - 2 * t, eastX, 1, []);
   for (const e of [-1, 1]) gable(P, m.cement, x + e * (halfX - 0.1), wh, z, halfZ * 2, p.ridge - wh);
-  longRoof(P, m, p);
+  parlourRoof(P, m, p);
 
-  // The row of small high windows, 0.9 by 0.45 m at 2.45 m, with a white frame and a cill, on both long walls.
-  for (let k = 0; k < 9; k++) {
-    const wx = x - 12 + k * 3;
-    for (const side of [-1, 1]) {
-      if (side > 0 && (k === 1 || k === 3)) continue; // the cow gates are under these two: no window over them
-      const wz = z + side * halfZ;
-      P.box(1.02, 0.57, 0.08, m.white, wx, 2.7, wz + side * 0.05, 0.6);
-      P.box(0.9, 0.45, 0.06, m.glass, wx, 2.7, wz + side * 0.1, 1);
-      P.box(1.12, 0.06, 0.16, m.galv, wx, 2.38, wz + side * 0.1, 1); // the cill
-      P.box(0.04, 0.45, 0.07, m.white, wx, 2.7, wz + side * 0.11, 0.3); // the glazing bar
+  // The windows, set into the sheeting 6 cm back from its face: a white frame round the opening, the dirty glass in it with a glazing bar, and a
+  // galvanised cill sitting in the opening's foot and standing out over the wall below.
+  for (const side of [-1, 1]) {
+    const face = side > 0 ? southZ : northZ;
+    const d = (a: number, b: number): [number, number] => [Math.min(face - side * a, face - side * b), Math.max(face - side * a, face - side * b)];
+    for (const at of windowsOn(side)) {
+      const x0 = x + at - win.w / 2;
+      const x1 = x + at + win.w / 2;
+      const [f0, f1] = d(0.06, 0.13);
+      laidBox(P, m.white, x0, x1, win.hi - 0.05, win.hi, f0, f1, 0.6, 0.6); // the head
+      laidBox(P, m.white, x0, x1, 2.43, 2.47, f0, f1, 0.6, 0.6); // the bottom rail
+      for (const e of [0, 1]) laidBox(P, m.white, e ? x1 - 0.05 : x0, e ? x1 : x0 + 0.05, 2.47, win.hi - 0.05, f0, f1, 0.6, 0.6); // the jambs
+      const [g0, g1] = d(0.095, 0.105);
+      laidBox(P, m.pane, x0 + 0.05, x1 - 0.05, 2.47, win.hi - 0.05, g0, g1, win.w - 0.1, win.hi - win.lo - 0.1); // the glass, one pane a tile
+      const [b0, b1] = d(0.08, 0.12);
+      laidBox(P, m.white, x + at - 0.02, x + at + 0.02, 2.47, win.hi - 0.05, b0, b1, 0.6, 0.6); // the glazing bar
+      const [c0, c1] = d(-0.06, 0.06);
+      laidBox(P, m.galv, x0 - 0.06, x1 + 0.06, 2.39, 2.43, c0, c1, 1, 1); // the cill
     }
   }
 
-  // Two cow gates on the collecting yard's side: a dark doorway under a concrete lintel between galvanised posts, shut with a four-rail gate.
-  const southZ = z + halfZ;
-  for (const gx of [x - 9, x - 3]) {
-    P.box(2.5, 2.3, 0.05, m.dark, gx, 1.15, southZ + 0.035, 1);
+  // Two cow gates on the collecting yard's side: open doorways under a concrete lintel between galvanised posts, shut with a four-rail gate, the
+  // inside seen through them.
+  for (const g of gates) {
+    const gx = x + g;
     for (const e of [-1, 1]) P.tube(0.06, 2.4, m.galv, gx + e * 1.3, 1.2, southZ + 0.1, 'y', 0.06, 8);
     P.box(2.9, 0.22, 0.2, m.scraped, gx, 2.4, southZ + 0.08, 1); // the lintel
     for (const ry of [0.4, 0.75, 1.1, 1.45]) P.tube(0.025, 2.5, m.galv, gx, ry, southZ + 0.16, 'x', 0.025, 8);
     for (const e of [-1, 1]) P.tube(0.03, 1.55, m.galv, gx + e * 1.22, 0.78, southZ + 0.16, 'y', 0.03, 8);
   }
-  // The man's door, painted green with a frame, a step and a lamp over it.
-  const dx = x + 10;
-  P.box(1.24, 2.18, 0.08, m.white, dx, 1.11, southZ + 0.04, 0.6);
-  P.box(1.0, 2.03, 0.06, m.door, dx, 1.05, southZ + 0.09, 1);
-  P.box(1.4, 0.19, 0.5, m.scraped, dx, 0.085, southZ + 0.3, 1.5); // the step, a hair into the ground
-  P.box(0.16, 0.12, 0.16, m.galv, dx + 0.9, 2.45, southZ + 0.1, 0.3); // the lamp, off by day
-  // The roller shutter in the west gable, for the tractor and the scraper: slats in a steel box with guides each side.
-  const westX = x - halfX;
-  P.box(0.06, 2.8, 3.2, m.shutter, westX - 0.05, 1.4, z, 1);
-  P.box(0.3, 0.3, 3.5, m.galv, westX - 0.15, 2.95, z, 1); // the roller's box
-  for (const e of [-1, 1]) P.box(0.1, 2.9, 0.12, m.galv, westX - 0.07, 1.45, z + e * 1.7, 0.5);
-  // Vents in the gable above it, and the extractor fan in the east gable: a round housing with a four-blade fan behind a guard of bars.
-  for (const e of [-1, 1]) P.box(0.05, 0.4, 0.9, m.galv, westX - 0.04, wh + 0.9, z + e * 1.3, 0.5);
-  const eastX = x + halfX;
-  P.add(new THREE.CylinderGeometry(0.5, 0.5, 0.35, 24, 1, true), m.galv, eastX + 0.175, wh + 0.8, z, 0, 0, Math.PI / 2); // the housing, open at both ends
-  P.tube(0.46, 0.04, m.dark, eastX + 0.06, wh + 0.8, z, 'x', 0.46, 20); // the dark of the shaft behind
-  for (let k = 0; k < 4; k++) P.box(0.03, 0.4, 0.12, m.rubber, eastX + 0.17 + k * 0.012, wh + 0.8, z, 0.3).rotation.x = (k * Math.PI) / 4 + 0.3; // the four blades, each a hair behind the last so they share no plane
-  for (const s of [-1, 1]) P.box(0.02, 0.04, 0.96, m.galv, eastX + 0.34, wh + 0.8 + s * 0.2, z, 0.5); // the guard's bars
-  P.box(0.02, 0.96, 0.04, m.galv, eastX + 0.36, wh + 0.8, z, 0.5); // the upright, a hair proud of the cross bars
+  // The man's door: a steel door in a steel frame in its opening, pressed panels, a stainless kick plate, three hinges, a lever and a lock, over a step.
+  const dx = x + doorAt;
+  const dd = (a: number, b: number): [number, number] => [southZ + a, southZ + b];
+  const [fr0, fr1] = dd(-0.12, 0.03);
+  for (const e of [-1, 1]) laidBox(P, m.doorSteel, dx + e * 0.5 - (e > 0 ? 0.06 : 0), dx + e * 0.5 + (e < 0 ? 0.06 : 0), 0.19, 2.25, fr0, fr1, 0.5, 0.5); // the jambs
+  laidBox(P, m.doorSteel, dx - 0.44, dx + 0.44, 2.19, 2.25, fr0, fr1, 0.5, 0.5); // the head
+  const [l0, l1] = dd(-0.06, -0.01);
+  laidBox(P, m.doorSteel, dx - 0.44, dx + 0.44, 0.19, 2.19, l0, l1, 1, 2.1); // the leaf
+  const [pn0, pn1] = dd(-0.012, 0.004);
+  for (const [ya, yb] of [[0.36, 1.12], [1.26, 2.04]]) laidBox(P, m.doorSteel, dx - 0.33, dx + 0.33, ya, yb, pn0, pn1, 0.7, 0.8); // the pressed panels
+  const [k0, k1] = dd(-0.012, -0.004);
+  laidBox(P, m.stainless, dx - 0.42, dx + 0.42, 0.2, 0.33, k0, k1, 0.8, 0.2); // the kick plate
+  for (const hy of [0.45, 1.2, 1.95]) P.tube(0.018, 0.12, m.galv, dx - 0.44, hy, southZ + 0.005, 'y', 0.018, 8); // the hinges, on the west
+  P.tube(0.03, 0.03, m.iron, dx + 0.32, 1.05, southZ + 0.005, 'z', 0.03, 10); // the lever's rose
+  P.box(0.13, 0.022, 0.022, m.iron, dx + 0.27, 1.05, southZ + 0.04, 0.3); // the lever
+  P.tube(0.018, 0.02, m.iron, dx + 0.32, 0.9, southZ + 0.0, 'z', 0.018, 8); // the lock's cylinder
+  P.box(1.4, 0.19, 0.76, m.scraped, dx, 0.085, southZ + 0.125, 1.5); // the step, a hair into the ground, under the door's foot
+  // The roller shutter in the west gable, half up, for the tractor and the scraper: slats between guides that run up into the roller's box, lined up with its ends.
+  P.box(0.06, 1.45, 3.32, m.shutter, westX - 0.05, 2.075, z, 1);
+  P.box(0.08, 0.06, 3.32, m.galv, westX - 0.05, 1.37, z, 0.5); // its bottom bar
+  P.box(0.3, 0.3, 3.46, m.galv, westX - 0.17, 2.95, z, 1); // the roller's box, a hair past the guides each end
+  for (const e of [-1, 1]) P.box(0.1, 2.95, 0.12, m.galv, westX - 0.07, 1.475, z + e * 1.66, 0.5); // the guides
+  // Louvred vents in the gable above it, low enough to sit inside its slope, and the extractor fan in the east gable: a round housing on a plate,
+  // its rim with the grille's bars cut to it at its mouth, the fan behind, and the stain run down the wall from under it.
+  for (const e of [-1, 1]) P.box(0.05, 0.4, 0.9, m.shutter, westX - 0.025, wh + 0.35, z + e * 1.3, 0.5);
+  const fy = wh + 0.42;
+  const fr = 0.36;
+  P.box(0.04, 0.86, 0.86, m.galv, eastX + 0.02, fy, z, 0.5); // the plate
+  P.add(new THREE.CylinderGeometry(fr, fr, 0.2, 24, 1, true), m.galv, eastX + 0.14, fy, z, 0, 0, Math.PI / 2); // the housing, open at both ends
+  P.add(new THREE.TorusGeometry(fr, 0.022, 6, 24), m.galv, eastX + 0.24, fy, z, Math.PI / 2); // its rim
+  P.add(new THREE.CircleGeometry(fr - 0.005, 20), m.dark, eastX + 0.05, fy, z, Math.PI / 2); // the dark of the shaft behind
+  for (let k = 0; k < 4; k++) P.box(0.03, 0.3, 0.1, m.rubber, eastX + 0.11 + k * 0.012, fy, z, 0.3).rotation.x = (k * Math.PI) / 4 + 0.3; // the blades, each a hair behind the last
+  for (let k = -5; k <= 5; k++) {
+    const by = k * 0.06;
+    const chord = 2 * Math.sqrt(fr * fr - by * by) + 0.01; // into the rim each end
+    P.box(0.012, 0.012, chord, m.galv, eastX + 0.235, fy + by, z, 0.3); // the grille's bars, flush with the rim
+  }
+  P.box(0.012, fr * 2 + 0.01, 0.014, m.galv, eastX + 0.222, fy, z, 0.3); // its upright, behind the bars
+  const stain = P.add(new THREE.PlaneGeometry(0.7, fy - fr - 2.3 + 0.02), m.stain, eastX + 0.021, (fy - fr + 2.3) / 2, z, Math.PI / 2);
+  stain.name = 'drip stain';
+
+  // The inside, dim, seen through the gates and under the shutter: a scraped floor, the pit down the middle between two standings raised for the cows
+  // with a galvanised kerb on each edge, the milk line along the pit, and each standing's herringbone: a breast rail on the pit side, a rump rail at
+  // the back and the stall divisions angled between them.
+  const ix = halfX - t - 0.01;
+  laidBox(P, m.scraped, x - ix, x + ix, -0.05, 0.05, z - halfZ + t + 0.01, z + halfZ - t - 0.01, 2, 2);
+  for (const side of [-1, 1]) {
+    const [s0, s1] = [z + side * 1.0, z + side * 3.6];
+    laidBox(P, m.scraped, x - 11, x + 11, 0.05, 1.0, Math.min(s0, s1), Math.max(s0, s1), 2, 2);
+    const [k0, k1] = [z + side * 0.99, z + side * 1.06];
+    laidBox(P, m.galv, x - 11.01, x + 11.01, 0.96, 1.03, Math.min(k0, k1), Math.max(k0, k1), 1, 1); // the kerb
+    P.tube(0.03, 22, m.stainless, x, 1.25, z + side * 0.9, 'x', 0.03, 8); // the milk line
+    P.tube(0.03, 22, m.galv, x, 1.95, z + side * 1.25, 'x', 0.03, 8); // the breast rail
+    P.tube(0.03, 22, m.galv, x, 1.95, z + side * 3.4, 'x', 0.03, 8); // the rump rail
+    for (let k = 0; k <= 10; k++) {
+      const px = x - 11 + k * 2.2;
+      P.tube(0.03, 0.95, m.galv, px, 1.475, z + side * 1.25, 'y', 0.03, 6); // a post under the breast rail
+      P.tube(0.03, 0.95, m.galv, px, 1.475, z + side * 3.4, 'y', 0.03, 6); // and under the rump rail
+    }
+    for (let k = 0; k < 18; k++) {
+      const px = x - 10.4 + k * 1.15;
+      P.between([px, 1.9, z + side * 1.25], [px + 1.5, 1.9, z + side * 3.4], 0.025, m.galv); // a stall's division, angled as the cows stand
+    }
+  }
+
+  // The floodlights (#1482): one on the west gable over the shutter, lighting the way between her barn and the parlour, and one at the south wall's
+  // west end under the eaves, lighting the yard's middle where the pole stood. Each is a real light the yard sets after dark.
+  const floods = [
+    { ...ledFlood(P, m, westX - 0.01, wh + 0.36, z, -Math.PI / 2, 0.55), aim: new THREE.Vector3(x - 27, y0, z + 4) },
+    { ...ledFlood(P, m, x - 13.6, 2.86, southZ + 0.015, 0, 0.5), aim: new THREE.Vector3(x - 19, y0, z + 22) },
+  ];
+  P.group.userData.floods = floods.map((f) => ({ at: f.at, aim: f.aim }));
 
   // By the man's door: a pressure washer on a little frame with its hose coiled and its lance leaning on the wall, and teat-dip drums on a pallet.
   const wx0 = dx - 2.2;
