@@ -55,7 +55,7 @@ export function gardenSides(garden: { minX: number; maxX: number; minZ: number; 
 /** The yard's gate posts (the gates kit's squared post), m: their width, height out of the ground, depth in it and cap. */
 export const YARD_POST = { w: 0.34, h: 1.75, sink: 0.4, cap: 0.42 };
 /** m: a yard gate leaf's length, and how far each post stands from its gateway's middle. */
-export const YARD_LEAF = 2.4;
+export const YARD_LEAF = 2.42;
 export const YARD_GATE_HALF = 2.6;
 const GATE_HALF = YARD_GATE_HALF;
 

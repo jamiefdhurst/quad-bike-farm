@@ -4,6 +4,7 @@
 
 import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from './polygons.ts';
 import type { Pt } from './polygons.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 
 /** What a field is. `kind` on each field in the plan is one of these. */
 export const FIELD_KINDS = ['grass', 'arable', 'hay', 'ley', 'wood', 'pasture', 'rough', 'yard', 'lane'];
@@ -198,6 +199,11 @@ function fromLine(pts: readonly Pt[], x: number, z: number): number {
   return best;
 }
 
+/** m: how a field gate hangs in props.ts `buildFiveBarGate`: its hinge line in from its hinge post's middle, and its posts' half width. */
+export const FIELD_GATE = { hinge: 0.12 + HINGE_OFF, post: 0.12 };
+/** How long a field gate's leaf is, `width` m between its posts' middles: from its hinge line to `LATCH_GAP` off the shutting post's face (#1492). */
+export const fieldLeafLength = (width: number): number => width - FIELD_GATE.hinge - FIELD_GATE.post - LATCH_GAP;
+
 /**
  * The field gates the plan hangs tied open (`tied` on a gateway, layout.ts `stockGates`): one in each such gateway, across its gap, swung back
  * into `stock`'s side (the first of the two fields that is one, else field `a`), or into the other where the leaf would stand on one of `routes`
@@ -213,10 +219,10 @@ export function tiedOpenSpots(gateways: readonly Gateway[], stock: readonly stri
     const mid = pointAlong(edge, at);
     const into = stock.includes(w.a) || !stock.includes(w.b) ? w.pa : w.pb;
     const plusZ = (into.x - mid.x) * -edge.dz + (into.z - mid.z) * edge.dx > 0; // the gate's own +z is (-dz, dx) on the plan
-    const yaw = Math.atan2(-edge.dz, edge.dx), width = 2 * g.half - 0.2, leafW = width - 0.3;
+    const yaw = Math.atan2(-edge.dz, edge.dx), width = 2 * g.half - 0.2, leafW = fieldLeafLength(width);
     const leafOf = (dir: number): TiedOpenSpot['leaf'] => {
       const swing = dir * (Math.PI / 2 + 0.08); // swung right open, as the builder hangs it
-      const lx = -width / 2 + 0.15 + (Math.cos(swing) * leafW) / 2, lz = (-Math.sin(swing) * leafW) / 2;
+      const lx = -width / 2 + FIELD_GATE.hinge + (Math.cos(swing) * leafW) / 2, lz = (-Math.sin(swing) * leafW) / 2;
       return { x: mid.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: mid.z - lx * Math.sin(yaw) + lz * Math.cos(yaw), turn: swing + yaw, half: leafW / 2 };
     };
     const toRoute = (l: TiedOpenSpot['leaf']): number => Math.min(...[-1, -0.5, 0, 0.5, 1].flatMap((k) =>

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { landGateways, landGatePlan, landLeafLength, LAND_GATE, LAND_GATE_SWING, LAND_STOCK, type LandGateway, type LandGatewayLayout, type LandStock, type NeighbourLand } from './neighbourLand.ts';
-import { addPieces, gateLeafPieces, gatePostPieces, slackRound, twineTie, type GateMaterials } from './kits/gates.ts';
+import { addPieces, gateHookPieces, gateLeafPieces, gateStrapPieces, gatePostPieces, slackRound, twineTie, type GateMaterials } from './kits/gates.ts';
 import { silveredTimberMaterial } from './kits/timber.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { fieldGearMaterials, ringFeederModel, troughModel } from './kits/stockGear.ts';
@@ -37,14 +37,9 @@ function gateInto(parts: Parts, mats: GateMaterials, width: number, open: boolea
   const iron = mats.iron;
   const twine = mats.twine;
   if (!iron || !twine) throw new Error('no material for the gate\'s ironwork');
-  // Two strap hinges along the top and bottom bars, each on a pin driven into the hinge post.
-  for (const y of [0.22, 1.16]) {
-    const strap = new THREE.BoxGeometry(0.62, 0.045, 0.084).translate(0.29, y, 0);
-    strap.rotateY(-swing);
-    parts.add(iron, strap.translate(hinge, 0, 0));
-    parts.add(iron, new THREE.CylinderGeometry(0.014, 0.014, 0.17, 8).translate(hinge - 0.01, y, 0));
-    parts.add(iron, new THREE.BoxGeometry(0.1, 0.03, 0.03).translate(hinge - 0.06, y - 0.04, 0));
-  }
+  // Two strap hinges along the top and bottom bars, each on its hook in the hinge post (the kit's, #1492).
+  addPieces(parts, mats, gateStrapPieces('field'), hinge, 0, 0, -swing);
+  addPieces(parts, mats, gateHookPieces('field', LAND_GATE.clear), hinge);
   if (!open) { // chained: round the closing stile and the shutting post together
     const from = hinge + len - STILE - 0.015;
     const to = width / 2 + LAND_GATE.post + 0.015;

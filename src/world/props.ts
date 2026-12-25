@@ -1,4 +1,4 @@
-import { tiedOpenSpots, leafRoutes } from './fieldPlan.ts';
+import { tiedOpenSpots, leafRoutes, fieldLeafLength, FIELD_GATE } from './fieldPlan.ts';
 import { STOCK_FIELDS } from './layout.ts';
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
@@ -40,7 +40,9 @@ import { SLUNG_COAT } from '../items/slungCoat.ts';
 import { leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { Gate, DEFAULT_GATE_PARAMS } from './gates.ts';
-import { gatePost, gateLeaf } from './kits/gates.ts';
+import { gatePost, gateLeaf, gateCatchPieces, gateHookPieces, addPieces, slackRound } from './kits/gates.ts';
+import { chainAlong } from './entranceKit.ts';
+import { Parts } from './parts.ts';
 import { roadNetwork } from './roads.ts';
 import { junctionBreaks, layByOf } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
@@ -150,7 +152,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const moor = run('buildMoorProps', () => buildMoorProps(c)); // the Moor beyond it: ridge wall, stile, trig pillar, grids and plants (#713)
   const neighbourLand = run('buildNeighbourLand', () => buildNeighbourLand(c)); // her fields across the lane (#569), with their trees, gates, troughs and feeders (#1490)
   const aRoad = run('buildARoadProps', () => buildARoadProps(c)); // the A-road's hedges and the junctions' furniture (#687)
-  run('buildLaneFittings', () => buildLaneFittings(c)); // the lane's cottages, gateways, bin and postbox (#687)
+  const laneFittings = run('buildLaneFittings', () => buildLaneFittings(c)); // the lane's cottages, gateways, bin and postbox (#687)
   const village = run('buildVillage', () => buildVillage({ ...c, laneTexture }));
   run('buildBrookCulvert', () => buildBrookCulvert(c));
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
@@ -158,6 +160,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   run('buildTarmacTracks', () => buildTarmacTracks(c)); // the tarmac of the drive, her track and farmTrack, with the drive's seams, straw and potholes (#1471)
   if (neighbourFarm) gates.push(neighbourFarm.gate); // the yard's own gate opens and shuts like the farm's
   if (neighbourLand) gates.push(neighbourLand.gate); // and so does her north field gate
+  if (laneFittings) gates.push(...laneFittings.gates); // and the lane's gate into her yard field (#1492)
   gates.push(...run('buildYardLeaves', () => buildYardLeaves(c))); // the yard's own three, hung on its posts and tied back open (#1419)
   const silage = bale.silage;
   run('buildTrees', () => buildTrees(c));
@@ -269,10 +272,10 @@ function buildPitLaneGate(c: BuildContext): THREE.Group | null {
  * A five-bar field gate at (gate.x, z) in a hedge along x. `dir` is the way it swings back into its field: 1 towards -z (the south hedge), -1 towards +z.
  * `yaw` turns the whole gate about its middle, for a fence along z (the pit's west side): then +z in the gate's own frame points along `yaw` into the field.
  * `ground` stands each post, the stake and the leaf's closing stile on their own ground rather than the gateway's middle (#1448's, on falling
- * ground), the leaf hung at its post and leaning to meet the ground under its free end; `restsOpen` keeps the girls from shutting it (#1419).
+ * ground), the leaf hung at its post and falling with the ground to its free end, its stiles upright; `restsOpen` keeps the girls from shutting it (#1419).
  */
-function buildFiveBarGate(
-  { scene, heights, fixedBox, gateParams }: Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'>,
+export function buildFiveBarGate(
+  { scene, heights, fixedBox, gateParams, drawDistance }: Pick<PropsContext, 'scene' | 'fixedBox' | 'gateParams'> & { heights: Pick<PropsContext['heights'], 'heightAt'>, drawDistance?: Pick<PropsContext['drawDistance'], 'add'> },
   { id, gate, z: F, dir, gap, yaw = 0, ground = false, restsOpen = false }: {
     id: string, gate: { x: number, width: number, open?: boolean }, z: number, dir: number, gap: GateGap, yaw?: number, ground?: boolean, restsOpen?: boolean,
   },
@@ -290,23 +293,34 @@ function buildFiveBarGate(
   const w = gate.width;
 
   const posts = new THREE.Group();
+  posts.name = 'gatePosts';
   g.add(posts);
   for (const sx of [-1, 1]) {
     const post = gatePost('square', { post: postMat });
     post.position.set((sx * w) / 2, groundAt((sx * w) / 2, 0), 0);
     posts.add(post);
   }
-  // The field leaf (kits/gates.ts), hung on the west post. Open (layout.gate.open), it's swung back into the field and tied to a stake.
-  const leafW = w - 0.3;
-  const leaf = gateLeaf('field', leafW, { wood });
-  leaf.position.set(-w / 2 + 0.15, groundAt(-w / 2, 0), 0);
+  // The field leaf (kits/gates.ts), hung on the west post and latched to the east (#1492), the latch on the side it swings away from. Open (layout.gate.open), it's swung back into the field and tied to a stake.
+  const leafW = fieldLeafLength(w);
+  const iron = paletteMaterial('castIron', { wear: 0.5 });
+  const leaf = gateLeaf('field', leafW, { wood, iron }, { latch: dir });
+  leaf.name = 'gateLeaf';
+  leaf.position.set(-w / 2 + FIELD_GATE.hinge, groundAt(-w / 2, 0), 0);
   const swing = dir * (Math.PI / 2 + 0.08); // swung right open
-  // Leaning about its hinge so the closing stile meets the ground under it, shut against the far post or swung open (no more than 0.8 m either way, a steep gateway).
-  const lean = (lx: number, lz: number): number => Math.atan2(Math.max(-0.8, Math.min(0.8, groundAt(lx, lz) - leaf.position.y)), leafW);
+  // Its bars run up or down to where the closing stile meets the ground under it, shut against the far post or swung open (no more than 0.8 m either way, a
+  // steep gateway): a fall along its length, not a lean about its hinge, which ran its top into the shutting post or off it (#1492).
+  const fall = (lx: number, lz: number): number => Math.max(-0.8, Math.min(0.8, groundAt(lx, lz) - leaf.position.y)) / leafW;
   const openEnd = new THREE.Vector3(leafW, 0, 0).applyAxisAngle(UP, swing).add(leaf.position);
-  const shutLean = lean(w / 2 - 0.15, 0), openLean = lean(openEnd.x, openEnd.z);
-  leaf.rotation.y = gate.open ? swing : 0;
-  leaf.rotation.z = gate.open ? openLean : shutLean;
+  const shutFall = fall(w / 2 - 0.15, 0), openFall = fall(openEnd.x, openEnd.z);
+  leaf.matrixAutoUpdate = false;
+  const hangAt = (a: number): void => {
+    const slope = new THREE.Matrix4().makeShear(shutFall + (openFall - shutFall) * a, 0, 0, 0, 0, 0); // y by x
+    leaf.matrix.makeRotationY(a * swing).multiply(slope).setPosition(leaf.position);
+    leaf.matrixWorldNeedsUpdate = true;
+  };
+  hangAt(gate.open ? 1 : 0);
+  posts.add(addPieces(new Parts(), { iron }, gateHookPieces('field', FIELD_GATE.hinge - FIELD_GATE.post), leaf.position.x, leaf.position.y).build());
+  posts.add(gateCatch(iron, w / 2, leaf.position.y + shutFall * leafW, dir));
   g.add(leaf);
   const hang = coatHook(leaf, leafW * 0.3, 0.22 + 4 * 0.235 + 0.045); // over the top bar near the hinge, swinging with the leaf (#186)
   const tie = new THREE.Group(); // the stake it's tied to, shown when it is swung right open
@@ -319,13 +333,26 @@ function buildFiveBarGate(
     (ground ? posts : tie).add(stake); // a field gate's stake stands while it is shut too, one mesh with its posts (#1448)
     const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 10),
       ground ? paletteMaterial('plastic', { colour: 0xe0782a }) : new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: 0.8 }));
-    twine.position.set(end.x - 0.06, leaf.position.y + Math.sin(openLean) * leafW + Math.cos(openLean) * 0.92, end.z);
+    twine.position.set(end.x - 0.06, leaf.position.y + openFall * leafW + 0.92, end.z);
     twine.rotation.x = Math.PI / 2;
     tie.add(twine);
   }
-  // The field gates' posts and stake, leaf and twine each one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
-  if (ground) for (const part of [posts, leaf, tie]) mergeInto(part);
+  // Each gate's posts, stake and catch, leaf and latch, and twine one mesh a material (#1448): nine gates of 13 meshes put the hill's spots over their draw calls.
+  for (const part of [posts, leaf, tie]) mergeInto(part);
   enableShadows(g);
+  // Its latch, catch and hinges cast no shadow and are cut off with the ground cover: too small to see from there, and a draw call each (#1492).
+  const near = { minX: gate.x, maxX: gate.x, minZ: F, maxZ: F };
+  for (const part of [posts, leaf]) {
+    const irons = new THREE.Group();
+    irons.name = 'ironwork';
+    irons.add(...part.children.filter((o) => o instanceof THREE.Mesh && o.material === iron));
+    for (const o of irons.children) {
+      o.castShadow = false;
+      o.userData.tile = near;
+    }
+    part.add(irons);
+    drawDistance?.add(irons, 'coverDistance');
+  }
   if (ground) tie.traverse((o) => { o.castShadow = false; }); // a 1 cm loop of twine casts no shadow worth a draw call in the shadow pass
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.
@@ -340,8 +367,7 @@ function buildFiveBarGate(
     z: F,
     open: !!gate.open,
     pose: (a: number) => {
-      leaf.rotation.y = a * swing;
-      leaf.rotation.z = shutLean + (openLean - shutLean) * a;
+      hangAt(a);
       tie.visible = a > 0.99;
     },
     solid: fixedBox(gate.x, y + shutGround.mid + 0.8, F, w / 2 + 0.2, 0.9 + shutGround.drop / 2, 0.2, yaw) ?? null,
@@ -350,6 +376,11 @@ function buildFiveBarGate(
     hang,
     restsOpen,
   });
+}
+
+/** The catch on a field gate's shutting post at `x`, at the height its latch comes to (kits/gates.ts, #1492). */
+function gateCatch(iron: THREE.Material, x: number, y: number, side: number): THREE.Group {
+  return addPieces(new Parts(), { iron }, gateCatchPieces('field', { post: FIELD_GATE.post, side }), x, y, 0).build();
 }
 
 /**
@@ -400,6 +431,8 @@ function buildMoorGate({ layout, fields, ...c }: PropsContext): Gate {
   return buildSteelGate({ ...c, layout, id: 'moor', x: m.x, z: m.z, w: m.width, swing: -1, gap: fields.gates.moor, turn: m.yaw });
 }
 
+const PAIR_GAP = 0.02; // m between the two leaves' closing ends, shut (#1492)
+
 /**
  * Two steel leaves hung from timber posts across the road at (x, z), `w` m between the posts; `swing` -1 opens them west, 1 east. `posts` false hangs
  * them on posts already there, their faces `w` apart (the yard's, #1419); `y` sets the height they hang at, `open` starts them open, `steel` is
@@ -409,8 +442,8 @@ function buildMoorGate({ layout, fields, ...c }: PropsContext): Gate {
 function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swing, gap, turn = 0, posts = true, y = heights.heightAt(x, z), open = false,
   steel = new THREE.MeshStandardMaterial({ color: 0xa8adaf, metalness: 0.6, roughness: 0.45 }), tie = null, restsOpen = false, reach = null, wide = Math.PI / 2 - 0.05,
   hangs = [y, y], out = 0 }:
-  Pick<PropsContext, 'scene' | 'heights' | 'fixedBox' | 'gateParams'> & {
-    layout?: unknown, id: string, x: number, z: number, w: number, swing: number, gap: GateGap, turn?: number, posts?: boolean, y?: number, open?: boolean,
+  Pick<PropsContext, 'scene' | 'fixedBox' | 'gateParams'> & {
+    heights: Pick<PropsContext['heights'], 'heightAt'>, layout?: unknown, id: string, x: number, z: number, w: number, swing: number, gap: GateGap, turn?: number, posts?: boolean, y?: number, open?: boolean,
     steel?: THREE.Material, tie?: { stake: THREE.Material, twine: THREE.Material } | null, restsOpen?: boolean, reach?: { x: number, z: number } | null,
     wide?: number, hangs?: readonly number[], out?: number,
   }): Gate {
@@ -428,7 +461,7 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
     }
   }
   // The steel leaves (kits/gates.ts), each hung from its post and running towards the middle.
-  const leafW = w / 2 - 0.05;
+  const leafW = w / 2 - PAIR_GAP / 2; // the two meet in the middle (#1492)
   const leaves: Array<{ leaf: THREE.Object3D, side: number }> = [];
   for (const side of [-1, 1]) {
     const leaf = gateLeaf('steel', leafW, { steel }, { dir: -side });
@@ -479,9 +512,11 @@ function buildSteelGate({ scene, heights, fixedBox, gateParams, id, x, z, w, swi
   if (!first) throw new TypeError('A steel gate with no leaves'); // never: it hangs two
   const hang = coatHook(first.leaf, leafW * 0.35, 1.18 + 0.03);
   // The chain round the two closing stiles.
-  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 12), new THREE.MeshStandardMaterial({ color: 0x55504a, metalness: 0.5, roughness: 0.6 }));
-  chain.position.set(0, Math.min(...hangs) - y + 0.95, 0); // on both closing stiles where the two leaves hang at their posts' own heights (the yard's, #1419)
-  chain.rotation.y = Math.PI / 2;
+  const links = new Parts();
+  chainAlong(links, paletteMaterial('castIron', { wear: 0.5 }), (t) => slackRound(t, 0, 0, swing * out, PAIR_GAP + 0.13, 0.07), 0.42);
+  const chain = links.build();
+  chain.name = 'chain';
+  chain.position.y = Math.min(...hangs) - y + 1.06; // between the top two rails, on both stiles where the two leaves hang at their posts' own heights (the yard's, #1419)
   g.add(chain);
   enableShadows(g);
   scene.add(g);
@@ -532,8 +567,8 @@ export function buildYardLeaves({ layout, fields, heights, ...c }: PropsContext)
   });
 }
 
-/** The pit's two gates on the new farm, for the tests that walk at them (the game builds them in `buildProps`). */
-export { buildQuarryGate as pitFarmGate, buildPitLaneGate as pitLaneGate };
+/** The pit's two gates on the new farm, and the field gate by the grid, for the tests that walk at them or measure them (the game builds them in `buildProps`). */
+export { buildBypassGate as bypassGate, buildQuarryGate as pitFarmGate, buildPitLaneGate as pitLaneGate };
 
 export const LANE_TARMAC_LIFT = 0.07; // m the lane's tarmac is laid above the ground, so things standing on it are lifted by this
 

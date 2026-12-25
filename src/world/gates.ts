@@ -1,5 +1,5 @@
 // The farm's gates (the south gate onto the green lane, the field gate beside the drive's cattle grid, the moor gate, the Old Pit's farm gate
-// and the neighbour's) as things that open and shut. Pure: how far open each is, how fast it swings and whether something is in the way of shutting it. The meshes and colliders are in props.ts; the hedge gap
+// and the neighbour's, at her yard and on the lane) as things that open and shut. Pure: how far open each is, how fast it swings and whether something is in the way of shutting it. The meshes and colliders are in props.ts; the hedge gap
 // each one fills (world/fields.js) is told when it is shut, so the girls' routes and the runaway tractor read it.
 
 export const DEFAULT_GATE_PARAMS = {
@@ -15,6 +15,11 @@ export const GATE_PARAM_RANGES = {
   clearRadius: [1, 6, 0.5],
   youRadius: [0.25, 3, 0.25],
 };
+
+/** m: how far a shut leaf's end stops short of its shutting post's face, its bolt across the gap into the post's catch (kits/gates.ts, #1492): enough to swing by it. */
+export const LATCH_GAP = 0.015;
+/** m a latched leaf's hinge line stands off its hinge post's face, so its stile and straps turn clear of the post (#1492). */
+export const HINGE_OFF = 0.055;
 
 export type GateParams = typeof DEFAULT_GATE_PARAMS;
 

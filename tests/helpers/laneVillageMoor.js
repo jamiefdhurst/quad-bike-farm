@@ -40,7 +40,7 @@ export function builtColliders(name, random = streamFor(name)) {
   const hedge = hedgeModel();
   BUILDERS[name]({
     scene: new THREE.Scene(), layout: LAYOUT, heights, fields, track: new Track(LAYOUT.trackPoints),
-    fixedBox: (x, _y, z, hx, _hy, hz, turn = 0) => out.push({ shape: 'box', x, z, hx, hz, turn, corners: boxCorners(x, z, hx, hz, turn) }),
+    fixedBox: (x, _y, z, hx, _hy, hz, turn = 0) => void out.push({ shape: 'box', x, z, hx, hz, turn, corners: boxCorners(x, z, hx, hz, turn) }),
     random, streamFor, later: [], anchors: [], gateParams: {},
     physics: { createCollider: (d) => out.push({ shape: 'trunk', x: d.x, z: d.z, r: d.r, corners: circleCorners(d.x, d.z, d.r) }) }, RAPIER,
     drawDistance: { add: (o) => o },

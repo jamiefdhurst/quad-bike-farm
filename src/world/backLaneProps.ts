@@ -13,7 +13,9 @@ import { leafReach } from './hedgeSolid.ts';
 import { layLaneHedge } from './hedgeLay.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
-import { gateLeaf, gatePost } from './kits/gates.ts';
+import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePost } from './kits/gates.ts';
+import { Parts } from './parts.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { timberTexture } from './kits/timber.ts';
 import { instanceModel, modelBounds, modelScene } from './assets.ts';
 import { roadStrip, washTexture } from './roadMesh.ts';
@@ -63,11 +65,23 @@ function buildGate(road: Road, g: { s: number, side: number }, c: BuildContext, 
     group.add(m);
   }
   // Hung from the hinge post and swung open back along the hedge, as a gate left open for the tractor.
-  const hinge = along(-GATE_HALF + 0.25);
+  const hinge = along(-GATE_HALF + 0.1 + LANE_POSTS.gate + HINGE_OFF);
   const pivot = new THREE.Group();
   pivot.position.set(hinge.x - mid.tz * g.side * 0.0, heights.heightAt(hinge.x, hinge.z) + 0.02, hinge.z);
   pivot.rotation.y = yaw;
-  const leaf = gateLeaf('five-bar', 2 * GATE_HALF - 0.5, { wood, iron });
+  // Its leaf the length that shuts to the far post, with the latch and catch it would shut on (#1492), the latch on the side it swings away from.
+  const [hung, shut] = laneGatePosts(road, g).posts;
+  if (!hung || !shut) throw new TypeError('a lane gate with no posts');
+  const reach = Math.hypot(shut.x - hinge.x, shut.z - hinge.z) - LANE_POSTS.gate - LATCH_GAP;
+  const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', reach, { latch: -g.side })).build();
+  leaf.name = 'gateLeaf';
+  // The post's irons, about the shutting post: its catch, and the hooks on the other the leaf hangs from.
+  const irons = addPieces(new Parts(), { iron }, gateCatchPieces('five-bar', { post: LANE_POSTS.gate, side: -g.side }));
+  const caught = addPieces(irons, { iron }, gateHookPieces('five-bar', HINGE_OFF), 0, 0, -Math.hypot(shut.x - hinge.x, shut.z - hinge.z)).build();
+  caught.name = 'gateCatch';
+  caught.position.set(shut.x, pivot.position.y, shut.z);
+  caught.rotation.y = yaw;
+  group.add(caught);
   const swing = new THREE.Group();
   swing.add(leaf);
   swing.rotation.y = g.side * 1.35;

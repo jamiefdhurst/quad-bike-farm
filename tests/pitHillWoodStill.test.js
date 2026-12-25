@@ -42,7 +42,9 @@ const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '6cf76736' },
-  buildHill: { colliders: 552, colliderHash: '23e52ebd', drawnHash: '785b82ce' },
+  // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
+  // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
+  buildHill: { colliders: 549, colliderHash: 'b359f7ac', drawnHash: 'e114eb86' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };

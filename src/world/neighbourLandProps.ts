@@ -10,10 +10,12 @@ import { blockWidth, leafReach } from './hedgeSolid.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
 import { buildHerd } from './cattleModel.ts';
-import { gateLeaf, gatePost } from './kits/gates.ts';
+import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { Parts } from './parts.ts';
+import { paletteMaterial } from './kits/palette.ts';
 import { timberTexture } from './kits/timber.ts';
 import { enableShadows, instanceModel, modelBounds } from './assets.ts';
-import { Gate } from './gates.ts';
+import { Gate, HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { buildLandDressing } from './landDressing.ts';
 import { standHedgeTrees } from './hedgeTrees.ts';
 import { landTreeSpots } from './treeSpots.ts';
@@ -39,52 +41,64 @@ function groundRange(s: Pick<LandStretch, 'from' | 'to' | 'axis' | 'at'>, ground
   return [lo, hi];
 }
 
+const LANE_GATE = { post: 0.12, hinge: HINGE_OFF, lift: 0.02 }; // m: its posts' half width, its hinge line off the post's face (its straps turn clear of it) and its leaf off the ground
+
 /**
- * Her north field gate in the lane's hedge (`land.gate`): a timber post each side and one five-bar leaf hung from the south post that swings in to the
- * field, shut and chained at the start. Opens like the others (E). Returns the `Gate`.
+ * One of her field gates on the lane (#1492): the north one (`land.gate`) and the lane's into her yard field (laneFittingsProps.ts). A timber post each
+ * side and one five-bar leaf hung on two hooks from the north post, shut at the start on the spring latch into its catch on the south one, that swings
+ * in to the field (east). Opens like the others (E). Its posts and its leaf are a mesh a material. Returns the `Gate`.
  */
-function buildNorthFieldGate(
-  { land, group, heights, fixedBox, gateParams, random }: {
-    land: { gate?: { x: number, z: number, width: number } | null }, group: THREE.Group, heights: BuildContext['heights'], fixedBox: FixedBox,
+export function buildLaneFieldGate(
+  { id, at: g, group, heights, fixedBox, gateParams, random }: {
+    id: string, at: { x: number, z: number, width: number }, group: THREE.Group, heights: Pick<BuildContext['heights'], 'heightAt'>, fixedBox: FixedBox,
     gateParams?: GateParams, random: () => number,
   },
 ): Gate {
-  const g = land.gate;
-  if (!g) throw new TypeError('Her land has no north field gate');
   const y = heights.heightAt(g.x, g.z);
   const wood = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.95 });
   const post = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare'), roughness: 0.9 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x24282a, metalness: 0.6, roughness: 0.5 });
+  const iron = paletteMaterial('castIron', { wear: 0.5 });
   const half = g.width / 2;
-  const hinge = g.z - half + 0.15;
-  const latch = g.z + half - 0.15;
-  for (const z of [g.z - half, g.z + half]) {
-    const p = gatePost('capped', { post, cap: iron });
-    p.position.set(g.x, y, z);
-    group.add(p);
-    fixedBox(g.x, y + 0.7, z, 0.12, 0.95, 0.12);
+  const { post: P, hinge: off, lift } = LANE_GATE;
+  const hinge = -half + P + off;
+  const stand = new THREE.Group();
+  stand.name = `gate:${id}`;
+  stand.position.set(g.x, y, g.z);
+  const posts = new Parts();
+  for (const z of [-half, half]) {
+    addPieces(posts, { post, cap: iron }, gatePostPieces('capped'), 0, 0, z);
+    fixedBox(g.x, y + 0.7, g.z + z, 0.12, 0.95, 0.12);
   }
-  const pivot = new THREE.Group();
-  pivot.position.set(g.x, y + 0.02, hinge);
-  pivot.add(gateLeaf('five-bar', latch - hinge - 0.04, { wood, iron }));
-  group.add(pivot);
-  const chain = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 12), iron); // round the closing stile and the latch post
-  chain.position.set(g.x, y + 0.98, latch - 0.1);
-  chain.rotation.y = Math.PI / 2;
-  group.add(chain);
+  addPieces(posts, { iron }, gateHookPieces('five-bar', off), 0, lift, hinge);
+  addPieces(posts, { iron }, gateCatchPieces('five-bar', { post: P, side: -1 }), 0, lift, half);
+  const postGroup = posts.build();
+  postGroup.name = 'gatePosts';
+  const leaf = addPieces(new Parts(), { wood, iron }, gateLeafPieces('five-bar', half - P - LATCH_GAP - hinge, { latch: -1 })).build(); // its latch on the lane's side
+  leaf.name = 'gateLeaf';
+  leaf.position.set(0, lift, hinge);
+  stand.add(postGroup, leaf);
+  group.add(stand);
   return new Gate({
-    id: 'northField',
+    id,
     params: gateParams,
     x: g.x,
     z: g.z,
     open: false,
     pose: (a: number) => {
-      pivot.rotation.y = a * (Math.PI / 2 - 0.08); // in to her field (east)
-      chain.visible = a < 0.05;
+      leaf.rotation.y = a * (Math.PI / 2 - 0.08); // in to her field (east)
     },
     solid: fixedBox(g.x, y + 0.9, g.z, 0.1, 0.9, half - 0.1) ?? null,
   });
 }
+
+/** The gate swung open, for the look bench. */
+export const LANE_GATE_POSES = [{
+  name: 'open',
+  pose(model: THREE.Object3D): void {
+    const leaf = model.getObjectByName('gateLeaf');
+    if (leaf) leaf.rotation.y = Math.PI / 2 - 0.08;
+  },
+}];
 
 /** Builds her land: the far hedge strips and their colliders, the north field gate, the herd, the trees in her hedges, and her fields' gates, troughs and feeders. `c` is the props context (props.ts). Null on a farm without her land. */
 export function buildNeighbourLand(
@@ -136,7 +150,8 @@ export function buildNeighbourLand(
   scene.add(near, far); // straight into the scene as the farm's own are: a set piece is hidden beyond `setPieceDistance`, which would take her far strips with it
   const hedgeSwap = new HedgeSwap(near, far);
 
-  const gate = buildNorthFieldGate({ ...c, land, group, fixedBox, gateParams: c.gateParams });
+  if (!land.gate) throw new TypeError('Her land has no north field gate');
+  const gate = buildLaneFieldGate({ ...c, id: 'northField', at: land.gate, group, gateParams: c.gateParams });
   group.add(buildHerd(land.cows, groundAt, 'neighbourHerd'));
   enableShadows(group); // the gate and the herd only: the hedges are in the scene, not here, and cast none
   scene.add(group);

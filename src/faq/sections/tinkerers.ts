@@ -118,8 +118,8 @@ export const TINKERERS = {
           extractor fan in its end, a steel door and two cow gates you can see in through (the pit sunk down the middle between the cows' standings and their rails, the milking clusters hung along it, dim
           inside), its roller shutter half up, and two floodlights on its walls that light her yard after dark, with the collecting yard in front of it where the herd waits, railed in galvanised steel with a backing gate, a hosepipe and a
           channel for the muck. Beside the parlour's end is the little room for the bulk milk tank, its door open so you can see the stainless tank (you can walk in), with the
-          pipe stub outside where the milk tanker connects, and the round slurry store stands by the house, its concrete panels all weathered differently, with a hooped ladder up it, a yellow danger sign on its wall and a pipe with a valve for loading it (don't climb it). Her fields lie behind it and up the lane, hedged, with her black and white dairy cows out in the two north ones; her north field gate is in the lane's hedge about 160 m north of
-          her track, and opens with <kbd>E</kbd>. <code>tp me neighbour</code> stands you just inside her gateway and <code>scene neighbour</code> sets that up in daylight.`,
+          pipe stub outside where the milk tanker connects, and the round slurry store stands by the house, its concrete panels all weathered differently, with a hooped ladder up it, a yellow danger sign on its wall and a pipe with a valve for loading it (don't climb it). Her fields lie behind it and up the lane, hedged, with her black and white dairy cows out in the two north ones; her two field gates in the lane's hedge, about 90 and 160 m north of
+          her track, open with <kbd>E</kbd> (<code>lane.herGates true</code> opens both). <code>tp me neighbour</code> stands you just inside her gateway and <code>scene neighbour</code> sets that up in daylight.`,
     },
     {
       q: "What is in the neighbour's yard, besides the dairy?",

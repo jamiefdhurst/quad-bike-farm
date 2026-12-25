@@ -1168,7 +1168,7 @@
   },
   "src/world/laneFittingsProps.ts": {
     "farm/material-from-kit": {
-      "count": 4
+      "count": 1
     }
   },
   "src/world/lineUpBays.ts": {
@@ -1227,7 +1227,7 @@
   },
   "src/world/neighbourLandProps.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 2
     }
   },
   "src/world/neighbourYardProps.ts": {
@@ -1242,7 +1242,7 @@
   },
   "src/world/props.ts": {
     "farm/material-from-kit": {
-      "count": 16
+      "count": 15
     },
     "import-x/no-restricted-paths": {
       "count": 1

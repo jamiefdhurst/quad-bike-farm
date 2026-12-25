@@ -228,13 +228,18 @@ export const RIDING = {
       tip: 'Back Lane\'s ditch is piped under its field gates: drive straight off the tarmac and through.',
     },
     {
+      q: 'Can I get into the neighbour\'s fields from the lane?',
+      a: `Yes, by either of the two timber field gates in her hedge along the lane. Both start shut on their latches: get off, look at one and press <kbd>E</kbd> and it swings in to her field, and <kbd>E</kbd> again shuts it. The north one is her cows' field; the other, nearer her track, is her yard field, with the water trough just inside it. The gates in her far hedges stay as she left them, chained shut or tied open with twine.`,
+      tip: 'Both of the neighbour\'s field gates on the lane open: look at one on foot and press E.',
+    },
+    {
       q: 'What is the A-road, and why does the screen go black when I pull out onto it?',
       a: `The farm's public lane bends round in the north and runs out to the A-road, the big road down the valley, a wide two-lane road with a white dashed centre line and cat's eyes. The village street meets it too. Nothing is walled off: each road simply carries on into the distance. But there is nothing for you in town today, so cross a junction's give-way line onto the A-road, or the lane's southern line before it leaves the farm's land, and the picture fades to black and puts you, on foot or on whatever you are riding, about 25 m back up the road you came along, facing home, stopped. A girl with you says why. On your own you get a note: "Nothing needs doing in town today."`,
       tip: 'Pull out onto the A-road and you are turned round, facing home. A girl with you says why.',
     },
     {
       q: 'Who uses the lane, and what is by it?',
-      a: `The lane is a proper two-lane road, wider than Back Lane, with a dashed centre line, and other people use it: vans, cars and the odd tractor go by, and the post van and the neighbour turn in from the A-road to call at the farm. Along it there are the pair of cottages on its east side, a field gateway in the neighbour's hedge, a yellow grit bin on the bend and, at the end of our drive, a postbox (a red lamp box bolted to a timber post, its collection times on a white plate) and a bin stand (a deck of weathered boards on sleepers with a green wheelie bin, a black one with a blue lid and a blue recycling box under a net). At each junction with the A-road there is a give-way sign, a fingerpost (Kelby 4 miles up the A-road, Ashwell 3 miles down it, and Haddon 6 miles on down the lane), a grit bin or a heap of grit, and the national speed limit sign across the way. The A-road has its own traffic: cars, vans and lorries going by at 50 to 60 mph. They are only for show and never come onto the farm.`,
+      a: `The lane is a proper two-lane road, wider than Back Lane, with a dashed centre line, and other people use it: vans, cars and the odd tractor go by, and the post van and the neighbour turn in from the A-road to call at the farm. Along it there are the pair of cottages on its east side, the neighbour's two field gates in its hedge (both open), a yellow grit bin on the bend and, at the end of our drive, a postbox (a red lamp box bolted to a timber post, its collection times on a white plate) and a bin stand (a deck of weathered boards on sleepers with a green wheelie bin, a black one with a blue lid and a blue recycling box under a net). At each junction with the A-road there is a give-way sign, a fingerpost (Kelby 4 miles up the A-road, Ashwell 3 miles down it, and Haddon 6 miles on down the lane), a grit bin or a heap of grit, and the national speed limit sign across the way. The A-road has its own traffic: cars, vans and lorries going by at 50 to 60 mph. They are only for show and never come onto the farm.`,
       tip: 'The A-road is for show: its cars and lorries go by at 50 to 60 mph and never come onto the farm.',
     },
     {

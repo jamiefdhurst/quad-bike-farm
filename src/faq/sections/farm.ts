@@ -459,8 +459,8 @@ export const FARM = {
     },
     {
       q: 'What is in the neighbour\'s fields?',
-      a: `Her dairy cows, in the two fields at the north end, and what they need: a galvanised water trough and a steel ring feeder of hay by a gateway in each field, with the ground round them and in the gateways trodden to mud. Oaks and ashes stand along her hedges. The gates between her fields are only for show: four are chained shut and two are tied back with orange twine. The one you can open is on the lane, north of her track (look at it and press <kbd>E</kbd>), and lets you into the first of the cows' fields.`,
-      tip: 'The gate in the neighbour\'s hedge north of her track opens with E, and lets you in among her cows.',
+      a: `Her dairy cows, in the two fields at the north end, and what they need: a galvanised water trough and a steel ring feeder of hay by a gateway in each field, with the ground round them and in the gateways trodden to mud. Oaks and ashes stand along her hedges. The gates between her fields are only for show: four are chained shut and two are tied back with orange twine. The two you can open are on the lane, north of her track (look at one and press <kbd>E</kbd>): the nearer lets you into her yard field, the further into the first of the cows' fields.`,
+      tip: 'The two gates in the neighbour\'s hedge north of her track open with E, the further one in among her cows.',
     },
     {
       q: 'Can I open the neighbour\'s gate, and can I drive her vehicles?',

@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { headlessContext, solidBoxes } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { buildFieldGates } from '../src/world/props.ts';
+import { DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
 
-// The new farm's water gates and the gateway from Hay Meadow (#998), built as the game builds the riverside: textured from the kit and the palette,
-// no two faces fighting, no solid block, and the gateway's open leaf solid, so you can't ride through it, with the way through it left clear.
+// The new farm's water gates (#998), built as the game builds the riverside: textured from the kit and the palette, no two faces fighting and no solid
+// block. And the gateway from Hay Meadow, which has one gate, that works, and its way through left clear (#1492).
 
 let c;
 let boxes;
@@ -99,96 +101,59 @@ describe('the water gates where the river crosses a boundary', () => {
   });
 });
 
+// The gateway had a gate of its own, hung open for good (#998), until #1448 hung a working field gate in the same gap: the old one was taken out (#1492).
 describe('the gateway from Hay Meadow', () => {
-  const leaf = () => named('riverGatewayLeaf')[0];
+  let gate;
+  let hung;
+  const solids = [];
 
-  it('stands two posts and an open five-bar leaf in the palette\'s timber and cast iron', () => {
-    const [gateway] = named('riverGateway');
-    expect(gateway).toBeTruthy();
-    expect(named('riverGatewayPosts')).toHaveLength(1);
-    expect(leaf()).toBeTruthy();
-    for (const m of meshesOf(gateway)) expect(['timber', 'castIron']).toContain(m.material.userData.palette);
+  beforeAll(() => {
+    hung = new THREE.Scene();
+    const fixedBox = (x, y, z, hx, hy, hz, rotY = 0) => {
+      const s = { box: { x, y, z, hx, hy, hz, rotY }, on: true, setEnabled(v) { this.on = v; } };
+      solids.push(s);
+      return s;
+    };
+    gate = buildFieldGates({ ...c, scene: hung, fixedBox, gateParams: { ...DEFAULT_GATE_PARAMS } }).find((g) => g.id.startsWith('field-hay-brook'));
+  });
+  const mid = () => {
+    const way = c.fields.gateways.find((w) => w.a === 'hay' && w.b === 'brook');
+    return { way, x: (way.pa.x + way.pb.x) / 2, z: (way.pa.z + way.pb.z) / 2 };
+  };
+
+  it('has one gate, the working field gate: nothing of the riverside\'s stands in it, drawn or solid', () => {
+    const { x, z } = mid();
+    expect(Math.hypot(gate.x - x, gate.z - z)).toBeLessThan(0.1);
+    hung.updateMatrixWorld(true);
+    expect(hung.children.filter((o) => o.name.startsWith('gate:') && Math.hypot(o.position.x - x, o.position.z - z) < 4).map((o) => o.name)).toEqual([`gate:${gate.id}`]);
+    expect(named('riverGateway')).toEqual([]);
+    expect(boxes.filter((b) => Math.hypot(b.x - x, b.z - z) < 4)).toEqual([]);
   });
 
-  it('has no two faces on one plane fighting and no solid box of 1.5 m or more, its leaf looked at square on', () => {
-    const [gateway] = named('riverGateway');
-    expect(coplanarOverlaps(named('riverGatewayPosts')[0], { textured: true })).toEqual([]);
-    // The leaf is hung turned, and the check looks only at faces square to the axes: turn a copy back about its hinge.
-    const { x, y, z, yaw } = leaf().userData.hinge;
-    const square = leaf().clone(true);
-    square.position.set(0, 0, 0);
-    square.updateMatrixWorld(true);
-    const back = new THREE.Matrix4().makeRotationY(-yaw).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z));
-    for (const m of meshesOf(square)) m.geometry = m.geometry.clone().applyMatrix4(back);
-    expect(coplanarOverlaps(square, { textured: true })).toEqual([]);
-    expect(solidBoxes(gateway).filter((b) => b.sides.every((s) => s >= 1.5))).toEqual([]);
-  });
-
-  it('runs the timber\'s grain along the leaf\'s rails: the texture\'s v runs the length of the top rail\'s broad faces', () => {
-    // The bare timber's grain and plank joints run up the texture (along v): on a rail laid along its length they would cross it every quarter metre.
-    const wood = meshesOf(leaf()).find((m) => m.material.userData.palette === 'timber');
-    const geo = wood.geometry;
-    const pos = geo.getAttribute('position');
-    const normal = geo.getAttribute('normal');
-    const uv = geo.getAttribute('uv');
-    const { y, yaw } = leaf().userData.hinge;
-    const across = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)); // the leaf's own x, which its broad faces face
-    // The top rail's broad faces, 1.14 to 1.26 m up: along the rail the v changes.
-    let lo = Infinity;
-    let hi = -Infinity;
-    for (let i = 0; i < pos.count; i++) {
-      const h = pos.getY(i) - y;
-      if (h < 1.14 || h > 1.26 || Math.abs(new THREE.Vector3().fromBufferAttribute(normal, i).dot(across)) < 0.9) continue;
-      lo = Math.min(lo, uv.getY(i));
-      hi = Math.max(hi, uv.getY(i));
-    }
-    expect(hi - lo, 'v runs the length of the rail').toBeGreaterThan(3);
-  });
-
-  it('has a collider across the leaf\'s line, hinge to latch, so you can\'t ride through it', () => {
-    const l = leaf();
-    const { x, y, z, yaw, len } = l.userData.hinge;
-    // Every corner of the leaf's timber is inside a collider (2 cm to spare), and so is its line, at a quad's height, end to end.
-    l.updateMatrixWorld(true);
-    const p = new THREE.Vector3();
-    for (const m of meshesOf(l)) {
-      const pos = m.geometry.getAttribute('position');
-      for (let i = 0; i < pos.count; i += 3) {
-        p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
-        expect(boxes.some((b) => inside(b, p.x, p.y, p.z, 0.02)), `leaf corner at ${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)}`).toBe(true);
+  it('opens and shuts, solid across the gap shut and with nothing solid in the way open', () => {
+    const { way, x, z } = mid();
+    const l = Math.hypot(way.pb.x - way.pa.x, way.pb.z - way.pa.z);
+    const ax = (way.pb.x - way.pa.x) / l, az = (way.pb.z - way.pa.z) / l; // the way through
+    const stops = () => {
+      const all = [...boxes, ...solids.filter((s) => s.on).map((s) => s.box)];
+      const out = [];
+      for (let d = -4; d <= 4; d += 0.1) {
+        for (const off of [-1, 0, 1]) {
+          const px = x + ax * d - az * off, pz = z + az * d + ax * off, y = c.heights.heightAt(px, pz) + 0.6;
+          if (all.some((b) => inside(b, px, y, pz))) out.push(off);
+        }
       }
-    }
-    for (let d = 0.2; d < len; d += 0.25) {
-      const lx = x + Math.sin(yaw) * d;
-      const lz = z + Math.cos(yaw) * d;
-      for (const h of [0.4, 0.9]) expect(boxes.some((b) => inside(b, lx, y + h, lz)), `${d.toFixed(2)} m along at ${h} m`).toBe(true);
-    }
-  });
-
-  it('hangs the leaf off the post\'s face, its stile and straps clear of the post, on iron hooks that reach out to them', () => {
-    const l = leaf();
-    l.updateMatrixWorld(true);
-    const posts = boxes.filter((b) => b.hx === 0.14 && b.hy === 1.05);
-    expect(posts).toHaveLength(2);
-    const p = new THREE.Vector3();
-    for (const m of meshesOf(l)) {
-      const pos = m.geometry.getAttribute('position');
-      for (let i = 0; i < pos.count; i++) {
-        p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
-        expect(posts.some((b) => inside(b, p.x, p.y, p.z, -0.002)), `leaf at ${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)} inside a post`).toBe(false);
-      }
-    }
-    // Iron at the hinge's height that touches the hanging post's face: the hooks' arms.
-    const { x, y, z } = l.userData.hinge;
-    const hanging = posts.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) < Math.hypot(b.x - x, b.z - z) ? a : b));
-    const iron = meshesOf(named('riverGatewayPosts')[0]).find((m) => m.material.userData.palette === 'castIron');
-    const ipos = iron.geometry.getAttribute('position');
-    let touching = 0;
-    for (let i = 0; i < ipos.count; i++) {
-      p.fromBufferAttribute(ipos, i);
-      if (Math.abs(p.y - (y + 0.25)) < 0.05 && inside(hanging, p.x, p.y, p.z, 0.005)) touching++;
-    }
-    expect(touching, 'the lower hook\'s arm meets the post').toBeGreaterThan(0);
+      return new Set(out);
+    };
+    const settle = () => { for (let i = 0; i < 60; i++) gate.update(0.05); };
+    expect(gate.isOpen).toBe(true); // tied open at the start
+    expect(stops()).toEqual(new Set());
+    gate.set(false);
+    settle();
+    expect(stops()).toEqual(new Set([-1, 0, 1]));
+    gate.set(true);
+    settle();
+    expect(stops()).toEqual(new Set());
   });
 
   it('leaves the way through open: nothing solid across the gap\'s middle for 4 m either side of the line', () => {
