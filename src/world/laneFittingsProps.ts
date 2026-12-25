@@ -28,7 +28,7 @@ const SINK = 0.04; // m a post stands into the ground
  * centre `dx` east and `dz` south of the stand's, `rx` by `rz` m. It keeps to the wedge of grass between the stand's front and the bellmouth's
  * tarmac, which narrows to the north, so it sits towards the stand's south end, in front of the green and the black bin.
  */
-export const BIN_STAND_PATCH = { dx: 0.82, dz: 0.3, rx: 0.4, rz: 0.75 };
+export const BIN_STAND_PATCH = { dx: 0.7, dz: 0.3, rx: 0.45, rz: 0.85 }; // from under the deck's front edge
 
 /** Builds the lane's fittings. `c` is the props context (props.ts). Null on a farm without them. */
 export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | null {
@@ -103,7 +103,7 @@ export function buildLaneFittings(c: BuildContext): { group: THREE.Group } | nul
   fixedBox(F.binStand.x, heights.heightAt(F.binStand.x, F.binStand.z) + 0.5, F.binStand.z, 0.4, 0.5, 0.9);
   const patch = { x: F.binStand.x + BIN_STAND_PATCH.dx, z: F.binStand.z + BIN_STAND_PATCH.dz };
   const worn = groundDisc(heights, { ...patch, y: heights.heightAt(patch.x, patch.z) }, BIN_STAND_PATCH.rx, BIN_STAND_PATCH.rz,
-    wornEarthTexture(streamFor('bin stand worn patch')), { segs: 20 });
+    wornEarthTexture(streamFor('bin stand worn patch'), { bare: true }), { segs: 20 });
   worn.name = 'binStandWorn';
   group.add(worn);
   scene.add(group);
