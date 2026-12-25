@@ -50,7 +50,8 @@ function rubble(random: () => number, { damp = true, long = false }: StoneOption
         const r0 = x + sw - inset - random() * 3, t1 = y + inset + random() * 3;
         const r1 = x + sw - inset - random() * 3, b0 = y + ch - inset - random() * 3;
         const l1 = x + inset + random() * 3, b1 = y + ch - inset - random() * 3;
-        for (const dx of long && x < 0 ? [0, w] : [0]) { // the stone across the join is drawn at both ends
+        const ends = long && x < 0 ? [0, w] : [0]; // the stone across the join is drawn at both ends
+        for (const dx of ends) {
           ctx.beginPath();
           ctx.moveTo(l0 + dx, t0);
           ctx.lineTo(r0 + dx, t1);
@@ -58,8 +59,8 @@ function rubble(random: () => number, { damp = true, long = false }: StoneOption
           ctx.lineTo(l1 + dx, b1);
           ctx.closePath();
           ctx.fill();
-          if (long) weather(ctx, random, [l0 + dx, t0, r0 + dx, t1, r1 + dx, b0, l1 + dx, b1]);
         }
+        if (long) weather(ctx, random, [l0, t0, r0, t1, r1, b0, l1, b1], ends);
         x += sw;
       }
       y += ch;
@@ -117,21 +118,25 @@ function dressed(random: () => number): Texture {
   });
 }
 
-/** A laid stone's own face, for the long tile: its grain, its top edge catching the light and its foot in shade, inside its corners `q` (x and y, clockwise from the top left). */
-function weather(ctx: CanvasRenderingContext2D, random: () => number, q: readonly number[]): void {
+/** A laid stone's own face, for the long tile: its grain, its top edge catching the light and its foot in shade, inside its corners `q` (x and y, clockwise from the top left), the same at each of its `ends`. */
+function weather(ctx: CanvasRenderingContext2D, random: () => number, q: readonly number[], ends: readonly number[]): void {
   const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0, dx = 0, dy = 0] = q;
   for (let i = (bx - ax) * (dy - ay) / 34; i > 0; i--) {
     const l = random() < 0.5 ? 60 + random() * 30 : 170 + random() * 40;
     ctx.fillStyle = rgba(l + 6, l, l - 10, 0.1 + random() * 0.2);
-    ctx.fillRect(ax + 2 + random() * (Math.min(bx, cx) - ax - 6), Math.max(ay, by) + random() * (Math.min(cy, dy) - Math.max(ay, by) - 2), 1 + random() * 4, 1 + random() * 1.6);
+    const x = ax + 2 + random() * (Math.min(bx, cx) - ax - 6), y = Math.max(ay, by) + random() * (Math.min(cy, dy) - Math.max(ay, by) - 2);
+    const wide = 1 + random() * 4, high = 1 + random() * 1.6;
+    for (const end of ends) ctx.fillRect(x + end, y, wide, high);
   }
   const edge = (x0: number, y0: number, x1: number, y1: number, style: string, width: number): void => {
     ctx.strokeStyle = style;
     ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
+    for (const end of ends) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + end, y0);
+      ctx.lineTo(x1 + end, y1);
+      ctx.stroke();
+    }
   };
   edge(ax, ay + 0.8, bx, by + 0.8, 'rgba(226,220,200,0.4)', 1.4);
   edge(dx, dy, cx, cy, 'rgba(34,30,24,0.6)', 2);
