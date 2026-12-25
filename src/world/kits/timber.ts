@@ -430,8 +430,8 @@ export function paintedDoorMaterial(): THREE.MeshStandardMaterial {
     ctx.fillRect(0, h * 0.72, w, h * 0.28);
     for (let k = 0; k < 620; k++) { // the splashes, thick at the foot and thinning up it
       const up = random() ** 2.6;
-      const r = 0.8 + random() * (4.5 - up * 3);
-      ctx.fillStyle = `rgba(${78 + random() * 30},${62 + random() * 22},${42 + random() * 14},${0.35 + random() * 0.45})`;
+      const r = 0.6 + random() * (3.2 - up * 2);
+      ctx.fillStyle = `rgba(${78 + random() * 24},${68 + random() * 20},${52 + random() * 14},${0.35 + random() * 0.45})`;
       ctx.beginPath();
       ctx.ellipse(random() * w, h - up * h * 0.42, r, r * (0.8 + random() * 1.4), 0, 0, Math.PI * 2);
       ctx.fill();

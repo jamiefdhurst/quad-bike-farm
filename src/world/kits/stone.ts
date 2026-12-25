@@ -58,22 +58,22 @@ function rubble(random: () => number, { damp = true, long = false }: StoneOption
           ctx.lineTo(l1 + dx, b1);
           ctx.closePath();
           ctx.fill();
+          if (long) weather(ctx, random, [l0 + dx, t0, r0 + dx, t1, r1 + dx, b0, l1 + dx, b1]);
         }
         x += sw;
       }
       y += ch;
     }
+    if (long) return crusts(ctx, w, h, random);
     // Lichen and grime.
-    for (let i = 0; i < (long ? 320 : 160); i++) {
+    for (let i = 0; i < 160; i++) {
       const x = random() * w;
       const yy = random() * h;
       const r = 3 + random() * 14;
       ctx.fillStyle = random() < 0.4 ? `rgba(160,170,110,${0.2 + random() * 0.25})` : `rgba(40,40,30,${0.08 + random() * 0.12})`;
-      for (const [dx, dy] of long ? [[0, 0], [-w, 0], [w, 0], [0, -h], [0, h]] as const : [[0, 0]] as const) { // one across a join is on both sides of it
-        ctx.beginPath();
-        ctx.arc(x + dx, yy + dy, r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.beginPath();
+      ctx.arc(x, yy, r, 0, Math.PI * 2);
+      ctx.fill();
     }
     if (!damp) return;
     const rise = ctx.createLinearGradient(0, h * 0.6, 0, h);
@@ -115,6 +115,50 @@ function dressed(random: () => number): Texture {
       ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 10 + random() * 40);
     }
   });
+}
+
+/** A laid stone's own face, for the long tile: its grain, its top edge catching the light and its foot in shade, inside its corners `q` (x and y, clockwise from the top left). */
+function weather(ctx: CanvasRenderingContext2D, random: () => number, q: readonly number[]): void {
+  const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0, dx = 0, dy = 0] = q;
+  for (let i = (bx - ax) * (dy - ay) / 34; i > 0; i--) {
+    const l = random() < 0.5 ? 60 + random() * 30 : 170 + random() * 40;
+    ctx.fillStyle = rgba(l + 6, l, l - 10, 0.1 + random() * 0.2);
+    ctx.fillRect(ax + 2 + random() * (Math.min(bx, cx) - ax - 6), Math.max(ay, by) + random() * (Math.min(cy, dy) - Math.max(ay, by) - 2), 1 + random() * 4, 1 + random() * 1.6);
+  }
+  const edge = (x0: number, y0: number, x1: number, y1: number, style: string, width: number): void => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  };
+  edge(ax, ay + 0.8, bx, by + 0.8, 'rgba(226,220,200,0.4)', 1.4);
+  edge(dx, dy, cx, cy, 'rgba(34,30,24,0.6)', 2);
+  edge(bx, by, cx, cy, 'rgba(40,36,30,0.3)', 1.2);
+}
+
+/** Lichen and dirt on the long tile: loose patches of small crusts, no two alike and none with an edge you can follow, whole across the tile's joins. */
+function crusts(ctx: CanvasRenderingContext2D, w: number, h: number, random: () => number): void {
+  for (let i = 0; i < 120; i++) {
+    const x = random() * w;
+    const y = random() * h;
+    const reach = 8 + random() * 26;
+    const pale = random() < 0.45;
+    for (let k = 0; k < 26; k++) {
+      const a = random() * Math.PI * 2;
+      const d = random() * random() * reach;
+      const r = 0.8 + random() * 3;
+      ctx.fillStyle = pale ? rgba(166, 172, 122, 0.12 + random() * 0.2) : rgba(44, 42, 32, 0.07 + random() * 0.12);
+      for (const mx of [-w, 0, w]) {
+        for (const my of [-h, 0, h]) {
+          ctx.beginPath();
+          ctx.ellipse(x + Math.cos(a) * d * 1.4 + mx, y + Math.sin(a) * d + my, r * (1 + random()), r, random() * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+  }
 }
 
 /** One dressed block's face with no joints (#1510): grey-buff stone, a mason's slanting tool marks across it, pits, soot and a little pale lichen. One tile is two metres and joins itself. */

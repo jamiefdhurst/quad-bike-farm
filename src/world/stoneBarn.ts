@@ -150,6 +150,7 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
     // The plinth, 4 cm proud of the wall, the ends' between the long walls' and stopping either side of the door's jambs.
     const runs = notch.length ? [[-half - 0.04, -DOOR.w / 2 - JAMB + 0.02], [DOOR.w / 2 + JAMB - 0.02, half + 0.04]] : [end ? [0.06 - half, half - 0.06] : [-half - 0.04, half + 0.04]];
     for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a, plinth + SUNK, 0.1, TILE.u, TILE.v), rubble, (a + z) / 2, (plinth - SUNK) / 2, -0.01);
+    for (const [a = NaN, z = NaN] of runs) wall.add(worldBox(z - a + 0.02, 0.07, 0.12, 2), dressed, (a + z) / 2, plinth, 0.003); // its weathered course
 
     for (const o of own) {
       const g = new THREE.Group(); // each opening's pieces together, so a test can measure them
@@ -166,7 +167,8 @@ export function dressBarn(f: Frame, b: KitBuilding, M: VillageMaterials, plinth:
       const back = o.kind === 'slit' ? SLIT_BACK : { w, h };
       at.add(reveal(o, depth, back), rubble, 0, 0, 0);
       if (o.kind === 'slit') at.add(new THREE.PlaneGeometry(back.w, back.h), dark, x, y, -depth);
-      else dress(at, o, depth, 0.2, 0.2, true);
+      const small = o.kind === 'slit';
+      dress(at, o, depth, small ? 0.15 : 0.2, small ? 0.13 : 0.2, true);
       if (o.kind === 'window') {
         // Fixed louvres in a sawn frame, no glass: each slat's outer edge down to shed the rain, the dark between them.
         at.add(new THREE.PlaneGeometry(w, h), dark, x, y, -depth);
@@ -245,7 +247,7 @@ function cartDoor(
   for (let i = 0; i < uv.count; i++) {
     const z = lip - pos.getZ(i);
     const down = 0.04 - pos.getY(i); // its edges take the page's by how far down they are, so nothing on it is drawn out into stripes
-    if (Math.abs(turned.getX(i)) > 0.9) uv.setXY(i, z / SILL_PAGE.across, down / SILL_PAGE.along);
+    if (Math.abs(turned.getX(i)) > 0.9) uv.setXY(i, 0.5 + down / SILL_PAGE.across, z / SILL_PAGE.along); // its sides off the bare strip between the wheels
     else uv.setXY(i, pos.getX(i) / SILL_PAGE.across + 0.5, (turned.getZ(i) > 0.9 ? down : z) / SILL_PAGE.along);
   }
   at.add(sill, sillMaterial(), 0, 0, 0);

@@ -667,7 +667,7 @@ export function sillMaterial(): MeshStandardMaterial {
       const y = random() < 0.6 ? random() ** 2 * h * 0.4 : random() * h;
       daub(random() * w, y, 2 + random() * 12, 1.5 + random() * 5, `rgba(${84 + random() * 24},${68 + random() * 18},${46 + random() * 12},${0.12 + random() * 0.3})`);
     }
-    for (let i = 0; i < 46; i++) daub(random() * w, h - random() * 12, 4 + random() * 12, 2 + random() * 6, `rgba(${random() < 0.5 ? '70,66,58' : '196,190,176'},0.5)`); // its lip, chipped
+    for (let i = 0; i < 46; i++) daub(random() * w, h - random() * 12, 3 + random() * 9, 1.5 + random() * 3, `rgba(${random() < 0.6 ? '70,66,58' : '176,170,156'},0.4)`); // its lip, chipped
     ctx.strokeStyle = 'rgba(48,45,40,0.6)'; // a crack across the corner
     ctx.lineWidth = 1.4;
     ctx.beginPath();
