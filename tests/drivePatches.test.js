@@ -48,6 +48,7 @@ describe('the drive\'s repairs, laid by hand (#1471)', () => {
     const seams = tarmacMarks(drive, plan).filter((m) => m.shade[0] < 1 && !m.texture);
     const laid = plan.patches.filter((q) => !q.over);
     expect(seams).toHaveLength(laid.length);
+    for (const [i, q] of laid.entries()) expect(seams[i].tris.length, `the seam round the patch at ${q.x.toFixed(1)}, ${q.z.toFixed(1)} is whole`).toBe(q.outline.length * 12);
     expect(laid.length).toBeGreaterThan(plan.patches.length / 2);
     const reach = (q) => Math.max(...q.outline.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
     for (const [i, q] of laid.entries()) for (const o of laid.slice(0, i)) expect(Math.hypot(o.x - q.x, o.z - q.z)).toBeGreaterThanOrEqual(reach(o) + reach(q));
