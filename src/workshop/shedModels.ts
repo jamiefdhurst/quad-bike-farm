@@ -8,7 +8,7 @@ import { buildLamp } from '../vehicle/detail/lamps.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { Parts } from '../world/parts.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
-import { WORKSHOP_TILE, cutOutShadows, dripsMaterial, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
+import { WORKSHOP_TILE, cutOutShadows, dripsMaterial, ragMesh, stainMaterial, tiledUVs, tubeUVs, workshopMaterial } from '../world/kits/workshop.ts';
 import { addBolts } from '../world/entranceKit.ts';
 import { buildGaugeBezel, buildRotaryKnob } from '../vehicle/detail/switchgear.ts';
 import { decalMesh } from '../vehicle/detail/decals.ts';
@@ -405,27 +405,8 @@ const oilTexture = () => painted(128, 128, (ctx, w, h, rand) => {
   }
 });
 
-/** A workshop rag: red cotton with its weave, frayed lighter edges and black oil smears. */
-const ragTexture = () => painted(128, 128, (ctx, w, h, rand) => {
-  ctx.fillStyle = '#8a3b32';
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = 'rgba(0,0,0,0.12)';
-  for (let i = 0; i < w; i += 3) ctx.fillRect(i, 0, 1, h);
-  for (let j = 0; j < h; j += 3) ctx.fillRect(0, j, w, 1);
-  ctx.fillStyle = 'rgba(220,170,150,0.35)';
-  ctx.fillRect(0, 0, w, 4);
-  ctx.fillRect(0, h - 4, w, 4);
-  for (let i = 0; i < 6; i++) {
-    const x = 15 + rand() * (w - 30);
-    const y = 15 + rand() * (h - 30);
-    const r = 8 + rand() * 18;
-    const g = ctx.createRadialGradient(x, y, 1, x, y, r); // a smear fading out into the cloth
-    g.addColorStop(0, `rgba(20,15,10,${0.5 + rand() * 0.3})`);
-    g.addColorStop(1, 'rgba(20,15,10,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - r, y - r, r * 2, r * 2);
-  }
-});
+/** The red the pit floor's rag is dyed (#2238): over the kit's grey-brown cotton it gives the red rag it was, about #8a3b32 through the weave. */
+const PIT_RAG_RED = '#e0625a';
 
 /** An old oil filter's can: blue paint with its white printed band and lettering, oil run down it and the paint rubbed through. */
 const filterTexture = () => painted(128, 64, (ctx, w, h, rand) => {
@@ -517,15 +498,15 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
     g.add(box(0.006, 0.1, 0.006, steel, rec.x + Math.cos(a) * 0.04, hookY - 0.2, rz + 0.06 + Math.sin(a) * 0.04)); // the cage's bars
   }
   g.add(cyl(0.045, 0.045, 0.01, steel, rec.x, hookY - 0.15, rz + 0.06, 'y', 12)); // the cage's rim
-  const lead = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-      new THREE.Vector3(rec.x, hookY - 0.012, rz + 0.06), new THREE.Vector3(rec.x + 0.03, hookY - 0.03, rz + 0.025), // out of the top of the handle, by its ring
-      new THREE.Vector3(rec.x + 0.07, hookY - 0.2, rz + 0.02), new THREE.Vector3(rec.x + 0.06, rec.sill + 0.04, -halfZ - 0.04), // down behind the lamp onto the sill
-      new THREE.Vector3(rec.x + 0.05, rec.sill + 0.035, -halfZ + 0.03), // over its lip
-      new THREE.Vector3(rec.x + 0.08, rec.sill - 0.3, -halfZ + 0.035), new THREE.Vector3(rec.x + 0.15, -D + 0.15, -halfZ + 0.05), // down the face of the wall
-      new THREE.Vector3(rec.x + 0.2, -D + 0.05, -halfZ + 0.08), // easing onto the floor, high enough that the curve can't dip through it
-      new THREE.Vector3(rec.x + 0.32, -D + 0.012, -halfZ + 0.12), new THREE.Vector3(rec.x + 0.7, -D + 0.012, -halfZ + 0.1), // and along the floor
-    ]), 24, 0.007, 6),
+  const lead = new THREE.Mesh( // the cable kit's cable (#2238), through the same points, no sag of its own as the curve already hangs
+    cableGeometry([
+      [rec.x, hookY - 0.012, rz + 0.06], [rec.x + 0.03, hookY - 0.03, rz + 0.025], // out of the top of the handle, by its ring
+      [rec.x + 0.07, hookY - 0.2, rz + 0.02], [rec.x + 0.06, rec.sill + 0.04, -halfZ - 0.04], // down behind the lamp onto the sill
+      [rec.x + 0.05, rec.sill + 0.035, -halfZ + 0.03], // over its lip
+      [rec.x + 0.08, rec.sill - 0.3, -halfZ + 0.035], [rec.x + 0.15, -D + 0.15, -halfZ + 0.05], // down the face of the wall
+      [rec.x + 0.2, -D + 0.05, -halfZ + 0.08], // easing onto the floor, high enough that the curve can't dip through it
+      [rec.x + 0.32, -D + 0.012, -halfZ + 0.12], [rec.x + 0.7, -D + 0.012, -halfZ + 0.1], // and along the floor
+    ], 0.007, { sag: 0, steps: 3, radial: 6 }),
     mat(0xa8441c, 0.7),
   );
   g.add(lead);
@@ -563,10 +544,12 @@ export function buildPit({ halfX = 1.9, halfZ = 0.45 }: { halfX?: number, halfZ?
     g.add(box(0.012, 0.05, 0.336, galv, tx + s * 0.244, -D + 0.025, 0));
   }
   g.add(box(0.46, 0.004, 0.32, new THREE.MeshStandardMaterial({ map: oilTexture(), roughness: 0.1, metalness: 0.2 }), tx, -D + 0.02, 0)); // old oil, brown where it is thin
-  const rag = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.22, 12, 6), new THREE.MeshStandardMaterial({ map: ragTexture(), roughness: 0.95, side: THREE.DoubleSide }));
-  const rp = rag.geometry.attributes.position;
-  for (let i = 0; i < rp.count; i++) rp.setZ(i, 0.012 * Math.sin(rp.getX(i) * 31 + rp.getY(i) * 17) + 0.012 + 0.03 * Math.max(0, 1 - Math.abs(rp.getX(i) - 0.03) * 12)); // crumpled, with a fold standing up across it
-  rag.rotation.set(-Math.PI / 2, 0, 0.6);
+  const rag = ragMesh((u, s, out) => { // the workshop kit's rag (#2238), dyed red: crumpled, with a fold standing up across it
+    const x = u * 0.28;
+    const z = (s - 0.5) * 0.22;
+    out.set(x, 0.012 * Math.sin(x * 31 - z * 17) + 0.012 + 0.03 * Math.max(0, 1 - Math.abs(x - 0.03) * 12), z);
+  }, { across: 12, along: 6, colour: PIT_RAG_RED });
+  rag.rotation.y = 0.6;
   rag.position.set(0.25, -D + 0.003, 0.18);
   g.add(rag);
   const tool = mat(0x9ea3a6, 0.35, 0.85);
