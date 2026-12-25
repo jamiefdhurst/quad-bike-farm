@@ -1490,3 +1490,10 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 
 - **Why.** On 24 December 2026 the queue split #1430's heather (#2210) and bracken (#2215) into issues of their own, because each subagent on the Moor's plants ran out of context partway through, and filed what it found on the way. Jamie: "Why are you creating so many issues instead of just fixing them as we go?", and to the change: "Yes do this please, I want to get the issue number down, not up". A fresh subagent can carry a branch on in the same worktree, so splitting was never needed to keep a session small; it only raised the count. #2215 was folded back into #2210.
 - **The rule,** in `CLAUDE.md`, `looks.md` ("Checking the look") and `/queue`'s brief (rule 4): a fault found on the way in the files the item already changes, of about 12 lines, is fixed in the same PR in a commit of its own and named in the PR; a look failing its rounds gets a fresh approach on the same branch, never an issue of its own. What is bigger, in other files, or needs Jamie is still filed.
+
+## A hook that keeps the shared .scratch folder (25 December 2026)
+
+- **What happened.** A queue subagent cleared its probe with `git -C <main checkout> clean -f -X -- .scratch/probe1476.mjs`. `.scratch` is ignored as a whole, so git took the pathspec as the ignored folder and removed it, breaking every worktree's link to it. Nothing in it was needed (it holds only optional working files, which is why it is not in git), but the queue's own rule had sent sessions to `git clean` for untracked files.
+- **A hook, not an instruction.** `tools/hooks/noScratchWipe.mjs`, a `PreToolUse` hook on Bash beside `noBareIssueCreate.mjs`, refuses `git clean` with `-x` or `-X`, any `git clean` naming `.scratch`, and `rm -r` on `.scratch` itself; `tests/noScratchWipe.test.js` holds it to the command that did it.
+- **The rule.** `todo.md` and `queue.md` now say a file you made is deleted by its own exact path with a plain `rm`, never a folder, a glob or `git clean`.
+
