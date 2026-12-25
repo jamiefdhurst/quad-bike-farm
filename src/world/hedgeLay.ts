@@ -6,6 +6,7 @@ import { sidePoint, hedgeOffset } from './laneHedges.ts';
 const END_ROOM = 3.5; // m past a line's end that its laying reaches: its first block a metre short of it and a block's leaves up to about 1.3 m, its box 2 m
 const THIN_HALF = 0.12; // m either side of its line a box is solid where no block can stand between two gateways (#1476), as the cattle grid's wing is
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
+const POST_HUG = 0.04; // m a block's leaves stand into a gate's gap on the line running on from its end, to the post's face 0.05 in, so no slot shows (#1476)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
 const SHORE_STEP = 0.1; // m between the points a hedge's solid part is tried against the water, so it stops within that of the edge (#1216)
 const COARSE_STEP = 0.5; // m between the first tries, refined to SHORE_STEP only beside water
@@ -101,9 +102,10 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
       s = at;
     }
     // A gate on the line running on from this one's end (#1476): the block stands clear of it, and the next step goes on from where this one was, so
-    // no draw moves.
+    // no draw moves. Its leaves come up to the gate's post rather than #1123's set-back, which left a slot you could see the field through from the
+    // lane: the post stands 0.05 m inside the gap's edge and the gate swings across the line, not along it, and farmPlacement.ts allows 0.05 m.
     const e = ends.find((g) => Math.abs(s - g.at) < clearOf(g, width));
-    const bs = e ? e.at + (e.at < 0 ? 1 : -1) * (clearOf(e, width) + EDGE_BACK) : s;
+    const bs = e ? e.at + (e.at < 0 ? 1 : -1) * (e.half + blockReach * width - POST_HUG) : s;
     const { x, z } = pointAt(bs, across);
     const block = { s: bs, across, x, z, y: heightAt(x, z) - 0.2, width, spin: random() * Math.PI * 2, tall: 0.8 + random() * 0.45 };
     if (!wetDisc(x, z, blockReach * width, s)) blocks.push(block);

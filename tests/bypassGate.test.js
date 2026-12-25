@@ -59,4 +59,12 @@ describe('the field gate by the cattle grid', () => {
     expect(nearest - far).toBeGreaterThanOrEqual(0);
     expect(nearest - far).toBeLessThan(0.1);
   });
+
+  it('has the hedge\'s leaves up to its far post\'s face, so no slot shows the field between them from the lane', () => {
+    const far = b.z + Math.sign(b.z - LAYOUT.road.z) * (b.width / 2 + 2 * POST_HALF);
+    const leaves = laid.flatMap((l) => l.blocks).filter((k) => Math.abs(k.x - b.x) < 1 && k.z > b.z).map((k) => k.z - blockReach * k.width);
+    const nearest = Math.min(...leaves);
+    expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
+    expect(nearest - far).toBeLessThan(0.02); // within a hair, where #1123's set-back left 0.12 m
+  });
 });
