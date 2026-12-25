@@ -137,7 +137,7 @@ export function buildPostbox(random: Random): THREE.Group {
   g.add(bracket.build());
 
   // The box: its body, a cast lip round its foot, the hood arched a little from back to front and over the sides, and the slot's small hood.
-  const red = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(own, '#b3151b', 0.2, { chalk: 0, grime: 0.25 }), roughness: 0.5, metalness: 0.2 });
+  const red = new THREE.MeshStandardMaterial({ map: paintedSteelTexture(own, '#b3151b', 0.2, { chalk: 0, grime: 0.25 }), roughness: 0.62, metalness: 0.1 });
   red.name = 'lampRed';
   const body = new Parts();
   body.box(red, 0.3, 0.42, 0.25, 0, 1.29, 0.206, 0, 1);
