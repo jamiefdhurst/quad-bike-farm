@@ -20,7 +20,7 @@ import { timberTexture } from './kits/timber.ts';
 import { tiledInstances, MODEL_TILE } from './tiledInstances.ts';
 import { quarryPlants } from './quarry.ts';
 import { Parts } from './parts.ts';
-import { rustTexture, signTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
+import { rustTexture, bellmouthTexture, bellmouthUv, tarmacTexture } from './quarryTextures.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { pitCover, pitLip, pitTreeLine, relicScrub, scrubOk } from './pitScrub.ts';
 import { hawthornModel, ashStandardModel, deadTreeGeometry } from './landmarkProps.ts';
@@ -34,6 +34,7 @@ import { gatePostPieces, gateLeafPieces, addPieces, type GateMaterials } from '.
 import { OLD_VERGE_DRAWS } from './laneVerge.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.ts';
+import { dangerSignTexture } from './kits/safetySigns.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
@@ -808,7 +809,7 @@ function buildFence(
   // The signs: where the road comes in and over the pond, each on a post of its own, leaning a little. The third, a private sign in American wording on the
   // far side, went with the lane entrance's signs (#1002); its two draws are still taken (pitPlaces.ts), so everything dealt after it in the pit stands where it did.
   const weathering = streamFor('quarrySigns'); // the signs' own, so the pit's stream deals what it did
-  const signs = [signTexture(weathering, 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']), signTexture(weathering, 'DANGER', ['DEEP WATER', 'NO SWIMMING'])];
+  const signs = [dangerSignTexture(weathering, 'board', 'DANGER', ['UNSTABLE FACES', 'KEEP OUT']), dangerSignTexture(weathering, 'board', 'DANGER', ['DEEP WATER', 'NO SWIMMING'])];
   signs.forEach((tex, i) => {
     const { x = NaN, z = NaN, turn = NaN, tilt = NaN } = deal.signs[i] ?? {}; // where the deal stood it, which the placement list has
     const p = { x, z };

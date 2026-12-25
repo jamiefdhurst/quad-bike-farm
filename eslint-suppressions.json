@@ -1052,11 +1052,6 @@
       "count": 2
     }
   },
-  "src/world/entranceKit.ts": {
-    "import-x/no-restricted-paths": {
-      "count": 1
-    }
-  },
   "src/world/excavatorModel.ts": {
     "farm/material-from-kit": {
       "count": 3
@@ -1169,9 +1164,6 @@
   "src/world/landmarkProps.ts": {
     "farm/material-from-kit": {
       "count": 8
-    },
-    "import-x/no-restricted-paths": {
-      "count": 1
     }
   },
   "src/world/laneFittingsProps.ts": {

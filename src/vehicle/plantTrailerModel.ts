@@ -3,7 +3,7 @@ import { mergeStatic, sweepGeometry } from './quadGeometry.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
 import { buildWinchUnit } from './detail/winches.ts';
-import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 import { decalMesh } from './detail/decals.ts';
 import { chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.ts';
 import { galvanised } from '../world/kits/metal.ts';

@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { bentTube, rod } from './quadGeometry.ts';
 import type { Point } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
-import { boltsMesh } from './detail/fixings.ts';
+import { boltsMesh } from '../world/kits/fixings.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
 import { cableTies } from './detail/cableTies.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';

@@ -1,9 +1,9 @@
-// Painted canvases for a dairy yard (dairyKit.ts, #569): brushed stainless, the slurry store's crust, a roller shutter, a warning board and a
+// Painted canvases for a dairy yard (dairyKit.ts, #569): brushed stainless, the slurry store's crust, a roller shutter and a
 // lettered label (its galvanised steel, scraped concrete and the slurry store's panels are kinds in kits/metal.ts and kits/concrete.ts). Nothing is loaded: each is
 // drawn once at build time from the props' seeded random, one tile being the size its comment gives so worldBox can lay it over any shape. Lettering
 // is made up and sits on flat faces.
 
-import { canvasTexture } from './outbuildingProps.ts';
+import { canvasTexture, lumpyNoise, paintPixels } from './outbuildingProps.ts';
 
 type Texture = ReturnType<typeof canvasTexture>;
 
@@ -29,36 +29,70 @@ export function stainlessTexture(random: () => number): Texture {
   });
 }
 
-/** The crust on a slurry store: dark brown, cracked into plates, with straw and a wet gleam in the cracks. One tile is 3 m. */
+/**
+ * The crust on a slurry store (#1489): a dried brown skin, lumpy and gritty, split into plates by cracks that all run into one another, wide in places and
+ * closed to a hair in others, with straw in it. Worked out a pixel at a time, as plates drawn as shapes read as crazy paving. One tile is 6 m and it
+ * carries on over its edges; what is wet and what is dry is laid over the whole store by `crustDisc` (dairyKit.ts), so no patch comes round again.
+ */
 export function slurryCrustTexture(random: () => number): Texture {
-  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#4b3a24';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 150; i++) {
-      ctx.fillStyle = `rgba(${random() < 0.5 ? '90,70,40' : '30,22,12'},${0.2 + random() * 0.3})`;
-      ctx.fillRect(random() * w, random() * h, 6 + random() * 30, 4 + random() * 18);
-    }
-    for (let i = 0; i < 160; i++) {
-      ctx.strokeStyle = `rgba(170,140,75,${0.25 + random() * 0.35})`;
-      const x = random() * w;
-      const y = random() * h;
+  return canvasTexture(960, 960, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const rnd = (a: number, b: number): number => a + random() * (b - a);
+    const [broad, bump, fine, bendX, bendY, wander, open] = [9, 60, 200, 26, 26, 90, 14].map((n) => lumpyNoise(random, n));
+    const n = 22; // plates to the tile each way: 27 cm or so
+    const size = w / n;
+    const mid = Array.from({ length: n * n }, () => [rnd(0.08, 0.92), rnd(0.08, 0.92), rnd(-1, 1)]);
+    paintPixels(ctx, w, h, (data) => {
+      for (let y = 0; y < h; y++) {
+        const v = y / h;
+        for (let x = 0; x < w; x++) {
+          const u = x / w;
+          const k = wander(u, v) * 3.5;
+          const px = (x + bendX(u, v) * 13 + k) / size;
+          const py = (y + bendY(u, v) * 13 - k) / size;
+          const ci = Math.floor(px);
+          const cj = Math.floor(py);
+          let near = 9;
+          let next = 9;
+          let tone = 0;
+          for (let dj = -1; dj <= 1; dj++) {
+            for (let di = -1; di <= 1; di++) {
+              const cell = mid[((cj + dj + n) % n) * n + ((ci + di + n) % n)];
+              const ex = ci + di + cell[0] - px;
+              const ey = cj + dj + cell[1] - py;
+              const d = Math.sqrt(ex * ex + ey * ey);
+              if (d < near) {
+                next = near;
+                near = d;
+                tone = cell[2];
+              } else if (d < next) next = d;
+            }
+          }
+          const edge = (next - near) * size * 0.5; // px in from the crack
+          const wide = Math.max(0, 1 + open(u, v) * 3.4); // where it has pulled apart, and where it is still one skin
+          const crack = Math.max(0, 1 - edge / (wide + 0.9)) * Math.min(1, wide + 0.12);
+          const curl = Math.max(0, 1 - Math.abs(edge - wide - 3) / 4) * Math.min(1, wide / 2.5); // the plate's edge dried up paler
+          const fade = Math.min(1, edge / 9) * Math.min(1, wide / 1.6); // a plate's own shade only where a crack parts it from the next
+          const light = 1 + broad(u, v) * 0.12 + bump(u, v) * 0.15 + fine(u, v) * 0.12 + (random() - 0.5) * 0.2 + tone * 0.1 * fade + curl * 0.16;
+          const lit = light * (1 - crack * (0.45 + 0.35 * Math.min(1, wide / 2)));
+          const o = (y * w + x) * 4;
+          data[o] = 72 * lit;
+          data[o + 1] = 58 * lit;
+          data[o + 2] = 38 * lit;
+          data[o + 3] = 255;
+        }
+      }
+    });
+    for (let i = 0; i < 1100; i++) { // straw and chaff, trodden in flat
+      const turn = random() * Math.PI;
+      const long = rnd(3, 13);
+      const [x, y] = [random() * w, random() * h];
+      ctx.strokeStyle = `rgba(${random() < 0.7 ? '176,148,88' : '112,90,54'},${rnd(0.2, 0.6)})`;
+      ctx.lineWidth = rnd(0.7, 1.5);
       ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (random() - 0.5) * 24, y + (random() - 0.5) * 24);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(15,10,5,0.7)';
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 70; i++) {
-      // Short, forking cracks between plates, not lines right across.
-      let x = random() * w;
-      let y = random() * h;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let k = 0; k < 3; k++) {
-        x += (random() - 0.5) * 22;
-        y += (random() - 0.5) * 22;
-        ctx.lineTo(x, y);
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { // over the tile's edges too
+        if (x + dx < -14 || x + dx > w + 14 || y + dy < -14 || y + dy > h + 14) continue;
+        ctx.moveTo(x + dx, y + dy);
+        ctx.lineTo(x + dx + Math.cos(turn) * long, y + dy + Math.sin(turn) * long);
       }
       ctx.stroke();
     }
@@ -128,7 +162,7 @@ export function fanDripTexture(random: () => number): Texture {
   });
 }
 
-/** A board of `lines` of lettering on `ground` with a black border, the lines' sizes `sizes` px, for the warning board and the collection point's. Tile is the board. */
+/** A board of `lines` of lettering on `ground` with a black border, the lines' sizes `sizes` px, for the collection point's and the teat dip's. Tile is the board. */
 export function lettered(lines: string[], { ground = '#f2c40f', ink = '#161412', sizes = [], w = 256, h = 192 }: {
   ground?: string, ink?: string, sizes?: number[], w?: number, h?: number,
 } = {}): Texture {

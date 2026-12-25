@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { boltsMesh, boltRow } from './detail/fixings.ts';
+import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 
 type Xyz = [number, number, number];
 

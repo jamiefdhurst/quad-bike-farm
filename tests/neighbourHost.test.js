@@ -97,7 +97,8 @@ describe('her Tor in the yard', () => {
 
   it('lays the slab in four meshes of four different 16 m tiles (#1146)', () => {
     const slabs = [];
-    built.group.traverse((o) => o.isMesh && o.material.map?.image?.width === 1024 && slabs.push(o)); // the only 1024 px maps are the slab's 16 m tiles
+    // The only 1024 px square maps are the slab's 16 m tiles: the slurry store's concrete and the weeds' page round it (#1489) are half as tall.
+    built.group.traverse((o) => o.isMesh && o.material.map?.image?.width === 1024 && o.material.map.image.height === 1024 && slabs.push(o));
     expect(slabs).toHaveLength(4);
     expect(new Set(slabs.map((m) => m.material.map)).size).toBe(4);
   });

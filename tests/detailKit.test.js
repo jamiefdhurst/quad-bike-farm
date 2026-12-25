@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { boltGeometry, boltCircle, boltRow, boltsMesh, BOLT_KINDS } from '../src/vehicle/detail/fixings.ts';
+import { boltGeometry, boltCircle, boltRow, boltsMesh, BOLT_KINDS } from '../src/world/kits/fixings.ts';
 import { cablePath, cableGeometry, hoseGeometry, pathLength } from '../src/world/kits/cables.ts';
 import { discGeometry, caliperGeometry, drumGeometry } from '../src/vehicle/detail/brakes.ts';
 

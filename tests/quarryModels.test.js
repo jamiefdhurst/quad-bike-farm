@@ -138,8 +138,8 @@ describe('the drums, tyres and signs', () => {
   it('put the lettering on the front of a sign and a plain galvanised grey on its back, in one mesh', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildSign } = await import('../src/world/quarryDebris.ts');
-    const { signTexture, SIGN_SIZE } = await import('../src/world/quarryTextures.ts');
-    const front = signTexture(stream(1, 'test'), 'DANGER', ['KEEP OUT']);
+    const { dangerSignTexture, SIGN_SIZE } = await import('../src/world/kits/safetySigns.ts');
+    const front = dangerSignTexture(stream(1, 'test'), 'board', 'DANGER', ['KEEP OUT']);
     const sign = buildSign(front, new THREE.MeshStandardMaterial());
     const board = sign.getObjectByName('quarrySignBoard');
     expect(board.material.map).toBe(front);

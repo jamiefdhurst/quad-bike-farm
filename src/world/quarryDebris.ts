@@ -3,7 +3,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { drumTexture, rustedDrumTexture, tyreTexture, SIGN_SIZE, TYRE_UV } from './quarryTextures.ts';
+import { drumTexture, rustedDrumTexture, tyreTexture, TYRE_UV } from './quarryTextures.ts';
+import { SIGN_SIZE } from './kits/safetySigns.ts';
 import { seeded } from './propStreams.ts';
 import type { Random } from '../core/saveData.ts';
 import type { Parts } from './parts.ts';
