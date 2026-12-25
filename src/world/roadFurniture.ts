@@ -234,43 +234,68 @@ export function buildBinStand(random: Random): THREE.Group {
   const tint = grassGeo.getAttribute('color');
   if (tint) for (let i = 0; i < tint.array.length; i++) tint.array[i] *= 0.78;
 
-  // Moss in raised cushions 1 to 2 cm thick, bright olive where their tops catch the sky (the back faces north, so a stain in the timber read as
-  // grey wood): along the top of the back's bottom board, over the deck's back lip and in a collar round each post's foot. In the grass's material,
-  // on its atlas's white patch, so the stand stays at three draw calls.
-  const mossLow = new THREE.Color('#6f8f34');
-  const mossHigh = new THREE.Color('#7d9e3c');
-  const cushion = (x: number, y: number, z: number, rx: number, h: number, rz: number): THREE.BufferGeometry => {
-    const geo = new THREE.SphereGeometry(1, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed().scale(rx, h, rz).rotateY(own() * Math.PI).translate(x, y, z);
-    const c = mossLow.clone().lerp(mossHigh, own());
-    const normal = geo.getAttribute('normal');
-    const colours = new Float32Array(normal.count * 3);
-    const uvs = new Float32Array(normal.count * 2);
-    for (let i = 0; i < normal.count; i++) {
-      const lit = 0.82 + 0.26 * Math.max(0, normal.getY(i)); // darker round its sides, where it meets the wood, than on its crown
+  // Moss in long, low, lumpy strips about a centimetre thick, dull olive, thickest where wood meets wood and fading out at their ends (the back
+  // faces north, so a stain in the timber read as grey wood, and separate cushions read as peas): along the top of the back's bottom board, over
+  // the deck's back lip, on the sleepers' back ends and up the back and sides of each post's foot. In the grass's material, on its atlas's white
+  // patch, so the stand stays at three draw calls.
+  const mossDark = new THREE.Color('#556b2a');
+  const mossLight = new THREE.Color('#64782f');
+  const strip = (axis: 'x' | 'y', from: number, to: number, c1: number, c2: number, r1: number, r2: number, along = 16): THREE.BufferGeometry => {
+    const geo = new THREE.SphereGeometry(1, 6, along); // its poles along y, the strip's length
+    if (axis === 'x') geo.rotateZ(Math.PI / 2);
+    const pos = geo.getAttribute('position');
+    const p1 = own() * Math.PI * 2;
+    const p2 = own() * Math.PI * 2;
+    const mid = (from + to) / 2;
+    const half = (to - from) / 2;
+    for (let i = 0; i < pos.count; i++) {
+      const t = axis === 'x' ? -pos.getX(i) : pos.getY(i);
+      const [ra, rb] = axis === 'x' ? [pos.getY(i), pos.getZ(i)] : [pos.getX(i), pos.getZ(i)];
+      const w = mid + t * half;
+      const lump = 0.65 + 0.22 * Math.sin(w * 23 + p1) + 0.16 * Math.sin(w * 61 + p2);
+      const thick = axis === 'x' ? 1 + 0.7 * Math.max(0, 1 - (0.84 - Math.abs(w)) / 0.14) : 1.3 - 0.6 * (t + 1) / 2; // at the posts; at the foot
+      const r = Math.hypot(ra, rb);
+      const k = r > 1e-6 ? (Math.sqrt(Math.max(0, 1 - t ** 6)) * lump * thick) / r : 0; // flat along its length, then a quick taper
+      if (axis === 'x') pos.setXYZ(i, w, c1 + ra * k * r1, c2 + rb * k * r2);
+      else pos.setXYZ(i, c1 + ra * k * r1, w, c2 + rb * k * r2);
+    }
+    geo.computeVertexNormals();
+    const flat = geo.toNonIndexed();
+    const c = mossDark.clone().lerp(mossLight, own());
+    const at = flat.getAttribute('position');
+    const normal = flat.getAttribute('normal');
+    const colours = new Float32Array(at.count * 3);
+    const uvs = new Float32Array(at.count * 2);
+    for (let i = 0; i < at.count; i++) {
+      const tip = 1 + 0.14 * Math.max(0, Math.sin(at.getX(i) * 90 + at.getY(i) * 70 + p1)); // a few lighter tips
+      const lit = (0.76 + 0.18 * Math.max(0, normal.getY(i))) * tip; // darker round its sides, where it meets the wood, than on its crown
       colours.set([c.r * lit, c.g * lit, c.b * lit], i * 3);
       uvs.set([(ATLAS.white[0] + ATLAS.white[1]) / 2, 0.5], i * 2);
     }
-    geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    flat.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    flat.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     for (const [name, attr] of Object.entries(grassGeo.attributes)) { // anything else the grass carries, as nothing
-      if (!geo.getAttribute(name)) geo.setAttribute(name, new THREE.BufferAttribute(new Float32Array(normal.count * attr.itemSize), attr.itemSize));
+      if (!flat.getAttribute(name)) flat.setAttribute(name, new THREE.BufferAttribute(new Float32Array(at.count * attr.itemSize), attr.itemSize));
     }
-    return geo;
+    return flat;
   };
-  const cushions: THREE.BufferGeometry[] = [];
-  for (let x = -0.82; x < 0.84; x += 0.16 + own() * 0.12) { // along the bottom board's top, in clumps with gaps between
-    cushions.push(cushion(x, 0.408, -0.4275, 0.035 + own() * 0.04, 0.012 + own() * 0.008, 0.02));
-  }
-  for (let x = -0.8; x < 0.82; x += 0.22 + own() * 0.16) { // over the deck's back lip, down into the gap before the back
-    cushions.push(cushion(x, 0.12, -0.402, 0.04 + own() * 0.045, 0.014 + own() * 0.006, 0.026));
-  }
-  for (const px of [-0.84, 0.84]) { // a collar round each post's foot, where it comes out of the ground
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + own() * 0.5;
-      cushions.push(cushion(px + Math.cos(a) * 0.042, 0.005, -0.466 + Math.sin(a) * 0.042, 0.03 + own() * 0.012, 0.016 + own() * 0.006, 0.026));
+  const mossy: THREE.BufferGeometry[] = [];
+  const run = (y: number, z: number, h: number, d: number): void => { // most of a board's length, with two or three uneven gaps
+    for (let x = -0.88; x < 0.8;) {
+      const end = Math.min(0.88, x + 0.35 + own() * 0.4);
+      mossy.push(strip('x', x, end, y, z, h, d));
+      x = end + 0.04 + own() * 0.12;
     }
+  };
+  run(0.41, -0.4275, 0.011, 0.02); // along the top of the back's bottom board
+  run(0.122, -0.402, 0.01, 0.026); // over the deck's back lip, down into the gap before the back
+  for (const x of [-0.66, 0, 0.66]) mossy.push(strip('x', x - 0.12, x + 0.12, 0.1, -0.415, 0.009, 0.018, 10)); // on each sleeper's back end
+  for (const px of [-0.84, 0.84]) { // up each post's foot from the ground, on its back and both sides
+    const up = 0.06 + own() * 0.04;
+    mossy.push(strip('y', -0.02, up, px, -0.496, 0.032, 0.011, 10));
+    for (const side of [-1, 1]) mossy.push(strip('y', -0.02, up * (0.7 + own() * 0.3), px + side * 0.03, -0.47, 0.011, 0.03, 10));
   }
-  const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...cushions], false), plantMaterial());
+  const grass = new THREE.Mesh(mergeGeometries([grassGeo, ...mossy], false), plantMaterial());
   grass.name = 'grass';
   g.add(grass);
   return g;
