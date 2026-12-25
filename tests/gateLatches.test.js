@@ -4,6 +4,8 @@ import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { buildFiveBarGate, buildFieldGates, bypassGate, buildYardLeaves } from '../src/world/props.ts';
 import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
+import { buildRiverside } from '../src/world/riverProps.ts';
+import { riverGatewayPlan } from '../src/world/riverPlaces.ts';
 import { buildLandGate } from '../src/world/landDressing.ts';
 import { buildLaneFieldGate } from '../src/world/neighbourLandProps.ts';
 import { buildBridleGate, gateCatchPieces, gateLeafPieces } from '../src/world/kits/gates.ts';
@@ -15,9 +17,7 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 //   - the pit's lane gate (quarryProps.ts), the neighbour's yard gate (neighbourFarmProps.ts) and the village's closed road (villageProps.ts): two leaves
 //     that meet in the middle, so neither has a shutting post. The steel pairs (props.ts) do too, but the issue names the one by the grid: held below.
 //   - her garden gate (neighbourFarmProps.ts): a metre-wide path's, hung open for good, and no field gate.
-//   - the river gateway (riverProps.ts): hung open for good on Brook Meadow's way in, and nothing shuts it. A leaf long enough to reach its other post has a
-//     longer collider, and those are pinned (pitHillWoodStill.test.js).
-// Back Lane's hang open too, but have no solid leaf: they are turned shut here to be measured.
+// Back Lane's and the river gateway (riverProps.ts) hang open for good: they are turned shut here to be measured.
 
 const NEAR = 0.02 + 1e-6; // m
 const NONE = { fixedBox: () => undefined, gateParams: { ...DEFAULT_GATE_PARAMS } };
@@ -104,11 +104,25 @@ beforeAll(() => {
     gates.push({ name: `Back Lane's gate ${i}`, leaf, posts, frame: at, pose: (a) => { hung.rotation.y = a * open; } });
   }
 
+  // The river gateway, from the riverside as the game builds it, its leaf turned about its hinge to the other post.
+  const meadow = new THREE.Scene();
+  buildRiverside({ ...c, scene: meadow });
+  const river = meadow.getObjectByName('riverGatewayLeaf');
+  const { x, y, z, yaw } = river.userData.hinge;
+  const { posts: stood } = riverGatewayPlan(c.fields.gateways.find((w) => w.a === 'hay' && w.b === 'brook'));
+  const far = stood.reduce((a, b) => (Math.hypot(a.x - x, a.z - z) > Math.hypot(b.x - x, b.z - z) ? a : b));
+  const turn = Math.atan2(far.x - x, far.z - z) - yaw, hung = new THREE.Group();
+  hung.position.set(x, y, z);
+  river.parent.add(hung);
+  hung.attach(river);
+  hung.rotation.y = turn;
+  gates.push({ name: 'the river gateway', leaf: river, posts: meadow.getObjectByName('riverGatewayPosts'), pose: (a) => { hung.rotation.y = (1 - a) * turn; },
+    frame: new THREE.Matrix4().makeRotationY(yaw + turn + Z).setPosition(x, y, z) });
 }, 60000);
 
 describe('a field gate shut', () => {
-  it('is one of every kind the farm hangs from one post: hers, the nine field gates, the south gate and Back Lane\'s five', () => {
-    expect(gates.map((g) => g.name).length).toBe(1 + 9 + 1 + 5);
+  it('is one of every kind the farm hangs from one post: hers, the nine field gates, the south gate, Back Lane\'s five and the river gateway', () => {
+    expect(gates.map((g) => g.name).length).toBe(1 + 9 + 1 + 5 + 1);
   });
 
   it('has its leaf\'s end within 2 cm of its shutting post\'s face and not in it, all the way up', () => {
@@ -151,7 +165,7 @@ describe('a field gate shut', () => {
 
   it('swings right open without its hinge end running into the post it hangs from', () => {
     for (const g of gates) {
-      const post = points(g.posts, g.frame, (o) => !isIron(o)).filter((p) => Math.abs(p.x) < 0.45 && Math.abs(p.z) < 0.3);
+      const post = points(g.posts, g.frame, (o) => !isIron(o)).filter((p) => Math.abs(p.x) < 0.45 && Math.abs(p.z) < 0.3 && p.y < 1.5); // (not a cap, over the leaf)
       const [x, z] = [range(post, 'x'), range(post, 'z')];
       expect(x[1], `${g.name}: a post behind its hinge line`).toBeLessThan(0);
       for (const a of [0, 0.5, 1]) {

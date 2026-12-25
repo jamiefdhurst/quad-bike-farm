@@ -151,7 +151,7 @@ describe('the gateway from Hay Meadow', () => {
     // Every corner of the leaf's timber is inside a collider (2 cm to spare), and so is its line, at a quad's height, end to end.
     l.updateMatrixWorld(true);
     const p = new THREE.Vector3();
-    for (const m of meshesOf(l)) {
+    for (const m of meshesOf(l).filter((o) => o.material.userData.palette === 'timber')) { // (its latch's handle stands out over it, #1492)
       const pos = m.geometry.getAttribute('position');
       for (let i = 0; i < pos.count; i += 3) {
         p.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
@@ -186,7 +186,7 @@ describe('the gateway from Hay Meadow', () => {
     let touching = 0;
     for (let i = 0; i < ipos.count; i++) {
       p.fromBufferAttribute(ipos, i);
-      if (Math.abs(p.y - (y + 0.25)) < 0.05 && inside(hanging, p.x, p.y, p.z, 0.005)) touching++;
+      if (Math.abs(p.y - (y + 0.174)) < 0.05 && inside(hanging, p.x, p.y, p.z, 0.005)) touching++;
     }
     expect(touching, 'the lower hook\'s arm meets the post').toBeGreaterThan(0);
   });

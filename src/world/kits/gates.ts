@@ -203,7 +203,7 @@ function fiveBarLeaf(len: number): GatePiece[] {
 }
 
 /** A five-bar leaf's pieces with the timber's grain run along its rails and its brace, not across them: u and v swapped on each one's two broad faces (a box's first eight corners). */
-export function grainAlongRails(pieces: GatePiece[]): GatePiece[] {
+function grainAlongRails(pieces: GatePiece[]): GatePiece[] {
   for (const { role, geo } of pieces) {
     geo.computeBoundingBox();
     const box = geo.boundingBox, uv = geo.getAttribute('uv');
@@ -444,7 +444,6 @@ export const KIT: Kit = {
   about: 'Gate posts and gate leaves by kind, the bridle gate, and the twine that ties one open',
   helpers: {
     slackRound: 'gives a point of the way round something square, a little slack: the line a chain or twine lies on',
-    grainAlongRails: 'turns the grain of a five-bar leaf\'s pieces along its rails, for a plain leaf a place hangs itself; a latched one has it done',
   },
   pieces: [
     {

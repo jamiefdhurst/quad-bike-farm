@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { tiledInstances, MODEL_TILE, matrixAt } from './tiledInstances.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { createRiver } from './river.ts';
-import { addPieces, grainAlongRails, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { addPieces, gateCatchPieces, gateHookPieces, gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { addBolts } from './entranceKit.ts';
@@ -234,7 +234,7 @@ function buildRiversideCover(
 type Gateway = RiverGateway;
 
 /**
- * The gateway from Hay Meadow (#998): a square hanging post with the leaf's two pins in its face and a shutting post with the latch's keeper, and the
+ * The gateway from Hay Meadow (#998): a square hanging post with the leaf's two hooks in its face and a shutting post with its latch's catch, and the
  * kit's five-bar leaf hung open on the pins, lying back along the way through's line, so it stands clear of it; all in the palette's timber and cast
  * iron, the leaf's grain along its rails. The leaf has a collider along it, so you can't ride through it, and its group carries where it is hung
  * (`userData.hinge`: x, y, z and the yaw it is turned by, its length along +z from there).
@@ -244,27 +244,24 @@ function riverGateway(
 ): THREE.Group {
   const plan = riverGatewayPlan(gateway); // where each piece stands, which the placement list reads (#1229)
   const { cx, cz, tx, tz, half, off, hx, hz, yaw, len } = plan;
+  const shut = Math.atan2(-tx, -tz); // the way the leaf would lie shut, which its posts are set square to
   const posts = new Parts();
   for (const { x: px, z: pz } of plan.posts) {
     const foot = heights.heightAt(px, pz) - 0.4;
-    addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz); // 40 cm of it in the ground
+    addPieces(posts, { post: timber, cap: timber }, gatePostPieces('square', { w: 0.28, h: 2.1, mid: 1.05, tile: 1, cap: { w: 0.34, h: 0.06, y: 2.13 } }), px, foot, pz, shut); // 40 cm of it in the ground
     fixedBox(px, foot + 1.05, pz, 0.14, 1.05, 0.14);
   }
-  // The hinge line 6 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
+  // The hinge line 7 cm off the hanging post's face, towards the gap, so the leaf's stile, turned open, stands clear of the post.
   const hy = heights.heightAt(cx + tx * half, cz + tz * half) + 0.07; // its latch end, downhill, still clear of the grass
-  // The hooks the leaf's straps hang on: an arm out of the hanging post's face and a pin up from its end, and the keeper its latch drops into on the
-  // shutting post's face.
-  for (const y of [0.3, 1.0]) {
-    posts.add(iron, new THREE.CylinderGeometry(0.018, 0.018, 0.14, 6), hx, hy + y, hz);
-    posts.add(iron, new THREE.CylinderGeometry(0.02, 0.02, off + 0.04, 6), cx + tx * (half - 0.14 - off / 2), hy + y - 0.05, cz + tz * (half - 0.14 - off / 2),
-      Math.PI / 2, Math.atan2(tx, tz));
-  }
-  const sy = heights.heightAt(cx - tx * half, cz - tz * half) + 0.02;
-  posts.add(iron, worldBox(0.08, 0.12, 0.05, 0.4), cx - tx * (half - 0.16), sy + 0.95, cz - tz * (half - 0.16), 0, Math.atan2(tx, tz));
+  // Turned the way the leaf would lie shut (#1492): the hooks its straps hang on, out of the hanging post, and the catch its latch would shut into on the
+  // other, on the side it swings away from.
+  const side = -Math.sign(Math.sin(yaw - shut));
+  addPieces(posts, { iron }, gateHookPieces('five-bar', off), hx, hy, hz, shut);
+  addPieces(posts, { iron }, gateCatchPieces('five-bar', { post: 0.14, side }), cx - tx * half, hy, cz - tz * half, shut);
   const postGroup = posts.build();
   postGroup.name = 'riverGatewayPosts';
 
-  const leaf = addPieces(new Parts(), { wood: timber, iron }, grainAlongRails(gateLeafPieces('five-bar', len)), hx, hy, hz, yaw).build();
+  const leaf = addPieces(new Parts(), { wood: timber, iron }, gateLeafPieces('five-bar', len, { latch: side }), hx, hy, hz, yaw).build();
   leaf.name = 'riverGatewayLeaf';
   leaf.userData.hinge = { x: hx, y: hy, z: hz, yaw, len };
   // Its collider: the leaf's 1.34 m stiles and its length, a hand's breadth thick, turned with it.
