@@ -18,7 +18,7 @@ import { materialBall, type Kit } from './catalogue.ts';
 
 /** The farm's stuff, by name. */
 export const STUFFS = [
-  'paintedSteel', 'galvanised', 'rust', 'castIron', 'timber', 'paintedTimber', 'stone', 'brick', 'slate', 'concrete', 'rubber', 'glass', 'plastic',
+  'paintedSteel', 'galvanised', 'rust', 'castIron', 'timber', 'paintedTimber', 'stone', 'rubble', 'dressedStone', 'brick', 'slate', 'concrete', 'rubber', 'glass', 'plastic',
 ] as const;
 export type Stuff = typeof STUFFS[number];
 
@@ -47,6 +47,11 @@ const LOOKS: Record<Stuff, StuffLook> = {
     texture: (random) => timberTexture(random, 'painted', '#ffffff'),
   },
   stone: { about: 'Rubble stone', colour: 0xffffff, roughness: 0.95, metalness: 0, texture: (random) => stoneTexture(random, 'rubble') },
+  rubble: {
+    about: 'Rubble stone with no damp in it, for a wall taller than its 2 m tile', colour: 0xffffff, roughness: 0.95, metalness: 0,
+    texture: (random) => stoneTexture(random, 'rubble', { damp: false }),
+  },
+  dressedStone: { about: 'A dressed block of stone, tooled, with no joints in it', colour: 0xffffff, roughness: 0.95, metalness: 0, texture: (random) => stoneTexture(random, 'tooled') },
   brick: { about: 'Brick', colour: 0xffffff, roughness: 0.92, metalness: 0, texture: (random) => brickTexture(random) },
   slate: { about: 'Slate', colour: 0xffffff, roughness: 0.8, metalness: 0, texture: (random) => stoneTexture(random, 'slate') },
   concrete: { about: 'Poured concrete', colour: 0xffffff, roughness: 0.9, metalness: 0, texture: (random) => concreteTexture(random, 'poured') },

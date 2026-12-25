@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 285 pieces.
+59 kit modules, 287 pieces.
 
 ## Kits by thing
 
@@ -21,6 +21,7 @@ A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbe
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `concreteTexture` | A concrete texture of a kind, drawn from a random stream | random, kind, { repeat, metres, wear } | floor, slab, poured, precast, scraped, panel, hardstanding, shuttered, bays |  | 1 | 2 | 1 | 15 |
 | `castConcreteTexture` | Concrete cast round a tank, seamless across: a damp green foot and a plain face above it (`CAST_BANDS`), with no crack to repeat | random |  |  | 1 | 2 | 1 | 1 |
+| `sillMaterial` | A farm doorway's poured sill, scuffed by tyres and muddy at the doors, the whole sill a page (`SILL_PAGE`), one shared material | nothing |  |  | 1 | 2 | 1 | 1 |
 
 ### Concrete paint
 
@@ -207,7 +208,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 26 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 27 |
 
 ### Stone
 
@@ -215,7 +216,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, old, new, slate, gritstone, pit, field, hardcore |  | 1 | 2 | 1 | 14 |
+| `stoneTexture` | A stone texture of a kind, drawn from a random stream | random, kind, { damp } | rubble, dressed, tooled, old, new, slate, gritstone, pit, field, hardcore |  | 1 | 2 | 1 | 14 |
 
 ### Roads
 
@@ -244,6 +245,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 15 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
+| `paintedDoorMaterial` | A working barn door's boards, faded green flaking to the wood and muddy at the foot, a leaf a page, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
 | `cladMaterial` | A shed's overlap boards, weathered grey, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
 | `feltMaterial` | A shed's mineral roofing felt in lapped, nailed strips, a metre a tile, one shared material | nothing |  |  | 1 | 12 | 1 | 2 |
 | `boardedWindow` | Ply or planks over a window opening, in the wall plane at z = 0 facing +z, with its screws put in by `addBoards` | { ply, plank, fixing }, w, h, random, { kind, out } | ply, planks |  | 1 | 252 | 1 | 1 |
@@ -305,7 +307,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, nut, allen |  | 1 | 72 | 1 | 2 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 18 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 19 |
 
 ## Buildings
 
@@ -318,7 +320,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `shellAndRoof` | The walls on a stone plinth and a gabled roof with eaves, fascia, barge boards, ridge tiles, gutters and downpipes | frame, { halfX, halfZ, wallHeight, ridge }, materials, { eave, verge, plinth, gutters } |  |  | 25 | 508 | 6 | 3 |
 | `gableGeometry` | A gable end: a triangle standing on y = 0 facing along x, its uvs tiled | width, rise, depth, tile, vOffset |  |  | 1 | 8 | 1 | 1 |
 | `chimney` | A chimney stack on the roof with a drip course, a cap, lead flashing and clay pots | frame, { wallHeight, ridge }, materials, x, { pots, rise, w, d } |  |  | 33 | 716 | 8 | 2 |
-| `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 26 | 424 | 10 | 3 |
+| `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, wallZ, lintel } |  |  | 26 | 424 | 10 | 2 |
 | `flowerBox` | A window box of flowers: a trough with a row of bright blooms and trailing green | frame, materials, x, y, z, w, face |  |  | 17 | 332 | 6 | 1 |
 | `bayWindow` | A three-sided bay window on a stone base under a lead hood | frame, materials, { x, w, depth, h, base, wallZ, face, lit } |  |  | 22 | 264 | 5 | 2 |
 | `doorAt` | A front door with a frame, brass, a step, a lintel, a house number and a lamp, and a fanlight if asked | frame, materials, { x, w, h, face, wallZ, colour, number, doorMat, fanlight, lamp } |  |  | 15 | 400 | 7 | 2 |
@@ -334,7 +336,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 41 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 45 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 46 |
 
 ### Village textures
 

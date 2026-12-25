@@ -5,6 +5,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
+import { villageShape } from '../src/world/village.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { Frame, dormer, porch, bayWindow, crossGable } from '../src/world/villageKit.ts';
 
@@ -29,6 +30,107 @@ describe('the small farm\'s yard wall', () => {
     // Above the ground only: the wall's buried feet overlap where nobody sees them.
     const seen = found.filter((f) => f.at[1] > ground && corners.some(([x, z]) => Math.hypot(f.at[0] - x, f.at[2] - z) < 1.5));
     expect(seen).toEqual([]);
+  });
+});
+
+// The small farm's barn (#1510): its slits were dark boxes stuck on the wall, one of them each side across a window. Everything here is measured from the meshes
+// `buildBarn` makes, each opening's own tagged with what it is (`userData.opening`).
+describe('the small farm\'s barn and its openings', () => {
+  let root;
+  let b;
+  let openings;
+  let boxes;
+  const FACES = { front: [0, 0, 1], back: [0, 0, -1], right: [1, 0, 0], left: [-1, 0, 0] };
+  /** A point `u` along a face as you look at it, `y` up and `out` m from it. */
+  const on = (face, u, y, out) => {
+    const [nx, , nz] = FACES[face];
+    const half = nz ? b.halfZ : b.halfX;
+    return new THREE.Vector3(nx * (half + out) + nz * u, y, nz * (half + out) - nx * u);
+  };
+  /** How far behind a face (negative) the first thing seen straight in at (u, y) is, or null if nothing is. */
+  const depthAt = (face, u, y) => {
+    const ray = new THREE.Raycaster(on(face, u, y, 1), new THREE.Vector3(...FACES[face]).negate(), 0, 6);
+    const [hit] = ray.intersectObject(root, true);
+    return hit ? 1 - hit.distance : null;
+  };
+  /** What an opening's meshes cover on its face: [least u, greatest u, foot, top]. */
+  const extent = (o) => {
+    const box = new THREE.Box3().setFromObject(o);
+    const [nx, , nz] = FACES[o.userData.opening.face];
+    const us = [box.min, box.max].map((p) => nz * p.x - nx * p.z);
+    return [Math.min(...us), Math.max(...us), box.min.y, box.max.y];
+  };
+  beforeAll(async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildBarn } = await import('../src/world/villageFarm.ts');
+    const { makeVillageMaterials } = await import('../src/world/villageMaterials.ts');
+    root = new THREE.Group();
+    boxes = [];
+    b = { ...villageShape(LAYOUT).laneBuildings.find((o) => o.kind === 'barn'), x: 0, z: 0, yaw: 0 };
+    buildBarn({ root, groups: [], heights: { heightAt: () => 0 }, fixedBox: (...a) => void boxes.push(a), M: makeVillageMaterials(() => 0.5) }, b);
+    root.updateMatrixWorld(true);
+    openings = [];
+    root.traverse((o) => o.userData.opening && openings.push(o));
+  });
+
+  it('has a door and two windows in rows of slits, slits along the back and a pitching door in each gable', () => {
+    const count = {};
+    for (const o of openings) {
+      const { kind, face } = o.userData.opening;
+      count[`${face} ${kind}`] = (count[`${face} ${kind}`] ?? 0) + 1;
+    }
+    expect(count).toEqual({ 'front door': 1, 'front window': 2, 'front slit': 18, 'back slit': 11, 'left hatch': 1, 'right hatch': 1 });
+  });
+
+  it('keeps every slit clear of every window, the door and each other on every face', () => {
+    const touching = [];
+    openings.forEach((p, i) => {
+      for (const q of openings.slice(i + 1)) {
+        if (p.userData.opening.face !== q.userData.opening.face) continue;
+        const [a0, a1, a2, a3] = extent(p);
+        const [b0, b1, b2, b3] = extent(q);
+        const gap = Math.max(a0 - b1, b0 - a1, a2 - b3, b2 - a3); // its lintel, cill, frame, jambs and hooks with it
+        if (gap < 0.15) touching.push(`${p.userData.opening.kind} and ${q.userData.opening.kind} on the ${p.userData.opening.face}: ${gap.toFixed(2)} m`);
+      }
+    });
+    expect(touching).toEqual([]);
+  });
+
+  it('sets every opening back into the wall, whose face runs right up to it', () => {
+    const wrong = [];
+    for (const { userData: { opening: { kind, face, x, y, w, h } } } of openings) {
+      const least = { slit: 0.3, window: 0.08, door: 0.1, hatch: 0.08 }[kind];
+      const inside = depthAt(face, x + 0.031, y + 0.017);
+      if (inside === null || inside > -least) wrong.push(`${kind} at ${x}, ${y} on the ${face} is ${inside} m from the face`);
+      for (const [u, v] of [[x - w / 2 - 0.04, y], [x + w / 2 + 0.04, y], [x, y + h / 2 + 0.04]]) {
+        const beside = depthAt(face, u, v);
+        if (beside === null || beside < -0.001) wrong.push(`the wall beside the ${kind} at ${x}, ${y} on the ${face} is ${beside} m from its face`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('has no gap to see in by, and nothing in one plane', () => {
+    const seen = [];
+    for (const face of Object.keys(FACES)) {
+      const half = FACES[face][2] ? b.halfX : b.halfZ;
+      for (let u = -half + 0.03; u < half; u += 0.171) {
+        for (let y = 0.12; y < b.wallHeight; y += 0.157) {
+          const d = depthAt(face, u, y);
+          if (d === null || d < -0.4) seen.push(`${face} ${u.toFixed(2)}, ${y.toFixed(2)}: ${d}`);
+        }
+      }
+    }
+    expect(seen).toEqual([]);
+    // Undersides are in the ground or the roof; the roof's boards over the walls are the kit's, and the lean-to beyond them is as it was.
+    const walls = coplanarOverlaps(root, { textured: true })
+      .filter((o) => !(o.axis === 1 && o.dir < 0) && o.at[1] > 0 && o.at[1] < b.wallHeight - 0.45 && o.at[0] < b.halfX + 0.1);
+    expect(walls.map((o) => `${o.axis}${o.dir} ${o.area.toFixed(3)} ${o.at.map((v) => v.toFixed(2))}`)).toEqual([]);
+  });
+
+  it('is as solid as it was: one box to the walls\' faces and the lean-to\'s three posts', () => {
+    expect(boxes).toHaveLength(4);
+    expect(boxes[0]).toEqual([0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ]);
   });
 });
 

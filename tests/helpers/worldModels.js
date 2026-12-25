@@ -208,6 +208,7 @@ export async function buildWorldModels() {
   const yardLights = await import('../../src/world/yardLights.ts');
   add('setPiece', 'yardLights', yardLights.buildYardLights, (b) => b(c2));
   shared('barnGear', 'lampPole');
+  shared('smallFarmBarn'); // the small farm's stone barn alone (#1510)
   const vane = await import('../../src/world/weatherVane.ts');
   add('setPiece', 'weatherVane', vane.buildWeatherVane, (b) => b(c2));
   const trim = await import('../../src/world/barnTrim.ts');

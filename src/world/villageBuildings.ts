@@ -71,7 +71,7 @@ import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chal
 import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
-export function frameFor(ctx: Pick<VillageContext, 'heights' | 'root' | 'groups' | 'fixedBox'>, b: { id: string, x: number, z: number, yaw: number }): Frame {
+export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, b: { id: string, x: number, z: number, yaw: number }): Frame {
   const group = new THREE.Group();
   group.name = `village-${b.id}`;
   const y0 = ctx.heights.heightAt(b.x, b.z);

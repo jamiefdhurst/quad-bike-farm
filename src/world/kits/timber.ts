@@ -11,6 +11,7 @@
 //   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
 //   barkMaterial(), cutEndMaterial()        the bark kind as one shared material, and a stick's pale cut end (#738: the brushwood)
 //   cladMaterial(), feltMaterial()          a shed's weathered overlap boards and its roofing felt, each one shared material (#1358: the village's sheds)
+//   paintedDoorMaterial()                   a working barn door's painted boards, muddy at the foot, a leaf a page (#1510: the small farm's barn)
 //   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
 
 import * as THREE from 'three';
@@ -381,6 +382,66 @@ export function feltMaterial(): THREE.MeshStandardMaterial {
   return felt;
 }
 
+/** What the painted door's page covers (`paintedDoorMaterial`): a leaf's boards side by side across it, and its height, m. */
+export const DOOR_PAGE = { boards: 9, height: 3.4 };
+
+let doorPaint: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * A working barn's door (#1510), a whole leaf a page (`DOOR_PAGE`): upright boards in a green gone chalky in the sun, each faded its own way with dark joints, the paint
+ * flaked to grey timber along their edges and most of the way off near the foot, and yard mud splashed up it. One shared material from its own stream; never change it.
+ */
+export function paintedDoorMaterial(): THREE.MeshStandardMaterial {
+  if (doorPaint) return doorPaint;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('timber painted door');
+  const map = page ? canvasTexture(512, 1024, (ctx, w, h) => {
+    const board = w / DOOR_PAGE.boards;
+    for (let i = 0; i < DOOR_PAGE.boards; i++) {
+      const x = i * board;
+      const t = (random() - 0.5) * 18;
+      ctx.fillStyle = rgb(104 + t, 128 + t, 112 + t);
+      ctx.fillRect(x, 0, board, h);
+      for (let k = 0; k < 34; k++) { // the brush and the grain under it
+        ctx.fillStyle = `rgba(${random() < 0.55 ? '196,208,194' : '44,58,48'},${0.05 + random() * 0.1})`;
+        ctx.fillRect(x + random() * board, random() * h * 0.5, 1 + random() * 2, h * (0.2 + random() * 0.8));
+      }
+      for (let k = 0; k < 62; k++) { // paint off to the wood, long flakes up the grain: by the joints and, more and more, towards the foot
+        const down = Math.sqrt(random());
+        const edge = random() < 0.6;
+        const fw = 1.5 + random() * (2 + down * 7);
+        const fx = edge ? (random() < 0.5 ? x + 1 : x + board - fw - 1) : x + random() * (board - fw);
+        const g = 116 + random() * 34;
+        ctx.fillStyle = `rgba(${g + 6},${g},${g - 14},${0.45 + random() * 0.4})`;
+        ctx.beginPath();
+        ctx.ellipse(fx + fw / 2, down * h, fw / 2, 6 + random() * (12 + down * 46), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(18,20,17,0.8)'; // the joint
+      ctx.fillRect(x, 0, 2.5, h);
+      ctx.fillStyle = 'rgba(214,222,208,0.28)'; // and the lit arris beside it
+      ctx.fillRect(x + 2.5, 0, 1.5, h);
+    }
+    const damp = ctx.createLinearGradient(0, h * 0.72, 0, h);
+    damp.addColorStop(0, 'rgba(66,54,38,0)');
+    damp.addColorStop(0.6, 'rgba(70,58,42,0.42)');
+    damp.addColorStop(1, 'rgba(62,51,37,0.94)');
+    ctx.fillStyle = damp;
+    ctx.fillRect(0, h * 0.72, w, h * 0.28);
+    for (let k = 0; k < 620; k++) { // the splashes, thick at the foot and thinning up it
+      const up = random() ** 2.6;
+      const r = 0.8 + random() * (4.5 - up * 3);
+      ctx.fillStyle = `rgba(${78 + random() * 30},${62 + random() * 22},${42 + random() * 14},${0.35 + random() * 0.45})`;
+      ctx.beginPath();
+      ctx.ellipse(random() * w, h - up * h * 0.42, r, r * (0.8 + random() * 1.4), 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }) : null;
+  doorPaint = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x687f70, map, roughness: 0.92 });
+  doorPaint.name = 'timber painted door';
+  return doorPaint;
+}
+
 /** A plank or board `w` by `h` by `d`, its texture in metres over `tile` each way. */
 export function plank(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeometry {
   return worldBox(w, h, d, tile, tile);
@@ -471,6 +532,10 @@ export const KIT: Kit = {
     {
       name: 'cutEndMaterial', about: 'A stick\'s fresh cut end, pale wood ringed with bark, one shared material', takes: 'nothing',
       sample: () => sampleMesh(new THREE.CircleGeometry(0.15, 16).translate(0, 0.3, 0), cutEndMaterial()),
+    },
+    {
+      name: 'paintedDoorMaterial', about: 'A working barn door\'s boards, faded green flaking to the wood and muddy at the foot, a leaf a page, one shared material', takes: 'nothing',
+      sample: () => sampleMesh(new THREE.BoxGeometry(1.7, 3.3, 0.04).translate(0, 1.65, 0), paintedDoorMaterial()),
     },
     {
       name: 'cladMaterial', about: 'A shed\'s overlap boards, weathered grey, a metre a tile, one shared material', takes: 'nothing',

@@ -3,6 +3,7 @@
 //
 //   rubble     rough walling in lime mortar, damp at the foot (the field shed, the garden wall, the bridges, the lane's walls and the yard's gateposts)
 //   dressed    squared pale gritstone for lintels, mullions, copings and surrounds (the neighbour's farmhouse)
+//   tooled     the face of one dressed block, no joints in it: for a quoin, a jamb or a long lintel built as stones of their own (the small farm's barn, #1510)
 //   old        rough dark gritstone of the 1700s in uneven courses (the neighbour's farmhouse)
 //   new        the later wing's paler, squarer stone (the neighbour's farmhouse)
 //   slate      stone slates for a roof, courses shrinking to the ridge (the neighbour's farmhouse)
@@ -98,6 +99,42 @@ function dressed(random: () => number): Texture {
     for (let i = 0; i < 60; i++) {
       ctx.fillStyle = `rgba(30,28,22,${0.05 + random() * 0.1})`; // soot and rain streaks
       ctx.fillRect(random() * w, random() * h, 1 + random() * 2, 10 + random() * 40);
+    }
+  });
+}
+
+/** One dressed block's face with no joints (#1510): grey-buff stone, a mason's slanting tool marks across it, pits, soot and a little pale lichen. One tile is two metres and joins itself. */
+function tooled(random: () => number): Texture {
+  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = rgb(148, 142, 128);
+    ctx.fillRect(0, 0, w, h);
+    const around = (x: number, y: number, draw: (x: number, y: number) => void): void => {
+      for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) draw(x + dx, y + dy);
+    };
+    const daub = (x: number, y: number, rx: number, ry: number, style: string): void => around(x, y, (px, py) => {
+      ctx.fillStyle = style;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    for (let i = 0; i < 90; i++) daub(random() * w, random() * h, 10 + random() * 46, 8 + random() * 30, `rgba(${random() < 0.5 ? '92,86,74' : '188,180,160'},${0.05 + random() * 0.08})`);
+    for (let i = 0; i < 1500; i++) { // the chisel's strokes, slanting one way
+      const l = random() < 0.5 ? 84 + random() * 30 : 176 + random() * 30;
+      const len = 5 + random() * 13;
+      ctx.strokeStyle = rgba(l + 6, l, l - 12, 0.12 + random() * 0.16);
+      ctx.lineWidth = 0.8 + random();
+      around(random() * w, random() * h, (x, y) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + len * 0.5, y - len);
+        ctx.stroke();
+      });
+    }
+    for (let i = 0; i < 260; i++) daub(random() * w, random() * h, 0.6 + random() * 1.5, 0.6 + random() * 1.2, rgba(58, 52, 44, 0.3 + random() * 0.3));
+    for (let i = 0; i < 70; i++) { // lichen, small pale crusts in loose patches
+      const x = random() * w;
+      const y = random() * h;
+      for (let k = 0; k < 6; k++) daub(x + (random() - 0.5) * 22, y + (random() - 0.5) * 18, 1 + random() * 4, 1 + random() * 3, rgba(182, 184, 158, 0.14 + random() * 0.2));
     }
   });
 }
@@ -565,7 +602,7 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, old, new: newer, slate, gritstone, pit, field, hardcore };
+const KINDS: Record<string, ((random: () => number, options?: { damp?: boolean }) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */
