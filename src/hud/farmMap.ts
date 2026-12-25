@@ -7,6 +7,7 @@ import { pointAlong, polygonBounds, polygonEdges, pointInPolygon, distanceToEdge
 import { dutchBarnShape, fieldShedShape, type OutbuildingsLayout } from '../world/outbuildings.ts';
 import { neighbourFarmShape, type NeighbourFarmData } from '../world/neighbourFarm.ts';
 import { stripPoint } from '../world/layout.ts';
+import { STANDING_KINDS } from '../world/fieldPlan.ts';
 import { barnFrame } from '../world/barn.ts';
 import { nearestTrackFraction } from '../world/startLine.ts';
 import { roadNetwork, type RoadDef } from '../world/roads.ts';
@@ -99,7 +100,7 @@ export interface MapFeatures {
   ground: Rect;
   key: Rect;
   areas: { kind: string, rect: Rect, points: XZ[], fieldKind?: string, fill: string }[];
-  hedges: { x1: number, z1: number, x2: number, z2: number, width: number, wall: boolean }[];
+  hedges: { x1: number, z1: number, x2: number, z2: number, width: number, wall: boolean, fence?: boolean }[];
   gates: { from: Point, to: Point, shut: boolean }[];
   stream: { x: number, z: number, half: number }[];
   ford: { x: number, z: number, half: number } | null;
@@ -309,10 +310,12 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
 
   const hedges: MapFeatures['hedges'] = [];
   const gates: MapFeatures['gates'] = [];
-  // Hedges, and the drystone walls a plan names (drawn grey; #696 builds them in the world).
-  for (const h of [...fields.hedges, ...(fields.boundaries ?? []).filter((b) => b.kind === 'wall')]) {
+  // What stands along the fields' edges (#1448): the hedges, Home Ground's rails and the pit's post and wire (`STANDING_KINDS`). A line the plan names that
+  // has nothing built on it yet (the drystone walls, #696) is left off, so the map shows only what is on the ground.
+  for (const h of fields.boundaries ? fields.boundaries.filter((b) => STANDING_KINDS.includes(b.kind ?? 'hedge')) : fields.hedges) {
     const { runs, gates: g } = hedgeRuns(h);
-    for (const [a, b] of runs) hedges.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, width: layout.hedgeThickness ?? 1.8, wall: h.kind === 'wall' });
+    const fence = h.kind === 'rail' || h.kind === 'fence';
+    for (const [a, b] of runs) hedges.push({ x1: a.x, z1: a.z, x2: b.x, z2: b.z, width: fence ? 0.6 : layout.hedgeThickness ?? 1.8, wall: h.kind === 'wall', ...(fence && { fence }) });
     gates.push(...g);
   }
 

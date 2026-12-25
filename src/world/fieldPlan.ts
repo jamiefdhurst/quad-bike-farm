@@ -3,11 +3,18 @@
 // `boundaries`, `gateways`, layout.js). Pure: fields.js turns this into the questions the game asks (where am I, how far is the hedge, the way round).
 
 import { polygonEdges, edgeBetween, pointInPolygon, pointAlong, clockwise } from './polygons.ts';
+import type { Pt } from './polygons.ts';
 
 /** What a field is. `kind` on each field in the plan is one of these. */
 export const FIELD_KINDS = ['grass', 'arable', 'hay', 'ley', 'wood', 'pasture', 'rough', 'yard', 'lane'];
 /** What stands along a boundary. A `none` one is a line you can cross anywhere (two fields that run into each other). */
 export const BOUNDARY_KINDS = ['hedge', 'wall', 'fence', 'rail', 'none'];
+/**
+ * The kinds a builder stands along a line today, which the map draws (#1448): the hedges (props.ts `buildHedges`), Home Ground's rails
+ * (farmsteadProps.ts) and the pit's post and wire (quarryProps.ts). A wall joins them when #696 builds the farm's drystone walls; until then a
+ * line of kind 'wall' is on neither the ground nor the map.
+ */
+export const STANDING_KINDS = ['hedge', 'rail', 'fence'];
 
 /** A point on the plan, [x, z]. */
 export type PlanPoint = readonly number[];
@@ -15,8 +22,8 @@ export type PlanPoint = readonly number[];
 /** A straight line: its two ends, its length and the unit direction it runs (polygons.js). */
 export interface Edge { x1: number; z1: number; x2: number; z2: number; length: number; dx: number; dz: number }
 
-/** A gap in a boundary, `half` m either side of `at` metres along it, and whatever else says what is in it (`gate`, `shut`, `id`). */
-export interface Gap { at: number; half: number; id?: string; shut?: boolean; climb?: boolean; [k: string]: unknown }
+/** A gap in a boundary, `half` m either side of `at` metres along it, and whatever else says what is in it (`gate`, `shut`, `id`, `tied`). */
+export interface Gap { at: number; half: number; id?: string; shut?: boolean; climb?: boolean; tied?: boolean; [k: string]: unknown }
 
 /** A boundary's own things beyond its line: a taller `height`, a `coarse` hedge and the like. */
 export type BoundaryExtra = Record<string, unknown>;
@@ -159,4 +166,64 @@ export function fieldPlan(layout: PlanLayout): FieldPlan {
   for (const b of boundaries) for (const g of b.gaps) if (g.id) gates[g.id] = g;
   const wander: Record<string, PlanPoint[]> = Object.fromEntries(Object.entries(layout.wander ?? {}).map(([k, pts]) => [k, clockwise(pts)]));
   return { fields, boundaries, gateways, gates, wander };
+}
+
+/**
+ * Where a field gate tied open stands (#1448): its gap's middle, the line's turn and the way it swings back, into the field where stock graze, and
+ * `leaf`, the leaf as it stands swung open (its middle, its turn and half its length), for the placement rules.
+ */
+export interface TiedOpenSpot {
+  id: string; x: number; z: number; yaw: number; width: number; dir: number; gap: Gap; leaf: { x: number, z: number, turn: number, half: number };
+}
+
+type Routes = readonly (readonly Pt[])[] | null | undefined;
+
+/** The lines a tied-open leaf keeps off: the layout's reserved footpath and bridleway (`layout.reserved`). */
+export function leafRoutes(reserved: { footpath?: Routes, bridleway?: Routes } | undefined): Array<readonly Pt[]> {
+  return [...(reserved?.footpath ?? []), ...(reserved?.bridleway ?? [])];
+}
+
+/** m a swung leaf keeps from a footpath's or bridleway's line: the half-width kept for it (farmPlacement.ts `ROUTE_HALF`). */
+const LEAF_ROUTE_CLEAR = 1;
+
+/** How far (x, z) is from the line through `pts`. */
+function fromLine(pts: readonly Pt[], x: number, z: number): number {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax = 0, az = 0] = pts[i - 1] ?? [], [bx = 0, bz = 0] = pts[i] ?? [];
+    const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+    const t = L ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+  }
+  return best;
+}
+
+/**
+ * The field gates the plan hangs tied open (`tied` on a gateway, layout.ts `stockGates`): one in each such gateway, across its gap, swung back
+ * into `stock`'s side (the first of the two fields that is one, else field `a`), or into the other where the leaf would stand on one of `routes`
+ * (the footpath and the bridleway, which run inside Wet Meadow's hedges). `yaw` turns a gate built along x to lie along the line; `dir` is
+ * 1 to swing it towards the gate's own -z, -1 towards +z (props.ts `buildFiveBarGate`, whose leaf this follows).
+ */
+export function tiedOpenSpots(gateways: readonly Gateway[], stock: readonly string[], routes: readonly (readonly Pt[])[]): TiedOpenSpot[] {
+  const out: TiedOpenSpot[] = [];
+  for (const w of gateways) {
+    const g = w.gap;
+    if (!g?.tied || !g.id) continue;
+    const { edge, at } = w.via;
+    const mid = pointAlong(edge, at);
+    const into = stock.includes(w.a) || !stock.includes(w.b) ? w.pa : w.pb;
+    const plusZ = (into.x - mid.x) * -edge.dz + (into.z - mid.z) * edge.dx > 0; // the gate's own +z is (-dz, dx) on the plan
+    const yaw = Math.atan2(-edge.dz, edge.dx), width = 2 * g.half - 0.2, leafW = width - 0.3;
+    const leafOf = (dir: number): TiedOpenSpot['leaf'] => {
+      const swing = dir * (Math.PI / 2 + 0.08); // swung right open, as the builder hangs it
+      const lx = -width / 2 + 0.15 + (Math.cos(swing) * leafW) / 2, lz = (-Math.sin(swing) * leafW) / 2;
+      return { x: mid.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z: mid.z - lx * Math.sin(yaw) + lz * Math.cos(yaw), turn: swing + yaw, half: leafW / 2 };
+    };
+    const toRoute = (l: TiedOpenSpot['leaf']): number => Math.min(...[-1, -0.5, 0, 0.5, 1].flatMap((k) =>
+      routes.map((r) => fromLine(r, l.x + Math.cos(l.turn) * l.half * k, l.z - Math.sin(l.turn) * l.half * k))));
+    let dir = plusZ ? -1 : 1;
+    if (toRoute(leafOf(dir)) < LEAF_ROUTE_CLEAR && toRoute(leafOf(-dir)) > toRoute(leafOf(dir))) dir = -dir; // the other way only where it is clearer
+    out.push({ id: g.id, x: mid.x, z: mid.z, yaw, width, dir, gap: g, leaf: leafOf(dir) });
+  }
+  return out;
 }

@@ -4,7 +4,8 @@
 // wrong place, or null: a builder can ask before it places (`placementBreaks`), and tests/farmPlacement.test.js runs all of them over the whole farm.
 // Positions are game metres; `toPlan` turns one into the plan's metres (docs/farm-plan.md) for a message.
 
-import { PLAN_ORIGIN } from './layout.ts';
+import { PLAN_ORIGIN, STOCK_FIELDS } from './layout.ts';
+import { tiedOpenSpots, leafRoutes } from './fieldPlan.ts';
 import { createFields, type Fields, type FieldsLayout } from './fields.ts';
 import { roadNetwork, type RoadDef } from './roads.ts';
 import { createTerrainHeight, type TerrainLayout } from './terrainHeight.ts';
@@ -83,6 +84,8 @@ export interface PlacedExtra {
   owner?: string | PlaceRect | null;
   water?: boolean;
   gate?: boolean;
+  /** The id of the gateway a gate's leaf hangs in, whose opening it may stand in. */
+  hangsIn?: string;
   reserved?: string;
   index?: number;
   house?: string;
@@ -311,6 +314,12 @@ export function farmPlacements(
 
   // The gates (props.ts): each fills its own gateway, solid while it is shut.
   if (layout.gate) add(box('gate', `the ${layout.gate.side ?? ''} field gate`.replace('  ', ' '), layout.gate.x, layout.gate.z, layout.gate.width / 2 + 0.2, 0.2, 0, !layout.gate.open, { gate: true }));
+  // The field gates tied open where stock graze (props.ts `buildFieldGates`, #1448): a leaf across each gap, swung back, so not solid.
+  // Each leaf swung open stands solid beside its gap, so it keeps off the routes like anything else; only its own opening is its to stand in.
+  for (const g of tiedOpenSpots(fields.gateways, STOCK_FIELDS, leafRoutes(layout.reserved))) {
+    add(box('gate', 'a field gate, tied open', g.x, g.z, g.width / 2, 0.2, g.yaw, false, { gate: true }));
+    add(box('gate', 'a field gate\'s leaf, swung open', g.leaf.x, g.leaf.z, g.leaf.half, 0.08, g.leaf.turn, true, { hangsIn: g.id }));
+  }
   for (const g of layout.quarry?.gates ?? []) {
     add(box('gate', `the pit's ${g.open ? 'farm' : 'lane'} gate`, g.x, g.z, g.width / 2, 0.2, Math.atan2(-g.inward[0], -g.inward[1]), !g.open, { gate: true })); // across the fence, square to the way in
   }
@@ -699,6 +708,7 @@ export function gatewayBreak(t: Placed, ctx: Pick<PlacementContext, 'openings'>)
   const tb = boundsOf(t.corners);
   for (const o of ctx.openings) {
     if (o.shut && t.kind !== 'hedge' && t.kind !== 'hedgeLeaves') continue;
+    if (t.hangsIn && o.name.endsWith(`(${t.hangsIn})`)) continue;
     const reach = o.half + o.across;
     if (tb.maxX < o.x - reach || tb.minX > o.x + reach || tb.maxZ < o.z - reach || tb.minZ > o.z + reach) continue;
     const opening = boxCorners(o.x, o.z, o.half, o.across, Math.atan2(-o.uz, o.ux));

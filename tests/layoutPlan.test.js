@@ -252,8 +252,9 @@ describe('the map', () => {
     expect(names.filter((n) => n === 'Hollow Wood')).toHaveLength(1);
     expect(new Set(names).size).toBe(names.length);
   });
-  it('draws the walls grey and the hedges green', () => {
-    expect(f.hedges.some((h) => h.wall)).toBe(true);
+  // No wall is built yet, so the map draws none until #696 builds them (#1448; Jamie, 25 December 2026: "Yes, but new issues in milestone 1").
+  it('draws no wall until one is built (#696), and the hedges green', () => {
+    expect(f.hedges.some((h) => h.wall)).toBe(false);
     expect(f.hedges.some((h) => !h.wall)).toBe(true);
   });
 });
