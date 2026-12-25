@@ -69,7 +69,7 @@ describe('the field gate by the cattle grid', () => {
     expect(nearest - far).toBeLessThan(0.02); // within a hair, where #1123's set-back left 0.12 m
   });
 
-  it('has an end piece of the hedge\'s own model at its far post, cut to stand on the hedge\'s side of the post\'s face and fill the slot', () => {
+  it('has an end piece of the hedge\'s own model at its far post, standing into the post so its leaves meet the post\'s face and fill the slot', () => {
     const far = b.z + Math.sign(b.z - LAYOUT.road.z) * (b.width / 2 + 2 * POST_HALF);
     const pieces = lines.flatMap((h, i) => hedgeEndPieces(h, laid[i], { heightAt: () => 0, blockReach, ends: endGaps(h, fields.hedges) })).filter((p) => Math.hypot(p.x - b.x, p.z - b.z) < 8);
     expect(pieces).toHaveLength(1);
@@ -79,8 +79,10 @@ describe('the field gate by the cattle grid', () => {
     const at = new THREE.Matrix4().compose(new THREE.Vector3(m.x, m.y, m.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), m.yaw), new THREE.Vector3(m.sx, m.sy, m.sz));
     const kept = hedge.verts.filter((v) => v[0] >= lo).map((v) => new THREE.Vector3(...v).applyMatrix4(at)); // every corner a slice keeps
     const nearest = Math.min(...kept.map((v) => v.z));
-    expect(nearest - far).toBeGreaterThanOrEqual(0); // not into the post or the swing
-    expect(nearest - far).toBeLessThan(0.02);
+    // Into the post by about the 0.1 to 0.2 m its cards' leaves stop inside their corners, so the leaves (not the corners) meet its face: with the corners
+    // on the face, the piece drew in the game but its leaves stood no nearer the post than the edge block's, leaving the slot (the probe, #1476 round H).
+    expect(far - nearest).toBeGreaterThanOrEqual(0.15);
+    expect(far - nearest).toBeLessThanOrEqual(2 * POST_HALF - 0.1); // and at least 0.1 m behind its gap side, clear of the leaf hung on it
     for (const v of kept) {
       const dx = Math.max(box.minX - v.x, 0, v.x - box.maxX);
       const dz = Math.max(box.minZ - v.z, 0, v.z - box.maxZ);

@@ -8,6 +8,7 @@ const THIN_HALF = 0.12; // m either side of its line a box is solid where no blo
 const EDGE_BACK = 0.07; // m a gateway's edge block is set back from touching its gap (#1123)
 const POST_HUG = 0.04; // m a block's leaves stand into a gate's gap on the line running on from its end, to the post's face 0.05 in, so no slot shows (#1476)
 const END_CUT = 0.3; // of the hedge model's length, the slice across its middle that stands at a gate's post as an end piece (#1476)
+const END_INTO = 0.2; // m an end piece stands into its post: its cards' leaves stop about this far inside their corners, so they meet the post's face (#1476)
 const WET = 0.05; // m of water that counts as in it (farmPlacement.js `waterBreak`)
 const SHORE_STEP = 0.1; // m between the points a hedge's solid part is tried against the water, so it stops within that of the edge (#1216)
 const COARSE_STEP = 0.5; // m between the first tries, refined to SHORE_STEP only beside water
@@ -213,7 +214,8 @@ export function layHedge(h: HedgeLine, { T, H, heightAt, random, blockReach, bus
 /**
  * The end pieces of a laid hedge (#1476), one at the post of each gate on the line running on from its ends. The edge block there brings its
  * reach to the post (`POST_HUG`), but its own leaf cards stop 0.1 to 0.2 m inside that, so a slot still showed the field beside the post from the
- * lane: a slice of the hedge's own model (`hedgeEndSlice`) stands against the post's face with the edge block's width, height and place across.
+ * lane: a slice of the hedge's own model (`hedgeEndSlice`) stands into the post (`END_INTO`), so its leaves, not just its cards' corners, reach the post's
+ * face, with the edge block's width, height and place across.
  * No draws: the numbers are the block's.
  */
 export function hedgeEndPieces(h: HedgeLine, lay: { blocks: HedgeBlock[], pointAt(s: number, across?: number): { x: number, z: number } }, { heightAt, blockReach, ends }: {
@@ -223,7 +225,8 @@ export function hedgeEndPieces(h: HedgeLine, lay: { blocks: HedgeBlock[], pointA
     const into = e.at < 0 ? 1 : -1;
     const k = lay.blocks.find((b) => Math.abs(b.s - (e.at + into * (e.half + blockReach * b.width - POST_HUG))) < 1e-6);
     if (!k) return [];
-    const f = lay.pointAt(e.at + into * (e.half - POST_HUG), k.across);
+    // Its corners stand into the post (0.3 m deep), behind its face and clear of the gap side the gate hangs on, so its leaves come out at the face.
+    const f = lay.pointAt(e.at + into * (e.half - POST_HUG - END_INTO), k.across);
     return [{ x: f.x, z: f.z, y: heightAt(f.x, f.z) - 0.2, width: k.width, tall: k.tall, into: { x: h.dx * into, z: h.dz * into } }];
   });
 }
