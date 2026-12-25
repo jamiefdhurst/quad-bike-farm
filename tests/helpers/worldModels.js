@@ -194,6 +194,15 @@ export async function buildWorldModels() {
   add('setPiece', 'yardGates', yardKit.buildYardGates, (b) => b(c2));
   const props = await import('../../src/world/props.ts');
   const { DEFAULT_GATE_PARAMS } = await import('../../src/world/gates.ts');
+  // The nine tied-open field gates in the stock gateways (#1448), together, built on a scene of their own.
+  add('world', 'fieldGates', props.buildFieldGates, (b) => {
+    const scene = new THREE.Scene();
+    b({ ...c2, scene, gateParams: { ...DEFAULT_GATE_PARAMS } });
+    const all = new THREE.Group();
+    all.name = 'fieldGates';
+    all.add(...scene.children);
+    return all;
+  });
   add('world', 'yardLeaves', props.buildYardLeaves, (b) => (b({ ...c2, gateParams: { ...DEFAULT_GATE_PARAMS } }), found('gate:yardHome')));
   add('setPiece', 'yardFurniture', yardKit.buildYardFurniture, (b) => b(c2));
   add('setPiece', 'stackyardKit', yardKit.buildStackyardKit, (b) => b(c2));

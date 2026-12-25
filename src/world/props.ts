@@ -271,8 +271,9 @@ function buildFiveBarGate(
   const y = heights.heightAt(gate.x, F);
   /** The ground at (lx, lz) in the gate's own frame, above the group's middle: 0 for a gate stood whole at its middle. */
   const groundAt = (lx: number, lz: number): number => ground ? heights.heightAt(gate.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), F - lx * Math.sin(yaw) + lz * Math.cos(yaw)) - y : 0;
-  const wood = new THREE.MeshStandardMaterial({ color: 0x8b7d66, roughness: 0.9 });
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
+  // The field gates in the palette's grained timber, the posts darker and more weathered (#1448); the older two keep their plain colours, and their drawn hashes.
+  const wood = ground ? paletteMaterial('timber', { wear: 0.5 }) : new THREE.MeshStandardMaterial({ color: 0x8b7d66, roughness: 0.9 });
+  const postMat = ground ? paletteMaterial('timber', { colour: 0xb8a68c, wear: 0.7 }) : new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.95 });
   const g = new THREE.Group();
   if (ground) g.name = `gate:${id}`; // the field gates' own name, for the test models (the older two keep theirs, and their drawn hashes)
   g.position.set(gate.x, y, F);
@@ -305,7 +306,8 @@ function buildFiveBarGate(
     const stake = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.3, 0.1), postMat);
     stake.position.set(end.x - 0.12, groundAt(end.x - 0.12, end.z) + 0.5, end.z);
     tie.add(stake);
-    const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 10), new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: 0.8 }));
+    const twine = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 5, 10),
+      ground ? paletteMaterial('plastic', { colour: 0xe0782a }) : new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: 0.8 }));
     twine.position.set(end.x - 0.06, leaf.position.y + Math.sin(openLean) * leafW + Math.cos(openLean) * 0.92, end.z);
     twine.rotation.x = Math.PI / 2;
     tie.add(twine);
@@ -314,6 +316,9 @@ function buildFiveBarGate(
   scene.add(g);
   // Shut, the whole gap is solid; swung open, only the leaf standing out into the field.
   const mid = new THREE.Vector3(leafW / 2, 0, 0).applyAxisAngle(UP, swing).add(leaf.position).applyAxisAngle(UP, yaw);
+  // Each box stands on the mean of the ground at its two ends and reaches down to the lower (#1448): no change for a gate stood whole at its middle.
+  const span = (a: number, b: number): { mid: number, drop: number } => ({ mid: (a + b) / 2, drop: Math.abs(a - b) });
+  const shutGround = span(groundAt(-w / 2, 0), groundAt(w / 2, 0)), openGround = span(groundAt(-w / 2, 0), groundAt(openEnd.x, openEnd.z));
   return new Gate({
     id,
     params: gateParams,
@@ -325,8 +330,8 @@ function buildFiveBarGate(
       leaf.rotation.z = shutLean + (openLean - shutLean) * a;
       tie.visible = a > 0.99;
     },
-    solid: fixedBox(gate.x, y + 0.8, F, w / 2 + 0.2, 0.9, 0.2, yaw) ?? null,
-    swungSolid: fixedBox(gate.x + mid.x, y + 0.7, F + mid.z, leafW / 2, 0.7, 0.08, swing + yaw) ?? null,
+    solid: fixedBox(gate.x, y + shutGround.mid + 0.8, F, w / 2 + 0.2, 0.9 + shutGround.drop / 2, 0.2, yaw) ?? null,
+    swungSolid: fixedBox(gate.x + mid.x, y + openGround.mid + 0.7, F + mid.z, leafW / 2, 0.7 + openGround.drop / 2, 0.08, swing + yaw) ?? null,
     gap,
     hang,
     restsOpen,
@@ -746,8 +751,8 @@ function buildBales({ scene, layout, heights, track, physics, RAPIER, random }: 
 function buildTrees({ models, layout, heights, fields, physics, RAPIER, random, anchors, scatter }: BuildContext): void {
   const mats: [THREE.Matrix4[], THREE.Matrix4[]] = [[], []];
   const ctx = placementContext(layout, { fields, heights }); // the placement rules each oak is asked against (#1217)
-  for (const { x, z, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.ts)
-    mats[v]?.push(matrixAt(x, heights.heightAt(x, z) - 0.15, z, yaw, s));
+  for (const { x, z, ox, oz, v, s, yaw } of hedgeOakSpots(layout, fields, random, ctx)) { // along the farm's hedges (treeSpots.ts)
+    mats[v]?.push(matrixAt(ox, heights.heightAt(x, z) - 0.15, oz, yaw, s)); // the model stood at its origin, so its trunk is at (x, z)
     physics.createCollider(
       RAPIER.ColliderDesc.cylinder(2.5 * s, OAK_TRUNK * s).setTranslation(x, heights.heightAt(x, z) + 2.5 * s, z),
     );
