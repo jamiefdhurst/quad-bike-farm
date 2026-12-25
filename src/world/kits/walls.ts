@@ -85,9 +85,13 @@ export function drystoneWall(
   return group;
 }
 
+/** The block textures (`blockTexture`), and how far up a tile of each goes; every one is 1.8 m across. */
+export type BlockKind = 'plain' | 'stained' | 'coursed';
+export const BLOCK_KINDS: BlockKind[] = ['plain', 'stained', 'coursed'];
+
 /** Concrete blocks, one tile 1.8 m across and 1.2 m up: 440 by 215 mm blocks, stretcher bond, weathered. `coursed` is the stained blocks four across and
  * six up exactly, one tile 1.8 m by 1.35 m with their joints, so the courses and the bond carry on over its edges (#1482). */
-export function blockTexture(random: Random, kind: 'plain' | 'stained' | 'coursed' = 'plain'): THREE.CanvasTexture {
+export function blockTexture(random: Random, kind: BlockKind = 'plain'): THREE.CanvasTexture {
   return canvasTexture(512, 256, (ctx, w, h) => {
     const [bw, bh] = kind === 'coursed' ? [w / 4, h / 6] : [(w * 0.44) / 1.8, (h * 0.215) / 1.2];
     paintBlocks(ctx, w, h, bw, bh, random);
@@ -223,7 +227,11 @@ export const KIT: Kit = {
       takes: '{ sides, heights, fixedBox, random, look?, stone?, cap?, collider? }',
       sample: () => drystoneWall({ sides: [{ from: [0, 0], to: [6, 0] }], heights: { heightAt: () => 0 }, fixedBox: () => undefined, random: sampleRandom() }),
     },
-    { name: 'blockTexture', about: 'Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m', takes: 'random', sample: () => texturePanel(blockTexture(sampleRandom()), 1.8, 1.2) },
+    {
+      name: 'blockTexture', about: 'Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m; `coursed` is the stained ones in whole courses, a tile 1.8 m by 1.35 m',
+      takes: 'random, kind', kinds: BLOCK_KINDS,
+      sample: (kind = 'plain') => texturePanel(blockTexture(sampleRandom(), BLOCK_KINDS.find((k) => k === kind)), 1.8, kind === 'coursed' ? 1.35 : 1.2),
+    },
     {
       name: 'blockWallGeometry', about: 'A run of block wall centred on its origin, the blocks to scale', takes: 'len, h, thick',
       sample: (): THREE.Object3D => {

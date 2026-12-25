@@ -17,6 +17,7 @@ import { skipDraws, streamFor } from './propStreams.ts';
 import { galvanisedTexture, paintedSteelTexture } from './kits/metal.ts';
 import { castConcreteTexture, concreteTexture, CAST_BANDS, PANEL_CELLS } from './kits/concrete.ts';
 import { weedMaterial, weedModel } from './kits/nature.ts';
+import { hoseGeometry } from './kits/cables.ts';
 import { boltCircle, boltsMesh } from './kits/fixings.ts';
 import { dangerSignTexture } from './kits/safetySigns.ts';
 import { slurrySpillTexture } from './kits/ground.ts';
@@ -430,8 +431,8 @@ function parlourRoof(P: Piece, m: DairyMaterials, c: DairyBuilding, t: number): 
 }
 
 /** One of the parlour's LED floodlights (#1482), built facing +z and then set on a wall at (x, y, z) facing `heading`: a plate on the wall with its cable
- * in conduit up into the roof's sheets at `reach`, an arm, a yoke, and the slim finned head tipped down `tilt` with its lit panel. Returns where the light comes from and its way. */
-function ledFlood(P: Piece, m: DairyMaterials, x: number, y: number, z: number, heading: number, tilt: number, reach: number): { at: THREE.Vector3, way: THREE.Vector3 } {
+ * in conduit up into the roof's sheets at `reach`, an arm, a yoke, and the slim finned head tipped down `tilt` with its lit panel. Returns where the light comes from. */
+function ledFlood(P: Piece, m: DairyMaterials, x: number, y: number, z: number, heading: number, tilt: number, reach: number): { at: THREE.Vector3 } {
   const L = piece(0, 'flood');
   L.box(0.11, 0.15, 0.02, m.galv, 0, 0, 0.01, 0.3); // the plate
   const up = reach - y - 0.06; // from inside the plate's top up into the roof's sheets at `reach`
@@ -447,9 +448,8 @@ function ledFlood(P: Piece, m: DairyMaterials, x: number, y: number, z: number, 
   for (const o of [...H.group.children]) { o.updateMatrix(); o.applyMatrix4(tip); L.group.add(o); }
   const place = new THREE.Matrix4().makeRotationY(heading).setPosition(x, P.y0 + y, z);
   for (const o of [...L.group.children]) { o.updateMatrix(); o.applyMatrix4(place); P.group.add(o); }
-  const way = new THREE.Vector3(0, -Math.sin(tilt), Math.cos(tilt)).applyAxisAngle(new THREE.Vector3(0, 1, 0), heading);
   const at = new THREE.Vector3(0, 0.03, 0.2).applyMatrix4(tip).applyMatrix4(place);
-  return { at, way };
+  return { at };
 }
 
 /** A gap in a wall: `at` along it from its middle, `w` wide, from `lo` to `hi` above the ground. */
@@ -543,7 +543,10 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
     laidBox(P, m.concrete, gx - 1.45, gx + 1.45, 2.29, 2.51, southZ - 0.02, southZ + 0.18, 3.7, 3.7); // the lintel, its marks its own
     for (const ry of [0.4, 0.75, 1.1, 1.45]) P.tube(0.025, 2.5, m.galv, gx, ry, southZ + 0.16, 'x', 0.025, 8);
     for (const e of [-1, 1]) P.tube(0.03, 1.17, m.galv, gx + e * 1.22, 0.92, southZ + 0.16, 'y', 0.03, 8); // the leaf's stiles, clear of the grating
-    for (const y of [0.52, 1.34]) P.box(0.15, 0.06, 0.05, m.iron, gx - 1.26, y, southZ + 0.165, 0.3); // its two hinges, on the post
+    for (const y of [0.52, 1.34]) { // its two hinges: a collar round the post and a strap from it to the leaf's stile (the kit's `addHinges` bolts through a square post)
+      P.tube(0.067, 0.05, m.iron, gx - 1.3, y, southZ + 0.1, 'y', 0.067, 8);
+      P.box(0.1, 0.04, 0.014, m.galv, gx - 1.25, y, southZ + 0.17, 0.3);
+    }
     P.box(0.05, 0.2, 0.03, m.galv, gx + 1.21, 1.12, southZ + 0.205, 0.3); // its latch: a plate on the leaf's stile and a bolt across to the other post
     P.tube(0.014, 0.16, m.iron, gx + 1.25, 1.12, southZ + 0.232, 'x', 0.014, 6);
     P.box(0.05, 0.09, 0.05, m.galv, gx + 1.31, 1.12, southZ + 0.184, 0.3); // the keep on the post it slides through
@@ -635,8 +638,10 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
     for (let k = 0; k < bays; k++) {
       const px = x - run + 0.6 + k * 1.15;
       P.between([px, 1.04, z + side * 1.25], [px + 1.5, 1.04, z + side * back], 0.025, m.galvIn); // a stall's division, angled as the cows stand
-      if (k % 2) continue; // between two stalls, a cluster hung up on the pit's side of the rail, its hose down from the milk line
-      P.between([px + 0.56, 1.31, z + side * 1.23], [px + 0.56, 0.62, z + side * 1.14], 0.013, m.pitIn, 4);
+      if (k % 2) continue; // between two stalls, a cluster hung up on the pit's side of the rail, its hose looped down from the milk line
+      const loop = [[0.2, 1.3, 1.22], [0.21, 0.85, 1.13], [0.34, 0.5, 1.12], [0.49, 0.56, 1.13], [0.56, 0.62, 1.14]].map(([dx, dy, dz]) => [px + dx, dy, z + side * dz]);
+      P.add(hoseGeometry(loop, 0.013, { sag: 0, steps: 2, radial: 3, clamps: false, uvs: true }).hose, m.pitIn, 0, 0, 0);
+      P.between([px + 0.56, 1.05, z + side * 1.23], [px + 0.56, 0.62, z + side * 1.14], 0.005, m.galvIn, 3); // the cord it hangs from
       P.tube(0.055, 0.07, m.galvIn, px + 0.56, 0.6, z + side * 1.14, 'y', 0.03, 6); // its claw, and the four cups round it
       for (const [cx, cz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) P.add(new THREE.CylinderGeometry(0.024, 0.018, 0.16, 4, 1, true), m.pitIn, px + 0.56 + cx * 0.05, 0.53, z + side * 1.14 + cz * 0.05, 0, cz * -0.12, cx * 0.12);
     }
@@ -646,7 +651,7 @@ export function buildParlour(p: DairyBuilding, y0: number, m: DairyMaterials, { 
   // between the cow gates, tipped down over them, its beam as wide as a real LED flood's (about 120 degrees) so it takes in both gates' feet and the
   // collecting yard out to the middle where the pole stood. Each is a real light the yard sets after dark.
   const floods = [
-    { ...ledFlood(P, m, westX - lapOut + 0.005, wh + 0.36, z, -Math.PI / 2, 0.55, p.ridge - 0.006), aim: new THREE.Vector3(x - 27, y0, z + 4), spread: 0.8 },
+    { ...ledFlood(P, m, westX - lapOut + 0.005, wh + 0.36, z, -Math.PI / 2, 0.35, p.ridge - 0.006), aim: new THREE.Vector3(x - 27, y0, z + 4), spread: 0.8 },
     { ...ledFlood(P, m, x - 7.05, 2.86, southZ + 0.015, 0, 0.75, wh), aim: new THREE.Vector3(x - 6.8, y0, southZ + 3.4), spread: 1.35 },
   ];
   shadeUndersides(P, m);

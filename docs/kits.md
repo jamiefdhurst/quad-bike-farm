@@ -252,7 +252,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `drystoneWall` | A run of drystone wall with its coping and a collider a piece, along the sides given, laid as the garden's or by its look | { sides, heights, fixedBox, random, look?, stone?, cap?, collider? } |  |  | 2 | 216 | 2 | 3 |
-| `blockTexture` | Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m | random |  |  | 1 | 2 | 1 | 3 |
+| `blockTexture` | Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m; `coursed` is the stained ones in whole courses, a tile 1.8 m by 1.35 m | random, kind | plain, stained, coursed |  | 1 | 2 | 1 | 3 |
 | `blockWallGeometry` | A run of block wall centred on its origin, the blocks to scale | len, h, thick |  |  | 1 | 12 | 1 | 1 |
 | `renderWeatherMaterial` | Grime streaked down a rendered wall from under its roof and green at its foot, see-through, for a plane off the wall | nothing |  |  | 1 | 2 | 1 | 1 |
 
@@ -293,7 +293,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 20 |
-| `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 15 |
+| `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 16 |
 
 ### Fixings
 
@@ -393,7 +393,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `dairyMaterials` | The materials every dairy piece shares: block, fibre-cement, galvanised and stainless steel, scraped concrete, paint, rubber, signs | random, the yard's concrete |  |  | 42 | 12,096 | 42 | 3 |
-| `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 1073 | 8,760 | 27 | 1 |
+| `buildParlour` | The milking parlour: block and fibre-cement, high windows down both sides, cow gates, a roller shutter, an extractor fan and a pressure washer; its south side faces the collecting yard | { x, z, halfX, halfZ, wallHeight, ridge }, ground y0, materials, { fixedBox } |  |  | 1083 | 9,088 | 27 | 1 |
 | `buildCollectingYard` | The collecting yard south of the parlour: a scraped slab with a kerb, galvanised rails, a muck channel, a backing gate and a hosepipe on a reel | { minX, maxX, maxZ, gap }, { outer: { maxZ } } of the parlour, ground y0, materials, { fixedBox } |  |  | 120 | 3,060 | 5 | 1 |
 | `buildTankRoom` | The bulk milk tank's block room with a lean-to roof, the stainless tank through its door and the tanker's pipe stub; its door faces south | { x, z, halfX, halfZ, wallHeight }, { x, halfX } of the parlour, ground y0, materials, { fixedBox } |  |  | 47 | 1,876 | 10 | 1 |
 | `buildSlurryStore` | The slurry store: a round tank of precast panels under a ring beam, a hooped steel ladder, a danger sign on its wall, a valved loading pipe and the dark crust inside | { x, z, r, height }, ground y0, materials, { fixedBox } |  |  | 42 | 13,994 | 10 | 1 |
