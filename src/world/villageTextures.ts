@@ -815,7 +815,10 @@ export function noticeTexture(random: () => number, heading: string, lines = 9):
  * corner; the red runs out past the board's rounded corners.
  */
 export function cattleGridSignTexture(): Texture {
-  return canvasTexture(256, 222, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  // Drawn at twice the size it is laid out in, so the border's edge and the cow stay crisp on a 750 mm board.
+  return canvasTexture(512, 444, (ctx: CanvasRenderingContext2D, fullW: number, fullH: number) => {
+    ctx.scale(fullW / 256, fullH / 222);
+    const [w, h] = [256, 222];
     ctx.fillStyle = '#c4171d';
     ctx.fillRect(0, 0, w, h);
     // The white ground: the triangle drawn in by the border's width on every side, about its middle (the border about a twelfth of the side).
@@ -852,6 +855,14 @@ export function cattleGridSignTexture(): Texture {
     ctx.moveTo(177, 140);
     ctx.quadraticCurveTo(186, 160, 182, 178);
     ctx.stroke();
+    // A few years by a farm gateway: road dust thrown up on the lower part, and faint streaks run down from the top.
+    const dust = ctx.createLinearGradient(0, h * 0.55, 0, h);
+    dust.addColorStop(0, 'rgba(96,82,58,0)');
+    dust.addColorStop(1, 'rgba(96,82,58,0.22)');
+    ctx.fillStyle = dust;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(70,64,52,0.07)';
+    for (const [x, y, len] of [[96, 60, 70], [118, 30, 110], [139, 48, 60], [160, 90, 80], [181, 120, 50]]) ctx.fillRect(x, y, 2, len);
   });
 }
 
