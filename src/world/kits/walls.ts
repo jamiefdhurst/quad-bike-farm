@@ -4,7 +4,8 @@
 //   drystoneWall({ sides, heights, fixedBox, random })   rubble stone with a coping, in pieces that follow the ground, through-stones standing out of
 //                                                        each face and a gap for a gate (the garden's wall, farmsteadProps.ts); with `look`,
 //                                                        `stone`, `cap` and `collider` laid otherwise (the village's farmyard and its boundary, #1906)
-//   blockTexture(random)                                 440 by 215 mm blocks in stretcher bond, weathered (the Dutch barn, the neighbour's barn, the dairy)
+//   blockTexture(random, kind)                           440 by 215 mm blocks in stretcher bond, weathered (the Dutch barn, the neighbour's barn, the dairy);
+//                                                        `coursed` has whole blocks to a tile, so no course is cut where it repeats (the parlour)
 //   blockWallGeometry(len, h, thick)                     a run of block wall, the blocks to scale on every face (the Dutch barn)
 //   renderWeatherMaterial()                              grime streaks and green at the foot of a rendered wall, for a plane off it (#1358: the pub's
 //                                                        kitchen extension)
@@ -84,25 +85,28 @@ export function drystoneWall(
   return group;
 }
 
-/** Concrete blocks, one tile 1.8 m across and 1.2 m up: 440 by 215 mm blocks, stretcher bond, weathered. */
-export function blockTexture(random: Random, kind: 'plain' | 'stained' = 'plain'): THREE.CanvasTexture {
+/** Concrete blocks, one tile 1.8 m across and 1.2 m up: 440 by 215 mm blocks, stretcher bond, weathered. `coursed` is the stained blocks four across and
+ * six up exactly, one tile 1.8 m by 1.35 m with their joints, so the courses and the bond carry on over its edges (#1482). */
+export function blockTexture(random: Random, kind: 'plain' | 'stained' | 'coursed' = 'plain'): THREE.CanvasTexture {
   return canvasTexture(512, 256, (ctx, w, h) => {
-    paintBlocks(ctx, w, h, random);
-    if (kind === 'stained') stainBlocks(ctx, w, h, streamFor('blockStains'));
+    const [bw, bh] = kind === 'coursed' ? [w / 4, h / 6] : [(w * 0.44) / 1.8, (h * 0.215) / 1.2];
+    paintBlocks(ctx, w, h, bw, bh, random);
+    if (kind !== 'plain') stainBlocks(ctx, w, h, bw, bh, kind === 'stained' ? streamFor('blockStains') : random);
   });
 }
 
 /** The plain block wall: blocks of a grey each on a mortar ground, a few dark smudges. Draws from `random` as it always did. */
-function paintBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
+function paintBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, bw: number, bh: number, random: Random): void {
   {
     ctx.fillStyle = '#8d8b85';
     ctx.fillRect(0, 0, w, h);
-    const bw = (w * 0.44) / 1.8;
-    const bh = (h * 0.215) / 1.2;
+    let split = '';
     for (let r = 0; r * bh < h; r++) {
       for (let x = (r % 2) * -bw * 0.5; x < w; x += bw) {
         const s = 130 + random() * 25;
-        ctx.fillStyle = `rgb(${s},${s - 2},${s - 7})`;
+        const face = `rgb(${s},${s - 2},${s - 7})`;
+        if (x < 0) split = face;
+        ctx.fillStyle = Math.abs(x + bw / 2 - w) < 0.01 ? split : face; // a block cut by the tile's edge has one face, half on each side
         ctx.fillRect(x + 1.5, r * bh + 1.5, bw - 3, bh - 3);
       }
     }
@@ -118,14 +122,15 @@ function paintBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random
  * patches, raked mortar joints in shadow with a lit lip under each, chipped arrises, and grime and lime run down across the courses in streaks.
  * From a stream of its own, so the plain blocks' draws are what they were.
  */
-function stainBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
-  const bw = (w * 0.44) / 1.8;
-  const bh = (h * 0.215) / 1.2;
+function stainBlocks(ctx: CanvasRenderingContext2D, w: number, h: number, bw: number, bh: number, random: Random): void {
+  let split = '';
   for (let r = 0; r * bh < h; r++) {
     for (let x = (r % 2) * -bw * 0.5; x < w; x += bw) {
       const y = r * bh;
       const tone = 0.06 + random() * 0.3; // every block a little weathered, some much more
-      ctx.fillStyle = random() < 0.65 ? `rgba(62,56,44,${tone})` : `rgba(196,192,180,${tone * 0.6})`;
+      const film = random() < 0.65 ? `rgba(62,56,44,${tone})` : `rgba(196,192,180,${tone * 0.6})`;
+      if (x < 0) split = film;
+      ctx.fillStyle = Math.abs(x + bw / 2 - w) < 0.01 ? split : film;
       ctx.fillRect(x + 1.5, y + 1.5, bw - 3, bh - 3);
       for (let i = 0; i < 70; i++) { // the aggregate: dark and pale grits a pixel or two across
         const g = random() < 0.55 ? 70 + random() * 40 : 175 + random() * 40;

@@ -241,7 +241,7 @@ describe('the dairy built', () => {
     const { at, aim, spread } = built.parlour.userData.floods[1];
     const axis = aim.clone().sub(at).normalize();
     const c = S.collecting;
-    for (const [x, z] of [[p.x - 9, c.minZ], [p.x - 3, c.minZ], [p.x - 9, c.minZ + 3], [p.x - 3, c.minZ + 3], [(c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2]]) {
+    for (const [x, z] of [[p.x - 9, c.minZ], [p.x - 3, c.minZ], [p.x - 10.3, c.minZ], [p.x - 1.7, c.minZ], [p.x - 9, c.minZ + 3], [p.x - 3, c.minZ + 3], [(c.minX + c.maxX) / 2, (c.minZ + c.maxZ) / 2]]) {
       expect(axis.angleTo(new THREE.Vector3(x, y0, z).sub(at)), `${x}, ${z}`).toBeLessThan(spread * 0.92);
     }
   });
