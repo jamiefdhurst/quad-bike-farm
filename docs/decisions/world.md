@@ -3033,5 +3033,5 @@ Jamie, walking the street: "The hedges and most of the garden furniture is float
 - **Hedges are swept, not boxes:** shoulders rounded and faces a few centimetres in and out. As boxes they read as placeholder. Where the front is a hedge too, the side one runs on to its outside and the front one's end is lost in it, so the corner is one hedge.
 - **The paving has an edge down to the ground.** It is laid to the height curve, so from the pavement you saw in under it.
 - **The ground** inside the village's `area` had the fields' patchwork on it; the blend is 0 there now (terrain.ts, groundTexture.ts), in the paint and the far colours alike.
-- **An old farm:** `streetSolids` takes the side garden and each hedge as well, so what was left there is put clear on load; what lies on a front lawn stays.
+- **An old farm:** `streetSolids` is the house, each hedge and each piece of the front, so what was left there is put clear on load. The back garden was one solid with the house while it was shut in; you can walk round to it now, so what you leave on either lawn stays.
 - **The gate's ironwork is two boxes:** the kit's latch and hinges are 1,404 triangles a gate and there are 14.

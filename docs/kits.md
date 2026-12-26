@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 309 pieces.
+59 kit modules, 310 pieces.
 
 ## Kits by thing
 
@@ -150,6 +150,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `wetEarthMaterial` | Wet mud for the water's edge, darkened and faded into the ground by its vertices, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
 | `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse's lawns are it | across, tile, size |  |  | 1 | 288 | 1 | 2 |
+| `stripedGrass` | `grassMaterial` with the mesh's own colours over it, for a lawn's mown stripes (the village street's gardens) | grass |  |  | 1 | 288 | 1 | 1 |
 
 ### Metal
 

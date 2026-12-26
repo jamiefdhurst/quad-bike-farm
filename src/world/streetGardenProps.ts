@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
 import { gateLeafPieces, gatePostPieces } from './kits/gates.ts';
+import { stripedGrass } from './kits/ground.ts';
 import { gardenShrubModel, BEDDING_INSET, BEDDING_PAGE } from './kits/nature.ts';
 import { wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
 import { drystoneWall } from './kits/walls.ts';
@@ -85,14 +86,8 @@ const HEDGE_CUT = [[-1, 0], [-1.02, 0.3], [-0.97, 0.86], [-0.74, 0.99], [0, 1.01
 const MOWN = 0.84;
 
 let mown: THREE.Material | null = null;
-/** The lane's lawn, its stripes in the mesh's colours. */
-function stripedLawn(): THREE.Material {
-  if (!mown) {
-    mown = lawnMaterial().clone();
-    mown.vertexColors = true;
-  }
-  return mown;
-}
+/** The lane's lawn, its stripes in the mesh's colours: made once. */
+const stripedLawn = (): THREE.Material => (mown ??= stripedGrass(lawnMaterial()));
 
 /** `rows` with another a hand's width in from each end, for the end to be rounded over from. */
 function withShoulders(rows: readonly HedgeRow[]): HedgeRow[] {

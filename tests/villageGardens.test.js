@@ -296,14 +296,13 @@ describe('the street houses\' gardens (#1528)', () => {
     }
   });
 
-  it('put what an old farm left where a front, a side hedge or a bin now stands clear of it, and leave what is on the lawn', () => {
+  it('put what an old farm left where a front, a side hedge or a bin now stands clear of it, and leave what is on the lawns and the way round', () => {
     const h = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)).heightAt;
     const { walls } = streetSolids(v);
     const inside = (p, m = 0) => walls.some((r) => p.x > r.minX - m && p.x < r.maxX + m && p.z > r.minZ - m && p.z < r.maxZ + m);
     for (const { b, g } of street) {
-      const side = g.hedges[0];
-      const lawn = houseToWorld(b, (g.runs[0][0] + g.runs[0][1]) / 2, g.terrace.maxZ + 0.25);
-      for (const p of [houseToWorld(b, g.pieces[2].x, g.pieces[2].z), houseToWorld(b, g.bins[0].x, g.bins[0].z), houseToWorld(b, side.x, b.halfZ + 1.5), houseToWorld(b, g.gates[0].posts[0].x, g.gates[0].posts[0].z)]) {
+      for (const q of [...g.pieces, ...g.bins, ...g.hedges, ...g.gates.flatMap((gate) => gate.posts)]) {
+        const p = houseToWorld(b, q.x, q.z);
         expect(inside(p), b.id).toBe(true);
         const save = { bales: [['b1', p.x, p.z, 0.4, -20]], lostThings: { lying: { cap: { ...p, yaw: 1 } } } };
         clearMoved(save, v, h);
@@ -312,8 +311,13 @@ describe('the street houses\' gardens (#1528)', () => {
         const once = structuredClone(save);
         expect(clearMoved(save, v, h)).toEqual(once);
       }
-      const save = { lostThings: { lying: { cap: { ...lawn, yaw: 1 } } } };
-      expect(clearMoved(structuredClone(save), v, h), b.id).toEqual(save);
+      // The front lawn, the back one and the way round to it between the house and the hedge that is further off.
+      const [l, r] = [-b.halfX - g.inner.minX, g.inner.maxX - b.halfX];
+      const round = r > l ? b.halfX + r / 2 : -b.halfX - l / 2;
+      for (const [x, z] of [[(g.runs[0][0] + g.runs[0][1]) / 2, g.terrace.maxZ + 0.25], [0, -b.halfZ - 2], [round, -b.halfZ + 1]]) {
+        const save = { lostThings: { lying: { cap: { ...houseToWorld(b, x, z), yaw: 1 } } } };
+        expect(clearMoved(structuredClone(save), v, h), `${b.id} at ${x}, ${z}`).toEqual(save);
+      }
     }
   });
 });

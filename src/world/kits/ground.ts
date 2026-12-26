@@ -310,6 +310,13 @@ export function grassMaterial(across: number, tile = 1.5, size = 64): THREE.Mesh
   return new THREE.MeshStandardMaterial({ map: t, roughness: 1 });
 }
 
+/** The same grass with the mesh's own colours over it, for a lawn's mown stripes (#1528). */
+export function stripedGrass(grass: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const m = grass.clone();
+  m.vertexColors = true;
+  return m;
+}
+
 const at = (role: string, geo: THREE.BufferGeometry, x: number, y: number, z: number): GratePiece => ({ role, geo: geo.translate(x, y, z) });
 
 /** The road grate: roles frame (its concrete), sump (the dark below the bars) and bars (cast iron). Its slots run across +x. */
@@ -532,5 +539,6 @@ export const KIT: Kit = {
     { name: 'wetEarthMaterial', about: 'Wet mud for the water\'s edge, darkened and faded into the ground by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(wetEarthMaterial()) },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
     { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
+    { name: 'stripedGrass', about: '`grassMaterial` with the mesh\'s own colours over it, for a lawn\'s mown stripes (the village street\'s gardens)', takes: 'grass', sample: () => materialBall(stripedGrass(grassMaterial(2))) },
   ],
 };

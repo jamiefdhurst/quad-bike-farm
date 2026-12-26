@@ -240,7 +240,7 @@ function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
 const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign/;
 
 /**
- * What is solid along the village's street (#1537), as rectangles: each house with the garden beside and behind it its hedges shut in, its front garden's hedges, front, gateposts and bins (#1528), the shop, their sheds and parts, and the street's furniture and oaks. What was left
+ * What is solid along the village's street (#1537), as rectangles: each house, its garden's hedges, front, gateposts and bins (#1528), the shop, their sheds and parts, and the street's furniture and oaks. What was left
  * there while the street was straight goes out of them. The shop is only its `walls`, with its counter and freezer, for something small, as you can walk in, and `whole` for a bale.
  */
 export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } {
@@ -249,12 +249,7 @@ export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } 
     const [xs, zs] = [0, 1].map((k) => corners.map((c) => c[k]));
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
   };
-  const gardens = homes.flatMap((b) => {
-    const hedges = homeHedges(S, b);
-    const [from, to] = [Math.min(...hedges.map((p) => p.z - p.d / 2)), b.halfZ];
-    const [minX, maxX] = [Math.min(...hedges.map((p) => p.x - p.w / 2)), Math.max(...hedges.map((p) => p.x + p.w / 2))];
-    return [rect(hedgeCorners(b, { x: (minX + maxX) / 2, z: (from + to) / 2, w: maxX - minX, d: to - from })), ...hedges.map((p) => rect(hedgeCorners(b, p)))]; // you can walk into the front garden, so what lies on its lawn stays
-  });
+  const gardens = homes.flatMap((b) => [b.outer, ...homeHedges(S, b).map((p) => rect(hedgeCorners(b, p)))]); // you can walk all round the house, so what lies on its lawns stays
   const mine = new Set([...homes.map((b) => b.id), 'shop'].map((id) => `the village's ${id}'s`));
   const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')) || /crate of produce|pillar box/.test(t.name));
   const things = [...parts, ...streetFurnitureThings(S).filter((t) => STREET_MOVED.test(t.name))].map((t) => {
