@@ -91,6 +91,16 @@ describe('the Finch at its real size', () => {
     expect(model.userData.liveMaterials).toContain(radio.userData.faceMaterial); // the mud coat leaves its display alone
   });
 
+  it('wears the Thorne badge on its grille, its hatch and its steering wheel', () => {
+    const written = [];
+    const context = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (text) => written.push(text) : () => ({ addColorStop() {}, width: 10 })), set: () => true });
+    const before = globalThis.document;
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => context, style: {} }) });
+    buildFinchModel({});
+    vi.stubGlobal('document', before);
+    expect(written.filter((t) => t === MAKERS.thorne.name).length).toBeGreaterThanOrEqual(3);
+  });
+
   it('is the size of the car it stands for (within 8%: tests/vehicleModels.test.js) and wears a made-up maker\'s name', () => {
     expect(MAKERS.thorne.name).toBe('Thorne');
     expect(carLayout('finch').wheels).toHaveLength(4);
@@ -192,6 +202,7 @@ describe('the Finch at its real size', () => {
     const STANDS_OFF = /^(mirror|mirrorGlass|finchLPlate|headlightBeam|wiperArm|wiperBlade|stayRod|stayHook)$/;
     const out = [];
     const v = new THREE.Vector3();
+    const black = []; // the bumpers are what is passed over below, and nothing else black is to show between them and the car
     model.traverse((o) => {
       if (!o.isMesh) return;
       let most = 0.025;
@@ -205,6 +216,10 @@ describe('the Finch at its real size', () => {
       for (let i = 0; i < at.count; i++) {
         v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
         const y = v.y - LIFT;
+        if (o.material.color?.getHex() === 0x1b1c1d && y > 0.5 && y < 0.56 && v.z < -1.6) {
+          const off = FINCH_SURFACE.f(v.x, y, v.z);
+          if (off > 0.001 && off < 0.015) black.push(`${v.x.toFixed(2)}, ${y.toFixed(2)}, ${v.z.toFixed(2)}`);
+        }
         if (y < 0.34 || (y > 0.46 && y < 0.56 && Math.abs(v.z) > 1.45)) continue; // under the car, and the bumpers' height
         const f = FINCH_SURFACE.f(v.x, y, v.z);
         if (f > worst) [worst, where] = [f, `${v.x.toFixed(2)}, ${y.toFixed(2)}, ${v.z.toFixed(2)}`];
@@ -212,6 +227,7 @@ describe('the Finch at its real size', () => {
       if (worst > most) out.push(`${o.name || o.parent?.name} ${(worst * 100).toFixed(1)} cm out at ${where}`);
     });
     expect(out).toEqual([]);
+    expect(black.slice(0, 6)).toEqual([]);
   }, 40000);
 
   it('has no two faces fighting for one plane where you can see them', () => {

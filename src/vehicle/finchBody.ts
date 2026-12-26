@@ -1,6 +1,6 @@
 // After a Ford Fiesta Mk1.
 // The Finch's numbers (TODO 102): a 1979-style three-door hatchback, the Thorne Finch (Amy's). Its outside (#2311) was measured off photos of one car:
-// one square on from the side, one from the front and one from behind, and two from above its corners. Some sixty points seen in two or more of them
+// one square on from the side, one from the front and one from behind, and two from above its corners. Forty-three points seen in two or more of them
 // (hubs, lamp corners, the ends of the shut lines) gave where each camera stood and where each point is, with the published wheelbase (2.286 m) as
 // the rule, and FINCH_SKIN was fitted to those points and to the car's outline in all five. These numbers are the source now: the photos aren't in
 // the repo (their links are in docs/decisions/vehicles.md). Every point is in the model's own frame (the ground at y 0 under the wheels at rest, +z
@@ -21,7 +21,7 @@ export const FINCH_CLEARANCE = 0.13; // the lowest point of the body above the r
 export const FINCH_SKIN: SkinNumbers = {
   plan: [[-1.75, 0.729], [-1.45, 0.764], [-1, 0.771], [-0.4, 0.773], [0.3, 0.774], [0.9, 0.768], [1.3, 0.756], [1.7, 0.716]],
   side: [[0.2, 0.115], [0.3, 0.09], [0.45, 0.043], [0.62, 0.01], [0.75, 0.021], [0.9, 0.084], [1.05, 0.138], [1.2, 0.192], [1.34, 0.247]],
-  crease: { y: 0.7, step: 0.005, over: 0.014, from: -1.72, to: 1.64, fade: 0.12 },
+  crease: { y: 0.7, step: 0.005, over: 0.014, from: -1.8, to: 1.7, fade: 0.25 },
   arches: [{ z: 1.105, y: 0.262, r: 0.335, lip: 0.014, fade: 0.06 }, { z: -1.135, y: 0.262, r: 0.335, lip: 0.014, fade: 0.06 }],
   top: [
     [-1.79, 0.821], [-1.7, 0.901], [-1.45, 1.097], [-1.217, 1.269], [-1.1, 1.334], [-0.8, 1.353], [-0.3, 1.358], [0.05, 1.337],

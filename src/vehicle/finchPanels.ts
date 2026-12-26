@@ -3,7 +3,7 @@
 
 import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
-import { across, around, backed, cutPanel, joined, onSkin, ribbon, roundLoop, spaced, sweep } from './skinPanels.ts';
+import { across, around, backed, cutPanel, joined, onSkin, ribbon, parted, roundLoop, spaced, strip, sweep } from './skinPanels.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
 import { FINCH_ARCH, FINCH_LINES, FINCH_SKIN, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
 
@@ -11,7 +11,7 @@ const SHUT = 0.0022; // each panel's half of a shut line: 4.4 mm across
 const FIT = 0.0015; // and round the lamps and the grille
 const RUBBER = [[-0.012, -0.011], [-0.009, 0.004], [0.009, 0.004], [0.012, -0.011], [-0.012, -0.011]] as const; // a window rubber's section: across, out, and shut on the inside
 const CHROME = [[-0.006, 0], [-0.0045, 0.007], [0.0045, 0.007], [0.006, 0]] as const;
-const STRIPE = [[-0.004, 0], [-0.004, 0.003], [0.004, 0.003], [0.004, 0]] as const;
+const STRIPE = [[-0.004, 0], [-0.004, 0.0045], [0.004, 0.0045], [0.004, 0]] as const;
 const GUTTER = [[-0.006, 0], [-0.005, 0.009], [0.004, 0.009], [0.006, 0]] as const;
 const DARK = [[-0.0045, -0.005], [0.0045, -0.005], [-0.0045, -0.006]] as const; // what you see down a shut line, from outside and in: the seal behind it
 
@@ -20,7 +20,7 @@ export const FINCH_SURFACE: Skin = carSkin(FINCH_SKIN);
 /** The Finch's pieces: one side's (the left's), and the ones that go right across. */
 export interface FinchPanels {
   wing: Panel; door: Panel; quarter: Panel; cPillar: Panel; pillar: Panel; roof: Panel; lining: Panel; scuttle: Panel; bonnet: Panel; nose: Panel; hatch: Panel; valance: Panel;
-  face: Panel; faceWall: Panel; slats: Panel; slatEdges: Panel; sill: Panel; frontLip: Panel; rearSkirt: Panel; jamb: Panel;
+  face: Panel; faceWall: Panel; slats: Panel; slatEdges: Panel; sill: Panel; frontLip: Panel; rearSkirt: Panel; jamb: Panel; doorEdge: Panel;
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel;
   screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
   cowl: Panel; hatchInner: Panel; shutLines: Panel; bonnetShut: Panel; gutter: Panel; doorStripe: Panel; wingStripe: Panel; quarterStripe: Panel; doorBelt: Panel; quarterBelt: Panel;
@@ -96,7 +96,6 @@ function cut(): FinchPanels {
   const frontCorner = corner(last(archF), valanceSide[valanceSide.length - 1], 0.9);
   const hatchTop = full(L.hatchTop);
   const hatchSide = full(L.hatchSide);
-  const split = hatchSide.findIndex((p) => p[1] < 0.937);
   const lampInner = rear([[T.tailLamp.x, T.tailLamp.top], [T.tailLamp.x, T.tailLamp.foot]]);
   const lampRound = (y: number) => [...rear([[T.tailLamp.x, y], [0.69, y]]), ...corner(rear([[0.69, y]])[0], side([[T.tailLamp.z, y]])[0], -1.1).slice(1)];
   const lampEnd = side([[T.tailLamp.z, T.tailLamp.top], [T.tailLamp.z, T.tailLamp.foot]]);
@@ -105,13 +104,9 @@ function cut(): FinchPanels {
   const tailSide = rear(L.tailValanceSide, true);
   const tailCorner = corner(last(archR), last(tailSide), -1.1);
 
-  // The windows' edges, with their corners rounded, and the quarter glass's split into its foot and the rest.
+  // The windows' edges, with their corners rounded.
   const doorHole = onSkin(skin, 'side', loop2(L.doorGlass, 0.04));
-  const glassRound = roundLoop(L.quarterGlass.map(([z, y]) => [z, y, 0]), 0.045);
-  const quarterHole = onSkin(skin, 'side', glassRound.map((p): [number, number] => [p[0], p[1]]));
-  const per = quarterHole.length / L.quarterGlass.length;
-  const glassFoot = [...quarterHole.slice(-3), ...quarterHole.slice(0, 3)]; // from the rear lower corner forward to the front one
-  const glassOver = quarterHole.slice(2, per * L.quarterGlass.length - 2);
+  const quarterHole = onSkin(skin, 'side', loop2(L.quarterGlass, 0.045));
   const spacedOn = (l: readonly Point[], closed = false) => spaced(l, { closed }).map((p) => skin.onto(p));
   const doorHoleAt = spacedOn(doorHole, true);
   const quarterHoleAt = spacedOn(quarterHole, true);
@@ -142,7 +137,7 @@ function cut(): FinchPanels {
     const y = skin.top(0.55, z) - 0.12;
     return turned([skin.side(y, z) - 0.12, y, z], (a) => [Math.cos(a), Math.sin(a), 0]);
   }));
-  const endEdge = (y0: number, y1: number, end: 1 | -1) => rowsOf(steps(y0, y1, 0.07).map((y) => {
+  const endEdge = (y0: number, y1: number, end: 1 | -1, step = 0.07) => rowsOf(steps(y0, y1, step).map((y) => {
     const z = skin.end(0.5, y, end) - end * 0.12;
     return turned([skin.side(y, z) - 0.12, y, z], (a) => [Math.cos(a), 0, end * Math.sin(a)]);
   }));
@@ -156,30 +151,28 @@ function cut(): FinchPanels {
   const door = cutPanel(skin, [
     { line: doorFront, gap: SHUT }, { line: doorPillar, gap: SHUT }, { line: doorTop, gap: 0.006 }, { line: doorRearTop, gap: SHUT }, { line: doorRearLow, gap: SHUT }, { line: doorFoot, gap: 0.001 },
   ], { facing: [1, 0.15, 0], holes: [doorHoleAt], through: crease(-0.52, 0.61), turn: 0.85 });
-  const quarterSeam = spaced([hatchSide[split], glassFoot[0]], { step: 0.025 }).map((p) => skin.onto(p)); // where the quarter and the pillar over it are one piece: fine enough that neither adds points the other lacks
-  const quarter = cutPanel(skin, [
-    { line: doorRearLow, gap: SHUT }, { line: seam(last(doorRearLow), archR[0]) }, { line: archR, gap: 0.0004 }, { line: tailCorner }, { line: back(tailSide), gap: 0.0008 },
+  // The rear quarter and the pillar over it, one pressing round the window: cut as two, the light down the corner broke where they met.
+  const [cPillar, quarter] = parted(cutPanel(skin, [
+    { line: doorRearTop, gap: SHUT }, { line: doorRearLow, gap: SHUT }, { line: seam(last(doorRearLow), archR[0]) }, { line: archR, gap: 0.0004 }, { line: tailCorner }, { line: back(tailSide), gap: 0.0008 },
     { line: back(underLamp), gap: SHUT }, { line: lampRound(T.tailLamp.foot), gap: FIT }, { line: back(lampEnd), gap: FIT }, { line: back(lampRound(T.tailLamp.top)), gap: FIT },
-    { line: back(lampToHatch), gap: SHUT }, { line: back(hatchSide.slice(split)), gap: SHUT },
-    { line: quarterSeam }, { line: spacedOn(glassFoot) }, { line: seam(last(glassFoot), doorRearLow[0]) },
-  ], { facing: [1, 0.1, -0.45], through: [...topEdge(-1.55, -1.735, 0.05).slice(1), ...endEdge(0.4, 0.56, -1), ...crease(-1.69, -0.54), ...lip(FINCH_ARCH.rear, 0.384, T.sill.top)], turn: 0.85 });
-  const cPillar = cutPanel(skin, [
-    { line: doorRearTop, gap: SHUT }, { line: seam(last(doorRearTop), glassOver[0]) }, { line: spacedOn(glassOver) }, { line: back(quarterSeam) },
-    { line: back(hatchSide.slice(0, split + 1)), gap: SHUT }, { line: seam(hatchSide[0], last(quarterTop)) }, { line: back(quarterTop) },
-  ], { facing: [0.8, 0.4, -0.45], through: topEdge(-1.2, -1.66, 0.06) });
+    { line: back(lampToHatch), gap: SHUT }, { line: back(hatchSide), gap: SHUT }, { line: seam(hatchSide[0], last(quarterTop)) }, { line: back(quarterTop) },
+  ], { facing: [0.85, 0.28, -0.45], holes: [quarterHoleAt], through: [
+    ...topEdge(-1.2, -1.7, 0.06).slice(1), ...endEdge(0.79, 0.9, -1, 0.02), ...endEdge(0.4, 0.56, -1), // (closest at the knee over the lamp, where the side, the tail and the hatch's slope all turn at once)
+    ...[0.76, 0.82].map((y) => side(steps(-1.64, -1.0, 0.08).map((z): [number, number] => [z, y]))), side(steps(-1.4, -0.86, 0.06).map((z): [number, number] => [z, T.stripe])),
+    ...crease(-1.69, -0.54), ...lip(FINCH_ARCH.rear, 0.384, T.sill.top)], turn: 0.6 }), ([, y]) => y > 0.93);
   const pillar = cutPanel(skin, [
     { line: doorPillar, gap: SHUT }, { line: seam(last(doorPillar), screenSide[0]) }, { line: screenSide }, { line: seam(last(screenSide), last(wingTop)) }, { line: pillarFoot },
   ], { facing: [0.75, 0.45, 0.45] });
   const overRoof = (gap: number): Edge[] => both([
     { line: screenTop, gap }, { line: seam(last(screenTop), gutter[0]), gap }, { line: gutter, gap }, { line: seam(last(gutter), last(hatchTop)), gap }, { line: back(hatchTop), gap: gap || SHUT },
   ]);
-  const roof = cutPanel(skin, overRoof(0), { facing: [0, 1, 0], step: 0.12, rows: [0.014, 0.034, 0.06, 0.095] });
+  const roof = cutPanel(skin, overRoof(0), { facing: [0, 1, 0], step: 0.19, rows: [0.014, 0.034, 0.06, 0.095] });
   const lining = cutPanel(skin, overRoof(0.03), { facing: [0, 1, 0], step: 0.2, depth: -0.03, lip: 0, turn: 1 });
   const ventLine = above(Array.from({ length: 9 }, (_, i): [number, number] => [0.01 + i * 0.055, FINCH_VENT_Z]));
   const scuttle = cutPanel(skin, both([
     { line: back(bonnetRear), gap: SHUT }, { line: wingTop, gap: SHUT }, { line: seam(last(wingTop), screenFoot[0]) }, { line: screenFoot },
   ]), { facing: [0, 1, 0.3], through: [ventLine, across(ventLine)] });
-  const bonnet = cutPanel(skin, both([{ line: face.slice(0, lampTop + 1), gap: FIT }, { line: [face[lampTop], ...bonnetSide], gap: SHUT }, { line: bonnetRear, gap: SHUT }]), { facing: [0, 0.85, 0.53], step: 0.1 });
+  const bonnet = cutPanel(skin, both([{ line: face.slice(0, lampTop + 1), gap: FIT }, { line: [face[lampTop], ...bonnetSide], gap: SHUT }, { line: bonnetRear, gap: SHUT }]), { facing: [0, 0.85, 0.53], step: 0.15 });
   const nose = cutPanel(skin, both([{ line: back(face.slice(lampFoot)), gap: FIT }, { line: valanceSide, gap: 0.0008 }, { line: noseFoot }]), { facing: [0, 0, 1], step: 0.08 });
   const hatch = cutPanel(skin, both([
     { line: hatchTop, gap: SHUT }, { line: hatchSide, gap: SHUT }, { line: lampToHatch, gap: SHUT }, { line: lampInner, gap: SHUT }, { line: underLamp, gap: SHUT },
@@ -187,7 +180,17 @@ function cut(): FinchPanels {
   ]), { facing: [0, 0.45, -0.9], holes: [spacedOn(hatchHole, true)] });
   const valance = cutPanel(skin, both([
     { line: rear([[0, 0.566], [T.tailLamp.x, 0.566]]), gap: SHUT }, { line: tailSide, gap: 0.0008 }, { line: rear([[0.645, 0.385], [0, 0.376]]) },
-  ]), { facing: [0, 0, -1], step: 0.09 });
+  ]), { facing: [0, 0, -1], step: 0.09, lip: 0 }); // (no turned-in edge: along the hatch's foot it faced the sun and drew a bright thread)
+
+  // The door's thickness, which you see with it open: from the skin's turned-in edge in to the card's plane and along it to the card, down the back and
+  // along the foot.
+  const inPlane = 0.672;
+  const doorRim = [...[0.875, 0.8, 0.7, 0.6, 0.5, 0.4, 0.34].map((y) => doorRear.reduce((m, p) => (Math.abs(p[1] - y) < Math.abs(m[1] - y) ? p : m))), ...[-0.45, -0.2, 0.1, 0.4, 0.57].map((z) => side([[z, T.sill.top]])[0])];
+  const doorEdge = [
+    doorRim.map((p): Point => [p[0] - 0.011, p[1] + (p[1] < 0.31 ? 0.003 : 0), p[2] + (p[1] < 0.31 ? 0 : 0.003)]),
+    doorRim.map((p): Point => [inPlane, p[1] + (p[1] < 0.31 ? 0.003 : 0), p[2] + (p[1] < 0.31 ? 0 : 0.003)]),
+    doorRim.map((p): Point => [inPlane, Math.max(p[1], 0.33), Math.max(p[2], -0.46)]),
+  ];
 
   // Glass, a little behind the skin, each in its rubber ----------------------------------
   const screenLoop = loopOf(screenHalf);
@@ -266,6 +269,7 @@ function cut(): FinchPanels {
     frontLip: ribbon(skin, whole(noseRim), lowered(whole(noseRim), 0.274), { rows: 1, depth: -0.002 }),
     rearSkirt: ribbon(skin, whole(tailRim), lowered(whole(tailRim), 0.332), { rows: 1, depth: -0.002 }),
     jamb: joined(wall(doorFront, 0.003), wall(doorRear, 0.003, 0.03), wall(doorFoot, 0.003)),
+    doorEdge: strip(doorEdge),
     screenGlass: pane(screenLoop, [0, 0.6, 0.8]), doorGlass: pane(doorHoleAt, [1, 0.2, 0]), quarterGlass: pane(quarterHoleAt, [1, 0.3, 0]), hatchGlass: pane(spacedOn(hatchHole, true), [0, 0.7, -0.7]),
     screenRubber: rubber(screenLoop, 1, 0.06), doorRubber: joined(rubber(doorHoleAt, 0.8), sweep(skin, side(L.quarterLight), [[-0.01, -0.009], [-0.009, 0.002], [0.009, 0.002], [0.01, -0.009], [-0.01, -0.009]])),
     quarterRubber: rubber(quarterHoleAt), hatchRubber: rubber(spacedOn(hatchHole, true), 1.15),
@@ -276,7 +280,7 @@ function cut(): FinchPanels {
     doorBelt: belt(T.belt.door[1], T.belt.door[0]), quarterBelt: belt(T.belt.quarter[1], T.belt.quarter[0]),
     headlamp: lamp(L.headlamp, 0.001), indicator: lamp(L.indicator, 0.002),
     tailRed: lens(T.tailLamp.meet, T.tailLamp.top), tailAmber: lens(T.tailLamp.foot, T.tailLamp.meet), tailRim: backed(cutPanel(skin, [{ line: [...lampRing, lampRing[0]] }], { facing: [0.5, 0.05, -0.85], depth: -0.006, lip: 0, turn: 0.5 })),
-    filler: cutPanel(skin, [{ line: fillerAt, gap: 0.0005 }], { facing: [1, 0, 0], depth: 0.002, lip: 0.004 }),
+    filler: cutPanel(skin, [{ line: fillerAt, gap: 0.0005 }], { facing: [1, 0, 0], depth: 0.002, lip: 0.0015 }),
     frontBumper: frontBlade.metal, frontInsert: frontBlade.strip, rearBumper: rearBlade.metal, rearInsert: rearBlade.strip,
   };
 }

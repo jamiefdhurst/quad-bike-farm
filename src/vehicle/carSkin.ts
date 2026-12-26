@@ -135,7 +135,7 @@ export function carSkin(n: SkinNumbers): Skin {
     const tz = tailAt(x, y);
     const d = beyond(tz - z, (tailAt(x + D, y) - tz) / D, (tailAt(x, y + D) - tz) / D);
     const [end, corner, lip] = z > 0 ? [c, n.noseEdge, n.lipNose] : [d, n.tailEdge, n.lipTail];
-    const near = ease((end + 1.5 * lip) / (0.5 * lip)); // the end's own rounding comes in over a few centimetres: all at once, it left a step across the bonnet
+    const near = ease((end + 3 * lip) / (2 * lip)); // the end's own rounding comes in over eight centimetres or so: all at once it left a step across the bonnet, and over two a pinch in the tail's top corners
     return rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
   };
 

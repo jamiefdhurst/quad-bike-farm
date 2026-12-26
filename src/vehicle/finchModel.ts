@@ -235,9 +235,9 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
         const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => {
           const a = zc < 0 ? 0.4 + ((Math.PI - 0.5) * i) / 16 : 0.12 + ((Math.PI - 0.24) * i) / 16; // (the rear one's back end starts where the tail's corner does)
-          return [za - Math.cos(a) * (FINCH_ARCH.r + 0.001), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + 0.001)]; // (just over the panel's edge, behind it: its own pieces are longer, and fell short of it between them)
+          return [za - Math.cos(a) * (FINCH_ARCH.r + 0.004), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + 0.004)]; // (behind the arch's turned-in edge, a hair outside it: its own pieces are longer, and cut across the edge)
         }));
-        const liner = sweep(ON, over, [[0, -0.002], [0, -0.26], [0, -0.002]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
+        const liner = sweep(ON, over, [[0, -0.009], [0, -0.26], [0, -0.009]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
         put(s > 0 ? liner : mirrored(liner), PAL.under);
         rbox(0.2, 0.04, 0.7, 0.01, PAL.under, s * 0.57, FINCH_ARCH.y + FINCH_ARCH.r + 0.025, zc, root); // the arch's roof
         rbox(0.13, zc < 0 ? 0.28 : 0.18, 0.018, 0.005, PAL.rubber, s * 0.612, zc < 0 ? 0.28 : 0.23, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
@@ -266,6 +266,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       const hinge = [s * D.x, 0, D.hinge];
       const on = (piece: Panel, mat: THREE.Material, name?: string) => put(s > 0 ? piece : mirrored(piece), mat, d, name, hinge);
       on(P.door, paint, 'doorPanel');
+      on(P.doorEdge, paint);
       on(P.doorGlass, PAL.glass);
       on(P.doorRubber, PAL.black);
       on(P.doorBelt, PAL.chrome); // the chrome strip along the window's sill
@@ -438,7 +439,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     lie(rbox(0.13, 0.056, 0.016, 0.004, PAL.smoke, 0, 0, 0, root), [0, 0.413, ON.end(0, 0.413, -1)], 0.003);
     put(P.rearBumper, PAL.chrome);
     put(P.rearInsert, PAL.black);
-    rbox(1.25, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.058, root); // the cargo sill's rubber seal
+    rbox(1.25, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.072, root); // the cargo sill's rubber seal
     const lp = buildLPlate();
     lp.visible = true;
     lp.position.set(0.42, 0.44, FINCH_TRIM.bumper.rear - 0.004);
@@ -474,7 +475,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
 
   // The floor, the bulkhead, the arch humps, the door cards' place, the dash with its cluster, the console with its radio, the seats and the boot.
   function addInterior() {
-    addCarFloor(root, { ...c, width: FLOOR_W }, { floor: trim.floor, under: PAL.under, arch: trim.trim, quarter: trim.card, back: -1.42 });
+    addCarFloor(root, { ...c, width: FLOOR_W }, { floor: trim.floor, under: PAL.under, arch: trim.trim, quarter: trim.card, back: -1.42, quarterX: 0.664, quarterTo: -1.5 });
     // The dash: the black moulding across under the screen with its long shallow tray on the passenger's half, the binnacle's hood in front of
     // the driver, the face down to the console, vents at its ends.
     const dashTop = ys - 0.02;
@@ -588,10 +589,10 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     }
     // The belts: the kit's, hanging from the B pillar (front) and the quarter (back) and tucked to a buckle by each seat.
     const outer = W / 2 - 0.1;
-    const belt = (name: string, seat: Seat, out: number, inn: number, postZ: number, outTop: number, topY = seat.y + 0.68, lowOut = out, lowY = seat.y + 0.12) => {
+    const belt = (name: string, seat: Seat, out: number, inn: number, postZ: number, outTop: number, topY = seat.y + 0.68, lowOut = out, lowY = seat.y + 0.12, lowZ = postZ) => {
       const lapOnly = false;
       const hip = [seat.x, seat.y - 0.05, seat.z - 0.12];
-      root.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, postZ], buckle: [inn, seat.y + 0.03, seat.z - 0.08], hip, lapOnly, mats: { webbing } }));
+      root.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, lowZ], buckle: [inn, seat.y + 0.03, seat.z - 0.08], hip, lapOnly, mats: { webbing } }));
     };
     // The front belts: the loop on the inside of the B pillar (the pillar leans in as it goes up, so x is the glasshouse's half width at the loop's height less
     // the pillar's radius), the reel low on the quarter panel's inner face just behind the door.
@@ -602,8 +603,9 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     const at = (y: number, z: number, off: number) => ON.onto([1, y, z], [1, 0, 0])[0] - off;
     const frontTop = (seat: Seat) => at(seat.y + LOOP_UP, POST, 0.05);
     const reelX = 0.715;
-    belt('driver', c.seats.driver, -outer, -0.12, POST, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62);
-    belt('left', c.seats.left, outer, 0.12, POST, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);
+    const REEL = -0.58; // the front reels, clear of the door's thickness as it shuts
+    belt('driver', c.seats.driver, -outer, -0.12, POST, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62, REEL);
+    belt('left', c.seats.left, outer, 0.12, POST, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62, REEL);
     // The back belts: the loop on the C pillar's inner face (the panel is about z -1.25 at that height), the reel on the quarter's inner face above the arch.
     const rearTop = (seat: Seat) => at(seat.y + LOOP_UP, -1.25, 0.05);
     belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX - 0.03, 0.74);

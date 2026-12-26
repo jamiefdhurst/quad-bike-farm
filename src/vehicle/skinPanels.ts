@@ -297,12 +297,22 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
     taken = Math.max(taken, r);
   }
   const lines: Flat[] = through.flatMap((l) => l.map(flat));
-  for (const [i, p] of lines.entries()) if (lines.slice(0, i).every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) && inLoop(p, rim) && toLoop(p, rim) > 0.006 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > 0.006)) put(p, mean);
+  const depths = through.flatMap((l) => l.map((p) => dot(p, d)));
+  for (const [i, p] of lines.entries()) if (lines.slice(0, i).every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) && inLoop(p, rim) && toLoop(p, rim) > 0.006 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > 0.006)) put(p, depths[i]);
+  const known = flats.length;
+  const nearest = (p: Flat) => { // the depth of the nearest point there is one for: from the panel's mean, a point round a corner could land on another part of the skin
+    let [best, z] = [Infinity, mean];
+    for (let i = 0; i < known; i++) {
+      const l = Math.hypot(flats[i][0] - p[0], flats[i][1] - p[1]);
+      if (l < best) [best, z] = [l, deep[i]];
+    }
+    return z;
+  };
   let row = 0;
   for (let y = y0 + step * 0.5; y < y1; y += step * 0.87, row++) {
     for (let x = x0 + (row % 2 ? 0.5 : 0) * step; x < x1; x += step) {
       const p: Flat = [x, y];
-      if (inLoop(p, rim) && toLoop(p, rim) > taken + step * 0.45 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > step * 0.45) && lines.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > step * 0.4)) put(p, mean);
+      if (inLoop(p, rim) && toLoop(p, rim) > taken + step * 0.45 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > step * 0.45) && lines.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > step * 0.4)) put(p, nearest(p));
     }
   }
   // Fill it, and where a piece of its edge is not a side of any triangle, put a point in the middle of that piece and fill it again.
@@ -396,7 +406,7 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
  */
 function turnIn(out: Panel, a: Point, b: Point, na: Point, nb: Point, deep: number) {
   const out0 = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], na));
-  const face = unit([out0[0] * 0.4 - na[0], out0[1] * 0.4 - na[1], out0[2] * 0.4 - na[2]]);
+  const face = unit([out0[0] * 0.1 - na[0], out0[1] * 0.1 - na[1], out0[2] * 0.1 - na[2]]);
   const at = out.position.length / 3;
   for (const p of [a, b, move(b, nb, -deep), move(a, na, -deep)]) {
     out.position.push(...p);
@@ -405,12 +415,59 @@ function turnIn(out: Panel, a: Point, b: Point, na: Point, nb: Point, deep: numb
   out.index.push(at, at + 2, at + 1, at, at + 3, at + 2);
 }
 
+/** A panel's triangles in two, those whose middle `takes` says yes to and the rest: two parts by name that are still one piece to the light. */
+export function parted(p: Panel, takes: (at: Point) => boolean): [Panel, Panel] {
+  const some: Panel = { position: p.position, normal: p.normal, index: [] };
+  const rest: Panel = { position: p.position, normal: p.normal, index: [] };
+  for (let i = 0; i < p.index.length; i += 3) {
+    const t = p.index.slice(i, i + 3);
+    const mid = [0, 1, 2].map((j) => t.reduce((s, k) => s + p.position[k * 3 + j], 0) / 3);
+    (takes([mid[0], mid[1], mid[2]]) ? some : rest).index.push(...t);
+  }
+  return [used(some), used(rest)];
+}
+
+/** A panel with only the points its triangles use. */
+function used(p: Panel): Panel {
+  const out: Panel = { position: [], normal: [], index: [] };
+  const at = new Map<number, number>();
+  for (const k of p.index) {
+    let i = at.get(k);
+    if (i === undefined) {
+      i = at.size;
+      at.set(k, i);
+      out.position.push(...p.position.slice(k * 3, k * 3 + 3));
+      out.normal.push(...p.normal.slice(k * 3, k * 3 + 3));
+    }
+    out.index.push(i);
+  }
+  return out;
+}
+
 /** A panel with its back drawn as well, for one in a material that only shows from the front. */
 export function backed(p: Panel): Panel {
   const n = p.position.length / 3;
   const index = [...p.index];
   for (let i = 0; i < p.index.length; i += 3) index.push(p.index[i] + n, p.index[i + 2] + n, p.index[i + 1] + n);
   return { position: [...p.position, ...p.position], normal: [...p.normal, ...p.normal.map((v) => -v)], index };
+}
+
+/** Flat pieces between one line and the next, each lit as it lies: the inside of an edge, a return. The lines have as many points as each other. */
+export function strip(lines: readonly (readonly Point[])[]): Panel {
+  const out: Panel = { position: [], normal: [], index: [] };
+  for (let l = 0; l + 1 < lines.length; l++) {
+    for (let i = 0; i + 1 < lines[l].length; i++) {
+      const [a, b, c, d] = [lines[l][i], lines[l][i + 1], lines[l + 1][i + 1], lines[l + 1][i]];
+      const n = unit(cross([c[0] - a[0], c[1] - a[1], c[2] - a[2]], [d[0] - b[0], d[1] - b[1], d[2] - b[2]]));
+      const at = out.position.length / 3;
+      for (const p of [a, b, c, d]) {
+        out.position.push(...p);
+        out.normal.push(...n);
+      }
+      out.index.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    }
+  }
+  return out;
 }
 
 /** A strip of the skin between two lines with as many points as each other, `rows` across: a sill, a skirt under a valance. */

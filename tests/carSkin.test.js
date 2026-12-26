@@ -51,6 +51,16 @@ const SECTIONS = [
   { z: -1.614, wide: [[0.647, 0.73]], top: null },
 ];
 
+/**
+ * The car's own outline in three of the photos: where each was taken from, and where its line of sight to a point on the outline passes through the
+ * middle of the car: at x 0 for the side one ([y, z]), z 0 for the others ([x, y]). Seen along that line the skin has to be just touched.
+ */
+const OUTLINE = [
+  { from: 'side', eye: [-3.462, 0.796, -0.262], plane: 0, at: [[0.821, -2.12], [0.986, -1.912], [1.13, -1.706], [1.262, -1.503], [1.384, -1.301], [1.412, -1.1], [1.424, -0.9], [1.431, -0.7], [1.431, -0.499], [1.427, -0.269], [1.421, -0.066], [1.408, 0.137], [0.905, 1.039], [0.888, 1.253], [0.868, 1.47], [0.846, 1.689], [0.816, 1.912], [0.764, 2.14]] },
+  { from: 'front', eye: [0.067, 0.792, 4.531], plane: 2, at: [[-1.111, 0.759], [-1.154, 0.642], [-1.162, 0.544], [-1.144, 0.426], [1.022, 0.75], [1.071, 0.634], [1.078, 0.537], [1.063, 0.42]] },
+  { from: 'rear', eye: [0.021, 0.887, -4.387], plane: 2, at: [[0.77, 1.359], [0.896, 1.19], [0.988, 1.041], [1.086, 0.87], [1.149, 0.699], [1.177, 0.548], [1.165, 0.374], [-0.769, 1.363], [-0.899, 1.193], [-1.001, 1.043], [-1.105, 0.87], [-1.172, 0.697], [-1.199, 0.544], [-1.185, 0.368]] },
+];
+
 const bounds = (p) => [0, 1, 2].map((a) => p.position.filter((_, i) => i % 3 === a)).map((v) => [Math.min(...v), Math.max(...v)]);
 
 describe('a car\'s skin', () => {
@@ -78,6 +88,17 @@ describe('a car\'s skin', () => {
 describe('the Finch\'s skin against the real car', () => {
   it.each(Object.entries(MEASURED))('passes within 2 cm of %s', (_, p) => {
     expect(Math.abs(FINCH_SURFACE.f(...p))).toBeLessThan(0.02);
+  });
+
+  it.each(OUTLINE)('has the outline it has in the photo from the $from, all round, to 2 cm', ({ from, eye, plane, at }) => {
+    for (const [a, b] of at) {
+      const through = plane ? [a, b, 0] : [0, a, b];
+      const way = through.map((v, i) => v - eye[i]);
+      const l = Math.hypot(...way);
+      let nearest = Infinity;
+      for (let t = 1.5; t < 9; t += 0.004) nearest = Math.min(nearest, FINCH_SURFACE.f(...eye.map((v, i) => v + (way[i] / l) * t)));
+      expect(Math.abs(nearest), `${from}: ${a}, ${b}`).toBeLessThan(0.02);
+    }
   });
 
   it('is as wide as it was measured at ten sections along it, to 2 cm', () => {
