@@ -15,7 +15,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { gardenHedges, villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { cottageShed, giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { carParkThings, cottageShed, giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -162,7 +162,9 @@ const BEFORE = {
   // sheds put back every collider is main's, by main's own hashes in every test below (`withMainsGardens`).
   // #2313 lay the shared seat belt's tongue flat on its strap and ran the strap to its reel, so in the small farm's parked pick-up too: drawn re-recorded, colliders
   // and colliderHash exactly main's (Jamie's rule above), and with main's belts.ts put back everything drawn is main's, by main's own hash.
-  buildVillage: { colliders: 790, colliderHash: '68adae68', drawnHash: '64a2a4ca' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1536 walled the pub's car park, after everything else, and drew its bays and pavement anew: re-recorded for the wall's, piers', handrail's and board's
+  // colliders, and with them taken out every collider is main's 790 and 68adae68 (the last test below).
+  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: '685249b7' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -491,5 +493,18 @@ describe('the village street bent (#1537)', () => {
     const next = chance(); // as many drawn as on main leaves the stream where main left it
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${still.colliders}, '${still.colliderHash}', ${next}`);
     expect([still.colliders, still.colliderHash, next]).toEqual([265, 'f61ae3fe', 0.5856729686126793]); // main's, counted the same way
+  });
+});
+
+describe("the pub's car park walled (#1536)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("is made after everything else: with its colliders taken out every other is main's, and so is every number drawn before and after", () => {
+    const mine = carParkThings(villageShape(LAYOUT));
+    const now = built('buildVillage', (_scene, boxes) => {
+      const cut = boxes.splice(-mine.length);
+      expect(cut.map(([x, , z]) => [x, z].map((v) => v.toFixed(3)).join())).toEqual(expect.arrayContaining(mine.map((t) => [t.x, t.z].map((v) => v.toFixed(3)).join())));
+    });
+    expect([now.colliders, now.colliderHash]).toEqual([790, '68adae68']);
   });
 });
