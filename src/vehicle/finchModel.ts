@@ -143,7 +143,7 @@ function trimMaterials() {
 
 // Wheels -------------------------------------------------------------------------------
 
-function buildWheel(w: CarWheel, rimMat: THREE.Material) {
+function buildWheel(w: CarWheel, rimMat: THREE.Material, segments: number) {
   const side = Math.sign(w.x);
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
@@ -151,7 +151,7 @@ function buildWheel(w: CarWheel, rimMat: THREE.Material) {
   spin.userData.keep = true;
   wheel.add(spin);
   const rimR = 0.152;
-  spin.add(new THREE.Mesh(treadTyre('road', { radius: c.R, width: FINCH_TYRE_W, rimR, segments: 36 }), PAL.rubber));
+  spin.add(new THREE.Mesh(treadTyre('road', { radius: c.R, width: FINCH_TYRE_W, rimR, segments }), PAL.rubber));
   // The Finch's pressed steel wheel: silver, with its slots round the face and a small cap in the middle (detail/roadWheels.ts).
   // The kit's wheel is built for the +x side (its lathed face faces the wrong way mirrored: the driver's wheels showed their dished faces black), so the
   // driver's side is the same wheel turned half a turn about the vertical.
@@ -172,7 +172,8 @@ function buildWheel(w: CarWheel, rimMat: THREE.Material) {
 
 // The car -------------------------------------------------------------------------------
 
-export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
+/** `passing` is one going by on the road (vehicleBodies.ts), which nobody gets in: it has its seats and its steering wheel, and none of the small things inside it. */
+export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null; passing?: boolean } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e0f0a, roughness: 0.2, emissive: 0x000000 });
@@ -196,6 +197,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
   const root = new THREE.Group(); // everything but the wheels, raised on them (FINCH_RIDE_LIFT)
   root.position.y = FINCH_RIDE_LIFT;
   bodyRoot.add(root);
+  const inside = passing ? new THREE.Group() : root; // where the small things inside go: on a car going by, nowhere
 
   addBody();
   addDoors();
@@ -248,7 +250,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
     rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.finch.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
-    buildCarBay(root, 'finch', { upperAt: bonnetAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: 0.65, slam: 1.585, strut: zF });
+    buildCarBay(inside, 'finch', { upperAt: bonnetAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: 0.65, slam: 1.585, strut: zF });
     rbox(1.3, 0.02, 0.09, 0.006, PAL.under, 0, 0.74, 1.645, root); // the slam panel over the radiator, under the bonnet's front edge
     // The fuel filler, a round black cap let into the right quarter just behind the door, with its lock: named for pumping the tank out by hand (#1613).
     put(mirrored(P.filler), PAL.black, root, 'fuelFlap');
@@ -492,7 +494,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     dash.group.rotation.x = 0.3;
     dash.group.scale.setScalar(1.5); // the cluster's about 0.36 m wide
     dash.group.userData.keep = true;
-    root.add(dash.group);
+    inside.add(dash.group);
     quad.userData.dash = dash;
     quad.userData.metalBody = true;
     quad.userData.podMount = null;
@@ -502,13 +504,13 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     const radio = buildRadio('cassette', { w: 0.18, h: 0.05 });
     radio.position.set(0, dashTop - 0.12, face - 0.0225);
     radio.rotation.y = Math.PI;
-    root.add(radio);
+    inside.add(radio);
     quad.userData.liveMaterials.push(radio.userData.faceMaterial);
     const rockers: Record<string, THREE.Group | undefined> = {};
     const rocker = (x: number, y: number, name: string | null = null) => {
-      rbox(0.04, 0.03, 0.006, 0.002, PAL.black, x, y, face - 0.022, root);
+      rbox(0.04, 0.03, 0.006, 0.002, PAL.black, x, y, face - 0.022, inside);
       if (!name) {
-        rbox(0.03, 0.024, 0.012, 0.003, PAL.steel, x, y, face - 0.03, root).rotation.x = -0.12;
+        rbox(0.03, 0.024, 0.012, 0.003, PAL.steel, x, y, face - 0.03, inside).rotation.x = -0.12;
         return;
       }
       const g = new THREE.Group();
@@ -516,17 +518,17 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       g.userData.keep = true;
       g.position.set(x, y, face - 0.03);
       add(new THREE.BoxGeometry(0.03, 0.024, 0.012), PAL.steel, g);
-      root.add(g);
+      inside.add(g);
       rockers[name] = g;
     };
     const rockY = dashTop - 0.2;
     [-0.075, -0.025, 0.025, 0.075].forEach((x, i) => rocker(x, rockY, i === 3 ? 'rockerRadio' : null)); // fog, heated rear screen, fan: for show; the last is the radio's
-    const hz = addHazardSwitch(root, -0.125, rockY, face - 0.026, { plate: false, w: 0.03, h: 0.024 }); // the hazard rocker, first on the bank
+    const hz = addHazardSwitch(inside, -0.125, rockY, face - 0.026, { plate: false, w: 0.03, h: 0.024 }); // the hazard rocker, first on the bank
     hz.rotation.y = Math.PI;
-    for (const x of [-0.07, 0.0, 0.07]) rbox(0.012, 0.03, 0.01, 0.003, PAL.steel, x, dashTop - 0.255, face - 0.025, root); // the heater's sliders
+    for (const x of [-0.07, 0.0, 0.07]) rbox(0.012, 0.03, 0.01, 0.003, PAL.steel, x, dashTop - 0.255, face - 0.025, inside); // the heater's sliders
     for (const s of [-1, 1]) {
-      rbox(0.12, 0.05, 0.02, 0.01, PAL.black, s * 0.55, dashTop - 0.06, face - 0.025, root); // the vents at the ends
-      for (let i = 0; i < 4; i++) rbox(0.1, 0.004, 0.006, 0.002, PAL.under, s * 0.55, dashTop - 0.075 + i * 0.012, face - 0.036, root);
+      rbox(0.12, 0.05, 0.02, 0.01, PAL.black, s * 0.55, dashTop - 0.06, face - 0.025, inside); // the vents at the ends
+      for (let i = 0; i < 4; i++) rbox(0.1, 0.004, 0.006, 0.002, PAL.under, s * 0.55, dashTop - 0.075 + i * 0.012, face - 0.036, inside);
     }
     const podUpdate = dash.update;
     dash.update = (state: DashState) => { // the pod's own update, then the radio and its rocker follow the radio
@@ -555,13 +557,13 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       g.moveTo(Wd * 0.3, H * 0.95);
       g.lineTo(Wd * 0.55, H * 0.6);
       g.stroke();
-    }, root);
+    }, inside);
     if (atlas.material instanceof THREE.Material) atlas.material.transparent = false; // opaque, and 4 mm above its book's top, so it never fights it or drops out
     atlas.rotation.x = -Math.PI / 2;
     atlas.rotation.z = 0.2;
     const seatTop = c.rear.rearLeft.y - 0.08 + 0.05 + 0.0; // the rear cushion's top (its check cover stands 1 cm on it)
     atlas.position.set(0.3, seatTop + 0.01 + 0.015 + 0.004, -0.98);
-    rbox(0.22, 0.015, 0.28, 0.003, PAL.black, 0.3, seatTop + 0.01 + 0.0075, -0.98, root).rotation.y = -0.2; // its pages, lying on the rear seat
+    rbox(0.22, 0.015, 0.28, 0.003, PAL.black, 0.3, seatTop + 0.01 + 0.0075, -0.98, inside).rotation.y = -0.2; // its pages, lying on the rear seat
     quad.userData.liveMaterials.push(atlas.material); // (the cover is left to the mud coat alone: it stays as drawn)
 
     for (const [name, seat] of Object.entries(c.seats)) frontSeat(name, seat);
@@ -592,7 +594,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     const belt = (name: string, seat: Seat, out: number, inn: number, postZ: number, outTop: number, topY = seat.y + 0.68, lowOut = out, lowY = seat.y + 0.12, lowZ = postZ) => {
       const lapOnly = false;
       const hip = [seat.x, seat.y - 0.05, seat.z - 0.12];
-      root.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, lowZ], buckle: [inn, seat.y + 0.03, seat.z - 0.08], hip, lapOnly, mats: { webbing } }));
+      inside.add(buildSeatBelt(name, { top: [outTop, topY, postZ], low: [lowOut, lowY, lowZ], buckle: [inn, seat.y + 0.03, seat.z - 0.08], hip, lapOnly, mats: { webbing } }));
     };
     // The front belts: the loop on the inside of the B pillar (the pillar leans in as it goes up, so x is the glasshouse's half width at the loop's height less
     // the pillar's radius), the reel low on the quarter panel's inner face just behind the door.
@@ -639,10 +641,10 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     gear.position.set(0, 0.36, zs - 0.62);
     tube([0, 0, 0], [0, 0.26, 0], 0.008, PAL.steel, gear, 5);
     add(new THREE.SphereGeometry(0.026, 12, 10), PAL.black, gear).position.set(0, 0.27, 0);
-    root.add(gear);
-    addGaiterAndHandbrake(root, c, { rubber: PAL.rubber, black: PAL.black, chrome: PAL.chrome });
+    inside.add(gear);
+    addGaiterAndHandbrake(inside, c, { rubber: PAL.rubber, black: PAL.black, chrome: PAL.chrome });
     // The pedals, right-hand drive: the clutch next to the tunnel, the brake, the accelerator by the door; each on an arm from the bulkhead.
-    addPedals(root, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04] });
+    addPedals(inside, { pivot: [0.62, 0.58], foot: [0.36, c.seats.driver.z + PEDAL_REACH], xs: [c.seats.driver.x + 0.17, c.seats.driver.x, c.seats.driver.x - 0.15], widths: [0.07, 0.07, 0.04] });
     // The choke: a pull knob in the dash face on the inside of the column, out on its cable towards you.
     const choke = new THREE.Group();
     choke.name = 'chokeKnob';
@@ -652,7 +654,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     tube([0, 0, 0.1], [0, 0, -0.03], 0.004, PAL.steel, choke, 6);
     add(new THREE.CylinderGeometry(0.024, 0.024, 0.026, 14).rotateX(Math.PI / 2), PAL.black, choke).position.set(0, 0, -0.04);
     add(new THREE.CylinderGeometry(0.017, 0.017, 0.004, 14).rotateX(Math.PI / 2), PAL.chrome, choke).position.set(0, 0, -0.0545); // its pale face, so it shows on the black dash
-    root.add(choke);
+    inside.add(choke);
     addStandIns(root, ['fuelTap', 'chokeLever']); // Quad poses these on a quad; a car has neither
   }
 
@@ -662,7 +664,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
 
   return finishCar(quad, root, c, {
     wheels: layoutWheels,
-    wheelFor: (w) => buildWheel(w, rimMat),
+    wheelFor: (w) => buildWheel(w, rimMat, passing ? 28 : 36),
     amber: PAL.amber,
     smoke: PAL.smoke,
     tailMat,

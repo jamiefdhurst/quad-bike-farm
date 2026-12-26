@@ -101,6 +101,18 @@ describe('the Finch at its real size', () => {
     expect(written.filter((t) => t === MAKERS.thorne.name).length).toBeGreaterThanOrEqual(3);
   });
 
+  it('is lighter going by on the road: no belts, dials, pedals or atlas inside, the same body, seats, lamps and wheels', () => {
+    const passing = buildFinchModel({ passing: true });
+    const drawn = (m) => {
+      let n = 0;
+      m.traverseVisible((o) => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+      return n;
+    };
+    for (const name of ['belt_driver', 'dash', 'pedalBrake', 'gearLever', 'engineBay', 'hazardSwitch']) expect(passing.getObjectByName(name), name).toBeUndefined();
+    for (const name of ['wing', 'doorRight', 'hatch', 'seatBack_driver', 'steeringColumn', 'headlightBeam', 'wheel_fl', 'wheel_rr']) expect(passing.getObjectByName(name), name).toBeDefined();
+    expect(drawn(passing)).toBeLessThan(drawn(model) - 10000);
+  });
+
   it('is the size of the car it stands for (within 8%: tests/vehicleModels.test.js) and wears a made-up maker\'s name', () => {
     expect(MAKERS.thorne.name).toBe('Thorne');
     expect(carLayout('finch').wheels).toHaveLength(4);
