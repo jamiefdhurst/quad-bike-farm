@@ -510,7 +510,7 @@ export const FARM = {
     },
     {
       q: 'Why are the village houses all different?',
-      a: `They are meant to look like a village that grew over a long time: plain brick, render and stone cottages, a thatched cottage, a larger house with a gable at the front, bungalows, and a terrace of three with a door each in its own colour, with the end of the street opposite the pub filled in with another house and a bench. Each has its own hedge and garden; the lane's three have a gate and a path to the door. You cannot go inside any of them.`,
+      a: `They are meant to look like a village that grew over a long time: plain brick, render and stone cottages, a thatched cottage, a larger house with a gable at the front, bungalows, and a terrace of three with a door each in its own colour, with the end of the street opposite the pub filled in with another house and a bench. Each has a garden closed all round, with a gate and a path to the door, and along the street no two neighbours have the same front: a stone or brick wall, a clipped hedge, a white picket fence, or railings. You cannot go inside any of them.`,
       tip: 'The houses are different on purpose: thatched, gabled, bungalow and terrace, as a real village is.',
     },
     {
@@ -519,6 +519,13 @@ export const FARM = {
           the bins, to the back. The brick house has a shed, a water butt and a birch there, the thatched cottage a washing line, a bench and an apple tree, and the bungalow a table and
           chairs on a patio. <code>scene lanehouses</code> in the console puts you on the lane by them.`,
       tip: 'The three houses on the lane each have a garden behind: a path of flags goes round the side to it.',
+    },
+    {
+      q: 'Can I go into the gardens along the village street?',
+      a: `Yes, on foot, through the front gate, which you walk straight through as you do on the lane. A path leads to the door, and there is room down one side of the house, past its bins, to the lawn behind. Of the
+          two terraces, one has a gate for each door and the other one gate and paving along the front of all three. Anything you had left where a hedge, a wall or a bin now stands is put beside it when you load the
+          farm. <code>scene streetgardens</code> in the console puts you on the pavement by them.`,
+      tip: 'Every house on the village street has a front gate you can walk through, and a way round to the back.',
     },
     {
       q: 'What is in the village, and what can I buy?',
