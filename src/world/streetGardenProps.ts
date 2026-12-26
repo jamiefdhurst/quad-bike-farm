@@ -246,7 +246,7 @@ export function copedWall(ctx: Pick<StreetContext, 'root' | 'M' | 'heights' | 'f
       for (let s = -p.length / 2; s < p.length / 2 - 0.05;) {
         const w = least + random() * more;
         const tall = 0.17 + random() * 0.05;
-        const stone = worldBox(w - 0.008, tall, thick + (coping.length % 2 ? 0.036 : 0.056) + random() * 0.014, 3.4); // its own bit of the stone's page, a stone or two of it
+        const stone = worldBox(w - 0.008, tall, thick + (coping.length % 2 ? 0.05 : 0.08) + random() * 0.012, 3.4); // its own bit of the stone's page, a stone or two of it
         stone.setIndex([...(stone.index?.array ?? [])].filter((_, i) => i < 18 || i > 23)); // no underside: it sits in the wall's top
         const [du, dv] = [random(), random()];
         const uvs = stone.getAttribute('uv');
