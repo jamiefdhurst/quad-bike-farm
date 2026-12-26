@@ -65,14 +65,17 @@ function hedgeRow(x: number, line: (x: number) => number, thick: number, h: numb
   return { left: [x - nx, line(x) - nz], right: [x + nx, line(x) + nz], h };
 }
 
-/** A side or back hedge's rows. A side one runs from in the back hedge to the back of the front, its end cut to that's angle, or on into a front hedge. */
+/** A side or back hedge's rows. A side one runs from in the back hedge to the back of the front, its end cut to that's angle, or on to the outside of a front hedge, whose own end is lost in it. */
 function gardenHedgeRows(g: StreetGarden, p: GardenHedge): HedgeRow[] {
   if (p.part === 'back') return along(p.x - p.w / 2 - 0.05, p.x + p.w / 2 + 0.05, 0.7).map((x) => hedgeRow(x, () => p.z, p.d, p.h));
   const from = p.z - p.d / 2;
   const [l, r] = [p.x + p.w / 2, p.x - p.w / 2];
-  const to = (x: number): number => g.line(x) - (g.kind === 'hedge' ? 0 : FRONTS[g.kind].thick / 2 - 0.01);
+  const { h, thick } = FRONTS[g.kind];
+  const hedge = g.kind === 'hedge';
+  const to = (x: number): number => g.line(x) + (hedge ? thick / 2 + 0.03 : 0.01 - thick / 2);
+  const front = hedge ? h : p.front ?? p.h;
   const n = Math.ceil(p.d / 0.7);
-  return Array.from({ length: n + 1 }, (_, k) => ({ left: [l, from + ((to(l) - from) * k) / n], right: [r, from + ((to(r) - from) * k) / n], h: p.h + ((p.front ?? p.h) - p.h) * (k / n) }));
+  return Array.from({ length: n + 1 }, (_, k) => ({ left: [l, from + ((to(l) - from) * k) / n], right: [r, from + ((to(r) - from) * k) / n], h: p.h + (front - p.h) * (k / n) }));
 }
 
 /** How a clipped hedge is cut across: across from its middle as a part of its half width, and up from the ground as a part of its height (or the foot, in the ground). */
@@ -117,10 +120,11 @@ function clipped(cuts: readonly HedgeRow[], at: GroundOf, random: Random): THREE
     const end = i === 0 || i === rows.length - 1; // drawn in at each end, so its corners are rounded over as its shoulders are
     HEDGE_CUT.forEach(([across, up], j) => {
       const foot = up === 0;
-      const a = (foot ? across : across + (random() - 0.5) * 0.09) * (end ? 0.84 : 1);
+      const full = foot ? across : across + (random() - 0.5) * 0.09;
+      const a = full * (end ? 0.84 : 1);
       const [x, z] = [mx + ((right[0] - left[0]) / 2) * a, mz + ((right[1] - left[1]) / 2) * a];
       const y = foot ? at(x, z) - 0.3 : at(mx, mz) + (h - (end ? 0.06 : 0)) * up + (random() - 0.5) * 0.045;
-      const flat = [a * Math.hypot(right[0] - left[0], right[1] - left[1]) / 2, y];
+      const flat = [full * Math.hypot(right[0] - left[0], right[1] - left[1]) / 2, y]; // (as if it weren't drawn in at the end, or the leaves are pulled out there)
       if (j) round += Math.hypot(flat[0] - last[0], flat[1] - last[1]);
       last = flat;
       pos.push(x, y, z);
@@ -212,7 +216,7 @@ function buildFront(ctx: StreetContext, f: Frame, b: GardenHouse & { id: string 
   for (const [from, to] of g.runs) {
     const points = along(from, to, 1).map(point);
     const over = (up: number) => (p: Point): number => at(p.x, p.z) + up;
-    if (g.kind === 'hedge') put(clipped(along(from - (from > g.inner.minX ? 0 : 0.05), to + (to < g.inner.maxX ? 0 : 0.05), 0.7).map((x) => hedgeRow(x, g.line, thick, h)), at, trim), M.hedge);
+    if (g.kind === 'hedge') put(clipped(along(from + (from > g.inner.minX ? 0 : 0.2), to - (to < g.inner.maxX ? 0 : 0.2), 0.7).map((x) => hedgeRow(x, g.line, thick, h)), at, trim), M.hedge);
     if (g.kind === 'brick') {
       put(sweep(points, thick, over(-0.3), over(h - 0.06), 1.2, false), M.brick);
       put(sweep([point(from - 0.02), ...points.slice(1, -1), point(to + 0.02)], thick + 0.08, over(h - 0.08), over(h), 1.2), M.paving); // coping slabs, their joints the paving's
@@ -236,7 +240,7 @@ function buildFront(ctx: StreetContext, f: Frame, b: GardenHouse & { id: string 
         for (let s = -p.length / 2; s < p.length / 2 - 0.05;) {
           const w = 0.1 + random() * 0.07;
           const tall = 0.17 + random() * 0.05;
-          const stone = worldBox(w - 0.008, tall, thick + 0.02 + random() * 0.04, 2.2); // its own bit of the stone's page, a stone or two of it
+          const stone = worldBox(w - 0.008, tall, thick + 0.02 + random() * 0.04, 3.4); // its own bit of the stone's page, a stone or two of it
           const [du, dv] = [random(), random()];
           const uvs = stone.getAttribute('uv');
           for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) + du, uvs.getY(i) + dv);
@@ -409,7 +413,7 @@ function standBins(f: Frame, g: StreetGarden, at: GroundOf): THREE.BufferGeometr
 /** The edge of the paving down to the ground: it is laid to the height curve (`curve`), which stands up to 6 cm over the drawn ground beside it, and you saw in under it. */
 function pavingEdges(g: StreetGarden, at: GroundOf, curve: GroundOf): THREE.BufferGeometry {
   const t = g.terrace;
-  const inset = 0.018;
+  const inset = 0.022;
   const lines: Array<[Point, Point]> = [[{ x: t.minX, z: t.maxZ - inset }, { x: t.maxX, z: t.maxZ - inset }]];
   const side = (x: number, inward: number, from: number, to: number): void => { lines.push([{ x: x + inward * inset, z: from }, { x: x + inward * inset, z: to }]); };
   side(t.minX, 1, t.minZ, t.maxZ);

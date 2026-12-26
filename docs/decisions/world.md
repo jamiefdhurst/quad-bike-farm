@@ -3030,7 +3030,7 @@ Jamie, walking the street: "The hedges and most of the garden furniture is float
 - **The front follows the pavement, 10 cm behind `pavementEdgeAt`,** in pieces of 1.6 m or less, and the side hedges stop at its back, cut to its angle (13 degrees at n2, n3 and s3). Neighbours differ: n1 and s3 picket, n2 and s4 stone, n3, n5, s2 and s5 brick, n4, n7 and s1 hedge, n6 railings on a stone kerb. A gate stands on each path and is walked through, as the lane's are.
 - **The terraces:** s5, 4 to 5 m from the pavement, has a gate and a short path for each door; n6, 9 to 12 m from it, one gate and the paving along its front.
 - **A way round to the back:** the side hedge is moved out on one side to leave 2.1 m (1.35 by a terrace), with the bins there on paving carried round the corner. A terrace's six stand by its doors, two each: its own ends are too far from the middle door.
-- **Hedges are swept, not boxes:** shoulders rounded and faces a few centimetres in and out. As boxes both the ends over the walls and the leaves read as placeholder.
+- **Hedges are swept, not boxes:** shoulders rounded and faces a few centimetres in and out. As boxes they read as placeholder. Where the front is a hedge too, the side one runs on to its outside and the front one's end is lost in it, so the corner is one hedge.
 - **The paving has an edge down to the ground.** It is laid to the height curve, so from the pavement you saw in under it.
 - **The ground** inside the village's `area` had the fields' patchwork on it; the blend is 0 there now (terrain.ts, groundTexture.ts), in the paint and the far colours alike.
 - **An old farm:** `streetSolids` takes the side garden and each hedge as well, so what was left there is put clear on load; what lies on a front lawn stays.
