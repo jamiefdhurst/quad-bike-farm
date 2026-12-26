@@ -1503,11 +1503,6 @@
       "count": 1
     }
   },
-  "tests/finchModel.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
   "tests/garmentMesh.test.js": {
     "no-unused-vars": {
       "count": 1
