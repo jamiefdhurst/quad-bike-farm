@@ -15,6 +15,7 @@ import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
+import { frontPaving, streetTurnAt, type FrontPaving } from './villageFronts.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
@@ -167,23 +168,24 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
   }
 }
 
-/** A flat patch of paving over the ground from (x0, z0) to (x1, z1), following it on a 1 m grid, `lift` m up. */
-function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, x0: number, z0: number, x1: number, z1: number, lift: number, material: THREE.Material): void {
-  const nx = Math.max(1, Math.ceil(Math.abs(x1 - x0)));
-  const nz = Math.max(1, Math.ceil(Math.abs(z1 - z0)));
+/** A flat patch of paving over the ground from (x0, z0) to x1 and, at each x, the z `to` gives, following it on a 1 m grid, `lift` m up. */
+function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, { minX: x0, maxX: x1, from: z0, to }: Pick<FrontPaving, 'minX' | 'maxX' | 'from' | 'to'>, lift: number, material: THREE.Material): void {
+  const nx = Math.max(1, Math.ceil(x1 - x0));
+  const nz = Math.max(1, Math.ceil(Math.max(Math.abs(to(x0) - z0), Math.abs(to(x1) - z0))));
+  const south = to(x0) > z0; // which way it runs from the building: the way its triangles are wound to face up
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
   for (let j = 0; j <= nz; j++) {
     for (let i = 0; i <= nx; i++) {
       const x = x0 + ((x1 - x0) * i) / nx;
-      const z = z0 + ((z1 - z0) * j) / nz;
+      const z = z0 + ((to(x) - z0) * j) / nz;
       pos.push(x, ctx.heights.heightAt(x, z) + lift, z);
       uv.push(x / 1.2, z / 1.2);
       if (i > 0 && j > 0) {
         const a = j * (nx + 1) + i;
         const b = (j - 1) * (nx + 1) + i;
-        if ((x1 - x0) * (z1 - z0) > 0) idx.push(b - 1, a - 1, b, b, a - 1, a);
+        if (south) idx.push(b - 1, a - 1, b, b, a - 1, a);
         else idx.push(b - 1, b, a - 1, b, a, a - 1);
       }
     }
@@ -214,7 +216,8 @@ function busShelter(ctx: VillageContext): void {
   const y = heights.heightAt(x, z);
   const g = new THREE.Group();
   g.position.set(x, y, z);
-  g.rotation.y = Math.PI; // open to the north
+  const turn = streetTurnAt(S, x);
+  g.rotation.y = Math.PI + turn; // open to the north, along the kerb
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
     const o = new THREE.Mesh(geo, mat);
     o.position.set(px, py, pz);
@@ -238,7 +241,7 @@ function busShelter(ctx: VillageContext): void {
   add(new THREE.BoxGeometry(0.7, 0.12, 0.05), M.signGlow, 0, 2.45, -D / 2 + 0.05);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.2, z, W / 2 + VILLAGE_SOLID.shelter.over, 1.25, D / 2 + VILLAGE_SOLID.shelter.over);
+  ctx.fixedBox(x, y + 1.2, z, W / 2 + VILLAGE_SOLID.shelter.over, 1.25, D / 2 + VILLAGE_SOLID.shelter.over, turn);
 }
 
 /** An oak: a tapering trunk, three boughs and a crown of leafy blobs. Solid at the trunk. */
@@ -611,24 +614,9 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   pavementEnds(ctx, layout);
 
   // Paving from each building's front to the pavement (the cottages' doorsteps, the shop's frontage, the pub's terrace). Where a building stands well back
-  // (the new farm's, whose fronts are 10 m and more from the street) it is a terrace by the door of the depth it needs and a path across the rest.
-  const TERRACE: Record<string, number> = { pub: 7, shop: 5, cottage: 3 };
-  for (const b of S.buildings) {
-    if (b.kind === 'garage') continue;
-    const front = b.yaw === 0 ? b.outer.maxZ : b.outer.minZ;
-    const face = b.yaw === 0 ? 1 : -1;
-    const at = S.roadAt(b.x, front + face * 4).at;
-    const edge = at.z + (face > 0 ? -curb : curb);
-    const gapZ = Math.abs(edge - front);
-    if (gapZ < 0.4) continue;
-    const reach = Math.min(gapZ, TERRACE[b.kind]);
-    groundPatch(ctx, b.outer.minX - 0.3, front - face * 0.1, b.outer.maxX + 0.3, front + face * reach, TERRACE_LIFT, M.paving);
-    if (gapZ > reach + 0.2) {
-      const door = 'door' in b ? b.door : undefined;
-      const px = (typeof door === 'object' ? door.x : undefined) ?? b.x; // a cottage's door is its paint, with no place
-      groundPatch(ctx, px - 0.8, front + face * (reach - 0.1), px + 0.8, edge, TERRACE_LIFT, M.paving);
-    }
-  }
+  // (the new farm's, whose fronts are 10 m and more from the street) it is a terrace by the door of the depth it needs and a path across the rest,
+  // each to the pavement's edge as it bends (villageFronts.ts, #1537).
+  for (const p of frontPaving(S)) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
 
   // Buildings.
   // The street's cottages and the lane's houses: the plain pair of storeys, or one of the other designs (#543).
@@ -646,12 +634,12 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
   for (const p of lampSpots(S)) lampPost(ctx, p.x, p.z, p.towards);
-  phoneBox(ctx, S.v.phone);
+  phoneBox(ctx, S.v.phone, streetTurnAt(S, S.v.phone.x));
   busShelter(ctx);
   green(ctx);
   skipDraws(random, 4 * VILLAGE_SIGN_DRAWS); // what the two village signs at the junction drew before they went (#1530), so all after stands where it stood
   if (!S.closed) {
-    streetBench(ctx, S.v.farBench, 0);
+    streetBench(ctx, S.v.farBench, streetTurnAt(S, S.v.farBench.x));
     const near = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
     approachSigns(ctx, (s) => !near(s));
     skipDraws(random, 2 * VILLAGE_SIGN_DRAWS); // and the one at the A-road's end of the street

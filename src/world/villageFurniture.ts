@@ -125,15 +125,15 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
 
 /**
  * The red telephone kiosk (a K6): a cast frame on a concrete base with three columns of eight small panes on each face, a red kick panel, a top panel with the lit
- * TELEPHONE sign and a crown, a domed top, a door with its long handle, and inside a shelf, the handset on its cord and a notice. The door faces `faces` (0 south).
+ * TELEPHONE sign and a crown, a domed top, a door with its long handle, and inside a shelf, the handset on its cord and a notice. The door faces the street, north, with the kiosk turned `turn` to stand along the kerb.
  */
-export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, faces = Math.PI): void {
+export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, turn = 0): void {
   const { M, heights, random } = ctx;
   const { x, z } = at;
   const y = heights.heightAt(x, z);
   const g = new THREE.Group();
   g.position.set(x, y, z);
-  g.rotation.y = faces;
+  g.rotation.y = Math.PI + turn;
   const w = 0.95;
   const h = 2.4;
   const half = w / 2;
@@ -171,7 +171,7 @@ export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, face
   put(g, new THREE.PlaneGeometry(0.25, 0.3), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'EMERGENCY', 4), roughness: 0.6 }), 0.28, 1.5, -half + 0.025);
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.25, z, VILLAGE_SOLID.phone, 1.25, VILLAGE_SOLID.phone);
+  ctx.fixedBox(x, y + 1.25, z, VILLAGE_SOLID.phone, 1.25, VILLAGE_SOLID.phone, turn);
 }
 
 /** A street bench at (x, z) facing along `yaw` (0 south): two cast ends running from the ground up to the backrest, a slatted seat and back bolted through them. */
@@ -195,7 +195,7 @@ export function streetBench(ctx: Pick<VillageContext, 'M' | 'root' | 'groups' | 
   }
   ctx.root.add(g);
   ctx.groups.push(g);
-  ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1]);
+  ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], yaw);
 }
 
 /** m: a limit disc's width where a limit starts, and a repeater's, a third smaller (#1529); and how high a repeater's middle is, its foot over a head. */

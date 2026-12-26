@@ -1,11 +1,11 @@
 // What you left on the ground where the garage, the lane's houses and the neighbour's new hedge stand now (#1520): all of it was field before they moved there,
 // so a save from then can have a bale, a key, a tool or something lost inside their walls or their hedges, or lying at the height the ground was. The brook
-// running on to the A-road (#1534) is the same: its last 80 m was field. Pure: no Three.js, no DOM.
+// running on to the A-road (#1534) is the same: its last 80 m was field. So is what lay beside the village street before it was bent, and its houses, hedges and oaks with it (#1537). Pure: no Three.js, no DOM.
 
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 import type { Bounds } from '../world/polygons.ts';
 import { FORECOURT_LIFT, type VillageShape } from '../world/village.ts';
-import { garageSolids, laneHouseSolids } from '../world/villagePlaces.ts';
+import { garageSolids, laneHouseSolids, streetSolids } from '../world/villagePlaces.ts';
 import type { Brook } from '../world/brook.ts';
 
 /** m: how near something may lie to what is solid, and how far off it is put when it is nearer. A bale is a metre and more across. */
@@ -45,24 +45,30 @@ export function outOfChannel(brook: Channel | null | undefined, x: number, z: nu
 /** m either side of the lane's houses, north and south, that their ground was laid anew over: from their old plots to the bridge. */
 const LAID_ANEW = 90;
 
+/** m round each of the street's houses and the shop that the ground may lie at another height than it did: how far one moved with the street and its level's reach, and that reach beside it (#1537). */
+const STREET_LAID = { along: 4, across: 15 };
+
 /**
- * Brings what `save` has lying inside the garage, the lane's houses, `hedges` (the neighbour's, where the houses were) or the end of the `brook` out beside it, in the save itself, as `clearFixedPlaces` (spawns.ts) does for a bale on your car's pad, and
+ * Brings what `save` has lying inside the garage, the lane's houses, the street's houses and what stands along it, `hedges` (the neighbour's, where the houses were) or the end of the `brook` out beside it, in the save itself, as `clearFixedPlaces` (spawns.ts) does for a bale on your car's pad, and
  * returns the save: the bales, the lost things, the keys in the grass and the tools on the ground. A tool lying on its corner at a height the ground no
  * longer has is put down on it. Anything else stays as it was left.
  */
 export function clearMoved<S>(save: S, village: VillageShape | null, heightAt: (x: number, z: number) => number, hedges: readonly Bounds[] = [], brook: Channel | null = null): S {
   if (!village?.corner || !isObjectLike(save)) return save;
-  const solid = [...garageSolids(village), ...laneHouseSolids(village), ...hedges];
+  const street = streetSolids(village);
+  const others = [...garageSolids(village), ...laneHouseSolids(village), ...hedges];
+  const [solid, solidToBales] = [[...others, ...street.walls], [...others, ...street.whole]];
   const { box } = village.corner;
   const homes = village.laneBuildings.filter((b) => 'approach' in b && b.approach && b.design !== 'farmhouse').map((b) => b.outer);
   const laid: Bounds[] = [box, ...homes.map((r) => ({ minX: r.minX - 15, maxX: r.maxX + 15, minZ: r.minZ - LAID_ANEW, maxZ: r.maxZ + 15 }))];
+  for (const { kind, outer: r } of village.buildings) if (kind === 'cottage' || kind === 'shop') laid.push({ minX: r.minX - STREET_LAID.along, maxX: r.maxX + STREET_LAID.along, minZ: r.minZ - STREET_LAID.across, maxZ: r.maxZ + STREET_LAID.across });
   if (brook) laid.push({ minX: brook.maxX - CARRIED_ON.long, maxX: brook.maxX, minZ: brook.zAt(brook.maxX) - CARRIED_ON.side, maxZ: brook.zAt(brook.maxX) + CARRIED_ON.side });
   const bales = prop(save, 'bales');
   if (Array.isArray(bales)) {
     bales.forEach((row: unknown, i) => {
       if (!Array.isArray(row) || !isFiniteNumber(row[1]) || !isFiniteNumber(row[2])) return;
       const dry = outOfChannel(brook, row[1], row[2], BALE);
-      const to = outOfSolid(solid, dry.x, dry.z, BALE);
+      const to = outOfSolid(solidToBales, dry.x, dry.z, BALE);
       if (to.x !== row[1] || to.z !== row[2]) bales[i] = [row[0], to.x, to.z, ...row.slice(3)];
     });
   }
