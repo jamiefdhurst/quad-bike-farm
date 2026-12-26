@@ -62,6 +62,18 @@ function lensMaterial(base: THREE.Material, kind: string) {
   return mat;
 }
 
+/** Puts the fluting of `kind` on a lens cut to a body's own shape: its material `mat`, and `lens` laid out flat over the box it fills from ahead. */
+export function fluteLens(lens: THREE.BufferGeometry, mat: THREE.MeshStandardMaterial, kind = 'rect'): THREE.BufferGeometry {
+  mat.map = lensTexture(kind);
+  lens.computeBoundingBox();
+  const { min, max } = lens.boundingBox ?? new THREE.Box3();
+  const at = lens.attributes.position;
+  const uv: number[] = [];
+  for (let i = 0; i < at.count; i++) uv.push((at.getX(i) - min.x) / (max.x - min.x || 1), (at.getY(i) - min.y) / (max.y - min.y || 1));
+  lens.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return lens;
+}
+
 /**
  * A lamp of `kind`: 'round' (a 7-inch headlamp in a chrome ring: `r`), 'rect' (a rectangular headlamp: `w`, `h`), 'indicator' (a
  * small amber lamp), 'tail' (a cluster of red, amber and clear: `w`, `h`), 'work' (a square work lamp on a bracket). Returns a group.
@@ -103,6 +115,7 @@ export const KIT: Kit = {
   name: 'Lamps',
   about: 'Head, tail, indicator and work lamps for the vehicles, each lens named for the light code',
   helpers: {
+    fluteLens: 'the fluting on a lens cut to a car\'s own shape, which a lamp of the kit\'s sizes would not fit',
     reflectorProfile: 'a reflector\'s profile, as numbers',
     lensFlutes: 'a lens\'s fluting, as numbers',
   },

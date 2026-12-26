@@ -23,7 +23,7 @@ export const IN_THE_AIR = {
   spotStalks: ['clipper', 'hornet', 'shepherd'],
   silencer: ['bruin', 'farm300', 'hornet', 'rb300', 'ursa'],
   'quick:silencer': ['rusty'],
-  battery: ['crag', 'finch', 'tor', 'yak'],
+  battery: ['crag', 'tor', 'yak'],
   redTerminal: ['hartley', 'yak'],
   blackTerminal: ['hartley', 'yak'],
   holdDown: ['hartley', 'yak'],

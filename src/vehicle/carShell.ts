@@ -353,25 +353,24 @@ export function finishCar<Q extends THREE.Object3D>(
 }
 
 /**
- * The floor under the seats and the pedals (to z -0.75, in front of the rear wheels, then only 1.1 m wide between the rear tyres), the bulkhead,
+ * The floor under the seats and the pedals (to z -0.75, in front of the rear wheels, then only 1.1 m wide between the rear tyres, to `back`), the bulkhead,
  * the low tunnel, the rear arches inside beside the back seat and the rear quarters' trim above them (it was a tall panel the tyre passed through).
  */
 export function addCarFloor(
   root: THREE.Object3D,
   c: Pick<ShellBody, 'width' | 'screenBase' | 'hatchBottom' | 'wheelbase' | 'tail' | 'seats' | 'bPillar'>,
-  { floor, under, arch, quarter }: { floor: THREE.Material; under: THREE.Material; arch: THREE.Material; quarter: THREE.Material },
+  { floor, under, arch, quarter, back = c.tail + 0.1, quarterX = c.width / 2 - 0.06, quarterTo = c.hatchBottom[0] + 0.05 }: { floor: THREE.Material; under: THREE.Material; arch: THREE.Material; quarter: THREE.Material; back?: number; quarterX?: number; quarterTo?: number },
 ): void {
   const W = c.width;
   const zs = c.screenBase[0];
-  const zh = c.hatchBottom[0];
   const zF = c.wheelbase / 2;
   rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, floor, 0, CAR_FLOOR_TOP - 0.015, (zs - 0.1 - 0.75) / 2, root);
-  rbox(1.12, 0.03, -0.75 - c.tail - 0.1, 0.01, floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + c.tail + 0.1) / 2, root);
+  rbox(1.12, 0.03, -0.75 - back, 0.01, floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + back) / 2, root);
   rbox(W - 0.1, 0.5, 0.04, 0.01, under, 0, 0.5, zs - 0.06, root); // the bulkhead
   rbox(0.16, 0.12, zs - 0.1 - (c.seats.driver.z - 0.2), 0.04, floor, 0, 0.32, (zs - 0.1 + c.seats.driver.z - 0.2) / 2, root); // the low tunnel
   for (const s of [-1, 1]) {
     rbox(0.08, 0.3, 0.7, 0.03, arch, s * 0.5, 0.42, -zF, root);
-    rbox(0.03, 0.17, c.bPillar - zh - 0.2, 0.01, quarter, s * (W / 2 - 0.06), 0.785, (c.bPillar + zh) / 2 - 0.05, root);
+    rbox(0.03, 0.17, c.bPillar - 0.15 - quarterTo, 0.01, quarter, s * quarterX, 0.785, (c.bPillar - 0.15 + quarterTo) / 2, root);
   }
 }
 
