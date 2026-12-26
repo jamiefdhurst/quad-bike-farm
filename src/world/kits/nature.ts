@@ -1427,11 +1427,12 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
     const yaw = random() * Math.PI * 2;
     const h = height * (1 + random() * 0.3);
     parts.push(strip({ yaw, len: h, width: 0.008, lean: 0.12, droop: 0.15, segs: 3, col: 'sedge', taper: 0 }));
-    const tip = new THREE.CylinderGeometry(0.012, 0.007, 0.09, 5);
-    tip.translate(0, -0.045, 0);
-    tip.rotateZ(1.1);
+    // The flower head, a slim spike carrying on the way the stem's end is going, from just under the end of it (`strip`'s last point at this lean and droop).
+    const tip = new THREE.CylinderGeometry(0.002, 0.008, 0.09, 5);
+    tip.translate(0, 0.03, 0);
+    tip.rotateZ(-0.59);
     tip.rotateY(-yaw);
-    tip.translate(Math.cos(yaw) * h * 0.2, h * 0.97, Math.sin(yaw) * h * 0.2);
+    tip.translate(Math.cos(yaw) * h * 0.352, h * 0.861, Math.sin(yaw) * h * 0.352);
     parts.push(coloured(tip, '#4a3a24'));
   }
   return merge(parts);
