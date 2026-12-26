@@ -454,7 +454,6 @@ export function pitMaterial(): THREE.MeshStandardMaterial {
   return (pitLeavesMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }));
 }
 
-/** What the ground kit holds (#1895, catalogue.ts). */
 /** A place on a bed of gravel, with where its texture lies there. */
 export interface GravelSpot { x: number; y: number; z: number; u: number; v: number }
 
@@ -486,12 +485,13 @@ export function gravelEnd(
   return { rows, chips: loose };
 }
 
+/** What the ground kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Ground',
   about: 'Oil stains, drain grates, cattle grids and gravel ends for yards and roads, by kind',
   pieces: [
     {
-      name: 'gravelEnd', about: 'The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge',
+      name: 'gravelEnd', about: 'The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge (shown here)',
       takes: '{ from, to, step, clear, chips, at, sunk, heightAt }, random',
       sample: (): THREE.Object3D => {
         const bed = gravelEnd({ from: -0.5, to: 1.5, step: 0.125, clear: 5, chips: 60, at: (d, t) => ({ x: t * (1.8 - d * 0.5), z: d, u: t * (1.8 - d * 0.5), v: d }), sunk: () => 0, heightAt: () => 0 }, sampleRandom());

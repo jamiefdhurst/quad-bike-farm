@@ -135,7 +135,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `gravelEnd` | The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge | { from, to, step, clear, chips, at, sunk, heightAt }, random |  |  | 1 | 1,200 | 1 | 2 |
+| `gravelEnd` | The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge (shown here) | { from, to, step, clear, chips, at, sunk, heightAt }, random |  |  | 1 | 1,200 | 1 | 2 |
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `slurrySpillTexture` | Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out | random |  |  | 1 | 2 | 1 | 1 |
 | `gratePieces` | A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x | kind | road, gully, trap |  | 11 | 132 | 1 | 3 |
