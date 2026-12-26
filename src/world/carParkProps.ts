@@ -144,7 +144,7 @@ function wayToPub(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Obje
     gravel.sheet([way.minZ, way.maxZ].map((v) => [[a - 0.01, ya, v], [end, ye, v]]));
     gravel.side([[a, ya, way.minZ], [end, ye, way.minZ]], 0, () => -0.3);
     gravel.side([[end, ye, way.maxZ], [a, ya, way.maxZ]], 0, () => -0.3);
-    beamIn(group, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.16], [b - sleeper / 2, yb + 0.012 - 0.12 + 0.01, z], 0.9);
+    beamIn(group, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.08], [b - sleeper / 2, ye + 0.012 - 0.12, z], 0.9);
   }
   ground.add(gravel.mesh(paletteMaterial('gravel')));
   const foot = rail.map((p) => at(p.x, p.z));

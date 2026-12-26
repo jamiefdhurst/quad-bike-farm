@@ -154,10 +154,10 @@ export function carParkTexture(random: () => number, wm: number, hm: number, ent
   return canvasTexture(Math.round(wm * ppm), Math.round(hm * ppm), (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#3f4042';
     ctx.fillRect(0, 0, w, h);
-    grain(ctx, w, h, random, 5000, 0.05); // (each fleck is 4 to 8 cm across, so faint)
+    grain(ctx, w, h, random, 5000, 0.025); // (each fleck is 4 to 8 cm across, so faint)
     // The stone showing through, a dot each, and the aisle paler where the tyres go.
     for (let i = 0; i < 26000; i++) {
-      ctx.fillStyle = `rgba(${worn() < 0.6 ? '255,250,240' : '0,0,0'},${0.03 + worn() * 0.09})`;
+      ctx.fillStyle = `rgba(${worn() < 0.6 ? '255,250,240' : '0,0,0'},${0.02 + worn() * 0.07})`;
       ctx.fillRect(Math.floor(worn() * w), Math.floor(worn() * h), 1, 1);
     }
     for (let i = 0; i < 26; i++) softPatch(ctx, [w * worn(), h * (0.4 + worn() * 0.2), 60 + worn() * 80, 9 + worn() * 9, (worn() - 0.5) * 0.25], '190,186,176', 0.05);
