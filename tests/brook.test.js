@@ -11,6 +11,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { fenceStretches, riversidePlaces } from '../src/world/riverPlaces.ts';
 import { LANE_BRIDGE_WALL } from '../src/world/laneBridge.ts';
 import { HEADWALL, pipeEnd } from '../src/world/brookPipe.ts';
+import { wireFenceRun } from '../src/world/kits/fencing.ts';
 import { clearMoved } from '../src/farm/garageMoved.ts';
 import { villageShape } from '../src/world/village.ts';
 
@@ -165,6 +166,18 @@ describe('the brook', () => {
       expect(gap, 'the last post against the pier').toBeLessThan(0.05);
       expect(gap).toBeGreaterThanOrEqual(0);
       expect(Math.abs(z - pier.z)).toBeLessThan(0.3);
+    });
+
+    it('cuts the strut of the fence\'s last post into the post at its top, and buries its foot', () => {
+      const { fence } = riversidePlaces(LAYOUT, b, { roads });
+      const rods = [];
+      const parts = { add() {}, rod: (_mat, from, to, r) => void rods.push([from, to, r]) };
+      wireFenceRun({ parts, mats: { post: {}, strainer: {}, wire: {} }, points: fence.points, gaps: fence.gaps, groundY: heights.heightAt, fixedBox() {}, random: () => 0.5, fitted: true });
+      const [x, z] = fence.points.at(-1);
+      const [top, foot, r] = rods.at(-1);
+      expect(Math.max(Math.abs(top[0] - x), Math.abs(top[2] - z)), 'its top in the post').toBeLessThan(0.1);
+      expect(heights.heightAt(foot[0], foot[2]) - foot[1], 'the whole of its sawn end under the turf').toBeGreaterThan(r + 0.03);
+      expect(Math.hypot(foot[0] - x, foot[2] - z)).toBeCloseTo(1.5, 2);
     });
 
     it('goes into its pipe through a headwall that shuts the end of the channel off, at the foot of the road\'s hedge', () => {

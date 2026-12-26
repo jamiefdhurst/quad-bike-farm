@@ -401,7 +401,7 @@ export function addPost(parts: Parts, mats: Pick<WireFenceMaterials, 'post'>, x:
 
 /**
  * A strainer post at (x, z) with its strut: the strut runs from near the top of the post down to the ground a metre and a half along (`ux`, `uz`),
- * which is the way the wire pulls from. With `foot`, the ground's height there, it is let into the post at the top and ends on the ground at the bottom.
+ * which is the way the wire pulls from. With `foot`, the ground's height there, it is let into the post at the top and `foot` is where its end is buried.
  */
 export function addStrainer(
   parts: Parts, mats: Pick<WireFenceMaterials, 'strainer'>, x: number, y: number, z: number, ux: number, uz: number, standing: Set<string> | null = null, foot?: number,
@@ -480,7 +480,7 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
     const down = stands.map((p, k) => k > 0 && k < n && random() < WIRE_FENCE.downShare);
     stands.forEach((p, k) => {
       if (k === 0) addStrainer(parts, mats, p.x, p.y, p.z, stands[1].x - p.x, stands[1].z - p.z, standing);
-      else if (k === n && fitted && s1 === total) addStrainer(parts, mats, p.x, p.y, p.z, -p.ux, -p.uz, standing, groundY(p.x - p.ux * 1.5, p.z - p.uz * 1.5) - 0.02);
+      else if (k === n && fitted && s1 === total) addStrainer(parts, mats, p.x, p.y, p.z, -p.ux, -p.uz, standing, groundY(p.x - p.ux * 1.5, p.z - p.uz * 1.5) - 0.12);
       else if (k === n) addStrainer(parts, mats, p.x, p.y, p.z, stands[n - 1].x - p.x, stands[n - 1].z - p.z, standing);
       else addPost(parts, mats, p.x, p.y, p.z, { lean: (random() - 0.5) * 0.06, lean2: (random() - 0.5) * 0.06, yaw: Math.atan2(p.ux, p.uz), down: down[k] });
       out[k === 0 || k === n ? 'strainers' : 'posts']++;
