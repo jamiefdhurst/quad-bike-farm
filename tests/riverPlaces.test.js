@@ -184,3 +184,23 @@ describe('the brook\'s stock fence, as built (#1535)', () => {
     expect(coplanarOverlaps(group, { textured: true })).toEqual([]);
   });
 });
+
+describe('the brook\'s banks past the village (#1535)', () => {
+  const places = riversidePlaces(LAYOUT, brook, { roads });
+
+  it('has thin drifts of rushes at the water and sedge up the bank, with bare bank between, off the roads and clear of the headwall', () => {
+    const all = [...places.bankRushes, ...places.bankSedge];
+    expect(places.bankRushes.length).toBeGreaterThan(20);
+    expect(all.length).toBeLessThan(160);
+    for (const p of all) {
+      expect(p.x).toBeGreaterThan(679);
+      expect(p.x).toBeLessThan(brook.maxX - 3);
+      expect(roads.surfaceAt(p.x, p.z)).toBeNull();
+      expect(Math.abs(p.z - brook.zAt(p.x))).toBeLessThan(brook.halfAt(p.x) + 2.5);
+    }
+    for (const side of [-1, 1]) {
+      const xs = all.filter((p) => Math.sign(p.z - brook.zAt(p.x)) === side).map((p) => p.x).sort((a, b) => a - b);
+      expect(Math.max(...xs.slice(1).map((x, i) => x - xs[i])), 'bare bank between two drifts').toBeGreaterThan(3.5);
+    }
+  });
+});

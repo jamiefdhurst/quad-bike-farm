@@ -51,8 +51,8 @@ const BEFORE = {
   // 6eef4b05 on main and here, and so are the same.
   // The brook's stock fence ends against the lane's bridge's pier now (#1534): its last stretch and post moved and that post's strut is cut to it, so both hashes were re-recorded.
   // #1535 built that fence again as a stock fence, its spans 3 m or less (97 colliders, from 87): both re-recorded, and with it left out all the rest
-  // hashes as main's.
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'f72589eb' },
+  // hashes as main's. Then the drifts of rushes and sedge on the brook's banks past the village, drawn alone: drawn re-recorded again, for them and nothing else.
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '70ee890b' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };

@@ -30,6 +30,9 @@ export interface RiversideLayout {
 export interface RiversidePlaces {
   rushes: RiversidePlant[];
   sedge: RiversidePlant[];
+  /** The brook's own past the village, from their own stream (`brookBanks`, #1535). */
+  bankRushes: RiversidePlant[];
+  bankSedge: RiversidePlant[];
   brookReeds: Array<RiversidePlant & { kind: string }>;
   stones: RiversidePlant[];
   ruts: Array<{ x: number; from: number; to: number; width: number }>;
@@ -203,6 +206,30 @@ export function fenceStretches(fence: Pick<BrookFence, 'points' | 'gaps'> | null
   return out;
 }
 
+/**
+ * Thin drifts of rushes at the water's edge and sedge up the bank behind them, along the brook's bare mud past the village to its pipe (#1535): 3 to 7 m of
+ * them, then 4 to 12 m of bank left as it is, each side in its own time. From a stream of their own, so nothing else by the water moves.
+ */
+export function brookBanks(brook: Brook, onRoad: (x: number, z: number) => boolean, random: () => number = streamFor('brookBanks')): { rushes: RiversidePlant[]; sedge: RiversidePlant[] } {
+  const rushes: RiversidePlant[] = [];
+  const sedge: RiversidePlant[] = [];
+  const stand = (list: RiversidePlant[], x: number, side: number, out: number, s: number): void => {
+    const z = brook.zAt(x) + side * (waterEdge(brook, x, side) + out);
+    if (!onRoad(x, z)) list.push({ x, z, s, yaw: random() * Math.PI * 2, water: brook.waterAt(x, z) > 0.05 });
+  };
+  for (const side of [-1, 1]) {
+    for (let x = 680 + random() * 4; x < brook.maxX - 4; ) {
+      const to = Math.min(x + 3 + random() * 4, brook.maxX - 4); // short of the headwall
+      for (; x < to; x += 0.6 + random() * 0.9) {
+        if (random() < 0.7) stand(rushes, x, side, (random() - 0.35) * 0.5, 0.75 + random() * 0.45);
+        if (random() < 0.8) stand(sedge, x + random() * 0.5, side, 0.3 + random() * 1.1, 0.65 + random() * 0.5);
+      }
+      x += 4 + random() * 8;
+    }
+  }
+  return { rushes, sedge };
+}
+
 /** m: a willow's trunk collider for each unit of its scale (riverProps.ts), and the big old crack willow's scale beside the farm bridge's place. */
 export const WILLOW_TRUNK = 0.3;
 export const CRACK_WILLOW_SCALE = 1.9;
@@ -327,5 +354,6 @@ export function riversidePlaces(
   // None on the ford's landings (#1060): left out once they are all placed, so the rest stand where they did.
   const ford = brook.ford?.();
   const offFord = (p: { x: number; z: number }): boolean => !ford || Math.abs(p.x - ford.x) >= ford.reach + 1 || Math.abs(p.z - ford.z) >= ford.half + (ford.back ?? NaN) + 1;
-  return { rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), brookReeds: brookReeds.filter(offFord), stones, ruts, tussocks, thistles, docks, dung, fence: brookFence(layout, brook, roads) };
+  const banks = brookBanks(brook, track);
+  return { rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), bankRushes: banks.rushes, bankSedge: banks.sedge, brookReeds: brookReeds.filter(offFord), stones, ruts, tussocks, thistles, docks, dung, fence: brookFence(layout, brook, roads) };
 }
