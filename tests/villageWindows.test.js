@@ -42,7 +42,7 @@ function panesOf(mesh) {
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   kit = await import('../src/world/villageKit.ts');
-  windows = await import('../src/world/villageWindows.ts').catch(() => null); // (main has none)
+  windows = await import('../src/world/villageWindows.ts');
   const { makeVillageMaterials } = await import('../src/world/villageMaterials.ts');
   const { buildVillage } = await import('../src/world/villageProps.ts');
   M = makeVillageMaterials(() => 0.5, { doorColours: ['#7a1f2b'] });
@@ -50,8 +50,7 @@ beforeAll(async () => {
   buildVillage({ ...headlessContext(), scene, layout: LAYOUT, heights, fixedBox: () => {} });
   scene.updateMatrixWorld(true);
   panes = [];
-  const looks = JSON.stringify([M.glow.map?.uuid, M.glass.map?.uuid]);
-  scene.traverse((o) => { if (o.isMesh && o.material.map && (windows ? looks.includes(o.material.map.uuid) : o.material.map === o.material.map && o.material.emissiveMap)) panes.push(...panesOf(o)); });
+  scene.traverse((o) => { if (o.isMesh && o.material.map === windows.windowPages().rooms) panes.push(...panesOf(o)); });
   materials = new Set(panes.map((q) => q.material));
 });
 afterAll(() => vi.unstubAllGlobals());
@@ -64,7 +63,6 @@ const roomOf = ({ u, v }) => {
 describe('the village\'s windows read as glass (#1517)', () => {
   it('has every pane of the village and its lane in two materials, the lit and the unlit, off one page of rooms', () => {
     expect(panes.length).toBeGreaterThan(150);
-    if (process.env.PANES) console.log(`${panes.length} panes`);
     expect(materials.size).toBe(2);
     for (const m of materials) {
       expect(m.map).toBe(windows.windowPages().rooms);
@@ -91,7 +89,7 @@ describe('the village\'s windows read as glass (#1517)', () => {
       const across = new THREE.Vector3(p.normal.z, 0, -p.normal.x);
       const wide = Math.max(...p.corners.map((c) => c.dot(across))) - Math.min(...p.corners.map((c) => c.dot(across)));
       expect(Math.abs(Math.floor(p.u[0]) / 10 - wide)).toBeLessThan(0.051);
-      if (wide > 1.3) expect([1, 3, 5]).not.toContain(roomOf(p));
+      if (wide > 1.15) expect([1, 3, 5]).not.toContain(roomOf(p));
     }
     expect(new Set(panes.map((p) => Math.floor(p.v[0])))).toEqual(new Set([0, 1, 2]));
     expect(new Set(panes.map(roomOf)).size).toBe(windows.ROOM_COUNT);

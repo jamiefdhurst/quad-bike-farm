@@ -9,7 +9,7 @@ export const ROOMS = { across: 4, up: 2, w: 256, h: 320 } as const;
 export const ROOM_COUNT = ROOMS.across * ROOMS.up;
 const SHOWN = 0.78; // how much of a room's picture its window shows seen straight on; the rest comes into sight from the side
 const NOT_WIDE = [1, 3, 5]; // the rooms a wide pane doesn't get: two whose nets hang right across, which it would stretch, and the plain one, which looks empty
-const WIDE = 1.3; // m: a pane wider than this has more of the far wall in it, not a wider room
+const WIDE = 1.1; // m: a pane wider than this has more of the far wall in it, not a wider room
 
 type Rgb = [number, number, number];
 /** What a pixel of a room is given: x and y in window widths and heights from its middle (the window's own edges at 0.5). */
@@ -265,7 +265,7 @@ const OPPOSITE_GLSL = `#include <lights_fragment_maps>
   {
     vec3 back = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
     float round8 = atan( back.z, back.x ) * 1.27324; // eight roofs to the full circle
-    float roof = 0.03 + 0.15 * ( 1.0 - abs( fract( round8 ) * 2.0 - 1.0 ) ) + 0.03 * sin( round8 * 14.1372 );
+    float roof = - 0.01 + 0.15 * ( 1.0 - abs( fract( round8 ) * 2.0 - 1.0 ) ) + 0.03 * sin( round8 * 14.1372 );
     float sky = smoothstep( -0.02, 0.02, back.y - roof );
     vec3 walls = iblIrradiance * RECIPROCAL_PI * vec3( 0.62, 0.57, 0.48 ) * ( 0.55 + 0.9 * paneAt.y ); // what stands opposite, lit as this wall is
     radiance = mix( mix( walls, radiance * ( 0.7 + 0.45 * paneAt.y ), sky ), radiance, bars );

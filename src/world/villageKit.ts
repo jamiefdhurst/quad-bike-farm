@@ -51,7 +51,7 @@ export class Frame {
     this.sin = Math.round(Math.sin(yaw));
   }
 
-  /** The room a window at a local place looks into (villageWindows.ts): from the building's own number, not a random stream, and none the same as one within 4.6 m. */
+  /** The room a window at a local place looks into (villageWindows.ts): from the building's own number, not a random stream, and not the same as one near it while there is another to be had. */
   room(x: number, y: number, z: number, w: number): number {
     const near = this.panes.filter((p) => Math.hypot(p.x - x, p.y - y, p.z - z) < 4.6).map((p) => p.room);
     const room = roomAt(this.x, this.z, this.group.rotation.y, this.panes.length, w, near);
