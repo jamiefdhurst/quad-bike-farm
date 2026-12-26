@@ -323,7 +323,8 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     const face = CAB.door.x + 0.0135; // behind the card, clear of the door's own turned-in edge
     return skinRings(Array.from({ length: 9 }, (_, i) => z0 + ((z1 - z0) * i) / 8).map((z) => {
       const x = Math.min(face, ON.side(0.862, z) - 0.02, ON.side(Math.max(foot, 0.5), z) - 0.02); // drawn in with the tail at the back
-      return [[x, foot, z], [x, 0.862, z], [x + 0.001, 0.877, z], [x + 0.004, 0.885, z], [Math.max(x + 0.005, ON.side(0.888, z) - 0.012), 0.888, z]];
+      const row: Vec3[] = [[x, foot, z], [x, 0.862, z], [x + 0.001, 0.877, z], [x + 0.004, 0.885, z], [Math.max(x + 0.005, ON.side(0.888, z) - 0.012), 0.888, z]];
+      return row.map(([px, y]): Vec3 => [px, y, Math.max(z, -1.685 + (y - 0.8) * 0.45)]); // its back end leant with the hatch's edge, so it never shows past it
     }), { crease: 0.9, flip: true });
   }
 
@@ -341,14 +342,17 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
       const [[z0, y0], [z1, y1]] = [line[k - 1], line[k]];
       return y0 + ((y1 - y0) * (z - z0)) / (z1 - z0);
     };
-    const [CANT_FROM, CANT_TO] = [0.108, -1.15];
+    const [CANT_FROM, CANT_TO] = [0.135, -1.148];
+    const IN = 0.494; // where it leaves the roof's lining
     const edge: Vec3[] = []; // its lower edge, which the black seal runs along
-    const cant = skinRings(Array.from({ length: 21 }, (_, i) => CANT_FROM + ((CANT_TO - CANT_FROM) * i) / 20).map((z): Vec3[] => {
+    const cant = skinRings(Array.from({ length: 27 }, (_, i) => (CANT_FROM + CANT_TO) / 2 + ((CANT_FROM - CANT_TO) / 2) * Math.cos((i * Math.PI) / 26)).map((z): Vec3[] => {
       const eave = between(FINCH_LINES.gutter, z);
       const t = Math.min(1, Math.min(CANT_FROM - z, z - CANT_TO) / 0.2); // 0 at each end, where it runs out at the roof's own edge, to 1
       const low = eave - 0.013 + (between(rubberTop, z) + 0.0085 - (eave - 0.013)) * t * t * (3 - 2 * t);
-      edge.push([ON.side(low, z) - 0.024, low, z]);
-      return [[0.494, ON.top(0.494, z) - 0.021, z], [ON.side(eave, z) - 0.018, eave - 0.004, z], edge[edge.length - 1]];
+      const k = Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t * 4)) ** 2)); // and curves in at each end to the lining's own corner, over the post
+      const out = (p: Vec3): Vec3 => [IN + (p[0] - IN) * k, ON.top(IN, z) - 0.021 + (p[1] - ON.top(IN, z) + 0.021) * k, z];
+      edge.push(out([ON.side(low, z) - 0.024, low, z]));
+      return [[IN, ON.top(IN, z) - 0.021, z], out([ON.side(eave, z) - 0.018, eave - 0.004, z]), edge[edge.length - 1]];
     }), { crease: 1.2 });
     for (const g of [cant, mirrorX(cant.clone())]) litFromWindows(mesh(boxUv(g, 'vinyl'), trim.lining, root));
     for (const s of [-1, 1]) mesh(sweepGeometry(edge.map(([x, y, z]) => new THREE.Vector3(s * x, y, z)), 0.0055, { radial: 6 }), INNER, root);
@@ -767,8 +771,10 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     add(new THREE.SphereGeometry(0.0235, 18, 12), PAL.grille, gear).position.set(0, 0.268, 0);
     inside.add(gear);
     // Its ribbed rubber gaiter: a wide foot on the carpet, four rings, and a collar round the lever.
-    const rings = [[0.078, -0.012], [0.078, 0.001], [0.074, 0.005], [0.064, 0.006], [0.058, 0.009], [0.0645, 0.014], [0.0635, 0.02], [0.051, 0.022], [0.048, 0.025], [0.054, 0.03], [0.053, 0.036], [0.041, 0.038], [0.038, 0.041], [0.0435, 0.046], [0.042, 0.052], [0.031, 0.054], [0.028, 0.057], [0.032, 0.062], [0.03, 0.068], [0.02, 0.071], [0.0175, 0.09], [0.014, 0.094], [0.006, 0.095]];
-    add(boxUv(new THREE.LatheGeometry(rings.map(([r, y]) => new THREE.Vector2(r * 0.87, y)), 28), 'plastic'), trim.dash, inside).position.set(0, 0.366, zs - 0.62);
+    const rings = [[0.078, -0.024], [0.078, 0.001], [0.074, 0.005], [0.064, 0.006], [0.058, 0.009], [0.0645, 0.014], [0.0635, 0.02], [0.051, 0.022], [0.048, 0.025], [0.054, 0.03], [0.053, 0.036], [0.041, 0.038], [0.038, 0.041], [0.0435, 0.046], [0.042, 0.052], [0.031, 0.054], [0.028, 0.057], [0.032, 0.062], [0.03, 0.068], [0.02, 0.071], [0.0175, 0.09], [0.014, 0.094], [0.006, 0.095]];
+    const gaiter = add(boxUv(new THREE.LatheGeometry(rings.map(([r, y]) => new THREE.Vector2(r * 0.87, y)), 28), 'plastic'), trim.dash, inside);
+    gaiter.position.set(0, 0.3655 + Math.max(0, zs - 0.62) * 0.11, zs - 0.61); // stood square on the tunnel's carpet, which climbs to the front: level, its foot was half buried (and a centimetre on, so the lever comes up through its collar)
+    gaiter.rotation.x = -0.11;
     const brake = buildHandbrake('slim', { mats: { plastic: INNER, greyPlastic: PAL.chrome } });
     brake.name = 'parkBrakeLever';
     brake.position.set(0, 0.405, c.seats.driver.z - 0.1);
