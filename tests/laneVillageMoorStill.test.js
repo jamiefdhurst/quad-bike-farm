@@ -153,7 +153,7 @@ const BEFORE = {
   // and the two no footway signs: re-recorded for those, and with them taken out every collider is main's (the test below).
   // #1533 walled the rest of the garage's forecourt, stood the signs by its two ways and narrowed the footway's loose ends: re-recorded for those, and with its
   // walls, piers and posts taken out every collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
-  buildVillage: { colliders: 308, colliderHash: '2bfb653e', drawnHash: 'd4d10b60' },
+  buildVillage: { colliders: 308, colliderHash: '1d6d8650', drawnHash: 'e108c54b' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

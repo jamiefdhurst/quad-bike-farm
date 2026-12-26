@@ -485,6 +485,25 @@ describe('a farm saved while the garage faced the street (#1520)', () => {
   });
 });
 
+describe('a farm saved before the forecourt was walled all round (#1533)', () => {
+  it('has what was left where each new length, pier and sign stands put beside it, on the ground, and once only', () => {
+    const solid = garageSolids(S);
+    const spots = [...corner.walls.slice(2).map(({ sides: [{ from, to }] }) => ({ x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2 })), ...corner.signs.map(({ x, z }) => ({ x, z }))];
+    expect(spots).toHaveLength(10);
+    for (const p of spots) {
+      const save = { bales: [['b1', p.x, p.z, 0.4, -20]], lostThings: { lying: { cap: { ...p, yaw: 1 } } }, tools: { tools: { spanner: { place: 'ground', ...p, y: h(p.x, p.z) + FORECOURT_LIFT, yaw: 0 } } } };
+      clearMoved(save, S, h);
+      const [, x, z] = save.bales[0];
+      for (const q of [{ x, z }, save.lostThings.lying.cap, save.tools.tools.spanner]) {
+        expect(solid.some((r) => q.x > r.minX && q.x < r.maxX && q.z > r.minZ && q.z < r.maxZ), JSON.stringify(p)).toBe(false);
+        expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeLessThan(6);
+      }
+      const once = structuredClone(save);
+      expect(clearMoved(save, S, h)).toEqual(once);
+    }
+  });
+});
+
 describe('where the garage was (#1520)', () => {
   it('is the land as it lies again, with no hard standing, building or cleared ground, behind the gardens of the lane\'s houses that stand by the road there now', () => {
     const shape = { minX: 938 - ox, maxX: 956 - ox, minZ: 584 - oz, maxZ: 616 - oz };

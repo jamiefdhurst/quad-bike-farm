@@ -87,7 +87,11 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   // The south edge is cut where the way out leaves it, and the west where the way in does, so the ramps meet it corner to corner.
   const xs = [...new Set([...cuts(fc.minX, fc.maxX), ...south])].sort((a, b) => a - b);
   const zs = [...new Set([...cuts(fc.minZ, fc.maxZ), way.minZ, way.maxZ])].sort((a, b) => a - b);
-  laid.sheet(zs.map((z) => xs.map((x) => on(x, z))));
+  // Under the garage it goes on only to the wall that turns in to the garage's corner: past that its north edge would be a ledge on the grass along the garage's side.
+  const [turnX, brickZ] = [corner.walls[4].sides[0].from[0], corner.building.minZ + 0.05];
+  const [rowsNorth, rowsSouth] = [[...zs.filter((z) => z < brickZ - 0.02), brickZ], [brickZ, ...zs.filter((z) => z > brickZ + 0.02)]];
+  laid.sheet(rowsNorth.map((z) => [...xs.filter((x) => x < turnX - 0.02), turnX].map((x) => on(x, z))));
+  laid.sheet(rowsSouth.map((z) => xs.map((x) => on(x, z))));
   const rows = zs.filter((z) => z >= way.minZ && z <= way.maxZ);
   const inX = way.minX + MOUTH_KERB.wide - 0.02; // from under the kerb laid across its mouth (`mouthKerbs`)
   laid.sheet(rows.map((z) => cuts(inX, way.maxX).map((x) => on(x, z))));
@@ -112,10 +116,16 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   // And on the east out to the wall over the car park, from the garage's south end down beside the way out to the pavement.
   const eastRows = [...zs.filter((z) => z >= corner.building.maxZ - 1).map((z): Pt => [fc.maxX, z]), ...down.slice(1).map((z): Pt => [corner.outAcross(z)[1], z])];
   laid.sheet(eastRows.map(([x, z]) => [on(x, z), on(corner.eastX, z)]));
-  const pier = corner.walls[corner.walls.length - 1].sides[0].to; // round the foot of its last pier, up to the pavement
-  laid.sheet([pier[1] - 0.05, corner.pavedZ + 0.06].map((z) => cuts(corner.eastX, pier[0] + CORNER_WALL.pier / 2).map((x) => on(x, z))));
+  const pier = corner.walls[corner.walls.length - 1].sides[0].to; // from the foot of its last pier up to the pavement, a finger in from its outer face
+  const byPier = cuts(corner.eastX - 0.03, pier[0] + CORNER_WALL.pier / 2 - 0.02);
+  laid.sheet([(): number => pier[1] - 0.05, (x: number): number => corner.pavedAt(x) + 0.06].map((z) => byPier.map((x) => on(x, z(x)))));
+  const outer = byPier[byPier.length - 1];
+  laid.side([on(outer, pier[1] - 0.05), on(outer, corner.pavedAt(outer) + 0.06)], 0, () => -SLAB_DEEP);
+  // And beside the way out, up to the edging that turns in to the south wall's pier.
+  const south7 = corner.walls[7].sides[0];
+  laid.sheet([wallSouth, south7.to[1] - 0.03].map((z) => cuts(south7.from[0], out.minX).map((x) => on(x, z))));
   // Round it clockwise from the garage's corner, all but where it meets the lane and the street.
-  const east = [...xs.map((x) => on(x, fc.minZ)), ...zs.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
+  const east = [...xs.filter((x) => x < turnX).map((x) => on(x, fc.minZ)), on(turnX, fc.minZ), on(turnX, brickZ), ...rowsSouth.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
   const outEast = [...last.map((z) => on(narrow[1], z)), mouth[mouth.length - 1]];
   const outWest = [mouth[0], ...[...last, ...down].sort((a, b) => b - a).map((z) => on(narrow[0], z))];
   const west = [...xs.filter((x) => x <= south[1]).reverse().map((x) => on(x, fc.maxZ)), ...zs.filter((z) => z >= way.maxZ).reverse().map((z) => on(fc.minX, z))];
@@ -185,13 +195,15 @@ function forecourtKerbs(corner: Corner, kerb: Laid, heightAt: HeightAt): void {
   const { apronOut: out } = corner;
   const pier = corner.walls[7].sides[0]; // the south wall's, which the edging turns in to
   const [pierX, pierZ] = [pier.from[0] + CORNER_WALL.pier / 2, pier.to[1] - 0.08];
-  strip(cuts(pierZ, corner.pavedZ - 0.1).map((z): Pt => [out.minX, z]), -0.1, 0, FORECOURT_LIFT + 0.1);
-  strip([[pierX - 0.03, pierZ], [out.minX - 0.1, pierZ]], 0, 0.1, FORECOURT_LIFT + 0.1);
+  strip(cuts(pierZ, corner.pavedAt(out.minX) - 0.002).map((z): Pt => [out.minX, z]), -0.1, 0, FORECOURT_LIFT + 0.1);
+  strip([[pierX - 0.03, pierZ], [out.minX, pierZ]], 0, 0.1, FORECOURT_LIFT + 0.095); // (its end behind the other's face, and a hair under its top)
   for (const w of corner.walls.filter((v) => v.sides[0].from[0] === v.sides[0].to[0] && v.foot(0, 0)[0] === corner.footway[1][0].back[0])) {
     const [{ from, to }] = w.sides;
+    const top = FOOTWAY.lift - (w.thick === CORNER_WALL.pier ? 0.011 : 0.006); // (a pier's laps the length's beside it)
     const x = w.foot(from[0], from[1])[0];
     const zs = cuts(from[1], to[1]);
-    kerb.sheet(zs.map((z) => [0, HAUNCH].map((d): Vertex => [x + d, heightAt(x, z) + FOOTWAY.lift - 0.006, z])), (r, k) => [k * HAUNCH, 1 + zs[r] - zs[0]]);
+    kerb.sheet(zs.map((z) => [0, HAUNCH].map((d): Vertex => [x + d, heightAt(x, z) + top, z])), (r, k) => [k * HAUNCH, 1 + zs[r] - zs[0]]);
+    for (const [z, a, b] of [[from[1], HAUNCH, 0], [to[1], 0, HAUNCH]]) kerb.side([a, b].map((d): Vertex => [x + d, heightAt(x, z) + top, z]), 0, () => -FOOTWAY.lift - 0.05);
   }
 }
 
@@ -227,7 +239,8 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, r
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
       heights: { heightAt: (x, z) => at(w.foot(x, z), FOOTWAY.lift)[1] }, // it stands over the footway beside it, and goes down to the slab on its other side
       look: {
-        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink, tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: 0.02, copingSink: 0.02, copingTile: 0.5,
+        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.02, // (a pier's cap is as far over every side; a length's copings meet end to end)
+         copingSink: 0.02, copingTile: 0.5,
         footing: 'middle', throughStones: false,
       },
       collider: (p) => {

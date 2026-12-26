@@ -11,6 +11,7 @@ import { Track } from '../src/world/track.ts';
 import { FORECOURT_LIFT } from '../src/world/village.ts';
 import { cornerWallThings } from '../src/world/villagePlaces.ts';
 import { FORECOURT_SIGN, FORECOURT_WORDS } from '../src/world/roadSigns.ts';
+import { coplanarOverlaps } from './helpers/coplanar.js';
 import { letterWords } from '../src/world/footwaySignFace.ts';
 
 // What the recheck of #688 found (#1031): the garage's canopy panels, the forecourt's markings, the new farm's mud grid and the bridge's cost.
@@ -113,7 +114,8 @@ describe('the forecourt over its ground (#1533)', () => {
         ray.set(new THREE.Vector3(x, level + 5, z), new THREE.Vector3(0, -1, 0));
         const [hit] = ray.intersectObject(slab);
         const on = x > fc.minX && x < fc.maxX && z < fc.maxZ;
-        if (on) expect(hit, `a hole at ${x}, ${z}`).toBeDefined();
+        const beside = x > S.corner.walls[4].sides[0].from[0] - 0.05 && z < S.corner.building.minZ + 0.05; // along the garage's side, past the wall that turns in to its corner
+        if (on && !beside) expect(hit, `a hole at ${x}, ${z}`).toBeDefined();
         if (!hit) continue;
         all++;
         expect(hit.point.y - drawn(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(0.01);
@@ -146,6 +148,24 @@ describe('the forecourt over its ground (#1533)', () => {
     }
     for (let z = wayIn.kerb.minZ; z < wayIn.kerb.maxZ; z += 0.1) expect(bare(backX + 0.03, z), `by the footway, ${z.toFixed(2)}`).toBe(false);
     for (let x = S.forecourt.maxX + 0.02; x < S.corner.eastX + 0.1; x += 0.07) for (let z = S.garage.outer.maxZ + 0.02; z < S.forecourt.maxZ; z += 0.19) expect(bare(x, z), `east, ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+  });
+
+  it('has no two faces fighting for one plane in its slab, footway, kerbs, walls and signs', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildGarageCorner, forecourtSlab } = await import('../src/world/garageCornerProps.ts');
+    const S = villageShape(LAYOUT);
+    const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+    const plain = new THREE.MeshBasicMaterial();
+    const garage = new THREE.Group();
+    const M = { paving: plain, kerb: plain.clone(), stone: plain.clone() };
+    buildGarageCorner({ S, M, heights, fixedBox: () => {}, random: () => 0.5, rootGroup: (name) => Object.assign(new THREE.Group(), { name }) }, garage, plain.clone());
+    garage.add(forecourtSlab(S.corner, S.forecourt, heights.heightAt, plain.clone()));
+    let meshes = 0;
+    garage.traverse((o) => { meshes += o.isMesh ? 1 : 0; });
+    expect(meshes).toBeGreaterThan(15); // the slab, the footway's, ten lengths of wall and two signs
+    const fights = coplanarOverlaps(garage, { gap: 0.003, minArea: 1e-3, textured: true })
+      .filter((f) => f.at[1] > heights.heightAt(f.at[0], f.at[2]) && (f.axis === 1 ? f.dir > 0 : !f.sameMesh)); // (what is in the ground doesn't show, and the kit laps a length's own pieces)
+    expect(fights.map((f) => `${f.axis} ${f.area.toFixed(3)} ${f.at.map((v) => v.toFixed(2))}`).slice(0, 12)).toEqual([]);
   });
 
   it('has Way In and Way Out in letters that fit their plates', () => {
