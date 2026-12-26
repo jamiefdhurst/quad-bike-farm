@@ -13,6 +13,8 @@ export const DARK: Section = [[-0.0045, -0.005], [0.0045, -0.005], [-0.0045, -0.
 
 /** The last point of a line, the line the other way round, and its mirror image down the vehicle's other side. */
 export const last = (l: readonly Point[]): Point => l[l.length - 1];
+/** The point a share t of the way from a to b. */
+export const between = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const back = (l: readonly Point[]): Point[] => [...l].reverse();
 const over = (l: readonly Point[]): Point[] => l.map(([x, y, z]): Point => [-x, y, z]).reverse();
 

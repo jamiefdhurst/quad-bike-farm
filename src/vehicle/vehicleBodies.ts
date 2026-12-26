@@ -3,7 +3,8 @@
 // traffic's view (#1933), so the world builds its parked vehicles from the vehicles' layer rather than from the visitors'.
 
 import * as THREE from 'three';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from './cabModel.ts';
+import { TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from './cabModel.ts';
+import { buildCabModel } from './cabBuild.ts';
 import { buildTractorModel, poseBaleSpike, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET } from './tractorModel.ts';
 import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET } from './loaderTractorModel.ts';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from './utvModel.ts';

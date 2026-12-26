@@ -5,7 +5,7 @@ import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
 import { backed, cutPanel, joined, mirrored, onSkin, ribbon, strip, sweep } from './skinPanels.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
-import { back, both, doorEdge, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
+import { back, between, both, doorEdge, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
 import { CRAG_BONNET, CRAG_LINES, CRAG_SKIN, DEF_ARCH, DEF_DOOR, DEF_WHEELBASE, DEF_WING, cragArch, defScreenZ } from './cragBody.ts';
 
 const SHUT = 0.003; // each panel's half of a shut line: 6 mm across, as a truck's are
@@ -57,8 +57,9 @@ function cut(): CragPanels {
   /** A line up or down the side with extra points over the crease at the waist, where it bends. */
   const overWaist = (pts: readonly (readonly [number, number])[]) => side(pts.flatMap(([z, y], i) => {
     const [z0, y0] = pts[Math.max(0, i - 1)];
-    const between = [1.06, 1.078, 1.09, 1.102, 1.118, 1.14].filter((h) => (h - y0) * (h - y) < 0).map((h): [number, number] => [z0 + ((z - z0) * (h - y0)) / (y - y0), h]);
-    return [...(y < y0 ? between.reverse() : between), [z, y] as [number, number]];
+    const here: [number, number] = [z, y];
+    const corners = [1.06, 1.078, 1.09, 1.102, 1.118, 1.14].filter((h) => (h - y0) * (h - y) < 0).map((h): [number, number] => [z0 + ((z - z0) * (h - y0)) / (y - y0), h]);
+    return [...(y < y0 ? corners.reverse() : corners), here];
   }));
   const [doorFront, doorTop, doorRear] = [overWaist(L.door.slice(0, 4)), side(L.door.slice(3, 5)), overWaist(L.door.slice(4, 6))]; // up its front, back over its top, down its back
   const doorFoot = side([[D.rear, D.y0], [0.4975, D.y0]]);
@@ -98,7 +99,7 @@ function cut(): CragPanels {
   const wingHeel = side([[holeF[0][2], DEF_WING.bottom], [0.535, DEF_WING.bottom]]);
   const wingBack = heights(0, 1, 9).map((t) => {
     const [a, b] = [last(wingRear), facing(0.74, 1.13)];
-    return skin.onto([0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t) as unknown as Point);
+    return skin.onto(between(a, b, t));
   });
   const fold = [0.548, 0.556, 0.564, 0.572, 0.582, 0.596, 0.62].map((z) => turned([skin.side(1.04, z) - 0.045, 1.045, z], (a) => [Math.cos(a), Math.sin(a), 0]));
   const wing = cutPanel(skin, [
@@ -150,7 +151,7 @@ function cut(): CragPanels {
   const lipFoot = brow.map((p, i): Point => {
     if (i <= turnAt) return facing(Math.min(p[0], 0.655), 1.772 - 0.006 * (p[0] / 0.6) ** 2);
     const [a, b, t] = i <= turnAt + 2 ? [facing(0.655, 1.765), last(posts), (i - turnAt) / 2] : [last(posts), gutterFront, (i - turnAt - 2) / 2];
-    return i === turnAt + 2 ? last(posts) : i === brow.length - 1 ? gutterFront : skin.onto([0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * t) as unknown as Point);
+    return i === turnAt + 2 ? last(posts) : i === brow.length - 1 ? gutterFront : skin.onto(between(a, b, t));
   });
   const ridge = line(heights(0.262, -1.7, 18).map((z): Point => [0, skin.top(0, z), z]));
   const tailMid = [1.93, 1.9, 1.853].map((y) => skin.onto([0, y - 0.03, -1.74], y > 1.9 ? [0, 0.7, -0.7] : [0, 0, -1]));
@@ -292,7 +293,7 @@ function buildFlare(skin: Skin, outer: readonly Point[], inner: readonly Point[]
   const at = (l: readonly Point[], t: number): Point => {
     const k = t * (l.length - 1);
     const i = Math.min(l.length - 2, Math.floor(k));
-    return [0, 1, 2].map((j) => l[i][j] + (l[i + 1][j] - l[i][j]) * (k - i)) as unknown as Point;
+    return between(l[i], l[i + 1], k - i);
   };
   const shape: [number, number][] = [[-0.03, -0.004], [0.01, 0.022], [0.07, 0.044], [0.17, 0.057], [0.32, 0.063], [0.97, 0.068], [1, 0.03]];
   const rows = Array.from({ length: n + 1 }, (_, i) => {
