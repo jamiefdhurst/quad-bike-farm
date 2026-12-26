@@ -74,6 +74,8 @@ export function buildFrameTime(d: FrameTimePanel): GUI {
   show(f, 'Far batches', () => { const b = g.world.farDetail.batchStats(); return `${b.drawn} of ${b.tiles} drawn, worst rebuild ${b.worstMs.toFixed(2)} ms`; });
   // The still merge's spares (world/staticMerge.ts, #1804): what a merge is written into in play, which makes none; a root waiting has a group left unmerged.
   show(f, 'Still merge spares', () => { const s = g.world.farDetail.merge.spares(); return `${s.geometries} kept, ${(s.bytes / 1048576).toFixed(1)} MB, ${s.waiting} waiting for one`; });
+  // The vehicles standing still (world/standStill.ts, #2289): only the parts that change are worked out, and only those drawn are walked by the renderer.
+  show(f, 'Vehicles standing still', () => { const s = g.world.farDetail.standing.stats(); return `${s.still} of ${s.vehicles}, ${s.walked} of their ${s.parts} parts walked`; });
   // The load (core/loadSteps.ts, #1107): its slowest parts, which include the ground cover built behind the start screen, and where the 1 m grid was worked out.
   show(f, 'Slowest parts of the load', () => slowestStepsText());
   show(f, 'Behind the start card', () => { const s = g.shaderPrep, v = g.groundPrimed; return `${s ? `${s.programs} shaders in ${(s.ms / 1000).toFixed(1)} s (${shaderSplitText(s.split)})` : 'shaders not yet'}; ${v ? `the first view's ground, ${v.built} tiles built and ${v.painted} painted in ${v.ms.toFixed(0)} ms` : 'its ground not yet'}`; }); // #372, #1817

@@ -330,7 +330,7 @@ interface HostOwnGame {
     terrain: { tileSet: { stats(): Perf['ground'] }, paintStats(): Perf['groundPainting'], poolStats(): unknown };
     wear: { stats(): unknown };
     groundFromWorkers: unknown;
-    farDetail: { batchStats(): unknown, merge: { spares(): unknown } };
+    farDetail: { batchStats(): unknown, merge: { spares(): unknown }, standing: { stats(): { vehicles: number, still: number, parts: number, walked: number } } };
   };
   scene?: THREE.Object3D | null;
   trafficHost: { places: { rig: { stand: Maybe } }, mover: { status: unknown, bring(): unknown }, collector: { status: unknown, collectNow(): unknown } };
@@ -770,7 +770,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
 
     perf() {
       const r = g.renderer;
-      return { ...g.frameStats.summary(), stages: g.frameBreakdown.summary().map((x) => ({ name: x.name, ms: x.ms })), slowestFeatures: g.guard.slowest(5), featureTiers: g.features.schedule.stats.map((s) => ({ ...s })), ground: g.world.terrain.tileSet.stats(), groundPainting: g.world.terrain.paintStats(), groundPools: g.world.terrain.poolStats(), wornGround: g.world.wear.stats(), longFrameCauses: g.stutters.log.lines(), heapMb: g.stutters.heap.used / 1048576, allocMbPerSecond: g.stutters.heap.allocMbPerSecond, loadSteps: loadSteps().slice(0, 8), groundFromWorkers: g.world.groundFromWorkers, shaderPrep: g.shaderPrep, aheadPrograms: g.aheadPrograms ?? 0, firstViewGround: g.groundPrimed, farBatches: g.world.farDetail.batchStats(), mergeSpares: g.world.farDetail.merge.spares(), ...r.info.render, width: r.domElement.width, height: r.domElement.height, pixelRatio: r.getPixelRatio(), maxFps: g.graphics.maxFps };
+      return { ...g.frameStats.summary(), stages: g.frameBreakdown.summary().map((x) => ({ name: x.name, ms: x.ms })), slowestFeatures: g.guard.slowest(5), featureTiers: g.features.schedule.stats.map((s) => ({ ...s })), ground: g.world.terrain.tileSet.stats(), groundPainting: g.world.terrain.paintStats(), groundPools: g.world.terrain.poolStats(), wornGround: g.world.wear.stats(), longFrameCauses: g.stutters.log.lines(), heapMb: g.stutters.heap.used / 1048576, allocMbPerSecond: g.stutters.heap.allocMbPerSecond, loadSteps: loadSteps().slice(0, 8), groundFromWorkers: g.world.groundFromWorkers, shaderPrep: g.shaderPrep, aheadPrograms: g.aheadPrograms ?? 0, firstViewGround: g.groundPrimed, farBatches: g.world.farDetail.batchStats(), mergeSpares: g.world.farDetail.merge.spares(), standing: g.world.farDetail.standing.stats(), ...r.info.render, width: r.domElement.width, height: r.domElement.height, pixelRatio: r.getPixelRatio(), maxFps: g.graphics.maxFps };
     },
   };
   return host;
