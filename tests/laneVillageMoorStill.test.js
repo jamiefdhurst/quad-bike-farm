@@ -110,8 +110,8 @@ const BEFORE = {
   // #1492 made the lane's field gateway a working gate, latched: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
   // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias, and merged each cottage to a mesh a material: drawn re-recorded, colliders and colliderHash exactly main's.
-  // #1513 took the two cottages' walls and garden hedges down to the ground behind them: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '1d445af1' },
+  // #1513 took the two cottages' walls and garden hedges down to the ground behind them and stood their sheds on stone: drawn re-recorded, colliders and colliderHash exactly main's.
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: '9fe1e205' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the

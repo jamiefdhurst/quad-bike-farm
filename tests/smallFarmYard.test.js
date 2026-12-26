@@ -235,12 +235,15 @@ describe('the farmhouse\'s front garden', () => {
 });
 
 describe('the lane\'s two cottages', () => {
-  it('have garden hedges with their feet in the ground all along, as it falls away behind them', () => {
+  it('have garden hedges, and sheds on stone, with their feet in the ground all along, as it falls away behind them', () => {
     for (const b of cottagePlans(LAYOUT.laneFittings.cottages)) {
       const at = new THREE.Group();
       buildCottage({ root: at, S, groups: [], M, heights, random: () => 0.5, fixedBox: () => {} }, b, 0, { hollow: true });
       at.updateMatrixWorld(true);
       const boxes = [];
+      let sheds = 0;
+      at.traverse((o) => { if (o.isMesh && o.material === M.stone && splitBoxes(o).some((k) => Math.abs(k.max.x - k.min.x - 1.9) < 1e-3 && Math.abs(k.max.z - k.min.z - 2.4) < 1e-3 && boxes.push(k))) sheds++; });
+      expect(sheds).toBe(1);
       at.traverse((o) => { if (o.isMesh && o.material === M.hedge) for (const part of splitBoxes(o)) boxes.push(part); });
       expect(boxes.length).toBeGreaterThan(1);
       const hung = boxes.flatMap((k) => [k.min.x, k.max.x].flatMap((x) => [k.min.z, k.max.z].map((z) => k.min.y - heights.heightAt(x, z)))).filter((v) => v > -0.03);

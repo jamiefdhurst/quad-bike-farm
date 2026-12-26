@@ -192,6 +192,7 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   if (shed) {
     const shedZ = shed.z;
     gardenShed(f, M, shed.x, shedZ);
+    if (hollow) f.box(2.4, root, 1.9, M.stone, shed.x, -root / 2 - 0.002, shedZ, 0.8); // the lane's two on a stone base, as the ground falls away under them
     if (!hollow) f.solid(shed.x, 1, shedZ, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]);
   }
   return f;
