@@ -337,10 +337,11 @@ export function kerbFace(
     const x = p.x + -p.tz * off;
     const z = p.z + p.tx * off;
     const g = heights.heightAt(x, z);
-    pos.push(x, g + y0, z, x, g + y1, z);
+    // Twice, a pair for the face each way: with one pair for both, their normals cancelled out and the kerb was lit in patches or black (#1531).
+    pos.push(x, g + y0, z, x, g + y1, z, x, g + y0, z, x, g + y1, z);
     if (n > 0) {
-      const a = pos.length / 3 - 4;
-      idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a + 2, a + 1, a, a + 3, a + 1, a + 2);
+      const a = pos.length / 3 - 8;
+      idx.push(a, a + 1, a + 4, a + 4, a + 1, a + 5, a + 6, a + 3, a + 2, a + 7, a + 3, a + 6);
     }
     n++;
   });

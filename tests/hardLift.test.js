@@ -94,6 +94,31 @@ const expectOnTop = (place, wheels) => {
 };
 
 describe('a parked car stands on the drawn tarmac', () => {
+  it('on the street\'s end, at its mouth onto the A-road and down the pavements\' dropped kerbs beside it (#1531)', () => {
+    const net = roadNetwork(c.layout);
+    const end = net.road('streetEnd');
+    const at = (s, offset) => net.pointsAlong('streetEnd', { from: s, to: s + 1, offset })[0];
+    for (const [s, offset] of [[20, 1], [end.length - 7.5, -1], [end.length - 5.4, 0]]) {
+      const p = at(s, offset);
+      expectOnTop(`the street's end at ${s.toFixed(0)}`, tyres(p.x, p.z, p.tx, p.tz));
+    }
+    const ends = drawn.filter((o) => o.name === 'pavementEnd' && o.material.map);
+    expect(ends.length).toBeGreaterThan(0);
+    for (const offset of [-3.1, 3.1]) {
+      const top = (s) => { const p = at(s, offset); const g = c.heights.heightAt(p.x, p.z); const hit = new THREE.Raycaster(new THREE.Vector3(p.x, g + 3, p.z), new THREE.Vector3(0, -1, 0)).intersectObjects(ends, false)[0]; return hit ? hit.point.y - g : null; };
+      expect(top(0.05)).toBeCloseTo(PAVEMENT_LIFT, 2); // on from the street's own
+      expect(top(1.7)).toBeLessThan(STREET_LIFT + 0.02); // down to the road
+      expect(top(1.7)).toBeGreaterThan(STREET_LIFT);
+      for (let s = 0.1; s < 3; s += 0.1) expect(Math.abs(top(s) - top(s - 0.05))).toBeLessThan(0.02); // with no step on the way
+      for (const s of [0.5, 1.1]) {
+        const p = at(s, offset);
+        const collider = heightfieldAround(p.x, p.z);
+        expect(Math.abs(physicsAt(collider, p.x, p.z) - c.heights.heightAt(p.x, p.z) - top(s)), `${s} m down it`).toBeLessThan(TOLERANCE);
+        world.removeCollider(collider, false);
+      }
+    }
+  });
+
   it('on the lane, kept to the left', () => {
     const net = roadNetwork(c.layout);
     const [p] = net.pointsAlong('lane', { from: 200, to: 201, offset: net.road('lane').halfWidth * 0.45 });
@@ -108,6 +133,22 @@ describe('a parked car stands on the drawn tarmac', () => {
     const street = net.road('street');
     const [p] = net.pointsAlong('street', { from: 120, to: 121, offset: street.halfWidth * 0.45 });
     expectOnTop('the street', tyres(p.x, p.z, p.tx, p.tz));
+  });
+
+  it('with the street\'s edge line down both its sides, face up over the tarmac, and its kerbs lit from the road (#1531)', () => {
+    const net = roadNetwork(c.layout);
+    const seen = (hex) => drawn.filter((o) => o.material.color?.getHex() === hex && !o.material.map);
+    for (const offset of [-2.05, 2.05]) {
+      const [p] = net.pointsAlong('street', { from: 250, to: 251, offset });
+      const down = new THREE.Raycaster(new THREE.Vector3(p.x, c.heights.heightAt(p.x, p.z) + 3, p.z), new THREE.Vector3(0, -1, 0)); // (a ray meets only the faces turned to it)
+      expect(down.intersectObjects(seen(0xcfcfc4), false).length, `the line ${offset} across`).toBeGreaterThan(0);
+    }
+    const kerbs = seen(0x9b9a92).filter((o) => o.geometry.getAttribute('position').count > 200);
+    expect(kerbs.length).toBeGreaterThan(1);
+    for (const k of kerbs) {
+      const n = k.geometry.getAttribute('normal');
+      for (let i = 0; i < n.count; i++) expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeGreaterThan(0.9);
+    }
   });
 
   it('pulled up on a pavement', () => {

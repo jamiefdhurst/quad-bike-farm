@@ -589,13 +589,18 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // The road ends at the lane's west edge, not its middle: the lane's tarmac is under the rest, so no texture is drawn over another. It is built
   // from its first sample (on the lane's middle) so the cross-sections the clamp squashes onto the edge cover the whole bellmouth: starting at the
   // last sample outside the edge left its slanting end short of the lane, a wedge of bare ground at the junction.
-  roadStrip(ctx, -hw, hw, ROAD_LIFT, road, { flare: true, from: 0, ...(S.eastward ? { clampMin: S.laneEdge } : { clampX: S.laneEdge }) });
+  const [carriageway] = roadStrip(ctx, -hw, hw, ROAD_LIFT, road, { flare: true, from: 0, ...(S.eastward ? { clampMin: S.laneEdge } : { clampX: S.laneEdge }) });
   // A broken line down the middle, a give-way line across the way out onto the lane, and a pale edge line either side.
   const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...poly, polygonOffsetFactor: -5 });
   const marks = roadMarks(S);
-  paintMarks(ctx, [...marks.centre, ...marks.giveWay], line, ROAD_LIFT + 0.004);
+  // Laid on the tarmac as it is drawn, which runs straight between its points where the ground swells: over the ground, the lines went under it in places, by up to 1.5 cm (#1531).
+  const top = topOf(carriageway.geometry);
+  const onTarmac = { ...ctx, heights: { ...ctx.heights, heightAt: (x: number, z: number): number => top(x, z) - ROAD_LIFT } };
+  paintMarks(onTarmac, [...marks.centre, ...marks.giveWay], line, ROAD_LIFT + 0.004);
   for (const side of S.street.markings.edge ? [-1, 1] : []) {
-    roadStrip(ctx, side * (hw - 0.3), side * (hw - 0.2), ROAD_LIFT + 0.004, line, { from: 14, skip: skipFor(side), cols: 2 });
+    // (from its lower offset to its higher, whichever side it is on: the other way round the north one faced the ground and was never seen, #1531)
+    const [near, far] = [side * (hw - 0.3), side * (hw - 0.2)].sort((p, q) => p - q);
+    roadStrip(onTarmac, near, far, ROAD_LIFT + 0.004, line, { from: 14, skip: skipFor(side), cols: 2 });
   }
   // Pavements start past the mouth (the road is wider there), one each side, with kerbs.
   for (const side of [-1, 1]) {
