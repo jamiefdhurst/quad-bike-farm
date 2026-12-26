@@ -122,7 +122,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `twineTie` | Baler twine wound twice round a gate's stile and its stake, its ends hanging from the knot | parts, material, x, y, z, how long and deep what it goes round is |  |  | 1 | 816 | 1 | 1 |
-| `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 8 |
+| `gatePostPieces` | A gate post as pieces for `addPieces`, standing at its origin | kind, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 9 |
 | `gateLeafPieces` | A gate leaf as pieces for `addPieces`, its hinge end at the origin and running along +x | kind, len, { dir, latch } | five-bar, field, yard, steel, garden |  | 11 | 132 | 1 | 7 |
 | `gateStrapPieces` | A leaf's two strap hinges, bolted through, for one held shut without a latch (a latched leaf has its own), as pieces for `addPieces` | the leaf's kind | five-bar, field, garden |  | 1 | 1,048 | 1 | 1 |
 | `gateHookPieces` | The two hooks out of a hinge post that a latched leaf's straps hang on, as pieces for `addPieces` | the leaf's kind, how far its hinge line is off the post | five-bar, field, garden |  | 1 | 112 | 1 | 6 |
@@ -187,7 +187,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 12 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 11 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 12 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 4 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 3 |
@@ -211,7 +211,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 3,242 | 1 | 1 |
 | `hazelModel` | A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins | random, { height, leaf } |  | farShrubModel | 1 | 899 | 1 | 1 |
 | `appleModel` | A cottage garden's apple tree: a short trunk, a low round crown and red apples in it | random, { height, leaf } |  |  | 1 | 1,678 | 1 | 1 |
-| `gardenShrubModel` | A garden shrub: a dome of leaves from the ground up, in flower or not | random, { height, leaf, flower, column } | flowering, green |  | 1 | 278 | 1 | 2 |
+| `gardenShrubModel` | A garden shrub: a dome of leaves from the ground up, in flower or not | random, { height, leaf, flower, column } | flowering, green |  | 1 | 278 | 1 | 3 |
 | `hollyModel` | A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries | random, { height, leaf } |  | farShrubModel | 1 | 1,232 | 1 | 1 |
 | `snagModel` | A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x | random, { height } |  | farTreeModel | 1 | 778 | 1 | 1 |
 | `rootTangleModel` | Roots hanging from a cut bank's edge, x along the edge and +z down the face | random, { roots, length, steps } |  |  | 1 | 142 | 1 | 1 |
@@ -341,7 +341,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `louvre` | A louvred vent in a wall: a steel frame with sloping blades, for a workshop or a plant room | frame, materials, { x, y, w, h, wallZ, face } |  |  | 11 | 132 | 3 | 1 |
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel, room } |  |  | 17 | 280 | 7 | 2 |
 | `flowerBox` | A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front | frame, materials, x, y, z, w, face, index |  |  | 6 | 156 | 3 | 0 |
-| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size, trails } |  |  | 1 | 72 | 1 | 5 |
+| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size, trails } |  |  | 1 | 72 | 1 | 6 |
 | `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, y, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
 | `coirMat` | A coir doormat with a rubber edge, on a door's step | frame, materials, x, z |  |  | 2 | 24 | 2 | 1 |
 | `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z, y |  |  | 6 | 208 | 2 | 1 |
@@ -359,7 +359,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 43 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 51 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 52 |
 
 ### Village textures
 
@@ -371,9 +371,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `clayTileTexture` | Clay roof tiles in courses | random |  |  | 1 | 2 | 1 | 1 |
 | `thatchTexture` | Straw thatch for the cottage roofs | random |  |  | 1 | 2 | 1 | 1 |
 | `pavingTexture` | Paving slabs for the village footways | random |  |  | 1 | 2 | 1 | 1 |
-| `carParkTexture` | The pub car park's tarmac with its painted bays, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
+| `carParkTexture` | The pub car park's tarmac, worn and stained, with its disabled bay's blue, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
 | `hedgeTexture` | A clipped hedge's leafy face | random |  |  | 1 | 2 | 1 | 1 |
-| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 2 |
+| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 3 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 1 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
 | `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |

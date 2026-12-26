@@ -1,4 +1,4 @@
-// The village's canvas textures (world/villageProps.ts): brick and clay tiles for the houses, paving and the car park's painted bays, signwriting for
+// The village's canvas textures (world/villageProps.ts): brick and clay tiles for the houses, paving and the car park's tarmac, signwriting for
 // the fascias and hanging signs, the road signs, the pumps' faces and price board, the shop's shelves and awning, the garage's roller door. All drawn
 // in code; nothing is a real maker's or shop's name.
 
@@ -1217,7 +1217,7 @@ export const KIT: Kit = {
     { name: 'clayTileTexture', about: 'Clay roof tiles in courses', takes: 'random', sample: () => panelOf(clayTileTexture(sampleRandom()), 1.2) },
     { name: 'thatchTexture', about: 'Straw thatch for the cottage roofs', takes: 'random', sample: () => panelOf(thatchTexture(sampleRandom()), 1.2) },
     { name: 'pavingTexture', about: 'Paving slabs for the village footways', takes: 'random', sample: () => panelOf(pavingTexture(sampleRandom()), 1.2) },
-    { name: 'carParkTexture', about: 'The pub car park\'s tarmac with its painted bays, one texture over the whole car park', takes: 'random, width m, depth m, entry', sample: () => panelOf(carParkTexture(sampleRandom(), 20, 12), 2) },
+    { name: 'carParkTexture', about: 'The pub car park\'s tarmac, worn and stained, with its disabled bay\'s blue, one texture over the whole car park', takes: 'random, width m, depth m, entry', sample: () => panelOf(carParkTexture(sampleRandom(), 20, 12), 2) },
     { name: 'hedgeTexture', about: 'A clipped hedge\'s leafy face', takes: 'random', sample: () => panelOf(hedgeTexture(sampleRandom()), 1.2) },
     { name: 'fasciaTexture', about: 'A painted shop or pub fascia board: signwriter\'s lettering on a coloured ground, a rule and a border, one texture over the board', takes: 'random, { text, sub, bg, fg, accent, width, height, font }', sample: () => panelOf(fasciaTexture(sampleRandom(), { text: 'THE PLOUGH', sub: 'FREE HOUSE', width: 1024, height: 160 }), 2.4) },
     { name: 'pubSignTexture', about: 'The pub\'s hanging sign, painted in one picture', takes: 'random, name', sample: () => panelOf(pubSignTexture(sampleRandom()), 1) },
