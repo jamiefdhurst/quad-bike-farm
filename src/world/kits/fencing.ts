@@ -11,7 +11,9 @@
 //           stout   a 6 by 10 cm rail along z (the drive's wings)
 //   runs    post-and-wire (#685): timber posts every 3 m, a strainer post with a strut at every corner and each side of a gate, three strands of
 //           barbed wire (a ribbon with the barbs drawn on it, rust and all), a post or two down, and a low collider along each span (the Old Pit's
-//           boundary and lip, the brook's stock fence)
+//           boundary and lip)
+//           kind 'stock' (#1535) is a cared-for one: round treated posts, 3 m or less apart, four plain strands and a barbed one over them, taut along the
+//           posts' faces, each stapled to every line post and tied round every strainer (the brook's stock fence); its materials are stockFenceMaterials()
 //   netting  (#1396): hexNettingTexture() and hexNettingMaterial(), galvanised chicken wire as a cut-out, laid on a thin plane (the hens' run, their
 //           house's vents)
 //   electric (#1358): electricFenceMaterials() (faded plastic, polytape with its fine conductors, insulators, timber, galvanised steel) and
@@ -24,9 +26,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
-import { streamFor } from '../propStreams.ts';
 import { cutOutLeaves } from '../assets.ts';
-import { timberTexture } from './timber.ts';
+import { timberTexture, TREATED_ENDS } from './timber.ts';
+import { streamFor } from '../propStreams.ts';
 import { galvanisedTexture } from './metal.ts';
 import { addPieces } from './gates.ts';
 import type { GatePiece } from './gates.ts';
@@ -35,8 +37,11 @@ import type { FixedBox } from '../buildContext.ts';
 import { Parts, type Point3 } from '../parts.ts';
 import { materialBall, rolePieces, sampleMesh, sampleRandom, sideBySide, texturePanel, type Kit } from './catalogue.ts';
 
-/** The wire fence's materials: line posts, strainers and struts, and the wire (`wireFenceMaterials`). */
-export type WireFenceMaterials = { post: THREE.Material, strainer: THREE.Material, wire: THREE.Material };
+/** The wire fence's materials: line posts, strainers and struts, and the wire (`wireFenceMaterials`); a stock fence's plain wire and staples too. */
+export type WireFenceMaterials = { post: THREE.Material, strainer: THREE.Material, wire: THREE.Material, plain?: THREE.Material };
+
+export const WIRE_FENCE_KINDS = ['barbed', 'stock'] as const;
+export type WireFenceKind = (typeof WIRE_FENCE_KINDS)[number];
 
 /** A fence post's sizes, by kind: a line post's height, lean, turn and whether it is down, a capped post's height and turn, a rail post's size and brace. */
 export interface FencePostOpts {
@@ -61,8 +66,26 @@ export const WIRE_FENCE = {
   downShare: 0.04, // the share of line posts that are down
 };
 
-/** The barbed wire as a texture with cut-out edges: a twisted pair, and a pair of crossed barbs four times along. */
-export function barbedWireTexture(): THREE.CanvasTexture {
+/**
+ * The stock fence's sizes, metres (#1535): over the least of Natural England's FG1 (a 65 mm line post, a 125 mm strainer, a 75 mm strut let into it at no
+ * more than 45 degrees, posts 3 m apart, 1.05 m finished).
+ */
+export const STOCK_FENCE = {
+  piece: 3, // the most between two posts
+  post: 0.045, // a line post's radius
+  postHeight: 1.15,
+  sink: 0.45,
+  strainer: 0.09, // a strainer's radius
+  strainerHeight: 1.25,
+  strut: { r: 0.045, top: 0.92, run: 1.5, foot: 0.2 }, // its radius, how high it is let in, how far along its foot is and how deep
+  plain: [0.3, 0.53, 0.76, 0.99], // heights of the plain strands
+  barb: 1.09, // and of the barbed one, 10 cm over the top plain one
+  ribbon: 0.09, // the barbed strand's height as drawn
+  wire: 0.003, // a plain strand's radius: 4 mm wire, a little over so it doesn't break up across the field
+};
+
+/** The barbed wire as a texture with cut-out edges: a twisted pair, and a pair of crossed barbs four times along, rusted or still `bright`. */
+export function barbedWireTexture(bright = false): THREE.CanvasTexture {
   const tex = canvasTexture(256, 32, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     for (const [col, off] of [['#8b9094', -1], ['#6e7478', 1]] as const) {
@@ -78,7 +101,7 @@ export function barbedWireTexture(): THREE.CanvasTexture {
     }
     for (let k = 0; k < 4; k++) {
       const x = 32 + k * 64;
-      ctx.strokeStyle = k % 2 ? '#7a4a30' : '#5e3a22'; // rust on the barbs
+      ctx.strokeStyle = bright ? (k % 2 ? '#9aa0a3' : '#7f868a') : k % 2 ? '#7a4a30' : '#5e3a22'; // rust on the barbs
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(x - 7, h / 2 - 9);
@@ -237,6 +260,21 @@ export function wireFenceMaterials(random: Random): WireFenceMaterials {
   };
 }
 
+/**
+ * The stock fence's materials (#1535), from a stream of their own: weathered treated timber for every post and strut (one material, so one mesh), the
+ * galvanised plain wire with its staples, and the barbed strand still bright.
+ */
+export function stockFenceMaterials(): WireFenceMaterials & { plain: THREE.Material } {
+  const random = streamFor('stock fence');
+  const timber = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'treated'), roughness: 0.95 });
+  timber.name = 'stock fence timber';
+  const plain = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.55, metalness: 0.35 });
+  plain.name = 'stock fence wire';
+  const wire = new THREE.MeshStandardMaterial({ map: barbedWireTexture(true), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 });
+  wire.name = 'stock fence barbed wire';
+  return { post: timber, strainer: timber, plain, wire };
+}
+
 /** Galvanised hexagonal netting, the hens' wire (#1396): how much of it one tile of `hexNettingTexture` covers, metres across and up. */
 export const HEX_NETTING = { tileU: 0.15, tileV: 0.15, hexes: 4 };
 
@@ -312,14 +350,14 @@ export function hexNettingMaterial(): THREE.MeshStandardMaterial {
   return netting;
 }
 
-/** A strand of barbed wire from `a` to `b` ([x, y, z]), `sag` m lower in the middle: a vertical ribbon along the line, its u running along the wire. */
-export function barbedStrand(a: Point3, b: Point3, sag = 0.04): THREE.BufferGeometry {
+/** A strand of barbed wire from `a` to `b` ([x, y, z]), `sag` m lower in the middle: a vertical ribbon along the line, `ribbon` m high, its u running along the wire. */
+export function barbedStrand(a: Point3, b: Point3, sag = 0.04, ribbon = WIRE_FENCE.ribbon): THREE.BufferGeometry {
   const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2];
   const pts: Point3[] = [a, mid, b];
   const len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
   const nx = -(b[2] - a[2]) / len;
   const nz = (b[0] - a[0]) / len;
-  const h = WIRE_FENCE.ribbon / 2;
+  const h = ribbon / 2;
   const position: number[] = [];
   const normal: number[] = [];
   const uv: number[] = [];
@@ -400,11 +438,11 @@ export function addPost(parts: Parts, mats: Pick<WireFenceMaterials, 'post'>, x:
 }
 
 /**
- * A strainer post at (x, z) with its strut: the strut runs from near the top of the post down to the ground a metre and a half along (`ux`, `uz`),
- * which is the way the wire pulls from. With `foot`, the ground's height there, it is let into the post at the top and `foot` is where its end is buried.
+ * A strainer post at (x, z) with its strut: the strut is let into the post near its top and runs down to the ground a metre and a half along (`ux`, `uz`), the
+ * unit direction the wire pulls from. `foot` is the height its end is buried at there.
  */
 export function addStrainer(
-  parts: Parts, mats: Pick<WireFenceMaterials, 'strainer'>, x: number, y: number, z: number, ux: number, uz: number, standing: Set<string> | null = null, foot?: number,
+  parts: Parts, mats: Pick<WireFenceMaterials, 'strainer'>, x: number, y: number, z: number, ux: number, uz: number, standing: Set<string> | null = null, foot = y - 0.12,
 ): void {
   const t = WIRE_FENCE.strainer;
   const total = WIRE_FENCE.strainerHeight + WIRE_FENCE.sink;
@@ -412,8 +450,7 @@ export function addStrainer(
   // Two lines meeting at a corner share its post (each has its own strut), or the two posts would be one plane twice over.
   if (!standing?.has(key)) parts.add(mats.strainer, new THREE.BoxGeometry(t, total, t), x, y + WIRE_FENCE.strainerHeight / 2 - WIRE_FENCE.sink / 2, z);
   standing?.add(key);
-  const top = foot === undefined ? 0.1 : 0.07;
-  parts.rod(mats.strainer, [x + ux * top, y + 1.2, z + uz * top], [x + ux * 1.5, (foot ?? y + 0.05), z + uz * 1.5], WIRE_FENCE.strut / 2, WIRE_FENCE.strut / 2, 6);
+  parts.rod(mats.strainer, [x + ux * 0.07, y + 1.2, z + uz * 0.07], [x + ux * 1.5, foot, z + uz * 1.5], WIRE_FENCE.strut / 2, WIRE_FENCE.strut / 2, 6);
 }
 
 /** The three strands of wire from post `a` to post `b` ([x, y, z] where each stands on the ground), `slack` m extra sag when a post between is down. */
@@ -421,6 +458,84 @@ export function addSpan(parts: Parts, mats: Pick<WireFenceMaterials, 'wire'>, a:
   for (const h of WIRE_FENCE.strands) {
     const sag = 0.03 + random() * 0.04 + slack * (0.4 + h * 0.5);
     parts.add(mats.wire, barbedStrand([a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], sag));
+  }
+}
+
+/**
+ * A round treated post standing on y = 0, `height` out of the ground, `r` its radius, its first edge towards +z: the wire lies against an edge, so it touches. `page`
+ * (0 to 3) says which of the texture's sawn ends it has and turns its grain. No foot, as it is buried.
+ */
+export function roundPostGeometry(r: number, height: number, sides: number, page = 0): THREE.BufferGeometry {
+  const side = new THREE.CylinderGeometry(r, r, height + STOCK_FENCE.sink, sides, 1, true).translate(0, (height - STOCK_FENCE.sink) / 2, 0);
+  const uv = side.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + page * 0.27, uv.getY(i) * TREATED_ENDS.side);
+  const end = new THREE.CircleGeometry(r, sides).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, height, 0);
+  const euv = end.getAttribute('uv');
+  for (let i = 0; i < euv.count; i++) euv.setXY(i, (page + 0.5) / 4 + (euv.getX(i) - 0.5) * 2 * TREATED_ENDS.ru, TREATED_ENDS.v + (euv.getY(i) - 0.5) * 2 * TREATED_ENDS.rv);
+  return mergeGeometries([side, end]);
+}
+
+/** A plain strand from `a` to `b`, pulled straight: three sides and no ends, the cheapest thing that has a lit and a dark side. */
+export function plainStrand(a: Point3, b: Point3, r = STOCK_FENCE.wire): THREE.BufferGeometry {
+  const [from, to] = [new THREE.Vector3().fromArray(a), new THREE.Vector3().fromArray(b)];
+  const way = to.clone().sub(from);
+  const geo = new THREE.CylinderGeometry(r, r, way.length(), 3, 1, true);
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize()));
+  return geo.translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+}
+
+/** Where a post stands and the way the fence runs there. */
+interface Stand { x: number, y: number, z: number, ux: number, uz: number }
+
+/** The heights of a stock fence's five strands, the barbed one last. */
+const stockStrands = (): number[] => [...STOCK_FENCE.plain, STOCK_FENCE.barb];
+
+/**
+ * One straight stretch of the stock fence, from the strainer at the first stand to the one at the last: the wire lies on the left of the way it runs (the brook's
+ * field side), along the strainers' faces, and the line posts stand in from the line so theirs touch it too.
+ */
+function stockStretch(
+  partsAt: (x: number) => Parts, mats: WireFenceMaterials, stands: Stand[], groundY: (x: number, z: number) => number, random: Random, standing: Set<string>,
+): void {
+  const F = STOCK_FENCE;
+  const plain = mats.plain;
+  if (!plain) throw new TypeError('a stock fence needs its plain wire (stockFenceMaterials)');
+  const n = stands.length - 1;
+  const { ux = NaN, uz = NaN } = stands[0] ?? {};
+  const [nx, nz] = [uz, -ux];
+  const facing = Math.atan2(nx, nz); // turns a post's first edge to the wire
+  const length = Math.hypot((stands[n]?.x ?? NaN) - (stands[0]?.x ?? NaN), (stands[n]?.z ?? NaN) - (stands[0]?.z ?? NaN));
+  const run = Math.min(F.strut.run, length * 0.42, length / n - 0.3); // short of the first line post, and of the other end's strut
+  stands.forEach((p, k) => {
+    const parts = partsAt(p.x);
+    const page = Math.floor(random() * 4);
+    const tall = (random() - 0.5) * 0.04;
+    if (k > 0 && k < n) {
+      const back = F.strainer - F.post;
+      parts.add(mats.post, roundPostGeometry(F.post, F.postHeight + tall, 8, page), p.x + nx * back, p.y, p.z + nz * back, 0, facing);
+      const out = F.strainer + F.wire * 2;
+      for (const h of stockStrands()) parts.add(plain, new THREE.CylinderGeometry(0.0022, 0.0022, 0.03, 3, 1, true), p.x + nx * out, p.y + h, p.z + nz * out, 0, facing, 0.35); // a staple over each strand
+      return;
+    }
+    const key = `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
+    if (!standing.has(key)) {
+      parts.add(mats.strainer, roundPostGeometry(F.strainer, F.strainerHeight + tall, 10, page), p.x, p.y, p.z, 0, facing);
+      for (const h of stockStrands()) parts.add(plain, new THREE.CylinderGeometry(F.strainer + 0.004, F.strainer + 0.004, 0.007, 10, 1, true), p.x, p.y + h, p.z, 0, facing); // each strand tied round it
+    }
+    standing.add(key);
+    const way = k ? -1 : 1;
+    const [fx, fz] = [p.x + ux * way * run, p.z + uz * way * run];
+    const inside = F.strainer * 0.5;
+    parts.rod(mats.strainer, [p.x + ux * way * inside, p.y + F.strut.top, p.z + uz * way * inside], [fx, groundY(fx, fz) - F.strut.foot, fz], F.strut.r, F.strut.r, 6);
+  });
+  for (let k = 0; k < n; k++) {
+    const [a, b] = [stands[k], stands[k + 1]];
+    if (!a || !b) continue;
+    const parts = partsAt((a.x + b.x) / 2);
+    const out = F.strainer + F.wire;
+    const at = (p: Stand, h: number): Point3 => [p.x + nx * out, p.y + h, p.z + nz * out];
+    for (const h of stockStrands()) parts.add(plain, plainStrand(at(a, h), at(b, h))); // under the barbs too: across a field the ribbon thins to their dots
+    parts.add(mats.wire, barbedStrand(at(a, F.barb), at(b, F.barb), 0, F.ribbon));
   }
 }
 
@@ -441,12 +556,12 @@ function along(points: ReadonlyArray<readonly number[]>, s: number): { x: number
 /**
  * A line of fence along `points` ([[x, z], ...], game metres), open in `gaps` ([from, to] metres along it): a strainer and strut at each end of
  * every stretch and at each corner, a line post about every 3 m between, wire between all of them, and a collider along each span (`fixedBox`),
- * which a down post does not break. `fitted` cuts the strut of the line's last post to that post and to the ground (#1534): every other is handed the whole way
- * to the next post as its direction, so it stands off its own post and runs up to 4.5 m (#1535 rebuilds the brook's fence and takes the rest). Returns { spans, posts, strainers } for the tests to count.
+ * which a down post does not break. `kind` 'barbed' is the Old Pit's, three slack strands and a post or two down; 'stock' the brook's (`stockStretch`, #1535),
+ * which needs its plain wire (`stockFenceMaterials`). `parts` may be a function of x, to keep a long fence in stretches that are culled on their own. Returns { spans, posts, strainers } for the tests to count.
  */
-export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox, random, standing = new Set(), fitted = false }: {
-  parts: Parts, mats: WireFenceMaterials, points: ReadonlyArray<readonly number[]>, gaps?: ReadonlyArray<readonly number[]>,
-  groundY: (x: number, z: number) => number, fixedBox: FixedBox, random: Random, standing?: Set<string>, fitted?: boolean,
+export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox, random, standing = new Set(), kind = 'barbed' }: {
+  parts: Parts | ((x: number) => Parts), mats: WireFenceMaterials, points: ReadonlyArray<readonly number[]>, gaps?: ReadonlyArray<readonly number[]>,
+  groundY: (x: number, z: number) => number, fixedBox: FixedBox, random: Random, standing?: Set<string>, kind?: WireFenceKind,
 }): { spans: number, posts: number, strainers: number } {
   const lens = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
   const corners: number[] = [];
@@ -470,26 +585,33 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
     return edges.slice(1).map((e, i) => [edges[i], e]);
   });
   const out = { spans: 0, posts: 0, strainers: 0 };
+  const stock = kind === 'stock';
+  const partsAt = typeof parts === 'function' ? parts : (): Parts => parts;
   const stand = (s: number): { x: number, z: number, ux: number, uz: number, y: number } => {
     const p = along(points, s);
     return { ...p, y: groundY(p.x, p.z) };
   };
   for (const [s0 = NaN, s1 = NaN] of stretches) {
-    const n = Math.max(1, Math.round((s1 - s0) / WIRE_FENCE.piece));
+    const n = Math.max(1, stock ? Math.ceil((s1 - s0) / STOCK_FENCE.piece - 1e-6) : Math.round((s1 - s0) / WIRE_FENCE.piece));
     const stands = Array.from({ length: n + 1 }, (_, k) => stand(s0 + ((s1 - s0) * k) / n));
-    const down = stands.map((p, k) => k > 0 && k < n && random() < WIRE_FENCE.downShare);
+    // The way this stretch runs: its first stand can fall on the corner before it, where the polyline still answers with the last one's.
+    const [first, last] = [stands[0], stands[n]];
+    const far = Math.hypot(last.x - first.x, last.z - first.z) || 1;
+    for (const p of stands) Object.assign(p, { ux: (last.x - first.x) / far, uz: (last.z - first.z) / far });
+    if (stock) stockStretch(partsAt, mats, stands, groundY, random, standing);
+    const down = stands.map((p, k) => !stock && k > 0 && k < n && random() < WIRE_FENCE.downShare);
     stands.forEach((p, k) => {
-      if (k === 0) addStrainer(parts, mats, p.x, p.y, p.z, stands[1].x - p.x, stands[1].z - p.z, standing);
-      else if (k === n && fitted && s1 === total) addStrainer(parts, mats, p.x, p.y, p.z, -p.ux, -p.uz, standing, groundY(p.x - p.ux * 1.5, p.z - p.uz * 1.5) - 0.12);
-      else if (k === n) addStrainer(parts, mats, p.x, p.y, p.z, stands[n - 1].x - p.x, stands[n - 1].z - p.z, standing);
-      else addPost(parts, mats, p.x, p.y, p.z, { lean: (random() - 0.5) * 0.06, lean2: (random() - 0.5) * 0.06, yaw: Math.atan2(p.ux, p.uz), down: down[k] });
+      const way = k ? -1 : 1; // a strut leans in from the end it holds
+      if (stock) { /* stockStretch stands its own */ }
+      else if (k === 0 || k === n) addStrainer(partsAt(p.x), mats, p.x, p.y, p.z, p.ux * way, p.uz * way, standing, groundY(p.x + p.ux * way * 1.5, p.z + p.uz * way * 1.5) - 0.12);
+      else addPost(partsAt(p.x), mats, p.x, p.y, p.z, { lean: (random() - 0.5) * 0.06, lean2: (random() - 0.5) * 0.06, yaw: Math.atan2(p.ux, p.uz), down: down[k] });
       out[k === 0 || k === n ? 'strainers' : 'posts']++;
     });
     for (let k = 0; k < n; k++) {
       const a = stands[k];
       const b = stands[k + 1];
       const slack = down[k] || down[k + 1] ? 0.3 : 0;
-      addSpan(parts, mats, [a.x, a.y, a.z], [b.x, b.y, b.z], random, slack);
+      if (!stock) addSpan(partsAt(a.x), mats, [a.x, a.y, a.z], [b.x, b.y, b.z], random, slack);
       const len = Math.hypot(b.x - a.x, b.z - a.z);
       fixedBox((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.6, (a.z + b.z) / 2, len / 2, 0.6, 0.07, Math.atan2(-(b.z - a.z), b.x - a.x));
       out.spans++;
@@ -527,11 +649,13 @@ export const KIT: Kit = {
       sample: (kind = 'sawn') => sampleMesh(fenceRailGeometry(2.4, kind).translate(0, 0.9, 0)),
     },
     {
-      name: 'wireFenceRun', about: 'A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three strands of barbed wire',
-      takes: '{ parts, mats, points, gaps, groundY, fixedBox, random }',
-      sample: (): THREE.Object3D => {
+      name: 'wireFenceRun', about: 'A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three slack strands of barbed wire, or a stock fence\'s round posts with four taut plain strands under a barbed one',
+      takes: '{ parts, mats, points, gaps, groundY, fixedBox, random, kind }', kinds: [...WIRE_FENCE_KINDS],
+      sample: (kind = 'barbed'): THREE.Object3D => {
         const parts = new Parts();
-        wireFenceRun({ parts, mats: wireFenceMaterials(sampleRandom()), points: [[0, 0], [7, 0]], groundY: () => 0, fixedBox: () => undefined, random: sampleRandom() });
+        const run = { parts, groundY: () => 0, fixedBox: () => undefined, random: sampleRandom() };
+        if (kind === 'stock') wireFenceRun({ ...run, kind, mats: stockFenceMaterials(), points: [[-5, 0], [1, 0], [5, 2.5]] });
+        else wireFenceRun({ ...run, mats: wireFenceMaterials(sampleRandom()), points: [[0, 0], [7, 0]] });
         return parts.build();
       },
     },
@@ -546,6 +670,21 @@ export const KIT: Kit = {
     {
       name: 'barbedStrand', about: 'One strand of barbed wire between two points, sagging', takes: 'a, b, sag',
       sample: () => sampleMesh(barbedStrand([0, 1, 0], [3, 1, 0]), wireFenceMaterials(sampleRandom()).wire),
+    },
+    {
+      name: 'roundPostGeometry', about: 'A round treated post with its sawn end, for the stock fence\'s timber, its foot in the ground', takes: 'radius, height, sides, which sawn end',
+      sample: () => sampleMesh(roundPostGeometry(STOCK_FENCE.strainer, STOCK_FENCE.strainerHeight, 10), stockFenceMaterials().post),
+    },
+    {
+      name: 'plainStrand', about: 'One strand of plain wire pulled straight between two points', takes: 'a, b, radius',
+      sample: () => sampleMesh(plainStrand([0, 1, 0], [3, 1, 0]), stockFenceMaterials().plain),
+    },
+    {
+      name: 'stockFenceMaterials', about: 'The stock fence\'s materials: weathered treated timber, galvanised plain wire and its bright barbed strand', takes: 'nothing',
+      sample: (): THREE.Object3D => {
+        const m = stockFenceMaterials();
+        return sideBySide([materialBall(m.post), materialBall(m.plain), materialBall(m.wire)]);
+      },
     },
     { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
     {

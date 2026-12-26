@@ -118,7 +118,7 @@ type PlacementReserved = {
   crossings?: Array<{ route: string, at: Pt }> | null, moorGate?: { at: Pt } | null,
 };
 
-export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
+export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & Omit<RiversideLayout, 'boundaries' | 'gateways'> & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
   hedgeThickness: number,
   hedgeHeight: number,
   outerMargin: number,

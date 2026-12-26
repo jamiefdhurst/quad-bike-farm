@@ -172,7 +172,7 @@ describe('the brook', () => {
       const { fence } = riversidePlaces(LAYOUT, b, { roads });
       const rods = [];
       const parts = { add() {}, rod: (_mat, from, to, r) => void rods.push([from, to, r]) };
-      wireFenceRun({ parts, mats: { post: {}, strainer: {}, wire: {} }, points: fence.points, gaps: fence.gaps, groundY: heights.heightAt, fixedBox() {}, random: () => 0.5, fitted: true });
+      wireFenceRun({ parts, mats: { post: {}, strainer: {}, wire: {}, plain: {} }, points: fence.points, gaps: fence.gaps, groundY: heights.heightAt, fixedBox() {}, random: () => 0.5, kind: 'stock' });
       const [x, z] = fence.points.at(-1);
       const [top, foot, r] = rods.at(-1);
       expect(Math.max(Math.abs(top[0] - x), Math.abs(top[2] - z)), 'its top in the post').toBeLessThan(0.1);

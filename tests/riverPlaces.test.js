@@ -1,0 +1,186 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { buildOne, heights, fields } from './helpers/pitHillWood.js';
+import { coplanarOverlaps } from './helpers/coplanar.js';
+import { LAYOUT } from '../src/world/layout.ts';
+import { Parts } from '../src/world/parts.ts';
+import { createRiver } from '../src/world/river.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { LANE_BRIDGE_WALL, bridgePier } from '../src/world/brook.ts';
+import { riversidePlaces, fenceStretches } from '../src/world/riverPlaces.ts';
+
+// The brook's stock fence (#1535), walked as the game builds it: every post, strand, staple and strut `buildHill` puts into its meshes.
+
+const brook = heights.brook;
+const roads = roadNetwork(LAYOUT);
+const { fence } = riversidePlaces(LAYOUT, brook, { roads });
+const stretches = fenceStretches(fence);
+const lane = LAYOUT.publicLane;
+const ground = (x, z) => heights.heightAt(x, z);
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+let posts;
+let strands;
+let staples;
+let struts;
+let group;
+
+/** A post, strand or staple as it was put in: its box, and for a strand its two ends (the middle of each). */
+function measured(geo) {
+  geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox;
+  return { x: (min.x + max.x) / 2, z: (min.z + max.z) / 2, foot: min.y, top: max.y, wide: Math.max(max.x - min.x, max.z - min.z), tall: max.y - min.y };
+}
+
+/** A strand's two ends: the middles of its vertices at either end of the way it runs. */
+function endsOf(geo, ux, uz) {
+  const p = geo.getAttribute('position');
+  const along = Array.from({ length: p.count }, (_, i) => p.getX(i) * ux + p.getZ(i) * uz);
+  return [Math.min(...along), Math.max(...along)].map((s) => {
+    const at = along.flatMap((v, i) => (Math.abs(v - s) < 0.01 ? [[p.getX(i), p.getY(i), p.getZ(i)]] : []));
+    return [0, 1, 2].map((k) => at.reduce((t, v) => t + v[k], 0) / at.length);
+  });
+}
+
+beforeAll(() => {
+  vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+  const added = [];
+  const rods = [];
+  const [add, rod] = [Parts.prototype.add, Parts.prototype.rod];
+  let inRod = false;
+  vi.spyOn(Parts.prototype, 'add').mockImplementation(function (material, geo, ...at) {
+    add.call(this, material, geo, ...at);
+    if (!inRod) added.push({ material, geo });
+    return this;
+  });
+  vi.spyOn(Parts.prototype, 'rod').mockImplementation(function (material, a, b, r, ...rest) {
+    rods.push({ material, a, b, r });
+    inRod = true;
+    rod.call(this, material, a, b, r, ...rest);
+    inRod = false;
+    return this;
+  });
+  const { scene } = buildOne('buildHill');
+  vi.restoreAllMocks();
+  group = scene.children.find((o) => o.name === 'brookFence');
+  const used = new Set(group.children.map((m) => m.material));
+  const mine = added.filter((a) => used.has(a.material)).map((a) => ({ ...a, ...measured(a.geo) }));
+  posts = mine.filter((a) => a.tall > 1);
+  staples = mine.filter((a) => a.wide < 0.03);
+  strands = mine.filter((a) => a.wide > 0.5 && a.tall < 1);
+  struts = rods.filter((r) => used.has(r.material));
+});
+afterAll(() => vi.unstubAllGlobals());
+
+const strainers = () => posts.filter((p) => p.wide > 0.15);
+const lines = () => posts.filter((p) => p.wide <= 0.15);
+/** The post nearest (x, z), and how far its middle is. */
+const nearest = (list, x, z) => list.map((p) => ({ p, d: Math.hypot(p.x - x, p.z - z) })).sort((a, b) => a.d - b.d)[0];
+
+describe('the brook\'s stock fence, as built (#1535)', () => {
+  it('has a straining post at each end of every run and at every turn', () => {
+    expect(stretches.length).toBeGreaterThan(10);
+    for (const ends of stretches) for (const [x, z] of ends) expect(nearest(strainers(), x, z).d, `the end at ${x}, ${z}`).toBeLessThan(0.03);
+  });
+
+  it('stands each end against what it comes to, but at the ford and the one gap half-way', () => {
+    const river = createRiver(LAYOUT, brook);
+    const gatePosts = river.hurdles(fields.gateways).map((h) => [h.x, h.z - h.half]);
+    const pier = bridgePier(lane, brook.zAt(lane.x), -1, -1);
+    const met = [];
+    stretches.forEach(([a, b], i) => {
+      for (const [end, next] of [[a, stretches[i - 1]?.[1]], [b, stretches[i + 1]?.[0]]]) {
+        if (next && apart(end, next) < 0.01) continue; // a turn: the next run starts at the same post
+        const gate = gatePosts.find((g) => Math.abs(end[1] - g[1]) < 0.05 && Math.abs(Math.abs(end[0] - g[0]) - 0.13 - 0.09) < 0.03);
+        if (gate) met.push('gate');
+        else if (Math.abs(end[1] - pier.z) < 0.05 && Math.abs(pier.x - pier.base - 0.09 - end[0]) < 0.03) met.push('bridge');
+        else if (next && apart(end, next) < 5.5) met.push('opening');
+        else met.push(`nothing at ${end}`);
+      }
+    });
+    expect(met).toEqual(['gate', 'opening', 'opening', 'opening', 'opening', 'gate', 'gate', 'bridge']);
+    const openings = stretches.slice(1).map(([a], i) => [stretches[i][1], a]).filter(([a, b]) => apart(a, b) > 1);
+    expect(openings.filter(([a, b]) => Array.from({ length: 21 }, (_, k) => k / 20).some((t) => roads.surfaceAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))).length, 'one is the track\'s ford').toBe(1);
+  });
+
+  it('has round posts of a stock fence\'s sizes, 3 m apart or less', () => {
+    for (const p of lines()) {
+      expect(p.wide, 'a line post is 75 to 100 mm').toBeGreaterThan(0.075);
+      expect(p.wide).toBeLessThan(0.1);
+      const out = p.top - ground(p.x, p.z);
+      expect(out, `its height at ${p.x}`).toBeGreaterThan(1.05);
+      expect(out).toBeLessThan(1.25);
+      expect(p.geo.getAttribute('position').count, 'round').toBeGreaterThan(24);
+    }
+    for (const [a, b] of stretches) {
+      const on = posts.filter((p) => {
+        const t = ((p.x - a[0]) * (b[0] - a[0]) + (p.z - a[1]) * (b[1] - a[1])) / apart(a, b) ** 2;
+        return t > -0.01 && t < 1.01 && Math.hypot(a[0] + (b[0] - a[0]) * t - p.x, a[1] + (b[1] - a[1]) * t - p.z) < 0.1;
+      }).map((p) => apart(a, [p.x, p.z])).sort((m, n) => m - n);
+      expect(on.at(-1)).toBeGreaterThan(apart(a, b) - 0.05);
+      for (let i = 1; i < on.length; i++) expect(on[i] - on[i - 1], `along the run from ${a}`).toBeLessThan(3.05);
+    }
+  });
+
+  it('runs four plain strands and a barbed one from post to post, on their faces, with no end in the air', () => {
+    const spans = group.userData.count.spans;
+    expect(strands.length, 'four plain, and the wire and the barbs of the top one').toBe(spans * 6);
+    for (const s of strands) {
+      const box = s.geo.boundingBox;
+      const p = s.geo.getAttribute('position');
+      const [i, j] = [0, p.count - 1];
+      const way = [p.getX(j) - p.getX(i), p.getZ(j) - p.getZ(i)];
+      const len = Math.hypot(...way) || 1;
+      const [ux, uz] = Math.hypot(...way) > 0.5 ? way.map((v) => v / len) : [1, 0];
+      for (const [x, y, z] of endsOf(s.geo, ux, uz)) {
+        const { p: post, d } = nearest(posts, x, z);
+        const r = post.wide / 2;
+        expect(Math.abs(d - r), `a strand's end at ${x}, ${z}, off its post's face`).toBeLessThan(0.012);
+        expect(y, 'under its post\'s top').toBeLessThan(post.top);
+        expect(y - ground(post.x, post.z), 'over the turf').toBeGreaterThan(0.2);
+        if (post.wide < 0.15) expect(staples.some((t) => Math.hypot(t.x - x, t.z - z) < 0.02 && y > t.foot && y < t.top), `a staple at ${x}, ${y}, ${z}`).toBe(true);
+      }
+      expect(box.max.y - box.min.y, 'taut').toBeLessThan(1.6);
+    }
+  });
+
+  it('keeps the wire level along the slope: its lowest strand never in the turf nor high enough to creep under', () => {
+    for (const [a, b] of stretches) {
+      const n = Math.max(1, Math.ceil(apart(a, b) / 3 - 1e-6));
+      for (let k = 0; k < n; k++) for (let t = 0; t <= 1; t += 0.25) {
+        const at = (s) => [a[0] + ((b[0] - a[0]) * s) / n, a[1] + ((b[1] - a[1]) * s) / n];
+        const y = ground(...at(k)) * (1 - t) + ground(...at(k + 1)) * t + 0.3;
+        const over = y - ground(...at(k + t));
+        expect(over, `the lowest strand at ${at(k + t)}`).toBeGreaterThan(0.05);
+        expect(over).toBeLessThan(0.6);
+      }
+    }
+  });
+
+  it('lets each strut into its post and buries its foot, one for each end of a run', () => {
+    expect(struts.length).toBe(stretches.length * 2);
+    for (const { a, b, r } of struts) {
+      const { p, d } = nearest(strainers(), a[0], a[2]);
+      expect(d, `the strut at ${a}`).toBeLessThan(p.wide / 2);
+      expect(a[1]).toBeLessThan(p.top);
+      expect(ground(b[0], b[2]) - b[1], 'its sawn end under the turf').toBeGreaterThan(r + 0.03);
+      expect(Math.hypot(b[0] - a[0], b[2] - a[2])).toBeLessThan(1.6);
+      expect(Math.atan2(a[1] - b[1], Math.hypot(b[0] - a[0], b[2] - a[2])), 'at no more than 45 degrees or so').toBeLessThan(0.95);
+      expect(nearest(lines(), b[0], b[2]).d, 'clear of the next post').toBeGreaterThan(0.1);
+    }
+  });
+
+  it('stands no post nor foot in the water, on a road or track or in the bridge', () => {
+    const W = LANE_BRIDGE_WALL;
+    const z0 = brook.zAt(lane.x);
+    for (const [x, z] of [...posts.map((p) => [p.x, p.z]), ...struts.map((s) => [s.b[0], s.b[2]])]) {
+      expect(brook.waterAt(x, z), `${x}, ${z}`).toBe(0);
+      expect(roads.surfaceAt(x, z), `${x}, ${z}`).toBeNull();
+      expect(x + 0.09 > lane.x - lane.halfWidth - 0.55 - W.splay - 0.42 && Math.abs(z - z0) < W.reach + 0.54).toBe(false);
+    }
+  });
+
+  it('has no two faces fighting over one plane', () => {
+    expect(coplanarOverlaps(group, { textured: true })).toEqual([]);
+  });
+});

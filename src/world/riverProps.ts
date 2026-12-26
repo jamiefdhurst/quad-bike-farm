@@ -15,7 +15,7 @@ import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, CRACK_WILLOW_SCALE, WILLOW_TRUNK } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
-import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
@@ -24,6 +24,9 @@ import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { RiversidePlaces, RiversidePlant } from './riverPlaces.ts';
+
+/** Where the brook's stock fence is cut into stretches culled on their own, as the x each runs up to. */
+const BROOK_FENCE_CUTS = [200, 300, Infinity];
 
 /** A clump of reeds as the reed's geometry takes it. */
 interface ReedShape { height: number; blades: number; seeds: number; dead: number }
@@ -219,11 +222,14 @@ function buildRiversideCover(
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
   const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
   scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
-  // The brook's stock fence, post and wire to the pier of the lane's bridge.
+  // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {
-    const parts = new Parts();
-    const count = wireFenceRun({ parts, mats: wireFenceMaterials(random), points: places.fence.points, gaps: places.fence.gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random, fitted: true });
-    const fence = parts.build({ castShadow: false });
+    const { points, gaps } = places.fence;
+    const stretches = BROOK_FENCE_CUTS.map(() => new Parts());
+    const parts = (x: number): Parts => stretches[BROOK_FENCE_CUTS.findIndex((to) => x < to)] ?? stretches[0] ?? new Parts();
+    const count = wireFenceRun({ kind: 'stock', parts, mats: stockFenceMaterials(), points, gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random: streamFor('brookFence') });
+    const fence = new THREE.Group();
+    for (const s of stretches) for (const mesh of [...s.build({ castShadow: false }).children]) fence.add(mesh);
     fence.name = 'brookFence';
     fence.userData.count = count;
     scene.add(fence);

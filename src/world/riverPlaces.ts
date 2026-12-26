@@ -21,6 +21,8 @@ export interface RiversideLayout {
     riverside?: { maxX: number; gates?: number[] | null; points: Pt[]; willows?: number[][] | null; crackWillow?: Pt | null } | null;
   } | null;
   publicLane?: { x: number; halfWidth: number } | null;
+  boundaries?: ReadonlyArray<{ points: ReadonlyArray<readonly number[]> }>;
+  gateways?: ReadonlyArray<{ boundary: number; at: number; half?: number }>;
   reserved: { crossings: Array<{ at: number[] }> };
   roads?: RoadDef[] | null;
 }
@@ -42,7 +44,7 @@ export interface FoamSection { x: number; z: number; hn: number; hs: number; y: 
 
 /** How many of each the meadow has (Brook Meadow is about 7 ha), and the stock fence's sizes. */
 export const RIVERSIDE_COUNTS: Record<'tussocks' | 'thistles' | 'docks' | 'dung', number> = { tussocks: 700, thistles: 230, docks: 160, dung: 170 };
-export const BROOK_FENCE = { off: 1.5, wander: 2.2, gap: 5, gapAt: 0.45, post: 0.1 }; // m off the water's edge, how far a straight stretch may stray from that, the gap's width and where along it is, half its last post's thickness
+export const BROOK_FENCE = { off: 1.5, wander: 2.2, gap: 5, gapAt: 0.45, post: 0.1 }; // m off the water's edge, how far a straight stretch may stray from that, the gap's width and where along it is, from its end posts' middles to their faces, with a centimetre over
 
 /** Metres from the line to the water's edge at x on `side` (-1 north, 1 south): where the bank comes out of the water, a bar's shelf or a wall. */
 export function waterEdge(brook: Pick<Brook, 'zAt' | 'halfAt' | 'waterAt'>, x: number, side: number): number {
@@ -78,10 +80,27 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
   });
 }
 
+/** m: half the square section of a river gate's post (riverProps.ts builds them 26 cm). */
+export const RIVER_GATE_POST = 0.13;
+
+/**
+ * Where a post of the fence stands against the north post of the river gate at `x`, on its `side` (-1 west, 1 east): the gate fills its boundary's own gap there
+ * (`hurdles`, river.ts), or spans the river where the plan has none.
+ */
+function byGatePost(layout: RiversideLayout, brook: Brook, x: number, side: number): Pt {
+  let z = brook.zAt(x) - brook.halfAt(x) - 1.6;
+  for (const g of layout.gateways ?? []) {
+    const [a, b] = layout.boundaries?.[g.boundary]?.points ?? [];
+    if (!a || !b || a[0] !== x || b[0] !== x || !g.half) continue;
+    const mid = (a[1] ?? NaN) + Math.sign((b[1] ?? NaN) - (a[1] ?? NaN)) * g.at;
+    if (Math.abs(mid - brook.zAt(x)) < 4) z = mid - g.half;
+  }
+  return [x + side * (RIVER_GATE_POST + BROOK_FENCE.post + 0.01), z];
+}
+
 /**
  * The stock fence along the brook's north bank (#999): from Brook Meadow's river gate to the end of the lane's bridge's wall, `BROOK_FENCE.off` m back from the water, as a
- * few straight stretches (a strainer at each corner, the fencing kit's wire run, kits/fencing.ts), open where the boundary track crosses the brook, where the farm's east hedge
- * stands and at one gap half-way, so the strip of Low Ley south of the brook can still be reached. `points` [[x, z]], `gaps` [from, to] m along them.
+ * few straight stretches (a strainer at each corner, the fencing kit's stock fence, kits/fencing.ts), open where the boundary track crosses the brook and at one gap half-way, so the strip of Low Ley south of the brook can still be reached. `points` [[x, z]], `gaps` [from, to] m along them.
  */
 export function brookFence(layout: RiversideLayout, brook: Brook | null | undefined, roads: Pick<RoadNetwork, 'surfaceAt'> = roadNetwork(layout)): BrookFence | null {
   const meadow = layout.hill?.riverside;
@@ -111,6 +130,13 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
     points.push(samples[j]);
     i = j;
   }
+  // Its first post stands against the first river gate's post, not out in front of its droppers, and it comes up to the post of the one in the farm's east hedge on both sides (#1535).
+  points[0] = byGatePost(layout, brook, meadow.gates[1] ?? meadow.maxX, 1);
+  const east = meadow.gates[2];
+  if (east > x0 && east < x1) {
+    const [west, on] = [byGatePost(layout, brook, east, -1), byGatePost(layout, brook, east, 1)];
+    points.splice(0, points.length, ...points.filter(([x]) => x < west[0] - 2), west, on, ...points.filter(([x]) => x > on[0] + 2));
+  }
   // Its last post stands against the end of the lane's bridge's wall, a finger off the pier's plinth, or stock would walk round it (#1534).
   if (brook.bridge) {
     const pier = bridgePier(lane, brook.zAt(lane.x), -1, -1);
@@ -139,9 +165,8 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
     if (!road && on !== null) { openAt(on - 1, x + 1); on = null; }
   }
   if (on !== null) openAt(on - 1, x1);
-  // The farm's own east hedge (the boundary the river gate shuts at `meadow.gates[2]`): the hedge stands there, so no fence.
-  const east = meadow.gates[2];
-  if (east > x0 && east < x1) openAt(east - 1.6, east + 1.6);
+  // The river gate in the farm's own east hedge, between the two posts against its own.
+  if (east > x0 && east < x1) openAt(byGatePost(layout, brook, east, -1)[0], byGatePost(layout, brook, east, 1)[0]);
   const mid = x0 + (x1 - x0) * BROOK_FENCE.gapAt;
   openAt(mid - BROOK_FENCE.gap / 2, mid + BROOK_FENCE.gap / 2);
   return { points, gaps: gaps.sort((a, b) => a[0] - b[0]), lengthAt };

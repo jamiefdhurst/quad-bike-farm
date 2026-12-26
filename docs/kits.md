@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 302 pieces.
+59 kit modules, 305 pieces.
 
 ## Kits by thing
 
@@ -99,9 +99,12 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `addSpan` | The three strands of barbed wire from one post to the next, put into a `Parts` | parts, mats, a, b, random, slack |  |  | 1 | 12 | 1 | 1 |
 | `fencePostPieces` | A fence post as pieces for `addPieces`, standing at its origin | kind, { lean, slant, ... } (FencePostOpts) | line, capped, rail, short |  | 1 | 12 | 1 | 4 |
 | `fenceRailGeometry` | One rail of a post-and-rail fence, `span` m long | span, kind | sawn, board, heavy, stout |  | 1 | 12 | 1 | 3 |
-| `wireFenceRun` | A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three strands of barbed wire | { parts, mats, points, gaps, groundY, fixedBox, random } |  |  | 3 | 108 | 3 | 2 |
+| `wireFenceRun` | A line of post-and-wire fence: strainers and struts at the ends and corners, line posts every 3 m, three slack strands of barbed wire, or a stock fence's round posts with four taut plain strands under a barbed one | { parts, mats, points, gaps, groundY, fixedBox, random, kind } | barbed, stock |  | 3 | 108 | 3 | 2 |
 | `addStrainer` | A strainer post with its strut, put into a `Parts` | parts, mats, x, y, z, the way the wire pulls |  |  | 1 | 36 | 1 | 0 |
 | `barbedStrand` | One strand of barbed wire between two points, sagging | a, b, sag |  |  | 1 | 4 | 1 | 0 |
+| `roundPostGeometry` | A round treated post with its sawn end, for the stock fence's timber, its foot in the ground | radius, height, sides, which sawn end |  |  | 1 | 30 | 1 | 0 |
+| `plainStrand` | One strand of plain wire pulled straight between two points | a, b, radius |  |  | 1 | 6 | 1 | 0 |
+| `stockFenceMaterials` | The stock fence's materials: weathered treated timber, galvanised plain wire and its bright barbed strand | nothing |  |  | 3 | 864 | 3 | 1 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
 | `hexNettingTexture` | Galvanised hexagonal netting (chicken wire, about 38 mm mesh) on a clear ground, a tile 15 cm each way | nothing |  |  | 1 | 2 | 1 | 0 |
 | `hexNettingMaterial` | The hexagonal netting as a cut-out, both sides, its mesh kept in the small mipmaps; one shared, uvs in tiles of HEX_NETTING | nothing |  |  | 1 | 2 | 1 | 2 |
@@ -109,7 +112,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `treadInSpikeGeometry` | A tread-in post's steel spike, the few centimetres of it showing between the plastic and the grass | nothing |  |  | 1 | 12 | 1 | 1 |
 | `polytapeTexture` | White electric fence tape, woven, its conductors as dark flecks | nothing |  |  | 1 | 2 | 1 | 0 |
 | `electricFenceMaterials` | An electric fence's materials: faded plastic posts, the tape, black insulators, stout timber posts and steel | nothing |  |  | 5 | 1,440 | 5 | 1 |
-| `wireFenceMaterials` | The wire fence's materials: weathered line posts, the strainers and the wire | random |  |  | 3 | 864 | 3 | 2 |
+| `wireFenceMaterials` | The wire fence's materials: weathered line posts, the strainers and the wire | random |  |  | 3 | 864 | 3 | 1 |
 
 ### Gates
 
@@ -245,7 +248,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
-| `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 31 |
+| `timberTexture` | Bare, painted, boarded or round treated timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark, treated |  | 1 | 2 | 1 | 31 |
 | `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 1 |
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
 | `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
