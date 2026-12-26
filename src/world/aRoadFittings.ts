@@ -8,7 +8,7 @@ import { advanceFace, flagFace, type Side, type SignFace } from './directionFace
 import type { RoadMouth } from './roadMouth.ts';
 
 /** How far the A-road's edge patch reaches in over its edge and out past it (m): under the 0.1 m that the side road's give-way line keeps off it. */
-export const A_ROAD_PATCH: readonly [number, number] = [0.3, 0.05];
+export const A_ROAD_PATCH: readonly [number, number] = [0.16, 0.05];
 
 /** The way (dx, dz) is facing, as the yaw a sign built to face +z is turned by. */
 export const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
@@ -178,14 +178,14 @@ export function directionSignsOf(net: FittingNet, layout: Parameters<typeof aRoa
   return directionSigns(junctionSites(net, layout.junctions), a, a.number, (s, side) => runs.some((r) => r.side === side && s > r.from - 1 && s < r.to + 1));
 }
 
-/** Where the A-road's edge is patched across each side road's mouth (`buildRoadMesh`'s `mouths`): metres along it, to where the corners' kerbs come down to it, and the side it is on (1 for roadStrip's positive offsets). */
+/** Where the A-road's edge is patched across each side road's mouth (`buildRoadMesh`'s `mouths`): metres along it, to just past where the corners' kerbs come down to it, and the side it is on (1 for roadStrip's positive offsets). */
 export function junctionMouths(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'length'>): Array<{ from: number, to: number, side: number }> {
   return net.roads.flatMap((r) => {
     const m = r.mouth;
     if (!m || !r.junctions?.some((j) => j.onto === a.id)) return [];
     const s = sAlong(a, m.x, m.z);
     const p = pointAt(a, s);
-    const half = m.halfWidth + m.radius - Math.sqrt(m.radius ** 2 - (m.radius - A_ROAD_PATCH[1]) ** 2); // where each corner is as far out as the patch reaches
+    const half = m.halfWidth + m.radius + 0.8; // past where each corner's kerb comes down to it, and the sliver of verge there
     return [{ from: s - half, to: s + half, side: Math.sign(m.nx * -p.tz + m.nz * p.tx) }];
   });
 }

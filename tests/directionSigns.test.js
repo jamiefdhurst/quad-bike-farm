@@ -89,7 +89,8 @@ describe('what the signs say', () => {
     for (const face of [...signs.flatMap((s) => s.faces), ...placeFlagFaces('village', 'Nether Thornby')]) {
       const edge = plateOutline(face, face.line);
       const inside = (x, y) => edge.every(([x0, y0], i) => { const [x1, y1] = edge[(i + 1) % edge.length]; return (x1 - x0) * (y - y0) - (y1 - y0) * (x - x0) > -1e-9; });
-      const boxes = face.texts.map((t) => [t.x, t.y, t.x + wordsWide(t.text) * t.sw, t.y + 5.6 * t.sw]);
+      // (a y's tail and a clear stroke's width under it)
+      const boxes = face.texts.map((t) => [t.x, t.y - (t.text.includes('y') ? 2.4 : 0) * t.sw, t.x + wordsWide(t.text) * t.sw, t.y + 5.6 * t.sw]);
       for (const [x0, y0, x1, y1] of boxes) for (const [x, y] of [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]) expect(inside(x, y), face.id).toBe(true);
       boxes.forEach((p, i) => boxes.slice(i + 1).forEach((q) => expect(p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3], face.id).toBe(false)));
     }

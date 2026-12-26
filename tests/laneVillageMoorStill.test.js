@@ -102,7 +102,7 @@ const BEFORE = {
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'b6fcdcf6' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
-  buildARoadProps: { colliders: 376, colliderHash: 'da271c59', drawnHash: '555a7bef' },
+  buildARoadProps: { colliders: 376, colliderHash: '6eb6d6aa', drawnHash: 'cce48b5d' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).

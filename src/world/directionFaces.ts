@@ -40,12 +40,12 @@ const LETTERS: Record<string, Letter> = {
   K: capital(4.7, stem(0.5, CAPITAL), [[4.6, 6.4], [0.9, 2.2]], [[1.95, 3.3], [4.75, -PAST]]),
   N: capital(4.7, stem(0.5, CAPITAL), stem(4.2, CAPITAL), [[0.2, 6.2], [4.5, -0.6]]),
   T: capital(4.2, [[0, 5.1], [4.2, 5.1]], [[2.1, -PAST], [2.1, 5.1]]),
-  b: small(4.1, CAPITAL, stem(0.5, CAPITAL), arc(2.05, 2, 1.55, 1.5, 0, 360, 32)),
+  b: small(4.1, CAPITAL, stem(0.5, CAPITAL), arc(2.05, 2, 1.55, 1.5, 0, 372, 33)),
   e: small(4, SMALL, [[0.6, 2], [3.5, 2], ...arc(2, 2, 1.5, 1.5, 0, 318, 30)]),
   h: small(3.8, CAPITAL, stem(0.5, CAPITAL), [...arc(1.9, 2.3, 1.4, 1.2, 180, 0), [3.3, -PAST]]),
   l: small(1.8, CAPITAL, [[0.5, 6.4], ...curve([0.5, 1.6], [0.5, 0.8], [0.8, 0.5], [1.8, 0.5])]),
   n: small(3.8, SMALL, stem(0.5, SMALL), [...arc(1.9, 2.3, 1.4, 1.2, 180, 0), [3.3, -PAST]]),
-  o: small(4, SMALL, arc(2, 2, 1.5, 1.5, 0, 360, 32)),
+  o: small(4, SMALL, arc(2, 2, 1.5, 1.5, 0, 372, 33)),
   r: small(2.5, SMALL, stem(0.5, SMALL), curve([0.5, 2], [0.6, 3], [1.3, 3.5], [2.5, 3.45])),
   s: small(3.3, SMALL, [...arc(1.65, 2.75, 1.1, 0.75, 25, 270), ...arc(1.65, 1.25, 1.15, 0.75, 90, -155)]),
   t: small(2.5, 5.2, [[1, 6], ...curve([1, 1.6], [1, 0.8], [1.3, 0.5], [2.5, 0.5])], [[0, 3.5], [2.4, 3.5]]),
@@ -53,9 +53,9 @@ const LETTERS: Record<string, Letter> = {
   y: { wide: 4, low: -1.7, high: SMALL, strokes: [[[0.25, 4.8], [2.1, 0.1]], [[3.8, 4.8], ...curve([1.85, -0.45], [1.6, -1.05], [1.2, -1.2], [0.4, -1.2])]] },
   3: capital(3.9, [...arc(1.85, 4.05, 1.3, 1.05, 155, -90), ...arc(1.85, 1.75, 1.5, 1.25, 90, -150)]),
   4: capital(4.2, [[2.95, -PAST], [2.95, 5.1], [0.7, 1.7], [4.2, 1.7]]),
-  6: capital(4, [...curve([3.3, 5.05], [1.6, 5.25], [0.5, 3.9], [0.5, 1.9]), ...arc(2, 1.9, 1.5, 1.4, 180, 540, 32)]),
+  6: capital(4, [...curve([3.3, 5.05], [1.6, 5.25], [0.5, 3.9], [0.5, 1.9]), ...arc(2, 1.9, 1.5, 1.4, 180, 552, 33)]),
   7: capital(3.9, [[0, 5.1], [3.45, 5.1], [1.1, -PAST]]),
-  8: capital(4, arc(2, 4.1, 1.25, 1, 0, 360, 32), arc(2, 1.75, 1.5, 1.25, 0, 360, 32)),
+  8: capital(4, arc(2, 4.1, 1.25, 1, 0, 372, 33), arc(2, 1.75, 1.5, 1.25, 0, 372, 33)),
 };
 const HEAVY = 1.28; // the stroke of black letters on white, to light ones on green
 const NOSE = 0.42; // how far a flag's point stands out, of its height
@@ -106,7 +106,7 @@ export function advanceFace(id: string, { number, town, place, side, sw = 0.03 }
   const pad = 2.5;
   const panelW = Math.max(...words.map(wordsWide)) + 2 * pad;
   const panelH = words.length * 7.6 + 2 * pad;
-  const aheadW = Math.max(wordsWide(town), wordsWide(number) + 4);
+  const aheadW = Math.max(wordsWide(town), wordsWide(number) + 5);
   const margin = 4.5;
   const w = margin + aheadW / 2 + 3 + 3 + panelW + margin;
   const ahead = margin + aheadW / 2; // the arrow ahead's middle, from the side away from the turning
@@ -125,7 +125,7 @@ export function advanceFace(id: string, { number, town, place, side, sw = 0.03 }
   face.panels.push({ x: Math.min(px0, px1), y: panelFoot * sw, w: panelW * sw, h: panelH * sw, fill: WHITE, border: WHITE, line: 0, round: 1.5 * sw });
   words.forEach((text, i) => face.texts.push({ text, x: Math.min(px0, px1) + pad * sw, y: (panelFoot + pad + 1 + (words.length - 1 - i) * 7.6) * sw, sw, colour: BLACK }));
   // The number in its box and the town over it, both in the middle over the arrow.
-  const boxW = wordsWide(number) + 4;
+  const boxW = wordsWide(number) + 5;
   const boxFoot = point + 2.5;
   face.panels.push({ x: X(ahead) - (boxW / 2) * sw, y: boxFoot * sw, w: boxW * sw, h: 8.6 * sw, fill: GREEN, border: WHITE, line: 0.6 * sw, round: 1.5 * sw });
   face.texts.push({ text: number, x: X(ahead) - (wordsWide(number) / 2) * sw, y: (boxFoot + 1.5) * sw, sw, colour: YELLOW });
@@ -140,7 +140,7 @@ export function flagFace(id: string, { end, place, number = null, sw }: { end: S
   if (miles) parts.push({ text: miles, colour: WHITE });
   if (number) parts.unshift({ text: number, colour: YELLOW });
   const between = 4;
-  const h = 11.6;
+  const h = 12.6;
   const nose = h * NOSE;
   const margin = 4;
   const long = parts.reduce((sum, p) => sum + wordsWide(p.text) + between, -between);
@@ -150,7 +150,7 @@ export function flagFace(id: string, { end, place, number = null, sw }: { end: S
   };
   let x = end === 'right' ? margin : nose + 2;
   for (const p of parts) {
-    face.texts.push({ text: p.text, x: x * sw, y: ((h - CAPITAL) / 2) * sw, sw, colour: p.colour });
+    face.texts.push({ text: p.text, x: x * sw, y: ((h - CAPITAL) / 2 + 0.45) * sw, sw, colour: p.colour });
     x += wordsWide(p.text) + between;
   }
   return face;

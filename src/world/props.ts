@@ -595,7 +595,10 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
     const texture = tarmacTexture(null, 'lane', { seed: 421, ...a.texture });
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture, mouths: junctionMouths(net, a).map((m) => ({ ...m, reach: A_ROAD_PATCH })) });
+    const mouths = junctionMouths(net, a).map((m) => ({ ...m, reach: A_ROAD_PATCH }));
+    // Only the side a road opens on breaks its edge line there: the far one runs on past, as on a real road (#1532).
+    const edgeBreaks = junctionBreaks(net, a).map((b) => ({ ...b, across: mouths.find((m) => m.from < b.s && m.to > b.s)?.side }));
+    buildRoadMesh({ scene, road: { ...a, edgeBreaks, layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture, mouths });
   }
   const stub = net.road('streetEnd');
   if (stub) {

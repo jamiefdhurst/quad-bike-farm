@@ -12,11 +12,13 @@ describe("the A-road's edges at the junctions (#1532)", () => {
   const net = roadNetwork(LAYOUT);
   const aRoad = net.road('aRoad');
   const mouths = junctionMouths(net, aRoad).map((m) => ({ ...m, reach: A_ROAD_PATCH }));
-  const lay = (extra) => buildRoadMesh({ scene: new THREE.Scene(), road: { ...aRoad, edgeBreaks: junctionBreaks(net, aRoad) }, points: net.pointsAlong('aRoad', { step: 1 }), heights: { heightAt: () => 0 }, texture: new THREE.Texture(), ...extra });
+  const edgeBreaks = junctionBreaks(net, aRoad).map((b) => ({ ...b, across: mouths.find((m) => m.from < b.s && m.to > b.s)?.side }));
+  const lay = (extra) => buildRoadMesh({ scene: new THREE.Scene(), road: { ...aRoad, edgeBreaks }, points: net.pointsAlong('aRoad', { step: 1 }), heights: { heightAt: () => 0 }, texture: new THREE.Texture(), ...extra });
   const meshes = lay({ mouths });
 
-  it('draws the edge line down both sides facing up: the east one faced the ground and was never seen', () => {
+  it('draws the edge line down both sides facing up: the east one faced the ground and was never seen, and only a side road\'s own side breaks', () => {
     const sides = { east: 0, west: 0 };
+    const opposite = { east: 0, west: 0 }; // at the two mouths, where only the side they open on stops
     for (const m of meshes.filter((q) => !q.material.map)) {
       const [pos, normal] = [m.geometry.getAttribute('position'), m.geometry.getAttribute('normal')];
       for (let i = 0; i < pos.count; i += 1) {
@@ -24,11 +26,15 @@ describe("the A-road's edges at the junctions (#1532)", () => {
         const at = net.placeOn('aRoad', pos.getX(i), pos.getZ(i));
         if (Math.abs(at.d - (aRoad.halfWidth - 0.25)) > 0.1) continue;
         const p = net.pointAt('aRoad', at.s);
-        sides[(pos.getX(i) - p.x) * p.tz - (pos.getZ(i) - p.z) * p.tx > 0 ? 'east' : 'west']++;
+        const side = (pos.getX(i) - p.x) * p.tz - (pos.getZ(i) - p.z) * p.tx > 0 ? 'east' : 'west';
+        sides[side]++;
+        if (edgeBreaks.some((b) => Math.abs(at.s - b.s) < 4)) opposite[side]++;
       }
     }
     expect(sides.east).toBeGreaterThan(1000);
     expect(sides.west).toBeGreaterThan(1000);
+    expect(opposite.west).toBe(0);
+    expect(opposite.east).toBeGreaterThan(20);
   });
 
   it('covers its crumbled edge right across both side roads\' mouths with its own plain tarmac, short of their give-way paint, in the carriageway\'s own mesh', () => {
@@ -43,12 +49,12 @@ describe("the A-road's edges at the junctions (#1532)", () => {
       for (let i = 0; i < pos.count; i++) {
         const at = net.placeOn('aRoad', pos.getX(i), pos.getZ(i));
         const out = at.d - aRoad.halfWidth;
-        if (Math.abs(pos.getY(i) - ((aRoad.lift ?? 0.07) + 0.004)) < 0.012 && uv.getX(i) >= 0.4 && uv.getX(i) <= 0.6 && out > -0.31 && Math.abs(at.s - middle) < 12) patch.push({ s: at.s, out });
+        if (Math.abs(pos.getY(i) - ((aRoad.lift ?? 0.07) + 0.004)) < 0.012 && uv.getX(i) > 0.02 && uv.getX(i) < 0.98 && out > -0.17 && Math.abs(at.s - middle) < 12) patch.push({ s: at.s, out });
       }
       const outer = patch.filter((p) => p.out > 0);
       expect(Math.max(...patch.map((p) => p.out)), id).toBeLessThan(GIVE_WAY_CLEAR);
-      expect(Math.max(...outer.map((p) => p.s)) - middle, id).toBeGreaterThan(mouth.halfWidth + 2); // the whole side road and most of its corners
-      expect(middle - Math.min(...outer.map((p) => p.s)), id).toBeGreaterThan(mouth.halfWidth + 2);
+      expect(Math.max(...outer.map((p) => p.s)) - middle, id).toBeGreaterThan(mouth.halfWidth + mouth.radius - 0.3); // the whole side road and its corners
+      expect(middle - Math.min(...outer.map((p) => p.s)), id).toBeGreaterThan(mouth.halfWidth + mouth.radius - 0.3);
     }
   });
 });
