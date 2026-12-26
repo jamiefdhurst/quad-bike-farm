@@ -125,8 +125,8 @@ describe('the village on the new farm (#688)', () => {
     expect(shop.z).toBeGreaterThan(shape.roadAt(shop.x, shop.z).at.z);
     expect(Math.abs(shop.x - shape.shop.x)).toBeLessThan(shape.shop.halfX);
     host.debugGoTo('garage');
-    const pumps = two.village.garage.pumps;
-    expect(put.at(-1).z).toBeGreaterThan(pumps.z);
+    const pump = two.village.garage.pumps.spots[1];
+    expect(put.at(-1).x).toBeGreaterThan(pump.x + 0.55); // beside the island, not on it (#1520)
     expect(inside(shape.forecourt, put.at(-1))).toBe(true);
   });
 

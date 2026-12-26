@@ -81,8 +81,8 @@ describe('Nether Thornby\'s sound (#1027)', () => {
     expect(spots.street).toContainEqual(h.streetAt);
     expect(Math.abs(h.streetAt.x - places.pubdoor.x)).toBeLessThan(3);
     expect(at(places.pubdoor, { darkness: 1 }).carsEvery).toBeGreaterThan(h.carsEvery);
-    // From the street, so faint or gone at the garage up the lane and at the bridge.
-    expect(at(places.pumps).cars).toBeLessThan(h.cars * 0.5);
+    // From the street, so fainter at the garage on its corner (#1520) and faint or gone at the bridge.
+    expect(at(places.pumps).cars).toBeLessThan(h.cars * 0.75);
     expect(at(places.villagebridge).cars).toBeLessThan(h.cars * 0.5);
   });
 

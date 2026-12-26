@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, edgeChips } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
+import { buildGarageCorner } from './garageCornerProps.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
@@ -580,7 +581,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   const curb = S.curb;
   // The street's two sides are the sign of an offset across it: positive is the right of the way it is drawn, the north heading west and the south
   // heading east. The pavement and the road's edge line stop where the car park opens onto the road (a dropped kerb), and for the garage's forecourt
-  // where it opens onto the street (the south side) rather than the lane (village.ts `pavementSkip`).
+  // has its way out onto the street, up to which the footway round the garage's corner comes (village.ts `pavementSkip`).
   const skipFor = (side: number): ((p: { x: number }, i?: number) => boolean) => pavementSkip(S, side);
   // The road ends at the lane's west edge, not its middle: the lane's tarmac is under the rest, so no texture is drawn over another. It is built
   // from its first sample (on the lane's middle) so the cross-sections the clamp squashes onto the edge cover the whole bellmouth: starting at the
@@ -640,6 +641,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   const cars = buildCarPark(ctx);
   buildShop(ctx, S.shop);
   buildGarage(ctx, S.garage);
+  buildGarageCorner(ctx, road);
 
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).

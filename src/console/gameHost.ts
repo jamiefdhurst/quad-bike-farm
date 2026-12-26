@@ -782,7 +782,7 @@ export function villageSoundPlaces(spots: VillageSpots | null | undefined): Part
     villagebridge: off(spots.bridge, 1.5, 0), // on the bridge, on the lane's east half: either side of it is the brook's channel
     pubdoor: off(spots.pub, 0, 4), // in front of the pub's door
     shopdoor: off(spots.shop, 0, -3), // in front of the shop's door
-    pumps: off(spots.pumps, 0, 3), // on the forecourt by the garage's middle pump
+    pumps: off(spots.pumps, 3, 0), // on the forecourt by the garage's middle pump, in its east bay
     streetend: off(spots.street[spots.street.length - 1], 0, 4), // at the street's east end, by the A-road
   };
 }

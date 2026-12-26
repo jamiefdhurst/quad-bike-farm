@@ -94,7 +94,7 @@ describe('the signs met on each way through Nether Thornby', () => {
   it('starts the 20 just inside the street at the lane, and at the village boundary by the A-road', () => {
     const [atLane] = met(WAYS['along the street from the lane to the A-road and over it']);
     expect(atLane.d).toBeGreaterThan(8);
-    expect(atLane.d).toBeLessThan(20);
+    expect(atLane.d).toBeLessThan(24); // just past the garage's way out, at x 928 (#1520)
     const [atARoad] = met(WAYS['along the street from the A-road to the lane']);
     expect(atARoad.sign.x).toBeCloseTo(1262, 0);
   });

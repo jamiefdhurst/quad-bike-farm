@@ -1738,7 +1738,7 @@ function laneGate(z: number, way: 1 | -1): Array<{ kind: 'limit' | 'village'; at
  * Nether Thornby (#688), plan metres: across the lane, its street leaving the lane's east edge at a junction (the brook passes under the lane's bridge 60 m
  * north of it) and running east, past the pub, the green, the shop and the cottages, to the stub of it at the A-road (`STREET_STUB_PLAN`). Every building
  * is centred on its footprint on the plan's map (docs/farm-plan.svg) at the size it was built at, and faces the street: yaw 0 on the north side (its front
- * to the south), Math.PI on the south. The garage is on the lane itself, its forecourt south of it with a mouth onto the lane. The church's plot, the hall
+ * to the south), Math.PI on the south. The garage is on the corner of the lane and the street, its forecourt south of it with a way in off the lane and out onto the street (#1520). The church's plot, the hall
  * and the playing field are left clear (`clear`, #715, #716). Everything is an offset from `anchor`, so the village moves as one (layoutAnchors.js).
  */
 export const VILLAGE_PLAN = {
@@ -1746,15 +1746,19 @@ export const VILLAGE_PLAN = {
   limit: 20,
   pavement: 1.7,
   street: [[907, 720], [930.5, 720.8], [955, 720.9], [982.6, 720.2], [1013, 719.3], [1047.5, 718.2], [1086, 717.3], [1129, 716.5], [1177.6, 716.3], [1232, 717]],
-  area: [906, 586, 1234, 812], // [minX, minZ, maxX, maxZ]: the street, the garage and its forecourt, the church's plot's front and the playing field
+  area: [906, 666, 1234, 812], // [minX, minZ, maxX, maxZ]: the street, the garage and its forecourt, the church's plot's front and the playing field
   pub: {
     name: 'The Plough & Harrow', at: [981, 698], halfX: 8.5, halfZ: 5.5, wallHeight: 5.6, ridge: 8.8, door: [981, 704.2],
     carPark: { rect: [932, 690, 964, 712], entry: [942, 951] }, stop: [948, 701], benches: [[974, 710], [988, 709.2]],
   },
   shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 732], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 727.2] },
   garage: {
-    name: 'Hollis Motors', at: [943, 592.5], halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
-    pumps: [[922, 606], [930, 606], [938, 606]], forecourt: [907.4, 596.7, 953, 612], board: [910.6, 610.6],
+    name: 'Hollis Motors', at: [920, 672.2], halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
+    // On the corner of the lane and the street (#1520): the row of pumps runs down the forecourt, which with the garage's floor is one flat level, the land's at `level`.
+    pumps: [[918, 688], [918, 696], [918, 704]], forecourt: [910.4, 676.4, 926, 711.4], board: { at: [911, 710.8], yaw: (3 * Math.PI) / 4 }, level: [919.25, 696],
+    // The ramps in off the lane's edge and out to the street's, each with its dropped kerb a little longer (z along the lane, x along the street).
+    wayIn: { rect: [907.6, 680, 912.6, 690], kerb: [678.5, 691.5] }, wayOut: { rect: [919, 711.4, 925, 718.3], kerb: [917.5, 926.5] },
+    footway: [907.6, 659, 909.3, 714.3], // against the lane's edge, from the bridge's parapet to the corner, where it turns along the street's mouth (garageCorner.ts)
   },
   // `design` is the house's shape (villageHouses.ts: 'cottage' the plain pair of storeys, 'thatched', 'gabled' a larger house with a cross-gable, 'bungalow', 'terrace' three
   // houses in a row); the others of the issue's "different designs" (#543) are on the lane's approach. n7 and the bench at the far end fill the bare end opposite the pub.
@@ -1831,7 +1835,12 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
       benches: P.pub.benches.map(pt),
     },
     shop: { ...building(P.shop), yaw: Math.PI },
-    garage: { ...building(G), yaw: 0, pumps: { spots: G.pumps.map((p) => [rel(p)[0], rel(p)[1]]) }, forecourt: rect(G.forecourt), board: pt(G.board) },
+    garage: {
+      ...building(G), yaw: 0, pumps: { spots: G.pumps.map((p) => pt(p)) }, forecourt: rect(G.forecourt), board: { ...pt(G.board.at), yaw: G.board.yaw }, level: pt(G.level),
+      wayIn: { ...rect(G.wayIn.rect), kerb: rect([G.wayIn.rect[0], G.wayIn.kerb[0], G.wayIn.rect[0], G.wayIn.kerb[1]]) },
+      wayOut: { ...rect(G.wayOut.rect), kerb: rect([G.wayOut.kerb[0], G.wayOut.rect[3], G.wayOut.kerb[1], G.wayOut.rect[3]]) },
+      footway: rect(G.footway),
+    },
     cottages: P.cottages.map(building),
     farBench: pt(P.farBench),
     approach: {
@@ -1854,8 +1863,6 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
     flat: false, // the ground is the land's own, not laid to a plane along the street (the street runs 325 m)
   };
   const { village } = resolveLayout({ anchors: { village: { x: ax, z: az, yaw: 0 } }, village: at('village', local) });
-  const { pumps } = village.garage;
-  const garage = { ...village.garage, pumps: { ...pumps, xs: pumps.spots.map(([x]) => x), z: pumps.spots[0][1] } }; // where the pumps are once placed
   const street = {
     id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: STREET_ROAD.halfWidth, pavement: P.pavement, junction: { end: 'start', onto: 'lane' },
     markings: { centre: 'dashed', edge: true, giveWay: true }, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: STREET_ROAD.lift,
@@ -1865,7 +1872,7 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
     id: 'farmTrack', name: 'the small farm\'s track', surface: 'tarmac', halfWidth: F.track.halfWidth, points: [fromPlan(F.track.from), fromPlan([F.yard[0] + 1.5, F.gateway.z])], // on through the gateway onto the yard's concrete, so they meet (found testing #1204)
     junction: { end: 'start', onto: 'lane' }, markings: { centre: 'none' }, verge: 1, hedged: false, draw: 'ground', edge: 'gravel', // painted into the ground, as the neighbour's is
   };
-  return { village: { ...village, garage }, anchor: { x: ax, z: az, yaw: 0 }, street, track };
+  return { village, anchor: { x: ax, z: az, yaw: 0 }, street, track };
 }
 
 /** The Moor's two budget spots in game metres (#821): beside the trig pillar on the ridge, looking out over the whole common, and in the middle of the common among its heather. */

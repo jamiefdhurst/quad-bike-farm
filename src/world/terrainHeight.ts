@@ -212,6 +212,7 @@ function buildTerrainHeight(layout: TerrainLayout, track: TerrainTrack, hillFade
     if (village) {
       const pad = village.floorAt(x, z, (fx: number, fz: number): number => village.planeAt(fx, natural, fz));
       if (pad) h += (pad.level - h) * pad.k;
+      if (village.corner) h = village.corner.laid(x, z, h, (fx: number, fz: number): number => village.planeAt(fx, natural, fz)); // the garage and its forecourt, on a level of their own (#1520)
     }
 
     // And under the shepherd's hut on the hill, a terrace cut into the bank at the lie of the land at its middle.

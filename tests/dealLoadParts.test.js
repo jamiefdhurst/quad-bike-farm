@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { LAYOUT, fromPlan } from '../src/world/layout.ts';
 import { VehicleDeal } from '../src/farm/vehicleDeal.ts';
 import { FarmKeeper } from '../src/farm/farmKeeper.ts';
 import { FarmMarket } from '../src/farm/farmMarket.ts';
@@ -66,6 +67,16 @@ function game(units, extra = {}) {
 }
 
 describe('the load\'s deal (#1890)', () => {
+  it('puts a bale left where the garage stands now beside it in the save, before the vehicles are kept off it (#1520)', () => {
+    const [x, z] = fromPlan([921, 672]);
+    const save = { bales: [['bale1', x, z, 0.4, -20]] };
+    const g = game([], { farm: { day: 2, save }, world: { layout: LAYOUT, heightAt: () => -20 } });
+    const [left] = new VehicleDeal(g).leftOut();
+    const [, bx, bz] = save.bales[0];
+    expect(Math.hypot(bx - x, bz - z)).toBeGreaterThan(4);
+    expect(left).toMatchObject({ x: bx, z: bz });
+  });
+
   it('fills the sumps and picks the burner from the farm seed, as the load did', () => {
     const units = [unit('a', { sump: true }), unit('b'), unit('c', { sump: true }), unit('d', { sump: true })];
     const g = game(units, { sumpParams: { ...DEFAULT_SUMP_PARAMS } });

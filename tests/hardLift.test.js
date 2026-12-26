@@ -173,9 +173,9 @@ describe('a parked car stands on the drawn tarmac', () => {
     const S = villageShape(c.layout);
     const bay = motBayRect(S.garage);
     expectOnTop('the MOT bay', tyres((bay.minX + bay.maxX) / 2, (bay.minZ + bay.maxZ) / 2, 1, 0));
-    const { xs, z } = S.v.garage.pumps;
+    const [first, second] = S.v.garage.pumps.spots; // the row runs down the forecourt (#1520)
     const t = Math.cos(S.garage.yaw) > 0 ? 1 : -1;
-    const at = { x: (xs[0] + xs[1]) / 2, z: z + t * 4.5 };
+    const at = { x: first.x + t * 1.9, z: (first.z + second.z) / 2 };
     const fc = S.forecourt;
     expect(at.x > fc.minX && at.x < fc.maxX && at.z > fc.minZ && at.z < fc.maxZ).toBe(true);
     expectOnTop('the pumps', tyres(at.x, at.z, 0, 1));

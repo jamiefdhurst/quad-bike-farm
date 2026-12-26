@@ -420,7 +420,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
     if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 36); // the street is 325 m long: the name is north of its green, above the pub's
     if (v.pub) place('Pub', v.pub.x, v.pub.z, -v.pub.halfZ - 3);
     if (v.shop) place('Shop', v.shop.x, v.shop.z, -v.shop.halfZ - 3);
-    if (v.garage) place('Garage', v.garage.x, v.garage.z, v.garage.halfZ + 3);
+    if (v.garage) place('Garage', v.garage.x - 40, v.garage.z); // beside it, over the lane: it is on the street's corner, among the names of the rest (#1520)
   }
   if (fh) place('Farmhouse', fh.x, fh.z, fh.halfZ + 3);
   if (woodpile && ly?.stack) labels.push({ text: 'Woodpile', reserve: WOODPILE_RESERVE, id: 'woodpile', dynamic: true, x: ly.stack.x, z: ly.stack.z - 5, kind: 'place' });

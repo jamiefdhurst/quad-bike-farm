@@ -13,6 +13,8 @@ import { pickLeak, pickThermostat, levelText } from '../engine/coolant.ts';
 import type { EngineParams } from '../engine/engineParams.ts';
 import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawnBlocked, type SpawnPlan, type SpawnLayout } from '../world/spawns.ts';
 import type { Track } from '../world/track.ts';
+import { villageShape, type VillageShapeLayout } from '../world/village.ts';
+import { clearGarage } from './garageMoved.ts';
 import { QuadUnit, type UnitOpts, type UnitLook } from '../vehicle/quadUnit.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.ts';
@@ -213,7 +215,7 @@ export interface DealGame {
   girlUnits?: DealUnit[];
   world: UnitOpts['world'] & {
     spawn: SpawnPlan;
-    layout: SpawnLayout & { trackHalfWidth: number, rusty: Spawn };
+    layout: SpawnLayout & VillageShapeLayout & { trackHalfWidth: number, rusty: Spawn };
     track: Pick<Track, 'distanceTo'>;
     covered?: (x: number, z: number) => boolean;
     wear: { fromJSON(saved: unknown, kept: number): void };
@@ -310,7 +312,7 @@ export class VehicleDeal {
     const { quads: fleet, bigs: bigSpecs, firsts, seconds }: { quads: Spec[], bigs: Spec[], firsts: Record<string, Spec>, seconds: Spec[] } = fleetShape(stocked);
     g.bigSpecs = firsts; // the first tractor, UTV, Tor and Crag as they are this game (some bought, in their own colour); `seconds` are built after the cars
     // Nothing starts on a trailer, the tank, the doorway, a bale, the track or a bale you left; one on a car's pad or the trailer's spot is moved (#1385).
-    const left = leftKeepOut(clearFixedPlaces(g.farm.save, g.world.layout), g.world.layout);
+    const left = this.leftOut();
     const keepOut = spawnKeepOut(g.world.layout, left);
     const { placed: spawns, home }: { placed: Spawn[], home: number } = randomiseQuadSpawns(g.world.spawn, stocked.length, random, {
       homeCount: fleet.length,
@@ -494,6 +496,13 @@ export class VehicleDeal {
     registerTuning(TUNE.engines, 'Engine oil', g.sumpParams, SUMP_PARAM_RANGES);
     g.dipParams = { ...DEFAULT_DIP_PARAMS };
     registerTuning(TUNE.engines, 'Tank dip', g.dipParams, DIP_PARAM_RANGES);
+  }
+
+  /** What you left yesterday that no vehicle may be dealt on, once a bale on your car's pad (#1385) and anything where the garage stands now (#1520) are put beside it, in the save itself. */
+  leftOut(): ReturnType<typeof leftKeepOut> {
+    const { farm, world } = this.game;
+    const save = clearGarage(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z));
+    return leftKeepOut(clearFixedPlaces(save, world.layout), world.layout);
   }
 
   /** Each four-stroke's sump level, and the one that burns oil this game. */

@@ -106,17 +106,16 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
  * barge boards, ridge tiles, a gutter under each eave (`eavesGutter`) and a downpipe near the corner each end (`downpipe`). Returns where the eaves and
  * ridge are. A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
  * `gap` is the stretch of the front, local x to x, that something standing out through its eave takes (a cross gable), where the gutter stops either side. `pipes` puts
- * the front's and the back's downpipes elsewhere than 20 cm in from the corners, and `ground` is the height at a local (x, z) of what they drain onto.
+ * the front's and the back's downpipes elsewhere than 20 cm in from the corners, `ground` is the height at a local (x, z) of what they drain onto, and `sink` is how far the walls go down below the floor.
  */
 export function shellAndRoof(
   f: Frame, b: KitBuilding, m: KitMaterials,
-  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true, gables = true, gap = null, pipes = {}, ground = () => 0 }: {
+  { eave = 0.4, verge = 0.28, plinth = 0.5, plinthMat = null, thick = 0.1, gutters = true, solidWalls = true, gables = true, gap = null, pipes = {}, ground = () => 0, sink = 0.4 }: {
     eave?: number, verge?: number, plinth?: number, plinthMat?: THREE.Material | null, thick?: number, gutters?: boolean, solidWalls?: boolean, gables?: boolean,
-    gap?: readonly [number, number] | null, pipes?: { front?: readonly number[], back?: readonly number[] }, ground?: (x: number, z: number) => number,
+    gap?: readonly [number, number] | null, pipes?: { front?: readonly number[], back?: readonly number[] }, ground?: (x: number, z: number) => number, sink?: number,
   } = {},
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
-  const sink = 0.4;
   if (solidWalls) f.box(halfX * 2, wH + sink, halfZ * 2, m.wall, 0, (wH - sink) / 2, 0, 1.2);
   if (solidWalls) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
   // The gables, set into the ends of the roof.

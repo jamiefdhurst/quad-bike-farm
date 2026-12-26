@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.ts';
-import { villageShape, roadMarks, OAK_CROWN } from '../src/world/village.ts';
+import { villageShape, pavementSkip, roadMarks, OAK_CROWN } from '../src/world/village.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -100,29 +100,31 @@ describe('the bridge and the brook', () => {
   });
 });
 
-describe('the garage is on the lane', () => {
+describe('the garage is on the corner of the lane and the street (#1520)', () => {
   const g = S.garage;
   const fc = S.forecourt;
 
-  it('stands on the lane\'s east side at plan (932 to 954, 588 to 597), facing south', () => {
-    expect(inPlanRect(g.outer, [932, 588, 954, 597.4])).toBe(true);
+  it('stands on the lane\'s east side at plan (912 to 928, 668 to 676.4), facing south', () => {
+    expect(inPlanRect(g.outer, [911.9, 667.9, 928.1, 676.5])).toBe(true);
     expect(g.yaw).toBe(0);
     expect(g.outer.minX).toBeGreaterThan(lane.x + lane.halfWidth);
   });
 
-  it('has its forecourt south of it along the lane, reaching the lane\'s edge for its own mouth, and the pumps in a row on it', () => {
+  it('has its forecourt south of it along the lane, with its way in reaching the lane\'s edge, and the pumps in a row down it', () => {
     expect(fc.minZ).toBeGreaterThanOrEqual(g.outer.maxZ - 1);
-    expect(fc.maxZ).toBeCloseTo(plan(0, 612)[1], 6);
-    expect(fc.minX).toBeLessThanOrEqual(lane.x + lane.halfWidth);
-    expect(fc.minX).toBeGreaterThan(lane.x);
-    expect(fc.maxX).toBeCloseTo(plan(953, 0)[0], 6);
-    expect(two.village.garage.pumps.xs).toEqual([922, 930, 938].map((x) => plan(x, 0)[0]));
-    expect(two.village.garage.pumps.z).toBeCloseTo(plan(0, 606)[1], 6);
-    for (const x of two.village.garage.pumps.xs) expect(x > fc.minX && x < fc.maxX).toBe(true);
+    expect(fc.maxZ).toBeCloseTo(plan(0, 711.4)[1], 6);
+    expect(S.v.garage.wayIn.minX).toBeCloseTo(lane.x + lane.halfWidth, 6);
+    expect(S.v.garage.wayIn.maxX).toBeGreaterThan(fc.minX);
+    expect(fc.maxX).toBeCloseTo(plan(926, 0)[0], 6);
+    const { spots } = two.village.garage.pumps;
+    expect(spots.map((p) => [p.x, p.z])).toEqual([688, 696, 704].map((z) => plan(918, z)));
+    for (const p of spots) expect(p.x > fc.minX && p.x < fc.maxX && p.z > fc.minZ && p.z < fc.maxZ).toBe(true);
   });
 
-  it('is nowhere near the street, so its pavement has no gap for it and the forecourt is hard standing of its own', () => {
-    expect(S.roadAt(g.x, g.z).d).toBeGreaterThan(100);
+  it('has a way out onto the street, a gap in its pavement for it, and hard standing of its own', () => {
+    const out = S.v.garage.wayOut;
+    expect(S.roadAt(out.minX, out.maxZ).d).toBeLessThan(S.roadHalfWidth + 0.1);
+    expect(pavementSkip(S, -1)({ x: (out.minX + out.maxX) / 2 })).toBe(true);
     expect(S.tarmacAt((fc.minX + fc.maxX) / 2, (fc.minZ + fc.maxZ) / 2)).toBe(1);
   });
 });
@@ -240,9 +242,8 @@ describe('the rest of the farm around it', () => {
     }
     const c = S.carPark;
     expect(Math.abs(heights.heightAt(c.minX + 1, c.minZ + 1) - heights.heightAt(c.maxX - 1, c.maxZ - 1))).toBeLessThan(0.01);
-    // The forecourt follows the land (it falls east 6% along 46 m): only the pumps' island is level, and the MOT bay level with the garage's floor.
-    const { xs, z } = two.village.garage.pumps;
-    const island = xs.map((x) => heights.heightAt(x, z));
+    // The pumps' island is level, and the MOT bay level with the garage's floor (the whole forecourt: garageCorner.test.js, #1520).
+    const island = two.village.garage.pumps.spots.map((p) => heights.heightAt(p.x, p.z));
     expect(Math.max(...island) - Math.min(...island)).toBeLessThan(0.01);
     const g = S.garage;
     const bay = { x: g.x - 4.4, z: g.z + g.halfZ + 2.4 };

@@ -23,7 +23,9 @@ describe('what is painted on the forecourt', () => {
       expect(marks.lines.length).toBeGreaterThan(0);
       for (const m of [...marks.lines, ...marks.drains]) expect(overlap(box(m), bay), `${m.x} ${m.z}`).toBe(false);
       const away = Math.cos(g.yaw) > 0 ? 1 : -1;
-      for (const d of marks.drains) expect((d.z - layout.village.garage.pumps.z) * away).toBeGreaterThan(3);
+      const { spots } = layout.village.garage.pumps;
+      expect(marks.drains).toHaveLength(spots.length * 2); // a bay each side of the island at each (#1520)
+      marks.drains.forEach((d, i) => expect((d.z - spots[Math.floor(i / 2)].z) * away).toBeGreaterThan(3));
     });
   }
 });
@@ -41,15 +43,15 @@ describe('the canopy\'s lit panels', () => {
     const root = await canopy();
     root.updateMatrixWorld(true);
     const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
-    const { xs, z } = LAYOUT.village.garage.pumps;
+    const { spots } = LAYOUT.village.garage.pumps;
     const meshes = [];
     root.traverse((o) => o.isMesh && meshes.push(o));
     const ray = new THREE.Raycaster();
-    for (const [x, dz] of xs.flatMap((px) => [[px, 1.6], [px, -1.6]])) { // beside each pump, under one of the long strips (up from a pump itself hits its own head)
-      ray.set(new THREE.Vector3(x, heights.heightAt(x, z + dz) + 1.5, z + dz), new THREE.Vector3(0, 1, 0));
+    for (const [x, z] of spots.flatMap((p) => [[p.x + 1.6, p.z], [p.x - 1.6, p.z]])) { // each side of each pump, under one of the long strips (up from a pump itself hits its own head)
+      ray.set(new THREE.Vector3(x, heights.heightAt(x, z) + 1.5, z), new THREE.Vector3(0, 1, 0));
       const hit = ray.intersectObjects(meshes, false)[0];
-      expect(hit, `pump at ${x}`).toBeTruthy();
-      expect(hit.object.material.emissive.getHex(), `pump at ${x}`).not.toBe(0); // a lit panel (the fascia and the roof are not)
+      expect(hit, `beside ${x}, ${z}`).toBeTruthy();
+      expect(hit.object.material.emissive.getHex(), `beside ${x}, ${z}`).not.toBe(0); // a lit panel (the fascia and the roof are not)
     }
   });
 });
