@@ -677,7 +677,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       // Its middle goes down to the lowest ground under it, so the downhill side of it is in the bank as well as the uphill.
       const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([i = 0, j = 0]) => turf(x + i * size * 0.4, zz + j * size * 0.4)));
       g.translate(x, Math.max(lowest - size * 0.02, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
-      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.16);
+      stones.rock(g, wetted, () => bed); // cut only under the brook's bed: cut to the slope, its ragged foot shows over the water
     }
   }
 
@@ -803,7 +803,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       at += long * Math.sin(turn);
     }
   }
-  for (let i = 0; i < 250; i++) {
+  for (let i = 0; i < 235; i++) {
     const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
