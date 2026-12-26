@@ -640,8 +640,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildPub(ctx, S.pub);
   const cars = buildCarPark(ctx);
   buildShop(ctx, S.shop);
-  buildGarage(ctx, S.garage);
-  buildGarageCorner(ctx, road);
+  buildGarageCorner(ctx, buildGarage(ctx, S.garage).group, road);
 
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
@@ -683,6 +682,9 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
 
   for (const g of ctx.groups) mergeInto(g);
   enableShadows(root);
+  // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
+  for (const m of [road, line, M.groundPaint, M.grating]) m.userData.flat = true;
+  root.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
   scene.add(root);
   const far = farVillage(S, heights, S.buildings, 'villageFar');
   root.userData.farVersion = far;

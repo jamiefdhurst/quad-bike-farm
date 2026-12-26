@@ -29,11 +29,11 @@ class Laid {
     return this.pos.length / 3 - 1;
   }
 
-  /** A sheet over rows of points (north to south, or along a run), each row west to east or near side to far, facing up whichever way round they are given. */
-  sheet(rows: readonly (readonly Vertex[])[]): void {
+  /** A sheet over rows of points (north to south, or along a run), each row west to east or near side to far, facing up whichever way round they are given; its texture lies by `uv` (row, place along it), or flat on the world. */
+  sheet(rows: readonly (readonly Vertex[])[], uv?: (r: number, k: number) => Pt): void {
     const [a, b, c] = [rows[0][0], rows[0][rows[0].length - 1], rows[rows.length - 1][0]];
     const up = (c[2] - a[2]) * (b[0] - a[0]) - (c[0] - a[0]) * (b[2] - a[2]) > 0;
-    const at = rows.map((row) => row.map((p) => this.point(p)));
+    const at = rows.map((row, r) => row.map((p, k) => (uv ? this.point(p, ...uv(r, k)) : this.point(p))));
     for (let r = 1; r < at.length; r++) {
       for (let k = 1; k < at[r].length; k++) {
         const [p, q, s, t] = [at[r - 1][k - 1], at[r - 1][k], at[r][k - 1], at[r][k]];
@@ -111,23 +111,23 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   const inSouth = cuts(way.minX, way.maxX).reverse().map((x) => on(x, way.maxZ));
   const inNorth = [...cuts(way.minX, way.maxX).map((x) => on(x, way.minZ)), ...zs.filter((z) => z <= way.minZ).reverse().map((z) => on(fc.minX, z))];
   for (const line of [east, outEast, outWest, west, inSouth, inNorth]) laid.side(line, 0, () => -SLAB_DEEP);
-  const slab = laid.mesh(material);
-  slab.frustumCulled = false;
-  slab.userData.keep = true;
-  return slab;
+  return laid.mesh(material);
 }
 
-/** The footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), and the walls that stand between it and the forecourt. */
-export function buildGarageCorner(ctx: VillageContext, road: THREE.Material): void {
+/** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), and the walls that stand between it and the forecourt. */
+export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, road: THREE.Material): void {
   const { S, M, heights, fixedBox } = ctx;
   const { corner } = S;
   if (!corner) return;
   const { heightAt } = heights;
   const at = ([x, z]: Pt, lift: number): Vertex => [x, heightAt(x, z) + lift, z];
-  const paving = new Laid(1.2);
+  const paving = new Laid(1);
   const kerb = new Laid(1);
   for (const run of corner.footway) {
-    paving.sheet(run.map((s) => [at(s.kerb, s.lift), at(s.back, s.lift)]));
+    // Its flags are laid as the street's pavement's are (roadMesh.ts `roadStrip`): two across it, a course every 2 m along, on from the street's own where they meet.
+    const along = run.map(() => 0);
+    for (let i = run.length - 2; i >= 0; i--) along[i] = along[i + 1] - Math.hypot(run[i + 1].kerb[0] - run[i].kerb[0], run[i + 1].kerb[1] - run[i].kerb[1]);
+    paving.sheet(run.map((s) => [at(s.kerb, s.lift), at(s.back, s.lift)]), (r, k) => [k, (corner.joins + along[r]) / 4]);
     const round = [...run].reverse(); // the kerb runs back the way the footway came, so its face is to the road
     kerb.side(round.map((s) => at(s.kerb, s.lift)), 0, (i) => -round[i].lift - 0.05);
     kerb.side(run.map((s) => at(s.back, s.lift)), 0, (i) => -run[i].lift - 0.05); // its edging, down to the grass
@@ -138,12 +138,8 @@ export function buildGarageCorner(ctx: VillageContext, road: THREE.Material): vo
   const crook = new Laid(1);
   const { corner: c, round } = corner.cornerTarmac;
   crook.sheet([round.map((p) => at(p, STREET_LIFT)), round.map(() => at(c, STREET_LIFT))]);
-  for (const m of [paving.mesh(M.paving), kerb.mesh(M.kerb), crook.mesh(road)]) {
-    m.userData.keep = true;
-    m.frustumCulled = false;
-    ctx.root.add(m);
-  }
   const group = ctx.rootGroup('garage-walls');
+  group.add(paving.mesh(M.paving), kerb.mesh(M.kerb), crook.mesh(road));
   for (const w of corner.walls) {
     group.add(drystoneWall({
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
@@ -159,4 +155,5 @@ export function buildGarageCorner(ctx: VillageContext, road: THREE.Material): vo
       },
     }));
   }
+  garage.attach(group); // merged with the garage, so its kerbs, concrete and iron are one mesh each
 }
