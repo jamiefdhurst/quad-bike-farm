@@ -8,8 +8,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
-import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthRows, mouthKerbs, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
+import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthRows, mouthKerbs, kerbBacking, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
 import { canvasTexture, paintPixels } from './outbuildingProps.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { chippingGeometry } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** A point of a run of road: where it is and which way it runs, and how far along where it says. */
@@ -441,7 +444,7 @@ export function buildRoadMesh(
     if (parts.length > 1) parts[0].geometry = mergeGeometries(parts.map((m) => m.geometry), false);
     if (parts.length) meshes.push(parts[0]);
   }
-  if (mouth) meshes.push(mouthKerbMesh(mouth, heights, lift));
+  if (mouth) meshes.push(...mouthKerbMeshes(mouth, heights, lift));
   for (const m of meshes) scene.add(m);
   return meshes;
 }
@@ -507,13 +510,14 @@ function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, lift: num
   const idx: number[] = [];
   const last = MOUTH_COLS - 1;
   const rows = mouthRows(mouth);
+  const met = mouthDistance(mouth, samples[from].x, samples[from].z); // the texture runs on from the strip's own, by the metres between
   rows.forEach((row) => {
     for (let c = 0; c <= last; c++) {
       const t = c / last;
       const o = (t - 0.5) * 2 * row.half;
       const { x, z } = mouthPoint(mouth, o, row.d);
       pos.push(x, heights.heightAt(x, z) + mouthLift(lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
-      uvs.push(t, (mouth.half + row.d) / 4);
+      uvs.push(t, (from + row.d - met) / 4);
     }
   });
   const own = strip.geometry.getAttribute('position');
@@ -563,6 +567,8 @@ export function topOf(g: THREE.BufferGeometry, near: RoadMouth | null = null): (
 
 /** How thick a side road's painted lines are laid (m): a few millimetres of thermoplastic, with sides you can see from the seat. */
 export const PAINT_THICK = 0.008;
+/** How far over the road the village street's own flat lines are laid (m). */
+export const FLAT_PAINT = 0.004;
 
 /** Slabs of paint (roadMouth.ts) `PAINT_THICK` proud of the road's own surface (`top`), with sides down to it, in one mesh. */
 function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh {
@@ -580,9 +586,11 @@ function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) =>
     }
   };
   const up = new THREE.Vector3(0, 1, 0);
-  for (const { left, right, ends = true } of slabs) {
+  for (const { left, right, ends = true, runsOn = false } of slabs) {
     const [l, r] = [left, right].map((line) => line.map(({ x, z }) => new THREE.Vector3(x, top(x, z), z)));
-    const over = (p: THREE.Vector3): THREE.Vector3 => p.clone().setY(p.y + PAINT_THICK);
+    const e = l.length - 1;
+    // (A line that runs on into flat paint comes down to it, or its end would show as a dark crack across the line.)
+    const over = (p: THREE.Vector3): THREE.Vector3 => p.clone().setY(p.y + (runsOn && (p === l[e] || p === r[e]) ? FLAT_PAINT : PAINT_THICK));
     /** A side of the slab from `p` to `q`, looking away from `inside`. */
     const wall = (p: THREE.Vector3, q: THREE.Vector3, inside: THREE.Vector3): void => face([p, q, over(q), over(p)], side.subVectors(p, inside).setY(0));
     for (let i = 0; i < l.length - 1; i++) {
@@ -591,8 +599,8 @@ function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) =>
       wall(r[i], r[i + 1], l[i]);
     }
     if (!ends) continue;
-    const e = l.length - 1;
     wall(l[0], r[0], a.copy(l[1]));
+    if (runsOn) continue;
     wall(l[e], r[e], a.copy(l[e - 1]));
   }
   const g = new THREE.BufferGeometry();
@@ -647,36 +655,96 @@ export function giveWayMarks(road: Pick<MeshRoad, 'markings' | 'halfWidth'>, run
   return marks;
 }
 
-/** The two corners' kerbs of a mouth (roadMouth.ts `mouthKerbs`), stone by stone, each a shade of its own, in one mesh. */
-function mouthKerbMesh(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): THREE.Mesh {
+const v3 = ([x, y, z]: number[]): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+/**
+ * The kerbs round a side road's two corners (roadMouth.ts `mouthKerbs`), in concrete, and the gravel they are backed with (`kerbBacking`), each one mesh.
+ */
+function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): THREE.Mesh[] {
   const pos: number[] = [];
-  const colours: number[] = [];
+  const uvs: number[] = [];
   const idx: number[] = [];
-  const tint = new THREE.Color();
-  for (const { stations, shade } of mouthKerbs(mouth)) {
-    const base = pos.length / 3;
-    tint.setHex(0xb4b2aa).multiplyScalar(0.86 + shade * 0.16);
+  mouthKerbs(mouth).forEach(({ stations, long }, n) => {
+    const cut = n * 0.37; // each stone from its own part of the concrete
     const rings = stations.map(({ front, back, d, up }) => {
       const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d);
       return [[front.x, y - 0.04, front.z], [front.x, y + up - 0.015, front.z], [front.x + (back.x - front.x) * 0.12, y + up, front.z + (back.z - front.z) * 0.12], [back.x, y + up, back.z], [back.x, heights.heightAt(back.x, back.z) - 0.06, back.z]];
     });
+    const v = [0, 0.13, 0.15, 0.26, 0.42]; // m round it from the foot of its face
     // Its front, the rounded edge, the top and the back, each with corners of its own so the edges stay crisp.
-    const quad = (p: number[], q: number[], r: number[], s: number[]): void => {
+    const middle = v3(rings[1][1]).add(v3(rings[1][4])).multiplyScalar(0.5);
+    const quad = (p: number[], q: number[], r: number[], s: number[], uv: number[]): void => {
       const i = pos.length / 3;
       pos.push(...p, ...q, ...r, ...s);
-      idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
+      uvs.push(...uv);
+      // Turned to face out of the stone.
+      const n = new THREE.Vector3().subVectors(v3(r), v3(p)).cross(new THREE.Vector3().subVectors(v3(s), v3(q)));
+      const out = n.dot(new THREE.Vector3().addVectors(v3(p), v3(r)).multiplyScalar(0.5).sub(middle)) > 0;
+      idx.push(...(out ? [i, i + 1, i + 2, i, i + 2, i + 3] : [i, i + 2, i + 1, i, i + 3, i + 2]));
     };
-    for (let k = 1; k < rings.length; k++) for (let j = 0; j < 4; j++) quad(rings[k - 1][j], rings[k - 1][j + 1], rings[k][j + 1], rings[k][j]);
-    for (const ring of [rings[0], rings[rings.length - 1]]) {
-      quad(ring[0], ring[1], ring[3], ring[4]);
-      quad(ring[1], ring[2], ring[3], ring[3]);
+    for (let k = 1; k < rings.length; k++) {
+      const [a, b] = [cut + (long * (k - 1)) / 2, cut + (long * k) / 2];
+      for (let j = 0; j < 4; j++) quad(rings[k - 1][j], rings[k - 1][j + 1], rings[k][j + 1], rings[k][j], [a, v[j], a, v[j + 1], b, v[j + 1], b, v[j]]);
     }
-    for (let i = base; i < pos.length / 3; i++) colours.push(tint.r, tint.g, tint.b);
+    for (const ring of [rings[0], rings[rings.length - 1]]) quad(ring[0], ring[1], ring[3], ring[4], [cut, 0, cut, 0.13, cut + 0.12, 0.13, cut + 0.12, 0]);
+  });
+  const parts = [{ pos, uvs, idx, material: paletteMaterial('concrete') }, gravelBacking(mouth, heights, lift)];
+  return parts.map((p) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uvs, 2));
+    g.setIndex(p.idx);
+    g.computeVertexNormals();
+    return laid(g, p.material);
+  });
+}
+
+/** The gravel behind the kerbs as one part, its loose chips in it. */
+function gravelBacking(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): { pos: number[], uvs: number[], idx: number[], material: THREE.Material } {
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  const random = streamFor('kerbBacking');
+  for (const { side, rows } of kerbBacking(mouth)) {
+    const base = pos.length / 3;
+    const w = rows[0].length;
+    for (const row of rows) {
+      const [{ p: front, d, up }] = row;
+      const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d) + up;
+      for (const { p, keep } of row) {
+        const low = heights.heightAt(p.x, p.z) - 0.05;
+        pos.push(p.x, low + (y - low) * keep, p.z);
+        uvs.push(p.x, p.z);
+      }
+    }
+    for (let r = 1; r < rows.length; r++) {
+      for (let c = 0; c < w - 1; c++) {
+        const [a, b] = [base + (r - 1) * w + c, base + r * w + c];
+        idx.push(...(side > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1]));
+      }
+    }
+    const outer = rows.map((row) => row[w - 1].p);
+    for (const { x, y, z } of edgeChips(outer, rows.map((row) => row[1].p), random, 60).map((c) => ({ ...c, y: heights.heightAt(c.x, c.z) }))) {
+      const size = 0.012 + random() ** 2 * 0.02;
+      const chip = chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, y + size * 0.2, z);
+      const from = pos.length / 3;
+      pos.push(...chip.getAttribute('position').array);
+      uvs.push(...chip.getAttribute('uv').array);
+      for (let i = 0; i < chip.getAttribute('position').count; i++) idx.push(from + i);
+    }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return laid(g, new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
+  return { pos, uvs, idx, material: paletteMaterial('gravel') };
+}
+
+/** `n` places for loose chips about the ragged edge of a bed of gravel: from a little inside `edge` to 0.3 m out of it, `inner` the way in. */
+export function edgeChips(edge: ReadonlyArray<{ x: number, z: number }>, inner: ReadonlyArray<{ x: number, z: number }>, random: () => number, n: number): Array<{ x: number, z: number }> {
+  return Array.from({ length: n }, () => {
+    const i = Math.floor(random() * edge.length);
+    const [e, q] = [edge[i], inner[i]];
+    const long = Math.hypot(e.x - q.x, e.z - q.z) || 1;
+    const out = -0.08 + random() ** 2 * 0.38;
+    const by = (random() - 0.5) * 0.16;
+    const [ux, uz] = [(e.x - q.x) / long, (e.z - q.z) / long];
+    return { x: e.x + ux * out - uz * by, z: e.z + uz * out + ux * by };
+  });
 }

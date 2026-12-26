@@ -112,7 +112,7 @@ export interface PavementEndRow { s: number; outer: number; top: number }
 export function pavementEndRows(half: number, curb: number): PavementEndRow[] {
   const { drop, flat, tip, top } = PAVEMENT_END;
   const kerb = [0, 0.2, 0.5, 0.8, 1.1, 1.4, drop].map((s) => ({ s, outer: curb, top: PAVEMENT_LIFT + (top - PAVEMENT_LIFT) * smooth(clamp01((s - 0.1) / (drop - 0.2))) }));
-  const taper = [0.25, 0.5, 0.75, 1].map((t) => ({ s: drop + flat * t, outer: curb + (half + tip - curb) * smooth(t), top: top - 0.004 * t }));
+  const taper = Array.from({ length: 10 }, (_, i) => (i + 1) / 10).map((t) => ({ s: drop + flat * t, outer: curb + (half + tip - curb) * smooth(t), top: top - 0.004 * t }));
   return [...kerb, ...taper];
 }
 

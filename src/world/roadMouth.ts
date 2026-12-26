@@ -87,9 +87,50 @@ export function mouthRows(m: RoadMouth, steps = 10): MouthRow[] {
 }
 
 /** A stone of a corner's kerb: its two or more stations along, each its front and back foot and how far its top stands over the road there. */
-export interface KerbStone { stations: Array<{ front: XZ, back: XZ, d: number, up: number }>; shade: number }
+export interface KerbStone { stations: Array<{ front: XZ, back: XZ, d: number, up: number }>; long: number }
 
-export const KERB = { up: 0.1, wide: 0.125, stone: 0.6, joint: 0.012, drop: 0.9, flush: 0.012 };
+export const KERB = { up: 0.1, wide: 0.125, stone: 0.6, joint: 0.006, drop: 0.9, flush: 0.012 };
+
+/** The point `s` m round a corner from the main road's edge and `w` m back from the kerb's face; before the corner and past it, straight on. */
+function roundCorner(m: RoadMouth, side: number, s: number, w: number): { p: XZ, d: number } {
+  const long = m.radius * (Math.PI / 2);
+  if (s < 0) return { p: mouthPoint(m, side * (m.halfWidth + m.radius - s), w), d: 0 };
+  if (s > long) return { p: mouthPoint(m, side * (m.halfWidth + w), m.radius + s - long), d: m.radius + s - long };
+  const a = s / m.radius;
+  return { p: mouthPoint(m, side * (m.halfWidth + m.radius - (m.radius - w) * Math.sin(a)), m.radius - (m.radius - w) * Math.cos(a)), d: m.radius * (1 - Math.cos(a)) };
+}
+
+/** How far a kerb's top stands over the road `s` m round a corner. */
+function kerbUp(m: RoadMouth, s: number): number {
+  return KERB.flush + (KERB.up - KERB.flush) * smooth(clamp01(Math.min(s, m.radius * (Math.PI / 2) - s) / KERB.drop));
+}
+
+/** The gravel behind a corner's kerb: `before` and `past` m on from its ends, `wide` m back from it, more or less by `ragged`. */
+const BACKING = { before: 0.5, past: 1.1, wide: 0.5, ragged: 0.16, step: 0.1 };
+
+/** A point of the gravel behind a kerb: where, the `d` its kerb's face is at, how far over the road its front stands and how much of that it keeps here (0 is in the ground). */
+export interface BackingPoint { p: XZ; d: number; up: number; keep: number }
+
+/**
+ * The gravel the two corners' kerbs are backed with, in rows across it from the kerb: level with the kerb's top there, down to the verge at its ragged outer
+ * edge and to nothing past both the kerb's ends, so no kerb stands over the grass like a wall.
+ */
+export function kerbBacking(m: RoadMouth): Array<{ side: number, rows: BackingPoint[][] }> {
+  const long = m.radius * (Math.PI / 2);
+  const { before, past, wide, ragged, step } = BACKING;
+  const n = Math.ceil((long + before + past) / step);
+  return [-1, 1].map((side) => ({
+    side,
+    rows: Array.from({ length: n + 1 }, (_, i) => {
+      const s = -before + (i / n) * (long + before + past);
+      const on = s >= 0 && s <= long;
+      const front = on ? KERB.wide - 0.02 : 0.02;
+      const edge = Math.sin(s * 2.3 + side) * 0.6 + Math.sin(s * 7.1 + side * 2) * 0.4 + Math.sin(s * 12.7) * 0.2;
+      const reach = 0.04 + (wide + ragged * edge) * smooth(clamp01(Math.min(s + before, long + past - s) / 0.9));
+      return [[0, 1], [0.3, 0.8], [0.65, 0.4], [1, 0]].map(([t, keep]) => ({ ...roundCorner(m, side, s, front + reach * t), up: on ? kerbUp(m, s) - 0.012 : -0.008, keep }));
+    }),
+  }));
+}
 
 /**
  * The kerbs round the mouth's two corners as their stones: 0.6 m radius stones with a joint between, standing 10 cm over the road and coming down flush at
@@ -104,19 +145,19 @@ export function mouthKerbs(m: RoadMouth): KerbStone[] {
       const [from, to] = [(i / n) * long + KERB.joint / 2, ((i + 1) / n) * long - KERB.joint / 2];
       const stations = [0, 0.5, 1].map((t) => {
         const s = from + (to - from) * t;
-        const a = s / m.radius;
-        const at = (r: number): XZ => mouthPoint(m, side * (m.halfWidth + m.radius - r * Math.sin(a)), m.radius - r * Math.cos(a));
-        const up = KERB.flush + (KERB.up - KERB.flush) * smooth(clamp01(Math.min(s, long - s) / KERB.drop));
-        return { front: at(m.radius), back: at(m.radius - KERB.wide), d: m.radius * (1 - Math.cos(a)), up };
+        const { p, d } = roundCorner(m, side, s, 0);
+        return { front: p, back: roundCorner(m, side, s, KERB.wide).p, d, up: kerbUp(m, s) };
       });
-      out.push({ stations, shade: ((i * 7 + (side > 0 ? 3 : 0)) % 5) / 5 });
+      out.push({ stations, long: to - from });
     }
   }
   return out;
 }
 
-/** A slab of paint between two lines of points, `left` and `right`, as many in each; `ends` false where it runs on into the next. */
-export interface PaintSlab { left: XZ[]; right: XZ[]; ends?: boolean }
+/**
+ * A slab of paint between two lines of points, `left` and `right`, as many in each; `ends` false where it runs on into the next, `runsOn` where its far end carries on a line
+ * of flat paint, as the street's edge lines do. */
+export interface PaintSlab { left: XZ[]; right: XZ[]; ends?: boolean; runsOn?: boolean }
 
 /** `n` points and one more from `a` to `b`, no more than `step` m apart. */
 function along(a: XZ, b: XZ, step = 0.4): XZ[] {
@@ -198,6 +239,6 @@ export function approachSlabs(
   for (let i = 0; i < warning; i++, s += WARNING.on + WARNING.off) out.push(lineSlab(run, s, s + WARNING.on, -width / 2, width / 2));
   const [on, off] = dash;
   for (let far = dashFrom; total - far - on >= s; far += on + off) out.push(lineSlab(run, total - far - on, total - far, -width / 2, width / 2));
-  if (edge) for (const side of [-1, 1]) out.push(lineSlab(run, m.half + m.radius, total, side * (m.halfWidth - 0.3), side * (m.halfWidth - 0.2)));
+  if (edge) for (const side of [-1, 1]) out.push({ ...lineSlab(run, m.half + m.radius, total, side * (m.halfWidth - 0.3), side * (m.halfWidth - 0.2)), runsOn: true });
   return out;
 }

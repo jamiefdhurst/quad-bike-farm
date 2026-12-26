@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
-import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf } from './roadMesh.ts';
+import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, edgeChips } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
@@ -127,7 +127,7 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
   const [hw, curb] = [S.roadHalfWidth, S.curb];
   const rows = pavementEndRows(hw, curb);
   const gravel = paletteMaterial('gravel');
-  const { drop, flat, bed, beyond } = PAVEMENT_END;
+  const { drop, bed, beyond } = PAVEMENT_END;
   const parts = new Map<THREE.Material, SheetPart>();
   const chips: THREE.BufferGeometry[] = [];
   for (const side of [-1, 1]) {
@@ -154,9 +154,9 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
     };
     const across = [0, 0.3, 0.6, 0.85, 1];
     const beds: SheetVertex[][] = [];
-    let ragged = 0;
-    for (let s = -0.6; s <= bed + 0.01; s += 0.27) {
-      ragged += (random() - 0.5) * 0.22 - ragged * 0.35; // it wanders in and out rather than in steps
+    const swing = [random(), random(), random()].map((v) => v * 6);
+    for (let s = -0.6; s <= bed + 0.01; s += 0.15) {
+      const ragged = Math.sin(s * 2.1 + swing[0]) * 0.09 + Math.sin(s * 6.7 + swing[1]) * 0.06 + Math.sin(s * 15 + swing[2]) * 0.05; // it wanders in and out rather than in steps
       const sunk = s < 0 ? 0.1 : 0;
       beds.push(across.map((t) => {
         const o = hw + 0.005 + (Math.max(0.05, outside(s) - hw + ragged)) * t;
@@ -164,13 +164,9 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
       }));
     }
     sheet(parts, facing(beds), gravel);
-    for (let i = 0; i < 90; i++) {
-      const s = 0.3 + random() * (bed - 0.4);
-      const paved = s < drop + flat ? rows.reduce((o, r) => (r.s <= s ? r.outer : o), curb) : hw;
-      const o = paved + 0.05 + random() ** 0.7 * Math.max(0.2, outside(s) + 0.12 - paved); // most of them out where it breaks up into the grass
+    for (const { x, z } of edgeChips(beds.slice(2).map((row) => row[3]), beds.slice(2).map((row) => row[1]), random, 150)) {
       const size = 0.012 + random() ** 2 * 0.022;
-      const p = at(s, o, 0.05 - 0.05 * clamp01((o - hw) / Math.max(0.2, outside(s) - hw)), 0, 0);
-      chips.push(chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(p.x, p.y, p.z));
+      chips.push(chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, heights.heightAt(x, z) + size * 0.2, z));
     }
   }
   for (const m of [...[...parts].map(([material, part]) => sheetMesh(part, material)), new THREE.Mesh(mergeGeometries(chips), gravel)]) {

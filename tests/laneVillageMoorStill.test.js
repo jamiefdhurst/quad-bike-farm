@@ -141,7 +141,7 @@ const BEFORE = {
   // sign posts and three village signs' colliders put back every collider is main's (the test below).
   // #1531 ended the pavements in dropped kerbs and gravel, turned the street's north edge line face up, laid its lines on the tarmac and lit its kerbs both
   // sides: drawn re-recorded, colliders and colliderHash exactly main's, and with the lines, the kerbs' faces and the ends left out the rest hashes as main's (2d1d73c8).
-  buildVillage: { colliders: 216, colliderHash: 'a8db2783', drawnHash: 'd1f6b95e' },
+  buildVillage: { colliders: 216, colliderHash: 'a8db2783', drawnHash: 'aa44a5a4' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

@@ -269,6 +269,25 @@ describe('the street\'s mouth at the A-road (#1531)', () => {
     }
   });
 
+  it('backs its kerbs with gravel from their tops down into the verge, every kerb and stone faced the way you see it', () => {
+    for (const { id, mesh, place, road } of mouths) {
+      const n = (t) => { const [a, b, c] = t; return (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z); }; // over 0 for a face you see from above
+      let [up, down] = [0, 0];
+      for (const t of mesh.kerb) { if (n(t) > 1e-4) up += n(t); else if (n(t) < -1e-4) down -= n(t); }
+      expect(up, id).toBeGreaterThan(4);
+      expect(down / up, `${id}: faces turned to the ground`).toBeLessThan(0.02); // (only the undersides of loose chips)
+      for (const side of [-1, 1]) {
+        const at = (o) => { const p = place(side * o, 2); return topAt(mesh.kerb, p.x, p.z); };
+        let face = road.halfWidth;
+        while (at(face) === null && face < 8) face += 0.01;
+        const over = [0.06, 0.2, 0.34].map((back) => at(face + back));
+        expect(over.every((y) => y !== null), `${id}: a kerb and gravel behind it`).toBe(true);
+        expect(over[0]).toBeGreaterThan(over[1]);
+        expect(over[1]).toBeGreaterThan(over[2]);
+      }
+    }
+  });
+
   it('is the street\'s own width, height and lines where the two meet, with no step over 2 cm there or onto the A-road', () => {
     expect(stub.halfWidth).toBe(street.halfWidth);
     expect(Boolean(stub.markings.edge)).toBe(Boolean(street.markings.edge));
@@ -291,11 +310,13 @@ describe('the street\'s mouth at the A-road (#1531)', () => {
   it('lays its paint a few millimetres thick on the tarmac, with sides down to it, not a flat sheet in its plane or over it', () => {
     const tops = [];
     const feet = [];
+    const end = street.samples.at(-1);
     for (const p of laid.stub.paint.flat()) {
       const over = p.y - topAt(laid.stub.tarmac, p.x, p.z);
-      (over > 0.003 ? tops : feet).push(over);
+      if (over > 0.003 && Math.hypot(p.x - end.x, p.z - end.z) < 3) expect(over).toBeLessThan(0.013);
+      else (over > 0.003 ? tops : feet).push(over);
     }
-    expect(tops.length).toBeGreaterThan(100);
+    expect(tops.length).toBeGreaterThan(100); // (the edge lines' last half metre comes down to the street's own flat lines)
     expect(feet.length).toBeGreaterThan(100);
     expect(Math.max(...tops)).toBeLessThan(0.013);
     expect(Math.min(...tops)).toBeGreaterThan(0.005); // clear of the 3 mm two faces in a plane flicker at
