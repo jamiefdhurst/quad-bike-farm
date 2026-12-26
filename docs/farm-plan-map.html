@@ -645,8 +645,8 @@ function drawProposed(root) {
   [[918, 500], [918, 526], [918, 552]].forEach(([x, y]) => { building(vg, x + 4, y, 10, 7, 'village'); rect(vg, x + 15, y - 2, 12, 11, 'var(--m-garden)', { class: 'lbl' }); });
   hit(rect(vg, 930, 440, 54, 40, '#e8e2cf', { stroke: 'var(--m-wall)', 'stroke-width': 1.2 }), 'village');
   building(vg, 936, 446, 18, 9, 'village'); building(vg, 958, 462, 20, 12, 'village');
-  // 30 limit signs where the village begins: on the lane each side and on the street from the A-road
-  [[897, 486], [897, 800], [1262, 712]].forEach(([x, y]) => { el('circle', { cx: x, cy: y, r: 3.4, fill: '#fff', stroke: '#c0392b', 'stroke-width': 1.4, class: 'lbl' }, vg); });
+  // 30 limit signs where the village begins on the lane, from the north and from the south (the street's are 20s, #1530)
+  [[897, 481], [897, 805]].forEach(([x, y]) => { el('circle', { cx: x, cy: y, r: 3.4, fill: '#fff', stroke: '#c0392b', 'stroke-width': 1.4, class: 'lbl' }, vg); });
   el('circle', { cx: 914, cy: 712, r: 1.8, fill: 'var(--m-ink)', class: 'lbl' }, vg);
   el('circle', { cx: 914, cy: 12, r: 1.8, fill: 'var(--m-ink)', class: 'lbl' }, vg);
   rect(vg, 888, 330, 6, 2.5, '#2f5a3a', { class: 'lbl' });

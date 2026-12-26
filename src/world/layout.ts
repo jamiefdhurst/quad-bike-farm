@@ -1768,7 +1768,7 @@ export const VILLAGE_PLAN = {
   boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
   farBench: [1208, 713.4], // a bench at the street's far end, on the north verge, looking over the street (#543)
   /**
-   * The lane's approach (#819): the village builds up as you drive in. a pair of 30 mph discs on the lane at z 481 (from the north) and z 805 (from the south), each post's
+   * The lane's approach (#819): the village builds up as you drive in. A pair of 30 mph discs on the lane at z 481 (from the north) and z 805 (from the south), each post's
    * back the national limit for the traffic leaving, with the village sign 4 m on (`laneGate`); three houses facing the lane across their front gardens, and a small farm, a stone
    * house and a barn round a walled yard with its gateway on a track from the lane. A sign's `yaw` is where its front looks (0 south, Math.PI north, Math.PI / 2 east). The
    * lane's middle is x 905 and its tarmac 2.6 m either side. A house's `plot` is the stretch of the lane (plan z) its
