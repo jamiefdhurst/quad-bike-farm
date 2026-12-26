@@ -17,7 +17,7 @@ type HeightAt = (x: number, z: number) => number;
 type Corner = NonNullable<VillageContext['S']['corner']>;
 
 /** A mesh being laid: its corners, its texture `tile` metres a repeat, and its triangles. */
-class Laid {
+export class Laid {
   private readonly pos: number[] = [];
   private readonly uv: number[] = [];
   private readonly idx: number[] = [];
@@ -140,16 +140,17 @@ const COLUMNS = [0, 0.25, 0.5, 0.75, 1];
 
 /**
  * One run of a footway into `paving` and `kerb`: its flags laid as the street's pavement's are (roadMesh.ts `roadStrip`), two across it, a course every metre along, counted back
- * from `ends` m at its last station; its kerb to the road, an edging down to the grass behind and one across each end. `joins` if its last row meets the street's strip, and lies as that does.
+ * from `ends` m at its last station; its kerb to the road, an edging down to the grass behind and one across each end. `joins` is the row that meets the street's strip, if one does, and lies as that does.
  */
-function layFootway(run: readonly FootwayStation[], { paving, kerb, heightAt, ends, joins = false }: { paving: Laid, kerb: Laid, heightAt: HeightAt, ends: number, joins?: boolean }): void {
+export function layFootway(run: readonly FootwayStation[], { paving, kerb, heightAt, ends, joins = null }: { paving: Laid, kerb: Laid, heightAt: HeightAt, ends: number, joins?: 'first' | 'last' | null }): void {
   const at = ([x, z]: Pt, lift: number): Vertex => [x, heightAt(x, z) + lift, z];
   const along = run.map(() => 0);
   for (let i = run.length - 2; i >= 0; i--) along[i] = along[i + 1] - Math.hypot(run[i + 1].kerb[0] - run[i].kerb[0], run[i + 1].kerb[1] - run[i].kerb[1]);
-  // Its last row lies as the street's strip does there, column by column, so no line of grass shows between them.
+  const met = joins === 'first' ? 0 : joins === 'last' ? run.length - 1 : -1;
+  // That row lies as the street's strip does there, column by column, so no line of grass shows between them.
   const joined = (s: FootwayStation, i: number, t: number): Vertex => {
     const [x, z] = [s.kerb[0] + (s.back[0] - s.kerb[0]) * t, s.kerb[1] + (s.back[1] - s.kerb[1]) * t];
-    return joins && i === run.length - 1 ? at([x, z], s.lift) : [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * t, z];
+    return i === met ? at([x, z], s.lift) : [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * t, z];
   };
   paving.sheet(run.map((s, i) => COLUMNS.map((t) => joined(s, i, t))), (r, k) => [COLUMNS[k] * (run[r].share ?? 1), (ends + along[r]) / PAVING_LONG]); // (where it narrows its flags are cut, not squeezed)
   const round = [...run].reverse(); // the kerb runs back the way the footway came, so its face is to the road
@@ -171,19 +172,21 @@ const EDGING = 0.12;
 /** m: how wide the strip of concrete is that beds the wall's foot to the footway beside it, over the gap the grass can't grow in. */
 const HAUNCH = 0.16;
 
+/** Into `kerb`: a flat strip of it along `points` and (dx, dz) wide, `up` over the ground, with both its faces down into it. */
+export function layKerbStrip(kerb: Laid, heightAt: HeightAt, points: readonly Pt[], [dx, dz]: Pt, up: number): void {
+  const row = (ox: number, oz: number): Vertex[] => points.map(([x, z]) => [x + ox, heightAt(x, z) + up, z + oz]);
+  const [near, far] = [row(0, 0), row(dx, dz)];
+  kerb.sheet(near.map((p, i) => [p, far[i]]), (r, k) => [k * MOUTH_KERB.wide, 1 + Math.hypot(points[r][0] - points[0][0], points[r][1] - points[0][1])]);
+  // Both its faces, whichever way round it lies: the one the row is on the left of as it runs, and the other.
+  const left = (points[1][0] - points[0][0]) * dz - (points[1][1] - points[0][1]) * dx > 0;
+  kerb.side(left ? near : [...near].reverse(), 0, () => -up - 0.05);
+  kerb.side(left ? [...far].reverse() : far, 0, () => -up - 0.05);
+}
+
 /** Into `kerb`: the flush kerb across the mouth of each way, along the road's edge from one of the footway's dropped kerbs to the other, the edging that holds the bank beside the way out, and the haunch between the footway and the wall (#1533). */
 function forecourtKerbs(corner: Corner, kerb: Laid, heightAt: HeightAt): void {
   const { wide, lift } = MOUTH_KERB;
-  const row = (points: readonly Pt[], dx: number, dz: number, up: number): Vertex[] => points.map(([x, z]) => [x + dx, heightAt(x, z) + up, z + dz]);
-  const lengths = (points: readonly Pt[]) => (r: number, k: number): Pt => [k * wide, 1 + Math.hypot(points[r][0] - points[0][0], points[r][1] - points[0][1])];
-  const strip = (points: readonly Pt[], dx: number, dz: number, up: number): void => {
-    const [near, far] = [row(points, 0, 0, up), row(points, dx, dz, up)];
-    kerb.sheet(near.map((p, i) => [p, far[i]]), lengths(points));
-    // Both its faces, whichever way round it lies: the one the row is on the left of as it runs, and the other.
-    const left = (points[1][0] - points[0][0]) * dz - (points[1][1] - points[0][1]) * dx > 0;
-    kerb.side(left ? near : [...near].reverse(), 0, () => -up - 0.05);
-    kerb.side(left ? [...far].reverse() : far, 0, () => -up - 0.05);
-  };
+  const strip = (points: readonly Pt[], dx: number, dz: number, up: number): void => layKerbStrip(kerb, heightAt, points, [dx, dz], up);
   const [inMouth, outMouth] = corner.mouths;
   // A thumb into the footway's own kerb at each end, so no line of grass shows between them.
   const on = (points: readonly Pt[]): Pt[] => {
@@ -227,7 +230,7 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D): 
   const at = ([x, z]: Pt, lift: number): Vertex => [x, heightAt(x, z) + lift, z];
   const paving = new Laid(1);
   const kerb = new Laid(1);
-  corner.footway.forEach((run, i) => layFootway(run, { paving, kerb, heightAt, ends: corner.joins, joins: i === corner.footway.length - 1 }));
+  corner.footway.forEach((run, i) => layFootway(run, { paving, kerb, heightAt, ends: corner.joins, joins: i === corner.footway.length - 1 ? 'last' : null }));
   forecourtKerbs(corner, kerb, heightAt);
   const group = ctx.rootGroup('garage-walls');
   group.add(paving.mesh(M.paving), kerb.mesh(M.kerb));

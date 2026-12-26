@@ -19,6 +19,7 @@ import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
 import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
+import { carParkEdge, CAR_PARK_BOARD, CAR_PARK_WALL, type CarParkEdge } from './carPark.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -292,22 +293,21 @@ export const BAY = { w: 2.4, d: 4.8, disabledW: 3.6, margin: 1 };
 
 /**
  * The bays of a car park `wm` by `hm` metres, each { x, z, w, d, row, disabled } with its north-west corner at (x, z) from the car park's own: a row along the north edge
- * (the disabled bay first, nearest the pub's door) and a row along the south edge either side of the way in, `entry` = [x0, x1] metres from the west edge.
+ * and a row along the south edge either side of the way in, `entry` = [x0, x1] metres from the west edge. The pub's door is past the east end, nearer the south row, so the
+ * last bay of that is the disabled one, its hatched zone on the pub's side (#1536). It was at the north-west corner; the standard bay that is there now comes last, so that
+ * each car the draw parks (`buildCarPark`) is where it was.
  */
 export function carParkBays(wm: number, hm: number, entry: readonly number[] = [wm / 2 - 4.5, wm / 2 + 4.5]): Bay[] {
   const bays: Bay[] = [];
-  let x = BAY.margin;
-  bays.push({ x, z: 0.2, w: BAY.disabledW, d: BAY.d, row: 'north', disabled: true });
-  x += BAY.disabledW;
-  while (x + BAY.w <= wm - BAY.margin) {
-    bays.push({ x, z: 0.2, w: BAY.w, d: BAY.d, row: 'north', disabled: false });
-    x += BAY.w;
-  }
-  const south = (from: number, to: number): void => {
-    for (let sx = from; sx + BAY.w <= to; sx += BAY.w) bays.push({ x: sx, z: hm - 0.2 - BAY.d, w: BAY.w, d: BAY.d, row: 'south', disabled: false });
+  const first = BAY.margin + BAY.disabledW - BAY.w;
+  const bay = (x: number, row: Bay['row'], disabled = false): void => { bays.push({ x, z: row === 'north' ? 0.2 : hm - 0.2 - BAY.d, w: disabled ? BAY.disabledW : BAY.w, d: BAY.d, row, disabled }); };
+  for (let x = first + BAY.w; x + BAY.w <= wm - BAY.margin; x += BAY.w) bay(x, 'north');
+  const south = (from: number, to: number, badge: boolean): void => {
+    for (let x = from; x + BAY.w <= to; x += BAY.w) bay(x, 'south', badge && x + 2 * BAY.w > to);
   };
-  south(BAY.margin, entry[0] - 0.5);
-  south(entry[1] + 0.5, wm - BAY.margin);
+  south(BAY.margin, entry[0] - 0.5, false);
+  south(entry[1] + 0.5, wm - BAY.margin, true);
+  bay(first, 'north');
   return bays;
 }
 
@@ -316,6 +316,35 @@ export function carParkSpots(c: Rect & { entry: { minX: number, maxX: number } }
   const entryLocal = [c.entry.minX - c.minX, c.entry.maxX - c.minX];
   return carParkBays(c.maxX - c.minX, c.maxZ - c.minZ, entryLocal).filter((bay) => !bay.disabled)
     .map((bay) => ({ bay, x: c.minX + bay.x + bay.w / 2, z: c.minZ + bay.z + bay.d / 2 }));
+}
+
+/** The car park's wall, planted strip, way to the pub and board (carPark.ts, #1536). */
+export function carParkEdgeOf(S: Pick<VillageShape, 'carPark' | 'pub'>): CarParkEdge {
+  const c = S.carPark;
+  if (!S.pub) throw new TypeError('a car park with no pub');
+  return carParkEdge(c, carParkBays(c.maxX - c.minX, c.maxZ - c.minZ, [c.entry.minX - c.minX, c.entry.maxX - c.minX]), S.pub.outer.minX);
+}
+
+/** What is solid round the car park (#1536): each length of its wall and its piers as their colliders are, the handrail down to the pub and the board's posts. */
+export function carParkThings(S: VillageShape): KitThing[] {
+  const { walls, piers, rail, board } = carParkEdgeOf(S);
+  const { thick, pier, piece } = CAR_PARK_WALL;
+  const post = CAR_PARK_BOARD.post / 2;
+  return [
+    ...piecesAlong(walls, piece).map((p) => {
+      const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
+      return box('wall', "the village's car park wall", p.mx, p.mz, alongZ ? thick / 2 : p.length / 2, alongZ ? p.length / 2 : thick / 2, 0, true);
+    }),
+    ...piers.map((p) => box('wall', "the village's car park wall's pier", p.x, p.z, pier / 2, pier / 2, 0, true)),
+    ...rail.slice(1).map((b, i) => box('fence', "the village's handrail down to the pub", (rail[i].x + b.x) / 2, b.z, (b.x - rail[i].x) / 2 + 0.045, 0.045, 0, true)),
+    ...[-1, 1].map((s) => box('prop', "the village's car park board", board.x + s * CAR_PARK_BOARD.posts, board.z, post, post, 0, true)),
+  ];
+}
+
+/** What is solid round the car park as rectangles, and each shrub in the strip along the road: what an old farm left there before it was built goes out of them. */
+export function carParkSolids(S: VillageShape): Rect[] {
+  const around = (p: Spot, hx: number, hz: number): Rect => ({ minX: p.x - hx, maxX: p.x + hx, minZ: p.z - hz, maxZ: p.z + hz });
+  return [...carParkThings(S).map((t) => around(t, t.hx, t.hz)), ...carParkEdgeOf(S).shrubs.map((s) => around(s, s.h * 0.55, s.h * 0.55))];
 }
 
 /** The kinds of car the car park's draw can park (villageBuildings.ts `buildCarPark`). */
@@ -387,6 +416,7 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
   out.push(...cornerWallThings(S), ...forecourtSignThings(S));
   const c = S.carPark;
   const h = V.carParkHedge;
+  out.push(...carParkThings(S));
   out.push(box('hedge', "the village's car park hedge", (c.minX + c.maxX) / 2, c.minZ - h.out, (c.maxX - c.minX) / 2 + h.over, h.half, 0, true));
   const sizes = CAR_PARK_KINDS.map((k) => PARKED_SIZES[k]).filter((s) => !!s);
   const hw = Math.max(...sizes.map((s) => s.hw));

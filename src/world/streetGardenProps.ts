@@ -10,7 +10,7 @@ import { gateLeafPieces, gatePostPieces } from './kits/gates.ts';
 import { stripedGrass } from './kits/ground.ts';
 import { gardenShrubModel, BEDDING_INSET, BEDDING_PAGE } from './kits/nature.ts';
 import { wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
-import { drystoneWall } from './kits/walls.ts';
+import { drystoneWall, type DrystonePiece, type WallSide } from './kits/walls.ts';
 import { drawnGround, gardenBinColours, plantsMaterial, Sheet, LEAVES, LIFT, type GroundOf } from './laneGardenProps.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { lawnMaterial } from './smallFarmGarden.ts';
@@ -56,7 +56,7 @@ export function buildStreetGarden(ctx: StreetContext, b: GardenHouse & { id: str
 }
 
 /** Across a hedge where it is cut: the foot of one side and of the other, to the right of the way it runs, and how high it is there. */
-interface HedgeRow { left: readonly [number, number]; right: readonly [number, number]; h: number }
+export interface HedgeRow { left: readonly [number, number]; right: readonly [number, number]; h: number }
 
 /** A hedge along the front, square across its line at x. */
 function hedgeRow(x: number, line: (x: number) => number, thick: number, h: number): HedgeRow {
@@ -100,7 +100,7 @@ function withShoulders(rows: readonly HedgeRow[]): HedgeRow[] {
 }
 
 /** A clipped hedge through `cuts`, standing 30 cm in the ground all along: shoulders rounded over, and its faces a few centimetres in and out as shears leave them. */
-function clipped(cuts: readonly HedgeRow[], at: GroundOf, random: Random): THREE.BufferGeometry {
+export function clipped(cuts: readonly HedgeRow[], at: GroundOf, random: Random): THREE.BufferGeometry {
   const rows = withShoulders(cuts);
   const pos: number[] = [];
   const uv: number[] = [];
@@ -226,30 +226,40 @@ function buildFront(ctx: StreetContext, f: Frame, b: GardenHouse & { id: string 
       const xs = along(from, to, 3.2).map((x) => { const p = f.world(x, g.line(x)); return [p.x, p.z]; });
       return xs.slice(1).map((q, i) => ({ from: xs[i], to: q }));
     });
-    // Its coping is stones on edge, leant one against the next along each piece's flat top, as a village's drystone walls have.
-    const random = stream(1528, 'streetWall', b.id);
-    const coping: THREE.BufferGeometry[] = [];
-    const group = drystoneWall({
-      sides, heights: ctx.heights, fixedBox: ctx.fixedBox, random, stone: M.stone, cap: M.stone,
-      collider: (p) => {
-        for (let s = -p.length / 2; s < p.length / 2 - 0.05;) {
-          const w = 0.1 + random() * 0.07;
-          const tall = 0.17 + random() * 0.05;
-          const stone = worldBox(w - 0.008, tall, thick + 0.02 + random() * 0.04, 3.4); // its own bit of the stone's page, a stone or two of it
-          const [du, dv] = [random(), random()];
-          const uvs = stone.getAttribute('uv');
-          for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) + du, uvs.getY(i) + dv);
-          coping.push(stone.rotateZ(0.1 + random() * 0.14).rotateX((random() - 0.5) * 0.08)
-            .translate(Math.min(s + w / 2, p.length / 2 - w / 2), p.top + 0.05 + tall / 2 - 0.02, 0).rotateY(p.yaw).translate(p.x, 0, p.z));
-          s += w;
-        }
-      },
-      look: { height: h - 0.22, thickness: thick, piece: 1.6, sink: 0.4, coping: 0.05, copingOver: 0.03, copingLonger: 0.02, copingSink: 0, tile: 1.1, copingTile: 1.1, throughStones: false },
-    });
-    group.add(new THREE.Mesh(mergeGeometries(coping), M.stone));
-    ctx.root.add(group);
+    copedWall(ctx, sides, { h, thick, random: stream(1528, 'streetWall', b.id) });
   }
   for (const p of g.pieces) solidOn(ctx, f, p, h, at);
+}
+
+/**
+ * A low village wall along `sides`, `h` m high to the top of its coping, which is stones on edge leant one against the next along each piece's flat top, as a village's drystone
+ * walls have. It has no colliders of its own; `piece` is told of each length as it is laid; `stones` is how
+ * wide the narrowest coping stone is and how much wider the widest.
+ */
+export function copedWall(ctx: Pick<StreetContext, 'root' | 'M' | 'heights' | 'fixedBox'>, sides: readonly WallSide[], { h, thick, random, into = ctx.root, piece, stones: [least, more] = [0.1, 0.07] }: { h: number, thick: number, random: Random, into?: THREE.Object3D, piece?: (p: DrystonePiece) => void, stones?: readonly [number, number] }): void {
+  const { M } = ctx;
+  const coping: THREE.BufferGeometry[] = [];
+  const group = drystoneWall({
+    sides, heights: ctx.heights, fixedBox: ctx.fixedBox, random, stone: M.stone, cap: M.stone,
+    collider: (p) => {
+      piece?.(p);
+      for (let s = -p.length / 2; s < p.length / 2 - 0.05;) {
+        const w = least + random() * more;
+        const tall = 0.17 + random() * 0.05;
+        const stone = worldBox(w - 0.008, tall, thick + (coping.length % 2 ? 0.036 : 0.056) + random() * 0.014, 3.4); // its own bit of the stone's page, a stone or two of it
+        stone.setIndex([...(stone.index?.array ?? [])].filter((_, i) => i < 18 || i > 23)); // no underside: it sits in the wall's top
+        const [du, dv] = [random(), random()];
+        const uvs = stone.getAttribute('uv');
+        for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) + du, uvs.getY(i) + dv);
+        coping.push(stone.rotateZ(0.1 + random() * 0.14).rotateX((random() - 0.5) * 0.08)
+          .translate(Math.min(s + w / 2, p.length / 2 - w / 2), p.top + 0.05 + tall / 2 - 0.02, 0).rotateY(p.yaw).translate(p.x, 0, p.z));
+        s += w;
+      }
+    },
+    look: { height: h - 0.22, thickness: thick, piece: 1.6, sink: 0.4, coping: 0.05, copingOver: 0.03, copingLonger: -0.02, stoneLonger: -0.02, copingSink: 0, tile: 1.1, copingTile: 1.1, throughStones: false },
+  });
+  group.add(new THREE.Mesh(mergeGeometries(coping), M.stone));
+  into.add(group);
 }
 
 /** A turned solid `h` high, from under the lowest ground beneath it. */

@@ -7,7 +7,7 @@ import type { Bounds } from './polygons.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { cornerOf, garageCorner } from './garageCorner.ts';
 import { mouthDistance, mouthKerbLine, mouthLift, mouthOver, mouthReach, warningTo, type RoadMouth } from './roadMouth.ts';
-import { laneFootway } from './laneFootway.ts';
+import { kerbSlope, laneFootway, type FootwayStation } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 
@@ -56,9 +56,37 @@ export function pavementSkip(
   const gap = (x0: number, x1: number) => (p: { x: number }): boolean => p.x > x0 && p.x < x1;
   const northSign = eastward ? -1 : 1;
   const out = v.garage.wayOut?.kerb;
-  const park = gap(carPark.entry.minX - 0.5, carPark.entry.maxX + 0.5);
+  const by = eastward ? CROSSING.back : 0.5; // (its last metre or so each side is laid apart, dropping: `carParkCrossing`)
+  const park = gap(carPark.entry.minX - by, carPark.entry.maxX + by);
   if (side === northSign) return (p) => park(p) || (!!out && p.x > out.minX && p.x < out.maxX);
   return v.garage.forecourt ? () => false : gap(garage.outer.minX - 0.5, garage.outer.maxX + 0.5);
+}
+
+/** m: how far short of the car park's way in the street's pavement stops, for its end to be laid on to the way in (#1536): its kerb drops over the last of it, to just over the road. */
+export const CROSSING = { back: 1, drop: 0.9, top: 0.088 };
+
+/** One of the pavement's two ends beside the car park's way in: its stations from west to east, which of them meets the pavement and how many samples along the street its last one is. */
+export interface CrossingEnd { run: FootwayStation[]; meets: 'first' | 'last'; ends: number }
+
+/** The north pavement carried on each side to the edge of the car park's way in, its kerb and its flags dropping to it (#1536); none on a street that runs west. */
+export function carParkCrossing({ road, eastward, roadHalfWidth: half, curb, carPark: { entry } }: { road: readonly Heading[], eastward: boolean, roadHalfWidth: number, curb: number, carPark: { entry: { minX: number, maxX: number } } }): CrossingEnd[] {
+  if (!eastward) return [];
+  const { back, drop, top } = CROSSING;
+  const station = (s: number, lift: number): FootwayStation => {
+    const [kerb, far] = [besideRun(road, s, -half), besideRun(road, s, -curb)];
+    return { kerb: [kerb.x, kerb.z], back: [far.x, far.z], lift };
+  };
+  /** The place along the street's samples whose x is `x`. */
+  const along = (x: number): number => { const i = road.findIndex((p) => p.x > x) - 1; return i + (x - road[i].x) / (road[i + 1].x - road[i].x); };
+  const square = (s: FootwayStation, x: number): FootwayStation => ({ ...s, kerb: [x, s.kerb[1]], back: [x, s.back[1]] }); // its end is the way in's own edge
+  const [west, east] = [road.findLastIndex((p) => p.x <= entry.minX - back), road.findIndex((p) => p.x >= entry.maxX + back)];
+  if (west < 0 || east < 0) return [];
+  const down = kerbSlope(entry.minX - drop, entry.minX, PAVEMENT_LIFT, top).map(([x, lift]) => square(station(along(x), lift), x));
+  const up = kerbSlope(entry.maxX, entry.maxX + drop, top, PAVEMENT_LIFT).map(([x, lift]) => square(station(along(x), lift), x));
+  return [
+    { run: [station(west, PAVEMENT_LIFT), ...down], meets: 'first', ends: along(entry.minX) },
+    { run: [...up, station(east, PAVEMENT_LIFT)], meets: 'last', ends: east },
+  ];
 }
 
 /**
@@ -99,10 +127,10 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
   return [...out, ...footwayBlocks(S, heightAt)];
 }
 
-/** The footway from the lane's bridge round the garage's corner, and then the one past the lane's houses, as blocks like the pavements' (#1520): one between each two of its stations. */
+/** The footway from the lane's bridge round the garage's corner, then the one past the lane's houses, and the pavement's ends by the car park's way in (#1536), as blocks like the pavements' (#1520): one between each two of its stations. */
 function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
   const top = ([x, z]: readonly number[], lift: number): number[] => [x, heightAt(x, z) + lift, z];
-  return [...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : [])].flatMap((run) => run.slice(1).map((b, i) => {
+  return [...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : []), ...S.crossing.map((c) => c.run)].flatMap((run) => run.slice(1).map((b, i) => {
     const a = run[i];
     return { corners: [top(a.kerb, a.lift), top(a.back, a.lift), top(b.kerb, b.lift), top(b.back, b.lift)] };
   }));
@@ -609,7 +637,9 @@ function buildShape(layout: VillageShapeLayout) {
     if (out >= -0.1 && out <= mouthReach(laneMouth)) add(Math.max(0, mouthOver(laneMouth, x, z)), 0, mouthLift(laneMouth, STREET_LIFT, out));
     const n = net.placeOn('street', x, z, curb + reach);
     // Under a pavement the ground comes up to the street's level too, and the pavement's own blocks (`pavementBlocks`) stand on it, so the kerb is a step and not a ramp out of the street.
-    if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0)) add(n.d, curb, STREET_LIFT);
+    const { entry } = carPark;
+    const byEntry = eastward && z < (n?.at.z ?? z) && ((x <= entry.minX && x > entry.minX - 2 * CROSSING.back) || (x >= entry.maxX && x < entry.maxX + 2 * CROSSING.back)); // the pavement's dropped ends (`crossing`)
+    if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && (byEntry || !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0))) add(n.d, curb, STREET_LIFT);
     return { on, near };
   }
 
@@ -669,6 +699,8 @@ function buildShape(layout: VillageShapeLayout) {
     /** The garage's corner (#1520, garageCorner.ts): its level, ramps, walls and footway, and `joins`, the street's sample its own pavement starts from; null on a farm without one. */
     corner,
     laneWay,
+    /** The pavement's dropped ends either side of the car park's way in (#1536). */
+    crossing: carParkCrossing({ road, eastward, roadHalfWidth: street.halfWidth, curb, carPark }),
     /** The gap in the lane's west barrier where the side road turns off: [minZ, maxZ]. */
     laneGap: closed ? [a.minZ + 1, street.points[0][1] + 15] : null,
   };

@@ -5,7 +5,7 @@ import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.ts';
-import { BAY } from '../src/world/villageTextures.ts';
+import { carParkBays } from '../src/world/villagePlaces.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
@@ -164,8 +164,8 @@ describe('a parked car stands on the drawn tarmac', () => {
 
   it('in the car park\'s empty disabled bay', () => {
     const cp = villageShape(c.layout).carPark;
-    const x = cp.minX + BAY.margin + BAY.disabledW / 2;
-    const z = cp.minZ + 0.2 + BAY.d / 2;
+    const bay = carParkBays(cp.maxX - cp.minX, cp.maxZ - cp.minZ, [cp.entry.minX - cp.minX, cp.entry.maxX - cp.minX]).find((b) => b.disabled);
+    const [x, z] = [cp.minX + bay.x + bay.w / 2, cp.minZ + bay.z + bay.d / 2];
     expectOnTop('the car park', tyres(x, z, 0, 1));
   });
 

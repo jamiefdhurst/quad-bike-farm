@@ -11,6 +11,7 @@ type Texture = CanvasTexture<HTMLCanvasElement>;
 type Ctx = CanvasRenderingContext2D;
 
 import { carParkBays, type Bay } from './villagePlaces.ts';
+import { BADGE } from './carPark.ts';
 import { paintLimitDisc } from './limitDiscs.ts';
 export type { Bay };
 
@@ -127,106 +128,26 @@ export function pavingTexture(random: () => number): Texture {
 // The car park's bays are numbers the placement list reads too, so they live in villagePlaces.ts (#1228).
 export { BAY, carParkBays } from './villagePlaces.ts';
 
-/** The international wheelchair symbol in white, facing right, about `s` tall at (cx, cy): head, leaning body with an arm, seat and lower leg, and the wheel's open arc. */
-function wheelchairSymbol(ctx: Ctx, cx: number, cy: number, s: number): void {
-  ctx.fillStyle = '#f4f4f0';
-  ctx.strokeStyle = '#f4f4f0';
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.beginPath();
-  ctx.arc(cx - 0.08 * s, cy - 0.4 * s, 0.085 * s, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 0.1 * s;
-  ctx.beginPath();
-  ctx.moveTo(cx - 0.08 * s, cy - 0.26 * s); // the back
-  ctx.lineTo(cx - 0.08 * s, cy + 0.06 * s);
-  ctx.lineTo(cx + 0.2 * s, cy + 0.06 * s); // the seat
-  ctx.lineTo(cx + 0.3 * s, cy + 0.38 * s); // the lower leg
-  ctx.stroke();
-  ctx.lineWidth = 0.07 * s;
-  ctx.beginPath();
-  ctx.moveTo(cx - 0.08 * s, cy - 0.14 * s); // the arm
-  ctx.lineTo(cx + 0.22 * s, cy - 0.14 * s);
-  ctx.stroke();
-  ctx.lineWidth = 0.09 * s;
-  ctx.beginPath();
-  ctx.arc(cx - 0.1 * s, cy + 0.2 * s, 0.3 * s, -0.35 * Math.PI, 0.9 * Math.PI); // the wheel, open at the front
-  ctx.stroke();
-}
-
-/** An arrow pointing up the canvas from its tail at (cx, cy) by `len`, `wid` wide at its head: a shaft and a triangular head, white road paint. */
-function paintArrow(ctx: Ctx, cx: number, cy: number, len: number, wid: number, up: boolean): void {
-  const dir = up ? -1 : 1;
-  ctx.fillStyle = 'rgba(238,238,228,0.82)';
-  const shaft = len * 0.62;
-  ctx.fillRect(cx - wid * 0.14, up ? cy - shaft : cy, wid * 0.28, shaft);
-  ctx.beginPath();
-  ctx.moveTo(cx - wid / 2, cy + dir * shaft);
-  ctx.lineTo(cx + wid / 2, cy + dir * shaft);
-  ctx.lineTo(cx, cy + dir * len);
-  ctx.closePath();
-  ctx.fill();
-}
-
 /**
- * The pub's car park from above, one texture over the whole rectangle (`wm` by `hm` metres, north at the top): worn tarmac, the bays of `carParkBays` marked in white
- * (2.4 by 4.8 m, the disabled bay 3.6 m wide, painted blue with the wheelchair symbol upright for the aisle), a give-way bar across the way in with an arrow in on the
- * left and an arrow out on the right, as traffic keeping left meets them.
+ * The pub's car park from above, one texture over the whole rectangle (`wm` by `hm` metres, north at the top): worn tarmac, with the disabled bay of `carParkBays` under a
+ * worn blue. Its lines are paint of their own on it (carPark.ts `bayLines`), in the street's: drawn in here they were 4 cm to a dot and blurred underfoot (#1536).
  */
 export function carParkTexture(random: () => number, wm: number, hm: number, entry?: readonly number[]): Texture {
   const ppm = 24;
   return canvasTexture(Math.round(wm * ppm), Math.round(hm * ppm), (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#3f4042';
     ctx.fillRect(0, 0, w, h);
-    grain(ctx, w, h, random, 5000, 0.14);
+    grain(ctx, w, h, random, 5000, 0.05); // (each fleck is 4 to 8 cm across, so faint)
     for (let i = 0; i < 30; i++) {
       ctx.fillStyle = `rgba(20,18,14,${0.06 + random() * 0.1})`;
       ctx.beginPath();
       ctx.ellipse(random() * w, random() * h, 6 + random() * 26, 5 + random() * 18, random() * 3, 0, Math.PI * 2);
       ctx.fill();
     }
-    const bays = carParkBays(wm, hm, entry);
-    for (const b of bays.filter((p) => p.disabled)) {
-      ctx.fillStyle = 'rgba(28,78,170,0.85)';
-      ctx.fillRect(b.x * ppm, b.z * ppm, b.w * ppm, b.d * ppm);
-      wheelchairSymbol(ctx, (b.x + b.w / 2) * ppm, (b.z + b.d * 0.5) * ppm, 2.2 * ppm);
-    }
-    ctx.strokeStyle = 'rgba(235,235,225,0.85)';
-    ctx.lineWidth = 3;
-    for (const row of ['north', 'south']) {
-      const rb = bays.filter((p) => p.row === row);
-      ctx.beginPath();
-      for (const b of rb) {
-        ctx.moveTo(b.x * ppm, b.z * ppm);
-        ctx.lineTo(b.x * ppm, (b.z + b.d) * ppm);
-        ctx.moveTo((b.x + b.w) * ppm, b.z * ppm);
-        ctx.lineTo((b.x + b.w) * ppm, (b.z + b.d) * ppm);
-      }
-      // The bays' back line (at the hedge for the north row, the road's side for the south row is open) and their mouths.
-      const first = rb[0];
-      const last = rb[rb.length - 1];
-      if (row === 'north' && first) {
-        ctx.moveTo(first.x * ppm, (first.z + first.d) * ppm);
-        ctx.lineTo((last.x + last.w) * ppm, (first.z + first.d) * ppm);
-      }
-      ctx.stroke();
-    }
-    // The way in: a give-way bar across the mouth, an arrow in (up) on its left and one out (down) on its right, as keeping left puts them.
-    const [e0, e1] = entry ?? [wm / 2 - 4.5, wm / 2 + 4.5];
-    const mid = ((e0 + e1) / 2) * ppm;
-    const gy = h - 6.5 * ppm;
-    ctx.fillStyle = 'rgba(238,238,228,0.82)';
-    for (let k = 0; k < 7; k++) ctx.fillRect(mid + (0.1 + k * 0.62) * ppm - 0.04 * ppm, gy, 0.32 * ppm, 0.22 * ppm); // the broken give-way bar, right-hand half out
-    paintArrow(ctx, mid - 2.0 * ppm, gy + 3.2 * ppm, 3.0 * ppm, 1.0 * ppm, true);
-    paintArrow(ctx, mid + 2.0 * ppm, gy - 3.0 * ppm, 3.0 * ppm, 1.0 * ppm, false);
-    ctx.strokeStyle = 'rgba(235,235,225,0.7)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([0.6 * ppm, 0.9 * ppm]);
-    ctx.beginPath();
-    ctx.moveTo(mid, gy - 4 * ppm);
-    ctx.lineTo(mid, h - 0.3 * ppm);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const badge = carParkBays(wm, hm, entry).find((b) => b.disabled);
+    if (!badge) return;
+    ctx.fillStyle = 'rgba(38,84,160,0.72)';
+    ctx.fillRect(badge.x * ppm, badge.z * ppm, BADGE.wide * ppm, badge.d * ppm);
   });
 }
 

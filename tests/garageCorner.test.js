@@ -13,6 +13,7 @@ import { piecesAlong } from '../src/world/wallLay.ts';
 import { VillageHost } from '../src/world/villageHost.ts';
 import { Interaction } from '../src/interaction/interaction.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { DRIVEN, driveThrough, outline } from './helpers/driving.js';
 import { inBay } from '../src/farm/mot.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { clearMoved, outOfSolid } from '../src/farm/garageMoved.ts';
@@ -320,11 +321,7 @@ describe('driving through it', () => {
   // The bodies and their turning as the plan's session measured them (docs/decisions/world.md, #1520): wheelbase, ahead of and behind the back axle, width, lock,
   // and a trailer's pin, drawbar, body ahead of and behind its axle and width. Each way through is the line its front wheels are steered along, plan metres.
   const D = Math.PI / 180;
-  const V = {
-    car: { wb: 2.5, ahead: 3.4, behind: 0.9, w: 1.85, lock: 35 },
-    'the Hartley and the bale trailer': { wb: 1.83, ahead: 2.6, behind: 0.65, w: 1.6, lock: 38, pin: 0.585, draw: 2.6, tAhead: 1.5, tBack: 1.7, tw: 2.3 },
-    'the transporter': { wb: 3.22, ahead: 4.2, behind: 1.2, w: 2.0, lock: 35, pin: 1.36, draw: 3.4, tAhead: 1.7, tBack: 2.27, tw: 2.3 },
-  };
+  const V = DRIVEN;
   const WAYS = {
     'from the north past the west side and out east': {
       car: [[906.24, 676.01], [906.2, 680], [907.84, 684.42], [911.69, 687.88], [914.31, 691.89], [914.17, 696.24], [913.59, 704.14], [915.2, 707.8], [918.5, 709.6], [920, 710.2], [922.7, 715.92], [923.49, 719.45], [926.5, 721], [932, 720.6], [937, 719.9], [945, 719.8]],
@@ -360,41 +357,7 @@ describe('driving through it', () => {
     if (r) return `a solid at ${r.minX + ox}, ${r.minZ + oz}`;
     return kerbs.some((q) => within(q, x, z)) ? 'the kerb' : null;
   };
-  const outline = (x, z, a, ahead, behind, w) => steps(0, 1, 0.1).flatMap((t) => [-1, 1].map((k) => {
-    const u = -behind + (ahead + behind) * t;
-    return [x + Math.cos(a) * u - Math.sin(a) * k * w / 2, z + Math.sin(a) * u + Math.cos(a) * k * w / 2];
-  }));
-
-  /** Drives `v` from its back axle at [x, z, heading], its front wheels steered along `points`, holding every edge of it clear of what is solid: how far it got, and where its back axle went. */
-  function drive(v, start, points) {
-    let [x, z, a] = start;
-    let t = a;
-    let i = 0;
-    const track = [[x, z, a]];
-    const look = Math.max(2.2, v.wb * 0.95);
-    for (let n = 0; n < 1500; n++) {
-      const [fx, fz] = [x + Math.cos(a) * v.wb, z + Math.sin(a) * v.wb];
-      while (i < points.length - 1 && Math.hypot(points[i][0] - fx, points[i][1] - fz) < look) i++;
-      const [wx, wz] = points[i];
-      if (i === points.length - 1 && Math.hypot(wx - fx, wz - fz) < 0.6) break;
-      const off = Math.atan2(wz - fz, wx - fx) - a;
-      const steer = Math.max(-v.lock * D, Math.min(v.lock * D, Math.atan2(Math.sin(off), Math.cos(off))));
-      const pin = v.pin ?? 0;
-      const was = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
-      x += Math.cos(a) * 0.2;
-      z += Math.sin(a) * 0.2;
-      a += (Math.tan(steer) / v.wb) * 0.2;
-      track.push([x, z, a]);
-      const all = outline(x, z, a, v.ahead, v.behind, v.w);
-      if (v.draw) {
-        const now = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
-        t += (-Math.sin(t) * (now[0] - was[0]) + Math.cos(t) * (now[1] - was[1])) / v.draw;
-        all.push(...outline(now[0] - Math.cos(t) * v.draw, now[1] - Math.sin(t) * v.draw, t, v.tAhead, v.tBack, v.tw));
-      }
-      for (const [px, pz] of all) expect(hitBy(px - ox, pz - oz), `at ${px.toFixed(1)}, ${pz.toFixed(1)}`).toBeNull();
-    }
-    return { i, track };
-  }
+  const drive = (v, start, points) => driveThrough(v, start, points, (x, z) => hitBy(x - ox, z - oz));
 
   for (const [name, way] of Object.entries(WAYS)) {
     for (const [what, v] of Object.entries(V)) {
