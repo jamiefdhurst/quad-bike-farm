@@ -77,8 +77,8 @@ export const FINCH_DOOR = { hinge: 0.6, x: 0.7, rear: -0.525, bottom: 0.304, ope
 /** The hatch: hinged along the roof's rear edge, `foot` the height of its lower edge on the tail, `open` how far it swings (radians, up and back). */
 export const FINCH_HATCH = { foot: 0.566, open: 1.3 };
 
-/** The cargo floor behind the rear seat, and the parcel shelf over it. */
-export const FINCH_BOOT = { floor: 0.5, shelf: 0.93, front: -1.4 };
+/** The cargo floor behind the rear seat (nothing over it: a parcel shelf would sit above the seat backs here). */
+export const FINCH_BOOT = { floor: 0.5, front: -1.4 };
 
 /**
  * Where the skin is cut, on the left side: each line's points as they are seen from the side (z, y), the front or the rear (x, y) or above (x, z), or

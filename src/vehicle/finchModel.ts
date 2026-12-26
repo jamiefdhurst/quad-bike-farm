@@ -653,7 +653,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
       if (g) g.rotation.x += ((state.radioOn ? 0.15 : -0.15) - g.rotation.x) * 0.5;
     };
     // Amy's road atlas, on the rear seat.
-    // The atlas: a thin book lying on the shelf with a cover (blue, with its title and a map's lines), its back edge short of the glass.
+    // The atlas: a thin book lying on the rear seat with a cover (blue, with its title and a map's lines), its back edge short of the glass.
     const atlas = label(0.22, 0.28, 700, (g, Wd, H) => {
       g.fillStyle = '#1f4f98';
       g.fillRect(0, 0, Wd, H);

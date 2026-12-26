@@ -91,6 +91,29 @@ describe('the Finch at its real size', () => {
     expect(model.userData.liveMaterials).toContain(radio.userData.faceMaterial); // the mud coat leaves its display alone
   });
 
+  it('shows its dials and its lamps from the driver\'s eye, with no part of the wheel, its column or a stalk in front of them', () => {
+    const { group } = model.userData.dash;
+    const eye = world('cameraAnchor');
+    const column = model.getObjectByName('steeringColumn');
+    group.updateWorldMatrix(true, true);
+    const box = new THREE.Box3(); // the cluster's own box, in its own frame
+    const back = group.matrixWorld.clone().invert();
+    group.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(back.clone().multiply(o.matrixWorld))); } });
+    const hidden = [];
+    let rays = 0;
+    for (let i = 1; i <= 23; i++) { // (all but the silver panel's rim: its bottom edge is behind the column's top, and its top corners are behind the wheel's)
+      for (let j = 2; j <= 10; j++) {
+        const p = new THREE.Vector3(box.min.x + ((box.max.x - box.min.x) * i) / 24, box.min.y + ((box.max.y - box.min.y) * j) / 10, box.min.z).applyMatrix4(group.matrixWorld);
+        const ray = new THREE.Raycaster(eye, p.clone().sub(eye).normalize(), 0, p.distanceTo(eye) - 0.01);
+        rays++;
+        const hit = ray.intersectObject(column, true)[0];
+        if (hit) hidden.push(`${i},${j} ${hit.object.name || hit.object.parent.name}`);
+      }
+    }
+    expect(rays).toBe(207);
+    expect(hidden).toEqual([]);
+  });
+
   it('wears the Thorne badge on its grille, its hatch and its steering wheel', () => {
     const written = [];
     const context = new Proxy({}, { get: (_, k) => (k === 'fillText' ? (text) => written.push(text) : () => ({ addColorStop() {}, width: 10 })), set: () => true });

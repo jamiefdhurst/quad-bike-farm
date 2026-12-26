@@ -36,7 +36,7 @@ export const CARS = {
     },
     {
       q: 'How do I open the Finch\'s hatch?',
-      a: `Press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back on its gas struts onto the boot, with the parcel shelf and the carpet. Press it again to shut it.
+      a: `Press <kbd>T</kbd>, stopped, from the driver's seat or standing beside the car, and the hatch lifts up and back on its gas struts onto the carpeted boot. Press it again to shut it.
           It won't open while the Finch is moving, and swings shut by itself if you drive off with it up. Its doors swing out at the side you get in at.`,
       tip: 'T lifts and shuts the Finch\'s hatch.',
     },
