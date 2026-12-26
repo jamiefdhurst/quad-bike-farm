@@ -1743,7 +1743,7 @@ export const BLEED_SCREW = 10;
  */
 const FILLERS: Record<string, { key: string, where?: string, spot?: number[] } | undefined> = {
   hartley: { key: 'tankCap', where: 'on the cowl, behind the dash' },
-  finch: { key: 'fuelFlap', where: 'behind the black fuel cap, on the right just behind the door' },
+  finch: { key: 'fuelFlap', where: 'on the right side, just behind the door' },
   vauclair: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
   tor: { key: 'tankFiller', spot: [-0.87, 0.95, -0.75], where: 'on the right side, behind the door' },
   crag: { key: 'tankFiller', spot: [-0.86, 0.95, -1.6], where: 'on the right side, behind the rear wheel' },
