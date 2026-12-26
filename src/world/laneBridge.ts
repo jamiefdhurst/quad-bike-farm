@@ -16,6 +16,8 @@ export const BRIDGE_CUT = { from: 3, to: 4, along: 4.4 } as const;
 /** The walls: `reach` m of parapet either side of the brook, `high` m over the road, bending out `splay` m from `bend` on to a pier `pier` m square; the ring's stones `ring` m deep. */
 export const LANE_BRIDGE_WALL = { reach: 5.2, high: 0.93, bend: 4, splay: 0.32, pier: 0.7, ring: 0.27 } as const;
 
+/** How far the brook's bed is under its water at the bridge. */
+export const BRIDGE_BED = 0.32;
 /** How far over the brook the last flood stood, where its line is on the stones, how deep the scum it left there and how far its edge wanders. */
 const FLOOD = { high: 0.54, scum: 0.05, ragged: 0.03 } as const;
 
@@ -125,7 +127,7 @@ class Stones {
     };
     const [ou, ov] = [this.random(), this.random()];
     const at = ([u, v]: readonly [number, number]): readonly [number, number] => [ou + u * 1.1, ov + v * 1.1];
-    // An edge runs back into the wall, so its texture runs on past the joint and isn't stretched over it.
+    // An edge runs back into the wall, so its texture runs on past the joint; on one that stands far out, as the string course does, it is still drawn out.
     const past = (c: readonly [number, number], i: readonly [number, number]): readonly [number, number] => [c[0] * 2 - i[0], c[1] * 2 - i[1]];
     const tops = top.map((p) => tint(p, own, false));
     const feet = foot.map((p) => tint(p, own, true));
@@ -238,7 +240,7 @@ function courses(random: Random, from: number, to: number, least = 0.14, most = 
   return out;
 }
 
-/** What the bridge is built from: its place, the brook's middle at the lane (`z0`), the lane's middle, the water's height there and the ground's height, to the ground's own 1 m lines. */
+/** What the bridge is built from: its place, the brook's middle at the lane (`z0`), the water's height there and the ground's height, to the ground's own 1 m lines. */
 export interface LaneBridgePlan { span: BridgeSpan; z0: number; level: number; heightAt(x: number, z: number): number }
 /** The bridge's geometry: its stones (`fieldStoneMaterial`), its plants (`plantMaterial`) and the core and bed behind them (rubble). */
 export interface LaneBridgeParts { stones: THREE.BufferGeometry; plants: THREE.BufferGeometry; core: THREE.BufferGeometry }
@@ -310,7 +312,7 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
   const middle = crown - radius; // the height of the arch's centre
   const sweep = Math.asin(open / radius); // the arch's half angle
   const archZ = (x: number): number => span.z + span.slope * (x - laneX);
-  const bed = level - 0.32;
+  const bed = level - BRIDGE_BED;
 
   // What the water does to the stones: dark and slimed at the water, green-brown up to the line the last flood left, level but ragged, with a pale scum along
   // it, and over it clean but for the moss, which is thick in the joints and creeps out on to the stones' edges.
@@ -535,7 +537,7 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     const deepAt = (u: number): number => -0.12 - 0.08 * smooth(open, open + 0.3, Math.abs(u));
     for (let u = -BRIDGE_CUT.along - 0.1; u < BRIDGE_CUT.along; u += 0.45) {
       const earth: Shade = [0.2, 0.2, 0.1];
-const across = [inner + 0.12, outer, 3.6, 3.8, 4.1];
+      const across = [inner + 0.12, outer, 3.6, 3.8, 4.1];
       for (let i = 0; i + 1 < across.length; i++) {
         const [va, vb] = [across[i] ?? outer, across[i + 1] ?? outer];
         core.patch([apron(u, va, deepAt(u)), apron(u + 0.45, va, deepAt(u + 0.45)), apron(u + 0.45, vb, deepAt(u + 0.45)), apron(u, vb, deepAt(u))], Array.from({ length: 4 }, (): V3 => [0, 1, 0]), [earth, earth, earth, earth], [[u, va], [u + 0.45, va], [u + 0.45, vb], [u, vb]]);

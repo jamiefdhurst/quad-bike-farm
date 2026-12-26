@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 
-// The village's bridge (#688): the lane over the brook on the new farm, a stone parapet each side of the road with its piers, and an arched headwall at each end of the span.
+// The village's bridge (#688): the lane over the brook on the new farm, one stone wall each side of the road with its piers, and a real arch through them both (#1724).
 const two = LAYOUT;
 const lane = two.publicLane;
 
@@ -79,11 +79,11 @@ describe('the lane\'s bridge over the brook', () => {
     expect(through(2, span.spring + 0.3)).toBeGreaterThan(0);
   });
 
-  it('has a bed and banks with no gap in them to see out under the ground by, looking down through the water from either bank (#1724)', async () => {
+  it('has a bed under the arch with no gap in it to see out under the ground by, looking down through the water from either bank (#1724)', async () => {
     const { group, heights } = await build();
-    const { BRIDGE_CUT, bridgeBank } = await import('../src/world/laneBridge.ts');
+    const { BRIDGE_BED, BRIDGE_CUT, bridgeBank } = await import('../src/world/laneBridge.ts');
     const span = heights.brook.span();
-    const bank = new THREE.Mesh(bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - 0.32, () => 1)); // the ground's own, drawn with it
+    const bank = new THREE.Mesh(bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - BRIDGE_BED, () => 1)); // the ground's own, drawn with it
     group.updateMatrixWorld(true);
     const at = (dx, dz) => ({ x: span.x + dx, z: span.z + dz + span.slope * dx });
     const holes = [];
@@ -177,10 +177,10 @@ describe('the lane\'s bridge over the brook', () => {
   });
 
   it('has turf from the ground\'s edge on to each wall, in the place of the metre that isn\'t drawn (#1724)', async () => {
-    const { bridgeBank, BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
+    const { BRIDGE_BED, bridgeBank, BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const span = heights.brook.span();
-    const g = bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - 0.32, () => 1);
+    const g = bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - BRIDGE_BED, () => 1);
     const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
     const seen = { edge: 0, wall: 0 };
     for (let i = 0; i < p.count; i++) {

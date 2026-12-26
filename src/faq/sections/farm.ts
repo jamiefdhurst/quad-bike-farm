@@ -548,7 +548,7 @@ export const FARM = {
     },
     {
       q: 'Where does the stream come from, and where does it go?',
-      a: `The stream in the hill pasture runs in from the east, under the pasture's east hedge. Follow it up and it crosses the open country, goes by the south of the neighbour's yard and passes under the lane in a stone-ended culvert, then ends at a spring in the field beyond. The water flows west, downhill, to the pasture. The same rain that raises the ford raises the brook. You cannot ride along it: it is behind the lane's walls, but you can see the culvert from the lane, south of her gateway.`,
+      a: `The stream in the hill pasture runs out east under the pasture's hedge, and the brook is the same water carried on. It crosses the open country, goes under the lane through the stone arch of the bridge just before Nether Thornby, and runs on past the north of the village to a spring in the field beyond. The same rain that raises the ford raises the brook.`,
     },
     {
       q: 'Why is the neighbour not in her yard?',

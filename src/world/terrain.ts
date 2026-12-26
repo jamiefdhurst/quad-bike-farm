@@ -2,7 +2,7 @@ import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { groundHoles } from './terrainHeight.ts';
 import type { BridgeSpan } from './brook.ts';
-import { BRIDGE_CUT, bridgeBank } from './laneBridge.ts';
+import { BRIDGE_BED, BRIDGE_CUT, bridgeBank } from './laneBridge.ts';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
@@ -302,7 +302,7 @@ export function createTerrain(
   const tint = (x: number, z: number): number => (0.92 + 0.08 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.06)) * (fields.hedgeDistance(x, z) < 4 ? 0.82 : 1);
   // The bank on to the walls of the lane's bridge, in the cut's place (#1724): the ground's own paint, so its turf, mud, frost and snow run up to the stone.
   if (bridge && heights.brook) {
-    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, heights.brook.levelAt(bridge.x) - 0.32, tint), makeMaterial(overviewMat.map ?? groundTexture(ovCanvas), ovOwn, { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
+    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, heights.brook.levelAt(bridge.x) - BRIDGE_BED, tint), makeMaterial(overviewMat.map ?? groundTexture(ovCanvas), ovOwn, { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
     bank.name = 'bridgeBank';
     bank.receiveShadow = true;
     scene.add(bank);
