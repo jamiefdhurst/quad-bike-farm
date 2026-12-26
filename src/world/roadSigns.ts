@@ -562,11 +562,11 @@ function limitDisc(face: LimitFace, across: number): THREE.Mesh {
   const uv = geo.getAttribute('uv');
   const [, front, rear] = geo.groups; // the edge comes first, then the lid that faces +z now, then the other
   if (!front || !rear || !geo.index) throw new TypeError('A disc has its edge and its two lids');
-  // The picture goes over the front once; the back's galvanising is a metre to a tile, its water stains running down.
-  for (const [lid, tile, shift] of [[front, across, 0.5], [rear, 1, 0]] as const) {
+  // The picture goes over the front once; the back's galvanising is a metre to a tile, its water stains running down and no tile's edge across it.
+  for (const [lid, tile] of [[front, across], [rear, 1]] as const) {
     for (let i = lid.start; i < lid.start + lid.count; i++) {
       const v = geo.index.getX(i);
-      uv.setXY(v, pos.getX(v) / tile + shift, pos.getY(v) / tile + shift);
+      uv.setXY(v, pos.getX(v) / tile + 0.5, pos.getY(v) / tile + 0.5);
     }
   }
   const disc = new THREE.Mesh(geo, [paletteMaterial('galvanised'), limitFace(face), paletteMaterial('galvanised')]);

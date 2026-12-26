@@ -150,7 +150,7 @@ describe('the discs as they stand', () => {
     const back = disc.geometry.groups.find((g) => g.materialIndex === 2);
     for (let i = back.start; i < back.start + back.count; i++) {
       const v = disc.geometry.index.getX(i);
-      expect(uv.getY(v)).toBeCloseTo(position.getY(v), 6); // up the plate is up its texture, so the stains run down
+      expect(uv.getY(v)).toBeCloseTo(position.getY(v) + 0.5, 6); // up the plate is up its texture, so the stains run down
     }
     expect([disc.material[0], disc.material[2]]).toEqual([paletteMaterial('galvanised'), paletteMaterial('galvanised')]);
   });

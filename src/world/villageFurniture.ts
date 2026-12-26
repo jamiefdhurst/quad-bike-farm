@@ -91,8 +91,9 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   skipDraws(random, VILLAGE_SIGN_DRAWS);
   const bare = new THREE.PlaneGeometry(1.95, 1.3);
   const uv = bare.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.95, uv.getY(i) * 1.3); // the paint's texture is a metre to a tile
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) * 1.3) / 1.95); // one tile of the paint across the board, so none of it repeats
   const plate = put(g, bare, paletteMaterial('paintedTimber', SIGN_BACK), 0, 1.65, -0.063);
+  for (const dy of [-0.42, 0.42]) box(1.95, 0.09, 0.05, paletteMaterial('paintedTimber', SIGN_BACK), 0, 1.65 + dy, -0.085); // two battens across it
   plate.name = 'villageSignBack';
   plate.rotation.y = Math.PI;
   put(g, new THREE.PlaneGeometry(1.95, 1.3), signMaterial(ctx, villageSignTexture(random, S.name), 0.2), 0, 1.65, 0.063);
