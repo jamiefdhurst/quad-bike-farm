@@ -2386,15 +2386,15 @@ export function appleModel(random: Random, { height = 3.6, leaf = NO_TINT }: { h
   const r = height * 0.03;
   const solid = stemRun(withFoot([new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(fork.x * 0.3, height * 0.16, fork.z * 0.3), fork], 0.2), r, r * 0.8, 'ashBark', { sides: 7, shade: bark, flare: 1.35 });
   const boughs: Bough[] = [];
-  branchOut(random, fork, UP, { fork: 5, len: height * 0.36, radius: r * 0.6, levels: 1, spread: 0.95, upward: 0.12, shrink: 0.62, bend: 0.5 }, boughs);
+  branchOut(random, fork, UP, { fork: 5, len: height * 0.3, radius: r * 0.6, levels: 1, spread: 1.05, upward: 0.16, shrink: 0.72, bend: 0.5 }, boughs);
   solid.push(...boughBark(boughs, 'ashBark', 3, bark));
   const middle = new THREE.Vector3(fork.x, height * 0.62, fork.z);
   const sprays: THREE.BufferGeometry[] = [];
   for (const b of boughs.filter((q) => q.depth > 1 || q.a !== fork)) {
-    for (let i = 0; i < 4; i++) {
-      const at = along(b, 0.15 + random() * 0.85);
+    for (let i = 0; i < 7; i++) {
+      const at = along(b, 0.1 + random() * 0.9);
       const out = at.clone().sub(middle).normalize();
-      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 1.6, 0.5 + random() * 1.1, height * 0.17, height * 0.13, 0.25, 'hazel', leafShade(random, leaf, at.distanceTo(middle) < height * 0.22 ? 0.7 : 0.1)));
+      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 2.4, 0.2 + random() * 1.5, height * (0.15 + random() * 0.06), height * 0.15, 0.25, 'hazel', leafShade(random, leaf, at.distanceTo(middle) < height * 0.22 ? 0.7 : 0.1)));
     }
   }
   const tips = boughs.filter((b) => b.depth > 1);
@@ -2411,7 +2411,7 @@ export function appleModel(random: Random, { height = 3.6, leaf = NO_TINT }: { h
  * A garden shrub (#1516) about `height` m tall and nearly as wide: a dense dome of leaves from the ground up on a few hidden stems, its new growth lighter at the top,
  * with heads of blossom in `flower`'s colour over the outside of it, or none. `leaf` tints it, so a border's differ. Its foot is at the origin.
  */
-export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, flower = null, column = 'hazel' }: { height?: number, leaf?: Tint, flower?: THREE.ColorRepresentation | null, column?: 'hazel' | 'holly' | 'beech' } = {}): THREE.BufferGeometry {
+export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, flower = null, column = 'hazel' }: { height?: number, leaf?: Tint, flower?: THREE.ColorRepresentation | null, column?: 'hazel' | 'holly' } = {}): THREE.BufferGeometry {
   const solid: THREE.BufferGeometry[] = [];
   const sprays: THREE.BufferGeometry[] = [];
   const turn = random() * TAU;
@@ -2420,21 +2420,23 @@ export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, f
     solid.push(...stemRun([new THREE.Vector3(Math.cos(a) * 0.04, -0.08, Math.sin(a) * 0.04), new THREE.Vector3(Math.cos(a) * height * 0.2, height * 0.5, Math.sin(a) * height * 0.2)], 0.016, 0.008, 'beechBark', { sides: 4, shade: '#7c6a58' }));
   }
   const heads: THREE.Vector3[] = [];
-  const n = 30;
+  const n = 36;
   for (let i = 0; i < n; i++) {
     // Round and up the dome by the golden angle, so no side of it is left thin; the lowest lie out over the soil.
     const t = (i + 0.5) / n;
     const a = turn + i * 2.4 + random() * 0.4;
-    const out = height * 0.36 * Math.sqrt(1 - t * t * 0.85);
-    const at = new THREE.Vector3(Math.cos(a) * out * 0.55, height * (0.04 + t * 0.56), Math.sin(a) * out * 0.55);
-    sprays.push(spray(at, a + (random() - 0.5) * 0.7, 1.35 - t * 1.1 + (random() - 0.5) * 0.3, height * (0.4 + random() * 0.1), height * 0.34, 0.2, column, leafShade(random, leaf, 0.7 * (1 - t))));
-    if (i % 2 && t > 0.15) heads.push(new THREE.Vector3(Math.cos(a) * out * 1.12, height * (0.2 + t * 0.72), Math.sin(a) * out * 1.12));
+    const out = height * 0.42 * Math.sqrt(1 - t * t * 0.85);
+    const at = new THREE.Vector3(Math.cos(a) * out * 0.6, height * (0.06 + t * 0.66), Math.sin(a) * out * 0.6);
+    sprays.push(spray(at, a + (random() - 0.5) * 0.7, 1.35 - t * 1.1 + (random() - 0.5) * 0.3, height * (0.31 + random() * 0.09), height * 0.34, 0.2, column, leafShade(random, leaf, 0.7 * (1 - t))));
+    if (t > 0.12 && i % 3) heads.push(new THREE.Vector3(Math.cos(a) * out * 1.12, height * (0.16 + t * 0.78), Math.sin(a) * out * 1.12));
   }
   if (flower !== null) {
     const c = new THREE.Color(flower);
     for (const at of heads) {
-      const size = 0.035 + random() * 0.02;
-      solid.push(coloured(new THREE.SphereGeometry(size, 6, 4).scale(1.25, 0.8, 1.25).rotateY(random() * 3).translate(at.x, at.y, at.z), c.clone().offsetHSL(0, 0, (random() - 0.5) * 0.08)));
+      // A head of blossom is five petals' facets on a shallow cone, looking out and up from the bush.
+      const out = new THREE.Vector3(at.x, height * 0.35, at.z).normalize();
+      const head = new THREE.ConeGeometry(0.026 + random() * 0.014, 0.018, 5, 1, true).rotateY(random() * TAU).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, out));
+      solid.push(coloured(head.translate(at.x, at.y, at.z), c.clone().offsetHSL(0, 0, (random() - 0.5) * 0.1)));
     }
   }
   return tree(solid, sprays);

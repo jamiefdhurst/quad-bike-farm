@@ -12,7 +12,7 @@ export interface GardenThing { kind: string; x: number; z: number; yaw: number; 
 export interface GardenFlags { r: Bounds; level?: true }
 
 /** A bed dug over `r`, its tall plants along its `back` edge. */
-export interface GardenBed { r: Bounds; back: 'minX' | 'maxX' | 'minZ' | 'maxZ' }
+export interface GardenBed { r: Bounds; back: 'minX' | 'maxX' | 'minZ' | 'maxZ'; /** the bare soil round a downpipe's gully, with nothing planted in it */ bare?: true }
 
 /** A house's garden: `inner` is the ground between its hedges, `path` its front path's flags. */
 export interface LaneGarden { inner: Bounds; house: Bounds; path: Bounds; beds: GardenBed[]; flags: GardenFlags[]; things: GardenThing[]; style: GardenStyle }
@@ -26,6 +26,9 @@ const BED = { front: 0.95, side: 0.8, back: 1, window: 1.5, under: 0.2 };
 const WALK = 0.85;
 /** m: a front path's half width, and how far either side of the door its apron of flags runs. */
 const PATH = 0.55;
+
+/** m: a downpipe's gully (villageKit.ts), in from the house's corner and out from its wall. `tests/villageGutters.test.js` finds the lawn over one that moved. */
+const GULLY = { in: 0.2, out: 0.25 };
 
 const box = (minX: number, maxX: number, minZ: number, maxZ: number): Bounds => ({ minX, maxX, minZ, maxZ });
 const square = (kind: string, x: number, z: number, half: number, yaw = 0): GardenThing => ({ kind, x, z, yaw, hx: half, hz: half });
@@ -69,7 +72,7 @@ const OWN: Record<string, { side: 1 | -1; style: GardenStyle; more(b: GardenHous
         flags: [{ r: box(-3.6, 1.6, -b.halfZ - 3.2, -b.halfZ - 0.01), level: true }, { r: box(-b.halfX - 1.4, -b.halfX - 0.5, -b.halfZ - 1.5, 0.7) }, { r: box(-b.halfX - 0.5, -3.6, -b.halfZ - 1.5, -b.halfZ - 0.6) }],
         things: [
           square('table', x, z, 0.46),
-          ...[0.5, 2.1, 3.75, 5.3].map((a) => square('chair', x + Math.sin(a) * 0.86, z + Math.cos(a) * 0.86, 0.26, a + Math.PI)), // each facing the table, one pushed round a little
+          ...[0.5, 2.1, 3.75, 5.3].map((a) => square('chair', x + Math.sin(a) * 0.95, z + Math.cos(a) * 0.95, 0.26, a + Math.PI)), // each facing the table, one pushed round a little
         ],
       };
     },
@@ -104,9 +107,16 @@ export function laneGarden(b: GardenHouse, depth: number): LaneGarden | null {
     { r: box(-b.halfX, door - apron, front, walk), back: 'minZ' }, { r: box(door + apron, b.halfX, front, walk), back: 'minZ' },
     { r: box(inner.minX - under, inner.maxX + under, inner.minZ - under, inner.minZ + BED.back), back: 'minZ' },
   ];
+  // The lawn is cut back round each gully, which stands less proud of the ground than the grass does (a thatched house has none).
+  if (b.design !== 'thatched') {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const [x, z] = [sx * (b.halfX - GULLY.in), sz * (b.halfZ + GULLY.out)];
+      beds.push({ r: box(x - 0.27, x + 0.27, sz > 0 ? b.halfZ : z - 0.27, sz > 0 ? z + 0.27 : -b.halfZ), back: 'minZ', bare: true });
+    }
+  }
   const out = Math.abs(corner) + 0.45; // a bin's middle: its wheels and handle out, its lid's front to the wall
   const things: GardenThing[] = [0, 0.78].map((dz) => ({ kind: 'wheelie bin', x: side * out, z: front - 2.75 + dz, yaw: (side * Math.PI) / 2, hx: 0.4, hz: 0.29 }));
-  return { inner, house: box(-b.halfX, b.halfX, -b.halfZ, b.halfZ), path, beds: beds.filter(({ r }) => r.maxX - r.minX > 0.4), flags: [...flags, ...more.flags], things: [...things, ...more.things], style };
+  return { inner, house: box(-b.halfX, b.halfX, -b.halfZ, b.halfZ), path, beds, flags: [...flags, ...more.flags], things: [...things, ...more.things], style };
 }
 
 /** What the ground is at (x, z) of a garden: flags lie over a bed and a bed over the lawn; null under the house, its path or the hedges. */

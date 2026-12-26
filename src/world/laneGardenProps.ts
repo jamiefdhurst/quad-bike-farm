@@ -23,7 +23,7 @@ import type { GardenHouse, VillageShape } from './village.ts';
 
 type GardenContext = Pick<VillageContext, 'root' | 'groups' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> };
 
-/** The name of each garden's group of what lies flat: its lawn, its beds and their flowers, and its flags. */
+/** The name of each garden's group of what lies flat: its lawn and its flags. */
 export const LANE_GARDEN_GROUND = 'lane-garden-ground';
 
 /** m over the drawn ground: the lawn's top, the soil's and the flags'. The lawn stands over both, cut down to them at its edges. */
@@ -35,15 +35,28 @@ let plants: THREE.MeshLambertMaterial | null = null;
 /** The shrubs' and the trees' one material. */
 const plantsMaterial = (): THREE.MeshLambertMaterial => (plants ??= litFromAbove(plantMaterial()));
 
+/**
+ * The ground as it is drawn over `r` of the frame `f`, over its floor: triangles a metre a side (GroundGrid). The curve they are cut from is up to 6 cm off them
+ * by a house on the lane's slope, so a lawn or a gully laid to that comes under the grass.
+ */
+function drawnGround(ctx: Pick<GardenContext, 'heights'>, f: Frame, r: Bounds): GroundOf {
+  const corners = [r.minX, r.maxX].flatMap((x) => [r.minZ, r.maxZ].map((z) => f.world(x, z)));
+  const [xs, zs] = [corners.map((p) => p.x), corners.map((p) => p.z)];
+  const grid = new GroundGrid({ minX: Math.floor(Math.min(...xs)) - 2, maxX: Math.ceil(Math.max(...xs)) + 2, minZ: Math.floor(Math.min(...zs)) - 2, maxZ: Math.ceil(Math.max(...zs)) + 2 }, ctx.heights.heightAt);
+  return (x, z) => { const p = f.world(x, z); return grid.surfaceAt(p.x, p.z) - f.y0; };
+}
+
+/** What a lane house's own fittings stand on in its garden: the soil, for its gullies, and the flags, for its pots. */
+export function laneHouseFooting(ctx: Pick<GardenContext, 'heights'>, f: Frame, b: GardenHouse): { soil: GroundOf, flags: GroundOf } {
+  const at = drawnGround(ctx, f, { minX: -b.halfX - 1, maxX: b.halfX + 1, minZ: -b.halfZ - 1, maxZ: b.halfZ + 1 });
+  return { soil: (x, z) => at(x, z) + LIFT.soil, flags: (x, z) => at(x, z) + LIFT.flags };
+}
+
 /** Builds the garden of the lane house `b` in its frame `f`. */
 export function buildLaneGarden(ctx: GardenContext, f: Frame, b: GardenHouse & { id?: string }): void {
   const g = laneGarden(b, ctx.S.gardenDepth(b));
   if (!g) return;
-  // The ground as it is drawn, in triangles a metre a side (GroundGrid): the curve between them is up to 6 cm off it by the house, which would come through a lawn.
-  const corners = [[g.inner.minX, g.inner.minZ], [g.inner.maxX, g.inner.maxZ]].map(([x, z]) => f.world(x, z));
-  const [xs, zs] = [corners.map((p) => p.x), corners.map((p) => p.z)];
-  const grid = new GroundGrid({ minX: Math.floor(Math.min(...xs)) - 2, maxX: Math.ceil(Math.max(...xs)) + 2, minZ: Math.floor(Math.min(...zs)) - 2, maxZ: Math.ceil(Math.max(...zs)) + 2 }, ctx.heights.heightAt);
-  const at = (x: number, z: number): number => { const p = f.world(x, z); return grid.surfaceAt(p.x, p.z) - f.y0; };
+  const at = drawnGround(ctx, f, g.inner);
   // What lies flat is a group of its own, as it throws no shadow you would see (villageProps.ts turns it off by its name).
   const floor = new THREE.Group();
   floor.name = LANE_GARDEN_GROUND;
@@ -54,14 +67,23 @@ export function buildLaneGarden(ctx: GardenContext, f: Frame, b: GardenHouse & {
   const flat = (geo: THREE.BufferGeometry, material: THREE.Material): void => { floor.add(new THREE.Mesh(geo, material)); };
   const ground = layGround(g, at);
   flat(ground.lawn, lawnMaterial());
+  const stand = new THREE.Group(); // the plants and the plastic, each merged into one mesh
+  stand.name = 'lane-garden-things';
+  stand.position.copy(floor.position);
+  stand.rotation.copy(floor.rotation);
+  ctx.root.add(stand);
+  ctx.groups.push(stand);
   const random = stream(1516, 'laneGardens', b.id ?? '');
   const { low, shrubs } = plantBeds(random, g, at);
-  flat(mergeGeometries([ground.soil, ...low]), ctx.M.bedding);
-  for (const q of g.flags) for (const geo of layFlags(q, at)) flat(geo, ctx.M.paving);
+  stand.add(new THREE.Mesh(mergeGeometries([ground.soil, ...low]), ctx.M.bedding)); // (the street's window boxes are of it and throw a shadow, so it does: one mesh for all)
+  for (const q of g.flags) {
+    const { flags, edge } = layFlags(q, at);
+    for (const geo of flags) flat(geo, ctx.M.paving);
+    if (edge) f.box(edge.w, edge.h, edge.d, ctx.M.stone, edge.x, edge.y, edge.z, 0.8);
+  }
   const plastic: THREE.BufferGeometry[] = [];
   for (const t of g.things) standThing(ctx, f, g, t, { at, green: shrubs, plastic, random });
-  f.add(mergeGeometries(shrubs), plantsMaterial(), 0, 0, 0);
-  f.add(mergeGeometries(plastic), wheelieBinMaterial(), 0, 0, 0);
+  stand.add(new THREE.Mesh(mergeGeometries(shrubs), plantsMaterial()), new THREE.Mesh(mergeGeometries(plastic), wheelieBinMaterial()));
 }
 
 type GroundOf = (x: number, z: number) => number;
@@ -142,13 +164,12 @@ class Sheet {
   }
 }
 
-/** The flags over a rectangle, none over a metre long, each lying as the ground does or, `level`, all at the height of the highest ground under them with their edges down to the lowest. */
-function layFlags({ r, level }: GardenFlags, at: GroundOf): THREE.BufferGeometry[] {
+/** The flags over a rectangle, none over a metre long, each lying as the ground does or, `level`, all at the height of the highest ground under them, on an `edge` of stone set in from their lip and down into the lowest. */
+function layFlags({ r, level }: GardenFlags, at: GroundOf): { flags: THREE.BufferGeometry[], edge: { w: number, h: number, d: number, x: number, y: number, z: number } | null } {
   const [w, d] = [r.maxX - r.minX, r.maxZ - r.minZ];
   const [nx, nz] = [Math.max(1, Math.round(w / 0.72)), Math.max(1, Math.round(d / 0.8))];
   const heights = [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((k) => at(r.minX + i * w, r.minZ + k * d)));
   const flat = Math.max(...heights) + LIFT.flags;
-  const deep = flat - Math.min(...heights) + 0.05;
   const out: THREE.BufferGeometry[] = [];
   for (let i = 0; i < nx; i++) {
     for (let k = 0; k < nz; k++) {
@@ -158,26 +179,29 @@ function layFlags({ r, level }: GardenFlags, at: GroundOf): THREE.BufferGeometry
       for (let v = 0; v < pos.count; v++) {
         const [px, pz] = [x + pos.getX(v), z + pos.getZ(v)];
         const top = level ? flat : at(px, pz) + LIFT.flags;
-        pos.setXYZ(v, px, pos.getY(v) > 0 ? top : top - (level ? deep : 0.1), pz);
+        pos.setXYZ(v, px, pos.getY(v) > 0 ? top : top - (level ? 0.05 : 0.1), pz);
       }
       geo.computeVertexNormals();
       out.push(geo);
     }
   }
-  return out;
+  const h = flat - Math.min(...heights) + 0.06;
+  return { flags: out, edge: level ? { w: w - 0.05, h, d: d - 0.05, x: (r.minX + r.maxX) / 2, y: flat - 0.045 - h / 2, z: (r.minZ + r.maxZ) / 2 } : null };
 }
 
 const LEAVES: readonly Tint[] = [[1, 1, 1], [0.78, 0.95, 0.8], [1.12, 1.1, 0.72], [0.86, 0.9, 0.95]];
-const COLUMNS = ['hazel', 'holly', 'beech'] as const;
+const COLUMNS = ['hazel', 'holly'] as const;
 
 /** What is planted: shrubs along each bed's back at uneven places and heights, and clumps of flowers before and between them, low at the front, with bare soil left between. */
 function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.BufferGeometry[], shrubs: THREE.BufferGeometry[] } {
   const low: THREE.BufferGeometry[] = [];
   const shrubs: THREE.BufferGeometry[] = [];
   const clear = (x: number, z: number, r: number): boolean => [[-r, 0], [r, 0], [0, -r], [0, r]].every(([dx, dz]) => gardenGround(g, x + dx, z + dz) === 'bed')
+    && !g.beds.some(({ r: q, bare }) => bare && x > q.minX - r - 0.12 && x < q.maxX + r + 0.12 && z > q.minZ - r && z < q.maxZ + r + 0.12)
     && !g.things.some((t) => Math.abs(x - t.x) < t.hx + r && Math.abs(z - t.z) < t.hz + r);
   let n = 0;
-  for (const { r, back } of g.beds) {
+  for (const { r, back, bare } of g.beds) {
+    if (bare) continue;
     const alongX = back === 'minZ' || back === 'maxZ';
     const [from, to] = alongX ? [r.minX, r.maxX] : [r.minZ, r.maxZ];
     const deep = alongX ? r.maxZ - r.minZ : r.maxX - r.minX;
@@ -185,7 +209,7 @@ function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.Bu
     const hedged = underWindow ? 0 : 0.2; // of it is in under the hedge
     /** `s` along the bed and `t` m in from its back edge. */
     const spot = (s: number, t: number): readonly [number, number] => (alongX ? [s, back === 'minZ' ? r.minZ + t : r.maxZ - t] : [back === 'minX' ? r.minX + t : r.maxX - t, s]);
-    for (let s = from + 0.75; s < to - 0.5; s += 1.7 + random() * 1.5) {
+    for (let s = from + 0.75; s < to - 0.5; s += 2.5 + random() * 1.5) {
       const height = (underWindow ? 0.62 : 0.85) + random() * (underWindow ? 0.18 : 0.4);
       const [x, z] = spot(s, hedged + 0.42);
       if (!clear(x, z, 0.3)) continue;
@@ -193,7 +217,7 @@ function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.Bu
       shrubs.push(gardenShrubModel(random, { height, flower, leaf: LEAVES[n % LEAVES.length], column: COLUMNS[n % COLUMNS.length] }).translate(x, at(x, z) + LIFT.soil, z));
       n++;
     }
-    for (let s = from + 0.3; s < to - 0.2; s += 0.62 + random() * 0.55) {
+    for (let s = from + 0.3; s < to - 0.2; s += 0.95 + random() * 0.75) {
       const [x, z] = spot(s, deep - 0.24 - random() * 0.12);
       if (!clear(x, z, 0.16)) continue;
       low.push(flowerClump(random, { r: 0.17, trails: false, index: g.style.bedding + Math.floor(random() * 2), size: 0.8 + random() * 0.35 }).translate(x, at(x, z) + LIFT.soil, z));

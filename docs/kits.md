@@ -209,8 +209,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `ashModel` | An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys | random, { height, leaf } |  | farTreeModel | 1 | 1,718 | 1 | 1 |
 | `beechModel` | A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves | random, { height, leaf } |  | farTreeModel | 1 | 3,242 | 1 | 1 |
 | `hazelModel` | A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins | random, { height, leaf } |  | farShrubModel | 1 | 899 | 1 | 1 |
-| `appleModel` | A cottage garden's apple tree: a short trunk, a low round crown and red apples in it | random, { height, leaf } |  |  | 1 | 1,306 | 1 | 1 |
-| `gardenShrubModel` | A garden shrub: a dome of leaves from the ground up, in flower or not | random, { height, leaf, flower, column } | flowering, green |  | 1 | 612 | 1 | 1 |
+| `appleModel` | A cottage garden's apple tree: a short trunk, a low round crown and red apples in it | random, { height, leaf } |  |  | 1 | 1,678 | 1 | 1 |
+| `gardenShrubModel` | A garden shrub: a dome of leaves from the ground up, in flower or not | random, { height, leaf, flower, column } | flowering, green |  | 1 | 278 | 1 | 1 |
 | `hollyModel` | A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries | random, { height, leaf } |  | farShrubModel | 1 | 1,232 | 1 | 1 |
 | `snagModel` | A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x | random, { height } |  | farTreeModel | 1 | 778 | 1 | 1 |
 | `rootTangleModel` | Roots hanging from a cut bank's edge, x along the edge and +z down the face | random, { roots, length, steps } |  |  | 1 | 142 | 1 | 1 |
