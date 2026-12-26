@@ -71,7 +71,10 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 import { paneBox } from './villageWindows.ts';
-import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
+import { MOUTH_KERB } from './garageCorner.ts';
+import { badgeSymbol, bayLines, carParkGiveWay, carParkMouth, BADGE } from './carPark.ts';
+import { raisedPaint, topOf } from './roadMesh.ts';
+import { carParkBays, carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, b: { id: string, x: number, z: number, yaw: number }): Frame {
@@ -500,8 +503,8 @@ export function parkVehicle(ctx: Pick<VillageContext, 'fixedBox'>, parked: THREE
   return body;
 }
 
-/** The pub's car park: tarmac with bays, a kerb round it, a crossing into the road and a few cars parked in the bays. */
-export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] {
+/** The pub's car park: tarmac with its bays marked in the street's paint (`line`), a kerb along the back, the way in off the road with its give-way line, and a few cars parked in the bays. Its wall, strip and board are carParkProps.ts's. */
+export function buildCarPark(ctx: VillageContext, line: THREE.Material): { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] {
   const { M, S, random, heights } = ctx;
   const c = S.carPark;
   const w = c.maxX - c.minX;
@@ -516,18 +519,19 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   plane.position.set(cx, y + CAR_PARK_LIFT, cz);
   plane.receiveShadow = true;
   ctx.root.add(plane);
-  // The kerb round the north and west edges, and the low stone wall and the hedge beyond.
+  plane.material.userData.flat = true;
+  const marked = carParkBays(w, d, entryLocal);
+  const badge = marked.find((b) => b.disabled);
+  const symbol = badge ? badgeSymbol(c.minX + badge.x + BADGE.wide / 2, c.minZ + badge.z + badge.d / 2) : [];
+  ctx.root.add(raisedPaint([...bayLines(c, marked), ...symbol], () => y + CAR_PARK_LIFT, line));
+  // The kerb along the north edge and the hedge beyond, which carParkProps.ts draws.
   const kerb = (px: number, pz: number, kw: number, kd: number): void => {
     const o = new THREE.Mesh(worldBox(kw, 0.14, kd, 0.6), M.kerb);
     o.position.set(px, y + 0.07, pz);
     ctx.root.add(o);
   };
   kerb(cx, c.minZ - 0.1, w + 0.4, 0.2);
-  kerb(c.minX - 0.1, cz, 0.2, d);
   const H = VILLAGE_SOLID.carParkHedge; // as the placement list has it (villagePlaces.ts, #1228)
-  const hedge = new THREE.Mesh(worldBox(w + H.over * 2, 1.4, H.half * 2, 1), M.hedge);
-  hedge.position.set(cx, y + 0.7, c.minZ - H.out);
-  ctx.root.add(hedge);
   ctx.fixedBox(cx, y + 0.7, c.minZ - H.out, w / 2 + H.over, 0.7, H.half);
   // The way in from the road: tarmac from the car park's south edge across the dropped kerb (the pavement stops for `entry`) and under the road's
   // edge, which is drawn over it, so the two meet flush with no ground between.
@@ -544,11 +548,12 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   for (let k = 0; k <= columns; k++) {
     const px = apronX0 + ((apronX1 - apronX0) * k) / columns;
     const at = S.roadAt(px, apronZ0 + 6).at;
-    const edge = at.z - Math.abs(at.tx) * (S.roadHalfWidth - 0.4); // the road's north edge here, tucked a little under it
+    // To the kerb laid flush along the road's edge (carParkProps.ts), which this sheet's polygon offset would draw it over; with none there, tucked a little under the road.
+    const edge = at.z - Math.abs(at.tx) * (S.roadHalfWidth + (S.crossing.length ? MOUTH_KERB.wide - 0.005 : -0.4));
     for (let r = 0; r <= rows; r++) {
       const pz = apronZ0 + ((edge - apronZ0) * r) / rows;
       pos.push(px, heights.heightAt(px, pz) + lift, pz);
-      uv.push(k / columns, (r / rows) * ((edge - apronZ0) / 4));
+      uv.push(((k / columns) * (apronX1 - apronX0)) / (S.roadHalfWidth * 2), (r / rows) * ((edge - apronZ0) / 4));
       if (k > 0 && r > 0) {
         const i1 = k * (rows + 1) + r;
         const i0 = (k - 1) * (rows + 1) + r;
@@ -564,7 +569,10 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   const apron = new THREE.Mesh(apronGeo, apronMat);
   apron.receiveShadow = true;
   apron.frustumCulled = false;
+  apronMat.userData.flat = true;
   ctx.root.add(apron);
+  const out = S.roadAt((apronX0 + apronX1) / 2, apronZ0 + 6).at;
+  ctx.root.add(raisedPaint(carParkGiveWay(carParkMouth(c, out, S.roadHalfWidth), S.curb - S.roadHalfWidth), topOf(apronGeo), line));
   // Cars in some of the bays: a different few every time, of the farm's two kinds in different colours and plates, nose to the hedge in the north row and to the road in
   // the south. The disabled bay is left for a blue badge.
   const bays = carParkSpots(c); // the bays a car may take, as the placement list has them (villagePlaces.ts, #1228)

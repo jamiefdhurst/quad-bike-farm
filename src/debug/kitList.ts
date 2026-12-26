@@ -22,6 +22,7 @@ import { KIT as roads } from '../world/kits/roads.ts';
 import { KIT as detailLayer } from '../world/kits/detailLayer.ts';
 import { KIT as timber } from '../world/kits/timber.ts';
 import { KIT as walls } from '../world/kits/walls.ts';
+import { KIT as copedWalls } from '../world/kits/copedWall.ts';
 import { KIT as workshop } from '../world/kits/workshop.ts';
 import { KIT as villageKit } from '../world/villageKit.ts';
 import { KIT as outbuildingProps } from '../world/outbuildingProps.ts';
@@ -90,6 +91,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/detailLayer.ts', kit: detailLayer },
   { file: 'src/world/kits/timber.ts', kit: timber },
   { file: 'src/world/kits/walls.ts', kit: walls },
+  { file: 'src/world/kits/copedWall.ts', kit: copedWalls },
   { file: 'src/world/kits/workshop.ts', kit: workshop },
   { file: 'src/world/kits/cables.ts', kit: cables },
   // The buildings'

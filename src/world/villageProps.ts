@@ -19,6 +19,7 @@ import { frontPaving, streetTurnAt, type FrontPaving } from './villageFronts.ts'
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
+import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -634,7 +635,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   });
   buildFarm(actx);
   buildPub(ctx, S.pub);
-  const cars = buildCarPark(ctx);
+  const cars = buildCarPark(ctx, line);
   buildShop(ctx, S.shop);
   buildGarageCorner(gctx, buildGarage(gctx, S.garage).group);
 
@@ -697,10 +698,12 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // The street houses' gardens (#1528), last, on numbers of their own, so all before them is made in the order it was.
   for (const p of [...gardenPaths(S), ...gardenAprons(S)]) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
   for (const b of S.buildings) if (b.kind === 'cottage') buildStreetGarden(ctx, b);
+  // And the car park's wall, strip, way to the pub and board, and the pavement's ends by its way in (#1536).
+  buildCarParkEdge(ctx);
 
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);
-  for (const g of root.children) if (g.name === STREET_GARDEN_GROUND) g.traverse((o) => { o.castShadow = false; });
+  for (const g of root.children) if (g.name === STREET_GARDEN_GROUND || g.name === CAR_PARK_GROUND) g.traverse((o) => { o.castShadow = false; });
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
   for (const m of [road, line, M.groundPaint, M.grating]) m.userData.flat = true;
   for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });

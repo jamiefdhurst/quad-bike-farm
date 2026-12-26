@@ -234,7 +234,7 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const open = built(LAYOUT);
       const farm = open.scene.getObjectByName('village-farm-walls');
       expect(open.walls.filter((w) => w.parent === farm).length).toBe(2);
-      expect(open.walls.filter((w) => w.parent !== farm).map((w) => w.parent.name)).toEqual(['small farm garden wall', 'small farm garden wall', ...Array(10).fill('garage-walls'), 'village', 'village']); // its farmhouse's front garden's, front and sides (#1513), and the garage's forecourt's: two (#1520), then four more lengths and the four piers they end on (#1533), and two street houses' front walls (#1528)
+      expect(open.walls.filter((w) => w.parent !== farm).map((w) => w.parent.name)).toEqual(['small farm garden wall', 'small farm garden wall', ...Array(10).fill('garage-walls'), 'village', 'village', 'car-park-edge']); // its farmhouse's front garden's, front and sides (#1513), and the garage's forecourt's: two (#1520), then four more lengths and the four piers they end on (#1533), and two street houses' front walls (#1528), and the pub's car park's (#1536)
       expect(open.scene.getObjectByName('village-walls')).toBeUndefined();
       // Its own collider a piece, never turned: as thick as the coping across the wall, from 10 cm under the ground at its middle to 10 cm over the top.
       const { yard, wall, wallHeight } = villageShape(LAYOUT).v.approach.farm;
@@ -252,7 +252,7 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const [a, b] = street.slice(-2);
       const beyond = [0, 10, 20, 30].map((d) => [b.x + (b.x - a.x) * d, b.z + (b.z - a.z) * d + d * 0.2]);
       const closed = built({ ...LAYOUT, village: { ...LAYOUT.village, end: { beyond, back: 6, rise: 1.5 } } });
-      expect(closed.walls.length).toBe(17); // the farm's two, its garden's two, the garage's ten (#1520, #1533), these and two street houses' (#1528)
+      expect(closed.walls.length).toBe(18); // the farm's two, its garden's two, the garage's ten (#1520, #1533), these, two street houses' (#1528) and the car park's (#1536)
       expect(closed.walls[14].parent).toBe(closed.scene.getObjectByName('village-walls'));
     } finally {
       vi.unstubAllGlobals();

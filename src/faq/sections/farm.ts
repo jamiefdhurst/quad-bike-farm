@@ -552,6 +552,12 @@ export const FARM = {
       a: `A pass is a certificate that is good for a couple of weeks of farm days, and the farm remembers it. While it is good, a buyer on the cork board offers a little more for that Moorland. A failed test voids it, and so does letting the days run out.`,
     },
     {
+      q: 'How do I get from the pub\'s car park to its door?',
+      a: `On foot, go through the gap in the wall on the pub's side, by the blue disabled bay, and down the steps with the handrail. To go without steps, take the way in to the street, where the kerb is dropped, and follow the
+          pavement down to the pub's own path. Driving out, give way at the double broken line behind the pavement. If you left something where the wall or its shrubs stand now, it has been put beside them.
+          <code>scene carpark</code> in the console puts you there.`,
+    },
+    {
       q: 'Why has a girl asked me to take her to the pub?',
       a: `Now and then Amy or Jess asks for a run down to the Plough and Harrow, like a favour to the bales. Get on a quad with a free seat on the back, let her climb on, ride to the village and pull up in the pub's car park (west of the pub). Doing it pleases her; letting it lapse is remembered, as with any favour. On a fine day a girl who is about the village may also sit at one of the beer garden's picnic tables to rest. While you are stopped in the car park with both of them, they chat to each other about the pub and what they would drink if they went in (the door is only painted on), and they have something to say when you pull away.`,
       tip: 'A girl may ask to be run down to the village pub. Take her on the back and pull up in its car park.',

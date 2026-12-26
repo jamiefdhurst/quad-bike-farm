@@ -5,6 +5,7 @@ import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { frontDoorX, gardenHedges, houseToWorld, noFootwaySigns, pavementBlocks, villageShape, FRONT_GARDEN } from '../src/world/village.ts';
 import { frontGardenPosts, laneHouseSolids } from '../src/world/villagePlaces.ts';
+import { laneGarden } from '../src/world/laneGardens.ts';
 import { neighbourLandShape } from '../src/world/neighbourLand.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
 import { roadNetwork } from '../src/world/roads.ts';
@@ -285,16 +286,28 @@ describe('a farm saved while the lane\'s houses stood up by the small farm', () 
     expect(clearMoved(save, S, h, hedges)).toEqual(once); // and a second morning moves nothing more
   });
 
-  it('puts nothing in a back garden, which its hedges shut in, whichever side of the house it was left', () => {
+  it('leaves what was put down on a lane house\'s back lawn and on the path round to it where it is, and puts what lies in a hedge or under its shed clear (#2323)', () => {
+    expect(houses.map((b) => b.id)).toEqual(['l1', 'l2', 'l3']);
+    const solid = laneHouseSolids(S);
+    const kinds = [];
+    const swept = (p) => {
+      const save = { bales: [], lostThings: { lying: { cap: { ...p, yaw: 0 } } } };
+      clearMoved(save, S, h);
+      return save.lostThings.lying.cap;
+    };
     for (const b of houses) {
-      const shut = { minX: b.outer.minX, maxX: b.outer.maxX + 6.4, minZ: b.outer.minZ - 1, maxZ: b.outer.maxZ + 1 };
-      for (const dx of [-3, 0, 3.5, 5, 7, 9]) for (const dz of [-5, 0, 5]) {
-        const p = { x: b.x + dx, z: b.z + dz };
-        const save = { bales: [['b1', p.x, p.z, 0.4, -24]], lostThings: { lying: { cap: { ...p, yaw: 0 } } } };
-        clearMoved(save, S, h);
-        const [, x, z] = save.bales[0];
-        for (const q of [{ x, z }, save.lostThings.lying.cap]) expect(inside(shut, q), `${b.id} from ${dx}, ${dz}`).toBe(false);
+      const { inner, house, flags, things } = laneGarden(b, S.gardenDepth(b));
+      const lawn = houseToWorld(b, (house.minX + house.maxX) / 2, (house.minZ + inner.minZ) / 2 + 0.6);
+      const walk = flags.find((f) => !f.level && (f.r.minX >= house.maxX || f.r.maxX <= house.minX)).r; // from the front path round to the bins and the back
+      const round = houseToWorld(b, (walk.minX + walk.maxX) / 2, (walk.minZ + walk.maxZ) / 2);
+      for (const p of [lawn, round]) expect(swept(p), `${b.id} at ${p.x + ox}, ${p.z + oz}`).toEqual({ ...p, yaw: 0 });
+      kinds.push(...things.map((t) => t.kind));
+      for (const q of [...gardenHedges(b, S.gardenDepth(b)), ...things]) {
+        const p = houseToWorld(b, q.x, q.z);
+        expect(solid.some((r) => inside(r, p)), b.id).toBe(true);
+        expect(solid.some((r) => inside(r, swept(p))), `${b.id} from ${p.x}, ${p.z}`).toBe(false);
       }
     }
+    expect(kinds).toContain('shed');
   });
 });

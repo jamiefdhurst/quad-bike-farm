@@ -45,6 +45,7 @@ const NOT_MODELS = {
   'world/villageBuildings.ts: buildCottage': 'a cottage, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildPub': 'the pub, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildCarPark': 'the pub\'s car park, made inside buildVillage ("village")',
+  'world/carParkProps.ts: buildCarParkEdge': 'the car park\'s wall, strip, steps and board, made inside buildVillage ("village") (#1536)',
   'world/villageBuildings.ts: buildShop': 'the shop, made inside buildVillage ("village")',
   'world/laneGardenProps.ts: buildLaneGarden': 'the gardens of the lane\'s three houses, made inside buildVillage ("village")',
   'world/garageCornerProps.ts: buildLaneFootway': 'the footway past the lane\'s houses, made inside buildVillage ("village")',
