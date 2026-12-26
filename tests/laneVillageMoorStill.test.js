@@ -11,7 +11,7 @@ import { buildMoorProps } from '../src/world/moorProps.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { smallFarmGarden } from '../src/world/villagePlaces.ts';
+import { smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -125,7 +125,9 @@ const BEFORE = {
   // gutters, the pipes and the soffits where main had it.
   // #1513 laid the small farm's yard anew and gave its farmhouse a front garden, whose wall, gateposts and gate are colliders of their own: re-recorded for
   // those, and with them taken out the colliders and colliderHash are main's 208 and 79903ef5 (the test below).
-  buildVillage: { colliders: 217, colliderHash: '3d921bf0', drawnHash: 'c3ff1086' },
+  // #1514 replaced that yard's trough, pallets and churns and added a pallet on its side, a short stack and a parked pick-up: re-recorded for those, and with
+  // them taken out the colliders and colliderHash are main's without the four it had there (the test below).
+  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: '8f08e84b' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -138,6 +140,12 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
   });
 });
 
+/** Whether a collider is one of the small farm's yard things (#1514). */
+const yardThing = ([x, , z]) => {
+  const { trough, pallets, churns, parked } = smallFarmYardSpots(LAYOUT.village.approach.farm);
+  return [trough, ...Object.values(pallets), ...churns, parked].some((p) => p.x === x && p.z === z);
+};
+
 describe("the small farmhouse's garden (#1513)", () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
@@ -148,10 +156,25 @@ describe("the small farmhouse's garden (#1513)", () => {
     const now = built('buildVillage', (_scene, boxes) => {
       const left = boxes.filter(([x, , z, hx, , hz]) => !(x - hx > x0 && x + hx < x1 && z - hz > z0 && z + hz < z1 && !(hx === 0.2 && hz === 0.2))); // (the churns, 0.2 m, were there)
       taken = boxes.length - left.length;
-      boxes.splice(0, boxes.length, ...left);
+      boxes.splice(0, boxes.length, ...left.filter((b) => !yardThing(b)));
     });
     expect(taken).toBe(9); // six runs of wall, two posts, the gate
-    expect([now.colliders, now.colliderHash]).toEqual([208, '79903ef5']);
+    expect([now.colliders, now.colliderHash]).toEqual([204, '7c336065']); // main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
+  });
+});
+
+describe("the small farm's yard things (#1514)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('are all the village changed: with the trough, the pallets, the churns and the pick-up taken out, every collider is where main had it', () => {
+    let taken = 0;
+    const now = built('buildVillage', (_scene, boxes) => {
+      const left = boxes.filter((b) => !yardThing(b));
+      taken = boxes.length - left.length;
+      boxes.splice(0, boxes.length, ...left);
+    });
+    expect(taken).toBe(7);
+    expect([now.colliders, now.colliderHash]).toEqual([213, '0302889a']); // main's 217 without the four it had for its trough, pallets and churns
   });
 });
 

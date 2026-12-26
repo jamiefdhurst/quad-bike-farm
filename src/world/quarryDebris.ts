@@ -7,7 +7,6 @@ import { drumTexture, rustedDrumTexture, tyreTexture, TYRE_UV } from './quarryTe
 import { SIGN_SIZE } from './kits/safetySigns.ts';
 import { seeded } from './propStreams.ts';
 import type { Random } from '../core/saveData.ts';
-import type { Parts } from './parts.ts';
 
 import { DRUM, TYRE, scatterClear, type ClearSpot } from './pitPlaces.ts';
 
@@ -70,41 +69,6 @@ export function debrisMaterials(random: Random, wear: Random | null = null): { d
     drums: wear ? DRUM_PAINTS.map((paint) => rusted(wear, paint)) : DRUM_PAINTS.map((p) => drum(new THREE.Color(p).getHex())),
     tyre: new THREE.MeshStandardMaterial({ map: tyreTexture(seeded(1004)), roughness: 0.92 }), // its own fixed stream, so the pit's draws are as they were
   };
-}
-
-/** A pallet's sizes (#1004): a 1.2 by 1.0 m one, its bearers along its length and its deck boards across them. */
-export const PALLET = { length: 1.2, width: 1.0, bearer: { w: 0.1, h: 0.08 }, board: { w: 0.12, t: 0.022 }, top: 7, bottom: 3 };
-
-/**
- * An old pallet into `parts` (parts.ts), standing on y = 0 with its length along x (#1004): three bearers, the deck boards across them and resting on
- * them (each board's underside 2 mm into its bearers' tops, so nothing floats or flickers), three bottom boards under the bearers, a board split, one
- * gone and one sprung loose at an end, and a nail head over every bearer. `random` says which.
- */
-export function addPallet(parts: Parts, wood: THREE.Material, random: Random, nail?: THREE.Material | null): void {
-  const P = PALLET;
-  const b = P.bearer;
-  const t = P.board.t;
-  const y0 = t; // the bearers sit on the bottom boards
-  // The bearers a few millimetres in from the deck's edges and ends, so no face of one lies in the plane of a board's.
-  const zs = [-(P.width / 2 - b.w / 2 - 0.005), 0, P.width / 2 - b.w / 2 - 0.005];
-  for (const z of zs) parts.box(wood, P.length - 0.012, b.h, b.w, 0, y0 + b.h / 2, z, 0, 1);
-  for (const x of [-(P.length / 2 - P.board.w / 2), 0, P.length / 2 - P.board.w / 2]) parts.box(wood, P.board.w, t, P.width, x, t / 2 - 0.002, 0, 0, 1);
-  const top = y0 + b.h - 0.002; // the top boards' undersides, just into the bearers
-  const gone = 1 + Math.floor(random() * (P.top - 2));
-  const loose = random() < 0.5 ? 0 : P.top - 1;
-  for (let i = 0; i < P.top; i++) {
-    if (i === gone) continue;
-    const x = -P.length / 2 + P.board.w / 2 + (i * (P.length - P.board.w)) / (P.top - 1);
-    if (i === loose) {
-      parts.add(wood, new THREE.BoxGeometry(P.board.w, t, P.width), x, top + t / 2 + 0.017, 0, 0.065, 0, 0); // sprung off one bearer at its end, still nailed at the other
-      continue;
-    }
-    const split = random() < 0.3;
-    const w = split ? P.board.w * 0.55 : P.board.w;
-    parts.box(wood, w, t, P.width, x - (P.board.w - w) / 2, top + t / 2, 0, 0, 1);
-    if (split) parts.box(wood, P.board.w * 0.4, t, P.width * 0.7, x + P.board.w * 0.3, top + t / 2, -P.width * 0.15, 0, 1);
-    if (nail) for (const z of zs) parts.add(nail, new THREE.CylinderGeometry(0.006, 0.006, 0.004, 6), x, top + t + 0.001, z);
-  }
 }
 
 /**

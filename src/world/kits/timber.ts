@@ -12,9 +12,12 @@
 //   barkMaterial(), cutEndMaterial()        the bark kind as one shared material, and a stick's pale cut end (#738: the brushwood)
 //   cladMaterial(), feltMaterial()          a shed's weathered overlap boards and its roofing felt, each one shared material (#1358: the village's sheds)
 //   paintedDoorMaterial()                   a working barn door's painted boards, muddy at the foot, a leaf a page (#1510: the small farm's barn)
+//   addPallet(parts, wood, random, nail)     a pallet's boards and bearers, one split, one gone and one sprung (#1004: the Old Pit's), and usedPallet, one
+//                                           weathered board by board (#1514: the small farm's)
 //   boardedWindow(mats, w, h, random, opts)  a window boarded with a ply sheet or nailed planks, and addBoards to put it in place (the Old Pit's cabin)
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture, worldBox } from '../outbuildingProps.ts';
 import { streamFor } from '../propStreams.ts';
 import { addBolts } from '../entranceKit.ts';
@@ -215,6 +218,69 @@ export function barkMaterial(): THREE.MeshStandardMaterial {
   sharedBark = new THREE.MeshStandardMaterial({ color: page ? 0xffffff : 0x4a3828, map: page ? timberTexture(streamFor('bark material'), 'bark') : null, roughness: 0.95 });
   sharedBark.name = 'timber bark';
   return sharedBark;
+}
+
+/** A pallet's sizes (#1004): a 1.2 by 1.0 m one, its bearers along its length and its deck boards across them. */
+export const PALLET = { length: 1.2, width: 1.0, bearer: { w: 0.1, h: 0.08 }, board: { w: 0.12, t: 0.022 }, top: 7, bottom: 3 };
+
+/**
+ * An old pallet into `parts` (parts.ts), standing on y = 0 with its length along x (#1004): three bearers, the deck boards across them and resting on
+ * them (each board's underside 2 mm into its bearers' tops, so nothing floats or flickers), three bottom boards under the bearers, a board split, one
+ * gone and one sprung loose at an end, and a nail head over every bearer. `random` says which. One with another
+ * on top of it is not `sprung`: its loose board is pressed flat.
+ */
+export function addPallet(parts: Parts, wood: THREE.Material, random: Random, nail?: THREE.Material | null, { sprung = true }: { sprung?: boolean } = {}): void {
+  const P = PALLET;
+  const b = P.bearer;
+  const t = P.board.t;
+  const y0 = t; // the bearers sit on the bottom boards
+  // The bearers a few millimetres in from the deck's edges and ends, so no face of one lies in the plane of a board's.
+  const zs = [-(P.width / 2 - b.w / 2 - 0.005), 0, P.width / 2 - b.w / 2 - 0.005];
+  for (const z of zs) parts.box(wood, P.length - 0.012, b.h, b.w, 0, y0 + b.h / 2, z, 0, 1);
+  for (const x of [-(P.length / 2 - P.board.w / 2), 0, P.length / 2 - P.board.w / 2]) parts.box(wood, P.board.w, t, P.width, x, t / 2 - 0.002, 0, 0, 1);
+  const top = y0 + b.h - 0.002; // the top boards' undersides, just into the bearers
+  const gone = 1 + Math.floor(random() * (P.top - 2));
+  const loose = random() < 0.5 ? 0 : P.top - 1;
+  for (let i = 0; i < P.top; i++) {
+    if (i === gone) continue;
+    const x = -P.length / 2 + P.board.w / 2 + (i * (P.length - P.board.w)) / (P.top - 1);
+    if (sprung && i === loose) {
+      parts.add(wood, new THREE.BoxGeometry(P.board.w, t, P.width), x, top + t / 2 + 0.017, 0, 0.065, 0, 0); // sprung off one bearer at its end, still nailed at the other
+      continue;
+    }
+    const split = random() < 0.3;
+    const w = split ? P.board.w * 0.55 : P.board.w;
+    parts.box(wood, w, t, P.width, x - (P.board.w - w) / 2, top + t / 2, 0, 0, 1);
+    if (split) parts.box(wood, P.board.w * 0.4, t, P.width * 0.7, x + P.board.w * 0.3, top + t / 2, -P.width * 0.15, 0, 1);
+    if (nail) for (const z of zs) parts.add(nail, new THREE.CylinderGeometry(0.006, 0.006, 0.004, 6), x, top + t + 0.001, z);
+  }
+}
+
+/**
+ * A pallet that has been used and left out (#1514): `addPallet`'s as one geometry for `shadedTimberMaterial`, each board weathered its own shade, some gone green, and
+ * dirt worked into it unevenly along the grain. On y = 0, its length along x.
+ */
+export function usedPallet(random: Random, { sprung = true }: { sprung?: boolean } = {}): THREE.BufferGeometry {
+  const parts = new Parts();
+  const wood = cutEndMaterial(); // (any material will do: it only gathers the boards)
+  addPallet(parts, wood, random, null, { sprung });
+  const boards = parts.byMaterial.get(wood) ?? [];
+  for (const geo of boards) weatherBoard(geo, random);
+  return mergeGeometries(boards);
+}
+
+/** Gives a board its own weathered shade in its vertices, each corner a little dirtier or cleaner than the next. */
+export function weatherBoard(geo: THREE.BufferGeometry, random: Random): THREE.BufferGeometry {
+  const shade = 0.5 + random() * 0.5;
+  const green = random() < 0.3 ? 0.07 : 0;
+  const n = geo.getAttribute('position').count;
+  const colour = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = shade * (0.82 + random() * 0.3);
+    colour.set([v * (1 - green), v, v * (0.94 - green)], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+  return geo;
 }
 
 /**
@@ -498,6 +564,7 @@ export function addBoards(parts: Parts, mats: Pick<BoardMaterials, 'fixing'>, bo
 export const KIT: Kit = {
   name: 'Timber',
   about: 'Timber textures, planks and the boards over a window',
+  helpers: { weatherBoard: 'a board\'s own weathered shade in its vertices, for a pallet or the loose board beside it' },
   pieces: [
     {
       name: 'addBoards', about: 'A boarded window\'s boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them', takes: 'parts, { fixing }, boards, matrix',
@@ -511,6 +578,14 @@ export const KIT: Kit = {
     {
       name: 'timberTexture', about: 'Bare, painted or boarded timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
+    },
+    {
+      name: 'addPallet', about: 'An old pallet\'s bearers and boards into a `Parts`: one split, one gone and one sprung loose', takes: 'parts, wood, random, nail, { sprung }',
+      sample: (): THREE.Object3D => { const parts = new Parts(); addPallet(parts, sampleMaterial(), sampleRandom()); return parts.build(); },
+    },
+    {
+      name: 'usedPallet', about: 'A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial`', takes: 'random, { sprung }',
+      sample: (): THREE.Object3D => sampleMesh(usedPallet(sampleRandom()), shadedTimberMaterial(sampleRandom(), [150, 138, 120])),
     },
     {
       name: 'shadedTimberMaterial', about: 'Bare timber with each board\'s shade in its vertices, for many boards in one mesh', takes: 'random, colour',

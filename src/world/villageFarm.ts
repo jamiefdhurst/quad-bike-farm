@@ -1,18 +1,27 @@
 // The small farm on the lane's approach to Nether Thornby (#819): a stone farmhouse (villageHouses.ts) and a stone barn round a walled yard, its gateway on a track
-// from the lane. The yard is concrete laid in bays inside a drystone wall with coping, with a trough, barrels, pallets and milk churns. Built from the village kit in the
+// from the lane. The yard is concrete laid in bays inside a drystone wall with coping, with a trough, barrels, used pallets, milk churns, a muddy pick-up backed up to the barn and the farm's name on the
+// wall by the gateway (#1514). Built from the village kit in the
 // village's `ctx` (villageProps.ts); the farmhouse itself is `buildHouse`.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { worldBox } from './outbuildingProps.ts';
 import { barrelTexture } from './neighbourTextures.ts';
-import { frameFor, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
+import { frameFor, mixed, parkedGroup, parkVehicle, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { shellAndRoof, type Frame } from './villageKit.ts';
 import { dressBarn } from './stoneBarn.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import { YARD_LIFT, type VillageShape } from './village.ts';
+import type { Random } from '../core/saveData.ts';
 import { laySlab, layGarden, growWeeds } from './smallFarmGarden.ts';
-import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, VILLAGE_SOLID } from './villagePlaces.ts';
+import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, SMALL_FARM_BOARD, SMALL_FARM_NAME, SMALL_FARM_PARKED, VILLAGE_SOLID } from './villagePlaces.ts';
+import { CHURN, fieldGearMaterials, milkChurn, scummedWaterMaterial, troughModel, troughMud } from './kits/stockGear.ts';
+import { shadedTimberMaterial, usedPallet, weatherBoard } from './kits/timber.ts';
+import { nameBoard } from './kits/streetFurniture.ts';
+import { piece } from './dairyKit.ts';
+import { streamFor } from './propStreams.ts';
+import { MudCoat } from '../effects/mudCoat.ts';
 
 /** The small farm as the village's layout has it: its yard, wall and gateway, and its house and barn. */
 type SmallFarm = NonNullable<VillageShape['v']['approach']>['farm'];
@@ -125,10 +134,10 @@ function pier(ctx: YardContext, x: number, z: number, h: number): void {
 
 /**
  * The walled yard: its concrete and the farmhouse's front garden (smallFarmGarden.ts, #1513) on the levelled ground, the drystone wall round it with its gateway in the west wall between two piers and an open five-bar gate
- * tied back along the wall inside, a stone trough, barrels, a stack of pallets and milk churns by the farmhouse door.
+ * tied back along the wall inside, barrels, and what the yard is worked with (`dressYard`).
  */
 export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
-  const { M, heights, random } = ctx;
+  const { M, heights } = ctx;
   const y = farm.yard;
   const wall = farm.wall;
   const gz = farm.gateway.z;
@@ -180,27 +189,8 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
     ctx.root.add(g);
     ctx.groups.push(g);
   }
-  // A stone trough against the north wall with water in it, and its overflow pipe.
-  {
-    const { x: tx, z: tz } = spots.trough;
-    const gy = heights.heightAt(tx, tz);
-    const g = new THREE.Group();
-    g.position.set(tx, gy, tz);
-    const shell = new THREE.Mesh(worldBox(2.2, 0.6, 0.7, 0.8), M.stone);
-    shell.position.y = 0.3 - 0.05;
-    g.add(shell);
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.4), new THREE.MeshStandardMaterial({ color: 0x4d6a6c, roughness: 0.1, metalness: 0.2 }));
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = 0.56;
-    g.add(water);
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6), M.lead);
-    pipe.position.set(-0.8, 1.0, -0.3);
-    g.add(pipe);
-    ctx.root.add(g);
-    ctx.groups.push(g);
-    ctx.fixedBox(tx, gy + 0.3, tz, VILLAGE_SOLID.trough[0], 0.35, VILLAGE_SOLID.trough[1]);
-  }
-  // Barrels, a stack of pallets and milk churns.
+  dressYard(ctx, spots, top);
+  // Barrels.
   const barrel = new THREE.MeshStandardMaterial({ map: barrelTexture(), roughness: 0.8 });
   const prop = (build: (g: THREE.Group) => void, x: number, z: number, hh: number, hx: number, hz: number): void => {
     const gy = heights.heightAt(x, z);
@@ -221,34 +211,137 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
       g.add(lid);
     }, p.x, p.z, 0.9, VILLAGE_SOLID.barrel, VILLAGE_SOLID.barrel);
   }
-  prop((g) => {
-    for (let k = 0; k < 4; k++) {
-      for (const dz of [-0.45, 0, 0.45]) {
-        const slat = new THREE.Mesh(worldBox(1.2, 0.03, 0.1, 0.6), M.weathered);
-        slat.position.set(0, k * 0.14 + 0.1, dz);
-        g.add(slat);
-      }
-      for (const dx of [-0.5, 0, 0.5]) {
-        const blk = new THREE.Mesh(worldBox(0.1, 0.1, 1.0, 0.6), M.weathered);
-        blk.position.set(dx, k * 0.14 + 0.03, 0);
-        g.add(blk);
-      }
+}
+
+/** How many pallets are in the yard's tall stack and its short one, and how far apart they sit: a pallet's height, less the few millimetres its boards press into the next. */
+const PALLETS = { tall: 5, short: 2, up: 0.12 };
+
+/** The yard's pallets (#1514) as one geometry a stack, each about its own spot with its foot on y 0: every one shoved on a little askew and the tall stack gone over to one side. */
+export function yardPallets(random: Random): { tall: THREE.BufferGeometry, short: THREE.BufferGeometry, leaning: THREE.BufferGeometry } {
+  const at = new THREE.Matrix4();
+  const turn = (x: number, y: number, z: number): THREE.Quaternion => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
+  const one = new THREE.Vector3(1, 1, 1);
+  const board = (w: number, h: number, d: number): THREE.BufferGeometry => weatherBoard(worldBox(w, h, d, 1), random);
+  const stack = (n: number, lean: number): THREE.BufferGeometry => {
+    const geos: THREE.BufferGeometry[] = [];
+    const tilt = lean ? 0.036 : 0; // from the third up they sit on a batten left on one side of the second
+    for (let k = 0; k < n; k++) {
+      const over = tilt && k > 1 ? tilt : 0;
+      const x = (k - (n - 1) / 2) * lean + (random() - 0.5) * 0.05;
+      const y = k * PALLETS.up + 0.002 + (over ? 0.6 * Math.sin(over) : 0) + (over ? (k - 2) * -0.0002 : 0);
+      geos.push(usedPallet(random, { sprung: k === n - 1 }).applyMatrix4(at.compose(new THREE.Vector3(x, y, (random() - 0.5) * 0.07), turn(0, (random() - 0.5) * 0.16, -over), one)));
     }
-  }, spots.pallets.x, spots.pallets.z, 0.7, VILLAGE_SOLID.pallets[0], VILLAGE_SOLID.pallets[1]);
-  for (const p of spots.churns) {
-    prop((g) => {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.5, 12), M.lead);
-      c.position.y = 0.25;
-      g.add(c);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.2, 12), M.lead);
-      neck.position.y = 0.58;
-      g.add(neck);
-      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12), M.lead);
-      lid.position.y = 0.7;
-      g.add(lid);
-    }, p.x, p.z, 0.75, VILLAGE_SOLID.churn, VILLAGE_SOLID.churn);
-  }
-  void random;
+    if (tilt) geos.push(board(0.07, 0.042, 0.96).translate(-0.5 + (1.5 - (n - 1) / 2) * lean, 2 * PALLETS.up + 0.02, 0));
+    return joined(geos);
+  };
+  const tall = stack(PALLETS.tall, 0.026);
+  const short = stack(PALLETS.short, 0);
+  // On its long edge, its deck to the yard, its top tipped back on the wall, and a board that has come off it lying snapped at its foot.
+  const leaning = usedPallet(random).applyMatrix4(at.compose(new THREE.Vector3(), turn(-Math.PI / 2 + 0.17, 0, 0.012), one));
+  leaning.computeBoundingBox();
+  const foot = leaning.boundingBox;
+  if (!foot) throw new TypeError('a pallet with no size');
+  leaning.translate(0, -foot.min.y, 0.17 - foot.max.z); // its top edge on the wall's face
+  const snapped = [board(0.56, 0.022, 0.12).translate(0.2, 0.011, -0.42), board(0.4, 0.022, 0.12).rotateY(0.5).translate(-0.36, 0.011, -0.5)];
+  snapped.forEach((geo, k) => { // the break runs off across the grain
+    const [pos, end] = [geo.getAttribute('position'), k ? 1 : -1];
+    geo.computeBoundingBox();
+    const mid = geo.boundingBox?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) if ((pos.getX(i) - mid.x) * end > 0.1) pos.setX(i, pos.getX(i) + (pos.getZ(i) > mid.z ? 0.07 : -0.05) * end);
+  });
+  return { tall, short, leaning: joined([leaning, ...snapped]) };
+}
+
+const joined = (geos: THREE.BufferGeometry[]): THREE.BufferGeometry => {
+  const all: THREE.BufferGeometry | null = mergeGeometries(geos);
+  if (!all) throw new Error('the pallets did not merge');
+  return all;
+};
+
+let palletWood: THREE.Material | null = null;
+/** The yard's pallets' wood: rough sawn, gone grey and dirty. Made once. */
+const palletTimber = (): THREE.Material => (palletWood ??= shadedTimberMaterial(streamFor('small farm pallet wood'), [142, 128, 106]));
+
+/** The yard's pallets stood each at its spot on the concrete at `top`. */
+export function standPallets(random: Random, spots: ReturnType<typeof smallFarmYardSpots>['pallets'], top: number): THREE.Mesh[] {
+  const stacks = yardPallets(random);
+  return ([[stacks.tall, spots.tall], [stacks.short, spots.short], [stacks.leaning, spots.leaning]] as const).map(([geo, p]) => {
+    const stack = new THREE.Mesh(geo, palletTimber());
+    stack.name = 'used pallets';
+    stack.position.set(p.x, top, p.z);
+    stack.rotation.y = p.yaw;
+    return stack;
+  });
+}
+
+/** One of the milk churns by the farmhouse door. */
+export const yardChurn = (random: Random): THREE.Group => new THREE.Group().add(...milkChurn(random).map((geo) => new THREE.Mesh(geo, fieldGearMaterials().galv)));
+
+/** The yard's trough on its pipe, with the mud the stock have trodden at its foot, on y = 0. */
+export function yardTrough(): THREE.Group {
+  const { group } = troughModel({ kind: 'water', P: piece(0, 'waterTrough'), hx: 0.9, m: { ...fieldGearMaterials(), glass: scummedWaterMaterial() }, piped: true });
+  const mud = troughMud();
+  mud.position.z = -0.2;
+  return new THREE.Group().add(group, mud);
+}
+
+/** The farm's name for its wall, the back and the edges in the village's own timber and dark paint. */
+export const laneEndFarmName = (M: Pick<YardContext['M'], 'weathered' | 'paintDark'>): THREE.Group =>
+  nameBoard(streamFor('small farm name board'), { text: SMALL_FARM_NAME, w: SMALL_FARM_BOARD.w, h: SMALL_FARM_BOARD.h, timber: M.weathered, edge: M.paintDark });
+
+/** Takes out of a vehicle parked for good what nobody will see: what is hidden (the engine under its bonnet) and the small things in its cab (belts, knobs, tell-tales). */
+export function stripParked(body: ReturnType<typeof parkVehicle>): void {
+  const { object, bodyRoot } = body;
+  object.updateMatrixWorld(true);
+  const gone: THREE.Object3D[] = [];
+  const at = new THREE.Vector3();
+  const visit = (o: THREE.Object3D): void => {
+    if (!o.visible || o.name.startsWith('belt_')) return void gone.push(o);
+    if (o instanceof THREE.Mesh && bodyRoot) {
+      const box = new THREE.Box3().setFromObject(o);
+      bodyRoot.worldToLocal(box.getCenter(at));
+      if (box.getSize(new THREE.Vector3()).length() < 0.13 && Math.abs(at.x) < 0.72 && at.z > -0.7 && at.z < 0.42 && at.y > 0.7) gone.push(o); // in the Tor's cab, inside its doors
+    }
+    for (const c of o.children) visit(c);
+  };
+  visit(object);
+  for (const o of gone) o.removeFromParent();
+}
+
+/**
+ * What the yard is worked with (#1514), each where the placement list has it and standing on the concrete at `top`: a galvanised trough on its pipe with the mud trodden round it,
+ * used pallets, the milk churns by the farmhouse door, a pick-up left backed up to the barn (scenery: `parkVehicle`), and the farm's name on the wall by the gateway.
+ */
+function dressYard(ctx: YardContext, spots: ReturnType<typeof smallFarmYardSpots>, top: number): void {
+  const { M, fixedBox } = ctx;
+  const random = streamFor('small farm yard things');
+  const group = new THREE.Group();
+  group.name = 'small farm things';
+  const { trough, pallets, churns, parked, board } = spots;
+  const water = yardTrough();
+  water.position.set(trough.x, top, trough.z);
+  group.add(water);
+  fixedBox(trough.x, top + 0.3, trough.z, VILLAGE_SOLID.trough[0], 0.3, VILLAGE_SOLID.trough[1]);
+  group.add(...standPallets(random, pallets, top));
+  for (const p of Object.values(pallets)) fixedBox(p.x, top + p.h / 2, p.z, p.hx, p.h / 2, p.hz, p.yaw);
+  churns.forEach((p, k) => {
+    const churn = yardChurn(random);
+    churn.name = 'milk churn';
+    churn.position.set(p.x, top, p.z);
+    churn.rotation.y = 0.5 - k * 0.9;
+    group.add(churn);
+    fixedBox(p.x, top + CHURN.height / 2, p.z, VILLAGE_SOLID.churn, CHURN.height / 2, VILLAGE_SOLID.churn);
+  });
+  const name = laneEndFarmName(M);
+  name.position.set(board.x, top + SMALL_FARM_BOARD.y, board.z);
+  name.rotation.y = board.yaw;
+  group.add(name);
+  ctx.root.add(group);
+  ctx.groups.push(group);
+  // The Tor, in a group of its own, as the pub's car park has its cars: old, faded blue, and mud up its sides, dried.
+  const tor = parkVehicle(ctx, parkedGroup(ctx.root), { kind: SMALL_FARM_PARKED.kind, size: SMALL_FARM_PARKED, colour: 0x4d6878, reg: 'F52L KRP', x: parked.x, y: top, z: parked.z, yaw: parked.yaw });
+  stripParked(tor);
+  new MudCoat({ model: tor.object, wheels: tor.wheels.map((w) => ({ object: w.object ?? tor.object })) }).update({ body: 0.42, wheels: 0.7, wet: 0, washed: 0 });
 }
 
 /** The farm's own pieces: the walled yard and the barn (the farmhouse is `buildHouse`, called with the village's). */

@@ -7,6 +7,7 @@
 //                                             stand it on the ground as feet, a rolled rim round its top, two cross-bars so she can't stand in it,
 //                                             scuffed and muddy at its ends; its pellets a layer that `fill(level)` sets, 0 empty to 1 full
 //
+//   milkChurn(random)                         an old milk churn (#1514), and `troughMud()` the trodden mud at a yard trough's foot
 //   ringFeederModel({ P, m, kind, random })   a steel ring feeder round a round bale (#1490): 'bars' is the neighbour's yard's (#911), 'sheeted' the one
 //                                             out in a field, with a sheet round its foot and what is left of its bale; `fieldGearMaterials()` is what
 //                                             a trough and a feeder in a field are made of
@@ -22,7 +23,7 @@ import { dairyMaterials, piece } from '../dairyKit.ts';
 import { createRandom } from '../../core/random.ts';
 import type { Random } from '../../core/saveData.ts';
 import type { Piece } from '../dairyKit.ts';
-import { materialBall, sampleMaterial, sampleRandom, sideBySide, type Kit } from './catalogue.ts';
+import { materialBall, sampleMaterial, sampleMesh, sampleRandom, sideBySide, type Kit } from './catalogue.ts';
 import { paletteMaterial } from './palette.ts';
 import { streamFor } from '../propStreams.ts';
 
@@ -44,7 +45,7 @@ export interface WaterTroughMaterials { galv: THREE.Material; glass: THREE.Mater
 
 /** What to build: the neighbour's water trough into her yard's piece, or the pig's feed trough on its own. */
 export type TroughOptions =
-  | { kind: 'water', P: Piece, hx: number, m: WaterTroughMaterials, finished?: boolean }
+  | { kind: 'water', P: Piece, hx: number, m: WaterTroughMaterials, finished?: boolean, piped?: boolean }
   | { kind: 'feed', random: Random, setIn: number }; // setIn: how far it is stood into the ground, which the feed spilt round it lies on
 
 /** A trough as built: its group, and how full of feed it looks (the water trough's level never changes). */
@@ -53,17 +54,19 @@ export interface TroughModel { group: THREE.Group; fill(level: number): void }
 /**
  * The neighbour's water trough (#911), as her yard has always drawn it: the calls and their order are hers, so the
  * yard's merge comes out the same. `finished` (#1490), for one you walk up to in a field, carries the rolled rim round its ends and puts a valve on the
- * ball cock for a pipe to come to.
+ * ball cock for a pipe to come to. `piped` (#1514), for one on a yard, is finished too, its ball valve under a cover at the -x end, the pipe that feeds it up out of the
+ * ground behind (-z), and its water one sheet the length of it (`scummedWaterMaterial` in `m.glass`), its scum gathered at the end away from the valve.
  */
-function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials, finished = false): void {
+function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials, finished = false, piped = false): void {
   const L = hx * 2;
   P.box(L - 0.06, 0.05, 0.56, m.galv, 0, 0.025, 0, 1); // the floor, between the walls
   for (const s of [-1, 1]) P.box(L, 0.45, 0.04, m.galv, 0, 0.25, s * 0.3, 1);
   for (const s of [-1, 1]) P.box(0.04, 0.45, 0.56, m.galv, s * (hx - 0.02), 0.25, 0, 1); // the ends, between the long walls
-  P.box(L - 0.1, 0.02, 0.5, m.glass, 0, 0.4, 0, 1); // the water, a little under the lip
-  const rim = finished ? 0.026 : 0.022;
+  if (piped) P.add(new THREE.PlaneGeometry(L - 0.07, 0.57).rotateX(-Math.PI / 2), m.glass, 0, 0.41, 0);
+  else P.box(L - 0.1, 0.02, 0.5, m.glass, 0, 0.4, 0, 1); // the water, a little under the lip
+  const rim = finished || piped ? 0.026 : 0.022;
   for (const s of [-1, 1]) P.tube(rim, L + 0.04, m.galv, 0, 0.485, s * 0.3, 'x', rim, 6); // the rolled rim
-  if (!finished) {
+  if (!finished && !piped) {
     P.box(0.04, 0.3, 0.04, m.galv, -hx + 0.2, 0.62, -0.25, 0.3); // the ball cock's arm, up from the end
     P.between([-hx + 0.2, 0.46, -0.25], [-hx + 0.5, 0.5, -0.05], 0.012, m.galv, 5);
     P.add(new THREE.SphereGeometry(0.075, 8, 6), m.rubber, -hx + 0.5, 0.455, -0.05); // the float
@@ -72,6 +75,19 @@ function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials, finished = f
   for (const s of [-1, 1]) { // the rim carried round the ends, its corners closed
     P.tube(rim, 0.6, m.galv, s * (hx - 0.014), 0.485, 0, 'z', rim, 6);
     for (const t of [-1, 1]) P.add(new THREE.SphereGeometry(0.032, 8, 6), m.galv, s * (hx + 0.006), 0.485, t * 0.3);
+  }
+  if (piped) {
+    const x = -hx + 0.19;
+    P.box(0.44, 0.13, 0.65, m.galv, x, 0.525, 0, 0.7); // the cover, down over the rim
+    P.box(0.46, 0.012, 0.67, m.galv, x, 0.593, 0, 0.7); // its lid, turned over at the edges
+    for (const s of [-1, 1]) P.box(0.47, 0.03, 0.006, m.galv, x, 0.577, s * 0.337, 0.7);
+    for (const s of [-1, 1]) P.tube(0.012, 0.012, m.galv, x + s * 0.17, 0.603, 0, 'y', 0.01, 6); // the bolts that hold it down
+    P.tube(0.017, 0.6, m.galv, x, 0.23, -0.4, 'y', 0.017, 8); // the pipe, up out of the ground
+    P.add(new THREE.SphereGeometry(0.027, 8, 6), m.galv, x, 0.53, -0.4); // its elbow
+    P.tube(0.017, 0.1, m.galv, x, 0.53, -0.36, 'z', 0.017, 8); // and in through the back of the cover
+    P.tube(0.03, 0.025, m.galv, x, 0.53, -0.335, 'z', 0.03, 6); // its nut
+    P.box(0.05, 0.02, 0.09, m.galv, x, 0.3, -0.36, 0.3); // a clip to the trough's back
+    return;
   }
   P.box(0.075, 0.07, 0.11, m.galv, -hx + 0.2, 0.53, -0.25, 0.3); // the valve, its nut and its spout down into the water
   P.tube(0.022, 0.03, m.galv, -hx + 0.2, 0.53, -0.32, 'z', 0.022, 6);
@@ -514,7 +530,7 @@ function feedTrough(random: Random, setIn: number): TroughModel {
 /** A trough: the neighbour's water trough into her yard's piece, or the pig's feed trough (#1399). */
 export function troughModel(o: TroughOptions): TroughModel {
   if (o.kind === 'water') {
-    waterTrough(o.P, o.hx, o.m, o.finished);
+    waterTrough(o.P, o.hx, o.m, o.finished, o.piped);
     return { group: o.P.group, fill: () => {} };
   }
   return feedTrough(o.random, o.setIn);
@@ -704,10 +720,161 @@ export function fieldGearMaterials(): WaterTroughMaterials & RingFeederMaterials
   return fieldGear;
 }
 
+let scummed: THREE.MeshStandardMaterial | null = null;
+/** Water that has stood in a trough (#1514): dark and brown-green, a film of scum gathered along its edges and at its far end, bits of straw and a leaf or two on it. One sheet the trough's length. Shared; never change it. */
+export function scummedWaterMaterial(): THREE.MeshStandardMaterial {
+  if (scummed) return scummed;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('trough water');
+  const map = page ? canvasTexture(1024, 320, (ctx, w, h) => {
+    ctx.fillStyle = '#2b3126';
+    ctx.fillRect(0, 0, w, h);
+    const daub = (x: number, y: number, r: number, colour: string, a: number): void => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${colour},${a})`);
+      g.addColorStop(0.6, `rgba(${colour},${a * 0.6})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    for (let i = 0; i < 70; i++) daub(random() * w, random() * h, 30 + random() * 80, random() < 0.5 ? '18,22,18' : '70,72,48', 0.16);
+    for (let i = 0; i < 900; i++) { // the scum: thick at the end away from the valve and in along the sides, broken in the middle
+      const x = w * (1 - random() ** 1.8);
+      const side = random() ** 2 * 0.5;
+      const y = h * (random() < 0.5 ? side : 1 - side);
+      daub(x, y, 5 + random() * 20, random() < 0.6 ? '112,122,62' : '134,132,88', 0.22 + random() * 0.24);
+    }
+    for (let i = 0; i < 260; i++) { // froth in small rings against the steel
+      const x = w * (1 - random() ** 1.6);
+      const y = random() < 0.5 ? random() ** 2 * h * 0.18 : h - random() ** 2 * h * 0.18;
+      ctx.strokeStyle = `rgba(196,196,160,${0.25 + random() * 0.3})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5 + random() * 3.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 26; i++) { // straw blown in
+      const [x, y, a, len] = [random() * w, random() * h, random() * Math.PI, 18 + random() * 40];
+      ctx.strokeStyle = `rgba(${188 + random() * 30},${164 + random() * 24},${98 + random() * 20},0.85)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      ctx.stroke();
+    }
+  }) : null;
+  scummed = new THREE.MeshStandardMaterial({ map, color: page ? 0xffffff : 0x3a4030, roughness: 0.28, metalness: 0.05 });
+  scummed.name = 'scummed trough water';
+  return scummed;
+}
+
+/** m: the patch of mud the stock tread round a trough on a yard (`troughMud`), its back edge under the trough. */
+export const TROUGH_MUD = { w: 4, d: 2.2 };
+let trodden: THREE.MeshStandardMaterial | null = null;
+/** The mud at a trough's foot on concrete (#1514): slopped wet by it, trodden thin and dry further out, cattle's cloven prints all through it and a few dry ones walked away. */
+function troughMudMaterial(): THREE.MeshStandardMaterial {
+  if (trodden) return trodden;
+  const page = typeof document !== 'undefined';
+  const random = streamFor('trough mud');
+  const map = page ? canvasTexture(1024, 563, (ctx, w, h) => {
+    const m = w / TROUGH_MUD.w; // a metre, in pixels
+    ctx.clearRect(0, 0, w, h);
+    const near = (x: number, y: number): number => Math.max(0, 1 - Math.hypot((x / w - 0.5) / 0.46, (y / h) / 0.92)); // 1 at the trough, 0 at the patch's edge
+    const daub = (x: number, y: number, r: number, colour: string, a: number): void => {
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${colour},${a})`);
+      g.addColorStop(1, `rgba(${colour},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    for (let i = 0; i < 2600; i++) {
+      const [x, y] = [random() * w, random() * h];
+      const k = near(x, y);
+      if (random() > k * 1.5) continue;
+      const wet = k > 0.55 && random() < 0.7;
+      daub(x, y, (0.03 + random() * 0.11) * m * (0.5 + k), wet ? '52,42,30' : '98,82,60', 0.1 + k * 0.34);
+    }
+    const hoof = (x: number, y: number, a: number, s: number, alpha: number): void => { // two claws side by side, their points forward, the mud pushed up round them
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      for (const [grow, colour] of [[1.28, `rgba(134,116,88,${alpha * 0.5})`], [1, `rgba(34,27,19,${alpha})`]] as const) {
+        for (const side of [-1, 1]) {
+          ctx.fillStyle = colour;
+          ctx.beginPath();
+          ctx.moveTo(side * s * 0.05, s * 0.5 * grow);
+          ctx.quadraticCurveTo(side * s * 0.52 * grow, s * 0.45, side * s * 0.42 * grow, -s * 0.05);
+          ctx.quadraticCurveTo(side * s * 0.34, -s * 0.5 * grow, side * s * 0.09, -s * 0.56 * grow);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    };
+    for (let i = 0; i < 260; i++) {
+      const [x, y] = [random() * w, (0.2 + random() * 0.8) * h];
+      const k = near(x, y);
+      if (k < 0.1 || random() > 0.25 + k) continue;
+      hoof(x, y, (random() - 0.5) * 1.5, (0.1 + random() * 0.03) * m, 0.3 + k * 0.45);
+    }
+  }) : null;
+  trodden = new THREE.MeshStandardMaterial({ map, color: page ? 0xffffff : 0x5a4a36, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  trodden.name = 'trough mud';
+  return trodden;
+}
+
+/** The mud at a trough's foot, lying flat a few millimetres over the concrete it is stood on, its back edge at z 0 and the rest out along +z (#1514). */
+export function troughMud(): THREE.Mesh {
+  const mud = new THREE.Mesh(new THREE.PlaneGeometry(TROUGH_MUD.w, TROUGH_MUD.d).rotateX(-Math.PI / 2).translate(0, 0.006, TROUGH_MUD.d / 2), troughMudMaterial());
+  mud.name = 'trough mud';
+  return mud;
+}
+
+/** m: a ten-gallon milk churn: how tall it is with its lid on, and its body's radius. */
+export const CHURN = { height: 0.76, radius: 0.18 };
+/**
+ * An old ten-gallon milk churn (#1514) as its body, its lid and its handles, for galvanised steel gone dull: a foot ring, a straight body with a hoop round it and dents in its sides, a sloping
+ * shoulder up to a rolled rim, a domed mushroom lid knocked a little askew with a handle over it, and a handle each side of the shoulder. On y = 0, its handles along x.
+ */
+export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THREE.BufferGeometry, handles: THREE.BufferGeometry] {
+  const turned = (profile: ReadonlyArray<readonly [number, number]>, seg: number): THREE.BufferGeometry => {
+    const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    const uv = geo.getAttribute('uv');
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), pos.getY(i)); // about a metre a tile
+    return geo;
+  };
+  const body = turned([[0.001, 0.014], [0.168, 0.014], [0.17, 0], [0.183, 0], [0.185, 0.04], [0.177, 0.05], [0.176, 0.14], [0.176, 0.23], [0.184, 0.238], [0.184, 0.254], [0.176, 0.262], [0.176, 0.35],
+    [0.176, 0.43], [0.18, 0.468], [0.172, 0.49], [0.118, 0.585], [0.108, 0.605], [0.108, 0.65], [0.126, 0.658], [0.128, 0.674], [0.11, 0.68], [0.001, 0.68]], 24);
+  const dents = [0, 1, 2, 3].map(() => ({ a: random() * TAU, y: 0.1 + random() * 0.34, deep: 0.007 + random() * 0.011, r: 0.05 + random() * 0.05 }));
+  const pos = body.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const r = Math.hypot(x, z);
+    if (r < 0.16 || y < 0.05 || y > 0.47) continue;
+    let by = 0;
+    for (const d of dents) {
+      const round = Math.atan2(Math.sin(Math.atan2(z, x) - d.a), Math.cos(Math.atan2(z, x) - d.a)) * r;
+      by += d.deep * Math.exp(-(round * round + (y - d.y) ** 2) / (d.r * d.r));
+    }
+    pos.setXYZ(i, x * (1 - by / r), y, z * (1 - by / r));
+  }
+  body.computeVertexNormals();
+  const lid = turned([[0.112, 0.664], [0.138, 0.664], [0.143, 0.676], [0.136, 0.694], [0.11, 0.716], [0.06, 0.732], [0.001, 0.737]], 24);
+  const loop = (r: number): THREE.BufferGeometry => new THREE.TorusGeometry(r, 0.008, 6, 10, Math.PI);
+  const askew = new THREE.Matrix4().makeRotationZ((random() - 0.5) * 0.07).setPosition(0, 0.004, 0);
+  const handles: THREE.BufferGeometry | null = mergeGeometries([
+    loop(0.045).scale(1, 0.8, 1).rotateY(random() * Math.PI).translate(0, 0.722, 0).applyMatrix4(askew),
+    ...[0, Math.PI].map((side) => loop(0.055).scale(1, 0.85, 1).rotateZ(-Math.PI / 2 - 0.35).translate(0.158, 0.505, 0).rotateY(side)),
+  ]);
+  if (!handles) throw new Error('the churn\'s handles did not merge');
+  return [body, lid.applyMatrix4(askew), handles];
+}
+
 /** What the stock gear kit holds (#1399, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Stock gear',
-  about: 'What a farm\'s animals eat and drink from: troughs and ring feeders',
+  about: 'What a farm\'s animals eat and drink from, and the churns their milk went in: troughs and the mud at their feet, ring feeders and milk churns',
   helpers: {
     troughWidthAt: 'half the width inside the feed trough at a height, for where its pellets lie',
     feedTroughSample: 'the feed trough built and filled, for the bench and the catalogue',
@@ -715,14 +882,18 @@ export const KIT: Kit = {
   pieces: [
     {
       name: 'troughModel', about: 'A galvanised trough: the neighbour\'s water trough with its ball cock, or the pig\'s round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down',
-      takes: '{ kind: \'water\', P, hx, m: { galv, glass, rubber } } or { kind: \'feed\', random }', kinds: ['feed', 'water'],
+      takes: '{ kind: \'water\', P, hx, m: { galv, glass, rubber }, finished, piped } or { kind: \'feed\', random }', kinds: ['feed', 'water', 'piped'],
       sample: (kind?: string): THREE.Object3D => {
+        if (kind === 'piped') return troughModel({ kind: 'water', P: piece(0, 'waterTrough'), hx: 0.9, m: { ...fieldGearMaterials(), glass: scummedWaterMaterial() }, piped: true }).group;
         if (kind !== 'water') return feedTroughSample(1);
         const P = piece(0, 'waterTrough');
         const dm = dairyMaterials(sampleRandom(), sampleMaterial());
         return sideBySide([troughModel({ kind: 'water', P, hx: 0.9, m: dm }).group]); // (her yard's; a field's is `finished`)
       },
     },
+    { name: 'milkChurn', about: 'An old ten-gallon milk churn with a foot ring, a hoop, a rolled rim, a domed lid and three handles, dented, its geometries for dull galvanised steel', takes: 'random', sample: (): THREE.Object3D => new THREE.Group().add(...milkChurn(sampleRandom()).map((geo) => new THREE.Mesh(geo, fieldGearMaterials().galv))) },
+    { name: 'troughMud', about: 'The mud at a trough\'s foot on concrete, wet by it and trodden thin, with cattle\'s hoof prints through it', takes: 'nothing', sample: (): THREE.Object3D => troughMud() },
+    { name: 'scummedWaterMaterial', about: 'Water that has stood in a trough, scum along its edges and straw on it, one sheet the trough\'s length', takes: 'nothing', sample: (): THREE.Object3D => sampleMesh(new THREE.PlaneGeometry(1.7, 0.57).rotateX(-Math.PI / 2), scummedWaterMaterial()) },
     {
       name: 'ringFeederModel', about: 'A steel ring feeder round a round bale: the neighbour\'s yard\'s in bars, or a field\'s with a sheet round its foot and a slumped, pulled-at bale',
       takes: '{ P, m: { galv, hay }, kind, random }', kinds: ['sheeted', 'bars'],

@@ -56,6 +56,8 @@ import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
 import type { LAYOUT } from '../world/layout.ts';
+import { smallFarmYardSpots } from '../world/villagePlaces.ts';
+import { streamFor } from '../world/propStreams.ts';
 import { buildLandGate, buildLandStock } from '../world/landDressing.ts';
 import { buildLaneFieldGate, LANE_GATE_POSES } from '../world/neighbourLandProps.ts';
 import { buildFiveBarGate } from '../world/props.ts';
@@ -82,7 +84,7 @@ import { buildBottleModel } from '../items/bottleModels.ts';
 import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
 import { buildBarnGear, buildLampPole } from '../world/yardKit.ts';
-import { buildBarn, buildFarmYard, apronTop } from '../world/villageFarm.ts';
+import { buildBarn, buildFarmYard, apronTop, laneEndFarmName, standPallets, yardChurn, yardTrough } from '../world/villageFarm.ts';
 import { buildHouse } from '../world/villageHouses.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
 import { mergeInto } from '../world/villageProps.ts';
@@ -241,6 +243,19 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     mergeInto(out);
     return out;
   }),
+  // What the small farm's yard is worked with (#1514): its trough, its pallets, a milk churn and its name for the wall.
+  piece('world', 'smallFarmTrough', (k) => k.trace(yardTrough)()),
+  piece('world', 'smallFarmPallets', (k) => {
+    const farm = villageShape(k.layout)?.v.approach?.farm;
+    const out = new THREE.Group();
+    if (!farm) return out;
+    const { pallets } = smallFarmYardSpots(farm);
+    out.add(...k.trace(standPallets)(streamFor('small farm yard things'), pallets, 0));
+    for (const o of out.children) o.position.sub(new THREE.Vector3(pallets.short.x, 0, pallets.short.z));
+    return out;
+  }),
+  piece('world', 'smallFarmChurn', (k) => k.trace(yardChurn)(k.random)),
+  piece('world', 'smallFarmNameBoard', (k) => { const b = k.trace(laneEndFarmName)(makeVillageMaterials(k.seeded(1514))); b.position.y = 1; return b; }),
   // The small farm's farmhouse and a lane house (#1511), their doors, pots and window boxes, merged as the village merges them.
   piece('world', 'smallFarmhouse', (k) => villageHouse(k, 'farmhouse')),
   piece('world', 'smallFarmhouseDoor', (k) => villageHouse(k, 'farmhouse', true)),

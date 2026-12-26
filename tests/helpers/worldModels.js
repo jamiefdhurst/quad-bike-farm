@@ -285,6 +285,8 @@ export async function buildWorldModels() {
   // Her name board on the wall by the gateway and her letter box on the gatepost (#1481).
   const her = await import('../../src/world/neighbourFarmProps.ts');
   add('world', 'nameBoard', her.buildNameBoard, (b) => b(c.random));
+  // The small farm's trough, pallets, churn and name board (#1514).
+  shared('smallFarmTrough', 'smallFarmPallets', 'smallFarmChurn', 'smallFarmNameBoard');
   const street = await import('../../src/world/kits/streetFurniture.ts');
   add('world', 'letterBox', street.letterBox, (b) => b(c.random));
   const cattle = await import('../../src/world/cattleModel.ts');
