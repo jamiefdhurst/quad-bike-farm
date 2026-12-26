@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 295 pieces.
+59 kit modules, 300 pieces.
 
 ## Kits by thing
 
@@ -50,13 +50,16 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### Stock gear
 
-`src/world/kits/stockGear.ts`: What a farm's animals eat and drink from: troughs and ring feeders.
+`src/world/kits/stockGear.ts`: What a farm's animals eat and drink from, and the churns their milk went in: troughs and the mud at their feet, ring feeders and milk churns.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber } } or { kind: 'feed', random } | feed, water |  | 2 | 2,520 | 2 | 3 |
+| `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber }, finished, piped } or { kind: 'feed', random } | feed, water, piped |  | 2 | 2,520 | 2 | 3 |
+| `milkChurn` | An old ten-gallon milk churn with a foot ring, a hoop, a rolled rim, a domed lid and three handles, dented, its geometries for dull galvanised steel | random |  |  | 3 | 2,952 | 1 | 2 |
+| `troughMud` | The mud at a trough's foot on concrete, wet by it and trodden thin, with cattle's hoof prints through it | nothing |  |  | 1 | 2 | 1 | 1 |
+| `scummedWaterMaterial` | Water that has stood in a trough, scum along its edges and straw on it, one sheet the trough's length | nothing |  |  | 1 | 2 | 1 | 0 |
 | `ringFeederModel` | A steel ring feeder round a round bale: the neighbour's yard's in bars, or a field's with a sheet round its foot and a slumped, pulled-at bale | { P, m: { galv, hay }, kind, random } | sheeted, bars |  | 262 | 8,124 | 2 | 2 |
-| `fieldGearMaterials` | What a trough or a ring feeder out in a field is made of: dull galvanised steel, dark water, rubber and hay, shared | nothing |  |  | 2 | 576 | 2 | 1 |
+| `fieldGearMaterials` | What a trough or a ring feeder out in a field is made of: dull galvanised steel, dark water, rubber and hay, shared | nothing |  |  | 2 | 576 | 2 | 2 |
 
 ### Street furniture
 
@@ -67,7 +70,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `wheelieBin` | A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z | colours of its body, lid and dirt, its house number |  |  | 1 | 704 | 1 | 2 |
 | `recyclingBox` | A kerbside recycling box with its rim, what is in it and a net over it | colours of the box and its net, random |  |  | 1 | 560 | 1 | 1 |
 | `letterBox` | A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z | random, its paint |  |  | 3 | 348 | 3 | 1 |
-| `nameBoard` | A farm's name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, its size |  |  | 3 | 152 | 3 | 1 |
+| `nameBoard` | A farm's name board for a wall: cream letters on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, its size, a place's own timber and paint for the back and edges |  |  | 3 | 152 | 3 | 2 |
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 2 |
@@ -242,7 +245,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted or boarded timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark |  | 1 | 2 | 1 | 31 |
-| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 1 |
+| `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 1 |
+| `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
+| `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 15 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |

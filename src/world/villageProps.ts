@@ -48,6 +48,23 @@ const LEAD_STEP = 2;
 const BEYOND_OUTER = 2.3; // m the road past the gate's hedges stand out from its edge, at their outer face
 const BEYOND_HEDGE = 2.4; // m the hedges stand over that road
 
+/** A mesh in several materials as one mesh for each, where it stands, as a merged geometry keeps no groups and would draw nothing of it (#1514); any other as it is. */
+function inOneMaterial(o: THREE.Mesh): THREE.Mesh[] {
+  const { material } = o;
+  if (!Array.isArray(material)) return [o];
+  const whole = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+  const parts = whole.groups.map(({ start, count, materialIndex }) => {
+    const geo = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(whole.attributes)) geo.setAttribute(name, new THREE.BufferAttribute(a.array.slice(start * a.itemSize, (start + count) * a.itemSize), a.itemSize, a.normalized));
+    const part = new THREE.Mesh(geo, material[materialIndex ?? 0]);
+    part.matrixWorld.copy(o.matrixWorld);
+    return part;
+  });
+  o.removeFromParent();
+  o.geometry.dispose();
+  return parts;
+}
+
 /**
  * Merges every mesh under `root` (its sub-groups too) into one mesh per material, baked into `root`'s frame. Walls, roofs and windows never move,
  * so nothing is lost; meshes with `userData.proxyId` (things to look at and press E on) and cars are left as they are.
@@ -60,7 +77,7 @@ export function mergeInto(root: THREE.Object3D): void {
   root.traverse((o) => {
     if (o instanceof THREE.Mesh && !o.userData.proxyId && !o.userData.keep) meshes.push(o);
   });
-  for (const o of meshes) {
+  for (const o of meshes.flatMap(inOneMaterial)) {
     const geo = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, o.matrixWorld));
     const kept = ['position', 'normal', 'uv', ...(o.material instanceof THREE.Material && o.material.vertexColors ? ['color'] : [])]; // the bedding's shade (#1511)
     for (const name of Object.keys(geo.attributes)) if (!kept.includes(name)) geo.deleteAttribute(name);

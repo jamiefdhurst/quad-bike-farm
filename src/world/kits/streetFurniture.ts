@@ -362,7 +362,7 @@ export function letterBox(random: () => number, paint = '#21392b'): THREE.Group 
 }
 
 /**
- * A name board's painted face (#1481): `text` in one line of cream capitals as tall as the panel takes, drawn narrower where the name is long so
+ * A name board's painted face (#1481): `text` in one line of cream letters as tall as the panel takes, drawn narrower where the name is long so
  * it fills the width, on dark green with the brush's streaks and a thin cream line inset round it. The panel is `w` by `h` m.
  */
 function nameBoardFace(random: () => number, text: string, w: number, h: number): Texture {
@@ -411,15 +411,15 @@ function nameBoardFace(random: () => number, text: string, w: number, h: number)
 }
 
 /**
- * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream capitals on a dark green painted panel, raised on a
+ * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream letters on a dark green painted panel, raised on a
  * bare timber backing board screwed to the stone at its corners, so only its face is painted and the back against the wall is plain timber.
- * `w` by `h` m. In its own frame: the back at z 0 (a few millimetres into the wall), the painted face +z, its middle at y 0.
+ * `w` by `h` m; `timber` and `edge` are the place's own bare timber and dark paint for the back and the panel's edges, where it has them (#1514). In its own frame: the back at z 0 (a few millimetres into the wall), the painted face +z, its middle at y 0.
  */
-export function nameBoard(random: () => number, { text, w, h }: { text: string, w: number, h: number }): THREE.Group {
+export function nameBoard(random: () => number, { text, w, h, timber, edge: paint }: { text: string, w: number, h: number, timber?: THREE.Material, edge?: THREE.Material }): THREE.Group {
   const g = new THREE.Group();
   g.name = 'nameBoard';
-  const bare = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.92 });
-  const edge = new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#24402e'), roughness: 0.7 });
+  const bare = timber ?? new THREE.MeshStandardMaterial({ map: timberTexture(random, 'bare', [128, 120, 108]), roughness: 0.92 });
+  const edge = paint ?? new THREE.MeshStandardMaterial({ map: timberTexture(random, 'painted', '#24402e'), roughness: 0.7 });
   const painted = new THREE.MeshStandardMaterial({
     map: nameBoardFace(random, text, w - 0.08, h - 0.08),
     roughness: 0.7,
@@ -445,7 +445,7 @@ export const KIT: Kit = {
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
     { name: 'letterBox', about: 'A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z', takes: 'random, its paint', sample: () => letterBox(streamFor('kitSample')) },
-    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
+    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream letters on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size, a place\'s own timber and paint for the back and edges', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },

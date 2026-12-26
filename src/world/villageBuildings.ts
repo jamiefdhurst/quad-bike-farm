@@ -473,6 +473,32 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   return f;
 }
 
+/** A group of their own for vehicles parked for good, so they are merged with each other, sharing most materials, and left out together when they are behind you (#2276). */
+export function parkedGroup(root: THREE.Object3D): THREE.Group {
+  const parked = new THREE.Group();
+  parked.name = 'village-parked';
+  parked.userData.still = true;
+  root.add(parked);
+  return parked;
+}
+
+/** Where a vehicle is parked for good, and as what: its tyres at `y`, its nose along +z turned by `yaw`. `size` is its collider's, if not the one it is parked with elsewhere. */
+interface Parking { kind: string; colour: number; reg: string | null; x: number; y: number; z: number; yaw: number; size?: { hw: number, hl: number, h: number } }
+
+/** Stands one of the farm's own vehicle models in `parked` as scenery, its lamps off for good, with a box to ride into: in no fleet and no save, for nobody to get on. */
+export function parkVehicle(ctx: Pick<VillageContext, 'fixedBox'>, parked: THREE.Group, { kind, colour, reg, x, y, z, yaw, size = PARKED_SIZES[kind] }: Parking): ReturnType<typeof buildVehicleBody> {
+  const body = buildVehicleBody(kind, colour, reg);
+  body.object.position.set(x, y - body.spec.offset - (body.spec.layout.spawnSag ?? 0), z);
+  body.object.rotation.y = yaw;
+  // The halos round its lamps were drawn, clear, a call each.
+  for (const halo of [...(body.object.userData.beams ?? []), ...(body.object.userData.tailHalos ?? [])]) halo.visible = false;
+  parked.add(body.object);
+  if (!size) throw new TypeError(`no parked size for ${kind}`); // reading its height threw
+  const turn = Math.abs(Math.sin(yaw)) > 1e-6 ? [yaw] : [];
+  ctx.fixedBox(x, y + size.h / 2, z, size.hw, size.h / 2, size.hl, ...turn);
+  return body;
+}
+
 /** The pub's car park: tarmac with bays, a kerb round it, a crossing into the road and a few cars parked in the bays. */
 export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] {
   const { M, S, random, heights } = ctx;
@@ -548,25 +574,13 @@ export function buildCarPark(ctx: VillageContext): { bay: number, kind: string, 
   const reg = () => `${pick(letters)}${Math.floor(random() * 90) + 10}${pick(letters)} ${pick(letters)}${pick(letters)}${pick(letters)}`;
   const taken = bays.map((bay) => ({ bay, r: random() })).sort((p, q) => p.r - q.r).slice(0, 3); // three, as before: each car is a good many draw calls
   const cars: { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] = [];
-  // Together in a group of their own, so they are merged with each other, sharing most materials, and left out together with the car park behind you (#2276).
-  const parked = new THREE.Group();
-  parked.name = 'village-parked';
-  parked.userData.still = true;
-  ctx.root.add(parked);
+  const parked = parkedGroup(ctx.root);
   for (const { bay: { bay, x: px, z: pz } } of taken) {
     const kind = pick(kinds);
     const colour = pick(colours);
-    const body = buildVehicleBody(kind, colour, kind === 'tor' ? reg() : null);
-    const gy = y + CAR_PARK_LIFT; // on the car park's sheet
-    body.object.position.set(px, gy - body.spec.offset - (body.spec.layout.spawnSag ?? 0), pz);
-    body.object.rotation.y = bay.row === 'north' ? Math.PI : 0;
-    // Its lamps are off for good: the halos round them were drawn, clear, a call each.
-    for (const halo of [...(body.object.userData.beams ?? []), ...(body.object.userData.tailHalos ?? [])]) halo.visible = false;
-    parked.add(body.object);
-    const size = PARKED_SIZES[kind];
-    if (!size) throw new TypeError(`no parked size for ${kind}`); // reading its height threw
-    ctx.fixedBox(px, gy + size.h / 2, pz, size.hw, size.h / 2, size.hl);
-    cars.push({ bay: bay.x, kind, colour, x: px, z: pz, object: body.object });
+    const at = { x: px, y: y + CAR_PARK_LIFT, z: pz, yaw: bay.row === 'north' ? Math.PI : 0 }; // on the car park's sheet
+    const { object } = parkVehicle(ctx, parked, { kind, colour, reg: kind === 'tor' ? reg() : null, ...at });
+    cars.push({ bay: bay.x, kind, colour, x: px, z: pz, object });
   }
   return cars;
 }

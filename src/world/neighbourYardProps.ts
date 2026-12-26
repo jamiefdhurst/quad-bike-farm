@@ -12,7 +12,8 @@ import { lettered } from './dairyTextures.ts';
 import { yardMarks } from './neighbourYard.ts';
 import { paintSlabWear } from './kits/concretePaint.ts';
 import { createRandom } from '../core/random.ts';
-import { ringFeederModel, troughModel } from './kits/stockGear.ts';
+import { milkChurn, ringFeederModel, troughModel } from './kits/stockGear.ts';
+import { streamFor } from './propStreams.ts';
 import type { DairyMaterials, Piece } from './dairyKit.ts';
 import type { YardMark, YardPiece, YardShape } from './neighbourYard.ts';
 
@@ -549,12 +550,8 @@ export function buildYardFurniture(
     churnStand(P, f) {
       P.box(0.95, 0.9, 0.55, m.block, 0, 0.45, 0, 1.2);
       P.box(1.05, 0.06, 0.65, m.timber, 0, 0.93, 0, 0.6); // the platform's top, overhanging
-      const churn = new THREE.LatheGeometry([[0.001, 0], [0.19, 0.0], [0.215, 0.05], [0.2, 0.12], [0.19, 0.5], [0.17, 0.6], [0.105, 0.68], [0.1, 0.74], [0.12, 0.76], [0.001, 0.78]].map(([x, y]) => new THREE.Vector2(x, y)), 12);
-      for (const s of [-1, 1]) {
-        P.add(churn, m.galv, s * 0.24, 0.96, 0);
-        P.add(new THREE.TorusGeometry(0.06, 0.012, 4, 8), m.galv, s * 0.24 + 0.12, 1.62, 0, 0, 0, 0.5).rotation.y = 0; // a handle each side of the neck
-        P.add(new THREE.TorusGeometry(0.06, 0.012, 4, 8), m.galv, s * 0.24 - 0.12, 1.62, 0, 0, 0, -0.5);
-      }
+      const churns = streamFor('neighbour churns');
+      for (const s of [-1, 1]) for (const geo of milkChurn(churns)) P.add(geo, m.galv, s * 0.24, 0.96, 0, s * 0.5); // the kit's (#1514)
       solid(f, 0, 0, 0.5, 0.5, 0.3);
     },
   };

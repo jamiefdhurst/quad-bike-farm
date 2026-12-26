@@ -31,7 +31,7 @@ export const VILLAGE_SOLID = {
   shed: [1.1, 0.85], gable: { w: 3.8, projection: 1.1 }, gatepost: 0.2, letterbox: 0.1,
   kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, bay: { x: -2.4, half: 2.1 }, crate: [0.35, 0.25], pillarBox: 0.3,
   tyres: 0.4, drum: 0.29, pump: [0.38, 0.28], canopyPost: 0.17, board: 0.1, carParkHedge: { over: 0.5, half: 0.4, out: 0.9 },
-  pier: 0.3, trough: [1.1, 0.35], barrel: 0.3, pallets: [0.62, 0.55], churn: 0.2, barnPost: 0.1, leanTo: 4,
+  pier: 0.3, trough: [0.95, 0.42], barrel: 0.3, churn: 0.2, barnPost: 0.1, leanTo: 4,
 };
 
 /** The world position of a local (x, z) in a building's frame, as `Frame.world` has it. */
@@ -279,18 +279,41 @@ export function smallFarmWallRuns(farm: SmallFarm): Array<{ sides: WallSide[], h
 /** m: the longest piece of the yard's wall. */
 export const SMALL_FARM_PIECE = 6;
 
-/** The yard's things: the gateway's piers, the trough, the barrels, the pallets and the milk churns by the farmhouse door. */
-export function smallFarmYardSpots(farm: SmallFarm): { piers: Spot[], trough: Spot, barrels: Spot[], pallets: Spot, churns: Spot[] } {
+/** A thing in the yard as its collider has it: its middle, its half sizes before it is turned, its height and its turn. */
+export interface YardThing extends Spot { hx: number; hz: number; h: number; yaw: number }
+
+/** The name on the small farm's board (#1514). */
+export const SMALL_FARM_NAME = 'Lane End Farm';
+/** m: the name board's size, and how far up its middle is. */
+export const SMALL_FARM_BOARD = { w: 1.8, h: 0.5, y: 0.98 };
+/** The vehicle left in the small farm's yard, the Tor pick-up (#1514), and its half width, half length and height, m: fitted to the model, where `PARKED_SIZES` leaves a third of a metre at each end. */
+export const SMALL_FARM_PARKED = { kind: 'tor', hw: 0.9, hl: 1.88, h: 1.92 };
+
+/**
+ * The yard's things: the gateway's piers, the trough, the barrels, the pallets (a tall stack, a short one and one on its side against the south wall), the milk churns by the
+ * farmhouse door, the vehicle backed up to the barn east of its doors, and the name board on the wall's lane face north of the gateway, the left as you drive in.
+ */
+export function smallFarmYardSpots(farm: SmallFarm): {
+  piers: Spot[], trough: Spot, barrels: Spot[], pallets: { tall: YardThing, short: YardThing, leaning: YardThing }, churns: Spot[], parked: YardThing, board: Spot & { yaw: number },
+} {
   const y = farm.yard;
   const gz = farm.gateway.z;
   const half = farm.gateway.width / 2;
-  const house = farm.house;
+  const { house, barn } = farm;
+  const size = SMALL_FARM_PARKED;
+  const south = y.maxZ - farm.wall / 2;
   return {
     piers: [{ x: y.minX, z: gz - half - 0.3 }, { x: y.minX, z: gz + half + 0.3 }],
     trough: { x: y.minX + 9, z: y.minZ + 0.9 },
     barrels: [0, 1, 2].map((k) => ({ x: y.maxX - 3 - k * 0.75, z: y.minZ + 1.2 + (k % 2) * 0.3 })),
-    pallets: { x: y.maxX - 3, z: y.maxZ - 2.5 },
+    pallets: {
+      tall: { x: y.maxX - 1.75, z: south - 1.05, hx: 0.68, hz: 0.58, h: 0.66, yaw: 0.14 },
+      short: { x: y.maxX - 3.45, z: south - 0.95, hx: 0.63, hz: 0.53, h: 0.26, yaw: -0.22 },
+      leaning: { x: y.maxX - 5.3, z: south - 0.17, hx: 0.6, hz: 0.17, h: 0.98, yaw: 0 },
+    },
     churns: [0, 1].map((k) => ({ x: house.x + 2.2 + k * 0.5, z: house.z + house.halfZ + 0.5 })),
+    parked: { x: barn.x + 10.4, z: barn.z - barn.halfZ - 0.75 - size.hl, hx: size.hw, hz: size.hl, h: size.h, yaw: Math.PI + 0.09 },
+    board: { x: y.minX - farm.wall / 2, z: gz - half - 0.6 - 0.25 - SMALL_FARM_BOARD.w / 2, yaw: -Math.PI / 2 },
   };
 }
 
@@ -355,7 +378,8 @@ export function smallFarmThings(S: VillageShape): KitThing[] {
   const yard = { owner: farm.yard };
   out.push(box('prop', "the small farm's trough", s.trough.x, s.trough.z, V.trough[0], V.trough[1], 0, true, yard));
   for (const p of s.barrels) out.push(box('prop', "the small farm's barrel", p.x, p.z, V.barrel, V.barrel, 0, true, yard));
-  out.push(box('prop', "the small farm's pallets", s.pallets.x, s.pallets.z, V.pallets[0], V.pallets[1], 0, true, yard));
+  for (const p of Object.values(s.pallets)) out.push(box('prop', "the small farm's pallets", p.x, p.z, p.hx, p.hz, p.yaw, true, yard));
+  out.push(box('vehicle', "the small farm's parked pick-up", s.parked.x, s.parked.z, s.parked.hx, s.parked.hz, s.parked.yaw, true, yard));
   const g = smallFarmGarden(farm);
   for (const p of piecesAlong([...g.runs, ...g.sides], GARDEN_PIECE)) {
     const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
