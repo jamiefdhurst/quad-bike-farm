@@ -1362,7 +1362,7 @@
   },
   "src/world/villageFurniture.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/world/villageHost.ts": {
