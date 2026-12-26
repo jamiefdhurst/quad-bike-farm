@@ -26,9 +26,9 @@ type Kept = TileBounds | { reach: number };
 
 /**
  * A piece whose far shapes are also the tail of another's far version, on its `userData.farShare` (the garage's in the village's, #1518): from far off, where both
- * are far, the two are one call. `piece` is the other, and its far mesh's vertices from `from` on are this one's. While it is `lit`, after dark, it is drawn by itself.
+ * are far, the two are one call. `piece` is the other, and its far mesh's vertices from `from` on are this one's. While it is `lit`, after dark, its `glow` is drawn as well.
  */
-export interface FarShare { piece: THREE.Object3D, mesh: THREE.Mesh, from: number, lit: boolean }
+export interface FarShare { piece: THREE.Object3D, mesh: THREE.Mesh, from: number, glow: THREE.Mesh, lit: boolean }
 
 /** Whether a material glows: one that does shows from a long way off. */
 const glows = (m: THREE.Material | undefined): boolean =>
@@ -385,7 +385,7 @@ export class FarDetail {
   }
 
   /**
-   * Merges the places that never move (`userData.still`: the village, its approach and, as a group of its own inside it, the cars parked there) once for good
+   * Merges the places that never move (`userData.still`: the village, its approach, its garage and, as a group of its own inside it, the cars parked there) once for good
    * (#2276): a call a material and one or two for the shadows, whatever the builders put in them, and no matrices worked out for them again (`holdMatrices`).
    * Something in one that changes in play is marked `userData.apart` and draws itself, and so does a box to look at (`userData.proxyId`). Returns whether
    * it is done.
@@ -617,10 +617,11 @@ export class FarDetail {
   }
 
   /** Has the far version of `o` drawn once, once both have been swapped: with the other's while that is far too, else by itself, or not at all while `o` is full. */
-  shareFar(o: THREE.Object3D, { piece, mesh, from, lit }: FarShare): void {
-    const together = !piece.visible && !lit;
+  shareFar(o: THREE.Object3D, { piece, mesh, from, glow, lit }: FarShare): void {
+    const together = !piece.visible;
     mesh.geometry.setDrawRange(0, !o.visible && together ? Infinity : from);
     o.userData.farVersion.visible = !o.visible && !together;
+    glow.visible = !o.visible && lit;
   }
 
   /** Draws `o` only within `distance` metres of its nearest edge; 0 draws it always. `fresh` as `update` has it. */

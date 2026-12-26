@@ -33,7 +33,7 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
     onWall(-0.5, b.halfZ, 8.1, 3.32, 4.16, 0, NAVY), // the name over them
     onWall(-b.halfX, 0, 6.5, 3.23, 3.97, -1, NAVY), // and on the end the lane sees first
     onWall(-b.halfX - 0.12, 0, 2.7, 3.48, 3.76, -1, '#7d838c'), // (its letters, a pale line from here)
-    onWall(-b.halfX, 1.7, 1.05, 1.3, 2.6, -1, '#8f9896'), // the window under it
+    onWall(-b.halfX - 0.12, 1.7, 1.05, 1.3, 2.6, -1, '#8f9896'), // the window under it
   ];
   // The pale board under each slope's edge, on that end: a panel that climbs to the ridge.
   const climb = (b.ridge - b.wallHeight) / b.halfZ;
@@ -47,12 +47,12 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
   const on = (p: { x: number, z: number }, hx: number, hz: number, from: number, to: number, color: string, yaw = row.yaw, foot = isle): FarBlock => ({ x: p.x, z: p.z, hx, hz, yaw, y0: foot + from, y1: foot + to, color });
   const stand = heightAt(board.x, board.z);
   const blocks = [
-    on(row, row.half + CANOPY.over, CANOPY.deep / 2, CANOPY.y - 0.31, CANOPY.y + 0.41, NAVY),
+    on(row, row.half + CANOPY.over, CANOPY.deep / 2, CANOPY.y - 0.31, CANOPY.y + 0.41, '#26344c'),
     ...posts.flatMap((p) => [on(p, 0.2, 0.2, 0, 1.9, NAVY), on(p, 0.17, 0.17, 1.9, CANOPY.y - 0.31, '#d8d6d0')]),
     ...pumps.map((p) => on(p, 0.3, 0.2, 0.2, 2, PALE)),
     on(frameWorld(b, 1.2 - b.halfX, 0), 0.14, 0.14, b.ridge - 0.3, b.ridge + 1.1, '#2b3033', b.yaw, floor), // the flue
     on(board, 0.06, 0.06, 0, 2, '#1f2326', board.yaw, stand),
-    on(board, 0.55, 0.08, 1.95, 4.05, '#263142', board.yaw, stand),
+    on(board, 0.55, 0.08, 1.95, 4.05, '#303c44', board.yaw, stand),
   ];
   // The concrete up to the gullies at the garage's front, its way in up to the lane, and the footway beside the lane from the bridge to the corner.
   const f = S.forecourt;
@@ -82,8 +82,8 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
   };
   const lit = {
     panels: [
-      onWall(-b.halfX - PROUD, 1.7, 0.9, 1.4, 2.5, -1, '#e9cf96'), // the window in its end
-      onWall(-b.halfX - 0.35, 0, 2.7, 3.48, 3.76, -1, '#a5a8ac'), // the name over it
+      onWall(-b.halfX - 0.35, 1.7, 0.9, 1.4, 2.5, -1, '#e0bf80'), // the window in its end
+      onWall(-b.halfX - 0.35, 0, 2.7, 3.48, 3.76, -1, '#85888e'), // the name over it
       face(1), face(-1),
     ],
     blocks: [on(row, row.half + CANOPY.over - 0.8, 1.8, CANOPY.y - 0.37, CANOPY.y - 0.3, '#f4ecd2')], // the lights under the canopy

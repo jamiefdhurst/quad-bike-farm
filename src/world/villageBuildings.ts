@@ -1004,7 +1004,8 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   r.box(cw - 1, 0.3, cd - 1, M.paint, 0, cy, 0, 2); // well inside the band, which it showed white through from down the lane (#1518)
   // A deep navy band round the roof's edge, the name on a lit panel in the middle of the long sides (at its own shape, not stretched along them).
   const navy = 0x1b2a44;
-  tinted(r.box(cw + 0.04, 0.62, cd + 0.04, enamel, 0, cy, 0, 2), navy);
+  // In two, over and under its yellow line, which it came through from down the lane when it ran behind it (#1518).
+  for (const [from, to] of [[-0.31, -0.15], [-0.09, 0.31]]) tinted(r.box(cw + 0.04, to - from, cd + 0.04, enamel, 0, cy + (from + to) / 2, 0, 2), navy);
   const fascia = new THREE.MeshStandardMaterial({ map: fasciaTexture(random, { text: 'HOLLIS MOTORS', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 92px Arial, Helvetica, sans-serif', width: 1536, height: 192 }), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
   fascia.emissiveMap = fascia.map;
   overFrom(fascia, 2);
@@ -1016,7 +1017,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // strip on the plinth, so they read as a built thing and not a pole (#386).
   const yellow = 0xe8c23a;
   for (const px of posts) {
-    r.box(0.34, cy + 1, 0.34, M.paint, px, (cy - 1) / 2, 0, 0.6); // sunk a metre, so it never floats where the land falls away
+    for (const [from, to] of [[-1, 0.85], [1.85, cy]]) r.box(0.34, to - from, 0.34, M.paint, px, (from + to) / 2, 0, 0.6); // sunk a metre, so it never floats where the land falls away, and none behind its cladding
     r.box(0.56, 0.5, 0.56, M.concrete, px, 0.25, 0, 1); // the plinth
     tinted(r.box(0.58, 0.08, 0.58, enamel, px, 0.54, 0, 0.6), yellow); // its yellow cap
     tinted(r.box(0.4, 1.1, 0.4, enamel, px, 1.35, 0, 0.6), navy); // the navy cladding

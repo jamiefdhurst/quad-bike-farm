@@ -814,17 +814,18 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
     expect(drawnNow(garageOf())).toBe(false);
   });
 
-  it('lights the garage\'s far shapes after dark, still drawn once, and by day in the street\'s own call (#1518)', () => {
+  it('lights the garage\'s far shapes after dark, still drawn once and in the street\'s own call (#1518)', () => {
     const far = new FarDetail(scene, params);
     const own = named('villageGarageFar');
-    const glow = own.getObjectByName('villageGarageFarGlow');
-    for (const [dark, alone] of [[0, false], [1, true], [0, false]]) {
+    const glow = named('villageGarageFarGlow');
+    for (const [dark, lit] of [[0, false], [1, true], [0, false]]) {
       built.setNight(dark);
       far.update(onLane(340), 1, true, true);
       expect(farGarages(), `darkness ${dark}`).toBe(1);
-      expect([own.visible, drawnNow(glow)]).toEqual([alone, alone]);
+      expect([own.visible, drawnNow(glow)]).toEqual([false, lit]); // its shapes still in the street's call
+      expect(built.garage.group.visible).toBe(false);
       far.update(onLane(500), 1, true, true);
-      expect(farGarages()).toBe(0);
+      expect([farGarages(), drawnNow(glow)]).toEqual([0, false]);
     }
   });
 

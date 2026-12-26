@@ -1,5 +1,5 @@
 // The cheap far version of a set piece (the village, the neighbour's farm): its buildings as plain boxes with gabled roofs in flat colours, all
-// merged into one mesh with no shadows, windows, doors, fixtures or vehicles. FarDetail (farDetail.ts) swaps it for the full piece by distance.
+// merged into one mesh with no shadows, windows, fixtures or vehicles (the garage's has its doors, canopy and boards too, garageFar.ts). FarDetail (farDetail.ts) swaps it for the full piece by distance.
 // This is the pattern for simplifying other things far away: build the far group with `buildFarVersion`, name it, and hang it on the full group's
 // `userData.farVersion`. See docs/decisions/performance.md, "A far version of the village and the neighbour's farm (#400)".
 
@@ -109,7 +109,7 @@ export function buildFarVersion(name: string, shapes: FarShapes): THREE.Group {
   return group;
 }
 
-/** What is lit in a far version after dark, as one mesh of its own colours: `setLit(k)` with k 0 to 1. It is a call, so it is only drawn once it is lit. */
+/** What is lit in a far version after dark, as one mesh of its own colours: `setLit(k)` with k 0 to 1. It is a call, so it is shown only once it is lit (`FarShare`). */
 export function buildFarGlow(name: string, shapes: FarShapes): { mesh: THREE.Mesh, setLit(k: number): void } {
   const { positions, colors } = farTriangles(shapes);
   const geo = new THREE.BufferGeometry();
@@ -119,7 +119,7 @@ export function buildFarGlow(name: string, shapes: FarShapes): { mesh: THREE.Mes
   const mesh = new THREE.Mesh(geo, glow);
   mesh.name = name;
   mesh.visible = false;
-  return { mesh, setLit: (k) => { mesh.visible = k > 0; glow.color.setScalar(k); } };
+  return { mesh, setLit: (k) => { glow.color.setScalar(k); } };
 }
 
 /**

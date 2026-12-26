@@ -718,12 +718,11 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   garageFar.visible = false;
   const [farMesh, tail] = [far, garageFar].map((g) => g.children[0]);
   const garageGlow = buildFarGlow('villageGarageFarGlow', lit);
-  garageFar.add(garageGlow.mesh);
   if (farMesh instanceof THREE.Mesh && tail instanceof THREE.Mesh) {
-    const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count, lit: false };
+    const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count, glow: garageGlow.mesh, lit: false };
     garage.userData.farShare = share;
   }
-  scene.add(far, garageFar);
+  scene.add(far, garageFar, garageGlow.mesh);
   let approachFar: THREE.Object3D | null = null;
   if (approach) {
     enableShadows(approach);
