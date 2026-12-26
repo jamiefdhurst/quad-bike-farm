@@ -2,7 +2,7 @@
 // Three draw calls for the ground and its roads and river, one for the farms and the trees along the river.
 
 import * as THREE from 'three';
-import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, farRoadAt, farRoadHedges, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, WATER } from './farLand.ts';
+import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, farDashes, farRoadAt, farRoadHedges, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, WATER } from './farLand.ts';
 import { buildFarVersion } from './farVersion.ts';
 import { farHedgeTriangles } from './hedgeFar.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -106,8 +106,8 @@ export function createFarLand({ layout, bounds, heights, renderer }: {
   part('farGroundFar', outer, (x: number, z: number) => outsideBy(inner, x, z) >= NEAR);
 
   // The road on south and the A-road either way, and the river with its trees, laid just over the ground.
-  // 40 m between points, and 8 m where the skirt's own 4 m cells are, so a ribbon does not dip into a bump in them.
-  const path = (points: number[][]) => densify(smoothPath(points, 40), 8, (x: number, z: number) => outsideBy(inner, x, z) < 60);
+  // 40 m between points, and 8 m (4 for a road) where the skirt's own 4 m cells are, so a ribbon does not dip into a bump in them.
+  const path = (points: number[][], step = 8) => densify(smoothPath(points, 40), step, (x: number, z: number) => outsideBy(inner, x, z) < 60);
   const flat = (shape: Parameters<typeof geometryOf>[0], offset: number, look: THREE.MeshStandardMaterialParameters) => {
     const m = new THREE.Mesh(geometryOf(shape), solid(0xffffff, { polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset, ...look }));
     m.receiveShadow = false;
@@ -115,7 +115,13 @@ export function createFarLand({ layout, bounds, heights, renderer }: {
   };
   // Each starts as wide, as low and as dark as the drawn road ends, so nobody sees the one stop and the other begin (#1539).
   for (const r of FAR_ROADS) {
-    const m = flat(ribbon(path(r.points), r.halfWidth, heightAt, 0.4, (d) => farRoadAt(r, d)), -2, { vertexColors: true });
+    const way = path(r.points, 4);
+    const road = ribbon(way, r.halfWidth, heightAt, 0.4, (d) => farRoadAt(r, d));
+    const dashes = farDashes(r, way, heightAt);
+    const base = road.positions.length / 3;
+    const m = flat({
+      positions: [...road.positions, ...dashes.positions], colors: [...road.colors, ...dashes.colors], index: [...road.index, ...dashes.index.map((v) => v + base)],
+    }, -2, { vertexColors: true });
     m.name = `far-${r.id}`;
     group.add(m);
   }

@@ -13,7 +13,7 @@ import { buildFarVersion } from '../src/world/farVersion.ts';
 import { tintFarHedges } from '../src/world/farLandView.ts';
 import { WEATHER_KINDS } from '../src/world/weather.ts';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.ts';
-import { farFog, FOG_VIEW, FAR_PARAMS, FAR_ROADS, FAR_ROAD_HEDGE, farRoadAt, farRoadHedges, ROAD_GREY, FAR_RIVER, farRects, outsideBy, axisLines, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, ribbon, bankTrees } from '../src/world/farLand.ts';
+import { farFog, FOG_VIEW, FAR_PARAMS, FAR_ROADS, FAR_ROAD_HEDGE, farDashes, farRoadAt, farRoadHedges, ROAD_GREY, FAR_RIVER, farRects, outsideBy, axisLines, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, ribbon, bankTrees } from '../src/world/farLand.ts';
 
 // The far landscape (#708): a ring from the skirt's edge out to 3.5 km that meets the ground with no gap and carries the land's lie on.
 const two = LAYOUT;
@@ -327,6 +327,21 @@ describe('the roads carrying on from where the game stops drawing them (#1539)',
       const r = ribbon(smoothPath(far.points, 8), far.halfWidth, () => 0, 0.4, (d) => farRoadAt(far, d));
       expect(Math.hypot(r.positions[0] - r.positions[3], r.positions[2] - r.positions[5])).toBeCloseTo(end.road.halfWidth * 2, 4);
       expect(r.colors).toHaveLength(r.positions.length);
+    }
+  });
+
+  it('take the centre line on past the end and let it fade into the tarmac', () => {
+    for (const { far } of joins) {
+      const path = smoothPath(far.points, 8);
+      const { positions, colors, index } = farDashes(far, path, () => 0);
+      const [on, off] = far.dash;
+      const at = (i) => Math.hypot(positions[i * 3] - path[0][0], positions[i * 3 + 2] - path[0][1]);
+      expect(at(0), far.id).toBeCloseTo(off, 0); // a gap after the drawn road's last dash, and no more
+      expect(at(2) - at(0)).toBeCloseTo(on, 0);
+      expect(colors[0]).toBeGreaterThan(0.6);
+      expect(colors.at(-3)).toBeLessThan(0.2);
+      expect(at(positions.length / 3 - 1)).toBeLessThan(180);
+      expect(Math.max(...index)).toBe(positions.length / 3 - 1);
     }
   });
 
