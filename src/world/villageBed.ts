@@ -112,15 +112,16 @@ export function villageSpots(layout: VillageShapeLayout | null | undefined, broo
   const end = roads.road('streetEnd')?.samples ?? [];
   const lane = layout.publicLane;
   const pumps = v.garage.pumps;
+  const bridge = brook?.culvert ? { x: laneOf(lane).x, z: brook.zAt(laneOf(lane).x) } : null;
   const dog = v.cottages.find((c) => c.id === DOG_COTTAGE) ?? v.cottages[0];
   // The dog's garden is behind its cottage, on the side away from the street.
   const back = Math.cos(dog.yaw ?? 0) > 0 ? -1 : 1;
   return {
-    area: v.area,
-    bridge: brook?.culvert ? { x: laneOf(lane).x, z: brook.zAt(laneOf(lane).x) } : null,
+    area: { ...v.area, minZ: Math.min(v.area.minZ, bridge?.z ?? Infinity) }, // the brook is heard whole from its bridge, which is just outside the village (#1520)
+    bridge,
     pub: doorAt(v.pub),
     shop: doorAt(v.shop),
-    pumps: { x: pumps.xs[Math.floor(pumps.xs.length / 2)], z: pumps.z },
+    pumps: { ...pumps.spots[Math.floor(pumps.spots.length / 2)] },
     garage: { x: v.garage.x, z: v.garage.z },
     road: end.length ? { x: end[end.length - 1].x, z: end[end.length - 1].z } : null,
     street: street.map((p) => ({ x: p.x, z: p.z })),

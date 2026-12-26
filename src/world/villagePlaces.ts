@@ -13,6 +13,7 @@ import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import type { KitThing } from './yardPlaces.ts';
 import type { LimitFace } from './limitDiscs.ts';
+import { CORNER_WALL } from './garageCorner.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -166,16 +167,36 @@ export function garageParts(b: { halfZ: number }): { tyres: Spot, drums: Spot[] 
 }
 
 /** The forecourt's pumps, its canopy's two posts and the price board, in the world (the forecourt is built in a frame at the world's origin). */
-export function forecourtParts(b: { pumps: { xs: number[], z: number } }, S: Pick<VillageShape, 'v' | 'forecourt'>): { pumps: Spot[], posts: Spot[], board: Spot } {
-  const { xs, z } = b.pumps;
-  const x0 = xs[0] - 1.6;
-  const x1 = xs[2] + 1.6;
-  const own = S.v.garage.board; // the new farm's stands by the lane's mouth, face-on to the traffic along the lane
-  return {
-    pumps: xs.map((x) => ({ x, z })),
-    posts: [x0 + 0.9, x1 - 0.9].map((x) => ({ x, z })),
-    board: { x: own ? own.x : S.forecourt.maxX + 1.4, z: own ? own.z : S.forecourt.minZ + 1.0 },
-  };
+export function forecourtParts(b: { pumps: { spots: readonly Spot[] } }, S: Pick<VillageShape, 'v'>): { pumps: Spot[], row: Framed & { half: number }, posts: Spot[], board: Spot & { yaw: number } } {
+  const { spots } = b.pumps;
+  const [first, last] = [spots[0], spots[spots.length - 1]];
+  // The row in a frame of its own, its middle and its x from the first pump to the last (#1520: it runs down the forecourt).
+  const yaw = Math.atan2(first.z - last.z, last.x - first.x);
+  const row = { x: (first.x + last.x) / 2, z: (first.z + last.z) / 2, yaw, half: Math.hypot(last.x - first.x, last.z - first.z) / 2 + 1.6 };
+  return { pumps: spots.map(({ x, z }) => ({ x, z })), row, posts: [-1, 1].map((s) => frameWorld(row, s * (row.half - 0.9), 0)), board: S.v.garage.board };
+}
+
+/** The garage's walls beside its slab (#1520, garageCorner.ts), each piece as its collider is. */
+export function cornerWallThings(S: VillageShape): KitThing[] {
+  return (S.corner?.walls ?? []).flatMap(({ sides }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => {
+    const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
+    const [along, across] = [p.length / 2, CORNER_WALL.thick / 2];
+    return box('wall', "the village's garage's forecourt wall", p.mx, p.mz, alongZ ? across : along, alongZ ? along : across, 0, true);
+  }));
+}
+
+/** What is solid at the garage, as rectangles: its building, the pumps' island, the canopy's posts, what stands by its front and its walls. What was left there before it came goes out of them (`outOfSolid`). */
+export function garageSolids(S: VillageShape): Rect[] {
+  if (!S.garage) return [];
+  const { row, board } = forecourtParts(S.garage, S);
+  const quarter = Math.round(Math.sin(row.yaw)) !== 0;
+  const isle = { hx: quarter ? 0.55 : row.half, hz: quarter ? row.half : 0.55 };
+  const rect = (p: Spot, hx: number, hz: number): Rect => ({ minX: p.x - hx, maxX: p.x + hx, minZ: p.z - hz, maxZ: p.z + hz });
+  const parts = garageParts(S.garage);
+  return [
+    S.garage.outer, rect(row, isle.hx, isle.hz), rect(board, 0.15, 0.15), ...[parts.tyres, ...parts.drums].map((p) => rect(frameWorld(S.garage, p.x, p.z), 0.4, 0.4)),
+    ...cornerWallThings(S).map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
+  ];
 }
 
 /** A bay of a car park: see `carParkBays` (villageTextures.ts paints them). */
@@ -251,9 +272,11 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
   out.push(framed(S.garage, 'prop', "the village's garage's tyres", garage.tyres.x, garage.tyres.z, V.tyres, V.tyres));
   for (const p of garage.drums) out.push(framed(S.garage, 'prop', "the village's garage's oil drum", p.x, p.z, V.drum, V.drum));
   const fc = forecourtParts(S.garage, S);
-  for (const p of fc.pumps) out.push(box('prop', "the village's petrol pump", p.x, p.z, V.pump[0], V.pump[1], 0, true));
+  const turned = Math.round(Math.sin(fc.row.yaw)) !== 0;
+  for (const p of fc.pumps) out.push(box('prop', "the village's petrol pump", p.x, p.z, V.pump[turned ? 1 : 0], V.pump[turned ? 0 : 1], 0, true));
   for (const p of fc.posts) out.push(box('prop', "the village's forecourt canopy's post", p.x, p.z, V.canopyPost, V.canopyPost, 0, true));
   out.push(box('prop', "the village's price board", fc.board.x, fc.board.z, V.board, V.board, 0, true));
+  out.push(...cornerWallThings(S));
   const c = S.carPark;
   const h = V.carParkHedge;
   out.push(box('hedge', "the village's car park hedge", (c.minX + c.maxX) / 2, c.minZ - h.out, (c.maxX - c.minX) / 2 + h.over, h.half, 0, true));

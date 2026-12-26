@@ -234,7 +234,7 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const open = built(LAYOUT);
       const farm = open.scene.getObjectByName('village-farm-walls');
       expect(open.walls.filter((w) => w.parent === farm).length).toBe(2);
-      expect(open.walls.filter((w) => w.parent !== farm).map((w) => w.parent.name)).toEqual(['small farm garden wall', 'small farm garden wall']); // its farmhouse's front garden's, front and sides (#1513)
+      expect(open.walls.filter((w) => w.parent !== farm).map((w) => w.parent.name)).toEqual(['small farm garden wall', 'small farm garden wall', 'garage-walls', 'garage-walls']); // its farmhouse's front garden's, front and sides (#1513), and the garage's forecourt's two (#1520)
       expect(open.scene.getObjectByName('village-walls')).toBeUndefined();
       // Its own collider a piece, never turned: as thick as the coping across the wall, from 10 cm under the ground at its middle to 10 cm over the top.
       const { yard, wall, wallHeight } = villageShape(LAYOUT).v.approach.farm;

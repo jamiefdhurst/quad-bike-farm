@@ -263,7 +263,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `drystoneWall` | A run of drystone wall with its coping and a collider a piece, along the sides given, laid as the garden's or by its look | { sides, heights, fixedBox, random, look?, stone?, cap?, collider? } |  |  | 2 | 216 | 2 | 4 |
+| `drystoneWall` | A run of drystone wall with its coping and a collider a piece, along the sides given, laid as the garden's or by its look | { sides, heights, fixedBox, random, look?, stone?, cap?, collider? } |  |  | 2 | 216 | 2 | 5 |
 | `blockTexture` | Concrete blocks in stretcher bond, one tile 1.8 m by 1.2 m; `coursed` is the stained ones in whole courses, a tile 1.8 m by 1.35 m | random, kind | plain, stained, coursed |  | 1 | 2 | 1 | 3 |
 | `blockWallGeometry` | A run of block wall centred on its origin, the blocks to scale | len, h, thick |  |  | 1 | 12 | 1 | 1 |
 | `renderWeatherMaterial` | Grime streaked down a rendered wall from under its roof and green at its foot, see-through, for a plane off the wall | nothing |  |  | 1 | 2 | 1 | 1 |

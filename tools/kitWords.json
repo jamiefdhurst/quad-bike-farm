@@ -379,6 +379,11 @@
     },
     {
       "file": "src/world/villagePlaces.ts",
+      "name": "cornerWallThings",
+      "why": "where the garage's forecourt walls stand, as numbers; builds nothing (garageCornerProps lays the walls kit's drystoneWall along them)"
+    },
+    {
+      "file": "src/world/villagePlaces.ts",
       "name": "smallFarmWallRuns",
       "why": "where the small farm's yard wall runs, as numbers; builds nothing (villageFarm lays the walls kit's drystoneWall along them)"
     },

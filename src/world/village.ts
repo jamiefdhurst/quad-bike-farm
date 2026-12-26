@@ -5,6 +5,7 @@ import { roadNetwork, smoothRoad, dashes, type Road, type RoadDef, type RoadNetw
 import type { VillageLayout } from './layout.ts';
 import type { Bounds } from './polygons.ts';
 import type { LimitFace } from './limitDiscs.ts';
+import { cornerOf, garageCorner } from './garageCorner.ts';
 
 /** The village in the layout (`layout.village`), and the closed gate at its road's end that the first farm's had. */
 export type VillageData = VillageLayout['village'] & { end?: { beyond: number[][], back: number, rise: number } | null, flat?: boolean };
@@ -41,16 +42,18 @@ export const TERRACE_LIFT = 0.09;
 
 /**
  * Which of the street's samples have no pavement on `side` (the sign of an offset across it, positive the right of the way it is drawn: the north side
- * heading west, the south heading east): the car park's mouth (a dropped kerb), and the garage's where its forecourt opens onto the street. A `skip(p, i)`
- * for roadMesh.ts's strips, from the village's shape (`villageShape`).
+ * heading west, the south heading east): the car park's mouth (a dropped kerb), and the garage's where its forecourt opens onto the street, with the
+ * footway round the corner from the lane on its other side (garageCorner.ts, #1520). A `skip(p, i)` for roadMesh.ts's strips, from the village's shape (`villageShape`).
  */
 export function pavementSkip(
-  { eastward, v, garage, carPark }: { eastward: boolean, v: { garage: { forecourt?: Bounds | null } }, garage: { outer: Bounds }, carPark: { entry: { minX: number, maxX: number } } },
+  { eastward, v, garage, carPark }: { eastward: boolean, v: { garage: { forecourt?: Bounds | null, wayOut?: { kerb: Bounds } | null } }, garage: { outer: Bounds }, carPark: { entry: { minX: number, maxX: number } } },
   side: number,
 ): (p: { x: number }, i?: number) => boolean {
   const gap = (x0: number, x1: number) => (p: { x: number }): boolean => p.x > x0 && p.x < x1;
   const northSign = eastward ? -1 : 1;
-  if (side === northSign) return gap(carPark.entry.minX - 0.5, carPark.entry.maxX + 0.5);
+  const out = v.garage.wayOut?.kerb;
+  const park = gap(carPark.entry.minX - 0.5, carPark.entry.maxX + 0.5);
+  if (side === northSign) return (p) => park(p) || (!!out && p.x > out.minX && p.x < out.maxX);
   return v.garage.forecourt ? () => false : gap(garage.outer.minX - 0.5, garage.outer.maxX + 0.5);
 }
 
@@ -73,13 +76,13 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
       return [x, heightAt(x, z) + PAVEMENT_LIFT, z];
     };
     for (let i = PAVEMENT_FROM; i < pts.length - 1; i++) {
-      if (skip(pts[i], i) || skip(pts[i + 1], i + 1)) continue;
+      if (skip(pts[i], i) || skip(pts[i + 1], i + 1) || (S.corner && side === (S.eastward ? -1 : 1) && i < S.corner.joins)) continue; // (the footway is laid as far as there)
       out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)] });
     }
   }
   // Their ends by the A-road, down the dropped kerbs in two blocks each (#1531), after all the rest, whose order is as it was.
   const run = pavementEndRun(layout);
-  if (!run) return out;
+  if (!run) return [...out, ...footwayBlocks(S, heightAt)];
   const rows = pavementEndRows(hw, S.curb);
   const ramp = [0, PAVEMENT_END.drop / 2, PAVEMENT_END.drop].map((s) => rows.find((r) => r.s >= s - 1e-6)).filter((r) => r !== undefined);
   for (const side of [-1, 1]) {
@@ -89,7 +92,16 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
     };
     for (let i = 1; i < ramp.length; i++) out.push({ corners: [corner(ramp[i - 1], hw), corner(ramp[i - 1], S.curb), corner(ramp[i], hw), corner(ramp[i], S.curb)] });
   }
-  return out;
+  return [...out, ...footwayBlocks(S, heightAt)];
+}
+
+/** The footway from the lane's bridge round the garage's corner as blocks like the pavements' (#1520): one between each two of its stations. */
+function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
+  const top = ([x, z]: readonly number[], lift: number): number[] => [x, heightAt(x, z) + lift, z];
+  return (S.corner?.footway ?? []).flatMap((run) => run.slice(1).map((b, i) => {
+    const a = run[i];
+    return { corners: [top(a.kerb, a.lift), top(a.back, a.lift), top(b.kerb, b.lift), top(b.back, b.lift)] };
+  }));
 }
 
 /**
@@ -135,19 +147,24 @@ export function motBayRect(garage: { x: number, z: number, yaw: number, halfZ: n
   return { minX: x - MOT_BAY.len / 2, maxX: x + MOT_BAY.len / 2, minZ: z - MOT_BAY.wid / 2, maxZ: z + MOT_BAY.wid / 2 };
 }
 
+/** A bay at a pump, m: how long it is along the island, and how far out from the pumps' line its near and far sides are. */
+const PUMP_BAY = { len: 4.8, near: 0.75, far: 3 };
+
 /**
- * What is painted on the forecourt at each pump, in the world: a pale line across the far end of its bay (away from the garage, the way you drive in) and
- * a line down each side of it from there to the pump, and a drain grating beyond. Each is { x, z, w, d } (a box `w` along x and `d` along z). None is on the
- * side of the pumps the garage is on, so none can lie in the MOT bay.
+ * What is painted on the forecourt at each pump, in the world: a bay each side of the island (#1520), a pale line down its outer side and one across its far
+ * end (away from the garage, where you pull up to), and a drain grating beyond. Each is { x, z, w, d } (a box `w` along x and `d` along z). The row runs out from the
+ * garage, and no bay reaches back to the MOT bay.
  */
-export function forecourtMarkings(garage: { yaw: number }, pumps: { z: number, xs: number[] }): { lines: MarkBox[], drains: MarkBox[] } {
+export function forecourtMarkings(garage: { yaw: number }, pumps: { spots: ReadonlyArray<{ x: number, z: number }> }): { lines: MarkBox[], drains: MarkBox[] } {
   const t = Math.cos(garage.yaw) > 0 ? 1 : -1; // the way from the garage out over the forecourt: +z facing south, -z facing north
   const out: { lines: MarkBox[], drains: MarkBox[] } = { lines: [], drains: [] };
-  const pz = pumps.z;
-  for (const px of pumps.xs) {
-    out.lines.push({ x: px, z: pz + t * 2.6, w: 3.6, d: 0.1 });
-    for (const dx of [-1.8, 1.8]) out.lines.push({ x: px + dx, z: pz + t * 1.3, w: 0.1, d: 2.6 });
-    out.drains.push({ x: px, z: pz + t * 3.4, w: 1.0, d: 0.26 });
+  const { len, near, far } = PUMP_BAY;
+  for (const p of pumps.spots) {
+    for (const side of [-1, 1]) {
+      const mid = p.x + side * (near + far) / 2;
+      out.lines.push({ x: mid, z: p.z + t * len / 2, w: far - near, d: 0.1 }, { x: p.x + side * far, z: p.z - t * 0.05, w: 0.1, d: len - 0.1 });
+      out.drains.push({ x: mid, z: p.z + t * (len / 2 + 0.9), w: 1.0, d: 0.26 });
+    }
   }
   return out;
 }
@@ -160,7 +177,9 @@ export function villageMudBounds(layout: VillageShapeLayout, roads: RoadNetwork,
   const v = layout.village;
   if (!v) throw new TypeError('the layout has no village'); // reading its garage threw
   const lane = layout.publicLane;
-  if (v.garage.forecourt) return [roads.boundsOf('street', margin), v.pub.carPark, v.garage.forecourt];
+  const fc = v.garage.forecourt;
+  const { wayIn, wayOut } = v.garage;
+  if (fc) return [roads.boundsOf('street', margin), v.pub.carPark, { ...fc, minX: wayIn?.minX ?? fc.minX, maxZ: wayOut?.maxZ ?? fc.maxZ }]; // (with its ways in and out)
   if (!lane) throw new TypeError('the village has no lane to turn off'); // reading its x threw
   return [{ minX: v.area.minX, maxX: lane.x - lane.halfWidth - 1, minZ: v.area.minZ, maxZ: v.area.maxZ }];
 }
@@ -172,6 +191,9 @@ export interface StreetLimitSign { x: number; z: number; yaw: number; front: num
 
 /** The sample of the street its 20s stand by at the lane's end: past the bellmouth, and short enough of the first lamp post that it hides neither back. */
 const LANE_END = 15;
+/** m past the garage's way out they stand instead, where that is in the way (#1520), and how much further back from the street the one behind that lamp post is, to be seen past it. */
+const PAST_WAY_OUT = 1.5;
+const PAST_LAMP = 0.6;
 
 /**
  * The speed limit signs at the street's two ends and halfway (#537, #1530), on the new farm's street: each { x, z, yaw, front, back }, `yaw` where its front looks (0 south, +z) and
@@ -180,16 +202,25 @@ const LANE_END = 15;
  * (`limitSignSpots`, villagePlaces.ts, hangs it on a lamp post). The lane's own 30s are `approachSignSpecs`. `S` is the shape.
  */
 export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
-  const at = (i: number, side: number): { x: number, z: number } => {
+  const at = (i: number, side: number, back = 0): { x: number, z: number } => {
     const p = S.road[Math.min(S.road.length - 2, i)];
-    const off = side * (S.curb + 0.1);
+    const off = side * (S.curb + 0.1 + back);
     return { x: p.x + -p.tz * off, z: p.z + p.tx * off };
   };
+  /** The same at an x along it, between two of its samples. */
+  const atX = (x: number, side: number, back: number): { x: number, z: number } => {
+    const i = S.road.findIndex((p) => p.x > x) - 1;
+    const [a, b] = [at(i, side, back), at(i + 1, side, back)];
+    const t = (x - a.x) / (b.x - a.x);
+    return { x, z: a.z + (b.z - a.z) * t };
+  };
+  const wayOut = S.v.garage.wayOut?.kerb;
+  const laneEnd = (side: number): { x: number, z: number } => (wayOut ? atX(wayOut.maxX + PAST_WAY_OUT, side, side > 0 ? PAST_LAMP : 0) : at(LANE_END, side)); // (the first lamp is on the south, villagePlaces.ts `lampSpots`)
   const east = S.eastward ? Math.PI / 2 : -Math.PI / 2;
   const left = S.eastward ? -1 : 1; // the side of the street on the left of the way in from the lane
   const end = S.v.boundary;
   const signs: StreetLimitSign[] = [
-    ...[left, -left].map((side) => ({ ...at(LANE_END, side), yaw: east + Math.PI, front: S.limit, back: S.v.approach.limit })),
+    ...[left, -left].map((side) => ({ ...laneEnd(side), yaw: east + Math.PI, front: S.limit, back: S.v.approach.limit })),
     ...[-left, left].map((side): StreetLimitSign => ({ x: end.x, z: end.z + side * (S.curb + 0.1), yaw: east, front: S.limit, back: 'national' })),
     { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit, repeater: true },
   ];
@@ -368,6 +399,11 @@ function buildShape(layout: VillageShapeLayout) {
   if (!garageFound) throw new TypeError('the village has no garage'); // reading its yaw threw
   const garage = garageFound;
   const forecourt = v.garage.forecourt ?? { minX: garage.outer.minX, maxX: garage.outer.maxX, minZ: garage.outer.minZ - 9.2, maxZ: garage.outer.minZ };
+  // Its corner of the lane and the street (#1520): the level, the ramps, the walls and the footway round it, which the street's pavement carries on from.
+  const flareAt = (i: number): number => MOUTH_FLARE * (1 - smooth(clamp01(i / MOUTH_FLARE_LENGTH)));
+  const cornerPlan = cornerOf({ ...v.garage });
+  const joins = cornerPlan ? road.findIndex((p, i) => i >= PAVEMENT_FROM && p.x >= cornerPlan.wayOut.kerb.maxX) : 0;
+  const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }) } : null;
   const a = v.area;
   const t = 0.3;
   // Drystone walls shutting the village in (north, south and west; the lane's own barrier is the east): boxes { x, z, hx, hz }.
@@ -381,7 +417,8 @@ function buildShape(layout: VillageShapeLayout) {
   const pads = [
     // (the small farm's house and barn stand on a yard levelled lower than their floors, so theirs stop `FARM_INSET` inside their walls: the ground's grid is a metre, and
     // stepping down at the wall it sloped out over the yard's concrete, a strip of grass at their feet, #1513)
-    ...[...buildings, ...laneBuildings].map((b) => ({ r: b.kind === 'farmhouse' || b.kind === 'barn' ? grown(b.outer, -FARM_INSET) : b.outer, at: [b.x, b.z], reach: 3.5 })),
+    // (the garage and its forecourt are a level of their own, with its banks and ramps: garageCorner.ts, #1520)
+    ...[...buildings.filter((b) => b.kind !== 'garage' || !corner), ...laneBuildings].map((b) => ({ r: b.kind === 'farmhouse' || b.kind === 'barn' ? grown(b.outer, -FARM_INSET) : b.outer, at: [b.x, b.z], reach: 3.5 })),
     { r: carPark, at: [(carPark.minX + carPark.maxX) / 2, carPark.maxZ + 3], reach: 7 },
   ];
   if (v.approach) {
@@ -389,15 +426,7 @@ function buildShape(layout: VillageShapeLayout) {
     const yard = v.approach.farm.yard;
     pads.push({ r: yard, at: [(yard.minX + yard.maxX) / 2, (yard.minZ + yard.maxZ) / 2], reach: 7 });
   }
-  if (v.garage.forecourt) {
-    // On the new farm the land falls 6% east along a 46 m forecourt, so the slab follows it, and only what must stand level is levelled: the pumps' island
-    // and canopy (to the ground at its middle, easing out over 4 m) and the MOT bay (to the garage's own floor level, so it meets the front flush).
-    const { xs, z } = v.garage.pumps;
-    const island = { minX: xs[0] - 1.6, maxX: xs[xs.length - 1] + 1.6, minZ: z - 2.4, maxZ: z + 2.4 };
-    const turn = Math.cos(garage.yaw) > 0 ? 1 : -1;
-    const bay = rect(garage.x + turn * MOT_BAY.x, garage.z + turn * (garage.halfZ + MOT_BAY.front), MOT_BAY.len / 2 + 0.6, MOT_BAY.wid / 2 + 0.6);
-    pads.push({ r: island, at: [(island.minX + island.maxX) / 2, z], reach: 4 }, { r: bay, at: [garage.x, garage.z], reach: 2.5 });
-  } else {
+  if (!corner) {
     pads.push({ r: forecourt, at: [(forecourt.minX + forecourt.maxX) / 2, (forecourt.minZ + forecourt.maxZ) / 2], reach: 3.5 });
   }
   // The box every pad's reach is inside: the ground is asked at every metre of the farm, and nearly all of it is nowhere near one (#1107).
@@ -503,8 +532,9 @@ function buildShape(layout: VillageShapeLayout) {
   function tarmacAt(x: number, z: number): number {
     const onRect = (r: Bounds): number => 1 - smooth(clamp01(outside(r, x, z) / (2 * EDGE)));
     if (yardSlab && inRect(yardSlab, x, z, 1)) return onRect(yardSlab);
-    if (!inRect(a, x, z, 1)) return 0;
-    return Math.max(onRect(carPark), onRect(forecourt));
+    const paved = corner && inRect(corner.footwayBox, x, z, 1) ? 1 - smooth(clamp01(corner.footwayAway(x, z) / (2 * EDGE))) : 0; // the footway runs on north out of the area, to the bridge
+    if (!inRect(a, x, z, 1)) return paved;
+    return Math.max(paved, onRect(carPark), onRect(forecourt), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
   }
 
   /**
@@ -530,6 +560,10 @@ function buildShape(layout: VillageShapeLayout) {
       if (d <= reach) add(d, 0, Math.max(0, Math.min(YARD_LIFT, yardTop(ground) - ground(x, z)))); // the small farm's concrete, flat to its walls (#1513)
     }
     add(outside(forecourt, x, z), 0, FORECOURT_LIFT);
+    if (corner && inRect(corner.box, x, z, reach + 20)) {
+      for (const r of [corner.apronIn, corner.apronOut]) add(outside(r, x, z), 0, FORECOURT_LIFT);
+      add(corner.footwayAway(x, z), 0, FORECOURT_LIFT); // up to the roads' level under the footway, whose own blocks stand on it
+    }
     add(outside(apron, x, z), 0, APRON_LIFT);
     const n = net.placeOn('street', x, z, Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach);
     if (n) {
@@ -543,10 +577,11 @@ function buildShape(layout: VillageShapeLayout) {
     return { on, near };
   }
 
+  const cornerRects = corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : [];
   /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
   function drawnBoxes(reach = 0): Bounds[] {
     const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
-    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron, ...(yardSlab ? [yardSlab] : [])].map((r) => grown(r, reach))];
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => grown(r, reach))];
   }
 
   return {
@@ -557,7 +592,7 @@ function buildShape(layout: VillageShapeLayout) {
     drawnLiftAt,
     drawnBoxes,
     /** Where its own hard standing could be (the car park, the forecourt and the small farm's yard, and the edge's width round them). */
-    tarmacBoxes: () => [carPark, forecourt, ...(yardSlab ? [yardSlab] : [])].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
+    tarmacBoxes: () => [carPark, forecourt, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
     areaWeight,
     planeAt,
     limit: v.limit,
@@ -594,6 +629,8 @@ function buildShape(layout: VillageShapeLayout) {
     nearApproach,
     approachBoxes,
     floorAt,
+    /** The garage's corner (#1520, garageCorner.ts): its level, ramps, walls and footway, and `joins`, the street's sample its own pavement starts from; null on a farm without one. */
+    corner,
     /** The gap in the lane's west barrier where the side road turns off: [minZ, maxZ]. */
     laneGap: closed ? [a.minZ + 1, street.points[0][1] + 15] : null,
   };

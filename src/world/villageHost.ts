@@ -242,7 +242,7 @@ export class VillageHost {
       pub: { x: s.pubStop.x, z: s.pubStop.z },
       // The shop's and the garage's fronts face north (yaw PI) or south (yaw 0): in front is the way they face, and a turned frame's x runs the other way.
       shop: { x: shop.x + 1.5 * face(shop), z: face(shop) > 0 ? shop.outer.maxZ + 2.2 : shop.outer.minZ - 2.2 },
-      garage: { x: s.v.garage.pumps.xs[1], z: s.v.garage.pumps.z + 1.6 },
+      garage: { x: s.v.garage.pumps.spots[1].x + 1.6, z: s.v.garage.pumps.spots[1].z }, // beside the middle pump: the row runs down the forecourt (#1520)
       parts: { x: s.v.garage.x - 0.6 * face(s.v.garage), z: s.v.garage.z + face(s.v.garage) * (s.v.garage.halfZ + 1.4) }, // its rack is 0.6 m along from the middle
     };
     const at = spots[where] ?? spots.pub;
