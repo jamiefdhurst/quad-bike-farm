@@ -9,24 +9,27 @@ import type { Brook } from './brook.ts';
 
 /** Metres: from how far out from the lane's middle to how far, a step along, how many times its line is smoothed, how far up the bank it fades out,
  * and how near the bridge its teeth are looked for: nearer, the ground comes up under the lane. */
-export const BROOK_EDGE = { from: 4.1, to: 18, step: 0.5, passes: 6, up: 0.85, clear: 5 } as const;
+export const BROOK_EDGE = { from: 4, to: 18, step: 0.5, passes: 6, up: 0.85, clear: 5 } as const;
 /** Its cross-section: metres out from its line, metres over the drawn ground, or under the water for the first, and how much shows. */
 const ACROSS = [[-0.22, -0.07, 1], [0, 0.012, 1], [0.14, 0.02, 1], [0.3, 0.02, 1], [0.5, 0.02, 0.9], [BROOK_EDGE.up, 0.015, 0]] as const;
 
 /** One bank's strip, a run of cross-sections of [x, y, z, how much shows] from the water up. */
 export type EdgeRun = number[][][];
 
-/** Raises the strip's points until none of the ground comes through between them: each square of it is looked at sixteen times, and its corners lifted by what it lacks. */
+/** Raises the strip's points until none of the ground comes through between them: each triangle of it, as it is drawn, is looked at every few centimetres, and its corners
+ * lifted by what it lacks there, the nearest most. */
 function lift(run: EdgeRun, grid: GroundGrid): void {
-  for (let pass = 0; pass < 3; pass++) for (let i = 1; i < run.length; i++) for (let k = 2; k < ACROSS.length; k++) {
-    const corners = [run[i - 1]?.[k - 1], run[i - 1]?.[k], run[i]?.[k - 1], run[i]?.[k]].filter((p): p is number[] => !!p);
-    let lacks = 0;
-    for (let u = 0; u <= 1; u += 1 / 3) for (let v = 0; v <= 1; v += 1 / 3) {
-      const share = [(1 - u) * (1 - v), (1 - u) * v, u * (1 - v), u * v];
-      const [x, y, z] = [0, 1, 2].map((c) => corners.reduce((t, p, n) => t + (p[c] ?? NaN) * (share[n] ?? 0), 0));
-      lacks = Math.max(lacks, grid.surfaceAt(x ?? NaN, z ?? NaN) + 0.008 - (y ?? NaN));
+  for (let pass = 0; pass < 6; pass++) for (let i = 1; i < run.length; i++) for (let k = 2; k < ACROSS.length; k++) {
+    const [a, b, c, d] = [run[i - 1]?.[k - 1], run[i - 1]?.[k], run[i]?.[k - 1], run[i]?.[k]];
+    if (!a || !b || !c || !d) continue;
+    for (const corners of [[a, b, c], [d, c, b]]) for (let u = 0; u <= 6; u++) for (let v = 0; u + v <= 6; v++) {
+      const share = [(6 - u - v) / 6, u / 6, v / 6];
+      const [x = NaN, y = NaN, z = NaN] = [0, 1, 2].map((axis) => corners.reduce((t, p, n) => t + (p[axis] ?? NaN) * (share[n] ?? 0), 0));
+      const lacks = grid.surfaceAt(x, z) + 0.006 - y;
+      if (lacks <= 0) continue;
+      const whole = share.reduce((t, w) => t + w * w, 0);
+      corners.forEach((p, n) => { p[1] = (p[1] ?? NaN) + (lacks * (share[n] ?? 0)) / whole; });
     }
-    if (lacks > 0) for (const p of corners) p[1] = (p[1] ?? NaN) + lacks;
   }
 }
 
@@ -54,15 +57,16 @@ export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => 
       for (let pass = 0; pass < E.passes; pass++) line = line.map((r, i) => ((line[i - 1] ?? r) + 2 * r + (line[i + 1] ?? r)) / 4);
       const run: EdgeRun = xs.map((x, i) => {
         const [z, level] = [brook.zAt(x), brook.levelAt(x)];
-        // Away to nothing at both ends, where it draws back up the bank to be off the water.
-        const end = Math.min(1, Math.min(i, n - i) / 4);
+        // Away to nothing over 2 m at its far end, where it draws back up the bank to be off the water, and over half a metre by the bridge's foot.
+        const [far, near] = s < 0 ? [i, n - i] : [n - i, i];
+        const end = Math.min(1, far / 4);
         const at = (line[i] ?? NaN) * end + (tooth(x) + 0.3) * (1 - end);
         return ACROSS.map(([out, over, shows], k) => {
           const zz = z + side * (at + out);
           // Over the highest of the ground just along the bank: between two sections the strip runs straight, and the triangles don't.
-          const near = Math.max(...[-0.25, 0, 0.25].map((dx) => grid.surfaceAt(x + dx, zz + brook.zAt(x + dx) - z)));
-          const y = k ? Math.max(level, near) + over : level + over;
-          return [x, y, zz, shows * end];
+          const ground = Math.max(...[-0.25, 0, 0.25].map((dx) => grid.surfaceAt(x + dx, zz + brook.zAt(x + dx) - z)));
+          const y = k ? Math.max(level, ground) + over : level + over;
+          return [x, y, zz, shows * Math.min(end, near)];
         });
       });
       lift(run, grid);

@@ -6,6 +6,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { Parts } from '../src/world/parts.ts';
 import { createRiver } from '../src/world/river.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { wireFenceRun } from '../src/world/kits/fencing.ts';
 import { brookEdgeRuns } from '../src/world/brookEdge.ts';
 import { GroundGrid } from '../src/world/groundTiles.ts';
 import { LANE_BRIDGE_WALL, bridgePier } from '../src/world/brook.ts';
@@ -165,9 +166,10 @@ describe('the brook\'s stock fence, as built (#1535)', () => {
       const { p, d } = nearest(strainers(), a[0], a[2]);
       expect(d, `the strut at ${a}`).toBeLessThan(p.wide / 2);
       expect(a[1]).toBeLessThan(p.top);
-      expect(ground(b[0], b[2]) - b[1], 'its sawn end under the turf').toBeGreaterThan(r + 0.03);
-      expect(Math.hypot(b[0] - a[0], b[2] - a[2])).toBeLessThan(1.6);
-      expect(Math.atan2(a[1] - b[1], Math.hypot(b[0] - a[0], b[2] - a[2])), 'at no more than 45 degrees or so').toBeLessThan(0.95);
+      const drawn = new GroundGrid({ minX: Math.floor(b[0]) - 2, maxX: Math.floor(b[0]) + 3, minZ: Math.floor(b[2]) - 2, maxZ: Math.floor(b[2]) + 3 }, ground); // on a steep bank its triangles lie well under the true height
+      for (const [x, z] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) expect(drawn.surfaceAt(b[0] + x, b[2] + z) - b[1], `its sawn end under the turf at ${b}`).toBeGreaterThan(r + 0.08);
+      expect(Math.hypot(b[0] - a[0], b[2] - a[2])).toBeLessThan(1.9);
+      expect(Math.atan2(a[1] - b[1], Math.hypot(b[0] - a[0], b[2] - a[2])), 'at 45 degrees or so, a little more down a steep bank').toBeLessThan(1);
       expect(nearest(lines(), b[0], b[2]).d, 'clear of the next post').toBeGreaterThan(0.1);
     }
   });
@@ -207,6 +209,21 @@ describe('the brook\'s banks past the village (#1535)', () => {
   });
 });
 
+describe('the Old Pit\'s kind of fence', () => {
+  it('has the struts of its corners let into their posts, a metre and a half long whatever the way to the next post (#1535)', () => {
+    const rods = [];
+    const parts = { add() {}, rod: (_mat, from, to) => void rods.push([from, to]) };
+    wireFenceRun({ parts, mats: { post: {}, strainer: {}, wire: {} }, points: [[0, 0], [40, 0], [40, 25]], groundY: () => 0, fixedBox() {}, random: () => 0.5 });
+    expect(rods.length).toBe(4);
+    for (const [top, foot] of rods) {
+      const post = Math.min(...[[0, 0], [40, 0], [40, 25]].map(([x, z]) => Math.hypot(top[0] - x, top[2] - z)));
+      expect(post, 'its top in the post').toBeLessThan(0.12);
+      expect(Math.hypot(foot[0] - top[0], foot[2] - top[2])).toBeLessThan(1.6);
+      expect(foot[1], 'its foot under the turf').toBeLessThan(0);
+    }
+  });
+});
+
 describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
   const runs = brookEdgeRuns(brook, ground, lane.x);
 
@@ -214,11 +231,16 @@ describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
     expect(runs.length).toBe(4);
     const grid = new GroundGrid({ minX: Math.floor(lane.x) - 30, maxX: Math.floor(lane.x) + 30, minZ: 260, maxZ: 320 }, ground);
     for (const run of runs) {
-      for (let i = 1; i < run.length; i++) for (let k = 2; k < run[i].length; k++) { // the middle of each of its squares, which no point of it stands on
-        const [x, y, z] = [0, 1, 2].map((c) => (run[i][k][c] + run[i - 1][k][c] + run[i][k - 1][c] + run[i - 1][k - 1][c]) / 4);
-        expect(y, `ground through it at ${x}`).toBeGreaterThan(grid.surfaceAt(x, z));
+      for (let i = 1; i < run.length; i++) for (let k = 2; k < run[i].length; k++) { // inside each of its triangles, where no point of it stands
+        const [a, b, c, d] = [run[i - 1][k - 1], run[i - 1][k], run[i][k - 1], run[i][k]];
+        for (const [p, q, r] of [[a, b, c], [d, c, b]]) for (const [u, v] of [[1 / 3, 1 / 3], [0.6, 0.2], [0.2, 0.6], [0.2, 0.2]]) {
+          const [x, y, z] = [0, 1, 2].map((n) => p[n] * (1 - u - v) + q[n] * u + r[n] * v);
+          expect(y, `ground through it at ${x}, ${z}`).toBeGreaterThan(grid.surfaceAt(x, z));
+        }
       }
-      for (const section of run.slice(4, -4)) { // (its ends draw back up the bank)
+      const whole = run[0][1][0] < lane.x ? run.slice(4) : run.slice(0, -4); // (its far end draws back up the bank)
+      expect(Math.min(...whole.map((s) => Math.abs(s[1][0] - lane.x))), 'on to the bridge').toBeLessThan(4.1);
+      for (const section of whole) {
         const [x, , z] = section[1];
         const side = Math.sign(z - brook.zAt(x));
         for (let r = 0; r < Math.abs(z - brook.zAt(x)) - 0.25; r += 0.05) {
@@ -227,8 +249,8 @@ describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
         expect(section[0][1]).toBeLessThan(brook.levelAt(x));
         for (const [px, y, pz] of section.slice(1)) expect(y).toBeGreaterThan(Math.max(brook.levelAt(px), grid.surfaceAt(px, pz)));
       }
-      const out = run.slice(4, -4).map((s) => Math.abs(s[1][2] - brook.zAt(s[1][0])));
-      for (let i = 1; i + 1 < out.length; i++) expect(Math.abs(out[i + 1] - 2 * out[i] + out[i - 1]), `a kink at ${run[i + 4][1][0]}`).toBeLessThan(0.1);
+      const out = whole.map((s) => Math.abs(s[1][2] - brook.zAt(s[1][0])));
+      for (let i = 1; i + 1 < out.length; i++) expect(Math.abs(out[i + 1] - 2 * out[i] + out[i - 1]), `a kink at ${whole[i][1][0]}`).toBeLessThan(0.1);
     }
   });
 });

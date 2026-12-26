@@ -1,7 +1,7 @@
 // The farm's fencing, by kind (#1415): one maker for a fence post, a rail and a wire run, so no place builds its own copy (the rule of two,
 // .claude/rules/looks.md). Each is what its first place built, unchanged.
 //
-//   posts   line    a plain timber post of a post-and-wire fence, leant a little, or down at a slant with the wire slack (the Old Pit, the brook)
+//   posts   line    a plain timber post of a post-and-wire fence, leant a little, or down at a slant with the wire slack (the Old Pit)
 //           capped  a creosoted post with a cap wider than it, to throw the wet off (unused since the hens' run and the pig's sty took line posts, #1396)
 //           rail    a stouter post with a cap and a short brace against the rails' pull (Home Ground's post-and-rail fence)
 //           short   a 1.25 m post with a thin cap to shed the rain (the drive's wings either side of the cattle grid)
@@ -77,7 +77,7 @@ export const STOCK_FENCE = {
   sink: 0.45,
   strainer: 0.09, // a strainer's radius
   strainerHeight: 1.25,
-  strut: { r: 0.045, top: 0.92, run: 1.5, foot: 0.2 }, // its radius, how high it is let in, how far along its foot is and how deep
+  strut: { r: 0.045, top: 0.92, run: 1.5, foot: 0.28 }, // its radius, how high it is let in, how far along its foot is and how deep
   plain: [0.3, 0.53, 0.76, 0.99], // heights of the plain strands
   barb: 1.09, // and of the barbed one, 10 cm over the top plain one
   ribbon: 0.09, // the barbed strand's height as drawn
@@ -518,11 +518,11 @@ export function plainStrand(a: Point3, b: Point3, r = STOCK_FENCE.wire): THREE.B
 /** Where a post stands and the way the fence runs there. */
 interface Stand { x: number, y: number, z: number, ux: number, uz: number }
 
-/** Metres a stretch's wire stops short of a turn from the direction `a` to `b`: to where the two cross when it turns towards the wire, never far off the post. */
-function turnTrim(a: Pick<Stand, 'ux' | 'uz'>, b: Pick<Stand, 'ux' | 'uz'>): number {
+/** Half the angle a fence turns by from the direction `a` to `b` when it turns towards its wire, or none: the two stretches' wires then meet on the strainer's face in the
+ * middle of the corner, where kept abeam of their own lines they would cross in front of it. */
+function turnHalf(a: Pick<Stand, 'ux' | 'uz'>, b: Pick<Stand, 'ux' | 'uz'>): number {
   if (b.ux * a.uz - b.uz * a.ux <= 0) return 0; // away from the wire, which goes round the post's far side
-  const half = Math.acos(Math.min(1, Math.max(-1, a.ux * b.ux + a.uz * b.uz))) / 2;
-  return Math.min(0.035, (STOCK_FENCE.strainer + STOCK_FENCE.wire) * Math.tan(half));
+  return Math.acos(Math.min(1, Math.max(-1, a.ux * b.ux + a.uz * b.uz))) / 2;
 }
 
 /** The heights of a stock fence's five strands, the barbed one last. */
@@ -530,11 +530,11 @@ const stockStrands = (): number[] => [...STOCK_FENCE.plain, STOCK_FENCE.barb];
 
 /**
  * One straight stretch of the stock fence, from the strainer at the first stand to the one at the last: the wire lies on the left of the way it runs (the brook's
- * field side), along the strainers' faces, and the line posts stand in from the line so theirs touch it too. `trim` is how far short of each end's post its wire
- * stops, where the fence turns towards the wire and the next stretch's comes across it (`turnTrim`).
+ * field side), along the strainers' faces, and the line posts stand in from the line so theirs touch it too. `turns` is how far round each
+ * end's post its wire ends, where the fence turns towards the wire (`turnHalf`).
  */
 function stockStretch(
-  partsAt: (x: number) => Parts, mats: WireFenceMaterials, stands: Stand[], groundY: (x: number, z: number) => number, random: Random, standing: Set<string>, trim: readonly number[],
+  partsAt: (x: number) => Parts, mats: WireFenceMaterials, stands: Stand[], groundY: (x: number, z: number) => number, random: Random, standing: Set<string>, turns: readonly number[],
 ): void {
   const F = STOCK_FENCE;
   const plain = mats.plain;
@@ -565,17 +565,22 @@ function stockStretch(
     const way = k ? -1 : 1;
     const [fx, fz] = [p.x + ux * way * run, p.z + uz * way * run];
     const inside = F.strainer * 0.5;
-    parts.rod(mats.strainer, [p.x + ux * way * inside, p.y + F.strut.top, p.z + uz * way * inside], [fx, groundY(fx, fz) - F.strut.foot, fz], F.strut.r, F.strut.r, 6);
+    const [head, foot]: [Point3, Point3] = [[p.x + ux * way * inside, p.y + F.strut.top, p.z + uz * way * inside], [fx, groundY(fx, fz) - F.strut.foot, fz]];
+    // On a steep bank the ground falls away from its foot, so it is driven on, the way it leans, until it is as deep under the lowest of the turf round it.
+    const falls = groundY(fx, fz) - Math.min(...[[-0.5, 0], [0.5, 0], [0, -0.5], [0, 0.5]].map(([dx = 0, dz = 0]) => groundY(fx + dx, fz + dz)));
+    const on = falls > 0.2 ? Math.min(0.4, falls / (head[1] - foot[1])) : 0;
+    parts.rod(mats.strainer, head, [foot[0] + (foot[0] - head[0]) * on, foot[1] + (foot[1] - head[1]) * on, foot[2] + (foot[2] - head[2]) * on], F.strut.r, F.strut.r, 6);
   });
   for (let k = 0; k < n; k++) {
     const [a, b] = [stands[k], stands[k + 1]];
     if (!a || !b) continue;
     const parts = partsAt((a.x + b.x) / 2);
     const out = F.strainer + F.wire;
-    // The wire's end at a stand: abeam of it, or short of it by the trim at the stretch's own ends, at the height it has there.
+    // The wire's end at a stand: abeam of it, or round its face by the turn at the stretch's own ends, at the height it has there.
     const at = (p: Stand, h: number): Point3 => {
-      const back = p === a && k === 0 ? (trim[0] ?? 0) : p === b && k === n - 1 ? -(trim[1] ?? 0) : 0;
-      return [p.x + nx * out + ux * back, p.y + h, p.z + nz * out + uz * back];
+      const turn = p === a && k === 0 ? (turns[0] ?? 0) : p === b && k === n - 1 ? -(turns[1] ?? 0) : 0;
+      const [over, back] = [out * Math.cos(turn), out * Math.sin(turn)];
+      return [p.x + nx * over + ux * back, p.y + h, p.z + nz * over + uz * back];
     };
     for (const h of stockStrands()) parts.add(plain, plainStrand(at(a, h), at(b, h), h === F.barb ? F.wire * 0.55 : F.wire)); // under the barbs too: across a field the ribbon thins to their dots
     parts.add(mats.wire, barbedStrand(at(a, F.barb), at(b, F.barb), 0, F.ribbon));
@@ -643,8 +648,8 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
     for (const p of stands) Object.assign(p, { ux: (last.x - first.x) / far, uz: (last.z - first.z) / far });
     if (stock) {
       const way = (i: number, joins: boolean): Pick<Stand, 'ux' | 'uz'> => (joins ? along(points, ((stretches[i]?.[0] ?? NaN) + (stretches[i]?.[1] ?? NaN)) / 2) : first);
-      const trim = [turnTrim(way(at - 1, stretches[at - 1]?.[1] === s0), first), turnTrim(first, way(at + 1, stretches[at + 1]?.[0] === s1))];
-      stockStretch(partsAt, mats, stands, groundY, random, standing, trim);
+      const turns = [turnHalf(way(at - 1, stretches[at - 1]?.[1] === s0), first), turnHalf(first, way(at + 1, stretches[at + 1]?.[0] === s1))];
+      stockStretch(partsAt, mats, stands, groundY, random, standing, turns);
     }
     const down = stands.map((p, k) => !stock && k > 0 && k < n && random() < WIRE_FENCE.downShare);
     stands.forEach((p, k) => {

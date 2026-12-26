@@ -16,8 +16,8 @@
 //     ramp   a packed earth jump's face, tyre tracks worn up it and its lip packed hard (the jump in Home Ground)
 //     bank   rough earth for a bank's sides, a metre a tile
 //     wet    olive mud with a few stones and no grass, a metre a tile (#1535)
-//   wetEarthMaterial() (#1535): the wet kind, laid over the ground and fading into it by its vertices (the brook's edge by the lane's bridge)
 //     ruts   the two tracks alone, see-through round them, where they run on into the grass
+//   wetEarthMaterial() (#1535): the wet kind, laid over the ground and fading into it by its vertices (the brook's edge by the lane's bridge)
 //
 // A grate is a list of pieces, `{ role, geo }` lying flat in its own frame with the ground at y = 0, each `role` naming a material, as the gates
 // kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
