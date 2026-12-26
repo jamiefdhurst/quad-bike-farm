@@ -269,11 +269,21 @@ export function usedPallet(random: Random, { sprung = true }: { sprung?: boolean
   return mergeGeometries(boards);
 }
 
-/** Gives a board its own weathered shade in its vertices, each corner a little dirtier or cleaner than the next. */
+/** Gives a board, square to the axes, its own weathered shade in its vertices, each corner a little dirtier or cleaner than the next, and its grain along its length. */
 export function weatherBoard(geo: THREE.BufferGeometry, random: Random): THREE.BufferGeometry {
   const shade = 0.5 + random() * 0.5;
   const green = random() < 0.3 ? 0.07 : 0;
-  const n = geo.getAttribute('position').count;
+  geo.computeBoundingBox();
+  const pos = geo.getAttribute('position');
+  const [normal, uv] = [geo.getAttribute('normal'), geo.getAttribute('uv')];
+  const n = pos.count;
+  const size = (geo.boundingBox ?? new THREE.Box3()).getSize(new THREE.Vector3());
+  const along = size.x > size.z ? 0 : 2;
+  for (let i = 0; i < n; i++) { // the grain is the texture's v; each board is cut from its own part of it
+    const across = Math.abs(normal.getComponent(i, 1)) > 0.7 ? 2 - along : 1;
+    const end = Math.abs(normal.getComponent(i, along)) > 0.7;
+    uv.setXY(i, pos.getComponent(i, end ? 2 - along : across) + shade * 7, end ? pos.getY(i) : pos.getComponent(i, along) + shade * 3);
+  }
   const colour = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const v = shade * (0.82 + random() * 0.3);

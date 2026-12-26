@@ -74,7 +74,7 @@ function waterTrough(P: Piece, hx: number, m: WaterTroughMaterials, finished = f
   }
   for (const s of [-1, 1]) { // the rim carried round the ends, its corners closed
     P.tube(rim, 0.6, m.galv, s * (hx - 0.014), 0.485, 0, 'z', rim, 6);
-    for (const t of [-1, 1]) P.add(new THREE.SphereGeometry(0.032, 8, 6), m.galv, s * (hx + 0.006), 0.485, t * 0.3);
+    for (const t of [-1, 1]) P.add(new THREE.SphereGeometry(piped ? 0.028 : 0.032, 8, 6), m.galv, s * (hx + 0.006), 0.485, t * 0.3);
   }
   if (piped) {
     const x = -hx + 0.19;
@@ -738,9 +738,9 @@ export function scummedWaterMaterial(): THREE.MeshStandardMaterial {
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     };
     for (let i = 0; i < 70; i++) daub(random() * w, random() * h, 30 + random() * 80, random() < 0.5 ? '18,22,18' : '70,72,48', 0.16);
-    for (let i = 0; i < 900; i++) { // the scum: thick at the end away from the valve and in along the sides, broken in the middle
-      const x = w * (1 - random() ** 1.8);
-      const side = random() ** 2 * 0.5;
+    for (let i = 0; i < 480; i++) { // the scum: thick at the end away from the valve and in along the sides, the middle clear
+      const x = w * (1 - random() ** 2.4);
+      const side = random() ** 3 * 0.5;
       const y = h * (random() < 0.5 ? side : 1 - side);
       daub(x, y, 5 + random() * 20, random() < 0.6 ? '112,122,62' : '134,132,88', 0.22 + random() * 0.24);
     }
@@ -798,13 +798,14 @@ function troughMudMaterial(): THREE.MeshStandardMaterial {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(a);
-      for (const [grow, colour] of [[1.28, `rgba(134,116,88,${alpha * 0.5})`], [1, `rgba(34,27,19,${alpha})`]] as const) {
+      for (const [grow, colour] of [[1.3, `rgba(134,116,88,${alpha * 0.45})`], [1.1, `rgba(60,48,34,${alpha * 0.4})`], [0.94, `rgba(34,27,19,${alpha * 0.8})`]] as const) {
         for (const side of [-1, 1]) {
           ctx.fillStyle = colour;
           ctx.beginPath();
-          ctx.moveTo(side * s * 0.05, s * 0.5 * grow);
-          ctx.quadraticCurveTo(side * s * 0.52 * grow, s * 0.45, side * s * 0.42 * grow, -s * 0.05);
-          ctx.quadraticCurveTo(side * s * 0.34, -s * 0.5 * grow, side * s * 0.09, -s * 0.56 * grow);
+          ctx.moveTo(side * s * 0.04, s * 0.4 * grow);
+          ctx.quadraticCurveTo(side * s * 0.5 * grow, s * 0.52 * grow, side * s * 0.42 * grow, 0);
+          ctx.quadraticCurveTo(side * s * 0.38 * grow, -s * 0.42, side * s * 0.17, -s * 0.6 * grow); // the toe
+          ctx.quadraticCurveTo(side * s * 0.19, -s * 0.2, side * s * 0.04, s * 0.4 * grow); // the cleft, wider to the front
           ctx.closePath();
           ctx.fill();
         }
@@ -815,7 +816,7 @@ function troughMudMaterial(): THREE.MeshStandardMaterial {
       const [x, y] = [random() * w, (0.2 + random() * 0.8) * h];
       const k = near(x, y);
       if (k < 0.1 || random() > 0.25 + k) continue;
-      hoof(x, y, (random() - 0.5) * 1.5, (0.1 + random() * 0.03) * m, 0.3 + k * 0.45);
+      hoof(x, y, (random() - 0.5) * (random() < 0.8 ? 0.9 : 5), (0.095 + random() * 0.035) * m, 0.12 + random() * (0.25 + k * 0.5)); // most facing the water
     }
   }) : null;
   trodden = new THREE.MeshStandardMaterial({ map, color: page ? 0xffffff : 0x5a4a36, transparent: true, depthWrite: false, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -841,7 +842,7 @@ export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THR
     const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
     const uv = geo.getAttribute('uv');
     const pos = geo.getAttribute('position');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.57 * (1 - Math.abs(2 * uv.getX(i) - 1)), pos.getY(i)); // about a metre a tile, round to the far side and back, so the ends meet
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.57 * Math.abs(2 * ((uv.getX(i) + 0.25) % 1) - 1), pos.getY(i)); // about a metre a tile, out from one handle to the other and back, so the ends meet
     return geo;
   };
   const body = turned([[0.001, 0.014], [0.168, 0.014], [0.17, 0], [0.183, 0], [0.185, 0.04], [0.177, 0.05], [0.176, 0.14], [0.176, 0.23], [0.184, 0.238], [0.184, 0.254], [0.176, 0.262], [0.176, 0.35],

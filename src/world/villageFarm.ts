@@ -216,6 +216,31 @@ export function buildFarmYard(ctx: YardContext, farm: SmallFarm): void {
 /** How many pallets are in the yard's tall stack and its short one, and how far apart they sit: a pallet's height, less the few millimetres its boards press into the next. */
 const PALLETS = { tall: 5, short: 2, up: 0.12 };
 
+/** Half a deck board, `l` m long, broken across at its `end` (-1 or 1 along x): each strip of the grain torn off at its own length. */
+function snappedBoard(l: number, end: number, random: Random): THREE.BufferGeometry {
+  const strips = [0.03, 0.022, 0.034, 0.026];
+  let z = -0.06;
+  return weatherBoard(joined(strips.map((w) => {
+    const torn = 0.015 + random() * 0.1;
+    const strip = worldBox(l + torn, 0.022, w, 1).translate((end * torn) / 2, 0, z + w / 2);
+    z += w + 0.0015;
+    const pos = strip.getAttribute('position');
+    const skew = (random() - 0.5) * 0.06;
+    for (let i = 0; i < pos.count; i++) if (pos.getX(i) * end > 0.1) pos.setX(i, pos.getX(i) + Math.sign(pos.getZ(i) - (z - w / 2)) * skew); // its end off square
+    return strip;
+  })), random);
+}
+
+/** Dirt splashed up off the yard over the lowest hand's breadth. */
+function grubby(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const [pos, colour] = [geo.getAttribute('position'), geo.getAttribute('color')];
+  for (let i = 0; i < pos.count; i++) {
+    const k = 0.45 * Math.max(0, 1 - Math.max(0, pos.getY(i)) / 0.16);
+    colour.setXYZ(i, colour.getX(i) * (1 - k), colour.getY(i) * (1 - k * 1.12), colour.getZ(i) * (1 - k * 1.3));
+  }
+  return geo;
+}
+
 /** The yard's pallets (#1514) as one geometry a stack, each about its own spot with its foot on y 0: every one shoved on a little askew and the tall stack gone over to one side. */
 export function yardPallets(random: Random): { tall: THREE.BufferGeometry, short: THREE.BufferGeometry, leaning: THREE.BufferGeometry } {
   const at = new THREE.Matrix4();
@@ -242,14 +267,8 @@ export function yardPallets(random: Random): { tall: THREE.BufferGeometry, short
   const foot = leaning.boundingBox;
   if (!foot) throw new TypeError('a pallet with no size');
   leaning.translate(0, -foot.min.y, 0.17 - foot.max.z); // its top edge on the wall's face
-  const snapped = [board(0.56, 0.022, 0.12).translate(0.2, 0.011, -0.42), board(0.4, 0.022, 0.12).rotateY(0.5).translate(-0.36, 0.011, -0.5)];
-  snapped.forEach((geo, k) => { // the break runs off across the grain
-    const [pos, end] = [geo.getAttribute('position'), k ? 1 : -1];
-    geo.computeBoundingBox();
-    const mid = geo.boundingBox?.getCenter(new THREE.Vector3()) ?? new THREE.Vector3();
-    for (let i = 0; i < pos.count; i++) if ((pos.getX(i) - mid.x) * end > 0.1) pos.setX(i, pos.getX(i) + (pos.getZ(i) > mid.z ? 0.07 : -0.05) * end);
-  });
-  return { tall, short, leaning: joined([leaning, ...snapped]) };
+  const snapped = [snappedBoard(0.56, -1, random).translate(0.2, 0.011, -0.42), snappedBoard(0.4, 1, random).rotateY(0.5).translate(-0.36, 0.011, -0.5)];
+  return { tall: grubby(tall), short: grubby(short), leaning: grubby(joined([leaning, ...snapped])) };
 }
 
 const joined = (geos: THREE.BufferGeometry[]): THREE.BufferGeometry => {

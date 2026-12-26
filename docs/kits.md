@@ -55,7 +55,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `troughModel` | A galvanised trough: the neighbour's water trough with its ball cock, or the pig's round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down | { kind: 'water', P, hx, m: { galv, glass, rubber }, finished, piped } or { kind: 'feed', random } | feed, water, piped |  | 2 | 2,520 | 2 | 4 |
-| `milkChurn` | An old ten-gallon milk churn with a foot ring, a hoop, a rolled rim, a domed lid and three handles, dented, its geometries for dull galvanised steel | random |  |  | 3 | 1,656 | 1 | 2 |
+| `milkChurn` | An old ten-gallon milk churn with a foot ring, a hoop, a rolled rim, a domed lid and three handles, dented, its geometries for dull galvanised steel | random |  |  | 3 | 1,704 | 1 | 2 |
 | `troughMud` | The mud at a trough's foot on concrete, wet by it and trodden thin, with cattle's hoof prints through it | nothing |  |  | 1 | 2 | 1 | 1 |
 | `scummedWaterMaterial` | Water that has stood in a trough, scum along its edges and straw on it, one sheet the trough's length | nothing |  |  | 1 | 2 | 1 | 1 |
 | `ringFeederModel` | A steel ring feeder round a round bale: the neighbour's yard's in bars, or a field's with a sheet round its foot and a slumped, pulled-at bale | { P, m: { galv, hay }, kind, random } | sheeted, bars |  | 262 | 8,124 | 2 | 2 |
