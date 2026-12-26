@@ -158,6 +158,34 @@ describe('the Finch at its real size', () => {
     expect(holes.slice(0, 12)).toEqual([]);
   }, 40000);
 
+  it('keeps everything inside its skin that is not fitted to the outside of it', () => {
+    model.updateMatrixWorld(true);
+    // What stands off the skin, by name, and what is a handle, a lamp or a plate laid on it: those go no more than 2.5 cm out.
+    const STANDS_OFF = /^(mirror|mirrorGlass|finchLPlate|headlightBeam|wiperArm|wiperBlade|stayRod|stayHook)$/;
+    const out = [];
+    const v = new THREE.Vector3();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      let most = 0.025;
+      for (let p = o; p; p = p.parent) {
+        if (/wheel/i.test(p.name) || STANDS_OFF.test(p.name)) return;
+        if (/^belt/.test(p.name)) most = 0; // inside, all of it
+      }
+      const at = o.geometry.attributes.position;
+      let worst = 0;
+      let where = '';
+      for (let i = 0; i < at.count; i++) {
+        v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+        const y = v.y - LIFT;
+        if (y < 0.34 || (y > 0.46 && y < 0.56 && Math.abs(v.z) > 1.45)) continue; // under the car, and the bumpers' height
+        const f = FINCH_SURFACE.f(v.x, y, v.z);
+        if (f > worst) [worst, where] = [f, `${v.x.toFixed(2)}, ${y.toFixed(2)}, ${v.z.toFixed(2)}`];
+      }
+      if (worst > most) out.push(`${o.name || o.parent?.name} ${(worst * 100).toFixed(1)} cm out at ${where}`);
+    });
+    expect(out).toEqual([]);
+  }, 40000);
+
   it('has no two faces fighting for one plane where you can see them', () => {
     const fights = coplanarOverlaps(model, { gap: 0.003, minArea: 2e-5 }).filter((f) => f.area > 3e-4); // 3 cm2 or more, to 3 mm: the boot's carpet and trim fought at the edge
     expect(fights.slice(0, 8).map((f) => `${f.a}|${f.b} ${(f.area * 1e4).toFixed(0)} cm2 at ${f.at.map((v) => v.toFixed(2)).join(',')}`)).toEqual([]);
