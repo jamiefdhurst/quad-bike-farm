@@ -289,7 +289,10 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
       const posts = frontGardenPosts(b);
       for (const p of posts.gate) out.push(framed(b, 'gate', `the village's ${b.id}'s front gatepost`, p.x, p.z, V.gatepost / 2, V.gatepost / 2));
       out.push(framed(b, 'prop', `the village's ${b.id}'s letter box`, posts.letterbox.x, posts.letterbox.z, V.letterbox / 2, V.letterbox / 2));
-      for (const t of laneGarden(b, S.gardenDepth(b))?.things ?? []) out.push({ ...framed(b, t.tree ? 'tree' : 'prop', `the village's ${b.id}'s garden ${t.kind}`, t.x, t.z, t.hx, t.hz), ...(t.tree ? { house: b.id } : {}) });
+      const garden = laneGarden(b, S.gardenDepth(b));
+      // The level slabs its bins and its patio stand on, which you step up onto.
+      for (const { r, level } of garden?.flags ?? []) if (level) out.push(framed(b, 'prop', `the village's ${b.id}'s garden slab`, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, (r.maxX - r.minX) / 2, (r.maxZ - r.minZ) / 2));
+      for (const t of garden?.things ?? []) out.push({ ...framed(b, t.tree ? 'tree' : 'prop', `the village's ${b.id}'s garden ${t.kind}`, t.x, t.z, t.hx, t.hz), ...(t.tree ? { house: b.id } : {}) });
     }
   }
   if (S.pub) {
