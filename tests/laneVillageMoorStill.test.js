@@ -15,7 +15,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
+import { giveWaySpot, smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -153,7 +153,9 @@ const BEFORE = {
   // and the two no footway signs: re-recorded for those, and with them taken out every collider is main's (the test below).
   // #1533 walled the rest of the garage's forecourt, stood the signs by its two ways and narrowed the footway's loose ends: re-recorded for those, and with its
   // walls, piers and posts taken out every collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
-  buildVillage: { colliders: 308, colliderHash: '1d6d8650', drawnHash: '87b7c958' },
+  // #2299 finished the street's end at the lane as its end at the A-road, with a GIVE WAY sign: re-recorded for its post, and with that taken out every
+  // collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
+  buildVillage: { colliders: 309, colliderHash: '5a4313b7', drawnHash: '81b8bcb0' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -184,10 +186,12 @@ function signsBefore1530() {
   };
 }
 
-/** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. */
+/** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. And #2299's give-way sign, across the street's mouth from it. */
 function withoutForecourtEdge(boxes) {
-  const { walls, signs } = villageShape(LAYOUT).corner;
-  const mine = [...walls.slice(2).flatMap(({ sides }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => [p.mx, p.mz])), ...signs.map((s) => [s.x, s.z])];
+  const S = villageShape(LAYOUT);
+  const { walls, signs } = S.corner;
+  const giveWay = giveWaySpot(S);
+  const mine = [[giveWay.x, giveWay.z], ...walls.slice(2).flatMap(({ sides }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => [p.mx, p.mz])), ...signs.map((s) => [s.x, s.z])];
   boxes.splice(0, boxes.length, ...boxes.filter(([x, , z]) => !mine.some(([a, b]) => a === x && b === z)));
 }
 

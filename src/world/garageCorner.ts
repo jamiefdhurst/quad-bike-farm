@@ -71,8 +71,8 @@ export interface GarageCorner {
   footwayBox: Bounds;
   /** m from (x, z) to the footway, 0 on it. */
   footwayAway(x: number, z: number): number;
-  /** The tarmac between the street's square corner and the footway's rounded one: a fan from the corner. */
-  cornerTarmac: { corner: Pt, round: Pt[] };
+  /** The kerb round the north of the street's mouth, from the lane's edge to where the street is its own width: the edge of the mouth's tarmac there (village.ts `laneMouth`). */
+  mouthEdge: Pt[];
   /** The way in's concrete from the lane's edge to the slab, and the way out's from the slab to the street's. */
   apronIn: Ramp;
   apronOut: Bounds;
@@ -163,8 +163,8 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
       ...steps(laneX + CORNER, outK.minX).slice(1).map((x) => onStreet(x, lift)), ...slope(outK.minX, wayOut.minX, lift, dropped).slice(1).map(([x, l]) => onStreet(x, l))],
     [...slope(wayOut.maxX, outK.maxX, dropped, lift).map(([x, l]) => onStreet(x, l)), ...steps(outK.maxX, joinX).slice(1, -1).map((x) => onStreet(x, lift)), { kerb: edge[street.from], back: back[street.from], lift }],
   ];
-  /** The tarmac between the street's square corner and the footway's rounded one: a fan from the corner. */
-  const cornerTarmac: GarageCorner['cornerTarmac'] = { corner: [laneX, cornerZ], round: bend.map((s) => s.kerb) };
+  const own = street.road.findIndex((_, i) => street.flareAt(i) === 0);
+  const mouthEdge = [...bend.map((s) => s.kerb), ...edge.slice(0, own + 1).filter((p) => p[0] > laneX + CORNER + 0.1)];
   const quads = footway.flatMap((run) => run.slice(1).map((s, i): Pt[] => [run[i].kerb, run[i].back, s.back, s.kerb]));
   const footwayBox: Bounds = { minX: laneX, maxX: joinX, minZ: g.footway.minZ, maxZ: Math.max(...quads.flat().map((p) => p[1])) };
 
@@ -216,7 +216,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
   }
 
   return {
-    flat, box, levelOf, laid, footway, footwayBox, footwayAway, cornerTarmac, apronIn, apronOut, walls, mouths, signs, building, eastX: eastX - CORNER_WALL.thick / 2 + 0.02, turnX: cornerX,
+    flat, box, levelOf, laid, footway, footwayBox, footwayAway, mouthEdge, apronIn, apronOut, walls, mouths, signs, building, eastX: eastX - CORNER_WALL.thick / 2 + 0.02, turnX: cornerX,
     streetEdge: (x: number): number => lineAt(edge, x),
     pavedAt: (x: number): number => lineAt(back, x),
     outAcross: (z: number): Pt => {

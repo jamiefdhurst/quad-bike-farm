@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT, VILLAGE_PLAN, fromPlan } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
-import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, MOT_BAY, motBayRect, pavementBlocks, pavementSkip, roadMarks, streetLimitSigns, villageShape } from '../src/world/village.ts';
+import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, MOT_BAY, motBayRect, pavementBlocks, pavementSkip, streetLimitSigns, villageShape } from '../src/world/village.ts';
 import { limitSignSpots, garageSolids, forecourtParts, cornerWallThings, lampSpots } from '../src/world/villagePlaces.ts';
 import { forecourtSlab } from '../src/world/garageCornerProps.ts';
 import { CORNER_WALL, MOUTH_KERB } from '../src/world/garageCorner.ts';
@@ -14,6 +14,7 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 import { inBay } from '../src/farm/mot.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { clearMoved, outOfSolid } from '../src/farm/garageMoved.ts';
+import { giveWaySlabs } from '../src/world/roadMouth.ts';
 
 // The garage on the corner of the lane and Nether Thornby's street (#1520): one flat level, two ramps, the footway round it and room to drive through.
 const [ox, oz] = fromPlan([0, 0]).map((v) => -v);
@@ -422,8 +423,7 @@ describe('what a driver sees past it', () => {
       expect(s.x + ox).toBeCloseTo(928, 6);
       for (const [x, z] of [[909, 720.5], [914, 721.5], [919, 721.8]]) expect(between({ x: x - ox, z: z - oz }, s, h(x - ox, z - oz) + 1.3, h(s.x, s.z) + 2)).toBe(false);
     }
-    const give = roadMarks(S).giveWay;
-    expect(give.length).toBeGreaterThan(0);
+    expect(giveWaySlabs(S.laneMouth, 0.1).length).toBeGreaterThan(0);
     const line = { x: 908.5 - ox, z: 719 - oz };
     for (const x of [950, 940, 930, 920]) {
       const eye = { x: x - ox, z: S.roadAt(x - ox, 719 - oz).at.z - 1.1 };

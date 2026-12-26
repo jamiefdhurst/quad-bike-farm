@@ -101,12 +101,18 @@ export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRo
  */
 export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: string[]; place?: string }
 
+/** Where a side road's give-way sign stands, 7 m back from the main road's middle on the left of who comes out, and faces them. The street's lane end takes it too (#2299, villagePlaces.ts). */
+export function giveWayStand(s: { mouth: XZ, out: XZ, halfWidth: number, bell: Pick<Bell, 'width'> }): XZ & { yaw: number } {
+  const [back, side] = [7, s.halfWidth + s.bell.width - 0.8];
+  return { x: s.mouth.x - s.out.x * back + s.out.z * side, z: s.mouth.z - s.out.z * back - s.out.x * side, yaw: yawFacing(-s.out.x, -s.out.z) };
+}
+
 export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
   const out: JunctionFitting[] = [];
   sites.forEach((s, i) => {
     const at = (back: number, side: number): XZ => ({ x: s.mouth.x - s.out.x * back + s.left.x * side, z: s.mouth.z - s.out.z * back + s.left.z * side });
     const edge = s.minorHalf + s.bell.width + 1.3;
-    out.push({ kind: 'giveWay', ...at(7, s.minorHalf + s.bell.width - 0.8), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
+    out.push({ kind: 'giveWay', ...giveWayStand({ mouth: s.mouth, out: s.out, halfWidth: s.minorHalf, bell: s.bell }), site: s.id });
     // The fingerpost's arm points to the place along the A-road: `Kelby` up the road (north), `Ashwell` down it (south). Its board reads from the way in.
     // Where there's a `place` it is a flag, pointing back up the way in and read from the A-road both ways.
     const north = i === 0;

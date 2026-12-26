@@ -238,10 +238,10 @@ export const RIDING = {
       tip: 'Pull out onto the A-road and you are turned round, facing home. A girl with you says why.',
     },
     {
-      q: 'What do the white lines mean where the lane and the village street meet the A-road?',
+      q: 'What do the white lines mean at the ends of the village street and the lane?',
       a: `They tell you to give way. The hollow triangle painted on your side of the road says a give-way line is coming, and its point is towards you. The two rows of broken white
-          line right across the end, from kerb to kerb, are where you stop for the A-road's traffic. On the village street the dashes down the middle turn longer with shorter gaps for
-          the last twenty-odd metres: a warning line, for the junction ahead. The red triangle on its post, GIVE WAY, says the same.`,
+          line right across the end, from kerb to kerb, are where you stop for the traffic on the road you are coming to: the A-road, or the lane at the street's garage end. On the village street the dashes down the middle turn longer with shorter gaps for
+          the last twenty-odd metres at either end: a warning line, for the junction ahead. The red triangle on its post, GIVE WAY, says the same.`,
       tip: 'A hollow white triangle painted on the road, its point towards you, means a give-way line is just ahead.',
     },
     {

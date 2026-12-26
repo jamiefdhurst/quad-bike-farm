@@ -11,6 +11,7 @@ import { brookEdgeRuns } from '../src/world/brookEdge.ts';
 import { GroundGrid } from '../src/world/groundTiles.ts';
 import { LANE_BRIDGE_WALL, bridgePier } from '../src/world/brook.ts';
 import { riversidePlaces, fenceStretches } from '../src/world/riverPlaces.ts';
+import { LANDMARK_TRUNK } from '../src/world/fieldLandmarks.ts';
 
 // The brook's stock fence (#1535), walked as the game builds it: every post, strand, staple and strut `buildHill` puts into its meshes.
 
@@ -84,6 +85,20 @@ describe('the brook\'s stock fence, as built (#1535)', () => {
   it('has a straining post at each end of every run and at every turn', () => {
     expect(stretches.length).toBeGreaterThan(10);
     for (const ends of stretches) for (const [x, z] of ends) expect(nearest(strainers(), x, z).d, `the end at ${x}, ${z}`).toBeLessThan(0.03);
+  });
+
+  it('has no alder\'s trunk within a metre of it, nor in the water (#2299)', () => {
+    const { trees } = LAYOUT.fieldLandmarks.find((l) => l.kind === 'brookAlders');
+    expect(trees).toHaveLength(6);
+    for (const t of trees) {
+      const off = Math.min(...stretches.map(([a, b]) => {
+        const long = apart(a, b);
+        const f = Math.max(0, Math.min(1, ((t[0] - a[0]) * (b[0] - a[0]) + (t[1] - a[1]) * (b[1] - a[1])) / long ** 2));
+        return apart(t, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+      }));
+      expect(off - LANDMARK_TRUNK.brookAlders, `the alder at ${t}`).toBeGreaterThan(1);
+      expect(Math.abs(t[1] - brook.zAt(t[0])), `the alder at ${t}`).toBeGreaterThan(brook.halfAt(t[0]) - 0.1);
+    }
   });
 
   it('stands each end against what it comes to, but at the ford and the one gap half-way', () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT, GIVE_WAY_AT } from '../src/world/layout.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
@@ -6,6 +6,12 @@ import { createRoads, roadNetwork, MAX_CUT, KEEP_LEFT } from '../src/world/roads
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { visitPlaces, laneX } from '../src/world/traffic.ts';
+import { villageShape, streetLimitSigns } from '../src/world/village.ts';
+import * as places from '../src/world/villagePlaces.ts';
+import { junctionFittings, junctionSites } from '../src/world/aRoadFittings.ts';
+import { buildGiveWaySign } from '../src/world/roadSigns.ts';
+import { buildVillage } from '../src/world/villageProps.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
 
 const net = roadNetwork(LAYOUT);
 const smoothstep = (a, b, v) => {
@@ -370,5 +376,160 @@ describe('the street\'s mouth at the A-road (#1531)', () => {
   it('still turns you round before you are on the A-road (#1022): its line is a metre and more short of the tarmac', () => {
     expect(GIVE_WAY_AT).toBeGreaterThan(aRoad.halfWidth + 1);
     for (const id of ['lane-north', 'village']) expect(LAYOUT.turnRound.lines.find((l) => l.id === id).s).toBe(GIVE_WAY_AT);
+  });
+});
+
+describe('the street\'s two ends, onto the lane and onto the A-road (#2299)', () => {
+  const laid = laidRoads();
+  const S = villageShape(LAYOUT);
+  /** The street as the village builds it: its tarmac, and all the paint on it. */
+  const street = (() => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+    const { group } = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
+    vi.unstubAllGlobals();
+    const meshes = group.children.filter((m) => m.isMesh);
+    const tris = (list) => list.flatMap((m) => {
+      const a = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry).getAttribute('position').array;
+      return Array.from({ length: a.length / 9 }, (_, i) => [0, 3, 6].map((k) => ({ x: a[i * 9 + k], y: a[i * 9 + k + 1], z: a[i * 9 + k + 2] })));
+    });
+    return { tarmac: tris(meshes.filter((m) => m.material.map).slice(0, 1)), paint: tris(meshes.filter((m) => !m.material.map && m.material.color.getHex() === 0xcfcfc4)) };
+  })();
+  /** An end in its own frame: `at(o, d)` is `o` m along the main road to the side who leaves keeps to and `d` m out from its edge along the street's own line. */
+  const endOf = (id, onto, start, mesh) => {
+    const [road, main] = [net.road(id), net.road(onto)];
+    const p = net.pointAt(id, start ? 0 : road.length);
+    const out = start ? { x: p.tx, z: p.tz } : { x: -p.tx, z: -p.tz }; // away from the main road
+    const mid = net.placeOn(onto, p.x, p.z).at;
+    const square = Math.abs(out.x * mid.tz - out.z * mid.tx);
+    const way = Math.sign(-out.z * mid.tx + out.x * mid.tz) || 1;
+    const along = { x: mid.tx * way, z: mid.tz * way };
+    const from = (main.halfWidth - Math.hypot(p.x - mid.x, p.z - mid.z)) / square; // the edge, m along the street from its end
+    const near = (tris) => tris.filter((t) => t.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 40));
+    return {
+      id, onto, out, mesh: { tarmac: near(mesh.tarmac), paint: near(mesh.paint) }, main: near(laid[onto].tarmac),
+      at: (o, d) => ({ x: p.x + out.x * (from + d) + along.x * o, z: p.z + out.z * (from + d) + along.z * o }),
+      off: (q) => net.placeOn(onto, q.x, q.z).d - main.halfWidth,
+    };
+  };
+  const ends = [endOf('street', 'lane', true, street), endOf('streetEnd', 'aRoad', false, laid.stub)];
+  const painted = (e, o, d) => { const p = e.at(o, d); return topAt(e.mesh.paint, p.x, p.z) !== null; };
+
+  it('have the same double broken give-way line, at the main road\'s edge and never on it, from one side of the mouth to the other', () => {
+    const marks = ends.map((e) => [0.2, 0.7].map((d) => {
+      const on = [];
+      let [left, right] = [0, 0];
+      for (let o = -12; o <= 12; o += 0.05) {
+        const p = e.at(o, d);
+        if (topAt(e.mesh.tarmac, p.x, p.z) !== null && e.off(p) > 0) [left, right] = [Math.min(left, o), Math.max(right, o)];
+        if (painted(e, o, d)) on.push(o);
+      }
+      expect(on.length, `${e.id}: a row ${d} m out`).toBeGreaterThan(20);
+      expect(on[0] - left, `${e.id}: its one end`).toBeLessThan(0.5);
+      expect(right - on.at(-1), `${e.id}: its other`).toBeLessThan(0.5);
+      const gaps = on.slice(1).map((o, i) => o - on[i]).filter((g) => g > 0.06);
+      expect(Math.max(...gaps), `${e.id}: its gaps`).toBeLessThan(0.45);
+      return gaps.length + 1;
+    }));
+    for (const [i, n] of marks[0].entries()) expect(Math.abs(n - marks[1][i]), 'as many marks').toBeLessThan(2);
+    for (const e of ends) {
+      const off = e.mesh.paint.flat().map((p) => e.off(p));
+      expect(Math.min(...off), `${e.id}: on the main road`).toBeGreaterThan(0.05);
+      expect(Math.min(...off), `${e.id}: and at its edge`).toBeLessThan(0.15);
+    }
+  });
+
+  it('grip as tarmac on the road and as grass on the verge behind the corner\'s kerb', () => {
+    for (const e of ends) {
+      for (const [o, d, tarmac] of [[1, 3.5, 1], [2, 3.5, 1], [3.4, 3.5, 0], [3.4, 2.8, 0], [4, 2, 0]]) {
+        const p = e.at(o, d);
+        expect(net.tarmacAt(p.x, p.z), `${e.id}: ${o} m across, ${d} m out`).toBeCloseTo(tarmac, 1);
+      }
+    }
+  });
+
+  it('share one printed face between every give-way sign', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const [a, b] = [buildGiveWaySign(), buildGiveWaySign()].map((g) => g.children.find((m) => m.material.map).material);
+    vi.unstubAllGlobals();
+    expect(a).toBe(b);
+  });
+
+  it('have the same triangle and the same four longer dashes on the way up to it, in paint as thick', () => {
+    let [same, all, white] = [0, 0, 0];
+    for (let d = 1; d < 26; d += 0.1) {
+      for (let o = -0.3; o < 1.9; o += 0.1) {
+        const [w, e] = ends.map((x) => painted(x, o, d));
+        all++;
+        if (w || e) white++;
+        if (w === e) same++;
+      }
+    }
+    expect(white).toBeGreaterThan(250);
+    expect((all - same) / white).toBeLessThan(0.12); // (the edges of the marks, by a centimetre or two)
+    for (const e of ends) {
+      const over = e.mesh.paint.flat().filter((p) => { return e.off(p) < 16; }).map((p) => p.y - topAt(e.mesh.tarmac, p.x, p.z));
+      expect(Math.max(...over), e.id).toBeLessThan(0.013);
+      expect(over.filter((y) => y > 0.005).length, `${e.id}: laid proud`).toBeGreaterThan(100);
+      expect(over.filter((y) => Math.abs(y) < 0.0005).length, `${e.id}: with sides down to the road`).toBeGreaterThan(100);
+      expect(over.filter((y) => y > 0.0005 && y < 0.005), `${e.id}: and none flat`).toEqual([]);
+    }
+  });
+
+  it('come round into the main road\'s edge with none of their tarmac over it, no step and no grass between', () => {
+    const wide = ends.map((e) => [0.1, 1, 2, 6].map((d) => { let o = 0; for (; o < 12; o += 0.05) { const p = e.at(o, d); if (topAt(e.mesh.tarmac, p.x, p.z) === null) break; } return o; }));
+    for (const [i, w] of wide[0].entries()) expect(Math.abs(w - wide[1][i]), 'the corner on the way out').toBeLessThan(0.12);
+    for (const e of ends) {
+      for (const p of e.mesh.tarmac.flat()) if (e.off(p) < -0.02) expect(p.y, `${e.id}: over the main road's`).toBeLessThan(topAt(e.main, p.x, p.z));
+      for (let o = -4.5; o <= 4.5; o += 0.2) {
+        const [a, b, seam] = [e.at(o, 0.05), e.at(o, -0.05), e.at(o, 0)];
+        expect(Math.abs(topAt(e.mesh.tarmac, a.x, a.z) - topAt(e.main, b.x, b.z)), `${e.id}: ${o.toFixed(1)} across`).toBeLessThan(0.02);
+        expect(topAt(e.mesh.tarmac, seam.x, seam.z), `${e.id}: a gap ${o.toFixed(1)} across`).not.toBeNull();
+      }
+      let [on, grassy] = [0, 0];
+      for (let o = -7; o <= 7; o += 0.1) {
+        for (let d = 0; d <= 9; d += 0.1) {
+          const p = e.at(o, d);
+          if (topAt(e.mesh.tarmac, p.x, p.z) === null) continue;
+          on++;
+          if (Math.max(net.tarmacAt(p.x, p.z), S.tarmacAt(p.x, p.z)) < 0.4) grassy++;
+        }
+      }
+      expect(on, e.id).toBeGreaterThan(3500);
+      expect(grassy / on, `${e.id}: grass under its tarmac`).toBeLessThan(0.01);
+    }
+  });
+
+  it('have the same GIVE WAY sign, on the left of who comes out and facing them', () => {
+    const [w, e] = [places.giveWaySpot?.(S), junctionFittings(junctionSites(net, LAYOUT.junctions)).find((f) => f.kind === 'giveWay' && f.site === 'village')];
+    expect(w).toBeTruthy();
+    const stands = [w, e].map((p, i) => {
+      const { out, at } = ends[i];
+      const o = at(0, 0);
+      return { back: (p.x - o.x) * out.x + (p.z - o.z) * out.z, left: (p.x - o.x) * -out.z + (p.z - o.z) * out.x, faces: Math.sin(p.yaw) * out.x + Math.cos(p.yaw) * out.z };
+    });
+    for (const s of stands) {
+      expect(s.faces).toBeGreaterThan(0.99);
+      expect(s.left).toBeCloseTo(4.4, 1);
+      expect(s.back).toBeGreaterThan(3); // 7 m from each main road's middle, and the lane is the narrower
+      expect(s.back).toBeLessThan(4.6);
+    }
+  });
+
+  it('has its sign by the lane in sight from 40 m, clear of the footway, the lamps, the 20s and the garage\'s signs', () => {
+    const sign = places.giveWaySpot(S);
+    const [{ at }] = ends;
+    const others = [...places.lampSpots(S), ...streetLimitSigns(S), ...S.corner.signs, S.v.garage.board];
+    for (const o of others) expect(Math.hypot(o.x - sign.x, o.z - sign.z)).toBeGreaterThan(5);
+    expect(S.corner.footwayAway(sign.x, sign.z)).toBeGreaterThan(3);
+    expect(S.tarmacAt(sign.x, sign.z) + net.tarmacAt(sign.x, sign.z)).toBe(0);
+    for (const d of [40, 30, 20, 12]) {
+      const eye = at(1.1, d);
+      for (const o of others) {
+        const [dx, dz] = [sign.x - eye.x, sign.z - eye.z];
+        const t = Math.max(0, Math.min(1, ((o.x - eye.x) * dx + (o.z - eye.z) * dz) / (dx * dx + dz * dz)));
+        expect(Math.hypot(eye.x + dx * t - o.x, eye.z + dz * t - o.z), `from ${d} m`).toBeGreaterThan(0.45 * t + 0.375); // half its width there, and a 20's disc
+      }
+    }
   });
 });

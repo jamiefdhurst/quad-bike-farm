@@ -15,6 +15,7 @@ import type { KitThing } from './yardPlaces.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { CORNER_WALL } from './garageCorner.ts';
 import { frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
+import { giveWayStand } from './aRoadFittings.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -78,6 +79,12 @@ export function limitSignSpots(S: VillageShape): LimitSign[] {
   });
 }
 
+/** The give-way sign at the street's lane end (#2299), stood as the one at its A-road end is (aRoadFittings.ts `giveWayStand`), facing who comes out onto the lane; null with no bellmouth to stand it by. */
+export function giveWaySpot(S: Pick<VillageShape, 'street' | 'laneMouth'>): Spot & { yaw: number } | null {
+  const { bellmouth: bell, samples, halfWidth } = S.street;
+  return bell ? giveWayStand({ mouth: S.laneMouth, out: { x: -samples[0].tx, z: -samples[0].tz }, halfWidth, bell }) : null;
+}
+
 /** The green's bench and its memorial, from the green's corner. */
 export function greenSpots(S: VillageShape): { bench: Spot, memorial: Spot } {
   const gr = S.v.green;
@@ -91,6 +98,8 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
   const post = (name: string, p: Spot, h: number): number => out.push(box('prop', `the village's ${name}`, p.x, p.z, h, h, 0, true));
   for (const p of lampSpots(S)) post('lamp post', p, V.lamp);
   post('phone box', S.v.phone, V.phone);
+  const giveWay = giveWaySpot(S);
+  if (giveWay) post('give-way sign', giveWay, V.signPost);
   const sh = V.shelter;
   out.push(box('prop', "the village's bus shelter", S.v.busStop.x, S.v.busStop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, 0, true));
   const green = greenSpots(S);
@@ -183,7 +192,7 @@ export function forecourtSignThings(S: VillageShape): KitThing[] {
   return (S.corner?.signs ?? []).map((s) => box('prop', `the village's garage's ${s.name} sign`, s.x, s.z, VILLAGE_SOLID.signPost, VILLAGE_SOLID.signPost, 0, true));
 }
 
-/** What is solid at the garage, as rectangles: its building, the pumps' island, the canopy's posts, what stands by its front, its walls and its signs' posts. What was left there before it came goes out of them (`outOfSolid`). */
+/** What is solid at the garage, as rectangles: its building, the pumps' island, the canopy's posts, what stands by its front, its walls and its signs' posts, and the give-way sign's across the street's mouth (#2299). What was left there before it came goes out of them (`outOfSolid`). */
 export function garageSolids(S: VillageShape): Rect[] {
   if (!S.garage) return [];
   const { row, board } = forecourtParts(S.garage, S);
@@ -191,7 +200,9 @@ export function garageSolids(S: VillageShape): Rect[] {
   const isle = { hx: quarter ? 0.55 : row.half, hz: quarter ? row.half : 0.55 };
   const rect = (p: Spot, hx: number, hz: number): Rect => ({ minX: p.x - hx, maxX: p.x + hx, minZ: p.z - hz, maxZ: p.z + hz });
   const parts = garageParts(S.garage);
+  const giveWay = giveWaySpot(S);
   return [
+    ...(giveWay ? [rect(giveWay, VILLAGE_SOLID.signPost, VILLAGE_SOLID.signPost)] : []),
     S.garage.outer, rect(row, isle.hx, isle.hz), rect(board, 0.15, 0.15), ...[parts.tyres, ...parts.drums].map((p) => rect(frameWorld(S.garage, p.x, p.z), 0.4, 0.4)),
     ...[...cornerWallThings(S), ...forecourtSignThings(S)].map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
   ];

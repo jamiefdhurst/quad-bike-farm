@@ -31,7 +31,7 @@
 //   gates              [{ id, farm: [x, z] }] gates in the road's hedge, each across from the farm's point: the ditch is piped under them (laneHedges.js places them)
 //   draw               'mesh' (laid over the ground) or 'ground' (painted into the ground, so mud and wet and snow lie on it)
 
-import { mouthOf, mouthOver, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
+import { mouthOf, mouthOver, besideKerb, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
 
 export const MAX_CUT = 1.5; // m a levelled road may sink into a bank before the cutting has to be flagged on the road
 export const EDGE = 0.15; // m: the soft edge of hard standing, a hand's width across
@@ -548,7 +548,11 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     const end = r.samples[j.end === 'start' ? 0 : r.samples.length - 1];
     const s = nearestOn(main, end.x, end.z)?.s ?? 0;
     const sign = j.end === 'start' ? 1 : -1;
-    return mouthOf(end, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, halfWidth: r.halfWidth, radius });
+    // Where its line meets the main road's middle, which the village street starts 2 m short of.
+    const mid = pointAt(main, s);
+    const short = ((end.x - mid.x) * mid.tz - (end.z - mid.z) * mid.tx) / (end.tx * mid.tz - end.tz * mid.tx);
+    const at = { x: end.x - end.tx * short, z: end.z - end.tz * short };
+    return mouthOf(at, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, edge: main.lift ?? 0.07, halfWidth: r.halfWidth, radius });
   }
 
   /** Single-track passing places: [{ s, x, z, tx, tz, side, length, bay }], alternating sides and clear of the ends and junctions. */
@@ -579,8 +583,9 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     // A mouth's rounded corners are its tarmac too (#1531), and reach past the road's own bounds.
     let t = r.mouth ? 1 - smoothstep(-EDGE, EDGE, mouthOver(r.mouth, x, z)) : 0;
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return t;
-    const n = nearestOn(r, x, z, null, r.hard + EDGE);
-    if (n) t = Math.max(t, 1 - smoothstep(r.hard - EDGE, r.hard + EDGE, n.d));
+    const hard = r.mouth && besideKerb(r.mouth, x, z) ? r.halfWidth : r.hard; // no pavement there yet, only the kerb and the verge behind it (#2299)
+    const n = nearestOn(r, x, z, null, hard + EDGE);
+    if (n) t = Math.max(t, 1 - smoothstep(hard - EDGE, hard + EDGE, n.d));
     const g = r.grid;
     const ci = Math.min(g.nz - 1, Math.max(0, Math.floor((z - g.minZ) / g.cell))) * g.nx + Math.min(g.nx - 1, Math.max(0, Math.floor((x - g.minX) / g.cell)));
     const pads = g.pads[ci];
@@ -886,7 +891,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       const edge = r.halfWidth + Math.max(flare, bayWidening(r, n.s, n.across >= 0 ? 1 : -1));
       if (n.d > edge + reach) continue;
       const crown = r.camber && n.d < r.halfWidth ? r.camber * (1 - (n.d / r.halfWidth) ** 2) * (mouth ? mouthCrown(mouth, out) : 1) : 0;
-      const lift = (mouth ? mouthLift(r.lift ?? 0.07, out) : r.lift ?? 0.07) + crown;
+      const lift = (mouth ? mouthLift(mouth, r.lift ?? 0.07, out) : r.lift ?? 0.07) + crown;
       if (n.d <= edge) on = Math.max(on, lift);
       else near = Math.max(near, lift);
     }
