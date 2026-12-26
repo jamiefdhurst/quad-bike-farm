@@ -43,7 +43,7 @@ function standing(
 const HEDGE_PIECE = 2;
 
 /** A garden's hedge standing on the ground all along (#1520: the lane falls away from the road by a tenth and more): in pieces end to end, each lying as the ground does, 30 cm down into it. */
-function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: GardenHedge): void {
+export function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: GardenHedge): void {
   const alongX = p.w > p.d;
   const long = alongX ? p.w : p.d;
   const n = Math.max(1, Math.floor(long / HEDGE_PIECE));
@@ -111,18 +111,9 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b
   f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, posts.letterbox.z, 0.6);
 }
 
-/** The hedges down each side and across the back of a garden, as a cottage has (`gardenHedges`' side and back ones, none for the small farm's farmhouse). */
-function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: GardenHedge[], sloping = false): void {
-  const { M } = ctx;
-  for (const p of hedges) {
-    if (p.part === 'front') continue;
-    if (sloping) {
-      groundHedge(ctx, f, p);
-      continue;
-    }
-    f.box(p.w, p.h, p.d, M.hedge, p.x, p.h / 2, p.z, 1);
-    f.solid(p.x, 0.75, p.z, p.w / 2, 0.75, p.d / 2);
-  }
+/** The hedges down each side and across the back of a lane house's garden (`gardenHedges`' side and back ones). */
+function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: GardenHedge[]): void {
+  for (const p of hedges) if (p.part !== 'front') groundHedge(ctx, f, p);
 }
 
 /** Pots of flowers either side of a door at local x, in front of the wall, on `ground`; `index` gives a house its own. */
@@ -255,9 +246,9 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     dormers([-3.3, 3.3]);
     plainSides(f, m, b, { lintel });
   }
-  const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
-  backGarden(ctx, f, hedges, 'approach' in b && b.approach);
-  if ('approach' in b && b.approach && b.design !== 'farmhouse') {
+  if ('approach' in b && b.approach && b.design !== 'farmhouse') { // the street's gardens are streetGardenProps.ts's, and the farmhouse's is its yard
+    const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
+    backGarden(ctx, f, hedges);
     frontGarden(ctx, f, b, hedges);
     buildLaneGarden(ctx, f, b);
   }

@@ -18,6 +18,7 @@ import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame
 import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
+import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -239,7 +240,7 @@ function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
 const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign/;
 
 /**
- * What is solid along the village's street (#1537), as rectangles: each house with the back garden its hedges shut in, the shop, their sheds and parts, and the street's furniture and oaks. What was left
+ * What is solid along the village's street (#1537), as rectangles: each house with the garden beside and behind it its hedges shut in, its front garden's hedges, front, gateposts and bins (#1528), the shop, their sheds and parts, and the street's furniture and oaks. What was left
  * there while the street was straight goes out of them. The shop is only its `walls`, with its counter and freezer, for something small, as you can walk in, and `whole` for a bale.
  */
 export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } {
@@ -248,9 +249,11 @@ export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } 
     const [xs, zs] = [0, 1].map((k) => corners.map((c) => c[k]));
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
   };
-  const gardens = homes.map((b) => {
-    const hedges = gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)));
-    return rect([b.outer, ...hedges].flatMap((r) => [[r.minX, r.minZ], [r.maxX, r.maxZ]]));
+  const gardens = homes.flatMap((b) => {
+    const hedges = homeHedges(S, b);
+    const [from, to] = [Math.min(...hedges.map((p) => p.z - p.d / 2)), b.halfZ];
+    const [minX, maxX] = [Math.min(...hedges.map((p) => p.x - p.w / 2)), Math.max(...hedges.map((p) => p.x + p.w / 2))];
+    return [rect(hedgeCorners(b, { x: (minX + maxX) / 2, z: (from + to) / 2, w: maxX - minX, d: to - from })), ...hedges.map((p) => rect(hedgeCorners(b, p)))]; // you can walk into the front garden, so what lies on its lawn stays
   });
   const mine = new Set([...homes.map((b) => b.id), 'shop'].map((id) => `the village's ${id}'s`));
   const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')) || /crate of produce|pillar box/.test(t.name));
@@ -325,11 +328,30 @@ export function carParkSpots(c: Rect & { entry: { minX: number, maxX: number } }
 /** The kinds of car the car park's draw can park (villageBuildings.ts `buildCarPark`). */
 export const CAR_PARK_KINDS = ['tor', 'utv', 'tor'] as const;
 
+/** A street house's front, its gateposts, its bins and their slab (#1528); none for any other. Its side and back hedges are listed with the lane's (farmPlacement.ts). */
+function streetGardenThings(S: VillageShape, b: VillageShape['buildings'][number] | VillageShape['laneBuildings'][number]): KitThing[] {
+  const g = b.kind === 'cottage' ? streetGarden(S, b) : null;
+  if (!g) return [];
+  const mine = `the village's ${b.id}'s`;
+  const { post } = FRONTS[g.kind];
+  const turned = (kind: string, name: string, p: { x: number, z: number, hx: number, hz: number, turn: number }): KitThing => {
+    const w = frameWorld(b, p.x, p.z);
+    return box(kind, `${mine} ${name}`, w.x, w.z, p.hx, p.hz, p.turn, true); // (a half turn leaves a box as it is)
+  };
+  return [
+    ...g.pieces.map((p) => turned(g.kind === 'hedge' ? 'hedge' : g.kind === 'stone' || g.kind === 'brick' ? 'wall' : 'fence', `front ${g.kind}`, p)),
+    ...g.gates.flatMap((q) => q.posts.map((p) => turned('gate', 'front gatepost', { ...p, hx: post / 2, hz: post / 2, turn: q.turn }))),
+    ...g.flags.filter((q) => q.level).map(({ r }) => framed(b, 'prop', `${mine} garden slab`, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, (r.maxX - r.minX) / 2, (r.maxZ - r.minZ) / 2)),
+    ...g.bins.map((t) => framed(b, 'prop', `${mine} wheelie bin`, t.x, t.z, t.hx, t.hz)),
+  ];
+}
+
 /** The buildings' things outside their walls, and the car park's hedge and bays, as the list takes them, each by its collider. */
 export function buildingPartThings(S: VillageShape): KitThing[] {
   const V = VILLAGE_SOLID;
   const out: KitThing[] = [];
   for (const { b, house } of villageHomes(S)) {
+    out.push(...streetGardenThings(S, b));
     if (!house) {
       const shed = cottageShed(b, S.gardenDepth(b));
       if (shed) out.push(framed(b, 'prop', `the village's shed behind ${b.id}`, shed.x, shed.z, V.shed[0], V.shed[1]));

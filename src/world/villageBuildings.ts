@@ -181,21 +181,20 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
     const at = f.world(sx * 1.05, front + 0.55);
     flowerTub(f, M, { x: sx * 1.05, z: front + 0.55, y: ctx.heights.heightAt(at.x, at.z) - f.y0 + (hollow ? 0 : TERRACE_LIFT), index }); // on the street's terrace, or the lane's grass
   }
-  // A hedge down each side and across the back, for a garden, no deeper than the village's wall leaves room for.
+  if (!hollow) return f; // a street cottage's garden, its hedges, its bins and its shed are streetGardenProps.ts's (#1528)
+  // The lane's pair: a hedge down each side and across the back, for a garden, no deeper than the village's wall leaves room for.
   // The back hedge is a touch taller and wider than the sides, so their tops and ends never share a plane (`gardenHedges`, which farmPlacement.js lists).
   const depth = ctx.S.gardenDepth(b);
-  const root = hollow ? 1.6 : 0; // m down into the ground, which falls away behind the lane's two (their colliders stay as they are)
+  const root = 1.6; // m down into the ground, which falls away behind them (their colliders stay as they are)
   for (const p of gardenHedges(b, depth)) {
     f.box(p.w, p.h + root, p.d, M.hedge, p.x, (p.h - root) / 2, p.z, 1);
     f.solid(p.x, 0.75, p.z, p.w / 2, 0.75, p.d / 2);
   }
-  // A shed and a washing line out the back, where the garden is deep enough.
+  // A shed out the back, where the garden is deep enough.
   const shed = cottageShed(b, depth); // where the placement list has it (villagePlaces.ts, #1228)
   if (shed) {
-    const shedZ = shed.z;
-    gardenShed(f, M, shed.x, shedZ);
-    if (hollow) f.box(2.4, 1.2, 1.9, M.stone, shed.x, -0.602, shedZ, 0.8); // the lane's two on a stone base, as the ground falls away under them
-    if (!hollow) f.solid(shed.x, 1, shedZ, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]);
+    gardenShed(f, M, shed.x, shed.z);
+    f.box(2.4, 1.2, 1.9, M.stone, shed.x, -0.602, shed.z, 0.8); // on a stone base, as the ground falls away under them
   }
   return f;
 }

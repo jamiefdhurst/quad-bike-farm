@@ -5,6 +5,7 @@ import type { BridgeSpan } from './brook.ts';
 import { BRIDGE_BED, BRIDGE_CUT, bridgeBank } from './laneBridge.ts';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
+import { inVillage, type VillageShapeLayout } from './village.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
 import { TILE_CELLS, TILE_MARGIN, SLOT } from './wearTiles.ts';
 import { DEFAULT_GROUND_PARAMS, GROUND_PARAM_RANGES, GroundGrid, REGION_TILES, TILE_SIZE, TileSet, mergeTileData, regionCapacity, tileMeshData, tileIndices, tileShape, tilePoolSizes, cutTiles, groundBounds } from './groundTiles.ts';
@@ -743,7 +744,7 @@ function addDetailLayer(
 }
 
 function createOuterRing(
-  layout: { outerMargin: number, neighbourLand?: NeighbourLand | null }, bounds: Bounds, heights: { heightAt(x: number, z: number): number }, fields: Pick<Fields, 'outside'>,
+  layout: VillageShapeLayout & { outerMargin: number, neighbourLand?: NeighbourLand | null }, bounds: Bounds, heights: { heightAt(x: number, z: number): number }, fields: Pick<Fields, 'outside'>,
   grid: GroundGrid,
 ): THREE.Group {
   const m = layout.outerMargin;
@@ -792,8 +793,8 @@ function createOuterRing(
         continue;
       }
       positions.set([x, heights.heightAt(x, z), z], i * 3);
-      // Fading from the farm's grass just beyond its hedges, as the ground texture does (groundTexture.js).
-      colors.set(patchColor(x, z, patchBlend(fields.outside(x, z)), layout.neighbourLand), i * 3);
+      // Fading from the farm's grass just beyond its hedges, as the ground texture does (groundTexture.js). The village's own ground is grass all over (#1528).
+      colors.set(patchColor(x, z, inVillage(layout, x, z) ? 0 : patchBlend(fields.outside(x, z)), layout.neighbourLand), i * 3);
     }
   }
   const whole = new THREE.BufferGeometry();

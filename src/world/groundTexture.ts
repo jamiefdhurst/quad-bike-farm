@@ -7,6 +7,7 @@ import { paintAnimalRuns, type RunLayout } from './runGround.ts';
 import { paintPoached, type PoachLayout } from './poachedGround.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import type { NeighbourLand } from './patchwork.ts';
+import { inVillage, type VillageShapeLayout } from './village.ts';
 import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { roadNetwork, pointAt, filletOutline, filletDistance, type RoadDef, type RoadSample } from './roads.ts';
 import { paintMoor } from './moorPaint.ts';
@@ -396,7 +397,7 @@ export function* paintGround(plan: GroundPlan, c: PaintContext): Generator<undef
   yield* paintBase(c);
   yield;
   if (fields) {
-    paintPatchwork(c, fields, layout.neighbourLand);
+    paintPatchwork(c, fields, layout, layout.neighbourLand);
     yield;
     paintStubble(c, fields);
     for (const { road, plan: roadPlan } of plan.roads) {
@@ -1321,8 +1322,8 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
 /** `a` mixed `t` of the way to `b`, colours as [r, g, b]. */
 const mixColour = (a: number[], b: number[], t: number): number[] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
-/** The neighbouring farmland beyond the farm's hedges, at 2 m a pixel (4 on the overview), fading in from the grass a few metres out (as the outer ring does). */
-function paintPatchwork(c: PaintContext, fields: Pick<Fields, 'outside'>, land: NeighbourLand | null = null): void {
+/** The neighbouring farmland beyond the farm's hedges, at 2 m a pixel (4 on the overview), fading in from the grass a few metres out (as the outer ring does), and none of it in the village, whose own ground is grass (#1528). */
+function paintPatchwork(c: PaintContext, fields: Pick<Fields, 'outside'>, layout: VillageShapeLayout, land: NeighbourLand | null = null): void {
   const { ctx, win, s } = c;
   const cell = c.fine ? 2 : 4;
   const i0 = Math.floor(win.minX / cell) - 1;
@@ -1338,7 +1339,7 @@ function paintPatchwork(c: PaintContext, fields: Pick<Fields, 'outside'>, land: 
     for (let i = 0; i < nx; i++) {
       const x = (i0 + i + 0.5) * cell;
       const z = (j0 + j + 0.5) * cell;
-      const blend = patchBlend(fields.outside(x, z));
+      const blend = inVillage(layout, x, z) ? 0 : patchBlend(fields.outside(x, z));
       const o = (j * nx + i) * 4;
       if (blend <= 0) continue;
       const col = patchColor(x, z, 1, land);

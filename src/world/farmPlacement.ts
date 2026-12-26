@@ -24,7 +24,8 @@ import { createOutbuildings, type OutbuildingsLayout } from './outbuildings.ts';
 import { wallBoxes, type BarnLayout } from './barn.ts';
 import { hutShape } from './hut.ts';
 import { cairnAt, CAIRN } from './hill.ts';
-import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
+import { homeHedges } from './streetGardens.ts';
+import { villageShape, houseToWorld, hedgeCorners, type VillageData } from './village.ts';
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
 import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
@@ -389,9 +390,9 @@ export function farmPlacements(
   const v = villageShape(layout);
   if (v) {
     for (const w of v.walls ?? []) add(box('wall', 'a village wall', w.x, w.z, w.hx, w.hz, 0, true));
-    // The houses' garden hedges (`gardenHedges`, which villageHouses.ts and villageBuildings.ts draw and make solid), on the street and the lane (#1084).
+    // The houses' garden hedges (`homeHedges`, which streetGardenProps.ts and villageHouses.ts draw and make solid), on the street and the lane (#1084, #1528).
     for (const b of [...v.buildings.filter((h: { kind: string }) => h.kind === 'cottage'), ...v.laneBuildings.filter((h: { kind: string }) => h.kind !== 'barn')]) {
-      for (const p of gardenHedges(b, v.gardenDepth(b))) {
+      for (const p of homeHedges(v, b)) {
         const c = houseToWorld(b, p.x, p.z);
         add(thing('hedge', `${b.id}'s garden hedge`, c.x, c.z, hedgeCorners(b, p), true, { house: b.id, part: p.part }));
       }
