@@ -24,6 +24,8 @@ export interface GardenStyle { bedding: number; blossom: readonly (string | null
 const BED = { front: 0.95, side: 0.8, back: 1, window: 1.5, under: 0.2 };
 /** m: the walk along the front of the house to its side, past the porch's posts. */
 const WALK = 0.85;
+/** m: how far back from the front of the house the bins' flags run, and the way on round to the back starts. */
+const BINS = 3.4;
 /** m: a front path's half width, and how far either side of the door its apron of flags runs. */
 const PATH = 0.55;
 
@@ -53,7 +55,7 @@ const OWN: Record<string, { side: 1 | -1; style: GardenStyle; more(b: GardenHous
     side: -1,
     style: { bedding: 2, blossom: ['#e8d9c0', '#8a5fb0', null], lids: ['#5d3f2a', '#2d5fa8'] },
     more: (b, g) => ({
-      flags: [{ r: box(-1.2, 1.2, -b.halfZ - 1.1, -b.halfZ - 0.01) }, { r: box(-b.halfX - 1.7, -1.2, -b.halfZ - 1.1, -b.halfZ - 0.3) }, { r: box(-b.halfX - 1.7, -b.halfX - 0.9, -b.halfZ - 0.3, 0.7) }],
+      flags: [{ r: box(-1.2, 1.2, -b.halfZ - 1.1, -b.halfZ - 0.01) }, { r: box(-b.halfX - 1.35, -1.2, -b.halfZ - 1.1, -b.halfZ - 0.3) }, { r: box(-b.halfX - 1.35, -b.halfX - 0.05, -b.halfZ - 0.3, b.halfZ - BINS) }],
       things: [
         { kind: 'bench', x: 0, z: -b.halfZ - 0.45, yaw: Math.PI, hx: 0.9, hz: 0.3 },
         square('washing line post', g.minX + 1.6, -b.halfZ - 3.4, 0.06),
@@ -69,7 +71,7 @@ const OWN: Record<string, { side: 1 | -1; style: GardenStyle; more(b: GardenHous
     more: (b) => {
       const [x, z] = [-1.2, -b.halfZ - 1.75];
       return {
-        flags: [{ r: box(-3.6, 1.6, -b.halfZ - 3.2, -b.halfZ - 0.01), level: true }, { r: box(-b.halfX - 1.4, -b.halfX - 0.5, -b.halfZ - 1.5, 0.7) }, { r: box(-b.halfX - 0.5, -3.6, -b.halfZ - 1.5, -b.halfZ - 0.6) }],
+        flags: [{ r: box(-3.6, 1.6, -b.halfZ - 3.2, -b.halfZ - 0.01), level: true }, { r: box(-b.halfX - 1.35, -b.halfX - 0.05, -b.halfZ - 1.5, b.halfZ - BINS) }, { r: box(-b.halfX - 0.05, -3.6, -b.halfZ - 1.5, -b.halfZ - 0.6) }],
         things: [
           square('table', x, z, 0.46),
           ...[0.5, 2.1, 3.75, 5.3].map((a) => square('chair', x + Math.sin(a) * 0.95, z + Math.cos(a) * 0.95, 0.26, a + Math.PI)), // each facing the table, one pushed round a little
@@ -93,8 +95,9 @@ export function laneGarden(b: GardenHouse, depth: number): LaneGarden | null {
   const walk = front + BED.window + 0.05; // its near edge, past the porch's posts
   const corner = side * b.halfX;
   // The bins' flags beside the house, and the walk from the front path round to them.
-  const bins = side > 0 ? box(corner + 0.05, corner + 1.35, front - 3.4, walk) : box(corner - 1.35, corner - 0.05, front - 3.4, walk);
+  const bins = side > 0 ? box(corner + 0.05, corner + 1.35, front - BINS, walk) : box(corner - 1.35, corner - 0.05, front - BINS, walk);
   const flags: GardenFlags[] = [
+    { r: box(door - PATH, door + PATH, front + 0.5, front + 0.79) }, // from under the doorstep to the path's first flag
     { r: box(door - apron, door - PATH, front + 0.01, walk) }, { r: box(door + PATH, door + apron, front + 0.01, walk) },
     { r: side > 0 ? box(door + PATH, corner + 1.35, walk, walk + WALK) : box(corner - 1.35, door - PATH, walk, walk + WALK) },
     { r: { ...bins, minZ: front - 0.9 } }, { r: { ...bins, maxZ: front - 0.9 }, level: true },

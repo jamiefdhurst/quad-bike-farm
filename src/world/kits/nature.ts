@@ -2411,7 +2411,7 @@ export function appleModel(random: Random, { height = 3.6, leaf = NO_TINT }: { h
  * A garden shrub (#1516) about `height` m tall and nearly as wide: a dense dome of leaves from the ground up on a few hidden stems, its new growth lighter at the top,
  * with heads of blossom in `flower`'s colour over the outside of it, or none. `leaf` tints it, so a border's differ. Its foot is at the origin.
  */
-export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, flower = null, column = 'hazel' }: { height?: number, leaf?: Tint, flower?: THREE.ColorRepresentation | null, column?: 'hazel' | 'holly' } = {}): THREE.BufferGeometry {
+export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, flower = null, column = 'hazel' }: { height?: number, leaf?: Tint, flower?: THREE.ColorRepresentation | null, column?: 'hazel' | 'alder' } = {}): THREE.BufferGeometry {
   const solid: THREE.BufferGeometry[] = [];
   const sprays: THREE.BufferGeometry[] = [];
   const turn = random() * TAU;
@@ -2426,8 +2426,8 @@ export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, f
     const t = (i + 0.5) / n;
     const a = turn + i * 2.4 + random() * 0.4;
     const out = height * 0.42 * Math.sqrt(1 - t * t * 0.85);
-    const at = new THREE.Vector3(Math.cos(a) * out * 0.6, height * (0.06 + t * 0.66), Math.sin(a) * out * 0.6);
-    sprays.push(spray(at, a + (random() - 0.5) * 0.7, 1.35 - t * 1.1 + (random() - 0.5) * 0.3, height * (0.31 + random() * 0.09), height * 0.34, 0.2, column, leafShade(random, leaf, 0.7 * (1 - t))));
+    const at = new THREE.Vector3(Math.cos(a) * out * 0.6, height * (t < 0.45 ? t * 0.35 : 0.16 + (t - 0.45) * 0.95), Math.sin(a) * out * 0.6);
+    sprays.push(spray(at, a + (random() - 0.5) * 0.7, 0.95 - t * 0.75 + (random() - 0.5) * 0.5, height * (0.34 + random() * 0.1), height * 0.34, 0.12, column, leafShade(random, leaf, 0.7 * (1 - t))));
     if (t > 0.12 && i % 3) heads.push(new THREE.Vector3(Math.cos(a) * out * 1.12, height * (0.16 + t * 0.78), Math.sin(a) * out * 1.12));
   }
   if (flower !== null) {
@@ -2935,7 +2935,7 @@ export const KIT: Kit = {
     { name: 'appleModel', about: 'A cottage garden\'s apple tree: a short trunk, a low round crown and red apples in it', takes: 'random, { height, leaf }', sample: () => plantSample(appleModel(sampleRandom())) },
     {
       name: 'gardenShrubModel', about: 'A garden shrub: a dome of leaves from the ground up, in flower or not', takes: 'random, { height, leaf, flower, column }', kinds: ['flowering', 'green'],
-      sample: (kind) => plantSample(gardenShrubModel(sampleRandom(), { flower: kind === 'green' ? null : '#c0568c', column: kind === 'green' ? 'holly' : 'hazel' })),
+      sample: (kind) => plantSample(gardenShrubModel(sampleRandom(), { flower: kind === 'green' ? null : '#c0568c', column: kind === 'green' ? 'alder' : 'hazel' })),
     },
     { name: 'hollyModel', about: 'A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hollyModel(sampleRandom())) },
     { name: 'snagModel', about: 'A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x', takes: 'random, { height }', far: 'farTreeModel', sample: () => plantSample(snagModel(sampleRandom())) },

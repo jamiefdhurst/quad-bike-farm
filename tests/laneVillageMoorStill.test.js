@@ -155,7 +155,7 @@ const BEFORE = {
   // walls, piers and posts taken out every collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
   // #2299 finished the street's end at the lane as its end at the A-road, with a GIVE WAY sign: re-recorded for its post, and with that taken out every
   // collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
-  buildVillage: { colliders: 385, colliderHash: '0aff0e38', drawnHash: '4a35b403' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 385, colliderHash: '0aff0e38', drawnHash: '7aaa4be1' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

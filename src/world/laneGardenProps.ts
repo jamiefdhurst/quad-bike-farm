@@ -104,6 +104,7 @@ function layGround(g: LaneGarden, at: GroundOf): { lawn: THREE.BufferGeometry, s
   const [s0, s1] = [BEDDING_PAGE.soil[0] + BEDDING_INSET, BEDDING_PAGE.soil[1] - BEDDING_INSET];
   for (let ix = Math.floor(whole.minX); ix < whole.maxX; ix++) {
     for (let iz = Math.floor(whole.minZ); iz < whole.maxZ; iz++) {
+      const from = 0.05 + 0.13 * ((((ix * 7 + iz * 3) % 5) + 5) % 5); // each square of soil from its own part of the page, short of its height so no crumb is drawn out
       const touching = (r: Bounds): boolean => r.minX < ix + 1 && r.maxX > ix && r.minZ < iz + 1 && r.maxZ > iz;
       const us = cuts(ix, [whole.minX, whole.maxX], (r) => [r.minX, r.maxX], touching);
       const vs = cuts(iz, [whole.minZ, whole.maxZ], (r) => [r.minZ, r.maxZ], touching);
@@ -112,7 +113,7 @@ function layGround(g: LaneGarden, at: GroundOf): { lawn: THREE.BufferGeometry, s
           const [x0, x1, z0, z1] = [us[i], us[i + 1], vs[k], vs[k + 1]];
           const [mx, mz] = [(x0 + x1) / 2, (z0 + z1) / 2];
           const kind = gardenGround(g, mx, mz);
-          if (kind === 'bed') soil.top(x0, x1, z0, z1, (x, z) => at(x, z) + LIFT.soil, (x, z) => [s0 + (s1 - s0) * (x - ix), 0.05 + 0.85 * (z - iz)], 0.9);
+          if (kind === 'bed') soil.top(x0, x1, z0, z1, (x, z) => at(x, z) + LIFT.soil, (x, z) => [s0 + (s1 - s0) * (x - ix), from + 0.3 * (z - iz)], 0.9);
           if (kind !== 'lawn') continue;
           const top: GroundOf = (x, z) => at(x, z) + LIFT.lawn;
           lawn.top(x0, x1, z0, z1, top, (x, z) => [x, z]);
@@ -190,7 +191,7 @@ function layFlags({ r, level }: GardenFlags, at: GroundOf): { flags: THREE.Buffe
 }
 
 const LEAVES: readonly Tint[] = [[1, 1, 1], [0.78, 0.95, 0.8], [1.12, 1.1, 0.72], [0.86, 0.9, 0.95]];
-const COLUMNS = ['hazel', 'holly'] as const;
+const COLUMNS = ['hazel', 'alder'] as const;
 
 /** What is planted: shrubs along each bed's back at uneven places and heights, and clumps of flowers before and between them, low at the front, with bare soil left between. */
 function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.BufferGeometry[], shrubs: THREE.BufferGeometry[] } {
@@ -209,7 +210,7 @@ function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.Bu
     const hedged = underWindow ? 0 : 0.2; // of it is in under the hedge
     /** `s` along the bed and `t` m in from its back edge. */
     const spot = (s: number, t: number): readonly [number, number] => (alongX ? [s, back === 'minZ' ? r.minZ + t : r.maxZ - t] : [back === 'minX' ? r.minX + t : r.maxX - t, s]);
-    for (let s = from + 0.75; s < to - 0.5; s += 2.5 + random() * 1.5) {
+    for (let s = from + 0.75; s < to - 0.5; s += 2.2 + random() * 1.3) {
       const height = (underWindow ? 0.62 : 0.85) + random() * (underWindow ? 0.18 : 0.4);
       const [x, z] = spot(s, hedged + 0.42);
       if (!clear(x, z, 0.3)) continue;
@@ -217,7 +218,7 @@ function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.Bu
       shrubs.push(gardenShrubModel(random, { height, flower, leaf: LEAVES[n % LEAVES.length], column: COLUMNS[n % COLUMNS.length] }).translate(x, at(x, z) + LIFT.soil, z));
       n++;
     }
-    for (let s = from + 0.3; s < to - 0.2; s += 0.95 + random() * 0.75) {
+    for (let s = from + 0.3; s < to - 0.2; s += 0.8 + random() * 0.6) {
       const [x, z] = spot(s, deep - 0.24 - random() * 0.12);
       if (!clear(x, z, 0.16)) continue;
       low.push(flowerClump(random, { r: 0.17, trails: false, index: g.style.bedding + Math.floor(random() * 2), size: 0.8 + random() * 0.35 }).translate(x, at(x, z) + LIFT.soil, z));
