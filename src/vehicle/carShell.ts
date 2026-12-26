@@ -542,8 +542,12 @@ export function addGaiterAndHandbrake(
   c: Pick<ShellBody, 'screenBase' | 'seats'>,
   { rubber, black, chrome }: { rubber: THREE.Material; black: THREE.Material; chrome: THREE.Material },
 ): void {
-  const zs = c.screenBase[0];
-  add(new THREE.CylinderGeometry(0.03, 0.06, 0.06, 12), rubber, root).position.set(0, 0.38, zs - 0.62);
+  add(new THREE.CylinderGeometry(0.03, 0.06, 0.06, 12), rubber, root).position.set(0, 0.38, c.screenBase[0] - 0.62);
+  addHandbrake(root, c, { black, chrome });
+}
+
+/** The handbrake alone, between the seats. */
+export function addHandbrake(root: THREE.Object3D, c: Pick<ShellBody, 'seats'>, { black, chrome }: { black: THREE.Material; chrome: THREE.Material }): void {
   const hb = new THREE.Group();
   hb.name = 'parkBrakeLever';
   hb.userData.keep = true;
