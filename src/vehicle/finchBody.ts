@@ -45,6 +45,7 @@ export const FINCH_SKIN: SkinNumbers = {
 
 /** The profile the rest of the game reads, the glasshouse and the seats (CARS.finch in carModel.ts is this). */
 export const FINCH_BODY = {
+  rim: 0.19, boss: 0.04, dials: 1.3 / 1.5, // the wheel's rim radius, how far its broad moulding stands over its middle, and the dials' size against the old ones, for the sight line through it (carDashThroughWheel)
   R: FINCH_R,
   lift: FINCH_RIDE_LIFT,
   arch: { y: FINCH_ARCH.y, r: FINCH_ARCH.r },
@@ -167,7 +168,7 @@ export const FINCH_CABIN = {
   // The door cards, their numbers in the car's own frame. The winder, catch, pocket and armrest are where the photos have them.
   door: {
     x: 0.665, from: -0.462, to: 0.552, foot: 0.338, top: 0.815, corner: 0.05, pleats: [-0.34, -0.21, -0.08, 0.055, 0.195, 0.33, 0.45], ribs: [0.5, 0.522],
-    armrest: { from: -0.205, to: 0.0, y: 0.64, h: 0.036, out: 0.046 }, pocket: { from: 0.0, to: 0.5, foot: 0.352, top: 0.47, out: 0.034 }, winder: { z: 0.32, y: 0.685, arm: [0.085, -0.052] }, handle: { z: 0.14, y: 0.758, reach: 0.085 },
+    armrest: { from: -0.205, to: 0.0, y: 0.64, h: 0.036, out: 0.046 }, pocket: { from: 0.0, to: 0.5, foot: 0.352, top: 0.47, out: 0.034 }, winder: { z: 0.272, y: 0.685, arm: [0.066, -0.056] }, handle: { z: 0.14, y: 0.758, reach: 0.085 },
   } satisfies CardShape,
   quarter: { x: 0.665, from: -1.42, to: -0.62, foot: 0.5, top: 0.815, corner: 0.03, pleats: [-1.26, -1.1, -0.94, -0.78] } satisfies CardShape,
   arch: { x: 0.53, r: 0.344 }, // the wheel arches' inner faces, beside the bench and in the boot: over the liner the wheel turns in (FINCH_ARCH.r)

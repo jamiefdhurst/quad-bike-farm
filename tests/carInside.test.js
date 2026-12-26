@@ -69,6 +69,27 @@ describe.each(Object.entries(CARS))("the inside of %s, from its numbers", (_, ca
     expect(box(buildRearBench(car.bench, { mats: seatMats() })).max.x).toBeGreaterThan(car.bench.cushion.w / 2 - 0.02);
   });
 
+  it('keeps everything that stands off a shut door clear of the ends of the dash', () => {
+    const inSection = (section, z, y) => section.reduce((odd, [z1, y1], i) => {
+      const [z0, y0] = section[(i + section.length - 1) % section.length];
+      return (y1 > y) !== (y0 > y) && z < ((z0 - z1) * (y - y1)) / (y0 - y1) + z1 ? !odd : odd;
+    }, false);
+    const inside = [];
+    for (const side of [1, -1]) {
+      const card = buildDoorCard(car.door, { mats: cardMats(), side });
+      card.updateMatrixWorld(true);
+      card.traverse((o) => {
+        const p = o.isMesh && o.geometry.attributes.position;
+        for (let i = 0; p && i < p.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+          if (Math.abs(v.x) > car.door.x - 0.012) continue; // the card itself, which the dash's end closes on
+          if ((car.blocks ?? []).some((b) => v.x > b.x0 && v.x < b.x1 && inSection(b.section, v.z, v.y))) inside.push(v.toArray().map((n) => n.toFixed(3)).join());
+        }
+      });
+    }
+    expect(inside).toEqual([]);
+  });
+
   it('lays a door card flat to its door, its foot rounded, the same both sides', () => {
     const g = boxOf(cardGeometry(car.door));
     expect([g.min.y, g.max.y].map((v) => +v.toFixed(3))).toEqual([car.door.foot, car.door.top]);

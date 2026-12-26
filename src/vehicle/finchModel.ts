@@ -84,8 +84,9 @@ const PAL = {
 };
 /** The inside's black plastic, apart from the outside's, which the road's mud dries on. */
 const INNER = paletteMaterial('plastic', { colour: 0x1d1e1f });
+/** The front seats' steel, which stays as clean as they do. */
+const SEAT_STEEL = paletteMaterial('paintedSteel', { colour: 0x3a3c3e });
 
-/** The inside's trim, the 70s way (Jamie): tan and black houndstooth in plain tan borders, red-brown vinyl, black carpet and a black dash (detail/trim.ts), made when a Finch is built (they need a canvas). */
 /**
  * Lights a part of the roof's inside as the light that comes in at the windows does, from the side: facing straight down, all that reached it was
  * the light off the ground, and in a field that is green.
@@ -142,6 +143,7 @@ function drawSwitchMarks(g: CanvasRenderingContext2D, w: number, h: number): voi
   }
 }
 
+/** The inside's trim, the 70s way (Jamie): tan and black houndstooth in plain tan borders, red-brown vinyl, black carpet and a black dash (detail/trim.ts), made when a Finch is built (they need a canvas). */
 function trimMaterials() {
   return {
     cloth: trimMaterial('houndstooth', 0xb87440, { roughness: 0.95 }),
@@ -150,7 +152,7 @@ function trimMaterials() {
     floor: trimMaterial('carpet', 0x45403b, { roughness: 1 }),
     dash: trimMaterial('plastic', 0x5c5852, { roughness: 0.62 }),
     lining: Object.assign(trimMaterial('vinyl', 0xe9e3d6, { roughness: 0.95 }), { side: THREE.DoubleSide, bumpMap: null }), // the headlining and the visors: a warm white, as all that lights it is the green of the ground
-    pale: new THREE.MeshStandardMaterial({ color: 0xb9ae98, roughness: 0.5 }), // the strip across the dash and the seats' piping
+    pale: paletteMaterial('plastic', { colour: 0xb9ae98 }), // the strip across the dash and the seats' piping
   };
 }
 
@@ -524,7 +526,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
 
   // A front seat (detail/carSeats.ts), its cushion where you sit and its back on the hinge the game tips it by.
   function frontSeat(name: string, seat: Seat) {
-    const { cushion, back } = buildFrontSeat(CAB.seat, { mats: { ...seatMats, metal: PAL.steel, black: INNER }, door: seat.x > 0 ? 1 : -1, fine: !passing });
+    const { cushion, back } = buildFrontSeat(CAB.seat, { mats: { ...seatMats, metal: SEAT_STEEL, black: INNER }, door: seat.x > 0 ? 1 : -1, fine: !passing });
     const hinge = [seat.x, seat.y - 0.04, seat.z - 0.13];
     cushion.position.set(hinge[0], hinge[1] - CAB.seat.hinge[0], hinge[2] - CAB.seat.hinge[1]);
     back.name = `seatBack_${name}`;
@@ -700,9 +702,9 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     rbox(1.3, FINCH_BOOT.floor - UNDER, -1.42 + 1.69, 0.01, PAL.under, 0, (FINCH_BOOT.floor + UNDER) / 2, (-1.69 - 1.42) / 2, root); // the solid block under it, so nothing underneath shows
     rbox(1.1, FINCH_BOOT.floor - CAR_FLOOR_TOP + 0.02, 0.03, 0.005, PAL.under, 0, (FINCH_BOOT.floor + CAR_FLOOR_TOP - 0.03) / 2, -1.411, root); // the step up from the cabin's floor to the boot's
     // The boot's side trim, from the arch back to the lamp, its top edge turned over to the painted side.
-    const bootSide = boxUv(skinRings([-1.668, -1.6, -1.5, -1.394].map((z): Vec3[] => {
-      const x = Math.min(0.658, ON.side(0.6, z) - 0.03, ON.side(0.82, z) - 0.03);
-      return [[x, FINCH_BOOT.floor - 0.01, z], [x, 0.81, z], [x + 0.004, 0.817, z], [ON.side(0.82, z) - 0.013, 0.82, z]];
+    const bootSide = boxUv(skinRings([-1.66, -1.6, -1.5, -1.394].map((z): Vec3[] => {
+      const x = Math.min(0.655, ON.side(0.862, z) - 0.026); // 3 to 6 mm in front of the painted board right to its end
+      return [[x, FINCH_BOOT.floor - 0.01, z], [x, 0.81, z], [x + 0.004, 0.817, z], [x + 0.012, 0.82, z]];
     }), { crease: 0.9, flip: true }), 'plastic');
     for (const g of [bootSide, mirrorX(bootSide.clone())]) mesh(g, trim.dash, root);
     // The belts: the kit's, hanging from the B pillar (front) and the quarter (back) and tucked to a buckle by each seat.
@@ -807,7 +809,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     amber: PAL.amber,
     smoke: PAL.smoke,
     tailMat,
-    clean: [trim.vinyl, trim.cloth, trim.plain, trim.floor, trim.dash, trim.lining, trim.pale, PAL.strap, INNER, webbing, ...bayMaterials()],
+    clean: [trim.vinyl, trim.cloth, trim.plain, trim.floor, trim.dash, trim.lining, trim.pale, PAL.strap, INNER, SEAT_STEEL, webbing, ...bayMaterials()],
     casts: [paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome],
     glass: PAL.glass,
   });
