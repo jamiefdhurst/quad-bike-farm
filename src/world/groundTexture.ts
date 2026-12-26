@@ -688,10 +688,18 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
     // With shaped banks (#999) the bars' gravel is painted pale on the inside of each bend, and the crossing's landings and the drinking places dark
     // with poached mud (`mudAt`, which was grip only), in soft daubs so their edges are ragged rather than a row of squares.
     const ext = brook.banks ? brook.banks.landing + 1 : 1;
+    // By the lane's bridge the channel is cut full width right up to its walls (#1724), where a culvert's would narrow, so the silt keeps its width there too.
+    const cut = brook.bridge ? brook.culvert : null;
+    const wide = (x: number): number => {
+      if (!cut) return x;
+      const d = x + ss / 2 - cut.x;
+      const past = cut.half + cut.ease + ss;
+      return Math.abs(d) > cut.half - ss && Math.abs(d) < past ? cut.x + Math.sign(d) * past : x;
+    };
     for (let kx = bk0; kx < bk1; kx++) {
       const x = bx0 + kx * ss;
       const sz = brook.zAt(x);
-      const half = brook.halfAt(x);
+      const half = brook.halfAt(wide(x));
       const zlo = sz - half - ext;
       const [kz0, kz1] = span(zlo, sz + half + ext, ss, win.minZ, win.maxZ, 1);
       for (let kz = kz0; kz < kz1; kz++) {

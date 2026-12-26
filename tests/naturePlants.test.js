@@ -155,6 +155,21 @@ describe('the wet edges\' and the meadow\'s other plants (#999)', () => {
   });
 });
 
+describe('a sedge\'s flower heads (#1724)', () => {
+  it('each sit on the end of a stem', () => {
+    const geo = sedgeModel(seeded(9));
+    const [p, c] = [geo.attributes.position, geo.attributes.color];
+    const brown = new THREE.Color('#4a3a24');
+    const heads = [];
+    const stems = [];
+    for (let i = 0; i < p.count; i++) (Math.abs(c.getX(i) - brown.r) + Math.abs(c.getY(i) - brown.g) + Math.abs(c.getZ(i) - brown.b) < 1e-3 ? heads : stems).push(new THREE.Vector3().fromBufferAttribute(p, i));
+    expect(heads.length).toBeGreaterThan(0);
+    // A head's points are within its own 9 cm of each other: each head has a point within two centimetres of a stem's (they were 15 cm clear of them).
+    const loose = heads.filter((h) => !heads.some((q) => q.distanceTo(h) < 0.095 && stems.some((s) => s.distanceTo(q) < 0.02)));
+    expect(loose).toEqual([]);
+  });
+});
+
 describe('Brook Meadow\'s grazing (#999)', () => {
   let c;
   let places;
