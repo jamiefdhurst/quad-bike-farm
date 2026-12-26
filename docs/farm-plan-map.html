@@ -615,12 +615,12 @@ function drawProposed(root) {
   path(nb, 'M912 286 V130 H930', '#3a3a3a', 1.2, { 'stroke-dasharray': '1 3', class: 'lbl' });
 
   const vg = g(root);
-  // the garage on the corner of the lane and the street (#1520): the way in off the lane, the way out onto the street, the pumps in a row down the forecourt and the
+  // the garage on the corner of the lane and the street (#1520), at the back and facing the lane over its forecourt: the way in off the lane, the way out onto the street, the pumps in a row down the forecourt and the
   // price board at the corner
   rect(vg, 907.6, 680, 2.8, 10, 'var(--m-concrete)', { class: 'lbl' });
   path(vg, 'M919 711.4 H925 L926.5 718.3 H917.5 Z', 'none', 0, { fill: 'var(--m-concrete)', class: 'lbl' });
-  hit(rect(vg, 910.4, 676.4, 15.6, 35, 'var(--m-concrete)', { stroke: '#b9b5a6', 'stroke-width': 0.5 }), 'village');
-  building(vg, 912, 668, 16, 8.4, 'village');
+  hit(rect(vg, 910.4, 668.4, 15.6, 43, 'var(--m-concrete)', { stroke: '#b9b5a6', 'stroke-width': 0.5 }), 'village');
+  building(vg, 922.4, 669, 8.4, 16, 'village');
   rect(vg, 910.6, 709.8, 1.2, 1.2, 'var(--m-ink)', { class: 'lbl' });
   // the footway down the lane's east side, from the village sign to the street's pavement, broken at the bridge and the garage's two ways
   path(vg, 'M908.45 568 V645.5 M908.45 659 V680 M908.45 690 V711 Q909.2 714.2 912.2 715.2 T917.6 717.1', '#cfc7ae', 1.7, { class: 'lbl' });
@@ -714,7 +714,7 @@ function drawProposed(root) {
   b(1011, 340, 'farmhouse', 'middle');
   b(971, 285, 'barn', 'middle');
   text(L, 1120, 860, 'Nether Thornby', 'big');
-  b(931, 679, 'Hollis Motors');
+  b(934, 679, 'Hollis Motors');
   b(981, 688, 'Plough & Harrow', 'middle');
   b(948, 708, 'car park', 'middle');
   b(1038, 690, 'green');
