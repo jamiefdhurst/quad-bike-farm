@@ -996,10 +996,9 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.ts `forecourtMarkings`).
   const paintMat = M.groundPaint;
   const onGround = (px: number, pzz: number, lift: number): number => ctx.heights.heightAt(px, pzz) - w.y0 + lift;
-  const grating = new THREE.MeshStandardMaterial({ color: 0x1f2326, roughness: 0.6, metalness: 0.4, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);
   for (const m of marks.lines) w.box(m.w, 0.012, m.d, paintMat, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
-  for (const m of marks.drains) w.box(m.w, 0.012, m.d, grating, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
+  for (const m of marks.drains) w.box(m.w, 0.012, m.d, M.grating, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
   // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane.
   const { x: bx, z: bz, yaw: turn } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;

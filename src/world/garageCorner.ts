@@ -28,7 +28,7 @@ export interface CornerStreet { road: readonly RoadSample[]; half: number; pavem
 /** A place along the footway: its kerb's foot by the road, its back edge, and how far its top stands over the ground (dropped where it meets a road or a ramp). */
 export interface FootwayStation { kerb: Pt; back: Pt; lift: number }
 
-/** m: how the level eases into the land round it. West and south it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
+/** m: how the level eases into the land round it. West, and south as far as the way out, it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
 const EASE = { west: 0.7, south: 1, east: 4.5, north: 4.2, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
 /** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 1.4 east, under the garage's gully; and how far inside the garage's back wall the bank starts, so its walls go down to it. */
 const PAST = { west: 0.4, south: 0.6, east: 1.4, back: 0.8 };

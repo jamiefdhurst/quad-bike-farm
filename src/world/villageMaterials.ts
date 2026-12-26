@@ -59,6 +59,7 @@ function materialSet(random: Random) {
     fascia: std(0xe8e5da, { roughness: 0.6 }),
     lead: std(0x6c7176, { roughness: 0.6, metalness: 0.4 }),
     iron: std(0x1f2326, { roughness: 0.5, metalness: 0.6 }),
+    grating: std(0x1f2326, { roughness: 0.5, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), // the forecourt's drains, iron laid in the concrete and drawn over it from however far (#1520)
     // Gutters are half-round troughs, seen from inside as well as out.
     gutter: std(0x2b3033, { roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }),
     brass: std(0xb8a24a, { roughness: 0.4, metalness: 0.7 }),

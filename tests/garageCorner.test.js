@@ -66,7 +66,7 @@ describe('the garage and its forecourt stand on one flat level', () => {
     expect(corner.box.maxX).toBeLessThanOrEqual(c.minX);
     expect(corner.box.minZ).toBeGreaterThanOrEqual(664.5 - oz);
     for (const z of steps(660 - oz, 718 - oz, 2)) for (const x of [902.4, 905, 907.59]) expect(h(x - ox, z)).toBeCloseTo(natural(x - ox, z), 9);
-    // No steeper than a bank of grass stands, under 1 in 1 whichever way it falls, but where the walls and the footway hold the step and on the ramps.
+    // No steeper than a bank of grass stands, under 1 in 1 whichever way it falls, but where the walls and the footway hold the step, on the ramps, and on the metre of concrete between the west wall's end and the way in (1.24 in 1).
     const { box } = corner;
     for (const x of steps(box.minX, box.maxX, 0.5)) {
       for (const z of steps(box.minZ, box.maxZ, 0.5)) {
