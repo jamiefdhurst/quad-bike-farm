@@ -264,7 +264,7 @@ describe('the new buildings, built', () => {
     expect(village.cars).toHaveLength(3);
     const c = S.carPark;
     const disabled = carParkBays(c.maxX - c.minX, c.maxZ - c.minZ, [c.entry.minX - c.minX, c.entry.maxX - c.minX]).find((b) => b.disabled);
-    for (const car of village.cars) expect(car.x > c.minX + disabled.x && car.x < c.minX + disabled.x + disabled.w && car.z < c.minZ + disabled.z + disabled.d).toBe(false);
+    for (const car of village.cars) expect(car.x > c.minX + disabled.x && car.x < c.minX + disabled.x + disabled.w && car.z > c.minZ + disabled.z && car.z < c.minZ + disabled.z + disabled.d).toBe(false);
   });
 });
 

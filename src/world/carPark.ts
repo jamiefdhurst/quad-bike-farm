@@ -25,7 +25,7 @@ const INTO_HEDGE = 0.6;
 /** m: the way down to the pub: how wide it is, how far the pub's terrace starts from the pub (villageFronts.ts), and how deep each step's tread is at most. */
 export const PUB_WAY = { wide: 1.6, terrace: 0.3, tread: 0.46 };
 /** m: what each step's tread is over the ground at its middle, and how much of the bank's slope it keeps: the rest is the step down to the next. */
-export const PUB_TREAD = { lift: 0.065, slope: 0.6 };
+export const PUB_TREAD = { lift: 0.08, slope: 0.75 };
 
 /** m: the board by the way in, its foot's height over the ground and its posts' half gap. */
 export const CAR_PARK_BOARD = { wide: 1.2, high: 0.6, foot: 0.78, posts: 0.5, post: 0.09 };
@@ -140,7 +140,9 @@ function hatched(r: Bounds): PaintSlab[] {
       const mid = (a + b) / 2;
       if (b - a < 1e-3 || hi(mid) - lo(mid) < 1e-3) continue;
       const at = (x: number, f: (x: number) => number): XZ => ({ x: r.minX + x, z: r.minZ + f(x) });
-      out.push({ left: [at(a, lo), at(b, lo)], right: [at(a, hi), at(b, hi)], ends: false });
+      // (Where a strip comes to a point it is left 2 mm wide: a face with two corners in one place has no way it faces, and is drawn black.)
+      const top = (x: number): number => Math.max(hi(x), lo(x) + 0.002);
+      out.push({ left: [at(a, lo), at(b, lo)], right: [at(a, top), at(b, top)], ends: false });
     }
   }
   return out;

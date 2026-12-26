@@ -12,6 +12,7 @@ type Ctx = CanvasRenderingContext2D;
 
 import { carParkBays, type Bay } from './villagePlaces.ts';
 import { BADGE } from './carPark.ts';
+import { streamFor } from './propStreams.ts';
 import { paintLimitDisc } from './limitDiscs.ts';
 export type { Bay };
 
@@ -128,26 +129,56 @@ export function pavingTexture(random: () => number): Texture {
 // The car park's bays are numbers the placement list reads too, so they live in villagePlaces.ts (#1228).
 export { BAY, carParkBays } from './villagePlaces.ts';
 
+/** A stain or a worn place, `rx` by `ry` px and turned, fading out to its edge. */
+function softPatch(ctx: Ctx, [x, y, rx, ry, turn]: readonly number[], rgb: string, alpha: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, `rgba(${rgb},${alpha})`);
+  g.addColorStop(0.55, `rgba(${rgb},${alpha * 0.7})`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
+  ctx.restore();
+}
+
 /**
  * The pub's car park from above, one texture over the whole rectangle (`wm` by `hm` metres, north at the top): worn tarmac, with the disabled bay of `carParkBays` under a
  * worn blue. Its lines are paint of their own on it (carPark.ts `bayLines`), in the street's: drawn in here they were 4 cm to a dot and blurred underfoot (#1536).
  */
 export function carParkTexture(random: () => number, wm: number, hm: number, entry?: readonly number[]): Texture {
   const ppm = 24;
+  const worn = streamFor('carParkWorn'); // what #1536 added draws from its own
   return canvasTexture(Math.round(wm * ppm), Math.round(hm * ppm), (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#3f4042';
     ctx.fillRect(0, 0, w, h);
     grain(ctx, w, h, random, 5000, 0.05); // (each fleck is 4 to 8 cm across, so faint)
+    // The stone showing through, a dot each, and the aisle paler where the tyres go.
+    for (let i = 0; i < 26000; i++) {
+      ctx.fillStyle = `rgba(${worn() < 0.6 ? '255,250,240' : '0,0,0'},${0.03 + worn() * 0.09})`;
+      ctx.fillRect(Math.floor(worn() * w), Math.floor(worn() * h), 1, 1);
+    }
+    for (let i = 0; i < 26; i++) softPatch(ctx, [w * worn(), h * (0.4 + worn() * 0.2), 60 + worn() * 80, 9 + worn() * 9, (worn() - 0.5) * 0.25], '190,186,176', 0.05);
     for (let i = 0; i < 30; i++) {
-      ctx.fillStyle = `rgba(20,18,14,${0.06 + random() * 0.1})`;
-      ctx.beginPath();
-      ctx.ellipse(random() * w, random() * h, 6 + random() * 26, 5 + random() * 18, random() * 3, 0, Math.PI * 2);
-      ctx.fill();
+      const alpha = 0.06 + random() * 0.1;
+      softPatch(ctx, [random() * w, random() * h, 6 + random() * 26, 5 + random() * 18, random() * 3], '20,18,14', alpha * 1.7);
+    }
+    // The sealed joint where the way in's tarmac was laid up to it.
+    if (entry) {
+      ctx.fillStyle = 'rgba(16,16,18,0.6)';
+      ctx.fillRect(entry[0] * ppm, h - 7, (entry[1] - entry[0]) * ppm, 2);
     }
     const badge = carParkBays(wm, hm, entry).find((b) => b.disabled);
     if (!badge) return;
     ctx.fillStyle = 'rgba(38,84,160,0.72)';
     ctx.fillRect(badge.x * ppm, badge.z * ppm, BADGE.wide * ppm, badge.d * ppm);
+    for (let i = 0; i < 900; i++) { // worn through to the tarmac, most where the wheels stand
+      const across = worn() < 0.6 ? (worn() < 0.5 ? 0.2 : 0.8) + (worn() - 0.5) * 0.22 : worn();
+      ctx.fillStyle = `rgba(66,68,74,${0.15 + worn() * 0.4})`;
+      ctx.fillRect(Math.floor((badge.x + across * BADGE.wide) * ppm), Math.floor((badge.z + worn() * badge.d) * ppm), 1 + Math.floor(worn() * 2), 1 + Math.floor(worn() * 3));
+    }
   });
 }
 

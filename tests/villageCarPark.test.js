@@ -258,7 +258,7 @@ describe('as it is built', () => {
       const [hit] = new THREE.Raycaster(new THREE.Vector3(x, h(x, z) + 1, z), new THREE.Vector3(0, -1, 0), 0, 2).intersectObject(ground, true);
       expect(hit, `${x + ox}`).toBeDefined();
       expect(hit.point.y - h(x, z), `${x + ox}`).toBeGreaterThan(0.02);
-      expect(hit.point.y - h(x, z), `${x + ox}`).toBeLessThan(0.12);
+      expect(hit.point.y - h(x, z), `${x + ox}`).toBeLessThan(0.16);
       expect(hit.point.y).toBeLessThan(last + 0.01);
       last = hit.point.y;
     }

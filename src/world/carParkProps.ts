@@ -8,6 +8,7 @@ import { stream } from '../core/random.ts';
 import { treadTop, CAR_PARK_BOARD, CAR_PARK_KERB, CAR_PARK_WALL, type CarParkEdge as Edge } from './carPark.ts';
 import { MOUTH_KERB } from './garageCorner.ts';
 import { Laid, layFootway, layKerbStrip } from './garageCornerProps.ts';
+import type { FootwayStation } from './laneFootway.ts';
 import { GroundGrid } from './groundTiles.ts';
 import { gardenShrubModel, BEDDING_INSET, BEDDING_PAGE } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
@@ -31,6 +32,17 @@ function boxIn(into: THREE.Object3D, material: THREE.Material, [w, h, d]: readon
   const m = new THREE.Mesh(worldBox(w, h, d, tile), material);
   m.position.set(x, y, z);
   into.add(m);
+  return m;
+}
+
+/** A box laid flat with its timber's grain along it, which the texture has running up. */
+function beamIn(into: THREE.Object3D, material: THREE.Material, size: readonly number[], at: readonly number[], tile: number): THREE.Mesh {
+  const m = boxIn(into, material, size, at, tile);
+  const uv = m.geometry.getAttribute('uv');
+  for (let f = 0; f < 24; f += 4) { // (four corners a face: turned where its longer side runs across the texture)
+    const [us, vs] = [[0, 1, 2, 3].map((i) => uv.getX(f + i)), [0, 1, 2, 3].map((i) => uv.getY(f + i))];
+    if (Math.max(...us) - Math.min(...us) > Math.max(...vs) - Math.min(...vs)) us.forEach((u, i) => uv.setXY(f + i, vs[i], u));
+  }
   return m;
 }
 
@@ -62,7 +74,7 @@ function buildWall(ctx: VillageContext, group: THREE.Object3D, { walls, piers }:
   const { M, fixedBox } = ctx;
   const { h, thick, pier, tall } = CAR_PARK_WALL;
   copedWall(ctx, walls, {
-    h, thick, random: stream(1536, 'carParkWall'), into: group, stones: [0.17, 0.1],
+    h, thick, random: stream(1536, 'carParkWall'), into: group, stones: [0.12, 0.07],
     piece: (p) => {
       const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
       const top = p.top + 0.22;
@@ -122,7 +134,7 @@ function wayToPub(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Obje
   const { way, treads, rail } = edge;
   const gravel = new Laid(1);
   const z = (way.minZ + way.maxZ) / 2;
-  const fall = (x: number): number => at(x, z);
+  const fall = (x: number): number => Math.max(at(x, way.minZ), at(x, z), at(x, way.maxZ)); // the bank falls to the south too
   const sleeper = 0.12;
   for (let i = 0; i + 1 < treads.length; i++) {
     const [a, b] = [treads[i], treads[i + 1]];
@@ -132,7 +144,7 @@ function wayToPub(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Obje
     gravel.sheet([way.minZ, way.maxZ].map((v) => [[a - 0.01, ya, v], [end, ye, v]]));
     gravel.side([[a, ya, way.minZ], [end, ye, way.minZ]], 0, () => -0.3);
     gravel.side([[end, ye, way.maxZ], [a, ya, way.maxZ]], 0, () => -0.3);
-    boxIn(group, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.16], [b - sleeper / 2, yb + 0.012 - 0.12 + 0.01, z], 0.9);
+    beamIn(group, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.16], [b - sleeper / 2, yb + 0.012 - 0.12 + 0.01, z], 0.9);
   }
   ground.add(gravel.mesh(paletteMaterial('gravel')));
   const foot = rail.map((p) => at(p.x, p.z));
@@ -141,7 +153,7 @@ function wayToPub(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Obje
     const [p, q] = [rail[i - 1], rail[i]];
     const [dx, dy] = [q.x - p.x, foot[i] - foot[i - 1]];
     for (const [up, tall, deep] of [[0.94, 0.05, 0.12], [0.5, 0.09, 0.035]]) {
-      const bar = boxIn(group, M.timber, [Math.hypot(dx, dy) + 0.06, tall, deep + (i % 2) * 0.006], [(p.x + q.x) / 2, (foot[i - 1] + foot[i]) / 2 + up, p.z + (up < 0.6 ? 0.05 : 0)], 0.6);
+      const bar = beamIn(group, M.timber, [Math.hypot(dx, dy) + 0.06, tall, deep + (i % 2) * 0.006], [(p.x + q.x) / 2, (foot[i - 1] + foot[i]) / 2 + up, p.z + (up < 0.6 ? 0.05 : 0)], 0.6);
       bar.rotation.z = Math.atan2(dy, dx);
     }
     const [bottom, top] = [Math.min(foot[i - 1], foot[i]) - 0.2, Math.max(foot[i - 1], foot[i]) + 0.95];
@@ -177,7 +189,12 @@ function standBoard(ctx: VillageContext, group: THREE.Object3D, { board }: Edge,
 function layCrossing(ctx: VillageContext, ground: THREE.Object3D): void {
   const { S, M, heights: { heightAt } } = ctx;
   const [paving, kerb] = [new Laid(1), new Laid(1)];
-  for (const { run, meets, ends } of S.crossing) layFootway(run, { paving, kerb, heightAt, ends, joins: meets });
+  for (const { run, meets, ends } of S.crossing) {
+    // Its end by the street's own strip goes in under that a little, as two edges that only met left a dark crack between them.
+    const under = (s: FootwayStation, by: number): FootwayStation => ({ kerb: [s.kerb[0] + by, s.kerb[1] - 0.004], back: [s.back[0] + by, s.back[1] + 0.004], lift: s.lift - 0.004 });
+    const laid = meets === 'first' ? [under(run[0], -0.03), ...run.slice(1)] : [...run.slice(0, -1), under(run[run.length - 1], 0.03)];
+    layFootway(laid, { paving, kerb, heightAt, ends, joins: meets });
+  }
   const [west, east] = S.crossing;
   if (!west || !east) return;
   const [a, b] = [west.run[west.run.length - 1].kerb, east.run[0].kerb];

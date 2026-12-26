@@ -71,6 +71,7 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 import { paneBox } from './villageWindows.ts';
+import { MOUTH_KERB } from './garageCorner.ts';
 import { badgeSymbol, bayLines, carParkGiveWay, carParkMouth, BADGE } from './carPark.ts';
 import { raisedPaint, topOf } from './roadMesh.ts';
 import { carParkBays, carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
@@ -547,11 +548,12 @@ export function buildCarPark(ctx: VillageContext, line: THREE.Material): { bay: 
   for (let k = 0; k <= columns; k++) {
     const px = apronX0 + ((apronX1 - apronX0) * k) / columns;
     const at = S.roadAt(px, apronZ0 + 6).at;
-    const edge = at.z - Math.abs(at.tx) * (S.roadHalfWidth - 0.4); // the road's north edge here, tucked a little under it
+    // To the kerb laid flush along the road's edge (carParkProps.ts), which this sheet's polygon offset would draw it over; with none there, tucked a little under the road.
+    const edge = at.z - Math.abs(at.tx) * (S.roadHalfWidth + (S.crossing.length ? MOUTH_KERB.wide - 0.005 : -0.4));
     for (let r = 0; r <= rows; r++) {
       const pz = apronZ0 + ((edge - apronZ0) * r) / rows;
       pos.push(px, heights.heightAt(px, pz) + lift, pz);
-      uv.push(k / columns, (r / rows) * ((edge - apronZ0) / 4));
+      uv.push(((k / columns) * (apronX1 - apronX0)) / (S.roadHalfWidth * 2), (r / rows) * ((edge - apronZ0) / 4));
       if (k > 0 && r > 0) {
         const i1 = k * (rows + 1) + r;
         const i0 = (k - 1) * (rows + 1) + r;
