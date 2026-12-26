@@ -111,10 +111,10 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
         run = [];
         continue;
       }
-      const z = brook.zAt(x);
+      const z = under ? under.z + under.slope * (x - under.x) : brook.zAt(x);
       // With shaped banks (#999) each side reaches its own water's edge and a hand under the bank, so a bend's bar stands out of the water and the
       // water meets the foot of its cut bank.
-      const hn = under ? under.open + 0.06 : brook.banks ? waterEdge(brook, x, -1) + 0.15 : brook.halfAt(x) * 0.95;
+      const hn = under ? under.open + 0.1 : brook.banks ? waterEdge(brook, x, -1) + 0.15 : brook.halfAt(x) * 0.95;
       const hs = under ? hn : brook.banks ? waterEdge(brook, x, 1) + 0.15 : hn;
       run.push({ x, z, half: brook.halfAt(x) * 0.95, hn, hs, y: under ? brook.levelAt(x) : heights.heightAt(x, z) + wd, shade: waterShade(brook, x) }); // dark over a pool, pale over a riffle (#1000)
     }

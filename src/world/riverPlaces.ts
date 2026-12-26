@@ -88,7 +88,7 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
   if (!meadow?.gates || !brook?.banks || !lane) return null;
   const x0 = meadow.maxX + 0.4;
   const x1 = lane.x - lane.halfWidth - 2;
-  const bankAt = (x: number): Pt => [x, brook.zAt(x) - waterEdge(brook, x, -1) - BROOK_FENCE.off];
+  const bankAt = (x: number): Pt => [x, brook.zAt(x) - waterEdge(brook, x, -1) - BROOK_FENCE.off - brook.laidBack(x)];
   const samples: Pt[] = [];
   for (let x = x0; x < x1; x += 2) samples.push(bankAt(x));
   samples.push(bankAt(x1));
@@ -102,7 +102,7 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
       const [bx, bz] = samples[k];
       const ok = samples.slice(i + 1, k).every(([sx, sz]) => {
         const z = az + ((bz - az) * (sx - ax)) / (bx - ax);
-        return Math.abs(z - sz) < BROOK_FENCE.wander && z < brook.zAt(sx) - waterEdge(brook, sx, -1) - BROOK_FENCE.off * 0.5;
+        return Math.abs(z - sz) < BROOK_FENCE.wander && z < brook.zAt(sx) - waterEdge(brook, sx, -1) - BROOK_FENCE.off * 0.5 - brook.laidBack(sx);
       });
       if (!ok) break;
       j = k;
@@ -127,7 +127,7 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
   // The roads and tracks it would cross (the boundary track down the farm's east side), with a metre to spare either side.
   let on: number | null = null;
   for (let x = x0; x <= x1; x += 0.25) {
-    const z = brook.zAt(x) - waterEdge(brook, x, -1) - BROOK_FENCE.off;
+    const z = brook.zAt(x) - waterEdge(brook, x, -1) - BROOK_FENCE.off - brook.laidBack(x);
     const road = roads.surfaceAt(x, z);
     if (road && on === null) on = x;
     if (!road && on !== null) { openAt(on - 1, x + 1); on = null; }

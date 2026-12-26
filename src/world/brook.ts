@@ -119,7 +119,7 @@ type At = (x: number, z: number) => number;
  * is let down to run `under` m under the road, over the `lead` m above the bridge, falling `fall` a metre beneath it and on until it meets its own fall
  * again. `cut` is where the ground's channel starts and is full, out from the lane's middle past the tarmac's edge: between two of the ground's 1 m lines, under the wall and just outside it.
  */
-export const LANE_BRIDGE = { inner: 0.3, outer: 0.8, open: 1.3, rise: 0.85, spring: 0.13, under: 1.32, lead: 22, fall: 0.01, cut: [0.45, 1.35] } as const;
+export const LANE_BRIDGE = { inner: 0.3, outer: 0.8, open: 1.3, rise: 0.85, spring: 0.13, under: 1.32, lead: 20, fall: 0.01, cut: [0.45, 1.35] } as const;
 
 /** Where the lane's bridge stands and how its arch is set: its faces `face` m either side of `x`, the arch's middle on the line z = `z` + `slope` (x - `x`), and the arch's heights. */
 export interface BridgeSpan { x: number; z: number; slope: number; face: number; inner: number; open: number; spring: number; crown: number }
@@ -140,6 +140,8 @@ export interface Brook {
   mouths: Array<{ x: number, z: number, side: number }>;
   /** The height the water stands at x in game metres, on under the lane's bridge too, where the ground has no channel (once it has its ground). */
   levelAt(x: number): number;
+  /** How much further back from the water the bank's top stands at x, where the brook is let down to the bridge. */
+  laidBack(x: number): number;
   /** The lane's bridge (null with none, or before it has its ground). */
   span(): BridgeSpan | null;
   line(step?: number): Array<{ x: number, z: number, half: number }>;
@@ -432,10 +434,11 @@ export function createBrook(layout: BrookLayout): Brook | null {
   }
   const depthAt = (x: number): number => (stepped(x) ? freeboardAt(x) + waterDepthAt(x) : (baseDepthAt(x) + lowerAt(x) + sinkAt(x)) * masked(x));
   const levelAt = (x: number): number => need(ground, 'ground')(x) - freeboardAt(x) - sinkAt(x);
+  const laidBack = (x: number): number => 1.4 * sinkAt(x);
   /** The bank's extra cut where the brook is let down to the bridge: all of it out to the water's edge, so the water is as wide as it was, then laid back at about 1 in 1. */
   function sinkCut(x: number, r: number, half: number): number {
     const sink = sinkAt(x);
-    return sink > 0 ? sink * masked(x) * (1 - smoothstep(half + 0.05, half + 1.25 + 1.4 * sink, r)) : 0;
+    return sink > 0 ? sink * masked(x) * (1 - smoothstep(half + 0.05, half + 1.25 + laidBack(x), r)) : 0;
   }
   function span(): BridgeSpan | null {
     if (!bridge || !ground) return null;
@@ -709,5 +712,5 @@ export function createBrook(layout: BrookLayout): Brook | null {
     return out;
   }
 
-  return { minX, maxX, bridge: !!(culvert && b.bridge), zAt, depthAt, halfAt, waterDepthAt, cutAt, waterAt, fullness, culvert, mouths, levelAt, span, line, crossing, ford: fordPlace, fordK, bends: bends_, bendAt, barAt, reliefAt, notchAt, banks, half: half0, depth: depth0, water: water0, river, riverK, crossK, levelK, mudAt, deepAt, drinks, riffles, pools, tailMeets, riffleK, steps, useGround: (fn) => { ground = river?.eastward ? fn : null; lower = null; profile = null; sinks = null; } };
+  return { minX, maxX, bridge: !!(culvert && b.bridge), zAt, depthAt, halfAt, waterDepthAt, cutAt, waterAt, fullness, culvert, mouths, levelAt, laidBack, span, line, crossing, ford: fordPlace, fordK, bends: bends_, bendAt, barAt, reliefAt, notchAt, banks, half: half0, depth: depth0, water: water0, river, riverK, crossK, levelK, mudAt, deepAt, drinks, riffles, pools, tailMeets, riffleK, steps, useGround: (fn) => { ground = river?.eastward ? fn : null; lower = null; profile = null; sinks = null; } };
 }

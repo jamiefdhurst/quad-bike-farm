@@ -17,8 +17,8 @@ const brook = heights.brook;
 const river = createRiver(LAYOUT, brook);
 const riffles = brook.riffles?.() ?? [];
 const pools = brook.pools?.() ?? [];
-/** The water's surface at the river's middle at x, as drawn and as a wheel finds it. */
-const surface = (x) => heights.heightAt(x, brook.zAt(x)) + brook.waterDepthAt(x);
+/** The water's surface at the river's middle at x, as drawn and as a wheel finds it; under the lane's bridge, where the ground is the road's, as the brook says (#1724). */
+const surface = (x) => (Math.abs(x - brook.culvert.x) < brook.culvert.half + brook.culvert.ease ? brook.levelAt(x) : heights.heightAt(x, brook.zAt(x)) + brook.waterDepthAt(x));
 /** The land at the river's middle at x, before the river is cut into it. */
 const land = (x) => heights.naturalAt(x, brook.zAt(x));
 /** Metres of water over the bed at the river's middle at x. */

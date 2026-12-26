@@ -473,6 +473,11 @@ export const FARM = {
       tip: 'Nether Thornby is down the lane, past the neighbour. Turn left between the 20 signs for its street.',
     },
     {
+      q: 'What is the stone bridge on the lane?',
+      a: `It is where the lane crosses the brook, just before Nether Thornby. It is one low arch of rough stone with a wall along each side of the road, and the brook runs right through it: go down either bank and you can see the water, and daylight, out of the other side. The walls are solid, so you can't ride off the edge, and you can't wade under the arch. The brook is cut deeper there than it is upstream, so ride along the bank rather than down it.`,
+      tip: 'The brook runs under the lane through a stone arch just before the village.',
+    },
+    {
       q: 'What do I pass on the way into Nether Thornby?',
       a: `The village builds up as you arrive. Coming south down the lane you first pass Lane End Farm (its name is on the wall, on your left as you turn in): a small farm with a stone farmhouse (behind a low wall with a gate, a flagged path, a strip of lawn and flowers of its own), a stone barn and a walled yard of old concrete, its gateway on a track from the lane. Then come a pair of 30 mph signs and the village sign ("Nether Thornby, please drive carefully"), and three houses on the east side, each behind a front garden with a hedge, a gate and a path (a brick house with a gable at the front, a thatched cottage and a bungalow). The garage is further on, then the junction with the village street. It is the same coming up the lane from the south: the pair of 30s first, then the village sign. The street's limit is 20: a pair of signs faces you as you turn in at either end, one each side, and a smaller 20 is strapped to a lamp post halfway along, showing both ways. The backs are for the traffic leaving: 30 where the street meets the lane, and the national speed limit (a white disc with a black band across it) on the way to the A-road and on the lane's 30s. The back of the village sign is bare.`,
       tip: 'The village builds up as you drive in: a small farm, the 30 signs, three houses, then the garage and the street.',
