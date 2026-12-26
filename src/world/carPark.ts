@@ -98,7 +98,7 @@ function stripShrubs(c: CarParkRect, beds: readonly Bounds[], board: XZ): StripS
   const random = streamFor('carParkStrip');
   return beds.flatMap((b) => {
     const out: StripShrub[] = [];
-    for (let x = b.minX + 0.6; x < b.maxX - 0.4; x += 0.95 + random() * 0.45) {
+    for (let x = b.minX + 0.6; x < b.maxX - 0.4; x += 1.65 + random() * 0.6) {
       const z = (b.minZ + b.maxZ) / 2 + 0.16 + (random() - 0.5) * 0.36;
       const h = 0.58 + random() * 0.22;
       const off = Math.max(c.entry.minX - x, x - c.entry.maxX);

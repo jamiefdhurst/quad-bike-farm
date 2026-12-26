@@ -12,17 +12,18 @@ import type { FootwayStation } from './laneFootway.ts';
 import { GroundGrid } from './groundTiles.ts';
 import { gardenShrubModel, BEDDING_INSET, BEDDING_PAGE } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
+import { copedWall } from './kits/copedWall.ts';
 import { gatePostPieces } from './kits/gates.ts';
 import { plantsMaterial, Sheet, LEAVES, LIFT } from './laneGardenProps.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { signFace } from './roadSigns.ts';
-import { clipped, copedWall, type HedgeRow } from './streetGardenProps.ts';
+import { clipped, type HedgeRow } from './streetGardenProps.ts';
 import { flowerClump } from './villageKit.ts';
 import { carParkEdgeOf, VILLAGE_SOLID } from './villagePlaces.ts';
 import { fasciaTexture } from './villageTextures.ts';
 import type { VillageContext } from './villageBuildings.ts';
 
-/** The name of the group of what lies flat round the car park and grows in its strip, which throws no shadow (villageProps.ts). */
+/** The name of the group of what throws no shadow round the car park: what lies flat, and what has a plainer shape inside it that throws its own (villageProps.ts). */
 export const CAR_PARK_GROUND = 'car-park-ground';
 
 type HeightAt = (x: number, z: number) => number;
@@ -61,26 +62,28 @@ export function buildCarParkEdge(ctx: VillageContext): void {
     const up = CAR_PARK_KERB.up + 0.2;
     boxIn(ground, M.kerb, [k.maxX - k.minX, up, k.maxZ - k.minZ], [(k.minX + k.maxX) / 2, level + CAR_PARK_KERB.up - up / 2, (k.minZ + k.maxZ) / 2]);
   }
-  buildWall(ctx, group, edge, at);
-  backHedge(ctx, group, level);
-  plantStrip(ctx, ground, edge, at);
+  buildWall(ctx, group, ground, edge, at);
+  backHedge(ctx, group, ground, level);
+  plantStrip(ctx, group, edge, at);
   wayToPub(ctx, group, ground, edge, at);
   standBoard(ctx, group, edge, at);
   layCrossing(ctx, ground);
 }
 
 /** The wall and its piers, in the village's stone with a coping on edge, solid length by length. */
-function buildWall(ctx: VillageContext, group: THREE.Object3D, { walls, piers }: Edge, at: HeightAt): void {
-  const { M, fixedBox } = ctx;
+function buildWall(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Object3D, { walls, piers }: Edge, at: HeightAt): void {
+  const { M, fixedBox, heights } = ctx;
   const { h, thick, pier, tall } = CAR_PARK_WALL;
-  copedWall(ctx, walls, {
-    h, thick, random: stream(1536, 'carParkWall'), into: group, stones: [0.12, 0.07],
+  const wall = copedWall({
+    sides: walls, heights, stone: M.stone, h, thick, random: stream(1536, 'carParkWall'), stones: [0.13, 0.08], core: true,
     piece: (p) => {
       const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
       const top = p.top + 0.22;
       fixedBox(p.x, (top + p.bottom) / 2, p.z, alongZ ? thick / 2 : p.length / 2, (top - p.bottom) / 2, alongZ ? p.length / 2 : thick / 2);
     },
   });
+  group.add(wall);
+  ground.add(wall.children[wall.children.length - 1]); // the coping's stones: what they stand round throws their shadow
   for (const { x, z } of piers) {
     const y = at(x, z);
     for (const q of gatePostPieces('stone', { w: pier, h: tall - 0.07, sink: 0.45, cap: pier + 0.07 })) if (q.role !== 'footing') group.add(new THREE.Mesh(q.geo.translate(x, y, z), M.stone));
@@ -89,7 +92,7 @@ function buildWall(ctx: VillageContext, group: THREE.Object3D, { walls, piers }:
 }
 
 /** The hedge along the back, clipped as the street's are, where its collider is (villageBuildings.ts `buildCarPark`). */
-function backHedge(ctx: VillageContext, group: THREE.Object3D, level: number): void {
+function backHedge(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Object3D, level: number): void {
   const c = ctx.S.carPark;
   const { over, half, out } = VILLAGE_SOLID.carParkHedge;
   const [from, to, z] = [c.minX - over, c.maxX + over, c.minZ - out];
@@ -98,11 +101,12 @@ function backHedge(ctx: VillageContext, group: THREE.Object3D, level: number): v
     const x = from + ((to - from) * i) / n;
     return { left: [x, z - half], right: [x, z + half], h: 1.4 };
   });
-  group.add(new THREE.Mesh(clipped(rows, () => level, stream(1536, 'carParkHedge')), ctx.M.hedge));
+  ground.add(new THREE.Mesh(clipped(rows, () => level, stream(1536, 'carParkHedge')), ctx.M.hedge));
+  boxIn(group, ctx.M.hedge, [to - from - 0.3, 1.45, half * 2 - 0.24], [(from + to) / 2, level + 0.52, z], 1); // a plain one inside it for its shadow
 }
 
 /** The strip along the road: soil between the kerb and the wall, low shrubs and a few clumps of flowers before them. */
-function plantStrip(ctx: VillageContext, ground: THREE.Object3D, { beds, shrubs }: Edge, at: HeightAt): void {
+function plantStrip(ctx: VillageContext, group: THREE.Object3D, { beds, shrubs }: Edge, at: HeightAt): void {
   const random = stream(1536, 'carParkPlants');
   const soil = new Sheet();
   const [s0, s1] = [BEDDING_PAGE.soil[0] + BEDDING_INSET, BEDDING_PAGE.soil[1] - BEDDING_INSET];
@@ -115,16 +119,16 @@ function plantStrip(ctx: VillageContext, ground: THREE.Object3D, { beds, shrubs 
       const [x, z] = [Math.floor(xs[i - 1]), Math.floor(zs[k - 1])];
       soil.top(xs[i - 1], xs[i], zs[k - 1], zs[k], dug, (u, v) => [s0 + (s1 - s0) * (u - x), 0.35 + 0.3 * (v - z)], 0.9);
     }
-    for (let x = b.minX + 0.35; x < b.maxX - 0.2; x += 0.8 + random() * 0.6) {
+    for (let x = b.minX + 0.35; x < b.maxX - 0.2; x += 1.6 + random() * 0.7) {
       const z = b.minZ + 0.24 + random() * 0.1;
       low.push(flowerClump(random, { r: 0.17, trails: false, index: 1 + Math.floor(random() * 2), size: 0.8 + random() * 0.3 }).translate(x, dug(x, z), z));
     }
   }
-  ground.add(new THREE.Mesh(soil.geometry(true), ctx.M.bedding));
-  // (They stand in the wall's own shade, so none of it is drawn into the shadows.)
-  ground.add(new THREE.Mesh(mergeGeometries(low), ctx.M.bedding));
-  const blossom = [null, '#e9e2ee', null, '#c0587f', null];
-  ground.add(new THREE.Mesh(mergeGeometries(shrubs.map((s, i) => gardenShrubModel(random, { height: s.h, leaf: LEAVES[i % LEAVES.length], flower: blossom[i % blossom.length], column: i % 3 ? 'alder' : 'hazel' })
+  // (With what casts a shadow, though it lies in the wall's own shade: apart, the two materials would be two draw calls more.)
+  group.add(new THREE.Mesh(soil.geometry(true), ctx.M.bedding));
+  group.add(new THREE.Mesh(mergeGeometries(low), ctx.M.bedding));
+  const blossom = [null, '#e9e2ee', null, null, '#c0587f', null];
+  group.add(new THREE.Mesh(mergeGeometries(shrubs.map((s, i) => gardenShrubModel(random, { height: s.h, leaf: LEAVES[i % LEAVES.length], flower: blossom[i % blossom.length], column: i % 3 ? 'alder' : 'hazel' })
     .translate(s.x, dug(s.x, s.z), s.z))), plantsMaterial()));
 }
 
@@ -144,7 +148,7 @@ function wayToPub(ctx: VillageContext, group: THREE.Object3D, ground: THREE.Obje
     gravel.sheet([way.minZ, way.maxZ].map((v) => [[a - 0.01, ya, v], [end, ye, v]]));
     gravel.side([[a, ya, way.minZ], [end, ye, way.minZ]], 0, () => -0.3);
     gravel.side([[end, ye, way.maxZ], [a, ya, way.maxZ]], 0, () => -0.3);
-    beamIn(group, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.08], [b - sleeper / 2, ye + 0.012 - 0.12, z], 0.9);
+    beamIn(ground, M.weathered, [sleeper, 0.24, way.maxZ - way.minZ + 0.08], [b - sleeper / 2, ye + 0.012 - 0.12, z], 0.9);
   }
   ground.add(gravel.mesh(paletteMaterial('gravel')));
   const foot = rail.map((p) => at(p.x, p.z));
