@@ -88,7 +88,7 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   const xs = [...new Set([...cuts(fc.minX, fc.maxX), ...south])].sort((a, b) => a - b);
   const zs = [...new Set([...cuts(fc.minZ, fc.maxZ), way.minZ, way.maxZ])].sort((a, b) => a - b);
   // Under the garage it goes on only to the wall that turns in to the garage's corner: past that its north edge would be a ledge on the grass along the garage's side.
-  const [turnX, brickZ] = [corner.walls[4].sides[0].from[0], corner.building.minZ + 0.05];
+  const [turnX, brickZ] = [corner.turnX, corner.building.minZ + 0.05];
   const [rowsNorth, rowsSouth] = [[...zs.filter((z) => z < brickZ - 0.02), brickZ], [brickZ, ...zs.filter((z) => z > brickZ + 0.02)]];
   laid.sheet(rowsNorth.map((z) => [...xs.filter((x) => x < turnX - 0.02), turnX].map((x) => on(x, z))));
   laid.sheet(rowsSouth.map((z) => xs.map((x) => on(x, z))));
@@ -201,9 +201,9 @@ function forecourtKerbs(corner: Corner, kerb: Laid, heightAt: HeightAt): void {
     const [{ from, to }] = w.sides;
     const top = FOOTWAY.lift - (w.thick === CORNER_WALL.pier ? 0.011 : 0.006); // (a pier's laps the length's beside it)
     const x = w.foot(from[0], from[1])[0];
-    const zs = cuts(from[1], to[1]);
+    const zs = cuts(from[1] - 0.005, to[1] + 0.005); // (a hair past its ends)
     kerb.sheet(zs.map((z) => [0, HAUNCH].map((d): Vertex => [x + d, heightAt(x, z) + top, z])), (r, k) => [k * HAUNCH, 1 + zs[r] - zs[0]]);
-    for (const [z, a, b] of [[from[1], HAUNCH, 0], [to[1], 0, HAUNCH]]) kerb.side([a, b].map((d): Vertex => [x + d, heightAt(x, z) + top, z]), 0, () => -FOOTWAY.lift - 0.05);
+    for (const [z, a, b] of [[zs[0], 0, HAUNCH], [zs[zs.length - 1], HAUNCH, 0]]) kerb.side([a, b].map((d): Vertex => [x + d, heightAt(x, z) + top, z]), 0, () => -FOOTWAY.lift - 0.05);
   }
 }
 
@@ -239,7 +239,7 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, r
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
       heights: { heightAt: (x, z) => at(w.foot(x, z), FOOTWAY.lift)[1] }, // it stands over the footway beside it, and goes down to the slab on its other side
       look: {
-        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.02, // (a pier's cap is as far over every side; a length's copings meet end to end)
+        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.028, stoneLonger: w.thick === CORNER_WALL.pier ? 0 : -0.02, // (a pier's cap is as far over every side; a length's pieces meet end to end, or they flicker where they lap)
          copingSink: 0.02, copingTile: 0.5,
         footing: 'middle', throughStones: false,
       },

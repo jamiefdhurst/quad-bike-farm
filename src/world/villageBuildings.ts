@@ -933,7 +933,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const xs = parts.pumps.map(along);
   const posts = parts.posts.map(along);
   // The concrete from the garage's front, with its ramps up to the lane and the street (garageCornerProps.ts).
-  const slabMat = new THREE.MeshStandardMaterial({ map: M.concrete.map, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const slabMat = new THREE.MeshStandardMaterial({ map: M.concrete.map, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); // (no slope factor: edge-on from the bridge or the car park it drew the slab over the wall in front of it, #1533)
   slabMat.userData.flat = true;
   if (S.corner) w.group.attach(forecourtSlab(S.corner, S.forecourt, ctx.heights.heightAt, slabMat));
   // The island: concrete with a kerb and yellow guards round each pump.

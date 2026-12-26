@@ -86,6 +86,8 @@ export interface GarageCorner {
   pavedAt(x: number): number;
   /** The x of the concrete's east side, inside the wall there. */
   eastX: number;
+  /** The x of the wall that turns in to the garage's north-west corner, past which no concrete is laid along its side. */
+  turnX: number;
   /** The garage's own outside, which the wall runs up to. */
   building: Bounds;
   /** The posts by the two ways, with what each says to whom. */
@@ -214,7 +216,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
   }
 
   return {
-    flat, box, levelOf, laid, footway, footwayBox, footwayAway, cornerTarmac, apronIn, apronOut, walls, mouths, signs, building, eastX: eastX - CORNER_WALL.thick / 2 + 0.02,
+    flat, box, levelOf, laid, footway, footwayBox, footwayAway, cornerTarmac, apronIn, apronOut, walls, mouths, signs, building, eastX: eastX - CORNER_WALL.thick / 2 + 0.02, turnX: cornerX,
     streetEdge: (x: number): number => lineAt(edge, x),
     pavedAt: (x: number): number => lineAt(back, x),
     outAcross: (z: number): Pt => {

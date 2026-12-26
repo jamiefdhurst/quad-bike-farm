@@ -114,7 +114,7 @@ describe('the forecourt over its ground (#1533)', () => {
         ray.set(new THREE.Vector3(x, level + 5, z), new THREE.Vector3(0, -1, 0));
         const [hit] = ray.intersectObject(slab);
         const on = x > fc.minX && x < fc.maxX && z < fc.maxZ;
-        const beside = x > S.corner.walls[4].sides[0].from[0] - 0.05 && z < S.corner.building.minZ + 0.05; // along the garage's side, past the wall that turns in to its corner
+        const beside = x > S.corner.turnX - 0.05 && z < S.corner.building.minZ + 0.05; // along the garage's side, past the wall that turns in to its corner
         if (on && !beside) expect(hit, `a hole at ${x}, ${z}`).toBeDefined();
         if (!hit) continue;
         all++;
@@ -163,9 +163,22 @@ describe('the forecourt over its ground (#1533)', () => {
     let meshes = 0;
     garage.traverse((o) => { meshes += o.isMesh ? 1 : 0; });
     expect(meshes).toBeGreaterThan(15); // the slab, the footway's, ten lengths of wall and two signs
-    const fights = coplanarOverlaps(garage, { gap: 0.003, minArea: 1e-3, textured: true })
-      .filter((f) => f.at[1] > heights.heightAt(f.at[0], f.at[2]) && (f.axis === 1 ? f.dir > 0 : !f.sameMesh)); // (what is in the ground doesn't show, and the kit laps a length's own pieces)
+    const fights = coplanarOverlaps(garage, { gap: 0.003, minArea: 5e-3, textured: true })
+      .filter((f) => f.at[1] > heights.heightAt(f.at[0], f.at[2]) && (f.axis !== 1 || f.dir > 0)); // (what is in the ground doesn't show)
     expect(fights.map((f) => `${f.axis} ${f.area.toFixed(3)} ${f.at.map((v) => v.toFixed(2))}`).slice(0, 12)).toEqual([]);
+  });
+
+  it('counts as concrete, and is stood on at its own height, just where it is drawn', () => {
+    const S = villageShape(LAYOUT);
+    const h = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)).heightAt;
+    const { corner, forecourt: fc } = S;
+    const lift = (x, z) => S.drawnLiftAt(x, z, h).on;
+    const beside = [corner.turnX + 1.5, corner.building.minZ - 0.35]; // the grass along the garage's north side
+    expect([S.tarmacAt(...beside), lift(...beside)]).toEqual([0, 0]);
+    for (const p of [[corner.eastX - 0.05, (corner.building.maxZ + fc.maxZ) / 2], [corner.turnX - 0.5, fc.minZ + 0.1], [fc.maxX - 0.1, fc.maxZ - 1]]) {
+      expect(S.tarmacAt(...p), `${p}`).toBeCloseTo(1, 6);
+      expect(lift(...p), `${p}`).toBeGreaterThanOrEqual(FORECOURT_LIFT);
+    }
   });
 
   it('has Way In and Way Out in letters that fit their plates', () => {

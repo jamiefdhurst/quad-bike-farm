@@ -58,7 +58,7 @@ export function drystoneWall(
     const high = WALL.footing === 'ends' ? Math.max(ga, gb) : low;
     const bottom = low - WALL.sink;
     const top = high + WALL.height;
-    stones.push(placed(worldBox(l, top - bottom, T, WALL.tile), mx, (top + bottom) / 2, mz, yaw));
+    stones.push(placed(worldBox(l + WALL.stoneLonger, top - bottom, T, WALL.tile), mx, (top + bottom) / 2, mz, yaw));
     caps.push(placed(worldBox(l + WALL.copingLonger, WALL.coping, T + WALL.copingOver, WALL.copingTile), mx, top + WALL.coping / 2 - WALL.copingSink, mz, yaw));
     // Through-stones standing out of each face, two a piece, at their own heights and set along it, so the wall has a rough surface and not a flat one
     // (`nx`, `nz`: a normal to the side, out of one face and the other).
