@@ -3,15 +3,15 @@
 
 import * as THREE from 'three';
 import { DEF_DOOR } from './cragBody.ts';
+import { CRAG_SURFACE } from './cragPanels.ts';
 import { context2d } from '../core/pageElement.ts';
 
 export const POST_NAME = 'DALES POST';
 export const POST_LINE = 'Letters · Parcels';
 
-// On the door's lower panel (its outer face 2.5 cm out from the door's hinge line), forward of the handle and the lock, 1 mm off it.
+// On the door's lower panel, forward of the handle and the lock, lying 1 mm off its skin.
 const W = 0.42;
 const H = 0.34;
-const PANEL_FACE = 0.025;
 
 let logoTex: THREE.CanvasTexture | null = null;
 /** The logo, drawn once: the roundel and horn, the name and the line under it, on a clear ground. */
@@ -85,10 +85,13 @@ export function addPostLivery(model: THREE.Object3D): THREE.Mesh[] {
   for (const [name, s] of [['doorLeft', 1], ['doorRight', -1]] as const) {
     const door = model.getObjectByName(name);
     if (!door) continue;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    const g = new THREE.PlaneGeometry(W, H, 4, 6);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setZ(i, CRAG_SURFACE.side(p.getY(i) + LOGO_AT.y + door.position.y, LOGO_AT.z - s * p.getX(i) + door.position.z) + 0.001 - Math.abs(door.position.x)); // laid on the door's own curve
+    const m = new THREE.Mesh(g, mat);
     m.name = 'postLogo';
     m.rotation.y = (s * Math.PI) / 2; // facing out of its side, the right way round from outside
-    m.position.set(s * (PANEL_FACE + 0.001), LOGO_AT.y, LOGO_AT.z);
+    m.position.set(0, LOGO_AT.y, LOGO_AT.z);
     door.add(m);
     out.push(m);
   }

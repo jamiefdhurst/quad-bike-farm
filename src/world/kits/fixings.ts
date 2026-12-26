@@ -7,7 +7,7 @@ import { sampleMaterial, sampleMesh, type Kit } from './catalogue.ts';
 // mesh (`boltsMesh`). The placing is pure (`boltCircle`, `boltRow`, tested). Every bolt stands on y = 0 with its head up (+Y) in its
 // own frame, and is turned to face the surface's normal when placed.
 
-export const BOLT_KINDS = ['hex', 'flange', 'dome', 'nut', 'allen'];
+export const BOLT_KINDS = ['hex', 'flange', 'dome', 'rivet', 'nut', 'allen'];
 
 /** A bolt's size across the flats, its kind (one of BOLT_KINDS) and whether it has a washer. */
 export interface BoltOpts { size?: number; kind?: string; washer?: boolean }
@@ -22,7 +22,7 @@ function isNormalEach(normal: Xyz | readonly Xyz[]): normal is readonly Xyz[] {
 
 /**
  * One bolt head: `size` across the flats in metres; `kind` 'hex' (a plain hex head), 'flange' (hex on a wide collar, as on frames),
- * 'dome' (a round coach bolt or rivet head), 'nut' (a hex nut with the bolt's end through it) or 'allen' (a round cap with a hex
+ * 'dome' (a round coach bolt or rivet head), 'rivet' (the same with a third of the triangles, for the small ones a panel has rows of), 'nut' (a hex nut with the bolt's end through it) or 'allen' (a round cap with a hex
  * socket, as on engine cases); `washer` puts a flat washer under it.
  */
 export function boltGeometry({ size = 0.012, kind = 'hex', washer = true }: BoltOpts = {}): THREE.BufferGeometry {
@@ -43,6 +43,8 @@ export function boltGeometry({ size = 0.012, kind = 'hex', washer = true }: Bolt
   }
   if (kind === 'dome') {
     add(new THREE.SphereGeometry(size * 0.6, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, y, 0));
+  } else if (kind === 'rivet') {
+    add(new THREE.SphereGeometry(size * 0.6, 8, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.6, 1).translate(0, y, 0));
   } else if (kind === 'allen') {
     add(new THREE.CylinderGeometry(size * 0.5, size * 0.52, size * 0.55, 12).translate(0, y + size * 0.275, 0));
     add(new THREE.CylinderGeometry(size * 0.25, size * 0.25, size * 0.04, 6).translate(0, y + size * 0.55, 0)); // the socket, a dark-ish hex

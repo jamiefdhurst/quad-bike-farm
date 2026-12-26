@@ -65,8 +65,8 @@ export function cabMats(): CabMats {
   return palette;
 }
 
-/** A rounded box geometry, the corner radius kept inside the box. */
-export function rounded(w: number, h: number, d: number, r: number, segments = 2): THREE.BufferGeometry {
+/** A rounded box geometry, the corner radius kept inside the box. A corner of 4 mm or less is one step round, a third of the triangles, as nobody could see a second. */
+export function rounded(w: number, h: number, d: number, r: number, segments = r <= 0.004 ? 1 : 2): THREE.BufferGeometry {
   const g = new RoundedBoxGeometry(w, h, d, segments, Math.max(1e-4, Math.min(r, Math.min(w, h, d) / 2 - 1e-4)));
   g.deleteAttribute('uv');
   return g;

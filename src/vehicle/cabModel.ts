@@ -535,12 +535,12 @@ export function buildWheel(w: { x: number }, rim?: THREE.Material): THREE.Group 
 // The Tor or Crag ----------------------------------------------------------------
 
 export function buildCabModel(
-  { bodyColor = 0x3b4a36, dashStyle = 'tor', variant = 'tor', reg = null }: {
-    bodyColor?: THREE.ColorRepresentation; dashStyle?: string; variant?: string; reg?: string | null;
+  { bodyColor = 0x3b4a36, dashStyle = 'tor', variant = 'tor', reg = null, passing = false }: {
+    bodyColor?: THREE.ColorRepresentation; dashStyle?: string; variant?: string; reg?: string | null; passing?: boolean;
   } = {},
 ): THREE.Group {
   // Each has its own model: cragModel.js, torModel.js. The variant is kept for the snorkel, which stands on a different wing.
-  const model = variant === 'crag' ? buildCragModel({ bodyColor, dashStyle, reg }) : buildTorModel({ bodyColor, dashStyle, reg });
+  const model = variant === 'crag' ? buildCragModel({ bodyColor, dashStyle, reg, passing }) : buildTorModel({ bodyColor, dashStyle, reg });
   model.userData.variant = variant;
   return model;
 }

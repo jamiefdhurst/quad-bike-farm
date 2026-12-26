@@ -71,7 +71,11 @@ export function linesOn(skin: Skin): SkinLines {
   };
 }
 
-/** A door's thickness, which you see with it open: from its skin's turned-in edge in to the plane `inPlane` and along it by `turned` to the card. `rim` goes round its edge. */
-export function doorEdge(rim: readonly Point[], inPlane: number, inward: (p: Point) => Point): Panel {
-  return strip([rim.map((p): Point => [p[0] - 0.011, p[1], p[2]]), rim.map((p): Point => [inPlane, p[1], p[2]]), rim.map((p) => inward([inPlane, p[1], p[2]]))]);
+/**
+ * A door's thickness, which you see with it open: from its skin's turned-in edge in to the plane `inPlane` (or, on a door that leans, to `inPlane` of each
+ * point of its edge) and along it by `inward` to the card. `rim` goes round its edge.
+ */
+export function doorEdge(rim: readonly Point[], inPlane: number | ((p: Point) => number), inward: (p: Point) => Point): Panel {
+  const at = rim.map((p): Point => [typeof inPlane === 'number' ? inPlane : inPlane(p), p[1], p[2]]);
+  return strip([rim.map((p): Point => [p[0] - 0.011, p[1], p[2]]), at, at.map(inward)]);
 }

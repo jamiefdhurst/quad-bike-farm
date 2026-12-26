@@ -38,11 +38,31 @@ function worstOverlap(Figure, model, way) {
   const steps = way === 'out' ? cabOut(van) : cabIn(van);
   const door = object.getObjectByName('doorRight');
   // The door's slab in its own frame (z back from the hinge): its panel, capping and window frame, and the trim card inside.
+  // Taken every 10 cm of its height, as the real door leans in at the top (#2329): one box round all of it would fill the cab beside her elbow.
   const slab = new THREE.Box3();
   door.updateWorldMatrix(true, true);
   const inv = door.matrixWorld.clone().invert();
+  const BAND = 0.1;
+  const bands = new Map();
+  const [e0, e1, at] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   door.traverse((o) => {
-    if (o.isMesh) slab.union(new THREE.Box3().setFromObject(o).applyMatrix4(inv));
+    if (!o.isMesh) return;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const pos = o.geometry.getAttribute('position');
+    const n = o.geometry.index ? o.geometry.index.count : pos.count;
+    const read = (i, to) => to.fromBufferAttribute(pos, o.geometry.index ? o.geometry.index.getX(i) : i).applyMatrix4(m);
+    for (let i = 0; i < n; i++) { // along every edge of every triangle
+      read(i, e0);
+      read(i % 3 === 2 ? i - 2 : i + 1, e1);
+      const cuts = Math.ceil(e0.distanceTo(e1) / 0.05) || 1;
+      for (let c = 0; c <= cuts; c++) {
+        at.lerpVectors(e0, e1, c / cuts);
+        slab.expandByPoint(at);
+        const k = Math.floor(at.y / BAND);
+        if (!bands.has(k)) bands.set(k, new THREE.Box3());
+        bands.get(k).expandByPoint(at);
+      }
+    }
   });
   // The body's side behind the door, in the body's frame: the B pillar and the rear side panel (cragBody.js DEF_DOOR, cragModel.js), the window over it
   // counted as solid. Her limbs go past the pillar into the cab, not through it.
@@ -77,7 +97,9 @@ function worstOverlap(Figure, model, way) {
       for (let i = 0; i <= 10; i++) {
         p.lerpVectors(a, b, i / 10);
         if (p.y < slab.min.y - LIMB_R || p.y > slab.max.y + LIMB_R || p.z < slab.min.z - LIMB_R || p.z > slab.max.z + LIMB_R) continue;
-        const depth = Math.min(p.x + LIMB_R - slab.min.x, slab.max.x - (p.x - LIMB_R));
+        const here = new THREE.Box3();
+        for (let b = Math.floor((p.y - LIMB_R) / BAND); b <= Math.floor((p.y + LIMB_R) / BAND); b++) if (bands.has(b)) here.union(bands.get(b));
+        const depth = here.isEmpty() ? 0 : Math.min(p.x + LIMB_R - here.min.x, here.max.x - (p.x - LIMB_R));
         if (depth > worst.depth) worst = { depth, k: +k.toFixed(2), limb: `${from}-${to} in the door`, act: step.act };
       }
       bf.getWorldPosition(a).applyMatrix4(inBody);

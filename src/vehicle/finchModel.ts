@@ -28,6 +28,7 @@ import { trimMaterial, trimScale } from './detail/trim.ts';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { FINCH_BODY, FINCH_CABIN, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_LINES, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
+import { layOn } from './skinFit.ts';
 import { FINCH_SURFACE, finchPanels } from './finchPanels.ts';
 import { mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
@@ -58,14 +59,8 @@ const EXHAUST_END = -1.7;
 /** The bonnet's top line for the engine bay under it: the lower of its middle and its edges at z, its front edge's rounding with it. */
 const bonnetAt = (z: number) => Math.min(...[0, 0.5].map((x) => ON.onto([x, ON.top(x, z), Math.min(z, 1.7)], [0, 1, 0])[1]));
 
-/** How a flat thing lies on the skin at `at`: turned to its way out (about y, then x). */
-const lie = (o: THREE.Object3D, at: readonly number[], off = 0) => {
-  const n = ON.normal([Math.abs(at[0]), at[1], at[2]]);
-  const nx = at[0] < 0 ? -n[0] : n[0];
-  o.position.set(at[0] + nx * off, at[1] + n[1] * off, at[2] + n[2] * off);
-  o.rotation.order = 'YXZ';
-  o.rotation.set(-Math.asin(n[1]), Math.atan2(nx, n[2]), 0);
-};
+/** Lays a flat thing on the skin at a point, `off` from it. */
+const lie = layOn(ON);
 
 // Materials, made once --------------------------------------------------------------------
 
