@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
+import { poseCragBackDoor } from '../src/vehicle/cragModel.ts';
+import { CRAG_LAYOUT, poseCabControls } from '../src/vehicle/cabModel.ts';
 import { poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
 import { pose309Hatch } from '../src/vehicle/vauclairModel.ts';
@@ -293,5 +295,206 @@ describe.each(KINDS)('every part of the %s', (kind) => {
       expect(inside(get(w.name).getObjectByName('spin'), get(w.name))).toBe(true);
       expect(CARS[kind].wheelbase).toBeCloseTo(2 * Math.abs(w.z), 3);
     }
+  });
+});
+
+// The Crag (#2329): not one of the three cars, so a list and tests of its own, made and passing before its body was built again.
+
+/** What the Crag has. */
+const CRAG = {
+  // Opens and shuts
+  doorLeft: [1, 'swings out on its front edge'], doorRight: [1, 'swings out on its front edge'],
+  backDoor: [1, 'swings on its right edge, the spare on it'], bonnet: [1, 'lifts on its hinges ahead of the screen'],
+  bonnetSkin: [1, "the bonnet's outside"], bonnetFrame: [1, "the bonnet's underside"], bonnetCatch: [2, 'holds it down'],
+  catchPlate: [2, 'of a catch'], catchLever: [2, 'of a catch'], bonnetStay: [1, 'holds the bonnet up'], stayRod: [1, 'of the stay'],
+  stayEye: [1, 'of the stay'], stayHook: [1, 'of the stay'], seatBack_driver: [1, 'tips for the back bench'],
+  seatBack_left: [1, 'tips for the back bench'], gloveboxLid: [1, 'in the dash'], gloveboxLatch: [1, 'of it'],
+  gloveboxDark: [1, 'inside it'],
+  // The fixed body
+  body: [1, 'what the engine shakes'], bodyRoot: [1, 'everything but the wheels, on the ground at rest'], roof: [1, 'over the seats'],
+  wingTop: [2, 'where a mug stands'], seatBox: [1, 'under the front seats'], mirror: [2, 'one each side'],
+  mirrorGlass: [3, 'the two outside and the one inside, each with a live picture'], towHitch: [1, 'where a trailer couples'],
+  // Glass
+  wiper: [2, 'two on the screen'], wiperArm: [2, 'of a wiper'], wiperBlade: [2, 'of a wiper'],
+  rainGlass: [1, 'where the rain lands on the screen'],
+  // Controls
+  steeringColumn: [1, 'holds the wheel'], handlebars: [1, 'the steering wheel'], gripLeft: [1, "the driver's left hand"],
+  gripRight: [1, "the driver's right hand"], riderHands: [1, 'your hands on the wheel'], signalStalk: [1, 'the indicators'],
+  wiperStalk: [1, 'the wipers'], ignitionKey: [1, 'turns with the key'], rockerHazard: [1, 'the hazards'], rockerLights: [1, 'the lights'],
+  rockerRadio: [1, "the radio's switch"], radio_dab: [1, 'the radio'], gearLever: [1, 'moves in its gate'],
+  transferKnob: [1, 'high and low range'], diffLockKnob: [1, 'the diff lock'], parkBrakeLever: [1, 'pulls up'],
+  pedalClutch: [1, 'presses'], pedalBrake: [1, 'presses'], pedalAccel: [1, 'presses'], chokeKnob: [1, 'a hidden stand-in'],
+  handThrottleKnob: [1, 'a hidden stand-in'], fuelTap: [1, 'a hidden stand-in'], chokeLever: [1, 'a hidden stand-in'],
+  dash: [1, 'the dials and lamps'], dashHousing: [1, 'round the dials'], dashTop: [1, 'the shelf'], dashFace: [1, 'its face'],
+  // Belts
+  belt_driver: [1, 'worn or hung up'], belt_mid: [1, 'worn or hung up'], belt_left: [1, 'worn or hung up'],
+  belt_rearLeft: [1, 'worn or hung up'], belt_rearMid: [1, 'worn or hung up'], belt_rearRight: [1, 'worn or hung up'],
+  stowed: [6, 'a belt hung up'], worn: [6, 'a belt worn'], beltWebbing: [4, 'of a belt'], beltTongue: [6, 'of a belt'],
+  beltWorn: [6, 'of a belt'], beltLoop: [4, 'of a belt'], beltReel: [6, 'of a belt'], beltBuckle: [6, 'of a belt'],
+  beltButton: [6, 'of a belt'], beltStalk: [6, 'of a belt'],
+  // Seats: where you and the girls sit and look from, and the load behind
+  riderAnchor: [1, "the driver's seat"], seatMid: [1, 'between the two'], seatLeft: [1, "the passenger's seat"],
+  seatRearLeft: [1, 'on the back bench'], seatRearMid: [1, 'on the back bench'], seatRearRight: [1, 'on the back bench'],
+  cameraAnchor: [1, 'the view from it'], cameraMid: [1, 'the view from it'], cameraLeft: [1, 'the view from it'],
+  cameraRearLeft: [1, 'the view from it'], cameraRearMid: [1, 'the view from it'], cameraRearRight: [1, 'the view from it'],
+  bedCargo0: [1, 'where a load stands'], bedCargo1: [1, 'where a load stands'], bedProxy: [1, 'what you look at to load it'],
+  // Lights and running gear
+  headlampRim: [1, 'off for a new bulb'], headlightBeam: [2, "a headlamp's beam"], headlightHalo: [2, "a headlamp's glow"],
+  exhaustTip: [1, 'where the smoke comes out'], wheel_fl: [1, 'steers and rises'], wheel_fr: [1, 'steers and rises'],
+  wheel_rl: [1, 'rises'], wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'],
+  // Under the bonnet and the truck: what a job works on
+  engineBay: [1, 'drawn with the bonnet up'], oilFiller: [1, 'the oil top-up'], rockerCover: [1, 'the valves'],
+  valveAdjusters: [1, 'the valves'], crankNut: [1, 'the valves'], sump: [1, 'the oil change'], engineMounts: [1, 'the engine out'],
+  dipstickLoop: [1, 'the oil check'], radiatorCap: [1, 'the coolant'], thermostatHousing: [1, 'the thermostat'],
+  hoseClip: [1, 'the coolant'], battery: [1, 'the battery out'], batteryRed: [1, 'its terminal'], batteryBlack: [1, 'its terminal'],
+  batteryHoldDown: [1, 'its clamp'], throttleCable: [1, 'the cable'], airCleaner: [1, 'the filter'], airFilter: [1, 'the filter'],
+  snorkelClamp: [1, 'the snorkel'], horn: [1, 'the horn'], silencer: [1, 'the silencer'], exhaustJoint: [1, 'the joint'],
+};
+
+describe('every part of the Crag', () => {
+  let crag;
+  beforeAll(async () => {
+    [{ model: crag }] = await buildAllModels(['crag']);
+  });
+  const get = (name) => crag.getObjectByName(name);
+  const settle = () => crag.updateMatrixWorld(true);
+
+  it('is there, as many as there were, and nothing named is missing from the list', () => {
+    const counted = {};
+    crag.traverse((o) => { if (o.name && o.name !== 'quad') counted[o.name] = (counted[o.name] ?? 0) + 1; });
+    expect(counted).toEqual(Object.fromEntries(Object.entries(CRAG).map(([n, [count]]) => [n, count])));
+  });
+
+  it('has the marks the rest of the game reads off the model', () => {
+    for (const k of ['lensMaterial', 'tailMaterial', 'sideMaterial', 'signalMaterials', 'beams', 'beamMaterial', 'haloMaterial', 'seatMaterial', 'steerGain', 'liveMaterials', 'dash', 'metalBody', 'cleanMaterials', 'cabin']) {
+      expect(crag.userData[k], k).toBeTruthy();
+    }
+    for (const n of ['doorLeft', 'doorRight', 'backDoor', 'bonnet', 'bonnetStay']) expect(get(n).userData.mudRest, n).toHaveLength(3); // the dirt on it moves with it
+  });
+
+  it('opens its side doors with their glass, and its back door with its glass and the spare', () => {
+    for (const [side, name, sign] of [['left', 'doorLeft', 1], ['right', 'doorRight', -1]]) {
+      const door = get(name);
+      poseTorDoors(crag, { left: 0, right: 0 });
+      settle();
+      const glass = meshes(door, (o) => o.material.userData.glass)[0];
+      expect(glass, `${name}'s glass`).toBeTruthy();
+      const shut = [middle(glass).x, middle(door).x];
+      poseTorDoors(crag, { [side]: 1 });
+      settle();
+      expect((middle(glass).x - shut[0]) * sign).toBeGreaterThan(0.2); // out at its own side
+      expect((middle(door).x - shut[1]) * sign).toBeGreaterThan(0.2);
+      poseTorDoors(crag, { left: 0, right: 0 });
+    }
+    const back = get('backDoor');
+    expect(meshes(back, (o) => o.material.userData.glass).length).toBeGreaterThan(0);
+    settle();
+    const box = new THREE.Box3().setFromObject(back);
+    expect(box.min.z).toBeLessThan(-1.95); // the spare stands out behind it
+    const shut = middle(back);
+    poseCragBackDoor(crag, 1);
+    settle();
+    expect(middle(back).z).toBeLessThan(shut.z - 0.3); // out behind,
+    expect(middle(back).x).toBeLessThan(shut.x - 0.3); // and round to the right, its hinge's side
+    poseCragBackDoor(crag, 0);
+    settle();
+  });
+
+  it('lifts its bonnet on the stay over the engine, drawn only then', () => {
+    poseBonnet(crag, 0);
+    expect([get('engineBay').visible, get('bonnetStay').visible]).toEqual([false, false]);
+    settle();
+    const shut = middle(get('bonnetSkin')).y;
+    poseBonnet(crag, 1);
+    settle();
+    expect([get('engineBay').visible, get('bonnetStay').visible]).toEqual([true, true]);
+    expect(middle(get('bonnetSkin')).y).toBeGreaterThan(shut + 0.2);
+    poseBonnet(crag, 0);
+    settle();
+  });
+
+  it('works its controls: the seats tip, all six belts go on, the levers, pedals and wipers move', () => {
+    poseCarSeats(crag, { left: 1, driver: 1 });
+    for (const n of ['seatBack_left', 'seatBack_driver']) expect(get(n).rotation.x, n).toBeGreaterThan(0.5);
+    poseCarSeats(crag, {});
+    for (const seat of ['driver', 'mid', 'left', 'rearLeft', 'rearMid', 'rearRight']) {
+      poseUtvBelts(crag, { [seat]: true });
+      expect([get(`belt_${seat}`).getObjectByName('worn').visible, get(`belt_${seat}`).getObjectByName('stowed').visible], seat).toEqual([true, false]);
+    }
+    poseUtvBelts(crag, {});
+    const NAMES = ['gearLever', 'transferKnob', 'diffLockKnob', 'parkBrakeLever', 'pedalClutch', 'pedalBrake', 'pedalAccel'];
+    const still = () => NAMES.map((n) => [get(n).rotation.x + get(n).position.y, get(n).rotation.z]); // (the diff lock's knob is pushed down)
+    const pose = (st) => { for (let i = 0; i < 40; i++) poseCabControls(crag, st); };
+    pose({});
+    const rest = still();
+    pose({ gear: 1, gears: 5, park: true, low: true, locked: true, clutch: 1, brake: 1, throttle: 1 });
+    still().forEach(([x, z], i) => expect(Math.abs(x - rest[i][0]) + Math.abs(z - rest[i][1]), NAMES[i]).toBeGreaterThan(0.02));
+    pose({});
+    const wipers = [];
+    crag.traverse((o) => { if (o.name === 'wiper') wipers.push(o); });
+    poseWipers(crag, 0);
+    const parked = wipers.map((w) => w.rotation.z);
+    poseWipers(crag, 1);
+    expect(wipers.filter((w, i) => Math.abs(w.rotation.z - parked[i]) > 1)).toHaveLength(2);
+    poseWipers(crag, 0);
+  });
+
+  it('sweeps its wipers over the glass the rain lands on, all the way across', () => {
+    settle();
+    const toGlass = get('rainGlass').matrixWorld.clone().invert();
+    for (const blade of [0, 0.5, 1]) {
+      poseWipers(crag, blade);
+      settle();
+      crag.traverse((o) => { if (o.name === 'wiper') expect(Math.abs(middle(o.getObjectByName('wiperBlade')).applyMatrix4(toGlass).z), `off the glass at ${blade}`).toBeLessThan(0.05); });
+    }
+    poseWipers(crag, 0);
+    settle();
+  });
+
+  it('has every lamp on the side and at the end it lights', () => {
+    settle();
+    const { lensMaterial, sideMaterial, tailMaterial, signalMaterials } = crag.userData;
+    const drawn = (mat, side, front) => meshes(crag, (o) => o.material === mat).some((o) => {
+      const p = o.geometry.attributes.position;
+      const v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).x * side > 0.2 && (front ? v.z > 1.2 : v.z < -1.2)) return true;
+      return false;
+    });
+    for (const s of [1, -1]) {
+      const mine = s > 0 ? signalMaterials.left : signalMaterials.right;
+      expect([drawn(lensMaterial, s, true), drawn(sideMaterial, s, true), drawn(mine, s, true), drawn(mine, s, false), drawn(tailMaterial, s, false)], `side ${s}`).toEqual([true, true, true, true, true]);
+      expect(drawn(mine, -s, true) || drawn(mine, -s, false), `an indicator on the wrong side ${s}`).toBe(false);
+    }
+    expect(drawn(signalMaterials.reverse, 1, false) || drawn(signalMaterials.reverse, -1, false), 'reversing lamp').toBe(true);
+    const beams = [];
+    crag.traverse((o) => { if (o.name === 'headlightBeam') beams.push(at(o)); });
+    expect(beams.map((b) => Math.sign(b.x)).sort()).toEqual([-1, 1]);
+    for (const b of beams) expect(b.z).toBeGreaterThan(1.4);
+  });
+
+  it('has the part every job works on, its seats in the cab, a view over each, its load, its hitch and its wheels', () => {
+    expect(specProblems()).toEqual([]);
+    const found = [];
+    for (const job of JOB_KINDS) {
+      const spec = jobSpec('crag', job);
+      if (!spec) continue;
+      found.push(job);
+      for (const a of Object.values(spec.steps)) {
+        const p = spec.parts[a.on];
+        if (p?.node && !p.spot && CRAG[p.node]) expect(get(p.node), `${job}: ${a.on} (${p.node})`).toBeTruthy();
+      }
+    }
+    expect(found).toEqual(['tyre', 'coolant', 'mounts', 'valves', 'exhaustJoint', 'crash', 'newTyres', 'spotlamps', 'snorkel', 'electrics', 'cable']);
+    settle();
+    const { min, max } = crag.userData.cabin;
+    for (const [seat, camera] of [['riderAnchor', 'cameraAnchor'], ['seatMid', 'cameraMid'], ['seatLeft', 'cameraLeft'], ['seatRearLeft', 'cameraRearLeft'], ['seatRearMid', 'cameraRearMid'], ['seatRearRight', 'cameraRearRight']]) {
+      const s = at(get(seat));
+      for (const [i, k] of ['x', 'y', 'z'].entries()) expect(s[k] > min[i] && s[k] < max[i], `${seat} ${k}`).toBe(true);
+      expect(at(get(camera)).y - s.y).toBeCloseTo(0.69, 2);
+    }
+    for (const n of ['bedCargo0', 'bedCargo1']) expect(at(get(n)).z).toBeLessThan(at(get('seatRearMid')).z - 0.3);
+    expect(at(get('towHitch')).z).toBeLessThan(-1.95);
+    expect(at(get('exhaustTip')).y).toBeLessThan(0.5);
+    for (const w of CRAG_LAYOUT.wheels) expect(inside(get(w.name).getObjectByName('spin'), get(w.name))).toBe(true);
   });
 });
