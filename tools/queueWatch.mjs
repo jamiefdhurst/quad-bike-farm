@@ -12,6 +12,7 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPORTER } from './limit.mjs';
 
 export const ITEM_MIN = 60; // minutes an item has from its launch to its merge
 export const QUIET_MIN = 10; // minutes with nothing written and nothing running that is a hang
@@ -46,10 +47,13 @@ const run = (command, args) => {
   }
 };
 
+/** Whether a command is one to watch: node's, npm's or Chrome's, but not the crash reporter a Chrome leaves behind, which never ends (#2161). */
+export const watched = (command) => /node|npm|Chrome/.test(command) && !REPORTER.test(command);
+
 /** The processes working in a folder. */
 function processesIn(folder) {
   const listed = run('ps', ['-axo', 'pid=,etime=,command=']).split('\n').map((l) => l.match(/^\s*(\d+)\s+(\S+)\s+(.*)$/)).filter(Boolean)
-    .filter(([, , , command]) => /node|npm|Chrome/.test(command));
+    .filter(([, , , command]) => watched(command));
   if (!listed.length) return [];
   const cwds = new Map();
   let pid = '';
