@@ -219,10 +219,10 @@ function buildRiversideCover(
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
   const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
   scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
-  // The brook's stock fence, post and wire to the lane's verge.
+  // The brook's stock fence, post and wire to the pier of the lane's bridge.
   if (places.fence) {
     const parts = new Parts();
-    const count = wireFenceRun({ parts, mats: wireFenceMaterials(random), points: places.fence.points, gaps: places.fence.gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random });
+    const count = wireFenceRun({ parts, mats: wireFenceMaterials(random), points: places.fence.points, gaps: places.fence.gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random, fitted: true });
     const fence = parts.build({ castShadow: false });
     fence.name = 'brookFence';
     fence.userData.count = count;
