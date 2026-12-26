@@ -44,8 +44,8 @@ function markOf(e: ArrayLike<number>): number {
 }
 
 /**
- * Those listed, by their roots. Something hung on a part or taken off it is told of by three.js's own events, heard here for all of them at once: a listener on
- * each of 19,000 parts gives each a property more, and the renderer, which reads every one it draws, was slower for it than the listing saved.
+ * Those listed, by their roots. Something hung on a part or taken off it is told of by three.js's own events, heard here for all of them at once rather than
+ * by a listener on each of 19,000 parts, which would give every one of them a property more for the renderer to read past.
  */
 const listed = new WeakMap<THREE.Object3D, Standing>();
 const tell = THREE.Object3D.prototype.dispatchEvent;

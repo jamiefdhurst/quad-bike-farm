@@ -182,7 +182,7 @@ describe('the grip under each wheel', () => {
     const g = make();
     push(g, { yaw: 0.4 });
     const fields = { tarmacAt: () => 0, stubbleAt: () => 0, stoneAt: () => 0, woods: [] };
-    const world = { surfaceParams: { ...DEFAULT_SURFACE_PARAMS }, fields, wet: 0, weather: { cover: 0.8 }, snowCoverAt: (x, z) => g.coverAt(x, z, 0.8) };
+    const world = { surfaceParams: { ...DEFAULT_SURFACE_PARAMS }, fields, lie: fields, wet: 0, weather: { cover: 0.8 }, snowCoverAt: (x, z) => g.coverAt(x, z, 0.8) };
     const feel = (x) => World.prototype.surfaceFeelAt.call(world, x, 0).grip;
     expect(feel(0.5)).toBeGreaterThan(feel(-4.5)); // the strip against the untouched snow
     expect(feel(1.5)).toBeLessThan(feel(-4.5)); // the ridge, deeper than the field

@@ -6,7 +6,9 @@ import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { DrawDistance, matrixAt, tiledInstances } from '../src/world/tiledInstances.ts';
 import { inDrawDistance } from '../src/world/tiles.ts';
 import { DEFAULT_ROAD_MUD_PARAMS, RoadMud } from '../src/world/roadMud.ts';
+import { remembered } from '../src/world/groundMemo.ts';
 import { withoutSoftBodies } from '../src/core/physicsWorld.ts';
+import { fields, heights } from './helpers/pitHillWood.js';
 import { buildWorldModels } from './helpers/worldModels.js';
 
 // The farm's scenery stands as its vehicles do (#2289): worked out only where something in it moved, and then on that same frame, with only what is drawn of it
@@ -221,6 +223,25 @@ describe('mud on the road, looked at only where there is some (#2289)', () => {
     for (let i = 0; i < 3000 && m.smeared; i++) m.update(1, 1);
     expect(m.smears.some((n) => n > 0)).toBe(false);
     expect(m.smeared).toBe(false); // washed off: nothing more to look at
+  });
+});
+
+describe('what the ground says under a wheel that has not moved (#2289)', () => {
+  it('is what it says each time it is asked, over the whole farm, and is worked out once for one stood still', () => {
+    const asked = { mudAt: heights.mudAt, bogAt: heights.bogAt, puddleAt: heights.puddleAt, tarmacAt: fields.tarmacAt, stubbleAt: fields.stubbleAt, stoneAt: fields.stoneAt };
+    for (const [name, at] of Object.entries(asked)) {
+      const work = vi.fn((x, z) => at(x, z));
+      const kept = remembered(work, 64); // so few that spots push each other out
+      for (let i = 0; i < 3000; i++) {
+        const x = ((i % 170) * 7.313) % 600 - 300;
+        const z = ((i % 170) * 11.77) % 700 - 200;
+        expect(kept(x, z), `${name} at ${x}, ${z}`).toBe(at(x, z));
+        expect(kept(x + 1e-9, z)).toBe(at(x + 1e-9, z)); // the least thing further on is another spot
+      }
+      work.mockClear();
+      for (let step = 0; step < 100; step++) for (let wheel = 0; wheel < 4; wheel++) kept(12.5 + wheel, -40.25);
+      expect(work.mock.calls.length, name).toBeLessThanOrEqual(4);
+    }
   });
 });
 
