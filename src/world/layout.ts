@@ -208,10 +208,11 @@ function turnRoundLayout() {
 
 /**
  * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the fingerpost's place names and miles, and the lane's southern
- * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road.
+ * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road; `national` stands
+ * the national limit disc across the A-road from it (not across from the village street, whose own boundary posts say it, #1530).
  */
 export const JUNCTIONS_PLAN = [
-  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'] },
+  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'], national: true },
   { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'] },
 ];
 
@@ -1711,6 +1712,18 @@ function hillLayout(P: typeof HILL_PLAN = HILL_PLAN) {
 }
 
 /**
+ * The signs where the lane comes into Nether Thornby (#1530), plan metres, for a driver heading `way` (1 south, -1 north): a pair of 30s at z `z`, one each side,
+ * then the village sign 4 m on, on their left and 2.2 m further out, so the near 30 doesn't stand in front of its name. All of it moves by `z`.
+ */
+function laneGate(z: number, way: 1 | -1): Array<{ kind: 'limit' | 'village'; at: Pt; yaw: number }> {
+  const yaw = way > 0 ? Math.PI : 0; // facing back up the lane at them
+  return [
+    { kind: 'limit', at: [LANE_PLAN.x + way * 4.2, z], yaw }, { kind: 'limit', at: [LANE_PLAN.x - way * 4.2, z], yaw },
+    { kind: 'village', at: [LANE_PLAN.x + way * 6.4, z + way * 4], yaw },
+  ];
+}
+
+/**
  * Nether Thornby (#688), plan metres: across the lane, its street leaving the lane's east edge at a junction (the brook passes under the lane's bridge 60 m
  * north of it) and running east, past the pub, the green, the shop and the cottages, to the stub of it at the A-road (`STREET_STUB_PLAN`). Every building
  * is centred on its footprint on the plan's map (docs/farm-plan.svg) at the size it was built at, and faces the street: yaw 0 on the north side (its front
@@ -1750,15 +1763,15 @@ export const VILLAGE_PLAN = {
   ],
   green: { at: [1022, 699], r: 9 }, // the plan's green is 12 m across the middle of it: its oak, a bench and the war memorial's place (#716) stand on it
   trees: [{ at: [1022, 697], scale: 0.8 }, { at: [1070, 697], scale: 0.5 }, { at: [1151, 697], scale: 0.5 }],
-  sign: [917, 714], // "Nether Thornby", at the junction on the street's north side
   phone: [1002, 725.6],
   busStop: [972, 725.6],
+  boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
   farBench: [1208, 713.4], // a bench at the street's far end, on the north verge, looking over the street (#543)
   /**
-   * The lane's approach (#819): the village builds up as you drive in. 30 mph discs and a village sign on the lane at z 486 (from the north) and z 800 (from the south) and on the street
-   * at x 1262 (from the A-road), each post's back the national limit for the traffic leaving; three houses facing the lane across their front gardens, and a small farm, a stone
+   * The lane's approach (#819): the village builds up as you drive in. a pair of 30 mph discs on the lane at z 481 (from the north) and z 805 (from the south), each post's
+   * back the national limit for the traffic leaving, with the village sign 4 m on (`laneGate`); three houses facing the lane across their front gardens, and a small farm, a stone
    * house and a barn round a walled yard with its gateway on a track from the lane. A sign's `yaw` is where its front looks (0 south, Math.PI north, Math.PI / 2 east). The
-   * lane's east verge is x 909.2 and its west x 900.8; the street's verges are 5.3 m either side of its middle. A house's `plot` is the stretch of the lane (plan z) its
+   * lane's middle is x 905 and its tarmac 2.6 m either side. A house's `plot` is the stretch of the lane (plan z) its
    * front garden's hedge keeps inside (#1084): l3's ends at the face of the neighbour's z 560 hedge.
    */
   approach: {
@@ -1776,9 +1789,7 @@ export const VILLAGE_PLAN = {
       barn: { id: 'fb', name: 'the barn', at: [957, 470.5], yaw: Math.PI, design: 'barn', halfX: 13, halfZ: 5, wallHeight: 4.4, ridge: 7.2, wall: 'stone', door: '#5a4a32' },
     },
     signs: [
-      { kind: 'limit', at: [909.2, 486], yaw: Math.PI }, { kind: 'limit', at: [900.8, 486], yaw: Math.PI }, { kind: 'village', at: [909.2, 481], yaw: Math.PI },
-      { kind: 'limit', at: [900.8, 800], yaw: 0 }, { kind: 'limit', at: [909.2, 800], yaw: 0 }, { kind: 'village', at: [900.8, 805], yaw: 0 },
-      { kind: 'limit', at: [1262, 711.7], yaw: Math.PI / 2 }, { kind: 'limit', at: [1262, 723.3], yaw: Math.PI / 2 }, { kind: 'village', at: [1267, 723.3], yaw: Math.PI / 2 },
+      ...laneGate(481, 1), ...laneGate(805, -1),
     ],
   },
   // Left clear (the church's plot, the hall and the playing field): plan rectangles [minX, minZ, maxX, maxZ].
@@ -1824,7 +1835,7 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
     },
     green: { ...pt(P.green.at), r: P.green.r },
     trees: P.trees.map(({ at: p, scale }) => ({ ...pt(p), scale })),
-    sign: pt(P.sign),
+    boundary: pt(P.boundary),
     phone: pt(P.phone),
     busStop: pt(P.busStop),
     clear: Object.fromEntries(Object.entries(P.clear).map(([k, r]) => [k, rect(r)])),

@@ -7,6 +7,7 @@ import { createBrook } from '../src/world/brook.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
+import { streetFurnitureThings } from '../src/world/villagePlaces.ts';
 
 // Nether Thornby on the new farm (#688): across the lane, its street east to the A-road, the garage on the lane, the brook under the lane's bridge.
 const two = LAYOUT;
@@ -152,8 +153,10 @@ describe('what stands along the street', () => {
     expect(S.v.trees.some((t) => Math.hypot(t.x - S.v.green.x, t.z - S.v.green.z) < 3)).toBe(true);
   });
 
-  it('puts the village sign at the junction', () => {
-    expect(Math.hypot(S.v.sign.x - S.road[0].x, S.v.sign.z - S.road[0].z)).toBeLessThan(20);
+  it('has no village sign at the junction, which is inside the village (#1530)', () => {
+    const names = streetFurnitureThings(S).filter((t) => t.name.startsWith("the village's sign"));
+    expect(names).toHaveLength(2);
+    for (const t of names) expect(Math.hypot(t.x - S.road[0].x, t.z - S.road[0].z)).toBeGreaterThan(70);
   });
 
   it('puts twelve houses along it, the north side from x 1052 to 1226 and the south from 1036 to 1171, each facing the street', () => {

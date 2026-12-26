@@ -93,10 +93,11 @@ describe('the junctions\' furniture', () => {
     for (const s of sites) expect(Math.min(...aRoad.samples.map((p) => dist(p, s.mouth)))).toBeLessThan(1);
   });
 
-  it('puts at each a give-way sign, a fingerpost, a grit bin or heap and the speed limit disc, off the tarmac and on the right sides', () => {
+  // #1530 took the disc from across the village street (Jamie: "There's a national speed limit sign on the other side of the A-road, for no reason"): the lane's stays.
+  it('puts at each a give-way sign, a fingerpost and a grit bin or heap, and at the lane the speed limit disc, off the tarmac and on the right sides', () => {
     for (const s of sites) {
       const mine = fittings.filter((f) => f.site === s.id);
-      expect(mine.map((f) => f.kind).sort()).toEqual([s.id === 'north' ? 'gritBin' : 'gritHeap', 'fingerpost', 'giveWay', 'nationalLimit'].sort());
+      expect(mine.map((f) => f.kind).sort()).toEqual([...(s.id === 'north' ? ['gritBin', 'nationalLimit'] : ['gritHeap']), 'fingerpost', 'giveWay'].sort());
       for (const f of mine) {
         expect(net.onCarriageway(f.x, f.z), `${s.id} ${f.kind}`).toBeNull();
         const toward = { x: Math.sin(f.yaw), z: Math.cos(f.yaw) };

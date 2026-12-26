@@ -10,10 +10,11 @@ import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as shared
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
-import { lampSpots, limitSignSpots, villageSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
+import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { lampPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
-import { roadClosedTexture, noticeTexture } from './villageTextures.ts';
+import { lampPost, limitPost, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
+import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
+import { skipDraws } from './propStreams.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
@@ -459,7 +460,7 @@ export function farVillage(S: VillageShape, heights: Pick<TerrainHeight, 'height
   return buildFarVersion(name, { buildings });
 }
 
-/** The approach's signs (the 30 posts and the village sign on the lane, #819) are with its houses within this of them; the street's other ends keep theirs. */
+/** The approach's signs (the 30 posts and the village sign on the lane, #819) are with its houses within this of them; the lane's southern ones are the street's. */
 export const APPROACH_SIGN_REACH = 15; // m
 
 export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'> & { laneTexture(): HTMLCanvasElement }): {
@@ -572,13 +573,12 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   phoneBox(ctx, S.v.phone);
   busShelter(ctx);
   green(ctx);
-  // The village sign at the junction, facing the traffic coming in from the lane, and one on the other side of the street too (#537).
-  const signYaw = S.eastward ? -Math.PI / 2 : Math.PI / 2;
-  for (const p of villageSignSpots(S)) villageSignAt(ctx, p.x, p.z, signYaw);
+  skipDraws(random, 4 * VILLAGE_SIGN_DRAWS); // what the two village signs at the junction drew before they went (#1530), so all after stands where it stood
   if (!S.closed) {
     streetBench(ctx, S.v.farBench, 0);
     const near = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
     approachSigns(ctx, (s) => !near(s));
+    skipDraws(random, 2 * VILLAGE_SIGN_DRAWS); // and the one at the A-road's end of the street
     approachSigns(actx, near);
   }
   const at = (i: number, side: number): { x: number, z: number } => {
@@ -594,7 +594,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
       limitPost(ctx, { x, z, yaw: side * (S.eastward ? -1 : 1) < 0 ? Math.PI / 2 : -Math.PI / 2, front: S.limit, repeater: i > 18 });
     }
   } else {
-    // The 20 mph limit (#537), at the street's two ends and halfway; the lane gets none (its 30s are `approachSigns`).
+    // The 20 mph limit (#537), a pair at each end of the street and one halfway; the lane's 30s are `approachSigns`.
     for (const p of limitSignSpots(S)) limitPost(ctx, p);
   }
   if (S.closed) {

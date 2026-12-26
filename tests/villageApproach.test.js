@@ -106,43 +106,49 @@ describe('the 30 mph signs and the village sign on the approach, and the 20 insi
   const limit = specs.filter((s) => !s.village);
   const names = specs.filter((s) => s.village);
 
-  it('stands a 30 on each side of the lane at z 486 and z 800 and of the street at x 1262, with a village sign by each pair', () => {
+  // #1530 stood the 30s before the village sign on each way in, took the ones at the street's A-road end out and paired the street's 20s, facing the traffic
+  // coming in: tests/villageSigns.test.js drives each way past them.
+  it('stands a 30 on each side of the lane at z 481 and z 805, with a village sign 4 m on from each pair', () => {
     expect(V.approach.limit).toBe(30);
-    expect(limit).toHaveLength(6);
-    expect(names).toHaveLength(3);
+    expect(limit).toHaveLength(4);
+    expect(names).toHaveLength(2);
     const at = (z) => specs.filter((s) => Math.abs(s.z - plan(0, z)[1]) < 6 && Math.abs(s.x - plan(905, 0)[0]) < 12);
-    expect(at(486)).toHaveLength(3);
-    expect(at(800)).toHaveLength(3);
-    const onStreet = specs.filter((s) => Math.abs(s.x - plan(1262, 0)[0]) < 6);
-    expect(onStreet).toHaveLength(3);
+    expect(at(481)).toHaveLength(3);
+    expect(at(805)).toHaveLength(3);
     for (const s of limit) {
       expect(s.front).toBe(30);
       expect(s.back).toBe('national'); // the traffic leaving the village is told the national limit, not 30 or 20
     }
   });
 
-  it('faces each sign at the traffic coming in: north on the north approach, south on the south, east along the street from the A-road', () => {
-    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 486)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(-1, 6);
-    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 800)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(1, 6);
-    for (const s of specs.filter((q) => Math.abs(q.x - plan(1262, 0)[0]) < 6)) expect(Math.sin(s.yaw)).toBeCloseTo(1, 6);
+  it('faces each sign at the traffic coming in: north on the north approach, south on the south', () => {
+    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 481)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(-1, 6);
+    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 805)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(1, 6);
   });
 
   it('keeps the lane\'s signs on its verges, clear of the tarmac, and the street\'s off the street\'s pavements', () => {
-    for (const s of specs.filter((q) => Math.abs(q.x - plan(905, 0)[0]) < 12)) expect(Math.abs(s.x - lane.x), `${s.x}`).toBeGreaterThan(lane.halfWidth + 0.5);
-    for (const s of specs.filter((q) => Math.abs(q.x - plan(1262, 0)[0]) < 6)) expect(S.roadAt(s.x, s.z).d).toBeGreaterThan(S.curb);
+    for (const s of specs) expect(Math.abs(s.x - lane.x), `${s.x}`).toBeGreaterThan(lane.halfWidth + 0.5);
+    for (const s of streetLimitSigns(S).filter((q) => !q.repeater)) expect(S.roadAt(s.x, s.z).d).toBeGreaterThan(S.curb);
   });
 
-  it('puts one 20 sign at each end of the street facing in, with the national limit on its back, and a repeater halfway with 20 both ways, and no others', () => {
+  it('puts a pair of 20 signs at each end of the street facing the traffic coming in, 30 on the lane end\'s backs and the national limit on the other\'s, and a repeater halfway with 20 both ways, and no others', () => {
     const posts = streetLimitSigns(S);
-    expect(posts).toHaveLength(3);
-    const [west, east, mid] = posts;
-    expect(west.front).toBe(20);
-    expect(west.back).toBe('national');
-    expect(west.x).toBeLessThan(mid.x);
-    expect(Math.sin(west.yaw)).toBeGreaterThan(0.99); // faces east, to the traffic coming in from the lane
-    expect(east.front).toBe(20);
-    expect(east.back).toBe('national');
-    expect(Math.sin(east.yaw)).toBeLessThan(-0.99); // faces west, to the traffic coming in from the A-road
+    expect(posts).toHaveLength(5);
+    const west = posts.slice(0, 2);
+    const east = posts.slice(2, 4);
+    const mid = posts[4];
+    for (const p of west) {
+      expect(p.front).toBe(20);
+      expect(p.back).toBe(30); // onto the lane, which is 30 there
+      expect(p.x).toBeLessThan(mid.x);
+      expect(Math.sin(p.yaw)).toBeLessThan(-0.99); // its front looks west, at the traffic coming in from the lane
+    }
+    for (const p of east) {
+      expect(p.front).toBe(20);
+      expect(p.back).toBe('national');
+      expect(p.x).toBeGreaterThan(mid.x);
+      expect(Math.sin(p.yaw)).toBeGreaterThan(0.99); // its front looks east, at the traffic coming in from the A-road
+    }
     expect(mid.front).toBe(20);
     expect(mid.back).toBe(20);
     for (const p of posts) expect(p.front === 'national', 'nothing facing in shows the national limit').toBe(false);

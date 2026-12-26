@@ -176,7 +176,7 @@ describe('the repeaters', () => {
       expect(Math.min(...far)).toBeLessThan(10);
       expect(Math.hypot(s.lamp.x - s.x, s.lamp.z - s.z)).toBe(Math.min(...far));
     }
-    expect(streetFurnitureThings(S).filter((t) => t.name === "the village's 20 sign")).toHaveLength(2);
+    expect(streetFurnitureThings(S).filter((t) => t.name === "the village's 20 sign")).toHaveLength(4); // a pair at each end (#1530)
   });
 
   it('stand on a post of their own where no lamp post is near', () => {

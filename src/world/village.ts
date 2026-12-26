@@ -126,10 +126,14 @@ export { smoothRoad };
 /** One of the street's limit signs: where it stands, where its front looks, what each face shows and whether it is a repeater. */
 export interface StreetLimitSign { x: number; z: number; yaw: number; front: number; back: LimitFace; repeater?: boolean }
 
+/** The sample of the street its 20s stand by at the lane's end: past the bellmouth, and short enough of the first lamp post that it hides neither back. */
+const LANE_END = 15;
+
 /**
- * The speed limit signs at the street's two ends and halfway (#537), on the new farm's street: each { x, z, yaw, front, back }, `yaw` where its front looks (0 south, +z) and
- * `front`, `back` the mph on each face or 'national' (the national speed limit disc, for the traffic leaving). One post at each end on the left of the way in, 20 to those coming
- * in and the national limit to those leaving, and a `repeater` on the left halfway along showing 20 both ways (`limitSignSpots`, villagePlaces.ts, hangs it on a lamp post). The lane gets none (its 30s are `approachSignSpecs`). `S` is the shape.
+ * The speed limit signs at the street's two ends and halfway (#537, #1530), on the new farm's street: each { x, z, yaw, front, back }, `yaw` where its front looks (0 south, +z) and
+ * `front`, `back` the mph on each face or 'national' (the national speed limit disc). A pair at each end, one each side, 20 to those coming in: just inside the lane's end, their
+ * backs the lane's 30, and at the village's `boundary` by the A-road, their backs the national limit. Then a `repeater` on the left halfway along showing 20 both ways
+ * (`limitSignSpots`, villagePlaces.ts, hangs it on a lamp post). The lane's own 30s are `approachSignSpecs`. `S` is the shape.
  */
 export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
   const at = (i: number, side: number): { x: number, z: number } => {
@@ -139,9 +143,10 @@ export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
   };
   const east = S.eastward ? Math.PI / 2 : -Math.PI / 2;
   const left = S.eastward ? -1 : 1; // the side of the street on the left of the way in from the lane
+  const end = S.v.boundary;
   const signs: StreetLimitSign[] = [
-    { ...at(18, left), yaw: east, front: S.limit, back: 'national' },
-    { ...at(S.road.length - 12, -left), yaw: east + Math.PI, front: S.limit, back: 'national' },
+    ...[left, -left].map((side) => ({ ...at(LANE_END, side), yaw: east + Math.PI, front: S.limit, back: S.v.approach.limit })),
+    ...[-left, left].map((side): StreetLimitSign => ({ x: end.x, z: end.z + side * (S.curb + 0.1), yaw: east, front: S.limit, back: 'national' })),
     { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit, repeater: true },
   ];
   return signs.filter((p) => !S.builtAt(p.x, p.z, 0.6));
