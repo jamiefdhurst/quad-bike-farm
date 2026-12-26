@@ -174,6 +174,7 @@ export const LANE_PLAN = {
  */
 export const A_ROAD_PLAN = {
   points: [[1330, -215], [1314, -140], [1300, -70], [1291, -30], [1290, 60], [1292, 150], [1294, 250], [1298, 400], [1296, 560], [1292, 718], [1300, 800], [1305, 880], [1296, 970], [1289, 1045], [1281, 1120]],
+  number: 'A6847', // what its signs, the map and the docs call it (#1532): in the Dales' zone, and no real road's
   halfWidth: 3.65, verge: 2.4, camber: 0.05, dash: [4, 8], eyes: 18,
   layBy: { z: 640, length: 30, width: 3.2, side: 1 }, // on the east side (side 1 reads east on a road that runs south), with the bus stop flag at its south end
 };
@@ -215,13 +216,14 @@ function turnRoundLayout() {
 }
 
 /**
- * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the fingerpost's place names and miles, and the lane's southern
+ * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the place along it and the miles its signs give (north from the first, south from the
+ * others), the `place` a direction sign on the A-road names for it and how far before the turning that stands (`advance` m, #1532), and the lane's southern
  * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road; `national` stands
  * the national limit disc across the A-road from it (not across from the village street, whose own boundary posts say it, #1530).
  */
 export const JUNCTIONS_PLAN = [
   { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'], national: true },
-  { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'] },
+  { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'], place: 'Nether Thornby', advance: 61 },
 ];
 
 /** The fingerpost at Back Lane's south junction, pointing on down the lane (#687). */
@@ -1015,7 +1017,7 @@ function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
 /** The A-road as a road of the network, in game metres (#687): two lanes, a dashed white centre line, white edge lines, a crown and cat's eyes. */
 function aRoadLayout(A = A_ROAD_PLAN) {
   return {
-    id: 'aRoad', name: 'the A-road', surface: 'tarmac', halfWidth: A.halfWidth, points: A.points.map(fromPlan), markings: { centre: 'dashed', edge: true },
+    id: 'aRoad', name: `the ${A.number}`, number: A.number, surface: 'tarmac', halfWidth: A.halfWidth, points: A.points.map(fromPlan), markings: { centre: 'dashed', edge: true },
     dash: A.dash, lineWidth: 0.12, verge: A.verge, hedged: false, draw: 'mesh', lift: 0.07, camber: A.camber, eyes: A.eyes, texture: { patches: 3, bands: 5, crumble: 0.02 },
   };
 }

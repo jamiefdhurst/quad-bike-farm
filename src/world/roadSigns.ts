@@ -202,7 +202,7 @@ export function fingerpostTexture(lines: readonly string[]): THREE.CanvasTexture
 const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f92, roughness: 0.55, metalness: 0.5 });
 const back = new THREE.MeshStandardMaterial({ color: 0x8e9396, roughness: 0.6, metalness: 0.3 });
 /** A sign's printed face: its texture on a lightly sheened plate, every sign's the same. */
-const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
+export const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial =>
   new THREE.MeshStandardMaterial({ map, roughness: 0.45, metalness: 0.1, ...extra });
 
 /**
@@ -507,7 +507,7 @@ function warningTriangleBoard(map: THREE.Texture, side: number, round = 0.02, de
 }
 
 /** A galvanised channel across a sign's back, `long` m, open to the post: the C its clips hook into. Built along x, its closed side at z = 0. */
-function signChannel(long: number, tall = 0.035, deep = 0.02, thick = 0.004): THREE.Mesh {
+export function signChannel(long: number, tall = 0.035, deep = 0.02, thick = 0.004): THREE.Mesh {
   const c = new THREE.Shape();
   const pts: Array<[number, number]> = [[0, -tall / 2], [deep, -tall / 2], [deep, tall / 2], [0, tall / 2], [0, tall / 2 - thick], [deep - thick, tall / 2 - thick],
     [deep - thick, -tall / 2 + thick], [0, -tall / 2 + thick]];

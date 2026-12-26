@@ -15,7 +15,7 @@ import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
 import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
-import { aRoadGaps, junctionSites, junctionFittings, bendBins, layByOf } from './aRoadFittings.ts';
+import { aRoadGaps, junctionSites, junctionFittings, directionSignsOf, bendBins, layByOf } from './aRoadFittings.ts';
 import { neighbourLandShape, landThings, type NeighbourLand } from './neighbourLand.ts';
 import { neighbourFarmShape } from './neighbourFarm.ts';
 import { yardFootprints } from './neighbourYard.ts';
@@ -372,6 +372,7 @@ export function farmPlacements(
     const name = `the ${f.site} junction's ${f.kind}`;
     add(f.kind === 'gritBin' ? box('prop', name, f.x, f.z, 0.5, 0.32, f.yaw, true) : disc('prop', name, f.x, f.z, f.kind === 'gritHeap' ? 0.55 : 0.1, f.kind !== 'gritHeap')); // a bin by its turned collider (#1228)
   }
+  for (const d of directionSignsOf(roads, layout)) for (const p of d.posts) add(disc('prop', `the ${d.site} junction's ${d.kind} sign's post`, p.x, p.z, 0.1, true)); // (#1532)
 
   // Buildings (`buildingThings`: the barn's walls, the Dutch barn, the field shed, the shepherd's hut, the neighbour's and the village's), then the muck
   // heap, the neighbour's yard walls and furniture, and the village's walls and garden hedges.
