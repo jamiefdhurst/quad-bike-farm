@@ -303,7 +303,7 @@ The 189 issues moved from the old TODO list predate Looks like lists, the perfor
 ## Commands from an out-of-date checkout (#721)
 
 - Slash commands are read from the main checkout, which only Jamie pulls. After #660 and #719 merged, a `/todo` in a checkout 20 commits behind ran the old rules and took #117 by number instead of #126 by milestone. Nothing showed it was out of date.
-- `tools/upToDate.sh` fetches and compares the main checkout's `HEAD` with `origin/main`; `/todo`, `/tidy` and `/perf` run it first and stop with its message (how far behind, and the pull line for Jamie) if it isn't `ok`. It never pulls itself: other sessions work in that checkout, and a pull under them could change files mid-item.
+- `tools/upToDate.sh` fetches and compares the main checkout's `HEAD` with `origin/main`; `/todo`, `/tidy` and `/perf` run it first and stop with its message (how far behind, and the pull line for Jamie) if it isn't `ok`. It never pulled itself, as other sessions work in that checkout, until 26 December 2026 ("Commands that bring their own checkout up to date", #2313).
 
 ## Splitting up game.js, first pieces (#126, was TODO 235)
 
@@ -1510,3 +1510,9 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **Why.** The queue looked in on its subagent every 45 minutes and had a step budget but no clock. On 25 December 2026 four issues took 32, 65, 80 and 140 minutes, most of the extra on look rounds and on what the critic added, and Jamie asked twice why it was taking so long: "It can't take this long. You need timeouts".
 - **The limit.** An item has 60 minutes from launch to merge. Polishing stops at 40, and at 60 it reports what is left. Every test and check still runs; what is cut is rounds, nits and additions the issue doesn't ask for.
 - **The watch.** `tools/queueWatch.mjs` looks every minute (Chrome's crash reporters left out, as they never end) and wakes the queue for a landing, a process 20 minutes old, 10 quiet minutes with nothing running, or the time used up. It stops nothing itself: a quiet subagent may be waiting on a judge, and the queue looks before it acts.
+
+## Commands that bring their own checkout up to date (#2313)
+
+- `tools/upToDate.sh` now pulls the main checkout itself. Two sessions had stopped on it with nothing for Jamie to decide, and he said: "You pull it then", then "Don't ask me from now on, just do it".
+- It only fast-forwards, and only when that checkout is on `main`. A file changed there that the pull would overwrite, a commit of its own or another branch makes it stop and say which, with nothing touched. All three were tried on a scratch repository.
+- When it pulls, it says so, and the session reads the command's file again, as what it was started with may be old.

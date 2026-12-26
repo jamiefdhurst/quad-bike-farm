@@ -10,14 +10,15 @@ import { type Kit } from '../../world/kits/catalogue.ts';
 
 /**
  * Each style: `spokes` (2, 3 or 4), `rim` the rim's thickness, `boss` ('cap' round with a horn push, 'pad' a padded oblong, 'small'
- * a sport wheel's), `wire` sprung wire spokes (three wires to each), `fingers` finger grips under the rim, `mark` a stripe at twelve.
+ * a sport wheel's, 'disc' a round one let in to the spokes), `broad` one moulding across for the two spokes, `wire` sprung wire spokes (three wires to each), `fingers` finger grips under the rim, `mark` a stripe at twelve.
  */
-export interface WheelStyle { spokes: number; rim: number; boss: string; fingers?: number; wire?: boolean; mark?: boolean }
+export interface WheelStyle { spokes: number; rim: number; boss: string; broad?: boolean; fingers?: number; wire?: boolean; mark?: boolean }
 
 export const WHEEL_STYLES: Record<string, WheelStyle | undefined> = {
   bakelite: { spokes: 3, rim: 0.015, boss: 'cap', fingers: 16 }, // an old tractor's or Tor's: a thin hard rim with grips for the fingers
   banjo: { spokes: 4, rim: 0.012, boss: 'cap', wire: true }, // sprung wire spokes, as on old cars and some tractors
   flat: { spokes: 2, rim: 0.016, boss: 'pad' }, // a late-'70s car's: two spokes across and a padded centre
+  broad: { spokes: 2, rim: 0.0145, boss: 'disc', broad: true }, // a late-'70s small car's: one broad moulding across, drooping to each side of a round middle
   utility: { spokes: 3, rim: 0.02, boss: 'pad' }, // a Crag's or a UTV's: thick rim, a big pad
   sport: { spokes: 3, rim: 0.022, boss: 'small', mark: true }, // a small leather sports wheel with a mark at the top
 };
@@ -50,6 +51,21 @@ export function rimArcs(worn: boolean): { from: number; to: number; worn: boolea
   ];
 }
 
+/** The broad moulding across a wheel of radius `r`, [across, up] points, the right-hand half from the top of the middle round to its foot: it droops to the rim and flares into it. */
+export function broadSpoke(r: number): [number, number][] {
+  let line: [number, number][] = ([
+    [0, 0.19], [0.22, 0.18], [0.32, 0.145], [0.72, -0.12], [0.8, -0.15], [0.86, -0.135], [0.905, -0.075], [0.93, 0.01], [0.985, 0.01], [0.992, -0.12], [0.975, -0.22], [0.93, -0.36], [0.86, -0.51], [0.81, -0.585],
+    [0.765, -0.56], [0.735, -0.5], [0.69, -0.45], [0.62, -0.41], [0.31, -0.255], [0.22, -0.23], [0, -0.225],
+  ] as const).map(([x, y]) => [x * r, y * r]);
+  for (let pass = 0; pass < 2; pass++) { // its corners cut twice over, so what was drawn in straight lines runs in curves
+    line = [line[0], ...line.slice(1).flatMap(([x, y], i): [number, number][] => {
+      const [px, py] = line[i];
+      return [[px * 0.75 + x * 0.25, py * 0.75 + y * 0.25], [px * 0.25 + x * 0.75, py * 0.25 + y * 0.75]];
+    }), line[line.length - 1]];
+  }
+  return line;
+}
+
 const onRim = (a: number, r: number, y = 0) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
 
 /**
@@ -73,6 +89,10 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
   const plain: THREE.BufferGeometry[] = [];
   const rubbed: THREE.BufferGeometry[] = [];
   for (const arc of rimArcs(worn)) {
+    if (!arc.worn && arc.to - arc.from > 6) { // all the way round: one ring, with no join in it
+      plain.push(new THREE.TorusGeometry(r, s.rim, 8, s.broad ? 60 : 40).rotateX(Math.PI / 2));
+      continue;
+    }
     const n = Math.max(6, Math.round(((arc.to - arc.from) / (Math.PI * 2)) * 40));
     const pts = Array.from({ length: n + 1 }, (_, i) => onRim(arc.from + ((arc.to - arc.from) * i) / n, r));
     const g = sweepGeometry(pts, s.rim, { radial: 8, caps: false });
@@ -94,7 +114,12 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
   // Spokes, from the boss out to the rim; wire spokes are three thin wires fanned to each.
   const spokeMat = s.wire ? m.chrome : mats.spoke ?? rimMat;
   const spokes: THREE.BufferGeometry[] = [];
-  for (const a of spokeAngles(s.spokes)) {
+  if (s.broad) {
+    const half = broadSpoke(r);
+    const shape = new THREE.Shape([...half, ...half.slice(1, -1).reverse().map(([x, y]): [number, number] => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y)));
+    spokes.push(new THREE.ExtrudeGeometry(shape, { depth: 0.01, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.005, bevelSegments: 2 }).rotateX(Math.PI / 2).translate(0, 0.006, 0));
+  }
+  for (const a of s.broad ? [] : spokeAngles(s.spokes)) {
     if (s.wire) {
       for (const k of [-1, 0, 1]) spokes.push(sweepGeometry([onRim(a, r * 0.18, 0.025), onRim(a + k * 0.09, r - s.rim * 0.6)], 0.0022, { radial: 4 }));
     } else {
@@ -110,7 +135,12 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
   mesh(merge(spokes), spokeMat, group, 'wheelSpokes');
   // The boss (raised towards the driver, +Y) and its horn push.
   const bossMat = mats.boss ?? m.plastic;
-  if (s.boss === 'pad') {
+  if (s.boss === 'disc') {
+    const br = r * 0.165;
+    const pts = [[0, 0.0145], [br * 0.8, 0.014], [br * 0.95, 0.012], [br, 0.009]].map(([a, b]) => new THREE.Vector2(a, b)).reverse();
+    mesh(merge([new THREE.LatheGeometry(pts, 28), new THREE.CylinderGeometry(r * 0.2, r * 0.23, 0.035, 20).translate(0, -0.024, 0)]), bossMat, group, 'wheelBoss');
+    mesh(new THREE.RingGeometry(br * 0.985, br * 1.04, 28).rotateX(-Math.PI / 2).translate(0, 0.0114, 0), m.dark, group, 'bossGap');
+  } else if (s.boss === 'pad') {
     mesh(rounded(r * 0.62, 0.05, r * 0.42, 0.018).translate(0, 0.03, -r * 0.05), bossMat, group, 'wheelBoss');
   } else {
     const br = s.boss === 'small' ? r * 0.26 : r * 0.2;
@@ -128,6 +158,7 @@ export const KIT: Kit = {
   helpers: {
     spokeAngles: 'the spokes\' angles, as numbers',
     wheelGrips: 'where the hands grip, as positions',
+    broadSpoke: 'the outline of the broad moulding across, as points',
     rimArcs: 'the rim\'s arcs, as numbers',
   },
   pieces: [

@@ -66,6 +66,11 @@ export function buildHandbrake(kind = 'centre', { mats = {} }: { mats?: KitMats 
   if (kind === 'centre') {
     mesh(rounded(0.034, 0.03, 0.26, 0.012).translate(0, 0, 0.13), mats.lever ?? m.plastic, group, 'handbrakeLever');
     mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.016, 10).rotateX(Math.PI / 2).translate(0, 0.004, 0.265), m.greyPlastic, group, 'handbrakeButton');
+  } else if (kind === 'slim') { // a thin steel lever in a shaped grip with a round button in its end (a '70s car's)
+    mesh(rounded(0.011, 0.022, 0.15, 0.004).translate(0, 0, 0.07), mats.lever ?? m.plastic, group, 'handbrakeLever');
+    const grip = [[0.006, 0.1], [0.0125, 0.102], [0.0145, 0.112], [0.0135, 0.14], [0.0145, 0.175], [0.0155, 0.215], [0.0145, 0.244], [0.0115, 0.254], [0.006, 0.256]].map(([r, z]) => new THREE.Vector2(r, z));
+    mesh(new THREE.LatheGeometry(grip, 14).rotateX(Math.PI / 2).scale(0.95, 1.12, 1), mats.lever ?? m.plastic, group, 'handbrakeGrip');
+    mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.016, 12).rotateX(Math.PI / 2).translate(0, 0, 0.26), m.greyPlastic, group, 'handbrakeButton');
   } else if (kind === 'pistol') {
     mesh(sweepGeometry([[0, 0, 0], [0, 0, 0.22]], 0.007, { radial: 6 }), m.steel, group, 'handbrakeRod');
     mesh(merge([rounded(0.035, 0.09, 0.03, 0.012).translate(0, -0.03, 0.235), rounded(0.03, 0.02, 0.05, 0.008).translate(0, 0.012, 0.23)]), mats.lever ?? m.bakelite, group, 'handbrakeGrip');

@@ -63,6 +63,8 @@ export interface CarBody {
   columnY: number;
   rim?: number;
   boss?: number;
+  /** How big its dials are, against the size they are drawn for. */
+  dials?: number;
   seats: { driver: Seat; left: Seat };
   rear: Record<string, Seat & { door: string }>;
 }
@@ -132,10 +134,9 @@ export function carEyeToGlass(kind: string): { glass: number; mirror: number; mi
  */
 export function carDashThroughWheel(kind: string): { low: number; high: number; boss: number; rimInner: number } {
   const c = CARS[kind];
-  const finch = kind === 'finch';
   const th = -1.12; // the column's rake, as buildCarModel sets it
   const face = c.screenBase[0] - 0.32;
-  const rimR = c.rim ?? (finch ? 0.19 : 0.17);
+  const rimR = c.rim ?? 0.17;
   const wy = c.columnY + c.wheelOut * Math.cos(th);
   const wz = face + c.wheelOut * Math.sin(th);
   const ey = c.seats.driver.y + EYE_UP;
@@ -147,7 +148,8 @@ export function carDashThroughWheel(kind: string): { low: number; high: number; 
     const t = ((wy - ey) * Math.cos(th) + (wz - ez) * Math.sin(th)) / (dY * Math.cos(th) + dZ * Math.sin(th));
     return (ey + t * dY - wy) * -Math.sin(th) + (ez + t * dZ - wz) * Math.cos(th);
   };
-  return { low: at(-0.05), high: at(0.06), boss: c.boss ?? (finch ? 0.03 : 0.035), rimInner: rimR - (finch || c.rim ? 0.014 : 0.02) };
+  const k = c.dials ?? 1;
+  return { low: at(-0.05 * k), high: at(0.06 * k), boss: c.boss ?? 0.035, rimInner: rimR - (c.rim ? 0.0145 : 0.02) };
 }
 
 /** The backrests that tip forward to let someone into the back. */

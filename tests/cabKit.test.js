@@ -120,7 +120,7 @@ describe('levers and pedals', () => {
   });
 
   it('builds each handbrake, the ratchet with its quadrant to place', () => {
-    for (const k of ['centre', 'pistol', 'ratchet']) expect(box(buildHandbrake(k)).isEmpty(), k).toBe(false);
+    for (const k of ['centre', 'slim', 'pistol', 'ratchet']) expect(box(buildHandbrake(k)).isEmpty(), k).toBe(false);
     expect(buildHandbrake('ratchet').userData.quadrant.name).toBe('handbrakeQuadrant');
     expect(() => buildHandbrake('rope')).toThrow();
   });

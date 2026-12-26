@@ -37,6 +37,9 @@ import { KIT as beltsDetail } from '../vehicle/detail/belts.ts';
 import { KIT as brakesDetail } from '../vehicle/detail/brakes.ts';
 import { KIT as budgetsDetail } from '../vehicle/detail/budgets.ts';
 import { KIT as cabControlsDetail } from '../vehicle/detail/cabControls.ts';
+import { KIT as carSeatsDetail } from '../vehicle/detail/carSeats.ts';
+import { KIT as doorCardsDetail } from '../vehicle/detail/doorCards.ts';
+import { KIT as mouldedDetail } from '../vehicle/detail/moulded.ts';
 import { KIT as cableTiesDetail } from '../vehicle/detail/cableTies.ts';
 import { KIT as cables } from '../world/kits/cables.ts';
 import { KIT as chainDriveDetail } from '../vehicle/detail/chainDrive.ts';
@@ -106,6 +109,9 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/brakes.ts', kit: brakesDetail },
   { file: 'src/vehicle/detail/budgets.ts', kit: budgetsDetail },
   { file: 'src/vehicle/detail/cabControls.ts', kit: cabControlsDetail },
+  { file: 'src/vehicle/detail/carSeats.ts', kit: carSeatsDetail },
+  { file: 'src/vehicle/detail/doorCards.ts', kit: doorCardsDetail },
+  { file: 'src/vehicle/detail/moulded.ts', kit: mouldedDetail },
   { file: 'src/vehicle/detail/cableTies.ts', kit: cableTiesDetail },
   { file: 'src/vehicle/detail/chainDrive.ts', kit: chainDriveDetail },
   { file: 'src/vehicle/detail/decals.ts', kit: decalsDetail },

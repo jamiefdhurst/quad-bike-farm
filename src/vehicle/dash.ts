@@ -1338,11 +1338,22 @@ function buildFinch(): Dash {
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
     const g = ctx.createLinearGradient(P.x, P.y, P.x + P.w, P.y + P.h); // the brushed silver
-    g.addColorStop(0, '#c7c8c4');
-    g.addColorStop(0.5, '#b3b4b0');
-    g.addColorStop(1, '#bfc0bc');
-    ctx.fillStyle = g;
+    g.addColorStop(0, '#b4b1a6');
+    g.addColorStop(0.5, '#a4a197');
+    g.addColorStop(1, '#aeaba0');
+    ctx.fillStyle = '#131211'; // black behind its corners, which are well rounded, and drawn in a little towards the top
     ctx.fillRect(P.x, P.y, P.w, P.h);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(P.x + 9, P.y + P.h);
+    ctx.quadraticCurveTo(P.x, P.y + P.h, P.x + 0.5, P.y + P.h - 9);
+    ctx.lineTo(P.x + 4, P.y + 11);
+    ctx.quadraticCurveTo(P.x + 5, P.y, P.x + 16, P.y);
+    ctx.lineTo(P.x + P.w - 16, P.y);
+    ctx.quadraticCurveTo(P.x + P.w - 5, P.y, P.x + P.w - 4, P.y + 11);
+    ctx.lineTo(P.x + P.w - 0.5, P.y + P.h - 9);
+    ctx.quadraticCurveTo(P.x + P.w, P.y + P.h, P.x + P.w - 9, P.y + P.h);
+    ctx.fill();
     // The speedometer: 0 to 100 mph round 270 degrees, white on black with an inner ring of km/h and the odometer under the boss.
     dial(ctx, speedo);
     ticks(ctx, speedo.cx, speedo.cy, speedo.r - 4, speedo.r - 1.5, 225, -45, 50, FIG, 0.4);

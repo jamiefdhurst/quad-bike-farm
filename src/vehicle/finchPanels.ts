@@ -167,7 +167,7 @@ function cut(): FinchPanels {
     { line: screenTop, gap }, { line: seam(last(screenTop), gutter[0]), gap }, { line: gutter, gap }, { line: seam(last(gutter), last(hatchTop)), gap }, { line: back(hatchTop), gap: gap || SHUT },
   ]);
   const roof = cutPanel(skin, overRoof(0), { facing: [0, 1, 0], step: 0.19, rows: [0.014, 0.034, 0.06, 0.095] });
-  const lining = cutPanel(skin, overRoof(0.03), { facing: [0, 1, 0], step: 0.2, depth: -0.03, lip: 0, turn: 1 });
+  const lining = cutPanel(skin, overRoof(0.022), { facing: [0, 1, 0], step: 0.2, depth: -0.03, lip: 0, turn: 1 });
   const ventLine = above(Array.from({ length: 9 }, (_, i): [number, number] => [0.01 + i * 0.055, FINCH_VENT_Z]));
   const scuttle = cutPanel(skin, both([
     { line: back(bonnetRear), gap: SHUT }, { line: wingTop, gap: SHUT }, { line: seam(last(wingTop), screenFoot[0]) }, { line: screenFoot },

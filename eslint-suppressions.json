@@ -533,7 +533,7 @@
   },
   "src/vehicle/finchModel.ts": {
     "farm/material-from-kit": {
-      "count": 23
+      "count": 15
     }
   },
   "src/vehicle/griffinModel.ts": {
@@ -1499,11 +1499,6 @@
     }
   },
   "tests/fieldWorkHost.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/finchModel.test.js": {
     "no-unused-vars": {
       "count": 1
     }

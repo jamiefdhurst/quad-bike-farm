@@ -8,11 +8,12 @@ import { materialBall, texturePanel, type Kit } from '../../world/kits/catalogue
 // every bracket.
 
 /** A trim's tile: its size in pixels, how often it repeats, and what is drawn on it. */
-export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number }
+export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number; check?: number }
 
 export const TRIM_KINDS: Record<string, TrimKind> = {
   vinyl: { size: 128, repeat: 4, grain: 0.08, bump: 0.002 }, // seat and door vinyl: a fine pebbled grain
   cloth: { size: 128, repeat: 6, weave: 4, stripe: 0, bump: 0.0015 }, // seat cloth: a woven check
+  houndstooth: { size: 128, repeat: 1, check: 4, grain: 0.05, bump: 0.001 }, // a '70s car's seat: a two-tone broken check, stitched down in pleats
   stripeCloth: { size: 128, repeat: 3, weave: 4, stripe: 6, bump: 0.0015 }, // an '80s or '90s seat insert: woven with pinstripes
   carpet: { size: 128, repeat: 8, grain: 0.22, bump: 0.003 },
   rubberMat: { size: 128, repeat: 3, ribs: 10, bump: 0.004 }, // a floor mat: raised ribs
@@ -43,6 +44,16 @@ function knitAt(x: number, y: number, w: number): number {
     leg = Math.max(leg, 1 - d * d);
   }
   return 0.3 + 0.66 * Math.max(0, leg) * (0.5 + 0.5 * Math.sin(Math.PI * t) ** 0.5);
+}
+
+/**
+ * A houndstooth's lightness at pixel (x, y), for checks `w` pixels wide: four dark threads then four light, both ways, woven over two and under two,
+ * which is what gives each check its points. A line of stitching runs down it every second check.
+ */
+export function checkAt(x: number, y: number, w: number): number {
+  const [i, j] = [Math.floor((x / w) * 8), Math.floor((y / w) * 8)];
+  const dark = (i + j) % 4 < 2 ? i % 8 < 4 : j % 8 < 4;
+  return (dark ? 0.13 : 0.92) * (x % (w * 2) < 2 ? 0.45 : 1);
 }
 
 /**
@@ -109,6 +120,7 @@ export function trimPattern(kind: string): Uint8Array {
         const dy = (y % cell) - cell / 2;
         if (dx * dx + dy * dy < 2.2) v -= 0.35;
       }
+      if (k.check) v = checkAt(x, y, n / k.check);
       if (k.stitches) v = knitAt(x, y, n / k.stitches);
       if (folds) v += folds[y * n + x];
       if (k.grain) v += (rand() - 0.5) * k.grain * 2;
@@ -141,9 +153,20 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(k.repeat, k.repeat);
-  if (k.stitches || k.creases) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
+  if (k.stitches || k.creases || k.check) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
   textures.set(kind, tex);
   return tex;
+}
+
+/** How many metres one of a trim's tiles covers, on a car's seats and panels. */
+const TILE_M: Record<string, number> = { houndstooth: 0.064, cloth: 0.045, vinyl: 0.11, plastic: 0.07, carpet: 0.12 };
+
+/** Turns a geometry's UVs from metres into a trim's own repeats, so the pattern is one size on whatever it covers. */
+export function trimScale(g: THREE.BufferGeometry, kind: string): THREE.BufferGeometry {
+  const by = 1 / ((TILE_M[kind] ?? 0.1) * TRIM_KINDS[kind].repeat);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * by, uv.getY(i) * by);
+  return g;
 }
 
 /**
@@ -162,6 +185,8 @@ export const KIT: Kit = {
   about: 'Interior trim drawn in code: vinyl, cloth, carpet, rubber mats, headlining and door cards',
   helpers: {
     trimPattern: 'a trim\'s grey levels, as numbers',
+    checkAt: 'a houndstooth\'s lightness at a point, as a number',
+    trimScale: 'scales the UVs of a geometry handed in',
   },
   pieces: [
     {

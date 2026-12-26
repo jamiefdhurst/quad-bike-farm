@@ -101,7 +101,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['Wait for the GLOW lamp before cranking.', 'Every gear has synchromesh: no crunching.', 'The belt lamp flashes and it bongs until you do your belt up.', 'Listen for the turbo whistling as it pulls, and chattering when you lift off.'],
   },
   finch: {
-    blurb: "Amy's car, the Thorne Finch: a late-70s hatchback in 70s brown with a brown vinyl and check cloth inside, a 1.1 with a choke and four gears, clean, careful and on L plates. Its doors swing open and its hatch lifts on T. It lives on the tarmac by the Dutch barn.",
+    blurb: "Amy's car, the Thorne Finch: a late-70s hatchback in 70s brown with tan houndstooth seats inside, a 1.1 with a choke and four gears, clean, careful and on L plates. Its doors swing open and its hatch lifts on T. It lives on the tarmac by the Dutch barn.",
     tips: ['A cold start wants the choke (Q).', 'T lifts the hatch.', 'Front-wheel drive on road tyres: stay on the road and the yard if it is wet.', 'Take it without Amy and she will not be pleased.'],
   },
   griffin: {
