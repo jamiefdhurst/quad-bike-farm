@@ -803,7 +803,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       at += long * Math.sin(turn);
     }
   }
-  for (let i = 0; i < 235; i++) {
+  for (let i = 0; i < 215; i++) {
     const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
