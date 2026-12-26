@@ -44,7 +44,7 @@ const SECTIONS = [
   { z: 0.625, wide: [[0.304, 0.694], [0.651, 0.764]], top: null },
   { z: 0.26, wide: [[0.65, 0.77]], top: 1.278 },
   { z: -0.122, wide: [[0.652, 0.768]], top: null },
-  { z: -0.53, wide: [[0.652, 0.767], [1.301, 0.535]], top: null },
+  { z: -0.53, wide: [[0.652, 0.767], [0.886, 0.68], [1.301, 0.535]], top: null },
   { z: -0.822, wide: [[0.652, 0.767]], top: null },
   { z: -1.125, wide: [[0.652, 0.763]], top: null },
   { z: -1.418, wide: [[0.648, 0.74]], top: null },
@@ -76,8 +76,8 @@ describe('a car\'s skin', () => {
 });
 
 describe('the Finch\'s skin against the real car', () => {
-  it.each(Object.entries(MEASURED))('passes within 2.3 cm of %s', (_, p) => {
-    expect(Math.abs(FINCH_SURFACE.f(...p))).toBeLessThan(0.023);
+  it.each(Object.entries(MEASURED))('passes within 2 cm of %s', (_, p) => {
+    expect(Math.abs(FINCH_SURFACE.f(...p))).toBeLessThan(0.02);
   });
 
   it('is as wide as it was measured at ten sections along it, to 2 cm', () => {
