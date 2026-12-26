@@ -717,7 +717,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     const column = wheel.parent;
     if (column && !passing) {
       const lights = new THREE.Group();
-      lights.position.set(0, c.wheelOut - 0.075, 0.016);
+      lights.position.set(0, c.wheelOut - 0.088, 0.016); // far enough down the column for the wipers' to pass over it as it is turned up
       lights.rotation.y = 0.15;
       tube([0, 0, 0], [-0.13, 0, 0], 0.0062, INNER, lights, 8);
       add(paddedSlab(0.056, 0.027, 0.012, 0.018).rotateX(Math.PI / 2), INNER, lights).position.set(-0.15, 0, 0);
