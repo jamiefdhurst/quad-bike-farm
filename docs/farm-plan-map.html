@@ -259,7 +259,7 @@ const INFO = {
   drive: { t: 'The drive and the entrance', c: 'new', b: 'A wider stone drive, about 290 m from the lane to the yard, open to the fields either side. A cattle grid at the lane, so you drive in without a gate. The farm sign stands beside it.', i: '#568, #570, #214, #616' },
   track: { t: 'Tracks', c: 'new', b: 'A stone track runs north from the yard along Top Field to the pit, and south past the sheep field to the river bridge. A rutted grass track runs round the inside of the boundary and closes the loop. It goes round the outside of the Old Pit\'s fence, and on Hill Pasture it leaves the boundary too: the banks on the hill\'s west side are too steep for a track, so it comes down the gentle east end beside the climb and runs west along the foot of the hill to the green lane\'s ford, and the hill\'s west side and the west half of its top have no track. Headlands go round each arable field, and the green lane drops from Home Ground to the ford.', i: '' },
   neighbour: { t: 'The neighbour\'s dairy', c: 'moves', b: 'Across the lane, a dairy farm to set against our sheep and beef: a milking parlour with its collecting yard, a bulk milk tank the tanker empties every morning, a slurry store. Her cows walk the lane between the yard and her north field gate twice a day, so now and then you wait at the end of the drive for the herd, with her or her dog behind. Her gateway is a little up the lane from ours, so the two don\'t make a crossroads.', i: '#569, #714, #315, #122' },
-  village: { t: 'Nether Thornby', c: 'moves', b: 'Across the lane at a junction. The brook runs under a bridge and past the green. It builds up as you arrive: 30 signs, three houses and a small farm on the lane, then the garage. The street runs on east to the A-road past the pub, the green with its war memorial, the shop, the cottages and the hall, with the playing field behind and the church at the end.', i: '#688, #361, #362, #536 to #544' },
+  village: { t: 'Nether Thornby', c: 'moves', b: 'Across the lane at a junction. The brook runs under a bridge and past the green. It builds up as you arrive: a small farm, fields, the 30 signs, three houses in a row, the bridge, then the garage on the corner of the street, with a footway down the lane\'s east side to join the street\'s pavement. The street runs on east to the A-road past the pub, the green with its war memorial, the shop, the cottages and the hall, with the playing field behind and the church at the end.', i: '#688, #361, #362, #536 to #544, #1520' },
   lane: { t: 'The lane', c: 'changes', b: 'A lane other people use: passing places, a grit bin, two other gateways and a pair of cottages, a postbox and a bin stand at the end of our drive. It meets the A-road in the north; in the south it runs straight on out of the valley towards Haddon, and you are turned round where it leaves the map. Back Lane leaves it at the north and comes back below the village; the drive, the pit and the neighbour open onto it. The feed lorry, the fuel tanker, the livestock wagon and the grain lorry come up it to us.', i: '#122, #601, #687' },
   church: { t: 'The church', c: 'new', b: 'Outside only: a west tower you can see from most of the farm, the nave, a churchyard wall with a lychgate on the street, the graves. The bells ring the hour and on Sunday morning. It gives the street its end and the farm its landmark.', i: '#715' },
 
@@ -615,9 +615,16 @@ function drawProposed(root) {
   path(nb, 'M912 286 V130 H930', '#3a3a3a', 1.2, { 'stroke-dasharray': '1 3', class: 'lbl' });
 
   const vg = g(root);
-  building(vg, 932, 588, 22, 9, 'village');
-  hit(rect(vg, 913, 599, 40, 13, 'var(--m-concrete)', { stroke: '#b9b5a6', 'stroke-width': 0.5 }), 'village');
-  [922, 930, 938].forEach(x => el('circle', { cx: x, cy: 606, r: 1.3, fill: 'var(--m-ink)', class: 'lbl' }, vg));
+  // the garage on the corner of the lane and the street (#1520): the way in off the lane, the way out onto the street, the pumps in a row down the forecourt and the
+  // price board at the corner
+  rect(vg, 907.6, 680, 2.8, 10, 'var(--m-concrete)', { class: 'lbl' });
+  path(vg, 'M919 711.4 H925 L926.5 718.3 H917.5 Z', 'none', 0, { fill: 'var(--m-concrete)', class: 'lbl' });
+  hit(rect(vg, 910.4, 676.4, 15.6, 35, 'var(--m-concrete)', { stroke: '#b9b5a6', 'stroke-width': 0.5 }), 'village');
+  building(vg, 912, 668, 16, 8.4, 'village');
+  rect(vg, 910.6, 709.8, 1.2, 1.2, 'var(--m-ink)', { class: 'lbl' });
+  // the footway down the lane's east side, from the village sign to the street's pavement, broken at the bridge and the garage's two ways
+  path(vg, 'M908.45 568 V645.5 M908.45 659 V680 M908.45 690 V711 Q909.2 714.2 912.2 715.2 T917.6 717.1', '#cfc7ae', 1.7, { class: 'lbl' });
+  [688, 696, 704].forEach(y => el('circle', { cx: 918, cy: y, r: 1.3, fill: 'var(--m-ink)', class: 'lbl' }, vg));
   hit(rect(vg, 932, 690, 32, 22, 'var(--m-concrete)', { stroke: '#b9b5a6', 'stroke-width': 0.5 }), 'village');
   [940, 948, 956].forEach(x => path(vg, `M${x} 690 V698`, '#fff', 0.6, { class: 'lbl' }));
   building(vg, 970, 692, 22, 12, 'village');
@@ -641,13 +648,13 @@ function drawProposed(root) {
   path(vg, 'M1044 779 V787 M1144 779 V787 M1094 756 V810', '#ffffff', 1, { class: 'lbl' });
   // the war memorial on the green
   rect(vg, 1029, 702, 3, 3, 'var(--m-wall)', { class: 'lbl' });
-  // the approach from the north: three houses and a small farm on the lane before the garage
-  [[918, 500], [918, 526], [918, 552]].forEach(([x, y]) => { building(vg, x + 4, y, 10, 7, 'village'); rect(vg, x + 15, y - 2, 12, 11, 'var(--m-garden)', { class: 'lbl' }); });
+  // the approach from the north: a small farm, then three houses in a row down to the bridge (#1520)
+  [[918, 577.5], [918, 603.5], [918, 629.5]].forEach(([x, y]) => { building(vg, x + 4, y, 10, 7, 'village'); rect(vg, x + 15, y - 2, 12, 11, 'var(--m-garden)', { class: 'lbl' }); });
   hit(rect(vg, 930, 440, 54, 40, '#e8e2cf', { stroke: 'var(--m-wall)', 'stroke-width': 1.2 }), 'village');
   building(vg, 936, 446, 18, 9, 'village'); building(vg, 958, 462, 20, 12, 'village');
   // 30 limit signs where the village begins on the lane, from the north and from the south (the street's are 20s, #1530)
-  [[897, 481], [897, 805]].forEach(([x, y]) => { el('circle', { cx: x, cy: y, r: 3.4, fill: '#fff', stroke: '#c0392b', 'stroke-width': 1.4, class: 'lbl' }, vg); });
-  el('circle', { cx: 914, cy: 712, r: 1.8, fill: 'var(--m-ink)', class: 'lbl' }, vg);
+  [[897, 562], [897, 805]].forEach(([x, y]) => { el('circle', { cx: x, cy: y, r: 3.4, fill: '#fff', stroke: '#c0392b', 'stroke-width': 1.4, class: 'lbl' }, vg); });
+  el('circle', { cx: 911.5, cy: 727.5, r: 1.8, fill: 'var(--m-ink)', class: 'lbl' }, vg);
   el('circle', { cx: 914, cy: 12, r: 1.8, fill: 'var(--m-ink)', class: 'lbl' }, vg);
   rect(vg, 888, 330, 6, 2.5, '#2f5a3a', { class: 'lbl' });
 
@@ -707,7 +714,7 @@ function drawProposed(root) {
   b(1011, 340, 'farmhouse', 'middle');
   b(971, 285, 'barn', 'middle');
   text(L, 1120, 860, 'Nether Thornby', 'big');
-  b(944, 584, 'Hollis Motors', 'middle');
+  b(931, 679, 'Hollis Motors');
   b(981, 688, 'Plough & Harrow', 'middle');
   b(948, 708, 'car park', 'middle');
   b(1038, 690, 'green');
