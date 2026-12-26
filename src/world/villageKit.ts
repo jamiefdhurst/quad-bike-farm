@@ -398,7 +398,7 @@ class Planting {
       for (let i = 0; i < n; i++) this.sprig(random, bed(index + i * 2 + Math.round(random() * 0.8)), at(i, n), y - 0.01, r * back, (random() - 0.5) * sway, Math.PI / 2, 0.05 + random() * 0.15, size * (0.78 + random() * 0.2));
       for (let i = 0; i < n; i++) this.sprig(random, bed(index + 1 + Math.floor(random() * 3)), at(i + 0.5, n + 1), y - 0.01, r * fore, (random() - 0.5) * sway, Math.PI / 2, 0.35 + random() * 0.3, size * (0.55 + random() * 0.22));
       const t = Math.max(2, Math.round(along / 0.2));
-      for (let i = 0; i < t; i++) this.sprig(random, 'trail', Math.max(0.05 - end, Math.min(end - 0.05, at(i, t))), y + 0.005, r * 0.75, (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
+      for (let i = 0; i < t; i++) this.sprig(random, 'trail', Math.max(0.05 - end, Math.min(end - 0.05, at(i, t))), y + 0.005, Math.max(r * 0.75, r - 0.025), (random() - 0.5) * 0.3, Math.PI / 2, random(), size * (0.7 + random() * 0.4), lip);
       return;
     }
     const turn = random() * TAU;

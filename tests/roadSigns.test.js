@@ -243,4 +243,29 @@ describe('the village sign', () => {
     villageSignAt(c, 0, 0, 0);
     expect(c.draws()).toBe(2 * VILLAGE_SIGN_DRAWS);
   });
+
+  it('keeps every sprig out of its stone: over the rim and down in front, never through a face', () => {
+    const root = new THREE.Group();
+    const M = new Proxy({}, { get: (t, k) => (t[k] ??= Object.assign(new THREE.MeshStandardMaterial(), { name: String(k) })) });
+    villageSignAt({ root, S: { name: 'Nether Thornby' }, M, heights: { heightAt: () => 0 }, fixedBox: () => {}, groups: [], night: [], random: () => 0.5 }, 0, 0, 0);
+    root.updateMatrixWorld(true);
+    const meshes = [];
+    root.traverse((o) => o.isMesh && meshes.push(o));
+    const flowers = meshes.find((o) => o.material.name === 'bedding');
+    const trough = meshes.map((o) => new THREE.Box3().setFromObject(o)).find((b) => b.max.x - b.min.x > 2.35 && b.max.y < 0.4 && b.min.y < 0.05);
+    expect(trough).toBeDefined();
+    const inside = trough.clone().expandByScalar(-0.001);
+    const pos = flowers.geometry.getAttribute('position');
+    const tri = new THREE.Triangle();
+    let through = 0;
+    let hanging = 0;
+    for (let i = 0; i < pos.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(pos, i + k).applyMatrix4(flowers.matrixWorld));
+      tri.set(a, b, c);
+      if (inside.intersectsTriangle(tri)) through++;
+      if (Math.min(a.y, b.y, c.y) < trough.max.y && Math.min(a.z, b.z, c.z) > trough.max.z) hanging++;
+    }
+    expect(through).toBe(0);
+    expect(hanging).toBeGreaterThan(8); // still trailing down the front
+  });
 });
