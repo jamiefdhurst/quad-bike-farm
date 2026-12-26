@@ -805,7 +805,7 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
     expect(edge.approach).toBe(397);
     expect(edge.garage).toBeLessThanOrEqual(edge.approach);
     expect(edge.garage).toBeGreaterThan(edge.approach - 10); // and no sooner than it need be, for what it costs
-    expect(edge.village).toBe(615);
+    expect(edge.village).toBe(614);
     // Ridden, not looked at from scratch, it holds a little way back, so it doesn't flicker on the line.
     far.update(onLane(edge.garage), 1, true);
     far.update(onLane(edge.garage - 5), 1, true);

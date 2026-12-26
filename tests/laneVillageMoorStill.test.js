@@ -155,7 +155,9 @@ const BEFORE = {
   // walls, piers and posts taken out every collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
   // #2299 finished the street's end at the lane as its end at the A-road, with a GIVE WAY sign: re-recorded for its post, and with that taken out every
   // collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
-  buildVillage: { colliders: 389, colliderHash: '176b474b', drawnHash: '38f7e4ce' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1518 made the garage a set piece of its own with more to its far version: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
+  // and with the far versions left out every mesh hashes as main's (1,597 of them, sorted, as the garage's now come after the street's).
+  buildVillage: { colliders: 389, colliderHash: '176b474b', drawnHash: 'c009fccd' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
