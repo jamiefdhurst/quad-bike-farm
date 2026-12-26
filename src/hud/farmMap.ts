@@ -11,6 +11,7 @@ import { STANDING_KINDS } from '../world/fieldPlan.ts';
 import { barnFrame } from '../world/barn.ts';
 import { nearestTrackFraction } from '../world/startLine.ts';
 import { roadNetwork, type RoadDef } from '../world/roads.ts';
+import { roadOn } from '../world/farLand.ts';
 import { villageShape, type VillageData } from '../world/village.ts';
 /** A point in metres, as [x, z]. */
 export type XZ = readonly number[]; // x and z, as the plan and the world give them
@@ -87,8 +88,8 @@ interface RoadNet {
   roads: { id: string, name?: string, map?: boolean, halfWidth: number, pads: { x: number, z: number, radius: number }[] }[];
   pointsAlong(id: string, o: { step: number }): Point[];
 }
-/** A road as the map draws it: its middle line, half width and any round hardstanding. */
-export interface MapRoad { id: string, name?: string, points: XZ[], half: number, pads: Disc[] }
+/** A road as the map draws it: its middle line, half width and any round hardstanding. `drawn` is the line with the way on past each end that carries on, off the sheet's edge (#1539). */
+export interface MapRoad { id: string, name?: string, points: XZ[], drawn: XZ[], half: number, pads: Disc[] }
 /** A building or a small thing in the yard, as a rectangle and its colour. */
 export interface MapBuilding { name: string, rect: Rect, fill: string }
 /** The pit as the map draws it (`quarryOutline`). */
@@ -277,6 +278,20 @@ export function boxCorners(x: number, z: number, yaw: number, along: number, acr
 }
 
 /**
+ * A road's line with the way on past each end that carries on (`roadOn`, world/farLand.ts), run off the edge of `ground` by more than the road is wide, as a road
+ * leaves an Ordnance Survey sheet (#1539). An end that is really an end stays where it is. hud/mapView.ts cuts it at the sheet's edge.
+ */
+export function offTheSheet(points: XZ[], half: number, ground: Rect): XZ[] {
+  const past = ([x, z]: XZ): number => Math.max(ground.minX - x, x - ground.maxX, ground.minZ - z, z - ground.maxZ);
+  const on = (end: XZ): XZ[] => {
+    const way = roadOn(end[0], end[1])?.slice(1) ?? [];
+    const out = way.findIndex((p) => past(p) > half * 2);
+    return out < 0 ? way : way.slice(0, out + 1);
+  };
+  return [...on(points[0]).reverse(), ...points, ...on(points[points.length - 1])];
+}
+
+/**
  * Everything fixed on the map, in metres: the fields, hedges and gates, the road and the track, the stream and the ford, the buildings and
  * the bits of the yard, and the names to write on it. `track` is the world's Track (its `points` and `sample`).
  */
@@ -286,8 +301,8 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   // Everything else the map must hold: the roads (the lane runs past the farm's east hedge), the village and the neighbour across the lane.
   const net: RoadNet = roadNetwork(layout);
   // Every road in the network, unless it says `map: false`: its middle line, half width and any round hardstanding, drawn by hud/mapView.ts.
-  const roads: MapRoad[] = net.roads.filter((r) => r.map !== false).map((r) => ({ id: r.id, name: r.name, points: net.pointsAlong(r.id, { step: 4 }).map((p): XZ => [p.x, p.z]), half: r.halfWidth, pads: r.pads.map((q) => ({ x: q.x, z: q.z, r: q.radius })) }));
-  const extra: Rect[] = roads.map((r) => {
+  const middles = net.roads.filter((r) => r.map !== false).map((r) => ({ id: r.id, name: r.name, points: net.pointsAlong(r.id, { step: 4 }).map((p): XZ => [p.x, p.z]), half: r.halfWidth, pads: r.pads.map((q) => ({ x: q.x, z: q.z, r: q.radius })) }));
+  const extra: Rect[] = middles.map((r) => {
     const xs = r.points.map((p) => p[0]);
     const zs = r.points.map((p) => p[1]);
     return { minX: Math.min(...xs) - r.half, maxX: Math.max(...xs) + r.half, minZ: Math.min(...zs) - r.half, maxZ: Math.max(...zs) + r.half };
@@ -297,6 +312,8 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   if (layout.neighbourFarm?.yard) extra.push(layout.neighbourFarm.yard);
   const bounds = mapBounds(fields, margin, extra);
   const ground = bounds.ground;
+  // The sheet is fitted to the roads as the game has them, and one that carries on runs off its edge.
+  const roads: MapRoad[] = middles.map((r) => ({ ...r, drawn: offTheSheet(r.points, r.half, ground) }));
   const hill = fields.hill;
   const crop = (k: string): string | undefined => layout.stubbleFields?.[k]?.crop;
   const fieldFill: Record<string, string> = { grass: C.grass, road: C.verge, end: C.verge, north: crop('north') === 'barley' ? C.barley : C.wheat, south: crop('south') === 'barley' ? C.barley : C.wheat, lane: C.lane, hill: C.pasture, meadow: C.pasture, sheep: C.pasture, riverside: C.pasture, woods: C.woodland, quarry: C.quarryField };

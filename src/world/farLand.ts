@@ -4,7 +4,8 @@
 
 import { createLandform } from './landform.ts';
 import { PATCH_COLORS, patchAt, hash2 } from './patchwork.ts';
-import { PLAN_ORIGIN } from './layout.ts';
+import { A_ROAD_PLAN, LANE_PLAN, PLAN_ORIGIN } from './layout.ts';
+import type { FarPiece } from './hedgeFar.ts';
 
 export const FAR_PARAMS = {
   reach: 3500, // m the ring runs out from the skirt's outer edge
@@ -260,12 +261,104 @@ export function farFieldPlan({ outer, inner, heightAt, params = FAR_PARAMS, join
 
 const plan = ([x, z]: XZ): XZ => [x - PLAN_ORIGIN[0], z - PLAN_ORIGIN[1]];
 
-/** The lane on south towards Haddon and the A-road north and south past where the game stops drawing them, game metres. */
-export const FAR_ROADS: Array<{ id: string, halfWidth: number, points: XZ[] }> = [
-  { id: 'lane', halfWidth: 4, points: [[905, 970], [905, 1060], [915, 1300], [960, 1700], [1060, 2100], [1200, 2400], [1290, 2560]].map(plan) },
-  { id: 'aRoadSouth', halfWidth: 5, points: [[1281, 1120], [1275, 1500], [1290, 2000], [1310, 2600], [1360, 3300], [1420, 4300], [1480, 5200]].map(plan) },
-  { id: 'aRoadNorth', halfWidth: 5, points: [[1330, -215], [1345, -400], [1370, -800], [1400, -1300], [1430, -2000], [1450, -3000], [1480, -4300]].map(plan) },
+/**
+ * A road running on past where the game stops drawing it: `from` is the drawn road's half width there, `halfWidth` its own far off, and `hedge` how far from its middle its
+ * hedges run on, past `last`, the drawn road's last point before its end. `dash` is its centre line's, metres on and off.
+ */
+export interface FarRoad { id: string, from: number, halfWidth: number, hedge?: { offset: number, last: XZ }, points: XZ[], dash: number[] }
+
+const LANE_DASH = [3, 6]; // roadMesh.ts's own, which the lane has
+/** The A-road's hedges (`hedgeOffset`, laneHedges.ts), running on from its end past its control point `last`. */
+const aHedge = (last: XZ): FarRoad['hedge'] => ({ offset: A_ROAD_PLAN.halfWidth + A_ROAD_PLAN.verge, last: plan(last) });
+
+/**
+ * The lane on south towards Haddon and the A-road north and south past where the game stops drawing them, game metres. Each starts on the end of the drawn
+ * road it carries on, which is how the farm map knows which roads run off its sheet (`roadOn`, #1539).
+ */
+export const FAR_ROADS: FarRoad[] = [
+  { id: 'lane', from: LANE_PLAN.halfWidth, halfWidth: 4, dash: LANE_DASH, points: [[905, 970], [905, 1060], [915, 1300], [960, 1700], [1060, 2100], [1200, 2400], [1290, 2560]].map(plan) },
+  { id: 'aRoadSouth', from: A_ROAD_PLAN.halfWidth, halfWidth: 5, dash: A_ROAD_PLAN.dash, hedge: aHedge(A_ROAD_PLAN.points[A_ROAD_PLAN.points.length - 2]), points: [[1281, 1120], [1275, 1500], [1290, 2000], [1310, 2600], [1360, 3300], [1420, 4300], [1480, 5200]].map(plan) },
+  { id: 'aRoadNorth', from: A_ROAD_PLAN.halfWidth, halfWidth: 5, dash: A_ROAD_PLAN.dash, hedge: aHedge(A_ROAD_PLAN.points[1]), points: [[1330, -215], [1345, -400], [1370, -800], [1400, -1300], [1430, -2000], [1450, -3000], [1480, -4300]].map(plan) },
 ];
+
+/** The way on past a drawn road's end at (x, z), from that end outward, or null where the road really ends there. */
+export function roadOn(x: number, z: number, roads: FarRoad[] = FAR_ROADS): XZ[] | null {
+  const on = roads.find((r) => Math.hypot(r.points[0][0] - x, r.points[0][1] - z) < 1);
+  return on ? smoothPath(on.points, 8) : null;
+}
+
+/** How a far road starts out as the drawn one ends (#1539): over `over` m its tarmac goes from the drawn road's tone to the far land's, its width from the drawn road's, and over `rise` m its height off the ground. */
+export const FAR_ROAD_START = { over: 500, rise: 40, lift: 0.08, tone: [0.062, 0.063, 0.068] };
+
+/** A far road's ribbon as it is `d` m past the drawn road's end: half its width, how high it lies (`lift` far off) and its colour. */
+export function farRoadAt(road: FarRoad, d: number, lift = 0.4): { half: number, lift: number, color: number[] } {
+  const S = FAR_ROAD_START;
+  const k = smooth(0, S.over, d);
+  return { half: mix(road.from, road.halfWidth, k), lift: mix(S.lift, lift, smooth(0, S.rise, d)), color: S.tone.map((c, i) => mix(c, ROAD_GREY[i], k)) };
+}
+
+/** The centre line's dashes on past the drawn road's end (#1539), fading into the tarmac over `length` m, on a ribbon (`ribbon`) they are added to: 0.12 m wide, `lift` m over it. */
+export function farDashes(road: FarRoad, path: XZ[], heightAt: (x: number, z: number) => number, { length = 160, lift = 0.05 } = {}): FarRibbon {
+  const out: FarRibbon = { positions: [], index: [], colors: [], uvs: [] };
+  const [on, off] = road.dash;
+  let d = 0;
+  let next = off;
+  for (let i = 1; i < path.length && d < length; i++) {
+    const [a, b] = [path[i - 1], path[i]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (; next < d + l; next += on + off) {
+      const s = (k: number): XZ => [mix(a[0], b[0], (next + k - d) / l), mix(a[1], b[1], (next + k - d) / l)];
+      const here = farRoadAt(road, next);
+      const paint = here.color.map((c) => mix(0.7, c, smooth(length / 3, length, next)));
+      const dash = ribbon([s(0), s(on)], 0.06, heightAt, here.lift + lift);
+      const base = out.positions.length / 3;
+      out.positions.push(...dash.positions);
+      out.uvs.push(...dash.uvs);
+      out.index.push(...dash.index.map((v) => v + base));
+      for (let v = 0; v < 4; v++) out.colors.push(...paint);
+    }
+    d += l;
+  }
+  return out;
+}
+
+/** The hedges running on beside a far road (#1539): how far on, a piece's length and the longest it grows to, their height, their width, and how far back over the drawn road's end they start (its own stop 9 m short). */
+export const FAR_ROAD_HEDGE = { length: 1000, step: 12, longest: 40, height: 1.9, width: 1.4, back: 8.5 };
+
+/** The hedge down each side of a far road as `farHedgeTriangles` takes it, a run a side. Empty for a road without. */
+export function farRoadHedges(road: FarRoad, heightAt: (x: number, z: number) => number, H = FAR_ROAD_HEDGE): FarPiece[][] {
+  if (!road.hedge) return [];
+  const { offset, last } = road.hedge;
+  const path = smoothPath(road.points, 4);
+  const [x0, z0] = path[0];
+  const k = H.back / Math.hypot(last[0] - x0, last[1] - z0);
+  const line = [[mix(x0, last[0], k), mix(z0, last[1], k)], ...path];
+  return [-1, 1].map((side) => {
+    const run: FarPiece[] = [];
+    let from: XZ | null = null;
+    let gone = 0;
+    let since = 0;
+    for (let i = 0; i < line.length - 1 && gone < H.length; i++) {
+      const [p, q] = [line[i], line[i + 1]];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const at: XZ = [p[0] - ((q[1] - p[1]) / l) * offset * side, p[1] + ((q[0] - p[0]) / l) * offset * side];
+      if (!from) from = at;
+      else if (since >= Math.min(H.longest, H.step + gone / 20)) {
+        const length = Math.hypot(at[0] - from[0], at[1] - from[1]);
+        const [x, z] = [(from[0] + at[0]) / 2, (from[1] + at[1]) / 2];
+        run.push({
+          x, z, along: [(at[0] - from[0]) / length, (at[1] - from[1]) / length], length, width: H.width, top: heightAt(x, z) + H.height * (0.92 + 0.16 * hash2(run.length, side + 7)),
+          groundA: heightAt(from[0], from[1]), groundB: heightAt(at[0], at[1]), gap: !run.length, kind: 'hedge',
+        });
+        from = at;
+        since = 0;
+      }
+      gone += l;
+      since += l;
+    }
+    return run;
+  });
+}
 
 /** The river on the valley floor from the A-road's far side, down the valley to the south-east. */
 export const FAR_RIVER: { halfWidth: number, points: XZ[] } = { halfWidth: 6, points: [[1300, 676], [1400, 690], [1560, 780], [1760, 1050], [2000, 1500], [2250, 2200], [2450, 3000], [2600, 4000]].map(plan) };
@@ -304,27 +397,43 @@ export function densify(path: XZ[], step: number, near: (x: number, z: number) =
   return out;
 }
 
-/** A ribbon `halfWidth` m either side of a path, lifted `lift` m, as triangles: `positions` and `index`. */
-export function ribbon(path: XZ[], halfWidth: number, heightAt: (x: number, z: number) => number, lift = 0.3): { positions: number[], index: number[] } {
+/** A ribbon's triangles: three `positions` and `colors` and two `uvs` a vertex. */
+export interface FarRibbon { positions: number[], index: number[], colors: number[], uvs: number[] }
+
+/**
+ * A ribbon `halfWidth` m either side of a path, lifted `lift` m, as triangles: `positions` and `index`. With `shape` (`farRoadAt`), its width, lift and colour
+ * are what that says so many metres along, and `colors` has the colour of each vertex. `uvs` lay a road's texture along it, once across and once every 4 m, as roadMesh.ts does.
+ */
+export function ribbon(
+  path: XZ[], halfWidth: number, heightAt: (x: number, z: number) => number, lift = 0.3, shape: ((d: number) => { half: number, lift: number, color: number[] }) | null = null,
+): FarRibbon {
   const positions: number[] = [];
   const index: number[] = [];
+  const colors: number[] = [];
+  const uvs: number[] = [];
+  let d = 0;
   path.forEach((p, i) => {
+    if (i) d += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]);
+    const here = shape?.(d);
+    const half = here?.half ?? halfWidth;
     const a = path[Math.max(0, i - 1)];
     const b = path[Math.min(path.length - 1, i + 1)];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const nx = -(b[1] - a[1]) / len;
     const nz = (b[0] - a[0]) / len;
     for (const side of [-1, 1]) {
-      const x = p[0] + nx * halfWidth * side;
-      const z = p[1] + nz * halfWidth * side;
-      positions.push(x, heightAt(x, z) + lift, z);
+      const x = p[0] + nx * half * side;
+      const z = p[1] + nz * half * side;
+      positions.push(x, heightAt(x, z) + (here?.lift ?? lift), z);
+      uvs.push(side < 0 ? 0 : 1, d / 4);
+      if (here) colors.push(...here.color);
     }
     if (i > 0) {
       const k = i * 2;
       index.push(k - 2, k - 1, k, k, k - 1, k + 1);
     }
   });
-  return { positions, index };
+  return { positions, index, colors, uvs };
 }
 
 /** Tree blocks along both banks of the river on the valley floor ([x, z, halfWidth, height]), every `gap` m with some left out. */

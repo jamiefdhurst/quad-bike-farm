@@ -6,10 +6,12 @@
 import * as THREE from 'three';
 import { roadNetwork, type Road } from './roads.ts';
 import { laneHedgeRuns } from './laneHedges.ts';
+import { modelScene } from './assets.ts';
 import { layHedges, laneTreesAt } from './backLaneProps.ts';
 import { laneTreeSpots, FLAG_POST } from './lanePlaces.ts';
 import { buildVerge } from './laneVerge.ts';
-import { HedgeSwap } from './hedgeFar.ts';
+import { HedgeSwap, leafTint } from './hedgeFar.ts';
+import { tintFarHedges } from './farLandView.ts';
 import { matrixAt } from './hillProps.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { junctionSites, junctionFittings, junctionBreaks, directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.ts';
@@ -33,6 +35,7 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
   group.name = 'junctions';
   const gaps = aRoadGaps(net, a, layout);
   const { near, far } = layHedges(c, a, laneHedgeRuns(a, gaps), 'aRoadHedgesFar', A_ROAD_HEDGE_HEIGHT);
+  tintFarHedges(scene.getObjectByName('farLand'), leafTint(modelScene(c.models, 'hedge'))); // the hedges that carry on from these past the road's end (#1539)
 
   // Hedgerow trees, oaks and ash alternately, in the hedge line with a trunk collider each: where they stand is lanePlaces.ts, which the farm's list reads (#1228).
   laneTreesAt(c, laneTreeSpots(a, random, gaps));

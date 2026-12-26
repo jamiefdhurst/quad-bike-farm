@@ -1,10 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createFields } from '../src/world/fields.ts';
 import { Track } from '../src/world/track.ts';
 import { boundary, gap } from '../src/world/fieldPlan.ts';
-import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, placeMarkers, mapAngle, boxCorners, labelSpot, nameBox, countedName, keyStripHeight, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES, MAP_KEY_STRIP } from '../src/hud/farmMap.ts';
+import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, MAP_COLOURS, MAP_MARGIN, placeMarkers, mapAngle, boxCorners, labelSpot, nameBox, countedName, keyStripHeight, DEFAULT_MAP_PARAMS, MAP_PARAM_RANGES, MAP_KEY_STRIP } from '../src/hud/farmMap.ts';
 import { pointInPolygon } from '../src/world/polygons.ts';
+import { FAR_ROADS } from '../src/world/farLand.ts';
+import { MapView } from '../src/hud/mapView.ts';
 import { createWoods, woodsPlants } from '../src/world/woods.ts';
 import { createRandom } from '../src/core/random.ts';
 import { villageShape } from '../src/world/village.ts';
@@ -333,5 +335,63 @@ describe('the farmstead on the map (#1199)', () => {
       expect(f[k].maxX - f[k].minX, k).toBeGreaterThan(20);
       expect(f[k], k).toEqual(expect.objectContaining({ minX: LAYOUT.farmstead[k].minX, maxZ: LAYOUT.farmstead[k].maxZ }));
     }
+  });
+});
+
+describe('the roads that carry on past the farm (#1539)', () => {
+  const road = (id) => features.roads.find((r) => r.id === id);
+  const outBy = ([x, z], g = features.ground) => Math.max(g.minX - x, x - g.maxX, g.minZ - z, z - g.maxZ);
+  const drawnEnds = (r) => [r.drawn[0], r.drawn.at(-1)];
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('runs the A-road off the sheet at the top and the bottom, and the lane off the bottom, past the edge by more than they are wide', () => {
+    const [north, south] = drawnEnds(road('aRoad'));
+    expect(outBy(south)).toBeGreaterThan(road('aRoad').half); // its last point is outside the map's ground
+    expect(south[1]).toBeGreaterThan(features.ground.maxZ);
+    expect(outBy(north)).toBeGreaterThan(road('aRoad').half);
+    expect(north[1]).toBeLessThan(features.ground.minZ);
+    expect(outBy(road('lane').drawn.at(-1))).toBeGreaterThan(road('lane').half);
+    expect(road('lane').drawn.at(-1)[1]).toBeGreaterThan(features.ground.maxZ);
+  });
+
+  it('leaves none that the far land carries on ending inside the sheet, and every other end where the road really ends', () => {
+    const near = ([x, z], [a, b]) => Math.hypot(x - a, z - b) < 1;
+    let on = 0;
+    for (const r of features.roads) {
+      [r.points[0], r.points.at(-1)].forEach((end, i) => {
+        const drawn = drawnEnds(r)[i];
+        if (!FAR_ROADS.some((f) => near(f.points[0], end))) return expect(drawn, r.id).toEqual(end);
+        on += 1;
+        return expect(outBy(drawn), r.id).toBeGreaterThan(0);
+      });
+      for (let i = 1; i < r.drawn.length; i++) expect(Math.hypot(r.drawn[i][0] - r.drawn[i - 1][0], r.drawn[i][1] - r.drawn[i - 1][1]), r.id).toBeLessThan(20); // one line, no jump where the way on starts
+    }
+    expect(on).toBe(FAR_ROADS.length); // each way on starts at the end of a road on the map
+  });
+
+  it('keeps the sheet as it was: fitted to the roads as the game has them, not to where they run on', () => {
+    const last = Math.max(...road('aRoad').points.map((p) => p[1]));
+    expect(features.ground.maxZ).toBeCloseTo(last + road('aRoad').half + MAP_MARGIN, 6);
+    expect(road('lane').points.at(-1)[1]).toBeCloseTo(LAYOUT.ground.maxZ, 6);
+  });
+
+  it('cuts the roads at the ground\'s edge as it draws them, so none runs into the key', () => {
+    const calls = [];
+    const ctx = new Proxy({}, {
+      get: (t, k) => t[k] ?? ((...args) => { calls.push([k, args, t.strokeStyle]); return k === 'measureText' ? { width: 10 } : undefined; }),
+      set: (t, k, v) => { t[k] = v; return true; },
+    });
+    vi.stubGlobal('document', { createElement: () => ({ style: {}, getContext: () => ctx }) });
+    const t = mapTransform(features.bounds, 700, 700);
+    new MapView({ prepend() {} }, features, { ...DEFAULT_MAP_PARAMS }).drawGround(t, 700, 1);
+    const clip = calls.findIndex(([k]) => k === 'clip');
+    const end = calls.findIndex(([k], i) => i > clip && k === 'restore');
+    const [u, v, w, h] = calls.slice(0, clip).findLast(([k]) => k === 'rect')[1];
+    const [u0, v0] = t.toMap(features.ground.minX, features.ground.minZ);
+    const [u1, v1] = t.toMap(features.ground.maxX, features.ground.maxZ);
+    [u, v, u + w, v + h].forEach((got, i) => expect(got).toBeCloseTo([u0, v0, u1, v1][i], 6));
+    const strokes = calls.flatMap(([k, , colour], i) => (k === 'stroke' && (colour === MAP_COLOURS.road || colour === MAP_COLOURS.roadEdge) ? [i] : []));
+    expect(strokes).toHaveLength(features.roads.length * 2);
+    for (const i of strokes) expect(i > clip && i < end).toBe(true);
   });
 });
