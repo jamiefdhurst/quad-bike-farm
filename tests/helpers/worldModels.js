@@ -114,6 +114,7 @@ export async function buildWorldModels() {
     add('world', 'villageNew', buildVillage, (b) => (b(cNew), scene.children.find((o) => o.name === 'village')));
     // The lane's houses and the small farm, built in the same call into a set piece of their own (#1087).
     add('setPiece', 'villageApproach', buildVillage, () => scene.children.find((o) => o.name === 'villageApproach'));
+    add('setPiece', 'villageGarage', buildVillage, () => scene.children.find((o) => o.name === 'villageGarage')); // and the garage with its corner (#1518)
   }
   const { buildNeighbourFarm } = await import('../../src/world/neighbourFarmProps.ts');
   add('setPiece', 'neighbourFarm', buildNeighbourFarm, (b) => (b(c), found('neighbourFarm')));

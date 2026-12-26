@@ -46,10 +46,17 @@ describe('the still street drawn a call a material (#2276)', () => {
   });
   afterAll(() => vi.unstubAllGlobals());
 
-  it('is the village, its approach and the cars parked in it, all merged behind the start card', () => {
-    expect(stills(v.scene).map((o) => o.name).sort()).toEqual(['village', 'villageApproach']);
+  it('is the village, its approach, its garage and the cars parked in it, all merged behind the start card', () => {
+    expect(stills(v.scene).map((o) => o.name).sort()).toEqual(['village', 'villageApproach', 'villageGarage']);
     expect(v.far.settled).toBe(true);
-    for (const o of [...stills(v.scene), v.built.cars[0].object.parent]) expect(v.far.merge.counts(o).proxies, o.name).toBeGreaterThan(10);
+    const garage = v.built.garage.group;
+    for (const o of [...stills(v.scene).filter((p) => p !== garage), v.built.cars[0].object.parent]) expect(v.far.merge.counts(o).proxies, o.name).toBeGreaterThan(10);
+    // The garage is one building, merged a mesh a material as it is built (`mergeInto`), so what is left to merge is its shadows (#1518).
+    const meshes = drawn(garage).filter((m) => m.isMesh);
+    expect(new Set(meshes.map((m) => m.material)).size).toBe(meshes.length);
+    v.far.merge.shadowPass(true);
+    expect(drawn(garage).filter((m) => m.castShadow).length).toBeLessThan(8);
+    v.far.merge.shadowPass(false);
   });
 
   it('draws no two meshes of one material apart, so a new piece in one of its materials costs nothing', () => {

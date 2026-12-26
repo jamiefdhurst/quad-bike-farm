@@ -12,8 +12,14 @@ const SINK = 0.3; // m the walls go into the ground, so no gap shows where it is
 export interface FarHouse { x: number; z: number; y: number; halfX: number; halfZ: number; wallHeight: number; ridge: number; wall: THREE.ColorRepresentation | undefined; roof: THREE.ColorRepresentation }
 /** A plain block of a far version (a wall, a row of trees): its middle, half sizes, foot and height, and colour. */
 export interface FarWall { x: number; z: number; hx: number; hz: number; y: number; height: number; color: THREE.ColorRepresentation }
+/** A box standing on nothing (a canopy, a post, a board): its middle, half sizes along and across it, its turn, its foot's and top's heights, and colour. */
+export interface FarBlock { x: number; z: number; hx: number; hz: number; yaw: number; y0: number; y1: number; color: THREE.ColorRepresentation }
+/** A flat upright rectangle (a door, a sign), from `a` to `b` on the ground and `y0` to `y1` up. */
+export interface FarPanel { a: { x: number, z: number }; b: { x: number, z: number }; y0: number; y1: number; color: THREE.ColorRepresentation }
+/** A level sheet (a yard's concrete). */
+export interface FarFloor { minX: number; maxX: number; minZ: number; maxZ: number; y: number; color: THREE.ColorRepresentation }
 /** What a far version is made of. */
-export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[] }
+export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[]; blocks?: FarBlock[]; panels?: FarPanel[]; floors?: FarFloor[] }
 
 const rgb = (hex: THREE.ColorRepresentation | undefined) => {
   const c = new THREE.Color(hex);
@@ -23,9 +29,9 @@ const rgb = (hex: THREE.ColorRepresentation | undefined) => {
 /**
  * Triangles for the shapes the far version is made of, as flat arrays: `positions` (x, y, z a vertex) and `colors` (r, g, b a vertex).
  * A building is `{ x, z, y, halfX, halfZ, wallHeight, ridge, wall, roof }` (y the floor's level, the ridge running along x, colours any
- * THREE.Color input); a wall is `{ x, z, hx, hz, y, height, color }`.
+ * THREE.Color input); a wall is `{ x, z, hx, hz, y, height, color }`. They are made in the order the kinds are named here.
  */
-export function farTriangles({ buildings = [], walls = [] }: FarShapes): { positions: number[], colors: number[] } {
+export function farTriangles({ buildings = [], walls = [], blocks = [], panels = [], floors = [] }: FarShapes): { positions: number[], colors: number[] } {
   const positions: number[] = [];
   const colors: number[] = [];
   const tri = (a: number[], b: number[], c: number[], col: number[]) => {
@@ -64,6 +70,19 @@ export function farTriangles({ buildings = [], walls = [] }: FarShapes): { posit
     }
   }
   for (const w of walls) box(w.x - w.hx, w.x + w.hx, w.y - SINK, w.y + w.height, w.z - w.hz, w.z + w.hz, rgb(w.color));
+  for (const { x, z, hx, hz, yaw, y0, y1, color } of blocks) {
+    const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+    const at = (lx: number, y: number, lz: number) => [x + lx * hx * cos + lz * hz * sin, y, z - lx * hx * sin + lz * hz * cos];
+    const col = rgb(color);
+    const round = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
+    round.forEach(([ax, az], i) => {
+      const [bx, bz] = round[(i + 1) % 4];
+      quad(at(ax, y0, az), at(bx, y0, bz), at(bx, y1, bz), at(ax, y1, az), col);
+    });
+    quad(at(-1, y1, 1), at(1, y1, 1), at(1, y1, -1), at(-1, y1, -1), col);
+  }
+  for (const { a, b, y0, y1, color } of panels) quad([a.x, y0, a.z], [b.x, y0, b.z], [b.x, y1, b.z], [a.x, y1, a.z], rgb(color));
+  for (const f of floors) quad([f.minX, f.y, f.maxZ], [f.maxX, f.y, f.maxZ], [f.maxX, f.y, f.minZ], [f.minX, f.y, f.minZ], rgb(f.color));
   return { positions, colors };
 }
 

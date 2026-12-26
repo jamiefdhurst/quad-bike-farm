@@ -24,6 +24,12 @@ interface Specks { parts: Part[], age: number }
 /** An object's ground bounds, or for one that moves its reach from its own middle. */
 type Kept = TileBounds | { reach: number };
 
+/**
+ * A piece whose far shapes are also the tail of another's far version, on its `userData.farShare` (the garage's in the village's, #1518): from far off, where both
+ * are far, the two are one call. `piece` is the other, and its far mesh's vertices from `from` on are this one's.
+ */
+export interface FarShare { piece: THREE.Object3D, mesh: THREE.Mesh, from: number }
+
 /** Whether a material glows: one that does shows from a long way off. */
 const glows = (m: THREE.Material | undefined): boolean =>
   !!m && 'emissive' in m && m.emissive instanceof THREE.Color && m.emissive.getHex() !== 0 && 'emissiveIntensity' in m && typeof m.emissiveIntensity === 'number' &&
@@ -49,7 +55,7 @@ export const BARN_PROP_NAMES = ['tyreRack', 'sparesRack', 'batteryCharger', 'hel
  * Whole set pieces, drawn only within `setPieceDistance` of their nearest edge. The village and the neighbour's farm have a cheap far version
  * (`userData.farVersion`, world/farVersion.ts) instead: always drawn, and swapped for the full one within `fullDistance`.
  */
-export const SET_PIECE_NAMES = ['village', 'villageApproach', 'laneBridge', 'brookPipe', 'neighbourFarm', 'neighbourLand', 'neighbourStock', 'backLane', 'brushwood', 'logs', 'trailMarkers', 'coneCourse', 'climbCones', 'riverside', 'brookFence', 'lineUpSleepers', 'quarrySite', 'pitFence', 'pitFlags', 'pitEntrance', 'shepherdsHut', 'rolling-road-trailer',
+export const SET_PIECE_NAMES = ['village', 'villageApproach', 'villageGarage', 'laneBridge', 'brookPipe', 'neighbourFarm', 'neighbourLand', 'neighbourStock', 'backLane', 'brushwood', 'logs', 'trailMarkers', 'coneCourse', 'climbCones', 'riverside', 'brookFence', 'lineUpSleepers', 'quarrySite', 'pitFence', 'pitFlags', 'pitEntrance', 'shepherdsHut', 'rolling-road-trailer',
   // The field landmarks (#815): the trees have a far version, so they stay in sight from the gates; the others go beyond `setPieceDistance`.
   'loneOak', 'oldGateposts', 'deadElm', 'farPond', 'castRoller', 'loneAsh', 'brookAlders', 'bigOaks', 'pollardOak',
   // Hollow Wood's veteran oak and the woodpile's lean-to and block (#683).
@@ -280,6 +286,7 @@ export class FarDetail {
       else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance, fresh);
       else this.findSmall(o);
     }
+    for (const o of this.scene.children) if (o.userData.farShare) this.shareFar(o, o.userData.farShare);
     for (const swap of this.hedgeSwaps) swap.update(position, this.params.hedgeFullDistance, fresh);
     for (const swap of this.treeSwaps) swap.update(position, this.params.treeFullDistance, fresh);
     for (const swap of this.pieceSwaps) swap.update(position, this.params.pieceFullDistance, fresh);
@@ -556,7 +563,8 @@ export class FarDetail {
     e.length = n;
   }
 
-  /** The ground bounds of an object's meshes, found once (set pieces and fixtures do not move). One marked `userData.moves` (the rolling road trailer,
+  /** The ground bounds of an object's meshes, and of what it names in `userData.boundsWith` (the village's garage, a piece of its own that the street still
+   * comes in full by, #1518), found once (set pieces and fixtures do not move). One marked `userData.moves` (the rolling road trailer,
    * towed in and set up wherever the tuner stops) has its reach from its own middle found once instead, and the box laid round where it stands now,
    * whichever way it is turned: a box kept from its first look hid it by a spot it had long left (#823). Its reach depends on how it stood then (turned, its
    * ramp down), so with `fresh` (the frame budget's look from scratch) it is found again as it stands now, and what it was first seen as counts for
@@ -565,9 +573,10 @@ export class FarDetail {
     let b = this.boxes.get(o);
     const again = !!b && fresh && 'reach' in b;
     if (!b || again) {
-      o.updateWorldMatrix(true, true);
       const box = new THREE.Box3();
-      o.traverse((m) => {
+      const pieces: THREE.Object3D[] = [o, ...(o.userData.boundsWith ?? [])];
+      for (const piece of pieces) piece.updateWorldMatrix(true, true);
+      for (const piece of pieces) piece.traverse((m) => {
         if (!(m instanceof THREE.Mesh) || !m.geometry) return;
         // An instanced mesh is where its instances stand, not the one shared shape at its origin (a tree placed far from the origin reached back to it, #815).
         let bounds = null;
@@ -605,6 +614,13 @@ export class FarDetail {
     this.full.set(o, full);
     o.visible = full;
     o.userData.farVersion.visible = !full;
+  }
+
+  /** Has the far version of `o` drawn once, once both have been swapped: with the other's while that is far too, else by itself, or not at all while `o` is full. */
+  shareFar(o: THREE.Object3D, { piece, mesh, from }: FarShare): void {
+    const together = !piece.visible;
+    mesh.geometry.setDrawRange(0, o.visible ? from : Infinity);
+    o.userData.farVersion.visible = !o.visible && !together;
   }
 
   /** Draws `o` only within `distance` metres of its nearest edge; 0 draws it always. `fresh` as `update` has it. */

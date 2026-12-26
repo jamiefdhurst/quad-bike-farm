@@ -41,7 +41,7 @@ describe('the canopy\'s lit panels', () => {
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
     const built = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
-    return built.group;
+    return built.garage.group;
   }
 
   it('are what you see looking up from under it, not the navy band\'s underside', async () => {

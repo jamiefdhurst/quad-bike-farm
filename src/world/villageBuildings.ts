@@ -71,7 +71,7 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 import { paneBox } from './villageWindows.ts';
-import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, VILLAGE_SOLID } from './villagePlaces.ts';
+import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, b: { id: string, x: number, z: number, yaw: number }): Frame {
@@ -997,9 +997,9 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
     ctx.root.add(proxy);
   });
   // The canopy: a flat roof on two columns with a deep fascia lit from inside and a row of lights underneath.
-  const cy = 4.4;
-  const cw = row.half * 2 + 3.6;
-  const cd = 5.6;
+  const cy = CANOPY.y;
+  const cw = (row.half + CANOPY.over) * 2;
+  const cd = CANOPY.deep;
   r.box(cw, 0.3, cd, M.paint, 0, cy, 0, 2);
   // A deep navy band round the roof's edge, the name on a lit panel in the middle of the long sides (at its own shape, not stretched along them).
   const navy = 0x1b2a44;

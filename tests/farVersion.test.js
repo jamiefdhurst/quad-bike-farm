@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { farTriangles, buildFarVersion, drawFull } from '../src/world/farVersion.ts';
 import { farVillage } from '../src/world/villageProps.ts';
 import { farNeighbourFarm } from '../src/world/neighbourFarmProps.ts';
+import { garageFarShapes } from '../src/world/garageFar.ts';
+import { forecourtParts, CANOPY } from '../src/world/villagePlaces.ts';
 import { villageShape } from '../src/world/village.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { LAYOUT } from '../src/world/layout.ts';
@@ -110,5 +112,30 @@ describe('the far versions of the farm', () => {
     expect(ab.max.x).toBeLessThan(Math.max(...r.map((q) => q.maxX)) + 2);
     expect(ab.min.z).toBeGreaterThan(Math.min(...r.map((q) => q.minZ)) - 2);
     expect(ab.max.z).toBeLessThan(Math.max(...r.map((q) => q.maxZ)) + 2);
+  });
+  it('has the garage\'s doors, name, canopy, posts, pumps and price board in its far version, each where the full one has it (#1518)', () => {
+    const S = villageShape(LAYOUT);
+    const shapes = garageFarShapes(S, () => 3);
+    const { front, row, posts, pumps, board } = { front: S.garage.x - S.garage.halfZ, ...forecourtParts(S.garage, S) };
+    // Two dark door openings with a shutter in each, the staff door and the name, on the front that faces the lane; and the name on the end the lane sees first.
+    const onFront = shapes.panels.filter((p) => p.a.x === p.b.x);
+    expect(onFront).toHaveLength(6);
+    for (const p of onFront) {
+      expect(front - p.a.x).toBeGreaterThan(0.1);
+      expect(front - p.a.x).toBeLessThan(0.3);
+      expect(Math.min(p.a.z, p.b.z)).toBeGreaterThan(S.garage.outer.minZ - 0.1);
+      expect(Math.max(p.a.z, p.b.z)).toBeLessThan(S.garage.outer.maxZ + 0.1);
+    }
+    const [end] = shapes.panels.filter((p) => p.a.z === p.b.z);
+    expect(end.a.z).toBeLessThan(S.garage.outer.minZ);
+    const at = (p) => shapes.blocks.filter((b) => Math.hypot(b.x - p.x, b.z - p.z) < 1e-6);
+    expect(at(row).some((b) => b.hx === row.half + CANOPY.over && b.y0 > 6.8 && b.y1 < 8)).toBe(true);
+    for (const p of posts) expect(at(p)).toHaveLength(1);
+    for (const p of pumps) expect(at(p).length).toBeGreaterThan(0);
+    expect(at(board).map((b) => b.y1).sort()).toEqual([5, 7.05]);
+    // Drawn with the street's, one mesh still, and a few hundred triangles at the most.
+    const g = farVillage(S, { heightAt: () => 3 }, S.buildings, 'villageFar', shapes);
+    expect(count(g)).toBe(1);
+    expect(g.children[0].geometry.getAttribute('position').count / 3 - S.buildings.length * 16).toBeLessThan(200);
   });
 });

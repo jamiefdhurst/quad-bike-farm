@@ -10,6 +10,7 @@ export const DEFAULT_GRAPHICS_PARAMS = {
   setPieceDistance: 160, // metres a set piece (the neighbour's farm, brushwood, logs, cone courses, the village) is drawn out to, from its nearest edge (0: all)
   fullDistance: 45, // metres from its nearest edge within which the village is drawn in full, not as a plain far version (0: always full)
   neighbourFullDistance: 90, // the same for the neighbour's farm, which is seen from the lane 45 m off its wall: from the lane you see the dairy's detail (0: always full)
+  garageFullDistance: 265, // the same for the village's garage at the bottom of the lane, which is in sight past the lane's houses from where they come in full (#1518; 0: always full)
   hedgeFullDistance: 150, // metres from a tile of hedge or wall within which its leafy blocks are drawn, and beyond which a plain strip is (0: always the blocks)
   treeFullDistance: 70, // metres from a tile of oaks and bushes (the wood's, the hedgerows', every builder's: scatter.ts) within which they are drawn in full, and beyond which as the lighter far ones (0: always in full)
   pieceFullDistance: 60, // metres from a tile of a kit's piece placed in numbers within which it is drawn in full, and beyond which as its plain far version, if it carries one (kits/inNumbers.ts; 0: always in full)
@@ -38,6 +39,7 @@ export const GRAPHICS_PARAM_RANGES: Record<keyof GraphicsParams, [number, number
   setPieceDistance: [0, 600, 10],
   fullDistance: [0, 400, 5],
   neighbourFullDistance: [0, 400, 5],
+  garageFullDistance: [0, 400, 5],
   hedgeFullDistance: [0, 600, 10],
   treeFullDistance: [0, 300, 5],
   pieceFullDistance: [0, 300, 5],

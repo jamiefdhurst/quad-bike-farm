@@ -153,7 +153,7 @@ describe('what stands at the garage', () => {
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
     vi.unstubAllGlobals();
-    const built = village.group.getObjectByName('village-garage');
+    const built = village.garage.group.getObjectByName('village-garage');
     built.updateMatrixWorld(true);
     const ray = new THREE.Raycaster();
     let lowest = 0;
@@ -274,7 +274,7 @@ describe('buying fuel from either side of the row', () => {
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
     vi.unstubAllGlobals();
-    village.group.updateMatrixWorld(true);
+    village.garage.group.updateMatrixWorld(true);
     const interaction = new Interaction();
     const filled = [];
     const can = { held: true, litres: 0, space: 20, params: { capacity: 20, fillRate: 1 }, fill: (l, _mix, diesel) => { filled.push(diesel ? 'diesel' : 'petrol'); return l; } };
