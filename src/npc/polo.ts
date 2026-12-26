@@ -891,8 +891,7 @@ export function hiddenUnder(
     const p = v.rest;
     const best = ((): NearFace | null => {
       let found: NearFace | null = null;
-      around(p, (t) => {
-        if (around.beyond(t, p, found ? found.d2 : reach2)) return;
+      around.within(p, () => (found ? found.d2 : reach2), (t) => {
         const tri = outer.tris[t];
         const [a, b, e] = [outer.verts[tri[0]].rest, outer.verts[tri[1]].rest, outer.verts[tri[2]].rest];
         closestInto(p, a, b, e, spot);
@@ -977,8 +976,7 @@ function facesNear(shell: GarmentMesh, reach: number, keep: (t: number[]) => boo
   return (p) => {
     const best = ((): NearFace | null => {
       let found: NearFace | null = null;
-      around(p, (t) => {
-        if (around.beyond(t, p, found ? found.d2 : reach * reach)) return;
+      around.within(p, () => (found ? found.d2 : reach * reach), (t) => {
         const [a, b, e] = shell.tris[t].map((n) => shell.verts[n].rest);
         const q = closestOnTriangle(p, a, b, e);
         const d2 = dot(sub(p, q), sub(p, q));
@@ -998,14 +996,15 @@ function facesNear(shell: GarmentMesh, reach: number, keep: (t: number[]) => boo
  * A shell's faces by the cube of side `size` each of its corners is in, among those `keep` allows: returns `around(p, visit)`, which
  * visits each face listed in the 27 cubes round p's, cube by cube in the same order every time (a face in several of them once from
  * each). Keyed by number (#1761): built and looked up with string keys for every point of a garment, the keys were much of what
- * tucking and hiding one under a layer cost. `around.beyond(t, p, d2)` says face t's box is further than the square root of d2 from p,
- * so the face can't be nearer: a search for the nearest skips it, and comes to the same face. `around.meets(t, lo, hi)` says face t's
+ * tucking and hiding one under a layer cost. `around.within(p, d2, visit)` leaves out, in the same order, each face whose box is further
+ * than the square root of d2() from p, and a whole cube's at once where the box round them all is: they can't be nearer than what gave
+ * that distance, so a search for the nearest comes to the same face. `around.meets(t, lo, hi)` says face t's
  * box meets the box from lo to hi (with room for rounding); `meetsAny(lo, hi)` and `further(p, reach)` the same of all its faces at once.
  */
 function faceGrid(shell: GarmentMesh, size: number, keep: (t: number[]) => boolean = () => true) {
   const key = (i: number, j: number, k: number) => ((i + 32768) * 65536 + (j + 32768)) * 65536 + (k + 32768);
   const at = (q: V3) => key(Math.floor(q[0] / size), Math.floor(q[1] / size), Math.floor(q[2] / size));
-  const grid = new Map<number, number[]>();
+  const grid = new Map<number, { faces: number[], box: Float64Array }>(); // each cube's faces, and the box round all of them
   const box = new Float64Array(shell.tris.length * 6);
   const all = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; // every kept face's box in one
   shell.tris.forEach((t, n) => {
@@ -1022,18 +1021,27 @@ function faceGrid(shell: GarmentMesh, size: number, keep: (t: number[]) => boole
       const c = at(shell.verts[v].rest);
       if (seen.includes(c)) continue;
       seen.push(c);
-      const list = grid.get(c);
-      if (list) list.push(n);
-      else grid.set(c, [n]);
+      let cube = grid.get(c);
+      if (!cube) grid.set(c, (cube = { faces: [], box: new Float64Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]) }));
+      cube.faces.push(n);
+      for (let a = 0; a < 3; a++) {
+        cube.box[a] = Math.min(cube.box[a], box[n * 6 + a]);
+        cube.box[3 + a] = Math.max(cube.box[3 + a], box[n * 6 + 3 + a]);
+      }
     }
   });
-  const around = (p: V3, visit: (t: number) => unknown) => {
+  const cubesRound = (p: V3, visit: (cube: { faces: number[], box: Float64Array }) => void) => {
     const [i0, j0, k0] = [Math.floor(p[0] / size), Math.floor(p[1] / size), Math.floor(p[2] / size)];
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (let k = k0 - 1; k <= k0 + 1; k++) {
-      const list = grid.get(key(i, j, k));
-      if (list) for (const t of list) visit(t);
+      const cube = grid.get(key(i, j, k));
+      if (cube) visit(cube);
     }
   };
+  const around = (p: V3, visit: (t: number) => unknown) => cubesRound(p, (cube) => cube.faces.forEach((t) => visit(t)));
+  around.within = (p: V3, d2: () => number, visit: (t: number) => unknown) => cubesRound(p, (cube) => {
+    if (outside(cube.box, 0, p, d2())) return;
+    for (const t of cube.faces) if (!outside(box, t, p, d2())) visit(t);
+  });
   around.meets = (t: number, lo: V3, hi: V3) => {
     for (let a = 0; a < 3; a++) if (box[t * 6 + a] > hi[a] + 1e-9 || box[t * 6 + 3 + a] < lo[a] - 1e-9) return false;
     return true;
@@ -1044,15 +1052,17 @@ function faceGrid(shell: GarmentMesh, size: number, keep: (t: number[]) => boole
     for (let a = 0; a < 3; a++) out += Math.max(all[a] - p[a], 0, p[a] - all[3 + a]) ** 2;
     return out > reach * reach * (1 + 1e-9) + 1e-15;
   };
-  around.beyond = (t: number, p: V3, d2: number) => {
-    let out = 0;
-    for (let a = 0; a < 3; a++) {
-      const d = Math.max(box[t * 6 + a] - p[a], 0, p[a] - box[t * 6 + 3 + a]);
-      out += d * d;
-    }
-    return out > d2 * (1 + 1e-9) + 1e-15; // with room for rounding, so a face as near as the best is never skipped
-  };
   return around;
+}
+
+/** Whether box `n` of `boxes` (its least x, y, z, then its most) is further than the square root of d2 from p. */
+function outside(boxes: Float64Array, n: number, p: V3, d2: number): boolean {
+  let out = 0;
+  for (let a = 0; a < 3; a++) {
+    const d = Math.max(boxes[n * 6 + a] - p[a], 0, p[a] - boxes[n * 6 + 3 + a]);
+    out += d * d;
+  }
+  return out > d2 * (1 + 1e-9) + 1e-15; // with room for rounding, so a face as near as the best is never skipped
 }
 
 const spot = [0, 0, 0]; // closestInto's answer, reused

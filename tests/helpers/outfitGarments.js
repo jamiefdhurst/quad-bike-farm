@@ -428,7 +428,9 @@ export function dungareesSuite(want) {
     const made = (girl) => girl.rig.wardrobe.get('dungarees')?.made;
 
     // A jumper over dungarees no slower than over jeans (#1761): tucking and hiding against their 11,000 to 13,000 triangles took a jumper
-    // put on 2.1 s and taken off 1.2 s over them on Jess, against 1.4 and 0.7 over jeans. The best of three rounds of each, on the same top.
+    // put on 2.1 s and taken off 1.2 s over them on Jess, against 1.4 and 0.7 over jeans. The best of three rounds of each, on the same top,
+    // turn about which goes first. Each starts from her polo and jeans: straight after a round of its own day, the dungarees met the tucks
+    // and hides kept from it and put the jumper on in 60 ms, which jeans never do, as an open plaid is built again over them.
     if (want.speed) it('put a jumper on and take it off no slower than jeans do', async () => {
       const { completeStyle } = await import('../../src/npc/outfits.ts');
       const { CHARACTERS } = await import('../../src/npc/characters.ts');
@@ -436,7 +438,8 @@ export function dungareesSuite(want) {
       const base = lib.OUTFITS[CHARACTERS.find((c) => c.id === 'jess').params.outfit];
       const best = { jeans: { on: Infinity, off: Infinity }, dungarees: { on: Infinity, off: Infinity } };
       for (let round = 0; round < 3; round++) {
-        for (const day of ['jeans', 'dungarees']) {
+        for (const day of round % 2 ? ['dungarees', 'jeans'] : ['jeans', 'dungarees']) {
+          lib.restyle(jess.rig, base, completeStyle({ kind: 'polo', bottoms: 'jeans' }));
           const style = completeStyle({ kind: 'plaid', plaidOpen: true, bottoms: 'jeans', dungarees: day === 'dungarees', strapDown: true });
           lib.restyle(jess.rig, base, style);
           for (const [change, outfit] of [['on', lib.withJumper(base, '#3b5a7a')], ['off', base]]) {
