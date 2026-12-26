@@ -129,7 +129,11 @@ function stones(place: PipeEnd, heightAt: (x: number, z: number) => number, rand
   const list = [[0.3, -1.05, 0.62], [0.75, -1.3, 0.5], [0.28, 1.1, 0.55], [0.85, 1.2, 0.66], [1.5, -1.25, 0.42], [1.3, 1.45, 0.36], [0.5, -1.65, 0.34]] as const;
   return mergeGeometries(list.map(([out, u, size], i) => {
     const [px, pz] = [place.x - out, place.z + u];
-    const g = rockGeometry(random, 2, i % 3 ? 'boulder' : 'block').toNonIndexed().scale(size, size * 0.8, size).rotateY(random() * 6).translate(px, heightAt(px, pz) - size * 0.4, pz);
+    const g = rockGeometry(random, 2, i % 3 ? 'boulder' : 'block').toNonIndexed().scale(size, size * 0.8, size).rotateY(random() * 6);
+    g.computeBoundingBox();
+    // Its middle goes down to the lowest ground under it, as the bridge's do, so the downhill side is bedded as well as the uphill.
+    const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([a = 0, b = 0]) => heightAt(px + a * size * 0.4, pz + b * size * 0.4)));
+    g.translate(px, lowest - ((g.boundingBox?.min.y ?? 0) + (g.boundingBox?.max.y ?? 0)) / 2, pz);
     const col = g.getAttribute('color');
     for (let k = 0; k < col.count; k++) col.setXYZ(k, col.getX(k) * 0.72, col.getY(k) * 0.72, col.getZ(k) * 0.6); // damp
     return g;

@@ -674,7 +674,7 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
       const box = g.boundingBox ?? new THREE.Box3();
       // Its middle goes down to the lowest ground under it, so the downhill side of it is in the bank as well as the uphill.
       const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([i = 0, j = 0]) => turf(x + i * size * 0.4, zz + j * size * 0.4)));
-      g.translate(x, Math.max(lowest - size * 0.02, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
+      g.translate(x, Math.max(lowest - size * 0.12, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
       stones.rock(g, wetted, () => bed); // cut only under the brook's bed: cut to the slope, its ragged foot shows over the water
     }
   }
