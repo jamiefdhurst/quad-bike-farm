@@ -343,10 +343,10 @@ function dressYard(ctx: YardContext, spots: ReturnType<typeof smallFarmYardSpots
   group.add(name);
   ctx.root.add(group);
   ctx.groups.push(group);
-  // The Tor, in a group of its own, as the pub's car park has its cars: old, faded blue, and mud up its sides, dried.
+  // The Tor, in a group of its own, as the pub's car park has its cars: old, faded blue, and mud up its sides, half dried.
   const tor = parkVehicle(ctx, parkedGroup(ctx.root), { kind: SMALL_FARM_PARKED.kind, size: SMALL_FARM_PARKED, colour: 0x4d6878, reg: 'F52L KRP', x: parked.x, y: top, z: parked.z, yaw: parked.yaw });
   stripParked(tor);
-  new MudCoat({ model: tor.object, wheels: [] }).update({ body: 0.4, wheels: 0, wet: 0.2, washed: 0 }); // (its wheels take the body's: nothing on it turns, and the village's merge leaves no part its own frame)
+  new MudCoat({ model: tor.object, wheels: [] }).update({ body: 0.6, wheels: 0, wet: 0.45, washed: 0 }); // (its wheels take the body's: nothing on it turns, and the village's merge leaves no part its own frame)
 }
 
 /** The farm's own pieces: the walled yard and the barn (the farmhouse is `buildHouse`, called with the village's). */

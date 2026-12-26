@@ -275,14 +275,15 @@ describe('the farm\'s name at the gate', () => {
     expect(name.width).toBeLessThan(name.canvas - 40);
   });
 
-  it('can be read by a rider on the lane and one turning in: nothing solid between them and it', () => {
+  it('can be read from the saddle all the way up the track from 16 m out: nothing solid, and no brow of the ground, between a rider and it', () => {
     const board = named('nameBoard')[0].getWorldPosition(new THREE.Vector3());
-    const eyes = [[yard.minX - 9, farm.gateway.z], [yard.minX - 16, farm.gateway.z - 4], [yard.minX - 16, farm.gateway.z + 6]];
+    const eyes = [[yard.minX - 5, farm.gateway.z], [yard.minX - 9, farm.gateway.z], [yard.minX - 16, farm.gateway.z], [yard.minX - 14, farm.gateway.z + 3]];
     for (const [x, z] of eyes) {
-      const eye = new THREE.Vector3(x, heights.heightAt(x, z) + 1.6, z);
+      const eye = new THREE.Vector3(x, heights.heightAt(x, z) + 1.5, z);
       const to = board.clone().setX(board.x - 0.06).sub(eye);
       const hits = new THREE.Raycaster(eye, to.clone().normalize(), 0, to.length()).intersectObject(root, true);
       expect(hits, `${x}, ${z}`).toEqual([]);
+      for (let t = 0.05; t < 0.95; t += 0.05) expect(eye.y + to.y * t, `the ground from ${x}, ${z}`).toBeGreaterThan(heights.heightAt(eye.x + to.x * t, eye.z + to.z * t));
     }
   });
 });
