@@ -5,15 +5,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, streetLimitSigns, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT } from './village.ts';
+import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
-import { lampSpots, villageSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
+import { lampSpots, limitSignSpots, villageSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { lampPost, signPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
-import { limitSignTexture, roadClosedTexture, noticeTexture } from './villageTextures.ts';
+import { lampPost, limitPost, villageSignAt, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
+import { roadClosedTexture, noticeTexture } from './villageTextures.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
@@ -581,7 +581,6 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     approachSigns(ctx, (s) => !near(s));
     approachSigns(actx, near);
   }
-  const limit = limitSignTexture(S.limit);
   const at = (i: number, side: number): { x: number, z: number } => {
     const p = S.road[Math.min(S.road.length - 2, i)];
     const off = side * (curb + 0.1);
@@ -592,11 +591,11 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     for (const [i, side] of [[18, 1], [18, -1], [58, 1], [92, -1]]) {
       const { x, z } = at(i, side);
       if (S.builtAt(x, z, 0.6)) continue;
-      signPost(ctx, x, z, side * (S.eastward ? -1 : 1) < 0 ? Math.PI / 2 : -Math.PI / 2, limit, 0.75, 0.75, { round: true, height: 2.2 });
+      limitPost(ctx, { x, z, yaw: side * (S.eastward ? -1 : 1) < 0 ? Math.PI / 2 : -Math.PI / 2, front: S.limit, repeater: i > 18 });
     }
   } else {
     // The 20 mph limit (#537), at the street's two ends and halfway; the lane gets none (its 30s are `approachSigns`).
-    for (const p of streetLimitSigns(S)) limitPost(ctx, p);
+    for (const p of limitSignSpots(S)) limitPost(ctx, p);
   }
   if (S.closed) {
     boundaryWalls(ctx);

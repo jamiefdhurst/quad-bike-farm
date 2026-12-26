@@ -213,7 +213,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 29 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 30 |
 
 ### Stone
 
@@ -366,7 +366,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 2 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 1 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
-| `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 2 |
+| `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |
 | `roadClosedTexture` | A road closed sign | nothing |  |  | 1 | 2 | 1 | 1 |
 | `pumpFaceTexture` | A fuel pump's face: the grade, its price and the colour band | grade, band colour, price |  |  | 1 | 2 | 1 | 1 |
 | `pumpSideTexture` | A fuel pump's side panel, grubby | random, band colour |  |  | 1 | 2 | 1 | 1 |

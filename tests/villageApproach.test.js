@@ -16,7 +16,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { carParkBays, BAY } from '../src/world/villageTextures.ts';
 import { HOUSE_DESIGNS } from '../src/world/villageHouses.ts';
-import { lampPost, phoneBox, streetBench, villageSignAt, signPost } from '../src/world/villageFurniture.ts';
+import { lampPost, phoneBox, streetBench, villageSignAt, limitPost } from '../src/world/villageFurniture.ts';
 import { picnicTable, pillarBox } from '../src/world/villageBuildings.ts';
 import { Frame } from '../src/world/villageKit.ts';
 
@@ -315,7 +315,7 @@ describe('the street furniture is joined together', () => {
 
   it('clamps a sign\'s plate to its post, and the pillar box stands in one piece', () => {
     const c = ctx();
-    signPost(c, 0, 0, 0, {}, 0.75, 0.75, { round: true, height: 2.2, back: {} });
+    limitPost(c, { x: 0, z: 0, yaw: 0, front: 30, back: 'national' });
     expect(floating(c.furniture.children[0])).toBe(0);
     const f = new Frame({ group: new THREE.Group(), x: 0, z: 0, yaw: 0, y0: 0, fixedBox: () => {} });
     pillarBox(c, f, 0, 0);

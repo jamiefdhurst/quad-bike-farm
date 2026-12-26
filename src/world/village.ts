@@ -4,6 +4,7 @@
 import { roadNetwork, smoothRoad, dashes, type Road, type RoadDef, type RoadNetwork, type RoadSample } from './roads.ts';
 import type { VillageLayout } from './layout.ts';
 import type { Bounds } from './polygons.ts';
+import type { LimitFace } from './limitDiscs.ts';
 
 /** The village in the layout (`layout.village`), and the closed gate at its road's end that the first farm's had. */
 export type VillageData = VillageLayout['village'] & { end?: { beyond: number[][], back: number, rise: number } | null, flat?: boolean };
@@ -122,12 +123,15 @@ export function villageMudBounds(layout: VillageShapeLayout, roads: RoadNetwork,
 
 export { smoothRoad };
 
+/** One of the street's limit signs: where it stands, where its front looks, what each face shows and whether it is a repeater. */
+export interface StreetLimitSign { x: number; z: number; yaw: number; front: number; back: LimitFace; repeater?: boolean }
+
 /**
  * The speed limit signs at the street's two ends and halfway (#537), on the new farm's street: each { x, z, yaw, front, back }, `yaw` where its front looks (0 south, +z) and
  * `front`, `back` the mph on each face or 'national' (the national speed limit disc, for the traffic leaving). One post at each end on the left of the way in, 20 to those coming
- * in and the national limit to those leaving, and a repeater on the left halfway along showing 20 both ways. The lane gets none (its 30s are `approachSignSpecs`). `S` is the shape.
+ * in and the national limit to those leaving, and a `repeater` on the left halfway along showing 20 both ways (`limitSignSpots`, villagePlaces.ts, hangs it on a lamp post). The lane gets none (its 30s are `approachSignSpecs`). `S` is the shape.
  */
-export function streetLimitSigns(S: VillageShape): Array<{ x: number, z: number, yaw: number, front: number, back: number | string }> {
+export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
   const at = (i: number, side: number): { x: number, z: number } => {
     const p = S.road[Math.min(S.road.length - 2, i)];
     const off = side * (S.curb + 0.1);
@@ -135,18 +139,19 @@ export function streetLimitSigns(S: VillageShape): Array<{ x: number, z: number,
   };
   const east = S.eastward ? Math.PI / 2 : -Math.PI / 2;
   const left = S.eastward ? -1 : 1; // the side of the street on the left of the way in from the lane
-  return [
+  const signs: StreetLimitSign[] = [
     { ...at(18, left), yaw: east, front: S.limit, back: 'national' },
     { ...at(S.road.length - 12, -left), yaw: east + Math.PI, front: S.limit, back: 'national' },
-    { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit },
-  ].filter((p) => !S.builtAt(p.x, p.z, 0.6));
+    { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit, repeater: true },
+  ];
+  return signs.filter((p) => !S.builtAt(p.x, p.z, 0.6));
 }
 
 /**
  * The signs on the lane's approach (#819), from the layout: each limit post { x, z, yaw, front: 30, back: 'national' } and each village sign { x, z, yaw, village: true }.
  * Empty on a farm without an approach.
  */
-export function approachSignSpecs(v: Pick<VillageData, 'approach'>): Array<{ x: number, z: number, yaw: number, village?: boolean, front?: number, back?: string }> {
+export function approachSignSpecs(v: Pick<VillageData, 'approach'>): Array<{ x: number, z: number, yaw: number } & ({ village: true } | { village?: undefined, front: number, back: LimitFace })> {
   const approach = v.approach;
   if (!approach) return [];
   return approach.signs.map((s) => (s.kind === 'village' ? { x: s.x, z: s.z, yaw: s.yaw, village: true } : { x: s.x, z: s.z, yaw: s.yaw, front: approach.limit, back: 'national' }));

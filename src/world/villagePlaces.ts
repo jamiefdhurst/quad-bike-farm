@@ -12,6 +12,7 @@ import { piecesAlong, type WallSide } from './wallLay.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import type { KitThing } from './yardPlaces.ts';
+import type { LimitFace } from './limitDiscs.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -67,6 +68,23 @@ export function lampSpots(S: VillageShape): Array<Spot & { towards: Spot }> {
   return out;
 }
 
+/** A speed limit sign as it is stood: what each face shows, whether it is a repeater, and the lamp post it is strapped to if it has no post of its own. */
+export interface LimitSign { x: number; z: number; yaw: number; front: LimitFace; back?: LimitFace | null; repeater?: boolean; lamp?: Spot }
+
+/** m: how far a repeater looks for a lamp post to be strapped to (#1529). */
+const LAMP_REACH = 10;
+
+/** The street's limit signs (`streetLimitSigns`), each repeater with the nearest lamp post within `LAMP_REACH` of where it would stand. */
+export function limitSignSpots(S: VillageShape): LimitSign[] {
+  const lamps = lampSpots(S);
+  return streetLimitSigns(S).map((s) => {
+    if (!s.repeater) return s;
+    const far = (l: Spot): number => Math.hypot(l.x - s.x, l.z - s.z);
+    const lamp = lamps.filter((l) => far(l) <= LAMP_REACH).sort((a, b) => far(a) - far(b))[0];
+    return lamp ? { ...s, lamp: { x: lamp.x, z: lamp.z } } : s;
+  });
+}
+
 /** The village signs at the junction: facing the traffic in from the lane, and one across the street too on a street that runs through (#537). */
 export function villageSignSpots(S: VillageShape): Spot[] {
   const out = [{ x: S.v.sign.x, z: S.v.sign.z }];
@@ -99,7 +117,7 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
       if (s.village) out.push(box('prop', "the village's sign on the lane", s.x, s.z, V.villageSign[0], V.villageSign[1], 0, true));
       else post('30 sign on the lane', s, V.signPost);
     }
-    for (const s of streetLimitSigns(S)) post('20 sign', s, V.signPost);
+    for (const s of limitSignSpots(S)) if (!s.lamp) post('20 sign', s, V.signPost);
   }
   for (const t of S.v.trees) post('oak', t, V.oak * t.scale);
   for (const t of S.v.pub.benches) out.push(box('prop', "the village's picnic table", t.x, t.z, V.picnic[0], V.picnic[1], 0, true));
