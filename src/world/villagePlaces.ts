@@ -14,11 +14,10 @@ import { PARKED_SIZES } from './neighbourFarm.ts';
 import type { KitThing } from './yardPlaces.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { CORNER_WALL } from './garageCorner.ts';
+import { frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
-/** A building's frame, as villageKit.ts's `Frame` takes it: where it stands and its turn (a quarter turn at a time). */
-type Framed = { x: number; z: number; yaw: number };
 
 const box = (kind: string, name: string, x: number, z: number, hx: number, hz: number, turn: number, solid: boolean, extra: Partial<KitThing> = {}): KitThing =>
   ({ kind, name, x, z, hx, hz, turn, solid, ...extra });
@@ -36,17 +35,10 @@ export const VILLAGE_SOLID = {
   pier: 0.3, trough: [0.95, 0.42], barrel: 0.3, churn: 0.2, barnPost: 0.1, leanTo: 4,
 };
 
-/** The world position of a local (x, z) in a building's frame, as `Frame.world` has it. */
-export function frameWorld(b: Framed, lx: number, lz: number): Spot {
-  const cos = Math.round(Math.cos(b.yaw));
-  const sin = Math.round(Math.sin(b.yaw));
-  return { x: b.x + lx * cos + lz * sin, z: b.z - lx * sin + lz * cos };
-}
-
 /** A local box in a building's frame as the list takes it: its middle in the world, and its half sizes swapped on a quarter turn, as `Frame.solid` does. */
 function framed(b: Framed, kind: string, name: string, lx: number, lz: number, hx: number, hz: number): KitThing {
   const p = frameWorld(b, lx, lz);
-  const quarter = Math.round(Math.sin(b.yaw)) !== 0;
+  const quarter = quarterTurn(b.yaw).sin !== 0;
   return box(kind, name, p.x, p.z, quarter ? hz : hx, quarter ? hx : hz, 0, true);
 }
 

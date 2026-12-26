@@ -379,13 +379,14 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   }
   const v = layout.village;
   if (v) {
+    const built = villageShape(layout); // as the village builds them, turned the way each faces
     for (const k of ['pub', 'shop', 'garage'] as const) {
-      const s = v[k];
-      if (s) buildings.push({ name: k, rect: centred(s.x, s.z, s.halfX, s.halfZ), fill: C.building });
+      const s = built?.[k];
+      if (s) buildings.push({ name: k, rect: { ...s.outer }, fill: C.building });
     }
     for (const c of v.cottages ?? []) buildings.push({ name: `cottage ${c.id}`, rect: centred(c.x, c.z, c.halfX, c.halfZ), fill: C.building });
     // The lane's approach (#819): its three houses, the small farm's house and barn, as the village builds them (turned a quarter for those facing the lane).
-    for (const b of villageShape(layout)?.laneBuildings ?? []) buildings.push({ name: `lane ${b.id}`, rect: { ...b.outer }, fill: C.building });
+    for (const b of built?.laneBuildings ?? []) buildings.push({ name: `lane ${b.id}`, rect: { ...b.outer }, fill: C.building });
   }
   const fh = layout.farmhouse; // the farm's own house, once it has one (#693)
   if (fh) buildings.push({ name: 'farmhouse', rect: centred(fh.x, fh.z, fh.halfX, fh.halfZ), fill: C.building });
@@ -420,7 +421,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
     if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 36); // the street is 325 m long: the name is north of its green, above the pub's
     if (v.pub) place('Pub', v.pub.x, v.pub.z, -v.pub.halfZ - 3);
     if (v.shop) place('Shop', v.shop.x, v.shop.z, -v.shop.halfZ - 3);
-    if (v.garage) place('Garage', v.garage.x - 40, v.garage.z); // beside it, over the lane: it is on the street's corner, among the names of the rest (#1520)
+    if (v.garage) place('Garage', v.garage.x - 46, v.garage.z); // beside it, over the lane: it is on the street's corner, among the names of the rest (#1520)
   }
   if (fh) place('Farmhouse', fh.x, fh.z, fh.halfZ + 3);
   if (woodpile && ly?.stack) labels.push({ text: 'Woodpile', reserve: WOODPILE_RESERVE, id: 'woodpile', dynamic: true, x: ly.stack.x, z: ly.stack.z - 5, kind: 'place' });

@@ -1,5 +1,5 @@
 // The MOT at Hollis Motors in the running game (farm/mot.ts has the rules): park a Tor or Crag square in the painted bay, get out and press E on the
-// clipboard by the east door. The garage takes the money from the tin and goes over it for a while; when the time is up it reads the vehicle's own
+// clipboard by the staff door. The garage takes the money from the tin and goes over it for a while; when the time is up it reads the vehicle's own
 // faults and wear, hands over the sheet, and the result goes in the farm's MOT log and Amy's logbook. VillageHost builds it and calls update();
 // the debug panel and the console use the debug* methods.
 
@@ -8,6 +8,7 @@ import { registerTuning, TUNE } from '../core/tuning.ts';
 import { thePhrase } from '../vehicle/names.ts';
 import { MOT_PARAMS, MOT_PARAM_RANGES, MotLog, canMot, inBay, inspect, readCondition, sheetLines, whyNotTest, ITEM_NAMES, type MotParams, type MotUnit, type Sheet } from '../farm/mot.ts';
 import { MotSheet } from './motView.ts';
+import { frameWorld } from './buildingFrame.ts';
 import { pounds } from './villageShop.ts';
 
 /** The garage's prompt: what it is doing, or what pressing does. */
@@ -153,8 +154,7 @@ export class MotHost {
   /** Where you stand to read the clipboard: before it on the forecourt. */
   stand(): { x: number, z: number } {
     const at = this.props.motProxy.mesh.getWorldPosition(new THREE.Vector3());
-    const face = Math.cos(this.props.shape.garage.yaw) > 0 ? 1 : -1; // the way the garage faces: south, onto its forecourt
-    return { x: at.x, z: at.z + face * 1.4 };
+    return frameWorld({ x: at.x, z: at.z, yaw: this.props.shape.garage.yaw }, 0, 1.4); // out the way the garage faces
   }
 
   /** Whether the latest test of this model failed (the girls mind it). */

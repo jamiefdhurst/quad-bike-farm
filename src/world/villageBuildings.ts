@@ -8,7 +8,7 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
-import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
+import { Frame, shellAndRoof, chimney, louvre, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -18,7 +18,7 @@ import type { VillageShape, GardenHouse } from './village.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { FixedBox } from './buildContext.ts';
-import { streamFor } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
 import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
 import type { ShopItem, GaragePart } from './villageShop.ts';
@@ -773,29 +773,45 @@ export function pillarBox(ctx: Pick<VillageContext, 'M' | 'random'>, f: Frame, x
 
 // The garage ----------------------------------------------------------------------------------------------------------------------------
 
+/** What `rollerDoorTexture` and `bollardTexture` draw from the village's stream. */
+const ROLLER_DOOR_DRAWS = 3014;
+const BOLLARD_DRAWS = 420;
+
 /** A round bollard: a painted post with a domed top, `r` thick and `h` tall, standing at (x, z). */
 function bollard(f: Frame, mat: THREE.Material, x: number, z: number, h: number, r: number): void {
   f.add(new THREE.CylinderGeometry(r, r * 1.08, h, 14), mat, x, h / 2, z);
   f.add(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat, x, h, z);
 }
 
+/** The painted room every window of the garage looks into: a roller blind half down and a mug-sized jug on the sill, where the houses' curtains and flowers would be wrong. */
+const OFFICE_BLIND = 2;
+
 export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undefined): Frame {
   if (!b) throw new TypeError('the village has no garage'); // framing it threw
-  const { M, S, random } = ctx;
+  const { S, random } = ctx;
+  // Its near-black trims are one material, its whites another and its fittings iron, so each is one mesh.
+  const M = mixed(ctx.M, { paintDark: ctx.M.gutter, fascia: ctx.M.paint, brass: ctx.M.iron });
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.brick, roof: M.tin, ridgeCap: M.tin });
-  const ground = (x: number, z: number): number => underfoot(ctx, f, f.world(x, z).x < S.forecourt.maxX ? FORECOURT_LIFT : 0)(x, z); // the concrete stops short of its east end
-  // Its walls go down to the bank at its north-east corner (#1520). The front's west pipe comes down between the stack of tyres and the roller door, and its east ones short of the bank.
-  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2, sink: 0.9, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35], back: [0.2 - b.halfX, b.halfX - 1.7] } });
+  const ground = (x: number, z: number): number => {
+    const p = f.world(x, z);
+    const fc = S.forecourt;
+    return underfoot(ctx, f, p.x > fc.minX && p.x < fc.maxX && p.z > fc.minZ && p.z < fc.maxZ ? FORECOURT_LIFT : 0)(x, z); // the concrete is before it, and the bank behind
+  };
+  // Its walls go down (`sink`: a whole number of the brick's repeats with the wall above, so the gable's courses carry on from it) to the bank behind it (#1520), and to the brook's at its end. The front's first pipe comes down between the stack of tyres and the roller door.
+  shellAndRoof(f, b, m, { plinth: 0, eave: 0.3, verge: 0.2, sink: 2.8, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35] } });
+  f.box(b.halfX * 2 + 0.1, 0.12, b.halfZ * 2 + 0.1, M.concrete, 0, 0.34, 0, 4); // a concrete course at the foot of it, all round
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const front = b.halfZ;
   // Two workshop bays, each a roller door in a steel frame with its shutter box over it, and an ordinary steel door at the end for staff.
   const doorW = 3.6;
   const doorH = 2.6;
   const bollardMat = new THREE.MeshStandardMaterial({ map: bollardTexture(random), roughness: 0.6 });
+  const shutter = new THREE.MeshStandardMaterial({ map: rollerDoorTexture(random), roughness: 0.6, metalness: 0.3 });
+  skipDraws(random, ROLLER_DOOR_DRAWS); // the second door had a texture of its own: they share one now, and all after stands where it stood
   const bay = (dx: number): void => {
     f.box(doorW + 0.5, doorH + 0.4, 0.14, M.iron, dx, doorH / 2 + 0.2, front + 0.02, 0.6);
-    f.add(worldBox(doorW, doorH, 0.06, doorW, doorH), new THREE.MeshStandardMaterial({ map: rollerDoorTexture(random), roughness: 0.6, metalness: 0.3 }), dx, doorH / 2 + 0.02, front + 0.08);
+    f.add(worldBox(doorW, doorH, 0.06, doorW, doorH), shutter, dx, doorH / 2 + 0.02, front + 0.08);
     f.box(doorW + 0.5, 0.35, 0.3, M.iron, dx, doorH + 0.5, front + 0.12, 0.6); // the shutter box
     for (const sx of [-1, 1]) bollard(f, bollardMat, dx + sx * (doorW / 2 + 0.55), front + 0.9, 0.9, 0.07);
   };
@@ -803,11 +819,20 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   bay(3.0);
   doorAt(f, m, { x: 6.5, w: 0.95, h: 2.1, wallZ: front, face: 1, doorMat: new THREE.MeshStandardMaterial({ color: 0x35506a, roughness: 0.5, metalness: 0.3 }), fanlight: false, lamp: false });
   // The sign over the lot, clear of the shutter box and under the eaves, its board the shape of its texture (a stretched one reads badly).
-  signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: 'MOT · SERVICING · REPAIRS · TYRES', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 96px Arial, Helvetica, sans-serif', width: 2048, height: 192 }), 9.4, 0.88, -0.5, 3.85, front, 1, 0.5);
-  // Side window, a flue and a lean-to for the tyres.
-  const east = sideFrame(f, b, 1);
-  windowAt(east, mixed(m, { stone: M.concrete }), { x: 0, y: 2.3, w: 0.95, h: 1.2, wallZ: 0, face: 1 }); // the sash texture's shape, or it stretches
-  f.add(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), M.lead, -b.halfX + 1.2, b.ridge + 0.4, 0);
+  const name = signBoard({ M, night: ctx.night }, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: 'MOT · SERVICING · REPAIRS · TYRES', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 96px Arial, Helvetica, sans-serif', width: 2048, height: 192 }), 8, 0.75, -0.5, 3.74, front, 1, 0.5);
+  // A window in the end the street sees; the one the lane sees first, from the bridge, has the name on a smaller board, a window and a vent up in its gable; and
+  // the back, over the pub's car park, two windows and the workshop's extractor (#1520).
+  const trim = mixed(m, { stone: M.concrete });
+  windowAt(sideFrame(f, b, 1), trim, { x: 0, y: 2.3, w: 0.95, h: 1.2, wallZ: 0, face: 1, room: OFFICE_BLIND });
+  const end = sideFrame(f, b, -1);
+  end.box(6.54, 0.74, 0.08, M.paintDark, 0, 3.6, 0.02, 0.6);
+  end.add(new THREE.PlaneGeometry(6.4, 0.6), name.material, 0, 3.6, 0.065);
+  windowAt(end, trim, { x: 1.7, y: 1.95, w: 0.95, h: 1.2, wallZ: 0, face: 1, room: OFFICE_BLIND });
+  louvre(end, M, { x: 0, y: 4.72, w: 0.7, h: 0.5, wallZ: 0 });
+  for (const x of [-4.6, 4.6]) windowAt(f, trim, { x, y: 2.3, w: 0.95, h: 1.2, wallZ: -b.halfZ, face: -1, room: OFFICE_BLIND });
+  louvre(f, M, { x: 0.4, y: 3.1, w: 0.9, h: 0.7, wallZ: -b.halfZ, face: -1 });
+  f.add(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), M.gutter, -b.halfX + 1.2, b.ridge + 0.4, 0);
+  const enamel = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2, vertexColors: true }); // every plain painted thing here, each in its own colour (`tinted`), as one mesh
   // A stack of tyres (tori), oil drums and a rack by the workshop door, an air line on a post.
   const tyreMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.95 });
   const parts = garageParts(b); // where the placement list has them (villagePlaces.ts, #1228)
@@ -817,17 +842,16 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
     t.rotation.x = Math.PI / 2;
   }
   f.solid(parts.tyres.x, 0.9, parts.tyres.z, VILLAGE_SOLID.tyres, 0.9, VILLAGE_SOLID.tyres);
-  const lid = new THREE.MeshStandardMaterial({ color: 0x25282b, roughness: 0.5, metalness: 0.5 });
-  const [blueDrum, redDrum] = [0x2f5f9a, 0x8a2a22].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.35 }));
-  const drums = [blueDrum, blueDrum, redDrum];
+  const [blue, red] = [0x2f5f9a, 0x8a2a22];
+  const drums = [blue, blue, red];
   for (let i = 0; i < 3; i++) {
     const dxp = parts.drums[i]?.x ?? NaN;
     const dzp = parts.drums[i]?.z ?? NaN;
     // Body with its top and bottom as plain steel, three raised rolling hoops, and a bung and a cap in the lid.
-    f.add(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 20, 1, true), drums[i], dxp, 0.43, dzp);
-    f.add(new THREE.CircleGeometry(0.28, 20), lid, dxp, 0.85, dzp).rotation.x = -Math.PI / 2;
-    for (const hy of [0.12, 0.43, 0.74]) f.add(new THREE.TorusGeometry(0.285, 0.018, 6, 20), drums[i], dxp, hy, dzp).rotation.x = Math.PI / 2;
-    f.add(new THREE.TorusGeometry(0.27, 0.012, 6, 20), lid, dxp, 0.855, dzp).rotation.x = Math.PI / 2;
+    tinted(f.add(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 20, 1, true), enamel, dxp, 0.43, dzp), drums[i]);
+    f.add(new THREE.CircleGeometry(0.28, 20), M.iron, dxp, 0.85, dzp).rotation.x = -Math.PI / 2;
+    for (const hy of [0.12, 0.43, 0.74]) tinted(f.add(new THREE.TorusGeometry(0.285, 0.018, 6, 20), enamel, dxp, hy, dzp), drums[i]).rotation.x = Math.PI / 2;
+    f.add(new THREE.TorusGeometry(0.27, 0.012, 6, 20), M.iron, dxp, 0.855, dzp).rotation.x = Math.PI / 2;
     f.add(new THREE.CylinderGeometry(0.04, 0.04, 0.025, 10), M.iron, dxp + 0.1, 0.862, dzp + 0.08);
     f.add(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 8), M.brass, dxp - 0.12, 0.86, dzp - 0.06);
     f.solid(dxp, 0.43, dzp, VILLAGE_SOLID.drum, 0.43, VILLAGE_SOLID.drum);
@@ -836,33 +860,32 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   // and the stack of tyres by the door is the tyre you buy.
   const rx = -0.6;
   f.box(1.9, 1.5, 0.08, M.weathered, rx, 1.2, front + 0.06, 0.6);
-  signBoard(ctx, f, fasciaTexture(random, { text: 'PARTS FOR SALE', bg: '#a8271f', fg: '#f6f3ea', accent: '#f6f3ea', font: 'bold 84px Arial, Helvetica, sans-serif', width: 1024, height: 216 }), 1.9, 0.4, rx, 2.28, front + 0.02, 1, 0.3);
+  signBoard({ M, night: ctx.night }, f, fasciaTexture(random, { text: 'PARTS FOR SALE', bg: '#a8271f', fg: '#f6f3ea', accent: '#f6f3ea', font: 'bold 84px Arial, Helvetica, sans-serif', width: 1024, height: 216 }), 1.9, 0.4, rx, 2.28, front + 0.02, 1, 0.3);
   const packets = [
-    { id: 'plug' as const, label: 'SPARK PLUG', kind: 'plug', x: rx - 0.68, colour: '#c99a14', w: 0.2, h: 0.15 },
-    { id: 'tube' as const, label: 'INNER TUBE', kind: 'tube', x: rx - 0.08, colour: '#2a5a96', w: 0.3, h: 0.225 },
-    { id: 'belt' as const, label: 'DRIVE BELT', kind: 'belt', x: rx + 0.62, colour: '#a8271f', w: 0.28, h: 0.21 },
-  ].map((pk) => ({ ...pk, mat: new THREE.MeshStandardMaterial({ color: pk.colour, roughness: 0.7 }), label: new THREE.MeshStandardMaterial({ map: partPacketTexture(pk.label, pk.colour, pk.kind), roughness: 0.7 }) }));
+    { id: 'plug' as const, label: 'SPARK PLUG', kind: 'plug', x: rx - 0.68, colour: '#c99a14', w: 0.2, h: 0.15, box: 0xc99a14 },
+    { id: 'tube' as const, label: 'INNER TUBE', kind: 'tube', x: rx - 0.08, colour: '#2a5a96', w: 0.3, h: 0.225, box: blue },
+    { id: 'belt' as const, label: 'DRIVE BELT', kind: 'belt', x: rx + 0.62, colour: '#a8271f', w: 0.28, h: 0.21, box: red },
+  ].map((pk) => ({ ...pk, label: new THREE.MeshStandardMaterial({ map: partPacketTexture(pk.label, pk.colour, pk.kind), roughness: 0.7 }) }));
   for (const y of [0.8, 1.2, 1.6]) {
     f.box(1.8, 0.04, 0.22, M.iron, rx, y - 0.1, front + 0.2, 0.6);
     for (const pk of packets) {
       for (let k = 0; k < 2; k++) {
         const px = pk.x + (k - 0.5) * (pk.w + 0.04);
         const py = y - 0.07 + pk.h / 2; // standing on the shelf's top (y - 0.08), not level with it
-        f.box(pk.w, pk.h, 0.1, pk.mat, px, py, front + 0.2, 0.6);
+        tinted(f.box(pk.w, pk.h, 0.1, enamel, px, py, front + 0.2, 0.6), pk.box);
         f.add(new THREE.PlaneGeometry(pk.w - 0.01, pk.h - 0.01), pk.label, px, py, front + 0.2 + 0.052); // the printed front, clear of the box's face
       }
     }
   }
   for (const pk of packets) ctx.partProxies.push(proxyAt(ctx, f, pk.id, pk.x, 1.2, front + 0.3, 0.6, 1.2, 0.5));
   ctx.partProxies.push(proxyAt(ctx, f, 'tyreQuad', -7.9, 0.75, front + 0.45, 0.9, 1.5, 0.9));
-  // The MOT bay: a white-lined rectangle on the forecourt in front of the western roller door, long side along the wall, and a test centre board with a
-  // clipboard on the wall by the east door (a garage facing north has its frame turned about, so a world x is the frame's x negated; one facing south does not).
+  // The MOT bay: a white-lined rectangle on the forecourt in front of the roller door furthest from the staff's, long side along the wall, and a test centre board with a
+  // clipboard on the wall by the staff door.
   const bayX = MOT_BAY.x;
   const bayZ = front + MOT_BAY.front;
   const bayLen = MOT_BAY.len;
   const bayWid = MOT_BAY.wid;
-  const turn = Math.cos(b.yaw) > 0 ? 1 : -1; // the frame is turned about when the garage faces north (yaw Math.PI), so its offsets are the world's negated
-  const bayWorld = { x: b.x + turn * bayX, z: b.z + turn * bayZ };
+  const bayWorld = f.world(bayX, bayZ);
   const bayY = ctx.heights.heightAt(bayWorld.x, bayWorld.z) - f.y0 + 0.07;
   const lineMat = M.groundPaint;
   const paint = (w: number, d: number, x: number, z: number): THREE.Mesh => f.box(w, 0.012, d, lineMat, x, bayY, z, 0.6);
@@ -870,24 +893,33 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   paint(bayLen, 0.1, bayX, bayZ + bayWid / 2);
   paint(0.1, bayWid + 0.1, bayX - bayLen / 2, bayZ);
   paint(0.1, bayWid + 0.1, bayX + bayLen / 2, bayZ);
-  signBoard(ctx, f, fasciaTexture(random, { text: 'MOT TEST', sub: 'PARK IN THE BAY, SEE THE BOARD', bg: '#e8c23a', fg: '#1b2a44', accent: '#1b2a44', font: 'bold 96px Arial, Helvetica, sans-serif', width: 1024, height: 256 }), 1.0, 0.25, 5.4, 2.55, front + 0.02, 1, 0.3);
+  signBoard({ M, night: ctx.night }, f, fasciaTexture(random, { text: 'MOT TEST', sub: 'PARK IN THE BAY, SEE THE BOARD', bg: '#e8c23a', fg: '#1b2a44', accent: '#1b2a44', font: 'bold 96px Arial, Helvetica, sans-serif', width: 1024, height: 256 }), 1.0, 0.25, 6.0, 2.75, front + 0.02, 1, 0.3); // clear of the roller door's frame
   f.box(0.5, 0.7, 0.04, M.weathered, 5.4, 1.5, front + 0.07, 0.6); // the board the clipboard hangs on
   f.box(0.36, 0.5, 0.025, M.paintDark, 5.4, 1.5, front + 0.1, 0.6); // the clipboard
   f.box(0.3, 0.42, 0.012, lineMat, 5.4, 1.5, front + 0.12, 0.6); // its sheet
   f.box(0.12, 0.04, 0.03, M.iron, 5.4, 1.78, front + 0.11, 0.6); // and the clip
   ctx.motProxy = proxyAt(ctx, f, 'mot', 5.4, 1.5, front + 0.3, 1.1, 1.6, 0.7);
-  ctx.motBay = { x: bayWorld.x, z: bayWorld.z, yaw: Math.PI / 2 }; // world middle and heading of a vehicle parked along it (the wall runs along x)
+  ctx.motBay = { x: bayWorld.x, z: bayWorld.z, yaw: b.yaw + Math.PI / 2 }; // world middle and heading of a vehicle parked along it, beside the wall
   // The forecourt's pumps: three, on an island under the canopy, in a frame of their own that runs from the first to the last (#1520).
   const { row } = forecourtParts(b, S);
   const iy = ctx.heights.heightAt(row.x, row.z);
   const group = ctx.rootGroup('garage-forecourt', iy);
   const world = new Frame({ group, x: 0, z: 0, yaw: 0, y0: iy, fixedBox: ctx.fixedBox });
-  forecourt(ctx, world, S, b, random);
+  forecourt(ctx, world, S, b, random, { bollardMat, rubber: tyreMat, enamel });
+  f.group.attach(group); // merged with the garage, so what the two share is one mesh
   return f;
 }
 
+/** `mesh` in a colour of its own, by its vertices: for a material with `vertexColors`, which many colours share. */
+function tinted(mesh: THREE.Mesh, colour: THREE.ColorRepresentation): THREE.Mesh {
+  const c = new THREE.Color(colour);
+  const n = mesh.geometry.getAttribute('position').count;
+  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
+  return mesh;
+}
+
 /** The forecourt in world terms (a frame at the world origin, y0 the island's ground): concrete, the island, canopy, pumps and the price board. */
-function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf<'garage'>, random: Random): void {
+function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf<'garage'>, random: Random, { bollardMat, rubber, enamel }: Record<'bollardMat' | 'rubber' | 'enamel', THREE.Material>): void {
   const { M } = ctx;
   const parts = forecourtParts(b, S); // where the placement list has them (villagePlaces.ts, #1228)
   // The row's frame: local x along it from the first pump, and local z across it, out to the bays each side.
@@ -899,41 +931,41 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const r = new Frame({ group: turned, x: row.x, z: row.z, yaw: row.yaw, y0: w.y0, fixedBox: ctx.fixedBox });
   const along = (p: { x: number, z: number }): number => (p.x - row.x) * r.cos - (p.z - row.z) * r.sin;
   const xs = parts.pumps.map(along);
+  const posts = parts.posts.map(along);
   // The concrete from the garage's front, with its ramps up to the lane and the street (garageCornerProps.ts).
   const slabMat = new THREE.MeshStandardMaterial({ map: M.concrete.map, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  if (S.corner) ctx.root.add(forecourtSlab(S.corner, S.forecourt, ctx.heights.heightAt, slabMat));
+  slabMat.userData.flat = true;
+  if (S.corner) w.group.attach(forecourtSlab(S.corner, S.forecourt, ctx.heights.heightAt, slabMat));
   // The island: concrete with a kerb and yellow guards round each pump.
   r.box(row.half * 2, 0.16, 1.1, M.kerb, 0, 0.08, 0, 1);
   const colours = [{ grade: 'UNLEADED', band: '#2f8a46', price: '1.52', fuel: 'petrol' as const }, { grade: 'UNLEADED', band: '#2f8a46', price: '1.52', fuel: 'petrol' as const }, { grade: 'DIESEL', band: '#222', price: '1.58', fuel: 'diesel' as const }];
-  const bollardMat = new THREE.MeshStandardMaterial({ map: bollardTexture(random), roughness: 0.6 });
+  skipDraws(random, BOLLARD_DRAWS); // what the guards' own texture drew: they are the garage's bollards' now
   const sideDirt = streamFor('pumpSides'); // the dirt splashed up the pumps, apart from the village's stream so nothing it deals moves
   const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcbe, roughness: 0.3, metalness: 0.8 });
-  const skirt = new THREE.MeshStandardMaterial({ color: 0x3a3d40, roughness: 0.6, metalness: 0.3 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 });
   const lit = (tex: THREE.Texture, strength: number): THREE.MeshStandardMaterial => {
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
     ctx.night.push({ mat, strength });
     return mat;
   };
-  const body = new THREE.MeshStandardMaterial({ color: 0xdcdcd4, roughness: 0.4, metalness: 0.3 }); // the pumps' case, the same on each
+  const body = 0xdcdcd4; // the pumps' case, the same on each
   // Two pumps of a grade have the same face, header and trim, so they share them (#2276).
   const gradeMats = (c: typeof colours[number]) => ({
     face: lit(pumpFaceTexture(c.grade, c.band, c.price), 0.35), header: lit(pumpHeaderTexture(c.band), 0.6),
-    accent: new THREE.MeshStandardMaterial({ color: new THREE.Color(c.band), roughness: 0.5 }),
+    side: new THREE.MeshStandardMaterial({ map: pumpSideTexture(sideDirt, c.band), roughness: 0.45, metalness: 0.15 }),
   });
   const grades = new Map<string, ReturnType<typeof gradeMats>>();
   xs.forEach((px, i) => {
     const c = colours[i];
-    const { face, header, accent } = grades.get(c.grade) ?? gradeMats(c);
-    grades.set(c.grade, { face, header, accent });
-    const side = new THREE.MeshStandardMaterial({ map: pumpSideTexture(sideDirt, c.band), roughness: 0.45, metalness: 0.15 });
+    const mats = grades.get(c.grade) ?? gradeMats(c);
+    grades.set(c.grade, mats);
+    const { face, header, side } = mats;
     r.box(0.7, 0.14, 0.45, M.kerb, px, 0.23, 0, 1); // the base it is bolted to
-    r.box(0.6, 0.3, 0.4, skirt, px, 0.45, 0, 0.6); // the dark skirt
-    r.box(0.56, 1.1, 0.36, body, px, 1.15, 0, 0.6);
+    r.box(0.6, 0.3, 0.4, M.gutter, px, 0.45, 0, 0.6); // the dark skirt
+    tinted(r.box(0.56, 1.1, 0.36, enamel, px, 1.15, 0, 0.6), body);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) r.box(0.04, 1.1, 0.04, steel, px + sx * 0.29, 1.15, sz * 0.19, 0.6); // the corner trims
     r.box(0.64, 0.04, 0.44, steel, px, 0.6, 0, 0.6); // the trim between skirt and body, standing proud of both
-    r.box(0.62, 0.28, 0.42, body, px, 1.84, 0, 0.6); // the head, its foot clear of the body's top
-    r.box(0.66, 0.05, 0.46, accent, px, 1.995, 0, 0.6); // and its cap
+    tinted(r.box(0.62, 0.28, 0.42, enamel, px, 1.84, 0, 0.6), body); // the head, its foot clear of the body's top
+    tinted(r.box(0.66, 0.05, 0.46, enamel, px, 1.995, 0, 0.6), c.band); // and its cap
     for (const s of [-1, 1]) {
       const fz = s * 0.185;
       const about = s > 0 ? 0 : Math.PI;
@@ -942,20 +974,21 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
       r.add(new THREE.PlaneGeometry(0.31, 1.06), side, px + s * 0.293, 1.15, 0).rotation.y = (s * Math.PI) / 2;
     }
     // A holster, nozzle and hose on each side, on the pump's right-hand flank: the spout hangs in the holster and the hose runs from the
-    // nozzle's back, down in a loop and into the pump's base.
+    // nozzle's back, down in a loop and into the pump's base. The last pump's are on its other flank (`o`), as the canopy's post stands close by this one.
+    const o = i === xs.length - 1 ? -1 : 1;
     for (const s of [-1, 1]) {
       const hz = s * 0.09;
-      const hx = px + 0.285 + 0.07;
-      r.box(0.12, 0.26, 0.13, M.iron, px + 0.285 + 0.025, 0.95, hz, 0.6); // the holster, fixed to the side; the nozzle's body stands out of it, so no faces are level
+      const hx = px + o * (0.285 + 0.07);
+      r.box(0.12, 0.26, 0.13, M.iron, px + o * (0.285 + 0.025), 0.95, hz, 0.6); // the holster, fixed to the side; the nozzle's body stands out of it, so no faces are level
       r.add(new THREE.CylinderGeometry(0.014, 0.014, 0.26, 8), steel, hx, 0.92, hz); // the spout, in the holster
-      r.box(0.07, 0.11, 0.05, accent, hx + 0.01, 1.12, hz, 0.6); // the nozzle's body
-      r.box(0.04, 0.03, 0.16, M.iron, hx + 0.01, 1.19, hz + s * 0.05, 0.6); // its grip, back towards the hose
+      tinted(r.box(0.07, 0.11, 0.05, enamel, hx + o * 0.01, 1.12, hz, 0.6), c.band); // the nozzle's body
+      r.box(0.04, 0.03, 0.16, M.iron, hx + o * 0.01, 1.19, hz + s * 0.05, 0.6); // its grip, back towards the hose
       r.add(new THREE.TorusGeometry(0.03, 0.008, 6, 10), steel, hx, 1.19, hz + s * 0.13); // the swivel
-      const run = [[hx, 1.15, hz + s * 0.13], [hx + 0.1, 0.8, hz + s * 0.15], [hx + 0.14, 0.4, hz + s * 0.12], [hx + 0.04, 0.3, hz + s * 0.04], [px + 0.27, 0.3, hz]];
+      const run = [[hx, 1.15, hz + s * 0.13], [hx + o * 0.1, 0.8, hz + s * 0.15], [hx + o * 0.14, 0.4, hz + s * 0.12], [hx + o * 0.04, 0.3, hz + s * 0.04], [px + o * 0.27, 0.3, hz]];
       r.add(hoseGeometry(run, 0.026, { sag: 0, steps: 5, radial: 8, clamps: false }).hose, rubber, 0, 0, 0); // the kit's hose (#2238), through the points the curve took
     }
     r.solid(px, 0.95, 0, VILLAGE_SOLID.pump[0], 0.95, VILLAGE_SOLID.pump[1]);
-    for (const s of [-1, 1]) bollard(r, bollardMat, px + s * 0.55, 0, 0.7, 0.06); // a guard each side of the pump
+    for (const at of [px - 0.55, px + 0.55]) if (!posts.some((q) => Math.abs(q - at) < 0.35)) bollard(r, bollardMat, at, 0, 0.7, 0.06); // a guard each side of the pump, but where a post's plinth is one
     const proxy = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.8, 1.0), new THREE.MeshBasicMaterial({ visible: false }));
     proxy.position.set(parts.pumps[i].x, w.y0 + 0.9, parts.pumps[i].z);
     proxy.rotation.y = row.yaw; // as far out each side of the island, so either bay reaches it
@@ -969,8 +1002,8 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const cd = 5.6;
   r.box(cw, 0.3, cd, M.paint, 0, cy, 0, 2);
   // A deep navy band round the roof's edge, the name on a lit panel in the middle of the long sides (at its own shape, not stretched along them).
-  const band = new THREE.MeshStandardMaterial({ color: 0x1b2a44, roughness: 0.5 });
-  r.box(cw + 0.04, 0.62, cd + 0.04, band, 0, cy, 0, 2);
+  const navy = 0x1b2a44;
+  tinted(r.box(cw + 0.04, 0.62, cd + 0.04, enamel, 0, cy, 0, 2), navy);
   const fascia = new THREE.MeshStandardMaterial({ map: fasciaTexture(random, { text: 'HOLLIS MOTORS', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 92px Arial, Helvetica, sans-serif', width: 1536, height: 192 }), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
   fascia.emissiveMap = fascia.map;
   ctx.night.push({ mat: fascia, strength: 0.7 });
@@ -979,12 +1012,12 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   r.box(cw + 0.1, 0.1, cd + 0.1, M.iron, 0, cy + 0.36, 0, 2);
   // The columns stand on a concrete plinth and are clad: a navy band at the height of a hand on the rail, a collar under the roof and a yellow and black
   // strip on the plinth, so they read as a built thing and not a pole (#386).
-  const yellow = new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: 0.5 });
-  for (const px of parts.posts.map(along)) {
+  const yellow = 0xe8c23a;
+  for (const px of posts) {
     r.box(0.34, cy + 1, 0.34, M.paint, px, (cy - 1) / 2, 0, 0.6); // sunk a metre, so it never floats where the land falls away
     r.box(0.56, 0.5, 0.56, M.concrete, px, 0.25, 0, 1); // the plinth
-    r.box(0.58, 0.08, 0.58, yellow, px, 0.54, 0, 0.6); // its yellow cap
-    r.box(0.4, 1.1, 0.4, band, px, 1.35, 0, 0.6); // the navy cladding
+    tinted(r.box(0.58, 0.08, 0.58, enamel, px, 0.54, 0, 0.6), yellow); // its yellow cap
+    tinted(r.box(0.4, 1.1, 0.4, enamel, px, 1.35, 0, 0.6), navy); // the navy cladding
     r.box(0.44, 0.1, 0.44, M.iron, px, cy - 0.4, 0, 0.6); // the collar under the roof
     r.solid(px, cy / 2, 0, VILLAGE_SOLID.canopyPost, cy / 2, VILLAGE_SOLID.canopyPost);
   }
@@ -992,7 +1025,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // over each pump and a long strip along the roof each side of them.
   for (const px of xs) r.box(0.5, 0.05, 0.5, M.signGlow, px, cy - 0.345, 0, 0.6);
   for (const dz of [-1.6, 1.6]) r.box(cw - 1.6, 0.04, 0.4, M.signGlow, 0, cy - 0.34, dz, 0.6);
-  r.box(cw + 0.08, 0.09, cd + 0.08, yellow, 0, cy - 0.12, 0, 0.6);
+  tinted(r.box(cw + 0.08, 0.09, cd + 0.08, enamel, 0, cy - 0.12, 0, 0.6), yellow);
   // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.ts `forecourtMarkings`).
   const paintMat = M.groundPaint;
   const onGround = (px: number, pzz: number, lift: number): number => ctx.heights.heightAt(px, pzz) - w.y0 + lift;

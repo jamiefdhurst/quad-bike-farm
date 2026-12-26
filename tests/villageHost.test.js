@@ -90,8 +90,8 @@ describe('the garage rack and the shop counter', () => {
   });
 });
 
-// The same counters and places on the new farm (#688), where the village is across the lane, the shop on the street's south side facing north and the garage on the
-// lane facing south: the stand-in game has the new farm's real shape, so where a console line puts you is checked against where things really are.
+// The same counters and places on the new farm (#688), where the village is across the lane, the shop on the street's south side facing north and the garage at
+// the back of its corner facing the lane (#1520): the stand-in game has the new farm's real shape, so where a console line puts you is checked against where things really are.
 describe('the village on the new farm (#688)', () => {
   const two = LAYOUT;
   const shape = villageShape(two);
@@ -130,19 +130,19 @@ describe('the village on the new farm (#688)', () => {
     expect(inside(shape.forecourt, put.at(-1))).toBe(true);
   });
 
-  it('puts you at the parts rack in front of the garage, which faces south, on the forecourt side', () => {
+  it('puts you at the parts rack in front of the garage, which faces the lane, on the forecourt side', () => {
     const { host, put } = onNewFarm();
     host.debugGoTo('parts');
     const p = put.at(-1);
-    expect(p.z).toBeGreaterThan(shape.garage.outer.maxZ);
-    expect(p.z).toBeLessThan(shape.garage.outer.maxZ + 2.5);
-    expect(Math.abs(p.x - shape.garage.x)).toBeLessThan(2);
+    expect(p.x).toBeLessThan(shape.garage.outer.minX);
+    expect(p.x).toBeGreaterThan(shape.garage.outer.minX - 2.5);
+    expect(Math.abs(p.z - shape.garage.z)).toBeLessThan(2);
   });
 
   it('puts you in front of the MOT clipboard on the forecourt, not behind the garage', () => {
-    const at = { x: shape.garage.x + 5.4, y: 1.5, z: shape.garage.outer.maxZ + 0.3 };
+    const at = { x: shape.garage.outer.minX - 0.3, y: 1.5, z: shape.garage.z + 5.4 };
     const stand = MotHost.prototype.stand.call({ props: { shape, motProxy: { mesh: { getWorldPosition: (v) => v.set(at.x, at.y, at.z) } } } });
-    expect(stand.z).toBeGreaterThan(shape.garage.outer.maxZ);
+    expect(stand.x).toBeLessThan(shape.garage.outer.minX);
     expect(Math.hypot(stand.x - at.x, stand.z - at.z)).toBeLessThan(2);
   });
 

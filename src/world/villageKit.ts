@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import type { FixedBox } from './buildContext.ts';
 import { crossGableBox } from './villagePlaces.ts';
+import { quarterTurn } from './buildingFrame.ts';
 import { makeVillageMaterials, type VillageMaterials } from './villageMaterials.ts';
 import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
@@ -47,14 +48,13 @@ export class Frame {
 
   constructor({ group, x, z, yaw, y0, fixedBox }: { group: THREE.Object3D, x: number, z: number, yaw: number, y0: number, fixedBox: FixedBox }) {
     Object.assign(this, { group, x, z, yaw, y0, fixedBox });
-    this.cos = Math.round(Math.cos(yaw));
-    this.sin = Math.round(Math.sin(yaw));
+    Object.assign(this, quarterTurn(yaw));
   }
 
   /** The room a window at a local place looks into (villageWindows.ts): from the building's own number, not a random stream, and not the same as one near it while there is another to be had. */
-  room(x: number, y: number, z: number, w: number): number {
+  room(x: number, y: number, z: number, w: number, given: number | null = null): number {
     const near = this.panes.filter((p) => Math.hypot(p.x - x, p.y - y, p.z - z) < 4.6).map((p) => p.room);
-    const room = roomAt(this.x, this.z, this.group.rotation.y, this.panes.length, w, near);
+    const room = given ?? roomAt(this.x, this.z, this.group.rotation.y, this.panes.length, w, near); // `given` where a house's rooms won't do
     this.panes.push({ x, y, z, room });
     return room;
   }
@@ -106,7 +106,7 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
  * barge boards, ridge tiles, a gutter under each eave (`eavesGutter`) and a downpipe near the corner each end (`downpipe`). Returns where the eaves and
  * ridge are. A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
  * `gap` is the stretch of the front, local x to x, that something standing out through its eave takes (a cross gable), where the gutter stops either side. `pipes` puts
- * the front's and the back's downpipes elsewhere than 20 cm in from the corners, `ground` is the height at a local (x, z) of what they drain onto, and `sink` is how far the walls go down below the floor.
+ * the front's and the back's downpipes elsewhere than 20 cm in from the corners, `ground` is the height at a local (x, z) of what they drain onto, and `sink` is how far the walls go down below the floor. A `plinth` of 0 is none.
  */
 export function shellAndRoof(
   f: Frame, b: KitBuilding, m: KitMaterials,
@@ -117,7 +117,7 @@ export function shellAndRoof(
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
   if (solidWalls) f.box(halfX * 2, wH + sink, halfZ * 2, m.wall, 0, (wH - sink) / 2, 0, 1.2);
-  if (solidWalls) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
+  if (solidWalls && plinth) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
   // The gables, set into the ends of the roof.
   if (gables) for (const side of [-1, 1]) f.add(gableGeometry(halfZ * 2, R - wH, 0.4, 1.2, (wH + sink) / 1.2), m.wall, side * (halfX - 0.2), wH, 0);
   const over = halfZ + eave;
@@ -265,8 +265,8 @@ export function chimney(
  */
 export function windowAt(
   f: Frame, m: KitMaterials,
-  { x, y, w = 1, h = 1.2, face = 1, lit = true, shutters = null, flowers = false, bed: first = 0, wallZ, lintel = 'stone' }: {
-    x: number, y: number, w?: number, h?: number, face?: number, lit?: boolean, shutters?: THREE.Material | null, flowers?: boolean, bed?: number, wallZ: number, lintel?: string,
+  { x, y, w = 1, h = 1.2, face = 1, lit = true, shutters = null, flowers = false, bed: first = 0, wallZ, lintel = 'stone', room = null }: {
+    x: number, y: number, w?: number, h?: number, face?: number, lit?: boolean, shutters?: THREE.Material | null, flowers?: boolean, bed?: number, wallZ: number, lintel?: string, room?: number | null,
   },
 ): void {
   const z = wallZ;
@@ -277,7 +277,7 @@ export function windowAt(
   f.box(w + bar * 2, bar, 0.07, m.paint, x, y + h / 2 + bar / 2, z + out, 0.6);
   f.box(w + bar * 2, bar, 0.07, m.paint, x, y - h / 2 - bar / 2, z + out, 0.6);
   for (const sx of [-1, 1]) f.box(bar, h, 0.07, m.paint, x + sx * (w / 2 + bar / 2), y, z + out, 0.6);
-  const glass = f.add(paneBox(w, h, 0.05, f.room(x, y, z, w)), lit ? m.glow : m.glass, x, y, z - s * 0.01);
+  const glass = f.add(paneBox(w, h, 0.05, f.room(x, y, z, w, room)), lit ? m.glow : m.glass, x, y, z - s * 0.01);
   glass.userData.window = true;
   f.box(w, 0.045, 0.08, m.paint, x, y, z + out, 0.6); // the meeting rail across the middle
   // The cill: a slab sticking out 0.12 m, longer than the frame, on a pair of small corbels.
@@ -732,6 +732,17 @@ function sampleHouse(build: (f: Frame, m: KitMaterials, b: KitBuilding) => void)
   return group;
 }
 
+/** A louvred vent in a wall, for a workshop or a plant room: a steel frame `w` by `h` proud of it with its blades sloping out and down, the dark behind them. */
+export function louvre(f: Frame, m: { iron: THREE.Material, gutter: THREE.Material }, { x, y, w = 0.7, h = 0.5, wallZ, face = 1 }: { x: number, y: number, w?: number, h?: number, wallZ: number, face?: number }): void {
+  f.box(w, h, 0.03, m.iron, x, y, wallZ + face * 0.01, 0.6); // the dark behind them
+  for (const s of [-1, 1]) {
+    f.box(0.05, h + 0.1, 0.09, m.gutter, x + s * (w / 2), y, wallZ + face * 0.045, 0.6);
+    f.box(w - 0.05, 0.05, 0.088, m.gutter, x, y + s * (h / 2 + 0.024), wallZ + face * 0.045, 0.6);
+  }
+  const n = Math.round(h / 0.1);
+  for (let i = 0; i < n; i++) f.box(w - 0.05, 0.012, 0.085, m.gutter, x, y - h / 2 + ((i + 0.5) * h) / n, wallZ + face * 0.05, 0.6).rotation.x = face * 0.6;
+}
+
 /** What the buildings kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Buildings',
@@ -762,8 +773,15 @@ export const KIT: Kit = {
       sample: () => sampleHouse((f, m, b) => { shellAndRoof(f, b, m); chimney(f, b, m, -2.5, { pots: 2 }); }),
     },
     {
+      name: 'louvre', about: 'A louvred vent in a wall: a steel frame with sloping blades, for a workshop or a plant room', takes: 'frame, materials, { x, y, w, h, wallZ, face }',
+      sample: () => sampleHouse((f, m, b) => {
+        f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
+        louvre(f, m, { x: 0, y: 1.6, wallZ: b.halfZ });
+      }),
+    },
+    {
       name: 'windowAt', about: 'A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked',
-      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel }',
+      takes: 'frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel, room }',
       sample: () => sampleHouse((f, m, b) => {
         f.box(b.halfX * 2, b.wallHeight, 0.3, m.wall, 0, b.wallHeight / 2, b.halfZ - 0.15, 1.2);
         windowAt(f, m, { x: 0, y: 2.6, wallZ: b.halfZ, flowers: true });

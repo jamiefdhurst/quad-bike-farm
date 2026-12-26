@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { LAYOUT, VILLAGE_PLAN, fromPlan } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
-import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, pavementBlocks, pavementSkip, roadMarks, streetLimitSigns, villageShape } from '../src/world/village.ts';
+import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, MOT_BAY, motBayRect, pavementBlocks, pavementSkip, roadMarks, streetLimitSigns, villageShape } from '../src/world/village.ts';
 import { limitSignSpots, garageSolids, forecourtParts, cornerWallThings, lampSpots } from '../src/world/villagePlaces.ts';
 import { forecourtSlab } from '../src/world/garageCornerProps.ts';
 import { VillageHost } from '../src/world/villageHost.ts';
 import { Interaction } from '../src/interaction/interaction.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
+import { inBay } from '../src/farm/mot.ts';
+import { frameWorld } from '../src/world/buildingFrame.ts';
 import { clearGarage, outOfSolid } from '../src/farm/garageMoved.ts';
 
 // The garage on the corner of the lane and Nether Thornby's street (#1520): one flat level, two ramps, the footway round it and room to drive through.
@@ -132,6 +134,40 @@ describe('the footway from the bridge round the corner', () => {
 });
 
 describe('what stands at the garage', () => {
+  it('has its front square on to the lane at the back of the forecourt, and clear of the car park\'s hedge, the brook\'s bank and the canopy', () => {
+    const front = frameWorld(garage, 0, garage.halfZ);
+    const out = frameWorld(garage, 0, garage.halfZ + 1);
+    expect([out.x - front.x, out.z - front.z]).toEqual([-1, 0]);
+    expect([garage.outer.minX + ox, garage.outer.maxX + ox, garage.outer.minZ + oz, garage.outer.maxZ + oz].map((v) => +v.toFixed(3))).toEqual([922.4, 930.8, 669, 685]);
+    expect(garage.outer.maxZ).toBeLessThan(S.carPark.minZ - 1.4); // its north hedge is 0.9 m out and 0.8 thick
+    expect(corner.box.minZ).toBeLessThan(garage.outer.minZ - 4);
+    const { row } = forecourtParts(garage, S);
+    expect(garage.outer.minX - (row.x + 2.82)).toBeGreaterThan(1.5);
+  });
+
+  it('has its walls down to the ground all the way round', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildVillage } = await import('../src/world/villageProps.ts');
+    const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
+    vi.unstubAllGlobals();
+    const built = village.group.getObjectByName('village-garage');
+    built.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    let lowest = 0;
+    for (const [side, dx, dz] of [['front', -1, 0], ['back', 1, 0], ['north', 0, -1], ['south', 0, 1]]) {
+      for (const t of steps(0.02, 0.98, 0.04)) {
+        const { minX, maxX, minZ, maxZ } = garage.outer;
+        const at = dx ? { x: dx < 0 ? minX : maxX, z: minZ + (maxZ - minZ) * t } : { x: minX + (maxX - minX) * t, z: dz < 0 ? minZ : maxZ };
+        const ground = Math.min(...[0, 0.3].map((o) => h(at.x + dx * o, at.z + dz * o))); // at the wall's foot and a step out from it
+        lowest = Math.min(lowest, ground - level);
+        ray.set(new THREE.Vector3(at.x + dx * 1.5, ground - 0.1, at.z + dz * 1.5), new THREE.Vector3(-dx, 0, -dz));
+        ray.far = 1.6;
+        expect(ray.intersectObject(built, true).length, `${side} at ${(at.x + ox).toFixed(1)}, ${(at.z + oz).toFixed(1)}`).toBeGreaterThan(0);
+      }
+    }
+    expect(lowest).toBeLessThan(-0.8); // the bank behind it is well under its floor
+  });
+
   it('overlaps neither the car park, the pavements nor the footway, and its walls leave both ways open', () => {
     const walls = cornerWallThings(S).map(rectAt);
     expect(walls.length).toBeGreaterThan(8);
@@ -195,20 +231,22 @@ describe('driving through it', () => {
     'from the north past the west side and out east': {
       car: [[906.24, 676.01], [906.2, 680], [907.84, 684.42], [911.69, 687.88], [914.31, 691.89], [914.17, 696.24], [913.59, 704.14], [915.2, 707.8], [918.5, 709.6], [920, 710.2], [922.7, 715.92], [923.49, 719.45], [926.5, 721], [932, 720.6], [937, 719.9], [945, 719.8]],
       'the Hartley and the bale trailer': [[906.24, 676.01], [905.47, 679.37], [908.09, 685.03], [911.69, 687.88], [914.31, 691.89], [913.75, 695.8], [915.13, 703.55], [915.37, 708.2], [918.5, 709.6], [919.98, 709.59], [923.22, 715.44], [923.49, 719.45], [926.96, 721.4], [931.62, 721.46], [937, 719.9], [944.55, 719.98]],
-      'the transporter': [[905.36, 677.09], [905.87, 681.25], [907.6, 685.66], [909.56, 687.25], [913.69, 691.73], [913.48, 697.48], [913.78, 704.05], [916.23, 708.55], [917.29, 710.52], [921.26, 710.27], [923.8, 717.26], [923.98, 719.92], [925.01, 722.9], [933.62, 721.31], [936.3, 718.25], [945.41, 719.5]],
+      'the transporter': [[905.36, 677.09], [905.44, 681.73], [907.17, 686.14], [909.56, 687.25], [913.69, 691.73], [913.48, 697.48], [913.75, 704.4], [916.23, 708.55], [917.29, 710.52], [921.26, 710.27], [923.8, 717.26], [923.98, 719.92], [925.01, 722.9], [933.62, 721.31], [936.3, 718.25], [945.41, 719.5]],
     },
     'from the north past the east side and out east': {
       car: [[906, 676], [905.41, 679.33], [908.2, 682.6], [912.5, 683.4], [917, 683.25], [920.5, 684.05], [923, 687.61], [922.27, 692], [922.27, 700], [922, 712], [922.1, 716.5], [923.6, 719.8], [926.5, 721], [932, 720.6], [937, 719.9], [944.45, 719.93]],
       'the Hartley and the bale trailer': [[906.11, 676.37], [904.88, 679.31], [907.82, 683.21], [911.81, 683.3], [917.25, 683.51], [920.01, 684.16], [922.98, 686.94], [921.98, 692.44], [922.99, 700.19], [922.36, 711.22], [922.1, 716.5], [923.6, 720.95], [926.51, 722.09], [931.8, 721.29], [936.39, 720.51], [944.1, 719.33]],
-      'the transporter': [[904.09, 674.75], [905.04, 678.83], [907.56, 684.25], [913.05, 681.54], [917.92, 682.81], [919.7, 682.53], [923.75, 686.62], [922.87, 690.13], [921.35, 701.1], [921.2, 712.14], [922.22, 715.76], [923.31, 721.72], [926.79, 722.75], [931.13, 720.15], [937.87, 719.58], [942.78, 719.63]],
+      'the transporter': [[904.09, 674.75], [905.04, 678.83], [907.56, 684.25], [913.05, 681.54], [918.9, 683.59], [920.82, 683.64], [925.62, 688.81], [923.97, 691.35], [922.31, 701.99], [921.41, 711.95], [922.22, 715.76], [923.31, 721.72], [926.79, 722.75], [931.13, 720.15], [937.87, 719.58], [942.78, 719.63]],
     },
     'from the south past the east side and back out to the lane': {
       north: true,
       car: [[903.8, 692], [904.4, 688], [906.5, 685.2], [911, 683.8], [916, 683.25], [920.5, 684.05], [922.57, 687.5], [922.27, 692], [922.27, 700], [922.4, 711], [922.7, 716], [922.3, 719.5], [919, 721.9], [915, 721.8], [912, 721.6], [909.5, 721.2]],
-      'the Hartley and the bale trailer': [[903.8, 692], [904.4, 688], [906.5, 685.2], [911, 683.8], [915.38, 682.77], [920.5, 684.05], [922.57, 687.5], [922.27, 692], [922.27, 700], [922.4, 711], [922.7, 716], [922.3, 719.5], [919, 721.9], [914.53, 722.37], [912, 721.6], [909.5, 721.2]],
-      'the transporter': [[904.09, 692.73], [905.06, 687.85], [906.77, 685.49], [911.15, 683.73], [917.78, 681.35], [921.04, 683.96], [923.87, 686.16], [922.27, 692], [922.11, 700.27], [921.9, 710.87], [921.72, 714.97], [922.23, 719.54], [920.17, 722.54], [915.74, 721.78], [912.52, 720.85], [909.22, 718.74]],
+      'the Hartley and the bale trailer': [[903.8, 692], [904.4, 688], [906.5, 685.2], [911, 683.8], [916.82, 681.99], [920.5, 684.05], [922.57, 687.5], [922.27, 692], [922.27, 700], [922.4, 711], [922.7, 716], [922.3, 719.5], [919, 721.9], [914.53, 722.37], [912, 721.6], [909.5, 721.2]],
+      'the transporter': [[904.09, 692.73], [904.12, 688.69], [906.66, 682.77], [911.57, 683.04], [917.96, 681.67], [921.12, 685], [925.22, 688.64], [925.77, 693.7], [922.63, 703.46], [922.95, 712.63], [921.26, 715.7], [922.23, 719.54], [920.17, 722.54], [915.74, 721.78], [912.52, 720.85], [909.22, 718.74]],
     },
   };
+  /** The line a car's front wheels are steered along to the MOT bay: in as if to go past the pumps, then round to the north, in along the wall. */
+  const IN_TO_BAY = [[906, 676], [905.41, 679.33], [908.2, 683], [912.5, 683.6], [915.5, 683], [918.2, 680.8], [919.8, 678], [920, 675], [920, 673], [920, 671.1]];
   const isle = { minX: 917.45 - ox, maxX: 918.55 - ox, minZ: 686.4 - oz, maxZ: 705.6 - oz };
   const solids = [...garageSolids(S), isle, ...limitSignSpots(S).map((s) => ({ minX: s.x - 0.05, maxX: s.x + 0.05, minZ: s.z - 0.05, maxZ: s.z + 0.05 }))];
   // Where the footway stands at its full height: its dropped kerbs and the slopes down to them are there to be driven over.
@@ -229,38 +267,62 @@ describe('driving through it', () => {
     return [x + Math.cos(a) * u - Math.sin(a) * k * w / 2, z + Math.sin(a) * u + Math.cos(a) * k * w / 2];
   }));
 
+  /** Drives `v` from its back axle at [x, z, heading], its front wheels steered along `points`, holding every edge of it clear of what is solid: how far it got, and where its back axle went. */
+  function drive(v, start, points) {
+    let [x, z, a] = start;
+    let t = a;
+    let i = 0;
+    const track = [[x, z, a]];
+    const look = Math.max(2.2, v.wb * 0.95);
+    for (let n = 0; n < 1500; n++) {
+      const [fx, fz] = [x + Math.cos(a) * v.wb, z + Math.sin(a) * v.wb];
+      while (i < points.length - 1 && Math.hypot(points[i][0] - fx, points[i][1] - fz) < look) i++;
+      const [wx, wz] = points[i];
+      if (i === points.length - 1 && Math.hypot(wx - fx, wz - fz) < 0.6) break;
+      const off = Math.atan2(wz - fz, wx - fx) - a;
+      const steer = Math.max(-v.lock * D, Math.min(v.lock * D, Math.atan2(Math.sin(off), Math.cos(off))));
+      const pin = v.pin ?? 0;
+      const was = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
+      x += Math.cos(a) * 0.2;
+      z += Math.sin(a) * 0.2;
+      a += (Math.tan(steer) / v.wb) * 0.2;
+      track.push([x, z, a]);
+      const all = outline(x, z, a, v.ahead, v.behind, v.w);
+      if (v.draw) {
+        const now = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
+        t += (-Math.sin(t) * (now[0] - was[0]) + Math.cos(t) * (now[1] - was[1])) / v.draw;
+        all.push(...outline(now[0] - Math.cos(t) * v.draw, now[1] - Math.sin(t) * v.draw, t, v.tAhead, v.tBack, v.tw));
+      }
+      for (const [px, pz] of all) expect(hitBy(px - ox, pz - oz), `at ${px.toFixed(1)}, ${pz.toFixed(1)}`).toBeNull();
+    }
+    return { i, track };
+  }
+
   for (const [name, way] of Object.entries(WAYS)) {
     for (const [what, v] of Object.entries(V)) {
       it(`${what} gets through ${name} without touching anything`, () => {
-        let [x, z, a] = way.north ? [903.8, 712, -90 * D] : [906.2, 655, 90 * D];
-        let t = a;
-        let i = 0;
-        const points = way[what];
-        const look = Math.max(2.2, v.wb * 0.95);
-        for (let n = 0; n < 1500; n++) {
-          const [fx, fz] = [x + Math.cos(a) * v.wb, z + Math.sin(a) * v.wb];
-          while (i < points.length - 1 && Math.hypot(points[i][0] - fx, points[i][1] - fz) < look) i++;
-          const [wx, wz] = points[i];
-          if (i === points.length - 1 && Math.hypot(wx - fx, wz - fz) < 0.6) break;
-          const off = Math.atan2(wz - fz, wx - fx) - a;
-          const steer = Math.max(-v.lock * D, Math.min(v.lock * D, Math.atan2(Math.sin(off), Math.cos(off))));
-          const pin = v.pin ?? 0;
-          const was = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
-          x += Math.cos(a) * 0.2;
-          z += Math.sin(a) * 0.2;
-          a += (Math.tan(steer) / v.wb) * 0.2;
-          const all = outline(x, z, a, v.ahead, v.behind, v.w);
-          if (v.draw) {
-            const now = [x - Math.cos(a) * pin, z - Math.sin(a) * pin];
-            t += (-Math.sin(t) * (now[0] - was[0]) + Math.cos(t) * (now[1] - was[1])) / v.draw;
-            all.push(...outline(now[0] - Math.cos(t) * v.draw, now[1] - Math.sin(t) * v.draw, t, v.tAhead, v.tBack, v.tw));
-          }
-          for (const [px, pz] of all) expect(hitBy(px - ox, pz - oz), `at ${px.toFixed(1)}, ${pz.toFixed(1)}`).toBeNull();
-        }
-        expect(i).toBe(points.length - 1);
+        expect(drive(v, way.north ? [903.8, 712, -90 * D] : [906.2, 655, 90 * D], way[what]).i).toBe(way[what].length - 1);
       });
     }
   }
+
+  it('a car turns in off the lane to the MOT bay, stands square in it beside the door, and backs out the way it came to drive on past the pumps', () => {
+    const v = V.car;
+    const bay = motBayRect(garage);
+    const mid = { x: (bay.minX + bay.maxX) / 2, z: (bay.minZ + bay.maxZ) / 2, yaw: garage.yaw + Math.PI / 2 };
+    expect(bay.maxZ - bay.minZ).toBeCloseTo(MOT_BAY.len, 6); // along the wall, which runs along the lane
+    expect(overlap(bay, garage.outer)).toBe(false);
+    const { i, track } = drive(v, [906.2, 655, 90 * D], IN_TO_BAY);
+    expect(i).toBe(IN_TO_BAY.length - 1);
+    const [x, z, a] = track.at(-1);
+    const middle = { x: x + (Math.cos(a) * (v.ahead - v.behind)) / 2 - ox, z: z + (Math.sin(a) * (v.ahead - v.behind)) / 2 - oz, yaw: Math.atan2(Math.cos(a), Math.sin(a)) }; // (the game's yaw is from +z towards +x)
+    expect(inBay(middle, mid), JSON.stringify(middle)).toBe(true);
+    for (const [px, pz] of outline(x, z, a, v.ahead, v.behind, v.w)) expect(px - ox < garage.outer.minX - 0.2 && pz - oz > garage.outer.minZ - 0.5, `${px}, ${pz}`).toBe(true);
+    const back = track.findLast((p) => Math.abs(p[2]) < 25 * D && p[0] < 911); // backed off the way it came until it faces the garage again
+    const way = WAYS['from the north past the east side and out east'].car;
+    const on = way.slice(way.findIndex((p) => p[0] > back[0] + v.wb + 1.5));
+    expect(drive(v, back, on).i).toBe(on.length - 1);
+  });
 });
 
 describe('what a driver sees past it', () => {
@@ -298,7 +360,7 @@ describe('a farm saved before the garage moved here (#1520)', () => {
   const at = (x, z) => ({ x: x - ox, z: z - oz });
 
   it('has what was left where its walls and pumps are now lying beside them, on the ground, and everything else where it was', () => {
-    const [indoors, pump, clear, old] = [at(921, 672), at(918, 696), at(922, 700), at(930, 604)];
+    const [indoors, pump, clear, old] = [at(926, 672), at(918, 696), at(922, 700), at(930, 604)];
     const save = {
       bales: [['b1', indoors.x, indoors.z, 0.4, -20], ['b2', old.x, old.z, 0.4, -19]],
       lostThings: { lying: { cap: { ...pump, yaw: 1 } } },
@@ -320,6 +382,28 @@ describe('a farm saved before the garage moved here (#1520)', () => {
     expect(clearGarage(save, S, h)).toEqual(once);
     expect(clearGarage(null, S, h)).toBeNull();
     expect(clearGarage({}, S, h)).toEqual({});
+  });
+});
+
+describe('a farm saved while the garage faced the street (#1520)', () => {
+  it('has what was left on the forecourt before it out of its walls, the tyres and the drums, and what lay where it stood still there', () => {
+    const solid = garageSolids(S);
+    const at = (x, z) => ({ x: x - ox, z: z - oz });
+    const [onForecourt, byWall, where] = [at(923.5, 679), at(923.6, 675), at(915, 672)];
+    const save = {
+      bales: [['b1', onForecourt.x, onForecourt.z, 0.4, -20]],
+      lostThings: { lying: { cap: { ...byWall, yaw: 1 }, glove: { ...where, yaw: 0 } } },
+      tools: { tools: { spanner: { place: 'ground', ...onForecourt, y: level + FORECOURT_LIFT, yaw: 0 } } },
+    };
+    clearGarage(save, S, h);
+    const { cap, glove } = save.lostThings.lying;
+    for (const p of [{ x: save.bales[0][1], z: save.bales[0][2] }, cap, glove, save.tools.tools.spanner]) {
+      expect(solid.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ), JSON.stringify(p)).toBe(false);
+    }
+    expect(glove).toMatchObject(where);
+    expect(save.tools.tools.spanner.y).toBeCloseTo(h(save.tools.tools.spanner.x, save.tools.tools.spanner.z) + FORECOURT_LIFT, 6);
+    // Out in front, where you can reach them, not down the bank behind it.
+    expect(cap.x).toBeLessThan(garage.outer.minX);
   });
 });
 

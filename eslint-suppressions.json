@@ -1349,7 +1349,7 @@
   },
   "src/world/villageBuildings.ts": {
     "farm/material-from-kit": {
-      "count": 36
+      "count": 27
     },
     "import-x/no-restricted-paths": {
       "count": 1

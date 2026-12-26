@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.ts';
 import { villageShape, pavementSkip, roadMarks, OAK_CROWN } from '../src/world/village.ts';
+import { frameWorld } from '../src/world/buildingFrame.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -104,14 +105,15 @@ describe('the garage is on the corner of the lane and the street (#1520)', () =>
   const g = S.garage;
   const fc = S.forecourt;
 
-  it('stands on the lane\'s east side at plan (912 to 928, 668 to 676.4), facing south', () => {
-    expect(inPlanRect(g.outer, [911.9, 667.9, 928.1, 676.5])).toBe(true);
-    expect(g.yaw).toBe(0);
+  it('stands at the back of its plot, east of the lane, at plan (922.4 to 930.8, 669 to 685), facing the lane', () => {
+    expect(inPlanRect(g.outer, [922.3, 668.9, 930.9, 685.1])).toBe(true);
+    expect(g.yaw).toBeCloseTo(-Math.PI / 2, 5);
     expect(g.outer.minX).toBeGreaterThan(lane.x + lane.halfWidth);
   });
 
-  it('has its forecourt south of it along the lane, with its way in reaching the lane\'s edge, and the pumps in a row down it', () => {
-    expect(fc.minZ).toBeGreaterThanOrEqual(g.outer.maxZ - 1);
+  it('has its forecourt between it and the lane and on south past it, with its way in reaching the lane\'s edge, and the pumps in a row down it', () => {
+    expect(fc.minX).toBeLessThan(g.outer.minX - 11);
+    expect(fc.minZ).toBeLessThan(g.outer.minZ);
     expect(fc.maxZ).toBeCloseTo(plan(0, 711.4)[1], 6);
     expect(S.v.garage.wayIn.minX).toBeCloseTo(lane.x + lane.halfWidth, 6);
     expect(S.v.garage.wayIn.maxX).toBeGreaterThan(fc.minX);
@@ -237,7 +239,11 @@ describe('the rest of the farm around it', () => {
     expect(S.planeAt(S.pub.x, () => 1234, S.pub.z)).toBe(1234);
     for (const b of S.buildings) {
       const ys = [];
-      for (const dx of [-0.8, 0, 0.8]) for (const dz of [-0.8, 0, 0.8]) ys.push(heights.heightAt(b.x + dx * b.halfX, b.z + dz * b.halfZ));
+      for (const dx of [-0.8, 0, 0.8]) for (const dz of [-0.8, 0, 0.8]) {
+        if (b.kind === 'garage' && dz < 0) continue; // its back half stands over the bank (#1520)
+        const p = frameWorld(b, dx * b.halfX, dz * b.halfZ);
+        ys.push(heights.heightAt(p.x, p.z));
+      }
       expect(Math.max(...ys) - Math.min(...ys), b.id).toBeLessThan(0.01);
     }
     const c = S.carPark;
@@ -246,7 +252,7 @@ describe('the rest of the farm around it', () => {
     const island = two.village.garage.pumps.spots.map((p) => heights.heightAt(p.x, p.z));
     expect(Math.max(...island) - Math.min(...island)).toBeLessThan(0.01);
     const g = S.garage;
-    const bay = { x: g.x - 4.4, z: g.z + g.halfZ + 2.4 };
+    const bay = { x: g.outer.minX - 2.4, z: g.z - 4.4 }; // before its front, at its north door
     expect(Math.abs(heights.heightAt(bay.x, bay.z) - heights.heightAt(g.x, g.z))).toBeLessThan(0.01);
   });
 

@@ -7,6 +7,7 @@ import { mapBounds, mapTransform, hedgeRuns, farmMapFeatures, placeMarkers, mapA
 import { pointInPolygon } from '../src/world/polygons.ts';
 import { createWoods, woodsPlants } from '../src/world/woods.ts';
 import { createRandom } from '../src/core/random.ts';
+import { villageShape } from '../src/world/village.ts';
 
 const fields = createFields(LAYOUT);
 const track = new Track(LAYOUT.trackPoints);
@@ -98,6 +99,9 @@ describe('the farm map', () => {
     for (const n of ['lane l1', 'lane l2', 'lane l3', 'lane fh', 'lane fb']) expect(names, n).toContain(n);
     const pub = features.buildings.find((b) => b.name === 'pub').rect;
     expect(pub).toEqual({ minX: LAYOUT.village.pub.x - LAYOUT.village.pub.halfX, maxX: LAYOUT.village.pub.x + LAYOUT.village.pub.halfX, minZ: LAYOUT.village.pub.z - LAYOUT.village.pub.halfZ, maxZ: LAYOUT.village.pub.z + LAYOUT.village.pub.halfZ });
+    const garage = features.buildings.find((b) => b.name === 'garage').rect; // which faces the lane, so its length lies along it (#1520)
+    expect(garage).toEqual(villageShape(LAYOUT).garage.outer);
+    expect(garage.maxZ - garage.minZ).toBeGreaterThan(garage.maxX - garage.minX);
     const texts = features.labels.map((l) => l.text);
     for (const t of ['Nether Thornby', 'Pub', 'Shop', 'Garage', 'Barn', 'Dutch barn', 'Hut', 'Neighbour', 'Woodpile']) expect(texts, t).toContain(t);
     for (const b of [...features.buildings, ...features.small]) {

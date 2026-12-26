@@ -9,6 +9,7 @@ import { stream } from '../core/random.ts';
 import { defineFeature, tuningGroup } from '../core/feature.ts';
 import { PARTS } from '../workshop/spares.ts';
 import { MotHost } from './motHost.ts';
+import { frameWorld } from './buildingFrame.ts';
 import { villageSpots, villageHeard, describeVillageSound, DEFAULT_VILLAGE_SOUND_PARAMS, VILLAGE_SOUND_RANGES } from './villageBed.ts';
 import {
   DEFAULT_VILLAGE_PARAMS, VILLAGE_PARAM_RANGES, SHOP_STOCK, PUMP_FUELS, GARAGE_PARTS, partWhyNot, buyPart, Till, PumpBill, pounds,
@@ -237,13 +238,11 @@ export class VillageHost {
     const s = this.built.shape;
     const shop = s.shop;
     if (!shop) throw new TypeError('a village with no shop'); // reading its place threw
-    const face = (b: { yaw: number }): number => (Math.cos(b.yaw) > 0 ? 1 : -1);
     const spots: Record<string, { x: number, z: number } | undefined> & { pub: { x: number, z: number } } = {
       pub: { x: s.pubStop.x, z: s.pubStop.z },
-      // The shop's and the garage's fronts face north (yaw PI) or south (yaw 0): in front is the way they face, and a turned frame's x runs the other way.
-      shop: { x: shop.x + 1.5 * face(shop), z: face(shop) > 0 ? shop.outer.maxZ + 2.2 : shop.outer.minZ - 2.2 },
+      shop: frameWorld(shop, 1.5, shop.halfZ + 2.2), // in front of it, whichever way it faces
       garage: { x: s.v.garage.pumps.spots[1].x + 1.6, z: s.v.garage.pumps.spots[1].z }, // beside the middle pump: the row runs down the forecourt (#1520)
-      parts: { x: s.v.garage.x - 0.6 * face(s.v.garage), z: s.v.garage.z + face(s.v.garage) * (s.v.garage.halfZ + 1.4) }, // its rack is 0.6 m along from the middle
+      parts: frameWorld(s.v.garage, -0.6, s.v.garage.halfZ + 1.4), // its rack is 0.6 m along from the middle
     };
     const at = spots[where] ?? spots.pub;
     this.g.player.moveTo({ x: at.x, y: this.g.world.groundHeightAt(at.x, at.z), z: at.z });
