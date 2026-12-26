@@ -1,10 +1,12 @@
 // One quad's recordings made into another engine's (#2304): the Farm 300's idle turned into three voices for the Clipper's 12 hp single,
 // each rendered through the real engine model and worklet beside the Farm 300 and the Clipper as it is, measured, and put on a page.
 //
-//   node tools/engine-review/oneBankTwo.mjs
+//   node tools/engine-review/oneBankTwo.mjs                                        the voices, rendered, measured and on a page
+//   node tools/engine-review/oneBankTwo.mjs --ship box engine-bank-clipper        a voice's bank written into the game
 //
 // Writes to .scratch/engine-review/one-bank-two/: banks/ (each voice's bank, JSON and WAV), wav/, measures.json and site/ (the page
-// and its audio, published as an artifact). Changes nothing in the game. 45 s on a busy Mac (it needs macOS's afconvert for the page's audio).
+// and its audio, published as an artifact). Changes nothing in the game, except
+// with --ship, which writes the bank to public/audio/ (JSON and FLAC) and its WAV to source/audio/, as every bank is kept. 45 s on a busy Mac (it needs macOS's afconvert for the page's audio).
 
 import { execFile } from 'node:child_process';
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -59,6 +61,9 @@ export function pushed(recipe, k) {
 }
 
 const spec = (id) => SPECS.find((s) => s.id === id);
+// The Clipper as it was before it had a voice of its own, on the bank's other idle: what the voices are measured and set beside, so the
+// tool says the same now that the game plays one of them.
+const BEFORE = { ...spec('clipper'), audio: { ...spec('clipper').audio, recBank: 'engine-bank', recIdleSource: 'rev', recVolume: 0.42 } };
 const midRough = (s) => ((s.roughnessRange?.[0] ?? 0.08) + (s.roughnessRange?.[1] ?? 0.08)) / 2;
 const rms = (x) => Math.sqrt(x.reduce((s, v) => s + v * v, 0) / x.length);
 const mean = (list) => list.reduce((s, v) => s + v, 0) / list.length;
@@ -155,11 +160,29 @@ function writeBank(id, made) {
   return bankPath;
 }
 
+/** A voice's bank, made and with its pulse model fitted: what --ship writes and tests/makeBank.test.js holds the game's to. */
+export function voiceBank(id) {
+  const { data, ...source } = bankFor('public/audio/engine-bank.json');
+  const made = makeBank(source, data, VOICES[id].recipe);
+  made.bank.model = { 'idle/1': fitModel(made.bank, made.data, 'idle', 1) };
+  return made;
+}
+
+// Into the game: the WAV kept in source/audio, the FLAC of it and the JSON in public/audio.
+async function ship(id, name) {
+  if (!VOICES[id] || !/^engine-bank-[a-z0-9]+$/.test(name ?? '')) throw new Error('usage: oneBankTwo.mjs --ship <voice> engine-bank-<vehicle>');
+  const { bank, data } = voiceBank(id);
+  writeFileSync(`source/audio/${name}.wav`, wavBytes(data, 1));
+  await run('afconvert', ['-f', 'flac', '-d', 'flac', `source/audio/${name}.wav`, `public/audio/${name}.flac`], { timeout: 30000 });
+  writeFileSync(`public/audio/${name}.json`, JSON.stringify({ file: `audio/${name}.flac`, ...bank }));
+  console.log(`wrote ${name}: ${bank.grains.length} firings, ${(data.length / SR).toFixed(1)} s`);
+}
+
 /** A voice's bank on disk and the Clipper playing it, set as loud at idle as the Clipper is now. */
 function voiceOf(id, recipe, target) {
   const { data, ...source } = bankFor('public/audio/engine-bank.json');
   const bankPath = writeBank(id, makeBank(source, data, recipe));
-  const clipper = spec('clipper');
+  const clipper = BEFORE;
   let recVolume = clipper.audio.recVolume;
   const withVolume = () => ({ ...clipper, audio: { ...clipper.audio, recIdleSource: 'quad', recVolume } });
   for (let n = 0; n < 2; n++) {
@@ -184,8 +207,8 @@ function save(file, pcm, jobs) {
   return +(pcm.length / SR).toFixed(2);
 }
 
-/** How loud the Clipper idles today, which every voice is set to. */
-const clipperIdle = () => rms(renderClip(spec('clipper'), { roughness: midRough(spec('clipper')), duration: 3, script: idleScript() }).pcm);
+/** How loud the Clipper idled before, which every voice is set to. */
+const clipperIdle = () => rms(renderClip(BEFORE, { roughness: midRough(BEFORE), duration: 3, script: idleScript() }).pcm);
 
 // One voice pushed half way, to itself, and past it: where a listener says it stops being an engine. Run as a process of its own for
 // each voice (`--push <id>`, which prints its clips as JSON), so the three go side by side.
@@ -211,7 +234,7 @@ async function main() {
   const own = (id, name, note) => ({ id, name, note, spec: spec(id) });
   const engines = [
     own('farm300', 'Farm 300', 'The source: a farm quad on its own recording'),
-    own('clipper', 'Clipper now', 'The other recording in the same bank, played slower'),
+    { ...own('clipper', 'Clipper before', 'The other recording in the same bank, played slower'), spec: BEFORE },
     ...Object.entries(VOICES).map(([id, v]) => ({ ...voiceOf(id, v.recipe, target), name: v.name, note: v.note, recipe: v.recipe })),
   ];
 
@@ -264,4 +287,7 @@ async function main() {
   console.log(`wrote ${OUT}/site in ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await (process.argv[2] === '--push' ? pushOne(process.argv[3]) : main());
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [mode, id, name] = process.argv.slice(2);
+  await (mode === '--push' ? pushOne(id) : mode === '--ship' ? ship(id, name) : main());
+}

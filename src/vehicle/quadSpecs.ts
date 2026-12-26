@@ -1074,12 +1074,12 @@ export const EXTRA_SPECS = [
     },
     audio: {
       pulseSteady: 0.2, // a four-stroke single's revs repeat firing to firing: the fit to real rev recordings (#854)
-      recIdleSource: 'rev', // the same single as the farm bike's, slowed right down until the mower has an engine of its own (#76)
+      recBank: 'engine-bank-clipper', // its own: a short dry putt from a small tin silencer, made from the Farm 300's recording (#2304)
       pulseRefRpm: 1350,
       recBlendLo: 1800,
       recBlendHi: 2900,
       recToneClosed: 6000,
-      recVolume: 0.42,
+      recVolume: 0.575, // as loud at idle as it was on the farm quads' bank
       pipeLength: 0.6,
       mufflerFreqA: 200,
       densityRefRpm: 1600,

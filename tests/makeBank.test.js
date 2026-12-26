@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { makeBank, peaksOf } from '../tools/engine-review/makeBank.mjs';
-import { VOICES, centroid, pushed } from '../tools/engine-review/oneBankTwo.mjs';
+import { VOICES, centroid, pushed, voiceBank } from '../tools/engine-review/oneBankTwo.mjs';
 import { bandsDb, spectrum, toneChange } from '../tools/engine-review/measures.mjs';
 import { bankFor, SR } from '../tools/engine-review/ladder.mjs';
 
@@ -71,6 +71,16 @@ describe('making one engine\'s bank from another\'s', () => {
   it('turns the mechanical noise up and adds the valves\' ticks', () => {
     expect(top(make({ noise: 3 }))).toBeGreaterThan(1.2 * top(plain));
     expect(top(make({ tick: 0.4 }))).toBeGreaterThan(1.05 * top(plain));
+  });
+
+  it('is what the Clipper plays: the tin box, as the tool makes it', () => {
+    const { bank, data: samples } = voiceBank('box');
+    const { data: shipped, ...json } = bankFor('public/audio/engine-bank-clipper.json');
+    expect(json).toEqual({ file: 'audio/engine-bank-clipper.flac', ...bank });
+    expect(shipped.length).toBe(samples.length);
+    let worst = 0;
+    for (let i = 0; i < shipped.length; i++) worst = Math.max(worst, Math.abs(shipped[i] - samples[i]));
+    expect(worst).toBeLessThan(1 / 16000); // 16 bits' rounding, no more
   });
 
   it('pushes a voice from the recording, through itself, and past it', () => {

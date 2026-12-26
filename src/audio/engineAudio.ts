@@ -33,7 +33,7 @@ import type { Chances } from '../core/random.ts';
 
 // Recorded pulse banks in public/audio/, made by tools/slice_engine_audio.py and tools/wav_to_flac.py. Only the ones a vehicle near
 // the start uses load behind the loading screen; any other loads the first time a voice asks for it (`requestBank`).
-const BANK_NAMES = ['engine-bank', 'engine-bank-2t', 'engine-bank-50', 'engine-bank-tractor', 'engine-bank-moto', 'engine-bank-atc', 'engine-bank-plover', 'engine-bank-utv', 'engine-bank-green', 'engine-bank-yellow', 'engine-bank-tor', 'engine-bank-tdi', 'engine-bank-finch', 'engine-bank-griffin', 'engine-bank-vauclair'];
+const BANK_NAMES = ['engine-bank', 'engine-bank-2t', 'engine-bank-50', 'engine-bank-tractor', 'engine-bank-moto', 'engine-bank-atc', 'engine-bank-plover', 'engine-bank-utv', 'engine-bank-green', 'engine-bank-yellow', 'engine-bank-tor', 'engine-bank-tdi', 'engine-bank-finch', 'engine-bank-griffin', 'engine-bank-vauclair', 'engine-bank-clipper'];
 
 /** The sound tuning, one per game. */
 export type SoundParams = typeof DEFAULT_SOUND_PARAMS;

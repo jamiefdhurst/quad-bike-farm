@@ -17,7 +17,7 @@ const SETTLE = 0.4; // seconds of each step left out of its tone, while the revs
 // ticks fails. A zero stays zero: an engine that never ticked shouldn't start. The bikes' and the Griffin's come with their recordings
 // (the review: the Carlton's, and the TZ65's rasp at 160 firings a second). The test renders seed 7.
 const TICK_BUDGET = {
-  farm300: 0.8, bruin: 2.9, hornet: 7.3, rb300: 0, adder: 0.2, asp: 9.3, tz65: 5.3, t185: 0.1, ursa: 0.3, shepherd: 4.7, clipper: 1.9,
+  farm300: 0.8, bruin: 2.9, hornet: 7.3, rb300: 0, adder: 0.2, asp: 9.3, tz65: 5.3, t185: 0.1, ursa: 0.3, shepherd: 4.7, clipper: 0,
   plover: 0.2, hartley: 0, yak: 0.3, tor: 0.2, crag: 0.2, finch: 0, griffin: 2.4, vauclair: 0.9,
 };
 
@@ -25,7 +25,7 @@ const TICK_BUDGET = {
 // vehicle's least of the same five seeds, less 25% and rounded down to 0.1. Under it, the top sounds too like half way: it has
 // stopped changing as it revs.
 const TONE_FLOOR = {
-  farm300: 2.8, bruin: 2.5, hornet: 3.2, rb300: 2.6, adder: 2.1, asp: 1.7, tz65: 1.9, t185: 2, ursa: 2.5, shepherd: 2.5, clipper: 1.8,
+  farm300: 2.8, bruin: 2.5, hornet: 3.2, rb300: 2.6, adder: 2.1, asp: 1.7, tz65: 1.9, t185: 2, ursa: 2.5, shepherd: 2.5, clipper: 1.2,
   plover: 3.1, hartley: 1.7, yak: 2.1, tor: 3, crag: 1.6, finch: 4.1, griffin: 2.7, vauclair: 2.6,
 };
 

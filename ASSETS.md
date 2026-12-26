@@ -140,6 +140,8 @@ Note: every `.wav` named below is now a lossless FLAC in `public/audio/` with th
 | Starter | Diesel engine starting revving and stopping (a Citroën Jumpy van) | chlund | https://freesound.org/people/chlund/sounds/500193/ | CC0 1.0 |
 | Shutdown | Car engine.wav | BeeProductive | https://freesound.org/people/BeeProductive/sounds/395586/ | CC0 1.0 |
 
+`public/audio/engine-bank-clipper.wav` and `engine-bank-clipper.json` (the ride-on mower) are made by `tools/engine-review/oneBankTwo.mjs` from the Farm 300's idle, starter and shutdown in `engine-bank` above (Quad Bike_ATV Engine.wav, Alex Fitzwater, CC0 1.0), changed into a different engine.
+
 `public/audio/ride.wav` and `ride.json` (mud squelches, splashes and landing thuds) are cut from these by `tools/slice_ride_audio.py`, using Freesound's high-quality MP3 previews. The other ride sounds (tyre rumble, grass, gravel, water churn, knocks, rattles and the rider's wind) are made in code.
 
 | Used for | Recording | Author | Source | Licence |
