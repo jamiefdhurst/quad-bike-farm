@@ -1009,7 +1009,7 @@
   },
   "src/world/brookProps.ts": {
     "farm/material-from-kit": {
-      "count": 6
+      "count": 4
     }
   },
   "src/world/catView.ts": {
@@ -1459,11 +1459,6 @@
     }
   },
   "tests/bowserStand.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/brook.test.js": {
     "no-unused-vars": {
       "count": 1
     }
