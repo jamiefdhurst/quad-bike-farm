@@ -6,7 +6,7 @@ import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { DrawDistance, matrixAt, tiledInstances } from '../src/world/tiledInstances.ts';
 import { inDrawDistance } from '../src/world/tiles.ts';
 import { DEFAULT_ROAD_MUD_PARAMS, RoadMud } from '../src/world/roadMud.ts';
-import { remembered } from '../src/world/groundMemo.ts';
+import { remembered, rememberedLie } from '../src/world/groundMemo.ts';
 import { withoutSoftBodies } from '../src/core/physicsWorld.ts';
 import { fields, heights } from './helpers/pitHillWood.js';
 import { buildWorldModels } from './helpers/worldModels.js';
@@ -228,7 +228,7 @@ describe('mud on the road, looked at only where there is some (#2289)', () => {
 
 describe('what the ground says under a wheel that has not moved (#2289)', () => {
   it('is what it says each time it is asked, over the whole farm, and is worked out once for one stood still', () => {
-    const asked = { mudAt: heights.mudAt, bogAt: heights.bogAt, puddleAt: heights.puddleAt, tarmacAt: fields.tarmacAt, stubbleAt: fields.stubbleAt, stoneAt: fields.stoneAt };
+    const asked = { mudAt: heights.mudAt, bogAt: heights.bogAt, tarmacAt: fields.tarmacAt, stubbleAt: fields.stubbleAt, stoneAt: fields.stoneAt };
     for (const [name, at] of Object.entries(asked)) {
       const work = vi.fn((x, z) => at(x, z));
       const kept = remembered(work, 64); // so few that spots push each other out
@@ -241,6 +241,27 @@ describe('what the ground says under a wheel that has not moved (#2289)', () => 
       work.mockClear();
       for (let step = 0; step < 100; step++) for (let wheel = 0; wheel < 4; wheel++) kept(12.5 + wheel, -40.25);
       expect(work.mock.calls.length, name).toBeLessThanOrEqual(4);
+    }
+  });
+});
+
+describe('what the ground says once the stream has risen (#2289)', () => {
+  it('is what is remembered of it, along the whole stream and over the farm, so nothing the rain moves is remembered', () => {
+    const lie = rememberedLie(heights, fields);
+    const { hill } = heights;
+    const spots = [];
+    for (let x = hill.pasture.minX; x < hill.pasture.maxX; x += 9) for (let d = -4; d <= 4; d += 0.25) spots.push([x, hill.streamZ(x) + d]);
+    for (let i = 0; i < 1500; i++) spots.push([((i * 7.313) % 600) - 300, ((i * 11.77) % 700) - 200]);
+    const water = () => spots.map(([x, z]) => heights.puddleAt(x, z));
+    hill.setRise(0);
+    const low = water();
+    for (const [x, z] of spots) for (const at of Object.values(lie)) at(x, z);
+    try {
+      hill.setRise(0.4);
+      expect(water()).not.toEqual(low); // the water has moved, or this shows nothing
+      for (const [x, z] of spots) for (const [name, at] of Object.entries(lie)) expect(at(x, z), `${name} at ${x}, ${z}`).toBe((heights[name] ?? fields[name])(x, z));
+    } finally {
+      hill.setRise(0);
     }
   });
 });

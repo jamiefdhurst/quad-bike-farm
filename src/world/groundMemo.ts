@@ -1,4 +1,4 @@
-// What the lie of the land says of a spot (mud, a bog, standing water, tarmac, stubble), kept for the spots last asked about. Pure.
+// What the lie of the land says of a spot (mud, a bog, tarmac, stubble), kept for the spots last asked about. Pure.
 
 /** Something the ground says of (x, z). */
 type At = (x: number, z: number) => number;
@@ -21,5 +21,19 @@ export function remembered(at: At, slots = 1024): At {
     xs[i] = x;
     zs[i] = z;
     return (kept[i] = v);
+  };
+}
+
+/** What the lie of the land says of a spot and never says otherwise. Not `puddleAt`: the stream rises after rain, and its edge moves with it. */
+interface Lie { mudAt: At; bogAt: At; tarmacAt: At; stubbleAt: At; stoneAt: At }
+
+/** Those of the ground's own that can be remembered, each remembered. */
+export function rememberedLie(heights: Pick<Lie, 'mudAt' | 'bogAt'>, fields: Pick<Lie, 'tarmacAt' | 'stubbleAt' | 'stoneAt'>): Lie {
+  return {
+    mudAt: remembered((x, z) => heights.mudAt(x, z)),
+    bogAt: remembered((x, z) => heights.bogAt(x, z)),
+    tarmacAt: remembered((x, z) => fields.tarmacAt(x, z)),
+    stubbleAt: remembered((x, z) => fields.stubbleAt(x, z)),
+    stoneAt: remembered((x, z) => fields.stoneAt(x, z)),
   };
 }

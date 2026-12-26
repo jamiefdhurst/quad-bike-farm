@@ -29,7 +29,7 @@ import { detourVia, DEFAULT_DETOUR_PARAMS, DETOUR_PARAM_RANGES, type Building, t
 import { createOutbuildings, dutchBarnScreens } from './outbuildings.ts';
 import { hutShape } from './hut.ts';
 import { RoadWet, DEFAULT_ROAD_WET_PARAMS, ROAD_WET_PARAM_RANGES } from './roadWet.ts';
-import { remembered } from './groundMemo.ts';
+import { rememberedLie } from './groundMemo.ts';
 import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS, ROAD_MUD_PARAM_RANGES } from './roadMud.ts';
 import { DEFAULT_DUST_PARAMS, DUST_PARAM_RANGES } from './dust.ts';
 import { leafCover, WINTER_TINTS } from './autumn.ts';
@@ -99,7 +99,7 @@ export class World {
   declare tinSpot?: { x: number, y: number, z: number } | null;
   declare layout: WorldLayout;
   /** What the lie of the land alone says of a spot, which never changes in play, kept for the spots last asked about: under each parked wheel (#2289). */
-  declare lie: Record<'mudAt' | 'bogAt' | 'puddleAt' | 'tarmacAt' | 'stubbleAt' | 'stoneAt', (x: number, z: number) => number>;
+  declare lie: ReturnType<typeof rememberedLie>;
   declare autumn: boolean;
   declare drawDistance: DrawDistance;
   declare farDetail: FarDetail;
@@ -285,15 +285,7 @@ export class World {
     this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.ts)
     this.pondIceView = new PondIceView(scene, this.pondIce, this.heights);
     this.riverIceView = new RiverIceView(scene, this.riverIce, this.heights, this.props.stream);
-    const { heights, fields } = this;
-    this.lie = {
-      mudAt: remembered((x, z) => heights.mudAt(x, z)),
-      bogAt: remembered((x, z) => heights.bogAt(x, z)),
-      puddleAt: remembered((x, z) => heights.puddleAt(x, z)),
-      tarmacAt: remembered((x, z) => fields.tarmacAt(x, z)),
-      stubbleAt: remembered((x, z) => fields.stubbleAt(x, z)),
-      stoneAt: remembered((x, z) => fields.stoneAt(x, z)),
-    };
+    this.lie = rememberedLie(this.heights, this.fields);
   }
 
   /**
@@ -378,7 +370,7 @@ export class World {
   }
 
   puddleAt(x: number, z: number): number {
-    return this.lie.puddleAt(x, z);
+    return this.heights.puddleAt(x, z);
   }
 
   /** The water at (x, z) that is open, 0..1: what isn't under ice (#248). */
