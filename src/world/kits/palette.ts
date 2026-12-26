@@ -114,6 +114,9 @@ export function paletteMaterial(stuff: Stuff, { colour, wear = 0 }: StuffSetting
 /** Whether a name is one of the palette's stuffs. */
 const isStuff = (name: string): name is Stuff => STUFFS.some((s) => s === name);
 
+/** What gives light seen from afar (a window, a strip of lamps), each vertex its own colour and none of the scene's light on it: `color` turns the lot up with the dark (#1518). */
+export const farGlowMaterial = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+
 export const KIT: Kit = {
   name: 'Palette',
   about: 'The farm\'s stuff by name, each one shared material with its colour and wear as settings: take a material from here, never make one',
@@ -123,4 +126,5 @@ export const KIT: Kit = {
       sample: (kind = 'paintedSteel') => materialBall(paletteMaterial(isStuff(kind) ? kind : 'paintedSteel')),
     },
   ],
+  helpers: { farGlowMaterial: 'What is lit in a far version after dark (#1518): light, not stuff, and never seen close up' },
 };

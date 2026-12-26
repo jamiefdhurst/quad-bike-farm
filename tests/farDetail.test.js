@@ -776,4 +776,80 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
     far.update(onLane(420), 1, true, true);
     expect([approach.visible, village.visible]).toEqual([true, false]);
   });
+
+  // Riding down the lane you pass the houses with the garage in sight beyond them (#1518).
+  const garageOf = () => scene.getObjectByName('village-garage');
+  const drawnNow = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  /** Whether the garage's far shapes are drawn, and by how many meshes: in the street's far version's tail, or a mesh of their own. */
+  const farGarages = () => {
+    const own = named('villageGarageFar');
+    const street = named('village').userData.farVersion.children[0];
+    return Number(drawnNow(own)) + Number(street.parent.visible && street.geometry.drawRange.count === Infinity);
+  };
+
+  it('draws the garage in full from where the lane\'s houses are, without the street, all the way down the lane (#1518)', () => {
+    const approach = named('villageApproach');
+    const village = named('village');
+    const far = new FarDetail(scene, params);
+    const edge = { approach: null, garage: null, village: null };
+    for (let z = 340; z <= 660; z += 1) {
+      const at = onLane(z);
+      far.update(at, 1, true, true);
+      const now = { approach: approach.visible, garage: drawnNow(garageOf()), village: village.visible };
+      for (const k of Object.keys(edge)) {
+        if (now[k]) edge[k] ??= z;
+        else expect(edge[k], `${k} gone again at plan z ${z}`).toBeNull();
+      }
+      expect(farGarages(), `plan z ${z}`).toBe(now.garage ? 0 : 1); // never both, and never neither
+    }
+    expect(edge.approach).toBe(397);
+    expect(edge.garage).toBeLessThanOrEqual(edge.approach);
+    expect(edge.garage).toBeGreaterThan(edge.approach - 10); // and no sooner than it need be, for what it costs
+    expect(edge.village).toBe(614);
+    // Ridden, not looked at from scratch, it holds a little way back, so it doesn't flicker on the line.
+    far.update(onLane(edge.garage), 1, true);
+    far.update(onLane(edge.garage - 5), 1, true);
+    expect(drawnNow(garageOf())).toBe(true);
+    far.update(onLane(edge.garage - 12), 1, true);
+    expect(drawnNow(garageOf())).toBe(false);
+  });
+
+  it('lights the garage\'s far shapes after dark, still drawn once and in the street\'s own call (#1518)', () => {
+    const far = new FarDetail(scene, params);
+    const own = named('villageGarageFar');
+    const glow = named('villageGarageFarGlow');
+    for (const [dark, lit] of [[0, false], [1, true], [0, false]]) {
+      built.setNight(dark);
+      far.update(onLane(340), 1, true, true);
+      expect(farGarages(), `darkness ${dark}`).toBe(1);
+      expect([own.visible, drawnNow(glow)]).toEqual([false, lit]); // its shapes still in the street's call
+      expect(built.garage.group.visible).toBe(false);
+      far.update(onLane(500), 1, true, true);
+      expect([farGarages(), drawnNow(glow)]).toEqual([0, false]);
+    }
+  });
+
+  it('draws the garage once along the street as well: in full by it, and by its far shapes from the far end while the street is full (#1518)', () => {
+    const village = named('village');
+    const far = new FarDetail(scene, params);
+    const { road } = built.shape;
+    const seen = new Set();
+    for (const p of road) {
+      far.update(p, 1, true, true);
+      const full = drawnNow(garageOf());
+      seen.add(full);
+      expect(village.visible).toBe(true);
+      expect(farGarages(), `${p.x}`).toBe(full ? 0 : 1);
+      if (p.x - road[0].x < 200) expect(full, `${p.x}`).toBe(true);
+    }
+    expect([...seen]).toEqual([true, false]);
+  });
+
+  it('has the street come in by the same bounds as when the garage was in it, and the garage by its own (#1518)', () => {
+    const far = new FarDetail(scene, params);
+    const own = far.box(named('villageGarage'));
+    const street = far.box(named('village'));
+    expect(street.minZ).toBe(own.minZ); // the footway from the bridge is the first of the street you come to
+    expect(street.maxX - own.maxX).toBeGreaterThan(200);
+  });
 });

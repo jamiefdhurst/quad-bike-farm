@@ -166,6 +166,11 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
   const own = street.road.findIndex((_, i) => street.flareAt(i) === 0);
   const mouthEdge = [...bend.map((s) => s.kerb), ...edge.slice(0, own + 1).filter((p) => p[0] > laneX + CORNER + 0.1)];
   const quads = footway.flatMap((run) => run.slice(1).map((s, i): Pt[] => [run[i].kerb, run[i].back, s.back, s.kerb]));
+  /** Each length of it with the box it is in: the ground's paint asks how far off it is at every half metre of the corner, 20 ms in one frame when every length was worked out (#1518). */
+  const lengths = quads.map((q) => {
+    const [xs, zs] = [q.map((p) => p[0]), q.map((p) => p[1])];
+    return { q, r: { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) } };
+  });
   const footwayBox: Bounds = { minX: laneX, maxX: joinX, minZ: g.footway.minZ, maxZ: Math.max(...quads.flat().map((p) => p[1])) };
 
   // The way in's concrete from the lane's edge to the slab, and the way out's from the slab to the street's.
@@ -211,7 +216,11 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
   function footwayAway(x: number, z: number): number {
     if (outside(footwayBox, x, z) > 2) return Infinity;
     let best = Infinity;
-    for (const q of quads) best = Math.min(best, awayFrom(q, x, z));
+    for (const { q, r } of lengths) {
+      const dx = Math.max(r.minX - x, 0, x - r.maxX);
+      const dz = Math.max(r.minZ - z, 0, z - r.maxZ);
+      if (dx * dx + dz * dz < best * best) best = Math.min(best, awayFrom(q, x, z));
+    }
     return best;
   }
 

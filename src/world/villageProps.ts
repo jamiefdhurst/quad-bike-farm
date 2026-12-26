@@ -26,7 +26,9 @@ import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import { enableShadows } from './assets.ts';
 import { cone } from './startLine.ts';
-import { buildFarVersion } from './farVersion.ts';
+import { buildFarVersion, buildFarGlow, type FarShapes } from './farVersion.ts';
+import { garageFarShapes } from './garageFar.ts';
+import type { FarShare } from './farDetail.ts';
 import type { VillageContext, VillageProxy, PumpProxy, VillageBuilding } from './villageBuildings.ts';
 import type { RoadMark } from './roadMesh.ts';
 import type { BuildContext } from './buildContext.ts';
@@ -505,23 +507,23 @@ function roadEnd(ctx: VillageContext): void {
 
 /** Builds the village and its colliders. `c` is the props context (props.ts). Returns null on a farm without one. */
 /** The village from afar (world/farVersion.ts): each building a box with a gabled roof in the colour of its walls and its roof. `list` is the street's
- * buildings for the village and the lane's for its approach (#1087), each its own far version under `name`. */
+ * buildings for the village and the lane's for its approach (#1087), each its own far version under `name`; `more` is what goes after them (the garage's, #1518). */
 const WALLS: Record<string, string> = { stone: '#8c877a', brick: '#9a5c48' };
-export function farVillage(S: VillageShape, heights: Pick<TerrainHeight, 'heightAt'>, list: readonly VillageBuilding[], name: string): THREE.Object3D {
+export function farVillage(S: VillageShape, heights: Pick<TerrainHeight, 'heightAt'>, list: readonly VillageBuilding[], name: string, more: FarShapes = {}): THREE.Object3D {
   const buildings = list.map((b) => {
     const wall = b.kind === 'cottage' || b.kind === 'farmhouse' || b.kind === 'barn' ? (b.wall === 'render' ? ('paint' in b ? b.paint : undefined) : WALLS[b.wall]) : b.kind === 'shop' ? WALLS.brick : b.kind === 'pub' ? '#ece5d0' : WALLS.brick;
     const roof = b.kind === 'garage' || b.kind === 'barn' ? '#8d9294' : ('design' in b ? b.design : undefined) === 'thatched' ? '#8a7440' : b.kind === 'cottage' && b.wall !== 'stone' ? '#a85a3e' : '#42474c';
-    const turned = Math.abs(Math.sin(b.yaw ?? 0)) > 0.5; // a house facing the lane has its frontage along z
-    return { x: b.x, z: b.z, y: heights.heightAt(b.x, b.z), halfX: turned ? b.halfZ : b.halfX, halfZ: turned ? b.halfX : b.halfZ, wallHeight: b.wallHeight, ridge: b.ridge, wall, roof };
+    const turned = Math.abs(Math.sin(b.yaw ?? 0)) > 0.5; // a house facing the lane has its frontage, and its ridge, along z
+    return { x: b.x, z: b.z, y: heights.heightAt(b.x, b.z), halfX: turned ? b.halfZ : b.halfX, halfZ: turned ? b.halfX : b.halfZ, turned, wallHeight: b.wallHeight, ridge: b.ridge, wall, roof };
   });
-  return buildFarVersion(name, { buildings });
+  return buildFarVersion(name, { ...more, buildings });
 }
 
 /** The approach's signs (the 30 posts and the village sign on the lane, #819) are with its houses within this of them; the lane's southern ones are the street's. */
 export const APPROACH_SIGN_REACH = 15; // m
 
 export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'> & { laneTexture(): HTMLCanvasElement }): {
-  group: THREE.Group, far: THREE.Object3D, approach: { group: THREE.Group, far: THREE.Object3D | null } | null, shape: VillageShape,
+  group: THREE.Group, far: THREE.Object3D, approach: { group: THREE.Group, far: THREE.Object3D | null } | null, garage: { group: THREE.Group, far: THREE.Object3D }, shape: VillageShape,
   cars: ReturnType<typeof buildCarPark>, shopProxies: VillageContext['shopProxies'], partProxies: VillageContext['partProxies'], pumpProxies: PumpProxy[],
   motProxy: VillageProxy | undefined, motBay: { x: number, z: number, yaw: number } | undefined, setNight(darkness: number): void,
 } | null {
@@ -538,6 +540,11 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     approach.name = 'villageApproach';
     approach.userData.still = true;
   }
+  // The garage and its corner are one too (#1518): from the lane it is in sight past the houses, so it comes in full from where they do, and the street doesn't.
+  const garage = new THREE.Group();
+  garage.name = 'villageGarage';
+  garage.userData.still = true;
+  garage.userData.fullDistanceKey = 'garageFullDistance';
   const homes = [...layout.village.cottages, ...(layout.village.approach?.houses ?? []), ...(layout.village.approach ? [layout.village.approach.farm.house] : [])];
   // Every home's door is a paint.
   const doorColours = ['#2d4a3a', '#7a1f2b', ...homes.flatMap((b) => [...(typeof b.door === 'string' ? [b.door] : []), ...(('doors' in b ? b.doors : undefined) ?? [])])];
@@ -561,6 +568,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   };
   const ctx = into(root, { root, S, M, heights, fixedBox, random, tarmac, groups: [], night: [], shopProxies: [], partProxies: [], pumpProxies: [] });
   const actx = approach ? into(approach, ctx) : ctx;
+  const gctx = into(garage, ctx);
 
   // The road and its pavements. The road is the lane's tarmac; the pavements stand 8 cm proud with a kerb; they stop for the
   // garage's forecourt and the car park's mouth.
@@ -633,7 +641,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildPub(ctx, S.pub);
   const cars = buildCarPark(ctx);
   buildShop(ctx, S.shop);
-  buildGarageCorner(ctx, buildGarage(ctx, S.garage).group);
+  buildGarageCorner(gctx, buildGarage(gctx, S.garage).group);
 
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
@@ -692,15 +700,29 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   }
 
   for (const g of ctx.groups) mergeInto(g);
-  enableShadows(root);
+  for (const place of [root, garage]) enableShadows(place);
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
   for (const m of [road, line, M.groundPaint, M.grating]) m.userData.flat = true;
-  root.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
-  scene.add(root);
-  const far = farVillage(S, heights, S.buildings, 'villageFar');
+  for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
+  scene.add(root, garage);
+  // The garage's far shapes are the last of the village's, so the two are one mesh while both are far, and a mesh of its own while the street alone is full (`FarShare`).
+  const { shapes: garageMore, lit } = garageFarShapes(S, heights.heightAt) ?? { shapes: {}, lit: {} };
+  const others = S.buildings.filter((b) => b.kind !== 'garage');
+  const garages = S.buildings.filter((b) => b.kind === 'garage');
+  const far = farVillage(S, heights, [...others, ...garages], 'villageFar', garageMore);
   root.userData.farVersion = far;
+  root.userData.boundsWith = [garage]; // the street comes in from where it did
   far.visible = false; // FarDetail shows it, and hides the full village, from a distance
-  scene.add(far);
+  const garageFar = farVillage(S, heights, garages, 'villageGarageFar', garageMore);
+  garage.userData.farVersion = garageFar;
+  garageFar.visible = false;
+  const [farMesh, tail] = [far, garageFar].map((g) => g.children[0]);
+  const garageGlow = buildFarGlow('villageGarageFarGlow', lit);
+  if (farMesh instanceof THREE.Mesh && tail instanceof THREE.Mesh) {
+    const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count, glow: garageGlow.mesh, lit: false };
+    garage.userData.farShare = share;
+  }
+  scene.add(far, garageFar, garageGlow.mesh);
   let approachFar: THREE.Object3D | null = null;
   if (approach) {
     enableShadows(approach);
@@ -718,18 +740,22 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     far,
     /** The lane's approach, its houses, the small farm and its signs, swapped on its own (#1087); null on a farm without one. */
     approach: approach ? { group: approach, far: approachFar } : null,
+    /** The garage, its forecourt and its corner's walls and footway, swapped on their own (#1518). */
+    garage: { group: garage, far: garageFar },
     shape: S,
     cars,
     shopProxies: ctx.shopProxies,
     partProxies: ctx.partProxies,
     pumpProxies: ctx.pumpProxies,
-    motProxy: ctx.motProxy,
-    motBay: ctx.motBay,
+    motProxy: gctx.motProxy,
+    motBay: gctx.motBay,
     /** 0..1 how dark it is: the windows, lamps and lit signs glow once it is (never a light). */
     setNight(darkness: number): void {
       M.setNight(darkness);
       const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
       for (const n of ctx.night) n.mat.emissiveIntensity = k * n.strength;
+      garageGlow.setLit(k);
+      if (garage.userData.farShare) garage.userData.farShare.lit = k > 0;
     },
   };
 }

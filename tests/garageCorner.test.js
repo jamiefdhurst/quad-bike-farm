@@ -7,6 +7,8 @@ import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, MOT_BAY, motBayRect, paveme
 import { limitSignSpots, garageSolids, forecourtParts, cornerWallThings, lampSpots } from '../src/world/villagePlaces.ts';
 import { forecourtSlab } from '../src/world/garageCornerProps.ts';
 import { CORNER_WALL, MOUTH_KERB } from '../src/world/garageCorner.ts';
+import { awayFrom } from '../src/world/laneFootway.ts';
+import { tarmacMaskSteps } from '../src/world/roadWet.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
 import { VillageHost } from '../src/world/villageHost.ts';
 import { Interaction } from '../src/interaction/interaction.ts';
@@ -148,12 +150,29 @@ describe('what stands at the garage', () => {
     expect(garage.outer.minX - (row.x + 2.82)).toBeGreaterThan(1.5);
   });
 
+  it('tells how far off its footway is as every length of it does, and paints its ground in short turns (#1518)', () => {
+    const b = corner.footwayBox;
+    const lengths = corner.footway.flatMap((run) => run.slice(1).map((s, i) => [run[i].kerb, run[i].back, s.back, s.kerb]));
+    for (let x = b.minX - 1; x < b.maxX + 1; x += 0.7) {
+      for (let z = b.minZ - 1; z < b.maxZ + 1; z += 0.7) expect(corner.footwayAway(x, z)).toBeCloseTo(Math.min(...lengths.map((q) => awayFrom(q, x, z))), 9);
+    }
+    // Two thousand places at a turn were 20 ms here, one long frame as you came to the street.
+    let asked = 0;
+    let most = 0;
+    const turns = tarmacMaskSteps((x, z) => (asked++, S.tarmacAt(x, z)), b, 0.5, [b]);
+    while (!turns.next().done) {
+      most = Math.max(most, asked);
+      asked = 0;
+    }
+    expect(most).toBeLessThanOrEqual(500);
+  });
+
   it('has its walls down to the ground all the way round', async () => {
     vi.stubGlobal('document', { createElement: () => fakeCanvas() });
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
     vi.unstubAllGlobals();
-    const built = village.group.getObjectByName('village-garage');
+    const built = village.garage.group.getObjectByName('village-garage');
     built.updateMatrixWorld(true);
     const ray = new THREE.Raycaster();
     let lowest = 0;
@@ -274,7 +293,7 @@ describe('buying fuel from either side of the row', () => {
     const { buildVillage } = await import('../src/world/villageProps.ts');
     const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
     vi.unstubAllGlobals();
-    village.group.updateMatrixWorld(true);
+    village.garage.group.updateMatrixWorld(true);
     const interaction = new Interaction();
     const filled = [];
     const can = { held: true, litres: 0, space: 20, params: { capacity: 20, fillRate: 1 }, fill: (l, _mix, diesel) => { filled.push(diesel ? 'diesel' : 'petrol'); return l; } };

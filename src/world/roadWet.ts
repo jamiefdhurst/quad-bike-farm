@@ -63,14 +63,14 @@ export class RoadWet {
  * A 0..255 mask of the tarmac over `rect` ({ minX, maxX, minZ, maxZ }), one texel a `cell` metres, row after row along z, for the ground shader to
  * know where the road is. `boxes` are the places a road could be (`fields.tarmacBoxes()`): `tarmacAt` is asked only there, once for each texel
  * (`lookups` counts them), so the mask costs by the length of road and not by the size of the ground. Null when no box reaches `rect`: no road here.
- * A generator that pauses every `every` lookups (a few thousand are a millisecond), for painting a tile a little a frame; `tarmacMask` runs it through.
+ * A generator that pauses every `every` lookups (up to a millisecond of them where a village's hard standing is asked about too), for painting a tile a little a frame; `tarmacMask` runs it through.
  */
 export function* tarmacMaskSteps(
   tarmacAt: (x: number, z: number) => number,
   rect: Rect,
   cell = 0.5,
   boxes: Rect[] = [],
-  every = 2000,
+  every = 500,
 ): Generator<undefined, TarmacMask | null, unknown> {
   const nx = Math.ceil((rect.maxX - rect.minX) / cell);
   const nz = Math.ceil((rect.maxZ - rect.minZ) / cell);

@@ -20,6 +20,17 @@ const std = (color: THREE.ColorRepresentation, extra: THREE.MeshStandardMaterial
   new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
 
 /**
+ * `mat` drawn over what it lies a few centimetres in front of, from however far: at 250 m two faces under 8 cm apart have the same depth, and the garage's sign
+ * and windows came and went in its brick (#1518). `steps` of depth, more for each layer, and none for its slope, which edge-on would bring it through a wall.
+ */
+export function overFrom<T extends THREE.Material>(mat: T, steps: number): T {
+  mat.polygonOffset = true;
+  mat.polygonOffsetFactor = 0;
+  mat.polygonOffsetUnits = -steps;
+  return mat;
+}
+
+/**
  * Every material the village uses. `doorColours` are the paints of the front doors; `renders` the paints of the rendered walls.
  */
 export function makeVillageMaterials(random: Random, { doorColours = [], renders = [] }: { doorColours?: readonly string[], renders?: ReadonlyArray<string | undefined> } = {}): VillageMaterials {
@@ -61,7 +72,7 @@ function materialSet(random: Random) {
     iron: std(0x1f2326, { roughness: 0.5, metalness: 0.6 }),
     grating: std(0x1f2326, { roughness: 0.5, metalness: 0.6, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), // the forecourt's drains, iron laid in the concrete and drawn over it from however far (#1520)
     // Gutters are half-round troughs, seen from inside as well as out.
-    gutter: std(0x2b3033, { roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }),
+    gutter: overFrom(std(0x2b3033, { roughness: 0.55, metalness: 0.5, side: THREE.DoubleSide }), 1), // (and the garage's dark boards)
     brass: std(0xb8a24a, { roughness: 0.4, metalness: 0.7 }),
     pot: std(0x9a5a38),
     groundPaint: std(0xe9e7dc, { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }), // the garage's bay lines and lettering on its floor and forecourt, drawn over the concrete from however far (#1520)
@@ -74,9 +85,9 @@ function materialSet(random: Random) {
     crown: std(0x3f6a2c, { roughness: 1 }),
     blooms: [std(0xd8423a, { roughness: 0.7 }), std(0xf0c030, { roughness: 0.7 }), std(0xc064c8, { roughness: 0.7 }), std(0xf4f0e8, { roughness: 0.7 })],
     bedding: beddingMaterial(), // the tubs' and window boxes' planting (#1511), on numbers of its own
-    glass: glaze(new THREE.MeshStandardMaterial()), // rooms behind it and the sky over it (villageWindows.ts, #1517)
+    glass: overFrom(glaze(new THREE.MeshStandardMaterial()), 1), // rooms behind it and the sky over it (villageWindows.ts, #1517)
     // Windows and lamps glow once it is dark (setNight): the emissive is scaled with the darkness, never a light.
-    glow: glaze(new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveMap: overPane(sashTexture(true)), emissiveIntensity: 0 })),
+    glow: overFrom(glaze(new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveMap: overPane(sashTexture(true)), emissiveIntensity: 0 })), 1),
     // The little panes over a front door: plain dark glass, lit from inside after dark (a window's sash texture would stretch over them).
     fanGlass: new THREE.MeshStandardMaterial({ color: 0x2a3640, emissive: 0xffd88a, emissiveIntensity: 0, roughness: 0.15, metalness: 0.2 }),
     lampGlow: new THREE.MeshStandardMaterial({ color: 0xddd6c0, emissive: 0xffd88a, emissiveIntensity: 0, roughness: 0.4 }),

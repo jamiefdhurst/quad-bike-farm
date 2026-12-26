@@ -169,6 +169,9 @@ export function garageParts(b: { halfZ: number }): { tyres: Spot, drums: Spot[] 
   return { tyres: { x: -7.9, z: b.halfZ + 0.45 }, drums: [0, 1, 2].map((i) => ({ x: 0.5 + i * 0.62 + (i === 2 ? 0.1 : 0), z: b.halfZ + 0.55 })) };
 }
 
+/** m: the forecourt's canopy: the middle of its roof over the island's ground, how far it goes past the island at each end, and how deep it is across it. */
+export const CANOPY = { y: 4.4, over: 1.8, deep: 5.6 };
+
 /** The forecourt's pumps, its canopy's two posts and the price board, in the world (the forecourt is built in a frame at the world's origin). */
 export function forecourtParts(b: { pumps: { spots: readonly Spot[] } }, S: Pick<VillageShape, 'v'>): { pumps: Spot[], row: Framed & { half: number }, posts: Spot[], board: Spot & { yaw: number } } {
   const { spots } = b.pumps;
