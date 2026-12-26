@@ -44,7 +44,7 @@ import { gatePost, gateLeaf, gateCatchPieces, gateHookPieces, addPieces, slackRo
 import { chainAlong } from './entranceKit.ts';
 import { Parts } from './parts.ts';
 import { roadNetwork } from './roads.ts';
-import { junctionBreaks, layByOf } from './aRoadFittings.ts';
+import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
 import { buildRoadMesh, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
@@ -595,7 +595,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
     const texture = tarmacTexture(null, 'lane', { seed: 421, ...a.texture });
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.colorSpace = THREE.SRGBColorSpace;
-    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
+    buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture, mouths: junctionMouths(net, a).map((m) => ({ ...m, reach: A_ROAD_PATCH })) });
   }
   const stub = net.road('streetEnd');
   if (stub) {

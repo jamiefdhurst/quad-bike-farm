@@ -3,6 +3,10 @@
 
 import { pointAt, type RoadSample } from './roads.ts';
 import { sAlong, outsideOf } from './laneSigns.ts';
+import type { RoadMouth } from './roadMouth.ts';
+
+/** How far the A-road's edge patch reaches in over its edge and out past it (m): under the 0.1 m that the side road's give-way line keeps off it. */
+export const A_ROAD_PATCH: readonly [number, number] = [0.3, 0.05];
 
 /** The way (dx, dz) is facing, as the yaw a sign built to face +z is turned by. */
 export const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
@@ -19,6 +23,7 @@ export interface FittingRoad {
   length: number;
   halfWidth: number;
   bellmouth?: Bell | null;
+  mouth?: RoadMouth | null;
   samples: RoadSample[];
   junctions?: Array<{ end: string; onto: string }> | null; // its own ends that meet another road (roads.js `RoadJunction`)
 }
@@ -107,6 +112,18 @@ export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
     if (s.national) out.push({ kind: 'nationalLimit', x: s.mouth.x + s.out.x * (s.aHalf + 2.4), z: s.mouth.z + s.out.z * (s.aHalf + 2.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
   });
   return out;
+}
+
+/** Where the A-road's edge is patched across each side road's mouth (`buildRoadMesh`'s `mouths`): metres along it, to where the corners' kerbs come down to it, and the side it is on (1 for roadStrip's positive offsets). */
+export function junctionMouths(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'length'>): Array<{ from: number, to: number, side: number }> {
+  return net.roads.flatMap((r) => {
+    const m = r.mouth;
+    if (!m || !r.junctions?.some((j) => j.onto === a.id)) return [];
+    const s = sAlong(a, m.x, m.z);
+    const p = pointAt(a, s);
+    const half = m.halfWidth + m.radius - Math.sqrt(m.radius ** 2 - (m.radius - A_ROAD_PATCH[1]) ** 2); // where each corner is as far out as the patch reaches
+    return [{ from: s - half, to: s + half, side: Math.sign(m.nx * -p.tz + m.nz * p.tx) }];
+  });
 }
 
 /** The cat's eyes down the A-road's middle: [{ x, z, yaw }] every `every` m, none within `half` of a junction's mouth (`breaks`). */

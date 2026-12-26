@@ -366,8 +366,9 @@ const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits:
  * (the village), through roadStrip and kerbFace above. Adds the meshes to `scene` and returns them.
  */
 export function buildRoadMesh(
-  { scene, road, points, heights, texture, joining = [] }: {
+  { scene, road, points, heights, texture, joining = [], mouths = [] }: {
     scene: THREE.Object3D, road: MeshRoad | null | undefined, points?: RunPoint[] | null, heights: RoadRun['heights'], texture: THREE.Texture, joining?: readonly JoiningGiveWay[],
+    mouths?: ReadonlyArray<{ from: number, to: number, side: number, reach: readonly [number, number] }>, // where side roads laid as meshes open onto it: metres along it, and how far in and out its edge is patched
   },
 ): THREE.Mesh[] {
   if (!road) throw new TypeError('no road to draw'); // reading it threw
@@ -389,6 +390,11 @@ export function buildRoadMesh(
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
   const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
+  // The same across a side road that is a mesh itself (the A-road's junctions, #1532), whose own paint keeps closer: a patch no further out than `reach` says.
+  for (const { from, to, side, reach } of mouths) {
+    const near = run.map((p, i) => (Math.abs((p.s ?? i) - (from + to) / 2) <= (to - from) / 2 ? i : -1)).filter((i) => i >= 0);
+    if (near.length) patches.push(...roadStrip(ctx, ...edgePatch(road.halfWidth, side, reach), lift + 0.004, body, { from: near[0], to: near[near.length - 1], cols: 3, uv: (reach[0] + reach[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }));
+  }
   if (patches.length && meshes.length) {
     meshes[0].geometry = mergeGeometries([meshes[0].geometry, ...patches.map((m) => m.geometry)], false);
     meshes[0].geometry.computeBoundingSphere();
@@ -461,8 +467,7 @@ export interface JoiningGiveWay { road: Pick<MeshRoad, 'markings' | 'halfWidth'>
 export const MOUTH_PATCH = [0.3, 0.25];
 
 /** The offsets across a road `halfWidth` m each side of its middle of its edge patch on `side` (roadStrip's a and b). */
-export function edgePatch(halfWidth: number, side: number): [number, number] {
-  const [inner, outer] = MOUTH_PATCH;
+export function edgePatch(halfWidth: number, side: number, [inner, outer]: readonly number[] = MOUTH_PATCH): [number, number] {
   return side > 0 ? [halfWidth - inner, halfWidth + outer] : [-(halfWidth + outer), -(halfWidth - inner)];
 }
 

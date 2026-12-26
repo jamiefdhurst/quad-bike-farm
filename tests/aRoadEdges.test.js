@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { LAYOUT } from '../src/world/layout.ts';
+import { LAYOUT, GIVE_WAY_CLEAR } from '../src/world/layout.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { junctionBreaks } from '../src/world/aRoadFittings.ts';
+import { junctionBreaks, junctionMouths, A_ROAD_PATCH } from '../src/world/aRoadFittings.ts';
 
 // Two faults #1531 found at the street's mouth and left, as they are the A-road's: grass-coloured specks along its edge across both side roads' mouths, from
 // its texture's crumbled edge, and its east edge line missing.
@@ -11,8 +11,9 @@ import { junctionBreaks } from '../src/world/aRoadFittings.ts';
 describe("the A-road's edges at the junctions (#1532)", () => {
   const net = roadNetwork(LAYOUT);
   const aRoad = net.road('aRoad');
-  const lay = () => buildRoadMesh({ scene: new THREE.Scene(), road: { ...aRoad, edgeBreaks: junctionBreaks(net, aRoad) }, points: net.pointsAlong('aRoad', { step: 1 }), heights: { heightAt: () => 0 }, texture: new THREE.Texture() });
-  const meshes = lay();
+  const mouths = junctionMouths(net, aRoad).map((m) => ({ ...m, reach: A_ROAD_PATCH }));
+  const lay = (extra) => buildRoadMesh({ scene: new THREE.Scene(), road: { ...aRoad, edgeBreaks: junctionBreaks(net, aRoad) }, points: net.pointsAlong('aRoad', { step: 1 }), heights: { heightAt: () => 0 }, texture: new THREE.Texture(), ...extra });
+  const meshes = lay({ mouths });
 
   it('draws the edge line down both sides facing up: the east one faced the ground and was never seen', () => {
     const sides = { east: 0, west: 0 };
@@ -28,5 +29,26 @@ describe("the A-road's edges at the junctions (#1532)", () => {
     }
     expect(sides.east).toBeGreaterThan(1000);
     expect(sides.west).toBeGreaterThan(1000);
+  });
+
+  it('covers its crumbled edge right across both side roads\' mouths with its own plain tarmac, short of their give-way paint, in the carriageway\'s own mesh', () => {
+    expect(mouths).toHaveLength(2);
+    expect(meshes).toHaveLength(lay({}).length);
+    const g = meshes[0].geometry;
+    const [pos, uv] = [g.getAttribute('position'), g.getAttribute('uv')];
+    for (const id of ['lane', 'streetEnd']) {
+      const { mouth } = net.road(id);
+      const middle = net.placeOn('aRoad', mouth.x, mouth.z).s;
+      const patch = [];
+      for (let i = 0; i < pos.count; i++) {
+        const at = net.placeOn('aRoad', pos.getX(i), pos.getZ(i));
+        const out = at.d - aRoad.halfWidth;
+        if (Math.abs(pos.getY(i) - ((aRoad.lift ?? 0.07) + 0.004)) < 0.012 && uv.getX(i) >= 0.4 && uv.getX(i) <= 0.6 && out > -0.31 && Math.abs(at.s - middle) < 12) patch.push({ s: at.s, out });
+      }
+      const outer = patch.filter((p) => p.out > 0);
+      expect(Math.max(...patch.map((p) => p.out)), id).toBeLessThan(GIVE_WAY_CLEAR);
+      expect(Math.max(...outer.map((p) => p.s)) - middle, id).toBeGreaterThan(mouth.halfWidth + 2); // the whole side road and most of its corners
+      expect(middle - Math.min(...outer.map((p) => p.s)), id).toBeGreaterThan(mouth.halfWidth + 2);
+    }
   });
 });
