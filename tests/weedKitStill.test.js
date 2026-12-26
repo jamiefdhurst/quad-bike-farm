@@ -75,7 +75,8 @@ const BEFORE = {
   yard: { weeds: 76, weedHash: '061f2b91', restHash: 'c6585a5c', next: '0.17010283' },
   lineUp: { restHash: 'a2783bce' },
   verge: { weeds: 3433, weedHash: '73027b9b', restHash: '811c9dc5', next: '0.94924334' },
-  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'f55aae2e', next: '-' },
+  // restHash re-recorded by #1724, which put the sedge's flower heads on their stems; the weeds are where they were.
+  quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'cb791386', next: '-' },
   landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '3d225e56', next: '-' },
 };
 

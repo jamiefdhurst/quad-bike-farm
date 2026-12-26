@@ -41,13 +41,14 @@ function built(name) {
 const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '6cf76736' },
+  // #1724 put the sedge's flower heads on their stems, in the kit: the quarry's and the hill's drawn re-recorded, with nothing else of either moved.
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '1f278ace' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
   // cut, the reeds and sedges there sit on the lower bank and the brook's water runs on under the bridge in one ribbon. The other 544 colliders hash to
   // 6eef4b05 on main and here, and so are the same.
-  buildHill: { colliders: 549, colliderHash: '3bb8371f', drawnHash: 'cfab0fa9' },
+  buildHill: { colliders: 549, colliderHash: '3bb8371f', drawnHash: 'ce9c8c13' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };
