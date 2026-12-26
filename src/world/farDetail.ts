@@ -52,7 +52,7 @@ export const VEHICLE_NAMES = ['quad', 'trailer', 'tipTrailer', 'sprayer', 'harro
  * tests/farDetail.test.js checks each one with a place in the layout is inside the barn. */
 export const BARN_PROP_NAMES = ['tyreRack', 'sparesRack', 'batteryCharger', 'helmetHooks', 'wallClock', 'barn-desk', 'jumperRack', 'snackTin', 'axle-stand', 'trolley-jack', 'keyBoard', 'bottleShelf', 'toolBoard', 'benchTop', 'scrapBin'];
 /**
- * Whole set pieces, drawn only within `setPieceDistance` of their nearest edge. The village and the neighbour's farm have a cheap far version
+ * Whole set pieces, drawn only within `setPieceDistance` of their nearest edge. The village, its approach, its garage and the neighbour's farm have a cheap far version
  * (`userData.farVersion`, world/farVersion.ts) instead: always drawn, and swapped for the full one within `fullDistance`.
  */
 export const SET_PIECE_NAMES = ['village', 'villageApproach', 'villageGarage', 'laneBridge', 'brookPipe', 'neighbourFarm', 'neighbourLand', 'neighbourStock', 'backLane', 'brushwood', 'logs', 'trailMarkers', 'coneCourse', 'climbCones', 'riverside', 'brookFence', 'lineUpSleepers', 'quarrySite', 'pitFence', 'pitFlags', 'pitEntrance', 'shepherdsHut', 'rolling-road-trailer',

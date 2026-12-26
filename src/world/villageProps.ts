@@ -717,8 +717,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   garage.userData.farVersion = garageFar;
   garageFar.visible = false;
   const [farMesh, tail] = [far, garageFar].map((g) => g.children[0]);
-  const garageGlow = buildFarGlow('villageGarageFarGlow', lit, M.signGlow);
-  garageFar.add(garageGlow);
+  const garageGlow = buildFarGlow('villageGarageFarGlow', lit);
+  garageFar.add(garageGlow.mesh);
   if (farMesh instanceof THREE.Mesh && tail instanceof THREE.Mesh) {
     const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count, lit: false };
     garage.userData.farShare = share;
@@ -755,7 +755,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
       M.setNight(darkness);
       const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
       for (const n of ctx.night) n.mat.emissiveIntensity = k * n.strength;
-      garageGlow.visible = k > 0;
+      garageGlow.setLit(k);
       if (garage.userData.farShare) garage.userData.farShare.lit = k > 0;
     },
   };

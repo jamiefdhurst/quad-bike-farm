@@ -15,7 +15,7 @@ import { tiledUVs } from './kits/workshop.ts';
 import { forecourtSlab } from './garageCornerProps.ts';
 import { hoseGeometry } from './kits/cables.ts';
 import type { VillageShape, GardenHouse } from './village.ts';
-import type { VillageMaterials } from './villageMaterials.ts';
+import { overFrom, type VillageMaterials } from './villageMaterials.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { FixedBox } from './buildContext.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -104,7 +104,7 @@ export function sideFrame(f: Frame, b: { halfX: number }, sx: number): Frame {
 
 /** A lit sign material: the painted texture, glowing a little at night. */
 export function signMaterial(ctx: Pick<VillageContext, 'night'>, tex: THREE.Texture, strength = 0.35): THREE.MeshStandardMaterial {
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
+  const mat = overFrom(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 }), 3);
   ctx.night.push({ mat, strength });
   return mat;
 }
@@ -808,6 +808,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const doorH = 2.6;
   const bollardMat = new THREE.MeshStandardMaterial({ map: bollardTexture(random), roughness: 0.6 });
   const shutter = new THREE.MeshStandardMaterial({ map: rollerDoorTexture(random), roughness: 0.6, metalness: 0.3 });
+  overFrom(shutter, 2);
   skipDraws(random, ROLLER_DOOR_DRAWS); // the second door had a texture of its own: they share one now, and all after stands where it stood
   const bay = (dx: number): void => {
     f.box(doorW + 0.5, doorH + 0.4, 0.14, M.iron, dx, doorH / 2 + 0.2, front + 0.02, 0.6);
@@ -1000,12 +1001,13 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const cy = CANOPY.y;
   const cw = (row.half + CANOPY.over) * 2;
   const cd = CANOPY.deep;
-  r.box(cw, 0.3, cd, M.paint, 0, cy, 0, 2);
+  r.box(cw - 1, 0.3, cd - 1, M.paint, 0, cy, 0, 2); // well inside the band, which it showed white through from down the lane (#1518)
   // A deep navy band round the roof's edge, the name on a lit panel in the middle of the long sides (at its own shape, not stretched along them).
   const navy = 0x1b2a44;
   tinted(r.box(cw + 0.04, 0.62, cd + 0.04, enamel, 0, cy, 0, 2), navy);
   const fascia = new THREE.MeshStandardMaterial({ map: fasciaTexture(random, { text: 'HOLLIS MOTORS', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 92px Arial, Helvetica, sans-serif', width: 1536, height: 192 }), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
   fascia.emissiveMap = fascia.map;
+  overFrom(fascia, 2);
   ctx.night.push({ mat: fascia, strength: 0.7 });
   for (const s of [-1, 1]) r.add(new THREE.PlaneGeometry(4.64, 0.58), fascia, 0, cy, s * (cd / 2 + 0.045)).rotation.y = s > 0 ? 0 : Math.PI;
   r.add(new THREE.PlaneGeometry(4.64, 0.58), fascia, cw / 2 + 0.045, cy, 0).rotation.y = Math.PI / 2; // and on the end the street sees (#1520)
@@ -1044,6 +1046,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
     emissiveIntensity: 0,
   });
   priceMat.emissiveMap = priceMat.map;
+  overFrom(priceMat, 2);
   ctx.night.push({ mat: priceMat, strength: 0.55 });
   w.box(1.1, 2.1, 0.12, M.iron, bx, by + 3.0, bz, 0.6).rotation.y = turn;
   for (const s of [-1, 1]) {

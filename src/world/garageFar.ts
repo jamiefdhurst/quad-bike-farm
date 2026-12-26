@@ -13,6 +13,7 @@ const NAVY = '#1b2a44';
 const PALE = '#dcdcd4';
 const CONCRETE = '#98948a';
 const PAVING = '#b4b0a6';
+const EAVE = 0.3; // m a far roof oversails its walls (farVersion.ts)
 const PROUD = 0.2; // m a panel stands off its wall, more than the full one's: from 400 m off a depth is only good to about 10 cm
 
 /** The garage's far shapes, all but its box and roof: `lit` what glows of it after dark, a little proud of the rest; null on a village with no garage on a corner. */
@@ -26,13 +27,21 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
     const [p, q] = [frameWorld(frame, -w / 2, PROUD), frameWorld(frame, w / 2, PROUD)];
     return { a: p, b: q, y0: floor + from, y1: floor + to, color };
   };
-  const panels = [
-    ...[-4.4, 3.0].flatMap((x) => [onWall(x, b.halfZ, 4.1, 0, 3.2, 0, '#1f2326'), onWall(x, b.halfZ + PROUD, 3.6, 0.1, 2.55, 0, '#74787a')]), // each roller door in its dark frame
+  const panels: FarPanel[] = [
+    ...[-4.4, 3.0].flatMap((x) => [onWall(x, b.halfZ, 4.1, 0, 3.2, 0, '#1f2326'), onWall(x, b.halfZ + 0.12, 3.6, 0.1, 2.55, 0, '#8f989d')]), // each roller door in its dark frame
     onWall(6.5, b.halfZ, 1.1, 0.1, 2.2, 0, '#35506a'),
     onWall(-0.5, b.halfZ, 8.1, 3.32, 4.16, 0, NAVY), // the name over them
     onWall(-b.halfX, 0, 6.5, 3.23, 3.97, -1, NAVY), // and on the end the lane sees first
+    onWall(-b.halfX - 0.12, 0, 2.7, 3.48, 3.76, -1, '#7d838c'), // (its letters, a pale line from here)
     onWall(-b.halfX, 1.7, 1.05, 1.3, 2.6, -1, '#8f9896'), // the window under it
   ];
+  // The pale board under each slope's edge, on that end: a panel that climbs to the ridge.
+  const climb = (b.ridge - b.wallHeight) / b.halfZ;
+  for (const s of [-1, 1]) {
+    const foot = floor + b.wallHeight - climb * EAVE;
+    const lx = -b.halfX - EAVE - 0.02;
+    panels.push({ a: frameWorld(b, lx, s * (b.halfZ + EAVE)), b: frameWorld(b, lx, 0), y0: foot - 0.25, y1: foot, rise: climb * (b.halfZ + EAVE), color: '#c2c9ca' });
+  }
   const { row, posts, pumps, board } = forecourtParts(b, S);
   const isle = heightAt(row.x, row.z);
   const on = (p: { x: number, z: number }, hx: number, hz: number, from: number, to: number, color: string, yaw = row.yaw, foot = isle): FarBlock => ({ x: p.x, z: p.z, hx, hz, yaw, y0: foot + from, y1: foot + to, color });
@@ -47,7 +56,7 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
   ];
   // The concrete up to the gullies at the garage's front, its way in up to the lane, and the footway beside the lane from the bridge to the corner.
   const f = S.forecourt;
-  const { apronIn: way, footway, flat } = S.corner;
+  const { apronIn: way, apronOut: out, footway, flat } = S.corner;
   const y = (x: number, z: number): number => heightAt(x, z) + PROUD;
   const [walk] = footway[1];
   /** What runs down the lane, in `n` lengths, as the land there isn't one slope. */
@@ -55,6 +64,7 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
   const floors = [
     { minX: f.minX, maxX: b.outer.minX - 0.6, minZ: f.minZ, maxZ: f.maxZ, y, color: CONCRETE },
     ...strip(walk.back[0], way.maxX, way.minZ, way.maxZ, 2, CONCRETE),
+    ...strip(out.minX, out.maxX, out.minZ, out.maxZ, 1, CONCRETE),
     ...strip(walk.kerb[0], walk.back[0], S.v.garage.footway.minZ, flat.maxZ, 3, PAVING),
   ];
   // The wall's lengths, not the piers they end on, each as high as its middle.
@@ -65,12 +75,18 @@ export function garageFarShapes(S: Pick<VillageShape, 'v' | 'garage' | 'forecour
     const y = Math.min(isle, top - high);
     return { x, z, hx: Math.max(thick, Math.abs(to[0] - from[0])) / 2, hz: Math.max(thick, Math.abs(to[1] - from[1])) / 2, y, height: top - y, color: '#8c877a' };
   });
+  /** One of the price board's two faces, lit: brought straight up or down the lane (`out`) clear of the board, so from there it stays inside its outline. */
+  const face = (out: 1 | -1): FarPanel => {
+    const [p, q] = [-0.45, 0.45].map((x) => frameWorld(board, x, 0));
+    return { a: { x: p.x, z: p.z + out * 0.35 }, b: { x: q.x, z: q.z + out * 0.35 }, y0: stand + 2.05, y1: stand + 3.95, color: '#3e4d3c' };
+  };
   const lit = {
-    panels: [onWall(-b.halfX - PROUD, 1.7, 0.9, 1.4, 2.5, -1, '#fff')], // the window in its end
-    blocks: [
-      on(row, row.half + CANOPY.over - 0.8, 1.8, CANOPY.y - 0.37, CANOPY.y - 0.3, '#fff'), // the lights under the canopy
-      on(board, 0.3, 0.5, 2.9, 3.2, '#fff', board.yaw, stand), // and the prices
+    panels: [
+      onWall(-b.halfX - PROUD, 1.7, 0.9, 1.4, 2.5, -1, '#e9cf96'), // the window in its end
+      onWall(-b.halfX - 0.35, 0, 2.7, 3.48, 3.76, -1, '#a5a8ac'), // the name over it
+      face(1), face(-1),
     ],
+    blocks: [on(row, row.half + CANOPY.over - 0.8, 1.8, CANOPY.y - 0.37, CANOPY.y - 0.3, '#f4ecd2')], // the lights under the canopy
   };
   return { shapes: { panels, blocks, floors, walls }, lit };
 }

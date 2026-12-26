@@ -145,6 +145,6 @@ describe('the far versions of the farm', () => {
     // Drawn with the street's, one mesh still, and a few hundred triangles at the most.
     const g = farVillage(S, { heightAt: () => 3 }, S.buildings, 'villageFar', shapes);
     expect(count(g)).toBe(1);
-    expect(g.children[0].geometry.getAttribute('position').count / 3 - S.buildings.length * 16).toBeLessThan(200);
+    expect(g.children[0].geometry.getAttribute('position').count / 3 - S.buildings.length * 16).toBeLessThan(230);
   });
 });

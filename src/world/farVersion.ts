@@ -4,6 +4,7 @@
 // `userData.farVersion`. See docs/decisions/performance.md, "A far version of the village and the neighbour's farm (#400)".
 
 import * as THREE from 'three';
+import { farGlowMaterial } from './kits/palette.ts';
 
 const EAVE = 0.3; // m the roof overhangs the wall at the eaves and the gable
 const SINK = 0.3; // m the walls go into the ground, so no gap shows where it isn't quite level
@@ -14,8 +15,8 @@ export interface FarHouse { x: number; z: number; y: number; halfX: number; half
 export interface FarWall { x: number; z: number; hx: number; hz: number; y: number; height: number; color: THREE.ColorRepresentation }
 /** A box standing on nothing (a canopy, a post, a board): its middle, half sizes along and across it, its turn, its foot's and top's heights, and colour. */
 export interface FarBlock { x: number; z: number; hx: number; hz: number; yaw: number; y0: number; y1: number; color: THREE.ColorRepresentation }
-/** A flat upright rectangle (a door, a sign), from `a` to `b` on the ground and `y0` to `y1` up. */
-export interface FarPanel { a: { x: number, z: number }; b: { x: number, z: number }; y0: number; y1: number; color: THREE.ColorRepresentation }
+/** A flat upright rectangle (a door, a sign), from `a` to `b` on the ground and `y0` to `y1` up, its `b` end `rise` higher (a roof's edge). */
+export interface FarPanel { a: { x: number, z: number }; b: { x: number, z: number }; y0: number; y1: number; rise?: number; color: THREE.ColorRepresentation }
 /** A sheet on the ground (a yard's concrete, a ramp), as high as `y` at each corner. */
 export interface FarFloor { minX: number; maxX: number; minZ: number; maxZ: number; y(x: number, z: number): number; color: THREE.ColorRepresentation }
 /** What a far version is made of. */
@@ -84,7 +85,7 @@ export function farTriangles({ buildings = [], walls = [], blocks = [], panels =
     });
     quad(at(-1, y1, 1), at(1, y1, 1), at(1, y1, -1), at(-1, y1, -1), col);
   }
-  for (const { a, b, y0, y1, color } of panels) quad([a.x, y0, a.z], [b.x, y0, b.z], [b.x, y1, b.z], [a.x, y1, a.z], rgb(color));
+  for (const { a, b, y0, y1, rise = 0, color } of panels) quad([a.x, y0, a.z], [b.x, y0 + rise, b.z], [b.x, y1 + rise, b.z], [a.x, y1, a.z], rgb(color));
   for (const { minX, maxX, minZ, maxZ, y, color } of floors) {
     const at = (x: number, z: number) => [x, y(x, z), z];
     quad(at(minX, maxZ), at(maxX, maxZ), at(maxX, minZ), at(minX, minZ), rgb(color));
@@ -108,15 +109,17 @@ export function buildFarVersion(name: string, shapes: FarShapes): THREE.Group {
   return group;
 }
 
-/** What is lit in a far version after dark, as one mesh in a `glow` material its place already turns up with the dark. It is a call, so show it only then. */
-export function buildFarGlow(name: string, shapes: FarShapes, glow: THREE.Material): THREE.Mesh {
+/** What is lit in a far version after dark, as one mesh of its own colours: `setLit(k)` with k 0 to 1. It is a call, so it is only drawn once it is lit. */
+export function buildFarGlow(name: string, shapes: FarShapes): { mesh: THREE.Mesh, setLit(k: number): void } {
+  const { positions, colors } = farTriangles(shapes);
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(farTriangles(shapes).positions, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const glow = farGlowMaterial();
   const mesh = new THREE.Mesh(geo, glow);
   mesh.name = name;
   mesh.visible = false;
-  return mesh;
+  return { mesh, setLit: (k) => { mesh.visible = k > 0; glow.color.setScalar(k); } };
 }
 
 /**
