@@ -638,7 +638,7 @@ function drawProposed(root) {
   rect(vg, 969, 725.1, 6, 2, '#5b5b5b', { class: 'lbl' });
   // the street's houses, square to the map and each as far from its pavement as it was before the street bent (#1537)
   [[1052, 705.4], [1078, 701.4], [1104, 695.8], [1132, 690.8], [1160, 689.5], [1190, 692.9], [1216, 695]].forEach(([x, y]) => { rect(vg, x - 3, y - 7, 16, 14, 'var(--m-garden)', { class: 'lbl' }); building(vg, x, y, 10, 7, 'village'); });
-  [[1036, 737.9], [1064, 736], [1092, 730.5], [1122, 724.4], [1152, 721.4]].forEach(([x, y]) => { building(vg, x, y, 10, 7, 'village'); rect(vg, x - 3, y + 7, 16, Math.min(14, 747 - y), 'var(--m-garden)', { class: 'lbl' }); });
+  [[1036, 737.9], [1064, 736], [1092, 730.5], [1122, 724.4], [1152, 721.4]].forEach(([x, y]) => { building(vg, x, y, 10, 7, 'village'); rect(vg, x - 3, y + 7, 16, Math.min(14, Math.round(747 - y)), 'var(--m-garden)', { class: 'lbl' }); });
   // the church: churchyard wall, lychgate on the street, nave and west tower
   hit(rect(vg, 1228, 740, 52, 48, 'var(--m-garden)', { stroke: 'var(--m-wall)', 'stroke-width': 1.6 }), 'church');
   building(vg, 1244, 758, 24, 10, 'church');
