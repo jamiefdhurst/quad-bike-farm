@@ -577,7 +577,7 @@ function stockStretch(
       const back = p === a && k === 0 ? (trim[0] ?? 0) : p === b && k === n - 1 ? -(trim[1] ?? 0) : 0;
       return [p.x + nx * out + ux * back, p.y + h, p.z + nz * out + uz * back];
     };
-    for (const h of stockStrands()) parts.add(plain, plainStrand(at(a, h), at(b, h))); // under the barbs too: across a field the ribbon thins to their dots
+    for (const h of stockStrands()) parts.add(plain, plainStrand(at(a, h), at(b, h), h === F.barb ? F.wire * 0.55 : F.wire)); // under the barbs too: across a field the ribbon thins to their dots
     parts.add(mats.wire, barbedStrand(at(a, F.barb), at(b, F.barb), 0, F.ribbon));
   }
 }

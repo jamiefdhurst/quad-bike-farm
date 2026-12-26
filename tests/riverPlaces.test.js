@@ -214,7 +214,11 @@ describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
     expect(runs.length).toBe(4);
     const grid = new GroundGrid({ minX: Math.floor(lane.x) - 30, maxX: Math.floor(lane.x) + 30, minZ: 260, maxZ: 320 }, ground);
     for (const run of runs) {
-      for (const section of run) {
+      for (let i = 1; i < run.length; i++) for (let k = 2; k < run[i].length; k++) { // the middle of each of its squares, which no point of it stands on
+        const [x, y, z] = [0, 1, 2].map((c) => (run[i][k][c] + run[i - 1][k][c] + run[i][k - 1][c] + run[i - 1][k - 1][c]) / 4);
+        expect(y, `ground through it at ${x}`).toBeGreaterThan(grid.surfaceAt(x, z));
+      }
+      for (const section of run.slice(4, -4)) { // (its ends draw back up the bank)
         const [x, , z] = section[1];
         const side = Math.sign(z - brook.zAt(x));
         for (let r = 0; r < Math.abs(z - brook.zAt(x)) - 0.25; r += 0.05) {
@@ -223,8 +227,8 @@ describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
         expect(section[0][1]).toBeLessThan(brook.levelAt(x));
         for (const [px, y, pz] of section.slice(1)) expect(y).toBeGreaterThan(Math.max(brook.levelAt(px), grid.surfaceAt(px, pz)));
       }
-      const out = run.map((s) => Math.abs(s[1][2] - brook.zAt(s[1][0])));
-      for (let i = 1; i + 1 < out.length; i++) expect(Math.abs(out[i + 1] - 2 * out[i] + out[i - 1]), `a kink at ${run[i][1][0]}`).toBeLessThan(0.3);
+      const out = run.slice(4, -4).map((s) => Math.abs(s[1][2] - brook.zAt(s[1][0])));
+      for (let i = 1; i + 1 < out.length; i++) expect(Math.abs(out[i + 1] - 2 * out[i] + out[i - 1]), `a kink at ${run[i + 4][1][0]}`).toBeLessThan(0.1);
     }
   });
 });

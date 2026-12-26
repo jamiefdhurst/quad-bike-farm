@@ -7,14 +7,28 @@ import { GroundGrid } from './groundTiles.ts';
 import { wetEarthMaterial } from './kits/ground.ts';
 import type { Brook } from './brook.ts';
 
-/** Metres: from how far out from the lane's middle to how far, a step along, how much smoother than the teeth its line is, how far up the bank it fades out,
+/** Metres: from how far out from the lane's middle to how far, a step along, how many times its line is smoothed, how far up the bank it fades out,
  * and how near the bridge its teeth are looked for: nearer, the ground comes up under the lane. */
-export const BROOK_EDGE = { from: 4.1, to: 21, step: 0.5, smooth: 1.1, up: 0.8, clear: 5 } as const;
+export const BROOK_EDGE = { from: 4.1, to: 18, step: 0.5, passes: 6, up: 0.85, clear: 5 } as const;
 /** Its cross-section: metres out from its line, metres over the drawn ground, or under the water for the first, and how much shows. */
-const ACROSS = [[-0.22, -0.07, 1], [0, 0.012, 1], [0.2, 0.025, 1], [0.45, 0.025, 0.7], [BROOK_EDGE.up, 0.02, 0]] as const;
+const ACROSS = [[-0.22, -0.07, 1], [0, 0.012, 1], [0.14, 0.02, 1], [0.3, 0.02, 1], [0.5, 0.02, 0.9], [BROOK_EDGE.up, 0.015, 0]] as const;
 
 /** One bank's strip, a run of cross-sections of [x, y, z, how much shows] from the water up. */
 export type EdgeRun = number[][][];
+
+/** Raises the strip's points until none of the ground comes through between them: each square of it is looked at sixteen times, and its corners lifted by what it lacks. */
+function lift(run: EdgeRun, grid: GroundGrid): void {
+  for (let pass = 0; pass < 3; pass++) for (let i = 1; i < run.length; i++) for (let k = 2; k < ACROSS.length; k++) {
+    const corners = [run[i - 1]?.[k - 1], run[i - 1]?.[k], run[i]?.[k - 1], run[i]?.[k]].filter((p): p is number[] => !!p);
+    let lacks = 0;
+    for (let u = 0; u <= 1; u += 1 / 3) for (let v = 0; v <= 1; v += 1 / 3) {
+      const share = [(1 - u) * (1 - v), (1 - u) * v, u * (1 - v), u * v];
+      const [x, y, z] = [0, 1, 2].map((c) => corners.reduce((t, p, n) => t + (p[c] ?? NaN) * (share[n] ?? 0), 0));
+      lacks = Math.max(lacks, grid.surfaceAt(x ?? NaN, z ?? NaN) + 0.008 - (y ?? NaN));
+    }
+    if (lacks > 0) for (const p of corners) p[1] = (p[1] ?? NaN) + lacks;
+  }
+}
 
 /** The strips either side of the lane's middle `laneX`, both banks: four runs. */
 export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): EdgeRun[] {
@@ -33,32 +47,33 @@ export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => 
         while (r < 4 && grid.surfaceAt(x, z + side * r) < level) r += 0.04;
         return r;
       };
-      const line = (x: number): number => {
-        const near = Array.from({ length: 9 }, (_, i) => tooth(x + ((i - 4) / 4) * E.smooth));
-        return Math.min(...near.slice(2, 7)) * 0.6 + (near.reduce((a, b) => a + b, 0) / near.length) * 0.4 - 0.06;
-      };
-      const run: EdgeRun = [];
       const n = Math.round((x1 - x0) / E.step);
-      for (let i = 0; i <= n; i++) {
-        const x = x0 + ((x1 - x0) * i) / n;
-        const [z, level, at] = [brook.zAt(x), brook.levelAt(x), line(x)];
-        const end = Math.min(1, Math.min(i, n - i) / 3); // away to nothing at both ends
-        run.push(ACROSS.map(([out, over, shows], k) => {
+      const xs = Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n);
+      // The furthest tooth within half a metre of each, smoothed along the bank.
+      let line = xs.map((x) => Math.min(...[-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].map((dx) => tooth(x + dx))) - 0.1);
+      for (let pass = 0; pass < E.passes; pass++) line = line.map((r, i) => ((line[i - 1] ?? r) + 2 * r + (line[i + 1] ?? r)) / 4);
+      const run: EdgeRun = xs.map((x, i) => {
+        const [z, level] = [brook.zAt(x), brook.levelAt(x)];
+        // Away to nothing at both ends, where it draws back up the bank to be off the water.
+        const end = Math.min(1, Math.min(i, n - i) / 4);
+        const at = (line[i] ?? NaN) * end + (tooth(x) + 0.3) * (1 - end);
+        return ACROSS.map(([out, over, shows], k) => {
           const zz = z + side * (at + out);
-          // Over the highest of the ground close by: between two of its points the strip runs straight, and the triangles don't.
-          const near = Math.max(...[-0.25, 0, 0.25].flatMap((dx) => [-0.13, 0, 0.13].map((dz) => grid.surfaceAt(x + dx, zz + dz))));
+          // Over the highest of the ground just along the bank: between two sections the strip runs straight, and the triangles don't.
+          const near = Math.max(...[-0.25, 0, 0.25].map((dx) => grid.surfaceAt(x + dx, zz + brook.zAt(x + dx) - z)));
           const y = k ? Math.max(level, near) + over : level + over;
           return [x, y, zz, shows * end];
-        }));
-      }
+        });
+      });
+      lift(run, grid);
       runs.push(run);
     }
   }
   return runs;
 }
 
-/** The strips as one mesh. */
-export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): THREE.Mesh {
+/** The strips as one mesh, a tile of its own for the draw distance to cut off. */
+export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): THREE.Group {
   const [position, uv, colour, index]: number[][] = [[], [], [], []];
   for (const run of brookEdgeRuns(brook, heightAt, laneX)) {
     const first = position.length / 3;
@@ -67,7 +82,7 @@ export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) =>
     run.forEach((section, i) => section.forEach(([x = NaN, y = NaN, z = NaN, shows = NaN], k) => {
       position.push(x, y, z);
       uv.push(x, z);
-      const dry = 0.6 + 0.1 * k; // darkest at the water
+      const dry = 0.6 + 0.08 * k; // darkest at the water
       colour.push(dry, dry, dry, shows);
       if (!i || !k) return;
       const [a, b, c, d] = [first + (i - 1) * wide + k - 1, first + (i - 1) * wide + k, first + i * wide + k - 1, first + i * wide + k];
@@ -83,6 +98,10 @@ export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) =>
   const mesh = new THREE.Mesh(geo, wetEarthMaterial());
   mesh.receiveShadow = true;
   mesh.renderOrder = -1; // before the water, which it hides where it stands over it
-  mesh.name = 'brookWetEdge';
-  return mesh;
+  const z = brook.zAt(laneX);
+  mesh.userData.tile = { minX: laneX - BROOK_EDGE.to, maxX: laneX + BROOK_EDGE.to, minZ: z - 8, maxZ: z + 8 };
+  const group = new THREE.Group();
+  group.name = 'brookWetEdge';
+  group.add(mesh);
+  return group;
 }

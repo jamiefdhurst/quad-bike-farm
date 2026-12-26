@@ -284,7 +284,7 @@ const earthMats = new Map<string, THREE.MeshStandardMaterial>();
 let wetEarth: THREE.MeshStandardMaterial | null = null;
 /** Wet mud to lay over the ground at the water's edge (#1535), one shared material: a vertex colour with four numbers says how dark it is and how much shows. */
 export function wetEarthMaterial(): THREE.MeshStandardMaterial {
-  wetEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('wet'), roughness: 0.75, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  wetEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('wet'), roughness: 0.75, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   wetEarth.name = 'wet earth';
   return wetEarth;
 }
