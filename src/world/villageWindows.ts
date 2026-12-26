@@ -65,7 +65,7 @@ const blind = (foot: number, cloth: Rgb): Layer => (c, x, y) => {
   over(c, [20, 18, 16], inside(y - foot + 0.05) * inside(0.47 - Math.abs(x)) * 0.45); // its shade on the room
   over(c, cloth, inside(y - foot) * inside(0.475 - Math.abs(x)), 0.86 + 0.1 * (0.5 - y));
   over(c, cloth, inside(0.012 - Math.abs(y - foot - 0.012)) * inside(0.475 - Math.abs(x)), 0.6);
-  const r = Math.hypot(x, (y - foot + 0.05) * 1.2);
+  const r = Math.hypot(x - 0.3, (y - foot + 0.05) * 1.2); // to one side, clear of what a wide pane draws out
   over(c, [196, 186, 160], inside(0.006 - Math.abs(r - 0.022)));
 };
 /** A lamp on a table in the window, its shade `x0` along. */
@@ -252,15 +252,13 @@ const RIPPLE_GLSL = `#include <normal_fragment_maps>
 // The village's glass gives back about a quarter of what is in front of it, two faces of old glass against a dark room.
 const SHINE_GLSL = `#include <lights_physical_fragment>
   material.specularColor = material.specularColorBlended = mix( vec3( PANE_SHINE * ( 1.0 - 0.4 * sash.g ) ), vec3( 0.04 ), bars );`;
-// The sky's own map (sky.ts) has nothing standing on the ground, so the roofs, chimneys and trees opposite are cut out of it, by the way the glass looks
+// The sky's own map (sky.ts) has nothing standing on the ground, so the roofs and trees opposite are cut out of it, by the way the glass looks
 // back: they slide across the panes as you pass. Upstairs panes look over them.
 const OPPOSITE_GLSL = `#include <lights_fragment_maps>
   {
     vec3 back = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
     float round8 = atan( back.z, back.x ) * 1.27324; // eight roofs to the full circle
     float roof = 0.03 + 0.15 * ( 1.0 - abs( fract( round8 ) * 2.0 - 1.0 ) ) + 0.03 * sin( round8 * 14.1372 );
-    float stack = abs( fract( round8 * 2.0 + 0.3 ) - 0.5 );
-    roof += 0.06 * ( 1.0 - smoothstep( 0.05, 0.075, stack ) );
     float sky = smoothstep( -0.02, 0.02, back.y - roof );
     vec3 walls = iblIrradiance * RECIPROCAL_PI * vec3( 0.62, 0.57, 0.48 ); // what stands opposite, lit as this wall is
     radiance = mix( mix( walls, radiance * ( 0.7 + 0.45 * paneAt.y ), sky ), radiance, bars );
