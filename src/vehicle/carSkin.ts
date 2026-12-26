@@ -16,8 +16,8 @@ export interface SkinNumbers {
   plan: Line;
   /** The side's section: how far in from the waist it is at each height, [y, inset] from the sill to the roof. */
   side: Line;
-  /** The line pressed along the side: at height `y` the skin above it stands `step` further in, over `over` metres. */
-  crease: { y: number; step: number; over: number };
+  /** The line pressed along the side: at height `y` the skin above it stands `step` further in, over `over` metres; it runs `from` one z `to` another, dying away over `fade` at each end. */
+  crease: { y: number; step: number; over: number; from: number; to: number; fade: number };
   /** Each wheel arch: its centre and radius, how far its lip stands out of the side and over what width it fades back in. */
   arches: readonly { z: number; y: number; r: number; lip: number; fade: number }[];
   /** The middle line over the top, [z, y] from the tail to the nose: hatch, roof, screen, bonnet. */
@@ -107,7 +107,7 @@ export function carSkin(n: SkinNumbers): Skin {
   const edge = smoothLine(n.edge);
 
   const side = (y: number, z: number) => {
-    let x = plan(z) - section(y) - n.crease.step * ease((y - n.crease.y) / n.crease.over + 0.5);
+    let x = plan(z) - section(y) - n.crease.step * (0.5 + (ease((y - n.crease.y) / n.crease.over + 0.5) - 0.5) * ease((z - n.crease.from) / n.crease.fade) * ease((n.crease.to - z) / n.crease.fade));
     for (const a of n.arches) {
       const out = Math.hypot(y - a.y, z - a.z) - a.r; // the lip: proud at the arch's edge, back into the side over `fade`
       if (out < a.fade && y > a.y - 0.12) x += a.lip * (1 - ease(Math.max(0, out) / a.fade)) * ease((y - a.y + 0.12) / 0.2);
@@ -135,7 +135,8 @@ export function carSkin(n: SkinNumbers): Skin {
     const tz = tailAt(x, y);
     const d = beyond(tz - z, (tailAt(x + D, y) - tz) / D, (tailAt(x, y + D) - tz) / D);
     const [end, corner, lip] = z > 0 ? [c, n.noseEdge, n.lipNose] : [d, n.tailEdge, n.lipTail];
-    return rounded(rounded(a, end, corner), b, z > 0 === end > -lip && end > -0.2 ? Math.max(0.004, edge(z) + (lip - edge(z)) * ease(1 + (end - a) / 0.1)) : edge(z));
+    const near = ease((end + 1.5 * lip) / (0.5 * lip)); // the end's own rounding comes in over a few centimetres: all at once, it left a step across the bonnet
+    return rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
   };
 
   const normal = (p: readonly number[]): Point => {

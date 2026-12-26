@@ -118,10 +118,9 @@ function cut(): FinchPanels {
   const hatchHole = loopOf(full(L.hatchGlass));
 
   // What is pressed into the panels: the crease along the waist, a row of points along each edge of it and one up its middle, and the lip round each wheel.
-  // `lean` slides the rows for a panel cut from a slant (the quarter's, from behind), so they are square to each other from there: skewed, some triangles skip the middle one.
-  const crease = (z0: number, z1: number, lean: number) => [-1, 0, 1].map((k) => {
+  const crease = (z0: number, z1: number) => [-1, 0, 1].map((k) => {
     const y = FINCH_SKIN.crease.y + k * FINCH_SKIN.crease.over * 0.5;
-    return onSkin(skin, 'side', spaced([[z0, y, 0], [z1, y, 0]], { step: 0.08 }).map((p): [number, number] => [p[0] - k * 0.00325 * lean, p[1]]));
+    return onSkin(skin, 'side', spaced([[z0, y, 0], [z1, y, 0]], { step: 0.08 }).map((p): [number, number] => [p[0], p[1]]));
   });
   const lip = (zc: number, y0: number, y1: number) => [0.015, 0.03, 0.045, 0.06].map((out) => arch(zc, y0, y1, out));
 
@@ -136,7 +135,7 @@ function cut(): FinchPanels {
     const ways = arc.map((p) => skin.normal(p));
     const sum = ways.map(() => 0);
     for (let i = 1; i < ways.length; i++) sum[i] = sum[i - 1] + Math.acos(Math.min(1, ways[i][0] * ways[i - 1][0] + ways[i][1] * ways[i - 1][1] + ways[i][2] * ways[i - 1][2]));
-    return [arc[0], ...[0.04, 0.2, 0.4, 0.6, 0.8, 0.98].map((t) => arc[sum.findIndex((v) => v >= t * sum[sum.length - 1])])]; // (and one out on the flat, for the light to fade into: the wing leaves it off, as it falls on the crease there)
+    return [arc[0], ...[0.04, 0.2, 0.4, 0.6, 0.8, 0.98].map((t) => arc[sum.findIndex((v) => v >= t * sum[sum.length - 1])])]; // (and one out on the flat, for the light to fade into: the wing and the quarter leave it off, as it falls on the crease there)
   };
   const rowsOf = (stations: Point[][]) => stations[0].map((_, k) => stations.map((s) => s[k]));
   const topEdge = (z0: number, z1: number, step = 0.075) => rowsOf(steps(z0, z1, step).map((z) => {
@@ -153,18 +152,19 @@ function cut(): FinchPanels {
     { line: doorFront, gap: SHUT }, { line: back(pillarFoot) }, { line: back(wingTop), gap: SHUT }, { line: back(bonnetSide), gap: SHUT },
     { line: [bonnetSide[0], ...face.slice(lampTop, lampFoot + 1)], gap: FIT }, { line: valanceSide, gap: 0.0008 }, { line: back(frontCorner) }, { line: back(archF), gap: 0.0004 },
     { line: seam(archF[0], doorFront[0]) },
-  ], { facing: [1, 0.3, 0.5], through: [...topEdge(0.72, 1.62).slice(1), ...endEdge(0.33, 0.72, 1), ...crease(0.63, 1.66, 0), ...lip(FINCH_ARCH.front, T.sill.top, 0.302)], turn: 0.85 });
+  ], { facing: [1, 0.3, 0.5], through: [...topEdge(0.72, 1.62).slice(1), ...endEdge(0.33, 0.72, 1), ...crease(0.63, 1.66), ...lip(FINCH_ARCH.front, T.sill.top, 0.302)], turn: 0.85 });
   const door = cutPanel(skin, [
     { line: doorFront, gap: SHUT }, { line: doorPillar, gap: SHUT }, { line: doorTop, gap: 0.006 }, { line: doorRearTop, gap: SHUT }, { line: doorRearLow, gap: SHUT }, { line: doorFoot, gap: 0.001 },
-  ], { facing: [1, 0.15, 0], holes: [doorHoleAt], through: crease(-0.52, 0.61, 0), turn: 0.85 });
+  ], { facing: [1, 0.15, 0], holes: [doorHoleAt], through: crease(-0.52, 0.61), turn: 0.85 });
+  const quarterSeam = spaced([hatchSide[split], glassFoot[0]], { step: 0.025 }).map((p) => skin.onto(p)); // where the quarter and the pillar over it are one piece: fine enough that neither adds points the other lacks
   const quarter = cutPanel(skin, [
     { line: doorRearLow, gap: SHUT }, { line: seam(last(doorRearLow), archR[0]) }, { line: archR, gap: 0.0004 }, { line: tailCorner }, { line: back(tailSide), gap: 0.0008 },
     { line: back(underLamp), gap: SHUT }, { line: lampRound(T.tailLamp.foot), gap: FIT }, { line: back(lampEnd), gap: FIT }, { line: back(lampRound(T.tailLamp.top)), gap: FIT },
     { line: back(lampToHatch), gap: SHUT }, { line: back(hatchSide.slice(split)), gap: SHUT },
-    { line: seam(hatchSide[split], glassFoot[0]) }, { line: spacedOn(glassFoot) }, { line: seam(last(glassFoot), doorRearLow[0]) },
-  ], { facing: [1, 0.1, -0.45], through: [...topEdge(-1.55, -1.735, 0.05), ...endEdge(0.4, 0.56, -1), ...crease(-1.69, -0.54, -0.45), ...lip(FINCH_ARCH.rear, 0.384, T.sill.top)], turn: 0.85 });
+    { line: quarterSeam }, { line: spacedOn(glassFoot) }, { line: seam(last(glassFoot), doorRearLow[0]) },
+  ], { facing: [1, 0.1, -0.45], through: [...topEdge(-1.55, -1.735, 0.05).slice(1), ...endEdge(0.4, 0.56, -1), ...crease(-1.69, -0.54), ...lip(FINCH_ARCH.rear, 0.384, T.sill.top)], turn: 0.85 });
   const cPillar = cutPanel(skin, [
-    { line: doorRearTop, gap: SHUT }, { line: seam(last(doorRearTop), glassOver[0]) }, { line: spacedOn(glassOver) }, { line: seam(last(glassOver), hatchSide[split]) },
+    { line: doorRearTop, gap: SHUT }, { line: seam(last(doorRearTop), glassOver[0]) }, { line: spacedOn(glassOver) }, { line: back(quarterSeam) },
     { line: back(hatchSide.slice(0, split + 1)), gap: SHUT }, { line: seam(hatchSide[0], last(quarterTop)) }, { line: back(quarterTop) },
   ], { facing: [0.8, 0.4, -0.45], through: topEdge(-1.2, -1.66, 0.06) });
   const pillar = cutPanel(skin, [
@@ -196,7 +196,7 @@ function cut(): FinchPanels {
 
   // Mouldings and shut lines ---------------------------------------------------------------
   const dark = (l: readonly Point[], wide = 1, up = 0, turn = 0.06) => sweep(skin, l, DARK.map(([a, h]): [number, number] => [a * wide, h + up]), { caps: false, turn });
-  const wall = (l: readonly Point[], off: number) => sweep(skin, l, [[off, -0.012], [off, -0.055], [off, -0.012]], { caps: false }); // the opening's own edge, which shows with the door open
+  const wall = (l: readonly Point[], off: number, deep = 0.055) => sweep(skin, l, [[off, -0.012], [off, -deep], [off, -0.012]], { caps: false }); // the opening's own edge, which shows with the door open
   const at = (y: number, z0: number, z1: number) => side([[z0, y], [z1, y]]);
   const belt = (z0: number, z1: number) => sweep(skin, side([[z1, beltAt(z1)], [z0, beltAt(z0)]]), CHROME);
 
@@ -209,10 +209,11 @@ function cut(): FinchPanels {
     // Straight along the side, one plain curve round the corner, and across the end with its slight bow.
     const [x0, z0] = [start[0] + 0.023, end * B.cornerFrom];
     const across0 = (x: number) => skin.end(x, 0.62, end) + end * stand;
+    const square = end > 0 ? B.square.front : B.square.rear;
     const [xc, zAt] = [0.46, across0(0.46)];
     const bendAt = Array.from({ length: 25 }, (_, i): Point => {
       const a = (i * Math.PI) / 48;
-      return [xc + (x0 - xc) * Math.cos(a) ** (2 / B.square), B.y, z0 + (zAt - z0) * Math.sin(a) ** (2 / B.square)];
+      return [xc + (x0 - xc) * Math.cos(a) ** (2 / square), B.y, z0 + (zAt - z0) * Math.sin(a) ** (2 / square)];
     });
     const half: Point[] = [[x0, B.y, zEnd], ...bendAt, ...[0.3, 0.15, 0].map((x): Point => [x, B.y, across0(x)])];
     const path = [...half, ...across(half).slice(1)];
@@ -264,13 +265,13 @@ function cut(): FinchPanels {
     sill: backed(ribbon(skin, sillAt(T.sill.top + 0.006), sillAt(T.sill.foot), { depth: -0.002 })),
     frontLip: ribbon(skin, whole(noseRim), lowered(whole(noseRim), 0.274), { rows: 1, depth: -0.002 }),
     rearSkirt: ribbon(skin, whole(tailRim), lowered(whole(tailRim), 0.332), { rows: 1, depth: -0.002 }),
-    jamb: joined(wall(doorFront, 0.003), wall(doorRear, 0.003), wall(doorFoot, 0.003)),
+    jamb: joined(wall(doorFront, 0.003), wall(doorRear, 0.003, 0.03), wall(doorFoot, 0.003)),
     screenGlass: pane(screenLoop, [0, 0.6, 0.8]), doorGlass: pane(doorHoleAt, [1, 0.2, 0]), quarterGlass: pane(quarterHoleAt, [1, 0.3, 0]), hatchGlass: pane(spacedOn(hatchHole, true), [0, 0.7, -0.7]),
     screenRubber: rubber(screenLoop, 1, 0.06), doorRubber: joined(rubber(doorHoleAt, 0.8), sweep(skin, side(L.quarterLight), [[-0.01, -0.009], [-0.009, 0.002], [0.009, 0.002], [0.01, -0.009], [-0.01, -0.009]])),
     quarterRubber: rubber(quarterHoleAt), hatchRubber: rubber(spacedOn(hatchHole, true), 1.15),
     shutLines: joined(...[valanceSide, tailSide, back(bonnetSide)].map((l) => dark(l)), ...[hatchSide, lampToHatch].map((l) => dark(l, 1, 0.002, 0)), ...[doorFront, doorRear, wingTop].map((l) => dark(l, 1, 0.0035)), dark([...doorPillar, ...doorTop.slice(1)], 1.8), dark(underLamp, 1, 0.002)),
     bonnetShut: joined(dark(whole(back(bonnetRear)), 1, 0.0035), dark(whole(hatchTop.slice().reverse())), dark(whole(rear([[T.tailLamp.x, 0.566], [0, 0.566]])))),
-    gutter: sweep(skin, [...doorPillar.slice(-4), ...gutter.slice(1)], GUTTER, { runOut: 0.06 }),
+    gutter: sweep(skin, [...doorPillar.slice(-6), ...gutter.slice(1)], GUTTER, { runOut: 0.09 }),
     doorStripe: sweep(skin, at(T.stripe, -0.521, 0.616), STRIPE), wingStripe: sweep(skin, at(T.stripe, 0.632, 1.66), STRIPE), quarterStripe: sweep(skin, at(T.stripe, -1.716, -0.537), STRIPE),
     doorBelt: belt(T.belt.door[1], T.belt.door[0]), quarterBelt: belt(T.belt.quarter[1], T.belt.quarter[0]),
     headlamp: lamp(L.headlamp, 0.001), indicator: lamp(L.indicator, 0.002),

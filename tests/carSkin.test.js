@@ -114,6 +114,24 @@ describe('the Finch\'s panels', () => {
     }
   });
 
+  it('are cut from a skin with no step in it: a millimetre on, it is never more than a millimetre or so further off', () => {
+    let worst = 0;
+    let where = '';
+    for (const k of ['wing', 'quarter', 'cPillar', 'pillar', 'roof', 'scuttle', 'bonnet', 'nose', 'hatch', 'valance']) {
+      const { position } = P[k];
+      for (let i = 0; i < position.length; i += 9) {
+        const p = position.slice(i, i + 3);
+        for (const j of [0, 1, 2]) {
+          for (let t = -6; t < 6; t++) {
+            const [a, b] = [t, t + 1].map((v) => FINCH_SURFACE.f(...p.map((q, n) => q + (n === j ? v / 1000 : 0))));
+            if (Math.abs(b - a) > worst) [worst, where] = [Math.abs(b - a), `${k} ${p.map((q) => q.toFixed(3))}`];
+          }
+        }
+      }
+    }
+    expect(worst, where).toBeLessThan(0.0018);
+  });
+
   it('leave a shut line a few millimetres wide all round each door, the bonnet and the hatch', () => {
     const near = (p, q) => { // how far the nearest corner of panel q is from each of p's edge points that has one close by
       const out = [];

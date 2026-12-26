@@ -287,7 +287,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       rbox(0.128, 0.084, 0.004, 0.003, PAL.glass, 0, 0, -0.0245, mirror, 'mirrorGlass'); // and its glass, facing back
       tube([-s * 0.02, -0.04, 0], [-s * 0.045, -0.085, 0.01], 0.012, PAL.chrome, mirror, 8); // the stalk
       const foot = add(new THREE.CylinderGeometry(0.026, 0.03, 0.012, 14).rotateX(Math.PI / 2), PAL.chrome, mirror); // and its foot on the door
-      lie(foot, [s * ON.side(0.857, 0.48), 0.857, 0.48], 0.004);
+      lie(foot, [s * ON.side(0.857, 0.48), 0.857, 0.48], 0.0075);
       foot.position.sub(new THREE.Vector3(s * 0.752, 0.945, 0.47));
       d.add(mirror);
       // The card on the inside: brown vinyl with the arm rest and its pull, a map pocket under, the winder and the lock button, and the sill over it.
@@ -600,7 +600,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     const LOOP_UP = 0.58;
     const POST = -0.525; // the B pillar's middle at the loops' height
     const at = (y: number, z: number, off: number) => ON.onto([1, y, z], [1, 0, 0])[0] - off;
-    const frontTop = (seat: Seat) => at(seat.y + LOOP_UP, POST, 0.045);
+    const frontTop = (seat: Seat) => at(seat.y + LOOP_UP, POST, 0.05);
     const reelX = 0.715;
     belt('driver', c.seats.driver, -outer, -0.12, POST, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62);
     belt('left', c.seats.left, outer, 0.12, POST, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);

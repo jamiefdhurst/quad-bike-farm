@@ -148,6 +148,55 @@ function delaunay(points: readonly Flat[]): number[][] {
   return tris.map((q) => q.t).filter((t) => t.every((k) => k < n));
 }
 
+/**
+ * Turns the triangles' shared sides to run with the skin. Two triangles side by side can be split either way, and the light over them is only as good
+ * as the split: across a rounded corner it comes out in teeth, along it in one clean streak. So each side is swapped for the other one wherever the
+ * skin half way along that is lit more nearly as its two ends would have it. `cost` is how far out a side between two points is.
+ */
+function alongTheCurve(tris: number[][], flats: readonly Flat[], rings: readonly (readonly number[])[], cost: (a: number, b: number) => number) {
+  const key = (a: number, b: number) => Math.min(a, b) * 100000 + Math.max(a, b);
+  const fixed = new Set(rings.flatMap((r) => r.map((a, i) => key(a, r[(i + 1) % r.length]))));
+  const known = new Map<number, number>();
+  const off = (a: number, b: number) => {
+    const k = key(a, b);
+    let e = known.get(k);
+    if (e === undefined) {
+      e = cost(a, b);
+      known.set(k, e);
+    }
+    return e;
+  };
+  const turn = (a: number, b: number, c: number) => (flats[b][0] - flats[a][0]) * (flats[c][1] - flats[a][1]) - (flats[b][1] - flats[a][1]) * (flats[c][0] - flats[a][0]);
+  for (let go = 0; go < 12; go++) {
+    let swaps = 0;
+    const sides = new Map<number, number>(); // each side's first triangle
+    const touched = new Set<number>();
+    for (let i = 0; i < tris.length; i++) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b, c] = [tris[i][k], tris[i][(k + 1) % 3], tris[i][(k + 2) % 3]];
+        const s = key(a, b);
+        const j = sides.get(s);
+        if (j === undefined) {
+          sides.set(s, i);
+          continue;
+        }
+        if (fixed.has(s) || touched.has(i) || touched.has(j)) continue;
+        const o = tris[j].find((p) => p !== a && p !== b);
+        if (o === undefined) continue;
+        const [t1, t2] = [turn(c, o, a), turn(c, o, b)];
+        const least = 0.02 * Math.hypot(flats[c][0] - flats[o][0], flats[c][1] - flats[o][1]) ** 2;
+        if (t1 * t2 >= 0 || Math.min(Math.abs(t1), Math.abs(t2)) < least || off(c, o) > off(a, b) - 1e-6) continue; // (only where the four make a proper kite)
+        tris[i] = [c, o, a];
+        tris[j] = [c, o, b];
+        touched.add(i).add(j);
+        swaps++;
+        break;
+      }
+    }
+    if (!swaps) return;
+  }
+}
+
 /** Bare triangles: points, their normals and the index. */
 export interface Panel { position: number[]; normal: number[]; index: number[] }
 
@@ -300,6 +349,14 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
     }
     if (whole && !more) break;
   }
+  const spots: Point[] = [];
+  const spot = (i: number) => (spots[i] ??= skin.onto([0, 1, 2].map((j) => right[j] * flats[i][0] + up[j] * flats[i][1] + d[j] * deep[i]), d));
+  alongTheCurve(tris, flats, rings, (a, b) => {
+    const [p, q] = [way(a), way(b)];
+    const m: Point = [(spot(a)[0] + spot(b)[0]) / 2, (spot(a)[1] + spot(b)[1]) / 2, (spot(a)[2] + spot(b)[2]) / 2];
+    const lit = 1 - dot(unit([p[0] + q[0], p[1] + q[1], p[2] + q[2]]), skin.normal(skin.onto(m, d)));
+    return lit + 20 * Math.max(0, skin.f(...m) - 0.0002); // (and a side that would stand off the skin, across a hollow, costs too)
+  });
   const [outer, ...inner] = rings.map((r) => r.map((i) => flats[i]));
   const out: Panel = { position: [], normal: [], index: [] };
   const normals: Point[] = [];

@@ -21,7 +21,7 @@ export const FINCH_CLEARANCE = 0.13; // the lowest point of the body above the r
 export const FINCH_SKIN: SkinNumbers = {
   plan: [[-1.75, 0.729], [-1.45, 0.764], [-1, 0.771], [-0.4, 0.773], [0.3, 0.774], [0.9, 0.768], [1.3, 0.756], [1.7, 0.716]],
   side: [[0.2, 0.115], [0.3, 0.09], [0.45, 0.043], [0.62, 0.01], [0.75, 0.021], [0.9, 0.084], [1.05, 0.138], [1.2, 0.192], [1.34, 0.247]],
-  crease: { y: 0.7, step: 0.005, over: 0.014 },
+  crease: { y: 0.7, step: 0.005, over: 0.014, from: -1.72, to: 1.64, fade: 0.12 },
   arches: [{ z: 1.105, y: 0.262, r: 0.335, lip: 0.014, fade: 0.06 }, { z: -1.135, y: 0.262, r: 0.335, lip: 0.014, fade: 0.06 }],
   top: [
     [-1.79, 0.821], [-1.7, 0.901], [-1.45, 1.097], [-1.217, 1.269], [-1.1, 1.334], [-0.8, 1.353], [-0.3, 1.358], [0.05, 1.337],
@@ -117,6 +117,6 @@ export const FINCH_TRIM = {
   stripe: 0.646,
   sill: { top: 0.304, foot: 0.235 },
   belt: { door: [0.512, -0.478], quarter: [-0.517, -1.35] },
-  bumper: { cornerFrom: 1.6, square: 2.9, y: 0.511, front: 1.782, rear: -1.798, frontEnd: 1.505, rearEnd: -1.488 },
+  bumper: { cornerFrom: 1.6, square: { front: 2.9, rear: 4 }, y: 0.511, front: 1.782, rear: -1.798, frontEnd: 1.505, rearEnd: -1.488 },
   filler: { z: -0.63, y: 0.555, r: 0.045 }, // on the right here, as the game's Finch has always had it (the real one's is on the left)
 };
