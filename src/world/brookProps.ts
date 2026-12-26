@@ -67,7 +67,7 @@ function buildLaneBridge(c: BuildContext, brook: Brook): void {
   const group = new THREE.Group();
   group.name = 'laneBridge';
   const rubble = new THREE.MeshStandardMaterial({ map: stoneTexture(random), vertexColors: true, roughness: 0.95 });
-  const parts = laneBridgeParts({ span, z0, level, heightAt: heights.heightAt }, streamFor('laneBridge'));
+  const parts = laneBridgeParts({ span, z0, level, heightAt: heights.heightAt, levelAt: brook.levelAt }, streamFor('laneBridge'));
   const add = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material): void => {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = name;

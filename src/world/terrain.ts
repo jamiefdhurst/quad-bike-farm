@@ -301,8 +301,13 @@ export function createTerrain(
   // Low-frequency tint, a little darker in the hedge shadow.
   const tint = (x: number, z: number): number => (0.92 + 0.08 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.06)) * (fields.hedgeDistance(x, z) < 4 ? 0.82 : 1);
   // The bank on to the walls of the lane's bridge, in the cut's place (#1724): the ground's own paint, so its turf, mud, frost and snow run up to the stone.
+  // Painted for itself at a tile's full fineness, as its edge lies along a tile's: in the overview's pixel a metre the brook's silt stopped dead at the line between them.
   if (bridge && heights.brook) {
-    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, heights.brook.levelAt(bridge.x) - BRIDGE_BED, tint), makeMaterial(overviewMat.map ?? groundTexture(ovCanvas), ovOwn, { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
+    const [across, along] = [BRIDGE_CUT.to + 2, BRIDGE_CUT.along + 3];
+    const win = { minX: Math.floor(bridge.x - across), maxX: Math.ceil(bridge.x + across), minZ: Math.floor(bridge.z - along), maxZ: Math.ceil(bridge.z + along) };
+    const canvas = Object.assign(document.createElement('canvas'), { width: (win.maxX - win.minX) * PAINT_PX, height: (win.maxZ - win.minZ) * PAINT_PX });
+    timed('terrain · bridge bank painted', () => { for (const _ of paintGround(plan, paintContext(context2d(canvas, 'the bank at the lane\'s bridge'), win, PAINT_PX))); });
+    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, heights.brook.levelAt(bridge.x) - BRIDGE_BED, tint), makeMaterial(groundTexture(canvas), ownUniforms(win), { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
     bank.name = 'bridgeBank';
     bank.receiveShadow = true;
     scene.add(bank);

@@ -18,15 +18,19 @@ export const LANE_BRIDGE_WALL = { reach: 5.2, high: 0.93, bend: 4, splay: 0.32, 
 
 /** How far the brook's bed is under its water at the bridge. */
 export const BRIDGE_BED = 0.32;
-/** How far over the brook the last flood stood, where its line is on the stones, how deep the scum it left there and how far its edge wanders. */
-const FLOOD = { high: 0.54, scum: 0.05, ragged: 0.03 } as const;
+/** How far over the brook the last flood stood, and how much higher or lower one stone took its mark than the next. */
+const FLOOD = { high: 0.54, ragged: 0.06 } as const;
+/** How far over the road the coping's flat foot is (under the wall's own `high`), and how deep the mortar it is bedded in. */
+export const COPING = { foot: LANE_BRIDGE_WALL.high - 0.055, bed: 0.045 } as const;
 
 type V3 = readonly [number, number, number];
 type Shade = readonly [number, number, number];
 /** A face of the bridge: metres along it, up it and out of it to a point in the world. */
 type Face = (u: number, v: number, out: number) => V3;
-/** The colour of a stone at a point: `stone` its own, `joint` down in the joint, `height` the middle of a cut piece's by its `Cuts`, which says which side of a line it is. */
-type Tint = (at: V3, stone: Shade, joint: boolean, height?: number) => Shade;
+/** Where on a stone a point is: on its face, down in the joint round it, or on the ledge its top edge makes, where the moss gets its hold. */
+type Where = 'face' | 'joint' | 'ledge';
+/** The colour of a stone at a point: `stone` its own. */
+type Tint = (at: V3, stone: Shade, where: Where) => Shade;
 
 const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 const smooth = (a: number, b: number, x: number): number => {
@@ -44,10 +48,12 @@ const unit = (a: V3): V3 => {
 
 /** A corner of a flat piece, its normal and its place on the texture. */
 interface Corner { p: V3; n: V3; uv: readonly [number, number] }
-/** Lines to cut a stone's face along, so a mark can end on one: the height of a point, and the heights to cut at. */
+/** Lines to cut a stone's face along, so a mark can fade over a part of it: the height of a point, and the heights to cut at. */
 interface Cuts { height: (p: V3) => number; at: readonly number[] }
+/** A mark of one stone's own (a flood's, a tyre's): the lines its face is cut along to carry it, and its colours. */
+interface Marks { cuts: readonly Cuts[]; tint: Tint }
 /** How a stone is laid: see `Stones.lay`. */
-interface Lay { proud?: number; even?: boolean; joint?: number; rough?: number; own?: Shade; cuts?: Cuts }
+interface Lay { proud?: number; even?: boolean; joint?: number; rough?: number; own?: Shade; marks?: Marks }
 
 /** A flat piece cut in two along the line at height `at`: what is under it and what is over it. */
 function cutAt(piece: readonly Corner[], height: Cuts['height'], at: number): Corner[][] {
@@ -72,6 +78,8 @@ class Stones {
   private readonly uv: number[] = [];
   private readonly col: number[] = [];
   private readonly random: Random;
+  /** A corner of every stone as it was laid, down in the joint: where a fern can take root. */
+  readonly joints: V3[] = [];
   constructor(random: Random) { this.random = random; }
 
   /** One flat or curved patch, wound to face the way its normals do. */
@@ -103,7 +111,8 @@ class Stones {
    * no two are alike, and its edges falling back to the joint, which its neighbours share, so there is no gap between them. Ten triangles, and more
    * where `cuts` cross its face. Its underside is always there: it slants back to the joint, so it is seen from in front and not only from below.
    */
-  lay(face: Face, cell: ReadonlyArray<readonly [number, number]>, tint: Tint, { proud = 0.035, even = false, joint = 0.02, rough = 0.045, own = this.shade(), cuts }: Lay = {}): void {
+  lay(face: Face, cell: ReadonlyArray<readonly [number, number]>, tint: Tint, { proud = 0.035, even = false, joint = 0.02, rough = 0.045, own = this.shade(), marks }: Lay = {}): void {
+    const paint = marks?.tint ?? tint;
     const mu = cell.reduce((s, c) => s + c[0], 0) / cell.length;
     const mv = cell.reduce((s, c) => s + c[1], 0) / cell.length;
     const loose = even ? 0.06 : 0.6; // a dressed stone stands level with its neighbours, a rough one as it came
@@ -117,6 +126,7 @@ class Stones {
     // Its foot runs a little way in behind its neighbours', as a wall along uneven ground bends between one stone and the next.
     const foot = cell.map(([u, v]) => face(u + Math.sign(u - mu) * 0.014, v + Math.sign(v - mv) * 0.014, -joint));
     const top = inner.map(([u, v]) => face(u, v, lift * (1 + (this.random() - 0.5) * loose * 0.5)));
+    if (cell[0]) this.joints.push(face(cell[0][0], cell[0][1], 0.01));
     const mid = face(mu, mv, 0);
     const n = unit(sub(face(mu, mv, 1), mid));
     // The normals lean out towards the edges, so a stone catches the light as a rounded one does.
@@ -129,32 +139,67 @@ class Stones {
     const at = ([u, v]: readonly [number, number]): readonly [number, number] => [ou + u * 1.1, ov + v * 1.1];
     // An edge runs back into the wall, so its texture runs on past the joint; on one that stands far out, as the string course does, it is still drawn out.
     const past = (c: readonly [number, number], i: readonly [number, number]): readonly [number, number] => [c[0] * 2 - i[0], c[1] * 2 - i[1]];
-    const tops = top.map((p) => tint(p, own, false));
-    const feet = foot.map((p) => tint(p, own, true));
+    const tops = top.map((p) => paint(p, own, 'face'));
     let pieces: Corner[][] = [top.map((p, i): Corner => ({ p, n: lean(p, 0.22), uv: at(inner[i] ?? [mu, mv]) }))];
-    for (const line of cuts?.at ?? []) pieces = pieces.flatMap((q) => (cuts ? cutAt(q, cuts.height, line) : [q]));
-    for (const q of pieces) {
-      const heart = q.reduce<V3>((sum, c) => [sum[0] + c.p[0] / q.length, sum[1] + c.p[1] / q.length, sum[2] + c.p[2] / q.length], [0, 0, 0]);
-      // A cut piece takes its colour by its own middle's height, so a mark stops at the line and doesn't fade over it.
-      this.patch(q.map((c) => c.p), q.map((c) => c.n), pieces.length > 1 ? q.map((c) => tint(c.p, own, false, cuts?.height(heart))) : tops, q.map((c) => c.uv));
-    }
+    for (const { height, at: lines } of marks?.cuts ?? []) for (const line of lines) pieces = pieces.flatMap((q) => cutAt(q, height, line));
+    for (const q of pieces) this.patch(q.map((c) => c.p), q.map((c) => c.n), pieces.length > 1 ? q.map((c) => paint(c.p, own, 'face')) : tops, q.map((c) => c.uv));
     for (let i = 0; i < cell.length; i++) {
       const j = (i + 1) % cell.length;
       const [a, b, c, d] = [foot[i], foot[j], top[j], top[i]];
       const [ca, cb, cc, cd] = [cell[i], cell[j], inner[j], inner[i]];
       if (!a || !b || !c || !d || !ca || !cb || !cc || !cd) continue;
-      this.patch([a, b, c, d], [lean(a, 0.8), lean(b, 0.8), lean(c, 0.4), lean(d, 0.4)], [feet[i] ?? own, feet[j] ?? own, tops[j] ?? own, tops[i] ?? own], [at(past(ca, cd)), at(past(cb, cc)), at(cc), at(cd)]);
+      const ledge = ca[1] > mv && cb[1] > mv; // the stone's top edge
+      this.patch([a, b, c, d], [lean(a, 0.8), lean(b, 0.8), lean(c, 0.4), lean(d, 0.4)], [paint(a, own, ledge ? 'ledge' : 'joint'), paint(b, own, ledge ? 'ledge' : 'joint'), paint(c, own, ledge ? 'ledge' : 'face'), paint(d, own, ledge ? 'ledge' : 'face')], [at(past(ca, cd)), at(past(cb, cc)), at(cc), at(cd)]);
     }
+  }
+
+  /**
+   * A whole squared stone between the corners `lo` and `hi`, its edges worn off by `worn` all round, so its sides meet at every corner: a pier's quoins.
+   * `skip` leaves out a side or an end nobody sees, by its axis and sign ('x-' is the side to the west, 'y-' its foot).
+   */
+  block(lo: V3, hi: V3, tint: Tint, { worn = 0.016, own = this.shade(), skip = ['y-', 'y+'] }: { worn?: number, own?: Shade, skip?: readonly string[] } = {}): void {
+    const [ou, ov] = [this.random(), this.random()];
+    const names = ['x', 'y', 'z'] as const;
+    const signs = [-1, 1] as const;
+    // Each corner is three points, one on each of the sides that meet there, a little off from true.
+    const off = new Map<string, number>();
+    const at = (axis: number, c: V3): Corner => {
+      const key = c.join();
+      if (!off.has(key)) off.set(key, worn * (0.75 + this.random() * 0.6));
+      const w = off.get(key) ?? worn;
+      const p = c.map((e, k) => (e < 0 ? lo[k] ?? 0 : hi[k] ?? 0) - (k === axis ? 0 : e * w));
+      const n = unit([(c[0] * (axis === 0 ? 1 : 0.16)), (c[1] * (axis === 1 ? 1 : 0.16)), (c[2] * (axis === 2 ? 1 : 0.16))]);
+      const [x = 0, y = 0, z = 0] = p;
+      return { p: [x, y, z], n, uv: [ou + (axis === 0 ? z : x) * 1.1, ov + (axis === 1 ? z : y) * 1.1] };
+    };
+    const corner = (axis: number, e: number, other: number, f: number, third: number, g: number): V3 => {
+      const c = [0, 0, 0];
+      [c[axis], c[other], c[third]] = [e, f, g];
+      return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0];
+    };
+    const draw = (q: readonly Corner[]): void => this.patch(q.map((c) => c.p), q.map((c) => c.n), q.map((c) => tint(c.p, own, 'face')), q.map((c) => c.uv));
+    for (const axis of [0, 1, 2]) {
+      const [other, third] = [(axis + 1) % 3, (axis + 2) % 3];
+      for (const e of signs) {
+        if (!skip.includes(`${names[axis] ?? 'x'}${e < 0 ? '-' : '+'}`)) draw([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([f = 1, g = 1]) => at(axis, corner(axis, e, other, f, third, g))));
+        // The worn edge between this side and the next one round.
+        for (const f of signs) {
+          const [a, b] = [corner(axis, e, other, f, third, -1), corner(axis, e, other, f, third, 1)];
+          draw([at(axis, a), at(axis, b), at(other, b), at(other, a)]);
+        }
+      }
+    }
+    for (const x of signs) for (const y of signs) for (const z of signs) draw([0, 1, 2].map((axis) => at(axis, [x, y, z])));
   }
 
   /**
    * A course from `v0` to `v1`, between the ends `from` and `to` (each `u` at its foot and its top), in stones `least` to `most` m long, some of them
    * two thin ones on their beds (`split`, the share of them). `keep` leaves out a stone nobody could see, `stretch` lays
-   * them longer in places and `cuts` are the lines to cut one along.
+   * them longer in places and `marks` gives the one between two places its own marks, if it has any.
    */
-  course(face: Face, [v0, v1]: readonly [number, number], from: readonly [number, number], to: readonly [number, number], tint: Tint, { least = 0.22, most = 0.6, proud = 0.035, even = false, rough = 0.045, split = 0.3, keep = () => true, stretch = () => 1, cuts = () => undefined, own }: {
+  course(face: Face, [v0, v1]: readonly [number, number], from: readonly [number, number], to: readonly [number, number], tint: Tint, { least = 0.22, most = 0.6, proud = 0.035, even = false, rough = 0.045, split = 0.3, keep = () => true, stretch = () => 1, marks = () => undefined, own }: {
     least?: number, most?: number, proud?: number, even?: boolean, rough?: number, split?: number, keep?: (u: number, v: number) => boolean,
-    stretch?: (u: number) => number, cuts?: (u: number) => Cuts | undefined, own?: () => Shade,
+    stretch?: (u: number) => number, marks?: (from: number, to: number) => Marks | undefined, own?: () => Shade,
   } = {}): void {
     if ((to[0] + to[1] - from[0] - from[1]) / 2 < 0.05) return;
     // The joints are upright between the ends: only the first stone and the last are cut to a slant, against the back of the arch's ring.
@@ -175,7 +220,7 @@ class Stones {
       const rows: ReadonlyArray<readonly [number, number]> = bed ? [[0, bed], [bed, 1]] : [[0, 1]];
       for (const [lo, hi] of rows) {
         const [y0, y1] = [v0 + (v1 - v0) * lo, v0 + (v1 - v0) * hi];
-        this.lay(face, [[half(a, lo), y0], [half(b, lo), y0], [half(b, hi), y1], [half(a, hi), y1]], tint, { proud, even, rough, own: own?.(), cuts: cuts(at) });
+        this.lay(face, [[half(a, lo), y0], [half(b, lo), y0], [half(b, hi), y1], [half(a, hi), y1]], tint, { proud, even, rough, own: own?.(), marks: marks(a[1], b[1]) });
       }
     }
   }
@@ -188,15 +233,15 @@ class Stones {
       const t = i - (i % 3);
       if ([t, t + 1, t + 2].every((k) => p.getY(k) < buried(p.getX(k), p.getZ(k)))) continue;
       this.pos.push(p.getX(i), p.getY(i), p.getZ(i));
-      // Broken stone is flatter-faced than its smooth normals say, and each face takes the texture square on from the side it looks to, so none smears.
+      // Broken stone is a little flatter-faced than its smooth normals say, and each face takes the texture square on from the side it looks to, so none smears.
       const at = (k: number): V3 => [p.getX(k), p.getY(k), p.getZ(k)];
       const flat = unit(cross(sub(at(t + 1), at(t)), sub(at(t + 2), at(t))));
-      this.nrm.push(...unit([n.getX(i) + flat[0] * 0.8, n.getY(i) + flat[1] * 0.8, n.getZ(i) + flat[2] * 0.8]));
+      this.nrm.push(...unit([n.getX(i) + flat[0] * 0.35, n.getY(i) + flat[1] * 0.35, n.getZ(i) + flat[2] * 0.35]));
       const [ax, ay, az] = flat.map(Math.abs);
       const [x, y, z] = at(i);
       const uv = (ay ?? 0) >= (ax ?? 0) && (ay ?? 0) >= (az ?? 0) ? [x, z] : (ax ?? 0) >= (az ?? 0) ? [z, y] : [x, y];
       this.uv.push((uv[0] ?? 0) * 1.4, (uv[1] ?? 0) * 1.4);
-      this.col.push(...tint([p.getX(i), p.getY(i), p.getZ(i)], [c.getX(i), c.getY(i), c.getZ(i)], false));
+      this.col.push(...tint([p.getX(i), p.getY(i), p.getZ(i)], [c.getX(i), c.getY(i), c.getZ(i)], 'face'));
     }
   }
 
@@ -240,8 +285,8 @@ function courses(random: Random, from: number, to: number, least = 0.14, most = 
   return out;
 }
 
-/** What the bridge is built from: its place, the brook's middle at the lane (`z0`), the water's height there and the ground's height, to the ground's own 1 m lines. */
-export interface LaneBridgePlan { span: BridgeSpan; z0: number; level: number; heightAt(x: number, z: number): number }
+/** What the bridge is built from: its place, the brook's middle at the lane (`z0`), the water's height there and along it, and the ground's height, to the ground's own 1 m lines. */
+export interface LaneBridgePlan { span: BridgeSpan; z0: number; level: number; heightAt(x: number, z: number): number; levelAt(x: number): number }
 /** The bridge's geometry: its stones (`fieldStoneMaterial`), its plants (`plantMaterial`) and the core and bed behind them (rubble). */
 export interface LaneBridgeParts { stones: THREE.BufferGeometry; plants: THREE.BufferGeometry; core: THREE.BufferGeometry }
 
@@ -255,8 +300,8 @@ const drawnGround = (heightAt: (x: number, z: number) => number) => (x: number, 
 
 /**
  * How high the bank is `v` m out from the lane's middle on the side `s`, `u` m along from the arch's line, in the metre that isn't drawn (`BRIDGE_CUT`): level
- * across from the drawn ground's edge, so the turf simply meets the stone, rising to the road's verge at the ends of the cut, and falling under the bed in the
- * arch's mouth, so no lip of it hangs out over the water there.
+ * across from the drawn ground's edge, so the turf simply meets the stone, rising to the road's verge at the ends of the cut, and running in level with the bed
+ * in the arch's mouth, so the brook's bed is one from the drawn ground's to the arch's own.
  */
 function bankAt(span: BridgeSpan, ground: (x: number, z: number) => number, bed: number, s: number, v: number, z: number): number {
   const x = span.x + s * v;
@@ -264,7 +309,14 @@ function bankAt(span: BridgeSpan, ground: (x: number, z: number) => number, bed:
   const flat = ground(span.x + s * BRIDGE_CUT.to, z);
   const mouth = (1 - smooth(span.open + 0.05, span.open + 0.3, u)) * (1 - smooth(span.face, BRIDGE_CUT.to - 0.1, v));
   const y = flat + (v < BRIDGE_CUT.to ? (ground(x, z) - flat) * smooth(3.2, BRIDGE_CUT.along, u) : 0);
-  return y + Math.min(0, bed - 0.1 - y) * mouth;
+  return y + (bed - y) * mouth;
+}
+
+/** The way the drawn ground faces on the metre line `x`: its tile's own normals (`tileMeshData`), and straight between them from one metre to the next, so the bank shades as one with it. */
+function edgeNormal(heightAt: (x: number, z: number) => number, x: number, z: number): V3 {
+  const at = (zz: number): V3 => unit([heightAt(x - 1, zz) - heightAt(x + 1, zz), 2, heightAt(x, zz - 1) - heightAt(x, zz + 1)]);
+  const z0 = Math.floor(z);
+  return z - z0 < 1e-6 ? at(z0) : mix3(at(z0), at(z0 + 1), z - z0);
 }
 
 /** That bank as the ground draws it, in its own material (terrain.ts), shaded as the drawn ground's edge is and running a little way in under it. `tint` is the ground's grey. */
@@ -283,7 +335,7 @@ export function bridgeBank(span: BridgeSpan, heightAt: (x: number, z: number) =>
     for (const row of rows) for (const v of across) {
       const [x, z, edge] = [span.x + s * v, row(v), span.x + s * BRIDGE_CUT.to];
       pos.push(x, v > BRIDGE_CUT.to ? ground(x, z) - 0.04 : bankAt(span, ground, bed, s, v, z), z);
-      nrm.push(...unit([ground(edge - 1, z) - ground(edge + 1, z), 2, ground(edge, z - 1) - ground(edge, z + 1)]));
+      nrm.push(...edgeNormal(heightAt, edge, z));
       col.push(...Array.from({ length: 3 }, () => tint(x, z)));
     }
     for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k + 1 < across.length; k++) {
@@ -301,7 +353,7 @@ export function bridgeBank(span: BridgeSpan, heightAt: (x: number, z: number) =>
   return g;
 }
 
-export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, random: Random): LaneBridgeParts {
+export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, random: Random): LaneBridgeParts {
   const W = LANE_BRIDGE_WALL;
   const ground = drawnGround(heightAt);
   const stones = new Stones(random);
@@ -314,32 +366,48 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
   const archZ = (x: number): number => span.z + span.slope * (x - laneX);
   const bed = level - BRIDGE_BED;
 
-  // What the water does to the stones: dark and slimed at the water, green-brown up to the line the last flood left, level but ragged, with a pale scum along
-  // it, and over it clean but for the moss, which is thick in the joints and creeps out on to the stones' edges.
-  const overFlood = (p: V3): number => p[1] - level - FLOOD.high + FLOOD.ragged * (Math.sin(p[2] * 3.7 + p[0] * 2.1) * 0.6 + Math.sin(p[2] * 9.3 - p[0] * 1.3) * 0.4);
-  const damp: Tint = (at, own, joint, height = overFlood(at)) => {
+  // What the water does to the stones. Under the line the last flood left they are silted green-brown, darker and slimier down to the water, with streaks run
+  // down from the line; over it they are clean but for the moss, soft and yellow-green in the joints and along the ledges and a little way on to the faces.
+  // Each stone took the flood's mark at its own height, and it fades over a hand's width, so no line runs along the wall.
+  const mossy = (p: V3): number => 0.5 + 0.3 * Math.sin(p[2] * 2.7 + p[1] * 3.1 + p[0]) + 0.28 * Math.sin(p[2] * 7.3 + p[1] * 9 - p[0] * 2);
+  const flooded = (line: number): Tint => (at, own, where) => {
     const h = at[1] - level;
-    const uneven = 0.05 * Math.sin(at[2] * 5.1 + at[0] * 2.3) + 0.04 * Math.sin(at[2] * 13 + 1);
-    const silt = mix3([0.25, 0.26, 0.1], [0.46, 0.42, 0.22], smooth(0.2, FLOOD.high, h + uneven)); // browner and drier to the line
-    const stained = mix3(mix3(own, silt, 0.8), [0.12, 0.145, 0.08], (1 - smooth(0.02, 0.26, h + uneven)) * 0.85);
-    const creep = clamp01(0.5 + 0.5 * Math.sin(at[2] * 2.7 + at[1] * 3.1 + at[0]) + 0.35 * Math.sin(at[2] * 7.3 + at[1] * 9)) * (1 - smooth(0.7, 1.9, h));
-    const clean = mix3(own, [own[0] * 0.5, own[1] * 0.68, own[2] * 0.34], creep * 0.55);
-    const c = height > 0 ? clean : height > -FLOOD.scum ? mix3(own, [0.95, 0.88, 0.62], 0.7) : stained;
-    return joint ? mix3([c[0] * 0.55, c[1] * 0.53, c[2] * 0.47], [0.16, 0.27, 0.06], creep * 0.92) : c;
+    const under = 1 - smooth(line - 0.05, line + 0.02, h);
+    const run = Math.max(0, Math.sin(at[2] * 23 + at[0] * 17) * 0.6 + Math.sin(at[2] * 41 + 2) * 0.4) * smooth(0.08, line - 0.05, h); // the drips under the line
+    const silt = mix3(mix3([0.2, 0.21, 0.085], [0.47, 0.43, 0.25], smooth(0.12, line, h)), [0.15, 0.17, 0.08], run * 0.55);
+    const slimed = mix3(silt, [0.105, 0.13, 0.065], (1 - smooth(0, 0.24, h)) * 0.8);
+    const scum = Math.max(0, 1 - Math.abs(h - line + 0.03) / 0.045) * 0.4; // a faint pale tide mark at its edge
+    const wet = mix3(mix3(own, slimed, 0.78 * under), [0.78, 0.72, 0.52], scum);
+    const c: Shade = where === 'joint' ? [wet[0] * 0.55, wet[1] * 0.53, wet[2] * 0.47] : wet;
+    const hold = mossy(at) * (1 - smooth(1, 2.3, h)) + (where === 'face' ? -0.22 : where === 'ledge' ? 0.12 : 0.18);
+    const moss = smooth(0.42, 0.74, hold) * smooth(line - 0.2, line + 0.08, h) * (where === 'face' ? 0.7 : 0.9);
+    return mix3(c, [0.6, 0.72, 0.19], moss);
   };
-  const flood: Cuts = { height: overFlood, at: [-FLOOD.scum, 0] };
-  const dark = (tint: Tint, k: (at: V3) => number): Tint => (at, own, joint, height) => {
-    const c = tint(at, own, joint, height);
+  const damp = flooded(FLOOD.high);
+  /** A stone's own flood mark, if the line crosses it between the heights `lo` and `hi`: cut across for the fade and, on the walls' faces (`drips`), down for the streaks. */
+  const tide = (lo: number, hi: number, drips?: readonly number[], shade: (tint: Tint) => Tint = (t) => t): Marks | undefined => {
+    const line = FLOOD.high + (random() - 0.5) * 2 * FLOOD.ragged;
+    if (lo - level > line + 0.03 || hi - level < line - 0.16) return undefined;
+    const cuts: Cuts[] = [{ height: (p) => p[1] - level, at: [line - 0.15, line - 0.04, line + 0.02] }];
+    if (drips) cuts.push({ height: (p) => p[2], at: drips });
+    return { cuts, tint: shade(flooded(line)) };
+  };
+  const dark = (tint: Tint, k: (at: V3) => number): Tint => (at, own, where) => {
+    const c = tint(at, own, where);
     const f = k(at);
     return [c[0] * f, c[1] * f, c[2] * f];
   };
+
+  // Under the arch, damp and dark in its middle, never black.
+  const deep = (p: V3): number => 0.64 + 0.3 * smooth(1.4, outer, Math.abs(p[0] - laneX));
+  const soaked = dark(damp, deep);
 
   const splay = (z: number): number => W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
   for (const s of [-1, 1]) {
     const road = (z: number): number => heightAt(laneX + s * (inner - 0.1), z);
     const out: Face = (z, v, o) => [laneX + s * (outer + splay(z) + o), road(z) + v, z];
     const into: Face = (z, v, o) => [laneX + s * (inner + splay(z) - o), road(z) + v, z];
-    const [n, f] = [z0 - W.reach, z0 + W.reach];
+    const [n, f] = [z0 - W.reach + 0.12, z0 + W.reach - 0.12]; // well into the piers, which stand proud of its string course
     const c = archZ(laneX + s * outer);
 
     // How far from the arch's middle the wall's own stones stop at a height: the back of the ring over the springing, the jamb's quoins under it.
@@ -355,7 +423,7 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     // Longer, plainer stones away from the arch.
     const far = (z: number): number => 1 + 0.75 * smooth(1.5, 2.8, Math.abs(z - c));
     for (const [v0, v1] of courses(random, bed - 0.15 - road(c), -0.03, 0.15, 0.25)) {
-      const laid = { keep: seen, stretch: far, split: 0.24, cuts: () => flood };
+      const laid = { keep: seen, stretch: far, split: 0.24, marks: (a: number, b: number) => tide(road(a) + v0, road(b) + v1, Array.from({ length: 1 + Math.floor((b - a) / 0.13) }, (_, i) => a + 0.07 + i * 0.13)) };
       // Over the ring's crown a course runs on across it, its foot behind the ring, or the two sides would leave a chink between them there.
       if (ring(road(c) + v1) <= 0) {
         stones.course(out, [v0, v1], [n, n], [f, f], damp, laid);
@@ -366,23 +434,26 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     }
     // The string course at the road's level, then the parapet's outer face over it.
     stones.course(out, [-0.03, 0.1], [n, n], [f, f], damp, { least: 0.55, most: 0.95, proud: 0.105, even: true, rough: 0.02, own: () => [1.3 + random() * 0.1, 1.24, 1.1] });
-    for (const row of courses(random, 0.1, W.high + 0.05, 0.16, 0.25)) stones.course(out, row, [n, n], [f, f], damp, { least: 0.26, most: 0.68, stretch: far, split: 0.14 });
-    // The parapet's face to the road: mud thrown up its foot by the tyres, and here and there the streaks a tyre has left rubbing along it, two together
-    // and level with the road, as a wheel leaves them.
+    for (const row of courses(random, 0.1, COPING.foot - COPING.bed / 2, 0.16, 0.25)) stones.course(out, row, [n, n], [f, f], damp, { least: 0.26, most: 0.68, stretch: far, split: 0.14 });
+    // The parapet's face to the road: mud thrown up its foot by the tyres, and here and there the rubber one has left rubbing along it at its own height:
+    // a long thin smear, soft at its edges and broken where the wall falls away, and nothing but colour.
     const over = (p: V3): number => p[1] - road(p[2]);
-    // Each from, to and how dark, its ends run out along the wall at their own places.
-    const streaks = [[0.285, 0.296, 0.4], [0.322, 0.344, 0.55], [0.352, 0.36, 0.35], [0.392, 0.404, 0.45]] as const;
-    const rubbed = (zz: number, i: number): number => smooth(0.25, 0.95, Math.sin(zz * 1.25 + s * 2 + i * 0.35));
-    const splashed: Tint = (p, own, joint, height) => {
+    const smears = [{ at: 0.335, half: 0.03, dark: 0.62, by: 0 }, { at: 0.425, half: 0.016, dark: 0.45, by: 0.5 }] as const;
+    const rubbed = (zz: number, by: number): number => smooth(0.35, 0.9, Math.sin(zz * 1.05 + s * 2 + by)) * smooth(-0.75, 0.1, Math.sin(zz * 6.1 + by * 7 + s));
+    const splashed: Tint = (p, own, where) => {
       const h = over(p);
-      const mine = streaks.findIndex(([lo, hi]) => height !== undefined && height > lo && height < hi);
       const spat = (1 - smooth(0.03, 0.27 + 0.13 * Math.sin(p[2] * 3.7 + s) + 0.06 * Math.sin(p[2] * 9.1), h)) * 0.85;
-      const base: Shade = joint ? [own[0] * 0.55, own[1] * 0.54, own[2] * 0.48] : own;
-      const streak = joint || mine < 0 ? 0 : rubbed(p[2], mine) * (streaks[mine]?.[2] ?? 0);
-      return mix3(mix3(base, [0.37, 0.27, 0.165], spat), [0.1, 0.096, 0.092], streak);
+      const base: Shade = where === 'face' ? own : [own[0] * 0.55, own[1] * 0.54, own[2] * 0.48];
+      const rubber = where === 'face' ? smears.reduce((most, m) => Math.max(most, m.dark * rubbed(p[2], m.by) * clamp01(1 - Math.abs(h - m.at) / m.half)), 0) : 0;
+      return mix3(mix3(base, [0.37, 0.27, 0.165], spat), [0.1, 0.096, 0.092], rubber);
     };
-    for (const row of courses(random, -0.12, W.high + 0.05, 0.17, 0.27)) {
-      stones.course(into, row, [n, n], [f, f], splashed, { stretch: () => 1.55, split: 0.16, cuts: (zz) => (streaks.some((_, i) => rubbed(zz, i) > 0) ? { height: over, at: streaks.flatMap(([lo, hi]) => [lo, hi]) } : undefined) });
+    const tyred = (a: number, b: number, lo: number, hi: number): Marks | undefined => {
+      const along = Array.from({ length: Math.floor((b - a) / 0.24) }, (_, i) => a + 0.24 * (i + 1));
+      const mine = smears.filter((m) => m.at + m.half > lo && m.at - m.half < hi && [a, ...along, b].some((zz) => rubbed(zz, m.by) > 0.05));
+      return mine.length ? { cuts: [{ height: over, at: mine.flatMap((m) => [m.at - m.half, m.at, m.at + m.half]) }, { height: (p) => p[2], at: along }], tint: splashed } : undefined;
+    };
+    for (const row of courses(random, -0.12, COPING.foot - COPING.bed / 2, 0.17, 0.27)) {
+      stones.course(into, row, [n, n], [f, f], splashed, { stretch: () => 1.55, split: 0.16, marks: (a, b) => tyred(a, b, row[0], row[1]) });
     }
     // Mud and grit washed to its foot, thick against the stones and thinning over the verge to the tarmac's edge, wider here and narrower there, its edge going
     // into the ground and not lying on it.
@@ -399,8 +470,8 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
         uv: [0, 0.42, 0.75, 1].map((k) => [zz * 8, k * wide * 8]), // so fine that a stone's lichen is only grit here
       };
     };
-    let was = washed(n + 0.25);
-    for (let z = n + 0.4; z < f - 0.24; z += 0.15) {
+    let was = washed(n + 0.13);
+    for (let z = n + 0.28; z < f - 0.12; z += 0.19) {
       const [a, b] = [was, washed(z)];
       const up: V3 = unit([-s * 0.25, 1, 0]);
       for (let i = 0; i < 3; i++) {
@@ -430,6 +501,7 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     let z = n + 0.05;
     let k = 0;
     let last: V3[] | null = null;
+    let sat = 0; // how the stone before it sat
     while (z < f - 0.1) {
       const end = f - 0.05 - z < 0.66 ? f - 0.05 : z + 0.34 + random() * 0.16;
       const reset = k === 6 || k === (s > 0 ? 14 : 19);
@@ -441,8 +513,8 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
         const gone = first && i === chip ? -0.045 : 0;
         const square = reset ? 0.025 * Math.abs(Math.sin(2 * a)) : 0;
         const p = cap(zz, a, lift + gone + square);
-        // Its two edges bed down over the wall's top course, however the stone itself sits, so no light shows under it.
-        return [p[0], i === 0 || i === steps ? road(zz) + W.high - 0.055 : p[1], p[2]];
+        // Its two edges come down to its flat foot, however the stone itself sits, where the mortar is.
+        return [p[0], i === 0 || i === steps ? road(zz) + COPING.foot : p[1], p[2]];
       });
       const [r0, r1] = [row(z + 0.006, true), row(end - 0.006, false)];
       const lichen = random();
@@ -450,64 +522,88 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       const broken = shade.map((c, i): Shade => (i === chip ? [c[0] * 1.15, c[1] * 1.13, c[2] * 1.08] : c)); // fresh stone where it has gone
       // The joint before it: lime mortar a finger wide from the one stone's edge to the next's, so there is nothing to see through.
       const lime = r0.map((_, i): Shade => { const m = 0.84 + 0.1 * Math.sin(i * 2.1 + z * 9); return [m, m * 0.95, m * 0.82]; });
+      // The bed of mortar it sits in, inside its own edges and as deep as the wall's top course stops short of it: its two edges, a little back in the joint,
+      // and the coping's own underside out from it, which is all of it you see from under. Laid stone by stone, so it runs with the foot of each.
+      const [za, zb] = [k ? z : n, end > f - 0.06 ? f : end];
+      const mortar: Shade = [0.8, 0.75, 0.62];
+      for (const e of [-1, 1]) {
+        const at = (zz: number, off: number, down: number): V3 => [laneX + s * ((inner + outer) / 2 + splay(zz)) + e * off, road(zz) + COPING.foot - down, zz];
+        const [wall, lip, was] = [(outer - inner) / 2 + 0.014, 0.31 + lift, 0.31 + sat]; // out to this stone's own edge, or there is a slit between them
+        const [zc, zd] = [k ? z + 0.006 : n, end - 0.006];
+        stones.patch([at(za, wall, COPING.bed), at(zb, wall, COPING.bed), at(zb, wall, -0.005), at(za, wall, -0.005)], Array.from({ length: 4 }, (): V3 => [e, 0, 0]), [mortar, mortar, mortar, mortar], [[za * 4, 0], [zb * 4, 0], [zb * 4, 0.2], [za * 4, 0.2]]);
+const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, lip, 0)]];
+        if (k) undersides.push([at(z - 0.006, wall, 0), at(zc, wall, 0), at(zc, lip, 0), at(z - 0.006, was, 0)]); // and across the joint before it
+        for (const q of undersides) stones.patch(q, Array.from({ length: 4 }, (): V3 => unit([e, -0.7, 0])), [mortar, mortar, own, own], q.map((p, i) => [p[2], i < 2 ? 0 : 0.05]));
+      }
       if (last) roll({ at: last, shade: lime }, { at: r0, shade: lime }, random(), 0.012);
       roll({ at: r0, shade: broken }, { at: r1, shade }, random(), end - z);
       last = r1;
+      sat = lift;
       z = end;
       k++;
     }
-    // Its underside where it overhangs, and the wall's core, so no light shows through a joint.
+    // The wall's core, up into the coping, so no light shows through a joint.
     const core0: Shade = [0.3, 0.28, 0.24];
-    const bedding: Shade = [0.62, 0.58, 0.5]; // the mortar the coping sits in
     for (let i = 0; i < 12; i++) {
       const [za, zb] = [n + ((f - n) * i) / 12, n + ((f - n) * (i + 1)) / 12];
       const uvs = [[za, 0], [zb, 0], [zb, 0.6], [za, 0.6]] as const;
-      const flat = (zz: number, a: number): V3 => {
-        const p = cap(zz, a, 0);
-        return [p[0], p[1] - 0.04, p[2]];
-      };
-      core.patch([flat(za, 0), flat(zb, 0), flat(zb, Math.PI), flat(za, Math.PI)], [[0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]], [bedding, bedding, bedding, bedding], uvs);
       for (const side of [-1, 1]) {
         const mid: Face = (zz, v, o) => out(zz, v, o - 0.25 + side * 0.02);
         core.patch([mid(za, 0, 0), mid(zb, 0, 0), mid(zb, W.high + 0.11, 0), mid(za, W.high + 0.11, 0)], Array.from({ length: 4 }, (): V3 => [side * s, 0, 0]), [core0, core0, core0, core0], uvs);
       }
     }
 
-    // The piers the parapet ends on: squared stones on their beds, the corners alternating, under a cap with weathered sides.
+    // The piers the parapet ends on: whole squared stones, two to a course and each course turned across the last, so every corner is one stone, long on this
+    // side and short on that; on a plinth sunk in the ground under its lowest corner, under a cap with weathered sides.
     for (const e of [-1, 1]) {
       const pz = z0 + e * (W.reach + 0.12);
       const px = laneX + s * ((inner + outer) / 2 + W.splay);
-      const foot = Math.min(...[-1, 1].flatMap((i) => [-1, 1].map((j) => ground(px + i * W.pier / 2, pz + j * W.pier / 2)))) - 0.24;
+      const h = W.pier / 2 + 0.022;
+      const base = h + 0.05;
+      const stood = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ground(px + i * base, pz + j * base)));
+      const [low, step] = [Math.min(...stood) - 0.3, Math.max(...stood) + 0.06];
       const top = road(pz) + W.high + 0.24;
-      const h = W.pier / 2;
-      const rows = courses(random, foot, top, 0.23, 0.34);
+      const mudded: Tint = (p, own) => mix3(own, [0.3, 0.24, 0.15], (1 - smooth(0.02, 0.34, p[1] - ground(p[0], p[2]))) * 0.7);
+      stones.block([px - base, low, pz - base], [px + base, step, pz + base], mudded, { worn: 0.022, skip: ['y-'] });
+      for (let q = 0; q < 4; q++) { // the mortar in its joints
+        const [cs, sn, back] = [Math.round(Math.cos((q * Math.PI) / 2)), Math.round(Math.sin((q * Math.PI) / 2)), h - 0.02];
+        const side = (u: number, y: number): V3 => [px + cs * back - sn * u, y, pz + sn * back + cs * u];
+        const lime: Shade = [0.4, 0.38, 0.31];
+        stones.patch([side(-back, step - 0.02), side(back, step - 0.02), side(back, top), side(-back, top)], Array.from({ length: 4 }, (): V3 => [cs, 0, sn]), [lime, lime, lime, lime], [[0, 0], [2, 0], [2, 4], [0, 4]]);
+      }
+      courses(random, step, top, 0.2, 0.3).forEach(([y0, y1], i) => {
+        const at = (i % 4 < 2 ? 0.11 : -0.11) + (random() - 0.5) * 0.05;
+        const out = (): number => h + (random() - 0.5) * 0.012;
+        const [joint, bedding] = [0.004, 0.003];
+        for (const half of [-1, 1]) {
+          const [a, b] = half < 0 ? [-out(), at - joint] : [at + joint, out()]; // its reach along the course
+          const [c, d] = [-out(), out()]; // and across it
+          const [y, yy] = [y0 + bedding, y1 - bedding];
+          if (i % 2) stones.block([px + a, y, pz + c], [px + b, yy, pz + d], mudded, { skip: ['y-', 'y+', half < 0 ? 'x+' : 'x-'] });
+          else stones.block([px + c, y, pz + a], [px + d, yy, pz + b], mudded, { skip: ['y-', 'y+', half < 0 ? 'z+' : 'z-'] });
+        }
+      });
+      const own: Shade = [0.98, 0.95, 0.84];
+      const [lid, worn] = [h + 0.06, 0.014];
+      stones.block([px - lid, top, pz - lid], [px + lid, top + 0.1, pz + lid], (_, o) => o, { own, worn, skip: ['y+'] });
       for (let q = 0; q < 4; q++) {
         const [cs, sn] = [Math.round(Math.cos((q * Math.PI) / 2)), Math.round(Math.sin((q * Math.PI) / 2))];
-        const side: Face = (u, y, o) => [px + cs * (h + o) - sn * u, y, pz + sn * (h + o) + cs * u];
-        const mudded: Tint = (p, own, joint) => {
-          const spat = (1 - smooth(0.05, 0.34, p[1] - ground(p[0], p[2]))) * 0.7;
-          return mix3(joint ? [own[0] * 0.45, own[1] * 0.45, own[2] * 0.4] : own, [0.3, 0.24, 0.15], spat);
-        };
-        rows.forEach(([y0, y1], i) => {
-          const cut = (i + q) % 2 ? 0.12 : -0.12;
-          stones.lay(side, [[-h, y0], [cut, y0], [cut, y1], [-h, y1]], mudded, { proud: 0.022 });
-          stones.lay(side, [[cut, y0], [h, y0], [h, y1], [cut, y1]], mudded, { proud: 0.022 });
-        });
-        const lid: Face = (u, y, o) => [px + cs * (h + 0.07 + o) - sn * u, y, pz + sn * (h + 0.07 + o) + cs * u];
-        const own: Shade = [0.98, 0.95, 0.84];
-        const plain: Tint = (_, o, joint) => (joint ? [o[0] * 0.7, o[1] * 0.7, o[2] * 0.62] : o);
-        stones.lay(lid, [[-h - 0.07, top], [h + 0.07, top], [h + 0.07, top + 0.1], [-h - 0.07, top + 0.1]], plain, { proud: 0.012, joint: 0, own });
-        const slope: Face = (u, v, o) => [px + cs * (h + 0.07 - v) - sn * u, top + 0.1 + v * 0.36 + o, pz + sn * (h + 0.07 - v) + cs * u];
-        const uvs = [[0, 0], [0.84, 0], [0.42, 0.42]] as const;
+        const eaves = lid - worn;
+        const slope = (u: number, v: number): V3 => [px + cs * (eaves - v) - sn * u, top + 0.097 + v * 0.36, pz + sn * (eaves - v) + cs * u];
         const nrm = unit([cs * 0.36, 1, sn * 0.36]);
-        stones.patch([slope(-h - 0.07, 0, 0), slope(h + 0.07, 0, 0), slope(0, h + 0.07, 0)], [nrm, nrm, nrm], [own, own, [0.86, 0.88, 0.6]], uvs);
-        const under: V3 = [0, -1, 0];
-        stones.patch([lid(-h - 0.07, top, 0), lid(h + 0.07, top, 0), [px, top, pz]], [under, under, under], [core0, core0, core0], uvs);
+        stones.patch([slope(-eaves, 0), slope(eaves, 0), slope(0, eaves)], [nrm, nrm, nrm], [own, own, [0.86, 0.88, 0.6]], [[0, 0], [0.84, 0], [0.42, 0.42]]);
       }
     }
 
-    // The ring of wedge-shaped stones, proud of the face, their backs uneven and the key a little longer; the jambs' quoins under it.
-    const turn: Face = (a, r, o) => [laneX + s * (outer + o), middle + Math.cos(a) * r, c + Math.sin(a) * r];
+    // The ring of wedge-shaped stones, proud of the face, their backs uneven and the key a little longer; the jambs' quoins under it. Each runs back into the
+    // arch as well (`under`, `inside`), so the barrel's mouth is the same stones as the ring and there is no joint to see into between the two.
+    const skewed = (o: number): number => archZ(laneX + s * (outer + o));
+    const turn: Face = (a, r, o) => [laneX + s * (outer + o), middle + Math.cos(a) * r, skewed(o) + Math.sin(a) * r];
+    const under: Face = (v, u, o) => {
+      const r = radius - 0.004 - o;
+      return [laneX + s * (outer + v), middle + Math.cos(u / radius) * r, skewed(v) + Math.sin(u / radius) * r];
+    };
+    const reveal = [-0.26, 0.055] as const; // how far back they go, and out to the ring's own face
     const wedges = 17;
     for (let i = 0; i < wedges; i++) {
       const [a, b] = [-sweep + (2 * sweep * i) / wedges, -sweep + (2 * sweep * (i + 1)) / wedges];
@@ -515,14 +611,21 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       const far = radius + W.ring + (key ? 0 : random() * 0.028);
       // In the ring's own metres, or a stone's edges would be drawn in by angle.
       const bent: Face = (u, r, o) => turn(u / radius, r, o);
-      stones.lay(bent, [[a * radius, radius - 0.012], [b * radius, radius - 0.012], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.08 : 0.07, even: true, rough: 0.008, cuts: flood });
+      const own = stones.shade();
+      const heights = [turn(a, radius, 0), turn(b, radius, 0), turn(a, far, 0), turn(b, far, 0)].map((p) => p[1]);
+      const marks = tide(Math.min(...heights), Math.max(...heights));
+      stones.lay(bent, [[a * radius, radius - 0.012], [b * radius, radius - 0.012], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.08 : 0.07, even: true, rough: 0.008, own, marks });
+      stones.lay(under, [[reveal[0], a * radius], [reveal[1], a * radius], [reveal[1], b * radius], [reveal[0], b * radius]], soaked, { proud: 0.02, even: true, rough: 0.006, own, marks: marks && { ...marks, tint: dark(marks.tint, deep) } });
     }
-    const jamb: Face = (u, y, o) => [laneX + s * (outer + o), y, c + u];
+    const jamb: Face = (u, y, o) => [laneX + s * (outer + o), y, skewed(o) + u];
     for (const e of [-1, 1]) {
       const wide = [0.4, 0.27];
       [[bed - 0.12, level - 0.05], [level - 0.05, spring]].forEach(([y0 = 0, y1 = 0], i) => {
         const w = wide[i] ?? 0.3;
-        stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.07, even: true, rough: 0.012 });
+        const own = stones.shade();
+        stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.07, even: true, rough: 0.012, own });
+        const inside: Face = (v, y, o) => [laneX + s * (outer + v), y, skewed(v) + e * (open - o)];
+        stones.lay(inside, [[reveal[0], y0], [reveal[1], y0], [reveal[1], y1], [reveal[0], y1]], soaked, { proud: 0.024, even: true, rough: 0.008, own });
       });
     }
 
@@ -546,34 +649,37 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       const foot = (k: number): V3 => { const top = apron(k, inner + 0.12, deepAt(k)); return [top[0], Math.min(top[1], bed) - 0.1, top[2]]; };
       if (Math.abs(u) < open + 0.6) core.patch([foot(u), foot(u + 0.45), apron(u + 0.45, inner + 0.12, deepAt(u + 0.45)), apron(u, inner + 0.12, deepAt(u))], Array.from({ length: 4 }, (): V3 => [-s, 0, 0]), [earth, earth, earth, earth], [[u, 0], [u + 0.45, 0], [u + 0.45, 0.4], [u, 0.4]]);
     }
-    // The rough stones the arch's feet stand behind, sunk to their middles in the bank and the bed, where a brook leaves them: a big one and a few by it.
-    const wetted: Tint = (p, own) => damp(p, [own[0] * 0.86, own[1] * 0.84, own[2] * 0.74], false);
-    const turf = (x: number, zz: number): number => bankAt(span, ground, bed, s, Math.max(outer, Math.abs(x - laneX)), zz) - (Math.abs(x - laneX) > BRIDGE_CUT.to ? ground(laneX + s * BRIDGE_CUT.to, zz) - ground(x, zz) : 0);
-    for (const [u, v, size, shape] of [[-1.72, 3.78, 0.74, 'block'], [-2.2, 3.72, 0.46, 'boulder'], [1.74, 3.76, 0.68, 'block'], [2.22, 3.86, 0.42, 'long'], [1.42, 4.26, 0.44, 'boulder']] as const) {
+    // The rough stones the arch's feet stand behind, where a brook leaves them: a big one and two by it at each corner.
+    // Each is set as the slope lies, at least half of it in the ground, and dark with earth where it goes in.
+    const turf = (x: number, zz: number): number => { const v = Math.abs(x - laneX); return v > BRIDGE_CUT.to ? ground(x, zz) : bankAt(span, ground, bed, s, Math.max(outer, v), zz); };
+    const wetted: Tint = (p, own) => {
+      const c = damp(p, [own[0] * 0.86, own[1] * 0.84, own[2] * 0.74], 'face');
+      return mix3([0.13, 0.12, 0.06], c, 0.15 + 0.85 * smooth(-0.01, 0.13, p[1] - turf(p[0], p[2])));
+    };
+    for (const [u, v, size, shape] of [[-1.66, 3.76, 0.66, 'block'], [-2.12, 3.84, 0.42, 'boulder'], [-1.5, 4.3, 0.4, 'boulder'], [1.7, 3.76, 0.6, 'block'], [2.15, 3.9, 0.38, 'boulder'], [1.46, 4.34, 0.42, 'boulder']] as const) {
       const g = roughRock(random, shape);
       g.scale(size, size, size).rotateY(random() * 6);
-      g.computeBoundingBox();
       const p = apron(u, v, 0);
-      // Its flat foot goes under the lowest ground it stands on, so the bank buries its upper side and none of it hangs.
+      const [x, zz] = [p[0], p[2]];
+      const slope = new THREE.Vector3(turf(x - 0.2, zz) - turf(x + 0.2, zz), 0.4, turf(x, zz - 0.2) - turf(x, zz + 0.2)).normalize();
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), slope));
+      g.computeBoundingBox();
       const box = g.boundingBox ?? new THREE.Box3();
-      const low = Math.min(...[box.min.x, 0, box.max.x].flatMap((dx) => [box.min.z, 0, box.max.z].map((dz) => turf(p[0] + dx * 0.8, p[2] + dz * 0.8))));
-      g.translate(p[0], Math.max(low, bed) - 0.05, p[2]);
-      stones.rock(g, wetted, (x, z) => turf(x, z) - 0.1);
+      g.translate(x, Math.max(turf(x, zz), level - 0.12) - (box.min.y + box.max.y) / 2 - (box.max.y - box.min.y) * 0.06, zz);
+      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.05);
     }
   }
 
-  // The barrel: the soffit's stones in courses along it, the walls it springs from, and the bed between them. Damp and dark in its middle, never black.
-  const deep = (p: V3): number => 0.64 + 0.3 * smooth(1.4, outer, Math.abs(p[0] - laneX));
-  const soaked = dark(damp, deep);
+  // The barrel: the soffit's stones in courses along it, the walls it springs from, and the bed between them.
   const soffit: Face = (x, a, o) => {
     const t = a / radius;
     const r = radius - o;
     return [laneX + x, middle + Math.cos(t) * r, archZ(laneX + x) + Math.sin(t) * r];
   };
-  const [w, e] = [[-outer - 0.02, -outer - 0.02], [outer + 0.02, outer + 0.02]] as const;
+  const [w, e] = [[-outer + 0.24, -outer + 0.24], [outer - 0.24, outer - 0.24]] as const; // from the back of the one ring's stones to the other's
   const arc = sweep * radius;
   const rows = 10;
-  for (let i = 0; i < rows; i++) stones.course(soffit, [-arc + (2 * arc * i) / rows, -arc + (2 * arc * (i + 1)) / rows], w, e, soaked, { least: 0.55, most: 1.1, proud: 0.014, rough: 0.02, cuts: () => flood });
+  for (let i = 0; i < rows; i++) stones.course(soffit, [-arc + (2 * arc * i) / rows, -arc + (2 * arc * (i + 1)) / rows], w, e, soaked, { least: 0.55, most: 1.1, proud: 0.014, rough: 0.02, marks: () => { const ys = [i, i + 1].map((j) => soffit(0, -arc + (2 * arc * j) / rows, 0)[1]); return tide(Math.min(...ys), Math.max(...ys), undefined, (t) => dark(t, deep)); } });
   for (const side of [-1, 1]) {
     const wall: Face = (x, y, o) => [laneX + x, y, archZ(laneX + x) + side * (open - o)];
     stones.course(wall, [bed - 0.12, level - 0.05], w, e, soaked, { least: 1.2, most: 2, proud: 0.03, split: 0 }); // under the water
@@ -582,7 +688,7 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
   // Rubble behind them all, close, so no light comes in through a joint.
   const packed: Shade = [0.3, 0.3, 0.2];
   const shell: V3[][] = [-1, 1].map((end) => {
-    const x = end * (outer - 0.02);
+    const x = end * (outer + 0.03);
     const arcs = Array.from({ length: 11 }, (_, i) => soffit(x, -arc + (2 * arc * i) / 10, -0.035));
     const wallFoot = (side: number): V3 => [laneX + x, bed - 0.12, archZ(laneX + x) + side * (open + 0.035)];
     return [wallFoot(-1), ...arcs, wallFoot(1)];
@@ -595,14 +701,23 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     const inward = unit([0, middle - (a[1] + b[1]) / 2, -m]);
     core.patch([a, b, c, d], [inward, inward, inward, inward], [packed, packed, packed, packed], [[0, i * 0.3], [0, i * 0.3 + 0.3], [6.8, i * 0.3 + 0.3], [6.8, i * 0.3]]);
   }
-  const silt: Shade = [0.2, 0.16, 0.1];
-  for (let i = 0; i < 8; i++) {
-    const [a, b] = [-outer + 0.1 + ((2 * outer - 0.2) * i) / 8, -outer + 0.1 + ((2 * outer - 0.2) * (i + 1)) / 8];
-    const p = (x: number, u: number): V3 => [laneX + x, bed + 0.02, archZ(laneX + x) + u];
-    core.patch([p(a, -open - 0.15), p(a, open + 0.15), p(b, open + 0.15), p(b, -open - 0.15)], Array.from({ length: 4 }, (): V3 => [0, 1, 0]), [silt, silt, silt, silt], [[a, 0], [a, 2.6], [b, 2.6], [b, 0]]);
+  // The brook's bed under it, one with the bank's own at each mouth (`bridgeBank` runs level in to it) and lying just under that where the two meet: silt and
+  // fine gravel, so finely laid over that the stones' own markings are only grit.
+  const bedRows = [-3.62, -3.4, -3.3, -2.4, -1.4, -0.5, 0.5, 1.4, 2.4, 3.3, 3.4, 3.62];
+  const across = [-1, -0.62, -0.2, 0.25, 0.66, 1].map((k) => k * (open + 0.14));
+  const bedAt = (v: number, u: number): V3 => {
+    const x = laneX + v;
+    const zz = archZ(x) + u;
+    return [x, Math.abs(v) > 3.35 ? bankAt(span, ground, bed, Math.sign(v), Math.abs(v), zz) - 0.02 : bed + 0.012 + 0.012 * Math.sin(v * 2.3 + u * 3.1), zz];
+  };
+  const gravel = (v: number, u: number): Shade => { const k = 0.8 + 0.22 * Math.sin(v * 1.9 + u * 2.3) + 0.16 * Math.sin(v * 5.3 - u * 4.7); return [0.25 * k, 0.21 * k, 0.135 * k]; };
+  for (let i = 0; i + 1 < bedRows.length; i++) for (let j = 0; j + 1 < across.length; j++) {
+    const [a = 0, b = 0, c = 0, d = 0] = [bedRows[i], bedRows[i + 1], across[j], across[j + 1]];
+    const at = [[a, c], [b, c], [b, d], [a, d]] as const;
+    stones.patch(at.map(([v, u]) => bedAt(v, u)), at.map((): V3 => [0, 1, 0]), at.map(([v, u]) => gravel(v, u)), at.map(([v, u]) => [v * 7, u * 7] as const));
   }
 
-  return { stones: stones.geometry(), core: core.geometry(), plants: bridgePlants({ span, z0, level, heightAt }, random) };
+  return { stones: stones.geometry(), core: core.geometry(), plants: bridgePlants({ span, z0, level, heightAt, levelAt }, random, stones.joints) };
 }
 
 /** A leafy card from the plants' atlas at `at`, `size` m long, lying along `up` and facing `out`. */
@@ -619,54 +734,99 @@ function leafCard(col: 'alder' | 'dock', at: V3, up: V3, out: V3, size: number, 
   return g;
 }
 
-/** What grows on the bridge and what the brook leaves against it: ivy over the north end of the west parapet, hart's-tongue ferns in the joints by the water, twigs and leaves at the arch's upstream foot. */
-function bridgePlants({ span, z0, level, heightAt }: LaneBridgePlan, random: Random): THREE.BufferGeometry {
+/**
+ * A hart's-tongue's frond from its root at `at`: a strap `len` m long and broadest past its middle, folded a little along its rib, going out along `to`
+ * (level, a metre long) and up by `rise` before its own weight brings it over, to a blunt point. Its colour is its own, dark and glossy, paler along the rib.
+ */
+function frond(at: V3, to: V3, rise: number, len: number, width: number, shade: Shade): THREE.BufferGeometry {
+  const side: V3 = [-to[2], 0, to[0]];
+  const spine = [[0, 0.42], [0.3, 0.86], [0.68, 1], [0.92, 0.6], [1, 0]].map(([t = 0, w = 0]) => {
+    const [out, up] = [len * t * (0.95 - 0.25 * t), len * (rise * t - (0.55 + rise * 0.55) * t * t)];
+    const heart: V3 = [at[0] + to[0] * out, at[1] + up, at[2] + to[2] * out];
+    const edge = (e: number): V3 => [heart[0] + side[0] * e * w * width / 2, heart[1] + w * width * 0.16, heart[2] + side[2] * e * w * width / 2];
+    return { heart, left: edge(-1), right: edge(1), k: 0.7 + 0.4 * t };
+  });
+  const [u0, u1] = ATLAS.white;
+  const [pos, col]: [number[], number[]] = [[], []];
+  spine.slice(1).forEach((b, i) => {
+    const a = spine[i];
+    if (!a) return;
+    for (const e of ['left', 'right'] as const) {
+      const rib = (q: typeof b): readonly [V3, number] => [q.heart, q.k * 1.45];
+      const rim = (q: typeof b): readonly [V3, number] => [q[e], q.k * 0.9];
+      const quad = [rib(a), rim(a), rim(b), rib(a), rim(b), rib(b)].slice(0, i === spine.length - 2 ? 3 : 6);
+      for (const [p, k] of e === 'left' ? quad : quad.reverse()) { pos.push(...p); col.push(shade[0] * k, shade[1] * k, shade[2] * k); }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, () => [(u0 + u1) / 2, 0.5]).flat(), 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** What grows on the bridge and what the brook leaves against it: ivy over the north end of the west parapet, hart's-tongue ferns in the joints by the water (`joints`, a corner of each stone), twigs and leaves at the arch's upstream foot. */
+function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, random: Random, joints: readonly V3[]): THREE.BufferGeometry {
   const W = LANE_BRIDGE_WALL;
   const parts: THREE.BufferGeometry[] = [];
   const wallX = (s: number, out: number): number => span.x + s * (span.face + out);
-  // The ivy: up the outer face from the ground, thickest at the pier, over the coping and hanging a little down the road's side.
+  // The ivy: up the outer face from its foot by the pier, spreading along the wall as it climbs, over the coping and hanging a little down the road's side.
+  // Each leaf lies on whatever stands furthest out under its length, the pier or the string course, or that would cut it off along its edge.
   const west = (z: number): number => heightAt(span.x - span.inner + 0.1, z);
-  for (let i = 0; i < 270; i++) {
-    const along = random() ** 1.5 * 2.6;
+  const lies = (along: number, t: number): number => (along < 0.62 ? 0.17 : t > -0.42 && t < 0.13 ? 0.125 : 0.05);
+  const [b0, b1] = ATLAS.deadBark;
+  for (let i = 0; i < 4; i++) { // its stems, up out of the ground
+    const z = z0 - W.reach + 0.34 + i * 0.16 + random() * 0.08;
+    const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
+    const g = strip({ x: 0, y: 0, z: 0, len: 1.15, width: 0.022, lean: 0, droop: 0, segs: 2, taper: 0.6, col: 'deadBark', shade: '#5a4a3a' });
+    g.rotateX((random() - 0.3) * 0.5).translate(wallX(-1, bend + 0.13), west(z) - 0.4, z);
+    parts.push(g);
+  }
+  for (let i = 0; i < 290; i++) {
+    const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
     const top = W.high + 0.17 + (along < 0.75 ? 0.18 : 0);
     const reach = top + 0.3 - along * 0.28 - Math.max(0, along - 0.9) * (0.25 + 0.3 * Math.sin(along * 7 + 1)); // how far up and over it has got here
-    const t = random() ** 0.7 * (reach + (along < 1.7 ? 0.62 : 0)) - 0.12;
+    const under = -0.4 + 1.05 * smooth(0.85, 2.1, along); // and how low it still grows: from the ground by the pier, only along the top further on
+    const t = under + random() ** 0.75 * Math.max(0.12, reach + (along < 1.7 ? 0.62 : 0) - under);
     const green = 0.55 + random() * 0.5;
     const shade: Shade = [0.4 * green, 0.62 * green, 0.3 * green];
-    const thick = 0.05 + random() * 0.07;
+    const thick = lies(along, t) + random() * 0.06;
     const lean = (random() - 0.5) * 2.6;
-    const pier = along < 0.72 ? 0.12 : 0;
-    if (pier && t > W.high + 0.1) continue; // it stops under the pier's cap
-    if (t < top) parts.push(leafCard('alder', [wallX(-1, bend + thick + pier), west(z) + t, z], unit([-0.12, 1, lean]), unit([-1, 0.35, (random() - 0.5) * 0.7]), 0.2 + random() * 0.13, shade));
+    const pier = along < 0.62 ? 0.12 : 0;
+    if (pier && t > W.high - 0.12) continue; // it stops under the pier's cap
+    if (t < top) parts.push(leafCard('alder', [wallX(-1, bend + thick), west(z) + t, z], unit([-0.1, 1, lean]), unit([-1, 0.35, (random() - 0.5) * 0.7]), 0.2 + random() * 0.13, shade));
     else if (t < top + 0.5) {
       const a = Math.PI * (t - top) * 2; // round the coping
       const [rise, side] = [0.17 * Math.sin(a), Math.cos(a)];
       parts.push(leafCard('alder', [wallX(-1, bend + 0.06 - (t - top) * 1.24), west(z) + W.high + rise + 0.03, z], unit([Math.sin(a) + 0.2, side, lean * 0.6]), unit([-side, Math.sin(a) + 0.25, 0.2]), 0.15 + random() * 0.08, shade));
     }
-    else parts.push(leafCard('alder', [wallX(-1, bend - 0.56 - pier - thick * 0.6), west(z) + top - (t - top - 0.5) * 2.4, z], unit([0.1, -1, lean]), unit([1, 0.35, 0]), 0.2 + random() * 0.1, shade));
+    else parts.push(leafCard('alder', [wallX(-1, bend - 0.57 - pier - random() * 0.05), west(z) + top - (t - top - 0.5) * 2.4, z], unit([0.1, -1, lean]), unit([1, 0.35, 0]), 0.2 + random() * 0.1, shade));
   }
-  // Hart's-tongue ferns, each a rosette of broad straps out of one joint: in the spandrels, by the ring and up the wall, and under the arch where it is dampest.
+  // Hart's-tongue ferns, a few tufts of them, each half a dozen straps arching out of one joint: in the spandrels, and hanging just inside the arch where it is dampest.
   const { x: laneX, open, spring, crown } = span;
-  const radius = (open * open + (crown - spring) ** 2) / (2 * (crown - spring));
-  const fern = (x: number, y: number, z: number, out: number, size: number, leaves: number, hung = false): void => { // `hung`: from the vault, its straps out and down, or they'd go up into it
-    for (let i = 0; i < leaves; i++) {
-      const yaw = out + ((i + 0.5) / leaves - 0.5) * (hung ? 2 : 2.7) + (random() - 0.5) * 0.3;
-      const k = 0.72 + random() * 0.4;
-      const len = (0.17 + random() * 0.13) * size;
-      const shade = new THREE.Color(0.62 * k, 0.86 * k, 0.5 * k);
-      parts.push(strip({ x: x + (random() - 0.5) * 0.02, y: y + i * 0.006, z: z + (random() - 0.5) * 0.02, yaw, len, width: 0.056 * size, lean: hung ? 1.45 + random() * 0.35 : 0.35 + random() * 0.6, droop: hung ? 0.3 + random() * 0.2 : 0.5 + random() * 0.35, segs: 3, col: 'blade', taper: 0.88, shade }));
+  const tuft = (near: V3, yaw: number, size: number, hung = false): void => {
+    const root = joints.reduce((best, j) => (Math.hypot(j[0] - near[0], j[1] - near[1], j[2] - near[2]) < Math.hypot(best[0] - near[0], best[1] - near[1], best[2] - near[2]) ? j : best), joints[0] ?? near);
+    const n = 5 + Math.floor(random() * 3);
+    for (let i = 0; i < n; i++) {
+      const turn = yaw + ((i + 0.5) / n - 0.5) * 2.5 + (random() - 0.5) * 0.35;
+      const k = 0.8 + random() * 0.45;
+      const long = (0.125 + random() * 0.05) * size;
+      frondAt(root, turn, hung ? -0.1 - random() * 0.25 : 0.35 + random() * 0.5, long, 0.03 * size + random() * 0.006, [0.1 * k, 0.21 * k, 0.045 * k]);
     }
   };
+  const frondAt = (root: V3, turn: number, rise: number, long: number, wide: number, shade: Shade): void => { parts.push(frond(root, [Math.cos(turn), 0, Math.sin(turn)], rise, long, wide, shade)); };
+  const radius = (open * open + (crown - spring) ** 2) / (2 * (crown - spring));
   for (const s of [-1, 1]) {
     const c = span.z + span.slope * s * span.face;
     const out = s > 0 ? 0 : Math.PI;
-    for (const [dz, up, size] of [[-1.72, 0.62, 1.15], [1.76, 0.5, 1.1], [-1.98, 0.86, 0.9], [2.2, 0.8, 1], [-2.6, 0.68, 0.8], [1.5, 0.98, 0.85], [-1.2, 1.06, 0.7], [2.75, 0.95, 0.75]] as const) fern(wallX(s, 0.03), level + up, c + dz, out, size, size > 0.95 ? 8 : 6);
-    for (const [inward, side, up, size] of [[0.35, -1, 0.5, 0.85], [0.75, 1, 0.56, 0.8], [1.3, -1, 0.6, 0.7], [0.25, 1, 0.42, 0.75]] as const) {
+    for (const [dz, up, size] of [[-1.78, 0.68, 1.15], [1.84, 0.62, 1.05], [-1.42, 1.02, 0.85], [2.3, 0.92, 0.9]] as const) tuft([wallX(s, 0.02), level + up, c + dz], out, size);
+    for (const [inward, side, up, size] of [[0.27, -1, 0.42, 0.95], [0.3, 1, 0.36, 0.85]] as const) {
       const x = laneX + s * (span.face - inward);
       const half = Math.sqrt(radius * radius - (spring + up - (crown - radius)) ** 2);
-      fern(x, spring + up, span.z + span.slope * (x - laneX) + side * (half - 0.03), side > 0 ? -Math.PI / 2 : Math.PI / 2, size, 7, true);
+      tuft([x, spring + up, span.z + span.slope * (x - laneX) + side * half], (side > 0 ? -Math.PI / 2 : Math.PI / 2) - s * side * 0.5, size, true);
     }
   }
   // Rough grass along the walls' feet on the bank, where no mower or mouth gets to it, over the join of the turf and the stone.
@@ -693,28 +853,29 @@ function bridgePlants({ span, z0, level, heightAt }: LaneBridgePlan, random: Ran
       parts.push(strip({ x: px, y: heightAt(px, pz) - 0.01, z: pz, yaw: random() * Math.PI * 2, len: 0.06 + random() * 0.09, width: 0.014 + random() * 0.008, lean: 0.2 + random() * 0.6, droop: 0.2 + random() * 0.4, segs: 2, col: random() < 0.6 ? 'blade' : 'sedge', shade: new THREE.Color(0.85 * k, 0.95 * k, 0.5 * k) }));
     }
   }
-  // Upstream, at the north foot: a raft of twigs the last flood left, with leaves caught in it.
-  const heap = { x: wallX(-1, 0.32), z: span.z - span.slope * (span.face + 0.3) - 1.18 };
-  const [b0, b1] = ATLAS.deadBark;
-  for (let i = 0; i < 20; i++) {
-    const len = 0.3 + random() * 0.55;
-    let g: THREE.BufferGeometry = new THREE.CylinderGeometry(0.005, 0.008 + random() * 0.009, len, 4, 2, true);
+  // Upstream, at the north foot: thin dark twigs the brook has brought down, lying on the water against the arch's foot and the big stone by it, most of them
+  // the way it holds them, along the wall, with a few of last year's leaves flat on the water in among them.
+  const raftZ = span.z - span.slope * (span.face + 0.2) - 1.4;
+  const afloat = levelAt(wallX(-1, 0.2));
+  for (let i = 0; i < 17; i++) {
+    const len = 0.22 + random() * 0.4;
+    let g: THREE.BufferGeometry = new THREE.CylinderGeometry(0.0025, 0.004 + random() * 0.004, len, 4, 2, true);
     const crook = g.getAttribute('position');
-    const kink = (random() - 0.5) * 0.16 * len;
+    const kink = (random() - 0.5) * 0.14 * len;
     for (let k = 0; k < crook.count; k++) if (Math.abs(crook.getY(k)) < 0.01) crook.setX(k, crook.getX(k) + kink);
     g = g.toNonIndexed();
-    g.rotateZ(Math.PI / 2 + (random() - 0.5) * 0.5).rotateY(Math.PI / 2 + (random() - 0.5) * 1.9);
-    g.translate(heap.x + (random() - 0.5) * 0.34, level - 0.02 + random() * 0.12, heap.z + (random() - 0.5) * 0.5);
+    g.rotateZ(random() * Math.PI).rotateX(Math.PI / 2 + (random() - 0.5) * 0.06).rotateY((random() - 0.5) * 1.1);
+    g.translate(wallX(-1, 0.09 + random() ** 1.5 * 0.26), afloat + 0.002 + i * 0.0011, raftZ + 0.16 + (random() - 0.5) * 0.34);
     const uv = g.getAttribute('uv');
     for (let k = 0; k < uv.count; k++) uv.setXY(k, b0 + 0.004 + uv.getX(k) * (b1 - b0 - 0.008), uv.getY(k));
-    const brown = 0.24 + random() * 0.22;
-    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: uv.count }, () => [brown, brown * 0.86, brown * 0.7]).flat(), 3));
+    const brown = 0.13 + random() * 0.13;
+    g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: uv.count }, () => [brown, brown * 0.8, brown * 0.6]).flat(), 3));
     parts.push(g);
   }
-  for (let i = 0; i < 52; i++) {
-    const a = random() * Math.PI * 2;
-    const [r, warm] = [random() * 0.36, 0.5 + random() * 0.5];
-    parts.push(leafCard('dock', [heap.x + Math.cos(a) * r * 0.8, level + 0.03 + random() * 0.1, heap.z + Math.sin(a) * r], unit([Math.cos(a * 3), 0.1, Math.sin(a * 3)]), unit([-0.2, 1, 0.1]), 0.055 + random() * 0.045, [warm * 2.6, warm * 0.75, warm * 0.9]));
+  for (let i = 0; i < 9; i++) {
+    const [a, k, long] = [random() * Math.PI * 2, 0.7 + random() * 0.6, 0.05 + random() * 0.025];
+    const leaf = frond([0, 0, 0], [Math.cos(a), 0, Math.sin(a)], 0, long, long * 0.62, [0.13 * k, 0.075 * k, 0.03 * k]);
+    parts.push(leaf.scale(1, 0.1, 1).translate(wallX(-1, 0.1 + random() * 0.24), afloat + 0.014 + i * 0.0034, raftZ + 0.14 + (random() - 0.5) * 0.36));
   }
   for (const g of parts) for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
   return mergeGeometries(parts);
