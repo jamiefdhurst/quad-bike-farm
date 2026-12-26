@@ -69,8 +69,9 @@ export function buildLaneFittings(c: BuildContext & { gateParams?: GateParams })
     fixedBox(frontX, y + 0.5, (z0 + z1) / 2, FRONT_WALL.half, 0.55, len / 2);
   }
 
-  // One more field gateway in her hedge (none at the small farm's track, which is open, #1082): the same gate as her north one, into her yard field (#1492).
-  const gates = F.gateways.map((g, i) => buildLaneFieldGate({ id: i ? `laneField${i}` : 'laneField', at: g, group, heights, fixedBox, gateParams: c.gateParams, random }));
+  // Two more field gateways in her hedge (none at the small farm's track, which is open, #1082): the same gate as her north one, into her yard field (#1492) and
+  // her south one, where the lane's houses stood (#1520), its timber from a stream of its own so nothing dealt after it moves.
+  const gates = F.gateways.map((g, i) => buildLaneFieldGate({ id: i ? `laneField${i}` : 'laneField', at: g, group, heights, fixedBox, gateParams: c.gateParams, random: i ? streamFor(`laneFieldGate${i}`) : random }));
 
   // A grit bin on the outside of the northern bend, facing the road.
   const lane = roadNetwork(layout).road('lane');

@@ -5,19 +5,19 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
-import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, edgeChips } from './roadMesh.ts';
+import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVING_LONG, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
+import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
-import { buildGarageCorner } from './garageCornerProps.ts';
+import { buildGarageCorner, buildLaneFootway } from './garageCornerProps.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { lampPost, limitPost, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
+import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { chippingGeometry } from './kits/nature.ts';
+import { gravelEnd } from './kits/ground.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
@@ -142,7 +142,7 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
     const last = S.road.length - 1;
     sheet(parts, facing(rows.map(({ s, outer, top }) => [0, 0.5, 1].map((t) => {
       const o = hw + (outer - hw) * t;
-      return at(s, o, top, (side < 0 ? curb - o : o - hw) / (curb - hw), (last + s) / 4);
+      return at(s, o, top, (side < 0 ? curb - o : o - hw) / (curb - hw), (last + s) / PAVING_LONG);
     }))), M.paving);
     // Its kerb, dropping with it, and an edging down its outer side into the gravel.
     sheet(parts, facing(rows.map(({ s, top }) => [at(s, hw, ROAD_LIFT - 0.03, 0, s), at(s, hw, top, 1, s)])), M.kerb);
@@ -153,22 +153,17 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
       const end = clamp01((s - drop) / (bed - drop));
       return (hw + 0.1 + (wide - hw - 0.1) * (1 - smooth(end))) * clamp01(0.9 + s * 0.2);
     };
-    const across = [0, 0.3, 0.6, 0.85, 1];
-    const beds: SheetVertex[][] = [];
     const swing = [random(), random(), random()].map((v) => v * 6);
-    for (let s = -0.6; s <= bed + 0.01; s += 0.15) {
-      const ragged = Math.sin(s * 2.1 + swing[0]) * 0.09 + Math.sin(s * 6.7 + swing[1]) * 0.06 + Math.sin(s * 15 + swing[2]) * 0.05; // it wanders in and out rather than in steps
-      const sunk = s < 0 ? 0.1 : 0;
-      beds.push(across.map((t) => {
+    const end = gravelEnd({
+      from: -0.6, to: bed, step: 0.15, clear: 2, chips: 150, heightAt: heights.heightAt, sunk: (s) => (s < 0 ? 0.1 : 0),
+      at: (s, t) => {
+        const ragged = Math.sin(s * 2.1 + swing[0]) * 0.09 + Math.sin(s * 6.7 + swing[1]) * 0.06 + Math.sin(s * 15 + swing[2]) * 0.05; // it wanders in and out rather than in steps
         const o = hw + 0.005 + (Math.max(0.05, outside(s) - hw + ragged)) * t;
-        return at(s, o, [0.066, 0.06, 0.045, 0.012, -0.05][across.indexOf(t)] - sunk + (t > 0 && t < 1 ? (random() - 0.5) * 0.012 : 0), o, s);
-      }));
-    }
-    sheet(parts, facing(beds), gravel);
-    for (const { x, z } of edgeChips(beds.slice(2).map((row) => row[3]), beds.slice(2).map((row) => row[1]), random, 150)) {
-      const size = 0.012 + random() ** 2 * 0.022;
-      chips.push(chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, heights.heightAt(x, z) + size * 0.2, z));
-    }
+        return { ...besideRun(run, s, side * o), u: o, v: s };
+      },
+    }, random);
+    sheet(parts, facing(end.rows), gravel);
+    chips.push(...end.chips);
   }
   for (const m of [...[...parts].map(([material, part]) => sheetMesh(part, material)), new THREE.Mesh(mergeGeometries(chips), gravel)]) {
     m.name = 'pavementEnd';
@@ -603,7 +598,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   for (const side of [-1, 1]) {
     const skip = skipFor(side);
     const [a, b] = side < 0 ? [-curb, -hw] : [hw, curb];
-    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1 });
+    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1, along: PAVING_LONG });
     kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
   }
 
@@ -680,6 +675,14 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // The oaks: the green's, and two in the gaps behind the houses (layout.village.trees, kept clear of every building).
   for (const t of S.v.trees) oak(ctx, t.x, t.z, t.scale);
 
+  // The footway past the lane's houses and the signs for where it stops at the bridge (#1520), last, so everything before them is made in the order it was.
+  if (approach) {
+    const north = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
+    buildLaneFootway(actx);
+    footwaySigns(actx, north);
+    footwaySigns(ctx, (s) => !north(s));
+  }
+
   for (const g of ctx.groups) mergeInto(g);
   enableShadows(root);
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
@@ -693,6 +696,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   let approachFar: THREE.Object3D | null = null;
   if (approach) {
     enableShadows(approach);
+    approach.getObjectByName('lane-footway')?.traverse((o) => { o.castShadow = false; }); // 16 cm high: it throws none you would see
     scene.add(approach);
     approachFar = farVillage(S, heights, S.laneBuildings, 'villageApproachFar');
     approach.userData.farVersion = approachFar;

@@ -118,7 +118,8 @@ const BEFORE = {
   // #1513 took the two cottages' walls and garden hedges down to the ground behind them and stood their sheds on stone: drawn re-recorded, colliders and colliderHash exactly main's.
   // #1517 set the two cottages' window glass back 2 cm in its frames: drawn re-recorded, colliders and colliderHash exactly main's, and with the panes left out
   // every other mesh hashes as main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'e66f615d' },
+  // #1520 hung a second field gate, where the lane's houses had been: re-recorded for its three colliders, and with them taken out every collider is main's (the test below).
+  buildLaneFittings: { colliders: 20, colliderHash: '838812d1', drawnHash: 'b8aefbf6' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
@@ -145,7 +146,9 @@ const BEFORE = {
   // #1520 moved the garage to the corner of the lane and the street, with walls beside its forecourt, and the 20s past its way out: re-recorded for those, and
   // with them taken out every collider is main's (the test below). Its building was then turned to face the lane, with its tyres, drums and rack, and merged with its
   // forecourt and footway: re-recorded for those, and with the garage's colliders taken out the rest are main's still, by the same hash.
-  buildVillage: { colliders: 229, colliderHash: '0a5e80cf', drawnHash: '0c5de24f' },
+  // #1520 then moved the lane's houses and its northern signs down to the bridge, their hedges in pieces that lie on the ground, and added the footway past them
+  // and the two no footway signs: re-recorded for those, and with them taken out every collider is main's (the test below).
+  buildVillage: { colliders: 279, colliderHash: 'e170f5c7', drawnHash: '31808d11' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -176,8 +179,21 @@ function signsBefore1530() {
   };
 }
 
+/**
+ * Takes out what the last part of #1520 moved or added: everything the village stands along the lane between the small farm and the bridge (plan x 900 to 940,
+ * z 480.6 to 646: the three houses, their gardens and the lane's northern signs, where they are and where they were before), and the two no footway signs.
+ */
+function withoutLaneHouses(boxes) {
+  const [ox, oz] = fromPlan([0, 0]);
+  const signs = LAYOUT.village.approach.noFootway ?? [];
+  const mine = ([x, , z]) => (x - ox > 900 && x - ox < 940 && z - oz > 480.6 && z - oz < 646) || signs.some((s) => s.x === x && s.z === z);
+  boxes.splice(0, boxes.length, ...boxes.filter((b) => !mine(b)));
+}
+
 /** Puts the colliders of every speed limit and village sign back as main had them before #1530, in place of today's: all else is then main's. */
 function withOldSigns(boxes) {
+  const footway = LAYOUT.village.approach.noFootway ?? []; // (#1520's, made after everything else)
+  boxes.splice(0, boxes.length, ...boxes.filter(([x, , z]) => !footway.some((s) => s.x === x && s.z === z)));
   const sign = ([, , , hx, hy, hz]) => (hx === 0.08 && hy === 1.1 && hz === 0.08) || (hx === 1.3 && hy === 0.8 && hz === 0.9);
   const first = boxes.findIndex(sign);
   const now = boxes.filter(sign).length;
@@ -185,6 +201,7 @@ function withOldSigns(boxes) {
   const { junction, rest } = signsBefore1530();
   boxes.splice(first, now, ...rest);
   boxes.splice(first - 1, 0, ...junction);
+  withoutLaneHouses(boxes); // moved since (#1520)
 }
 
 /** Puts back the collider of the post the street's repeater had to itself before #1529, where main had it: straight after the two 20s at the street's ends. */
@@ -227,7 +244,8 @@ describe('the speed limit and village signs where British roads have them (#1530
 
   it('are all the village changed: with the signs back where main had them, every collider is main\'s', () => {
     const now = built('buildVillage', (_scene, boxes) => withOldSigns(boxes));
-    expect([now.colliders, now.colliderHash]).toEqual([232, '3043aef7']); // (with the garage where it was, main's 219, 2b1a827a: #1520)
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([201, '13dc9d4c']); // main's, counted the same way (and before the garage and the lane's houses moved, main's 219, 2b1a827a: #1520)
   });
 
   it('are all the A-road changed: with the disc across from the village street put back, every collider and everything drawn is main\'s', () => {
@@ -258,7 +276,8 @@ describe("the street's repeater strapped to a lamp post (#1529)", () => {
 
   it('is all the village lost: with its old post put back, every collider is where main had it', () => {
     const now = built('buildVillage', (_scene, boxes) => withRepeaterPost(boxes));
-    expect([now.colliders, now.colliderHash]).toEqual([233, 'fb440094']);
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([202, '7828f513']); // main's, counted without the lane's houses, as they have moved since (#1520)
   });
 });
 
@@ -275,14 +294,37 @@ describe('the garage moved to the corner of the lane and the street (#1520)', ()
     const [ox, oz] = fromPlan([0, 0]);
     const within = (x, z, [x0, z0, x1, z1]) => x - ox > x0 && x - ox < x1 && z - oz > z0 && z - oz < z1;
     const now = built('buildVillage', (_scene, boxes) => {
-      const garage = ([x, , z]) => within(x, z, [907.7, 667, 929, 714]) || within(x, z, [907.7, 586, 956, 614]); // where it is and where it was
+      const garage = ([x, , z]) => within(x, z, [907.7, 667, 929, 714]) || within(x, z, [940, 586, 956, 614]); // where it is and where it was (the lane's houses stand on the west of that now, and go with their old plots below)
       const sign = ([x, , z, hx, hy]) => hx === 0.08 && hy === 1.1 && within(x, z, [920, 715, 929, 727]);
       boxes.splice(0, boxes.length, ...boxes.filter((b) => !garage(b) && !sign(b)));
+      withoutLaneHouses(boxes);
     });
-    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`without the garage: ${JSON.stringify(now)}`);
-    expect([now.colliders, now.colliderHash]).toEqual([203, '95e4003f']); // main's, counted the same way with the garage up the lane
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([172, '01ffccdf']); // main's, counted the same way (203, 95e4003f with the lane's houses in, and the same with the garage up the lane)
   });
 });
+
+describe('the houses, the signs and the footway of the lane (#1520)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('are all the village changed: with them out, where they are and where they were, every collider is where main had it', () => {
+    const now = built('buildVillage', (_scene, boxes) => withoutLaneHouses(boxes));
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([198, '71306733']);
+  });
+
+  it("and the gate where they were is all the lane's fittings gained: taken out, every collider is where main had it", () => {
+    const now = built('buildLaneFittings', (_scene, boxes) => {
+      const [x, z] = fromPlan([912.8, 520]);
+      boxes.splice(0, boxes.length, ...boxes.filter((b) => !(Math.abs(b[0] - x) < 1 && Math.abs(b[2] - z) < 3)));
+    });
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([BEFORE_GATE.colliders, BEFORE_GATE.colliderHash]);
+  });
+});
+
+/** The lane's fittings before the gate where the houses were (#1520). */
+const BEFORE_GATE = { colliders: 17, colliderHash: '2ebb3e35' };
 
 describe("the small farmhouse's garden (#1513)", () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
@@ -298,7 +340,8 @@ describe("the small farmhouse's garden (#1513)", () => {
       withRepeaterPost(boxes);
     });
     expect(taken).toBe(9); // six runs of wall, two posts, the gate
-    expect([now.colliders, now.colliderHash]).toEqual([217, '6bd9e314']); // main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([186, 'a4ea1d13']); // main's, counted without the lane's houses (#1520); with them, 217, 6bd9e314: main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
   });
 });
 
@@ -314,7 +357,8 @@ describe("the small farm's yard things (#1514)", () => {
       withRepeaterPost(boxes);
     });
     expect(taken).toBe(7);
-    expect([now.colliders, now.colliderHash]).toEqual([226, '094789eb']); // main's 217 without the four it had for its trough, pallets and churns
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
+    expect([now.colliders, now.colliderHash]).toEqual([195, '6ea9588a']); // main's, counted without the lane's houses (#1520); with them, 226, 094789eb: main's 217 without the four it had for its trough, pallets and churns
   });
 });
 

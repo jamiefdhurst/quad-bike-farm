@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 301 pieces.
+59 kit modules, 302 pieces.
 
 ## Kits by thing
 
@@ -131,10 +131,11 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 ### Ground
 
-`src/world/kits/ground.ts`: Oil stains, drain grates and cattle grids for yards and roads, by kind.
+`src/world/kits/ground.ts`: Oil stains, drain grates, cattle grids and gravel ends for yards and roads, by kind.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `gravelEnd` | The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge (shown here) | { from, to, step, clear, chips, at, sunk, heightAt }, random |  |  | 1 | 1,200 | 1 | 2 |
 | `oilStainTexture` | An oil stain on a transparent ground, laid flat on the yard | random, kind | pool, blot |  | 1 | 2 | 1 | 4 |
 | `slurrySpillTexture` | Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out | random |  |  | 1 | 2 | 1 | 1 |
 | `gratePieces` | A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x | kind | road, gully, trap |  | 11 | 132 | 1 | 3 |
@@ -180,7 +181,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 10 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 11 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 10 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 3 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 2 |
@@ -213,7 +214,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 33 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 35 |
 
 ### Stone
 

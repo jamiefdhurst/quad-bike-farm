@@ -44,6 +44,7 @@ const NOT_MODELS = {
   'world/villageBuildings.ts: buildPub': 'the pub, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildCarPark': 'the pub\'s car park, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildShop': 'the shop, made inside buildVillage ("village")',
+  'world/garageCornerProps.ts: buildLaneFootway': 'the footway past the lane\'s houses, made inside buildVillage ("village")',
   'world/garageCornerProps.ts: buildGarageCorner': 'the footway round the garage and its walls, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildGarage': 'the garage, made inside buildVillage ("village")',
   'world/hedgeFar.ts: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',

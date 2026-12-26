@@ -11,7 +11,7 @@ import { Interaction } from '../src/interaction/interaction.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { inBay } from '../src/farm/mot.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
-import { clearGarage, outOfSolid } from '../src/farm/garageMoved.ts';
+import { clearMoved, outOfSolid } from '../src/farm/garageMoved.ts';
 
 // The garage on the corner of the lane and Nether Thornby's street (#1520): one flat level, two ramps, the footway round it and room to drive through.
 const [ox, oz] = fromPlan([0, 0]).map((v) => -v);
@@ -360,7 +360,7 @@ describe('a farm saved before the garage moved here (#1520)', () => {
   const at = (x, z) => ({ x: x - ox, z: z - oz });
 
   it('has what was left where its walls and pumps are now lying beside them, on the ground, and everything else where it was', () => {
-    const [indoors, pump, clear, old] = [at(926, 672), at(918, 696), at(922, 700), at(930, 604)];
+    const [indoors, pump, clear, old] = [at(926, 672), at(918, 696), at(922, 700), at(950, 604)];
     const save = {
       bales: [['b1', indoors.x, indoors.z, 0.4, -20], ['b2', old.x, old.z, 0.4, -19]],
       lostThings: { lying: { cap: { ...pump, yaw: 1 } } },
@@ -368,7 +368,7 @@ describe('a farm saved before the garage moved here (#1520)', () => {
       tools: { tools: { spanner: { place: 'ground', ...clear, y: level + 1.4, yaw: 0 }, hammer: { place: 'ground', ...old, y: h(old.x, old.z) + 0.02, yaw: 0 }, jack: { place: 'box' } } },
     };
     const kept = structuredClone(save);
-    clearGarage(save, S, h);
+    clearMoved(save, S, h);
     const [, bx, bz] = save.bales[0];
     for (const p of [{ x: bx, z: bz }, save.lostThings.lying.cap, save.keys.keys.bruin]) expect(inside(p), JSON.stringify(p)).toBe(false);
     expect(outOfSolid(solid, bx, bz, { near: 0.7, clear: 1.3 })).toEqual({ x: bx, z: bz }); // a bale clears it by its own half and more
@@ -379,9 +379,9 @@ describe('a farm saved before the garage moved here (#1520)', () => {
     expect(save.keys.keys.pip).toEqual({ at: 'board' });
     // And a second morning moves nothing more.
     const once = structuredClone(save);
-    expect(clearGarage(save, S, h)).toEqual(once);
-    expect(clearGarage(null, S, h)).toBeNull();
-    expect(clearGarage({}, S, h)).toEqual({});
+    expect(clearMoved(save, S, h)).toEqual(once);
+    expect(clearMoved(null, S, h)).toBeNull();
+    expect(clearMoved({}, S, h)).toEqual({});
   });
 });
 
@@ -395,7 +395,7 @@ describe('a farm saved while the garage faced the street (#1520)', () => {
       lostThings: { lying: { cap: { ...byWall, yaw: 1 }, glove: { ...where, yaw: 0 } } },
       tools: { tools: { spanner: { place: 'ground', ...onForecourt, y: level + FORECOURT_LIFT, yaw: 0 } } },
     };
-    clearGarage(save, S, h);
+    clearMoved(save, S, h);
     const { cap, glove } = save.lostThings.lying;
     for (const p of [{ x: save.bales[0][1], z: save.bales[0][2] }, cap, glove, save.tools.tools.spanner]) {
       expect(solid.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ), JSON.stringify(p)).toBe(false);
@@ -408,9 +408,9 @@ describe('a farm saved while the garage faced the street (#1520)', () => {
 });
 
 describe('where the garage was (#1520)', () => {
-  it('is the land as it lies again, with no hard standing, building or cleared ground', () => {
-    const shape = { minX: 905 - ox, maxX: 956 - ox, minZ: 584 - oz, maxZ: 616 - oz };
-    for (const x of steps(shape.minX + 3, shape.maxX, 3)) {
+  it('is the land as it lies again, with no hard standing, building or cleared ground, behind the gardens of the lane\'s houses that stand by the road there now', () => {
+    const shape = { minX: 938 - ox, maxX: 956 - ox, minZ: 584 - oz, maxZ: 616 - oz };
+    for (const x of steps(shape.minX, shape.maxX, 3)) {
       for (const z of steps(shape.minZ, shape.maxZ, 3)) {
         expect(h(x, z)).toBeCloseTo(natural(x, z), 9);
         expect(S.tarmacAt(x, z)).toBe(0);

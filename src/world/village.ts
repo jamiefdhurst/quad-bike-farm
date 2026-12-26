@@ -6,6 +6,8 @@ import type { VillageLayout } from './layout.ts';
 import type { Bounds } from './polygons.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { cornerOf, garageCorner } from './garageCorner.ts';
+import { laneFootway } from './laneFootway.ts';
+import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 
 /** The village in the layout (`layout.village`), and the closed gate at its road's end that the first farm's had. */
@@ -30,6 +32,7 @@ const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 // How far over the ground the village's hard standing is drawn (villageProps.ts, villageBuildings.ts), and the physics ground is raised to under it (`drawnLiftAt`).
 export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane's (0.07), with a polygon offset on top
 export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
+export const PAVING_LONG = 2; // m (samples) of pavement to a length of its paving, two courses: a flag about as long as it is wide
 export const PAVEMENT_FROM = 16; // samples (about metres) along the street from the lane before the pavements start: the mouth is wider
 export const MOUTH_FLARE = 3.4; // m the street's mouth is wider by where it meets the lane
 export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare eases out over
@@ -95,10 +98,10 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
   return [...out, ...footwayBlocks(S, heightAt)];
 }
 
-/** The footway from the lane's bridge round the garage's corner as blocks like the pavements' (#1520): one between each two of its stations. */
+/** The footway from the lane's bridge round the garage's corner, and then the one past the lane's houses, as blocks like the pavements' (#1520): one between each two of its stations. */
 function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
   const top = ([x, z]: readonly number[], lift: number): number[] => [x, heightAt(x, z) + lift, z];
-  return (S.corner?.footway ?? []).flatMap((run) => run.slice(1).map((b, i) => {
+  return [...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : [])].flatMap((run) => run.slice(1).map((b, i) => {
     const a = run[i];
     return { corners: [top(a.kerb, a.lift), top(a.back, a.lift), top(b.kerb, b.lift), top(b.back, b.lift)] };
   }));
@@ -233,6 +236,13 @@ export function approachSignSpecs(v: Pick<VillageData, 'approach'>): Array<{ x: 
   const approach = v.approach;
   if (!approach) return [];
   return approach.signs.map((s) => (s.kind === 'village' ? { x: s.x, z: s.z, yaw: s.yaw, village: true } : { x: s.x, z: s.z, yaw: s.yaw, front: approach.limit, back: 'national' }));
+}
+
+/** The signs for the stretch without a footway over the lane's bridge (#1520), one on each way up to it, and that stretch as their plates give it, in yards. */
+export function noFootwaySigns(S: Pick<VillageShape, 'v' | 'corner' | 'laneWay'>): Array<{ x: number, z: number, yaw: number, yards: number }> {
+  const from = S.laneWay?.box.maxZ;
+  const to = S.corner?.footwayBox.minZ;
+  return from === undefined || to === undefined ? [] : (S.v.approach?.noFootway ?? []).map((s) => ({ ...s, yards: plateYards(to - from) }));
 }
 
 /** The marks on the village road: a broken white line down the middle (it is two-way) and one give-way line across the lane going out, not both.
@@ -403,6 +413,8 @@ function buildShape(layout: VillageShapeLayout) {
   const cornerPlan = cornerOf({ ...v.garage });
   const joins = cornerPlan ? road.findIndex((p, i) => i >= PAVEMENT_FROM && p.x >= cornerPlan.wayOut.kerb.maxX) : 0;
   const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }) } : null;
+  /** The footway past the lane's houses, from the village sign to the bridge (#1520, laneFootway.ts); null on a farm without one. */
+  const laneWay = v.approach?.footway ? laneFootway(v.approach.footway) : null;
   const a = v.area;
   const t = 0.3;
   // Drystone walls shutting the village in (north, south and west; the lane's own barrier is the east): boxes { x, z, hx, hz }.
@@ -532,6 +544,7 @@ function buildShape(layout: VillageShapeLayout) {
     const onRect = (r: Bounds): number => 1 - smooth(clamp01(outside(r, x, z) / (2 * EDGE)));
     if (yardSlab && inRect(yardSlab, x, z, 1)) return onRect(yardSlab);
     const paved = corner && inRect(corner.footwayBox, x, z, 1) ? 1 - smooth(clamp01(corner.footwayAway(x, z) / (2 * EDGE))) : 0; // the footway runs on north out of the area, to the bridge
+    if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, onRect(laneWay.box));
     if (!inRect(a, x, z, 1)) return paved;
     return Math.max(paved, onRect(carPark), onRect(forecourt), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
   }
@@ -563,6 +576,7 @@ function buildShape(layout: VillageShapeLayout) {
       for (const r of [corner.apronIn, corner.apronOut]) add(outside(r, x, z), 0, FORECOURT_LIFT);
       add(corner.footwayAway(x, z), 0, FORECOURT_LIFT); // up to the roads' level under the footway, whose own blocks stand on it
     }
+    if (laneWay) add(laneWay.away(x, z), 0, FORECOURT_LIFT);
     add(outside(apron, x, z), 0, APRON_LIFT);
     const n = net.placeOn('street', x, z, Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach);
     if (n) {
@@ -576,7 +590,7 @@ function buildShape(layout: VillageShapeLayout) {
     return { on, near };
   }
 
-  const cornerRects = corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : [];
+  const cornerRects = [...(corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : []), ...(laneWay ? [laneWay.box] : [])];
   /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
   function drawnBoxes(reach = 0): Bounds[] {
     const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
@@ -630,6 +644,7 @@ function buildShape(layout: VillageShapeLayout) {
     floorAt,
     /** The garage's corner (#1520, garageCorner.ts): its level, ramps, walls and footway, and `joins`, the street's sample its own pavement starts from; null on a farm without one. */
     corner,
+    laneWay,
     /** The gap in the lane's west barrier where the side road turns off: [minZ, maxZ]. */
     laneGap: closed ? [a.minZ + 1, street.points[0][1] + 15] : null,
   };

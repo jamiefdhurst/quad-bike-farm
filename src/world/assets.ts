@@ -76,14 +76,14 @@ export function enableShadows(root: THREE.Object3D, cast = true, receive = true)
  * cheaper than cloning for hedges and trees, and the tiles out of view are left out.
  */
 export function instanceModel(
-  modelRoot: THREE.Object3D, matrices: THREE.Matrix4[], { castShadow = true, receiveShadow = true }: { castShadow?: boolean, receiveShadow?: boolean } = {},
+  modelRoot: THREE.Object3D, matrices: THREE.Matrix4[], { castShadow = true, receiveShadow = true, tileSize = MODEL_TILE }: { castShadow?: boolean, receiveShadow?: boolean, tileSize?: number } = {},
 ): THREE.Group {
   const group = new THREE.Group();
   modelRoot.updateMatrixWorld(true);
   modelRoot.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const placed = matrices.map((m) => new THREE.Matrix4().multiplyMatrices(m, o.matrixWorld));
-    const tiles = tiledInstances(o.geometry, o.material, placed, { tileSize: MODEL_TILE, castShadow, receiveShadow });
+    const tiles = tiledInstances(o.geometry, o.material, placed, { tileSize, castShadow, receiveShadow });
     // `add()` with no arguments logs an error, which a model with nothing to place (a hedge-less layout) would trigger.
     if (tiles.children.length) group.add(...tiles.children);
   });

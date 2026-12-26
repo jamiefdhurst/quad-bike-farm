@@ -139,6 +139,7 @@ export function landTreeSpots(layout: LandTreeLayout, random: () => number, ctx:
   const aRoadSide = Math.max(...land.lines.filter((l) => l.axis === 'x').map((l) => l.at));
   const out: HedgeTreeSpot[] = [];
   for (const line of land.lines) {
+    if (line.own) continue; // the young hedge where the lane's houses stood (#1520): none, as the lane by them is near its triangles
     for (let at = line.from + between(P.first); at < line.to - P.endClear; at += between(P.gap)) {
       const sort = dealSort(random());
       const tree = HEDGE_TREES[sort];

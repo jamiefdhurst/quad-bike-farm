@@ -155,10 +155,13 @@ describe('the lane is one other people use (#687)', () => {
     }
   });
 
-  it('has one more field gateway on its east side, a postbox and a bin stand at the end of our drive, off the tarmac', () => {
-    expect(F.gateways).toHaveLength(1);
-    const line = land().lines.find((l) => l.axis === 'x' && l.at === fromPlan([912, 0])[0]);
-    for (const g of F.gateways) expect(line.gaps.some(([a, b]) => g.z > a && g.z < b && b - a >= g.width)).toBe(true);
+  it('has a field gateway in each of her lane hedges on its east side (#1520 the second), a postbox and a bin stand at the end of our drive, off the tarmac', () => {
+    expect(F.gateways).toHaveLength(2);
+    for (const [i, x] of [912, 912.8].entries()) {
+      const g = F.gateways[i];
+      const line = land().lines.find((l) => l.axis === 'x' && l.at === fromPlan([x, 0])[0]);
+      expect(line.gaps.some(([a, b]) => g.z > a && g.z < b && b - a >= g.width)).toBe(true);
+    }
     for (const p of [F.postbox, F.binStand]) {
       expect(net.onCarriageway(p.x, p.z)).toBeNull();
       expect(p.x).toBeLessThan(two.publicLane.x - two.publicLane.halfWidth); // on the west verge

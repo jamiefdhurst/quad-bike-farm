@@ -54,7 +54,7 @@ export const BUDGETS = {
   viewMoorRidge: { calls: 1060, triangles: 2.54e6 },
   viewBackLane: { calls: 820, triangles: 2.83e6 },
   river: { calls: 1010, triangles: 2.33e6 }, // the river's crossing, 6 m back on its north landing (#999): 1,029 calls and 2.16M triangles there since #1076, held to about 8% over; 935 calls since #753
-  laneApproach: { calls: 1070, triangles: 2.35e6 }, // on the lane by the small farm's track, the approach in full and the street 118 m off (#1087): 1,125 calls and 2.18M triangles, held to about 8% over; 991 calls since #753
+  laneApproach: { calls: 1070, triangles: 2.35e6 }, // on the lane by the neighbour's hedge, the approach in full and the houses 18 m on (#1087, moved with them by #1520): 1,125 calls and 2.18M triangles, held to about 8% over; 991 calls since #753
   // 1.52M since every woman's hands are split once more (#1674), held to about 8% over; 5,902 calls since everyone else is dressed from the girls' wardrobe (#867);
   // and the rolling road's trailer's own 72 calls and 14,386 triangles on top since it is counted here (#2082, Jamie: "Yes ok as you recommend").
   movers: { calls: 5920 + 72, triangles: 1.64e6 + 14386 },

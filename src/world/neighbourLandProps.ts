@@ -21,6 +21,8 @@ import { standHedgeTrees } from './hedgeTrees.ts';
 import { landTreeSpots, laneFieldTreeSpots } from './treeSpots.ts';
 import { placementContext } from './farmPlacement.ts';
 import { streamFor } from './propStreams.ts';
+import { MODEL_TILE } from './tiledInstances.ts';
+import { tileKey } from './tiles.ts';
 import { roadNetwork } from './roads.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
 import type { FarPiece } from './hedgeFar.ts';
@@ -29,6 +31,9 @@ import type { LandStretch } from './neighbourLand.ts';
 
 /** Her land as the farm's layout has it, with its hedge stretches. */
 type HerLand = NonNullable<ReturnType<typeof neighbourLandShape<NonNullable<FarmLayout['neighbourLand']>>>>;
+
+/** m: the length of hedge drawn at a time where the lane's houses stood (#1520), a part of the big tiles (MODEL_TILE) the rest is in. */
+const OWN_TILE = 6;
 
 /** The height range of the ground along a stretch, sampled every few metres: [lowest, highest]. */
 function groundRange(s: Pick<LandStretch, 'from' | 'to' | 'axis' | 'at'>, groundAt: (x: number, z: number) => number): [number, number] {
@@ -120,16 +125,18 @@ export function buildNeighbourLand(
   const blockReach = leafReach(hedge, hedgeSize);
   const H = land.hedge.height;
   const matrices: THREE.Matrix4[] = [];
+  const ownMatrices: THREE.Matrix4[] = [];
   const farPieces: FarPiece[] = [];
+  const ownRandom = streamFor('neighbourFrontHedge'); // for the hedge laid where the lane's houses stood (#1520), so nothing dealt after it moves
   for (const s of land.stretches) {
     const [dx, dz] = s.axis === 'x' ? [0, 1] : [1, 0];
     const pointAt = (t: number, across = 0): { x: number, z: number } => (s.axis === 'x' ? { x: s.at + across, z: s.from + t } : { x: s.from + t, z: s.at + across });
     const blocks: Array<{ t: number, x: number, z: number, top: number, width: number }> = [];
     // Leaves stay within the solid part and out of the gaps, ending at each gap's edge and running on to the corners (hedgeSolid.js, #829, #1123).
-    for (const { t, across, width, tall, spin } of layLandStretch(s, { random, blockReach, width: (r, a) => blockWidth(T, r, blockReach, a) })) {
+    for (const { t, across, width, tall, spin } of layLandStretch(s, { random: s.own ? ownRandom : random, blockReach, width: (r, a) => blockWidth(T, r, blockReach, a) })) {
       const { x, z } = pointAt(t, across);
       const y = groundAt(x, z) - 0.2;
-      matrices.push(matrixAt(x, y, z, spin, width / hedgeSize.x, (H / hedgeSize.y) * tall, width / hedgeSize.z));
+      (s.own ? ownMatrices : matrices).push(matrixAt(x, y, z, spin, width / hedgeSize.x, (H / hedgeSize.y) * tall, width / hedgeSize.z));
       blocks.push({ t, x, z, top: y + H * tall * FAR_HEDGE_TOP, width: width * FAR_HEDGE_WIDTH });
     }
     blocks.forEach((b, i) => {
@@ -148,6 +155,15 @@ export function buildNeighbourLand(
   }
   const near = instanceModel(hedge, matrices, { castShadow: false }); // no shadows: hundreds of instances, as the farm's own hedges
   const far = buildFarHedges(farPieces, { tint: leafTint(hedge), name: 'neighbourHedgesFar' });
+  // The hedge where the lane's houses stood is drawn a short length at a time, so by the lane only what is in front of you is (38,000 triangles behind you
+  // otherwise); each length still swaps for its far strip with the big tile it is in.
+  for (const mesh of [...instanceModel(hedge, ownMatrices, { castShadow: false, tileSize: OWN_TILE }).children]) {
+    const { minX, maxX, minZ, maxZ } = mesh.userData.tile;
+    const key = tileKey((minX + maxX) / 2, (minZ + maxZ) / 2, MODEL_TILE);
+    const whole = far.children.find((f) => f.userData.tile.key === key);
+    if (whole) mesh.userData.tile = whole.userData.tile;
+    near.add(mesh);
+  }
   scene.add(near, far); // straight into the scene as the farm's own are: a set piece is hidden beyond `setPieceDistance`, which would take her far strips with it
   const hedgeSwap = new HedgeSwap(near, far);
 

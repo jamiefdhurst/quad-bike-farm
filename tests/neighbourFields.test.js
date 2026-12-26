@@ -43,8 +43,8 @@ describe('the gaps in her hedges (#1490)', () => {
     const kinds = gaps.map(([x, z]) => gateways.find((g) => Math.hypot(g.x - x, g.z - z) < 0.01)?.kind);
     expect(kinds.filter((k) => k === 'track')).toHaveLength(1);
     expect(kinds.filter((k) => k === 'north')).toHaveLength(1);
-    expect(kinds.filter((k) => k === 'lane')).toHaveLength(1);
-    expect(kinds.filter((k) => k === 'field')).toHaveLength(gaps.length - 3);
+    expect(kinds.filter((k) => k === 'lane')).toHaveLength(2); // the second where the lane's houses were (#1520)
+    expect(kinds.filter((k) => k === 'field')).toHaveLength(gaps.length - 4);
     const track = gateways.find((g) => g.kind === 'track');
     expect([track.x, track.z]).toEqual(fromPlan([912, 292]));
   });

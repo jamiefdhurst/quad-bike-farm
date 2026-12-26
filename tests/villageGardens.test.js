@@ -44,10 +44,10 @@ describe('the lane houses\' and farmhouse\'s garden hedges (#1084)', () => {
       if (r.maxX < line.minX || r.minX > line.maxX) continue;
       expect(r.maxZ <= z560 || r.minZ >= z560, `${b.id}'s ${p.part} hedge from plan z ${toPlanZ(r.minZ)} to ${toPlanZ(r.maxZ)}`).toBe(true);
     }
-    // l3's front hedge ends at the face of it, about z 559, so there is no gap at the corner either.
+    // l3's front hedge ends at its plot's, short of the brook's lowered bank (#1520).
     const l3 = pieces.filter((q) => q.b.id === 'l3' && q.p.part === 'front').map((q) => toPlanZ(q.r.maxZ));
     expect(Math.max(...l3)).toBeCloseTo(VILLAGE_PLAN.approach.houses.find((h) => h.id === 'l3').plot[1], 3);
-    expect(Math.max(...l3)).toBeGreaterThan(559);
+    expect(Math.max(...l3)).toBeLessThan(641);
   });
 
   it('keeps each lane house\'s front hedge inside its own plot, so no two overlap', () => {
@@ -59,12 +59,14 @@ describe('the lane houses\' and farmhouse\'s garden hedges (#1084)', () => {
     for (const a of fronts) for (const c of fronts) if (a.b !== c.b) expect(overlaps(a.r, c.r), `${a.b.id} and ${c.b.id}`).toBe(false);
   });
 
-  it('leaves no stub of the neighbour\'s lane hedge at x 912 running in front of l3\'s garden', () => {
+  it('has none of the neighbour\'s lane hedge running in front of a house\'s garden, and it whole again where they stood', () => {
     const land = neighbourLandShape(LAYOUT);
     const [x912] = fromPlan([912, 0]);
-    const [, z540] = fromPlan([0, 540]);
-    const stub = land.stretches.filter((s) => Math.abs(s.x - x912) < 0.5 && s.z + s.hz > z540 && s.z - s.hz < z560);
-    expect(stub).toEqual([]);
+    const lane = land.stretches.filter((s) => s.axis === 'x' && Math.abs(s.x - x912) < 1);
+    for (const b of houses) if (b.id !== 'fh') expect(lane.filter((s) => s.z + s.hz > b.plot.minZ && s.z - s.hz < b.plot.maxZ), b.id).toEqual([]);
+    // From the small farm's wall to the z 560 hedge, but for its gateway (#1520).
+    const own = lane.filter((s) => s.own).map((s) => [toPlanZ(s.z - s.hz), toPlanZ(s.z + s.hz)]).sort((a, b) => a[0] - b[0]);
+    expect(own.flat().map((z) => Math.round(z * 100) / 100)).toEqual([479.7, 517.75, 522.25, 560]);
   });
 
   it('lists every garden hedge piece in the farm\'s placements', () => {

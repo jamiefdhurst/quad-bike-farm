@@ -293,6 +293,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'depthGauge', (k) => k.trace(signs.buildDepthGauge)(k.random)),
   piece('world', 'fingerpost', (k) => k.trace(signs.buildFingerpost)(k.random)),
   piece('world', 'giveWaySign', (k) => k.trace(signs.buildGiveWaySign)()),
+  piece('world', 'noFootwaySign', (k) => k.trace(signs.buildNoFootwaySign)(15)), // on each way up to the lane's bridge (#1520)
   piece('world', 'cattleGridSign', (k) => k.trace(signs.buildCattleGridSign)()), // the drive's and the Moor's grids (#1472)
   piece('world', 'fingerpostArms', (k) => k.trace(signs.buildFingerpostArms)(k.random, [{ lines: ['Kelby 4'], yaw: 0 }, { lines: ['Ashwell 3'], yaw: Math.PI }])),
   // The A-road's direction signs (#1532), as the plan gives them: before the turning for who heads south and north, across from the street, and the village's flag.

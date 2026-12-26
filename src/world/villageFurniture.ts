@@ -5,12 +5,12 @@
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { villageSignTexture, VILLAGE_SIGN_DRAWS, fasciaTexture, noticeTexture } from './villageTextures.ts';
-import { limitDiscsOn } from './roadSigns.ts';
+import { buildNoFootwaySign, limitDiscsOn } from './roadSigns.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
 import { skipDraws } from './propStreams.ts';
 import { signMaterial, type VillageContext } from './villageBuildings.ts';
-import { approachSignSpecs } from './village.ts';
+import { approachSignSpecs, noFootwaySigns } from './village.ts';
 import { flowerClump } from './villageKit.ts';
 import { stream } from '../core/random.ts';
 import { VILLAGE_SOLID, type LimitSign } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
@@ -232,5 +232,18 @@ export function approachSigns(ctx: VillageContext, which: (s: ReturnType<typeof 
   for (const s of approachSignSpecs(ctx.S.v).filter(which)) {
     if (s.village) villageSignAt(ctx, s.x, s.z, s.yaw);
     else limitPost(ctx, s);
+  }
+}
+
+/** The signs for the stretch without a footway over the lane's bridge (#1520, village.ts `noFootwaySigns`), those `which` takes, each on its own post. */
+export function footwaySigns(ctx: StreetContext & Pick<VillageContext, 'S'>, which: (s: { x: number, z: number }) => boolean): void {
+  for (const { x, z, yaw, yards } of noFootwaySigns(ctx.S).filter(which)) {
+    const y = ctx.heights.heightAt(x, z);
+    const g = buildNoFootwaySign(yards);
+    g.name = 'noFootwaySign';
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+    ctx.furniture.add(g);
+    ctx.fixedBox(x, y + 1.1, z, VILLAGE_SOLID.signPost, 1.2, VILLAGE_SOLID.signPost);
   }
 }
