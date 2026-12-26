@@ -469,7 +469,7 @@ export const FARM = {
     },
     {
       q: 'Is there a village, and how do I get there?',
-      a: `Yes: Nether Thornby, a short ride south down the lane. Ride out over the cattle grid, turn right along the lane and keep going past the neighbour's gateway and a small farm. A pair of 30 signs and then the village sign tell you that you are coming into it. Pass the three houses, cross the stone bridge, and the garage is on the corner where the village street turns off to the left, with a 20 sign on each side of it just past the garage's way out. It runs past the pub, a little green with an oak and the war memorial, the shop and the cottages, and on to the A-road, where you are turned round. The street is two-way, with a broken white line down the middle and a give-way line across the side that leaves it at each end.`,
+      a: `Yes: Nether Thornby, a short ride south down the lane. Ride out over the cattle grid, turn right along the lane and keep going past the neighbour's gateway and a small farm. A pair of 30 signs and then the village sign tell you that you are coming into it. Pass the three houses, cross the stone bridge, and the garage is on the corner where the village street turns off to the left, with a 20 sign on each side of it just past the garage's way out. It winds gently past the pub, the shop and a little green with an oak and the war memorial, round one bend by the green and a longer one past the cottages, and on to the A-road, where you are turned round. The street is two-way, with a broken white line down the middle and a give-way line across the side that leaves it at each end.`,
       tip: 'Nether Thornby is down the lane, past the neighbour. Turn left between the 20 signs for its street.',
     },
     {

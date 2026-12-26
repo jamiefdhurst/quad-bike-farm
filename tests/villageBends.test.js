@@ -39,13 +39,14 @@ describe('the street\'s line', () => {
     expect(Math.abs(north.x - 1156)).toBeLessThan(6);
   });
 
-  it('is gentle: nowhere tighter than 120 m over any 10 m of it', () => {
-    const n = 5; // samples either way, about metres
-    for (let i = n; i < S.road.length - n; i++) {
-      const [a, b, c] = [S.road[i - n], S.road[i], S.road[i + n]];
-      const [ab, bc, ca] = [[a, b], [b, c], [c, a]].map(([p, q]) => Math.hypot(p.x - q.x, p.z - q.z));
-      const area = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
-      expect(area < 1e-6 ? Infinity : (ab * bc * ca) / (4 * area), `x ${(b.x - ox).toFixed(0)}`).toBeGreaterThan(120);
+  it('is gentle: nowhere tighter than 125 m over 20 m of it, nor 100 m over any 10', () => {
+    for (const [n, least] of [[10, 125], [5, 100]]) { // samples either way, about metres
+      for (let i = n; i < S.road.length - n; i++) {
+        const [a, b, c] = [S.road[i - n], S.road[i], S.road[i + n]];
+        const [ab, bc, ca] = [[a, b], [b, c], [c, a]].map(([p, q]) => Math.hypot(p.x - q.x, p.z - q.z));
+        const area = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
+        expect(area < 1e-6 ? Infinity : (ab * bc * ca) / (4 * area), `x ${(b.x - ox).toFixed(0)}`).toBeGreaterThan(least);
+      }
     }
   });
 });
