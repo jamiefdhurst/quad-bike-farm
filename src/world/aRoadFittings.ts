@@ -98,7 +98,7 @@ export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
   sites.forEach((s, i) => {
     const at = (back: number, side: number): XZ => ({ x: s.mouth.x - s.out.x * back + s.left.x * side, z: s.mouth.z - s.out.z * back + s.left.z * side });
     const edge = s.minorHalf + s.bell.width + 1.3;
-    out.push({ kind: 'giveWay', ...at(7, s.minorHalf + 1.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
+    out.push({ kind: 'giveWay', ...at(7, s.minorHalf + s.bell.width - 0.8), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
     // The fingerpost's arm points to the place along the A-road: `Kelby` up the road (north), `Ashwell` down it (south). Its board reads from the way in.
     const north = i === 0;
     const dir = { x: s.aDir.x * (north ? -1 : 1), z: s.aDir.z * (north ? -1 : 1) };

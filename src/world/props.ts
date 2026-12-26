@@ -598,7 +598,12 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
     buildRoadMesh({ scene, road: { ...a, edgeBreaks: junctionBreaks(net, a), layBys: [layByOf(a, layout.aRoadFittings.layBy)].filter((l) => !!l) }, points: net.pointsAlong('aRoad', { step: 1 }), heights, texture });
   }
   const stub = net.road('streetEnd');
-  if (stub) buildRoadMesh({ scene, road: stub, points: net.pointsAlong('streetEnd', { step: 1 }), heights, texture: tarmac });
+  if (stub) {
+    // It starts square to the street's last point, not to its own line, which turns a fifth of a degree there and left a sliver of ground between them (#1531).
+    const [first, ...rest] = net.pointsAlong('streetEnd', { step: 1 });
+    const last = net.road('street')?.samples.at(-1);
+    buildRoadMesh({ scene, road: stub, points: [last ? { ...first, tx: last.tx, tz: last.tz } : first, ...rest], heights, texture: tarmac });
+  }
 }
 
 /** Back Lane (#686): the single-track loop, in its own worn tarmac with tar-banded cracks and crumbling edges, and the grass down its middle. */

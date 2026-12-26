@@ -283,7 +283,7 @@
    "markings": {
     "centre": "dashed",
     "giveWay": "start",
-    "giveWayAt": 5.2
+    "giveWayAt": 0.1
    },
    "verge": 1,
    "hedged": false,
@@ -292,7 +292,8 @@
    "camber": 0.03,
    "bellmouth": {
     "width": 2.2,
-    "length": 8
+    "length": 8,
+    "radius": 4.5
    }
   },
   {
@@ -860,7 +861,7 @@
    "id": "streetEnd",
    "name": "the village street",
    "surface": "tarmac",
-   "halfWidth": 3,
+   "halfWidth": 2.3,
    "points": [
     [
      712,
@@ -878,17 +879,25 @@
    "markings": {
     "centre": "dashed",
     "giveWay": "end",
-    "giveWayAt": 5.2
+    "giveWayAt": 0.1,
+    "edge": true,
+    "dashFrom": 2,
+    "warning": 4
    },
    "verge": 2,
    "hedged": false,
    "draw": "mesh",
-   "lift": 0.076,
-   "camber": 0.03,
+   "lift": 0.075,
    "bellmouth": {
-    "width": 2.2,
-    "length": 8
-   }
+    "width": 2.9,
+    "length": 8,
+    "radius": 4.5
+   },
+   "dash": [
+    2,
+    4
+   ],
+   "lineWidth": 0.1
   },
   {
    "id": "stoneNorth",
