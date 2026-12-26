@@ -690,7 +690,12 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
     const ext = brook.banks ? brook.banks.landing + 1 : 1;
     // By the lane's bridge the channel is cut full width right up to its walls (#1724), where a culvert's would narrow, so the silt keeps its width there too.
     const cut = brook.bridge ? brook.culvert : null;
-    const wide = (x: number): number => { const d = cut ? x + ss / 2 - cut.x : 0; const out = cut ? cut.half + cut.ease : 0; return cut && Math.abs(d) > cut.half - ss && Math.abs(d) < out + ss ? cut.x + Math.sign(d) * (out + ss) : x; };
+    const wide = (x: number): number => {
+      if (!cut) return x;
+      const d = x + ss / 2 - cut.x;
+      const past = cut.half + cut.ease + ss;
+      return Math.abs(d) > cut.half - ss && Math.abs(d) < past ? cut.x + Math.sign(d) * past : x;
+    };
     for (let kx = bk0; kx < bk1; kx++) {
       const x = bx0 + kx * ss;
       const sz = brook.zAt(x);

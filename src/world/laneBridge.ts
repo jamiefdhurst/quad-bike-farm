@@ -540,7 +540,7 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
         const [wall, lip, was] = [(outer - inner) / 2 + 0.014, 0.31 + lift, 0.31 + sat]; // out to this stone's own edge, or there is a slit between them
         const [zc, zd] = [k ? z + 0.006 : n, end - 0.006];
         stones.patch([at(za, wall, COPING.bed), at(zb, wall, COPING.bed), at(zb, wall, -0.005), at(za, wall, -0.005)], Array.from({ length: 4 }, (): V3 => [e, 0, 0]), [mortar, mortar, mortar, mortar], [[za * 4, 0], [zb * 4, 0], [zb * 4, 0.2], [za * 4, 0.2]]);
-const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, lip, 0)]];
+      const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, lip, 0)]];
         if (k) undersides.push([at(z - 0.006, wall, 0), at(zc, wall, 0), at(zc, lip, 0), at(z - 0.006, was, 0)]); // and across the joint before it
         for (const q of undersides) stones.patch(q, Array.from({ length: 4 }, (): V3 => unit([e, -0.7, 0])), [mortar, mortar, own, own], q.map((p, i) => [p[2], i < 2 ? 0 : 0.05]));
       }
