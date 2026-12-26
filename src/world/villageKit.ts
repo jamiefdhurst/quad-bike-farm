@@ -14,6 +14,7 @@ import { BEDDING_CARD, BEDDING_INSET, BEDDING_PAGE, type BeddingKind } from './k
 import { sampleRandom, sampleMesh, type Kit } from './kits/catalogue.ts';
 import { sweepGeometry } from './kits/cables.ts';
 import { gratePieces } from './kits/ground.ts';
+import { paneBox, roomAt } from './villageWindows.ts';
 
 /**
  * The village's materials as a building's pieces read them (villageMaterials.ts), with the building's own walls and roof in `wall`, `roof` and
@@ -42,11 +43,20 @@ export class Frame {
   declare fixedBox: FixedBox;
   declare cos: number;
   declare sin: number;
+  private readonly panes: Array<{ x: number, y: number, z: number, room: number }> = []; // the windows put in it so far and the room behind each (`room`)
 
   constructor({ group, x, z, yaw, y0, fixedBox }: { group: THREE.Object3D, x: number, z: number, yaw: number, y0: number, fixedBox: FixedBox }) {
     Object.assign(this, { group, x, z, yaw, y0, fixedBox });
     this.cos = Math.round(Math.cos(yaw));
     this.sin = Math.round(Math.sin(yaw));
+  }
+
+  /** The room a window at a local place looks into (villageWindows.ts): from the building's own number, not a random stream, and none the same as one within 4.6 m. */
+  room(x: number, y: number, z: number): number {
+    const near = this.panes.filter((p) => Math.hypot(p.x - x, p.y - y, p.z - z) < 4.6).map((p) => p.room);
+    const room = roomAt(this.x, this.z, this.group.rotation.y, this.panes.length, near);
+    this.panes.push({ x, y, z, room });
+    return room;
   }
 
   /** Adds a mesh at a local position. */
@@ -264,11 +274,11 @@ export function windowAt(
   const s = face;
   const bar = 0.07;
   const out = s * 0.04;
-  // The frame: four bars standing 4 cm proud of the wall, with the glass set back inside them.
+  // The frame: four bars standing 7.5 cm proud of the wall, with the glass set back 6 cm inside them.
   f.box(w + bar * 2, bar, 0.07, m.paint, x, y + h / 2 + bar / 2, z + out, 0.6);
   f.box(w + bar * 2, bar, 0.07, m.paint, x, y - h / 2 - bar / 2, z + out, 0.6);
   for (const sx of [-1, 1]) f.box(bar, h, 0.07, m.paint, x + sx * (w / 2 + bar / 2), y, z + out, 0.6);
-  const glass = f.add(worldBox(w, h, 0.05, w, h), lit ? m.glow : m.glass, x, y, z + s * 0.01);
+  const glass = f.add(paneBox(w, h, 0.05, f.room(x, y, z)), lit ? m.glow : m.glass, x, y, z - s * 0.01);
   glass.userData.window = true;
   f.box(w, 0.045, 0.08, m.paint, x, y, z + out, 0.6); // the meeting rail across the middle
   // The cill: a slab sticking out 0.12 m, longer than the frame, on a pair of small corbels.
@@ -477,6 +487,7 @@ export function bayWindow(
 ): void {
   const s = face;
   const front = w * 0.64;
+  const room = f.room(x, base + h / 2, wallZ); // the one room behind all three panes
   const zf = wallZ + s * depth;
   // Each pane is a frame and glass in its own group, turned to face outwards.
   const pane = (px: number, pz: number, pw: number, ry: number): void => {
@@ -490,7 +501,9 @@ export function bayWindow(
       o.position.set(bx, by, bz);
       g.add(o);
     };
-    const gl = new THREE.Mesh(worldBox(pw, h, 0.05, pw, h), lit ? m.glow : m.glass);
+    const gl = new THREE.Mesh(paneBox(pw, h, 0.05, room), lit ? m.glow : m.glass);
+    gl.position.z = -0.02; // 4 cm behind the frame's faces
+    gl.userData.bayGlass = true;
     g.add(gl);
     box(pw + 0.1, 0.08, 0.08, m.paint, 0, h / 2 + 0.04, 0);
     box(pw + 0.1, 0.08, 0.08, m.paint, 0, -h / 2 - 0.04, 0);
@@ -657,7 +670,7 @@ export function dormer(
     cheek.position.set(x + sx * (w / 2 + 0.06), baseY + h / 2, z + (0.05 - cheekBack) / 2);
     f.group.add(cheek);
   }
-  const glass = f.add(worldBox(w - 0.1, h - 0.3, 0.04, w - 0.1, h - 0.3), lit ? m.glow : m.glass, x, baseY + h / 2 - 0.02, z + 0.05);
+  const glass = f.add(paneBox(w - 0.1, h - 0.3, 0.04, f.room(x, baseY + h / 2, z)), lit ? m.glow : m.glass, x, baseY + h / 2 - 0.02, z + 0.03);
   glass.userData.window = true;
   f.box(w + 0.12, 0.08, 0.1, m.paint, x, baseY + h / 2 + (h - 0.3) / 2 + 0.03, z + 0.05, 0.6); // the head, inside the cheeks
   // The roof's two slopes, resting a centimetre into the cheeks' tops, meeting under the ridge board, and running back until the main roof covers their ridge.

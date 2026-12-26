@@ -111,7 +111,9 @@ const BEFORE = {
   // #1511 re-hung the front doors of the lane's hollow cottages (`buildCottage`'s) with the village's: drawn re-recorded, colliders and colliderHash exactly main's.
   // #1512 hung the two cottages' gutters outside their fascias with new downpipes and ran the soffits into the fascias, and merged each cottage to a mesh a material: drawn re-recorded, colliders and colliderHash exactly main's.
   // #1513 took the two cottages' walls and garden hedges down to the ground behind them and stood their sheds on stone: drawn re-recorded, colliders and colliderHash exactly main's.
-  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'b4920915' },
+  // #1517 set the two cottages' window glass back 2 cm in its frames: drawn re-recorded, colliders and colliderHash exactly main's, and with the panes left out
+  // every other mesh hashes as main's.
+  buildLaneFittings: { colliders: 17, colliderHash: '2ebb3e35', drawnHash: 'e66f615d' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
@@ -127,7 +129,9 @@ const BEFORE = {
   // those, and with them taken out the colliders and colliderHash are main's 208 and 79903ef5 (the test below).
   // #1514 replaced that yard's trough, pallets and churns and added a pallet on its side, a short stack and a parked pick-up: re-recorded for those, and with
   // them taken out the colliders and colliderHash are main's without the four it had there (the test below).
-  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: '1e608d46' },
+  // #1517 set the glass of every window back 2 cm in its frame (the shop's clear bow window with them): drawn re-recorded, colliders and colliderHash exactly
+  // main's, and with those panes left out every other mesh hashes as main's.
+  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: 'b233e6f8' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
