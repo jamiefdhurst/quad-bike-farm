@@ -137,8 +137,13 @@ class Stones {
     };
     const [ou, ov] = [this.random(), this.random()];
     const at = ([u, v]: readonly [number, number]): readonly [number, number] => [ou + u * 1.1, ov + v * 1.1];
-    // An edge runs back into the wall, so its texture runs on past the joint; on one that stands far out, as the string course does, it is still drawn out.
-    const past = (c: readonly [number, number], i: readonly [number, number]): readonly [number, number] => [c[0] * 2 - i[0], c[1] * 2 - i[1]];
+    // An edge runs back into the wall, so its texture runs on past the joint by as far as the edge is deep, or one that stands far out, as the string course does, draws it out.
+    const past = (k: number): readonly [number, number] => {
+      const [c, i, p, q] = [cell[k] ?? [0, 0], inner[k] ?? [0, 0], foot[k] ?? mid, top[k] ?? mid];
+      const [du, dv] = [c[0] - i[0], c[1] - i[1]];
+      const by = Math.hypot(...sub(p, q)) / (Math.hypot(du, dv) || 1);
+      return [i[0] + du * by, i[1] + dv * by];
+    };
     const tops = top.map((p) => paint(p, own, 'face'));
     let pieces: Corner[][] = [top.map((p, i): Corner => ({ p, n: lean(p, 0.22), uv: at(inner[i] ?? [mu, mv]) }))];
     for (const { height, at: lines } of marks?.cuts ?? []) for (const line of lines) pieces = pieces.flatMap((q) => cutAt(q, height, line));
@@ -149,7 +154,7 @@ class Stones {
       const [ca, cb, cc, cd] = [cell[i], cell[j], inner[j], inner[i]];
       if (!a || !b || !c || !d || !ca || !cb || !cc || !cd) continue;
       const ledge = ca[1] > mv && cb[1] > mv; // the stone's top edge
-      this.patch([a, b, c, d], [lean(a, 0.8), lean(b, 0.8), lean(c, 0.4), lean(d, 0.4)], [paint(a, own, ledge ? 'ledge' : 'joint'), paint(b, own, ledge ? 'ledge' : 'joint'), paint(c, own, ledge ? 'ledge' : 'face'), paint(d, own, ledge ? 'ledge' : 'face')], [at(past(ca, cd)), at(past(cb, cc)), at(cc), at(cd)]);
+      this.patch([a, b, c, d], [lean(a, 0.8), lean(b, 0.8), lean(c, 0.4), lean(d, 0.4)], [paint(a, own, ledge ? 'ledge' : 'joint'), paint(b, own, ledge ? 'ledge' : 'joint'), paint(c, own, ledge ? 'ledge' : 'face'), paint(d, own, ledge ? 'ledge' : 'face')], [at(past(i)), at(past(j)), at(cc), at(cd)]);
     }
   }
 
@@ -438,8 +443,8 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
     // The parapet's face to the road: mud thrown up its foot by the tyres, and here and there the rubber one has left rubbing along it at its own height:
     // a long thin smear, soft at its edges and broken where the wall falls away, and nothing but colour.
     const over = (p: V3): number => p[1] - road(p[2]);
-    const smears = [{ at: 0.335, half: 0.03, dark: 0.62, by: 0 }, { at: 0.425, half: 0.016, dark: 0.45, by: 0.5 }] as const;
-    const rubbed = (zz: number, by: number): number => smooth(0.35, 0.9, Math.sin(zz * 1.05 + s * 2 + by)) * smooth(-0.75, 0.1, Math.sin(zz * 6.1 + by * 7 + s));
+    const smears = [{ at: 0.34, half: 0.042, dark: 0.85, by: 0 }, { at: 0.435, half: 0.024, dark: 0.7, by: 0.5 }] as const;
+    const rubbed = (zz: number, by: number): number => smooth(0.2, 0.75, Math.sin(zz * 1.05 + s * 2 + by)) * smooth(-0.95, -0.1, Math.sin(zz * 5.1 + by * 7 + s));
     const splashed: Tint = (p, own, where) => {
       const h = over(p);
       const spat = (1 - smooth(0.03, 0.27 + 0.13 * Math.sin(p[2] * 3.7 + s) + 0.06 * Math.sin(p[2] * 9.1), h)) * 0.85;
@@ -470,8 +475,10 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
         uv: [0, 0.42, 0.75, 1].map((k) => [zz * 8, k * wide * 8]), // so fine that a stone's lichen is only grit here
       };
     };
-    let was = washed(n + 0.13);
-    for (let z = n + 0.28; z < f - 0.12; z += 0.19) {
+    let was = washed(n + 0.06);
+    const paces = Math.round((f - n - 0.12) / 0.19);
+    for (let i = 1; i <= paces; i++) { // from inside the one pier to inside the other
+      const z = n + 0.06 + (f - n - 0.12) * i / paces;
       const [a, b] = [was, washed(z)];
       const up: V3 = unit([-s * 0.25, 1, 0]);
       for (let i = 0; i < 3; i++) {
@@ -600,7 +607,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
     const skewed = (o: number): number => archZ(laneX + s * (outer + o));
     const turn: Face = (a, r, o) => [laneX + s * (outer + o), middle + Math.cos(a) * r, skewed(o) + Math.sin(a) * r];
     const under: Face = (v, u, o) => {
-      const r = radius - 0.004 - o;
+      const r = radius + 0.004 - o;
       return [laneX + s * (outer + v), middle + Math.cos(u / radius) * r, skewed(v) + Math.sin(u / radius) * r];
     };
     const reveal = [-0.26, 0.055] as const; // how far back they go, and out to the ring's own face
@@ -614,8 +621,8 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       const own = stones.shade();
       const heights = [turn(a, radius, 0), turn(b, radius, 0), turn(a, far, 0), turn(b, far, 0)].map((p) => p[1]);
       const marks = tide(Math.min(...heights), Math.max(...heights));
-      stones.lay(bent, [[a * radius, radius - 0.012], [b * radius, radius - 0.012], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.08 : 0.07, even: true, rough: 0.008, own, marks });
-      stones.lay(under, [[reveal[0], a * radius], [reveal[1], a * radius], [reveal[1], b * radius], [reveal[0], b * radius]], soaked, { proud: 0.02, even: true, rough: 0.006, own, marks: marks && { ...marks, tint: dark(marks.tint, deep) } });
+      stones.lay(bent, [[a * radius, radius + 0.004], [b * radius, radius + 0.004], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.08 : 0.07, even: true, rough: 0.008, own, marks });
+      stones.lay(under, [[reveal[0], a * radius], [reveal[1], a * radius], [reveal[1], b * radius], [reveal[0], b * radius]], soaked, { proud: 0.012, joint: 0.004, even: true, rough: 0, own, marks: marks && { ...marks, tint: dark(marks.tint, deep) } });
     }
     const jamb: Face = (u, y, o) => [laneX + s * (outer + o), y, skewed(o) + u];
     for (const e of [-1, 1]) {
@@ -624,8 +631,8 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
         const w = wide[i] ?? 0.3;
         const own = stones.shade();
         stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.07, even: true, rough: 0.012, own });
-        const inside: Face = (v, y, o) => [laneX + s * (outer + v), y, skewed(v) + e * (open - o)];
-        stones.lay(inside, [[reveal[0], y0], [reveal[1], y0], [reveal[1], y1], [reveal[0], y1]], soaked, { proud: 0.024, even: true, rough: 0.008, own });
+        const inside: Face = (v, y, o) => [laneX + s * (outer + v), y, skewed(v) + e * (open + 0.004 - o)];
+        stones.lay(inside, [[reveal[0], y0], [reveal[1], y0], [reveal[1], y1], [reveal[0], y1]], soaked, { proud: 0.012, joint: 0.004, even: true, rough: 0, own });
       });
     }
 
@@ -656,7 +663,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       const c = damp(p, [own[0] * 0.86, own[1] * 0.84, own[2] * 0.74], 'face');
       return mix3([0.13, 0.12, 0.06], c, 0.15 + 0.85 * smooth(-0.01, 0.13, p[1] - turf(p[0], p[2])));
     };
-    for (const [u, v, size, shape] of [[-1.66, 3.76, 0.66, 'block'], [-2.12, 3.84, 0.42, 'boulder'], [-1.5, 4.3, 0.4, 'boulder'], [1.7, 3.76, 0.6, 'block'], [2.15, 3.9, 0.38, 'boulder'], [1.46, 4.34, 0.42, 'boulder']] as const) {
+    for (const [u, v, size, shape] of [[-1.68, 3.78, 0.7, 'block'], [-2.14, 3.86, 0.5, 'boulder'], [-1.5, 4.3, 0.44, 'boulder'], [1.72, 3.78, 0.66, 'block'], [2.18, 3.9, 0.46, 'boulder'], [1.46, 4.34, 0.46, 'boulder']] as const) {
       const g = roughRock(random, shape);
       g.scale(size, size, size).rotateY(random() * 6);
       const p = apron(u, v, 0);
@@ -665,8 +672,10 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), slope));
       g.computeBoundingBox();
       const box = g.boundingBox ?? new THREE.Box3();
-      g.translate(x, Math.max(turf(x, zz), level - 0.12) - (box.min.y + box.max.y) / 2 - (box.max.y - box.min.y) * 0.06, zz);
-      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.05);
+      // Its middle goes down to the lowest ground under it, so the downhill side of it is in the bank as well as the uphill.
+      const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([i = 0, j = 0]) => turf(x + i * size * 0.4, zz + j * size * 0.4)));
+      g.translate(x, Math.max(lowest + size * 0.05, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
+      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.1);
     }
   }
 
@@ -676,7 +685,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
     const r = radius - o;
     return [laneX + x, middle + Math.cos(t) * r, archZ(laneX + x) + Math.sin(t) * r];
   };
-  const [w, e] = [[-outer + 0.24, -outer + 0.24], [outer - 0.24, outer - 0.24]] as const; // from the back of the one ring's stones to the other's
+  const [w, e] = [[-outer + 0.19, -outer + 0.19], [outer - 0.19, outer - 0.19]] as const; // from over the back of the one ring's stones to over the other's
   const arc = sweep * radius;
   const rows = 10;
   for (let i = 0; i < rows; i++) stones.course(soffit, [-arc + (2 * arc * i) / rows, -arc + (2 * arc * (i + 1)) / rows], w, e, soaked, { least: 0.55, most: 1.1, proud: 0.014, rough: 0.02, marks: () => { const ys = [i, i + 1].map((j) => soffit(0, -arc + (2 * arc * j) / rows, 0)[1]); return tide(Math.min(...ys), Math.max(...ys), undefined, (t) => dark(t, deep)); } });
@@ -755,7 +764,7 @@ function frond(at: V3, to: V3, rise: number, len: number, width: number, shade: 
       const rib = (q: typeof b): readonly [V3, number] => [q.heart, q.k * 1.45];
       const rim = (q: typeof b): readonly [V3, number] => [q[e], q.k * 0.9];
       const quad = [rib(a), rim(a), rim(b), rib(a), rim(b), rib(b)].slice(0, i === spine.length - 2 ? 3 : 6);
-      for (const [p, k] of e === 'left' ? quad : quad.reverse()) { pos.push(...p); col.push(shade[0] * k, shade[1] * k, shade[2] * k); }
+      for (const [p, k] of e === 'right' ? quad : quad.reverse()) { pos.push(...p); col.push(shade[0] * k, shade[1] * k, shade[2] * k); }
     }
   });
   const g = new THREE.BufferGeometry();
@@ -779,11 +788,20 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
   for (let i = 0; i < 4; i++) { // its stems, up out of the ground
     const z = z0 - W.reach + 0.34 + i * 0.16 + random() * 0.08;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
-    const g = strip({ x: 0, y: 0, z: 0, len: 1.15, width: 0.022, lean: 0, droop: 0, segs: 2, taper: 0.6, col: 'deadBark', shade: '#5a4a3a' });
-    g.rotateX((random() - 0.3) * 0.5).translate(wallX(-1, bend + 0.13), west(z) - 0.4, z);
-    parts.push(g);
+    let [y, at] = [west(z) - 0.36, z];
+    for (let k = 0; k < 4; k++) { // a crooked one, a hand and a half at a time, with leaves all the way up it
+      const [turn, long] = [(random() - 0.4) * 0.9, 0.27];
+      const g = strip({ len: long + 0.01, width: 0.017 - k * 0.003, lean: 0, droop: 0, segs: 1, taper: 0.18, col: 'deadBark', shade: '#a08c70' });
+      parts.push(g.rotateX(turn).translate(wallX(-1, bend + (i < 2 ? 0.16 : 0.12)), y, at));
+      for (let j = 0; j < 4; j++) {
+        const [up, green] = [random() * long, 0.55 + random() * 0.5];
+        parts.push(leafCard('alder', [wallX(-1, bend + (i < 2 ? 0.175 : 0.135) + random() * 0.04), y + up * Math.cos(turn) - 0.05, at + up * Math.sin(turn)], unit([-0.1, 1, (random() - 0.5) * 3]), unit([-1, 0.35, (random() - 0.5) * 0.7]), 0.13 + random() * 0.1, [0.4 * green, 0.62 * green, 0.3 * green]));
+      }
+      y += long * Math.cos(turn);
+      at += long * Math.sin(turn);
+    }
   }
-  for (let i = 0; i < 290; i++) {
+  for (let i = 0; i < 260; i++) {
     const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
@@ -813,8 +831,8 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
     for (let i = 0; i < n; i++) {
       const turn = yaw + ((i + 0.5) / n - 0.5) * 2.5 + (random() - 0.5) * 0.35;
       const k = 0.8 + random() * 0.45;
-      const long = (0.125 + random() * 0.05) * size;
-      frondAt(root, turn, hung ? -0.1 - random() * 0.25 : 0.35 + random() * 0.5, long, 0.03 * size + random() * 0.006, [0.1 * k, 0.21 * k, 0.045 * k]);
+      const long = (0.15 + random() * 0.08) * size;
+      frondAt(root, turn, hung ? -0.1 - random() * 0.25 : 0.3 + random() * 0.75, long, 0.025 * size + random() * 0.005, [0.085 * k, 0.185 * k, 0.038 * k]);
     }
   };
   const frondAt = (root: V3, turn: number, rise: number, long: number, wide: number, shade: Shade): void => { parts.push(frond(root, [Math.cos(turn), 0, Math.sin(turn)], rise, long, wide, shade)); };
@@ -837,7 +855,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
     const z = span.z + span.slope * (x - laneX) + u;
     const y = ground(laneX + s * BRIDGE_CUT.to, z) - 0.02;
     const tall = 0.2 + random() * 0.2;
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 5; i++) {
       const k = 0.7 + random() * 0.45;
       const shade = new THREE.Color(0.7 * k, 0.95 * k, 0.5 * k);
       parts.push(strip({ x: x + (random() - 0.5) * 0.1, y, z: z + (random() - 0.5) * 0.2, yaw: random() * Math.PI * 2, len: tall * (0.7 + random() * 0.6), width: 0.02 + random() * 0.012, lean: 0.1 + random() * 0.4, droop: 0.2 + random() * 0.4, segs: 2, col: random() < 0.75 ? 'blade' : 'sedge', shade }));
@@ -857,15 +875,15 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
   // the way it holds them, along the wall, with a few of last year's leaves flat on the water in among them.
   const raftZ = span.z - span.slope * (span.face + 0.2) - 1.4;
   const afloat = levelAt(wallX(-1, 0.2));
-  for (let i = 0; i < 17; i++) {
-    const len = 0.22 + random() * 0.4;
+  for (let i = 0; i < 13; i++) {
+    const len = 0.16 + random() * 0.28;
     let g: THREE.BufferGeometry = new THREE.CylinderGeometry(0.0025, 0.004 + random() * 0.004, len, 4, 2, true);
     const crook = g.getAttribute('position');
     const kink = (random() - 0.5) * 0.14 * len;
     for (let k = 0; k < crook.count; k++) if (Math.abs(crook.getY(k)) < 0.01) crook.setX(k, crook.getX(k) + kink);
     g = g.toNonIndexed();
-    g.rotateZ(random() * Math.PI).rotateX(Math.PI / 2 + (random() - 0.5) * 0.06).rotateY((random() - 0.5) * 1.1);
-    g.translate(wallX(-1, 0.09 + random() ** 1.5 * 0.26), afloat + 0.002 + i * 0.0011, raftZ + 0.16 + (random() - 0.5) * 0.34);
+    g.rotateZ(random() * Math.PI).rotateX(Math.PI / 2 + (random() - 0.5) * 0.06).rotateY((random() - 0.5) * (i % 4 ? 0.5 : 1.5));
+    g.translate(wallX(-1, 0.085 + random() ** 1.6 * 0.2), afloat + 0.002 + i * 0.0012, raftZ + 0.06 + (random() - 0.5) * 0.26);
     const uv = g.getAttribute('uv');
     for (let k = 0; k < uv.count; k++) uv.setXY(k, b0 + 0.004 + uv.getX(k) * (b1 - b0 - 0.008), uv.getY(k));
     const brown = 0.13 + random() * 0.13;
@@ -875,7 +893,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
   for (let i = 0; i < 9; i++) {
     const [a, k, long] = [random() * Math.PI * 2, 0.7 + random() * 0.6, 0.05 + random() * 0.025];
     const leaf = frond([0, 0, 0], [Math.cos(a), 0, Math.sin(a)], 0, long, long * 0.62, [0.13 * k, 0.075 * k, 0.03 * k]);
-    parts.push(leaf.scale(1, 0.1, 1).translate(wallX(-1, 0.1 + random() * 0.24), afloat + 0.014 + i * 0.0034, raftZ + 0.14 + (random() - 0.5) * 0.36));
+    parts.push(leaf.scale(1, 0.1, 1).translate(wallX(-1, 0.11 + random() * 0.17), afloat + 0.014 + i * 0.0034, raftZ + 0.05 + (random() - 0.5) * 0.3));
   }
   for (const g of parts) for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
   return mergeGeometries(parts);

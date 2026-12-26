@@ -285,6 +285,14 @@ describe('the lane\'s bridge over the brook', () => {
     const radius = (span.open ** 2 + rise ** 2) / (2 * rise);
     const sweep = Math.asin(span.open / radius);
     const holes = [];
+    // Straight out from the arch's middle, under the ring and just in from it: stone all the way out to the ring's own face.
+    const stones = group.getObjectByName('bridgeStones');
+    group.updateMatrixWorld(true);
+    for (const s of [-1, 1]) for (let v = -0.3; v < 0.045; v += 0.01) for (let a = -sweep; a <= sweep; a += 0.02) {
+      const from = new THREE.Vector3(span.x + s * (span.face + v), span.crown - radius, span.z + span.slope * s * (span.face + v));
+      const [hit] = new THREE.Raycaster(from, new THREE.Vector3(0, Math.cos(a), Math.sin(a)), 0, 4).intersectObject(stones);
+      if (!hit || hit.distance > radius + 0.01) holes.push(`${s} under the ring ${v.toFixed(2)} ${a.toFixed(2)}`);
+    }
     for (const s of [-1, 1]) for (const [off, up, dz] of [[6, 0.5, 0.9], [6, 0.5, -0.9], [8, 1.5, 1.4], [8, 1.5, -1.4], [5, 0.2, 0]]) {
       const at = (v, y, u) => new THREE.Vector3(span.x + s * v, y, span.z + span.slope * s * v + u);
       const hits = sight(at(span.face + off, span.spring + up, dz), s, ['bridgeStones']);
@@ -312,7 +320,7 @@ describe('the lane\'s bridge over the brook', () => {
           const dir = new THREE.Vector3(-cx, 0, -cz).normalize();
           const from = new THREE.Vector3(px + cx * h, y, pz + cz * h).addScaledVector(dir, -0.4);
           const [hit] = new THREE.Raycaster(from, dir, 0, 2).intersectObject(stones);
-          if (!hit || hit.distance > 0.4 + 0.045) deep.push(`${s} ${e} ${cx},${cz} at ${(y - ground).toFixed(3)}: ${hit?.distance.toFixed(3)}`);
+          if (!hit || hit.distance > 0.4 + 0.034) deep.push(`${s} ${e} ${cx},${cz} at ${(y - ground).toFixed(3)}: ${hit?.distance.toFixed(3)}`);
         }
         const [foot] = new THREE.Raycaster(new THREE.Vector3(px + cx * (h + 0.4), heights.heightAt(px + cx * h, pz + cz * h) - 0.12, pz + cz * h * 0.8), new THREE.Vector3(-cx, 0, 0), 0, 0.5).intersectObject(stones);
         expect(foot, `its foot in the ground at ${cx},${cz}`).toBeTruthy();
