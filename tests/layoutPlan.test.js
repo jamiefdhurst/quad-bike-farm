@@ -581,11 +581,12 @@ describe('a landmark in every field (#815)', () => {
   it('has the Wet Meadow\'s pond to itself: nothing of Far Field\'s stands in the Wet Meadow', () => {
     for (const l of L.filter((o) => o.field === 'far')) for (const p of pointsOf(l)) expect(pointInPolygon(byName.wet.points, p[0], p[1])).toBe(false);
   });
-  it('has the alders in a line along the brook\'s north bank: six, 4 m off the plan\'s curve and 20 to 40 m apart', () => {
+  it('has the alders in a line along the brook\'s north bank: six, 4 m off the plan\'s curve at its bend and 7 m off beside its stock fence, 20 to 40 m apart', () => {
     const alders = game.find((l) => l.kind === 'brookAlders');
     expect(alders.trees).toHaveLength(6);
     const run = flattenPath('M650 600 C700 632 790 648 885 650')[0];
-    for (const t of alders.trees) {
+    for (const [k, t] of alders.trees.entries()) {
+      const off = k ? 7 : 4;
       const p = toPlan(t);
       let best = Infinity;
       for (let i = 0; i + 1 < run.length; i++) {
@@ -594,8 +595,8 @@ describe('a landmark in every field (#815)', () => {
         const k = Math.max(0, Math.min(1, ((p[0] - x1) * (x2 - x1) + (p[1] - z1) * (z2 - z1)) / ((x2 - x1) ** 2 + (z2 - z1) ** 2 || 1)));
         best = Math.min(best, Math.hypot(p[0] - x1 - (x2 - x1) * k, p[1] - z1 - (z2 - z1) * k));
       }
-      expect(best).toBeGreaterThan(3.5);
-      expect(best).toBeLessThan(4.5);
+      expect(best).toBeGreaterThan(off - 0.5);
+      expect(best).toBeLessThan(off + 0.5);
     }
     for (let i = 0; i + 1 < alders.trees.length; i++) {
       const d = Math.hypot(alders.trees[i + 1][0] - alders.trees[i][0], alders.trees[i + 1][1] - alders.trees[i][1]);

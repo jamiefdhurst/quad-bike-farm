@@ -78,7 +78,7 @@ const BEFORE = {
   // restHash re-recorded by #1724, which put the sedge's flower heads on their stems, and by #1535, which put the struts of the
   // pit's fence right (with that fence left out, the rest is as it was); the weeds are where they were.
   quarry: { weeds: 55, weedHash: '12a50bf0', restHash: 'fc387dee', next: '-' },
-  landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '3d225e56', next: '-' },
+  landmarks: { weeds: 21, weedHash: '6ee9308f', restHash: '1c29ad18', next: '-' }, // rest: the brook's alders moved back from its fence (#2299), no weed with them
 };
 
 describe('every weed stands where it stood (#1422)', () => {

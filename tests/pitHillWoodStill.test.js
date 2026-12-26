@@ -55,7 +55,8 @@ const BEFORE = {
   // the wet mud at its edge by the lane's bridge: drawn re-recorded again, for them and nothing else.
   buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'ff86dd98' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
-  buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
+  // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
+  buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
 };
 
 describe("the pit's, the hill's, the wood's and the landmarks' fittings stand where they stood (#1229)", () => {

@@ -848,7 +848,7 @@ export function fieldLandmarksLayout(plan: FieldLandmarkPlan[] = FIELD_LANDMARKS
         const dx = x1 - x0;
         const dz = z1 - z0;
         const len = Math.hypot(dx, dz) || 1;
-        const bank = Number(l.bank);
+        const bank = l.bank?.[i] ?? 0;
         return fromPlan([x0 + dx * f - (dz / len) * bank, z0 + dz * f + (dx / len) * bank]);
       });
       delete out.route;
@@ -892,7 +892,7 @@ export interface FieldLandmarkPlan {
   route?: string;
   along?: number[];
   count?: number;
-  bank?: number;
+  bank?: number[]; // each tree's, m off the route
   trees?: Pt[];
   limbYaw?: number;
 }
@@ -920,8 +920,8 @@ export const FIELD_LANDMARKS_PLAN: FieldLandmarkPlan[] = [
   { field: 'south', kind: 'castRoller', at: [650, 672], yaw: 0.6 },
   // A lone ash in the middle of Hay Meadow, well clear of the stone track and the trough.
   { field: 'hay', kind: 'loneAsh', at: [520, 488] },
-  // Alders on the brook's north bank through Low Ley (the plan map's own curve, flattened), `count` of them from `along` of its run, `bank` m off it.
-  { field: 'ley', kind: 'brookAlders', route: 'M650 600 C700 632 790 648 885 650', along: [0.05, 0.78], count: 6, bank: -4 }, // the first was in the river at 0.08 (#1187)
+  // Alders on the brook's north bank through Low Ley (the plan map's own curve, flattened), `count` of them from `along` of its run, each its `bank` m off it: behind the stock fence there (#1535), but for the first, past the fence's bend.
+  { field: 'ley', kind: 'brookAlders', route: 'M650 600 C700 632 790 648 885 650', along: [0.05, 0.78], count: 6, bank: [-4, -7, -7, -7, -7, -7] }, // the first was in the river at 0.08 (#1187)
   // Big old oaks scattered over the meadow south of the river.
   { field: 'brook', kind: 'bigOaks', trees: [[480, 670], [560, 700], [590, 640], [500, 775]] },
   // The Wet Meadow's veteran oak on the pond's west bank (the pond is at (112, 292)), its low limb pointing east over the water (#881).
