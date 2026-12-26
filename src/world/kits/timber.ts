@@ -87,10 +87,10 @@ function treated(random: Random): THREE.CanvasTexture {
     algae.addColorStop(1, 'rgba(64,72,44,0.7)');
     ctx.fillStyle = algae;
     ctx.fillRect(0, top, w, h - top);
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 620; i++) {
       const shade = random() < 0.55 ? '46,42,30' : '196,194,176';
-      ctx.fillStyle = `rgba(${shade},${0.08 + random() * 0.2})`;
-      ctx.fillRect(random() * w, top + random() * (h - top) * 0.9, 0.7 + random() * 1.8, 40 + random() * 260);
+      ctx.fillStyle = `rgba(${shade},${0.1 + random() * 0.24})`;
+      ctx.fillRect(random() * w, top + random() ** 1.5 * (h - top) * 0.9, 0.7 + random() * 1.8, 40 + random() * 260);
     }
     for (let i = 0; i < 26; i++) { // algae in soft patches
       const [x, y, r] = [random() * w, top + (0.35 + random() * 0.65) * (h - top), 8 + random() * 26];
@@ -100,15 +100,17 @@ function treated(random: Random): THREE.CanvasTexture {
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    for (let i = 0; i < 5; i++) { // knots, the grain running round them
-      const [x, y] = [12 + random() * (w - 24), top + 20 + random() * (h - top) * 0.6];
-      for (let r = 3; r < 10; r += 2) {
-        ctx.strokeStyle = `rgba(52,40,24,${0.65 - r * 0.05})`;
-        ctx.lineWidth = r < 4 ? 3 : 1;
-        ctx.beginPath();
-        ctx.ellipse(x, y, r * 0.8, r * 1.3, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+    for (let i = 0; i < 4; i++) { // a dark knot in each quarter, each at its own height, the grain drawn out round it
+      const [x, y, r] = [(i + 0.25 + random() * 0.5) * (w / 4), top + (0.12 + ((i * 3) % 4) * 0.17 + random() * 0.08) * (h - top), 2.4 + random() * 1.6];
+      ctx.fillStyle = 'rgba(58,46,30,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,50,34,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.7, r * 4.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
     }
     for (let i = 0; i < 9; i++) { // drying splits, most of them down from the sawn top
       let x = (i + 0.2 + random() * 0.6) * (w / 9);

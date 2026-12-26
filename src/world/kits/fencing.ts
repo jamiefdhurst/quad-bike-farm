@@ -84,8 +84,38 @@ export const STOCK_FENCE = {
   wire: 0.003, // a plain strand's radius: 4 mm wire, a little over so it doesn't break up across the field
 };
 
-/** The barbed wire as a texture with cut-out edges: a twisted pair, and a pair of crossed barbs four times along, rusted or still `bright`. */
-export function barbedWireTexture(bright = false): THREE.CanvasTexture {
+/**
+ * A stock fence's barbed wire (#1535), still galvanised: finer than the old one's, its two wires lit along the top and dark where one goes behind the other, and a barb of
+ * two sharp points wound round them four times along.
+ */
+export function brightBarbedTexture(): THREE.CanvasTexture {
+  const tex = canvasTexture(512, 64, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    const line = (colour: string, width: number, pts: ReadonlyArray<readonly [number, number]>): void => {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.stroke();
+    };
+    for (const off of [-1, 1]) for (let x = 0; x < w; x += 4) {
+      const y = (at: number): number => h / 2 + Math.sin((at / w) * Math.PI * 16) * 2 * off;
+      const front = Math.cos((x / w) * Math.PI * 16) * off > 0;
+      line(front ? '#9aa1a4' : '#666d71', 3, [[x, y(x)], [x + 5, y(x + 5)]]);
+      if (front) line('#d3d8da', 1, [[x, y(x) - 0.9], [x + 5, y(x + 5) - 0.9]]);
+    }
+    for (let k = 0; k < 4; k++) {
+      const x = 64 + k * 128;
+      line('#7d8488', 2.4, [[x - 5, h / 2 + 4], [x - 3, h / 2 - 4], [x + 1, h / 2 + 4], [x + 4, h / 2 - 4]]); // wound round the pair
+      for (const [dx, dy] of [[-8, -13], [9, 13], [9, -12], [-9, 12]] as const) line('#a7aeb1', 1.9, [[x, h / 2], [x + dx, h / 2 + dy]]);
+    }
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  return tex;
+}
+
+/** The barbed wire as a texture with cut-out edges: a twisted pair, and a pair of crossed barbs four times along. */
+export function barbedWireTexture(): THREE.CanvasTexture {
   const tex = canvasTexture(256, 32, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     for (const [col, off] of [['#8b9094', -1], ['#6e7478', 1]] as const) {
@@ -101,7 +131,7 @@ export function barbedWireTexture(bright = false): THREE.CanvasTexture {
     }
     for (let k = 0; k < 4; k++) {
       const x = 32 + k * 64;
-      ctx.strokeStyle = bright ? (k % 2 ? '#9aa0a3' : '#7f868a') : k % 2 ? '#7a4a30' : '#5e3a22'; // rust on the barbs
+      ctx.strokeStyle = k % 2 ? '#7a4a30' : '#5e3a22'; // rust on the barbs
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(x - 7, h / 2 - 9);
@@ -270,7 +300,7 @@ export function stockFenceMaterials(): WireFenceMaterials & { plain: THREE.Mater
   timber.name = 'stock fence timber';
   const plain = new THREE.MeshStandardMaterial({ map: galvanisedTexture(random, 'dull'), roughness: 0.55, metalness: 0.35 });
   plain.name = 'stock fence wire';
-  const wire = new THREE.MeshStandardMaterial({ map: barbedWireTexture(true), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 });
+  const wire = new THREE.MeshStandardMaterial({ map: brightBarbedTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.35 });
   wire.name = 'stock fence barbed wire';
   return { post: timber, strainer: timber, plain, wire };
 }
@@ -470,6 +500,7 @@ export function roundPostGeometry(r: number, height: number, sides: number, page
   const uv = side.getAttribute('uv');
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + page * 0.27, uv.getY(i) * TREATED_ENDS.side);
   const end = new THREE.CircleGeometry(r, sides).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, height, 0);
+  if (page % 2) for (let i = 0; i < uv.count; i++) uv.setX(i, -uv.getX(i)); // half of them turned the other way round, so no two in a row have the same knots
   const euv = end.getAttribute('uv');
   for (let i = 0; i < euv.count; i++) euv.setXY(i, (page + 0.5) / 4 + (euv.getX(i) - 0.5) * 2 * TREATED_ENDS.ru, TREATED_ENDS.v + (euv.getY(i) - 0.5) * 2 * TREATED_ENDS.rv);
   return mergeGeometries([side, end]);
@@ -487,15 +518,23 @@ export function plainStrand(a: Point3, b: Point3, r = STOCK_FENCE.wire): THREE.B
 /** Where a post stands and the way the fence runs there. */
 interface Stand { x: number, y: number, z: number, ux: number, uz: number }
 
+/** Metres a stretch's wire stops short of a turn from the direction `a` to `b`: to where the two cross when it turns towards the wire, never far off the post. */
+function turnTrim(a: Pick<Stand, 'ux' | 'uz'>, b: Pick<Stand, 'ux' | 'uz'>): number {
+  if (b.ux * a.uz - b.uz * a.ux <= 0) return 0; // away from the wire, which goes round the post's far side
+  const half = Math.acos(Math.min(1, Math.max(-1, a.ux * b.ux + a.uz * b.uz))) / 2;
+  return Math.min(0.035, (STOCK_FENCE.strainer + STOCK_FENCE.wire) * Math.tan(half));
+}
+
 /** The heights of a stock fence's five strands, the barbed one last. */
 const stockStrands = (): number[] => [...STOCK_FENCE.plain, STOCK_FENCE.barb];
 
 /**
  * One straight stretch of the stock fence, from the strainer at the first stand to the one at the last: the wire lies on the left of the way it runs (the brook's
- * field side), along the strainers' faces, and the line posts stand in from the line so theirs touch it too.
+ * field side), along the strainers' faces, and the line posts stand in from the line so theirs touch it too. `trim` is how far short of each end's post its wire
+ * stops, where the fence turns towards the wire and the next stretch's comes across it (`turnTrim`).
  */
 function stockStretch(
-  partsAt: (x: number) => Parts, mats: WireFenceMaterials, stands: Stand[], groundY: (x: number, z: number) => number, random: Random, standing: Set<string>,
+  partsAt: (x: number) => Parts, mats: WireFenceMaterials, stands: Stand[], groundY: (x: number, z: number) => number, random: Random, standing: Set<string>, trim: readonly number[],
 ): void {
   const F = STOCK_FENCE;
   const plain = mats.plain;
@@ -520,7 +559,7 @@ function stockStretch(
     const key = `${p.x.toFixed(2)},${p.z.toFixed(2)}`;
     if (!standing.has(key)) {
       parts.add(mats.strainer, roundPostGeometry(F.strainer, F.strainerHeight + tall, 10, page), p.x, p.y, p.z, 0, facing);
-      for (const h of stockStrands()) parts.add(plain, new THREE.CylinderGeometry(F.strainer + 0.004, F.strainer + 0.004, 0.007, 10, 1, true), p.x, p.y + h, p.z, 0, facing); // each strand tied round it
+      for (const h of stockStrands()) parts.add(plain, new THREE.CylinderGeometry(F.strainer + 0.0035, F.strainer + 0.0035, 0.006, 10, 1, true), p.x, p.y + h, p.z, 0, facing); // each strand tied round it
     }
     standing.add(key);
     const way = k ? -1 : 1;
@@ -533,7 +572,11 @@ function stockStretch(
     if (!a || !b) continue;
     const parts = partsAt((a.x + b.x) / 2);
     const out = F.strainer + F.wire;
-    const at = (p: Stand, h: number): Point3 => [p.x + nx * out, p.y + h, p.z + nz * out];
+    // The wire's end at a stand: abeam of it, or short of it by the trim at the stretch's own ends, at the height it has there.
+    const at = (p: Stand, h: number): Point3 => {
+      const back = p === a && k === 0 ? (trim[0] ?? 0) : p === b && k === n - 1 ? -(trim[1] ?? 0) : 0;
+      return [p.x + nx * out + ux * back, p.y + h, p.z + nz * out + uz * back];
+    };
     for (const h of stockStrands()) parts.add(plain, plainStrand(at(a, h), at(b, h))); // under the barbs too: across a field the ribbon thins to their dots
     parts.add(mats.wire, barbedStrand(at(a, F.barb), at(b, F.barb), 0, F.ribbon));
   }
@@ -591,14 +634,18 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
     const p = along(points, s);
     return { ...p, y: groundY(p.x, p.z) };
   };
-  for (const [s0 = NaN, s1 = NaN] of stretches) {
+  stretches.forEach(([s0 = NaN, s1 = NaN], at) => {
     const n = Math.max(1, stock ? Math.ceil((s1 - s0) / STOCK_FENCE.piece - 1e-6) : Math.round((s1 - s0) / WIRE_FENCE.piece));
     const stands = Array.from({ length: n + 1 }, (_, k) => stand(s0 + ((s1 - s0) * k) / n));
     // The way this stretch runs: its first stand can fall on the corner before it, where the polyline still answers with the last one's.
     const [first, last] = [stands[0], stands[n]];
     const far = Math.hypot(last.x - first.x, last.z - first.z) || 1;
     for (const p of stands) Object.assign(p, { ux: (last.x - first.x) / far, uz: (last.z - first.z) / far });
-    if (stock) stockStretch(partsAt, mats, stands, groundY, random, standing);
+    if (stock) {
+      const way = (i: number, joins: boolean): Pick<Stand, 'ux' | 'uz'> => (joins ? along(points, ((stretches[i]?.[0] ?? NaN) + (stretches[i]?.[1] ?? NaN)) / 2) : first);
+      const trim = [turnTrim(way(at - 1, stretches[at - 1]?.[1] === s0), first), turnTrim(first, way(at + 1, stretches[at + 1]?.[0] === s1))];
+      stockStretch(partsAt, mats, stands, groundY, random, standing, trim);
+    }
     const down = stands.map((p, k) => !stock && k > 0 && k < n && random() < WIRE_FENCE.downShare);
     stands.forEach((p, k) => {
       const way = k ? -1 : 1; // a strut leans in from the end it holds
@@ -616,7 +663,7 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
       fixedBox((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.6, (a.z + b.z) / 2, len / 2, 0.6, 0.07, Math.atan2(-(b.z - a.z), b.x - a.x));
       out.spans++;
     }
-  }
+  });
   return out;
 }
 
@@ -686,6 +733,7 @@ export const KIT: Kit = {
         return sideBySide([materialBall(m.post), materialBall(m.plain), materialBall(m.wire)]);
       },
     },
+    { name: 'brightBarbedTexture', about: 'A stock fence\'s barbed wire on its ribbon, finer and still galvanised', takes: 'nothing', sample: () => texturePanel(brightBarbedTexture()) },
     { name: 'barbedWireTexture', about: 'The barbed wire drawn on a ribbon, rust and all', takes: 'nothing', sample: () => texturePanel(barbedWireTexture()) },
     {
       name: 'hexNettingTexture', about: 'Galvanised hexagonal netting (chicken wire, about 38 mm mesh) on a clear ground, a tile 15 cm each way', takes: 'nothing',
