@@ -7,7 +7,7 @@
 // Nothing here draws a random number the builder didn't: which bays the car park's three cars take is drawn in the drawing code after its textures, so
 // each bay is listed by the largest car the draw can put in it.
 
-import { pavementSkip, approachSignSpecs, noFootwaySigns, streetLimitSigns, frontDoorX, gardenHedges, hedgeCorners, FRONT_GARDEN, type VillageShape } from './village.ts';
+import { pavementSkip, approachSignSpecs, noFootwaySigns, streetLimitSigns, frontDoorX, gardenHedges, hedgeCorners, laneGardenBox, FRONT_GARDEN, type VillageShape } from './village.ts';
 import { piecesAlong, type WallSide } from './wallLay.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
@@ -16,6 +16,7 @@ import type { LimitFace } from './limitDiscs.ts';
 import { CORNER_WALL } from './garageCorner.ts';
 import { frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 import { giveWayStand } from './aRoadFittings.ts';
+import { laneGarden } from './laneGardens.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -216,15 +217,15 @@ export function laneHouseSolids(S: VillageShape): Rect[] {
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
   };
   const mine = new Set(houses.map((b) => `the village's ${b.id}'s`));
-  // Each house with its back garden as one, as the hedges shut that in on every side: what is put beside a house is put where you can walk up to it.
-  const whole = houses.map((b) => {
-    const { minX, maxX, minZ, maxZ } = b.outer;
-    return rect([[minX, minZ], [maxX, maxZ], ...gardenHedges(b, S.gardenDepth(b)).filter((p) => p.part !== 'front').flatMap((p) => hedgeCorners(b, p))]);
+  // Each house with its garden beside and behind it as one, as the hedges shut that in on every side: what is put beside a house is put where you can walk up to it.
+  const whole = houses.flatMap((b) => {
+    const g = laneGardenBox(b, S.gardenDepth(b));
+    return g ? [rect(hedgeCorners(b, { x: (g.minX + g.maxX) / 2, z: (g.minZ + b.halfZ) / 2, w: g.maxX - g.minX, d: b.halfZ - g.minZ }))] : [];
   });
   const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')));
   const signs = streetFurnitureThings(S).filter((t) => /sign (on the lane|by the bridge)$/.test(t.name));
   return [
-    ...whole, ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).filter((p) => p.part === 'front').map((p) => rect(hedgeCorners(b, p)))),
+    ...whole, ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)))),
     ...[...parts, ...signs].map((t) => { // each square to the lane, its turn a quarter or none
       const quarter = Math.abs(Math.sin(t.turn)) > 0.5;
       const [hx, hz] = quarter ? [t.hz, t.hx] : [t.hx, t.hz];
@@ -287,6 +288,7 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
       const posts = frontGardenPosts(b);
       for (const p of posts.gate) out.push(framed(b, 'gate', `the village's ${b.id}'s front gatepost`, p.x, p.z, V.gatepost / 2, V.gatepost / 2));
       out.push(framed(b, 'prop', `the village's ${b.id}'s letter box`, posts.letterbox.x, posts.letterbox.z, V.letterbox / 2, V.letterbox / 2));
+      for (const t of laneGarden(b, S.gardenDepth(b))?.things ?? []) out.push({ ...framed(b, t.tree ? 'tree' : 'prop', `the village's ${b.id}'s garden ${t.kind}`, t.x, t.z, t.hx, t.hz), ...(t.tree ? { house: b.id } : {}) });
     }
   }
   if (S.pub) {

@@ -312,5 +312,5 @@ export function layGarden(ctx: Pick<VillageContext, 'root' | 'groups' | 'M' | 'f
 }
 
 let lawn: THREE.MeshStandardMaterial | null = null;
-/** The garden's grass: the ground kit's, made once. */
-const lawnMaterial = (): THREE.MeshStandardMaterial => (lawn ??= grassMaterial(1, 1.5, 256));
+/** The garden's grass, and the lane houses' lawns' (#1516): the ground kit's, made once. */
+export const lawnMaterial = (): THREE.MeshStandardMaterial => (lawn ??= grassMaterial(1, 1.5, 256));

@@ -13,6 +13,7 @@ import { signMaterial, type VillageContext } from './villageBuildings.ts';
 import { approachSignSpecs, noFootwaySigns } from './village.ts';
 import { flowerClump } from './villageKit.ts';
 import { stream } from '../core/random.ts';
+import type { TerrainHeight } from './terrainHeight.ts';
 import { VILLAGE_SOLID, type LimitSign } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
 
 /** Some of the village's context, with only the ground's height of its ground. */
@@ -174,7 +175,7 @@ export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, face
 }
 
 /** A street bench at (x, z) facing along `yaw` (0 south): two cast ends running from the ground up to the backrest, a slatted seat and back bolted through them. */
-export function streetBench(ctx: VillageContext, at: { x: number, z: number }, yaw = 0): void {
+export function streetBench(ctx: Pick<VillageContext, 'M' | 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, at: { x: number, z: number }, yaw = 0): void {
   const { M, heights } = ctx;
   const { x, z } = at;
   const y = heights.heightAt(x, z);

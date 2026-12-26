@@ -11,6 +11,7 @@ import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, cros
 import { gateCatchPieces, gateHookPieces, gateLeafPieces, type GatePiece } from './kits/gates.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
+import { buildLaneGarden } from './laneGardenProps.ts';
 
 /** What of the village's context a house is built with. */
 type HouseContext = Pick<VillageContext, 'root' | 'groups' | 'fixedBox' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> & Partial<Pick<VillageShape, 'laneWay'>> };
@@ -46,6 +47,7 @@ function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: Gard
   const alongX = p.w > p.d;
   const long = alongX ? p.w : p.d;
   const n = Math.max(1, Math.floor(long / HEDGE_PIECE));
+  const tall = (at: number): number => p.h + ((p.front ?? p.h) - p.h) * (at / long + 0.5); // `at` m along from its middle
   for (let k = 0; k < n; k++) {
     const mid = -long / 2 + (long * (k + 0.5)) / n;
     const [x, z, w, d] = alongX ? [p.x + mid, p.z, long / n, p.d] : [p.x, p.z + mid, p.w, long / n];
@@ -53,10 +55,11 @@ function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: Gard
     const pos = o.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       const [px, pz] = alongX ? [x + pos.getX(i), p.z] : [p.x, z + pos.getZ(i)]; // level across it
-      pos.setY(i, pos.getY(i) + (p.h - 0.3) / 2 + groundAt(ctx, f, px, pz));
+      const up = pos.getY(i) > 0 ? tall(mid + (alongX ? pos.getX(i) : pos.getZ(i))) - p.h : 0;
+      pos.setY(i, pos.getY(i) + up + (p.h - 0.3) / 2 + groundAt(ctx, f, px, pz));
     }
     const g = groundAt(ctx, f, x, z);
-    f.solid(x, g + (p.h - 0.3) / 2, z, w / 2, (p.h + 0.3) / 2, d / 2);
+    f.solid(x, g + (tall(mid) - 0.3) / 2, z, w / 2, (tall(mid) + 0.3) / 2, d / 2);
   }
 }
 
@@ -101,19 +104,11 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b
     const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.035 - thick / 2, pz, 1);
     o.rotation.set(-Math.atan2(far - near, 2 * reach), ((k * 37) % 7 - 3) * 0.005, 0);
   }
-  // A letter box on a post by the gate, the way a house on a road has one, and a pair of bins at the side.
+  // A letter box on a post by the gate, the way a house on a road has one.
   const bx = posts.letterbox.x;
   standing(ctx, f, VILLAGE_SOLID.letterbox, 1.1, VILLAGE_SOLID.letterbox, M.timber, bx, posts.letterbox.z, { sink: 0.4, solid: true, tile: 0.6 });
   const by = groundAt(ctx, f, bx, posts.letterbox.z);
   f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, posts.letterbox.z, 0.6);
-  // The bins by the front corner, clear of any porch (they stood through the gabled house's, found testing #1204).
-  for (const dx of [0, 0.62]) {
-    const bz = b.halfZ + 1.4;
-    const bx2 = b.halfX - 0.6 - dx;
-    const gyb = groundAt(ctx, f, bx2, bz);
-    f.add(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), M.iron, bx2, gyb + 0.4, bz);
-    f.add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), M.iron, bx2, gyb + 0.88, bz);
-  }
 }
 
 /** The hedges down each side and across the back of a garden, as a cottage has (`gardenHedges`' side and back ones, none for the small farm's farmhouse). */
@@ -260,6 +255,9 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
   backGarden(ctx, f, hedges, 'approach' in b && b.approach);
-  if ('approach' in b && b.approach && b.design !== 'farmhouse') frontGarden(ctx, f, b, hedges);
+  if ('approach' in b && b.approach && b.design !== 'farmhouse') {
+    frontGarden(ctx, f, b, hedges);
+    buildLaneGarden(ctx, f, b);
+  }
   return f;
 }
