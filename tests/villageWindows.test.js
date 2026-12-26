@@ -119,6 +119,21 @@ describe('the village\'s windows read as glass (#1517)', () => {
     }
   });
 
+  it('keeps every lamp, plant and jug off the bare middle of the far wall, which a wide pane draws out and a bay\'s side pane is filled with', () => {
+    const { ROOMS, ROOM_COUNT, paintRooms } = windows;
+    const w = ROOMS.across * ROOMS.w;
+    const data = new Uint8ClampedArray(w * ROOMS.up * ROOMS.h * 4);
+    paintRooms(data, w, ROOMS.up * ROOMS.h);
+    for (let r = 0; r < ROOM_COUNT; r++) {
+      if ([1, 3, 5].includes(r)) continue; // never in a wide pane or a bay
+      const x = (r % ROOMS.across) * ROOMS.w + ROOMS.w / 2;
+      for (let y = ROOMS.h * 0.45; y < ROOMS.h * 0.9; y++) { // from the picture rail to the sill
+        const i = ((ROOMS.up - 1 - Math.floor(r / ROOMS.across)) * ROOMS.h + Math.floor(y)) * w + x;
+        expect(Math.max(...data.slice(i * 4, i * 4 + 3)), `room ${r}, ${Math.floor(y)} px down`).toBeLessThan(125);
+      }
+    }
+  });
+
   it('sets the glass back behind the frame\'s faces in a window, a bay and a dormer, and in front of the wall', () => {
     const made = (build) => {
       const group = new THREE.Group();

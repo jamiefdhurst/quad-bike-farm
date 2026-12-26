@@ -26,7 +26,8 @@ const noise = (x: number, y: number): number => { const s = Math.sin(x * 127.1 +
 
 /** The back of a room: its far wall paler low down where the window's light falls, its side walls and ceiling, and something dark standing against it. */
 const room = (wall: Rgb, furniture: number): Layer => (c, x, y) => {
-  over(c, wall, 1, 0.62 + 0.3 * Math.max(0, 0.35 - Math.abs(y + 0.12)) - 0.1 * Math.abs(x));
+  over(c, wall, 1, 0.74 + 0.8 * Math.max(0, 0.35 - Math.abs(y + 0.02)) - 0.1 * Math.abs(x));
+  over(c, [168, 158, 138], inside(0.009 - Math.abs(y - 0.23)) * 0.55); // its picture rail, and the ceiling's edge over it
   const back = inside(0.33 - Math.abs(x)) * inside(0.33 - y);
   over(c, wall, 1 - back, y > 0.33 && y - 0.33 > (Math.abs(x) - 0.33) * 0.9 ? 0.72 : 0.42);
   over(c, [46, 37, 30], Math.max(0, Math.min(1, 0.5 + (furniture - y) * 24)) * Math.max(0, Math.min(1, 0.5 + (0.2 - Math.abs(x - 0.08)) * 24)) * 0.7);
@@ -67,11 +68,13 @@ const blind = (foot: number, cloth: Rgb): Layer => (c, x, y) => {
   over(c, cloth, inside(0.012 - Math.abs(y - foot - 0.012)) * inside(0.475 - Math.abs(x)), 0.6);
   const r = Math.hypot(x - 0.3, (y - foot + 0.05) * 1.2); // to one side, clear of what a wide pane draws out
   over(c, [196, 186, 160], inside(0.006 - Math.abs(r - 0.022)));
+  over(c, [196, 186, 160], inside(0.003 - Math.abs(x - 0.3)) * inside(foot - y) * inside(y - foot + 0.03));
 };
 /** A lamp on a table in the window, its shade `x0` along. */
 const lamp = (x0: number, shade: Rgb): Layer => (c, x, y) => {
   const d = Math.abs(x - x0);
-  over(c, [92, 66, 40], inside(0.028 + 0.03 * Math.sin((y + 0.5) * 16) - d) * inside(-0.24 - y) * inside(y + 0.52), 1.1 - 2 * Math.abs(d));
+  over(c, [98, 70, 46], inside(0.17 - d) * inside(-0.4 - y), y > -0.42 ? 1.15 : 0.6); // the table it stands on
+  over(c, [92, 66, 40], inside(0.028 + 0.03 * Math.sin((y + 0.5) * 16) - d) * inside(-0.24 - y) * inside(y + 0.405), 1.1 - 2 * Math.abs(d));
   over(c, shade, inside(0.07 + (0.02 - y) * 0.32 - d) * inside(0.02 - y) * inside(y + 0.25), 1.05 - 2.4 * d);
 };
 /** A plant in a pot on the sill: `blooms` on it when it flowers. */
@@ -105,13 +108,13 @@ const jug = (x0: number): Layer => (c, x, y) => {
 
 /** The eight rooms, from the page's foot, left to right. No two next to each other in the deal (`roomAt`) are alike. */
 const PICTURES: ReadonlyArray<readonly Layer[]> = [
-  [room([112, 96, 74], -0.2), picture(-0.1, 0.1, [92, 112, 104]), lamp(0.14, [206, 178, 128]), curtain(-1, 0.2, [128, 52, 44]), curtain(1, 0.2, [128, 52, 44])],
+  [room([112, 96, 74], -0.2), picture(-0.1, 0.1, [92, 112, 104]), lamp(0.18, [206, 178, 128]), curtain(-1, 0.2, [128, 52, 44]), curtain(1, 0.2, [128, 52, 44])],
   [room([88, 86, 78], -0.25), net(0.6, 0.72)],
   [room([104, 104, 84], -0.15), picture(0.12, 0.02, [120, 104, 74]), blind(0.14, [206, 194, 160]), jug(-0.2)],
   [room([96, 78, 66], -0.1), picture(0.14, 0.14, [130, 120, 96]), curtain(-1, 0.11, [92, 104, 84]), curtain(1, 0.11, [92, 104, 84])],
   [room([92, 98, 104], -0.22), plant(0.2, 0.12, [62, 104, 50], [196, 62, 58]), curtain(-1, 0.19, [74, 92, 124], [176, 178, 168]), curtain(1, 0.19, [74, 92, 124], [176, 178, 168])],
   [room([106, 92, 66], -0.3), picture(0.14, 0.2, [98, 84, 96]), net(0.02, 0.86)],
-  [room([110, 88, 80], -0.24), lamp(-0.16, [188, 196, 176]), blind(0.3, [140, 158, 150]), curtain(1, 0.17, [186, 164, 112], [128, 84, 62])],
+  [room([110, 88, 80], -0.24), lamp(-0.18, [188, 196, 176]), blind(0.3, [140, 158, 150]), curtain(1, 0.17, [186, 164, 112], [128, 84, 62])],
   [room([90, 96, 78], -0.18), plant(-0.2, -0.02, [88, 118, 62]), jug(0.2), curtain(-1, 0.15, [196, 182, 148]), curtain(1, 0.15, [196, 182, 148])],
 ];
 
@@ -238,7 +241,7 @@ const ROOM_GLSL = `vec3 paneUp = normalize( viewMatrix[ 1 ].xyz );
     if ( paneSize.y > 0.5 ) { // the side of a bay: the curtain by the wall, then the bare middle of the far wall, as the front pane has the lamp
       float side = paneSize.y > 1.5 ? 1.0 : - 1.0;
       behind.x -= side * ( across - 1.0 ) * 0.5;
-      if ( behind.x * side < 0.31 ) behind.x = 0.0;
+      if ( behind.x * side < 0.34 ) behind.x = 0.0;
     } else behind.x = sign( behind.x ) * max( abs( behind.x ) - max( across - 1.0, 0.0 ) * 0.5, 0.0 ); // a wide one has more wall in its middle
     vec2 seen = clamp( 0.5 + behind * ${SHOWN}, 0.008, 0.992 );
     vec3 roomLit = textureGrad( map, ( paneCell + seen ) / paneCells, dFdx( flatAt ), dFdy( flatAt ) ).rgb * sash.b * 0.75; // dimmer than the day outside, however bright its curtains
