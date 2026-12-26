@@ -158,7 +158,7 @@ const BEFORE = {
   // #1518 made the garage a set piece of its own with more to its far version: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
   // and with the far versions and the canopy (its white core drawn in, its navy band and its posts each in two so nothing shows through them) left out every mesh hashes as main's, sorted, as the garage's now come after the street's.
   // #1537 bent the street and moved its houses, shop, green and furniture with it: both re-recorded, and what it left alone is main's, colliders and chance (the last test below).
-  buildVillage: { colliders: 389, colliderHash: '4778657a', drawnHash: '2b26247b' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 389, colliderHash: '4778657a', drawnHash: 'b75680e8' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

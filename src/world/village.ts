@@ -237,10 +237,11 @@ export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
   const east = S.eastward ? Math.PI / 2 : -Math.PI / 2;
   const left = S.eastward ? -1 : 1; // the side of the street on the left of the way in from the lane
   const end = S.v.boundary;
+  const half = Math.floor(S.road.length / 2);
   const signs: StreetLimitSign[] = [
     ...[left, -left].map((side) => ({ ...laneEnd(side), yaw: east + Math.PI, front: S.limit, back: S.v.approach.limit })),
     ...[-left, left].map((side): StreetLimitSign => ({ x: end.x, z: end.z + side * (S.curb + 0.1), yaw: east, front: S.limit, back: 'national' })),
-    { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit, repeater: true },
+    { ...at(half, left), yaw: Math.atan2(S.road[half].tx, S.road[half].tz), front: S.limit, back: S.limit, repeater: true }, // along the street, which is turned from square to the map there (#1537)
   ];
   return signs.filter((p) => !S.builtAt(p.x, p.z, 0.6));
 }

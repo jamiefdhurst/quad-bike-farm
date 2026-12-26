@@ -4,7 +4,7 @@ import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { villageShape, pavementBlocks, PAVEMENT_LIFT, TERRACE_LIFT } from '../src/world/village.ts';
 import { frontPaving, pavementEdgeAt, streetTurnAt } from '../src/world/villageFronts.ts';
-import { streetFurnitureThings, streetSolids } from '../src/world/villagePlaces.ts';
+import { limitSignSpots, streetFurnitureThings, streetSolids } from '../src/world/villagePlaces.ts';
 import { villageSpots } from '../src/world/villageBed.ts';
 import { clearMoved } from '../src/farm/garageMoved.ts';
 
@@ -77,6 +77,13 @@ describe('what stands along it', () => {
       expect(Math.cos(turn) * p.tx - Math.sin(turn) * p.tz, k).toBeGreaterThan(0.9995); // its own x runs along the street there
       expect(things.find((t) => t.name === `the village's ${name}`).turn, k).toBe(turn);
     }
+  });
+
+  it('faces the halfway 20 along the street to who comes each way, not square to the map', () => {
+    const s = limitSignSpots(S).find((q) => q.repeater);
+    const { at: p } = S.roadAt(s.lamp.x, s.lamp.z);
+    expect(Math.abs(p.tz)).toBeGreaterThan(0.1);
+    expect(Math.sin(s.yaw) * p.tx + Math.cos(s.yaw) * p.tz).toBeGreaterThan(Math.cos((4 * Math.PI) / 180));
   });
 
   it('is heard along the street\'s own line: a car going by, the dog behind its cottage, the rooks in the oaks', () => {
