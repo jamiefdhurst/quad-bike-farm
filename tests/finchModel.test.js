@@ -4,6 +4,7 @@ import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { poseCarControls } from '../src/vehicle/carModel.ts';
 import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.ts';
+import { FINCH_SURFACE } from '../src/vehicle/finchPanels.ts';
 
 const LIFT = FINCH_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.ts';
@@ -94,12 +95,6 @@ describe('the Finch at its real size', () => {
     expect(carLayout('finch').wheels).toHaveLength(4);
   });
 
-  const upperLine = (z) => { // the top of the body's side at z
-    const u = FINCH_BODY.upper;
-    for (let i = 1; i < u.length; i++) if (z >= u[i][0]) return u[i - 1][1] + ((u[i][1] - u[i - 1][1]) * (u[i - 1][0] - z)) / (u[i - 1][0] - u[i][0]);
-    return u[u.length - 1][1];
-  };
-
   // Holes: rays fired at the body from outside must hit the skin, not slip through a gap and hit the inside.
   const firstHit = (origin, dir) => {
     model.updateMatrixWorld(true);
@@ -108,37 +103,58 @@ describe('the Finch at its real size', () => {
     return new THREE.Raycaster(new THREE.Vector3(...origin), new THREE.Vector3(...dir).normalize(), 0, 20).intersectObjects(meshes, false)[0] ?? null;
   };
 
-  it('has no holes in its sides, from the nose to the tail below the belt line, and through the cabin up to the roof (the arches excepted: the tyres are fitted by the game)', () => {
+  // Where each ray should land is worked out from the measured skin (FINCH_SURFACE), so a ray past a rounded corner is known to be open air and every
+  // other one has to stop at the skin or on something standing off it (a bumper, a mirror), and no more than 4.5 cm in, square to it (the grille).
+  const IN = 0.045;
+  const skinAlong = (origin, dir, from, to) => { // how far along the ray it may get before it has to have hit something, or null where the ray misses it (or only grazes it, within 1.5 cm)
+    let deepest = 0;
+    let first = null;
+    for (let t = from; t <= to; t += 0.01) {
+      const f = FINCH_SURFACE.f(origin[0] + dir[0] * t, origin[1] - LIFT + dir[1] * t, origin[2] + dir[2] * t);
+      deepest = Math.min(deepest, f);
+      if (f <= 0 && first === null) first = t;
+    }
+    if (deepest >= -0.015) return null;
+    if (dir[2] && origin[1] < 0.65 + LIFT && Math.abs(Math.abs(origin[2] + dir[2] * first) - 1.12) < 0.36) return null; // round the corner, into an arch
+    const n = FINCH_SURFACE.normal([Math.abs(origin[0] + dir[0] * first), origin[1] - LIFT, origin[2] + dir[2] * first]);
+    const square = Math.abs(dir[0] ? n[0] : n[2]);
+    return first + IN / Math.max(0.15, square); // the furthest it may get: further along a ray that meets the skin at a slant
+  };
+
+  it('has no holes in its sides, from the nose to the tail and from the sill to the roof (the arches excepted: the tyres are fitted by the game)', () => {
     const holes = [];
+    let shot = 0;
     for (const s of [1, -1]) {
-      for (let z = -1.6383; z <= 1.75; z += 0.0497) {
-        for (let y = 0.4013 + LIFT; y <= 1.25 + LIFT; y += 0.0497) {
-          const front = 0.7 - (y - 0.88 - LIFT); // the A pillar's line (world y: the body stands LIFT on its wheels)
-          const cabin = z < front - 0.08 && z > -1.25;
-          if (y > upperLine(z) + LIFT - 0.03 && !cabin) continue; // over the bonnet and the tail: open air above the line
-          if (y < 0.65 + LIFT && Math.abs(Math.abs(z) - 1.145) < 0.36) continue; // an arch
+      for (let z = -1.8383; z <= 1.8; z += 0.0497) {
+        for (let y = 0.4013 + LIFT; y <= 1.36 + LIFT; y += 0.0497) {
+          if (y < 0.65 + LIFT && Math.abs(Math.abs(z) - 1.12) < 0.36) continue; // an arch
+          const due = skinAlong([s * 3, y, z], [-s, 0, 0], 2.1, 3);
+          if (due === null) continue;
+          shot++;
           const h = firstHit([s * 3, y, z], [-s, 0, 0]);
-          const lean = 0.735 - Math.max(0, y - FINCH_BODY.screenBase[1] - LIFT) * FINCH_BODY.tumble - 0.06; // the glass leans in towards the roof
-          if (!h || Math.abs(h.point.x) < lean) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
+          if (!h || h.distance > due) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
         }
       }
     }
+    expect(shot).toBeGreaterThan(1500);
     expect(holes.slice(0, 12)).toEqual([]);
   }, 40000);
 
-  it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille)', () => {
+  it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille, the bonnet and the screen)', () => {
     const holes = [];
-    for (let x = -0.7517; x <= 0.75; x += 0.0497) {
-      for (let y = 0.3613 + LIFT; y <= 1.15 + LIFT; y += 0.0497) { // (from the bumper's top: below it is the open under-body, as on the car)
-        const lowOrNarrow = y < 0.85 + LIFT || Math.abs(x) < 0.55;
-        if (!lowOrNarrow) continue; // above the bonnet and the deck, outside the glass: open air
-        const h = firstHit([x, y, -4], [0, 0, 1]);
-        if (!h || h.point.z > -1.0) holes.push(`back x ${x.toFixed(2)} y ${y.toFixed(2)}`);
-        if (y > 0.69 + LIFT) continue; // the front: only the nose, not the bonnet's slope up to the screen
-        const f = firstHit([x, y, 4], [0, 0, -1]);
-        if (!f || f.point.z < FINCH_BODY.nose - 0.3) holes.push(`front x ${x.toFixed(2)} y ${y.toFixed(2)}`);
+    let shot = 0;
+    for (let x = -0.7517; x <= 0.76; x += 0.0497) {
+      for (let y = 0.3613 + LIFT; y <= 1.33 + LIFT; y += 0.0497) { // (from the bumper's top: below it is the open under-body, as on the car)
+        for (const [end, way] of [[-1, 'back'], [1, 'front']]) {
+          const due = skinAlong([x, y, end * 4], [0, 0, -end], 2.1, 4);
+          if (due === null) continue;
+          shot++;
+          const h = firstHit([x, y, end * 4], [0, 0, -end]);
+          if (!h || h.distance > due) holes.push(`${way} x ${x.toFixed(2)} y ${y.toFixed(2)}`);
+        }
       }
     }
+    expect(shot).toBeGreaterThan(900);
     expect(holes.slice(0, 12)).toEqual([]);
   }, 40000);
 

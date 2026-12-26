@@ -1,4 +1,4 @@
-import { addGaiterAndHandbrake, addScreenAndRoof, addScreenFittings, leaner, doorCard, doorGroup, doorPanelShape, doorWindow, hatchWithGlass, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, carShell, finishCar, carWheels, extrudeZY, poseCarHatch, rbox, wheelBack } from './carShell.ts';
+import { addGaiterAndHandbrake, doorCard, doorGroup, addCarAnchors, addCarFloor, addGrips, addStandIns, addSteeringColumn, finishCar, carWheels, poseCarHatch, rbox, wheelBack } from './carShell.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.ts';
 import { PEDAL_REACH, CAR_FLOOR_TOP } from './footMarks.ts';
@@ -15,13 +15,16 @@ import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
 import { buildWiper } from './detail/fittings.ts';
-import { markGlass } from './wiperModel.ts';
+import { addRainGlassBetween, markGlass, markWiper } from './wiperModel.ts';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
-import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_TAIL_LAMP, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH } from './finchBody.ts';
+import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_TRIM } from './finchBody.ts';
+import { FINCH_SURFACE, finchPanels } from './finchPanels.ts';
+import { mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
+import type { Panel } from './skinPanels.ts';
 
-// The Finch at its real size (TODO 102), built from finchBody.js's numbers after the photos. Driven by Quad through the same named parts as the
-// the Tor's and Crag's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob, seatBack_driver and seatBack_left that tip,
+// The Finch at its real size (TODO 102). Its outside is cut from one skin measured off the photos (#2311: finchBody.ts's numbers, finchPanels.ts's
+// pieces), and what goes on it is fitted to that skin here. Driven by Quad through the same named parts as the Tor's and Crag's (carModel.js: steeringColumn > handlebars, dash, gearLever, parkBrakeLever, chokeKnob, seatBack_driver and seatBack_left that tip,
 // riderAnchor, seatLeft, seatRearLeft, seatRearRight, the cameras, exhaustTip, belt_<seat>), plus:
 //
 //   doorLeft, doorRight    groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
@@ -35,19 +38,30 @@ const c = FINCH_BODY;
 const W = c.width;
 const zF = c.wheelbase / 2;
 const [zs, ys] = c.screenBase;
-const [zt, yt] = c.screenTop;
 const [zr, yr] = c.roofRear;
-const [zh, yh] = c.hatchBottom;
-const FACE = W / 2 - 0.02; // the body side's middle: panels are 3.5 cm thick across it
-const OUT = FACE + 0.0175; // the side's outer face
-const ARCH = FINCH_ARCH;
+const ON = FINCH_SURFACE;
 const INNER_WING = c.track / 2 - FINCH_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
-const NOSE_LOW = 0.31; // the body's lower edge at the nose and the tail, level with the bumper's top
+const FLOOR_W = 1.42; // the floor and the bulkhead, inside the sills, which tuck in
+const DASH_W = 1.31; // and the dash between the doors
+const EXHAUST_END = -1.7;
 
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
 const SEAT_FOOT = 0.265;
 
-const { upperAt, halfAt, sidePiece, skin } = carShell({ body: c, arch: ARCH, door: FINCH_DOOR, noseLow: NOSE_LOW });
+/** Half the width at height y in the middle of the doors: the glasshouse leans in as the skin does. */
+const halfAt = (y: number) => ON.side(y, -0.4);
+
+/** The bonnet's top line for the engine bay under it: the lower of its middle and its edges at z, its front edge's rounding with it. */
+const bonnetAt = (z: number) => Math.min(...[0, 0.5].map((x) => ON.onto([x, ON.top(x, z), Math.min(z, 1.7)], [0, 1, 0])[1]));
+
+/** How a flat thing lies on the skin at `at`: turned to its way out (about y, then x). */
+const lie = (o: THREE.Object3D, at: readonly number[], off = 0) => {
+  const n = ON.normal([Math.abs(at[0]), at[1], at[2]]);
+  const nx = at[0] < 0 ? -n[0] : n[0];
+  o.position.set(at[0] + nx * off, at[1] + n[1] * off, at[2] + n[2] * off);
+  o.rotation.order = 'YXZ';
+  o.rotation.set(-Math.asin(n[1]), Math.atan2(nx, n[2]), 0);
+};
 
 // Materials, made once --------------------------------------------------------------------
 
@@ -60,7 +74,6 @@ const PAL = {
   glass: markGlass(new THREE.MeshStandardMaterial({ color: 0x9fb3b8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })),
   amber: new THREE.MeshStandardMaterial({ color: 0x5c2c08, roughness: 0.25 }), // dark until it flashes (addSignalLamps)
   smoke: new THREE.MeshStandardMaterial({ color: 0x4d5254, roughness: 0.2 }), // the reverse lens, smoked until it lights
-  fog: new THREE.MeshStandardMaterial({ color: 0x5a110d, roughness: 0.2 }),
   rust: new THREE.MeshStandardMaterial({ color: 0x4b3a2e, roughness: 0.7, metalness: 0.5 }),
   grille: new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.5 }),
   strap: new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.9 }),
@@ -163,7 +176,7 @@ function buildWheel(w: CarWheel, rimMat: THREE.Material) {
 
 export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, side: THREE.DoubleSide });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x8f9a98, roughness: 0.12, metalness: 0.45, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x3a0a07, roughness: 0.25, emissive: 0x000000 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xb4b8bb, roughness: 0.4, metalness: 0.5 });
   const trim = trimMaterials();
@@ -196,150 +209,158 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
   addControls();
   addAnchors();
 
-  // The body sides: the wing in front of the door and the quarter behind it (the door is its own group, below), the black sill moulding between,
-  // the arches' liners and the inner wings so you cannot see through them, the engine, mudflaps and the fuel flap.
+  /** Puts one of the skin's pieces in `parent`, in the frame of a hinge at `from` where it has one. */
+  function put(piece: Panel, mat: THREE.Material, parent: THREE.Object3D = root, name?: string, from: readonly number[] = [0, 0, 0]) {
+    return add(panelGeometry(piece, from), mat, parent, name);
+  }
+
+  /** One side's piece on both sides. */
+  function pair(piece: Panel, mat: THREE.Material, name?: string) {
+    put(piece, mat, root, name);
+    put(mirrored(piece), mat, root, name);
+  }
+
+  // What the skin's fixed pieces are: the wings, the quarters and the pillars, the roof, the nose and the tail, the black sills and lips, the arches'
+  // liners and the inner wings so you cannot see through them, the engine, mudflaps and the fuel filler.
   function addBody() {
+    const P = finchPanels();
+    pair(P.wing, paint, 'wing');
+    pair(P.quarter, paint, 'quarter');
+    pair(P.cPillar, paint, 'cPillar');
+    pair(P.sill, PAL.black, 'sill');
+    for (const piece of [P.pillar, P.jamb, P.gutter]) pair(piece, paint);
+    for (const piece of [P.shutLines, P.wingStripe, P.quarterStripe, P.tailRim]) pair(piece, PAL.black);
+    for (const piece of [P.scuttle, P.nose, P.valance]) put(piece, paint);
+    for (const piece of [P.bonnetShut, P.frontLip, P.rearSkirt]) put(piece, PAL.black);
+    pair(P.quarterBelt, PAL.chrome);
     for (const s of [-1, 1]) {
-      extrudeZY(sidePiece('front'), 0.035, s * FACE, paint, root, 'wing');
-      extrudeZY(sidePiece('rear'), 0.035, s * FACE, paint, root, 'quarter');
-      rbox(0.05, 0.108, FINCH_DOOR.hinge - FINCH_DOOR.rear + 0.2, 0.01, PAL.black, s * (FACE + 0.003), c.sill + 0.049, (FINCH_DOOR.hinge + FINCH_DOOR.rear) / 2, root, 'sill'); // the sill moulding under the door
-      const mz0 = FINCH_DOOR.hinge + 0.02; // the thin black body-side moulding at the door handle's height: on the wing, and on the quarter; the door's own is on the door
-      rbox(0.01, 0.022, c.nose - 0.12 - mz0, 0.006, PAL.black, s * (OUT + 0.004), 0.62, (c.nose - 0.12 + mz0) / 2, root);
-      rbox(0.01, 0.022, FINCH_DOOR.rear - 0.02 - (c.tail + 0.1), 0.006, PAL.black, s * (OUT + 0.004), 0.62, (FINCH_DOOR.rear - 0.02 + c.tail + 0.1) / 2, root);
-      rbox(0.012, 0.025, 0.06, 0.008, PAL.amber, s * (OUT + 0.004), upperAt(zs + 0.45) - 0.12, zs + 0.45, root); // the indicator repeater on the wing
-      for (const zc of [zF, -zF]) {
-        const liner = add(new THREE.CylinderGeometry(ARCH.r - 0.008, ARCH.r - 0.008, 0.24, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.95, side: THREE.DoubleSide }), root);
-        liner.position.set(s * (W / 2 - 0.15), ARCH.y, zc);
-        rbox(0.26, 0.04, 0.7, 0.01, PAL.under, s * (W / 2 - 0.15), ARCH.y + ARCH.r + 0.01, zc, root); // the arch's roof
-        rbox(0.2, 0.16, 0.018, 0.005, PAL.rubber, s * c.track / 2, 0.22, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
+      for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
+        const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => [za - Math.cos((i * Math.PI) / 16) * FINCH_ARCH.r, FINCH_ARCH.y + 0.03 + Math.sin((i * Math.PI) / 16) * (FINCH_ARCH.r - 0.028)]));
+        const liner = sweep(ON, over, [[0, -0.008], [0, -0.26], [0, -0.008]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
+        put(s > 0 ? liner : mirrored(liner), PAL.under);
+        rbox(0.2, 0.04, 0.7, 0.01, PAL.under, s * 0.57, FINCH_ARCH.y + FINCH_ARCH.r + 0.025, zc, root); // the arch's roof
+        rbox(0.15, 0.16, 0.018, 0.005, PAL.rubber, s * (c.track / 2 - 0.01), 0.22, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
       }
-      rbox(0.03, 0.4, 1.0, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.43, (zs + c.nose) / 2 - 0.05, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921)
+      rbox(0.03, 0.4, 0.88, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.43, 1.07, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921), stopping short of the valance
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
     rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.finch.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
-    buildCarBay(root, 'finch', {
-      upperAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: FACE - 0.0175, slam: c.nose - 0.045, strut: zF,
-    });
-    rbox(0.004, 0.11, 0.15, 0.004, PAL.black, -(OUT + 0.005), 0.5, -1.32, root, 'fuelFlap'); // the fuel flap's outline on the right (-x) rear quarter, named for pumping the tank out by hand (#1613)
+    buildCarBay(root, 'finch', { upperAt: bonnetAt, t: 0.035, paint, grime: 0.3, inner: INNER_WING, wing: 0.65, slam: 1.585, strut: zF });
+    rbox(1.3, 0.02, 0.09, 0.006, PAL.under, 0, 0.74, 1.645, root); // the slam panel over the radiator, under the bonnet's front edge
+    // The fuel filler, a round black cap let into the right quarter just behind the door, with its lock: named for pumping the tank out by hand (#1613).
+    put(mirrored(P.filler), PAL.black, root, 'fuelFlap');
+    const F = FINCH_TRIM.filler;
+    lie(add(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2), PAL.chrome, root), [-ON.side(F.y, F.z), F.y, F.z], 0.004);
   }
 
-  // Each door: a group on its front hinge, the lower panel with its handle, the window and its frame, the mirror, the card inside. Local z runs
-  // back from the hinge, so a door opens by turning about y.
+  // Each door: a group on its hinge, the skin's own panel with its window frame in one, the glass in its rubber, the handle, the mirror, the card inside.
+  // Local z runs back from the hinge, so a door opens by turning about y.
   function addDoors() {
     const D = FINCH_DOOR;
-    const len = D.hinge - D.rear;
-    const lz = (z: number) => z - D.hinge; // a car z to the door's own
+    const P = finchPanels();
     for (const s of [-1, 1]) {
-      const d = doorGroup(s, D, FACE);
-      // The lower panel: from the hinge to the rear edge, between the door's bottom and the top of the side line.
-      extrudeZY(doorPanelShape(D, upperAt), 0.035, 0, paint, d, 'doorPanel');
-      rbox(0.012, 0.02, len - 0.04, 0.006, PAL.chrome, 0.0235 * s, ys - 0.02, -len / 2, d); // the chrome strip along the window's sill (beltline)
-      rbox(0.014, 0.03, 0.12, 0.007, PAL.chrome, s * 0.0245, ys - 0.1, lz(D.rear) + 0.14, d, 'doorHandle'); // the pull handle at the back
-      rbox(0.014, 0.02, 0.05, 0.006, PAL.chrome, s * 0.0245, ys - 0.15, lz(D.rear) + 0.03, d); // the lock
-      rbox(0.01, 0.022, len - 0.06, 0.006, PAL.black, s * 0.0225, 0.62, -len / 2, d); // the thin black moulding along the door, on the door so it swings with it
-      for (const z of [-0.003, -len + 0.003]) rbox(0.006, upperAt(D.rear) - D.bottom - 0.01, 0.005, 0.002, PAL.black, s * 0.0205, (D.bottom + upperAt(D.rear)) / 2, z, d); // the shut lines at the door's two edges
-      // The window, in a body-colour steel frame round the whole glass (the A pillar and the roof rail are the body's).
-      doorWindow(d, s, { c, halfAt, face: FACE, door: D, frame: { size: [0.032, 0.03], mat: paint }, glass: PAL.glass, seal: PAL.black });
-      // The mirror: a square chrome housing on a short arm at the front top corner of the door, on the door (so it swings with it).
+      const d = doorGroup(s, D, D.x);
+      const hinge = [s * D.x, 0, D.hinge];
+      const on = (piece: Panel, mat: THREE.Material, name?: string) => put(s > 0 ? piece : mirrored(piece), mat, d, name, hinge);
+      on(P.door, paint, 'doorPanel');
+      on(P.doorGlass, PAL.glass);
+      on(P.doorRubber, PAL.black);
+      on(P.doorBelt, PAL.chrome); // the chrome strip along the window's sill
+      on(P.doorStripe, PAL.black);
+      const fit = (o: THREE.Object3D, y: number, z: number, off: number) => {
+        lie(o, [s * ON.side(y, z), y, z], off);
+        o.position.x -= hinge[0];
+        o.position.z -= hinge[2];
+      };
+      fit(rbox(0.13, 0.034, 0.016, 0.006, PAL.chrome, 0, 0, 0, d, 'doorHandle'), 0.809, -0.378, 0.006); // the pull handle at the back
+      fit(rbox(0.11, 0.016, 0.004, 0.002, PAL.black, 0, 0, 0, d), 0.804, -0.378, 0.0145); // the slot your fingers go in
+      fit(add(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2), PAL.chrome, d), 0.779, -0.481, 0.003); // the lock
+      // The mirror: a square chrome housing on a short stalk at the front of the door, on the door (so it swings with it).
       const mirror = new THREE.Group();
       mirror.name = 'mirror';
       mirror.userData.keep = true;
-      mirror.position.set(s * 0.045, ys + 0.1, -0.1);
-      rbox(0.07, 0.03, 0.05, 0.01, PAL.black, s * 0.0, 0.0, 0.0, mirror); // its foot on the door
-      rbox(0.12, 0.085, 0.05, 0.015, PAL.chrome, s * 0.08, 0.05, -0.02, mirror); // the housing
-      rbox(0.105, 0.07, 0.004, 0.003, PAL.glass, s * 0.08, 0.05, -0.0475, mirror, 'mirrorGlass'); // and its glass, facing back
+      mirror.position.set(s * (0.752 - D.x), 0.945, 0.47 - D.hinge);
+      rbox(0.145, 0.1, 0.045, 0.016, PAL.chrome, 0, 0, 0, mirror); // the housing
+      rbox(0.128, 0.084, 0.004, 0.003, PAL.glass, 0, 0, -0.0245, mirror, 'mirrorGlass'); // and its glass, facing back
+      tube([-s * 0.02, -0.04, 0], [-s * 0.045, -0.085, 0.01], 0.012, PAL.chrome, mirror, 8); // the stalk
+      const foot = add(new THREE.CylinderGeometry(0.026, 0.03, 0.012, 14).rotateX(Math.PI / 2), PAL.chrome, mirror); // and its foot on the door
+      lie(foot, [s * ON.side(0.857, 0.48), 0.857, 0.48], 0.004);
+      foot.position.sub(new THREE.Vector3(s * 0.752, 0.945, 0.47));
       d.add(mirror);
-      // The card on the inside: brown vinyl with the arm rest and its pull, a map pocket under, the winder and the lock button.
-      doorCard(d, s, c, D, upperAt, { card: trim.card, black: PAL.black, chrome: PAL.chrome });
+      // The card on the inside: brown vinyl with the arm rest and its pull, a map pocket under, the winder and the lock button, and the sill over it.
+      doorCard(d, s, c, D, () => 0.885, { card: trim.card, black: PAL.black, chrome: PAL.chrome });
+      rbox(0.04, 0.025, D.hinge - D.rear - 0.12, 0.008, PAL.black, -s * 0.026, 0.877, (D.rear - D.hinge) / 2 - 0.01, d);
       root.add(d);
     }
   }
 
-  // The pillars, the rails, the windscreen, the roof and the rear quarter windows. The side glass in front of the B pillar is the doors'.
+  // The windscreen in its rubber, the roof and its lining, the rear quarter windows. The side glass in front of the B pillar is the doors'.
   function addGlasshouse() {
-    const pr = 0.035;
-    for (const s of [-1, 1]) {
-      tube([s * halfAt(ys), ys, zs], [s * halfAt(yt), yt, zt], pr, paint, root, 8); // the A pillar
-      tube([s * halfAt(ys), ys, c.bPillar], [s * halfAt(yt), yt - 0.01, c.bPillar], 0.04, paint, root, 6); // the B pillar
-      tube([s * halfAt(yt), yt, zt], [s * halfAt(yr), yr, zr], pr, paint, root, 8); // the rail over the windows
-      tube([s * halfAt(yr), yr, zr], [s * halfAt(yh), yh, zh], pr + 0.005, paint, root, 8); // the hatch's edge
-      // The rear quarter: the fixed glass between the B pillar and the slanted C pillar, and the C pillar's painted panel behind it.
-      const lean = leaner(root, s, c, halfAt);
-      const glass = new THREE.Shape();
-      glass.moveTo(c.bPillar - 0.03, ys);
-      glass.lineTo(c.bPillar - 0.03, yr - 0.03);
-      glass.lineTo(zr + 0.02, yr - 0.03);
-      glass.lineTo(-1.36, ys);
-      glass.closePath();
-      lean(glass, 0.01, PAL.glass, 'quarterGlass');
-      const cp = new THREE.Shape();
-      cp.moveTo(zr + 0.02, yr);
-      cp.lineTo(zr - 0.04, yr);
-      cp.lineTo(zh, yh);
-      cp.lineTo(zh, ys);
-      cp.lineTo(-1.36, ys);
-      cp.lineTo(zr + 0.02, yr - 0.03);
-      cp.closePath();
-      lean(cp, -0.006, paint, 'cPillar');
-      rbox(0.03, 0.025, c.bPillar - zh, 0.01, PAL.black, s * (halfAt(ys) + 0.005), ys + 0.01, (c.bPillar + zh) / 2, root); // the quarter's seal along its foot
+    const P = finchPanels();
+    put(P.roof, paint, root, 'roof');
+    put(P.lining, trim.lining); // the headlining
+    put(P.screenGlass, PAL.glass);
+    put(P.screenRubber, PAL.black);
+    pair(P.quarterGlass, PAL.glass, 'quarterGlass');
+    pair(P.quarterRubber, PAL.black);
+    for (const x of [-0.29, 0.29]) rbox(0.36, 0.015, 0.16, 0.006, trim.lining, x, 1.283, 0.05, root); // the sun visors, pale boards against the headlining over the screen
+    // The wipers, their spindles in the scuttle, each lying on the glass where it sweeps.
+    for (const [x, y, z, tilt, turn] of [[-0.464, 0.913, 0.734, -0.95, -0.16], [0.09, 0.927, 0.756, -0.93, 0.14]]) {
+      const wiper = buildWiper({ len: 0.5, mats: { arm: PAL.black } });
+      wiper.position.set(x, y, z);
+      wiper.rotation.order = 'YXZ';
+      wiper.rotation.set(tilt, turn, 0.06); // the way that keeps the whole blade 5 to 36 mm off the bowed glass right through its sweep
+      root.add(markWiper(wiper, 1.85)); // sweeping up from the foot of the screen, past upright (#103)
     }
-    // The windscreen in its thick black rubber, the roof, the headlining and the sun visors.
-    const { roof, roofW, roofLen } = addScreenAndRoof(root, c, halfAt, { glass: PAL.glass, seal: PAL.black, paint: paint });
-    const lining = rbox(roofW - 0.12, 0.012, roofLen - 0.1, 0.005, trim.lining, 0, (yt + yr) / 2 - 0.012, (zt + zr) / 2, root); // the headlining
-    lining.rotation.x = roof.rotation.x;
-    for (const x of [-0.42, 0.42]) { // the sun visors, pale boards against the headlining over the screen
-      rbox(0.36, 0.015, 0.2, 0.006, trim.lining, x, yt - 0.03, zt - 0.14, root);
-    }
-    addScreenFittings(root, c, halfAt, { wipers: [[-0.45, 0.06], [0.08, 0.06]], black: PAL.black }); // the wipers, the rain on the glass and the rear-view mirror
+    // Where the rain lands: one flat pane, laid through the bow of the glass: a centimetre or two in front of it before the
+    // front seats and as much behind it in the middle.
+    const at = (y: number) => ON.onto([0.27, y, 0.8], [0, 0, 1]);
+    const [foot, top] = [at(0.935), at(1.285)];
+    addRainGlassBetween(root, { foot: [foot[2], foot[1]], top: [top[2], top[1]], halfFoot: 0.6, halfTop: 0.47 });
+    rbox(0.2, 0.06, 0.02, 0.01, PAL.black, 0, 1.205, 0.17, root, 'mirrorGlass'); // the rear-view mirror on its stem from the header
+    tube([0, 1.3, 0.16], [0, 1.22, 0.17], 0.008, PAL.black, root, 5);
   }
 
-  // The hatch: a group hinged along the roof's rear edge (the origin is the hinge), the glass in its black rubber, the deck below it and the tail panel
-  // down to the cargo sill, the lock, the rear wiper and the plate; two gas struts joining it to the body.
+  // The hatch: a group hinged along the roof's rear edge (the origin is the hinge): the skin's panel, its glass in the rubber, the lock, the rear wiper,
+  // the maker's oval and the plate; two gas struts joining it to the body. The tail lamps stay on the body's corners, as the real one's do.
   function addHatch() {
-    const H = FINCH_HATCH;
-    const { hatch, hz, hy } = hatchWithGlass(c, halfAt, { glass: PAL.glass, rubber: PAL.black }); // the glass from the roof's edge down to hatchBottom, in a black rubber frame
-    // The deck below the glass and the tail panel down to the sill.
-    const deckW = W - 2 * FINCH_HATCH.inset - 0.02 + 0.04; // spans to the quarters' inner faces (0.7475 each side), with no slot where the boot trim showed
-    const deck = new THREE.Shape();
-    deck.moveTo(hz(zh), hy(yh));
-    deck.lineTo(hz(c.tail + 0.02), hy(upperAt(c.tail + 0.02)));
-    deck.lineTo(hz(c.tail + 0.02), hy(upperAt(c.tail + 0.02)) - 0.03);
-    deck.lineTo(hz(zh), hy(yh) - 0.03);
-    deck.closePath();
-    extrudeZY(deck, deckW, 0, paint, hatch);
-    const tailTop = upperAt(c.tail);
-    rbox(deckW, tailTop - H.foot, 0.04, 0.02, paint, 0, hy((tailTop + H.foot) / 2), hz(c.tail + 0.02), hatch);
-    rbox(deckW - 0.1, 0.04, 0.012, 0.006, PAL.black, 0, hy(H.foot + 0.03), hz(c.tail) - 0.0, hatch); // a panel line over the sill
-    // The tail lamps, small and in the hatch's lower corners so they lift with it: a black housing, the stop and tail lens over the indicator and the
-    // reverse (or fog) lens, all inside the hatch's width.
-    const L = FINCH_TAIL_LAMP;
-    for (const sd of [-1, 1]) {
-      const ly = hy((L.y0 + L.y1) / 2);
-      rbox(L.w, L.y1 - L.y0, 0.02, 0.008, PAL.black, sd * L.x, ly, hz(c.tail) - 0.01, hatch, 'tailLampBody');
-      rbox(L.w - 0.02, (L.y1 - L.y0) * 0.5, 0.012, 0.006, tailMat, sd * L.x, ly + (L.y1 - L.y0) * 0.2, hz(c.tail) - 0.026, hatch);
-      rbox((L.w - 0.02) * 0.5, (L.y1 - L.y0) * 0.36, 0.012, 0.006, PAL.amber, sd * (L.x + (L.w - 0.02) * 0.25), ly - (L.y1 - L.y0) * 0.25, hz(c.tail) - 0.026, hatch);
-      rbox((L.w - 0.02) * 0.5, (L.y1 - L.y0) * 0.36, 0.012, 0.006, sd > 0 ? PAL.smoke : PAL.fog, sd * (L.x - (L.w - 0.02) * 0.25), ly - (L.y1 - L.y0) * 0.25, hz(c.tail) - 0.026, hatch);
-    }
-    rbox(0.18, 0.03, 0.025, 0.008, PAL.chrome, 0, hy(0.74), hz(c.tail) - 0.012, hatch, 'hatchHandle'); // the pull
-    // The lining inside it: a brown board with a handle strap.
-    rbox(deckW - 0.1, tailTop - H.foot - 0.06, 0.012, 0.005, trim.trim, 0, hy((tailTop + H.foot) / 2), hz(c.tail + 0.045), hatch);
+    const P = finchPanels();
+    const hatch = new THREE.Group();
+    hatch.name = 'hatch';
+    hatch.userData.keep = true;
+    hatch.position.set(0, yr, zr);
+    hatch.userData.mudRest = [0, yr, zr];
+    const hinge = [0, yr, zr];
+    const fit = (o: THREE.Object3D, x: number, y: number, off: number) => {
+      lie(o, [x, y, ON.onto([Math.abs(x), y, ON.end(x, y, -1)], [0, 0, -1])[2]], off);
+      o.position.y -= yr;
+      o.position.z -= zr;
+    };
+    put(P.hatch, paint, hatch, undefined, hinge);
+    put(P.hatchGlass, PAL.glass, hatch, undefined, hinge);
+    put(P.hatchRubber, PAL.black, hatch, undefined, hinge);
+    fit(add(new THREE.CylinderGeometry(0.02, 0.023, 0.016, 16).rotateX(Math.PI / 2), PAL.chrome, hatch, 'hatchHandle'), 0, 0.805, 0.005); // the lock you press to lift it
+    fit(rbox(0.004, 0.018, 0.004, 0.001, PAL.black, 0, 0, 0, hatch), 0, 0.805, 0.0135);
+    // The lining inside it: a brown board.
+    rbox(1.1, 0.16, 0.012, 0.005, trim.trim, 0, 0.68 - yr, -1.735 - zr, hatch);
     // The rear wiper on the glass, spindle at its foot in the middle.
     const rw = buildWiper({ len: 0.34, mats: { arm: PAL.black } });
-    const lean = Math.atan2(zh - zr, yr - yh); // the glass's lean from upright, back and down
-    rw.position.set(0, hy(yh) + 0.05, hz(zh) + 0.05);
-    rw.rotation.set(-Math.PI / 2 + lean, 0, 0.08);
-    rw.rotation.order = 'YXZ';
+    lie(rw, ON.onto([0, 0.93, -1.67]), 0.004);
+    rw.rotation.z = 0.08;
+    rw.position.y -= yr;
+    rw.position.z -= zr;
     hatch.add(rw);
-    // The number plate on the tail panel below the glass (white at the front, yellow at the back: a 1979 car).
-    plate(reg ?? c.plate, '#e8c51c', hatch, { x: 0, y: hy(0.6), z: hz(c.tail) - 0.0125, facing: -1 });
+    // The number plate below the lock (white at the front, yellow at the back: a 1979 car) and the maker's oval on the right.
+    fit(plate(reg ?? c.plate, '#e8c51c', hatch, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.678, 0.006);
+    fit(makersOval(hatch, 0.08, 0.034), -0.486, 0.706, 0.004);
     root.add(hatch);
-    // The struts: a body end low on each C pillar's inside, aimed at a hatch end on its frame (stretched and turned by poseFinchHatch).
+    // The struts: a body end low on each C pillar's inside, aimed at a hatch end beside its glass (stretched and turned by poseFinchHatch).
     for (const s of [-1, 1]) {
       const strut = new THREE.Group();
       strut.name = s > 0 ? 'hatchStrutLeft' : 'hatchStrutRight';
       strut.userData.keep = true;
-      strut.position.set(s * (halfAt(1.0) - 0.04), 1.0, -1.38); // on the C pillar panel's inside, low
-      strut.userData.hatchEnd = [s * (halfAt(1.12) - 0.045), 1.12 - yr, -0.23]; // on the hatch's glass frame a third of the way down it (the hatch's own frame), so the strut stretches as the hatch lifts
+      strut.position.set(s * 0.585, 0.98, -1.42);
+      strut.userData.hatchEnd = [s * 0.51, 1.13 - yr, -1.345 - zr];
       add(new THREE.CylinderGeometry(0.009, 0.009, 1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.5), PAL.chrome, strut);
       add(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 6).rotateX(Math.PI / 2).translate(0, 0, 0.06), PAL.steel, strut); // the cylinder end, a fixed length
       root.add(strut);
@@ -347,71 +368,85 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     poseFinchHatch(quad, 0);
   }
 
-  // The nose: the bonnet with its slot vents at the screen, the front panel, a black slatted grille between two rectangular headlamps with their
-  // indicators under, the black and chrome bumper, the plate and Amy's L plate.
-  function addFrontEnd() {
-    // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.js, #921): the scuttle behind it, with the vents, stays put.
-    const hz = BAY.finch.hingeZ;
-    buildCarBonnet(root, 'finch', {
-      skin: (on) => (skin(c.nose, hz + 0.004, 0.035, W - 0.06, paint, on).name = 'bonnetSkin'),
-      upperAt, t: 0.035, paint, rail: INNER_WING - 0.03, nose: c.nose, slam: { y: upperAt(c.nose), z: c.nose - 0.025 },
-    });
-    skin(hz, zs, 0.035, W - 0.06, paint, root);
-    for (const x of [-0.45, 0.45]) rbox(0.22, 0.005, 0.1, 0.002, PAL.black, x, upperAt(zs + 0.12) + 0.001, zs + 0.12, root); // the slot vents at the bonnet's rear edge, a dark panel with ribs standing out of it
-    for (const x of [-0.45, 0.45]) for (let i = 0; i < 4; i++) rbox(0.2, 0.004, 0.008, 0.002, PAL.grille, x, upperAt(zs + 0.12) + 0.0045, zs + 0.085 + i * 0.025, root);
-    rbox(W - 0.06, 0.03, 0.03, 0.01, PAL.under, 0, ys - 0.04, zs + 0.02, root); // the scuttle panel at the foot of the screen
-    const noseTop = upperAt(c.nose);
-    rbox(W - 0.04, noseTop - NOSE_LOW, 0.04, 0.02, paint, 0, (noseTop + NOSE_LOW) / 2, c.nose - 0.025, root); // the front panel (its face 5 mm behind the bonnet's end, so they share none)
-    // The grille: a wide black panel with horizontal slats and the maker's oval on it (Thorne, not a real maker's), between the lamps.
-    rbox(0.74, 0.19, 0.03, 0.01, PAL.grille, 0, 0.58, c.nose + 0.006, root);
-    for (let i = 0; i < 6; i++) rbox(0.7, 0.012, 0.02, 0.004, PAL.black, 0, 0.51 + i * 0.031, c.nose + 0.024, root);
-    const oval = label(0.08, 0.04, 800, (g, Wd, H) => {
-      g.fillStyle = '#16346a';
+  /** The maker's blue oval (Thorne, not a real maker's), `w` by `h`. */
+  function makersOval(parent: THREE.Object3D, w: number, h: number) {
+    return label(w, h, 800, (g, Wd, H) => {
+      g.fillStyle = '#c9ccd0';
       g.beginPath();
       g.ellipse(Wd / 2, H / 2, Wd / 2, H / 2, 0, 0, Math.PI * 2);
       g.fill();
+      g.fillStyle = '#16346a';
+      g.beginPath();
+      g.ellipse(Wd / 2, H / 2, Wd * 0.46, H * 0.41, 0, 0, Math.PI * 2);
+      g.fill();
       g.fillStyle = '#f4f4f4';
-      fitText(g, 'Thorne', Wd / 2, H / 2 + H * 0.04, H * 0.46, Wd * 0.8);
-    }, root);
-    oval.position.set(-0.18, 0.605, c.nose + 0.0375);
+      fitText(g, 'Thorne', Wd / 2, H / 2 + H * 0.04, H * 0.46, Wd * 0.72);
+    }, parent);
+  }
+
+  // The nose: the bonnet, the slot vents in the scuttle behind it, a black slatted grille between two square headlamps with their indicators under, the
+  // chrome bumper with its black strip, the plate on the valance and Amy's L plate.
+  function addFrontEnd() {
+    const P = finchPanels();
+    // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.js, #921): the scuttle behind it, with the vents, stays put.
+    buildCarBonnet(root, 'finch', {
+      skin: (on) => { put(P.bonnet, paint, on, 'bonnetSkin'); },
+      upperAt: bonnetAt, t: 0.035, paint, rail: INNER_WING - 0.03, nose: c.nose, slam: { y: 0.745, z: 1.63 },
+    });
+    // The vents: two rows of slots either side of the middle, dark, each across the slope of the scuttle.
     for (const s of [-1, 1]) {
-      rbox(0.28, 0.17, 0.036, 0.01, PAL.black, s * 0.55, 0.585, c.nose + 0.008, root); // the headlamp's housing
-      add(new THREE.PlaneGeometry(0.25, 0.14), lensMat, root).position.set(s * 0.55, 0.585, c.nose + 0.022);
-      rbox(0.27, 0.05, 0.03, 0.01, PAL.amber, s * 0.55, 0.465, c.nose + 0.005, root); // the indicator below it, wrapping the corner
-      rbox(0.08, 0.05, 0.1, 0.02, PAL.amber, s * (W / 2 - 0.03), 0.47, c.nose - 0.06, root); // ...round the side
+      for (const [x0, n] of [[0.05, 9], [0.27, 8]]) {
+        for (let i = 0; i < n; i++) {
+          const x = x0 + i * 0.02;
+          const z = 0.807 - 0.36 * x * x;
+          const slot = rbox(0.009, 0.05, 0.002, 0.001, PAL.black, 0, 0, 0, root);
+          lie(slot, [s * x, ON.onto([x, 0.95, z], [0, 1, 0])[1], z - 0.018], 0.0006);
+        }
+      }
     }
-    // The bumper: a black blade with a chrome strip along its top and another under, the number plate in front of the valance below it.
-    rbox(W + 0.04, 0.11, 0.1, 0.03, PAL.black, 0, 0.36, c.nose + 0.04, root);
-    rbox(W + 0.04, 0.025, 0.012, 0.006, PAL.chrome, 0, 0.408, c.nose + 0.093, root);
-    rbox(W + 0.04, 0.015, 0.012, 0.004, PAL.chrome, 0, 0.312, c.nose + 0.093, root);
-    plate(reg ?? c.plate, '#ece9de', root, { x: 0, y: 0.355, z: c.nose + 0.0955, facing: 1 });
+    put(P.face, PAL.grille); // the dark behind the grille and the lamps
+    put(P.faceWall, PAL.black);
+    put(P.slats, PAL.black);
+    put(P.slatEdges, PAL.chrome);
+    makersOval(root, 0.088, 0.038).position.set(0, 0.64, ON.end(0, 0.64, 1) + 0.006);
+    pair(P.headlamp, lensMat);
+    pair(P.indicator, PAL.amber);
+    put(P.frontBumper, PAL.chrome);
+    put(P.frontInsert, PAL.black);
+    const front = plate(reg ?? c.plate, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
+    lie(front, [0, 0.4, ON.end(0, 0.4, 1)], 0.008);
     // Amy's L plate, taped on the bumper beside the number plate.
     const lp = buildLPlate();
     lp.visible = true;
-    lp.position.set(-0.42, 0.37, c.nose + 0.1);
+    lp.position.set(-0.42, 0.44, FINCH_TRIM.bumper.front + 0.004);
     lp.userData.keep = true;
     lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
     root.add(lp);
   }
 
-  // The tail: the tail lamps in the body's corners either side of the hatch, the black bumper with its chrome ends, the cargo sill with its seal,
+  // The tail: the lamps in the body's corners either side of the hatch, the reversing lamp in the valance, the bumper, the cargo sill with its seal,
   // the L plate, the exhaust.
   function addRear() {
-    rbox(W + 0.04, 0.11, 0.1, 0.03, PAL.black, 0, 0.36, c.tail - 0.04, root); // the bumper
-    for (const s of [-1, 1]) rbox(0.18, 0.1, 0.014, 0.005, PAL.chrome, s * (W / 2 - 0.1), 0.36, c.tail - 0.092, root); // its chrome ends
-    rbox(W - 0.5, 0.5 - 0.38, 0.04, 0.02, paint, 0, 0.44, c.tail + 0.02, root); // the rear valance between the bumper and the hatch's foot, over the bumper
-    rbox(W - 0.5, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.02, c.tail + 0.01, root); // the cargo sill's rubber seal
+    const P = finchPanels();
+    pair(P.tailRed, tailMat);
+    pair(P.tailAmber, PAL.amber);
+    const L = FINCH_TRIM.tailLamp;
+    for (const s of [-1, 1]) rbox(0.075, L.top - L.foot - 0.004, 0.04, 0.008, PAL.black, s * 0.645, (L.top + L.foot) / 2, -1.722, root, 'tailLampBody'); // its back, in the boot
+    lie(rbox(0.13, 0.056, 0.016, 0.004, PAL.smoke, 0, 0, 0, root), [0, 0.413, ON.end(0, 0.413, -1)], 0.003);
+    put(P.rearBumper, PAL.chrome);
+    put(P.rearInsert, PAL.black);
+    rbox(1.18, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.05, root); // the cargo sill's rubber seal
     const lp = buildLPlate();
     lp.visible = true;
-    lp.position.set(0.42, 0.37, c.tail - 0.1);
+    lp.position.set(0.42, 0.44, FINCH_TRIM.bumper.rear - 0.004);
     lp.rotation.y = Math.PI;
     lp.userData.keep = true;
     lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
     root.add(lp);
-    tube([-0.4, 0.22, -0.6], [-0.45, 0.22, c.tail - 0.06], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back
+    tube([-0.4, 0.22, -0.6], [-0.45, 0.22, EXHAUST_END], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back
     // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.
     partMark(root, 'exhaustJoint', -0.4, 0.22, -0.6);
-    partMark(root, 'silencer', -0.43, 0.22, (-0.6 + c.tail) / 2);
+    partMark(root, 'silencer', -0.43, 0.22, -1.12);
   }
 
   function frontSeat(name: string, seat: Seat) {
@@ -436,15 +471,15 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
 
   // The floor, the bulkhead, the arch humps, the door cards' place, the dash with its cluster, the console with its radio, the seats and the boot.
   function addInterior() {
-    addCarFloor(root, c, { floor: trim.floor, under: PAL.under, arch: trim.trim, quarter: trim.card });
+    addCarFloor(root, { ...c, width: FLOOR_W }, { floor: trim.floor, under: PAL.under, arch: trim.trim, quarter: trim.card, back: -1.42 });
     // The dash: the black moulding across under the screen with its long shallow tray on the passenger's half, the binnacle's hood in front of
     // the driver, the face down to the console, vents at its ends.
     const dashTop = ys - 0.02;
     const face = zs - 0.32;
-    rbox(W - 0.12, 0.08, 0.32, 0.03, trim.dash, 0, dashTop, zs - 0.17, root);
-    rbox(W - 0.12, 0.3, 0.04, 0.02, trim.dash, 0, dashTop - 0.17, face, root); // its face
-    rbox(0.78, 0.012, 0.18, 0.005, PAL.black, 0.32, dashTop + 0.046, zs - 0.15, root); // the tray's floor, a dark recess along the top
-    rbox(0.78, 0.015, 0.012, 0.005, trim.dash, 0.32, dashTop + 0.052, zs - 0.06, root); // its front lip
+    rbox(DASH_W, 0.08, 0.32, 0.03, trim.dash, 0, dashTop, zs - 0.17, root);
+    rbox(DASH_W, 0.3, 0.04, 0.02, trim.dash, 0, dashTop - 0.17, face, root); // its face
+    rbox(0.62, 0.012, 0.18, 0.005, PAL.black, 0.26, dashTop + 0.046, zs - 0.15, root); // the tray's floor, a dark recess along the top
+    rbox(0.62, 0.015, 0.012, 0.005, trim.dash, 0.26, dashTop + 0.052, zs - 0.06, root); // its front lip
     rbox(0.42, 0.04, 0.12, 0.02, trim.dash, c.seats.driver.x, dashTop + 0.07, face - 0.05, root); // the binnacle's hood
     rbox(0.42, 0.2, 0.04, 0.02, trim.dash, c.seats.driver.x, dashTop - 0.03, face - 0.01, root); // its back, round the dials
     const dash = buildDash('finch');
@@ -538,11 +573,14 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     for (const x of [-0.27, 0.27]) rbox(0.34, 0.28, 0.08, 0.01, trim.cloth, x, 0.0, 0.012, back);
     root.add(back);
     // (no parcel shelf: it sat above the seat backs; the boot is open to the cabin under the glass)
-    rbox(1.46, 0.03, -1.42 - (c.tail + 0.015), 0.01, trim.floor, 0, FINCH_BOOT.floor, (c.tail + 0.015 - 1.42) / 2, root); // the boot floor, carpet, the width of the boot behind the tyres (their rear edge is at z -1.415): there was a gap either side of it
-    rbox(1.42, FINCH_BOOT.floor - 0.29, -1.42 - (c.tail + 0.015), 0.01, PAL.under, 0, (FINCH_BOOT.floor + 0.29) / 2, (c.tail + 0.015 - 1.42) / 2, root); // the solid block under it, so nothing underneath shows
+    const UNDER = 0.44; // no lower than the skirt under the bumper
+    const back0 = -1.72; // the boot's floor ends at the tail panel's inside
+    rbox(1.34, 0.03, -1.42 - back0, 0.01, trim.floor, 0, FINCH_BOOT.floor, (back0 - 1.42) / 2, root); // the boot floor, carpet, the width of the boot behind the tyres (their rear edge is at z -1.415): there was a gap either side of it
+    rbox(1.3, FINCH_BOOT.floor - UNDER, -1.42 + 1.69, 0.01, PAL.under, 0, (FINCH_BOOT.floor + UNDER) / 2, (-1.69 - 1.42) / 2, root); // the solid block under it, so nothing underneath shows
+    rbox(1.1, FINCH_BOOT.floor - CAR_FLOOR_TOP + 0.02, 0.03, 0.005, PAL.under, 0, (FINCH_BOOT.floor + CAR_FLOOR_TOP - 0.03) / 2, -1.411, root); // the step up from the cabin's floor to the boot's
     for (const s of [-1, 1]) {
       rbox(0.12, 0.2, 0.6, 0.03, trim.trim, s * 0.49, FINCH_BOOT.floor + 0.1, -1.18, root); // the arch hump in the boot, inboard of the tyre
-      rbox(0.03, 0.3, -1.3 - (c.tail + 0.12), 0.01, trim.trim, s * (W / 2 - 0.1), FINCH_BOOT.floor + 0.17, (-1.3 + c.tail + 0.12) / 2, root); // the boot's side trim, a panel from the seat back to the tail (the length was a slip that made it a 4 cm post)
+      rbox(0.03, 0.3, 0.38, 0.01, trim.trim, s * 0.655, FINCH_BOOT.floor + 0.17, -1.49, root); // the boot's side trim, a panel from the seat back to the tail (the length was a slip that made it a 4 cm post)
     }
     // The belts: the kit's, hanging from the B pillar (front) and the quarter (back) and tucked to a buckle by each seat.
     const outer = W / 2 - 0.1;
@@ -562,8 +600,8 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     belt('left', c.seats.left, outer, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);
     // The back belts: the loop on the C pillar's inner face (the panel is about z -1.25 at that height), the reel on the quarter's inner face above the arch.
     const rearTop = (seat: Seat) => halfAt(seat.y + LOOP_UP) - 0.03;
-    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX, 0.74);
-    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -reelX, 0.74);
+    belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX - 0.03, 0.74);
+    belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -reelX + 0.03, 0.74);
   }
 
   // The steering wheel and its column, the gear lever, the handbrake, the pedals and the choke.
@@ -611,7 +649,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
   }
 
   function addAnchors() {
-    addCarAnchors(root, c, [-0.45, 0.22, c.tail - 0.06], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
+    addCarAnchors(root, c, [-0.45, 0.22, EXHAUST_END], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
   return finishCar(quad, root, c, {

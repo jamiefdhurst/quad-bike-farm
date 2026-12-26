@@ -533,7 +533,7 @@
   },
   "src/vehicle/finchModel.ts": {
     "farm/material-from-kit": {
-      "count": 25
+      "count": 23
     }
   },
   "src/vehicle/griffinModel.ts": {
