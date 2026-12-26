@@ -238,8 +238,9 @@ describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
           expect(y, `ground through it at ${x}, ${z}`).toBeGreaterThan(grid.surfaceAt(x, z));
         }
       }
-      const whole = run[0][1][0] < lane.x ? run.slice(4) : run.slice(0, -4); // (its far end draws back up the bank)
-      expect(Math.min(...whole.map((s) => Math.abs(s[1][0] - lane.x))), 'on to the bridge').toBeLessThan(4.1);
+      for (const [x, y, z] of run.flatMap((section) => section.slice(1))) expect(y - Math.max(brook.levelAt(x), grid.surfaceAt(x, z)), `stood up in the air at ${x}, ${z}`).toBeLessThan(0.2);
+      const whole = run[0][1][0] < lane.x ? run.slice(4, -1) : run.slice(1, -4); // (its ends draw back up the bank)
+      expect(Math.min(...whole.map((s) => Math.abs(s[1][0] - lane.x))), 'on to the bridge').toBeLessThan(4.6);
       for (const section of whole) {
         const [x, , z] = section[1];
         const side = Math.sign(z - brook.zAt(x));

@@ -57,16 +57,17 @@ export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => 
       for (let pass = 0; pass < E.passes; pass++) line = line.map((r, i) => ((line[i - 1] ?? r) + 2 * r + (line[i + 1] ?? r)) / 4);
       const run: EdgeRun = xs.map((x, i) => {
         const [z, level] = [brook.zAt(x), brook.levelAt(x)];
-        // Away to nothing over 2 m at its far end, where it draws back up the bank to be off the water, and over half a metre by the bridge's foot.
+        // Away to nothing over 2 m at its far end and half a metre by the bridge's foot, where it draws back up the bank to be off the water.
         const [far, near] = s < 0 ? [i, n - i] : [n - i, i];
-        const end = Math.min(1, far / 4);
+        const end = Math.min(1, far / 4, near);
         const at = (line[i] ?? NaN) * end + (tooth(x) + 0.3) * (1 - end);
         return ACROSS.map(([out, over, shows], k) => {
           const zz = z + side * (at + out);
           // Over the highest of the ground just along the bank: between two sections the strip runs straight, and the triangles don't.
-          const ground = Math.max(...[-0.25, 0, 0.25].map((dx) => grid.surfaceAt(x + dx, zz + brook.zAt(x + dx) - z)));
+          // Not nearer the lane than its own end, where the ground climbs to the road.
+          const ground = Math.max(...[-0.25, 0, 0.25].map((dx) => (s < 0 ? Math.min(x + dx, x1) : Math.max(x + dx, x0))).map((to) => grid.surfaceAt(to, zz + brook.zAt(to) - z)));
           const y = k ? Math.max(level, ground) + over : level + over;
-          return [x, y, zz, shows * Math.min(end, near)];
+          return [x, y, zz, shows * end];
         });
       });
       lift(run, grid);

@@ -53,7 +53,7 @@ const BEFORE = {
   // #1535 built that fence again as a stock fence, its spans 3 m or less (97 colliders, from 87): both re-recorded, and with it left out all the rest
   // hashes as main's. Then the drifts of rushes and sedge on the brook's banks past the village and
   // the wet mud at its edge by the lane's bridge: drawn re-recorded again, for them and nothing else.
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '075dbbb4' },
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'ff86dd98' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };
