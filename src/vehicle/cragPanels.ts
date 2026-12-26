@@ -3,7 +3,7 @@
 
 import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
-import { cutPanel, joined, mirrored, onSkin, ribbon, strip, sweep } from './skinPanels.ts';
+import { backed, cutPanel, joined, mirrored, onSkin, ribbon, strip, sweep } from './skinPanels.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
 import { back, both, doorEdge, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
 import { CRAG_BONNET, CRAG_LINES, CRAG_SKIN, DEF_ARCH, DEF_DOOR, DEF_WHEELBASE, DEF_WING, cragArch, defScreenZ } from './cragBody.ts';
@@ -159,13 +159,15 @@ function cut(): CragPanels {
     { line: brow, gap: 0 }, { line: line(eaves) }, { line: backTop.slice(gutterAt), gap },
     { line: line([last(backTop), tailMid[1], tailMid[0], last(ridge)]) }, { line: back(ridge) },
   ];
-  const outline = [...[0.04, 0.18, 0.32, 0.44].map((x): Point => [x, skin.top(x, -1.74), -1.74]), ...turned([0.545, skin.top(0.5, -1.74) - 0.135, -1.74], (a) => [Math.sin(a), Math.cos(a), 0]), ...[1.806, 1.782].map((y): Point => [skin.side(y, -1.74), y, -1.74])];
-  const roundBack = [0.12, 0.36, 0.6, 0.84].map((t) => outline.map((q) => { // over the roof's back edge, all the way round it
-    const n = skin.normal(q);
-    const [flat, aft] = [Math.cos((t * Math.PI) / 2), Math.sin((t * Math.PI) / 2)];
-    return skin.onto([q[0] - n[0] * 0.05, q[1] - n[1] * 0.05, -1.745], [n[0] * flat, n[1] * flat, -aft]);
+  const backEdge = [0.04, 0.2, 0.34, 0.46].flatMap((x) => [0.15, 0.4, 0.65, 0.9].map((t) => { // over the roof's back edge
+    const a = (t * Math.PI) / 2;
+    return skin.onto([x, skin.top(x, -1.7) - 0.06, -1.74], [0, Math.cos(a), -Math.sin(a)]);
   }));
-  const roofRows = [...roundBack, ...topEdge(-1.7, -0.7, 0.15, 7), ...topEdge(-0.6, 0.22, 0.09, 8), ...[-0.62, -0.54, -0.46, -0.38].map((z) => above([[0.05, z], [0.5, z]]))];
+  const ball = [0.02, 0.26, 0.5, 0.74, 0.98].map((u) => [0, 0.25, 0.5, 0.75].map((v) => { // and round its corner, as fine as it turns
+    const [a, b] = [(u * Math.PI) / 2, (v * Math.PI) / 2];
+    return skin.onto([0.575, 1.815, -1.69], [Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)]);
+  }));
+  const roofRows = [backEdge, ...ball, ...topEdge(-1.7, -0.7, 0.15, 7), ...topEdge(-0.6, 0.22, 0.09, 8), ...[-0.62, -0.54, -0.46, -0.38].map((z) => above([[0.05, z], [0.5, z]]))];
   const roofSide = cutPanel(skin, roofLoop(0), { facing: [0.52, 0.74, -0.42], holes: [alpineHole], step: 0.2, lip: 0, through: roofRows, turn: 0.4 });
   const lip = ribbon(skin, whole(back(brow)), whole(back(lipFoot)), { rows: 4 });
   // The headlining, under it from just behind the screen to just ahead of the back, and down each side to the gutter.
@@ -215,7 +217,7 @@ function cut(): CragPanels {
     const a = -0.12 + ((Math.PI + 0.24) * i) / 20;
     return [x, DEF_ARCH.y + Math.sin(a) * (DEF_ARCH.r - 0.008), zR + Math.cos(a) * (DEF_ARCH.r - 0.008)];
   });
-  const tunnel = strip([around(0.8), around(0.558)]);
+  const tunnel = strip([around(0.558), around(0.8)]);
   const waist = (z0: number, z1: number) => on.moulding(side([[z0, D.y1], [z1, D.y1]]), BEAD, { turn: 0 });
 
   const roof = joined(roofSide, mirrored(roofSide), lip);
@@ -224,7 +226,7 @@ function cut(): CragPanels {
     fillerWell: joined(wall(closed(fillerHole), 0, 0.043), cutPanel(skin, [{ line: closed(fillerHole) }], { facing: [1, 0.1, 0], depth: -0.04, lip: 0, step: 0.2 })), lampPanel, wingVent,
     roof, lining: joined(liningSide, mirrored(liningSide)), screenFrame, apron, rearRail,
     bonnet: joined(lid, ...skirt, hem), bonnetInner: cutPanel(bon, [{ line: [...rim(0.3), rim(0.3)[0]] }], { facing: [0, 1, 0], step: 0.3, depth: -0.012, lip: 0, turn: 1 }),
-    backDoor, backDoorInner: cutPanel(skin, backEdges(0.012), { facing: [0, 0.05, -1], holes: [backHole], step: 0.4, depth: -0.045, lip: 0, turn: 1 }),
+    backDoor, backDoorInner: backed(cutPanel(skin, backEdges(0.012), { facing: [0, 0.05, -1], holes: [backHole], step: 0.4, depth: -0.045, lip: 0, turn: 1 })),
     doorInner: doorEdge([...doorFront, ...doorTop.slice(1), ...doorRear.slice(1), ...doorFoot.slice(1)], leaning, (p) => { const [x, y, z] = within(p); return [x, y, Math.max(z, D.rear + 0.03)]; }),
     vents: raised(ventLoop, [0, 0.4, 0.92], 0.009), flares: flare, liners: joined(liner(holeF, 0.38), tunnel),
     screenGlass: pane(screenHole, [0, 0.4, 0.92], 0.3), doorGlass: pane(doorHole, [1, 0.12, 0], 0.3), sideGlass: pane(sideHole, [1, 0.12, 0], 0.3),
@@ -233,7 +235,7 @@ function cut(): CragPanels {
     alpineRubber: rubber(alpineHole, 1), narrowRubber: rubber(narrowHole, 1.1), backRubber: rubber(backHole, 1.1),
     gutter: sweep(skin, line(back(eaves)), GUTTER), backGutter: sweep(skin, back(whole(backTop.slice(gutterAt))), GUTTER),
     capping: waist(-1.775, -0.392), doorCapping: waist(-0.38, 0.47),
-    shutLines: joined(...[doorFront, side([[0.287, 1.712], [-0.394, 1.712]]), side([[-0.386, 1.722], [-0.386, 1.6]]), doorRear, doorFoot].map((l) => dark(l, 1.1, 0.0016)), dark(wingRear, 0.6, 0.0035), dark(closed(ventLoop), 1.2, 0.0058)),
+    shutLines: joined(...[doorFront, side([[0.287, 1.712], [-0.394, 1.712]]), side([[-0.386, 1.722], [-0.386, 1.6]]), doorRear, doorFoot].map((l) => dark(l, 1.1, 0.0016)), dark(wingRear, 0.6, 0.0035), dark([...wingBack, ...seam(last(wingBack), wingInner[0]).slice(1)], 0.6, 0.005), dark(closed(ventLoop), 1.2, 0.0058)),
     bonnetShut: joined(...[rim(1).filter((p) => p[0] >= 0 && p[2] < 1.66)].map((l) => sweep(bon, [...back(l.map(([x, y, z]): Point => [-x, y, z])), ...l.slice(1)], [[-0.03, -0.004], [0.007, -0.004], [-0.03, -0.005]], { out: () => [0, 1, 0] }))),
     backShut: joined(dark(whole(backTop), 1.1, 0.0016), dark(rear([[0.455, 0.705], [-0.455, 0.705]]), 1.1, 0.0016), ...[0.468, -0.468].map((x) => dark(rear([[Math.abs(x), 0.7], [Math.abs(x), 0.65]]).map(([, y, z]): Point => [x, y, z]), 1))), jamb: joined(wall(doorFront, 0.004), wall(doorRear, 0.004, 0.04), wall(doorTop, 0.004, 0.04)),
     backDoorEdge: strip([[0.993, -1.789], [0.988, -1.755]].map(([k, z]) => closed(loopOf([...back(backTop), ...rear([[0.468, 0.705], [0, 0.705]]).slice(1)])).map(([x, y]): Point => [x * k, 1.28 + (y - 1.28) * k, z]))),
@@ -286,7 +288,7 @@ function bonnetRing(bon: Skin, t: number): Point[] {
 
 /** A wheel arch's flare: from where it meets the body, rolled over on to a flat face that stands off it, and turned back in at the wheel. */
 function buildFlare(skin: Skin, outer: readonly Point[], inner: readonly Point[]): Panel {
-  const n = 28;
+  const n = 26;
   const at = (l: readonly Point[], t: number): Point => {
     const k = t * (l.length - 1);
     const i = Math.min(l.length - 2, Math.floor(k));
@@ -297,7 +299,8 @@ function buildFlare(skin: Skin, outer: readonly Point[], inner: readonly Point[]
     const [o, w] = [at(outer, i / n), at(inner, i / n)];
     return shape.map(([s, h]): Point => {
       const [y, z] = [o[1] + (w[1] - o[1]) * s, o[2] + (w[2] - o[2]) * s];
-      return [skin.side(Math.min(y, 1.05), z) + h, y, z];
+      const tuck = s === 1 ? 0.026 * Math.abs((2 * i) / n - 1) ** 3 : 0; // its inner lip turned right in at the feet, less over the top where the tyre comes up to it
+      return [skin.side(Math.min(y, 1.05), z) + h - tuck, y, z];
     });
   });
   const out: Panel = { position: [], normal: [], index: [] };

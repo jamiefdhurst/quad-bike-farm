@@ -64,7 +64,7 @@ export function addSteelWheel(parent: THREE.Object3D, rim: THREE.Material, place
   const put = (g: THREE.BufferGeometry, mat: THREE.Material) => add(g, mat, parent).applyMatrix4(place);
   put(wheelParts('Dish', () => [turned(DISH, 26)]), rim);
   put(wheelParts('Black', () => [
-    turned(BACK, 20),
+    turned(BACK, 16),
     turned([[0.056, 0.06], [0.056, 0.098], [0.05, 0.108], [0.03, 0.112], [0.001, 0.112]], 14), // the hub, standing through the middle
     ...ringOf(8, 0.171).map(({ a, x, y }) => new THREE.PlaneGeometry(0.012, 0.045).rotateZ(a).translate(x, y, 0.0402)), // the slots round the dish's edge
   ]), MAT.chassis);
@@ -77,9 +77,10 @@ function spareTyre(): THREE.BufferGeometry {
   const p = g.getAttribute('position');
   const n = g.getAttribute('normal');
   const seen = Array.from({ length: p.count / 3 }, (_, i) => i * 3).filter((i) => !(p.getZ(i) < -0.05 && p.getZ(i + 1) < -0.05 && p.getZ(i + 2) < -0.05 && n.getZ(i) < -0.5));
+  const wall = new THREE.RingGeometry(0.2, 0.355, 24, 1).rotateY(Math.PI).translate(0, 0, -0.092).toNonIndexed(); // a plain side in its place, for whoever looks out through the back window
   const cut = new THREE.BufferGeometry();
   for (const [name, from] of [['position', p], ['normal', n]] as const) {
-    cut.setAttribute(name, new THREE.Float32BufferAttribute(seen.flatMap((i) => [i, i + 1, i + 2].flatMap((k) => [from.getX(k), from.getY(k), from.getZ(k)])), 3));
+    cut.setAttribute(name, new THREE.Float32BufferAttribute([...seen.flatMap((i) => [i, i + 1, i + 2].flatMap((k) => [from.getX(k), from.getY(k), from.getZ(k)])), ...wall.getAttribute(name).array], 3));
   }
   return cut;
 }
@@ -136,7 +137,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       // The lamps: the headlamp in its bright ring, the orange indicator above and outboard of it, the sidelamp below, three slots between them.
       const [hx, hy, hr] = CRAG_LAMPS.head;
       add(turned([[hr + 0.02, 0], [hr + 0.02, 0.004], [hr + 0.012, 0.006]], 32), MAT.chassis, root).position.set(s * hx, hy, LAMP_Z);
-      const rim = add(turned([[hr + 0.012, 0], [hr + 0.012, 0.012], [hr + 0.007, 0.019], [hr, 0.02], [hr - 0.004, 0.014]], 28), MAT.galv, root);
+      const rim = add(turned([[hr + 0.012, 0], [hr + 0.012, 0.012], [hr + 0.007, 0.019], [hr, 0.02], [hr - 0.004, 0.014]], 26), MAT.galv, root);
       rim.position.set(s * hx, hy, LAMP_Z);
       if (s > 0) rim.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
       const glass = fluteLens(turned([[hr, -0.002], [hr, 0.012], [hr * 0.92, 0.02], [hr * 0.7, 0.028], [hr * 0.4, 0.033], [0.001, 0.035]], 28), mats.lens, 'round');
@@ -181,10 +182,10 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       stations: lid, paint, under: (z) => BONNET_SURFACE.top(0.3, z) - 0.013,
       skin: (on) => {
         putPanel(on, P.bonnetInner, paint);
+        putPanel(on, P.bonnetShut, MAT.chassis); // (the dark under its edge lifts with it)
         return putPanel(on, P.bonnet, paint);
       },
     });
-    put(P.bonnetShut, MAT.chassis);
   }
 
   function screen() {

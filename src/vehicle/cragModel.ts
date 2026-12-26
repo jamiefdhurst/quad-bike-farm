@@ -92,8 +92,11 @@ export function buildCragModel(
 
   // Chassis: two box-section rails and cross members, the engine and gearbox, live axles with their diffs, coil springs and dampers (not
   // leaf springs), and the radius arms.
-  for (const s of [-1, 1]) rbox(0.08, 0.15, 3.6, 0.01, MAT.chassis, s * 0.43, 0.5, -0.05, root);
-  for (const z of [1.62, 0.6, -0.5, -1.55]) rbox(0.86, 0.1, 0.08, 0.01, MAT.chassis, 0, 0.5, z, root);
+  for (const s of [-1, 1]) {
+    rbox(0.08, 0.15, 2.95, 0.01, MAT.chassis, s * 0.43, 0.5, 0.275, root);
+    rbox(0.066, 0.08, 0.66, 0.01, MAT.chassis, s * 0.43, 0.548, -1.515, root); // shallower at the back, up behind the crossmember
+  }
+  for (const z of [1.62, 0.6, -0.5, -1.55]) rbox(0.86, z < -1 ? 0.07 : 0.1, 0.08, 0.01, MAT.chassis, 0, z < -1 ? 0.55 : 0.5, z, root);
   buildEngineBay(root, 'crag'); // the engine under the bonnet, seen when it's up (#920)
   rbox(0.3, 0.3, 0.6, 0.04, MAT.steel, 0, 0.6, 0.3, root); // gearbox and transfer box under the seat
   tube([0, 0.48, 0.05], [0, 0.4, zR + 0.25], 0.03, MAT.steel, root); // the propshafts

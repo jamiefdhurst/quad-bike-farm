@@ -68,7 +68,7 @@ export const CRAG_SKIN: SkinNumbers = {
   tailBow: 0,
   edge: [[-1.85, 0.15], [-0.6, 0.15], [-0.3, 0.13], [0.1, 0.09], [0.25, 0.05], [0.3, 0.03], [0.54, 0.03], [0.58, 0.032], [0.65, 0.045], [1.72, 0.05]],
   noseEdge: 0.055,
-  tailEdge: 0.018,
+  tailEdge: 0.018, roofCorner: { y: 1.755, r: 0.07 },
   lipNose: 0.05,
   lipTail: 0.045,
 };
