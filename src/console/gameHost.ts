@@ -192,7 +192,7 @@ export function backLanePlaces(layout: unknown, roads: Roads | null | undefined)
 
 /**
  * The A-road's and the lane's places (#687), on the new farm: `junction` 14 m up the lane from the give-way line at the A-road, `villagejunction` the same on the
- * village street's end, `lanesouth` 30 m before the lane's southern line, `cottages` in front of the pair on the lane, `postbox` at the end of our drive and
+ * village street's end, `villagelane` the same again at the street's other end, on to the lane, `lanesouth` 30 m before the lane's southern line, `cottages` in front of the pair on the lane, `postbox` at the end of our drive and
  * `busstop` by the A-road's bus bay. Each on the road or its verge, so you stand where you can see the thing. None of them is on the A-road itself, which turns
  * you round.
  */
@@ -209,6 +209,7 @@ export function aRoadPlaces(layout: Pick<PlacesLayout, 'laneFittings' | 'aRoadFi
   return {
     junction: on('lane', 17),
     villagejunction: stub ? on('streetEnd', stub.length - 17) : null,
+    villagelane: roads.road('street') ? on('street', 17) : null,
     lanesouth: on('lane', lane.length - 45),
     cottages: { x: F.cottages.minX + 3, z: (F.cottages.minZ + F.cottages.maxZ) / 2 },
     postbox: { x: F.postbox.x - 2, z: F.postbox.z },
@@ -457,6 +458,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       footpath: backLane.footpath, // at the fingerpost of the footpath to Upper Thornby
       junction: aRoad.junction, // up the lane from its give-way line at the A-road: the new farm's (#687)
       villagejunction: aRoad.villagejunction, // the same on the village street's end
+      villagelane: aRoad.villagelane, // up the street from its give-way line at the lane (#2299)
       lanesouth: aRoad.lanesouth, // 30 m before the lane's southern line, where you are turned round
       cottages: aRoad.cottages, // in front of the pair of cottages on the lane
       postbox: aRoad.postbox, // the postbox and bin stand at the end of our drive
