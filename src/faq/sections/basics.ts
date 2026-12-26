@@ -152,7 +152,8 @@ export const BASICS = {
           hill and the wood, with you, the girls, every vehicle, the trailers, the jerry cans, the toolbox, the jump leads and the four bottles marked on it.
           The key is in its own strip along the bottom, clear of the map. The game keeps going while it's open, so you can glance at it as you ride.
           A field edge is drawn only where something stands on it: a hedge in green, Home Ground's rails and the pit's fence thinner, and no drystone wall until
-          one is built, so a line on the map is always a line you will find on the ground.`,
+          one is built, so a line on the map is always a line you will find on the ground.
+          The A-road and the lane run off its edge because they carry on; you can't, and are turned round before you get there.`,
       tip: 'Lost? M shows the farm map, with the girls, the vehicles and the jerry cans on it.',
     },
     {
