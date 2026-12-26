@@ -3,17 +3,16 @@
 
 import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
-import { across, around, backed, cutPanel, joined, onSkin, ribbon, parted, roundLoop, spaced, strip, sweep } from './skinPanels.ts';
+import { across, around, backed, cutPanel, joined, onSkin, ribbon, parted, spaced, strip, sweep } from './skinPanels.ts';
+import { back, both, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
 import { FINCH_ARCH, FINCH_LINES, FINCH_SKIN, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
 
 const SHUT = 0.0022; // each panel's half of a shut line: 4.4 mm across
 const FIT = 0.0015; // and round the lamps and the grille
-const RUBBER = [[-0.012, -0.011], [-0.009, 0.004], [0.009, 0.004], [0.012, -0.011], [-0.012, -0.011]] as const; // a window rubber's section: across, out, and shut on the inside
 const CHROME = [[-0.006, 0], [-0.0045, 0.007], [0.0045, 0.007], [0.006, 0]] as const;
 const STRIPE = [[-0.004, 0], [-0.004, 0.0045], [0.004, 0.0045], [0.004, 0]] as const;
 const GUTTER = [[-0.006, 0], [-0.005, 0.009], [0.004, 0.009], [0.006, 0]] as const;
-const DARK = [[-0.0045, -0.005], [0.0045, -0.005], [-0.0045, -0.006]] as const; // what you see down a shut line, from outside and in: the seal behind it
 
 export const FINCH_SURFACE: Skin = carSkin(FINCH_SKIN);
 
@@ -39,14 +38,8 @@ function cut(): FinchPanels {
   const skin = FINCH_SURFACE;
   const L = FINCH_LINES;
   const T = FINCH_TRIM;
-  const side = (pts: readonly (readonly [number, number])[], curve = false) => onSkin(skin, 'side', flat(pts, curve));
-  const front = (pts: readonly (readonly [number, number])[], curve = false) => onSkin(skin, 'front', flat(pts, curve));
-  const rear = (pts: readonly (readonly [number, number])[], curve = false) => onSkin(skin, 'rear', flat(pts, curve));
-  const above = (pts: readonly (readonly [number, number])[], curve = false) => onSkin(skin, 'top', flat(pts, curve));
+  const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall } = linesOn(skin);
   const full = (pts: readonly (readonly [number, number, number])[], curve = true) => spaced(pts, { curve, middle: true }).map((p) => skin.onto(p));
-  const seam = (a: Point, b: Point) => spaced([a, b]).map((p) => skin.onto(p));
-  const last = (l: readonly Point[]) => l[l.length - 1];
-  const back = (l: readonly Point[]) => [...l].reverse();
   /** Round a corner of the car at one height, between two points on the skin. */
   const corner = (a: Point, b: Point, zc: number, n = 12) => {
     const turn = (p: Point) => Math.atan2(Math.abs(p[2] - zc), p[0]) / (Math.PI / 2);
@@ -62,9 +55,6 @@ function cut(): FinchPanels {
       return [zc + Math.cos(a) * (FINCH_ARCH.r + out), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + out)];
     }));
   };
-  /** The left half's edges and then the same down the right, for a piece that goes right across: the left's runs from the middle to the middle. */
-  const both = (left: Edge[]): Edge[] => [...left, ...[...left].reverse().map((e) => ({ line: across(e.line), gap: e.gap }))];
-  const loopOf = (left: readonly Point[]) => [...left, ...across(left).slice(1, -1)];
 
   // The lines --------------------------------------------------------------------------
   const doorFront = side(L.doorFront, true);
@@ -105,9 +95,8 @@ function cut(): FinchPanels {
   const tailCorner = corner(last(archR), last(tailSide), -1.1);
 
   // The windows' edges, with their corners rounded.
-  const doorHole = onSkin(skin, 'side', loop2(L.doorGlass, 0.04));
-  const quarterHole = onSkin(skin, 'side', loop2(L.quarterGlass, 0.045));
-  const spacedOn = (l: readonly Point[], closed = false) => spaced(l, { closed }).map((p) => skin.onto(p));
+  const doorHole = onSkin(skin, 'side', flatLoop(L.doorGlass, 0.04));
+  const quarterHole = onSkin(skin, 'side', flatLoop(L.quarterGlass, 0.045));
   const doorHoleAt = spacedOn(doorHole, true);
   const quarterHoleAt = spacedOn(quarterHole, true);
   const hatchHole = loopOf(full(L.hatchGlass));
@@ -194,12 +183,8 @@ function cut(): FinchPanels {
 
   // Glass, a little behind the skin, each in its rubber ----------------------------------
   const screenLoop = loopOf(screenHalf);
-  const pane = (loop: readonly Point[], facing: Point, step = 0.11) => cutPanel(skin, [{ line: [...loop, loop[0]] }], { facing, step, depth: -0.006, lip: 0, turn: 0.5 });
-  const rubber = (loop: readonly Point[], wide = 1, turn = 0.17) => sweep(skin, loop, RUBBER.map(([a, h]): [number, number] => [a * wide, h]), { closed: true, turn });
 
   // Mouldings and shut lines ---------------------------------------------------------------
-  const dark = (l: readonly Point[], wide = 1, up = 0, turn = 0.06) => sweep(skin, l, DARK.map(([a, h]): [number, number] => [a * wide, h + up]), { caps: false, turn });
-  const wall = (l: readonly Point[], off: number, deep = 0.055) => sweep(skin, l, [[off, -0.012], [off, -deep], [off, -0.012]], { caps: false }); // the opening's own edge, which shows with the door open
   const at = (y: number, z0: number, z1: number) => side([[z0, y], [z1, y]]);
   const belt = (z0: number, z1: number) => sweep(skin, side([[z1, beltAt(z1)], [z0, beltAt(z0)]]), CHROME);
 
@@ -242,14 +227,13 @@ function cut(): FinchPanels {
   const lowered = (l: readonly Point[], y: number) => l.map((p): Point => [p[0], y, p[2]]);
   const noseRim = [...frontCorner, ...noseFoot.slice(1)];
   const tailRim = [...tailCorner, ...rear([[0.645, 0.385], [0, 0.376]]).slice(1)];
-  const whole = (half: readonly Point[]) => [...half, ...across(half).slice(1)];
 
   const lampRing = [...lampRound(T.tailLamp.top), ...lampEnd.slice(1), ...back(lampRound(T.tailLamp.foot)).slice(1), ...back(lampInner).slice(1)];
   const lens = (y0: number, y1: number) => cutPanel(skin, [
     { line: lampRound(y1), gap: 0.004 }, { line: side([[T.tailLamp.z, y1], [T.tailLamp.z, y0]]), gap: 0.004 }, { line: back(lampRound(y0)), gap: 0.001 }, { line: rear([[T.tailLamp.x, y0], [T.tailLamp.x, y1]]), gap: 0.004 },
   ], { facing: [0.5, 0.05, -0.85], depth: 0.003, lip: 0.007, turn: 0.5 });
   const lamp = (pts: readonly (readonly [number, number])[], depth: number) => {
-    const l = spacedOn(onSkin(skin, 'front', loop2(pts, 0.012)), true);
+    const l = spacedOn(onSkin(skin, 'front', flatLoop(pts, 0.012)), true);
     return cutPanel(skin, [{ line: [...l, l[0]], gap: 0.001 }], { facing: [0, 0, 1], depth, lip: 0.012, turn: 0.5 });
   };
   const fillerAt = onSkin(skin, 'side', Array.from({ length: 21 }, (_, i): [number, number] => [T.filler.z + Math.cos((i * Math.PI) / 10) * T.filler.r, T.filler.y + Math.sin((i * Math.PI) / 10) * T.filler.r]));
@@ -289,13 +273,3 @@ const far = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[
 
 /** The chrome strip under the windows, just below their rubbers: level along the door, rising a little towards the tail. */
 const beltAt = (z: number) => (z > -0.5 ? 0.886 + 0.008 * Math.max(0, z + 0.48) : 0.886 + (-0.5 - z) * 0.034);
-
-/** A flat line's points no more than 3 cm apart, straight or curved through them. */
-function flat(pts: readonly (readonly [number, number])[], curve: boolean): [number, number][] {
-  return spaced(pts.map(([a, b]) => [a, b, 0]), { curve, middle: true }).map((p): [number, number] => [p[0], p[1]]);
-}
-
-/** A flat loop with its corners rounded by `r`. */
-function loop2(pts: readonly (readonly [number, number])[], r: number): [number, number][] {
-  return roundLoop(pts.map(([a, b]) => [a, b, 0]), r).map((p): [number, number] => [p[0], p[1]]);
-}

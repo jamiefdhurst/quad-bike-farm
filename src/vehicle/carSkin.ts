@@ -39,6 +39,8 @@ export interface SkinNumbers {
   /** The rounding of the bonnet's front edge and the tail's top one. */
   lipNose: number;
   lipTail: number;
+  /** The z its nose and its tail part at: 0, the car's middle, unless the skin is only a piece of a car (a truck's bonnet). */
+  middle?: number;
 }
 
 /** A car's skin: `f` is how far outside it a point is (negative inside), in metres near the surface. */
@@ -134,7 +136,7 @@ export function carSkin(n: SkinNumbers): Skin {
     const c = beyond(z - nz, (noseAt(x + D, y) - nz) / D, (noseAt(x, y + D) - nz) / D);
     const tz = tailAt(x, y);
     const d = beyond(tz - z, (tailAt(x + D, y) - tz) / D, (tailAt(x, y + D) - tz) / D);
-    const [end, corner, lip] = z > 0 ? [c, n.noseEdge, n.lipNose] : [d, n.tailEdge, n.lipTail];
+    const [end, corner, lip] = z > (n.middle ?? 0) ? [c, n.noseEdge, n.lipNose] : [d, n.tailEdge, n.lipTail];
     const near = ease((end + 3 * lip) / (2 * lip)); // the end's own rounding comes in over eight centimetres or so: all at once it left a step across the bonnet, and over two a pinch in the tail's top corners
     return rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
   };
