@@ -20,8 +20,8 @@ export interface CardShape {
 
 export interface CardMats { card: THREE.Material; black: THREE.Material; bright: THREE.Material }
 
-const PROUD = 0.0035; // how far a pleat stands out of the card
-const WELT = 0.006; // and half how wide it is
+const PROUD = 0.006; // how far a pleat stands out of the card
+const WELT = 0.009; // and half how wide it is
 
 /** The lines a panel's points are on, across a pressed welt at each of `at`. */
 const lines = (from: number, to: number, at: readonly number[], fine: boolean): { v: number; up: boolean }[] => [
@@ -67,11 +67,10 @@ export function buildDoorCard(n: CardShape, { mats, side = 1, fine = true }: { m
   const bright: THREE.BufferGeometry[] = [new THREE.BoxGeometry(0.004, 0.009, n.to - n.from).translate(n.x - 0.001, n.top + 0.003, (n.from + n.to) / 2)]; // the bright strip along its top
   const { armrest: a, pocket: p, winder: w, handle: h } = n;
   if (fine && a) {
-    // A padded bar on two feet, its ends turned in to the card.
+    // A square-edged pull: a ledge out from the card with a lip turned up and down along its edge, open underneath for the fingers.
     const [z0, z1] = [a.from, a.to];
-    const r = a.h / 2;
-    const bar = sweepGeometry([[n.x + 0.004, a.y - 0.012, z0 + 0.004], [n.x - a.out * 0.7, a.y - 0.004, z0 + 0.006], [n.x - a.out, a.y, z0 + 0.03], [n.x - a.out, a.y, z1 - 0.03], [n.x - a.out * 0.7, a.y - 0.004, z1 - 0.006], [n.x + 0.004, a.y - 0.012, z1 - 0.004]].map(([x, y, z]) => new THREE.Vector3(x, y, z)), r, { radial: 10 });
-    vinyl.push(bar, rounded(a.out, a.h * 0.7, z1 - z0 - 0.03, 0.008).translate(n.x - a.out / 2, a.y + a.h * 0.08, (z0 + z1) / 2));
+    vinyl.push(rounded(a.out + 0.006, a.h * 0.5, z1 - z0, 0.007).translate(n.x - a.out / 2 + 0.003, a.y + a.h * 0.25, (z0 + z1) / 2));
+    vinyl.push(rounded(0.016, a.h, z1 - z0, 0.006).translate(n.x - a.out + 0.006, a.y, (z0 + z1) / 2));
   }
   if (fine && p) {
     const front = rounded(p.out, p.top - p.foot, p.to - p.from, 0.012);

@@ -53,10 +53,17 @@ export function rimArcs(worn: boolean): { from: number; to: number; worn: boolea
 
 /** The broad moulding across a wheel of radius `r`, [across, up] points, the right-hand half from the top of the middle round to its foot: it droops to the rim and flares into it. */
 export function broadSpoke(r: number): [number, number][] {
-  return ([
+  let line: [number, number][] = ([
     [0, 0.19], [0.22, 0.18], [0.32, 0.145], [0.72, -0.12], [0.8, -0.15], [0.86, -0.135], [0.905, -0.075], [0.93, 0.01], [0.985, 0.01], [0.992, -0.12], [0.975, -0.22], [0.93, -0.36], [0.86, -0.51], [0.81, -0.585],
     [0.765, -0.56], [0.735, -0.5], [0.69, -0.45], [0.62, -0.41], [0.31, -0.255], [0.22, -0.23], [0, -0.225],
   ] as const).map(([x, y]) => [x * r, y * r]);
+  for (let pass = 0; pass < 2; pass++) { // its corners cut twice over, so what was drawn in straight lines runs in curves
+    line = [line[0], ...line.slice(1).flatMap(([x, y], i): [number, number][] => {
+      const [px, py] = line[i];
+      return [[px * 0.75 + x * 0.25, py * 0.75 + y * 0.25], [px * 0.25 + x * 0.75, py * 0.25 + y * 0.75]];
+    }), line[line.length - 1]];
+  }
+  return line;
 }
 
 const onRim = (a: number, r: number, y = 0) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);

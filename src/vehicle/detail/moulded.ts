@@ -91,6 +91,13 @@ export function roundedLoop(w: number, h: number, r: number, steps = 4): [number
   return out;
 }
 
+/** A padded slab `w` by `h` with corners of radius `r`, `thick` through with its edges rounded over, flat faces to +z and -z, round the origin (a sun visor, a mirror's shell). */
+export function paddedSlab(w: number, h: number, r: number, thick: number): THREE.BufferGeometry {
+  const ease = Math.min(thick * 0.45, r * 0.8);
+  const shape = new THREE.Shape(roundedLoop(w - ease * 2, h - ease * 2, r - ease * 0.5, 5).map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, { depth: thick - ease * 2, bevelEnabled: true, bevelSize: ease, bevelThickness: ease, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, ease - thick / 2);
+}
+
 /**
  * A closed block across the car with its long edges eased: `section` is its outline ([forward, up] points going the way a dash's do), from `x0` to `x1`.
  * The solid parts of a dash (its ends, its middle) are these, let in to the open moulding, so their side walls are flat.
@@ -141,6 +148,7 @@ export const KIT: Kit = {
     skinRings: 'a skin over rings of points handed in, which the pieces here are made with',
     capRing: 'closes the end of a skin handed in',
     roundedLoop: 'a rounded oblong\'s outline, as points',
+    paddedSlab: 'a slab with rounded corners and edges, as a geometry (a sun visor, a mirror\'s shell)',
   },
   pieces: [
     {

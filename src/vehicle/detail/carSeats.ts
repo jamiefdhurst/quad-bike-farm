@@ -51,22 +51,24 @@ export function padHeight(p: Pad, x: number, z: number): number {
 /** Its pieces, by material. `fine` false is the plainer one a passing car has. */
 export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; plain: THREE.BufferGeometry; side: THREE.BufferGeometry; piping: THREE.BufferGeometry | null } {
   const [back, front] = p.corner;
-  const bend = fine ? [0, 0.13, 0.5, 1] : [0, 0.4, 1];
+  const bend = fine ? [0, 0.045, 0.16, 0.36, 0.66, 1] : [0, 0.4, 1];
   const zs = [...new Set([
     ...bend.map((t) => t * back), ...bend.map((t) => p.len - t * front), (p.tuck ?? p.soft) * 0.35, p.len - p.soft * 0.35, ...(fine ? [0.3, 0.5, 0.7] : [0.5]).map((t) => t * p.len),
   ].map((z) => Math.round(z * 1e4) / 1e4))].sort((a, b) => a - b);
   // The columns: the cloth's edges stay where they are, and the outer borders follow the pad's own edge in round its corners.
   const cuts = p.cloth.flat();
   const outer = p.w / 2;
+  const widest = Math.max(...cuts.map(Math.abs));
+  const draw = (z: number) => Math.min(1, (halfWidth(p, z) - 0.014) / widest); // the cloth's seams draw in where the pad's corners would cut across them
   const cols: { at: (z: number) => number; cloth: boolean }[] = [];
   const steps = (a: number, b: number, n: number, cloth: boolean) => {
-    for (let i = 0; i < n; i++) cols.push({ at: () => a + ((b - a) * i) / n, cloth });
+    for (let i = 0; i < n; i++) cols.push({ at: (z) => (a + ((b - a) * i) / n) * draw(z), cloth });
   };
   const edge = fine ? [1, 0.93, 0.72, 0.4] : [1, 0.8];
-  for (const t of edge) cols.push({ at: (z) => cuts[0] - (halfWidth(p, z) + cuts[0]) * t, cloth: false });
+  for (const t of edge) cols.push({ at: (z) => cuts[0] * draw(z) - (halfWidth(p, z) + cuts[0] * draw(z)) * t, cloth: false });
   for (let i = 0; i + 1 < cuts.length; i++) steps(cuts[i], cuts[i + 1], i % 2 ? (fine ? 4 : 2) : 2, i % 2 === 0);
-  cols.push({ at: () => cuts[cuts.length - 1], cloth: false });
-  for (const t of [...edge].reverse()) cols.push({ at: (z) => cuts[cuts.length - 1] + (halfWidth(p, z) - cuts[cuts.length - 1]) * t, cloth: false });
+  cols.push({ at: (z) => cuts[cuts.length - 1] * draw(z), cloth: false });
+  for (const t of [...edge].reverse()) cols.push({ at: (z) => cuts[cuts.length - 1] * draw(z) + (halfWidth(p, z) - cuts[cuts.length - 1] * draw(z)) * t, cloth: false });
   const n = cols.length;
   const pos: number[] = [];
   const uv: number[] = [];
@@ -140,6 +142,21 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
   side.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2));
   side.setIndex(sidx);
   side.computeVertexNormals();
+  // The far face again on corners of its own, lit the same, its grain laid flat across it: on the edge's it was drawn out in streaks.
+  const n0 = side.attributes.normal;
+  const wall = m * (d - 1) * 6; // where the far face's triangles start
+  const base = spos.length / 3;
+  const nrm = [...n0.array];
+  for (let i = 0; i < m; i++) {
+    const f = footOf(i);
+    spos.push(spos[f * 3], spos[f * 3 + 1], spos[f * 3 + 2]);
+    suv.push(spos[f * 3], spos[f * 3 + 2]);
+    nrm.push(n0.getX(f), n0.getY(f), n0.getZ(f));
+  }
+  side.setAttribute('position', new THREE.Float32BufferAttribute(spos, 3));
+  side.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2));
+  side.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  side.setIndex(sidx.map((v, i) => (i < wall ? v : base + (v - (d - 1)) / d)));
   return {
     cloth: trimScale(only(faces.cloth), 'houndstooth'), plain: trimScale(only(faces.plain), 'cloth'), side: trimScale(side, 'vinyl'),
     piping: fine ? sweepGeometry([...loop, loop[0]].map((q) => new THREE.Vector3(...q)), 0.0024, { radial: 5, caps: false }) : null,
@@ -213,7 +230,7 @@ export function buildFrontSeat(n: FrontSeat, { mats, door = 1, fine = true }: Fr
 /** A back bench: its cushion and its back, each a pad shaped for as many people as it has bands of cloth, the back leaning by `lean` from the cushion's back edge. */
 export function buildRearBench({ cushion, back, lean }: { cushion: Pad; back: Pad; lean: number }, { mats, fine = true }: { mats: SeatMats; fine?: boolean }): THREE.Group {
   const g = new THREE.Group();
-  addPad(g, cushion, mats, new THREE.Matrix4(), { fine });
+  addPad(g, cushion, mats, new THREE.Matrix4().makeTranslation(0, 0, -0.03), { fine }); // run in under the backrest, so no slot shows between them
   addPad(g, back, mats, new THREE.Matrix4().makeRotationX(-lean), { up: true, fine });
   return g;
 }

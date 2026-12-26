@@ -222,7 +222,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 35 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 36 |
 
 ### Stone
 
@@ -531,7 +531,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `knobGeometry` | A gear or lever knob of `kind`, sitting on the origin | kind, size | ball, pear, mushroom, tHandle, billet |  | 1 | 252 | 1 | 0 |
 | `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, gaiter, mats } |  |  | 4 | 732 | 3 | 1 |
-| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant | kind (centre, pistol, ratchet), { mats } |  |  | 8 | 3,840 | 6 | 1 |
+| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant | kind (centre, pistol, ratchet), { mats } |  |  | 8 | 3,840 | 6 | 2 |
 | `buildPedal` | A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad | kind (pad, organ, tractor), { drop, mats } |  |  | 6 | 3,404 | 2 | 0 |
 
 ### Car seats
@@ -540,8 +540,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildFrontSeat` | A front seat: its cushion with its frame, runners and knob, and its back, which tips about its own origin | numbers, { mats, door, fine } |  |  | 12 | 2,136 | 5 | 1 |
-| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 1,648 | 4 | 1 |
+| `buildFrontSeat` | A front seat: its cushion with its frame, runners and knob, and its back, which tips about its own origin | numbers, { mats, door, fine } |  |  | 12 | 2,568 | 5 | 1 |
+| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 2,176 | 4 | 1 |
 
 ### Door cards
 
@@ -549,7 +549,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,950 | 3 | 1 |
+| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 2,130 | 3 | 1 |
 
 ### Mouldings
 
@@ -642,7 +642,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 13 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 17 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 18 |
 
 ### Radios
 
