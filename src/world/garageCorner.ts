@@ -3,6 +3,7 @@
 // corner to the street's own pavement. Pure: no Three.js, no DOM. village.ts asks it for the ground and the hard standing; garageCornerProps.ts draws it.
 
 import type { Bounds } from './polygons.ts';
+import { awayFrom, FOOTWAY, kerbSlope as slope, paces as steps, type FootwayStation } from './laneFootway.ts';
 import type { RoadSample } from './roads.ts';
 import type { WallSide } from './wallLay.ts';
 
@@ -24,9 +25,6 @@ export interface CornerGarage {
 /** The street the footway turns into, as far as its mouth: its samples, half its width, its pavement's, and how much wider its tarmac is at sample `i`. */
 export interface CornerStreet { road: readonly RoadSample[]; half: number; pavement: number; flareAt(i: number): number; from: number }
 
-/** A place along the footway: its kerb's foot by the road, its back edge, and how far its top stands over the ground (dropped where it meets a road or a ramp). */
-export interface FootwayStation { kerb: Pt; back: Pt; lift: number }
-
 /** m: how the level eases into the land round it. West, and south as far as the way out, it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
 const EASE = { west: 0.7, south: 1, east: 3.9, north: 3.45, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
 /** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 0.4 north, to the ground's next metre, and 1.4 east, past the middle of the garage, whose north wall goes down to the bank and whose back wall to its last half metre, near enough level for its gullies. */
@@ -34,8 +32,6 @@ const PAST = { west: 0.4, south: 0.6, east: 1.4, north: 0.4 };
 const RAMP_EASE = { in: 1.5, out: 1 }; // m a ramp's sides take to run out into the ground beside it
 const OUT_SPLAY = 0.1; // m the way out runs past the slab's side by at the pavement, towards the A-road
 const CORNER = 1.2; // m the footway's kerb is cut back from the corner of the lane and the street
-/** m: how high the footway stands over the ground, with its kerb and dropped, and how long it takes to drop at the bridge. */
-export const FOOTWAY = { lift: 0.16, dropped: 0.08, drop: 1.6 };
 /** The walls beside the slab (#1533 carries them on all round): how thick, how far they stand over the footway's side, and how far down past it, to the slab's own ground. */
 export const CORNER_WALL = { thick: 0.5, high: 0.5, sink: 1.15, piece: 2.6 };
 
@@ -121,10 +117,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const inner: Pt = [backX, lineAt(back, backX)]; // where its back edge turns the corner
   const onLane = (z: number, lift: number): FootwayStation => ({ kerb: [laneX, z], back: [backX, Math.min(z, inner[1])], lift });
   const onStreet = (x: number, lift: number): FootwayStation => ({ kerb: [x, lineAt(edge, x)], back: x < backX ? inner : [x, Math.max(inner[1], lineAt(back, x))], lift });
-  const steps = (a: number, b: number): number[] => Array.from({ length: Math.max(1, Math.round(b - a)) + 1 }, (_, i, all = Math.max(1, Math.round(b - a))) => mix(a, b, i / all));
   const { lift, dropped, drop } = FOOTWAY;
-  /** Down (or up) from `a` to `b`: the dropped kerb's slope in quarters. */
-  const slope = (a: number, b: number, from: number, to: number): Array<[number, number]> => [0, 0.25, 0.5, 0.75, 1].map((t) => [mix(a, b, t), mix(from, to, smooth(t))]);
   const bend: FootwayStation[] = Array.from({ length: 7 }, (_, i) => {
     const t = i / 6;
     const end: Pt = [laneX + CORNER, lineAt(edge, laneX + CORNER)];
@@ -174,22 +167,4 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
     },
     pavedZ: lineAt(back, wayOut.maxX),
   };
-}
-
-/** m from (x, z) to a convex shape given by its corners, 0 inside it. */
-function awayFrom(q: readonly Pt[], x: number, z: number): number {
-  let best = Infinity;
-  let [pos, neg] = [false, false];
-  q.forEach(([ax, az], i) => {
-    const [bx, bz] = q[(i + 1) % q.length];
-    const [dx, dz] = [bx - ax, bz - az];
-    const L2 = dx * dx + dz * dz;
-    if (L2 < 1e-9) return;
-    const side = dx * (z - az) - dz * (x - ax);
-    if (side > 0) pos = true;
-    if (side < 0) neg = true;
-    const t = clamp01(((x - ax) * dx + (z - az) * dz) / L2);
-    best = Math.min(best, Math.hypot(x - ax - t * dx, z - az - t * dz));
-  });
-  return pos && neg ? best : 0;
 }

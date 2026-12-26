@@ -249,7 +249,7 @@ export const TURN_ROUND_PLAN = {
  */
 export const LANE_FITTINGS_PLAN = {
   cottages: { rect: [920, 418, 944, 442], yaw: Math.PI / 2, gardenDepth: 12 }, // a pair, semi-detached, their fronts to the lane
-  gateways: [{ at: [912, 205], width: 4.5 }], // none at the small farm's track mouth (z 459.5): a shut leaf stood across its track, and the hedge is open there anyway (#1082)
+  gateways: [{ at: [912, 205], width: 4.5 }, { at: [912.8, 520], width: 4.5 }], // the second in the frontage the lane's houses left (#1520); none at the small farm's track mouth (z 459.5): a shut leaf stood across its track, and the hedge is open there anyway (#1082)
   gritBins: [[906, -5]], // by the bend, on its outside, beside Back Lane's mouth (at (905, -2) it stood on the edge of Back Lane's tarmac, #1187); the junctions have their own
   postbox: [898.5, 338], // west verge, north of the drive's mouth, clear of its bellmouth's tarmac (#1474)
   binStand: [898.65, 353], // and south of it, clear of the tarmac too
@@ -352,7 +352,7 @@ export const NEIGHBOUR_LAND_PLAN = {
   // hedges start where the bend is past: x 912 from z 8, the north hedge from x 950), the east hedge is at x 1282, clear of the A-road's verge (its
   // edge is at 1287 at the nearest), and the cottages' plot (plan 912 to 960, 405 to 450) is not hedged across: the lane hedge and the z 420 hedge leave it.
   lines: [
-    { x: 912, from: 8, to: 405, gaps: [[289, 295], [127.5, 132.5], [202.75, 207.25]] }, // it stops at z 405 for the village's approach (#819), the small farm's track and the lane's houses with their own hedges; the stub it had from z 555 on to her z 560 hedge ran in front of l3's (#1084)
+    { x: 912, from: 8, to: 405, gaps: [[289, 295], [127.5, 132.5], [202.75, 207.25]] }, // it stops at z 405 for the village's approach (#819), the small farm's track and its yard, and goes on from z 479.7 (below)
     { x: 1110, from: -18, to: 560, gaps: [[98, 103], [290, 295]] },
     { x: 1230, from: 150, to: 560, gaps: [[300, 305]] },
     { x: 1282, from: -18, to: 560, gaps: [] },
@@ -360,6 +360,9 @@ export const NEIGHBOUR_LAND_PLAN = {
     { z: 150, from: 912, to: 1282, gaps: [[1000, 1005], [1170, 1175]] },
     { z: 420, from: 962, to: 1110, gaps: [[1000, 1005]] },
     { z: 560, from: 912, to: 1282, gaps: [] },
+    // The frontage the lane's houses left when they moved down to the street (#1520), with a gateway of its own, and the corner by the small farm's yard. `own`: leafed from a stream of their own, so nothing dealt after them moves.
+    { x: 912.8, from: 479.7, to: 560, gaps: [[517.75, 522.25]], own: true }, // 0.8 m further back than the rest, so the village sign past its end is seen from 40 m up the lane
+    { z: 479.7, from: 912.8, to: 932, gaps: [], own: true }, // against the yard wall's south face, so there is no way through between them
   ],
   northGate: { at: [912, 130], width: 5 },
   open: [[1110, 100.5], [1002.5, 420]], // the herd's two north fields run together, and the south field is open to the yard's
@@ -1120,8 +1123,8 @@ function placeNeighbourLand(L: typeof NEIGHBOUR_LAND_PLAN = NEIGHBOUR_LAND_PLAN)
   return {
     fields: L.fields.map((f) => ({ name: f.name, minX: px(f.rect[0]), minZ: pz(f.rect[1]), maxX: px(f.rect[2]), maxZ: pz(f.rect[3]), tone: f.tone })),
     lines: L.lines.map((l) => (l.x !== undefined
-      ? { axis: 'x', at: px(l.x), from: pz(l.from), to: pz(l.to), gaps: l.gaps.map(([a, b]) => [pz(a), pz(b)]) }
-      : { axis: 'z', at: pz(l.z), from: px(l.from), to: px(l.to), gaps: l.gaps.map(([a, b]) => [px(a), px(b)]) })),
+      ? { axis: 'x', at: px(l.x), from: pz(l.from), to: pz(l.to), gaps: l.gaps.map(([a, b]) => [pz(a), pz(b)]), ...(l.own ? { own: true } : {}) }
+      : { axis: 'z', at: pz(l.z), from: px(l.from), to: px(l.to), gaps: l.gaps.map(([a, b]) => [px(a), px(b)]), ...(l.own ? { own: true } : {}) })),
     gate: { x: px(L.northGate.at[0]), z: pz(L.northGate.at[1]), width: L.northGate.width },
     open: L.open.map(([x, z]) => ({ x: px(x), z: pz(z) })),
     stock: L.stock.map((k) => ({
@@ -1784,18 +1787,20 @@ export const VILLAGE_PLAN = {
   boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
   farBench: [1208, 713.4], // a bench at the street's far end, on the north verge, looking over the street (#543)
   /**
-   * The lane's approach (#819): the village builds up as you drive in. A pair of 30 mph discs on the lane at z 481 (from the north) and z 805 (from the south), each post's
+   * The lane's approach (#819): the village builds up as you drive in. A pair of 30 mph discs on the lane at z 562 (from the north) and z 805 (from the south), each post's
    * back the national limit for the traffic leaving, with the village sign 4 m on (`laneGate`); three houses facing the lane across their front gardens, and a small farm, a stone
    * house and a barn round a walled yard with its gateway on a track from the lane. A sign's `yaw` is where its front looks (0 south, Math.PI north, Math.PI / 2 east). The
    * lane's middle is x 905 and its tarmac 2.6 m either side. A house's `plot` is the stretch of the lane (plan z) its
-   * front garden's hedge keeps inside (#1084): l3's ends at the face of the neighbour's z 560 hedge.
+   * front garden's hedge keeps inside (#1084): l3's ends 6 m short of the bridge's pier. They stood 81 m further up the lane until #1520.
+   * `footway` runs down the lane's east edge past their gates from the village sign to the bridge, where there is no room for it (it goes on south of it, `garage.footway`), and
+   * `noFootway` is the sign for that on each way up to the bridge, on the driver's left, 45 m before the footway stops.
    */
   approach: {
     limit: 30,
     houses: [
-      { id: 'l1', at: [927, 500], yaw: -Math.PI / 2, design: 'gabled', halfX: 5.5, halfZ: 4.2, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#7a2a22', plot: [488, 514.3] },
-      { id: 'l2', at: [927, 526], yaw: -Math.PI / 2, design: 'thatched', halfX: 4.4, halfZ: 3.6, wallHeight: 4, ridge: 7.2, wall: 'stone', door: '#2d4a3a', plot: [514.3, 540] },
-      { id: 'l3', at: [927, 552], yaw: -Math.PI / 2, design: 'bungalow', halfX: 6, halfZ: 4.2, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#d8cfae', door: '#23406b', plot: [540, 559.2] },
+      { id: 'l1', at: [927, 581], yaw: -Math.PI / 2, design: 'gabled', halfX: 5.5, halfZ: 4.2, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#7a2a22', plot: [569, 595.3] },
+      { id: 'l2', at: [927, 607], yaw: -Math.PI / 2, design: 'thatched', halfX: 4.4, halfZ: 3.6, wallHeight: 4, ridge: 7.2, wall: 'stone', door: '#2d4a3a', plot: [595.3, 621] },
+      { id: 'l3', at: [927, 633], yaw: -Math.PI / 2, design: 'bungalow', halfX: 6, halfZ: 4.2, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#d8cfae', door: '#23406b', plot: [621, 640.2] },
     ],
     farm: {
       yard: [932, 442, 982, 478], wall: 0.5, wallHeight: 1.4,
@@ -1805,8 +1810,10 @@ export const VILLAGE_PLAN = {
       barn: { id: 'fb', name: 'the barn', at: [957, 470.5], yaw: Math.PI, design: 'barn', halfX: 13, halfZ: 5, wallHeight: 4.4, ridge: 7.2, wall: 'stone', door: '#5a4a32' },
     },
     signs: [
-      ...laneGate(481, 1), ...laneGate(805, -1),
+      ...laneGate(562, 1), ...laneGate(805, -1),
     ],
+    footway: [907.6, 568, 909.3, 645.5],
+    noFootway: [{ at: [909.78, 600.5], yaw: Math.PI }, { at: [900.8, 704], yaw: 0 }],
   },
   // Left clear (the church's plot, the hall and the playing field): plan rectangles [minX, minZ, maxX, maxZ].
   clear: { church: [1228, 740, 1280, 788], hall: [1180, 727, 1200, 738], field: [1036, 756, 1152, 810] },
@@ -1853,6 +1860,8 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
         house: building(P.approach.farm.house), barn: building(P.approach.farm.barn),
       },
       signs: P.approach.signs.map(({ at: p, ...sign }) => ({ ...pt(p), ...sign })),
+      footway: rect(P.approach.footway),
+      noFootway: P.approach.noFootway.map(({ at: p, yaw }) => ({ ...pt(p), yaw })),
     },
     green: { ...pt(P.green.at), r: P.green.r },
     trees: P.trees.map(({ at: p, scale }) => ({ ...pt(p), scale })),
@@ -2000,7 +2009,7 @@ function buildLayout(raw: typeof SOURCE) {
     ...drive, roads: [...drive.roads, village.street, village.track, neighbour.track, backLaneLayout(), aRoadLayout(), streetStubLayout(), ...tracks.roads], farmBridge: tracks.farmBridge, headlands: tracks.headlands,
     woods: wood.woods, logYard: wood.logYard, hill, village: village.village, quarry: pit.quarry, gate: { x: hill.lane.x, z: hill.lane.top, side: 'south', width: HILL_PLAN.lane.gateWidth, open: true },
     anchors: { ...farmstead.anchors, village: village.anchor, neighbour: neighbour.anchor, logYard: wood.anchor, pit: pit.anchor, hut: { x: hill.hut.x, z: hill.hut.z, yaw: 0 } }, neighbourFarm: neighbour.neighbourFarm, neighbourLand: neighbourLandLayout(),
-    budgetSpots: { ...pit.budgetSpots, junction: junctionSpot(laneRoad.points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 470])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane by the small farm's track, the approach in full and the street 118 m off (#1087)
+    budgetSpots: { ...pit.budgetSpots, junction: junctionSpot(laneRoad.points), hairpins: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.budgetSpot)), backLaneNorth: (([x, z]) => ({ x, z }))(fromPlan(BACK_LANE_PLAN.farViewSpot)), neighbour: { x: neighbour.neighbourFarm.gateway.x + 3, z: neighbour.neighbourFarm.gateway.z }, ...moorBudgetSpots(), river: riverBudgetSpot(hill), laneApproach: (([x, z]) => ({ x, z }))(fromPlan([LANE_PLAN.x, 551])) }, // the neighbour's just inside her gateway (#569), the Moor's on its ridge and in its middle (#821), the river's crossing (#999), the lane between the small farm and the houses, the approach in full and the street about 120 m off (#1087, #1520)
     fieldLandmarks: fieldLandmarksLayout(), moor: { ...moorLayout(MOOR_FEATURES_PLAN, MOOR_PLAN, fromPlan), gate: moorGateLayout() },
     landmarks: LANDMARKS_PLAN.map((l) => ({ ...l, at: fromPlan(l.at) })),
     // The places a girl names where she is (npc/spotNames.ts), where the new farm has them (#690): down the green lane, on the hill by the flask rock, just inside the wood's gate.

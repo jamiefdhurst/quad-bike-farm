@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { frameFor, sideFrame, underfoot, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { gardenHedges, frontDoorX, FRONT_GARDEN, TERRACE_LIFT, type GardenHedge, type VillageShape } from './village.ts';
+import { FOOTWAY } from './laneFootway.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
 import { gateCatchPieces, gateHookPieces, gateLeafPieces, type GatePiece } from './kits/gates.ts';
@@ -12,7 +13,7 @@ import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** What of the village's context a house is built with. */
-type HouseContext = Pick<VillageContext, 'root' | 'groups' | 'fixedBox' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> };
+type HouseContext = Pick<VillageContext, 'root' | 'groups' | 'fixedBox' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> & Partial<Pick<VillageShape, 'laneWay'>> };
 
 /** A house: a cottage of the street or the lane, or the small farm's farmhouse. */
 type House = BuildingOf<'cottage' | 'farmhouse'>;
@@ -37,17 +38,39 @@ function standing(
   return o;
 }
 
+/** m: the shortest piece a hedge on sloping ground is laid in, each end of it at the ground's height there. */
+const HEDGE_PIECE = 2;
+
+/** A garden's hedge standing on the ground all along (#1520: the lane falls away from the road by a tenth and more): in pieces end to end, each lying as the ground does, 30 cm down into it. */
+function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: GardenHedge): void {
+  const alongX = p.w > p.d;
+  const long = alongX ? p.w : p.d;
+  const n = Math.max(1, Math.floor(long / HEDGE_PIECE));
+  for (let k = 0; k < n; k++) {
+    const mid = -long / 2 + (long * (k + 0.5)) / n;
+    const [x, z, w, d] = alongX ? [p.x + mid, p.z, long / n, p.d] : [p.x, p.z + mid, p.w, long / n];
+    const o = f.box(w, p.h + 0.3, d, ctx.M.hedge, x, 0, z, 1);
+    const pos = o.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const [px, pz] = alongX ? [x + pos.getX(i), p.z] : [p.x, z + pos.getZ(i)]; // level across it
+      pos.setY(i, pos.getY(i) + (p.h - 0.3) / 2 + groundAt(ctx, f, px, pz));
+    }
+    const g = groundAt(ctx, f, x, z);
+    f.solid(x, g + (p.h - 0.3) / 2, z, w / 2, (p.h + 0.3) / 2, d / 2);
+  }
+}
+
 /**
  * The front garden of a house on the lane: a hedge across at `depth` m out from the front wall with a timber gate and gateposts opposite the door, and a flagged path
  * from the door to the gate. The hedge's runs are `gardenHedges`' front ones (village.ts), each stopping short of the gate by its posts and at the house's plot.
  */
-function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, b: House, hedges: GardenHedge[]): void {
+function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b: House, hedges: GardenHedge[]): void {
   const { M } = ctx;
   const { depth, gap } = FRONT_GARDEN;
   const doorX = frontDoorX(b);
   const z = b.halfZ + depth;
   const posts = frontGardenPosts(b); // where the placement list has them (villagePlaces.ts, #1228)
-  for (const p of hedges) if (p.part === 'front') standing(ctx, f, p.w, p.h, p.d, M.hedge, p.x, p.z, { solid: true });
+  for (const p of hedges) if (p.part === 'front') groundHedge(ctx, f, p);
   for (const p of posts.gate) {
     // A gatepost each side of the gap, with a stone cap.
     standing(ctx, f, VILLAGE_SOLID.gatepost, 1.25, VILLAGE_SOLID.gatepost, M.timber, p.x, p.z, { sink: 0.5, solid: true, tile: 0.6 });
@@ -62,12 +85,21 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, b: Hous
   hang(gateLeafPieces('garden', 2 * face - HINGE_OFF - LATCH_GAP, { latch: -1 }), hinge);
   hang(gateHookPieces('garden', HINGE_OFF), hinge);
   hang(gateCatchPieces('garden', { post: VILLAGE_SOLID.gatepost / 2, side: -1 }), doorX + gap);
-  // The path: flagstones from the doorstep to the gate, each laid on the ground where it lies.
-  const flags = Math.floor((depth - 0.8) / 1.0);
+  // The path: flagstones from the doorstep to the gate and on over the verge to the lane's footway (#1520), each laid as the ground lies there, the last of them
+  // coming up to the footway's own height.
+  const from = b.halfZ + 0.8;
+  const way = ctx.S.laneWay;
+  const to = way ? b.x - way.box.maxX : from + Math.floor((depth - 0.8) / 1.0);
+  const flags = Math.round(to - from);
+  const long = (to - from) / flags;
+  const up = (pz: number): number => (way ? (FOOTWAY.lift - 0.055) * Math.max(0, 1 - (to - pz) / 1.5) : 0);
   for (let k = 0; k < flags; k++) {
-    const pz = b.halfZ + 0.8 + k * 1.0 + 0.5;
-    const o = f.box(1.1, 0.07, 0.94, M.paving, doorX, groundAt(ctx, f, doorX, pz) + 0.02, pz, 1);
-    o.rotation.y = ((k * 37) % 7 - 3) * 0.005;
+    const pz = from + (k + 0.5) * long;
+    const reach = (long - 0.06) / 2;
+    const [near, far] = [-1, 1].map((s) => groundAt(ctx, f, doorX, pz + s * reach) + up(pz + s * reach));
+    const thick = 0.07 + 2 * up(pz); // down to the ground under one that is raised
+    const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.055 - thick / 2, pz, 1);
+    o.rotation.set(-Math.atan2(far - near, 2 * reach), ((k * 37) % 7 - 3) * 0.005, 0);
   }
   // A letter box on a post by the gate, the way a house on a road has one, and a pair of bins at the side.
   const bx = posts.letterbox.x;
@@ -85,10 +117,14 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, b: Hous
 }
 
 /** The hedges down each side and across the back of a garden, as a cottage has (`gardenHedges`' side and back ones, none for the small farm's farmhouse). */
-function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: GardenHedge[]): void {
+function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: GardenHedge[], sloping = false): void {
   const { M } = ctx;
   for (const p of hedges) {
     if (p.part === 'front') continue;
+    if (sloping) {
+      groundHedge(ctx, f, p);
+      continue;
+    }
     f.box(p.w, p.h, p.d, M.hedge, p.x, p.h / 2, p.z, 1);
     f.solid(p.x, 0.75, p.z, p.w / 2, 0.75, p.d / 2);
   }
@@ -223,7 +259,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     plainSides(f, m, b, { lintel });
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
-  backGarden(ctx, f, hedges);
+  backGarden(ctx, f, hedges, 'approach' in b && b.approach);
   if ('approach' in b && b.approach && b.design !== 'farmhouse') frontGarden(ctx, f, b, hedges);
   return f;
 }

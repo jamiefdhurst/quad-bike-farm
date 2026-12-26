@@ -8,12 +8,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, edgeChips } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
-import { buildGarageCorner } from './garageCornerProps.ts';
+import { buildGarageCorner, buildLaneFootway } from './garageCornerProps.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { lampPost, limitPost, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
+import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { paletteMaterial } from './kits/palette.ts';
@@ -680,6 +680,14 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // The oaks: the green's, and two in the gaps behind the houses (layout.village.trees, kept clear of every building).
   for (const t of S.v.trees) oak(ctx, t.x, t.z, t.scale);
 
+  // The footway past the lane's houses and the signs for where it stops at the bridge (#1520), last, so everything before them is made in the order it was.
+  if (approach) {
+    const north = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
+    buildLaneFootway(actx);
+    footwaySigns(actx, north);
+    footwaySigns(ctx, (s) => !north(s));
+  }
+
   for (const g of ctx.groups) mergeInto(g);
   enableShadows(root);
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
@@ -693,6 +701,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   let approachFar: THREE.Object3D | null = null;
   if (approach) {
     enableShadows(approach);
+    approach.getObjectByName('lane-footway')?.traverse((o) => { o.castShadow = false; }); // 16 cm high: it throws none you would see
     scene.add(approach);
     approachFar = farVillage(S, heights, S.laneBuildings, 'villageApproachFar');
     approach.userData.farVersion = approachFar;

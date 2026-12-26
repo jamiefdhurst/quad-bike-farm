@@ -7,7 +7,7 @@
 // Nothing here draws a random number the builder didn't: which bays the car park's three cars take is drawn in the drawing code after its textures, so
 // each bay is listed by the largest car the draw can put in it.
 
-import { pavementSkip, approachSignSpecs, streetLimitSigns, frontDoorX, FRONT_GARDEN, type VillageShape } from './village.ts';
+import { pavementSkip, approachSignSpecs, noFootwaySigns, streetLimitSigns, frontDoorX, gardenHedges, hedgeCorners, FRONT_GARDEN, type VillageShape } from './village.ts';
 import { piecesAlong, type WallSide } from './wallLay.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
@@ -103,6 +103,7 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
       else post('30 sign on the lane', s, V.signPost);
     }
     for (const s of limitSignSpots(S)) if (!s.lamp) post('20 sign', s, V.signPost);
+    for (const s of noFootwaySigns(S)) post('no footway sign by the bridge', s, V.signPost);
   }
   for (const t of S.v.trees) post('oak', t, V.oak * t.scale);
   for (const t of S.v.pub.benches) out.push(box('prop', "the village's picnic table", t.x, t.z, V.picnic[0], V.picnic[1], 0, true));
@@ -188,6 +189,26 @@ export function garageSolids(S: VillageShape): Rect[] {
   return [
     S.garage.outer, rect(row, isle.hx, isle.hz), rect(board, 0.15, 0.15), ...[parts.tyres, ...parts.drums].map((p) => rect(frameWorld(S.garage, p.x, p.z), 0.4, 0.4)),
     ...cornerWallThings(S).map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
+  ];
+}
+
+/** What is solid at the lane's houses (#1520), as rectangles: their walls, their gardens' hedges and gateposts, and the signs by the lane there. What was left there while it was her field goes out of them. */
+export function laneHouseSolids(S: VillageShape): Rect[] {
+  const houses = S.laneBuildings.filter((b) => 'approach' in b && b.approach && b.design !== 'farmhouse');
+  const rect = (corners: readonly (readonly number[])[]): Rect => {
+    const [xs, zs] = [0, 1].map((k) => corners.map((c) => c[k]));
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+  };
+  const mine = new Set(houses.map((b) => `the village's ${b.id}'s`));
+  const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')));
+  const signs = streetFurnitureThings(S).filter((t) => t.name.includes('sign'));
+  return [
+    ...houses.map((b) => b.outer), ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)))),
+    ...[...parts, ...signs].map((t) => { // each square to the lane, its turn a quarter or none
+      const quarter = Math.abs(Math.sin(t.turn)) > 0.5;
+      const [hx, hz] = quarter ? [t.hz, t.hx] : [t.hx, t.hz];
+      return { minX: t.x - hx, maxX: t.x + hx, minZ: t.z - hz, maxZ: t.z + hz };
+    }),
   ];
 }
 

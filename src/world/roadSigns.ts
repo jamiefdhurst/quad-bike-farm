@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { giveWayLetters, GIVE_WAY_SIGN } from './giveWayFace.ts';
+import { NO_FOOTWAY_HIGH, NO_FOOTWAY_SIGN, plateLetters, TRIANGLE_FOOT, TRIANGLE_HIGH, walkerOutlines, whiteTriangle } from './footwaySignFace.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture, limitSignTexture } from './villageTextures.ts';
@@ -474,9 +475,9 @@ const ROOT3 = Math.sqrt(3);
 
 /**
  * A warning triangle's board (#1472): an aluminium plate `side` m a side, point up, its corners rounded as the real plate's are, 4 mm thick, its foot's
- * middle at the origin. The texture is mapped corner to corner onto its front; its back and edge are plain galvanised.
+ * middle at the origin. The face's texture is mapped corner to corner onto its front; its back and edge are plain galvanised.
  */
-function warningTriangleBoard(map: THREE.Texture, side: number, round = 0.02, depth = 0.004): THREE.Mesh {
+function warningTriangleBoard(face: THREE.MeshStandardMaterial, side: number, round = 0.02, depth = 0.004): THREE.Mesh {
   const rise = (side * ROOT3) / 2;
   const sharp = [new THREE.Vector2(0, rise), new THREE.Vector2(-side / 2, 0), new THREE.Vector2(side / 2, 0)];
   const shape = new THREE.Shape();
@@ -489,6 +490,11 @@ function warningTriangleBoard(map: THREE.Texture, side: number, round = 0.02, de
     shape.quadraticCurveTo(p.x, p.y, to.x, to.y);
   });
   shape.closePath();
+  return printedBoard(shape, face, (x, y) => [(x + side / 2) / side, y / rise], depth);
+}
+
+/** A sign's aluminium plate cut to `shape`, `depth` m thick, its front printed with `face` (where on its picture from the shape's x and y by `uvAt`), its back and edge plain galvanised. */
+function printedBoard(shape: THREE.Shape, face: THREE.MeshStandardMaterial, uvAt: (x: number, y: number) => [number, number], depth = 0.004): THREE.Mesh {
   const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 4 });
   // The lids come first, back then front, then the edge: the front takes the face, the back and the edge the galvanised.
   const [lids, edge] = geo.groups;
@@ -496,12 +502,12 @@ function warningTriangleBoard(map: THREE.Texture, side: number, round = 0.02, de
   const half = lids.count / 2;
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  for (let i = lids.start + half; i < lids.start + lids.count; i++) uv.setXY(i, (pos.getX(i) + side / 2) / side, pos.getY(i) / rise);
+  for (let i = lids.start + half; i < lids.start + lids.count; i++) uv.setXY(i, ...uvAt(pos.getX(i), pos.getY(i)));
   geo.clearGroups();
   geo.addGroup(lids.start, half, 1);
   geo.addGroup(lids.start + half, half, 0);
   geo.addGroup(edge.start, edge.count, 1);
-  const board = new THREE.Mesh(geo, [signFace(map), paletteMaterial('galvanised')]);
+  const board = new THREE.Mesh(geo, [face, paletteMaterial('galvanised')]);
   board.name = 'signBoard';
   return board;
 }
@@ -539,7 +545,7 @@ export function buildCattleGridSign(): THREE.Group {
   cap.position.set(0, top + 0.012, -0.03); // over the post's top by 3 mm, so no light shows under it from behind
   g.add(cap);
   const back = 0.027; // the board's back: just clear of the post's front with the channel between
-  const board = warningTriangleBoard(cattleGridSignTexture(), side);
+  const board = warningTriangleBoard(signFace(cattleGridSignTexture()), side);
   board.position.set(0, foot, back);
   g.add(board);
   for (const up of [0.12, 0.4]) {
@@ -551,6 +557,86 @@ export function buildCattleGridSign(): THREE.Group {
     clip.name = 'signClip';
     clip.position.set(0, foot + up, -0.03);
     g.add(clip);
+  }
+  return g;
+}
+
+/** The face of the sign where a footway stops for `yards` (#1520, footwaySignFace.ts), the triangle over its plate in one picture. */
+export function noFootwayTexture(yards: number): THREE.CanvasTexture {
+  const { side, plate } = NO_FOOTWAY_SIGN;
+  return canvasTexture(1024, Math.round((1024 * NO_FOOTWAY_HIGH) / side), (ctx, w, h) => {
+    const [px, py] = [(x: number): number => w / 2 + (x / side) * w, (y: number): number => h - (y / NO_FOOTWAY_HIGH) * h];
+    const fill = (colour: string, outlines: ReadonlyArray<ReadonlyArray<readonly [number, number]>>): void => {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      for (const points of outlines) {
+        points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](px(x), py(y)));
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    };
+    ctx.fillStyle = '#c4171d'; // the red runs out past the board's rounded corners
+    ctx.fillRect(0, 0, w, py(TRIANGLE_FOOT - 0.01));
+    fill('#fbfbf6', [whiteTriangle()]);
+    for (const o of walkerOutlines()) fill('#121212', [o]);
+    ctx.fillStyle = '#121212';
+    ctx.fillRect(0, py(TRIANGLE_FOOT - 0.01), w, h);
+    const e = plate.edge;
+    ctx.fillStyle = '#fbfbf6';
+    ctx.beginPath();
+    ctx.roundRect(px(-plate.wide / 2 + e), py(plate.high - e), ((plate.wide - 2 * e) / side) * w, ((plate.high - 2 * e) / NO_FOOTWAY_HIGH) * h, ((plate.round - e) / side) * w);
+    ctx.fill();
+    for (const { outlines } of plateLetters(yards)) fill('#121212', outlines);
+  });
+}
+
+/** Each distance's face, one shared by every sign that shows it. */
+const noFootwayFaces = new Map<number, THREE.MeshStandardMaterial>();
+
+/**
+ * "Pedestrians in road ahead" over "No footway for `yards` yds" (#1520): the cattle grid's triangle, a plate under it, both clipped to one capped post by channels
+ * across their backs. The plate's foot is at 1.5 m and the post's top hidden behind the triangle's point.
+ */
+export function buildNoFootwaySign(yards: number): THREE.Group {
+  const g = new THREE.Group();
+  const { side, round, plate } = NO_FOOTWAY_SIGN;
+  const foot = 1.5;
+  const top = foot + TRIANGLE_FOOT + 0.52;
+  const steelwork = paletteMaterial('galvanised');
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steelwork);
+  post.name = 'signPost';
+  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), steelwork);
+  cap.position.set(0, top + 0.012, -0.03);
+  g.add(post, cap);
+  const face = noFootwayFaces.get(yards) ?? signFace(noFootwayTexture(yards));
+  noFootwayFaces.set(yards, face);
+  const back = 0.027; // the boards' backs: just clear of the post's front with the channels between
+  const triangle = warningTriangleBoard(face, side, round);
+  const uv = triangle.geometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (TRIANGLE_FOOT + uv.getY(i) * TRIANGLE_HIGH) / NO_FOOTWAY_HIGH); // the picture's upper part
+  triangle.position.set(0, foot + TRIANGLE_FOOT, back);
+  const [hw, h, r] = [plate.wide / 2, plate.high, plate.round];
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + r, 0);
+  shape.lineTo(hw - r, 0);
+  shape.quadraticCurveTo(hw, 0, hw, r);
+  shape.lineTo(hw, h - r);
+  shape.quadraticCurveTo(hw, h, hw - r, h);
+  shape.lineTo(-hw + r, h);
+  shape.quadraticCurveTo(-hw, h, -hw, h - r);
+  shape.lineTo(-hw, r);
+  shape.quadraticCurveTo(-hw, 0, -hw + r, 0);
+  const board = printedBoard(shape, face, (x, y) => [(x + side / 2) / side, y / NO_FOOTWAY_HIGH]);
+  board.position.set(0, foot, back);
+  g.add(triangle, board);
+  for (const [up, long] of [[0.07, 0.56], [h - 0.07, 0.56], [TRIANGLE_FOOT + 0.12, 0.44], [TRIANGLE_FOOT + 0.4, side - (2 * 0.43) / ROOT3 - 0.06]]) {
+    const channel = signChannel(long);
+    channel.position.set(0, foot + up, back + 0.0005);
+    const clip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.026, 10), steelwork);
+    clip.name = 'signClip';
+    clip.position.set(0, foot + up, -0.03);
+    g.add(channel, clip);
   }
   return g;
 }

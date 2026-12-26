@@ -5,8 +5,8 @@
 import { HEDGE_SOLID_HALF, HEDGE_WOBBLE } from './hedgeSolid.ts';
 import type { KitThing } from './yardPlaces.ts';
 
-/** One of her hedge lines: along `axis` at `at`, from `from` to `to`, with its gaps `[a, b]`. */
-export interface LandLine { axis: string; at: number; from: number; to: number; gaps: number[][] }
+/** One of her hedge lines: along `axis` at `at`, from `from` to `to`, with its gaps `[a, b]`; `own` if its leaves are dealt from a stream of their own (#1520). */
+export interface LandLine { axis: string; at: number; from: number; to: number; gaps: number[][]; own?: boolean }
 /** One of her fields. */
 export interface LandField { name: string; minX: number; maxX: number; minZ: number; maxZ: number }
 /** A field's water trough (turned `yaw`, 0 lying along x) and its ring feeder (#1490). */
@@ -28,7 +28,7 @@ export interface LandGatewayLayout {
  */
 export interface LandGateway { x: number; z: number; axis: string; width: number; kind: 'track' | 'north' | 'lane' | 'field'; open: boolean }
 /** A hedge stretch's box, before its corners are known. */
-interface StretchBox { axis: string; at: number; from: number; to: number; x: number; z: number; hx: number; hz: number; hw: number; gapBefore: boolean; gapAfter: boolean }
+interface StretchBox { axis: string; at: number; from: number; to: number; x: number; z: number; hx: number; hz: number; hw: number; gapBefore: boolean; gapAfter: boolean; own?: boolean }
 /** A hedge stretch of her land (`hedgeStretches`). */
 export interface LandStretch extends StretchBox { cornerBefore: boolean; cornerAfter: boolean; pastBefore: number; pastAfter: number }
 /** A leafy block along a stretch (`layLandStretch`). */
@@ -57,7 +57,7 @@ export function hedgeStretches(land: Pick<NeighbourLand, 'hedge' | 'lines'>): La
   const boxes = land.lines.flatMap((line) => stretchesOf(line).map(({ from, to }): StretchBox => {
     const mid = (from + to) / 2;
     const half = (to - from) / 2;
-    const ends = { gapBefore: from > line.from, gapAfter: to < line.to };
+    const ends = { gapBefore: from > line.from, gapAfter: to < line.to, ...(line.own ? { own: true } : {}) };
     return line.axis === 'x'
       ? { axis: 'x', at: line.at, from, to, x: line.at, z: mid, hx: hw, hz: half, hw, ...ends }
       : { axis: 'z', at: line.at, from, to, x: mid, z: line.at, hx: half, hz: hw, hw, ...ends };
