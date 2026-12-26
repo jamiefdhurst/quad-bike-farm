@@ -648,18 +648,18 @@ export function buildNoFootwaySign(yards: number): THREE.Group {
   return g;
 }
 
-/** The signs by the garage's way in and way out (#1533), m: the No Entry's disc across, the plates' size, edge and corners, a capital on them, and how high the middle of either is. */
-export const FORECOURT_SIGN = { disc: 0.45, wide: 0.64, high: 0.25, edge: 0.012, round: 0.025, tall: 0.108, at: 1.62 };
-/** Where each face is in their one picture, two squares side by side: [left, foot, width, height], the No Entry's disc in the first and the plates one over the other in the second. */
-const FORECOURT_FACES: Record<ForecourtFace, readonly [number, number, number, number]> = { noEntry: [0, 0, 0.5, 1], wayIn: [0.5, 0.5, 0.5, 0.5], wayOut: [0.5, 0, 0.5, 0.5] };
+/** The signs by the garage's way in and way out (#1533), m: the No Entry's disc across, the square plate's side (so either hides the other on the back of its post), its edge and corners, a capital on it, the lines its two words stand on, and how high the middle of either is. */
+export const FORECOURT_SIGN = { disc: 0.45, plate: 0.46, edge: 0.012, round: 0.03, tall: 0.135, lines: [0.262, 0.068], at: 1.62 };
+/** The faces in the order they stand in their one picture, a square each, and a plate's words. */
+const FORECOURT_FACES: readonly ForecourtFace[] = ['noEntry', 'wayIn', 'wayOut'];
+export const FORECOURT_WORDS = { wayIn: ['Way', 'In'], wayOut: ['Way', 'Out'] } as const;
 
 /**
  * The faces of the garage's signs in one picture: the Traffic Signs Regulations' diagram 616, a red disc in a thin white edge with a white bar across it 0.85 by 0.2 of its
  * width, and "Way In" and "Way Out" in the footway sign's letters, black on white in a black edge.
  */
 export function forecourtSignTexture(): THREE.CanvasTexture {
-  return canvasTexture(1024, 512, (ctx, w, h) => {
-    const s = h;
+  return canvasTexture(1536, 512, (ctx, _w, s) => {
     ctx.fillStyle = '#fbfbf6'; // the white runs out past the disc's edge
     ctx.fillRect(0, 0, s, s);
     ctx.fillStyle = '#c4171d';
@@ -670,21 +670,21 @@ export function forecourtSignTexture(): THREE.CanvasTexture {
     ctx.beginPath();
     ctx.roundRect(s * (0.5 - 0.4265), s * 0.4, s * 0.853, s * 0.2, s * 0.027);
     ctx.fill();
-    const { wide, high, edge, round, tall } = FORECOURT_SIGN;
-    for (const [face, words] of [['wayIn', 'Way In'], ['wayOut', 'Way Out']] as const) {
-      const [u, v, du, dv] = FORECOURT_FACES[face];
-      const [px, py] = [(x: number): number => (u + du * (x / wide + 0.5)) * w, (y: number): number => h - (v + dv * (y / high)) * h];
+    const { plate, edge, round, tall, lines } = FORECOURT_SIGN;
+    const m = s / plate; // pixels a metre
+    for (const face of ['wayIn', 'wayOut'] as const) {
+      const left = FORECOURT_FACES.indexOf(face) * s;
       ctx.fillStyle = '#121212';
-      ctx.fillRect(u * w, h - (v + dv) * h, du * w, dv * h);
+      ctx.fillRect(left, 0, s, s);
       ctx.fillStyle = '#fbfbf6';
       ctx.beginPath();
-      ctx.roundRect(px(-wide / 2 + edge), py(high - edge), px(wide / 2 - edge) - px(-wide / 2 + edge), py(edge) - py(high - edge), px(round - edge) - px(0));
+      ctx.roundRect(left + edge * m, edge * m, s - 2 * edge * m, s - 2 * edge * m, (round - edge) * m);
       ctx.fill();
       ctx.fillStyle = '#121212';
-      for (const { outlines } of letterWords(words, tall, (high - tall) / 2)) {
+      for (const { outlines } of FORECOURT_WORDS[face].flatMap((word, i) => letterWords(word, tall, lines[i]))) {
         ctx.beginPath();
         for (const points of outlines) {
-          points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](px(x), py(y)));
+          points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](left + s / 2 + x * m, s - y * m));
           ctx.closePath();
         }
         ctx.fill('evenodd');
@@ -698,10 +698,10 @@ let forecourtFace: THREE.MeshStandardMaterial | null = null;
 /** The post by one of the garage's two ways (#1533), its foot at the origin, with a small plate or No Entry disc clipped to it for each of `plates`, facing along its `yaw`. */
 export function buildForecourtSign(plates: readonly { face: ForecourtFace, yaw: number }[]): THREE.Group {
   const g = new THREE.Group();
-  const { disc, wide, high, round, at } = FORECOURT_SIGN;
+  const { disc, plate, round, at } = FORECOURT_SIGN;
   const steelwork = paletteMaterial('galvanised');
   const thick = 0.03;
-  const top = at + (plates.some((p) => p.face === 'noEntry') ? disc : high) / 2 - 0.05; // hidden behind the taller of them
+  const top = at + disc / 2 - 0.05; // hidden behind them
   const post = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, top + 0.4, 8), steelwork);
   post.name = 'signPost';
   post.position.y = (top - 0.4) / 2;
@@ -713,16 +713,15 @@ export function buildForecourtSign(plates: readonly { face: ForecourtFace, yaw: 
   for (const { face, yaw } of plates) {
     const side = new THREE.Group();
     side.rotation.y = yaw;
-    const [u, v, du, dv] = FORECOURT_FACES[face];
-    const [w, h] = face === 'noEntry' ? [disc, disc] : [wide, high];
+    const across = face === 'noEntry' ? disc : plate;
     const shape = face === 'noEntry'
       ? new THREE.Shape(Array.from({ length: 40 }, (_, i) => new THREE.Vector2(Math.sin((i / 20) * Math.PI) * (disc / 2), disc / 2 - Math.cos((i / 20) * Math.PI) * (disc / 2))))
-      : plateShape(wide, high, round);
-    const board = printedBoard(shape, forecourtFace, (x, y) => [u + du * (x / w + 0.5), v + dv * (y / h)]);
-    board.position.set(0, at - h / 2, thick + 0.022);
+      : plateShape(plate, plate, round);
+    const board = printedBoard(shape, forecourtFace, (x, y) => [(FORECOURT_FACES.indexOf(face) + x / across + 0.5) / FORECOURT_FACES.length, y / across]);
+    board.position.set(0, at - across / 2, thick + 0.022);
     side.add(board);
     for (const y of clips) {
-      const channel = signChannel(w * 0.78);
+      const channel = signChannel(across * 0.78);
       channel.position.set(0, at + y, thick + 0.0225);
       side.add(channel);
     }

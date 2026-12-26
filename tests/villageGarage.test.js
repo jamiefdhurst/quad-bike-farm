@@ -10,7 +10,7 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { FORECOURT_LIFT } from '../src/world/village.ts';
 import { cornerWallThings } from '../src/world/villagePlaces.ts';
-import { FORECOURT_SIGN } from '../src/world/roadSigns.ts';
+import { FORECOURT_SIGN, FORECOURT_WORDS } from '../src/world/roadSigns.ts';
 import { letterWords } from '../src/world/footwaySignFace.ts';
 
 // What the recheck of #688 found (#1031): the garage's canopy panels, the forecourt's markings, the new farm's mud grid and the bridge's cost.
@@ -149,12 +149,12 @@ describe('the forecourt over its ground (#1533)', () => {
   });
 
   it('has Way In and Way Out in letters that fit their plates', () => {
-    const { wide, high, edge, tall } = FORECOURT_SIGN;
-    const drawn = ['Way In', 'Way Out'].map((words) => letterWords(words, tall, (high - tall) / 2));
+    const { plate, edge, tall, lines } = FORECOURT_SIGN;
+    const drawn = Object.values(FORECOURT_WORDS).map((words) => words.flatMap((word, i) => letterWords(word, tall, lines[i])));
     expect(drawn.map((w) => w.map((l) => l.letter).join(''))).toEqual(['WayIn', 'WayOut']);
     for (const [x, y] of drawn.flat().flatMap((l) => l.outlines.flat())) {
-      expect(Math.abs(x)).toBeLessThan(wide / 2 - edge - 0.01);
-      expect(y > edge + 0.01 && y < high - edge - 0.01, `${y}`).toBe(true);
+      expect(Math.abs(x)).toBeLessThan(plate / 2 - edge - 0.01);
+      expect(y > edge + 0.01 && y < plate - edge - 0.01, `${y}`).toBe(true);
     }
   });
 });

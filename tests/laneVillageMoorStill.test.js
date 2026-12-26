@@ -13,6 +13,8 @@ import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, streetLimitSigns } from '../src/world/village.ts';
+import { CORNER_WALL } from '../src/world/garageCorner.ts';
+import { piecesAlong } from '../src/world/wallLay.ts';
 import { smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
@@ -149,7 +151,9 @@ const BEFORE = {
   // forecourt and footway: re-recorded for those, and with the garage's colliders taken out the rest are main's still, by the same hash.
   // #1520 then moved the lane's houses and its northern signs down to the bridge, their hedges in pieces that lie on the ground, and added the footway past them
   // and the two no footway signs: re-recorded for those, and with them taken out every collider is main's (the test below).
-  buildVillage: { colliders: 279, colliderHash: 'e170f5c7', drawnHash: '31808d11' },
+  // #1533 walled the rest of the garage's forecourt, stood the signs by its two ways and narrowed the footway's loose ends: re-recorded for those, and with its
+  // walls, piers and posts taken out every collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
+  buildVillage: { colliders: 308, colliderHash: '2bfb653e', drawnHash: 'd4d10b60' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -180,11 +184,19 @@ function signsBefore1530() {
   };
 }
 
+/** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. */
+function withoutForecourtEdge(boxes) {
+  const { walls, signs } = villageShape(LAYOUT).corner;
+  const mine = [...walls.slice(2).flatMap(({ sides }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => [p.mx, p.mz])), ...signs.map((s) => [s.x, s.z])];
+  boxes.splice(0, boxes.length, ...boxes.filter(([x, , z]) => !mine.some(([a, b]) => a === x && b === z)));
+}
+
 /**
  * Takes out what the last part of #1520 moved or added: everything the village stands along the lane between the small farm and the bridge (plan x 900 to 940,
  * z 480.6 to 646: the three houses, their gardens and the lane's northern signs, where they are and where they were before), and the two no footway signs.
  */
 function withoutLaneHouses(boxes) {
+  withoutForecourtEdge(boxes);
   const [ox, oz] = fromPlan([0, 0]);
   const signs = LAYOUT.village.approach.noFootway ?? [];
   const mine = ([x, , z]) => (x - ox > 900 && x - ox < 940 && z - oz > 480.6 && z - oz < 646) || signs.some((s) => s.x === x && s.z === z);
@@ -193,6 +205,7 @@ function withoutLaneHouses(boxes) {
 
 /** Puts the colliders of every speed limit and village sign back as main had them before #1530, in place of today's: all else is then main's. */
 function withOldSigns(boxes) {
+  withoutForecourtEdge(boxes);
   const footway = LAYOUT.village.approach.noFootway ?? []; // (#1520's, made after everything else)
   boxes.splice(0, boxes.length, ...boxes.filter(([x, , z]) => !footway.some((s) => s.x === x && s.z === z)));
   const sign = ([, , , hx, hy, hz]) => (hx === 0.08 && hy === 1.1 && hz === 0.08) || (hx === 1.3 && hy === 0.8 && hz === 0.9);

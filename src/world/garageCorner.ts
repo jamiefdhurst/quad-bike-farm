@@ -37,6 +37,7 @@ export const CORNER_WALL = { thick: 0.5, high: 0.5, sink: 1.15, piece: 2.6, pier
 /** m the east wall's middle is past the slab's edge: on the level's last half metre, over the car park's bank, clear of what drives round the pumps. The concrete is carried out to it. */
 const EAST_WALL = 0.92;
 const NORTH_WALL = 0.25; // and the north one's, its face along the slab's edge
+const OUT_TURN = Math.PI / 15; // how far the way out's sign is turned to who comes along the street from the A-road
 /** m: how wide the kerb across the mouth of each way is, and how far it stands over the ground: a thumb over the road, as a dropped kerb does. */
 export const MOUTH_KERB = { wide: 0.14, lift: 0.09 };
 
@@ -189,8 +190,8 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
     { sides: [{ from: [wallX, wallZ], to: [outK.minX + 0.2, wallZ] }], high: high - 0.02, thick, foot: by }, // 2 cm lower, so the copings never lie in one plane at the corner
     { sides: [{ from: [wallX, northZ - over], to: [wallX, northEnd] }], high, thick, foot: beside },
     { sides: [{ from: [wallX, northZ], to: [cornerX, northZ] }], high: low - 0.02, thick, foot: onLevel },
-    { sides: [{ from: [cornerX, northZ - over], to: [cornerX, building.minZ + 0.1] }], high: low, thick, foot: onLevel }, // a hand into the garage's brick, as the east one is
-    { sides: [{ from: [eastX, building.maxZ - 0.1], to: [eastX, endZ] }], high: low, thick, foot: onLevel },
+    { sides: [{ from: [cornerX, northZ - over], to: [cornerX, building.minZ - 0.01] }], high: low, thick, foot: onLevel }, // up to the garage's brick, as the east one is
+    { sides: [{ from: [eastX, building.maxZ + 0.01], to: [eastX, endZ] }], high: low, thick, foot: onLevel },
     pierAt(wallX, southEnd, beside), pierAt(outK.minX + 0.2, wallZ, by), pierAt(wallX, northEnd, beside), pierAt(eastX, endZ, onLevel, low),
   ];
   const mouths: GarageCorner['mouths'] = [
@@ -199,7 +200,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bo
   // Each post is beside its gap, by the wall's end: the way in's at the near side of it as you come down the lane, the way out's on the bank before the pavement.
   const signs: ForecourtSign[] = [
     { name: 'way in', x: fc.minX - 0.05, z: northEnd, plates: [{ face: 'wayIn', yaw: -Math.PI / 2 }, { face: 'noEntry', yaw: Math.PI / 2 }] },
-    { name: 'way out', x: wayOut.minX - 0.7, z: lineAt(back, wayOut.minX) - 0.7, plates: [{ face: 'noEntry', yaw: Math.PI / 12 }, { face: 'wayOut', yaw: Math.PI }] }, // turned a little to who comes along the street from the A-road, on its other side
+    { name: 'way out', x: wayOut.minX - 0.7, z: lineAt(back, wayOut.minX) - 0.7, plates: [{ face: 'noEntry', yaw: OUT_TURN }, { face: 'wayOut', yaw: OUT_TURN + Math.PI }] },
   ];
 
   /** m from (x, z) to the footway, 0 on it. */

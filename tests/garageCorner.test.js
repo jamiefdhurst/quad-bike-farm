@@ -242,7 +242,7 @@ describe('what stands at the garage', () => {
     expect(looks(into, 'wayIn')[0]).toBeCloseTo(-1, 6);
     expect(looks(into, 'noEntry')[0]).toBeCloseTo(1, 6);
     expect(looks(out, 'noEntry')[1]).toBeGreaterThan(0.9);
-    expect(looks(out, 'wayOut')[1]).toBeCloseTo(-1, 6);
+    expect(looks(out, 'wayOut')[1]).toBeLessThan(-0.9);
     // Every way through above goes in by the way in and out by the way out, so none is met by a No Entry.
     expect(into.x - wayIn.minX).toBeLessThan(4);
     expect(wayOut.minX - out.x).toBeLessThan(1);
