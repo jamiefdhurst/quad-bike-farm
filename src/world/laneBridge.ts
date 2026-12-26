@@ -296,13 +296,19 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       }
       const joint: Shade = [own[0] * 0.5, own[1] * 0.5, own[2] * 0.45];
       for (const [edge, dir] of [[r0, -1], [r1, 1]] as const) stones.patch(edge, edge.map((): V3 => [0, 0, dir]), edge.map(() => joint), edge.map((p) => [p[0], p[1]] as const));
+      // Dark mortar down in the joint, so the sky doesn't show along it.
+      for (let i = 0; i < 3; i++) {
+        const bead = (zz: number, j: number): V3 => { const p = cap(zz, (Math.PI * j) / 3, -0.035); return j % 3 ? p : [p[0], p[1] - 0.09, p[2]]; };
+        const nrm: V3 = [-Math.cos((Math.PI * (i + 0.5)) / 3), Math.sin((Math.PI * (i + 0.5)) / 3), 0];
+        core.patch([bead(end - 0.02, i), bead(end - 0.02, i + 1), bead(end + 0.02, i + 1), bead(end + 0.02, i)], [nrm, nrm, nrm, nrm], [joint, joint, joint, joint], [[0, 0], [0.2, 0], [0.2, 0.04], [0, 0.04]]);
+      }
       z = end;
       k++;
     }
     // Its underside where it overhangs, and the wall's core, so no light shows through a joint.
     const core0: Shade = [0.3, 0.28, 0.24];
-    for (let i = 0; i < 24; i++) {
-      const [za, zb] = [n + ((f - n) * i) / 24, n + ((f - n) * (i + 1)) / 24];
+    for (let i = 0; i < 12; i++) {
+      const [za, zb] = [n + ((f - n) * i) / 12, n + ((f - n) * (i + 1)) / 12];
       const uvs = [[za, 0], [zb, 0], [zb, 0.6], [za, 0.6]] as const;
       const flat = (zz: number, a: number): V3 => {
         const p = cap(zz, a, 0);
