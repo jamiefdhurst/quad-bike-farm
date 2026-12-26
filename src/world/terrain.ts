@@ -209,8 +209,8 @@ export function createTerrain(
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
   const [hole] = groundHoles(layout); // the cattle grid's pit (#1480): its walls and floor are built in its place (driveProps.ts)
   const groundHole = new THREE.Vector4(...(hole ? [hole.minX, hole.minZ, hole.maxX, hole.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const));
-  // Each side of the lane's bridge (#1724): the metre in which the ground falls from the road to the brook's bed isn't drawn, as the bridge's wall and its
-  // the bank run level to it stand there (laneBridge.ts), or it would hang over the arch's mouth as a green slope. The bridge's middle, the arch's line and how far along the wall.
+  // Each side of the lane's bridge (#1724): the metre in which the ground falls from the road to the brook's bed isn't drawn, as the bridge's wall
+  // stands there with a bank of its own run level on to it (laneBridge.ts), or it would hang over the arch's mouth as a green slope. The bridge's middle, the arch's line and how far along the wall.
   const bridge = heights.brook?.span();
   const bridgeCut = new THREE.Vector4(...(bridge ? [bridge.x, bridge.z, bridge.slope, BRIDGE_CUT.along] as const : [1e6, 1e6, 0, 0] as const));
   // The yard's slab close to (#1404): the concrete kit's bays, laid over its rectangle, and the drain's gutter cut out of the ground for its own mesh.
