@@ -88,6 +88,7 @@ import { buildBarn, buildFarmYard, apronTop, laneEndFarmName, standPallets, yard
 import { buildHouse } from '../world/villageHouses.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
 import { mergeInto } from '../world/villageProps.ts';
+import { lampPost, limitPost, villageSignAt } from '../world/villageFurniture.ts';
 import { villageShape } from '../world/village.ts';
 import { makeVillageMaterials } from '../world/villageMaterials.ts';
 import { WoodPiece, StackView } from '../items/woodPieces.ts';
@@ -262,6 +263,22 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'laneBungalow', (k) => villageHouse(k, 'bungalow')),
   piece('world', 'laneGabled', (k) => villageHouse(k, 'gabled')), // a bay under its cross gable (#1517)
   piece('world', 'villageTerrace', (k) => villageHouse(k, 'terrace')),
+  // The village's signs (#1529): a 20 and a 30 with the national limit on their backs, a repeater strapped to a lamp post, and the village sign.
+  piece('world', 'speedLimitSigns', (k) => {
+    const furniture = new THREE.Group();
+    const ctx = { ...FLAT, furniture, M: makeVillageMaterials(k.seeded(1529)) };
+    k.trace(limitPost)(ctx, { x: -1.4, z: 0, yaw: 0, front: 20, back: 'national' });
+    limitPost(ctx, { x: -0.4, z: 0, yaw: 0, front: 30, back: 'national' });
+    lampPost(ctx, 1, 0, { x: 5, z: 0 });
+    limitPost(ctx, { x: 0.6, z: 0, yaw: 0, front: 20, back: 20, repeater: true, lamp: { x: 1, z: 0 } });
+    return furniture;
+  }),
+  piece('world', 'villageSign', (k) => {
+    const root = new THREE.Group();
+    const S = villageShape(k.layout);
+    if (S) k.trace(villageSignAt)({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1529)), groups: [], night: [], random: k.seeded(1530) }, 0, 0, 0);
+    return root;
+  }),
   // The lanes' signs and furniture (#687).
   piece('world', 'passingPlaceSign', (k) => k.trace(signs.buildPassingPlaceSign)()),
   piece('world', 'singleTrackSign', (k) => k.trace(signs.buildSingleTrackSign)()),

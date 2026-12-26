@@ -11,6 +11,7 @@ type Texture = CanvasTexture<HTMLCanvasElement>;
 type Ctx = CanvasRenderingContext2D;
 
 import { carParkBays, type Bay } from './villagePlaces.ts';
+import { paintLimitDisc } from './limitDiscs.ts';
 export type { Bay };
 
 const grain = (ctx: Ctx, w: number, h: number, random: () => number, n: number, alpha = 0.08): void => {
@@ -381,6 +382,9 @@ export function pubSignTexture(random: () => number, name = 'The Plough & Harrow
   });
 }
 
+/** How many numbers `villageSignTexture` draws, six for each of its 800 specks of grain. */
+export const VILLAGE_SIGN_DRAWS = 4800;
+
 /** The village's entrance sign: a painted board with the name, a sheaf of wheat and "Please drive carefully", one texture over the board (3:2). */
 export function villageSignTexture(random: () => number, name = 'Nether Thornby'): Texture {
   return canvasTexture(768, 512, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -436,26 +440,9 @@ export function villageSignTexture(random: () => number, name = 'Nether Thornby'
   });
 }
 
-/** A round speed limit sign, red ring, white face, black number. */
-export function limitSignTexture(mph: number | string = 20): Texture {
-  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = '#9a9ea0'; // the back, showing round the edge if the face is a little small
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, 124, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#c4171d';
-    ctx.lineWidth = 26;
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, 106, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.font = 'bold 110px Arial, Helvetica, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(String(mph), w / 2, h / 2 + 6);
-  });
+/** A round speed limit sign, a red ring, a white face and the number in black (limitDiscs.ts), clear outside the disc. */
+export function limitSignTexture(mph: number = 20): Texture {
+  return canvasTexture(512, 512, (ctx: CanvasRenderingContext2D, w: number) => paintLimitDisc(ctx, w, mph));
 }
 
 /** A "road closed" board: red and white diagonal bars either side of the words. */

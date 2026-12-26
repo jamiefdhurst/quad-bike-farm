@@ -4,13 +4,21 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
-import { villageSignTexture, limitSignTexture, fasciaTexture, noticeTexture } from './villageTextures.ts';
-import { nationalLimitTexture } from './roadSigns.ts';
+import { villageSignTexture, VILLAGE_SIGN_DRAWS, fasciaTexture, noticeTexture } from './villageTextures.ts';
+import { limitDiscsOn } from './roadSigns.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { plank } from './kits/timber.ts';
+import { skipDraws } from './propStreams.ts';
 import { signMaterial, type VillageContext } from './villageBuildings.ts';
 import { approachSignSpecs } from './village.ts';
 import { flowerClump } from './villageKit.ts';
 import { stream } from '../core/random.ts';
-import { VILLAGE_SOLID } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
+import { VILLAGE_SOLID, type LimitSign } from './villagePlaces.ts'; // each collider's size, as the placement list has it (#1228)
+
+/** Some of the village's context, with only the ground's height of its ground. */
+type OnGround<K extends keyof VillageContext> = Pick<VillageContext, K> & { heights: Pick<VillageContext['heights'], 'heightAt'> };
+/** What a lamp post and a limit sign read of it. */
+type StreetContext = OnGround<'M' | 'furniture' | 'fixedBox'>;
 
 /** A mesh at (px, py, pz) in group `g`. */
 const put = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
@@ -29,11 +37,14 @@ function rod(g: THREE.Object3D, mat: THREE.Material, a: [number, number, number]
   return o;
 }
 
+/** How thick a lamp post's shaft is at `y` m up: it tapers from 0.11 m at 0.7 to 0.06 at 4.2. */
+const lampRadius = (y: number): number => 0.11 - (0.05 * (y - 0.7)) / 3.5;
+
 /**
  * A cast-iron lamp post at (x, z) with its arm over the road: a fluted base, a tapering post that runs up through the arm's root, a strut under the arm, and the lantern
  * hung from the arm's end on a rod, with a cap over it. Nothing hangs in the air: the arm is sunk into the post, the rod into the arm and the lantern's cap.
  */
-export function lampPost(ctx: Pick<VillageContext, 'M' | 'heights' | 'furniture' | 'fixedBox'>, x: number, z: number, towards: { x: number, z: number }): void {
+export function lampPost(ctx: StreetContext, x: number, z: number, towards: { x: number, z: number }): void {
   const { M, heights } = ctx;
   const y = heights.heightAt(x, z);
   const g = new THREE.Group();
@@ -56,37 +67,14 @@ export function lampPost(ctx: Pick<VillageContext, 'M' | 'heights' | 'furniture'
   ctx.fixedBox(x, y + 1.6, z, VILLAGE_SOLID.lamp, 1.6, VILLAGE_SOLID.lamp);
 }
 
-/**
- * A sign on a post at (x, z), its face turned to look along `yaw` (0 looks south, +z): a round limit sign, a board or a roadside notice. The plate is clamped to the
- * post by two straps, and `back` is what the other side shows (the national speed limit on a limit sign, for traffic leaving), the grey metal if none.
- */
-export function signPost(
-  ctx: Pick<VillageContext, 'M' | 'heights' | 'furniture' | 'fixedBox'>, x: number, z: number, yaw: number, texture: THREE.Texture, w: number, h: number,
-  { height = 2.1, round = false, back = null }: { height?: number, round?: boolean, back?: THREE.Texture | null } = {},
-): void {
-  const { M, heights } = ctx;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.rotation.y = yaw;
-  put(g, new THREE.CylinderGeometry(0.035, 0.04, height + 0.3, 8), M.lead, 0, (height + 0.3) / 2 - 0.1, 0);
-  const cy = height - h / 2 + 0.1;
-  const geo = (): THREE.BufferGeometry => (round ? new THREE.CircleGeometry(w / 2, 24) : new THREE.PlaneGeometry(w, h));
-  const faceMat = (tex: THREE.Texture): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.1 });
-  put(g, geo(), faceMat(texture), 0, cy, 0.047);
-  const rear = put(g, geo(), back ? faceMat(back) : M.lead, 0, cy, -0.047);
-  rear.rotation.y = Math.PI;
-  put(g, round ? new THREE.CylinderGeometry(w / 2 + 0.012, w / 2 + 0.012, 0.09, 28) : new THREE.BoxGeometry(w + 0.024, h + 0.024, 0.09), M.lead, 0, cy, 0).rotation.x = round ? Math.PI / 2 : 0; // the plate's body
-  for (const dy of [-h * 0.25, h * 0.25]) put(g, new THREE.BoxGeometry(0.1, 0.035, 0.12), M.lead, 0, cy + dy, 0); // the straps clamping it to the post
-  ctx.furniture.add(g);
-  ctx.fixedBox(x, y + 1, z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
-}
+/** The grey paint on the village sign's bare back. */
+const SIGN_BACK = { colour: 0xa3a8aa, wear: 0.3 };
 
 /**
  * The village sign at (x, z), its face looking along `yaw`: a painted board hung between two posts under a little pitched roof that sits on their tops, with a stone
  * planter of flowers in front (the flowers are #540's). The board's lettering is fitted to it (`villageSignTexture`).
  */
-export function villageSignAt(ctx: VillageContext, x: number, z: number, yaw: number): void {
+export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 'random' | 'fixedBox'> & { S: { name: string } }, x: number, z: number, yaw: number): void {
   const { M, S, heights, random } = ctx;
   const y = heights.heightAt(x, z);
   const g = new THREE.Group();
@@ -100,10 +88,16 @@ export function villageSignAt(ctx: VillageContext, x: number, z: number, yaw: nu
   box(2.5, 0.16, 0.16, M.timber, 0, 2.6, 0); // the head rail the board hangs from
   box(2.5, 0.12, 0.16, M.timber, 0, 0.7, 0); // and the sill under it
   box(2.1, 1.4, 0.12, M.paintDark, 0, 1.65, 0); // the board's frame
-  for (const s of [-1, 1]) {
-    const face = put(g, new THREE.PlaneGeometry(1.95, 1.3), signMaterial(ctx, villageSignTexture(random, S.name), 0.2), 0, 1.65, s * 0.063);
-    if (s < 0) face.rotation.y = Math.PI;
-  }
+  // Its back is bare painted plate, as whoever sees it is leaving (#1529). It was lettered too, so its grain's draws are still taken before the face's.
+  skipDraws(random, VILLAGE_SIGN_DRAWS);
+  const bare = new THREE.PlaneGeometry(1.95, 1.3);
+  const uv = bare.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setY(i, (uv.getY(i) * 1.3) / 1.95); // one tile of the paint across the board, so none of it repeats
+  const plate = put(g, bare, paletteMaterial('paintedTimber', SIGN_BACK), 0, 1.65, -0.063);
+  for (const dy of [-0.42, 0.42]) put(g, plank(0.09, 1.95, 0.05, 2).rotateZ(Math.PI / 2), paletteMaterial('paintedTimber', SIGN_BACK), 0, 1.65 + dy, -0.085); // two battens across it, the grain along them
+  plate.name = 'villageSignBack';
+  plate.rotation.y = Math.PI;
+  put(g, new THREE.PlaneGeometry(1.95, 1.3), signMaterial(ctx, villageSignTexture(random, S.name), 0.2), 0, 1.65, 0.063);
   // The roof: two boards in a ridge, each from the ridge down to an eave over the posts, the posts' tops inside them, with a ridge board and the gable boards.
   const rise = 0.55;
   const half = 0.62;
@@ -203,12 +197,34 @@ export function streetBench(ctx: VillageContext, at: { x: number, z: number }, y
   ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1]);
 }
 
-/** A limit disc on a post: `front` and `back` are mph, or 'national' for the national speed limit disc. */
-export function limitPost(
-  ctx: Pick<VillageContext, 'M' | 'heights' | 'furniture' | 'fixedBox'>, spec: { x: number, z: number, yaw: number, front?: number | string, back?: number | string },
-): void {
-  const tex = (v: number | string | undefined): THREE.Texture => (v === 'national' ? nationalLimitTexture() : limitSignTexture(v));
-  signPost(ctx, spec.x, spec.z, spec.yaw, tex(spec.front), 0.75, 0.75, { round: true, height: 2.2, back: tex(spec.back) });
+/** m: a limit disc's width where a limit starts, and a repeater's, a third smaller (#1529); and how high a repeater's middle is, its foot over a head. */
+const LIMIT_ACROSS = 0.75;
+const REPEATER_ACROSS = 0.5;
+const REPEATER_AT = 2.45;
+
+/**
+ * A speed limit sign (`limitSignSpots`): its `front` disc looks along `yaw` and its `back`, if it has one, the other way, each mph or the national limit. It has a
+ * post of its own, or is strapped to the shaft of the lamp post it is given.
+ */
+export function limitPost(ctx: StreetContext, spec: LimitSign): void {
+  const { M, heights } = ctx;
+  const { x, z } = spec.lamp ?? spec;
+  const y = heights.heightAt(x, z);
+  const across = spec.repeater ? REPEATER_ACROSS : LIMIT_ACROSS;
+  const at = spec.repeater ? REPEATER_AT : 1.925;
+  const g = new THREE.Group();
+  g.name = 'limitSign';
+  g.position.set(x, y, z);
+  g.rotation.y = spec.yaw;
+  if (!spec.lamp) {
+    const top = at + across / 2 - 0.03; // the post, from 10 cm in the ground to just short of the discs' top, so no grey shows over them
+    put(g, new THREE.CylinderGeometry(0.035, 0.04, top + 0.1, 8), M.lead, 0, (top - 0.1) / 2, 0);
+    ctx.fixedBox(x, y + 1, z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
+  }
+  const discs = limitDiscsOn(spec.lamp ? lampRadius(at - 0.12) : 0.037, spec.front, spec.back ?? null, across);
+  discs.position.y = at;
+  g.add(discs);
+  ctx.furniture.add(g);
 }
 
 /** The 30 mph signs and the village signs on the lane's approach to Nether Thornby (`approachSignSpecs`). */

@@ -11,6 +11,7 @@ import { buildMoorProps } from '../src/world/moorProps.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
@@ -96,8 +97,9 @@ const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched and re-hung its field gates' leaves: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '3aa45d51' },
-  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '50dffc00' }, // #1422, as buildBackLaneProps'
+  // #1529 clipped its national limit signs' discs to their posts: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
+  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'b6fcdcf6' },
+  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '318f6575' }, // #1422, as buildBackLaneProps', and #1529's national limit discs the same way
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -131,7 +133,9 @@ const BEFORE = {
   // them taken out the colliders and colliderHash are main's without the four it had there (the test below).
   // #1517 set the glass of every window back 2 cm in its frame (the shop's clear bow window with them): drawn re-recorded, colliders and colliderHash exactly
   // main's, and with those panes left out every other mesh hashes as main's.
-  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: 'b233e6f8' },
+  // #1529 redrew the limit signs' discs, bared the village signs' backs and strapped the street's repeater to a lamp post: re-recorded for the post that
+  // went, and with its collider put back every collider is main's (the test below).
+  buildVillage: { colliders: 219, colliderHash: '2b1a827a', drawnHash: '3f4bf105' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -141,6 +145,22 @@ describe("the lanes', the village's and the Moor's fittings stand where they sto
     const now = built(name);
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+});
+
+/** Puts back the collider of the post the street's repeater had to itself before #1529, where main had it: straight after the two 20s at the street's ends. */
+function withRepeaterPost(boxes) {
+  const [, before, repeater] = streetLimitSigns(villageShape(LAYOUT));
+  const i = boxes.findIndex(([x, , z]) => x === before.x && z === before.z);
+  boxes.splice(i + 1, 0, [repeater.x, heights.heightAt(repeater.x, repeater.z) + 1, repeater.z, 0.08, 1.1, 0.08]);
+}
+
+describe("the street's repeater strapped to a lamp post (#1529)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it('is all the village lost: with its old post put back, every collider is where main had it', () => {
+    const now = built('buildVillage', (_scene, boxes) => withRepeaterPost(boxes));
+    expect([now.colliders, now.colliderHash]).toEqual([220, '400341e5']);
   });
 });
 
@@ -161,6 +181,7 @@ describe("the small farmhouse's garden (#1513)", () => {
       const left = boxes.filter(([x, , z, hx, , hz]) => !(x - hx > x0 && x + hx < x1 && z - hz > z0 && z + hz < z1 && !(hx === 0.2 && hz === 0.2))); // (the churns, 0.2 m, were there)
       taken = boxes.length - left.length;
       boxes.splice(0, boxes.length, ...left.filter((b) => !yardThing(b)));
+      withRepeaterPost(boxes);
     });
     expect(taken).toBe(9); // six runs of wall, two posts, the gate
     expect([now.colliders, now.colliderHash]).toEqual([204, '7c336065']); // main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
@@ -176,6 +197,7 @@ describe("the small farm's yard things (#1514)", () => {
       const left = boxes.filter((b) => !yardThing(b));
       taken = boxes.length - left.length;
       boxes.splice(0, boxes.length, ...left);
+      withRepeaterPost(boxes);
     });
     expect(taken).toBe(7);
     expect([now.colliders, now.colliderHash]).toEqual([213, '0302889a']); // main's 217 without the four it had for its trough, pallets and churns
@@ -186,7 +208,8 @@ describe("the small farm's yard things (#1514)", () => {
 // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
 // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
-const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: 'aa954c06' };
+// #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
+const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: 'ac56b95f' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 

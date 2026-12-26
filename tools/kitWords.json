@@ -294,11 +294,6 @@
     },
     {
       "file": "src/world/villageFurniture.ts",
-      "name": "signPost",
-      "why": "a street sign's post, built with its sign"
-    },
-    {
-      "file": "src/world/villageFurniture.ts",
       "name": "limitPost",
       "why": "a speed limit sign's post, built with its sign"
     },

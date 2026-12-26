@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
-import { cattleGridSignTexture } from './villageTextures.ts';
+import { cattleGridSignTexture, limitSignTexture } from './villageTextures.ts';
+import { paintLimitDisc, type LimitFace } from './limitDiscs.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import type { Random } from '../core/saveData.ts';
 
@@ -54,26 +55,9 @@ export function singleTrackTexture(): THREE.CanvasTexture {
   });
 }
 
-/** The national speed limit: a white disc with a black diagonal bar, on a grey back. */
+/** The national speed limit: a white disc with a black band across it from edge to edge (limitDiscs.ts). */
 export function nationalLimitTexture(): THREE.CanvasTexture {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#9a9ea0';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, 124, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f4f4ef';
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, 114, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 22;
-    ctx.beginPath();
-    ctx.moveTo(w / 2 + 70, h / 2 - 78);
-    ctx.lineTo(w / 2 - 70, h / 2 + 78);
-    ctx.stroke();
-  });
+  return canvasTexture(512, 512, (ctx, w) => paintLimitDisc(ctx, w, 'national'));
 }
 
 /** A red-bordered warning triangle with `draw(ctx, w, h)` for its picture, and an optional plate of `plate` beneath. */
@@ -214,7 +198,7 @@ const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialParameter
 
 /**
  * A sign on a post: a face of `w` by `h` m, its bottom at `bottom` m, a steel post with a cap and a back plate that shows grey from behind, a rim round the
- * face, and `shape` 'rect', 'round' or 'diamond' (a square face turned 45 degrees, transparent corners). The face looks along +z; the post stands at the origin.
+ * face, and `shape` 'rect' or 'diamond' (a square face turned 45 degrees, transparent corners). The face looks along +z; the post stands at the origin.
  */
 export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bottom = 1.5, shape = 'rect' }: { bottom?: number, shape?: string } = {}): THREE.Group {
   const g = new THREE.Group();
@@ -226,7 +210,7 @@ export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bo
   cap.position.set(0, top + 0.02, -0.03);
   g.add(cap);
   const triangle = shape === 'triangle';
-  const geo = shape === 'round' ? new THREE.CircleGeometry(w / 2, 28) : new THREE.PlaneGeometry(w, h);
+  const geo = new THREE.PlaneGeometry(w, h);
   const diamond = shape === 'diamond' || triangle;
   const face = new THREE.Mesh(geo, signFace(texture, { transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
   face.position.set(0, bottom + h / 2, 0.012);
@@ -239,10 +223,6 @@ export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bo
   if (shape === 'rect') {
     const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.03, 0.018), steel);
     rim.position.set(0, bottom + h / 2, 0);
-    g.add(rim);
-  } else if (shape === 'round') {
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(w / 2, 0.012, 6, 28), steel);
-    rim.position.set(0, bottom + h / 2, 0.004);
     g.add(rim);
   }
   return g;
@@ -263,8 +243,6 @@ export const buildGiveWaySign = (): THREE.Group => buildSignPost(giveWayTexture(
 export const buildPassingPlaceSign = (): THREE.Group => buildSignPost(passingPlaceTexture(), 0.62, 0.62, { bottom: 1.5, shape: 'diamond' });
 /** The blue "Single track road with passing places" board, 0.9 by 0.68 m. */
 export const buildSingleTrackSign = (): THREE.Group => buildSignPost(singleTrackTexture(), 0.9, 0.68, { bottom: 1.35 });
-/** The national speed limit disc, 0.6 m. */
-export const buildNationalLimitSign = (): THREE.Group => buildSignPost(nationalLimitTexture(), 0.6, 0.6, { bottom: 1.5, shape: 'round' });
 /** The bends triangle with its plate, 0.75 m wide. */
 export const buildBendsSign = (): THREE.Group => buildSignPost(bendsTexture(), 0.75, 0.94, { bottom: 1.3 });
 /** The ford triangle with its plate. */
@@ -567,5 +545,80 @@ export function buildCattleGridSign(): THREE.Group {
   }
   return g;
 }
+
+const limitFaces = new Map<LimitFace, THREE.MeshStandardMaterial>();
+/** A speed limit's printed face, one shared by every sign that shows it. */
+function limitFace(face: LimitFace): THREE.MeshStandardMaterial {
+  const made = limitFaces.get(face) ?? signFace(face === 'national' ? nationalLimitTexture() : limitSignTexture(face));
+  limitFaces.set(face, made);
+  return made;
+}
+
+/** A speed limit's disc (#1529): a round aluminium plate `across` m wide and 6 mm thick, its back at z = 0 and its face to +z, the back and the edge plain galvanised. */
+function limitDisc(face: LimitFace, across: number): THREE.Mesh {
+  const thick = 0.006;
+  const geo = new THREE.CylinderGeometry(across / 2, across / 2, thick, 48).rotateX(Math.PI / 2).translate(0, 0, thick / 2);
+  const pos = geo.getAttribute('position');
+  const uv = geo.getAttribute('uv');
+  const [, front, rear] = geo.groups; // the edge comes first, then the lid that faces +z now, then the other
+  if (!front || !rear || !geo.index) throw new TypeError('A disc has its edge and its two lids');
+  // The picture goes over the front once; the back's galvanising is a metre to a tile, its water stains running down and no tile's edge across it.
+  for (const [lid, tile] of [[front, across], [rear, 1]] as const) {
+    for (let i = lid.start; i < lid.start + lid.count; i++) {
+      const v = geo.index.getX(i);
+      uv.setXY(v, pos.getX(v) / tile + 0.5, pos.getY(v) / tile + 0.5);
+    }
+  }
+  const disc = new THREE.Mesh(geo, [paletteMaterial('galvanised'), limitFace(face), paletteMaterial('galvanised')]);
+  disc.name = 'limitDisc';
+  return disc;
+}
+
+/**
+ * A limit sign's discs round a post `radius` m thick that stands at the origin, their middles at y = 0: `front` looking along +z and, if there is one, `back` along
+ * -z. Each has two channels across its back, held to the post by the same two straps, so nothing comes through a face.
+ */
+export function limitDiscsOn(radius: number, front: LimitFace, back: LimitFace | null, across: number): THREE.Group {
+  const g = new THREE.Group();
+  const heights = [-across * 0.23, across * 0.23];
+  for (const [face, yaw] of [[front, 0], [back, Math.PI]] as const) {
+    if (face === null) continue;
+    const side = new THREE.Group();
+    side.rotation.y = yaw;
+    const disc = limitDisc(face, across);
+    disc.position.z = radius + 0.02;
+    side.add(disc);
+    for (const y of heights) {
+      const channel = signChannel(2 * Math.sqrt((across / 2) ** 2 - (Math.abs(y) + 0.02) ** 2) - 0.08); // short of the disc's edge
+      channel.position.set(0, y, radius + 0.0205);
+      side.add(channel);
+    }
+    g.add(side);
+  }
+  for (const y of heights) {
+    const strap = new THREE.Mesh(new THREE.CylinderGeometry(radius + 0.005, radius + 0.005, 0.026, 8), paletteMaterial('galvanised'));
+    strap.name = 'signStrap';
+    strap.position.y = y;
+    g.add(strap);
+  }
+  return g;
+}
+
+/** The national speed limit disc on its own, 0.6 m across with its foot at 1.5 m, on a capped post 3 cm behind the group's middle. */
+export function buildNationalLimitSign(): THREE.Group {
+  const g = new THREE.Group();
+  const top = 2.05; // the post's, its cap hidden behind the disc
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), paletteMaterial('galvanised'));
+  post.position.set(0, (top + 0.3) / 2 - 0.3, -0.03);
+  g.add(post);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), paletteMaterial('galvanised'));
+  cap.position.set(0, top + 0.012, -0.03);
+  g.add(cap);
+  const discs = limitDiscsOn(0.037, 'national', null, 0.6);
+  discs.position.set(0, 1.8, -0.03);
+  g.add(discs);
+  return g;
+}
+
 /** The "Sheep on road" warning on a post, the same size. */
 export const buildSheepSign = (): THREE.Group => buildSignPost(sheepSignTexture(), 0.78, 0.97, { bottom: 0.95 });

@@ -213,7 +213,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 29 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 30 |
 
 ### Stone
 
@@ -249,7 +249,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
 | `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 15 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 16 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `paintedDoorMaterial` | A working barn door's boards, faded green flaking to the wood and muddy at the foot, a leaf a page, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
@@ -366,7 +366,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 2 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 1 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
-| `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 2 |
+| `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |
 | `roadClosedTexture` | A road closed sign | nothing |  |  | 1 | 2 | 1 | 1 |
 | `pumpFaceTexture` | A fuel pump's face: the grade, its price and the colour band | grade, band colour, price |  |  | 1 | 2 | 1 | 1 |
 | `pumpSideTexture` | A fuel pump's side panel, grubby | random, band colour |  |  | 1 | 2 | 1 | 1 |
