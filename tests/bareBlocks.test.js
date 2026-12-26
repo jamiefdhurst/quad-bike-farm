@@ -33,6 +33,7 @@ const NOT_MODELS = {
   'items/lostThingsFeature.ts: LostLook': 'not a model: the feature\'s look at what lies out in the grass, exported so the game\'s fields can name its type (#1891)',
   'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
   'world/villageFarm.ts: buildFarm': 'the small farm\'s barn and yard, made inside buildVillage on the new farm ("villageNew")',
+  'world/streetGardenProps.ts: buildStreetGarden': 'the village street\'s front and back gardens, made inside buildVillage ("villageNew") (#1528)',
   'world/barnWide.ts: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
   'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.ts boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',
   'world/brookEdge.ts: buildBrookEdge': 'wet mud laid over the ground at the brook\'s edge as a strip, like the road; no model of its own (its look is tests/riverPlaces.test.js and the shots) (#1535)',

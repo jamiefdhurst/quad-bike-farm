@@ -17,6 +17,8 @@ import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILL
 import { buildFarm, apronTop } from './villageFarm.ts';
 import { frontPaving, streetTurnAt, type FrontPaving } from './villageFronts.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
+import { gardenAprons, gardenPaths } from './streetGardens.ts';
+import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -692,8 +694,13 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     fixedBox(giveWay.x, y + 1, giveWay.z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
   }
 
+  // The street houses' gardens (#1528), last, on numbers of their own, so all before them is made in the order it was.
+  for (const p of [...gardenPaths(S), ...gardenAprons(S)]) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
+  for (const b of S.buildings) if (b.kind === 'cottage') buildStreetGarden(ctx, b);
+
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);
+  for (const g of root.children) if (g.name === STREET_GARDEN_GROUND) g.traverse((o) => { o.castShadow = false; });
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
   for (const m of [road, line, M.groundPaint, M.grating]) m.userData.flat = true;
   for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });

@@ -12,10 +12,10 @@ import { buildMoorProps } from '../src/world/moorProps.ts';
 import { buildLaneFittings } from '../src/world/laneFittingsProps.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { roadNetwork } from '../src/world/roads.ts';
-import { villageShape, streetLimitSigns } from '../src/world/village.ts';
+import { gardenHedges, villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { cottageShed, giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -158,7 +158,9 @@ const BEFORE = {
   // #1518 made the garage a set piece of its own with more to its far version: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
   // and with the far versions and the canopy (its white core drawn in, its navy band and its posts each in two so nothing shows through them) left out every mesh hashes as main's, sorted, as the garage's now come after the street's.
   // #1537 bent the street and moved its houses, shop, green and furniture with it: both re-recorded, and what it left alone is main's, colliders and chance (the last test below).
-  buildVillage: { colliders: 389, colliderHash: '4778657a', drawnHash: 'b75680e8' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1528 stood the street houses' hedges and sheds on the ground and closed, paved and binned their gardens: re-recorded for those, and with them taken out and main's hedges and
+  // sheds put back every collider is main's, by main's own hashes in every test below (`withMainsGardens`).
+  buildVillage: { colliders: 790, colliderHash: '68adae68', drawnHash: 'b6f590aa' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -189,8 +191,33 @@ function signsBefore1530() {
   };
 }
 
+/**
+ * Takes out the street houses' gardens as #1528 laid them, made after everything else, and puts main's hedges and sheds back, each house's after its own walls and what stands
+ * by them: all else is then main's, by main's own hashes.
+ */
+function withMainsGardens(boxes) {
+  const S = villageShape(LAYOUT);
+  const giveWay = giveWaySpot(S);
+  const last = boxes.findIndex(([x, , z]) => x === giveWay.x && z === giveWay.z);
+  if (last < 0 || last === boxes.length - 1) return; // done already
+  boxes.splice(last + 1);
+  const homes = [...S.buildings.filter((b) => b.kind === 'cottage'), ...S.laneBuildings.filter((b) => b.kind !== 'barn')];
+  const wallsOf = (b) => boxes.findIndex(([x, , z, hx, , hz]) => x === b.x && z === b.z && Math.max(hx, hz) === Math.max(b.halfX, b.halfZ) && Math.min(hx, hz) === Math.min(b.halfX, b.halfZ));
+  homes.forEach((b, i) => {
+    if (b.approach || b.kind !== 'cottage') return;
+    const y = heights.heightAt(b.x, b.z);
+    const face = Math.cos(b.yaw) < 0 ? -1 : 1;
+    const depth = S.gardenDepth(b);
+    const main = gardenHedges(b, depth).map((p) => [b.x + face * p.x, y + 0.75, b.z + face * p.z, p.w / 2, 0.75, p.d / 2]);
+    const shed = b.design ? null : cottageShed(b, depth);
+    if (shed) main.push([b.x + face * shed.x, y + 1, b.z + face * shed.z, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]]);
+    boxes.splice(wallsOf(homes[i + 1]), 0, ...main);
+  });
+}
+
 /** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. And #2299's give-way sign, across the street's mouth from it. */
 function withoutForecourtEdge(boxes) {
+  withMainsGardens(boxes);
   const S = villageShape(LAYOUT);
   const { walls, signs } = S.corner;
   const giveWay = giveWaySpot(S);
@@ -438,6 +465,16 @@ describe("Back Lane's stile taken off the common (#1241)", () => {
 /** What the street's bends left alone, by plan place: the garage and the lane's mouth, the pub and its car park, the last house and the A-road's end, and everything along the lane; but for the lamp posts, which are set out along the street. */
 const LEFT_ALONE = [[880, 440, 966, 712.5], [966, 685, 992.5, 712.5], [1216, 690, 1300, 704], [1230, 705, 1300, 730]];
 
+describe("the street houses' gardens (#1528)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("changed no collider but their own: with them out and main's hedges and sheds back, every one is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', (_scene, boxes) => withMainsGardens(boxes), chance);
+    expect([now.colliders, now.colliderHash]).toEqual([389, '4778657a']);
+  });
+});
+
 describe('the village street bent (#1537)', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
@@ -445,6 +482,7 @@ describe('the village street bent (#1537)', () => {
     const [ox, oz] = fromPlan([0, 0]);
     const chance = streamFor('buildVillage');
     const still = built('buildVillage', (_scene, boxes) => {
+      withMainsGardens(boxes);
       const stays = ([x, , z, hx]) => hx !== VILLAGE_SOLID.lamp && LEFT_ALONE.some(([x0, z0, x1, z1]) => x - ox > x0 && x - ox < x1 && z - oz > z0 && z - oz < z1);
       boxes.splice(0, boxes.length, ...boxes.filter(stays));
     }, chance);

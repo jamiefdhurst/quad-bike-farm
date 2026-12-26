@@ -32,14 +32,14 @@ export const LIFT = { lawn: 0.055, soil: 0.02, flags: 0.042 };
 const JOINT = 0.012;
 
 let plants: THREE.MeshLambertMaterial | null = null;
-/** The shrubs' and the trees' one material. */
-const plantsMaterial = (): THREE.MeshLambertMaterial => (plants ??= litFromAbove(plantMaterial()));
+/** The shrubs' and the trees' one material, the street gardens' too (#1528). */
+export const plantsMaterial = (): THREE.MeshLambertMaterial => (plants ??= litFromAbove(plantMaterial()));
 
 /**
  * The ground as it is drawn over `r` of the frame `f`, over its floor: triangles a metre a side (GroundGrid). The curve they are cut from is up to 6 cm off them
  * by a house on the lane's slope, so a lawn or a gully laid to that comes under the grass.
  */
-function drawnGround(ctx: Pick<GardenContext, 'heights'>, f: Frame, r: Bounds): GroundOf {
+export function drawnGround(ctx: Pick<GardenContext, 'heights'>, f: Frame, r: Bounds): GroundOf {
   const corners = [r.minX, r.maxX].flatMap((x) => [r.minZ, r.maxZ].map((z) => f.world(x, z)));
   const [xs, zs] = [corners.map((p) => p.x), corners.map((p) => p.z)];
   const grid = new GroundGrid({ minX: Math.floor(Math.min(...xs)) - 2, maxX: Math.ceil(Math.max(...xs)) + 2, minZ: Math.floor(Math.min(...zs)) - 2, maxZ: Math.ceil(Math.max(...zs)) + 2 }, ctx.heights.heightAt);
@@ -88,7 +88,8 @@ export function buildLaneGarden(ctx: GardenContext, f: Frame, b: GardenHouse & {
   stand.add(new THREE.Mesh(mergeGeometries(shrubs), plantsMaterial()), new THREE.Mesh(mergeGeometries(plastic), wheelieBinMaterial()));
 }
 
-type GroundOf = (x: number, z: number) => number;
+/** The height of a garden's ground over its house's floor at a local (x, z). */
+export type GroundOf = (x: number, z: number) => number;
 
 /** The lawn and the soil, laid over the drawn ground a metre's square of it at a time, each cut where one kind of ground meets the next, and the lawn's edge cut down to it. */
 function layGround(g: LaneGarden, at: GroundOf): { lawn: THREE.BufferGeometry, soil: THREE.BufferGeometry } {
@@ -133,7 +134,7 @@ function layGround(g: LaneGarden, at: GroundOf): { lawn: THREE.BufferGeometry, s
 }
 
 /** A sheet of ground as it is laid, a square at a time. */
-class Sheet {
+export class Sheet {
   private readonly pos: number[] = [];
   private readonly uv: number[] = [];
   private readonly shade: number[] = [];
@@ -150,6 +151,11 @@ class Sheet {
   top(x0: number, x1: number, z0: number, z1: number, h: GroundOf, uvAt: (x: number, z: number) => readonly [number, number], shade = 1): void {
     const p = (x: number, z: number): readonly [number, number, number, number, number] => { const [u, v] = uvAt(x, z); return [x, h(x, z), z, u, v]; };
     this.quad([p(x0, z0), p(x0, z1), p(x1, z1), p(x1, z0)], shade);
+  }
+
+  /** A square cut slantwise: its corners in order round it from (x0, z0), by (x0, z1). */
+  across(c: ReadonlyArray<readonly [number, number]>, h: GroundOf, uvAt: (x: number, z: number) => readonly [number, number], shade = 1): void {
+    this.quad(c.map(([x, z]) => { const [u, v] = uvAt(x, z); return [x, h(x, z), z, u, v] as const; }), shade);
   }
 
   edge(a: readonly [number, number], b: readonly [number, number], h: GroundOf): void {
@@ -192,7 +198,7 @@ function layFlags({ r, level }: GardenFlags, at: GroundOf): { flags: THREE.Buffe
   return { flags: out, edge: level ? { w: w - 0.05, h, d: d - 0.05, x: (r.minX + r.maxX) / 2, y: flat - 0.045 - h / 2, z: (r.minZ + r.maxZ) / 2 } : null };
 }
 
-const LEAVES: readonly Tint[] = [[1, 1, 1], [0.78, 0.95, 0.8], [1.12, 1.1, 0.72], [0.86, 0.9, 0.95]];
+export const LEAVES: readonly Tint[] = [[1, 1, 1], [0.78, 0.95, 0.8], [1.12, 1.1, 0.72], [0.86, 0.9, 0.95]];
 const COLUMNS = ['hazel', 'alder'] as const;
 
 /** What is planted: shrubs along each bed's back at uneven places and heights, and clumps of flowers before and between them, low at the front, with bare soil left between. */
@@ -231,6 +237,8 @@ function plantBeds(random: Random, g: LaneGarden, at: GroundOf): { low: THREE.Bu
 
 const GREEN_BIN = '#2f5d38';
 const BLACK_BIN = '#2f3234';
+/** A house's two bins' bodies, in order. */
+export const gardenBinColours = [GREEN_BIN, BLACK_BIN] as const;
 
 /** One of a garden's things, standing on the ground there, with what keeps you out of it. */
 function standThing(ctx: GardenContext, f: Frame, g: LaneGarden, t: GardenThing, { at, green, plastic, random }: { at: GroundOf, green: THREE.BufferGeometry[], plastic: THREE.BufferGeometry[], random: Random }): void {
