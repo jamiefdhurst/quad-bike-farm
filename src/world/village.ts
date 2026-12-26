@@ -571,7 +571,7 @@ function buildShape(layout: VillageShapeLayout) {
     add(outside(apron, x, z), 0, APRON_LIFT);
     // The street's mouth is its tarmac, down to the lane's edge.
     const out = mouthDistance(laneMouth, x, z);
-    if (out >= -0.1 && out <= mouthReach(laneMouth)) add(Math.max(0, mouthOver(laneMouth, x, z)), 0, mouthLift(STREET_LIFT, out));
+    if (out >= -0.1 && out <= mouthReach(laneMouth)) add(Math.max(0, mouthOver(laneMouth, x, z)), 0, mouthLift(laneMouth, STREET_LIFT, out));
     const n = net.placeOn('street', x, z, curb + reach);
     // Under a pavement the ground comes up to the street's level too, and the pavement's own blocks (`pavementBlocks`) stand on it, so the kerb is a step and not a ramp out of the street.
     if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0)) add(n.d, curb, STREET_LIFT);

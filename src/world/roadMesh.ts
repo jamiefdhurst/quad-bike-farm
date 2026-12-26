@@ -518,7 +518,7 @@ export function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, li
       const t = c / last;
       const o = (t - 0.5) * 2 * row.half[t < 0.5 ? 0 : 1];
       const { x, z } = mouthPoint(mouth, o, row.d);
-      pos.push(x, heights.heightAt(x, z) + mouthLift(lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
+      pos.push(x, heights.heightAt(x, z) + mouthLift(mouth, lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
       uvs.push(t, (from + row.d - met) / 4);
     }
   });
@@ -674,7 +674,7 @@ export function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], l
   mouthKerbs(mouth).forEach(({ stations, long, joint }, n) => {
     const cut = n * 0.37; // each stone from its own part of the concrete
     const rings = stations.map(({ front, back, d, up }) => {
-      const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d);
+      const y = heights.heightAt(front.x, front.z) + mouthLift(mouth, lift, d);
       return [[front.x, y - 0.04, front.z], [front.x, y + up - 0.015, front.z], [front.x + (back.x - front.x) * 0.12, y + up, front.z + (back.z - front.z) * 0.12], [back.x, y + up, back.z], [back.x, heights.heightAt(back.x, back.z) - 0.06, back.z]];
     });
     const v = [0, 0.13, 0.15, 0.26, 0.42]; // m round it from the foot of its face
@@ -717,7 +717,7 @@ function gravelBacking(mouth: RoadMouth, heights: RoadRun['heights'], lift: numb
     const w = rows[0].length;
     for (const row of rows) {
       const [{ p: front, d, up }] = row;
-      const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d) + up;
+      const y = heights.heightAt(front.x, front.z) + mouthLift(mouth, lift, d) + up;
       for (const { p, keep } of row) {
         const low = heights.heightAt(p.x, p.z) - 0.05;
         pos.push(p.x, low + (y - low) * keep, p.z);

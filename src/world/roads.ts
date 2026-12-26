@@ -552,7 +552,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     const mid = pointAt(main, s);
     const short = ((end.x - mid.x) * mid.tz - (end.z - mid.z) * mid.tx) / (end.tx * mid.tz - end.tz * mid.tx);
     const at = { x: end.x - end.tx * short, z: end.z - end.tz * short };
-    return mouthOf(at, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, halfWidth: r.halfWidth, radius });
+    return mouthOf(at, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, edge: main.lift ?? 0.07, halfWidth: r.halfWidth, radius });
   }
 
   /** Single-track passing places: [{ s, x, z, tx, tz, side, length, bay }], alternating sides and clear of the ends and junctions. */
@@ -890,7 +890,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       const edge = r.halfWidth + Math.max(flare, bayWidening(r, n.s, n.across >= 0 ? 1 : -1));
       if (n.d > edge + reach) continue;
       const crown = r.camber && n.d < r.halfWidth ? r.camber * (1 - (n.d / r.halfWidth) ** 2) * (mouth ? mouthCrown(mouth, out) : 1) : 0;
-      const lift = (mouth ? mouthLift(r.lift ?? 0.07, out) : r.lift ?? 0.07) + crown;
+      const lift = (mouth ? mouthLift(mouth, r.lift ?? 0.07, out) : r.lift ?? 0.07) + crown;
       if (n.d <= edge) on = Math.max(on, lift);
       else near = Math.max(near, lift);
     }

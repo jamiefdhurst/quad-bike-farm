@@ -16,6 +16,7 @@ export interface RoadMouth {
   tx: number; tz: number; // the way along the main road, to the side road's positive offsets as it is read from here (roadMesh.ts `roadStrip`)
   nx: number; nz: number; // the way out from the main road, on the side road's side
   half: number; // the main road's half width
+  edge: number; // how high its tarmac stands over the ground at its edge (m): the side road's comes down to it
   bend: number; // how the main road's edge curves here: at `u` along it is `bend * u * u` further out
   lean: number; // how far the side road's middle runs along the main road for each metre out from its middle: 0 where they are square
   halfWidth: number; // the side road's own
@@ -29,12 +30,10 @@ export interface KerbPoint { d: number; wide: number }
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
-/** How high a main road's tarmac stands over the ground at its edge (m): a side road's comes down to it. */
-const EDGE_LIFT = 0.07;
-const EASE = 1.5; // m out from the edge over which it does
+const EASE = 1.5; // m out from the main road's edge over which the side road's tarmac comes to its height
 
 /** The mouth of a side road that leaves (x, z) on a main road the way (ax, az), from three points of the main road's middle: `reach` m before, at and after. */
-export function mouthOf(at: XZ, before: XZ, after: XZ, way: { ax: number, az: number }, sizes: { half: number, halfWidth: number, radius: number }): RoadMouth {
+export function mouthOf(at: XZ, before: XZ, after: XZ, way: { ax: number, az: number }, sizes: Pick<RoadMouth, 'half' | 'edge' | 'halfWidth' | 'radius'>): RoadMouth {
   const long = Math.hypot(after.x - before.x, after.z - before.z);
   let [tx, tz] = [(after.x - before.x) / long, (after.z - before.z) / long];
   if (-way.az * tx + way.ax * tz < 0) [tx, tz] = [-tx, -tz];
@@ -101,7 +100,7 @@ export function mouthWiden(m: Pick<RoadMouth, 'radius'>, d: number): number {
 }
 
 /** How high the side road's tarmac is laid `d` m out, for one laid `lift` m up: down to the main road's edge where they meet. */
-export const mouthLift = (lift: number, d: number): number => EDGE_LIFT + (lift - EDGE_LIFT) * smooth(clamp01(d / EASE));
+export const mouthLift = (m: Pick<RoadMouth, 'edge'>, lift: number, d: number): number => m.edge + (lift - m.edge) * smooth(clamp01(d / EASE));
 
 /** 0..1 how much of its crown the side road has `d` m out: none at the main road's edge, so it doesn't stand in a hump over it. */
 export const mouthCrown = (m: Pick<RoadMouth, 'radius'>, d: number): number => smooth(clamp01(d / m.radius));
