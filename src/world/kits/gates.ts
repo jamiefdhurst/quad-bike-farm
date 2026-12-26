@@ -13,6 +13,7 @@
 //           field      the farm's own five-bar gate in plain timber, five bars, two stiles, a mid stile and a brace (the south gate, the pit's farm gate)
 //           yard       a galvanised steel gate in tube, seven rails, two stiles and a brace (the yard's gates, the Old Pit's lane gate)
 //           (a five-bar or field leaf that shuts to a post takes a spring latch, `latch`, and its post the catch it shuts into, `gateCatchPieces`)
+//           garden     a pale garden gate, waist high: round-topped pales on two rails and a brace (the small farmhouse's and the lane houses' front gardens)
 //           steel      the farm's own steel gate, the yard's rails with its brace from the hinge's foot and strap hinges (the bypass and moor gates)
 //
 // A post or leaf is a list of pieces, `{ role, geo }` in its own frame (a post's axis at x = z = 0 with the ground at y = 0; a leaf's hinge end at
@@ -48,17 +49,19 @@ export interface LeafOpts { dir?: number; latch?: number }
 export interface PieceTarget { add(material: THREE.Material, geo: THREE.BufferGeometry): unknown }
 
 /** The leaves that take a spring latch, and how far each one's face stands from its middle where the latch is bolted on, m. */
-const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.045, field: 0.035 };
+const LATCH_FACE: Partial<Record<string, number>> = { 'five-bar': 0.045, field: 0.035, garden: 0.018 };
 /** Where such a leaf's two strap hinges lie, on a bar each, and its stile's and its bars' half thickness under them, m. */
 const HINGES: Partial<Record<string, { up: readonly number[], stile: number, bar: number }>> = {
-  'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 },
+  'five-bar': { up: [0.22, 0.94], stile: 0.045, bar: 0.03 }, field: { up: [0.22, 1.16], stile: 0.035, bar: 0.025 }, garden: { up: [0.2, 0.7], stile: 0.018, bar: 0.018 },
 };
 const LATCH_Y = 0.95; // m up the leaf: its bolt, and the catch on the post
+const GARDEN_LATCH_Y = 0.6; // and up a garden gate's
+const latchUp = (kind: string): number => (kind === 'garden' ? GARDEN_LATCH_Y : LATCH_Y);
 const BOLT_OUT = 0.01; // m the bolt's nose stands out past the leaf's end, inside `LATCH_GAP` (gates.ts) so it swings by the post
 const BOLT_OFF = 0.014; // m the bolt's middle stands off the leaf's face
 
 export const GATE_POST_KINDS = ['precast', 'stone', 'timber', 'gritstone', 'bridle', 'square', 'capped', 'pier'];
-export const GATE_LEAF_KINDS = ['five-bar', 'field', 'yard', 'steel'];
+export const GATE_LEAF_KINDS = ['five-bar', 'field', 'yard', 'steel', 'garden'];
 
 const TAU = Math.PI * 2;
 const piece = (role: string, geo: THREE.BufferGeometry, name?: string): GatePiece => (name ? { role, geo, name } : { role, geo });
@@ -264,6 +267,48 @@ function steelLeaf(len: number, { dir = 1 }: { dir?: number } = {}): GatePiece[]
   return out;
 }
 
+/**
+ * A garden gate's leaf `len` long along +x from its hinge and about 0.9 m high (#1513): a frame of two rails between two stiles with a brace up from the hinge's foot, and
+ * on its +z side the pales, their tops rounded over and each a touch its own height. Role wood.
+ */
+function gardenLeaf(len: number): GatePiece[] {
+  const out: GatePiece[] = [];
+  const board = (geo: THREE.BufferGeometry): void => {
+    const uv = geo.getAttribute('uv'); // the grain runs up its texture; no two boards from one part of the wood
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + out.length * 0.37, uv.getY(i) + out.length * 0.61);
+    out.push(piece('wood', geo));
+  };
+  const lying = (l: number, h: number, d: number): THREE.BufferGeometry => worldBox(h, l, d, 0.5, 1.7).rotateZ(Math.PI / 2);
+  for (const x of [0.035, len - 0.035]) board(worldBox(0.07, 0.8, 0.036, 0.5, 1.7).translate(x, 0.46, 0));
+  for (const y of [0.2, 0.7]) board(lying(len - 0.13, 0.08, 0.03).translate(len / 2, y, 0));
+  board(lying(Math.hypot(len - 0.16, 0.42), 0.07, 0.024).rotateZ(Math.atan2(0.42, len - 0.16)).translate(len / 2, 0.45, 0));
+  const n = Math.max(3, Math.round(len / 0.135));
+  const [w, t] = [0.075, 0.018];
+  for (let k = 0; k < n; k++) {
+    const top = 0.86 + 0.045 * Math.sin((Math.PI * (k + 0.5)) / n); // a slight bow along the top, highest in the middle
+    const shape = new THREE.Shape().moveTo(-w / 2, 0.07).lineTo(w / 2, 0.07).lineTo(w / 2, top - w / 2);
+    for (let i = 1; i <= 5; i++) shape.lineTo(Math.cos((i / 5) * Math.PI) * (w / 2), top - w / 2 + Math.sin((i / 5) * Math.PI) * (w / 2));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false });
+    const uv = geo.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 0.5, uv.getY(i) / 1.7);
+    board(geo.translate(0.0385 + ((len - 0.077) * k) / (n - 1), 0, 0.017)); // a millimetre into the stiles' faces
+  }
+  return out;
+}
+
+/** A garden gate's latch on its closing stile (#1513), on the side `side` of the leaf: a plate, a bar through a keeper with its nose past the leaf's end, and a ring to lift it by. Role iron. */
+function gardenLatch(len: number, side: number): THREE.BufferGeometry[] {
+  const face = LATCH_FACE.garden ?? 0;
+  const y = GARDEN_LATCH_Y;
+  const u = len - 0.035;
+  return [
+    plate(0.05, 0.14, 0.008, u, y, side * face), plate(0.15 + BOLT_OUT, 0.02, 0.012, len + (BOLT_OUT - 0.15) / 2, y, side * (face + BOLT_OFF)),
+    plate(0.01, 0.045, 0.026, len - 0.014, y, side * (face + 0.012)), plate(0.01, 0.045, 0.026, len - 0.12, y, side * (face + 0.004)),
+    new THREE.TorusGeometry(0.026, 0.005, 6, 14).translate(u, y - 0.036, side * (face + BOLT_OFF + 0.012)),
+    boltHead(u, y + 0.052, side * (face + 0.002)), boltHead(u, y - 0.058, side * (face + 0.002)),
+  ];
+}
+
 /** A box `l` along the leaf, `h` high and `d` through, its middle at (u, y, w). */
 const plate = (l: number, h: number, d: number, u: number, y: number, w: number): THREE.BufferGeometry => new THREE.BoxGeometry(l, h, d).translate(u, y, w);
 /** A coach bolt's head (kits/fixings.ts) standing on the face at `w` through the leaf's thickness, out the way it faces. */
@@ -311,6 +356,7 @@ export function gateHookPieces(kind: string, off: number): GatePiece[] {
  * spring bar that draws it, its foot bolted down and its grip standing over the top rail, where you reach it from the saddle. Role iron.
  */
 function springLatch(kind: string, len: number, side: number): GatePiece {
+  if (kind === 'garden') return ironwork(kind, [...straps(kind), ...gardenLatch(len, side)], 'latch');
   const face = LATCH_FACE[kind];
   if (face === undefined) return refuse('latched leaf', kind, Object.keys(LATCH_FACE));
   const s = sideOf(kind, side);
@@ -341,11 +387,12 @@ export function gateCatchPieces(kind: string, { post = 0.12, side = 1 }: { post?
   const s = sideOf(kind, side);
   const bolt = face + BOLT_OFF;
   const from = bolt - 0.05, to = post - 0.004;
+  const up = latchUp(kind);
   return [ironwork(kind, [
-    plate(0.012, 0.16, to - from, 0.002 - post, LATCH_Y, (s * (from + to)) / 2), // 4 mm proud of the post's inner face
-    plate(0.13, 0.05, 0.012, 0.0565 - post, LATCH_Y, s * post), // and a strap from it round its corner
-    ...[-1, 1].map((d) => new THREE.CylinderGeometry(0.009, 0.009, 0.07, 10).translate(-post - 0.004, LATCH_Y, s * (bolt + d * 0.018))),
-    boltHead(0.03 - post, LATCH_Y, s * (post + 0.004)), boltHead(0.095 - post, LATCH_Y, s * (post + 0.004)),
+    plate(0.012, 0.16, to - from, 0.002 - post, up, (s * (from + to)) / 2), // 4 mm proud of the post's inner face
+    plate(0.13, 0.05, 0.012, 0.0565 - post, up, s * post), // and a strap from it round its corner
+    ...[-1, 1].map((d) => new THREE.CylinderGeometry(0.009, 0.009, 0.07, 10).translate(-post - 0.004, up, s * (bolt + d * 0.018))),
+    boltHead(0.03 - post, up, s * (post + 0.004)), boltHead(0.095 - post, up, s * (post + 0.004)),
   ], 'catch')];
 }
 
@@ -359,6 +406,7 @@ export function gateLeafPieces(kind: string, len: number, opts: LeafOpts = {}): 
   if (kind === 'field') return fieldLeaf(len);
   if (kind === 'yard') return yardLeaf(len);
   if (kind === 'steel') return steelLeaf(len, opts);
+  if (kind === 'garden') return gardenLeaf(len);
   return refuse('gate leaf', kind, GATE_LEAF_KINDS);
 }
 

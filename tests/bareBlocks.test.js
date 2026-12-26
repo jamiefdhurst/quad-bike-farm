@@ -32,7 +32,6 @@ const NOT_MODELS = {
   'workshop/scrapBin.ts: ScrapBin': 'its model is buildScrapBin\'s, built here as scrapBin; the class stands it by the bench in a game with a barn and draws copies of the held parts\' models (#2190)',
   'items/lostThingsFeature.ts: LostLook': 'not a model: the feature\'s look at what lies out in the grass, exported so the game\'s fields can name its type (#1891)',
   'world/neighbourYardProps.ts: buildYardMarks': 'the marks on her yard\'s concrete, one transparent decal plane (a painted texture, not a model: its look is tests/neighbourYard.test.js and the shot) (#911)',
-  'world/villageFarm.ts: buildFarmYard': 'the small farm\'s walled yard, made inside buildVillage on the new farm ("villageNew")',
   'world/villageFarm.ts: buildFarm': 'the small farm\'s barn and yard, made inside buildVillage on the new farm ("villageNew")',
   'world/barnWide.ts: buildWideShell': 'the new farm\'s barn shell, made inside buildBarnShed ("barnOne")',
   'world/upperThornby.ts: buildUpperThornby': 'Upper Thornby, a far cluster of roofs and a church tower on the hill that is seen from Back Lane and never reached: it is only ever a far version (farVersion.ts boxes with gabled roofs in flat colours), so it has none of the surface detail a near piece is held to (#686)',

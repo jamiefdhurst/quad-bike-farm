@@ -82,7 +82,7 @@ import { buildBottleModel } from '../items/bottleModels.ts';
 import { Toolbox } from '../items/toolbox.ts';
 import { TowRope } from '../items/towRope.ts';
 import { buildBarnGear, buildLampPole } from '../world/yardKit.ts';
-import { buildBarn } from '../world/villageFarm.ts';
+import { buildBarn, buildFarmYard, apronTop } from '../world/villageFarm.ts';
 import { buildHouse } from '../world/villageHouses.ts';
 import { worldBox } from '../world/outbuildingProps.ts';
 import { mergeInto } from '../world/villageProps.ts';
@@ -221,6 +221,25 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     const barn = k.trace(buildBarn)({ ...FLAT, root, groups: [], M: makeVillageMaterials(k.seeded(1510)) }, at && { ...at, x: 0, z: 0, yaw: 0 });
     mergeInto(barn.group);
     return root;
+  }),
+  // The small farm's yard (#1513): its concrete, its wall and the farmhouse's front garden, with the house standing in it, about the house's door.
+  piece('world', 'smallFarmYard', (k) => {
+    const root = new THREE.Group();
+    const S = villageShape(k.layout);
+    const farm = S?.v.approach?.farm;
+    if (!S || !farm) return root;
+    const M = makeVillageMaterials(k.seeded(1513), { doorColours: typeof farm.house.door === 'string' ? [farm.house.door] : [] });
+    const { x, z, halfX, halfZ } = farm.house;
+    // Flat, but for the house's own ground, which its floor stands on 16 cm over the concrete.
+    const heights = { heightAt: (px: number, pz: number): number => (Math.abs(px - x) < halfX - 1 && Math.abs(pz - z) < halfZ - 1 ? 0.208 : 0) };
+    const ctx = { ...FLAT, heights, root, S, M, groups: [], random: k.seeded(1513) };
+    k.trace(buildFarmYard)(ctx, farm);
+    const b = S.laneBuildings.find((o) => o.kind === 'farmhouse');
+    if (b?.kind === 'farmhouse') buildHouse(ctx, b, 3, apronTop(heights, farm));
+    root.position.set(-x, 0, -z - halfZ - 2);
+    const out = new THREE.Group().add(root);
+    mergeInto(out);
+    return out;
   }),
   // The small farm's farmhouse and a lane house (#1511), their doors, pots and window boxes, merged as the village merges them.
   piece('world', 'smallFarmhouse', (k) => villageHouse(k, 'farmhouse')),

@@ -134,16 +134,17 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   const plinthMat = b.wall === 'brick' ? M.brickDark : M.stone;
   shellAndRoof(f, b, m, { plinthMat, solidWalls: !hollow, ground: underfoot(ctx, f, hollow ? 0 : TERRACE_LIFT) });
   if (hollow) {
-    // Four walls 0.3 m thick (a plinth course under each, sunk 0.4 m), the floor and a ceiling, round a hollow house.
+    // Four walls 0.3 m thick (a plinth course under each), sunk 1.1 m as the ground falls 0.87 m below the south one's floor at its back corner (#1513), the floor and a ceiling, round a hollow house.
     const wH = b.wallHeight;
     const t = 0.3;
+    const sunk = 1.1;
     for (const sz of [-1, 1]) {
-      f.box(b.halfX * 2, wH + 0.4, t, m.wall, 0, (wH - 0.4) / 2, sz * (b.halfZ - t / 2), 1.2);
-      f.box(b.halfX * 2 + 0.08, 0.9, t + 0.08, plinthMat, 0, 0.05, sz * (b.halfZ - t / 2), 1);
+      f.box(b.halfX * 2, wH + sunk, t, m.wall, 0, (wH - sunk) / 2, sz * (b.halfZ - t / 2), 1.2);
+      f.box(b.halfX * 2 + 0.08, 0.5 + sunk, t + 0.08, plinthMat, 0, (0.5 - sunk) / 2, sz * (b.halfZ - t / 2), 1);
     }
     for (const sx of [-1, 1]) {
-      f.box(t, wH + 0.4, b.halfZ * 2 - 2 * t, m.wall, sx * (b.halfX - t / 2), (wH - 0.4) / 2, 0, 1.2);
-      f.box(t + 0.08, 0.9, b.halfZ * 2 - 2 * t, plinthMat, sx * (b.halfX - t / 2), 0.05, 0, 1);
+      f.box(t, wH + sunk, b.halfZ * 2 - 2 * t, m.wall, sx * (b.halfX - t / 2), (wH - sunk) / 2, 0, 1.2);
+      f.box(t + 0.08, 0.5 + sunk, b.halfZ * 2 - 2 * t, plinthMat, sx * (b.halfX - t / 2), (0.5 - sunk) / 2, 0, 1);
     }
     f.box(b.halfX * 2 - 2 * t, 0.12, b.halfZ * 2 - 2 * t, M.weathered, 0, 0.02, 0, 1.2); // the floor
     f.box(b.halfX * 2 - 2 * t, 0.12, b.halfZ * 2 - 2 * t, m.wall, 0, wH - 0.2, 0, 1.2); // the ceiling under the roof
@@ -181,8 +182,9 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   // A hedge down each side and across the back, for a garden, no deeper than the village's wall leaves room for.
   // The back hedge is a touch taller and wider than the sides, so their tops and ends never share a plane (`gardenHedges`, which farmPlacement.js lists).
   const depth = ctx.S.gardenDepth(b);
+  const root = hollow ? 1.6 : 0; // m down into the ground, which falls away behind the lane's two (their colliders stay as they are)
   for (const p of gardenHedges(b, depth)) {
-    f.box(p.w, p.h, p.d, M.hedge, p.x, p.h / 2, p.z, 1);
+    f.box(p.w, p.h + root, p.d, M.hedge, p.x, (p.h - root) / 2, p.z, 1);
     f.solid(p.x, 0.75, p.z, p.w / 2, 0.75, p.d / 2);
   }
   // A shed and a washing line out the back, where the garden is deep enough.
@@ -190,6 +192,7 @@ export function buildCottage(ctx: CottageContext, b: CottagePlan, index: number,
   if (shed) {
     const shedZ = shed.z;
     gardenShed(f, M, shed.x, shedZ);
+    if (hollow) f.box(2.4, 1.2, 1.9, M.stone, shed.x, -0.602, shedZ, 0.8); // the lane's two on a stone base, as the ground falls away under them
     if (!hollow) f.solid(shed.x, 1, shedZ, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]);
   }
   return f;

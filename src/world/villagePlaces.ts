@@ -9,6 +9,7 @@
 
 import { pavementSkip, approachSignSpecs, streetLimitSigns, frontDoorX, FRONT_GARDEN, type VillageShape } from './village.ts';
 import { piecesAlong, type WallSide } from './wallLay.ts';
+import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import type { KitThing } from './yardPlaces.ts';
 
@@ -293,6 +294,43 @@ export function smallFarmYardSpots(farm: SmallFarm): { piers: Spot[], trough: Sp
   };
 }
 
+/** m: the longest piece of the garden's wall: each run of it is one, on ground that is level. */
+export const GARDEN_PIECE = 8;
+/** m: the farmhouse's front garden (#1513): how far its wall stands out from the house's front and its ends, the wall's height and thickness, and the gate's posts and opening. */
+const GARDEN_WALL = { out: 3.5, side: 0.5, back: 0.7, high: 0.72, thick: 0.36, post: 0.24, postHigh: 1.05, opening: 1.24 };
+
+/**
+ * The farmhouse's front garden (#1513): its wall's runs along their middles, across the front with a gap for the gate opposite the door and in to the house's ends, and the two `sides` that join them; the gateposts, west
+ * then east; the gate, hung on the west one and hooked back open towards the house (`yaw`), with the box it keeps you out of; and the ground `inside` the wall and to its `outside`.
+ */
+export function smallFarmGarden(farm: SmallFarm): {
+  x: number, front: number, height: number, thick: number, runs: WallSide[], sides: WallSide[], posts: Spot[], post: number, postHeight: number,
+  gate: Spot & { len: number, off: number, yaw: number, box: Spot & { hx: number, hz: number } }, inside: Rect, outside: Rect,
+} {
+  const W = GARDEN_WALL;
+  const { x, z, halfX, halfZ } = farm.house;
+  const front = z + halfZ;
+  const [west, east, line, back] = [x - halfX - W.side, x + halfX + W.side, front + W.out, front - W.back];
+  const t = W.thick / 2;
+  const postAt = (W.opening + W.post) / 2;
+  const end = postAt + W.post / 2 - 0.05; // the wall runs 5 cm into its posts
+  const o = t + 0.02; // the front and the returns run 2 cm past the outside of each corner, and the sides, laid lower, stop in the middle of it: no two faces in one plane
+  const runs: WallSide[] = [
+    { from: [x - halfX + 0.02, back], to: [west - o, back] }, { from: [west - o, line], to: [x - end, line] },
+    { from: [x + end, line], to: [east + o, line] }, { from: [east + o, back], to: [x + halfX - 0.02, back] },
+  ];
+  const sides: WallSide[] = [{ from: [west, back], to: [west, line] }, { from: [east, line], to: [east, back] }];
+  const len = W.opening - HINGE_OFF - LATCH_GAP;
+  const hinge = { x: x - W.opening / 2 + HINGE_OFF, z: line };
+  const yaw = Math.PI / 2 + 0.06; // a little past square, back against the lawn
+  const at = { x: hinge.x + (Math.cos(yaw) * len) / 2, z: hinge.z - (Math.sin(yaw) * len) / 2 };
+  return {
+    x, front, height: W.high, thick: W.thick, runs, sides, posts: [-1, 1].map((s) => ({ x: x + s * postAt, z: line })), post: W.post, postHeight: W.postHigh,
+    gate: { ...hinge, len, off: HINGE_OFF, yaw, box: { ...at, hx: 0.06, hz: len / 2 } },
+    inside: { minX: west + t, maxX: east - t, minZ: back + t, maxZ: line - t }, outside: { minX: west - t, maxX: east + t, minZ: back - t, maxZ: line + t },
+  };
+}
+
 /** The posts of the barn's lean-to cart shed at its east end (local): along its outer edge, at each end and the middle. */
 export function barnLeanToPosts(b: { halfX: number, halfZ: number }): Spot[] {
   const px = b.halfX + VILLAGE_SOLID.leanTo - 0.2;
@@ -318,6 +356,14 @@ export function smallFarmThings(S: VillageShape): KitThing[] {
   out.push(box('prop', "the small farm's trough", s.trough.x, s.trough.z, V.trough[0], V.trough[1], 0, true, yard));
   for (const p of s.barrels) out.push(box('prop', "the small farm's barrel", p.x, p.z, V.barrel, V.barrel, 0, true, yard));
   out.push(box('prop', "the small farm's pallets", s.pallets.x, s.pallets.z, V.pallets[0], V.pallets[1], 0, true, yard));
+  const g = smallFarmGarden(farm);
+  for (const p of piecesAlong([...g.runs, ...g.sides], GARDEN_PIECE)) {
+    const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
+    const half = (g.thick + 0.08) / 2;
+    out.push(box('wall', "the small farmhouse's garden wall", p.mx, p.mz, alongZ ? half : p.length / 2, alongZ ? p.length / 2 : half, 0, true, yard));
+  }
+  for (const p of g.posts) out.push(box('gate', "the small farmhouse's garden gatepost", p.x, p.z, g.post / 2, g.post / 2, 0, true, yard));
+  out.push(box('gate', "the small farmhouse's garden gate, hooked back open", g.gate.box.x, g.gate.box.z, g.gate.box.hx, g.gate.box.hz, 0, true, yard));
   for (const p of s.churns) out.push(box('prop', "the small farm's milk churn", p.x, p.z, V.churn, V.churn, 0, true));
   const barn = S.laneBuildings.find((b) => b.kind === 'barn');
   if (barn) for (const p of barnLeanToPosts(barn)) out.push(framed(barn, 'prop', "the small farm's barn's lean-to post", p.x, p.z, V.barnPost, V.barnPost));

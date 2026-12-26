@@ -13,13 +13,15 @@
 //   shuttered a wall poured against boards: their marks and grain, tie holes, damp from the foot (`metres` the wall's height; the barn's pit, #738)
 //
 //   sillMaterial   on its own too: a doorway's poured sill whole, scuffed by tyres (#1510: the small farm's barn)
+//   laidYardMaterial   on its own as well: a whole yard as it was laid (laidYard.ts), every bay and mark its own (#1513: the small farm's yard)
 //   castConcreteTexture   on its own, as it is two parts of a thing in one tile: a damp green foot under a plain face, seamless round a tank (the slurry store)
 
 import { canvasTexture, paintPixels } from '../outbuildingProps.ts';
-import { MeshStandardMaterial, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
+import { MeshStandardMaterial, type Mesh, NoColorSpace, PlaneGeometry, RepeatWrapping, type CanvasTexture } from 'three';
 import { streamFor } from '../propStreams.ts';
 import { context2d } from '../../core/pageElement.ts';
-import { paintConcrete } from './concretePaint.ts';
+import { paintConcrete, paintLaidYard } from './concretePaint.ts';
+import { layYard, type LaidYard } from '../laidYard.ts';
 import { crackAndMoss } from '../quarryTextures.ts';
 import { texturePanel, sampleMesh, sampleRandom, type Kit } from './catalogue.ts';
 
@@ -681,6 +683,67 @@ export function sillMaterial(): MeshStandardMaterial {
   return sill;
 }
 
+/** What `laidYardMaterial` paints at: px a metre for the yard's own picture, and the brushed grain over it, m a tile and its pixels. */
+const LAID = { px: 52, grain: 3, grainPx: 512 };
+
+/** The brushed face of new-laid concrete close to: fine ridges across it and its grit, light and shade about a mid grey, with no mark in it that you could know again. */
+function brushedGrain(random: () => number): Texture {
+  const px = LAID.grainPx;
+  const tex = canvasTexture(px, px, (ctx: CanvasRenderingContext2D) => {
+    ctx.fillStyle = rgb(128, 128, 128);
+    ctx.fillRect(0, 0, px, px);
+    for (let y = 0; y < px; y += 1.6 + random() * 2.2) { // right across, so it meets itself at the tile's edge
+      ctx.strokeStyle = random() < 0.5 ? `rgba(255,255,255,${0.05 + random() * 0.08})` : `rgba(0,0,0,${0.05 + random() * 0.09})`;
+      ctx.lineWidth = 0.8 + random() * 0.9;
+      const turn = random() * Math.PI * 2;
+      ctx.beginPath();
+      for (let x = 0; x <= px; x += 32) ctx.lineTo(x, y + Math.sin((x / px) * Math.PI * 4 + turn) * 1.1);
+      ctx.stroke();
+    }
+    grain(ctx, px, px, random, 9000, 0.16);
+  });
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.colorSpace = NoColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** Where on a laid yard's picture its joints' tar is painted: a swatch this many m across at its north-west corner, which `tar` asks for clear of anything seen. */
+export const TAR_SWATCH = 0.5;
+
+/**
+ * A whole yard's concrete as one picture (#1513), painted from its plan (laidYard.ts) and laid over it once, its uv 0 to 1 across the yard, so no mark comes round
+ * again; over it the brushed grain close to, turned and shifted in every bay so it doesn't either. `tar` is where on the yard the joints' tar is painted, under
+ * something standing on it. A material for each yard: never one to share.
+ */
+export function laidYardMaterial(yard: LaidYard, tar: { x: number, z: number }): MeshStandardMaterial {
+  const page = typeof document !== 'undefined';
+  const mat = new MeshStandardMaterial({ color: page ? 0xffffff : 0x85817a, roughness: 0.94 });
+  mat.name = 'laid concrete yard';
+  if (!page) return mat;
+  mat.map = canvasTexture(Math.round(yard.wide * LAID.px), Math.round(yard.deep * LAID.px), (ctx: CanvasRenderingContext2D) => paintLaidYard(ctx, LAID.px, yard, { ...tar, size: TAR_SWATCH }, streamFor('laid yard grit')));
+  mat.map.flipY = false; // its v runs down the yard as its z does
+  mat.map.anisotropy = 8;
+  const close = brushedGrain(streamFor('laid yard grain'));
+  const first = yard.bays[0];
+  const bay = first ? [first.w, first.d] : [6, 6];
+  mat.onBeforeCompile = (shader): void => {
+    shader.uniforms.laidGrain = { value: close };
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D laidGrain;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    vec2 laidAt = vMapUv * vec2(${yard.wide.toFixed(3)}, ${yard.deep.toFixed(3)});
+    vec2 laidBay = floor(laidAt / vec2(${(bay[0] ?? 6).toFixed(4)}, ${(bay[1] ?? 6).toFixed(4)}));
+    vec2 laidShift = fract(sin(vec2(dot(laidBay, vec2(12.7, 31.1)), dot(laidBay, vec2(26.9, 18.3)))) * 437.585);
+    vec2 laidUv = (mod(laidBay.x + laidBay.y, 2.0) > 0.5 ? laidAt.yx : laidAt) / ${LAID.grain.toFixed(1)} + laidShift;
+    diffuseColor.rgb *= 0.35 + 1.3 * texture2D(laidGrain, laidUv).r;
+  }`);
+  };
+  mat.customProgramCacheKey = (): string => `laidYard ${yard.wide.toFixed(3)} ${yard.deep.toFixed(3)} ${bay.map((v) => v.toFixed(4)).join(' ')}`;
+  return mat;
+}
+
 /** What the concrete kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Concrete',
@@ -698,6 +761,13 @@ export const KIT: Kit = {
     {
       name: 'sillMaterial', about: 'A farm doorway\'s poured sill, scuffed by tyres and muddy at the doors, the whole sill a page (`SILL_PAGE`), one shared material', takes: 'nothing',
       sample: () => sampleMesh(new PlaneGeometry(SILL_PAGE.across, SILL_PAGE.along).rotateX(-Math.PI / 2).translate(0, 0.02, 0), sillMaterial()),
+    },
+    {
+      name: 'laidYardMaterial', about: 'A whole yard\'s concrete as it was laid (`layYard`, laidYard.ts): bays of their own tone, cracks, patches, oil, tyre marks and mud, painted over it once so none repeats', takes: 'the laid yard, where its joints\' tar is painted',
+      sample: (): Mesh => {
+        const yard = layYard(sampleRandom(), { wide: 8, deep: 8, bay: 4, ways: [[[0, 4], [8, 4]]], walls: [] });
+        return sampleMesh(new PlaneGeometry(8, 8).rotateX(-Math.PI / 2).translate(0, 0.02, 0), laidYardMaterial(yard, { x: 0, z: 0 }));
+      },
     },
   ],
 };

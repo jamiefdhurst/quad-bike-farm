@@ -4,6 +4,7 @@
 // and a swept patch, and is cut at its edge, which is a joint. The drain's damp and slime and the wear are in `paintSlabWear`, placed on the slab.
 
 import type { Kit } from './catalogue.ts';
+import type { LaidYard, YardBlot } from '../laidYard.ts';
 
 const TAU = Math.PI * 2;
 const JOINT = 4; // m between joints
@@ -286,6 +287,67 @@ export function paintSlabWear(
   ctx.restore();
 }
 
+/** A laid yard's marks, `px` a metre (#1513): see laidYard.ts. `tar` is the swatch its joints are drawn from. */
+export function paintLaidYard(ctx: CanvasRenderingContext2D, px: number, yard: LaidYard, tar: { x: number, z: number, size: number }, random: () => number): void {
+  const [w, h] = [yard.wide * px, yard.deep * px];
+  ctx.fillStyle = '#85817a'; // an old working yard's weathered grey, as the farm's own (#1404)
+  ctx.fillRect(0, 0, w, h);
+  const line = (points: ReadonlyArray<readonly [number, number]>, style: string, width: number): void => {
+    ctx.strokeStyle = style;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    points.forEach(([x, z], i) => (i ? ctx.lineTo(x * px, z * px) : ctx.moveTo(x * px, z * px)));
+    ctx.stroke();
+  };
+  const blot = (b: YardBlot, style: string, grow = 1): void => {
+    ctx.fillStyle = style;
+    raggedPath(ctx, b.edge, b.x * px, b.z * px, b.rx * px * grow, b.rz * px * grow, b.turn);
+    ctx.fill();
+  };
+  /** A blot that shades off at its edge: a few of itself, each smaller, one over another. */
+  const soft = (b: YardBlot, colour: string, a: number, rings = 4): void => {
+    for (let k = 0; k < rings; k++) blot(b, `rgba(${colour},${a / rings})`, 1 - k * 0.2);
+  };
+  ctx.lineCap = ctx.lineJoin = 'round';
+  for (const b of yard.bays) { // every bay a mix of its own
+    ctx.fillStyle = b.tone > 0 ? `rgba(214,211,200,${b.tone * 0.2})` : `rgba(48,46,42,${-b.tone * 0.17})`;
+    ctx.fillRect(b.x * px, b.z * px, b.w * px, b.d * px);
+    ctx.fillStyle = b.warm > 0 ? `rgba(150,122,78,${b.warm * 0.1})` : `rgba(92,110,112,${-b.warm * 0.09})`;
+    ctx.fillRect(b.x * px, b.z * px, b.w * px, b.d * px);
+  }
+  for (const b of yard.weather) soft(b, b.dark > 0 ? '44,42,36' : '222,218,206', Math.abs(b.dark));
+  for (const p of yard.patches) { // cut out and laid again, a sawn edge round it filled with tar
+    ctx.beginPath();
+    p.corners.forEach(([x, z], i) => (i ? ctx.lineTo(x * px, z * px) : ctx.moveTo(x * px, z * px)));
+    ctx.closePath();
+    ctx.fillStyle = p.tone > 0 ? `rgba(196,192,180,${0.22 + p.tone * 0.16})` : `rgba(74,72,68,${0.22 - p.tone * 0.14})`;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(42,40,37,0.55)';
+    ctx.lineWidth = 0.022 * px;
+    ctx.stroke();
+  }
+  for (const b of yard.damp) soft(b, '50,52,36', b.dark * 1.4);
+  for (const l of yard.scuffs) line(l.points, `rgba(30,29,28,${l.dark})`, l.width * px);
+  for (const b of yard.mud) soft(b, '82,68,48', b.dark, 3);
+  for (const b of yard.oil) soft(b, '30,25,20', b.dark * 2, 3);
+  for (const l of yard.cracks) { // a crack's edges have weathered pale either side of the dark
+    line(l.points, `rgba(196,190,176,${l.dark * 0.22})`, l.width * px * 3.2);
+    line(l.points, `rgba(36,33,29,${l.dark})`, Math.max(1, l.width * px));
+  }
+  for (const b of yard.pits) blot(b, `rgba(52,48,42,${b.dark})`);
+  for (let i = 0; i < w * h * 0.012; i++) { // grit, a pixel each
+    ctx.fillStyle = random() < 0.5 ? 'rgba(40,38,34,0.16)' : 'rgba(224,220,208,0.16)';
+    ctx.fillRect(random() * w, random() * h, 1, 1);
+  }
+  for (const b of yard.bays) { // the arrises at every joint, worn pale and dirty by turns
+    ctx.strokeStyle = 'rgba(58,54,46,0.28)';
+    ctx.lineWidth = 0.09 * px;
+    ctx.strokeRect(b.x * px, b.z * px, b.w * px, b.d * px);
+  }
+  ctx.fillStyle = '#2c2a28'; // the tar
+  ctx.fillRect(tar.x * px, tar.z * px, tar.size * px, tar.size * px);
+}
+
 /** What the concrete painting holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Concrete paint',
@@ -295,6 +357,7 @@ export const KIT: Kit = {
     raggedPath: 'traces an outline onto a canvas handed in',
     paintConcrete: 'paints onto the concrete kit\'s canvas',
     paintSlabWear: 'paints a slab\'s wear onto the concrete kit\'s canvas',
+    paintLaidYard: 'paints a whole yard\'s own bays and marks onto the concrete kit\'s canvas',
   },
   pieces: [],
   noPieces: 'Only paints onto a canvas context that concrete.ts hands it: the piece is `concreteTexture` in the Concrete kit.',
