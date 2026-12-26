@@ -2906,3 +2906,16 @@ Built from the plan's numbers in the section above; the houses, the lane's signs
 - **An old farm:** a bale, a key, a tool or something lost that lies inside the walls, the pumps or a post is put beside it when the farm loads, in the save itself (`src/farm/garageMoved.ts`, as #1385 does for a bale on the car's pad), and a tool left at the old ground's height is put on the new. Vehicles and girls are placed new each morning, and the save's shape and version are as they were.
 - **At the old site** the land lies as it did and four hedgerow trees that kept off the garage are back (plan 923, 606; 953, 585; 959, 633; 985, 612). With the garage and the 20s taken out, every other collider of the village's is main's, and so is every other placed thing.
 - **Cost:** `village` 868 calls and 2.44M triangles before, 904 and 2.47M after (of 940 and 2.6M); `laneApproach` 958 and 2.29M.
+
+## The garage turned to face the lane (#1520)
+
+Jamie, an hour after it moved: "Usually the garage building would be at the back, away from the road and not on the side. I would rotate it 90 degrees". So the building stands at the back of the plot, over the pub's car park, with the forecourt between it and the lane. The ways in and out, the footway, the level, the pumps, the board and the 20 signs are where they were.
+
+- **The numbers** (plan metres): `at` [926.6, 677], `yaw` -π/2, so x 922.4 to 930.8 and z 669 to 685. Its front is 0.4 m further back than first drawn (x 922), as the transporter coming past the east side of the pumps cut its south corner. `forecourt` starts at z 668.4 and runs in under the front half of the building, so one rectangle is still the whole slab.
+- **The pumps stay** at x 918: moved west or south by 0.5 to 1.5 m, the west side got tighter and nothing got easier. Every way through passes; the transporter's three lines and the Hartley's from the south are steered a little differently.
+- **The level** now takes its north edge from the forecourt, z 668, and is banked to z 664.55. East it ends at x 927.4, inside the building, so the back and north walls go down past the floor to the bank, 1.4 m at the back.
+- **Any quarter turn** (`src/world/buildingFrame.ts`): a building's own frame in one place, for its footprint, the MOT bay, the clipboard's place, where `tp` and `village.parts` stand you and the placement list. Nothing asks whether it faces north or south any more.
+- **The MOT bay** turned with it: before the northern roller door, along the wall, middle (920, 672.6), and `face <vehicle> 0` sits a vehicle in it. A car turns in off the lane into it and backs out the way it came. Nose on to the door was not chosen: a car would have to turn twice in 12 m, and the bay, its test and its lines are for a vehicle beside the wall.
+- **Its other sides:** the name on a smaller board, a window and a louvred vent on the north end, the first of it you see from the bridge; two windows and the extractor's vent on the back. The brick goes down to the ground with a concrete course at the floor.
+- **Put right with it:** the diesel pump's hose ran into the canopy post's plinth, so that pump's hoses are on its other side; the footway's flags are the size of the street's and carry on from them; the slab has a side on the north.
+@@COST@@

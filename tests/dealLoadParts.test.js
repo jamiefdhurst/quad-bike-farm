@@ -68,7 +68,7 @@ function game(units, extra = {}) {
 
 describe('the load\'s deal (#1890)', () => {
   it('puts a bale left where the garage stands now beside it in the save, before the vehicles are kept off it (#1520)', () => {
-    const [x, z] = fromPlan([921, 672]);
+    const [x, z] = fromPlan([926, 672]);
     const save = { bales: [['bale1', x, z, 0.4, -20]] };
     const g = game([], { farm: { day: 2, save }, world: { layout: LAYOUT, heightAt: () => -20 } });
     const [left] = new VehicleDeal(g).leftOut();

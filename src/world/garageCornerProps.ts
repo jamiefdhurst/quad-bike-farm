@@ -104,7 +104,7 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   const footwayX = corner.walls[0].foot(wall.from[0], wall.from[1])[0];
   laid.sheet(cuts(way.maxZ, wall.from[1] + 0.2).map((z) => cuts(footwayX, wallWest).map((x) => on(x, z))));
   // Round it clockwise from the garage's corner, all but where it meets the lane and the street.
-  const east = [...zs.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
+  const east = [...xs.map((x) => on(x, fc.minZ)), ...zs.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
   const outEast = [...splayed.map((r) => r[r.length - 1]), ...last.map((z) => on(narrow[1], z))];
   const outWest = [...last, ...[...down]].sort((a, b) => b - a).map((z) => on(narrow[0], z));
   const west = [...xs.filter((x) => x <= south[1]).reverse().map((x) => on(x, fc.maxZ)), ...zs.filter((z) => z >= way.maxZ).reverse().map((z) => on(fc.minX, z))];

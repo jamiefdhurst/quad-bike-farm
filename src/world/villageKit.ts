@@ -106,7 +106,7 @@ export function gableGeometry(width: number, rise: number, depth: number, tile =
  * barge boards, ridge tiles, a gutter under each eave (`eavesGutter`) and a downpipe near the corner each end (`downpipe`). Returns where the eaves and
  * ridge are. A building that makes its own walls or gable ends leaves them out (`solidWalls`, `gables`).
  * `gap` is the stretch of the front, local x to x, that something standing out through its eave takes (a cross gable), where the gutter stops either side. `pipes` puts
- * the front's and the back's downpipes elsewhere than 20 cm in from the corners, `ground` is the height at a local (x, z) of what they drain onto, and `sink` is how far the walls go down below the floor.
+ * the front's and the back's downpipes elsewhere than 20 cm in from the corners, `ground` is the height at a local (x, z) of what they drain onto, and `sink` is how far the walls go down below the floor. A `plinth` of 0 is none.
  */
 export function shellAndRoof(
   f: Frame, b: KitBuilding, m: KitMaterials,
@@ -117,7 +117,7 @@ export function shellAndRoof(
 ): Required<RoofInfo> {
   const { halfX, halfZ, wallHeight: wH, ridge: R } = b;
   if (solidWalls) f.box(halfX * 2, wH + sink, halfZ * 2, m.wall, 0, (wH - sink) / 2, 0, 1.2);
-  if (solidWalls) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
+  if (solidWalls && plinth) f.box(halfX * 2 + 0.08, plinth + sink, halfZ * 2 + 0.08, plinthMat ?? m.stone, 0, (plinth - sink) / 2, 0, 1);
   // The gables, set into the ends of the roof.
   if (gables) for (const side of [-1, 1]) f.add(gableGeometry(halfZ * 2, R - wH, 0.4, 1.2, (wH + sink) / 1.2), m.wall, side * (halfX - 0.2), wH, 0);
   const over = halfZ + eave;
