@@ -8,6 +8,10 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
+import { FORECOURT_LIFT } from '../src/world/village.ts';
+import { cornerWallThings } from '../src/world/villagePlaces.ts';
+import { FORECOURT_SIGN } from '../src/world/roadSigns.ts';
+import { letterWords } from '../src/world/footwaySignFace.ts';
 
 // What the recheck of #688 found (#1031): the garage's canopy panels, the forecourt's markings, the new farm's mud grid and the bridge's cost.
 const two = LAYOUT;
@@ -83,4 +87,74 @@ describe('the village\'s road mud grids', () => {
     expect(covered(S.forecourt.minX + 2, S.forecourt.minZ + 2)).toBe(true);
   });
 
+});
+
+describe('the forecourt over its ground (#1533)', () => {
+  it('has the ground below the slab everywhere on it, out to the walls, under the garage and down both ways, and the slab one flat level between them', async () => {
+    const { forecourtSlab } = await import('../src/world/garageCornerProps.ts');
+    const S = villageShape(LAYOUT);
+    const h = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)).heightAt;
+    const fc = S.forecourt;
+    const slab = forecourtSlab(S.corner, fc, h, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    slab.updateMatrixWorld(true);
+    // The ground as it is drawn: straight between its metres, by whichever way its squares are cut is the higher.
+    const drawn = (x, z) => {
+      const [i, k] = [Math.floor(x), Math.floor(z)];
+      const [u, v] = [x - i, z - k];
+      const [a, b, c, d] = [h(i, k), h(i + 1, k), h(i, k + 1), h(i + 1, k + 1)];
+      return Math.max(u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v), u > v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u);
+    };
+    const ray = new THREE.Raycaster();
+    const { wayIn, wayOut } = S.v.garage;
+    const level = h(S.v.garage.level.x, S.v.garage.level.z);
+    let [flat, all] = [0, 0];
+    for (let x = wayIn.minX + 0.2; x < S.corner.eastX - 0.02; x += 0.23) {
+      for (let z = fc.minZ + 0.02; z < wayOut.maxZ - 0.3; z += 0.23) {
+        ray.set(new THREE.Vector3(x, level + 5, z), new THREE.Vector3(0, -1, 0));
+        const [hit] = ray.intersectObject(slab);
+        const on = x > fc.minX && x < fc.maxX && z < fc.maxZ;
+        if (on) expect(hit, `a hole at ${x}, ${z}`).toBeDefined();
+        if (!hit) continue;
+        all++;
+        expect(hit.point.y - drawn(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeGreaterThan(0.01);
+        if (!on || (x < wayIn.maxX + 0.5 && z > wayIn.kerb.minZ - 0.5 && z < wayIn.kerb.maxZ + 0.5)) continue; // (the ramp's sides run out into it there)
+        flat++;
+        expect(Math.abs(hit.point.y - level - FORECOURT_LIFT), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBeLessThan(0.02);
+      }
+    }
+    expect(flat).toBeGreaterThan(11000);
+    expect(all).toBeGreaterThan(flat + 1000);
+  });
+
+  it('meets the footway, the walls and the garage with no strip of grass between, north and south of the way in and along the east', async () => {
+    const { forecourtSlab } = await import('../src/world/garageCornerProps.ts');
+    const S = villageShape(LAYOUT);
+    const h = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)).heightAt;
+    const { wayIn } = S.v.garage;
+    const slab = forecourtSlab(S.corner, S.forecourt, h, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    slab.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    const walls = cornerWallThings(S).map((w) => ({ minX: w.x - w.hx, maxX: w.x + w.hx, minZ: w.z - w.hz, maxZ: w.z + w.hz }));
+    const bare = (x, z) => {
+      if (walls.some((b) => x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ)) return false;
+      ray.set(new THREE.Vector3(x, h(x, z) + 1, z), new THREE.Vector3(0, -1, 0));
+      return !ray.intersectObject(slab).length;
+    };
+    const backX = S.corner.footway[0].at(-1).back[0];
+    for (let x = backX + 0.17; x < S.forecourt.minX; x += 0.07) { // (the haunch by the wall's foot is the kerb's, 16 cm)
+      for (let z = S.forecourt.minZ; z < S.forecourt.maxZ; z += 0.19) expect(bare(x, z), `${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+    }
+    for (let z = wayIn.kerb.minZ; z < wayIn.kerb.maxZ; z += 0.1) expect(bare(backX + 0.03, z), `by the footway, ${z.toFixed(2)}`).toBe(false);
+    for (let x = S.forecourt.maxX + 0.02; x < S.corner.eastX + 0.1; x += 0.07) for (let z = S.garage.outer.maxZ + 0.02; z < S.forecourt.maxZ; z += 0.19) expect(bare(x, z), `east, ${x.toFixed(2)}, ${z.toFixed(2)}`).toBe(false);
+  });
+
+  it('has Way In and Way Out in letters that fit their plates', () => {
+    const { wide, high, edge, tall } = FORECOURT_SIGN;
+    const drawn = ['Way In', 'Way Out'].map((words) => letterWords(words, tall, (high - tall) / 2));
+    expect(drawn.map((w) => w.map((l) => l.letter).join(''))).toEqual(['WayIn', 'WayOut']);
+    for (const [x, y] of drawn.flat().flatMap((l) => l.outlines.flat())) {
+      expect(Math.abs(x)).toBeLessThan(wide / 2 - edge - 0.01);
+      expect(y > edge + 0.01 && y < high - edge - 0.01, `${y}`).toBe(true);
+    }
+  });
 });

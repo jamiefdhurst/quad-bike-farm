@@ -412,7 +412,7 @@ function buildShape(layout: VillageShapeLayout) {
   const flareAt = (i: number): number => MOUTH_FLARE * (1 - smooth(clamp01(i / MOUTH_FLARE_LENGTH)));
   const cornerPlan = cornerOf({ ...v.garage });
   const joins = cornerPlan ? road.findIndex((p, i) => i >= PAVEMENT_FROM && p.x >= cornerPlan.wayOut.kerb.maxX) : 0;
-  const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }) } : null;
+  const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }, garage.outer) } : null;
   /** The footway past the lane's houses, from the village sign to the bridge (#1520, laneFootway.ts); null on a farm without one. */
   const laneWay = v.approach?.footway ? laneFootway(v.approach.footway) : null;
   const a = v.area;

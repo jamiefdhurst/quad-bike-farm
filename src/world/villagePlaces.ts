@@ -171,14 +171,19 @@ export function forecourtParts(b: { pumps: { spots: readonly Spot[] } }, S: Pick
 
 /** The garage's walls beside its slab (#1520, garageCorner.ts), each piece as its collider is. */
 export function cornerWallThings(S: VillageShape): KitThing[] {
-  return (S.corner?.walls ?? []).flatMap(({ sides }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => {
+  return (S.corner?.walls ?? []).flatMap(({ sides, thick }) => piecesAlong(sides, CORNER_WALL.piece).map((p) => {
     const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
-    const [along, across] = [p.length / 2, CORNER_WALL.thick / 2];
+    const [along, across] = [p.length / 2, thick / 2];
     return box('wall', "the village's garage's forecourt wall", p.mx, p.mz, alongZ ? across : along, alongZ ? along : across, 0, true);
   }));
 }
 
-/** What is solid at the garage, as rectangles: its building, the pumps' island, the canopy's posts, what stands by its front and its walls. What was left there before it came goes out of them (`outOfSolid`). */
+/** The posts of the signs by the forecourt's ways in and out (#1533, garageCorner.ts). */
+export function forecourtSignThings(S: VillageShape): KitThing[] {
+  return (S.corner?.signs ?? []).map((s) => box('prop', `the village's garage's ${s.name} sign`, s.x, s.z, VILLAGE_SOLID.signPost, VILLAGE_SOLID.signPost, 0, true));
+}
+
+/** What is solid at the garage, as rectangles: its building, the pumps' island, the canopy's posts, what stands by its front, its walls and its signs' posts. What was left there before it came goes out of them (`outOfSolid`). */
 export function garageSolids(S: VillageShape): Rect[] {
   if (!S.garage) return [];
   const { row, board } = forecourtParts(S.garage, S);
@@ -188,7 +193,7 @@ export function garageSolids(S: VillageShape): Rect[] {
   const parts = garageParts(S.garage);
   return [
     S.garage.outer, rect(row, isle.hx, isle.hz), rect(board, 0.15, 0.15), ...[parts.tyres, ...parts.drums].map((p) => rect(frameWorld(S.garage, p.x, p.z), 0.4, 0.4)),
-    ...cornerWallThings(S).map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
+    ...[...cornerWallThings(S), ...forecourtSignThings(S)].map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
   ];
 }
 
@@ -294,7 +299,7 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
   for (const p of fc.pumps) out.push(box('prop', "the village's petrol pump", p.x, p.z, V.pump[turned ? 1 : 0], V.pump[turned ? 0 : 1], 0, true));
   for (const p of fc.posts) out.push(box('prop', "the village's forecourt canopy's post", p.x, p.z, V.canopyPost, V.canopyPost, 0, true));
   out.push(box('prop', "the village's price board", fc.board.x, fc.board.z, V.board, V.board, 0, true));
-  out.push(...cornerWallThings(S));
+  out.push(...cornerWallThings(S), ...forecourtSignThings(S));
   const c = S.carPark;
   const h = V.carParkHedge;
   out.push(box('hedge', "the village's car park hedge", (c.minX + c.maxX) / 2, c.minZ - h.out, (c.maxX - c.minX) / 2 + h.over, h.half, 0, true));
