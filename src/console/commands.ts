@@ -21,6 +21,7 @@ export interface Perf {
   firstViewGround?: { built: number, painted: number, ms: number } | null,
   groundPainting?: { painted: number, waiting: number, worstFrameMs: number, worstFinishMs: number } | null,
   standing?: { vehicles: number, still: number, parts: number, walked: number } | null,
+  sceneryStanding?: { vehicles: number, still: number, parts: number, walked: number } | null,
   heapMb?: number, allocMbPerSecond: number,
   stages?: { name: string, ms: number }[],
 }
@@ -869,6 +870,7 @@ export function buildCommands(host: CommandHost): Command[] {
           ...(p.shaderPrep || p.firstViewGround ? [`behind the start card: ${p.shaderPrep ? `${p.shaderPrep.programs} shaders in ${round(p.shaderPrep.ms / 1000, 1)} s${p.shaderPrep.split ? ` (${shaderSplitText(p.shaderPrep.split)})` : ''}` : 'shaders not yet'}; ${p.firstViewGround ? `the first view's ground, ${p.firstViewGround.built} tiles built and ${p.firstViewGround.painted} painted in ${Math.round(p.firstViewGround.ms)} ms` : 'its ground not yet'}`] : []), // #372, #1817
           ...(p.groundPainting ? [`ground painting: ${p.groundPainting.painted} tiles painted at full size, ${p.groundPainting.waiting} waiting; the slowest frame took ${round(p.groundPainting.worstFrameMs, 1)} ms (${round(p.groundPainting.worstFinishMs, 1)} ms of it handing a tile over)`] : []),
           ...(p.standing ? [`vehicles standing still: ${p.standing.still} of ${p.standing.vehicles}, ${p.standing.walked} of their ${p.standing.parts} parts walked`] : []),
+          ...(p.sceneryStanding ? [`scenery standing still: ${p.sceneryStanding.still} of ${p.sceneryStanding.vehicles} pieces, ${p.sceneryStanding.walked} of their ${p.sceneryStanding.parts} parts walked`] : []),
           ...(p.heapMb ? [`memory ${Math.round(p.heapMb)} MB, allocating ${round(p.allocMbPerSecond, 1)} MB a second`] : []),
           ...(p.stages?.length ? [`where the time goes: ${p.stages.map((x) => `${x.name} ${round(x.ms, 2)}`).join(', ')} (ms)`] : []),
         ];

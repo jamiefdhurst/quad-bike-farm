@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { FarDetail, holdMatrices } from '../src/world/farDetail.ts';
+import { FarDetail, holdMatrices, skipMatricesWhileHidden } from '../src/world/farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { DrawDistance, matrixAt, tiledInstances } from '../src/world/tiledInstances.ts';
 import { inDrawDistance } from '../src/world/tiles.ts';
@@ -223,6 +223,33 @@ describe('mud on the road, looked at only where there is some (#2289)', () => {
     for (let i = 0; i < 3000 && m.smeared; i++) m.update(1, 1);
     expect(m.smears.some((n) => n > 0)).toBe(false);
     expect(m.smeared).toBe(false); // washed off: nothing more to look at
+  });
+});
+
+describe('a piece hidden, moved whole and shown again (#2289)', () => {
+  it('is all where it was put, on the frame it is shown, though its own update leaves it be while it is hidden', () => {
+    const root = new THREE.Group();
+    for (let i = 0; i < 8; i++) {
+      const arm = new THREE.Group();
+      arm.position.set(i, 1, 0);
+      arm.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+      root.add(arm);
+    }
+    root.name = 'a piece';
+    skipMatricesWhileHidden(root);
+    scene.add(root);
+    frame();
+    for (let i = 0; i < 4; i++) frame(true);
+    expect(looked().map((s) => s.root)).toContain(root);
+    expect(wrong(root)).toEqual([]);
+    root.visible = false;
+    frame();
+    root.position.set(40, 0, -12);
+    root.rotation.y = 0.7;
+    for (let i = 0; i < 4; i++) frame();
+    root.visible = true;
+    frame();
+    expect(wrong(root)).toEqual([]);
   });
 });
 

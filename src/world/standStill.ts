@@ -353,7 +353,7 @@ export class StandingVehicles {
     scene.onBeforeRender = (_renderer, _scene, camera): void => this.begin(camera, scene);
   }
 
-  /** How many vehicles (or with `scenery`, the rest) are in the scene, how many stand still, their parts, and how many of those the renderer walks (the panel). */
+  /** How many vehicles (or with `scenery`, the rest) are in the scene, how many stand still, their parts, and how many of those the renderer walks (the panel and `perf`). */
   stats(scenery = false): { vehicles: number, still: number, parts: number, walked: number } {
     const out = { vehicles: 0, still: 0, parts: 0, walked: 0 };
     for (const s of this.all.values()) {
