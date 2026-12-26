@@ -357,6 +357,7 @@ export function createTerrain(
         m = new THREE.Mesh(geo, paintedTiles.get(tile.id)?.material ?? overviewMat);
         m.receiveShadow = true;
         m.name = 'terrain';
+        m.userData.placed = true; // never moved: its vertices are where the ground is (standStill.ts)
         meshes.set(tile.id, m);
         mesh.add(m);
       } else if (m.geometry !== geo) {
@@ -409,6 +410,7 @@ export function createTerrain(
       const m = new THREE.Mesh(geo, overviewMat);
       m.receiveShadow = true;
       m.name = 'terrain';
+      m.userData.placed = true;
       m.visible = false;
       regionMeshes.set(region.id, m);
       mesh.add(m);

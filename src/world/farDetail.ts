@@ -90,6 +90,7 @@ const SMALL = 0.15; // m: a part with a bounding sphere smaller than this is a s
 const SMALL_THING = 0.5; // m: a loose thing no more than this from its middle to its furthest corner (a toolbox, a jerry can, a manual) is small as a whole (#1765)
 // The animals that walk about on their own are never small things: a cat crossing open ground keeps its shadow however far off it is.
 const CREATURES = ['cat', 'dog', 'rabbits', 'pheasants', 'flock', 'farmAnimals', 'farmBirds'];
+const WALKERS = ['cat', 'dog', 'rabbits', 'pheasants', 'flock', 'farmBirds', 'characterRoot']; // and people: worked out every frame, as nearly all of each moves in it
 const MARGIN = 5; // m: a vehicle crossing a distance has to come this far back before it changes again, so it doesn't flicker on the line
 const FULL_MARGIN = 10; // m: the full version of a set piece holds this far past `fullDistance` once drawn, so the swap doesn't flicker on the line
 const EVERY = 0.25; // s between looks at the scene
@@ -297,6 +298,7 @@ export class FarDetail {
       }
       else if (SET_PIECE_NAMES.includes(o.name)) this.within(o, position, this.params.setPieceDistance, fresh);
       else this.findSmall(o);
+      if (!VEHICLE_NAMES.includes(o.name) && !WALKERS.includes(o.name)) this.standing.scenery(o);
     }
     for (const o of this.scene.children) if (o.userData.farShare) this.shareFar(o, o.userData.farShare);
     for (const swap of this.hedgeSwaps) swap.update(position, this.params.hedgeFullDistance, fresh);
