@@ -8,6 +8,7 @@ import { paletteMaterial } from './kits/palette.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { doorTexture, sashTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
+import { glaze, overPane } from './villageWindows.ts';
 import { slateTexture } from './neighbourFarmProps.ts';
 import type { Random } from '../core/saveData.ts';
 import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.ts';
@@ -38,8 +39,6 @@ export function makeVillageMaterials(random: Random, { doorColours = [], renders
 
 /** The village's materials before the paints are added, in the order their textures draw. */
 function materialSet(random: Random) {
-  const glassMap = sashTexture(false);
-  const litMap = sashTexture(true);
   const renderPaints: Record<string, THREE.MeshStandardMaterial> = {};
   const doorPaints: Record<string, THREE.MeshStandardMaterial> = {};
   return {
@@ -74,9 +73,9 @@ function materialSet(random: Random) {
     crown: std(0x3f6a2c, { roughness: 1 }),
     blooms: [std(0xd8423a, { roughness: 0.7 }), std(0xf0c030, { roughness: 0.7 }), std(0xc064c8, { roughness: 0.7 }), std(0xf4f0e8, { roughness: 0.7 })],
     bedding: beddingMaterial(), // the tubs' and window boxes' planting (#1511), on numbers of its own
-    glass: new THREE.MeshStandardMaterial({ map: glassMap, roughness: 0.2, metalness: 0.2 }),
+    glass: glaze(new THREE.MeshStandardMaterial()), // rooms behind it and the sky over it (villageWindows.ts, #1517)
     // Windows and lamps glow once it is dark (setNight): the emissive is scaled with the darkness, never a light.
-    glow: new THREE.MeshStandardMaterial({ map: glassMap, emissive: 0xffffff, emissiveMap: litMap, emissiveIntensity: 0, roughness: 0.4 }),
+    glow: glaze(new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveMap: overPane(sashTexture(true)), emissiveIntensity: 0 })),
     // The little panes over a front door: plain dark glass, lit from inside after dark (a window's sash texture would stretch over them).
     fanGlass: new THREE.MeshStandardMaterial({ color: 0x2a3640, emissive: 0xffd88a, emissiveIntensity: 0, roughness: 0.15, metalness: 0.2 }),
     lampGlow: new THREE.MeshStandardMaterial({ color: 0xddd6c0, emissive: 0xffd88a, emissiveIntensity: 0, roughness: 0.4 }),

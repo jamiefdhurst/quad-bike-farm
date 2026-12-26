@@ -152,11 +152,11 @@ const placed = (k: BenchKit, scene: THREE.Scene): { scene: THREE.Scene, world: R
 
 /** The barn's key board as the game hangs it, with every key the farm can have. */
 /** One of the lane's houses by its design (#1511), on flat ground facing +z: the whole house, or with `door` only what is within 1.9 m of its door, on a piece of its wall. */
-function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow', door = false): THREE.Group {
+function villageHouse(k: BenchKit, design: 'farmhouse' | 'bungalow' | 'gabled' | 'terrace', door = false): THREE.Group {
   const root = new THREE.Group();
   const S = villageShape(k.layout);
-  for (const b of S?.laneBuildings ?? []) {
-    if (b.kind === 'barn' || b.design !== design) continue;
+  for (const b of [...(S?.laneBuildings ?? []), ...(S?.buildings ?? [])]) {
+    if (b.kind === 'barn' || !('design' in b) || b.design !== design || root.children.length) continue;
     const M = makeVillageMaterials(k.seeded(1511), { doorColours: typeof b.door === 'string' ? [b.door] : [], renders: ['paint' in b ? b.paint : undefined] });
     if (!S) continue;
     const { group } = k.trace(buildHouse)({ ...FLAT, root, S, groups: [], M }, { ...b, x: 0, z: 0, yaw: 0 }, 3);
@@ -260,6 +260,8 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'smallFarmhouse', (k) => villageHouse(k, 'farmhouse')),
   piece('world', 'smallFarmhouseDoor', (k) => villageHouse(k, 'farmhouse', true)),
   piece('world', 'laneBungalow', (k) => villageHouse(k, 'bungalow')),
+  piece('world', 'laneGabled', (k) => villageHouse(k, 'gabled')), // a bay under its cross gable (#1517)
+  piece('world', 'villageTerrace', (k) => villageHouse(k, 'terrace')),
   // The lanes' signs and furniture (#687).
   piece('world', 'passingPlaceSign', (k) => k.trace(signs.buildPassingPlaceSign)()),
   piece('world', 'singleTrackSign', (k) => k.trace(signs.buildSingleTrackSign)()),

@@ -69,6 +69,7 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
   return { ...a, ...b };
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
+import { paneBox } from './villageWindows.ts';
 import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
@@ -258,7 +259,7 @@ export function gardenShed(f: Frame, M: VillageMaterials, x: number, z: number):
   for (const sz of [-1, 1]) f.box(0.04, 1.8, 0.05, clad, face - 0.02, 0.9, z + sz * 0.385, 1); // the frame
   // The window on the side facing the house: the village's glass, its glazing bars once across the pane, in a frame with a cill under it.
   const wz = z + hz + 0.03;
-  f.add(worldBox(0.6, 0.42, 0.012, 0.6, 0.42), M.glass, x + 0.3, 1.35, wz + 0.004);
+  f.add(paneBox(0.6, 0.42, 0.012, 3), M.glass, x + 0.3, 1.35, wz + 0.004);
   for (const sy of [-1, 1]) f.box(0.7, 0.05, 0.03, clad, x + 0.3, 1.35 + sy * 0.235, wz + 0.015, 1);
   for (const sx of [-1, 1]) f.box(0.05, 0.42, 0.03, clad, x + 0.3 + sx * 0.325, 1.35, wz + 0.015, 1);
   f.box(0.03, 0.42, 0.016, clad, x + 0.3, 1.35, wz + 0.016, 1); // the glazing bar
@@ -291,7 +292,7 @@ export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: 
   const dh = 2.0;
   f.box(dw + 0.16, dh + 0.08, 0.1, m.paint, dx, (dh + 0.08) / 2, outer - 0.04, 0.6); // the frame
   f.add(worldBox(dw, dh - 0.01, 0.06, dw, dh), m.doors['#7a1f2b'], dx, dh / 2 + 0.005, outer - 0.08); // clear of the step
-  f.add(worldBox(dw - 0.26, 0.72, 0.004, dw - 0.26, 0.72), M.glass, dx, 1.48, outer - 0.112); // the glazed upper half
+  f.add(paneBox(dw - 0.26, 0.72, 0.004, 1), M.glass, dx, 1.48, outer - 0.112); // the glazed upper half
   for (const sy of [-1, 1]) f.box(dw - 0.2, 0.03, 0.02, m.paint, dx, 1.48 + sy * 0.375, outer - 0.12, 0.6); // its beads
   for (const sx of [-1, 1]) f.box(0.03, 0.72, 0.022, m.paint, dx + sx * (dw / 2 - 0.115), 1.48, outer - 0.121, 0.6); // between the top and foot beads
   f.box(dw - 0.1, 0.22, 0.004, M.iron, dx, 0.13, outer - 0.112, 1); // the kick plate
