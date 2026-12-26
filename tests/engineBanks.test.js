@@ -67,6 +67,13 @@ describe('engine banks', () => {
     expect(uneven / revs.length).toBeLessThan(0.15);
   });
 
+  it('gives the Clipper a bank of its own, made from the Farm 300\'s, that no other vehicle plays (#2304)', () => {
+    const specs = Object.values(SPECS).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((s) => s?.id && s?.audio);
+    expect(specs.filter((s) => s.audio.recBank === 'engine-bank-clipper').map((s) => s.id)).toEqual(['clipper']);
+    const spec = specs.find((s) => s.id === 'clipper');
+    expect(spec.audio.recIdleSource ?? 'quad').toBe('quad'); // the bank has the one idle
+  });
+
   it('gives the tractor its own bank', () => {
     expect(HARTLEY_SPEC.audio.recBank).toBe('engine-bank-tractor');
   });

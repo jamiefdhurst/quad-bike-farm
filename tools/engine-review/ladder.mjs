@@ -171,9 +171,9 @@ export function ladderSteps(spec) {
 
 /**
  * The engine held at each of `ladderSteps` for `stepSeconds`, tied to the road through the clutch with the throttle part open, at the
- * middle of its roughness. Returns the clip, the steps and `segment(i, settle)`: step i's audio after the first `settle` seconds.
+ * middle of its roughness (`bankPath` as for renderClip). Returns the clip, the steps and `segment(i, settle)`: step i's audio after the first `settle` seconds.
  */
-export function renderLadder(spec, { stepSeconds = 1.6, seed = 7, throttle = 0.35 } = {}) {
+export function renderLadder(spec, { stepSeconds = 1.6, seed = 7, throttle = 0.35, bankPath } = {}) {
   const steps = ladderSteps(spec);
   const [lo, hi] = spec.roughnessRange ?? [0.08, 0.08];
   let revsPerFiring = 2;
@@ -181,6 +181,7 @@ export function renderLadder(spec, { stepSeconds = 1.6, seed = 7, throttle = 0.3
     roughness: (lo + hi) / 2,
     duration: steps.length * stepSeconds,
     seed,
+    bankPath,
     script: (t, engine) => {
       revsPerFiring = engine.revsPerFiring;
       const i = Math.min(steps.length - 1, Math.floor(t / stepSeconds));

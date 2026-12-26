@@ -39,20 +39,18 @@ const WORDS = { ladder: 'ladder', revs: 'revving', drive: 'driving', idle: 'idle
 // above the recording, less bass cut and more loudness with the revs.
 const FROM_IDLE = { pulseSplit: 4, pulseDivide: 1, pulseRevLo: 0, pulseRevHi: 0, pulseHighFollow: 0.5, pulseLowCut: 6, pulseRevLoudness: 0.6 };
 const STEADY = { pulseSteady: 0.85 };
-// New voices for the five on one bank: which recorded machine, how fast it plays (a bigger or smaller engine), tone.
+// New voices for the four on one bank (the Clipper was the fifth, until it had a bank of its own, #2304): which recorded machine, how fast it plays (a bigger or smaller engine), tone.
 const VOICES = {
   farm300: {},
   ursa: { recIdleSource: 'third', pulseRate: 0.92, pulseTone: 4500 },
   bruin: { pulseRate: 0.85, pulseDrone: 5, pulseDroneFreq: 100 },
   shepherd: { pulseRate: 1.18, pulseTone: 9000 },
-  clipper: { recIdleSource: 'third', pulseRate: 0.88, pulseTone: 2500 },
 };
 const VOICE_WORDS = {
   farm300: 'unchanged, the one the others are told apart from',
   ursa: 'the bank\'s third recorded machine, played 8% slower, softer top',
   bruin: 'its own recording 15% slower (a bigger single), a low drone',
   shepherd: 'its own recording 18% faster (a small 200), brighter',
-  clipper: 'the third machine 12% slower, muffled under a bonnet',
 };
 
 // The per-type rule, as fitted to the real rev recordings (calibrate.mjs writes calibrated.json): which type each vehicle is, and
@@ -180,9 +178,9 @@ export const SECTIONS = [
   },
   {
     id: 'voices',
-    title: 'Five machines, one recording',
-    intro: 'The Farm 300, Ursa, Bruin, Shepherd and Clipper all play the same bank (two of its three recorded machines). These give each its own voice from what we have: which machine it idles on, how fast the recording plays (slower sounds bigger, faster smaller) and its tone. The new-voice ladders also have pitch 0.5, the direction you picked.',
-    rows: ['farm300', 'ursa', 'bruin', 'shepherd', 'clipper'],
+    title: 'Four machines, one recording',
+    intro: 'The Farm 300, Ursa, Bruin and Shepherd all play the same bank (two of its three recorded machines). These give each its own voice from what we have: which machine it idles on, how fast the recording plays (slower sounds bigger, faster smaller) and its tone. The new-voice ladders also have pitch 0.5, the direction you picked.',
+    rows: ['farm300', 'ursa', 'bruin', 'shepherd'],
     cols: [
       ['now-idle', 'As now, idle', {}, 'idle'],
       ['voice-idle', 'New voice, idle', 'voice', 'idle'],

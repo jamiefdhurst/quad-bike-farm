@@ -264,7 +264,8 @@ export const BASICS = {
       a: `Real engines, recorded by people who gave the recordings away free for anyone to use (CC0, on Freesound), each credited in
           ASSETS.md. Most vehicles idle on one recording and build their revs from it. Amy's Finch is a small old car idling, Jess's
           Griffin a small saloon on a big sports exhaust, your Vauclair a diesel car recorded under its bonnet, and the Tor a vintage
-          car, each picked by ear from a few of its kind.`,
+          car, each picked by ear from a few of its kind. The Clipper's dry putt is the Farm 300's recording, taken apart and rebuilt as a
+          garden engine with a small tin silencer.`,
     },
   ],
 };
