@@ -3,7 +3,7 @@
 // corner to the street's own pavement. Pure: no Three.js, no DOM. village.ts asks it for the ground and the hard standing; garageCornerProps.ts draws it.
 
 import type { Bounds } from './polygons.ts';
-import { awayFrom, FOOTWAY, kerbSlope as slope, paces as steps, type FootwayStation } from './laneFootway.ts';
+import { awayFrom, FOOTWAY, kerbSlope as slope, narrowed, paces as steps, type FootwayStation } from './laneFootway.ts';
 import type { RoadSample } from './roads.ts';
 import type { WallSide } from './wallLay.ts';
 
@@ -116,6 +116,8 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const cornerZ = lineAt(edge, laneX);
   const inner: Pt = [backX, lineAt(back, backX)]; // where its back edge turns the corner
   const onLane = (z: number, lift: number): FootwayStation => ({ kerb: [laneX, z], back: [backX, Math.min(z, inner[1])], lift });
+  /** The same in its last metres before the bridge, narrowing to the road. */
+  const loose = (z: number, lift: number): FootwayStation => narrowed(onLane(z, lift), z - g.footway.minZ);
   const onStreet = (x: number, lift: number): FootwayStation => ({ kerb: [x, lineAt(edge, x)], back: x < backX ? inner : [x, Math.max(inner[1], lineAt(back, x))], lift });
   const { lift, dropped, drop } = FOOTWAY;
   const bend: FootwayStation[] = Array.from({ length: 7 }, (_, i) => {
@@ -128,7 +130,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const joinX = street.road[street.from].x;
   /** The footway in three runs: from the bridge to the way in, from there round the corner to the way out, and from that to the street's pavement. */
   const footway: FootwayStation[][] = [
-    [...slope(g.footway.minZ, g.footway.minZ + drop, dropped, lift).map(([z, l]) => onLane(z, l)), ...steps(g.footway.minZ + drop, inK.minZ).slice(1).map((z) => onLane(z, lift)),
+    [...slope(g.footway.minZ, g.footway.minZ + drop, dropped, lift).map(([z, l]) => loose(z, l)), ...steps(g.footway.minZ + FOOTWAY.taper, inK.minZ).map((z) => onLane(z, lift)),
       ...slope(inK.minZ, wayIn.minZ, lift, dropped).slice(1).map(([z, l]) => onLane(z, l))],
     [...slope(wayIn.maxZ, inK.maxZ, dropped, lift).map(([z, l]) => onLane(z, l)), ...steps(inK.maxZ, cornerZ - CORNER).slice(1, -1).map((z) => onLane(z, lift)), ...bend,
       ...steps(laneX + CORNER, outK.minX).slice(1).map((x) => onStreet(x, lift)), ...slope(outK.minX, wayOut.minX, lift, dropped).slice(1).map(([x, l]) => onStreet(x, l))],

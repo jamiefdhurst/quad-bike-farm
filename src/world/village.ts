@@ -544,7 +544,7 @@ function buildShape(layout: VillageShapeLayout) {
     const onRect = (r: Bounds): number => 1 - smooth(clamp01(outside(r, x, z) / (2 * EDGE)));
     if (yardSlab && inRect(yardSlab, x, z, 1)) return onRect(yardSlab);
     const paved = corner && inRect(corner.footwayBox, x, z, 1) ? 1 - smooth(clamp01(corner.footwayAway(x, z) / (2 * EDGE))) : 0; // the footway runs on north out of the area, to the bridge
-    if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, onRect(laneWay.box));
+    if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, 1 - smooth(clamp01(laneWay.away(x, z) / (2 * EDGE))));
     if (!inRect(a, x, z, 1)) return paved;
     return Math.max(paved, onRect(carPark), onRect(forecourt), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
   }
