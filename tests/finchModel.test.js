@@ -11,6 +11,7 @@ import { carLayout } from '../src/vehicle/carModel.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
+import { quickRays } from './helpers/rays.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 let model;
@@ -157,6 +158,33 @@ describe('the Finch at its real size', () => {
     expect(shot).toBeGreaterThan(900);
     expect(holes.slice(0, 12)).toEqual([]);
   }, 40000);
+
+  it('lets no daylight in but through its glass, looking every way from each seat', () => {
+    model.updateMatrixWorld(true);
+    const solid = [];
+    const panes = [];
+    model.traverse((o) => {
+      if (!o.isMesh || o.name === 'headlightBeam') return;
+      for (let q = o; q; q = q.parent) if (!q.visible) return;
+      (o.material.transparent && o.material.opacity < 0.9 ? panes : solid).push(o);
+    });
+    quickRays(model);
+    const ray = new THREE.Raycaster();
+    ray.far = 6;
+    const out = [];
+    for (const seat of ['cameraAnchor', 'cameraLeft', 'cameraRearLeft', 'cameraRearRight']) {
+      const eye = model.getObjectByName(seat).getWorldPosition(new THREE.Vector3());
+      for (let up = -80.3; up < 50; up += 0.9) {
+        const e = (up * Math.PI) / 180;
+        for (let round = 0.2; round < 360; round += 0.9 / Math.max(0.2, Math.cos(e))) {
+          const a = (round * Math.PI) / 180;
+          ray.set(eye, new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)));
+          if (!ray.intersectObjects(solid, false).length && !ray.intersectObjects(panes, false).length) out.push(`${seat}, ${round.toFixed(0)} deg round, ${up.toFixed(0)} up`);
+        }
+      }
+    }
+    expect(out.slice(0, 12)).toEqual([]);
+  }, 60000);
 
   it('keeps everything inside its skin that is not fitted to the outside of it', () => {
     model.updateMatrixWorld(true);

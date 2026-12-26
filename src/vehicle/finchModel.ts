@@ -19,7 +19,7 @@ import { buildWiper } from './detail/fittings.ts';
 import { addRainGlassBetween, markGlass, markWiper } from './wiperModel.ts';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
-import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_TRIM } from './finchBody.ts';
+import { FINCH_BODY, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
 import { FINCH_SURFACE, finchPanels } from './finchPanels.ts';
 import { mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
@@ -44,7 +44,6 @@ const ON = FINCH_SURFACE;
 const INNER_WING = c.track / 2 - FINCH_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
 const FLOOR_W = 1.42; // the floor and the bulkhead, inside the sills, which tuck in
 const DASH_W = 1.31; // and the dash between the doors
-const VENT_Z = 0.79; // the scuttle's slots, midway between the bonnet's rear edge and the screen's rubber
 const EXHAUST_END = -1.7;
 
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
@@ -71,7 +70,7 @@ const PAL = {
   steel: new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.5, metalness: 0.6 }),
   under: new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.9 }),
   glass: markGlass(new THREE.MeshStandardMaterial({ color: 0x9fb3b8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })),
-  amber: new THREE.MeshStandardMaterial({ color: 0x5c2c08, roughness: 0.25 }), // dark until it flashes (addSignalLamps)
+  amber: new THREE.MeshStandardMaterial({ color: 0xa8480c, roughness: 0.25 }), // dark until it flashes (addSignalLamps)
   smoke: new THREE.MeshStandardMaterial({ color: 0x4d5254, roughness: 0.2 }), // the reverse lens, smoked until it lights
   rust: new THREE.MeshStandardMaterial({ color: 0x4b3a2e, roughness: 0.7, metalness: 0.5 }),
   grille: new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.5 }),
@@ -236,16 +235,16 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
         const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => {
           const a = zc < 0 ? 0.4 + ((Math.PI - 0.5) * i) / 16 : 0.12 + ((Math.PI - 0.24) * i) / 16; // (the rear one's back end starts where the tail's corner does)
-          return [za - Math.cos(a) * (FINCH_ARCH.r - 0.001), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r - 0.001)];
+          return [za - Math.cos(a) * (FINCH_ARCH.r + 0.001), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + 0.001)]; // (just over the panel's edge, behind it: its own pieces are longer, and fell short of it between them)
         }));
-        const liner = sweep(ON, over, [[0, -0.008], [0, -0.26], [0, -0.008]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
+        const liner = sweep(ON, over, [[0, -0.002], [0, -0.26], [0, -0.002]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
         put(s > 0 ? liner : mirrored(liner), PAL.under);
         rbox(0.2, 0.04, 0.7, 0.01, PAL.under, s * 0.57, FINCH_ARCH.y + FINCH_ARCH.r + 0.025, zc, root); // the arch's roof
         rbox(0.13, zc < 0 ? 0.28 : 0.18, 0.018, 0.005, PAL.rubber, s * 0.612, zc < 0 ? 0.28 : 0.23, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
       }
       rbox(0.03, 0.4, 0.88, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.43, 1.07, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921), stopping short of the valance
       rbox(0.05, 0.042, 1.4, 0.008, trim.trim, s * 0.644, 0.281, -0.08, root); // the sill's inside, from the carpet's edge out to the skin
-      rbox(0.11, 0.03, 0.1, 0.005, PAL.under, s * 0.605, 0.27, -0.79, root); // and the corner behind it, ahead of the wheel
+      rbox(0.11, 0.03, 0.1, 0.005, PAL.under, s * 0.605, 0.27, -0.75, root); // and the corner behind it, ahead of the wheel
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
     rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.finch.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
@@ -278,7 +277,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       };
       fit(rbox(0.13, 0.034, 0.016, 0.006, PAL.chrome, 0, 0, 0, d, 'doorHandle'), 0.809, -0.378, 0.006); // the pull handle at the back
       fit(rbox(0.11, 0.016, 0.004, 0.002, PAL.black, 0, 0, 0, d), 0.804, -0.378, 0.0145); // the slot your fingers go in
-      fit(add(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2), PAL.chrome, d), 0.779, -0.481, 0.003); // the lock
+      fit(add(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2), PAL.chrome, d), 0.779, -0.481, 0.0045); // the lock
       // The mirror: a square chrome housing on a short stalk at the front of the door, on the door (so it swings with it).
       const mirror = new THREE.Group();
       mirror.name = 'mirror';
@@ -305,6 +304,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     put(P.lining, trim.lining); // the headlining
     put(P.screenGlass, PAL.glass);
     put(P.screenRubber, PAL.black);
+    put(P.cowl, PAL.black);
     pair(P.quarterGlass, PAL.glass, 'quarterGlass');
     pair(P.quarterRubber, PAL.black);
     for (const x of [-0.29, 0.29]) rbox(0.36, 0.015, 0.16, 0.006, trim.lining, x, 1.283, 0.05, root); // the sun visors, pale boards against the headlining over the screen
@@ -341,6 +341,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       o.position.z -= zr;
     };
     put(P.hatch, paint, hatch, undefined, hinge);
+    put(P.hatchInner, paint, hatch, undefined, hinge);
     put(P.hatchGlass, PAL.glass, hatch, undefined, hinge);
     put(P.hatchRubber, PAL.black, hatch, undefined, hinge);
     fit(add(new THREE.CylinderGeometry(0.02, 0.023, 0.016, 16).rotateX(Math.PI / 2), PAL.chrome, hatch, 'hatchHandle'), 0, 0.805, 0.005); // the lock you press to lift it
@@ -402,7 +403,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       for (const [x0, n] of [[0.05, 9], [0.27, 8]]) {
         for (let i = 0; i < n; i++) {
           const x = x0 + i * 0.02;
-          lie(add(new THREE.BoxGeometry(0.009, 0.034, 0.003), PAL.black, root), [s * x, ON.onto([x, 0.95, VENT_Z], [0, 1, 0])[1], VENT_Z], 0.0006);
+          lie(add(new THREE.PlaneGeometry(0.009, 0.034), PAL.black, root), [s * x, ON.onto([x, 0.95, FINCH_VENT_Z], [0, 1, 0])[1], FINCH_VENT_Z], 0.0015);
         }
       }
     }
@@ -437,7 +438,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     lie(rbox(0.13, 0.056, 0.016, 0.004, PAL.smoke, 0, 0, 0, root), [0, 0.413, ON.end(0, 0.413, -1)], 0.003);
     put(P.rearBumper, PAL.chrome);
     put(P.rearInsert, PAL.black);
-    rbox(1.18, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.05, root); // the cargo sill's rubber seal
+    rbox(1.25, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.058, root); // the cargo sill's rubber seal
     const lp = buildLPlate();
     lp.visible = true;
     lp.position.set(0.42, 0.44, FINCH_TRIM.bumper.rear - 0.004);

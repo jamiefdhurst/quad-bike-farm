@@ -248,7 +248,7 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
     taken = Math.max(taken, r);
   }
   const lines: Flat[] = through.flatMap((l) => l.map(flat));
-  for (const p of lines) if (inLoop(p, rim) && toLoop(p, rim) > 0.006 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > 0.006)) put(p, mean);
+  for (const [i, p] of lines.entries()) if (lines.slice(0, i).every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) && inLoop(p, rim) && toLoop(p, rim) > 0.006 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > 0.006)) put(p, mean);
   let row = 0;
   for (let y = y0 + step * 0.5; y < y1; y += step * 0.87, row++) {
     for (let x = x0 + (row % 2 ? 0.5 : 0) * step; x < x1; x += step) {
@@ -333,15 +333,27 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
   return out;
 }
 
-/** One piece of a turned-in edge: from a to b along the panel's rim, `deep` in off the skin, facing out of the panel. */
+/**
+ * One piece of a turned-in edge: from a to b along the panel's rim, `deep` in off the skin. It is lit as if it faced into the car more than out of
+ * the panel, so a shut line stays dark from every side: lit as it lies, its sunny edge showed as a bright thread.
+ */
 function turnIn(out: Panel, a: Point, b: Point, na: Point, nb: Point, deep: number) {
-  const face = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], na));
+  const out0 = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], na));
+  const face = unit([out0[0] * 0.4 - na[0], out0[1] * 0.4 - na[1], out0[2] * 0.4 - na[2]]);
   const at = out.position.length / 3;
   for (const p of [a, b, move(b, nb, -deep), move(a, na, -deep)]) {
     out.position.push(...p);
     out.normal.push(...face);
   }
   out.index.push(at, at + 2, at + 1, at, at + 3, at + 2);
+}
+
+/** A panel with its back drawn as well, for one in a material that only shows from the front. */
+export function backed(p: Panel): Panel {
+  const n = p.position.length / 3;
+  const index = [...p.index];
+  for (let i = 0; i < p.index.length; i += 3) index.push(p.index[i] + n, p.index[i + 2] + n, p.index[i + 1] + n);
+  return { position: [...p.position, ...p.position], normal: [...p.normal, ...p.normal.map((v) => -v)], index };
 }
 
 /** A strip of the skin between two lines with as many points as each other, `rows` across: a sill, a skirt under a valance. */
