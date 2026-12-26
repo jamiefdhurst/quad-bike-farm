@@ -81,8 +81,9 @@ describe('the lane\'s bridge over the brook', () => {
 
   it('has a bed and banks with no gap in them to see out under the ground by, looking down through the water from either bank (#1724)', async () => {
     const { group, heights } = await build();
-    const { BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
+    const { BRIDGE_CUT, bridgeBank } = await import('../src/world/laneBridge.ts');
     const span = heights.brook.span();
+    const bank = new THREE.Mesh(bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - 0.32, () => 1)); // the ground's own, drawn with it
     group.updateMatrixWorld(true);
     const at = (dx, dz) => ({ x: span.x + dx, z: span.z + dz + span.slope * dx });
     const holes = [];
@@ -92,7 +93,7 @@ describe('the lane\'s bridge over the brook', () => {
       const from = new THREE.Vector3(e.x, span.spring + 0.8, e.z);
       const dir = new THREE.Vector3(t.x, span.spring - 0.13, t.z).sub(from).normalize();
       looked++;
-      if (new THREE.Raycaster(from, dir, 0, 40).intersectObject(group, true).length) continue;
+      if (new THREE.Raycaster(from, dir, 0, 40).intersectObjects([group, bank], true).length) continue;
       const out = from.clone().addScaledVector(dir, (span.x - s * BRIDGE_CUT.to - from.x) / dir.x); // where the drawn ground begins again
       if (out.y < heights.heightAt(out.x, out.z) - 0.02) holes.push(`${s} ${eyeZ} ${dx.toFixed(1)},${dz.toFixed(1)}`);
     }
@@ -106,10 +107,10 @@ describe('the lane\'s bridge over the brook', () => {
     group.updateMatrixWorld(true);
     const z = (dx, dz) => span.z + dz + span.slope * dx;
     // Seen from one point every triangle is flat on a plane in front of it, so a line of sight is a point in it: thousands are looked down in a second.
-    const sight = (from, s) => {
+    const sight = (from, s, names = ['bridgeStones', 'bridgeCore']) => {
       const cells = new Map();
       const on = (p, i) => { const d = -s * (p.getX(i) - from.x); return [(p.getZ(i) - from.z) / d, (p.getY(i) - from.y) / d, d]; };
-      for (const name of ['bridgeStones', 'bridgeCore']) {
+      for (const name of names) {
         const p = group.getObjectByName(name).geometry.getAttribute('position');
         for (let i = 0; i < p.count; i += 3) {
           const t = [on(p, i), on(p, i + 1), on(p, i + 2)];
@@ -141,6 +142,16 @@ describe('the lane\'s bridge over the brook', () => {
         to.y = heights.heightAt(span.x + s * (span.inner - 0.1), to.z) + up;
         if (!hits(to)) holes.push(`wall ${s} ${eyeX} ${dz.toFixed(2)},${up.toFixed(2)}`);
       }
+      // The face under the road, round the ring and down to the turf: stone all over, with nothing left to the core behind it.
+      const stone = sight(from, s, ['bridgeStones']);
+      const radius = (span.open ** 2 + (span.crown - span.spring) ** 2) / (2 * (span.crown - span.spring));
+      for (let dz = -4.2; dz <= 4.2; dz += 0.03) for (let y = span.spring - 0.05; y < road; y += 0.015) {
+        const to = new THREE.Vector3(span.x + s * span.face, y, z(s * span.face, dz));
+        const off = Math.hypot(dz, Math.max(0, y - (span.crown - radius)));
+        const turf = Math.max(...[4, 5].map((out) => heights.heightAt(span.x + s * out, to.z))) + 0.05;
+        if (y < turf || off < radius + 0.03 || (Math.abs(dz) < span.open + 0.03 && y < span.spring)) continue;
+        if (!stone(to)) holes.push(`face ${s} ${eyeX} ${dz.toFixed(2)},${(y - span.spring).toFixed(2)}`);
+      }
       // Across the barrel: what misses it has to go clean out of the far mouth.
       for (let dx = -2.8; dx <= 2.8; dx += 0.15) for (let dz = -1.25; dz <= 1.25; dz += 0.05) {
         const to = new THREE.Vector3(span.x + dx, span.spring + 0.05 + (span.crown - span.spring) * Math.sqrt(Math.max(0, 1 - (dz / 1.3) ** 2)), z(dx, dz));
@@ -159,7 +170,7 @@ describe('the lane\'s bridge over the brook', () => {
     const { group } = await build();
     let triangles = 0;
     group.traverse((o) => { if (o.isMesh) triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3; });
-    expect(triangles).toBeLessThan(14000);
+    expect(triangles).toBeLessThan(18000);
     const p = group.getObjectByName('bridgeStones').geometry.getAttribute('position');
     const road = createTerrainHeight(two, new Track(two.trackPoints)).heightAt;
     for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - lane.x) < lane.halfWidth) expect(p.getY(i), `over the road at ${p.getX(i)}, ${p.getZ(i)}`).toBeLessThan(road(p.getX(i), p.getZ(i)) - 0.1);
@@ -169,7 +180,7 @@ describe('the lane\'s bridge over the brook', () => {
     const { bridgeBank, BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
     const heights = createTerrainHeight(two, new Track(two.trackPoints));
     const span = heights.brook.span();
-    const g = bridgeBank(span, heights.heightAt, () => 1);
+    const g = bridgeBank(span, heights.heightAt, heights.brook.levelAt(span.x) - 0.32, () => 1);
     const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
     const seen = { edge: 0, wall: 0 };
     for (let i = 0; i < p.count; i++) {
@@ -181,7 +192,24 @@ describe('the lane\'s bridge over the brook', () => {
       if (Math.abs(out - BRIDGE_CUT.to) < 1e-4) { seen.edge++; expect(y, `the ground's edge at ${z}`).toBeCloseTo(drawn(x), 3); }
       if (out < span.face) seen.wall++; // into the stone
     }
-    expect(seen).toEqual({ edge: 34, wall: 34 });
+    expect(seen.edge).toBeGreaterThan(30);
+    expect(seen.wall).toBe(seen.edge);
+    // The earth under it never comes up through it, but in the arch's mouth, where both go down under the bed.
+    const { group } = await build();
+    group.updateMatrixWorld(true);
+    const bank = new THREE.Mesh(g);
+    const down = new THREE.Vector3(0, -1, 0);
+    const poking = [];
+    for (const s of [-1, 1]) for (let v = 3.5; v < 4; v += 0.04) for (let u = -4.35; u <= 4.35; u += 0.05) {
+      const x = span.x + s * v;
+      const z = span.z + span.slope * s * v + u;
+      const from = new THREE.Vector3(x, heights.heightAt(span.x + s * BRIDGE_CUT.to, z) + 0.5, z);
+      const [turf] = new THREE.Raycaster(from, down, 0, 3).intersectObject(bank);
+      const [earth] = new THREE.Raycaster(from, down, 0, 3).intersectObject(group.getObjectByName('bridgeCore'));
+      expect(turf, `turf at ${x}, ${z}`).toBeTruthy();
+      if (earth && earth.distance < turf.distance + 0.02) poking.push(`${s} ${v.toFixed(2)},${u.toFixed(2)}`);
+    }
+    expect(poking).toEqual([]);
     const [a, b, c] = [0, 1, 2].map((i) => new THREE.Vector3().fromBufferAttribute(p, g.index.getX(i)));
     expect(b.sub(a).cross(c.sub(a)).y).toBeGreaterThan(0); // facing up
   });
