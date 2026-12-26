@@ -157,8 +157,9 @@ export function layFootway(run: readonly FootwayStation[], { paving, kerb, heigh
   kerb.side(round.map((s) => at(s.kerb, s.lift)), 0, (i) => -round[i].lift - 0.05);
   kerb.side(run.map((s) => at(s.back, s.lift)), 0, (i) => -run[i].lift - 0.05); // its edging, down to the grass
   const [first, last] = [run[0], run[run.length - 1]];
-  kerb.side([at(first.kerb, first.lift), at(first.back, first.lift)], 0, () => -FOOTWAY.lift);
-  kerb.side([at(last.back, last.lift), at(last.kerb, last.lift)], 0, () => -FOOTWAY.lift);
+  // (Not where it meets the street's strip: straight across, it stood up through the flags there as a dark line.)
+  if (met !== 0) kerb.side([at(first.kerb, first.lift), at(first.back, first.lift)], 0, () => -FOOTWAY.lift);
+  if (met !== run.length - 1) kerb.side([at(last.back, last.lift), at(last.kerb, last.lift)], 0, () => -FOOTWAY.lift);
   // At a loose end a flush edging is laid along the flags' cut edge as they come in to the road, to the kerb at its tip.
   for (const cut of [run.slice(0, run.findIndex((s) => s.share === undefined) + 1), run.slice(run.findLastIndex((s) => s.share === undefined))]) {
     if (cut.length < 2 || !cut.some((s) => s.share !== undefined)) continue;

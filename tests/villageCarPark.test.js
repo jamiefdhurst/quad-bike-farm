@@ -204,14 +204,13 @@ describe('as it is built', () => {
   });
   afterAll(() => vi.unstubAllGlobals());
 
-  it('you can walk from the disabled bay to the pub\'s door, down the way through the wall', () => {
-    // A walker's capsule over a 10 cm grid, past every collider that stands from the knee up there, on ground no steeper than you can climb.
+  /** How near the pub's door a walker gets from beside the disabled bay, over a 10 cm grid of `all`, past every collider that stands from the knee up there and `shut`, on ground no steeper than `slope`. */
+  const walk = (all, slope, shut = []) => {
     const step = 0.1;
-    const all = { minX: c.minX + badge.x, maxX: door.x + 2, minZ: c.minZ + badge.z - 3, maxZ: c.maxZ + 0.4 };
     const key = (i, k) => `${i},${k}`;
     const free = (x, z) => {
       const y = h(x, z);
-      return !boxes.some((b) => {
+      return !shut.some((r) => inside(r, { x, z }, 0.32)) && !boxes.some((b) => {
         if (b.y + b.hy < y + 0.35 || b.y - b.hy > y + 1.7) return false;
         const [dx, dz] = [x - b.x, z - b.z];
         const [u, w] = [dx * Math.cos(b.yaw) - dz * Math.sin(b.yaw), dx * Math.sin(b.yaw) + dz * Math.cos(b.yaw)];
@@ -221,23 +220,33 @@ describe('as it is built', () => {
     const start = [c.minX + badge.x + badge.w - 0.6, c.minZ + badge.z - 0.6];
     const todo = [[0, 0]];
     const seen = new Set([key(0, 0)]);
-    let there = null;
+    let near = Infinity;
     for (const [i, k] of todo) {
       const [x, z] = [start[0] + i * step, start[1] + k * step];
-      if (Math.hypot(x - door.x, z - door.z) < 0.9) { there = [x, z]; break; }
+      near = Math.min(near, Math.hypot(x - door.x, z - door.z));
+      if (near < 0.9) break;
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const [p, q] = [i + di, k + dk];
         const [a, b] = [start[0] + p * step, start[1] + q * step];
         if (seen.has(key(p, q)) || a < all.minX || a > all.maxX || b < all.minZ || b > all.maxZ) continue;
-        if (Math.abs(h(a, b) - h(x, z)) > step * Math.tan(40 * (Math.PI / 180)) || !free(a, b)) continue;
+        if (Math.abs(h(a, b) - h(x, z)) > step * slope || !free(a, b)) continue;
         seen.add(key(p, q));
         todo.push([p, q]);
       }
     }
-    expect(there).not.toBeNull();
+    return near;
+  };
+
+  it('you can walk from the disabled bay to the pub\'s door, down the way through the wall', () => {
+    expect(walk({ minX: c.minX + badge.x, maxX: door.x + 2, minZ: c.minZ + badge.z - 3, maxZ: c.maxZ + 0.4 }, Math.tan(40 * (Math.PI / 180)))).toBeLessThan(0.9);
   });
 
-  it('draws nothing in one plane with anything else round it', () => {
+  it('and without the steps, out by the way in and along the pavement, on nothing steeper than 1 in 5', () => {
+    const all = { minX: entry.minX, maxX: door.x + 3, minZ: c.minZ + badge.z - 5, maxZ: c.maxZ + 6.6 };
+    expect(walk(all, 0.2, [{ ...edge.way, maxX: edge.way.minX + 1 }])).toBeLessThan(0.9);
+  });
+
+  it('draws no two faces of its own in one plane', () => {
     const wrong = [];
     let seen = 0;
     for (const name of ['car-park-edge', 'car-park-ground']) scene.traverse((o) => {
@@ -247,6 +256,22 @@ describe('as it is built', () => {
     });
     expect(seen).toBe(2);
     expect(wrong).toEqual([]);
+  });
+
+  it('stands nothing up through the flags where the pavement\'s ends meet the rest of it', () => {
+    const ground = scene.getObjectByName('car-park-ground');
+    for (const { run, meets } of S.crossing) {
+      const s = meets === 'first' ? run[0] : run[run.length - 1];
+      const by = meets === 'first' ? 1 : -1; // towards the way in
+      for (const t of steps(0.1, 0.9, 0.1)) {
+        const [x, z] = [s.kerb[0] + (s.back[0] - s.kerb[0]) * t, s.kerb[1] + (s.back[1] - s.kerb[1]) * t];
+        // From under the ground there, along the pavement and out past its end: an upright face across it would stop the ray, whichever way it looks.
+        for (const from of [[x + by * 0.2, by * -1], [x - by * 0.2, by]]) {
+          const hits = new THREE.Raycaster(new THREE.Vector3(from[0], h(x, z) + 0.12, z), new THREE.Vector3(from[1], 0, 0), 0, 0.4).intersectObject(ground, true);
+          expect(hits.filter((q) => Math.abs(q.face.normal.x) > 0.7), `${x + ox}, ${z + oz}`).toEqual([]);
+        }
+      }
+    }
   });
 
   it('lays every step of the way to the pub over the ground, each lower than the last', () => {

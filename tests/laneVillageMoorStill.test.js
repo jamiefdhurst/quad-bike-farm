@@ -164,7 +164,7 @@ const BEFORE = {
   // and colliderHash exactly main's (Jamie's rule above), and with main's belts.ts put back everything drawn is main's, by main's own hash.
   // #1536 walled the pub's car park, after everything else, and drew its bays and pavement anew: re-recorded for the wall's, piers', handrail's and board's
   // colliders, and with them taken out every collider is main's 790 and 68adae68 (the last test below).
-  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: 'c8443bb2' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: '15afc488' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
