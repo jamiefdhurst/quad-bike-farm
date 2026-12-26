@@ -200,10 +200,15 @@ export function laneHouseSolids(S: VillageShape): Rect[] {
     return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
   };
   const mine = new Set(houses.map((b) => `the village's ${b.id}'s`));
+  // Each house with its back garden as one, as the hedges shut that in on every side: what is put beside a house is put where you can walk up to it.
+  const whole = houses.map((b) => {
+    const { minX, maxX, minZ, maxZ } = b.outer;
+    return rect([[minX, minZ], [maxX, maxZ], ...gardenHedges(b, S.gardenDepth(b)).filter((p) => p.part !== 'front').flatMap((p) => hedgeCorners(b, p))]);
+  });
   const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')));
-  const signs = streetFurnitureThings(S).filter((t) => t.name.includes('sign'));
+  const signs = streetFurnitureThings(S).filter((t) => /sign (on the lane|by the bridge)$/.test(t.name));
   return [
-    ...houses.map((b) => b.outer), ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)))),
+    ...whole, ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).filter((p) => p.part === 'front').map((p) => rect(hedgeCorners(b, p)))),
     ...[...parts, ...signs].map((t) => { // each square to the lane, its turn a quarter or none
       const quarter = Math.abs(Math.sin(t.turn)) > 0.5;
       const [hx, hz] = quarter ? [t.hz, t.hx] : [t.hx, t.hz];

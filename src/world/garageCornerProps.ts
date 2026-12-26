@@ -7,8 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { FORECOURT_LIFT, PAVING_LONG, STREET_LIFT } from './village.ts';
 import { CORNER_WALL } from './garageCorner.ts';
 import { FOOTWAY, type FootwayStation } from './laneFootway.ts';
-import { edgeChips } from './roadMesh.ts';
-import { chippingGeometry } from './kits/nature.ts';
+import { gravelEnd } from './kits/ground.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { streamFor } from './propStreams.ts';
 import { drystoneWall } from './kits/walls.ts';
@@ -164,22 +163,18 @@ function footwayEnd(s: FootwayStation, way: 1 | -1, kerb: Laid, heightAt: Height
   kerb.side(way > 0 ? [...ring].reverse() : ring, 0, () => -FOOTWAY.lift);
   const bed = new Laid(1);
   const gravel = paletteMaterial('gravel');
-  const across = [0, 0.3, 0.6, 0.85, 1];
-  const ups = [0.066, 0.06, 0.045, 0.012, -0.05];
   const swing = [random() * 6, random() * 6];
-  const rows: Vertex[][] = [];
-  for (let d = -0.5; d <= END.bed + 0.01; d += 0.125) {
-    // From the tarmac's own edge, a little over it, to past the footway's back edge beside its end, coming in to the road as it goes on, its edge wandering.
-    const wide = (x1 - x0 + END.beyond) * (d < 0 ? 0.92 + 0.16 * (d + 0.5) : 1 - 0.75 * (d / END.bed) ** 2) + Math.sin(d * 6.7 + swing[0]) * 0.05 + Math.sin(d * 15 + swing[1]) * 0.04;
-    const sunk = d < 0 ? 0.05 * (-d / 0.5) : Math.max(0, d / END.bed - 0.8) * 0.45; // under the flags' edge behind, and down into the grass at its far end
-    rows.push(across.map((t, k) => on(x0 + (d < 0 ? 0.01 : -0.06) + wide * t, z0 + way * d, ups[k] - sunk + (k > 0 && k < 4 ? (random() - 0.5) * 0.012 : 0))));
-  }
-  bed.sheet(rows);
-  const spot = ([x, , z]: Vertex): { x: number, z: number } => ({ x, z });
-  const chips = edgeChips(rows.slice(5).map((r) => spot(r[3])), rows.slice(5).map((r) => spot(r[1])), random, 60).map(({ x, z }) => {
-    const size = 0.012 + random() ** 2 * 0.022;
-    return chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, heightAt(x, z) + size * 0.2, z);
-  });
+  const { rows, chips } = gravelEnd({
+    from: -0.5, to: END.bed, step: 0.125, clear: 5, chips: 60, heightAt,
+    sunk: (d) => (d < 0 ? 0.05 * (-d / 0.5) : Math.max(0, d / END.bed - 0.8) * 0.45), // under the flags' edge behind, and down into the grass at its far end
+    at: (d, t) => {
+      // From the tarmac's own edge, a little over it, to past the footway's back edge beside its end, coming in to the road as it goes on, its edge wandering.
+      const wide = (x1 - x0 + END.beyond) * (d < 0 ? 0.92 + 0.16 * (d + 0.5) : 1 - 0.75 * (d / END.bed) ** 2) + Math.sin(d * 6.7 + swing[0]) * 0.05 + Math.sin(d * 15 + swing[1]) * 0.04;
+      const [x, z] = [x0 + (d < 0 ? 0.01 : -0.06) + wide * t, z0 + way * d];
+      return { x, z, u: x, v: z };
+    },
+  }, random);
+  bed.sheet(rows.map((r) => r.map(({ x, y, z }): Vertex => [x, y, z])));
   return [bed.mesh(gravel), new THREE.Mesh(mergeGeometries(chips), gravel)];
 }
 

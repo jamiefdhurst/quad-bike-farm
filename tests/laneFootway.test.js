@@ -11,7 +11,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { createBrook } from '../src/world/brook.ts';
 import { LANE_BRIDGE_WALL } from '../src/world/laneBridge.ts';
 import { FOOTWAY } from '../src/world/laneFootway.ts';
-import { plateLetters, plateYards, walkerOutlines } from '../src/world/footwaySignFace.ts';
+import { NO_FOOTWAY_SIGN, plateLetters, plateYards, walkerOutlines, whiteTriangle } from '../src/world/footwaySignFace.ts';
 import { clearMoved } from '../src/farm/garageMoved.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -87,12 +87,14 @@ describe('the footway from the village sign to the street', () => {
     for (const b of houses) {
       const doorX = frontDoorX(b);
       const reach = b.x - way.box.maxX;
+      let missed = 0;
       for (const d of steps(b.halfZ + 1, reach - 0.1, 0.33)) {
         const p = houseToWorld(b, doorX + 0.3, d);
         ray.set(new THREE.Vector3(p.x, h(p.x, p.z) + 0.6, p.z), new THREE.Vector3(0, -1, 0));
         const [hit] = ray.intersectObjects(paving, false).filter((q) => q.point.y > h(p.x, p.z) - 0.01);
-        if (!hit) continue; // a joint between two flags
-        expect(hit.point.y - h(p.x, p.z), `${b.id} ${d.toFixed(1)} m out`).toBeLessThan(0.75);
+        missed = hit ? 0 : missed + 1;
+        expect(missed, `${b.id} ${d.toFixed(1)} m out`).toBeLessThan(2); // (one may fall in the joint between two flags)
+        if (hit) expect(hit.point.y - h(p.x, p.z), `${b.id} ${d.toFixed(1)} m out`).toBeLessThan(0.2);
       }
       // The last flag ends at the footway, at its height.
       const last = houseToWorld(b, doorX + 0.3, reach - 0.25);
@@ -146,10 +148,18 @@ describe('the signs for the stretch with no footway', () => {
   it('shows the adult and child of diagram 544.1 inside its triangle and "No footway / for 15 yds" on its plate, and gives a gap to the nearest 5 yards', () => {
     expect([13.5, 11, 16.5, 22].map(plateYards)).toEqual([15, 10, 20, 25]);
     const letters = plateLetters(15);
-    expect(letters.length).toBeGreaterThan(0);
+    expect([0, 1].map((line) => letters.filter((l) => l.line === line).map((l) => l.letter).join(''))).toEqual(['Nofootway', 'for15yds']);
+    const { wide, high, edge } = NO_FOOTWAY_SIGN.plate;
+    for (const [x, y] of letters.flatMap((l) => l.outlines.flat())) {
+      expect(Math.abs(x)).toBeLessThan(wide / 2 - edge);
+      expect(y > edge && y < high - edge, `${y}`).toBe(true);
+    }
     expect(() => plateLetters(23)).toThrow(); // it has the figures for what it is asked, and says so
     const people = walkerOutlines();
     expect(people.length).toBeGreaterThanOrEqual(2);
+    const white = whiteTriangle();
+    const within = ([x, y]) => white.every(([ax, ay], i) => { const [bx, by] = white[(i + 1) % 3]; return (bx - ax) * (y - ay) - (by - ay) * (x - ax) > 0; });
+    for (const p of people.flat()) expect(within(p), `${p}`).toBe(true);
   });
 });
 
@@ -222,5 +232,18 @@ describe('a farm saved while the lane\'s houses stood up by the small farm', () 
     expect(save.keys.keys.pip).toEqual({ at: 'board' });
     const once = structuredClone(save);
     expect(clearMoved(save, S, h, hedges)).toEqual(once); // and a second morning moves nothing more
+  });
+
+  it('puts nothing in a back garden, which its hedges shut in, whichever side of the house it was left', () => {
+    for (const b of houses) {
+      const shut = { minX: b.outer.minX, maxX: b.outer.maxX + 6.4, minZ: b.outer.minZ - 1, maxZ: b.outer.maxZ + 1 };
+      for (const dx of [-3, 0, 3.5, 5, 7, 9]) for (const dz of [-5, 0, 5]) {
+        const p = { x: b.x + dx, z: b.z + dz };
+        const save = { bales: [['b1', p.x, p.z, 0.4, -24]], lostThings: { lying: { cap: { ...p, yaw: 0 } } } };
+        clearMoved(save, S, h);
+        const [, x, z] = save.bales[0];
+        for (const q of [{ x, z }, save.lostThings.lying.cap]) expect(inside(shut, q), `${b.id} from ${dx}, ${dz}`).toBe(false);
+      }
+    }
   });
 });

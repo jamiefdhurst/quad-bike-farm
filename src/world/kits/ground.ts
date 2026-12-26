@@ -24,7 +24,9 @@ import * as THREE from 'three';
 import { canvasTexture, lumpyNoise, paintPixels, worldBox } from '../outbuildingProps.ts';
 import type { Random } from '../../core/saveData.ts';
 import { streamFor } from '../propStreams.ts';
-import { grassStripTexture } from '../roadMesh.ts';
+import { edgeChips, grassStripTexture } from '../roadMesh.ts';
+import { chippingGeometry } from './nature.ts';
+import { paletteMaterial } from './palette.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { materialBall, rolePieces, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
@@ -453,10 +455,49 @@ export function pitMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** What the ground kit holds (#1895, catalogue.ts). */
+/** A place on a bed of gravel, with where its texture lies there. */
+export interface GravelSpot { x: number; y: number; z: number; u: number; v: number }
+
+/** How far across a bed each of its columns is, and m its gravel stands over the ground there: full by the road, and under the grass at its far edge. */
+const BED_ACROSS = [0, 0.3, 0.6, 0.85, 1];
+const BED_UP = [0.066, 0.06, 0.045, 0.012, -0.05];
+
+/**
+ * The bed of gravel a pavement or a footway ends in (#1531, #1520): rows of places from `from` to `to` m along it, `step` apart, each from the road out, and the loose
+ * chips over its ragged edge, from row `clear` on. `at` gives the place `t` of the way across the row at `d` m, and `sunk` how far that row is let down, m.
+ */
+export function gravelEnd(
+  { from, to, step, clear, chips, at, sunk, heightAt }: {
+    from: number, to: number, step: number, clear: number, chips: number, at: (d: number, t: number) => Omit<GravelSpot, 'y'>, sunk: (d: number) => number,
+    heightAt: (x: number, z: number) => number,
+  }, random: Random,
+): { rows: GravelSpot[][], chips: THREE.BufferGeometry[] } {
+  const rows: GravelSpot[][] = [];
+  for (let d = from; d <= to + 0.01; d += step) {
+    rows.push(BED_ACROSS.map((t, k) => {
+      const p = at(d, t);
+      return { ...p, y: heightAt(p.x, p.z) + (BED_UP[k] - sunk(d) + (t > 0 && t < 1 ? (random() - 0.5) * 0.012 : 0)) };
+    }));
+  }
+  const loose = edgeChips(rows.slice(clear).map((r) => r[3]), rows.slice(clear).map((r) => r[1]), random, chips).map(({ x, z }) => {
+    const size = 0.012 + random() ** 2 * 0.022;
+    return chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, heightAt(x, z) + size * 0.2, z);
+  });
+  return { rows, chips: loose };
+}
+
 export const KIT: Kit = {
   name: 'Ground',
-  about: 'Oil stains, drain grates and cattle grids for yards and roads, by kind',
+  about: 'Oil stains, drain grates, cattle grids and gravel ends for yards and roads, by kind',
   pieces: [
+    {
+      name: 'gravelEnd', about: 'The bed of gravel a pavement or a footway ends in, as rows of places, and the loose chips over its ragged edge',
+      takes: '{ from, to, step, clear, chips, at, sunk, heightAt }, random',
+      sample: (): THREE.Object3D => {
+        const bed = gravelEnd({ from: -0.5, to: 1.5, step: 0.125, clear: 5, chips: 60, at: (d, t) => ({ x: t * (1.8 - d * 0.5), z: d, u: t * (1.8 - d * 0.5), v: d }), sunk: () => 0, heightAt: () => 0 }, sampleRandom());
+        return new THREE.Mesh(mergeGeometries(bed.chips), paletteMaterial('gravel'));
+      },
+    },
     {
       name: 'oilStainTexture', about: 'An oil stain on a transparent ground, laid flat on the yard', takes: 'random, kind', kinds: STAIN_KINDS,
       sample: (kind = 'pool') => texturePanel(oilStainTexture(sampleRandom(), kind), 1.5, 1.5),
