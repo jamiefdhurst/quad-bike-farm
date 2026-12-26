@@ -23,10 +23,18 @@ export function hash2(a: number, b: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** m: a field of the patchwork, a side, before its edges are bent. */
+export const PATCH_CELL = 85;
+const bendX = (z: number): number => 14 * Math.sin(z * 0.017);
+const bendZ = (x: number): number => 14 * Math.sin(x * 0.019);
+
+/** Where the patchwork's hedge line number `k` runs (#1515): its x at `along` (a z) for a line running north to south, or with `axis` 'z' its z at an x. */
+export const patchLine = (k: number, along: number, axis: 'x' | 'z' = 'x'): number => k * PATCH_CELL - (axis === 'x' ? bendX(along) : bendZ(along));
+
 export function patchAt(x: number, z: number): { id: number, border: number } {
-  const cell = 85;
-  const wx = x + 14 * Math.sin(z * 0.017);
-  const wz = z + 14 * Math.sin(x * 0.019);
+  const cell = PATCH_CELL;
+  const wx = x + bendX(z);
+  const wz = z + bendZ(x);
   const cx = Math.floor(wx / cell);
   const cz = Math.floor(wz / cell);
   const fx = wx / cell - cx;

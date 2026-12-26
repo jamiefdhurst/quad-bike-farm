@@ -27,7 +27,7 @@ import { villageShape, gardenHedges, houseToWorld, hedgeCorners, type VillageDat
 import { wallPieces } from './moor.ts';
 import { createWoods, woodsPlants, TRUNK_RADIUS } from './woods.ts';
 import { BUILT_KINDS, landmarkFittings } from './fieldLandmarks.ts';
-import { hedgeOakSpots, distantTreeSpots, landTreeSpots, HEDGE_TREES, OAK_TRUNK } from './treeSpots.ts';
+import { hedgeOakSpots, distantTreeSpots, landTreeSpots, laneFieldTreeSpots, HEDGE_TREES, OAK_TRUNK } from './treeSpots.ts';
 import { polygonBounds, pointInPolygon } from './polygons.ts';
 import { createRiver, type RiverLayout } from './river.ts';
 import { riversidePlaces, fenceStretches, WILLOW_TRUNK, CRACK_WILLOW_SCALE, type RiversideLayout } from './riverPlaces.ts';
@@ -120,7 +120,9 @@ type PlacementReserved = {
 export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
   hedgeThickness: number,
   hedgeHeight: number,
-  outerSize: number,
+  outerMargin: number,
+  landform: number[][],
+  upperThornby?: { at: number[] } | null,
   ground: { minX: number, maxX: number, minZ: number, maxZ: number },
   boundaries: Array<{ kind: string, points: Pt[], between?: string[] | null }>,
   gateways: Array<{ a: string, b: string, boundary: number, at: number, half?: number }>,
@@ -474,6 +476,10 @@ export function farmPlacements(
   for (const t of landTreeSpots(layout, streamFor('neighbourTrees'), placementContext(layout, { fields, roads }))) {
     const sort = HEDGE_TREES[t.sort];
     add(disc('tree', "a tree in the neighbour's hedge", t.x, t.z, sort.trunk * sort.wide * t.s, true)); // (hedgeTrees.ts, #1490)
+  }
+  for (const t of laneFieldTreeSpots(layout, fields, roads, streamFor('laneFieldTrees'), placementContext(layout, { fields, roads }))) {
+    const sort = HEDGE_TREES[t.sort];
+    add(disc('tree', 'a tree on a hedge line beside the lane', t.x, t.z, sort.trunk * sort.wide * t.s, true)); // stood with the neighbour's (#1515)
   }
   for (const t of distantTreeSpots(layout, fields, roads, streamFor('buildDistantTrees'))) add(disc('tree', 'a distant tree clump', t.x, t.z, 0.4 * t.s, false));
   for (const [x, z, s] of layout.hill?.hedgeOaks ?? []) add(disc('tree', 'a hedgerow oak on the hill', x, z, 0.32 * s, true));

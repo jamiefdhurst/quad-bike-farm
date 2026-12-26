@@ -379,7 +379,7 @@ export const FARM = {
     },
     {
       q: 'Why are there oaks in the hedges, and can I drive through one?',
-      a: `The field hedges have an old oak standing in them every 50 to 100 m or so, the way a real hedgerow does: about 45 over the farm. Their trunks are solid, so you bump off one as you would a tree in the wood, and each is somewhere to hook the winch. None stands in a gateway or a few metres either side of one, on a track, or in or by the farmstead: the yard, the stackyard, the orchard and the garden are clear. The wood and the pit's field have trees of their own, and the hill's hedges have their own few oaks.`,
+      a: `The field hedges have an old oak standing in them every 25 to 55 m or so, the way a real hedgerow does: about 80 over the farm. Oaks and ashes stand along the fields beside the lane too, across it from the farm. Their trunks are solid, so you bump off one as you would a tree in the wood, and each is somewhere to hook the winch. None stands in a gateway or a few metres either side of one, on a track, or in or by the farmstead: the yard, the stackyard, the orchard and the garden are clear. The wood and the pit's field have trees of their own, and the hill's hedges have their own few oaks.`,
     },
     {
       q: 'What are the white dashes across the end of the drive?',

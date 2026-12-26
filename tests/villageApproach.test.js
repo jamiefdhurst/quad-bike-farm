@@ -5,7 +5,10 @@ import { headlessContext } from './helpers/worldModels.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, NEIGHBOUR_LAND_PLAN } from '../src/world/layout.ts';
 import { villageShape, streetLimitSigns, approachSignSpecs, gardenHedges, hedgeCorners } from '../src/world/village.ts';
-import { distantTreeSpots } from '../src/world/treeSpots.ts';
+import { distantTreeSpots, laneFieldTreeSpots, CLUMP_CLEAR, HEDGE_TREES } from '../src/world/treeSpots.ts';
+import { farmPlacements, placementBreaks, placementContext } from '../src/world/farmPlacement.ts';
+import { FAR_ROADS } from '../src/world/farLand.ts';
+import { patchAt } from '../src/world/patchwork.ts';
 import { createFields } from '../src/world/fields.ts';
 import { seeded, streamFor } from '../src/world/propStreams.ts';
 import { roadNetwork } from '../src/world/roads.ts';
@@ -344,4 +347,92 @@ describe('the distant tree clumps on the lane\'s approach (#1085)', () => {
     }
     expect(near, near.slice(0, 10).join('\n')).toEqual([]);
   });
+});
+
+describe('the far clumps kept away from every road (#1515)', () => {
+  const fields = createFields(two);
+  const roads = roadNetwork(two);
+  const lines = roads.roads.map((r) => ({ id: r.id, samples: r.samples }));
+  const off = (samples, t) => samples.reduce((best, p) => Math.min(best, Math.hypot(p.x - t.x, p.z - t.z)), Infinity);
+  const at = (t) => `(${t.x.toFixed(0)}, ${t.z.toFixed(0)})`;
+  const streams = () => [streamFor('buildDistantTrees'), ...Array.from({ length: 19 }, (_, i) => seeded(1 + i * 7919))];
+
+  it(`deals 520 with none within ${CLUMP_CLEAR} m of any road, over the game's own stream and 19 others`, () => {
+    expect(CLUMP_CLEAR).toBe(250);
+    expect(lines.length).toBeGreaterThan(8);
+    for (const random of streams()) {
+      const clumps = distantTreeSpots(two, fields, roads, random);
+      expect(clumps).toHaveLength(520);
+      const near = clumps.flatMap((t) => lines.filter((r) => off(r.samples, t) < 249.5).map((r) => `${r.id}: ${at(t)}`)); // half a metre for the samples being a metre apart
+      expect(near, near.slice(0, 10).join('\n')).toEqual([]);
+    }
+  });
+
+  it('spreads them round the farm, never piled in a few fields, on the open moor or on the roads running on past the map', () => {
+    for (const random of streams()) {
+      const clumps = distantTreeSpots(two, fields, roads, random);
+      const cells = new Map();
+      for (const t of clumps) {
+        const key = `${Math.floor(t.x / 85)},${Math.floor(t.z / 85)}`;
+        cells.set(key, (cells.get(key) ?? 0) + 1);
+      }
+      expect(Math.max(...cells.values())).toBeLessThanOrEqual(25);
+      expect(cells.size, 'fields with one').toBeGreaterThan(70); // they stood in 27 before, up to 33 to a field
+      expect(clumps.filter((t) => t.z < two.ground.minZ).length, 'north of the ground').toBeGreaterThan(80);
+      expect(clumps.filter((t) => t.z > two.ground.maxZ).length, 'south of it').toBeGreaterThan(80);
+      expect(clumps.filter((t) => t.x > two.ground.maxX).length, 'east of it').toBeGreaterThan(40);
+      const M = two.moor.bounds;
+      expect(clumps.filter((t) => t.x < M.minX || (t.x < M.maxX + 250 && t.z > M.minZ - 250 && t.z < M.maxZ + 250)).map(at), 'on the Moor or close by it').toEqual([]);
+      expect(clumps.filter((t) => FAR_ROADS.some((r) => off(r.points.map(([x, z]) => ({ x, z })), t) < r.halfWidth + 5)).map(at)).toEqual([]);
+    }
+  });
+
+  describe('the trees along the hedge lines beside the lane, where they stood', () => {
+    const ctx = placementContext(two, { fields, roads });
+    const trees = laneFieldTreeSpots(two, fields, roads, streamFor('laneFieldTrees'), ctx);
+    const lane = lines.find((r) => r.id === 'lane').samples;
+    const listed = farmPlacements(two);
+    const NAME = 'a tree on a hedge line beside the lane';
+
+    it('stand on a hedge line of the patchwork, by the lane north and south of the village, off its verge, of several sorts', () => {
+      expect(trees.length).toBeGreaterThanOrEqual(18);
+      expect(trees.length).toBeLessThanOrEqual(40);
+      for (const t of trees) {
+        expect(patchAt(t.x, t.z).border, at(t)).toBeLessThan(1e-6);
+        expect(off(lane, t), at(t)).toBeGreaterThan(7.5);
+        expect(off(lane, t), at(t)).toBeLessThan(91);
+        for (const r of lines) expect(off(r.samples, t), `${r.id} ${at(t)}`).toBeGreaterThan(7.5);
+      }
+      expect(trees.filter((t) => t.z < -395).length, 'north of the lane by the A-road').toBeGreaterThan(5);
+      expect(trees.filter((t) => t.x > 385 && t.z > 380).length, 'south of the village').toBeGreaterThan(5);
+      expect(new Set(trees.map((t) => HEDGE_TREES[t.sort].name)).size).toBeGreaterThanOrEqual(5);
+      expect(trees.filter((t) => t.z > 200 && !HEDGE_TREES[t.sort].model.startsWith('oak')).map(at), 'an ash by the village').toEqual([]);
+    });
+
+    it('stand clear of everything else on the farm, and none by another tree', () => {
+      const others = listed.filter((p) => p.name !== NAME && p.name !== 'a distant tree clump');
+      for (const t of trees) {
+        const by = others.filter((p) => Math.hypot(p.x - t.x, p.z - t.z) < (p.kind === 'tree' ? 10 : 4)).map((p) => `${p.name} ${at(p)}`);
+        expect(by, at(t)).toEqual([]);
+        expect(grounds(t), at(t)).toEqual([]);
+      }
+      trees.forEach((t, i) => trees.slice(i + 1).forEach((u) => expect(Math.hypot(t.x - u.x, t.z - u.z), `${at(t)} ${at(u)}`).toBeGreaterThan(12)));
+    });
+
+    it('are on the farm\'s list as solid trunks, break no placement rule, and are the same on every load', () => {
+      const mine = listed.filter((p) => p.name === NAME);
+      expect(mine.map((p) => [p.x, p.z])).toEqual(trees.map((t) => [t.x, t.z]));
+      for (const p of mine) {
+        expect(p.solid).toBe(true);
+        expect(placementBreaks(p, two, ctx)).toEqual([]);
+      }
+      expect(laneFieldTreeSpots(two, fields, roads, streamFor('laneFieldTrees'), ctx)).toEqual(trees);
+    });
+  });
+
+  /** The village's and the lane houses' ground within 8 m of `t`, by the shape's own asking. */
+  function grounds(t) {
+    const S = villageShape(two);
+    return [S.nearVillage(t.x, t.z, 8) && 'the village', S.nearApproach(t.x, t.z, 8) && 'the approach'].filter(Boolean);
+  }
 });

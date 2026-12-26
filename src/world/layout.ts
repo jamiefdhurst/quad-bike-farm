@@ -1985,7 +1985,6 @@ function buildLayout(raw: typeof SOURCE) {
  */
 const SOURCE = {
   outerMargin: 290, // a coarser visual ring extends this far beyond the ground's edge for the horizon (world/terrain.ts)
-  outerSize: 1000, // the size the distant trees scatter over
   hedgeThickness: 1.8,
   hedgeHeight: 2.4,
   // The woodpile beside Hollow Wood's gate (items/logSplitter.ts): `piles` are where the rounds lie, as [x, z, yaw], `park` where the tractor stands to

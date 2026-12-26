@@ -18,9 +18,10 @@ import { enableShadows, instanceModel, modelBounds } from './assets.ts';
 import { Gate, HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { buildLandDressing } from './landDressing.ts';
 import { standHedgeTrees } from './hedgeTrees.ts';
-import { landTreeSpots } from './treeSpots.ts';
+import { landTreeSpots, laneFieldTreeSpots } from './treeSpots.ts';
 import { placementContext } from './farmPlacement.ts';
 import { streamFor } from './propStreams.ts';
+import { roadNetwork } from './roads.ts';
 import type { BuildContext, FarmLayout, FixedBox } from './buildContext.ts';
 import type { FarPiece } from './hedgeFar.ts';
 import type { GateParams } from './gates.ts';
@@ -156,7 +157,10 @@ export function buildNeighbourLand(
   enableShadows(group); // the gate and the herd only: the hedges are in the scene, not here, and cast none
   scene.add(group);
   // In streams of their own, so nothing dealt above moves; the list of placed things reads the same (farmPlacement.ts).
-  standHedgeTrees(c, landTreeSpots(layout, streamFor('neighbourTrees'), placementContext(layout, { fields: c.fields, heights })), 'neighbourTrees');
+  // The trees of the fields beside the lane go with hers in one call (#1515), so both are the same ash models and share their tiles' draws.
+  const ctx = placementContext(layout, { fields: c.fields, heights });
+  const beside = laneFieldTreeSpots(layout, c.fields, roadNetwork(layout), streamFor('laneFieldTrees'), ctx);
+  standHedgeTrees(c, [...landTreeSpots(layout, streamFor('neighbourTrees'), ctx), ...beside], 'neighbourTrees');
   buildLandDressing(c);
   return { group, gate, land, hedgeSwap };
 }
