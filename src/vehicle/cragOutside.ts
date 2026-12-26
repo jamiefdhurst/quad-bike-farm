@@ -274,10 +274,10 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       o.position.x -= hinge[0];
       o.position.z -= hinge[2];
     };
-    // The handle: a black bar over a dished plate, and the lock under it.
+    // The handle: a black bar over a dished plate, and the lock under it. (What is black on a door is one black, so it is one draw: the wood's view has no room for more.)
     fit(add(paddedSlab(0.19, 0.075, 0.026, 0.008), MAT.black, d), 0.958, -0.22, 0.003);
-    fit(rbox(0.15, 0.022, 0.018, 0.007, MAT.chassis, 0, 0, 0, d), 0.966, -0.228, 0.022);
-    for (const z of [-0.16, -0.296]) fit(rbox(0.016, 0.02, 0.022, 0.004, MAT.chassis, 0, 0, 0, d), 0.966, z, 0.012);
+    fit(rbox(0.15, 0.022, 0.018, 0.007, MAT.black, 0, 0, 0, d), 0.966, -0.228, 0.022);
+    for (const z of [-0.16, -0.296]) fit(rbox(0.016, 0.02, 0.022, 0.004, MAT.black, 0, 0, 0, d), 0.966, z, 0.012);
     fit(add(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 12).rotateX(Math.PI / 2), MAT.galv, d), 0.935, -0.16, 0.009);
     // The hinges: a leaf on the door and one on the pillar, with the pin between them, two bolts in each.
     for (const y of [1.152, 0.666]) {
@@ -286,17 +286,17 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       const pin = add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.086, 10), MAT.black, root);
       lie(pin, [s * ON.side(y, 0.508), y, 0.508], 0.009);
       const pairAt = (z: number) => [-0.024, 0.024].map((dy) => [ON.side(y + dy, z) + 0.008, y + dy, z]);
-      heads(pairAt(0.45), 0.012, 'hex', MAT.galv, [s], d, hinge);
-      heads(pairAt(0.539), 0.012, 'hex', MAT.galv, [s]);
+      heads(pairAt(0.45), 0.012, 'hex', MAT.black, [s], d, hinge);
+      heads(pairAt(0.539), 0.012, 'hex', MAT.black, [s]);
     }
     // Inside: the card, with its pull and pocket.
     const card = add(bevelBox(0.78, 0.55, 0.03, 0.008), mats.card, d);
     card.rotation.y = Math.PI / 2;
     card.position.set(s * 0.746 - hinge[0], 0.885, 0.045 - hinge[2]);
     if (passing !== true) {
-      rbox(0.02, 0.1, 0.36, 0.01, mats.dark, s * 0.733 - hinge[0], 0.76, -0.1 - hinge[2], d);
-      tube([s * 0.728 - hinge[0], 1.09, -0.24 - hinge[2]], [s * 0.728 - hinge[0], 1.09, 0.06 - hinge[2]], 0.011, mats.dark, d, 6);
-      for (const z of [-0.23, 0.05]) rbox(0.02, 0.02, 0.018, 0.004, mats.dark, s * 0.735 - hinge[0], 1.09, z - hinge[2], d);
+      rbox(0.02, 0.1, 0.36, 0.01, MAT.black, s * 0.733 - hinge[0], 0.76, -0.1 - hinge[2], d);
+      tube([s * 0.728 - hinge[0], 1.09, -0.24 - hinge[2]], [s * 0.728 - hinge[0], 1.09, 0.06 - hinge[2]], 0.011, MAT.black, d, 6);
+      for (const z of [-0.23, 0.05]) rbox(0.02, 0.02, 0.018, 0.004, MAT.black, s * 0.735 - hinge[0], 1.09, z - hinge[2], d);
     }
     mergeStatic(d);
     // The mirror on its arm from the top hinge, so it swings with the door.
@@ -335,11 +335,11 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       lamp([s * L.inner[0], L.inner[1], L.inner[2]], face, -1, s > 0 ? mats.reverse : mats.fog);
       rbox(0.06, 0.018, 0.008, 0.002, MAT.red, s * 0.77, 0.704, face - 0.003, root); // a reflector
       // The mud flap behind the wheel, leaning back from its bracket, with the maker's oval on it; and the front wheel's.
-      const flap = add(bevelBox(0.23, 0.38, 0.02, 0.005), MAT.rubber, root);
+      const flap = add(bevelBox(0.23, 0.38, 0.02, 0.005), MAT.black, root);
       flap.position.set(s * 0.735, 0.4, -1.79);
       flap.rotation.x = 0.12;
       badge(root, { x: s * 0.735, y: 0.33, z: -1.7875, facing: -1, w: 0.13, h: 0.055, px: 600 }).rotation.set(-0.12, Math.PI, 0);
-      const fore = add(bevelBox(0.22, 0.32, 0.02, 0.005), MAT.rubber, root);
+      const fore = add(bevelBox(0.22, 0.32, 0.02, 0.005), MAT.black, root);
       fore.position.set(s * 0.715, 0.37, 0.6);
       fore.rotation.x = 0.1;
     }
@@ -388,13 +388,13 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       add(new THREE.CylinderGeometry(0.009, 0.009, 0.05, 10), MAT.black, root).position.set(B.hingeX - 0.002, y, DEF_END - 0.012);
     }
     box(0.055, 0.075, 0.012, MAT.black, 0.375, 1.165, -0.006); // the handle, on its plate
-    box(0.1, 0.02, 0.018, MAT.chassis, 0.36, 1.175, -0.026);
+    box(0.1, 0.02, 0.018, MAT.black, 0.36, 1.175, -0.026);
     // The spare on its carrier: a whole wheel, its nuts showing.
     const at = new THREE.Vector3(DEF_SPARE.x - hinge[0], DEF_SPARE.y, -0.04 - 0.105);
     const place = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(at);
     add(cached(passing ? 'cragSpareTyrePassing' : 'cragSpareTyre', () => spareTyre(passing)).clone().applyMatrix4(place), MAT.rubber, d);
     addSteelWheel(d, MAT.rim, place, passing ? 22 : 28);
-    box(0.24, 0.24, 0.06, MAT.chassis, DEF_SPARE.x, DEF_SPARE.y, -0.028);
+    box(0.24, 0.24, 0.06, MAT.black, DEF_SPARE.x, DEF_SPARE.y, -0.028);
     mergeStatic(d);
     root.add(d);
   }
