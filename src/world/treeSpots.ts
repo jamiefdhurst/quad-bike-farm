@@ -253,7 +253,7 @@ export function distantTreeSpots(layout: ClumpLayout, fields: Pick<Fields, 'outs
     if (patchAt(x, z).border > 4 && random() > 0.04) continue;
     const s = 0.8 + random() * 0.9;
     const crown = [random() * 6, s * (3.2 + random() * 1.2), s * (3 + random()), s * (3.2 + random() * 1.2)];
-    if (landAt(x) - floor > CLUMP_LAND.moorFrom || (moor && x < moor.maxX && x > moor.minX && z > moor.minZ && z < moor.maxZ)) continue; // nor on the open moor
+    if (landAt(x) - floor > CLUMP_LAND.moorFrom || (moor && x < moor.maxX + CLUMP_CLEAR && x > moor.minX - CLUMP_CLEAR && z > moor.minZ - CLUMP_CLEAR && z < moor.maxZ + CLUMP_CLEAR)) continue; // nor on open moor, or by the Moor you ride
     if (layout.neighbourLand && landFieldAt(layout.neighbourLand, x, z)) continue; // nor in the neighbour's fields, whose hedges have trees of their own (#1490)
     if (nearNeighbourYard(layout, x, z, 45)) continue; // none stand by her yard or the lane beside it
     if (inVillage(layout, x, z, 14)) continue; // nor in the village

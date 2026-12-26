@@ -381,7 +381,7 @@ describe('the far clumps kept away from every road (#1515)', () => {
       expect(clumps.filter((t) => t.z > two.ground.maxZ).length, 'south of it').toBeGreaterThan(80);
       expect(clumps.filter((t) => t.x > two.ground.maxX).length, 'east of it').toBeGreaterThan(40);
       const M = two.moor.bounds;
-      expect(clumps.filter((t) => t.x < M.minX || (t.x < M.maxX && t.z > M.minZ && t.z < M.maxZ)).map(at)).toEqual([]);
+      expect(clumps.filter((t) => t.x < M.minX || (t.x < M.maxX + 150 && t.z > M.minZ - 150 && t.z < M.maxZ + 150)).map(at), 'on the Moor or close by it').toEqual([]);
       expect(clumps.filter((t) => FAR_ROADS.some((r) => off(r.points.map(([x, z]) => ({ x, z })), t) < r.halfWidth + 5)).map(at)).toEqual([]);
     }
   });
