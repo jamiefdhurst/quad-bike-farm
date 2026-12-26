@@ -204,10 +204,10 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     const h = at[1] - level;
     const uneven = 0.07 * Math.sin(at[2] * 5.1 + at[0] * 2.3) + 0.05 * Math.sin(at[2] * 13 + 1);
     const wet = 1 - smooth(0.02, 0.3, h + uneven);
-    const tide = 1 - smooth(0.46, 0.64, h + uneven);
+    const tide = 1 - smooth(0.5, 0.58, h + uneven); // to a line, as a flood leaves it
     const green = (1 - smooth(0.5, 1.5, h + uneven * 3)) * 0.5;
     let c: Shade = mix3(own, [own[0] * 0.55, own[1] * 0.68, own[2] * 0.42], green);
-    c = mix3(c, [0.34, 0.33, 0.14], tide * 0.8);
+    c = mix3(c, [0.34, 0.33, 0.14], tide * 0.9);
     c = mix3(c, [0.13, 0.15, 0.085], wet * 0.8);
     if (!joint) return c;
     const moss = clamp01(0.5 + 0.5 * Math.sin(at[2] * 2.7 + at[1] * 3.1 + at[0])) * (1 - smooth(0.7, 2.1, h));
@@ -242,24 +242,24 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       stones.course(out, [v0, v1], [stop(v0, 1), stop(v1, 1)], [f, f], damp, { keep: seen });
     }
     // The string course at the road's level, then the parapet's outer face over it.
-    stones.course(out, [-0.03, 0.09], [n, n], [f, f], damp, { least: 0.55, most: 0.95, proud: 0.11, own: () => [1.2 + random() * 0.1, 1.14, 1] });
-    for (const row of courses(random, 0.09, W.high)) stones.course(out, row, [n, n], [f, f], damp);
+    stones.course(out, [-0.03, 0.1], [n, n], [f, f], damp, { least: 0.55, most: 0.95, proud: 0.17, own: () => [1.34 + random() * 0.1, 1.27, 1.12] });
+    for (const row of courses(random, 0.1, W.high)) stones.course(out, row, [n, n], [f, f], damp);
     // The parapet's face to the road: mud thrown up its foot by the tyres, and dark scuffs at hub height where one has rubbed along it.
     const splashed: Tint = (p, own, joint) => {
       const h = p[1] - road(p[2]);
       const spat = (1 - smooth(0.04, 0.3 + 0.12 * Math.sin(p[2] * 3.7 + s), h)) * 0.8;
-      const scuff = Math.max(0, Math.sin(p[2] * 1.3 + s * 2) - 0.45) * (1 - smooth(0.05, 0.13, Math.abs(h - 0.36)));
+      const scuff = Math.max(0, Math.sin(p[2] * 1.3 + s * 2) - 0.2) * (1 - smooth(0.07, 0.2, Math.abs(h - 0.38)));
       const base: Shade = joint ? [own[0] * 0.45, own[1] * 0.45, own[2] * 0.4] : own;
-      return mix3(mix3(base, [0.34, 0.25, 0.15], spat), [0.1, 0.1, 0.1], Math.min(0.75, scuff * 1.5));
+      return mix3(mix3(base, [0.34, 0.25, 0.15], spat), [0.07, 0.07, 0.07], Math.min(0.85, scuff * 2));
     };
     for (const row of courses(random, -0.12, W.high)) stones.course(into, row, [n, n], [f, f], splashed);
-    // Mud banked along its foot, thicker here and thinner there.
+    // Mud banked along its foot and out to the tarmac, thicker here and thinner there, in the stones' grit rather than the core's rubble.
     for (let z = n + 0.4; z < f - 0.5; z += 0.36) {
-      const lip = (zz: number): readonly [number, number] => [0.06 + 0.13 * (0.5 + 0.5 * Math.sin(zz * 2.1 + s)), 0.02 + 0.05 * (0.5 + 0.5 * Math.sin(zz * 3.3 + 1))];
+      const lip = (zz: number): readonly [number, number] => [0.17 + 0.12 * (0.5 + 0.5 * Math.sin(zz * 2.1 + s)), 0.02 + 0.05 * (0.5 + 0.5 * Math.sin(zz * 3.3 + 1))];
       const [[wa, ha], [wb, hb]] = [lip(z), lip(z + 0.36)];
       const mud: Shade = [0.4, 0.3, 0.19];
       const up: V3 = unit([-s * 0.5, 1, 0]);
-      core.patch([into(z, -0.02, wa), into(z + 0.36, -0.02, wb), into(z + 0.36, hb + 0.02, 0.01), into(z, ha + 0.02, 0.01)], [up, up, up, up], [mud, mud, mud, mud], [[z, 0], [z + 0.36, 0], [z + 0.36, 0.2], [z, 0.2]]);
+      stones.patch([into(z, -0.02, wa), into(z + 0.36, -0.02, wb), into(z + 0.36, hb + 0.02, 0.01), into(z, ha + 0.02, 0.01)], [up, up, up, up], [mud, mud, mud, mud], [[z * 0.4, 0], [z * 0.4 + 0.14, 0], [z * 0.4 + 0.14, 0.1], [z * 0.4, 0.1]]);
     }
 
     // The coping: half-round stones, a few of them chipped at a corner and two put back in a paler stone, cut squarer.
@@ -281,7 +281,8 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
         const gone = chip && first && Math.abs(i - (chip === 1 ? 2 : 5)) < 2 ? -0.075 : 0;
         const square = reset ? 0.035 * Math.abs(Math.sin(2 * a)) : 0;
         const p = cap(zz, a, lift + gone + square);
-        return [p[0], p[1], p[2]];
+        // Its two edges bed down over the wall's top course, however the stone itself sits, so no light shows under it.
+        return [p[0], i === 0 || i === steps ? road(zz) + W.high - 0.045 : p[1], p[2]];
       });
       const [r0, r1] = [row(z + 0.008, true), row(end - 0.008, false)];
       const lichen = random();
@@ -300,17 +301,17 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
     }
     // Its underside where it overhangs, and the wall's core, so no light shows through a joint.
     const core0: Shade = [0.3, 0.28, 0.24];
-    for (let i = 0; i < 8; i++) {
-      const [za, zb] = [n + ((f - n) * i) / 8, n + ((f - n) * (i + 1)) / 8];
+    for (let i = 0; i < 24; i++) {
+      const [za, zb] = [n + ((f - n) * i) / 24, n + ((f - n) * (i + 1)) / 24];
       const uvs = [[za, 0], [zb, 0], [zb, 0.6], [za, 0.6]] as const;
       const flat = (zz: number, a: number): V3 => {
         const p = cap(zz, a, 0);
-        return [p[0], p[1] - 0.004, p[2]];
+        return [p[0], p[1] - 0.03, p[2]];
       };
       core.patch([flat(za, 0), flat(zb, 0), flat(zb, Math.PI), flat(za, Math.PI)], [[0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]], [core0, core0, core0, core0], uvs);
       for (const side of [-1, 1]) {
         const mid: Face = (zz, v, o) => out(zz, v, o - 0.25 + side * 0.02);
-        core.patch([mid(za, 0, 0), mid(zb, 0, 0), mid(zb, W.high - 0.03, 0), mid(za, W.high - 0.03, 0)], Array.from({ length: 4 }, (): V3 => [side * s, 0, 0]), [core0, core0, core0, core0], uvs);
+        core.patch([mid(za, 0, 0), mid(zb, 0, 0), mid(zb, W.high + 0.08, 0), mid(za, W.high + 0.08, 0)], Array.from({ length: 4 }, (): V3 => [side * s, 0, 0]), [core0, core0, core0, core0], uvs);
       }
     }
 
@@ -356,14 +357,14 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       const far = radius + W.ring + (key ? 0 : (random() - 0.6) * 0.05);
       // In the ring's own metres, or a stone's edges would be drawn in by angle.
       const bent: Face = (u, r, o) => turn(u / radius, r, o);
-      stones.lay(bent, [[a * radius, radius - 0.012], [b * radius, radius - 0.012], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.085 : 0.06, rough: 0.008 });
+      stones.lay(bent, [[a * radius, radius - 0.012], [b * radius, radius - 0.012], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.115 : 0.085, rough: 0.008 });
     }
     const jamb: Face = (u, y, o) => [laneX + s * (outer + o), y, c + u];
     for (const e of [-1, 1]) {
       const wide = [0.4, 0.27];
       [[bed - 0.12, level - 0.05], [level - 0.05, spring]].forEach(([y0 = 0, y1 = 0], i) => {
         const w = wide[i] ?? 0.3;
-        stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.06, rough: 0.012 });
+        stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.085, rough: 0.012 });
       });
     }
 
@@ -378,17 +379,22 @@ export function laneBridgeParts({ span, z0, level, heightAt }: LaneBridgePlan, r
       const turf = smooth(1.5, 2.9, Math.abs(p[2] - archZ(p[0]))) * (joint ? 1 : 0.55 + 0.35 * Math.sin(p[2] * 7 + p[0] * 5));
       return mix3(damp(p, [own[0] * 0.62, own[1] * 0.62, own[2] * 0.55], joint), [0.2, 0.33, 0.1], clamp01(turf));
     };
+    // The slabs go down into the turf at their outer edge and up the bank, so none lies on the grass like a loose slate.
+    const bedded: Face = (u, v, o) => apron(u, v, o - 0.1 * smooth(3.85, 4.3, v) - 0.045 * smooth(2.2, 4, Math.abs(u)));
     // Earth under them all, so nothing shows through a joint.
     for (let u = -BRIDGE_CUT.along - 0.1; u < BRIDGE_CUT.along; u += 0.45) {
       const earth: Shade = [0.2, 0.2, 0.1];
       core.patch([apron(u, inner + 0.12, -0.05), apron(u + 0.45, inner + 0.12, -0.05), apron(u + 0.45, 4.1, -0.05), apron(u, 4.1, -0.05)], Array.from({ length: 4 }, (): V3 => [0, 1, 0]), [earth, earth, earth, earth], [[u, 0], [u + 0.45, 0], [u + 0.45, 1], [u, 1]]);
+      // Where the banks close in on the arch's feet the earth stands over the bed, so it is faced down to it, or you see out under the ground between them.
+      const foot = (k: number): V3 => { const top = apron(k, inner + 0.12, -0.05); return [top[0], Math.min(top[1], bed) - 0.1, top[2]]; };
+      if (Math.abs(u) < open + 0.6) core.patch([foot(u), foot(u + 0.45), apron(u + 0.45, inner + 0.12, -0.05), apron(u, inner + 0.12, -0.05)], Array.from({ length: 4 }, (): V3 => [-s, 0, 0]), [earth, earth, earth, earth], [[u, 0], [u + 0.45, 0], [u + 0.45, 0.4], [u, 0.4]]);
     }
     for (let u = -BRIDGE_CUT.along - 0.15; u < BRIDGE_CUT.along + 0.1;) {
       const next = u + 0.2 + random() * 0.24;
       const split = 3.68 + random() * 0.12;
       const edge = 4.05 + random() * 0.3;
-      stones.lay(apron, [[u, outer - 0.12], [next, outer - 0.12], [next, split], [u, split]], grown, { proud: 0.035, joint: 0.03, rough: 0.07 });
-      stones.lay(apron, [[u, split], [next, split], [next, edge], [u, edge]], grown, { proud: 0.03, joint: 0.03, rough: 0.09 });
+      stones.lay(bedded, [[u, outer - 0.12], [next, outer - 0.12], [next, split], [u, split]], grown, { proud: 0.035, joint: 0.03, rough: 0.07 });
+      stones.lay(bedded, [[u, split], [next, split], [next, edge], [u, edge]], grown, { proud: 0.03, joint: 0.03, rough: 0.09 });
       u = next;
     }
     // Boulders where the banks meet the arch's feet, and a few in the bed.
@@ -453,7 +459,7 @@ function bridgePlants({ span, z0, level, heightAt }: LaneBridgePlan, random: Ran
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
     const top = W.high + 0.17 + (along < 0.75 ? 0.18 : 0);
-    const reach = top + 0.3 - along * 0.28; // how far up and over it has got here
+    const reach = top + 0.3 - along * 0.28 - Math.max(0, along - 0.9) * (0.25 + 0.3 * Math.sin(along * 7 + 1)); // how far up and over it has got here
     const t = random() ** 0.7 * (reach + (along < 1.7 ? 0.62 : 0)) - 0.12;
     const green = 0.55 + random() * 0.5;
     const shade: Shade = [0.4 * green, 0.62 * green, 0.3 * green];
@@ -471,8 +477,8 @@ function bridgePlants({ span, z0, level, heightAt }: LaneBridgePlan, random: Ran
       const size = 0.7 + random() * 0.5;
       for (let i = 0; i < 9; i++) {
         const yaw = (s > 0 ? 0 : Math.PI) + (random() - 0.5) * 2.6;
-        const shade = new THREE.Color(0.2, 0.36 + random() * 0.14, 0.13);
-        parts.push(strip({ x: wallX(s, 0.01), y: level + up + random() * 0.1, z: c + dz + (i - 4) * 0.027 + random() * 0.008, yaw, len: (0.2 + random() * 0.14) * size, width: 0.05 * size, lean: 0.7 + random() * 0.4, droop: 0.55, segs: 3, col: 'blade', taper: 0.7, shade }));
+        const shade = new THREE.Color(0.2, 0.29 + random() * 0.12, 0.11);
+        parts.push(strip({ x: wallX(s, 0.01), y: level + up + random() * 0.1, z: c + dz + (i - 4) * 0.041 + random() * 0.012, yaw, len: (0.2 + random() * 0.14) * size, width: 0.05 * size, lean: 0.7 + random() * 0.4, droop: 0.55, segs: 3, col: 'blade', taper: 0.7, shade }));
       }
     }
   }

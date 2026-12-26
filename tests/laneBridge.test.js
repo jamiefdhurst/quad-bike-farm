@@ -79,6 +79,81 @@ describe('the lane\'s bridge over the brook', () => {
     expect(through(2, span.spring + 0.3)).toBeGreaterThan(0);
   });
 
+  it('has a bed and banks with no gap in them to see out under the ground by, looking down through the water from either bank (#1724)', async () => {
+    const { group, heights } = await build();
+    const { BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
+    const span = heights.brook.span();
+    group.updateMatrixWorld(true);
+    const at = (dx, dz) => ({ x: span.x + dx, z: span.z + dz + span.slope * dx });
+    const holes = [];
+    let looked = 0;
+    for (const s of [-1, 1]) for (const eyeZ of [-0.8, 0, 0.8]) for (let dx = -2.8; dx <= 2.8; dx += 0.4) for (let dz = -1.2; dz <= 1.2; dz += 0.1) {
+      const [e, t] = [at(s * 6.2, eyeZ), at(dx, dz)];
+      const from = new THREE.Vector3(e.x, span.spring + 0.8, e.z);
+      const dir = new THREE.Vector3(t.x, span.spring - 0.13, t.z).sub(from).normalize();
+      looked++;
+      if (new THREE.Raycaster(from, dir, 0, 40).intersectObject(group, true).length) continue;
+      const out = from.clone().addScaledVector(dir, (span.x - s * BRIDGE_CUT.to - from.x) / dir.x); // where the drawn ground begins again
+      if (out.y < heights.heightAt(out.x, out.z) - 0.02) holes.push(`${s} ${eyeZ} ${dx.toFixed(1)},${dz.toFixed(1)}`);
+    }
+    expect(looked).toBeGreaterThan(2000);
+    expect(holes).toEqual([]);
+  });
+
+  it('has no chink in its walls, under its coping or in its barrel for the sky to show through (#1724)', async () => {
+    const { group, heights } = await build();
+    const span = heights.brook.span();
+    group.updateMatrixWorld(true);
+    const z = (dx, dz) => span.z + dz + span.slope * dx;
+    // Seen from one point every triangle is flat on a plane in front of it, so a line of sight is a point in it: thousands are looked down in a second.
+    const sight = (from, s) => {
+      const cells = new Map();
+      const on = (p, i) => { const d = -s * (p.getX(i) - from.x); return [(p.getZ(i) - from.z) / d, (p.getY(i) - from.y) / d, d]; };
+      for (const name of ['bridgeStones', 'bridgeCore']) {
+        const p = group.getObjectByName(name).geometry.getAttribute('position');
+        for (let i = 0; i < p.count; i += 3) {
+          const t = [on(p, i), on(p, i + 1), on(p, i + 2)];
+          if (t.some((q) => q[2] < 0.1)) continue;
+          const area = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]);
+          if (area * s >= 0) continue; // its back, which isn't drawn
+          const [lo, hi] = [0, 1].map((k) => t.map((q) => q[k])).reduce((o, v) => [[...o[0], Math.floor(Math.min(...v) * 20)], [...o[1], Math.floor(Math.max(...v) * 20)]], [[], []]);
+          for (let u = lo[0]; u <= hi[0]; u++) for (let v = lo[1]; v <= hi[1]; v++) { const k = u * 4096 + v; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t); }
+        }
+      }
+      const side = (a, b, u, v) => (b[0] - a[0]) * (v - a[1]) - (b[1] - a[1]) * (u - a[0]);
+      return (to) => {
+        const d = -s * (to.x - from.x);
+        const [u, v] = [(to.z - from.z) / d, (to.y - from.y) / d];
+        return (cells.get(Math.floor(u * 20) * 4096 + Math.floor(v * 20)) ?? []).some(([a, b, c]) => {
+          const w = [side(a, b, u, v), side(b, c, u, v), side(c, a, u, v)];
+          return w.every((q) => q >= -1e-9) || w.every((q) => q <= 1e-9);
+        });
+      };
+    };
+    const holes = [];
+    const road = heights.heightAt(lane.x, span.z);
+    for (const s of [-1, 1]) for (const [eyeX, eyeY, eyeZ] of [[6.2, span.spring + 0.7, 0.9], [6.2, span.spring + 1.1, -1.5], [10, road + 0.6, 0]]) {
+      const from = new THREE.Vector3(span.x + s * eyeX, eyeY, z(s * eyeX, eyeZ));
+      const hits = sight(from, s);
+      // Up the wall's face and past the foot of its coping, away from the arch's mouth.
+      for (let dz = -4.4; dz <= 4.4; dz += 0.03) for (let up = 0.12; up <= 0.97; up += up > 0.8 ? 0.003 : 0.04) {
+        const to = new THREE.Vector3(span.x + s * span.face, 0, z(s * span.face, dz));
+        to.y = heights.heightAt(span.x + s * (span.inner - 0.1), to.z) + up;
+        if (!hits(to)) holes.push(`wall ${s} ${eyeX} ${dz.toFixed(2)},${up.toFixed(2)}`);
+      }
+      // Across the barrel: what misses it has to go clean out of the far mouth.
+      for (let dx = -2.8; dx <= 2.8; dx += 0.15) for (let dz = -1.25; dz <= 1.25; dz += 0.05) {
+        const to = new THREE.Vector3(span.x + dx, span.spring + 0.05 + (span.crown - span.spring) * Math.sqrt(Math.max(0, 1 - (dz / 1.3) ** 2)), z(dx, dz));
+        if (hits(to)) continue;
+        const k = (span.x - s * span.face - from.x) / (to.x - from.x);
+        const out = from.clone().lerp(to, k);
+        const off = Math.abs(out.z - z(-s * span.face, 0));
+        if (off > span.open + 0.02 || out.y > span.crown + 0.02) holes.push(`barrel ${s} ${eyeX} ${dx.toFixed(2)},${dz.toFixed(2)}`);
+      }
+    }
+    expect(holes).toEqual([]);
+  });
+
   it('stands its walls on the ground at both ends and off the tarmac, and is light enough for the village\'s budget (#1724)', async () => {
     const { group } = await build();
     let triangles = 0;
