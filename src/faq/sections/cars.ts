@@ -49,7 +49,8 @@ export const CARS = {
     {
       q: 'Whose are the two cars?',
       a: `The brown Thorne Finch is Amy's: an old hatchback, kept clean, with L plates on until she has passed her driving test. Its body is
-          measured off photos of a real car of its kind, to within a couple of centimetres. The red Ashby Griffin with the grey wing and the big exhaust is
+          measured off photos of a real car of its kind, to within a couple of centimetres, and so is its inside: tan and black houndstooth seats, a black
+          moulded dash with an open tray, and brown vinyl door cards. The red Ashby Griffin with the grey wing and the big exhaust is
           Jess's. They park side by side in the yard beside the garden wall, and they are there every day unless she came in with you.`,
       tip: "The Finch is Amy's and the Griffin is Jess's. They park in the yard beside the garden wall.",
     },
