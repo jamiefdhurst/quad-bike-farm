@@ -85,7 +85,7 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   const zs = [...new Set([...cuts(fc.minZ, fc.maxZ), way.minZ, way.maxZ])].sort((a, b) => a - b);
   laid.sheet(zs.map((z) => xs.map((x) => on(x, z))));
   const rows = zs.filter((z) => z >= way.minZ && z <= way.maxZ);
-  laid.sheet(rows.map((z) => cuts(way.minX, way.maxX).map((x) => on(x, z))));
+  laid.sheet(rows.map((z) => [way.minX - 0.05, ...cuts(way.minX, way.maxX)].map((x) => on(x, z)))); // (a thumb over the lane's edge, so no grass shows between them)
   const across = xs.filter((x) => x >= south[1] && x <= south[2]);
   const shares = across.map((x) => (x - south[1]) / (south[2] - south[1]));
   const outRow = (z: number, [a, b]: Pt): Vertex[] => shares.map((t) => on(a + (b - a) * t, z));
@@ -114,6 +114,9 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   return laid.mesh(material);
 }
 
+/** The columns across a strip of the street, as roadMesh.ts `roadStrip` lays them. */
+const COLUMNS = [0, 0.25, 0.5, 0.75, 1];
+
 /** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), and the walls that stand between it and the forecourt. */
 export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, road: THREE.Material): void {
   const { S, M, heights, fixedBox } = ctx;
@@ -123,11 +126,17 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, r
   const at = ([x, z]: Pt, lift: number): Vertex => [x, heightAt(x, z) + lift, z];
   const paving = new Laid(1);
   const kerb = new Laid(1);
+  const east = corner.footway[corner.footway.length - 1];
   for (const run of corner.footway) {
     // Its flags are laid as the street's pavement's are (roadMesh.ts `roadStrip`): two across it, a course every 2 m along, on from the street's own where they meet.
     const along = run.map(() => 0);
     for (let i = run.length - 2; i >= 0; i--) along[i] = along[i + 1] - Math.hypot(run[i + 1].kerb[0] - run[i].kerb[0], run[i + 1].kerb[1] - run[i].kerb[1]);
-    paving.sheet(run.map((s) => [at(s.kerb, s.lift), at(s.back, s.lift)]), (r, k) => [k, (corner.joins + along[r]) / 4]);
+    // Its last row lies as the street's strip does there, column by column, so no line of grass shows between them.
+    const joined = (s: (typeof run)[number], t: number): Vertex => {
+      const [x, z] = [s.kerb[0] + (s.back[0] - s.kerb[0]) * t, s.kerb[1] + (s.back[1] - s.kerb[1]) * t];
+      return s === east[east.length - 1] ? at([x, z], s.lift) : [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * t, z];
+    };
+    paving.sheet(run.map((s) => COLUMNS.map((t) => joined(s, t))), (r, k) => [COLUMNS[k], (corner.joins + along[r]) / 4]);
     const round = [...run].reverse(); // the kerb runs back the way the footway came, so its face is to the road
     kerb.side(round.map((s) => at(s.kerb, s.lift)), 0, (i) => -round[i].lift - 0.05);
     kerb.side(run.map((s) => at(s.back, s.lift)), 0, (i) => -run[i].lift - 0.05); // its edging, down to the grass

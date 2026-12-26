@@ -794,7 +794,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
     return underfoot(ctx, f, p.x > fc.minX && p.x < fc.maxX && p.z > fc.minZ && p.z < fc.maxZ ? FORECOURT_LIFT : 0)(x, z); // the concrete is before it, and the bank behind
   };
   // Its walls go down to the bank behind it (#1520), and to the brook's at its end. The front's first pipe comes down between the stack of tyres and the roller door.
-  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2, sink: 2.2, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35] } });
+  shellAndRoof(f, b, m, { plinthMat: M.brickDark, plinth: 0.4, eave: 0.3, verge: 0.2, sink: 2.2, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35] } });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const front = b.halfZ;
   // Two workshop bays, each a roller door in a steel frame with its shutter box over it, and an ordinary steel door at the end for staff.
