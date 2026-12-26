@@ -1,12 +1,12 @@
 // One quad's recordings made into another engine's (#2304): the Farm 300's idle turned into three voices for the Clipper's 12 hp single,
-// each rendered through the real engine model and worklet beside the Farm 300 and the Clipper as it is, measured, and put on a page.
+// each rendered through the real engine model and worklet beside the Farm 300 and the Clipper as it was, measured, and put on a page.
 //
 //   node tools/engine-review/oneBankTwo.mjs                                        the voices, rendered, measured and on a page
 //   node tools/engine-review/oneBankTwo.mjs --ship box engine-bank-clipper        a voice's bank written into the game
 //
 // Writes to .scratch/engine-review/one-bank-two/: banks/ (each voice's bank, JSON and WAV), wav/, measures.json and site/ (the page
-// and its audio, published as an artifact). Changes nothing in the game, except
-// with --ship, which writes the bank to public/audio/ (JSON and FLAC) and its WAV to source/audio/, as every bank is kept. 45 s on a busy Mac (it needs macOS's afconvert for the page's audio).
+// and its audio, published as an artifact). Changes nothing in the game, except with --ship, which writes the bank to public/audio/ (JSON
+// and FLAC) and its WAV to source/audio/, as every bank is kept. 16 s, 45 on a busy Mac (it needs macOS's afconvert for the audio).
 
 import { execFile } from 'node:child_process';
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ export const VOICES = {
   },
   box: {
     name: 'B · Tin box',
-    note: 'A short dry putt out of a small baffled box on the bonnet: hollow in the middle, not much bass',
+    note: 'A short dry putt out of a small baffled box: hollow in the middle, not much bass',
     recipe: {
       rpm: 1350, pitch: 0.88, length: 0.7, attack: 1.35, balance: -1.5, spread: 1, steady: 0.5, noise: 1.6, tick: 0, lowpass: 5200,
       peaks: peaksOf([[75, 0.9, -7], [215, 3, 11], [540, 3.2, 9], [980, 3, 5], [2400, 1, -4]]),
