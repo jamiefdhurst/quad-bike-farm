@@ -218,11 +218,11 @@ function turnRoundLayout() {
 /**
  * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the place along it and the miles its signs give (north from the first, south from the
  * others), the `place` a direction sign on the A-road names for it and how far before the turning that stands (`advance` m, #1532), and the lane's southern
- * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road; `national` stands
- * the national limit disc across the A-road from it (not across from the village street, whose own boundary posts say it, #1530).
+ * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road. No speed limit stands
+ * across the A-road from either: its own drivers know it, and the village's boundary posts say it to who leaves (#1530, #1534).
  */
 export const JUNCTIONS_PLAN = [
-  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'], national: true },
+  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'] },
   { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'], place: 'Nether Thornby', advance: 61 },
 ];
 
