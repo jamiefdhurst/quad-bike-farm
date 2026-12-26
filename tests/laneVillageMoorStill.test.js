@@ -98,8 +98,8 @@ const BEFORE = {
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched and re-hung its field gates' leaves: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1529 clipped its national limit signs' discs to their posts: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: '270984c6' },
-  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: 'da2546f5' }, // #1422, as buildBackLaneProps', and #1529's national limit discs the same way
+  buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'b6fcdcf6' },
+  buildARoadProps: { colliders: 371, colliderHash: '0c9dcf25', drawnHash: '318f6575' }, // #1422, as buildBackLaneProps', and #1529's national limit discs the same way
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -135,7 +135,7 @@ const BEFORE = {
   // main's, and with those panes left out every other mesh hashes as main's.
   // #1529 redrew the limit signs' discs, bared the village signs' backs and strapped the street's repeater to a lamp post: re-recorded for the post that
   // went, and with its collider put back every collider is main's (the test below).
-  buildVillage: { colliders: 219, colliderHash: '2b1a827a', drawnHash: 'ed102fe9' },
+  buildVillage: { colliders: 219, colliderHash: '2b1a827a', drawnHash: '7af899b1' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -209,7 +209,7 @@ describe("the small farm's yard things (#1514)", () => {
 // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
 // #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
-const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: 'f4b99d5f' };
+const WITH_STILE = { colliders: 863, colliderHash: 'c0e5abde', drawnHash: 'ac56b95f' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 

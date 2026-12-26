@@ -557,14 +557,17 @@ function limitFace(face: LimitFace): THREE.MeshStandardMaterial {
 /** A speed limit's disc (#1529): a round aluminium plate `across` m wide and 6 mm thick, its back at z = 0 and its face to +z, the back and the edge plain galvanised. */
 function limitDisc(face: LimitFace, across: number): THREE.Mesh {
   const thick = 0.006;
-  const geo = new THREE.CylinderGeometry(across / 2, across / 2, thick, 28).rotateX(Math.PI / 2).translate(0, 0, thick / 2);
+  const geo = new THREE.CylinderGeometry(across / 2, across / 2, thick, 48).rotateX(Math.PI / 2).translate(0, 0, thick / 2);
   const pos = geo.getAttribute('position');
   const uv = geo.getAttribute('uv');
-  const lid = geo.groups[1]; // the edge comes first, then the lid that faces +z now, then the back
-  if (!lid || !geo.index) throw new TypeError('A disc has its edge and its two lids');
-  for (let i = lid.start; i < lid.start + lid.count; i++) {
-    const v = geo.index.getX(i);
-    uv.setXY(v, pos.getX(v) / across + 0.5, pos.getY(v) / across + 0.5);
+  const [, front, rear] = geo.groups; // the edge comes first, then the lid that faces +z now, then the other
+  if (!front || !rear || !geo.index) throw new TypeError('A disc has its edge and its two lids');
+  // The picture goes over the front once; the back's galvanising is a metre to a tile, its water stains running down.
+  for (const [lid, tile, shift] of [[front, across, 0.5], [rear, 1, 0]] as const) {
+    for (let i = lid.start; i < lid.start + lid.count; i++) {
+      const v = geo.index.getX(i);
+      uv.setXY(v, pos.getX(v) / tile + shift, pos.getY(v) / tile + shift);
+    }
   }
   const disc = new THREE.Mesh(geo, [paletteMaterial('galvanised'), limitFace(face), paletteMaterial('galvanised')]);
   disc.name = 'limitDisc';
