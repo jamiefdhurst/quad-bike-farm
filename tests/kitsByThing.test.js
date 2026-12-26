@@ -252,8 +252,8 @@ describe('the village\'s walls from the walls kit (#1906)', () => {
       const [a, b] = street.slice(-2);
       const beyond = [0, 10, 20, 30].map((d) => [b.x + (b.x - a.x) * d, b.z + (b.z - a.z) * d + d * 0.2]);
       const closed = built({ ...LAYOUT, village: { ...LAYOUT.village, end: { beyond, back: 6, rise: 1.5 } } });
-      expect(closed.walls.length).toBe(5); // the farm's two, its garden's two and these
-      expect(closed.walls[4].parent).toBe(closed.scene.getObjectByName('village-walls'));
+      expect(closed.walls.length).toBe(7); // the farm's two, its garden's two, the garage's two (#1520) and these
+      expect(closed.walls[6].parent).toBe(closed.scene.getObjectByName('village-walls'));
     } finally {
       vi.unstubAllGlobals();
     }
