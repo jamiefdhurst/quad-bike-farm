@@ -40,10 +40,58 @@ describe('the lane\'s bridge over the brook', () => {
     for (const b of boxes) expect(b.x - b.hx >= lane.x + lane.halfWidth || b.x + b.hx <= lane.x - lane.halfWidth, `box at ${b.x}`).toBe(true);
   });
 
-  it('has a headwall with an arch at each end of the span, where the brook goes in and comes out', async () => {
-    const { group, boxes } = await build();
-    expect(group.children.some((c) => c.isMesh && c.material.type === 'MeshBasicMaterial')).toBe(true); // the dark inside the arches
-    expect(boxes.filter((b) => b.hx < 0.5 && b.hz > 2 && b.hz < 3)).toHaveLength(2);
+  it('is one wall a side, headwall, arch and parapet in one: one collider each, from the brook\'s bed to over its coping (#1724)', async () => {
+    const { boxes, heights } = await build();
+    expect(boxes).toHaveLength(2);
+    expect(boxes.map((b) => Math.sign(b.x - lane.x)).sort()).toEqual([-1, 1]);
+    const road = heights.heightAt(lane.x, heights.brook.zAt(lane.x));
+    for (const b of boxes) {
+      expect(b.y - b.hy).toBeLessThan(heights.brook.levelAt(b.x) - 0.3);
+      expect(b.y + b.hy).toBeGreaterThan(road + 1);
+    }
+  });
+
+  it('has nothing painted dark or unlit in place of its arch (#1724)', async () => {
+    const { group } = await build();
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      expect(o.material.type, o.name).not.toBe('MeshBasicMaterial');
+      const c = o.geometry.getAttribute('color');
+      let most = 0;
+      for (let i = 0; i < c.count; i++) most = Math.max(most, c.getX(i), c.getY(i), c.getZ(i));
+      expect(most * Math.max(o.material.color.r, o.material.color.g, o.material.color.b), o.name).toBeGreaterThan(0.3);
+    });
+  });
+
+  it('lets you see through it from bank to bank, and stops a line of sight above and beside the arch (#1724)', async () => {
+    const { group, heights } = await build();
+    const span = heights.brook.span();
+    group.updateMatrixWorld(true);
+    group.traverse((o) => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
+    const through = (dz, y) => {
+      const from = new THREE.Vector3(span.x - 6, y, span.z + dz - 6 * span.slope);
+      const dir = new THREE.Vector3(1, 0, span.slope).normalize();
+      return new THREE.Raycaster(from, dir, 0, 12 * Math.hypot(1, span.slope)).intersectObject(group, true).length;
+    };
+    for (const dz of [-1, -0.5, 0, 0.5, 1]) expect(through(dz, span.spring + 0.15), `across ${dz}`).toBe(0);
+    for (const dz of [-0.5, 0, 0.5]) expect(through(dz, span.crown - 0.2), `under the crown, ${dz}`).toBe(0);
+    expect(through(0, span.crown + 0.12)).toBeGreaterThan(0);
+    expect(through(2, span.spring + 0.3)).toBeGreaterThan(0);
+  });
+
+  it('stands its walls on the ground at both ends and off the tarmac, and is light enough for the village\'s budget (#1724)', async () => {
+    const { group } = await build();
+    let triangles = 0;
+    group.traverse((o) => { if (o.isMesh) triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3; });
+    expect(triangles).toBeLessThan(20000);
+    const p = group.getObjectByName('bridgeStones').geometry.getAttribute('position');
+    const road = createTerrainHeight(two, new Track(two.trackPoints)).heightAt;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - lane.x) < lane.halfWidth) expect(p.getY(i), `over the road at ${p.getX(i)}, ${p.getZ(i)}`).toBeLessThan(road(p.getX(i), p.getZ(i)) - 0.1);
+  });
+
+  it('has a scene looking into the arch (#1724)', async () => {
+    const { SCENES } = await import('../src/debug/scenes.ts');
+    expect(SCENES.map((s) => s.id)).toContain('laneBridge');
   });
 
   it('has no two faces on one plane, which flicker as alpha fighting', async () => {

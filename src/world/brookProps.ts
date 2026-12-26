@@ -1,11 +1,13 @@
 // Where the brook (world/brook.js) goes under the public lane: a stone headwall with a concrete pipe mouth each side of the road, set into the
-// bank where the channel meets the lane's embankment. The tarmac itself is the terrain's, level over the top, so nothing here is on the road.
+// bank where the channel meets the lane's embankment, or the village's stone bridge (laneBridge.ts). The tarmac itself is the terrain's, level over the top, so nothing here is on the road.
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { enableShadows } from './assets.ts';
-import { mergeInto } from './villageProps.ts';
+import { streamFor } from './propStreams.ts';
+import { plantMaterial, rockMaterial } from './kits/nature.ts';
+import { LANE_BRIDGE_WALL, laneBridgeParts } from './laneBridge.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { Brook } from './brook.ts';
 
@@ -52,66 +54,31 @@ export function buildBrookCulvert(c: BuildContext): void {
 }
 
 /**
- * The village's bridge (#688): the lane crosses the brook on a low stone bridge. The tarmac is the terrain's, level across the span (the brook has no channel
- * under it, brook.js), so what is built is what makes it a bridge: a stone parapet along each edge of the road with a pier and a cap at each end, and at
- * each end of the span a headwall with the brook running into a stone arch. The parapets are solid, so nothing goes off the side of it.
+ * The village's bridge (#688, rebuilt as a real arch in #1724): its stones, its plants and what is behind them (laneBridge.ts), a mesh a material, and one
+ * collider a side from the brook's bed to over its coping, so nothing goes off the side of the road and nothing wades in under it.
  */
 function buildLaneBridge(c: BuildContext, brook: Brook): void {
   const { scene, heights, fixedBox, random, layout } = c;
   const lane = layout.publicLane;
+  const span = brook.span();
+  if (!span) return;
+  const z0 = brook.zAt(lane.x);
+  const level = brook.levelAt(lane.x);
   const group = new THREE.Group();
   group.name = 'laneBridge';
-  const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(random), roughness: 0.95 });
-  const coping = new THREE.MeshStandardMaterial({ color: 0xa9a699, roughness: 0.9 });
-  const dark = new THREE.MeshBasicMaterial({ color: 0x0a0b0a });
-  const z0 = brook.zAt(lane.x);
-  const road = heights.heightAt(lane.x, z0) + 0.07;
-  const reach = 5.2; // m of parapet either side of the brook's line
-  const thick = 0.5;
-  const high = 0.95; // m over the road
-  const put = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number): THREE.Mesh => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    group.add(m);
-    return m;
+  const rubble = new THREE.MeshStandardMaterial({ map: stoneTexture(random), vertexColors: true, roughness: 0.95 });
+  const parts = laneBridgeParts({ span, z0, level, heightAt: heights.heightAt }, streamFor('laneBridge'));
+  const add = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material): void => {
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    group.add(mesh);
   };
-  for (const s of [-1, 1]) {
-    const x = lane.x + s * (lane.halfWidth + 0.3 + thick / 2);
-    const len = reach * 2;
-    put(worldBox(thick, high + 0.7, len, 2), stone, x, road - 0.7 + (high + 0.7) / 2, z0);
-    put(worldBox(thick + 0.14, 0.1, len + 0.3, 1), coping, x, road + high + 0.05, z0); // the coping, a hand's width proud of the wall each side
-    for (const e of [-1, 1]) {
-      const pz = z0 + e * (reach + 0.1);
-      put(worldBox(0.8, high + 1.05, 0.8, 2), stone, x, road - 0.8 + (high + 1.05) / 2, pz); // the end pier, taller than the wall and sunk a little deeper
-      put(worldBox(0.94, 0.12, 0.94, 1), coping, x, road + high + 0.31, pz);
-    }
-    fixedBox(x, road + high / 2, z0, thick / 2, high / 2 + 0.3, reach + 0.5);
-  }
-  // The headwalls and their arches, at the two mouths of the span.
-  for (const m of brook.mouths) {
-    const x = m.x + m.side * 0.6;
-    const z = brook.zAt(x);
-    const bed = heights.heightAt(x, z);
-    const width = 4.6;
-    const top = Math.max(road - 0.3, bed + 1.9);
-    const h = top - (bed - 0.4);
-    const faceX = x + m.side * 0.01;
-    const wall = put(worldBox(0.7, h, width, 2), stone, x - m.side * 0.35, bed - 0.4 + h / 2, z);
-    put(worldBox(0.84, 0.12, width + 0.14, 1), coping, wall.position.x, top + 0.06, z);
-    // The arch: a stone ring standing out of the face over the dark of the span, its jambs and a keystone.
-    const r = 0.8;
-    const spring = bed + 0.35;
-    const ring = put(new THREE.TorusGeometry(r + 0.1, 0.12, 8, 18, Math.PI), stone, faceX + m.side * 0.06, spring + 0.5, z);
-    ring.rotation.y = Math.PI / 2;
-    for (const j of [-1, 1]) put(worldBox(0.22, 0.5, 0.24, 1), stone, faceX + m.side * 0.06, spring + 0.25, z + j * (r + 0.1));
-    put(worldBox(0.2, 0.3, 0.3, 1), coping, faceX + m.side * 0.1, spring + 0.5 + r + 0.16, z);
-    const hole = put(new THREE.CircleGeometry(r, 18, 0, Math.PI), dark, faceX + m.side * 0.03, spring + 0.5, z);
-    hole.rotation.y = m.side > 0 ? Math.PI / 2 : -Math.PI / 2;
-    const door = put(new THREE.PlaneGeometry(r * 2, 0.5), dark, faceX + m.side * 0.03, spring + 0.25, z);
-    door.rotation.y = hole.rotation.y;
-    fixedBox(wall.position.x, wall.position.y, z, 0.35, h / 2, width / 2);
-  }
+  add('bridgeStones', parts.stones, rockMaterial(streamFor('laneBridgeStone'), 'gritstone'));
+  add('bridgeCore', parts.core, rubble);
+  add('bridgePlants', parts.plants, plantMaterial());
+  const top = heights.heightAt(lane.x, z0) + 1.32;
+  const foot = level - 0.5;
+  for (const s of [-1, 1]) fixedBox(lane.x + s * (span.inner + 0.3), (top + foot) / 2, z0, 0.3, (top - foot) / 2, LANE_BRIDGE_WALL.reach + 0.5);
   scene.add(group);
-  mergeInto(group); // a mesh a material, not 28
   enableShadows(group);
 }
