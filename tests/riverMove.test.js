@@ -23,7 +23,8 @@ const R = two.hill.river;
 const M = two.hill.riverside;
 const cx = R.crossing.x;
 const bed = (x) => heights.heightAt(x, brook.zAt(x));
-const surface = (x) => bed(x) + brook.waterDepthAt(x);
+// Under the lane's bridge the ground is the road's and the water runs on beneath it (#1724), so there it is what the brook says.
+const surface = (x) => (Math.abs(x - brook.culvert.x) < brook.culvert.half + brook.culvert.ease ? brook.levelAt(x) : bed(x) + brook.waterDepthAt(x));
 
 describe('the river, from the hill\'s stream to the lane', () => {
   it('starts where the stream ends, at the same line, width, depth and level, so there is no gap or step', () => {

@@ -24,6 +24,17 @@ const frozenPonds = () => {
   return ice;
 };
 
+describe('the brook by the lane\'s bridge (#1724)', () => {
+  it('freezes level with its water, and doesn\'t climb to the road', () => {
+    const river = rivers.find((r) => r.name === 'the river');
+    const lane = LAYOUT.publicLane;
+    for (let x = lane.x - 12; x <= lane.x + 12; x += 0.25) {
+      expect(river.surfaceAt(x), `at ${x}`).toBeCloseTo(heights.brook.levelAt(x), 1);
+      expect(Math.abs(river.surfaceAt(x + 0.25) - river.surfaceAt(x)), `past ${x}`).toBeLessThan(0.08);
+    }
+  });
+});
+
 describe('the ponds', () => {
   it('are the Wet Meadow pond, the wood\'s, the pit\'s and Far Field\'s, each with water in it', () => {
     const names = ponds.map((p) => p.name);

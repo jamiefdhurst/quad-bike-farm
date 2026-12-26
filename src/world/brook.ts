@@ -1,8 +1,8 @@
 // The brook (layout.hill.brook): the hill pasture's stream carried on east, out under the pasture's east hedge and across the open country to
-// the neighbour's, where it runs past the south of her yard and goes under the public lane in a culvert, then wanders on to a spring in the
+// the neighbour's, where it runs past the south of her yard and goes under the public lane, then wanders on to a spring in the
 // field beyond. The land falls east (#565), so the river runs east with it, in bends (`river.bends`), a width that varies
 // (`river.vary`), a surface that only ever falls (`useGround`) and drinking places (`river.drinks`), to the lane, which crosses it on the village's
-// bridge (`brook.bridge`, brookProps.ts: the culvert's span, no channel across the tarmac), and on east past the north of the village (#688) to a spring.
+// bridge (`brook.bridge`, laneBridge.ts: no channel is cut in the ground across the tarmac, but the water runs on under the arch at `levelAt`), and on east past the north of the village (#688) to a spring.
 // Pure: its line, how deep it is cut, where the water stands and where the culvert is, for the terrain, the water's drawing, the map and
 // how wet a quad gets.
 //
@@ -113,6 +113,17 @@ export interface CrossingPlace {
 
 type At = (x: number, z: number) => number;
 
+/**
+ * The lane's bridge over the brook (#1724), in metres. `inner` and `outer` are the wall's two faces out from the edge of the tarmac; `open` half the arch's
+ * width and `rise` its height over its springing, which stands `spring` over the water. The land is flat there and the brook ran 0.43 m under it, so it
+ * is let down to run `under` m under the road, over the `lead` m above the bridge, falling `fall` a metre beneath it and on until it meets its own fall
+ * again. `cut` is where the ground's channel starts and is full, out from the lane's middle past the tarmac's edge: between two of the ground's 1 m lines, under the wall and just outside it.
+ */
+export const LANE_BRIDGE = { inner: 0.3, outer: 0.8, open: 1.3, rise: 0.85, spring: 0.13, under: 1.32, lead: 20, fall: 0.01, cut: [0.45, 1.35] } as const;
+
+/** Where the lane's bridge stands and how its arch is set: its faces `face` m either side of `x`, the arch's middle on the line z = `z` + `slope` (x - `x`), and the arch's heights. */
+export interface BridgeSpan { x: number; z: number; slope: number; face: number; inner: number; open: number; spring: number; crown: number }
+
 /** The brook: its line, how deep it is cut, where the water stands and where the culvert is. See `createBrook`. */
 export interface Brook {
   minX: number;
@@ -127,6 +138,12 @@ export interface Brook {
   fullness(x: number): number;
   culvert: { x: number, half: number, ease: number } | null;
   mouths: Array<{ x: number, z: number, side: number }>;
+  /** The height the water stands at x in game metres, on under the lane's bridge too, where the ground has no channel (once it has its ground). */
+  levelAt(x: number): number;
+  /** How much further back from the water the bank's top stands at x, where the brook is let down to the bridge. */
+  laidBack(x: number): number;
+  /** The lane's bridge (null with none, or before it has its ground). */
+  span(): BridgeSpan | null;
   line(step?: number): Array<{ x: number, z: number, half: number }>;
   crossing(): CrossingPlace | null;
   ford(): CrossingPlace | null;
@@ -208,16 +225,21 @@ export function createBrook(layout: BrookLayout): Brook | null {
 
   // Where it goes under the lane: no channel across the tarmac and its verges (`culvert.half` either side of the lane's middle), so the road is
   // as level as it was, and the channel deepens back to full over `culvert.ease` m either side.
-  const culvert = lane && !b.noCulvert ? { x: lane.x, half: lane.halfWidth + 2.2, ease: 4 } : null;
+  // Under the village's bridge (#1724) the channel is cut right up to its walls instead, and the water runs on beneath (`levelAt`).
+  const bridge = lane && b.bridge && !b.noCulvert ? lane : null;
+  const culvert = bridge ? { x: bridge.x, half: bridge.halfWidth + LANE_BRIDGE.cut[0], ease: LANE_BRIDGE.cut[1] - LANE_BRIDGE.cut[0] }
+    : lane && !b.noCulvert ? { x: lane.x, half: lane.halfWidth + 2.2, ease: 4 } : null;
   const sourceReach = b.source ?? 16; // m before its end it shallows out to a spring
 
+  /** 0..1 how much of its full depth the channel has at x with nothing over it: all of it, but for its spring. */
+  const openness = (x: number): number => (x < minX || x > maxX ? 0 : sourceReach > 0 ? 1 - smoothstep(maxX - sourceReach, maxX, x) : 1);
+  /** 0..1 how much of the channel is cut in the ground at x: none across the lane. */
+  const across = (x: number): number => (culvert ? smoothstep(0, culvert.ease, Math.abs(x - culvert.x) - culvert.half) : 1);
   /** 0..1 how much of its full depth the channel has at x. */
-  function fullness(x: number): number {
-    if (x < minX || x > maxX) return 0;
-    let k = sourceReach > 0 ? 1 - smoothstep(maxX - sourceReach, maxX, x) : 1;
-    if (culvert) k *= smoothstep(0, culvert.ease, Math.abs(x - culvert.x) - culvert.half);
-    return k;
-  }
+  const fullness = (x: number): number => openness(x) * across(x);
+  // What the bed, the water and its surface are worked out from: under the bridge the brook runs on whole, and only the ground's cut (`depthAt`) stops.
+  const runs = bridge ? openness : fullness;
+  const masked = bridge ? across : (): number => 1;
   // The pools and riffles (#1000, the new farm's `river.steps`). The riffles stand where the layout puts them, the first at the crossing, laid from
   // `cross.x` and nothing else, so where they are (and so the river's width, its bars and how deep its water stands) needs no ground; how far each drops does.
   const steps = river?.steps && cross ? river.steps : null;
@@ -292,15 +314,15 @@ export function createBrook(layout: BrookLayout): Brook | null {
   const steadyWater = (x: number): number => mix(water0, need(river, 'river').water, riverK(x));
   const riverWater = (x: number): number => (stepped(x) ? mix(water0, steppedWater(x), riverK(x)) : steadyWater(x));
   const baseDepth0 = (x: number): number => {
-    if (!river) return depth0 * fullness(x);
+    if (!river) return depth0 * runs(x);
     const d = riverDepth(x);
-    return (cross ? mix(d, d - steadyWater(x) + cross.water, crossK(x)) : d) * fullness(x);
+    return (cross ? mix(d, d - steadyWater(x) + cross.water, crossK(x)) : d) * runs(x);
   };
-  const steadyDepth0 = (x: number): number => (river ? (cross ? mix(steadyWater(x), cross.water, crossK(x)) : steadyWater(x)) : water0) * fullness(x);
+  const steadyDepth0 = (x: number): number => (river ? (cross ? mix(steadyWater(x), cross.water, crossK(x)) : steadyWater(x)) : water0) * runs(x);
   // The ford (#1060), as the crossing does it: the bed raised under a surface kept where it was until `ford.water` m stand over it, level `ford.half` m
   // either side of its middle and ramping back down to the brook's own bed over `ford.ramp` m. `fordLift` is how far the bed is raised, given the water.
   const fordK = (x: number): number => (ford ? 1 - smoothstep(ford.half, ford.half + ford.ramp, Math.abs(x - ford.x)) : 0);
-  const fordLift = (x: number, w: number): number => (ford ? Math.max(0, w - ford.water * fullness(x)) * fordK(x) : 0);
+  const fordLift = (x: number, w: number): number => (ford ? Math.max(0, w - ford.water * runs(x)) * fordK(x) : 0);
   const baseDepthAt = (x: number): number => baseDepth0(x) - fordLift(x, steadyDepth0(x));
   /** The steady river's water at x, as it stood before the pools: what its surface, and so the pools', are worked out from. */
   const steadyDepthAt = (x: number): number => steadyDepth0(x) - fordLift(x, steadyDepth0(x));
@@ -326,8 +348,29 @@ export function createBrook(layout: BrookLayout): Brook | null {
     return lower[i] + (lower[i + 1] - lower[i]) * (f - i);
   }
   /** How deep the water stands in the channel at x (before any rise after rain). */
-  const waterDepth0 = (x: number): number => (river ? (cross ? mix(riverWater(x), cross.water, crossK(x)) : riverWater(x)) : water0) * fullness(x);
-  const waterDepthAt = (x: number): number => waterDepth0(x) - fordLift(x, waterDepth0(x));
+  const waterDepth0 = (x: number): number => (river ? (cross ? mix(riverWater(x), cross.water, crossK(x)) : riverWater(x)) : water0) * runs(x);
+  const waterDepthFull = (x: number): number => waterDepth0(x) - fordLift(x, waterDepth0(x));
+  const waterDepthAt = (x: number): number => waterDepthFull(x) * masked(x);
+
+  // How much deeper the channel is cut to run under the lane's bridge (#1724), every quarter metre from `lead` m above it to where the brook's own fall has caught up.
+  const sinkFrom = bridge ? bridge.x - LANE_BRIDGE.lead : Infinity;
+  let sinks: Float32Array | null = null;
+  function sinkAt(x: number): number {
+    if (!bridge || !ground || x <= sinkFrom || x >= bridge.x + 60) return 0;
+    if (!sinks) {
+      const low = ground(bridge.x) - LANE_BRIDGE.under;
+      const face = bridge.x - bridge.halfWidth - LANE_BRIDGE.outer;
+      const own = Float32Array.from({ length: Math.ceil((bridge.x + 60 - sinkFrom) / gridDx) + 2 }, (_, i) => {
+        const at = sinkFrom + i * gridDx;
+        const over = surfaceAt(at) - lowerAt(at) - (low - (at - bridge.x) * LANE_BRIDGE.fall);
+        return Math.max(0, over) * smoothstep(sinkFrom, face, at);
+      });
+      sinks = own;
+    }
+    const f = (x - sinkFrom) / gridDx;
+    const i = Math.floor(f);
+    return sinks[i] + (sinks[i + 1] - sinks[i]) * (f - i);
+  }
 
   // The surface of the pools and riffles (#1000), worked out once from the ground: the steady surface (the ground less the cut plus the water, held from
   // rising) is the line they step about. Each pool's surface falls `third` as fast as it does, so it climbs nearer the field down the pool, and each
@@ -389,7 +432,21 @@ export function createBrook(layout: BrookLayout): Brook | null {
     const i = Math.min(pr.n - 2, Math.floor(f));
     return pr.F[i] + (pr.F[i + 1] - pr.F[i]) * (f - i);
   }
-  const depthAt = (x: number): number => (stepped(x) ? freeboardAt(x) + waterDepthAt(x) : baseDepthAt(x) + lowerAt(x));
+  const depthAt = (x: number): number => (stepped(x) ? freeboardAt(x) + waterDepthAt(x) : (baseDepthAt(x) + lowerAt(x) + sinkAt(x)) * masked(x));
+  const levelAt = (x: number): number => need(ground, 'ground')(x) - freeboardAt(x) - sinkAt(x);
+  const laidBack = (x: number): number => 1.4 * sinkAt(x);
+  /** The bank's extra cut where the brook is let down to the bridge: all of it out to the water's edge, so the water is as wide as it was, then laid back at about 1 in 1. */
+  function sinkCut(x: number, r: number, half: number): number {
+    const sink = sinkAt(x);
+    return sink > 0 ? sink * masked(x) * (1 - smoothstep(half + 0.05, half + 1.25 + laidBack(x), r)) : 0;
+  }
+  function span(): BridgeSpan | null {
+    if (!bridge || !ground) return null;
+    const face = bridge.halfWidth + LANE_BRIDGE.outer;
+    const [a, c] = [zAt(bridge.x - face), zAt(bridge.x + face)];
+    const spring = levelAt(bridge.x) + LANE_BRIDGE.spring;
+    return { x: bridge.x, z: (a + c) / 2, slope: (c - a) / (2 * face), face, inner: bridge.halfWidth + LANE_BRIDGE.inner, open: LANE_BRIDGE.open, spring, crown: spring + LANE_BRIDGE.rise };
+  }
   const halfAt = (x: number): number => (half0 * (0.55 + 0.45 * fullness(x))) * (river ? mix(1, river.halfWidth / half0, riverK(x)) : 1) * (vary ? 1 + vary.amount * Math.sin(x * vary.k + vary.phase) * riverK(x) : 1) * (steps ? 1 - steps.narrow * crossingRiffleK(x) : 1);
 
   /** The riffles, the crossing first (`crossing` true): each from `a` to `b` with its middle `x`, its bar's side and reach, and with the ground the m it drops. */
@@ -455,12 +512,14 @@ export function createBrook(layout: BrookLayout): Brook | null {
     const half = halfAt(x);
     const dz = z - zAt(x);
     const r = Math.abs(dz);
-    if (!banks || (riverK(x) <= 0 && x > (brookBanks?.to ?? -Infinity))) {
-      if (r > half + 1.2) return 0;
-      return depthAt(x) * (1 - smoothstep(half * 0.4, half + 1.2, r));
+    const sunk = sinkCut(x, r, half);
+    // The brook's own banks run on past where its rushes stop (`brook.to`) to the bridge's wall, so there is no step in them there (#1724).
+    if (!banks || (riverK(x) <= 0 && x > Math.max(brookBanks?.to ?? -Infinity, bridge?.x ?? -Infinity))) {
+      if (r > half + 1.2) return sunk;
+      return (depthAt(x) - sinkAt(x) * masked(x)) * (1 - smoothstep(half * 0.4, half + 1.2, r)) + sunk;
     }
     if (r > half + Math.max(banks.landing, banks.bar.reach) + 1) return 0;
-    const d = depthAt(x);
+    const d = depthAt(x) - sinkAt(x) * masked(x);
     const dry = d - waterDepthAt(x); // the cut at which the water's surface stands
     const k = riverK(x);
     // Banks either side: the river's (`banks.wall` m from the bed's edge to the field) and, past the meadow, the brook's own steep little banks.
@@ -505,7 +564,7 @@ export function createBrook(layout: BrookLayout): Brook | null {
     // Its first 4 m past the pasture's hedge keep the stream's own gentle profile, so there is no step at the seam where hill.js's cut ends.
     const seam = smoothstep(minX, minX + 4, x);
     if (seam < 1) cut = mix(r > half + 1.2 ? 0 : d * (1 - smoothstep(half * 0.4, half + 1.2, r)), cut, seam);
-    return Math.max(0, cut);
+    return Math.max(0, cut) + sunk;
   }
 
   /** 0..1 how much of a gravel bar (x, z) is on: the shelf on the inside of a bend, out of the water and up the slope, for the ground's paint. */
@@ -612,7 +671,7 @@ export function createBrook(layout: BrookLayout): Brook | null {
   /** The two mouths of the culvert (west, east): where the water goes in and comes out, facing along x. */
   const mouths = culvert
     ? [-1, 1].map((side) => {
-        const x = culvert.x + side * culvert.half;
+        const x = culvert.x + side * (bridge ? bridge.halfWidth + LANE_BRIDGE.outer : culvert.half);
         return { x, z: zAt(x), side };
       })
     : [];
@@ -653,5 +712,5 @@ export function createBrook(layout: BrookLayout): Brook | null {
     return out;
   }
 
-  return { minX, maxX, bridge: !!(culvert && b.bridge), zAt, depthAt, halfAt, waterDepthAt, cutAt, waterAt, fullness, culvert, mouths, line, crossing, ford: fordPlace, fordK, bends: bends_, bendAt, barAt, reliefAt, notchAt, banks, half: half0, depth: depth0, water: water0, river, riverK, crossK, levelK, mudAt, deepAt, drinks, riffles, pools, tailMeets, riffleK, steps, useGround: (fn) => { ground = river?.eastward ? fn : null; lower = null; profile = null; } };
+  return { minX, maxX, bridge: !!(culvert && b.bridge), zAt, depthAt, halfAt, waterDepthAt, cutAt, waterAt, fullness, culvert, mouths, levelAt, laidBack, span, line, crossing, ford: fordPlace, fordK, bends: bends_, bendAt, barAt, reliefAt, notchAt, banks, half: half0, depth: depth0, water: water0, river, riverK, crossK, levelK, mudAt, deepAt, drinks, riffles, pools, tailMeets, riffleK, steps, useGround: (fn) => { ground = river?.eastward ? fn : null; lower = null; profile = null; sinks = null; } };
 }

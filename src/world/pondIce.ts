@@ -31,7 +31,7 @@ export interface WaterHeights {
   } | null;
   woods?: { pond?: Dish | null; pondCut: At } | null;
   quarry?: { pond?: Dish | null; pondCut: At } | null;
-  brook?: { minX: number; maxX: number; zAt(x: number): number; waterAt: At; waterDepthAt(x: number): number } | null;
+  brook?: { minX: number; maxX: number; zAt(x: number): number; waterAt: At; waterDepthAt(x: number): number; levelAt?(x: number): number; span?(): { x: number; face: number } | null } | null;
 }
 /** A cell of a pond's ice. */
 interface PondCell { x: number; z: number; pond: number }
@@ -131,7 +131,11 @@ export function farmRivers(heights: WaterHeights): RunningWater[] {
   const out: RunningWater[] = [];
   const { brook, hill } = heights;
   const surface = (zAt: (x: number) => number, depthAt: (x: number) => number) => (x: number): number => (heights.heightAt ? heights.heightAt(x, zAt(x)) : 0) + depthAt(x); // where the water stands, as hillProps draws it
-  if (brook) out.push({ name: 'the river', minX: brook.minX, maxX: brook.maxX, zAt: brook.zAt, waterAt: brook.waterAt, surfaceAt: surface(brook.zAt, brook.waterDepthAt) });
+  const river = brook && surface(brook.zAt, brook.waterDepthAt);
+  const arch = brook?.span?.();
+  // By the lane's bridge (#1724) the ground at the brook's middle climbs to the road and the water doesn't, so there it is asked where it stands.
+  const riverAt = (x: number): number => (arch && brook?.levelAt && Math.abs(x - arch.x) < arch.face + 1.1 ? brook.levelAt(x) : river ? river(x) : 0);
+  if (brook) out.push({ name: 'the river', minX: brook.minX, maxX: brook.maxX, zAt: brook.zAt, waterAt: brook.waterAt, surfaceAt: riverAt });
   const streamZ = hill?.streamZ;
   if (hill?.stream && streamZ) {
     const minX = Math.min(hill.pasture.minX, hill.west?.minX ?? Infinity);

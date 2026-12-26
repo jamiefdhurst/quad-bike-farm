@@ -1,6 +1,8 @@
 import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { groundHoles } from './terrainHeight.ts';
+import type { BridgeSpan } from './brook.ts';
+import { BRIDGE_BED, BRIDGE_CUT, bridgeBank } from './laneBridge.ts';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
@@ -36,7 +38,7 @@ export interface TerrainInput {
   physics: { createCollider(desc: R.ColliderDesc): R.Collider };
   RAPIER: { ColliderDesc: typeof R.ColliderDesc };
   layout: GroundPlanInput['layout'] & FarLandLayout & { ground: Bounds, shed?: { pit?: Pit | null } | null, outerMargin: number, neighbourLand?: NeighbourLand | null } & Parameters<typeof groundHoles>[0];
-  heights: { heightAt(x: number, z: number): number, puddles?: GroundPlanInput['puddles'], bogs?: GroundPlanInput['bogs'] };
+  heights: { heightAt(x: number, z: number): number, puddles?: GroundPlanInput['puddles'], bogs?: GroundPlanInput['bogs'], brook?: { span(): BridgeSpan | null; levelAt(x: number): number } | null };
   track: GroundPlanInput['track'];
   renderer: THREE.WebGLRenderer;
   wear: Pick<WearTiles, 'atlas' | 'atlasSize' | 'index' | 'dimX' | 'dimZ' | 'originX' | 'originZ' | 'tileSize'>;
@@ -64,7 +66,7 @@ export interface SnowClearPatch { map: Uniform<THREE.Texture>; origin: Uniform<T
 
 /** What every ground material reads alike. */
 interface GroundShared {
-  detailTex: THREE.Texture; quarryRect: THREE.Vector4; pitHole: THREE.Vector4; groundHole: THREE.Vector4; frost: Uniform<number>; snow: Uniform<number>; roadWet: Uniform<number>;
+  detailTex: THREE.Texture; quarryRect: THREE.Vector4; pitHole: THREE.Vector4; groundHole: THREE.Vector4; bridgeCut: THREE.Vector4; frost: Uniform<number>; snow: Uniform<number>; roadWet: Uniform<number>;
   skyTint: Uniform<THREE.Color>; hayPatch: HayPatch; snowClear: SnowClearPatch; lawnPatch: LawnPatch;
   wear: { map: THREE.Texture, index: THREE.Texture, origin: THREE.Vector2, tile: number, dims: THREE.Vector2, atlas: number };
   roadMud: { map: THREE.Texture, origin: THREE.Vector2, size: THREE.Vector2 };
@@ -207,6 +209,10 @@ export function createTerrain(
   const pitHole = new THREE.Vector4(1e6, 1e6, 1e6 + 1, 1e6 + 1); // the barn's inspection pit, once bought: nothing of the ground is drawn inside it (shedView.js)
   const [hole] = groundHoles(layout); // the cattle grid's pit (#1480): its walls and floor are built in its place (driveProps.ts)
   const groundHole = new THREE.Vector4(...(hole ? [hole.minX, hole.minZ, hole.maxX, hole.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const));
+  // Each side of the lane's bridge (#1724): the metre in which the ground falls from the road to the brook's bed isn't drawn, as the bridge's wall
+  // stands there with a bank of its own run level on to it (laneBridge.ts), or it would hang over the arch's mouth as a green slope. The bridge's middle, the arch's line and how far along the wall.
+  const bridge = heights.brook?.span();
+  const bridgeCut = new THREE.Vector4(...(bridge ? [bridge.x, bridge.z, bridge.slope, BRIDGE_CUT.along] as const : [1e6, 1e6, 0, 0] as const));
   // The yard's slab close to (#1404): the concrete kit's bays, laid over its rectangle, and the drain's gutter cut out of the ground for its own mesh.
   const slabRect = layout.farmstead?.slab;
   const drain = layout.farmstead?.yard?.drain;
@@ -223,6 +229,7 @@ export function createTerrain(
     quarryRect,
     pitHole,
     groundHole,
+    bridgeCut,
     frost,
     snow,
     roadWet,
@@ -260,9 +267,9 @@ export function createTerrain(
     tarmacOrigin: { value: noTarmac.origin },
     tarmacSize: { value: noTarmac.size },
   });
-  const makeMaterial = (map: THREE.Texture, own: OwnUniforms): THREE.MeshStandardMaterial => {
+  const makeMaterial = (map: THREE.Texture, own: OwnUniforms, part: Partial<GroundShared> = {}): THREE.MeshStandardMaterial => {
     const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.95 });
-    addDetailLayer(m, shared, own);
+    addDetailLayer(m, { ...shared, ...part }, own);
     wetten(m);
     materials.add(m);
     return m;
@@ -293,6 +300,13 @@ export function createTerrain(
   const paintedTiles = new Map<number, PaintSlot>(); // tile id -> the paint slot it is painted in
   // Low-frequency tint, a little darker in the hedge shadow.
   const tint = (x: number, z: number): number => (0.92 + 0.08 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.06)) * (fields.hedgeDistance(x, z) < 4 ? 0.82 : 1);
+  // The bank on to the walls of the lane's bridge, in the cut's place (#1724): the ground's own paint, so its turf, mud, frost and snow run up to the stone.
+  if (bridge && heights.brook) {
+    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, heights.brook.levelAt(bridge.x) - BRIDGE_BED, tint), makeMaterial(overviewMat.map ?? groundTexture(ovCanvas), ovOwn, { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
+    bank.name = 'bridgeBank';
+    bank.receiveShadow = true;
+    scene.add(bank);
+  }
   const { tiles, cols, rows } = cutTiles(bounds);
   const pool = { geometries: new Map<string | undefined, THREE.BufferGeometry[]>(), slots: new Map<string, PaintSlot[]>(), made: 0, grown: 0 }; // `grown`: made in play because a pool ran dry, which is a fault
   const indexes = new Map<string, THREE.BufferAttribute>(); // `<nx>x<nz>` -> the index every tile mesh that size shares
@@ -560,7 +574,7 @@ export function createTerrain(
  * uniforms the material keeps (`tarmacMap`, `tarmacOrigin`, `tarmacSize`), so a pooled one is moved to another tile by setting them (#1803).
  */
 function addDetailLayer(
-  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
+  material: THREE.MeshStandardMaterial, { detailTex, quarryRect, pitHole, groundHole, bridgeCut, wear, roadMud, frost, snow, roadWet, skyTint, hayPatch, snowClear, lawnPatch, yard }: GroundShared,
   { origin, size, tarmacMap, tarmacOrigin, tarmacSize }: OwnUniforms,
 ): void {
   const scale = 0.45;
@@ -577,6 +591,7 @@ function addDetailLayer(
     shader.uniforms.quarryRect = { value: quarryRect };
     shader.uniforms.pitHole = { value: pitHole };
     shader.uniforms.groundHole = { value: groundHole };
+    shader.uniforms.bridgeCut = { value: bridgeCut };
     shader.uniforms.yardMap = { value: yard.map };
     shader.uniforms.yardRect = { value: yard.rect };
     shader.uniforms.yardCut = { value: yard.cut };
@@ -607,12 +622,14 @@ function addDetailLayer(
       .replace('#include <common>', '#include <common>\nuniform vec2 groundOrigin;\nuniform vec2 groundSize;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldXZ = (modelMatrix * vec4(transformed, 1.0)).xz;\nvWorldY = (modelMatrix * vec4(transformed, 1.0)).y;\nvWorldN = normalize(mat3(modelMatrix) * objectNormal);\nvMapUv = (vWorldXZ - groundOrigin) / groundSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D yardMap;\nuniform vec4 yardRect;\nuniform vec4 yardCut;\nuniform vec4 bridgeCut;\nuniform sampler2D detailMap;\nuniform sampler2D wearMap;\nuniform sampler2D wearIndex;\nuniform vec2 wearOrigin;\nuniform float wearTile;\nuniform vec2 wearDims;\nuniform float wearAtlas;\nuniform sampler2D roadMudMap;\nuniform vec2 roadMudOrigin;\nuniform vec2 roadMudSize;\nuniform float uFrost;\nuniform float uSnow;\nuniform float uRoadWet;\nuniform vec3 uSkyTint;\nuniform sampler2D hayMap;\nuniform vec2 hayOrigin;\nuniform vec2 haySize;\nuniform sampler2D hayTrackMap;\nuniform vec2 hayTrackOrigin;\nuniform vec2 hayTrackSize;\nuniform sampler2D lawnMap;\nuniform vec2 lawnOrigin;\nuniform vec2 lawnSize;\nuniform sampler2D tarmacMap;\nuniform vec2 tarmacOrigin;\nuniform vec2 tarmacSize;\nuniform vec4 quarryRect;\nuniform vec4 pitHole;\nuniform vec4 groundHole;\nvarying vec2 vWorldXZ;\nvarying float vWorldY;\nvarying vec3 vWorldN;' + CLEARED_GROUND_HEAD)
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
         if (vWorldXZ.x > pitHole.x && vWorldXZ.x < pitHole.z && vWorldXZ.y > pitHole.y && vWorldXZ.y < pitHole.w) discard; // the inspection pit is a hole in the floor
         if (vWorldXZ.x > groundHole.x && vWorldXZ.x < groundHole.z && vWorldXZ.y > groundHole.y && vWorldXZ.y < groundHole.w) discard; // the cattle grid's pit (#1480)
+        float bridgeOut = abs(vWorldXZ.x - bridgeCut.x);
+        if (bridgeOut > ${BRIDGE_CUT.from.toFixed(2)} && bridgeOut < ${BRIDGE_CUT.to.toFixed(2)} && abs(vWorldXZ.y - bridgeCut.y - bridgeCut.z * (vWorldXZ.x - bridgeCut.x)) < bridgeCut.w) discard; // by the lane's bridge (#1724)
         float detail = texture2D(detailMap, vWorldXZ * ${scale.toFixed(3)}).r;
         float detail2 = texture2D(detailMap, vWorldXZ * ${(scale * 0.13).toFixed(3)}).r;
         diffuseColor.rgb *= mix(0.72, 1.28, detail) * mix(0.85, 1.15, detail2);

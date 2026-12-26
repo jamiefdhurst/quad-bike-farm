@@ -93,7 +93,7 @@ const STREAM_SPATE = new THREE.Color(0x5a4a34); // after rain it runs browner wi
 function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const p = hill.pasture;
   // Each ribbon is a run of cross-sections { x, z, half, y }; the pasture's stream is one, and the brook beyond the hedge is one or more (it
-  // is left out where it goes under the lane in its culvert).
+  // is left out where it goes under the lane in a culvert, and runs on under a bridge).
   const runs: Section[][] = [];
   const xs: number[] = [];
   for (let x = (hill.stream.west ? Math.min(hill.stream.west.minX, p.minX) + 3 : p.minX - 3); x <= p.maxX + 3; x += 1) xs.push(x); // west to Back Lane's ford (#686)
@@ -101,19 +101,22 @@ function buildStream({ scene, heights }: BuildContext, hill: Hill): StreamView {
   const brook = heights.brook;
   if (brook) {
     let run: Section[] = [];
+    const arch = brook.span();
     for (let x = brook.minX + 3; x <= brook.maxX; x += 1) {
+      // Under the lane's bridge (#1724) the ground has no channel, but the water runs on between the arch's feet.
+      const under = arch && Math.abs(x - arch.x) < arch.face + 0.6 ? arch : null;
       const wd = brook.waterDepthAt(x);
-      if (wd < 0.04) {
+      if (wd < 0.04 && !under) {
         if (run.length > 1) runs.push(run);
         run = [];
         continue;
       }
-      const z = brook.zAt(x);
+      const z = under ? under.z + under.slope * (x - under.x) : brook.zAt(x);
       // With shaped banks (#999) each side reaches its own water's edge and a hand under the bank, so a bend's bar stands out of the water and the
       // water meets the foot of its cut bank.
-      const hn = brook.banks ? waterEdge(brook, x, -1) + 0.15 : brook.halfAt(x) * 0.95;
-      const hs = brook.banks ? waterEdge(brook, x, 1) + 0.15 : hn;
-      run.push({ x, z, half: brook.halfAt(x) * 0.95, hn, hs, y: heights.heightAt(x, z) + wd, shade: waterShade(brook, x) }); // dark over a pool, pale over a riffle (#1000)
+      const hn = under ? under.open + 0.1 : brook.banks ? waterEdge(brook, x, -1) + 0.15 : brook.halfAt(x) * 0.95;
+      const hs = under ? hn : brook.banks ? waterEdge(brook, x, 1) + 0.15 : hn;
+      run.push({ x, z, half: brook.halfAt(x) * 0.95, hn, hs, y: under ? brook.levelAt(x) : heights.heightAt(x, z) + wd, shade: waterShade(brook, x) }); // dark over a pool, pale over a riffle (#1000)
     }
     if (run.length > 1) runs.push(run);
   }
