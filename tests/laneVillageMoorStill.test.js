@@ -145,7 +145,7 @@ const BEFORE = {
   // #1520 moved the garage to the corner of the lane and the street, with walls beside its forecourt, and the 20s past its way out: re-recorded for those, and
   // with them taken out every collider is main's (the test below). Its building was then turned to face the lane, with its tyres, drums and rack, and merged with its
   // forecourt and footway: re-recorded for those, and with the garage's colliders taken out the rest are main's still, by the same hash.
-  buildVillage: { colliders: 229, colliderHash: '0a5e80cf', drawnHash: 'd10f37ab' },
+  buildVillage: { colliders: 229, colliderHash: '0a5e80cf', drawnHash: '0c5de24f' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

@@ -379,13 +379,14 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   }
   const v = layout.village;
   if (v) {
+    const built = villageShape(layout); // as the village builds them, turned the way each faces
     for (const k of ['pub', 'shop', 'garage'] as const) {
-      const s = v[k];
-      if (s) buildings.push({ name: k, rect: centred(s.x, s.z, s.halfX, s.halfZ), fill: C.building });
+      const s = built?.[k];
+      if (s) buildings.push({ name: k, rect: { ...s.outer }, fill: C.building });
     }
     for (const c of v.cottages ?? []) buildings.push({ name: `cottage ${c.id}`, rect: centred(c.x, c.z, c.halfX, c.halfZ), fill: C.building });
     // The lane's approach (#819): its three houses, the small farm's house and barn, as the village builds them (turned a quarter for those facing the lane).
-    for (const b of villageShape(layout)?.laneBuildings ?? []) buildings.push({ name: `lane ${b.id}`, rect: { ...b.outer }, fill: C.building });
+    for (const b of built?.laneBuildings ?? []) buildings.push({ name: `lane ${b.id}`, rect: { ...b.outer }, fill: C.building });
   }
   const fh = layout.farmhouse; // the farm's own house, once it has one (#693)
   if (fh) buildings.push({ name: 'farmhouse', rect: centred(fh.x, fh.z, fh.halfX, fh.halfZ), fill: C.building });

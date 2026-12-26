@@ -8,7 +8,7 @@ import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
-import { Frame, shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
+import { Frame, shellAndRoof, chimney, louvre, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -783,6 +783,9 @@ function bollard(f: Frame, mat: THREE.Material, x: number, z: number, h: number,
   f.add(new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat, x, h, z);
 }
 
+/** The painted room every window of the garage looks into: a roller blind half down and a mug-sized jug on the sill, where the houses' curtains and flowers would be wrong. */
+const OFFICE_BLIND = 2;
+
 export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undefined): Frame {
   if (!b) throw new TypeError('the village has no garage'); // framing it threw
   const { S, random } = ctx;
@@ -820,14 +823,14 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   // A window in the end the street sees; the one the lane sees first, from the bridge, has the name on a smaller board, a window and a vent up in its gable; and
   // the back, over the pub's car park, two windows and the workshop's extractor (#1520).
   const trim = mixed(m, { stone: M.concrete });
-  windowAt(sideFrame(f, b, 1), trim, { x: 0, y: 2.3, w: 0.95, h: 1.2, wallZ: 0, face: 1 });
+  windowAt(sideFrame(f, b, 1), trim, { x: 0, y: 2.3, w: 0.95, h: 1.2, wallZ: 0, face: 1, room: OFFICE_BLIND });
   const end = sideFrame(f, b, -1);
   end.box(6.54, 0.74, 0.08, M.paintDark, 0, 3.6, 0.02, 0.6);
   end.add(new THREE.PlaneGeometry(6.4, 0.6), name.material, 0, 3.6, 0.065);
-  windowAt(end, trim, { x: 1.7, y: 1.95, w: 0.95, h: 1.2, wallZ: 0, face: 1 });
-  louvre(end, M, 0, 4.72, 0, 1, 0.7, 0.5);
-  for (const x of [-4.6, 4.6]) windowAt(f, trim, { x, y: 2.3, w: 0.95, h: 1.2, wallZ: -b.halfZ, face: -1 });
-  louvre(f, M, 0.4, 3.1, -b.halfZ, -1, 0.9, 0.7);
+  windowAt(end, trim, { x: 1.7, y: 1.95, w: 0.95, h: 1.2, wallZ: 0, face: 1, room: OFFICE_BLIND });
+  louvre(end, M, { x: 0, y: 4.72, w: 0.7, h: 0.5, wallZ: 0 });
+  for (const x of [-4.6, 4.6]) windowAt(f, trim, { x, y: 2.3, w: 0.95, h: 1.2, wallZ: -b.halfZ, face: -1, room: OFFICE_BLIND });
+  louvre(f, M, { x: 0.4, y: 3.1, w: 0.9, h: 0.7, wallZ: -b.halfZ, face: -1 });
   f.add(new THREE.CylinderGeometry(0.14, 0.14, 1.4, 10), M.gutter, -b.halfX + 1.2, b.ridge + 0.4, 0);
   const enamel = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0.2, vertexColors: true }); // every plain painted thing here, each in its own colour (`tinted`), as one mesh
   // A stack of tyres (tori), oil drums and a rack by the workshop door, an air line on a post.
@@ -913,17 +916,6 @@ function tinted(mesh: THREE.Mesh, colour: THREE.ColorRepresentation): THREE.Mesh
   const n = mesh.geometry.getAttribute('position').count;
   mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
   return mesh;
-}
-
-/** A louvred vent on a wall: a steel frame `w` by `h` proud of it with its blades sloping out and down. */
-function louvre(f: Frame, M: Pick<VillageMaterials, 'iron' | 'gutter'>, x: number, y: number, wallZ: number, face: number, w: number, h: number): void {
-  f.box(w, h, 0.03, M.iron, x, y, wallZ + face * 0.01, 0.6); // the dark behind them
-  for (const s of [-1, 1]) {
-    f.box(0.05, h + 0.1, 0.09, M.gutter, x + s * (w / 2), y, wallZ + face * 0.045, 0.6);
-    f.box(w - 0.05, 0.05, 0.088, M.gutter, x, y + s * (h / 2 + 0.024), wallZ + face * 0.045, 0.6);
-  }
-  const n = Math.round(h / 0.1);
-  for (let i = 0; i < n; i++) f.box(w - 0.05, 0.012, 0.085, M.gutter, x, y - h / 2 + ((i + 0.5) * h) / n, wallZ + face * 0.05, 0.6).rotation.x = face * 0.6;
 }
 
 /** The forecourt in world terms (a frame at the world origin, y0 the island's ground): concrete, the island, canopy, pumps and the price board. */

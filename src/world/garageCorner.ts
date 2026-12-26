@@ -28,8 +28,8 @@ export interface CornerStreet { road: readonly RoadSample[]; half: number; pavem
 export interface FootwayStation { kerb: Pt; back: Pt; lift: number }
 
 /** m: how the level eases into the land round it. West, and south as far as the way out, it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
-const EASE = { west: 0.7, south: 1, east: 4.5, north: 3.45, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
-/** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 0.4 north, to the ground's next metre, and 1.4 east, past the middle of the garage, whose back and north walls go down to the bank. */
+const EASE = { west: 0.7, south: 1, east: 3.9, north: 3.45, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
+/** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 0.4 north, to the ground's next metre, and 1.4 east, past the middle of the garage, whose north wall goes down to the bank and whose back wall to its last half metre, near enough level for its gullies. */
 const PAST = { west: 0.4, south: 0.6, east: 1.4, north: 0.4 };
 const RAMP_EASE = { in: 1.5, out: 1 }; // m a ramp's sides take to run out into the ground beside it
 const OUT_SPLAY = 0.1; // m the way out runs past the slab's side by at the pavement, towards the A-road
