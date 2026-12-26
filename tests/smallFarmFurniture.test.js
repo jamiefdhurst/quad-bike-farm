@@ -4,9 +4,10 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { villageShape } from '../src/world/village.ts';
-import { buildFarmYard, buildBarn, apronTop } from '../src/world/villageFarm.ts';
+import { buildFarmYard, buildBarn, apronTop, laneEndFarmName } from '../src/world/villageFarm.ts';
 import { buildHouse } from '../src/world/villageHouses.ts';
-import { buildVillage } from '../src/world/villageProps.ts';
+import { streamFor } from '../src/world/propStreams.ts';
+import { buildVillage, mergeInto } from '../src/world/villageProps.ts';
 import { makeVillageMaterials } from '../src/world/villageMaterials.ts';
 import { smallFarmGarden, smallFarmThings, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
 import { usedPallet } from '../src/world/kits/timber.ts';
@@ -210,8 +211,11 @@ describe('the pick-up left by the barn', () => {
 
   it('is scenery: not one of the village\'s cars, not a unit, and nothing the farm sells, lends or keeps', () => {
     const scene = new THREE.Scene();
-    const built = buildVillage({ ...headlessContext(), scene, layout: LAYOUT, heights, fixedBox: () => {} });
-    expect(built.cars).toHaveLength(3);
+    const built = buildVillage({ ...headlessContext(), random: streamFor('buildVillage'), scene, layout: LAYOUT, heights, fixedBox: () => {} });
+    // The pub's three, as they were dealt and stood before there was one here.
+    expect(built.cars.map((c) => `${c.kind} ${c.colour} ${c.x.toFixed(1)} ${c.z.toFixed(1)} ${c.object.rotation.y.toFixed(2)}`)).toEqual([
+      'tor 9059118 434.6 327.6 3.14', 'utv 10124078 417.8 327.6 3.14', 'utv 9059118 435.1 344.4 0.00',
+    ]);
     const parked = built.approach.group.getObjectByName('village-parked');
     expect(parked.children).toHaveLength(1);
     for (const car of built.cars) expect(car.object.parent).not.toBe(parked);
@@ -221,6 +225,12 @@ describe('the pick-up left by the barn', () => {
     for (const list of [FOR_SALE, NOT_FOR_SALE]) expect(JSON.stringify(list)).not.toMatch(/small ?farm/i);
     expect(LAYOUT.village.approach.farm.parked).toBeUndefined(); // no place in the layout for a vehicle to be dealt or kept
   }, 60000);
+
+  it('wears its mud as one body: no part of it muddied in a frame of its own, which the village\'s merge would lose', () => {
+    let own = 0;
+    pickUp().traverse((o) => { if (o.userData.mudRest || o.userData.wiperSweep !== undefined) own++; });
+    expect(own).toBe(0);
+  });
 
   it('has nothing in it drawn that nobody can see: no engine under its bonnet, no belts, no knobs, no lamp\'s halo', () => {
     const hidden = [];
@@ -245,6 +255,18 @@ describe('the farm\'s name at the gate', () => {
     const ground = heights.heightAt(outer - 0.1, board.position.z);
     expect(b.min.y - ground).toBeGreaterThan(0.6);
     expect(b.max.y).toBeLessThan(heights.heightAt(yard.minX, board.position.z) + farm.wallHeight - 0.04);
+  });
+
+  it('is still all there once the village is merged: its back, its painted face and its edges, a mesh each', () => {
+    const triangles = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3; }); return n; };
+    const M = makeVillageMaterials(() => 0.5);
+    const board = laneEndFarmName(M);
+    const before = triangles(board);
+    const face = board.getObjectByName('nameBoardFace').material[1];
+    mergeInto(board);
+    expect(board.children.every((m) => !Array.isArray(m.material))).toBe(true);
+    expect(board.children.map((m) => m.material)).toEqual(expect.arrayContaining([M.weathered, M.paintDark, face]));
+    expect(triangles(board)).toBe(before);
   });
 
   it('says Lane End Farm, inside the board', () => {

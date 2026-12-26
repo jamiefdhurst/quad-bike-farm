@@ -841,7 +841,7 @@ export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THR
     const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
     const uv = geo.getAttribute('uv');
     const pos = geo.getAttribute('position');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), pos.getY(i)); // about a metre a tile
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.57 * (1 - Math.abs(2 * uv.getX(i) - 1)), pos.getY(i)); // about a metre a tile, round to the far side and back, so the ends meet
     return geo;
   };
   const body = turned([[0.001, 0.014], [0.168, 0.014], [0.17, 0], [0.183, 0], [0.185, 0.04], [0.177, 0.05], [0.176, 0.14], [0.176, 0.23], [0.184, 0.238], [0.184, 0.254], [0.176, 0.262], [0.176, 0.35],
@@ -860,12 +860,20 @@ export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THR
     pos.setXYZ(i, x * (1 - by / r), y, z * (1 - by / r));
   }
   body.computeVertexNormals();
-  const lid = turned([[0.112, 0.664], [0.138, 0.664], [0.143, 0.676], [0.136, 0.694], [0.11, 0.716], [0.06, 0.732], [0.001, 0.737]], 24);
+  // The turned skin's two edges are the same line, so each point on them takes the light both sides of it do.
+  const normal = body.getAttribute('normal');
+  const rows = pos.count / 25;
+  for (let i = 0; i < rows; i++) {
+    const n = new THREE.Vector3().fromBufferAttribute(normal, i).add(new THREE.Vector3().fromBufferAttribute(normal, i + 24 * rows)).normalize();
+    for (const at of [i, i + 24 * rows]) normal.setXYZ(at, n.x, n.y, n.z);
+  }
+  const lid = turned([[0.131, 0.682], [0.131, 0.66], [0.14, 0.66], [0.143, 0.676], [0.136, 0.694], [0.11, 0.716], [0.06, 0.732], [0.001, 0.737]], 24);
   const loop = (r: number): THREE.BufferGeometry => new THREE.TorusGeometry(r, 0.008, 6, 10, Math.PI);
-  const askew = new THREE.Matrix4().makeRotationZ((random() - 0.5) * 0.07).setPosition(0, 0.004, 0);
+  const askew = new THREE.Matrix4().makeTranslation(0, 0.672, 0).multiply(new THREE.Matrix4().makeRotationZ((random() - 0.5) * 0.07)).multiply(new THREE.Matrix4().makeTranslation(0, -0.668, 0));
   const handles: THREE.BufferGeometry | null = mergeGeometries([
     loop(0.045).scale(1, 0.8, 1).rotateY(random() * Math.PI).translate(0, 0.722, 0).applyMatrix4(askew),
-    ...[0, Math.PI].map((side) => loop(0.055).scale(1, 0.85, 1).rotateZ(-Math.PI / 2 - 0.35).translate(0.158, 0.505, 0).rotateY(side)),
+    ...[0, Math.PI].map((side) => loop(0.053).scale(1, 0.85, 1).rotateZ(-1.094).translate(0.151, 0.517, 0) // both ends in the shoulder's slope
+      .rotateY(side)),
   ]);
   if (!handles) throw new Error('the churn\'s handles did not merge');
   return [body, lid.applyMatrix4(askew), handles];
