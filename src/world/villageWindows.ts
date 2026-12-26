@@ -8,6 +8,8 @@ import { canvasTexture, paintPixels, worldBox } from './outbuildingProps.ts';
 export const ROOMS = { across: 4, up: 2, w: 256, h: 320 } as const;
 export const ROOM_COUNT = ROOMS.across * ROOMS.up;
 const SHOWN = 0.78; // how much of a room's picture its window shows seen straight on; the rest comes into sight from the side
+const PLAIN_NETS = [1, 5]; // the rooms whose nets hang right across, which a wide pane would stretch
+const WIDE = 1.3; // m: a pane wider than this has more of the far wall in it, not a wider room
 
 type Rgb = [number, number, number];
 /** What a pixel of a room is given: x and y in window widths and heights from its middle (the window's own edges at 0.5). */
@@ -27,21 +29,26 @@ const room = (wall: Rgb, furniture: number): Layer => (c, x, y) => {
   over(c, wall, 1, 0.62 + 0.3 * Math.max(0, 0.35 - Math.abs(y + 0.12)) - 0.1 * Math.abs(x));
   const back = inside(0.33 - Math.abs(x)) * inside(0.33 - y);
   over(c, wall, 1 - back, y > 0.33 && y - 0.33 > (Math.abs(x) - 0.33) * 0.9 ? 0.72 : 0.42);
-  over(c, [34, 27, 22], inside(furniture - y) * inside(0.2 - Math.abs(x - 0.08)) * 0.75);
+  over(c, [46, 37, 30], Math.max(0, Math.min(1, 0.5 + (furniture - y) * 24)) * Math.max(0, Math.min(1, 0.5 + (0.2 - Math.abs(x - 0.08)) * 24)) * 0.7);
 };
 /** A picture in its frame on the far wall. */
 const picture = (x0: number, y0: number, hue: Rgb): Layer => (c, x, y) => {
   over(c, [104, 84, 50], inside(0.095 - Math.abs(x - x0)) * inside(0.075 - Math.abs(y - y0)));
   over(c, hue, inside(0.075 - Math.abs(x - x0)) * inside(0.057 - Math.abs(y - y0)), y > y0 ? 1.2 : 0.8);
 };
-/** A curtain on `side` (-1 left, 1 right), `wide` at its head and foot and held back by a band at its waist, with spots when `spots`. */
-const curtain = (side: number, wide: number, cloth: Rgb, spots = 0): Layer => (c, x, y) => {
+/** A curtain on `side` (-1 left, 1 right), `wide` at its head and foot and held back by a band at its waist, printed with `sprig` if it has one. */
+const curtain = (side: number, wide: number, cloth: Rgb, sprig: Rgb | null = null): Layer => (c, x, y) => {
   const w = wide * (1 - 0.42 * Math.exp(-(((y + 0.14) / 0.17) ** 2)));
   const in0 = side * x - (0.5 - w);
   const fold = Math.sin(((side * x - 0.5) / w) * 17 + y * 2) * 0.5 + 0.5;
   const a = inside(in0);
   over(c, cloth, a, 0.6 + 0.42 * fold);
-  if (spots && noise(Math.floor(x * 22 + y * 9), Math.floor(y * 24)) < spots) over(c, [214, 196, 160], a * 0.6, 0.7 + 0.3 * fold);
+  if (sprig) {
+    const row = Math.floor(y * 17);
+    const along = x * 20 + (row % 2) * 0.5; // every other row half a sprig along
+    const d = Math.hypot(along - Math.floor(along) - 0.5, (y * 17 - row - 0.5) * 1.4);
+    over(c, sprig, a * Math.max(0, Math.min(1, (0.34 - d) * 5)) * 0.45, 0.7 + 0.3 * fold);
+  }
   over(c, cloth, a * inside(0.014 - Math.abs(y + 0.14)), 0.45);
 };
 /** Net curtain from `top` down, the room showing faintly through it. */
@@ -101,10 +108,10 @@ const PICTURES: ReadonlyArray<readonly Layer[]> = [
   [room([112, 96, 74], -0.2), picture(-0.1, 0.1, [92, 112, 104]), lamp(0.17, [206, 178, 128]), curtain(-1, 0.2, [128, 52, 44]), curtain(1, 0.2, [128, 52, 44])],
   [room([88, 86, 78], -0.25), net(0.6, 0.72)],
   [room([104, 104, 84], -0.15), picture(0.12, 0.02, [120, 104, 74]), blind(0.14, [206, 194, 160]), jug(-0.2)],
-  [room([96, 78, 66], -0.1), picture(0.02, 0.14, [130, 120, 96]), curtain(-1, 0.11, [92, 104, 84]), curtain(1, 0.11, [92, 104, 84])],
-  [room([92, 98, 104], -0.22), plant(0.06, 0.12, [62, 104, 50], [196, 62, 58]), curtain(-1, 0.19, [74, 92, 124], 0.22), curtain(1, 0.19, [74, 92, 124], 0.22)],
+  [room([96, 78, 66], -0.1), picture(0.14, 0.14, [130, 120, 96]), curtain(-1, 0.11, [92, 104, 84]), curtain(1, 0.11, [92, 104, 84])],
+  [room([92, 98, 104], -0.22), plant(0.2, 0.12, [62, 104, 50], [196, 62, 58]), curtain(-1, 0.19, [74, 92, 124], [176, 178, 168]), curtain(1, 0.19, [74, 92, 124], [176, 178, 168])],
   [room([106, 92, 66], -0.3), picture(0.14, 0.2, [98, 84, 96]), net(0.02, 0.86)],
-  [room([110, 88, 80], -0.24), lamp(-0.16, [188, 196, 176]), blind(0.3, [140, 158, 150]), curtain(1, 0.17, [186, 164, 112], 0.12)],
+  [room([110, 88, 80], -0.24), lamp(-0.16, [188, 196, 176]), blind(0.3, [140, 158, 150]), curtain(1, 0.17, [186, 164, 112], [128, 84, 62])],
   [room([90, 96, 78], -0.18), plant(-0.2, -0.02, [88, 118, 62]), jug(0.2), curtain(-1, 0.15, [196, 182, 148]), curtain(1, 0.15, [196, 182, 148])],
 ];
 
@@ -180,20 +187,34 @@ export function overPane<T extends THREE.Texture>(picture: T): T {
   return picture;
 }
 
-/** The room of the `n`th pane made in a building's frame at (x, z), turned `yaw`: three on from the one before, or the next that isn't in `near`. */
-export function roomAt(x: number, z: number, yaw: number, n: number, near: readonly number[] = []): number {
+/** The room of the `n`th pane made in a building's frame at (x, z), turned `yaw`, `w` m wide: three on from the one before, or the next that will do and isn't in `near`. */
+export function roomAt(x: number, z: number, yaw: number, n: number, w = 1, near: readonly number[] = []): number {
   const first = Math.floor(noise(Math.round(x * 4) + yaw, Math.round(z * 4)) * ROOM_COUNT) + n * 3;
-  for (let k = 0; k < ROOM_COUNT; k++) if (!near.includes((first + k) % ROOM_COUNT)) return (first + k) % ROOM_COUNT;
+  for (let k = 0; k < ROOM_COUNT; k++) {
+    const room = (first + k) % ROOM_COUNT;
+    if (!near.includes(room) && !(w > WIDE && PLAIN_NETS.includes(room))) return room;
+  }
   return first % ROOM_COUNT;
 }
 
-/** A pane `w` by `h` and `d` thick, looking into `room`. */
-export function paneBox(w: number, h: number, d: number, room: number): THREE.BoxGeometry {
+/** Which part of its room a pane shows: the whole of it, or, narrow and at the side of a bay, only what is by its left or its right edge. */
+export type PanePart = 'whole' | 'left' | 'right';
+const PARTS: readonly PanePart[] = ['whole', 'left', 'right'];
+
+/**
+ * A pane `w` by `h` and `d` thick, looking into `room`. Its uvs run once over the room's tile of the page, and carry two more things as whole numbers, which
+ * every picture on the glass repeats at and so ignores: its width in tenths of a metre along u, and which part of the room it shows along v.
+ */
+export function paneBox(w: number, h: number, d: number, room: number, part: PanePart = 'whole'): THREE.BoxGeometry {
   const geo = worldBox(w, h, d, w, h);
   const uv = geo.getAttribute('uv');
   const inset = (t: number): number => 0.002 + 0.996 * Math.min(1, t); // a hair inside its room, so an edge never falls into the next
   for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, ((room % ROOMS.across) + inset(uv.getX(i))) / ROOMS.across, (Math.floor(room / ROOMS.across) + inset(uv.getY(i))) / ROOMS.up);
+    uv.setXY(
+      i,
+      Math.round(w * 10) + ((room % ROOMS.across) + inset(uv.getX(i))) / ROOMS.across,
+      PARTS.indexOf(part) + (Math.floor(room / ROOMS.across) + inset(uv.getY(i))) / ROOMS.up,
+    );
   }
   return geo;
 }
@@ -203,14 +224,19 @@ const ROOM_GLSL = `vec3 paneUp = normalize( viewMatrix[ 1 ].xyz );
   vec3 paneFace = normalize( vNormal );
   vec3 paneSide = cross( paneUp, paneFace );
   vec2 paneCells = vec2( ${ROOMS.across}.0, ${ROOMS.up}.0 );
-  vec2 paneCell = floor( vMapUv * paneCells );
-  vec2 paneAt = vMapUv * paneCells - paneCell;
+  vec2 paneSize = floor( vMapUv ); // its width in tenths of a metre, and which part of the room it shows (paneBox)
+  vec2 paneCell = floor( fract( vMapUv ) * paneCells );
+  vec2 paneAt = fract( vMapUv ) * paneCells - paneCell;
   vec4 sash = texture2D( roughnessMap, vRoughnessMapUv );
   float bars = min( 1.0, sash.r * 1.35 );
   {
     vec3 toEye = normalize( vViewPosition );
     vec2 slip = vec2( dot( toEye, paneSide ), dot( toEye, paneUp ) ) / max( dot( toEye, paneFace ), 0.35 );
-    vec2 seen = clamp( 0.5 + ( paneAt - 0.5 - slip * 0.13 ) * ${SHOWN}, 0.008, 0.992 );
+    float across = paneSize.x * 0.1;
+    vec2 behind = ( paneAt - 0.5 ) * vec2( across, 1.0 ) - slip * 0.13; // metres along, a room's own window being one wide
+    if ( paneSize.y > 0.5 ) behind.x += ( across - 1.0 ) * ( paneSize.y > 1.5 ? - 0.5 : 0.5 );
+    else behind.x = sign( behind.x ) * max( abs( behind.x ) - max( across - 1.0, 0.0 ) * 0.5, 0.0 ); // a wide one has more wall in its middle
+    vec2 seen = clamp( 0.5 + behind * ${SHOWN}, 0.008, 0.992 );
     vec3 roomLit = texture2D( map, ( paneCell + seen ) / paneCells ).rgb * sash.b * 0.75; // dimmer than the day outside, however bright its curtains
     roomLit = mix( roomLit, vec3( 0.15, 0.138, 0.11 ), sash.g * 0.55 );
     diffuseColor.rgb *= mix( roomLit, vec3( 0.84, 0.82, 0.75 ) * sash.r, bars );
@@ -220,12 +246,12 @@ const RIPPLE_GLSL = `#include <normal_fragment_maps>
   {
     vec2 small = floor( paneAt * vec2( 2.0, 3.0 ) ) + paneCell * vec2( 2.0, 3.0 );
     vec2 tilt = fract( sin( vec2( dot( small, vec2( 12.99, 78.23 ) ), dot( small, vec2( 39.35, 11.14 ) ) ) ) * 43758.5 ) - 0.5;
-    tilt = tilt * 0.045 + 0.007 * sin( paneAt.yx * vec2( 13.0, 17.0 ) + small * 2.1 );
+    tilt = tilt * 0.026 + 0.004 * sin( paneAt.yx * vec2( 13.0, 17.0 ) + small * 2.1 );
     normal = normalize( normal + ( 1.0 - bars ) * ( paneSide * tilt.x + paneUp * tilt.y ) );
   }`;
 // The village's glass gives back about a quarter of what is in front of it, two faces of old glass against a dark room.
 const SHINE_GLSL = `#include <lights_physical_fragment>
-  material.specularColor = material.specularColorBlended = mix( vec3( PANE_SHINE * ( 1.0 - 0.95 * sash.g ) ), vec3( 0.04 ), bars );`;
+  material.specularColor = material.specularColorBlended = mix( vec3( PANE_SHINE * ( 1.0 - 0.4 * sash.g ) ), vec3( 0.04 ), bars );`;
 // The sky's own map (sky.ts) has nothing standing on the ground, so the roofs, chimneys and trees opposite are cut out of it, by the way the glass looks
 // back: they slide across the panes as you pass. Upstairs panes look over them.
 const OPPOSITE_GLSL = `#include <lights_fragment_maps>
@@ -233,9 +259,12 @@ const OPPOSITE_GLSL = `#include <lights_fragment_maps>
     vec3 back = transformNormalByInverseViewMatrix( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
     float round8 = atan( back.z, back.x ) * 1.27324; // eight roofs to the full circle
     float roof = 0.03 + 0.15 * ( 1.0 - abs( fract( round8 ) * 2.0 - 1.0 ) ) + 0.03 * sin( round8 * 14.1372 );
-    roof += 0.06 * step( 0.86, fract( round8 * 2.0 + 0.3 ) );
+    float stack = abs( fract( round8 * 2.0 + 0.3 ) - 0.5 );
+    roof += 0.06 * ( 1.0 - smoothstep( 0.05, 0.075, stack ) );
     float sky = smoothstep( -0.02, 0.02, back.y - roof );
-    radiance *= mix( 1.0, mix( 0.3, 0.7 + 0.45 * paneAt.y, sky ), 1.0 - bars );
+    vec3 walls = iblIrradiance * RECIPROCAL_PI * vec3( 0.62, 0.57, 0.48 ); // what stands opposite, lit as this wall is
+    radiance = mix( mix( walls, radiance * ( 0.7 + 0.45 * paneAt.y ), sky ), radiance, bars );
+    reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 0.7 ) ); // the sun in a pane, not a pane burnt white
   }`;
 
 /** Makes a material the windows' glass: the rooms behind it and the sky over it. Only its uniforms and maps differ, so the lit and the unlit are alike by day. */
@@ -249,7 +278,7 @@ export function glaze(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n#define PANE_SHINE 0.28')
       .replace('#include <map_fragment>', ROOM_GLSL)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * mix( mix( 0.05, 0.12, sash.g ), 0.55, bars );')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * mix( mix( 0.05, 0.07, sash.g ), 0.55, bars );')
       .replace('#include <normal_fragment_maps>', RIPPLE_GLSL)
       .replace('#include <lights_physical_fragment>', SHINE_GLSL)
       .replace('#include <lights_fragment_maps>', OPPOSITE_GLSL);

@@ -34,7 +34,7 @@ function panesOf(mesh) {
     const u = Array.from({ length: 6 }, (_, k) => uv.getX(best.i + k));
     const v = Array.from({ length: 6 }, (_, k) => uv.getY(best.i + k));
     const box = new THREE.Box3().setFromPoints(corners);
-    out.push({ at: box.getCenter(new THREE.Vector3()), normal: best.n, u, v, material: mesh.material });
+    out.push({ at: box.getCenter(new THREE.Vector3()), normal: best.n, corners, u, v, material: mesh.material });
   }
   return out;
 }
@@ -57,7 +57,7 @@ beforeAll(async () => {
 afterAll(() => vi.unstubAllGlobals());
 
 const roomOf = ({ u, v }) => {
-  const mid = (l) => (Math.min(...l) + Math.max(...l)) / 2;
+  const mid = (l) => ((Math.min(...l) + Math.max(...l)) / 2) % 1;
   return Math.floor(mid(u) * windows.ROOMS.across) + Math.floor(mid(v) * windows.ROOMS.up) * windows.ROOMS.across;
 };
 
@@ -86,6 +86,14 @@ describe('the village\'s windows read as glass (#1517)', () => {
       }
     }
     expect(alike).toEqual([]);
+    // A pane carries its own width, so a wide one has more wall in it rather than a stretched lamp, and no nets are stretched across one.
+    for (const p of panes) {
+      const across = new THREE.Vector3(p.normal.z, 0, -p.normal.x);
+      const wide = Math.max(...p.corners.map((c) => c.dot(across))) - Math.min(...p.corners.map((c) => c.dot(across)));
+      expect(Math.abs(Math.floor(p.u[0]) / 10 - wide)).toBeLessThan(0.051);
+      if (wide > 1.3) expect([1, 5]).not.toContain(roomOf(p));
+    }
+    expect(new Set(panes.map((p) => Math.floor(p.v[0])))).toEqual(new Set([0, 1, 2]));
     expect(new Set(panes.map(roomOf)).size).toBe(windows.ROOM_COUNT);
   });
 
@@ -159,7 +167,7 @@ describe('the village\'s windows read as glass (#1517)', () => {
     for (const m of [M.glow, M.glass]) {
       const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
       m.onBeforeCompile(shader, null);
-      for (const part of ['PANE_SHINE', 'paneCell + seen', 'roughness * mix', 'tilt.x', 'specularColor = material.specularColorBlended = mix', 'radiance *= mix']) expect(shader.fragmentShader).toContain(part);
+      for (const part of ['PANE_SHINE', 'paneCell + seen', 'roughness * mix', 'tilt.x', 'specularColor = material.specularColorBlended = mix', 'vec3 walls = iblIrradiance']) expect(shader.fragmentShader).toContain(part);
       expect(shader.fragmentShader).toContain('#include <normal_fragment_maps>');
       expect(m.metalness).toBe(0);
     }
