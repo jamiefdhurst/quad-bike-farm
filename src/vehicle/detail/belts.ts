@@ -141,8 +141,10 @@ export function buildSeatBelt(name: string, { top, low, buckle, hip, lapOnly = f
   const out = Math.sign(top[0] - hip[0]) || 1; // which way the pillar is
   group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.ts fitBeltTo)
   const face = [out, 0, 0]; // hanging down the pillar it lies flat against it
-  if (!lapOnly) mesh(ribbonGeometry([top, [low[0], low[1] + 0.08, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
-  mesh(rounded(0.03, 0.05, 0.008, 0.003).translate(low[0] - out * 0.01, low[1] + 0.1, low[2]), m.steel, stowed, 'beltTongue');
+  const foot = low[1] + 0.03; // in to the top of the reel
+  const up = lapOnly ? 0 : 0.09 / (top[1] - foot); // how far up the strap its tongue hangs
+  if (!lapOnly) mesh(ribbonGeometry([top, [low[0], foot, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
+  mesh(rounded(0.03, 0.05, 0.008, 0.003).translate(low[0] + (top[0] - low[0]) * up - out * 0.004, foot + 0.09, low[2] + (top[2] - low[2]) * up), m.steel, stowed, 'beltTongue');
   mesh(seatBeltWornGeometry({ top, low, buckle, hip, lapOnly }), web, worn, 'beltWorn');
   // The fixed parts: the D-loop at the shoulder, the reel at the bottom of the pillar, the buckle on its stalk.
   if (!lapOnly) mesh(rounded(0.05, 0.03, 0.02, 0.008).translate(top[0], top[1], top[2]), m.plastic, group, 'beltLoop');
