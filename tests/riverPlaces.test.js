@@ -6,6 +6,8 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { Parts } from '../src/world/parts.ts';
 import { createRiver } from '../src/world/river.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { brookEdgeRuns } from '../src/world/brookEdge.ts';
+import { GroundGrid } from '../src/world/groundTiles.ts';
 import { LANE_BRIDGE_WALL, bridgePier } from '../src/world/brook.ts';
 import { riversidePlaces, fenceStretches } from '../src/world/riverPlaces.ts';
 
@@ -201,6 +203,28 @@ describe('the brook\'s banks past the village (#1535)', () => {
     for (const side of [-1, 1]) {
       const xs = all.filter((p) => Math.sign(p.z - brook.zAt(p.x)) === side).map((p) => p.x).sort((a, b) => a - b);
       expect(Math.max(...xs.slice(1).map((x, i) => x - xs[i])), 'bare bank between two drifts').toBeGreaterThan(3.5);
+    }
+  });
+});
+
+describe('the water\'s edge by the lane\'s bridge (#1535)', () => {
+  const runs = brookEdgeRuns(brook, ground, lane.x);
+
+  it('has a strip of wet mud on both banks either side, over every tooth of the drawn ground, meeting the water in a smooth line', () => {
+    expect(runs.length).toBe(4);
+    const grid = new GroundGrid({ minX: Math.floor(lane.x) - 30, maxX: Math.floor(lane.x) + 30, minZ: 260, maxZ: 320 }, ground);
+    for (const run of runs) {
+      for (const section of run) {
+        const [x, , z] = section[1];
+        const side = Math.sign(z - brook.zAt(x));
+        for (let r = 0; r < Math.abs(z - brook.zAt(x)) - 0.25; r += 0.05) {
+          expect(grid.surfaceAt(x, brook.zAt(x) + side * r), `a tooth in front of it at ${x}`).toBeLessThan(brook.levelAt(x) + 0.05);
+        }
+        expect(section[0][1]).toBeLessThan(brook.levelAt(x));
+        for (const [px, y, pz] of section.slice(1)) expect(y).toBeGreaterThan(Math.max(brook.levelAt(px), grid.surfaceAt(px, pz)));
+      }
+      const out = run.map((s) => Math.abs(s[1][2] - brook.zAt(s[1][0])));
+      for (let i = 1; i + 1 < out.length; i++) expect(Math.abs(out[i + 1] - 2 * out[i] + out[i - 1]), `a kink at ${run[i][1][0]}`).toBeLessThan(0.3);
     }
   });
 });

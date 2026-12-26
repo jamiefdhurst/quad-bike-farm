@@ -16,6 +16,7 @@ import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, CRACK_WILLOW_SCALE, WILLOW_TRUNK } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
@@ -201,7 +202,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
  * thistles, docks and cowpats through the kit (`placeInNumbers`) with the draw distance, and the stock fence along the brook (kits/fencing.ts), a set piece of its own.
  */
 function buildRiversideCover(
-  { scene, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
+  { scene, layout, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
 ): void {
   const random = streamFor('riversideModels');
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
@@ -225,6 +226,7 @@ function buildRiversideCover(
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
   const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
   scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
+  if (heights.brook?.bridge) scene.add(buildBrookEdge(heights.brook, (x, z) => heights.heightAt(x, z), layout.publicLane.x)); // the water's edge by the lane's bridge (#1535)
   // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {
     const { points, gaps } = places.fence;

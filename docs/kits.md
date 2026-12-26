@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 305 pieces.
+59 kit modules, 307 pieces.
 
 ## Kits by thing
 
@@ -105,6 +105,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `roundPostGeometry` | A round treated post with its sawn end, for the stock fence's timber, its foot in the ground | radius, height, sides, which sawn end |  |  | 1 | 30 | 1 | 0 |
 | `plainStrand` | One strand of plain wire pulled straight between two points | a, b, radius |  |  | 1 | 6 | 1 | 0 |
 | `stockFenceMaterials` | The stock fence's materials: weathered treated timber, galvanised plain wire and its bright barbed strand | nothing |  |  | 3 | 864 | 3 | 1 |
+| `brightBarbedTexture` | A stock fence's barbed wire on its ribbon, finer and still galvanised | nothing |  |  | 1 | 2 | 1 | 0 |
 | `barbedWireTexture` | The barbed wire drawn on a ribbon, rust and all | nothing |  |  | 1 | 2 | 1 | 0 |
 | `hexNettingTexture` | Galvanised hexagonal netting (chicken wire, about 38 mm mesh) on a clear ground, a tile 15 cm each way | nothing |  |  | 1 | 2 | 1 | 0 |
 | `hexNettingMaterial` | The hexagonal netting as a cut-out, both sides, its mesh kept in the small mipmaps; one shared, uvs in tiles of HEX_NETTING | nothing |  |  | 1 | 2 | 1 | 2 |
@@ -145,7 +146,8 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `cattleGridPieces` | A cattle grid over its pit by role (kerb, wall, floor, steel, bearer, silt, leaves): bars across z kerb to kerb on bearers, the pit as deep as GRID_PIT_DEPTH | size, random |  |  | 9 | 2,412 | 1 | 1 |
 | `pitMaterial` | A cattle grid pit's leaves, coloured in their vertices | nothing |  |  | 1 | 288 | 1 | 1 |
 | `buildDrainGrate` | A road drain: the road grate in its concrete frame, flat, its slots across +x | nothing |  |  | 11 | 132 | 3 | 2 |
-| `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, or the tracks alone | kind | ramp, bank, ruts |  | 1 | 2 | 1 | 0 |
+| `earthTexture` | Earth by kind: a jump's packed face with its tyre tracks and hard lip, a bank's rough side, the tracks alone, or wet mud | kind | ramp, bank, ruts, wet |  | 1 | 2 | 1 | 0 |
+| `wetEarthMaterial` | Wet mud for the water's edge, darkened and faded into the ground by its vertices, one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `earthMaterial` | Earth's shared material of a kind, the tracks alone see-through | kind |  |  | 1 | 288 | 1 | 1 |
 | `grassMaterial` | The verge's grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse's lawns are it | across, tile, size |  |  | 1 | 288 | 1 | 2 |
 
