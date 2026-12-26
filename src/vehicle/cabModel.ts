@@ -463,6 +463,11 @@ export function tyre(): THREE.BufferGeometry {
   return treadTyre('allTerrain', { radius: R, width: TYRE_W, rimR: RIM_R, count: 28, segments: 44 });
 }
 
+/** The same tyre with fewer, broader blocks, for one that only goes by or stands parked. */
+export function passingTyre(): THREE.BufferGeometry {
+  return treadTyre('allTerrain', { radius: R, width: TYRE_W, rimR: RIM_R, count: 18, segments: 28 });
+}
+
 /** A steel wheel: the dished disc with its ring of holes suggested by bolts, in Limestone, and a hub cap. */
 export function addWheelFace(spin: THREE.Object3D, side: number, rim: THREE.Material = MAT.rim): void {
   axleCyl(RIM_R, TYRE_W + 0.02, rim, 0, 0, 0, spin);

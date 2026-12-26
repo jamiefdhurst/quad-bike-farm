@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAT, add, badge, fitText, label, plate, tube, tyre, cached } from './cabModel.ts';
+import { MAT, add, badge, fitText, label, plate, tube, tyre, passingTyre, cached } from './cabModel.ts';
 import {
   CRAG_LAMPS, DEF_ARCH, DEF_BACK_DOOR, DEF_DOOR, DEF_END, DEF_FRONT, DEF_PLATE, DEF_SCREEN, DEF_SCREEN_TOP_Z, DEF_SPARE, DEF_WHEELBASE, defScreenZ,
 } from './cragBody.ts';
@@ -72,8 +72,8 @@ export function addSteelWheel(parent: THREE.Object3D, rim: THREE.Material, place
 }
 
 /** The spare's tyre, facing +z, without the side that lies against the door. */
-function spareTyre(): THREE.BufferGeometry {
-  const g = cached('tyre', tyre).clone().rotateY(-Math.PI / 2).toNonIndexed();
+function spareTyre(passing: boolean): THREE.BufferGeometry {
+  const g = (passing ? cached('tyrePassing', passingTyre) : cached('tyre', tyre)).clone().rotateY(-Math.PI / 2).toNonIndexed();
   const p = g.getAttribute('position');
   const n = g.getAttribute('normal');
   const seen = Array.from({ length: p.count / 3 }, (_, i) => i * 3).filter((i) => !(p.getZ(i) < -0.05 && p.getZ(i + 1) < -0.05 && p.getZ(i + 2) < -0.05 && n.getZ(i) < -0.5));
@@ -383,7 +383,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     // The spare on its carrier: a whole wheel, its nuts showing.
     const at = new THREE.Vector3(DEF_SPARE.x - hinge[0], DEF_SPARE.y, -0.04 - 0.105);
     const place = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(at);
-    add(cached('cragSpareTyre', spareTyre).clone().applyMatrix4(place), MAT.rubber, d);
+    add(cached(passing ? 'cragSpareTyrePassing' : 'cragSpareTyre', () => spareTyre(passing)).clone().applyMatrix4(place), MAT.rubber, d);
     addSteelWheel(d, MAT.rim, place);
     box(0.24, 0.24, 0.06, MAT.chassis, DEF_SPARE.x, DEF_SPARE.y, -0.028);
     mergeStatic(d);

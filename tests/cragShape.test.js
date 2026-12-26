@@ -100,4 +100,20 @@ describe('the Crag against its photos', () => {
     });
     expect([...out].slice(0, 12)).toEqual([]);
   });
+
+  it('has no more triangles, going by on the lane, than the model before it had (52,742), and none of what nobody sees: the belts, the levers, the switches and the pedals', () => {
+    const drawn = (m) => {
+      let n = 0;
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        for (let p = o; p; p = p.parent) if (!p.visible) return;
+        n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+      });
+      return n;
+    };
+    const van = buildCragModel({ passing: true });
+    expect(drawn(van)).toBeLessThanOrEqual(52742);
+    for (const name of ['belt_driver', 'belt_rearLeft', 'gearLever', 'parkBrakeLever', 'radio']) expect(van.getObjectByName(name), name).toBeFalsy();
+    for (const name of ['handlebars', 'riderAnchor', 'doorLeft', 'doorRight', 'backDoor', 'towHitch']) expect(van.getObjectByName(name), name).toBeTruthy();
+  });
 });

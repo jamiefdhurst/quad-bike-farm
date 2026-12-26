@@ -12,7 +12,7 @@ import { buildGlovebox } from './detail/switchgear.ts';
 import { buildRadio } from './detail/radios.ts';
 import { buildEngineBay, bayMaterials } from './engineBay.ts';
 import {
-  MAT, add, tube, axleCyl, label, badge, trimMaterials, addPedals, tyre, cached,
+  MAT, add, tube, axleCyl, label, badge, trimMaterials, addPedals, tyre, passingTyre, cached,
   CAB_SEATS, CRAG_REAR_SEATS, SEAT_BACK, HANDBRAKE_OFF, TIPPING_SEATS, CRAG_LAYOUT, R,
 } from './cabModel.ts';
 import {
@@ -111,6 +111,7 @@ export function buildCragModel(
     }
   }
 
+  const inside = passing ? new THREE.Group() : root; // where the belts, the switches and the levers go: on one that only goes by, nowhere
   addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.dash, dark: plastic2, lining }, { reg: regText, passing });
   addInterior();
   addControls();
@@ -214,7 +215,7 @@ export function buildCragModel(
       const hip = [s.x, s.y - 0.05, s.z + SEAT_BACK];
       const top = lapOnly ? [belt.anchor, 0.98, -0.44] : [belt.anchor, 1.5, door.rear - 0.04];
       const low = lapOnly ? [belt.anchor, 0.98, -0.44] : [belt.anchor, 0.9, door.rear - 0.12];
-      root.add(buildSeatBelt(seat, { top, low, buckle: [belt.buckle, 0.99, -0.42], hip, lapOnly, mats: { webbing } }));
+      inside.add(buildSeatBelt(seat, { top, low, buckle: [belt.buckle, 0.99, -0.42], hip, lapOnly, mats: { webbing } }));
     }
     // The back bench's: a diagonal and lap belt for the outer two from a loop on the C pillar (the solid panel across the side window behind them)
     // down to a reel on top of the wheel box, and a lap belt for the middle one, each with its buckle in the crease between cushion and backrest.
@@ -224,7 +225,7 @@ export function buildCragModel(
       const hip = [s.x, s.y - 0.05, s.z + SEAT_BACK];
       const top = lapOnly ? [belt.anchor, 0.99, -1.2] : [belt.anchor, 1.5, -1.43];
       const low = lapOnly ? [belt.anchor, 0.99, -1.2] : [belt.anchor, 1.12, -1.42];
-      root.add(buildSeatBelt(seat, { top, low, buckle: [belt.buckle, 0.99, -1.18], hip, lapOnly, mats: { webbing } }));
+      inside.add(buildSeatBelt(seat, { top, low, buckle: [belt.buckle, 0.99, -1.18], hip, lapOnly, mats: { webbing } }));
     }
   }
 
@@ -272,10 +273,10 @@ export function buildCragModel(
     rbox(D.half * 2 - 0.04, D.top - D.face - 0.04, D.z0 - D.z1 - 0.06, 0.012, plastic2, 0, (D.top + D.face) / 2 - 0.02, (D.z0 + D.z1) / 2 + 0.03, root); // the body of it, solid behind the face
     rbox(0.9, 0.3, 0.03, 0.01, plastic2, -0.32, 0.77, D.z0 - 0.035, root); // the plastic lining on the bulkhead under the driver's end of the shelf, behind the pedals: none on the passenger's side, where it is open for legs
     for (const s of [-1, 1]) {
-      rbox(0.2, 0.004, 0.05, 0.002, MAT.black, s * 0.32, D.top + 0.002, 0.4, root); // a demister grille: a black plate with slots across it
-      for (let i = 0; i < 5; i++) rbox(0.19, 0.003, 0.004, 0.001, plastic, s * 0.32, D.top + 0.004, 0.378 + i * 0.011, root);
+      rbox(0.2, 0.004, 0.05, 0.002, MAT.black, s * 0.32, D.top + 0.002, 0.4, inside); // a demister grille: a black plate with slots across it
+      for (let i = 0; i < 5; i++) rbox(0.19, 0.003, 0.004, 0.001, plastic, s * 0.32, D.top + 0.004, 0.378 + i * 0.011, inside);
     }
-    rbox(1.4, 0.004, 0.025, 0.002, MAT.black, 0, D.top + 0.002, D.z0 - 0.04, root); // the demister slot along the screen's foot
+    rbox(1.4, 0.004, 0.025, 0.002, MAT.black, 0, D.top + 0.002, D.z0 - 0.04, inside); // the demister slot along the screen's foot
     // The binnacle: the pod (the old fixed point) in the top of the slab, with an eyebrow over it.
     const dash = buildDash(dashStyle);
     dash.group.position.set(D.pod.x, D.pod.y, D.pod.z);
@@ -288,7 +289,7 @@ export function buildCragModel(
       for (let i = 0; i < at.count; i++) at.setZ(i, Math.min(at.getZ(i), 0.008));
     }
     dash.group.userData.keep = true;
-    root.add(dash.group);
+    inside.add(dash.group);
     quad.userData.dash = dash;
     quad.userData.metalBody = true;
     quad.userData.podMount = null;
@@ -312,19 +313,19 @@ export function buildCragModel(
     // (a head unit with a display and a row of preset buttons) and the heater's two knobs under it. The `radio` is the game's one.
     const st = D.stack;
     const front = D.z1 - 0.02; // the stack's face
-    rbox(st.w, 0.28, 0.26, 0.01, console_, st.x, 1.0, front + 0.13, root);
+    rbox(st.w, 0.28, 0.26, 0.01, console_, st.x, 1.0, front + 0.13, inside);
     const fit = (g: THREE.Object3D, x: number, y: number, z: number, rot = Math.PI) => {
       g.position.set(x, y, z);
       g.rotation.y = rot;
-      root.add(g);
+      inside.add(g);
     };
     const rocker = (x: number, y: number, on: boolean, z = front, name: string | null = null) => { // a rocker: a bezel with a cap tipped one way or the other, on a face at z
-      rbox(0.03, 0.04, 0.006, 0.002, MAT.black, x, y, z - 0.003, root);
+      rbox(0.03, 0.04, 0.006, 0.002, MAT.black, x, y, z - 0.003, inside);
       const rest = on ? 0.15 : -0.15;
       if (!name) {
-        const cap = rbox(0.022, 0.032, 0.01, 0.002, console_, x, y, z - 0.009, root);
+        const cap = rbox(0.022, 0.032, 0.01, 0.002, console_, x, y, z - 0.009, inside);
         cap.rotation.x = rest;
-        rbox(0.012, 0.004, 0.004, 0.001, on ? MAT.amber : MAT.chassis, x, y + 0.008, z - 0.015, root);
+        rbox(0.012, 0.004, 0.004, 0.001, on ? MAT.amber : MAT.chassis, x, y + 0.008, z - 0.015, inside);
         return;
       }
       const g = new THREE.Group(); // a wired one is its own group, pivoting at its middle, so it can be tipped
@@ -334,7 +335,7 @@ export function buildCragModel(
       g.rotation.x = rest;
       add(new THREE.BoxGeometry(0.022, 0.032, 0.01), console_, g);
       add(new THREE.BoxGeometry(0.012, 0.004, 0.004), MAT.amber, g).position.set(0, 0.008, -0.006);
-      root.add(g);
+      inside.add(g);
       rockers[name] = g;
     };
     // The top row, left to right: hazards, lights, radio (wired), and two that do nothing yet (the fog lamps).
@@ -342,9 +343,9 @@ export function buildCragModel(
     radioUnit = buildRadio('dab', { w: 0.3, h: 0.07 }); // the shared head unit (detail/radios.ts), the same as the Tor's
     radioUnit.position.set(st.x, 0.995, front - 0.0015);
     radioUnit.rotation.y = Math.PI;
-    root.add(radioUnit);
+    inside.add(radioUnit);
     quad.userData.liveMaterials.push(radioUnit.userData.faceMaterial); // its display lights with the radio, so the mud coat leaves its material alone
-    for (const x of [-0.1, 0.1]) add(new THREE.CylinderGeometry(0.018, 0.02, 0.014, 12).rotateX(Math.PI / 2), MAT.knob, root).position.set(st.x + x, 0.915, front - 0.007); // the heater's rotary knobs
+    for (const x of [-0.1, 0.1]) add(new THREE.CylinderGeometry(0.018, 0.02, 0.014, 12).rotateX(Math.PI / 2), MAT.knob, inside).position.set(st.x + x, 0.915, front - 0.007); // the heater's rotary knobs
     // The heater's two sliders at the driver's end of the face (red-to-blue strips), and a row of three rockers on the face between the column and
     // the stack.
     const strips = label(0.1, 0.14, 400, (g, W, H) => {
@@ -357,10 +358,10 @@ export function buildCragModel(
         g.fillStyle = grad;
         g.fillRect(W * (x - 0.07), H * 0.1, W * 0.14, H * 0.8);
       }
-    }, root);
+    }, inside);
     strips.position.set(-0.72, 1.0, D.z1 - 0.002);
     strips.rotation.y = Math.PI;
-    for (const x of [-0.7, -0.74]) rbox(0.016, 0.03, 0.018, 0.004, MAT.black, x, 0.99, D.z1 - 0.011, root); // the sliders
+    for (const x of [-0.7, -0.74]) rbox(0.016, 0.03, 0.018, 0.004, MAT.black, x, 0.99, D.z1 - 0.011, inside); // the sliders
     for (const [i, on] of [[0, false], [1, false], [2, true]] as const) rocker(-0.28 + i * 0.05, 1.0, on, D.z1);
     // The passenger's glovebox: a lid in the dash face on that side, as on the real one, and nothing under it: the dash stops at the face, so there is
     // room for a passenger's knees (it was a box hanging under the face, a black panel in the way).
@@ -371,7 +372,7 @@ export function buildCragModel(
       g.name = name;
       g.userData.keep = true;
       g.visible = false;
-      root.add(g);
+      inside.add(g);
     }
     // The levers on the console: the gear lever (a long bent stalk out of a big black gaiter, a ball knob), the high and low transfer lever and the
     // yellow-knobbed diff lock lever, through a plate. Short, so none reaches the dash.
@@ -382,15 +383,15 @@ export function buildCragModel(
       g.position.set(x, 0.84, 0.04);
       tube([0, 0, 0], [0, len, 0], 0.009, MAT.galv, g, 5);
       add(new THREE.SphereGeometry(r, 12, 10), mat, g).position.set(0, len, 0);
-      root.add(g);
+      inside.add(g);
     };
     lever('gearLever', -0.08, MAT.knob, 0.3, 0.03);
     lever('transferKnob', 0.06, MAT.knob, 0.2, 0.018);
     lever('diffLockKnob', 0.14, MAT.yellow, 0.14, 0.016);
-    add(new THREE.CylinderGeometry(0.04, 0.075, 0.08, 14), MAT.rubber, root).position.set(-0.08, 0.88, 0.04); // the gear lever's big gaiter
-    for (const x of [0.06, 0.14]) add(new THREE.CylinderGeometry(0.024, 0.04, 0.05, 12), MAT.rubber, root).position.set(x, 0.865, 0.04);
-    rbox(0.24, 0.012, 0.18, 0.005, MAT.steel, 0.1, 0.88, 0.04, root); // the plate round the transfer and diff lock levers
-    addPedals(root, { pivot: [0.93, 0.53], foot: [0.66, 0.32] }); // the pedals: clutch, brake and accelerator, black pads on arms from the bulkhead's lining; your feet work them (poseCabControls)
+    add(new THREE.CylinderGeometry(0.04, 0.075, 0.08, 14), MAT.rubber, inside).position.set(-0.08, 0.88, 0.04); // the gear lever's big gaiter
+    for (const x of [0.06, 0.14]) add(new THREE.CylinderGeometry(0.024, 0.04, 0.05, 12), MAT.rubber, inside).position.set(x, 0.865, 0.04);
+    rbox(0.24, 0.012, 0.18, 0.005, MAT.steel, 0.1, 0.88, 0.04, inside); // the plate round the transfer and diff lock levers
+    addPedals(inside, { pivot: [0.93, 0.53], foot: [0.66, 0.32] }); // the pedals: clutch, brake and accelerator, black pads on arms from the bulkhead's lining; your feet work them (poseCabControls)
     // The handbrake: a ratchet lever on the right of the console, by the driver's left knee. Down and forward when off; pulled up and back when on.
     const hb = new THREE.Group();
     hb.name = 'parkBrakeLever';
@@ -400,15 +401,15 @@ export function buildCragModel(
     add(new THREE.CylinderGeometry(0.019, 0.022, 0.1, 10), MAT.knob, hb).position.set(0, 0.24, 0);
     rbox(0.014, 0.014, 0.02, 0.004, MAT.red, 0, 0.295, 0, hb); // the release button
     hb.rotation.x = HANDBRAKE_OFF;
-    root.add(hb);
-    rbox(0.012, 0.1, 0.1, 0.004, MAT.steel, -0.22, 0.84, -0.07, root); // the ratchet quadrant it moves against
-    add(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), MAT.rubber, root).position.set(-0.22, 0.84, -0.05); // and its gaiter
+    inside.add(hb);
+    rbox(0.012, 0.1, 0.1, 0.004, MAT.steel, -0.22, 0.84, -0.07, inside); // the ratchet quadrant it moves against
+    add(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), MAT.rubber, inside).position.set(-0.22, 0.84, -0.05); // and its gaiter
     for (const name of ['fuelTap', 'chokeLever']) { // Quad poses these two on a quad; the 200TDi has neither
       const g = new THREE.Group();
       g.name = name;
       g.userData.keep = true;
       g.visible = false;
-      root.add(g);
+      inside.add(g);
     }
   }
 
@@ -468,7 +469,7 @@ export function buildCragModel(
     const spin = new THREE.Group();
     spin.name = 'spin';
     spin.userData.keep = true;
-    add(cached('tyre', tyre), MAT.rubber, spin);
+    add(passing ? cached('tyrePassing', passingTyre) : cached('tyre', tyre), MAT.rubber, spin);
     addSteelWheel(spin, MAT.rim, new THREE.Matrix4().makeRotationY((Math.sign(w.x) * Math.PI) / 2));
     wheelModel.add(spin);
     quad.add(wheelModel);
