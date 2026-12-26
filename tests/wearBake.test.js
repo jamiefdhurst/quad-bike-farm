@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { findCreases, bakeWear, bakeNooks, bakeNooksSteps, pieces, hash01 } from '../src/vehicle/detail/wear.ts';
+import { DEFAULT_WEAR_BAKE, findCreases, bakeWear, bakeNooks, bakeNooksSteps, pieces, hash01 } from '../src/vehicle/detail/wear.ts';
 
 const L = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.2, 0.05), new THREE.Vector2(0.05, 0.05), new THREE.Vector2(0.05, 0.2), new THREE.Vector2(0, 0.2)]);
 
@@ -78,6 +78,17 @@ describe('wear: nooks', () => {
 });
 
 describe('wear: marks on a part with no neighbours', () => {
+  it('a part with a nookMax has no more grime than that, however close its neighbour, as a body cut into flush panels needs', () => {
+    const panels = () => [new THREE.PlaneGeometry(0.4, 0.4, 4, 4), new THREE.PlaneGeometry(0.4, 0.4, 4, 4)].map((g) => bakeWear(g));
+    const most = (nookMax) => {
+      const [a, b] = panels();
+      bakeNooks([{ geometry: a, matrix: new THREE.Matrix4(), nookMax }, { geometry: b, matrix: new THREE.Matrix4().makeTranslation(0.004, 0, 0.004) }], { ...DEFAULT_WEAR_BAKE, nookCount: 1 });
+      return Math.max(...a.attributes.wearNook.array) / 255;
+    };
+    expect(most(undefined)).toBe(1);
+    expect(most(0.3)).toBeCloseTo(0.3, 2);
+  });
+
   it('a part with a nookMin gets patchy grime, a steady amount each time, and one without gets none', () => {
     const g = () => bakeWear(new THREE.BoxGeometry(1, 0.1, 1, 4, 1, 4));
     const marked = g();

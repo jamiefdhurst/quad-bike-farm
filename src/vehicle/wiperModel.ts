@@ -75,8 +75,8 @@ export function addWiperStalk(column: THREE.Object3D, y: number, mat: THREE.Mate
   stalk.userData.axis = new THREE.Vector3(0, Math.sin(column.rotation.x), Math.cos(column.rotation.x));
   stalk.position.set(0, y, 0);
   if (modern) {
-    piece(new RoundedBoxGeometry(0.12, 0.014, 0.024, 2, 0.006).translate(-0.075, 0, 0), mat, stalk); // a flat moulded arm
-    piece(new RoundedBoxGeometry(0.05, 0.024, 0.03, 2, 0.0099).translate(-0.155, 0, 0), mat, stalk); // and a wide end you push
+    piece(new RoundedBoxGeometry(0.12, 0.014, 0.024, 1, 0.006).translate(-0.075, 0, 0), mat, stalk); // a flat moulded arm
+    piece(new RoundedBoxGeometry(0.05, 0.024, 0.03, 1, 0.0099).translate(-0.155, 0, 0), mat, stalk); // and a wide end you push
     const symbol = wiperSymbol();
     if (symbol) {
       const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.02, 0.02), symbol);

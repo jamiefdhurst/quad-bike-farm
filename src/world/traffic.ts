@@ -147,7 +147,7 @@ const LANE_KINDS_VAN_COLOURS = [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6];
 export const A_ROAD_KINDS: Record<string, TrafficKind> = {
   finch: { model: 'finch', colours: [0x9fb8cc], weight: 3 },
   griffin: { model: 'griffin', colours: [0x2c4a36], weight: 3 },
-  van: { model: 'crag', colours: LANE_KINDS_VAN_COLOURS, weight: 2 }, // the lane's own vans' paints, so no more bodies are built for them
+  van: { model: 'passingCrag', colours: LANE_KINDS_VAN_COLOURS, weight: 2 }, // the lane's own vans' paints, so no more bodies are built for them
   lorry: { model: 'lorry', colours: [0xe8e8e4, 0xa8261f], weight: 1.5 },
 };
 
@@ -156,7 +156,7 @@ export const A_ROAD_KINDS: Record<string, TrafficKind> = {
  * its speed (a range in m/s, or null for the params' lane speeds).
  */
 export const LANE_KINDS: Record<string, TrafficKind> = {
-  van: { model: 'crag', colours: [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6], weight: 3, speed: null },
+  van: { model: 'passingCrag', colours: [0xe8e8e4, 0x1d3d73, 0x6b7076, 0xf2f0e6], weight: 3, speed: null },
   tor: { model: 'tor', colours: [0x3b4a36, 0x7a2a22, 0x8c8f90, 0x2d3f66], weight: 2, speed: null },
   tractor: { model: 'tractor', colours: [0x2f6b34, 0x234d8a, 0xb02a20], weight: 1, speed: 'tractor' },
   utv: { model: 'utv', colours: [0x4f5b3a, 0xb8860b, 0x7a2a22], weight: 1, speed: null },
@@ -167,7 +167,7 @@ export const VISITOR_KINDS: Record<VisitorKind, VisitorSpec> = {
   post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.ts)
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
   // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.ts). Not dealt with the others.
-  tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
+  tuner: { model: 'visitingCrag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
   // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (visitors/deliveryHost.ts, its own route). Not dealt with the others.
   mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
 };

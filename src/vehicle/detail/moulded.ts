@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cabMats, mesh } from './parts.ts';
 import { type Kit } from '../../world/kits/catalogue.ts';
@@ -13,6 +14,20 @@ export type Vec3 = readonly [number, number, number];
 export function indexed(g: THREE.BufferGeometry): THREE.BufferGeometry {
   if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
   return g;
+}
+
+/**
+ * A box with its edges cut back flat by `c`: they catch the light as a folded or cast part's do, for 44 triangles where a rounded box takes 300. For the
+ * small hard parts outside (hinges, brackets, a bumper's irons). No UVs.
+ */
+export function bevelBox(w: number, h: number, d: number, c: number): THREE.BufferGeometry {
+  const half = [w / 2, h / 2, d / 2];
+  const cut = Math.min(c, ...half.map((v) => v * 0.9));
+  const points = [0, 1, 2].flatMap((face) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { // each corner three times, once on each of the faces it joins
+    const at = half.map((v, i) => (k & (1 << i) ? 1 : -1) * (i === face ? v : v - cut));
+    return new THREE.Vector3(at[0], at[1], at[2]);
+  }));
+  return new ConvexGeometry(points);
 }
 
 /** Several geometries as one, UVs and all (parts.ts's `merge` drops them). A piece without UVs is given blank ones. */
@@ -143,6 +158,7 @@ export const KIT: Kit = {
   name: 'Mouldings',
   about: 'A car\'s dash and the hood over its dials, each one moulding from its own numbers, with UVs in metres',
   helpers: {
+    bevelBox: 'a small hard part\'s box with its edges cut back flat, as a geometry',
     indexed: 'gives a geometry handed in an index',
     mergeTrim: 'merges geometries handed in, keeping their UVs',
     skinRings: 'a skin over rings of points handed in, which the pieces here are made with',

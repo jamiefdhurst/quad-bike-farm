@@ -6,6 +6,7 @@ import { voltsFraction } from '../src/vehicle/dashState.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { setHeadlights } from '../src/vehicle/quadModel.ts';
 import { DEF_END, DEF_DOOR, DEF_BACK_DOOR, DEF_SCREEN, DEF_ROOF, DEF_DASH, DEF_HITCH, defScreenZ, DEF_SCREEN_TOP_Z, DEF_SIDE_WINDOW, DEF_PLATE, DEF_ARCH } from '../src/vehicle/cragBody.ts';
+import { CRAG_SURFACE } from '../src/vehicle/cragPanels.ts';
 import { CAB_SEATS, CRAG_REAR_SEATS, CRAG_LAYOUT, poseCabControls } from '../src/vehicle/cabModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
@@ -146,6 +147,7 @@ describe('the 200TDi at its real size', () => {
     const holes = [];
     for (let x = -0.8517; x <= 0.85; x += 0.0497) {
       for (let y = 0.7513; y <= 1.74; y += 0.0497) {
+        if (Math.abs(x) > CRAG_SURFACE.side(y, DEF_END) - 0.004) continue; // past the body's own side, which leans in above the waist as the real one's does (#2329)
         const h = firstHit([x, y, -4], [0, 0, 1]);
         if (!h || h.point.z > -1.7) holes.push(`x ${x.toFixed(2)} y ${y.toFixed(2)}`);
       }

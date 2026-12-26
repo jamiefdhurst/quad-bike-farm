@@ -35,7 +35,8 @@ import { buildAgModel, AG_LAYOUT, AG_GROUND_OFFSET, AG_PROXY } from './shepherdM
 import { buildMowerModel, MOWER_LAYOUT, MOWER_GROUND_OFFSET, MOWER_PROXY } from './mowerModel.ts';
 import { buildTractorModel, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET, TRACTOR_PROXY } from './tractorModel.ts';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_PROXY, UTV_STAND } from './utvModel.ts';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
+import { TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_PROXY, CAB_STAND } from './cabModel.ts';
+import { buildCabModel } from './cabBuild.ts';
 import { buildCarModel, carModelOptions, carLayout, carProxy, CAR_GROUND_OFFSET, CAR_STAND } from './carModel.ts';
 import { CRANK_PARAM_RANGES } from './crankHandle.ts';
 import { stream, vehicleLuck } from '../core/random.ts';

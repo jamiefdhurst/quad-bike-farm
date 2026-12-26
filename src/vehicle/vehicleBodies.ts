@@ -3,7 +3,8 @@
 // traffic's view (#1933), so the world builds its parked vehicles from the vehicles' layer rather than from the visitors'.
 
 import * as THREE from 'three';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from './cabModel.ts';
+import { TOR_LAYOUT, CRAG_LAYOUT, CAB_GROUND_OFFSET, CAB_SEATS } from './cabModel.ts';
+import { buildCabModel } from './cabBuild.ts';
 import { buildTractorModel, poseBaleSpike, TRACTOR_LAYOUT, TRACTOR_GROUND_OFFSET } from './tractorModel.ts';
 import { buildLoaderTractorModel, LOADER_TRACTOR_LAYOUT, LOADER_TRACTOR_GROUND_OFFSET } from './loaderTractorModel.ts';
 import { buildUtvModel, UTV_LAYOUT, UTV_GROUND_OFFSET, UTV_SEATS } from './utvModel.ts';
@@ -41,9 +42,11 @@ export interface BodyWheel { object: THREE.Object3D | null; spin: THREE.Object3D
 
 export const MODELS: Record<string, ModelSpec> = {
   crag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
+  passingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: true }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // the traffic's vans, without the rivets and bolts you only see beside one (#2329)
+  visitingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: 'visits' }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // and one whose driver gets out, the tuner's (#1507)
   tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
   // The post's Crag (#122): the same Crag with the post's made-up logo on both front doors (postLivery.ts, #1505).
-  postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
+  postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: 'visits' }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
   tractor: { build: (c) => buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
   // The neighbour's newer tractor with a front loader (#926): parked scenery, nobody sits in it.
   loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.4, z: -0.72 } },

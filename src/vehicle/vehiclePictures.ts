@@ -10,7 +10,8 @@ import { buildAgModel, AG_LAYOUT } from './shepherdModel.ts';
 import { buildMowerModel, MOWER_LAYOUT } from './mowerModel.ts';
 import { buildTractorModel, TRACTOR_LAYOUT } from './tractorModel.ts';
 import { buildUtvModel, UTV_LAYOUT } from './utvModel.ts';
-import { buildCabModel, TOR_LAYOUT, CRAG_LAYOUT } from './cabModel.ts';
+import { TOR_LAYOUT, CRAG_LAYOUT } from './cabModel.ts';
+import { buildCabModel } from './cabBuild.ts';
 import { buildCarModel, carLayout, carModelOptions } from './carModel.ts';
 import type { UnitSpec } from './quadUnit.ts';
 

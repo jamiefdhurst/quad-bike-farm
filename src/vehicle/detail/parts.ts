@@ -24,6 +24,7 @@ export interface CabMats {
   alloy: THREE.MeshStandardMaterial;
   red: THREE.MeshStandardMaterial;
   glass: THREE.MeshStandardMaterial;
+  tintedGlass: THREE.MeshStandardMaterial;
   mirror: THREE.MeshStandardMaterial;
   reflector: THREE.MeshStandardMaterial;
   lensClear: THREE.MeshStandardMaterial;
@@ -55,6 +56,7 @@ export function cabMats(): CabMats {
     alloy: std(0xb9bcbf, 0.32, 0.85),
     red: std(0xc01818, 0.45),
     glass: std(0x9fb4bd, 0.05, 0.1, { transparent: true, opacity: 0.35 }),
+    tintedGlass: std(0x12181a, 0.05, 0.1, { transparent: true, opacity: 0.78 }), // a roof light's
     mirror: std(0xc8d2d8, 0.04, 1),
     reflector: std(0xe6e6e6, 0.1, 1),
     lensClear: std(0xf2f4f5, 0.08, 0, { transparent: true, opacity: 0.55 }),
@@ -65,8 +67,8 @@ export function cabMats(): CabMats {
   return palette;
 }
 
-/** A rounded box geometry, the corner radius kept inside the box. */
-export function rounded(w: number, h: number, d: number, r: number, segments = 2): THREE.BufferGeometry {
+/** A rounded box geometry, the corner radius kept inside the box. A corner of 4 mm or less is one step round, a third of the triangles, as nobody could see a second. */
+export function rounded(w: number, h: number, d: number, r: number, segments = r <= 0.004 ? 1 : 2): THREE.BufferGeometry {
   const g = new RoundedBoxGeometry(w, h, d, segments, Math.max(1e-4, Math.min(r, Math.min(w, h, d) / 2 - 1e-4)));
   g.deleteAttribute('uv');
   return g;

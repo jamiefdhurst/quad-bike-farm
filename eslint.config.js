@@ -35,7 +35,6 @@ export const LAYERS = [
  * it that has gone until it is taken off.
  */
 export const KNOWN_CYCLES = [
-  ['src/vehicle/cabModel.ts', 'src/vehicle/cragModel.ts', 'src/vehicle/torModel.ts'],
   ['src/world/entranceKit.ts', 'src/world/kits/gates.ts', 'src/world/kits/timber.ts'], // narrowed when matrixAt moved to tiledInstances.ts (#998)
   ['src/world/farmPlacement.ts', 'src/world/treeSpots.ts'],
   ['src/world/kits/stone.ts', 'src/world/kits/walls.ts', 'src/world/outbuildingProps.ts'],

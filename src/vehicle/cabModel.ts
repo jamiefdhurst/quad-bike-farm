@@ -4,8 +4,6 @@ import { markGlass } from './wiperModel.ts';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeStatic, rod } from './quadGeometry.ts';
 import { treadTyre } from './detail/tread.ts';
-import { buildTorModel } from './torModel.ts';
-import { buildCragModel } from './cragModel.ts';
 import { DEF_WHEELBASE, DEF_TRACK } from './cragBody.ts';
 
 // The Tor: an old 88-inch pick-up, procedural like the UTV. Ladder chassis on leaf springs and live axles, flat-topped
@@ -465,6 +463,11 @@ export function tyre(): THREE.BufferGeometry {
   return treadTyre('allTerrain', { radius: R, width: TYRE_W, rimR: RIM_R, count: 28, segments: 44 });
 }
 
+/** The same tyre with fewer, broader blocks, for one that only goes by or stands parked. */
+export function passingTyre(): THREE.BufferGeometry {
+  return treadTyre('allTerrain', { radius: R, width: TYRE_W, rimR: RIM_R, count: 18, segments: 28 });
+}
+
 /** A steel wheel: the dished disc with its ring of holes suggested by bolts, in Limestone, and a hub cap. */
 export function addWheelFace(spin: THREE.Object3D, side: number, rim: THREE.Material = MAT.rim): void {
   axleCyl(RIM_R, TYRE_W + 0.02, rim, 0, 0, 0, spin);
@@ -532,18 +535,7 @@ export function buildWheel(w: { x: number }, rim?: THREE.Material): THREE.Group 
   return wheel;
 }
 
-// The Tor or Crag ----------------------------------------------------------------
-
-export function buildCabModel(
-  { bodyColor = 0x3b4a36, dashStyle = 'tor', variant = 'tor', reg = null }: {
-    bodyColor?: THREE.ColorRepresentation; dashStyle?: string; variant?: string; reg?: string | null;
-  } = {},
-): THREE.Group {
-  // Each has its own model: cragModel.js, torModel.js. The variant is kept for the snorkel, which stands on a different wing.
-  const model = variant === 'crag' ? buildCragModel({ bodyColor, dashStyle, reg }) : buildTorModel({ bodyColor, dashStyle, reg });
-  model.userData.variant = variant;
-  return model;
-}
+// How they are posed -------------------------------------------------------------
 
 /** Tips the 200TDi's outer front backrests forward, 0 (upright) to 1 (right forward), by seat name ({ left, driver }). */
 export function poseSeatTips(model: THREE.Object3D, tips: Record<string, number | undefined>): void {

@@ -90,6 +90,7 @@ interface QuadBay {
   car?: undefined;
   face: number;
   inner: number;
+  wall?: number; // the inner wing's face, where it is further out than `inner`: the bonnet stay's clip reaches it
   wingTop: number;
   bulkhead?: number;
   front?: number;
@@ -103,7 +104,7 @@ export type Bay = QuadBay | CarBay;
 
 export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay; vauclair: CarBay; yak: QuadBay } = {
   tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
-  crag: { face: 1.72, inner: 0.4, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
+  crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
@@ -138,10 +139,12 @@ function carBay(kind: string): CarBay {
 export function buildBonnet(
   root: THREE.Object3D,
   kind: string,
-  { stations, exponent, paint, extras = null, frame = true, catchX = 0.24, bay = 'engineBay' }: {
+  { stations, exponent = 3, paint, extras = null, frame = true, catchX = 0.24, bay = 'engineBay', skin = null, under: underAt = null }: {
     stations: { z: number; w: number; y0: number; y1: number }[];
-    exponent: number;
+    exponent?: number;
     paint: Std;
+    skin?: ((inner: THREE.Group) => THREE.Mesh) | null;
+    under?: ((z: number) => number) | null;
     extras?: ((inner: THREE.Group) => void) | null;
     frame?: boolean;
     catchX?: number;
@@ -159,18 +162,21 @@ export function buildBonnet(
   const inner = new THREE.Group(); // in the body's frame, so the pieces are placed as they always were
   inner.position.set(0, -b.hinge.y, -b.hinge.z);
   g.add(inner);
-  mesh(loftGeometry(stations, { exponent }), paint, inner, 'bonnetSkin');
+  if (skin) skin(inner).name = 'bonnetSkin';
+  else mesh(loftGeometry(stations, { exponent }), paint, inner, 'bonnetSkin');
   // The underside is the skin's own: bare painted metal, no lining. Its stiffening frame round the edge and the cross braces are a shade
   // darker (no sun on them), each a few millimetres into the skin.
   const under = std(new THREE.Color(paint.color).multiplyScalar(0.78).getHex(), 0.6, 0.2, { side: THREE.DoubleSide, map: paintSurface('paint') });
   const z0 = stations[0].z + 0.06;
   const z1 = stations[stations.length - 1].z - 0.05;
-  const y = Math.min(...stations.map((s) => s.y0)) + 0.004;
+  const low = Math.min(...stations.map((s) => s.y0)) + 0.004;
+  const y = (z: number) => underAt?.(z) ?? low; // where the frame meets the skin
   const hw = Math.min(...stations.map((s) => s.w)) / 2 - 0.09;
   if (frame) {
     const ribs: THREE.BufferGeometry[] = []; // plain boxes: they are seen only with it up, and every passing Tor carries them
-    for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.04, 0.025, z1 - z0).translate(s * hw, y - 0.012, (z0 + z1) / 2)); // the side rails
-    for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(hw * 2 + 0.04, 0.025, 0.04).translate(0, y - 0.012, z)); // the cross members
+    const slope = Math.atan2(y(z0) - y(z1), z1 - z0);
+    for (const s of [-1, 1]) ribs.push(new THREE.BoxGeometry(0.04, 0.025, (z1 - z0) / Math.cos(slope)).rotateX(slope).translate(s * hw, (y(z0) + y(z1)) / 2 - 0.012, (z0 + z1) / 2)); // the side rails
+    for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(hw * 2 + 0.04, 0.025, 0.04).translate(0, y(z) - 0.012, z)); // the cross members
     mesh(merge(ribs), under, inner, 'bonnetFrame');
   }
   // Two catches on the front edge, the over-centre kind, their keepers on the grille panel below (fixed to the body, not the bonnet).
@@ -181,7 +187,7 @@ export function buildBonnet(
     inner.add(c);
     mesh(new THREE.BoxGeometry(0.05, 0.03, 0.03), m.steel, root).position.set(s * catchX, front.y0 - 0.012, front.z - 0.02); // the keeper, on the panel's top
   }
-  if (frame) mesh(merge(boltRow([-0.3, y - 0.024, z0], [0.3, y - 0.024, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
+  if (frame) mesh(merge(boltRow([-0.3, y(z0) - 0.024, z0], [0.3, y(z0) - 0.024, z0], 2).map(([bx, by, bz]) => new THREE.CylinderGeometry(0.008, 0.008, 0.01, 6).translate(bx, by, bz))), m.steel, inner); // the hinges' bolts through the frame
   extras?.(inner);
   mergeStatic(g);
   addStay(root, kind);
@@ -194,7 +200,8 @@ function addStay(root: THREE.Object3D, kind: string) {
   const m = bayMats();
   const clip = new THREE.Vector3(b.inner - 0.03, b.wingTop - 0.03, b.hinge.z + 0.18);
   stayRod(root, clip, stayTop(kind), b.hinge, b.open, [0, 0, 1]);
-  mesh(rounded(0.03, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x + 0.012, clip.y - 0.01, clip.z); // the clip on the wing
+  const wide = b.wall ? b.wall + 0.005 - clip.x : 0.03; // out to the inner wing and just into it
+  mesh(rounded(wide, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x - 0.003 + wide / 2, clip.y - 0.01, clip.z); // the clip on the wing
 }
 
 /**

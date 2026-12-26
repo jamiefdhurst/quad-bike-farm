@@ -89,7 +89,7 @@ describe('the traffic stock (#1783)', () => {
 describe('a body copied a few nodes at a time', () => {
   it('is the same model, shares its geometry and materials, and points at its own nodes', async () => {
     const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
-    const { object } = buildVehicleBody('crag', 0x2f3b45, 'N481 RRD');
+    const { object } = buildVehicleBody('visitingCrag', 0x2f3b45, 'N481 RRD');
     const clone = new SliceClone(object);
     const clock = workClock();
     let steps = 0;
@@ -265,7 +265,7 @@ describe('a copy that builds nothing (#1827)', () => {
 
   it('makes no geometry or material copying a body, a sprite or a line', async () => {
     const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
-    const { object } = buildVehicleBody('crag', 0x2f3b45, 'N481 RRD');
+    const { object } = buildVehicleBody('visitingCrag', 0x2f3b45, 'N481 RRD');
     object.add(new THREE.Sprite(new THREE.SpriteMaterial()), new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial()));
     let copy;
     expect(made(() => (copy = new SliceClone(object).finish()))).toEqual({ isBufferGeometry: 0, isMaterial: 0 });

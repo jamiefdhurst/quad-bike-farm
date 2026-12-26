@@ -36,9 +36,13 @@ export interface SkinNumbers {
   edge: Line;
   noseEdge: number;
   tailEdge: number;
+  /** Where the roof's back corners are rounder than the body's under them: from what height, and to what radius. */
+  roofCorner?: { y: number; r: number };
   /** The rounding of the bonnet's front edge and the tail's top one. */
   lipNose: number;
   lipTail: number;
+  /** The z its nose and its tail part at: 0, the car's middle, unless the skin is only a piece of a car (a truck's bonnet). */
+  middle?: number;
 }
 
 /** A car's skin: `f` is how far outside it a point is (negative inside), in metres near the surface. */
@@ -106,6 +110,8 @@ export function carSkin(n: SkinNumbers): Skin {
   const tail = smoothLine(n.tail);
   const edge = smoothLine(n.edge);
 
+  const tailEdge = (y: number) => (n.roofCorner ? n.tailEdge + (n.roofCorner.r - n.tailEdge) * ease((y - n.roofCorner.y) / 0.1) : n.tailEdge);
+
   const side = (y: number, z: number) => {
     let x = plan(z) - section(y) - n.crease.step * (0.5 + (ease((y - n.crease.y) / n.crease.over + 0.5) - 0.5) * ease((z - n.crease.from) / n.crease.fade) * ease((n.crease.to - z) / n.crease.fade));
     for (const a of n.arches) {
@@ -134,9 +140,11 @@ export function carSkin(n: SkinNumbers): Skin {
     const c = beyond(z - nz, (noseAt(x + D, y) - nz) / D, (noseAt(x, y + D) - nz) / D);
     const tz = tailAt(x, y);
     const d = beyond(tz - z, (tailAt(x + D, y) - tz) / D, (tailAt(x, y + D) - tz) / D);
-    const [end, corner, lip] = z > 0 ? [c, n.noseEdge, n.lipNose] : [d, n.tailEdge, n.lipTail];
+    const [end, corner, lip] = z > (n.middle ?? 0) ? [c, n.noseEdge, n.lipNose] : [d, tailEdge(y), n.lipTail];
     const near = ease((end + 3 * lip) / (2 * lip)); // the end's own rounding comes in over eight centimetres or so: all at once it left a step across the bonnet, and over two a pinch in the tail's top corners
-    return rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
+    const all = rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
+    // Where the side rolls into the roof wider than the tail does, the tail's tighter edge would leave the corner standing up as a horn: the side's roll runs right out to the end.
+    return n.roofCorner && end === d ? Math.max(all, rounded(a, b, edge(z))) : all;
   };
 
   const normal = (p: readonly number[]): Point => {

@@ -545,8 +545,9 @@ export class HandJobHost {
     // A marker behind the wheel is the spot itself (#1467); where the model draws the part by its name, it is that (#1878: the Yak's bay
     // draws its oil filler and dipstick, built in the bay's frame, whose origin was at the ground under the middle of the bed).
     if ((part?.inboard || part?.near || part?.spot) && !(node instanceof THREE.Mesh)) v.set(0, 0, 0);
-    else if (at && part.onHub) v.copy(this.onWheel(node, at, side ?? this.sideOf(node))); // a valve on the wheel in place (#1470)
-    else if (at) v.copy(this.onWheel(node, at, side));
+    // On a wheel in place its outer face is by which side of the vehicle it is on: left to the last wheel laid down, a right-hand wheel's nuts were on its
+    // inside until one had been (#2329). The wheel lying on the floor has the side it was laid with.
+    else if (at) v.copy(this.onWheel(node, at, side ?? (node === this.lying && !part.onHub ? null : this.sideOf(node))));
     else if (offset) v.fromArray(offset); // a fixture's: up from its foot to where you work it (the washer's sink)
     else nodeMiddle(node, v);
     if (part?.nudge) v.add(new THREE.Vector3().fromArray(part.nudge)); // the carb's screws and jet, apart from each other (#1470)
