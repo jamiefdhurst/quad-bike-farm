@@ -38,6 +38,7 @@ export class RoadMud {
   declare smears: Float32Array;
   declare data: Uint8Array;
   declare dirty: boolean;
+  declare smeared: boolean;
   declare packed: boolean;
   declare packClock: number;
 
@@ -61,6 +62,7 @@ export class RoadMud {
     this.smears = new Float32Array(this.nx * this.nz); // [iz * nx + ix], 0..1, the same layout as the texture
     this.data = new Uint8Array(this.nx * this.nz * 4); // r the smear, for the ground shader
     this.dirty = false;
+    this.smeared = false; // whether there may be mud on any of it
     this.packed = false;
     this.packClock = 0;
   }
@@ -118,6 +120,7 @@ export class RoadMud {
     if (ix < 0 || iz < 0 || ix >= this.nx || iz >= this.nz) return;
     const i = iz * this.nx + ix;
     this.smears[i] = Math.min(1, this.smears[i] + amount);
+    this.smeared = true;
   }
 
   /** 0..1 how thick the smear is here (bilinear between grid points), 0 off the grid. */
@@ -142,10 +145,14 @@ export class RoadMud {
   update(dt: number, rain = 0): void {
     const fade = (this.p.washRate * clamp(rain, 0, 1) + this.p.dryFade) * dt;
     const s = this.smears;
-    for (let i = 0; i < s.length; i++) {
-      if (s[i] > 0) {
-        s[i] = Math.max(0, s[i] - fade);
-        this.dirty = true;
+    if (this.smeared) { // nearly always there is none, and every point of tarmac was looked at each frame to find that out (#2289)
+      this.smeared = false;
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] > 0) {
+          s[i] = Math.max(0, s[i] - fade);
+          this.dirty = true;
+          if (s[i] > 0) this.smeared = true;
+        }
       }
     }
     this.packClock += dt;
