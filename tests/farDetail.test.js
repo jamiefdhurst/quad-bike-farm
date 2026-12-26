@@ -751,7 +751,7 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
     // The lane's two 30 posts and its village sign go with it; the street's other two ends keep theirs.
     const near = approachSignSpecs(LAYOUT.village).filter((q) => built.shape.nearApproach(q.x, q.z, APPROACH_SIGN_REACH));
     expect(near.length).toBe(3);
-    for (const q of near) expect(q.z).toBeLessThan(fromPlan([0, 490])[1]);
+    for (const q of near) expect(Math.abs(q.z - fromPlan([0, 564])[1])).toBeLessThan(3);
   });
 
   it('keeps the street, the pub and its car park in the far version up the lane until you are near the street', () => {
@@ -762,7 +762,7 @@ describe('the lane\'s approach to the village, a set piece of its own (#1087)', 
     // The street's bounds start at the street now, not 140 m up the lane at the small farm's yard (plan z 440).
     expect(streetBox.minZ).toBeGreaterThan(fromPlan([0, 540])[1]);
     expect(far.box(approach).minZ).toBeLessThan(fromPlan([0, 445])[1]);
-    // At the budget spot, by the small farm's track, the approach is full and the street its far version (both were full before).
+    // At the budget spot, by the lane's houses, the approach is full and the street its far version (both were full before).
     const spot = LAYOUT.budgetSpots.laneApproach;
     far.update(spot, 1, true, true);
     expect([approach.visible, village.visible, village.userData.farVersion.visible]).toEqual([true, false, true]);

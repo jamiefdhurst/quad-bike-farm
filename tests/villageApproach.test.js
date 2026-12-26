@@ -38,8 +38,8 @@ const laneBuildings = S.laneBuildings;
 const house = (id) => laneBuildings.find((b) => b.id === id);
 
 describe('the lane\'s approach to Nether Thornby', () => {
-  it('stands three houses on the lane\'s east side at plan x 922 to 932 and z 500, 526 and 552, facing the lane', () => {
-    for (const [id, z] of [['l1', 500], ['l2', 526], ['l3', 552]]) {
+  it('stands three houses on the lane\'s east side at plan x 922 to 932 and z 581, 607 and 633, facing the lane', () => {
+    for (const [id, z] of [['l1', 581], ['l2', 607], ['l3', 633]]) {
       const b = house(id);
       expect(inPlanRect(b.outer, [921, z - 7, 933, z + 7]), id).toBe(true);
       expect(b.z, id).toBeCloseTo(plan(0, z)[1], 6);
@@ -108,12 +108,12 @@ describe('the 30 mph signs and the village sign on the approach, and the 20 insi
 
   // #1530 stood the 30s before the village sign on each way in, took the ones at the street's A-road end out and paired the street's 20s, facing the traffic
   // coming in: tests/villageSigns.test.js drives each way past them.
-  it('stands a 30 on each side of the lane at z 481 and z 805, with a village sign 4 m on from each pair', () => {
+  it('stands a 30 on each side of the lane at z 562 and z 805, with a village sign 4 m on from each pair', () => {
     expect(V.approach.limit).toBe(30);
     expect(limit).toHaveLength(4);
     expect(names).toHaveLength(2);
     const at = (z) => specs.filter((s) => Math.abs(s.z - plan(0, z)[1]) < 6 && Math.abs(s.x - plan(905, 0)[0]) < 12);
-    expect(at(481)).toHaveLength(3);
+    expect(at(562)).toHaveLength(3);
     expect(at(805)).toHaveLength(3);
     for (const s of limit) {
       expect(s.front).toBe(30);
@@ -122,7 +122,7 @@ describe('the 30 mph signs and the village sign on the approach, and the 20 insi
   });
 
   it('faces each sign at the traffic coming in: north on the north approach, south on the south', () => {
-    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 481)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(-1, 6);
+    for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 562)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(-1, 6);
     for (const s of specs.filter((q) => Math.abs(q.z - plan(0, 805)[1]) < 6)) expect(Math.cos(s.yaw)).toBeCloseTo(1, 6);
   });
 
