@@ -10,6 +10,7 @@ import { ATLAS, rockGeometry, strip } from './kits/nature.ts';
 import type { StoneShape } from './kits/nature.ts';
 import { LANE_BRIDGE, LANE_BRIDGE_WALL, bridgePier } from './brook.ts';
 import type { BridgeSpan } from './brook.ts';
+import { seeded } from './propStreams.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** The strip of ground not drawn beside each wall: from `from` to `to` m out from the lane's middle, `along` m either side of the arch's line (the whole of the channel there). */
@@ -443,7 +444,7 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
     // The parapet's face to the road: mud thrown up its foot by the tyres, and here and there the rubber one has left rubbing along it at its own height:
     // a long thin smear, soft at its edges and broken where the wall falls away, and nothing but colour.
     const over = (p: V3): number => p[1] - road(p[2]);
-    const smears = [{ at: 0.37, half: 0.085, dark: 0.5, by: 0 }] as const; // broad and faint: a thin dark one reads as a crack
+    const smears = [{ at: 0.37, half: 0.085, dark: 0.74, by: 0 }] as const; // broad and soft: a thin one reads as a crack
     const rubbed = (zz: number, by: number): number => smooth(0.2, 0.75, Math.sin(zz * 1.05 + s * 2 + by)) * smooth(-0.95, -0.1, Math.sin(zz * 5.1 + by * 7 + s));
     const splashed: Tint = (p, own, where) => {
       const h = over(p);
@@ -821,6 +822,25 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       parts.push(leafCard('alder', [wallX(-1, bend + 0.06 - (t - top) * 1.24), west(z) + W.high + rise + 0.03, z], unit([Math.sin(a) + 0.2, side, lean * 0.6]), unit([-side, Math.sin(a) + 0.25, 0.2]), 0.15 + random() * 0.08, shade));
     }
     else parts.push(leafCard('alder', [wallX(-1, bend - 0.57 - pier - random() * 0.05), west(z) + top - (t - top - 0.5) * 2.4, z], unit([0.1, -1, lean]), unit([1, 0.35, 0]), 0.2 + random() * 0.1, shade));
+  }
+  // And down the road's side from it, one mat over the coping and close on the wall by the pier, thinner and shorter along it (#1534): the few that hung there by
+  // themselves were loose clumps with bare stone between. From a stream of its own, so nothing else on the bridge moves.
+  const mat = seeded(1534);
+  for (let i = 0; i < 72; i++) {
+    const along = 0.6 + mat() ** 1.5 * 1.15;
+    const z = z0 - W.reach - 0.3 + along;
+    const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
+    const green = 0.5 + mat() * 0.45;
+    const shade: Shade = [0.4 * green, 0.62 * green, 0.3 * green];
+    const lean = (mat() - 0.5) * 1.6;
+    const far = (along - 0.6) / 1.15;
+    if (i % 3 === 0) { // over the coping's back
+      const a = Math.PI * (0.45 + mat() * 0.5);
+      parts.push(leafCard('alder', [wallX(-1, bend - 0.25 + 0.34 * Math.cos(a)), west(z) + W.high + 0.2 * Math.sin(a) + 0.01, z], unit([Math.sin(a), Math.cos(a), lean * 0.5]), unit([-Math.cos(a) + 0.1, Math.sin(a) + 0.2, 0.1]), 0.17 + mat() * 0.09, shade));
+      continue;
+    }
+    const down = mat() ** 1.2 * (0.62 - 0.5 * far);
+    parts.push(leafCard('alder', [wallX(-1, bend - 0.55 - mat() * 0.05), west(z) + W.high + 0.02 - down, z], unit([0.05, -1, lean]), unit([1, 0.4, (mat() - 0.5) * 0.6]), 0.17 + mat() * 0.1, shade));
   }
   // Hart's-tongue ferns, a few tufts of them, each half a dozen straps arching out of one joint: in the spandrels, and hanging just inside the arch where it is dampest.
   const { x: laneX, open, spring, crown } = span;
