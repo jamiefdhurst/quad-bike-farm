@@ -5,8 +5,8 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT } from './village.ts';
-import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb } from './roadMesh.ts';
+import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
+import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
@@ -14,7 +14,9 @@ import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } f
 import { buildFarm, apronTop } from './villageFarm.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
-import { skipDraws } from './propStreams.ts';
+import { skipDraws, streamFor } from './propStreams.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { chippingGeometry } from './kits/nature.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
@@ -99,16 +101,82 @@ export function mergeInto(root: THREE.Object3D): void {
 function roadStrip(
   ctx: Pick<VillageContext, 'S' | 'heights' | 'root'>, a: number, b: number, lift: number, material: THREE.Material,
   { flare = false, clampX = Infinity, clampMin = -Infinity, ...opts }: StripOptions = {},
-): void {
+): THREE.Mesh[] {
   // A strip clamped to the lane's edge starts out over the lane, so its slanting end is squashed flat onto the edge whole.
   const lead = Number.isFinite(clampX) || Number.isFinite(clampMin) ? roadLeadIn(ctx.S.road[0], LEAD_COUNT, LEAD_STEP) : [];
-  for (const m of sharedStrip({ samples: ctx.S.road, heights: ctx.heights }, a, b, lift, material, { ...opts, clampX, clampMin, lead, flare: flare ? { width: FLARE, length: FLARE_LENGTH } : null })) ctx.root.add(m);
+  const strips = sharedStrip({ samples: ctx.S.road, heights: ctx.heights }, a, b, lift, material, { ...opts, clampX, clampMin, lead, flare: flare ? { width: FLARE, length: FLARE_LENGTH } : null });
+  for (const m of strips) ctx.root.add(m);
+  return strips;
 }
 
 /** Paint on the road: each mark is { s, len, a, b } (world/roadMesh.ts), merged into one mesh. */
 function paintMarks(ctx: Pick<VillageContext, 'S' | 'heights' | 'root'>, marks: readonly RoadMark[], material: THREE.Material, lift: number): void {
   const mesh = sharedMarks({ samples: ctx.S.road, heights: ctx.heights }, marks, material, lift);
   if (mesh) ctx.root.add(mesh);
+}
+
+/**
+ * The two pavements' ends by the A-road (#1531): the paving carried on down a dropped kerb and in to a point beside the road, in a bed of gravel that runs out into
+ * the verge, with loose chips over it. In the street's own paving and kerb; the chips' places come from a stream of their own, so nothing after them moves.
+ */
+function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>, layout: Parameters<typeof pavementEndRun>[0]): void {
+  const run = pavementEndRun(layout);
+  if (!run) return;
+  const { S, M, heights } = ctx;
+  const random = streamFor('pavementEnds');
+  const [hw, curb] = [S.roadHalfWidth, S.curb];
+  const rows = pavementEndRows(hw, curb);
+  const gravel = paletteMaterial('gravel');
+  const { drop, flat, bed, beyond } = PAVEMENT_END;
+  const parts = new Map<THREE.Material, SheetPart>();
+  const chips: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    /** A vertex `o` m out from the road's middle on this side, `up` m over the ground there. */
+    const at = (s: number, o: number, up: number, u: number, v: number): SheetVertex => {
+      const { x, z } = besideRun(run, s, side * o);
+      return { x, y: heights.heightAt(x, z) + up, z, u, v };
+    };
+    /** Rows wound to face up on either side of the road. */
+    const facing = (list: SheetVertex[][]): SheetVertex[][] => (side > 0 ? list.map((r) => [...r].reverse()) : list);
+    const last = S.road.length - 1;
+    sheet(parts, facing(rows.map(({ s, outer, top }) => [0, 0.5, 1].map((t) => {
+      const o = hw + (outer - hw) * t;
+      return at(s, o, top, (side < 0 ? curb - o : o - hw) / (curb - hw), (last + s) / 4);
+    }))), M.paving);
+    // Its kerb, dropping with it, and an edging down its outer side into the gravel.
+    sheet(parts, facing(rows.map(({ s, top }) => [at(s, hw, ROAD_LIFT - 0.03, 0, s), at(s, hw, top, 1, s)])), M.kerb);
+    sheet(parts, facing(rows.map(({ s, outer, top }) => [at(s, outer, top, 0, s), at(s, outer, -0.05, 1, s)])), M.kerb);
+    // The gravel: under the paving's edge and out past it, sinking into the verge all round, so its own edge is where the ground comes up through it.
+    const outside = (s: number): number => {
+      const wide = curb + beyond;
+      const end = clamp01((s - drop) / (bed - drop));
+      return (hw + 0.1 + (wide - hw - 0.1) * (1 - smooth(end))) * clamp01(0.9 + s * 0.2);
+    };
+    const across = [0, 0.3, 0.6, 0.85, 1];
+    const beds: SheetVertex[][] = [];
+    let ragged = 0;
+    for (let s = -0.6; s <= bed + 0.01; s += 0.27) {
+      ragged += (random() - 0.5) * 0.22 - ragged * 0.35; // it wanders in and out rather than in steps
+      const sunk = s < 0 ? 0.1 : 0;
+      beds.push(across.map((t) => {
+        const o = hw + 0.005 + (Math.max(0.05, outside(s) - hw + ragged)) * t;
+        return at(s, o, [0.066, 0.06, 0.045, 0.012, -0.05][across.indexOf(t)] - sunk + (t > 0 && t < 1 ? (random() - 0.5) * 0.012 : 0), o, s);
+      }));
+    }
+    sheet(parts, facing(beds), gravel);
+    for (let i = 0; i < 90; i++) {
+      const s = 0.3 + random() * (bed - 0.4);
+      const paved = s < drop + flat ? rows.reduce((o, r) => (r.s <= s ? r.outer : o), curb) : hw;
+      const o = paved + 0.05 + random() ** 0.7 * Math.max(0.2, outside(s) + 0.12 - paved); // most of them out where it breaks up into the grass
+      const size = 0.012 + random() ** 2 * 0.022;
+      const p = at(s, o, 0.05 - 0.05 * clamp01((o - hw) / Math.max(0.2, outside(s) - hw)), 0, 0);
+      chips.push(chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(p.x, p.y, p.z));
+    }
+  }
+  for (const m of [...[...parts].map(([material, part]) => sheetMesh(part, material)), new THREE.Mesh(mergeGeometries(chips), gravel)]) {
+    m.name = 'pavementEnd';
+    ctx.root.add(m);
+  }
 }
 
 /** A flat patch of paving over the ground from (x0, z0) to (x1, z1), following it on a 1 m grid, `lift` m up. */
@@ -319,18 +387,21 @@ function sheet(parts: Map<THREE.Material, SheetPart>, rows: readonly (readonly S
 
 /** One mesh for each material's sheets, so a whole stretch of road and hedge is three draw calls. */
 function flushSheets(ctx: Pick<VillageContext, 'root'>, parts: Map<THREE.Material, SheetPart>): void {
-  for (const [material, part] of parts) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
-    g.setIndex(part.idx);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, material);
-    m.receiveShadow = true;
-    m.userData.keep = true;
-    m.frustumCulled = false;
-    ctx.root.add(m);
-  }
+  for (const [material, part] of parts) ctx.root.add(sheetMesh(part, material));
+}
+
+/** A material's sheets as a mesh over the ground. */
+function sheetMesh(part: SheetPart, material: THREE.Material): THREE.Mesh {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(part.uv, 2));
+  g.setIndex(part.idx);
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, material);
+  m.receiveShadow = true;
+  m.userData.keep = true;
+  m.frustumCulled = false;
+  return m;
 }
 
 /**
@@ -533,6 +604,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1 });
     kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
   }
+
+  pavementEnds(ctx, layout);
 
   // Paving from each building's front to the pavement (the cottages' doorsteps, the shop's frontage, the pub's terrace). Where a building stands well back
   // (the new farm's, whose fronts are 10 m and more from the street) it is a terrace by the door of the depth it needs and a path across the rest.
