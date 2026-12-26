@@ -328,7 +328,7 @@ export function carParkSpots(c: Rect & { entry: { minX: number, maxX: number } }
 /** The kinds of car the car park's draw can park (villageBuildings.ts `buildCarPark`). */
 export const CAR_PARK_KINDS = ['tor', 'utv', 'tor'] as const;
 
-/** A street house's front, its gateposts, its bins and their slab (#1528); none for any other. Its side and back hedges are listed with the lane's (farmPlacement.ts). */
+/** A street house's front, its gateposts and its bins (#1528); none for any other. Its side and back hedges are listed with the lane's (farmPlacement.ts). */
 function streetGardenThings(S: VillageShape, b: VillageShape['buildings'][number] | VillageShape['laneBuildings'][number]): KitThing[] {
   const g = b.kind === 'cottage' ? streetGarden(S, b) : null;
   if (!g) return [];
@@ -341,7 +341,6 @@ function streetGardenThings(S: VillageShape, b: VillageShape['buildings'][number
   return [
     ...g.pieces.map((p) => turned(g.kind === 'hedge' ? 'hedge' : g.kind === 'stone' || g.kind === 'brick' ? 'wall' : 'fence', `front ${g.kind}`, p)),
     ...g.gates.flatMap((q) => q.posts.map((p) => turned('gate', 'front gatepost', { ...p, hx: post / 2, hz: post / 2, turn: q.turn }))),
-    ...g.flags.filter((q) => q.level).map(({ r }) => framed(b, 'prop', `${mine} garden slab`, (r.minX + r.maxX) / 2, (r.minZ + r.maxZ) / 2, (r.maxX - r.minX) / 2, (r.maxZ - r.minZ) / 2)),
     ...g.bins.map((t) => framed(b, 'prop', `${mine} wheelie bin`, t.x, t.z, t.hx, t.hz)),
   ];
 }

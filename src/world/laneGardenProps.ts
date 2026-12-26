@@ -174,7 +174,7 @@ export class Sheet {
 }
 
 /** The flags over a rectangle, none over a metre long, each lying as the ground does or, `level`, all at the height of the highest ground under them, on an `edge` of stone set in from their lip and down into the lowest. */
-export function layFlags({ r, level }: GardenFlags, at: GroundOf): { flags: THREE.BufferGeometry[], edge: { w: number, h: number, d: number, x: number, y: number, z: number } | null } {
+function layFlags({ r, level }: GardenFlags, at: GroundOf): { flags: THREE.BufferGeometry[], edge: { w: number, h: number, d: number, x: number, y: number, z: number } | null } {
   const [w, d] = [r.maxX - r.minX, r.maxZ - r.minZ];
   const [nx, nz] = [Math.max(1, Math.round(w / 0.72)), Math.max(1, Math.round(d / 0.8))];
   const heights = [0, 0.25, 0.5, 0.75, 1].flatMap((i) => [0, 0.25, 0.5, 0.75, 1].map((k) => at(r.minX + i * w, r.minZ + k * d)));
@@ -360,7 +360,7 @@ function washingLine(f: Frame, M: GardenContext['M'], posts: readonly GardenThin
 }
 
 /** The cottages' garden shed, level on three bearers over blocks down to the ground, which falls away under it. */
-export function standShed(f: Frame, M: GardenContext['M'], t: GardenThing, at: GroundOf): void {
+function standShed(f: Frame, M: GardenContext['M'], t: GardenThing, at: GroundOf): void {
   const under = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((k) => at(t.x + i * t.hx, t.z + k * t.hz)));
   const floor = Math.max(...under) + 0.14;
   const g = new THREE.Group();

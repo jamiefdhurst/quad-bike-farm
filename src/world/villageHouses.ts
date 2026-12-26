@@ -43,7 +43,7 @@ function standing(
 const HEDGE_PIECE = 2;
 
 /** A garden's hedge standing on the ground all along (#1520: the lane falls away from the road by a tenth and more): in pieces end to end, each lying as the ground does, 30 cm down into it. */
-export function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: GardenHedge): void {
+function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: GardenHedge): void {
   const alongX = p.w > p.d;
   const long = alongX ? p.w : p.d;
   const n = Math.max(1, Math.floor(long / HEDGE_PIECE));

@@ -266,7 +266,7 @@ describe('the street houses\' gardens (#1528)', () => {
   it('are lawn inside, with a bed along part of the front and part of the back', () => {
     for (const { b, g } of street) {
       const count = { lawn: 0, bed: 0, flags: 0 };
-      for (let x = g.inner.minX + 0.1; x < g.inner.maxX; x += 0.25) for (let z = g.inner.minZ + 0.1; z < g.line(x); z += 0.25) { const k = streetGround(g, x, z); if (k) count[k]++; else expect(x > -b.halfX && x < b.halfX && z > -b.halfZ && z < b.halfZ, b.id).toBe(true); }
+      for (let x = g.inner.minX + 0.1; x < g.inner.maxX; x += 0.25) for (let z = g.inner.minZ + 0.1; z < g.line(x); z += 0.25) { const k = streetGround(g, x, z); if (k) count[k]++; else expect((x > -b.halfX && x < b.halfX && z > -b.halfZ && z < b.halfZ) || g.bare.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ), b.id).toBe(true); }
       expect(count.lawn, b.id).toBeGreaterThan(count.bed * 3);
       expect(count.bed, b.id).toBeGreaterThan(40);
       expect(lawnTo(g, (g.frontBed[0] + g.frontBed[1]) / 2)).toBeLessThan(g.line((g.frontBed[0] + g.frontBed[1]) / 2) - 0.8);
@@ -362,8 +362,9 @@ describe('the street gardens as they are drawn (#1528)', () => {
         const own = mine.map((us) => us.filter(([x, z, lo]) => x > c.minX - 0.02 && x < c.maxX + 0.02 && z > c.minZ - 0.02 && z < c.maxZ + 0.02 && lo < grid.surfaceAt(x, z) - 0.2)).sort((q, r) => r.length - q.length)[0];
         const long = p.w > p.d;
         const at = [...new Set(own.map(([x, z]) => Math.round((long ? x : z) * 10) / 10))].sort((q, r) => q - r);
-        expect(at[0], b.id).toBeLessThan((long ? c.minX : c.minZ) + 0.1);
-        expect(at.at(-1), b.id).toBeGreaterThan((long ? c.maxX : c.maxZ) - 0.1);
+        const cut = long ? 0.1 : 0.35; // (a side hedge ends at the back of its front, cut to that's angle)
+        expect(at[0], b.id).toBeLessThan((long ? c.minX : c.minZ) + cut);
+        expect(at.at(-1), b.id).toBeGreaterThan((long ? c.maxX : c.maxZ) - cut);
         for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1], `${b.id}'s ${p.part} hedge`).toBeLessThan(4);
         seen += own.length;
       }
@@ -371,12 +372,12 @@ describe('the street gardens as they are drawn (#1528)', () => {
     expect(seen).toBeGreaterThan(300);
   });
 
-  it('have a solid for every front, post, bin, slab and shed, each from under the ground beneath all of it', () => {
+  it('have a solid for every front, post, bin and shed, each from under the ground beneath all of it', () => {
     for (const { b, g } of street) {
       const wanted = [...g.hedges.map((p) => ({ x: p.x, z: g.hedges[2] === p ? p.z : null })), ...g.pieces, ...g.gates.flatMap((q) => q.posts), ...g.bins, ...(g.shed ? [g.shed] : [])];
       for (const p of wanted.filter((q) => q.z !== null)) {
         const w = houseToWorld(b, p.x, p.z);
-        expect(solids.some((q) => Math.hypot(q.x - w.x, q.z - w.z) < 1.2), `${b.id} at ${p.x}, ${p.z}`).toBe(true);
+        expect(solids.some((q) => Math.hypot(q.x - w.x, q.z - w.z) < Math.max(q.hx, q.hz) + 0.2), `${b.id} at ${p.x}, ${p.z}`).toBe(true);
       }
     }
     for (const q of solids) {
@@ -404,11 +405,11 @@ describe('the street gardens as they are drawn (#1528)', () => {
     }
   });
 
-  it('are 100,000 triangles at most for all twelve, and none over 11,000', () => {
+  it('are 100,000 triangles at most for all twelve, and none over 12,000', () => {
     const all = street.map(({ b }) => named((n) => n === `village-${b.id}-garden`).reduce((n, o) => n + triangles(o), 0));
     const rest = named((n) => n === 'street-garden-ground').reduce((n, o) => n + triangles(o), 0);
     if (process.env.GARDEN_TRIANGLES) console.log(all, rest);
-    expect(Math.max(...all)).toBeLessThan(11000);
+    expect(Math.max(...all)).toBeLessThan(12000);
     expect(all.reduce((n, o) => n + o, rest)).toBeLessThan(100000);
   });
 

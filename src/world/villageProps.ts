@@ -17,7 +17,7 @@ import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILL
 import { buildFarm, apronTop } from './villageFarm.ts';
 import { frontPaving, streetTurnAt, type FrontPaving } from './villageFronts.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
-import { gardenPaths } from './streetGardens.ts';
+import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
@@ -695,7 +695,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   }
 
   // The street houses' gardens (#1528), last, on numbers of their own, so all before them is made in the order it was.
-  for (const p of gardenPaths(S)) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
+  for (const p of [...gardenPaths(S), ...gardenAprons(S)]) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
   for (const b of S.buildings) if (b.kind === 'cottage') buildStreetGarden(ctx, b);
 
   for (const g of ctx.groups) mergeInto(g);
