@@ -47,12 +47,13 @@ describe('the river, from the hill\'s stream to the lane', () => {
     expect(brook.zAt(brook.minX)).toBeCloseTo(pz, 0);
   });
 
-  it('runs on east under the lane\'s bridge and past the village to a spring short of the A-road (#688)', () => {
+  // Its end was plan x 1250 with a spring over its last 30 m (#688); Jamie had it run on to the A-road, where it goes into a pipe under the road (#1534).
+  it('runs on east under the lane\'s bridge and past the village to the A-road\'s verge (#688, #1534)', () => {
     expect(brook.culvert).toBeTruthy();
     expect(brook.culvert.x).toBe(two.publicLane.x);
-    const [endX] = fromPlan([1250, 0]);
+    const [endX] = fromPlan([1286, 0]);
     expect(brook.maxX).toBeCloseTo(endX, 0);
-    for (let x = brook.minX; x < brook.maxX - 32; x += 1) {
+    for (let x = brook.minX; x < brook.maxX - 0.5; x += 1) {
       if (Math.abs(x - brook.culvert.x) < brook.culvert.half + brook.culvert.ease) continue; // the bridge's span has no channel across the tarmac
       expect(brook.waterDepthAt(x), `x ${x}`).toBeGreaterThanOrEqual(R.crossing.water - 0.01);
       expect(brook.depthAt(x), `x ${x}`).toBeGreaterThan(0.5);
@@ -197,7 +198,7 @@ describe('the meadow', () => {
 });
 
 describe('what the move leaves behind', () => {
-  it('carries on east past the lane\'s bridge, and the farm keeps its culvert and spring', () => {
+  it('carries on east past the lane\'s bridge, and the farm keeps its culvert', () => {
     expect(RIVER_PLAN.points.at(-1)[0]).toBeGreaterThan(905); // on, past the lane's bridge (#688)
     expect(createFields(LAYOUT).brook.culvert).toBeTruthy();
   });

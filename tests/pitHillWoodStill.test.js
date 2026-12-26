@@ -48,7 +48,8 @@ const BEFORE = {
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
   // cut, the reeds and sedges there sit on the lower bank and the brook's water runs on under the bridge in one ribbon. The other 544 colliders hash to
   // 6eef4b05 on main and here, and so are the same.
-  buildHill: { colliders: 549, colliderHash: '3bb8371f', drawnHash: 'ce9c8c13' },
+  // The brook's stock fence ends against the lane's bridge's pier now (#1534): its last stretch and post moved, so the colliders' hash was re-recorded.
+  buildHill: { colliders: 549, colliderHash: 'a7805407', drawnHash: 'ce9c8c13' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };

@@ -15,6 +15,7 @@ import { farmWaterAt } from './waterAt.ts';
 import { HEDGE_SOLID_HALF } from './hedgeSolid.ts';
 import { streamFor } from './propStreams.ts';
 import { laneHedgeRuns, laneGaps, laneGates, laneStile, sidePoint, hedgeOffset } from './laneHedges.ts';
+import { HEADWALL, pipeEnd } from './brookPipe.ts';
 import { aRoadGaps, junctionSites, junctionFittings, directionSignsOf, bendBins, layByOf } from './aRoadFittings.ts';
 import { neighbourLandShape, landThings, type NeighbourLand } from './neighbourLand.ts';
 import { neighbourFarmShape } from './neighbourFarm.ts';
@@ -516,6 +517,9 @@ export function farmPlacements(
       const len = Math.hypot(bx - ax, bz - az);
       add(box('fence', "the brook's stock fence", (ax + bx) / 2, (az + bz) / 2, len / 2, 0.07, Math.atan2(-(bz - az) / len, (bx - ax) / len), true));
     }
+    // The headwall where the brook goes under the A-road (brookPipe.ts, #1534), across its channel on purpose.
+    const head = pipeEnd(brook, placementContext(layout, { fields, roads }).heights.naturalAt);
+    add(box('wall', "the brook's headwall at the A-road", (head.x + head.back) / 2, head.z, (head.back - head.x) / 2, HEADWALL.half, 0, true, { water: true }));
   }
   // What has grown over the Old Pit's floor (quarryProps.ts `buildPitGrowth`, pitGrowth.js, #1003): the heaps' grass, birch seedlings and buddleia,
   // the reeds, rushes and sedge round the pond (at its edge, not in it), the weeds at the plant's footings and pad, and the lumps off the pad's edge.
@@ -569,7 +573,7 @@ export const PLACEMENT_SOURCES: { read: string[], partly: Record<string, string>
   read: [
     'buildBarn', 'buildHedges', 'gates', 'buildPitLaneGate', 'buildHomeRails', 'buildBales', 'buildOutbuildings', 'buildNeighbourFarm', 'buildBackLaneProps', 'buildMoorProps',
     'buildNeighbourLand', 'buildARoadProps', 'buildLaneFittings', 'buildVillage', 'buildFarmBridge', 'buildTrees', 'buildDistantTrees', 'buildHill', 'buildWoods', 'buildQuarry',
-    'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights',
+    'buildFieldLandmarks', 'buildJumpRamp', 'buildGardenWall', 'buildYardGates', 'buildYardFurniture', 'buildStackyardKit', 'buildYardLights', 'buildBrookPipe',
     'buildYardLeaves', // the yard's gate leaves, listed with their posts under buildYardGates (yardPlaces.ts `farmsteadKitThings`)
   ],
   partly: {}, // the pit's, the hill's, the wood's and the landmarks' fittings were the last (#1229)

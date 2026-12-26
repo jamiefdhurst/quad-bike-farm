@@ -7,6 +7,12 @@ import { Track } from '../src/world/track.ts';
 import { neighbourFarmShape } from '../src/world/neighbourFarm.ts';
 import { createFields } from '../src/world/fields.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
+import { roadNetwork } from '../src/world/roads.ts';
+import { fenceStretches, riversidePlaces } from '../src/world/riverPlaces.ts';
+import { LANE_BRIDGE_WALL } from '../src/world/laneBridge.ts';
+import { HEADWALL, pipeEnd } from '../src/world/brookPipe.ts';
+import { clearMoved } from '../src/farm/garageMoved.ts';
+import { villageShape } from '../src/world/village.ts';
 
 const brook = createBrook(LAYOUT);
 const hill = createHill(LAYOUT);
@@ -90,6 +96,115 @@ describe('the brook', () => {
         expect(heights.heightAt(x, z)).toBe(heights.naturalAt(x, z));
       }
     }
+  });
+
+  // #1534: Jamie, "The river stops at the end of the village, it should continue to the A-road".
+  describe('from the bridge on to the A-road (#1534)', () => {
+    const b = heights.brook;
+    const roads = roadNetwork(LAYOUT);
+    const road = roads.road('aRoad');
+    /** m from the A-road's tarmac at (x, z). */
+    const fromRoad = (x, z) => Math.min(...road.samples.map((p) => Math.hypot(p.x - x, p.z - z))) - road.halfWidth;
+    /** The last metre of the brook with water standing in its channel. */
+    const end = () => {
+      let x = b.maxX;
+      while (b.waterDepthAt(x) < 0.3) x -= 0.25;
+      return x;
+    };
+
+    it('reaches the A-road\'s verge, its hedge and no further, with the road\'s own ground not touched', () => {
+      const x = end();
+      const off = fromRoad(x, b.zAt(x));
+      expect(off, `the water ends ${off.toFixed(1)} m from the tarmac`).toBeLessThan(5.5);
+      expect(off).toBeGreaterThan(2);
+      for (let xx = b.maxX - 6; xx < b.maxX + 12; xx += 0.5) for (let z = b.zAt(b.maxX) - 8; z < b.zAt(b.maxX) + 8; z += 0.5) {
+        if (fromRoad(xx, z) < 2.4) expect(heights.heightAt(xx, z), `${xx}, ${z}`).toBe(heights.naturalAt(xx, z));
+      }
+    });
+
+    it('stands in its channel every half metre of the way, as deep as it is before the village, and never rises going east', () => {
+      const east = lane.x + lane.halfWidth + 1.5;
+      let last = Infinity;
+      for (let x = lane.x - 20; x <= end(); x += 0.5) {
+        const y = b.levelAt(x);
+        expect(y, `the surface at ${x}`).toBeLessThanOrEqual(last + 2e-3); // the level is worked out every metre, so between two it can be a millimetre off
+        last = y;
+        if (Math.abs(x - lane.x) < lane.halfWidth + 1.5) continue; // under the bridge, where the water is levelAt's
+        expect(b.waterDepthAt(x), `the water's depth at ${x}`).toBeGreaterThan(0.3);
+        expect(b.waterAt(x, b.zAt(x)), `water at ${x}`).toBeGreaterThan(0.5);
+        if (x > east) expect(heights.naturalAt(x, b.zAt(x)) - y, `the bank over the water at ${x}`).toBeGreaterThan(0.3);
+      }
+    });
+
+    it('has banks no steeper past the village than it has before it', () => {
+      const steepest = (from, to) => {
+        let most = 0;
+        for (let x = from; x <= to; x += 1) for (let r = 0; r < 5; r += 0.25) for (const s of [-1, 1]) {
+          const z = b.zAt(x) + s * r;
+          most = Math.max(most, Math.abs(heights.heightAt(x, z + s * 0.25) - heights.heightAt(x, z)) / 0.25);
+        }
+        return most;
+      };
+      expect(steepest(681, b.maxX - 8)).toBeLessThanOrEqual(steepest(lane.x + 40, 680));
+    });
+
+    it('ends its stock fence against the bridge\'s wall, no post or rail in either wall', () => {
+      const { fence } = riversidePlaces(LAYOUT, b, { roads });
+      const W = LANE_BRIDGE_WALL;
+      const z0 = b.zAt(lane.x);
+      const walls = [-1, 1].map((s) => ({ // each wall with its splay and piers, whose plinth is 0.84 m across
+        minX: lane.x + s * (lane.halfWidth + 0.55 + W.splay / 2) - 0.57, maxX: lane.x + s * (lane.halfWidth + 0.55 + W.splay / 2) + 0.57, minZ: z0 - W.reach - 0.55, maxZ: z0 + W.reach + 0.55,
+      }));
+      for (const [[ax, az], [bx, bz]] of fenceStretches(fence)) for (let t = 0; t <= 1; t += 0.01) {
+        const [x, z] = [ax + (bx - ax) * t, az + (bz - az) * t];
+        for (const w of walls) expect(x + 0.1 > w.minX && x - 0.1 < w.maxX && z + 0.1 > w.minZ && z - 0.1 < w.maxZ, `the fence at ${x}, ${z}`).toBe(false);
+      }
+      const [x, z] = fence.points.at(-1);
+      const pier = { x: lane.x - lane.halfWidth - 0.55 - W.splay, z: z0 - W.reach - 0.12 };
+      const gap = pier.x - 0.42 - (x + 0.1); // from the post's face to the plinth's
+      expect(gap, 'the last post against the pier').toBeLessThan(0.05);
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(z - pier.z)).toBeLessThan(0.3);
+    });
+
+    it('goes into its pipe through a headwall that shuts the end of the channel off, at the foot of the road\'s hedge', () => {
+      const p = pipeEnd(b, heights.naturalAt);
+      expect(p.x).toBeGreaterThan(b.maxX - 2.5);
+      for (let u = -HEADWALL.half; u <= HEADWALL.half; u += 0.25) {
+        expect(p.top, 'the wall over the bank').toBeGreaterThan(heights.heightAt(p.x, p.z + u));
+        expect(heights.heightAt(p.back, p.z + u), 'the ground whole behind it').toBe(heights.naturalAt(p.back, p.z + u));
+        for (let x = p.x + HEADWALL.thick; x < p.back; x += 0.1) expect(p.roofAt(x, p.z + u), 'no hole behind it').toBeGreaterThan(heights.heightAt(x, p.z + u));
+      }
+      for (const s of [-1, 1]) expect(b.cutAt(p.x + 0.1, p.z + s * HEADWALL.half), 'no way round its ends').toBeLessThan(0.15);
+      expect(fromRoad(p.back, p.z)).toBeGreaterThan(2.4);
+    });
+
+    it('puts what an old farm left where it runs now up on its bank, and nothing else (#1534)', () => {
+      const S = villageShape(LAYOUT);
+      const h = heights.heightAt;
+      const [x, dry] = [end() - 20, { x: end() - 20, z: b.zAt(end() - 20) + 9 }];
+      const wet = { x, z: b.zAt(x) + 0.4 };
+      const was = { x: end() - 60, z: b.zAt(end() - 60) - 1.5 };
+      const save = {
+        bales: [['b1', x, b.zAt(x) - 0.2, 0.4, -24], ['b2', dry.x, dry.z, 0.4, -24], ['b3', 600, b.zAt(600), 0.4, -24]],
+        lostThings: { lying: { cap: { ...wet, yaw: 0 }, glove: { ...was, yaw: 1 } } },
+        keys: { keys: { bruin: { at: 'ground', ...wet } } },
+        tools: { tools: { spanner: { place: 'ground', ...wet, y: heights.naturalAt(wet.x, wet.z), yaw: 0 }, hammer: { place: 'ground', ...dry, y: h(dry.x, dry.z), yaw: 0 } } },
+      };
+      const kept = structuredClone(save);
+      clearMoved(save, S, h, [], b);
+      const { cap, glove } = save.lostThings.lying;
+      for (const p of [{ x: save.bales[0][1], z: save.bales[0][2] }, cap, glove, save.keys.keys.bruin, save.tools.tools.spanner]) {
+        expect(b.cutAt(p.x, p.z), JSON.stringify(p)).toBeLessThan(0.1);
+        expect(b.waterAt(p.x, p.z)).toBe(0);
+        expect(Math.abs(p.z - b.zAt(p.x))).toBeLessThan(8);
+      }
+      const { spanner } = save.tools.tools;
+      expect(Math.abs((spanner.y ?? h(spanner.x, spanner.z)) - h(spanner.x, spanner.z)), 'on the ground as it is there').toBeLessThan(0.25);
+      expect([save.bales[1], save.bales[2], save.tools.tools.hammer]).toEqual([kept.bales[1], kept.bales[2], kept.tools.tools.hammer]);
+      const once = structuredClone(save);
+      expect(clearMoved(save, S, h, [], b)).toEqual(once);
+    });
   });
 
   it('is drawn on the map from the hedge on', () => {

@@ -316,6 +316,8 @@ export async function buildWorldModels() {
   const layoutTwo = LAYOUT;
   const heightsTwo = createTerrainHeight(layoutTwo, new Track(layoutTwo.trackPoints));
   add('setPiece', 'laneBridge', buildBrookCulvert, (b, scene) => into(b, scene, { layout: layoutTwo, heights: heightsTwo }));
+  const { buildBrookPipe } = await import('../../src/world/brookPipe.ts');
+  add('setPiece', 'brookPipe', buildBrookPipe, (b, scene) => into(b, scene, { heights: heightsTwo }));
   const { buildElectricFence } = await import('../../src/world/electricFenceBuild.ts');
   add('world', 'electricFence', buildElectricFence, (b, scene) => into(b, scene));
   const { buildJumpRamp } = await import('../../src/world/jumpRamp.ts');

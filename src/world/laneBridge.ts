@@ -8,13 +8,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ATLAS, rockGeometry, strip } from './kits/nature.ts';
 import type { StoneShape } from './kits/nature.ts';
+import { LANE_BRIDGE, LANE_BRIDGE_WALL, bridgePier } from './brook.ts';
 import type { BridgeSpan } from './brook.ts';
 import type { Random } from '../core/saveData.ts';
 
 /** The strip of ground not drawn beside each wall: from `from` to `to` m out from the lane's middle, `along` m either side of the arch's line (the whole of the channel there). */
 export const BRIDGE_CUT = { from: 3, to: 4, along: 4.4 } as const;
-/** The walls: `reach` m of parapet either side of the brook, `high` m over the road, bending out `splay` m from `bend` on to a pier `pier` m square; the ring's stones `ring` m deep. */
-export const LANE_BRIDGE_WALL = { reach: 5.2, high: 0.93, bend: 4, splay: 0.32, pier: 0.7, ring: 0.27 } as const;
+export { LANE_BRIDGE_WALL };
 
 /** How far the brook's bed is under its water at the bridge. */
 export const BRIDGE_BED = 0.32;
@@ -565,10 +565,7 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
     // The piers the parapet ends on: whole squared stones, two to a course and each course turned across the last, so every corner is one stone, long on this
     // side and short on that; on a plinth sunk in the ground under its lowest corner, under a cap with weathered sides.
     for (const e of [-1, 1]) {
-      const pz = z0 + e * (W.reach + 0.12);
-      const px = laneX + s * ((inner + outer) / 2 + W.splay);
-      const h = W.pier / 2 + 0.022;
-      const base = h + 0.05;
+      const { x: px, z: pz, half: h, base } = bridgePier({ x: laneX, halfWidth: inner - LANE_BRIDGE.inner }, z0, s, e);
       const stood = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ground(px + i * base, pz + j * base)));
       const [low, step] = [Math.min(...stood) - 0.3, Math.max(...stood) + 0.1];
       const top = road(pz) + W.high + 0.24;
