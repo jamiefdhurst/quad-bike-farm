@@ -488,6 +488,12 @@ export const FARM = {
           narrow openings in its walls let the air through to dry what is stored inside, and the light over the doors comes on at dusk.`,
     },
     {
+      q: 'Can I see into the houses in Nether Thornby?',
+      a: `A little, by day. Every window has a room behind it: curtains tied back, nets, a blind part way down, a lamp or a plant on the sill, and no two side by side
+          are the same. The glass gives back the sky and the roofs across the road as well, and both move as you ride past. After dark the windows are lit from inside
+          and you see only the light.`,
+    },
+    {
       q: 'What can I hear in Nether Thornby?',
       a: `The village has a sound of its own, which comes in as you get near and changes along it. On the lane's bridge you hear the brook running under the arch,
           louder in rain. By the pub there is the murmur of a room and the chink of glasses: quiet at lunchtime and in the afternoon, busiest from about seven to half
