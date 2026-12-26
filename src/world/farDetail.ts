@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { distanceToTile, type TileBounds } from './tiles.ts';
 import { drawFull } from './farVersion.ts';
 import { StaticMerge } from './staticMerge.ts';
+import { StandingVehicles } from './standStill.ts';
 import { FarStrips, FarInstances, PIECE_BATCH_TILE, type FarSwap } from './farBatch.ts';
 import { meshMaterials } from './assets.ts';
 import type { GraphicsParams } from '../core/graphics.ts';
@@ -225,6 +226,7 @@ export class FarDetail {
   declare farBatches: Array<FarStrips | FarInstances>;
   declare batchSync: { ms: number, worst: number, rebuilt: number };
   declare merge: StaticMerge;
+  declare standing: StandingVehicles;
   declare nextLook: WeakMap<THREE.Object3D, number>;
   declare looks: number;
   declare merging: Set<THREE.Object3D>;
@@ -255,6 +257,7 @@ export class FarDetail {
     this.farBatches = []; // the far strips drawn a 300 m tile at a time and the far oaks, bushes and kit pieces a bigger one (farBatch.ts, #1076, #1490), made by `batchFar` once the swaps are set
     this.batchSync = { ms: 0, worst: 0, rebuilt: 0 }; // the last sync's time, the worst since load, and how many big tiles it rebuilt (`perf`, the panel)
     this.merge = new StaticMerge(); // the still meshes of the vehicles, the barn and the farm animals, drawn as a few (and their shadows as one, once `drawShadowsWith` is called)
+    this.standing = new StandingVehicles(); // the vehicles' matrices worked out only where something changed, and what isn't drawn left out of the renderer's walk (#2289)
     this.nextLook = new WeakMap(); // root -> when it is next looked at (seconds on `elapsed`)
     this.looks = 0;
     this.merging = new Set(); // the roots it has looked at, so a switch off puts them all back
@@ -276,8 +279,13 @@ export class FarDetail {
       return;
     }
     this.clock = EVERY;
+    this.standing.on = this.params.standStill > 0;
+    this.standing.prune();
     for (const o of this.scene.children) {
-      if (VEHICLE_NAMES.includes(o.name)) this.vehicle(o, position, fresh);
+      if (VEHICLE_NAMES.includes(o.name)) {
+        this.vehicle(o, position, fresh);
+        this.standing.add(o, (this.vehicles.get(o)?.level ?? 0) > 0);
+      }
       else if (BARN_PROP_NAMES.includes(o.name)) this.within(o, position, this.params.barnPropsDistance);
       else if (SET_PIECE_NAMES.includes(o.name) && o.userData.farVersion) {
         this.swap(o, position, fresh);

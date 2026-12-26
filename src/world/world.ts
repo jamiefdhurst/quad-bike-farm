@@ -164,6 +164,7 @@ export class World {
     this.drawDistance = new DrawDistance(graphics); // hides far tiles of grass, stubble, tussocks and bracken (tiledInstances.ts)
     this.farDetail = new FarDetail(scene, graphics); // leaves out set pieces, small vehicle parts and far shadows (farDetail.ts)
     this.farDetail.drawShadowsWith(renderer); // and draws the still things' shadows a call or two each (#1041)
+    if (renderer) this.farDetail.standing.drawWith(renderer, scene); // and leaves the parts of a vehicle that aren't drawn out of the renderer's walk (#2289)
     this.track = new Track(layout.trackPoints);
     this.heights = timed('world · heights', () => createTerrainHeight(layout, this.track));
     this.fields = timed('world · fields', () => createFields(layout));
