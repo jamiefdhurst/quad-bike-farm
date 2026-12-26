@@ -191,7 +191,7 @@ function layCrossing(ctx: VillageContext, ground: THREE.Object3D): void {
   const [paving, kerb] = [new Laid(1), new Laid(1)];
   for (const { run, meets, ends } of S.crossing) {
     // Its end by the street's own strip goes in under that a little, as two edges that only met left a dark crack between them.
-    const under = (s: FootwayStation, by: number): FootwayStation => ({ kerb: [s.kerb[0] + by, s.kerb[1] - 0.004], back: [s.back[0] + by, s.back[1] + 0.004], lift: s.lift - 0.004 });
+    const under = (s: FootwayStation, by: number): FootwayStation => ({ kerb: [s.kerb[0] + by, s.kerb[1] - 0.004], back: [s.back[0] + by, s.back[1] + 0.004], lift: s.lift - 0.001 });
     const laid = meets === 'first' ? [under(run[0], -0.03), ...run.slice(1)] : [...run.slice(0, -1), under(run[run.length - 1], 0.03)];
     layFootway(laid, { paving, kerb, heightAt, ends, joins: meets });
   }
