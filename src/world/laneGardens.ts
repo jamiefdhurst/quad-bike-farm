@@ -114,12 +114,24 @@ export function laneGarden(b: GardenHouse, depth: number): LaneGarden | null {
   if (b.design !== 'thatched') {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const [x, z] = [sx * (b.halfX - GULLY.in), sz * (b.halfZ + GULLY.out)];
-      beds.push({ r: box(x - 0.27, x + 0.27, sz > 0 ? b.halfZ : z - 0.27, sz > 0 ? z + 0.27 : -b.halfZ), back: 'minZ', bare: true });
+      beds.push({ r: box(x - 0.2, x + 0.2, sz > 0 ? b.halfZ : z - 0.2, sz > 0 ? z + 0.2 : -b.halfZ), back: 'minZ', bare: true });
     }
   }
   const out = Math.abs(corner) + 0.45; // a bin's middle: its wheels and handle out, its lid's front to the wall
   const things: GardenThing[] = [0, 0.78].map((dz) => ({ kind: 'wheelie bin', x: side * out, z: front - 2.75 + dz, yaw: (side * Math.PI) / 2, hx: 0.4, hz: 0.29 }));
   return { inner, house: box(-b.halfX, b.halfX, -b.halfZ, b.halfZ), path, beds, flags: [...flags, ...more.flags], things: [...things, ...more.things], style };
+}
+
+/** The water butt's radius where the rain comes in, m. */
+export const BUTT_SHOULDER = 0.255;
+
+/** The ends of a water butt's diverter: just inside its shoulder, and just inside the face of the downpipe at the house's back corner nearest it, 10 cm off the wall. */
+export function diverterEnds(butt: GardenThing, house: Bounds): { from: readonly [number, number], to: readonly [number, number] } {
+  const pipe = [Math.sign(butt.x) * (house.maxX - GULLY.in), house.minZ - 0.1] as const;
+  const [dx, dz] = [pipe[0] - butt.x, pipe[1] - butt.z];
+  const long = Math.hypot(dx, dz);
+  const [inside, face] = [(BUTT_SHOULDER - 0.02) / long, (long - 0.031) / long]; // (the downpipe is 7 cm across)
+  return { from: [butt.x + dx * inside, butt.z + dz * inside], to: [butt.x + dx * face, butt.z + dz * face] };
 }
 
 /** What the ground is at (x, z) of a garden: flags lie over a bed and a bed over the lawn; null under the house, its path or the hedges. */

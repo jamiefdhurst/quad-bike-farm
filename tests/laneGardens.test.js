@@ -6,9 +6,9 @@ import { coplanarOverlaps } from './helpers/coplanar.js';
 import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
-import { villageShape, frontDoorX } from '../src/world/village.ts';
+import { villageShape, frontDoorX, laneGardenBox } from '../src/world/village.ts';
 import { frontGardenPosts } from '../src/world/villagePlaces.ts';
-import { laneGarden, gardenGround } from '../src/world/laneGardens.ts';
+import { laneGarden, gardenGround, diverterEnds, BUTT_SHOULDER } from '../src/world/laneGardens.ts';
 
 // The gardens of the three houses on the lane (#1516): what is in each, room round it, and that it all stands on the ground.
 
@@ -48,6 +48,15 @@ describe('what is in the lane houses\' gardens (#1516)', () => {
   it('stands its bins, table, chairs and bench on flags, and the rest on grass', () => {
     const on = Object.fromEntries(gardens.flatMap(({ g }) => g.things.map((t) => [t.kind, gardenGround(g, t.x, t.z)])));
     expect(on).toEqual({ 'wheelie bin': 'flags', shed: 'lawn', 'water butt': 'lawn', birch: 'lawn', bench: 'flags', 'washing line post': 'lawn', 'apple tree': 'lawn', table: 'flags', chair: 'flags' });
+  });
+
+  it('runs the water butt\'s pipe from inside its shoulder to the downpipe, and gives the small farm\'s barn no garden', () => {
+    const { b, g } = gardens[0];
+    const butt = g.things.find((t) => t.kind === 'water butt');
+    const { from, to } = diverterEnds(butt, g.house);
+    expect(Math.hypot(from[0] - butt.x, from[1] - butt.z)).toBeLessThan(BUTT_SHOULDER);
+    expect(Math.hypot(to[0] - (b.halfX - 0.2), to[1] - (-b.halfZ - 0.1))).toBeLessThan(0.035); // the downpipe's radius
+    for (const o of S.laneBuildings.filter((q) => q.kind !== 'cottage')) expect(laneGardenBox(o, 6), o.id).toBeNull();
   });
 
   it('leaves you a way from the gate to the door, and on round to the back and everything in it', () => {

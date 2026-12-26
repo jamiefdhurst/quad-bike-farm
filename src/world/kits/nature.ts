@@ -2427,8 +2427,12 @@ export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, f
     const a = turn + i * 2.4 + random() * 0.4;
     const out = height * 0.42 * Math.sqrt(1 - t * t * 0.85);
     const at = new THREE.Vector3(Math.cos(a) * out * 0.6, height * (t < 0.45 ? t * 0.35 : 0.16 + (t - 0.45) * 0.95), Math.sin(a) * out * 0.6);
-    sprays.push(spray(at, a + (random() - 0.5) * 0.7, 0.95 - t * 0.75 + (random() - 0.5) * 0.5, height * (0.34 + random() * 0.1), height * 0.34, 0.12, column, leafShade(random, leaf, 0.7 * (1 - t))));
-    if (t > 0.12 && i % 3) heads.push(new THREE.Vector3(Math.cos(a) * out * 1.12, height * (0.16 + t * 0.78), Math.sin(a) * out * 1.12));
+    const yaw = a + (random() - 0.5) * 0.7;
+    const lean = 0.95 - t * 0.75 + (random() - 0.5) * 0.5;
+    const len = height * (0.34 + random() * 0.1);
+    sprays.push(spray(at, yaw, lean, len, height * 0.34, 0.12, column, leafShade(random, leaf, 0.7 * (1 - t))));
+    // A head of blossom sits on its own spray's leaves, two thirds of the way up it.
+    if (t > 0.12 && i % 3) heads.push(new THREE.Vector3(at.x + Math.cos(yaw) * Math.sin(lean) * len * 0.66, at.y + Math.cos(lean) * len * 0.66, at.z + Math.sin(yaw) * Math.sin(lean) * len * 0.66));
   }
   if (flower !== null) {
     const c = new THREE.Color(flower);

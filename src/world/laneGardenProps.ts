@@ -9,7 +9,7 @@ import type { Random } from '../core/saveData.ts';
 import { GroundGrid } from './groundTiles.ts';
 import { appleModel, birchModel, gardenShrubModel, litFromAbove, plantMaterial, BEDDING_INSET, BEDDING_PAGE, type Tint } from './kits/nature.ts';
 import { binPart, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
-import { gardenGround, laneGarden, type GardenFlags, type GardenThing, type LaneGarden } from './laneGardens.ts';
+import { diverterEnds, gardenGround, laneGarden, type GardenFlags, type GardenThing, type LaneGarden } from './laneGardens.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { Parts } from './parts.ts';
 import type { Bounds } from './polygons.ts';
@@ -27,7 +27,7 @@ type GardenContext = Pick<VillageContext, 'root' | 'groups' | 'M'> & { heights: 
 export const LANE_GARDEN_GROUND = 'lane-garden-ground';
 
 /** m over the drawn ground: the lawn's top, the soil's and the flags'. The lawn stands over both, cut down to them at its edges. */
-const LIFT = { lawn: 0.055, soil: 0.02, flags: 0.042 };
+export const LIFT = { lawn: 0.055, soil: 0.02, flags: 0.042 };
 /** m between two flags. */
 const JOINT = 0.012;
 
@@ -79,7 +79,9 @@ export function buildLaneGarden(ctx: GardenContext, f: Frame, b: GardenHouse & {
   for (const q of g.flags) {
     const { flags, edge } = layFlags(q, at);
     for (const geo of flags) flat(geo, ctx.M.paving);
-    if (edge) f.box(edge.w, edge.h, edge.d, ctx.M.stone, edge.x, edge.y, edge.z, 0.8);
+    if (!edge) continue;
+    f.box(edge.w, edge.h, edge.d, ctx.M.stone, edge.x, edge.y, edge.z, 0.8);
+    f.solid(edge.x, edge.y + 0.0225, edge.z, edge.w / 2, edge.h / 2 + 0.0225, edge.d / 2); // you stand on a level slab, not on the ground under it
   }
   const plastic: THREE.BufferGeometry[] = [];
   for (const t of g.things) standThing(ctx, f, g, t, { at, green: shrubs, plastic, random });
@@ -234,9 +236,9 @@ const BLACK_BIN = '#2f3234';
 function standThing(ctx: GardenContext, f: Frame, g: LaneGarden, t: GardenThing, { at, green, plastic, random }: { at: GroundOf, green: THREE.BufferGeometry[], plastic: THREE.BufferGeometry[], random: Random }): void {
   const { M } = ctx;
   const y = at(t.x, t.z);
-  const solid = (h: number): void => { f.solid(t.x, y + h / 2, t.z, t.hx, h / 2 + 0.05, t.hz); };
   const paved = g.flags.find(({ r }) => t.x > r.minX && t.x < r.maxX && t.z > r.minZ && t.z < r.maxZ);
   const top = paved?.level ? Math.max(...[paved.r.minX, (paved.r.minX + paved.r.maxX) / 2, paved.r.maxX].flatMap((x) => [0, 0.25, 0.5, 0.75, 1].map((k) => at(x, paved.r.minZ + k * (paved.r.maxZ - paved.r.minZ))))) + LIFT.flags : y + (paved ? LIFT.flags : 0);
+  const solid = (h: number): void => { f.solid(t.x, (y - 0.05 + top + h) / 2, t.z, t.hx, (top + h - y + 0.05) / 2, t.hz); };
   switch (t.kind) {
     case 'wheelie bin': {
       const second = g.things.find((q) => q.kind === t.kind) !== t;
@@ -264,7 +266,7 @@ function standThing(ctx: GardenContext, f: Frame, g: LaneGarden, t: GardenThing,
       solid(0.74);
       break;
     case 'water butt':
-      waterButt(f, M, t, y, plastic);
+      waterButt(f, M, t, g.house, y, plastic);
       solid(1.2);
       break;
     case 'bench':
@@ -300,7 +302,7 @@ function gardenTable(x: number, y: number, z: number): THREE.BufferGeometry[] {
 }
 
 /** A water butt on a stand of blocks beside the downpipe, its lid on, a tap at its foot and the diverter's pipe in at its shoulder. */
-function waterButt(f: Frame, M: GardenContext['M'], t: GardenThing, y: number, plastic: THREE.BufferGeometry[]): void {
+function waterButt(f: Frame, M: GardenContext['M'], t: GardenThing, house: Bounds, y: number, plastic: THREE.BufferGeometry[]): void {
   const green: [number, number, number] = [0.035, 0.085, 0.045];
   for (const dx of [-0.17, 0.17]) f.box(0.2, 0.42, 0.44, M.stone, t.x + dx, y + 0.1, t.z, 0.8);
   f.box(0.62, 0.05, 0.56, M.stone, t.x, y + 0.33, t.z, 0.8);
@@ -315,9 +317,11 @@ function waterButt(f: Frame, M: GardenContext['M'], t: GardenThing, y: number, p
   plastic.push(binPart(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 8).translate(t.x, foot + 0.914, t.z), [0.03, 0.03, 0.03]));
   f.box(0.03, 0.03, 0.09, M.brass, t.x, foot + 0.1, t.z - 0.27, 0.6); // the tap, to the garden
   f.box(0.02, 0.05, 0.02, M.brass, t.x, foot + 0.075, t.z - 0.305, 0.6);
-  // The diverter, level from the downpipe's face into the butt's shoulder.
-  const pipe = f.add(new THREE.CylinderGeometry(0.02, 0.02, 0.42, 8), M.gutter, t.x + 0.41, foot + 0.74, t.z + 0.3);
-  pipe.rotation.set(0, Math.atan2(0.18, 0.36), Math.PI / 2);
+  // The diverter, level from the downpipe into the butt's shoulder.
+  const { from, to } = diverterEnds(t, house);
+  const way = new THREE.Vector3(to[0] - from[0], 0, to[1] - from[1]);
+  const pipe = f.add(new THREE.CylinderGeometry(0.02, 0.02, way.length(), 8), M.gutter, (from[0] + to[0]) / 2, foot + 0.74, (from[1] + to[1]) / 2);
+  pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize());
 }
 
 /** Two posts with a crosspiece each and two lines sagging between them with pegs left on, and a prop leant to hold one up in the middle. */

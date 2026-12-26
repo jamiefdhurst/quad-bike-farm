@@ -315,7 +315,7 @@ const FRONT_HEDGE = 1.3;
  * { minZ, maxZ } along the lane, which its front faces with a quarter turn), `depth` m behind it and out to the front hedge. Null for any house but the lane's three.
  */
 export function laneGardenBox(b: GardenHouse, depth: number): Bounds | null {
-  if (!b.approach || b.design === 'farmhouse' || b.kind === 'farmhouse') return null;
+  if (!b.approach || b.design === 'farmhouse' || b.kind === 'farmhouse' || b.kind === 'barn') return null;
   const doorX = frontDoorX(b);
   let [lo, hi] = [-Infinity, Infinity];
   if (b.plot) {
