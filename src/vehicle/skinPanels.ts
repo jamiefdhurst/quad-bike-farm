@@ -23,10 +23,19 @@ const far = (a: Vec, b: Vec) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]
 
 // Lines on the skin -----------------------------------------------------------------------
 
-/** A line's points no more than `step` apart, by straight pieces, or `curve` through them all. `closed` joins the last to the first. */
-export function spaced(points: readonly Vec[], { step = 0.03, curve = false, closed = false }: { step?: number; curve?: boolean; closed?: boolean } = {}): Point[] {
+/**
+ * A line's points no more than `step` apart, by straight pieces, or `curve` through them all. `closed` joins the last to the first; `middle` says an
+ * end at x 0 is the middle of a line that carries on the same down the other side, so it crosses there without a kink.
+ */
+export function spaced(points: readonly Vec[], { curve = false, closed = false, step = curve ? 0.04 : 0.06, middle = false }: { step?: number; curve?: boolean; closed?: boolean; middle?: boolean } = {}): Point[] {
   const n = points.length;
-  const at = (i: number) => (closed ? points[(i + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
+  const over = (p: Vec): Vec => [-p[0], ...p.slice(1)];
+  const at = (i: number) => {
+    if (closed) return points[(i + n) % n];
+    if (middle && i < 0 && points[0][0] === 0) return over(points[1]);
+    if (middle && i >= n && points[n - 1][0] === 0) return over(points[n - 2]);
+    return points[Math.max(0, Math.min(n - 1, i))];
+  };
   const out: Point[] = [];
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
@@ -150,6 +159,10 @@ export interface CutOptions {
   step?: number;
   /** Rows of points this far in from its edge, for one whose edge the skin rolls over: the rounding then has whole rows to turn on, not a ragged few. */
   rows?: readonly number[];
+  /** Lines across it that its points should lie along: a pressed crease, a lip. */
+  through?: readonly (readonly Point[])[];
+  /** The most the skin may turn between one of its points and the next (radians): where it turns more, there are more points. */
+  turn?: number;
   /** How far off the skin it lies: negative for glass behind its rubber. */
   depth?: number;
   /** How deep the edges with a gap are turned in. */
@@ -157,7 +170,7 @@ export interface CutOptions {
 }
 
 /** A panel cut out of the skin: the loop its `edges` make in order, less the `holes`. */
-export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [], step = 0.06, rows = [], depth = 0, lip = 0.014 }: CutOptions): Panel {
+export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [], step = 0.1, rows = [], through = [], turn = 0.3, depth = 0, lip = 0.014 }: CutOptions): Panel {
   const d = unit(facing);
   const right = unit(cross(Math.abs(d[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0], d));
   const up = cross(d, right); // right, up and d make a right-handed frame, so a loop going anticlockwise is seen from outside
@@ -234,16 +247,21 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
     });
     taken = Math.max(taken, r);
   }
+  const lines: Flat[] = through.flatMap((l) => l.map(flat));
+  for (const p of lines) if (inLoop(p, rim) && toLoop(p, rim) > 0.006 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > 0.006)) put(p, mean);
   let row = 0;
   for (let y = y0 + step * 0.5; y < y1; y += step * 0.87, row++) {
     for (let x = x0 + (row % 2 ? 0.5 : 0) * step; x < x1; x += step) {
       const p: Flat = [x, y];
-      if (inLoop(p, rim) && toLoop(p, rim) > taken + step * 0.45 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > step * 0.45)) put(p, mean);
+      if (inLoop(p, rim) && toLoop(p, rim) > taken + step * 0.45 && bores.every((h) => !inLoop(p, h) && toLoop(p, h) > step * 0.45) && lines.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > step * 0.4)) put(p, mean);
     }
   }
   // Fill it, and where a piece of its edge is not a side of any triangle, put a point in the middle of that piece and fill it again.
+  // Then, for as long as the skin turns more than `turn` along one of the triangles' sides, a point goes in the middle of that side too.
+  const ways: Point[] = [];
+  const way = (i: number) => (ways[i] ??= skin.normal(skin.onto([0, 1, 2].map((j) => right[j] * flats[i][0] + up[j] * flats[i][1] + d[j] * deep[i]), d)));
   let tris: number[][] = [];
-  for (let go = 0; go < 6; go++) {
+  for (let go = 0; go < 10; go++) {
     tris = delaunay(flats);
     const sides = new Set(tris.flatMap(([a, b, c]) => [[a, b], [b, c], [c, a]].map(([p, q]) => Math.min(p, q) * 100000 + Math.max(p, q))));
     let whole = true;
@@ -255,7 +273,32 @@ export function cutPanel(skin: Skin, edges: readonly Edge[], { facing, holes = [
         ring.splice(i + 1, 0, put([(flats[a][0] + flats[b][0]) / 2, (flats[a][1] + flats[b][1]) / 2], (deep[a] + deep[b]) / 2));
       }
     }
-    if (whole) break;
+    if (whole && go > 6) break;
+    let more = 0;
+    if (go < 6) {
+      const shut = new Set(rings.flatMap((ring) => ring.map((a, i) => [a, ring[(i + 1) % ring.length]]).map(([p, q]) => Math.min(p, q) * 100000 + Math.max(p, q))));
+      const [outside, ...inside] = rings.map((r) => r.map((i) => flats[i]));
+      const seen = new Set<number>();
+      const added: Flat[] = [];
+      for (const t of tris) {
+        for (let k = 0; k < 3; k++) {
+          const [a, b] = [t[k], t[(k + 1) % 3]];
+          const key = Math.min(a, b) * 100000 + Math.max(a, b);
+          if (seen.has(key) || shut.has(key)) continue;
+          seen.add(key);
+          const [p, q] = [flats[a], flats[b]];
+          const l = Math.hypot(p[0] - q[0], p[1] - q[1]);
+          const same = dot(way(a), way(b));
+          if (same > Math.cos(turn) || l < (same > 0.8 ? 0.03 : 0.012)) continue; // (a tight corner is cut finer)
+          const m: Flat = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+          if (!inLoop(m, outside) || toLoop(m, outside) < 0.005 || inside.some((h) => inLoop(m, h) || toLoop(m, h) < 0.005) || added.some((r) => Math.hypot(r[0] - m[0], r[1] - m[1]) < l * 0.4)) continue;
+          added.push(m);
+          put(m, (deep[a] + deep[b]) / 2);
+          more++;
+        }
+      }
+    }
+    if (whole && !more) break;
   }
   const [outer, ...inner] = rings.map((r) => r.map((i) => flats[i]));
   const out: Panel = { position: [], normal: [], index: [] };
@@ -334,22 +377,27 @@ export interface SweepOptions {
   out?: (p: Point) => Point;
   /** Close the two ends (not wanted where they run into something). */
   caps?: boolean;
+  /** How far the line may turn before a point of it is kept (radians); 0 keeps every one, as a strip that must follow a panel's edge does. */
+  turn?: number;
+  /** How far from each end the section shrinks away to nothing (m), for a moulding that runs out into the panel. */
+  runOut?: number;
 }
 
 /** A line with the points it can do without left out: one is kept every `step`, and wherever the line turns. */
-function thinned(line: readonly Point[], step: number, closed: boolean): Point[] {
+function thinned(line: readonly Point[], step: number, turn: number, closed: boolean): Point[] {
+  if (!turn) return [...line];
   const out: Point[] = [];
   line.forEach((p, i) => {
     const [a, b] = [out[out.length - 1], line[i + 1]];
-    if (!a || !b || far(a, p) >= step || dot(unit([p[0] - a[0], p[1] - a[1], p[2] - a[2]]), unit([b[0] - p[0], b[1] - p[1], b[2] - p[2]])) < 0.985) out.push(p);
+    if (!a || !b || far(a, p) >= step || dot(unit([p[0] - a[0], p[1] - a[1], p[2] - a[2]]), unit([b[0] - p[0], b[1] - p[1], b[2] - p[2]])) < Math.cos(turn)) out.push(p);
   });
   return closed || out.length > 1 ? out : [...line];
 }
 
 /** A moulding along a line: its section `shape`, points [across, out] going round from one edge over the top to the other, in metres. */
-export function sweep(skin: Skin, along: readonly Point[], shape: readonly (readonly [number, number])[], { closed = false, out: way, caps = true }: SweepOptions = {}): Panel {
+export function sweep(skin: Skin, along: readonly Point[], shape: readonly (readonly [number, number])[], { closed = false, out: way, caps = true, turn = 0.17, runOut = 0 }: SweepOptions = {}): Panel {
   const out: Panel = { position: [], normal: [], index: [] };
-  const line = thinned(along, 0.08, closed);
+  const line = thinned(along, 0.08, turn, closed);
   const n = line.length;
   const rows = line.map((p, i) => {
     const a = line[closed ? (i + n - 1) % n : Math.max(0, i - 1)];
@@ -357,9 +405,10 @@ export function sweep(skin: Skin, along: readonly Point[], shape: readonly (read
     const ahead = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     const up = way ? way(p) : skin.normal(p);
     const over = unit(cross(up, ahead));
-    return { p, up, over, ahead };
+    const from = Math.min(far(p, line[0]), far(p, line[n - 1]));
+    return { p, up, over, ahead, size: runOut ? Math.max(0.05, Math.min(1, from / runOut)) : 1 };
   });
-  const at = (r: (typeof rows)[number], s: readonly [number, number]): Point => move(move(r.p, r.over, s[0]), r.up, s[1]);
+  const at = (r: (typeof rows)[number], s: readonly [number, number]): Point => move(move(r.p, r.over, s[0] * r.size), r.up, s[1] * r.size);
   for (let k = 0; k + 1 < shape.length; k++) {
     const [s, t] = [shape[k], shape[k + 1]];
     const l = Math.hypot(t[0] - s[0], t[1] - s[1]) || 1;

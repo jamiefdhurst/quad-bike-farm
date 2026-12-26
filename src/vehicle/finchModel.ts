@@ -13,6 +13,7 @@ import { add, label, plate, fitText, canvasTexture, seeded, tube, axleCyl, addPe
 import { buildLPlate } from './lPlateModel.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
+import { fluteLens } from './detail/lamps.ts';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
 import { buildWiper } from './detail/fittings.ts';
 import { addRainGlassBetween, markGlass, markWiper } from './wiperModel.ts';
@@ -43,13 +44,11 @@ const ON = FINCH_SURFACE;
 const INNER_WING = c.track / 2 - FINCH_TYRE_W / 2 - 0.065; // the inner wings' inside face, either side of the engine bay
 const FLOOR_W = 1.42; // the floor and the bulkhead, inside the sills, which tuck in
 const DASH_W = 1.31; // and the dash between the doors
+const VENT_Z = 0.79; // the scuttle's slots, midway between the bonnet's rear edge and the screen's rubber
 const EXHAUST_END = -1.7;
 
 // The front seats' frames stand on the floor's top (0.275), a few mm into it: they reached 9 cm through it and showed under the car (#612).
 const SEAT_FOOT = 0.265;
-
-/** Half the width at height y in the middle of the doors: the glasshouse leans in as the skin does. */
-const halfAt = (y: number) => ON.side(y, -0.4);
 
 /** The bonnet's top line for the engine bay under it: the lower of its middle and its edges at z, its front edge's rounding with it. */
 const bonnetAt = (z: number) => Math.min(...[0, 0.5].map((x) => ON.onto([x, ON.top(x, z), Math.min(z, 1.7)], [0, 1, 0])[1]));
@@ -176,8 +175,8 @@ function buildWheel(w: CarWheel, rimMat: THREE.Material) {
 
 export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, side: THREE.DoubleSide });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x8f9a98, roughness: 0.12, metalness: 0.45, emissive: 0x000000 });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x3a0a07, roughness: 0.25, emissive: 0x000000 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e0f0a, roughness: 0.2, emissive: 0x000000 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xb4b8bb, roughness: 0.4, metalness: 0.5 });
   const trim = trimMaterials();
   const webbing = webbingMaterial();
@@ -235,13 +234,18 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     pair(P.quarterBelt, PAL.chrome);
     for (const s of [-1, 1]) {
       for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
-        const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => [za - Math.cos((i * Math.PI) / 16) * FINCH_ARCH.r, FINCH_ARCH.y + 0.03 + Math.sin((i * Math.PI) / 16) * (FINCH_ARCH.r - 0.028)]));
+        const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => {
+          const a = zc < 0 ? 0.4 + ((Math.PI - 0.5) * i) / 16 : 0.12 + ((Math.PI - 0.24) * i) / 16; // (the rear one's back end starts where the tail's corner does)
+          return [za - Math.cos(a) * (FINCH_ARCH.r - 0.001), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r - 0.001)];
+        }));
         const liner = sweep(ON, over, [[0, -0.008], [0, -0.26], [0, -0.008]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
         put(s > 0 ? liner : mirrored(liner), PAL.under);
         rbox(0.2, 0.04, 0.7, 0.01, PAL.under, s * 0.57, FINCH_ARCH.y + FINCH_ARCH.r + 0.025, zc, root); // the arch's roof
-        rbox(0.15, 0.16, 0.018, 0.005, PAL.rubber, s * (c.track / 2 - 0.01), 0.22, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
+        rbox(0.13, zc < 0 ? 0.28 : 0.18, 0.018, 0.005, PAL.rubber, s * 0.612, zc < 0 ? 0.28 : 0.23, zc - 0.36, root); // a mudflap behind each wheel, ending well clear of the road (#612)
       }
       rbox(0.03, 0.4, 0.88, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.43, 1.07, root); // the inner wing, up to under the engine bay's own (engineBay.js, #921), stopping short of the valance
+      rbox(0.05, 0.042, 1.4, 0.008, trim.trim, s * 0.644, 0.281, -0.08, root); // the sill's inside, from the carpet's edge out to the skin
+      rbox(0.11, 0.03, 0.1, 0.005, PAL.under, s * 0.605, 0.27, -0.79, root); // and the corner behind it, ahead of the wheel
       rbox(0.03, 0.4, 0.75, 0.01, PAL.under, s * (c.track / 2 - FINCH_TYRE_W / 2 - 0.05), 0.5, -zF, root);
     }
     rbox(0.4, 0.16, 0.2, 0.03, PAL.steel, -0.06, 0.36, BAY.finch.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
@@ -289,7 +293,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       d.add(mirror);
       // The card on the inside: brown vinyl with the arm rest and its pull, a map pocket under, the winder and the lock button, and the sill over it.
       doorCard(d, s, c, D, () => 0.885, { card: trim.card, black: PAL.black, chrome: PAL.chrome });
-      rbox(0.04, 0.025, D.hinge - D.rear - 0.12, 0.008, PAL.black, -s * 0.026, 0.877, (D.rear - D.hinge) / 2 - 0.01, d);
+      rbox(0.04, 0.025, D.hinge - D.rear - 0.18, 0.008, PAL.black, -s * 0.034, 0.877, (D.rear - D.hinge) / 2 - 0.03, d);
       root.add(d);
     }
   }
@@ -398,9 +402,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
       for (const [x0, n] of [[0.05, 9], [0.27, 8]]) {
         for (let i = 0; i < n; i++) {
           const x = x0 + i * 0.02;
-          const z = 0.807 - 0.36 * x * x;
-          const slot = rbox(0.009, 0.05, 0.002, 0.001, PAL.black, 0, 0, 0, root);
-          lie(slot, [s * x, ON.onto([x, 0.95, z], [0, 1, 0])[1], z - 0.018], 0.0006);
+          lie(add(new THREE.BoxGeometry(0.009, 0.034, 0.003), PAL.black, root), [s * x, ON.onto([x, 0.95, VENT_Z], [0, 1, 0])[1], VENT_Z], 0.0006);
         }
       }
     }
@@ -409,7 +411,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     put(P.slats, PAL.black);
     put(P.slatEdges, PAL.chrome);
     makersOval(root, 0.088, 0.038).position.set(0, 0.64, ON.end(0, 0.64, 1) + 0.006);
-    pair(P.headlamp, lensMat);
+    for (const piece of [P.headlamp, mirrored(P.headlamp)]) add(fluteLens(panelGeometry(piece), lensMat), lensMat, root);
     pair(P.indicator, PAL.amber);
     put(P.frontBumper, PAL.chrome);
     put(P.frontInsert, PAL.black);
@@ -431,7 +433,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     pair(P.tailRed, tailMat);
     pair(P.tailAmber, PAL.amber);
     const L = FINCH_TRIM.tailLamp;
-    for (const s of [-1, 1]) rbox(0.075, L.top - L.foot - 0.004, 0.04, 0.008, PAL.black, s * 0.645, (L.top + L.foot) / 2, -1.722, root, 'tailLampBody'); // its back, in the boot
+    for (const s of [-1, 1]) rbox(0.06, L.top - L.foot - 0.004, 0.04, 0.008, PAL.black, s * 0.632, (L.top + L.foot) / 2, -1.69, root, 'tailLampBody'); // its back, in the boot
     lie(rbox(0.13, 0.056, 0.016, 0.004, PAL.smoke, 0, 0, 0, root), [0, 0.413, ON.end(0, 0.413, -1)], 0.003);
     put(P.rearBumper, PAL.chrome);
     put(P.rearInsert, PAL.black);
@@ -482,6 +484,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     rbox(0.62, 0.015, 0.012, 0.005, trim.dash, 0.26, dashTop + 0.052, zs - 0.06, root); // its front lip
     rbox(0.42, 0.04, 0.12, 0.02, trim.dash, c.seats.driver.x, dashTop + 0.07, face - 0.05, root); // the binnacle's hood
     rbox(0.42, 0.2, 0.04, 0.02, trim.dash, c.seats.driver.x, dashTop - 0.03, face - 0.01, root); // its back, round the dials
+    rbox(1.24, 0.02, 0.13, 0.006, PAL.black, 0, 0.872, 0.705, root); // the cowl from the dash's back edge to the foot of the screen
     const dash = buildDash('finch');
     dash.group.position.set(c.seats.driver.x, dashTop - 0.03, face - 0.04);
     dash.group.rotation.x = 0.3;
@@ -594,12 +597,14 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null }: { bodyColo
     // The D-loops a few centimetres over a sitter's shoulder (her shoulder is about 0.52 m over the seat's point), so a worn belt lies
     // on it from the loop rather than passing over it (#305: they were 0.72 m up at the front, 0.6 m at the back).
     const LOOP_UP = 0.58;
-    const frontTop = (seat: Seat) => halfAt(seat.y + LOOP_UP) - 0.045;
+    const POST = -0.525; // the B pillar's middle at the loops' height
+    const at = (y: number, z: number, off: number) => ON.onto([1, y, z], [1, 0, 0])[0] - off;
+    const frontTop = (seat: Seat) => at(seat.y + LOOP_UP, POST, 0.045);
     const reelX = 0.715;
-    belt('driver', c.seats.driver, -outer, -0.12, c.bPillar + 0.005, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62);
-    belt('left', c.seats.left, outer, 0.12, c.bPillar + 0.005, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);
+    belt('driver', c.seats.driver, -outer, -0.12, POST, -frontTop(c.seats.driver), c.seats.driver.y + LOOP_UP, -reelX, 0.62);
+    belt('left', c.seats.left, outer, 0.12, POST, frontTop(c.seats.left), c.seats.left.y + LOOP_UP, reelX, 0.62);
     // The back belts: the loop on the C pillar's inner face (the panel is about z -1.25 at that height), the reel on the quarter's inner face above the arch.
-    const rearTop = (seat: Seat) => halfAt(seat.y + LOOP_UP) - 0.03;
+    const rearTop = (seat: Seat) => at(seat.y + LOOP_UP, -1.25, 0.05);
     belt('rearLeft', c.rear.rearLeft, outer, 0.1, -1.25, rearTop(c.rear.rearLeft), c.rear.rearLeft.y + LOOP_UP, reelX - 0.03, 0.74);
     belt('rearRight', c.rear.rearRight, -outer, -0.1, -1.25, -rearTop(c.rear.rearRight), c.rear.rearRight.y + LOOP_UP, -reelX + 0.03, 0.74);
   }
