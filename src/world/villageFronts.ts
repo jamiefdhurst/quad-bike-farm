@@ -29,8 +29,8 @@ export function streetTurnAt(S: Street, x: number): number {
   return Math.atan2(-p.tz * way, p.tx * way);
 }
 
-/** A piece of paving before a building: `minX` to `maxX`, from `from` (a z, by the building's front) to `to(x)` (a z, towards the street). */
-export interface FrontPaving { id: string; part: 'terrace' | 'path'; minX: number; maxX: number; from: number; to(x: number): number }
+/** A piece of paving before a building: `minX` to `maxX`, from `from` (a z, by the building's front) to `to(x)` (a z, towards the street), and whether that is the pavement's edge (`meets`). */
+export interface FrontPaving { id: string; part: 'terrace' | 'path'; minX: number; maxX: number; from: number; to(x: number): number; meets: boolean }
 
 /** m: how deep the paving is before each kind of front, or as far as the pavement where that is nearer; a path runs on across the rest of a deeper garden. */
 const TERRACE = { pub: 7, shop: 5, cottage: 3 } as const;
@@ -48,9 +48,9 @@ export function frontPaving(S: Street & Pick<VillageShape, 'buildings'>): FrontP
     const gap = (x: number): number => (edge(x) - front) * face;
     const deep = TERRACE[b.kind];
     const [minX, maxX] = [b.outer.minX - PAVED.past, b.outer.maxX + PAVED.past];
-    const out: FrontPaving[] = [{ id: b.id, part: 'terrace', minX, maxX, from: front - face * PAVED.under, to: (x) => front + face * Math.min(gap(x), deep) }];
+    const out: FrontPaving[] = [{ id: b.id, part: 'terrace', minX, maxX, from: front - face * PAVED.under, to: (x) => front + face * Math.min(gap(x), deep), meets: Math.max(gap(minX), gap(maxX)) <= deep }];
     const door = 'door' in b && typeof b.door === 'object' ? b.door.x : houseToWorld(b, frontDoorX(b), 0).x; // a cottage's `door` is its paint, and its place is its design's
-    if (gap(door) > deep + 0.2) out.push({ id: b.id, part: 'path', minX: door - PAVED.half, maxX: door + PAVED.half, from: front + face * (deep - PAVED.lap), to: edge });
+    if (gap(door) > deep + 0.2) out.push({ id: b.id, part: 'path', minX: door - PAVED.half, maxX: door + PAVED.half, from: front + face * (deep - PAVED.lap), to: edge, meets: true });
     return out;
   });
 }

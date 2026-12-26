@@ -168,8 +168,12 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
   }
 }
 
-/** A flat patch of paving over the ground from (x0, z0) to x1 and, at each x, the z `to` gives, following it on a 1 m grid, `lift` m up. */
-function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, { minX: x0, maxX: x1, from: z0, to }: Pick<FrontPaving, 'minX' | 'maxX' | 'from' | 'to'>, lift: number, material: THREE.Material): void {
+/** m: how far the paving before a building goes in under the pavement's edge, and how far below its top. */
+const UNDER_PAVEMENT = { in: 0.04, below: 0.006 };
+
+/** A flat patch of paving over the ground from (x0, z0) to x1 and, at each x, the z `to` gives, following it on a 1 m grid, `lift` m up.
+ * Where it `meets` the pavement its last metre comes up to the pavement's height and goes in under its edge, or the grass showed between them from over it (#1537). */
+function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, { minX: x0, maxX: x1, from: z0, to, meets }: FrontPaving, lift: number, material: THREE.Material): void {
   const nx = Math.max(1, Math.ceil(x1 - x0));
   const nz = Math.max(1, Math.ceil(Math.max(Math.abs(to(x0) - z0), Math.abs(to(x1) - z0))));
   const south = to(x0) > z0; // which way it runs from the building: the way its triangles are wound to face up
@@ -179,8 +183,9 @@ function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, { minX: x0, 
   for (let j = 0; j <= nz; j++) {
     for (let i = 0; i <= nx; i++) {
       const x = x0 + ((x1 - x0) * i) / nx;
-      const z = z0 + ((to(x) - z0) * j) / nz;
-      pos.push(x, ctx.heights.heightAt(x, z) + lift, z);
+      const last = meets && j === nz;
+      const z = z0 + ((to(x) - z0) * j) / nz + (last ? (south ? UNDER_PAVEMENT.in : -UNDER_PAVEMENT.in) : 0);
+      pos.push(x, ctx.heights.heightAt(x, z) + (last ? PAVEMENT_LIFT - UNDER_PAVEMENT.below : lift), z);
       uv.push(x / 1.2, z / 1.2);
       if (i > 0 && j > 0) {
         const a = j * (nx + 1) + i;

@@ -79,11 +79,12 @@ describe('the village\'s road mud grids', () => {
 
   it('are a few tens of thousands of cells on the new farm, not the whole 325 by 226 m, and cover the street, the car park and the forecourt', () => {
     const bounds = villageMudBounds(two, roadNetwork(two), 0.85);
-    expect(bounds).toHaveLength(3);
+    expect(bounds).toHaveLength(8); // the street's in six along its bends, the car park and the forecourt (#1537)
     expect(bounds.reduce((n, b) => n + cells(b), 0)).toBeLessThan(40000);
     const S = villageShape(two);
     const covered = (x, z) => bounds.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
     for (const p of S.road.filter((_, i) => i % 5 === 0)) expect(covered(p.x, p.z)).toBe(true);
+    for (const p of S.road) for (const o of [-1, 1].map((s) => s * (S.roadHalfWidth + 0.5))) expect(covered(p.x - p.tz * o, p.z + p.tx * o)).toBe(true); // from edge to edge, at the joins too
     expect(covered(S.carPark.minX + 2, S.carPark.minZ + 2)).toBe(true);
     expect(covered(S.forecourt.minX + 2, S.forecourt.minZ + 2)).toBe(true);
   });
