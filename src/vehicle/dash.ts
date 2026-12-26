@@ -1338,9 +1338,9 @@ function buildFinch(): Dash {
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
     const g = ctx.createLinearGradient(P.x, P.y, P.x + P.w, P.y + P.h); // the brushed silver
-    g.addColorStop(0, '#c7c8c4');
-    g.addColorStop(0.5, '#b3b4b0');
-    g.addColorStop(1, '#bfc0bc');
+    g.addColorStop(0, '#b4b1a6');
+    g.addColorStop(0.5, '#a4a197');
+    g.addColorStop(1, '#aeaba0');
     ctx.fillStyle = '#131211'; // black behind its corners, which are well rounded, and drawn in a little towards the top
     ctx.fillRect(P.x, P.y, P.w, P.h);
     ctx.fillStyle = g;

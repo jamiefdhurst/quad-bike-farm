@@ -127,14 +127,14 @@ export const FINCH_TRIM = {
 type Line = readonly (readonly [number, number])[];
 
 /** The seats' pads (detail/carSeats.ts): the front cushion and back, and the back bench shaped for two. */
-const FRONT_CUSHION: Pad = { w: 0.5, len: 0.49, corner: [0.03, 0.1], narrow: 0.012, roll: 0.036, soft: 0.07, swell: 0.02, bow: 0.022, thick: [0.055, 0.085, 0.1], cloth: [[-0.142, 0.142]] };
-const FRONT_BACK: Pad = { w: 0.49, len: 0.54, corner: [0.03, 0.105], narrow: 0.03, roll: 0.034, soft: 0.07, swell: 0.022, bow: 0.03, thick: [0.075, 0.115, 0.022], cloth: [[-0.138, 0.138]] };
-const BENCH: Pad = { w: 1.06, len: 0.46, corner: [0.03, 0.08], roll: 0.034, soft: 0.06, swell: 0.016, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.42, -0.13], [0.13, 0.42]] };
+const FRONT_CUSHION: Pad = { w: 0.5, len: 0.49, corner: [0.03, 0.1], narrow: 0.012, roll: 0.036, soft: 0.07, tuck: 0.02, swell: 0.02, bow: 0.022, thick: [0.055, 0.085, 0.1], cloth: [[-0.142, 0.142]] };
+const FRONT_BACK: Pad = { w: 0.49, len: 0.585, corner: [0.03, 0.105], narrow: 0.03, roll: 0.034, soft: 0.07, tuck: 0.02, swell: 0.022, bow: 0.034, thick: [0.026, 0.1, 0.026], cloth: [[-0.138, 0.138]] };
+const BENCH: Pad = { w: 1.06, len: 0.46, corner: [0.03, 0.08], roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.016, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.42, -0.13], [0.13, 0.42]] };
 
 /** The sections of the dash ([forward, up] points from the foot of the screen, over the top and down its face to underneath), each with as many points as the next. */
 const TOP: Line = [[0.7, 0.866], [0.665, 0.882], [0.62, 0.888], [0.578, 0.886]];
 const TRAY: Line = [[0.562, 0.876], [0.552, 0.845], [0.546, 0.8], [0.53, 0.777], [0.5, 0.768], [0.41, 0.761], [0.388, 0.766], [0.372, 0.763], [0.362, 0.75]]; // down in to the open tray and out over its lip
-const FILLED: Line = [[0.5, 0.886], [0.44, 0.884], [0.412, 0.877], [0.398, 0.862], [0.392, 0.84], [0.384, 0.812], [0.376, 0.785], [0.368, 0.763], [0.362, 0.75]]; // where there is no tray: straight over and down
+const FILLED: Line = [[0.58, 0.884], [0.5, 0.886], [0.44, 0.884], [0.412, 0.877], [0.398, 0.862], [0.392, 0.84], [0.384, 0.812], [0.376, 0.785], [0.368, 0.763], [0.362, 0.75]]; // the ends, where there is no tray: straight over and down
 const FACE: Line = [[0.36, 0.735], [0.36, 0.7], [0.366, 0.684]];
 const SHELF: Line = [[0.38, 0.676], [0.53, 0.668], [0.54, 0.59], [0.41, 0.578], [0.388, 0.582], [0.376, 0.572], [0.38, 0.552], [0.42, 0.538], [0.6, 0.52]]; // the open shelf under it
 const PANEL: Line = [[0.368, 0.672], [0.37, 0.65], [0.373, 0.625], [0.377, 0.6], [0.381, 0.578], [0.386, 0.556], [0.396, 0.54], [0.43, 0.532], [0.6, 0.52]]; // the middle, which the radio and the heater are let in to
@@ -146,12 +146,16 @@ const UNDER: Line = [[0.374, 0.674], [0.384, 0.667], [0.4, 0.66], [0.43, 0.65], 
  * the dials were fixed before it, about 10 cm further back than the real one's, and stay (tests/fixedPoints.json).
  */
 export const FINCH_CABIN = {
-  seat: { cushion: FRONT_CUSHION, back: FRONT_BACK, hinge: [-0.01, -0.012], lean: 0.24, foot: -0.197 } satisfies FrontSeat,
+  seat: { cushion: FRONT_CUSHION, back: FRONT_BACK, hinge: [-0.01, -0.012], lean: 0.24, below: 0.045, foot: -0.197 } satisfies FrontSeat,
   bench: { cushion: BENCH, back: { ...BENCH, len: 0.41, corner: [0.03, 0.07], roll: 0.03, thick: [0.08, 0.1, 0.05] } satisfies Pad, lean: 0.2 },
+  // The dash is one open moulding, the tray and the shelf (or the driver's knees) right across, with three solid blocks let in to it: its ends and its middle.
   dash: [
-    { x: 0.655, section: [...TOP, ...FILLED, ...FACE, ...PANEL] }, { x: 0.578, section: [...TOP, ...FILLED, ...FACE, ...PANEL] }, { x: 0.556, section: [...TOP, ...TRAY, ...FACE, ...SHELF] },
-    { x: 0.142, section: [...TOP, ...TRAY, ...FACE, ...SHELF] }, { x: 0.128, section: [...TOP, ...TRAY, ...FACE, ...PANEL] }, { x: -0.128, section: [...TOP, ...TRAY, ...FACE, ...PANEL] },
-    { x: -0.142, section: [...TOP, ...TRAY, ...FACE, ...UNDER] }, { x: -0.553, section: [...TOP, ...TRAY, ...FACE, ...UNDER] }, { x: -0.572, section: [...TOP, ...FILLED, ...FACE, ...UNDER] }, { x: -0.655, section: [...TOP, ...FILLED, ...FACE, ...UNDER] },
+    { x: 0.65, section: [...TOP, ...TRAY, ...FACE, ...SHELF] }, { x: -0.12, section: [...TOP, ...TRAY, ...FACE, ...SHELF] },
+    { x: -0.122, section: [...TOP, ...TRAY, ...FACE, ...UNDER] }, { x: -0.65, section: [...TOP, ...TRAY, ...FACE, ...UNDER] },
+  ],
+  blocks: [
+    { x0: 0.574, x1: 0.655, section: [...FILLED, ...FACE, ...PANEL] }, { x0: -0.655, x1: -0.574, section: [...FILLED, ...FACE, ...UNDER] },
+    { x0: -0.135, x1: 0.135, section: [[0.58, 0.69], ...FACE.slice(1), ...PANEL] satisfies Line },
   ],
   // The hood round the dials: out of the dash, over its rolled lip and back in to the cluster.
   hood: [
@@ -165,6 +169,6 @@ export const FINCH_CABIN = {
     x: 0.665, from: -0.462, to: 0.552, foot: 0.338, top: 0.815, corner: 0.05, pleats: [-0.34, -0.21, -0.08, 0.055, 0.195, 0.33, 0.45], ribs: [0.5, 0.522],
     armrest: { from: -0.205, to: 0.0, y: 0.64, h: 0.036, out: 0.046 }, pocket: { from: 0.0, to: 0.5, foot: 0.352, top: 0.47, out: 0.034 }, winder: { z: 0.32, y: 0.685, arm: [0.085, -0.052] }, handle: { z: 0.14, y: 0.758, reach: 0.085 },
   } satisfies CardShape,
-  quarter: { x: 0.665, from: -1.46, to: -0.62, foot: 0.5, top: 0.815, corner: 0.03, pleats: [-1.3, -1.12, -0.94, -0.76] } satisfies CardShape,
+  quarter: { x: 0.665, from: -1.42, to: -0.62, foot: 0.5, top: 0.815, corner: 0.03, pleats: [-1.26, -1.1, -0.94, -0.78] } satisfies CardShape,
   arch: { x: 0.53, r: 0.335 }, // the wheel arches' inner faces, beside the bench and in the boot
 };

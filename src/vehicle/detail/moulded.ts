@@ -91,6 +91,21 @@ export function roundedLoop(w: number, h: number, r: number, steps = 4): [number
   return out;
 }
 
+/**
+ * A closed block across the car with its long edges eased: `section` is its outline ([forward, up] points going the way a dash's do), from `x0` to `x1`.
+ * The solid parts of a dash (its ends, its middle) are these, let in to the open moulding, so their side walls are flat.
+ */
+export function buildDashBlock({ x0, x1, section, ease = 0.006 }: { x0: number; x1: number; section: readonly (readonly [number, number])[]; ease?: number }, mat: THREE.Material = cabMats().plastic): THREE.Mesh {
+  const [cz, cy] = [0, 1].map((k) => section.reduce((s, p) => s + p[k], 0) / section.length);
+  const eased = section.map(([z, y]): [number, number] => {
+    const l = Math.hypot(z - cz, y - cy) || 1;
+    return [z - ((z - cz) / l) * ease, y - ((y - cy) / l) * ease];
+  });
+  const [a, b] = [Math.max(x0, x1), Math.min(x0, x1)];
+  return buildDashMoulding([{ x: a, section: eased }, { x: a - ease * 0.3, section: section.map((p, i): [number, number] => [(p[0] + eased[i][0]) / 2 + (p[0] - eased[i][0]) * 0.2, (p[1] + eased[i][1]) / 2 + (p[1] - eased[i][1]) * 0.2]) }, { x: a - ease, section },
+    { x: b + ease, section }, { x: b + ease * 0.3, section: section.map((p, i): [number, number] => [(p[0] + eased[i][0]) / 2 + (p[0] - eased[i][0]) * 0.2, (p[1] + eased[i][1]) / 2 + (p[1] - eased[i][1]) * 0.2]) }, { x: b, section: eased }], mat);
+}
+
 /** One ring of a hood: how far forward its top and its foot are, their heights, its width and its corners. */
 export interface HoodRing { top: readonly [number, number]; foot: readonly [number, number]; w: number; r: number }
 
@@ -107,8 +122,7 @@ export function buildDashHood(rings: readonly HoodRing[], mat: THREE.Material = 
 
 /**
  * A dash across the car as one moulding: `stations` from the car's left (+x) to its right, each its section there, [forward, up] points going from the
- * foot of the screen over the top and down the face to underneath. Two stations a centimetre or two apart with different sections make a moulded wall (the
- * end of a tray). Its two ends are closed.
+ * foot of the screen over the top and down the face to underneath. Its two ends are closed.
  */
 export function buildDashMoulding(stations: readonly { x: number; section: readonly (readonly [number, number])[] }[], mat: THREE.Material = cabMats().plastic): THREE.Mesh {
   const rings = stations.map(({ x, section }) => section.map(([z, y]): Vec3 => [x, y, z]));
@@ -132,6 +146,10 @@ export const KIT: Kit = {
     {
       name: 'buildDashMoulding', about: 'A dash across the car, its section given at each place along it', takes: 'stations, material',
       sample: () => buildDashMoulding([{ x: 0.5, section: SAMPLE }, { x: -0.5, section: SAMPLE }]),
+    },
+    {
+      name: 'buildDashBlock', about: 'A solid part of a dash (an end, the middle), its long edges eased', takes: '{ x0, x1, section, ease }, material',
+      sample: () => buildDashBlock({ x0: -0.1, x1: 0.1, section: SAMPLE }),
     },
     {
       name: 'buildDashHood', about: 'The hood round a cluster of dials, with its rolled lip', takes: 'rings, material',

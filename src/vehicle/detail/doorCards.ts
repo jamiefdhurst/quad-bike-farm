@@ -45,7 +45,7 @@ export function cardGeometry(n: CardShape, fine = true): THREE.BufferGeometry {
   for (const y of ys) {
     const rib = ribs.some((r) => Math.abs(r - y) < 1e-6);
     const row = zs.map(({ v, up }, i) => ({ z: i === 0 ? n.from + inset(y) : i === zs.length - 1 ? n.to - inset(y) : v, out: rib || (up && y > topRib) ? PROUD : 0 }));
-    for (const { z, out } of [{ z: row[0].z, out: -0.008 }, ...row, { z: row[row.length - 1].z, out: -0.008 }]) {
+    for (const { z, out } of [{ z: row[0].z, out: -0.015 }, ...row, { z: row[row.length - 1].z, out: -0.015 }]) {
       pos.push(n.x - out, y, z);
       uv.push(z, y);
     }

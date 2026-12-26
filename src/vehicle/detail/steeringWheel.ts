@@ -82,6 +82,10 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
   const plain: THREE.BufferGeometry[] = [];
   const rubbed: THREE.BufferGeometry[] = [];
   for (const arc of rimArcs(worn)) {
+    if (!arc.worn && arc.to - arc.from > 6) { // all the way round: one ring, with no join in it
+      plain.push(new THREE.TorusGeometry(r, s.rim, 8, s.broad ? 60 : 40).rotateX(Math.PI / 2));
+      continue;
+    }
     const n = Math.max(6, Math.round(((arc.to - arc.from) / (Math.PI * 2)) * 40));
     const pts = Array.from({ length: n + 1 }, (_, i) => onRim(arc.from + ((arc.to - arc.from) * i) / n, r));
     const g = sweepGeometry(pts, s.rim, { radial: 8, caps: false });

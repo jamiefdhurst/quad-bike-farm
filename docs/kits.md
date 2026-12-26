@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-59 kit modules, 310 pieces.
+62 kit modules, 316 pieces.
 
 ## Kits by thing
 
@@ -534,6 +534,33 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant | kind (centre, pistol, ratchet), { mats } |  |  | 8 | 3,840 | 6 | 1 |
 | `buildPedal` | A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad | kind (pad, organ, tractor), { drop, mats } |  |  | 6 | 3,404 | 2 | 0 |
 
+### Car seats
+
+`src/vehicle/detail/carSeats.ts`: A car's upholstered front seat and back bench, curved, bordered and piped, from its own numbers.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `buildFrontSeat` | A front seat: its cushion with its frame, runners and knob, and its back, which tips about its own origin | numbers, { mats, door, fine } |  |  | 12 | 2,136 | 5 | 1 |
+| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 1,648 | 4 | 1 |
+
+### Door cards
+
+`src/vehicle/detail/doorCards.ts`: Vinyl trim panels for a car's doors and sides, with their armrest, pocket, winder and catch, from its own numbers.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,950 | 3 | 1 |
+
+### Mouldings
+
+`src/vehicle/detail/moulded.ts`: A car's dash and the hood over its dials, each one moulding from its own numbers, with UVs in metres.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `buildDashMoulding` | A dash across the car, its section given at each place along it | stations, material |  |  | 1 | 26 | 1 | 1 |
+| `buildDashBlock` | A solid part of a dash (an end, the middle), its long edges eased | { x0, x1, section, ease }, material |  |  | 1 | 82 | 1 | 1 |
+| `buildDashHood` | The hood round a cluster of dials, with its rolled lip | rings, material |  |  | 1 | 80 | 1 | 1 |
+
 ### Cable ties
 
 `src/vehicle/detail/cableTies.ts`: Black cable ties laid across a crack or round a harness, each a strap, a head and sometimes a cut tail.
@@ -614,8 +641,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 10 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 14 |
+| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 13 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 17 |
 
 ### Radios
 
@@ -653,7 +680,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, utility, sport |  | 4 | 2,276 | 3 | 2 |
+| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, utility, sport |  | 4 | 2,276 | 3 | 3 |
 
 ### Switchgear
 
@@ -691,8 +718,8 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 1 |
+| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 4 |
 
 ### Wear
 

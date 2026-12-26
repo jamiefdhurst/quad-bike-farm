@@ -11,12 +11,12 @@ import { type Kit } from '../../world/kits/catalogue.ts';
 
 /**
  * One pad, lying face up: `w` across and `len` long from its back edge (z 0) to its front. `corner` is the radius of its corners in plan, back and front,
- * `narrow` how much it loses from each side by the front, `roll` how far its edge drops to the piping and `soft` how far in that starts, `swell` how
+ * `tuck` how far in it starts along the back edge, if that is less (where a cushion runs in under its backrest); `narrow` how much it loses from each side by the front, `roll` how far its edge drops to the piping and `soft` how far in that starts, `swell` how
  * high the borders stand over the cloth, `bow` how far the middle of its length stands up, `thick` how deep its sides are, back, middle and front.
  * `cloth` is the patterned bands, from x to x.
  */
 export interface Pad {
-  w: number; len: number; corner: readonly [number, number]; narrow?: number; roll: number; soft: number; swell: number; bow: number;
+  w: number; len: number; corner: readonly [number, number]; narrow?: number; roll: number; soft: number; tuck?: number; swell: number; bow: number;
   thick: readonly [number, number, number]; cloth: readonly (readonly [number, number])[];
 }
 
@@ -38,8 +38,8 @@ const edgeY = (p: Pad, z: number) => p.bow * Math.sin((Math.PI * z) / p.len) - p
 
 /** The height of the pad's face. */
 export function padHeight(p: Pad, x: number, z: number): number {
-  const off = Math.min(halfWidth(p, z) - Math.abs(x), z, p.len - z);
-  const down = off < p.soft ? 1 - Math.sqrt(Math.max(0, 1 - (1 - off / p.soft) ** 2)) : 0;
+  const off = Math.min((halfWidth(p, z) - Math.abs(x)) / p.soft, z / (p.tuck ?? p.soft), (p.len - z) / p.soft);
+  const down = off < 1 ? 1 - Math.sqrt(Math.max(0, 1 - (1 - off) ** 2)) : 0;
   let border = 0;
   if (!p.cloth.some(([a, b]) => x > a && x < b)) {
     const [left, right] = [Math.max(-p.w / 2, ...p.cloth.map(([, b]) => b).filter((b) => b <= x + 1e-6)), Math.min(p.w / 2, ...p.cloth.map(([a]) => a).filter((a) => a >= x - 1e-6))];
@@ -53,7 +53,7 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
   const [back, front] = p.corner;
   const bend = fine ? [0, 0.13, 0.5, 1] : [0, 0.4, 1];
   const zs = [...new Set([
-    ...bend.map((t) => t * back), ...bend.map((t) => p.len - t * front), p.soft * 0.35, p.len - p.soft * 0.35, ...(fine ? [0.3, 0.5, 0.7] : [0.5]).map((t) => t * p.len),
+    ...bend.map((t) => t * back), ...bend.map((t) => p.len - t * front), (p.tuck ?? p.soft) * 0.35, p.len - p.soft * 0.35, ...(fine ? [0.3, 0.5, 0.7] : [0.5]).map((t) => t * p.len),
   ].map((z) => Math.round(z * 1e4) / 1e4))].sort((a, b) => a - b);
   // The columns: the cloth's edges stay where they are, and the outer borders follow the pad's own edge in round its corners.
   const cuts = p.cloth.flat();
@@ -112,7 +112,8 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
   const spos: number[] = [];
   const suv: number[] = [];
   const sidx: number[] = [];
-  const down: readonly (readonly [number, number])[] = fine ? [[0, 0], [0.45, 0.007], [0.9, 0], [1, -0.014]] : [[0, 0], [1, 0]];
+  const down: readonly (readonly [number, number])[] = fine ? [[0, 0], [0.45, 0.007], [0.9, 0], [1, 0]] : [[0, 0], [1, 0]];
+  const tuck = fine ? 0.014 : 0; // how far in the far face's edge is, drawn in towards the middle so it can't fold over itself at the corners
   let round = 0;
   for (let i = 0; i <= m; i++) {
     const [q, a, b] = [loop[i % m], loop[(i + m - 1) % m], loop[(i + 1) % m]];
@@ -121,7 +122,8 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
     const l = Math.hypot(dx, dz) || 1;
     const deep = depthAt(p, q[2] / p.len);
     for (const [t, out] of down) {
-      spos.push(q[0] + (dz / l) * out, q[1] - deep * t, q[2] - (dx / l) * out);
+      if (t === 1) spos.push(q[0] * (1 - tuck / outer), q[1] - deep, q[2] + (p.len / 2 - q[2]) * ((2 * tuck) / p.len));
+      else spos.push(q[0] + (dz / l) * out, q[1] - deep * t, q[2] - (dx / l) * out);
       suv.push(round, deep * t);
     }
   }
@@ -154,8 +156,8 @@ export function addPad(parent: THREE.Object3D, p: Pad, mats: SeatMats, by: THREE
   for (const [g, mat] of [[cloth, mats.cloth], [plain, mats.plain], [side, mats.side], [piping, mats.piping]] as const) if (g) mesh(g.applyMatrix4(move), mat, parent);
 }
 
-/** A front seat's numbers. `hinge` is where its back turns, from the middle of the cushion's back edge ([up, forward]); `lean` how far back it sits (radians). */
-export interface FrontSeat { cushion: Pad; back: Pad; hinge: readonly [number, number]; lean: number; foot: number }
+/** A front seat's numbers. `hinge` is where its back turns, from the middle of the cushion's back edge ([up, forward]); `lean` how far back it sits (radians), `below` how far its foot goes down past the hinge, behind the cushion. */
+export interface FrontSeat { cushion: Pad; back: Pad; hinge: readonly [number, number]; lean: number; below: number; foot: number }
 
 export interface FrontSeatOpts { mats: SeatMats & { metal: THREE.Material; black: THREE.Material }; door?: 1 | -1; fine?: boolean }
 
@@ -168,7 +170,7 @@ export function buildFrontSeat(n: FrontSeat, { mats, door = 1, fine = true }: Fr
   const cushion = new THREE.Group();
   const back = keepGroup();
   addPad(cushion, n.cushion, mats, new THREE.Matrix4(), { fine });
-  const lean = new THREE.Matrix4().makeRotationX(-n.lean);
+  const lean = new THREE.Matrix4().makeRotationX(-n.lean).multiply(new THREE.Matrix4().makeTranslation(0, -n.below, 0));
   addPad(back, n.back, mats, lean, { up: true, fine });
   const { w, len, thick, roll } = n.cushion;
   const under = -roll - thick[1];
@@ -202,7 +204,7 @@ export function buildFrontSeat(n: FrontSeat, { mats, door = 1, fine = true }: Fr
   // The catch that lets the back tip, high on the door's side of it: a black plate with a slot, and its tab.
   const up = n.back.len * 0.6;
   const behind = edgeY(n.back, up) - depthAt(n.back, 0.6) * 0.45;
-  const catchAt = new THREE.Matrix4().makeRotationX(-n.lean).multiply(new THREE.Matrix4().makeTranslation(door * (halfWidth(n.back, up) + 0.008), up, behind));
+  const catchAt = lean.clone().multiply(new THREE.Matrix4().makeTranslation(door * (halfWidth(n.back, up) + 0.008), up, behind));
   mesh(merge([new THREE.BoxGeometry(0.008, 0.095, 0.03), new THREE.BoxGeometry(0.022, 0.016, 0.018).translate(door * 0.012, -0.022, 0)]).applyMatrix4(catchAt), mats.black, back);
   mesh(new THREE.BoxGeometry(0.002, 0.05, 0.007).translate(door * 0.0048, 0.008, 0).applyMatrix4(catchAt), mats.metal, back);
   return { cushion, back };
@@ -240,7 +242,7 @@ export function mergeUpholstery(root: THREE.Object3D, mats: readonly THREE.Mater
 const SAMPLE: FrontSeat = {
   cushion: { w: 0.5, len: 0.48, corner: [0.03, 0.09], roll: 0.03, soft: 0.06, swell: 0.018, bow: 0.02, thick: [0.07, 0.1, 0.1], cloth: [[-0.14, 0.14]] },
   back: { w: 0.48, len: 0.55, corner: [0.03, 0.1], narrow: 0.02, roll: 0.03, soft: 0.06, swell: 0.018, bow: 0.03, thick: [0.07, 0.11, 0.03], cloth: [[-0.13, 0.13]] },
-  hinge: [-0.03, -0.01], lean: 0.3, foot: -0.22,
+  hinge: [-0.03, -0.01], lean: 0.3, below: 0.04, foot: -0.22,
 };
 const sampleMats = () => {
   const m = cabMats();

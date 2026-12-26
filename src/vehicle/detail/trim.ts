@@ -159,7 +159,7 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
 }
 
 /** How many metres one of a trim's tiles covers, on a car's seats and panels. */
-const TILE_M: Record<string, number> = { houndstooth: 0.088, cloth: 0.045, vinyl: 0.11, plastic: 0.07, carpet: 0.12 };
+const TILE_M: Record<string, number> = { houndstooth: 0.064, cloth: 0.045, vinyl: 0.11, plastic: 0.07, carpet: 0.12 };
 
 /** Turns a geometry's UVs from metres into a trim's own repeats, so the pattern is one size on whatever it covers. */
 export function trimScale(g: THREE.BufferGeometry, kind: string): THREE.BufferGeometry {

@@ -124,6 +124,51 @@ describe('the girls\' feet in the cars (#610)', () => {
     }, 120000);
   }
 
+  for (const car of CARS) {
+    it(`keeps both girls' legs in the back of the ${car} out of the seats in front (#2313)`, async () => {
+      const { model } = models.find((m) => m.id === car);
+      const backs = [];
+      for (const n of ['seatBack_driver', 'seatBack_left']) model.getObjectByName(n).traverse((o) => o.isMesh && backs.push(o));
+      expect(backs.length).toBeGreaterThan(1);
+      const sides = backs.map((o) => o.material.side);
+      const look = new THREE.Raycaster();
+      const n = new THREE.Vector3();
+      const ways = [[0, 1, 0], [0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0]].map((d) => new THREE.Vector3(...d));
+      for (const o of backs) o.material.side = THREE.DoubleSide; // so a ray from inside one meets its skin
+      try {
+        for (const seat of ['rearLeft', 'rearRight']) {
+          for (const { id, rig } of girls) {
+            const stand = await sit(rig, model, seat);
+            const body = bodyMesh(rig);
+            body.updateMatrixWorld(true);
+            const names = body.skeleton.bones.map((b) => b.name);
+            const { skinIndex, position } = body.geometry.attributes;
+            let deepest = 0;
+            const p = new THREE.Vector3();
+            for (let i = 0; i < position.count; i++) {
+              if (!/^(Left|Right)(UpLeg|Leg|Foot|ToeBase)$/.test(names[skinIndex.getX(i)])) continue;
+              body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld);
+              let from = 0;
+              let out = Infinity;
+              for (const d of ways) {
+                look.set(p, d);
+                const hit = look.intersectObjects(backs, false)[0];
+                if (!hit || n.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).dot(d) <= 0) continue;
+                from++;
+                out = Math.min(out, hit.distance);
+              }
+              if (from >= 4) deepest = Math.max(deepest, out); // its inside seen nearly every way she looks: she is in it
+            }
+            stand();
+            expect(deepest, `${id}'s legs in the ${car}'s ${seat} seat: this far into the seat in front`).toBeLessThan(0.005);
+          }
+        }
+      } finally {
+        backs.forEach((o, i) => { o.material.side = sides[i]; });
+      }
+    }, 120000);
+  }
+
   it('puts the balls of the driver\'s feet on the clutch and the accelerator', async () => {
     const v = new THREE.Vector3();
     for (const { id: car, model } of models) {
