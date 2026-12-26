@@ -384,7 +384,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     const at = new THREE.Vector3(DEF_SPARE.x - hinge[0], DEF_SPARE.y, -0.04 - 0.105);
     const place = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(at);
     add(cached('cragSpareTyre', spareTyre).clone().applyMatrix4(place), MAT.rubber, d);
-    addSteelWheel(d, MAT.black, place);
+    addSteelWheel(d, MAT.rim, place);
     box(0.24, 0.24, 0.06, MAT.chassis, DEF_SPARE.x, DEF_SPARE.y, -0.028);
     mergeStatic(d);
     root.add(d);

@@ -237,7 +237,7 @@ function cut(): CragPanels {
     gutter: sweep(skin, line(back(eaves)), GUTTER), backGutter: sweep(skin, back(whole(backTop.slice(gutterAt))), GUTTER),
     capping: waist(-1.775, -0.392), doorCapping: waist(-0.38, 0.47),
     shutLines: joined(...[doorFront, side([[0.287, 1.712], [-0.394, 1.712]]), side([[-0.386, 1.722], [-0.386, 1.6]]), doorRear, doorFoot].map((l) => dark(l, 1.1, 0.0016)), dark(wingRear, 0.6, 0.0035), dark([...wingBack, ...seam(last(wingBack), wingInner[0]).slice(1)], 0.6, 0.005), dark(closed(ventLoop), 1.2, 0.0058)),
-    bonnetShut: joined(...[rim(1).filter((p) => p[0] >= 0 && p[2] < 1.66)].map((l) => sweep(bon, [...back(l.map(([x, y, z]): Point => [-x, y, z])), ...l.slice(1)], [[-0.03, -0.004], [0.007, -0.004], [-0.03, -0.005]], { out: () => [0, 1, 0] }))),
+    bonnetShut: joined(...[rim(1).filter((p) => p[0] >= 0 && p[2] < 1.66)].map((l) => sweep(bon, [...back(l.map(([x, y, z]): Point => [-x, y, z])), ...l.slice(1)], [[-0.005, -0.004], [0.006, -0.004], [-0.005, -0.006]], { out: () => [0, 1, 0] }))),
     backShut: joined(dark(whole(backTop), 1.1, 0.0016), dark(rear([[0.455, 0.705], [-0.455, 0.705]]), 1.1, 0.0016), ...[0.468, -0.468].map((x) => dark(rear([[Math.abs(x), 0.7], [Math.abs(x), 0.65]]).map(([, y, z]): Point => [x, y, z]), 1))), jamb: joined(wall(doorFront, 0.004), wall(doorRear, 0.004, 0.04), wall(doorTop, 0.004, 0.04)),
     backDoorEdge: strip([[0.993, -1.789], [0.988, -1.755]].map(([k, z]) => closed(loopOf([...back(backTop), ...rear([[0.468, 0.705], [0, 0.705]]).slice(1)])).map(([x, y]): Point => [x * k, 1.28 + (y - 1.28) * k, z]))),
     backJamb: wall(back(whole(backTop)), 0.004, 0.06),
