@@ -210,8 +210,9 @@ export const signFace = (map: THREE.Texture, extra: THREE.MeshStandardMaterialPa
 /**
  * A sign on a post: a face of `w` by `h` m, its bottom at `bottom` m, a steel post with a cap and a back plate that shows grey from behind, a rim round the
  * face, and `shape` 'rect' or 'diamond' (a square face turned 45 degrees, transparent corners). The face looks along +z; the post stands at the origin.
+ * A face that more than one sign shows is handed in as its material.
  */
-export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bottom = 1.5, shape = 'rect' }: { bottom?: number, shape?: string } = {}): THREE.Group {
+export function buildSignPost(texture: THREE.Texture | THREE.MeshStandardMaterial, w: number, h: number, { bottom = 1.5, shape = 'rect' }: { bottom?: number, shape?: string } = {}): THREE.Group {
   const g = new THREE.Group();
   const top = bottom + h;
   const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, top + 0.3, 8), steel);
@@ -223,7 +224,7 @@ export function buildSignPost(texture: THREE.Texture, w: number, h: number, { bo
   const triangle = shape === 'triangle';
   const geo = new THREE.PlaneGeometry(w, h);
   const diamond = shape === 'diamond' || triangle;
-  const face = new THREE.Mesh(geo, signFace(texture, { transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
+  const face = new THREE.Mesh(geo, texture instanceof THREE.Material ? texture : signFace(texture, { transparent: diamond, alphaTest: diamond ? 0.5 : 0 }));
   face.position.set(0, bottom + h / 2, 0.012);
   g.add(face);
   // The back plate has the face's own outline: a diamond's is turned, so its corners do not show grey round the white.
@@ -249,7 +250,11 @@ function triangleGeometry(w: number, h: number): THREE.BufferGeometry {
 }
 
 /** The "Give way" triangle, 0.9 m a side, point down, on a post. Its face is the red-bordered white triangle only (the plate behind has its outline). */
-export const buildGiveWaySign = (): THREE.Group => buildSignPost(giveWayTexture(), GIVE_WAY_SIGN.wide, GIVE_WAY_SIGN.high, { bottom: 1.2, shape: 'triangle' });
+export function buildGiveWaySign(): THREE.Group {
+  giveWayFace ??= signFace(giveWayTexture(), { transparent: true, alphaTest: 0.5 });
+  return buildSignPost(giveWayFace, GIVE_WAY_SIGN.wide, GIVE_WAY_SIGN.high, { bottom: 1.2, shape: 'triangle' });
+}
+let giveWayFace: THREE.MeshStandardMaterial | null = null; // one for every give-way sign on the farm
 /** The "Passing place" diamond, 0.6 m square on a post at 1.7 m. */
 export const buildPassingPlaceSign = (): THREE.Group => buildSignPost(passingPlaceTexture(), 0.62, 0.62, { bottom: 1.5, shape: 'diamond' });
 /** The blue "Single track road with passing places" board, 0.9 by 0.68 m. */

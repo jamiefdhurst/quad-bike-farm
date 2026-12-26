@@ -31,7 +31,7 @@
 //   gates              [{ id, farm: [x, z] }] gates in the road's hedge, each across from the farm's point: the ditch is piped under them (laneHedges.js places them)
 //   draw               'mesh' (laid over the ground) or 'ground' (painted into the ground, so mud and wet and snow lie on it)
 
-import { mouthOf, mouthOver, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
+import { mouthOf, mouthOver, besideKerb, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
 
 export const MAX_CUT = 1.5; // m a levelled road may sink into a bank before the cutting has to be flagged on the road
 export const EDGE = 0.15; // m: the soft edge of hard standing, a hand's width across
@@ -583,8 +583,9 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     // A mouth's rounded corners are its tarmac too (#1531), and reach past the road's own bounds.
     let t = r.mouth ? 1 - smoothstep(-EDGE, EDGE, mouthOver(r.mouth, x, z)) : 0;
     if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return t;
-    const n = nearestOn(r, x, z, null, r.hard + EDGE);
-    if (n) t = Math.max(t, 1 - smoothstep(r.hard - EDGE, r.hard + EDGE, n.d));
+    const hard = r.mouth && besideKerb(r.mouth, x, z) ? r.halfWidth : r.hard; // no pavement there yet, only the kerb and the verge behind it (#2299)
+    const n = nearestOn(r, x, z, null, hard + EDGE);
+    if (n) t = Math.max(t, 1 - smoothstep(hard - EDGE, hard + EDGE, n.d));
     const g = r.grid;
     const ci = Math.min(g.nz - 1, Math.max(0, Math.floor((z - g.minZ) / g.cell))) * g.nx + Math.min(g.nx - 1, Math.max(0, Math.floor((x - g.minX) / g.cell)));
     const pads = g.pads[ci];

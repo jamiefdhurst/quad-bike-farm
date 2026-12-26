@@ -41,7 +41,6 @@ interface SheetVertex { x: number; y: number; z: number; u: number; v: number }
 /** The sheets of one material, building up. */
 interface SheetPart { pos: number[]; uv: number[]; idx: number[] }
 
-
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ROAD_LIFT = STREET_LIFT;

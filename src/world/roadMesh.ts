@@ -206,7 +206,6 @@ export function roadTexture(opts: TarmacLook = {}): HTMLCanvasElement {
 
 export { dashes };
 
-
 /** How much a crowned road is raised `o` m from its middle (a parabola: `height` at the middle, nothing at `half`). */
 export const crownAt = (crown: Crown, o: number): number => (Math.abs(o) >= crown.half ? 0 : crown.height * (1 - (o / crown.half) ** 2));
 

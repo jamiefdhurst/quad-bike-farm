@@ -9,6 +9,7 @@ import { visitPlaces, laneX } from '../src/world/traffic.ts';
 import { villageShape, streetLimitSigns } from '../src/world/village.ts';
 import * as places from '../src/world/villagePlaces.ts';
 import { junctionFittings, junctionSites } from '../src/world/aRoadFittings.ts';
+import { buildGiveWaySign } from '../src/world/roadSigns.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -436,6 +437,22 @@ describe('the street\'s two ends, onto the lane and onto the A-road (#2299)', ()
       expect(Math.min(...off), `${e.id}: on the main road`).toBeGreaterThan(0.05);
       expect(Math.min(...off), `${e.id}: and at its edge`).toBeLessThan(0.15);
     }
+  });
+
+  it('grip as tarmac on the road and as grass on the verge behind the corner\'s kerb', () => {
+    for (const e of ends) {
+      for (const [o, d, tarmac] of [[1, 3.5, 1], [2, 3.5, 1], [3.4, 3.5, 0], [3.4, 2.8, 0], [4, 2, 0]]) {
+        const p = e.at(o, d);
+        expect(net.tarmacAt(p.x, p.z), `${e.id}: ${o} m across, ${d} m out`).toBeCloseTo(tarmac, 1);
+      }
+    }
+  });
+
+  it('share one printed face between every give-way sign', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const [a, b] = [buildGiveWaySign(), buildGiveWaySign()].map((g) => g.children.find((m) => m.material.map).material);
+    vi.unstubAllGlobals();
+    expect(a).toBe(b);
   });
 
   it('have the same triangle and the same four longer dashes on the way up to it, in paint as thick', () => {

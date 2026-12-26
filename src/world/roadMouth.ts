@@ -84,6 +84,12 @@ export function mouthOver(m: RoadMouth, x: number, z: number): number {
   return Math.abs(o) - mouthEdge(m, o, d);
 }
 
+/** Whether (x, z) is by the corner on the side who leaves keeps to, which is always a kerb with the verge behind it: a street's pavement starts further back. */
+export function besideKerb(m: RoadMouth, x: number, z: number): boolean {
+  const d = mouthDistance(m, x, z);
+  return d < m.radius && (x - m.x) * m.tx + (z - m.z) * m.tz > m.lean * (m.half + d);
+}
+
 /** The point `o` m across the side road (its own positive offsets) and `d` m out from the main road's edge. */
 export function mouthPoint(m: RoadMouth, o: number, d: number): XZ {
   const u = o + m.lean * (m.half + d);
