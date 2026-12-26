@@ -298,8 +298,8 @@ export function farRoadAt(road: FarRoad, d: number, lift = 0.4): { half: number,
 }
 
 /** The centre line's dashes on past the drawn road's end (#1539), fading into the tarmac over `length` m, on a ribbon (`ribbon`) they are added to: 0.12 m wide, `lift` m over it. */
-export function farDashes(road: FarRoad, path: XZ[], heightAt: (x: number, z: number) => number, { length = 160, lift = 0.05 } = {}): { positions: number[], index: number[], colors: number[] } {
-  const out: { positions: number[], index: number[], colors: number[] } = { positions: [], index: [], colors: [] };
+export function farDashes(road: FarRoad, path: XZ[], heightAt: (x: number, z: number) => number, { length = 160, lift = 0.05 } = {}): FarRibbon {
+  const out: FarRibbon = { positions: [], index: [], colors: [], uvs: [] };
   const [on, off] = road.dash;
   let d = 0;
   let next = off;
@@ -313,6 +313,7 @@ export function farDashes(road: FarRoad, path: XZ[], heightAt: (x: number, z: nu
       const dash = ribbon([s(0), s(on)], 0.06, heightAt, here.lift + lift);
       const base = out.positions.length / 3;
       out.positions.push(...dash.positions);
+      out.uvs.push(...dash.uvs);
       out.index.push(...dash.index.map((v) => v + base));
       for (let v = 0; v < 4; v++) out.colors.push(...paint);
     }
@@ -396,16 +397,20 @@ export function densify(path: XZ[], step: number, near: (x: number, z: number) =
   return out;
 }
 
+/** A ribbon's triangles: three `positions` and `colors` and two `uvs` a vertex. */
+export interface FarRibbon { positions: number[], index: number[], colors: number[], uvs: number[] }
+
 /**
  * A ribbon `halfWidth` m either side of a path, lifted `lift` m, as triangles: `positions` and `index`. With `shape` (`farRoadAt`), its width, lift and colour
- * are what that says so many metres along, and `colors` has the colour of each vertex.
+ * are what that says so many metres along, and `colors` has the colour of each vertex. `uvs` lay a road's texture along it, once across and once every 4 m, as roadMesh.ts does.
  */
 export function ribbon(
   path: XZ[], halfWidth: number, heightAt: (x: number, z: number) => number, lift = 0.3, shape: ((d: number) => { half: number, lift: number, color: number[] }) | null = null,
-): { positions: number[], index: number[], colors: number[] } {
+): FarRibbon {
   const positions: number[] = [];
   const index: number[] = [];
   const colors: number[] = [];
+  const uvs: number[] = [];
   let d = 0;
   path.forEach((p, i) => {
     if (i) d += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]);
@@ -420,6 +425,7 @@ export function ribbon(
       const x = p[0] + nx * half * side;
       const z = p[1] + nz * half * side;
       positions.push(x, heightAt(x, z) + (here?.lift ?? lift), z);
+      uvs.push(side < 0 ? 0 : 1, d / 4);
       if (here) colors.push(...here.color);
     }
     if (i > 0) {
@@ -427,7 +433,7 @@ export function ribbon(
       index.push(k - 2, k - 1, k, k, k - 1, k + 1);
     }
   });
-  return { positions, index, colors };
+  return { positions, index, colors, uvs };
 }
 
 /** Tree blocks along both banks of the river on the valley floor ([x, z, halfWidth, height]), every `gap` m with some left out. */

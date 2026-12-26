@@ -10,7 +10,7 @@ import { roadNetwork, describeRoad } from '../src/world/roads.ts';
 import { hedgeOffset, sidePoint } from '../src/world/laneHedges.ts';
 import { farHedgeTriangles } from '../src/world/hedgeFar.ts';
 import { buildFarVersion } from '../src/world/farVersion.ts';
-import { tintFarHedges } from '../src/world/farLandView.ts';
+import { tintFarHedges, layTarmacOn } from '../src/world/farLandView.ts';
 import { WEATHER_KINDS } from '../src/world/weather.ts';
 import { DEFAULT_GRAPHICS_PARAMS, GRAPHICS_PARAM_RANGES } from '../src/core/graphics.ts';
 import { farFog, FOG_VIEW, FAR_PARAMS, FAR_ROADS, FAR_ROAD_HEDGE, farDashes, farRoadAt, farRoadHedges, ROAD_GREY, FAR_RIVER, farRects, outsideBy, axisLines, createFarHeight, farRingData, farFieldPlan, farClusters, smoothPath, ribbon, bankTrees } from '../src/world/farLand.ts';
@@ -342,6 +342,36 @@ describe('the roads carrying on from where the game stops drawing them (#1539)',
       expect(colors.at(-3)).toBeLessThan(0.2);
       expect(at(positions.length / 3 - 1)).toBeLessThan(180);
       expect(Math.max(...index)).toBe(positions.length / 3 - 1);
+    }
+  });
+
+  it('lay the lane\'s own tarmac on past its end, untouched at the join and paler with distance', () => {
+    const lane = FAR_ROADS.find((r) => r.id === 'lane');
+    const r = ribbon(smoothPath(lane.points, 8), 4, () => 0, 0.4, (d) => farRoadAt(lane, d));
+    expect(r.uvs.slice(0, 4)).toEqual([0, 0, 1, 0]);
+    expect(r.uvs).toHaveLength((r.positions.length / 3) * 2);
+    const geo = new THREE.BufferGeometry().setAttribute('color', new THREE.Float32BufferAttribute(r.colors, 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true }));
+    mesh.name = 'far-lane';
+    const texture = new THREE.Texture();
+    for (let i = 0; i < 2; i++) layTarmacOn(new THREE.Group().add(mesh), 'lane', texture); // laid once, however often it is asked
+    expect(mesh.material.map).toBe(texture);
+    const color = geo.getAttribute('color');
+    for (const k of ['getX', 'getY', 'getZ']) expect(color[k](0)).toBeCloseTo(1, 4);
+    expect(color.getX(color.count - 1)).toBeGreaterThan(4);
+    expect(() => layTarmacOn(undefined, 'lane', texture)).not.toThrow();
+  });
+
+  it('take the A-road over the hills at both ends: they hide where it stops from anywhere a player can stand', () => {
+    for (const far of FAR_ROADS.filter((r) => r.hedge)) {
+      const [ex, ez] = far.points.at(-1);
+      for (const [x, z] of stands.filter((_, i) => i % 7 === 0)) {
+        const eye = heights.heightAt(x, z) + 2.3;
+        const d = Math.hypot(ex - x, ez - z);
+        let skyline = -Infinity;
+        for (let t = 100; t < d - 20; t += 20) skyline = Math.max(skyline, (heightAt(x + ((ex - x) * t) / d, z + ((ez - z) * t) / d) - eye) / t);
+        expect((heightAt(ex, ez) + 0.4 - eye) / d, `${far.id} from ${x}, ${z}`).toBeLessThan(skyline);
+      }
     }
   });
 

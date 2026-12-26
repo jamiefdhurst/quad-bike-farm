@@ -44,6 +44,7 @@ import { Gate, DEFAULT_GATE_PARAMS } from './gates.ts';
 import { gatePost, gateLeaf, gateCatchPieces, gateHookPieces, addPieces, slackRound } from './kits/gates.ts';
 import { chainAlong } from './entranceKit.ts';
 import { Parts } from './parts.ts';
+import { layTarmacOn } from './farLandView.ts';
 import { roadNetwork } from './roads.ts';
 import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFittings.ts';
 import { buildARoadProps } from './aRoadProps.ts';
@@ -592,6 +593,7 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
   // Its edge is patched across the village street's mouth as the A-road's is across its side roads' (#2299).
   const opens = road ? junctionMouths(net, road).map((m) => ({ ...m, reach: A_ROAD_PATCH })) : [];
   buildRoadMesh({ scene, road, points, heights, texture: tarmac, joining: joiningGiveWays(net, 'lane'), mouths: opens });
+  layTarmacOn(scene.getObjectByName('farLand'), 'lane', tarmac); // you are turned round 15 m short of where the far land carries it on
   // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road in its own newer tarmac and with its edge lines
   // broken where a side road opens onto it.
   const a = net.road('aRoad');

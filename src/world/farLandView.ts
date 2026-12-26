@@ -2,7 +2,7 @@
 // Three draw calls for the ground and its roads and river, one for the farms and the trees along the river.
 
 import * as THREE from 'three';
-import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, farDashes, farRoadAt, farRoadHedges, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, WATER } from './farLand.ts';
+import { FAR_PARAMS, farRects, outsideBy, createFarHeight, farRingData, farFieldPlan, farClusters, farDashes, farRoadAt, farRoadHedges, smoothPath, densify, ribbon, bankTrees, FAR_ROADS, FAR_RIVER, FAR_ROAD_START, WATER } from './farLand.ts';
 import { buildFarVersion } from './farVersion.ts';
 import { farHedgeTriangles } from './hedgeFar.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -108,8 +108,8 @@ export function createFarLand({ layout, bounds, heights, renderer }: {
   // The road on south and the A-road either way, and the river with its trees, laid just over the ground.
   // 40 m between points, and 8 m (4 for a road) where the skirt's own 4 m cells are, so a ribbon does not dip into a bump in them.
   const path = (points: number[][], step = 8) => densify(smoothPath(points, 40), step, (x: number, z: number) => outsideBy(inner, x, z) < 60);
-  const flat = (shape: Parameters<typeof geometryOf>[0], offset: number, look: THREE.MeshStandardMaterialParameters) => {
-    const m = new THREE.Mesh(geometryOf(shape), solid(0xffffff, { polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset, ...look }));
+  const flat = (shape: Parameters<typeof geometryOf>[0], offset: number, look: THREE.MeshStandardMaterialParameters, uvs: number[] | null = null) => {
+    const m = new THREE.Mesh(geometryOf(shape, uvs), solid(0xffffff, { polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset, ...look }));
     m.receiveShadow = false;
     return m;
   };
@@ -121,7 +121,7 @@ export function createFarLand({ layout, bounds, heights, renderer }: {
     const base = road.positions.length / 3;
     const m = flat({
       positions: [...road.positions, ...dashes.positions], colors: [...road.colors, ...dashes.colors], index: [...road.index, ...dashes.index.map((v) => v + base)],
-    }, -2, { vertexColors: true });
+    }, -2, { vertexColors: true }, [...road.uvs, ...dashes.uvs]);
     m.name = `far-${r.id}`;
     group.add(m);
   }
@@ -157,5 +157,19 @@ export function tintFarHedges(farLand: THREE.Object3D | undefined, tint: number[
   if (!count || !(mesh instanceof THREE.Mesh)) return;
   const color = mesh.geometry.getAttribute('color');
   for (let i = color.count - count; i < color.count; i++) color.setXYZ(i, color.getX(i) * tint[0], color.getY(i) * tint[1], color.getZ(i) * tint[2]);
+  color.needsUpdate = true;
+}
+
+/**
+ * Lays a drawn road's own tarmac on the far road `id` that carries it on (#1539), for one you stand close to the join of: its colours become what the texture is
+ * lightened by, nothing at the join, so the grain and the wheel tracks run on and pale with distance.
+ */
+export function layTarmacOn(farLand: THREE.Object3D | undefined, id: string, texture: THREE.Texture): void {
+  const mesh = farLand?.getObjectByName(`far-${id}`);
+  if (!(mesh instanceof THREE.Mesh) || !(mesh.material instanceof THREE.MeshStandardMaterial) || mesh.material.map) return;
+  mesh.material.map = texture;
+  const [r, g, b] = FAR_ROAD_START.tone;
+  const color = mesh.geometry.getAttribute('color');
+  for (let i = 0; i < color.count; i++) color.setXYZ(i, color.getX(i) / r, color.getY(i) / g, color.getZ(i) / b);
   color.needsUpdate = true;
 }
