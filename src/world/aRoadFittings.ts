@@ -3,6 +3,12 @@
 
 import { pointAt, type RoadSample } from './roads.ts';
 import { sAlong, outsideOf } from './laneSigns.ts';
+import { laneHedgeRuns } from './laneHedges.ts';
+import { advanceFace, flagFace, type Side, type SignFace } from './directionFaces.ts';
+import type { RoadMouth } from './roadMouth.ts';
+
+/** How far the A-road's edge patch reaches in over its edge and out past it (m): under the 0.1 m that the side road's give-way line keeps off it. */
+export const A_ROAD_PATCH: readonly [number, number] = [0.16, 0.05];
 
 /** The way (dx, dz) is facing, as the yaw a sign built to face +z is turned by. */
 export const yawFacing = (dx: number, dz: number): number => Math.atan2(dx, dz);
@@ -11,7 +17,7 @@ type XZ = { x: number, z: number };
 type Bell = { width: number, length: number };
 
 /** A junction of the plan: the minor road, which of its ends meets which road, and the fingerpost's names. */
-export interface Junction { id: string; road: string; onto: string; end: string; lines?: string[]; national?: boolean }
+export interface Junction { id: string; road: string; onto: string; end: string; lines?: string[]; national?: boolean; place?: string; advance?: number }
 
 /** A road of the network (roads.js), as what stands along it reads it. */
 export interface FittingRoad {
@@ -19,6 +25,8 @@ export interface FittingRoad {
   length: number;
   halfWidth: number;
   bellmouth?: Bell | null;
+  mouth?: RoadMouth | null;
+  number?: string; // what its signs call it (the A-road's)
   samples: RoadSample[];
   junctions?: Array<{ end: string; onto: string }> | null; // its own ends that meet another road (roads.js `RoadJunction`)
 }
@@ -42,6 +50,8 @@ export interface JunctionSite {
   aHalf: number;
   lines: string[] | undefined;
   national: boolean;
+  place: string | null; // what the A-road's signs call the way in here, and how far before it the first of them stands (#1532)
+  advance: number;
   minorHalf: number;
   bell: Bell;
 }
@@ -67,7 +77,7 @@ export function junctionSites(net: Pick<FittingNet, 'road'>, junctions: Junction
     const ap = pointAt(a, aS);
     sites.push({
       id: j.id, road: j.road, end: j.end, mouth: { x: p.x, z: p.z }, out, left: { x: out.z, z: -out.x }, aS, aDir: { x: ap.tx, z: ap.tz }, aHalf: a.halfWidth,
-      lines: j.lines, national: j.national ?? false, minorHalf: r.halfWidth, bell: r.bellmouth ?? { width: 2.2, length: 8 },
+      lines: j.lines, national: j.national ?? false, place: j.place ?? null, advance: j.advance ?? 0, minorHalf: r.halfWidth, bell: r.bellmouth ?? { width: 2.2, length: 8 },
     });
   }
   return sites;
@@ -88,10 +98,10 @@ export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRo
 
 /**
  * What stands at each junction: [{ kind, x, z, yaw, ... }]. A give-way sign on the left of the way in, 7 m before the line, facing the driver; a fingerpost on
- * the right corner, its arm pointing along the A-road; a grit bin (the first junction) or a grit heap (the others) on the left beyond the sign; and, where the plan
+ * the right corner, its arm pointing along the A-road, or where the A-road's signs name the way in (`place`) a flag there pointing up it (#1532); a grit bin (the first junction) or a grit heap (the others) on the left beyond the sign; and, where the plan
  * asks for one (`national`), the national speed limit disc across the A-road, facing the minor road.
  */
-export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: string[] }
+export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: string[]; place?: string }
 
 export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
   const out: JunctionFitting[] = [];
@@ -100,13 +110,84 @@ export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
     const edge = s.minorHalf + s.bell.width + 1.3;
     out.push({ kind: 'giveWay', ...at(7, s.minorHalf + s.bell.width - 0.8), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
     // The fingerpost's arm points to the place along the A-road: `Kelby` up the road (north), `Ashwell` down it (south). Its board reads from the way in.
+    // Where there's a `place` it is a flag, pointing back up the way in and read from the A-road both ways.
     const north = i === 0;
     const dir = { x: s.aDir.x * (north ? -1 : 1), z: s.aDir.z * (north ? -1 : 1) };
-    out.push({ kind: 'fingerpost', ...at(6, -edge), yaw: Math.atan2(-dir.z, dir.x), lines: s.lines, site: s.id });
+    out.push(s.place ? { kind: 'placeFlag', ...at(6, -edge), yaw: Math.atan2(s.out.z, -s.out.x), place: s.place, site: s.id }
+      : { kind: 'fingerpost', ...at(6, -edge), yaw: Math.atan2(-dir.z, dir.x), lines: s.lines, site: s.id });
     out.push({ kind: i === 0 ? 'gritBin' : 'gritHeap', ...at(13, edge + 0.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
     if (s.national) out.push({ kind: 'nationalLimit', x: s.mouth.x + s.out.x * (s.aHalf + 2.4), z: s.mouth.z + s.out.z * (s.aHalf + 2.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
   });
   return out;
+}
+
+/** A direction sign (directionSigns.ts): its face, the middle of its board, the way it looks and how high its foot is. `posts` are its two posts' x and z, the left as it is read first. */
+export interface DirectionSign { kind: 'advance' | 'towns'; site: string; faces: SignFace[]; x: number; z: number; yaw: number; foot: number; posts: [XZ, XZ] }
+
+const OVER_HEDGE = 3.2; // m: the foot of a board that stands in the A-road's hedge line, clear over its top
+const ADVANCE_FOOT = 1.5; // m: and of one in the open
+const TOWNS_FOOT = 1.1;
+const VERGE_CLEAR = 0.6; // m from the tarmac to a board's near edge
+
+/**
+ * The A-road's own direction signs at each junction its signs name (#1532): one before the turning for each way along it, on that driver's left, and a pair
+ * of flags across the road from the turning, one to each town, facing who comes out of it. `hedged(s, side)` says whether the A-road's hedge runs there.
+ */
+export function directionSigns(sites: JunctionSite[], a: Pick<FittingRoad, 'samples' | 'halfWidth' | 'length'>, number: string, hedged: (s: number, side: number) => boolean): DirectionSign[] {
+  const north = sites[0]?.lines?.[0]; // (the first junction's sign gives the town up the road, the others' the one down it: `junctionFittings`)
+  const out: DirectionSign[] = [];
+  const stand = (kind: DirectionSign['kind'], site: string, faces: SignFace[], mid: XZ, look: XZ, foot: number): void => {
+    const w = Math.max(...faces.map((f) => f.w));
+    const apart = w * 0.29; // each post, from the board's middle
+    const right = { x: look.z, z: -look.x }; // to who reads it
+    out.push({ kind, site, faces, ...mid, yaw: yawFacing(look.x, look.z), foot, posts: [{ x: mid.x - right.x * apart, z: mid.z - right.z * apart }, { x: mid.x + right.x * apart, z: mid.z + right.z * apart }] });
+  };
+  for (const s of sites) {
+    const south = s.lines?.[0];
+    if (!s.place || !north || !south) continue;
+    const towns = [{ town: north, way: -1 }, { town: south, way: 1 }];
+    const sideOf = (d: XZ, left: XZ): Side => (d.x * left.x + d.z * left.z > 0 ? 'left' : 'right');
+    for (const { town, way } of towns) {
+      const at = s.aS - way * s.advance; // before the turning, to who is heading for `town`
+      const p = pointAt(a, at);
+      const heading = { x: p.tx * way, z: p.tz * way };
+      const left = { x: heading.z, z: -heading.x };
+      const face = advanceFace(`${s.id}-${way < 0 ? 'north' : 'south'}`, { number, town: town.replace(/ \d+$/, ''), place: s.place, side: sideOf({ x: -s.out.x, z: -s.out.z }, left) });
+      const off = a.halfWidth + VERGE_CLEAR + face.w / 2;
+      stand('advance', s.id, [face], { x: p.x + left.x * off, z: p.z + left.z * off }, { x: -heading.x, z: -heading.z }, hedged(at, way) ? OVER_HEDGE : ADVANCE_FOOT);
+    }
+    const flags = towns.map(({ town, way }) => flagFace(`${s.id}-to-${way < 0 ? 'north' : 'south'}`, { place: town, number, sw: 0.03, end: sideOf({ x: s.aDir.x * way, z: s.aDir.z * way }, s.left) }));
+    const off = s.aHalf + 2.4;
+    stand('towns', s.id, flags, { x: s.mouth.x + s.out.x * off, z: s.mouth.z + s.out.z * off }, { x: -s.out.x, z: -s.out.z }, TOWNS_FOOT);
+  }
+  return out;
+}
+
+export const PLACE_FLAG_FOOT = 1.85; // m: how high the flag at the turning stands
+
+/** The two faces of the flag at a turning, as `standFlag` takes them: white with a black border, as the road it points along isn't a primary route. */
+export const placeFlagFaces = (site: string, place: string): [SignFace, SignFace] => [
+  flagFace(`${site}-flag-right`, { end: 'right', place, sw: 0.025 }), flagFace(`${site}-flag-left`, { end: 'left', place, sw: 0.025 }),
+];
+
+/** The direction signs as the farm lays them out: none without an A-road or a number on it. */
+export function directionSignsOf(net: FittingNet, layout: Parameters<typeof aRoadGaps>[2] & { junctions: Junction[] }): DirectionSign[] {
+  const a = net.road('aRoad');
+  if (!a?.number) return [];
+  const runs = laneHedgeRuns(a, aRoadGaps(net, a, layout));
+  return directionSigns(junctionSites(net, layout.junctions), a, a.number, (s, side) => runs.some((r) => r.side === side && s > r.from - 1 && s < r.to + 1));
+}
+
+/** Where the A-road's edge is patched across each side road's mouth (`buildRoadMesh`'s `mouths`): metres along it, to just past where the corners' kerbs come down to it, and the side it is on (1 for roadStrip's positive offsets). */
+export function junctionMouths(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRoad, 'id' | 'samples' | 'length'>): Array<{ from: number, to: number, side: number }> {
+  return net.roads.flatMap((r) => {
+    const m = r.mouth;
+    if (!m || !r.junctions?.some((j) => j.onto === a.id)) return [];
+    const s = sAlong(a, m.x, m.z);
+    const p = pointAt(a, s);
+    const half = m.halfWidth + m.radius + 0.8; // past where each corner's kerb comes down to it, and the sliver of verge there
+    return [{ from: s - half, to: s + half, side: Math.sign(m.nx * -p.tz + m.nz * p.tx) }];
+  });
 }
 
 /** The cat's eyes down the A-road's middle: [{ x, z, yaw }] every `every` m, none within `half` of a junction's mouth (`breaks`). */

@@ -45,7 +45,7 @@ export interface MeshRoad {
   markings: { centre?: string, edge?: boolean, giveWay?: boolean | string, giveWayAt?: number, giveWayDash?: number[], triangle?: boolean, dashFrom?: number, warning?: number };
   dash?: number[];
   lineWidth?: number;
-  edgeBreaks?: { s: number, half: number }[];
+  edgeBreaks?: { s: number, half: number, across?: number }[]; // `across`, the sign of roadStrip's offsets, where only that side's line stops
   strip?: { half?: number, rects?: number[][], texture?: THREE.Texture } | null;
   bays?: { s: number, length: number, side: number, bay: number }[];
   layBys?: { s: number, length: number, side: number, width: number }[];
@@ -366,8 +366,9 @@ const POLY = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits:
  * (the village), through roadStrip and kerbFace above. Adds the meshes to `scene` and returns them.
  */
 export function buildRoadMesh(
-  { scene, road, points, heights, texture, joining = [] }: {
+  { scene, road, points, heights, texture, joining = [], mouths = [] }: {
     scene: THREE.Object3D, road: MeshRoad | null | undefined, points?: RunPoint[] | null, heights: RoadRun['heights'], texture: THREE.Texture, joining?: readonly JoiningGiveWay[],
+    mouths?: ReadonlyArray<{ from: number, to: number, side: number, reach: readonly [number, number] }>, // where side roads laid as meshes open onto it: metres along it, and how far in and out its edge is patched
   },
 ): THREE.Mesh[] {
   if (!road) throw new TypeError('no road to draw'); // reading it threw
@@ -389,6 +390,15 @@ export function buildRoadMesh(
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
   const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
+  // The same across a side road that is a mesh itself (the A-road's junctions, #1532), whose own paint keeps closer: a patch no further out than `reach` says.
+  // It shows the tarmac just inside its inner side, mirrored, so the texture runs on over that side without a seam and its crumbled edge is left out.
+  for (const { from, to, side, reach } of mouths) {
+    const near = run.map((p, i) => (Math.abs((p.s ?? i) - (from + to) / 2) <= (to - from) / 2 ? i : -1)).filter((i) => i >= 0);
+    const [a, b] = edgePatch(road.halfWidth, side, reach);
+    const u = (o: number): number => (o + road.halfWidth) / (2 * road.halfWidth); // the carriageway's own texture at an offset
+    const inner = side > 0 ? a : b;
+    if (near.length) patches.push(...roadStrip(ctx, a, b, lift + 0.004, body, { from: near[0], to: near[near.length - 1], cols: 3, uv: (a - b) / (2 * road.halfWidth), uvFrom: u(2 * inner - a), crown }));
+  }
   if (patches.length && meshes.length) {
     meshes[0].geometry = mergeGeometries([meshes[0].geometry, ...patches.map((m) => m.geometry)], false);
     meshes[0].geometry.computeBoundingSphere();
@@ -405,8 +415,10 @@ export function buildRoadMesh(
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
     // The edge lines stop for a side road's mouth: `edgeBreaks` are the junctions' s and half-widths, and a road's own bellmouth.
     const breaks = road.edgeBreaks ?? [];
-    const skip = (p: RunPoint, i: number): boolean | null => breaks.some((b) => Math.abs((p.s ?? i) - b.s) < b.half) || (bell && junctionEnds.some((j) => (j.end === 'start' ? i < bell.length : i > run.length - 1 - bell.length)));
-    for (const side of [-1, 1]) meshes.push(...roadStrip(ctx, side * (road.halfWidth - 0.3), side * (road.halfWidth - 0.2), lift + 0.02, line, { cols: 2, crown, skip }));
+    const skip = (across: number) => (p: RunPoint, i: number): boolean | null => breaks.some((b) => (b.across === undefined || b.across === across) && Math.abs((p.s ?? i) - b.s) < b.half) || (bell && junctionEnds.some((j) => (j.end === 'start' ? i < bell.length : i > run.length - 1 - bell.length)));
+    // Each from its lower offset to its higher, or it is wound the other way and faces the ground (as the east one did until #1532).
+    const [near, far] = [road.halfWidth - 0.3, road.halfWidth - 0.2];
+    for (const [from, to] of [[-far, -near], [near, far]]) meshes.push(...roadStrip(ctx, from, to, lift + 0.02, line, { cols: 2, crown, skip: skip(Math.sign(from)) }));
   }
   // A strip of grass down the middle where the lane is least used (`strip: { half, rects }`: the rectangles, [minX, minZ, maxX, maxZ], it grows in).
   const strip = road.strip;
@@ -459,8 +471,7 @@ export interface JoiningGiveWay { road: Pick<MeshRoad, 'markings' | 'halfWidth'>
 export const MOUTH_PATCH = [0.3, 0.25];
 
 /** The offsets across a road `halfWidth` m each side of its middle of its edge patch on `side` (roadStrip's a and b). */
-export function edgePatch(halfWidth: number, side: number): [number, number] {
-  const [inner, outer] = MOUTH_PATCH;
+export function edgePatch(halfWidth: number, side: number, [inner, outer]: readonly number[] = MOUTH_PATCH): [number, number] {
   return side > 0 ? [halfWidth - inner, halfWidth + outer] : [-(halfWidth + outer), -(halfWidth - inner)];
 }
 

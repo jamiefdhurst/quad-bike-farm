@@ -771,7 +771,7 @@
   },
   {
    "id": "aRoad",
-   "name": "the A-road",
+   "name": "the A6847",
    "surface": "tarmac",
    "halfWidth": 3.65,
    "points": [
@@ -855,7 +855,8 @@
     "patches": 3,
     "bands": 5,
     "crumble": 0.02
-   }
+   },
+   "number": "A6847"
   },
   {
    "id": "streetEnd",
@@ -9419,7 +9420,9 @@
    "onto": "aRoad",
    "lines": [
     "Ashwell 3"
-   ]
+   ],
+   "place": "Nether Thornby",
+   "advance": 61
   }
  ],
  "turnRound": {

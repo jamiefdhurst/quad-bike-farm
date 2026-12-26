@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT, fromPlan } from '../src/world/layout.ts';
-import { junctionSites, junctionFittings } from '../src/world/aRoadFittings.ts';
+import { junctionSites, junctionFittings, directionSignsOf } from '../src/world/aRoadFittings.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { Track } from '../src/world/track.ts';
@@ -17,7 +17,7 @@ import { smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
-import { buildStile, buildNationalLimitSign } from '../src/world/roadSigns.ts';
+import { buildStile, buildNationalLimitSign, buildFingerpostArms } from '../src/world/roadSigns.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { glbModel } from './helpers/hedgeModels.js';
 
@@ -101,7 +101,8 @@ const BEFORE = {
   // #1529 clipped its national limit signs' discs to their posts: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'b6fcdcf6' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
-  buildARoadProps: { colliders: 370, colliderHash: '30153484', drawnHash: 'eb43f5e2' },
+  // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
+  buildARoadProps: { colliders: 376, colliderHash: '6eb6d6aa', drawnHash: 'cce48b5d' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -192,6 +193,32 @@ function withRepeaterPost(boxes) {
   boxes.splice(i + 1, 0, [repeater.x, heights.heightAt(repeater.x, repeater.z) + 1, repeater.z, 0.08, 1.1, 0.08]);
 }
 
+/** Takes out the A-road's direction signs and their posts and puts back the fingerpost the village's flag replaced (#1532), where main had it. */
+function withFingerpost(scene, boxes) {
+  const net = roadNetwork(LAYOUT);
+  const posts = directionSignsOf(net, LAYOUT).flatMap((s) => s.posts);
+  boxes.splice(0, boxes.length, ...boxes.filter((b) => !posts.some((p) => p.x === b[0] && p.z === b[2])));
+  const group = scene.children.find((g) => g.children.some((o) => o.name === 'directionSigns'));
+  group.remove(group.children.find((o) => o.name === 'directionSigns'));
+  const site = junctionSites(net, LAYOUT.junctions).find((s) => s.id === 'village');
+  const flag = junctionFittings([site]).find((f) => f.kind === 'placeFlag');
+  const old = buildFingerpostArms(() => 0.5, [{ lines: site.lines, yaw: 0 }]);
+  old.position.set(flag.x, heights.heightAt(flag.x, flag.z) - 0.04, flag.z);
+  old.rotation.y = Math.atan2(-site.aDir.z, site.aDir.x);
+  const heap = junctionFittings(junctionSites(net, LAYOUT.junctions)).find((f) => f.kind === 'gritHeap'); // the fitting made after it
+  const before = group.children.findIndex((o) => o.position.x === heap.x && o.position.z === heap.z);
+  group.add(old);
+  group.children.splice(before, 0, group.children.pop());
+}
+
+describe("the A-road's direction signs (#1532)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are all the A-road changed: taken out, with the fingerpost put back, every collider and everything drawn is main's", () => {
+    expect(built('buildARoadProps', withFingerpost)).toEqual({ colliders: 370, colliderHash: '30153484', drawnHash: 'eb43f5e2' });
+  });
+});
+
 describe('the speed limit and village signs where British roads have them (#1530)', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
@@ -202,6 +229,7 @@ describe('the speed limit and village signs where British roads have them (#1530
 
   it('are all the A-road changed: with the disc across from the village street put back, every collider and everything drawn is main\'s', () => {
     const now = built('buildARoadProps', (scene, boxes) => {
+      withFingerpost(scene, boxes);
       const sites = junctionSites(roadNetwork(LAYOUT), LAYOUT.junctions);
       const s = sites.find((j) => j.id === 'village');
       const mine = junctionFittings(sites).filter((f) => f.site === 'village');
@@ -215,7 +243,7 @@ describe('the speed limit and village signs where British roads have them (#1530
       disc.rotation.y = Math.atan2(-s.out.x, -s.out.z);
       group.add(disc);
       group.children.splice(after + 1, 0, group.children.pop());
-      const post = mine.find((f) => f.kind === 'fingerpost'); // the last with a collider
+      const post = mine.find((f) => f.kind === 'placeFlag'); // the last with a collider, where the fingerpost was (#1532)
       boxes.splice(boxes.findIndex((b) => b[0] === post.x && b[2] === post.z) + 1, 0, [x, y + 1.1, z, 0.07, 1.1, 0.07, 0]);
     });
     expect(now).toEqual({ colliders: 371, colliderHash: '0c9dcf25', drawnHash: '318f6575' });

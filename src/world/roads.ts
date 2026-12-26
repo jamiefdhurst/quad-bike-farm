@@ -60,6 +60,7 @@ export interface RoadLevel { shoulder?: number; lead?: number[] | null; blend?: 
 export interface RoadDef {
   id: string;
   name?: string;
+  number?: string; // what its signs call it (the A-road's, #1532)
   surface: string;
   points: number[][];
   halfWidth: number;

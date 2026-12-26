@@ -22,6 +22,9 @@ import { buildBundle } from '../items/brushwood.ts';
 import { buildTrigPillar, buildCairn } from '../world/moorProps.ts';
 import { buildBridleGate } from '../world/kits/gates.ts';
 import * as signs from '../world/roadSigns.ts';
+import { buildDirectionSign } from '../world/directionSigns.ts';
+import { directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT } from '../world/aRoadFittings.ts';
+import { roadNetwork } from '../world/roads.ts';
 import * as furniture from '../world/roadFurniture.ts';
 import { buildLorryModel } from '../world/lorryModel.ts';
 import { buildDrainGrate } from '../world/kits/ground.ts';
@@ -292,6 +295,11 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'giveWaySign', (k) => k.trace(signs.buildGiveWaySign)()),
   piece('world', 'cattleGridSign', (k) => k.trace(signs.buildCattleGridSign)()), // the drive's and the Moor's grids (#1472)
   piece('world', 'fingerpostArms', (k) => k.trace(signs.buildFingerpostArms)(k.random, [{ lines: ['Kelby 4'], yaw: 0 }, { lines: ['Ashwell 3'], yaw: Math.PI }])),
+  // The A-road's direction signs (#1532), as the plan gives them: before the turning for who heads south and north, across from the street, and the village's flag.
+  piece('world', 'advanceSignSouth', (k) => k.trace(buildDirectionSign)(directionSignsOf(roadNetwork(k.layout), k.layout)[1].faces)),
+  piece('world', 'advanceSignNorth', (k) => k.trace(buildDirectionSign)(directionSignsOf(roadNetwork(k.layout), k.layout)[0].faces)),
+  piece('world', 'townsSign', (k) => k.trace(buildDirectionSign)(directionSignsOf(roadNetwork(k.layout), k.layout)[2].faces, { foot: 1.1 })),
+  piece('world', 'placeFlag', (k) => k.trace(buildDirectionSign)(placeFlagFaces('village', 'Nether Thornby'), { foot: PLACE_FLAG_FOOT, flag: true })),
   piece('world', 'gritBin', (k) => k.trace(furniture.buildGritBin)()),
   piece('world', 'gritHeap', (k) => k.trace(furniture.buildGritHeap)()),
   piece('world', 'postbox', (k) => k.trace(furniture.buildPostbox)(k.random)),

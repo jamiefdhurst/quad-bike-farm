@@ -1,6 +1,6 @@
 // The A-road drawn beyond its tarmac, and the junctions where the lane and the village street give way to it (#687): hedges down both sides with
 // a collider along them (the neighbour's own hedge stands along the west side where her land is), hedgerow trees, the verge's plants, cat's eyes down the middle,
-// and at each junction a give-way sign, a fingerpost, a grit bin or heap and the national speed limit disc across the road, plus the bus bay with its bus stop flag.
+// and at each junction a give-way sign, a fingerpost (or the village's flag and the road's direction signs, directionSigns.ts), a grit bin or heap and the national speed limit disc across the road, plus the bus bay with its bus stop flag.
 // Where each stands is aRoadFittings.js; the road itself is drawn by props.ts with the one road mesh builder.
 
 import * as THREE from 'three';
@@ -12,8 +12,9 @@ import { buildVerge } from './laneVerge.ts';
 import { HedgeSwap } from './hedgeFar.ts';
 import { matrixAt } from './hillProps.ts';
 import { tiledInstances } from './tiledInstances.ts';
-import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.ts';
+import { junctionSites, junctionFittings, junctionBreaks, directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT, catsEyes, layByOf, aRoadGaps } from './aRoadFittings.ts';
 import * as signs from './roadSigns.ts';
+import { printSigns, standSign, standFlag, joinSigns, signModel, type SignParts } from './directionSigns.ts';
 import * as furniture from './roadFurniture.ts';
 import type { BuildContext } from './buildContext.ts';
 
@@ -52,7 +53,23 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
     gritBin: () => furniture.buildGritBin(),
     gritHeap: () => furniture.buildGritHeap(),
   };
-  for (const f of junctionFittings(junctionSites(net, layout.junctions))) {
+  const fittings = junctionFittings(junctionSites(net, layout.junctions));
+  // Every direction sign's face is on one sheet, and they are drawn together at the end (#1532).
+  const directions = directionSignsOf(net, layout);
+  const flagFaces = new Map(fittings.flatMap((f) => (f.place ? [[f.site, placeFlagFaces(f.site, f.place)] as const] : [])));
+  const sheet = printSigns([...directions.flatMap((d) => d.faces), ...[...flagFaces.values()].flat()]);
+  const parts: SignParts[] = [];
+  const stood = (p: SignParts, x: number, y: number, z: number, yaw: number): void => {
+    const m = matrixAt(x, y, z, yaw, 1);
+    parts.push({ printed: p.printed.applyMatrix4(m), steel: p.steel.applyMatrix4(m) });
+  };
+  for (const f of fittings) {
+    const flag = f.kind === 'placeFlag' ? flagFaces.get(f.site) : null;
+    if (flag) {
+      stood(standFlag(...flag, sheet, PLACE_FLAG_FOOT), f.x, heights.heightAt(f.x, f.z), f.z, f.yaw);
+      fixedBox(f.x, heights.heightAt(f.x, f.z) + 1.1, f.z, 0.07, 1.1, 0.07, 0);
+      continue;
+    }
     const obj = f.kind === 'fingerpost'
       ? signs.buildFingerpostArms(random, [{ lines: f.lines, yaw: 0 }])
       : made(proto[f.kind], f.kind);
@@ -71,6 +88,13 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
     group.add(flag);
     fixedBox(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) + 1.5, by.flag.z, FLAG_POST, 1.5, FLAG_POST); // listed as lanePlaces.ts `busStopThing` (#1228)
   }
+  for (const d of directions) {
+    const y = heights.heightAt(d.x, d.z);
+    const grounds = d.posts.map((p) => heights.heightAt(p.x, p.z) - y);
+    stood(standSign(d.faces, sheet, d.foot, d.posts.map((p, i) => ({ x: (i ? 1 : -1) * Math.hypot(p.x - d.x, p.z - d.z), ground: grounds[i] }))), d.x, y, d.z, d.yaw);
+    for (const [i, p] of d.posts.entries()) fixedBox(p.x, y + grounds[i] + 1.1, p.z, 0.07, 1.1, 0.07, 0);
+  }
+  if (parts.length) group.add(signModel(joinSigns(parts), sheet, 'directionSigns'));
   scene.add(group);
   return { group, hedgeSwap: new HedgeSwap(near, far), road: a };
 }
