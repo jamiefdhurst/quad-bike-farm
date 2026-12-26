@@ -91,7 +91,7 @@ describe('the village\'s windows read as glass (#1517)', () => {
       const across = new THREE.Vector3(p.normal.z, 0, -p.normal.x);
       const wide = Math.max(...p.corners.map((c) => c.dot(across))) - Math.min(...p.corners.map((c) => c.dot(across)));
       expect(Math.abs(Math.floor(p.u[0]) / 10 - wide)).toBeLessThan(0.051);
-      if (wide > 1.3) expect([1, 5]).not.toContain(roomOf(p));
+      if (wide > 1.3) expect([1, 3, 5]).not.toContain(roomOf(p));
     }
     expect(new Set(panes.map((p) => Math.floor(p.v[0])))).toEqual(new Set([0, 1, 2]));
     expect(new Set(panes.map(roomOf)).size).toBe(windows.ROOM_COUNT);

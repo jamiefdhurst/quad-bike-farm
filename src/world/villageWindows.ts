@@ -8,7 +8,7 @@ import { canvasTexture, paintPixels, worldBox } from './outbuildingProps.ts';
 export const ROOMS = { across: 4, up: 2, w: 256, h: 320 } as const;
 export const ROOM_COUNT = ROOMS.across * ROOMS.up;
 const SHOWN = 0.78; // how much of a room's picture its window shows seen straight on; the rest comes into sight from the side
-const PLAIN_NETS = [1, 5]; // the rooms whose nets hang right across, which a wide pane would stretch
+const NOT_WIDE = [1, 3, 5]; // the rooms a wide pane doesn't get: two whose nets hang right across, which it would stretch, and the plain one, which looks empty
 const WIDE = 1.3; // m: a pane wider than this has more of the far wall in it, not a wider room
 
 type Rgb = [number, number, number];
@@ -192,7 +192,7 @@ export function roomAt(x: number, z: number, yaw: number, n: number, w = 1, near
   const first = Math.floor(noise(Math.round(x * 4) + yaw, Math.round(z * 4)) * ROOM_COUNT) + n * 3;
   for (let k = 0; k < ROOM_COUNT; k++) {
     const room = (first + k) % ROOM_COUNT;
-    if (!near.includes(room) && !(w > WIDE && PLAIN_NETS.includes(room))) return room;
+    if (!near.includes(room) && !(w > WIDE && NOT_WIDE.includes(room))) return room;
   }
   return first % ROOM_COUNT;
 }
@@ -260,7 +260,7 @@ const OPPOSITE_GLSL = `#include <lights_fragment_maps>
     float round8 = atan( back.z, back.x ) * 1.27324; // eight roofs to the full circle
     float roof = 0.03 + 0.15 * ( 1.0 - abs( fract( round8 ) * 2.0 - 1.0 ) ) + 0.03 * sin( round8 * 14.1372 );
     float sky = smoothstep( -0.02, 0.02, back.y - roof );
-    vec3 walls = iblIrradiance * RECIPROCAL_PI * vec3( 0.62, 0.57, 0.48 ); // what stands opposite, lit as this wall is
+    vec3 walls = iblIrradiance * RECIPROCAL_PI * vec3( 0.62, 0.57, 0.48 ) * ( 0.55 + 0.9 * paneAt.y ); // what stands opposite, lit as this wall is
     radiance = mix( mix( walls, radiance * ( 0.7 + 0.45 * paneAt.y ), sky ), radiance, bars );
     reflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 0.7 ) ); // the sun in a pane, not a pane burnt white
   }`;
