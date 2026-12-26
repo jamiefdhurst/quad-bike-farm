@@ -312,8 +312,7 @@ export class VehicleDeal {
     const { quads: fleet, bigs: bigSpecs, firsts, seconds }: { quads: Spec[], bigs: Spec[], firsts: Record<string, Spec>, seconds: Spec[] } = fleetShape(stocked);
     g.bigSpecs = firsts; // the first tractor, UTV, Tor and Crag as they are this game (some bought, in their own colour); `seconds` are built after the cars
     // Nothing starts on a trailer, the tank, the doorway, a bale, the track or a bale you left; one on a car's pad or the trailer's spot is moved (#1385).
-    const save = clearGarage(g.farm.save, villageShape(g.world.layout), (x, z) => g.world.heightAt(x, z)); // and nothing you left is inside the garage, where it stands now (#1520)
-    const left = leftKeepOut(clearFixedPlaces(save, g.world.layout), g.world.layout);
+    const left = this.leftOut();
     const keepOut = spawnKeepOut(g.world.layout, left);
     const { placed: spawns, home }: { placed: Spawn[], home: number } = randomiseQuadSpawns(g.world.spawn, stocked.length, random, {
       homeCount: fleet.length,
@@ -497,6 +496,13 @@ export class VehicleDeal {
     registerTuning(TUNE.engines, 'Engine oil', g.sumpParams, SUMP_PARAM_RANGES);
     g.dipParams = { ...DEFAULT_DIP_PARAMS };
     registerTuning(TUNE.engines, 'Tank dip', g.dipParams, DIP_PARAM_RANGES);
+  }
+
+  /** What you left yesterday that no vehicle may be dealt on, once a bale on your car's pad (#1385) and anything where the garage stands now (#1520) are put beside it, in the save itself. */
+  leftOut(): ReturnType<typeof leftKeepOut> {
+    const { farm, world } = this.game;
+    const save = clearGarage(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z));
+    return leftKeepOut(clearFixedPlaces(save, world.layout), world.layout);
   }
 
   /** Each four-stroke's sump level, and the one that burns oil this game. */
