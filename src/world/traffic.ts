@@ -167,7 +167,7 @@ export const VISITOR_KINDS: Record<VisitorKind, VisitorSpec> = {
   post: { model: 'postCrag', colour: 0xc8102e, regs: ['G342 TVR'], does: 'parcel' }, // a Crag with the post's logo on its doors (postLivery.ts)
   neighbour: { model: 'tor', colour: 0x5d6d4a, regs: ['K412 PBW'], does: 'chat' }, // her own Tor, the one parked in her yard (layout.neighbourFarm.parked)
   // The rolling road's tuner: always the farm's Crag towing the trailer (#1507), who stays until she is sent home (rollingRoadHost.ts). Not dealt with the others.
-  tuner: { model: 'crag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
+  tuner: { model: 'visitingCrag', colour: 0x2f3b45, regs: ['N481 RRD'], does: 'stay', dealt: false },
   // The vehicle mover bringing what you bought (#1347): her pickup towing the tilt-bed trailer (visitors/deliveryHost.ts, its own route). Not dealt with the others.
   mover: { model: 'pickup', colour: 0xeeeeea, regs: ['DV19 KXW'], does: 'unload', dealt: false },
 };

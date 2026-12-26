@@ -128,7 +128,7 @@ export const cragArch = (line: Pairs, zc: number): Line => line.map(([z, y]) => 
 /** Where the round lamps are: the headlamp, sidelamp and indicator on the front ([x, y, r]), and the back's: the stop and tail lamp over the indicator, and inboard of that the reversing lamp (left) or the fog lamp (right). */
 export const CRAG_LAMPS = {
   head: [0.525, 0.878, 0.089], indicator: [0.688, 0.962, 0.036], side: [0.688, 0.816, 0.036],
-  tail: [0.77, 1.087, 0.038], rearIndicator: [0.77, 0.762, 0.038], inner: [0.655, 0.762, 0.038],
+  tail: [0.761, 1.087, 0.038], rearIndicator: [0.761, 0.762, 0.038], inner: [0.655, 0.762, 0.038],
 } as const;
 
 /**

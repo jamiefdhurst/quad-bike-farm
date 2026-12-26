@@ -24,6 +24,7 @@ export interface CabMats {
   alloy: THREE.MeshStandardMaterial;
   red: THREE.MeshStandardMaterial;
   glass: THREE.MeshStandardMaterial;
+  tintedGlass: THREE.MeshStandardMaterial;
   mirror: THREE.MeshStandardMaterial;
   reflector: THREE.MeshStandardMaterial;
   lensClear: THREE.MeshStandardMaterial;
@@ -55,6 +56,7 @@ export function cabMats(): CabMats {
     alloy: std(0xb9bcbf, 0.32, 0.85),
     red: std(0xc01818, 0.45),
     glass: std(0x9fb4bd, 0.05, 0.1, { transparent: true, opacity: 0.35 }),
+    tintedGlass: std(0x12181a, 0.05, 0.1, { transparent: true, opacity: 0.78 }), // a roof light's
     mirror: std(0xc8d2d8, 0.04, 1),
     reflector: std(0xe6e6e6, 0.1, 1),
     lensClear: std(0xf2f4f5, 0.08, 0, { transparent: true, opacity: 0.55 }),

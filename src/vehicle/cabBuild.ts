@@ -6,7 +6,7 @@ import { buildTorModel } from './torModel.ts';
 
 export function buildCabModel(
   { bodyColor = 0x3b4a36, dashStyle = 'tor', variant = 'tor', reg = null, passing = false }: {
-    bodyColor?: THREE.ColorRepresentation; dashStyle?: string; variant?: string; reg?: string | null; passing?: boolean;
+    bodyColor?: THREE.ColorRepresentation; dashStyle?: string; variant?: string; reg?: string | null; passing?: boolean | 'visits';
   } = {},
 ): THREE.Group {
   // Each has its own model: cragModel.ts, torModel.ts. The variant is kept for the snorkel, which stands on a different wing.

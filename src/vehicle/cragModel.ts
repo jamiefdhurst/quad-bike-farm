@@ -7,6 +7,7 @@ import type { DashState } from './dash.ts';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildSeatBelt, webbingMaterial } from './detail/belts.ts';
+import { cabMats } from './detail/parts.ts';
 import { addWiperStalk } from './wiperModel.ts';
 import { buildGlovebox } from './detail/switchgear.ts';
 import { buildRadio } from './detail/radios.ts';
@@ -52,9 +53,10 @@ function seatOf(seats: Record<string, Seat | undefined>, name: string): Seat {
   return s;
 }
 
-/** The 90 station wagon. `reg` is the number plate (a visiting one has its own); `passing` leaves out what nobody sees of one that only drives by or stands parked. */
+/** The 90 station wagon. `reg` is the number plate (a visiting one has its own); `passing` leaves out what nobody sees of one that isn't the farm's:
+ * `true` for one that only drives by, 'visits' for one whose driver gets out beside you, with the driver's door open. */
 export function buildCragModel(
-  { bodyColor = 0x4f6f86, dashStyle = 'crag', reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null; passing?: boolean } = {},
+  { bodyColor = 0x4f6f86, dashStyle = 'crag', reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null; passing?: boolean | 'visits' } = {},
 ): THREE.Group {
   const regText = reg ?? PLATE_200;
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.5, side: THREE.DoubleSide });
@@ -111,8 +113,10 @@ export function buildCragModel(
     }
   }
 
-  const inside = passing ? new THREE.Group() : root; // where the belts, the switches and the levers go: on one that only goes by, nowhere
-  addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.dash, dark: plastic2, lining }, { reg: regText, passing });
+  const unseen = new THREE.Group(); // for what is left out: never put on the truck
+  const inside = passing ? unseen : root; // the belts and the switches, which only the farm's own has
+  const reach = passing === true ? unseen : root; // the levers and the pedals, which show when a visitor gets out
+  addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.dash, dark: plastic2, lining, tint: cabMats().tintedGlass }, { reg: regText, passing });
   addInterior();
   addControls();
   addTail();
@@ -153,7 +157,8 @@ export function buildCragModel(
     const fz = bulkhead;
     rbox(1.56, 0.03, fz - -0.55, 0.01, trim.floor, 0, 0.62, (fz - 0.55) / 2, root); // the floor, from the bulkhead back to the seat box
     rbox(1.56, 0.26, 0.5, 0.02, paint, 0, 0.76, -0.3, root, 'seatBox');
-    rbox(1.56, 0.03, 0.28, 0.01, trim.floor, 0, 0.62, -0.64, root); // the footwell behind the front seats (it stops at z -0.78, short of the rear tyres' front edge)
+    rbox(1.56, 0.03, 0.2, 0.002, trim.floor, 0, 0.62, -0.6, root); // the footwell behind the front seats, narrower from the rear arches back
+    rbox(1.1, 0.03, 0.08, 0.002, trim.floor, 0, 0.62, -0.74, root);
     rbox(0.4, 0.26, 0.9, 0.04, console_, 0, 0.75, 0.1, root); // the tunnel, a moulded console between the seats
     for (const [name, seat] of Object.entries(CAB_SEATS)) {
       rbox(0.44, 0.1, 0.46, 0.04, trim.seat, seat.x, 0.9, seat.z - SEAT_BACK, root); // the cushion runs forward from the backrest
@@ -372,7 +377,7 @@ export function buildCragModel(
       g.name = name;
       g.userData.keep = true;
       g.visible = false;
-      inside.add(g);
+      reach.add(g);
     }
     // The levers on the console: the gear lever (a long bent stalk out of a big black gaiter, a ball knob), the high and low transfer lever and the
     // yellow-knobbed diff lock lever, through a plate. Short, so none reaches the dash.
@@ -383,15 +388,15 @@ export function buildCragModel(
       g.position.set(x, 0.84, 0.04);
       tube([0, 0, 0], [0, len, 0], 0.009, MAT.galv, g, 5);
       add(new THREE.SphereGeometry(r, 12, 10), mat, g).position.set(0, len, 0);
-      inside.add(g);
+      reach.add(g);
     };
     lever('gearLever', -0.08, MAT.knob, 0.3, 0.03);
     lever('transferKnob', 0.06, MAT.knob, 0.2, 0.018);
     lever('diffLockKnob', 0.14, MAT.yellow, 0.14, 0.016);
-    add(new THREE.CylinderGeometry(0.04, 0.075, 0.08, 14), MAT.rubber, inside).position.set(-0.08, 0.88, 0.04); // the gear lever's big gaiter
-    for (const x of [0.06, 0.14]) add(new THREE.CylinderGeometry(0.024, 0.04, 0.05, 12), MAT.rubber, inside).position.set(x, 0.865, 0.04);
-    rbox(0.24, 0.012, 0.18, 0.005, MAT.steel, 0.1, 0.88, 0.04, inside); // the plate round the transfer and diff lock levers
-    addPedals(inside, { pivot: [0.93, 0.53], foot: [0.66, 0.32] }); // the pedals: clutch, brake and accelerator, black pads on arms from the bulkhead's lining; your feet work them (poseCabControls)
+    add(new THREE.CylinderGeometry(0.04, 0.075, 0.08, 14), MAT.rubber, reach).position.set(-0.08, 0.88, 0.04); // the gear lever's big gaiter
+    for (const x of [0.06, 0.14]) add(new THREE.CylinderGeometry(0.024, 0.04, 0.05, 12), MAT.rubber, reach).position.set(x, 0.865, 0.04);
+    rbox(0.24, 0.012, 0.18, 0.005, MAT.steel, 0.1, 0.88, 0.04, reach); // the plate round the transfer and diff lock levers
+    addPedals(reach, { pivot: [0.93, 0.53], foot: [0.66, 0.32] }); // the pedals: clutch, brake and accelerator, black pads on arms from the bulkhead's lining; your feet work them (poseCabControls)
     // The handbrake: a ratchet lever on the right of the console, by the driver's left knee. Down and forward when off; pulled up and back when on.
     const hb = new THREE.Group();
     hb.name = 'parkBrakeLever';
@@ -401,15 +406,15 @@ export function buildCragModel(
     add(new THREE.CylinderGeometry(0.019, 0.022, 0.1, 10), MAT.knob, hb).position.set(0, 0.24, 0);
     rbox(0.014, 0.014, 0.02, 0.004, MAT.red, 0, 0.295, 0, hb); // the release button
     hb.rotation.x = HANDBRAKE_OFF;
-    inside.add(hb);
-    rbox(0.012, 0.1, 0.1, 0.004, MAT.steel, -0.22, 0.84, -0.07, inside); // the ratchet quadrant it moves against
-    add(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), MAT.rubber, inside).position.set(-0.22, 0.84, -0.05); // and its gaiter
+    reach.add(hb);
+    rbox(0.012, 0.1, 0.1, 0.004, MAT.steel, -0.22, 0.84, -0.07, reach); // the ratchet quadrant it moves against
+    add(new THREE.CylinderGeometry(0.03, 0.045, 0.05, 10), MAT.rubber, reach).position.set(-0.22, 0.84, -0.05); // and its gaiter
     for (const name of ['fuelTap', 'chokeLever']) { // Quad poses these two on a quad; the 200TDi has neither
       const g = new THREE.Group();
       g.name = name;
       g.userData.keep = true;
       g.visible = false;
-      inside.add(g);
+      reach.add(g);
     }
   }
 
@@ -430,6 +435,7 @@ export function buildCragModel(
     silencer.name = 'silencer'; // the exhaust jobs by hand (#1463): the silencer, and the joint where the tailpipe goes into its back
     partMark(root, 'exhaustJoint', -0.34, 0.38, -1.0);
     tube([-0.34, 0.38, -1.0], [-0.36, 0.34, tail], 0.022, MAT.rust, root, 6);
+    add(new THREE.CircleGeometry(0.017, 8).rotateY(Math.PI), MAT.chassis, root).position.set(-0.36, 0.34, tail - 0.002); // its open end
     const tip = new THREE.Object3D();
     tip.name = 'exhaustTip';
     tip.position.set(-0.36, 0.34, tail);
@@ -470,7 +476,7 @@ export function buildCragModel(
     spin.name = 'spin';
     spin.userData.keep = true;
     add(passing ? cached('tyrePassing', passingTyre) : cached('tyre', tyre), MAT.rubber, spin);
-    addSteelWheel(spin, MAT.rim, new THREE.Matrix4().makeRotationY((Math.sign(w.x) * Math.PI) / 2));
+    addSteelWheel(spin, MAT.rim, new THREE.Matrix4().makeRotationY((Math.sign(w.x) * Math.PI) / 2), passing ? 22 : 28);
     wheelModel.add(spin);
     quad.add(wheelModel);
   }

@@ -18,7 +18,7 @@ import { boltsMesh } from '../world/kits/fixings.ts';
 
 // The outside of the Crag (#2329): the panels of cragPanels.ts and what is bolted to them. A 90 station wagon: a black slatted grille between two black lamp
 // panels, wide arches, a one-piece screen over two vents, doors on outside hinges, a white roof, and the spare on the back door. The inside is cragModel.ts's.
-// A Crag that only passes, or stands parked, leaves out the rivets, the bolts and what is behind the door cards (`passing`).
+// A Crag that isn't the farm's (`passing`) leaves out the rivets and the bolts, and one that only goes by what is on the door cards too.
 
 /** The model's own materials, made where it is built. */
 export interface CragMats {
@@ -32,6 +32,7 @@ export interface CragMats {
   card: THREE.Material;
   dark: THREE.Material;
   lining: THREE.Material;
+  tint: THREE.Material;
 }
 
 const ON = CRAG_SURFACE;
@@ -41,12 +42,12 @@ const LAMP_Z = DEF_FRONT.wingFace + 0.005; // the black lamp panels' face
 /** A shape turned about z, from points of [radius, how far out]. */
 const turned = (pts: readonly (readonly [number, number])[], steps = 20) => new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(r, h)), steps).rotateX(Math.PI / 2);
 /** A small round lamp's lens, ringed as a pressed one is. */
-const LENS = [[1, 0], [1, 0.3], [0.88, 0.46], [0.62, 0.55], [0.57, 0.48], [0.3, 0.6], [0.001, 0.62]] as const;
+const LENS = [[1, 0], [1, 0.3], [0.88, 0.46], [0.62, 0.55], [0.57, 0.48], [0.3, 0.6], [0, 0.62]] as const;
 
 /** How the steel wheel is shaped, from its outer lip in over the dish to the hub, and its back: [radius, how far out from the tyre's middle]. */
-const DISH = [[0.215, 0.098], [0.217, 0.104], [0.212, 0.108], [0.203, 0.106], [0.197, 0.098], [0.193, 0.05], [0.187, 0.036], [0.178, 0.034], [0.165, 0.043], [0.135, 0.052], [0.12, 0.05], [0.106, 0.052],
-  [0.097, 0.064], [0.07, 0.067], [0.056, 0.067]] as const;
-const BACK = [[0.001, -0.03], [0.19, -0.03], [0.196, -0.09], [0.205, -0.107], [0.215, -0.1]] as const;
+const DISH = [[0.226, 0.088], [0.217, 0.104], [0.212, 0.108], [0.203, 0.106], [0.197, 0.098], [0.193, 0.05], [0.187, 0.036], [0.178, 0.034], [0.165, 0.043], [0.135, 0.052], [0.12, 0.05], [0.106, 0.052],
+  [0.097, 0.064], [0.054, 0.067]] as const;
+const BACK = [[0, -0.03], [0.19, -0.03], [0.196, -0.09], [0.205, -0.107], [0.226, -0.088]] as const;
 
 /** A small hard part's box: its edges cut back where they are big enough to catch the light, square where they are not. */
 function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D, name?: string): THREE.Mesh {
@@ -60,19 +61,19 @@ const wheelParts = (key: string, parts: () => THREE.BufferGeometry[]) => cached(
 const ringOf = (n: number, r: number) => Array.from({ length: n }, (_, i) => ({ a: (i / n) * Math.PI * 2, x: Math.cos((i / n) * Math.PI * 2) * r, y: Math.sin((i / n) * Math.PI * 2) * r }));
 
 /** A pressed steel wheel with a deep dish, five nuts and a black hub, facing +z, on `parent`. */
-export function addSteelWheel(parent: THREE.Object3D, rim: THREE.Material, place: THREE.Matrix4): void {
+export function addSteelWheel(parent: THREE.Object3D, rim: THREE.Material, place: THREE.Matrix4, steps = 28): void {
   const put = (g: THREE.BufferGeometry, mat: THREE.Material) => add(g, mat, parent).applyMatrix4(place);
-  put(wheelParts('Dish', () => [turned(DISH, 26)]), rim);
+  put(wheelParts(`Dish${steps}`, () => [turned(DISH, steps)]), rim);
   put(wheelParts('Black', () => [
-    turned(BACK, 16),
-    turned([[0.056, 0.06], [0.056, 0.098], [0.05, 0.108], [0.03, 0.112], [0.001, 0.112]], 14), // the hub, standing through the middle
-    ...ringOf(8, 0.171).map(({ a, x, y }) => new THREE.PlaneGeometry(0.012, 0.045).rotateZ(a).translate(x, y, 0.0402)), // the slots round the dish's edge
+    turned(BACK, 14),
+    turned([[0.056, 0.06], [0.056, 0.098], [0.05, 0.108], [0.03, 0.112], [0, 0.112]], 14), // the hub, standing through the middle
+    ...ringOf(8, 1).map(({ a }) => new THREE.CircleGeometry(1, 8, Math.PI / 8).scale(0.0085, 0.025, 1).rotateY(0.6).translate(0.1715, 0, 0.0402).rotateZ(a)), // the slots round the dish's edge
   ]), MAT.chassis);
   put(wheelParts('Nuts', () => ringOf(5, 0.0825).map(({ x, y }) => new THREE.CylinderGeometry(0.0125, 0.0135, 0.026, 6).rotateX(Math.PI / 2).translate(x, y, 0.075))), MAT.galv);
 }
 
 /** The spare's tyre, facing +z, without the side that lies against the door. */
-function spareTyre(passing: boolean): THREE.BufferGeometry {
+function spareTyre(passing: boolean | 'visits'): THREE.BufferGeometry {
   const g = (passing ? cached('tyrePassing', passingTyre) : cached('tyre', tyre)).clone().rotateY(-Math.PI / 2).toNonIndexed();
   const p = g.getAttribute('position');
   const n = g.getAttribute('normal');
@@ -86,25 +87,32 @@ function spareTyre(passing: boolean): THREE.BufferGeometry {
 }
 
 /** Adds the outside to `root`. `reg` is the number plates' text. */
-export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing = false }: { reg: string; passing?: boolean }): void {
+export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing = false }: { reg: string; passing?: boolean | 'visits' }): void {
   const P = cragPanels();
   const { paint } = mats;
   const put = (piece: Panel, mat: THREE.Material, name?: string) => putPanel(root, piece, mat, name);
   const pair = (piece: Panel, mat: THREE.Material, name?: string) => putPair(root, piece, mat, name);
   /** Bolt or rivet heads lying on the skin at points on the left side, and on the right's. */
-  const heads = (pts: readonly (readonly number[])[], size: number, kind: string, mat: THREE.Material, sides: readonly number[] = [1, -1]) => {
+  const heads = (pts: readonly (readonly number[])[], size: number, kind: string, mat: THREE.Material, sides: readonly number[] = [1, -1], into: THREE.Object3D = root, off: readonly number[] = [0, 0, 0]) => {
     if (passing || !pts.length) return;
     const all = sides.flatMap((s) => pts.map((p) => ({ p: [s * p[0], p[1], p[2]], n: ON.normal([p[0], p[1], p[2]]), s })));
-    const m = boltsMesh(all.map(({ p }) => p), all.map(({ n, s }) => [s * n[0], n[1], n[2]]), mat, { size, kind, washer: false });
+    const m = boltsMesh(all.map(({ p }) => p.map((v, i) => v - off[i])), all.map(({ n, s }) => [s * n[0], n[1], n[2]]), mat, { size, kind, washer: false });
     m.name = '';
-    root.add(m);
+    into.add(m);
   };
   const row = (n: number, at: (t: number) => readonly number[]) => Array.from({ length: n }, (_, i) => at(i / (n - 1)));
   const sidePoint = (y: number, z: number) => [ON.side(y, z), y, z];
 
+  /** An upright sheet `thick` thick at `x`, from `y0` up to just inside the wing's top all along. */
+  const innerWall = (x: number, thick: number, y0: number, [z0, z1]: readonly [number, number], mat: THREE.Material) => {
+    const top = Array.from({ length: 6 }, (_, i) => z0 + ((z1 - z0) * i) / 5).map((z) => new THREE.Vector2(z, ON.top(x, z) - 0.003));
+    const sheet = new THREE.Shape([new THREE.Vector2(z1, y0), ...top.reverse(), new THREE.Vector2(z0, y0)]);
+    add(new THREE.ExtrudeGeometry(sheet, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2).rotateY(-Math.PI / 2), mat, root).position.x = x;
+  };
+
   /** A small round lamp on a face looking along `dir` (+1 ahead, -1 behind): a black base and the ringed lens. */
   const lamp = ([x, y, r]: readonly number[], z: number, dir: number, mat: THREE.Material) => {
-    const base = add(turned([[r * 1.12, 0], [r * 1.12, 0.008], [r * 1.02, 0.013], [r * 0.9, 0.013]], 14), MAT.black, root);
+    const base = add(turned([[r * 1.12, -0.028], [r * 1.12, 0.008], [r * 1.02, 0.013], [r * 0.9, 0.013]], 14), MAT.black, root);
     const lens = add(turned(LENS.map(([a, h]) => [a * r, 0.01 + h * r * 0.75]), 14), mat, root);
     for (const o of [base, lens]) {
       o.position.set(x, y, z);
@@ -129,8 +137,8 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     pair(P.wingVent, MAT.black);
     put(P.apron, paint);
     for (const s of [-1, 1]) {
-      rbox(0.012, 0.43, 1.08, 0.004, paint, s * 0.418, 0.845, 1.13, root); // the wing's inner wall beside the engine, black on the wheel's side
-      rbox(0.008, 0.56, 1.06, 0.002, MAT.chassis, s * 0.429, 0.78, 1.13, root);
+      innerWall(s * 0.418, 0.012, 0.63, [0.59, 1.67], paint); // the wing's inner wall beside the engine, up to the wing's top, and black on the wheel's side
+      innerWall(s * 0.4285, 0.009, 0.5, [0.6, 1.66], MAT.chassis);
       add(new THREE.CircleGeometry(DEF_ARCH.r - 0.01, 28, -0.12, Math.PI + 0.24).rotateY((s * Math.PI) / 2), MAT.chassis, root).position.set(s * 0.565, DEF_ARCH.y, -DEF_WHEELBASE / 2); // the back of the hole over a rear wheel
       for (let i = 0; i < 6; i++) lie(rbox(0.105 + i * 0.004, 0.006, 0.006, 0.001, MAT.chassis, 0, 0, 0, root), [s * ON.side(0.892 + i * 0.021, 0.662), 0.892 + i * 0.021, 0.662], 0.006); // the vent's bars
       lie(rbox(0.056, 0.022, 0.016, 0.005, mats.amber, 0, 0, 0, root), [s * ON.side(0.988, 1.379), 0.988, 1.379], 0.007); // the indicator's repeater
@@ -140,7 +148,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       const rim = add(turned([[hr + 0.012, 0], [hr + 0.012, 0.012], [hr + 0.007, 0.019], [hr, 0.02], [hr - 0.004, 0.014]], 26), MAT.galv, root);
       rim.position.set(s * hx, hy, LAMP_Z);
       if (s > 0) rim.name = 'headlampRim'; // the nearside one, off for new bulbs by hand (#1468)
-      const glass = fluteLens(turned([[hr, -0.002], [hr, 0.012], [hr * 0.92, 0.02], [hr * 0.7, 0.028], [hr * 0.4, 0.033], [0.001, 0.035]], 28), mats.lens, 'round');
+      const glass = fluteLens(turned([[hr, -0.002], [hr, 0.012], [hr * 0.92, 0.02], [hr * 0.7, 0.028], [hr * 0.4, 0.033], [0, 0.035]], 28), mats.lens, 'round');
       add(glass, mats.lens, root).position.set(s * hx, hy, LAMP_Z);
       lamp([s * CRAG_LAMPS.indicator[0], CRAG_LAMPS.indicator[1], CRAG_LAMPS.indicator[2]], LAMP_Z, 1, mats.amber);
       lamp([s * CRAG_LAMPS.side[0], CRAG_LAMPS.side[1], CRAG_LAMPS.side[2]], LAMP_Z, 1, mats.side);
@@ -227,7 +235,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     pair(P.sill, paint);
     pair(P.sideGlass, MAT.glass);
     pair(P.sideRubber, MAT.black);
-    pair(P.alpineGlass, MAT.glass);
+    pair(P.alpineGlass, mats.tint);
     pair(P.alpineRubber, MAT.black);
     pair(P.capping, paint);
     pair(P.jamb, paint);
@@ -277,14 +285,15 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       lie(rbox(0.036, 0.078, 0.008, 0.002, MAT.black, 0, 0, 0, root), [s * ON.side(y, 0.535), y, 0.535], 0.004);
       const pin = add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.086, 10), MAT.black, root);
       lie(pin, [s * ON.side(y, 0.508), y, 0.508], 0.009);
-      if (!passing) for (const dy of [-0.024, 0.024]) fit(add(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 6).rotateX(Math.PI / 2), MAT.galv, d), y + dy, 0.45, 0.01);
-      heads([-0.024, 0.024].map((dy) => [ON.side(y + dy, 0.539) + 0.008, y + dy, 0.539]), 0.012, 'hex', MAT.galv, [s]);
+      const pairAt = (z: number) => [-0.024, 0.024].map((dy) => [ON.side(y + dy, z) + 0.008, y + dy, z]);
+      heads(pairAt(0.45), 0.012, 'hex', MAT.galv, [s], d, hinge);
+      heads(pairAt(0.539), 0.012, 'hex', MAT.galv, [s]);
     }
     // Inside: the card, with its pull and pocket.
     const card = add(bevelBox(0.78, 0.55, 0.03, 0.008), mats.card, d);
     card.rotation.y = Math.PI / 2;
     card.position.set(s * 0.746 - hinge[0], 0.885, 0.045 - hinge[2]);
-    if (!passing) {
+    if (passing !== true) {
       rbox(0.02, 0.1, 0.36, 0.01, mats.dark, s * 0.733 - hinge[0], 0.76, -0.1 - hinge[2], d);
       tube([s * 0.728 - hinge[0], 1.09, -0.24 - hinge[2]], [s * 0.728 - hinge[0], 1.09, 0.06 - hinge[2]], 0.011, mats.dark, d, 6);
       for (const z of [-0.23, 0.05]) rbox(0.02, 0.02, 0.018, 0.004, mats.dark, s * 0.735 - hinge[0], 1.09, z - hinge[2], d);
@@ -384,7 +393,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     const at = new THREE.Vector3(DEF_SPARE.x - hinge[0], DEF_SPARE.y, -0.04 - 0.105);
     const place = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(at);
     add(cached(passing ? 'cragSpareTyrePassing' : 'cragSpareTyre', () => spareTyre(passing)).clone().applyMatrix4(place), MAT.rubber, d);
-    addSteelWheel(d, MAT.rim, place);
+    addSteelWheel(d, MAT.rim, place, passing ? 22 : 28);
     box(0.24, 0.24, 0.06, MAT.chassis, DEF_SPARE.x, DEF_SPARE.y, -0.028);
     mergeStatic(d);
     root.add(d);

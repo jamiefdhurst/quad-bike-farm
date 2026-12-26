@@ -90,6 +90,7 @@ interface QuadBay {
   car?: undefined;
   face: number;
   inner: number;
+  wall?: number; // the inner wing's face, where it is further out than `inner`: the bonnet stay's clip reaches it
   wingTop: number;
   bulkhead?: number;
   front?: number;
@@ -103,7 +104,7 @@ export type Bay = QuadBay | CarBay;
 
 export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay; vauclair: CarBay; yak: QuadBay } = {
   tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
-  crag: { face: 1.72, inner: 0.4, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
+  crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
@@ -199,7 +200,8 @@ function addStay(root: THREE.Object3D, kind: string) {
   const m = bayMats();
   const clip = new THREE.Vector3(b.inner - 0.03, b.wingTop - 0.03, b.hinge.z + 0.18);
   stayRod(root, clip, stayTop(kind), b.hinge, b.open, [0, 0, 1]);
-  mesh(rounded(0.03, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x + 0.012, clip.y - 0.01, clip.z); // the clip on the wing
+  const wide = b.wall ? b.wall + 0.005 - clip.x : 0.03; // out to the inner wing and just into it
+  mesh(rounded(wide, 0.04, 0.05, 0.005), m.steel, root).position.set(clip.x - 0.003 + wide / 2, clip.y - 0.01, clip.z); // the clip on the wing
 }
 
 /**

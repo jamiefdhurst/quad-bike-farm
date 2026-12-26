@@ -142,7 +142,9 @@ export function carSkin(n: SkinNumbers): Skin {
     const d = beyond(tz - z, (tailAt(x + D, y) - tz) / D, (tailAt(x, y + D) - tz) / D);
     const [end, corner, lip] = z > (n.middle ?? 0) ? [c, n.noseEdge, n.lipNose] : [d, tailEdge(y), n.lipTail];
     const near = ease((end + 3 * lip) / (2 * lip)); // the end's own rounding comes in over eight centimetres or so: all at once it left a step across the bonnet, and over two a pinch in the tail's top corners
-    return rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
+    const all = rounded(rounded(a, end, corner), b, Math.max(0.004, edge(z) + (lip - edge(z)) * near * ease(1 + (end - a) / 0.1)));
+    // Where the side rolls into the roof wider than the tail does, the tail's tighter edge would leave the corner standing up as a horn: the side's roll runs right out to the end.
+    return n.roofCorner && end === d ? Math.max(all, rounded(a, b, edge(z))) : all;
   };
 
   const normal = (p: readonly number[]): Point => {

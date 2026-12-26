@@ -67,12 +67,12 @@ describe('her look', () => {
 describe('her Crag', () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
   it('is always the farm\'s Crag, with its own back door and tailpipe', async () => {
-    expect(VISITOR_KINDS.tuner.model).toBe('crag');
+    expect(VISITOR_KINDS.tuner.model).toBe('visitingCrag');
     const { MODELS } = await import('../src/vehicle/vehicleBodies.ts');
-    const model = MODELS.crag.build(VISITOR_KINDS.tuner.colour, VISITOR_KINDS.tuner.regs[0]);
+    const model = MODELS.visitingCrag.build(VISITOR_KINDS.tuner.colour, VISITOR_KINDS.tuner.regs[0]);
     expect(model.getObjectByName('backDoor')).toBeTruthy();
     expect(model.getObjectByName('exhaustTip')).toBeTruthy();
-    expect(MODELS.crag.build.toString()).toMatch(/variant: ['"]crag['"]/); // either quote: the TypeScript is printed again by esbuild
+    expect(MODELS.visitingCrag.build.toString()).toMatch(/variant: ['"]crag['"]/); // either quote: the TypeScript is printed again by esbuild
   });
   it('steps her out with the girls\' climb by the driver\'s door, and back in before she starts it and goes', () => {
     const visit = new Visit({ kind: 'tuner', places: visitPlaces(LAYOUT), from: 1, to: -1, leaveOpen: false, params: { ...DEFAULT_TRAFFIC_PARAMS }, colour: 0 });

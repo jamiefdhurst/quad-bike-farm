@@ -114,6 +114,16 @@ describe('the Crag against its photos', () => {
     const van = buildCragModel({ passing: true });
     expect(drawn(van)).toBeLessThanOrEqual(52742);
     for (const name of ['belt_driver', 'belt_rearLeft', 'gearLever', 'parkBrakeLever', 'radio']) expect(van.getObjectByName(name), name).toBeFalsy();
-    for (const name of ['handlebars', 'riderAnchor', 'doorLeft', 'doorRight', 'backDoor', 'towHitch']) expect(van.getObjectByName(name), name).toBeTruthy();
+    const visitor = buildCragModel({ passing: 'visits' }); // the post's and the tuner's, whose drivers get out beside you
+    expect(drawn(visitor)).toBeLessThanOrEqual(52742);
+    for (const name of ['gearLever', 'parkBrakeLever']) expect(visitor.getObjectByName(name), name).toBeTruthy();
+    for (const m of [van, visitor]) for (const name of ['handlebars', 'riderAnchor', 'doorLeft', 'doorRight', 'backDoor', 'towHitch', 'exhaustTip']) expect(m.getObjectByName(name), name).toBeTruthy();
+  });
+
+  it('has a roof whose back corners never stand up above it', () => {
+    for (const x of [0.5, 0.6, 0.64, 0.67]) {
+      const heights = [-1.45, -1.55, -1.65, -1.7, -1.74, -1.77].map((z) => CRAG_SURFACE.onto([x, 2.2, z], [0, -1, 0])[1]);
+      for (let i = 1; i < heights.length; i++) expect(heights[i], `x ${x}, ${i}`).toBeLessThanOrEqual(heights[i - 1] + 0.002);
+    }
   });
 });

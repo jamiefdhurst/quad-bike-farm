@@ -97,13 +97,10 @@ function cut(): CragPanels {
   });
   const wingFoot = [...seam(last(wingFront), wingCorner[0]), ...wingCorner.slice(1), ...seam(last(wingCorner), last(holeF)).slice(1)];
   const wingHeel = side([[holeF[0][2], DEF_WING.bottom], [0.535, DEF_WING.bottom]]);
-  const wingBack = heights(0, 1, 9).map((t) => {
-    const [a, b] = [last(wingRear), facing(0.74, 1.13)];
-    return skin.onto(between(a, b, t));
-  });
+  const wingBack = [...seam(last(wingRear), posts[0]), ...seam(posts[0], facing(0.74, 1.13)).slice(1)]; // over the wing's back, along the very line the post and the screen's frame start from
   const fold = [0.548, 0.556, 0.564, 0.572, 0.582, 0.596, 0.62].map((z) => turned([skin.side(1.04, z) - 0.045, 1.045, z], (a) => [Math.cos(a), Math.sin(a), 0]));
   const wing = cutPanel(skin, [
-    { line: seam(last(wingHeel), wingRear[0]), gap: SEAM }, { line: wingRear, gap: SEAM }, { line: wingBack }, { line: seam(last(wingBack), wingInner[0]) }, { line: wingInner }, { line: seam(last(wingInner), wingFront[0]) },
+    { line: seam(last(wingHeel), wingRear[0]), gap: SEAM }, { line: wingRear, gap: SEAM }, { line: wingBack, gap: SEAM }, { line: seam(last(wingBack), wingInner[0]) }, { line: wingInner }, { line: seam(last(wingInner), wingFront[0]) },
     { line: wingFront, gap: SEAM }, { line: wingFoot }, { line: back(holeF) }, { line: seam(holeF[0], wingHeel[0]) }, { line: wingHeel },
   ], { facing: [0.62, 0.52, 0.58], step: 0.14, through: [...fold, ...topEdge(0.66, 1.6, 0.045, 8), ...[0.75, 0.85, 0.95].map((y) => turned([0.733, y, 1.657], (a) => [Math.cos(a), 0, Math.sin(a)]))], turn: 0.45 });
   // The gutter ahead of the door's back edge and behind it, meeting at one point over that edge.
@@ -233,8 +230,8 @@ function cut(): CragPanels {
     screenGlass: pane(screenHole, [0, 0.4, 0.92], 0.3), doorGlass: pane(doorHole, [1, 0.12, 0], 0.3), sideGlass: pane(sideHole, [1, 0.12, 0], 0.3),
     alpineGlass: pane(alpineHole, [0.9, 0.42, 0]), narrowGlass: pane(narrowHole, [0, 0, -1], 0.3), backGlass: pane(backHole, [0, 0, -1], 0.4),
     screenRubber: rubber(screenHole, 1.1), doorRubber: joined(rubber(doorHole, 0.8), slider(0.205, 1.255, 1.66)), sideRubber: joined(rubber(sideHole, 1.1), slider(-1.09, 1.268, 1.698)),
-    alpineRubber: rubber(alpineHole, 1), narrowRubber: rubber(narrowHole, 1.1), backRubber: rubber(backHole, 1.1),
-    gutter: sweep(skin, line(back(eaves)), GUTTER), backGutter: sweep(skin, back(whole(backTop.slice(gutterAt))), GUTTER),
+    alpineRubber: rubber(alpineHole, 1, 0.3), narrowRubber: rubber(narrowHole, 1.1, 0.3), backRubber: rubber(backHole, 1.1, 0.3),
+    gutter: sweep(skin, line(back([last(posts), ...eaves])), GUTTER), backGutter: sweep(skin, back(whole(backTop.slice(gutterAt))), GUTTER),
     capping: waist(-1.775, -0.392), doorCapping: waist(-0.38, 0.47),
     shutLines: joined(...[doorFront, side([[0.287, 1.712], [-0.394, 1.712]]), side([[-0.386, 1.722], [-0.386, 1.6]]), doorRear, doorFoot].map((l) => dark(l, 1.1, 0.0016)), dark(wingRear, 0.6, 0.0035), dark([...wingBack, ...seam(last(wingBack), wingInner[0]).slice(1)], 0.6, 0.005), dark(closed(ventLoop), 1.2, 0.0058)),
     bonnetShut: joined(...[rim(1).filter((p) => p[0] >= 0 && p[2] < 1.66)].map((l) => sweep(bon, [...back(l.map(([x, y, z]): Point => [-x, y, z])), ...l.slice(1)], [[-0.005, -0.004], [0.006, -0.004], [-0.005, -0.006]], { out: () => [0, 1, 0] }))),
