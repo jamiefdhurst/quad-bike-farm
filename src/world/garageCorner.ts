@@ -29,7 +29,7 @@ export interface CornerStreet { road: readonly RoadSample[]; half: number; pavem
 export interface FootwayStation { kerb: Pt; back: Pt; lift: number }
 
 /** m: how the level eases into the land round it. West and south it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
-const EASE = { west: 1, south: 1, east: 4.5, north: 4.2 };
+const EASE = { west: 0.7, south: 1, east: 4.5, north: 4.2, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
 /** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 1.4 east, under the garage's gully; and how far inside the garage's back wall the bank starts, so its walls go down to it. */
 const PAST = { west: 0.4, south: 0.6, east: 1.4, back: 0.8 };
 const RAMP_EASE = { in: 1.5, out: 1 }; // m a ramp's sides take to run out into the ground beside it
@@ -92,7 +92,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
     if (x <= box.minX || x >= box.maxX || z <= box.minZ || z >= box.maxZ) return h;
     const L = levelOf(ground);
     const dx = x < flat.minX ? (flat.minX - x) / EASE.west : Math.max(0, x - flat.maxX) / EASE.east;
-    const dz = z < flat.minZ ? (flat.minZ - z) / EASE.north : Math.max(0, z - flat.maxZ) / EASE.south;
+    const dz = z < flat.minZ ? (flat.minZ - z) / EASE.north : Math.max(0, z - flat.maxZ) / mix(EASE.south, EASE.southEast, clamp01((x - wayOut.minX) / (fc.maxX - wayOut.minX)));
     let y = mix(h, L, 1 - smooth(clamp01(Math.hypot(dx, dz))));
     if (x < wayIn.maxX) {
       const w = 1 - smooth(clamp01(Math.max(wayIn.minZ - z, 0, z - wayIn.maxZ) / RAMP_EASE.in));
@@ -152,8 +152,8 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const apronOut: Bounds = { minX: wayOut.minX, maxX: wayOut.maxX, minZ: fc.maxZ, maxZ: wayOut.maxZ };
 
   // The two walls the step needs: beside the way in's slab to the corner, and along the south to the way out's bank, each in the metre the ground falls in.
-  const wallX = flat.minX - 0.37;
-  const wallZ = flat.maxZ + 0.45;
+  const wallX = flat.minX - 0.32;
+  const wallZ = flat.maxZ + 0.34;
   const walls: GarageCorner['walls'] = [
     { sides: [{ from: [wallX, wayIn.kerb.maxZ + 0.1], to: [wallX, wallZ + CORNER_WALL.thick / 2 + 0.02] }], high: CORNER_WALL.high, foot: (_x, z) => [backX, Math.min(z, inner[1])] },
     { sides: [{ from: [wallX, wallZ], to: [wayOut.kerb.minX + 0.2, wallZ] }], high: CORNER_WALL.high - 0.02, foot: (x) => [Math.max(x, backX), lineAt(back, Math.max(x, backX))] }, // 2 cm lower, so the copings never lie in one plane at the corner

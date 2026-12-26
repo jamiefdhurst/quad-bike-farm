@@ -162,7 +162,8 @@ export function forecourtMarkings(garage: { yaw: number }, pumps: { spots: Reado
   for (const p of pumps.spots) {
     for (const side of [-1, 1]) {
       const mid = p.x + side * (near + far) / 2;
-      out.lines.push({ x: mid, z: p.z + t * len / 2, w: far - near, d: 0.1 }, { x: p.x + side * far, z: p.z - t * 0.05, w: 0.1, d: len - 0.1 });
+      const line = 0.1;
+      out.lines.push({ x: mid - side * line / 4, z: p.z + t * len / 2, w: far - near - line / 2, d: line }, { x: p.x + side * far, z: p.z + t * line / 4, w: line, d: len + line / 2 }); // meeting at the corner, neither over the other
       out.drains.push({ x: mid, z: p.z + t * (len / 2 + 0.9), w: 1.0, d: 0.26 });
     }
   }

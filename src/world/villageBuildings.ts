@@ -974,7 +974,7 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   const fascia = new THREE.MeshStandardMaterial({ map: fasciaTexture(random, { text: 'HOLLIS MOTORS', bg: '#1b2a44', fg: '#f2f2ee', accent: '#e8c23a', font: 'bold 92px Arial, Helvetica, sans-serif', width: 1536, height: 192 }), roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0 });
   fascia.emissiveMap = fascia.map;
   ctx.night.push({ mat: fascia, strength: 0.7 });
-  for (const s of [-1, 1]) r.add(new THREE.PlaneGeometry(4.64, 0.58), fascia, 0, cy, s * (cd / 2 + 0.025)).rotation.y = s > 0 ? 0 : Math.PI;
+  for (const s of [-1, 1]) r.add(new THREE.PlaneGeometry(4.64, 0.58), fascia, 0, cy, s * (cd / 2 + 0.045)).rotation.y = s > 0 ? 0 : Math.PI;
   r.add(new THREE.PlaneGeometry(4.64, 0.58), fascia, cw / 2 + 0.045, cy, 0).rotation.y = Math.PI / 2; // and on the end the street sees (#1520)
   r.box(cw + 0.1, 0.1, cd + 0.1, M.iron, 0, cy + 0.36, 0, 2);
   // The columns stand on a concrete plinth and are clad: a navy band at the height of a hand on the rail, a collar under the roof and a yellow and black
@@ -996,9 +996,10 @@ function forecourt(ctx: VillageContext, w: Frame, S: VillageShape, b: BuildingOf
   // Painted on the slab at the land's height there: each bay's far line and sides, and a drain grating beyond (village.ts `forecourtMarkings`).
   const paintMat = M.groundPaint;
   const onGround = (px: number, pzz: number, lift: number): number => ctx.heights.heightAt(px, pzz) - w.y0 + lift;
+  const grating = new THREE.MeshStandardMaterial({ color: 0x1f2326, roughness: 0.6, metalness: 0.4, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   const marks = forecourtMarkings(S.v.garage, S.v.garage.pumps);
   for (const m of marks.lines) w.box(m.w, 0.012, m.d, paintMat, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
-  for (const m of marks.drains) w.box(m.w, 0.012, m.d, M.iron, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
+  for (const m of marks.drains) w.box(m.w, 0.012, m.d, grating, m.x, onGround(m.x, m.z, 0.08), m.z, 0.6);
   // The price board on its post in the corner of the lane and the street, turned across it: one face up the lane and along the street, the other down the lane.
   const { x: bx, z: bz, yaw: turn } = parts.board;
   const by = ctx.heights.heightAt(bx, bz) - w.y0;

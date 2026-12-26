@@ -66,8 +66,15 @@ describe('the garage and its forecourt stand on one flat level', () => {
     expect(corner.box.maxX).toBeLessThanOrEqual(c.minX);
     expect(corner.box.minZ).toBeGreaterThanOrEqual(664.5 - oz);
     for (const z of steps(660 - oz, 718 - oz, 2)) for (const x of [902.4, 905, 907.59]) expect(h(x - ox, z)).toBeCloseTo(natural(x - ox, z), 9);
-    // No steeper than a bank of grass stands: under 1 in 1 anywhere on it.
-    for (const z of steps(666 - oz, 712 - oz, 2)) for (const x of steps(926.6 - ox, 931.5 - ox, 0.7)) expect(Math.abs(h(x + 0.35, z) - h(x - 0.35, z)) / 0.7, `${x + ox}, ${z + oz}`).toBeLessThan(1);
+    // No steeper than a bank of grass stands, under 1 in 1 whichever way it falls, but where the walls and the footway hold the step and on the ramps.
+    const { box } = corner;
+    for (const x of steps(box.minX, box.maxX, 0.5)) {
+      for (const z of steps(box.minZ, box.maxZ, 0.5)) {
+        if (x < fc.minX || (x < fc.maxX && z > fc.maxZ) || S.roadAt(x, z).d < S.curb) continue;
+        const slope = Math.hypot(h(x + 0.25, z) - h(x - 0.25, z), h(x, z + 0.25) - h(x, z - 0.25)) / 0.5;
+        expect(slope, `${x + ox}, ${z + oz}`).toBeLessThan(1);
+      }
+    }
   });
 
   it('has a ramp in off the lane and one out to the street with no step over 2 cm, and neither steeper than 1 in 6', () => {

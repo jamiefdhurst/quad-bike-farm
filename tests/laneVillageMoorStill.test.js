@@ -144,7 +144,7 @@ const BEFORE = {
   // sides: drawn re-recorded, colliders and colliderHash exactly main's, and with the lines, the kerbs' faces and the ends left out the rest hashes as main's (2d1d73c8).
   // #1520 moved the garage to the corner of the lane and the street, with walls beside its forecourt, and the 20s past its way out: re-recorded for those, and
   // with them taken out every collider is main's (the test below).
-  buildVillage: { colliders: 229, colliderHash: '38a6ee64', drawnHash: '68849cd5' },
+  buildVillage: { colliders: 229, colliderHash: 'ec568032', drawnHash: '65df4f0a' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -226,7 +226,7 @@ describe('the speed limit and village signs where British roads have them (#1530
 
   it('are all the village changed: with the signs back where main had them, every collider is main\'s', () => {
     const now = built('buildVillage', (_scene, boxes) => withOldSigns(boxes));
-    expect([now.colliders, now.colliderHash]).toEqual([232, '0cf4e378']); // (with the garage where it was, main's 219, 2b1a827a: #1520)
+    expect([now.colliders, now.colliderHash]).toEqual([232, '82d13486']); // (with the garage where it was, main's 219, 2b1a827a: #1520)
   });
 
   it('are all the A-road changed: with the disc across from the village street put back, every collider and everything drawn is main\'s', () => {
@@ -257,7 +257,7 @@ describe("the street's repeater strapped to a lamp post (#1529)", () => {
 
   it('is all the village lost: with its old post put back, every collider is where main had it', () => {
     const now = built('buildVillage', (_scene, boxes) => withRepeaterPost(boxes));
-    expect([now.colliders, now.colliderHash]).toEqual([233, '26b66c57']);
+    expect([now.colliders, now.colliderHash]).toEqual([233, '91c1fe59']);
   });
 });
 
@@ -297,7 +297,7 @@ describe("the small farmhouse's garden (#1513)", () => {
       withRepeaterPost(boxes);
     });
     expect(taken).toBe(9); // six runs of wall, two posts, the gate
-    expect([now.colliders, now.colliderHash]).toEqual([217, '974c4ed7']); // main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
+    expect([now.colliders, now.colliderHash]).toEqual([217, '0257e0d9']); // main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
   });
 });
 
@@ -313,7 +313,7 @@ describe("the small farm's yard things (#1514)", () => {
       withRepeaterPost(boxes);
     });
     expect(taken).toBe(7);
-    expect([now.colliders, now.colliderHash]).toEqual([226, 'ddd95b20']); // main's 217 without the four it had for its trough, pallets and churns
+    expect([now.colliders, now.colliderHash]).toEqual([226, 'adcc4b76']); // main's 217 without the four it had for its trough, pallets and churns
   });
 });
 

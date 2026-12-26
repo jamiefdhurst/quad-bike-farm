@@ -49,8 +49,8 @@ class Laid {
       const [p, q] = [line[i - 1], line[i]];
       const len = Math.hypot(q[0] - p[0], q[2] - p[2]);
       if (len < 1e-6) continue;
-      const [a, b] = [this.point([p[0], p[1] + from, p[2]], along, 0), this.point([q[0], q[1] + from, q[2]], along + len, 0)];
-      const [c, d] = [this.point([q[0], q[1] + to(i), q[2]], along + len, from - to(i)), this.point([p[0], p[1] + to(i - 1), p[2]], along, from - to(i - 1))];
+      const [a, b] = [this.point([p[0], p[1] + from, p[2]], along, 1), this.point([q[0], q[1] + from, q[2]], along + len, 1)]; // (a metre into the texture, clear of the joint painted along its edge)
+      const [c, d] = [this.point([q[0], q[1] + to(i), q[2]], along + len, 1 + from - to(i)), this.point([p[0], p[1] + to(i - 1), p[2]], along, 1 + from - to(i - 1))];
       this.idx.push(a, b, c, a, c, d);
       along += len;
     }
@@ -96,9 +96,8 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   laid.sheet(splayed);
   laid.sheet(last.map((z) => outRow(z, narrow)));
   // The strip between it and the walls beside it, out to where the ground starts up to the footway.
-  const [wallWest, wallSouth] = [corner.flat.minX - 0.07, corner.flat.maxZ + 0.1];
-  const wallNorth = Math.min(...corner.walls[0].sides.map((s) => s.from[1]));
-  laid.sheet([wallNorth, ...zs.filter((z) => z > wallNorth), wallSouth].map((z) => [on(wallWest, z), on(fc.minX, z)]));
+  const [wallWest, wallSouth] = [corner.flat.minX - 0.09, corner.flat.maxZ + 0.11];
+  laid.sheet([...zs.filter((z) => z >= way.maxZ), wallSouth].map((z) => [wallWest, corner.flat.minX, fc.minX].map((x) => on(x, z))));
   laid.sheet([fc.maxZ, wallSouth].map((z) => xs.filter((x) => x <= south[1]).map((x) => on(x, z))));
   // Round it clockwise from the garage's corner, all but where it meets the lane and the street.
   const east = [...zs.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
@@ -146,7 +145,7 @@ export function buildGarageCorner(ctx: VillageContext, road: THREE.Material): vo
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
       heights: { heightAt: (x, z) => at(w.foot(x, z), FOOTWAY.lift)[1] }, // it stands over the footway beside it, and goes down to the slab on its other side
       look: {
-        height: w.high, thickness: CORNER_WALL.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink, tile: 0.8, coping: 0.12, copingOver: 0.1, copingLonger: 0.02, copingSink: 0.02, copingTile: 0.5,
+        height: w.high, thickness: CORNER_WALL.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink, tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: 0.02, copingSink: 0.02, copingTile: 0.5,
         footing: 'middle', throughStones: false,
       },
       collider: (p) => {
