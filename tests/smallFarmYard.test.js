@@ -36,6 +36,13 @@ function gridHeight(x, z, at = heights.heightAt) {
   return Math.max(u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v), u >= v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u); // whichever way it is cut
 }
 
+/** A mesh's boxes, merged into one or not: 36 corners each. */
+function splitBoxes(o) {
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+  const pos = g.getAttribute('position');
+  return Array.from({ length: pos.count / 36 }, (_, k) => new THREE.Box3().setFromPoints(Array.from({ length: 36 }, (__, i) => new THREE.Vector3().fromBufferAttribute(pos, k * 36 + i).applyMatrix4(o.matrixWorld))));
+}
+
 let root;
 let M;
 let boxes;
@@ -228,6 +235,19 @@ describe('the farmhouse\'s front garden', () => {
 });
 
 describe('the lane\'s two cottages', () => {
+  it('have garden hedges with their feet in the ground all along, as it falls away behind them', () => {
+    for (const b of cottagePlans(LAYOUT.laneFittings.cottages)) {
+      const at = new THREE.Group();
+      buildCottage({ root: at, S, groups: [], M, heights, random: () => 0.5, fixedBox: () => {} }, b, 0, { hollow: true });
+      at.updateMatrixWorld(true);
+      const boxes = [];
+      at.traverse((o) => { if (o.isMesh && o.material === M.hedge) for (const part of splitBoxes(o)) boxes.push(part); });
+      expect(boxes.length).toBeGreaterThan(1);
+      const hung = boxes.flatMap((k) => [k.min.x, k.max.x].flatMap((x) => [k.min.z, k.max.z].map((z) => k.min.y - heights.heightAt(x, z)))).filter((v) => v > -0.03);
+      expect(hung).toEqual([]);
+    }
+  });
+
   it('stand on walls that reach the ground at every corner, as it falls 0.87 m under the south one', () => {
     for (const b of cottagePlans(LAYOUT.laneFittings.cottages)) {
       const at = new THREE.Group();
