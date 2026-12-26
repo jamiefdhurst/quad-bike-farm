@@ -105,7 +105,7 @@ const jug = (x0: number): Layer => (c, x, y) => {
 
 /** The eight rooms, from the page's foot, left to right. No two next to each other in the deal (`roomAt`) are alike. */
 const PICTURES: ReadonlyArray<readonly Layer[]> = [
-  [room([112, 96, 74], -0.2), picture(-0.1, 0.1, [92, 112, 104]), lamp(0.17, [206, 178, 128]), curtain(-1, 0.2, [128, 52, 44]), curtain(1, 0.2, [128, 52, 44])],
+  [room([112, 96, 74], -0.2), picture(-0.1, 0.1, [92, 112, 104]), lamp(0.14, [206, 178, 128]), curtain(-1, 0.2, [128, 52, 44]), curtain(1, 0.2, [128, 52, 44])],
   [room([88, 86, 78], -0.25), net(0.6, 0.72)],
   [room([104, 104, 84], -0.15), picture(0.12, 0.02, [120, 104, 74]), blind(0.14, [206, 194, 160]), jug(-0.2)],
   [room([96, 78, 66], -0.1), picture(0.14, 0.14, [130, 120, 96]), curtain(-1, 0.11, [92, 104, 84]), curtain(1, 0.11, [92, 104, 84])],
@@ -234,10 +234,14 @@ const ROOM_GLSL = `vec3 paneUp = normalize( viewMatrix[ 1 ].xyz );
     vec2 slip = vec2( dot( toEye, paneSide ), dot( toEye, paneUp ) ) / max( dot( toEye, paneFace ), 0.35 );
     float across = paneSize.x * 0.1;
     vec2 behind = ( paneAt - 0.5 ) * vec2( across, 1.0 ) - slip * 0.13; // metres along, a room's own window being one wide
-    if ( paneSize.y > 0.5 ) behind.x += ( across - 1.0 ) * ( paneSize.y > 1.5 ? - 0.5 : 0.5 );
-    else behind.x = sign( behind.x ) * max( abs( behind.x ) - max( across - 1.0, 0.0 ) * 0.5, 0.0 ); // a wide one has more wall in its middle
+    vec2 flatAt = behind * ${SHOWN} / paneCells; // before anything is left out, so no seam shows where it is
+    if ( paneSize.y > 0.5 ) { // the side of a bay: the curtain by the wall, then the bare middle of the far wall, as the front pane has the lamp
+      float side = paneSize.y > 1.5 ? 1.0 : - 1.0;
+      behind.x -= side * ( across - 1.0 ) * 0.5;
+      if ( behind.x * side < 0.31 ) behind.x = 0.0;
+    } else behind.x = sign( behind.x ) * max( abs( behind.x ) - max( across - 1.0, 0.0 ) * 0.5, 0.0 ); // a wide one has more wall in its middle
     vec2 seen = clamp( 0.5 + behind * ${SHOWN}, 0.008, 0.992 );
-    vec3 roomLit = texture2D( map, ( paneCell + seen ) / paneCells ).rgb * sash.b * 0.75; // dimmer than the day outside, however bright its curtains
+    vec3 roomLit = textureGrad( map, ( paneCell + seen ) / paneCells, dFdx( flatAt ), dFdy( flatAt ) ).rgb * sash.b * 0.75; // dimmer than the day outside, however bright its curtains
     roomLit = mix( roomLit, vec3( 0.15, 0.138, 0.11 ), sash.g * 0.55 );
     diffuseColor.rgb *= mix( roomLit, vec3( 0.84, 0.82, 0.75 ) * sash.r, bars );
   }`;
