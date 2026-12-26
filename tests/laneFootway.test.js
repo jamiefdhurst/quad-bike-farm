@@ -240,7 +240,7 @@ describe('the lane\'s houses stand on the ground by the bridge', () => {
       expect(a.minX).toBeGreaterThan(way.box.maxX);
       for (const s of [...signs, ...LAYOUT.village.approach.signs]) expect(inside(a, s, 0.3), a.id).toBe(false);
     }
-    const trees = farmPlacements(LAYOUT).filter((t) => t.kind === 'tree');
+    const trees = farmPlacements(LAYOUT).filter((t) => t.kind === 'tree' && !t.house); // (a house's own garden trees are in its garden: #1516)
     for (const t of trees) for (const p of plots) expect(inside(p, t, 0.5), `${t.name} in ${p.id}`).toBe(false);
     for (const [x, z] of [[923, 606], [953, 585], [959, 633], [985, 612]]) { // the four hedgerow trees that were by the old garage: any still there is clear of them
       for (const t of trees.filter((q) => Math.hypot(q.x + ox - x, q.z + oz - z) < 3)) for (const p of plots) expect(inside(p, t, 3)).toBe(false);

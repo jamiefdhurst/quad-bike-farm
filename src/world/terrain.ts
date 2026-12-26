@@ -745,7 +745,7 @@ function addDetailLayer(
 function createOuterRing(
   layout: { outerMargin: number, neighbourLand?: NeighbourLand | null }, bounds: Bounds, heights: { heightAt(x: number, z: number): number }, fields: Pick<Fields, 'outside'>,
   grid: GroundGrid,
-): GroundMesh {
+): THREE.Group {
   const m = layout.outerMargin;
   const minX = bounds.minX - m;
   const minZ = bounds.minZ - m;
@@ -783,7 +783,7 @@ function createOuterRing(
       const i = ix * nz + iz;
       const x = minX + ix * stepX;
       const z = minZ + iz * stepZ;
-      // A vertex no square uses is never drawn: it only has to keep the mesh's bounds where they were, so the 1 m grid's height will do (#1107).
+      // A vertex no square uses is never drawn: so the 1 m grid's height will do (#1107).
       if (!used[i]) {
         positions[i * 3] = x;
         const h = grid.surfaceAt(x, z);
@@ -796,13 +796,37 @@ function createOuterRing(
       colors.set(patchColor(x, z, patchBlend(fields.outside(x, z)), layout.neighbourLand), i * 3);
     }
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-  mesh.receiveShadow = true;
-  mesh.name = 'outerTerrain';
-  return mesh;
+  const whole = new THREE.BufferGeometry();
+  whole.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  whole.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  whole.setIndex(indices);
+  whole.computeVertexNormals();
+  // Drawn in twelve pieces on the one set of vertices, each with bounds of its own, so what is behind you is left out (#1516): a corner and half a side each.
+  const across = (v: number, lo: number, hi: number): number => (v < lo ? 0 : v < (lo + hi) / 2 ? 1 : v < hi ? 2 : 3);
+  const pieces = new Map<number, number[]>();
+  for (let k = 0; k < indices.length; k += 6) {
+    const a = indices[k]; // a square's first corner, and its last
+    const d = indices[k + 5];
+    const key = across((positions[a * 3] + positions[d * 3]) / 2, bounds.minX, bounds.maxX) * 4 + across((positions[a * 3 + 2] + positions[d * 3 + 2]) / 2, bounds.minZ, bounds.maxZ);
+    const own = pieces.get(key) ?? [];
+    if (!pieces.has(key)) pieces.set(key, own);
+    for (let i = 0; i < 6; i++) own.push(indices[k + i]);
+  }
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  const ring = new THREE.Group();
+  ring.name = 'outerTerrain';
+  for (const own of pieces.values()) {
+    const geo = new THREE.BufferGeometry();
+    for (const name of ['position', 'color', 'normal']) geo.setAttribute(name, whole.getAttribute(name));
+    geo.setIndex(own);
+    const box = new THREE.Box3();
+    const at = new THREE.Vector3();
+    for (const i of own) box.expandByPoint(at.fromArray(positions, i * 3));
+    geo.boundingBox = box;
+    geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); // set here, as three would work it out from every vertex of the ring
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.receiveShadow = true;
+    ring.add(mesh);
+  }
+  return ring;
 }

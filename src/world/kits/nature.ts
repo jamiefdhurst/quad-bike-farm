@@ -2376,6 +2376,77 @@ export function hollyModel(random: Random, { height = 5, leaf = NO_TINT }: { hei
 }
 
 /**
+ * An old apple tree of a cottage garden (#1516), about `height` m: a short leaning trunk, four or five limbs spreading from head height into a low round crown of broad
+ * leaves, and red and yellow apples hanging in it. Its foot is at the origin.
+ */
+export function appleModel(random: Random, { height = 3.6, leaf = NO_TINT }: { height?: number, leaf?: Tint } = {}): THREE.BufferGeometry {
+  const lean = random() * TAU;
+  const fork = new THREE.Vector3(Math.cos(lean) * 0.14, height * 0.3, Math.sin(lean) * 0.14);
+  const bark = '#8f7d6c';
+  const r = height * 0.03;
+  const solid = stemRun(withFoot([new THREE.Vector3(0, -0.15, 0), new THREE.Vector3(fork.x * 0.3, height * 0.16, fork.z * 0.3), fork], 0.2), r, r * 0.8, 'ashBark', { sides: 7, shade: bark, flare: 1.35 });
+  const boughs: Bough[] = [];
+  branchOut(random, fork, UP, { fork: 5, len: height * 0.3, radius: r * 0.6, levels: 1, spread: 1.05, upward: 0.16, shrink: 0.72, bend: 0.5 }, boughs);
+  solid.push(...boughBark(boughs, 'ashBark', 3, bark));
+  const middle = new THREE.Vector3(fork.x, height * 0.62, fork.z);
+  const sprays: THREE.BufferGeometry[] = [];
+  for (const b of boughs.filter((q) => q.depth > 1 || q.a !== fork)) {
+    for (let i = 0; i < 7; i++) {
+      const at = along(b, 0.1 + random() * 0.9);
+      const out = at.clone().sub(middle).normalize();
+      sprays.push(spray(at, aim(out).yaw + (random() - 0.5) * 2.4, 0.2 + random() * 1.5, height * (0.15 + random() * 0.06), height * 0.15, 0.25, 'hazel', leafShade(random, leaf, at.distanceTo(middle) < height * 0.22 ? 0.7 : 0.1)));
+    }
+  }
+  const tips = boughs.filter((b) => b.depth > 1);
+  for (let i = 0; i < 16; i++) { // apples, a stalk's length under a twig
+    const b = tips[Math.floor(random() * tips.length)];
+    if (!b) continue;
+    const at = along(b, 0.3 + random() * 0.7);
+    solid.push(coloured(new THREE.SphereGeometry(0.038, 5, 4).translate(at.x + (random() - 0.5) * 0.12, at.y - 0.07, at.z + (random() - 0.5) * 0.12), random() < 0.65 ? '#b8322a' : '#c9b04a'));
+  }
+  return tree(solid, sprays);
+}
+
+/**
+ * A garden shrub (#1516) about `height` m tall and nearly as wide: a dense dome of leaves from the ground up on a few hidden stems, its new growth lighter at the top,
+ * with heads of blossom in `flower`'s colour over the outside of it, or none. `leaf` tints it, so a border's differ. Its foot is at the origin.
+ */
+export function gardenShrubModel(random: Random, { height = 1, leaf = NO_TINT, flower = null, column = 'hazel' }: { height?: number, leaf?: Tint, flower?: THREE.ColorRepresentation | null, column?: 'hazel' | 'alder' } = {}): THREE.BufferGeometry {
+  const solid: THREE.BufferGeometry[] = [];
+  const sprays: THREE.BufferGeometry[] = [];
+  const turn = random() * TAU;
+  for (let i = 0; i < 3; i++) {
+    const a = turn + (i / 3) * TAU;
+    solid.push(...stemRun([new THREE.Vector3(Math.cos(a) * 0.04, -0.08, Math.sin(a) * 0.04), new THREE.Vector3(Math.cos(a) * height * 0.2, height * 0.5, Math.sin(a) * height * 0.2)], 0.016, 0.008, 'beechBark', { sides: 4, shade: '#7c6a58' }));
+  }
+  const heads: THREE.Vector3[] = [];
+  const n = 36;
+  for (let i = 0; i < n; i++) {
+    // Round and up the dome by the golden angle, so no side of it is left thin; the lowest lie out over the soil.
+    const t = (i + 0.5) / n;
+    const a = turn + i * 2.4 + random() * 0.4;
+    const out = height * 0.42 * Math.sqrt(1 - t * t * 0.85);
+    const at = new THREE.Vector3(Math.cos(a) * out * 0.6, height * (t < 0.45 ? t * 0.35 : 0.16 + (t - 0.45) * 0.95), Math.sin(a) * out * 0.6);
+    const yaw = a + (random() - 0.5) * 0.7;
+    const lean = 0.95 - t * 0.75 + (random() - 0.5) * 0.5;
+    const len = height * (0.34 + random() * 0.1);
+    sprays.push(spray(at, yaw, lean, len, height * 0.34, 0.12, column, leafShade(random, leaf, 0.7 * (1 - t))));
+    // A head of blossom sits on its own spray's leaves, two thirds of the way up it.
+    if (t > 0.12 && i % 3) heads.push(new THREE.Vector3(at.x + Math.cos(yaw) * Math.sin(lean) * len * 0.66, at.y + Math.cos(lean) * len * 0.66, at.z + Math.sin(yaw) * Math.sin(lean) * len * 0.66));
+  }
+  if (flower !== null) {
+    const c = new THREE.Color(flower);
+    for (const at of heads) {
+      // A head of blossom is five petals' facets on a shallow cone, looking out and up from the bush.
+      const out = new THREE.Vector3(at.x, height * 0.35, at.z).normalize();
+      const head = new THREE.ConeGeometry(0.026 + random() * 0.014, 0.018, 5, 1, true).rotateY(random() * TAU).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, out));
+      solid.push(coloured(head.translate(at.x, at.y, at.z), c.clone().offsetHSL(0, 0, (random() - 0.5) * 0.1)));
+    }
+  }
+  return tree(solid, sprays);
+}
+
+/**
  * The wood's snag (#848): an oak dead on its feet, about `height` m, its bark mostly gone to bleached grey wood, the top snapped off in splinters,
  * a few broken limbs and one bare fork left, bracket fungus on its lower trunk, and a woodpecker's round hole that goes into it, facing +x (turn it to face
  * the way you'll see it from). No leaves.
@@ -2865,6 +2936,11 @@ export const KIT: Kit = {
     { name: 'ashModel', about: 'An ash of the wood, about 15 m: a pale straight trunk and an open crown of compound leaves and keys', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(ashModel(sampleRandom())) },
     { name: 'beechModel', about: 'A beech of the wood, about 18 m: a smooth grey trunk, spreading limbs and a dense crown of dark glossy leaves', takes: 'random, { height, leaf }', far: 'farTreeModel', sample: () => plantSample(beechModel(sampleRandom())) },
     { name: 'hazelModel', about: 'A coppiced hazel, about 4.5 m: a stool of brown stems, round toothed leaves and catkins', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hazelModel(sampleRandom())) },
+    { name: 'appleModel', about: 'A cottage garden\'s apple tree: a short trunk, a low round crown and red apples in it', takes: 'random, { height, leaf }', sample: () => plantSample(appleModel(sampleRandom())) },
+    {
+      name: 'gardenShrubModel', about: 'A garden shrub: a dome of leaves from the ground up, in flower or not', takes: 'random, { height, leaf, flower, column }', kinds: ['flowering', 'green'],
+      sample: (kind) => plantSample(gardenShrubModel(sampleRandom(), { flower: kind === 'green' ? null : '#c0568c', column: kind === 'green' ? 'alder' : 'hazel' })),
+    },
     { name: 'hollyModel', about: 'A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries', takes: 'random, { height, leaf }', far: 'farShrubModel', sample: () => plantSample(hollyModel(sampleRandom())) },
     { name: 'snagModel', about: 'A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x', takes: 'random, { height }', far: 'farTreeModel', sample: () => plantSample(snagModel(sampleRandom())) },
     { name: 'rootTangleModel', about: 'Roots hanging from a cut bank\'s edge, x along the edge and +z down the face', takes: 'random, { roots, length, steps }', sample: () => plantSample(rootTangleModel(sampleRandom())) },

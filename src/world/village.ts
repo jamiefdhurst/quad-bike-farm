@@ -267,6 +267,9 @@ export function frontDoorX(b: { design?: string, halfX: number }): number {
   return 0;
 }
 
+/** m: how far a lane house's front hedge runs in behind its gatepost's middle, so no light shows between them (#1516). */
+const HEDGE_TO_POST = 0.07;
+
 /** A lane house's front garden: its hedge `depth` m out from the front wall, running `reach` m either side of the door and stopping `gap` m short of it for the gate. */
 export const FRONT_GARDEN = { depth: 8.5, reach: 11.5, gap: 0.9 };
 
@@ -280,33 +283,48 @@ export function houseToWorld(b: { x: number, z: number, yaw?: number | null }, l
 /**
  * The hedges of a house's gardens (#1084), in its own frame: boxes { part, x, z, w, d, h } (`w` along its front, `d` out from it, `h` tall). A garden at the
  * back `depth` deep with a hedge down each side and across the end, but none for the small farm's farmhouse: its yard wall stands 4 m behind it and is the
- * garden's boundary. A lane house's front hedge either side of its gate, each run ending at the house's `plot` (a world { minZ, maxZ } along the lane,
- * which its front faces with a quarter turn), so it never runs into the next plot or through the neighbour's hedge.
+ * garden's boundary. A lane house's hedges go all round its `laneGardenBox`, so none runs into the next plot or through the neighbour's hedge.
  */
 export function gardenHedges(b: GardenHouse, depth: number): GardenHedge[] {
-  const out: GardenHedge[] = [];
-  if (b.kind !== 'farmhouse') {
-    const back = -b.halfZ;
-    for (const sx of [-1, 1]) out.push({ part: 'side', x: sx * (b.halfX + 0.9), z: back - (depth - 1) / 2, w: 0.8, d: depth + 1, h: 1.5 });
-    out.push({ part: 'back', x: 0, z: back - depth, w: b.halfX * 2 + 2.8, d: 0.8, h: 1.62 });
-  }
-  if (b.approach && b.design !== 'farmhouse') {
-    const { depth: fd, reach, gap } = FRONT_GARDEN;
+  const lane = laneGardenBox(b, depth);
+  if (lane) {
+    // Shut in all round (#1516): the front hedge between the plot's ends, but for the gate, and the back one run the garden's whole width, and the sides between them,
+    // their ends 5 cm into both and their outer faces 1.5 cm inside the ends', so no two faces share a plane. A side falls from the back's height to the front's.
+    const { minX, maxX, minZ, maxZ } = lane;
     const doorX = frontDoorX(b);
-    let [lo, hi] = [-Infinity, Infinity];
-    if (b.plot) {
-      // The plot's ends along the lane in the house's own x: a quarter turn maps world z onto its x, one way or the other.
-      const s = -Math.sin(b.yaw ?? 0);
-      [lo, hi] = [(b.plot.minZ - b.z) * s, (b.plot.maxZ - b.z) * s].sort((p, q) => p - q);
+    const out: GardenHedge[] = [minX + 0.415, maxX - 0.415].map((x) => ({ part: 'side', x, z: (minZ + maxZ) / 2, w: 0.8, d: maxZ - minZ - 1.5, h: BACK_HEDGE, front: FRONT_HEDGE }));
+    out.push({ part: 'back', x: (minX + maxX) / 2, z: minZ + 0.4, w: maxX - minX, d: 0.8, h: BACK_HEDGE });
+    for (const [from, to] of [[minX, doorX - FRONT_GARDEN.gap - HEDGE_TO_POST], [doorX + FRONT_GARDEN.gap + HEDGE_TO_POST, maxX]]) {
+      out.push({ part: 'front', x: (from + to) / 2, z: maxZ - 0.4, w: to - from, d: 0.8, h: FRONT_HEDGE });
     }
-    for (const sign of [-1, 1]) {
-      const from = Math.min(hi, Math.max(lo, doorX + sign * (gap + 0.2)));
-      const to = Math.min(hi, Math.max(lo, doorX + sign * reach));
-      if (Math.abs(to - from) < 0.3) continue;
-      out.push({ part: 'front', x: (from + to) / 2, z: b.halfZ + fd, w: Math.abs(to - from), d: 0.8, h: 1.3 });
-    }
+    return out;
   }
+  if (b.kind === 'farmhouse') return [];
+  const back = -b.halfZ;
+  const out = [-1, 1].map((sx): GardenHedge => ({ part: 'side', x: sx * (b.halfX + 0.9), z: back - (depth - 1) / 2, w: 0.8, d: depth + 1, h: 1.5 }));
+  out.push({ part: 'back', x: 0, z: back - depth, w: b.halfX * 2 + 2.8, d: 0.8, h: 1.62 });
   return out;
+}
+
+/** m: how tall a lane house's hedge is at the back and, low enough to see the house over, along the lane. */
+const BACK_HEDGE = 1.6;
+const FRONT_HEDGE = 1.3;
+
+/**
+ * A lane house's whole garden to its hedges' outer faces, in its own frame (#1516): `FRONT_GARDEN.reach` either side of the door or to the end of its `plot` (a world
+ * { minZ, maxZ } along the lane, which its front faces with a quarter turn), `depth` m behind it and out to the front hedge. Null for any house but the lane's three.
+ */
+export function laneGardenBox(b: GardenHouse, depth: number): Bounds | null {
+  if (!b.approach || b.design === 'farmhouse' || b.kind === 'farmhouse' || b.kind === 'barn') return null;
+  const doorX = frontDoorX(b);
+  let [lo, hi] = [-Infinity, Infinity];
+  if (b.plot) {
+    // The plot's ends along the lane in the house's own x: a quarter turn maps world z onto its x, one way or the other.
+    const s = -Math.sin(b.yaw ?? 0);
+    [lo, hi] = [(b.plot.minZ - b.z) * s, (b.plot.maxZ - b.z) * s].sort((p, q) => p - q);
+  }
+  const { depth: front, reach } = FRONT_GARDEN;
+  return { minX: Math.max(lo, doorX - reach), maxX: Math.min(hi, doorX + reach), minZ: -b.halfZ - depth - 0.4, maxZ: b.halfZ + front + 0.4 };
 }
 
 /** A garden hedge box's four corners in the world, [x, z] each. */
@@ -344,7 +362,7 @@ interface MarkBox { x: number; z: number; w: number; d: number }
 export interface GardenHouse { x: number; z: number; halfX: number; halfZ: number; yaw?: number | null; kind?: string; design?: string; approach?: boolean; plot?: { minZ: number, maxZ: number } | null }
 
 /** A garden hedge box in its house's own frame. */
-export interface GardenHedge { part: string; x: number; z: number; w: number; d: number; h: number }
+export interface GardenHedge { part: string; x: number; z: number; w: number; d: number; h: number; /** its height at its end by the lane, where that isn't `h` */ front?: number }
 
 /** The first of `list` of the kind `kind`, typed as that kind. */
 function ofKind<B extends { kind: string }, K extends B['kind']>(list: readonly B[], kind: K): Extract<B, { kind: K }> | undefined {

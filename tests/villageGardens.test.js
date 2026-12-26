@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN } from '../src/world/layout.ts';
-import { villageShape, gardenHedges, hedgeCorners } from '../src/world/village.ts';
+import { villageShape, gardenHedges, hedgeCorners, houseToWorld } from '../src/world/village.ts';
+import { frontGardenPosts, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { neighbourLandShape } from '../src/world/neighbourLand.ts';
 import { farmPlacements } from '../src/world/farmPlacement.ts';
 
@@ -72,5 +73,70 @@ describe('the lane houses\' and farmhouse\'s garden hedges (#1084)', () => {
   it('lists every garden hedge piece in the farm\'s placements', () => {
     const listed = farmPlacements(LAYOUT).filter((t) => t.kind === 'hedge' && t.house);
     expect(listed.filter((t) => houses.some((b) => b.id === t.house)).length).toBe(pieces.length);
+  });
+});
+
+// The three lane houses' gardens (#1516), shut in on every side but for the gate, with no tree in them but their own.
+describe('the lane houses\' gardens, closed all round (#1516)', () => {
+  const lane = houses.filter((b) => b.id !== 'fh');
+  const STEP = 0.05; // m: the narrowest gap it finds
+  /** The gateposts, and the gate shut between them, as world boxes. */
+  const gateOf = (b) => {
+    const [p, q] = frontGardenPosts(b).gate;
+    const half = VILLAGE_SOLID.gatepost / 2;
+    const at = (x0, x1, z) => bounds([[x0, z - half], [x1, z + half]].map(([x, y]) => { const w = houseToWorld(b, x, y); return [w.x, w.z]; }));
+    return { posts: [p, q].map((s) => at(s.x - half, s.x + half, s.z)), leaf: at(p.x, q.x, p.z) };
+  };
+  /** Whether you can get from the back garden to the field outside past `blocks`, however you go: a flood over a 5 cm grid. */
+  const escapes = (b, blocks) => {
+    const all = bounds(pieces.filter((q) => q.b.id === b.id).flatMap((q) => [[q.r.minX, q.r.minZ], [q.r.maxX, q.r.maxZ]]));
+    const [x0, z0] = [all.minX - 1, all.minZ - 1];
+    const [nx, nz] = [Math.ceil((all.maxX + 1 - x0) / STEP), Math.ceil((all.maxZ + 1 - z0) / STEP)];
+    const seen = new Uint8Array(nx * nz);
+    for (const r of blocks) {
+      for (let i = Math.max(0, Math.ceil((r.minX - x0) / STEP - 0.5)); (i + 0.5) * STEP + x0 < r.maxX && i < nx; i++) {
+        for (let k = Math.max(0, Math.ceil((r.minZ - z0) / STEP - 0.5)); (k + 0.5) * STEP + z0 < r.maxZ && k < nz; k++) seen[i * nz + k] = 1;
+      }
+    }
+    const from = houseToWorld(b, 0, -b.halfZ - 2);
+    const todo = [Math.floor((from.x - x0) / STEP) * nz + Math.floor((from.z - z0) / STEP)];
+    while (todo.length) {
+      const c = todo.pop();
+      if (seen[c]) continue;
+      seen[c] = 1;
+      const [i, k] = [Math.floor(c / nz), c % nz];
+      if (i === 0 || k === 0 || i === nx - 1 || k === nz - 1) return { x: i * STEP + x0, z: k * STEP + z0 };
+      todo.push(c - nz, c + nz, c - 1, c + 1);
+    }
+    return null;
+  };
+
+  it('have a hedge round each with no gap in it but the gate, which is one', () => {
+    for (const b of lane) {
+      const hedges = pieces.filter((q) => q.b.id === b.id).map((q) => q.r);
+      const { posts, leaf } = gateOf(b);
+      expect(escapes(b, [...hedges, ...posts, leaf]), `${b.id} with its gate shut`).toBe(null);
+      expect(escapes(b, [...hedges, ...posts]), `${b.id} with its gate open`).not.toBe(null);
+    }
+  });
+
+  it('meet at every corner at one height, and run up to the gateposts', () => {
+    for (const b of lane) {
+      const own = gardenHedges(b, v.gardenDepth(b));
+      const back = own.find((p) => p.part === 'back');
+      for (const p of own.filter((q) => q.part === 'side')) {
+        expect(p.h).toBe(back.h);
+        for (const f of own.filter((q) => q.part === 'front')) expect(p.front).toBe(f.h);
+      }
+    }
+  });
+
+  it('have no tree in them but their own, nor any crown over them', () => {
+    for (const t of farmPlacements(LAYOUT).filter((q) => q.kind === 'tree' && !q.house)) {
+      for (const b of lane) {
+        const g = bounds(pieces.filter((q) => q.b.id === b.id).flatMap((q) => [[q.r.minX, q.r.minZ], [q.r.maxX, q.r.maxZ]]));
+        expect(t.x > g.minX - 3 && t.x < g.maxX + 3 && t.z > g.minZ - 3 && t.z < g.maxZ + 3, `${t.name} in ${b.id}'s garden`).toBe(false);
+      }
+    }
   });
 });

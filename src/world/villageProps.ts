@@ -15,6 +15,7 @@ import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
+import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -703,7 +704,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   let approachFar: THREE.Object3D | null = null;
   if (approach) {
     enableShadows(approach);
-    approach.getObjectByName('lane-footway')?.traverse((o) => { o.castShadow = false; }); // 16 cm high: it throws none you would see
+    // 16 cm high and less: they throw none you would see
+    for (const g of approach.children) if (g.name === 'lane-footway' || g.name === LANE_GARDEN_GROUND) g.traverse((o) => { o.castShadow = false; });
     scene.add(approach);
     approachFar = farVillage(S, heights, S.laneBuildings, 'villageApproachFar');
     approach.userData.farVersion = approachFar;

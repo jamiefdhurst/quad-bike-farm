@@ -11,6 +11,7 @@ import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, cros
 import { gateCatchPieces, gateHookPieces, gateLeafPieces, type GatePiece } from './kits/gates.ts';
 import { HINGE_OFF, LATCH_GAP } from './gates.ts';
 import { frontGardenPosts, gableOf, VILLAGE_SOLID } from './villagePlaces.ts';
+import { buildLaneGarden, laneHouseFooting } from './laneGardenProps.ts';
 
 /** What of the village's context a house is built with. */
 type HouseContext = Pick<VillageContext, 'root' | 'groups' | 'fixedBox' | 'M'> & { heights: Pick<TerrainHeight, 'heightAt'>, S: Pick<VillageShape, 'gardenDepth'> & Partial<Pick<VillageShape, 'laneWay'>> };
@@ -46,6 +47,7 @@ function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: Gard
   const alongX = p.w > p.d;
   const long = alongX ? p.w : p.d;
   const n = Math.max(1, Math.floor(long / HEDGE_PIECE));
+  const tall = (at: number): number => p.h + ((p.front ?? p.h) - p.h) * (at / long + 0.5); // `at` m along from its middle
   for (let k = 0; k < n; k++) {
     const mid = -long / 2 + (long * (k + 0.5)) / n;
     const [x, z, w, d] = alongX ? [p.x + mid, p.z, long / n, p.d] : [p.x, p.z + mid, p.w, long / n];
@@ -53,10 +55,11 @@ function groundHedge(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, p: Gard
     const pos = o.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       const [px, pz] = alongX ? [x + pos.getX(i), p.z] : [p.x, z + pos.getZ(i)]; // level across it
-      pos.setY(i, pos.getY(i) + (p.h - 0.3) / 2 + groundAt(ctx, f, px, pz));
+      const up = pos.getY(i) > 0 ? tall(mid + (alongX ? pos.getX(i) : pos.getZ(i))) - p.h : 0;
+      pos.setY(i, pos.getY(i) + up + (p.h - 0.3) / 2 + groundAt(ctx, f, px, pz));
     }
     const g = groundAt(ctx, f, x, z);
-    f.solid(x, g + (p.h - 0.3) / 2, z, w / 2, (p.h + 0.3) / 2, d / 2);
+    f.solid(x, g + (tall(mid) - 0.3) / 2, z, w / 2, (tall(mid) + 0.3) / 2, d / 2);
   }
 }
 
@@ -101,19 +104,11 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b
     const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.035 - thick / 2, pz, 1);
     o.rotation.set(-Math.atan2(far - near, 2 * reach), ((k * 37) % 7 - 3) * 0.005, 0);
   }
-  // A letter box on a post by the gate, the way a house on a road has one, and a pair of bins at the side.
+  // A letter box on a post by the gate, the way a house on a road has one.
   const bx = posts.letterbox.x;
   standing(ctx, f, VILLAGE_SOLID.letterbox, 1.1, VILLAGE_SOLID.letterbox, M.timber, bx, posts.letterbox.z, { sink: 0.4, solid: true, tile: 0.6 });
   const by = groundAt(ctx, f, bx, posts.letterbox.z);
   f.box(0.34, 0.26, 0.24, M.red, bx, by + 1.2, posts.letterbox.z, 0.6);
-  // The bins by the front corner, clear of any porch (they stood through the gabled house's, found testing #1204).
-  for (const dx of [0, 0.62]) {
-    const bz = b.halfZ + 1.4;
-    const bx2 = b.halfX - 0.6 - dx;
-    const gyb = groundAt(ctx, f, bx2, bz);
-    f.add(new THREE.CylinderGeometry(0.3, 0.26, 0.9, 12), M.iron, bx2, gyb + 0.4, bz);
-    f.add(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 12), M.iron, bx2, gyb + 0.88, bz);
-  }
 }
 
 /** The hedges down each side and across the back of a garden, as a cottage has (`gardenHedges`' side and back ones, none for the small farm's farmhouse). */
@@ -130,9 +125,9 @@ function backGarden(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, hedges: 
   }
 }
 
-/** Pots of flowers either side of a door at local x, in front of the wall, on paving `paved` m over the ground; `index` gives a house its own. */
-function doorTubs(ctx: Pick<HouseContext, 'heights' | 'M'>, f: Frame, x: number, front: number, index: number, paved: number, spread = 1.05): void {
-  for (const sx of [-1, 1]) flowerTub(f, ctx.M, { x: x + sx * spread, z: front + 0.55, y: groundAt(ctx, f, x + sx * spread, front + 0.55) + paved, index });
+/** Pots of flowers either side of a door at local x, in front of the wall, on `ground`; `index` gives a house its own. */
+function doorTubs(ctx: Pick<HouseContext, 'M'>, f: Frame, x: number, front: number, index: number, ground: (x: number, z: number) => number, spread = 1.05): void {
+  for (const sx of [-1, 1]) flowerTub(f, ctx.M, { x: x + sx * spread, z: front + 0.55, y: ground(x + sx * spread, front + 0.55), index });
 }
 
 /** The back and side windows every house has: two a floor on the back wall, one a floor on each end. */
@@ -166,11 +161,13 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
   const lintel = b.wall === 'brick' ? 'brick' : 'stone';
   const front = b.halfZ;
   const paved = 'approach' in b && b.approach ? 0 : TERRACE_LIFT; // the street's houses have a terrace by the door
+  const terrace = underfoot(ctx, f, paved);
+  const footing = paved ? { soil: terrace, flags: terrace } : laneHouseFooting(ctx, f, b);
   // What stands out through the front eave, which the gutter stops either side of: a gabled house's cross gable, and a bungalow's lead canopy, which sheds its own rain.
   const wing = gableOf(b);
   const through = b.design === 'gabled' ? { x: wing.x, half: wing.w / 2 } : b.design === 'bungalow' ? { x: frontDoorX(b), half: 0.95 } : null;
   const info = shellAndRoof(f, b, m, { plinthMat, eave: thatched ? 0.6 : b.design === 'bungalow' ? 0.5 : 0.4, verge: thatched ? 0.36 : 0.28, thick: thatched ? 0.3 : 0.1, gutters: !thatched,
-    gap: through && [through.x - through.half - 0.03, through.x + through.half + 0.03], ground: yardTop === undefined ? underfoot(ctx, f, paved) : () => yardTop - f.y0,
+    gap: through && [through.x - through.half - 0.03, through.x + through.half + 0.03], ground: yardTop === undefined ? (x, z) => Math.max(terrace(x, z), footing.soil(x, z)) : () => yardTop - f.y0,
   });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const dormers = (xs: number[]): void => xs.forEach((x) => dormer(f, m, { x, b, roofInfo: info, roofMat: roof }));
@@ -183,7 +180,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     dormers([-b.halfX * 0.55, b.halfX * 0.55]);
     doorAt(f, m, { x: 0, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, porch: true });
     porch(f, m, { x: 0, wallZ: front, face: 1, roofMat: M.thatch });
-    doorTubs(ctx, f, 0, front, index, paved);
+    doorTubs(ctx, f, 0, front, index, footing.flags);
     plainSides(f, m, b, { lintel, floors: [1.4, 3.1] });
   } else if (b.design === 'gabled') {
     // A cross-gable at the front with a bay under it, the door beside it under a porch, windows over the rest, a stack at each end.
@@ -197,7 +194,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     windowAt(f, m, { x: b.halfX * 0.05 + 0.2, y: 1.55, w: 0.95, h: 1.2, face: 1, wallZ: front, lintel });
     doorAt(f, m, { x: doorX, wallZ: front, face: 1, colour: b.door, number: 3 + index * 2, fanlight: true, porch: true });
     porch(f, m, { x: doorX, wallZ: front, face: 1, roofMat: roof });
-    doorTubs(ctx, f, doorX, front, index, paved);
+    doorTubs(ctx, f, doorX, front, index, footing.flags);
     for (const sx of [-1, 1]) chimney(f, b, m, sx * (b.halfX - 0.9), { pots: 3, rise: 1.4, w: 1.05, d: 0.75 });
     plainSides(f, m, b, { lintel });
   } else if (b.design === 'bungalow') {
@@ -211,7 +208,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
     canopy.rotation.x = 0.06;
     for (const sx of [-1, 1]) f.box(0.09, 2.45, 0.09, M.paint, doorX - 0.5 + sx * 0.85, 1.22, front + 0.95, 0.6);
     chimney(f, b, m, b.halfX * 0.3, { pots: 2, rise: 1.0, w: 0.9, d: 0.7 });
-    doorTubs(ctx, f, doorX - 0.5, front, index, paved, 1.3);
+    doorTubs(ctx, f, doorX - 0.5, front, index, footing.flags, 1.3);
     plainSides(f, m, b, { lintel, upper: false, floors: [1.4, 3] });
     doorX -= 0.5;
   } else if (b.design === 'terrace') {
@@ -260,6 +257,9 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
   }
   const hedges = gardenHedges(b, ctx.S.gardenDepth(b));
   backGarden(ctx, f, hedges, 'approach' in b && b.approach);
-  if ('approach' in b && b.approach && b.design !== 'farmhouse') frontGarden(ctx, f, b, hedges);
+  if ('approach' in b && b.approach && b.design !== 'farmhouse') {
+    frontGarden(ctx, f, b, hedges);
+    buildLaneGarden(ctx, f, b);
+  }
   return f;
 }

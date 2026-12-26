@@ -1,3 +1,4 @@
+import { LIFT } from '../src/world/laneGardenProps.ts';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -169,7 +170,7 @@ describe('the farmhouse\'s door and its flowers (#1511)', () => {
     expect(all(farmhouse().root, (o) => o.userData.tub).map((o) => o.userData.tub).sort()).toEqual(['barrel', 'small', 'terracotta']);
   });
 
-  it('stands the pots, the scraper and the porch on the ground they are on: the yard, the street\'s paving or a garden\'s grass', () => {
+  it('stands the pots, the scraper and the porch on the ground they are on: the yard, the street\'s paving or a garden\'s flags', () => {
     const feet = (h) => all(h.root, (o) => o.userData.tub).map((o) => box(o).min.y);
     const at = (test) => HOUSES.findIndex(test);
     const one = (i, o) => build(HOUSES[i], i, o);
@@ -183,7 +184,7 @@ describe('the farmhouse\'s door and its flowers (#1511)', () => {
     expect(base).toHaveLength(2);
     for (const q of base) expect(q.min.y).toBeLessThan(-0.21);
     const slope = (x, z) => z * 0.05;
-    for (const [test, lift, o] of [[(b) => b.design && !b.approach && b.design !== 'farmhouse' && b.design !== 'terrace', TERRACE_LIFT], [(b) => !b.design, TERRACE_LIFT], [(b) => !b.design, 0, { hollow: true }], [(b) => b.approach && b.design === 'thatched', 0]]) {
+    for (const [test, lift, o] of [[(b) => b.design && !b.approach && b.design !== 'farmhouse' && b.design !== 'terrace', TERRACE_LIFT], [(b) => !b.design, TERRACE_LIFT], [(b) => !b.design, 0, { hollow: true }], [(b) => b.approach && b.design === 'thatched', LIFT.flags]]) {
       const h = one(at(test), { heightAt: slope, ...o });
       expect(feet(h), h.b.id).toHaveLength(2);
       for (const y of feet(h)) expect(y, h.b.id).toBeCloseTo(slope(0, h.b.halfZ + 0.55) + lift, 1.9);
