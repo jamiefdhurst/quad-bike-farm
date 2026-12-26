@@ -293,6 +293,18 @@ describe('the lane\'s bridge over the brook', () => {
       const [hit] = new THREE.Raycaster(from, new THREE.Vector3(0, Math.cos(a), Math.sin(a)), 0, 4).intersectObject(stones);
       if (!hit || hit.distance > radius + 0.01) holes.push(`${s} under the ring ${v.toFixed(2)} ${a.toFixed(2)}`);
     }
+    // And straight across to each jamb under it, down to the water: one flat stone, with no edge of the front one coming through it as a dark slot.
+    const water = heights.brook.levelAt(span.x);
+    for (const s of [-1, 1]) for (const e of [-1, 1]) for (let y = water + 0.02; y < span.spring - 0.02; y += 0.03) {
+      const back = [];
+      for (let v = -0.3; v < 0.045; v += 0.005) {
+        const from = new THREE.Vector3(span.x + s * (span.face + v), y, span.z + span.slope * s * (span.face + v));
+        const [hit] = new THREE.Raycaster(from, new THREE.Vector3(0, 0, e), 0, 4).intersectObject(stones);
+        if (!hit || hit.distance > span.open + 0.012) holes.push(`${s} ${e} in the jamb ${v.toFixed(3)} ${(y - water).toFixed(2)}: ${hit?.distance.toFixed(3)}`);
+        if (hit && v > -0.18 && v < 0.025) back.push(hit.distance);
+      }
+      if (Math.max(...back) - Math.min(...back) > 0.001) holes.push(`${s} ${e} a slot in the jamb ${(y - water).toFixed(2)}`);
+    }
     for (const s of [-1, 1]) for (const [off, up, dz] of [[6, 0.5, 0.9], [6, 0.5, -0.9], [8, 1.5, 1.4], [8, 1.5, -1.4], [5, 0.2, 0]]) {
       const at = (v, y, u) => new THREE.Vector3(span.x + s * v, y, span.z + span.slope * s * v + u);
       const hits = sight(at(span.face + off, span.spring + up, dz), s, ['bridgeStones']);

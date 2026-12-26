@@ -443,7 +443,7 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
     // The parapet's face to the road: mud thrown up its foot by the tyres, and here and there the rubber one has left rubbing along it at its own height:
     // a long thin smear, soft at its edges and broken where the wall falls away, and nothing but colour.
     const over = (p: V3): number => p[1] - road(p[2]);
-    const smears = [{ at: 0.34, half: 0.042, dark: 0.85, by: 0 }, { at: 0.435, half: 0.024, dark: 0.7, by: 0.5 }] as const;
+    const smears = [{ at: 0.37, half: 0.085, dark: 0.5, by: 0 }] as const; // broad and faint: a thin dark one reads as a crack
     const rubbed = (zz: number, by: number): number => smooth(0.2, 0.75, Math.sin(zz * 1.05 + s * 2 + by)) * smooth(-0.95, -0.1, Math.sin(zz * 5.1 + by * 7 + s));
     const splashed: Tint = (p, own, where) => {
       const h = over(p);
@@ -470,7 +470,9 @@ export function laneBridgeParts({ span, z0, level, heightAt, levelAt }: LaneBrid
       const wet = (k: number): number => 0.68 + 0.2 * wob(4.1, k) + random() * 0.24;
       const [a, b, c] = [wet(1), wet(2), wet(3)];
       return {
-        row: [into(zz, heap + 0.02, 0.005), into(zz, 0.01 + heap * 0.5, wide * 0.42), into(zz, 0.005 + random() * 0.01, wide * 0.75), into(zz, -0.03, wide)],
+        // Down with the verge where that falls away from the road by the piers, or its end stands off the ground.
+        row: [into(zz, heap + 0.02, 0.005), into(zz, 0.01 + heap * 0.5, wide * 0.42), into(zz, 0.005 + random() * 0.01, wide * 0.75), into(zz, -0.03, wide)]
+          .map(([x, y, z], i): V3 => [x, Math.min(y, ground(x, z) + (heap + 0.02) * (1 - i / 2)), z]),
         shade: [[0.3 * a, 0.22 * a, 0.135 * a], [0.38 * b, 0.285 * b, 0.18 * b], [0.44 * c, 0.35 * c, 0.22 * c], [0.32, 0.33, 0.15]],
         uv: [0, 0.42, 0.75, 1].map((k) => [zz * 8, k * wide * 8]), // so fine that a stone's lichen is only grit here
       };
@@ -568,7 +570,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       const h = W.pier / 2 + 0.022;
       const base = h + 0.05;
       const stood = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ground(px + i * base, pz + j * base)));
-      const [low, step] = [Math.min(...stood) - 0.3, Math.max(...stood) + 0.06];
+      const [low, step] = [Math.min(...stood) - 0.3, Math.max(...stood) + 0.1];
       const top = road(pz) + W.high + 0.24;
       const mudded: Tint = (p, own) => mix3(own, [0.3, 0.24, 0.15], (1 - smooth(0.02, 0.34, p[1] - ground(p[0], p[2]))) * 0.7);
       stones.block([px - base, low, pz - base], [px + base, step, pz + base], mudded, { worn: 0.022, skip: ['y-'] });
@@ -622,7 +624,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       const heights = [turn(a, radius, 0), turn(b, radius, 0), turn(a, far, 0), turn(b, far, 0)].map((p) => p[1]);
       const marks = tide(Math.min(...heights), Math.max(...heights));
       stones.lay(bent, [[a * radius, radius + 0.004], [b * radius, radius + 0.004], [b * radius, far], [a * radius, far]], damp, { proud: key ? 0.08 : 0.07, even: true, rough: 0.008, own, marks });
-      stones.lay(under, [[reveal[0], a * radius], [reveal[1], a * radius], [reveal[1], b * radius], [reveal[0], b * radius]], soaked, { proud: 0.012, joint: 0.004, even: true, rough: 0, own, marks: marks && { ...marks, tint: dark(marks.tint, deep) } });
+      stones.lay(under, [[reveal[0], a * radius], [reveal[1], a * radius], [reveal[1], b * radius], [reveal[0], b * radius]], soaked, { proud: 0.022, joint: 0.004, even: true, rough: 0, own, marks: marks && { ...marks, tint: dark(marks.tint, deep) } });
     }
     const jamb: Face = (u, y, o) => [laneX + s * (outer + o), y, skewed(o) + u];
     for (const e of [-1, 1]) {
@@ -630,9 +632,9 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       [[bed - 0.12, level - 0.05], [level - 0.05, spring]].forEach(([y0 = 0, y1 = 0], i) => {
         const w = wide[i] ?? 0.3;
         const own = stones.shade();
-        stones.lay(jamb, [[e * open, y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * open, y1]], damp, { proud: 0.07, even: true, rough: 0.012, own });
+        stones.lay(jamb, [[e * (open + 0.004), y0], [e * (open + w), y0], [e * (open + w), i ? y1 + w * (spring - middle) / open : y1], [e * (open + 0.004), y1]], damp, { proud: 0.07, even: true, rough: 0.012, own });
         const inside: Face = (v, y, o) => [laneX + s * (outer + v), y, skewed(v) + e * (open + 0.004 - o)];
-        stones.lay(inside, [[reveal[0], y0], [reveal[1], y0], [reveal[1], y1], [reveal[0], y1]], soaked, { proud: 0.012, joint: 0.004, even: true, rough: 0, own });
+        stones.lay(inside, [[reveal[0], y0], [reveal[1], y0], [reveal[1], y1], [reveal[0], y1]], soaked, { proud: 0.018, joint: 0.004, even: true, rough: 0, own }); // out past the back of the front one's worn corner, or there is a dark slot between them
       });
     }
 
@@ -674,8 +676,8 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
       const box = g.boundingBox ?? new THREE.Box3();
       // Its middle goes down to the lowest ground under it, so the downhill side of it is in the bank as well as the uphill.
       const lowest = Math.min(...[[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(([i = 0, j = 0]) => turf(x + i * size * 0.4, zz + j * size * 0.4)));
-      g.translate(x, Math.max(lowest + size * 0.05, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
-      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.1);
+      g.translate(x, Math.max(lowest - size * 0.02, level - 0.1) - (box.min.y + box.max.y) / 2, zz);
+      stones.rock(g, wetted, (px, pz) => turf(px, pz) - 0.16);
     }
   }
 
@@ -688,7 +690,7 @@ const undersides = [[at(zc, wall, 0), at(zd, wall, 0), at(zd, lip, 0), at(zc, li
   const [w, e] = [[-outer + 0.19, -outer + 0.19], [outer - 0.19, outer - 0.19]] as const; // from over the back of the one ring's stones to over the other's
   const arc = sweep * radius;
   const rows = 10;
-  for (let i = 0; i < rows; i++) stones.course(soffit, [-arc + (2 * arc * i) / rows, -arc + (2 * arc * (i + 1)) / rows], w, e, soaked, { least: 0.55, most: 1.1, proud: 0.014, rough: 0.02, marks: () => { const ys = [i, i + 1].map((j) => soffit(0, -arc + (2 * arc * j) / rows, 0)[1]); return tide(Math.min(...ys), Math.max(...ys), undefined, (t) => dark(t, deep)); } });
+  for (let i = 0; i < rows; i++) stones.course(soffit, [-arc + (2 * arc * i) / rows, -arc + (2 * arc * (i + 1)) / rows], w, e, soaked, { least: 0.55, most: 1.1, proud: 0.01, rough: 0.012, marks: () => { const ys = [i, i + 1].map((j) => soffit(0, -arc + (2 * arc * j) / rows, 0)[1]); return tide(Math.min(...ys), Math.max(...ys), undefined, (t) => dark(t, deep)); } });
   for (const side of [-1, 1]) {
     const wall: Face = (x, y, o) => [laneX + x, y, archZ(laneX + x) + side * (open - o)];
     stones.course(wall, [bed - 0.12, level - 0.05], w, e, soaked, { least: 1.2, most: 2, proud: 0.03, split: 0 }); // under the water
@@ -792,7 +794,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
     for (let k = 0; k < 4; k++) { // a crooked one, a hand and a half at a time, with leaves all the way up it
       const [turn, long] = [(random() - 0.4) * 0.9, 0.27];
       const g = strip({ len: long + 0.01, width: 0.017 - k * 0.003, lean: 0, droop: 0, segs: 1, taper: 0.18, col: 'deadBark', shade: '#a08c70' });
-      parts.push(g.rotateX(turn).translate(wallX(-1, bend + (i < 2 ? 0.16 : 0.12)), y, at));
+      parts.push(g.rotateX(turn).translate(wallX(-1, bend + (i < 2 ? 0.16 : 0.12) + i * 0.007 + (k % 2) * 0.0035), y, at)); // each a little off the last one's plane, or their ends flicker
       for (let j = 0; j < 4; j++) {
         const [up, green] = [random() * long, 0.55 + random() * 0.5];
         parts.push(leafCard('alder', [wallX(-1, bend + (i < 2 ? 0.175 : 0.135) + random() * 0.04), y + up * Math.cos(turn) - 0.05, at + up * Math.sin(turn)], unit([-0.1, 1, (random() - 0.5) * 3]), unit([-1, 0.35, (random() - 0.5) * 0.7]), 0.13 + random() * 0.1, [0.4 * green, 0.62 * green, 0.3 * green]));
@@ -801,14 +803,14 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       at += long * Math.sin(turn);
     }
   }
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 250; i++) {
     const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
     const top = W.high + 0.17 + (along < 0.75 ? 0.18 : 0);
     const reach = top + 0.3 - along * 0.28 - Math.max(0, along - 0.9) * (0.25 + 0.3 * Math.sin(along * 7 + 1)); // how far up and over it has got here
     const under = -0.4 + 1.05 * smooth(0.85, 2.1, along); // and how low it still grows: from the ground by the pier, only along the top further on
-    const t = under + random() ** 0.75 * Math.max(0.12, reach + (along < 1.7 ? 0.62 : 0) - under);
+    const t = under + random() ** 0.75 * Math.max(0.12, reach + (along < 1.7 ? 0.46 : 0) - under);
     const green = 0.55 + random() * 0.5;
     const shade: Shade = [0.4 * green, 0.62 * green, 0.3 * green];
     const thick = lies(along, t) + random() * 0.06;
@@ -832,7 +834,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       const turn = yaw + ((i + 0.5) / n - 0.5) * 2.5 + (random() - 0.5) * 0.35;
       const k = 0.8 + random() * 0.45;
       const long = (0.15 + random() * 0.08) * size;
-      frondAt(root, turn, hung ? -0.1 - random() * 0.25 : 0.3 + random() * 0.75, long, 0.025 * size + random() * 0.005, [0.085 * k, 0.185 * k, 0.038 * k]);
+      frondAt(root, turn, hung ? -0.1 - random() * 0.25 : 0.3 + random() * 0.75, long, 0.025 * size + random() * 0.005, hung ? [0.045 * k, 0.095 * k, 0.022 * k] : [0.07 * k, 0.15 * k, 0.032 * k]);
     }
   };
   const frondAt = (root: V3, turn: number, rise: number, long: number, wide: number, shade: Shade): void => { parts.push(frond(root, [Math.cos(turn), 0, Math.sin(turn)], rise, long, wide, shade)); };
