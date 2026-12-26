@@ -275,16 +275,20 @@ export class FarDetail {
     this.clock -= dt;
     this.elapsed += dt;
     if (!now && this.clock > 0) {
-      if (this.merge.building) this.mergeStill(position, false, true); // a merge being built carries on between looks, within its budget (#1819)
+      if (this.merge.building) {
+        this.standing.looked();
+        this.mergeStill(position, false, true); // a merge being built carries on between looks, within its budget (#1819)
+      }
       return;
     }
     this.clock = EVERY;
     this.standing.on = this.params.standStill > 0;
-    this.standing.prune();
+    this.standing.looked();
     for (const o of this.scene.children) {
       if (VEHICLE_NAMES.includes(o.name)) {
         this.vehicle(o, position, fresh);
-        this.standing.add(o, (this.vehicles.get(o)?.level ?? 0) > 0);
+        const e = o.matrixWorld.elements;
+        this.standing.add(o, this.vehicles.get(o)?.level ? Math.hypot(e[12] - position.x, e[14] - position.z) : 0);
       }
       else if (BARN_PROP_NAMES.includes(o.name)) this.within(o, position, this.params.barnPropsDistance);
       else if (SET_PIECE_NAMES.includes(o.name) && o.userData.farVersion) {

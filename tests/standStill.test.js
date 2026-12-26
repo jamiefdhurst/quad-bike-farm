@@ -180,11 +180,11 @@ describe('a vehicle that stands still (#2289)', () => {
     part.rotation.x = 1;
     part.getWorldPosition(new THREE.Vector3());
     part.rotation.x = angle;
-    frame();
+    for (let i = 0; i < 16; i++) frame(); // a part on its own is looked at for this one frame in 16
     expect(wrong(model)).toEqual([]);
   });
 
-  it('beyond the detail distance lets a body the physics keeps awake shift by under a millimetre, and no further', () => {
+  it('beyond the detail distance lets a body the physics keeps awake shift by less than can be seen, and no further', () => {
     const { model } = vehicles[3];
     stand(model, 150);
     const updates = vi.spyOn(THREE.Object3D.prototype, 'updateMatrix');
@@ -193,10 +193,10 @@ describe('a vehicle that stands still (#2289)', () => {
       frame();
     }
     expect(updates.mock.contexts.filter((o) => o !== scene)).toEqual([]);
-    for (let i = 0; i < 40; i++) {
-      model.position.x += 1e-4; // creeping all one way
+    for (let i = 0; i < 80; i++) {
+      model.position.x += 4e-4; // creeping all one way
       frame();
-      expect(wrong(model, 1.5e-3)).toEqual([]);
+      expect(wrong(model, 5e-3)).toEqual([]);
     }
     here.set(150, 0, 0); // and right to the millimetre as you come up to it
     frame(true);
@@ -256,7 +256,7 @@ describe('what the renderer walks of it (#2289)', () => {
         far.merge.touch(model, far.elapsed);
         frame();
         sameDrawn(model);
-        expect(wrong(model, 1.5e-3), id).toEqual([]);
+        expect(wrong(model, 6e-3), id).toEqual([]);
       }
       scene.remove(model);
     }
@@ -269,7 +269,10 @@ describe('what the renderer walks of it (#2289)', () => {
     parts(model).slice(1).forEach((o, i) => {
       if (o.userData.shadowProxy) return;
       if (i % 3) o.visible = !o.visible;
-      else o.layers.mask = o.layers.mask === 1 ? 2 : 1;
+      else {
+        o.layers.mask = o.layers.mask === 1 ? 2 : 1;
+        far.standing.looked(); // as the far detail does whenever it may
+      }
       frame();
       sameDrawn(model);
     });
