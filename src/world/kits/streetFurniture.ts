@@ -411,7 +411,7 @@ function nameBoardFace(random: () => number, text: string, w: number, h: number)
 }
 
 /**
- * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream capitals on a dark green painted panel, raised on a
+ * A farm's name board for a wall (#1481, the neighbour's the first): `text` in one line of cream letters on a dark green painted panel, raised on a
  * bare timber backing board screwed to the stone at its corners, so only its face is painted and the back against the wall is plain timber.
  * `w` by `h` m; `timber` and `edge` are the place's own bare timber and dark paint for the back and the panel's edges, where it has them (#1514). In its own frame: the back at z 0 (a few millimetres into the wall), the painted face +z, its middle at y 0.
  */
@@ -445,7 +445,7 @@ export const KIT: Kit = {
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
     { name: 'letterBox', about: 'A private letter box for a gatepost or a post: dark green steel, a lid, a flap over its slot, POST in white, rust at the hinge, on a black plate, the face +z', takes: 'random, its paint', sample: () => letterBox(streamFor('kitSample')) },
-    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream capitals on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size, a place\'s own timber and paint for the back and edges', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
+    { name: 'nameBoard', about: 'A farm\'s name board for a wall: cream letters on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z', takes: 'random, its name, its size, a place\'s own timber and paint for the back and edges', sample: () => nameBoard(streamFor('kitSample'), { text: 'LOW HOLLINS', w: 1.8, h: 0.56 }) },
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },

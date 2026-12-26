@@ -127,7 +127,7 @@ const BEFORE = {
   // those, and with them taken out the colliders and colliderHash are main's 208 and 79903ef5 (the test below).
   // #1514 replaced that yard's trough, pallets and churns and added a pallet on its side, a short stack and a parked pick-up: re-recorded for those, and with
   // them taken out the colliders and colliderHash are main's without the four it had there (the test below).
-  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: 'fd454292' },
+  buildVillage: { colliders: 220, colliderHash: '400341e5', drawnHash: '1e608d46' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

@@ -257,6 +257,16 @@ describe('the farm\'s name at the gate', () => {
     expect(b.max.y).toBeLessThan(heights.heightAt(yard.minX, board.position.z) + farm.wallHeight - 0.04);
   });
 
+  it('has churns dented where you see it, by a centimetre and a half or more', () => {
+    for (const churn of named('milk churn')) {
+      const pos = churn.children[0].geometry.getAttribute('position');
+      let least = 1;
+      for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > 0.05 && pos.getY(i) > 0.06 && pos.getY(i) < 0.42) least = Math.min(least, Math.hypot(pos.getX(i), pos.getZ(i)));
+      expect(least).toBeLessThan(0.176 - 0.015);
+      expect(Math.abs(churn.rotation.y)).toBeLessThan(0.8); // its front, and the join at its back to the wall
+    }
+  });
+
   it('is still all there once the village is merged: its back, its painted face and its edges, a mesh each', () => {
     const triangles = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3; }); return n; };
     const M = makeVillageMaterials(() => 0.5);

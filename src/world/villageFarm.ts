@@ -16,10 +16,9 @@ import { YARD_LIFT, type VillageShape } from './village.ts';
 import type { Random } from '../core/saveData.ts';
 import { laySlab, layGarden, growWeeds } from './smallFarmGarden.ts';
 import { smallFarmWallRuns, smallFarmYardSpots, barnLeanToPosts, SMALL_FARM_PIECE, SMALL_FARM_BOARD, SMALL_FARM_NAME, SMALL_FARM_PARKED, VILLAGE_SOLID } from './villagePlaces.ts';
-import { CHURN, fieldGearMaterials, milkChurn, scummedWaterMaterial, troughModel, troughMud } from './kits/stockGear.ts';
+import { CHURN, fieldGearMaterials, milkChurn, pipedTrough, troughMud } from './kits/stockGear.ts';
 import { shadedTimberMaterial, usedPallet, weatherBoard } from './kits/timber.ts';
 import { nameBoard } from './kits/streetFurniture.ts';
-import { piece } from './dairyKit.ts';
 import { streamFor } from './propStreams.ts';
 import { MudCoat } from '../effects/mudCoat.ts';
 
@@ -298,10 +297,9 @@ export const yardChurn = (random: Random): THREE.Group => new THREE.Group().add(
 
 /** The yard's trough on its pipe, with the mud the stock have trodden at its foot, on y = 0. */
 export function yardTrough(): THREE.Group {
-  const { group } = troughModel({ kind: 'water', P: piece(0, 'waterTrough'), hx: 0.9, m: { ...fieldGearMaterials(), glass: scummedWaterMaterial() }, piped: true });
   const mud = troughMud();
   mud.position.z = -0.2;
-  return new THREE.Group().add(group, mud);
+  return new THREE.Group().add(pipedTrough(), mud);
 }
 
 /** The farm's name for its wall, the back and the edges in the village's own timber and dark paint. */

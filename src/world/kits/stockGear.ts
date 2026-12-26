@@ -779,7 +779,11 @@ function troughMudMaterial(): THREE.MeshStandardMaterial {
   const map = page ? canvasTexture(1024, 563, (ctx, w, h) => {
     const m = w / TROUGH_MUD.w; // a metre, in pixels
     ctx.clearRect(0, 0, w, h);
-    const near = (x: number, y: number): number => Math.max(0, 1 - Math.hypot((x / w - 0.5) / 0.46, (y / h) / 0.92)); // 1 at the trough, 0 at the patch's edge
+    const near = (x: number, y: number): number => { // 1 at the trough, 0 at the patch's edge, its back edge too where that is past the trough's ends
+      const past = Math.min(1, Math.max(0, (Math.abs(x - w / 2) / m - 0.65) / 0.25));
+      const out = Math.min(1, Math.max(0, (y / m - 0.22) / 0.3));
+      return Math.max(0, 1 - Math.hypot((x / w - 0.5) / 0.46, (y / h) / 0.92)) * (1 - past * (1 - out));
+    };
     const daub = (x: number, y: number, r: number, colour: string, a: number): void => {
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(${colour},${a})`);
@@ -824,6 +828,10 @@ function troughMudMaterial(): THREE.MeshStandardMaterial {
   return trodden;
 }
 
+/** The water trough on its pipe, 1.8 m long, with scummed water in it. On y = 0, its pipe at the back (-z). */
+export const pipedTrough = (): THREE.Group =>
+  troughModel({ kind: 'water', P: piece(0, 'waterTrough'), hx: 0.9, m: { ...fieldGearMaterials(), glass: scummedWaterMaterial() }, piped: true }).group;
+
 /** The mud at a trough's foot, lying flat a few millimetres over the concrete it is stood on, its back edge at z 0 and the rest out along +z (#1514). */
 export function troughMud(): THREE.Mesh {
   const mud = new THREE.Mesh(new THREE.PlaneGeometry(TROUGH_MUD.w, TROUGH_MUD.d).rotateX(-Math.PI / 2).translate(0, 0.006, TROUGH_MUD.d / 2), troughMudMaterial());
@@ -838,16 +846,20 @@ export const CHURN = { height: 0.76, radius: 0.18 };
  * shoulder up to a rolled rim, a domed mushroom lid knocked a little askew with a handle over it, and a handle each side of the shoulder. On y = 0, its handles along x.
  */
 export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THREE.BufferGeometry, handles: THREE.BufferGeometry] {
+  const SEG = 36;
   const turned = (profile: ReadonlyArray<readonly [number, number]>, seg: number): THREE.BufferGeometry => {
     const geo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), seg);
     const uv = geo.getAttribute('uv');
     const pos = geo.getAttribute('position');
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.57 * Math.abs(2 * ((uv.getX(i) + 0.25) % 1) - 1), pos.getY(i)); // about a metre a tile, out from one handle to the other and back, so the ends meet
-    return geo;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 1.13, pos.getY(i)); // about a metre a tile, its one join at the back
+    return geo.rotateY(Math.PI);
   };
-  const body = turned([[0.001, 0.014], [0.168, 0.014], [0.17, 0], [0.183, 0], [0.185, 0.04], [0.177, 0.05], [0.176, 0.14], [0.176, 0.23], [0.184, 0.238], [0.184, 0.254], [0.176, 0.262], [0.176, 0.35],
-    [0.176, 0.43], [0.18, 0.468], [0.172, 0.49], [0.118, 0.585], [0.108, 0.605], [0.108, 0.65], [0.126, 0.658], [0.128, 0.674], [0.11, 0.68], [0.001, 0.68]], 24);
-  const dents = [0, 1, 2, 3].map(() => ({ a: random() * TAU, y: 0.1 + random() * 0.34, deep: 0.007 + random() * 0.011, r: 0.05 + random() * 0.05 }));
+  const body = turned([[0.001, 0.014], [0.168, 0.014], [0.17, 0], [0.183, 0], [0.185, 0.04], [0.177, 0.05], [0.176, 0.08], [0.176, 0.11], [0.176, 0.14], [0.176, 0.17], [0.176, 0.2], [0.176, 0.23], [0.184, 0.238], [0.184, 0.254], [0.176, 0.262], [0.176, 0.29], [0.176, 0.32], [0.176, 0.35],
+    [0.176, 0.375], [0.176, 0.4], [0.176, 0.43], [0.18, 0.468], [0.172, 0.49], [0.118, 0.585], [0.108, 0.605], [0.108, 0.65], [0.126, 0.658], [0.128, 0.674], [0.11, 0.68], [0.001, 0.68]], SEG);
+  // Two knocks you can see from standing, one each side of its front, and a few small ones anywhere.
+  const dents = [0, 1, 2, 3, 4].map((k) => (k < 2
+    ? { a: Math.PI / 2 + (k ? 1 : -1) * (0.25 + random() * 0.55), y: k ? 0.31 + random() * 0.08 : 0.12 + random() * 0.07, deep: 0.022 + random() * 0.01, r: 0.055 + random() * 0.02 }
+    : { a: random() * TAU, y: 0.1 + random() * 0.34, deep: 0.006 + random() * 0.008, r: 0.04 + random() * 0.03 }));
   const pos = body.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
@@ -863,12 +875,12 @@ export function milkChurn(random: Random): [body: THREE.BufferGeometry, lid: THR
   body.computeVertexNormals();
   // The turned skin's two edges are the same line, so each point on them takes the light both sides of it do.
   const normal = body.getAttribute('normal');
-  const rows = pos.count / 25;
+  const rows = pos.count / (SEG + 1);
   for (let i = 0; i < rows; i++) {
-    const n = new THREE.Vector3().fromBufferAttribute(normal, i).add(new THREE.Vector3().fromBufferAttribute(normal, i + 24 * rows)).normalize();
-    for (const at of [i, i + 24 * rows]) normal.setXYZ(at, n.x, n.y, n.z);
+    const n = new THREE.Vector3().fromBufferAttribute(normal, i).add(new THREE.Vector3().fromBufferAttribute(normal, i + SEG * rows)).normalize();
+    for (const at of [i, i + SEG * rows]) normal.setXYZ(at, n.x, n.y, n.z);
   }
-  const lid = turned([[0.131, 0.682], [0.131, 0.66], [0.14, 0.66], [0.143, 0.676], [0.136, 0.694], [0.11, 0.716], [0.06, 0.732], [0.001, 0.737]], 24);
+  const lid = turned([[0.131, 0.682], [0.131, 0.66], [0.14, 0.66], [0.143, 0.676], [0.136, 0.694], [0.11, 0.716], [0.06, 0.732], [0.001, 0.737]], SEG);
   const loop = (r: number): THREE.BufferGeometry => new THREE.TorusGeometry(r, 0.008, 6, 10, Math.PI);
   const askew = new THREE.Matrix4().makeTranslation(0, 0.672, 0).multiply(new THREE.Matrix4().makeRotationZ((random() - 0.5) * 0.07)).multiply(new THREE.Matrix4().makeTranslation(0, -0.668, 0));
   const handles: THREE.BufferGeometry | null = mergeGeometries([
@@ -885,6 +897,7 @@ export const KIT: Kit = {
   name: 'Stock gear',
   about: 'What a farm\'s animals eat and drink from, and the churns their milk went in: troughs and the mud at their feet, ring feeders and milk churns',
   helpers: {
+    pipedTrough: 'the piped water trough built 1.8 m long in its own steel and water (`troughModel`\'s kind "piped")',
     troughWidthAt: 'half the width inside the feed trough at a height, for where its pellets lie',
     feedTroughSample: 'the feed trough built and filled, for the bench and the catalogue',
   },
@@ -893,7 +906,7 @@ export const KIT: Kit = {
       name: 'troughModel', about: 'A galvanised trough: the neighbour\'s water trough with its ball cock, or the pig\'s round-bottomed feed trough with a rolled rim, cross-bars and pellets that go down',
       takes: '{ kind: \'water\', P, hx, m: { galv, glass, rubber }, finished, piped } or { kind: \'feed\', random }', kinds: ['feed', 'water', 'piped'],
       sample: (kind?: string): THREE.Object3D => {
-        if (kind === 'piped') return troughModel({ kind: 'water', P: piece(0, 'waterTrough'), hx: 0.9, m: { ...fieldGearMaterials(), glass: scummedWaterMaterial() }, piped: true }).group;
+        if (kind === 'piped') return pipedTrough();
         if (kind !== 'water') return feedTroughSample(1);
         const P = piece(0, 'waterTrough');
         const dm = dairyMaterials(sampleRandom(), sampleMaterial());
