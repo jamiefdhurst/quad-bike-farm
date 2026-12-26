@@ -2,7 +2,7 @@ import { timed } from '../core/loadSteps.ts';
 import * as THREE from 'three';
 import { groundHoles } from './terrainHeight.ts';
 import type { BridgeSpan } from './brook.ts';
-import { BRIDGE_CUT } from './laneBridge.ts';
+import { BRIDGE_CUT, bridgeBank } from './laneBridge.ts';
 import { createGroundPlan, paintGround, paintContext, createDetailCanvas } from './groundTexture.ts';
 import { patchColor, patchBlend } from './patchwork.ts';
 import { tarmacMask, tarmacMaskSteps } from './roadWet.ts';
@@ -210,7 +210,7 @@ export function createTerrain(
   const [hole] = groundHoles(layout); // the cattle grid's pit (#1480): its walls and floor are built in its place (driveProps.ts)
   const groundHole = new THREE.Vector4(...(hole ? [hole.minX, hole.minZ, hole.maxX, hole.maxZ] as const : [1e6, 1e6, 1e6 + 1, 1e6 + 1] as const));
   // Each side of the lane's bridge (#1724): the metre in which the ground falls from the road to the brook's bed isn't drawn, as the bridge's wall and its
-  // stone apron stand there (laneBridge.ts), or it would hang over the arch's mouth as a green slope. The bridge's middle, the arch's line and how far along the wall.
+  // the bank run level to it stand there (laneBridge.ts), or it would hang over the arch's mouth as a green slope. The bridge's middle, the arch's line and how far along the wall.
   const bridge = heights.brook?.span();
   const bridgeCut = new THREE.Vector4(...(bridge ? [bridge.x, bridge.z, bridge.slope, BRIDGE_CUT.along] as const : [1e6, 1e6, 0, 0] as const));
   // The yard's slab close to (#1404): the concrete kit's bays, laid over its rectangle, and the drain's gutter cut out of the ground for its own mesh.
@@ -267,9 +267,9 @@ export function createTerrain(
     tarmacOrigin: { value: noTarmac.origin },
     tarmacSize: { value: noTarmac.size },
   });
-  const makeMaterial = (map: THREE.Texture, own: OwnUniforms): THREE.MeshStandardMaterial => {
+  const makeMaterial = (map: THREE.Texture, own: OwnUniforms, part: Partial<GroundShared> = {}): THREE.MeshStandardMaterial => {
     const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.95 });
-    addDetailLayer(m, shared, own);
+    addDetailLayer(m, { ...shared, ...part }, own);
     wetten(m);
     materials.add(m);
     return m;
@@ -300,6 +300,13 @@ export function createTerrain(
   const paintedTiles = new Map<number, PaintSlot>(); // tile id -> the paint slot it is painted in
   // Low-frequency tint, a little darker in the hedge shadow.
   const tint = (x: number, z: number): number => (0.92 + 0.08 * Math.sin(x * 0.05 + 1.3) * Math.cos(z * 0.06)) * (fields.hedgeDistance(x, z) < 4 ? 0.82 : 1);
+  // The bank on to the walls of the lane's bridge, in the cut's place (#1724): the ground's own paint, so its turf, mud, frost and snow run up to the stone.
+  if (bridge) {
+    const bank = new THREE.Mesh(bridgeBank(bridge, heights.heightAt, tint), makeMaterial(overviewMat.map ?? groundTexture(ovCanvas), ovOwn, { bridgeCut: new THREE.Vector4(1e6, 1e6, 0, 0) }));
+    bank.name = 'bridgeBank';
+    bank.receiveShadow = true;
+    scene.add(bank);
+  }
   const { tiles, cols, rows } = cutTiles(bounds);
   const pool = { geometries: new Map<string | undefined, THREE.BufferGeometry[]>(), slots: new Map<string, PaintSlot[]>(), made: 0, grown: 0 }; // `grown`: made in play because a pool ran dry, which is a fault
   const indexes = new Map<string, THREE.BufferAttribute>(); // `<nx>x<nz>` -> the index every tile mesh that size shares

@@ -151,18 +151,39 @@ describe('the lane\'s bridge over the brook', () => {
         if (off > span.open + 0.02 || out.y > span.crown + 0.02) holes.push(`barrel ${s} ${eyeX} ${dx.toFixed(2)},${dz.toFixed(2)}`);
       }
     }
-    // Of some 100,000 lines of sight three graze a chipped coping stone; the slit this found under the coping let 500 through.
-    expect(holes.length, holes.slice(0, 20).join('; ')).toBeLessThan(6);
+    // Some 100,000 lines of sight; the slit this found under the coping let 500 through.
+    expect(holes).toEqual([]);
   });
 
   it('stands its walls on the ground at both ends and off the tarmac, and is light enough for the village\'s budget (#1724)', async () => {
     const { group } = await build();
     let triangles = 0;
     group.traverse((o) => { if (o.isMesh) triangles += (o.geometry.index?.count ?? o.geometry.getAttribute('position').count) / 3; });
-    expect(triangles).toBeLessThan(20000);
+    expect(triangles).toBeLessThan(14000);
     const p = group.getObjectByName('bridgeStones').geometry.getAttribute('position');
     const road = createTerrainHeight(two, new Track(two.trackPoints)).heightAt;
     for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - lane.x) < lane.halfWidth) expect(p.getY(i), `over the road at ${p.getX(i)}, ${p.getZ(i)}`).toBeLessThan(road(p.getX(i), p.getZ(i)) - 0.1);
+  });
+
+  it('has turf from the ground\'s edge on to each wall, in the place of the metre that isn\'t drawn (#1724)', async () => {
+    const { bridgeBank, BRIDGE_CUT } = await import('../src/world/laneBridge.ts');
+    const heights = createTerrainHeight(two, new Track(two.trackPoints));
+    const span = heights.brook.span();
+    const g = bridgeBank(span, heights.heightAt, () => 1);
+    const [p, n] = [g.getAttribute('position'), g.getAttribute('normal')];
+    const seen = { edge: 0, wall: 0 };
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      const out = Math.abs(x - span.x);
+      const [z0, k] = [Math.floor(z), z - Math.floor(z)];
+      const drawn = (xx) => heights.heightAt(xx, z0) * (1 - k) + heights.heightAt(xx, z0 + 1) * k;
+      expect(n.getY(i)).toBeGreaterThan(0.2);
+      if (Math.abs(out - BRIDGE_CUT.to) < 1e-4) { seen.edge++; expect(y, `the ground's edge at ${z}`).toBeCloseTo(drawn(x), 3); }
+      if (out < span.face) seen.wall++; // into the stone
+    }
+    expect(seen).toEqual({ edge: 34, wall: 34 });
+    const [a, b, c] = [0, 1, 2].map((i) => new THREE.Vector3().fromBufferAttribute(p, g.index.getX(i)));
+    expect(b.sub(a).cross(c.sub(a)).y).toBeGreaterThan(0); // facing up
   });
 
   it('has a scene looking into the arch (#1724)', async () => {
