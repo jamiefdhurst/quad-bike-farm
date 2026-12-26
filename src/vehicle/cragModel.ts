@@ -480,10 +480,13 @@ export function buildCragModel(
   quad.userData.tailHaloMaterial = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
   quad.userData.tailHalos = [];
   mergeStatic(root);
-  // Flat panels have no creases and few corners, so the wear layer finds nothing to grime them with: a floor of patchy grime on the big merged
-  // paint and the named body panels, so the quarters and the wings are not clean next to the doors (effects/wearLayer.ts, detail/wear.ts).
-  for (const c of root.children) if (c instanceof THREE.Mesh && !c.name && (c.material === paint || c.material === MAT.black)) c.userData.wearNookMin = c.material === paint ? 0.5 : 0.3;
-  for (const name of ['bonnet', 'roof', 'wingTop']) root.getObjectByName(name)?.traverse?.((o) => { if (o instanceof THREE.Mesh) o.userData.wearNookMin = 0.4; });
+  // Its panels are aluminium, which doesn't rust, and lie flush, so they get a light, patchy grime all over and never a wide brown band along each
+  // shut line (detail/wear.ts, `nookMax`). Their edges still rub bare.
+  quad.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || (o.material !== paint && o.material !== MAT.roof && o.material !== MAT.black)) return;
+    o.userData.wearNookMin = 0.2;
+    o.userData.wearNookMax = 0.3;
+  });
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

@@ -21,8 +21,11 @@ export const DEFAULT_WEAR_BAKE = {
 
 export type WearBake = typeof DEFAULT_WEAR_BAKE;
 
-/** A geometry to find nooks on, with the matrix into the shared frame and any floor of patchy grime. */
-export interface NookMesh { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4; nookMin?: number }
+/**
+ * A geometry to find nooks on, with the matrix into the shared frame, any floor of patchy grime and the most it may have. A body cut into flush panels
+ * needs `nookMax`: the panel beside it counts as crowding its edge, and with no points between its edges the grime spread a third of a metre in (#2329).
+ */
+export interface NookMesh { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4; nookMin?: number; nookMax?: number }
 
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
@@ -246,7 +249,7 @@ export function* bakeNooksSteps(meshes: NookMesh[], params: WearBake = DEFAULT_W
       // A part that is marked up without anything crowding it (a seat that is sat on, not squeezed): patchy grime from a hash of the vertex.
       const nookMin = meshes[m].nookMin;
       if (nookMin) n = Math.max(n, nookMin * hash01(x, y, z));
-      nook[i] = Math.round(n * 255);
+      nook[i] = Math.round(Math.min(n, meshes[m].nookMax ?? 1) * 255);
     }
     geometry.attributes.wearNook.needsUpdate = true;
     yield;
@@ -281,7 +284,7 @@ export function* bakeModelSteps(frame: THREE.Object3D, skip: (mesh: THREE.Mesh) 
       g = own;
     }
     mesh.geometry = g;
-    list.push({ geometry: g, matrix: new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld), nookMin: mesh.userData.wearNookMin ?? 0 });
+    list.push({ geometry: g, matrix: new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld), nookMin: mesh.userData.wearNookMin ?? 0, nookMax: mesh.userData.wearNookMax ?? 1 });
     yield;
   }
   yield* bakeNooksSteps(list, params);
