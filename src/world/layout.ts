@@ -195,6 +195,11 @@ export const STREET_STUB_PLAN = { to: [1292, 718], from: [1232, 717], corner: 4.
 
 /** What the village street and its end at the A-road share, so the one carries on as the other (#1531): half its width, how high its tarmac is laid and its lines. */
 const STREET_ROAD = { halfWidth: 2.3, lift: 0.075, dash: [2, 4], lineWidth: 0.1 };
+/** And the mouth and markings of each of its two ends, onto the A-road and onto the lane (#2299). */
+const STREET_MOUTH = {
+  bellmouth: { width: STREET_STUB_PLAN.clear - STREET_ROAD.halfWidth, length: 8, radius: STREET_STUB_PLAN.corner },
+  markings: { centre: 'dashed', edge: true, giveWayAt: GIVE_WAY_CLEAR, warning: 4 },
+};
 
 /**
  * The ladder stile in the ridge wall turns you round too (#713): a line across the way up to it, 1.2 m short of the wall at the stile and 3 m either side of it (so walking along the wall's face to the ladder crosses it too), so climbing it is
@@ -1026,11 +1031,11 @@ function aRoadLayout(A = A_ROAD_PLAN) {
 }
 
 /** The village street's end at the A-road, in game metres (#687): the street's last 60 m, its dashes counted on from the street's and turning into the longer warning line by the junction. */
-function streetStubLayout(S = STREET_STUB_PLAN, R = STREET_ROAD) {
+function streetStubLayout(S = STREET_STUB_PLAN, R = STREET_ROAD, M = STREET_MOUTH) {
   return {
     id: 'streetEnd', name: 'the village street', surface: 'tarmac', halfWidth: R.halfWidth, points: [S.from, S.to].map(fromPlan), junction: { end: 'end', onto: 'aRoad' },
-    markings: { centre: 'dashed', edge: true, giveWay: 'end', giveWayAt: GIVE_WAY_CLEAR, dashFrom: 2, warning: 4 }, dash: R.dash, lineWidth: R.lineWidth, verge: 2, hedged: false, draw: 'mesh', lift: R.lift,
-    bellmouth: { width: S.clear - R.halfWidth, length: 8, radius: S.corner },
+    markings: { ...M.markings, giveWay: 'end', dashFrom: 2 }, dash: R.dash, lineWidth: R.lineWidth, verge: 2, hedged: false, draw: 'mesh', lift: R.lift,
+    bellmouth: M.bellmouth,
   };
 }
 
@@ -1874,7 +1879,7 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
   const { village } = resolveLayout({ anchors: { village: { x: ax, z: az, yaw: 0 } }, village: at('village', local) });
   const street = {
     id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: STREET_ROAD.halfWidth, pavement: P.pavement, junction: { end: 'start', onto: 'lane' },
-    markings: { centre: 'dashed', edge: true, giveWay: true }, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: STREET_ROAD.lift,
+    markings: { ...STREET_MOUTH.markings, giveWay: 'start' }, bellmouth: STREET_MOUTH.bellmouth, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: STREET_ROAD.lift,
   };
   const F = P.approach.farm;
   const track = {

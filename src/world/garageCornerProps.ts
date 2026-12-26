@@ -3,7 +3,7 @@
 // houses on the bridge's other side (laneFootway.ts) is laid by the same code, `layFootway`, which narrows each of their loose ends to the road.
 
 import * as THREE from 'three';
-import { FORECOURT_LIFT, PAVING_LONG, STREET_LIFT } from './village.ts';
+import { FORECOURT_LIFT, PAVING_LONG } from './village.ts';
 import { CORNER_WALL, MOUTH_KERB } from './garageCorner.ts';
 import { FOOTWAY, type FootwayStation } from './laneFootway.ts';
 import { drystoneWall } from './kits/walls.ts';
@@ -218,8 +218,8 @@ export function buildLaneFootway(ctx: VillageContext): void {
   group.add(paving.mesh(ctx.M.paving), kerb.mesh(ctx.M.kerb));
 }
 
-/** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), the wall round the forecourt with its kerbs, and the signs by the way in and the way out. */
-export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, road: THREE.Material): void {
+/** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the wall round the forecourt with its kerbs, and the signs by the way in and the way out. */
+export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D): void {
   const { S, M, heights, fixedBox } = ctx;
   const { corner } = S;
   if (!corner) return;
@@ -229,11 +229,8 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, r
   const kerb = new Laid(1);
   corner.footway.forEach((run, i) => layFootway(run, { paving, kerb, heightAt, ends: corner.joins, joins: i === corner.footway.length - 1 }));
   forecourtKerbs(corner, kerb, heightAt);
-  const crook = new Laid(1);
-  const { corner: c, round } = corner.cornerTarmac;
-  crook.sheet([round.map((p) => at(p, STREET_LIFT)), round.map(() => at(c, STREET_LIFT))]);
   const group = ctx.rootGroup('garage-walls');
-  group.add(paving.mesh(M.paving), kerb.mesh(M.kerb), crook.mesh(road));
+  group.add(paving.mesh(M.paving), kerb.mesh(M.kerb));
   for (const w of corner.walls) {
     group.add(drystoneWall({
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,

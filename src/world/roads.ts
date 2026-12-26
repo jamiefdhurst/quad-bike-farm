@@ -548,7 +548,11 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     const end = r.samples[j.end === 'start' ? 0 : r.samples.length - 1];
     const s = nearestOn(main, end.x, end.z)?.s ?? 0;
     const sign = j.end === 'start' ? 1 : -1;
-    return mouthOf(end, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, halfWidth: r.halfWidth, radius });
+    // Where its line meets the main road's middle, which the village street starts 2 m short of.
+    const mid = pointAt(main, s);
+    const short = ((end.x - mid.x) * mid.tz - (end.z - mid.z) * mid.tx) / (end.tx * mid.tz - end.tz * mid.tx);
+    const at = { x: end.x - end.tx * short, z: end.z - end.tz * short };
+    return mouthOf(at, pointAt(main, s - 7), pointAt(main, s + 7), { ax: end.tx * sign, az: end.tz * sign }, { half: main.halfWidth, halfWidth: r.halfWidth, radius });
   }
 
   /** Single-track passing places: [{ s, x, z, tx, tz, side, length, bay }], alternating sides and clear of the ends and junctions. */

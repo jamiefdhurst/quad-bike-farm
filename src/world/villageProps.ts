@@ -5,13 +5,15 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVING_LONG, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
-import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf } from './roadMesh.ts';
+import { villageShape, roadMarks, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVING_LONG, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
+import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, mouthedStrip, mouthKerbMeshes, raisedPaint, FLAT_PAINT } from './roadMesh.ts';
+import { approachSlabs, giveWaySlabs, triangleSlabs } from './roadMouth.ts';
+import { buildGiveWaySign } from './roadSigns.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildGarageCorner, buildLaneFootway } from './garageCornerProps.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
-import { lampSpots, limitSignSpots, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
+import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
@@ -39,16 +41,10 @@ interface SheetVertex { x: number; y: number; z: number; u: number; v: number }
 /** The sheets of one material, building up. */
 interface SheetPart { pos: number[]; uv: number[]; idx: number[] }
 
-/** The options of the shared strip builder, with the bellmouth asked for by name. */
-type StripOptions = Omit<NonNullable<Parameters<typeof sharedStrip>[5]>, 'flare' | 'lead'> & { flare?: boolean };
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ROAD_LIFT = STREET_LIFT;
-const FLARE = MOUTH_FLARE;
-const FLARE_LENGTH = MOUTH_FLARE_LENGTH;
-const LEAD_COUNT = 6; // samples laid out over the lane ahead of the road's first, LEAD_STEP m apart (roadLeadIn)
-const LEAD_STEP = 2;
 const BEYOND_OUTER = 2.3; // m the road past the gate's hedges stand out from its edge, at their outer face
 const BEYOND_HEDGE = 2.4; // m the hedges stand over that road
 
@@ -101,11 +97,9 @@ export function mergeInto(root: THREE.Object3D): void {
 /** A strip along the road's samples from offset `a` to `b` across (positive is the right of the way it runs: the north side heading west, the south heading east), lying `lift` m over the ground. */
 function roadStrip(
   ctx: Pick<VillageContext, 'S' | 'heights' | 'root'>, a: number, b: number, lift: number, material: THREE.Material,
-  { flare = false, clampX = Infinity, clampMin = -Infinity, ...opts }: StripOptions = {},
+  opts: Parameters<typeof sharedStrip>[5] = {},
 ): THREE.Mesh[] {
-  // A strip clamped to the lane's edge starts out over the lane, so its slanting end is squashed flat onto the edge whole.
-  const lead = Number.isFinite(clampX) || Number.isFinite(clampMin) ? roadLeadIn(ctx.S.road[0], LEAD_COUNT, LEAD_STEP) : [];
-  const strips = sharedStrip({ samples: ctx.S.road, heights: ctx.heights }, a, b, lift, material, { ...opts, clampX, clampMin, lead, flare: flare ? { width: FLARE, length: FLARE_LENGTH } : null });
+  const strips = sharedStrip({ samples: ctx.S.road, heights: ctx.heights }, a, b, lift, material, opts);
   for (const m of strips) ctx.root.add(m);
   return strips;
 }
@@ -568,7 +562,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   const ctx = into(root, { root, S, M, heights, fixedBox, random, tarmac, groups: [], night: [], shopProxies: [], partProxies: [], pumpProxies: [] });
   const actx = approach ? into(approach, ctx) : ctx;
 
-  // The road and its pavements. The road is the lane's tarmac, widening at its mouth; the pavements stand 8 cm proud with a kerb; they stop for the
+  // The road and its pavements. The road is the lane's tarmac; the pavements stand 8 cm proud with a kerb; they stop for the
   // garage's forecourt and the car park's mouth.
   const poly = { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 };
   const road = new THREE.MeshStandardMaterial({ map: tarmac, roughness: 0.92, ...poly });
@@ -578,21 +572,25 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // heading east. The pavement and the road's edge line stop where the car park opens onto the road (a dropped kerb), and for the garage's forecourt
   // has its way out onto the street, up to which the footway round the garage's corner comes (village.ts `pavementSkip`).
   const skipFor = (side: number): ((p: { x: number }, i?: number) => boolean) => pavementSkip(S, side);
-  // The road ends at the lane's west edge, not its middle: the lane's tarmac is under the rest, so no texture is drawn over another. It is built
-  // from its first sample (on the lane's middle) so the cross-sections the clamp squashes onto the edge cover the whole bellmouth: starting at the
-  // last sample outside the edge left its slanting end short of the lane, a wedge of bare ground at the junction.
-  const [carriageway] = roadStrip(ctx, -hw, hw, ROAD_LIFT, road, { flare: true, from: 0, ...(S.eastward ? { clampMin: S.laneEdge } : { clampX: S.laneEdge }) });
-  // A broken line down the middle, a give-way line across the way out onto the lane, and a pale edge line either side.
+  // The road stops at the lane's edge, its mouth laid and marked by the code its other end's is, onto the A-road (roadMouth.ts, #1531, #2299).
+  const m = S.laneMouth;
+  const carriageway = mouthedStrip({ samples: S.road, heights }, m, ROAD_LIFT, road, null);
+  root.add(carriageway);
+  // A broken line down the middle and a pale edge line either side.
   const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...poly, polygonOffsetFactor: -5 });
-  const marks = roadMarks(S);
   // Laid on the tarmac as it is drawn, which runs straight between its points where the ground swells: over the ground, the lines went under it in places, by up to 1.5 cm (#1531).
   const top = topOf(carriageway.geometry);
   const onTarmac = { ...ctx, heights: { ...ctx.heights, heightAt: (x: number, z: number): number => top(x, z) - ROAD_LIFT } };
-  paintMarks(onTarmac, [...marks.centre, ...marks.giveWay], line, ROAD_LIFT + 0.004);
+  paintMarks(onTarmac, roadMarks(S), line, ROAD_LIFT + FLAT_PAINT);
+  // The give-way line, the triangle, the longer warning line and the edge line beside them, in raised paint as far as `markedTo`; the garage's way out has the north one's place.
+  const { giveWayAt: clear = 0, warning = 0 } = S.street.markings;
+  const wayUp = [{ x: m.x, z: m.z, tx: S.road[0].tx, tz: S.road[0].tz }, ...S.road.slice(0, S.markedTo + 1)];
+  const lines = approachSlabs(m, wayUp, clear, { warning, dash: [Infinity, 0], width: 0.1, edge: S.street.markings.edge ? [1] : [] });
+  root.add(raisedPaint([...giveWaySlabs(m, clear), ...triangleSlabs(m, clear), ...lines], top, line), ...mouthKerbMeshes(m, heights, ROAD_LIFT));
   for (const side of S.street.markings.edge ? [-1, 1] : []) {
     // (from its lower offset to its higher, whichever side it is on: the other way round the north one faced the ground and was never seen, #1531)
     const [near, far] = [side * (hw - 0.3), side * (hw - 0.2)].sort((p, q) => p - q);
-    roadStrip(onTarmac, near, far, ROAD_LIFT + 0.004, line, { from: 14, skip: skipFor(side), cols: 2 });
+    roadStrip(onTarmac, near, far, ROAD_LIFT + FLAT_PAINT, line, { from: side > 0 ? S.markedTo : 14, skip: skipFor(side), cols: 2 });
   }
   // Pavements start past the mouth (the road is wider there), one each side, with kerbs.
   for (const side of [-1, 1]) {
@@ -635,7 +633,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildPub(ctx, S.pub);
   const cars = buildCarPark(ctx);
   buildShop(ctx, S.shop);
-  buildGarageCorner(ctx, buildGarage(ctx, S.garage).group, road);
+  buildGarageCorner(ctx, buildGarage(ctx, S.garage).group);
 
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
@@ -681,6 +679,16 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     buildLaneFootway(actx);
     footwaySigns(actx, north);
     footwaySigns(ctx, (s) => !north(s));
+  }
+  // The give-way sign at the lane end (#2299), the A-road end's.
+  const giveWay = giveWaySpot(S);
+  if (giveWay) {
+    const sign = buildGiveWaySign();
+    const y = heights.heightAt(giveWay.x, giveWay.z);
+    sign.position.set(giveWay.x, y, giveWay.z);
+    sign.rotation.y = giveWay.yaw;
+    ctx.furniture.add(sign);
+    fixedBox(giveWay.x, y + 1, giveWay.z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
   }
 
   for (const g of ctx.groups) mergeInto(g);

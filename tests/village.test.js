@@ -72,17 +72,10 @@ describe('the village', () => {
 describe('the village road meets the lane and carries on past its gate (#535)', () => {
   const lane2 = LAYOUT.publicLane;
 
-  it('has a broken centre line and one give-way line, across the way out only', () => {
-    const { centre, giveWay } = roadMarks(S);
+  it('has a broken centre line from where the longer warning line up to the lane ends (its give-way line is in roads.test.js, #2299)', () => {
+    const centre = roadMarks(S);
     expect(centre.length).toBeGreaterThan(10);
-    expect(centre.every((m) => m.s > S.giveWay && m.a < 0 && m.b > 0)).toBe(true);
-    // Across the north half (positive offset: the left going east, the traffic leaving the village), never the south.
-    expect(giveWay.length).toBeGreaterThan(3);
-    for (const m of giveWay) {
-      expect(m.a).toBeGreaterThan(0);
-      expect(m.b).toBeLessThanOrEqual(S.roadHalfWidth);
-      expect(m.s - S.giveWay).toBeLessThan(1);
-    }
+    expect(centre.every((m) => m.s - m.len / 2 >= S.markedTo && m.a < 0 && m.b > 0)).toBe(true);
   });
 
   it('opens the car park onto the road with a dropped kerb inside the car park\'s width', () => {

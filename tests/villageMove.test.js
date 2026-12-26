@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, VILLAGE_PLAN, STREET_STUB_PLAN, RIVER_PLAN, villageLayout } from '../src/world/layout.ts';
-import { villageShape, pavementSkip, roadMarks, OAK_CROWN } from '../src/world/village.ts';
+import { villageShape, pavementSkip, OAK_CROWN } from '../src/world/village.ts';
+import { triangleSlabs } from '../src/world/roadMouth.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { createBrook } from '../src/world/brook.ts';
@@ -71,10 +72,10 @@ describe('the street', () => {
     if (S.mouth > 0) expect(S.road[S.mouth - 1].x).toBeLessThan(S.laneEdge);
   });
 
-  it('has its give-way line across the south half, the way out onto the lane keeps left, and not on the north', () => {
-    const { giveWay } = roadMarks(S);
-    expect(giveWay.length).toBeGreaterThan(0);
-    for (const m of giveWay) expect(m.a).toBeGreaterThanOrEqual(0); // positive is the right of a road that runs east: the south
+  it('has its give-way triangle on the south half, as the way out onto the lane keeps left, and not on the north', () => {
+    const points = triangleSlabs(S.laneMouth, 0.1).flatMap((s) => [...s.left, ...s.right]);
+    expect(points.length).toBeGreaterThan(0);
+    for (const p of points) expect((p.x - S.road[5].x) * -S.road[5].tz + (p.z - S.road[5].z) * S.road[5].tx).toBeGreaterThan(0); // positive is the right of a road that runs east: the south
   });
 });
 

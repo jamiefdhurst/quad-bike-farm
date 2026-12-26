@@ -589,7 +589,9 @@ function buildPublicLane({ scene, layout, heights }: Pick<BuildContext, 'scene' 
   tarmac.colorSpace = THREE.SRGBColorSpace;
   // One point a metre, as fine as the terrain's own grid, or its bumps show through.
   const points = net.pointsAlong('lane', { step: 1 });
-  buildRoadMesh({ scene, road, points, heights, texture: tarmac, joining: joiningGiveWays(net, 'lane') });
+  // Its edge is patched across the village street's mouth as the A-road's is across its side roads' (#2299).
+  const opens = road ? junctionMouths(net, road).map((m) => ({ ...m, reach: A_ROAD_PATCH })) : [];
+  buildRoadMesh({ scene, road, points, heights, texture: tarmac, joining: joiningGiveWays(net, 'lane'), mouths: opens });
   // The A-road and the village street's end, on the new farm (#687): the same builder, the A-road in its own newer tarmac and with its edge lines
   // broken where a side road opens onto it.
   const a = net.road('aRoad');

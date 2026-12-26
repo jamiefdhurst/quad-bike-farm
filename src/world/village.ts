@@ -6,6 +6,7 @@ import type { VillageLayout } from './layout.ts';
 import type { Bounds } from './polygons.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { cornerOf, garageCorner } from './garageCorner.ts';
+import { mouthDistance, mouthKerbLine, mouthLift, mouthOver, mouthReach, warningTo, type RoadMouth } from './roadMouth.ts';
 import { laneFootway } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
@@ -34,8 +35,8 @@ export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane'
 export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
 export const PAVING_LONG = 2; // m (samples) of pavement to a length of its paving, two courses: a flag about as long as it is wide
 export const PAVEMENT_FROM = 16; // samples (about metres) along the street from the lane before the pavements start: the mouth is wider
-export const MOUTH_FLARE = 3.4; // m the street's mouth is wider by where it meets the lane
-export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare eases out over
+const MOUTH_FLARE = 3.4; // m the kerb round the garage's corner (garageCorner.ts) is further from the street's middle than its own edge where it meets the lane
+const MOUTH_FLARE_LENGTH = 11; // samples along the street it comes in over
 export const CAR_PARK_LIFT = 0.06; // m: the car park's flat sheet, over the ground at its middle
 export const FORECOURT_LIFT = 0.07; // m: the garage's concrete slab
 export const APRON_LIFT = 0.07; // m: the car park's way in, as the road
@@ -245,36 +246,17 @@ export function noFootwaySigns(S: Pick<VillageShape, 'v' | 'corner' | 'laneWay'>
   return from === undefined || to === undefined ? [] : (S.v.approach?.noFootway ?? []).map((s) => ({ ...s, yards: plateYards(to - from) }));
 }
 
-/** The marks on the village road: a broken white line down the middle (it is two-way) and one give-way line across the lane going out, not both.
- * The line is on the positive side of the road (the right of the way it is drawn, the left of whoever leaves): on the north half of a road that runs west
- * from the lane, and the south half of one that runs east (the new farm's, #688). */
-export function roadMarks(S: VillageShape): { centre: Mark[], giveWay: Mark[] } {
-  const centre: Mark[] = [];
-  centre.push(...dashes({ on: 2, off: 4, from: S.giveWay + 3, to: S.road.length - 3, width: 0.1, whole: true }));
-  // The give-way line: a double broken line across the half that carries the traffic leaving the village (it keeps left).
-  const giveWay: Mark[] = [];
-  for (const row of [0, 0.5]) {
-    for (let o = 0.1; o < S.roadHalfWidth - 0.3; o += 0.9) giveWay.push({ s: S.giveWay + row, len: 0.2, a: o, b: Math.min(o + 0.6, S.roadHalfWidth - 0.1) });
-  }
-  return { centre, giveWay: S.street.markings.giveWay ? giveWay : [] };
+const DASHES_FROM = 8; // the sample of the street its dashes are counted from
+
+/** The dashes down the street's middle, from where the longer warning line on the way up to the lane ends (`S.markedTo`): that, the give-way line and the triangle are its mouth's (roadMouth.ts, #2299). */
+export function roadMarks(S: VillageShape): Mark[] {
+  return dashes({ on: 2, off: 4, from: DASHES_FROM, to: S.road.length - 3, width: 0.1, whole: true }).filter((m) => m.s - m.len / 2 >= S.markedTo);
 }
 
 const FARM_INSET = 1.5; // m: more than a square of the ground's grid, so its slope from their floors to the yard is all under them
 const grown = (r: Bounds, m: number): Bounds => ({ minX: r.minX - m, maxX: r.maxX + m, minZ: r.minZ - m, maxZ: r.maxZ + m });
 
 /** Where a building's front is: the z of its front wall, and which way the front faces (+1 south, towards +z; -1 north). */
-/**
- * Samples laid back from the road's first one, out over the lane, along its heading: `count` of them `step` m apart, nearest the road last.
- * The road's mouth is clamped to the lane's edge, and only cross-sections that lie wholly past the edge squash flat onto it, so these stand
- * in for the stretch the road would have had if it went on across the lane (#588 left a wedge of bare ground without them).
- */
-export function roadLeadIn(first: Heading, count: number, step: number): Heading[] {
-  return Array.from({ length: count }, (_, k) => {
-    const d = (count - k) * step;
-    return { x: first.x - first.tx * d, z: first.z - first.tz * d, tx: first.tx, tz: first.tz };
-  });
-}
-
 /** The middle of a building's front, and the way along z it faces: 1 south, -1 north, 0 for one turned to face along x. */
 export const frontOf = (b: Framed & { halfZ: number }): { x: number, z: number, face: number } => ({ ...frameWorld(b, 0, b.halfZ), face: quarterTurn(b.yaw).cos });
 
@@ -391,16 +373,13 @@ function buildShape(layout: VillageShapeLayout) {
     ...(v.approach ? [{ kind: 'farmhouse' as const, approach: true, ...v.approach.farm.house }, { kind: 'barn' as const, approach: true, ...v.approach.farm.barn }] : []),
   ].map((b) => ({ ...b, outer: frameRect({ x: b.x, z: b.z, yaw: b.yaw ?? 0 }, 0, 0, b.halfX, b.halfZ) }));
   const carPark = v.pub.carPark;
-  // Where the side road meets the lane: it starts at the lane's west edge (the lane's own tarmac is under the rest), and the give-way line sits
-  // just inside that, across the half of the road that carries traffic out (the north side, the left heading east).
+  // Where the side road meets the lane: at its edge, the lane's own tarmac being under the rest.
   // A street that runs east from the lane (the new farm's) leaves its east edge instead of its west, and ends on the A-road's side, not at a closed gate.
   const lane = layout.publicLane;
   if (!lane) throw new TypeError('the village has no lane to turn off'); // reading its x threw
   const eastward = road[road.length - 1].x > road[0].x;
   const laneEdge = eastward ? lane.x + lane.halfWidth : lane.x - lane.halfWidth;
-  const past = (p: { x: number }, d = 0): boolean => (eastward ? p.x >= laneEdge + d : p.x <= laneEdge - d);
-  const mouth = Math.max(0, road.findIndex((p) => past(p)));
-  const giveWay = Math.max(mouth + 1, road.findIndex((p) => past(p, 2.4)));
+  const mouth = Math.max(0, road.findIndex((p) => (eastward ? p.x >= laneEdge : p.x <= laneEdge)));
   const end = v.end ?? null;
   const closed = !!end; // a road shut by a gate, with the village's walls round it
   // The garage's forecourt: from its front to the road's pavement.
@@ -413,6 +392,12 @@ function buildShape(layout: VillageShapeLayout) {
   const cornerPlan = cornerOf({ ...v.garage });
   const joins = cornerPlan ? road.findIndex((p, i) => i >= PAVEMENT_FROM && p.x >= cornerPlan.wayOut.kerb.maxX) : 0;
   const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }, garage.outer) } : null;
+  // Its mouth onto the lane (roadMouth.ts, #2299), the same as its other end's onto the A-road but for the footway's kerb round the garage's corner; and the
+  // sample its warning line up to it has ended by, where the raised paint ends and the street's flat lines begin.
+  const plain = street.mouth;
+  if (!plain) throw new TypeError('the village street has no mouth onto its lane');
+  const laneMouth: RoadMouth = corner ? { ...plain, kerb: mouthKerbLine(plain, corner.mouthEdge) } : plain;
+  const markedTo = road.findIndex((p) => mouthDistance(laneMouth, p.x, p.z) + laneMouth.half >= warningTo(laneMouth, street.markings.giveWayAt ?? 0, street.markings.warning ?? 0));
   /** The footway past the lane's houses, from the village sign to the bridge (#1520, laneFootway.ts); null on a farm without one. */
   const laneWay = v.approach?.footway ? laneFootway(v.approach.footway) : null;
   const a = v.area;
@@ -551,6 +536,7 @@ function buildShape(layout: VillageShapeLayout) {
     const paved = corner && inRect(corner.footwayBox, x, z, 1) ? 1 - smooth(clamp01(corner.footwayAway(x, z) / (2 * EDGE))) : 0; // the footway runs on north out of the area, to the bridge
     if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, 1 - smooth(clamp01(laneWay.away(x, z) / (2 * EDGE))));
     if (!inRect(a, x, z, 1)) return paved;
+    if (corner && inRect(corner.footwayBox, x, z, 1)) return Math.max(paved, 1 - smooth(clamp01(mouthOver(laneMouth, x, z) / (2 * EDGE))), onRect(corner.apronIn), onRect(corner.apronOut), ...concrete.map(onRect));
     return Math.max(paved, onRect(carPark), ...concrete.map(onRect), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
   }
 
@@ -583,22 +569,19 @@ function buildShape(layout: VillageShapeLayout) {
     }
     if (laneWay) add(laneWay.away(x, z), 0, FORECOURT_LIFT);
     add(outside(apron, x, z), 0, APRON_LIFT);
-    const n = net.placeOn('street', x, z, Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach);
-    if (n) {
-      // The street's widened mouth is its tarmac; under a pavement the ground comes up to the street's level too, and the pavement's own blocks
-      // (`pavementBlocks`) stand on it, so the kerb is a step and not a ramp out of the street.
-      const hw = street.halfWidth;
-      const flare = MOUTH_FLARE * (1 - smooth(clamp01(n.s / MOUTH_FLARE_LENGTH)));
-      const paved = n.s >= PAVEMENT_FROM && !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0);
-      if (n.d > hw) add(n.d, Math.max(hw + flare, paved ? curb : 0), STREET_LIFT);
-    }
+    // The street's mouth is its tarmac, down to the lane's edge.
+    const out = mouthDistance(laneMouth, x, z);
+    if (out >= -0.1 && out <= mouthReach(laneMouth)) add(Math.max(0, mouthOver(laneMouth, x, z)), 0, mouthLift(STREET_LIFT, out));
+    const n = net.placeOn('street', x, z, curb + reach);
+    // Under a pavement the ground comes up to the street's level too, and the pavement's own blocks (`pavementBlocks`) stand on it, so the kerb is a step and not a ramp out of the street.
+    if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0)) add(n.d, curb, STREET_LIFT);
     return { on, near };
   }
 
   const cornerRects = [...(corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : []), ...(laneWay ? [laneWay.box] : [])];
   /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
   function drawnBoxes(reach = 0): Bounds[] {
-    const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
+    const w = laneMouth.halfWidth + laneMouth.radius + reach + 1;
     return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => grown(r, reach))];
   }
 
@@ -617,7 +600,8 @@ function buildShape(layout: VillageShapeLayout) {
     road,
     laneEdge,
     mouth,
-    giveWay,
+    laneMouth,
+    markedTo,
     eastward,
     closed,
     /** The road past its closed gate: a middle line bending away and the metres it rises (none on a street that goes through). */

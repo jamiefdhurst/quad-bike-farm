@@ -20,7 +20,11 @@ export interface RoadMouth {
   lean: number; // how far the side road's middle runs along the main road for each metre out from its middle: 0 where they are square
   halfWidth: number; // the side road's own
   radius: number; // the corners'
+  kerb?: readonly KerbPoint[]; // the edge of its negative side, where a footway's own kerb comes round it and it has no corner there (the village street's north, garageCorner.ts)
 }
+
+/** A point of a footway's kerb round a mouth: how far out from the main road's edge it is, and how far from the side road's middle. In order out from the edge. */
+export interface KerbPoint { d: number; wide: number }
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -47,14 +51,38 @@ export function mouthDistance(m: RoadMouth, x: number, z: number): number {
   return (x - m.x) * m.nx + (z - m.z) * m.nz - m.half - m.bend * u * u;
 }
 
+/** The points of a footway's kerb on a mouth's negative side, as its `kerb`. */
+export const mouthKerbLine = (m: RoadMouth, points: ReadonlyArray<readonly [number, number]>): KerbPoint[] => points.map(([x, z]) => {
+  const d = mouthDistance(m, x, z);
+  return { d, wide: m.lean * (m.half + d) - (x - m.x) * m.tx - (z - m.z) * m.tz };
+});
+
+/** How far out from the main road's edge a mouth is wider than its road. */
+export const mouthReach = (m: Pick<RoadMouth, 'radius' | 'kerb'>): number => Math.max(m.radius, m.kerb?.at(-1)?.d ?? 0);
+
+/** How far from its middle the side road's edge is on `side`, `d` m out from the main road's edge. */
+export function mouthEdge(m: Pick<RoadMouth, 'radius' | 'kerb' | 'halfWidth'>, side: number, d: number): number {
+  const { kerb } = m;
+  if (side > 0 || !kerb?.length) return m.halfWidth + mouthWiden(m, d);
+  const i = kerb.findIndex((p) => p.d >= d);
+  if (i < 0) return m.halfWidth;
+  if (i === 0) return kerb[0].wide;
+  const [a, b] = [kerb[i - 1], kerb[i]];
+  return a.wide + ((b.wide - a.wide) * (d - a.d)) / (b.d - a.d);
+}
+
+/** The sides a mouth has a rounded corner of its own on. */
+const cornersOf = (m: RoadMouth): number[] => (m.kerb ? [1] : [-1, 1]);
+
 /** How far (x, z) is out of the mouth's tarmac, across the side road: less than 0 on it, and far out anywhere the corners don't reach. */
 export function mouthOver(m: RoadMouth, x: number, z: number): number {
   const [dx, dz] = [x - m.x, z - m.z];
   const u = dx * m.tx + dz * m.tz;
   if (Math.abs(u) > m.half + m.halfWidth + 2 * m.radius) return Infinity;
   const d = mouthDistance(m, x, z);
-  if (d < -1 || d > m.radius) return Infinity; // (a metre of it is under the main road's edge, so their two soft edges leave no seam of grass)
-  return Math.abs(u - m.lean * (m.half + d)) - m.halfWidth - mouthWiden(m, d);
+  if (d < -1 || d > mouthReach(m)) return Infinity; // (a metre of it is under the main road's edge, so their two soft edges leave no seam of grass)
+  const o = u - m.lean * (m.half + d);
+  return Math.abs(o) - mouthEdge(m, o, d);
 }
 
 /** The point `o` m across the side road (its own positive offsets) and `d` m out from the main road's edge. */
@@ -83,16 +111,15 @@ const TUCK = 0.1; // m the mouth's tarmac runs on under the main road's edge, so
 const TUCK_DOWN = 0.03; // m it goes down to under it
 const UNDER_KERB = 0.03; // m it runs on under a kerb
 
-/** One row of the mouth's tarmac: `d` m out from the main road's edge (less than 0 under it), `half` m to each side, `down` m lower than it is laid. */
-export interface MouthRow { d: number; half: number; down: number }
+/** One row of the mouth's tarmac: `d` m out from the main road's edge (less than 0 under it), `half` m to its negative and its positive side, `down` m lower than it is laid. */
+export interface MouthRow { d: number; half: [number, number]; down: number }
 
 /** The mouth's tarmac in rows, from under the main road's edge back to where the corners end. */
 export function mouthRows(m: RoadMouth, steps = 10): MouthRow[] {
-  const rows: MouthRow[] = [{ d: -TUCK, half: m.halfWidth + m.radius, down: TUCK_DOWN }];
-  for (let i = 0; i <= steps; i++) {
-    const d = m.radius * (1 - Math.cos((i / steps) * (Math.PI / 2)));
-    rows.push({ d, half: m.halfWidth + mouthWiden(m, d) + UNDER_KERB * (1 - i / steps), down: 0 });
-  }
+  const rows: MouthRow[] = [{ d: -TUCK, half: [mouthEdge(m, -1, 0), mouthEdge(m, 1, 0)], down: TUCK_DOWN }];
+  const row = (d: number, under: number): void => { rows.push({ d, half: [mouthEdge(m, -1, d) + (m.kerb ? UNDER_KERB : under), mouthEdge(m, 1, d) + under], down: 0 }); };
+  for (let i = 0; i <= steps; i++) row(m.radius * (1 - Math.cos((i / steps) * (Math.PI / 2))), UNDER_KERB * (1 - i / steps));
+  for (const { d } of m.kerb ?? []) if (d > m.radius + 0.2) row(d, 0); // a footway's kerb comes in further back than the corner
   return rows;
 }
 
@@ -129,7 +156,7 @@ export function kerbBacking(m: RoadMouth): Array<{ side: number, rows: BackingPo
   const long = m.radius * (Math.PI / 2);
   const { before, past, wide, ragged, step } = BACKING;
   const n = Math.ceil((long + before + past) / step);
-  return [-1, 1].map((side) => ({
+  return cornersOf(m).map((side) => ({
     side,
     rows: Array.from({ length: n + 1 }, (_, i) => {
       const s = -before + (i / n) * (long + before + past);
@@ -150,7 +177,7 @@ export function mouthKerbs(m: RoadMouth): KerbStone[] {
   const long = m.radius * (Math.PI / 2);
   const n = Math.round(long / KERB.stone);
   const out: KerbStone[] = [];
-  for (const side of [-1, 1]) {
+  for (const side of cornersOf(m)) {
     for (let i = 0; i < n; i++) {
       const [from, to] = [(i / n) * long + KERB.joint / 2, ((i + 1) / n) * long - KERB.joint / 2];
       const station = (s: number): KerbStone['stations'][number] => {
@@ -186,11 +213,11 @@ export function giveWaySlabs(m: RoadMouth, clear: number): PaintSlab[] {
   const { rows, deep, mark, gap, inside } = GIVE_WAY;
   return rows.flatMap((row) => {
     const [d0, d1] = [clear + row, clear + row + deep];
-    const half = m.halfWidth + mouthWiden(m, d1) - inside;
-    const n = Math.round((2 * half + gap) / (mark + gap));
-    const between = (2 * half - n * mark) / (n - 1);
+    const [left, right] = [mouthEdge(m, -1, d1) - inside, mouthEdge(m, 1, d1) - inside];
+    const n = Math.round((left + right + gap) / (mark + gap));
+    const between = (left + right - n * mark) / (n - 1);
     return Array.from({ length: n }, (_, i) => {
-      const o = -half + i * (mark + between);
+      const o = -left + i * (mark + between);
       return { left: along(mouthPoint(m, o, d0), mouthPoint(m, o + mark, d0)), right: along(mouthPoint(m, o, d1), mouthPoint(m, o + mark, d1)) };
     });
   });
@@ -238,19 +265,23 @@ function lineSlab(run: readonly RoadPoint[], from: number, to: number, a: number
   return { left: side(a), right: side(b) };
 }
 
+/** How far along a road from the main road's middle its warning line begins, and where its own dashes can after `marks` of it. */
+const warningFrom = (m: Pick<RoadMouth, 'half'>, clear: number): number => m.half + clear + GIVE_WAY.rows[1] + GIVE_WAY.deep + WARNING.from;
+export const warningTo = (m: Pick<RoadMouth, 'half'>, clear: number, marks: number): number => warningFrom(m, clear) + marks * (WARNING.on + WARNING.off);
+
 /**
  * The lines down a road that comes to a mouth, `run` read from it: `warning` marks of the longer warning line back from the give-way line, then the road's own
- * dashes ([on, off]) counted from its far end, the first `dashFrom` m along it, and its edge lines, which stop where the corners begin.
+ * dashes ([on, off]) counted from its far end, the first `dashFrom` m along it, and its edge lines (`edge`: the sides it has one on), which stop where the corners begin.
  */
 export function approachSlabs(
-  m: RoadMouth, run: readonly RoadPoint[], clear: number, { warning = 0, dash, dashFrom = 0, width, edge }: { warning?: number, dash: number[], dashFrom?: number, width: number, edge: boolean },
+  m: RoadMouth, run: readonly RoadPoint[], clear: number, { warning = 0, dash, dashFrom = 0, width, edge }: { warning?: number, dash: number[], dashFrom?: number, width: number, edge: readonly number[] },
 ): PaintSlab[] {
   const total = run.slice(1).reduce((t, p, i) => t + Math.hypot(p.x - run[i].x, p.z - run[i].z), 0);
   const out: PaintSlab[] = [];
-  let s = m.half + clear + GIVE_WAY.rows[1] + GIVE_WAY.deep + WARNING.from;
+  let s = warningFrom(m, clear);
   for (let i = 0; i < warning; i++, s += WARNING.on + WARNING.off) out.push(lineSlab(run, s, s + WARNING.on, -width / 2, width / 2));
   const [on, off] = dash;
   for (let far = dashFrom; total - far - on >= s; far += on + off) out.push(lineSlab(run, total - far - on, total - far, -width / 2, width / 2));
-  if (edge) for (const side of [-1, 1]) out.push({ ...lineSlab(run, m.half + m.radius, total, side * (m.halfWidth - 0.3), side * (m.halfWidth - 0.2)), runsOn: true });
+  for (const side of edge) out.push({ ...lineSlab(run, m.half + m.radius, total, side * (m.halfWidth - 0.3), side * (m.halfWidth - 0.2)), runsOn: true });
   return out;
 }

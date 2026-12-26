@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
-import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthRows, mouthKerbs, kerbBacking, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
+import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthReach, mouthRows, mouthKerbs, kerbBacking, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
 import { canvasTexture, paintPixels } from './outbuildingProps.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { chippingGeometry } from './kits/nature.ts';
@@ -206,11 +206,9 @@ export function roadTexture(opts: TarmacLook = {}): HTMLCanvasElement {
 
 export { dashes };
 
-const smooth = (t: number): number => t * t * (3 - 2 * t);
 
 /** How much a crowned road is raised `o` m from its middle (a parabola: `height` at the middle, nothing at `half`). */
 export const crownAt = (crown: Crown, o: number): number => (Math.abs(o) >= crown.half ? 0 : crown.height * (1 - (o / crown.half) ** 2));
-const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /**
  * A point on a run of samples `s` along (in samples, about metres): where it is and which way it runs. `samples` are { x, z, tx, tz }.
@@ -227,25 +225,19 @@ export function pointOn(samples: readonly RoadPoint[], s: number): RoadPoint {
  * A strip along a run of `samples` ({ x, z, tx, tz }) from offset `a` to `b` across (positive is the right of the way it runs, looking along it
  * with z towards you), lying `lift` m over the ground (`heights.heightAt`), `cols` points across. The meshes come back (the caller adds them).
  *   from, to   the sample range it covers; `skip(p, i)` drops samples (a gap for a car park's mouth)
- *   flare      widen it by `flare.width` at the start, easing out over `flare.length` samples (a bellmouth)
  *   uv         texture repeats across, from `uvFrom` (a patch that shows the texture's middle, not its pale edge)
-
  *   crown      { height, half }: the road's camber, raised `height` m in the middle and falling to nothing `half` m out each side
- *   clampX     stop at this x (a strip meeting another road stops at its edge); `lead` are samples laid out before the first so the slanting end squashes flat
- *   clampMin   the same from the other side: start at this x (a street that runs east from the lane's east edge)
  */
 export function roadStrip(
   { samples, heights }: RoadRun, a: number, b: number, lift: number, material: THREE.Material,
-  { from = 0, to = Infinity, skip = null, flare = null, uv = 1, uvFrom = 0, cols = 5, clampX = Infinity, clampMin = -Infinity, lead = [], crown = null, along = 4 }: {
-    along?: number, from?: number, to?: number, skip?: Skip, flare?: Flare | null, uv?: number, uvFrom?: number, cols?: number, clampX?: number, clampMin?: number, lead?: readonly RunPoint[], crown?: Crown | null,
+  { from = 0, to = Infinity, skip = null, uv = 1, uvFrom = 0, cols = 5, crown = null, along = 4 }: {
+    along?: number, from?: number, to?: number, skip?: Skip, uv?: number, uvFrom?: number, cols?: number, crown?: Crown | null,
   } = {},
 ): THREE.Mesh[] {
-  const at = (i: number): RunPoint => (i < 0 ? lead[lead.length + i] : samples[i]);
   const runs: number[][] = [];
   let run: number[] | null = null;
-  [...lead, ...samples].forEach((p, n) => {
-    const i = n - lead.length;
-    const ok = (i >= from && i <= to && !(skip && skip(p, i))) || i < 0;
+  samples.forEach((p, i) => {
+    const ok = i >= from && i <= to && !(skip && skip(p, i));
     if (ok) (run ??= []).push(i);
     else if (run) {
       runs.push(run);
@@ -260,14 +252,13 @@ export function roadStrip(
     const uvs: number[] = [];
     const idx: number[] = [];
     r.forEach((i, k) => {
-      const p = at(i);
+      const p = samples[i];
       const nx = -p.tz;
       const nz = p.tx;
-      const widen = flare ? flare.width * (1 - smooth(clamp01(i / flare.length))) : 0;
       for (let c = 0; c < cols; c++) {
         const t = c / (cols - 1);
-        const o = a + (b - a) * t + (flare ? (t - 0.5) * 2 * widen : 0);
-        const x = Math.max(clampMin, Math.min(clampX, p.x + nx * o));
+        const o = a + (b - a) * t;
+        const x = p.x + nx * o;
         const z = p.z + nz * o;
         pos.push(x, heights.heightAt(x, z) + lift + (crown ? crownAt(crown, o) : 0), z);
         uvs.push(uvFrom + t * uv, i / along); // `along` samples to a length of its texture
@@ -447,7 +438,7 @@ export function buildRoadMesh(
     const clear = road.markings.giveWayAt ?? 0;
     const slabs = mouth ? [
       ...giveWaySlabs(mouth, clear), ...triangleSlabs(mouth, clear),
-      ...(raised ? approachSlabs(mouth, fromMouth, clear, { ...road.markings, edge: !!road.markings.edge, dash: road.dash ?? [3, 6], width: road.lineWidth ?? 0.14 }) : []),
+      ...(raised ? approachSlabs(mouth, fromMouth, clear, { ...road.markings, edge: road.markings.edge ? [-1, 1] : [], dash: road.dash ?? [3, 6], width: road.lineWidth ?? 0.14 }) : []),
     ] : [];
     const parts = [
       mouth ? raisedPaint(slabs, topOf(meshes[0].geometry, raised ? null : mouth), line) : road.markings.giveWay ? paintMarks(ctx, giveWayMarks(road, run), line, lift + 0.02) : null,
@@ -513,8 +504,8 @@ function laid(g: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
  * The carriageway of a road that stops at another's edge (#1531), `samples` read from there: its mouth (roadMouth.ts `mouthRows`), then the plain strip from
  * the first sample clear of the corners. The mouth's last row is that sample's, on the strip's own five points, so the two meet.
  */
-function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, lift: number, material: THREE.Material, crown: Crown | null): THREE.Mesh {
-  const from = samples.findIndex((p) => mouthDistance(mouth, p.x, p.z) >= mouth.radius + 0.4);
+export function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, lift: number, material: THREE.Material, crown: Crown | null): THREE.Mesh {
+  const from = samples.findIndex((p) => mouthDistance(mouth, p.x, p.z) >= mouthReach(mouth) + 0.4);
   const strip = roadStrip({ samples, heights }, -mouth.halfWidth, mouth.halfWidth, lift, material, { from, crown })[0];
   const pos: number[] = [];
   const uvs: number[] = [];
@@ -525,7 +516,7 @@ function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, lift: num
   rows.forEach((row) => {
     for (let c = 0; c <= last; c++) {
       const t = c / last;
-      const o = (t - 0.5) * 2 * row.half;
+      const o = (t - 0.5) * 2 * row.half[t < 0.5 ? 0 : 1];
       const { x, z } = mouthPoint(mouth, o, row.d);
       pos.push(x, heights.heightAt(x, z) + mouthLift(lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
       uvs.push(t, (from + row.d - met) / 4);
@@ -582,7 +573,7 @@ export const PAINT_THICK = 0.008;
 export const FLAT_PAINT = 0.004;
 
 /** Slabs of paint (roadMouth.ts) `PAINT_THICK` proud of the road's own surface (`top`), with sides down to it, in one mesh. */
-function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh {
+export function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh {
   const pos: number[] = [];
   const normals: number[] = [];
   const [a, b, c, side, n] = Array.from({ length: 5 }, () => new THREE.Vector3());
@@ -676,7 +667,7 @@ const v3 = ([x, y, z]: number[]): THREE.Vector3 => new THREE.Vector3(x, y, z);
 /**
  * The kerbs round a side road's two corners (roadMouth.ts `mouthKerbs`), in concrete, and the gravel they are backed with (`kerbBacking`), each one mesh.
  */
-function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): THREE.Mesh[] {
+export function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): THREE.Mesh[] {
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
