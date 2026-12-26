@@ -26,9 +26,9 @@ type Kept = TileBounds | { reach: number };
 
 /**
  * A piece whose far shapes are also the tail of another's far version, on its `userData.farShare` (the garage's in the village's, #1518): from far off, where both
- * are far, the two are one call. `piece` is the other, and its far mesh's vertices from `from` on are this one's.
+ * are far, the two are one call. `piece` is the other, and its far mesh's vertices from `from` on are this one's. While it is `lit`, after dark, it is drawn by itself.
  */
-export interface FarShare { piece: THREE.Object3D, mesh: THREE.Mesh, from: number }
+export interface FarShare { piece: THREE.Object3D, mesh: THREE.Mesh, from: number, lit: boolean }
 
 /** Whether a material glows: one that does shows from a long way off. */
 const glows = (m: THREE.Material | undefined): boolean =>
@@ -617,9 +617,9 @@ export class FarDetail {
   }
 
   /** Has the far version of `o` drawn once, once both have been swapped: with the other's while that is far too, else by itself, or not at all while `o` is full. */
-  shareFar(o: THREE.Object3D, { piece, mesh, from }: FarShare): void {
-    const together = !piece.visible;
-    mesh.geometry.setDrawRange(0, o.visible ? from : Infinity);
+  shareFar(o: THREE.Object3D, { piece, mesh, from, lit }: FarShare): void {
+    const together = !piece.visible && !lit;
+    mesh.geometry.setDrawRange(0, !o.visible && together ? Infinity : from);
     o.userData.farVersion.visible = !o.visible && !together;
   }
 

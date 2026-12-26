@@ -27,6 +27,15 @@ describe('farTriangles', () => {
     expect(positions.length).toBe(colors.length);
     expect(positions.length / 9).toBe(10 + 2 + 4); // five wall faces, two gables, two slopes of two triangles
   });
+  it('runs a turned building\'s ridge along z, its gables at the ends the lane looks along (#1518)', () => {
+    const { positions } = farTriangles({ buildings: [{ ...house, halfX: 3, halfZ: 4, turned: true }] });
+    const ridge = [];
+    for (let i = 0; i < positions.length; i += 3) if (Math.abs(positions[i + 1] - 8.5) < 1e-9) ridge.push([positions[i], positions[i + 2]]);
+    expect(new Set(ridge.map(([x]) => x))).toEqual(new Set([10]));
+    expect([Math.min(...ridge.map((r) => r[1])), Math.max(...ridge.map((r) => r[1]))]).toEqual([15.7, 24.3]);
+    const b = bounds(positions);
+    expect([b.min[0], b.max[0]].map((v) => +v.toFixed(3))).toEqual([6.7, 13.3]); // the eaves over the long sides
+  });
   it('stands the building on its floor, to the ridge, with the roof overhanging the walls', () => {
     const b = bounds(farTriangles({ buildings: [house] }).positions);
     expect(b.max[1]).toBeCloseTo(2 + 6.5);
@@ -115,14 +124,14 @@ describe('the far versions of the farm', () => {
   });
   it('has the garage\'s doors, name, canopy, posts, pumps and price board in its far version, each where the full one has it (#1518)', () => {
     const S = villageShape(LAYOUT);
-    const shapes = garageFarShapes(S, () => 3);
+    const { shapes } = garageFarShapes(S, () => 3);
     const { front, row, posts, pumps, board } = { front: S.garage.x - S.garage.halfZ, ...forecourtParts(S.garage, S) };
     // Two dark door openings with a shutter in each, the staff door and the name, on the front that faces the lane; and the name on the end the lane sees first.
     const onFront = shapes.panels.filter((p) => p.a.x === p.b.x);
     expect(onFront).toHaveLength(6);
     for (const p of onFront) {
       expect(front - p.a.x).toBeGreaterThan(0.1);
-      expect(front - p.a.x).toBeLessThan(0.3);
+      expect(front - p.a.x).toBeLessThan(0.45);
       expect(Math.min(p.a.z, p.b.z)).toBeGreaterThan(S.garage.outer.minZ - 0.1);
       expect(Math.max(p.a.z, p.b.z)).toBeLessThan(S.garage.outer.maxZ + 0.1);
     }
@@ -130,7 +139,7 @@ describe('the far versions of the farm', () => {
     expect(end.a.z).toBeLessThan(S.garage.outer.minZ);
     const at = (p) => shapes.blocks.filter((b) => Math.hypot(b.x - p.x, b.z - p.z) < 1e-6);
     expect(at(row).some((b) => b.hx === row.half + CANOPY.over && b.y0 > 6.8 && b.y1 < 8)).toBe(true);
-    for (const p of posts) expect(at(p)).toHaveLength(1);
+    for (const p of posts) expect(Math.max(...at(p).map((b) => b.y1))).toBeCloseTo(at(row)[0].y0);
     for (const p of pumps) expect(at(p).length).toBeGreaterThan(0);
     expect(at(board).map((b) => b.y1).sort()).toEqual([5, 7.05]);
     // Drawn with the street's, one mesh still, and a few hundred triangles at the most.

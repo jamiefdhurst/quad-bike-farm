@@ -50,6 +50,7 @@ const NOT_MODELS = {
   'world/garageCornerProps.ts: buildGarageCorner': 'the footway round the garage and its walls, made inside buildVillage ("village")',
   'world/villageBuildings.ts: buildGarage': 'the garage, made inside buildVillage ("village")',
   'world/hedgeFar.ts: buildFarHedges': 'the hedges\' far strips: plain on purpose, drawn only beyond 150 m, where the leafy blocks of the near version (made inside buildProps) are left out',
+  'world/farVersion.ts: buildFarGlow': 'what is lit of a far version after dark (#1518): a window, a strip of light, drawn only from beyond the full one',
   'world/farVersion.ts: buildFarVersion': 'the far version of the village and the neighbour\'s farm: plain boxes on purpose, hung on `userData.farVersion` and never in the scene up close',
   'world/landmarkProps.ts: buildFieldLandmarks': 'calls each field landmark\'s builder in turn; each is built on its own ("loneOak", "oldGateposts", "deadElm", "farPond", "castRoller", "loneAsh", "brookAlders", "bigOaks", "pollardOak")',
   'world/props.ts: buildProps': 'calls every world builder above in turn; each of them is built on its own',

@@ -8,16 +8,16 @@ import * as THREE from 'three';
 const EAVE = 0.3; // m the roof overhangs the wall at the eaves and the gable
 const SINK = 0.3; // m the walls go into the ground, so no gap shows where it isn't quite level
 
-/** A building of a far version: where its floor is, its size, the ridge running along x, and its wall's and roof's colours. */
-export interface FarHouse { x: number; z: number; y: number; halfX: number; halfZ: number; wallHeight: number; ridge: number; wall: THREE.ColorRepresentation | undefined; roof: THREE.ColorRepresentation }
+/** A building of a far version: where its floor is, its size, its ridge running along x or, `turned`, along z, and its wall's and roof's colours. */
+export interface FarHouse { x: number; z: number; y: number; halfX: number; halfZ: number; turned?: boolean; wallHeight: number; ridge: number; wall: THREE.ColorRepresentation | undefined; roof: THREE.ColorRepresentation }
 /** A plain block of a far version (a wall, a row of trees): its middle, half sizes, foot and height, and colour. */
 export interface FarWall { x: number; z: number; hx: number; hz: number; y: number; height: number; color: THREE.ColorRepresentation }
 /** A box standing on nothing (a canopy, a post, a board): its middle, half sizes along and across it, its turn, its foot's and top's heights, and colour. */
 export interface FarBlock { x: number; z: number; hx: number; hz: number; yaw: number; y0: number; y1: number; color: THREE.ColorRepresentation }
 /** A flat upright rectangle (a door, a sign), from `a` to `b` on the ground and `y0` to `y1` up. */
 export interface FarPanel { a: { x: number, z: number }; b: { x: number, z: number }; y0: number; y1: number; color: THREE.ColorRepresentation }
-/** A level sheet (a yard's concrete). */
-export interface FarFloor { minX: number; maxX: number; minZ: number; maxZ: number; y: number; color: THREE.ColorRepresentation }
+/** A sheet on the ground (a yard's concrete, a ramp), as high as `y` at each corner. */
+export interface FarFloor { minX: number; maxX: number; minZ: number; maxZ: number; y(x: number, z: number): number; color: THREE.ColorRepresentation }
 /** What a far version is made of. */
 export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[]; blocks?: FarBlock[]; panels?: FarPanel[]; floors?: FarFloor[] }
 
@@ -28,7 +28,7 @@ const rgb = (hex: THREE.ColorRepresentation | undefined) => {
 
 /**
  * Triangles for the shapes the far version is made of, as flat arrays: `positions` (x, y, z a vertex) and `colors` (r, g, b a vertex).
- * A building is `{ x, z, y, halfX, halfZ, wallHeight, ridge, wall, roof }` (y the floor's level, the ridge running along x, colours any
+ * A building is `{ x, z, y, halfX, halfZ, wallHeight, ridge, wall, roof }` (y the floor's level, the ridge running along x, or z if `turned`, colours any
  * THREE.Color input); a wall is `{ x, z, hx, hz, y, height, color }`. They are made in the order the kinds are named here.
  */
 export function farTriangles({ buildings = [], walls = [], blocks = [], panels = [], floors = [] }: FarShapes): { positions: number[], colors: number[] } {
@@ -59,14 +59,17 @@ export function farTriangles({ buildings = [], walls = [], blocks = [], panels =
     const eave = b.y + b.wallHeight;
     const top = b.y + b.ridge;
     box(x0, x1, b.y - SINK, eave, z0, z1, wall);
+    // `u` along the ridge and `v` across it, a quarter turn round on one that faces the lane.
+    const [long, across] = b.turned ? [b.halfZ, b.halfX] : [b.halfX, b.halfZ];
+    const at = (u: number, y: number, v: number) => (b.turned ? [b.x + v, y, b.z - u] : [b.x + u, y, b.z + v]);
     // The gable ends, in wall colour, up to the ridge.
-    tri([x0, eave, z0], [x0, eave, z1], [x0, top, b.z], wall);
-    tri([x1, eave, z1], [x1, eave, z0], [x1, top, b.z], wall);
+    tri(at(-long, eave, -across), at(-long, eave, across), at(-long, top, 0), wall);
+    tri(at(long, eave, across), at(long, eave, -across), at(long, top, 0), wall);
     // The two slopes, overhanging a little and dropping a little below the eaves at the edge.
-    const drop = (EAVE * (top - eave)) / b.halfZ;
+    const drop = (EAVE * (top - eave)) / across;
     for (const side of [-1, 1]) {
-      const ez = b.z + side * (b.halfZ + EAVE);
-      quad([x0 - EAVE, eave - drop, ez], [x1 + EAVE, eave - drop, ez], [x1 + EAVE, top, b.z], [x0 - EAVE, top, b.z], roof);
+      const v = side * (across + EAVE);
+      quad(at(-long - EAVE, eave - drop, v), at(long + EAVE, eave - drop, v), at(long + EAVE, top, 0), at(-long - EAVE, top, 0), roof);
     }
   }
   for (const w of walls) box(w.x - w.hx, w.x + w.hx, w.y - SINK, w.y + w.height, w.z - w.hz, w.z + w.hz, rgb(w.color));
@@ -82,7 +85,10 @@ export function farTriangles({ buildings = [], walls = [], blocks = [], panels =
     quad(at(-1, y1, 1), at(1, y1, 1), at(1, y1, -1), at(-1, y1, -1), col);
   }
   for (const { a, b, y0, y1, color } of panels) quad([a.x, y0, a.z], [b.x, y0, b.z], [b.x, y1, b.z], [a.x, y1, a.z], rgb(color));
-  for (const f of floors) quad([f.minX, f.y, f.maxZ], [f.maxX, f.y, f.maxZ], [f.maxX, f.y, f.minZ], [f.minX, f.y, f.minZ], rgb(f.color));
+  for (const { minX, maxX, minZ, maxZ, y, color } of floors) {
+    const at = (x: number, z: number) => [x, y(x, z), z];
+    quad(at(minX, maxZ), at(maxX, maxZ), at(maxX, minZ), at(minX, minZ), rgb(color));
+  }
   return { positions, colors };
 }
 
@@ -100,6 +106,17 @@ export function buildFarVersion(name: string, shapes: FarShapes): THREE.Group {
   mesh.name = `${name}Mesh`;
   group.add(mesh);
   return group;
+}
+
+/** What is lit in a far version after dark, as one mesh in a `glow` material its place already turns up with the dark. It is a call, so show it only then. */
+export function buildFarGlow(name: string, shapes: FarShapes, glow: THREE.Material): THREE.Mesh {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(farTriangles(shapes).positions, 3));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, glow);
+  mesh.name = name;
+  mesh.visible = false;
+  return mesh;
 }
 
 /**

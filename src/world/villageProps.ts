@@ -26,7 +26,7 @@ import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
 import { enableShadows } from './assets.ts';
 import { cone } from './startLine.ts';
-import { buildFarVersion, type FarShapes } from './farVersion.ts';
+import { buildFarVersion, buildFarGlow, type FarShapes } from './farVersion.ts';
 import { garageFarShapes } from './garageFar.ts';
 import type { FarShare } from './farDetail.ts';
 import type { VillageContext, VillageProxy, PumpProxy, VillageBuilding } from './villageBuildings.ts';
@@ -513,8 +513,8 @@ export function farVillage(S: VillageShape, heights: Pick<TerrainHeight, 'height
   const buildings = list.map((b) => {
     const wall = b.kind === 'cottage' || b.kind === 'farmhouse' || b.kind === 'barn' ? (b.wall === 'render' ? ('paint' in b ? b.paint : undefined) : WALLS[b.wall]) : b.kind === 'shop' ? WALLS.brick : b.kind === 'pub' ? '#ece5d0' : WALLS.brick;
     const roof = b.kind === 'garage' || b.kind === 'barn' ? '#8d9294' : ('design' in b ? b.design : undefined) === 'thatched' ? '#8a7440' : b.kind === 'cottage' && b.wall !== 'stone' ? '#a85a3e' : '#42474c';
-    const turned = Math.abs(Math.sin(b.yaw ?? 0)) > 0.5; // a house facing the lane has its frontage along z
-    return { x: b.x, z: b.z, y: heights.heightAt(b.x, b.z), halfX: turned ? b.halfZ : b.halfX, halfZ: turned ? b.halfX : b.halfZ, wallHeight: b.wallHeight, ridge: b.ridge, wall, roof };
+    const turned = Math.abs(Math.sin(b.yaw ?? 0)) > 0.5; // a house facing the lane has its frontage, and its ridge, along z
+    return { x: b.x, z: b.z, y: heights.heightAt(b.x, b.z), halfX: turned ? b.halfZ : b.halfX, halfZ: turned ? b.halfX : b.halfZ, turned, wallHeight: b.wallHeight, ridge: b.ridge, wall, roof };
   });
   return buildFarVersion(name, { ...more, buildings });
 }
@@ -706,7 +706,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
   scene.add(root, garage);
   // The garage's far shapes are the last of the village's, so the two are one mesh while both are far, and a mesh of its own while the street alone is full (`FarShare`).
-  const garageMore = garageFarShapes(S, heights.heightAt) ?? {};
+  const { shapes: garageMore, lit } = garageFarShapes(S, heights.heightAt) ?? { shapes: {}, lit: {} };
   const others = S.buildings.filter((b) => b.kind !== 'garage');
   const garages = S.buildings.filter((b) => b.kind === 'garage');
   const far = farVillage(S, heights, [...others, ...garages], 'villageFar', garageMore);
@@ -717,8 +717,10 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   garage.userData.farVersion = garageFar;
   garageFar.visible = false;
   const [farMesh, tail] = [far, garageFar].map((g) => g.children[0]);
+  const garageGlow = buildFarGlow('villageGarageFarGlow', lit, M.signGlow);
+  garageFar.add(garageGlow);
   if (farMesh instanceof THREE.Mesh && tail instanceof THREE.Mesh) {
-    const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count };
+    const share: FarShare = { piece: root, mesh: farMesh, from: farMesh.geometry.getAttribute('position').count - tail.geometry.getAttribute('position').count, lit: false };
     garage.userData.farShare = share;
   }
   scene.add(far, garageFar);
@@ -753,6 +755,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
       M.setNight(darkness);
       const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
       for (const n of ctx.night) n.mat.emissiveIntensity = k * n.strength;
+      garageGlow.visible = k > 0;
+      if (garage.userData.farShare) garage.userData.farShare.lit = k > 0;
     },
   };
 }
