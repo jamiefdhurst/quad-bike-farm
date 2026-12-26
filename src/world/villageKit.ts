@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import type { FixedBox } from './buildContext.ts';
 import { crossGableBox } from './villagePlaces.ts';
+import { quarterTurn } from './buildingFrame.ts';
 import { makeVillageMaterials, type VillageMaterials } from './villageMaterials.ts';
 import { stream } from '../core/random.ts';
 import type { Random } from '../core/saveData.ts';
@@ -47,8 +48,7 @@ export class Frame {
 
   constructor({ group, x, z, yaw, y0, fixedBox }: { group: THREE.Object3D, x: number, z: number, yaw: number, y0: number, fixedBox: FixedBox }) {
     Object.assign(this, { group, x, z, yaw, y0, fixedBox });
-    this.cos = Math.round(Math.cos(yaw));
-    this.sin = Math.round(Math.sin(yaw));
+    Object.assign(this, quarterTurn(yaw));
   }
 
   /** The room a window at a local place looks into (villageWindows.ts): from the building's own number, not a random stream, and not the same as one near it while there is another to be had. */

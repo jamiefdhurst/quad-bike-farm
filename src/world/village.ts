@@ -6,6 +6,7 @@ import type { VillageLayout } from './layout.ts';
 import type { Bounds } from './polygons.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { cornerOf, garageCorner } from './garageCorner.ts';
+import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 
 /** The village in the layout (`layout.village`), and the closed gate at its road's end that the first farm's had. */
 export type VillageData = VillageLayout['village'] & { end?: { beyond: number[][], back: number, rise: number } | null, flat?: boolean };
@@ -20,7 +21,6 @@ export interface VillageShapeLayout {
 /** A point along a road with its unit heading. */
 interface Heading { x: number; z: number; tx: number; tz: number }
 
-const rect = (x: number, z: number, hx: number, hz: number): Bounds => ({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
 const inRect = (r: Bounds, x: number, z: number, margin = 0): boolean => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
 export const OAK_CROWN = 5.2; // m a crown spreads from its trunk, a unit of scale (the oak in villageProps.ts)
 const outside = (r: Bounds, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
@@ -139,12 +139,9 @@ export function pavementEndRun(layout: VillageShapeLayout): Heading[] | null {
 /** The MOT bay in the garage's own frame: its middle `x` along the front and `front` m out from it, `len` along the wall and `wid` across, in m. */
 export const MOT_BAY = { x: -4.4, front: 2.4, len: 5.2, wid: 2.5 };
 
-/** The MOT bay's rectangle in the world, from the garage (which faces south at yaw 0 and north at yaw Math.PI): where the painted bay lies on the forecourt. */
-export function motBayRect(garage: { x: number, z: number, yaw: number, halfZ: number }): Bounds {
-  const t = Math.cos(garage.yaw) > 0 ? 1 : -1;
-  const x = garage.x + t * MOT_BAY.x;
-  const z = garage.z + t * (garage.halfZ + MOT_BAY.front);
-  return { minX: x - MOT_BAY.len / 2, maxX: x + MOT_BAY.len / 2, minZ: z - MOT_BAY.wid / 2, maxZ: z + MOT_BAY.wid / 2 };
+/** The MOT bay's rectangle in the world, from the garage, whichever way it faces: where the painted bay lies on the forecourt. */
+export function motBayRect(garage: Framed & { halfZ: number }): Bounds {
+  return frameRect(garage, MOT_BAY.x, garage.halfZ + MOT_BAY.front, MOT_BAY.len / 2, MOT_BAY.wid / 2);
 }
 
 /** A bay at a pump, m: how long it is along the island, and how far out from the pumps' line its near and far sides are. */
@@ -152,11 +149,11 @@ const PUMP_BAY = { len: 4.8, near: 0.75, far: 3 };
 
 /**
  * What is painted on the forecourt at each pump, in the world: a bay each side of the island (#1520), a pale line down its outer side and one across its far
- * end (away from the garage, where you pull up to), and a drain grating beyond. Each is { x, z, w, d } (a box `w` along x and `d` along z). The row runs out from the
- * garage, and no bay reaches back to the MOT bay.
+ * end (away from the garage, where you pull up to), and a drain grating beyond. Each is { x, z, w, d } (a box `w` along x and `d` along z). The row runs down the
+ * forecourt along z, away from the garage's middle, and no bay reaches back to the MOT bay.
  */
-export function forecourtMarkings(garage: { yaw: number }, pumps: { spots: ReadonlyArray<{ x: number, z: number }> }): { lines: MarkBox[], drains: MarkBox[] } {
-  const t = Math.cos(garage.yaw) > 0 ? 1 : -1; // the way from the garage out over the forecourt: +z facing south, -z facing north
+export function forecourtMarkings(garage: { z: number }, pumps: { spots: ReadonlyArray<{ x: number, z: number }> }): { lines: MarkBox[], drains: MarkBox[] } {
+  const t = pumps.spots[0].z > garage.z ? 1 : -1; // the way down the row from the garage
   const out: { lines: MarkBox[], drains: MarkBox[] } = { lines: [], drains: [] };
   const { len, near, far } = PUMP_BAY;
   for (const p of pumps.spots) {
@@ -268,7 +265,8 @@ export function roadLeadIn(first: Heading, count: number, step: number): Heading
   });
 }
 
-export const frontOf = (b: { yaw: number, z: number, halfZ: number }): { z: number, face: number } => (Math.cos(b.yaw) > 0 ? { z: b.z + b.halfZ, face: 1 } : { z: b.z - b.halfZ, face: -1 });
+/** The middle of a building's front, and the way along z it faces: 1 south, -1 north, 0 for one turned to face along x. */
+export const frontOf = (b: Framed & { halfZ: number }): { x: number, z: number, face: number } => ({ ...frameWorld(b, 0, b.halfZ), face: quarterTurn(b.yaw).cos });
 
 /** Where a house's front door is along its front (its own x), by design: what the front garden's gate and path line up with (villageHouses.ts draws the door there). */
 export function frontDoorX(b: { design?: string, halfX: number }): number {
@@ -375,13 +373,13 @@ function buildShape(layout: VillageShapeLayout) {
     { id: 'shop', kind: 'shop' as const, ...v.shop },
     { id: 'garage', kind: 'garage' as const, ...v.garage },
     ...v.cottages.map((c) => ({ kind: 'cottage' as const, ...c })),
-  ].map((b) => ({ ...b, outer: rect(b.x, b.z, b.halfX, b.halfZ) }));
+  ].map((b) => ({ ...b, outer: frameRect(b, 0, 0, b.halfX, b.halfZ) }));
   // The lane's approach (#819): three houses facing the lane (a quarter turn, so their frontage is along z) and a small farm's house and barn. Apart from `buildings`,
   // which are along the street, but as much a part of what is built on and levelled.
   const laneBuildings = [
     ...(v.approach?.houses ?? []).map((c) => ({ kind: 'cottage' as const, approach: true, ...c })),
     ...(v.approach ? [{ kind: 'farmhouse' as const, approach: true, ...v.approach.farm.house }, { kind: 'barn' as const, approach: true, ...v.approach.farm.barn }] : []),
-  ].map((b) => ({ ...b, outer: Math.abs(Math.sin(b.yaw ?? 0)) > 0.5 ? rect(b.x, b.z, b.halfZ, b.halfX) : rect(b.x, b.z, b.halfX, b.halfZ) }));
+  ].map((b) => ({ ...b, outer: frameRect({ x: b.x, z: b.z, yaw: b.yaw ?? 0 }, 0, 0, b.halfX, b.halfZ) }));
   const carPark = v.pub.carPark;
   // Where the side road meets the lane: it starts at the lane's west edge (the lane's own tarmac is under the rest), and the give-way line sits
   // just inside that, across the half of the road that carries traffic out (the north side, the left heading east).

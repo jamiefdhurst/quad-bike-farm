@@ -784,9 +784,13 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   const { M, S, random } = ctx;
   const f = frameFor(ctx, b);
   const m = mixed(M, { wall: M.brick, roof: M.tin, ridgeCap: M.tin });
-  const ground = (x: number, z: number): number => underfoot(ctx, f, f.world(x, z).x < S.forecourt.maxX ? FORECOURT_LIFT : 0)(x, z); // the concrete stops short of its east end
-  // Its walls go down to the bank at its north-east corner (#1520). The front's west pipe comes down between the stack of tyres and the roller door, and its east ones short of the bank.
-  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2, sink: 0.9, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35], back: [0.2 - b.halfX, b.halfX - 1.7] } });
+  const ground = (x: number, z: number): number => {
+    const p = f.world(x, z);
+    const fc = S.forecourt;
+    return underfoot(ctx, f, p.x > fc.minX && p.x < fc.maxX && p.z > fc.minZ && p.z < fc.maxZ ? FORECOURT_LIFT : 0)(x, z); // the concrete is before it, and the bank behind
+  };
+  // Its walls go down to the bank behind it (#1520), and to the brook's at its end. The front's first pipe comes down between the stack of tyres and the roller door.
+  shellAndRoof(f, b, m, { plinthMat: M.concrete, plinth: 0.4, eave: 0.3, verge: 0.2, sink: 2.2, ground, pipes: { front: [0.8 - b.halfX, b.halfX - 0.35] } });
   f.solid(0, b.wallHeight / 2, 0, b.halfX, b.wallHeight / 2 + 0.6, b.halfZ);
   const front = b.halfZ;
   // Two workshop bays, each a roller door in a steel frame with its shutter box over it, and an ordinary steel door at the end for staff.
@@ -855,14 +859,13 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   }
   for (const pk of packets) ctx.partProxies.push(proxyAt(ctx, f, pk.id, pk.x, 1.2, front + 0.3, 0.6, 1.2, 0.5));
   ctx.partProxies.push(proxyAt(ctx, f, 'tyreQuad', -7.9, 0.75, front + 0.45, 0.9, 1.5, 0.9));
-  // The MOT bay: a white-lined rectangle on the forecourt in front of the western roller door, long side along the wall, and a test centre board with a
-  // clipboard on the wall by the east door (a garage facing north has its frame turned about, so a world x is the frame's x negated; one facing south does not).
+  // The MOT bay: a white-lined rectangle on the forecourt in front of the roller door furthest from the staff's, long side along the wall, and a test centre board with a
+  // clipboard on the wall by the staff door.
   const bayX = MOT_BAY.x;
   const bayZ = front + MOT_BAY.front;
   const bayLen = MOT_BAY.len;
   const bayWid = MOT_BAY.wid;
-  const turn = Math.cos(b.yaw) > 0 ? 1 : -1; // the frame is turned about when the garage faces north (yaw Math.PI), so its offsets are the world's negated
-  const bayWorld = { x: b.x + turn * bayX, z: b.z + turn * bayZ };
+  const bayWorld = f.world(bayX, bayZ);
   const bayY = ctx.heights.heightAt(bayWorld.x, bayWorld.z) - f.y0 + 0.07;
   const lineMat = M.groundPaint;
   const paint = (w: number, d: number, x: number, z: number): THREE.Mesh => f.box(w, 0.012, d, lineMat, x, bayY, z, 0.6);
@@ -876,7 +879,7 @@ export function buildGarage(ctx: VillageContext, b: BuildingOf<'garage'> | undef
   f.box(0.3, 0.42, 0.012, lineMat, 5.4, 1.5, front + 0.12, 0.6); // its sheet
   f.box(0.12, 0.04, 0.03, M.iron, 5.4, 1.78, front + 0.11, 0.6); // and the clip
   ctx.motProxy = proxyAt(ctx, f, 'mot', 5.4, 1.5, front + 0.3, 1.1, 1.6, 0.7);
-  ctx.motBay = { x: bayWorld.x, z: bayWorld.z, yaw: Math.PI / 2 }; // world middle and heading of a vehicle parked along it (the wall runs along x)
+  ctx.motBay = { x: bayWorld.x, z: bayWorld.z, yaw: b.yaw + Math.PI / 2 }; // world middle and heading of a vehicle parked along it, beside the wall
   // The forecourt's pumps: three, on an island under the canopy, in a frame of their own that runs from the first to the last (#1520).
   const { row } = forecourtParts(b, S);
   const iy = ctx.heights.heightAt(row.x, row.z);

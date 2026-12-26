@@ -1738,7 +1738,7 @@ function laneGate(z: number, way: 1 | -1): Array<{ kind: 'limit' | 'village'; at
  * Nether Thornby (#688), plan metres: across the lane, its street leaving the lane's east edge at a junction (the brook passes under the lane's bridge 60 m
  * north of it) and running east, past the pub, the green, the shop and the cottages, to the stub of it at the A-road (`STREET_STUB_PLAN`). Every building
  * is centred on its footprint on the plan's map (docs/farm-plan.svg) at the size it was built at, and faces the street: yaw 0 on the north side (its front
- * to the south), Math.PI on the south. The garage is on the corner of the lane and the street, its forecourt south of it with a way in off the lane and out onto the street (#1520). The church's plot, the hall
+ * to the south), Math.PI on the south. The garage is on the corner of the lane and the street, turned to face the lane across its forecourt, with a way in off the lane and out onto the street (#1520). The church's plot, the hall
  * and the playing field are left clear (`clear`, #715, #716). Everything is an offset from `anchor`, so the village moves as one (layoutAnchors.js).
  */
 export const VILLAGE_PLAN = {
@@ -1753,9 +1753,10 @@ export const VILLAGE_PLAN = {
   },
   shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 732], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 727.2] },
   garage: {
-    name: 'Hollis Motors', at: [920, 672.2], halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
-    // On the corner of the lane and the street (#1520): the row of pumps runs down the forecourt, which with the garage's floor is one flat level, the land's at `level`.
-    pumps: [[918, 688], [918, 696], [918, 704]], forecourt: [910.4, 676.4, 926, 711.4], board: { at: [911, 710.8], yaw: (3 * Math.PI) / 4 }, level: [919.25, 696],
+    name: 'Hollis Motors', at: [926.6, 677], yaw: -Math.PI / 2, halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
+    // On the corner of the lane and the street (#1520): the garage is at the back, facing the lane across its forecourt, and the row of pumps runs down the forecourt south of it.
+    // Its floor and the forecourt, which runs in under it, are one flat level, the land's at `level`.
+    pumps: [[918, 688], [918, 696], [918, 704]], forecourt: [910.4, 668.4, 926, 711.4], board: { at: [911, 710.8], yaw: (3 * Math.PI) / 4 }, level: [919.25, 696],
     // The ramps in off the lane's edge and out to the street's, each with its dropped kerb a little longer (z along the lane, x along the street).
     wayIn: { rect: [907.6, 680, 912.6, 690], kerb: [678.5, 691.5] }, wayOut: { rect: [919, 711.4, 925, 718.3], kerb: [917.5, 926.5] },
     footway: [907.6, 659, 909.3, 714.3], // against the lane's edge, from the bridge's parapet to the corner, where it turns along the street's mouth (garageCorner.ts)
@@ -1836,7 +1837,7 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
     },
     shop: { ...building(P.shop), yaw: Math.PI },
     garage: {
-      ...building(G), yaw: 0, pumps: { spots: G.pumps.map((p) => pt(p)) }, forecourt: rect(G.forecourt), board: { ...pt(G.board.at), yaw: G.board.yaw }, level: pt(G.level),
+      ...building(G), pumps: { spots: G.pumps.map((p) => pt(p)) }, forecourt: rect(G.forecourt), board: { ...pt(G.board.at), yaw: G.board.yaw }, level: pt(G.level),
       wayIn: { ...rect(G.wayIn.rect), kerb: rect([G.wayIn.rect[0], G.wayIn.kerb[0], G.wayIn.rect[0], G.wayIn.kerb[1]]) },
       wayOut: { ...rect(G.wayOut.rect), kerb: rect([G.wayOut.kerb[0], G.wayOut.rect[3], G.wayOut.kerb[1], G.wayOut.rect[3]]) },
       footway: rect(G.footway),

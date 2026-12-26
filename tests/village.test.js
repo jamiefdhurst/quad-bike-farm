@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import * as THREE from 'three';
 import { villageShape, smoothRoad, frontOf, roadMarks, OAK_CROWN } from '../src/world/village.ts';
+import { frameWorld } from '../src/world/buildingFrame.ts';
 import { Frame, bayWindow } from '../src/world/villageKit.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
@@ -27,11 +28,16 @@ describe('the village', () => {
 
 
   it('turns every front to the road', () => {
-    for (const b of S.buildings) {
+    for (const b of S.buildings.filter((q) => q !== S.garage)) {
       const f = frontOf(b);
       const r = S.roadAt(b.x, f.z);
       expect(Math.sign(r.at.z - f.z), b.id).toBe(f.face); // the road lies the way the front faces
     }
+    // The garage's is to the lane (#1520): square on to it, with its forecourt between them.
+    const f = frontOf(S.garage);
+    expect(f.face).toBe(0);
+    expect(f.x).toBeCloseTo(S.garage.outer.minX, 6);
+    expect(f.x - (LAYOUT.publicLane.x + LAYOUT.publicLane.halfWidth)).toBeGreaterThan(12);
   });
 
   it('keeps the car park and the forecourt off the buildings and the road', () => {
@@ -50,7 +56,11 @@ describe('the village', () => {
     const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
     for (const b of [S.pub, S.shop, S.garage]) {
       const ys = [];
-      for (const dx of [-0.8, 0, 0.8]) for (const dz of [-0.8, 0, 0.8]) ys.push(heights.heightAt(b.x + dx * b.halfX, b.z + dz * b.halfZ));
+      for (const dx of [-0.8, 0, 0.8]) for (const dz of [-0.8, 0, 0.8]) {
+        if (b === S.garage && dz < 0) continue; // its back half stands over the bank (#1520)
+        const p = frameWorld(b, dx * b.halfX, dz * b.halfZ);
+        ys.push(heights.heightAt(p.x, p.z));
+      }
       expect(Math.max(...ys) - Math.min(...ys), b.id).toBeLessThan(0.01);
     }
     const c = S.carPark;

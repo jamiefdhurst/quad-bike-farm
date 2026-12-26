@@ -14,7 +14,6 @@ export interface Ramp extends Bounds { kerb: Bounds }
 
 /** What the garage's corner is laid from (`layout.village.garage`, layout.ts `VILLAGE_PLAN`). */
 export interface CornerGarage {
-  halfX: number; halfZ: number; x: number; z: number;
   forecourt: Bounds;
   level: { x: number, z: number };
   wayIn: Ramp;
@@ -29,9 +28,9 @@ export interface CornerStreet { road: readonly RoadSample[]; half: number; pavem
 export interface FootwayStation { kerb: Pt; back: Pt; lift: number }
 
 /** m: how the level eases into the land round it. West, and south as far as the way out, it is a step a wall stands in; east and north a bank of grass, done by the car park and the brook. */
-const EASE = { west: 0.7, south: 1, east: 4.5, north: 4.2, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
-/** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 1.4 east, under the garage's gully; and how far inside the garage's back wall the bank starts, so its walls go down to it. */
-const PAST = { west: 0.4, south: 0.6, east: 1.4, back: 0.8 };
+const EASE = { west: 0.7, south: 1, east: 4.5, north: 3.45, southEast: 4 }; // (`southEast`: past the way out, where no wall holds it)
+/** m the level runs past the slab: 0.4 west and 0.6 south to the metre the wall stands in, 0.4 north, to the ground's next metre, and 1.4 east, past the middle of the garage, whose back and north walls go down to the bank. */
+const PAST = { west: 0.4, south: 0.6, east: 1.4, north: 0.4 };
 const RAMP_EASE = { in: 1.5, out: 1 }; // m a ramp's sides take to run out into the ground beside it
 const OUT_SPLAY = 0.1; // m the way out runs past the slab's side by at the pavement, towards the A-road
 const CORNER = 1.2; // m the footway's kerb is cut back from the corner of the lane and the street
@@ -46,9 +45,9 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const outside = (r: Bounds, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
 
 /** A garage with everything its corner is laid from, or null: a farm's garage without a forecourt of its own has none of it. */
-export function cornerOf(g: Partial<CornerGarage> & Pick<CornerGarage, 'x' | 'z' | 'halfX' | 'halfZ'>): CornerGarage | null {
-  const { forecourt, level, wayIn, wayOut, footway, x, z, halfX, halfZ } = g;
-  return forecourt && level && wayIn && wayOut && footway ? { x, z, halfX, halfZ, forecourt, level, wayIn, wayOut, footway } : null;
+export function cornerOf(g: Partial<CornerGarage>): CornerGarage | null {
+  const { forecourt, level, wayIn, wayOut, footway } = g;
+  return forecourt && level && wayIn && wayOut && footway ? { forecourt, level, wayIn, wayOut, footway } : null;
 }
 
 export interface GarageCorner {
@@ -79,7 +78,7 @@ export interface GarageCorner {
 /** The garage's corner, from the layout's `garage` and the `street` it stands on. */
 export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorner {
   const fc = g.forecourt;
-  const flat: Bounds = { minX: fc.minX - PAST.west, maxX: fc.maxX + PAST.east, minZ: g.z - g.halfZ + PAST.back, maxZ: fc.maxZ + PAST.south };
+  const flat: Bounds = { minX: fc.minX - PAST.west, maxX: fc.maxX + PAST.east, minZ: fc.minZ - PAST.north, maxZ: fc.maxZ + PAST.south };
   const { wayIn, wayOut } = g;
   const box: Bounds = { minX: wayIn.minX, maxX: flat.maxX + EASE.east, minZ: flat.minZ - EASE.north, maxZ: wayOut.maxZ };
   const levelOf = (ground: GroundAt): number => ground(g.level.x, g.level.z);

@@ -172,7 +172,7 @@ describe('a parked car stands on the drawn tarmac', () => {
   it('on the garage\'s forecourt, in the MOT bay and at a pump', () => {
     const S = villageShape(c.layout);
     const bay = motBayRect(S.garage);
-    expectOnTop('the MOT bay', tyres((bay.minX + bay.maxX) / 2, (bay.minZ + bay.maxZ) / 2, 1, 0));
+    expectOnTop('the MOT bay', tyres((bay.minX + bay.maxX) / 2, (bay.minZ + bay.maxZ) / 2, Math.cos(S.garage.yaw), -Math.sin(S.garage.yaw))); // parked along the wall
     const [first, second] = S.v.garage.pumps.spots; // the row runs down the forecourt (#1520)
     const t = Math.cos(S.garage.yaw) > 0 ? 1 : -1;
     const at = { x: first.x + t * 1.9, z: (first.z + second.z) / 2 };
