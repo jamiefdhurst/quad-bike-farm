@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LAYOUT, GIVE_WAY_CLEAR } from '../src/world/layout.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { roadNetwork } from '../src/world/roads.ts';
+import { mouthKerbs } from '../src/world/roadMouth.ts';
 import { junctionBreaks, junctionMouths, A_ROAD_PATCH } from '../src/world/aRoadFittings.ts';
 
 // Two faults #1531 found at the street's mouth and left, as they are the A-road's: grass-coloured specks along its edge across both side roads' mouths, from
@@ -53,8 +54,10 @@ describe("the A-road's edges at the junctions (#1532)", () => {
       }
       const outer = patch.filter((p) => p.out > 0);
       expect(Math.max(...patch.map((p) => p.out)), id).toBeLessThan(GIVE_WAY_CLEAR);
-      expect(Math.max(...outer.map((p) => p.s)) - middle, id).toBeGreaterThan(mouth.halfWidth + mouth.radius - 0.3); // the whole side road and its corners
-      expect(middle - Math.min(...outer.map((p) => p.s)), id).toBeGreaterThan(mouth.halfWidth + mouth.radius - 0.3);
+      // Past where both corners' kerbs end, or a sliver of the crumbled edge shows beside the last stone.
+      const kerbs = mouthKerbs(mouth).flatMap((k) => k.stations.flatMap(({ front, back }) => [front, back])).map((q) => net.placeOn('aRoad', q.x, q.z).s);
+      expect(Math.max(...outer.map((p) => p.s)), id).toBeGreaterThan(Math.max(...kerbs) + 0.3);
+      expect(Math.min(...outer.map((p) => p.s)), id).toBeLessThan(Math.min(...kerbs) - 0.3);
     }
   });
 });
