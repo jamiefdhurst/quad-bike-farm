@@ -148,7 +148,7 @@ const BEFORE = {
   // forecourt and footway: re-recorded for those, and with the garage's colliders taken out the rest are main's still, by the same hash.
   // #1520 then moved the lane's houses and its northern signs down to the bridge, their hedges in pieces that lie on the ground, and added the footway past them
   // and the two no footway signs: re-recorded for those, and with them taken out every collider is main's (the test below).
-  buildVillage: { colliders: 279, colliderHash: 'e170f5c7', drawnHash: '2e79facb' },
+  buildVillage: { colliders: 279, colliderHash: 'e170f5c7', drawnHash: '31808d11' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

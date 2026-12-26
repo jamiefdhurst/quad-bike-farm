@@ -92,13 +92,13 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b
   const to = way ? b.x - way.box.maxX : from + Math.floor((depth - 0.8) / 1.0);
   const flags = Math.round(to - from);
   const long = (to - from) / flags;
-  const up = (pz: number): number => (way ? (FOOTWAY.lift - 0.055) * Math.max(0, 1 - (to - pz) / 1.5) : 0);
+  const up = (pz: number): number => (way ? (FOOTWAY.lift - 0.045) * Math.max(0, 1 - (to - pz) / 1.5) : 0);
   for (let k = 0; k < flags; k++) {
     const pz = from + (k + 0.5) * long;
-    const reach = (long - 0.06) / 2;
+    const reach = (long - 0.02) / 2;
     const [near, far] = [-1, 1].map((s) => groundAt(ctx, f, doorX, pz + s * reach) + up(pz + s * reach));
     const thick = 0.07 + 2 * up(pz); // down to the ground under one that is raised
-    const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.055 - thick / 2, pz, 1);
+    const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.035 - thick / 2, pz, 1);
     o.rotation.set(-Math.atan2(far - near, 2 * reach), ((k * 37) % 7 - 3) * 0.005, 0);
   }
   // A letter box on a post by the gate, the way a house on a road has one, and a pair of bins at the side.
@@ -162,7 +162,7 @@ export function buildHouse(ctx: HouseContext, b: House, index: number, yardTop?:
   const wall = b.wall === 'brick' ? M.brick : b.wall === 'stone' ? M.stone : M.renders[String('paint' in b ? b.paint : undefined)];
   const roof = thatched ? M.thatch : b.wall === 'stone' ? M.slate : M.clay;
   const m = mixed(M, { wall, roof, ridgeCap: roof, brick: b.wall === 'render' ? M.brick : wall });
-  const plinthMat = b.wall === 'brick' ? M.brickDark : M.stone;
+  const plinthMat = b.wall !== 'brick' ? M.stone : 'approach' in b && b.approach ? M.brick : M.brickDark; // (the lane's falls a metre and more down its slope: #1520)
   const lintel = b.wall === 'brick' ? 'brick' : 'stone';
   const front = b.halfZ;
   const paved = 'approach' in b && b.approach ? 0 : TERRACE_LIFT; // the street's houses have a terrace by the door

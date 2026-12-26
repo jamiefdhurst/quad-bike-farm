@@ -236,8 +236,8 @@ export function pointOn(samples: readonly RoadPoint[], s: number): RoadPoint {
  */
 export function roadStrip(
   { samples, heights }: RoadRun, a: number, b: number, lift: number, material: THREE.Material,
-  { from = 0, to = Infinity, skip = null, flare = null, uv = 1, uvFrom = 0, cols = 5, clampX = Infinity, clampMin = -Infinity, lead = [], crown = null }: {
-    from?: number, to?: number, skip?: Skip, flare?: Flare | null, uv?: number, uvFrom?: number, cols?: number, clampX?: number, clampMin?: number, lead?: readonly RunPoint[], crown?: Crown | null,
+  { from = 0, to = Infinity, skip = null, flare = null, uv = 1, uvFrom = 0, cols = 5, clampX = Infinity, clampMin = -Infinity, lead = [], crown = null, along = 4 }: {
+    along?: number, from?: number, to?: number, skip?: Skip, flare?: Flare | null, uv?: number, uvFrom?: number, cols?: number, clampX?: number, clampMin?: number, lead?: readonly RunPoint[], crown?: Crown | null,
   } = {},
 ): THREE.Mesh[] {
   const at = (i: number): RunPoint => (i < 0 ? lead[lead.length + i] : samples[i]);
@@ -270,7 +270,7 @@ export function roadStrip(
         const x = Math.max(clampMin, Math.min(clampX, p.x + nx * o));
         const z = p.z + nz * o;
         pos.push(x, heights.heightAt(x, z) + lift + (crown ? crownAt(crown, o) : 0), z);
-        uvs.push(uvFrom + t * uv, i / 4);
+        uvs.push(uvFrom + t * uv, i / along); // `along` samples to a length of its texture
       }
       if (k > 0) {
         for (let c = 0; c < cols - 1; c++) {

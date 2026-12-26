@@ -32,6 +32,7 @@ const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 // How far over the ground the village's hard standing is drawn (villageProps.ts, villageBuildings.ts), and the physics ground is raised to under it (`drawnLiftAt`).
 export const STREET_LIFT = 0.075; // m: the street's tarmac, just over the lane's (0.07), with a polygon offset on top
 export const PAVEMENT_LIFT = 0.16; // m: the pavements' top, 8.5 cm proud of the street with a kerb
+export const PAVING_LONG = 2; // m (samples) of pavement to a length of its paving, two courses: a flag about as long as it is wide
 export const PAVEMENT_FROM = 16; // samples (about metres) along the street from the lane before the pavements start: the mouth is wider
 export const MOUTH_FLARE = 3.4; // m the street's mouth is wider by where it meets the lane
 export const MOUTH_FLARE_LENGTH = 11; // samples along the street the flare eases out over

@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
+import { villageShape, roadMarks, roadLeadIn, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVING_LONG, MOUTH_FLARE, MOUTH_FLARE_LENGTH, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, edgeChips } from './roadMesh.ts';
 import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildGarageCorner, buildLaneFootway } from './garageCornerProps.ts';
@@ -142,7 +142,7 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
     const last = S.road.length - 1;
     sheet(parts, facing(rows.map(({ s, outer, top }) => [0, 0.5, 1].map((t) => {
       const o = hw + (outer - hw) * t;
-      return at(s, o, top, (side < 0 ? curb - o : o - hw) / (curb - hw), (last + s) / 4);
+      return at(s, o, top, (side < 0 ? curb - o : o - hw) / (curb - hw), (last + s) / PAVING_LONG);
     }))), M.paving);
     // Its kerb, dropping with it, and an edging down its outer side into the gravel.
     sheet(parts, facing(rows.map(({ s, top }) => [at(s, hw, ROAD_LIFT - 0.03, 0, s), at(s, hw, top, 1, s)])), M.kerb);
@@ -603,7 +603,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   for (const side of [-1, 1]) {
     const skip = skipFor(side);
     const [a, b] = side < 0 ? [-curb, -hw] : [hw, curb];
-    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1 });
+    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1, along: PAVING_LONG });
     kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
   }
 

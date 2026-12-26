@@ -362,7 +362,7 @@ export const NEIGHBOUR_LAND_PLAN = {
     { z: 560, from: 912, to: 1282, gaps: [] },
     // The frontage the lane's houses left when they moved down to the street (#1520), with a gateway of its own, and the corner by the small farm's yard. `own`: leafed from a stream of their own, so nothing dealt after them moves.
     { x: 912.8, from: 479.7, to: 560, gaps: [[517.75, 522.25]], own: true }, // 0.8 m further back than the rest, so the village sign past its end is seen from 40 m up the lane
-    { z: 479.7, from: 912.8, to: 932, gaps: [], own: true }, // against the yard wall's south face, so there is no way through between them
+    { z: 479.7, from: 912.8, to: 933.5, gaps: [], own: true }, // on past the corner of the yard's wall (x 932), so there is no way through between them
   ],
   northGate: { at: [912, 130], width: 5 },
   open: [[1110, 100.5], [1002.5, 420]], // the herd's two north fields run together, and the south field is open to the yard's

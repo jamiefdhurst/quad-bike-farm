@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { FORECOURT_LIFT, STREET_LIFT } from './village.ts';
+import { FORECOURT_LIFT, PAVING_LONG, STREET_LIFT } from './village.ts';
 import { CORNER_WALL } from './garageCorner.ts';
 import { FOOTWAY, type FootwayStation } from './laneFootway.ts';
 import { edgeChips } from './roadMesh.ts';
@@ -125,7 +125,7 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
 const COLUMNS = [0, 0.25, 0.5, 0.75, 1];
 
 /**
- * One run of a footway into `paving` and `kerb`: its flags laid as the street's pavement's are (roadMesh.ts `roadStrip`), two across it, a course every 2 m along, counted back
+ * One run of a footway into `paving` and `kerb`: its flags laid as the street's pavement's are (roadMesh.ts `roadStrip`), two across it, a course every metre along, counted back
  * from `ends` m at its last station; its kerb to the road, an edging down to the grass behind and one across each end. `joins` if its last row meets the street's strip, and lies as that does.
  */
 function layFootway(run: readonly FootwayStation[], { paving, kerb, heightAt, ends, joins = false }: { paving: Laid, kerb: Laid, heightAt: HeightAt, ends: number, joins?: boolean }): void {
@@ -137,7 +137,7 @@ function layFootway(run: readonly FootwayStation[], { paving, kerb, heightAt, en
     const [x, z] = [s.kerb[0] + (s.back[0] - s.kerb[0]) * t, s.kerb[1] + (s.back[1] - s.kerb[1]) * t];
     return joins && i === run.length - 1 ? at([x, z], s.lift) : [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * t, z];
   };
-  paving.sheet(run.map((s, i) => COLUMNS.map((t) => joined(s, i, t))), (r, k) => [COLUMNS[k], (ends + along[r]) / 4]);
+  paving.sheet(run.map((s, i) => COLUMNS.map((t) => joined(s, i, t))), (r, k) => [COLUMNS[k], (ends + along[r]) / PAVING_LONG]);
   const round = [...run].reverse(); // the kerb runs back the way the footway came, so its face is to the road
   kerb.side(round.map((s) => at(s.kerb, s.lift)), 0, (i) => -round[i].lift - 0.05);
   kerb.side(run.map((s) => at(s.back, s.lift)), 0, (i) => -run[i].lift - 0.05); // its edging, down to the grass
@@ -161,7 +161,7 @@ function footwayEnd(s: FootwayStation, way: 1 | -1, kerb: Laid, heightAt: Height
   const [w, e] = [x0 - 0.004, x1 + 0.004];
   kerb.sheet([a, b].map((z) => [w, e].map((x) => on(x, z, top))), (r, k) => [k * (x1 - x0), 1 + r * END.kerb]);
   const ring: Vertex[] = [on(w, a, top), on(w, b, top), on(e, b, top), on(e, a, top)];
-  kerb.side(way > 0 ? ring : [...ring].reverse(), 0, () => -FOOTWAY.lift);
+  kerb.side(way > 0 ? [...ring].reverse() : ring, 0, () => -FOOTWAY.lift);
   const bed = new Laid(1);
   const gravel = paletteMaterial('gravel');
   const across = [0, 0.3, 0.6, 0.85, 1];
