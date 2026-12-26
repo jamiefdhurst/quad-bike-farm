@@ -514,6 +514,13 @@ export const FARM = {
       tip: 'The houses are different on purpose: thatched, gabled, bungalow and terrace, as a real village is.',
     },
     {
+      q: 'Can I go into the gardens of the houses on the lane?',
+      a: `Yes, on foot, through the front gate of each: the hedge goes all the way round, so it is the only way in. A path of flags leads to the door and on round the side, past
+          the bins, to the back. The brick house has a shed, a water butt and a birch there, the thatched cottage a washing line, a bench and an apple tree, and the bungalow a table and
+          chairs on a patio. <code>scene lanehouses</code> in the console puts you on the lane by them.`,
+      tip: 'The three houses on the lane each have a garden behind: a path of flags goes round the side to it.',
+    },
+    {
       q: 'What is in the village, and what can I buy?',
       a: `The garage, Hollis Motors, is on the corner of the lane and the village street, at the back of its forecourt and facing the lane. It has three pumps in a row down the forecourt beside it, two unleaded and one diesel, with a bay on each side of every one: drive in off the lane, pull up on either side and go out onto the street, with room for a trailer. A low stone wall runs all round it but for those two gaps, and the signs by them say which is which: Way In off the lane, Way Out onto the street, and a red No Entry on the back of each for anyone going the wrong way. Stand by a pump, on either side of it, with a jerry can in your hands and hold <kbd>E</kbd> to fill it. The litres are paid for out of the farm's money tin as they go in, at the price on the pump, and filling stops if the tin runs dry. Pargeter's Stores, the shop and post office, is open to walk into: look at the jar of sweets on the counter and press <kbd>E</kbd> to buy the girls a bag, or at the pasty warmer for two hot pasties, one each. Both girls like being treated, and a pasty takes the chill off. Buying again straight away does not please them as much, so the shop makes you wait a few minutes. The garage also has a parts rack on its front wall, between the roller door and the office: look at the spark plugs, inner tubes or drive belts and press <kbd>E</kbd> to buy one, or at the stack of tyres by the roller door for a quad tyre. It is paid for out of the tin and goes straight onto the parts rack at the barn, so you do not have to wait for the post van. It will not sell you one if the barn's rack could not hold it. The pub, the Plough and Harrow, has a car park and a beer garden but no door you can walk through yet.`,
       tip: 'Hollis Motors sells petrol, diesel and a few parts; Pargeter\'s Stores sells treats for the girls.',
