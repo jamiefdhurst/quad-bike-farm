@@ -426,7 +426,7 @@ export function buildRoadMesh(
     const [a, z] = b.side > 0 ? [-(road.halfWidth + b.bay), -road.halfWidth + 0.1] : [road.halfWidth - 0.1, road.halfWidth + b.bay]; // roadStrip's offsets run the other way round from a side's
     meshes.push(...roadStrip(ctx, a, z, lift + 0.004, body, { from, to, cols: 3 }));
   }
-  // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, which a road joining a wider road sets to clear its edge, for
+  // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, or out from the main road's edge for a road with a mouth, for
   // traffic leaving onto another road, and a white triangle painted in the way in (`giveWayMarks`).
   // The give-way lines of the roads painted into the ground that join this one (`joining`, joiningGiveWays) go in the same mesh, a hair over their
   // ground, so they cost no draw call of their own (#1475).
@@ -600,7 +600,12 @@ function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) =>
     }
     if (!ends) continue;
     wall(l[0], r[0], a.copy(l[1]));
-    if (runsOn) continue;
+    if (runsOn) {
+      // And a patch of it laid over where they meet, as two lines that only met left a dark crack between them.
+      const lap = (line: THREE.Vector3[], by: number): THREE.Vector3 => line[e].clone().add(a.subVectors(line[e], line[e - 1]).setLength(1).multiplyScalar(by)).setY(line[e].y + FLAT_PAINT + 0.002);
+      face([lap(l, -0.06), lap(r, -0.06), lap(r, 0.06), lap(l, 0.06)], up);
+      continue;
+    }
     wall(l[e], r[e], a.copy(l[e - 1]));
   }
   const g = new THREE.BufferGeometry();
@@ -664,7 +669,7 @@ function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: nu
   const pos: number[] = [];
   const uvs: number[] = [];
   const idx: number[] = [];
-  mouthKerbs(mouth).forEach(({ stations, long }, n) => {
+  mouthKerbs(mouth).forEach(({ stations, long, joint }, n) => {
     const cut = n * 0.37; // each stone from its own part of the concrete
     const rings = stations.map(({ front, back, d, up }) => {
       const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d);
@@ -672,7 +677,7 @@ function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: nu
     });
     const v = [0, 0.13, 0.15, 0.26, 0.42]; // m round it from the foot of its face
     // Its front, the rounded edge, the top and the back, each with corners of its own so the edges stay crisp.
-    const middle = v3(rings[1][1]).add(v3(rings[1][4])).multiplyScalar(0.5);
+    const middle = v3(rings[0][1]).add(v3(rings[rings.length - 1][4])).multiplyScalar(0.5);
     const quad = (p: number[], q: number[], r: number[], s: number[], uv: number[]): void => {
       const i = pos.length / 3;
       pos.push(...p, ...q, ...r, ...s);
@@ -683,10 +688,10 @@ function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: nu
       idx.push(...(out ? [i, i + 1, i + 2, i, i + 2, i + 3] : [i, i + 2, i + 1, i, i + 3, i + 2]));
     };
     for (let k = 1; k < rings.length; k++) {
-      const [a, b] = [cut + (long * (k - 1)) / 2, cut + (long * k) / 2];
+      const [a, b] = [cut + (long * (k - 1)) / (rings.length - 1), cut + (long * k) / (rings.length - 1)];
       for (let j = 0; j < 4; j++) quad(rings[k - 1][j], rings[k - 1][j + 1], rings[k][j + 1], rings[k][j], [a, v[j], a, v[j + 1], b, v[j + 1], b, v[j]]);
     }
-    for (const ring of [rings[0], rings[rings.length - 1]]) quad(ring[0], ring[1], ring[3], ring[4], [cut, 0, cut, 0.13, cut + 0.12, 0.13, cut + 0.12, 0]);
+    if (!joint) for (const ring of [rings[0], rings[rings.length - 1]]) quad(ring[0], ring[1], ring[3], ring[4], [cut, 0, cut, 0.13, cut + 0.12, 0.13, cut + 0.12, 0]);
   });
   const parts = [{ pos, uvs, idx, material: paletteMaterial('concrete') }, gravelBacking(mouth, heights, lift)];
   return parts.map((p) => {

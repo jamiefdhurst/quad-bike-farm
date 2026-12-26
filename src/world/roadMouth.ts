@@ -47,6 +47,16 @@ export function mouthDistance(m: RoadMouth, x: number, z: number): number {
   return (x - m.x) * m.nx + (z - m.z) * m.nz - m.half - m.bend * u * u;
 }
 
+/** How far (x, z) is out of the mouth's tarmac, across the side road: less than 0 on it, and far out anywhere the corners don't reach. */
+export function mouthOver(m: RoadMouth, x: number, z: number): number {
+  const [dx, dz] = [x - m.x, z - m.z];
+  const u = dx * m.tx + dz * m.tz;
+  if (Math.abs(u) > m.half + m.halfWidth + 2 * m.radius) return Infinity;
+  const d = mouthDistance(m, x, z);
+  if (d < -1 || d > m.radius) return Infinity; // (a metre of it is under the main road's edge, so their two soft edges leave no seam of grass)
+  return Math.abs(u - m.lean * (m.half + d)) - m.halfWidth - mouthWiden(m, d);
+}
+
 /** The point `o` m across the side road (its own positive offsets) and `d` m out from the main road's edge. */
 export function mouthPoint(m: RoadMouth, o: number, d: number): XZ {
   const u = o + m.lean * (m.half + d);
@@ -86,8 +96,8 @@ export function mouthRows(m: RoadMouth, steps = 10): MouthRow[] {
   return rows;
 }
 
-/** A stone of a corner's kerb: its two or more stations along, each its front and back foot and how far its top stands over the road there. */
-export interface KerbStone { stations: Array<{ front: XZ, back: XZ, d: number, up: number }>; long: number }
+/** A stone of a corner's kerb, or the `joint` of mortar between two: its two or more stations along, each its front and back foot and how far its top stands over the road there. */
+export interface KerbStone { stations: Array<{ front: XZ, back: XZ, d: number, up: number }>; long: number; joint?: boolean }
 
 export const KERB = { up: 0.1, wide: 0.125, stone: 0.6, joint: 0.006, drop: 0.9, flush: 0.012 };
 
@@ -143,11 +153,13 @@ export function mouthKerbs(m: RoadMouth): KerbStone[] {
   for (const side of [-1, 1]) {
     for (let i = 0; i < n; i++) {
       const [from, to] = [(i / n) * long + KERB.joint / 2, ((i + 1) / n) * long - KERB.joint / 2];
-      const stations = [0, 0.5, 1].map((t) => {
-        const s = from + (to - from) * t;
+      const station = (s: number): KerbStone['stations'][number] => {
         const { p, d } = roundCorner(m, side, s, 0);
         return { front: p, back: roundCorner(m, side, s, KERB.wide).p, d, up: kerbUp(m, s) };
-      });
+      };
+      const stations = [0, 0.5, 1].map((t) => station(from + (to - from) * t));
+      // The mortar between it and the one before, a little below their tops and running on under both.
+      if (i) out.push({ stations: [from - KERB.joint - 0.02, from + 0.02].map((s) => ({ ...station(s), up: kerbUp(m, s) - 0.004 })), long: KERB.joint + 0.04, joint: true });
       out.push({ stations, long: to - from });
     }
   }

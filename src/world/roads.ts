@@ -12,7 +12,9 @@
 //   points             [[x, z], ...] the centreline, smoothed through a Catmull-Rom curve
 //   halfWidth          m from the middle to the edge of the carriageway
 //   pavement           m of hard standing beyond that each side (the village's pavements): hard, but not carriageway
-//   markings           { centre: 'dashed' | 'solid' | 'none', edge: bool, giveWay: bool | 'start' | 'end', giveWayAt: m } ('none' for single track), see MARKINGS
+//   markings           { centre: 'dashed' | 'solid' | 'none', edge: bool, giveWay: bool | 'start' | 'end', giveWayAt: m, dashFrom: m, warning: n } ('none' for single track), see MARKINGS;
+//                      `giveWayAt` is in from the road's end, or out from the main road's edge for a road whose bellmouth has a `radius`, and `warning` that many
+//                      longer dashes back from it, the road's own counted from `dashFrom` m along
 //   verge, hedged      m of grass between the edge and the hedges, and whether hedges line it
 //   junction           { end: 'start' | 'end', onto: <road id> }: that end meets the side of the other road; a loop that leaves a road and rejoins it
 //                      gives a list of two (Back Lane, #686)
@@ -29,7 +31,7 @@
 //   gates              [{ id, farm: [x, z] }] gates in the road's hedge, each across from the farm's point: the ditch is piped under them (laneHedges.js places them)
 //   draw               'mesh' (laid over the ground) or 'ground' (painted into the ground, so mud and wet and snow lie on it)
 
-import { mouthOf, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
+import { mouthOf, mouthOver, mouthDistance, mouthWiden, mouthLift, mouthCrown, type RoadMouth } from './roadMouth.ts';
 
 export const MAX_CUT = 1.5; // m a levelled road may sink into a bank before the cutting has to be flagged on the road
 export const EDGE = 0.15; // m: the soft edge of hard standing, a hand's width across
@@ -573,10 +575,11 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
   /** 0..1 how much of (x, z) is hard standing from road `r`, of any surface: carriageway, pavements, pads and passing bays, with a soft edge. */
   function coverOf(r: Road, x: number, z: number): number {
     const b = r.bounds;
-    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return 0;
-    let t = 0;
+    // A mouth's rounded corners are its tarmac too (#1531), and reach past the road's own bounds.
+    let t = r.mouth ? 1 - smoothstep(-EDGE, EDGE, mouthOver(r.mouth, x, z)) : 0;
+    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return t;
     const n = nearestOn(r, x, z, null, r.hard + EDGE);
-    if (n) t = 1 - smoothstep(r.hard - EDGE, r.hard + EDGE, n.d);
+    if (n) t = Math.max(t, 1 - smoothstep(r.hard - EDGE, r.hard + EDGE, n.d));
     const g = r.grid;
     const ci = Math.min(g.nz - 1, Math.max(0, Math.floor((z - g.minZ) / g.cell))) * g.nx + Math.min(g.nx - 1, Math.max(0, Math.floor((x - g.minX) / g.cell)));
     const pads = g.pads[ci];
@@ -913,7 +916,10 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       if (r.surface !== surface) continue;
       const g = r.grid;
       const reach = r.hard + EDGE + (r.passing ? r.passing.bay : 0);
-
+      if (r.mouth) {
+        const w = r.mouth.half + r.mouth.halfWidth + 2 * r.mouth.radius;
+        out.push({ minX: r.mouth.x - w, maxX: r.mouth.x + w, minZ: r.mouth.z - w, maxZ: r.mouth.z + w });
+      }
       for (let cz = 0; cz < g.nz; cz++) {
         for (let cx = 0; cx < g.nx; cx++) {
           const i = cz * g.nx + cx;

@@ -269,6 +269,26 @@ describe('the street\'s mouth at the A-road (#1531)', () => {
     }
   });
 
+  it('reads as tarmac, not grass, wherever its tarmac is drawn, round both corners and up to the A-road', () => {
+    const boxes = net.hardBoxes();
+    for (const { id, mesh, place } of mouths) {
+      let [on, grassy] = [0, 0];
+      for (let o = -7; o <= 7; o += 0.1) {
+        for (let d = 0; d <= 6; d += 0.1) {
+          const p = place(o, d);
+          if (topAt(mesh.tarmac, p.x, p.z) === null) continue;
+          on++;
+          if (net.surfaceAt(p.x, p.z)?.surface !== 'tarmac' || net.surfaceAt(p.x, p.z).t < 0.4) grassy++;
+          expect(boxes.some((b) => p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ)).toBe(true);
+        }
+      }
+      expect(on, id).toBeGreaterThan(2500);
+      expect(grassy / on, `${id}: grass under its tarmac`).toBeLessThan(0.01);
+      const verge = place(net.road(id).halfWidth + 3, 4);
+      expect(net.tarmacAt(verge.x, verge.z), `${id}: the verge behind its kerb`).toBe(0);
+    }
+  });
+
   it('backs its kerbs with gravel from their tops down into the verge, every kerb and stone faced the way you see it', () => {
     for (const { id, mesh, place, road } of mouths) {
       const n = (t) => { const [a, b, c] = t; return (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z); }; // over 0 for a face you see from above
