@@ -2032,57 +2032,39 @@
    "signs": [
     {
      "x": 389.2,
-     "z": 121,
+     "z": 116,
      "kind": "limit",
      "yaw": 3.141593
     },
     {
      "x": 380.8,
-     "z": 121,
+     "z": 116,
      "kind": "limit",
      "yaw": 3.141593
     },
     {
-     "x": 389.2,
-     "z": 116,
+     "x": 391.4,
+     "z": 120,
      "kind": "village",
      "yaw": 3.141593
-    },
-    {
-     "x": 380.8,
-     "z": 435,
-     "kind": "limit",
-     "yaw": 0
-    },
-    {
-     "x": 389.2,
-     "z": 435,
-     "kind": "limit",
-     "yaw": 0
     },
     {
      "x": 380.8,
      "z": 440,
-     "kind": "village",
+     "kind": "limit",
      "yaw": 0
     },
     {
-     "x": 742,
-     "z": 346.7,
+     "x": 389.2,
+     "z": 440,
      "kind": "limit",
-     "yaw": 1.570796
+     "yaw": 0
     },
     {
-     "x": 742,
-     "z": 358.3,
-     "kind": "limit",
-     "yaw": 1.570796
-    },
-    {
-     "x": 747,
-     "z": 358.3,
+     "x": 378.6,
+     "z": 436,
      "kind": "village",
-     "yaw": 1.570796
+     "yaw": 0
     }
    ]
   },
@@ -2108,10 +2090,6 @@
     "scale": 0.5
    }
   ],
-  "sign": {
-   "x": 397,
-   "z": 349
-  },
   "phone": {
    "x": 482,
    "z": 360.6
@@ -2141,7 +2119,11 @@
    }
   },
   "gardenDepth": 6,
-  "flat": false
+  "flat": false,
+  "boundary": {
+   "x": 742,
+   "z": 352.5
+  }
  },
  "neighbourFarm": {
   "yard": {
@@ -9418,7 +9400,8 @@
    "onto": "aRoad",
    "lines": [
     "Kelby 4"
-   ]
+   ],
+   "national": true
   },
   {
    "id": "village",

@@ -115,8 +115,8 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   }
   // The planter: a stone trough of soil with a rim, the plants sunk in it.
   box(2.4, 0.34, 0.8, M.stone, 0, 0.17, 0.95);
-  box(2.2, 0.08, 0.6, M.bark, 0, 0.36, 0.95);
-  put(g, flowerClump(stream(1511, 'signPlanter'), { r: 0.3, along: 2.2, index: 0 }), M.bedding, 0, 0.39, 0.95);
+  box(2.32, 0.08, 0.74, M.bark, 0, 0.315, 0.95); // its top a finger over the stone's
+  put(g, flowerClump(stream(1511, 'signPlanter'), { r: 0.4, along: 2.2, index: 0 }), M.bedding, 0, 0.352, 0.95);
   ctx.root.add(g);
   ctx.groups.push(g);
   ctx.fixedBox(x, y + 0.8, z, VILLAGE_SOLID.villageSign[0], 0.8, VILLAGE_SOLID.villageSign[1]);

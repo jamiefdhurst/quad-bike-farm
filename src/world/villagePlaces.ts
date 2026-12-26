@@ -85,13 +85,6 @@ export function limitSignSpots(S: VillageShape): LimitSign[] {
   });
 }
 
-/** The village signs at the junction: facing the traffic in from the lane, and one across the street too on a street that runs through (#537). */
-export function villageSignSpots(S: VillageShape): Spot[] {
-  const out = [{ x: S.v.sign.x, z: S.v.sign.z }];
-  if (!S.closed) out.push({ x: S.v.sign.x, z: 2 * S.roadAt(S.v.sign.x, S.v.sign.z).at.z - S.v.sign.z });
-  return out;
-}
-
 /** The green's bench and its memorial, from the green's corner. */
 export function greenSpots(S: VillageShape): { bench: Spot, memorial: Spot } {
   const gr = S.v.green;
@@ -110,7 +103,6 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
   const green = greenSpots(S);
   out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.greenBench[0], V.greenBench[1], 0, true));
   post('memorial on the green', green.memorial, V.memorial);
-  for (const p of villageSignSpots(S)) out.push(box('prop', "the village's sign", p.x, p.z, V.villageSign[0], V.villageSign[1], 0, true));
   if (!S.closed) {
     out.push(box('prop', "the village's bench up the street", S.v.farBench.x, S.v.farBench.z, V.bench[0], V.bench[1], 0, true));
     for (const s of approachSignSpecs(S.v)) {
