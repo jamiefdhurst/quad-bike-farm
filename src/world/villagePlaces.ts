@@ -218,14 +218,15 @@ export function laneHouseSolids(S: VillageShape): Rect[] {
   };
   const mine = new Set(houses.map((b) => `the village's ${b.id}'s`));
   // Each house with its garden beside and behind it as one, as the hedges shut that in on every side: what is put beside a house is put where you can walk up to it.
-  const whole = houses.flatMap((b) => {
+  // The small farm's barn is one of them and has no garden, so it is its own walls.
+  const whole = houses.map((b) => {
     const g = laneGardenBox(b, S.gardenDepth(b));
-    return g ? [rect(hedgeCorners(b, { x: (g.minX + g.maxX) / 2, z: (g.minZ + b.halfZ) / 2, w: g.maxX - g.minX, d: b.halfZ - g.minZ }))] : [];
+    return g ? rect(hedgeCorners(b, { x: (g.minX + g.maxX) / 2, z: (g.minZ + b.halfZ) / 2, w: g.maxX - g.minX, d: b.halfZ - g.minZ })) : b.outer;
   });
   const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')));
   const signs = streetFurnitureThings(S).filter((t) => /sign (on the lane|by the bridge)$/.test(t.name));
   return [
-    ...whole, ...houses.flatMap((b) => gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)))),
+    ...whole, ...houses.filter((b) => laneGardenBox(b, S.gardenDepth(b))).flatMap((b) => gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)))),
     ...[...parts, ...signs].map((t) => { // each square to the lane, its turn a quarter or none
       const quarter = Math.abs(Math.sin(t.turn)) > 0.5;
       const [hx, hz] = quarter ? [t.hz, t.hx] : [t.hx, t.hz];

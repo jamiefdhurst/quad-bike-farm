@@ -7,7 +7,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
 import { villageShape, frontDoorX, laneGardenBox } from '../src/world/village.ts';
-import { frontGardenPosts } from '../src/world/villagePlaces.ts';
+import { frontGardenPosts, laneHouseSolids } from '../src/world/villagePlaces.ts';
 import { laneGarden, gardenGround, diverterEnds, BUTT_SHOULDER } from '../src/world/laneGardens.ts';
 
 // The gardens of the three houses on the lane (#1516): what is in each, room round it, and that it all stands on the ground.
@@ -57,6 +57,12 @@ describe('what is in the lane houses\' gardens (#1516)', () => {
     expect(Math.hypot(from[0] - butt.x, from[1] - butt.z)).toBeLessThan(BUTT_SHOULDER);
     expect(Math.hypot(to[0] - (b.halfX - 0.2), to[1] - (-b.halfZ - 0.1))).toBeLessThan(0.035); // the downpipe's radius
     for (const o of S.laneBuildings.filter((q) => q.kind !== 'cottage')) expect(laneGardenBox(o, 6), o.id).toBeNull();
+  });
+
+  it('keeps what an old save left clear of the barn by its own walls, and of no hedge the barn hasn\'t got', () => {
+    const { minX, maxX, minZ, maxZ } = S.laneBuildings.find((q) => q.kind === 'barn').outer;
+    const near = laneHouseSolids(S).filter((r) => meet(r, { minX: minX - 6, maxX: maxX + 6, minZ: minZ - 6, maxZ: maxZ + 6 }));
+    expect(near.map((r) => [r.minX, r.maxX, r.minZ, r.maxZ])).toEqual([[minX, maxX, minZ, maxZ]]);
   });
 
   it('leaves you a way from the gate to the door, and on round to the back and everything in it', () => {
