@@ -1752,13 +1752,13 @@ export const VILLAGE_PLAN = {
   anchor: [1000, 710],
   limit: 20,
   pavement: 1.7,
-  street: [[907, 720], [930.5, 720.8], [955, 720.9], [982.6, 720.2], [1013, 719.3], [1047.5, 718.2], [1086, 717.3], [1129, 716.5], [1177.6, 716.3], [1232, 717]],
+  street: [[907, 720], [930.5, 720.8], [955, 720.9], [977, 721.3], [999, 723.8], [1021, 727.9], [1043, 729.3], [1067, 727], [1094, 721.2], [1121, 715], [1146, 711.2], [1169, 711], [1193, 713.9], [1214, 716.5], [1232, 717]],
   area: [906, 666, 1234, 812], // [minX, minZ, maxX, maxZ]: the street, the garage and its forecourt, the church's plot's front and the playing field
   pub: {
     name: 'The Plough & Harrow', at: [981, 698], halfX: 8.5, halfZ: 5.5, wallHeight: 5.6, ridge: 8.8, door: [981, 704.2],
     carPark: { rect: [932, 690, 964, 712], entry: [942, 951] }, stop: [948, 701], benches: [[974, 710], [988, 709.2]],
   },
-  shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 732], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 727.2] },
+  shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 734.1], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 729.3] },
   garage: {
     name: 'Hollis Motors', at: [926.6, 677], yaw: -Math.PI / 2, halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
     // On the corner of the lane and the street (#1520): the garage is at the back, facing the lane across its forecourt, and the row of pumps runs down the forecourt south of it.
@@ -1771,25 +1771,25 @@ export const VILLAGE_PLAN = {
   // `design` is the house's shape (villageHouses.ts: 'cottage' the plain pair of storeys, 'thatched', 'gabled' a larger house with a cross-gable, 'bungalow', 'terrace' three
   // houses in a row); the others of the issue's "different designs" (#543) are on the lane's approach. n7 and the bench at the far end fill the bare end opposite the pub.
   cottages: [
-    { id: 'n1', at: [1057, 698.5], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
-    { id: 'n2', at: [1083, 698.5], yaw: 0, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#2d4a3a' },
-    { id: 'n3', at: [1109, 698.5], yaw: 0, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#23406b' },
-    { id: 'n4', at: [1137, 698.5], yaw: 0, halfX: 3.6, halfZ: 3.2, wallHeight: 4.4, ridge: 6.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
-    { id: 'n5', at: [1165, 698.5], yaw: 0, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#e4dcc4', door: '#6b2f4a' },
-    { id: 'n6', at: [1197, 698.5], yaw: 0, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#2d4a3a', '#7a2a22', '#23406b'] },
+    { id: 'n1', at: [1057, 708.9], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
+    { id: 'n2', at: [1083, 704.9], yaw: 0, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#2d4a3a' },
+    { id: 'n3', at: [1109, 699.3], yaw: 0, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'brick', door: '#23406b' },
+    { id: 'n4', at: [1137, 694.3], yaw: 0, halfX: 3.6, halfZ: 3.2, wallHeight: 4.4, ridge: 6.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
+    { id: 'n5', at: [1165, 693], yaw: 0, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#e4dcc4', door: '#6b2f4a' },
+    { id: 'n6', at: [1197, 696.4], yaw: 0, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#2d4a3a', '#7a2a22', '#23406b'] },
     { id: 'n7', at: [1221, 698.5], yaw: 0, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
-    { id: 's1', at: [1041, 730.5], yaw: Math.PI, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#23406b' },
-    { id: 's2', at: [1069, 730.5], yaw: Math.PI, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
-    { id: 's3', at: [1097, 730.5], yaw: Math.PI, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#6b2f4a' },
-    { id: 's4', at: [1127, 730.5], yaw: Math.PI, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
-    { id: 's5', at: [1160, 730.5], yaw: Math.PI, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#8a5a2b', '#2d4a3a', '#6b2f4a'] },
+    { id: 's1', at: [1041, 741.4], yaw: Math.PI, halfX: 4, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#23406b' },
+    { id: 's2', at: [1069, 739.5], yaw: Math.PI, design: 'bungalow', halfX: 6, halfZ: 4, wallHeight: 2.7, ridge: 4.7, wall: 'render', paint: '#cfd8c4', door: '#8a5a2b' },
+    { id: 's3', at: [1097, 734], yaw: Math.PI, design: 'thatched', halfX: 4.2, halfZ: 3.5, wallHeight: 3.9, ridge: 7.1, wall: 'stone', door: '#6b2f4a' },
+    { id: 's4', at: [1127, 727.9], yaw: Math.PI, design: 'gabled', halfX: 5.2, halfZ: 3.6, wallHeight: 5, ridge: 7.8, wall: 'render', paint: '#d8cfae', door: '#7a2a22' },
+    { id: 's5', at: [1160, 724.9], yaw: Math.PI, design: 'terrace', halfX: 10.5, halfZ: 3.2, wallHeight: 4.6, ridge: 7, wall: 'brick', door: '#2d4a3a', doors: ['#8a5a2b', '#2d4a3a', '#6b2f4a'] },
   ],
-  green: { at: [1022, 699], r: 9 }, // the plan's green is 12 m across the middle of it: its oak, a bench and the war memorial's place (#716) stand on it
-  trees: [{ at: [1022, 697], scale: 0.8 }, { at: [1070, 697], scale: 0.5 }, { at: [1151, 697], scale: 0.5 }],
-  phone: [1002, 725.6],
-  busStop: [972, 725.6],
+  green: { at: [1022, 708], r: 9 }, // the plan's green is 12 m across the middle of it: its oak, a bench and the war memorial's place (#716) stand on it
+  trees: [{ at: [1022, 706], scale: 0.8 }, { at: [1070, 705.8], scale: 0.5 }, { at: [1151, 691.6], scale: 0.5 }],
+  phone: [1002, 730.3],
+  busStop: [972, 726.1],
   boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
-  farBench: [1208, 713.4], // a bench at the street's far end, on the north verge, looking over the street (#543)
+  farBench: [1208, 712.6], // a bench at the street's far end, on the north verge, looking over the street (#543)
   /**
    * The lane's approach (#819): the village builds up as you drive in. A pair of 30 mph discs on the lane at z 562 (from the north) and z 805 (from the south), each post's
    * back the national limit for the traffic leaving, with the village sign 4 m on (`laneGate`); three houses facing the lane across their front gardens, and a small farm, a stone

@@ -171,8 +171,24 @@ export function forecourtMarkings(garage: { z: number }, pumps: { spots: Readonl
   return out;
 }
 
+/** How many pieces the street's mud is laid in along it. One rectangle round all of its bends is mostly gardens: 45,000 cells with the rest, where these are 23,500 (#1537). */
+const STREET_MUD_PIECES = 6;
+
+/** The street's mud in pieces along it, each the bounds of its own stretch and `margin` m round it, the next starting at the sample it ends on. */
+function streetMud(roads: RoadNetwork, margin: number): Bounds[] {
+  const street = roads.road('street');
+  if (!street) return [];
+  const last = street.samples.length - 1;
+  const end = (k: number): number => Math.floor((k * last) / STREET_MUD_PIECES);
+  return Array.from({ length: STREET_MUD_PIECES }, (_, k) => {
+    const part = street.samples.slice(end(k), end(k + 1) + 1);
+    const [xs, zs] = [part.map((p) => p.x), part.map((p) => p.z)];
+    return grown({ minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) }, street.halfWidth + margin);
+  });
+}
+
 /**
- * The rectangles of the village's ground that carry road mud (one grid each, world.ts): the street's own bounds, the car park and the forecourt, as the
+ * The rectangles of the village's ground that carry road mud (one grid each, world.ts): the street's in pieces along it, the car park and the forecourt, as the
  * village is a 325 m street with those off it (a grid over the whole 325 by 226 m of it was 294,000 cells looped every frame, almost all grass, #1031). `roads` is the road network.
  */
 export function villageMudBounds(layout: VillageShapeLayout, roads: RoadNetwork, margin: number): Bounds[] {
@@ -181,7 +197,7 @@ export function villageMudBounds(layout: VillageShapeLayout, roads: RoadNetwork,
   const lane = layout.publicLane;
   const fc = v.garage.forecourt;
   const { wayIn, wayOut } = v.garage;
-  if (fc) return [roads.boundsOf('street', margin), v.pub.carPark, { ...fc, minX: wayIn?.minX ?? fc.minX, maxZ: wayOut?.maxZ ?? fc.maxZ }]; // (with its ways in and out)
+  if (fc) return [...streetMud(roads, margin), v.pub.carPark, { ...fc, minX: wayIn?.minX ?? fc.minX, maxZ: wayOut?.maxZ ?? fc.maxZ }]; // (with its ways in and out)
   if (!lane) throw new TypeError('the village has no lane to turn off'); // reading its x threw
   return [{ minX: v.area.minX, maxX: lane.x - lane.halfWidth - 1, minZ: v.area.minZ, maxZ: v.area.maxZ }];
 }
@@ -221,10 +237,11 @@ export function streetLimitSigns(S: VillageShape): StreetLimitSign[] {
   const east = S.eastward ? Math.PI / 2 : -Math.PI / 2;
   const left = S.eastward ? -1 : 1; // the side of the street on the left of the way in from the lane
   const end = S.v.boundary;
+  const half = Math.floor(S.road.length / 2);
   const signs: StreetLimitSign[] = [
     ...[left, -left].map((side) => ({ ...laneEnd(side), yaw: east + Math.PI, front: S.limit, back: S.v.approach.limit })),
     ...[-left, left].map((side): StreetLimitSign => ({ x: end.x, z: end.z + side * (S.curb + 0.1), yaw: east, front: S.limit, back: 'national' })),
-    { ...at(Math.floor(S.road.length / 2), left), yaw: east, front: S.limit, back: S.limit, repeater: true },
+    { ...at(half, left), yaw: Math.atan2(S.road[half].tx, S.road[half].tz), front: S.limit, back: S.limit, repeater: true }, // along the street, which is turned from square to the map there (#1537)
   ];
   return signs.filter((p) => !S.builtAt(p.x, p.z, 0.6));
 }

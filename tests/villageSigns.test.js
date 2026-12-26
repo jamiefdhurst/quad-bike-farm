@@ -42,11 +42,14 @@ function met({ way: [wx, wz], length, at }) {
   for (const sign of signs) {
     for (const [says, yaw] of [[sign.front, sign.yaw], [sign.back, sign.yaw + Math.PI]]) {
       if (says === null || says === undefined) continue;
-      if (-(Math.sin(yaw) * wx + Math.cos(yaw) * wz) < Math.cos((4 * Math.PI) / 180)) continue;
       const start = at(0);
       const d = (sign.x - start.x) * wx + (sign.z - start.z) * wz;
       if (d < 0 || d > length) continue;
       const p = at(d);
+      // The driver's heading there, over 10 m of the way: the street bends (#1537), and every other way is straight.
+      const [a, b] = [at(d - 5), at(d + 5)];
+      const long = Math.hypot(b.x - a.x, b.z - a.z);
+      if (-(Math.sin(yaw) * (b.x - a.x) + Math.cos(yaw) * (b.z - a.z)) / long < Math.cos((4 * Math.PI) / 180)) continue;
       const left = (sign.x - p.x) * wz - (sign.z - p.z) * wx;
       if (Math.abs(left) < 9) out.push({ d, side: Math.sign(left), says, sign, off: Math.abs(left) });
     }

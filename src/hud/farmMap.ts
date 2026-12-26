@@ -418,7 +418,7 @@ export function farmMapFeatures(layout: MapLayout, fields: MapFields, track: Map
   const placeAlong = (text: string, spots: XZ[]): number => along.push({ text, spots });
   if (v) {
     // Nether Thornby across the lane: its name, and the three buildings you'd go to.
-    if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 36); // the street is 325 m long: the name is north of its green, above the pub's
+    if (v.green) place(v.name, v.green.x, v.green.z, -v.green.r - 45); // the street is 325 m long: the name is north of its green, above the pub's
     if (v.pub) place('Pub', v.pub.x, v.pub.z, -v.pub.halfZ - 3);
     if (v.shop) place('Shop', v.shop.x, v.shop.z, -v.shop.halfZ - 3);
     if (v.garage) place('Garage', v.garage.x - 46, v.garage.z); // beside it, over the lane: it is on the street's corner, among the names of the rest (#1520)

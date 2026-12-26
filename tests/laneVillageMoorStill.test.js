@@ -15,7 +15,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { giveWaySpot, smallFarmGarden, smallFarmYardSpots } from '../src/world/villagePlaces.ts';
+import { giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -52,9 +52,9 @@ const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 
 
 /**
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
- * `alter(scene, boxes)` changes what it built before it is counted.
+ * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from.
  */
-function built(name, alter = () => {}) {
+function built(name, alter = () => {}, random = streamFor(name)) {
   const scene = new THREE.Scene();
   const boxes = [];
   const cylinders = [];
@@ -69,7 +69,7 @@ function built(name, alter = () => {}) {
   const hedge = hedgeModel();
   const c = {
     scene, layout: LAYOUT, heights, fields, track: new Track(LAYOUT.trackPoints),
-    fixedBox: (...a) => void boxes.push(a), random: streamFor(name), streamFor, later: [], anchors: [], gateParams: {},
+    fixedBox: (...a) => void boxes.push(a), random, streamFor, later: [], anchors: [], gateParams: {},
     physics, RAPIER,
     drawDistance: { add: (o) => o },
     scatter: { oaks: (_m, lists) => oaks.push(...lists.map((l, i) => `${i}:${l.map((m) => fixed(m.elements, 4)).join(';')}`)), bushes: () => {} },
@@ -157,7 +157,8 @@ const BEFORE = {
   // collider is main's, by main's own hashes in every test below (`withoutForecourtEdge`).
   // #1518 made the garage a set piece of its own with more to its far version: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
   // and with the far versions and the canopy (its white core drawn in, its navy band and its posts each in two so nothing shows through them) left out every mesh hashes as main's, sorted, as the garage's now come after the street's.
-  buildVillage: { colliders: 389, colliderHash: '176b474b', drawnHash: '1722db1b' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1537 bent the street and moved its houses, shop, green and furniture with it: both re-recorded, and what it left alone is main's, colliders and chance (the last test below).
+  buildVillage: { colliders: 389, colliderHash: '4778657a', drawnHash: 'b75680e8' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -281,7 +282,7 @@ describe('the speed limit and village signs where British roads have them (#1530
   it('are all the village changed: with the signs back where main had them, every collider is main\'s', () => {
     const now = built('buildVillage', (_scene, boxes) => withOldSigns(boxes));
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([201, '13dc9d4c']); // main's, counted the same way (and before the garage and the lane's houses moved, main's 219, 2b1a827a: #1520)
+    expect([now.colliders, now.colliderHash]).toEqual([201, 'e8ebfea6']); // main's, counted the same way (and before the garage and the lane's houses moved, main's 219, 2b1a827a: #1520); 13dc9d4c before the street was bent (#1537)
   });
 
   it('are all the A-road changed: with the disc across from the village street put back, every collider and everything drawn is main\'s', () => {
@@ -313,7 +314,7 @@ describe("the street's repeater strapped to a lamp post (#1529)", () => {
   it('is all the village lost: with its old post put back, every collider is where main had it', () => {
     const now = built('buildVillage', (_scene, boxes) => withRepeaterPost(boxes));
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([202, '7828f513']); // main's, counted without the lane's houses, as they have moved since (#1520)
+    expect([now.colliders, now.colliderHash]).toEqual([202, '3c40d7b5']); // main's, counted without the lane's houses, as they have moved since (#1520); 7828f513 before the street was bent (#1537)
   });
 });
 
@@ -336,7 +337,7 @@ describe('the garage moved to the corner of the lane and the street (#1520)', ()
       withoutLaneHouses(boxes);
     });
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([172, '01ffccdf']); // main's, counted the same way (203, 95e4003f with the lane's houses in, and the same with the garage up the lane)
+    expect([now.colliders, now.colliderHash]).toEqual([172, '603856f6']); // main's, counted the same way (203, 95e4003f with the lane's houses in, and the same with the garage up the lane); 01ffccdf before the street was bent (#1537)
   });
 });
 
@@ -346,7 +347,7 @@ describe('the houses, the signs and the footway of the lane (#1520)', () => {
   it('are all the village changed: with them out, where they are and where they were, every collider is where main had it', () => {
     const now = built('buildVillage', (_scene, boxes) => withoutLaneHouses(boxes));
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([198, '71306733']);
+    expect([now.colliders, now.colliderHash]).toEqual([198, 'f00075ae']); // main's, counted the same way; 71306733 before the street was bent (#1537)
   });
 
   it("and the gate where they were is all the lane's fittings gained: taken out, every collider is where main had it", () => {
@@ -377,7 +378,7 @@ describe("the small farmhouse's garden (#1513)", () => {
     });
     expect(taken).toBe(9); // six runs of wall, two posts, the gate
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([186, 'a4ea1d13']); // main's, counted without the lane's houses (#1520); with them, 217, 6bd9e314: main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced
+    expect([now.colliders, now.colliderHash]).toEqual([186, 'ce8a460d']); // main's, counted without the lane's houses (#1520); with them, 217, 6bd9e314: main's 208 (79903ef5) without the yard's trough, pallets and churns, which #1514 replaced; a4ea1d13 before the street was bent (#1537)
   });
 });
 
@@ -394,7 +395,7 @@ describe("the small farm's yard things (#1514)", () => {
     });
     expect(taken).toBe(7);
     if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${now.colliders}, '${now.colliderHash}'`);
-    expect([now.colliders, now.colliderHash]).toEqual([195, '6ea9588a']); // main's, counted without the lane's houses (#1520); with them, 226, 094789eb: main's 217 without the four it had for its trough, pallets and churns
+    expect([now.colliders, now.colliderHash]).toEqual([195, '8914d920']); // main's, counted without the lane's houses (#1520); with them, 226, 094789eb: main's 217 without the four it had for its trough, pallets and churns; 6ea9588a before the street was bent (#1537)
   });
 });
 
@@ -431,5 +432,24 @@ describe("Back Lane's stile taken off the common (#1241)", () => {
     });
     expect(now).toEqual(WITH_STILE);
     expect(BEFORE.buildBackLaneProps.colliders).toBe(WITH_STILE.colliders - 1);
+  });
+});
+
+/** What the street's bends left alone, by plan place: the garage and the lane's mouth, the pub and its car park, the last house and the A-road's end, and everything along the lane; but for the lamp posts, which are set out along the street. */
+const LEFT_ALONE = [[880, 440, 966, 712.5], [966, 685, 992.5, 712.5], [1216, 690, 1300, 704], [1230, 705, 1300, 730]];
+
+describe('the village street bent (#1537)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("moved nothing at the lane's end, the garage, the pub, its car park and what is parked in it, the last house or the A-road's end, nor any chance drawn", () => {
+    const [ox, oz] = fromPlan([0, 0]);
+    const chance = streamFor('buildVillage');
+    const still = built('buildVillage', (_scene, boxes) => {
+      const stays = ([x, , z, hx]) => hx !== VILLAGE_SOLID.lamp && LEFT_ALONE.some(([x0, z0, x1, z1]) => x - ox > x0 && x - ox < x1 && z - oz > z0 && z - oz < z1);
+      boxes.splice(0, boxes.length, ...boxes.filter(stays));
+    }, chance);
+    const next = chance(); // as many drawn as on main leaves the stream where main left it
+    if (process.env.LANE_VILLAGE_MOOR_HASHES) console.log(`HASH ${expect.getState().currentTestName}: ${still.colliders}, '${still.colliderHash}', ${next}`);
+    expect([still.colliders, still.colliderHash, next]).toEqual([265, 'f61ae3fe', 0.5856729686126793]); // main's, counted the same way
   });
 });

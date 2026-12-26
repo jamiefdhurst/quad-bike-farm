@@ -143,7 +143,7 @@ describe('what stands along the street', () => {
   });
 
   it('puts the shop south of the street with its front to the north, the phone box and bus stop beside it', () => {
-    expect(inPlanRect(S.shop.outer, [980, 727, 994, 737])).toBe(true);
+    expect(inPlanRect(S.shop.outer, [980, 729.5, 994, 738.7])).toBe(true);
     expect(S.shop.yaw).toBeCloseTo(Math.PI, 6);
     const there = (p) => Math.hypot(p.x - S.shop.x, p.z - S.shop.z);
     expect(there(S.v.phone)).toBeLessThan(25);
@@ -151,9 +151,9 @@ describe('what stands along the street', () => {
     expect(S.v.phone.z).toBeGreaterThan(S.roadAt(S.v.phone.x, S.v.phone.z).at.z);
   });
 
-  it('puts the green with its oak at about plan (1022, 699), between the pub and the brook', () => {
+  it('puts the green with its oak at about plan (1022, 708), between the pub and the brook', () => {
     expect(S.v.green.x).toBeCloseTo(plan(1022, 0)[0], 6);
-    expect(S.v.green.z).toBeCloseTo(plan(0, 699)[1], 6);
+    expect(S.v.green.z).toBeCloseTo(plan(0, 708)[1], 6);
     expect(S.v.green.x).toBeGreaterThan(S.pub.outer.maxX);
     expect(S.v.trees.some((t) => Math.hypot(t.x - S.v.green.x, t.z - S.v.green.z) < 3)).toBe(true);
   });
@@ -172,11 +172,11 @@ describe('what stands along the street', () => {
     expect(north).toHaveLength(7);
     expect(south).toHaveLength(5);
     for (const b of north) {
-      expect(inPlanRect(b.outer, [1052, 690, 1226, 704]), b.id).toBe(true);
+      expect(inPlanRect(b.outer, [1052, 688.9, 1226, 712.2]), b.id).toBe(true); // (each front's distance from the pavement: villageBends.test.js, #1537)
       expect(b.z, b.id).toBeLessThan(S.roadAt(b.x, b.z).at.z); // north of the street, its front (+z) to it
     }
     for (const b of south) {
-      expect(inPlanRect(b.outer, [1036, 725, 1171, 736]), b.id).toBe(true);
+      expect(inPlanRect(b.outer, [1036, 721.6, 1171, 744.7]), b.id).toBe(true);
       expect(b.z, b.id).toBeGreaterThan(S.roadAt(b.x, b.z).at.z);
     }
   });

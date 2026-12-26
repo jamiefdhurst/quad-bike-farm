@@ -71,7 +71,7 @@ export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, k
 }
 import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 import { paneBox } from './villageWindows.ts';
-import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
+import { carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, b: { id: string, x: number, z: number, yaw: number }): Frame {
@@ -670,11 +670,11 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.add(new THREE.PlaneGeometry(5.3, 2.0), shelfMat, -halfX + t + 0.37, 1.1, -0.3).rotation.y = Math.PI / 2;
   f.solid(-halfX + t + 0.18, 1.1, -0.3, 0.18, 1.1, 2.75);
   // The counter, the till, the scales, the post office hatch.
-  const cx = 2.3;
-  const cz = -1.0;
+  const { counter, freezer } = shopFittings(b); // where what was left in the old shop is put clear of them (villagePlaces.ts, #1537)
+  const { x: cx, z: cz } = counter;
   f.box(3.6, 1.0, 0.7, M.timber, cx, 0.5, cz, 0.8);
   f.box(3.8, 0.05, 0.85, M.weathered, cx, 1.02, cz, 0.8);
-  f.solid(cx, 0.5, cz, 1.9, 0.55, 0.42);
+  f.solid(cx, 0.5, cz, counter.hx, 0.55, counter.hz);
   f.box(0.5, 0.25, 0.4, M.iron, cx + 1.3, 1.17, cz, 0.6); // the till
   f.add(new THREE.BoxGeometry(0.4, 0.06, 0.3), M.lead, cx + 0.5, 1.07, cz);
   f.add(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 10), M.iron, cx + 0.5, 1.11, cz); // the scales' pan
@@ -710,7 +710,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   // A freezer chest, a paper rack and a stack of baskets, and ceiling lights that glow after dark.
   f.box(1.4, 0.9, 0.7, M.paint, -halfX + t + 1.0, 0.45, 1.8, 0.6);
   f.box(1.3, 0.04, 0.6, M.clear, -halfX + t + 1.0, 0.92, 1.8, 0.6);
-  f.solid(-halfX + t + 1.0, 0.45, 1.8, 0.7, 0.45, 0.35);
+  f.solid(freezer.x, 0.45, freezer.z, freezer.hx, 0.45, freezer.hz);
   for (const x of [-3, 0, 3]) f.box(1.2, 0.05, 0.3, M.signGlow, x, 2.85, 0, 0.6);
   // Outside: a pillar box on the pavement, crates of vegetables, a newspaper stand, a bench, the blade sign and an ice cream board.
   const post = pillarBox(ctx, f, parts.pillarBox.x, parts.pillarBox.z);

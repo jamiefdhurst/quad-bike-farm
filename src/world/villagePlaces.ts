@@ -14,9 +14,10 @@ import { PARKED_SIZES } from './neighbourFarm.ts';
 import type { KitThing } from './yardPlaces.ts';
 import type { LimitFace } from './limitDiscs.ts';
 import { CORNER_WALL } from './garageCorner.ts';
-import { frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
+import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
+import { streetTurnAt } from './villageFronts.ts';
 
 type Spot = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -69,13 +70,14 @@ export interface LimitSign { x: number; z: number; yaw: number; front: LimitFace
 /** m: how far a repeater looks for a lamp post to be strapped to (#1529). */
 const LAMP_REACH = 10;
 
-/** The street's limit signs (`streetLimitSigns`), each repeater with the nearest lamp post within `LAMP_REACH` of where it would stand. */
+/** The street's limit signs (`streetLimitSigns`), each repeater with the nearest lamp post on its own side within `LAMP_REACH` of where it would stand (the nearest of all may be across the road, #1537). */
 export function limitSignSpots(S: VillageShape): LimitSign[] {
   const lamps = lampSpots(S);
   return streetLimitSigns(S).map((s) => {
     if (!s.repeater) return s;
     const far = (l: Spot): number => Math.hypot(l.x - s.x, l.z - s.z);
-    const lamp = lamps.filter((l) => far(l) <= LAMP_REACH).sort((a, b) => far(a) - far(b))[0];
+    const own = S.roadAt(s.x, s.z).side;
+    const lamp = lamps.filter((l) => S.roadAt(l.x, l.z).side === own && far(l) <= LAMP_REACH).sort((a, b) => far(a) - far(b))[0];
     return lamp ? { ...s, lamp: { x: lamp.x, z: lamp.z } } : s;
   });
 }
@@ -98,16 +100,16 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
   const out: KitThing[] = [];
   const post = (name: string, p: Spot, h: number): number => out.push(box('prop', `the village's ${name}`, p.x, p.z, h, h, 0, true));
   for (const p of lampSpots(S)) post('lamp post', p, V.lamp);
-  post('phone box', S.v.phone, V.phone);
+  out.push(box('prop', "the village's phone box", S.v.phone.x, S.v.phone.z, V.phone, V.phone, streetTurnAt(S, S.v.phone.x), true));
   const giveWay = giveWaySpot(S);
   if (giveWay) post('give-way sign', giveWay, V.signPost);
   const sh = V.shelter;
-  out.push(box('prop', "the village's bus shelter", S.v.busStop.x, S.v.busStop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, 0, true));
+  out.push(box('prop', "the village's bus shelter", S.v.busStop.x, S.v.busStop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, streetTurnAt(S, S.v.busStop.x), true));
   const green = greenSpots(S);
   out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.greenBench[0], V.greenBench[1], 0, true));
   post('memorial on the green', green.memorial, V.memorial);
   if (!S.closed) {
-    out.push(box('prop', "the village's bench up the street", S.v.farBench.x, S.v.farBench.z, V.bench[0], V.bench[1], 0, true));
+    out.push(box('prop', "the village's bench up the street", S.v.farBench.x, S.v.farBench.z, V.bench[0], V.bench[1], streetTurnAt(S, S.v.farBench.x), true));
     for (const s of approachSignSpecs(S.v)) {
       if (s.village) out.push(box('prop', "the village's sign on the lane", s.x, s.z, V.villageSign[0], V.villageSign[1], 0, true));
       else post('30 sign on the lane', s, V.signPost);
@@ -210,6 +212,55 @@ export function garageSolids(S: VillageShape): Rect[] {
     S.garage.outer, rect(row, isle.hx, isle.hz), rect(board, 0.15, 0.15), ...[parts.tyres, ...parts.drums].map((p) => rect(frameWorld(S.garage, p.x, p.z), 0.4, 0.4)),
     ...[...cornerWallThings(S), ...forecourtSignThings(S)].map((w) => rect(w, w.hx ?? 0, w.hz ?? 0)),
   ];
+}
+
+/** m: a shop's walls, and how far the shelves stand out along the back of it and down the side away from its door (villageBuildings.ts `buildShop`). */
+const SHOP_WALL = { thick: 0.3, shelf: 0.4, doorHalf: 0.55 };
+
+/** What stands on the shop's floor (local): its counter's and its freezer's middles and half sizes, as `buildShop` makes them solid. */
+export function shopFittings(b: { halfX: number }): { counter: { x: number, z: number, hx: number, hz: number }, freezer: { x: number, z: number, hx: number, hz: number } } {
+  return { counter: { x: 2.3, z: -1.0, hx: 1.9, hz: 0.42 }, freezer: { x: -b.halfX + SHOP_WALL.thick + 1.0, z: 1.8, hx: 0.7, hz: 0.35 } };
+}
+
+/** The shop's walls as rectangles, its doorway open, with the shelves along the back and one side as part of theirs, and its counter and freezer: you can walk in and leave something on the floor. */
+function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
+  const { thick, shelf, doorHalf } = SHOP_WALL;
+  const { halfX, halfZ } = b;
+  const door = (typeof b.door === 'object' ? b.door.x - b.x : 0) * quarterTurn(b.yaw).cos; // along its front, in its own frame
+  const wall = (x0: number, x1: number, z0: number, z1: number): Rect => frameRect(b, (x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2);
+  return [
+    wall(-halfX, halfX, -halfZ, -halfZ + thick + shelf), wall(-halfX, -halfX + thick + shelf, -halfZ, halfZ), wall(halfX - thick, halfX, -halfZ, halfZ),
+    wall(-halfX, door - doorHalf, halfZ - thick, halfZ), wall(door + doorHalf, halfX, halfZ - thick, halfZ),
+    ...Object.values(shopFittings(b)).map((p) => frameRect(b, p.x, p.z, p.hx, p.hz)),
+  ];
+}
+
+/** What stands along the street that isn't the pub's or its ends' signs: what moved when the street was bent (#1537). */
+const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign/;
+
+/**
+ * What is solid along the village's street (#1537), as rectangles: each house with the back garden its hedges shut in, the shop, their sheds and parts, and the street's furniture and oaks. What was left
+ * there while the street was straight goes out of them. The shop is only its `walls`, with its counter and freezer, for something small, as you can walk in, and `whole` for a bale.
+ */
+export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } {
+  const homes = S.buildings.filter((b) => b.kind === 'cottage');
+  const rect = (corners: readonly (readonly number[])[]): Rect => {
+    const [xs, zs] = [0, 1].map((k) => corners.map((c) => c[k]));
+    return { minX: Math.min(...xs), maxX: Math.max(...xs), minZ: Math.min(...zs), maxZ: Math.max(...zs) };
+  };
+  const gardens = homes.map((b) => {
+    const hedges = gardenHedges(b, S.gardenDepth(b)).map((p) => rect(hedgeCorners(b, p)));
+    return rect([b.outer, ...hedges].flatMap((r) => [[r.minX, r.minZ], [r.maxX, r.maxZ]]));
+  });
+  const mine = new Set([...homes.map((b) => b.id), 'shop'].map((id) => `the village's ${id}'s`));
+  const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')) || /crate of produce|pillar box/.test(t.name));
+  const things = [...parts, ...streetFurnitureThings(S).filter((t) => STREET_MOVED.test(t.name))].map((t) => {
+    const [c, s] = [Math.abs(Math.cos(t.turn)), Math.abs(Math.sin(t.turn))];
+    const [hx, hz] = [t.hx * c + t.hz * s, t.hx * s + t.hz * c];
+    return { minX: t.x - hx, maxX: t.x + hx, minZ: t.z - hz, maxZ: t.z + hz };
+  });
+  const rest = [...gardens, ...things];
+  return { walls: [...rest, ...(S.shop ? shopWalls(S.shop) : [])], whole: [...rest, ...(S.shop ? [S.shop.outer] : [])] };
 }
 
 /** What is solid at the lane's houses (#1520), as rectangles: their walls, their gardens' hedges and gateposts, and the signs by the lane there. What was left there while it was her field goes out of them. */

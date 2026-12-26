@@ -167,14 +167,16 @@ describe('the discs as they stand', () => {
 describe('the repeaters', () => {
   beforeEach(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
-  it('are strapped to the nearest lamp post within 10 m, and the street\'s one has no post left, nor a collider', () => {
+  it('are strapped to the nearest lamp post on their own side within 10 m, and the street\'s one has no post left, nor a collider', () => {
     const spots = limitSignSpots(S);
     const lamps = lampSpots(S);
     expect(spots.map(({ lamp: _lamp, ...s }) => s)).toEqual(streetLimitSigns(S)); // nothing else about them moves
     const repeaters = spots.filter((s) => s.repeater);
     expect(repeaters).toHaveLength(1);
     for (const s of repeaters) {
-      const far = lamps.map((l) => Math.hypot(l.x - s.x, l.z - s.z));
+      const side = S.roadAt(s.x, s.z).side;
+      expect(side).toBe(-1); // the north, the left as you come in from the lane
+      const far = lamps.filter((l) => S.roadAt(l.x, l.z).side === side).map((l) => Math.hypot(l.x - s.x, l.z - s.z));
       expect(Math.min(...far)).toBeLessThan(10);
       expect(Math.hypot(s.lamp.x - s.x, s.lamp.z - s.z)).toBe(Math.min(...far));
     }
