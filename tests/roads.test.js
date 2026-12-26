@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { LAYOUT } from '../src/world/layout.ts';
+import * as THREE from 'three';
+import { LAYOUT, GIVE_WAY_AT } from '../src/world/layout.ts';
+import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { createRoads, roadNetwork, MAX_CUT, KEEP_LEFT } from '../src/world/roads.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { Track } from '../src/world/track.ts';
@@ -174,5 +176,199 @@ describe('every road in the layout is drawn (found testing #1204)', () => {
   // A road with no `draw` is neither laid as a mesh nor painted into the ground: the small farm's track was there to drive on and showed as grass.
   it('has draw set to mesh or ground', () => {
     for (const r of LAYOUT.roads) expect(['mesh', 'ground'], r.id).toContain(r.draw);
+  });
+});
+
+/** The street's end, the lane and the A-road as the game lays them (#1531): each one's tarmac, paint and kerbs as triangles, told apart by their materials. */
+function laidRoads() {
+  const heights = createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints));
+  const lay = (id) => {
+    const meshes = buildRoadMesh({ scene: new THREE.Scene(), road: net.road(id), points: net.pointsAlong(id, { step: 1 }), heights, texture: new THREE.Texture() });
+    const tris = (keep) => meshes.filter((m) => keep(m.material)).flatMap((m) => {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry;
+      const a = g.getAttribute('position').array;
+      return Array.from({ length: a.length / 9 }, (_, i) => [0, 3, 6].map((k) => ({ x: a[i * 9 + k], y: a[i * 9 + k + 1], z: a[i * 9 + k + 2] })));
+    });
+    return { meshes, tarmac: tris((m) => m.map), paint: tris((m) => !m.map && m.color.getHex() === 0xcfcfc4), kerb: tris((m) => !m.map && m.color.getHex() !== 0xcfcfc4) };
+  };
+  return { stub: lay('streetEnd'), lane: lay('lane'), aRoad: lay('aRoad'), street: lay('street') };
+}
+/** The height of `tris` at (x, z), the highest that lies there, or null for none. */
+function topAt(tris, x, z) {
+  let best = null;
+  for (const [a, b, c] of tris) {
+    const den = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+    if (Math.abs(den) < 1e-9) continue; // on its side
+    const u = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / den;
+    const v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / den;
+    if (u < -1e-3 || v < -1e-3 || u + v > 1.001) continue;
+    const y = u * a.y + v * b.y + (1 - u - v) * c.y;
+    if (best === null || y > best) best = y;
+  }
+  return best;
+}
+
+describe('the street\'s mouth at the A-road (#1531)', () => {
+  const laid = laidRoads();
+  const stub = net.road('streetEnd');
+  const street = net.road('street');
+  const aRoad = net.road('aRoad');
+  /** How far (x, z) is out from the A-road's tarmac: less than 0 on it. */
+  const out = (x, z) => net.placeOn('aRoad', x, z).d - aRoad.halfWidth;
+  /** Points across a side road's end: `o` m from its middle, `d` m out from the A-road's edge. */
+  const mouths = [['streetEnd', laid.stub, (s) => stub.length - s], ['lane', laid.lane, (s) => s]].map(([id, mesh, at]) => ({
+    id, mesh, road: net.road(id),
+    place(o, d) {
+      const a = net.pointAt(id, at(0));
+      const n = net.placeOn('aRoad', a.x, a.z);
+      const q = net.pointAt('aRoad', n.s + o);
+      const west = Math.sign((net.pointAt(id, at(9)).x - a.x) * q.tz - (net.pointAt(id, at(9)).z - a.z) * q.tx);
+      return { x: q.x + q.tz * west * (aRoad.halfWidth + d), z: q.z - q.tx * west * (aRoad.halfWidth + d) };
+    },
+  }));
+
+  it('has a double broken give-way line right across its tarmac, at the A-road\'s edge and never on it', () => {
+    for (const { id, mesh, place } of mouths) {
+      for (const d of [0.2, 0.7]) {
+        const tarmac = [];
+        const painted = [];
+        for (let o = -12; o <= 12; o += 0.05) {
+          const p = place(o, d);
+          if (topAt(mesh.tarmac, p.x, p.z) !== null) tarmac.push(o);
+          if (topAt(mesh.paint, p.x, p.z) !== null) painted.push(o);
+        }
+        expect(painted.length, `${id}: a row ${d} m out from the A-road's edge`).toBeGreaterThan(20);
+        // (Its end marks are square and the corner's kerb cuts in over their depth, so they stop where their back corner meets it.)
+        expect(painted[0] - tarmac[0], `${id}: its left end`).toBeLessThan(0.5);
+        expect(tarmac.at(-1) - painted.at(-1), `${id}: its right end`).toBeLessThan(0.5);
+        const gaps = painted.slice(1).map((o, i) => o - painted[i]).filter((g) => g > 0.06);
+        expect(gaps.length, `${id}: broken`).toBeGreaterThan(5);
+        expect(Math.max(...gaps), `${id}: its gaps`).toBeLessThan(0.45);
+      }
+      const near = mesh.paint.flat().map((p) => net.placeOn('aRoad', p.x, p.z)).filter((n) => n && n.d < 9).map((n) => n.d - aRoad.halfWidth);
+      expect(Math.min(...near), `${id}: clear of the A-road's tarmac`).toBeGreaterThan(0.05);
+      expect(Math.min(...near), `${id}: and at its edge`).toBeLessThan(0.25);
+    }
+  });
+
+  it('stops its kerbs at the A-road\'s edge, on rounded corners, and lays none of its tarmac over the A-road\'s', () => {
+    for (const { id, mesh, place, road } of mouths) {
+      const kerbs = mesh.kerb.flat();
+      expect(Math.min(...kerbs.map((p) => out(p.x, p.z))), `${id}: a kerb on the A-road`).toBeGreaterThan(-0.02);
+      expect(Math.min(...kerbs.map((p) => out(p.x, p.z))), `${id}: its kerbs come up to the A-road`).toBeLessThan(0.15);
+      for (const p of mesh.tarmac.flat()) {
+        if (out(p.x, p.z) > -0.02) continue;
+        expect(p.y, `${id}: tarmac over the A-road's at (${p.x.toFixed(2)}, ${p.z.toFixed(2)})`).toBeLessThan(topAt(laid.aRoad.tarmac, p.x, p.z));
+      }
+      // The tarmac's half width out from the A-road's edge: a curve, all but gone a corner's radius back.
+      const half = (d) => { let o = 0; for (; o < 12; o += 0.05) { const p = place(o, d); if (topAt(mesh.tarmac, p.x, p.z) === null) break; } return o; };
+      const [h0, h1, h2, h6] = [0.1, 1, 2, 6].map(half);
+      expect(h0 - h1, `${id}: rounded`).toBeGreaterThan(h1 - h2);
+      expect(h1, id).toBeGreaterThan(h2);
+      expect(Math.abs(h6 - road.halfWidth), `${id}: its own width again`).toBeLessThan(0.5);
+    }
+  });
+
+  it('reads as tarmac, not grass, wherever its tarmac is drawn, round both corners and up to the A-road', () => {
+    const boxes = net.hardBoxes();
+    for (const { id, mesh, place } of mouths) {
+      let [on, grassy] = [0, 0];
+      for (let o = -7; o <= 7; o += 0.1) {
+        for (let d = 0; d <= 6; d += 0.1) {
+          const p = place(o, d);
+          if (topAt(mesh.tarmac, p.x, p.z) === null) continue;
+          on++;
+          if (net.surfaceAt(p.x, p.z)?.surface !== 'tarmac' || net.surfaceAt(p.x, p.z).t < 0.4) grassy++;
+          expect(boxes.some((b) => p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ)).toBe(true);
+        }
+      }
+      expect(on, id).toBeGreaterThan(2500);
+      expect(grassy / on, `${id}: grass under its tarmac`).toBeLessThan(0.01);
+      const verge = place(net.road(id).halfWidth + 3, 4);
+      expect(net.tarmacAt(verge.x, verge.z), `${id}: the verge behind its kerb`).toBe(0);
+    }
+  });
+
+  it('backs its kerbs with gravel from their tops down into the verge, every kerb and stone faced the way you see it', () => {
+    for (const { id, mesh, place, road } of mouths) {
+      const n = (t) => { const [a, b, c] = t; return (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z); }; // over 0 for a face you see from above
+      let [up, down] = [0, 0];
+      for (const t of mesh.kerb) { if (n(t) > 1e-4) up += n(t); else if (n(t) < -1e-4) down -= n(t); }
+      expect(up, id).toBeGreaterThan(4);
+      expect(down / up, `${id}: faces turned to the ground`).toBeLessThan(0.02); // (only the undersides of loose chips)
+      for (const side of [-1, 1]) {
+        const at = (o) => { const p = place(side * o, 2); return topAt(mesh.kerb, p.x, p.z); };
+        let face = road.halfWidth;
+        while (at(face) === null && face < 8) face += 0.01;
+        const over = [0.06, 0.2, 0.34].map((back) => at(face + back));
+        expect(over.every((y) => y !== null), `${id}: a kerb and gravel behind it`).toBe(true);
+        expect(over[0]).toBeGreaterThan(over[1]);
+        expect(over[1]).toBeGreaterThan(over[2]);
+      }
+    }
+  });
+
+  it('is the street\'s own width, height and lines where the two meet, with no step over 2 cm there or onto the A-road', () => {
+    expect(stub.halfWidth).toBe(street.halfWidth);
+    expect(Boolean(stub.markings.edge)).toBe(Boolean(street.markings.edge));
+    const end = street.samples.at(-1);
+    for (let o = -street.halfWidth + 0.02; o <= street.halfWidth; o += 0.19) {
+      const at = (d) => ({ x: end.x + end.tx * d - end.tz * o, z: end.z + end.tz * d + end.tx * o });
+      const [a, b] = [at(-0.05), at(0.05)];
+      const step = topAt(laid.stub.tarmac, b.x, b.z) - topAt(laid.street.tarmac, a.x, a.z);
+      expect(Math.abs(step), `the join, ${o.toFixed(2)} across`).toBeLessThan(0.02);
+    }
+    for (const { id, mesh, place, road } of mouths) {
+      for (let o = -road.halfWidth; o <= road.halfWidth; o += 0.2) {
+        const [a, b] = [place(o, 0.06), place(o, -0.06)];
+        const step = topAt(mesh.tarmac, a.x, a.z) - topAt(laid.aRoad.tarmac, b.x, b.z);
+        expect(Math.abs(step), `${id} onto the A-road, ${o.toFixed(2)} across`).toBeLessThan(0.02);
+      }
+    }
+  });
+
+  it('lays its paint a few millimetres thick on the tarmac, with sides down to it, not a flat sheet in its plane or over it', () => {
+    const tops = [];
+    const feet = [];
+    const end = street.samples.at(-1);
+    for (const p of laid.stub.paint.flat()) {
+      const over = p.y - topAt(laid.stub.tarmac, p.x, p.z);
+      if (over > 0.003 && Math.hypot(p.x - end.x, p.z - end.z) < 3) expect(over).toBeLessThan(0.013);
+      else (over > 0.003 ? tops : feet).push(over);
+    }
+    expect(tops.length).toBeGreaterThan(100); // (the edge lines' last half metre comes down to the street's own flat lines)
+    expect(feet.length).toBeGreaterThan(100);
+    expect(Math.max(...tops)).toBeLessThan(0.013);
+    expect(Math.min(...tops)).toBeGreaterThan(0.005); // clear of the 3 mm two faces in a plane flicker at
+    expect(Math.max(...feet)).toBeLessThan(0.0005);
+  });
+
+  it('has a hollow triangle pointing at who leaves, on their half, and a centre line that turns into the longer warning line', () => {
+    const n = net.pointAt('streetEnd', stub.length);
+    const left = { x: n.tz, z: -n.tx }; // of the way out
+    const paintAt = (o, d) => { const s = stub.length - aRoad.halfWidth - d; const p = net.pointAt('streetEnd', s); return topAt(laid.stub.paint, p.x + left.x * o, p.z + left.z * o) !== null; };
+    // Rows across the leaving half, going back from the line: the triangle's two sides with bare tarmac between, closing to a point.
+    const sides = [];
+    for (let d = 2; d < 7; d += 0.1) {
+      const on = [];
+      for (let o = 0.15; o < 1.95; o += 0.02) if (paintAt(o, d)) on.push(o);
+      if (on.length) sides.push({ d, wide: on.at(-1) - on[0], hollow: on.some((o, i) => i && o - on[i - 1] > 0.1), mid: (on.at(-1) + on[0]) / 2 });
+    }
+    expect(sides.length).toBeGreaterThan(30);
+    expect(sides[1].wide).toBeGreaterThan(1);
+    expect(sides.at(-1).wide).toBeLessThan(0.3); // the point is away from the A-road, at the driver
+    expect(sides.filter((r) => r.hollow).length).toBeGreaterThan(15);
+    for (let d = 2; d < 7; d += 0.1) for (let o = -1.95; o < -0.15; o += 0.1) expect(paintAt(o, d)).toBe(false); // none on the half coming in
+    // The dashes down the middle, back from the line.
+    const runs = [];
+    for (let d = 1; d < 56; d += 0.05) if (paintAt(0, d)) { const last = runs.at(-1); if (last && d - last.to < 0.12) last.to = d; else runs.push({ from: d, to: d }); }
+    const [near, far] = [runs.slice(0, 4), runs.slice(5)].map((r) => r.map((x) => x.to - x.from));
+    for (const len of near) expect(len).toBeCloseTo(4, 0);
+    for (const len of far) expect(len).toBeCloseTo(2, 0);
+  });
+
+  it('still turns you round before you are on the A-road (#1022): its line is a metre and more short of the tarmac', () => {
+    expect(GIVE_WAY_AT).toBeGreaterThan(aRoad.halfWidth + 1);
+    for (const id of ['lane-north', 'village']) expect(LAYOUT.turnRound.lines.find((l) => l.id === id).s).toBe(GIVE_WAY_AT);
   });
 });

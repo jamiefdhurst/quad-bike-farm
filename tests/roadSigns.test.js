@@ -5,6 +5,8 @@ import { villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { streetFurnitureThings, lampSpots, limitSignSpots } from '../src/world/villagePlaces.ts';
 import { limitSignTexture, villageSignTexture, VILLAGE_SIGN_DRAWS } from '../src/world/villageTextures.ts';
 import { nationalLimitTexture, buildNationalLimitSign } from '../src/world/roadSigns.ts';
+import { giveWayLetters, GIVE_WAY_SIGN } from '../src/world/giveWayFace.ts';
+import { giveWayTexture } from '../src/world/roadSigns.ts';
 import { limitPost, lampPost, villageSignAt } from '../src/world/villageFurniture.ts';
 import { paletteMaterial } from '../src/world/kits/palette.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -267,5 +269,43 @@ describe('the village sign', () => {
     }
     expect(through).toBe(0);
     expect(hanging).toBeGreaterThan(8); // still trailing down the front
+  });
+});
+
+describe('the give-way sign (#1531)', () => {
+  const box = (word) => {
+    const points = giveWayLetters().filter((l) => l.word === word).flatMap((l) => l.outlines.flat());
+    const [xs, ys] = [0, 1].map((i) => points.map((p) => p[i]));
+    return { points, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), foot: Math.max(...ys) };
+  };
+
+  it('has GIVE a good deal larger than WAY, one over the other, each on the sign\'s middle', () => {
+    const [give, way] = [box('GIVE'), box('WAY')];
+    expect((give.foot - give.top) / (way.foot - way.top)).toBeGreaterThan(1.3);
+    expect(way.top).toBeGreaterThan(give.foot + 0.015);
+    for (const w of [give, way]) expect(w.left + w.right).toBeCloseTo(0, 2);
+  });
+
+  it('keeps every letter 2 cm and more inside the white, clear of the red', () => {
+    const { top, half, deep } = GIVE_WAY_SIGN.white;
+    const lean = Math.hypot(half, deep);
+    for (const word of ['GIVE', 'WAY']) {
+      for (const [x, y] of box(word).points) {
+        expect(y - top).toBeGreaterThan(0.02);
+        expect(((half * (1 - (y - top) / deep) - Math.abs(x)) * deep) / lean, `${word} at (${x.toFixed(3)}, ${y.toFixed(3)})`).toBeGreaterThan(0.02);
+      }
+    }
+  });
+
+  it('is painted so: black letters on the white triangle, red round it and nothing outside', () => {
+    const { at } = drawn(() => giveWayTexture());
+    const sign = (x, y) => at(x / GIVE_WAY_SIGN.wide, 0.5 - y / GIVE_WAY_SIGN.high); // metres across from the middle and down from the top
+    const { white } = GIVE_WAY_SIGN;
+    expect(sign(0, white.top + 0.012)).toBe('#f6f6f0');
+    expect(sign(0, white.top - 0.03)).toBe('#c01818');
+    expect(sign(0, white.top + white.deep + 0.03)).toBe('#c01818');
+    expect(sign(0.4, 0.6)).toBeNull();
+    const i = giveWayLetters().find((l) => l.letter === 'I').outlines[0];
+    expect(sign((i[0][0] + i[1][0]) / 2, (i[0][1] + i[2][1]) / 2)).toBe('#111');
   });
 });

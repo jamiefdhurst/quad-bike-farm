@@ -178,14 +178,22 @@ export const A_ROAD_PLAN = {
   layBy: { z: 640, length: 30, width: 3.2, side: 1 }, // on the east side (side 1 reads east on a road that runs south), with the bus stop flag at its south end
 };
 
-/** How far from the A-road's middle a side road's give-way line is, in metres: clear of its 3.65 m half width (#1022), so a line across it is crossed before the A-road's tarmac. */
+/** How far from the A-road's middle you are turned round on a side road, in metres: clear of its 3.65 m half width (#1022), so the line is crossed before the A-road's tarmac. The painted line is `GIVE_WAY_CLEAR`. */
 export const GIVE_WAY_AT = 5.2;
+
+/** How far out from the A-road's edge a side road's painted give-way line begins, in metres (#1531): at its edge, and never on its tarmac. */
+export const GIVE_WAY_CLEAR = 0.1;
 
 /**
  * The village street's end at the A-road (#687): a stub of the street from the junction at (1292, 718), 60 m west, with a give-way line and the signs.
- * #688 runs the village street across from the lane to the stub's start (`VILLAGE_PLAN.street`), so the stub is the street's last 60 m, drawn as a road of the network.
+ * #688 runs the village street across from the lane to the stub's start (`VILLAGE_PLAN.street`), so the stub is the street's last 60 m, drawn as a road of the network,
+ * and has the street's width, height and lines (`STREET_ROAD`, #1531). `corner` is the radius its mouth is rounded with, and `clear` how far from its middle what stands at
+ * the junction and the A-road's hedges keep.
  */
-export const STREET_STUB_PLAN = { to: [1292, 718], from: [1232, 717], halfWidth: 3 };
+export const STREET_STUB_PLAN = { to: [1292, 718], from: [1232, 717], corner: 4.5, clear: 5.2 };
+
+/** What the village street and its end at the A-road share, so the one carries on as the other (#1531): half its width, how high its tarmac is laid and its lines. */
+const STREET_ROAD = { halfWidth: 2.3, lift: 0.075, dash: [2, 4], lineWidth: 0.1 };
 
 /**
  * The ladder stile in the ridge wall turns you round too (#713): a line across the way up to it, 1.2 m short of the wall at the stile and 3 m either side of it (so walking along the wall's face to the ladder crosses it too), so climbing it is
@@ -992,7 +1000,7 @@ function driveLayout(D = DRIVE_PLAN, L = LANE_PLAN) {
   const lanePoints = [...L.north, ...Array.from({ length: Math.floor((L.maxZ - 40) / L.southStep) }, (_, i) => [L.x, 40 + (i + 1) * L.southStep]), [L.x, L.maxZ]].map(fromPlan);
   const publicLane = { x: laneX, halfWidth: L.halfWidth, minZ: laneMin, maxZ: laneMax, open: { minZ: rideMin, maxZ: rideMax } };
   const roads = [
-    { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: L.halfWidth, points: lanePoints, junction: { end: 'start', onto: 'aRoad' }, markings: { centre: 'dashed', giveWay: 'start', giveWayAt: GIVE_WAY_AT }, verge: 1, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8 } },
+    { id: 'lane', name: 'the lane', surface: 'tarmac', halfWidth: L.halfWidth, points: lanePoints, junction: { end: 'start', onto: 'aRoad' }, markings: { centre: 'dashed', giveWay: 'start', giveWayAt: GIVE_WAY_CLEAR }, verge: 1, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8, radius: 4.5 } },
     {
       id: 'farm', name: 'the drive', surface: 'tarmac', halfWidth: D.halfWidth, points: [[fromX, z], [toX, z]], junction: { end: 'end', onto: 'lane' }, fillets: driveFillets(D, L),
       // A give-way line across its mouth (#1475): two rows of 0.6 m dashes half a metre behind the lane's edge, and no triangle, as a private drive has none.
@@ -1012,11 +1020,12 @@ function aRoadLayout(A = A_ROAD_PLAN) {
   };
 }
 
-/** The village street's end at the A-road, in game metres (#687): the stub #688 replaces. */
-function streetStubLayout(S = STREET_STUB_PLAN) {
+/** The village street's end at the A-road, in game metres (#687): the street's last 60 m, its dashes counted on from the street's and turning into the longer warning line by the junction. */
+function streetStubLayout(S = STREET_STUB_PLAN, R = STREET_ROAD) {
   return {
-    id: 'streetEnd', name: 'the village street', surface: 'tarmac', halfWidth: S.halfWidth, points: [S.from, S.to].map(fromPlan), junction: { end: 'end', onto: 'aRoad' },
-    markings: { centre: 'dashed', giveWay: 'end', giveWayAt: GIVE_WAY_AT }, verge: 2, hedged: false, draw: 'mesh', lift: 0.076, camber: 0.03, bellmouth: { width: 2.2, length: 8 },
+    id: 'streetEnd', name: 'the village street', surface: 'tarmac', halfWidth: R.halfWidth, points: [S.from, S.to].map(fromPlan), junction: { end: 'end', onto: 'aRoad' },
+    markings: { centre: 'dashed', edge: true, giveWay: 'end', giveWayAt: GIVE_WAY_CLEAR, dashFrom: 2, warning: 4 }, dash: R.dash, lineWidth: R.lineWidth, verge: 2, hedged: false, draw: 'mesh', lift: R.lift,
+    bellmouth: { width: S.clear - R.halfWidth, length: 8, radius: S.corner },
   };
 }
 
@@ -1846,8 +1855,8 @@ function placeVillage(P: typeof VILLAGE_PLAN = VILLAGE_PLAN) {
   const { pumps } = village.garage;
   const garage = { ...village.garage, pumps: { ...pumps, xs: pumps.spots.map(([x]) => x), z: pumps.spots[0][1] } }; // where the pumps are once placed
   const street = {
-    id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: 2.3, pavement: P.pavement, junction: { end: 'start', onto: 'lane' },
-    markings: { centre: 'dashed', edge: true, giveWay: true }, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: 0.075,
+    id: 'street', name: 'the village street', surface: 'tarmac', halfWidth: STREET_ROAD.halfWidth, pavement: P.pavement, junction: { end: 'start', onto: 'lane' },
+    markings: { centre: 'dashed', edge: true, giveWay: true }, points: P.street.map(fromPlan), verge: 0, hedged: false, draw: 'mesh', lift: STREET_ROAD.lift,
   };
   const F = P.approach.farm;
   const track = {

@@ -9,6 +9,7 @@
 //   slate      stone slates for a roof, courses shrinking to the ridge (the neighbour's farmhouse)
 //   gritstone  a weathered gritstone block or boulder with lichen and moss (the field landmarks, the Moor)
 //   pit        flint and gravel in a sandy matrix for the Old Pit's stones and boulders
+//   gravel     loose gravel on the ground, packed stones of a few centimetres with the fines between (the beds the village's pavements end in, #1531)
 //   field      a weathered field stone in thin beds with lichen, for the hill's flask rock, its cairn and the hut's drawbar stone (#899)
 //   hardcore   crushed limestone compacted into a stone track, as a strip across it with its wheel lines, crown and grassy edges (the stone tracks, #1447)
 
@@ -411,6 +412,41 @@ function pit(random: () => number): Texture {
 }
 
 /**
+ * Loose gravel, one tile a metre: brown fines packed with stones of 1 to 5 cm, grey, buff and a few near black, each with its own shadow under it and a
+ * lit side. A stone over an edge is drawn again at the other, so it tiles without a seam.
+ */
+function gravel(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.fillStyle = '#6f675a';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 3000; i++) {
+      const [x, y] = [random() * w, random() * h];
+      ctx.fillStyle = random() < 0.5 ? rgba(52, 47, 40, 0.35) : rgba(150, 141, 122, 0.35);
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+    const TONES = [[142, 137, 126], [120, 117, 111], [158, 146, 122], [132, 116, 94], [96, 94, 92]];
+    for (let i = 0; i < 620; i++) {
+      const big = i / 620; // the smallest first, so the larger lie on them
+      const rx = 1.6 + big * big * 4.2 * (0.6 + random() * 0.6);
+      const ry = rx * (0.6 + random() * 0.35);
+      const [cx, cy, turn, shade] = [random() * w, random() * h, random() * Math.PI, 0.85 + random() * 0.3];
+      const [r, g, b] = TONES[Math.floor(random() * TONES.length)];
+      for (const x of [cx, cx - Math.sign(cx - w / 2) * w]) {
+        for (const y of [cy, cy - Math.sign(cy - h / 2) * h]) {
+          if (x < -8 || x > w + 8 || y < -8 || y > h + 8) continue;
+          for (const [dx, dy, k, colour] of [[0.7, 1, 1.08, rgba(34, 30, 26, 0.6)], [0, 0, 1, rgb(r * shade, g * shade, b * shade)], [-rx * 0.2, -ry * 0.25, 0.55, rgba(214, 206, 188, 0.28)]] as const) {
+            ctx.fillStyle = colour;
+            ctx.beginPath();
+            ctx.ellipse(x + dx, y + dy, rx * k, ry * k, turn, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+  });
+}
+
+/**
  * A weathered field stone (#899), one tile about a metre across, for the hill's stones (the flask rock, its cairn, the hut's drawbar stone): grey
  * sandstone in beds a few centimetres thick, each its own shade with a fine dark line where it parts from the next and a fine grain along it,
  * pitting, and lichen in pale grey-white crusts with a dark rim, yellow-green rosettes and the odd small orange one. Drawn to tile both ways; the
@@ -665,7 +701,7 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
   return detailLayerMaterial(map, { name: 'hardcore', near, far });
 }
 
-const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, field, hardcore };
+const KINDS: Record<string, ((random: () => number, options?: StoneOptions) => Texture) | undefined> = { rubble, dressed, tooled, old, new: newer, slate, gritstone, pit, gravel, field, hardcore };
 export const STONE_KINDS = Object.keys(KINDS);
 
 /** A stone texture of `kind` (one of `STONE_KINDS`, rubble to begin with), drawn from `random`; `options` go to the kind (rubble's `damp`). */

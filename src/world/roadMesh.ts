@@ -8,7 +8,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
+import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthRows, mouthKerbs, kerbBacking, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
 import { canvasTexture, paintPixels } from './outbuildingProps.ts';
+import { paletteMaterial } from './kits/palette.ts';
+import { chippingGeometry } from './kits/nature.ts';
+import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** A point of a run of road: where it is and which way it runs, and how far along where it says. */
@@ -36,8 +40,9 @@ export interface MeshRoad {
   lift?: number;
   camber?: number;
   bellmouth?: Flare | null;
+  mouth?: RoadMouth | null;
   junctions?: { end: string }[];
-  markings: { centre?: string, edge?: boolean, giveWay?: boolean | string, giveWayAt?: number, giveWayDash?: number[], triangle?: boolean };
+  markings: { centre?: string, edge?: boolean, giveWay?: boolean | string, giveWayAt?: number, giveWayDash?: number[], triangle?: boolean, dashFrom?: number, warning?: number };
   dash?: number[];
   lineWidth?: number;
   edgeBreaks?: { s: number, half: number }[];
@@ -335,10 +340,11 @@ export function kerbFace(
     const x = p.x + -p.tz * off;
     const z = p.z + p.tx * off;
     const g = heights.heightAt(x, z);
-    pos.push(x, g + y0, z, x, g + y1, z);
+    // Twice, a pair for the face each way: with one pair for both, their normals cancelled out and the kerb was lit in patches or black (#1531).
+    pos.push(x, g + y0, z, x, g + y1, z, x, g + y0, z, x, g + y1, z);
     if (n > 0) {
-      const a = pos.length / 3 - 4;
-      idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a + 2, a + 1, a, a + 3, a + 1, a + 2);
+      const a = pos.length / 3 - 8;
+      idx.push(a, a + 1, a + 4, a + 4, a + 1, a + 5, a + 6, a + 3, a + 2, a + 7, a + 3, a + 6);
     }
     n++;
   });
@@ -374,10 +380,12 @@ export function buildRoadMesh(
   const bell = road.bellmouth ?? null;
   const junctionEnds = road.junctions ?? [];
   const bellEnd = bell ? (junctionEnds[0]?.end ?? 'start') : null;
-  // The carriageway. A road with a bellmouth is laid from its junction end with the mouth flared; the end that is the junction is the start of `run`
-  // (or, for a road that ends on another, its reverse), so the one strip builder serves both.
-  if (bell && bellEnd === 'end') meshes.push(...roadStrip({ samples: reversed(run), heights }, -road.halfWidth, road.halfWidth, lift, body, { flare: bell, crown }));
-  else meshes.push(...roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { flare: bell, crown }));
+  // The carriageway. A road with a mouth onto another (roadMouth.ts, #1531) is laid from there: the end that is the junction is the start of `run` or, for a
+  // road that ends on another, its reverse.
+  const mouth = (bell && road.mouth) || null;
+  const fromMouth = mouth && bellEnd === 'end' ? reversed(run) : run;
+  if (mouth) meshes.push(mouthedStrip({ samples: fromMouth, heights }, mouth, lift, body, crown));
+  else meshes.push(...roadStrip(ctx, -road.halfWidth, road.halfWidth, lift, body, { crown }));
   // The road's edge patched across a joining road's mouth (`joining`'s `mouth`, #1475): a strip of its own tarmac let in over the edge and a little
   // past it, a hair over the carriageway, so no seam of the ground shows where the two meet. In the carriageway's mesh, so no draw call of its own.
   const patches = joining.flatMap((j) => (j.mouth ? roadStrip(ctx, ...edgePatch(road.halfWidth, j.mouth.side), lift + 0.004, body, { from: j.mouth.from, to: j.mouth.to, cols: 3, uv: (MOUTH_PATCH[0] + MOUTH_PATCH[1]) / (2 * road.halfWidth), uvFrom: 0.4, crown }) : []));
@@ -385,13 +393,15 @@ export function buildRoadMesh(
     meshes[0].geometry = mergeGeometries([meshes[0].geometry, ...patches.map((m) => m.geometry)], false);
     meshes[0].geometry.computeBoundingSphere();
   }
-  if (road.markings.centre === 'dashed') {
+  // A road that carries on another's (`warning`: the street's end, #1531) has its centre and edge lines laid with its give-way line, in the same raised paint.
+  const raised = !!mouth && !!road.markings.warning;
+  if (road.markings.centre === 'dashed' && !raised) {
     const [on, off] = road.dash ?? [3, 6];
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
     const marks = paintMarks(ctx, dashes({ on, off, from: bell ? bell.length : 0, to: run[run.length - 1].s ?? run.length, width: road.lineWidth ?? 0.14 }), line, lift + 0.02, crown);
     if (marks) meshes.push(marks);
   }
-  if (road.markings.edge) {
+  if (road.markings.edge && !raised) {
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
     // The edge lines stop for a side road's mouth: `edgeBreaks` are the junctions' s and half-widths, and a road's own bellmouth.
     const breaks = road.edgeBreaks ?? [];
@@ -416,20 +426,25 @@ export function buildRoadMesh(
     const [a, z] = b.side > 0 ? [-(road.halfWidth + b.bay), -road.halfWidth + 0.1] : [road.halfWidth - 0.1, road.halfWidth + b.bay]; // roadStrip's offsets run the other way round from a side's
     meshes.push(...roadStrip(ctx, a, z, lift + 0.004, body, { from, to, cols: 3 }));
   }
-  // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, which a road joining a wider road sets to clear its edge, for
+  // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, or out from the main road's edge for a road with a mouth, for
   // traffic leaving onto another road, and a white triangle painted in the way in (`giveWayMarks`).
   // The give-way lines of the roads painted into the ground that join this one (`joining`, joiningGiveWays) go in the same mesh, a hair over their
   // ground, so they cost no draw call of their own (#1475).
   if (road.markings.giveWay || joining.length) {
     const line = new THREE.MeshStandardMaterial({ color: 0xcfcfc4, roughness: 0.9, ...POLY });
+    const clear = road.markings.giveWayAt ?? 0;
+    const slabs = mouth ? [
+      ...giveWaySlabs(mouth, clear), ...triangleSlabs(mouth, clear),
+      ...(raised ? approachSlabs(mouth, fromMouth, clear, { ...road.markings, edge: !!road.markings.edge, dash: road.dash ?? [3, 6], width: road.lineWidth ?? 0.14 }) : []),
+    ] : [];
     const parts = [
-      road.markings.giveWay ? paintMarks(ctx, giveWayMarks(road, run), line, lift + 0.02) : null,
+      mouth ? raisedPaint(slabs, topOf(meshes[0].geometry, raised ? null : mouth), line) : road.markings.giveWay ? paintMarks(ctx, giveWayMarks(road, run), line, lift + 0.02) : null,
       ...joining.map((j) => paintMarks({ samples: j.points, heights }, giveWayMarks(j.road, j.points), line, JOINING_LIFT)),
     ].filter((m): m is THREE.Mesh => !!m);
     if (parts.length > 1) parts[0].geometry = mergeGeometries(parts.map((m) => m.geometry), false);
     if (parts.length) meshes.push(parts[0]);
   }
-  if (bell) meshes.push(...bellmouthKerbs({ samples: bellEnd === 'end' ? reversed(run) : run, heights }, road, lift, bellEnd === 'end'));
+  if (mouth) meshes.push(...mouthKerbMeshes(mouth, heights, lift));
   for (const m of meshes) scene.add(m);
   return meshes;
 }
@@ -472,6 +487,132 @@ export function joiningGiveWays(net: Pick<RoadNetwork, 'roads' | 'pointsAlong'>,
       const side = corner && p ? Math.sign((corner.x - p.x) * -p.tz + (corner.z - p.z) * p.tx) : 0;
       return { road: r, points: net.pointsAlong(r.id, { step: 1 }), mouth: ends.length && side ? { from: Math.min(...ends) + 1, to: Math.max(...ends) - 1, side } : null };
     });
+}
+
+/** A mesh over the ground as the roads' are: lit, shadowed, never merged or left out by its bounds. */
+function laid(g: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh {
+  const m = new THREE.Mesh(g, material);
+  m.receiveShadow = true;
+  m.userData.keep = true;
+  m.frustumCulled = false;
+  return m;
+}
+
+/**
+ * The carriageway of a road that stops at another's edge (#1531), `samples` read from there: its mouth (roadMouth.ts `mouthRows`), then the plain strip from
+ * the first sample clear of the corners. The mouth's last row is that sample's, on the strip's own five points, so the two meet.
+ */
+function mouthedStrip({ samples, heights }: RoadRun, mouth: RoadMouth, lift: number, material: THREE.Material, crown: Crown | null): THREE.Mesh {
+  const from = samples.findIndex((p) => mouthDistance(mouth, p.x, p.z) >= mouth.radius + 0.4);
+  const strip = roadStrip({ samples, heights }, -mouth.halfWidth, mouth.halfWidth, lift, material, { from, crown })[0];
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  const last = MOUTH_COLS - 1;
+  const rows = mouthRows(mouth);
+  const met = mouthDistance(mouth, samples[from].x, samples[from].z); // the texture runs on from the strip's own, by the metres between
+  rows.forEach((row) => {
+    for (let c = 0; c <= last; c++) {
+      const t = c / last;
+      const o = (t - 0.5) * 2 * row.half;
+      const { x, z } = mouthPoint(mouth, o, row.d);
+      pos.push(x, heights.heightAt(x, z) + mouthLift(lift, row.d) - row.down + (crown ? crownAt(crown, o) * mouthCrown(mouth, row.d) : 0), z);
+      uvs.push(t, (from + row.d - met) / 4);
+    }
+  });
+  const own = strip.geometry.getAttribute('position');
+  for (let c = 0; c <= last; c++) {
+    const k = Math.min(3, Math.floor((c / last) * 4));
+    const f = (c / last) * 4 - k;
+    pos.push(...[0, 1, 2].map((i) => own.array[k * 3 + i] * (1 - f) + own.array[(k + 1) * 3 + i] * f));
+    uvs.push(c / last, from / 4);
+  }
+  for (let r = 1; r <= rows.length; r++) {
+    for (let c = 0; c < last; c++) {
+      const [a, b] = [(r - 1) * MOUTH_COLS + c, r * MOUTH_COLS + c];
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return laid(mergeGeometries([g, strip.geometry], false), material);
+}
+
+/** The height of a carriageway's own triangles at (x, z), for paint laid on it: all of them, or only those within 16 m of a mouth. */
+export function topOf(g: THREE.BufferGeometry, near: RoadMouth | null = null): (x: number, z: number) => number {
+  const p = g.getAttribute('position').array;
+  const index = g.index?.array ?? [];
+  const tris: number[][] = [];
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i] * 3, index[i + 1] * 3, index[i + 2] * 3];
+    if (near && Math.hypot(p[a] - near.x, p[a + 2] - near.z) > 16) continue;
+    tris.push([p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2]]);
+  }
+  // (A thousandth of a triangle's slack: a line's end lies on the strip's own, whose numbers are only good to a tenth of a millimetre.)
+  return (x, z) => {
+    let top = -Infinity;
+    for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of tris) {
+      const den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den;
+      const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den;
+      if (u >= -1e-3 && v >= -1e-3 && u + v <= 1.001) top = Math.max(top, u * ay + v * by + (1 - u - v) * cy);
+    }
+    if (top === -Infinity) throw new Error(`paint off the road at (${x.toFixed(2)}, ${z.toFixed(2)})`);
+    return top;
+  };
+}
+
+/** How thick a side road's painted lines are laid (m): a few millimetres of thermoplastic, with sides you can see from the seat. */
+export const PAINT_THICK = 0.008;
+/** How far over the road the village street's own flat lines are laid (m). */
+export const FLAT_PAINT = 0.004;
+
+/** Slabs of paint (roadMouth.ts) `PAINT_THICK` proud of the road's own surface (`top`), with sides down to it, in one mesh. */
+function raisedPaint(slabs: readonly PaintSlab[], top: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh {
+  const pos: number[] = [];
+  const normals: number[] = [];
+  const [a, b, c, side, n] = Array.from({ length: 5 }, () => new THREE.Vector3());
+  /** A flat face through four corners in order, turned to look the way of `out`. */
+  const face = (corners: THREE.Vector3[], out: THREE.Vector3): void => {
+    n.crossVectors(b.subVectors(corners[1], corners[0]), c.subVectors(corners[2], corners[0])).normalize();
+    const order = n.dot(out) < 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+    if (n.dot(out) < 0) n.negate();
+    for (const i of order) {
+      pos.push(corners[i].x, corners[i].y, corners[i].z);
+      normals.push(n.x, n.y, n.z);
+    }
+  };
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const { left, right, ends = true, runsOn = false } of slabs) {
+    const [l, r] = [left, right].map((line) => line.map(({ x, z }) => new THREE.Vector3(x, top(x, z), z)));
+    const e = l.length - 1;
+    // (A line that runs on into flat paint comes down to it, or its end would show as a dark crack across the line.)
+    const over = (p: THREE.Vector3): THREE.Vector3 => p.clone().setY(p.y + (runsOn && (p === l[e] || p === r[e]) ? FLAT_PAINT : PAINT_THICK));
+    /** A side of the slab from `p` to `q`, looking away from `inside`. */
+    const wall = (p: THREE.Vector3, q: THREE.Vector3, inside: THREE.Vector3): void => face([p, q, over(q), over(p)], side.subVectors(p, inside).setY(0));
+    for (let i = 0; i < l.length - 1; i++) {
+      face([over(l[i]), over(r[i]), over(r[i + 1]), over(l[i + 1])], up);
+      wall(l[i], l[i + 1], r[i]);
+      wall(r[i], r[i + 1], l[i]);
+    }
+    if (!ends) continue;
+    wall(l[0], r[0], a.copy(l[1]));
+    if (runsOn) {
+      // And a patch of it laid over where they meet, as two lines that only met left a dark crack between them.
+      const lap = (line: THREE.Vector3[], by: number): THREE.Vector3 => line[e].clone().add(a.subVectors(line[e], line[e - 1]).setLength(1).multiplyScalar(by)).setY(line[e].y + FLAT_PAINT + 0.002);
+      face([lap(l, -0.06), lap(r, -0.06), lap(r, 0.06), lap(l, 0.06)], up);
+      continue;
+    }
+    wall(l[e], r[e], a.copy(l[e - 1]));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  g.setIndex(Array.from({ length: pos.length / 3 }, (_, i) => i));
+  return laid(g, material);
 }
 
 /** `samples` the other way round (as a road that ends on another is read from its junction): the order and the way each points. */
@@ -519,43 +660,96 @@ export function giveWayMarks(road: Pick<MeshRoad, 'markings' | 'halfWidth'>, run
   return marks;
 }
 
-/** Low kerbs along the flared edges of a bellmouth: a pale concrete block on each side, its top 11 cm over the road, following the flare. */
-export function bellmouthKerbs({ samples, heights }: RoadRun, road: Pick<MeshRoad, 'bellmouth' | 'halfWidth'>, lift: number, reverse: boolean): THREE.Mesh[] {
-  void reverse;
-  const bell = road.bellmouth;
-  if (!bell) throw new TypeError('kerbs for a road with no bellmouth'); // reading its length threw
-  const mat = new THREE.MeshStandardMaterial({ color: 0xb4b2aa, roughness: 0.95 });
-  const out: THREE.Mesh[] = [];
-  for (const side of [-1, 1]) {
-    const pos: number[] = [];
-    const idx: number[] = [];
-    const last = Math.min(samples.length - 1, Math.ceil(bell.length));
-    for (let i = 0; i <= last; i++) {
-      const p = samples[i];
-      const widen = bell.width * (1 - smooth(clamp01(i / bell.length)));
-      for (const o of [road.halfWidth + widen, road.halfWidth + widen + 0.16]) {
-        const x = p.x - p.tz * side * o;
-        const z = p.z + p.tx * side * o;
-        const g = heights.heightAt(x, z);
-        pos.push(x, g + lift, z, x, g + lift + 0.11, z); // foot then top, at this offset
-      }
-      if (i > 0) {
-        const k = i * 4;
-        const q = (i - 1) * 4;
-        // road-side face, top, outer face
-        idx.push(q, q + 1, k, q + 1, k + 1, k, q + 1, q + 3, k + 1, q + 3, k + 3, k + 1, q + 3, q + 2, k + 3, q + 2, k + 2, k + 3);
+const v3 = ([x, y, z]: number[]): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+/**
+ * The kerbs round a side road's two corners (roadMouth.ts `mouthKerbs`), in concrete, and the gravel they are backed with (`kerbBacking`), each one mesh.
+ */
+function mouthKerbMeshes(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): THREE.Mesh[] {
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  mouthKerbs(mouth).forEach(({ stations, long, joint }, n) => {
+    const cut = n * 0.37; // each stone from its own part of the concrete
+    const rings = stations.map(({ front, back, d, up }) => {
+      const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d);
+      return [[front.x, y - 0.04, front.z], [front.x, y + up - 0.015, front.z], [front.x + (back.x - front.x) * 0.12, y + up, front.z + (back.z - front.z) * 0.12], [back.x, y + up, back.z], [back.x, heights.heightAt(back.x, back.z) - 0.06, back.z]];
+    });
+    const v = [0, 0.13, 0.15, 0.26, 0.42]; // m round it from the foot of its face
+    // Its front, the rounded edge, the top and the back, each with corners of its own so the edges stay crisp.
+    const middle = v3(rings[0][1]).add(v3(rings[rings.length - 1][4])).multiplyScalar(0.5);
+    const quad = (p: number[], q: number[], r: number[], s: number[], uv: number[]): void => {
+      const i = pos.length / 3;
+      pos.push(...p, ...q, ...r, ...s);
+      uvs.push(...uv);
+      // Turned to face out of the stone.
+      const n = new THREE.Vector3().subVectors(v3(r), v3(p)).cross(new THREE.Vector3().subVectors(v3(s), v3(q)));
+      const out = n.dot(new THREE.Vector3().addVectors(v3(p), v3(r)).multiplyScalar(0.5).sub(middle)) > 0;
+      idx.push(...(out ? [i, i + 1, i + 2, i, i + 2, i + 3] : [i, i + 2, i + 1, i, i + 3, i + 2]));
+    };
+    for (let k = 1; k < rings.length; k++) {
+      const [a, b] = [cut + (long * (k - 1)) / (rings.length - 1), cut + (long * k) / (rings.length - 1)];
+      for (let j = 0; j < 4; j++) quad(rings[k - 1][j], rings[k - 1][j + 1], rings[k][j + 1], rings[k][j], [a, v[j], a, v[j + 1], b, v[j + 1], b, v[j]]);
+    }
+    if (!joint) for (const ring of [rings[0], rings[rings.length - 1]]) quad(ring[0], ring[1], ring[3], ring[4], [cut, 0, cut, 0.13, cut + 0.12, 0.13, cut + 0.12, 0]);
+  });
+  const parts = [{ pos, uvs, idx, material: paletteMaterial('concrete') }, gravelBacking(mouth, heights, lift)];
+  return parts.map((p) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uvs, 2));
+    g.setIndex(p.idx);
+    g.computeVertexNormals();
+    return laid(g, p.material);
+  });
+}
+
+/** The gravel behind the kerbs as one part, its loose chips in it. */
+function gravelBacking(mouth: RoadMouth, heights: RoadRun['heights'], lift: number): { pos: number[], uvs: number[], idx: number[], material: THREE.Material } {
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  const random = streamFor('kerbBacking');
+  for (const { side, rows } of kerbBacking(mouth)) {
+    const base = pos.length / 3;
+    const w = rows[0].length;
+    for (const row of rows) {
+      const [{ p: front, d, up }] = row;
+      const y = heights.heightAt(front.x, front.z) + mouthLift(lift, d) + up;
+      for (const { p, keep } of row) {
+        const low = heights.heightAt(p.x, p.z) - 0.05;
+        pos.push(p.x, low + (y - low) * keep, p.z);
+        uvs.push(p.x, p.z);
       }
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, mat);
-    m.material.side = THREE.DoubleSide;
-    m.receiveShadow = true;
-    m.userData.keep = true;
-    m.frustumCulled = false;
-    out.push(m);
+    for (let r = 1; r < rows.length; r++) {
+      for (let c = 0; c < w - 1; c++) {
+        const [a, b] = [base + (r - 1) * w + c, base + r * w + c];
+        idx.push(...(side > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1]));
+      }
+    }
+    const outer = rows.map((row) => row[w - 1].p);
+    for (const { x, y, z } of edgeChips(outer, rows.map((row) => row[1].p), random, 60).map((c) => ({ ...c, y: heights.heightAt(c.x, c.z) }))) {
+      const size = 0.012 + random() ** 2 * 0.02;
+      const chip = chippingGeometry().scale(size, size * 0.6, size * (0.7 + random() * 0.4)).rotateY(random() * Math.PI).translate(x, y + size * 0.2, z);
+      const from = pos.length / 3;
+      pos.push(...chip.getAttribute('position').array);
+      uvs.push(...chip.getAttribute('uv').array);
+      for (let i = 0; i < chip.getAttribute('position').count; i++) idx.push(from + i);
+    }
   }
-  return out;
+  return { pos, uvs, idx, material: paletteMaterial('gravel') };
+}
+
+/** `n` places for loose chips about the ragged edge of a bed of gravel: from a little inside `edge` to 0.3 m out of it, `inner` the way in. */
+export function edgeChips(edge: ReadonlyArray<{ x: number, z: number }>, inner: ReadonlyArray<{ x: number, z: number }>, random: () => number, n: number): Array<{ x: number, z: number }> {
+  return Array.from({ length: n }, () => {
+    const i = Math.floor(random() * edge.length);
+    const [e, q] = [edge[i], inner[i]];
+    const long = Math.hypot(e.x - q.x, e.z - q.z) || 1;
+    const out = -0.08 + random() ** 2 * 0.38;
+    const by = (random() - 0.5) * 0.16;
+    const [ux, uz] = [(e.x - q.x) / long, (e.z - q.z) / long];
+    return { x: e.x + ux * out - uz * by, z: e.z + uz * out + ux * by };
+  });
 }

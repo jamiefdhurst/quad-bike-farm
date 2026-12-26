@@ -77,7 +77,51 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
       out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)] });
     }
   }
+  // Their ends by the A-road, down the dropped kerbs in two blocks each (#1531), after all the rest, whose order is as it was.
+  const run = pavementEndRun(layout);
+  if (!run) return out;
+  const rows = pavementEndRows(hw, S.curb);
+  const ramp = [0, PAVEMENT_END.drop / 2, PAVEMENT_END.drop].map((s) => rows.find((r) => r.s >= s - 1e-6)).filter((r) => r !== undefined);
+  for (const side of [-1, 1]) {
+    const corner = ({ s, top }: PavementEndRow, o: number): number[] => {
+      const { x, z } = besideRun(run, s, side * o);
+      return [x, heightAt(x, z) + top, z];
+    };
+    for (let i = 1; i < ramp.length; i++) out.push({ corners: [corner(ramp[i - 1], hw), corner(ramp[i - 1], S.curb), corner(ramp[i], hw), corner(ramp[i], S.curb)] });
+  }
   return out;
+}
+
+/**
+ * How each pavement ends past the street's last point, on the way to the A-road (#1531): its kerb drops to the road over `drop` m, then the paving runs on `flat` m
+ * more while its outer edge comes in to `tip` m, in a bed of gravel that reaches `beyond` m past the paving's sides and runs out to nothing `bed` m on.
+ */
+export const PAVEMENT_END = { drop: 1.6, flat: 2.2, tip: 0.3, top: 0.088, bed: 7.5, beyond: 0.55 };
+
+/** The point `s` m along a run of points a metre apart and `o` m across it (positive the right of the way it runs). */
+export function besideRun(run: readonly Heading[], s: number, o: number): { x: number, z: number } {
+  const i = Math.max(0, Math.min(run.length - 2, Math.floor(s)));
+  const [a, b, f] = [run[i], run[i + 1], s - i];
+  return { x: a.x + (b.x - a.x) * f - (a.tz + (b.tz - a.tz) * f) * o, z: a.z + (b.z - a.z) * f + (a.tx + (b.tx - a.tx) * f) * o };
+}
+
+/** One row across a pavement's end, `s` m past the street's last point: how far out its paving's outer edge is and how high it lies over the ground. */
+export interface PavementEndRow { s: number; outer: number; top: number }
+
+/** A pavement's end in rows, for a street `half` m to its edge and `curb` m to its pavement's outer edge: the dropped kerb, then the taper. */
+export function pavementEndRows(half: number, curb: number): PavementEndRow[] {
+  const { drop, flat, tip, top } = PAVEMENT_END;
+  const kerb = [0, 0.2, 0.5, 0.8, 1.1, 1.4, drop].map((s) => ({ s, outer: curb, top: PAVEMENT_LIFT + (top - PAVEMENT_LIFT) * smooth(clamp01((s - 0.1) / (drop - 0.2))) }));
+  const taper = Array.from({ length: 10 }, (_, i) => (i + 1) / 10).map((t) => ({ s: drop + flat * t, outer: curb + (half + tip - curb) * smooth(t), top: top - 0.004 * t }));
+  return [...kerb, ...taper];
+}
+
+/** The street's end by the A-road as a run to lay its pavements' ends along: from the street's last point, facing as it does, down the road that carries it on; null with none. */
+export function pavementEndRun(layout: VillageShapeLayout): Heading[] | null {
+  const net = roadNetwork(layout);
+  const last = net.road('street')?.samples.at(-1);
+  if (!last || !net.road('streetEnd')) return null;
+  return [last, ...net.pointsAlong('streetEnd', { step: 1, from: 1, to: PAVEMENT_END.bed + 2 })];
 }
 
 /** The MOT bay in the garage's own frame: its middle `x` along the front and `front` m out from it, `len` along the wall and `wid` across, in m. */

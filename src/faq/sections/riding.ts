@@ -234,8 +234,15 @@ export const RIDING = {
     },
     {
       q: 'What is the A-road, and why does the screen go black when I pull out onto it?',
-      a: `The farm's public lane bends round in the north and runs out to the A-road, the big road down the valley, a wide two-lane road with a white dashed centre line and cat's eyes. The village street meets it too. Nothing is walled off: each road simply carries on into the distance. But there is nothing for you in town today, so cross a junction's give-way line onto the A-road, or the lane's southern line before it leaves the farm's land, and the picture fades to black and puts you, on foot or on whatever you are riding, about 25 m back up the road you came along, facing home, stopped. A girl with you says why. On your own you get a note: "Nothing needs doing in town today."`,
+      a: `The farm's public lane bends round in the north and runs out to the A-road, the big road down the valley, a wide two-lane road with a white dashed centre line and cat's eyes. The village street meets it too. Nothing is walled off: each road simply carries on into the distance. But there is nothing for you in town today, so ride up to a junction's give-way line at the A-road, or over the lane's southern line before it leaves the farm's land, and the picture fades to black and puts you, on foot or on whatever you are riding, about 25 m back up the road you came along, facing home, stopped. A girl with you says why. On your own you get a note: "Nothing needs doing in town today."`,
       tip: 'Pull out onto the A-road and you are turned round, facing home. A girl with you says why.',
+    },
+    {
+      q: 'What do the white lines mean where the lane and the village street meet the A-road?',
+      a: `They tell you to give way. The hollow triangle painted on your side of the road says a give-way line is coming, and its point is towards you. The two rows of broken white
+          line right across the end, from kerb to kerb, are where you stop for the A-road's traffic. On the village street the dashes down the middle turn longer with shorter gaps for
+          the last twenty-odd metres: a warning line, for the junction ahead. The red triangle on its post, GIVE WAY, says the same.`,
+      tip: 'A hollow white triangle painted on the road, its point towards you, means a give-way line is just ahead.',
     },
     {
       q: 'Who uses the lane, and what is by it?',

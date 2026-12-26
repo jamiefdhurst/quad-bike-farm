@@ -1270,7 +1270,7 @@
   },
   "src/world/roadMesh.ts": {
     "farm/material-from-kit": {
-      "count": 6
+      "count": 5
     }
   },
   "src/world/roadSigns.ts": {

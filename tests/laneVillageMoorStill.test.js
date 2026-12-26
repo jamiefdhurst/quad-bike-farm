@@ -139,7 +139,9 @@ const BEFORE = {
   // went, and with its collider put back every collider is main's (the test below).
   // #1530 stood the speed limit and village signs where British roads have them: re-recorded for the posts that went, moved or were added, and with main's nine
   // sign posts and three village signs' colliders put back every collider is main's (the test below).
-  buildVillage: { colliders: 216, colliderHash: 'a8db2783', drawnHash: '45e8cd97' },
+  // #1531 ended the pavements in dropped kerbs and gravel, turned the street's north edge line face up, laid its lines on the tarmac and lit its kerbs both
+  // sides: drawn re-recorded, colliders and colliderHash exactly main's, and with the lines, the kerbs' faces and the ends left out the rest hashes as main's (2d1d73c8).
+  buildVillage: { colliders: 216, colliderHash: 'a8db2783', drawnHash: 'aa44a5a4' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

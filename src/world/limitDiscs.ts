@@ -19,7 +19,7 @@ const FIGURE_HEIGHT = 0.39; // half the white inside the ring: any taller and tw
 const FIGURE_GAP = 0.18; // between two figures, of their height
 
 /** An outline as it is written down: a start, then straight lines to a point ([x, y]) and curves ([x1, y1, x2, y2, x, y]). */
-type Stroke = readonly [number, number] | readonly [number, number, number, number, number, number];
+export type Stroke = readonly [number, number] | readonly [number, number, number, number, number, number];
 
 /** The figures, 1 tall from the line they stand on, each its outlines. */
 const FIGURES: Record<string, readonly (readonly Stroke[])[]> = {
@@ -41,7 +41,7 @@ const FIGURES: Record<string, readonly (readonly Stroke[])[]> = {
 };
 
 /** A written outline as points, its curves in `steps` straight pieces each. */
-function outline(strokes: readonly Stroke[], steps = 14): Point[] {
+export function outline(strokes: readonly Stroke[], steps = 14): Point[] {
   const out: Point[] = [];
   let [x, y] = [0, 0];
   for (const s of strokes) {

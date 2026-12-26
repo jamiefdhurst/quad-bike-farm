@@ -4,6 +4,7 @@
 // warning triangles, black-and-white chevrons, a ford's depth gauge, a fingerpost and a stile.
 
 import * as THREE from 'three';
+import { giveWayLetters, GIVE_WAY_SIGN } from './giveWayFace.ts';
 import { canvasTexture, worldBox } from './outbuildingProps.ts';
 import { timberTexture } from './kits/timber.ts';
 import { cattleGridSignTexture, limitSignTexture } from './villageTextures.ts';
@@ -160,22 +161,30 @@ export function gaugeTexture(): THREE.CanvasTexture {
   });
 }
 
-/** "GIVE WAY": a white inverted triangle with a thick red border, on a transparent square (the sign's face is the triangle only). */
+/** "GIVE WAY": a white inverted triangle with a thick red border, on a transparent square (the sign's face is the triangle only), GIVE larger than WAY (giveWayFace.ts, #1531). */
 export function giveWayTexture(): THREE.CanvasTexture {
-  return canvasTexture(256, 256, (ctx, w, h) => {
+  return canvasTexture(512, 512, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     const tri = (inset: number, colour: string): void => {
       ctx.fillStyle = colour;
       ctx.beginPath();
-      ctx.moveTo(inset, inset * 0.9 + 6);
-      ctx.lineTo(w - inset, inset * 0.9 + 6);
-      ctx.lineTo(w / 2, h - inset * 1.35 - 4);
+      ctx.moveTo(inset, inset * 0.9 + 12);
+      ctx.lineTo(w - inset, inset * 0.9 + 12);
+      ctx.lineTo(w / 2, h - inset * 1.35 - 8);
       ctx.closePath();
-      ctx.fill();
+      ctx.fill('evenodd');
     };
-    tri(6, '#c01818');
-    tri(40, '#f6f6f0');
-    text(ctx, ['GIVE', 'WAY'], w / 2, h * 0.34, 38, '#111', 1.0);
+    tri(12, '#c01818');
+    tri(80, '#f6f6f0');
+    ctx.fillStyle = '#111';
+    for (const { outlines } of giveWayLetters()) {
+      ctx.beginPath();
+      for (const points of outlines) {
+        points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](w / 2 + (x / GIVE_WAY_SIGN.wide) * w, (y / GIVE_WAY_SIGN.high) * h));
+        ctx.closePath();
+      }
+      ctx.fill('evenodd');
+    }
   });
 }
 
@@ -238,7 +247,7 @@ function triangleGeometry(w: number, h: number): THREE.BufferGeometry {
 }
 
 /** The "Give way" triangle, 0.9 m a side, point down, on a post. Its face is the red-bordered white triangle only (the plate behind has its outline). */
-export const buildGiveWaySign = (): THREE.Group => buildSignPost(giveWayTexture(), 0.9, 0.78, { bottom: 1.2, shape: 'triangle' });
+export const buildGiveWaySign = (): THREE.Group => buildSignPost(giveWayTexture(), GIVE_WAY_SIGN.wide, GIVE_WAY_SIGN.high, { bottom: 1.2, shape: 'triangle' });
 /** The "Passing place" diamond, 0.6 m square on a post at 1.7 m. */
 export const buildPassingPlaceSign = (): THREE.Group => buildSignPost(passingPlaceTexture(), 0.62, 0.62, { bottom: 1.5, shape: 'diamond' });
 /** The blue "Single track road with passing places" board, 0.9 by 0.68 m. */
