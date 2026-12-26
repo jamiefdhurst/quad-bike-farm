@@ -257,7 +257,7 @@ describe('the rebuilt small things (#1004)', () => {
   });
 
   it('a pallet: its deck boards across its bearers and resting on them, nothing floating, nothing fighting', async () => {
-    const { addPallet, PALLET } = await import('../src/world/quarryDebris.ts');
+    const { addPallet, PALLET } = await import('../src/world/kits/timber.ts');
     const { Parts } = await import('../src/world/parts.ts');
     const wood = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
     const parts = new Parts();
