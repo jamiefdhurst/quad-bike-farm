@@ -358,12 +358,12 @@ describe('the far clumps kept away from every road (#1515)', () => {
   const streams = () => [streamFor('buildDistantTrees'), ...Array.from({ length: 19 }, (_, i) => seeded(1 + i * 7919))];
 
   it(`deals 520 with none within ${CLUMP_CLEAR} m of any road, over the game's own stream and 19 others`, () => {
-    expect(CLUMP_CLEAR).toBe(150);
+    expect(CLUMP_CLEAR).toBe(250);
     expect(lines.length).toBeGreaterThan(8);
     for (const random of streams()) {
       const clumps = distantTreeSpots(two, fields, roads, random);
       expect(clumps).toHaveLength(520);
-      const near = clumps.flatMap((t) => lines.filter((r) => off(r.samples, t) < 149.5).map((r) => `${r.id}: ${at(t)}`)); // half a metre for the samples being a metre apart
+      const near = clumps.flatMap((t) => lines.filter((r) => off(r.samples, t) < 249.5).map((r) => `${r.id}: ${at(t)}`)); // half a metre for the samples being a metre apart
       expect(near, near.slice(0, 10).join('\n')).toEqual([]);
     }
   });
@@ -376,12 +376,13 @@ describe('the far clumps kept away from every road (#1515)', () => {
         const key = `${Math.floor(t.x / 85)},${Math.floor(t.z / 85)}`;
         cells.set(key, (cells.get(key) ?? 0) + 1);
       }
-      expect(Math.max(...cells.values())).toBeLessThanOrEqual(20); // main piled 50 and more in the corner by the lane's bend
+      expect(Math.max(...cells.values())).toBeLessThanOrEqual(25);
+      expect(cells.size, 'fields with one').toBeGreaterThan(70); // they stood in 27 before, up to 33 to a field
       expect(clumps.filter((t) => t.z < two.ground.minZ).length, 'north of the ground').toBeGreaterThan(80);
       expect(clumps.filter((t) => t.z > two.ground.maxZ).length, 'south of it').toBeGreaterThan(80);
       expect(clumps.filter((t) => t.x > two.ground.maxX).length, 'east of it').toBeGreaterThan(40);
       const M = two.moor.bounds;
-      expect(clumps.filter((t) => t.x < M.minX || (t.x < M.maxX + 150 && t.z > M.minZ - 150 && t.z < M.maxZ + 150)).map(at), 'on the Moor or close by it').toEqual([]);
+      expect(clumps.filter((t) => t.x < M.minX || (t.x < M.maxX + 250 && t.z > M.minZ - 250 && t.z < M.maxZ + 250)).map(at), 'on the Moor or close by it').toEqual([]);
       expect(clumps.filter((t) => FAR_ROADS.some((r) => off(r.points.map(([x, z]) => ({ x, z })), t) < r.halfWidth + 5)).map(at)).toEqual([]);
     }
   });

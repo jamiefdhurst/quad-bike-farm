@@ -213,8 +213,11 @@ export function laneFieldTreeSpots(
   return out;
 }
 
-/** m from a road within which a far clump is seen for what it is, a ball on a stick (#1490): the hedges there have trees of the set above instead. */
-export const CLUMP_CLEAR = 150;
+/**
+ * m from a road within which a far clump is seen for what it is, a ball on a stick: measured by shooting the same clumps from 100 to 350 m (#1515). At 150
+ * and 200 m its flat faces show, at 250 m they no longer do from the saddle. Nearer than that, the hedges have trees of the set above.
+ */
+export const CLUMP_CLEAR = 250;
 /** The rest of what the far clumps keep off, now they stand in the land beyond the ground's edge (#1515). */
 export const CLUMP_LAND = {
   edge: 20, // m kept inside the outer edge of the land round the ground (`outerMargin`), where the far landscape's own painted trees begin
@@ -244,7 +247,7 @@ export function distantTreeSpots(layout: ClumpLayout, fields: Pick<Fields, 'outs
   const moor = layout.moor?.bounds;
   const hamlet = layout.upperThornby?.at;
   let tries = 0;
-  while (out.length < 520 && tries++ < 60000) {
+  while (out.length < 520 && tries++ < 90000) {
     const x = g.minX - margin + random() * (g.maxX - g.minX + 2 * margin);
     const z = g.minZ - margin + random() * (g.maxZ - g.minZ + 2 * margin);
     // Well clear of the farm's hedges, and none on the ground through the south gate, which is kept for the hill.
