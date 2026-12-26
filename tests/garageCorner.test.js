@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { LAYOUT, VILLAGE_PLAN, fromPlan } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
@@ -6,6 +6,9 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, pavementBlocks, pavementSkip, roadMarks, streetLimitSigns, villageShape } from '../src/world/village.ts';
 import { limitSignSpots, garageSolids, forecourtParts, cornerWallThings, lampSpots } from '../src/world/villagePlaces.ts';
 import { forecourtSlab } from '../src/world/garageCornerProps.ts';
+import { VillageHost } from '../src/world/villageHost.ts';
+import { Interaction } from '../src/interaction/interaction.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
 import { clearGarage, outOfSolid } from '../src/farm/garageMoved.ts';
 
 // The garage on the corner of the lane and Nether Thornby's street (#1520): one flat level, two ramps, the footway round it and room to drive through.
@@ -140,6 +143,35 @@ describe('what stands at the garage', () => {
     expect(posts.map((p) => [+(p.x + ox).toFixed(3), +(p.z + oz).toFixed(3)])).toEqual([[918, 687.3], [918, 704.7]]);
     expect([row.x + ox, row.z + oz, row.half]).toEqual([918, 696, 9.6]);
     expect([+(board.x + ox).toFixed(3), +(board.z + oz).toFixed(3)]).toEqual([911, 710.8]);
+  });
+});
+
+describe('buying fuel from either side of the row', () => {
+  it('fills the can at every pump, standing in the bay on its lane side and in the one on its car park side', async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildVillage } = await import('../src/world/villageProps.ts');
+    const village = buildVillage({ scene: new THREE.Scene(), layout: LAYOUT, heights, fixedBox: () => {}, random: () => 0.5, laneTexture: () => fakeCanvas() });
+    vi.unstubAllGlobals();
+    village.group.updateMatrixWorld(true);
+    const interaction = new Interaction();
+    const filled = [];
+    const can = { held: true, litres: 0, space: 20, params: { capacity: 20, fillRate: 1 }, fill: (l, _mix, diesel) => { filled.push(diesel ? 'diesel' : 'petrol'); return l; } };
+    new VillageHost({
+      interaction, market: { purse: 100, spend: () => true }, spares: {}, sparesShelf: { paintCrates: () => {} }, hud: { toast: () => {} }, handsFull: false, player: { isRiding: false },
+      can, companions: [], favour: { add: () => {} }, camera: { position: {} }, audioHub: {}, world: { props: { village: { ...village, motProxy: undefined } } }, // (the MOT's card needs a page)
+    });
+    expect(village.pumpProxies).toHaveLength(3);
+    for (const pump of village.pumpProxies) {
+      for (const side of [-1, 1]) {
+        const eye = new THREE.Vector3(pump.x + side * 1.5, level + 1.65, pump.z + 0.3); // on the bay's edge, a step from the island
+        const look = new THREE.Vector3(pump.x, level + 1.2, pump.z).sub(eye).normalize();
+        const seen = interaction.update({ getViewRay: (ray) => ray.set(eye, look) }, 2.5);
+        expect(seen?.target, `${pump.id} from ${side < 0 ? 'the lane' : 'the car park'} side`).toBe(pump.mesh);
+        filled.length = 0;
+        expect(interaction.hold(seen, 0.1)).toBe(true);
+        expect(filled).toEqual([pump.fuel]);
+      }
+    }
   });
 });
 
