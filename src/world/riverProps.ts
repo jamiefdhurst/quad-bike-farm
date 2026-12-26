@@ -15,7 +15,8 @@ import { addBolts } from './entranceKit.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { riversidePlaces, CRACK_WILLOW_SCALE, WILLOW_TRUNK } from './riverPlaces.ts';
 import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleModel, dockModel, cowpatModel, stoneModel } from './kits/nature.ts';
-import { wireFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
+import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
@@ -24,6 +25,9 @@ import type { Random } from '../core/saveData.ts';
 import type { BuildContext } from './buildContext.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { RiversidePlaces, RiversidePlant } from './riverPlaces.ts';
+
+/** Where the brook's stock fence is cut into stretches culled on their own, as the x each runs up to. */
+const BROOK_FENCE_CUTS = [200, 300, Infinity];
 
 /** A clump of reeds as the reed's geometry takes it. */
 interface ReedShape { height: number; blades: number; seeds: number; dead: number }
@@ -198,17 +202,20 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
  * thistles, docks and cowpats through the kit (`placeInNumbers`) with the draw distance, and the stock fence along the brook (kits/fencing.ts), a set piece of its own.
  */
 function buildRiversideCover(
-  { scene, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
+  { scene, layout, heights, drawDistance, fixedBox }: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'drawDistance' | 'fixedBox'>, places: RiversidePlaces, material: THREE.Material,
 ): void {
   const random = streamFor('riversideModels');
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
+  const [rush, blades, own] = [rushModel(random), sedgeModel(random), streamFor('brookBankModels')]; // the drifts past the village are tinted from their own stream (#1535)
   const kinds: [string, THREE.BufferGeometry, RiversidePlant[], () => THREE.Color, number][] = [
-    ['rushes', rushModel(random), places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), 0.02],
-    ['sedge', sedgeModel(random), places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), 0.02],
+    ['rushes', rush, places.rushes, () => tint(0.22, 0.1 + random() * 0.15, 0.75 + random() * 0.2), 0.02],
+    ['sedge', blades, places.sedge, () => tint(0.17 + random() * 0.04, 0.15 + random() * 0.2, 0.78 + random() * 0.17), 0.02],
     ['meadowTussocks', tussockModel(random), places.tussocks, () => tint(0.18 + random() * 0.05, 0.1 + random() * 0.2, 0.72 + random() * 0.2), 0.02],
     ['thistles', thistleModel(random), places.thistles, () => tint(0.25, 0.05 + random() * 0.1, 0.8 + random() * 0.15), 0.01],
     ['docks', dockModel(random), places.docks, () => tint(0.22, 0.05 + random() * 0.1, 0.75 + random() * 0.2), 0.01],
     ['cowpats', cowpatModel(random), places.dung, () => tint(0.08, 0.1, 0.75 + random() * 0.25), 0.005],
+    ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), 0.04],
+    ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), 0.05],
   ];
   for (const [name, geo, spots, colour, sink] of kinds) {
     if (!spots.length) continue;
@@ -219,11 +226,15 @@ function buildRiversideCover(
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
   const stoneColours = places.stones.map(() => tint(0.08 + random() * 0.04, 0.08 + random() * 0.1, 0.16 + random() * 0.14)); // lit by the sun these read a good deal paler
   scene.add(drawDistance.add(placeInNumbers({ geometry: stoneModel(), material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true }) }, stones, { colors: stoneColours, name: 'crossingStones' }), 'roughDistance'));
-  // The brook's stock fence, post and wire to the pier of the lane's bridge.
+  if (heights.brook?.bridge) scene.add(drawDistance.add(buildBrookEdge(heights.brook, (x, z) => heights.heightAt(x, z), layout.publicLane.x), 'roughDistance')); // the water's edge by the lane's bridge (#1535)
+  // The brook's stock fence, to the pier of the lane's bridge, from a stream of its own: in three stretches, each culled on its own.
   if (places.fence) {
-    const parts = new Parts();
-    const count = wireFenceRun({ parts, mats: wireFenceMaterials(random), points: places.fence.points, gaps: places.fence.gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random, fitted: true });
-    const fence = parts.build({ castShadow: false });
+    const { points, gaps } = places.fence;
+    const stretches = BROOK_FENCE_CUTS.map(() => new Parts());
+    const parts = (x: number): Parts => stretches[BROOK_FENCE_CUTS.findIndex((to) => x < to)] ?? stretches[0] ?? new Parts();
+    const count = wireFenceRun({ kind: 'stock', parts, mats: stockFenceMaterials(), points, gaps, groundY: (x, z) => heights.heightAt(x, z), fixedBox, random: streamFor('brookFence') });
+    const fence = new THREE.Group();
+    for (const s of stretches) for (const mesh of [...s.build({ castShadow: false }).children]) fence.add(mesh);
     fence.name = 'brookFence';
     fence.userData.count = count;
     scene.add(fence);

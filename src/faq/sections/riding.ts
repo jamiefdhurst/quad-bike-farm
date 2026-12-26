@@ -201,7 +201,7 @@ export const RIDING = {
     },
     {
       q: 'Why are the river\'s banks so steep in places?',
-      a: `The water sits well below the field, as a real lowland river's does. On the outside of each bend the current has cut the bank into a steep face of bare earth; on the inside it has dropped a low bar of gravel that slopes gently down to the water. So the easy ways down to the water are the crossing, the gravel bars and the cattle's trodden drinking places, and the cut banks are best left alone. The brook it runs on into past the meadow has small steep banks of its own and a stock fence along it, open where the boundary track fords it and at one gap half-way.`,
+      a: `The water sits well below the field, as a real lowland river's does. On the outside of each bend the current has cut the bank into a steep face of bare earth; on the inside it has dropped a low bar of gravel that slopes gently down to the water. So the easy ways down to the water are the crossing, the gravel bars and the cattle's trodden drinking places, and the cut banks are best left alone. The brook it runs on into past the meadow has small steep banks of its own and a stock fence along it, round posts with four plain wires and a barbed one over them, open where the boundary track fords it and at one gap half-way.`,
     },
     {
       q: 'What is that sound by the river?',

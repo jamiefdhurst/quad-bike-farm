@@ -15,7 +15,9 @@
 //   earthTexture(kind), earthMaterial(kind) (#1358):
 //     ramp   a packed earth jump's face, tyre tracks worn up it and its lip packed hard (the jump in Home Ground)
 //     bank   rough earth for a bank's sides, a metre a tile
+//     wet    olive mud with a few stones and no grass, a metre a tile (#1535)
 //     ruts   the two tracks alone, see-through round them, where they run on into the grass
+//   wetEarthMaterial() (#1535): the wet kind, laid over the ground and fading into it by its vertices (the brook's edge by the lane's bridge)
 //
 // A grate is a list of pieces, `{ role, geo }` lying flat in its own frame with the ground at y = 0, each `role` naming a material, as the gates
 // kit's are, and `addPieces` (kits/gates.ts) puts them into a `Parts` or a bag.
@@ -113,7 +115,7 @@ export function slurrySpillTexture(random: Random): THREE.CanvasTexture {
   });
 }
 
-export const EARTH_KINDS = ['ramp', 'bank', 'ruts'];
+export const EARTH_KINDS = ['ramp', 'bank', 'ruts', 'wet'];
 
 /** Brown earth's grain over a canvas: mottled light and dark, crumbs, and small stones half in it. */
 function earthGrain(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random, base: string, n: number): void {
@@ -181,14 +183,16 @@ function tyreTracks(ctx: CanvasRenderingContext2D, w: number, h: number, random:
  * Earth, by kind (#1358): `ramp` the face of a packed earth jump, one tile over the whole face (u across, v from its foot at the canvas's foot to
  * its lip at the top), smoothed by tyres with two tracks worn darker up it and the lip at the top packed hard, dry and scuffed paler; `bank` rough
  * earth for a bank's sides, clods and roots, a metre a tile; `ruts` the two tracks alone on a transparent ground, to lay where they run on into
- * the grass. Each drawn once from its own stream.
+ * the grass; `wet` olive mud with a few stones (#1535). Each drawn once from its own stream.
  */
 export function earthTexture(kind = 'ramp'): THREE.CanvasTexture {
   const old = earths.get(kind);
   if (old) return old;
   const random = streamFor(`earth ${kind}`);
   let tex: THREE.CanvasTexture;
-  if (kind === 'ramp') {
+  if (kind === 'wet') {
+    tex = canvasTexture(256, 256, (ctx, w, h) => earthGrain(ctx, w, h, random, '#665b3b', 70));
+  } else if (kind === 'ramp') {
     tex = canvasTexture(256, 512, (ctx, w, h) => {
       earthGrain(ctx, w, h, random, '#6f583a', 90);
       tyreTracks(ctx, w, h, random, [0.3, 0.7], 0.1);
@@ -277,6 +281,14 @@ export function earthTexture(kind = 'ramp'): THREE.CanvasTexture {
 const earths = new Map<string, THREE.CanvasTexture>();
 
 const earthMats = new Map<string, THREE.MeshStandardMaterial>();
+let wetEarth: THREE.MeshStandardMaterial | null = null;
+/** Wet mud to lay over the ground at the water's edge (#1535), one shared material: a vertex colour with four numbers says how dark it is and how much shows. */
+export function wetEarthMaterial(): THREE.MeshStandardMaterial {
+  wetEarth ??= new THREE.MeshStandardMaterial({ map: earthTexture('wet'), roughness: 0.75, vertexColors: true, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
+  wetEarth.name = 'wet earth';
+  return wetEarth;
+}
+
 /** Earth's shared material of a kind (`earthTexture`), lit like the ground; `ruts` is see-through round its tracks. Never change or dispose of it. */
 export function earthMaterial(kind = 'ramp'): THREE.MeshStandardMaterial {
   const old = earthMats.get(kind);
@@ -514,9 +526,10 @@ export const KIT: Kit = {
     { name: 'pitMaterial', about: 'A cattle grid pit\'s leaves, coloured in their vertices', takes: 'nothing', sample: () => materialBall(pitMaterial()) },
     { name: 'buildDrainGrate', about: 'A road drain: the road grate in its concrete frame, flat, its slots across +x', takes: 'nothing', sample: () => buildDrainGrate() },
     {
-      name: 'earthTexture', about: 'Earth by kind: a jump\'s packed face with its tyre tracks and hard lip, a bank\'s rough side, or the tracks alone', takes: 'kind', kinds: EARTH_KINDS,
+      name: 'earthTexture', about: 'Earth by kind: a jump\'s packed face with its tyre tracks and hard lip, a bank\'s rough side, the tracks alone, or wet mud', takes: 'kind', kinds: EARTH_KINDS,
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
     },
+    { name: 'wetEarthMaterial', about: 'Wet mud for the water\'s edge, darkened and faded into the ground by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(wetEarthMaterial()) },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
     { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
   ],

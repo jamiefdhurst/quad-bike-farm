@@ -7,6 +7,7 @@
 //     painted   gloss paint on wood, brush streaks along the grain and the wood through where it has flaked, `colour` a CSS colour (doors, trims,
 //               the village's render, the dairy, the shepherd's hut)
 //     boards    vertical boards with dark gaps and the odd grain line, `colour` a CSS colour and `repeat` how often it tiles (the barn's walls)
+//     treated   a round treated post weathered green-grey: grain, drying splits, knots, algae low down, and four split sawn ends (#1535: the stock fence)
 //     bark      a cut log's bark with its grain and lichen along it (#738: the wood's logs, the log yard's, the neighbour's, the brushwood)
 //   plank(w, h, d, tile)                    a plank or board as a box, its grain in metres over `tile` (the shepherd's hut, the biscuit shelf)
 //   barkMaterial(), cutEndMaterial()        the bark kind as one shared material, and a stick's pale cut end (#738: the brushwood)
@@ -34,7 +35,10 @@ export interface BoardedWindow { list: Board[]; screws: number[][]; normal: numb
 /** What a boarded window is made of: the sheet, the planks and the screws or nails (relicKit.ts `relicMaterials`). */
 export interface BoardMaterials { ply: THREE.Material; plank: THREE.Material; fixing: THREE.Material }
 
-export const TIMBER_KINDS = ['bare', 'painted', 'boards', 'bark'];
+export const TIMBER_KINDS = ['bare', 'painted', 'boards', 'bark', 'treated'];
+
+/** Where the treated kind's page keeps its four sawn ends, in uv: a strip along the top, each end `r` across from its middle at ((i + 0.5) / 4, `v`). The side is below `side`. */
+export const TREATED_ENDS = { side: 0.88, v: 1 - 28 / 512, ru: 25 / 256, rv: 25 / 512 } as const;
 
 const rgb = (r: number, g: number, b: number): string => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
 
@@ -63,6 +67,83 @@ function bare(random: Random, base: readonly number[] = [112, 86, 58]): THREE.Ca
     }
     ctx.fillStyle = 'rgba(30,22,14,0.35)'; // plank joints every quarter metre across
     for (let x = 0; x < w; x += w / 4) ctx.fillRect(x, 0, 2, h);
+  });
+}
+
+/**
+ * A round post of treated softwood, years out (#1535): green-grey, its grain along it with darker summer rings, long drying splits that open towards the
+ * top, knots, and algae on the lower half. One tile is once round and a post's whole length, its foot at v 0; the strip above `TREATED_ENDS.side` has its
+ * sawn ends, ringed and split.
+ */
+function treated(random: Random): THREE.CanvasTexture {
+  return canvasTexture(256, 512, (ctx, w, h) => {
+    const top = h * (1 - TREATED_ENDS.side);
+    ctx.fillStyle = rgb(132, 130, 110);
+    ctx.fillRect(0, 0, w, h);
+    const algae = ctx.createLinearGradient(0, top, 0, h);
+    algae.addColorStop(0, 'rgba(158,156,142,0.55)'); // bleached at the top
+    algae.addColorStop(0.35, 'rgba(120,124,98,0.2)');
+    algae.addColorStop(0.75, 'rgba(82,98,58,0.55)'); // green towards the turf
+    algae.addColorStop(1, 'rgba(64,72,44,0.7)');
+    ctx.fillStyle = algae;
+    ctx.fillRect(0, top, w, h - top);
+    for (let i = 0; i < 620; i++) {
+      const shade = random() < 0.55 ? '46,42,30' : '196,194,176';
+      ctx.fillStyle = `rgba(${shade},${0.1 + random() * 0.24})`;
+      ctx.fillRect(random() * w, top + random() ** 1.5 * (h - top) * 0.9, 0.7 + random() * 1.8, 40 + random() * 260);
+    }
+    for (let i = 0; i < 26; i++) { // algae in soft patches
+      const [x, y, r] = [random() * w, top + (0.35 + random() * 0.65) * (h - top), 8 + random() * 26];
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(92,112,58,${0.15 + random() * 0.2})`);
+      g.addColorStop(1, 'rgba(92,112,58,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 4; i++) { // a dark knot in each quarter, each at its own height, the grain drawn out round it
+      const [x, y, r] = [(i + 0.25 + random() * 0.5) * (w / 4), top + (0.12 + ((i * 3) % 4) * 0.17 + random() * 0.08) * (h - top), 2.4 + random() * 1.6];
+      ctx.fillStyle = 'rgba(58,46,30,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,50,34,0.3)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 1.7, r * 4.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 9; i++) { // drying splits, most of them down from the sawn top
+      let x = (i + 0.2 + random() * 0.6) * (w / 9);
+      const from = i % 3 ? top : top + random() * (h - top) * 0.4;
+      const len = 60 + random() * 200;
+      ctx.fillStyle = 'rgba(26,22,14,0.85)';
+      for (let y = 0; y < len; y += 4) {
+        x += (random() - 0.5) * 0.9;
+        ctx.fillRect(x, from + y, 0.6 + 2.6 * (1 - y / len), 4.5);
+      }
+    }
+    ctx.fillStyle = rgb(120, 116, 98); // the sawn ends' strip
+    ctx.fillRect(0, 0, w, top - 2);
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = [(i + 0.5) * (w / 4), 28];
+      for (let r = 25; r > 1; r -= 3) {
+        ctx.fillStyle = Math.round(r) % 2 ? 'rgb(150,144,122)' : 'rgb(112,104,82)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const turn = random() * Math.PI * 2;
+      for (let k = 0; k < 5; k++) { // split from the heart outwards, one of them right through to the edge
+        const a = turn + k * 1.26 + random() * 0.5;
+        const reach = k ? 9 + random() * 14 : 26;
+        ctx.strokeStyle = 'rgba(28,22,14,0.9)';
+        ctx.lineWidth = k ? 1.1 : 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach);
+        ctx.stroke();
+      }
+    }
   });
 }
 
@@ -201,6 +282,7 @@ export function timberTexture(random: Random, kind: string, colour?: string | re
   if (kind === 'bark') return bark(random);
   if (kind === 'bare') return bare(random, typeof colour === 'string' ? undefined : colour);
   if (kind === 'painted') return painted(random, typeof colour === 'string' ? colour : undefined);
+  if (kind === 'treated') return treated(random);
   if (kind === 'boards') return boards(random, typeof colour === 'string' ? colour : undefined, repeat);
   throw new Error(`no timber of kind "${kind}": the kinds are ${TIMBER_KINDS.join(', ')}`);
 }
@@ -586,7 +668,7 @@ export const KIT: Kit = {
       },
     },
     {
-      name: 'timberTexture', about: 'Bare, painted or boarded timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
+      name: 'timberTexture', about: 'Bare, painted, boarded or round treated timber, drawn from a random stream', takes: 'random, kind, colour, { repeat }',
       kinds: TIMBER_KINDS, sample: (kind = 'bare') => texturePanel(timberTexture(sampleRandom(), kind), 2, 2),
     },
     {

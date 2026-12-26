@@ -118,7 +118,7 @@ type PlacementReserved = {
   crossings?: Array<{ route: string, at: Pt }> | null, moorGate?: { at: Pt } | null,
 };
 
-export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & RiversideLayout & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
+export type PlacementLayout = Omit<FieldsLayout, 'boundaries' | 'gateways' | 'reserved'> & TerrainLayout & BarnLayout & OutbuildingsLayout & RiverLayout & Omit<RiversideLayout, 'boundaries' | 'gateways'> & Parameters<typeof hutShape>[0] & Parameters<typeof aRoadGaps>[2] & {
   hedgeThickness: number,
   hedgeHeight: number,
   outerMargin: number,
@@ -507,7 +507,7 @@ export function farmPlacements(
     for (const r of river.reeds(streamFor('riverReeds'))) add(disc('plant', 'a reed by the river', r.x, r.z, 0.2, false, { water: brook.waterAt(r.x, r.z) > 0.05 }));
     const P = riversidePlaces(layout, brook, { roads });
     if (!P) throw new TypeError('Brook Meadow has no places'); // as reading the places of none always did
-    const plants = [['rushes', 'a rush', 0.12], ['sedge', 'a sedge', 0.15], ['brookReeds', 'a reed by the brook', 0.2], ['stones', 'a stone at the crossing', 0.1]] as const;
+    const plants = [['rushes', 'a rush', 0.12], ['sedge', 'a sedge', 0.15], ['bankRushes', 'a rush by the brook past the village', 0.12], ['bankSedge', 'a sedge by the brook past the village', 0.15], ['brookReeds', 'a reed by the brook', 0.2], ['stones', 'a stone at the crossing', 0.1]] as const;
     for (const [key, name, r] of plants) for (const p of P[key]) add(disc(key === 'stones' ? 'prop' : 'plant', name, p.x, p.z, r * p.s, false, { water: p.water }));
     const meadow = [['tussocks', 'a tussock in Brook Meadow', 0.18], ['thistles', 'a thistle in Brook Meadow', 0.2], ['docks', 'a dock in Brook Meadow', 0.3], ['dung', 'a cowpat in Brook Meadow', 0.22]] as const;
     for (const [key, name, r] of meadow) {

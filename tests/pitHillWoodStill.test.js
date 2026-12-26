@@ -42,14 +42,18 @@ const BEFORE = {
   // #1422 grew its weeds from the nature kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure": a pinned
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1724 put the sedge's flower heads on their stems, in the kit: the quarry's and the hill's drawn re-recorded, with nothing else of either moved.
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: '1f278ace' },
+  // #1535 let the pit fence's struts into their posts and buried their feet: its drawn re-recorded, and with its two fences left out the rest hashes as main's.
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: 'bb672076' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
   // cut, the reeds and sedges there sit on the lower bank and the brook's water runs on under the bridge in one ribbon. The other 544 colliders hash to
   // 6eef4b05 on main and here, and so are the same.
   // The brook's stock fence ends against the lane's bridge's pier now (#1534): its last stretch and post moved and that post's strut is cut to it, so both hashes were re-recorded.
-  buildHill: { colliders: 549, colliderHash: 'a7805407', drawnHash: '869f6e91' },
+  // #1535 built that fence again as a stock fence, its spans 3 m or less (97 colliders, from 87): both re-recorded, and with it left out all the rest
+  // hashes as main's. Then the drifts of rushes and sedge on the brook's banks past the village and
+  // the wet mud at its edge by the lane's bridge: drawn re-recorded again, for them and nothing else.
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: 'ff86dd98' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ba1dbf94' },
   buildFieldLandmarks: { colliders: 19, colliderHash: 'b4634190', drawnHash: '8ccedae7' }, // #1422, as buildQuarry's
 };
