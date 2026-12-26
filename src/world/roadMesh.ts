@@ -406,7 +406,9 @@ export function buildRoadMesh(
     // The edge lines stop for a side road's mouth: `edgeBreaks` are the junctions' s and half-widths, and a road's own bellmouth.
     const breaks = road.edgeBreaks ?? [];
     const skip = (p: RunPoint, i: number): boolean | null => breaks.some((b) => Math.abs((p.s ?? i) - b.s) < b.half) || (bell && junctionEnds.some((j) => (j.end === 'start' ? i < bell.length : i > run.length - 1 - bell.length)));
-    for (const side of [-1, 1]) meshes.push(...roadStrip(ctx, side * (road.halfWidth - 0.3), side * (road.halfWidth - 0.2), lift + 0.02, line, { cols: 2, crown, skip }));
+    // Each from its lower offset to its higher, or it is wound the other way and faces the ground (as the east one did until #1532).
+    const [near, far] = [road.halfWidth - 0.3, road.halfWidth - 0.2];
+    for (const [from, to] of [[-far, -near], [near, far]]) meshes.push(...roadStrip(ctx, from, to, lift + 0.02, line, { cols: 2, crown, skip }));
   }
   // A strip of grass down the middle where the lane is least used (`strip: { half, rects }`: the rectangles, [minX, minZ, maxX, maxZ], it grows in).
   const strip = road.strip;
