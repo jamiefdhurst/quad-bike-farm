@@ -6,6 +6,8 @@ import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { FORECOURT_LIFT, PAVEMENT_LIFT, STREET_LIFT, MOT_BAY, motBayRect, pavementBlocks, pavementSkip, roadMarks, streetLimitSigns, villageShape } from '../src/world/village.ts';
 import { limitSignSpots, garageSolids, forecourtParts, cornerWallThings, lampSpots } from '../src/world/villagePlaces.ts';
 import { forecourtSlab } from '../src/world/garageCornerProps.ts';
+import { CORNER_WALL, MOUTH_KERB } from '../src/world/garageCorner.ts';
+import { piecesAlong } from '../src/world/wallLay.ts';
 import { VillageHost } from '../src/world/villageHost.ts';
 import { Interaction } from '../src/interaction/interaction.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
@@ -176,8 +178,84 @@ describe('what stands at the garage', () => {
       for (const [x, z] of [[r.minX, r.minZ], [r.maxX, r.minZ], [r.minX, r.maxZ], [r.maxX, r.maxZ]]) expect(corner.footwayAway(x, z), `${x + ox}, ${z + oz}`).toBeGreaterThan(0.02);
       expect(overlap(r, wayIn.kerb) || overlap(r, { ...wayIn, maxX: wayIn.maxX })).toBe(false);
       expect(overlap(r, wayOut)).toBe(false);
-      expect(overlap(r, fc)).toBe(false);
+      expect(overlap(r, { ...fc, maxX: garage.outer.minX })).toBe(false); // (the slab runs on in under the garage, whose own corner the north wall turns in to)
     }
+  });
+
+  it('is walled all round but for its two ways: no other gap in the edge, every length ending on a pier or in the garage\'s wall', () => {
+    const rects = cornerWallThings(S).map(rectAt);
+    const at = (x, z, r = 0.02) => [...rects, garage.outer].some((b) => x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r);
+    const west = 909.68 - ox;
+    const [north, south, east] = [fc.minZ - 0.25, 712.34 - oz, fc.maxX + 0.92];
+    // Along each side, where there is nothing: only the two ways, and each no wider than its dropped kerb and a pier's half.
+    const gaps = (a, b, place) => {
+      const open = steps(a, b, 0.05).filter((t) => !at(...place(t)));
+      return open.length ? [open[0], open.at(-1), open.length * 0.05] : null;
+    };
+    const inGap = gaps(north, south, (z) => [west, z]);
+    expect(inGap[0]).toBeGreaterThan(wayIn.kerb.minZ - 0.2);
+    expect(inGap[1]).toBeLessThan(wayIn.kerb.maxZ + 0.2);
+    expect(inGap[2]).toBeCloseTo(inGap[1] - inGap[0], 0); // one gap, not two
+    const outGap = gaps(west, east, (x) => [x, south]);
+    expect(outGap[0]).toBeGreaterThan(wayOut.kerb.minX);
+    expect(outGap[1]).toBeLessThan(wayOut.kerb.maxX + 0.2);
+    expect(gaps(west, garage.outer.minX, (x) => [x, north])).toBeNull();
+    expect(gaps(north, garage.outer.minZ, (z) => [garage.outer.minX + 0.5, z])).toBeNull();
+    expect(gaps(garage.outer.maxZ, wayOut.maxZ - 2.6, (z) => [east, z])).toBeNull();
+    // Each end of each length is in another length, a pier or the garage.
+    const pieces = corner.walls.map(({ sides: [{ from, to }], thick }) => ({ from, to, thick }));
+    const [lengths, piers] = [pieces.filter((p) => p.thick === CORNER_WALL.thick), pieces.filter((p) => p.thick === CORNER_WALL.pier)];
+    expect([lengths.length, piers.length]).toEqual([6, 4]);
+    const box = ({ from, to, thick }) => ({ minX: Math.min(from[0], to[0]) - (from[0] === to[0] ? thick / 2 : 0), maxX: Math.max(from[0], to[0]) + (from[0] === to[0] ? thick / 2 : 0), minZ: Math.min(from[1], to[1]) - (from[0] === to[0] ? 0 : thick / 2), maxZ: Math.max(from[1], to[1]) + (from[0] === to[0] ? 0 : thick / 2) });
+    for (const l of lengths) for (const [x, z] of [l.from, l.to]) {
+      expect([...pieces.filter((p) => p !== l).map(box), garage.outer].some((b) => x >= b.minX - 0.03 && x <= b.maxX + 0.03 && z >= b.minZ - 0.03 && z <= b.maxZ + 0.03), `${x + ox}, ${z + oz}`).toBe(true);
+    }
+  });
+
+  it('has its wall\'s foot in the ground all the way, on the banks too, and its top a low wall\'s height over the slab', () => {
+    for (const w of corner.walls) for (const p of piecesAlong(w.sides, CORNER_WALL.piece)) {
+      const top = h(...w.foot(p.mx, p.mz)) + PAVEMENT_LIFT + w.high;
+      const foot = top - w.high - CORNER_WALL.sink;
+      for (const t of steps(p.a, p.b, 0.25)) for (const s of [-1, 1]) {
+        const [x, z] = [p.x0 + p.ux * t + (p.nx * s * w.thick) / 2, p.z0 + p.uz * t + (p.nz * s * w.thick) / 2];
+        expect(h(x, z) - foot, `${(x + ox).toFixed(2)}, ${(z + oz).toFixed(2)}`).toBeGreaterThan(0.1);
+      }
+      expect(top - level - FORECOURT_LIFT).toBeGreaterThan(0.4);
+      expect(top - level - FORECOURT_LIFT).toBeLessThan(1.7);
+    }
+  });
+
+  it('has a sign beside each way and not in it, off the footway, saying which way it is to who may use it and No Entry to who may not', () => {
+    expect(corner.signs.map((s) => s.name)).toEqual(['way in', 'way out']);
+    const [into, out] = corner.signs;
+    for (const s of corner.signs) {
+      const post = { minX: s.x - 0.03, maxX: s.x + 0.03, minZ: s.z - 0.03, maxZ: s.z + 0.03 };
+      const clear = 0.35; // half a plate's width and a hand
+      expect(overlap(post, { ...wayIn, maxX: fc.minX + 3 }, clear) || overlap(post, wayOut, clear), s.name).toBe(false);
+      expect(corner.footwayAway(s.x, s.z)).toBeGreaterThan(clear);
+      expect(overlap(post, motBayRect(garage), 1)).toBe(false);
+      for (const w of cornerWallThings(S).map(rectAt)) expect(overlap(post, w), s.name).toBe(false);
+      expect(S.roadAt(s.x, s.z).d).toBeGreaterThan(S.curb);
+    }
+    const looks = (s, face) => { const { yaw } = s.plates.find((p) => p.face === face); return [Math.sin(yaw), Math.cos(yaw)]; };
+    // To the lane, and back into the forecourt; to the street, and back into it.
+    expect(looks(into, 'wayIn')[0]).toBeCloseTo(-1, 6);
+    expect(looks(into, 'noEntry')[0]).toBeCloseTo(1, 6);
+    expect(looks(out, 'noEntry')[1]).toBeGreaterThan(0.9);
+    expect(looks(out, 'wayOut')[1]).toBeLessThan(-0.9);
+    // Every way through above goes in by the way in and out by the way out, so none is met by a No Entry.
+    expect(into.x - wayIn.minX).toBeLessThan(4);
+    expect(wayOut.minX - out.x).toBeLessThan(1);
+  });
+
+  it('has a kerb across the mouth of each way from one of the footway\'s dropped kerbs to the other, along the road\'s edge', () => {
+    const [north, round, east] = corner.footway;
+    for (const [mouth, a, b] of [[corner.mouths[0], north.at(-1), round[0]], [corner.mouths[1], round.at(-1), east[0]]]) {
+      for (const [p, s] of [[mouth[0], a], [mouth.at(-1), b]]) expect(Math.hypot(p[0] - s.kerb[0], p[1] - s.kerb[1])).toBeLessThan(0.01);
+    }
+    expect(MOUTH_KERB.lift - STREET_LIFT).toBeGreaterThan(0.01); // a thumb over the road and the slab, and no more than a wheel notices
+    expect(MOUTH_KERB.lift - STREET_LIFT).toBeLessThan(0.03);
+    expect(MOUTH_KERB.lift).toBeGreaterThan(FORECOURT_LIFT + 0.01);
   });
 
   it('puts the pumps, the island and the canopy\'s posts down the middle, with a bay each side of every pump', () => {
@@ -404,6 +482,25 @@ describe('a farm saved while the garage faced the street (#1520)', () => {
     expect(save.tools.tools.spanner.y).toBeCloseTo(h(save.tools.tools.spanner.x, save.tools.tools.spanner.z) + FORECOURT_LIFT, 6);
     // Out in front, where you can reach them, not down the bank behind it.
     expect(cap.x).toBeLessThan(garage.outer.minX);
+  });
+});
+
+describe('a farm saved before the forecourt was walled all round (#1533)', () => {
+  it('has what was left where each new length, pier and sign stands put beside it, on the ground, and once only', () => {
+    const solid = garageSolids(S);
+    const spots = [...corner.walls.slice(2).map(({ sides: [{ from, to }] }) => ({ x: (from[0] + to[0]) / 2, z: (from[1] + to[1]) / 2 })), ...corner.signs.map(({ x, z }) => ({ x, z }))];
+    expect(spots).toHaveLength(10);
+    for (const p of spots) {
+      const save = { bales: [['b1', p.x, p.z, 0.4, -20]], lostThings: { lying: { cap: { ...p, yaw: 1 } } }, tools: { tools: { spanner: { place: 'ground', ...p, y: h(p.x, p.z) + FORECOURT_LIFT, yaw: 0 } } } };
+      clearMoved(save, S, h);
+      const [, x, z] = save.bales[0];
+      for (const q of [{ x, z }, save.lostThings.lying.cap, save.tools.tools.spanner]) {
+        expect(solid.some((r) => q.x > r.minX && q.x < r.maxX && q.z > r.minZ && q.z < r.maxZ), JSON.stringify(p)).toBe(false);
+        expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeLessThan(6);
+      }
+      const once = structuredClone(save);
+      expect(clearMoved(save, S, h)).toEqual(once);
+    }
   });
 });
 

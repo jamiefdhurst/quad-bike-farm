@@ -3,7 +3,7 @@
 // corner to the street's own pavement. Pure: no Three.js, no DOM. village.ts asks it for the ground and the hard standing; garageCornerProps.ts draws it.
 
 import type { Bounds } from './polygons.ts';
-import { awayFrom, FOOTWAY, kerbSlope as slope, paces as steps, type FootwayStation } from './laneFootway.ts';
+import { awayFrom, FOOTWAY, kerbSlope as slope, narrowed, paces as steps, type FootwayStation } from './laneFootway.ts';
 import type { RoadSample } from './roads.ts';
 import type { WallSide } from './wallLay.ts';
 
@@ -32,8 +32,21 @@ const PAST = { west: 0.4, south: 0.6, east: 1.4, north: 0.4 };
 const RAMP_EASE = { in: 1.5, out: 1 }; // m a ramp's sides take to run out into the ground beside it
 const OUT_SPLAY = 0.1; // m the way out runs past the slab's side by at the pavement, towards the A-road
 const CORNER = 1.2; // m the footway's kerb is cut back from the corner of the lane and the street
-/** The walls beside the slab (#1533 carries them on all round): how thick, how far they stand over the footway's side, and how far down past it, to the slab's own ground. */
-export const CORNER_WALL = { thick: 0.5, high: 0.5, sink: 1.15, piece: 2.6 };
+/** The wall round the forecourt: how thick, how far it stands over the footway's side, and how far down past it, to the slab's own ground; and how wide and how much higher the piers it ends on are (#1533). */
+export const CORNER_WALL = { thick: 0.5, high: 0.5, sink: 1.15, piece: 2.6, pier: 0.64, pierOver: 0.12 };
+/** m the east wall's middle is past the slab's edge: on the level's last half metre, over the car park's bank, clear of what drives round the pumps. The concrete is carried out to it. */
+const EAST_WALL = 0.92;
+const NORTH_WALL = 0.25; // and the north one's, its face along the slab's edge
+const OUT_TURN = Math.PI / 15; // how far the way out's sign is turned to who comes along the street from the A-road
+/** m: how wide the kerb across the mouth of each way is, and how far it stands over the ground: a thumb over the road, as a dropped kerb does. */
+export const MOUTH_KERB = { wide: 0.14, lift: 0.086 };
+
+/** What a plate at a way in or out says: the regulations' "no entry", or which way it is. */
+export type ForecourtFace = 'noEntry' | 'wayIn' | 'wayOut';
+/** A post by a way in or out (#1533) and the plates on it, each facing along its `yaw`. */
+export interface ForecourtSign { name: string; x: number; z: number; plates: Array<{ face: ForecourtFace, yaw: number }> }
+/** A length of the forecourt's wall, or a pier at the end of one (one piece, square). */
+export interface CornerWall { sides: WallSide[]; high: number; thick: number; foot(x: number, z: number): Pt }
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -61,18 +74,32 @@ export interface GarageCorner {
   /** The tarmac between the street's square corner and the footway's rounded one: a fan from the corner. */
   cornerTarmac: { corner: Pt, round: Pt[] };
   /** The way in's concrete from the lane's edge to the slab, and the way out's from the slab to the street's. */
-  apronIn: Bounds;
+  apronIn: Ramp;
   apronOut: Bounds;
-  /** The two walls the step beside the slab needs, how high each stands over the footway, and the footway's back edge (`foot`) beside a place along it. */
-  walls: Array<{ sides: WallSide[], high: number, foot(x: number, z: number): Pt }>;
+  /** The wall round the forecourt, each length and each pier it ends on: how high it stands over a footway's top at its `foot`, the footway's back edge beside a place along it or, away from that, the level. */
+  walls: CornerWall[];
+  /** The road's edge across the mouth of the way in and of the way out, where a flush kerb is laid (#1533). */
+  mouths: [Pt[], Pt[]];
+  /** The z of the edge of the street's tarmac at `x`. */
+  streetEdge(x: number): number;
+  /** The z of the back of the street's pavement at `x`. */
+  pavedAt(x: number): number;
+  /** The x of the concrete's east side, inside the wall there. */
+  eastX: number;
+  /** The x of the wall that turns in to the garage's north-west corner, past which no concrete is laid along its side. */
+  turnX: number;
+  /** The garage's own outside, which the wall runs up to. */
+  building: Bounds;
+  /** The posts by the two ways, with what each says to whom. */
+  signs: ForecourtSign[];
   /** The way out's concrete at `z`: from x to x, splayed towards the A-road up to the pavement, which stands aside for it no further than its own dropped kerb. */
   outAcross(z: number): Pt;
   /** The z of that pavement's back edge there. */
   pavedZ: number;
 }
 
-/** The garage's corner, from the layout's `garage` and the `street` it stands on. */
-export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorner {
+/** The garage's corner, from the layout's `garage`, the `street` it stands on and the `building`'s outside, which the wall runs up to. */
+export function garageCorner(g: CornerGarage, street: CornerStreet, building: Bounds): GarageCorner {
   const fc = g.forecourt;
   const flat: Bounds = { minX: fc.minX - PAST.west, maxX: fc.maxX + PAST.east, minZ: fc.minZ - PAST.north, maxZ: fc.maxZ + PAST.south };
   const { wayIn, wayOut } = g;
@@ -116,6 +143,8 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const cornerZ = lineAt(edge, laneX);
   const inner: Pt = [backX, lineAt(back, backX)]; // where its back edge turns the corner
   const onLane = (z: number, lift: number): FootwayStation => ({ kerb: [laneX, z], back: [backX, Math.min(z, inner[1])], lift });
+  /** The same in its last metres before the bridge, narrowing to the road. */
+  const loose = (z: number, lift: number): FootwayStation => narrowed(onLane(z, lift), z - g.footway.minZ);
   const onStreet = (x: number, lift: number): FootwayStation => ({ kerb: [x, lineAt(edge, x)], back: x < backX ? inner : [x, Math.max(inner[1], lineAt(back, x))], lift });
   const { lift, dropped, drop } = FOOTWAY;
   const bend: FootwayStation[] = Array.from({ length: 7 }, (_, i) => {
@@ -128,7 +157,7 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const joinX = street.road[street.from].x;
   /** The footway in three runs: from the bridge to the way in, from there round the corner to the way out, and from that to the street's pavement. */
   const footway: FootwayStation[][] = [
-    [...slope(g.footway.minZ, g.footway.minZ + drop, dropped, lift).map(([z, l]) => onLane(z, l)), ...steps(g.footway.minZ + drop, inK.minZ).slice(1).map((z) => onLane(z, lift)),
+    [...slope(g.footway.minZ, g.footway.minZ + drop, dropped, lift).map(([z, l]) => loose(z, l)), ...steps(g.footway.minZ + FOOTWAY.taper, inK.minZ).map((z) => onLane(z, lift)),
       ...slope(inK.minZ, wayIn.minZ, lift, dropped).slice(1).map(([z, l]) => onLane(z, l))],
     [...slope(wayIn.maxZ, inK.maxZ, dropped, lift).map(([z, l]) => onLane(z, l)), ...steps(inK.maxZ, cornerZ - CORNER).slice(1, -1).map((z) => onLane(z, lift)), ...bend,
       ...steps(laneX + CORNER, outK.minX).slice(1).map((x) => onStreet(x, lift)), ...slope(outK.minX, wayOut.minX, lift, dropped).slice(1).map(([x, l]) => onStreet(x, l))],
@@ -140,15 +169,42 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   const footwayBox: Bounds = { minX: laneX, maxX: joinX, minZ: g.footway.minZ, maxZ: Math.max(...quads.flat().map((p) => p[1])) };
 
   // The way in's concrete from the lane's edge to the slab, and the way out's from the slab to the street's.
-  const apronIn: Bounds = { minX: wayIn.minX, maxX: fc.minX, minZ: wayIn.minZ, maxZ: wayIn.maxZ };
+  const apronIn: Ramp = { minX: wayIn.minX, maxX: fc.minX, minZ: wayIn.minZ, maxZ: wayIn.maxZ, kerb: inK };
   const apronOut: Bounds = { minX: wayOut.minX, maxX: wayOut.maxX, minZ: fc.maxZ, maxZ: wayOut.maxZ };
 
-  // The two walls the step needs: beside the way in's slab to the corner, and along the south to the way out's bank, each in the metre the ground falls in.
+  // The wall, its lengths beside the footway in the metre the ground falls in: from the way in to the corner and along the south to the way out; then (#1533) from the
+  // way in north past the garage's front, along the north to its corner, and down the east, over the car park, from its south wall to the street's pavement.
   const wallX = flat.minX - 0.32;
   const wallZ = flat.maxZ + 0.34;
-  const walls: GarageCorner['walls'] = [
-    { sides: [{ from: [wallX, wayIn.kerb.maxZ + 0.1], to: [wallX, wallZ + CORNER_WALL.thick / 2 + 0.02] }], high: CORNER_WALL.high, foot: (_x, z) => [backX, Math.min(z, inner[1])] },
-    { sides: [{ from: [wallX, wallZ], to: [wayOut.kerb.minX + 0.2, wallZ] }], high: CORNER_WALL.high - 0.02, foot: (x) => [Math.max(x, backX), lineAt(back, Math.max(x, backX))] }, // 2 cm lower, so the copings never lie in one plane at the corner
+  const northZ = fc.minZ - NORTH_WALL;
+  const eastX = fc.maxX + EAST_WALL;
+  const cornerX = building.minX + 0.5; // where the north wall turns in to the garage's own
+  const endZ = lineAt(back, eastX) - 0.82; // the east wall's last pier's middle: it stops half a metre short of the pavement, or it hides the 20 sign behind it from who comes off the lane
+  const over = CORNER_WALL.thick / 2 + 0.02; // a corner is filled by one of its two lengths
+  const { thick, high, pier, pierOver } = CORNER_WALL;
+  const onLevel = (): Pt => [g.level.x, g.level.z];
+  const beside = (_x: number, z: number): Pt => [backX, Math.min(z, inner[1])];
+  const by = (x: number): Pt => [Math.max(x, backX), lineAt(back, Math.max(x, backX))];
+  /** A pier `pier` m square about (x, z), as one piece of wall. */
+  const pierAt = (x: number, z: number, foot: CornerWall['foot'], up = high): CornerWall => ({ sides: [{ from: [x, z - pier / 2], to: [x, z + pier / 2] }], high: up + pierOver, thick: pier, foot });
+  const low = high - 0.05; // over the level, which has no footway's fall to it, as high as the length beside the footway comes to the corner
+  const [northEnd, southEnd] = [inK.minZ - 0.1 - pier / 2, inK.maxZ + 0.07 + pier / 2]; // (a thumb past the wall's own end, so the two never lie in one plane)
+  const walls: CornerWall[] = [
+    { sides: [{ from: [wallX, inK.maxZ + 0.1], to: [wallX, wallZ + over] }], high, thick, foot: beside },
+    { sides: [{ from: [wallX, wallZ], to: [outK.minX + 0.2, wallZ] }], high: high - 0.02, thick, foot: by }, // 2 cm lower, so the copings never lie in one plane at the corner
+    { sides: [{ from: [wallX, northZ - over], to: [wallX, northEnd] }], high, thick, foot: beside },
+    { sides: [{ from: [wallX, northZ], to: [cornerX, northZ] }], high: low - 0.02, thick, foot: onLevel },
+    { sides: [{ from: [cornerX, northZ - over], to: [cornerX, building.minZ - 0.01] }], high: low, thick, foot: onLevel }, // up to the garage's brick, as the east one is
+    { sides: [{ from: [eastX, building.maxZ + 0.01], to: [eastX, endZ] }], high: low, thick, foot: onLevel },
+    pierAt(wallX, southEnd, beside), pierAt(outK.minX + 0.2, wallZ, by), pierAt(wallX, northEnd, beside), pierAt(eastX, endZ, onLevel, low),
+  ];
+  const mouths: GarageCorner['mouths'] = [
+    steps(wayIn.minZ, wayIn.maxZ).map((z): Pt => [laneX, z]), steps(wayOut.minX, wayOut.maxX).map((x): Pt => [x, lineAt(edge, x)]),
+  ];
+  // Each post is beside its gap, by the wall's end: the way in's at the near side of it as you come down the lane, the way out's on the bank before the pavement.
+  const signs: ForecourtSign[] = [
+    { name: 'way in', x: fc.minX - 0.05, z: northEnd, plates: [{ face: 'wayIn', yaw: -Math.PI / 2 }, { face: 'noEntry', yaw: Math.PI / 2 }] },
+    { name: 'way out', x: wayOut.minX - 0.7, z: lineAt(back, wayOut.minX) - 0.7, plates: [{ face: 'noEntry', yaw: OUT_TURN }, { face: 'wayOut', yaw: OUT_TURN + Math.PI }] },
   ];
 
   /** m from (x, z) to the footway, 0 on it. */
@@ -160,7 +216,9 @@ export function garageCorner(g: CornerGarage, street: CornerStreet): GarageCorne
   }
 
   return {
-    flat, box, levelOf, laid, footway, footwayBox, footwayAway, cornerTarmac, apronIn, apronOut, walls,
+    flat, box, levelOf, laid, footway, footwayBox, footwayAway, cornerTarmac, apronIn, apronOut, walls, mouths, signs, building, eastX: eastX - CORNER_WALL.thick / 2 + 0.02, turnX: cornerX,
+    streetEdge: (x: number): number => lineAt(edge, x),
+    pavedAt: (x: number): number => lineAt(back, x),
     outAcross: (z: number): Pt => {
       const paved = lineAt(back, wayOut.maxX);
       return [wayOut.minX, z > paved ? wayOut.maxX : fc.maxX + OUT_SPLAY * clamp01((z - fc.maxZ) / (paved - fc.maxZ))];

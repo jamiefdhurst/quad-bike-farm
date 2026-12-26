@@ -412,7 +412,7 @@ function buildShape(layout: VillageShapeLayout) {
   const flareAt = (i: number): number => MOUTH_FLARE * (1 - smooth(clamp01(i / MOUTH_FLARE_LENGTH)));
   const cornerPlan = cornerOf({ ...v.garage });
   const joins = cornerPlan ? road.findIndex((p, i) => i >= PAVEMENT_FROM && p.x >= cornerPlan.wayOut.kerb.maxX) : 0;
-  const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }) } : null;
+  const corner = cornerPlan ? { joins, ...garageCorner(cornerPlan, { road, half: street.halfWidth, pavement: v.road.pavement, flareAt, from: joins }, garage.outer) } : null;
   /** The footway past the lane's houses, from the village sign to the bridge (#1520, laneFootway.ts); null on a farm without one. */
   const laneWay = v.approach?.footway ? laneFootway(v.approach.footway) : null;
   const a = v.area;
@@ -540,13 +540,18 @@ function buildShape(layout: VillageShapeLayout) {
    * garage's forecourt and the small farm's yard, with the same soft edge a hand's width across as the roads'.
    */
   const EDGE = 0.15;
+  /** The forecourt's concrete as it is drawn (`forecourtSlab`): along the garage's north side only to the wall that turns in there, and on the east out to the wall over the car park (#1533). */
+  const concrete: Bounds[] = corner ? [
+    { ...forecourt, minZ: corner.building.minZ }, { ...forecourt, maxX: corner.turnX, maxZ: corner.building.minZ + 1 },
+    { minX: forecourt.maxX - 1, maxX: corner.eastX, minZ: corner.building.maxZ, maxZ: forecourt.maxZ },
+  ] : [forecourt];
   function tarmacAt(x: number, z: number): number {
     const onRect = (r: Bounds): number => 1 - smooth(clamp01(outside(r, x, z) / (2 * EDGE)));
     if (yardSlab && inRect(yardSlab, x, z, 1)) return onRect(yardSlab);
     const paved = corner && inRect(corner.footwayBox, x, z, 1) ? 1 - smooth(clamp01(corner.footwayAway(x, z) / (2 * EDGE))) : 0; // the footway runs on north out of the area, to the bridge
-    if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, onRect(laneWay.box));
+    if (laneWay && inRect(laneWay.box, x, z, 1)) return Math.max(paved, 1 - smooth(clamp01(laneWay.away(x, z) / (2 * EDGE))));
     if (!inRect(a, x, z, 1)) return paved;
-    return Math.max(paved, onRect(carPark), onRect(forecourt), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
+    return Math.max(paved, onRect(carPark), ...concrete.map(onRect), ...(corner ? [onRect(corner.apronIn), onRect(corner.apronOut)] : []));
   }
 
   /**
@@ -571,7 +576,7 @@ function buildShape(layout: VillageShapeLayout) {
       const d = outside(yardSlab, x, z);
       if (d <= reach) add(d, 0, Math.max(0, Math.min(YARD_LIFT, yardTop(ground) - ground(x, z)))); // the small farm's concrete, flat to its walls (#1513)
     }
-    add(outside(forecourt, x, z), 0, FORECOURT_LIFT);
+    for (const r of concrete) add(outside(r, x, z), 0, FORECOURT_LIFT);
     if (corner && inRect(corner.box, x, z, reach + 20)) {
       for (const r of [corner.apronIn, corner.apronOut]) add(outside(r, x, z), 0, FORECOURT_LIFT);
       add(corner.footwayAway(x, z), 0, FORECOURT_LIFT); // up to the roads' level under the footway, whose own blocks stand on it
@@ -594,7 +599,7 @@ function buildShape(layout: VillageShapeLayout) {
   /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
   function drawnBoxes(reach = 0): Bounds[] {
     const w = Math.max(curb, street.halfWidth + MOUTH_FLARE) + reach + 1;
-    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, forecourt, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => grown(r, reach))];
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => grown(r, reach))];
   }
 
   return {
@@ -605,7 +610,7 @@ function buildShape(layout: VillageShapeLayout) {
     drawnLiftAt,
     drawnBoxes,
     /** Where its own hard standing could be (the car park, the forecourt and the small farm's yard, and the edge's width round them). */
-    tarmacBoxes: () => [carPark, forecourt, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
+    tarmacBoxes: () => [carPark, ...concrete, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => ({ minX: r.minX - 2 * EDGE, maxX: r.maxX + 2 * EDGE, minZ: r.minZ - 2 * EDGE, maxZ: r.maxZ + 2 * EDGE })),
     areaWeight,
     planeAt,
     limit: v.limit,

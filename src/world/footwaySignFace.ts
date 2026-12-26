@@ -1,7 +1,7 @@
 // The face of the sign on each way up to the lane's bridge, where the footway stops (#1520), pure: "Pedestrians in road ahead", a red-bordered triangle with
 // the black figures of an adult and a child hand in hand, and under it a white plate in a black edge, "No footway for 15 yds". The proportions are the Traffic
 // Signs Regulations' diagram 544.1 as the Highway Code pictures it. The figures are drawn here after it, and the letters after the Transport typeface's medium
-// weight, whose files aren't free to use: only the ones the plate needs. Everything is in metres across from the sign's middle and up from the plate's foot.
+// weight, whose files aren't free to use: only the ones the plates need (the garage's Way In and Way Out are lettered with them too, #1533). Everything is in metres across from the sign's middle and up from the plate's foot.
 
 import { outline, type Stroke } from './limitDiscs.ts';
 
@@ -51,7 +51,18 @@ const X = 0.71; // a small letter's height without its stem, of a capital's
 /** The letters, a capital 1 tall from the line they stand on (y up), each its outlines, a second inside the first being a hole. */
 const LETTERS: Record<string, readonly (readonly Stroke[])[]> = {
   N: [[[0, 0], [T, 0], [T, 0.66], [0.57, 0], [0.76, 0], [0.76, 1], [0.57, 1], [0.57, 0.34], [T, 1], [0, 1]]],
+  W: [[[0, 1], [0.205, 1], [0.33, 0.33], [0.475, 1], [0.665, 1], [0.81, 0.33], [0.935, 1], [1.14, 1], [0.915, 0], [0.71, 0], [0.57, 0.62], [0.43, 0], [0.225, 0]]],
+  I: [[[0, 0], [T, 0], [T, 1], [0, 1]]],
+  O: [oval(0.46, 0.5, 0.46, 0.515), oval(0.46, 0.5, 0.255, 0.335)],
   o: [oval(0.33, 0.355, 0.33, 0.37), oval(0.33, 0.355, 0.142, 0.2)],
+  n: [[
+    [0, 0], [T, 0], [T, 0.42], [T, 0.515, 0.235, 0.565, 0.3, 0.565], [0.37, 0.565, 0.4, 0.52, 0.4, 0.43], [0.4, 0], [0.59, 0], [0.59, 0.46], [0.59, 0.635, 0.515, 0.725, 0.375, 0.725],
+    [0.29, 0.725, 0.225, 0.69, 0.18, 0.625], [0.18, X], [0, X],
+  ]],
+  u: [[
+    [0.59, X], [0.4, X], [0.4, 0.29], [0.4, 0.195, 0.355, 0.145, 0.29, 0.145], [0.22, 0.145, T, 0.19, T, 0.28], [T, X], [0, X], [0, 0.25], [0, 0.075, 0.075, -0.015, 0.215, -0.015],
+    [0.3, -0.015, 0.365, 0.02, 0.41, 0.085], [0.41, 0], [0.59, 0],
+  ]],
   f: [[
     [0.1, 0], [0.29, 0], [0.29, 0.54], [0.43, 0.54], [0.43, X], [0.29, X], [0.29, 0.76], [0.29, 0.83, 0.33, 0.86, 0.39, 0.86], [0.42, 0.86, 0.44, 0.856, 0.46, 0.85], [0.48, 1],
     [0.44, 1.015, 0.4, 1.02, 0.35, 1.02], [0.19, 1.02, 0.1, 0.93, 0.1, 0.77], [0.1, X], [0, X], [0, 0.54], [0.1, 0.54],
@@ -99,28 +110,29 @@ export const plateYards = (metres: number): number => Math.round(metres / 0.9144
 /** A letter on the plate: its outlines. */
 export interface PlateLetter { letter: string; line: number; outlines: Point[][] }
 
-/** The plate's letters, each line's middle on the sign's. */
-export function plateLetters(yards: number): PlateLetter[] {
-  const { tall, gap, space } = LINES;
-  return ['No footway', `for ${yards} yds`].flatMap((words, line) => {
-    let x = 0;
-    const placed: Array<{ letter: string, shapes: Point[][], from: number }> = [];
-    for (const letter of words) {
-      if (letter === ' ') {
-        x += space - gap;
-        continue;
-      }
-      const drawn = LETTERS[letter];
-      if (!drawn) throw new TypeError(`footwaySignFace: no "${letter}" drawn for the plate`);
-      const shapes = drawn.map((s) => outline(s, 8));
-      placed.push({ letter, shapes, from: x });
-      x += Math.max(...shapes.flat().map((p) => p[0])) + gap;
+/** `words` in the plates' letters, a capital `tall` m, their middle at 0 and standing on a line `foot` m up. */
+export function letterWords(words: string, tall: number, foot: number): Array<Omit<PlateLetter, 'line'>> {
+  const { gap, space } = LINES;
+  let x = 0;
+  const placed: Array<{ letter: string, shapes: Point[][], from: number }> = [];
+  for (const letter of words) {
+    if (letter === ' ') {
+      x += space - gap;
+      continue;
     }
-    const middle = (x - gap) / 2;
-    const foot = line ? LINES.second : LINES.first;
-    return placed.map(({ letter, shapes, from }) => ({ letter, line, outlines: shapes.map((s) => s.map(([px, py]): Point => [(from + px - middle) * tall, foot + py * tall])) }));
-  });
+    const drawn = LETTERS[letter];
+    if (!drawn) throw new TypeError(`footwaySignFace: no "${letter}" drawn for the plate`);
+    const shapes = drawn.map((s) => outline(s, 8));
+    placed.push({ letter, shapes, from: x });
+    x += Math.max(...shapes.flat().map((p) => p[0])) + gap;
+  }
+  const middle = (x - gap) / 2;
+  return placed.map(({ letter, shapes, from }) => ({ letter, outlines: shapes.map((s) => s.map(([px, py]): Point => [(from + px - middle) * tall, foot + py * tall])) }));
 }
+
+/** The plate's letters, each line's middle on the sign's. */
+export const plateLetters = (yards: number): PlateLetter[] =>
+  ['No footway', `for ${yards} yds`].flatMap((words, line) => letterWords(words, LINES.tall, line ? LINES.second : LINES.first).map((l) => ({ ...l, line })));
 
 /** The figures' outlines on the sign. */
 export const walkerOutlines = (): Point[][] => FIGURES.map((s) => outline(s, 10).map(([x, y]): Point => [(x / 1000) * NO_FOOTWAY_SIGN.side, TRIANGLE_FOOT + (y / 1000) * NO_FOOTWAY_SIGN.side]));

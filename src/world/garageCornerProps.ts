@@ -1,16 +1,14 @@
 // The garage's corner drawn (#1520): the forecourt's concrete with its ramps in off the lane and out onto the street, the footway round it from the lane's
-// bridge, and the low walls between the two. Where all of it lies is garageCorner.ts's. The footway past the lane's houses on the bridge's other side
-// (laneFootway.ts) is laid by the same code, `layFootway`, and each of their ends at the bridge finished with `footwayEnd`.
+// bridge, the wall round the forecourt, the kerbs and the signs by its two ways (#1533). Where all of it lies is garageCorner.ts's. The footway past the lane's
+// houses on the bridge's other side (laneFootway.ts) is laid by the same code, `layFootway`, which narrows each of their loose ends to the road.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FORECOURT_LIFT, PAVING_LONG, STREET_LIFT } from './village.ts';
-import { CORNER_WALL } from './garageCorner.ts';
+import { CORNER_WALL, MOUTH_KERB } from './garageCorner.ts';
 import { FOOTWAY, type FootwayStation } from './laneFootway.ts';
-import { gravelEnd } from './kits/ground.ts';
-import { paletteMaterial } from './kits/palette.ts';
-import { streamFor } from './propStreams.ts';
 import { drystoneWall } from './kits/walls.ts';
+import { buildForecourtSign } from './roadSigns.ts';
+import { VILLAGE_SOLID } from './villagePlaces.ts';
 import type { VillageContext } from './villageBuildings.ts';
 
 type Pt = readonly [number, number];
@@ -89,33 +87,50 @@ export function forecourtSlab(corner: Corner, fc: { minX: number, maxX: number, 
   // The south edge is cut where the way out leaves it, and the west where the way in does, so the ramps meet it corner to corner.
   const xs = [...new Set([...cuts(fc.minX, fc.maxX), ...south])].sort((a, b) => a - b);
   const zs = [...new Set([...cuts(fc.minZ, fc.maxZ), way.minZ, way.maxZ])].sort((a, b) => a - b);
-  laid.sheet(zs.map((z) => xs.map((x) => on(x, z))));
+  // Under the garage it goes on only to the wall that turns in to the garage's corner: past that its north edge would be a ledge on the grass along the garage's side.
+  const [turnX, brickZ] = [corner.turnX, corner.building.minZ + 0.05];
+  const [rowsNorth, rowsSouth] = [[...zs.filter((z) => z < brickZ - 0.02), brickZ], [brickZ, ...zs.filter((z) => z > brickZ + 0.02)]];
+  laid.sheet(rowsNorth.map((z) => [...xs.filter((x) => x < turnX - 0.02), turnX].map((x) => on(x, z))));
+  laid.sheet(rowsSouth.map((z) => xs.map((x) => on(x, z))));
   const rows = zs.filter((z) => z >= way.minZ && z <= way.maxZ);
-  laid.sheet(rows.map((z) => [way.minX - 0.05, ...cuts(way.minX, way.maxX)].map((x) => on(x, z)))); // (a thumb over the lane's edge, so no grass shows between them)
+  const inX = way.minX + MOUTH_KERB.wide - 0.02; // from under the kerb laid across its mouth (`mouthKerbs`)
+  laid.sheet(rows.map((z) => cuts(inX, way.maxX).map((x) => on(x, z))));
   const across = xs.filter((x) => x >= south[1] && x <= south[2]);
   const shares = across.map((x) => (x - south[1]) / (south[2] - south[1]));
   const outRow = (z: number, [a, b]: Pt): Vertex[] => shares.map((t) => on(a + (b - a) * t, z));
   const down = cuts(fc.maxZ, corner.pavedZ);
-  const last = cuts(corner.pavedZ, out.maxZ + 0.1); // a hand under the street's tarmac
+  const last = cuts(corner.pavedZ, out.maxZ - MOUTH_KERB.wide - 0.02);
   const narrow: Pt = [out.minX, out.maxX];
   const splayed = down.map((z) => outRow(z, corner.outAcross(z)));
   laid.sheet(splayed);
-  laid.sheet(last.map((z) => outRow(z, narrow)));
+  const mouth = outRow(0, narrow).map(([x]) => on(x, corner.streetEdge(x) - MOUTH_KERB.wide + 0.02)); // under the kerb along the street's edge, which is not quite straight
+  laid.sheet([...last.map((z) => outRow(z, narrow)), mouth]);
   // The strip between it and the walls beside it, out to where the ground starts up to the footway.
   const [wallWest, wallSouth] = [corner.flat.minX - 0.09, corner.flat.maxZ + 0.11];
   laid.sheet([...zs.filter((z) => z >= way.maxZ), wallSouth].map((z) => [wallWest, corner.flat.minX, fc.minX].map((x) => on(x, z))));
   laid.sheet([fc.maxZ, wallSouth].map((z) => xs.filter((x) => x <= south[1]).map((x) => on(x, z))));
-  // And up to the footway between the way in and that wall's end, where the ground is too short and steep for grass.
-  const [wall] = corner.walls[0].sides;
-  const footwayX = corner.walls[0].foot(wall.from[0], wall.from[1])[0];
-  laid.sheet(cuts(way.maxZ, wall.from[1] + 0.2).map((z) => cuts(footwayX, wallWest).map((x) => on(x, z))));
+  laid.sheet(zs.filter((z) => z <= way.minZ).map((z) => [wallWest, corner.flat.minX, fc.minX].map((x) => on(x, z))));
+  // And up to the footway each side of the way in, as far as the walls' piers, where the ground is too short and steep for grass.
+  const footwayX = corner.walls[0].foot(0, way.maxZ)[0];
+  for (const [a, b] of [[way.maxZ, way.kerb.maxZ + 0.3], [way.kerb.minZ - 0.3, way.minZ]]) laid.sheet(cuts(a, b).map((z) => cuts(footwayX - 0.06, wallWest + 0.04).map((x) => on(x, z)))); // (a thumb under what is each side of it, so no line of grass shows between)
+  // And on the east out to the wall over the car park, from the garage's south end down beside the way out to the pavement.
+  const eastRows = [...zs.filter((z) => z >= corner.building.maxZ - 1).map((z): Pt => [fc.maxX, z]), ...down.slice(1).map((z): Pt => [corner.outAcross(z)[1], z])];
+  laid.sheet(eastRows.map(([x, z]) => [on(x, z), on(corner.eastX, z)]));
+  const pier = corner.walls[corner.walls.length - 1].sides[0].to; // from the foot of its last pier up to the pavement, a finger in from its outer face
+  const byPier = cuts(corner.eastX - 0.03, pier[0] + CORNER_WALL.pier / 2 - 0.02);
+  laid.sheet([(): number => pier[1] - 0.05, (x: number): number => corner.pavedAt(x) + 0.06].map((z) => byPier.map((x) => on(x, z(x)))));
+  const outer = byPier[byPier.length - 1];
+  laid.side([on(outer, pier[1] - 0.05), on(outer, corner.pavedAt(outer) + 0.06)], 0, () => -SLAB_DEEP);
+  // And beside the way out, up to the edging that turns in to the south wall's pier.
+  const south7 = corner.walls[7].sides[0];
+  laid.sheet([wallSouth, south7.to[1] - 0.03].map((z) => cuts(south7.from[0], out.minX).map((x) => on(x, z))));
   // Round it clockwise from the garage's corner, all but where it meets the lane and the street.
-  const east = [...xs.map((x) => on(x, fc.minZ)), ...zs.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
-  const outEast = [...splayed.map((r) => r[r.length - 1]), ...last.map((z) => on(narrow[1], z))];
-  const outWest = [...last, ...[...down]].sort((a, b) => b - a).map((z) => on(narrow[0], z));
+  const east = [...xs.filter((x) => x < turnX).map((x) => on(x, fc.minZ)), on(turnX, fc.minZ), on(turnX, brickZ), ...rowsSouth.map((z) => on(fc.maxX, z)), ...xs.filter((x) => x >= south[2]).reverse().map((x) => on(x, fc.maxZ))];
+  const outEast = [...last.map((z) => on(narrow[1], z)), mouth[mouth.length - 1]];
+  const outWest = [mouth[0], ...[...last, ...down].sort((a, b) => b - a).map((z) => on(narrow[0], z))];
   const west = [...xs.filter((x) => x <= south[1]).reverse().map((x) => on(x, fc.maxZ)), ...zs.filter((z) => z >= way.maxZ).reverse().map((z) => on(fc.minX, z))];
-  const inSouth = cuts(way.minX, way.maxX).reverse().map((x) => on(x, way.maxZ));
-  const inNorth = [...cuts(way.minX, way.maxX).map((x) => on(x, way.minZ)), ...zs.filter((z) => z <= way.minZ).reverse().map((z) => on(fc.minX, z))];
+  const inSouth = cuts(inX, way.maxX).reverse().map((x) => on(x, way.maxZ));
+  const inNorth = [...cuts(inX, way.maxX).map((x) => on(x, way.minZ)), ...zs.filter((z) => z <= way.minZ).reverse().map((z) => on(fc.minX, z))];
   for (const line of [east, outEast, outWest, west, inSouth, inNorth]) laid.side(line, 0, () => -SLAB_DEEP);
   return laid.mesh(material);
 }
@@ -136,62 +151,74 @@ function layFootway(run: readonly FootwayStation[], { paving, kerb, heightAt, en
     const [x, z] = [s.kerb[0] + (s.back[0] - s.kerb[0]) * t, s.kerb[1] + (s.back[1] - s.kerb[1]) * t];
     return joins && i === run.length - 1 ? at([x, z], s.lift) : [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * t, z];
   };
-  paving.sheet(run.map((s, i) => COLUMNS.map((t) => joined(s, i, t))), (r, k) => [COLUMNS[k], (ends + along[r]) / PAVING_LONG]);
+  paving.sheet(run.map((s, i) => COLUMNS.map((t) => joined(s, i, t))), (r, k) => [COLUMNS[k] * (run[r].share ?? 1), (ends + along[r]) / PAVING_LONG]); // (where it narrows its flags are cut, not squeezed)
   const round = [...run].reverse(); // the kerb runs back the way the footway came, so its face is to the road
   kerb.side(round.map((s) => at(s.kerb, s.lift)), 0, (i) => -round[i].lift - 0.05);
   kerb.side(run.map((s) => at(s.back, s.lift)), 0, (i) => -run[i].lift - 0.05); // its edging, down to the grass
   const [first, last] = [run[0], run[run.length - 1]];
   kerb.side([at(first.kerb, first.lift), at(first.back, first.lift)], 0, () => -FOOTWAY.lift);
   kerb.side([at(last.back, last.lift), at(last.kerb, last.lift)], 0, () => -FOOTWAY.lift);
+  // At a loose end a flush edging is laid along the flags' cut edge as they come in to the road, to the kerb at its tip.
+  for (const cut of [run.slice(0, run.findIndex((s) => s.share === undefined) + 1), run.slice(run.findLastIndex((s) => s.share === undefined))]) {
+    if (cut.length < 2 || !cut.some((s) => s.share !== undefined)) continue;
+    const top = (s: FootwayStation, x: number): Vertex => [x, at(s.kerb, s.lift)[1] + (at(s.back, s.lift)[1] - at(s.kerb, s.lift)[1]) * Math.min(1, (x - s.kerb[0]) / (s.back[0] - s.kerb[0])) + 0.004, s.kerb[1]]; // a hair over the flags it holds
+    kerb.sheet(cut.map((s) => [top(s, Math.max(s.kerb[0], s.back[0] - EDGING)), top(s, s.back[0] + 0.004)]), (r, k) => [k * EDGING, 1 + Math.abs(cut[r].kerb[1] - cut[0].kerb[1])]);
+  }
+}
+/** m: how wide the edging along a loose end's cut flags is. */
+const EDGING = 0.12;
+
+/** m: how wide the strip of concrete is that beds the wall's foot to the footway beside it, over the gap the grass can't grow in. */
+const HAUNCH = 0.16;
+
+/** Into `kerb`: the flush kerb across the mouth of each way, along the road's edge from one of the footway's dropped kerbs to the other, the edging that holds the bank beside the way out, and the haunch between the footway and the wall (#1533). */
+function forecourtKerbs(corner: Corner, kerb: Laid, heightAt: HeightAt): void {
+  const { wide, lift } = MOUTH_KERB;
+  const row = (points: readonly Pt[], dx: number, dz: number, up: number): Vertex[] => points.map(([x, z]) => [x + dx, heightAt(x, z) + up, z + dz]);
+  const lengths = (points: readonly Pt[]) => (r: number, k: number): Pt => [k * wide, 1 + Math.hypot(points[r][0] - points[0][0], points[r][1] - points[0][1])];
+  const strip = (points: readonly Pt[], dx: number, dz: number, up: number): void => {
+    const [near, far] = [row(points, 0, 0, up), row(points, dx, dz, up)];
+    kerb.sheet(near.map((p, i) => [p, far[i]]), lengths(points));
+    // Both its faces, whichever way round it lies: the one the row is on the left of as it runs, and the other.
+    const left = (points[1][0] - points[0][0]) * dz - (points[1][1] - points[0][1]) * dx > 0;
+    kerb.side(left ? near : [...near].reverse(), 0, () => -up - 0.05);
+    kerb.side(left ? [...far].reverse() : far, 0, () => -up - 0.05);
+  };
+  const [inMouth, outMouth] = corner.mouths;
+  // A thumb into the footway's own kerb at each end, so no line of grass shows between them.
+  const on = (points: readonly Pt[]): Pt[] => {
+    const past = ([ax, az]: Pt, [bx, bz]: Pt): Pt => { const d = Math.hypot(bx - ax, bz - az); return [bx + ((bx - ax) * 0.03) / d, bz + ((bz - az) * 0.03) / d]; };
+    return [past(points[1], points[0]), ...points.slice(1, -1), past(points[points.length - 2], points[points.length - 1])];
+  };
+  strip(on(inMouth), wide, 0, lift);
+  strip(on(outMouth), 0, -wide, lift);
+  const { apronOut: out } = corner;
+  const pier = corner.walls[7].sides[0]; // the south wall's, which the edging turns in to
+  const [pierX, pierZ] = [pier.from[0] + CORNER_WALL.pier / 2, pier.to[1] - 0.08];
+  strip(cuts(pierZ, corner.pavedAt(out.minX) - 0.002).map((z): Pt => [out.minX, z]), -0.1, 0, FORECOURT_LIFT + 0.1);
+  strip([[pierX - 0.03, pierZ], [out.minX, pierZ]], 0, 0.1, FORECOURT_LIFT + 0.095); // (its end behind the other's face, and a hair under its top)
+  for (const w of corner.walls.filter((v) => v.sides[0].from[0] === v.sides[0].to[0] && v.foot(0, 0)[0] === corner.footway[1][0].back[0])) {
+    const [{ from, to }] = w.sides;
+    const top = FOOTWAY.lift - (w.thick === CORNER_WALL.pier ? 0.011 : 0.006); // (a pier's laps the length's beside it)
+    const x = w.foot(from[0], from[1])[0];
+    const zs = cuts(from[1] - 0.005, to[1] + 0.005); // (a hair past its ends)
+    kerb.sheet(zs.map((z) => [0, HAUNCH].map((d): Vertex => [x + d, heightAt(x, z) + top, z])), (r, k) => [k * HAUNCH, 1 + zs[r] - zs[0]]);
+    for (const [z, a, b] of [[zs[0], 0, HAUNCH], [zs[zs.length - 1], HAUNCH, 0]]) kerb.side([a, b].map((d): Vertex => [x + d, heightAt(x, z) + top, z]), 0, () => -FOOTWAY.lift - 0.05);
+  }
 }
 
-/** m: the kerb laid across a footway's end at the bridge, and the gravel past it: how far on it runs by the road and how far past the footway's back edge. */
-const END = { kerb: 0.15, bed: 1.5, beyond: 0.45 };
-
-/**
- * A footway's end at the bridge, as a council leaves one: a flush kerb across the flags' cut ends, and a bed of gravel on from it that sinks into the verge before the
- * bridge's pier. `way` is 1 where it runs on south from `s`, -1 north. The gravel and its loose chips come back as meshes.
- */
-function footwayEnd(s: FootwayStation, way: 1 | -1, kerb: Laid, heightAt: HeightAt, random: () => number): THREE.Mesh[] {
-  const [x0, x1, z0] = [s.kerb[0], s.back[0], s.kerb[1]];
-  const on = (x: number, z: number, up: number): Vertex => [x, heightAt(x, z) + up, z];
-  const top = s.lift + 0.004; // a hair over the flags it holds, so neither is drawn through the other
-  const [a, b] = [z0 - way * 0.004, z0 + way * END.kerb];
-  const [w, e] = [x0 - 0.004, x1 + 0.004];
-  kerb.sheet([a, b].map((z) => [w, e].map((x) => on(x, z, top))), (r, k) => [k * (x1 - x0), 1 + r * END.kerb]);
-  const ring: Vertex[] = [on(w, a, top), on(w, b, top), on(e, b, top), on(e, a, top)];
-  kerb.side(way > 0 ? [...ring].reverse() : ring, 0, () => -FOOTWAY.lift);
-  const bed = new Laid(1);
-  const gravel = paletteMaterial('gravel');
-  const swing = [random() * 6, random() * 6];
-  const { rows, chips } = gravelEnd({
-    from: -0.5, to: END.bed, step: 0.125, clear: 5, chips: 60, heightAt,
-    sunk: (d) => (d < 0 ? 0.05 * (-d / 0.5) : Math.max(0, d / END.bed - 0.8) * 0.45), // under the flags' edge behind, and down into the grass at its far end
-    at: (d, t) => {
-      // From the tarmac's own edge, a little over it, to past the footway's back edge beside its end, coming in to the road as it goes on, its edge wandering.
-      const wide = (x1 - x0 + END.beyond) * (d < 0 ? 0.92 + 0.16 * (d + 0.5) : 1 - 0.75 * (d / END.bed) ** 2) + Math.sin(d * 6.7 + swing[0]) * 0.05 + Math.sin(d * 15 + swing[1]) * 0.04;
-      const [x, z] = [x0 + (d < 0 ? 0.01 : -0.06) + wide * t, z0 + way * d];
-      return { x, z, u: x, v: z };
-    },
-  }, random);
-  bed.sheet(rows.map((r) => r.map(({ x, y, z }): Vertex => [x, y, z])));
-  return [bed.mesh(gravel), new THREE.Mesh(mergeGeometries(chips), gravel)];
-}
-
-/** Into the lane's approach: the footway past its houses from the village sign to the bridge, finished at both ends. */
+/** Into the lane's approach: the footway past its houses from the village sign to the bridge, narrowed to the road at both ends. */
 export function buildLaneFootway(ctx: VillageContext): void {
   const run = ctx.S.laneWay?.run;
   if (!run) return;
   const { heightAt } = ctx.heights;
-  const random = streamFor('laneFootwayEnds');
   const [paving, kerb] = [new Laid(1), new Laid(1)];
   layFootway(run, { paving, kerb, heightAt, ends: 0 });
   const group = ctx.rootGroup('lane-footway');
-  const ends = [...footwayEnd(run[0], -1, kerb, heightAt, random), ...footwayEnd(run[run.length - 1], 1, kerb, heightAt, random)];
-  group.add(paving.mesh(ctx.M.paving), kerb.mesh(ctx.M.kerb), ...ends);
+  group.add(paving.mesh(ctx.M.paving), kerb.mesh(ctx.M.kerb));
 }
 
-/** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), and the walls that stand between it and the forecourt. */
+/** Into the `garage`'s group: the footway from the bridge round the corner to the street's pavement, the tarmac in the crook of its bend (`road`), the wall round the forecourt with its kerbs, and the signs by the way in and the way out. */
 export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, road: THREE.Material): void {
   const { S, M, heights, fixedBox } = ctx;
   const { corner } = S;
@@ -201,26 +228,33 @@ export function buildGarageCorner(ctx: VillageContext, garage: THREE.Object3D, r
   const paving = new Laid(1);
   const kerb = new Laid(1);
   corner.footway.forEach((run, i) => layFootway(run, { paving, kerb, heightAt, ends: corner.joins, joins: i === corner.footway.length - 1 }));
-  const end = footwayEnd(corner.footway[0][0], -1, kerb, heightAt, streamFor('garageFootwayEnd'));
+  forecourtKerbs(corner, kerb, heightAt);
   const crook = new Laid(1);
   const { corner: c, round } = corner.cornerTarmac;
   crook.sheet([round.map((p) => at(p, STREET_LIFT)), round.map(() => at(c, STREET_LIFT))]);
   const group = ctx.rootGroup('garage-walls');
-  group.add(paving.mesh(M.paving), kerb.mesh(M.kerb), crook.mesh(road), ...end);
+  group.add(paving.mesh(M.paving), kerb.mesh(M.kerb), crook.mesh(road));
   for (const w of corner.walls) {
     group.add(drystoneWall({
       sides: w.sides, fixedBox, random: ctx.random, stone: M.stone, cap: M.stone,
       heights: { heightAt: (x, z) => at(w.foot(x, z), FOOTWAY.lift)[1] }, // it stands over the footway beside it, and goes down to the slab on its other side
       look: {
-        height: w.high, thickness: CORNER_WALL.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink, tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: 0.02, copingSink: 0.02, copingTile: 0.5,
+        height: w.high, thickness: w.thick, piece: CORNER_WALL.piece, sink: CORNER_WALL.sink + (w.thick === CORNER_WALL.pier ? 0.05 : 0), tile: 1.65, coping: 0.12, copingOver: 0.1, copingLonger: w.thick === CORNER_WALL.pier ? 0.1 : -0.028, stoneLonger: w.thick === CORNER_WALL.pier ? 0 : -0.02, // (a pier's cap is as far over every side; a length's pieces meet end to end, or they flicker where they lap)
+         copingSink: 0.02, copingTile: 0.5,
         footing: 'middle', throughStones: false,
       },
       collider: (p) => {
         const alongZ = Math.abs(Math.sin(p.yaw)) > 0.5;
-        const [along, across] = [p.length / 2, CORNER_WALL.thick / 2];
+        const [along, across] = [p.length / 2, w.thick / 2];
         fixedBox(p.x, (p.top + p.bottom) / 2, p.z, alongZ ? across : along, (p.top - p.bottom) / 2 + 0.05, alongZ ? along : across);
       },
     }));
+  }
+  for (const { x, z, plates } of corner.signs) {
+    const sign = buildForecourtSign(plates);
+    sign.position.set(x, heightAt(x, z), z);
+    group.add(sign);
+    fixedBox(x, heightAt(x, z) + 1, z, VILLAGE_SOLID.signPost, 1.1, VILLAGE_SOLID.signPost);
   }
   garage.attach(group); // merged with the garage, so its kerbs, concrete and iron are one mesh each
 }

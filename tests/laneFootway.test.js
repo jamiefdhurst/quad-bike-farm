@@ -64,9 +64,60 @@ describe('the footway from the village sign to the street', () => {
     }
     expect(gap).toBeLessThan(2 * bridge.half + 3);
     // The same kerb line and the same width each side of the bridge.
-    const south = S.corner.footway[0][0];
+    const south = S.corner.footway[0].find((s) => s.share === undefined);
     expect(south.kerb[0]).toBeCloseTo(way.box.minX, 6);
     expect(south.back[0]).toBeCloseTo(way.box.maxX, 6);
+  });
+
+  it('narrows to nearly nothing over its last 2 m at each of its three loose ends, its back edge coming in to the road\'s as the kerb drops, and nowhere else', () => {
+    const wide = way.box.maxX - way.box.minX;
+    const across = (s) => Math.hypot(s.back[0] - s.kerb[0], s.back[1] - s.kerb[1]);
+    const north = S.corner.footway[0];
+    for (const [name, run] of [['the village sign', way.run], ['north of the bridge', [...way.run].reverse()], ['south of it', north]]) {
+      expect(across(run[0]), name).toBeLessThan(0.15);
+      expect(across(run[0]), name).toBeGreaterThan(0.05); // a kerb's width, so there is no needle of paving
+      const [end] = run[0].kerb.slice(1);
+      for (const [i, s] of run.entries()) {
+        const d = Math.abs(s.kerb[1] - end);
+        expect(s.kerb[0], name).toBeCloseTo(way.box.minX, 6); // the kerb runs on straight
+        if (i) expect(across(s), name).toBeGreaterThanOrEqual(across(run[i - 1]) - 1e-9);
+        if (d > 5) break;
+        expect(across(s), `${name}, ${d.toFixed(1)} m in`).toBeCloseTo(d >= FOOTWAY.taper ? wide : across(run[0]) + ((wide - across(run[0])) * d) / FOOTWAY.taper, 6);
+      }
+    }
+    for (const s of [...S.corner.footway[1], ...S.corner.footway[2]]) expect(s.share).toBeUndefined();
+  });
+
+  it('is only as wide there underfoot as it is drawn: the verge closes in behind it, and what it is solid with has the same edge', () => {
+    const blocks = pavementBlocks(LAYOUT, h);
+    const tip = way.run.at(-1);
+    const [half, mid] = [way.box.minX + 0.4, tip.kerb[1] - 0.5]; // half a metre from its end it is about 0.5 m wide
+    expect(way.away(half, mid)).toBe(0);
+    expect(way.away(way.box.maxX - 0.2, mid)).toBeGreaterThan(0.6);
+    expect(S.tarmacAt(way.box.maxX - 0.2, mid)).toBe(0);
+    expect(S.corner.footwayAway(way.box.maxX - 0.2, S.corner.footwayBox.minZ + 0.5)).toBeGreaterThan(0.6);
+    expect(way.away(way.box.maxX - 0.2, way.box.minZ + 0.5)).toBeGreaterThan(0.6);
+    expect(way.away(way.box.maxX - 0.05, way.box.maxZ - FOOTWAY.taper - 0.1)).toBe(0);
+    const ends = blocks.filter(({ corners }) => corners.every(([, , z]) => z > tip.kerb[1] - 0.41 && z <= tip.kerb[1] + 1e-6 && z < bridge.z) && corners.every(([x]) => x < way.box.maxX + 0.01 && x > way.box.minX - 0.01));
+    expect(ends).toHaveLength(1);
+    expect(Math.max(...ends[0].corners.map(([x]) => x))).toBeLessThan(way.box.minX + 0.5);
+  });
+
+  it('has no flag, edging or kerb drawn past its edge at a loose end, and each flag cut there, not squeezed', async () => {
+    const { scene } = await built();
+    const meshes = [];
+    scene.getObjectByName('village-approach')?.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    if (!meshes.length) scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const ray = new THREE.Raycaster();
+    const top = (x, z) => {
+      ray.set(new THREE.Vector3(x, h(x, z) + 0.5, z), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObjects(meshes, false).find((q) => q.point.y > h(x, z) + 0.02);
+    };
+    for (const d of [0.3, 0.7, 1.1, 1.5]) for (const z of [way.box.minZ + d, way.box.maxZ - d]) {
+      const width = (way.box.maxX - way.box.minX) * (FOOTWAY.tip + (1 - FOOTWAY.tip) * (d / FOOTWAY.taper));
+      expect(top(way.box.minX + width - 0.04, z), `inside, ${d} m from the end`).toBeDefined();
+      expect(top(way.box.minX + width + 0.06, z), `past it, ${d} m from the end`).toBeUndefined();
+    }
   });
 
   it('drops its kerb at the sign and at both ends by the bridge, stands at one height between, and is a solid pavement as the street\'s is', () => {
@@ -74,7 +125,7 @@ describe('the footway from the village sign to the street', () => {
     for (const s of way.run) if (s.kerb[1] > way.box.minZ + FOOTWAY.drop && s.kerb[1] < way.box.maxZ - FOOTWAY.drop) expect(s.lift).toBeCloseTo(FOOTWAY.lift, 9);
     const blocks = pavementBlocks(LAYOUT, h);
     for (const z of steps(way.box.minZ + 0.213, way.box.maxZ - 0.2, 0.5)) {
-      const over = blocks.filter(({ corners }) => inside({ minX: Math.min(...corners.map((c) => c[0])), maxX: Math.max(...corners.map((c) => c[0])), minZ: Math.min(...corners.map((c) => c[2])), maxZ: Math.max(...corners.map((c) => c[2])) }, { x: way.box.minX + 0.8, z }));
+      const over = blocks.filter(({ corners }) => inside({ minX: Math.min(...corners.map((c) => c[0])), maxX: Math.max(...corners.map((c) => c[0])), minZ: Math.min(...corners.map((c) => c[2])), maxZ: Math.max(...corners.map((c) => c[2])) }, { x: way.box.minX + Math.min(0.8, 0.1 + 0.5 * Math.min(z - way.box.minZ, way.box.maxZ - z)), z }));
       expect(over.length, `plan z ${z + oz}`).toBeGreaterThan(0);
     }
   });

@@ -17,6 +17,7 @@ export interface DrystoneLook {
   coping: number; // the coping's depth
   copingOver: number; // how much wider the coping is than the wall, its two faces together
   copingLonger: number; // how much longer the coping is than its piece
+  stoneLonger: number; // how much longer its stone is than the piece's own length, which laps the next by 2 cm: -0.02 where the lap would show
   copingSink: number; // how far the coping sits down into the wall's top
   copingTile: number; // the coping's texture, m a tile
   footing: 'ends' | 'middle' | 'highest';
@@ -25,7 +26,7 @@ export interface DrystoneLook {
 
 /** The garden's drystone wall, the kit's own: what a wall is laid as when a caller gives nothing else. */
 export const DRYSTONE: DrystoneLook = {
-  height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, tile: 2, coping: 0.08, copingOver: 0.12, copingLonger: 0, copingSink: 0.01, copingTile: 1, footing: 'ends', throughStones: true,
+  height: 1.1, thickness: 0.45, piece: 2.6, sink: 0.45, tile: 2, coping: 0.08, copingOver: 0.12, copingLonger: 0, stoneLonger: 0, copingSink: 0.01, copingTile: 1, footing: 'ends', throughStones: true,
 };
 
 /**
