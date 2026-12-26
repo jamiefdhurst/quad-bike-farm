@@ -160,7 +160,9 @@ const BEFORE = {
   // #1537 bent the street and moved its houses, shop, green and furniture with it: both re-recorded, and what it left alone is main's, colliders and chance (the last test below).
   // #1528 stood the street houses' hedges and sheds on the ground and closed, paved and binned their gardens: re-recorded for those, and with them taken out and main's hedges and
   // sheds put back every collider is main's, by main's own hashes in every test below (`withMainsGardens`).
-  buildVillage: { colliders: 790, colliderHash: '68adae68', drawnHash: 'b6f590aa' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #2313 lay the shared seat belt's tongue flat on its strap and ran the strap to its reel, so in the small farm's parked pick-up too: drawn re-recorded, colliders
+  // and colliderHash exactly main's (Jamie's rule above), and with main's belts.ts put back everything drawn is main's, by main's own hash.
+  buildVillage: { colliders: 790, colliderHash: '68adae68', drawnHash: '64a2a4ca' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
