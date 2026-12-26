@@ -6,6 +6,7 @@
 import { streamFor } from './propStreams.ts';
 import { pointInPolygon, polygonBounds } from './polygons.ts';
 import { roadNetwork, type RoadDef, type RoadNetwork } from './roads.ts';
+import { bridgePier } from './brook.ts';
 import type { Brook, CrossingPlace } from './brook.ts';
 
 type Pt = number[];
@@ -41,7 +42,7 @@ export interface FoamSection { x: number; z: number; hn: number; hs: number; y: 
 
 /** How many of each the meadow has (Brook Meadow is about 7 ha), and the stock fence's sizes. */
 export const RIVERSIDE_COUNTS: Record<'tussocks' | 'thistles' | 'docks' | 'dung', number> = { tussocks: 700, thistles: 230, docks: 160, dung: 170 };
-export const BROOK_FENCE = { off: 1.5, wander: 2.2, gap: 5, gapAt: 0.45 }; // m off the water's edge, how far a straight stretch may stray from that, the gap's width and where along it is
+export const BROOK_FENCE = { off: 1.5, wander: 2.2, gap: 5, gapAt: 0.45, post: 0.1 }; // m off the water's edge, how far a straight stretch may stray from that, the gap's width and where along it is, half its last post's thickness
 
 /** Metres from the line to the water's edge at x on `side` (-1 north, 1 south): where the bank comes out of the water, a bar's shelf or a wall. */
 export function waterEdge(brook: Pick<Brook, 'zAt' | 'halfAt' | 'waterAt'>, x: number, side: number): number {
@@ -78,7 +79,7 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
 }
 
 /**
- * The stock fence along the brook's north bank (#999): from Brook Meadow's river gate to the lane's verge, `BROOK_FENCE.off` m back from the water, as a
+ * The stock fence along the brook's north bank (#999): from Brook Meadow's river gate to the end of the lane's bridge's wall, `BROOK_FENCE.off` m back from the water, as a
  * few straight stretches (a strainer at each corner, the fencing kit's wire run, kits/fencing.ts), open where the boundary track crosses the brook, where the farm's east hedge
  * stands and at one gap half-way, so the strip of Low Ley south of the brook can still be reached. `points` [[x, z]], `gaps` [from, to] m along them.
  */
@@ -109,6 +110,11 @@ export function brookFence(layout: RiversideLayout, brook: Brook | null | undefi
     }
     points.push(samples[j]);
     i = j;
+  }
+  // Its last post stands against the end of the lane's bridge's wall, a finger off the pier's plinth, or stock would walk round it (#1534).
+  if (brook.bridge) {
+    const pier = bridgePier(lane, brook.zAt(lane.x), -1, -1);
+    points[points.length - 1] = [pier.x - pier.base - BROOK_FENCE.post - 0.01, pier.z];
   }
   // Metres along the fence to where it crosses x.
   const lengthAt = (x: number): number => {

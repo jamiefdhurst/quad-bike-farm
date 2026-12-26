@@ -1,14 +1,15 @@
 // The brook (layout.hill.brook): the hill pasture's stream carried on east, out under the pasture's east hedge and across the open country to
-// the neighbour's, where it runs past the south of her yard and goes under the public lane, then wanders on to a spring in the
-// field beyond. The land falls east (#565), so the river runs east with it, in bends (`river.bends`), a width that varies
+// the neighbour's, where it runs past the south of her yard and goes under the public lane, then wanders on past
+// the village to the A-road. The land falls east (#565), so the river runs east with it, in bends (`river.bends`), a width that varies
 // (`river.vary`), a surface that only ever falls (`useGround`) and drinking places (`river.drinks`), to the lane, which crosses it on the village's
-// bridge (`brook.bridge`, laneBridge.ts: no channel is cut in the ground across the tarmac, but the water runs on under the arch at `levelAt`), and on east past the north of the village (#688) to a spring.
+// bridge (`brook.bridge`, laneBridge.ts: no channel is cut in the ground across the tarmac, but the water runs on under the arch at `levelAt`), and on east past the north of the village (#688) to the A-road, where it
+// goes into a pipe under the road at its verge (#1534, `BROOK_PIPE`).
 // Pure: its line, how deep it is cut, where the water stands and where the culvert is, for the terrain, the water's drawing, the map and
 // how wet a quad gets.
 //
 // Its western reach, just beyond the pasture's hedge, is the river (`layout.hill.river`): the brook widened and deepened (a ramp up from the
 // hedge, full for a while, a ramp back down) with a shallow crossing across it. It is the same channel, so it still runs on east to the
-// culvert and the spring, and never meets the edge of the map. Where the boundary track crosses the brook in Low Ley its bed is raised into a ford
+// lane's bridge and the A-road, and never meets the edge of the map. Where the boundary track crosses the brook in Low Ley its bed is raised into a ford
 // (`b.ford`, #1060) in the same way, with a worn landing cut down each bank.
 
 import type { PlanPoint } from './fieldPlan.ts';
@@ -31,7 +32,6 @@ export interface BrookData {
   water?: number;
   ford?: BrookFord | null;
   noCulvert?: boolean;
-  source?: number;
   bridge?: unknown;
 }
 
@@ -120,6 +120,22 @@ type At = (x: number, z: number) => number;
  * again. `cut` is where the ground's channel starts and is full, out from the lane's middle past the tarmac's edge: between two of the ground's 1 m lines, under the wall and just outside it.
  */
 export const LANE_BRIDGE = { inner: 0.3, outer: 0.8, open: 1.3, rise: 0.85, spring: 0.13, under: 1.32, lead: 20, fall: 0.01, cut: [0.45, 1.35] } as const;
+
+/**
+ * Where the brook leaves the farm (#1534), in metres: a pipe `radius` across its half under the A-road, in a headwall at the end of the brook's line. The
+ * channel is whole up to a metre short of its end and gone by it, between two of the ground's 1 m lines, and draws in by `narrow` of its width over the
+ * last `over` m, so the banks close in on the headwall.
+ */
+export const BROOK_PIPE = { radius: 0.5, narrow: 0.4, over: 7 } as const;
+
+/** The lane's bridge's walls: `reach` m of parapet either side of the brook, `high` m over the road, bending out `splay` m from `bend` on to a pier `pier` m square; the ring's stones `ring` m deep. */
+export const LANE_BRIDGE_WALL = { reach: 5.2, high: 0.93, bend: 4, splay: 0.32, pier: 0.7, ring: 0.27 } as const;
+
+/** The pier the lane's bridge's parapet on side `s` (-1 west) of the lane ends on, at its `e` end (-1 north), the brook's middle at `z0`: its middle, and half of it (`half`) and of the plinth it stands on (`base`). */
+export function bridgePier(lane: { x: number, halfWidth: number }, z0: number, s: number, e: number): { x: number, z: number, half: number, base: number } {
+  const half = LANE_BRIDGE_WALL.pier / 2 + 0.022;
+  return { x: lane.x + s * (lane.halfWidth + (LANE_BRIDGE.inner + LANE_BRIDGE.outer) / 2 + LANE_BRIDGE_WALL.splay), z: z0 + e * (LANE_BRIDGE_WALL.reach + 0.12), half, base: half + 0.05 };
+}
 
 /** Where the lane's bridge stands and how its arch is set: its faces `face` m either side of `x`, the arch's middle on the line z = `z` + `slope` (x - `x`), and the arch's heights. */
 export interface BridgeSpan { x: number; z: number; slope: number; face: number; inner: number; open: number; spring: number; crown: number }
@@ -229,12 +245,11 @@ export function createBrook(layout: BrookLayout): Brook | null {
   const bridge = lane && b.bridge && !b.noCulvert ? lane : null;
   const culvert = bridge ? { x: bridge.x, half: bridge.halfWidth + LANE_BRIDGE.cut[0], ease: LANE_BRIDGE.cut[1] - LANE_BRIDGE.cut[0] }
     : lane && !b.noCulvert ? { x: lane.x, half: lane.halfWidth + 2.2, ease: 4 } : null;
-  const sourceReach = b.source ?? 16; // m before its end it shallows out to a spring
 
-  /** 0..1 how much of its full depth the channel has at x with nothing over it: all of it, but for its spring. */
-  const openness = (x: number): number => (x < minX || x > maxX ? 0 : sourceReach > 0 ? 1 - smoothstep(maxX - sourceReach, maxX, x) : 1);
-  /** 0..1 how much of the channel is cut in the ground at x: none across the lane. */
-  const across = (x: number): number => (culvert ? smoothstep(0, culvert.ease, Math.abs(x - culvert.x) - culvert.half) : 1);
+  /** 0..1 how much of its full depth the channel has at x with nothing over it: all of it. */
+  const openness = (x: number): number => (x < minX || x > maxX ? 0 : 1);
+  /** 0..1 how much of the channel is cut in the ground at x: none across the lane, nor past the pipe's headwall at its end. */
+  const across = (x: number): number => (culvert ? smoothstep(0, culvert.ease, Math.abs(x - culvert.x) - culvert.half) : 1) * clamp(maxX - x, 0, 1);
   /** 0..1 how much of its full depth the channel has at x. */
   const fullness = (x: number): number => openness(x) * across(x);
   // What the bed, the water and its surface are worked out from: under the bridge the brook runs on whole, and only the ground's cut (`depthAt`) stops.
@@ -447,7 +462,8 @@ export function createBrook(layout: BrookLayout): Brook | null {
     const spring = levelAt(bridge.x) + LANE_BRIDGE.spring;
     return { x: bridge.x, z: (a + c) / 2, slope: (c - a) / (2 * face), face, inner: bridge.halfWidth + LANE_BRIDGE.inner, open: LANE_BRIDGE.open, spring, crown: spring + LANE_BRIDGE.rise };
   }
-  const halfAt = (x: number): number => (half0 * (0.55 + 0.45 * fullness(x))) * (river ? mix(1, river.halfWidth / half0, riverK(x)) : 1) * (vary ? 1 + vary.amount * Math.sin(x * vary.k + vary.phase) * riverK(x) : 1) * (steps ? 1 - steps.narrow * crossingRiffleK(x) : 1);
+  const halfAt = (x: number): number => (half0 * (0.55 + 0.45 * fullness(x))) * (river ? mix(1, river.halfWidth / half0, riverK(x)) : 1) * (vary ? 1 + vary.amount * Math.sin(x * vary.k + vary.phase) * riverK(x) : 1) * (steps ? 1 - steps.narrow * crossingRiffleK(x) : 1)
+    * (1 - BROOK_PIPE.narrow * smoothstep(maxX - BROOK_PIPE.over, maxX - 1, x));
 
   /** The riffles, the crossing first (`crossing` true): each from `a` to `b` with its middle `x`, its bar's side and reach, and with the ground the m it drops. */
   const riffles = (): Array<Riffle & { drop: number | null }> => {

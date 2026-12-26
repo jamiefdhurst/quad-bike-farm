@@ -29,6 +29,7 @@ import { buildMoorProps } from './moorProps.ts';
 import { buildUpperThornby } from './upperThornby.ts';
 import { buildVillage, mergeInto } from './villageProps.ts';
 import { buildBrookCulvert } from './brookProps.ts';
+import { buildBrookPipe } from './brookPipe.ts';
 import { buildFarmBridge } from './farmBridge.ts';
 import { buildHardcoreTracks, type Pothole } from './hardcoreTrack.ts';
 import { buildTarmacTracks } from './tarmacTracks.ts';
@@ -155,6 +156,7 @@ export function buildProps(ctx: PropsInput): BuiltProps {
   const laneFittings = run('buildLaneFittings', () => buildLaneFittings(c)); // the lane's cottages, gateways, bin and postbox (#687)
   const village = run('buildVillage', () => buildVillage({ ...c, laneTexture }));
   run('buildBrookCulvert', () => buildBrookCulvert(c));
+  run('buildBrookPipe', () => buildBrookPipe(c)); // where the brook goes under the A-road (#1534)
   run('buildFarmBridge', () => buildFarmBridge(c)); // where the stone track south crosses the river's head (#689)
   const hardcore = run('buildHardcoreTracks', () => buildHardcoreTracks(c)); // the stone tracks' hardcore, their loose stones and their potholes' water (#1447)
   run('buildTarmacTracks', () => buildTarmacTracks(c)); // the tarmac of the drive, her track and farmTrack, with the drive's seams, straw and potholes (#1471)

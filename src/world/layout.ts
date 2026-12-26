@@ -218,11 +218,11 @@ function turnRoundLayout() {
 /**
  * The junctions (#687), plan metres: where a minor road gives way to the A-road, with the place along it and the miles its signs give (north from the first, south from the
  * others), the `place` a direction sign on the A-road names for it and how far before the turning that stands (`advance` m, #1532), and the lane's southern
- * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road; `national` stands
- * the national limit disc across the A-road from it (not across from the village street, whose own boundary posts say it, #1530).
+ * fingerpost (at Back Lane's south junction, pointing on down the lane). `side` is the side of the minor road the signs stand on, looking out to the A-road. No speed limit stands
+ * across the A-road from either: its own drivers know it, and the village's boundary posts say it to who leaves (#1530, #1534).
  */
 export const JUNCTIONS_PLAN = [
-  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'], national: true },
+  { id: 'north', road: 'lane', end: 'start', onto: 'aRoad', lines: ['Kelby 4'] },
   { id: 'village', road: 'streetEnd', end: 'end', onto: 'aRoad', lines: ['Ashwell 3'], place: 'Nether Thornby', advance: 61 },
 ];
 
@@ -1587,15 +1587,14 @@ export const HILL_PLAN = {
 
 /**
  * The river and the brook on the new farm (#565), plan metres: the hill's stream widens at (420, 572) into the river through Brook Meadow, full width
- * to about x 650, and narrows back to the brook, which runs east under the lane's bridge (#688) and past the north of the village street to a spring by the A-road. The land falls east, so
+ * to about x 650, and narrows back to the brook, which runs east under the lane's bridge (#688) and past the north of the village street to the A-road, where it goes into a pipe under the road at its verge (#1534). The land falls east, so
  * the water runs with it. `points` are the brook's waypoints after the stream's end; `river` is world/brook.js's (`fromX`, `rampIn`, `toX`,
  * `rampOut`, `halfWidth`, `bends`, `vary`, `drinks`: [x, side]); `crossing` is the raised bed (its x a plan x); `bridge` is where the farm
  * bridge (#689) goes over the river, `willows` are [x, side, metres out from the bank] and `crackWillow` the big one by the bridge.
  */
 export const RIVER_PLAN = {
-  points: [[535, 586], [650, 600], [694, 621], [751, 636], [815, 645], [885, 644], [905, 653], [925, 660], [960, 668], [1000, 674], [1050, 674], [1100, 670], [1150, 668], [1200, 671], [1250, 676]],
+  points: [[535, 586], [650, 600], [694, 621], [751, 636], [815, 645], [885, 644], [905, 653], [925, 660], [960, 668], [1000, 674], [1050, 674], [1100, 670], [1150, 668], [1200, 671], [1286, 662]],
   wander: 1.2,
-  source: 30, // it shallows out to a spring 30 m before its end, short of the A-road's verge (#688)
   river: {
     eastward: true, fromX: 420, rampIn: 40, toX: 710, rampOut: 60, halfWidth: 5.25, depth: 1.3, water: 0.95, deepFrom: 0.45, level: 9,
     bends: { amp: 8, k: 0.068, phase: 0.6 }, vary: { amount: 0.25, k: 0.17, phase: 1 },
@@ -1647,7 +1646,7 @@ function riverLayout(hill: unknown, meadow: ReturnType<typeof boundsRect> & { po
   const [crossX] = fromPlan([P.crossing.x, 0]);
   const gateXs = [meadow.minX, meadow.maxX, fromPlan([885, 0])[0]]; // the farm's east boundary, along the lane
   return {
-    brook: { points: P.points.map(fromPlan), wander: P.wander, source: P.source, bridge: true, ford: { ...P.ford, x: fromPlan([P.ford.x, 0])[0] } },
+    brook: { points: P.points.map(fromPlan), wander: P.wander, bridge: true, ford: { ...P.ford, x: fromPlan([P.ford.x, 0])[0] } },
     river: {
       ...R, fromX: fromPlan([R.fromX, 0])[0], toX: fromPlan([R.toX, 0])[0], drinks: R.drinks.map(([x, side]): [number, number] => [fromPlan([x, 0])[0], side]), worn: R.worn.map(([x, z, r]): [number, number, number] => {
         const [gx, gz] = fromPlan([x, z]);

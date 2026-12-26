@@ -93,18 +93,17 @@ describe('the junctions\' furniture', () => {
     for (const s of sites) expect(Math.min(...aRoad.samples.map((p) => dist(p, s.mouth)))).toBeLessThan(1);
   });
 
-  // #1530 took the disc from across the village street (Jamie: "There's a national speed limit sign on the other side of the A-road, for no reason"): the lane's stays.
+  // #1530 took the disc from across the village street (Jamie: "There's a national speed limit sign on the other side of the A-road, for no reason"), and #1534 the lane's (Jamie, 26 December 2026: "Yes to all of these").
   // #1532 stood a flag for Nether Thornby where the village's fingerpost was (Jamie: "the triangle is weird"): the lane's stays.
-  it('puts at each a give-way sign, a fingerpost (the village a flag) and a grit bin or heap, and at the lane the speed limit disc, off the tarmac and on the right sides', () => {
+  it('puts at each a give-way sign, a fingerpost (the village a flag) and a grit bin or heap, off the tarmac and on the right sides', () => {
     for (const s of sites) {
       const mine = fittings.filter((f) => f.site === s.id);
-      expect(mine.map((f) => f.kind).sort()).toEqual([...(s.id === 'north' ? ['gritBin', 'nationalLimit'] : ['gritHeap']), s.id === 'north' ? 'fingerpost' : 'placeFlag', 'giveWay'].sort());
+      expect(mine.map((f) => f.kind).sort()).toEqual([s.id === 'north' ? 'gritBin' : 'gritHeap', s.id === 'north' ? 'fingerpost' : 'placeFlag', 'giveWay'].sort());
       for (const f of mine) {
         expect(net.onCarriageway(f.x, f.z), `${s.id} ${f.kind}`).toBeNull();
         const toward = { x: Math.sin(f.yaw), z: Math.cos(f.yaw) };
         if (f.kind === 'giveWay') expect(toward.x * s.out.x + toward.z * s.out.z).toBeLessThan(-0.9); // faces the driver coming in
         if (f.kind === 'giveWay') expect((f.x - s.mouth.x) * s.left.x + (f.z - s.mouth.z) * s.left.z).toBeGreaterThan(0); // on their left
-        if (f.kind === 'nationalLimit') expect(toward.x * s.out.x + toward.z * s.out.z).toBeLessThan(-0.9); // across the A-road, facing the minor road
       }
     }
   });

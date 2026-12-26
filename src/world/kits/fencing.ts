@@ -401,10 +401,10 @@ export function addPost(parts: Parts, mats: Pick<WireFenceMaterials, 'post'>, x:
 
 /**
  * A strainer post at (x, z) with its strut: the strut runs from near the top of the post down to the ground a metre and a half along (`ux`, `uz`),
- * which is the way the wire pulls from.
+ * which is the way the wire pulls from. With `foot`, the ground's height there, it is let into the post at the top and `foot` is where its end is buried.
  */
 export function addStrainer(
-  parts: Parts, mats: Pick<WireFenceMaterials, 'strainer'>, x: number, y: number, z: number, ux: number, uz: number, standing: Set<string> | null = null,
+  parts: Parts, mats: Pick<WireFenceMaterials, 'strainer'>, x: number, y: number, z: number, ux: number, uz: number, standing: Set<string> | null = null, foot?: number,
 ): void {
   const t = WIRE_FENCE.strainer;
   const total = WIRE_FENCE.strainerHeight + WIRE_FENCE.sink;
@@ -412,7 +412,8 @@ export function addStrainer(
   // Two lines meeting at a corner share its post (each has its own strut), or the two posts would be one plane twice over.
   if (!standing?.has(key)) parts.add(mats.strainer, new THREE.BoxGeometry(t, total, t), x, y + WIRE_FENCE.strainerHeight / 2 - WIRE_FENCE.sink / 2, z);
   standing?.add(key);
-  parts.rod(mats.strainer, [x + ux * 0.1, y + 1.2, z + uz * 0.1], [x + ux * 1.5, y + 0.05, z + uz * 1.5], WIRE_FENCE.strut / 2, WIRE_FENCE.strut / 2, 6);
+  const top = foot === undefined ? 0.1 : 0.07;
+  parts.rod(mats.strainer, [x + ux * top, y + 1.2, z + uz * top], [x + ux * 1.5, (foot ?? y + 0.05), z + uz * 1.5], WIRE_FENCE.strut / 2, WIRE_FENCE.strut / 2, 6);
 }
 
 /** The three strands of wire from post `a` to post `b` ([x, y, z] where each stands on the ground), `slack` m extra sag when a post between is down. */
@@ -440,11 +441,12 @@ function along(points: ReadonlyArray<readonly number[]>, s: number): { x: number
 /**
  * A line of fence along `points` ([[x, z], ...], game metres), open in `gaps` ([from, to] metres along it): a strainer and strut at each end of
  * every stretch and at each corner, a line post about every 3 m between, wire between all of them, and a collider along each span (`fixedBox`),
- * which a down post does not break. Returns { spans, posts, strainers } for the tests to count.
+ * which a down post does not break. `fitted` cuts the strut of the line's last post to that post and to the ground (#1534): every other is handed the whole way
+ * to the next post as its direction, so it stands off its own post and runs up to 4.5 m (#1535 rebuilds the brook's fence and takes the rest). Returns { spans, posts, strainers } for the tests to count.
  */
-export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox, random, standing = new Set() }: {
+export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox, random, standing = new Set(), fitted = false }: {
   parts: Parts, mats: WireFenceMaterials, points: ReadonlyArray<readonly number[]>, gaps?: ReadonlyArray<readonly number[]>,
-  groundY: (x: number, z: number) => number, fixedBox: FixedBox, random: Random, standing?: Set<string>,
+  groundY: (x: number, z: number) => number, fixedBox: FixedBox, random: Random, standing?: Set<string>, fitted?: boolean,
 }): { spans: number, posts: number, strainers: number } {
   const lens = points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1]));
   const corners: number[] = [];
@@ -478,6 +480,7 @@ export function wireFenceRun({ parts, mats, points, gaps = [], groundY, fixedBox
     const down = stands.map((p, k) => k > 0 && k < n && random() < WIRE_FENCE.downShare);
     stands.forEach((p, k) => {
       if (k === 0) addStrainer(parts, mats, p.x, p.y, p.z, stands[1].x - p.x, stands[1].z - p.z, standing);
+      else if (k === n && fitted && s1 === total) addStrainer(parts, mats, p.x, p.y, p.z, -p.ux, -p.uz, standing, groundY(p.x - p.ux * 1.5, p.z - p.uz * 1.5) - 0.12);
       else if (k === n) addStrainer(parts, mats, p.x, p.y, p.z, stands[n - 1].x - p.x, stands[n - 1].z - p.z, standing);
       else addPost(parts, mats, p.x, p.y, p.z, { lean: (random() - 0.5) * 0.06, lean2: (random() - 0.5) * 0.06, yaw: Math.atan2(p.ux, p.uz), down: down[k] });
       out[k === 0 || k === n ? 'strainers' : 'posts']++;

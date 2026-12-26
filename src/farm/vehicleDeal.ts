@@ -15,7 +15,7 @@ import { leftKeepOut, clearFixedPlaces, spawnKeepOut, randomiseQuadSpawns, spawn
 import type { Track } from '../world/track.ts';
 import { villageShape, type VillageShapeLayout } from '../world/village.ts';
 import { neighbourLandShape } from '../world/neighbourLand.ts';
-import { clearMoved } from './garageMoved.ts';
+import { clearMoved, type Channel } from './garageMoved.ts';
 import { QuadUnit, type UnitOpts, type UnitLook } from '../vehicle/quadUnit.ts';
 import type { Quad } from '../vehicle/quad.ts';
 import { EXTRA_SPECS, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, QUAD_SPECS, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC, PLOVER_SPEC } from '../vehicle/quadSpecs.ts';
@@ -219,6 +219,7 @@ export interface DealGame {
     layout: SpawnLayout & VillageShapeLayout & Parameters<typeof neighbourLandShape>[0] & { trackHalfWidth: number, rusty: Spawn };
     track: Pick<Track, 'distanceTo'>;
     covered?: (x: number, z: number) => boolean;
+    heights?: { brook?: Channel | null };
     wear: { fromJSON(saved: unknown, kept: number): void };
   };
   // What every vehicle is built in (vehicle/quadUnit.ts).
@@ -499,11 +500,11 @@ export class VehicleDeal {
     registerTuning(TUNE.engines, 'Tank dip', g.dipParams, DIP_PARAM_RANGES);
   }
 
-  /** What you left yesterday that no vehicle may be dealt on, once a bale on your car's pad (#1385) and anything where the garage and the lane's houses stand now (#1520) are put beside it, in the save itself. */
+  /** What you left yesterday that no vehicle may be dealt on, once a bale on your car's pad (#1385) and anything where the garage and the lane's houses stand (#1520) or the brook runs now (#1534) are put beside it, in the save itself. */
   leftOut(): ReturnType<typeof leftKeepOut> {
     const { farm, world } = this.game;
     const herHedges = (neighbourLandShape(world.layout)?.stretches ?? []).filter((s) => s.own).map((s) => ({ minX: s.x - s.hx, maxX: s.x + s.hx, minZ: s.z - s.hz, maxZ: s.z + s.hz }));
-    const save = clearMoved(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z), herHedges);
+    const save = clearMoved(farm.save, villageShape(world.layout), (x, z) => world.heightAt(x, z), herHedges, world.heights?.brook);
     return leftKeepOut(clearFixedPlaces(save, world.layout), world.layout);
   }
 

@@ -2755,12 +2755,11 @@
      306
     ],
     [
-     730,
-     311
+     766,
+     297
     ]
    ],
    "wander": 1.2,
-   "source": 30,
    "bridge": true,
    "ford": {
     "x": 351,
@@ -9457,8 +9456,7 @@
    "onto": "aRoad",
    "lines": [
     "Kelby 4"
-   ],
-   "national": true
+   ]
   },
   {
    "id": "village",

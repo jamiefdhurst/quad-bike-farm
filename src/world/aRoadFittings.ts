@@ -17,7 +17,7 @@ type XZ = { x: number, z: number };
 type Bell = { width: number, length: number };
 
 /** A junction of the plan: the minor road, which of its ends meets which road, and the fingerpost's names. */
-export interface Junction { id: string; road: string; onto: string; end: string; lines?: string[]; national?: boolean; place?: string; advance?: number }
+export interface Junction { id: string; road: string; onto: string; end: string; lines?: string[]; place?: string; advance?: number }
 
 /** A road of the network (roads.js), as what stands along it reads it. */
 export interface FittingRoad {
@@ -49,7 +49,6 @@ export interface JunctionSite {
   aDir: XZ;
   aHalf: number;
   lines: string[] | undefined;
-  national: boolean;
   place: string | null; // what the A-road's signs call the way in here, and how far before it the first of them stands (#1532)
   advance: number;
   minorHalf: number;
@@ -77,7 +76,7 @@ export function junctionSites(net: Pick<FittingNet, 'road'>, junctions: Junction
     const ap = pointAt(a, aS);
     sites.push({
       id: j.id, road: j.road, end: j.end, mouth: { x: p.x, z: p.z }, out, left: { x: out.z, z: -out.x }, aS, aDir: { x: ap.tx, z: ap.tz }, aHalf: a.halfWidth,
-      lines: j.lines, national: j.national ?? false, place: j.place ?? null, advance: j.advance ?? 0, minorHalf: r.halfWidth, bell: r.bellmouth ?? { width: 2.2, length: 8 },
+      lines: j.lines, place: j.place ?? null, advance: j.advance ?? 0, minorHalf: r.halfWidth, bell: r.bellmouth ?? { width: 2.2, length: 8 },
     });
   }
   return sites;
@@ -98,8 +97,7 @@ export function junctionBreaks(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRo
 
 /**
  * What stands at each junction: [{ kind, x, z, yaw, ... }]. A give-way sign on the left of the way in, 7 m before the line, facing the driver; a fingerpost on
- * the right corner, its arm pointing along the A-road, or where the A-road's signs name the way in (`place`) a flag there pointing up it (#1532); a grit bin (the first junction) or a grit heap (the others) on the left beyond the sign; and, where the plan
- * asks for one (`national`), the national speed limit disc across the A-road, facing the minor road.
+ * the right corner, its arm pointing along the A-road, or where the A-road's signs name the way in (`place`) a flag there pointing up it (#1532); a grit bin (the first junction) or a grit heap (the others) on the left beyond the sign.
  */
 export interface JunctionFitting { kind: string; x: number; z: number; yaw: number; site: string; lines?: string[]; place?: string }
 
@@ -116,7 +114,6 @@ export function junctionFittings(sites: JunctionSite[]): JunctionFitting[] {
     out.push(s.place ? { kind: 'placeFlag', ...at(6, -edge), yaw: Math.atan2(s.out.z, -s.out.x), place: s.place, site: s.id }
       : { kind: 'fingerpost', ...at(6, -edge), yaw: Math.atan2(-dir.z, dir.x), lines: s.lines, site: s.id });
     out.push({ kind: i === 0 ? 'gritBin' : 'gritHeap', ...at(13, edge + 0.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
-    if (s.national) out.push({ kind: 'nationalLimit', x: s.mouth.x + s.out.x * (s.aHalf + 2.4), z: s.mouth.z + s.out.z * (s.aHalf + 2.4), yaw: yawFacing(-s.out.x, -s.out.z), site: s.id });
   });
   return out;
 }

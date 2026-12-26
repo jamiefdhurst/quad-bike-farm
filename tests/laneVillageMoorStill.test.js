@@ -102,7 +102,8 @@ const BEFORE = {
   buildBackLaneProps: { colliders: 862, colliderHash: 'd3319881', drawnHash: 'b6fcdcf6' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
-  buildARoadProps: { colliders: 376, colliderHash: '6eb6d6aa', drawnHash: 'cce48b5d' },
+  // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
+  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '4f19f4ee' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -213,8 +214,24 @@ function withRepeaterPost(boxes) {
   boxes.splice(i + 1, 0, [repeater.x, heights.heightAt(repeater.x, repeater.z) + 1, repeater.z, 0.08, 1.1, 0.08]);
 }
 
+/** Puts back the national limit disc that stood across the A-road from the lane's north junction (#1534 took it out), where main had it, after the junction's grit bin. */
+function withNorthDisc(scene, boxes) {
+  const [s, ...rest] = junctionSites(roadNetwork(LAYOUT), LAYOUT.junctions);
+  const bin = junctionFittings([s, ...rest]).find((f) => f.kind === 'gritBin');
+  const [x, z] = [s.mouth.x + s.out.x * (s.aHalf + 2.4), s.mouth.z + s.out.z * (s.aHalf + 2.4)];
+  const y = heights.heightAt(x, z);
+  const group = scene.children.find((g) => g.children.some((o) => o.position.x === bin.x && o.position.z === bin.z));
+  const disc = buildNationalLimitSign();
+  disc.position.set(x, y - 0.04, z);
+  disc.rotation.y = Math.atan2(-s.out.x, -s.out.z);
+  group.add(disc);
+  group.children.splice(group.children.findIndex((o) => o.position.x === bin.x && o.position.z === bin.z) + 1, 0, group.children.pop());
+  boxes.splice(boxes.findIndex((b) => b[0] === bin.x && b[2] === bin.z) + 1, 0, [x, y + 1.1, z, 0.07, 1.1, 0.07, 0]);
+}
+
 /** Takes out the A-road's direction signs and their posts and puts back the fingerpost the village's flag replaced (#1532), where main had it. */
 function withFingerpost(scene, boxes) {
+  withNorthDisc(scene, boxes);
   const net = roadNetwork(LAYOUT);
   const posts = directionSignsOf(net, LAYOUT).flatMap((s) => s.posts);
   boxes.splice(0, boxes.length, ...boxes.filter((b) => !posts.some((p) => p.x === b[0] && p.z === b[2])));

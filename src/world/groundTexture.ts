@@ -700,13 +700,15 @@ function* paintHill(c: PaintContext, fields: Pick<Fields, 'hill' | 'brook'>, lan
       const x = bx0 + kx * ss;
       const sz = brook.zAt(x);
       const half = brook.halfAt(wide(x));
+      const soft = x > brook.river.fromX + brook.river.rampIn ? 1 - brook.riverK(x) : 0;
       const zlo = sz - half - ext;
       const [kz0, kz1] = span(zlo, sz + half + ext, ss, win.minZ, win.maxZ, 1);
       for (let kz = kz0; kz < kz1; kz++) {
         const z = zlo + kz * ss;
         const r = Math.abs(z - sz) / (half + 1);
         const v = hash01(S.stream, Math.round(x / ss), Math.round(z / ss));
-        if (r <= 1) cell(x, z, ss, ss, `rgba(${50 + v * 20},${42 + v * 15},${30 + v * 10},${0.95 - r * 0.5})`);
+        // Along the brook it fades out up the bank (#1534): cut off at an edge, that edge lay on the bank's facets and showed as a row of teeth. The river keeps its own.
+        if (r <= 1 + soft * 0.35) cell(x, z, ss, ss, `rgba(${50 + v * 20},${42 + v * 15},${30 + v * 10},${(0.95 - r * 0.5) * (1 - soft * smoothstep(0.55, 1.35, r))})`);
         if (!brook.banks) continue;
         const bar = brook.barAt(x, z);
         const mud = brook.mudAt(x, z);
