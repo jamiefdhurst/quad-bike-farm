@@ -330,7 +330,7 @@ interface HostOwnGame {
     terrain: { tileSet: { stats(): Perf['ground'] }, paintStats(): Perf['groundPainting'], poolStats(): unknown };
     wear: { stats(): unknown };
     groundFromWorkers: unknown;
-    farDetail: { batchStats(): unknown, merge: { spares(): unknown }, standing: { stats(): unknown } };
+    farDetail: { batchStats(): unknown, merge: { spares(): unknown }, standing: { stats(): { vehicles: number, still: number, parts: number, walked: number } } };
   };
   scene?: THREE.Object3D | null;
   trafficHost: { places: { rig: { stand: Maybe } }, mover: { status: unknown, bring(): unknown }, collector: { status: unknown, collectNow(): unknown } };

@@ -1,7 +1,7 @@
 // The farm's vehicles are about 6,900 objects, and three.js composed every one's matrix and walked it twice (for the picture and for the shadows) each frame,
-// wherever they stood: about 7 ms of the village's frame as the laptop, with nearly all of them 400 m off (#2289). One rule decides here, for all of them
+// wherever they stood: about 3 ms of the village's frame as the laptop, with nearly all of them 400 m off (#2289). One rule decides here, for all of them
 // and at any distance: each frame every part is compared with how it was when its matrix was last worked out (its place, turn, size, what hangs on it), which
-// costs a small part of working it out, and only what has changed is worked out again, with all that hangs on it, before that frame is drawn. So nothing
+// costs about half of working it out, and only what has changed is worked out again, with all that hangs on it, before that frame is drawn. So nothing
 // has to say it is about to move a part. The same look tells which parts would be drawn at all, and only those are left in the scene's tree while the
 // renderer walks it: the originals of its merged meshes (staticMerge.ts), the specks and the empty groups are out of the walk, and back as it returns.
 // docs/decisions/performance.md, "Vehicles that stand still cost next to nothing (#2289)".
@@ -235,7 +235,8 @@ export class StandingVehicles {
   on = true;
   all = new Map<THREE.Object3D, Standing>(); // those in the scene
   known = new WeakMap<THREE.Object3D, Standing>(); // and every one ever looked after, whose update is wrapped once
-  out: { o: THREE.Object3D, children: THREE.Object3D[] }[] = []; // whose children are out of the tree while the renderer walks it
+  out: THREE.Object3D[] = []; // whose children are out of the tree while the renderer walks it
+  kept: THREE.Object3D[][] = []; // and those children, one list for each
 
   /** Looks after `root`, a child of the scene, from its next frame. `away`: how far off it is, if that is beyond the detail distance, else 0. */
   add(root: THREE.Object3D, away: number): void {
@@ -253,7 +254,10 @@ export class StandingVehicles {
         }
       };
     }
-    this.all.set(root, s);
+    if (!this.all.has(root)) {
+      s.looked = true; // new or back in the scene: this look puts its parts on their layers
+      this.all.set(root, s);
+    }
     s.slack = Math.max(NEAR_SLACK, away * FAR_SLACK);
   }
 
@@ -265,24 +269,30 @@ export class StandingVehicles {
     }
   }
 
-  /** Takes what won't be drawn out of the tree, as the renderer begins its walk. Not for a camera that sees other layers (the shaders' preparing). */
-  begin(camera: THREE.Camera): void {
-    if (!this.on || this.out.length || camera.layers.mask !== 1) return;
+  /**
+   * Takes what won't be drawn out of the tree, as the renderer begins its walk. Not for a camera that sees other layers (the shaders' preparing), nor for a
+   * picture drawn with the frame's own matrices (a mirror's), which hides things for itself after the parts were looked at.
+   */
+  begin(camera: THREE.Camera, scene?: THREE.Object3D): void {
+    if (!this.on || this.out.length || camera.layers.mask !== 1 || scene?.matrixWorldAutoUpdate === false) return;
     for (const s of this.all.values()) {
       if (!s.drawn || !s.root.parent || s.root.parent.parent) continue;
-      this.out.push({ o: s.root, children: s.root.children });
-      s.root.children = s.drawn;
-      for (const o of s.bare) {
-        this.out.push({ o, children: o.children });
-        o.children = NONE;
-      }
+      this.swap(s.root, s.drawn);
+      for (const o of s.bare) this.swap(o, NONE);
     }
+  }
+
+  /** Has `o` hold `children` until the drawing ends. */
+  swap(o: THREE.Object3D, children: THREE.Object3D[]): void {
+    this.out.push(o);
+    this.kept.push(o.children);
+    o.children = children;
   }
 
   /** And puts it back, however the drawing ended. */
   end(): void {
-    for (const { o, children } of this.out) o.children = children;
-    this.out.length = 0;
+    for (let i = 0; i < this.out.length; i++) this.out[i].children = this.kept[i];
+    this.out.length = this.kept.length = 0;
   }
 
   /** Has `renderer` draw `scene` that way. */
@@ -297,7 +307,7 @@ export class StandingVehicles {
         end();
       }
     };
-    scene.onBeforeRender = (_renderer, _scene, camera): void => this.begin(camera);
+    scene.onBeforeRender = (_renderer, _scene, camera): void => this.begin(camera, scene);
   }
 
   /** How many vehicles are in the scene, how many stand still, their parts, and how many of those the renderer walks (the panel, `perf`). */

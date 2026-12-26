@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as THREE from 'three';
-import { FarDetail } from '../src/world/farDetail.ts';
+import { FarDetail, SPECK_LAYER } from '../src/world/farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
@@ -8,7 +8,18 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 // and only what is drawn of it is in the tree while the renderer walks it. Held over every vehicle the farm has, each part against a full working out.
 
 let vehicles;
-beforeAll(async () => { vehicles = await buildAllModels(); }, 60000);
+beforeAll(async () => {
+  vehicles = await buildAllModels();
+  const towed = { // and what is towed, or comes to tow one away: the rest of what the far detail calls a vehicle
+    trailer: (await import('../src/vehicle/trailerModel.ts')).buildTrailerModel,
+    tipTrailer: (await import('../src/vehicle/tipTrailerModel.ts')).buildTipTrailerModel,
+    sprayer: (await import('../src/vehicle/sprayerModel.ts')).buildSprayerModel,
+    harrows: (await import('../src/vehicle/harrowModel.ts')).buildHarrowModel,
+    transporter: (await import('../src/vehicle/transporterModel.ts')).buildTransporter,
+  };
+  for (const [id, build] of Object.entries(towed)) vehicles.push({ id, model: build() });
+  for (const { id, model } of vehicles) model.name = towed[id] ? id : 'quad';
+}, 60000);
 
 let scene;
 let far;
@@ -30,7 +41,6 @@ afterEach(() => {
 
 /** `model` stood in the scene `x` metres off, still for long enough to be merged. */
 function stand(model, x = 5) {
-  model.name = 'quad';
   model.position.set(x, 0.4, 2);
   model.quaternion.setFromEuler(new THREE.Euler(0.02, 0.7, -0.01));
   scene.add(model);
@@ -239,7 +249,7 @@ describe('what the renderer walks of it (#2289)', () => {
     renderer();
     let whole = 0;
     let cut = 0;
-    for (const { id, model } of vehicles) {
+    for (const { id, spec, model } of vehicles) {
       for (const x of [5, 70, 200]) {
         stand(model, x);
         const n = sameDrawn(model);
@@ -247,7 +257,7 @@ describe('what the renderer walks of it (#2289)', () => {
         whole += n.whole;
         cut += n.cut;
         const s = far.merge.counts(model);
-        expect(s.merged, id).toBeGreaterThan(5); // stood long enough for it: what is out of the walk is its originals
+        if (spec) expect(s.merged, id).toBeGreaterThan(5); // the towed ones are built as a few meshes already; stood long enough for it: what is out of the walk is its originals
         far.merge.release(model, true); // taken apart
         frame();
         sameDrawn(model);
@@ -276,6 +286,38 @@ describe('what the renderer walks of it (#2289)', () => {
       frame();
       sameDrawn(model);
     });
+  });
+
+  it('has the small parts of one taken out of the scene far off drawn from the first look once it is back near', () => {
+    const { model } = vehicles[0];
+    far.pixelsPerRadian = 650;
+    stand(model, 200);
+    scene.remove(model);
+    frame(true); // let go of
+    expect(parts(model).some((o) => o.layers.mask === 1 << SPECK_LAYER)).toBe(true);
+    model.position.x = 5;
+    scene.add(model);
+    frame();
+    frame(true);
+    sameDrawn(model);
+  });
+
+  it('is all there for a mirror, which hides things for itself and draws with the matrices the frame left', () => {
+    const { model } = vehicles[0];
+    let seen = null;
+    const r = renderer(() => { seen = walked(model); });
+    stand(model);
+    r.render(scene, camera);
+    const hid = parts(model).find((o) => o !== model && o.visible && o.children.length > 3);
+    hid.visible = false; // between the frame and the mirror's picture, and back after it
+    scene.matrixWorldAutoUpdate = false;
+    r.render(scene, camera);
+    expect(seen).toEqual(walked(model));
+    hid.visible = true;
+    scene.matrixWorldAutoUpdate = true;
+    r.render(scene, camera);
+    sameDrawn(model);
+    expect(wrong(model)).toEqual([]);
   });
 
   it('is whole again as the renderer returns, even if the drawing threw, and whole for a camera that sees every layer', () => {
