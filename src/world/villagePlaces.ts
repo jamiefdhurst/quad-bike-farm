@@ -217,7 +217,12 @@ export function garageSolids(S: VillageShape): Rect[] {
 /** m: a shop's walls, and how far the shelves stand out along the back of it and down the side away from its door (villageBuildings.ts `buildShop`). */
 const SHOP_WALL = { thick: 0.3, shelf: 0.4, doorHalf: 0.55 };
 
-/** The shop's walls as rectangles, its doorway open, with the shelves along the back and one side as part of theirs: you can walk in and leave something on the floor. */
+/** What stands on the shop's floor (local): its counter's and its freezer's middles and half sizes, as `buildShop` makes them solid. */
+export function shopFittings(b: { halfX: number }): { counter: { x: number, z: number, hx: number, hz: number }, freezer: { x: number, z: number, hx: number, hz: number } } {
+  return { counter: { x: 2.3, z: -1.0, hx: 1.9, hz: 0.42 }, freezer: { x: -b.halfX + SHOP_WALL.thick + 1.0, z: 1.8, hx: 0.7, hz: 0.35 } };
+}
+
+/** The shop's walls as rectangles, its doorway open, with the shelves along the back and one side as part of theirs, and its counter and freezer: you can walk in and leave something on the floor. */
 function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
   const { thick, shelf, doorHalf } = SHOP_WALL;
   const { halfX, halfZ } = b;
@@ -226,6 +231,7 @@ function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
   return [
     wall(-halfX, halfX, -halfZ, -halfZ + thick + shelf), wall(-halfX, -halfX + thick + shelf, -halfZ, halfZ), wall(halfX - thick, halfX, -halfZ, halfZ),
     wall(-halfX, door - doorHalf, halfZ - thick, halfZ), wall(door + doorHalf, halfX, halfZ - thick, halfZ),
+    ...Object.values(shopFittings(b)).map((p) => frameRect(b, p.x, p.z, p.hx, p.hz)),
   ];
 }
 
@@ -234,7 +240,7 @@ const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign
 
 /**
  * What is solid along the village's street (#1537), as rectangles: each house with the back garden its hedges shut in, the shop, their sheds and parts, and the street's furniture and oaks. What was left
- * there while the street was straight goes out of them. The shop is only its `walls` for something small, as you can walk in, and `whole` for a bale.
+ * there while the street was straight goes out of them. The shop is only its `walls`, with its counter and freezer, for something small, as you can walk in, and `whole` for a bale.
  */
 export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } {
   const homes = S.buildings.filter((b) => b.kind === 'cottage');

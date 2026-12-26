@@ -143,11 +143,11 @@ describe('a farm saved while the street was straight', () => {
   const { walls, whole } = streetSolids(S);
   const inside = (list, p) => list.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ);
 
-  it('has what was left where a house, the shop\'s wall, a hedge, an oak, a lamp post or the phone box now stands put beside it, and once only', () => {
+  it('has what was left where a house, the shop\'s wall, counter or freezer, a hedge, an oak, a lamp post or the phone box now stands put beside it, and once only', () => {
     const n2 = S.buildings.find((b) => b.id === 'n2');
     const oak = S.v.trees[0];
     const lamp = streetFurnitureThings(S).find((t) => t.name === "the village's lamp post");
-    const spots = [at(1083, 704.9), at(1057, 712), at(1041, 741), at(1127, 737.4), at(987, 738.4), { x: n2.outer.minX - 0.9, z: n2.outer.minZ - 3 }, { x: oak.x, z: oak.z }, { x: S.v.phone.x, z: S.v.phone.z }, { x: lamp.x, z: lamp.z }];
+    const spots = [at(1083, 704.9), at(1057, 712), at(1041, 741), at(1127, 737.4), at(987, 738.4), at(984.7, 735.1), at(991.2, 732.3), { x: n2.outer.minX - 0.9, z: n2.outer.minZ - 3 }, { x: oak.x, z: oak.z }, { x: S.v.phone.x, z: S.v.phone.z }, { x: lamp.x, z: lamp.z }];
     for (const p of spots) {
       expect(inside(walls, p)).toBe(true);
       const save = {
