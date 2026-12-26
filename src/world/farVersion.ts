@@ -19,8 +19,8 @@ export interface FarBlock { x: number; z: number; hx: number; hz: number; yaw: n
 export interface FarPanel { a: { x: number, z: number }; b: { x: number, z: number }; y0: number; y1: number; rise?: number; color: THREE.ColorRepresentation }
 /** A sheet on the ground (a yard's concrete, a ramp), as high as `y` at each corner. */
 export interface FarFloor { minX: number; maxX: number; minZ: number; maxZ: number; y(x: number, z: number): number; color: THREE.ColorRepresentation }
-/** What a far version is made of. */
-export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[]; blocks?: FarBlock[]; panels?: FarPanel[]; floors?: FarFloor[] }
+/** What a far version is made of. `strips` is hedges already made into triangles (`farHedgeTriangles`), which go last. */
+export interface FarShapes { buildings?: FarHouse[]; walls?: FarWall[]; blocks?: FarBlock[]; panels?: FarPanel[]; floors?: FarFloor[]; strips?: { positions: Float32Array, colors: Float32Array } }
 
 const rgb = (hex: THREE.ColorRepresentation | undefined) => {
   const c = new THREE.Color(hex);
@@ -32,7 +32,7 @@ const rgb = (hex: THREE.ColorRepresentation | undefined) => {
  * A building is `{ x, z, y, halfX, halfZ, wallHeight, ridge, wall, roof }` (y the floor's level, the ridge running along x, or z if `turned`, colours any
  * THREE.Color input); a wall is `{ x, z, hx, hz, y, height, color }`. They are made in the order the kinds are named here.
  */
-export function farTriangles({ buildings = [], walls = [], blocks = [], panels = [], floors = [] }: FarShapes): { positions: number[], colors: number[] } {
+export function farTriangles({ buildings = [], walls = [], blocks = [], panels = [], floors = [], strips }: FarShapes): { positions: number[], colors: number[] } {
   const positions: number[] = [];
   const colors: number[] = [];
   const tri = (a: number[], b: number[], c: number[], col: number[]) => {
@@ -89,6 +89,10 @@ export function farTriangles({ buildings = [], walls = [], blocks = [], panels =
   for (const { minX, maxX, minZ, maxZ, y, color } of floors) {
     const at = (x: number, z: number) => [x, y(x, z), z];
     quad(at(minX, maxZ), at(maxX, maxZ), at(maxX, minZ), at(minX, minZ), rgb(color));
+  }
+  if (strips) {
+    for (const v of strips.positions) positions.push(v);
+    for (const v of strips.colors) colors.push(v);
   }
   return { positions, colors };
 }

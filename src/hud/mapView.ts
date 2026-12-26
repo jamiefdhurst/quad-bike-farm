@@ -284,14 +284,20 @@ export class MapView {
       ctx.setLineDash([]);
     }
 
-    // The roads and any hardstanding, edged.
+    // The roads and any hardstanding, edged, and cut where the ground stops, as one that carries on runs off it (#1539).
+    ctx.save();
+    ctx.beginPath();
+    const [gu, gv] = P(f.ground.minX, f.ground.minZ);
+    ctx.rect(gu, gv, (f.ground.maxX - f.ground.minX) * s, (f.ground.maxZ - f.ground.minZ) * s);
+    ctx.clip();
     for (const r of f.roads) {
       ctx.lineCap = 'butt';
-      line(r.points, r.half * 2 * s + 2, C.roadEdge);
+      line(r.drawn, r.half * 2 * s + 2, C.roadEdge);
       for (const q of r.pads) disc(q.x, q.z, q.r + 1 / s, C.roadEdge);
-      line(r.points, r.half * 2 * s, C.road);
+      line(r.drawn, r.half * 2 * s, C.road);
       for (const q of r.pads) disc(q.x, q.z, q.r, C.road);
     }
+    ctx.restore();
 
     // Hedges, walls and fences, and the gates across their gaps (a shut one solid, the tied-open one dashed).
     ctx.lineCap = 'round';
