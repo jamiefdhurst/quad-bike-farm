@@ -803,7 +803,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
       at += long * Math.sin(turn);
     }
   }
-  for (let i = 0; i < 215; i++) {
+  for (let i = 0; i < 222; i++) {
     const along = random() ** 1.4 * 2.5;
     const z = z0 - W.reach - 0.3 + along;
     const bend = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
@@ -867,7 +867,7 @@ function bridgePlants({ span, z0, level, heightAt, levelAt }: LaneBridgePlan, ra
   for (const s of [-1, 1]) for (let z = z0 - W.reach + 0.3; z < z0 + W.reach - 0.3; z += 0.2 + random() * 0.3) {
     const splay = W.splay * smooth(W.bend, W.reach, Math.abs(z - z0));
     const x = laneX + s * (span.inner + splay - 0.17 - random() * 0.08);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       const k = 0.6 + random() * 0.4;
       const [px, pz] = [x + (random() - 0.5) * 0.09, z + (random() - 0.5) * 0.2];
       parts.push(strip({ x: px, y: heightAt(px, pz) - 0.01, z: pz, yaw: random() * Math.PI * 2, len: 0.06 + random() * 0.09, width: 0.014 + random() * 0.008, lean: 0.2 + random() * 0.6, droop: 0.2 + random() * 0.4, segs: 2, col: random() < 0.6 ? 'blade' : 'sedge', shade: new THREE.Color(0.85 * k, 0.95 * k, 0.5 * k) }));
