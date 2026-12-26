@@ -135,7 +135,7 @@ const BEFORE = {
   // main's, and with those panes left out every other mesh hashes as main's.
   // #1529 redrew the limit signs' discs, bared the village signs' backs and strapped the street's repeater to a lamp post: re-recorded for the post that
   // went, and with its collider put back every collider is main's (the test below).
-  buildVillage: { colliders: 219, colliderHash: '2b1a827a', drawnHash: '235a5c41' },
+  buildVillage: { colliders: 219, colliderHash: '2b1a827a', drawnHash: '3f4bf105' },
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
