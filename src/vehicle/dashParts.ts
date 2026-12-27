@@ -109,9 +109,9 @@ export function housing(
 /** A chrome ring standing a little proud of a face, centred on mockup point (cx, cy). */
 export function chromeRing(
   group: THREE.Object3D,
-  { cx, cy, r, ox, oy, z = -0.0365, tube = 0.0028, material = chromeMat }: { cx: number; cy: number; r: number; ox: number; oy: number; z?: number; tube?: number; material?: THREE.Material },
+  { cx, cy, r, ox, oy, z = -0.0365, tube = 0.0028, material = chromeMat, around = 32 }: { cx: number; cy: number; r: number; ox: number; oy: number; z?: number; tube?: number; around?: number; material?: THREE.Material },
 ): THREE.Mesh {
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * MM, tube, 6, 32), material);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * MM, tube, 6, around), material);
   ring.position.set(-(cx - ox) * MM, -(cy - oy) * MM, z);
   group.add(ring);
   return ring;

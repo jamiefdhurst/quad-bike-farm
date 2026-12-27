@@ -28,7 +28,7 @@ import { trimMaterial, trimScale } from './detail/trim.ts';
 import { buildRadio } from './detail/radios.ts';
 import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { FINCH_BODY, FINCH_CABIN, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_LINES, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
-import { layOn } from './skinFit.ts';
+import { LIT_FACING, layOn, litFromWindows } from './skinFit.ts';
 import { FINCH_SURFACE, finchPanels } from './finchPanels.ts';
 import { mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
@@ -81,22 +81,6 @@ const PAL = {
 const INNER = paletteMaterial('plastic', { colour: 0x1d1e1f });
 /** The front seats' steel, which stays as clean as they do. */
 const SEAT_STEEL = paletteMaterial('paintedSteel', { colour: 0x3a3c3e });
-
-/**
- * Lights a part of the roof's inside as the light that comes in at the windows does, from the side: facing straight down, all that reached it was
- * the light off the ground, and in a field that is green.
- */
-const LIT = new THREE.Vector3(0, 0.3, -0.954);
-const LIT_FACING = LIT.clone().negate(); // for a face seen from its front: the lining is seen from behind, which turns what lights it round
-function litFromWindows(o: THREE.Mesh, by = LIT, own = 0): THREE.Mesh {
-  const n = o.geometry.attributes.normal;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < n.count; i++) {
-    v.fromBufferAttribute(n, i).multiplyScalar(own).add(by).normalize();
-    n.setXYZ(i, v.x, v.y, v.z);
-  }
-  return o;
-}
 
 /** Has a flat piece show only the part of its picture from `u0` to `u1` across. */
 function uvAcross(g: THREE.BufferGeometry, u0: number, u1: number): THREE.BufferGeometry {

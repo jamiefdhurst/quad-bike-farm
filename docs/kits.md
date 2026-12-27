@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 317 pieces.
+63 kit modules, 318 pieces.
 
 ## Kits by thing
 
@@ -508,7 +508,7 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 1,356 | 4 | 6 |
+| `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 524 | 4 | 6 |
 | `buildBuckledBelt` | A three-point belt with woven stitched webbing, a steel tongue, D-loop, inertia reel and a buckle with its red button | name, { top, low, buckle, hip, faceZ, stowedRun, mats } |  |  | 19 | 2,505 | 7 | 1 |
 | `ribbonGeometry` | A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 1 |
 | `seatBeltWornGeometry` | The worn webbing of a seat belt in the seat's own shape, before anyone is laid in it | { top, low, buckle, hip, lapOnly } |  |  | 1 | 224 | 1 | 1 |
@@ -549,7 +549,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildFrontSeat` | A front seat: its cushion with its frame, runners and knob, and its back, which tips about its own origin | numbers, { mats, door, fine } |  |  | 12 | 2,568 | 5 | 1 |
-| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 2,176 | 4 | 1 |
+| `buildBoxSeat` | A truck's front seat, on a box: its cushion, and its back with a headrest on two posts, which tips about its own origin | numbers, { mats, fine } |  |  | 13 | 2,752 | 5 | 1 |
+| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 2,176 | 4 | 2 |
 
 ### Door cards
 
@@ -557,7 +558,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,746 | 3 | 1 |
+| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,746 | 3 | 2 |
 
 ### Mouldings
 
@@ -565,9 +566,9 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildDashMoulding` | A dash across the car, its section given at each place along it | stations, material |  |  | 1 | 26 | 1 | 1 |
+| `buildDashMoulding` | A dash across the car, its section given at each place along it | stations, material |  |  | 1 | 26 | 1 | 2 |
 | `buildDashBlock` | A solid part of a dash (an end, the middle), its long edges eased | { x0, x1, section, ease }, material |  |  | 1 | 82 | 1 | 1 |
-| `buildDashHood` | The hood round a cluster of dials, with its rolled lip | rings, material |  |  | 1 | 80 | 1 | 1 |
+| `buildDashHood` | The hood round a cluster of dials, with its rolled lip | rings, material |  |  | 1 | 80 | 1 | 2 |
 
 ### Cable ties
 
@@ -688,7 +689,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, utility, sport |  | 4 | 1,700 | 3 | 3 |
+| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, utility, square, sport |  | 4 | 1,700 | 3 | 4 |
 
 ### Switchgear
 
@@ -726,8 +727,8 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 4 |
+| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 5 |
 
 ### Wear
 

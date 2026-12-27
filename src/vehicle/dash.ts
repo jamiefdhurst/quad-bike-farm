@@ -1164,10 +1164,9 @@ function buildTor(): Dash {
 // The 200TDi ---------------------------------------------------------------------------------
 
 /**
- * An early-90s 90's dash, after the photo of the real cluster and in a different style from the Tor's: a flat black moulding with
- * white-on-black dials and orange needles. Three small gauges in a row at the left (the battery's volts, the water temperature, the fuel), the
- * big speedometer at the right with its odometer, a panel of warning symbols in two rows under the small gauges (glow plugs, charge, oil, the
- * handbrake, seat belts, the hazards; side lights, main beam and the indicators), and the ignition's key (a real one) at the far end.
+ * An early-90s 90's cluster, after the photo of a 1991 truck's (#2330): a flat black panel let in to the square box in front of the wheel. From the left
+ * the speedometer with its odometer, then the fuel, the water temperature and the battery's volts, white on black in black bezels, and a round air vent.
+ * Under them one strip of lamps: black tiles whose symbols light in their own colours, then a block of red ones that glow when lit, and the key.
  */
 function buildCrag(): Dash {
   type Look = {
@@ -1176,18 +1175,21 @@ function buildCrag(): Dash {
   };
   const group = new THREE.Group();
   group.name = 'dash';
-  const O = { ox: 180, oy: 60 };
-  housing(group, { x: 60, y: 14, w: 240, h: 92, r: 3, ...O, material: charcoal });
-  const face = mmPanel({ x: 60, y: 14, w: 240, h: 92, ...O });
+  const O = { ox: 182.5, oy: 64 };
+  const PANEL = { x: 60, y: 0, w: 245, h: 128 };
+  const block = new THREE.Mesh(new THREE.BoxGeometry(PANEL.w * 0.001, PANEL.h * 0.001, 0.04), charcoal); // plain, as only its face shows in the box's opening
+  block.name = 'dashHousing';
+  block.position.z = -0.015;
+  group.add(block);
+  const face = mmPanel({ ...PANEL, ...O });
   group.add(face.mesh);
-  // One row of four dials on one centre line (y 52), the three small ones 43 mm apart with a gap between, the speedometer clear of the pod's top (10 mm);
-  // the warning symbols in two rows under the small ones, in columns under their centres.
-  const volts = { cx: 87, cy: 49, r: 14 };
-  const temp = { cx: 130, cy: 49, r: 14 };
-  const fuel = { cx: 173, cy: 49, r: 14 };
-  const speedo = { cx: 243, cy: 49, r: 28 };
-  const KEY = { x: 286, y: 92 };
-  for (const d of [volts, temp, fuel, speedo]) chromeRing(group, { ...d, r: d.r + 1, ...O, tube: 0.0018 });
+  const speedo = { cx: 106, cy: 49, r: 33 };
+  const fuel = { cx: 161.5, cy: 49, r: 16.5 };
+  const temp = { cx: 199, cy: 49, r: 16.5 };
+  const volts = { cx: 236.5, cy: 49, r: 16.5 };
+  const vent = { cx: 279, cy: 49, r: 20 };
+  const KEY = { x: 287, y: 101 };
+  for (const d of [speedo, fuel, temp, volts, vent]) chromeRing(group, { ...d, r: d.r + 1.2, ...O, tube: d === vent ? 0.0034 : 0.0022, material: blackMat, around: d.r > 20 ? 32 : 22 });
   const gate = changeGate();
   let shownMph = 0;
   let shownFuel = 0;
@@ -1215,6 +1217,9 @@ function buildCrag(): Dash {
   };
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
+    // The panel's pressed slots along its top.
+    ctx.fillStyle = '#08090a';
+    for (let i = 0; i < 4; i++) ctx.fillRect(152, 7 + i * 4.2, 144, 1.6);
     // The three small gauges: volts (a steady 13 or so when running, a little under when not), water temperature and fuel.
     small(ctx, volts, L.volts, 'charge', '#bbb', '8', '16', false, 0);
     small(ctx, temp, L.temp, 'temp', L.temp >= HOT_FROM ? LAMP.red : '#bbb', 'C', 'H', true, HOT_FROM);
@@ -1228,35 +1233,56 @@ function buildCrag(): Dash {
     const odo = counterDigits(s.odoMiles, 6);
     drum(ctx, speedo.cx - 17, speedo.cy + 14, odo, 6);
     needle(ctx, speedo.cx, speedo.cy, speedo.r - 2, 220 - (260 * Math.min(SPEEDO_MAX, L.mph)) / SPEEDO_MAX, NEEDLE, 1.3);
-    // The panel of warning symbols under the small gauges: two rows of five in columns that line up with the gauges above, each in a black pocket
-    // on a dark strip.
-    ctx.fillStyle = '#121213';
+    // The vent: a dark bowl with its flap across it.
+    ctx.fillStyle = '#0a0b0c';
     ctx.beginPath();
-    ctx.roundRect(71, 68, 118, 33, 2);
+    ctx.arc(vent.cx, vent.cy, vent.r, 0, Math.PI * 2);
     ctx.fill();
-    const cols = [87, 108.5, 130, 151.5, 173];
-    // Each symbol is drawn about its own middle, but they are not the same width or placed the same about their (x, y), so each is nudged to put its
-    // drawn middle on the column's: [dx, dy] by kind (found by working out each one's extent in dashParts.js warnSymbol).
-    const nudge: Record<string, [number, number]> = { glow: [0, 0], charge: [0, 0.4], oil: [0.6, -0.4], park: [0, 0], belt: [0.8, 0], lights: [-3, 0], beam: [-2.6, 0], turnLeft: [0, 0], turnRight: [0, 0] };
-    const row1: Tell[] = [['glow', LAMP.amber, L.glow], ['charge', LAMP.red, L.charge], ['oil', LAMP.red, L.oil], ['park', LAMP.red, L.park], ['belt', LAMP.red, L.belt]];
-    const row2: Tell[] = [['lights', LAMP.green, L.lights], ['beam', '#4aa8ff', L.main], ['turnLeft', LAMP.green, L.turnLeft], ['turnRight', LAMP.green, L.turnRight]];
-    row1.forEach(([kind, colour, lit], i) => warnSymbol(ctx, kind, cols[i] + nudge[kind][0], 77 + nudge[kind][1], colour, lit));
-    row2.forEach(([kind, colour, lit], i) => warnSymbol(ctx, kind, cols[i] + nudge[kind][0], 93 + nudge[kind][1], colour, lit));
-    // The hazard button in the last place of the second row: a black surround round a red square with a white triangle, point up, flashing red
-    // with the hazards.
-    ctx.fillStyle = '#050505';
-    ctx.fillRect(cols[4] - 7, 86, 14, 14);
-    ctx.fillStyle = L.hazard ? '#ff3a22' : '#8c1812';
-    ctx.fillRect(cols[4] - 5.5, 87.5, 11, 11);
-    ctx.strokeStyle = '#f2f2f2';
-    ctx.lineWidth = 0.9;
-    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#1b1c1e';
     ctx.beginPath();
-    ctx.moveTo(cols[4], 89.5);
-    ctx.lineTo(cols[4] + 3.6, 96);
-    ctx.lineTo(cols[4] - 3.6, 96);
-    ctx.closePath();
+    ctx.arc(vent.cx, vent.cy + 1, vent.r - 3, 0, Math.PI * 2);
+    ctx.fill();
+    // The strip of lamps, screwed on at its far end.
+    ctx.fillStyle = '#0d0e0f';
+    ctx.strokeStyle = '#2b2d2f';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.roundRect(126, 82, 173, 38, 3);
+    ctx.fill();
     ctx.stroke();
+    const own: [string, string, boolean, number, number][] = [ // each nudged so what is drawn has its middle on the tile's
+      ['lights', LAMP.green, L.lights, 139, 92], ['beam', '#4aa8ff', L.main, 159, 92], ['glow', LAMP.amber, L.glow, 182, 92],
+      ['turnLeft', LAMP.green, L.turnLeft, 150, 110], ['turnRight', LAMP.green, L.turnRight, 174, 110],
+    ];
+    for (const [kind, colour, lit, x, y] of own) warnSymbol(ctx, kind, x, y, colour, lit, 0.9);
+    // The red block, three by two: dull with a dark symbol, or glowing with a white one. The last is a spare.
+    const red: ([string, boolean, number, number] | null)[] = [['charge', L.charge, 0, 0.4], ['oil', L.oil, 0.6, -0.4], ['park', L.park, 0, 0], ['belt', L.belt, 0.8, 0], ['hazard', L.hazard, 0, 0], null];
+    red.forEach((tile, i) => {
+      const [x, y] = [211 + (i % 3) * 21, 92 + Math.floor(i / 3) * 18];
+      const lit = !!tile?.[1];
+      if (lit) {
+        ctx.fillStyle = 'rgba(255, 70, 40, 0.28)';
+        ctx.fillRect(x - 11, y - 9.5, 22, 19);
+      }
+      ctx.fillStyle = lit ? '#ff3b24' : '#6e2a22';
+      ctx.fillRect(x - 9.5, y - 8, 19, 16);
+      if (!tile) return;
+      const [kind, , dx, dy] = tile;
+      const ink = lit ? '#fff4ee' : '#1d0b08';
+      if (kind !== 'hazard') {
+        warnSymbol(ctx, kind, x + dx, y + dy, ink, true, 0.95, false);
+        return;
+      }
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.2;
+      ctx.lineJoin = 'round';
+      for (const r of [6, 2.6]) {
+        ctx.beginPath();
+        for (const a of [90, 210, 330]) ctx.lineTo(...pol(x, y + 1.4, r, a));
+        ctx.closePath();
+        ctx.stroke();
+      }
+    });
   }
 
   const ignitionKey = addIgnitionKey(group, O, KEY, 0.7); // the real key, at the far end

@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { MAT, add, badge, fitText, label, plate, tube, tyre, passingTyre, cached } from './cabModel.ts';
 import {
-  CRAG_LAMPS, DEF_ARCH, DEF_BACK_DOOR, DEF_DOOR, DEF_END, DEF_FRONT, DEF_PLATE, DEF_SCREEN, DEF_SCREEN_TOP_Z, DEF_SPARE, DEF_WHEELBASE, defScreenZ,
+  CRAG_CABIN, CRAG_LAMPS, DEF_ARCH, DEF_BACK_DOOR, DEF_DOOR, DEF_END, DEF_FRONT, DEF_PLATE, DEF_SCREEN, DEF_SCREEN_TOP_Z, DEF_SPARE, DEF_WHEELBASE, defScreenZ,
 } from './cragBody.ts';
 import { BONNET_SURFACE, CRAG_SURFACE, cragPanels } from './cragPanels.ts';
+import { mergeUpholstery } from './detail/carSeats.ts';
+import { boxUv, buildDoorCard } from './detail/doorCards.ts';
 import { buildWiper } from './detail/fittings.ts';
 import { fluteLens } from './detail/lamps.ts';
 import { bevelBox, mergeTrim, paddedSlab } from './detail/moulded.ts';
 import { buildBonnet } from './engineBay.ts';
 import { partMark } from './partMarks.ts';
 import { mergeStatic } from './quadGeometry.ts';
-import { layOn, putPair, putPanel } from './skinFit.ts';
+import { layOn, litFromWindows, putPair, putPanel } from './skinFit.ts';
 import { mirrored } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
 import { addRainGlassBetween, markWiper } from './wiperModel.ts';
@@ -30,7 +32,6 @@ export interface CragMats {
   side: THREE.Material;
   fog: THREE.Material;
   card: THREE.Material;
-  dark: THREE.Material;
   lining: THREE.Material;
   tint: THREE.Material;
 }
@@ -241,7 +242,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     pair(P.jamb, paint);
     pair(P.shutLines, MAT.chassis);
     // Inside the side, behind the door: the pillar its belt hangs on, and the one behind the back seats, standing in from the glass.
-    for (const [z, y0, wide, mat] of [[-0.432, 0.62, 0.07, mats.card], [-1.43, 1.1, 0.07, mats.dark]] as const) for (const s of [-1, 1]) {
+    for (const [z, y0, wide, mat] of [[-0.432, 0.62, 0.07, mats.card], [-1.43, 1.1, 0.07, mats.card]] as const) for (const s of [-1, 1]) {
       const at = (y: number, off = 0.046) => ON.side(y, z) - off;
       for (const [a, b] of y0 < 1.2 ? [[y0, 1.21], [1.2, 1.72]] : [[y0, 1.72]]) {
         const post = add(new THREE.BoxGeometry(0.05, Math.hypot(b - a, at(b) - at(a)), b > 1.5 ? wide - 0.008 : wide), mat, root);
@@ -289,15 +290,20 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       heads(pairAt(0.45), 0.012, 'hex', MAT.black, [s], d, hinge);
       heads(pairAt(0.539), 0.012, 'hex', MAT.black, [s]);
     }
-    // Inside: the card, with its pull and pocket.
-    const card = add(bevelBox(0.78, 0.55, 0.03, 0.008), mats.card, d);
-    card.rotation.y = Math.PI / 2;
-    card.position.set(s * 0.746 - hinge[0], 0.885, 0.045 - hinge[2]);
-    if (passing !== true) {
-      rbox(0.02, 0.1, 0.36, 0.01, MAT.black, s * 0.733 - hinge[0], 0.76, -0.1 - hinge[2], d);
-      tube([s * 0.728 - hinge[0], 1.09, -0.24 - hinge[2]], [s * 0.728 - hinge[0], 1.09, 0.06 - hinge[2]], 0.011, MAT.black, d, 6);
-      for (const z of [-0.23, 0.05]) rbox(0.02, 0.02, 0.018, 0.004, MAT.black, s * 0.735 - hinge[0], 1.09, z - hinge[2], d);
+    // Inside: the card, with its catch, its winder and its pocket, and the bar you pull it shut by on a raised panel.
+    const furnished = !passing || (passing === 'visits' && s < 0); // a visitor's only on the driver's door, which it opens beside you
+    const card = buildDoorCard(CRAG_CABIN.door, { mats: { card: mats.card, black: MAT.black, bright: MAT.black }, side: s > 0 ? 1 : -1, fine: furnished });
+    card.position.set(-hinge[0], 0, -hinge[2]);
+    d.add(card);
+    if (furnished) {
+      const { z0, z1, y } = CRAG_CABIN.pull;
+      const x = CRAG_CABIN.door.x;
+      const raised = add(boxUv(bevelBox(0.014, 0.15, 0.5, 0.005), 'plastic'), mats.card, card);
+      raised.position.set(s * (x - 0.004), 1.085, 0.06);
+      const bar = [[x, z0], [x - 0.036, z0 + 0.016], [x - 0.036, z1 - 0.016], [x, z1]].map(([a, z]): [number, number, number] => [s * a, y, z]);
+      for (let i = 0; i < 3; i++) tube(bar[i], bar[i + 1], 0.008, MAT.black, card, 7);
     }
+    mergeUpholstery(card, [mats.card]);
     mergeStatic(d);
     // The mirror on its arm from the top hinge, so it swings with the door.
     const mirror = new THREE.Group();
@@ -315,7 +321,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
 
   function top() {
     put(P.roof, MAT.roof, 'roof');
-    put(P.lining, mats.lining);
+    litFromWindows(put(P.lining, mats.lining));
     pair(P.gutter, MAT.roof);
     put(P.backGutter, MAT.roof);
   }

@@ -498,7 +498,7 @@
   },
   "src/vehicle/cragModel.ts": {
     "farm/material-from-kit": {
-      "count": 13
+      "count": 10
     }
   },
   "src/vehicle/dash.ts": {

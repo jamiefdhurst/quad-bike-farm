@@ -28,6 +28,28 @@ export function knobGeometry(kind = 'ball', size = 0.045): THREE.BufferGeometry 
   }
 }
 
+/** A lever's rubber boot: a flange `foot` in radius on the floor and `folds` fat rings up to `top` round the lever, `height` over it. `square` makes it a stepped square one, that much longer than it is wide. */
+export function bellowsGeometry(foot: number, top: number, height: number, folds = 4, { square = 0, around = 18 }: { square?: number; around?: number } = {}): THREE.BufferGeometry {
+  const pts: [number, number][] = [[foot * 1.08, 0], [foot * 1.08, 0.004], [foot, 0.007]];
+  for (let i = 0; i < folds; i++) {
+    const r = (t: number) => foot + (top - foot) * ((i + t) / folds);
+    const y = (t: number) => 0.007 + (height - 0.007) * ((i + t) / folds);
+    pts.push([r(0) * 0.86, y(0.12)], [r(0.4), y(0.4)], [r(0.6), y(0.7)], [r(1) * 0.84, y(0.9)]);
+  }
+  pts.push([top, height]);
+  const g = new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), square ? 24 : around);
+  if (!square) return g;
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { // pushed out towards a square's corners, and drawn out along the lever's swing
+    const [x, z] = [p.getX(i), p.getZ(i)];
+    const l = Math.hypot(x, z) || 1;
+    const out = Math.min(1.3, 1 / Math.max(Math.abs(x / l), Math.abs(z / l)));
+    p.setXYZ(i, x * out, p.getY(i), z * out * square);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /**
  * A floor lever: a bent steel rod `length` long (cranked back towards the driver by `crank` metres at the top), a knob on top, and a
  * rubber gaiter round its foot (a ribbed boot, `gaiter` metres tall; 0 for none) with a trim ring. Returns { group, gaiter }: the
@@ -135,6 +157,7 @@ export const KIT: Kit = {
   about: 'Knobs, floor levers, handbrakes and pedals for the cabs, each pivoting at its group\'s origin for a poser to swing',
   helpers: {
     pedalLayout: 'where the pedals go, as positions',
+    bellowsGeometry: 'a lever\'s ribbed boot, as a geometry for the vehicle\'s own rubber',
   },
   pieces: [
     {

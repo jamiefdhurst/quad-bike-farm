@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cabMats, mesh, merge, rounded, type KitMats } from './parts.ts';
 import { cablePath } from '../../world/kits/cables.ts';
 import { sampleMesh, sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
+import { bevelBox } from './moulded.ts';
 
 type V3 = readonly number[];
 
@@ -148,10 +149,10 @@ export function buildSeatBelt(name: string, { top, low, buckle, hip, lapOnly = f
   mesh(rounded(0.006, 0.05, 0.03, 0.002).translate(low[0] + (top[0] - low[0]) * up - out * 0.003, hangs, low[2] + (top[2] - low[2]) * up), m.steel, stowed, 'beltTongue');
   mesh(seatBeltWornGeometry({ top, low, buckle, hip, lapOnly }), web, worn, 'beltWorn');
   // The fixed parts: the D-loop at the shoulder, the reel at the bottom of the pillar, the buckle on its stalk.
-  if (!lapOnly) mesh(rounded(0.05, 0.03, 0.02, 0.008).translate(top[0], top[1], top[2]), m.plastic, group, 'beltLoop');
-  mesh(rounded(0.06, 0.09, 0.05, 0.01).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');
-  mesh(rounded(0.035, 0.07, 0.03, 0.008).translate(buckle[0], buckle[1] - 0.03, buckle[2]), m.plastic, group, 'beltBuckle');
-  mesh(rounded(0.024, 0.012, 0.022, 0.004).translate(buckle[0], buckle[1] + 0.008, buckle[2]), mats.button ?? m.red, group, 'beltButton');
+  if (!lapOnly) mesh(bevelBox(0.05, 0.03, 0.02, 0.006).translate(top[0], top[1], top[2]), m.plastic, group, 'beltLoop');
+  mesh(bevelBox(0.06, 0.09, 0.05, 0.008).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');
+  mesh(bevelBox(0.035, 0.07, 0.03, 0.006).translate(buckle[0], buckle[1] - 0.03, buckle[2]), m.plastic, group, 'beltBuckle');
+  mesh(bevelBox(0.024, 0.012, 0.022, 0.003).translate(buckle[0], buckle[1] + 0.008, buckle[2]), mats.button ?? m.red, group, 'beltButton');
   mesh(ribbonGeometry([[buckle[0], buckle[1] - 0.06, buckle[2]], [buckle[0], buckle[1] - 0.16, buckle[2] - 0.02]], 0.03, 0.004, [out, 0, 0]), m.plastic, group, 'beltStalk');
   return group;
 }

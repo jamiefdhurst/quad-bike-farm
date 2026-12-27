@@ -47,6 +47,7 @@ export function buildWheelChain(side: number): THREE.Group {
   const group = new THREE.Group();
   group.name = 'snowChain';
   const pieces: THREE.BufferGeometry[] = [];
+  // The links are a truck chain's, 38 mm long inside across the tread and 45 mm round the sides.
   // The cross chains: from the inner side chain up over the shoulder, across the tread a little slack, and down to the outer one.
   for (let k = 0; k < RUNGS; k++) {
     const a = (k / RUNGS) * Math.PI * 2;
@@ -65,7 +66,7 @@ export function buildWheelChain(side: number): THREE.Group {
       const f = (s / 4) * (Math.PI / 2);
       pts.push(round(side * (SHOULDER_X + (SIDE_X - SHOULDER_X) * Math.sin(f)), SIDE_R + (top - SIDE_R) * Math.cos(f), a));
     }
-    pieces.push(linkChainGeometry(pts, { link: 0.03, wire: 0.0065, normal: (at) => new THREE.Vector3(0, at.y, at.z) }));
+    pieces.push(linkChainGeometry(pts, { link: 0.038, wire: 0.0065, normal: (at) => new THREE.Vector3(0, at.y, at.z) }));
   }
   // The side chains: a ring round each sidewall, drooping in a little between the cross chains.
   for (const s of [-1, 1]) {
@@ -76,7 +77,7 @@ export function buildWheelChain(side: number): THREE.Group {
       const droop = SAG * Math.sin(((k % 8) / 8) * Math.PI);
       pts.push(round(s * SIDE_X * side, SIDE_R - droop, a));
     }
-    pieces.push(linkChainGeometry(pts, { link: 0.03, wire: 0.0065, normal: () => new THREE.Vector3(1, 0, 0) }));
+    pieces.push(linkChainGeometry(pts, { link: 0.045, wire: 0.0065, normal: () => new THREE.Vector3(1, 0, 0) }));
   }
   for (const g of pieces) {
     const m = new THREE.Mesh(g, STEEL);

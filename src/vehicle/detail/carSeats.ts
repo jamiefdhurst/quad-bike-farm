@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, keepGroup, merge, mesh } from './parts.ts';
 import { mergeTrim, type Vec3 } from './moulded.ts';
-import { trimMaterial, trimScale } from './trim.ts';
+import { TRIM_KINDS, trimMaterial, trimScale } from './trim.ts';
 import { sweepGeometry } from '../quadGeometry.ts';
 import { type Kit } from '../../world/kits/catalogue.ts';
 
@@ -18,6 +18,7 @@ import { type Kit } from '../../world/kits/catalogue.ts';
 export interface Pad {
   w: number; len: number; corner: readonly [number, number]; narrow?: number; roll: number; soft: number; tuck?: number; swell: number; bow: number;
   thick: readonly [number, number, number]; cloth: readonly (readonly [number, number])[];
+  cord?: number; // how many sides its piping has, five if not said
 }
 
 export interface SeatMats { cloth: THREE.Material; plain: THREE.Material; side: THREE.Material; piping: THREE.Material }
@@ -159,7 +160,7 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
   side.setIndex(sidx.map((v, i) => (i < wall ? v : base + (v - (d - 1)) / d)));
   return {
     cloth: trimScale(only(faces.cloth), 'houndstooth'), plain: trimScale(only(faces.plain), 'cloth'), side: trimScale(side, 'vinyl'),
-    piping: fine ? sweepGeometry([...loop, loop[0]].map((q) => new THREE.Vector3(...q)), 0.0024, { radial: 5, caps: false }) : null,
+    piping: fine ? sweepGeometry([...loop, loop[0]].map((q) => new THREE.Vector3(...q)), 0.0024, { radial: p.cord ?? 5, caps: false }) : null,
   };
 }
 
@@ -227,6 +228,37 @@ export function buildFrontSeat(n: FrontSeat, { mats, door = 1, fine = true }: Fr
   return { cushion, back };
 }
 
+/** A seat that stands on a box in the floor, as a truck's does: `out` is how far ahead of its hinge the back's pad is, and `headrest` stands `gap` over the back on two posts. */
+export interface BoxSeat { cushion: Pad; back: Pad; hinge: readonly [number, number]; lean: number; below: number; out: number; headrest?: Pad; gap?: number }
+
+/** Its `cushion` group, its origin the middle of the cushion's back edge at the top, and its `back` group, its origin the hinge, which the truck puts there and tips. `mats.metal` is the posts'. */
+export function buildBoxSeat(n: BoxSeat, { mats, fine = true }: { mats: SeatMats & { metal: THREE.Material }; fine?: boolean }): { cushion: THREE.Group; back: THREE.Group } {
+  const cushion = new THREE.Group();
+  const back = keepGroup();
+  addPad(cushion, n.cushion, mats, new THREE.Matrix4(), { fine });
+  const lean = new THREE.Matrix4().makeRotationX(-n.lean).multiply(new THREE.Matrix4().makeTranslation(0, -n.below, n.out));
+  addPad(back, n.back, mats, lean, { up: true, fine });
+  const { headrest: h, gap = 0 } = n;
+  if (h) {
+    const behind = -n.back.roll - 0.01; // in the middle of the back's thickness
+    addPad(back, h, { ...mats, cloth: mats.plain }, lean.clone().multiply(new THREE.Matrix4().makeTranslation(0, n.back.len + gap, 0)), { up: true, fine });
+    mesh(merge([-1, 1].map((s) => new THREE.CylinderGeometry(0.0055, 0.0055, gap + 0.08, 8).translate(s * h.w * 0.27, n.back.len + gap / 2, behind))).applyMatrix4(lean), mats.metal, back);
+  }
+  return { cushion, back };
+}
+
+const PLEAT_FROM = 0.064; // a houndstooth's picture is this wide (trim.ts TILE_M)
+
+/** Lays the pattern of every mesh of `root` in `mat`, the stitched one (trim.ts `pleats`), so its rolls run across a pad `apart` metres one from the next: the pads lay theirs for a houndstooth. */
+export function pleat(root: THREE.Object3D, mat: THREE.MeshStandardMaterial, apart: number): void {
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.material !== mat) return;
+    const uv = o.geometry.attributes.uv;
+    const by = PLEAT_FROM / (apart * (TRIM_KINDS.pleats.pleats ?? 1));
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * by, uv.getY(i) * by);
+  });
+}
+
 /** A back bench: its cushion and its back, each a pad shaped for as many people as it has bands of cloth, the back leaning by `lean` from the cushion's back edge. */
 export function buildRearBench({ cushion, back, lean }: { cushion: Pad; back: Pad; lean: number }, { mats, fine = true }: { mats: SeatMats; fine?: boolean }): THREE.Group {
   const g = new THREE.Group();
@@ -272,7 +304,7 @@ export const KIT: Kit = {
   about: 'A car\'s upholstered front seat and back bench, curved, bordered and piped, from its own numbers',
   helpers: {
     halfWidth: 'a pad\'s half width along it, as a number', padHeight: 'the height of a pad\'s face, as a number', padPieces: 'a pad\'s geometries, by material',
-    addPad: 'adds a pad to a group handed in', mergeUpholstery: 'merges the textured meshes of a group handed in',
+    pleat: 'lays a ribbed trim across the pads of a group handed in', addPad: 'adds a pad to a group handed in', mergeUpholstery: 'merges the textured meshes of a group handed in',
   },
   pieces: [
     {
@@ -280,6 +312,15 @@ export const KIT: Kit = {
       sample: (): THREE.Group => {
         const { cushion, back } = buildFrontSeat(SAMPLE, { mats: sampleMats() });
         back.position.set(0, ...SAMPLE.hinge);
+        return new THREE.Group().add(cushion, back);
+      },
+    },
+    {
+      name: 'buildBoxSeat', about: 'A truck\'s front seat, on a box: its cushion, and its back with a headrest on two posts, which tips about its own origin', takes: 'numbers, { mats, fine }',
+      sample: (): THREE.Group => {
+        const n: BoxSeat = { cushion: { ...SAMPLE.cushion, thick: [0.05, 0.07, 0.07] }, back: SAMPLE.back, hinge: [0, -0.02], lean: 0.12, below: 0.04, out: 0.03, headrest: { ...SAMPLE.back, w: 0.28, len: 0.19, corner: [0.05, 0.12], cloth: [[-0.03, 0.03]] }, gap: 0.035 };
+        const { cushion, back } = buildBoxSeat(n, { mats: sampleMats() });
+        back.position.set(0, ...n.hinge);
         return new THREE.Group().add(cushion, back);
       },
     },
