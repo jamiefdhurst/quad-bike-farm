@@ -15,7 +15,7 @@ function standIn({ dark = 1, riding = false, rider = null } = {}) {
     return { character: { id }, name: id, carry: null, endCarry() { this.carry = null; }, root: new THREE.Object3D(), holds, hold: (k) => holds.add(k), release: (k) => holds.delete(k), fsm: { is: (...s) => s.includes(riding ? 'driving' : 'idle') } };
   };
   const placed = [];
-  const unit = { id: 'farm300', label: 'Farm 300', quad: { rider, driver: null, placeAt: (x, z) => placed.push({ x, z }) }, engine: { isRunning: false } };
+  const unit = { id: 'farm300', label: 'Farm 300', quad: { rider, driver: null, groundOffset: 0, scale: 1, physics: { reset: () => {} }, placeAt: (x, z) => placed.push({ x, z }) }, engine: { isRunning: false } };
   const events = [];
   const said = [];
   const random = () => 0.5;
@@ -25,7 +25,7 @@ function standIn({ dark = 1, riding = false, rider = null } = {}) {
     girlUnits: [unit],
     riddenUnit: null,
     player: { position: new THREE.Vector3(10, 0, 10) },
-    world: { heightAt: () => 0, layout: { yard: { x: 0, z: 0 }, bay: { x: 12, z: 12, yaw: 0, halfX: 1, halfZ: 1.5 } } },
+    world: { heightAt: () => 0, floorTopAt: () => 0, layout: { yard: { x: 0, z: 0 }, bay: { x: 12, z: 12, yaw: 0, halfX: 1, halfZ: 1.5 } } },
     settleGirl: () => {},
     graphics: {},
     removed: [],
@@ -138,7 +138,7 @@ describe('the scenes of a girl getting on with something', () => {
 describe('the smoke test running a scene that says a girl is not on foot yet', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  async function run(getsDownAfter) {
+  async function run(getsDownAfter, says = 'Jess not on foot yet (still getting down from something): run it again in a few seconds') {
     const told = [];
     let clock = 0;
     let up = true;
@@ -150,7 +150,7 @@ describe('the smoke test running a scene that says a girl is not on foot yet', (
       companions: [girl('amy'), girl('jess')],
       boardUnit: null,
       settleGirl: (c) => told.push(c.character.id),
-      console: { shell: {}, host: { scenes: () => [{ id: 'grips' }], runScene: (id) => { if (id === 'end') return []; runs.push(id); return [up ? 'Jess not on foot yet (still getting down from something): run it again in a few seconds' : 'both stood there']; } } },
+      console: { shell: {}, host: { scenes: () => [{ id: 'grips' }], runScene: (id) => { if (id === 'end') return []; runs.push(id); return [up ? says : 'both stood there']; } } },
     });
     return { r: await runEveryScene({ wait: 60 }), told, runs, clock: () => clock };
   }
@@ -161,6 +161,12 @@ describe('the smoke test running a scene that says a girl is not on foot yet', (
     expect(runs).toEqual(['grips', 'grips']);
     expect(r).toEqual({ ran: 1, listed: 1, problems: [] });
     expect(clock()).toBeLessThan(4);
+  });
+
+  it('does the same for a scene whose bay has a quad with a girl on it in the way (#2207)', async () => {
+    const { r, runs } = await run(3, 'the Ursa is where the Farm 300 goes, with someone on it: get them off first');
+    expect(runs).toEqual(['grips', 'grips']);
+    expect(r).toEqual({ ran: 1, listed: 1, problems: [] });
   });
 
   it('gives up after 20 s of game time and names the scene', async () => {

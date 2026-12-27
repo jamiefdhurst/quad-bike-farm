@@ -45,6 +45,7 @@ import { bytesByFile, checkShares, closeToFloor, neverCalled, sharesOf, summaryM
 import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './programWork.mjs';
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
+import { installPlacedWatch, placedLines } from './smokePlaced.mjs';
 import { deviceFailuresFor, installSoundWatch, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
@@ -285,18 +286,8 @@ async function measureBudget(page, note) {
 
 // The girls choose and a radio plays, then everything a player and the girls can do; then the girls are got down, for the phases if they follow.
 async function play(page, note) {
-  // What last placed each vehicle, and in which step, for a failure that finds one moving where it was put (#2207). Only names it: the reset is
-  // called as before with the same arguments, and it runs only when something places a vehicle, never each frame, so it costs a frame nothing.
-  await page.evaluate(() => {
-    for (const u of game.units) {
-      const ph = u.quad.physics;
-      const reset = ph.reset.bind(ph);
-      ph.reset = (x, y, z, yaw) => {
-        u.quad.smokePlaced = { doing: window.smokeDoing ?? 'loading', y };
-        reset(x, y, z, yaw);
-      };
-    }
-  });
+  // What last placed each vehicle, in which step and what it was put down on or in, for a failure that finds one moving where it was put (#2207).
+  await page.evaluate(installPlacedWatch);
   const madeToRun = await page.evaluate(async (limit) => {
     const g = game;
     window.smokeDoing = 'the girls made to choose and the radio played';
@@ -368,6 +359,7 @@ async function play(page, note) {
   for (const [name, fn, arg] of stages) {
     const started = Date.now();
     await page.evaluate((n) => (window.smokeDoing = n), name); // each stage names its own steps more closely as it goes (smokeActions.mjs)
+    await page.evaluate(installPlacedWatch); // again, for a vehicle delivered or spawned since
     const r = await page.evaluate(fn, arg);
     console.log(`${name}: ${r.ran} of ${r.listed} done in ${Math.round((Date.now() - started) / 1000)} s`);
     for (const ride of r.rides ?? []) console.log(`  ride ${ride.id}: moved ${ride.moved.toFixed(2)} m${ride.leftOut ? ` (not held to it: ${ride.leftOut})` : ''}`);
@@ -375,6 +367,10 @@ async function play(page, note) {
     if (!r.listed) note(`${name}: the list came back empty, so nothing of it was tried`);
     for (const p of r.problems) note(p);
   }
+  // Two vehicles put down in the same place are thrown apart, or not until something else touches them, so it is found here at its cause (#2207).
+  const { warned, failed } = placedLines(await page.evaluate(() => window.smokePlacedIn ?? []));
+  for (const line of warned) console.log(`  ${line}`);
+  for (const line of failed) note(line);
   await page.evaluate(() => {
     for (const c of game.companions) {
       for (const k of [...c.holds.keys()]) c.release(k);

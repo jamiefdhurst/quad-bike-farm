@@ -6,6 +6,7 @@ import { LORRY_PLAN, fromPlan } from '../world/layout.ts';
 import { girlActions, type GirlActionsGame, type GirlsUnit } from '../debug/girlActions.ts';
 import { jobActions, type JobsGame } from '../debug/jobActions.ts';
 import { putRight, startWarm, switchOff, type PutRightGame } from '../debug/vehicleDebug.ts';
+import { inABay, parkClear } from '../debug/parkClear.ts';
 import { SCENES, runScene } from '../debug/scenes.ts';
 import type { SceneGame } from '../debug/sceneSetups.ts';
 import { WEATHER_KINDS } from '../world/weather.ts';
@@ -569,6 +570,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       const here = host.locate(thing);
       if (!here) throw new Error(`cannot tell where ${thing} is`);
       const rad = heading === undefined ? undefined : (heading / DEG);
+      let moved = '';
       if (thing === 'me') {
         if (riding()) throw new Error('you are on a vehicle: get off first (or tp the vehicle itself)');
         const y = g.player.flying ? Math.max(here.y, ground(x, z) + 0.5) : ground(x, z) + 0.5;
@@ -577,7 +579,9 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       } else if (unitOf(thing)) {
         const q = needUnit(thing).quad;
         if (q.rider || q.driver) throw new Error(`${thing} has someone on it: they would go too, so get them off first`);
-        q.placeAt(x, z, rad ?? q.yaw);
+        // In a painted bay nothing else is left standing where it goes (#2207); anywhere else they are put where you say, one on another or not.
+        if (inABay(g.world.layout, x, z)) moved = parkClear(g, needUnit(thing), { x, z, yaw: rad ?? q.yaw }).map((u) => `; the ${u.label} moved out of its way`).join('');
+        else q.placeAt(x, z, rad ?? q.yaw);
       } else if (girlOf(thing)) {
         const c = needGirl(thing);
         const a = c.availability({ asked: true });
@@ -592,7 +596,7 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
         if (item) item.putDown({ x, z }, rad ?? item.model.rotation.y);
       }
       // Say where it was sent rather than where it reads as now: a vehicle's body only moves on the next physics step.
-      return `${thing} is at x ${round(x)}, z ${round(z)}, heading ${Math.round(norm(heading ?? here.heading))}°`;
+      return `${thing} is at x ${round(x)}, z ${round(z)}, heading ${Math.round(norm(heading ?? here.heading))}°${moved}`;
     },
 
     resetThing(thing) {

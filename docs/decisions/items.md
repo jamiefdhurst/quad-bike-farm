@@ -670,18 +670,22 @@ After the recheck: walking away ends the whole job only when nothing but setting
 
 ## The smoke test's quad put in the bay at its resting height (#2207)
 
-- **The sighting**: #2202's certified run found the switched-off Farm 300 in the bay at 1.17 m/s as the bench's menu opened, and at 1.04 m/s about 1.5 s later in the yard, so the menu shut and the yard job stopped ("Bench work stopped").
-- **What the runs showed**: the scenes put vehicle after vehicle on the yard's one spot (`tp <vehicle> to yard`), so the Farm 300 sits on a car or is pressed under one. `placeAt` keeps the height a quad had over the ground where it was, so `handJobsStartStop` put it in the bay in mid-air or below the floor, and opened the menu half a second later: a race. Its speed each 0.1 s after the placing, switched off and nobody on it:
+- **The sightings**: the certified runs for #2202 and #1543 found the switched-off Farm 300 moving in the bay (1.17 m/s, then 4.60 m/s and spinning with an Ursa 1.19 m off at 10.45 m/s), so the bench's menu stayed shut.
+- **What was wrong**: two vehicles put down in one place. `tp ursa to bench` (scenes `cableAndBelt` and `shedGirls`) stands the Ursa 1.02 m from the small bay's middle, inside the paint, and nothing cleared it. A scene after them with a quad in the bay, and the stage itself, put the Farm 300 down in it. With only one of those scenes and `girlbench` before the stage, both placings had the two bodies' boxes intersecting, in each of three runs.
+- **Whether they fly apart is chance**: the stage itself passed in all three. On the real physics with nothing else about, a throwaway test put one quad down overlapping another and then again at rest, as the scene and the stage do, and watched the Farm 300 for five seconds. With nothing overlapping it stays at 0.1 m/s.
 
-| Runs | Where it was | Speed (m/s) |
-| --- | --- | --- |
-| 3, 5, 6 | 0.41 to 0.45 m high on a car | 0.98 to 1.14, 2.28 to 2.44, 0.92 to 1.62, then 0.25 to 0.53 |
-| 4, 7, 8 | 0.31 m low under a car or the tractor | 0.63 to 0.68, 0.80, 0.46, then under 0.1 |
-| 2 (whole play part) | 0.13 m high, by the Adder | 0.39, 0.20, 0.20, 0.26, 0.26 |
+| The first time, put down | Arrangements | Over 1 m/s | Fastest |
+| --- | --- | --- | --- |
+| level, 0.3 to 1.28 m from the other's middle | 384 | 67 | 1.52 m/s |
+| 0.31 m high, as off the yard's pile | 384 | 94 | 2.12 m/s |
+| level, close to where the bench leaves the Ursa | 40 | 0 | 0.99 m/s |
 
-- **Not shown**: none of eight runs kept it over 1 m/s for two seconds, as the certified run's did, and none failed. The race is shown; that it is what the certified run met is not. No run showed a parked, switched-off quad rolling in play: each settled once on the floor. The issue stays open for a second sighting.
-- **The fix**, the queue's coordinator's choice rather than Jamie's: the stage stands the quad at its resting height on the bay's floor (`floorTopAt` less `groundOffset` times its scale) and waits up to 3 s for it to be under 0.3 m/s for three looks before it opens the menu, and the Farm 300 the same before the yard job; one that never is still fails, naming what it saw. The 1 m/s that stops a job is unchanged.
-- **What a next sighting says**: the failure line names the vehicle's place, its height over the ground, velocity and spin, asleep or parked, who is on it, what is within 4 m and which step last placed it (`smoke.mjs` names that step on every `physics.reset` in the play part). `SMOKE_HANDJOBS=1` runs the stage after a `SMOKE_SCENES` list.
+- **What that doesn't show**: how often the stage would fail, as it waits for the quad to be still and most of the worst peaks came within 0.7 s; or what gave the second sighting 4.60 and 10.45 m/s, which nothing here reached.
+- **Which sighting it explains**: it fits the second, whose failure line has the Ursa on the Farm 300 before and after the stage placed it. The first named nothing near, so it was this or the next fault, and which is not known.
+- **The other fault, fixed in #2209**: `placeAt` keeps the height a quad had over the ground where it was, so one that sat on a car went into the bay in mid-air (up to 2.44 m/s just after) and one pressed under a car went in below the floor. The stage stood it at its resting height and waits up to 3 s for it to be under 0.3 m/s.
+- **The fix**: `parkClear` (`src/debug/parkClear.ts`) moves whatever a vehicle's footprint would meet to its own place on the farm, or the nearest open ground in the yard to that, then stands the vehicle at its resting height. One in the way with someone on it is left, and the scene says so and stops. Every scene that puts a vehicle in either bay goes through it, and so does `tp` into a bay, which the stage now uses. `tp` anywhere else still puts a thing where you say.
+- **Not in play**: nothing in play brings a vehicle into a bay by placing it. The girls and you drive in, deliveries go to the yard, and every vehicle starts a load at its own place.
+- **The guard** (`tools/smokePlaced.mjs`): the play part names both vehicles and the step whenever one is put down overlapping another. In a painted bay that fails the run; elsewhere it is a line in the log, as the scenes pile vehicles on the yard's one spot on purpose. The stage's failure line still gives the vehicle's place, height, velocity, spin and what is within 4 m. `SMOKE_HANDJOBS=1` runs the stage after a `SMOKE_SCENES` list.
 
 ## At the bench the toolbox's tools hang on the board (#2188)
 

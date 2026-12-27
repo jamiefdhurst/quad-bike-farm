@@ -58,18 +58,29 @@ export interface CollectGame {
   physics?: { getRigidBody?(handle: number): unknown, removeRigidBody(body: unknown): void } | null;
 }
 
+/** The girls and the big vehicles, as finding who is on one reads them. */
+export interface GirlsOnGame {
+  companions?: { quad?: unknown, fsm?: { is?(...names: string[]): boolean } | null, onHayRide?: unknown, trailer?: unknown }[] | null;
+  bigs?: { of?(unit: unknown): { mount?: unknown } | null | undefined } | null;
+}
+
+/** The girl on `unit`, at its controls, sat on it, getting on or off it or in its other seat; none is undefined. */
+export function girlOnIt(game: GirlsOnGame, unit: { quad: unknown }): NonNullable<GirlsOnGame['companions']>[number] | undefined {
+  const girls = game.companions ?? [];
+  const big = game.bigs?.of?.(unit);
+  return girls.find((c) => c.quad === unit.quad && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling', 'starting', 'cranking', 'pushing'))
+    ?? (big?.mount ? girls.find((c) => c.onHayRide && c.trailer === big.mount) : undefined);
+}
+
 /** Why the mover can't take `unit` yet, or null (farm/collection.ts collectHold), read off the game: you on it, a girl driving or sat on it, it rolling. */
 export function holdOn(game: CollectGame, unit: CollectUnit): CollectHold | null {
   const q = unit.quad;
   const v = q.velocity;
-  const girls = game.companions ?? [];
-  const her = girls.find((c) => c.quad === q && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling', 'starting', 'cranking', 'pushing'));
-  const big = game.bigs?.of?.(unit);
-  const inIt = big?.mount ? girls.find((c) => c.onHayRide && c.trailer === big.mount) : null;
+  const her = girlOnIt(game, unit);
   return collectHold({
     youOn: game.player?.isRiding && game.player.vehicle?.unit === unit,
-    girlDriving: !!her?.fsm?.is?.('driving', 'starting', 'cranking', 'pushing'),
-    girlOn: !!(her || inIt),
+    girlDriving: her?.quad === q && !!her.fsm?.is?.('driving', 'starting', 'cranking', 'pushing'),
+    girlOn: !!her,
     // Its speed across the ground: one settling on its springs, or let go a hand's breadth up and dropping onto them, is not rolling away (#1911).
     speed: v ? Math.hypot(v.x, v.z) : 0,
     loadedOn: !!q.loadedOn || winchOn(game.winch, unit) || !!game.leads?.ends?.includes(q) || roped(game, unit),
