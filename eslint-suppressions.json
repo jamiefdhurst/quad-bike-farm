@@ -1360,11 +1360,6 @@
       "count": 1
     }
   },
-  "src/world/villageFurniture.ts": {
-    "farm/material-from-kit": {
-      "count": 1
-    }
-  },
   "src/world/villageHost.ts": {
     "import-x/no-restricted-paths": {
       "count": 1
@@ -1372,7 +1367,7 @@
   },
   "src/world/villageMaterials.ts": {
     "farm/material-from-kit": {
-      "count": 23
+      "count": 22
     }
   },
   "src/world/villageProps.ts": {

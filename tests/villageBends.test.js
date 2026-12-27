@@ -54,7 +54,7 @@ describe('the street\'s line', () => {
 describe('what stands along it', () => {
   // m from the middle of each front to the pavement's edge on the straight street, and from each thing's middle.
   const BEFORE = { shop: 3.42, n1: 12.25, n2: 11.36, n3: 10.71, n4: 10.72, n5: 9.77, n6: 10.79, n7: 11.14, s1: 4.91, s2: 4.83, s3: 5.94, s4: 6.38, s5: 7.02 };
-  const THINGS = { phone: 1.96, busStop: 1.11, farBench: -0.73, green: 16.0 };
+  const THINGS = { phone: -0.48, busStop: 1.11, farBench: -0.73, green: 16.0 };
   const gapOf = (b) => Math.abs(pavementEdgeAt(S, b.x, southOf(b)) - (southOf(b) ? b.outer.minZ : b.outer.maxZ));
 
   it('keeps each front as far from the pavement as it was, but the pub\'s, which stayed where it is with its car park', () => {
@@ -63,7 +63,7 @@ describe('what stands along it', () => {
     expect(gapOf(S.pub)).toBeCloseTo(14.1, 1); // 12.7 before
   });
 
-  it('keeps the phone box, the bus shelter, the far bench and the green as far from it', () => {
+  it('keeps the bus shelter, the far bench and the green as far from it, and has the phone box on it, against its back edge (#1545)', () => {
     for (const [k, d] of Object.entries(THINGS)) expect(Math.abs(S.roadAt(S.v[k].x, S.v[k].z).d - S.curb - d), k).toBeLessThan(0.2);
   });
 
