@@ -169,9 +169,10 @@ function shopThing(k: BenchKit, name: string): THREE.Group {
   if (!S) return root;
   const sheets = { signs: sampleSheet(officeSignTexture()), goods: shopGoodsMaterial(shopGoodsTexture(k.seeded(1545))) };
   k.trace(buildShopFront)({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1544)), groups: [] }, sheets);
-  for (const o of [...root.children]) if (o.name !== name) root.remove(o);
+  const front = root.children[0];
+  for (const o of [...front.children]) if (o.name !== name) front.remove(o);
   const mid = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
-  for (const o of root.children) o.position.sub(new THREE.Vector3(mid.x, name === 'shop-signs' ? 3 : o.position.y, mid.z));
+  for (const o of front.children) o.position.sub(new THREE.Vector3(mid.x, name === 'shop-signs' ? 3 : o.position.y, mid.z));
   root.rotation.y = Math.PI;
   return new THREE.Group().add(root);
 }

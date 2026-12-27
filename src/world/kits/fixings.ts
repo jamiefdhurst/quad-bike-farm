@@ -101,14 +101,24 @@ export function boltsMesh(points: readonly Xyz[], normal: Xyz | readonly Xyz[], 
 }
 
 /** What the fixings kit holds (#1895, world/kits/catalogue.ts). */
+/** A round bar of radius `r` from `a` to `b`, without ends unless `ends`, as nearly all of them are in something. */
+export function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, sides = 6, ends = false): THREE.BufferGeometry {
+  const way = b.clone().sub(a);
+  return new THREE.CylinderGeometry(r, r, way.length(), sides, 1, !ends).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}
+
 export const KIT: Kit = {
   name: 'Fixings',
-  about: 'Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels',
+  about: 'Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels, and the round bar between two points',
   helpers: {
     boltCircle: 'where bolts go round a circle, as points for boltsMesh',
     boltRow: 'where bolts go along a row, as points for boltsMesh',
   },
   pieces: [
+    {
+      name: 'bar', about: 'A round bar from one point to another, for a stay, a leg or a rung',
+      takes: 'a, b, r, sides, ends', sample: () => sampleMesh(bar(new THREE.Vector3(-0.2, 0.02, 0), new THREE.Vector3(0.2, 0.3, 0), 0.012, 8, true)),
+    },
     {
       name: 'boltGeometry', about: 'One bolt head, its axis along +y, of `kind`, with a washer if asked',
       takes: '{ size, kind, washer }', kinds: BOLT_KINDS, sample: (kind = 'hex') => sampleMesh(boltGeometry({ kind, size: 0.05 })),

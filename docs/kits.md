@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 320 pieces.
+63 kit modules, 321 pieces.
 
 ## Kits by thing
 
@@ -327,10 +327,11 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 ### Fixings
 
-`src/world/kits/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels.
+`src/world/kits/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels, and the round bar between two points.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 17 |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 4 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 21 |
 
@@ -391,7 +392,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `pavingTexture` | Paving slabs for the village footways | random |  |  | 1 | 2 | 1 | 1 |
 | `carParkTexture` | The pub car park's tarmac, worn and stained, with its disabled bay's blue, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
 | `hedgeTexture` | A clipped hedge's leafy face | random |  |  | 1 | 2 | 1 | 1 |
-| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 3 |
+| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font, along } |  |  | 1 | 2 | 1 | 3 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 2 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
 | `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |

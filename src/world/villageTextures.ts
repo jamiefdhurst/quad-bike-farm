@@ -1047,13 +1047,14 @@ export function heightPlateTexture(text = '2.1m'): Texture {
   });
 }
 
-/** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
 /** A sample panel in the shop's goods' material, its vertices tinted as a potato's are. */
 function tinted(o: ReturnType<typeof texturePanel>): ReturnType<typeof texturePanel> {
   o.geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: o.geometry.getAttribute('position').count }, () => [0.7, 0.5, 0.25]).flat(), 3));
   if (o.material instanceof MeshStandardMaterial && o.material.map) o.material = shopGoodsMaterial(o.material.map);
   return o;
 }
+
+/** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
 const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
 
 /**
@@ -1274,7 +1275,7 @@ export const KIT: Kit = {
     { name: 'pavingTexture', about: 'Paving slabs for the village footways', takes: 'random', sample: () => panelOf(pavingTexture(sampleRandom()), 1.2) },
     { name: 'carParkTexture', about: 'The pub car park\'s tarmac, worn and stained, with its disabled bay\'s blue, one texture over the whole car park', takes: 'random, width m, depth m, entry', sample: () => panelOf(carParkTexture(sampleRandom(), 20, 12), 2) },
     { name: 'hedgeTexture', about: 'A clipped hedge\'s leafy face', takes: 'random', sample: () => panelOf(hedgeTexture(sampleRandom()), 1.2) },
-    { name: 'fasciaTexture', about: 'A painted shop or pub fascia board: signwriter\'s lettering on a coloured ground, a rule and a border, one texture over the board', takes: 'random, { text, sub, bg, fg, accent, width, height, font }', sample: () => panelOf(fasciaTexture(sampleRandom(), { text: 'THE PLOUGH', sub: 'FREE HOUSE', width: 1024, height: 160 }), 2.4) },
+    { name: 'fasciaTexture', about: 'A painted shop or pub fascia board: signwriter\'s lettering on a coloured ground, a rule and a border, one texture over the board', takes: 'random, { text, sub, bg, fg, accent, width, height, font, along }', sample: () => panelOf(fasciaTexture(sampleRandom(), { text: 'THE PLOUGH', sub: 'FREE HOUSE', width: 1024, height: 160 }), 2.4) },
     { name: 'pubSignTexture', about: 'The pub\'s hanging sign, painted in one picture', takes: 'random, name', sample: () => panelOf(pubSignTexture(sampleRandom()), 1) },
     { name: 'villageSignTexture', about: 'The village\'s name sign on its post', takes: 'random, name', sample: () => panelOf(villageSignTexture(sampleRandom()), 1) },
     { name: 'limitSignTexture', about: 'A round speed limit sign', takes: 'mph', sample: () => panelOf(limitSignTexture(20), 0.6) },

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';
-import { boltGeometry } from './kits/fixings.ts';
+import { bar, boltGeometry } from './kits/fixings.ts';
 import { addPallet, sawnTimber, PALLET } from './kits/timber.ts';
 import { Parts } from './parts.ts';
 import { BOARD_FACE, HANGING_FACE, officeOutline, type OfficeFace } from './postOfficeFace.ts';
@@ -31,7 +31,6 @@ export interface ShopFrontSheets { signs: THREE.Material; goods: THREE.Material 
 
 type Rgb = readonly [number, number, number];
 const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
-const UP = V(0, 1, 0);
 /** m: how far a foot goes into what it stands on. */
 const SUNK = 0.012;
 
@@ -40,12 +39,6 @@ const put = (g: THREE.Object3D, geo: THREE.BufferGeometry, material: THREE.Mater
   g.add(m);
   return m;
 };
-
-/** A round bar of radius `r` from `a` to `b`. */
-function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, sides = 6, ends = false): THREE.BufferGeometry {
-  const way = b.clone().sub(a);
-  return new THREE.CylinderGeometry(r, r, way.length(), sides, 1, !ends).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-}
 
 /** `geo` with its uv put on `patch` of the goods' sheet, and its vertices tinted by `tint`, which is given each one's place. */
 function onGoods(geo: THREE.BufferGeometry, patch: Patch, tint: Rgb | ((x: number, y: number, z: number) => Rgb) = [1, 1, 1]): THREE.BufferGeometry {
@@ -498,13 +491,17 @@ export function buildShopFront(ctx: ShopFrontContext & { S: VillageShape }, { si
   const b = S.shop;
   if (!b) return;
   const floor = ctx.heights.heightAt(b.x, b.z);
+  const front = new THREE.Group(); // one group for all of it, so each material in it is drawn once
+  front.name = 'shop-front';
+  front.position.set(b.x, floor, b.z);
+  ctx.root.add(front);
+  ctx.groups.push(front);
   const group = (name: string, x: number, y: number, z: number): THREE.Group => {
     const g = new THREE.Group();
     g.name = name;
-    g.position.set(x, y, z);
+    g.position.set(x - b.x, y - floor, z - b.z);
     g.rotation.y = b.yaw;
-    ctx.root.add(g);
-    ctx.groups.push(g);
+    front.add(g);
     return g;
   };
   const wall = group('shop-signs', b.x, floor, b.z);

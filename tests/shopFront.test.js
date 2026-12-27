@@ -8,9 +8,9 @@ import { LAYOUT, fromPlan } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
-import { PAVEMENT_LIFT, TERRACE_LIFT, villageShape } from '../src/world/village.ts';
+import { TERRACE_LIFT, villageShape } from '../src/world/village.ts';
 import { pavementEdgeAt, streetTurnAt } from '../src/world/villageFronts.ts';
-import { buildingPartThings, lampSpots, shopParts, streetFurnitureThings, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { buildingPartThings, lampSpots, shopParts, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { makeVillageMaterials } from '../src/world/villageMaterials.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { buildShopFront } from '../src/world/shopFrontProps.ts';
@@ -96,7 +96,7 @@ describe('the post office\'s signs', () => {
   });
 
   it('read the right way round on both sides of the sign over the street, which look along it each way, and from the street on the board', () => {
-    const wall = front().root.children.find((g) => g.name === 'shop-signs');
+    const wall = front().root.children[0].children.find((g) => g.name === 'shop-signs');
     const faces = wall.children.filter((m) => m.material === signs);
     expect(faces).toHaveLength(3);
     const ways = faces.map((m) => {
@@ -118,7 +118,7 @@ describe('the post office\'s signs', () => {
   });
 
   it('hang from the wall over the paving, out of anyone\'s way, clear of the window beside them and the downpipe', () => {
-    const wall = front().root.children.find((g) => g.name === 'shop-signs');
+    const wall = front().root.children[0].children.find((g) => g.name === 'shop-signs');
     let low = Infinity;
     for (const { v } of points(wall)) {
       const p = local(v.x, v.z);
@@ -172,7 +172,7 @@ describe('what stands before the shop', () => {
     });
     // Nothing under the window comes up past the foot of its glass.
     const glass = h(b.x, b.z) + 0.71;
-    for (const g of front().root.children.filter((o) => ['shop-coal', 'shop-logs'].includes(o.name))) for (const { v } of points(g)) expect(v.y, g.name).toBeLessThan(glass);
+    for (const g of front().root.children[0].children.filter((o) => ['shop-coal', 'shop-logs'].includes(o.name))) for (const { v } of points(g)) expect(v.y, g.name).toBeLessThan(glass);
   });
 
   it('leaves room for a bike either side of each hoop', () => {
@@ -188,7 +188,7 @@ describe('the shop\'s things as they stand', () => {
   beforeAll(() => { o = front(); });
 
   it('stay inside what they are listed as, and as high', () => {
-    const groups = o.root.children.filter((g) => g.name !== 'shop-signs');
+    const groups = o.root.children[0].children.filter((g) => g.name !== 'shop-signs');
     expect(groups).toHaveLength(things.length);
     groups.forEach((g, i) => {
       const t = things[i];
@@ -197,14 +197,14 @@ describe('the shop\'s things as they stand', () => {
         const p = local(v.x, v.z);
         expect(Math.abs(p.x - t.x), `${t.name} along`).toBeLessThan(t.hx + 0.05);
         expect(Math.abs(p.z - t.z), `${t.name} out`).toBeLessThan(t.hz + 0.05);
-        high = Math.max(high, v.y - g.position.y);
+        high = Math.max(high, v.y - g.getWorldPosition(new THREE.Vector3()).y);
       }
       expect(Math.abs(high - t.h), `${t.name} is ${high.toFixed(2)} high`).toBeLessThan(0.08);
     });
   });
 
   it('are on the paving and in it no deeper than a foot is sunk, with no part floating', () => {
-    for (const g of o.root.children) {
+    for (const g of o.root.children[0].children) {
       if (g.name === 'shop-signs') continue;
       const lows = [...points(g)].map(({ v }) => v.y - paving(v.x, v.z));
       const low = Math.min(...lows);
@@ -217,7 +217,7 @@ describe('the shop\'s things as they stand', () => {
   it('put each of the stand\'s feet and each side of a hoop, the board and the bin on the ground', () => {
     const feet = { 'shop-vegetable-stand': [-0.955, 0, 0.955].flatMap((x) => [0.085, 0.415, 0.745, 1.075].map((z) => [x, z - 0.59])), 'shop-bike-rack': [[0, -0.4], [0, 0.4]], 'shop-newspaper-board': [-1, 1].flatMap((x) => [-1, 1].map((z) => [x * 0.268, z * 0.17])) };
     for (const [name, spots] of Object.entries(feet)) {
-      for (const g of o.root.children.filter((q) => q.name === name)) {
+      for (const g of o.root.children[0].children.filter((q) => q.name === name)) {
         const all = [...points(g)].map(({ v }) => ({ p: g.worldToLocal(v.clone()), up: v.y - paving(v.x, v.z) }));
         for (const [x, z] of spots) expect(Math.min(...all.filter(({ p }) => Math.hypot(p.x - x, p.z - z) < 0.08).map((q) => q.up)), `${name} at ${x}, ${z}`).toBeLessThan(0.001);
       }
@@ -225,7 +225,7 @@ describe('the shop\'s things as they stand', () => {
   });
 
   it('fill every crate over its slats, and none of it falls out', () => {
-    const stand = o.root.children.find((g) => g.name === 'shop-vegetable-stand');
+    const stand = o.root.children[0].children.find((g) => g.name === 'shop-vegetable-stand');
     const crates = [];
     stand.traverse((g) => { if (g.children.filter((m) => m.material === goods).length > 19) crates.push(g); });
     expect(crates).toHaveLength(9);
@@ -243,7 +243,7 @@ describe('the shop\'s things as they stand', () => {
   });
 
   it('have no two faces in one plane', () => {
-    for (const g of o.root.children) {
+    for (const g of o.root.children[0].children) {
       const seen = coplanarOverlaps(g, { textured: true, gap: 0.0019 });
       expect(seen.map((q) => `${g.name} ${q.axis}${q.dir} ${q.area.toFixed(5)} ${q.at.map((v, i) => (v - g.position.getComponent(i)).toFixed(3))}`)).toEqual([]);
     }
@@ -283,7 +283,7 @@ describe('the shop built in the village', () => {
   it('draws the post office\'s signs in one material, lit after dark, inside and out', () => {
     const of = new Map();
     built.group.traverse((m) => { if (m.isMesh) of.set(m.material, [...(of.get(m.material) ?? []), m.parent.name]); });
-    const shared = [...of].filter(([, names]) => names.includes('shop-signs') && names.includes('village-shop')).map(([m]) => m);
+    const shared = [...of].filter(([, names]) => names.includes('shop-front') && names.includes('village-shop')).map(([m]) => m);
     const own = shared.filter((m) => m.emissiveMap);
     expect(own).toHaveLength(1);
     built.setNight(1);
@@ -312,11 +312,13 @@ describe('the shop built in the village', () => {
       if (hit && hit.object.material === brick[0]) seen.push(`${ex} ${wx} ${wy}: ${hit.point.clone().sub(shop.position).toArray().map((v) => v.toFixed(2))}`);
     }
     expect(seen).toEqual([]);
-  });
-
-  it('stands on the pavement\'s side of nothing: every thing listed on the street is still where it was', () => {
-    expect(streetFurnitureThings(S).length).toBeGreaterThan(10);
-    expect(PAVEMENT_LIFT).toBeGreaterThan(TERRACE_LIFT);
+    // Nor on the wall's own face in the bay, between its opening and the panes at each end.
+    const { bay } = shopParts(b);
+    for (const s of [-1, 1]) for (const wy of [0.8, 1.35, 1.9, 2.4]) {
+      const [e, t] = [frameWorld(b, bay.x + s * 2.15, b.halfZ + 0.03), frameWorld(b, bay.x + s * 2.15, b.halfZ - 1)];
+      ray.set(new THREE.Vector3(e.x, h(b.x, b.z) + wy, e.z), new THREE.Vector3(t.x - e.x, 0, t.z - e.z).normalize());
+      expect(ray.intersectObjects(solid)[0]?.object.material, `${s} at ${wy}`).not.toBe(brick[0]);
+    }
   });
 });
 

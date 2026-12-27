@@ -566,8 +566,8 @@ export const FARM = {
     },
     {
       q: 'Where is the post office?',
-      a: `In the village shop, Pargeter's Stores, at the counter inside. Look for the red sign with a horn on it, hung out over the door from an iron bracket, which you can read from
-          either end of the street. The vegetables, coal and logs outside are only for looking at: what you can buy is on the counter. If you left something where one of
+      a: `In the village shop, Pargeter's Stores, at the counter inside. Look for the red sign with a horn on it, hung out from the wall by the door on an iron bracket and facing along
+          the street both ways. The vegetables, coal and logs outside are only for looking at: what you can buy is on the counter. If you left something where one of
           them stands now, it has been put beside it.
           <code>scene shopfront</code> in the console puts you there.`,
     },

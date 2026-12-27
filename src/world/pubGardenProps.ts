@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';
-import { boltGeometry } from './kits/fixings.ts';
+import { bar, boltGeometry } from './kits/fixings.ts';
 import { linkChainGeometry } from './kits/linkChain.ts';
 import { sawnTimber } from './kits/timber.ts';
 import { boardLines, postSign, roundTables, GARDEN_CHAIR, PARASOL, POST_SIGN, PUB_BOARD, ROUND_TABLE, type GardenChair } from './pubGarden.ts';
@@ -56,12 +56,6 @@ const wood = (g: THREE.Object3D, material: THREE.Material, [w, h, d]: readonly n
 function strut(a: THREE.Vector3, b: THREE.Vector3, w: number, d: number): THREE.BufferGeometry {
   const way = b.clone().sub(a);
   return sawnTimber(w, way.length(), d, 0.6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
-}
-
-/** A round bar of radius `r` from `a` to `b`, without ends unless `ends`, as nearly all of them are in something. */
-function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, sides = 6, ends = false): THREE.BufferGeometry {
-  const way = b.clone().sub(a);
-  return new THREE.CylinderGeometry(r, r, way.length(), sides, 1, !ends).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 }
 
 /** `from` carried on past `through` until it is `sunk` below the ground, which `at` has in the group's own frame. */
