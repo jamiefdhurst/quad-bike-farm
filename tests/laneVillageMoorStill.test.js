@@ -172,7 +172,7 @@ const BEFORE = {
   // #1543 stood the pub's sign on a post, round tables and chairs outside it, after everything else, and rebuilt its picnic tables and its A-board: re-recorded for the new
   // things' 13 colliders, and with them taken out every collider is main's 846 and f98deec5 (the last test below). No chance drawn is another's, and of what is drawn every mesh
   // is main's but the picnic tables, and the A-board's, its timber's and its iron's in the pub.
-  buildVillage: { colliders: 859, colliderHash: '2fc386d7', drawnHash: 'c4d38bed' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 859, colliderHash: '2fc386d7', drawnHash: '972a7cfd' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

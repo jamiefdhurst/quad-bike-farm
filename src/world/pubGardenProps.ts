@@ -264,7 +264,7 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
   for (let i = 0; i < panels; i++) {
     const a = turn(i); // (each rib stops just inside the cloth's corner, so its end doesn't show past it)
     for (const [d0, d1] of [[0.03, r * 0.52], [r * 0.52, r - 0.022]]) {
-      const [p, q] = [out(a, d0, slope(d0) - 0.017), out(a, d1, slope(d1) - 0.017)];
+      const [p, q] = [out(a, d0, slope(d0) - 0.0135), out(a, d1, slope(d1) - 0.0135)];
       put(g, sawnTimber(Math.hypot(d1 - d0, q.y - p.y) + 0.006, 0.02, 0.018, 0.6).rotateZ(Math.atan2(q.y - p.y, d1 - d0)).translate((d0 + d1) / 2, (p.y + q.y) / 2, 0).rotateY(-a), M.timber);
     }
     put(g, bar(out(a, 0.03, runner), out(a, r * 0.5, slope(r * 0.5) - 0.022), 0.008, 5), M.timber); // its stay
