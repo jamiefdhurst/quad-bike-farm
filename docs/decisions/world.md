@@ -3102,3 +3102,4 @@ Jamie, walking past it: "Telephone box is too basic, and is back from the path t
 - **An old farm:** what lies on the pavement there goes beside it on load, as `streetSolids` has it from the same place.
 - **One sheet and one material,** the lamp's light on it a second picture of the sheet, black outside. It is lit by that alone, and by nothing in the frame. The old glass's texture and two materials, which nothing had been drawn in, are gone.
 - **Nothing drawn after it moved:** the old sign and notice drew 3,044 numbers from the village's stream, which are still taken. All 619,192 other triangles of the village hash as they did.
+- **What it costs:** 8,970 triangles for a box that was 2,284, so the street by the village spot draws 6,686 more (2,554,694) in the same 924 calls, and the wood is as it was.

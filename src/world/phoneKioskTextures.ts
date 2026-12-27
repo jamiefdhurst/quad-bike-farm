@@ -15,7 +15,7 @@ export const KIOSK_SIZE = { w: 1024, h: 1024 };
 export const SIDE_PATCH = { w: 0.92, h: 2.5 };
 /** Where each thing is on the sheet. */
 export const KIOSK_SHEET = {
-  side: { x: 0, y: 0, w: 352, h: 980 }, roof: { x: 364, y: 0, w: 230, h: 230 }, gold: { x: 794, y: 70, w: 60, h: 60 }, steel: { x: 934, y: 0, w: 60, h: 60 }, dark: { x: 934, y: 140, w: 40, h: 40 },
+  side: { x: 0, y: 0, w: 352, h: 980 }, roof: { x: 364, y: 0, w: 230, h: 230 }, gold: { x: 794, y: 70, w: 60, h: 60 }, steel: { x: 934, y: 0, w: 60, h: 60 }, dark: { x: 934, y: 140, w: 40, h: 40 }, umber: { x: 984, y: 140, w: 30, h: 40 },
   brass: { x: 894, y: 140, w: 30, h: 40 }, slab: { x: 524, y: 714, w: 150, h: 150 },
   sign: { x: 364, y: 880, w: 640, h: 97 },
   inside: { x: 604, y: 0, w: 180, h: 180 }, cream: { x: 794, y: 0, w: 60, h: 60 }, black: { x: 864, y: 0, w: 60, h: 60 }, paper: { x: 864, y: 70, w: 60, h: 60 }, crackle: { x: 934, y: 70, w: 60, h: 60 },
@@ -31,6 +31,7 @@ const LIT: Partial<Record<KioskPatch, number>> = {
 };
 
 const RED = '#b8161c';
+const EDGE = 5; // px a thing's own colour runs on past its patch, so the red round it doesn't show along its edges from further off
 const FONT = 'Arial, Helvetica, sans-serif';
 
 /** Soft blotches and fine specks over `p`, so no paint is one colour. */
@@ -55,17 +56,26 @@ function worn(ctx: Ctx, random: Random, p: Patch, blots: number, specks: number,
 function side(ctx: Ctx, random: Random, p: Patch): void {
   ctx.fillStyle = RED;
   ctx.fillRect(p.x, p.y, p.w, p.h);
-  worn(ctx, random, p, 46, 420, 0.15);
+  worn(ctx, random, p, 46, 200, 0.15);
+  for (let i = 0; i < 7; i++) { // where the sun has had it: broad, pale and pinker, most of it high up
+    const [x, y, r] = [p.x + random() * p.w, p.y + random() ** 1.6 * p.h, p.w * (0.35 + random() * 0.4)];
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(226,104,92,${0.1 + random() * 0.12})`);
+    g.addColorStop(1, 'rgba(226,104,92,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(p.x, Math.max(p.y, y - r), p.w, r * 2);
+  }
   const X = (x: number): number => p.x + (x / SIDE_PATCH.w + 0.5) * p.w;
   const Y = (y: number): number => p.y + (1 - y / SIDE_PATCH.h) * p.h;
-  for (let i = 0; i < 70; i++) { // the rain's streaks, from under the band and off each bar
-    const [x, y] = [p.x + random() * p.w, random() < 0.5 ? Y(PANEL.head) : Y(GLAZING.foot)];
-    const long = 20 + random() * 90;
+  for (let i = 0; i < 26; i++) { // the rain's streaks, from under the band and the glazing, thickest by their corners
+    const [u, high] = [random(), random() < 0.45];
+    const [x, y] = [X((random() < 0.5 ? -1 : 1) * (0.36 - 0.34 * u * u)), high ? Y(PANEL.head) : Y(GLAZING.foot)];
+    const long = 12 + random() ** 2 * 120;
     const g = ctx.createLinearGradient(0, y, 0, y + long);
     g.addColorStop(0, `rgba(36,8,10,${0.1 + random() * 0.14})`);
     g.addColorStop(1, 'rgba(36,8,10,0)');
     ctx.fillStyle = g;
-    ctx.fillRect(x, y, 1 + random() * 2.4, long);
+    ctx.fillRect(x, y, 1 + random() ** 2 * 7, long);
   }
   const foot = ctx.createLinearGradient(0, Y(0.5), 0, Y(0));
   foot.addColorStop(0, 'rgba(46,34,26,0)');
@@ -76,6 +86,14 @@ function side(ctx: Ctx, random: Random, p: Patch): void {
   for (let i = 0; i < 150; i++) { // splashes
     ctx.fillStyle = `rgba(62,48,36,${0.15 + random() * 0.35})`;
     ctx.fillRect(p.x + random() * p.w, Y(0.36 * random() ** 2), 1 + random() * 2, 1 + random() * 2);
+  }
+  for (const [x, r] of [[-0.41, 26], [0.4, 18], [0.12, 11]]) { // rust coming through at the foot
+    const g = ctx.createRadialGradient(X(x), Y(0.1), 0, X(x), Y(0.1), r);
+    g.addColorStop(0, 'rgba(112,58,28,0.7)');
+    g.addColorStop(0.5, 'rgba(112,58,28,0.35)');
+    g.addColorStop(1, 'rgba(112,58,28,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(X(x) - r, Y(0.1) - r, r * 2, r * 2);
   }
   ctx.strokeStyle = 'rgba(30,4,8,0.42)';
   ctx.lineWidth = 2.4;
@@ -95,10 +113,10 @@ function side(ctx: Ctx, random: Random, p: Patch): void {
 function roof(ctx: Ctx, random: Random, p: Patch): void {
   ctx.fillStyle = '#b0191e';
   ctx.fillRect(p.x, p.y, p.w, p.h);
-  worn(ctx, random, p, 30, 700, 0.2);
+  worn(ctx, random, p, 30, 160, 0.2);
   const [cx, cy] = [p.x + p.w / 2, p.y + p.h / 2];
   const sun = ctx.createRadialGradient(cx, cy, 0, cx, cy, p.w * 0.5);
-  sun.addColorStop(0, 'rgba(255,170,150,0.16)');
+  sun.addColorStop(0, 'rgba(240,150,130,0.3)');
   sun.addColorStop(1, 'rgba(255,170,150,0)');
   ctx.fillStyle = sun;
   ctx.fillRect(p.x, p.y, p.w, p.h);
@@ -282,15 +300,23 @@ function paintKiosk(ctx: Ctx, random: Random): void {
   const P = KIOSK_SHEET;
   const flat = (p: Patch, colour: string, blots = 6, strength = 0.1): void => {
     ctx.fillStyle = colour;
-    ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillRect(p.x - EDGE, p.y - EDGE, p.w + EDGE * 2, p.h + EDGE * 2);
     worn(ctx, random, p, blots, 120, strength);
   };
   flat({ x: 0, y: 0, ...KIOSK_SIZE }, RED, 0, 0); // red between the patches, so none bleeds dark into the paint from far off
+  for (const [p, colour] of [[P.coins, '#232629'], [P.spines, '#2a2a2a'], [P.dial, '#1a1b1d'], [P.mirror, '#a9bac0'], [P.left, '#e8e0c8'], [P.right, '#e8e0c8'], [P.place, '#e8e0c8']] as const) flat(p, colour, 0, 0);
   side(ctx, random, P.side);
   roof(ctx, random, P.roof);
-  flat(P.gold, '#c99b34', 6, 0.12);
+  flat(P.gold, '#d2a53c', 6, 0.12);
+  flat(P.umber, '#6d4a1c', 3, 0.1); // the hollows of the crown
   flat(P.steel, '#b4b8ba', 6, 0.06);
-  flat(P.dark, '#141516', 2, 0.04);
+  const d = P.dark; // the pull's hollow, lighter towards its lower lip
+  const cup = ctx.createLinearGradient(0, d.y, 0, d.y + d.h);
+  cup.addColorStop(0, '#0d0e0f');
+  cup.addColorStop(0.55, '#3a3d3f');
+  cup.addColorStop(1, '#8b9092');
+  ctx.fillStyle = cup;
+  ctx.fillRect(d.x, d.y, d.w, d.h);
   flat(P.brass, '#a98a42', 3, 0.1);
   sign(ctx, random, P.sign);
   flat(P.inside, '#a0151b', 20, 0.14);
@@ -298,11 +324,28 @@ function paintKiosk(ctx: Ctx, random: Random): void {
   flat(P.black, '#1a1b1d', 5, 0.05);
   flat(P.paper, '#ddd4ba', 6, 0.08);
   flat(P.crackle, '#2c2f32', 8, 0.12);
+  const k = P.crackle; // a cover's edge and its screws
+  ctx.strokeStyle = 'rgba(8,9,10,0.75)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(k.x + 4, k.y + 3, k.w - 8, k.h - 6);
+  ctx.fillStyle = '#8d9294';
+  for (const [x, y] of [[8, 7], [52, 7], [8, 53], [52, 53]]) ctx.fillRect(k.x + x - 1, k.y + y - 1, 2.5, 2.5);
   flat(P.bulb, '#fff4d2', 0, 0);
   flat(P.leather, '#5a3a22', 6, 0.12);
   flat(P.floor, '#8d8a82', 30, 0.14);
   concrete(ctx, random, P.slab);
-  const f = P.floor; // the floor trodden pale in the middle, leaves and dirt at its edges
+  const f = P.floor; // the floor trodden dark before the shelf, leaves and dirt at its edges
+  const trod = ctx.createRadialGradient(f.x + 75, f.y + 70, 6, f.x + 75, f.y + 70, 62);
+  trod.addColorStop(0, 'rgba(48,44,38,0.42)');
+  trod.addColorStop(1, 'rgba(48,44,38,0)');
+  ctx.fillStyle = trod;
+  ctx.fillRect(f.x, f.y, f.w, f.h);
+  for (const [x, y, turn] of [[24, 128, 0.5], [120, 24, 2], [134, 118, 1.2]]) {
+    ctx.fillStyle = '#7a4d1e';
+    ctx.beginPath();
+    ctx.ellipse(f.x + x, f.y + y, 7, 3.4, turn, 0, Math.PI * 2);
+    ctx.fill();
+  }
   for (let i = 0; i < 90; i++) {
     const edge = random() < 0.5;
     const [u, v] = [random(), random() < 0.5 ? random() ** 3 * 0.3 : 1 - random() ** 3 * 0.3];
@@ -350,6 +393,11 @@ export function phoneKioskTexture(lit = false): CanvasTexture<HTMLCanvasElement>
       ctx.fillStyle = `rgb(${Math.round(255 * k)},${Math.round(232 * k)},${Math.round(186 * k)})`; // a warm bulb's light on it
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
+    const s = KIOSK_SHEET.sign; // the bulb hangs behind the middle of each glass
+    const glow = ctx.createLinearGradient(s.x, 0, s.x + s.w, 0);
+    for (const [t, c] of [[0, '#8f887c'], [0.3, '#dcd6ca'], [0.5, '#ffffff'], [0.7, '#dcd6ca'], [1, '#8f887c']] as const) glow.addColorStop(t, c);
+    ctx.fillStyle = glow;
+    ctx.fillRect(s.x, s.y, s.w, s.h);
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#000'; // all the rest, and between the patches
     ctx.beginPath();

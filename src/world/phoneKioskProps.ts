@@ -110,7 +110,7 @@ const LEVELS: readonly Level[] = [
   { half: KIOSK.post, round: 0.03, y: PANEL.head }, { half: KIOSK.post, round: 0.03, y: PANEL.foot },
   { half: KIOSK.post, round: 0.03, y: 0.119 }, { half: 0.443, round: 0.04, y: 0.114 }, { half: 0.4475, round: 0.044, y: 0.106 }, { half: KIOSK.plinth, round: 0.05, y: -0.01 },
 ];
-const ALONG = [0.09, 0.18, 0.27, SIGN_SLOT.half, PANEL.half];
+const ALONG = [0.07, 0.14, 0.21, 0.28, SIGN_SLOT.half, PANEL.half];
 const STOPS = [...ALONG.map((x) => -x).reverse(), 0, ...ALONG];
 const TURN = 3; // pieces round a corner
 
@@ -237,13 +237,13 @@ const tube = (patch: KioskPatch, points: readonly Vec[], r: number, pieces: numb
 /** The crown in relief on a face, its foot's middle at the origin: the cap in its arches, the circlet, the roll under it, three crosses, and the orb and its cross. */
 function crown(): THREE.BufferGeometry {
   const S = CROWN.size;
-  const plate = (points: ReadonlyArray<Uv>, deep: number): THREE.BufferGeometry =>
-    painted(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x * S, y * S))), { depth: deep + 0.003, bevelEnabled: false }).translate(0, 0, -0.003), 'gold');
+  const plate = (points: ReadonlyArray<Uv>, deep: number, patch: KioskPatch = 'gold'): THREE.BufferGeometry =>
+    painted(new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x * S, y * S))), { depth: deep + 0.003, bevelEnabled: false }).translate(0, 0, -0.003), patch);
   const lump = (w: number, h: number, x: number, y: number, deep: number): THREE.BufferGeometry => box('gold', w * S, h * S, deep, x * S, y * S, deep / 2 - 0.001);
   const arches = [-1, 1].map((k) => tube('gold', CROWN_ARCH.map(([x, y]): Vec => [k * x * S, y * S, 0.004]), 0.0036, 7, 5));
   const crosses = [[0, 0.37, 0.0115], [-0.33, 0.35, 0.0095], [0.33, 0.35, 0.0095]].flatMap(([x, y, deep]) => [lump(0.055, 0.2, x, y, deep), lump(0.17, 0.06, x, y + 0.015, deep - 0.0035)]);
   const parts = [
-    plate(CROWN_CAP, 0.003), plate(CROWN_CIRCLET, 0.0075), plate(CROWN_ROLL, 0.0045), ...arches, ...crosses, lump(0.05, 0.4, 0, 0.58, 0.0075),
+    plate(CROWN_CAP, 0.003, 'umber'), plate(CROWN_CIRCLET, 0.0075), plate(CROWN_ROLL, 0.0045), ...arches, ...crosses, lump(0.05, 0.4, 0, 0.58, 0.0075),
     painted(new THREE.SphereGeometry(0.065 * S, 8, 5), 'gold').translate(0, 0.82 * S, 0.004), lump(0.05, 0.17, 0, 0.93, 0.007), lump(0.14, 0.045, 0, 0.945, 0.0035),
   ];
   return merged(parts);
@@ -260,7 +260,7 @@ function merged(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
 function telephoneBody(): THREE.BufferGeometry {
   const skin = new Skin();
   const levels = [[0.1, 0.085, 0, 0], [0.103, 0.088, 0.012, 0], [0.095, 0.078, 0.03, 0], [0.064, 0.058, 0.085, -0.015], [0.056, 0.048, 0.098, -0.017]];
-  const n = 16;
+  const n = 20;
   const rings = levels.map(([w, d, y, z]) => Array.from({ length: n }, (_, i): Vec => {
     const a = (i / n) * Math.PI * 2;
     const [s, c] = [Math.sin(a), Math.cos(a)];
@@ -355,10 +355,15 @@ export function kioskModel(M: KioskContext['M']): THREE.Group {
     return m;
   };
   const { slab } = KIOSK;
-  const foot = painted(new THREE.BoxGeometry(slab.half * 2, slab.deep, slab.half * 2), 'slab').translate(0, -slab.deep / 2, 0);
-  const [pos, uv] = [foot.getAttribute('position'), foot.getAttribute('uv')];
-  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23]) uv.setXY(i, ...patchUv('slab', (i < 8 ? pos.getZ(i) : pos.getX(i)) + 0.5, 1 + pos.getY(i))); // its sides, a strip of the patch as deep as they are
-  put('slab', foot);
+  const foot = new Skin();
+  const stone = (x: number, v: number): Uv => patchUv('slab', x + 0.5, v);
+  for (const at of SIDES) { // its sides, a strip of the patch as deep as they are, an edge taken off, and its top
+    const [h, e] = [slab.half, slab.half - 0.012];
+    foot.quad(at(-h, -slab.deep, h), at(h, -slab.deep, h), at(h, -0.012, h), at(-h, -0.012, h), stone(-h, 0.6), stone(h, 0.6), stone(h, 0.9), stone(-h, 0.9));
+    foot.quad(at(-h, -0.012, h), at(h, -0.012, h), at(e, 0, e), at(-e, 0, e), stone(-h, 0.9), stone(h, 0.9), stone(e, 0.915), stone(-e, 0.915));
+    foot.tri(at(-e, 0, e), at(e, 0, e), [0, 0, 0], stone(-e, 0.03), stone(e, 0.03), stone(0, 0.5));
+  }
+  put('slab', foot.geometry(0.5));
   const skin = new Skin();
   shell(skin);
   SIDES.forEach((_, s) => panel(skin, s));
