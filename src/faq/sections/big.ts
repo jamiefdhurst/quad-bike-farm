@@ -643,7 +643,7 @@ export const BIG = {
     },
     {
       q: 'How do I clear a misted screen?',
-      a: `Warm the engine up. Once it is warm the heater blows from the slots along the foot of the screen, and the mist clears from them upwards in a widening
+      a: `Warm the engine up. Once it is warm the heater blows up the screen from its foot, and the mist clears from there upwards in a widening
           fan; the side windows and the back are the last to clear. The wipers (<kbd>X</kbd>) clear whatever the blades sweep over, and the mist comes back after a
           minute or so if the cab is still cold and full. When it is bad and you are driving, one of the girls says so and wipes her side with her sleeve (Amy)
           or draws on it with her finger (Jess), and the drawing shows clear until the rest has fogged over again.`,

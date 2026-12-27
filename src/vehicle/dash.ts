@@ -1264,11 +1264,11 @@ function buildCrag(): Dash {
         ctx.fillStyle = 'rgba(255, 70, 40, 0.28)';
         ctx.fillRect(x - 11, y - 9.5, 22, 19);
       }
-      ctx.fillStyle = lit ? '#ff3b24' : '#4f1f19';
+      ctx.fillStyle = lit ? '#ff3b24' : '#2b100d';
       ctx.fillRect(x - 9.5, y - 8, 19, 16);
       if (!tile) return;
       const [kind, , dx, dy] = tile;
-      const ink = lit ? '#fff4ee' : '#140705';
+      const ink = lit ? '#fff4ee' : '#0b0303';
       if (kind !== 'hazard') {
         warnSymbol(ctx, kind, x + dx, y + dy, ink, true, 0.95, false);
         return;

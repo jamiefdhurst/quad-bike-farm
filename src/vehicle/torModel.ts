@@ -51,7 +51,7 @@ export function buildTorModel(
   const smoke = new THREE.MeshStandardMaterial({ color: 0x4d5254, roughness: 0.2 }); // the reverse lens: smoked until it lights
   const reflector = new THREE.MeshStandardMaterial({ color: 0x6e1712, roughness: 0.2 }); // the red reflectors under the tail lamps
   const sideMat = new THREE.MeshStandardMaterial({ color: 0x555a5c, roughness: 0.2, emissive: 0x000000 }); // the sidelamps: smoked until the headlights come on (setHeadlights lights them)
-  const trim = trimMaterials(false);
+  const trim = trimMaterials();
   const frame = MAT.galv; // the screen's and the windows' frames and the cappings are galvanised
   const webbing = webbingMaterial();
   const dashMetal = new THREE.MeshStandardMaterial({ color: 0x6b7152, roughness: 0.6, metalness: 0.15 }); // the dash: painted metal, olive

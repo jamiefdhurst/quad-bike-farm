@@ -217,15 +217,15 @@ export async function moveOn(rig, model, belt, { seconds, pose = null, drive = f
   rig.pose = SEAT_POSES.bench;
 }
 
-/** Sits her in every seat of both cars in turn, lays her belt and measures it: what breaks, as strings. */
-export async function measureBelts(rig, outfit) {
+/** Sits her in every seat of the cars in turn (or of `models`, each seat a belt's name and where she sits for it), lays her belt and measures it: what breaks, as strings. */
+export async function measureBelts(rig, outfit, { models = null, seats = Object.keys(SEATS).map((s) => [s, s]) } = {}) {
   const { fitBeltTo, hipsIn, beltShape } = await import('../../src/npc/beltSurface.ts');
   const { fitWornBelt } = await import('../../src/vehicle/detail/beltFit.ts');
   const fails = [];
-  for (const { id, model } of await cars()) {
-    for (const seat of Object.keys(SEATS)) {
+  for (const { id, model } of models ?? await cars()) {
+    for (const [seat, anchor] of seats) {
       const belt = model.getObjectByName(`belt_${seat}`);
-      const stand = await sit(rig, model, seat);
+      const stand = await sit(rig, model, anchor);
       belt.userData.fittedTo = null;
       fitBeltTo(belt, rig, outfit);
       const surfs = await herSurfaces(rig, belt);

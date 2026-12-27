@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
+import { bevelBox } from './moulded.ts';
 import { lathe } from '../quadGeometry.ts';
 import { sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
@@ -26,14 +27,15 @@ export function buildToggle({ on = false, mats = {} }: { on?: boolean; mats?: Ki
 }
 
 /** A rocker switch in a bezel, `on` pressed at the top; `mats.symbol` colours the bar on its face (a lamp colour, say). */
-export function buildRocker({ on = false, w = 0.02, h = 0.03, mats = {} }: { on?: boolean; w?: number; h?: number; mats?: KitMats } = {}): THREE.Group {
+export function buildRocker({ on = false, w = 0.02, h = 0.03, plain = false, mats = {} }: { on?: boolean; w?: number; h?: number; plain?: boolean; mats?: KitMats } = {}): THREE.Group {
   const m = { ...cabMats(), ...mats };
   const g = new THREE.Group();
-  mesh(rounded(w + 0.006, h + 0.006, 0.004, 0.002).translate(0, 0, 0.002), m.plastic, g, 'rockerBezel');
+  const block = (bw: number, bh: number, d: number, r: number) => (plain ? new THREE.BoxGeometry(bw, bh, d) : rounded(bw, bh, d, r)); // `plain` for a dash seen from no nearer than its driver
+  mesh(block(w + 0.006, h + 0.006, 0.004, 0.002).translate(0, 0, 0.002), m.plastic, g, 'rockerBezel');
   const cap = keepGroup('rockerCap');
   cap.position.z = 0.004;
-  mesh(rounded(w, h, 0.006, 0.0025), mats.cap ?? m.greyPlastic, cap);
-  mesh(rounded(w * 0.5, h * 0.12, 0.002, 0.0005).translate(0, h * 0.25, 0.003), mats.symbol ?? m.lensAmber, cap);
+  mesh(block(w, h, 0.006, 0.0025), mats.cap ?? m.greyPlastic, cap);
+  mesh(block(w * 0.5, h * 0.12, 0.002, 0.0005).translate(0, h * 0.25, 0.003), mats.symbol ?? m.lensAmber, cap);
   cap.rotation.x = on ? 0.12 : -0.12;
   g.add(cap);
   return g;
@@ -123,8 +125,8 @@ export function buildGlovebox({ w = 0.3, h = 0.14, mats = {} }: { w?: number; h?
   const m = { ...cabMats(), ...mats };
   const g = new THREE.Group();
   const lid = keepGroup('gloveboxLid');
-  mesh(rounded(w, h, 0.016, 0.006).translate(0, h / 2, 0.008), mats.lid ?? m.plastic, lid);
-  mesh(rounded(0.04, 0.016, 0.006, 0.003).translate(0, h * 0.8, 0.018), m.chrome, lid, 'gloveboxLatch');
+  mesh(bevelBox(w, h, 0.016, 0.005).translate(0, h / 2, 0.008), mats.lid ?? m.plastic, lid);
+  mesh(bevelBox(0.04, 0.016, 0.006, 0.002).translate(0, h * 0.8, 0.018), m.chrome, lid, 'gloveboxLatch');
   g.add(lid);
   mesh(new THREE.PlaneGeometry(w - 0.01, h - 0.01).translate(0, h / 2, -0.002), m.dark, g, 'gloveboxDark');
   return g;
@@ -139,7 +141,7 @@ export const KIT: Kit = {
   },
   pieces: [
     { name: 'buildToggle', about: 'A toggle switch, on or off', takes: '{ on, mats }', sample: () => sideBySide([buildToggle({ on: false }), buildToggle({ on: true })]) },
-    { name: 'buildRocker', about: 'A rocker switch, on or off', takes: '{ on, w, h, mats }', sample: () => sideBySide([buildRocker({ on: false }), buildRocker({ on: true })]) },
+    { name: 'buildRocker', about: 'A rocker switch, on or off', takes: '{ on, w, h, plain, mats }', sample: () => sideBySide([buildRocker({ on: false }), buildRocker({ on: true })]) },
     { name: 'buildPullKnob', about: 'A pull knob (choke, lights), pulled out by `out` m', takes: '{ out, mats }', sample: () => sideBySide([buildPullKnob(), buildPullKnob({ out: 0.02 })]) },
     { name: 'buildRotaryKnob', about: 'A rotary knob turned by `turn` radians', takes: '{ r, turn, mats }', sample: () => buildRotaryKnob({ turn: 0.6 }) },
     { name: 'buildLampLens', about: 'A warning lamp: a small lens in a bezel, its colour a name from the palette or a material', takes: '{ r, colour, bezel, mats }', sample: () => buildLampLens() },

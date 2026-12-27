@@ -161,7 +161,7 @@ export const DEF_HITCH = { x: 0, y: 0.56, z: -2.02 };
 export const DEF_DASH = {
   top: 1.345, z0: 0.54, z1: 0.333, half: 0.735, face: 1.05, // nothing under `face`: the feet and knees are there
   pod: { x: -0.374, y: 1.252, z: 0.366, tilt: 0.08 },
-  glove: { x0: 0.29, x1: 0.69 },
+  glove: { x0: 0.29, x1: 0.69, y0: 1.068, h: 0.092 }, // the glovebox's lid, inside the shelf's face
 };
 
 const ROUND = { roll: 0.028, soft: 0.055, swell: 0.014, cord: 3 };
@@ -182,7 +182,9 @@ export const CRAG_CABIN = {
   ] satisfies HoodRing[] },
   dials: 1.58, // how much bigger than drawn
   heater: { x: -0.59, w: 0.046 }, // the pillar down the box's outer edge, with the heater's strip on it
-  wheel: { r: 0.2, foot: [1.02, 0.5], out: 0.42 }, // the steering wheel's rim, where its column starts ([up, ahead]) and how far up the column it is
+  // The steering wheel's rim, where its column starts ([up, ahead]), how far up the column it is and the column's lean: worked out so that from
+  // your eye it hides no needle, whatever it reads, and no lamp. Any higher and it is over the dials' middles, any lower and over the lamps.
+  wheel: { r: 0.2, foot: [0.938, 0.491], out: 0.42, rake: 1.2 },
   // The seats: on square boxes, the back turning about [up, ahead] from the cushion's back edge, its pad `out` ahead of that.
   seat: { cushion: SEAT_PAD, back: SEAT_BACK_PAD, hinge: [-0.006, -0.015], lean: 0.1, below: 0.04, out: 0.035, headrest: { cord: 3, w: 0.27, len: 0.185, corner: [0.05, 0.125], roll: 0.026, soft: 0.05, swell: 0, bow: 0.012, thick: [0.03, 0.045, 0.03], cloth: [[-0.03, 0.03]] }, gap: 0.035 } satisfies BoxSeat,
   middle: { cushion: { ...SEAT_PAD, w: 0.335, cloth: [[-0.095, 0.095]] }, back: { ...SEAT_BACK_PAD, w: 0.335, cloth: [[-0.095, 0.095]] }, hinge: [-0.006, -0.015], lean: 0.1, below: 0.04, out: 0.035 } satisfies BoxSeat,
@@ -205,7 +207,7 @@ export const CRAG_FLOOR_TOP = 0.635;
  * make room; in the back the outer two keep in from the boxes over the wheels.
  */
 export const CRAG_FEET: Record<string, FloorFeet> = {
-  seatMid: { x: 0.28, z: 0.39, apart: 0.05, kneesOut: -0.03, kneesOver: 0.15 },
+  seatMid: { x: 0.28, z: 0.39, apart: 0.05, kneesOut: -0.03, kneesOver: 0.21 },
   seatLeft: { x: 0.51, z: 0.4, apart: 0.075, kneesOut: 0, kneesOver: 0.05 },
   seatRearLeft: { x: 0.32, z: -0.6, apart: 0.085, kneesOut: -0.02, kneesOver: -0.045 },
   seatRearMid: { x: 0, z: -0.6, apart: 0.075, kneesOut: -0.03 },

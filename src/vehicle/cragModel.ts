@@ -101,7 +101,7 @@ export function buildCragModel(
 
   const unseen = new THREE.Group(); // for what is left out: never put on the truck
   addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.plastic, inner: trim.black, lining, tint: cabMats().tintedGlass }, { reg: regText, passing });
-  addCragInside({ quad, root, lining, trim, webbing, dashStyle, passing, unseen, bulkhead });
+  addCragInside({ quad, root, lining, trim, webbing, dashStyle, passing, unseen, bulkhead, paint });
   addTail();
 
   // The tow jaw (a pin through a jaw, where the trailer's ring goes) behind the crossmember, the exhaust, and the anchors people hang from.
@@ -190,7 +190,7 @@ export function buildCragModel(
   });
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
+      o.castShadow = o.material !== lining; // the roof over it casts its shadow: its own would speckle it
       o.receiveShadow = true;
     }
   });

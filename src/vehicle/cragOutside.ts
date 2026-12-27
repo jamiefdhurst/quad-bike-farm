@@ -1,3 +1,4 @@
+import { cabMats } from './detail/parts.ts';
 import * as THREE from 'three';
 import { MAT, add, badge, fitText, label, plate, tube, tyre, passingTyre, cached } from './cabModel.ts';
 import {
@@ -224,8 +225,14 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       for (const x of [0.16, 0.54]) lie(rbox(0.05, 0.014, 0.012, 0.004, MAT.black, 0, 0, 0, root), [s * x, 1.337, defScreenZ(1.337)], 0.006);
       lie(rbox(0.05, 0.03, 0.014, 0.004, MAT.galv, 0, 0, 0, root), [s * 0.47, 1.205, defScreenZ(1.205)], 0.006); // the bonnet's hinges
     }
-    rbox(0.2, 0.062, 0.026, 0.01, mats.inner, 0, DEF_SCREEN.topY - 0.1, DEF_SCREEN_TOP_Z - 0.04, root, 'mirrorGlass'); // the rear-view mirror
-    tube([0, DEF_SCREEN.topY + 0.012, DEF_SCREEN_TOP_Z - 0.03], [0, DEF_SCREEN.topY - 0.09, DEF_SCREEN_TOP_Z - 0.036], 0.006, MAT.black, root, 6);
+    // The rear-view mirror: its glass in a rounded rim with a tab to dip it, on a bent arm from a foot on the header.
+    const [mirrorY, mirrorZ] = [DEF_SCREEN.topY - 0.1, DEF_SCREEN_TOP_Z - 0.045];
+    add(bevelBox(0.2, 0.062, 0.024, 0.01), mats.inner, root).position.set(0, mirrorY, mirrorZ);
+    add(new THREE.BoxGeometry(0.182, 0.045, 0.003), cabMats().mirror, root, 'mirrorGlass').position.set(0, mirrorY, mirrorZ - 0.0125);
+    if (!passing) add(new THREE.BoxGeometry(0.022, 0.014, 0.01), mats.inner, root).position.set(0, mirrorY - 0.035, mirrorZ);
+    if (!passing) tube([0, mirrorY, mirrorZ + 0.008], [0, mirrorY + 0.05, mirrorZ + 0.026], 0.006, mats.inner, root, 7);
+    tube([0, passing ? mirrorY : mirrorY + 0.048, mirrorZ + 0.0255], [0, DEF_SCREEN.topY + 0.012, DEF_SCREEN_TOP_Z - 0.034], 0.006, mats.inner, root, passing ? 4 : 7);
+    add(new THREE.BoxGeometry(0.06, 0.02, 0.022), mats.inner, root).position.set(0, DEF_SCREEN.topY + 0.012, DEF_SCREEN_TOP_Z - 0.03);
   }
 
   function sides() {
@@ -243,12 +250,13 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     pair(P.capping, paint);
     pair(P.jamb, paint);
     pair(P.shutLines, MAT.chassis);
-    // Inside the side, behind the door: the pillar its belt hangs on, and the one behind the back seats, standing in from the glass.
-    for (const [z, y0, wide, mat] of [[-0.432, 0.62, 0.07, mats.card], [-1.43, 1.1, 0.07, mats.card]] as const) for (const s of [-1, 1]) {
+    // Inside the side, behind the door: the pillar its belt hangs on, and the one behind the side window for the back seats'.
+    for (const [z, y0, wide, mat] of [[-0.432, 0.62, 0.07, mats.card], [-1.71, 1.1, 0.07, mats.card]] as const) for (const s of [-1, 1]) {
       const at = (y: number, off = 0.046) => ON.side(y, z) - off;
-      for (const [a, b] of y0 < 1.2 ? [[y0, 1.21], [1.2, 1.72]] : [[y0, 1.72]]) {
-        const post = add(new THREE.BoxGeometry(0.05, Math.hypot(b - a, at(b) - at(a)), b > 1.5 ? wide - 0.008 : wide), mat, root);
-        post.position.set(s * (at(a) + at(b)) / 2, (a + b) / 2, z);
+      for (const [a, b] of y0 < 1.2 ? [[y0, 1.21], [1.2, 1.76]] : [[y0, 1.76]]) {
+        const up = b > 1.5 ? 1.05 : 1; // the top piece runs on up to the headlining
+        const post = add(new THREE.BoxGeometry(0.05, Math.hypot(b - a, at(b) - at(a)) * (up * 2 - 1), b > 1.5 ? wide - 0.008 : wide), mat, root);
+        post.position.set(s * (at(a) + (at(b) - at(a)) * (up - 0.5)), a + (b - a) * (up - 0.5), z);
         post.rotation.z = s * Math.atan2(at(a) - at(b), b - a);
       }
     }
@@ -397,6 +405,13 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     }
     box(0.055, 0.075, 0.012, MAT.black, 0.375, 1.165, -0.006); // the handle, on its plate
     box(0.1, 0.02, 0.018, MAT.black, 0.36, 1.175, -0.026);
+    if (!passing) { // inside it: the latch, and the handle you pull it to by
+      const bit = (w: number, h: number, t: number, x: number, z: number) => { add(new THREE.BoxGeometry(w, h, t), mats.inner, d).position.set(x - hinge[0], 1.165, z); };
+      bit(0.075, 0.1, 0.026, 0.365, 0.056);
+      bit(0.012, 0.045, 0.02, 0.33, 0.074);
+      bit(0.13, 0.022, 0.012, 0.2, 0.078);
+      for (const x of [0.147, 0.253]) bit(0.014, 0.018, 0.036, x, 0.06);
+    }
     // The spare on its carrier: a whole wheel, its nuts showing.
     const at = new THREE.Vector3(DEF_SPARE.x - hinge[0], DEF_SPARE.y, -0.04 - 0.105);
     const place = new THREE.Matrix4().makeRotationY(Math.PI).setPosition(at);

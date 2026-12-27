@@ -97,7 +97,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['First and second crunch on the move: nearly stop first.', 'A starting handle for a flat battery.', 'T drops the tailgate.', '] and [ work the hand throttle.'],
   },
   crag: {
-    blurb: 'The Moorland Crag, an early-90s station wagon in Atlantic Blue with a white roof: a rattly 2.5 litre turbo diesel, a back door that swings out on T with the spare on it, and a moulded dash with a radio.',
+    blurb: 'The Moorland Crag, an early-90s station wagon in Atlantic Blue with a white roof: a rattly 2.5 litre turbo diesel, a back door that swings out on T with the spare on it, and a square box of dials beside an open shelf with a radio on it.',
     tips: ['Wait for the GLOW lamp before cranking.', 'Every gear has synchromesh: no crunching.', 'The belt lamp flashes and it bongs until you do your belt up.', 'Listen for the turbo whistling as it pulls, and chattering when you lift off.'],
   },
   finch: {

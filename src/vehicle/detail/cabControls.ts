@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cabMats, merge, mesh, rounded, keepGroup, type KitMats } from './parts.ts';
 import { bootGeometry, lathe, sweepGeometry } from '../quadGeometry.ts';
+import { bevelBox } from './moulded.ts';
 import { sampleMesh, sideBySide, type Kit } from '../../world/kits/catalogue.ts';
 
 // Levers and pedals for the cabs (TODO 340): gear knobs, a lever in its gaiter, a transfer lever, handbrakes, pedals. A lever's
@@ -9,12 +10,12 @@ import { sampleMesh, sideBySide, type Kit } from '../../world/kits/catalogue.ts'
 
 export const KNOB_KINDS = ['ball', 'pear', 'mushroom', 'tHandle', 'billet'];
 
-/** A gear knob of `kind`, its bottom at y = 0 where it screws on. About `size` across. */
-export function knobGeometry(kind = 'ball', size = 0.045): THREE.BufferGeometry {
+/** A gear knob of `kind`, its bottom at y = 0 where it screws on. About `size` across; a ball is `round` sided. */
+export function knobGeometry(kind = 'ball', size = 0.045, round = 14): THREE.BufferGeometry {
   const r = size / 2;
   switch (kind) {
     case 'ball':
-      return new THREE.SphereGeometry(r, 14, 10).translate(0, r * 0.9, 0);
+      return new THREE.SphereGeometry(r, round, Math.round(round * 0.7)).translate(0, r * 0.9, 0);
     case 'pear':
       return lathe([[0.004, 0], [r * 0.5, 0.004], [r * 0.7, r * 0.8], [r, r * 1.7], [r * 0.85, r * 2.4], [r * 0.4, r * 2.75], [0.001, r * 2.8]], 16);
     case 'mushroom':
@@ -55,7 +56,7 @@ export function bellowsGeometry(foot: number, top: number, height: number, folds
  * rubber gaiter round its foot (a ribbed boot, `gaiter` metres tall; 0 for none) with a trim ring. Returns { group, gaiter }: the
  * group swings (name it and pose it), the gaiter stays on the floor (add it beside the pivot).
  */
-export function buildLever({ length = 0.26, crank = 0, knob = 'ball', knobSize = 0.045, gaiter = 0.06, mats = {} }: { length?: number; crank?: number; knob?: string; knobSize?: number; gaiter?: number; mats?: KitMats } = {}): {
+export function buildLever({ length = 0.26, crank = 0, knob = 'ball', knobSize = 0.045, round = 14, gaiter = 0.06, mats = {} }: { length?: number; crank?: number; knob?: string; knobSize?: number; round?: number; gaiter?: number; mats?: KitMats } = {}): {
   group: THREE.Group;
   gaiter: THREE.Group | null;
 } {
@@ -64,7 +65,7 @@ export function buildLever({ length = 0.26, crank = 0, knob = 'ball', knobSize =
   const top: [number, number, number] = [0, length, -crank];
   const rod = sweepGeometry(crank ? [[0, 0, 0], [0, length * 0.6, 0], [0, length * 0.85, -crank * 0.6], top] : [[0, 0, 0], top], 0.0075, { radial: 6 });
   mesh(rod, mats.rod ?? m.steel, group, 'leverRod');
-  const k = knobGeometry(knob, knobSize);
+  const k = knobGeometry(knob, knobSize, round);
   k.translate(...top);
   mesh(k, mats.knob ?? (knob === 'billet' ? m.alloy : m.plastic), group, 'leverKnob');
   let boot: THREE.Group | null = null;
@@ -93,6 +94,10 @@ export function buildHandbrake(kind = 'centre', { mats = {} }: { mats?: KitMats 
     const grip = [[0.006, 0.1], [0.0125, 0.102], [0.0145, 0.112], [0.0135, 0.14], [0.0145, 0.175], [0.0155, 0.215], [0.0145, 0.244], [0.0115, 0.254], [0.006, 0.256]].map(([r, z]) => new THREE.Vector2(r, z));
     mesh(new THREE.LatheGeometry(grip, 14).rotateX(Math.PI / 2).scale(0.95, 1.12, 1), mats.lever ?? m.plastic, group, 'handbrakeGrip');
     mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.016, 12).rotateX(Math.PI / 2).translate(0, 0, 0.26), m.greyPlastic, group, 'handbrakeButton');
+  } else if (kind === 'flat') { // a farm truck's: a flat steel lever standing up +Y, a thick grip on its end and the release button let in to the top
+    mesh(new THREE.BoxGeometry(0.014, 0.2, 0.024).translate(0, 0.1, 0), mats.lever ?? m.paintedSteel, group, 'handbrakeLever');
+    mesh(bevelBox(0.026, 0.12, 0.034, 0.009).translate(0, 0.235, 0), mats.grip ?? mats.lever ?? m.rubber, group, 'handbrakeGrip');
+    mesh(new THREE.BoxGeometry(0.01, 0.008, 0.014).translate(0, 0.297, 0), mats.button ?? m.red, group, 'handbrakeButton');
   } else if (kind === 'pistol') {
     mesh(sweepGeometry([[0, 0, 0], [0, 0, 0.22]], 0.007, { radial: 6 }), m.steel, group, 'handbrakeRod');
     mesh(merge([rounded(0.035, 0.09, 0.03, 0.012).translate(0, -0.03, 0.235), rounded(0.03, 0.02, 0.05, 0.008).translate(0, 0.012, 0.23)]), mats.lever ?? m.bakelite, group, 'handbrakeGrip');
@@ -162,11 +167,11 @@ export const KIT: Kit = {
   pieces: [
     {
       name: 'knobGeometry', about: 'A gear or lever knob of `kind`, sitting on the origin',
-      takes: 'kind, size', kinds: KNOB_KINDS, sample: (kind = 'ball') => sampleMesh(knobGeometry(kind)),
+      takes: 'kind, size, round', kinds: KNOB_KINDS, sample: (kind = 'ball') => sampleMesh(knobGeometry(kind)),
     },
     {
       name: 'buildLever', about: 'A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot',
-      takes: '{ length, crank, knob, knobSize, gaiter, mats }', sample: (): THREE.Object3D => {
+      takes: '{ length, crank, knob, knobSize, round, gaiter, mats }', sample: (): THREE.Object3D => {
         const { group, gaiter } = buildLever({ crank: 0.04 });
         const g = new THREE.Group();
         g.add(group);
@@ -175,8 +180,8 @@ export const KIT: Kit = {
       },
     },
     {
-      name: 'buildHandbrake', about: 'A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant',
-      takes: 'kind (centre, pistol, ratchet), { mats }', sample: () => sideBySide(['centre', 'pistol', 'ratchet'].map((k) => {
+      name: 'buildHandbrake', about: 'A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a slim one, a flat upright one, a pistol grip or a ratchet with its quadrant',
+      takes: 'kind (centre, slim, flat, pistol, ratchet), { mats }', sample: () => sideBySide(['centre', 'slim', 'flat', 'pistol', 'ratchet'].map((k) => {
         const brake = buildHandbrake(k);
         if (brake.userData.quadrant instanceof THREE.Object3D) brake.add(brake.userData.quadrant);
         return brake;

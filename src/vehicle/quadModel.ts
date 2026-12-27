@@ -2516,7 +2516,7 @@ export function addSignalStalk(column: THREE.Object3D, y: number, mat: THREE.Mat
   stalk.userData.axis = new THREE.Vector3(0, Math.sin(column.rotation.x), Math.cos(column.rotation.x));
   stalk.position.set(0, y, 0); // pivoting on the column's axis, with the arm starting inside the column so it is joined to it
   const plane = new THREE.PlaneGeometry(modern ? 0.04 : 0.026, modern ? 0.02 : 0.013).rotateX(-Math.PI / 2);
-  const face = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: signalSymbol(modern), transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const face = new THREE.Mesh(plane, new THREE.MeshStandardMaterial({ map: signalSymbol(modern), roughness: 0.7, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   if (modern) {
     rbox(0.12, 0.014, 0.024, 0.006, mat, 0.075, 0, 0, stalk, undefined, 1); // a flat moulded arm
     rbox(0.05, 0.026, 0.034, 0.01, mat, 0.155, 0, 0, stalk, undefined, 1); // and a wide end, with the symbol on its face

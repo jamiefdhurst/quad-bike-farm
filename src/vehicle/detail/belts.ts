@@ -121,6 +121,14 @@ export function seatBeltWornGeometry({ top, low, buckle, hip, lapOnly = false }:
   return merge(worns);
 }
 
+/** The loop at the shoulder: a flat plate on the pillar with a slot the webbing runs through at the origin, and the cap over its bolt above. `out` is which way the pillar is. */
+function loopGeometry(out: number): THREE.BufferGeometry {
+  const plate = new THREE.Shape(([[-0.034, -0.014], [0.034, -0.014], [0.034, 0.012], [0.016, 0.048], [-0.016, 0.048], [-0.034, 0.012]] as const).map(([x, y]) => new THREE.Vector2(x, y)));
+  plate.holes.push(new THREE.Path(([[-0.026, -0.005], [-0.026, 0.005], [0.026, 0.005], [0.026, -0.005]] as const).map(([x, y]) => new THREE.Vector2(x, y))));
+  const flat = new THREE.ExtrudeGeometry(plate, { depth: 0.007, bevelEnabled: false }).translate(0, 0, -0.0035).rotateY(Math.PI / 2);
+  return merge([flat, new THREE.CylinderGeometry(0.013, 0.015, 0.016, 12).rotateZ(out * Math.PI / 2).translate(-out * 0.004, 0.03, 0)]);
+}
+
 /**
  * A lap-and-diagonal belt for one seat, named `belt_<name>` with `stowed` (hanging down the pillar from the D-loop, the tongue
  * loose at the reel) and `worn` (across the person) children, the worn one hidden. `top`: the D-loop on the pillar; `low`: the
@@ -143,14 +151,15 @@ export function buildSeatBelt(name: string, { top, low, buckle, hip, lapOnly = f
   group.userData.beltRun = { top, low, buckle, hip, lapOnly, out }; // for laying it over whoever sits there (npc/beltSurface.ts fitBeltTo)
   const face = [out, 0, 0]; // hanging down the pillar it lies flat against it
   const foot = low[1] + 0.03; // in to the top of the reel
-  const hangs = lapOnly ? low[1] + 0.065 : foot + 0.09; // the tongue: lying flat on the strap a little way up it, or stood on the reel of a belt with no strap to show
+  const hangs = lapOnly ? low[1] + 0.05 : foot + 0.09; // the tongue: lying flat on the strap a little way up it, or on the end of a lap belt's short one
   const up = lapOnly ? 0 : (hangs - foot) / (top[1] - foot);
   if (!lapOnly) mesh(ribbonGeometry([top, [low[0], foot, low[2]]], 0.046, 0.003, face), web, stowed, 'beltWebbing');
-  mesh(rounded(0.006, 0.05, 0.03, 0.002).translate(low[0] + (top[0] - low[0]) * up - out * 0.003, hangs, low[2] + (top[2] - low[2]) * up), m.steel, stowed, 'beltTongue');
+  mesh(new THREE.BoxGeometry(0.006, 0.05, 0.03).translate(low[0] + (top[0] - low[0]) * up - out * 0.003, hangs, low[2] + (top[2] - low[2]) * up), m.steel, stowed, 'beltTongue');
   mesh(seatBeltWornGeometry({ top, low, buckle, hip, lapOnly }), web, worn, 'beltWorn');
   // The fixed parts: the D-loop at the shoulder, the reel at the bottom of the pillar, the buckle on its stalk.
-  if (!lapOnly) mesh(bevelBox(0.05, 0.03, 0.02, 0.006).translate(top[0], top[1], top[2]), m.plastic, group, 'beltLoop');
-  mesh(bevelBox(0.06, 0.09, 0.05, 0.008).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');
+  if (!lapOnly) mesh(loopGeometry(out).translate(top[0], top[1], top[2]), m.plastic, group, 'beltLoop');
+  if (lapOnly) mesh(ribbonGeometry([[low[0], low[1] - 0.13, low[2] - 0.02], [low[0], low[1] - 0.03, low[2]], [low[0], low[1] + 0.05, low[2]]], 0.046, 0.003, face), web, group, 'beltReel'); // no reel: its end comes up beside the cushion
+  else mesh(bevelBox(0.06, 0.09, 0.05, 0.008).translate(low[0], low[1], low[2]), m.plastic, group, 'beltReel');
   mesh(bevelBox(0.035, 0.07, 0.03, 0.006).translate(buckle[0], buckle[1] - 0.03, buckle[2]), m.plastic, group, 'beltBuckle');
   mesh(bevelBox(0.024, 0.012, 0.022, 0.003).translate(buckle[0], buckle[1] + 0.008, buckle[2]), mats.button ?? m.red, group, 'beltButton');
   mesh(ribbonGeometry([[buckle[0], buckle[1] - 0.06, buckle[2]], [buckle[0], buckle[1] - 0.16, buckle[2] - 0.02]], 0.03, 0.004, [out, 0, 0]), m.plastic, group, 'beltStalk');
