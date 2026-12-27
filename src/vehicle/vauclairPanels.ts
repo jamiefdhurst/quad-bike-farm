@@ -63,6 +63,7 @@ function cut(): VauclairPanels {
   const doorFoot = side(L.doorFoot);
   const screenTop = full(L.screenTop);
   const screenSide = full(L.screenSide);
+  const screenEdge = screenSide.filter((p) => p[1] > 0.955); // the paint's edge beside it, stopping where the rubber turns the corner: any further, and the black under the wipers ran out past it in a spike
   const bonnetRear = full(L.bonnetRear);
   const screenFoot = full(L.screenFoot);
   const bonnetSide = above(L.bonnetSide, true);
@@ -125,7 +126,7 @@ function cut(): VauclairPanels {
     { line: doorTop, gap: SHUT }, { line: doorRear, gap: SHUT }, { line: doorFoot, gap: SHUT }, { line: seam(last(doorFoot), sillFront) }, { line: back(side(L.sillFoot).filter((p) => p[2] <= 0.7501)) },
     { line: archR, gap: 0.0005 }, { line: back(rearOut), gap: FIT }, { line: back(tailJoin) },
     { line: back(lampOut), gap: FIT }, { line: back(lampOuter), gap: FIT }, { line: back(lampTop), gap: FIT },
-    { line: back(deckSide), gap: SHUT }, { line: back(hatchSide), gap: SHUT }, { line: seam(hatchSide[0], last(gutter)) }, { line: back(gutter) }, { line: screenSide }, { line: seam(last(screenSide), bonnetRear[0]) }, { line: back(pillarFoot) },
+    { line: back(deckSide), gap: SHUT }, { line: back(hatchSide), gap: SHUT }, { line: seam(hatchSide[0], last(gutter)) }, { line: back(gutter) }, { line: screenEdge }, { line: seam(last(screenEdge), bonnetRear[0]) }, { line: back(pillarFoot) },
   ];
   const [cPillar, quarter] = parted(cutPanel(skin, sideRing, {
     facing: [1, 0.22, 0], holes: [quarterHole], through: [...topEdge(-0.5, -1.05, 0.075).slice(1), ...topEdge(-1.62, -1.94, 0.06).slice(1), ...endEdge(0.82, 0.92, -1, 0.04)], turn: 0.35,
@@ -134,7 +135,7 @@ function cut(): VauclairPanels {
   const roof = cutPanel(skin, overRoof(0), { facing: [0, 1, 0], step: 0.17, turn: 0.3 });
   const lining = cutPanel(skin, overRoof(0.012), { facing: [0, 1, 0], step: 0.2, depth: -0.03, lip: 0, turn: 1 });
   const bonnet = cutPanel(skin, both([{ line: front(L.bonnetFront), gap: FIT }, { line: bonnetSide, gap: SHUT }, { line: bonnetRear, gap: SHUT }]), { facing: [0, 0.85, 0.53], step: 0.12, turn: 0.3, lip: 0.013 });
-  const scuttle = cutPanel(skin, both([{ line: back(bonnetRear), gap: SHUT }, { line: seam(bonnetRear[0], last(screenSide)) }, { line: seam(last(screenSide), screenFoot[0]) }, { line: screenFoot }]), { facing: [0, 1, 0.3], depth: -0.004 });
+  const scuttle = cutPanel(skin, both([{ line: back(bonnetRear), gap: SHUT }, { line: seam(bonnetRear[0], last(screenEdge)) }, { line: seam(last(screenEdge), screenFoot[0]) }, { line: screenFoot }]), { facing: [0, 1, 0.3], depth: -0.004 });
 
   // The hatch: a black band right round its glass, out to the shut line at the sides, and the paint behind it: the short deck and the tail down to the lamps.
   const hatch = cutPanel(skin, both([{ line: glassFoot }, { line: deckSide, gap: SHUT }, { line: hatchFoot, gap: SHUT }]), { facing: [0, 0.6, -0.8], turn: 0.3, step: 0.12, through: [[...rear([[0, 0.952], [0.62, 0.946]])]] });
