@@ -20,6 +20,7 @@ import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
 import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
 import { postSign, roundTables } from './pubGarden.ts';
+import { shopFrontThings } from './shopFront.ts';
 import { carParkEdge, CAR_PARK_BOARD, CAR_PARK_WALL, type CarParkEdge } from './carPark.ts';
 
 type Spot = { x: number; z: number };
@@ -36,7 +37,7 @@ export const VILLAGE_SOLID = {
   lamp: 0.14, signPost: 0.08, villageSign: [1.3, 0.9], phone: 0.5, bench: [0.9, 0.3], greenBench: [0.85, 0.3], memorial: 0.8, oak: 0.5,
   picnic: [1.0, 0.8], shelter: { w: 3.2, d: 1.3, over: 0.1 },
   shed: [1.1, 0.85], gable: { w: 3.8, projection: 1.1 }, gatepost: 0.2, letterbox: 0.1,
-  kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, pubSignPost: 0.13, roundTable: 0.42, gardenChair: 0.23, bay: { x: -2.4, half: 2.1 }, crate: [0.35, 0.25], pillarBox: 0.3,
+  kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, pubSignPost: 0.13, roundTable: 0.42, gardenChair: 0.23, bay: { x: -2.4, half: 2.1 }, pillarBox: 0.3,
   tyres: 0.4, drum: 0.29, pump: [0.38, 0.28], canopyPost: 0.17, board: 0.1, carParkHedge: { over: 0.5, half: 0.4, out: 0.9 },
   pier: 0.3, trough: [0.95, 0.42], barrel: 0.3, churn: 0.2, barnPost: 0.1, leanTo: 4,
 };
@@ -181,12 +182,11 @@ export function pubGardenSolids(S: VillageShape): Rect[] {
   });
 }
 
-/** The shop's things outside its walls (local): the bay window's sill, the crates of produce and the pillar box. */
-export function shopParts(b: { halfX: number, halfZ: number }): { bay: Spot, crates: Spot[], pillarBox: Spot } {
+/** The shop's things outside its walls (local) but what is for sale there (shopFront.ts): the bay window's sill and the pillar box. */
+export function shopParts(b: { halfX: number, halfZ: number }): { bay: Spot, pillarBox: Spot } {
   const t = 0.3; // the walls' thickness
   return {
     bay: { x: VILLAGE_SOLID.bay.x, z: b.halfZ - t / 2 + 0.25 },
-    crates: [{ x: -4.6, z: b.halfZ + 0.9 }, { x: -3.8, z: b.halfZ + 0.9 }, { x: -3.0, z: b.halfZ + 1.0 }],
     pillarBox: { x: b.halfX + 1.2, z: b.halfZ + 1.4 },
   };
 }
@@ -275,7 +275,7 @@ export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } 
   };
   const gardens = homes.flatMap((b) => [b.outer, ...homeHedges(S, b).map((p) => rect(hedgeCorners(b, p)))]); // you can walk all round the house, so what lies on its lawns stays
   const mine = new Set([...homes.map((b) => b.id), 'shop'].map((id) => `the village's ${id}'s`));
-  const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')) || /crate of produce|pillar box/.test(t.name));
+  const parts = buildingPartThings(S).filter((t) => mine.has(t.name.split(' ').slice(0, 3).join(' ')) || /pillar box/.test(t.name));
   const things = [...parts, ...streetFurnitureThings(S).filter((t) => STREET_MOVED.test(t.name))].map((t) => {
     const [c, s] = [Math.abs(Math.cos(t.turn)), Math.abs(Math.sin(t.turn))];
     const [hx, hz] = [t.hx * c + t.hz * s, t.hx * s + t.hz * c];
@@ -425,7 +425,7 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
   if (S.shop) {
     const shop = shopParts(S.shop);
     out.push(framed(S.shop, 'building', "the village's shop's bay window", shop.bay.x, shop.bay.z, V.bay.half + 0.1, 0.3));
-    for (const p of shop.crates) out.push(framed(S.shop, 'prop', "the village's crate of produce", p.x, p.z, V.crate[0], V.crate[1]));
+    for (const t of shopFrontThings(S.shop)) out.push(framed(S.shop, 'prop', `the village's shop's ${t.name}`, t.x, t.z, t.hx, t.hz));
     out.push(framed(S.shop, 'prop', "the village's pillar box", shop.pillarBox.x, shop.pillarBox.z, V.pillarBox, V.pillarBox));
   }
   if (!S.garage) return out;

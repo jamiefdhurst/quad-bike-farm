@@ -62,7 +62,9 @@ import type { LAYOUT } from '../world/layout.ts';
 import { smallFarmYardSpots } from '../world/villagePlaces.ts';
 import { texturePanel } from '../world/kits/catalogue.ts';
 import { buildPubGarden, picnicTable, pubABoard, PubBoard } from '../world/pubGardenProps.ts';
-import { chalkBoardTexture, parasolTexture, pubSignTexture } from '../world/villageTextures.ts';
+import { buildShopFront } from '../world/shopFrontProps.ts';
+import { officeSignTexture, shopGoodsTexture } from '../world/shopFrontTextures.ts';
+import { chalkBoardTexture, parasolTexture, pubSignTexture, shopGoodsMaterial } from '../world/villageTextures.ts';
 import { streamFor } from '../world/propStreams.ts';
 import { buildLandGate, buildLandStock } from '../world/landDressing.ts';
 import { buildLaneFieldGate, LANE_GATE_POSES } from '../world/neighbourLandProps.ts';
@@ -159,6 +161,20 @@ function sampleSheet(texture: THREE.Texture): THREE.MeshStandardMaterial {
 
 /** The pub's cloth and what the village's things are made of. */
 const pubStuff = (k: BenchKit): { M: ReturnType<typeof makeVillageMaterials>, sheet: THREE.MeshStandardMaterial } => ({ M: makeVillageMaterials(k.seeded(1543)), sheet: sampleSheet(parasolTexture(k.seeded(1544))) });
+
+/** One of the things `buildShopFront` stands before the shop or hangs on it, by its group's name, on flat ground about its middle and turned to face +z. */
+function shopThing(k: BenchKit, name: string): THREE.Group {
+  const root = new THREE.Group();
+  const S = villageShape(k.layout);
+  if (!S) return root;
+  const sheets = { signs: sampleSheet(officeSignTexture()), goods: shopGoodsMaterial(shopGoodsTexture(k.seeded(1545))) };
+  k.trace(buildShopFront)({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1544)), groups: [] }, sheets);
+  for (const o of [...root.children]) if (o.name !== name) root.remove(o);
+  const mid = new THREE.Box3().setFromObject(root).getCenter(new THREE.Vector3());
+  for (const o of root.children) o.position.sub(new THREE.Vector3(mid.x, name === 'shop-signs' ? 3 : o.position.y, mid.z));
+  root.rotation.y = Math.PI;
+  return new THREE.Group().add(root);
+}
 
 /** What `buildPubGarden` stands that `keep` says to, on flat ground about its middle. */
 function pubOutside(k: BenchKit, keep: (o: THREE.Object3D) => boolean): THREE.Group {
@@ -290,6 +306,14 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     k.trace(pubABoard)(out, pubStuff(k).M, board.material, 0, 0, () => 0);
     return out;
   }),
+  // What stands before the shop (#1544), and the post office's sign and its panel.
+  piece('world', 'shopVegetableStand', (k) => shopThing(k, 'shop-vegetable-stand')),
+  piece('world', 'shopCoal', (k) => shopThing(k, 'shop-coal')),
+  piece('world', 'shopLogs', (k) => shopThing(k, 'shop-logs')),
+  piece('world', 'shopBikeRack', (k) => shopThing(k, 'shop-bike-rack')),
+  piece('world', 'shopNewspaperBoard', (k) => shopThing(k, 'shop-newspaper-board')),
+  piece('world', 'shopLitterBin', (k) => shopThing(k, 'shop-litter-bin')),
+  piece('world', 'shopPostOfficeSign', (k) => shopThing(k, 'shop-signs')),
   // What the small farm's yard is worked with (#1514): its trough, its pallets, a milk churn and its name for the wall.
   piece('world', 'smallFarmTrough', (k) => k.trace(yardTrough)()),
   piece('world', 'smallFarmPallets', (k) => {

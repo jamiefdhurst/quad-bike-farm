@@ -1758,7 +1758,7 @@ export const VILLAGE_PLAN = {
     name: 'The Plough & Harrow', at: [981, 698], halfX: 8.5, halfZ: 5.5, wallHeight: 5.6, ridge: 8.8, door: [981, 704.2],
     carPark: { rect: [932, 690, 964, 712], entry: [942, 951] }, stop: [948, 701], benches: [[974, 710], [988, 709.2]],
   },
-  shop: { name: "Pargeter's Stores", sub: 'Post Office', at: [987, 734.1], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 729.3] },
+  shop: { name: "Pargeter's Stores", at: [987, 734.1], halfX: 5.5, halfZ: 4.5, wallHeight: 5.3, ridge: 7.8, door: [983.6, 729.3] },
   garage: {
     name: 'Hollis Motors', at: [926.6, 677], yaw: -Math.PI / 2, halfX: 8, halfZ: 4.2, wallHeight: 4.4, ridge: 5.6,
     // On the corner of the lane and the street (#1520): the garage is at the back, facing the lane across its forecourt, and the row of pumps runs down the forecourt south of it.

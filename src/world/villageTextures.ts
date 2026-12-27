@@ -4,7 +4,7 @@
 
 import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
-import type { CanvasTexture } from 'three';
+import { DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type CanvasTexture } from 'three';
 import { sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -208,8 +208,8 @@ const rounded = (ctx: Ctx, x: number, y: number, w: number, h: number, r: number
  */
 export function fasciaTexture(
   random: () => number,
-  { text, sub = null, bg = '#1f3d2b', fg = '#e8d9a0', accent = '#b8923a', width = 1024, height = 160, font = 'bold 92px Georgia, serif' }: {
-    text: string, sub?: string | null, bg?: string, fg?: string, accent?: string, width?: number, height?: number, font?: string,
+  { text, sub = null, bg = '#1f3d2b', fg = '#e8d9a0', accent = '#b8923a', width = 1024, height = 160, font = 'bold 92px Georgia, serif', along = 0 }: {
+    text: string, sub?: string | null, bg?: string, fg?: string, accent?: string, width?: number, height?: number, font?: string, along?: number, // (how far along from the middle its lettering is, of the board's width)
   },
 ): Texture {
   return canvasTexture(width, height, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -229,9 +229,9 @@ export function fasciaTexture(
     ctx.font = font;
     const y = sub ? h * 0.42 : h / 2;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillText(text, w / 2 + 4, y + 4);
+    ctx.fillText(text, w * (0.5 + along) + 4, y + 4);
     ctx.fillStyle = fg;
-    ctx.fillText(text, w / 2, y);
+    ctx.fillText(text, w * (0.5 + along), y);
     if (sub) {
       ctx.font = 'bold 38px Georgia, serif';
       ctx.fillStyle = accent;
@@ -893,27 +893,9 @@ export function reflectorPostTexture(random: () => number): Texture {
   });
 }
 
-/** A projecting blade sign's board: each of `lines` the same size and fitted to the board's width, white on `bg`, so no line is tiny beside another (#537). */
-export function bladeSignTexture(
-  random: () => number, lines: readonly string[], { bg = '#b4141b', fg = '#f6efe0', width = 384, height = 480 }: { bg?: string, fg?: string, width?: number, height?: number } = {},
-): Texture {
-  return canvasTexture(width, height, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = fg;
-    ctx.lineWidth = 8;
-    ctx.strokeRect(14, 14, w - 28, h - 28);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    let size = 140;
-    do ctx.font = `bold ${size--}px Arial, Helvetica, sans-serif`; while (lines.some((l) => ctx.measureText(l).width > w - 80) && size > 20);
-    const step = (h - 100) / lines.length;
-    lines.forEach((l, i) => {
-      ctx.fillStyle = fg;
-      ctx.fillText(l, w / 2, 50 + step * (i + 0.5));
-    });
-    grain(ctx, w, h, random, 300, 0.06);
-  });
+/** What is for sale outside the shop (#1544), off one sheet: a thing's own colour is in its vertices, and it is seen through where the sheet is clear, as a net is. */
+export function shopGoodsMaterial(map: MeshStandardMaterial['map']): MeshStandardMaterial {
+  return new MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.5, side: DoubleSide, roughness: 0.8 });
 }
 
 /**
@@ -1066,6 +1048,12 @@ export function heightPlateTexture(text = '2.1m'): Texture {
 }
 
 /** A texture on an upright panel `w` m wide, as high as its picture's shape makes it. */
+/** A sample panel in the shop's goods' material, its vertices tinted as a potato's are. */
+function tinted(o: ReturnType<typeof texturePanel>): ReturnType<typeof texturePanel> {
+  o.geometry.setAttribute('color', new Float32BufferAttribute(Array.from({ length: o.geometry.getAttribute('position').count }, () => [0.7, 0.5, 0.25]).flat(), 3));
+  if (o.material instanceof MeshStandardMaterial && o.material.map) o.material = shopGoodsMaterial(o.material.map);
+  return o;
+}
 const panelOf = (tex: Texture, w: number): ReturnType<typeof texturePanel> => texturePanel(tex, w, (w * tex.image.height) / tex.image.width);
 
 /**
@@ -1306,7 +1294,7 @@ export const KIT: Kit = {
     { name: 'noticeTexture', about: 'A notice board\'s pinned papers under a heading', takes: 'random, heading, lines', sample: () => panelOf(noticeTexture(sampleRandom(), 'WHAT\'S ON', 8), 0.8) },
     { name: 'cattleGridSignTexture', about: 'A cattle grid warning sign', takes: 'nothing', sample: () => panelOf(cattleGridSignTexture(), 0.8) },
     { name: 'reflectorPostTexture', about: 'A roadside reflector post', takes: 'random', sample: () => panelOf(reflectorPostTexture(sampleRandom()), 0.2) },
-    { name: 'bladeSignTexture', about: 'A projecting blade sign\'s board, each line the same size, fitted to the width', takes: 'random, lines, { bg, fg, width, height }', sample: () => panelOf(bladeSignTexture(sampleRandom(), ['POST', 'OFFICE']), 0.6) },
+    { name: 'shopGoodsMaterial', about: 'What the shop sells outside, off one sheet, tinted by its vertices', takes: 'the sheet', sample: () => tinted(panelOf(noticeTexture(sampleRandom(), 'FOR SALE', 4), 0.6)) },
     { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
     { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
     { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },

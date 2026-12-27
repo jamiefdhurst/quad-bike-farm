@@ -15,7 +15,9 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { gardenHedges, villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { shopFrontThings } from '../src/world/shopFront.ts';
+import { frameWorld } from '../src/world/buildingFrame.ts';
+import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, shopParts, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -54,7 +56,7 @@ const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
  * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from.
  */
-function built(name, alter = () => {}, random = streamFor(name)) {
+function built(name, alter = null, random = streamFor(name)) {
   const scene = new THREE.Scene();
   const boxes = [];
   const cylinders = [];
@@ -77,7 +79,8 @@ function built(name, alter = () => {}, random = streamFor(name)) {
     laneTexture: () => fakeCanvas(),
   };
   BUILDERS[name](c);
-  alter(scene, boxes);
+  if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
+  alter?.(scene, boxes);
   scene.updateMatrixWorld(true);
   const drawn = [];
   scene.traverse((o) => {
@@ -172,7 +175,9 @@ const BEFORE = {
   // #1543 stood the pub's sign on a post, round tables and chairs outside it, after everything else, and rebuilt its picnic tables and its A-board: re-recorded for the new
   // things' 13 colliders, and with them taken out every collider is main's 846 and f98deec5 (the last test below). No chance drawn is another's, and of what is drawn every mesh
   // is main's but the picnic tables, and the A-board's, its timber's and its iron's in the pub.
-  buildVillage: { colliders: 859, colliderHash: '2fc386d7', drawnHash: 'a3cdaa2f' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1544 rebuilt what stands before the shop, after everything else, hung the post office's signs, plastered the shop inside and made the pub's barrels oak: re-recorded for its
+  // seven colliders in place of three crates', and with those put back every collider is main's 859 and 2fc386d7 (the last test below), and no chance drawn is another's.
+  buildVillage: { colliders: 863, colliderHash: 'cbb82d64', drawnHash: '598c5e34' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -232,6 +237,19 @@ function withoutPubGarden(boxes) {
   const mine = pubGardenThings(villageShape(LAYOUT));
   const cut = boxes.splice(-mine.length);
   expect(cut.map(([x, , z]) => [x, z])).toEqual(mine.map((t) => [t.x, t.z]));
+}
+
+/** Takes out what #1544 stood before the shop, the last things the village makes, and puts back main's three crates of produce, straight after the pillar box. */
+function withMainsShopFront(boxes) {
+  const S = villageShape(LAYOUT);
+  const b = S.shop;
+  const mine = shopFrontThings(b);
+  const cut = boxes.splice(-mine.length);
+  expect(cut.map(([x, , z]) => [x, z].map((v) => v.toFixed(3)))).toEqual(mine.map((t) => [b.x - t.x, b.z - t.z].map((v) => v.toFixed(3))));
+  const { pillarBox } = shopParts(b);
+  const post = boxes.findIndex(([x, , z, hx]) => hx === VILLAGE_SOLID.pillarBox && Math.hypot(x - (b.x - pillarBox.x), z - (b.z - pillarBox.z)) < 1e-6);
+  const main = [[-4.6, 0.9], [-3.8, 0.9], [-3.0, 1.0]].map(([x, out]) => frameWorld(b, x, b.halfZ + out));
+  boxes.splice(post + 1, 0, ...main.map((p) => [p.x, heights.heightAt(b.x, b.z) + 0.2, p.z, 0.35, 0.2, 0.25]));
 }
 
 /** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. And #2299's give-way sign, across the street's mouth from it. */
@@ -532,5 +550,15 @@ describe("the pub's sign, tables and chairs (#1543)", () => {
     const chance = streamFor('buildVillage');
     const now = built('buildVillage', (_scene, boxes) => withoutPubGarden(boxes), chance);
     expect([now.colliders, now.colliderHash, chance()]).toEqual([846, 'f98deec5', 0.5856729686126793]);
+  });
+});
+
+describe("the shop's front (#1544)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("is made after everything else: with main's three crates back in its place every collider is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', () => {}, chance);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([859, '2fc386d7', 0.5856729686126793]);
   });
 });
