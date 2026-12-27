@@ -57,10 +57,10 @@ function strut(a: THREE.Vector3, b: THREE.Vector3, w: number, d: number): THREE.
   return sawnTimber(w, way.length(), d, 0.6).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 }
 
-/** A round bar of radius `r` from `a` to `b`. */
-function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, sides = 6): THREE.BufferGeometry {
+/** A round bar of radius `r` from `a` to `b`, without ends unless `ends`, as nearly all of them are in something. */
+function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, sides = 6, ends = false): THREE.BufferGeometry {
   const way = b.clone().sub(a);
-  return new THREE.CylinderGeometry(r, r, way.length(), sides).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+  return new THREE.CylinderGeometry(r, r, way.length(), sides, 1, !ends).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, way.normalize())).translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
 }
 
 /** `from` carried on past `through` until it is `sunk` below the ground, which `at` has in the group's own frame. */
@@ -150,9 +150,9 @@ function roundTable(ctx: PubGardenContext, surface: SurfaceAt, x: number, z: num
   const slats = 9;
   const pitch = (2 * r) / slats;
   for (let k = 0; k < slats; k++) put(g, roundSlat(r - 0.004, -r + k * pitch + 0.005, -r + (k + 1) * pitch - 0.005, 0.026).translate(0, h - 0.026, 0), M.timber);
-  put(g, new THREE.TorusGeometry(r, 0.011, 5, 28).rotateX(Math.PI / 2).scale(1, 1.5, 1).translate(0, h - 0.02, 0), M.iron);
+  put(g, new THREE.TorusGeometry(r, 0.011, 4, 28).rotateX(Math.PI / 2).scale(1, 1.5, 1).translate(0, h - 0.02, 0), M.iron);
   for (const dz of [-0.2, 0.2]) put(g, sawnTimber(0.78, 0.03, 0.045, 0.6).rotateY(Math.PI / 2).translate(dz, h - 0.039, 0), M.timber); // the two battens the slats are screwed to
-  put(g, new THREE.TorusGeometry(0.2, 0.009, 5, 20).rotateX(Math.PI / 2).translate(0, 0.24, 0), M.iron);
+  put(g, new THREE.TorusGeometry(0.2, 0.009, 4, 16).rotateX(Math.PI / 2).translate(0, 0.24, 0), M.iron);
   for (let i = 0; i < 4; i++) {
     const [c, s] = [Math.cos(Math.PI / 4 + (i * Math.PI) / 2), Math.sin(Math.PI / 4 + (i * Math.PI) / 2)];
     const head = V(c * 0.26, h - 0.03, s * 0.26);
@@ -160,7 +160,7 @@ function roundTable(ctx: PubGardenContext, surface: SurfaceAt, x: number, z: num
     const foot = toGround(waist, V(c * 0.34, 0, s * 0.34), at, SUNK);
     put(g, bar(head, waist, 0.011), M.iron);
     put(g, bar(waist, foot, 0.011), M.iron);
-    put(g, new THREE.SphereGeometry(0.0125, 6, 4).translate(waist.x, waist.y, waist.z), M.iron); // the bend
+    put(g, new THREE.SphereGeometry(0.0145, 4, 2).translate(waist.x, waist.y, waist.z), M.iron); // the bend
     put(g, new THREE.CylinderGeometry(0.02, 0.024, 0.02, 8).translate(foot.x, foot.y + 0.012, foot.z), M.iron);
   }
   parasolIn(g, M, parasol, at, h, furled);
@@ -187,10 +187,10 @@ function gardenChair(ctx: PubGardenContext, surface: SurfaceAt, c: GardenChair):
     put(g, bar(fore, toGround(fore, V(px * 1.12, 0, d / 2 + 0.02), at, SUNK), R), M.iron);
     put(g, bar(aft, toGround(aft, V(px * 1.12, 0, -d / 2 - 0.07), at, SUNK), R), M.iron);
     put(g, bar(aft, V(px, back, lean(back)), R), M.iron); // up behind the slats
-    put(g, new THREE.SphereGeometry(R * 1.15, 6, 4).translate(aft.x, aft.y, aft.z), M.iron);
-    put(g, new THREE.SphereGeometry(R * 1.15, 6, 4).translate(fore.x, fore.y, fore.z), M.iron);
+    put(g, new THREE.SphereGeometry(R * 1.3, 4, 2).translate(aft.x, aft.y, aft.z), M.iron);
+    put(g, new THREE.SphereGeometry(R * 1.3, 4, 2).translate(fore.x, fore.y, fore.z), M.iron);
   }
-  put(g, bar(V(-w / 2 + 0.035, back, lean(back)), V(w / 2 - 0.035, back, lean(back)), R), M.iron); // the top rail
+  put(g, bar(V(-w / 2 + 0.035 - R, back, lean(back)), V(w / 2 - 0.035 + R, back, lean(back)), R, 6, true), M.iron); // the top rail
   put(g, bar(V(-w / 2 + 0.029, 0.2, -d / 2 - 0.046), V(w / 2 - 0.029, 0.2, -d / 2 - 0.046), R * 0.8), M.iron); // the stretcher between the back legs
   solidUnder(ctx, c.x, y, c.z, back, VILLAGE_SOLID.gardenChair, c.yaw);
 }
@@ -229,7 +229,7 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
   const low = Math.min(...[0, 1, 2, 3, 4, 5].map((i) => at(Math.cos((i * Math.PI) / 3) * base, Math.sin((i * Math.PI) / 3) * base)), at(0, 0)) - SUNK;
   // The base: an iron weight with a rounded shoulder, down to the lowest of the ground under it, and the socket the pole stands in.
   const weight: ReadonlyArray<readonly [number, number]> = [[base, low], [base, at(0, 0) + 0.045], [base - 0.03, at(0, 0) + 0.07], [0.055, at(0, 0) + 0.09], [0.034, at(0, 0) + 0.11], [0.034, at(0, 0) + 0.34], [pole, at(0, 0) + 0.345]];
-  put(g, new THREE.LatheGeometry(weight.map(([x, y]) => new THREE.Vector2(x, y)), 18), M.iron);
+  put(g, new THREE.LatheGeometry(weight.map(([x, y]) => new THREE.Vector2(x, y)), 16), M.iron);
   put(g, new THREE.CylinderGeometry(0.007, 0.007, 0.05, 6).rotateX(Math.PI / 2).translate(0, at(0, 0) + 0.27, 0.05), M.iron); // the screw that holds it
   put(g, new THREE.CylinderGeometry(pole, pole, crown + 0.03 - at(0, 0) - 0.1, 10).translate(0, (crown + 0.03 + at(0, 0) + 0.1) / 2, 0), M.timber);
   put(g, new THREE.CylinderGeometry(0.042, 0.042, 0.012, 12).translate(0, table + 0.004, 0), M.iron); // the ring in the table's hole
@@ -242,7 +242,7 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
     const [foot, tie] = [crown - 1.3, crown - 0.82];
     const round = (y: number): number => (y > tie ? 0.052 + 0.05 * Math.sin(((crown - y) / (crown - tie)) * Math.PI) : 0.055 + (0.075 * (tie - y)) / (tie - foot));
     for (let i = 0; i < panels; i++) {
-      put(g, clothSheet(i, 6, 8, (u, v) => { // (its fourth row of points is at the tie, where it is narrowest)
+      put(g, clothSheet(i, 4, 8, (u, v) => { // (its fourth row of points is at the tie, where it is narrowest)
         const y = foot + (crown - 0.02 - foot) * v + (v === 0 ? 0.03 * Math.cos(u * 2 * Math.PI) : 0);
         const fold = 1 + 0.42 * Math.sin(u * Math.PI);
         return out(-turn(i + u) - 0.5 * Math.sin(u * Math.PI) * (1 - v), v === 1 ? 0.0455 : (round(y) + 0.004) * fold, y);
@@ -274,9 +274,9 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
       p.y = slope(d) - 0.035 * (d / r) * Math.sin(u * Math.PI);
       return p;
     };
-    put(g, clothSheet(i, 6, 5, (u, v) => at2(1 - u, r + (vent - r) * v)), cloth);
+    put(g, clothSheet(i, 6, 4, (u, v) => at2(1 - u, r + (vent - r) * v)), cloth);
     // The valance, hung from the edge in two scallops a panel.
-    put(g, clothSheet(i, 20, 2, (u, v) => {
+    put(g, clothSheet(i, 20, 1, (u, v) => {
       const p = at2(1 - u, r);
       p.y -= (1 - v) * valance * (0.62 + 0.38 * Math.abs(Math.sin(u * 2 * Math.PI)));
       return p;
@@ -336,7 +336,7 @@ function buildPostSign(ctx: PubGardenContext, S: VillageShape, surface: SurfaceA
   for (const s of [-1, 1]) {
     const cz = board.out + s * chains;
     const [foot, head] = [middle + h / 2 + frame + 0.02, arm.under];
-    for (const [ey, r] of [[foot + 0.012, 0.024], [head - 0.012, 0.024]]) put(g, new THREE.TorusGeometry(r, 0.006, 5, 10).translate(0, ey, cz), M.iron); // the eyes it hooks into
+    for (const [ey, r] of [[foot + 0.012, 0.024], [head - 0.012, 0.024]]) put(g, new THREE.TorusGeometry(r, 0.006, 4, 8).translate(0, ey, cz), M.iron); // the eyes it hooks into
     put(g, linkChainGeometry([V(0, foot + 0.02, cz), V(0, head - 0.018, cz)], { link: 0.05, wire: 0.011, normal: () => V(1, 0, 0) }), M.iron);
   }
   solidUnder(ctx, p.x, y, p.z, high, VILLAGE_SOLID.pubSignPost, p.yaw);
