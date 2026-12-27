@@ -76,7 +76,7 @@ interface WeatherGame {
   season: string;
   date: FarmDate;
   daylight: Daylight;
-  world: { dustParams: { seasonDust: number }; props: { moor?: { setDate(date: FarmDate): void } | null }; daylight?: Daylight };
+  world: { dustParams: { seasonDust: number }; props: { moor?: { setDate(date: FarmDate): void } | null, village?: { setDate(date: FarmDate): void } | null }; daylight?: Daylight };
   weather?: DayWeather;
   forecastParams?: typeof DEFAULT_FORECAST_PARAMS;
   forecastRandom?: () => number;
@@ -105,6 +105,7 @@ export function dealWeather(game: object, search: string): void {
   weather.wet = Math.max(weather.wet, weather.groundWet);
   game.world.dustParams.seasonDust = groundFor(game.season).dust;
   game.world.props.moor?.setDate(game.date); // the Moor's plants for the farm's date (#713)
+  game.world.props.village?.setDate(game.date); // and the pub's board for its day of the week (#1543)
   weather.temperature = Math.round(game.daylight.temperature(celsius) * 10) / 10;
   // A forced weather stays put.
   const forecastParams = (game.forecastParams = { ...DEFAULT_FORECAST_PARAMS });

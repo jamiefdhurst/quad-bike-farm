@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
 import type { TowedQuad } from './towShapes.ts';
-import { forgedHook } from '../vehicle/detail/linkChain.ts';
+import { forgedHook } from '../world/kits/linkChain.ts';
 import { workshopMaterial } from '../world/kits/workshop.ts';
 
 // The tow rope on the utility quads' racks. Take it off one (X, looking at it), walk the hook to a dead quad and hook it on (E), then

@@ -60,6 +60,9 @@ import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
 import type { LAYOUT } from '../world/layout.ts';
 import { smallFarmYardSpots } from '../world/villagePlaces.ts';
+import { texturePanel } from '../world/kits/catalogue.ts';
+import { buildPubGarden, picnicTable, pubABoard, PubBoard } from '../world/pubGardenProps.ts';
+import { chalkBoardTexture, parasolTexture, pubSignTexture } from '../world/villageTextures.ts';
 import { streamFor } from '../world/propStreams.ts';
 import { buildLandGate, buildLandStock } from '../world/landDressing.ts';
 import { buildLaneFieldGate, LANE_GATE_POSES } from '../world/neighbourLandProps.ts';
@@ -145,6 +148,32 @@ const inScene = (kind: PieceKind, name: string, make: (k: BenchKit, scene: THREE
 
 /** Flat ground with nothing solid on it, for a piece that stands itself on the farm's. */
 const FLAT = { heights: { heightAt: () => 0 }, fixedBox: () => undefined };
+
+/** A drawn picture as a material seen from both sides. */
+function sampleSheet(texture: THREE.Texture): THREE.MeshStandardMaterial {
+  const { material } = texturePanel(texture);
+  if (!(material instanceof THREE.MeshStandardMaterial)) throw new TypeError('a texture\'s panel in another material');
+  material.side = THREE.DoubleSide;
+  return material;
+}
+
+/** The pub's cloth and what the village's things are made of. */
+const pubStuff = (k: BenchKit): { M: ReturnType<typeof makeVillageMaterials>, sheet: THREE.MeshStandardMaterial } => ({ M: makeVillageMaterials(k.seeded(1543)), sheet: sampleSheet(parasolTexture(k.seeded(1544))) });
+
+/** What `buildPubGarden` stands that `keep` says to, on flat ground about its middle. */
+function pubOutside(k: BenchKit, keep: (o: THREE.Object3D) => boolean): THREE.Group {
+  const root = new THREE.Group();
+  const S = villageShape(k.layout);
+  if (!S) return root;
+  const { M, sheet } = pubStuff(k);
+  k.trace(buildPubGarden)({ ...FLAT, root, S, M, groups: [] }, { sign: sampleSheet(pubSignTexture(k.seeded(1545))), cloth: sheet });
+  for (const o of [...root.children]) if (!keep(o)) root.remove(o);
+  const box = new THREE.Box3().setFromObject(root);
+  const mid = box.getCenter(new THREE.Vector3());
+  const low = root.children[0]?.position.y ?? 0; // the terrace's paving
+  for (const o of root.children) o.position.sub(new THREE.Vector3(mid.x, low, mid.z));
+  return root;
+}
 
 /** The ground a carried item stands on, and where. */
 const ground = (k: BenchKit): { layout: typeof LAYOUT, heightAt: (x: number, z: number) => number, groundHeightAt: (x: number, z: number) => number } => (
@@ -245,6 +274,20 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
     root.position.set(-x, 0, -z - halfZ - 2);
     const out = new THREE.Group().add(root);
     mergeInto(out);
+    return out;
+  }),
+  // What stands outside the pub (#1543): a picnic table with its parasol up, the round tables with their chairs and parasols, the sign on its post, and the board by the door.
+  piece('world', 'pubPicnicTable', (k) => {
+    const { M, sheet } = pubStuff(k);
+    return k.trace(picnicTable)({ ...FLAT, M, root: new THREE.Group(), groups: [] }, 0, 0, { parasol: sheet });
+  }),
+  piece('world', 'pubRoundTables', (k) => pubOutside(k, (o) => o.name !== 'pub-post-sign')),
+  piece('world', 'pubPostSign', (k) => pubOutside(k, (o) => o.name === 'pub-post-sign')),
+  piece('world', 'pubABoard', (k) => {
+    const out = new THREE.Group();
+    const board = new PubBoard(k.seeded(1543), sampleSheet(chalkBoardTexture(k.seeded(1542), [])));
+    board.setDay(6);
+    k.trace(pubABoard)(out, pubStuff(k).M, board.material, 0, 0, () => 0);
     return out;
   }),
   // What the small farm's yard is worked with (#1514): its trough, its pallets, a milk churn and its name for the wall.

@@ -69,8 +69,10 @@ export interface CottagePlan extends GardenHouse {
 export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, keyof B> & B {
   return { ...a, ...b };
 }
-import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, chalkBoardTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
+import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, parasolTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
 import { paneBox } from './villageWindows.ts';
+import { picnicTable, pubABoard, pubGround, PubBoard } from './pubGardenProps.ts';
+import { PUB_BOARD } from './pubGarden.ts';
 import { MOUTH_KERB } from './garageCorner.ts';
 import { badgeSymbol, bayLines, carParkGiveWay, carParkMouth, BADGE } from './carPark.ts';
 import { raisedPaint, topOf } from './roadMesh.ts';
@@ -312,56 +314,8 @@ export function kitchenDressing(f: Frame, m: Parameters<typeof windowAt>[1], M: 
 
 // The pub -------------------------------------------------------------------------------------------------------------------------------
 
-/**
- * A picnic table at the world position, its long side along x: five top planks on two bearers, a bench plank each side on its own bearers, and at each end an A of two
- * splayed legs that run from the ground up to the table's bearer, crossing and bolted to the bench bearers, with a brace between them. Every plank lies along its length
- * with its grain, and the two benches are mirrors of each other.
- */
-export function picnicTable(ctx: Pick<VillageContext, 'M' | 'heights' | 'root' | 'groups' | 'fixedBox'>, x: number, z: number, parasol: THREE.Material | null = null): THREE.Group {
-  const { M } = ctx;
-  const y = ctx.heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const box = (w: number, h: number, d: number, px: number, py: number, pz: number, mat: THREE.Material = M.timber): THREE.Mesh => {
-    const o = new THREE.Mesh(worldBox(w, h, d, 0.6), mat);
-    o.position.set(px, py, pz);
-    g.add(o);
-    return o;
-  };
-  const L = 1.9;
-  for (let k = -2; k <= 2; k++) box(L, 0.045, 0.14, 0, 0.77, k * 0.155); // the table top
-  for (const sz of [-1, 1]) {
-    box(L, 0.04, 0.27, 0, 0.47, sz * 0.7); // the bench
-    for (const sx of [-1, 1]) {
-      box(0.06, 0.06, 1.7, sx * 0.72, 0.43, 0); // the bench bearers: one under both benches at each end, so they are tied together
-      box(0.06, 0.06, 0.07, sx * 0.72, 0.43, sz * 0.7, M.iron); // the bolt through the bench
-      // The leg: from the ground at the bench's outer side up to the table bearer, its top toward the middle.
-      const run = 0.62;
-      const rise = 0.77;
-      const leg = box(0.06, Math.hypot(run, rise) + 0.04, 0.06, sx * 0.72, rise / 2 + 0.01, sz * (0.84 - run / 2));
-      leg.rotation.x = -sz * Math.atan2(run, rise);
-    }
-  }
-  for (const sx of [-1, 1]) {
-    box(0.06, 0.06, 1.16, sx * 0.72, 0.73, 0); // the table's bearer, under the top
-    box(0.05, 0.05, 0.8, sx * 0.72, 0.2, 0); // the brace low between the legs
-  }
-  if (parasol) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 6), M.iron);
-    pole.position.set(0, 1.1, 0);
-    g.add(pole);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.4, 8, 1, true), parasol);
-    cone.position.set(0, 2.2, 0);
-    g.add(cone);
-  }
-  ctx.root.add(g);
-  ctx.groups.push(g);
-  ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.picnic[0], 0.45, VILLAGE_SOLID.picnic[1]);
-  return g;
-}
-
 /** A hanging inn sign: a wrought-iron arm with a scroll, from the wall at local (x, y, wallZ), the board swinging on two chains. */
-function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: number, y: number, wallZ: number): void {
+function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: number, y: number, wallZ: number): THREE.Material {
   const { M } = ctx;
   const arm = 1.45;
   f.box(0.1, 0.5, 0.1, M.iron, x, y - 0.1, wallZ + 0.05, 0.6); // the wall plate
@@ -372,8 +326,7 @@ function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: numbe
   sc.rotation.z = 0;
   f.add(new THREE.SphereGeometry(0.05, 8, 6), M.iron, x, y + 0.04, wallZ + arm); // the finial
   // The board hangs flat to the street (its faces look along the wall), on two short chains.
-  const bw = 0.95;
-  const bh = 1.25;
+  const { w: bw, h: bh } = PUB_BOARD;
   const cy = y - 0.18 - bh / 2;
   const z = wallZ + arm * 0.62;
   for (const dz of [-0.35, 0.35]) f.add(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 4), M.iron, x, y - 0.1, z + dz);
@@ -384,9 +337,10 @@ function hangingSign(ctx: VillageContext, f: Frame, tex: THREE.Texture, x: numbe
     p.rotation.y = (s * Math.PI) / 2;
   }
   f.add(new THREE.BoxGeometry(0.08, 0.05, bw + 0.14), M.brass, x, cy + bh / 2 + 0.07, z);
+  return mat;
 }
 
-export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined): Frame {
+export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined): { frame: Frame, board: PubBoard, sign: THREE.Material, cloth: THREE.Material } {
   if (!b) throw new TypeError('the village has no pub'); // framing it threw
   const { M, S, random } = ctx;
   const f = frameFor(ctx, b);
@@ -422,7 +376,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
     f.add(flowerClump(stream(1511, 'pubBaskets', sx), { r: 0.19, index: 0, size: 0.8 }), M.bedding, sx * 1.55, 2.19, front + 0.4);
     f.box(0.03, 0.03, 0.4, M.iron, sx * 1.55, 2.55, front + 0.2, 0.6);
   }
-  hangingSign(ctx, f, pubSignTexture(random, b.name), -7.5, 4.0, front);
+  const sign = hangingSign(ctx, f, pubSignTexture(random, b.name), -7.5, 4.0, front);
   // The back: windows, a kitchen extension with a flue, and a yard door.
   for (const x of [-6, -2.5, 2.5, 6]) {
     windowAt(f, m, { x, y: 1.7, w: 1.0, h: 1.2, wallZ: back, face: -1 });
@@ -463,18 +417,14 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
     f.add(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 14), M.weathered, p.x, 0.82, p.z);
     f.solid(p.x, 0.4, p.z, VILLAGE_SOLID.pubBarrel, 0.42, VILLAGE_SOLID.pubBarrel);
   }
-  const aBoard = new THREE.MeshStandardMaterial({ map: chalkBoardTexture(random, ['TODAY', 'Sunday Roast', 'Real Ales', 'Quiz Thurs']), roughness: 0.7 });
-  for (const s of [-1, 1]) {
-    const leg = f.box(0.55, 0.9, 0.04, M.weathered, 3.2 + s * 0.0, 0.5, front + 1.0 + s * 0.2, 0.6);
-    leg.rotation.x = s * -0.22;
-    if (s > 0) f.add(new THREE.PlaneGeometry(0.48, 0.72), aBoard, 3.2, 0.5, front + 1.0 + 0.2 + 0.03).rotation.x = -0.22;
-  }
+  const board = new PubBoard(random, new THREE.MeshStandardMaterial({ roughness: 0.7 }));
+  pubABoard(f.group, M, board.material, parts.aBoard.x, parts.aBoard.z, underfoot(ctx, f, TERRACE_LIFT));
   f.solid(parts.aBoard.x, 0.5, parts.aBoard.z, VILLAGE_SOLID.aBoard, 0.5, VILLAGE_SOLID.aBoard);
-  // The beer garden's picnic tables and the car park.
-  const parasol = new THREE.MeshStandardMaterial({ color: 0xb02a2a, roughness: 0.8, side: THREE.DoubleSide });
-  ctx.S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, i > 0 ? parasol : null)); // the second table has the parasol
-  void S;
-  return f;
+  // The beer garden's picnic tables, a parasol through the second. The rest of what stands outside is made after everything else (pubGardenProps.ts `buildPubGarden`).
+  const cloth = new THREE.MeshStandardMaterial({ map: parasolTexture(stream(1543, 'parasol')), roughness: 0.9, side: THREE.DoubleSide });
+  const surface = pubGround(S, ctx.heights.heightAt);
+  S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, { surface, parasol: i > 0 ? cloth : null }));
+  return { frame: f, board, sign, cloth };
 }
 
 /** A group of their own for vehicles parked for good, so they are merged with each other, sharing most materials, and left out together when they are behind you (#2276). */

@@ -20,6 +20,7 @@ import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
+import { buildPubGarden } from './pubGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -536,7 +537,7 @@ export const APPROACH_SIGN_REACH = 15; // m
 export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'> & { laneTexture(): HTMLCanvasElement }): {
   group: THREE.Group, far: THREE.Object3D, approach: { group: THREE.Group, far: THREE.Object3D | null } | null, garage: { group: THREE.Group, far: THREE.Object3D }, shape: VillageShape,
   cars: ReturnType<typeof buildCarPark>, shopProxies: VillageContext['shopProxies'], partProxies: VillageContext['partProxies'], pumpProxies: PumpProxy[],
-  motProxy: VillageProxy | undefined, motBay: { x: number, z: number, yaw: number } | undefined, setNight(darkness: number): void,
+  motProxy: VillageProxy | undefined, motBay: { x: number, z: number, yaw: number } | undefined, setNight(darkness: number): void, setDate(date: { weekday: number }): void,
 } | null {
   const { scene, layout, heights, fixedBox, random } = c;
   const S = villageShape(layout);
@@ -634,7 +635,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     return b.design !== undefined && HOUSE_DESIGNS.includes(b.design) ? buildHouse(c, b, i, yard && b.kind === 'farmhouse' ? apronTop(heights, yard) : undefined) : buildCottage(c, b, i);
   });
   buildFarm(actx);
-  buildPub(ctx, S.pub);
+  const pub = buildPub(ctx, S.pub);
   const cars = buildCarPark(ctx, line);
   buildShop(ctx, S.shop);
   buildGarageCorner(gctx, buildGarage(gctx, S.garage).group);
@@ -700,6 +701,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   for (const b of S.buildings) if (b.kind === 'cottage') buildStreetGarden(ctx, b);
   // And the car park's wall, strip, way to the pub and board, and the pavement's ends by its way in (#1536).
   buildCarParkEdge(ctx);
+  // And the pub's sign by the pavement and its round tables (#1543).
+  buildPubGarden(ctx, pub);
 
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);
@@ -752,6 +755,10 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     pumpProxies: ctx.pumpProxies,
     motProxy: gctx.motProxy,
     motBay: gctx.motBay,
+    /** The farm's date: what is chalked on the pub's board by the door (#1543). */
+    setDate({ weekday }: { weekday: number }): void {
+      pub.board.setDay(weekday);
+    },
     /** 0..1 how dark it is: the windows, lamps and lit signs glow once it is (never a light). */
     setNight(darkness: number): void {
       M.setNight(darkness);

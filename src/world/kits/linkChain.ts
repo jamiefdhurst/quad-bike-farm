@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sampleMaterial, sampleMesh, type Kit } from '../../world/kits/catalogue.ts';
+import { sampleMaterial, sampleMesh, type Kit } from './catalogue.ts';
 
 // A chain of oval steel links laid along a path, each turned a quarter from the one before as a real chain hangs (#142's snow chains first;
 // a tow chain or a gate chain can take it too). One geometry for the lot, so a chain costs one mesh. Each link is a low ring (4 by 3

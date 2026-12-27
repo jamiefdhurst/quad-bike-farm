@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { holdInView } from './heldView.ts';
 import type { TowedQuad, XYZ } from './towShapes.ts';
-import { forgedHook } from '../vehicle/detail/linkChain.ts';
+import { forgedHook } from '../world/kits/linkChain.ts';
 import { workshopMaterial } from '../world/kits/workshop.ts';
 
 // The tractor's tow chain. Take it off the drawbar (X, looking at the tractor), walk the hook to a quad and hook it on (E), then drive

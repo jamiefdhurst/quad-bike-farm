@@ -1,11 +1,11 @@
 // What you left on the ground where the garage, the lane's houses and the neighbour's new hedge stand now (#1520): all of it was field before they moved there,
 // so a save from then can have a bale, a key, a tool or something lost inside their walls or their hedges, or lying at the height the ground was. The brook
-// running on to the A-road (#1534) is the same: its last 80 m was field. So is what lay beside the village street before it was bent, and its houses, hedges and oaks with it (#1537), and where the pub's car park has its wall and its shrubs (#1536). Pure: no Three.js, no DOM.
+// running on to the A-road (#1534) is the same: its last 80 m was field. So is what lay beside the village street before it was bent, and its houses, hedges and oaks with it (#1537), and where the pub's car park has its wall and its shrubs (#1536), and where the pub has its sign's post and its round tables and chairs (#1543). Pure: no Three.js, no DOM.
 
 import { isFiniteNumber, isObjectLike, prop } from '../core/saveData.ts';
 import type { Bounds } from '../world/polygons.ts';
 import { FORECOURT_LIFT, type VillageShape } from '../world/village.ts';
-import { carParkSolids, garageSolids, laneHouseSolids, streetSolids } from '../world/villagePlaces.ts';
+import { carParkSolids, garageSolids, laneHouseSolids, pubGardenSolids, streetSolids } from '../world/villagePlaces.ts';
 import type { Brook } from '../world/brook.ts';
 
 /** m: how near something may lie to what is solid, and how far off it is put when it is nearer. A bale is a metre and more across. */
@@ -56,7 +56,7 @@ const STREET_LAID = { along: 4, across: 15 };
 export function clearMoved<S>(save: S, village: VillageShape | null, heightAt: (x: number, z: number) => number, hedges: readonly Bounds[] = [], brook: Channel | null = null): S {
   if (!village?.corner || !isObjectLike(save)) return save;
   const street = streetSolids(village);
-  const others = [...garageSolids(village), ...carParkSolids(village), ...laneHouseSolids(village), ...hedges];
+  const others = [...garageSolids(village), ...carParkSolids(village), ...pubGardenSolids(village), ...laneHouseSolids(village), ...hedges];
   const [solid, solidToBales] = [[...others, ...street.walls], [...others, ...street.whole]];
   const { box } = village.corner;
   const homes = village.laneBuildings.filter((b) => 'approach' in b && b.approach && b.design !== 'farmhouse').map((b) => b.outer);

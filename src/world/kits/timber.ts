@@ -605,6 +605,18 @@ export function plank(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeo
   return worldBox(w, h, d, tile, tile);
 }
 
+/** A piece of sawn timber `w` by `h` by `d`, its texture in metres over `tile` with the grain along whichever side is longest, as it is cut: a beam, a rail, a slat. */
+export function sawnTimber(w: number, h: number, d: number, tile = 0.5): THREE.BoxGeometry {
+  const geo = plank(w, h, d, tile);
+  const uv = geo.getAttribute('uv');
+  // What runs across each face's texture and up it, two faces a side (`worldBox`), and the texture's grain runs up: a face with the longer of the two across is turned.
+  [[d, h], [w, d], [w, h]].forEach(([across, up], side) => {
+    if (across <= up) return;
+    for (let i = side * 8; i < side * 8 + 8; i++) uv.setXY(i, uv.getY(i), uv.getX(i));
+  });
+  return geo;
+}
+
 /**
  * Boards over a window opening `w` by `h` centred on the origin in a wall plane at z = 0 (outside +z), standing `out` m off it: `kind` 'ply', one
  * 18 mm sheet a little bigger than the opening screwed round its edge, or 'planks', three or four rough planks nailed across at a slant. `mats` has
@@ -691,6 +703,7 @@ export const KIT: Kit = {
       name: 'silveredTimberMaterial', about: 'An old field gate\'s bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind', takes: 'kind',
       kinds: SILVERED_KINDS, sample: (kind = 'leaf') => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0), silveredTimberMaterial(kind === 'post' ? 'post' : 'leaf')),
     },
+    { name: 'sawnTimber', about: 'A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest', takes: 'w, h, d, tile', sample: () => sampleMesh(sawnTimber(1.6, 0.14, 0.11).translate(0, 0.07, 0)) },
     { name: 'plank', about: 'A plank or board with its grain to scale', takes: 'w, h, d, tile', sample: () => sampleMesh(plank(2, 0.2, 0.05).translate(0, 0.1, 0)) },
     {
       name: 'barkMaterial', about: 'Bark for sticks and branches, one shared material', takes: 'nothing',

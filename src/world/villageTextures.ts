@@ -676,21 +676,84 @@ export function shopInteriorTexture(random: () => number, lit = false): Texture 
 
 /** An A-board's chalk: the lines on a dark board, in a hand. */
 export function chalkBoardTexture(random: () => number, lines: readonly string[]): Texture {
-  return canvasTexture(256, 384, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+  return canvasTexture(384, 576, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
     ctx.fillStyle = '#26302c';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = '#8a6a3a';
-    ctx.lineWidth = 12;
-    ctx.strokeRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    for (let i = 0; i < 20; i++) ctx.fillRect(random() * w, random() * h, 40 + random() * 80, 8 + random() * 14);
-    ctx.fillStyle = '#efeadb';
+    // Where it has been wiped: soft smears of old chalk, most of them level.
+    for (let i = 0; i < 20; i++) {
+      const [x, y, long, deep] = [random() * w, random() * h, 120 + random() * 160, 26 + random() * 46];
+      const smear = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      smear.addColorStop(0, 'rgba(226,228,214,0.085)');
+      smear.addColorStop(1, 'rgba(226,228,214,0)');
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(long, deep);
+      ctx.fillStyle = smear;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // The day at the head, underlined by hand, what is on in yellow, and the rest in white, each written small enough to stay on the board.
+    const sizes = [70, 60, 44, 44];
+    const ys = [0.13, 0.4, 0.58, 0.85].map((v) => v * h);
     lines.forEach((l, i) => {
-      ctx.font = `${i === 0 ? 'bold 46px' : '34px'} "Comic Sans MS", "Chalkboard SE", cursive`;
-      ctx.fillText(l, w / 2, 70 + i * (h - 110) / Math.max(1, lines.length));
+      let size = sizes[Math.min(i, sizes.length - 1)];
+      const font = (): string => `${i < 2 ? 'bold ' : ''}${size}px "Chalkboard SE", "Comic Sans MS", cursive`;
+      ctx.font = font();
+      while (size > 20 && ctx.measureText(l).width > w - 44) { size--; ctx.font = font(); }
+      ctx.fillStyle = i === 1 ? '#f2dc8c' : '#efeadb';
+      ctx.fillText(l, w / 2, ys[Math.min(i, ys.length - 1)]);
     });
+    ctx.strokeStyle = 'rgba(239,234,219,0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(w * 0.16, h * 0.222);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.208, w * 0.85, h * 0.219);
+    ctx.moveTo(w * 0.34, h * 0.722);
+    ctx.quadraticCurveTo(w * 0.42, h * 0.7, w * 0.5, h * 0.72);
+    ctx.quadraticCurveTo(w * 0.58, h * 0.74, w * 0.66, h * 0.716);
+    ctx.stroke();
+  });
+}
+
+/** A parasol's canvas in the pub's two colours, its green on the left half and its cream on the right: a panel is one half, from its hem at the foot to the crown, its seams dark at the sides, the weather in it. */
+export function parasolTexture(random: () => number): Texture {
+  return canvasTexture(256, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    const half = w / 2;
+    for (const [x0, cloth, seam] of [[0, '#1f4a35', 'rgba(8,24,16,0.5)'], [half, '#e6dcc0', 'rgba(110,96,66,0.45)']] as const) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, 0, half, h);
+      ctx.clip();
+      ctx.fillStyle = cloth;
+      ctx.fillRect(x0, 0, half, h);
+      for (let y = 0; y < h; y += 2) { // the weave
+        ctx.fillStyle = y % 4 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+        ctx.fillRect(x0, y, half, 1);
+      }
+      for (let i = 0; i < 26; i++) { // rain's streaks down from the crown and the odd tide mark
+        const x = x0 + random() * half;
+        const y = random() * h * 0.7;
+        const long = 30 + random() * 90;
+        const run = ctx.createLinearGradient(0, y, 0, y + long);
+        run.addColorStop(0, 'rgba(60,54,38,0)');
+        run.addColorStop(1, `rgba(60,54,38,${0.05 + random() * 0.09})`);
+        ctx.fillStyle = run;
+        ctx.fillRect(x, y, 3 + random() * 9, long);
+      }
+      const sun = ctx.createLinearGradient(0, 0, 0, h); // faded towards the crown, grubby at the hem
+      sun.addColorStop(0, 'rgba(255,250,225,0.13)');
+      sun.addColorStop(0.55, 'rgba(255,250,225,0)');
+      sun.addColorStop(1, 'rgba(50,44,30,0.16)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(x0, 0, half, h);
+      ctx.fillStyle = seam;
+      for (const x of [x0, x0 + half - 6]) ctx.fillRect(x, 0, 6, h);
+      ctx.fillRect(x0, h - 12, half, 2); // the hem's stitching
+      ctx.restore();
+    }
   });
 }
 
@@ -1232,7 +1295,8 @@ export const KIT: Kit = {
     { name: 'priceBoardTexture', about: 'The garage\'s price board: its name, the grades and today\'s prices', takes: 'random, name, rows', sample: () => panelOf(priceBoardTexture(sampleRandom(), 'HOLLIS MOTORS', [{ label: 'UNLEADED', price: '1.52', band: '#2f8a46' }, { label: 'DIESEL', price: '1.58', band: '#222' }]), 0.5) },
     { name: 'awningTexture', about: 'The shop\'s striped awning', takes: 'nothing', sample: () => panelOf(awningTexture(), 1.5) },
     { name: 'shopInteriorTexture', about: 'The shop seen through its window: shelves and goods, bright when lit', takes: 'random, lit', sample: () => panelOf(shopInteriorTexture(sampleRandom()), 1.5) },
-    { name: 'chalkBoardTexture', about: 'A chalked pavement board', takes: 'random, lines', sample: () => panelOf(chalkBoardTexture(sampleRandom(), ['TODAY', 'Sunday Roast', 'Real Ales', 'Quiz Thurs']), 0.6) },
+    { name: 'chalkBoardTexture', about: 'A chalked pavement board', takes: 'random, lines', sample: () => panelOf(chalkBoardTexture(sampleRandom(), ['Sunday', 'Sunday Roast', 'all the trimmings', 'Real Ales']), 0.6) },
+    { name: 'parasolTexture', about: 'A parasol\'s canvas in the pub\'s green and cream, a panel to each half', takes: 'random', sample: () => panelOf(parasolTexture(sampleRandom()), 1) },
     { name: 'rollerDoorTexture', about: 'The garage\'s roller shutter door', takes: 'random', sample: () => panelOf(rollerDoorTexture(sampleRandom()), 2) },
     { name: 'phoneGlassTexture', about: 'The glass of the phone box, bright when lit', takes: 'lit', sample: () => panelOf(phoneGlassTexture(), 0.6) },
     { name: 'noticeTexture', about: 'A notice board\'s pinned papers under a heading', takes: 'random, heading, lines', sample: () => panelOf(noticeTexture(sampleRandom(), 'WHAT\'S ON', 8), 0.8) },

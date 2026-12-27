@@ -14,6 +14,7 @@ import { gardenShrubModel, BEDDING_INSET, BEDDING_PAGE } from './kits/nature.ts'
 import { paletteMaterial } from './kits/palette.ts';
 import { copedWall } from './kits/copedWall.ts';
 import { gatePostPieces } from './kits/gates.ts';
+import { sawnTimber } from './kits/timber.ts';
 import { plantsMaterial, Sheet, LEAVES, LIFT } from './laneGardenProps.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { signFace } from './roadSigns.ts';
@@ -38,12 +39,9 @@ function boxIn(into: THREE.Object3D, material: THREE.Material, [w, h, d]: readon
 
 /** A box laid flat with its timber's grain along it, which the texture has running up. */
 function beamIn(into: THREE.Object3D, material: THREE.Material, size: readonly number[], at: readonly number[], tile: number): THREE.Mesh {
-  const m = boxIn(into, material, size, at, tile);
-  const uv = m.geometry.getAttribute('uv');
-  for (let f = 0; f < 24; f += 4) { // (four corners a face: turned where its longer side runs across the texture)
-    const [us, vs] = [[0, 1, 2, 3].map((i) => uv.getX(f + i)), [0, 1, 2, 3].map((i) => uv.getY(f + i))];
-    if (Math.max(...us) - Math.min(...us) > Math.max(...vs) - Math.min(...vs)) us.forEach((u, i) => uv.setXY(f + i, vs[i], u));
-  }
+  const m = new THREE.Mesh(sawnTimber(size[0], size[1], size[2], tile), material);
+  m.position.set(at[0], at[1], at[2]);
+  into.add(m);
   return m;
 }
 
