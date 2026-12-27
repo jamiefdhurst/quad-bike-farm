@@ -181,7 +181,7 @@ export const VAUCLAIR_CABIN = {
   quarter: { x: 0.675, from: -1.36, to: -0.475, foot: 0.645, top: 0.905, corner: 0.012 } satisfies CardShape,
   quarterLow: { x: 0.675, from: -0.835, to: -0.475, foot: 0.27, top: 0.642, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
   arch: { x: 0.533, r: 0.414, z: -1.207, y: 0.26, back: -1.61 }, // the wheel arches' inner faces, beside the bench and in the boot
-  console: [[0.44, 0.425], [0.36, 0.39], [0.27, 0.374], [0.05, 0.362], [-0.12, 0.354], [-0.19, 0.335]] satisfies Line, // along the tunnel: [forward, up]
+  console: [[0.5, 0.505], [0.447, 0.495], [0.41, 0.432], [0.36, 0.392], [0.27, 0.376], [0.05, 0.366], [-0.12, 0.364], [-0.155, 0.36]] satisfies Line, // along the tunnel: [forward, up]
 };
 
 /**

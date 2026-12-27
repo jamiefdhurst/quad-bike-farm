@@ -50,7 +50,7 @@ const PAL = {
   bumper: Object.assign(plastic(0x3b3e41), { roughness: 0.75, side: THREE.DoubleSide }), // the bumpers: grey plastic, their backs showing from under the car
   chrome: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.22, metalness: 0.9 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.5, metalness: 0.6 }),
-  under: new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.9 }),
+  under: dulls(new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.9 })),
   glass: markGlass(new THREE.MeshStandardMaterial({ color: 0x9fb3b8, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false })),
   amber: new THREE.MeshStandardMaterial({ color: 0xc9520f, roughness: 0.2 }), // an amber lens, brighter when it flashes (addSignalLamps)
   smoke: new THREE.MeshStandardMaterial({ color: 0xb4b8b6, roughness: 0.2 }), // the clear band of the tail lamps, which lights when it reverses
@@ -107,7 +107,7 @@ function buildWheel(w: CarWheel): THREE.Group {
   spin.userData.keep = true;
   wheel.add(spin);
   const rimR = 0.165;
-  spin.add(new THREE.Mesh(treadTyre('road', { radius: c.R, width: VAUCLAIR_TYRE_W, rimR, segments: 36 }), PAL.rubber));
+  spin.add(new THREE.Mesh(treadTyre('road', { radius: c.R, width: VAUCLAIR_TYRE_W, rimR, segments: 32 }), PAL.rubber));
   // A steel wheel under a full plastic trim, silver, as in the photos. The kit's wheel is built for the +x side (mirrored, its lathed face shows black), so
   // the driver's side is the same wheel turned half a turn about y.
   const face = buildRoadWheel('trim', { style: 'slots', rimR: rimR - 0.004, width: VAUCLAIR_TYRE_W - 0.02, side: 1, nuts: 4, mats: { rim: PAL.wheelTrim, cap: PAL.wheelTrim } });

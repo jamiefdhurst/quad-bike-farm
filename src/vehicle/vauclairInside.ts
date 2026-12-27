@@ -87,7 +87,7 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
   function floor() {
     const front = zs - 0.09;
     carpet(1.34, 0.03, front + 0.835, 0, CAR_FLOOR_TOP - 0.015, (front - 0.835) / 2);
-    carpet(1.12, 0.03, 0.705, 0, CAR_FLOOR_TOP - 0.015, -1.1875);
+    carpet(1.12, 0.03, 0.605, 0, CAR_FLOOR_TOP - 0.015, -1.1375); // no further than the step up to the boot, or its end shows from behind, under the bumper
     for (const s of [-1, 1]) carpet(0.05, 0.035, 0.38, s * 0.69, CAR_FLOOR_TOP - 0.0125, -0.645); // out to the sills beside the back seat's feet
     carpet(1.366, 0.46, 0.04, 0, 0.54, zs - 0.085);
     carpet(1.32, 0.07, 0.04, 0, 0.285, zs - 0.085); // its foot inside the sills' paint, which come in there
@@ -142,10 +142,10 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
     put(sweepGeometry([...edge, edge[0]], 0.0045, { radial: 5, caps: false }), INNER); // the bead round the cloth
     const pocket = flat(P.from, P.to, P.foot, P.top, 0.03, P.out, P.out / 2 - 0.004);
     const at = pocket.attributes.position;
-    for (let i = 0; i < at.count; i++) if (at.getX(i) < D.x - 0.02) at.setX(i, at.getX(i) + (P.top - at.getY(i)) * 0.1); // it leans out towards its mouth
+    for (let i = 0; i < at.count; i++) if (at.getX(i) < D.x - 0.02) at.setX(i, at.getX(i) + (P.top - at.getY(i)) * 0.04); // it leans out towards its mouth
     pocket.computeVertexNormals();
     put(boxUv(pocket, 'plastic'), trim.dash);
-    put(new THREE.BoxGeometry(P.out - 0.03, 0.003, P.to - P.from - 0.07).translate(D.x - P.out / 2 + 0.002, P.top + 0.0005, (P.from + P.to) / 2), dark); // its dark mouth
+    put(new THREE.BoxGeometry(P.out - 0.02, 0.003, P.to - P.from - 0.08).translate(D.x - P.out / 2 + 0.006, P.top + 0.0005, (P.from + P.to) / 2), dark); // its dark mouth
     // The pull: a thick rail along the cloth, turned up at its front end, with a slot under your fingers.
     for (const b of [flat(-0.33, 0.075, 0.635, 0.69, 0.022, 0.05, 0.024, true), flat(0.03, 0.078, 0.645, 0.752, 0.02, 0.046, 0.022, true)]) put(boxUv(b, 'plastic'), trim.dash);
     put(flat(-0.26, 0.0, 0.654, 0.672, 0.008, 0.004, 0.0485), dark);
@@ -159,7 +159,7 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
     for (let i = 0; i < 17; i++) slats.push(new THREE.BoxGeometry(0.004, 0.005, 0.1).translate(D.x - 0.0095, 0.61 + i * 0.0125, 0.565));
     put(mergeTrim(slats), dark);
     put(new THREE.CylinderGeometry(0.0045, 0.0045, 0.034, 8).translate(0.7, 0.9, -0.4), INNER); // the lock button, at the back of the sill
-    d.userData.pocket = [s * (D.x - 0.034 - VAUCLAIR_DOOR.x), P.foot + 0.035, (P.from + P.to) / 2 - VAUCLAIR_DOOR.hinge]; // where the bottles stand (litter)
+    d.userData.pocket = [s * (D.x - 0.032 - VAUCLAIR_DOOR.x), P.foot + 0.035, (P.from + P.to) / 2 - VAUCLAIR_DOOR.hinge]; // where the bottles stand (litter)
     d.add(g);
     mergeUpholstery(d, [trim.card, trim.dash, trim.check]);
     mergeStatic(d);
@@ -228,11 +228,11 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
     // The glovebox's lid, its edge, and the pull let in to its top corner.
     const lid = CAB.dash[0].section.slice(13).map(([z, y]): [number, number] => [y, z]);
     const front = (y: number) => lineAt(lid.slice(0, 5), y);
-    const loop = roundedLoop(0.45, 0.108, 0.012, 4).map(([x, y]) => new THREE.Vector3(0.39 + x, 0.662 + y, front(0.662 + y) - 0.0004));
+    const loop = roundedLoop(0.35, 0.108, 0.012, 4).map(([x, y]) => new THREE.Vector3(0.392 + x, 0.662 + y, front(0.662 + y) - 0.0016));
     mesh(sweepGeometry([...loop, loop[0]], 0.0016, { radial: 5, caps: false }), dark, root);
     const pull = add(paddedSlab(0.1, 0.03, 0.007, 0.01, false), INNER, root, 'glovebox');
-    pull.position.set(0.24, 0.694, front(0.694) - 0.0015);
-    add(new THREE.BoxGeometry(0.084, 0.016, 0.004), dark, root).position.set(0.24, 0.691, front(0.691) - 0.0086);
+    pull.position.set(0.29, 0.694, front(0.694) - 0.0015);
+    add(new THREE.BoxGeometry(0.084, 0.016, 0.004), dark, root).position.set(0.29, 0.691, front(0.691) - 0.0086);
     const T = CAB.tray;
     add(paddedSlab(T.half * 2 - 0.02, 0.125, 0.016, 0.004, false).rotateX(-Math.PI / 2), INNER, root, 'dashTray').position.set(T.x, T.y - 0.003, T.z); // a rubber mat in the tray, so nothing slides
     quad.userData.tray = { x: T.x, y: T.y, z: T.z, half: T.half }; // where the CD cases lie (litter)
@@ -306,7 +306,9 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
     const side = (z: number) => Math.min(ON.side(0.6, z), ON.side(0.9, z)) - 0.055;
     const tail = (x: number) => Math.max(ON.end(Math.min(x, 0.6), 0.6, -1), ON.end(Math.min(x, 0.6), 0.74, -1));
     mesh(boxUv(floorPlan([[ax, -1.42], [ax, -1.535], [side(-1.545), -1.545], [side(-1.75), -1.75], [side(-1.88), -1.88], [0.6, tail(0.6) + 0.05]], 0.03, F - 0.015), 'carpet'), trim.floor, root);
+    mesh(floorPlan([[ax, -1.42], [ax, -1.535], [side(-1.545), -1.545], [side(-1.75), -1.75], [side(-1.88), -1.88], [0.6, tail(0.6) + 0.05]], 0.006, F - 0.033), dark, root); // and its underside
     mesh(floorPlan([[ax - 0.02, -1.42], [ax - 0.02, -1.8], [0.44, -1.88]], F - 0.41, 0.395), dark, root); // the solid block under it, so nothing underneath shows
+    for (const s of [-1, 1]) rbox(0.2, 0.24, 0.008, 0.002, dark, s * 0.585, 0.385, -1.622, root); // behind the foot of each wheel's arch, whose carpet showed under the bumper
     rbox(1.08, F - CAR_FLOOR_TOP + 0.02, 0.03, 0.005, dark, 0, (F + CAR_FLOOR_TOP - 0.03) / 2, -1.45, root); // the step up from the cabin's floor to the boot's
     const wall = boxUv(skinRings([-1.345, -1.4, -1.47, -1.55, -1.65, -1.75, -1.85, -1.93, -1.985].map((z): Vec3[] => {
       const x = Math.min(0.67, side(z)) - (z < -1.9 ? (-1.9 - z) * 0.5 : 0);
@@ -343,11 +345,11 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
     boxUv(lining.geometry, 'vinyl');
     litFromWindows(lining);
     const L = VAUCLAIR_LINES;
-    const tops: [number, number][] = [...L.doorTop.filter(([z]) => z < 0.2).map(([z, y]): [number, number] => [z, y]), [-0.6, 1.341], [-0.71, 1.334], [-0.87, 1.326], [-0.95, 1.292], [-1.1, 1.25]];
+    const tops: [number, number][] = [...L.doorTop.filter(([z]) => z < 0.2).map(([z, y]): [number, number] => [z, y]), [-0.53, 1.328], [-0.56, 1.321], [-0.71, 1.328], [-0.87, 1.32], [-0.95, 1.283], [-1.1, 1.25]];
     kit.roofEdge({ x: 0.56, tops, from: 0.17, to: -1.1 });
     kit.screenPillars([[0.5, 1.337, 0.17], ...L.screenSide], L.doorTop); // from a little way in along the roof, over the corner
-    kit.doorPosts(L.doorRear, [0.9, 1.0, 1.1, 1.2, 1.28, 1.335], -0.53);
-    kit.backPosts(upright(L.quarterGlass.slice(5, 10)), L.hatchSide.slice(0, 6).map(([, y, z]): [number, number] => [y, z]), [0.915, 1.0, 1.07, 1.14, 1.2, 1.268]);
+    kit.doorPosts(L.doorRear, [0.9, 1.0, 1.1, 1.2, 1.28, 1.335], (y) => lineAt([[0.908, -0.53], [1.12, -0.538], [1.318, -0.554]], y));
+    kit.backPosts(upright(L.quarterGlass.slice(5, 10)), L.hatchSide.slice(0, 6).map(([, y, z]): [number, number] => [y, z]), [0.915, 1.0, 1.07, 1.14, 1.2, 1.268, 1.312]);
     kit.visors(0.29, 0.1);
     kit.roofFittings(-0.05, 0.535, [[1, -0.2], [1, -0.78], [-1, -0.78]]); // a handle over every window but the driver's
     kit.mirror(1.258, 0.165);
@@ -365,6 +367,7 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
       g.fillStyle = '#b9bcbf';
       fitText(g, 'V', w / 2, h * 0.52, h * 0.62, w * 0.7);
     }, wheel);
+    shield.name = 'badge_wheel';
     shield.position.set(0, 0.0186, c.rim * 0.01);
     shield.rotation.set(-Math.PI / 2, 0, Math.PI);
     addGrips(wheel, c.rim);
@@ -394,10 +397,10 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
       const g = new THREE.Group();
       g.name = 'bottle';
       g.position.set(at[0], at[1], at[2] + dz);
-      const body = [[0, 0], [0.028, 0], [0.0315, 0.01], [0.0315, 0.6], [0.0285, 0.72], [0.0175, 0.88], [0.0125, 0.95], [0.0125, 1]].map(([r, t]) => new THREE.Vector2(r, t < 0.02 ? t : t * tall));
+      const body = [[0, 0], [0.024, 0], [0.0272, 0.01], [0.0272, 0.6], [0.025, 0.72], [0.0175, 0.88], [0.0125, 0.95], [0.0125, 1]].map(([r, t]) => new THREE.Vector2(r, t < 0.02 ? t : t * tall));
       add(new THREE.LatheGeometry(body, 16), liquid, g);
       add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.02, 14), cap, g).position.y = tall + 0.006;
-      add(new THREE.CylinderGeometry(0.0321, 0.0321, tall * 0.26, 16, 1, true), print, g).position.y = tall * 0.44;
+      add(new THREE.CylinderGeometry(0.0278, 0.0278, tall * 0.26, 16, 1, true), print, g).position.y = tall * 0.44;
       live.push(liquid, cap, print);
       door?.add(g);
     };

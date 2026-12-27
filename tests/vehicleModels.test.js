@@ -93,7 +93,7 @@ describe('vehicle models', () => {
     }
   });
   it('leaves the skinned cars\' inside trim out from across the farm, so each is drawn in no more than 62,000 triangles there (#2318)', () => {
-    for (const { id, model } of vehicles.filter((v) => ['finch', 'griffin', 'crag'].includes(v.id))) {
+    for (const { id, model } of vehicles.filter((v) => ['finch', 'griffin', 'vauclair', 'crag'].includes(v.id))) {
       let trim = 0;
       let left = 0;
       model.traverseVisible((o) => {

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { buildVauclairModel, poseVauclairHatch, halfAt } from '../src/vehicle/vauclairModel.ts';
 import { dentGeometry, onDoor } from '../src/vehicle/vauclairOutside.ts';
@@ -149,6 +148,20 @@ describe('your Vauclair at its real size', () => {
     expect([...sills.holes, ...nose.holes]).toEqual([]);
   }, 40000);
 
+  it('shows nothing of its inside at any join between its panels, from standing and crouching all round it', () => {
+    const L = VAUCLAIR_LINES;
+    const on = (l, view) => l.map(([a, b]) => (view === 'side' ? [VAUCLAIR_SURFACE.side(b, a), b, a] : [a, b, VAUCLAIR_SURFACE.end(a, b, view === 'front' ? 1 : -1)]));
+    const lines = {
+      hatchTop: L.hatchTop, hatchSide: L.hatchSide, deckSide: L.deckSide, glassFoot: L.glassFoot, hatchFoot: on(L.hatchFoot, 'rear'), bonnetRear: L.bonnetRear, screenFoot: L.screenFoot, screenSide: L.screenSide,
+      bonnetSide: L.bonnetSide.map(([x, z]) => [x, VAUCLAIR_SURFACE.top(x, z), z]), bonnetFront: on(L.bonnetFront, 'front'), indicator: L.indicator, lampFoot: on(L.lampFoot, 'front'), bumperFront: L.bumperFront, bumperRear: L.bumperRear,
+      lampTop: L.lampTop, lampOuter: L.lampOuter, lampBottom: L.lampBottom, lampRearInner: on(L.lampRearInner, 'rear'), doorFront: on(L.doorFront, 'side'), doorTop: on(L.doorTop, 'side'), doorRear: on(L.doorRear, 'side'), doorFoot: on(L.doorFoot, 'side'),
+    };
+    const round = [[1.2, -2.8], [0, -3.3], [2, -1.2], [2.2, 0], [1.8, 1.2], [1.4, 2], [0.9, 3.2], [0, 3.5]].flatMap(([x, z]) => [[x, 1.65, z], [x, 0.7, z]]).flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
+    const { shot, holes } = body().joinHoles(lines, round);
+    expect(shot).toBeGreaterThan(20000);
+    expect(holes.slice(0, 12)).toEqual([]);
+  }, 90000);
+
   it('lets no daylight in but through its glass, looking every way from each seat', () => {
     expect(body().daylight()).toEqual([]);
   }, 60000);
@@ -207,9 +220,10 @@ describe('your Vauclair at its real size', () => {
   });
 
   it('wears its maker\'s badge on the grille and the wheel, and its name on the hatch', () => {
-    const outside = readFileSync(new URL('../src/vehicle/vauclairOutside.ts', import.meta.url), 'utf8');
-    expect(outside).toMatch(/maker: 'vauclair'|'VAUCLAIR'/);
-    expect(outside).toMatch(/'39D'/);
+    const under = (name, parent) => { for (let o = model.getObjectByName(name); o; o = o.parent) if (o.name === parent) return true; return false; };
+    expect(under('badge_grille', model.name)).toBe(true);
+    expect(under('badge_wheel', 'handlebars')).toBe(true);
+    for (const text of ['VAUCLAIR', '39D']) expect(under(`badge_${text}`, 'hatch'), text).toBe(true);
   });
 
   it('keeps both wipers on the glass from parked to the far end of their sweep, the driver\'s clear of the pillar beside it', () => {

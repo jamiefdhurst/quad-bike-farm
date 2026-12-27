@@ -21,7 +21,7 @@ import { addRainGlassBetween, markWiper } from './wiperModel.ts';
 /** The model's own materials, made where it is built. */
 export interface VauclairMats {
   paint: THREE.MeshStandardMaterial;
-  lens: THREE.MeshStandardMaterial; tail: THREE.MeshStandardMaterial; amber: THREE.Material; reverse: THREE.Material;
+  lens: THREE.MeshStandardMaterial; tail: THREE.MeshStandardMaterial; amber: THREE.MeshStandardMaterial; reverse: THREE.MeshStandardMaterial;
   black: THREE.Material; bumper: THREE.Material; under: THREE.Material; chrome: THREE.Material; steel: THREE.Material; rust: THREE.Material; glass: THREE.Material;
 }
 
@@ -137,6 +137,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     for (const piece of [P.jamb, P.rail]) putPair(root, piece, M.paint);
     for (const piece of [P.seal, P.bodyPost, P.wingStrip, P.quarterStrip, P.shutLines]) putPair(root, piece, M.black);
     putPanel(root, P.roof, M.paint, 'roof');
+    putPair(root, P.pillarJoin, M.paint);
     for (const piece of [P.bonnetShut, P.hatchShut]) putPanel(root, piece, M.black);
     const flaps: THREE.BufferGeometry[] = [];
     // The sill's black underside, tucked in below the paint.
@@ -217,7 +218,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     const shell = add(paddedSlab(0.186, 0.124, 0.022, 0.075), M.black, mirror);
     shell.position.z = -0.005;
     add(paddedSlab(0.17, 0.108, 0.03, 0.05), M.black, mirror).position.z = 0.05; // its rounded front
-    add(bevelBox(0.166, 0.104, 0.004, 0.001), M.glass, mirror, 'mirrorGlass').position.set(0, 0, -0.0445); // and its glass, facing back
+    add(paddedSlab(0.15, 0.09, 0.016, 0.003, false), M.glass, mirror, 'mirrorGlass').position.set(0, 0, -0.0422); // and its glass, facing back
     const bellows = Array.from({ length: 11 }, (_, i) => new THREE.Vector2(i === 0 || i === 10 ? 0.001 : 0.031 - (i / 10) * 0.004 + (i % 2 ? 0.005 : -0.002), (i / 10) * 0.1));
     const arm = add(new THREE.LatheGeometry(bellows, 12).rotateZ(-Math.PI / 2 * s), M.black, mirror);
     arm.position.set(-s * 0.166, -0.032, 0.02);
@@ -268,6 +269,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     on(P.hatch, M.paint);
     on(P.lip, M.paint, 'hatchHandle');
     on(turned(P.hatchInner), M.black); // its trim inside, under the glass
+    on(P.hatchJoin, M.black);
     on(P.hatchGlass, M.glass);
     for (const piece of [P.hatchBand, P.hatchRubber]) on(piece, M.black);
     on(turned({ ...P.hatchBand, position: P.hatchBand.position.map((v, i) => v - P.hatchBand.normal[i] * 0.004) }), M.black); // and its inside, round the glass
@@ -280,12 +282,14 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
       h.position.z -= zr;
     }
     const badge = (text: string, w: number, h: number, x: number, y: number) => {
-      onTail(label(w, h, 1200, (g, Wd, Hd) => {
+      const name = label(w, h, 1200, (g, Wd, Hd) => {
         g.fillStyle = '#17181a';
         fitText(g, text, Wd / 2 + Hd * 0.06, Hd / 2 + Hd * 0.1, Hd * 0.86, Wd * 0.97);
         g.fillStyle = '#d9dadb';
         fitText(g, text, Wd / 2, Hd / 2 + Hd * 0.04, Hd * 0.8, Wd * 0.95);
-      }, H), x, y, 0.0015, HINGE);
+      }, H);
+      name.name = `badge_${text}`;
+      onTail(name, x, y, 0.0015, HINGE);
     };
     badge('VAUCLAIR', 0.19, 0.03, 0.5, 0.838); // the maker's name on the left and the model's on the right, seen from behind
     badge('39D', 0.085, 0.032, -0.52, 0.838);
@@ -305,8 +309,8 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
       strut.userData.keep = true;
       strut.position.set(s * 0.57, 0.955, -1.5);
       const end = ON.onto([0.575, 1.225, -1.25], [0, 0, -1]);
-      strut.userData.hatchEnd = [s * 0.525, end[1] - yr, end[2] + 0.04 - zr];
-      rbox(0.022, 0.034, 0.036, 0.006, M.black, s * 0.535, end[1] - yr, end[2] + 0.024 - zr, H); // the bracket it is pinned to, and the one on the body
+      strut.userData.hatchEnd = [s * 0.529, end[1] - yr, end[2] + 0.027 - zr];
+      rbox(0.083, 0.03, 0.026, 0.005, M.black, s * 0.566, end[1] - yr, end[2] + 0.021 - zr, H); // the arm it is pinned to, out from the frame of the glass, and the bracket on the body
       rbox(0.09, 0.03, 0.03, 0.006, M.black, s * 0.622, 0.955, -1.5, root);
       add(new THREE.CylinderGeometry(0.0042, 0.0042, 1, 8).rotateX(Math.PI / 2).translate(0, 0, 0.5), M.chrome, strut);
       add(new THREE.CylinderGeometry(0.009, 0.009, 0.56, 12).rotateX(Math.PI / 2).translate(0, 0, 0.28), M.steel, strut); // the cylinder, the rod running out of it
@@ -329,7 +333,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     for (const piece of [P.grille, P.slats, P.apron, P.frontFold]) putPanel(root, piece, M.paint);
     putPanel(root, P.grilleBack, M.under);
     for (const piece of [P.headlamp, mirrored(P.headlamp)]) add(fluteLens(panelGeometry(piece), M.lens), M.lens, root);
-    putPair(root, P.indicator, M.amber);
+    for (const piece of [P.indicator, mirrored(P.indicator)]) add(fluteLens(panelGeometry(piece), M.amber, 'tail'), M.amber, root);
     putPair(root, P.lampRim, M.black);
     putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.bumper, 'bumperFront');
     for (const piece of [P.bumperShut, P.lampShut]) putPair(root, piece, M.under);
@@ -355,6 +359,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
       g.fillStyle = '#cfd2d4';
       fitText(g, 'V', Wd / 2, Hd * 0.48, Hd * 0.56, Wd * 0.66);
     }, root);
+    shield.name = 'badge_grille';
     shield.position.set(0, mid + 0.0095 * Math.sin(lean), z + 0.002 + 0.0073);
     shield.rotation.x = -lean;
     for (const s of [-1, 1]) lie(rbox(0.026, 0.012, 0.02, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.176, 0.93, 0.985]), 0.004); // the washers' jets
@@ -386,8 +391,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
   // to it, and the exhaust.
   function tail() {
     for (const piece of [P.tailRed, mirrored(P.tailRed)]) add(fluteLens(panelGeometry(piece), M.tail, 'tail'), M.tail, root); // its prisms, which set it apart from red paint
-    putPair(root, P.tailAmber, M.amber);
-    putPair(root, P.tailClear, M.reverse);
+    for (const [piece, mat] of [[P.tailAmber, M.amber], [P.tailClear, M.reverse]] as const) for (const g of [piece, mirrored(piece)]) add(fluteLens(panelGeometry(g), mat, 'tail'), mat, root);
     putPair(root, P.tailRim, M.black, 'tailLampBody');
     // and the back of each, which you see from inside
     const { position, normal, index } = P.tailRim;
@@ -395,13 +399,15 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     putPanel(root, turned({ position: P.tailPanel.position.map((v, i) => v - P.tailPanel.normal[i] * 0.01), normal: P.tailPanel.normal, index: P.tailPanel.index }), M.under);
     putPanel(root, P.tailPanel, M.under);
     for (const piece of [P.tailRibs, P.valance, P.rearFold]) putPanel(root, piece, M.paint);
-    onTail(add(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 20).rotateX(Math.PI / 2), M.paint, root), -0.315, 0.724, 0.004); // the lock, in a ring in the paint
-    onTail(add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.004, 16).rotateX(Math.PI / 2), M.black, root), -0.315, 0.724, 0.0105);
+    onTail(add(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 20).rotateX(Math.PI / 2), M.paint, root), -0.297, 0.724, 0.004); // the lock, in a ring in the paint
+    onTail(add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.004, 16).rotateX(Math.PI / 2), M.black, root), -0.297, 0.724, 0.0105);
     putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.bumper, 'bumperRear');
     putPanel(root, P.recess, M.bumper);
     onTail(plate(reg, '#e8c51c', root, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.452, -0.009);
     const end = c.tail + 0.03;
-    tube([-0.35, 0.2, -0.6], [-0.42, 0.2, end], 0.022, M.rust, root, 8); // the exhaust, a plain pipe under the back, poking out on the right
+    tube([-0.35, 0.2, -0.6], [-0.42, 0.2, end], 0.022, M.rust, root, 14); // the exhaust, a plain pipe back from the engine and out on the right
+    tube([-0.12, 0.2, 0.95], [-0.35, 0.2, -0.6], 0.02, M.rust, root, 10);
+    add(new THREE.CylinderGeometry(0.018, 0.018, 0.003, 14).rotateX(Math.PI / 2), M.under, root).position.set(-0.42, 0.2, end - 0.0008); // and its black mouth
     add(new THREE.CylinderGeometry(0.052, 0.052, 0.42, 18).rotateZ(Math.PI / 2).scale(1, 0.85, 1.2), M.rust, root).position.set(-0.22, 0.225, -1.76); // its box, across under the boot
     // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.
     partMark(root, 'exhaustJoint', -0.35, 0.2, -0.6);

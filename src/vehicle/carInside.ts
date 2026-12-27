@@ -75,7 +75,7 @@ export interface InsideKit {
   belt(name: string, seat: { x: number; y: number; z: number }, inn: number, topZ: number, reel: Vec3): void;
   roofEdge(edge: { x: number; tops: FlatLine; from: number; to: number }): void;
   screenPillars(screen: readonly (readonly number[])[], doorTop: FlatLine): void;
-  doorPosts(doorRear: FlatLine, ys: readonly number[], to: number): void;
+  doorPosts(doorRear: FlatLine, ys: readonly number[], to: number | ((y: number) => number)): void;
   backPosts(window: FlatLine, hatch: FlatLine, ys: readonly number[]): void;
   visors(x: number, z: number): void;
   roofFittings(lampZ: number, x: number, handles: FlatLine): void;
@@ -186,12 +186,13 @@ export function insideKit({ on: ON, root, inside, mats: M, passing }: { on: Skin
       }), { crease: 1.2 }), LIT_FACING);
     },
 
-    /** The trim up the post behind the door, over the inner edge of its jamb and back to z `to`, at each of the heights `ys`. */
-    doorPosts(doorRear: FlatLine, ys: readonly number[], to: number): void {
+    /** The trim up the post behind the door, over the inner edge of its jamb and back to z `to` (or to where that is at each height), at each of the heights `ys`. */
+    doorPosts(doorRear: FlatLine, ys: readonly number[], to: number | ((y: number) => number)): void {
       const shut = upright(doorRear);
       line(skinRings(ys.map((y): Vec3[] => {
         const z = lineAt(shut, y);
-        return [[z + 0.003, 0.022], [z + 0.002, 0.034], [z - 0.012, 0.038], [to + 0.012, 0.034], [to, 0.02]].map(([at, by]) => within(y, at, by));
+        const end = typeof to === 'number' ? to : to(y);
+        return [[z + 0.003, 0.022], [z + 0.002, 0.034], [z - 0.012, 0.038], [end + 0.012, 0.034], [end, 0.02]].map(([at, by]) => within(y, at, by));
       }), { crease: 1.2, flip: true }), LIT_FACING);
     },
 

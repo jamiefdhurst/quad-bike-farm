@@ -1660,8 +1660,8 @@ function buildVAUCLAIR(): Dash {
       const a = (225 - (270 * (k / 1.609)) / 100) * (Math.PI / 180);
       text(ctx, String(k), speedo.cx + Math.cos(a) * (speedo.r - 19), speedo.cy - Math.sin(a) * (speedo.r - 19) + 1.2, 2.5, '#a8a8a2', { align: 'center' });
     });
-    text(ctx, 'MPH', speedo.cx, speedo.cy - 9, 3.2, '#d8d8d0', { align: 'center' });
-    drum(ctx, speedo.cx - 14, speedo.cy + 6, counterDigits(s.odoMiles, 5), 6);
+    text(ctx, 'MPH', speedo.cx, speedo.cy + speedo.r - 8, 3.2, '#d8d8d0', { align: 'center' });
+    drum(ctx, speedo.cx - 11.7, speedo.cy + 4.6, counterDigits(s.odoMiles, 5), 5);
     needle(ctx, speedo.cx, speedo.cy, speedo.r - 2, 225 - (270 * Math.min(100, L.mph)) / 100, NEEDLE, 1.6);
     // The lamps in a column between the dials.
     const lamps: Tell[] = [['turn', LAMP.green, L.turn], ['glow', LAMP.amber, L.glow], ['charge', LAMP.red, L.charge], ['park', LAMP.red, L.park], ['beam', '#4aa8ff', L.main]];
