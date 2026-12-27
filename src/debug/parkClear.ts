@@ -1,6 +1,6 @@
 // Standing a vehicle somewhere for a scene or `tp`, with nothing left under it (#2207): whatever stands there already goes to its own place on the farm,
-// or the nearest open ground in the yard to it, first. Two put down in one place lie still for a moment and are then thrown apart at up to 10 m/s,
-// which is what `tp ursa to bench` followed by a scene with the Farm 300 in the bay did. Only the scenes and the console come here, never play.
+// or the nearest open ground in the yard to it, first. Two put down in one place can lie still for seconds and then push each other
+// apart at well over walking pace, as `tp ursa to bench` followed by a scene with the Farm 300 in the bay did. Only the scenes and the console come here, never play.
 import type * as RAPIER from '@dimforge/rapier3d';
 import { footprint, freeFor, nearestFreeSpot, type SpawnGame, type XZ } from '../farm/spawnVehicle.ts';
 import { inBay, type Bay } from '../workshop/benchJobs.ts';
