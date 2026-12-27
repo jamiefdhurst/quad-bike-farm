@@ -599,11 +599,13 @@ export async function runEveryScene({ wait, only = null }) {
     // A scene that needs a girl who is still up on something says to run it again in a few seconds: so it is, or what it shows is reached only on a run
     // where she happened to be on her feet (#2011). Not every scene tells her to get down first, so both are told here, which also has them start
     // nothing of their own for longer than the wait.
-    if (/not on foot yet/.test(out.at(-1) ?? '')) {
+    // The same for a girl sat on what stands in the bay a scene parks in (#2207), which it won't move with her on it.
+    const waits = /not on foot yet|with someone on it: get them off first/;
+    if (waits.test(out.at(-1) ?? '')) {
       for (const c of g.companions) g.settleGirl(c);
       for (let i = 0; i < 80 && !g.companions.every((c) => c.fsm.is('idle', 'walking')); i++) await sleep(250);
       out = g.console.host.runScene(s.id, g.console.shell);
-      if (/not on foot yet/.test(out.at(-1) ?? '')) refused.push(s.id);
+      if (waits.test(out.at(-1) ?? '')) refused.push(s.id);
     }
     if (out.failed) problems.push(`scene ${s.id}: ${out.join(' / ')}`);
     else ran++;
@@ -611,7 +613,7 @@ export async function runEveryScene({ wait, only = null }) {
     await sleep(wait);
   }
   g.console.host.runScene('end', g.console.shell);
-  if (refused.length) problems.push(`scenes refused twice, 20 s of game time apart, for a girl not on foot: ${refused.join(', ')}`);
+  if (refused.length) problems.push(`scenes refused twice, 20 s of game time apart, for a girl not on foot or sat on what is in the way: ${refused.join(', ')}`);
   return { ran, listed: scenes.length, problems, ...(only ? { said } : {}) };
 }
 
@@ -666,6 +668,9 @@ export async function handJobsStartStop({ wait }) {
         if (!u) return 'no quad free and switched off to put in the bay';
         const bay = g.world.layout.bay;
         const was = about(u);
+        // The girls down first, as one sat on what stands in the bay is not moved with it.
+        for (const c of g.companions) g.settleGirl(c);
+        for (let i = 0; i < 40 && !g.companions.every((c) => c.fsm.is('idle', 'walking')); i++) await sleep(250);
         // Through the console, which stands it at its resting height with nothing else left in the bay (#2207, src/debug/parkClear.ts): a scene before
         // leaves an Ursa there, and two in one place were thrown apart as the bench read them, which shut the menu.
         run(`tp ${u.id} ${bay.x} ${bay.z} ${((bay.yaw ?? 0) * 180) / Math.PI}`);

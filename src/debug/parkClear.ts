@@ -19,8 +19,14 @@ export interface ParkUnit {
     scale: number;
     physics: { body: { translation(): XZ }, reset(x: number, y: number, z: number, yaw: number): void };
     placeAt(x: number, z: number, yaw: number): void;
+    rider?: unknown;
+    driver?: unknown;
+    passenger?: unknown;
   };
 }
+
+/** Why a vehicle can't be parked just now, though nothing is broken: a scene says it and stops there, as it does for a girl who is busy (debug/scenes.ts). */
+export class NotNow extends Error {}
 
 /** The game, as parking a vehicle reads it. */
 export interface ParkGame extends Pick<SpawnGame, 'physics' | 'RAPIER'> {
@@ -47,8 +53,8 @@ function stand(g: ParkGame, u: ParkUnit, at: Pose): void {
 }
 
 /**
- * Parks `u` at `at`, a bay or any pose, with whatever its footprint would meet moved out of the way first. Returns the vehicles moved. One with no free
- * ground to go to is a failure, naming it, rather than two in one place.
+ * Parks `u` at `at`, a bay or any pose, with whatever its footprint would meet moved out of the way first. Returns the vehicles moved. One with
+ * someone on it is left, as `tp` leaves it, and nothing is moved; one with no free ground to go to is a failure, naming it, rather than two in one place.
  */
 export function parkClear(g: ParkGame, u: ParkUnit, at: Pose): ParkUnit[] {
   const { RAPIER: R } = g;
@@ -56,12 +62,15 @@ export function parkClear(g: ParkGame, u: ParkUnit, at: Pose): ParkUnit[] {
   if (R) {
     // Read from the bodies, as a vehicle placed since the last step has moved there and nowhere else.
     const poseOf = (o: ParkUnit): Pose => ({ ...pick(o.quad.physics.body.translation()), yaw: o.quad.yaw });
-    for (const o of g.units.filter((x) => x !== u && meet(R, u.model, at, x.model, poseOf(x)))) {
+    const there = g.units.filter((x) => x !== u && meet(R, u.model, at, x.model, poseOf(x)));
+    const taken = there.find(({ quad: q }) => q.rider || q.driver || q.passenger);
+    if (taken) throw new NotNow(`the ${taken.label} is where the ${u.label} goes, with someone on it: get them off first`);
+    for (const o of there) {
       const home = o.quad.spawn;
       const clear = freeFor(g, o.model, home.yaw);
       const free = (x: number, z: number): boolean => {
-        const there = { x, z, yaw: home.yaw };
-        return clear(x, z) && !meet(R, o.model, there, u.model, at) && !g.units.some((v) => v !== o && v !== u && meet(R, o.model, there, v.model, poseOf(v)));
+        const to = { x, z, yaw: home.yaw };
+        return clear(x, z) && !meet(R, o.model, to, u.model, at) && !g.units.some((v) => v !== o && v !== u && meet(R, o.model, to, v.model, poseOf(v)));
       };
       const { x, z, radius = 20 } = g.world.layout.yard;
       const spot = free(home.x, home.z) ? home : nearestFreeSpot(home, { x, z, radius }, (px, pz) => !g.world.inBarn(px, pz) && free(px, pz));

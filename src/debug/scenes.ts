@@ -3,6 +3,7 @@
 // The console's `scene` command and the Girls tab's Scenes folder run the same list. A new item that can only be judged by eye adds its
 // scene to the file for its area in scenes/ (vehicles, workshop, world or girls), which this gathers (#1886).
 
+import { NotNow } from './parkClear.ts';
 import { SETUPS, type SceneGame } from './sceneSetups.ts';
 import { VEHICLE_SCENES } from './scenes/vehicles.ts';
 import { WORKSHOP_SCENES } from './scenes/workshop.ts';
@@ -55,7 +56,7 @@ export function runScene<G extends SceneGame>(scene: Scene, shell: SceneShell, g
     }
   } catch (e) {
     out.push(e instanceof Error ? e.message : String(e));
-    out.failed = true; // the smoke test tells a scene that broke from one that printed something (tools/smokeActions.mjs)
+    if (!(e instanceof NotNow)) out.failed = true; // the smoke test tells a scene that broke from one that printed something (tools/smokeActions.mjs)
   }
   shell.history.length = keep; // the scene's own lines are not what was typed
   return out;

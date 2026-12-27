@@ -4,6 +4,7 @@ import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { inBay } from '../src/workshop/benchJobs.ts';
 import { SETUPS } from '../src/debug/sceneSetups.ts';
+import { runScene } from '../src/debug/scenes.ts';
 import { createHost } from '../src/console/gameHost.ts';
 import { inABay, parkClear } from '../src/debug/parkClear.ts';
 import { installPlacedWatch, placedLines } from '../tools/smokePlaced.mjs';
@@ -100,6 +101,8 @@ describe('parking a vehicle where another stands', () => {
     const { g, units, step } = farm({ ...taken, adder: { x: 6.3, z: 3.2, home: { x: 6.3, z: 3.2 } }, hornet: { x: 0.2, z: -29.5, yaw: 0.1, home: { x: 6, z: 3 } } });
     const moved = parkClear(g, units.farm300, BAY);
     expect(moved.map((u) => u.id).sort()).toEqual(['hornet', 'ursa']);
+    step(1 / 60); // the bodies where they were put, before two in one place would have shoved each other clear
+    for (const a of g.units) for (const b of g.units) if (a !== b) expect(touching(a, b), `${a.id} on ${b.id}`).toBe(false);
     step(2);
     expectApart(units, 'farm300');
     for (const u of moved) expect(Math.hypot(where(u).x - 6, where(u).z - 3)).toBeLessThan(5);
@@ -112,6 +115,16 @@ describe('parking a vehicle where another stands', () => {
     expect(parkClear(g, units.farm300, BAY)).toEqual([]);
     step(0.5);
     expectApart(units, 'farm300');
+  });
+
+  it.each(['rider', 'driver', 'passenger'])('moves nothing when one in the way has a %s, and the scene says so without having failed', (seat) => {
+    const { g, units } = farm({ ...taken, hornet: { x: 0.2, z: -29.5, yaw: 0.1, home: { x: 6, z: 3 } } });
+    units.ursa.quad[seat] = {};
+    const before = g.units.map(where);
+    const out = runScene({ id: 'handPlug', lines: [], setup: 'handPlug' }, { history: [], run: () => [] }, g, { handPlug: SETUPS.handPlug });
+    expect(out).toEqual(expect.arrayContaining(['the ursa is where the farm300 goes, with someone on it: get them off first']));
+    expect(out.failed).toBeUndefined();
+    expect(g.units.map(where)).toEqual(before);
   });
 
   it('says which is in the way when there is no free ground to move it to', () => {
@@ -149,9 +162,10 @@ describe("the smoke test's watch on what is put down", () => {
     units.farm300.quad.placeAt(BAY.x, BAY.z, BAY.yaw);
     window.smokeDoing = 'the line tp farm300 to yard';
     units.farm300.quad.placeAt(5, 5.3, 0);
+    units.farm300.quad.placeAt(0.95, -31.4, 1.4); // its middle outside the paint, over the one that is in it: a bay's still
     units.farm300.quad.placeAt(-9, 2, 0);
     expect(placedLines(window.smokePlacedIn)).toEqual({
-      failed: ['scene girlbench put the farm300 down overlapping the ursa in a painted bay'],
+      failed: ['scene girlbench put the farm300 down overlapping the ursa in a painted bay', 'the line tp farm300 to yard put the farm300 down overlapping the ursa in a painted bay'],
       warned: ['the line tp farm300 to yard put the farm300 down overlapping the adder'],
     });
     expect(units.farm300.quad.smokePlaced).toMatchObject({ doing: 'the line tp farm300 to yard', over: [] });
