@@ -320,7 +320,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.tailReverse, M.reverse);
     putPair(root, P.tailRim, M.black);
     if (!passing) putPair(root, turned(P.tailBack), M.under);
-    putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.plastic, 'bumper');
+    putPanel(root, joined(P.rearBumper, P.rearCheek, P.rearCorner, mirrored(P.rearBumper), mirrored(P.rearCheek), mirrored(P.rearCorner)), M.plastic, 'bumper');
     const [NX, ez] = [-0.5, c.tail - 0.04]; // the can's middle, on the driver's side, and its mouth
     tube([-0.4, 0.22, -0.6], [NX, 0.22, ez + 0.2], 0.03, M.rust, root, 6);
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21); // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front

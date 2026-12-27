@@ -142,20 +142,20 @@ describe('the Griffin at its real size', () => {
   it('shows nothing of its inside at any join between its panels, from standing and crouching all round it', () => {
     const L = GRIFFIN_LINES;
     const { shot, holes } = body().joinHoles(joinLines(GRIFFIN_SURFACE, {
-      side: { doorFront: L.doorFront, doorTop: L.doorTop, doorRear: L.doorRear, doorFoot: L.doorFoot, bumperFrontSide: L.bumperFrontSide, bumperRearSide: L.bumperRearSide },
+      side: { doorFront: L.doorFront, doorTop: L.doorTop, doorRear: L.doorRear, doorFoot: L.doorFoot, bumperFrontSide: L.bumperFrontSide, bumperRearSide: L.bumperRearSide, bumperCorner: [[-1.5, 0.668], [-1.516, 0.639]] },
       front: { bonnetFront: L.bonnetFront, lampSide: L.lampSide, lampFoot: L.lampFoot, grilleFoot: L.grilleFoot },
       rear: { hatchFoot: [[0.533, 0.637], [0, 0.636]], recess: GRIFFIN_TRIM.recess },
       above: { bonnetSide: L.bonnetSide, gutter: L.gutter },
       at: { screenTop: L.screenTop, screenSide: L.screenSide, screenFoot: L.screenFoot, bonnetRear: L.bonnetRear, hatchTop: L.hatchTop, hatchSide: L.hatchSide, tailInner: L.tailInner, tailOuter: L.tailOuter },
-    }), { back: /^grille$/ });
+    }));
     expect(shot).toBeGreaterThan(130000);
     expect(holes.slice(0, 12)).toEqual([]);
   }, 90000);
 
   it('has the recess its rear plate sits in bent to the tail, 12 mm in all the way across', () => {
-    const at = griffinPanels().recess.position;
-    const deep = [];
-    for (let i = 0; i < at.length; i += 3) deep.push(GRIFFIN_SURFACE.f(at[i], at[i + 1], at[i + 2]));
+    const { position: at, index } = griffinPanels().recess;
+    const deep = []; // at the middle of each of its triangles: one can have its corners right and still cut deep between them
+    for (let i = 0; i < index.length; i += 3) deep.push(GRIFFIN_SURFACE.f(...[0, 1, 2].map((k) => (at[index[i] * 3 + k] + at[index[i + 1] * 3 + k] + at[index[i + 2] * 3 + k]) / 3)));
     expect(Math.min(...deep)).toBeGreaterThan(-0.0175); // (its wall runs on 2 mm behind it)
     const across = at.filter((v, i) => i % 3 === 0).map((x) => Math.round(x * 1000)); // no more than 9 cm between its columns, so it can't sag between them
     const columns = [...new Set(across)].sort((a, b) => a - b);

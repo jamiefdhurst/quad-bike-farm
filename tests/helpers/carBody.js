@@ -7,8 +7,8 @@ import { quickRays } from './rays.js';
 
 const IN = 0.045;
 
-/** Where `joinHoles` looks from: all round the car, standing and crouching. */
-const ROUND = [[1.2, -2.8], [0, -3.3], [2, -1.2], [2.2, 0], [1.8, 1.2], [1.4, 2], [0.9, 3.2], [0, 3.5]].flatMap(([x, z]) => [[x, 1.65, z], [x, 0.7, z]]).flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
+/** Where `joinHoles` looks from: all round the car, standing and crouching, and leaning over its nose and its tail. */
+const ROUND = [[0.05, 1.1, 2.4], [-0.05, 1.1, 2.4], [0.05, 1.1, -2.4], [-0.05, 1.1, -2.4], ...[[1.2, -2.8], [0, -3.3], [2, -1.2], [2.2, 0], [1.8, 1.2], [1.4, 2], [0.9, 3.2], [0, 3.5]].flatMap(([x, z]) => [[x, 1.65, z], [x, 0.7, z]]).flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]))];
 
 /** A car's own lines as `joinHoles` takes them: flat ones ([z, y] from the `side`, [x, y] from the `front` or `rear`, [x, z] from `above`) put on its skin, with those that are points already. */
 export function joinLines(skin, { side = {}, front = {}, rear = {}, above = {}, at = {} }) {

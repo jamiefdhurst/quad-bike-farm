@@ -22,7 +22,7 @@ export interface FinchPanels {
   wing: Panel; door: Panel; quarter: Panel; cPillar: Panel; pillar: Panel; roof: Panel; lining: Panel; scuttle: Panel; bonnet: Panel; nose: Panel; hatch: Panel; valance: Panel;
   face: Panel; faceWall: Panel; slats: Panel; slatEdges: Panel; sill: Panel; frontLip: Panel; rearSkirt: Panel; jamb: Panel; doorEdge: Panel;
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel;
-  joinBacking: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
+  joinBacking: Panel; lampCases: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
   cowl: Panel; hatchInner: Panel; shutLines: Panel; bonnetShut: Panel; gutter: Panel; doorStripe: Panel; wingStripe: Panel; quarterStripe: Panel; doorBelt: Panel; quarterBelt: Panel;
   headlamp: Panel; indicator: Panel; tailRed: Panel; tailAmber: Panel; tailRim: Panel; filler: Panel;
   frontBumper: Panel; frontInsert: Panel; rearBumper: Panel; rearInsert: Panel;
@@ -213,7 +213,10 @@ function cut(): FinchPanels {
     face: cutPanel(skin, both([{ line: face }]), { facing: [0, 0, 1], step: 0.12, depth: -0.035, lip: 0, turn: 0.3 }),
     faceWall: joined(sweep(skin, loopOf(face), [[0, -0.045], [0, -0.004], [0, -0.045]], { closed: true }), sweep(skin, loopOf(face), [[-0.001, -0.018], [0.022, -0.018]], { closed: true })), // and out behind the panels round it, whose edges stop short of it
     // Black behind the joins you could see in at: round the tail lamps, down the ends of both valances, and at the bonnet's front and back corners.
-    joinBacking: joined(...[[...lampRing, lampRing[0]], tailSide, valanceSide, bonnetSide.filter((p) => p[2] > 1.58)].map((l) => behind(l)), ...[[...bonnetSide.slice(-3), ...wingTop.slice(1), ...pillarFoot.slice(1)], bonnetRear.filter((p) => p[0] > 0.5)].map((l) => behind(l, 0.024, 0.0155)), behind(screenSide.filter((p) => p[1] < 1), 0.018, 0.012)),
+    joinBacking: joined(...[[...lampRing, lampRing[0]], tailSide, valanceSide, bonnetSide.filter((p) => p[2] > 1.58)].map((l) => behind(l)), ...[[...bonnetSide.slice(-3), ...wingTop.slice(1), ...pillarFoot.slice(1).filter((p) => p[2] > 0.6)], bonnetRear.filter((p) => p[0] > 0.5)].map((l) => behind(l, 0.024, 0.0155)), behind(screenSide.filter((p) => p[1] < 1), 0.018, 0.012),
+      behind(side([[0.63, T.sill.top], [0.76, T.sill.top]]), 0.035, 0.0155), sweep(skin, wingTop.filter((p) => p[2] < 0.76), [[-0.012, -0.0185], [0.05, -0.0185]], { caps: false }), behind(seam(last(hatchTop), skin.onto([0.531, 1.3, -1.07])), 0.02, 0.0165)), // (each stops short of the doorway)
+    lampCases: joined(behind(front([[0.49, 0.621], [0.6, 0.621], [0.667, 0.621]]), 0.008, 0.011), behind(front([[0.49, 0.5665], [0.6, 0.5665], [0.655, 0.5665]]), 0.008, 0.011),
+      sweep(skin, front([[0.4725, 0.562], [0.4725, 0.752]]), [[0, -0.036], [0, -0.004], [0, -0.036]], { caps: false })), // the lamps' cases, which fill the gap between the two and the one under them, and their inner side by the grille: without them you look in from the side and out past the other lamp
     slats: joined(...slatAt.map((y) => sweep(skin, slat(y), [[-0.009, -0.036], [-0.004, -0.004], [0.004, -0.004], [0.007, -0.036]]))),
     slatEdges: joined(...slatAt.map((y) => sweep(skin, slat(y), [[-0.0012, -0.004], [-0.0012, -0.0025], [0.0012, -0.0025], [0.0012, -0.004]]))),
     sill: backed(ribbon(skin, sillAt(T.sill.top + 0.006), sillAt(T.sill.foot), { depth: -0.002 })),

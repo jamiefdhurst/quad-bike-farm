@@ -225,12 +225,12 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     for (const piece of [P.shutLines, P.wingStripe, P.quarterStripe, P.tailRim]) pair(piece, PAL.black);
     for (const piece of [P.scuttle, P.nose, P.valance]) put(piece, paint);
     for (const piece of [P.bonnetShut, P.frontLip, P.rearSkirt]) put(piece, PAL.black);
-    put(joined(P.joinBacking, mirrored(P.joinBacking)), PAL.under, root, 'joinBacking').userData.farOff = true;
+    put(joined(P.joinBacking, mirrored(P.joinBacking), P.lampCases, mirrored(P.lampCases)), PAL.under, root, 'joinBacking').userData.farOff = true;
     pair(P.quarterBelt, PAL.chrome);
     for (const s of [-1, 1]) {
       for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
-        const over = onSkin(ON, 'side', Array.from({ length: 17 }, (_, i): [number, number] => {
-          const a = zc < 0 ? 0.4 + ((Math.PI - 0.5) * i) / 16 : 0.12 + ((Math.PI - 0.24) * i) / 16; // (the rear one's back end starts where the tail's corner does)
+        const over = onSkin(ON, 'side', Array.from({ length: zc < 0 ? 17 : 18 }, (_, i): [number, number] => {
+          const a = zc < 0 ? 0.4 + ((Math.PI - 0.5) * i) / 16 : i ? 0.12 + ((Math.PI - 0.24) * (i - 1)) / 16 : 0; // (the rear one's back end starts where the tail's corner does)
           return [za - Math.cos(a) * (FINCH_ARCH.r + 0.004), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + 0.004)]; // (behind the arch's turned-in edge, a hair outside it: its own pieces are longer, and cut across the edge)
         }));
         const liner = sweep(ON, over, [[0, -0.009], [0, zc < 0 ? -0.19 : -0.26], [0, -0.009]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
@@ -559,7 +559,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
       rbox(x1 - x0, sh, 0.006, 0.001, trim.pale, (x0 + x1) / 2, sy, sz - 0.0052, root);
       rbox(x1 - x0 + 0.006, sh + 0.008, 0.006, 0.001, INNER, (x0 + x1) / 2, sy, sz - 0.0014, root); // in its thin black edge
     }
-    for (const s of [-1, 1]) boxUv(rbox(0.075, 0.52, 0.012, 0.004, trim.dash, s * 0.665, 0.61, 0.606, root).geometry, 'plastic'); // from the dash's end out to the door post, seen with the door open
+    for (const s of [-1, 1]) boxUv(rbox(0.065, 0.505, 0.012, 0.004, trim.dash, s * 0.66, 0.6025, 0.606, root).geometry, 'plastic'); // from the dash's end out to the door post, seen with the door open
     if (!passing) {
       for (const s of [-1, 1]) { // the square vents at the ends, slatted, and the slots along the top for the screen
         const vent = new THREE.Group();
