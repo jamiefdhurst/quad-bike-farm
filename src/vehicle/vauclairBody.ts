@@ -141,7 +141,7 @@ type Line = readonly (readonly [number, number])[];
 
 /** The seats' pads (detail/carSeats.ts): the front cushion and back, raised down each side round a middle of the checked cloth, and the back bench. */
 const CUSHION: Pad = { w: 0.5, len: 0.49, corner: [0.03, 0.1], narrow: 0.012, roll: 0.036, soft: 0.06, tuck: 0.02, swell: 0.034, bow: 0.02, thick: [0.055, 0.085, 0.1], cloth: [[-0.145, 0.145]] };
-const BACK: Pad = { w: 0.49, len: 0.585, corner: [0.03, 0.12], narrow: 0.06, roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.036, bow: 0.034, thick: [0.026, 0.1, 0.03], cloth: [[-0.135, 0.135]] };
+const BACK: Pad = { w: 0.49, len: 0.585, corner: [0.03, 0.12], narrow: 0.06, roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.036, bow: 0.034, thick: [0.026, 0.1, 0.03], cloth: [[-0.135, 0.135]], footless: true };
 const BENCH: Pad = { w: 1.05, len: 0.46, corner: [0.03, 0.09], roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.018, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.42, -0.1], [0.1, 0.42]] };
 
 /**
@@ -161,7 +161,7 @@ const dashAt = (x: number, back: number, low: Line, dish = 0): { x: number; sect
  * dials were fixed before it and stay (tests/fixedPoints.json).
  */
 export const VAUCLAIR_CABIN = {
-  seat: { cushion: CUSHION, back: BACK, hinge: [-0.01, -0.012], lean: 0.24, below: 0.045, foot: -0.197 } satisfies FrontSeat,
+  seat: { cushion: CUSHION, back: BACK, hinge: [-0.01, -0.012], lean: 0.24, below: 0.045, foot: -0.155 } satisfies FrontSeat,
   headrest: { gap: 0.022, w: 0.29, len: 0.145, corner: [0.05, 0.05], narrow: 0.015, roll: 0.04, soft: 0.05, tuck: 0.012, swell: 0, bow: 0.03, thick: [0.05, 0.07, 0.05], cloth: [[-0.01, 0.01]], cord: 0 } satisfies Pad & { gap: number }, // a fat pillow on two posts, this far over the back
   bench: { cushion: BENCH, back: { ...BENCH, len: 0.44, corner: [0.03, 0.08], roll: 0.03, thick: [0.08, 0.1, 0.05] } satisfies Pad, lean: 0.2 },
   dash: [
