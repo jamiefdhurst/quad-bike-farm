@@ -963,7 +963,17 @@ The sections below are the record, oldest first. A new decision goes at the end.
 - **The scenery stands as the vehicles do.** Every child of the scene with six parts or more, but the animals and people, goes through the same look, so a gate, a door or a lamp is right on the frame it moves with nobody saying so. A tile of instances and the ground's tiles are placed for good and not looked at. The village, held since #2276, is now walked only as far as it is drawn too. The renderer visits 2,200 objects at the village.
 - **Two loops.** The mud on the roads is looked over only while there is some; a scattered plant's draw distance only once you have gone as far as its nearest tile is from changing. 0.9 ms to nothing.
 - **What a parked wheel stands on** is remembered for the exact spot (`src/world/groundMemo.ts`), as most parked vehicles don't move by a rounding: the mud, bogs, tarmac, stubble and stone, which the lie of the land settles for good. Not standing water: the stream rises after rain, and a test holds that nothing remembered moves with it.
-- **Measured**, three runs each as the laptop, back to back and twice. TABLE
+- **Measured**, three runs each as the laptop, `main` at 35df37f6a and the branch back to back, twice. Before the first step the village was 32.1 and 31.8 ms.
+
+  | Spot | `main`, ms a frame | The branch | Slowest 1%, `main` | The branch |
+  | --- | --- | --- | --- | --- |
+  | spawn | 21.4, 21.6 | 17.1, 16.6 | 49.1, 33.3 | 26.4, 25.3 |
+  | yard | 32.5, 31.6 | 26.5, 26.4 | 45.9, 49.0 | 38.8, 41.5 |
+  | village | 30.2, 30.6 | 26.8, 26.6 | 45.2, 37.8 | 36.9, 38.5 |
+  | wood | 33.6, 34.7 | 31.4, 34.9 | 40.8, 40.5 | 58.3, 56.7 |
+  | river | 35.7, 35.1 | 33.6, 35.5 | 59.2, 57.4 | 48.8, 49.5 |
+
+  The wood and the river didn't repeat, with another session's tests starting before the end, so they were read again on their own on a quiet Mac: the branch, then `main` (by then at a2396c131), then the branch. The wood 27.9 and 28.4 ms against 31.9, its slowest 1% 40.8 and 40.1 against 47.0; the river 29.9 and 30.0 against 34.8, and 46.3 twice against 51.6.
 - **The slowest frames** (the slowest 1%) at the village read worse in both of the first step's pairs. That step's look isn't what makes rubbish: `--alloc` puts the drawing, the look with it, at 500 KB a frame before and after this step. The biggest maker of rubbish was Rapier's search, over a quarter of 3.3 MB a frame, and the frame now makes 1.8 MB sat in the car at the spawn and 1.7 ridden, so the clean-up comes round half as often. Whether that is all that made the first step's readings worse wasn't traced frame by frame.
 - **The same frame drawn both ways**, 37 of them at the wood, the yard, the river, the Moor and the street by day and after dark, and the south gate standing and as it swung shut: the same calls and triangles in all, 35 the same to the pixel, one with a single pixel a shade out, and the first 160 pixels out of 921,600.
 - **Tried and undone.** A listener on each part to hear of what is hung on it, as the vehicles had: with 19,000 of them drawing measured 1 to 3 ms slower than `main`, in a run whose untouched stages were 10 to 20% slower too, so what it cost isn't known for certain. three.js's events are heard in one place instead, and every run since has drawing no slower.
