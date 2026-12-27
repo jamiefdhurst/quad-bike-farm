@@ -666,12 +666,9 @@ export async function handJobsStartStop({ wait }) {
         if (!u) return 'no quad free and switched off to put in the bay';
         const bay = g.world.layout.bay;
         const was = about(u);
-        // Stood on the bay's floor at its resting height (#2207): placeAt keeps the height it had over the ground where it was, and the scenes
-        // put vehicle after vehicle on the yard's one spot, so it could be sitting on a car's bonnet or pressed into the ground under one. Put in
-        // the bay at that height it fell or sprang up and was still bouncing at over 1 m/s when the bench read it, which shut the menu.
-        const yaw = bay.yaw ?? 0;
-        u.quad.physics.reset(bay.x, g.world.floorTopAt(bay.x, bay.z) - u.quad.groundOffset * u.quad.scale, bay.z, yaw);
-        u.quad.placeAt(bay.x, bay.z, yaw); // from where it now is, so the same height, with the model brought to it
+        // Through the console, which stands it at its resting height with nothing else left in the bay (#2207, src/debug/parkClear.ts): a scene before
+        // leaves an Ursa there, and two in one place were thrown apart as the bench read them, which shut the menu.
+        run(`tp ${u.id} ${bay.x} ${bay.z} ${((bay.yaw ?? 0) * 180) / Math.PI}`);
         const rest = await stillFor(u);
         trace = `before it was placed ${was}; ${rest.text}`;
         said.push(`at the bench, the ${u.label} ${rest.text}`);
@@ -709,7 +706,7 @@ export async function handJobsStartStop({ wait }) {
     const w = b.angvel();
     const near = g.units.filter((x) => x !== u && x.quad.position.distanceTo(q.position) < 4).map((x) => `${x.id} ${f2(x.quad.position.distanceTo(q.position))} m off at ${f2(x.quad.speed)} m/s`);
     const girls = g.companions.filter((c) => c.position?.distanceTo?.(q.position) < 2.5).map((c) => c.name);
-    const placed = q.smokePlaced ? `last placed in ${q.smokePlaced.doing} at y ${f2(q.smokePlaced.y)}` : 'not placed in the play part';
+    const placed = q.smokePlaced ? `last placed in ${q.smokePlaced.doing} at y ${f2(q.smokePlaced.y)}${q.smokePlaced.over.length ? `, overlapping ${q.smokePlaced.over.join(' and ')}` : ''}` : 'not placed in the play part';
     return `at ${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)} over ground ${f2(g.world.groundHeightAt(p.x, p.z))}, velocity ${f2(v.x)}, ${f2(v.y)}, ${f2(v.z)}, spin ${f2(w.x)}, ${f2(w.y)}, ${f2(w.z)}, ${b.isSleeping() ? 'asleep' : 'awake'}, parked ${!!q.physics.parked}, ${placed}; on it ${[q.driver, q.rider, q.passenger].filter(Boolean).map((c) => c.name ?? 'you').join(', ') || 'nobody'}; near ${[...near, ...girls].join(', ') || 'nothing'}`;
   };
   const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s, ${about(u)}` : 'no vehicle'}`;
