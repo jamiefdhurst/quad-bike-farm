@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 319 pieces.
+63 kit modules, 320 pieces.
 
 ## Kits by thing
 
@@ -222,7 +222,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 38 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 39 |
 
 ### Stone
 
@@ -332,7 +332,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 3 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 20 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 21 |
 
 ### Link chain
 
@@ -519,7 +519,7 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 1,356 | 4 | 6 |
+| `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 472 | 4 | 6 |
 | `buildBuckledBelt` | A three-point belt with woven stitched webbing, a steel tongue, D-loop, inertia reel and a buckle with its red button | name, { top, low, buckle, hip, faceZ, stowedRun, mats } |  |  | 19 | 2,505 | 7 | 1 |
 | `ribbonGeometry` | A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 1 |
 | `seatBeltWornGeometry` | The worn webbing of a seat belt in the seat's own shape, before anyone is laid in it | { top, low, buckle, hip, lapOnly } |  |  | 1 | 224 | 1 | 1 |
@@ -548,9 +548,9 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `knobGeometry` | A gear or lever knob of `kind`, sitting on the origin | kind, size | ball, pear, mushroom, tHandle, billet |  | 1 | 252 | 1 | 0 |
-| `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, gaiter, mats } |  |  | 4 | 732 | 3 | 1 |
-| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a pistol grip or a ratchet with its quadrant | kind (centre, pistol, ratchet), { mats } |  |  | 8 | 2,112 | 6 | 2 |
+| `knobGeometry` | A gear or lever knob of `kind`, sitting on the origin | kind, size, round | ball, pear, mushroom, tHandle, billet |  | 1 | 252 | 1 | 0 |
+| `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, round, gaiter, mats } |  |  | 4 | 732 | 3 | 2 |
+| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a slim one, a flat upright one, a pistol grip or a ratchet with its quadrant | kind (centre, slim, flat, pistol, ratchet), { mats } |  |  | 14 | 2,560 | 7 | 3 |
 | `buildPedal` | A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad | kind (pad, organ, tractor), { drop, mats } |  |  | 6 | 1,676 | 2 | 0 |
 
 ### Car seats
@@ -560,7 +560,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildFrontSeat` | A front seat: its cushion with its frame, runners and knob, and its back, which tips about its own origin | numbers, { mats, door, fine } |  |  | 12 | 2,568 | 5 | 1 |
-| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 2,176 | 4 | 1 |
+| `buildBoxSeat` | A truck's front seat, on a box: its cushion, and its back with a headrest on two posts, which tips about its own origin | numbers, { mats, fine } |  |  | 13 | 2,752 | 5 | 1 |
+| `buildRearBench` | A back bench, shaped for as many as it has bands of cloth | { cushion, back, lean }, { mats, fine } |  |  | 8 | 2,176 | 4 | 2 |
 
 ### Door cards
 
@@ -568,7 +569,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,746 | 3 | 1 |
+| `buildDoorCard` | A door card with what is on it, for the car's left side or its right | numbers, { mats, side, fine } |  |  | 6 | 1,746 | 3 | 2 |
 
 ### Mouldings
 
@@ -576,9 +577,9 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildDashMoulding` | A dash across the car, its section given at each place along it | stations, material |  |  | 1 | 26 | 1 | 1 |
+| `buildDashMoulding` | A dash across the car, its section given at each place along it | stations, material |  |  | 1 | 26 | 1 | 2 |
 | `buildDashBlock` | A solid part of a dash (an end, the middle), its long edges eased | { x0, x1, section, ease }, material |  |  | 1 | 82 | 1 | 1 |
-| `buildDashHood` | The hood round a cluster of dials, with its rolled lip | rings, material |  |  | 1 | 80 | 1 | 1 |
+| `buildDashHood` | The hood round a cluster of dials, with its rolled lip | rings, material |  |  | 1 | 80 | 1 | 2 |
 
 ### Cable ties
 
@@ -614,7 +615,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildDoorHandle` | A door handle of `kind`, facing +z | kind, { mats } | push, pull, lever, flap |  | 2 | 940 | 1 | 2 |
-| `buildGrabHandle` | A grab handle on two stands, running along x | { len, stand, r, mats } |  |  | 1 | 64 | 1 | 1 |
+| `buildGrabHandle` | A grab handle on two stands, running along x | { len, stand, r, mats } |  |  | 1 | 64 | 1 | 2 |
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 296 | 1 | 1 |
 | `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 196 | 1 | 1 |
 | `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 4 |
@@ -651,8 +652,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 14 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 19 |
+| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 15 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 20 |
 
 ### Radios
 
@@ -690,7 +691,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, utility, sport |  | 4 | 1,700 | 3 | 3 |
+| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, utility, square, sport |  | 4 | 1,700 | 3 | 4 |
 
 ### Switchgear
 
@@ -699,13 +700,13 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildToggle` | A toggle switch, on or off | { on, mats } |  |  | 4 | 208 | 1 | 3 |
-| `buildRocker` | A rocker switch, on or off | { on, w, h, mats } |  |  | 6 | 648 | 3 | 0 |
+| `buildRocker` | A rocker switch, on or off | { on, w, h, plain, mats } |  |  | 6 | 648 | 3 | 1 |
 | `buildPullKnob` | A pull knob (choke, lights), pulled out by `out` m | { out, mats } |  |  | 6 | 384 | 2 | 1 |
 | `buildRotaryKnob` | A rotary knob turned by `turn` radians | { r, turn, mats } |  |  | 2 | 1,476 | 2 | 2 |
 | `buildLampLens` | A warning lamp: a small lens in a bezel, its colour a name from the palette or a material | { r, colour, bezel, mats } |  |  | 2 | 324 | 2 | 3 |
 | `buildGaugeBezel` | The ring and glass a dial sits in, facing +z | { r, depth, mats } |  |  | 2 | 284 | 2 | 2 |
 | `buildVent` | An air vent with slats, rectangular or round, facing +z | { w, h, slats, round, mats } |  |  | 6 | 1,558 | 2 | 1 |
-| `buildGlovebox` | A glovebox lid with its catch, facing +z | { w, h, mats } |  |  | 3 | 410 | 3 | 1 |
+| `buildGlovebox` | A glovebox lid with its catch, facing +z | { w, h, mats } |  |  | 3 | 90 | 3 | 1 |
 
 ### Touch wear
 
@@ -728,8 +729,8 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, plastic, knit, wax |  | 1 | 288 | 1 | 4 |
+| `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 5 |
 
 ### Wear
 
