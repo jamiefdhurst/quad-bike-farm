@@ -2,6 +2,7 @@
 // or the nearest open ground in the yard to it, first. Two put down in one place can lie still for seconds and then push each other
 // apart at well over walking pace, as `tp ursa to bench` followed by a scene with the Farm 300 in the bay did. Only the scenes and the console come here, never play.
 import type * as RAPIER from '@dimforge/rapier3d';
+import { girlAboard, type AboardGame } from '../farm/collectionJoin.ts';
 import { footprint, freeFor, nearestFreeSpot, type SpawnGame, type XZ } from '../farm/spawnVehicle.ts';
 import { inBay, type Bay } from '../workshop/benchJobs.ts';
 
@@ -29,7 +30,7 @@ export interface ParkUnit {
 export class NotNow extends Error {}
 
 /** The game, as parking a vehicle reads it. */
-export interface ParkGame extends Pick<SpawnGame, 'physics' | 'RAPIER'> {
+export interface ParkGame extends Pick<SpawnGame, 'physics' | 'RAPIER'>, AboardGame {
   units: ParkUnit[];
   world: Pick<SpawnGame['world'], 'heightAt' | 'terrain'> & {
     floorTopAt(x: number, z: number): number;
@@ -63,7 +64,7 @@ export function parkClear(g: ParkGame, u: ParkUnit, at: Pose): ParkUnit[] {
     // Read from the bodies, as a vehicle placed since the last step has moved there and nowhere else.
     const poseOf = (o: ParkUnit): Pose => ({ ...pick(o.quad.physics.body.translation()), yaw: o.quad.yaw });
     const there = g.units.filter((x) => x !== u && meet(R, u.model, at, x.model, poseOf(x)));
-    const taken = there.find(({ quad: q }) => q.rider || q.driver || q.passenger);
+    const taken = there.find((o) => o.quad.rider || o.quad.driver || o.quad.passenger || girlAboard(g, o));
     if (taken) throw new NotNow(`the ${taken.label} is where the ${u.label} goes, with someone on it: get them off first`);
     for (const o of there) {
       const home = o.quad.spawn;

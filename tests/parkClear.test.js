@@ -117,9 +117,10 @@ describe('parking a vehicle where another stands', () => {
     expectApart(units, 'farm300');
   });
 
-  it.each(['rider', 'driver', 'passenger'])('moves nothing when one in the way has a %s, and the scene says so without having failed', (seat) => {
+  it.each(['rider', 'driver', 'passenger', 'girl sat on the back'])('moves nothing when one in the way has a %s, and the scene says so without having failed', (seat) => {
     const { g, units } = farm({ ...taken, hornet: { x: 0.2, z: -29.5, yaw: 0.1, home: { x: 6, z: 3 } } });
-    units.ursa.quad[seat] = {};
+    if (seat === 'girl sat on the back') g.companions = [{ quad: units.ursa.quad, fsm: { is: (...s) => s.includes('seated') } }]; // which sets nothing on the quad
+    else units.ursa.quad[seat] = {};
     const before = g.units.map(where);
     const out = runScene({ id: 'handPlug', lines: [], setup: 'handPlug' }, { history: [], run: () => [] }, g, { handPlug: SETUPS.handPlug });
     expect(out).toEqual(expect.arrayContaining(['the ursa is where the farm300 goes, with someone on it: get them off first']));
