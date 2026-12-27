@@ -120,10 +120,11 @@ describe('your Vauclair at its real size', () => {
   const body = () => carBody(model, { skin: VAUCLAIR_SURFACE, lift: LIFT, arch: { z: C.wheelbase / 2, half: 0.4, top: 0.7 } });
 
   it('has no holes in its sides, from the nose to the tail and from the sill to the roof (the arches excepted: the tyres are fitted by the game)', () => {
-    const { shot, holes } = body().sideHoles({ z0: C.tail + 0.0117, z1: C.nose - 0.05, y0: 0.3613, y1: 1.33 });
-    expect(shot).toBeGreaterThan(1500);
+    const slots = (y, z) => z > 1.87 && y > 0.61 && y < 0.72; // the grille's: from square to the side you look along them, in front of its back
+    const { shot, holes } = body().sideHoles({ z0: C.tail + 0.0117, z1: C.nose - 0.05, y0: 0.35, y1: 1.33, step: 0.0131, skip: slots }); // close enough together to find a slit beside a lamp, which one every 5 cm stepped over
+    expect(shot).toBeGreaterThan(25000);
     expect(holes).toEqual([]);
-  }, 40000);
+  }, 90000);
 
   it('has no gap round the glass of the side windows: closer together, over the windows alone, and round the back ones from above, below, behind and ahead', () => {
     const near = body().sideHoles({ z0: -1.4, z1: 0.75, y0: 0.86, y1: 1.31, step: 0.0171 });
@@ -135,9 +136,17 @@ describe('your Vauclair at its real size', () => {
   }, 60000);
 
   it('has no holes in its back or its front (round the hatch, the lamps, the bumpers, the grille, the bonnet and the screen)', () => {
-    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.31 });
-    expect(shot).toBeGreaterThan(900);
+    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.35, y1: 1.31, step: 0.0131 }); // from the back bumper's foot up
+    expect(shot).toBeGreaterThan(14000);
     expect(holes).toEqual([]);
+  }, 90000);
+
+  it('has no holes below that either, between its wheels and ahead of the front ones, where the body comes further down', () => {
+    const sills = body().sideHoles({ z0: -0.8, z1: 0.8, y0: 0.27, y1: 0.36, step: 0.0131 });
+    const nose = body().sideHoles({ z0: 1.65, z1: C.nose - 0.12, y0: 0.29, y1: 0.36, step: 0.0131 });
+    expect(sills.shot).toBeGreaterThan(1000);
+    expect(nose.shot).toBeGreaterThan(50);
+    expect([...sills.holes, ...nose.holes]).toEqual([]);
   }, 40000);
 
   it('lets no daylight in but through its glass, looking every way from each seat', () => {

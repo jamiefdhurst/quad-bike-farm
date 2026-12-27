@@ -23,7 +23,7 @@ export const VAUCLAIR_SURFACE: Skin = carSkin(VAUCLAIR_SKIN);
 /** The Vauclair's pieces: one side's (the left's), and the ones that go right across. */
 export interface VauclairPanels {
   wing: Panel; door: Panel; quarter: Panel; cPillar: Panel; roof: Panel; lining: Panel; scuttle: Panel; bonnet: Panel; hatch: Panel; hatchBand: Panel; hatchInner: Panel; lip: Panel; jamb: Panel; doorEdge: Panel; seal: Panel;
-  apron: Panel; valance: Panel; frontFold: Panel; rearFold: Panel; tailPanel: Panel; tailRibs: Panel; bumperShut: Panel;
+  apron: Panel; valance: Panel; lampShut: Panel; frontFold: Panel; rearFold: Panel; tailPanel: Panel; tailRibs: Panel; bumperShut: Panel;
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
   sail: Panel; doorPost: Panel; bodyPost: Panel; rail: Panel; wingStrip: Panel; doorStrip: Panel; quarterStrip: Panel; cowl: Panel; shutLines: Panel; bonnetShut: Panel; hatchShut: Panel;
   grille: Panel; grilleBack: Panel; slats: Panel; headlamp: Panel; indicator: Panel; lampRim: Panel; tailRed: Panel; tailClear: Panel; tailAmber: Panel; tailRim: Panel; filler: Panel; fillerRing: Panel;
@@ -258,6 +258,8 @@ function cut(): VauclairPanels {
     recess: cutPanel(skin, both([{ line: hollow.filter((p) => p[1] > ry - 0.001) }, { line: seam(rear([[rx, ry]])[0], rear([[fx, fy]])[0]) }, { line: back(rear([[0, fy], [fx, fy]])) }]), { facing: [0, 0, -1], depth: -0.0125, lip: 0, step: 0.2, turn: 0.5 }),
     frontCheek: cheek(L.bumperFrontSide), rearCheek: cheek(L.bumperRearSide),
     ridges: joined(...T.ridges.front.y.map((y) => ridge(y, T.ridges.front.x, T.ridges.front.z, 1)), ...T.ridges.rear.y.map((y) => ridge(y, T.ridges.rear.x, T.ridges.rear.z, -1))),
+    // Black behind the joins round the lamps and along the bonnet's front, where a slit a millimetre wide would show the engine or the boot.
+    lampShut: joined(...[[...lampBack, lampBack[0]], [...lampRing, lampRing[0]], front(L.bonnetFront)].map((l) => sweep(skin, l, [[-0.02, -0.026], [0.02, -0.026], [-0.02, -0.027]], { caps: false }))),
     // Behind the join between each bumper and the paint over it, so no daylight shows through it from low down.
     bumperShut: joined(...[frontTop, rearTop].map((l) => sweep(skin, l, [[-0.016, -0.0165], [0.016, -0.0165], [-0.016, -0.0175]], { caps: false }))),
   };

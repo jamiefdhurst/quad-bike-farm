@@ -622,7 +622,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 296 | 1 | 1 |
 | `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 196 | 1 | 1 |
 | `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 4 |
-| `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 364 | 2 | 8 |
+| `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 364 | 2 | 7 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
 
 ### Lamps

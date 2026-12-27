@@ -332,8 +332,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     putPair(root, P.indicator, M.amber);
     putPair(root, P.lampRim, M.black);
     putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.bumper, 'bumperFront');
-    putPanel(root, P.bumperShut, M.under);
-    putPanel(root, mirrored(P.bumperShut), M.under);
+    for (const piece of [P.bumperShut, P.lampShut]) putPair(root, piece, M.under);
     putPair(root, P.ridges, M.bumper);
     // The badge: a black square over the slats with the maker's shield on it.
     const mid = T.slots.y[1];
