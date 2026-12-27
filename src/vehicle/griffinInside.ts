@@ -111,10 +111,10 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
   // The carpet, up over the tunnel and the bulkhead, and the console along the tunnel with the lever's hole and a cup's.
   function floor() {
     const carpet = (w: number, h: number, d: number, x: number, y: number, z: number) => mesh(boxUv(new THREE.BoxGeometry(w, h, d).translate(x, y, z), 'carpet'), trim.floor, root);
-    const front = zs - 0.06;
-    carpet(1.38, 0.03, front + 0.86, 0, CAR_FLOOR_TOP - 0.015, (front - 0.86) / 2);
+    const front = zs - 0.09;
+    carpet(1.34, 0.03, front + 0.86, 0, CAR_FLOOR_TOP - 0.015, (front - 0.86) / 2);
     carpet(1.12, 0.03, 0.56, 0, CAR_FLOOR_TOP - 0.015, -1.14);
-    carpet(1.38, 0.52, 0.04, 0, 0.51, zs - 0.06);
+    carpet(1.36, 0.52, 0.04, 0, 0.51, zs - 0.085);
     const hump = (z: number, h: number) => [[-0.14, 0], [-0.112, 0.14], [-0.096, 0.6], [-0.074, 0.93], [0, 1], [0.074, 0.93], [0.096, 0.6], [0.112, 0.14], [0.14, 0]].map(([x, t]): Vec3 => [x, CAR_FLOOR_TOP - 0.002 + h * t, z]);
     mesh(trimScale(skinRings([hump(front, 0.13), hump(0.3, 0.09), hump(0, 0.07), hump(-0.5, 0.075), hump(-0.72, 0.03), hump(-0.78, 0)], { crease: 1 }), 'carpet'), trim.floor, root);
     const side = 0.088;
@@ -147,7 +147,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       for (const card of [CAB.quarter, CAB.quarterLow]) root.add(buildDoorCard(card, { mats: { card: trim.card, black: INNER, bright: INNER }, side: s > 0 ? 1 : -1, fine: !passing }));
       block(0.012, 0.6, 0.08, 0.004, s * 0.689, 0.58, 0.7); // the footwell's outer side, and across to the pillar ahead of the door
       const out = ON.side(0.8, 0.76) - 0.03;
-      block(0.05, 0.03, 1.06, 0.004, s * 0.706, 0.2975, 0.17); // the plastic tread along the sill
+      block(0.026, 0.03, 1.06, 0.004, s * 0.675, 0.2975, 0.17); // the plastic tread along the sill
       block(out - 0.683, 0.5, 0.012, 0.003, (s * (out + 0.683)) / 2, 0.56, 0.742);
     }
   }
@@ -416,7 +416,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       const n = ON.normal(on);
       return [on[0] - n[0] * by, on[1] - n[1] * by, on[2] - n[2] * by];
     };
-    const line = (g: THREE.BufferGeometry) => { for (const o of [g, mirrorX(g.clone())]) litFromWindows(mesh(boxUv(o, 'vinyl'), trim.lining, root)); };
+    const line = (g: THREE.BufferGeometry, by?: THREE.Vector3) => { for (const o of [g, mirrorX(g.clone())]) litFromWindows(mesh(boxUv(o, 'vinyl'), trim.lining, root), by, by ? 0.4 : 0); };
     line(skinRings(Array.from({ length: 27 }, (_, i) => (FROM + TO) / 2 + ((FROM - TO) / 2) * Math.cos((i * Math.PI) / 26)).map((z): Vec3[] => {
       const eave = ON.top(IN + 0.02, z) - 0.02;
       const t = Math.min(1, Math.min(FROM - z, z - TO) / 0.2);
@@ -432,7 +432,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       const f = t * (pts.length - 1) - k;
       return pts[k].map((v, i) => v + (pts[k + 1][i] - v) * f);
     };
-    const screen = GRIFFIN_LINES.screenSide.slice(1);
+    const screen = [[0.462, 1.336, 0.14], ...GRIFFIN_LINES.screenSide]; // from a little way in along the roof, over the corner
     line(skinRings(Array.from({ length: 13 }, (_, i): Vec3[] => {
       const [ax, ay, az] = along(screen, i / 12);
       const n = ON.normal([ax, ay, az]);
@@ -441,8 +441,12 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       const door = GRIFFIN_LINES.doorTop.map(([z, up]): [number, number] => [up, z]).sort((p, q) => q[0] - p[0]);
       const b = within(y, Math.min(az, lineAt(door, y)) + 0.004, 0.022);
       return [a, [(a[0] + b[0]) / 2 - 0.012, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 - 0.006], b];
-    }), { crease: 1.2 }));
-    line(skinRings([0.925, 1.0, 1.1, 1.2, 1.28, 1.33].map((y): Vec3[] => [-0.4, -0.41, -0.446, -0.458].map((z, i) => within(y, z, i === 0 || i === 3 ? 0.02 : 0.032))), { crease: 1.2, flip: true }));
+    }), { crease: 1.2 }), LIT_FACING);
+    const shut = GRIFFIN_LINES.doorRear.map(([z, y]): [number, number] => [y, z]).sort((p, q) => q[0] - p[0]);
+    line(skinRings([0.915, 1.0, 1.1, 1.2, 1.28, 1.33].map((y): Vec3[] => { // over the inner edge of the door's jamb
+      const z = lineAt(shut, y);
+      return [[z + 0.003, 0.022], [z + 0.002, 0.034], [z - 0.012, 0.038], [-0.446, 0.034], [-0.458, 0.02]].map(([at, by]) => within(y, at, by));
+    }), { crease: 1.2, flip: true }), LIT_FACING);
     const back = GRIFFIN_LINES.quarterGlass.slice(6, 11).map(([z, y]): [number, number] => [y, z]).sort((p, q) => q[0] - p[0]);
     const hatch = GRIFFIN_LINES.hatchSide.map(([, y, z]): [number, number] => [y, z]);
     line(skinRings([0.925, 1.0, 1.07, 1.14, 1.2, 1.255].map((y): Vec3[] => {

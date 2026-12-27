@@ -23,7 +23,7 @@ export interface GriffinPanels {
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel; hatchFrit: Panel; quarterFrit: Panel;
   sail: Panel; gutter: Panel; doorStrip: Panel; quarterStrip: Panel; cowl: Panel; shutLines: Panel; bonnetShut: Panel; hatchShut: Panel;
   grille: Panel; grilleWall: Panel; slat: Panel; headlamp: Panel; indicator: Panel; lampRim: Panel; tailRed: Panel; tailSmoke: Panel; tailAmber: Panel; tailReverse: Panel; tailRim: Panel; filler: Panel; fillerRing: Panel;
-  frontBumper: Panel; rearBumper: Panel; grooves: Panel; archFront: Panel; archRear: Panel;
+  frontBumper: Panel; rearBumper: Panel; grooves: Panel; frontCheek: Panel; rearCheek: Panel; archFront: Panel; archRear: Panel;
 }
 
 let made: GriffinPanels | null = null;
@@ -47,6 +47,32 @@ function shared(pts: Flat, n: number): [number, number][] {
     const t = (at - sum[i - 1]) / (sum[i] - sum[i - 1]);
     return [l[i - 1][0] + (l[i][0] - l[i - 1][0]) * t, l[i - 1][1] + (l[i][1] - l[i - 1][1]) * t];
   });
+}
+
+/** A strip lit as one rolled surface: each corner by the pieces round it that lie nearly the same way, so only its real edges show. */
+function rolled(lines: readonly (readonly Point[])[]): Panel {
+  const p = strip(lines);
+  const per = lines[0].length - 1;
+  const of = (l: number, i: number) => { const at = (l * per + i) * 12; return p.normal.slice(at, at + 3); };
+  const normal = p.normal.map(() => 0);
+  for (let l = 0; l + 1 < lines.length; l++) {
+    for (let i = 0; i < per; i++) {
+      const own = of(l, i);
+      [[0, 0], [0, 1], [1, 1], [1, 0]].forEach(([dl, di], k) => {
+        const sum = [0, 0, 0];
+        for (const m of [l + dl - 1, l + dl]) {
+          for (const j of [i + di - 1, i + di]) {
+            if (m < 0 || m + 1 >= lines.length || j < 0 || j >= per) continue;
+            const n = of(m, j);
+            if (n[0] * own[0] + n[1] * own[1] + n[2] * own[2] > 0.75) n.forEach((v, a) => { sum[a] += v; });
+          }
+        }
+        const size = Math.hypot(...sum);
+        sum.forEach((v, a) => { normal[((l * per + i) * 4 + k) * 3 + a] = v / size; });
+      });
+    }
+  }
+  return { ...p, normal };
 }
 
 function cut(): GriffinPanels {
@@ -74,6 +100,7 @@ function cut(): GriffinPanels {
   const hatchSide = full(L.hatchSide);
   const tailInner = full(L.tailInner);
   const tailOuter = full(L.tailOuter);
+  const lampPaint = tailOuter.filter((p) => p[1] > 0.668); // where the paint has the lamp's edge: below it the bumper does
   const tailFoot = corner(last(tailOuter), last(tailInner), -1.1); // under the lamp, round the corner
   const hatchFoot = rear([[0.533, 0.637], [0, 0.636]]);
   const lampSide = front(L.lampSide, true);
@@ -83,9 +110,15 @@ function cut(): GriffinPanels {
   const arch = (outer: Flat, inner: Flat, [most, end]: readonly [number, number]) => {
     const [a, b] = [shared(outer, RINGS), shared(inner, RINGS)];
     const at = (t: number) => a.map(([z, y], i): [number, number] => [z + (b[i][0] - z) * t, y + (b[i][1] - y) * t]);
-    const line = (t: number, up: number, share = 0) => onSkin(skin, 'side', at(t)).map((p, i) => off(p, up + share * (most + (end - most) * Math.max(0, (i / (RINGS - 1) - 0.7) / 0.3))));
+    // Its end runs on 3 cm behind the bumper's, a little further in, so there is nothing to see between them.
+    const on = (l: Flat): Flat => {
+      const [p, q] = [l[RINGS - 2], l[RINGS - 1]];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      return [...l, [q[0] + ((q[0] - p[0]) / d) * 0.03, q[1] + ((q[1] - p[1]) / d) * 0.03]];
+    };
+    const line = (t: number, up: number, share = 0) => onSkin(skin, 'side', on(at(t))).map((p, i) => off(p, up + share * (most + (end - most) * Math.min(1, Math.max(0, (i / (RINGS - 1) - 0.7) / 0.3)) - (i === RINGS ? 0.007 : 0))));
     const way = a[0][0] < a[RINGS - 1][0] ? 1 : -1; // they run away from the middle of the car, so the back one's the other way about
-    return { trim: strip([[0, -0.002, 0], [0.015, 0.006, 0], [0.12, 0.001, 0.42], [0.3, 0, 0.74], [0.55, 0, 0.94], [0.85, 0, 1], [0.97, -0.002, 0.97], [1, -0.008, 0.9], [1, -0.035, 0]].map(([t, up, share]) => (way > 0 ? line(t, up, share) : back(line(t, up, share))))), paint: line(0.25, 0) };
+    return { trim: rolled([[0, -0.002, 0], [0.015, 0.006, 0], [0.12, 0.001, 0.42], [0.3, 0, 0.74], [0.55, 0, 0.94], [0.85, 0, 1], [0.97, -0.002, 0.97], [1, -0.008, 0.9], [1, -0.021, 0], [0.88, -0.036, 0]].map(([t, up, share]) => (way > 0 ? line(t, up, share) : back(line(t, up, share))))), paint: line(0.25, 0) };
   };
   const archF = arch(L.archFrontOut, L.archFrontIn, T.flare.front.trim);
   const archR = arch(L.archRearOut, L.archRearIn, T.flare.rear.trim);
@@ -114,9 +147,11 @@ function cut(): GriffinPanels {
   ], { facing: [1, 0.3, 0.5], through: [...topEdge(0.86, 1.6).slice(1), ...endEdge(0.62, 0.68, 1, 0.03)], turn: 0.6 });
   const door = cutPanel(skin, [{ line: doorFront, gap: SHUT }, { line: doorTop, gap: SHUT }, { line: doorRear, gap: SHUT }, { line: doorFoot, gap: SHUT }], { facing: [1, 0.15, 0], holes: [doorHole], turn: 0.5 });
   // The side behind and over the door is one pressing, from the screen's pillar to the tail lamp and down to the sill, as the real one's is.
+  const rearPaint = archR.paint.filter((p) => p[2] > -1.44); // it ends up under the trim's end, not showing past it
+  const underTrim = side([[-1.47, 0.664]])[0];
   const sideRing: Edge[] = [
     { line: doorTop, gap: SHUT }, { line: doorRear, gap: SHUT }, { line: doorFoot, gap: SHUT }, { line: seam(last(doorFoot), side([[0.742, 0.233]])[0]) }, { line: back(side(L.sillFoot).filter((p) => p[2] <= 0.7421)) },
-    { line: seam(side([[-0.803, 0.252]])[0], archR.paint[0]) }, { line: archR.paint }, { line: seam(last(archR.paint), last(tailOuter)) }, { line: back(tailOuter), gap: FIT }, { line: back(hatchSide), gap: SHUT },
+    { line: seam(side([[-0.803, 0.252]])[0], archR.paint[0]) }, { line: rearPaint }, { line: seam(last(rearPaint), underTrim) }, { line: seam(underTrim, last(lampPaint)) }, { line: back(lampPaint), gap: FIT }, { line: back(hatchSide), gap: SHUT },
     { line: back(gutter) }, { line: screenSide }, { line: seam(last(screenSide), bonnetRear[0]) }, { line: back(pillarFoot) },
   ];
   const [cPillar, quarter] = parted(cutPanel(skin, sideRing, {
@@ -179,7 +214,7 @@ function cut(): GriffinPanels {
     };
     const [top, foot] = [run(y + G.high / 2), run(y - G.high / 2)];
     const high = slot ? [...front([[0, slot.top], [slot.x, slot.top], [slot.x, y + G.high / 2]]), ...top.filter((p) => p[0] > slot.x + 0.005)] : top;
-    return { line: [...high, ...back(foot)], behind: run(y, 0.006) };
+    return { line: [...high, ...back(foot)], behind: run(y, slot ? 0.006 : 0.05) };
   };
   const bumper = (top: readonly Point[], edge: Flat, foot: readonly (readonly [number, number, number])[], cuts: ReturnType<typeof notch>[], end: 1 | -1) => {
     const down = side(edge, true);
@@ -191,19 +226,24 @@ function cut(): GriffinPanels {
     return half;
   };
   /** Stands a bumper's end out from the skin towards the wheel, to meet the trim round it: `edge` is its end on the side, [forward, up]. */
+  const along = (l: Flat, at: number, a: 0 | 1, b: 0 | 1) => { // the value at `at` of a line of points in order of their a
+    const i = Math.min(l.length - 1, Math.max(1, l.findIndex((q) => q[a] >= at)));
+    const t = Math.min(1, Math.max(0, (at - l[i - 1][a]) / (l[i][a] - l[i - 1][a])));
+    return l[i - 1][b] + (l[i][b] - l[i - 1][b]) * (at >= l[l.length - 1][a] ? 1 : t);
+  };
+  /** What closes a bumper's end, from its edge by the wheel in to the arch's liner. */
+  const cheek = (edge: Flat, { out, up }: { out: number; up: Flat }) => {
+    const ends = side(edge, true);
+    return backed(strip([ends.map((p) => off(p, out * along(up, p[1], 0, 1) + PROUD - 0.002)), ends.map((p) => off(p, -0.035))]));
+  };
   const flared = (p: Panel, edge: Flat, { out, over, up }: { out: number; over: number; up: Flat }, end: 1 | -1): Panel => {
-    const along = (l: Flat, at: number, a: 0 | 1, b: 0 | 1) => { // the value at `at` of a line of points in order of their a
-      const i = Math.min(l.length - 1, Math.max(1, l.findIndex((q) => q[a] >= at)));
-      const t = Math.min(1, Math.max(0, (at - l[i - 1][a]) / (l[i][a] - l[i - 1][a])));
-      return l[i - 1][b] + (l[i][b] - l[i - 1][b]) * (at >= l[l.length - 1][a] ? 1 : t);
-    };
     const ends = [...edge].reverse();
     const by = (y: number, z: number) => out * along(up, y, 0, 1) * Math.max(0, Math.min(1, 1 - ((z - along(ends, y, 1, 0)) * end) / over)) ** 2;
     const moved = { position: [...p.position], normal: [...p.normal], index: p.index };
     for (let i = 0; i < p.position.length; i += 3) {
       const [x, y, z] = p.position.slice(i, i + 3);
       const d = by(y, z);
-      if (x < 0.5 || d <= 0) continue;
+      if (Math.abs(x) < 0.5 || d <= 0) continue;
       const n = p.normal.slice(i, i + 3);
       const g = [0, (by(y + 0.004, z) - by(y - 0.004, z)) / 0.008, (by(y, z + 0.004) - by(y, z - 0.004)) / 0.008];
       const on = n[1] * g[1] + n[2] * g[2];
@@ -220,7 +260,8 @@ function cut(): GriffinPanels {
   const rearCuts = [notch(G.rear.y, G.rear.z, -1), notch(G.rearLow.y, G.rearLow.z, -1)];
   const lampFoot = front(L.lampFoot);
   const frontTop = [...front(L.grilleFoot), ...lampFoot, ...corner(last(lampFoot), side([[1.466, 0.598]])[0], 0.9).slice(1), side([[1.449, 0.548]])[0]];
-  const rearTop = [...back(hatchFoot), ...back(tailFoot).slice(1), ...seam(last(tailOuter), side([[-1.5, 0.668]])[0]).slice(1), ...seam(side([[-1.5, 0.668]])[0], side([[-1.47, 0.549]])[0]).slice(1)];
+  const rearTop = [...back(hatchFoot), ...back(tailFoot).slice(1), ...back(tailOuter).filter((p) => p[1] > 0.6395 && p[1] < 0.67), side([[-1.5, 0.668]])[0], // up the lamp's edge to where the trim round the wheel comes in
+     ...seam(side([[-1.5, 0.668]])[0], side([[-1.47, 0.549]])[0]).slice(1)];
 
   const fillerAt = onSkin(skin, 'side', Array.from({ length: 24 }, (_, i): [number, number] => [T.filler.z + Math.cos((i * Math.PI) / 12) * T.filler.r, T.filler.y + Math.sin((i * Math.PI) / 12) * T.filler.r]));
   const amberLoop = onSkin(skin, 'side', flatLoop([[-1.506, 0.682], [-1.486, 0.752], [-1.545, 0.752], [-1.558, 0.682]], 0.006));
@@ -247,7 +288,7 @@ function cut(): GriffinPanels {
     cowl: sweep(skin, whole(screenFoot), [[0, -0.008], [0, -0.075], [0, -0.008]], { caps: false }),
     shutLines: joined(...[doorFront, doorTop, doorRear, doorFoot].map((l) => dark(l, 1, 0.0035)), dark(back(bonnetSide))),
     bonnetShut: dark(whole(bonnetRear), 1, 0.0035), hatchShut: joined(dark(whole(back(hatchTop))), ...[hatchSide, across(hatchSide), tailInner, across(tailInner)].map((l) => dark(l, 1, 0.002, 0)),
-      sweep(skin, whole(hatchFoot), [[-0.035, -0.019], [0.035, -0.019], [-0.035, -0.02]], { caps: false })), // and what the hatch shuts down on, behind its foot
+      sweep(skin, whole(hatchFoot), [[-0.035, -0.019], [0.01, -0.019], [-0.035, -0.02]], { caps: false })), // and what the hatch shuts down on, behind its foot
     grille: cutPanel(skin, [{ line: [...grilleLoop, grilleLoop[0]] }], { facing: [0, 0, 1], step: 0.3, depth: -0.035, lip: 0, turn: 2 }),
     grilleWall: sweep(skin, grilleLoop, [[0, -0.036], [0, 0.003], [0, -0.036]], { closed: true }),
     slat: sweep(skin, whole(slatAt), [[-0.004, -0.036], [-0.003, -0.006], [0.003, -0.006], [0.004, -0.036]]),
@@ -260,8 +301,9 @@ function cut(): GriffinPanels {
     filler: cutPanel(skin, [{ line: [...fillerAt, fillerAt[0]], gap: 0.0015 }], { facing: [1, 0, 0], depth: 0.0008, lip: 0.003 }), fillerRing: sweep(skin, fillerAt, [[-0.0025, 0.0004], [0.0025, 0.0004]], { closed: true, turn: 0 }),
     frontBumper: flared(bumper(frontTop, L.bumperFrontSide, T.foot.front, frontCuts, 1), [[1.466, 0.598], ...L.bumperFrontSide], T.flare.front, 1),
     rearBumper: flared(bumper(rearTop, L.bumperRearSide, T.foot.rear, rearCuts, -1), [[-1.5, 0.668], ...L.bumperRearSide], T.flare.rear, -1),
-    grooves: joined(...[...frontCuts, ...rearCuts].map((c) => sweep(skin, whole(c.behind), [[-0.018, -0.011], [0.018, -0.011], [-0.018, -0.012]], { caps: false, turn: 0.06 })),
-      sweep(skin, whole(front([[0.33, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.035, -0.02], [0.035, -0.02]], { caps: false })),
+    frontCheek: cheek(L.bumperFrontSide, T.flare.front), rearCheek: cheek(L.bumperRearSide, T.flare.rear),
+    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), [[-0.018, -0.0075], [0.018, -0.0075], [-0.018, -0.0085]], { caps: false, turn: 0.06 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
+      sweep(skin, whole(front([[0.42, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.035, -0.02], [0.035, -0.02]], { caps: false })),
     archFront: archF.trim, archRear: archR.trim,
   };
 

@@ -104,7 +104,7 @@ function trimMaterials(own: boolean) {
     vinyl: trimMaterial('vinyl', own ? 0x2a2b2e : 0x5b5a5e, { roughness: 0.6 }), // the seats' sides
     floor: trimMaterial('carpet', 0x4c4b4e, { roughness: 1 }),
     dash: trimMaterial('plastic', 0x5a5a5d, { roughness: 0.62 }),
-    lining: Object.assign(trimMaterial('vinyl', 0x9c968c, { roughness: 0.95 }), { side: THREE.DoubleSide }),
+    lining: Object.assign(trimMaterial('vinyl', 0x9c968c, { roughness: 0.95 }), { side: THREE.DoubleSide, normalMap: null, bumpMap: null }), // no grain: it is lit as from the windows, and a grain worked out from that light came out as specks
     inner: INNER,
     metal: SEAT_STEEL,
   };
@@ -152,7 +152,7 @@ export function buildGriffinModel(
   // On hers the roof, the bonnet and the nose have faded in the sun: a paler, chalkier red.
   const faded = own ? new THREE.MeshStandardMaterial({ color: new THREE.Color(bodyColor).lerp(new THREE.Color(0xe8b0a8), 0.35), roughness: 0.8, side: THREE.DoubleSide }) : paint;
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x7e120c, roughness: 0.2, emissive: 0x000000 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xa8160f, roughness: 0.2, emissive: 0x000000 });
   const trim = trimMaterials(own);
   const webbing = webbingMaterial();
   const layoutWheels = carWheels(c);

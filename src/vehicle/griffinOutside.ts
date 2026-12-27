@@ -94,7 +94,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
         if (zc > 0) rbox(0.2, 0.04, 0.7, 0.01, M.under, s * 0.6, 0.66, zc, root); // the front arch's roof
         flaps.push(bevelBox(0.15, zc < 0 ? 0.24 : 0.2, 0.014, 0.004).translate(s * 0.668, zc < 0 ? 0.26 : 0.24, zc - 0.33));
       }
-      rbox(0.03, 0.36, 0.85, 0.01, M.under, s * 0.568, 0.43, 1.205, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
+      rbox(0.03, 0.4, 0.85, 0.01, M.under, s * 0.568, 0.45, 1.205, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
       rbox(0.03, 0.4, 0.75, 0.01, M.under, s * 0.568, 0.5, -zF, root);
     }
     add(mergeTrim(flaps), M.black, root, 'mudflap'); // one behind each wheel, ending well clear of the road (#612)
@@ -256,11 +256,11 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     for (const piece of [P.headlamp, mirrored(P.headlamp)]) add(fluteLens(panelGeometry(piece), M.lens), M.lens, root);
     putPair(root, P.indicator, M.amber);
     putPair(root, P.lampRim, M.black);
-    putPanel(root, joined(P.frontBumper, mirrored(P.frontBumper)), M.plastic, 'bumper');
+    putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.plastic, 'bumper');
     putPanel(root, P.grooves, M.under);
     const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.075 });
-    badge.position.set(0, 0.572, ON.end(0, 0.572, 1) + 0.008);
-    rbox(0.084, 0.034, 0.03, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0085, root);
+    badge.position.set(0, 0.572, ON.end(0, 0.572, 1) - 0.0045);
+    rbox(0.084, 0.034, 0.014, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0125, root);
     root.add(badge);
     for (const s of [-1, 1]) lie(rbox(0.024, 0.01, 0.018, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.24, 0.89, 1.207]), 0.004); // the washers' jets
     // The plate, bent to the bumper as it is screwed on.
@@ -283,7 +283,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
       const { position, normal, index } = P.tailRim;
       putPair(root, { position: position.map((v, i) => v - normal[i] * 0.014), normal: normal.map((v) => -v), index: [...index].reverse() }, M.under);
     }
-    putPanel(root, joined(P.rearBumper, mirrored(P.rearBumper)), M.plastic, 'bumper');
+    putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.plastic, 'bumper');
     const [NX, ez] = [-0.5, c.tail - 0.04]; // the can's middle, on the driver's side, and its mouth
     tube([-0.4, 0.22, -0.6], [NX, 0.22, ez + 0.2], 0.03, M.rust, root, 6);
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21); // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front

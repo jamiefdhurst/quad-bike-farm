@@ -59,6 +59,7 @@ export const GRIFFIN_BOOT = { floor: 0.52, front: -1.42 };
 
 /** The outside, as one smooth skin (carSkin.ts says what each line is). */
 export const GRIFFIN_SKIN: SkinNumbers = {
+  soft: 0.014, // over the tail lamps, where the side, the roof's line and the hatch meet
   plan: [[-1.7, 0.752], [-1.4, 0.8], [-1, 0.795], [-0.4, 0.803], [0.3, 0.814], [0.8, 0.799], [1.2, 0.802], [1.5, 0.794], [1.8, 0.734]],
   side: [[0.2, 0.15], [0.31, 0.093], [0.45, 0.054], [0.6, 0.036], [0.7, 0.038], [0.77, 0.056], [0.84, 0.071], [0.92, 0.102], [1.05, 0.144], [1.2, 0.191], [1.32, 0.227], [1.4, 0.227]],
   crease: { y: 0.7, step: 0, over: 0.02, from: -1.7, to: 1.7, fade: 0.2 }, // it has none: the sides swell from the sill to the waist in one curve
@@ -119,8 +120,8 @@ export const GRIFFIN_TRIM = {
   // The trim round the wheels and the bumpers' corners stand out from the paint, by this much at their widest: the trim's over the wheel and where it meets the
   // bumper, then the bumper's, how far along it that fades out, and [height, share] up its end.
   flare: {
-    front: { trim: [0.038, 0.035], out: 0.03, over: 0.17, up: [[0.2, 0.1], [0.3, 0.25], [0.44, 0.6], [0.53, 1], [0.56, 1], [0.6, 0]] },
-    rear: { trim: [0.031, 0.024], out: 0.018, over: 0.15, up: [[0.33, 0.2], [0.45, 0.6], [0.54, 1], [0.6, 1], [0.665, 0]] },
+    front: { trim: [0.038, 0.035], out: 0.03, over: 0.17, up: [[0.2, 0.1], [0.3, 0.25], [0.44, 0.6], [0.53, 1], [0.56, 1], [0.585, 0.8], [0.6, 0.3]] },
+    rear: { trim: [0.031, 0.024], out: 0.018, over: 0.15, up: [[0.33, 0.2], [0.45, 0.6], [0.54, 1], [0.6, 1], [0.645, 0.8], [0.668, 0.3]] },
   },
   indicator: 0.622, // the outer part of the headlamp, from this far out
   filler: { z: -1.339, y: 0.87, r: 0.068 },
@@ -173,6 +174,6 @@ export const GRIFFIN_CABIN = {
   pull: { z: 0.14, y: 0.795, foot: [-0.045, 0.655] }, // the black catch and the handle that hooks down from it
   quarter: { x: 0.675, from: -1.36, to: -0.45, foot: 0.634, top: 0.915, corner: 0.012, ribs: [0.72, 0.73] } satisfies CardShape,
   quarterLow: { x: 0.675, from: -0.835, to: -0.45, foot: 0.31, top: 0.631, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
-  arch: { x: 0.535, r: 0.372, z: -1.215, y: 0.25 }, // the wheel arches' inner faces, beside the bench and in the boot
+  arch: { x: 0.535, r: 0.386, z: -1.215, y: 0.25 }, // the wheel arches' inner faces, beside the bench and in the boot
   console: [[0.44, 0.4], [0.33, 0.386], [0.25, 0.372], [0.05, 0.362], [-0.12, 0.354], [-0.19, 0.335]] satisfies Line, // along the tunnel: [forward, up]
 };
