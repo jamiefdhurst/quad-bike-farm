@@ -107,7 +107,7 @@ function cut(): GriffinPanels {
   const lampSide = front(L.lampSide, true);
 
   // The black trim round the wheels, and the paint's own edge, a little way in under it.
-  const RINGS = 26;
+  const RINGS = 24;
   const arch = (outer: Flat, inner: Flat, [most, end]: readonly [number, number]) => {
     const [a, b] = [shared(outer, RINGS), shared(inner, RINGS)];
     const at = (t: number) => a.map(([z, y], i): [number, number] => [z + (b[i][0] - z) * t, y + (b[i][1] - y) * t]);
@@ -218,14 +218,14 @@ function cut(): GriffinPanels {
     };
     const [top, foot] = [run(y + G.high / 2, 0, y + G.high * 0.1), run(y - G.high / 2, 0, y - G.high * 0.1)]; // drawn in to its end round the corner
     const high = slot ? [...front([[0, slot.top], [slot.x, slot.top], [slot.x, y + G.high / 2]]), ...top.filter((p) => p[0] > slot.x + 0.005)] : top;
-    return { line: [...high, ...back(foot)], behind: run(y, slot ? 0.006 : 0.012) };
+    return { line: [...high, ...back(foot)], high, foot, behind: run(y, slot ? 0.006 : 0.012) };
   };
   const bumper = (top: readonly Point[], edge: Flat, foot: readonly (readonly [number, number, number])[], cuts: ReturnType<typeof notch>[], end: 1 | -1) => {
     const down = side(edge, true);
     const under = [last(down), ...full(foot)];
     const half = cutPanel(skin, [
       { line: top, gap: FIT }, { line: down }, { line: spacedOn(under) },
-      ...[...cuts].reverse().flatMap((c, i, all) => [{ line: seam(i ? all[i - 1].line[0] : last(under), last(c.line)) }, { line: back(c.line) }]), { line: seam(cuts[0].line[0], top[0]) },
+      ...[...cuts].reverse().flatMap((c, i, all) => [{ line: seam(i ? all[i - 1].line[0] : last(under), last(c.line)) }, { line: c.foot, gap: c === cuts[0] ? 0.0004 : 0 }, { line: back(c.high) }]), { line: seam(cuts[0].line[0], top[0]) }, // (the upper groove's lower edge stands back, so it is turned in: you look down past it. On the low ones it only caught the light)
     ], { facing: [0.7, 0, 0.7 * end], depth: PROUD, lip: 0.018, turn: 0.35, step: 0.09, through: end > 0 ? [...endEdge(0.2, 0.262, 1, 0.06), ...endEdge(0.32, 0.48, 1, 0.06)] : endEdge(0.4, 0.55, -1, 0.05) });
     return half;
   };
@@ -262,7 +262,7 @@ function cut(): GriffinPanels {
   };
   // The channel behind each groove, its edges turned out to the bumper's back so no daylight comes down through it. The low ones are wider, where the bumper
   // turns under; so wide a one would come through the bumper higher up.
-  const highGroove: Flat = [[-0.01, 0.0015], [-0.007, -0.005], [0.007, -0.005], [0.01, 0.0015]];
+  const highGroove: Flat = [[-0.009, -0.005], [0.007, -0.005], [0.01, 0.0015]];
   const lowGroove: Flat = [[-0.021, 0.002], [-0.016, -0.003], [0.016, -0.003], [0.021, 0.002]];
   const frontCuts = [notch(G.front.y, G.front.z, 1), notch(G.frontLow.y, G.frontLow.z, 1, G.frontLow.slot)];
   const rearCuts = [notch(G.rear.y, G.rear.z, -1), notch(G.rearLow.y, G.rearLow.z, -1)];
@@ -282,7 +282,7 @@ function cut(): GriffinPanels {
   return {
     wing, door, quarter, cPillar, roof, lining, scuttle, bonnet, hatch, hatchInner,
     recess: joined(ribbon(skin, plateRim.map(([x]) => rearAt(x, T.recess[0][1])), plateRim.map(([x, y]) => rearAt(x, y)), { rows: 1, depth: -0.0125 }),
-      sweep(skin, plateLoop, [[-0.002, -0.0004], [0, -0.0145]], { closed: true, turn: 0.06 })), // and its wall, in from the hatch, which has no turned-in edge round a hole
+      sweep(skin, plateLoop, [[-0.005, -0.001], [0.003, -0.018]], { closed: true, turn: 0.06 })), // and its wall, in from the hatch, which has no turned-in edge round a hole
     jamb: joined(wall(doorFront, 0.003, 0.085), wall(doorTop, 0.003, 0.02), wall(doorRear, 0.007, 0.022), wall(doorFoot, 0.003, 0.034)),
     // The black rubber round the top of its opening, over the jamb and the edge of the lining, so no paint shows between them from inside.
     seal: sweep(skin, [...doorTop, ...doorRear.slice(1).filter((p) => p[1] > 0.91)], [[0.015, -0.019], [-0.01, -0.0155], [-0.019, -0.02], [-0.014, -0.032], [0.015, -0.037]], { caps: false }),
@@ -320,7 +320,7 @@ function cut(): GriffinPanels {
     frontCheek: cheek(L.bumperFrontSide, T.flare.front), rearCheek: cheek(L.bumperRearSide, T.flare.rear),
     // and what fills the corner between its end and the foot of the lamp
     rearCorner: ribbon(skin, side([[-1.517, 0.637], [-1.5, 0.668]]), side([[-1.492, 0.637], [-1.486, 0.665]]), { rows: 1, depth: -0.002 }),
-    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), i % 2 ? lowGroove : highGroove, { caps: false, turn: 0.08 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
+    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), i % 2 ? lowGroove : highGroove, { caps: false, turn: 0.1 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
       sweep(skin, whole(front([[0.42, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.034, 0.002], [-0.031, -0.02], [0.031, -0.02], [0.034, 0.002]], { caps: false })), // the slot's back, its edges turned out to meet the bumper
     // Behind the join between each bumper and the paint over it, so no daylight shows through it from low down.
     bumperShut: joined(...[frontTop.filter((p) => p[0] > 0.63), rearTop.filter((p) => p[0] > 0.6 && p[1] < 0.67)].map((l) => sweep(skin, l, [[-0.016, -0.0165], [0.016, -0.0165], [-0.016, -0.0175]], { caps: false }))),

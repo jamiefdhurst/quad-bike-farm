@@ -143,8 +143,8 @@ describe('the Griffin at its real size', () => {
     const L = GRIFFIN_LINES;
     const { shot, holes } = body().joinHoles(joinLines(GRIFFIN_SURFACE, {
       side: { doorFront: L.doorFront, doorTop: L.doorTop, doorRear: L.doorRear, doorFoot: L.doorFoot, bumperFrontSide: L.bumperFrontSide, bumperRearSide: L.bumperRearSide, bumperCorner: [[-1.5, 0.668], [-1.516, 0.639]] },
-      front: { bonnetFront: L.bonnetFront, lampSide: L.lampSide, lampFoot: L.lampFoot, grilleFoot: L.grilleFoot },
-      rear: { hatchFoot: [[0.533, 0.637], [0, 0.636]], recess: GRIFFIN_TRIM.recess },
+      front: { grooveTop: [[0.05, 0.497], [0.3, 0.497], [0.66, 0.497]], grooveFoot: [[0.05, 0.489], [0.3, 0.489], [0.66, 0.489]], lowGroove: [[0.05, 0.29], [0.3, 0.29], [0.6, 0.29]], bonnetFront: L.bonnetFront, lampSide: L.lampSide, lampFoot: L.lampFoot, grilleFoot: L.grilleFoot },
+      rear: { hatchFoot: [[0.533, 0.637], [0, 0.636]], lampFoot: [[0.533, 0.637], [0.68, 0.635]], groove: [[0.05, 0.575], [0.35, 0.575], [0.66, 0.575]], lowGrooveRear: [[0.05, 0.36], [0.35, 0.36], [0.6, 0.36]], recess: GRIFFIN_TRIM.recess, recessTop: [[0.249, 0.823], [0, 0.823]] },
       above: { bonnetSide: L.bonnetSide, gutter: L.gutter },
       at: { screenTop: L.screenTop, screenSide: L.screenSide, screenFoot: L.screenFoot, bonnetRear: L.bonnetRear, hatchTop: L.hatchTop, hatchSide: L.hatchSide, tailInner: L.tailInner, tailOuter: L.tailOuter },
     }));

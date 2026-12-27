@@ -3,7 +3,7 @@
 
 import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
-import { across, backed, cutPanel, joined, onSkin, ribbon, parted, spaced, strip, sweep } from './skinPanels.ts';
+import { across, backed, cutPanel, joined, onSkin, ribbon, parted, spaced, strip, sweep, mirrored } from './skinPanels.ts';
 import { back, both, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
 import { archLine, cornersOn, evenly } from './skinCorners.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
@@ -100,7 +100,7 @@ function cut(): FinchPanels {
   const wing = cutPanel(skin, [
     { line: doorFront, gap: SHUT }, { line: back(pillarFoot) }, { line: back(wingTop), gap: SHUT }, { line: back(bonnetSide), gap: SHUT },
     { line: [bonnetSide[0], ...face.slice(lampTop, lampFoot + 1)], gap: FIT }, { line: valanceSide, gap: 0.0008 }, { line: back(frontCorner) }, { line: back(archF), gap: 0.0004 },
-    { line: seam(archF[0], doorFront[0]) },
+    { line: seam(archF[0], doorFront[0]), gap: 0.0004 }, // (turned in over the sill)
   ], { facing: [1, 0.3, 0.5], through: [...topEdge(0.72, 1.62).slice(1), ...endEdge(0.33, 0.72, 1), ...crease(0.63, 1.66), ...lip(FINCH_ARCH.front, T.sill.top, 0.302)], turn: 0.85 });
   const door = cutPanel(skin, [
     { line: doorFront, gap: SHUT }, { line: doorPillar, gap: SHUT }, { line: doorTop, gap: 0.006 }, { line: doorRearTop, gap: SHUT }, { line: doorRearLow, gap: SHUT }, { line: doorFoot, gap: 0.001 },
@@ -132,9 +132,10 @@ function cut(): FinchPanels {
     { line: hatchTop, gap: SHUT }, { line: hatchSide, gap: SHUT }, { line: lampToHatch, gap: SHUT }, { line: lampInner, gap: SHUT }, { line: underLamp, gap: SHUT },
     { line: rear([[T.tailLamp.x, 0.566], [0, 0.566]]), gap: SHUT },
   ]), { facing: [0, 0.45, -0.9], holes: [spacedOn(hatchHole, true)] });
-  const valance = cutPanel(skin, both([
+  const valanceEnd = strip([0.014, 0].map((deep) => tailSide.map((p): Point => { const n = skin.normal(p); return [p[0] - 0.001 - n[0] * deep, p[1] - n[1] * deep, p[2] - n[2] * deep]; }))); // turned in down its ends, where you look in past the corner
+  const valance = joined(cutPanel(skin, both([
     { line: rear([[0, 0.566], [T.tailLamp.x, 0.566]]), gap: SHUT }, { line: tailSide, gap: 0.0008 }, { line: rear([[0.645, 0.385], [0, 0.376]]) },
-  ]), { facing: [0, 0, -1], step: 0.09, lip: 0 }); // (no turned-in edge: along the hatch's foot it faced the sun and drew a bright thread)
+  ]), { facing: [0, 0, -1], step: 0.09, lip: 0 }), valanceEnd, mirrored(valanceEnd)); // (no turned-in edge along its top: under the hatch's foot it faced the sun and drew a bright thread)
 
   // The door's thickness, which you see with it open: from the skin's turned-in edge in to the card's plane and along it to the card, down the back and
   // along the foot.
@@ -213,7 +214,7 @@ function cut(): FinchPanels {
     face: cutPanel(skin, both([{ line: face }]), { facing: [0, 0, 1], step: 0.12, depth: -0.035, lip: 0, turn: 0.3 }),
     faceWall: joined(sweep(skin, loopOf(face), [[0, -0.045], [0, -0.004], [0, -0.045]], { closed: true }), sweep(skin, loopOf(face), [[-0.001, -0.018], [0.022, -0.018]], { closed: true })), // and out behind the panels round it, whose edges stop short of it
     // Black behind the joins you could see in at: round the tail lamps, down the ends of both valances, and at the bonnet's front and back corners.
-    joinBacking: joined(...[[...lampRing, lampRing[0]], tailSide, valanceSide, bonnetSide.filter((p) => p[2] > 1.58)].map((l) => behind(l)), ...[[...bonnetSide.slice(-3), ...wingTop.slice(1), ...pillarFoot.slice(1).filter((p) => p[2] > 0.6)], bonnetRear.filter((p) => p[0] > 0.5)].map((l) => behind(l, 0.024, 0.0155)), behind(screenSide.filter((p) => p[1] < 1), 0.018, 0.012),
+    joinBacking: joined(...[tailSide, valanceSide, side([[0.63, T.sill.top], [0.765, T.sill.top]])].map((l) => behind(l, 0.012, 0.005)), ...[[...lampRing, lampRing[0]], tailSide, valanceSide, bonnetSide.filter((p) => p[2] > 1.58)].map((l) => behind(l)), ...[[...bonnetSide.slice(-3), ...wingTop.slice(1), ...pillarFoot.slice(1).filter((p) => p[2] > 0.6)], bonnetRear.filter((p) => p[0] > 0.5)].map((l) => behind(l, 0.024, 0.0155)), behind(screenSide.filter((p) => p[1] < 1), 0.018, 0.012),
       behind(side([[0.63, T.sill.top], [0.76, T.sill.top]]), 0.035, 0.0155), sweep(skin, wingTop.filter((p) => p[2] < 0.76), [[-0.012, -0.0185], [0.05, -0.0185]], { caps: false }), behind(seam(last(hatchTop), skin.onto([0.531, 1.3, -1.07])), 0.02, 0.0165)), // (each stops short of the doorway)
     lampCases: joined(behind(front([[0.49, 0.621], [0.6, 0.621], [0.667, 0.621]]), 0.008, 0.011), behind(front([[0.49, 0.5665], [0.6, 0.5665], [0.655, 0.5665]]), 0.008, 0.011),
       sweep(skin, front([[0.4725, 0.562], [0.4725, 0.752]]), [[0, -0.036], [0, -0.004], [0, -0.036]], { caps: false })), // the lamps' cases, which fill the gap between the two and the one under them, and their inner side by the grille: without them you look in from the side and out past the other lamp

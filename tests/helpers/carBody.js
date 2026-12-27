@@ -47,12 +47,14 @@ export function carBody(model, { skin, lift, arch }) {
     return first + IN / Math.max(0.1, square); // the furthest it may get: further along a ray that meets the skin at a slant
   };
 
-  /** Whether a ray that meets the skin about `far` along gets to what it hits (`met` along), or out of the skin again, without ever being 1.5 cm in: over a pane at a slant, or along the groove round a lamp and off past a corner. */
+  /** Whether a ray that meets the skin about `far` along gets to what it hits (`met` along) without ever being 1.5 cm in, or out of the skin again without being 8 mm in: over a pane at a slant, or along the groove round a lamp and off past a corner. (Deeper than that and out again is through a slit at a corner, and daylight.) */
   const grazes = (from, way, far, met = Infinity) => {
+    let deepest = 0;
     for (let t = far - 0.02; t < met; t += 0.002) {
       const f = skin.f(from.x + way.x * t, from.y - lift + way.y * t, from.z + way.z * t);
       if (f < -0.015) return false;
-      if (t > far + 0.01 && f > 0.001) return true;
+      deepest = Math.min(deepest, f);
+      if (t > far + 0.01 && f > 0.001) return deepest > -0.008;
       if (t > far + 1) return false;
     }
     return true;
