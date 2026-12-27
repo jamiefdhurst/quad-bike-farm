@@ -8,7 +8,7 @@ import { materialBall, texturePanel, type Kit } from '../../world/kits/catalogue
 // every bracket.
 
 /** A trim's tile: its size in pixels, how often it repeats, and what is drawn on it. */
-export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number; check?: number }
+export interface TrimKind { size: number; repeat: number; bump: number; grain?: number; weave?: number; stripe?: number; ribs?: number; holes?: number; stitches?: number; creases?: number; check?: number; pleats?: number }
 
 export const TRIM_KINDS: Record<string, TrimKind> = {
   vinyl: { size: 128, repeat: 4, grain: 0.08, bump: 0.002 }, // seat and door vinyl: a fine pebbled grain
@@ -19,6 +19,7 @@ export const TRIM_KINDS: Record<string, TrimKind> = {
   rubberMat: { size: 128, repeat: 3, ribs: 10, bump: 0.004 }, // a floor mat: raised ribs
   headlining: { size: 128, repeat: 10, holes: 8, bump: 0.001 }, // perforated
   doorCard: { size: 128, repeat: 2, ribs: 6, grain: 0.06, bump: 0.002 }, // pressed horizontal ribs in vinyl
+  pleats: { size: 128, repeat: 1, pleats: 4, grain: 0.035, bump: 0.012 }, // a truck seat's middle: vinyl stitched across into fat rolls
   plastic: { size: 128, repeat: 6, grain: 0.05, bump: 0.001 }, // dash and console plastic: a leathery grain
   knit: { size: 128, repeat: 2, stitches: 8, grain: 0.05, bump: 0.008 }, // a chunky jumper's stocking stitch: columns of V's (#1411)
   wax: { size: 128, repeat: 1, creases: 14, grain: 0.03, bump: 0.006 }, // waxed cotton: mottled, creased down where it hangs (#1411)
@@ -54,6 +55,12 @@ export function checkAt(x: number, y: number, w: number): number {
   const [i, j] = [Math.floor((x / w) * 8), Math.floor((y / w) * 8)];
   const dark = (i + j) % 4 < 2 ? i % 8 < 4 : j % 8 < 4;
   return (dark ? 0.13 : 0.92) * (x % (w * 2) < 2 ? 0.45 : 1);
+}
+
+/** A stitched pleat's lightness at row `y`, for rolls `w` rows deep: a full round roll, falling away quickly into the dark line of the stitching. */
+export function pleatAt(y: number, w: number): number {
+  const t = ((y % w) + 0.5) / w;
+  return 0.3 + 0.55 * Math.sin(Math.PI * t) ** 0.42;
 }
 
 /**
@@ -121,6 +128,7 @@ export function trimPattern(kind: string): Uint8Array {
         if (dx * dx + dy * dy < 2.2) v -= 0.35;
       }
       if (k.check) v = checkAt(x, y, n / k.check);
+      if (k.pleats) v = pleatAt(y, n / k.pleats);
       if (k.stitches) v = knitAt(x, y, n / k.stitches);
       if (folds) v += folds[y * n + x];
       if (k.grain) v += (rand() - 0.5) * k.grain * 2;
@@ -153,7 +161,7 @@ export function trimTexture(kind: string): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(k.repeat, k.repeat);
-  if (k.stitches || k.creases || k.check) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
+  if (k.stitches || k.creases || k.check || k.pleats) tex.anisotropy = 8; // seen at a slant on a garment, kept sharp rather than shimmering
   textures.set(kind, tex);
   return tex;
 }
@@ -186,6 +194,7 @@ export const KIT: Kit = {
   helpers: {
     trimPattern: 'a trim\'s grey levels, as numbers',
     checkAt: 'a houndstooth\'s lightness at a point, as a number',
+    pleatAt: 'a stitched pleat\'s lightness at a row, as a number',
     trimScale: 'scales the UVs of a geometry handed in',
   },
   pieces: [

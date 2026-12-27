@@ -478,7 +478,7 @@
   },
   "src/vehicle/cabModel.ts": {
     "farm/material-from-kit": {
-      "count": 23
+      "count": 20
     }
   },
   "src/vehicle/carShell.ts": {
@@ -498,7 +498,7 @@
   },
   "src/vehicle/cragModel.ts": {
     "farm/material-from-kit": {
-      "count": 13
+      "count": 10
     }
   },
   "src/vehicle/dash.ts": {

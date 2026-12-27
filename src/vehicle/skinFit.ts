@@ -27,3 +27,19 @@ export function layOn(skin: Skin): (o: THREE.Object3D, at: readonly number[], of
     o.rotation.set(-Math.asin(n[1]), Math.atan2(nx, n[2]), 0);
   };
 }
+
+/**
+ * Lights a part of the roof's inside as the light that comes in at the windows does, from the side: facing straight down, all that reached it was
+ * the light off the ground, and in a field that is green.
+ */
+const LIT = new THREE.Vector3(0, 0.3, -0.954);
+export const LIT_FACING = LIT.clone().negate(); // for a face seen from its front: the lining is seen from behind, which turns what lights it round
+export function litFromWindows(o: THREE.Mesh, by = LIT, own = 0): THREE.Mesh {
+  const n = o.geometry.attributes.normal;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(n, i).multiplyScalar(own).add(by).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return o;
+}

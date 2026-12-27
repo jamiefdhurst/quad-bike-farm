@@ -15,8 +15,8 @@ export interface FootShape { ahead: number, up: number, lift: number, across: TH
 /** Both feet as she stands, by side. */
 export interface FootShapes { L: FootShape, R: FootShape }
 
-/** A seat's foot marks (footMarksFor): the left and right, and how far out her knees go if the seat says. */
-export interface FootMarks { L: THREE.Object3D, R: THREE.Object3D, kneesOut?: number }
+/** A seat's foot marks (footMarksFor): the left and right, how far out her knees go if the seat says, and how far both lean over to her left. */
+export interface FootMarks { L: THREE.Object3D, R: THREE.Object3D, kneesOut?: number, kneesOver?: number }
 
 /** What her feet read and keep on her rig (npc/characterRig.ts). */
 export interface FeetRig {
@@ -64,7 +64,7 @@ export function footMarksFor(anchor: THREE.Object3D | null | undefined, variant 
   if (marks === undefined) {
     const L = anchor.parent.getObjectByName(footMarkName(anchor.name, 'L', variant));
     const R = anchor.parent.getObjectByName(footMarkName(anchor.name, 'R', variant));
-    marks = kept[variant] = L && R ? { L, R, kneesOut: L.userData.kneesOut } : null; // a seat whose knees go together (side-saddle) says so on its left mark
+    marks = kept[variant] = L && R ? { L, R, kneesOut: L.userData.kneesOut, kneesOver: L.userData.kneesOver } : null; // a seat whose knees go together (side-saddle) says so on its left mark
   }
   return marks;
 }
@@ -117,7 +117,7 @@ export function placeFeet(rig: FeetRig, marks: FootMarks | null | undefined, wei
     _ball.addScaledVector(_n, f.lift + SOLE_CLEAR);
     _ankle.copy(_ball).addScaledVector(_fwd, -f.ahead).addScaledVector(_n, f.up);
     // The knee kept where the sitting clip has it, as near as the reach allows: her thighs stay on the seat as her worn belt was laid for.
-    lower.getWorldPosition(_pole).addScaledVector(_up, 0.05).addScaledVector(_left, side * (marks.kneesOut ?? KNEES_OUT));
+    lower.getWorldPosition(_pole).addScaledVector(_up, 0.05).addScaledVector(_left, side * (marks.kneesOut ?? KNEES_OUT) + (marks.kneesOver ?? 0));
     solveTwoBone(upper, lower, foot, _ankle, _pole, weight);
     // The foot turned so its ball comes down on the mark: flat, as she'd put it on the ground.
     foot.getWorldPosition(_a);

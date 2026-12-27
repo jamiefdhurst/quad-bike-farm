@@ -6,7 +6,11 @@
 // Every point is in the model's own frame (ground at y 0, +z forward, +x the driver's left; the driver sits on the right, at -x). Pure numbers and a few
 // pure functions, no materials, so a test can check them (tests/cragShape.test.js).
 
+import type { FloorFeet } from './footMarks.ts';
 import type { Line, SkinNumbers } from './carSkin.ts';
+import type { BoxSeat, Pad } from './detail/carSeats.ts';
+import type { CardShape } from './detail/doorCards.ts';
+import type { HoodRing } from './detail/moulded.ts';
 
 type Pairs = readonly (readonly [number, number])[];
 
@@ -150,14 +154,62 @@ export const DEF_PLATE = { x: 0.625, y: 0.925 };
 export const DEF_HITCH = { x: 0, y: 0.56, z: -2.02 };
 
 /**
- * The dash, after the photos: a deep moulded slab the width of the cab (its top at `top`, from the screen's foot back to `z1`), a hooded
- * binnacle in front of the driver with the pod set in it (the pod's origin and tilt are the old fixed point), the centre stack with the rockers,
- * the radio and the heater controls, and the passenger's glovebox. A moulded fascia runs down from the shelf to the closeout panel at `foot`.
+ * The dash, off the photo of the 1991 truck's from its driver's door (#2330; its camera worked out from that door's window, the screen and the lens it
+ * records): a padded roll along the foot of the screen, an open shelf under it on the passenger's side with its face down to `face`, and the square
+ * instrument box standing out of it in front of the driver, the dials let in to it at `pod`.
  */
 export const DEF_DASH = {
-  top: 1.15, z0: 0.54, z1: 0.3, half: 0.735, face: 0.92, // the shelf from the bulkhead to its front edge (a shallow one, 0.24 m), its face down to `face`: the feet and knees are under it
-  pod: { x: -0.42, y: 1.21, z: 0.48, tilt: 0.55 },
-  stack: { x: 0.12, w: 0.34 },
-  glove: { x0: 0.3, x1: 0.76 },
-  foot: 0.7, // the glovebox's bottom, on the passenger's side only
+  top: 1.345, z0: 0.54, z1: 0.333, half: 0.735, face: 1.05, // nothing under `face`: the feet and knees are there
+  pod: { x: -0.374, y: 1.252, z: 0.366, tilt: 0.08 },
+  glove: { x0: 0.29, x1: 0.69, y0: 1.068, h: 0.092 }, // the glovebox's lid, inside the shelf's face
+};
+
+const ROUND = { roll: 0.028, soft: 0.055, swell: 0.014, cord: 3 };
+const SEAT_BACK_PAD: Pad = { ...ROUND, w: 0.43, len: 0.5, corner: [0.03, 0.12], narrow: 0.03, bow: 0.02, thick: [0.055, 0.075, 0.04], cloth: [[-0.125, 0.125]] };
+const SEAT_PAD: Pad = { ...ROUND, w: 0.43, len: 0.485, corner: [0.03, 0.1], bow: 0.014, thick: [0.05, 0.068, 0.068], cloth: [[-0.125, 0.125]] };
+const THREE_ACROSS: Pad['cloth'] = [[-0.48, -0.24], [-0.115, 0.115], [0.24, 0.48]];
+
+/** The inside's numbers, in the body's frame. */
+export const CRAG_CABIN = {
+  // Sections are [ahead, up], from the foot of the screen over the top and down the face to underneath.
+  pad: [[0.474, 1.336], [0.42, 1.345], [0.372, 1.343], [0.355, 1.334], [0.351, 1.318], [0.359, 1.304], [0.38, 1.299], [0.472, 1.296]] satisfies Line,
+  shelf: [[0.545, 1.162], [0.365, 1.162], [0.354, 1.168], [0.351, 1.18], [0.343, 1.184], [0.335, 1.178], [0.333, 1.166], [0.339, 1.062], [0.345, 1.052], [0.358, 1.05], [0.362, 1.145], [0.54, 1.145]] satisfies Line,
+  shelfEnd: -0.2, // where it runs in behind the instrument box
+  // The instrument box: back from the pad, over its edge and in to the dials.
+  box: { x: -0.395, rings: [
+    { top: [0.452, 1.37], foot: [0.452, 1.135], w: 0.47, r: 0.012 }, { top: [0.336, 1.38], foot: [0.353, 1.125], w: 0.47, r: 0.016 }, { top: [0.324, 1.374], foot: [0.341, 1.131], w: 0.458, r: 0.014 },
+    { top: [0.323, 1.362], foot: [0.34, 1.143], w: 0.436, r: 0.012 }, { top: [0.352, 1.357], foot: [0.366, 1.148], w: 0.43, r: 0.01 },
+  ] satisfies HoodRing[] },
+  dials: 1.58, // how much bigger than drawn
+  heater: { x: -0.59, w: 0.046 }, // the pillar down the box's outer edge, with the heater's strip on it
+  // The steering wheel's rim, where its column starts ([up, ahead]), how far up the column it is and the column's lean: worked out so that from
+  // your eye it hides no needle, whatever it reads, and no lamp. Any higher and it is over the dials' middles, any lower and over the lamps.
+  wheel: { r: 0.2, foot: [0.938, 0.491], out: 0.42, rake: 1.2 },
+  // The seats: on square boxes, the back turning about [up, ahead] from the cushion's back edge, its pad `out` ahead of that.
+  seat: { cushion: SEAT_PAD, back: SEAT_BACK_PAD, hinge: [-0.006, -0.015], lean: 0.1, below: 0.04, out: 0.035, headrest: { cord: 3, w: 0.27, len: 0.185, corner: [0.05, 0.125], roll: 0.026, soft: 0.05, swell: 0, bow: 0.012, thick: [0.03, 0.045, 0.03], cloth: [[-0.03, 0.03]] }, gap: 0.035 } satisfies BoxSeat,
+  middle: { cushion: { ...SEAT_PAD, w: 0.335, cloth: [[-0.095, 0.095]] }, back: { ...SEAT_BACK_PAD, w: 0.335, cloth: [[-0.095, 0.095]] }, hinge: [-0.006, -0.015], lean: 0.1, below: 0.04, out: 0.035 } satisfies BoxSeat,
+  bench: { cushion: { ...ROUND, w: 1.1, len: 0.43, corner: [0.03, 0.07], bow: 0.014, thick: [0.05, 0.065, 0.065], cloth: THREE_ACROSS } satisfies Pad, back: { ...ROUND, w: 1.1, len: 0.5, corner: [0.03, 0.09], bow: 0.02, thick: [0.045, 0.06, 0.035], cloth: THREE_ACROSS } satisfies Pad, lean: 0.1 },
+  pleat: 0.045, // the stitched rolls across the seats' middles, one to the next
+  tunnel: { half: 0.168, top: 0.862, from: 0.52, to: -0.06 }, // the gearbox's cover between the footwells
+  door: {
+    x: 0.736, from: -0.345, to: 0.45, foot: 0.61, top: 1.196, corner: 0.03, ribs: [0.975],
+    pocket: { from: -0.24, to: 0.3, foot: 0.625, top: 0.76, out: 0.03 }, winder: { z: 0.34, y: 0.88, arm: [-0.052, 0.05] }, handle: { z: -0.23, y: 1.15, reach: 0.07 },
+  } satisfies CardShape,
+  pull: { z0: -0.09, z1: 0.07, y: 1.085 }, // the handle you shut the door by
+};
+
+/** The top of the rubber on the cabin's floor. */
+export const CRAG_FLOOR_TOP = 0.635;
+
+/**
+ * Where a girl's feet go on it from each seat but the driver's, hers being on the pedals (footMarks.ts). The middle one's both go on the
+ * passenger's side of the gearbox's cover, clear of the levers and the driver's clutch foot, and the passenger's over towards her door to
+ * make room; in the back the outer two keep in from the boxes over the wheels.
+ */
+export const CRAG_FEET: Record<string, FloorFeet> = {
+  seatMid: { x: 0.28, z: 0.39, apart: 0.05, kneesOut: -0.03, kneesOver: 0.21 },
+  seatLeft: { x: 0.51, z: 0.4, apart: 0.075, kneesOut: 0, kneesOver: 0.05 },
+  seatRearLeft: { x: 0.32, z: -0.6, apart: 0.085, kneesOut: -0.02, kneesOver: -0.045 },
+  seatRearMid: { x: 0, z: -0.6, apart: 0.075, kneesOut: -0.03 },
+  seatRearRight: { x: -0.32, z: -0.6, apart: 0.085, kneesOut: -0.02, kneesOver: 0.045 },
 };

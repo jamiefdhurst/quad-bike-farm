@@ -542,7 +542,8 @@ export const BIG = {
     {
       q: 'What is the other Moorland, the Crag?',
       a: `The Moorland Crag: a blue early-90s station wagon with a white roof and a rattly turbo diesel, a square back and the spare wheel on its rear door. Its body was measured off photos of a real one of its kind, down to the
-          rivets, the hinges and the dark lights let into the roof. Either Moorland,
+          rivets, the hinges and the dark lights let into the roof. So was its inside: an open shelf with the
+          radio on it, a square box of dials, a big four-spoked wheel, stitched black seats and rubber on the floor. Either Moorland,
           both or neither may be on the farm. Start it like the Yak: <kbd>K</kbd>, wait for the GLOW lamp to go out, then hold <kbd>R</kbd>. It has a clutch
           and a five-speed gearbox (<kbd>1</kbd> to <kbd>5</kbd>) with synchromesh, so it never crunches, and it has no choke, hand throttle or starting handle. Its dash
           has three small gauges and a big speedometer, a radio in the middle and a flashing BELT lamp. Press <kbd>T</kbd> and its back door swings out on its hinge. It uses red diesel only.`,
@@ -642,7 +643,7 @@ export const BIG = {
     },
     {
       q: 'How do I clear a misted screen?',
-      a: `Warm the engine up. Once it is warm the heater blows from the slots along the foot of the screen, and the mist clears from them upwards in a widening
+      a: `Warm the engine up. Once it is warm the heater blows up the screen from its foot, and the mist clears from there upwards in a widening
           fan; the side windows and the back are the last to clear. The wipers (<kbd>X</kbd>) clear whatever the blades sweep over, and the mist comes back after a
           minute or so if the cab is still cold and full. When it is bad and you are driving, one of the girls says so and wipes her side with her sleeve (Amy)
           or draws on it with her finger (Jess), and the drawing shows clear until the rest has fogged over again.`,

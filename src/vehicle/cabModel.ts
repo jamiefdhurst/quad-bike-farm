@@ -308,8 +308,8 @@ export function badge(
   return m;
 }
 
-/** The trim's textures, made when a Tor or Crag is built (they need a canvas). */
-export function trimMaterials(crag = false): { seat: THREE.MeshStandardMaterial; dash: THREE.MeshStandardMaterial; floor: THREE.MeshStandardMaterial } {
+/** The trim's textures, made when a Tor is built (they need a canvas). */
+export function trimMaterials(): { seat: THREE.MeshStandardMaterial; dash: THREE.MeshStandardMaterial; floor: THREE.MeshStandardMaterial } {
   // Black vinyl, pebbled, with a stitched inset on each face.
   const vinyl = canvasTexture(128, 128, (g, w, h) => {
     const rand = seeded(11);
@@ -353,50 +353,6 @@ export function trimMaterials(crag = false): { seat: THREE.MeshStandardMaterial;
       g.fillRect(rand() * w, rand() * h, 2 + rand() * 3, 1 + rand() * 2);
     }
   }, { repeat: [3, 4] });
-  if (crag) {
-    // The 200TDi's: grey cloth seats with a check, a lighter grey dash moulding and a speckled carpet.
-    const cloth = canvasTexture(128, 128, (g, w, h) => {
-      const rand = seeded(17);
-      g.fillStyle = '#5b5f64';
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < h; i += 4) {
-        g.fillStyle = 'rgba(0,0,0,0.16)';
-        g.fillRect(0, i, w, 2);
-        g.fillStyle = 'rgba(255,255,255,0.07)';
-        g.fillRect(i, 0, 2, h);
-      }
-      for (let i = 0; i < 900; i++) {
-        g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.25)';
-        g.fillRect(rand() * w, rand() * h, 1.5, 1.5);
-      }
-      g.strokeStyle = 'rgba(20,22,26,0.7)';
-      g.lineWidth = 1.5;
-      g.strokeRect(10, 10, w - 20, h - 20);
-    });
-    const dashGrain = canvasTexture(128, 128, (g, w, h) => {
-      const rand = seeded(29);
-      g.fillStyle = '#4a4d52';
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2400; i++) {
-        g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.22)';
-        g.fillRect(rand() * w, rand() * h, 1.5, 1);
-      }
-    }, { repeat: [4, 2] });
-    const carpet = canvasTexture(128, 128, (g, w, h) => {
-      const rand = seeded(8);
-      g.fillStyle = '#34363a';
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 1800; i++) {
-        g.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.3)';
-        g.fillRect(rand() * w, rand() * h, 1.5, 1.5);
-      }
-    }, { repeat: [3, 4] });
-    return {
-      seat: new THREE.MeshStandardMaterial({ map: cloth, color: 0xcfcfcf, roughness: 0.9 }),
-      dash: new THREE.MeshStandardMaterial({ map: dashGrain, roughness: 0.8 }),
-      floor: new THREE.MeshStandardMaterial({ map: carpet, roughness: 1 }),
-    };
-  }
   return {
     seat: new THREE.MeshStandardMaterial({ map: vinyl, color: 0xb5b0a8, roughness: 0.6 }),
     dash: new THREE.MeshStandardMaterial({ map: grain, roughness: 0.8 }),
@@ -511,7 +467,9 @@ export function addPedals(
     g.position.set(xs[i], pivot[0], pivot[1]);
     const dy = foot[0] - pivot[0];
     const dz = foot[1] - pivot[1];
-    tube([0, 0, 0], [0, dy, dz], 0.008, armMat, g, 5); // the arm, from its pivot to the pad
+    // The arm: down from its pivot and round behind the pad, whose back it meets.
+    const bend = [[0, 0], [dy * 0.55, 0.02], [dy * 0.92, dz * 0.62 + 0.03], [dy - 0.004, dz + 0.002]].map(([y, z]) => new THREE.Vector3(0, y, z));
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bend), 6, 0.008, 4), armMat, g);
     const pad = new THREE.Group();
     pad.position.set(0, dy, dz);
     pad.rotation.x = -0.6;

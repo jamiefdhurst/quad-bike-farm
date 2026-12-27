@@ -166,7 +166,10 @@ const BEFORE = {
   // colliders, and with them taken out every collider is main's 790 and 68adae68 (the last test below).
   // #2329 made the vehicle kit's smallest rounded corners one step round, so the small farm's parked pick-up is drawn with fewer triangles: drawn re-recorded, colliders and
   // colliderHash exactly main's (Jamie's rule above), and with main's detail/parts.ts, dashParts.ts, quadModel.ts and wiperModel.ts put back everything drawn is main's, by main's own hash.
-  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: '0de32081' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #2330 gave the shared seat belt a slotted loop, a lap belt no reel, and the trucks' pedals arms that meet the backs of their pads, so in the small farm's
+  // parked pick-up too: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with main's detail/belts.ts and cabModel.ts put
+  // back everything drawn is main's, by main's own hash.
+  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: 'cad59903' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
