@@ -4,7 +4,6 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
-import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
@@ -412,10 +411,8 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   east.box(1.2, 2.2, 0.05, M.weathered, 0, 1.1, 0.06, 0.6);
   for (let k = 0; k < 14; k++) east.add(new THREE.IcosahedronGeometry(0.1, 0), k % 4 === 0 ? M.blooms[0] : M.leaf, ((k * 37) % 11) / 10 - 0.55, 0.4 + ((k * 53) % 17) / 8, 0.12);
   // Barrels and an A-board at the door.
-  const barrel = new THREE.MeshStandardMaterial({ map: barrelTexture(), roughness: 0.8 });
   for (const p of parts.barrels) {
-    f.add(new THREE.CylinderGeometry(0.34, 0.3, 0.8, 14), barrel, p.x, 0.4, p.z);
-    f.add(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 14), M.weathered, p.x, 0.82, p.z);
+    oakBarrel(f, M, p.x, p.z);
     f.solid(p.x, 0.4, p.z, VILLAGE_SOLID.pubBarrel, 0.42, VILLAGE_SOLID.pubBarrel);
   }
   const board = new PubBoard(random, new THREE.MeshStandardMaterial({ roughness: 0.7 }));
@@ -426,6 +423,20 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   const surface = pubGround(S, ctx.heights.heightAt);
   S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, { surface, parasol: i > 0 ? cloth : null }));
   return { frame: f, board, sign, cloth };
+}
+
+/** An oak barrel stood on its end at the pub's door (#1544): eighteen staves, fattest at the middle, in four iron hoops, its head let in below the rim. */
+function oakBarrel(f: Frame, M: VillageMaterials, x: number, z: number): void {
+  const wide = (y: number): number => 0.335 - 0.055 * ((y - 0.42) / 0.42) ** 2; // how far out the staves are at a height
+  const ring = (points: number[][], material: THREE.Material): THREE.Mesh => f.add(new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), 18), material, x, 0, z);
+  const staves = ring([[wide(-0.03), -0.03], ...[0.14, 0.42, 0.7, 0.84].map((y) => [wide(y), y]), [wide(0.84) - 0.026, 0.84], [wide(0.84) - 0.026, 0.8]], M.timber);
+  staves.geometry = staves.geometry.toNonIndexed(); // each stave flat across, with an edge to the next
+  staves.geometry.computeVertexNormals();
+  const uv = staves.geometry.getAttribute('uv');
+  const pos = staves.geometry.getAttribute('position');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 18 * 0.37, pos.getY(i) / 0.9);
+  f.add(new THREE.CylinderGeometry(0.262, 0.262, 0.02, 18), M.timber, x, 0.8, z);
+  for (const [y, h] of [[0.055, 0.045], [0.24, 0.04], [0.6, 0.04], [0.785, 0.045]]) ring([[wide(y - h / 2) + 0.001, y - h / 2], [wide(y - h / 2) + 0.005, y - h / 2], [wide(y + h / 2) + 0.005, y + h / 2], [wide(y + h / 2) + 0.001, y + h / 2]], M.iron);
 }
 
 /** A group of their own for vehicles parked for good, so they are merged with each other, sharing most materials, and left out together when they are behind you (#2276). */
