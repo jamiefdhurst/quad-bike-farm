@@ -254,7 +254,7 @@ function cut(): VauclairPanels {
     wingStrip: sweep(skin, from(0.872, 0.77), STRIP), doorStrip: sweep(skin, from(0.758, -0.463), STRIP), quarterStrip: sweep(skin, from(-0.477, -0.948), STRIP),
     cowl: joined(sweep(skin, whole(screenFoot), [[0, -0.008], [0, -0.075], [0, -0.008]], { caps: false }), ...[screenSide, across(screenSide)].map((l) => behind(l.filter((p) => p[1] < 1.09), 0.018, 0.012))), // and up the corner, between the rubber and the pillar, where its lining showed
     shutLines: joined(...[doorFront, doorTop, doorRear, doorFoot].map((l) => dark(l, 1, 0.0035)), dark(back(bonnetSide))),
-    pillarJoin: sweep(skin, pillarFoot, [[-0.012, -0.0012], [0.012, -0.0012]], { caps: false, turn: 0 }), // the wing to the pillar: one pressing, so its own paint behind the seam
+    pillarJoin: sweep(skin, spacedOn(pillarFoot).filter((p) => Math.hypot(p[0] - pillarFoot[0][0], p[1] - pillarFoot[0][1], p[2] - pillarFoot[0][2]) > 0.016), [[-0.012, -0.0012], [0.012, -0.0012]], { caps: false, turn: 0 }), // the wing to the pillar: one pressing, so its own paint behind the seam
     bonnetShut: dark(whole(bonnetRear), 1, 0.0035),
     hatchShut: joined(...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => behind(l, 0.024, 0.023, true)), dark(whole(back(hatchTop))), ...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => dark(l, 1, 0.002, 0)),
       sweep(skin, whole(hatchFoot), [[-0.035, -0.019], [0.01, -0.019], [-0.035, -0.02]], { caps: false })), // and what the hatch shuts down on, behind its foot

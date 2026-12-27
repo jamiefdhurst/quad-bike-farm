@@ -310,7 +310,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
       strut.position.set(s * 0.57, 0.955, -1.5);
       const end = ON.onto([0.575, 1.225, -1.25], [0, 0, -1]);
       strut.userData.hatchEnd = [s * 0.529, end[1] - yr, end[2] + 0.027 - zr];
-      rbox(0.083, 0.03, 0.026, 0.005, M.black, s * 0.566, end[1] - yr, end[2] + 0.021 - zr, H); // the arm it is pinned to, out from the frame of the glass, and the bracket on the body
+      rbox(0.066, 0.026, 0.02, 0.005, M.black, s * 0.561, end[1] - yr, end[2] + 0.044 - zr, H).rotation.y = -s * 0.52; // the arm it is pinned to, slanted out to the frame of the glass, and the bracket on the body
       rbox(0.09, 0.03, 0.03, 0.006, M.black, s * 0.622, 0.955, -1.5, root);
       add(new THREE.CylinderGeometry(0.0042, 0.0042, 1, 8).rotateX(Math.PI / 2).translate(0, 0, 0.5), M.chrome, strut);
       add(new THREE.CylinderGeometry(0.009, 0.009, 0.56, 12).rotateX(Math.PI / 2).translate(0, 0, 0.28), M.steel, strut); // the cylinder, the rod running out of it
