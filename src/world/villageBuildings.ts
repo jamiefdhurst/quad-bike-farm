@@ -610,6 +610,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.box(halfX * 2 - t * 2, 2.88, 0.02, plaster, 0, 1.47, -halfZ + t + 0.006, 1.2);
   // And the wall's thickness round the bow window, over a painted sill.
   for (const s of [-1, 1]) f.box(0.02, 1.9, t - 0.004, plaster, bayX + s * (bayHalf - 0.007), 1.6, frontZ, 1.2);
+  for (const s of [-1, 1]) f.box(0.1, 1.9, 0.02, M.paint, bayX + s * (bayHalf + 0.05), 1.6, halfZ + 0.012, 0.6); // and the wall's face between it and the panes
   f.box(bayHalf * 2, 0.02, t - 0.004, plaster, bayX, 2.543, frontZ, 1.2);
   f.box(bayHalf * 2, 0.03, t - 0.004, M.paint, bayX, 0.66, frontZ, 0.6);
   // The floor, the ceiling and the first floor above.

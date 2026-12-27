@@ -211,12 +211,12 @@ const FILL: Record<Produce, (random: Random) => { bed: number, pieces: THREE.Buf
     pieces: [...places(r, 3, 2, 0.05)].flatMap(({ x, z }) => {
       const k = tone(r);
       const turn = r() * 6.3;
-      const heart = ball(0.079, [1, 1.02, 1], [8, 5], rgb(0x7fa050, k), rgb(0xb2c878, k), new THREE.Euler());
+      const heart = ball(0.08, [1, 1.02, 1], [8, 5], rgb(0x7fa050, k), rgb(0xb2c878, k), new THREE.Euler());
       const leaves = Array.from({ length: 4 }, (_, i) => {
-        // An outer leaf wrapped close round the heart, its ragged edge lying on it.
-        const geo = onGoods(new THREE.SphereGeometry(0.088, 4, 3, 0, 1.75, 0.55, 1.35), GOODS.skin, (_x, y) => mix(rgb(0x4d7a3c, k), rgb(0x8fae62, k), (y + 0.03) / 0.09));
+        // An outer leaf wrapped close round the heart, every other one up over its crown, its ragged edge lying on it.
+        const geo = onGoods(new THREE.SphereGeometry(0.083, 4, 3, 0, 1.75, i % 2 ? 0.42 : 0.9, i % 2 ? 1.48 : 1), GOODS.skin, (_x, y) => mix(rgb(0x4d7a3c, k), rgb(0x8fae62, k), (y + 0.03) / 0.09));
         const pos = geo.getAttribute('position');
-        for (let q = 0; q < pos.count; q++) if (pos.getY(q) > 0.05) { const f = 0.98 + ((q * 7) % 5) * 0.03; pos.setX(q, pos.getX(q) * f); pos.setZ(q, pos.getZ(q) * f); }
+        for (let q = 0; q < pos.count; q++) if (pos.getY(q) > 0.05) { const f = 0.97 + ((q * 7) % 5) * 0.015; pos.setX(q, pos.getX(q) * f); pos.setZ(q, pos.getZ(q) * f); }
         geo.computeVertexNormals();
         return geo.rotateY((i * Math.PI) / 2 + r() * 0.3);
       });
