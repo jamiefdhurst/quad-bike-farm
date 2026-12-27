@@ -1233,18 +1233,19 @@ function buildCrag(): Dash {
     const odo = counterDigits(s.odoMiles, 6);
     drum(ctx, speedo.cx - 17, speedo.cy + 14, odo, 6);
     needle(ctx, speedo.cx, speedo.cy, speedo.r - 2, 220 - (260 * Math.min(SPEEDO_MAX, L.mph)) / SPEEDO_MAX, NEEDLE, 1.3);
-    // The vent: a dark bowl with its flap across it.
-    ctx.fillStyle = '#0a0b0c';
+    // The vent: a dark bowl with its flap across it. It and the lamps' strip are all but black, as the face glows by itself and at night anything
+    // paler shows as a grey patch beside the dials.
+    ctx.fillStyle = '#020202';
     ctx.beginPath();
     ctx.arc(vent.cx, vent.cy, vent.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#101112';
+    ctx.fillStyle = '#040404';
     ctx.beginPath();
     ctx.arc(vent.cx, vent.cy + 1, vent.r - 3, 0, Math.PI * 2);
     ctx.fill();
     // The strip of lamps, screwed on at its far end.
-    ctx.fillStyle = '#0d0e0f';
-    ctx.strokeStyle = '#2b2d2f';
+    ctx.fillStyle = '#030303';
+    ctx.strokeStyle = '#151617';
     ctx.lineWidth = 0.6;
     ctx.beginPath();
     ctx.roundRect(126, 82, 173, 38, 3);

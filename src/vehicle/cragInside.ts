@@ -224,7 +224,7 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
       trimScale(m.geometry, 'plastic');
       root.add(m);
     }
-    if (fine) for (const s of [-1, 1]) box(0.1, 0.022, 0.062, trim.black, s * 0.664, 1.342, 0.437); // where it is cut round the foot of the screen's pillar
+    if (fine) for (const s of [-1, 1]) box(0.1, 0.022, 0.062, trim.black, s * 0.664, 1.326, 0.437); // where it is cut round the foot of the screen's pillar
     // The painted rail under the pad, over the open shelf, and what stands on the shelf behind it: the ducts up to the screen.
     const [railTo, railFrom] = [CAB.box.x + 0.225, 0.717];
     box(railFrom - railTo, 0.026, 0.01, MAT.galv, (railFrom + railTo) / 2, 1.287, 0.374);
