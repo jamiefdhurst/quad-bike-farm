@@ -76,6 +76,52 @@ export function carBody(model, { skin, lift, arch }) {
       return { shot, holes: holes.slice(0, 12) };
     },
 
+    /**
+     * Looked at from outside, all round and from standing and crouching heights: how far in you see at the joins between the panels, `lines` ([x, y, z] points on
+     * the skin, the left side's). A gap that is shut to a look straight on is often open to one along the car (#2319).
+     */
+    joinHoles(lines, eyes, step = 0.008) {
+      model.updateMatrixWorld(true);
+      const meshes = [];
+      model.traverse((o) => { if (o.isMesh && o.visible && !o.isSprite && !/^headlight/.test(o.name)) meshes.push(o); });
+      const rc = new THREE.Raycaster();
+      const holes = [];
+      let shot = 0;
+      const [at, way, n, across] = Array.from({ length: 4 }, () => new THREE.Vector3());
+      for (const [name, line] of Object.entries(lines)) {
+        for (let i = 1; i < line.length; i++) {
+          const [a, b] = [line[i - 1], line[i]].map((q) => new THREE.Vector3(...q));
+          const many = Math.max(1, Math.round(a.distanceTo(b) / step));
+          for (let k = 0; k < many; k++) {
+            const on = skin.onto(a.clone().lerp(b, (k + 0.5) / many).toArray());
+            n.set(...skin.normal(on));
+            across.crossVectors(b.clone().sub(a), n).normalize();
+            for (const off of [-0.008, -0.006, -0.004, -0.002, 0, 0.002, 0.004, 0.006, 0.008]) { // (the panels' own lines are curves, up to that far from these)
+              for (const s of [1, -1]) {
+                at.set(...on).addScaledVector(across, off);
+                at.set(at.x * s, at.y + lift, at.z);
+                if (inArch(at.y, at.z)) continue;
+                for (const eye of eyes) {
+                  const from = new THREE.Vector3(...eye);
+                  way.copy(at).sub(from);
+                  const far = way.length();
+                  way.divideScalar(far);
+                  const square = -(way.x * n.x * s + way.y * n.y + way.z * n.z);
+                  if (square < 0.35) continue; // round the car's other side, or along its skin and off past a corner
+                  shot++;
+                  rc.set(from, way);
+                  const h = rc.intersectObjects(meshes, false)[0];
+                  if (h?.object.material.transparent) continue; // over the deck's edge and on to the back glass: that is outside
+                  if (!h || h.distance > far + IN / square) holes.push(`${name} at ${at.x.toFixed(2)} ${(at.y - lift).toFixed(3)} ${at.z.toFixed(2)} from ${eye}: ${h ? `${((h.distance - far) * 100).toFixed(0)} cm on, #${h.object.material.color.getHexString()}` : 'daylight'}`);
+                }
+              }
+            }
+          }
+        }
+      }
+      return { shot, holes };
+    },
+
     /** Looking every way from each seat: where daylight shows with no glass in front of it. */
     daylight() {
       model.updateMatrixWorld(true);

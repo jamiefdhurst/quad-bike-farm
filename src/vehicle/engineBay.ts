@@ -107,7 +107,7 @@ export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay;
   crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },
-  vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
+  vauclair: { car: true, face: 1.95, hingeZ: 1.03, open: 1.05, engine: 'vauclair' },
   yak: { face: 1.41, inner: 0.4, wingTop: 0.81, hinge: { y: 0.9, z: 0.6 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
 };
 
@@ -542,12 +542,13 @@ function beam(a: Xyz, b: Xyz, w: number, h: number) {
  * A car's bonnet (#921) as a group pivoting on its hinge: `skin(on)` builds the car's own panel into `on` in the body's frame, from the hinge
  * (BAY[kind].hingeZ) to the nose; `upperAt(z)` is the body's top line and `t` the skin's thickness, so the frame under it follows its slope;
  * `rail` is how far either side of the middle the frame's side rails run, `nose` the bonnet's front edge, `slam` the slam panel's top
- * ({ y, z }) the stay is pinned to. Returns the group (named 'bonnet').
+ * ({ y, z }) the stay is pinned to, `spine` a rib down its middle too: the point you look at to lift it is the middle of what it draws, and under a
+ * bonnet that curves that hung in the air (#2319). Returns the group (named 'bonnet').
  */
 export function buildCarBonnet(
   root: THREE.Object3D,
   kind: string,
-  { skin, upperAt, t, paint, rail, nose, slam }: {
+  { skin, upperAt, t, paint, rail, nose, slam, spine = false }: {
     skin: (on: THREE.Group) => void;
     upperAt: (z: number) => number;
     t: number;
@@ -555,6 +556,7 @@ export function buildCarBonnet(
     rail: number;
     nose: number;
     slam: { y: number; z: number };
+    spine?: boolean;
   },
 ): THREE.Group {
   const b = carBay(kind);
@@ -576,6 +578,7 @@ export function buildCarBonnet(
   const z1 = nose - 0.14;
   const zs = [0, 1, 2, 3].map((i) => z0 + ((z1 - z0) * i) / 3);
   const ribs: THREE.BufferGeometry[] = [];
+  if (spine) for (let i = 0; i < 3; i++) ribs.push(beam([0, under(zs[i]), zs[i]], [0, under(zs[i + 1]), zs[i + 1]], 0.05, 0.02));
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) ribs.push(beam([s * rail, under(zs[i]), zs[i]], [s * rail, under(zs[i + 1]), zs[i + 1]], 0.04, 0.024));
   for (const z of [z0, (z0 + z1) / 2, z1]) ribs.push(new THREE.BoxGeometry(rail * 2 + 0.04, 0.024, 0.04).translate(0, under(z), z));
   mesh(merge(ribs), bayPaint(paint.color, 0.2), inner, 'bonnetFrame');

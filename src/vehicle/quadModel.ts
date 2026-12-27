@@ -2427,8 +2427,9 @@ export function addTailLights(quad: THREE.Object3D, tailMaterial: THREE.Material
  * `indicatorMat` is the material the model's indicator lenses use and `reverseMat` the one its reverse lenses use (or null: none).
  */
 export function addSignalLamps(quad: THREE.Object3D, indicatorMat: THREE.MeshStandardMaterial, reverseMat: THREE.MeshStandardMaterial | null = null): void {
-  const make = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, emissive: 0x000000 });
-  const mats: SignalMats = { left: make(indicatorMat.color.getHex()), right: make(indicatorMat.color.getHex()), reverse: make(reverseMat ? reverseMat.color.getHex() : 0xdfe4e6) };
+  const make = (hex: number, map: THREE.Texture | null = null) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, emissive: 0x000000, map }); // a fluted lens keeps its prisms (fluteLens)
+  const [amber, flutes] = [indicatorMat.color.getHex(), indicatorMat.map];
+  const mats: SignalMats = { left: make(amber, flutes), right: make(amber, flutes), reverse: make(reverseMat ? reverseMat.color.getHex() : 0xdfe4e6, reverseMat?.map) };
   quad.updateMatrixWorld(true);
   const found: [THREE.Mesh, 'indicator' | 'reverse'][] = [];
   quad.traverse((o) => {

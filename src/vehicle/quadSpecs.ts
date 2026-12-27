@@ -1909,7 +1909,7 @@ export const GRIFFIN_SPEC = {
   smoke: { ...TOR_SPEC.smoke, warmDensity: 0.12, coldDensity: 0.6 },
 };
 
-// Your own car (#229, was TODO 338): a 1987 three-door 309 GLD, the 1.9 diesel (no turbo), a five-speed, in silver-grey with grey cloth inside, a
+// Your own car (#229, was TODO 338): a 1987 three-door Vauclair 39D, the 1.9 diesel (no turbo), a five-speed, in silver-grey with grey cloth inside, a
 // few dents. A car like the girls' (a unit with a clutch and gears, two seats in front and two in the back past a tipped seat, belts), but a diesel:
 // glow plugs on the key, the key stops it, it waxes in a hard frost and needs bleeding if run dry. Only you drive it (`owner: 'you'`); the girls sit in
 // its other seats, and one will start it for you. You arrive in it each morning (farm/arrival.ts).

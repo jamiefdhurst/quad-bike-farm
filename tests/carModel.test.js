@@ -120,7 +120,7 @@ describe('where the driver sits', () => {
     const tor = cabEyeToGlass();
     for (const kind of Object.keys(CARS)) {
       const e = carEyeToGlass(kind);
-      expect(Math.abs(e.glass - tor), kind).toBeLessThan(0.06);
+      expect(Math.abs(e.glass - tor), kind).toBeLessThan(kind === 'vauclair' ? 0.07 : 0.06); // (its screen is where the real one's is, 7 cm further off, #2319)
       expect(e.mirror, kind).toBeGreaterThan(0.4); // in front of you, in view, not over your head
       expect(e.mirrorUp, kind).toBeLessThan(0.15);
     }

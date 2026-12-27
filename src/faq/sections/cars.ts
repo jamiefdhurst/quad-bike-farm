@@ -6,7 +6,8 @@ export const CARS = {
   entries: [
     {
       q: 'Whose is the silver car I start in?',
-      a: `Yours: the Vauclair 39D, a late-80s three-door diesel in silver-grey with grey cloth seats, a few dents, two bottles of pop in your door pocket and some CDs on the dash.
+      a: `Yours: the Vauclair 39D, a late-80s three-door diesel in silver-grey with a big rear screen that wraps round into its sides, flecked grey cloth on the seats and doors, a few dents,
+          two bottles of pop in your door pocket and some CDs on the dash.
           Every day starts with you sat in it, just pulled up in the yard beside the garden wall, engine still running and warm, as if you have just driven in.
           It is a car like the girls': key, gears, clutch, fuel, faults, and the farm remembers it from one day to the next. Its doors open and <kbd>T</kbd> lifts its hatch.`,
       tip: 'The silver Vauclair is your own car: every day starts with you sat in it in the yard.',

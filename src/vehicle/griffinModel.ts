@@ -5,7 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CAR_FLOOR_TOP } from './footMarks.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { add, label, fitText, canvasTexture, seeded, tube, axleCyl } from './cabModel.ts';
-import { leaveOutFarOff } from './detail/parts.ts';
+import { leaveOutDoorCards, leaveOutFarOff } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
 import { webbingMaterial } from './detail/belts.ts';
@@ -275,9 +275,10 @@ export function buildGriffinModel(
   car.traverse((o) => {
     if (o instanceof THREE.Mesh && !Array.isArray(o.material) && skin.includes(o.material)) Object.assign(o.userData, { wearNookMin: 0.1, wearNookMax: 0.25 });
   });
-  // From across the farm its inside is its seats, its cloth and its lining: the dash, the carpet and the steel go with the bolts, and the wheels' insides, behind their trims.
-  leaveOutFarOff(car, [INNER, DEEP, SEAT_STEEL, trim.floor, trim.dash, ...Object.values(DICE)]);
-  car.traverse((o) => { if (o.name === 'wheelBarrel' && o.parent?.name === 'roadWheel_trim') o.userData.farOff = true; });
+  // From across the farm its inside is its seats and its cloth: the dash, the carpet, the trim and the steel go with the bolts, and the wheels' insides, behind their trims.
+  leaveOutFarOff(car, [INNER, DEEP, SEAT_STEEL, trim.floor, trim.dash, trim.lining, ...Object.values(DICE)]);
+  leaveOutDoorCards(car, trim.card);
+  car.traverse((o) => { if ((o.name === 'wheelBarrel' || o.name === 'wheelFace') && o.parent?.name === 'roadWheel_trim') o.userData.farOff = true; });
   return car;
 }
 

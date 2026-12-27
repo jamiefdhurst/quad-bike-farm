@@ -6,7 +6,7 @@ import { poseCragBackDoor } from '../src/vehicle/cragModel.ts';
 import { CRAG_LAYOUT, poseCabControls } from '../src/vehicle/cabModel.ts';
 import { poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
-import { pose309Hatch } from '../src/vehicle/vauclairModel.ts';
+import { poseVauclairHatch } from '../src/vehicle/vauclairModel.ts';
 import { poseCarControls, poseCarSeats, carLayout, CARS } from '../src/vehicle/carModel.ts';
 import { poseUtvBelts } from '../src/vehicle/utvModel.ts';
 import { poseBonnet } from '../src/vehicle/engineBay.ts';
@@ -76,11 +76,14 @@ const ITS_OWN = {
   vauclair: {
     wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], expansionCap: [1, 'the coolant'], radio_cassette: [1, 'the radio'], pushRadio: [1, "the radio's switch"],
     roadWheel_trim: [4, 'a wheel'], wheelCap: [4, 'its trim'], trimVents: [4, 'its trim'], dent: [3, 'your knocks'], bottle: [2, 'in the door pocket'], aerial: [1, 'on the roof'], bumperFront: [1, 'the bumper'], bumperRear: [1, 'the bumper'],
+    joinBacking: [1, 'the black behind the joins'], bumperRibs: [1, 'along both bumpers'], badge_VAUCLAIR: [1, "the maker's name"], badge_39D: [1, "the model's"], badge_grille: [1, "the maker's shield"], badge_wheel: [1, 'the same'],
     dashTray: [1, 'on the dash'], glovebox: [1, 'in the dash'], vent: [4, 'in the dash'], parcelShelf: [1, 'over the boot'],
+    lining: [1, 'the headlining'], mudflap: [1, 'behind the wheels'], steeringWheel: [1, 'the wheel'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelBoss: [1, 'of it'],
+    handbrakeLever: [1, "the handbrake's own"], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'],
   },
 };
 
-const HATCH = { finch: poseFinchHatch, griffin: poseGriffinHatch, vauclair: pose309Hatch };
+const HATCH = { finch: poseFinchHatch, griffin: poseGriffinHatch, vauclair: poseVauclairHatch };
 /** How far a front blade's middle may stand off the glass anywhere in its sweep, as each car's did: the other two's lift away by 10 cm half way over. */
 const OFF_GLASS = { finch: 0.05, griffin: 0.11, vauclair: 0.11 };
 const KINDS = ['finch', 'griffin', 'vauclair'];
@@ -132,7 +135,7 @@ describe.each(KINDS)('every part of the %s', (kind) => {
       for (const n of ['mirror', 'mirrorGlass']) expect(door.getObjectByName(n), `${name}'s ${n}`).toBeTruthy();
       poseTorDoors(model(), { left: 0, right: 0 });
       settle();
-      const glass = riding.find((o) => o.material.userData.glass);
+      const glass = riding.find((o) => o.material.userData.glass && o.name !== 'mirrorGlass');
       const shut = middle(glass);
       const panelShut = middle(door).x * sign;
       poseTorDoors(model(), { left: side === 'left' ? 1 : 0, right: side === 'right' ? 1 : 0 });

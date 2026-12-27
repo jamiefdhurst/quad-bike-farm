@@ -52,7 +52,7 @@ import { poseCabControls, poseSeatTips, CRAG_REAR_SEATS } from './cabModel.ts';
 import { poseTorDoors, poseTorTailgate } from './torModel.ts';
 import { poseCragBackDoor } from './cragModel.ts';
 import { poseFinchHatch } from './finchModel.ts';
-import { pose309Hatch } from './vauclairModel.ts';
+import { poseVauclairHatch } from './vauclairModel.ts';
 import { poseGriffinHatch } from './griffinModel.ts';
 import { Tailgate } from './tailgate.ts';
 import { Bonnet, hasBonnet, bonnetActs, Seat } from './bonnet.ts';
@@ -2209,7 +2209,7 @@ export class Quad {
       this.tailgate ??= new Tailgate();
       this.tailgate.update(dt, { speed: this.speed });
       const carKind: unknown = this.model.userData.carKind;
-      const poseHatch = carKind === 'griffin' ? poseGriffinHatch : carKind === 'vauclair' ? pose309Hatch : poseFinchHatch;
+      const poseHatch = carKind === 'griffin' ? poseGriffinHatch : carKind === 'vauclair' ? poseVauclairHatch : poseFinchHatch;
       poseHatch(this.model, this.tailgate.open);
       const bonnet = got(this.bonnet, 'bonnet');
       bonnet.update(dt);

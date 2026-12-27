@@ -5,7 +5,7 @@ import { buildFinchModel } from './finchModel.ts';
 import { FINCH_BODY } from './finchBody.ts';
 import { buildGriffinModel } from './griffinModel.ts';
 import { GRIFFIN_BODY } from './griffinBody.ts';
-import { build309Model } from './vauclairModel.ts';
+import { buildVauclairModel } from './vauclairModel.ts';
 import { VAUCLAIR_BODY } from './vauclairBody.ts';
 
 // The girls' cars, procedural like the Tor and the Crag: Amy's Finch (1976 to 1983, boxy, a sloping hatch, square lamps, black
@@ -206,7 +206,7 @@ export function buildCarModel(
   { kind = 'finch', bodyColor = 0x9fb8cc, reg = null, own = true, passing = false }: { kind?: string; bodyColor?: THREE.ColorRepresentation; reg?: string | null; own?: boolean; passing?: boolean } = {},
 ): THREE.Group {
   if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg, own, passing });
-  if (kind === 'vauclair') return build309Model({ bodyColor, reg });
+  if (kind === 'vauclair') return buildVauclairModel({ bodyColor, reg });
   return buildFinchModel({ bodyColor, reg, passing });
 }
 

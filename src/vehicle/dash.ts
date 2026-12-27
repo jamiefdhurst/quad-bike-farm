@@ -1589,12 +1589,12 @@ function buildGriffin(): Dash {
 }
 
 /**
- * Your 309 (#229), after the photo of the real cluster: a black panel in a deep hood, the speedometer left of middle (to 100 mph, km/h in a ring
+ * Your Vauclair (#229), after the photo of the real cluster: a black panel in a deep hood, the speedometer left of middle (to 100 mph, km/h in a ring
  * inside, the odometer and trip in a window under the boss, an orange needle), an analogue clock to the right of middle where a better model has its
  * rev counter (it keeps the game's time, and goes dark with no power), a column of lamps between them (indicators, glow plugs, charge, handbrake,
  * main beam), and at each end a pocket of two: the oil lamp over the fuel gauge on the left, the water lamp over the temperature gauge on the right.
  */
-/** Your 309's cluster's layout, in the panel's pixels: each dial's middle and radius, and the left edges of the two end pockets (34 wide). */
+/** Your Vauclair's cluster's layout, in the panel's pixels: each dial's middle and radius, and the left edges of the two end pockets (34 wide). */
 export const VAUCLAIR_CLUSTER = {
   speedo: { cx: 127, cy: 60, r: 31 },
   clock: { cx: 230, cy: 60, r: 30 },
@@ -1660,8 +1660,8 @@ function buildVAUCLAIR(): Dash {
       const a = (225 - (270 * (k / 1.609)) / 100) * (Math.PI / 180);
       text(ctx, String(k), speedo.cx + Math.cos(a) * (speedo.r - 19), speedo.cy - Math.sin(a) * (speedo.r - 19) + 1.2, 2.5, '#a8a8a2', { align: 'center' });
     });
-    text(ctx, 'MPH', speedo.cx, speedo.cy - 9, 3.2, '#d8d8d0', { align: 'center' });
-    drum(ctx, speedo.cx - 14, speedo.cy + 6, counterDigits(s.odoMiles, 5), 6);
+    text(ctx, 'MPH', speedo.cx, speedo.cy + speedo.r - 8, 3.2, '#d8d8d0', { align: 'center' });
+    drum(ctx, speedo.cx - 11.7, speedo.cy + 4.6, counterDigits(s.odoMiles, 5), 5);
     needle(ctx, speedo.cx, speedo.cy, speedo.r - 2, 225 - (270 * Math.min(100, L.mph)) / 100, NEEDLE, 1.6);
     // The lamps in a column between the dials.
     const lamps: Tell[] = [['turn', LAMP.green, L.turn], ['glow', LAMP.amber, L.glow], ['charge', LAMP.red, L.charge], ['park', LAMP.red, L.park], ['beam', '#4aa8ff', L.main]];

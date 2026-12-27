@@ -1,4 +1,4 @@
-// You arrive in your own car each morning (#229, was TODO 338): the day opens with you in the driver's seat of your 309, just pulled up on the
+// You arrive in your own car each morning (#229, was TODO 338): the day opens with you in the driver's seat of your Vauclair, just pulled up on the
 // pad by the Dutch barn with the engine running and warm. Some days you have given one or both girls a lift: they are sat in it with you, and get
 // out after you do; their own car is not on the farm that day. The others are sat at the wheel of their own cars on the pad, engines running and
 // warm, and get out within a minute, usually switching off as they go (Jess often doesn't). Pure: the game deals the day, seats everyone, and acts on the events
