@@ -52,11 +52,20 @@ function hedgeModel() {
 }
 const stand = () => ({ scene: new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 1)), scenes: [], animations: [] });
 
+/** Main's box round the telephone kiosk in place of the one it has on the pavement (#1545): 2.42 m further back, 2.5 m high from the ground there. */
+function withMainsKiosk(boxes) {
+  const { x, z } = villageShape(LAYOUT).v.phone;
+  const i = boxes.findIndex((b) => b[0] === x && b[2] === z);
+  expect(i).toBeGreaterThan(-1);
+  const back = fromPlan([1002, 730.3])[1];
+  boxes[i] = [x, heights.heightAt(x, back) + 1.25, back, 0.5, 1.25, 0.5, boxes[i][6]];
+}
+
 /**
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
- * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from.
+ * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from; `putBack(boxes)` changes the boxes alone.
  */
-function built(name, alter = null, random = streamFor(name)) {
+function built(name, alter = null, random = streamFor(name), putBack = null) {
   const scene = new THREE.Scene();
   const boxes = [];
   const cylinders = [];
@@ -80,6 +89,8 @@ function built(name, alter = null, random = streamFor(name)) {
   };
   BUILDERS[name](c);
   if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
+  if (alter && name === 'buildVillage') withMainsKiosk(boxes); // (#1545)
+  putBack?.(boxes);
   alter?.(scene, boxes);
   scene.updateMatrixWorld(true);
   const drawn = [];
@@ -177,7 +188,9 @@ const BEFORE = {
   // is main's but the picnic tables, and the A-board's, its timber's and its iron's in the pub.
   // #1544 rebuilt what stands before the shop, after everything else, hung the post office's signs, plastered the shop inside and made the pub's barrels oak: re-recorded for its
   // seven colliders in place of three crates', and with those put back every collider is main's 859 and 2fc386d7 (the last test below), and no chance drawn is another's.
-  buildVillage: { colliders: 863, colliderHash: 'cbb82d64', drawnHash: '35515c89' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1545 rebuilt the telephone kiosk and stood it on the pavement: re-recorded for its one collider, and with main's put back every collider is main's 863 and cbb82d64 (the last
+  // test below). No chance drawn is another's, and every triangle drawn more than 3 m from it is main's.
+  buildVillage: { colliders: 863, colliderHash: 'e439f508', drawnHash: '32d61e4b' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -560,5 +573,15 @@ describe("the shop's front (#1544)", () => {
     const chance = streamFor('buildVillage');
     const now = built('buildVillage', () => {}, chance);
     expect([now.colliders, now.colliderHash, chance()]).toEqual([859, '2fc386d7', 0.5856729686126793]);
+  });
+});
+
+describe('the telephone kiosk (#1545)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("is all that moved: with its box back where main had it every collider is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', null, chance, withMainsKiosk);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([863, 'cbb82d64', 0.5856729686126793]);
   });
 });

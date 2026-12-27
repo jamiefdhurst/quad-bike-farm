@@ -786,18 +786,6 @@ export function rollerDoorTexture(random: () => number): Texture {
   });
 }
 
-/** A telephone box's glazing: eight panes a side behind red bars (one texture is one face). */
-export function phoneGlassTexture(lit = false): Texture {
-  return canvasTexture(128, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
-    ctx.fillStyle = lit ? '#f4e2a8' : '#25323a';
-    ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#b4141b';
-    const bar = 6;
-    for (let i = 0; i <= 3; i++) ctx.fillRect((i * (w - bar)) / 3, 0, bar, h);
-    for (let j = 0; j <= 8; j++) ctx.fillRect(0, (j * (h - bar)) / 8, w, bar);
-  });
-}
-
 /** A timetable or notice behind glass: a white sheet with lines of small print. */
 export function noticeTexture(random: () => number, heading: string, lines = 9): Texture {
   return canvasTexture(192, 256, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -1291,7 +1279,6 @@ export const KIT: Kit = {
     { name: 'chalkBoardTexture', about: 'A chalked pavement board', takes: 'random, lines', sample: () => panelOf(chalkBoardTexture(sampleRandom(), ['Sunday', 'Sunday Roast', 'all the trimmings', 'Real Ales']), 0.6) },
     { name: 'parasolTexture', about: 'A parasol\'s canvas in the pub\'s green and cream, a panel to each half', takes: 'random', sample: () => panelOf(parasolTexture(sampleRandom()), 1) },
     { name: 'rollerDoorTexture', about: 'The garage\'s roller shutter door', takes: 'random', sample: () => panelOf(rollerDoorTexture(sampleRandom()), 2) },
-    { name: 'phoneGlassTexture', about: 'The glass of the phone box, bright when lit', takes: 'lit', sample: () => panelOf(phoneGlassTexture(), 0.6) },
     { name: 'noticeTexture', about: 'A notice board\'s pinned papers under a heading', takes: 'random, heading, lines', sample: () => panelOf(noticeTexture(sampleRandom(), 'WHAT\'S ON', 8), 0.8) },
     { name: 'cattleGridSignTexture', about: 'A cattle grid warning sign', takes: 'nothing', sample: () => panelOf(cattleGridSignTexture(), 0.8) },
     { name: 'reflectorPostTexture', about: 'A roadside reflector post', takes: 'random', sample: () => panelOf(reflectorPostTexture(sampleRandom()), 0.2) },

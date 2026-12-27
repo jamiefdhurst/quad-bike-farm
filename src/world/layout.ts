@@ -1786,7 +1786,7 @@ export const VILLAGE_PLAN = {
   ],
   green: { at: [1022, 708], r: 9 }, // the plan's green is 12 m across the middle of it: its oak, a bench and the war memorial's place (#716) stand on it
   trees: [{ at: [1022, 706], scale: 0.8 }, { at: [1070, 705.8], scale: 0.5 }, { at: [1151, 691.6], scale: 0.5 }],
-  phone: [1002, 730.3],
+  phone: [1002, 727.88], // the kiosk on the pavement, its slab's back along the pavement's back edge (#1545)
   busStop: [972, 726.1],
   boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
   farBench: [1208, 712.6], // a bench at the street's far end, on the north verge, looking over the street (#543)

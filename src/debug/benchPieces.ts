@@ -61,6 +61,7 @@ import * as dips from '../items/dipModels.ts';
 import type { LAYOUT } from '../world/layout.ts';
 import { smallFarmYardSpots } from '../world/villagePlaces.ts';
 import { texturePanel } from '../world/kits/catalogue.ts';
+import { buildKioskTelephone, kioskModel } from '../world/phoneKioskProps.ts';
 import { buildPubGarden, picnicTable, pubABoard, PubBoard } from '../world/pubGardenProps.ts';
 import { buildShopFront } from '../world/shopFrontProps.ts';
 import { officeSignTexture, shopGoodsTexture } from '../world/shopFrontTextures.ts';
@@ -315,6 +316,9 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'shopNewspaperBoard', (k) => shopThing(k, 'shop-newspaper-board')),
   piece('world', 'shopLitterBin', (k) => shopThing(k, 'shop-litter-bin')),
   piece('world', 'shopPostOfficeSign', (k) => shopThing(k, 'shop-signs')),
+  // The telephone kiosk (#1545), and the telephone in it by itself.
+  piece('world', 'phoneKiosk', (k) => k.trace(kioskModel)(makeVillageMaterials(k.seeded(1545)))),
+  piece('world', 'kioskTelephone', (k) => k.trace(buildKioskTelephone)(makeVillageMaterials(k.seeded(1545)).kiosk)),
   // What the small farm's yard is worked with (#1514): its trough, its pallets, a milk churn and its name for the wall.
   piece('world', 'smallFarmTrough', (k) => k.trace(yardTrough)()),
   piece('world', 'smallFarmPallets', (k) => {

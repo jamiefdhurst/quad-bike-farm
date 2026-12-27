@@ -1,10 +1,10 @@
-// The village's street furniture (world/villageProps.ts): cast-iron lamp posts, the speed limit and village signs, the red telephone kiosk and a street bench. Each
+// The village's street furniture (world/villageProps.ts): cast-iron lamp posts, the speed limit and village signs and a street bench (the telephone kiosk is phoneKioskProps.ts). Each
 // piece is joined to what it stands on or hangs from (#539, #537): a lamp's head is hung from its arm and the arm sunk into the post, a sign's plate is clamped
 // to its post, a bench's seat and back are bolted to its ends. All procedural, with colliders; `ctx` is the village's (villageProps.ts).
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
-import { villageSignTexture, VILLAGE_SIGN_DRAWS, fasciaTexture, noticeTexture } from './villageTextures.ts';
+import { villageSignTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { buildNoFootwaySign, limitDiscsOn } from './roadSigns.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { plank } from './kits/timber.ts';
@@ -121,57 +121,6 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   ctx.root.add(g);
   ctx.groups.push(g);
   ctx.fixedBox(x, y + 0.8, z, VILLAGE_SOLID.villageSign[0], 0.8, VILLAGE_SOLID.villageSign[1]);
-}
-
-/**
- * The red telephone kiosk (a K6): a cast frame on a concrete base with three columns of eight small panes on each face, a red kick panel, a top panel with the lit
- * TELEPHONE sign and a crown, a domed top, a door with its long handle, and inside a shelf, the handset on its cord and a notice. The door faces the street, north, with the kiosk turned `turn` to stand along the kerb.
- */
-export function phoneBox(ctx: VillageContext, at: { x: number, z: number }, turn = 0): void {
-  const { M, heights, random } = ctx;
-  const { x, z } = at;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.rotation.y = Math.PI + turn;
-  const w = 0.95;
-  const h = 2.4;
-  const half = w / 2;
-  put(g, worldBox(w + 0.14, 0.2, w + 0.14, 1), M.concrete, 0, 0.0, 0); // the base, sunk
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) put(g, new THREE.BoxGeometry(0.08, h, 0.08), M.red, sx * half, h / 2 + 0.05, sz * half); // the corner columns
-  const sign = signMaterial(ctx, fasciaTexture(random, { text: 'TELEPHONE', bg: '#f3eedb', fg: '#202020', accent: '#b4141b', width: 512, height: 128, font: 'bold 64px Arial, Helvetica, sans-serif' }), 0.8);
-  for (let side = 0; side < 4; side++) {
-    const f = new THREE.Group();
-    f.rotation.y = (side * Math.PI) / 2;
-    g.add(f);
-    const o = half - 0.01;
-    put(f, new THREE.BoxGeometry(w, 0.3, 0.05), M.red, 0, 0.3, o); // the kick panel
-    put(f, new THREE.BoxGeometry(w, 0.38, 0.06), M.red, 0, 2.17, o); // the top panel
-    put(f, new THREE.BoxGeometry(w, 0.06, 0.05), M.red, 0, 0.5, o); // the bottom rail of the glazing
-    put(f, new THREE.PlaneGeometry(w - 0.1, 1.64), M.clear, 0, 1.32, o - 0.02); // the glass
-    for (const bx of [-w / 6, w / 6]) put(f, new THREE.BoxGeometry(0.025, 1.64, 0.035), M.red, bx, 1.32, o); // the two inner columns
-    for (let r = 1; r < 8; r++) put(f, new THREE.BoxGeometry(w - 0.06, 0.02, 0.03), M.red, 0, 0.5 + (1.64 / 8) * r + 0.0, o); // the glazing bars
-    const plate = put(f, new THREE.PlaneGeometry(0.6, 0.15), sign, 0, 2.2, o + 0.035);
-    plate.userData.lit = true;
-    // The crown over the sign: a little band with three points, in brass.
-    put(f, new THREE.BoxGeometry(0.2, 0.04, 0.02), M.brass, 0, 2.32, o + 0.035);
-    for (const cx of [-0.07, 0, 0.07]) put(f, new THREE.ConeGeometry(0.025, 0.07, 4), M.brass, cx, 2.37, o + 0.035);
-  }
-  // The door on the front face: the frame is on the face above; its long handle stands off the edge on two stays.
-  put(g, new THREE.CylinderGeometry(0.014, 0.014, 0.55, 6), M.brass, half - 0.1, 1.15, half + 0.08);
-  for (const hy of [0.9, 1.4]) put(g, new THREE.BoxGeometry(0.02, 0.02, 0.08), M.brass, half - 0.1, hy, half + 0.04);
-  put(g, new THREE.BoxGeometry(w + 0.2, 0.14, w + 0.2), M.red, 0, h + 0.05, 0); // the cornice
-  const dome = put(g, new THREE.SphereGeometry(0.66, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), M.red, 0, h + 0.1, 0);
-  dome.scale.set(1, 0.28, 1);
-  // Inside: the shelf, the telephone, its handset and cord, and a notice.
-  put(g, new THREE.BoxGeometry(0.5, 0.04, 0.2), M.iron, 0, 1.0, -half + 0.1); // the shelf, its back edge in the wall's glazing bars
-  put(g, new THREE.BoxGeometry(0.22, 0.22, 0.1), M.iron, 0, 1.12, -half + 0.08); // the telephone's body on it
-  put(g, new THREE.BoxGeometry(0.05, 0.2, 0.05), M.iron, -0.15, 1.2, -half + 0.08); // the handset on its cradle
-  put(g, new THREE.TorusGeometry(0.06, 0.008, 4, 10, Math.PI), M.iron, -0.15, 1.1, -half + 0.08); // and its cord, looped down to the shelf
-  put(g, new THREE.PlaneGeometry(0.25, 0.3), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'EMERGENCY', 4), roughness: 0.6 }), 0.28, 1.5, -half + 0.025);
-  ctx.root.add(g);
-  ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.25, z, VILLAGE_SOLID.phone, 1.25, VILLAGE_SOLID.phone, turn);
 }
 
 /** A street bench at (x, z) facing along `yaw` (0 south): two cast ends running from the ground up to the backrest, a slatted seat and back bolted through them. */

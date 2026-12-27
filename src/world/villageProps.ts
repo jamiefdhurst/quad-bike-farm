@@ -21,9 +21,10 @@ import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { buildPubGarden } from './pubGardenProps.ts';
-import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
+import { lampPost, limitPost, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, shopGoodsMaterial, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { buildShopFront } from './shopFrontProps.ts';
+import { phoneBox } from './phoneKioskProps.ts';
 import { shopGoodsTexture } from './shopFrontTextures.ts';
 import { stream } from '../core/random.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
@@ -55,6 +56,7 @@ interface SheetPart { pos: number[]; uv: number[]; idx: number[] }
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ROAD_LIFT = STREET_LIFT;
+const KIOSK_DRAWS = 3044; // what the old kiosk's sign and notice drew (#1545), so all after it is as it was
 const BEYOND_OUTER = 2.3; // m the road past the gate's hedges stand out from its edge, at their outer face
 const BEYOND_HEDGE = 2.4; // m the hedges stand over that road
 
@@ -646,6 +648,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
   for (const p of lampSpots(S)) lampPost(ctx, p.x, p.z, p.towards);
+  skipDraws(random, KIOSK_DRAWS);
   phoneBox(ctx, S.v.phone, streetTurnAt(S, S.v.phone.x));
   busShelter(ctx);
   green(ctx);

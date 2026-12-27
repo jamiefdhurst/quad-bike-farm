@@ -11,7 +11,8 @@ import { timberTexture } from './kits/timber.ts';
 import { glaze, overPane } from './villageWindows.ts';
 import { slateTexture } from './neighbourFarmProps.ts';
 import type { Random } from '../core/saveData.ts';
-import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture, phoneGlassTexture } from './villageTextures.ts';
+import { brickTexture, clayTileTexture, thatchTexture, pavingTexture, hedgeTexture } from './villageTextures.ts';
+import { phoneKioskTexture } from './phoneKioskTextures.ts';
 
 /** Every material the village uses, as `makeVillageMaterials` makes them. */
 export type VillageMaterials = ReturnType<typeof materialSet> & { setNight: (darkness: number) => void };
@@ -40,7 +41,7 @@ export function makeVillageMaterials(random: Random, { doorColours = [], renders
   const setNight = (darkness: number): void => {
     const k = Math.max(0, Math.min(1, (darkness - 0.3) / 0.5));
     m.glow.emissiveIntensity = k * 0.9;
-    m.phoneGlow.emissiveIntensity = k * 1.1;
+    m.kiosk.emissiveIntensity = k * 0.95;
     m.lampGlow.emissiveIntensity = k * 1.6;
     m.fanGlass.emissiveIntensity = k * 0.7;
     m.signGlow.emissiveIntensity = k * 0.9;
@@ -94,8 +95,7 @@ function materialSet(random: Random) {
     signGlow: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe9b0, emissiveIntensity: 0, roughness: 0.5 }),
     // Plain glass you can see through (the shop window, the bus shelter, the phone box's panes).
     clear: new THREE.MeshStandardMaterial({ color: 0xa8c4d0, transparent: true, opacity: 0.2, roughness: 0.05, metalness: 0.1, depthWrite: false }),
-    phoneGlass: new THREE.MeshStandardMaterial({ map: phoneGlassTexture(false), roughness: 0.3, transparent: true, opacity: 0.85 }),
-    phoneGlow: new THREE.MeshStandardMaterial({ map: phoneGlassTexture(false), emissive: 0xffffff, emissiveMap: phoneGlassTexture(true), emissiveIntensity: 0, roughness: 0.3 }),
+    kiosk: new THREE.MeshStandardMaterial({ map: phoneKioskTexture(), emissive: 0xffffff, emissiveMap: phoneKioskTexture(true), emissiveIntensity: 0, roughness: 0.42, metalness: 0.08 }), // the telephone kiosk, its lamp on inside after dark (#1545)
     red: std(0xb4141b, { roughness: 0.45, metalness: 0.15 }),
     doors: doorPaints,
   };
