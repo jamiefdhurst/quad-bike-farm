@@ -23,8 +23,8 @@ import { VAUCLAIR_BODY, VAUCLAIR_HATCH, VAUCLAIR_TYRE_W, VAUCLAIR_RIDE_LIFT } fr
 // tipping seatBack_driver and seatBack_left, riderAnchor, seatLeft, seatRearLeft, seatRearRight, the cameras, exhaustTip, belt_<seat>), plus:
 //
 //   doorLeft, doorRight    groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
-//   hatch                  a group hinged along the roof's rear edge: the glass, the bustle's deck and the tail down to the lamps, which stay on the body; pose309Hatch lifts it on T
-//   hatchStrutLeft/Right   the gas struts, stretched and aimed by pose309Hatch between the body and the hatch
+//   hatch                  a group hinged along the roof's rear edge: the glass, the bustle's deck and the tail down to the lamps, which stay on the body; poseVauclairHatch lifts it on T
+//   hatchStrutLeft/Right   the gas struts, stretched and aimed by poseVauclairHatch between the body and the hatch
 //   pedalClutch, pedalBrake, pedalAccel   swung by poseCarControls
 //
 // A basic one (Jamie): silver-grey paint, grey cloth inside, grey plastic bumpers and a black rubbing strip, steel wheels under slotted plastic trims,
@@ -61,7 +61,7 @@ const PAL = {
 /** The inside's black plastic, apart from the outside's, which the road's mud dries on, the slots and hollows in it, and the seats' steel. */
 const INNER = plastic(0x1f2021);
 const DEEP = plastic(0x141516);
-const SEAT_STEEL = paletteMaterial('paintedSteel', { colour: 0x3a3c3e });
+const SEAT_STEEL = dulls(paletteMaterial('paintedSteel', { colour: 0x3a3c3e }).clone()); // dry indoors, so it dulls and doesn't rust
 
 /** The inside's trim, made when a Vauclair is built (it needs a canvas): greys, a basic one's (Jamie), after the photos. */
 function trimMaterials(): VauclairTrim {
@@ -122,7 +122,7 @@ function buildWheel(w: CarWheel): THREE.Group {
 // The car -------------------------------------------------------------------------------
 
 /** Your car. There is only the one, so there is no lighter one of it for the road as there is of the Finch and the Griffin. */
-export function build309Model({ bodyColor = 0x8f9396, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
+export function buildVauclairModel({ bodyColor = 0x8f9396, reg = null }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.4, metalness: 0.35, side: THREE.DoubleSide }); // metallic silver-grey
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0xc8130c, roughness: 0.14, emissive: 0x000000 });
@@ -150,7 +150,7 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null }: { bodyColor?
     paint, lens: lensMat, tail: tailMat, amber: PAL.amber, reverse: PAL.smoke, black: PAL.black, bumper: PAL.bumper, under: PAL.under, chrome: PAL.chrome, steel: PAL.steel, rust: PAL.rust, glass: PAL.glass,
   }, { reg: reg ?? c.plate });
   addVauclairInside({ quad, root, trim, webbing, glass: PAL.glass, chrome: PAL.chrome });
-  pose309Hatch(quad, 0);
+  poseVauclairHatch(quad, 0);
   addCarAnchors(root, c, [-0.42, 0.2, c.tail - 0.05], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
 
   const car = finishCar(quad, root, c, {
@@ -176,4 +176,4 @@ export function build309Model({ bodyColor = 0x8f9396, reg = null }: { bodyColor?
 }
 
 /** Lifts the hatch, 0 (shut) to 1 (swung up and back on its hinge), and stretches the two gas struts between the body and it. */
-export const pose309Hatch = (model: THREE.Object3D, open: number): void => poseCarHatch(model, open, VAUCLAIR_HATCH.open);
+export const poseVauclairHatch = (model: THREE.Object3D, open: number): void => poseCarHatch(model, open, VAUCLAIR_HATCH.open);

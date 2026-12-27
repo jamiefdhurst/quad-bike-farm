@@ -1589,12 +1589,12 @@ function buildGriffin(): Dash {
 }
 
 /**
- * Your 309 (#229), after the photo of the real cluster: a black panel in a deep hood, the speedometer left of middle (to 100 mph, km/h in a ring
+ * Your Vauclair (#229), after the photo of the real cluster: a black panel in a deep hood, the speedometer left of middle (to 100 mph, km/h in a ring
  * inside, the odometer and trip in a window under the boss, an orange needle), an analogue clock to the right of middle where a better model has its
  * rev counter (it keeps the game's time, and goes dark with no power), a column of lamps between them (indicators, glow plugs, charge, handbrake,
  * main beam), and at each end a pocket of two: the oil lamp over the fuel gauge on the left, the water lamp over the temperature gauge on the right.
  */
-/** Your 309's cluster's layout, in the panel's pixels: each dial's middle and radius, and the left edges of the two end pockets (34 wide). */
+/** Your Vauclair's cluster's layout, in the panel's pixels: each dial's middle and radius, and the left edges of the two end pockets (34 wide). */
 export const VAUCLAIR_CLUSTER = {
   speedo: { cx: 127, cy: 60, r: 31 },
   clock: { cx: 230, cy: 60, r: 30 },

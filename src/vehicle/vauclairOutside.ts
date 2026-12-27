@@ -153,7 +153,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
           const wall = new THREE.Shape([...line, ...end.slice(1), [end[end.length - 1][0], 0.27], [line[0][0], 0.27]].map(([z, y]) => new THREE.Vector2(z, y + 0.004)));
           extrudeZY(wall, 0.02, s * 0.572, M.under, root);
         }
-        flaps.push(bevelBox(0.17, 0.2, 0.014, 0.004).translate(s * 0.68, 0.235, zc - 0.345));
+        flaps.push(bevelBox(0.17, 0.2, 0.014, 0.004).translate(s * 0.68, 0.237, zc - 0.345));
       }
       rbox(0.03, 0.4, 0.95, 0.01, M.under, s * 0.5575, 0.45, 1.3, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
     }
@@ -211,7 +211,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     mirror.position.set(s * 0.872 - hinge[0], 0.985, 0.5 - hinge[2]);
     const shell = add(paddedSlab(0.186, 0.124, 0.022, 0.075), M.black, mirror);
     shell.position.z = -0.005;
-    add(paddedSlab(0.17, 0.108, 0.03, 0.05, false), M.black, mirror).position.z = 0.05; // its rounded front
+    add(paddedSlab(0.17, 0.108, 0.03, 0.05), M.black, mirror).position.z = 0.05; // its rounded front
     add(bevelBox(0.166, 0.104, 0.004, 0.001), M.glass, mirror, 'mirrorGlass').position.set(0, 0, -0.0445); // and its glass, facing back
     const bellows = Array.from({ length: 11 }, (_, i) => new THREE.Vector2(i === 0 || i === 10 ? 0.001 : 0.031 - (i / 10) * 0.004 + (i % 2 ? 0.005 : -0.002), (i / 10) * 0.1));
     const arm = add(new THREE.LatheGeometry(bellows, 12).rotateZ(-Math.PI / 2 * s), M.black, mirror);
@@ -235,8 +235,8 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
       lie(add(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 12).rotateX(Math.PI / 2), M.black, root), at, 0);
     }
     // The wipers, their spindles at the foot of the screen, each lying on the glass where it sweeps.
-    for (const [x, z, turn, sweeps] of [[-0.52, 0.888, 0.05, 1.36], [-0.02, 0.998, 0.03, 1.85]]) {
-      const wiper = buildWiper({ len: 0.52, mats: { arm: M.black } });
+    for (const [x, z, turn, sweeps] of [[-0.52, 0.888, 0.05, 1.43], [-0.02, 0.998, 0.03, 1.85]]) {
+      const wiper = buildWiper({ len: 0.545, mats: { arm: M.black } });
       const n = ON.normal(ON.onto([0.2, 1.12, 0.6]));
       const at = ON.onto([Math.abs(x), ON.top(Math.abs(x), z), z], [0, 1, 0]);
       wiper.position.set(x, at[1], at[2]).addScaledVector(new THREE.Vector3(...n), 0.004);
@@ -294,7 +294,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     H.add(rw);
     rbox(0.09, 0.05, 0.03, 0.008, M.black, 0, 0.83 - yr, ON.end(0, 0.83, -1) + 0.035 - zr, H); // its catch, in the middle of its inner foot
     root.add(H);
-    for (const s of [-1, 1]) { // the struts: a body end low beside the boot, aimed at a hatch end beside its glass (stretched and turned by pose309Hatch)
+    for (const s of [-1, 1]) { // the struts: a body end low beside the boot, aimed at a hatch end beside its glass (stretched and turned by poseVauclairHatch)
       const strut = new THREE.Group();
       strut.name = s > 0 ? 'hatchStrutLeft' : 'hatchStrutRight';
       strut.userData.keep = true;

@@ -6,7 +6,7 @@ import { poseCragBackDoor } from '../src/vehicle/cragModel.ts';
 import { CRAG_LAYOUT, poseCabControls } from '../src/vehicle/cabModel.ts';
 import { poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
-import { pose309Hatch } from '../src/vehicle/vauclairModel.ts';
+import { poseVauclairHatch } from '../src/vehicle/vauclairModel.ts';
 import { poseCarControls, poseCarSeats, carLayout, CARS } from '../src/vehicle/carModel.ts';
 import { poseUtvBelts } from '../src/vehicle/utvModel.ts';
 import { poseBonnet } from '../src/vehicle/engineBay.ts';
@@ -82,7 +82,7 @@ const ITS_OWN = {
   },
 };
 
-const HATCH = { finch: poseFinchHatch, griffin: poseGriffinHatch, vauclair: pose309Hatch };
+const HATCH = { finch: poseFinchHatch, griffin: poseGriffinHatch, vauclair: poseVauclairHatch };
 /** How far a front blade's middle may stand off the glass anywhere in its sweep, as each car's did: the other two's lift away by 10 cm half way over. */
 const OFF_GLASS = { finch: 0.05, griffin: 0.11, vauclair: 0.11 };
 const KINDS = ['finch', 'griffin', 'vauclair'];

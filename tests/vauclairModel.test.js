@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { build309Model, pose309Hatch, halfAt } from '../src/vehicle/vauclairModel.ts';
+import { buildVauclairModel, poseVauclairHatch, halfAt } from '../src/vehicle/vauclairModel.ts';
 import { dentGeometry, onDoor } from '../src/vehicle/vauclairOutside.ts';
 import { VAUCLAIR_SURFACE } from '../src/vehicle/vauclairPanels.ts';
 import { VAUCLAIR_CLUSTER } from '../src/vehicle/dash.ts';
@@ -14,12 +14,12 @@ import { carBody } from './helpers/carBody.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';
 
-// Your 309 (#229): the Finch's checks (tests/finchModel.test.js) on the longer, lower car with its bustle, plus what makes it yours.
+// Your Vauclair (#229): the Finch's checks (tests/finchModel.test.js) on the longer, lower car with its bustle, plus what makes it yours.
 let model;
 beforeAll(async () => {
   await buildAllModels(); // stubs the canvas for the dash and the trim
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), style: {} }) });
-  model = build309Model({});
+  model = buildVauclairModel({});
   model.updateMatrixWorld(true);
   quickRays(model); // the hole tests fire thousands of rays at it (tests/helpers/rays.js)
 });
@@ -27,7 +27,7 @@ beforeAll(async () => {
 const C = VAUCLAIR_BODY;
 const LIFT = VAUCLAIR_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 
-describe('your 309 at its real size', () => {
+describe('your Vauclair at its real size', () => {
   it('has the parts the game looks for, the doors, the hatch and its struts, the pedals, and no choke you can see', () => {
     for (const n of ['bodyRoot', 'riderAnchor', 'seatLeft', 'seatRearLeft', 'seatRearRight', 'cameraAnchor', 'parkBrakeLever', 'chokeKnob', 'gearLever', 'handlebars', 'exhaustTip', 'seatBack_left', 'seatBack_driver',
       'doorLeft', 'doorRight', 'hatch', 'hatchStrutLeft', 'hatchStrutRight', 'pedalClutch', 'pedalBrake', 'pedalAccel', 'hazardSwitch', 'radio_cassette', 'ignitionKey', 'aerial']) {
@@ -57,15 +57,15 @@ describe('your 309 at its real size', () => {
   it('lifts its hatch, the bustle and the tail lamps with it, up and back, the struts following', () => {
     const hatch = model.getObjectByName('hatch');
     const foot = () => new THREE.Vector3(0, -(C.roofRear[1] - VAUCLAIR_HATCH.foot), C.tail - C.roofRear[0]).applyMatrix4(hatch.matrixWorld);
-    pose309Hatch(model, 0);
+    poseVauclairHatch(model, 0);
     model.updateMatrixWorld(true);
     const shut = foot();
-    pose309Hatch(model, 1);
+    poseVauclairHatch(model, 1);
     model.updateMatrixWorld(true);
     const open = foot();
     expect(open.y).toBeGreaterThan(shut.y + 0.5);
     for (const n of ['hatchStrutLeft', 'hatchStrutRight']) expect(model.getObjectByName(n).scale.z).toBeGreaterThan(0.3);
-    pose309Hatch(model, 0);
+    poseVauclairHatch(model, 0);
     model.updateMatrixWorld(true);
   });
 
@@ -366,7 +366,7 @@ describe('your 309 at its real size', () => {
   it('keeps its hatch struts inside the body at every point of the hatch\'s swing', () => {
     const [, yr] = C.roofRear;
     for (const open of [0, 0.25, 0.5, 0.75, 1]) {
-      pose309Hatch(model, open);
+      poseVauclairHatch(model, open);
       model.updateMatrixWorld(true);
       for (const n of ['hatchStrutLeft', 'hatchStrutRight']) {
         const strut = model.getObjectByName(n);
@@ -378,7 +378,7 @@ describe('your 309 at its real size', () => {
         }
       }
     }
-    pose309Hatch(model, 0);
+    poseVauclairHatch(model, 0);
     model.updateMatrixWorld(true);
   });
 });

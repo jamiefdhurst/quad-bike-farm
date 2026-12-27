@@ -1,18 +1,16 @@
 // What the three cars' bodies share (#1883): the Finch, the Griffin and the Vauclair were each built from the one before, and repeated the same
-// shell helpers with only their numbers changed. Each car takes its own from `carShell` with its body's numbers (finchBody.js, griffinBody.js,
-// vauclairBody.js), and the wheels' places, the hatch's pose, the steering column, the grips, the anchors
-// and the end of the build from here.
+// helpers with only their numbers changed. Their skins are their own now (finchPanels.ts and the others); the wheels' places, the hatch's pose, the
+// doors' hinges, the steering column, the grips, the anchors and the end of the build are here.
 
 import * as THREE from 'three';
 import { part } from './part.ts';
-import { add, post, rbox as roundedBox, tube } from './cabModel.ts';
+import { add, rbox as roundedBox, tube } from './cabModel.ts';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
-import { addRainGlassBetween, addWiperStalk, markWiper } from './wiperModel.ts';
-import { buildWiper } from './detail/fittings.ts';
+import { addWiperStalk } from './wiperModel.ts';
 import { addIgnitionKey } from './dash.ts';
 import type { DashState } from './dash.ts';
-import { addFootMarks, CAR_FLOOR_TOP } from './footMarks.ts';
+import { addFootMarks } from './footMarks.ts';
 
 type Xyz = readonly number[];
 type Seat = { x: number; y: number; z: number };
@@ -40,8 +38,6 @@ export interface ShellBody {
   rear: Record<string, Seat>;
 }
 
-/** A car's wheel arch: its centre's height and its radius. */
-export interface Arch { y: number; r: number }
 /** A car's front door: its hinge's z, its rear edge's and its bottom's height. */
 export interface Door { hinge: number; rear: number; bottom: number }
 /** A wheel's place on a car's model. */
@@ -63,112 +59,6 @@ export function extrudeZY(shape: THREE.Shape, depth: number, x: number, mat: THR
   geo.rotateY(-Math.PI / 2);
   geo.translate(x + depth / 2, 0, 0);
   return add(geo, mat, parent, name);
-}
-
-/** A flat quad through four points, its two triangles facing whichever way the corners wind. */
-export function quadMesh(a: Xyz, b: Xyz, c2: Xyz, d: Xyz, mat: THREE.Material, parent: THREE.Object3D): THREE.Mesh {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c2, ...a, ...c2, ...d], 3));
-  g.computeVertexNormals();
-  return add(g, mat, parent);
-}
-
-/** A car's shell helpers (what `carShell` returns). */
-export interface Shell {
-  upperAt(z: number): number;
-  halfAt(y: number): number;
-  archDz(): number;
-  sidePiece(which: string): THREE.Shape;
-  skin(z0: number, z1: number, t: number, width: number, mat: THREE.Material, parent: THREE.Object3D): THREE.Mesh;
-}
-
-/**
- * One car's shell helpers, from its body's numbers. `body` is the car's *_BODY, `arch` its *_ARCH, `door` its *_DOOR, `noseLow` the body's lower edge at
- * the nose and the tail. `line` is the upper line the side follows, from the nose back ([[z, y], ...]; the body's own `upper` unless the car
- * smooths it), `wingEnd` where the front wing stops short of the nose (the Griffin's apron wraps the corner), and `valance` the Vauclair's step:
- * the lower edge sloping from `rise` above the sill, `dz` out from each arch, under its bumpers' ends.
- */
-export function carShell({ body: c, arch, door, noseLow, line = c.upper, wingEnd = null, valance = null }: {
-  body: ShellBody;
-  arch: Arch;
-  door: Door;
-  noseLow: number;
-  line?: number[][];
-  wingEnd?: number | null;
-  valance?: { dz: number; rise: number } | null;
-}): Shell {
-  const W = c.width;
-  const zF = c.wheelbase / 2;
-  const ys = c.screenBase[1];
-
-  /** The top of the body's side at z (the line runs from the nose back). */
-  function upperAt(z: number) {
-    if (z >= line[0][0]) return line[0][1];
-    for (let i = 1; i < line.length; i++) {
-      const [z0, y0] = line[i - 1];
-      const [z1, y1] = line[i];
-      if (z >= z1) return y0 + ((y1 - y0) * (z0 - z)) / (z0 - z1 || 1);
-    }
-    return line[line.length - 1][1];
-  }
-
-  /** The glasshouse's half width at height y: the body's at the waist, drawn in (tumblehome) towards the roof. */
-  const halfAt = (y: number) => W / 2 - 0.05 - (y - ys) * c.tumble;
-
-  /** How far either side of the arch's centre it meets the sill. */
-  const archDz = () => Math.sqrt(Math.max(0, arch.r * arch.r - (c.sill - arch.y) ** 2));
-
-  /** A body side piece: the front wing (from the nose back to the door's front edge) or the rear quarter (from the door's rear edge to the tail), arches cut in. */
-  function sidePiece(which: string) {
-    const dz = archDz();
-    const start = Math.atan2(c.sill - arch.y, dz);
-    const s = new THREE.Shape();
-    if (which === 'front') {
-      s.moveTo(wingEnd ?? c.nose, noseLow); // the valance's lower edge is higher than the sill and slopes down to it along the wing
-      if (valance) s.lineTo(zF + dz + valance.dz, c.sill + valance.rise);
-      s.lineTo(zF + dz, c.sill);
-      s.absarc(zF, arch.y, arch.r, start, Math.PI - start, false);
-      s.lineTo(zF - dz, c.sill);
-      s.lineTo(door.hinge, c.sill);
-      s.lineTo(door.hinge, upperAt(door.hinge));
-      if (wingEnd === null) {
-        for (const [z, y] of line.filter(([z]) => z > door.hinge).reverse()) s.lineTo(z, y); // up the line from the door's edge to the nose
-      } else {
-        for (const [z, y] of line.filter(([z]) => z > door.hinge && z < wingEnd).reverse()) s.lineTo(z, y);
-        s.lineTo(wingEnd, upperAt(wingEnd)); // the wing stops at the corner; the front apron carries on round it
-      }
-    } else {
-      s.moveTo(door.rear, c.sill);
-      s.lineTo(-zF + dz, c.sill);
-      s.absarc(-zF, arch.y, arch.r, start, Math.PI - start, false);
-      s.lineTo(-zF - dz, c.sill);
-      if (valance) s.lineTo(-zF - dz - valance.dz, c.sill + valance.rise);
-      s.lineTo(c.tail, noseLow); // and rises again to the tail
-      for (let i = line.length - 1; i >= 0; i--) if (line[i][0] < door.rear) s.lineTo(line[i][0], line[i][1]);
-      s.lineTo(door.rear, upperAt(door.rear));
-    }
-    s.closePath();
-    return s;
-  }
-
-  /** A strip of skin `t` thick under the upper line from z0 back to z1, `width` across, for the bonnet. */
-  function skin(z0: number, z1: number, t: number, width: number, mat: THREE.Material, parent: THREE.Object3D) {
-    const s = new THREE.Shape();
-    const n = 12;
-    for (let i = 0; i <= n; i++) {
-      const z = z0 + ((z1 - z0) * i) / n;
-      if (i === 0) s.moveTo(z, upperAt(z));
-      else s.lineTo(z, upperAt(z));
-    }
-    for (let i = n; i >= 0; i--) {
-      const z = z0 + ((z1 - z0) * i) / n;
-      s.lineTo(z, upperAt(z) - t);
-    }
-    s.closePath();
-    return extrudeZY(s, width, 0, mat, parent);
-  }
-
-  return { upperAt, halfAt, archDz, sidePiece, skin };
 }
 
 /** A car's wheels' places (the layout's, without importing it, so carModel.js can import the models): the front two steer. */
@@ -352,28 +242,6 @@ export function finishCar<Q extends THREE.Object3D>(
   return quad;
 }
 
-/**
- * The floor under the seats and the pedals (to z -0.75, in front of the rear wheels, then only 1.1 m wide between the rear tyres, to `back`), the bulkhead,
- * the low tunnel, the rear arches inside beside the back seat and the rear quarters' trim above them (it was a tall panel the tyre passed through).
- */
-export function addCarFloor(
-  root: THREE.Object3D,
-  c: Pick<ShellBody, 'width' | 'screenBase' | 'hatchBottom' | 'wheelbase' | 'tail' | 'seats' | 'bPillar'>,
-  { floor, under, arch, quarter, back = c.tail + 0.1, quarterX = c.width / 2 - 0.06, quarterTo = c.hatchBottom[0] + 0.05 }: { floor: THREE.Material; under: THREE.Material; arch: THREE.Material; quarter: THREE.Material; back?: number; quarterX?: number; quarterTo?: number },
-): void {
-  const W = c.width;
-  const zs = c.screenBase[0];
-  const zF = c.wheelbase / 2;
-  rbox(W - 0.1, 0.03, zs - 0.1 + 0.75, 0.01, floor, 0, CAR_FLOOR_TOP - 0.015, (zs - 0.1 - 0.75) / 2, root);
-  rbox(1.12, 0.03, -0.75 - back, 0.01, floor, 0, CAR_FLOOR_TOP - 0.015, (-0.75 + back) / 2, root);
-  rbox(W - 0.1, 0.5, 0.04, 0.01, under, 0, 0.5, zs - 0.06, root); // the bulkhead
-  rbox(0.16, 0.12, zs - 0.1 - (c.seats.driver.z - 0.2), 0.04, floor, 0, 0.32, (zs - 0.1 + c.seats.driver.z - 0.2) / 2, root); // the low tunnel
-  for (const s of [-1, 1]) {
-    rbox(0.08, 0.3, 0.7, 0.03, arch, s * 0.5, 0.42, -zF, root);
-    rbox(0.03, 0.17, c.bPillar - 0.15 - quarterTo, 0.01, quarter, s * quarterX, 0.785, (c.bPillar - 0.15 + quarterTo) / 2, root);
-  }
-}
-
 /** A door's group, hinged on its front edge at the side's middle (`face` out from the centre line), on side `s`; the dirt on it goes with it. */
 export function doorGroup(s: number, door: Pick<Door, 'hinge'>, face: number): THREE.Group {
   const d = new THREE.Group();
@@ -382,116 +250,6 @@ export function doorGroup(s: number, door: Pick<Door, 'hinge'>, face: number): T
   d.position.set(s * face, 0, door.hinge);
   d.userData.mudRest = [s * face, 0, door.hinge];
   return d;
-}
-
-/**
- * A door's window: the glass leaning in as the glasshouse does, between the A pillar's line and the door's rear edge, in its frame (a front upright up
- * the raked edge, the top rail and the rear upright, `frame.size` thick in `frame.mat`, in the window's own leaning frame), and the seal along its
- * foot. In the door `d` on side `s`, its foot `halfAt(ys)` out.
- */
-export function doorWindow(d: THREE.Object3D, s: number, { c, halfAt, face, door, frame, glass, seal }: {
-  c: Pick<ShellBody, 'screenBase' | 'screenTop' | 'tumble'>;
-  halfAt: (y: number) => number;
-  face: number;
-  door: Door;
-  frame: { size: Xyz; mat: THREE.Material };
-  glass: THREE.Material;
-  seal: THREE.Material;
-}): THREE.Group {
-  const ys = c.screenBase[1];
-  const [zt, yt] = c.screenTop;
-  const len = door.hinge - door.rear;
-  const win = new THREE.Group();
-  const x0 = s * (halfAt(ys) - 0.01) - s * face; // the glass's foot, relative to the door's middle
-  win.position.set(x0, ys, 0);
-  win.rotation.z = s * Math.atan(c.tumble);
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.lineTo(zt - door.hinge, yt - ys);
-  shape.lineTo(-len, yt - ys);
-  shape.lineTo(-len, 0);
-  shape.closePath();
-  add(new THREE.ShapeGeometry(shape).rotateY(-Math.PI / 2), glass, win);
-  d.add(win);
-  const fr = (a: Xyz, b: Xyz) => post([0, ...a], [0, ...b], frame.size[0], frame.size[1], frame.mat, win);
-  fr([0, 0], [yt - ys, zt - door.hinge]); // the front upright, up the A pillar's line
-  fr([yt - ys + 0.005, zt - door.hinge], [yt - ys + 0.005, -len]); // the top rail
-  fr([0, -len + 0.015], [yt - ys, -len + 0.015]); // the rear upright
-  rbox(0.026, 0.026, len - 0.02, 0.01, seal, x0 + s * 0.003, ys + 0.008, -len / 2, d); // the seal along the glass's foot
-  return win;
-}
-
-/**
- * The windscreen in its black rubber (`glass`, `seal`) with its top rail in `paint`, and the roof: an arched sheet from the screen's top back to the
- * roof's rear edge, `crown` the rise of its top and its underside in the middle and `lift` how far it sits over the rails. Returns the roof (its tilt
- * is the headlining's), its width and its length.
- */
-export function addScreenAndRoof(
-  root: THREE.Object3D,
-  c: Pick<ShellBody, 'screenBase' | 'screenTop' | 'roofRear'>,
-  halfAt: (y: number) => number,
-  { glass, seal, paint, crown = [0.05, 0.02], lift = 0.015 }: { glass: THREE.Material; seal: THREE.Material; paint: THREE.Material; crown?: Xyz; lift?: number },
-): { roof: THREE.Mesh; roofW: number; roofLen: number } {
-  const [zs, ys] = c.screenBase;
-  const [zt, yt] = c.screenTop;
-  const [zr, yr] = c.roofRear;
-  quadMesh([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], [halfAt(yt), yt, zt], [-halfAt(yt), yt, zt], glass, root);
-  tube([-halfAt(ys), ys, zs], [halfAt(ys), ys, zs], 0.03, seal, root, 6); // the screen's bottom seal
-  tube([-halfAt(yt), yt, zt], [halfAt(yt), yt, zt], 0.03, paint, root, 6); // and its top rail
-  const roofW = 2 * halfAt(yt) + 0.06;
-  const roofLen = Math.hypot(zt - zr, yt - yr);
-  const arc = new THREE.Shape();
-  arc.moveTo(-roofW / 2, 0);
-  arc.quadraticCurveTo(0, crown[0], roofW / 2, 0);
-  arc.lineTo(roofW / 2, -0.03);
-  arc.quadraticCurveTo(0, crown[1], -roofW / 2, -0.03);
-  arc.closePath();
-  const roofGeo = new THREE.ExtrudeGeometry(arc, { depth: roofLen + 0.06, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -(roofLen + 0.06) / 2);
-  const roof = add(roofGeo, paint, root, 'roof');
-  roof.position.set(0, (yt + yr) / 2 + lift, (zt + zr) / 2);
-  roof.rotation.x = Math.atan2(yt - yr, zt - zr) * -1;
-  return { roof, roofW, roofLen };
-}
-
-/**
- * The hatch's group, hinged along the roof's rear edge (its origin is the hinge; the dirt on it goes with it), with its glass from the roof's edge
- * down to hatchBottom in a black rubber frame (`glass`, `rubber`). Returns the group, `hz` and `hy` (a car z and y to the hatch's own) and the
- * glass's half width at its foot.
- */
-export function hatchWithGlass(
-  c: Pick<ShellBody, 'roofRear' | 'hatchBottom'>,
-  halfAt: (y: number) => number,
-  { glass, rubber }: { glass: THREE.Material; rubber: THREE.Material },
-): { hatch: THREE.Group; hz: (z: number) => number; hy: (y: number) => number; half: number } {
-  const [zr, yr] = c.roofRear;
-  const [zh, yh] = c.hatchBottom;
-  const hatch = new THREE.Group();
-  hatch.name = 'hatch';
-  hatch.userData.keep = true;
-  hatch.position.set(0, yr, zr);
-  hatch.userData.mudRest = [0, yr, zr];
-  const hz = (z: number) => z - zr;
-  const hy = (y: number) => y - yr;
-  const half = halfAt(yh) - 0.02;
-  quadMesh([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)], [-half, hy(yh), hz(zh)], glass, hatch);
-  const edge = (a: Xyz, b: Xyz, r = 0.016) => tube(a, b, r, rubber, hatch, 6);
-  edge([-halfAt(yr) + 0.02, 0, 0], [halfAt(yr) - 0.02, 0, 0]);
-  edge([-half, hy(yh), hz(zh)], [half, hy(yh), hz(zh)]);
-  edge([-halfAt(yr) + 0.02, 0, 0], [-half, hy(yh), hz(zh)]);
-  edge([halfAt(yr) - 0.02, 0, 0], [half, hy(yh), hz(zh)]);
-  return { hatch, hz, hy, half };
-}
-
-/** A door's lower panel in its own (z, y): from the hinge back to the rear edge, between the door's bottom and the top of the side line. */
-export function doorPanelShape(door: Door, upperAt: (z: number) => number): THREE.Shape {
-  const len = door.hinge - door.rear;
-  const panel = new THREE.Shape();
-  panel.moveTo(0, door.bottom);
-  panel.lineTo(-len, door.bottom);
-  panel.lineTo(-len, upperAt(door.rear));
-  panel.lineTo(0, upperAt(door.hinge));
-  panel.closePath();
-  return panel;
 }
 
 /** The card inside a door on side `s`: the panel in `card` with the arm rest and its pull, a map pocket under, the winder and the lock button. */
@@ -510,59 +268,4 @@ export function doorCard(
   add(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 6).rotateZ(Math.PI / 2), chrome, d).position.set(inside - s * 0.04, ys - 0.12, back + 0.32); // the window winder's shaft...
   add(new THREE.SphereGeometry(0.018, 8, 6), black, d).position.set(inside - s * 0.07, ys - 0.12, back + 0.32); // ...its knob
   rbox(0.012, 0.03, 0.012, 0.004, chrome, inside, ys + 0.015, back + 0.1, d); // the lock button on the sill
-}
-
-/**
- * The screen's fittings: the kit's wipers parked along its foot (`wipers`, each [x, angle], their spindles in the scuttle below the glass), where the
- * rain lands on it, and the rear-view mirror at its top, in the middle, on its stem from the header.
- */
-export function addScreenFittings(
-  root: THREE.Object3D,
-  c: Pick<ShellBody, 'screenBase' | 'screenTop'>,
-  halfAt: (y: number) => number,
-  { wipers, black }: { wipers: readonly (readonly number[])[]; black: THREE.Material },
-): void {
-  const [zs, ys] = c.screenBase;
-  const [zt, yt] = c.screenTop;
-  for (const [x, ang] of wipers) {
-    const wiper = buildWiper({ len: 0.5, mats: { arm: black } });
-    wiper.position.set(x, ys + 0.022, zs + 0.03);
-    wiper.rotation.set(-Math.atan2(yt - ys, zs - zt), 0, ang);
-    wiper.rotation.order = 'YXZ';
-    root.add(markWiper(wiper, 1.85)); // sweeping up from the foot of the screen, past upright (#103)
-  }
-  addRainGlassBetween(root, { foot: [zs, ys], top: [zt, yt], halfFoot: halfAt(ys), halfTop: halfAt(yt) });
-  rbox(0.2, 0.06, 0.02, 0.01, black, 0, yt - 0.15, zt - 0.06, root, 'mirrorGlass');
-  tube([0, yt - 0.01, zt - 0.03], [0, yt - 0.12, zt - 0.06], 0.008, black, root, 5);
-}
-
-/** The gear lever's gaiter on the tunnel, and the handbrake behind it (`parkBrakeLever`, which Quad pulls). */
-export function addGaiterAndHandbrake(
-  root: THREE.Object3D,
-  c: Pick<ShellBody, 'screenBase' | 'seats'>,
-  { rubber, black, chrome }: { rubber: THREE.Material; black: THREE.Material; chrome: THREE.Material },
-): void {
-  const zs = c.screenBase[0];
-  add(new THREE.CylinderGeometry(0.03, 0.06, 0.06, 12), rubber, root).position.set(0, 0.38, zs - 0.62);
-  const hb = new THREE.Group();
-  hb.name = 'parkBrakeLever';
-  hb.userData.keep = true;
-  hb.position.set(0, 0.405, c.seats.driver.z - 0.1);
-  rbox(0.035, 0.03, 0.26, 0.012, black, 0, 0, 0.13, hb);
-  rbox(0.014, 0.014, 0.02, 0.004, chrome, 0, 0.005, 0.27, hb);
-  root.add(hb);
-}
-
-/** Puts a flat (z, y) shape on side `s` of the glasshouse, leaning in as it does, `inset` in from its foot: the quarter glass and the C pillar. */
-export function leaner(
-  root: THREE.Object3D, s: number, c: Pick<ShellBody, 'screenBase' | 'tumble'>, halfAt: (y: number) => number,
-): (shape: THREE.Shape, inset: number, mat: THREE.Material, name?: string) => void {
-  const ys = c.screenBase[1];
-  return (shape, inset, mat, name) => {
-    const g = new THREE.Group();
-    g.position.set(s * (halfAt(ys) - inset), ys, 0);
-    g.rotation.z = s * Math.atan(c.tumble);
-    add(new THREE.ShapeGeometry(shape).rotateY(-Math.PI / 2).translate(0, -ys, 0), mat, g, name);
-    root.add(g);
-  };
 }
