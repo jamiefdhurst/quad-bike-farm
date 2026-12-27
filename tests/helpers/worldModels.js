@@ -291,6 +291,7 @@ export async function buildWorldModels() {
   // The small farm's trough, pallets, churn and name board (#1514).
   shared('pubPicnicTable', 'pubRoundTables', 'pubPostSign', 'pubABoard'); // what stands outside the pub (#1543)
   shared('shopVegetableStand', 'shopCoal', 'shopLogs', 'shopBikeRack', 'shopNewspaperBoard', 'shopLitterBin', 'shopPostOfficeSign'); // and before the shop (#1544)
+  shared('villageMemorial', 'greenBench', 'greenNoticeBoard', 'greenDogBin', 'villageOak'); // and on the village green (#1547)
   shared('phoneKiosk', 'kioskTelephone'); // the telephone kiosk, and the telephone in it (#1545)
   shared('smallFarmTrough', 'smallFarmPallets', 'smallFarmChurn', 'smallFarmNameBoard');
   const street = await import('../../src/world/kits/streetFurniture.ts');

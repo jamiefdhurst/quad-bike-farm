@@ -887,6 +887,11 @@ export function shopGoodsMaterial(map: MeshStandardMaterial['map']): MeshStandar
   return new MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.5, side: DoubleSide, roughness: 0.8 });
 }
 
+/** The material of a sheet whose clear parts are cut away, seen from both sides (the green's papers, plates and chain, #1547). */
+export function cutSheetMaterial(map: MeshStandardMaterial['map']): MeshStandardMaterial {
+  return new MeshStandardMaterial({ map, alphaTest: 0.3, side: DoubleSide, roughness: 0.62 });
+}
+
 /**
  * Reflective tape (#1002), one tile 0.4 m along: red and white diagonal bars (`hazard`) for a barrier's beam and posts, or plain white with its
  * prismatic weave (`white`) for a sign's edge. Drawn bright and clean, as tape is; it is the material's gloss that throws a headlamp back.
@@ -1220,6 +1225,7 @@ export const KIT: Kit = {
   name: 'Village textures',
   about: 'The village\'s drawn textures: brick, tiles and thatch, signwriting and road signs, the pumps, the shop and the garage',
   helpers: {
+    cutSheetMaterial: 'the plain material of a sheet whose clear parts are cut away, for whoever draws one',
     carParkBays: 'where the car park\'s bays fall, as numbers',
   },
   pieces: [

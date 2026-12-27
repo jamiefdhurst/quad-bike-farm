@@ -12,7 +12,6 @@ const KIT = 'src/world/kits/nature.ts';
 
 const NOT_STONES = [
   { file: 'src/world/villageBuildings.ts', count: 2, why: "a climber's leaves on the pub and sweets on the shop's counter" },
-  { file: 'src/world/villageProps.ts', count: 1, why: "a village tree's crown" },
   { file: 'src/world/props.ts', count: 1, why: "the far trees' crowns" },
   { file: 'src/world/landmarkProps.ts', count: 1, why: "a tree's clumps of leaves (`foliage`)" },
   { file: 'src/world/riverProps.ts', count: 2, why: "the willow's crown and the pollard's knobbled head" },

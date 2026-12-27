@@ -25,7 +25,7 @@ export interface VillageShapeLayout {
 interface Heading { x: number; z: number; tx: number; tz: number }
 
 const inRect = (r: Bounds, x: number, z: number, margin = 0): boolean => x > r.minX - margin && x < r.maxX + margin && z > r.minZ - margin && z < r.maxZ + margin;
-export const OAK_CROWN = 5.2; // m a crown spreads from its trunk, a unit of scale (the oak in villageProps.ts)
+export const OAK_CROWN = 10.5; // m a crown spreads from its trunk, a unit of scale (villageOaks in villageGreenProps.ts)
 const outside = (r: Bounds, x: number, z: number): number => Math.hypot(Math.max(r.minX - x, 0, x - r.maxX), Math.max(r.minZ - z, 0, z - r.maxZ));
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);

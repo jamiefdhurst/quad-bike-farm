@@ -649,8 +649,8 @@ function drawProposed(root) {
   building(vg, 1180, 727, 20, 11, 'vhall');
   hit(rect(vg, 1036, 756, 116, 54, 'var(--m-grass)', { stroke: 'var(--m-hedge)', 'stroke-width': 1.2 }), 'vhall');
   path(vg, 'M1044 779 V787 M1144 779 V787 M1094 756 V810', '#ffffff', 1, { class: 'lbl' });
-  // the war memorial on the green
-  rect(vg, 1029, 711, 3, 3, 'var(--m-wall)', { class: 'lbl' });
+  // the war memorial on the green, by the street (#1547)
+  rect(vg, 1025.5, 720, 3, 3, 'var(--m-wall)', { class: 'lbl' });
   // the approach from the north: a small farm, then three houses in a row down to the bridge (#1520)
   [[918, 577.5], [918, 603.5], [918, 629.5]].forEach(([x, y]) => { building(vg, x + 4, y, 10, 7, 'village'); rect(vg, x + 15, y - 2, 12, 11, 'var(--m-garden)', { class: 'lbl' }); });
   hit(rect(vg, 930, 440, 54, 40, '#e8e2cf', { stroke: 'var(--m-wall)', 'stroke-width': 1.2 }), 'village');

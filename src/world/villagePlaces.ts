@@ -18,6 +18,7 @@ import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame
 import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
+import { greenSpots, greenThings, GREEN_SOLID } from './villageGreen.ts';
 import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
 import { postSign, roundTables } from './pubGarden.ts';
 import { shopFrontThings } from './shopFront.ts';
@@ -34,7 +35,7 @@ export const HOUSE_DESIGNS = ['thatched', 'gabled', 'bungalow', 'terrace', 'farm
 
 /** m: the colliders' half sizes, each the drawing code's (a pair is along x, then along z). */
 export const VILLAGE_SOLID = {
-  lamp: 0.14, signPost: 0.08, villageSign: [1.3, 0.9], phone: 0.5, bench: [0.9, 0.3], greenBench: [0.85, 0.3], memorial: 0.8, oak: 0.5,
+  lamp: 0.14, signPost: 0.08, villageSign: [1.3, 0.9], phone: 0.5, bench: [0.9, 0.3], oak: 0.5,
   picnic: [1.0, 0.8], shelter: { w: 3.2, d: 1.3, over: 0.1 },
   shed: [1.1, 0.85], gable: { w: 3.8, projection: 1.1 }, gatepost: 0.2, letterbox: 0.1,
   kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, pubSignPost: 0.13, roundTable: 0.42, gardenChair: 0.23, bay: { x: -2.4, half: 2.1 }, pillarBox: 0.3,
@@ -92,12 +93,6 @@ export function giveWaySpot(S: Pick<VillageShape, 'street' | 'laneMouth'>): Spot
   return bell ? giveWayStand({ mouth: S.laneMouth, out: { x: -samples[0].tx, z: -samples[0].tz }, halfWidth, bell }) : null;
 }
 
-/** The green's bench and its memorial, from the green's corner. */
-export function greenSpots(S: VillageShape): { bench: Spot, memorial: Spot } {
-  const gr = S.v.green;
-  return { bench: { x: gr.x + 0.4, z: gr.z + 2.4 }, memorial: { x: gr.x + 3.2, z: gr.z - 0.2 } };
-}
-
 /** The street's furniture as the list takes it, each by its collider. */
 export function streetFurnitureThings(S: VillageShape): KitThing[] {
   const V = VILLAGE_SOLID;
@@ -110,8 +105,9 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
   const sh = V.shelter;
   out.push(box('prop', "the village's bus shelter", S.v.busStop.x, S.v.busStop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, streetTurnAt(S, S.v.busStop.x), true));
   const green = greenSpots(S);
-  out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.greenBench[0], V.greenBench[1], 0, true));
-  post('memorial on the green', green.memorial, V.memorial);
+  out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.bench[0], V.bench[1], green.bench.yaw, true));
+  out.push(box('prop', "the village's memorial on the green", green.memorial.x, green.memorial.z, GREEN_SOLID.steps, GREEN_SOLID.steps, green.memorial.yaw, true));
+  out.push(...greenThings(S));
   if (!S.closed) {
     out.push(box('prop', "the village's bench up the street", S.v.farBench.x, S.v.farBench.z, V.bench[0], V.bench[1], streetTurnAt(S, S.v.farBench.x), true));
     for (const s of approachSignSpecs(S.v)) {
@@ -261,7 +257,7 @@ function shopWalls(b: NonNullable<VillageShape['shop']>): Rect[] {
 }
 
 /** What stands along the street that isn't the pub's or its ends' signs: what moved when the street was bent (#1537). */
-const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign/;
+const STREET_MOVED = /lamp post|phone box|bus shelter|bench|memorial|oak|20 sign| on the green$/;
 
 /**
  * What is solid along the village's street (#1537), as rectangles: each house, its garden's hedges, front, gateposts and bins (#1528), the shop, their sheds and parts, and the street's furniture and oaks. What was left

@@ -85,7 +85,6 @@ function materialSet(random: Random) {
     hedge: new THREE.MeshStandardMaterial({ map: hedgeTexture(random), roughness: 1 }),
     leaf: std(0x3c6a2e, { roughness: 1 }),
     bark: std(0x4a3a2a, { roughness: 1 }),
-    crown: std(0x3f6a2c, { roughness: 1 }),
     blooms: [std(0xd8423a, { roughness: 0.7 }), std(0xf0c030, { roughness: 0.7 }), std(0xc064c8, { roughness: 0.7 }), std(0xf4f0e8, { roughness: 0.7 })],
     bedding: beddingMaterial(), // the tubs' and window boxes' planting (#1511), on numbers of its own
     glass: overFrom(glaze(new THREE.MeshStandardMaterial()), 1), // rooms behind it and the sky over it (villageWindows.ts, #1517)
