@@ -17,6 +17,7 @@ import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
 import { shopFrontThings } from '../src/world/shopFront.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
+import { streetTurnAt } from '../src/world/villageFronts.ts';
 import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, shopParts, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
@@ -61,6 +62,22 @@ function withMainsKiosk(boxes) {
   boxes[i] = [x, heights.heightAt(x, back) + 1.25, back, 0.5, 1.25, 0.5, boxes[i][6]];
 }
 
+/** Main's boxes round the pillar box, on the grass past the shop's paving, and round the bench at the street's far end, on its other verge, in place of the ones they have now (#1546). */
+function withMainsCastings(boxes) {
+  const S = villageShape(LAYOUT);
+  const b = S.shop;
+  const { pillarBox } = shopParts(b);
+  const was = frameWorld(b, b.halfX + 1.2, b.halfZ + 1.4);
+  const post = boxes.findIndex(([x, , z, hx]) => hx === VILLAGE_SOLID.pillarBox && Math.hypot(x - (b.x - pillarBox.x), z - (b.z - pillarBox.z)) < 1e-6);
+  expect(post).toBeGreaterThan(-1);
+  boxes[post] = [was.x, heights.heightAt(b.x, b.z) + 0.75, was.z, ...boxes[post].slice(3)];
+  const { x, z } = S.v.farBench;
+  const i = boxes.findIndex((q) => q[0] === x && q[2] === z);
+  expect(i).toBeGreaterThan(-1);
+  const [mx, mz] = fromPlan([1208, 712.6]);
+  boxes[i] = [mx, heights.heightAt(mx, mz) + 0.45, mz, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], streetTurnAt(S, mx)];
+}
+
 /**
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
  * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from; `putBack(boxes)` changes the boxes alone.
@@ -88,7 +105,9 @@ function built(name, alter = null, random = streamFor(name), putBack = null) {
     laneTexture: () => fakeCanvas(),
   };
   BUILDERS[name](c);
+  if (putBack === withMainsKiosk) withMainsCastings(boxes); // (#1546)
   if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
+  if (alter && name === 'buildVillage') withMainsCastings(boxes); // (it finds the shop's pillar box where it is now, so after that)
   if (alter && name === 'buildVillage') withMainsKiosk(boxes); // (#1545)
   putBack?.(boxes);
   alter?.(scene, boxes);
@@ -190,7 +209,9 @@ const BEFORE = {
   // seven colliders in place of three crates', and with those put back every collider is main's 859 and 2fc386d7 (the last test below), and no chance drawn is another's.
   // #1545 rebuilt the telephone kiosk and stood it on the pavement: re-recorded for its one collider, and with main's put back every collider is main's 863 and cbb82d64 (the last
   // test below). No chance drawn is another's, and every triangle drawn more than 3 m from it is main's.
-  buildVillage: { colliders: 863, colliderHash: 'e439f508', drawnHash: '564d3c06' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1546 rebuilt the pillar box, the lamp posts and the far bench, and moved the box on to the shop's paving and the bench to face the fields: re-recorded for the two colliders, and
+  // with main's put back every collider is main's 863 and e439f508 (the last test below). No chance drawn is another's.
+  buildVillage: { colliders: 863, colliderHash: '969934df', drawnHash: '5969f7bc' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -583,5 +604,15 @@ describe('the telephone kiosk (#1545)', () => {
     const chance = streamFor('buildVillage');
     const now = built('buildVillage', null, chance, withMainsKiosk);
     expect([now.colliders, now.colliderHash, chance()]).toEqual([863, 'cbb82d64', 0.5856729686126793]);
+  });
+});
+
+describe("the street's pillar box and far bench (#1546)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are all that moved: with their boxes back where main had them every collider is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', null, chance, withMainsCastings);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([863, 'e439f508', 0.5856729686126793]);
   });
 });

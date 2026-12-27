@@ -15,7 +15,8 @@ import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { frontPaving, streetTurnAt, type FrontPaving } from './villageFronts.ts';
+import { frontPaving, pavementEdgeAt, streetTurnAt, type FrontPaving } from './villageFronts.ts';
+import { BENCH_PAD } from './streetCastings.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
@@ -85,6 +86,7 @@ export function mergeInto(root: THREE.Object3D): void {
   root.updateMatrixWorld(true);
   const inverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const byMaterial = new Map<THREE.Material | THREE.Material[], THREE.BufferGeometry[]>();
+  const unshadowed: typeof byMaterial = new Map(); // what says it throws no shadow, by itself (#1546)
   const meshes: THREE.Mesh[] = [];
   root.traverse((o) => {
     if (o instanceof THREE.Mesh && !o.userData.proxyId && !o.userData.keep) meshes.push(o);
@@ -94,14 +96,16 @@ export function mergeInto(root: THREE.Object3D): void {
     const kept = ['position', 'normal', 'uv', ...(o.material instanceof THREE.Material && o.material.vertexColors ? ['color'] : [])]; // the bedding's shade (#1511)
     for (const name of Object.keys(geo.attributes)) if (!kept.includes(name)) geo.deleteAttribute(name);
     if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
-    const geos = byMaterial.get(o.material) ?? [];
-    if (!byMaterial.has(o.material)) byMaterial.set(o.material, geos);
+    const into = o.userData.noShadow ? unshadowed : byMaterial;
+    const geos = into.get(o.material) ?? [];
+    if (!into.has(o.material)) into.set(o.material, geos);
     geos.push(geo);
     o.removeFromParent(); // (each was found under the root, so it has a parent)
     o.geometry.dispose();
   }
-  for (const [material, geos] of byMaterial) {
+  for (const into of [byMaterial, unshadowed]) for (const [material, geos] of into) {
     const mesh = new THREE.Mesh(mergeGeometries(geos), material);
+    if (into === unshadowed) mesh.userData.noShadow = true;
     root.add(mesh);
   }
 }
@@ -171,10 +175,29 @@ function pavementEnds(ctx: Pick<VillageContext, 'S' | 'M' | 'heights' | 'root'>,
     sheet(parts, facing(end.rows), gravel);
     chips.push(...end.chips);
   }
+  benchPad(ctx, (rows, material) => sheet(parts, rows, material)); // in the same sheets, as it is by the north one's end (#1546)
   for (const m of [...[...parts].map(([material, part]) => sheetMesh(part, material)), new THREE.Mesh(mergeGeometries(chips), gravel)]) {
     m.name = 'pavementEnd';
     ctx.root.add(m);
   }
+}
+
+/** The paved pad the bench at the street's far end stands on (#1546), from under the pavement's back edge out behind it, an edging down each of its other sides into the grass. */
+function benchPad({ S, M, heights }: Pick<VillageContext, 'S' | 'M' | 'heights'>, lay: (rows: SheetVertex[][], material: THREE.Material) => void): void {
+  const { half, deep } = BENCH_PAD;
+  const cx = S.v.farBench.x;
+  const at = (x: number, out: number, sunk = 0): SheetVertex => { // `out` m behind the pavement's back edge
+    const z = pavementEdgeAt(S, x, false) - out;
+    const top = PAVEMENT_LIFT - UNDER_PAVEMENT.below + (TERRACE_LIFT - PAVEMENT_LIFT + UNDER_PAVEMENT.below) * clamp01(out / 0.3);
+    return { x, y: heights.heightAt(x, z) + (sunk ? -0.05 : top), z, u: x / 1.2, v: z / 1.2 };
+  };
+  const along = Array.from({ length: 6 }, (_, i) => cx - half + (i / 5) * 2 * half);
+  const outs = [-UNDER_PAVEMENT.in, 0.3, deep / 2, deep];
+  lay(along.map((x) => outs.map((o) => at(x, o))), M.paving);
+  const skirt = (line: readonly (readonly [number, number])[]): void => lay(line.map(([x, o]) => [at(x, o), at(x, o, 1)]), M.kerb);
+  skirt(along.map((x) => [x, deep] as const));
+  skirt([...outs].map((o) => [along[0], o] as const));
+  skirt([...outs].reverse().map((o) => [along[5], o] as const));
 }
 
 /** m: how far the paving before a building goes in under the pavement's edge, and how far below its top. */
@@ -647,14 +670,14 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
 
   // Street furniture.
   // Each stands where the placement list has it (villagePlaces.ts, #1228).
-  for (const p of lampSpots(S)) lampPost(ctx, p.x, p.z, p.towards);
+  lampSpots(S).forEach((p, i) => lampPost(ctx, p.x, p.z, p.towards, i + 1)); // numbered from the lane
   skipDraws(random, KIOSK_DRAWS);
   phoneBox(ctx, S.v.phone, streetTurnAt(S, S.v.phone.x));
   busShelter(ctx);
   green(ctx);
   skipDraws(random, 4 * VILLAGE_SIGN_DRAWS); // what the two village signs at the junction drew before they went (#1530), so all after stands where it stood
   if (!S.closed) {
-    streetBench(ctx, S.v.farBench, streetTurnAt(S, S.v.farBench.x));
+    streetBench(ctx, S.v.farBench, streetTurnAt(S, S.v.farBench.x) + Math.PI, TERRACE_LIFT); // its back to the street
     const near = (s: { x: number, z: number }): boolean => S.nearApproach(s.x, s.z, APPROACH_SIGN_REACH);
     approachSigns(ctx, (s) => !near(s));
     skipDraws(random, 2 * VILLAGE_SIGN_DRAWS); // and the one at the A-road's end of the street
@@ -719,7 +742,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
   // Nor do the shop's goods and signs, whose stand, pallets and bracket do: its front faces north, in the shop's own shadow (#1544).
   for (const m of [road, line, M.groundPaint, M.grating, goods, officeSigns]) m.userData.flat = true;
-  for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
+  for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && (o.userData.noShadow || (o.material instanceof THREE.Material && o.material.userData.flat))) o.castShadow = false; });
   scene.add(root, garage);
   // The garage's far shapes are the last of the village's, so the two are one mesh while both are far, and a mesh of its own while the street alone is full (`FarShare`).
   const { shapes: garageMore, lit } = garageFarShapes(S, heights.heightAt) ?? { shapes: {}, lit: {} };
