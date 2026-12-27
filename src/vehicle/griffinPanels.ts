@@ -257,6 +257,10 @@ function cut(): GriffinPanels {
     }
     return moved;
   };
+  // The channel behind each groove, its edges turned out to the bumper's back so no daylight comes down through it. The low ones are wider, where the bumper
+  // turns under; so wide a one would come through the bumper higher up.
+  const highGroove: Flat = [[-0.008, 0.003], [-0.007, -0.005], [0.007, -0.005], [0.008, 0.003]];
+  const lowGroove: Flat = [[-0.021, 0.002], [-0.016, -0.003], [0.016, -0.003], [0.021, 0.002]];
   const frontCuts = [notch(G.front.y, G.front.z, 1), notch(G.frontLow.y, G.frontLow.z, 1, G.frontLow.slot)];
   const rearCuts = [notch(G.rear.y, G.rear.z, -1), notch(G.rearLow.y, G.rearLow.z, -1)];
   const lampFoot = front(L.lampFoot);
@@ -305,8 +309,8 @@ function cut(): GriffinPanels {
     frontBumper: flared(bumper(frontTop, L.bumperFrontSide, T.foot.front, frontCuts, 1), [[1.466, 0.598], ...L.bumperFrontSide], T.flare.front, 1),
     rearBumper: flared(bumper(rearTop, L.bumperRearSide, T.foot.rear, rearCuts, -1), [[-1.5, 0.668], ...L.bumperRearSide], T.flare.rear, -1),
     frontCheek: cheek(L.bumperFrontSide, T.flare.front), rearCheek: cheek(L.bumperRearSide, T.flare.rear),
-    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), [[-0.018, -0.003], [0.018, -0.003], [-0.018, -0.004]], { caps: false, turn: 0.06 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
-      sweep(skin, whole(front([[0.42, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.035, -0.02], [0.035, -0.02]], { caps: false })),
+    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), i % 2 ? lowGroove : highGroove, { caps: false, turn: 0.06 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
+      sweep(skin, whole(front([[0.42, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.034, 0.002], [-0.031, -0.02], [0.031, -0.02], [0.034, 0.002]], { caps: false })), // the slot's back, its edges turned out to meet the bumper
     // Behind the join between each bumper and the paint over it, so no daylight shows through it from low down.
     bumperShut: joined(...[frontTop.filter((p) => p[0] > 0.63), rearTop.filter((p) => p[0] > 0.6 && p[1] < 0.67)].map((l) => sweep(skin, l, [[-0.016, -0.0165], [0.016, -0.0165], [-0.016, -0.0175]], { caps: false }))),
     archFront: archF.trim, archRear: archR.trim,

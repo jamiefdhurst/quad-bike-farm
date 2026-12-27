@@ -156,7 +156,7 @@ describe('the Griffin at its real size', () => {
 
   it('keeps everything inside its skin that is not fitted to the outside of it', () => {
     expect(body().outsideSkin({
-      standsOff: /^(mirror|mirrorGlass|headlightBeam|wiperArm|wiperBlade|stayRod|stayHook|aerial|jessSpoiler|silencer\w*|mudflap)$/,
+      standsOff: /^(mirror|mirrorGlass|headlightBeam|wiperArm|wiperBlade|stayRod|stayHook|aerial|jessSpoiler|decal_badge|silencer\w*|mudflap)$/,
       past: (y) => y < 0.3, // under the car
       flared: /^(archTrim|bumper)$/, // which stand out from the paint round the wheels, as the photos measure
     })).toEqual([]);

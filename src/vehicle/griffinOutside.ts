@@ -41,8 +41,8 @@ export const GRIFFIN_INNER_WING = 0.552; // the inner wings' inside face, either
 export const griffinBonnetAt = (z: number): number => Math.min(...[0, 0.5].map((x) => ON.onto([x, ON.top(x, z), Math.min(z, 1.78)], [0, 1, 0])[1]));
 
 /** A rounded lump, `w` by `h` by `d`, squarer the smaller `e` is, cut off flat behind at `cut` (a share of half its depth). */
-function moulded(w: number, h: number, d: number, e: number, cut: number): THREE.BufferGeometry {
-  const g = new THREE.SphereGeometry(1, 20, 14);
+function moulded(w: number, h: number, d: number, e: number, cut: number, fine = true): THREE.BufferGeometry {
+  const g = fine ? new THREE.SphereGeometry(1, 20, 14) : new THREE.SphereGeometry(1, 12, 8);
   const p = g.attributes.position;
   const on = (v: number) => Math.sign(v) * Math.abs(v) ** e;
   for (let i = 0; i < p.count; i++) p.setXYZ(i, (on(p.getX(i)) * w) / 2, (on(p.getY(i)) * h) / 2, (Math.max(-cut, on(p.getZ(i))) * d) / 2);
@@ -139,7 +139,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     };
     // The handle: a black cup let in to the door, the pull across the top of it and the lock at its back end.
     fit(add(paddedSlab(0.162, 0.082, 0.02, 0.008), M.plastic, d), 0.772, -0.265, 0.002);
-    fit(add(paddedSlab(0.132, 0.054, 0.014, 0.003), M.black, d), 0.77, -0.262, 0.0062);
+    fit(add(bevelBox(0.132, 0.054, 0.003, 0.001), M.black, d), 0.77, -0.262, 0.0062);
     fit(add(bevelBox(0.128, 0.026, 0.012, 0.004), M.plastic, d, 'doorHandle'), 0.785, -0.258, 0.011);
     fit(add(new THREE.CylinderGeometry(0.0085, 0.0085, 0.005, 12).rotateX(Math.PI / 2), M.chrome, d), 0.757, -0.323, 0.0085);
     // The mirror: a big rounded black housing standing out from the corner on a thick arm, on the door (so it swings with it).
@@ -149,7 +149,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     mirror.position.set(s * 0.81 - hinge[0], 0.955, 0.545 - hinge[2]);
     add(moulded(0.2, 0.128, 0.17, 0.62, 0.72), M.plastic, mirror);
     add(paddedSlab(0.166, 0.096, 0.03, 0.004), M.glass, mirror, 'mirrorGlass').position.set(0, 0, -0.0625); // and its glass, facing back
-    const arm = add(moulded(0.13, 0.07, 0.12, 0.7, 1), M.plastic, mirror);
+    const arm = add(moulded(0.13, 0.07, 0.12, 0.7, 1, false), M.plastic, mirror);
     arm.position.set(-s * 0.092, -0.03, 0.04);
     arm.rotation.set(0, s * 0.35, s * 0.2);
     mergeStatic(d);
@@ -210,20 +210,27 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     const lock = new THREE.ExtrudeGeometry(pod, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
     const lp = lock.attributes.position;
     const under = (x: number, y: number) => ON.onto([Math.abs(x), y, ON.end(x, y, -1)], [0, 0, -1]);
-    const lz = under(0, 0.88)[2];
-    for (let i = 0; i < lp.count; i++) { // bent to the hatch, or its foot is sunk in the paint
-      const on = under(lp.getX(i), 0.88 + lp.getY(i) * 0.81);
-      const n = ON.normal(on);
-      const out = lp.getZ(i) - 0.002;
-      lp.setXYZ(i, -lp.getX(i), on[1] - 0.88 + n[1] * out, on[2] - lz + n[2] * out);
+    // Its face is flat, from close to the hatch under the glass to clear of the ledge over the plate, and its back is let in to the paint all the way down.
+    const [high, low] = [0.934, 0.832];
+    const [hz, fz] = [under(0, high)[2] - 0.013, under(0, low)[2] - 0.014];
+    const face = (y: number) => hz + ((fz - hz) * (high - y)) / (high - low);
+    const lean = Math.atan2(hz - fz, high - low);
+    for (let i = 0; i < lp.count; i++) {
+      const y = (high + low) / 2 + (lp.getY(i) / 0.114) * (high - low);
+      const back = lp.getZ(i) < 0.006;
+      const out = back ? 0 : lp.getZ(i) - 0.016;
+      lp.setXYZ(i, -lp.getX(i), y + out * Math.sin(lean) - 0.88, (back ? under(lp.getX(i), y)[2] + 0.006 : face(y) - out * Math.cos(lean)) - hz);
     }
     lock.computeVertexNormals();
-    add(lock, M.plastic, H, 'hatchHandle').position.set(0, 0.88 - yr, lz - zr);
-    onHatch(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0, 0.853, 0.0175);
-    const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }); // on the lock's upper face, which leans further over than the hatch under it
-    badge.position.set(0, 0.9135 - yr, -1.6655 - zr);
-    badge.rotation.set(-0.863, Math.PI, 0, 'YXZ');
-    H.add(badge);
+    add(lock, M.plastic, H, 'hatchHandle').position.set(0, 0.88 - yr, hz - zr);
+    /** Stands a flat thing on that face, at y. */
+    const onFace = <O extends THREE.Object3D>(o: O, y: number, out: number): O => {
+      o.position.set(0, y + out * Math.sin(lean) - yr, face(y) - out * Math.cos(lean) - zr);
+      o.rotation.set(-lean, Math.PI, 0, 'YXZ');
+      return o;
+    };
+    onFace(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0.862, 0.0015);
+    H.add(onFace(decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }), 0.91, 0.0012));
     // The rear wiper, its spindle under the glass.
     const rw = buildWiper({ len: 0.42, mats: { arm: M.black } });
     onHatch(rw, 0.1, 0.925, 0.004);

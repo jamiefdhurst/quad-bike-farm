@@ -205,7 +205,7 @@ export function addGriffinInside({ quad, root, trim, webbing, dark, glass, chrom
       }
       put(boxUv(mergeTrim(slats), 'plastic'), trim.dash);
       put(boxUv(flat(0.56, 0.105, 0.05, 0.034, -0.06, 0.428, 0.02), 'plastic'), trim.dash); // the pocket, standing out behind them
-      put(flat(0.5, 0.006, 0.0028, 0.012, -0.06, 0.4785, 0.021), dark); // and its mouth
+      put(new THREE.BoxGeometry(0.012, 0.006, 0.5).translate(D.x - 0.021, 0.4785, -0.06), dark); // and its mouth
       const H = CAB.pull;
       const black = [
         flat(0.2, 0.086, 0.034, 0.036, H.z, H.y, 0.008), flat(0.094, 0.042, 0.016, 0.01, H.z + 0.008, H.y - 0.002, 0.0265),

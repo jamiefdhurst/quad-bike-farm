@@ -676,7 +676,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildRoadWheel` | A road wheel with its axle along x, its face on the +x side (`side` flips it), without the tyre | kind, { rimR, width, side, nuts, style, spokes, mats } | steel, slots, holes, hubcap, trim, alloy |  | 3 | 1,248 | 2 | 5 |
+| `buildRoadWheel` | A road wheel with its axle along x, its face on the +x side (`side` flips it), without the tyre | kind, { rimR, width, side, nuts, style, spokes, mats } | steel, slots, holes, hubcap, trim, alloy |  | 3 | 1,312 | 2 | 5 |
 
 ### Seats
 

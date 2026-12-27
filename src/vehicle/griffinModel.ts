@@ -112,14 +112,22 @@ function trimMaterials(own: boolean) {
     dash: trimMaterial('plastic', 0x5a5a5d, { roughness: 0.62 }),
     lining: Object.assign(trimMaterial('vinyl', 0x9c968c, { roughness: 0.95 }), { side: THREE.DoubleSide, normalMap: null, bumpMap: null }), // no grain: it is lit as from the windows, and a grain worked out from that light came out as specks
     inner: INNER,
+    dark: DEEP,
     metal: SEAT_STEEL,
   };
-  for (const m of [trim.bucket, trim.print, trim.card, trim.vinyl, trim.floor, trim.dash, trim.lining]) dulls(m); // out of the sun it only dulls, as the Crag's does
+  for (const m of [trim.bucket, trim.print, trim.card, trim.vinyl, trim.floor, trim.dash]) dulls(m); // out of the sun it only dulls, as the Crag's does (the pale lining would go near black)
   return trim;
 }
 /** The inside's black plastic, apart from the outside's, which the road's mud dries on, and the seats' steel, which stays as clean as they do. */
 const INNER = dulls(paletteMaterial('plastic', { colour: 0x1d1e1f }).clone());
+const DEEP = dulls(paletteMaterial('plastic', { colour: 0x141516 }).clone()); // the slots and hollows in it, which no mud gets in
 const SEAT_STEEL = paletteMaterial('paintedSteel', { colour: 0x3a3c3e });
+
+/** Jess's fluffy dice and her air freshener. */
+const DICE = {
+  fluff: dulls(new THREE.MeshStandardMaterial({ color: 0xff7ac8, roughness: 1 })),
+  tree: dulls(new THREE.MeshStandardMaterial({ color: 0x3fae4a, roughness: 0.8 })),
+};
 
 // Wheels -------------------------------------------------------------------------------
 
@@ -187,7 +195,7 @@ export function buildGriffinModel(
     paint, faded, wing: own ? PAL.primer : paint, lens: lensMat, tail: tailMat, smoked: PAL.smoked, amber: PAL.amber, reverse: PAL.smoke, black: PAL.black, plastic: PAL.plastic, under: PAL.under,
     chrome: PAL.chrome, steel: PAL.steel, rust: PAL.rust, glass: PAL.glass,
   }, { reg: reg_, own, passing });
-  addGriffinInside({ quad, root, trim, webbing, dark: PAL.under, glass: PAL.glass, chrome: PAL.chrome, red: PAL.red, rubber: PAL.rubber, own, passing });
+  addGriffinInside({ quad, root, trim, webbing, dark: DEEP, glass: PAL.glass, chrome: PAL.chrome, red: PAL.red, rubber: PAL.rubber, own, passing });
   const hatch = quad.getObjectByName('hatch');
   if (hatch) mergeStatic(hatch); // the outside's pieces and the trim's, each material in one
   poseGriffinHatch(quad, 0);
@@ -198,7 +206,6 @@ export function buildGriffinModel(
   // screen, the bass box in the boot (the hatch's own are on it: the spoiler and the sticker).
   function addJess() {
     const [HY, HZ] = [1.19, 0.11]; // under the mirror
-    const fluff = dulls(new THREE.MeshStandardMaterial({ color: 0xff7ac8, roughness: 1 }));
     const SPOTS = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]]]; // one, two and three; four and five are two twos, and a one in the middle
     const faces = [SPOTS[0], [...SPOTS[1], [-1, 1], [1, -1]], SPOTS[1], [...SPOTS[2], [-1, 1], [1, -1]], SPOTS[2], [-1, 0, 1].flatMap((y) => [[-1, y], [1, y]])];
     const turns = [[0, 0], [0, Math.PI / 2], [0, Math.PI], [0, -Math.PI / 2], [Math.PI / 2, 0], [-Math.PI / 2, 0]];
@@ -206,8 +213,8 @@ export function buildGriffinModel(
     for (const [x, dy, r] of [[-0.027, 0.125, 0.3], [0.03, 0.15, -0.4]]) { // each on its own end of the string
       tube([0, HY, HZ], [x, HY - dy + 0.02, HZ], 0.0012, PAL.black, root, 4);
       const die = new THREE.Group();
-      rbox(0.046, 0.046, 0.046, 0.009, fluff, 0, 0, 0, die);
-      add(spots.clone(), PAL.black, die);
+      rbox(0.046, 0.046, 0.046, 0.009, DICE.fluff, 0, 0, 0, die);
+      add(spots.clone(), INNER, die);
       die.position.set(x, HY - dy, HZ);
       die.rotation.set(r, r * 0.7, 0.2);
       root.add(die);
@@ -215,7 +222,7 @@ export function buildGriffinModel(
     // The freshener, a flat card tree.
     const fir = [[0.005, -0.036], [0.005, -0.026], [0.024, -0.026], [0.0135, -0.009], [0.019, -0.009], [0.0095, 0.008], [0.0135, 0.008], [0, 0.034]];
     const tree = new THREE.Shape([...fir, ...fir.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y)));
-    const card = add(new THREE.ExtrudeGeometry(tree, { depth: 0.002, bevelEnabled: false }), dulls(new THREE.MeshStandardMaterial({ color: 0x3fae4a, roughness: 0.8 })), root);
+    const card = add(new THREE.ExtrudeGeometry(tree, { depth: 0.002, bevelEnabled: false }), DICE.tree, root);
     card.position.set(0.06, HY - 0.078, HZ + 0.004);
     card.rotation.y = 0.35;
     tube([0.012, HY, HZ], [0.06, HY - 0.046, HZ + 0.005], 0.001, PAL.black, root, 4);
@@ -257,7 +264,7 @@ export function buildGriffinModel(
     amber: PAL.amber,
     smoke: PAL.smoke,
     tailMat,
-    clean: [...Object.values(trim), webbing, ...bayMaterials()],
+    clean: [...Object.values(trim), ...Object.values(DICE), webbing, ...bayMaterials()],
     casts: [paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome],
     glass: PAL.glass,
   });

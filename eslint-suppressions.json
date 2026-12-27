@@ -538,7 +538,7 @@
   },
   "src/vehicle/griffinModel.ts": {
     "farm/material-from-kit": {
-      "count": 25
+      "count": 22
     }
   },
   "src/vehicle/harrowModel.ts": {
@@ -1504,11 +1504,6 @@
     }
   },
   "tests/garmentMesh.test.js": {
-    "no-unused-vars": {
-      "count": 1
-    }
-  },
-  "tests/griffinModel.test.js": {
     "no-unused-vars": {
       "count": 1
     }
