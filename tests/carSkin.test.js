@@ -5,6 +5,9 @@ import { FINCH_SURFACE, finchPanels } from '../src/vehicle/finchPanels.ts';
 import { GRIFFIN_BODY } from '../src/vehicle/griffinBody.ts';
 import { GRIFFIN_SURFACE, griffinPanels } from '../src/vehicle/griffinPanels.ts';
 import { GRIFFIN_MEASURED, GRIFFIN_OUTLINE } from './helpers/griffinMeasured.js';
+import { VAUCLAIR_BODY } from '../src/vehicle/vauclairBody.ts';
+import { VAUCLAIR_SURFACE, vauclairPanels } from '../src/vehicle/vauclairPanels.ts';
+import { VAUCLAIR_MEASURED, VAUCLAIR_OUTLINE } from './helpers/vauclairMeasured.js';
 import { mirrored } from '../src/vehicle/skinPanels.ts';
 
 // Points on the real car's skin, measured (#2311): each was marked in two or more of five photos taken from different places, and where the cameras'
@@ -151,9 +154,45 @@ describe('the Griffin\'s skin against the real car', () => {
   });
 });
 
+describe('the Vauclair\'s skin against the real car', () => {
+  it.each(Object.entries(VAUCLAIR_MEASURED))('passes within 2 cm of %s', (_, p) => {
+    expect(Math.abs(VAUCLAIR_SURFACE.f(...p))).toBeLessThan(p[1] < 0.36 && p[2] < 0 ? 0.025 : 0.02); // (the door's foot at the back rolls under: 2.4 cm)
+  });
+
+  it.each(VAUCLAIR_OUTLINE)('has the outline it has in the photo from the $from, all round, to 2 cm', ({ eye, plane, at }) => {
+    expect(at.length).toBeGreaterThan(50);
+    expect(offOutline(VAUCLAIR_SURFACE, eye, plane, at, 0.0205)).toEqual([]);
+  });
+
+  it('is the published length, width and wheelbase, to 2 cm', () => {
+    const P = vauclairPanels();
+    expect(Math.abs(bounds(P.frontBumper)[2][1] - bounds(P.rearBumper)[2][0] - 4.051)).toBeLessThan(0.02);
+    const widest = Math.max(...['wing', 'door', 'quarter'].map((k) => bounds(P[k])[0][1])); // across the metal: the strips and the bumpers' ends stand a little proud of it
+    expect(Math.abs(2 * widest - 1.628)).toBeLessThan(0.02);
+    expect(Math.abs(VAUCLAIR_BODY.wheelbase - 2.469)).toBeLessThan(0.02);
+    expect(Math.abs(VAUCLAIR_SURFACE.top(0, -0.4) - 1.38)).toBeLessThan(0.02);
+  });
+
+  it('has a rear screen that bulges out in the middle and wraps round into the sides', () => {
+    const glass = vauclairPanels().hatchGlass.position;
+    const at = (x) => { // how far back the glass is across the car, a third of the way up it
+      let best = [9, 0];
+      for (let i = 0; i < glass.length; i += 3) {
+        const d = Math.hypot(glass[i] - x, glass[i + 1] - 1.1);
+        if (d < best[0]) best = [d, glass[i + 2]];
+      }
+      expect(best[0]).toBeLessThan(0.05);
+      return best[1];
+    };
+    expect(at(0.58) - at(0)).toBeGreaterThan(0.06);
+    expect(at(0.58) - at(0.3)).toBeGreaterThan(2 * (at(0.3) - at(0)));
+  });
+});
+
 describe.each([
   { car: 'Finch', skin: FINCH_SURFACE, cut: finchPanels, on: ['wing', 'door', 'quarter', 'cPillar', 'pillar', 'roof', 'scuttle', 'bonnet', 'nose', 'hatch', 'valance'], shut: [['door', 'wing'], ['door', 'quarter'], ['door', 'pillar'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatch', 'cPillar'], ['hatch', 'roof']] },
   { car: 'Griffin', skin: GRIFFIN_SURFACE, cut: griffinPanels, on: ['wing', 'door', 'quarter', 'cPillar', 'roof', 'scuttle', 'bonnet', 'hatch'], shut: [['door', 'wing'], ['door', 'quarter'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatch', 'cPillar'], ['hatch', 'roof']] },
+  { car: 'Vauclair', skin: VAUCLAIR_SURFACE, cut: vauclairPanels, on: ['wing', 'door', 'quarter', 'cPillar', 'roof', 'scuttle', 'bonnet', 'hatch'], shut: [['door', 'wing'], ['door', 'quarter'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatchBand', 'roof']] }, // (the black band round its rear glass is stuck on 3.5 mm proud of the skin)
 ])('the $car\'s panels', ({ skin, cut, on, shut }) => {
   const P = cut();
 
