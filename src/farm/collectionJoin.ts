@@ -59,13 +59,13 @@ export interface CollectGame {
 }
 
 /** The girls and the big vehicles, as finding who is on one reads them. */
-export interface AboardGame {
+export interface GirlsOnGame {
   companions?: { quad?: unknown, fsm?: { is?(...names: string[]): boolean } | null, onHayRide?: unknown, trailer?: unknown }[] | null;
   bigs?: { of?(unit: unknown): { mount?: unknown } | null | undefined } | null;
 }
 
 /** The girl on `unit`, at its controls, sat on it, getting on or off it or in its other seat; none is undefined. */
-export function girlAboard(game: AboardGame, unit: { quad: unknown }): NonNullable<AboardGame['companions']>[number] | undefined {
+export function girlOnIt(game: GirlsOnGame, unit: { quad: unknown }): NonNullable<GirlsOnGame['companions']>[number] | undefined {
   const girls = game.companions ?? [];
   const big = game.bigs?.of?.(unit);
   return girls.find((c) => c.quad === unit.quad && c.fsm?.is?.('mounting', 'seated', 'dismounting', 'driving', 'shuffling', 'starting', 'cranking', 'pushing'))
@@ -76,7 +76,7 @@ export function girlAboard(game: AboardGame, unit: { quad: unknown }): NonNullab
 export function holdOn(game: CollectGame, unit: CollectUnit): CollectHold | null {
   const q = unit.quad;
   const v = q.velocity;
-  const her = girlAboard(game, unit);
+  const her = girlOnIt(game, unit);
   return collectHold({
     youOn: game.player?.isRiding && game.player.vehicle?.unit === unit,
     girlDriving: her?.quad === q && !!her.fsm?.is?.('driving', 'starting', 'cranking', 'pushing'),
