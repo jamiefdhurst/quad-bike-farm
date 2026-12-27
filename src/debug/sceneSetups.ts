@@ -46,6 +46,7 @@ import type { DEFAULT_EARLIER_PARAMS } from '../npc/earlier.ts';
 import type { Pod } from '../vehicle/dashPod.ts';
 import type { Tea, TeaContext, TeaEvent } from '../npc/tea.ts';
 import type { LightEvent, WorkLight } from '../npc/workLight.ts';
+import { parkClear, type ParkGame } from './parkClear.ts';
 import { workSpot, type GirlBench, type GirlBenchEvent } from '../npc/girlBench.ts';
 import type { BarnFind } from '../vehicle/barnFind.ts';
 import { benchStand } from '../world/barn.ts';
@@ -96,7 +97,7 @@ export interface Transporter { parked: THREE.Group, rig: MoverRig, pickup: Traff
 /** The barn's two painted bays, the small one for the quads and the big one in the second span, as the bench reads them. */
 interface SceneBays { bay: Bay, bay2: Bay }
 
-interface SceneOwnGame {
+interface SceneOwnGame extends Pick<ParkGame, 'physics' | 'RAPIER'> {
   moneyTin: { lidUp(): { x: number, z: number, heading: number } };
   companions: SceneGirl[];
   units: SceneUnit[];
@@ -105,7 +106,7 @@ interface SceneOwnGame {
   boardUnit: SceneUnit | null;
   ploverUnit: SceneUnit | null;
   player: GirlActionsGame['player'] & Pick<Player, 'moveTo' | 'yaw'>;
-  world: Pick<World, 'fields' | 'heightAt' | 'props'> & { layout: World['layout'] & SceneBays };
+  world: Pick<World, 'fields' | 'heightAt' | 'floorTopAt' | 'inBarn' | 'terrain' | 'props'> & { layout: World['layout'] & SceneBays };
   scene: THREE.Object3D;
   bench: Bench;
   workshop: Workshop;
@@ -1161,10 +1162,10 @@ export function girlAtBench(g: SceneGame, say: Say): string[] {
   if (g.girlBench.pending) return [`the bench is taken: ${g.girlBench.describe()}`];
   const there = g.bench.unitInBay()?.id;
   const usable = (u: SceneUnit): boolean => !u.quad.driver && !u.quad.rider && !u.engine.isRunning;
-  const u = g.girlUnits.find((x) => x.id === there) ?? g.girlUnits.find(usable); // the one parked there, or two would stand in one bay
+  const u = g.girlUnits.find((x) => x.id === there) ?? g.girlUnits.find(usable); // the one parked there, rather than moving it out for another
   if (!u || !usable(u)) return ['no quad is free and switched off for the bay: get off it or switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   say('tp me to bench');
   const spot = workSpot(bay); // where she works, as beside you would be beside where you were: you move on the next frame
   if (!standFree(g, amy, spot.x, spot.z, bay)) return stillDown(g);
@@ -1177,7 +1178,7 @@ export function benchMenu(g: SceneGame): string[] {
   const u = g.girlUnits.find((x) => !x.quad.driver && !x.quad.rider && !x.engine.isRunning);
   if (!u) return ['no quad is free and switched off to park in the bay: get off it or switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   setTimeout(() => g.bench.open(), 500); // once a frame has moved the quad's position to the bay, which the bench reads
   return [`the ${u.label} is in the bay and the bench menu opens on it: [W], [S] and the arrows move through it, [B] closes it (it needs the toolbox on the bench)`];
 }
@@ -1188,7 +1189,7 @@ export function handPlug(g: SceneGame, step = ''): string[] {
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   setTimeout(() => (g.bench.hand.debugStart('plug'), step && g.bench.hand.debugSkipTo(step)), 500); // once a frame has moved the quad to the bay, which the bench reads
   return ['the Farm 300 is in the bay with its plug job started by hand: pull the cap, then the plug spanner on the plug (ask a girl for it on her wheel)'];
 }
@@ -1222,7 +1223,7 @@ export function handTyre(g: SceneGame): string[] {
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   const f = u.quad.faults;
   if (!f.started.puncture) f.leave('puncture', 0.5);
   f.tyre = f.tyreWheels.includes(2) ? 2 : f.tyre; // the rear left, beside you at the bench
@@ -1238,7 +1239,7 @@ export function handCar(g: SceneGame, say: Say): string[] {
   const u = ['finch', 'griffin', 'tor'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
   if (!u) return ['this farm has no petrol car free here just now (the Finch, the Griffin or the Tor: away, not bought, or someone is in it)'];
   const bay = g.world.layout.bay2;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   say(`bonnet open ${u.id}`);
   setTimeout(() => startByHand(g, u, 'plug', jobSpec(u.model, 'plug')), 500);
   return [`the ${u.label} is in the big bay with its bonnet up and its plug change started by hand: each cap off by hand, then the plug spanner on the plug, then the next`];
@@ -1253,7 +1254,7 @@ export function handCarb(g: SceneGame, say: Say): string[] {
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   say('farm.washer true');
   setTimeout(() => g.bench.hand.debugStart('degum'), 500); // once a frame has moved the quad to the bay, which the bench reads
   return ['the Farm 300 is in the bay with "Strip and dip the gummed carb" started by hand: the flat screwdriver on the carb takes it off, then [E] at the parts washer to soak it and blow it through, then the screwdriver on the carb again; byhand carb, byhand tap for the other two'];
@@ -1264,7 +1265,7 @@ export function handCarCarb(g: SceneGame, say: Say): string[] {
   const u = ['tor', 'finch'].map((m) => g.units.find((x) => x.model === m && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning)).find(Boolean);
   if (!u) return ['this farm has no carb car free here just now (the Tor or the Finch: away, not bought, or someone is in it)'];
   const bay = g.world.layout.bay2;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   say(`bonnet open ${u.id}`);
   setTimeout(() => startByHand(g, u, 'carb', jobSpec(u.model, 'carb')), 500);
   return [`the ${u.label} is in the big bay with its bonnet up and "Clean the carb" started by hand: the air cleaner by hand, the cross-head screwdriver on the float bowl, blow the jets through, the bowl back and its screws up`];
@@ -1292,7 +1293,7 @@ const handTopUp = (model: string, bayName: keyof SceneBays, kind: string, says: 
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout[bayName];
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   u.engine.heat = 0; // cooled, so the cap comes off
   u.engine.soak = 0;
   if (kind === 'topEnd') u.engine.scuff = Math.max(u.engine.scuff ?? 0, 0.6); // scored, so there is something to see on the old piston (#1464)
@@ -1382,7 +1383,7 @@ const handWheel = (model: string, bayName: keyof SceneBays, kind: string, fault:
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout[bayName];
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   const f = u.quad.faults;
   const rear = f.tyreWheels?.find((i) => !(u.quad.layout?.wheels[i]?.front ?? true)) ?? 0;
   f.started[fault] = true;
@@ -1403,7 +1404,7 @@ const handBody = (model: string, kind: string, hurt: (q: SceneUnit['quad']) => u
   const u = g.units.find((x) => x.model === model && !x.quad.driver && !x.quad.rider && !x.quad.passenger && !x.engine.isRunning);
   if (!u) return [`there is no ${model} free on this farm just now (away, not bought, running or someone is on it)`];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   hurt(u.quad);
   setTimeout(() => startByHand(g, u, kind, g.bench.hand.specFor(u, kind)), 500); // once a frame has moved it to the bay
   return [`the ${u.label} is in the bay with ${says}`];
@@ -1435,7 +1436,7 @@ export function manualAmy(g: SceneGame, say: Say): string[] {
   if (!u) return ['there is no Farm 300 on this farm'];
   if (u.quad.driver || u.quad.rider || u.engine.isRunning) return ['the Farm 300 is running or ridden: get off it and switch it off first'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   const manual = g.bench.manual;
   if (!manual) throw new TypeError('the bench has no workshop manual'); // where the JavaScript threw turning its steps off
   manual.setGuide(false);
@@ -1615,7 +1616,7 @@ export const tuneTyres = (g: SceneGame, say: Say): string[] => {
   const u = g.units.find((x) => x.model === 'farm300' && !x.quad.driver && !x.quad.rider && !x.quad.passenger);
   if (!u) return ['there is no Farm 300 free on this farm just now (away, not bought or someone is on it)'];
   const bay = g.world.layout.bay;
-  u.quad.placeAt(bay.x, bay.z, bay.yaw ?? 0);
+  parkClear(g, u, bay);
   u.quad.tyres.psi[0] = 2;
   u.quad.physics.applyParams();
   return [`the ${u.label} is in the small bay with its front left tyre soft (2 psi) and the foot pump in your hands: look at its tyre valve and hold [E] to pump it up, a stroke at a time, letting go at the pressure you want; put the pump down ([G]) and hold [E] there to let it down`];

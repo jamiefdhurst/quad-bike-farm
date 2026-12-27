@@ -5,7 +5,7 @@
 // alone (Jamie, 20 December 2026), and tools/builtInPlay.mjs passes what is built with this file on the stack.
 
 import { Quaternion, Euler, type Camera, type Object3D } from 'three';
-import type RAPIER from '@dimforge/rapier3d-compat';
+import type * as RAPIER from '@dimforge/rapier3d';
 import { stream } from '../core/random.ts';
 import { makeAd, FOR_SALE, colourName, boughtLabel, type Ad, type Bought, type Market, type MarketParams, type MarketSpec } from './classifieds.ts';
 import { ALWAYS_TAKEN } from './secondBigs.ts';
@@ -111,7 +111,7 @@ const luckOf = (game: SpawnGame): Random => {
 const bakes = (coat: object): coat is { bakeStep(): boolean } => 'bakeStep' in coat && typeof coat.bakeStep === 'function';
 
 /** Whether a box of `model`'s footprint, turned to `yaw`, stands at (x, z) clear of everything solid but the ground. Always clear in a game without physics. */
-function freeFor(game: SpawnGame, model: string, yaw: number): (x: number, z: number) => boolean {
+export function freeFor(game: Pick<SpawnGame, 'physics' | 'RAPIER'> & { world: Pick<SpawnGame['world'], 'heightAt' | 'terrain'> }, model: string, yaw: number): (x: number, z: number) => boolean {
   const { physics, RAPIER: R } = game;
   if (!physics || !R) return () => true;
   const { hx, hz } = footprint(model);

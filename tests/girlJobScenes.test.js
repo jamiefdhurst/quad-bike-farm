@@ -15,7 +15,7 @@ function standIn({ dark = 1, riding = false, rider = null } = {}) {
     return { character: { id }, name: id, carry: null, endCarry() { this.carry = null; }, root: new THREE.Object3D(), holds, hold: (k) => holds.add(k), release: (k) => holds.delete(k), fsm: { is: (...s) => s.includes(riding ? 'driving' : 'idle') } };
   };
   const placed = [];
-  const unit = { id: 'farm300', label: 'Farm 300', quad: { rider, driver: null, placeAt: (x, z) => placed.push({ x, z }) }, engine: { isRunning: false } };
+  const unit = { id: 'farm300', label: 'Farm 300', quad: { rider, driver: null, groundOffset: 0, scale: 1, physics: { reset: () => {} }, placeAt: (x, z) => placed.push({ x, z }) }, engine: { isRunning: false } };
   const events = [];
   const said = [];
   const random = () => 0.5;
@@ -25,7 +25,7 @@ function standIn({ dark = 1, riding = false, rider = null } = {}) {
     girlUnits: [unit],
     riddenUnit: null,
     player: { position: new THREE.Vector3(10, 0, 10) },
-    world: { heightAt: () => 0, layout: { yard: { x: 0, z: 0 }, bay: { x: 12, z: 12, yaw: 0, halfX: 1, halfZ: 1.5 } } },
+    world: { heightAt: () => 0, floorTopAt: () => 0, layout: { yard: { x: 0, z: 0 }, bay: { x: 12, z: 12, yaw: 0, halfX: 1, halfZ: 1.5 } } },
     settleGirl: () => {},
     graphics: {},
     removed: [],
