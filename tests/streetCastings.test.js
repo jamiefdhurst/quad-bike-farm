@@ -335,7 +335,7 @@ describe('what they are painted from', () => {
     const mine = [];
     group.traverse((o) => { if (o.isMesh && (o.material === iron || o.material === glass)) mine.push(o.material); });
     expect(mine.filter((m) => m === glass)).toHaveLength(1);
-    expect(mine.filter((m) => m === iron)).toHaveLength(6); // the lamps, the bench and the shop's pillar box, each in two: what throws a shadow, and the fine parts that don't
+    expect(mine.filter((m) => m === iron)).toHaveLength(8); // the lamps, the far bench, the green's (#1547) and the shop's pillar box, each in two: what throws a shadow, and the fine parts that don't
   });
 });
 

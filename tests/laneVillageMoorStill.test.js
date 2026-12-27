@@ -16,6 +16,7 @@ import { gardenHedges, villageShape, streetLimitSigns } from '../src/world/villa
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
 import { shopFrontThings } from '../src/world/shopFront.ts';
+import { greenSpots, greenThings } from '../src/world/villageGreen.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { streetTurnAt } from '../src/world/villageFronts.ts';
 import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, shopParts, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
@@ -78,6 +79,23 @@ function withMainsCastings(boxes) {
   boxes[i] = [mx, heights.heightAt(mx, mz) + 0.45, mz, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], streetTurnAt(S, mx)];
 }
 
+/** Takes out what #1547 stood on the green, the last things the village makes, and puts main's boxes back round its bench and its memorial in place of the ones they have now. */
+function withMainsGreen(boxes) {
+  const S = villageShape(LAYOUT);
+  const mine = greenThings(S);
+  const cut = boxes.splice(-mine.length);
+  expect(cut.map(([x, , z]) => [x, z])).toEqual(mine.map((t) => [t.x, t.z]));
+  const { bench, memorial } = greenSpots(S);
+  const back = (now, [px, pz], high, hx, hz) => {
+    const i = boxes.findIndex((q) => q[0] === now.x && q[2] === now.z);
+    expect(i).toBeGreaterThan(-1);
+    const [x, z] = fromPlan([px, pz]);
+    boxes[i] = [x, heights.heightAt(x, z) + high, z, hx, high, hz];
+  };
+  back(bench, [1022.4, 710.4], 0.45, 0.85, 0.3);
+  back(memorial, [1025.2, 707.8], 1.3, 0.8, 0.8);
+}
+
 /**
  * What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered.
  * `alter(scene, boxes)` changes what it built before it is counted, and `random` is the stream it draws from; `putBack(boxes)` changes the boxes alone.
@@ -105,6 +123,7 @@ function built(name, alter = null, random = streamFor(name), putBack = null) {
     laneTexture: () => fakeCanvas(),
   };
   BUILDERS[name](c);
+  if (name === 'buildVillage' && (alter || putBack) && putBack !== withMainsGreen) withMainsGreen(boxes); // (#1547)
   if (putBack === withMainsKiosk) withMainsCastings(boxes); // (#1546)
   if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
   if (alter && name === 'buildVillage') withMainsCastings(boxes); // (it finds the shop's pillar box where it is now, so after that)
@@ -211,7 +230,9 @@ const BEFORE = {
   // test below). No chance drawn is another's, and every triangle drawn more than 3 m from it is main's.
   // #1546 rebuilt the pillar box, the lamp posts and the far bench, and moved the box on to the shop's paving and the bench to face the fields: re-recorded for the two colliders, and
   // with main's put back every collider is main's 863 and e439f508 (the last test below). No chance drawn is another's.
-  buildVillage: { colliders: 863, colliderHash: '969934df', drawnHash: '66b998f2' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1547 rebuilt the green: re-recorded for the 37 colliders of what it added, made after everything else, and its bench's and memorial's, and with those taken out and main's two
+  // put back every collider is main's 863 and 969934df (the last test below). No chance drawn is another's.
+  buildVillage: { colliders: 900, colliderHash: '686d5034', drawnHash: 'c4565724' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -614,5 +635,15 @@ describe("the street's pillar box and far bench (#1546)", () => {
     const chance = streamFor('buildVillage');
     const now = built('buildVillage', null, chance, withMainsCastings);
     expect([now.colliders, now.colliderHash, chance()]).toEqual([863, 'e439f508', 0.5856729686126793]);
+  });
+});
+
+describe('the green (#1547)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("is all that changed: without what it added, and its bench and memorial where main had them, every collider is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', null, chance, withMainsGreen);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([863, '969934df', 0.5856729686126793]);
   });
 });

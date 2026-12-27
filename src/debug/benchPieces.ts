@@ -63,6 +63,7 @@ import { smallFarmYardSpots } from '../world/villagePlaces.ts';
 import { texturePanel } from '../world/kits/catalogue.ts';
 import { buildKioskTelephone, kioskModel } from '../world/phoneKioskProps.ts';
 import { buildPubGarden, picnicTable, pubABoard, PubBoard } from '../world/pubGardenProps.ts';
+import { buildGreen, buildGreenBench, buildMemorial, villageOaks } from '../world/villageGreenProps.ts';
 import { buildShopFront } from '../world/shopFrontProps.ts';
 import { officeSignTexture, shopGoodsTexture } from '../world/shopFrontTextures.ts';
 import { chalkBoardTexture, parasolTexture, pubSignTexture, shopGoodsMaterial } from '../world/villageTextures.ts';
@@ -176,6 +177,20 @@ function shopThing(k: BenchKit, name: string): THREE.Group {
   for (const o of front.children) o.position.sub(new THREE.Vector3(mid.x, name === 'shop-signs' ? 3 : o.position.y, mid.z));
   root.rotation.y = Math.PI;
   return new THREE.Group().add(root);
+}
+
+/** One of the things on the village green (#1547) by its name there, on flat ground about its middle and facing +z, merged as the street merges it. */
+function greenThing(k: BenchKit, name: string, build: (ctx: Parameters<typeof buildMemorial>[0]) => void): THREE.Group {
+  const S = villageShape(k.layout);
+  const root = new THREE.Group();
+  if (!S) return root;
+  build({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1547)), groups: [] });
+  for (const o of [...root.children]) if (!name.split(' ').includes(o.name)) root.remove(o);
+  const { position, rotation } = root.children[root.children.length - 1];
+  root.position.set(-position.x, 0, -position.z);
+  const out = new THREE.Group().add(root);
+  out.rotation.y = -rotation.y;
+  return new THREE.Group().add(out);
 }
 
 /** What `buildPubGarden` stands that `keep` says to, on flat ground about its middle. */
@@ -316,6 +331,15 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'shopNewspaperBoard', (k) => shopThing(k, 'shop-newspaper-board')),
   piece('world', 'shopLitterBin', (k) => shopThing(k, 'shop-litter-bin')),
   piece('world', 'shopPostOfficeSign', (k) => shopThing(k, 'shop-signs')),
+  // What stands on the village green (#1547): its memorial, its bench with the plate on its back, its notice board, its dog bin and its oak in its bed.
+  piece('world', 'villageMemorial', (k) => greenThing(k, 'memorial', k.trace(buildMemorial))),
+  piece('world', 'greenBench', (k) => greenThing(k, 'street-bench green-flags', k.trace(buildGreenBench))),
+  piece('world', 'greenNoticeBoard', (k) => greenThing(k, 'green-notices', (ctx) => k.trace(buildGreen)(ctx, { goods: ctx.M.iron }))),
+  piece('world', 'greenDogBin', (k) => greenThing(k, 'green-dog-bin', (ctx) => k.trace(buildGreen)(ctx, { goods: ctx.M.iron }))),
+  piece('world', 'villageOak', (k) => {
+    const bed = greenThing(k, 'green-bed', (ctx) => buildGreen(ctx, { goods: ctx.M.iron }));
+    return bed.add(k.trace(villageOaks)({ v: { trees: [{ x: 0, z: 0 }] } }, () => 0));
+  }),
   // The telephone kiosk (#1545), and the telephone in it by itself.
   piece('world', 'phoneKiosk', (k) => k.trace(kioskModel)(makeVillageMaterials(k.seeded(1545)))),
   piece('world', 'kioskTelephone', (k) => k.trace(buildKioskTelephone)(makeVillageMaterials(k.seeded(1545)).kiosk)),
