@@ -2,7 +2,7 @@
 // (layout.js): the lone oak, the old gateposts, the dead elm, Far Field's pond and its alders, the cast-iron roller, the lone ash, the alders along the
 // brook and the big oaks. The line, the barn, the hut and rock and the pillar only have their place there (fieldLandmarks.js `BUILT_KINDS`).
 //
-// The kit at the top (`limb`, `grow`, `foliage`, `ivy`, `sticks`, `groundDisc`) is for any tree or worn patch the next items build: #683's veteran oak, #682's oak on the
+// The kit at the top (`grow`, `foliage`, `ivy`, `sticks`, `groundDisc`) is for any tree or worn patch the next items build: #683's veteran oak, #682's oak on the
 // rise and #684's hawthorn start from it. A landmark is two things: the group named for its kind (a `SET_PIECE_NAMES` entry), which holds the small detail
 // (ivy, sticks, worn ground, reeds, fallen limbs) and is drawn within `setPieceDistance`, and for a tree or the pond a `userData.body`, its trunk, boughs and
 // crown or its water, which goes in the scene on its own and is drawn like the farm's other trees, so a tree stays in sight from the gate.
@@ -17,7 +17,8 @@ import { enableShadows } from './assets.ts';
 import { tiledInstances } from './tiledInstances.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { frondGeometry, matrixAt } from './hillProps.ts';
-import { leafCrown, treeLeafMaterial, twigSprays, type Twig } from './kits/nature.ts';
+import { leafCrown, treeLeafMaterial, twigSprays } from './kits/nature.ts';
+import { limb, oakFrame, twigFrom, OAK_CARDS } from './kits/oak.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -85,22 +86,6 @@ const WILLOW_CROWN_DRAWS = 64 * 5;
 const SWAY_HEIGHT = 8;
 
 // ---- The kit ----
-
-/**
- * A tapering limb from `a` (radius r0) to `b` (radius r1) with its texture laid in metres along it and round it: a tile is a metre of bark. `open`
- * leaves its ends off, for a piece whose foot is inside its parent and whose end is inside the next piece or comes to a point.
- */
-export function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, radial = 7, open = false, spin = 0): THREE.BufferGeometry {
-  const len = a.distanceTo(b);
-  const geo = new THREE.CylinderGeometry(r1, r0, len, radial, 1, open);
-  const uv = geo.getAttribute('uv');
-  const round = Math.max(0.3, Math.PI * (r0 + r1));
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * round, uv.getY(i) * len);
-  if (spin) geo.rotateY(spin); // turned on its own axis, so two pieces of one bent branch never have a face in one plane where they meet
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()));
-  const mid = a.clone().add(b).multiplyScalar(0.5);
-  return geo.translate(mid.x, mid.y, mid.z);
-}
 
 /** `d` turned `angle` away from itself round the way `az` points: a branch leaving its parent. */
 function kick(d: THREE.Vector3, angle: number, az: number): THREE.Vector3 {
@@ -404,173 +389,9 @@ function placed(group: THREE.Object3D, body: THREE.Object3D, c: Pick<LandmarkCon
   return { detail: standing(group, c, x, z, yaw), bark: standing(body, c, x, z, yaw) };
 }
 
-// ---- Branches that bend (#955) ----
-
-/** The way a heading `az` round the sky and `e` up from level points. */
-const heading = (az: number, e: number): THREE.Vector3 => new THREE.Vector3(Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e));
-
-/**
- * A branch's line: `n` steps from `from`, `len` in all, its heading turning from `e0` above level to `e1` and round from `az` by `wander` as it goes,
- * so a limb rises off the trunk and levels or droops towards its end rather than running straight.
- */
-function arc(from: THREE.Vector3, az: number, e0: number, e1: number, len: number, n: number, wander = 0): THREE.Vector3[] {
-  const pts = [from.clone()];
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n;
-    pts.push((pts[i] ?? from).clone().addScaledVector(heading(az + wander * t, e0 + (e1 - e0) * t), len / n));
-  }
-  return pts;
-}
-
-/** The point `f` (0..1) along a branch's line, and the way the line runs there. */
-function along(pts: THREE.Vector3[], f: number): { at: THREE.Vector3, dir: THREE.Vector3 } {
-  const k = Math.min(pts.length - 1.001, Math.max(0, f * (pts.length - 1)));
-  const i = Math.floor(k);
-  const a = pts[i] ?? new THREE.Vector3();
-  const b = pts[i + 1] ?? a;
-  return { at: a.clone().lerp(b, k - i), dir: b.clone().sub(a).normalize() };
-}
-
-/** A branch along its line as open limb pieces, tapering from `r0` at its foot to `r1` at its end. */
-function curved(pts: THREE.Vector3[], r0: number, r1: number, radial: number): THREE.BufferGeometry[] {
-  const n = pts.length - 1;
-  return pts.slice(1).map((b, i) => {
-    const a = pts[i] ?? b;
-    const ra = r0 + ((r1 - r0) * i) / n;
-    const rb = r0 + ((r1 - r0) * (i + 1)) / n;
-    // Each piece runs on into its neighbours by its radius: open pieces meeting at an angle left a sliver of sky on the outside of every bend.
-    const way = b.clone().sub(a).normalize();
-    const from = i > 0 ? a.clone().addScaledVector(way, -ra) : a;
-    const to = i < n - 1 ? b.clone().addScaledVector(way, rb) : b;
-    return limb(from, to, ra, rb, radial, true, (i % 2) * Math.PI / radial);
-  });
-}
-
-/** A branch as the oak grows it: its line, the radius at its foot, and whether it is dead (no twigs or leaves). */
-interface Branch { pts: THREE.Vector3[]; r: number; dead: boolean }
-
-/** A twig off a branch at `at`, running on `dir` mostly, out of the crown about `mid` and a little up, `len` long. */
-function twigFrom(random: () => number, at: THREE.Vector3, dir: THREE.Vector3, mid: THREE.Vector3, len: number): Twig {
-  const out = at.clone().sub(mid).setY((at.y - mid.y) * 0.3);
-  if (out.lengthSq() < 1e-6) out.copy(UP);
-  const ball = new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1);
-  const d = dir.clone().multiplyScalar(0.7).addScaledVector(out.normalize(), 0.6).addScaledVector(ball, 0.5).addScaledVector(UP, 0.15).normalize();
-  const a = at.clone().addScaledVector(d, 0.02); // off its branch a hair along its own way, so two from one point never share a face
-  return { a, b: a.clone().addScaledVector(d, len) };
-}
-
-/**
- * An open-grown British field oak's frame (#955, the second build, from photographs: a short thick bole that divides low into a few great limbs, the
- * lower ones sweeping out almost level and drooping at their ends, the upper ones rising, the trunk going on up into the crown and fading there,
- * each limb forking into branches that rise and spread, and the twigs off those where the leaves crowd): the bark's pieces and the twigs. `s` is the
- * oak's size (a crown about 20 m across and 12 m high at 1), the bole `bole` m high and `top` across at its top. `stag` kills the highest branches
- * (a stag-headed pollard): no twigs on them, and each runs on up bare and forks, standing over the leaves. Draws from `random` only.
- */
-function oakFrame(random: () => number, s: number, bole: number, top: number, stag: boolean): { parts: THREE.BufferGeometry[], twigs: Twig[] } {
-  const parts: THREE.BufferGeometry[] = [];
-  const lean = random() * TAU;
-  const leader = arc(new THREE.Vector3(0, bole - 0.1, 0), lean, 1.35, 1.15, 4.2 * s, 3, 0.4);
-  parts.push(...curved(leader, top * 0.8, top * 0.3, 8));
-  const limbs: Branch[] = [];
-  const n = 6 + (random() < 0.4 ? 1 : 0);
-  for (let i = 0; i < n; i++) {
-    const low = i < 4; // four great limbs off the top of the bole, the rest off the trunk going on up
-    const az = i * 2.4 + random() * 0.6;
-    const from = low ? new THREE.Vector3(0, bole * (0.82 + random() * 0.18), 0) : (leader[Math.min(leader.length - 2, i - 3)] ?? leader[1] ?? new THREE.Vector3()).clone();
-    const e0 = low ? 0.45 + random() * 0.25 : 0.75 + random() * 0.25;
-    const e1 = low ? -0.05 + random() * 0.2 : 0.25 + random() * 0.2;
-    const len = (low ? 7.2 + random() * 1.3 : 5.6 + random() * 1.2) * s;
-    limbs.push({ pts: arc(from, az, e0, e1, len, 4, (random() - 0.5) * 0.5), r: top * (low ? 0.5 : 0.38), dead: false });
-  }
-  const leaderTop = leader[leader.length - 1] ?? new THREE.Vector3(0, bole, 0);
-  for (let j = 0; j < 3; j++) limbs.push({ pts: arc(leaderTop, lean + j * 2.1 + random() * 0.5, 1.05, 0.6, (3.2 + random() * 0.8) * s, 2, (random() - 0.5) * 0.4), r: top * 0.2, dead: false });
-  // Branches off each limb, rising and spreading to either side, shorter further out.
-  const branches: Branch[] = [];
-  for (const l of limbs) {
-    parts.push(...curved(l.pts, l.r, 0.05 * s, l.r > top * 0.3 ? 7 : 5));
-    if (l.pts.length < 4) continue; // the leader's top branches have none
-    let side = random() < 0.5 ? 1 : -1;
-    for (const f of [0.35, 0.6, 0.85]) {
-      if (random() < 0.15) continue;
-      side = -side;
-      const { at, dir } = along(l.pts, f);
-      const az = Math.atan2(dir.z, dir.x) + side * (0.55 + random() * 0.4);
-      const e = Math.asin(Math.max(-1, Math.min(1, dir.y))) + 0.35 + random() * 0.35;
-      branches.push({ pts: arc(at, az, e, e - 0.25, (2.6 + random() * 1.4) * s * (1.1 - f * 0.4), 2, (random() - 0.5) * 0.4), r: l.r * (1 - f) * 0.55, dead: false });
-    }
-  }
-  for (const b of branches) parts.push(...curved(b.pts, Math.max(0.04 * s, b.r), 0.03 * s, 5));
-  const all = [...limbs, ...branches];
-  const ends = all.map((b) => b.pts[b.pts.length - 1] ?? new THREE.Vector3());
-  const highest = Math.max(...ends.map((e) => e.y));
-  if (stag) {
-    // The stag's head: the highest branches dead, each running on up bare a few metres and forking into two tines, like antlers over the crown.
-    all.forEach((b, i) => {
-      if ((ends[i]?.y ?? 0) < highest * 0.86) return;
-      b.dead = true;
-      const { at, dir } = along(b.pts, 1);
-      const az = Math.atan2(dir.z, dir.x);
-      const spike = arc(at, az, 1.0, 1.2, (2.0 + random() * 0.8) * s, 2, (random() - 0.5) * 0.6);
-      parts.push(...curved(spike, 0.06 * s, 0.025 * s, 5));
-      const fork = spike[1] ?? at;
-      parts.push(...curved(arc(fork, az + 1.2 + random(), 0.7, 0.9, (0.9 + random() * 0.5) * s, 1), 0.035 * s, 0.012 * s, 4));
-    });
-  }
-  // The dome the crown fills: from the lowest living branch's end to over the highest, out past the farthest.
-  const living = all.filter((b) => !b.dead);
-  const tips = living.map((b) => b.pts[b.pts.length - 1] ?? new THREE.Vector3());
-  const lowest = Math.min(...tips.map((e) => e.y));
-  const reach = Math.max(...tips.map((e) => Math.hypot(e.x, e.z)));
-  const mid = new THREE.Vector3(0, (lowest + highest) / 2, 0);
-  const radii = new THREE.Vector3(reach + 0.8 * s, (highest - lowest) / 2 + 1.2 * s, reach + 0.8 * s);
-  const deadLine = stag ? highest * 0.86 : Infinity;
-  // Shoots out to the dome's shell from the nearest wood, and twigs on their ends: so the leaves cover the dome evenly, its top and sides, rather
-  // than bunching at the limbs' ends with holes between, and every shoot is held by a branch. Under the crown is left open.
-  const wood = living.flatMap((b) => [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((f) => ({ b, f, ...along(b.pts, f) })));
-  const twigs: Twig[] = [];
-  const shoots: THREE.Vector3[] = [];
-  // Two twigs at each branch's end, the second a little back along it, so the two never start at one point face on face.
-  for (const [j, b] of living.entries()) {
-    const t = tips[j] ?? mid;
-    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, along(b.pts, 1 - 0.12 * k).at, t.clone().sub(mid).normalize(), mid, (0.9 + random() * 0.6) * s));
-    // And along the outer half of each great limb, so the crown comes down over them rather than sitting on bare spokes.
-    if (b.pts.length > 3) {
-      for (const f of [0.55, 0.8]) {
-        const { at, dir } = along(b.pts, f);
-        twigs.push(twigFrom(random, at, dir.clone().setY(-0.7).normalize(), mid, (0.9 + random() * 0.5) * s)); // hanging, under the dome's edge
-      }
-    }
-  }
-  for (let i = 0; i < OAK_SHOOTS; i++) {
-    const y = 1 - (i + 0.5) / OAK_SHOOTS * 1.6; // from the top of the sphere down to well below its middle, so the mass comes down the sides
-    const ring = Math.sqrt(Math.max(0, 1 - y * y));
-    const a = i * 2.39996 + random() * 0.3;
-    const q = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring).multiply(radii).multiplyScalar(0.8 + random() * 0.14).add(mid);
-    if (q.y > deadLine) continue;
-    const near = wood.reduce((best, w) => (w.at.distanceTo(q) < best.at.distanceTo(q) ? w : best), wood[0]);
-    if (!near) break;
-    const start = along(near.b.pts, Math.min(1, near.f - random() * 0.08)).at; // a little back along it, so shoots from one place spread
-    const way = q.clone().sub(start);
-    if (way.length() > 3.5 * s) way.setLength(3.5 * s);
-    const end = start.clone().add(way);
-    // One shoot to a place: two from one branch to near one point would lie along each other, face on face.
-    // And none running on along its own branch, inside it, face on face.
-    if (shoots.some((o) => o.distanceTo(end) < 0.8 * s) || way.clone().normalize().dot(near.dir) > 0.8) continue;
-    shoots.push(end);
-    parts.push(limb(start, end, 0.05 * s, 0.02 * s, 4, true));
-    for (let k = 0; k < 2; k++) twigs.push(twigFrom(random, start.clone().lerp(end, 1 - 0.3 * k), way.clone().normalize(), mid, (0.8 + random() * 0.6) * s));
-  }
-  for (const t of twigs) parts.push(limb(t.a, t.b, 0.03 * s, 0.008 * s, 3, true));
-  return { parts, twigs };
-}
-
 // ---- Oaks ----
 
-/** How many leaf sprays an oak's crown has (#955), each two triangles: a dense dome inside the 6,000 triangles a tree may cost with its boughs. */
-const OAK_CARDS = 1300;
-/** How many shoots reach from an oak's branches out to its crown's shell, each with two twigs on its end. */
-const OAK_SHOOTS = 64;
-/** And the ash's (its sprays bend, four triangles each, and its crown is open) and an alder's. */
+/** How many leaf sprays the ash's crown has (they bend, four triangles each, and its crown is open; an oak's are `OAK_CARDS`) and an alder's. */
 const ASH_CARDS = 680;
 const ALDER_CARDS = 420;
 
