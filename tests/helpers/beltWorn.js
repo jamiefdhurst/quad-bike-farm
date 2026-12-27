@@ -37,7 +37,7 @@ export async function sit(rig, model, seat) {
   const { SEAT_POSES } = await import('../../src/npc/poseMoves.ts');
   const { DEFAULT_COMPANION_PARAMS } = await import('../../src/npc/companionParams.ts');
   const { DEFAULT_HAYSEAT_PARAMS } = await import('../../src/npc/companionHayRide.ts');
-  const anchor = model.getObjectByName(SEATS[seat]);
+  const anchor = model.getObjectByName(SEATS[seat] ?? seat); // a truck's seat by its anchor's name
   const hips = rig.measureHips('SitIdle', 0);
   const driver = seat === 'driver';
   anchor.add(rig.root);

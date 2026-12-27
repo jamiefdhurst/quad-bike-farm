@@ -13,6 +13,7 @@ import { buildBoxSeat, buildRearBench, mergeUpholstery, pleat } from './detail/c
 import { boxUv } from './detail/doorCards.ts';
 import { bevelBox, buildDashHood, buildDashMoulding, paddedSlab, skinRings, type Vec3 } from './detail/moulded.ts';
 import { trimMaterial, trimScale } from './detail/trim.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { MAT, add, tube, label, badge, addPedals, CAB_SEATS, CRAG_REAR_SEATS, HANDBRAKE_OFF, TIPPING_SEATS } from './cabModel.ts';
 import {
   CRAG_CABIN as CAB, DEF_ARCH, DEF_DASH, DEF_DOOR, DEF_END, DEF_LOAD_FLOOR, DEF_LOAD_SPOTS, DEF_SCREEN, DEF_SCREEN_TOP_Z, DEF_WHEELBASE,
@@ -25,13 +26,18 @@ import { LIT_FACING, litFromWindows } from './skinFit.ts';
 // cards on the doors and ribbed rubber on the floor. The parts the game moves and looks up keep the names and places cragModel.ts lists.
 
 /** The inside's own trim, made with each truck (they need a page). */
-export interface CragTrim { plastic: THREE.MeshStandardMaterial; vinyl: THREE.MeshStandardMaterial; ribbed: THREE.MeshStandardMaterial; rubber: THREE.MeshStandardMaterial }
-export const cragTrim = (): CragTrim => ({
-  plastic: trimMaterial('plastic', 0x55534f, { roughness: 0.58 }), // the dash's grained moulding, the door cards and the wheel
-  vinyl: trimMaterial('vinyl', 0x4c4a47, { roughness: 0.46 }), // the seats' borders and sides
-  ribbed: trimMaterial('pleats', 0x5a5754, { roughness: 0.46 }), // and their middles, stitched across
-  rubber: trimMaterial('rubberMat', 0x3a3a39, { roughness: 0.9 }), // the floor
-});
+export interface CragTrim { plastic: THREE.MeshStandardMaterial; vinyl: THREE.MeshStandardMaterial; ribbed: THREE.MeshStandardMaterial; rubber: THREE.MeshStandardMaterial; black: THREE.MeshStandardMaterial }
+export function cragTrim(): CragTrim {
+  const trim = {
+    plastic: trimMaterial('plastic', 0x55534f, { roughness: 0.58 }), // the dash's grained moulding, the door cards and the wheel
+    vinyl: trimMaterial('vinyl', 0x4c4a47, { roughness: 0.46 }), // the seats' borders and sides
+    ribbed: trimMaterial('pleats', 0x5a5754, { roughness: 0.46 }), // and their middles, stitched across
+    rubber: trimMaterial('rubberMat', 0x3a3a39, { roughness: 0.9 }), // the floor
+    black: paletteMaterial('plastic', { colour: 0x1b1c1d }), // the small parts: knobs, boots, piping, handles
+  };
+  for (const m of Object.values(trim)) m.userData.wearsAs = 'rubber'; // out of the sun it dulls: no chips along its edges, as the body's paint has
+  return trim;
+}
 
 export interface CragInsideOpts {
   quad: THREE.Group; root: THREE.Group; lining: THREE.Material; trim: CragTrim; webbing: THREE.Material; dashStyle: string;
@@ -86,7 +92,7 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
   function floor() {
     box(1.56, 0.03, bulkhead + 0.55, trim.rubber, 0, 0.62, (bulkhead - 0.55) / 2); // from the bulkhead back to the seat box
     box(1.56, 0.03, 0.2, trim.rubber, 0, 0.62, -0.6); // the footwell behind the front seats, narrower from the rear arches back
-    box(1.1, 0.03, 0.08, trim.rubber, 0, 0.62, -0.74);
+    box(1.1, 0.03, 0.25, trim.rubber, 0, 0.62, -0.825); // and on back under the bench's front
     box(1.48, 0.44, 0.02, trim.plastic, 0, 0.85, bulkhead - 0.024);
     const T = CAB.tunnel;
     const across = Array.from({ length: 17 }, (_, i) => Math.PI * (1 - i / 16));
@@ -101,7 +107,7 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
   /** The front seats: the outer two's backs tip forward to let people into the back (`seatBack_<seat>`, posed by poseSeatTips); the middle one is fixed. */
   function seats() {
     box(1.5, 0.2, 0.5, trim.plastic, 0, 0.75, -0.3, root, 'seatBox');
-    const mats = { cloth: trim.ribbed, plain: trim.vinyl, side: trim.vinyl, piping: MAT.black, metal: MAT.galv };
+    const mats = { cloth: trim.ribbed, plain: trim.vinyl, side: trim.vinyl, piping: trim.black, metal: MAT.galv };
     for (const [name, seat] of Object.entries(CAB_SEATS)) {
       const n = name === 'mid' ? CAB.middle : CAB.seat;
       const { cushion, back } = buildBoxSeat(n, { mats, fine });
@@ -117,7 +123,7 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
 
   /** The bench across the back, for three, on a tube frame with its feet on the floor, and the board behind it. */
   function bench() {
-    const b = buildRearBench(CAB.bench, { mats: { cloth: trim.ribbed, plain: trim.vinyl, side: trim.vinyl, piping: MAT.black }, fine });
+    const b = buildRearBench(CAB.bench, { mats: { cloth: trim.ribbed, plain: trim.vinyl, side: trim.vinyl, piping: trim.black }, fine });
     pleat(b, trim.ribbed, CAB.pleat);
     b.position.set(0, 0.99, -1.215);
     root.add(b);
@@ -127,18 +133,18 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     board.rotation.x = -CAB.bench.lean;
     if (passing) return;
     for (const s of [-1, 1]) {
-      tube([s * 0.5, 0.892, -1.0], [s * 0.5, 0.892, -0.83], 0.013, MAT.black, root, 7);
-      tube([s * 0.5, 0.892, -0.83], [s * 0.5, 0.64, -0.83], 0.013, MAT.black, root, 7);
-      box(0.06, 0.008, 0.07, MAT.black, s * 0.5, 0.638, -0.83);
+      tube([s * 0.5, 0.892, -1.0], [s * 0.5, 0.892, -0.83], 0.013, trim.black, root, 7);
+      tube([s * 0.5, 0.892, -0.83], [s * 0.5, 0.64, -0.83], 0.013, trim.black, root, 7);
+      box(0.06, 0.008, 0.07, trim.black, s * 0.5, 0.638, -0.83);
     }
-    tube([-0.5, 0.892, -0.83], [0.5, 0.892, -0.83], 0.013, MAT.black, root, 7);
+    tube([-0.5, 0.892, -0.83], [0.5, 0.892, -0.83], 0.013, trim.black, root, 7);
   }
 
   /** The load floor behind the bench: ribbed rubber on a solid block down to the chassis, so nothing underneath shows through the back or the windows. */
   function boot() {
     const loadL = -1.32 - (DEF_END + 0.02);
     const loadZ = (-1.32 + DEF_END + 0.02) / 2;
-    box(1.12, 0.32, loadL, MAT.black, 0, 0.74, loadZ);
+    box(1.12, 0.32, loadL, trim.black, 0, 0.74, loadZ);
     box(1.12, 0.012, loadL - 0.02, trim.rubber, 0, 0.906, loadZ);
     DEF_LOAD_SPOTS.forEach((c, i) => {
       const a = new THREE.Object3D();
@@ -213,7 +219,7 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     box(D.half - CAB.box.x - 0.24, 0.022, 0.01, MAT.galv, (D.half + CAB.box.x + 0.24) / 2, 1.285, 0.374);
     if (fine) {
       for (const x of [0.27, 0.68]) box(0.024, 0.13, 0.012, MAT.galv, x, 1.226, 0.379);
-      for (const x of [0.4, 0.55]) tube([x, 1.16, 0.46], [x, 1.3, 0.47], 0.024, MAT.black, root, 12);
+      for (const x of [0.4, 0.55]) tube([x, 1.16, 0.46], [x, 1.3, 0.47], 0.024, trim.black, root, 12);
     }
     grained(new THREE.BoxGeometry(0.014, 0.25, 0.14).translate(0.722, 1.172, 0.43)); // the shelf's closed end, which you see with the door open
     box(0.34, 0.26, 0.1, trim.plastic, 0.0, 0.94, 0.45); // the panel in the middle under the shelf, down to the gearbox's cover
@@ -224,8 +230,8 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     trimScale(hood.geometry, 'plastic');
     hood.position.x = B.x;
     root.add(hood);
-    box(0.44, 0.215, 0.008, MAT.black, B.x, 1.252, 0.374); // behind the dials
-    box(0.462, 0.232, 0.006, MAT.black, B.x, 1.2525, 0.45); // and its back, seen in through the screen
+    box(0.44, 0.215, 0.008, trim.black, B.x, 1.252, 0.374); // behind the dials
+    box(0.462, 0.232, 0.006, trim.black, B.x, 1.2525, 0.45); // and its back, seen in through the screen
     const post = grained(new THREE.BoxGeometry(CAB.heater.w, 0.215, 0.04));
     post.position.set(CAB.heater.x, 1.25, 0.352);
     post.rotation.x = -0.07;
@@ -235,6 +241,8 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     dials.group.rotation.x = D.pod.tilt;
     dials.group.scale.set(CAB.dials, CAB.dials, 0.56); // as wide as its opening, and shallow
     dials.group.userData.keep = true;
+    const behind = dials.group.getObjectByName('dashHousing');
+    if (behind instanceof THREE.Mesh) quad.userData.liveMaterials.push(behind.material); // the dials' panel keeps clean, as the glass over a real one does
     inside.add(dials.group);
     quad.userData.dash = dials;
     quad.userData.metalBody = true;
@@ -242,22 +250,23 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
 
     // The heater's strip, blue to red, and its two sliders on the box's end.
     const strip = label(0.03, 0.18, 1000, drawHeater, inside);
+    quad.userData.liveMaterials.push(strip.material);
     strip.position.set(CAB.heater.x, 1.25, 0.3305);
     strip.rotation.set(0.07, Math.PI, 0, 'YXZ');
-    box(0.006, 0.13, 0.012, MAT.chassis, -0.632, 1.24, 0.38, inside);
-    for (const [y, z] of [[1.292, 0.374], [1.284, 0.39]]) box(0.03, 0.018, 0.012, MAT.black, -0.646, y, z, inside);
+    box(0.006, 0.13, 0.012, trim.black, -0.632, 1.24, 0.38, inside);
+    for (const [y, z] of [[1.292, 0.374], [1.284, 0.39]]) box(0.03, 0.018, 0.012, trim.black, -0.646, y, z, inside);
     if (fine) for (const [x, y] of [[-0.612, 1.352], [-0.612, 1.148], [-0.172, 1.352], [-0.172, 1.148]]) add(new THREE.CylinderGeometry(0.0045, 0.0045, 0.004, 8).rotateX(Math.PI / 2), MAT.galv, root).position.set(x, y, 0.3235 + (1.352 - y) * 0.08);
 
     // The row of switches low under the box: hazards, lights and radio (wired), and two that do nothing yet.
     box(0.4, 0.056, 0.03, trim.plastic, -0.42, 1.09, 0.372);
     const rockers: Record<string, THREE.Group | undefined> = {};
     ([[-0.3, 'rockerHazard'], [-0.35, 'rockerLights'], [-0.4, 'rockerRadio'], [-0.45, null], [-0.5, null]] as const).forEach(([x, name]) => {
-      box(0.031, 0.038, 0.006, MAT.black, x, 1.09, 0.355, inside);
+      box(0.031, 0.038, 0.006, trim.black, x, 1.09, 0.355, inside);
       const rocker = name ? group(name, x, 1.09, 0.35) : null;
       const into = rocker ?? inside;
       const [cx, cy, cz] = name ? [0, 0, 0] : [x, 1.09, 0.35];
-      box(0.022, 0.03, 0.01, MAT.chassis, cx, cy, cz, into);
-      box(0.012, 0.004, 0.004, name ? MAT.amber : MAT.chassis, cx, cy + 0.008, cz - 0.006, into);
+      box(0.022, 0.03, 0.01, trim.black, cx, cy, cz, into);
+      box(0.012, 0.004, 0.004, name ? MAT.amber : trim.black, cx, cy + 0.008, cz - 0.006, into);
       if (!name || !rocker) return;
       rocker.rotation.x = -0.15;
       inside.add(rocker);
@@ -298,12 +307,16 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
   /** The sun visors folded up under the roof, and a handle over each front door. */
   function overhead() {
     if (passing) return;
+    for (const z of [-0.3, -0.84, -1.34]) { // the headlining's seams, a welt across it between the roof's rounded edges
+      const across = [-0.57, -0.5, -0.3, 0, 0.3, 0.5, 0.57].map((x) => new THREE.Vector3(x, ON.top(x, z) - 0.021, z));
+      litFromWindows(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(across), 14, 0.0045, 4), lining, root), LIT_FACING, 0.4);
+    }
     for (const s of [-1, 1]) {
       const visor = litFromWindows(add(bevelBox(0.4, 0.13, 0.016, 0.006).rotateX(1.25), lining, root), LIT_FACING, 0.4);
       visor.position.set(s * 0.36, DEF_SCREEN.topY - 0.012, DEF_SCREEN_TOP_Z - 0.1);
       const rail = (z: number, off: number): [number, number, number] => [s * (ON.side(1.79, z) - off), 1.785, z];
-      const ends = [rail(0.0, 0.0), rail(-0.012, 0.045), rail(-0.17, 0.045), rail(-0.182, 0.0)];
-      for (let i = 0; i < 3; i++) tube(ends[i], ends[i + 1], 0.0085, MAT.black, root, 7);
+      const ends = [rail(0.0, 0.014), rail(-0.012, 0.05), rail(-0.17, 0.05), rail(-0.182, 0.014)];
+      for (let i = 0; i < 3; i++) tube(ends[i], ends[i + 1], 0.0085, trim.black, root, 7);
     }
   }
 
@@ -313,14 +326,14 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     const c = group('steeringColumn', D.pod.x - 0.045, W.foot[0], W.foot[1]);
     c.position.x = CAB_SEATS.driver.x;
     c.rotation.x = -1.05;
-    tube([0, 0, 0], [0, W.out, 0], 0.026, MAT.black, c);
+    tube([0, 0, 0], [0, W.out, 0], 0.026, trim.black, c);
     grained(paddedSlab(0.09, 0.24, 0.014, 0.075).translate(0, W.out - 0.175, -0.012), c);
     root.add(c);
-    addSignalStalk(c, W.out - 0.08, MAT.black, { modern: true });
-    addWiperStalk(c, W.out - 0.08, MAT.black, { modern: true }); // and the wipers' on the right
+    addSignalStalk(c, W.out - 0.08, trim.black, { modern: true });
+    addWiperStalk(c, W.out - 0.08, trim.black, { modern: true }); // and the wipers' on the right
     const wheel = group('handlebars', 0, W.out, 0);
     c.add(wheel);
-    const made = buildSteeringWheel({ r: W.r, style: 'square', mats: { rim: MAT.black, boss: trim.plastic } });
+    const made = buildSteeringWheel({ r: W.r, style: 'square', mats: { rim: trim.black, boss: trim.plastic } });
     made.traverse((o) => {
       if (o instanceof THREE.Mesh) boxUv(o.geometry, 'plastic');
       o.name = ''; // one piece with the badge's wheel, not parts of their own
@@ -340,25 +353,25 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
     const lever = (name: string, x: number, z: number, mat: THREE.Material, len: number, r: number, boot: readonly [number, number, number, number]) => {
       const [foot, neck, high, folds] = boot;
       const g = group(name, x, 0.84, z);
-      tube([0, 0, 0], [0, len, 0], 0.0075, MAT.black, g, 6);
+      tube([0, 0, 0], [0, len, 0], 0.0075, trim.black, g, 6);
       add(fine ? new THREE.SphereGeometry(r, r > 0.02 ? 14 : 10, r > 0.02 ? 10 : 7) : new THREE.SphereGeometry(r, 8, 6), mat, g).position.set(0, len, 0);
       reach.add(g);
       if (!fine && name !== 'gearLever') return; // a visitor's little ones come straight out of the cover
-      add(fine ? bellowsGeometry(foot, neck, high, folds, { around: 15 }) : bellowsGeometry(foot, neck, high, 2, { around: 8 }), MAT.black, reach).position.set(x, top - 0.002, z);
+      add(fine ? bellowsGeometry(foot, neck, high, folds, { around: 15 }) : bellowsGeometry(foot, neck, high, 2, { around: 8 }), trim.black, reach).position.set(x, top - 0.002, z);
     };
     lever('gearLever', -0.05, 0.13, MAT.knob, 0.35, 0.027, [0.062, 0.017, 0.115, 5]); // tall, a round knob on it, out of a deep ribbed boot
     lever('transferKnob', 0.06, 0.05, MAT.knob, 0.155, 0.019, [0.042, 0.012, 0.055, 3]); // the short one for high and low
     lever('diffLockKnob', 0.13, 0.05, MAT.yellow, 0.13, 0.013, [0.028, 0.01, 0.04, 2]);
-    addPedals(reach, { pivot: [0.93, 0.53], foot: [0.66, 0.32], armMat: MAT.black }); // clutch, brake and accelerator, on arms from the bulkhead; your feet work them (poseCabControls)
+    addPedals(reach, { pivot: [0.93, 0.53], foot: [0.72, 0.4], armMat: trim.black }); // clutch, brake and accelerator, on arms from the bulkhead; your feet work them (poseCabControls)
     // The handbrake: a long flat lever lying forward beside the driver's knee, in a stepped square boot. Pulled up and back when on.
-    const hb = group('parkBrakeLever', -0.215, 0.845, 0.01);
-    box(0.014, 0.2, 0.024, MAT.black, 0, 0.1, 0, hb);
-    add(bevelBox(0.026, 0.12, 0.034, 0.009), MAT.black, hb).position.set(0, 0.235, 0);
+    const hb = group('parkBrakeLever', -0.2, 0.845, 0.01);
+    box(0.014, 0.2, 0.024, trim.black, 0, 0.1, 0, hb);
+    add(bevelBox(0.026, 0.12, 0.034, 0.009), trim.black, hb).position.set(0, 0.235, 0);
     box(0.012, 0.014, 0.018, MAT.red, 0, 0.299, 0, hb); // the release button
     hb.rotation.x = HANDBRAKE_OFF;
     reach.add(hb);
-    if (fine) add(bellowsGeometry(0.03, 0.013, 0.075, 3, { square: 1.7 }), MAT.black, reach).position.set(-0.215, 0.79, 0.02);
-    box(0.06, 0.17, 0.12, trim.plastic, -0.215, 0.71, 0.02, reach); // the box it stands on
+    if (fine) add(bellowsGeometry(0.02, 0.012, 0.07, 3, { square: 2 }), trim.black, reach).position.set(-0.2, 0.79, 0.02);
+    box(0.052, 0.17, 0.12, trim.plastic, -0.196, 0.71, 0.02, reach); // the box it stands on
   }
   mergeTrimmed(root, [trim.plastic, trim.rubber, trim.vinyl, trim.ribbed]);
 }

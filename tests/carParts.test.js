@@ -332,6 +332,10 @@ const CRAG = {
   stowed: [6, 'a belt hung up'], worn: [6, 'a belt worn'], beltWebbing: [4, 'of a belt'], beltTongue: [6, 'of a belt'],
   beltWorn: [6, 'of a belt'], beltLoop: [4, 'of a belt'], beltReel: [6, 'of a belt'], beltBuckle: [6, 'of a belt'],
   beltButton: [6, 'of a belt'], beltStalk: [6, 'of a belt'],
+  // Where a girl's feet go from each seat (#2330)
+  footL_riderAnchor: [1, 'a foot'], footR_riderAnchor: [1, 'a foot'], footL_seatMid: [1, 'a foot'], footR_seatMid: [1, 'a foot'],
+  footL_seatLeft: [1, 'a foot'], footR_seatLeft: [1, 'a foot'], footL_seatRearLeft: [1, 'a foot'], footR_seatRearLeft: [1, 'a foot'],
+  footL_seatRearMid: [1, 'a foot'], footR_seatRearMid: [1, 'a foot'], footL_seatRearRight: [1, 'a foot'], footR_seatRearRight: [1, 'a foot'],
   // Seats: where you and the girls sit and look from, and the load behind
   riderAnchor: [1, "the driver's seat"], seatMid: [1, 'between the two'], seatLeft: [1, "the passenger's seat"],
   seatRearLeft: [1, 'on the back bench'], seatRearMid: [1, 'on the back bench'], seatRearRight: [1, 'on the back bench'],

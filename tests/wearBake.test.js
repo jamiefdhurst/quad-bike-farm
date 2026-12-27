@@ -110,6 +110,8 @@ describe('wear: which way a material wears', async () => {
 
   it('tells rubber, bare metal, painted metal and plastic apart', () => {
     expect(wearKind(mat(0x171717, 0.93, 0))).toBe('rubber');
+    expect(wearKind({ ...mat(0x55534f, 0.58, 0), userData: { wearsAs: 'rubber' } })).toBe('rubber'); // a material that says how it wears (a cab's trim, #2330)
+    expect(wearKind({ ...mat(0x171717, 0.93, 0), userData: { wearsAs: 'cheese' } })).toBe('rubber'); // and one that says nonsense is judged as ever
     expect(wearKind(mat(0xd8dadc, 0.14, 1))).toBe('metal');
     expect(wearKind(mat(0x1f2123, 0.42, 0.45))).toBe('painted'); // a frame
     expect(wearKind(mat(0xa8271f, 0.3, 0))).toBe('finish'); // a quad's red plastic

@@ -49,17 +49,31 @@ export function addFootMarks(root: THREE.Object3D, { seats, matTop, rear = null 
   const seat = seats.left;
   mark(root, footMarkName('seatLeft', 'L'), seat.x + FOOT_APART, matTop, seat.z + FOOT_REACH);
   mark(root, footMarkName('seatLeft', 'R'), seat.x - FOOT_APART, matTop, seat.z + FOOT_REACH);
+  addPedalMarks(root);
+  for (const [anchor, at] of Object.entries(rear ?? {})) {
+    const name = `seat${anchor[0].toUpperCase()}${anchor.slice(1)}`;
+    mark(root, footMarkName(name, 'L'), at.x + FOOT_APART, matTop, at.z + REAR_FOOT_REACH).userData.kneesOut = REAR_KNEES_OUT;
+    mark(root, footMarkName(name, 'R'), at.x - FOOT_APART, matTop, at.z + REAR_FOOT_REACH);
+  }
+}
+
+/** Where both feet go on the floor in front of a seat: the middle of the two, how far apart, and how her knees lie (npc/carFeet.ts FootMarks). */
+export interface FloorFeet { x: number; z: number; apart: number; kneesOut: number; kneesOver?: number }
+
+/** Marks for both feet of the seat whose anchor is `anchor`, on the floor at `y`: for a cab whose seats each have their own room (the Crag's, #2330). */
+export function addFloorMarks(root: THREE.Object3D, anchor: string, { x, z, apart, kneesOut, kneesOver }: FloorFeet, y: number): void {
+  Object.assign(mark(root, footMarkName(anchor, 'L'), x + apart, y, z).userData, { kneesOut, kneesOver });
+  mark(root, footMarkName(anchor, 'R'), x - apart, y, z);
+}
+
+/** The driver's marks, on the pads of the clutch and the accelerator (cabModel.ts addPedals, which must be built first). */
+export function addPedalMarks(root: THREE.Object3D): void {
   for (const [pedal, side] of [['pedalClutch', 'L'], ['pedalAccel', 'R']]) {
     const pad = root.getObjectByName(pedal)?.children.find((o) => o instanceof THREE.Group);
     if (!pad) continue;
     // On the pad's face (its box is 16 mm thick), toward its foot: the arm meets the middle of the face, and her toes stop short of it. Laid
     // back a little, as a foot on a pedal has its heel on the floor rather than the whole sole along the pad.
     mark(pad, footMarkName('riderAnchor', side), 0, 0.008, -0.045).rotation.x = PAD_EASE;
-  }
-  for (const [anchor, at] of Object.entries(rear ?? {})) {
-    const name = `seat${anchor[0].toUpperCase()}${anchor.slice(1)}`;
-    mark(root, footMarkName(name, 'L'), at.x + FOOT_APART, matTop, at.z + REAR_FOOT_REACH).userData.kneesOut = REAR_KNEES_OUT;
-    mark(root, footMarkName(name, 'R'), at.x - FOOT_APART, matTop, at.z + REAR_FOOT_REACH);
   }
 }
 

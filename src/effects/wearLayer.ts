@@ -11,9 +11,12 @@ export const WEAR_KINDS = ['finish', 'painted', 'metal', 'rubber'];
 /**
  * Which way a material wears: 'rubber' (perishes and greys), 'metal' (bare or plated: rust in the folds, bright worn edges),
  * 'painted' (painted metal: chips to grey steel at the edges, rust in the folds) or 'finish' (plastic or vinyl: fades chalky and
- * whitens where scuffed, grime in the folds). `metalBody` says the vehicle's coloured panels are painted steel, not plastic.
+ * whitens where scuffed, grime in the folds). A material that knows better says so in its `userData.wearsAs`: a cab's trim, out of the sun, only
+ * dulls, as rubber does. `metalBody` says the vehicle's coloured panels are painted steel, not plastic.
  */
-export function wearKind(material: { metalness?: number, roughness?: number, color: { r: number, g: number, b: number } }, { metalBody = false } = {}): string {
+export function wearKind(material: { metalness?: number, roughness?: number, color: { r: number, g: number, b: number }, userData?: Record<string, unknown> }, { metalBody = false } = {}): string {
+  const said = material.userData?.wearsAs;
+  if (typeof said === 'string' && WEAR_KINDS.includes(said)) return said;
   const metal = material.metalness ?? 0;
   if (metal >= 0.5) return 'metal';
   if (metal >= 0.3) return 'painted';

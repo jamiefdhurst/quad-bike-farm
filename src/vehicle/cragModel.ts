@@ -12,7 +12,9 @@ import {
 } from './cabModel.ts';
 import {
   DEF_WHEELBASE, DEF_TRACK, DEF_END, DEF_CAB, DEF_SCREEN, DEF_BACK_DOOR, DEF_HITCH, DEF_LOAD_PROXY,
+  CRAG_FEET, CRAG_FLOOR_TOP,
 } from './cragBody.ts';
+import { addFloorMarks, addPedalMarks } from './footMarks.ts';
 import { addCragInside, cragTrim } from './cragInside.ts';
 import { addCragOutside, addSteelWheel } from './cragOutside.ts';
 
@@ -55,13 +57,14 @@ export function buildCragModel(
   const fogMat = new THREE.MeshStandardMaterial({ color: 0x6a1410, roughness: 0.2 }); // the rear fog lamp, red
   const trim = cragTrim();
   const webbing = webbingMaterial();
-  const lining = new THREE.MeshStandardMaterial({ color: 0xb9b6ac, roughness: 0.95, side: THREE.DoubleSide }); // the headlining, pale, seen from under it
+  const lining = new THREE.MeshStandardMaterial({ color: 0xccc9be, roughness: 0.95, side: THREE.DoubleSide }); // the headlining, pale, seen from under it
+  lining.userData.wearsAs = 'rubber'; // it only yellows and dulls, with no grime in its folds
 
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = trim.vinyl;
-  quad.userData.cleanMaterials = [trim.plastic, trim.vinyl, trim.ribbed, trim.rubber, MAT.belt, lining, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.ts)
+  quad.userData.cleanMaterials = [...Object.values(trim), MAT.belt, lining, ...bayMaterials()]; // the cab's inside and the engine bay never get muddy (effects/mudCoat.ts)
   quad.userData.cabin = { min: [-0.9, 0.4, DEF_CAB.rear - 0.04], max: [0.9, DEF_CAB.top + 0.05, DEF_SCREEN.baseZ + 0.02] }; // the paint inside it stays clean too (cabinMud.js)
   quad.userData.steerGain = 7; // a big wheel, a lot of turns lock to lock
   quad.userData.liveMaterials = [sideMat]; // what the game lights directly (the sidelamps, a radio's display): the mud coat leaves them be
@@ -97,7 +100,7 @@ export function buildCragModel(
   }
 
   const unseen = new THREE.Group(); // for what is left out: never put on the truck
-  addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.plastic, lining, tint: cabMats().tintedGlass }, { reg: regText, passing });
+  addCragOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, fog: fogMat, card: trim.plastic, inner: trim.black, lining, tint: cabMats().tintedGlass }, { reg: regText, passing });
   addCragInside({ quad, root, lining, trim, webbing, dashStyle, passing, unseen, bulkhead });
   addTail();
 
@@ -127,6 +130,10 @@ export function buildCragModel(
     tip.name = 'exhaustTip';
     tip.position.set(-0.36, 0.34, tail);
     root.add(tip);
+    if (!passing) {
+      addPedalMarks(root);
+      for (const [anchor, feet] of Object.entries(CRAG_FEET)) addFloorMarks(root, anchor, feet, CRAG_FLOOR_TOP);
+    }
     // The seats' anchors: hips on the cushions. The driver's is yours; the others are where the girls sit; the back bench's too.
     for (const [name, seat] of [['riderAnchor', CAB_SEATS.driver], ['seatMid', CAB_SEATS.mid], ['seatLeft', CAB_SEATS.left]] as const) {
       const a = new THREE.Object3D();

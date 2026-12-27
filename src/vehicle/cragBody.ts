@@ -6,6 +6,7 @@
 // Every point is in the model's own frame (ground at y 0, +z forward, +x the driver's left; the driver sits on the right, at -x). Pure numbers and a few
 // pure functions, no materials, so a test can check them (tests/cragShape.test.js).
 
+import type { FloorFeet } from './footMarks.ts';
 import type { Line, SkinNumbers } from './carSkin.ts';
 import type { BoxSeat, Pad } from './detail/carSeats.ts';
 import type { CardShape } from './detail/doorCards.ts';
@@ -193,4 +194,20 @@ export const CRAG_CABIN = {
     pocket: { from: -0.24, to: 0.3, foot: 0.625, top: 0.76, out: 0.03 }, winder: { z: 0.34, y: 0.88, arm: [-0.052, 0.05] }, handle: { z: -0.23, y: 1.15, reach: 0.07 },
   } satisfies CardShape,
   pull: { z0: -0.09, z1: 0.07, y: 1.085 }, // the handle you shut the door by
+};
+
+/** The top of the rubber on the cabin's floor. */
+export const CRAG_FLOOR_TOP = 0.635;
+
+/**
+ * Where a girl's feet go on it from each seat but the driver's, hers being on the pedals (footMarks.ts). The middle one's both go on the
+ * passenger's side of the gearbox's cover, clear of the levers and the driver's clutch foot, and the passenger's over towards her door to
+ * make room; in the back the outer two keep in from the boxes over the wheels.
+ */
+export const CRAG_FEET: Record<string, FloorFeet> = {
+  seatMid: { x: 0.28, z: 0.39, apart: 0.05, kneesOut: -0.03, kneesOver: 0.15 },
+  seatLeft: { x: 0.51, z: 0.4, apart: 0.075, kneesOut: 0, kneesOver: 0.05 },
+  seatRearLeft: { x: 0.32, z: -0.6, apart: 0.085, kneesOut: -0.02, kneesOver: -0.045 },
+  seatRearMid: { x: 0, z: -0.6, apart: 0.075, kneesOut: -0.03 },
+  seatRearRight: { x: -0.32, z: -0.6, apart: 0.085, kneesOut: -0.02, kneesOver: 0.045 },
 };

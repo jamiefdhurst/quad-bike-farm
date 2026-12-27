@@ -1238,7 +1238,7 @@ function buildCrag(): Dash {
     ctx.beginPath();
     ctx.arc(vent.cx, vent.cy, vent.r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#1b1c1e';
+    ctx.fillStyle = '#101112';
     ctx.beginPath();
     ctx.arc(vent.cx, vent.cy + 1, vent.r - 3, 0, Math.PI * 2);
     ctx.fill();
@@ -1264,11 +1264,11 @@ function buildCrag(): Dash {
         ctx.fillStyle = 'rgba(255, 70, 40, 0.28)';
         ctx.fillRect(x - 11, y - 9.5, 22, 19);
       }
-      ctx.fillStyle = lit ? '#ff3b24' : '#6e2a22';
+      ctx.fillStyle = lit ? '#ff3b24' : '#4f1f19';
       ctx.fillRect(x - 9.5, y - 8, 19, 16);
       if (!tile) return;
       const [kind, , dx, dy] = tile;
-      const ink = lit ? '#fff4ee' : '#1d0b08';
+      const ink = lit ? '#fff4ee' : '#140705';
       if (kind !== 'hazard') {
         warnSymbol(ctx, kind, x + dx, y + dy, ink, true, 0.95, false);
         return;

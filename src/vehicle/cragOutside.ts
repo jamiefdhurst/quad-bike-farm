@@ -32,6 +32,8 @@ export interface CragMats {
   side: THREE.Material;
   fog: THREE.Material;
   card: THREE.Material;
+  /** The small black parts inside. */
+  inner: THREE.Material;
   lining: THREE.Material;
   tint: THREE.Material;
 }
@@ -222,7 +224,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       for (const x of [0.16, 0.54]) lie(rbox(0.05, 0.014, 0.012, 0.004, MAT.black, 0, 0, 0, root), [s * x, 1.337, defScreenZ(1.337)], 0.006);
       lie(rbox(0.05, 0.03, 0.014, 0.004, MAT.galv, 0, 0, 0, root), [s * 0.47, 1.205, defScreenZ(1.205)], 0.006); // the bonnet's hinges
     }
-    rbox(0.2, 0.062, 0.026, 0.01, MAT.black, 0, DEF_SCREEN.topY - 0.1, DEF_SCREEN_TOP_Z - 0.04, root, 'mirrorGlass'); // the rear-view mirror
+    rbox(0.2, 0.062, 0.026, 0.01, mats.inner, 0, DEF_SCREEN.topY - 0.1, DEF_SCREEN_TOP_Z - 0.04, root, 'mirrorGlass'); // the rear-view mirror
     tube([0, DEF_SCREEN.topY + 0.012, DEF_SCREEN_TOP_Z - 0.03], [0, DEF_SCREEN.topY - 0.09, DEF_SCREEN_TOP_Z - 0.036], 0.006, MAT.black, root, 6);
   }
 
@@ -292,7 +294,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     }
     // Inside: the card, with its catch, its winder and its pocket, and the bar you pull it shut by on a raised panel.
     const furnished = !passing || (passing === 'visits' && s < 0); // a visitor's only on the driver's door, which it opens beside you
-    const card = buildDoorCard(CRAG_CABIN.door, { mats: { card: mats.card, black: MAT.black, bright: MAT.black }, side: s > 0 ? 1 : -1, fine: furnished });
+    const card = buildDoorCard(CRAG_CABIN.door, { mats: { card: mats.card, black: mats.inner, bright: mats.inner }, side: s > 0 ? 1 : -1, fine: furnished });
     card.position.set(-hinge[0], 0, -hinge[2]);
     d.add(card);
     if (furnished) {
@@ -301,7 +303,7 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       const raised = add(boxUv(bevelBox(0.014, 0.15, 0.5, 0.005), 'plastic'), mats.card, card);
       raised.position.set(s * (x - 0.004), 1.085, 0.06);
       const bar = [[x, z0], [x - 0.036, z0 + 0.016], [x - 0.036, z1 - 0.016], [x, z1]].map(([a, z]): [number, number, number] => [s * a, y, z]);
-      for (let i = 0; i < 3; i++) tube(bar[i], bar[i + 1], 0.008, MAT.black, card, 7);
+      for (let i = 0; i < 3; i++) tube(bar[i], bar[i + 1], 0.008, mats.inner, card, 7);
     }
     mergeUpholstery(card, [mats.card]);
     mergeStatic(d);
