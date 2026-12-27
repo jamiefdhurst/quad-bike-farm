@@ -325,7 +325,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.ts, #921): the scuttle behind it stays put.
     buildCarBonnet(root, 'vauclair', {
       skin: (on) => { putPanel(on, P.bonnet, M.paint, 'bonnetSkin'); },
-      upperAt: vauclairBonnetAt, t: 0.035, paint: M.paint, rail: VAUCLAIR_INNER_WING - 0.03, nose: 1.86, slam: { y: 0.7, z: 1.8 },
+      upperAt: vauclairBonnetAt, t: 0.035, paint: M.paint, rail: VAUCLAIR_INNER_WING - 0.03, nose: 1.86, slam: { y: 0.7, z: 1.8 }, spine: true,
     });
     buildCarBay(root, 'vauclair', {
       upperAt: vauclairBonnetAt, t: 0.035, paint: M.paint, grime: 0.45, inner: VAUCLAIR_INNER_WING, wing: 0.66, slam: 1.79, strut: zF, slamPanel: true, wingAt: inWing,
