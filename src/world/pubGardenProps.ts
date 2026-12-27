@@ -71,6 +71,12 @@ function toGround(from: THREE.Vector3, through: THREE.Vector3, at: SurfaceAt, su
   return foot;
 }
 
+/** What keeps you out of a thing `h` m high and `half` m each way, from under the ground beneath all of it. */
+function solidUnder(ctx: PubGardenContext, x: number, y: number, z: number, h: number, half: number, yaw = 0): void {
+  const under = 0.25;
+  ctx.fixedBox(x, y + (h - under) / 2, z, half, (h + under) / 2, half, yaw);
+}
+
 /** The ground of `surface` in a group's own frame. */
 function groundIn(g: THREE.Object3D, surface: SurfaceAt): SurfaceAt {
   const [c, s] = [Math.cos(g.rotation.y), Math.sin(g.rotation.y)];
@@ -158,7 +164,7 @@ function roundTable(ctx: PubGardenContext, surface: SurfaceAt, x: number, z: num
     put(g, new THREE.CylinderGeometry(0.02, 0.024, 0.02, 8).translate(foot.x, foot.y + 0.012, foot.z), M.iron);
   }
   parasolIn(g, M, parasol, at, h, furled);
-  ctx.fixedBox(x, y + h / 2, z, VILLAGE_SOLID.roundTable, h / 2, VILLAGE_SOLID.roundTable);
+  solidUnder(ctx, x, y, z, h, VILLAGE_SOLID.roundTable);
 }
 
 /** A garden chair on its spot: a slatted seat and three back slats on an iron frame, each of its four legs to the ground where it stands. It faces local +z. */
@@ -186,7 +192,7 @@ function gardenChair(ctx: PubGardenContext, surface: SurfaceAt, c: GardenChair):
   }
   put(g, bar(V(-w / 2 + 0.035, back, lean(back)), V(w / 2 - 0.035, back, lean(back)), R), M.iron); // the top rail
   put(g, bar(V(-w / 2 + 0.029, 0.2, -d / 2 - 0.046), V(w / 2 - 0.029, 0.2, -d / 2 - 0.046), R * 0.8), M.iron); // the stretcher between the back legs
-  ctx.fixedBox(c.x, y + 0.44, c.z, VILLAGE_SOLID.gardenChair, 0.44, VILLAGE_SOLID.gardenChair, c.yaw);
+  solidUnder(ctx, c.x, y, c.z, back, VILLAGE_SOLID.gardenChair, c.yaw);
 }
 
 // The parasols ----------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -332,7 +338,7 @@ function buildPostSign(ctx: PubGardenContext, S: VillageShape, surface: SurfaceA
     for (const [ey, r] of [[foot + 0.012, 0.024], [head - 0.012, 0.024]]) put(g, new THREE.TorusGeometry(r, 0.006, 5, 10).translate(0, ey, cz), M.iron); // the eyes it hooks into
     put(g, linkChainGeometry([V(0, foot + 0.02, cz), V(0, head - 0.018, cz)], { link: 0.05, wire: 0.011, normal: () => V(1, 0, 0) }), M.iron);
   }
-  ctx.fixedBox(p.x, y + high / 2, p.z, VILLAGE_SOLID.pubSignPost, high / 2, VILLAGE_SOLID.pubSignPost, p.yaw);
+  solidUnder(ctx, p.x, y, p.z, high, VILLAGE_SOLID.pubSignPost, p.yaw);
 }
 
 /** Everything new outside the pub but its picnic tables (`picnicTable`), which are built with it: the sign by the pavement and the round tables and their chairs. Last of the village, so all before it is made in the order it was. */

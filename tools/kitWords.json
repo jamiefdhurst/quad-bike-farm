@@ -233,6 +233,21 @@
       "why": "the post, as in letters"
     },
     {
+      "file": "src/world/pubGarden.ts",
+      "name": "boardLines",
+      "why": "what is chalked on the pub's A-board each day, words; builds nothing"
+    },
+    {
+      "file": "src/world/pubGarden.ts",
+      "name": "postSign",
+      "why": "where the pub's sign stands by the pavement, as numbers; builds nothing"
+    },
+    {
+      "file": "src/world/pubGardenProps.ts",
+      "name": "pubABoard",
+      "why": "the pub's A-board, the only one, its two chalked leaves on their hinge"
+    },
+    {
       "file": "src/world/quarry.ts",
       "name": "gatesOf",
       "why": "where the Old Pit's gates are; builds nothing"
