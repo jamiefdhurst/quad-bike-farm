@@ -302,7 +302,7 @@ function cut(): GriffinPanels {
     frontBumper: flared(bumper(frontTop, L.bumperFrontSide, T.foot.front, frontCuts, 1), [[1.466, 0.598], ...L.bumperFrontSide], T.flare.front, 1),
     rearBumper: flared(bumper(rearTop, L.bumperRearSide, T.foot.rear, rearCuts, -1), [[-1.5, 0.668], ...L.bumperRearSide], T.flare.rear, -1),
     frontCheek: cheek(L.bumperFrontSide, T.flare.front), rearCheek: cheek(L.bumperRearSide, T.flare.rear),
-    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), [[-0.018, -0.0075], [0.018, -0.0075], [-0.018, -0.0085]], { caps: false, turn: 0.06 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
+    grooves: joined(...[...frontCuts, ...rearCuts].map((c, i) => flared(sweep(skin, whole(c.behind), [[-0.018, -0.003], [0.018, -0.003], [-0.018, -0.004]], { caps: false, turn: 0.06 }), i < frontCuts.length ? [[1.466, 0.598], ...L.bumperFrontSide] : [[-1.5, 0.668], ...L.bumperRearSide], i < frontCuts.length ? T.flare.front : T.flare.rear, i < frontCuts.length ? 1 : -1)),
       sweep(skin, whole(front([[0.42, G.frontLow.slot.top - 0.025], [0, G.frontLow.slot.top - 0.025]])), [[-0.035, -0.02], [0.035, -0.02]], { caps: false })),
     archFront: archF.trim, archRear: archR.trim,
   };

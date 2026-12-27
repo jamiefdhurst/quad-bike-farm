@@ -32,7 +32,7 @@ const c = GRIFFIN_BODY;
 const PAL = {
   rubber: new THREE.MeshStandardMaterial({ color: 0x1a1a19, roughness: 0.95 }),
   black: new THREE.MeshStandardMaterial({ color: 0x1b1c1d, roughness: 0.7 }),
-  plastic: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.75 }), // the bumpers, the arch trim, the sills: black plastic gone grey
+  plastic: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.75, side: THREE.DoubleSide }), // the bumpers, the arch trim, the sills: black plastic gone grey, its back seen past the arches
   chrome: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.22, metalness: 0.9 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.5, metalness: 0.6 }),
   under: new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.9 }),

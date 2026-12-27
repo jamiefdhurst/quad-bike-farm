@@ -174,6 +174,6 @@ export const GRIFFIN_CABIN = {
   pull: { z: 0.14, y: 0.795, foot: [-0.045, 0.655] }, // the black catch and the handle that hooks down from it
   quarter: { x: 0.675, from: -1.36, to: -0.415, foot: 0.634, top: 0.915, corner: 0.012, ribs: [0.72, 0.73] } satisfies CardShape,
   quarterLow: { x: 0.675, from: -0.835, to: -0.415, foot: 0.27, top: 0.631, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
-  arch: { x: 0.535, r: 0.386, z: -1.215, y: 0.25 }, // the wheel arches' inner faces, beside the bench and in the boot
+  arch: { x: 0.535, r: 0.386, z: -1.215, y: 0.25, back: -1.54 }, // the wheel arches' inner faces, beside the bench and in the boot
   console: [[0.44, 0.4], [0.33, 0.386], [0.25, 0.372], [0.05, 0.362], [-0.12, 0.354], [-0.19, 0.335]] satisfies Line, // along the tunnel: [forward, up]
 };

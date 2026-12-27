@@ -137,7 +137,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
   function sides() {
     const { x: ax, r: ar, z: az, y: ay } = CAB.arch;
     for (const s of [-1, 1]) {
-      const ring = (x: number, r: number) => Array.from({ length: 25 }, (_, i): Vec3 => [x, Math.max(CAR_FLOOR_TOP, ay + r * Math.sin((i * Math.PI) / 24)), az + r * Math.cos((i * Math.PI) / 24)]);
+      const ring = (x: number, r: number) => Array.from({ length: 25 }, (_, i): Vec3 => [x, Math.max(CAR_FLOOR_TOP, ay + r * Math.sin((i * Math.PI) / 24)), Math.max(CAB.arch.back, az + r * Math.cos((i * Math.PI) / 24))]); // its back upright, inside the bumper's corner
       const lip = ring(ax, ar - 0.016);
       const arch = boxUv(mergeTrim([skinRings([ring(0.676, ar), ring(ax + 0.014, ar), ring(ax + 0.004, ar - 0.005), lip], { crease: 0.9 }), capRing(lip, [-1, 0, 0])]), 'carpet');
       mesh(s > 0 ? arch : mirrorX(arch), trim.floor, root);

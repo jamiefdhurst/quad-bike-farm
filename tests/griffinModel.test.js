@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { carEyeToGlass, poseCarControls } from '../src/vehicle/carModel.ts';
-import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.ts';
+import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_LINES } from '../src/vehicle/griffinBody.ts';
 import { GRIFFIN_SURFACE } from '../src/vehicle/griffinPanels.ts';
 
 const griffinOutside = readFileSync(new URL('../src/vehicle/griffinOutside.ts', import.meta.url), 'utf8');
@@ -130,6 +130,24 @@ describe('the Griffin at its real size', () => {
     expect(shot).toBeGreaterThan(900);
     expect(holes).toEqual([]);
   }, 40000);
+
+  it('has no daylight between a bumper\'s end and the trim over the wheel, seen along the car from ahead and behind as well as square on', () => {
+    const open = [];
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh && !o.isSprite && o.visible) solid.push(o); });
+    for (const [end, line, low] of [['front', GRIFFIN_LINES.bumperFrontSide, 0.3], ['rear', GRIFFIN_LINES.bumperRearSide, 0.4]]) { // `low`: under this you see beneath the bumper's foot
+      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k <= 10; k++) for (const dz of [-0.006, 0, 0.006]) {
+        const [z, y] = [line[i][0] + ((line[i + 1][0] - line[i][0]) * k) / 10 + dz, line[i][1] + ((line[i + 1][1] - line[i][1]) * k) / 10];
+        if (y < low) continue;
+        const at = new THREE.Vector3(GRIFFIN_SURFACE.side(y, z) + 0.01, y + GRIFFIN_RIDE_LIFT, z);
+        for (const eye of [[2.9, 0.69, -0.2], [2.9, 0.69, 0.4], [2.6, 0.9, z * 1.6], [2.9, 0.5, z]]) {
+          const from = new THREE.Vector3(...eye);
+          if (!new THREE.Raycaster(from, at.clone().sub(from).normalize()).intersectObjects(solid, false).length) open.push(`${end} ${z.toFixed(3)} ${y.toFixed(3)} from ${eye}`);
+        }
+      }
+    }
+    expect(open).toEqual([]);
+  });
 
   it('lets no daylight in but through its glass, looking every way from each seat', () => {
     expect(body().daylight()).toEqual([]);
