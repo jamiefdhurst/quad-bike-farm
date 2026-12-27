@@ -1,6 +1,6 @@
 // After a Vauxhall Corsa B.
-// The Griffin's numbers (TODO 103): a 1993 Griffin B three-door, the Ashby Griffin (Jess's), after the photos in `.scratch/quads/griffin/` (a red, a
-// blue, a purple, a green and a burgundy car from the front, side and rear, the dash and its cluster, the front and back seats). Every point is in
+// The Griffin's numbers (TODO 103): a 1993 Griffin B three-door, the Ashby Griffin (Jess's), after the photos in `.scratch/quads/griffin/` (one 1995
+// car from every side, its dash, seats, door cards and boot). Every point is in
 // the model's own frame (ground at y 0 under the wheels at rest, +z forward, +x the driver's left; the driver sits on the right, at -x), measured on
 // the side photos with the wheelbase (2.443 m) as the rule. Pure numbers and a few pure functions, no materials, so a test can check them. The car used
 // to be drawn at 1.15 times its size; this one is the real size.
@@ -116,7 +116,7 @@ export const GRIFFIN_LINES = {
 export const GRIFFIN_TRIM = {
   grooves: { front: { y: 0.505, z: 1.573 }, frontLow: { y: 0.29, z: 1.52, slot: { x: 0.323, top: 0.341 } }, rear: { y: 0.575, z: -1.57 }, rearLow: { y: 0.36, z: -1.63 }, high: 0.008 },
   foot: { front: [[0.588, 0.16, 1.62], [0.3, 0.162, 1.82], [0, 0.166, 1.846]], rear: [[0.6, 0.33, -1.6], [0.3, 0.333, -1.69], [0, 0.335, -1.72]] },
-  tailLamp: { smoke: [0.675, 0.759], reverse: [0.594, 0.731, 0.032] }, // the smoked band across it, and the clear lens in that: x, y and radius
+  tailLamp: { smoke: [0.675, 0.759], reverse: [0.594, 0.717, 0.028] }, // the smoked band across it, and the clear lens in that: x, y and radius
   // The trim round the wheels and the bumpers' corners stand out from the paint, by this much at their widest: the trim's over the wheel and where it meets the
   // bumper, then the bumper's, how far along it that fades out, and [height, share] up its end.
   flare: {
@@ -133,7 +133,7 @@ type Line = readonly (readonly [number, number])[];
 /** The seats' pads (detail/carSeats.ts): the front ones it left the factory with, Jess's buckets, and the back bench. */
 const CUSHION: Pad = { w: 0.5, len: 0.49, corner: [0.03, 0.12], narrow: 0.02, roll: 0.036, soft: 0.075, tuck: 0.02, swell: 0.012, bow: 0.022, thick: [0.055, 0.085, 0.1], cloth: [[-0.2, 0.2]] };
 const BACK: Pad = { w: 0.49, len: 0.57, corner: [0.03, 0.12], narrow: 0.045, roll: 0.034, soft: 0.075, tuck: 0.02, swell: 0.014, bow: 0.034, thick: [0.026, 0.1, 0.03], cloth: [[-0.19, 0.19]] };
-const BENCH: Pad = { w: 1.05, len: 0.46, corner: [0.03, 0.09], roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.012, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.49, -0.02], [0.02, 0.49]] };
+const BENCH: Pad = { w: 1.05, len: 0.46, corner: [0.03, 0.09], roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.012, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.49, -0.005], [0.005, 0.49]] };
 const FITTED = { hinge: [-0.01, -0.012], lean: 0.24, below: 0.045, foot: -0.197 } as const; // where the back hinges, and how it leans
 
 /** The dash's sections ([forward, up] points from the foot of the screen, over the top, round the fat roll along its front and down to underneath), each with as many points as the next. */

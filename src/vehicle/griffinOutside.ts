@@ -24,7 +24,7 @@ export interface GriffinMats {
   paint: THREE.MeshStandardMaterial;
   /** The roof and the bonnet's, and the left wing's. */
   faded: THREE.MeshStandardMaterial; wing: THREE.Material;
-  lens: THREE.MeshStandardMaterial; tail: THREE.Material; smoked: THREE.Material; amber: THREE.Material; reverse: THREE.Material;
+  lens: THREE.MeshStandardMaterial; tail: THREE.MeshStandardMaterial; smoked: THREE.Material; amber: THREE.Material; reverse: THREE.Material;
   black: THREE.Material; plastic: THREE.Material; under: THREE.Material; chrome: THREE.MeshStandardMaterial; steel: THREE.Material; rust: THREE.Material; glass: THREE.Material;
 }
 
@@ -49,6 +49,9 @@ function moulded(w: number, h: number, d: number, e: number, cut: number): THREE
   g.computeVertexNormals();
   return g;
 }
+
+/** A panel the other way about: seen from inside the car and not from outside. */
+const turned = ({ position, normal, index }: Panel): Panel => ({ position, normal: normal.map((v) => -v), index: [...index].reverse() });
 
 /** Adds the outside to `root`. `reg` is the number plates' text; a `passing` one, which nobody gets in, leaves out what is inside it. */
 export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, own, passing = false }: { reg: string; own: boolean; passing?: boolean }): void {
@@ -77,6 +80,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.quarter, M.paint, 'quarter');
     putPair(root, P.cPillar, M.paint, 'cPillar');
     putPair(root, P.jamb, M.paint);
+    putPair(root, P.seal, M.black);
     putPanel(root, P.roof, M.faded, 'roof');
     putPanel(root, joined(...[P.archFront, P.archRear].flatMap((p) => [p, mirrored(p)])), M.plastic, 'archTrim');
     putPair(root, P.quarterStrip, M.plastic);
@@ -173,14 +177,14 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     }));
     add(mergeTrim(slots), M.under, root);
     // The wipers, their spindles in the scuttle, each lying on the glass where it sweeps.
-    for (const [x, z, turn] of [[-0.55, 0.872, 0.05], [0.0, 0.93, 0.02]]) {
+    for (const [x, z, turn, sweeps] of [[-0.55, 0.872, 0.05, 1.34], [0.0, 0.93, 0.02, 1.85]]) {
       const wiper = buildWiper({ len: 0.52, mats: { arm: M.black } });
       const n = ON.normal(ON.onto([0.2, 1.12, 0.52]));
       const at = ON.onto([Math.abs(x), ON.top(Math.abs(x), z), z], [0, 1, 0]);
       wiper.position.set(x, at[1], at[2]).addScaledVector(new THREE.Vector3(...n), 0.004);
       wiper.rotation.order = 'YXZ';
       wiper.rotation.set(-Math.asin(n[1]), (x < -0.2 ? -1 : 0.2) * 0.12, turn);
-      root.add(markWiper(wiper, 1.85)); // sweeping up from the foot of the screen, past upright (#103)
+      root.add(markWiper(wiper, sweeps)); // sweeping up from the foot of the screen (#103): the driver's to along the pillar beside it, the other past upright
     }
     // Where the rain lands: one flat pane, laid through the bow of the glass.
     const at = (y: number) => ON.onto([0.27, y, 0.8], [0, 0, 1]);
@@ -197,14 +201,29 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     H.position.set(...HINGE);
     H.userData.mudRest = [...HINGE];
     const on = (piece: Panel, mat: THREE.Material) => putPanel(H, piece, mat, undefined, HINGE);
-    for (const piece of [P.hatch, P.recess, P.hatchInner]) on(piece, M.paint);
+    for (const piece of [P.hatch, P.recess]) on(piece, M.paint);
+    on(turned(P.hatchInner), M.black); // its trim inside, under the glass
     on(P.hatchGlass, M.glass);
     for (const piece of [P.hatchRubber, P.hatchFrit]) on(piece, M.black);
     const half = new THREE.SplineCurve(([[0, 0.055], [0.022, 0.051], [0.037, 0.036], [0.044, 0.008], [0.048, -0.04], [0.042, -0.052], [0, -0.055]] as const).map(([x, y]) => new THREE.Vector2(x, y))).getPoints(24);
     const pod = new THREE.Shape([...half, ...half.slice(1, -1).reverse().map((q) => new THREE.Vector2(-q.x, q.y))]);
-    onHatch(add(new THREE.ExtrudeGeometry(pod, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }), M.plastic, H, 'hatchHandle'), 0, 0.88, -0.002);
-    onHatch(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0, 0.853, 0.0145);
-    H.add(onHatch(decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }), 0, 0.903, 0.0155));
+    const lock = new THREE.ExtrudeGeometry(pod, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
+    const lp = lock.attributes.position;
+    const under = (x: number, y: number) => ON.onto([Math.abs(x), y, ON.end(x, y, -1)], [0, 0, -1]);
+    const lz = under(0, 0.88)[2];
+    for (let i = 0; i < lp.count; i++) { // bent to the hatch, or its foot is sunk in the paint
+      const on = under(lp.getX(i), 0.88 + lp.getY(i) * 0.81);
+      const n = ON.normal(on);
+      const out = lp.getZ(i) - 0.002;
+      lp.setXYZ(i, -lp.getX(i), on[1] - 0.88 + n[1] * out, on[2] - lz + n[2] * out);
+    }
+    lock.computeVertexNormals();
+    add(lock, M.plastic, H, 'hatchHandle').position.set(0, 0.88 - yr, lz - zr);
+    onHatch(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0, 0.853, 0.0175);
+    const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }); // on the lock's upper face, which leans further over than the hatch under it
+    badge.position.set(0, 0.9135 - yr, -1.6655 - zr);
+    badge.rotation.set(-0.863, Math.PI, 0, 'YXZ');
+    H.add(badge);
     // The rear wiper, its spindle under the glass.
     const rw = buildWiper({ len: 0.42, mats: { arm: M.black } });
     onHatch(rw, 0.1, 0.925, 0.004);
@@ -259,9 +278,10 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.lampRim, M.black);
     putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.plastic, 'bumper');
     putPanel(root, P.grooves, M.under);
+    putPair(root, P.bumperShut, M.under);
     const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.075 });
-    badge.position.set(0, 0.572, ON.end(0, 0.572, 1) - 0.0045);
-    rbox(0.084, 0.034, 0.014, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0125, root);
+    badge.position.set(0, 0.572, ON.end(0, 0.572, 1) - 0.0105);
+    rbox(0.084, 0.034, 0.014, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0185, root); // set back on the slat, no further out than the grille's own edge
     root.add(badge);
     for (const s of [-1, 1]) lie(rbox(0.024, 0.01, 0.018, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.24, 0.89, 1.207]), 0.004); // the washers' jets
     // The plate, bent to the bumper as it is screwed on.
@@ -275,14 +295,14 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
 
   // The tail: the tall lamps with their smoked band, the bumper, the exhaust (hers is a big chrome can).
   function tail() {
-    putPair(root, P.tailRed, M.tail);
+    for (const piece of [P.tailRed, mirrored(P.tailRed)]) add(fluteLens(panelGeometry(piece), M.tail, 'tail'), M.tail, root); // its prisms, which set it apart from red paint
     putPair(root, P.tailSmoke, M.smoked);
     putPair(root, P.tailAmber, M.amber);
     putPair(root, P.tailReverse, M.reverse);
     putPair(root, P.tailRim, M.black);
     if (!passing) { // and the back of each, which you see from inside
       const { position, normal, index } = P.tailRim;
-      putPair(root, { position: position.map((v, i) => v - normal[i] * 0.014), normal: normal.map((v) => -v), index: [...index].reverse() }, M.under);
+      putPair(root, turned({ position: position.map((v, i) => v - normal[i] * 0.014), normal, index }), M.under);
     }
     putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.plastic, 'bumper');
     const [NX, ez] = [-0.5, c.tail - 0.04]; // the can's middle, on the driver's side, and its mouth

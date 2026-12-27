@@ -1,6 +1,7 @@
 import { addCarAnchors, finishCar, carWheels, poseCarHatch, rbox, wheelBack } from './carShell.ts';
 import type { CarWheel } from './carShell.ts';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAR_FLOOR_TOP } from './footMarks.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { add, label, fitText, canvasTexture, seeded, tube, axleCyl } from './cabModel.ts';
@@ -21,7 +22,7 @@ import { GRIFFIN_BODY, GRIFFIN_HATCH, GRIFFIN_BOOT, GRIFFIN_TYRE_W, GRIFFIN_RIDE
 // seatBack_driver and seatBack_left that tip, riderAnchor, seatLeft, seatRearLeft, seatRearRight, the cameras, exhaustTip, belt_<seat>), plus:
 //
 //   doorLeft, doorRight    groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
-//   hatch                  a group hinged along the roof's rear edge, with the glass, the spoiler, the deck, the tail lamps and the plate: poseGriffinHatch lifts it on T
+//   hatch                  a group hinged along the roof's rear edge, with the glass, the spoiler, the lock and the plate (the tail lamps stay on the body): poseGriffinHatch lifts it on T
 //   hatchStrutLeft/Right   the gas struts, stretched and aimed by poseGriffinHatch between the body and the hatch
 //   pedalClutch, pedalBrake, pedalAccel   swung by poseCarControls
 
@@ -29,10 +30,16 @@ const c = GRIFFIN_BODY;
 
 // Materials, made once --------------------------------------------------------------------
 
+/** Its black plastic goes dull and grey with age, as rubber does: whitened chips along every slat and seam read as confetti. */
+const dulls = <M extends THREE.Material>(m: M): M => {
+  m.userData.wearsAs = 'rubber';
+  return m;
+};
+
 const PAL = {
   rubber: new THREE.MeshStandardMaterial({ color: 0x1a1a19, roughness: 0.95 }),
-  black: new THREE.MeshStandardMaterial({ color: 0x1b1c1d, roughness: 0.7 }),
-  plastic: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.75, side: THREE.DoubleSide }), // the bumpers, the arch trim, the sills: black plastic gone grey, its back seen past the arches
+  black: dulls(paletteMaterial('plastic', { colour: 0x1b1c1d }).clone()),
+  plastic: Object.assign(dulls(paletteMaterial('plastic', { colour: 0x2a2b2d }).clone()), { roughness: 0.75, side: THREE.DoubleSide }), // the bumpers, the arch trim, the sills: black plastic gone grey, its back seen past the arches
   chrome: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.22, metalness: 0.9 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.5, metalness: 0.6 }),
   under: new THREE.MeshStandardMaterial({ color: 0x18191a, roughness: 0.9 }),
@@ -42,7 +49,6 @@ const PAL = {
   smoked: new THREE.MeshStandardMaterial({ color: 0x35100e, roughness: 0.2 }), // the dark band across the tail lamps
   rust: new THREE.MeshStandardMaterial({ color: 0x4b3a2e, roughness: 0.7, metalness: 0.5 }),
   primer: new THREE.MeshStandardMaterial({ color: 0x8d9092, roughness: 0.85, side: THREE.DoubleSide }), // the grey wing, never painted
-  grille: new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.5 }),
   red: new THREE.MeshStandardMaterial({ color: 0xb02018, roughness: 0.35 }),
   wheelTrim: new THREE.MeshStandardMaterial({ color: 0xb4b8bb, roughness: 0.4, metalness: 0.5 }), // the full wheel trim's silver
   bare: new THREE.MeshStandardMaterial({ color: 0x1e1f21, roughness: 0.6, metalness: 0.4 }), // the bare black steel wheel where the trim has gone
@@ -97,7 +103,7 @@ function trimMaterials(own: boolean) {
       g.fillRect(rand() * w, rand() * h, 3, 1);
     }
   }, { repeat: [0.5, 0.5] });
-  return {
+  const trim = {
     bucket: new THREE.MeshStandardMaterial({ map: loud, roughness: 0.95 }),
     print: new THREE.MeshStandardMaterial({ map: print, roughness: 0.95 }),
     card: trimMaterial('cloth', 0x6d6b75, { roughness: 0.95 }), // the plain cloth: the door cards, and round the seats
@@ -108,9 +114,11 @@ function trimMaterials(own: boolean) {
     inner: INNER,
     metal: SEAT_STEEL,
   };
+  for (const m of [trim.bucket, trim.print, trim.card, trim.vinyl, trim.floor, trim.dash, trim.lining]) dulls(m); // out of the sun it only dulls, as the Crag's does
+  return trim;
 }
 /** The inside's black plastic, apart from the outside's, which the road's mud dries on, and the seats' steel, which stays as clean as they do. */
-const INNER = paletteMaterial('plastic', { colour: 0x1d1e1f });
+const INNER = dulls(paletteMaterial('plastic', { colour: 0x1d1e1f }).clone());
 const SEAT_STEEL = paletteMaterial('paintedSteel', { colour: 0x3a3c3e });
 
 // Wheels -------------------------------------------------------------------------------
@@ -152,7 +160,7 @@ export function buildGriffinModel(
   // On hers the roof, the bonnet and the nose have faded in the sun: a paler, chalkier red.
   const faded = own ? new THREE.MeshStandardMaterial({ color: new THREE.Color(bodyColor).lerp(new THREE.Color(0xe8b0a8), 0.35), roughness: 0.8, side: THREE.DoubleSide }) : paint;
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0xa8160f, roughness: 0.2, emissive: 0x000000 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xc8130c, roughness: 0.14, emissive: 0x000000 });
   const trim = trimMaterials(own);
   const webbing = webbingMaterial();
   const layoutWheels = carWheels(c);
@@ -179,7 +187,7 @@ export function buildGriffinModel(
     paint, faded, wing: own ? PAL.primer : paint, lens: lensMat, tail: tailMat, smoked: PAL.smoked, amber: PAL.amber, reverse: PAL.smoke, black: PAL.black, plastic: PAL.plastic, under: PAL.under,
     chrome: PAL.chrome, steel: PAL.steel, rust: PAL.rust, glass: PAL.glass,
   }, { reg: reg_, own, passing });
-  addGriffinInside({ quad, root, trim, webbing, paint, dark: PAL.under, glass: PAL.glass, chrome: PAL.chrome, red: PAL.red, rubber: PAL.rubber, own, passing });
+  addGriffinInside({ quad, root, trim, webbing, dark: PAL.under, glass: PAL.glass, chrome: PAL.chrome, red: PAL.red, rubber: PAL.rubber, own, passing });
   const hatch = quad.getObjectByName('hatch');
   if (hatch) mergeStatic(hatch); // the outside's pieces and the trim's, each material in one
   poseGriffinHatch(quad, 0);
@@ -190,14 +198,27 @@ export function buildGriffinModel(
   // screen, the bass box in the boot (the hatch's own are on it: the spoiler and the sticker).
   function addJess() {
     const [HY, HZ] = [1.19, 0.11]; // under the mirror
-    tube([0, HY, HZ], [0, HY - 0.1, HZ], 0.0015, PAL.black, root, 4);
-    const fluff = new THREE.MeshStandardMaterial({ color: 0xff7ac8, roughness: 1 });
-    for (const [x, dy, r] of [[-0.025, 0.12, 0.3], [0.03, 0.14, -0.4]]) {
-      const die = rbox(0.045, 0.045, 0.045, 0.012, fluff, x, HY - dy, HZ, root);
+    const fluff = dulls(new THREE.MeshStandardMaterial({ color: 0xff7ac8, roughness: 1 }));
+    const SPOTS = [[[0, 0]], [[-1, -1], [1, 1]], [[-1, -1], [0, 0], [1, 1]]]; // one, two and three; four and five are two twos, and a one in the middle
+    const faces = [SPOTS[0], [...SPOTS[1], [-1, 1], [1, -1]], SPOTS[1], [...SPOTS[2], [-1, 1], [1, -1]], SPOTS[2], [-1, 0, 1].flatMap((y) => [[-1, y], [1, y]])];
+    const turns = [[0, 0], [0, Math.PI / 2], [0, Math.PI], [0, -Math.PI / 2], [Math.PI / 2, 0], [-Math.PI / 2, 0]];
+    const spots = mergeGeometries(faces.flatMap((face, i) => face.map(([x, y]) => new THREE.CircleGeometry(0.0042, 8).translate(x * 0.0115, y * 0.0115, 0.0234).rotateX(turns[i][0]).rotateY(turns[i][1]))));
+    for (const [x, dy, r] of [[-0.027, 0.125, 0.3], [0.03, 0.15, -0.4]]) { // each on its own end of the string
+      tube([0, HY, HZ], [x, HY - dy + 0.02, HZ], 0.0012, PAL.black, root, 4);
+      const die = new THREE.Group();
+      rbox(0.046, 0.046, 0.046, 0.009, fluff, 0, 0, 0, die);
+      add(spots.clone(), PAL.black, die);
+      die.position.set(x, HY - dy, HZ);
       die.rotation.set(r, r * 0.7, 0.2);
+      root.add(die);
     }
-    add(new THREE.ConeGeometry(0.026, 0.062, 3).rotateX(Math.PI), new THREE.MeshStandardMaterial({ color: 0x3fae4a, roughness: 0.8 }), root).position.set(0.055, HY - 0.06, HZ + 0.004);
-    tube([0.02, HY, HZ], [0.055, HY - 0.03, HZ + 0.004], 0.001, PAL.black, root, 4);
+    // The freshener, a flat card tree.
+    const fir = [[0.005, -0.036], [0.005, -0.026], [0.024, -0.026], [0.0135, -0.009], [0.019, -0.009], [0.0095, 0.008], [0.0135, 0.008], [0, 0.034]];
+    const tree = new THREE.Shape([...fir, ...fir.slice(0, -1).reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y)));
+    const card = add(new THREE.ExtrudeGeometry(tree, { depth: 0.002, bevelEnabled: false }), dulls(new THREE.MeshStandardMaterial({ color: 0x3fae4a, roughness: 0.8 })), root);
+    card.position.set(0.06, HY - 0.078, HZ + 0.004);
+    card.rotation.y = 0.35;
+    tube([0.012, HY, HZ], [0.06, HY - 0.046, HZ + 0.005], 0.001, PAL.black, root, 4);
     const strip = label(1.0, 0.085, 700, (g, Wd, H) => {
       g.fillStyle = 'rgba(20,40,110,0.82)';
       g.fillRect(0, 0, Wd, H);
@@ -227,7 +248,7 @@ export function buildGriffinModel(
   }
 
   function addAnchors() {
-    addCarAnchors(root, c, [-0.5, 0.22, c.tail - 0.14], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
+    addCarAnchors(root, c, [-0.5, 0.22, c.tail - 0.046], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
   const car = finishCar(quad, root, c, {
@@ -242,7 +263,7 @@ export function buildGriffinModel(
   });
   // Its panels lie flush, a few millimetres from their own backs, and the wear layer takes that for a crevice: capped, they get a light, patchy grime and
   // not a crust of dried mud over every panel (detail/wear.ts, `nookMax`; the Crag's are the same).
-  const skin: THREE.Material[] = [paint, faded, PAL.primer, PAL.black, PAL.plastic, PAL.grille];
+  const skin: THREE.Material[] = [paint, faded, PAL.primer, PAL.black, PAL.plastic];
   car.traverse((o) => {
     if (o instanceof THREE.Mesh && !Array.isArray(o.material) && skin.includes(o.material)) Object.assign(o.userData, { wearNookMin: 0.1, wearNookMax: 0.25 });
   });

@@ -28,7 +28,7 @@ export function carBody(model, { skin, lift, arch }) {
     if (dir[2] && inArch(origin[1], origin[2] + dir[2] * first)) return null; // round the corner, into an arch
     const n = skin.normal([Math.abs(origin[0] + dir[0] * first), origin[1] - lift, origin[2] + dir[2] * first]);
     const square = Math.abs(dir[0] ? n[0] : n[2]);
-    return first + IN / Math.max(0.15, square); // the furthest it may get: further along a ray that meets the skin at a slant
+    return first + IN / Math.max(0.1, square); // the furthest it may get: further along a ray that meets the skin at a slant
   };
 
   return {

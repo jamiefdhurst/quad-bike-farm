@@ -9,7 +9,7 @@ import { build309Model } from './vauclairModel.ts';
 import { VAUCLAIR_BODY } from './vauclairBody.ts';
 
 // The girls' cars, procedural like the Tor and the Crag: Amy's Finch (1976 to 1983, boxy, a sloping hatch, square lamps, black
-// bumpers) and Jess's Griffin B (1993, rounded, oval lamps, body-coloured bumpers, a big-bore exhaust). One builder, a table each
+// bumpers) and Jess's Griffin B (1993, rounded, oval lamps, grey plastic bumpers, a big-bore exhaust). One builder, a table each
 // (CARS): the side profile, the glasshouse, the seats and the details that differ. Same named parts as the Tor's and Crag's, so Quad, the
 // mount and the girls' seats work unchanged:
 //

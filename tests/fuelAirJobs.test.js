@@ -140,7 +140,7 @@ describe('each job done by hand, on every vehicle that has it (#1613)', () => {
     expect(doRight(job('crag', 'bleed')).used).toEqual(['spanner10@bleedScrew', 'hand@liftPump', 'spanner10@bleedScrew']);
     expect(doRight(job('farm300', 'pumpOut')).used).toEqual(['hand@tankCap', 'hand@tankCap', 'crossScrewdriver@floatBowl', 'crossScrewdriver@floatBowl', 'hand@tankCap']);
     expect(doRight(job('vauclair', 'pumpOut')).used).toEqual(['hand@fuelFlap', 'hand@fuelFlap', 'flatScrewdriver@fuelFilter', 'flatScrewdriver@fuelFilter', 'hand@fuelFlap']);
-    expect(doRight(job('griffin', 'pumpOut')).used).toEqual(['hand@tankFiller', 'hand@tankFiller', 'hand@tankFiller']); // injected: no bowl to drain
+    expect(doRight(job('griffin', 'pumpOut')).used).toEqual(['hand@fuelFlap', 'hand@fuelFlap', 'hand@fuelFlap']); // injected: no bowl to drain
     expect(doRight(job('hartley', 'pumpOut')).used[0]).toBe('hand@tankCap'); // the tractor's cap on its cowl
     expect(doRight(job('bruin', 'water')).used).toEqual(['hand@sedimentBowl', 'flatScrewdriver@sedimentBowl', 'flatScrewdriver@sedimentBowl']);
     expect(doRight(job('plover', 'water')).used).toEqual(['hand@fuelLine', 'flatScrewdriver@fuelLine', 'flatScrewdriver@fuelLine']);

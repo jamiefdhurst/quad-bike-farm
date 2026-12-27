@@ -34,7 +34,7 @@ export interface GriffinTrim {
 }
 
 export interface GriffinInsideOpts {
-  quad: THREE.Group; root: THREE.Group; trim: GriffinTrim; webbing: THREE.Material; paint: THREE.Material;
+  quad: THREE.Group; root: THREE.Group; trim: GriffinTrim; webbing: THREE.Material;
   dark: THREE.Material; glass: THREE.Material; chrome: THREE.Material; red: THREE.Material; rubber: THREE.Material; own: boolean; passing: boolean;
 }
 
@@ -91,7 +91,17 @@ function isCanvas(x: unknown): x is HTMLCanvasElement {
   return typeof x === 'object' && x !== null && 'getContext' in x && typeof x.getContext === 'function';
 }
 
-export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass, chrome, red, rubber, own, passing }: GriffinInsideOpts): void {
+/** How far down a window's edge comes at z: the lowest its outline is there. */
+function footOf(loop: readonly (readonly [number, number])[], z: number): number {
+  let low = Infinity;
+  loop.forEach(([z0, y0], i) => {
+    const [z1, y1] = loop[(i + 1) % loop.length];
+    if ((z - z0) * (z - z1) <= 0 && z0 !== z1) low = Math.min(low, y0 + ((y1 - y0) * (z - z0)) / (z1 - z0));
+  });
+  return Number.isFinite(low) ? low : 0;
+}
+
+export function addGriffinInside({ quad, root, trim, webbing, dark, glass, chrome, red, rubber, own, passing }: GriffinInsideOpts): void {
   const inside = passing ? new THREE.Group() : root; // where the small things go: on a car going by, nowhere
   const INNER = trim.inner;
   /** A part in the dash's grained plastic. */
@@ -115,7 +125,8 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     const front = zs - 0.09;
     carpet(1.34, 0.03, front + 0.86, 0, CAR_FLOOR_TOP - 0.015, (front - 0.86) / 2);
     carpet(1.12, 0.03, 0.56, 0, CAR_FLOOR_TOP - 0.015, -1.14);
-    carpet(1.36, 0.52, 0.04, 0, 0.51, zs - 0.085);
+    carpet(1.366, 0.46, 0.04, 0, 0.54, zs - 0.085);
+    carpet(1.32, 0.07, 0.04, 0, 0.285, zs - 0.085); // its foot inside the sills' paint, which come in there
     const hump = (z: number, h: number) => [[-0.14, 0], [-0.112, 0.14], [-0.096, 0.6], [-0.074, 0.93], [0, 1], [0.074, 0.93], [0.096, 0.6], [0.112, 0.14], [0.14, 0]].map(([x, t]): Vec3 => [x, CAR_FLOOR_TOP - 0.002 + h * t, z]);
     mesh(trimScale(skinRings([hump(front, 0.13), hump(0.3, 0.09), hump(0, 0.07), hump(-0.5, 0.075), hump(-0.72, 0.03), hump(-0.78, 0)], { crease: 1 }), 'carpet'), trim.floor, root);
     const side = 0.088;
@@ -137,29 +148,35 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
   function sides() {
     const { x: ax, r: ar, z: az, y: ay } = CAB.arch;
     for (const s of [-1, 1]) {
-      const ring = (x: number, r: number) => Array.from({ length: 25 }, (_, i): Vec3 => [x, Math.max(CAR_FLOOR_TOP, ay + r * Math.sin((i * Math.PI) / 24)), Math.max(CAB.arch.back, az + r * Math.cos((i * Math.PI) / 24))]); // its back upright, inside the bumper's corner
+      const ring = (x: number, r: number) => Array.from({ length: 25 }, (_, i): Vec3 => { // its back upright, inside the bumper's corner, and down only to the boot's floor there, or it hangs in view under the bumper
+        const z = Math.max(CAB.arch.back, az + r * Math.cos((i * Math.PI) / 24));
+        return [x, Math.max(z < GRIFFIN_BOOT.front ? GRIFFIN_BOOT.floor - 0.02 : CAR_FLOOR_TOP, ay + r * Math.sin((i * Math.PI) / 24)), z];
+      });
       const lip = ring(ax, ar - 0.016);
       const arch = boxUv(mergeTrim([skinRings([ring(0.676, ar), ring(ax + 0.014, ar), ring(ax + 0.004, ar - 0.005), lip], { crease: 0.9 }), capRing(lip, [-1, 0, 0])]), 'carpet');
       mesh(s > 0 ? arch : mirrorX(arch), trim.floor, root);
       const over = (z: number) => Math.max(CAR_FLOOR_TOP - 0.01, ay + Math.sqrt(Math.max(0, (ar - 0.004) ** 2 - (z - az) ** 2))); // no lower than the arch, or it would show in it
-      const [board, ledge] = innerBoard(-1.37, -0.445, over, CAB.quarter.x, 0.915);
+      const [board, ledge] = innerBoard(-1.37, -0.445, over, CAB.quarter.x, 0.915, GRIFFIN_LINES.quarterGlass);
       mesh(boxUv(s > 0 ? board : mirrorX(board), 'cloth'), trim.card, root); // the cloth runs on to the wheel arch, so no paint shows round the card
       mesh(s > 0 ? ledge : mirrorX(ledge), trim.card, root);
       for (const card of [CAB.quarter, CAB.quarterLow]) root.add(buildDoorCard(card, { mats: { card: trim.card, black: INNER, bright: INNER }, side: s > 0 ? 1 : -1, fine: !passing }));
-      block(0.012, 0.6, 0.08, 0.004, s * 0.689, 0.58, 0.7); // the footwell's outer side, and across to the pillar ahead of the door
+      // The rubber the door shuts on, down behind it and along the sill, which covers the painted edge round its card.
+      if (!passing) mesh(sweepGeometry([[0.681, 0.925, -0.4035], [0.681, 0.345, -0.4035], [0.679, 0.322, -0.39], ...[-0.36, 0, 0.25, 0.5, 0.735].map((z) => [Math.min(0.678, ON.side(0.316, z) - 0.02), 0.318, z])].map(([x, y, z]) => new THREE.Vector3(s * x, y, z)), 0.0105, { radial: 6 }), INNER, root);
+      block(0.012, 0.55, 0.08, 0.004, s * 0.689, 0.605, 0.7); // the footwell's outer side, across to the pillar ahead of the door along its back edge
       const out = ON.side(0.8, 0.76) - 0.03;
-      block(0.026, 0.03, 1.06, 0.004, s * 0.675, 0.2975, 0.17); // the plastic tread along the sill
-      block(out - 0.683, 0.5, 0.012, 0.003, (s * (out + 0.683)) / 2, 0.56, 0.742);
+      block(0.026, 0.044, 1.06, 0.004, s * 0.673, 0.2905, 0.17); // the plastic tread along the sill
+      block(out - 0.689, 0.5, 0.012, 0.003, (s * (out + 0.689)) / 2, 0.63, 0.666);
+      block(out - 0.683, 0.012, 0.08, 0.003, (s * (out + 0.683)) / 2, 0.878, 0.7); // and its top
     }
   }
 
   /** The inside of a side below its window, from z to z: up from `foot` just behind the card at `x`, and the cloth's edge turned over from its top to the glass at `top`. The left's. */
-  function innerBoard(z0: number, z1: number, foot: (z: number) => number, x: number, top: number): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  function innerBoard(z0: number, z1: number, foot: (z: number) => number, x: number, top: number, glass: readonly (readonly [number, number])[]): [THREE.BufferGeometry, THREE.BufferGeometry] {
     const zs_ = Array.from({ length: 41 }, (_, i) => z0 + ((z1 - z0) * i) / 40); // close enough to follow the wheel arch
     const at = (z: number) => Math.max(x + 0.004, Math.min(x + 0.0135, ON.side(top, z) - 0.02, ON.side(Math.max(foot(z), 0.5), z) - 0.02)); // never level with the card on it
     return [
       skinRings(zs_.map((z): Vec3[] => [[at(z), foot(z), z], [at(z), top - 0.012, z]]), { flip: true }),
-      boxUv(skinRings(zs_.map((z): Vec3[] => [[x - 0.001, top - 0.022, z], [x, top - 0.008, z], [x + 0.005, top - 0.001, z], [Math.max(x + 0.007, ON.side(top, z) - 0.01), top + 0.002, z]]), { crease: 0.9, flip: true }), 'cloth'),
+      boxUv(skinRings(zs_.map((z): Vec3[] => [[x - 0.001, top - 0.022, z], [x, top - 0.008, z], [x + 0.005, top - 0.001, z], [Math.max(x + 0.007, ON.side(top, z) - 0.01), top + 0.002, z], [ON.side(top + 0.02, z) - 0.0115, Math.min(top + 0.03, Math.max(top + 0.003, footOf(glass, z) - 0.004)), z]]), { crease: 0.9, flip: true }), 'cloth'),
     ];
   }
 
@@ -171,8 +188,8 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     g.position.set(-s * GRIFFIN_DOOR.x, 0, -GRIFFIN_DOOR.hinge);
     const put = (geo: THREE.BufferGeometry, mat: THREE.Material) => mesh(s > 0 ? geo : mirrorX(geo), mat, g);
     const D = CAB.door;
-    const [board, ledge] = innerBoard(D.from - 0.003, 0.72, () => 0.312, D.x, 0.868);
-    put(board, paint);
+    const [board, ledge] = innerBoard(D.from - 0.003, 0.72, () => 0.312, D.x, 0.868, GRIFFIN_LINES.doorGlass);
+    put(boxUv(board, 'cloth'), trim.card);
     put(ledge, trim.card);
     g.add(buildDoorCard(D, { mats: { card: trim.card, black: INNER, bright: INNER }, side: s > 0 ? 1 : -1, fine: !passing }));
     const K = CAB.kick;
@@ -221,7 +238,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     root.add(moulding, stack, hood, over);
     const R = CAB.roll;
     if (!passing) for (const s of [-1, 1]) for (const x of R.collars) if (s > 0 || x > 0.5) grained(new THREE.CylinderGeometry(R.r + 0.005, R.r + 0.005, 0.02, 28).rotateZ(Math.PI / 2).translate(s * x, R.y, R.z)); // the bands round the roll beside each vent
-    rbox(0.4, 0.2, 0.01, 0.004, dark, DRIVER.x, 0.865, 0.472, root); // behind the dials
+    add(paddedSlab(0.372, 0.18, 0.086, 0.01), dark, root).position.set(DRIVER.x, 0.86, 0.474); // behind the dials, the shape of the hood's mouth
     rbox(0.224, 0.044, 0.004, 0.002, dark, 0, 0.9, 0.544, root); // and the clock
     if (!passing) for (const s of [-1, 1]) rbox(0.42, 0.004, 0.016, 0.001, dark, s * 0.3, 0.9205, 0.765, root); // the slot that clears the screen
     const fixed = buildDash('griffin');
@@ -425,7 +442,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       const k = Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t * 4)) ** 2)); // curves in at each end to the lining's own corner
       const out = (p: Vec3): Vec3 => [IN + (p[0] - IN) * k, ON.top(IN, z) - 0.022 + (p[1] - ON.top(IN, z) + 0.022) * k, z];
       edge.push(out(within(low, z, 0.026)));
-      return [[IN, ON.top(IN, z) - 0.022, z], out(within(eave - 0.012, z, 0.024)), edge[edge.length - 1]];
+      return [[IN - 0.03, ON.top(IN - 0.03, z) - 0.032, z], out(within(eave - 0.012, z, 0.024)), edge[edge.length - 1]];
     }), { crease: 1.2 }));
     // The pillars' trim, pale as the lining: down each side of the screen, behind the door, and back from the side window to the hatch.
     const along = (pts: readonly (readonly number[])[], t: number): number[] => {
@@ -453,8 +470,8 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     line(skinRings([0.925, 1.0, 1.07, 1.14, 1.2, 1.255].map((y): Vec3[] => {
       const [a, b] = [lineAt(back, y) - 0.014, lineAt(hatch, y) + 0.03];
       return [within(y, a, 0.018), within(y, a - 0.012, 0.03), within(y, (a + b) / 2, 0.034), within(y, b, 0.03)];
-    }), { crease: 1.2, flip: true }));
-    for (const s of [-1, 1]) mesh(sweepGeometry(edge.map(([x, y, z]) => new THREE.Vector3(s * x, y, z)), 0.0055, { radial: 6 }), INNER, root);
+    }), { crease: 1.2, flip: true }), LIT_FACING);
+    for (const s of [-1, 1]) mesh(sweepGeometry(edge.filter((q) => q[2] < -0.4).map(([x, y, z]) => new THREE.Vector3(s * x, y, z)), 0.0055, { radial: 6 }), INNER, root);
     const under = (x: number, z: number) => ON.top(Math.abs(x), z) - 0.024;
     for (const x of [-0.27, 0.27]) {
       const visor = add(boxUv(paddedSlab(0.36, 0.145, 0.032, 0.016).rotateX(Math.PI / 2 + 0.2), 'vinyl'), trim.lining, root);

@@ -40,6 +40,11 @@ export function buildRoadWheel(
   const face = side * (width / 2 - 0.02); // the face sits in a little from the outer flange
   // The barrel and its two flanges.
   const barrel: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(rimR - 0.005, rimR - 0.005, width, 32, 1, true).rotateZ(Math.PI / 2)];
+  const within = new THREE.CylinderGeometry(rimR - 0.0055, rimR - 0.0055, width, 32, 1, true).rotateZ(Math.PI / 2); // its inside, or you see the ground through the wheel past the edge of its face
+  within.index?.array.reverse();
+  const facing = within.attributes.normal;
+  for (let i = 0; i < facing.count; i++) facing.setXYZ(i, -facing.getX(i), -facing.getY(i), -facing.getZ(i));
+  barrel.push(within);
   for (const s of [-1, 1]) barrel.push(new THREE.TorusGeometry(rimR, 0.007, 6, 32).rotateY(Math.PI / 2).translate((s * width) / 2, 0, 0));
   mesh(merge(barrel), rimMat, g, 'wheelBarrel');
   const dark: THREE.BufferGeometry[] = [];

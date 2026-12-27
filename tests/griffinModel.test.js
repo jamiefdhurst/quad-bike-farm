@@ -10,6 +10,7 @@ import { GRIFFIN_SURFACE } from '../src/vehicle/griffinPanels.ts';
 const griffinOutside = readFileSync(new URL('../src/vehicle/griffinOutside.ts', import.meta.url), 'utf8');
 const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.ts';
+import { MODELS } from '../src/vehicle/vehicleBodies.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -215,6 +216,55 @@ describe('the Griffin at its real size', () => {
     for (const name of ['belt_driver', 'dash', 'pedalBrake', 'gearLever', 'engineBay', 'hazardSwitch']) expect(passing.getObjectByName(name), name).toBeUndefined();
     for (const name of ['wing', 'doorRight', 'hatch', 'seatBack_driver', 'steeringColumn', 'headlightBeam', 'wheel_fl', 'wheel_rr']) expect(passing.getObjectByName(name), name).toBeDefined();
     expect(drawn(passing)).toBeLessThan(drawn(model) - 10000);
+  });
+
+  it('is built that way for the road: the traffic\'s Griffin leaves its small things out', () => {
+    const tris = (m) => { let n = 0; m.traverse((o) => { if (o.isMesh) n += (o.geometry.index ?? o.geometry.attributes.position).count / 3; }); return n; };
+    expect(tris(MODELS.griffin.build(0x336699, 'L1 ABC'))).toBeLessThan(tris(buildGriffinModel({ own: false })) - 15000);
+  });
+
+  it('keeps both wipers on the glass from parked to the far end of their sweep, the driver\'s clear of the pillar beside it', () => {
+    const wipers = [];
+    model.traverse((o) => { if (o.userData.wiperSweep !== undefined && o.position.z > 0) wipers.push(o); });
+    expect(wipers.length).toBe(2);
+    const glass = [...GRIFFIN_LINES.screenSide].map(([x, y]) => [y + LIFT, x]).sort((a, b) => a[0] - b[0]);
+    const edge = (y) => { const i = Math.max(1, glass.findIndex(([h]) => h >= y)); const [a, b] = [glass[i - 1], glass[i]]; return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]); };
+    for (const w of wipers) {
+      for (const t of [0, 0.5, 1]) {
+        w.rotation.z = w.userData.wiperPark + w.userData.wiperSweep * t;
+        w.updateMatrixWorld(true);
+        const v = new THREE.Vector3();
+        let out = -1;
+        w.traverse((o) => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position;
+          for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > 1.08 && v.y < 1.4) out = Math.max(out, Math.abs(v.x) - edge(v.y)); }
+        });
+        expect(out, `at ${t} of its sweep`).toBeLessThan(0);
+      }
+      w.rotation.z = w.userData.wiperPark;
+      w.updateMatrixWorld(true);
+    }
+  });
+
+  it('has its exhaust smoke start at the can\'s mouth', () => {
+    const lip = new THREE.Box3().setFromObject(model.getObjectByName('silencerLip'));
+    expect(Math.abs(world('exhaustTip').z - lip.min.z)).toBeLessThan(0.01);
+  });
+
+  it('keeps its carpet inside the paint along the sills', () => {
+    const ray = new THREE.Raycaster();
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh) solid.push(o); });
+    for (const s of [-1, 1]) {
+      for (let z = -0.6; z < 0.75; z += 0.013) {
+        for (const y of [0.335, 0.341, 0.352, 0.366]) {
+          ray.set(new THREE.Vector3(s * 1.2, y, z), new THREE.Vector3(-s, 0, 0));
+          const hit = ray.intersectObjects(solid, false)[0];
+          if (hit) expect(hit.object.material.color.getHex(), `${y}, ${z.toFixed(3)}`).not.toBe(0x4c4b4e);
+        }
+      }
+    }
   });
 
   it('has no two faces fighting for one plane where you can see them', () => {
