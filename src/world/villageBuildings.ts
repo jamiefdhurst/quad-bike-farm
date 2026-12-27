@@ -582,6 +582,13 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   seg(bayX + bayHalf, doorX - doorHalf, -0.4, wH);
   seg(doorX - doorHalf, doorX + doorHalf, 2.2, wH); // over the door
   seg(doorX + doorHalf, halfX, -0.4, wH);
+  // Plastered inside: from the street the window showed the bare brick of the end wall (#1544).
+  const plaster = M.renders['#ece5d0'];
+  for (const sx of [-1, 1]) f.box(0.02, 2.88, halfZ * 2 - t * 2, plaster, sx * (halfX - t - 0.006), 1.47, 0, 1.2);
+  for (const [x0, x1, y0, y1] of [[-halfX + t, bayX - bayHalf, 0.03, 2.91], [bayX - bayHalf, bayX + bayHalf, 0.03, 0.65], [bayX - bayHalf, bayX + bayHalf, 2.55, 2.91], [bayX + bayHalf, doorX - doorHalf, 0.03, 2.91], [doorX - doorHalf, doorX + doorHalf, 2.26, 2.91], [doorX + doorHalf, halfX - t, 0.03, 2.91]]) {
+    f.box(x1 - x0, y1 - y0, 0.02, plaster, (x0 + x1) / 2, (y0 + y1) / 2, halfZ - t - 0.006, 1.2);
+  }
+  f.box(halfX * 2 - t * 2, 2.88, 0.02, plaster, 0, 1.47, -halfZ + t + 0.006, 1.2);
   // The floor, the ceiling and the first floor above.
   f.box(halfX * 2 - t * 2, 0.1, halfZ * 2 - t * 2, M.paving, 0, 0.0, 0, 1.2);
   f.box(halfX * 2 - t * 2, 0.12, halfZ * 2 - t * 2, M.timber, 0, 2.95, 0, 0.8);
