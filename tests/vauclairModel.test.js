@@ -9,7 +9,7 @@ import { carEyeToGlass, poseCarControls, carLayout } from '../src/vehicle/carMod
 import { VAUCLAIR_BODY, VAUCLAIR_RIDE_LIFT, VAUCLAIR_DOOR, VAUCLAIR_HATCH, VAUCLAIR_DENTS, VAUCLAIR_LINES, VAUCLAIR_SHELF } from '../src/vehicle/vauclairBody.ts';
 import { MAKERS, MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { carBody } from './helpers/carBody.js';
+import { carBody, joinLines } from './helpers/carBody.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';
 
@@ -150,14 +150,16 @@ describe('your Vauclair at its real size', () => {
 
   it('shows nothing of its inside at any join between its panels, from standing and crouching all round it', () => {
     const L = VAUCLAIR_LINES;
-    const on = (l, view) => l.map(([a, b]) => (view === 'side' ? [VAUCLAIR_SURFACE.side(b, a), b, a] : [a, b, VAUCLAIR_SURFACE.end(a, b, view === 'front' ? 1 : -1)]));
-    const lines = {
-      hatchTop: L.hatchTop, hatchSide: L.hatchSide, deckSide: L.deckSide, glassFoot: L.glassFoot, hatchFoot: on(L.hatchFoot, 'rear'), bonnetRear: L.bonnetRear, screenFoot: L.screenFoot, screenSide: L.screenSide,
-      bonnetSide: L.bonnetSide.map(([x, z]) => [x, VAUCLAIR_SURFACE.top(x, z), z]), bonnetFront: on(L.bonnetFront, 'front'), indicator: L.indicator, lampFoot: on(L.lampFoot, 'front'), bumperFront: L.bumperFront, bumperRear: L.bumperRear,
-      lampTop: L.lampTop, lampOuter: L.lampOuter, lampBottom: L.lampBottom, lampRearInner: on(L.lampRearInner, 'rear'), doorFront: on(L.doorFront, 'side'), doorTop: on(L.doorTop, 'side'), doorRear: on(L.doorRear, 'side'), doorFoot: on(L.doorFoot, 'side'),
-    };
-    const round = [[1.2, -2.8], [0, -3.3], [2, -1.2], [2.2, 0], [1.8, 1.2], [1.4, 2], [0.9, 3.2], [0, 3.5]].flatMap(([x, z]) => [[x, 1.65, z], [x, 0.7, z]]).flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]));
-    const { shot, holes } = body().joinHoles(lines, round);
+    const { shot, holes } = body().joinHoles(joinLines(VAUCLAIR_SURFACE, {
+      side: { doorFront: L.doorFront, doorTop: L.doorTop, doorRear: L.doorRear, doorFoot: L.doorFoot },
+      front: { bonnetFront: L.bonnetFront, lampFoot: L.lampFoot },
+      rear: { hatchFoot: L.hatchFoot, lampRearInner: L.lampRearInner },
+      above: { bonnetSide: L.bonnetSide },
+      at: {
+        hatchTop: L.hatchTop, hatchSide: L.hatchSide, deckSide: L.deckSide, glassFoot: L.glassFoot, bonnetRear: L.bonnetRear, screenFoot: L.screenFoot, screenSide: L.screenSide, indicator: L.indicator,
+        bumperFront: L.bumperFront, bumperRear: L.bumperRear, lampTop: L.lampTop, lampOuter: L.lampOuter, lampBottom: L.lampBottom,
+      },
+    }));
     expect(shot).toBeGreaterThan(20000);
     expect(holes.slice(0, 12)).toEqual([]);
   }, 90000);

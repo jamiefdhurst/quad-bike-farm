@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildFinchModel, poseFinchHatch } from '../src/vehicle/finchModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { poseCarControls } from '../src/vehicle/carModel.ts';
-import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH } from '../src/vehicle/finchBody.ts';
+import { FINCH_BODY, FINCH_RIDE_LIFT, FINCH_DOOR, FINCH_HATCH, FINCH_LINES, FINCH_TRIM } from '../src/vehicle/finchBody.ts';
 import { FINCH_SURFACE } from '../src/vehicle/finchPanels.ts';
 
 const LIFT = FINCH_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
@@ -11,7 +11,8 @@ import { carLayout } from '../src/vehicle/carModel.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { carBody } from './helpers/carBody.js';
+import { carBody, joinLines } from './helpers/carBody.js';
+import { quickRays } from './helpers/rays.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 
 let model;
@@ -20,6 +21,7 @@ beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), style: {} }) });
   model = buildFinchModel({});
   model.updateMatrixWorld(true);
+  quickRays(model); // the hole tests fire thousands of rays at it (tests/helpers/rays.js)
 });
 
 const world = (name) => model.getObjectByName(name).getWorldPosition(new THREE.Vector3());
@@ -144,16 +146,35 @@ describe('the Finch at its real size', () => {
   const body = () => carBody(model, { skin: FINCH_SURFACE, lift: LIFT, arch: { z: 1.12, half: 0.36, top: 0.65 } });
 
   it('has no holes in its sides, from the nose to the tail and from the sill to the roof (the arches excepted: the tyres are fitted by the game)', () => {
-    const { shot, holes } = body().sideHoles({ z0: -1.8383, z1: 1.8, y0: 0.4013, y1: 1.36 });
-    expect(shot).toBeGreaterThan(1500);
+    const { shot, holes } = body().sideHoles({ z0: -1.8383, z1: 1.8, y0: 0.4013, y1: 1.36, step: 0.0131 }); // close enough together to find a slit a millimetre or two wide (#2355)
+    expect(shot).toBeGreaterThan(24000);
     expect(holes).toEqual([]);
-  }, 40000);
+  }, 90000);
 
   it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille, the bonnet and the screen)', () => {
-    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.33 }); // (from the bumper's top: below it is the open under-body, as on the car)
-    expect(shot).toBeGreaterThan(900);
+    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.33, step: 0.0131 }); // (from the bumper's top: below it is the open under-body, as on the car)
+    expect(shot).toBeGreaterThan(14000);
     expect(holes).toEqual([]);
-  }, 40000);
+  }, 90000);
+
+  it('shows nothing of its inside at any join between its panels, from standing and crouching all round it', () => {
+    const L = FINCH_LINES;
+    const { tailLamp: lamp, sill } = FINCH_TRIM;
+    const lampAt = (y) => [[lamp.x, y], [0.69, y]];
+    const lampRound = (y) => [[lamp.z, y], [lamp.z - 0.05, y]];
+    const { shot, holes } = body().joinHoles(joinLines(FINCH_SURFACE, {
+      side: {
+        doorFront: L.doorFront, doorPillar: L.doorPillar, gutter: L.gutter, doorRear: L.doorRear, doorFoot: [[-0.486, sill.top], [0.599, sill.top]], wingFoot: [[0.599, sill.top], [0.773, sill.top]],
+        lampEnd: [[lamp.z, lamp.top], [lamp.z, lamp.foot]], lampTopSide: lampRound(lamp.top), lampFootSide: lampRound(lamp.foot),
+      },
+      front: { face: L.face, headlamp: L.headlamp, indicator: L.indicator, valanceSide: L.valanceSide },
+      rear: { lampInner: [[lamp.x, lamp.top], [lamp.x, 0.566]], lampTop: lampAt(lamp.top), lampFoot: lampAt(lamp.foot), hatchFoot: [[lamp.x, 0.566], [0, 0.566]], tailValanceSide: L.tailValanceSide },
+      above: { bonnetRear: L.bonnetRear, bonnetSide: L.bonnetSide, wingTop: L.wingTop, pillarFoot: [[0.648, 0.7], [0.66, 0.63]] },
+      at: { screen: L.screen, hatchTop: L.hatchTop, hatchSide: L.hatchSide },
+    }), { back: /^grille/ });
+    expect(shot).toBeGreaterThan(150000);
+    expect(holes.slice(0, 12)).toEqual([]);
+  }, 90000);
 
   it('lets no daylight in but through its glass, looking every way from each seat', () => {
     expect(body().daylight()).toEqual([]);

@@ -7,6 +7,21 @@ import { quickRays } from './rays.js';
 
 const IN = 0.045;
 
+/** Where `joinHoles` looks from: all round the car, standing and crouching, and leaning over its nose and its tail. */
+const ROUND = [[0.05, 1.1, 2.4], [-0.05, 1.1, 2.4], [0.05, 1.1, -2.4], [-0.05, 1.1, -2.4], ...[[1.2, -2.8], [0, -3.3], [2, -1.2], [2.2, 0], [1.8, 1.2], [1.4, 2], [0.9, 3.2], [0, 3.5]].flatMap(([x, z]) => [[x, 1.65, z], [x, 0.7, z]]).flatMap(([x, y, z]) => (x ? [[x, y, z], [-x, y, z]] : [[x, y, z]]))];
+
+/** A car's own lines as `joinHoles` takes them: flat ones ([z, y] from the `side`, [x, y] from the `front` or `rear`, [x, z] from `above`) put on its skin, with those that are points already. */
+export function joinLines(skin, { side = {}, front = {}, rear = {}, above = {}, at = {} }) {
+  const put = (lines, on) => Object.fromEntries(Object.entries(lines).map(([name, l]) => [name, l.map(on)]));
+  return {
+    ...put(side, ([z, y]) => [skin.side(y, z), y, z]), ...put(front, ([x, y]) => [x, y, skin.end(x, y, 1)]), ...put(rear, ([x, y]) => [x, y, skin.end(x, y, -1)]),
+    ...put(above, ([x, z]) => [x, skin.top(x, z), z]), ...at,
+  };
+}
+
+/** What a ray that got in shows: how far past `due` it went, and the colour and name of what it met. */
+const seen = (h, due) => (h ? `${((h.distance - due) * 100).toFixed(1)} cm on, ${h.object.name || h.object.parent?.name} #${h.object.material.color.getHexString()}` : 'daylight');
+
 /** What a car's checks need: its skin, how far its body stands up on its wheels, and half its wheelbase and an arch's half length and top (its own numbers). */
 export function carBody(model, { skin, lift, arch }) {
   const inArch = (y, z) => y < arch.top + lift && Math.abs(Math.abs(z) - arch.z) < arch.half;
@@ -32,9 +47,22 @@ export function carBody(model, { skin, lift, arch }) {
     return first + IN / Math.max(0.1, square); // the furthest it may get: further along a ray that meets the skin at a slant
   };
 
+  /** Whether a ray that meets the skin about `far` along gets to what it hits (`met` along) without ever being 1.5 cm in, or out of the skin again without being 8 mm in: over a pane at a slant, or along the groove round a lamp and off past a corner. (Deeper than that and out again is through a slit at a corner, and daylight.) */
+  const grazes = (from, way, far, met = Infinity) => {
+    let deepest = 0;
+    for (let t = far - 0.02; t < met; t += 0.002) {
+      const f = skin.f(from.x + way.x * t, from.y - lift + way.y * t, from.z + way.z * t);
+      if (f < -0.015) return false;
+      deepest = Math.min(deepest, f);
+      if (t > far + 0.01 && f > 0.001) return deepest > -0.008;
+      if (t > far + 1) return false;
+    }
+    return true;
+  };
+
   return {
     /** Rays in from both sides, between two z's and up from `y0` to `y1`: how many were shot, and where one got too far in. */
-    sideHoles({ z0, z1, y0, y1, step = 0.0497, slants = [[0, 0]], skip = () => false }) {
+    sideHoles({ z0, z1, y0, y1, step = 0.0497, slants = [[0, 0]], skip = () => false, most = 12 }) {
       const holes = [];
       let shot = 0;
       for (const s of [1, -1]) {
@@ -50,16 +78,16 @@ export function carBody(model, { skin, lift, arch }) {
               if (due === null) continue;
               shot++;
               const h = firstHit(from, way);
-              if (!h || h.distance > due) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}${dy || dz ? ` from ${dy},${dz}` : ''}`);
+              if ((!h || h.distance > due) && !grazes(new THREE.Vector3(...from), new THREE.Vector3(...way), due - IN, h?.distance)) holes.push(`side ${s} z ${z.toFixed(3)} y ${(y - lift).toFixed(3)}${dy || dz ? ` from ${dy},${dz}` : ''}: ${seen(h, due)}`);
             }
           }
         }
       }
-      return { shot, holes: holes.slice(0, 12) };
+      return { shot, holes: holes.slice(0, most) };
     },
 
     /** The same from ahead and behind. */
-    endHoles({ x: wide, y0, y1, step = 0.0497 }) {
+    endHoles({ x: wide, y0, y1, step = 0.0497, most = 12 }) {
       const holes = [];
       let shot = 0;
       for (let x = -wide; x <= wide; x += step) {
@@ -69,18 +97,18 @@ export function carBody(model, { skin, lift, arch }) {
             if (due === null) continue;
             shot++;
             const h = firstHit([x, y, end * 4], [0, 0, -end]);
-            if (!h || h.distance > due) holes.push(`${way} x ${x.toFixed(2)} y ${y.toFixed(2)}`);
+            if (!h || h.distance > due) holes.push(`${way} x ${x.toFixed(3)} y ${(y - lift).toFixed(3)}: ${seen(h, due)}`);
           }
         }
       }
-      return { shot, holes: holes.slice(0, 12) };
+      return { shot, holes: holes.slice(0, most) };
     },
 
     /**
      * Looked at from outside, all round and from standing and crouching heights: how far in you see at the joins between the panels, `lines` ([x, y, z] points on
-     * the skin, the left side's). A gap that is shut to a look straight on is often open to one along the car (#2319).
+     * the skin, the left side's). A gap that is shut to a look straight on is often open to one along the car (#2319). `back` names what is behind an opening in the skin, the dark behind a grille, which you are meant to see.
      */
-    joinHoles(lines, eyes, step = 0.008) {
+    joinHoles(lines, { step = 0.008, back = null } = {}) {
       model.updateMatrixWorld(true);
       const meshes = [];
       model.traverse((o) => { if (o.isMesh && o.visible && !o.isSprite && !/^headlight/.test(o.name)) meshes.push(o); });
@@ -101,7 +129,7 @@ export function carBody(model, { skin, lift, arch }) {
                 at.set(...on).addScaledVector(across, off);
                 at.set(at.x * s, at.y + lift, at.z);
                 if (inArch(at.y, at.z)) continue;
-                for (const eye of eyes) {
+                for (const eye of ROUND) {
                   const from = new THREE.Vector3(...eye);
                   way.copy(at).sub(from);
                   const far = way.length();
@@ -112,7 +140,9 @@ export function carBody(model, { skin, lift, arch }) {
                   rc.set(from, way);
                   const h = rc.intersectObjects(meshes, false)[0];
                   if (h?.object.material.transparent) continue; // over the deck's edge and on to the back glass: that is outside
-                  if (!h || h.distance > far + IN / square) holes.push(`${name} at ${at.x.toFixed(2)} ${(at.y - lift).toFixed(3)} ${at.z.toFixed(2)} from ${eye}: ${h ? `${((h.distance - far) * 100).toFixed(0)} cm on, #${h.object.material.color.getHexString()}` : 'daylight'}`);
+                  if (h && h.distance <= far + IN / square) continue;
+                  if (h && back?.test(h.object.name)) continue;
+                  if (!grazes(from, way, far, h?.distance)) holes.push(`${name} at ${at.x.toFixed(2)} ${(at.y - lift).toFixed(3)} ${at.z.toFixed(2)} from ${eye}: ${seen(h, far)}`);
                 }
               }
             }

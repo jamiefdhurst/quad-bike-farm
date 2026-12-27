@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
 import { carEyeToGlass, poseCarControls } from '../src/vehicle/carModel.ts';
-import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_LINES } from '../src/vehicle/griffinBody.ts';
-import { GRIFFIN_SURFACE } from '../src/vehicle/griffinPanels.ts';
+import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_LINES, GRIFFIN_TRIM } from '../src/vehicle/griffinBody.ts';
+import { GRIFFIN_SURFACE, griffinPanels } from '../src/vehicle/griffinPanels.ts';
 
 const griffinOutside = readFileSync(new URL('../src/vehicle/griffinOutside.ts', import.meta.url), 'utf8');
 const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
@@ -14,7 +14,7 @@ import { MODELS } from '../src/vehicle/vehicleBodies.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
-import { carBody } from './helpers/carBody.js';
+import { carBody, joinLines } from './helpers/carBody.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';
 
@@ -115,10 +115,10 @@ describe('the Griffin at its real size', () => {
   const body = () => carBody(model, { skin: GRIFFIN_SURFACE, lift: LIFT, arch: { z: 1.2215, half: 0.375, top: 0.665 } });
 
   it('has no holes in its sides, from the nose to the tail and from the sill to the roof (the arches excepted: the tyres are fitted by the game)', () => {
-    const { shot, holes } = body().sideHoles({ z0: -1.7783, z1: 1.92, y0: 0.3613, y1: 1.37 });
-    expect(shot).toBeGreaterThan(1500);
+    const { shot, holes } = body().sideHoles({ z0: -1.7783, z1: 1.92, y0: 0.3613, y1: 1.37, step: 0.0131 }); // close enough together to find a slit a millimetre or two wide (#2355)
+    expect(shot).toBeGreaterThan(26000);
     expect(holes).toEqual([]);
-  }, 40000);
+  }, 90000);
 
   it('has no gap round the glass of the side windows: closer together, over the windows alone', () => {
     const { shot, holes } = body().sideHoles({ z0: -1.33, z1: 0.77, y0: 0.86, y1: 1.35, step: 0.0171 });
@@ -134,10 +134,33 @@ describe('the Griffin at its real size', () => {
   }, 60000);
 
   it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille, the bonnet and the screen)', () => {
-    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.35 });
-    expect(shot).toBeGreaterThan(900);
+    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.35, step: 0.0131 });
+    expect(shot).toBeGreaterThan(15000);
     expect(holes).toEqual([]);
-  }, 40000);
+  }, 90000);
+
+  it('shows nothing of its inside at any join between its panels, from standing and crouching all round it', () => {
+    const L = GRIFFIN_LINES;
+    const { shot, holes } = body().joinHoles(joinLines(GRIFFIN_SURFACE, {
+      side: { doorFront: L.doorFront, doorTop: L.doorTop, doorRear: L.doorRear, doorFoot: L.doorFoot, bumperFrontSide: L.bumperFrontSide, bumperRearSide: L.bumperRearSide, bumperCorner: [[-1.5, 0.668], [-1.516, 0.639]] },
+      front: { grooveTop: [[0.05, 0.497], [0.3, 0.497], [0.66, 0.497]], grooveFoot: [[0.05, 0.489], [0.3, 0.489], [0.66, 0.489]], lowGroove: [[0.05, 0.29], [0.3, 0.29], [0.6, 0.29]], bonnetFront: L.bonnetFront, lampSide: L.lampSide, lampFoot: L.lampFoot, grilleFoot: L.grilleFoot },
+      rear: { hatchFoot: [[0.533, 0.637], [0, 0.636]], lampFoot: [[0.533, 0.637], [0.68, 0.635]], groove: [[0.05, 0.575], [0.35, 0.575], [0.66, 0.575]], lowGrooveRear: [[0.05, 0.36], [0.35, 0.36], [0.6, 0.36]], recess: GRIFFIN_TRIM.recess, recessTop: [[0.249, 0.823], [0, 0.823]] },
+      above: { bonnetSide: L.bonnetSide, gutter: L.gutter },
+      at: { screenTop: L.screenTop, screenSide: L.screenSide, screenFoot: L.screenFoot, bonnetRear: L.bonnetRear, hatchTop: L.hatchTop, hatchSide: L.hatchSide, tailInner: L.tailInner, tailOuter: L.tailOuter },
+    }));
+    expect(shot).toBeGreaterThan(130000);
+    expect(holes.slice(0, 12)).toEqual([]);
+  }, 90000);
+
+  it('has the recess its rear plate sits in bent to the tail, 12 mm in all the way across', () => {
+    const { position: at, index } = griffinPanels().recess;
+    const deep = []; // at the middle of each of its triangles: one can have its corners right and still cut deep between them
+    for (let i = 0; i < index.length; i += 3) deep.push(GRIFFIN_SURFACE.f(...[0, 1, 2].map((k) => (at[index[i] * 3 + k] + at[index[i + 1] * 3 + k] + at[index[i + 2] * 3 + k]) / 3)));
+    expect(Math.min(...deep)).toBeGreaterThan(-0.0175); // (its wall runs on 2 mm behind it)
+    const across = at.filter((v, i) => i % 3 === 0).map((x) => Math.round(x * 1000)); // no more than 9 cm between its columns, so it can't sag between them
+    const columns = [...new Set(across)].sort((a, b) => a - b);
+    columns.slice(1).forEach((x, i) => expect(x - columns[i]).toBeLessThan(90));
+  });
 
   it('has no daylight between a bumper\'s end and the trim over the wheel, seen along the car from ahead and behind as well as square on', () => {
     const open = [];

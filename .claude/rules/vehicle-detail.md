@@ -46,7 +46,7 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 
 - **Parts first.** Before touching the model, list every named part, lamp, job's part and seat mark it has in `tests/carParts.test.js`, passing on the old one, so nothing is lost in the rebuild.
 - **Work out the cameras.** Mark the same points in five or more photos of one machine, solve where each camera stood with the published wheelbase as the rule, and write every line and size in the body file from that. Draw the panels back over each photo before fitting anything.
-- **One skin, cut into panels:** `carSkin.ts` (its numbers), `skinPanels.ts` (cutting), `skinLines.ts` (the lines) and `skinFit.ts` (putting them on). Neighbours share a line, so there are no gaps to find later.
+- **One skin, cut into panels:** `carSkin.ts` (its numbers), `skinPanels.ts` (cutting), `skinLines.ts` (the lines) and `skinFit.ts` (putting them on). Neighbours share a line, but slits a millimetre wide still show at the joins: test with rays 1.3 cm apart and `joinHoles` along every line (`tests/helpers/carBody.js`), and shut what they find with `behind` (`skinLines.ts`, #2355).
 - **The inside is its own issue,** after the outside has merged, as its windows and openings give the inside photos their cameras.
 - **Count triangles by the line of code that made them** when over. Small rounded boxes are the usual waste: `bevelBox` in `detail/moulded.ts` for hard parts, a plain box under 3 mm of rounding, `rivet` and not `dome` for rows of rivets.
 - **Look inside too:** a panel faces one way, so open every door, the back and the bonnet, and look out through each window from the seats.

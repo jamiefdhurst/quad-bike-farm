@@ -52,7 +52,7 @@ function cut(): VauclairPanels {
   const skin = VAUCLAIR_SURFACE;
   const L = VAUCLAIR_LINES;
   const T = VAUCLAIR_TRIM;
-  const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall } = linesOn(skin);
+  const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall, behind } = linesOn(skin);
   const { corner, topEdge, endEdge } = cornersOn(skin);
   const full = (pts: readonly (readonly [number, number, number])[], curve = true) => spaced(pts, { curve, step: 0.05, middle: true }).map((p) => skin.onto(p));
 
@@ -227,14 +227,6 @@ function cut(): VauclairPanels {
   const from = (z0: number, z1: number) => [...side([[z0, stripY(z0)]]), ...strip.filter((p) => p[2] < z0 - 0.02 && p[2] > z1 + 0.02), ...side([[z1, stripY(z1)]])];
   const stripY = (z: number) => along(L.strip, z, 0, 1);
   const post = (l: readonly Point[], shape: Flat) => sweep(skin, l.filter((p) => p[1] > 0.905), shape, { caps: false, turn: 0.05 });
-  /** Black behind a join, `wide` each side of it and set back under the panels' turned-in edges, run on 2 cm past each end so two lap where they meet; its back too where that shows. */
-  const behind = (l: readonly Point[], wide = 0.02, deep = 0.026, backToo = false) => {
-    const on = (a: Point, b: Point): Point => {
-      const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
-      return skin.onto([b[0] + ((b[0] - a[0]) / d) * 0.02, b[1] + ((b[1] - a[1]) / d) * 0.02, b[2] + ((b[2] - a[2]) / d) * 0.02]);
-    };
-    return sweep(skin, [on(l[1], l[0]), ...l, on(l[l.length - 2], last(l))], [[-wide, -deep], [wide, -deep], ...(backToo ? [[-wide, -deep - 0.001] as const] : [])], { caps: false });
-  };
   const lampBack = [...front(L.bonnetFront).filter((p) => p[0] > 0.403), ...indicatorAt.slice(0, -1), ...back(lampFoot.filter((p) => p[0] > 0.375)), ...back(lampInner).slice(0, -1)];
 
   return {
