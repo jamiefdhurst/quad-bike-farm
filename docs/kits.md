@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 320 pieces.
+63 kit modules, 321 pieces.
 
 ## Kits by thing
 
@@ -254,11 +254,11 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `addBoards` | A boarded window's boards and screws (`boardedWindow`), put into a `Parts` where the matrix places them | parts, { fixing }, boards, matrix |  |  | 1 | 240 | 1 | 1 |
 | `timberTexture` | Bare, painted, boarded or round treated timber, drawn from a random stream | random, kind, colour, { repeat } | bare, painted, boards, bark, treated |  | 1 | 2 | 1 | 31 |
-| `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 1 |
+| `addPallet` | An old pallet's bearers and boards into a `Parts`: one split, one gone and one sprung loose | parts, wood, random, nail, { sprung } |  |  | 1 | 156 | 1 | 2 |
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
 | `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
-| `sawnTimber` | A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest | w, h, d, tile |  |  | 1 | 12 | 1 | 2 |
+| `sawnTimber` | A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest | w, h, d, tile |  |  | 1 | 12 | 1 | 3 |
 | `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 15 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
@@ -327,11 +327,12 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 ### Fixings
 
-`src/world/kits/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels.
+`src/world/kits/fixings.ts`: Bolts, nuts and washers, singly or in a row or circle, for flanges, brackets and panels, and the round bar between two points.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 3 |
+| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 17 |
+| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 4 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 21 |
 
 ### Link chain
@@ -375,7 +376,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 43 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 44 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 53 |
 
@@ -391,7 +392,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `pavingTexture` | Paving slabs for the village footways | random |  |  | 1 | 2 | 1 | 1 |
 | `carParkTexture` | The pub car park's tarmac, worn and stained, with its disabled bay's blue, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
 | `hedgeTexture` | A clipped hedge's leafy face | random |  |  | 1 | 2 | 1 | 1 |
-| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 3 |
+| `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font, along } |  |  | 1 | 2 | 1 | 3 |
 | `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 2 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
 | `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |
@@ -411,7 +412,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `noticeTexture` | A notice board's pinned papers under a heading | random, heading, lines |  |  | 1 | 2 | 1 | 3 |
 | `cattleGridSignTexture` | A cattle grid warning sign | nothing |  |  | 1 | 2 | 1 | 1 |
 | `reflectorPostTexture` | A roadside reflector post | random |  |  | 1 | 2 | 1 | 1 |
-| `bladeSignTexture` | A projecting blade sign's board, each line the same size, fitted to the width | random, lines, { bg, fg, width, height } |  |  | 1 | 2 | 1 | 1 |
+| `shopGoodsMaterial` | What the shop sells outside, off one sheet, tinted by its vertices | the sheet |  |  | 1 | 2 | 1 | 2 |
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
 | `privatePlateTexture` | A small private plate for a gate | random, lines |  |  | 1 | 2 | 1 | 1 |

@@ -565,6 +565,13 @@ export const FARM = {
       tip: 'The Plough and Harrow does its roast on Sundays only, and its quiz on Thursdays. The board by the door says what is on today.',
     },
     {
+      q: 'Where is the post office?',
+      a: `In the village shop, Pargeter's Stores, at the counter inside. Look for the red sign with a horn on it, hung out from the wall by the door on an iron bracket and facing along
+          the street both ways. The vegetables, coal and logs outside are only for looking at: what you can buy is on the counter. If you left something where one of
+          them stands now, it has been put beside it.
+          <code>scene shopfront</code> in the console puts you there.`,
+    },
+    {
       q: 'Why has a girl asked me to take her to the pub?',
       a: `Now and then Amy or Jess asks for a run down to the Plough and Harrow, like a favour to the bales. Get on a quad with a free seat on the back, let her climb on, ride to the village and pull up in the pub's car park (west of the pub). Doing it pleases her; letting it lapse is remembered, as with any favour. On a fine day a girl who is about the village may also sit at one of the beer garden's picnic tables to rest. While you are stopped in the car park with both of them, they chat to each other about the pub and what they would drink if they went in (the door is only painted on), and they have something to say when you pull away.`,
       tip: 'A girl may ask to be run down to the village pub. Take her on the back and pull up in its car park.',

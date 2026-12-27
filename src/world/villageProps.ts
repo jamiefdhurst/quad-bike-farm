@@ -22,7 +22,10 @@ import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts'
 import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { buildPubGarden } from './pubGardenProps.ts';
 import { lampPost, limitPost, phoneBox, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
-import { roadClosedTexture, noticeTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
+import { roadClosedTexture, noticeTexture, shopGoodsMaterial, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
+import { buildShopFront } from './shopFrontProps.ts';
+import { shopGoodsTexture } from './shopFrontTextures.ts';
+import { stream } from '../core/random.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { gravelEnd } from './kits/ground.ts';
@@ -637,7 +640,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildFarm(actx);
   const pub = buildPub(ctx, S.pub);
   const cars = buildCarPark(ctx, line);
-  buildShop(ctx, S.shop);
+  const officeSigns = buildShop(ctx, S.shop);
   buildGarageCorner(gctx, buildGarage(gctx, S.garage).group);
 
   // Street furniture.
@@ -703,12 +706,16 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   buildCarParkEdge(ctx);
   // And the pub's sign by the pavement and its round tables (#1543).
   buildPubGarden(ctx, pub);
+  // And what stands before the shop, with the post office's sign (#1544).
+  const goods = shopGoodsMaterial(shopGoodsTexture(stream(1544, 'shopGoods')));
+  buildShopFront(ctx, { signs: officeSigns, goods });
 
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);
   for (const g of root.children) if (g.name === STREET_GARDEN_GROUND || g.name === CAR_PARK_GROUND) g.traverse((o) => { o.castShadow = false; });
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
-  for (const m of [road, line, M.groundPaint, M.grating]) m.userData.flat = true;
+  // Nor do the shop's goods and signs, whose stand, pallets and bracket do: its front faces north, in the shop's own shadow (#1544).
+  for (const m of [road, line, M.groundPaint, M.grating, goods, officeSigns]) m.userData.flat = true;
   for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && o.material instanceof THREE.Material && o.material.userData.flat) o.castShadow = false; });
   scene.add(root, garage);
   // The garage's far shapes are the last of the village's, so the two are one mesh while both are far, and a mesh of its own while the street alone is full (`FarShare`).

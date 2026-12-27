@@ -4,7 +4,6 @@
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
-import { barrelTexture } from './neighbourTextures.ts';
 import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
@@ -70,7 +69,10 @@ export interface CottagePlan extends GardenHouse {
 export function mixed<A extends object, B extends object>(a: A, b: B): Omit<A, keyof B> & B {
   return { ...a, ...b };
 }
-import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, parasolTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture, bladeSignTexture } from './villageTextures.ts';
+import { fasciaTexture, pubSignTexture, shopInteriorTexture, awningTexture, parasolTexture, rollerDoorTexture, pumpFaceTexture, partPacketTexture, pumpSideTexture, pumpHeaderTexture, bollardTexture, priceBoardTexture, carParkTexture, noticeTexture } from './villageTextures.ts';
+import { officeSignTexture } from './shopFrontTextures.ts';
+import { officePanel } from './shopFrontProps.ts';
+import { OFFICE_BOARD } from './shopFront.ts';
 import { paneBox } from './villageWindows.ts';
 import { picnicTable, pubABoard, pubGround, PubBoard } from './pubGardenProps.ts';
 import { PUB_BOARD } from './pubGarden.ts';
@@ -412,10 +414,8 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   east.box(1.2, 2.2, 0.05, M.weathered, 0, 1.1, 0.06, 0.6);
   for (let k = 0; k < 14; k++) east.add(new THREE.IcosahedronGeometry(0.1, 0), k % 4 === 0 ? M.blooms[0] : M.leaf, ((k * 37) % 11) / 10 - 0.55, 0.4 + ((k * 53) % 17) / 8, 0.12);
   // Barrels and an A-board at the door.
-  const barrel = new THREE.MeshStandardMaterial({ map: barrelTexture(), roughness: 0.8 });
   for (const p of parts.barrels) {
-    f.add(new THREE.CylinderGeometry(0.34, 0.3, 0.8, 14), barrel, p.x, 0.4, p.z);
-    f.add(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 14), M.weathered, p.x, 0.82, p.z);
+    oakBarrel(f, M, p.x, underfoot(ctx, f, TERRACE_LIFT)(p.x, p.z), p.z);
     f.solid(p.x, 0.4, p.z, VILLAGE_SOLID.pubBarrel, 0.42, VILLAGE_SOLID.pubBarrel);
   }
   const board = new PubBoard(random, new THREE.MeshStandardMaterial({ roughness: 0.7 }));
@@ -426,6 +426,20 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   const surface = pubGround(S, ctx.heights.heightAt);
   S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, { surface, parasol: i > 0 ? cloth : null }));
   return { frame: f, board, sign, cloth };
+}
+
+/** An oak barrel stood on its end at the pub's door (#1544): fourteen staves, fattest at the middle, in four iron hoops, its head let in below the rim. */
+function oakBarrel(f: Frame, M: VillageMaterials, x: number, y0: number, z: number): void {
+  const N = 14;
+  const wide = (y: number): number => 0.335 - 0.055 * ((y - 0.42) / 0.42) ** 2; // how far out the staves are at a height
+  const profile = [...[-0.03, 0.2, 0.42, 0.64, 0.84].map((y) => [wide(y), y]), [wide(0.84) - 0.026, 0.84], [wide(0.84) - 0.026, 0.8]];
+  const staves = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), N).toNonIndexed(); // each stave flat across, with an edge to the next
+  staves.computeVertexNormals();
+  const [pos, uv] = [staves.getAttribute('position'), staves.getAttribute('uv')];
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * N * 0.37, pos.getY(i) / 0.9);
+  f.add(staves, M.timber, x, y0, z);
+  f.add(new THREE.CircleGeometry(0.262, N).rotateX(-Math.PI / 2), M.timber, x, y0 + 0.81, z);
+  for (const [y, h] of [[0.055, 0.05], [0.25, 0.045], [0.59, 0.045], [0.785, 0.05]]) f.add(new THREE.CylinderGeometry(wide(y + h / 2) + 0.005, wide(y - h / 2) + 0.005, h, N, 1, true), M.iron, x, y0 + y, z);
 }
 
 /** A group of their own for vehicles parked for good, so they are merged with each other, sharing most materials, and left out together when they are behind you (#2276). */
@@ -547,7 +561,12 @@ export function buildCarPark(ctx: VillageContext, line: THREE.Material): { bay: 
 
 // The shop ----------------------------------------------------------------------------------------------------------------------------
 
-export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined): Frame {
+/** What the board over the shop's hatch and its blade sign drew from the village's stream before #1544. */
+const FASCIA_DRAWS = 3040;
+const BLADE_DRAWS = 1800;
+
+/** The shop, and the material of the post office's signs. */
+export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined): THREE.Material {
   if (!b) throw new TypeError('the village has no shop'); // framing it threw
   const { M, random } = ctx;
   const f = frameFor(ctx, b);
@@ -582,6 +601,18 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   seg(bayX + bayHalf, doorX - doorHalf, -0.4, wH);
   seg(doorX - doorHalf, doorX + doorHalf, 2.2, wH); // over the door
   seg(doorX + doorHalf, halfX, -0.4, wH);
+  // Plastered inside: from the street the window showed the bare brick of the end wall (#1544).
+  const plaster = M.renders['#ece5d0'];
+  for (const sx of [-1, 1]) f.box(0.02, 2.88, halfZ * 2 - t * 2, plaster, sx * (halfX - t - 0.006), 1.47, 0, 1.2);
+  for (const [x0, x1, y0, y1] of [[-halfX + t, bayX - bayHalf, 0.03, 2.91], [bayX - bayHalf, bayX + bayHalf, 0.03, 0.65], [bayX - bayHalf, bayX + bayHalf, 2.55, 2.91], [bayX + bayHalf, doorX - doorHalf, 0.03, 2.91], [doorX - doorHalf, doorX + doorHalf, 2.26, 2.91], [doorX + doorHalf, halfX - t, 0.03, 2.91]]) {
+    f.box(x1 - x0, y1 - y0, 0.02, plaster, (x0 + x1) / 2, (y0 + y1) / 2, halfZ - t - 0.006, 1.2);
+  }
+  f.box(halfX * 2 - t * 2, 2.88, 0.02, plaster, 0, 1.47, -halfZ + t + 0.006, 1.2);
+  // And the wall's thickness round the bow window, over a painted sill.
+  for (const s of [-1, 1]) f.box(0.02, 1.9, t - 0.004, plaster, bayX + s * (bayHalf - 0.007), 1.6, frontZ, 1.2);
+  for (const s of [-1, 1]) f.box(0.1, 1.9, 0.02, M.paint, bayX + s * (bayHalf + 0.05), 1.6, halfZ + 0.012, 0.6); // and the wall's face between it and the panes
+  f.box(bayHalf * 2, 0.02, t - 0.004, plaster, bayX, 2.543, frontZ, 1.2);
+  f.box(bayHalf * 2, 0.03, t - 0.004, M.paint, bayX, 0.66, frontZ, 0.6);
   // The floor, the ceiling and the first floor above.
   f.box(halfX * 2 - t * 2, 0.1, halfZ * 2 - t * 2, M.paving, 0, 0.0, 0, 1.2);
   f.box(halfX * 2 - t * 2, 0.12, halfZ * 2 - t * 2, M.timber, 0, 2.95, 0, 0.8);
@@ -589,7 +620,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.solid(bayX, 1.6, parts.bay.z, bayHalf + 0.1, 1.0, 0.3);
   // The shopfront: a bow window on the front wall with its glass open to the shop, the fascia over it, the door standing open.
   bayWindow(f, mixed(M, { glow: M.clear, glass: M.clear }), { x: bayX, w: 4.4, depth: 0.5, h: 1.8, base: 0.65, wallZ: halfZ, roofMat: M.lead, lit: false });
-  signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), sub: b.sub, bg: '#2a4a36', fg: '#f0e6b8', font: 'bold 84px Georgia, serif', width: 1536, height: 192 }), 10.4, 0.8, 0, 3.4, halfZ, 1, 0.4);
+  signBoard(ctx, f, fasciaTexture(random, { text: b.name.toUpperCase(), bg: '#2a4a36', fg: '#f0e6b8', font: 'bold 84px Georgia, serif', width: 1536, height: 192, along: OFFICE_BOARD.name / 10.4 }), 10.4, 0.8, 0, 3.4, halfZ, 1, 0.4);
   for (const sx of [-1, 1]) f.box(0.11, 2.25, t + 0.06, M.paint, doorX + sx * (doorHalf + 0.045), 1.12, halfZ - t / 2, 0.6); // the door frame, jambs and head, the jambs 1 cm in front of the bricks they line
   f.box(doorHalf * 2 + 0.2, 0.1, t + 0.06, M.paint, doorX, 2.2, halfZ - t / 2, 0.6);
   f.box(1.3, 0.1, 0.1, M.stone, doorX, 2.25, halfZ, 1); // lintel
@@ -636,10 +667,9 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.box(0.5, 0.25, 0.4, M.iron, cx + 1.3, 1.17, cz, 0.6); // the till
   f.add(new THREE.BoxGeometry(0.4, 0.06, 0.3), M.lead, cx + 0.5, 1.07, cz);
   f.add(new THREE.CylinderGeometry(0.12, 0.14, 0.04, 10), M.iron, cx + 0.5, 1.11, cz); // the scales' pan
-  const hatch = new THREE.MeshStandardMaterial({ map: fasciaTexture(random, { text: 'POST OFFICE', bg: '#b4141b', fg: '#f6efe0', accent: '#f6efe0', font: 'bold 70px Arial, Helvetica, sans-serif', width: 768, height: 128 }), roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0 });
-  ctx.night.push({ mat: hatch, strength: 0.3 });
-  hatch.emissiveMap = hatch.map;
-  f.add(new THREE.PlaneGeometry(1.4, 0.23), hatch, cx - 1.2, 2.2, cz - 0.3);
+  skipDraws(random, FASCIA_DRAWS); // the hatch's board had a texture of its own: it is the front's panel now
+  const signs = signMaterial(ctx, officeSignTexture(), 0.3);
+  officePanel(f.group, M, signs, cx - 1.2, 2.25, cz - 0.32, 0.02, 0.7); // the post office's, over the hatch
   // The jar of sweets (a glass jar full of colours) and the pasty warmer (a lit glass cabinet), on the counter.
   const jar = new THREE.Group();
   jar.position.set(cx - 1.4, 1.05, cz);
@@ -670,38 +700,11 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.box(1.3, 0.04, 0.6, M.clear, -halfX + t + 1.0, 0.92, 1.8, 0.6);
   f.solid(freezer.x, 0.45, freezer.z, freezer.hx, 0.45, freezer.hz);
   for (const x of [-3, 0, 3]) f.box(1.2, 0.05, 0.3, M.signGlow, x, 2.85, 0, 0.6);
-  // Outside: a pillar box on the pavement, crates of vegetables, a newspaper stand, a bench, the blade sign and an ice cream board.
+  // Outside, only the pillar box: the rest of what stands there is made after everything else (shopFrontProps.ts `buildShopFront`).
   const post = pillarBox(ctx, f, parts.pillarBox.x, parts.pillarBox.z);
   void post;
-  const crate = (px: number, pz: number, colour: number): void => {
-    f.box(0.7, 0.28, 0.5, M.weathered, px, 0.14, pz, 0.6);
-    f.box(0.62, 0.12, 0.44, new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9 }), px, 0.33, pz, 0.6);
-    f.solid(px, 0.2, pz, VILLAGE_SOLID.crate[0], 0.2, VILLAGE_SOLID.crate[1]);
-  };
-  const crateColours = [0xb02a2a, 0x6aa04a, 0xd89a2a];
-  parts.crates.forEach((p, i) => crate(p.x, p.z, crateColours[i] ?? 0xb02a2a));
-  f.box(0.8, 0.9, 0.35, M.weathered, 0.4, 0.45, halfZ + 0.35, 0.6);
-  // The "Post Office" blade sign: an iron bracket out of the front wall near the corner, on a plate screwed to the wall, and the double-sided board hung from it on two hangers.
-  {
-    const bx = halfX - 0.7;
-    const armY = 4.95;
-    const bz = halfZ + 0.62;
-    f.box(0.12, 0.5, 0.05, M.iron, bx, armY - 0.1, halfZ + 0.02, 0.6); // the wall plate
-    f.box(0.06, 0.06, 1.3, M.iron, bx, armY, halfZ + 0.62, 0.6); // the arm
-    const brace = f.box(0.04, 0.04, 0.9, M.iron, bx, armY - 0.35, halfZ + 0.4, 0.6); // the stay from the wall plate up under the arm
-    brace.rotation.x = -0.45;
-    f.add(new THREE.SphereGeometry(0.05, 8, 6), M.iron, bx, armY, halfZ + 1.27); // the finial
-    for (const dz of [-0.27, 0.27]) f.add(new THREE.CylinderGeometry(0.01, 0.01, 0.24, 5), M.iron, bx, armY - 0.12, bz + dz); // the hangers, sunk into the arm and the board
-    const bh = 0.9;
-    const cy = armY - 0.2 - bh / 2;
-    f.box(0.06, bh + 0.08, 0.76, M.paintDark, bx, cy, bz, 0.6);
-    const mat = signMaterial(ctx, bladeSignTexture(random, ['POST', 'OFFICE']), 0.3);
-    for (const s of [-1, 1]) {
-      const plane = f.add(new THREE.PlaneGeometry(0.72, bh), mat, bx + s * 0.033, cy, bz);
-      plane.rotation.y = (s * Math.PI) / 2;
-    }
-  }
-  return f;
+  skipDraws(random, BLADE_DRAWS); // the old blade sign's
+  return signs;
 }
 
 /** An invisible box on a building's frame to look at and press E on: returns { id, mesh, world } with the mesh in the frame. */
