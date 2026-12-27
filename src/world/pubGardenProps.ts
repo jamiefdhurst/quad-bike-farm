@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { stream } from '../core/random.ts';
+import { boltGeometry } from './kits/fixings.ts';
 import { linkChainGeometry } from './kits/linkChain.ts';
 import { sawnTimber } from './kits/timber.ts';
 import { boardLines, postSign, roundTables, GARDEN_CHAIR, PARASOL, POST_SIGN, PUB_BOARD, ROUND_TABLE, type GardenChair } from './pubGarden.ts';
@@ -115,10 +116,10 @@ export function picnicTable(ctx: PubGardenContext, x: number, z: number, { surfa
       const knee = V(sx * P.frame, 0, sz * 0.8);
       const foot = toGround(top, knee, at, SUNK + 0.026); // (its end is cut square, so its corner is 2.6 cm higher)
       put(g, strut(top, foot, P.leg, P.wide), M.timber);
-      // The bolts through it and each bearer: a washer and a head.
+      // The bolts through it and each bearer.
       for (const by of [P.top - 0.066, P.bench - 0.058]) {
         const bz = top.z + ((foot.z - top.z) * (top.y - by)) / (top.y - foot.y);
-        put(g, new THREE.CylinderGeometry(0.014, 0.014, 0.016, 6).rotateZ(Math.PI / 2).translate(sx * (P.frame + P.leg / 2 + 0.006), by, bz), M.iron);
+        put(g, boltGeometry({ size: 0.024, washer: false }).rotateZ((-sx * Math.PI) / 2).translate(sx * (P.frame + P.leg / 2 - 0.002), by, bz), M.iron);
       }
     }
     put(g, strut(V(inside - sx * 0.01, P.bench - 0.05, 0), V(sx * 0.14, P.top - 0.03, 0), 0.07, 0.04), M.timber);
@@ -262,7 +263,7 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
   put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6).rotateX(Math.PI / 2).translate(0, runner - 0.055, 0), M.iron); // the pin it rests on
   for (let i = 0; i < panels; i++) {
     const a = turn(i); // (each rib stops just inside the cloth's corner, so its end doesn't show past it)
-    for (const [d0, d1] of [[0.03, r * 0.52], [r * 0.52, r - 0.005]]) {
+    for (const [d0, d1] of [[0.03, r * 0.52], [r * 0.52, r - 0.022]]) {
       const [p, q] = [out(a, d0, slope(d0) - 0.017), out(a, d1, slope(d1) - 0.017)];
       put(g, sawnTimber(Math.hypot(d1 - d0, q.y - p.y) + 0.006, 0.02, 0.018, 0.6).rotateZ(Math.atan2(q.y - p.y, d1 - d0)).translate((d0 + d1) / 2, (p.y + q.y) / 2, 0).rotateY(-a), M.timber);
     }
@@ -275,10 +276,10 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
       return p;
     };
     put(g, clothSheet(i, 6, 4, (u, v) => at2(1 - u, r + (vent - r) * v)), cloth);
-    // The valance, hung from the edge in two scallops a panel.
+    // The valance, hung from the edge in two scallops a panel, its top lapping the panel's a little, so no daylight shows between them.
     put(g, clothSheet(i, 20, 1, (u, v) => {
       const p = at2(1 - u, r);
-      p.y -= (1 - v) * valance * (0.62 + 0.38 * Math.abs(Math.sin(u * 2 * Math.PI)));
+      p.y += 0.002 - (1 - v) * valance * (0.62 + 0.38 * Math.abs(Math.sin(u * 2 * Math.PI)));
       return p;
     }), cloth);
     // The cap over the vent, a hand's breadth wider than it.
@@ -328,7 +329,7 @@ function buildPostSign(ctx: PubGardenContext, S: VillageShape, surface: SurfaceA
   for (const s of [-1, 1]) {
     put(g, new THREE.BoxGeometry(0.008, 0.05, 0.52).translate(s * 0.0575, mid, 0.33), M.iron);
     put(g, new THREE.BoxGeometry(0.008, 0.05, post + 0.012).translate(s * (post / 2 + 0.003), mid, 0), M.iron);
-    for (const bz of [0.24, 0.52]) put(g, new THREE.CylinderGeometry(0.016, 0.016, 0.014, 6).rotateZ(Math.PI / 2).translate(s * 0.066, mid, bz), M.iron);
+    for (const bz of [0.24, 0.52]) put(g, boltGeometry({ size: 0.028, washer: false }).rotateZ((-s * Math.PI) / 2).translate(s * 0.06, mid, bz), M.iron);
   }
   const { h, frame } = PUB_BOARD;
   const middle = board.under + frame + h / 2;

@@ -331,7 +331,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 2 |
+| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 3 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 20 |
 
 ### Link chain

@@ -38,6 +38,7 @@ const canvas = () => {
   const lines = [];
   ctx.fillText = (t) => void lines.push(t);
   written.push(lines);
+  c.lines = lines;
   return c;
 };
 
@@ -128,16 +129,19 @@ describe('the village built', () => {
   });
 
   it('chalks the board for the date it is given, one picture on both of its faces', () => {
+    const boards = [];
+    built.group.traverse((o) => { if (o.isMesh && o.material.map?.image && o.material.roughness === 0.7 && o.geometry.getAttribute('position').count === 12) boards.push(o); });
+    expect(boards).toHaveLength(1); // two leaves of two triangles, in one mesh
     const before = written.length;
     built.setDate({ weekday: 6 });
+    const sunday = boards[0].material.map;
     expect(built.pubDay).toBe(6);
     expect(written.length).toBe(before + 1);
     expect(written.at(-1)).toContain('Sunday Roast');
     built.setDate({ weekday: 1 });
     expect(written.at(-1).join()).not.toMatch(/roast/i);
-    const map = [];
-    built.group.traverse((o) => { if (o.isMesh && o.material.map?.image && written.at(-1) && o.material.roughness === 0.7 && o.geometry.getAttribute('position').count === 12) map.push(o); });
-    expect(map).toHaveLength(1); // two leaves of two triangles, in one mesh
+    expect(boards[0].material.map).not.toBe(sunday); // what is drawn in the village, not only what was written
+    expect(boards[0].material.map.image.lines).toBe(written.at(-1));
   });
 
   it('draws the sign on the post in the wall sign\'s own material, and the parasols in one', () => {
@@ -214,7 +218,7 @@ describe('the tables, the chairs, the parasols and the sign as they stand', () =
     const add = (geo, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, face); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); };
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, Math.hypot(0.62, 0.77) + 0.04, 0.06), 0.72, 0.395, s * 0.53, -s * Math.atan2(0.62, 0.77));
     add(new THREE.BoxGeometry(0.06, 0.06, 1.16), 0.72, 0.73, 0);
-    add(new THREE.BoxGeometry(0.05, 0.05, 0.8), 0.72, 0.2, 0); // its brace, 20 cm short of each leg
+    add(new THREE.BoxGeometry(0.05, 0.05, 0.8), 0.72, 0.2, 0); // its brace, 24 cm short of each leg
     add(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 6), 0, 1.1, 0);
     add(new THREE.ConeGeometry(1.25, 0.4, 8, 1, true), 0, 2.2, 0); // its canopy, round the top of a pole it never met
     expect(floatingParts(g, () => 0)).toEqual([3, 5]);
@@ -228,16 +232,16 @@ describe('the tables, the chairs, the parasols and the sign as they stand', () =
     }
   });
 
-  it('keep to their price: under 25,000 triangles for all of them', () => {
+  it('keep to their price: under 14,000 triangles for all of them', () => {
     let n = 0;
     o.root.traverse((m) => { if (m.isMesh) n += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3; });
-    if (process.env.PUB_TRIANGLES) console.log(`pub garden: ${n} triangles`);
-    expect(n).toBeLessThan(25000);
+    expect(n).toBeLessThan(14000);
   });
 
   it('are solid where they are listed and nowhere else', () => {
     const listed = [...S.v.pub.benches, ...things].map((t) => `${t.x.toFixed(3)},${t.z.toFixed(3)}`).sort();
     expect(o.boxes.map(([x, , z]) => `${x.toFixed(3)},${z.toFixed(3)}`).sort()).toEqual(listed);
+    for (const [x, y, z, , hh] of o.boxes) expect(y - hh, `${x}, ${z}`).toBeLessThan(ground(x, z) + 0.01); // from the ground up
   });
 });
 

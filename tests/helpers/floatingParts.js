@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-// Which of a model's parts hang on nothing (#1543): each mesh is held if it is in the ground or touches one that is held, by the parts themselves and not the boxes round them. Boxes
-// passed the pub's picnic table, whose braces stopped 20 cm short of its legs: a splayed leg's box takes in all the air beside it.
+// Which of a model's parts hang on nothing (#1543): each mesh is held if it is in the ground or touches one that is held (at one end of it is enough), by the parts themselves and not the boxes round them. Boxes
+// passed the pub's picnic table, whose braces stopped 24 cm short of its legs: a splayed leg's box takes in all the air beside it.
 
 const TOUCH = 0.004; // m between two surfaces taken as touching
 const STEP = 0.012; // m between the points tried along an edge
