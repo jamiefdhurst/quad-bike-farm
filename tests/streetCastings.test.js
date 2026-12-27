@@ -11,6 +11,7 @@ import { PAVEMENT_LIFT, TERRACE_LIFT, villageShape } from '../src/world/village.
 import { frontPaving, pavementEdgeAt, streetTurnAt } from '../src/world/villageFronts.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { buildingPartThings, lampSpots, shopParts, streetFurnitureThings, streetSolids, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { laneGarden } from '../src/world/laneGardens.ts';
 import { gardenAprons, gardenPaths } from '../src/world/streetGardens.ts';
 import { makeVillageMaterials } from '../src/world/villageMaterials.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
@@ -33,11 +34,11 @@ beforeAll(() => vi.stubGlobal('document', { createElement: () => {
 afterAll(() => vi.unstubAllGlobals());
 
 /** A model's triangles in the world with their places on the sheet, px. */
-function triangles(model) {
+function triangles(model, wanted = () => true) {
   model.updateMatrixWorld(true);
   const out = [];
   model.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || !wanted(o)) return;
     const [pos, uv] = ['position', 'uv'].map((n) => o.geometry.getAttribute(n));
     for (let i = 0; i < pos.count; i += 3) {
       const at = [i, i + 1, i + 2].map((j) => new THREE.Vector3().fromBufferAttribute(pos, j).applyMatrix4(o.matrixWorld));
@@ -241,6 +242,21 @@ describe('the street bench', () => {
     expect(b.max.x - b.min.x).toBeCloseTo(1.8, 2);
     expect(b.max.y).toBeGreaterThan(0.8);
     for (const { y } of SLATS.slice(0, 5)) { expect(y).toBeGreaterThan(0.39); expect(y).toBeLessThan(0.46); }
+  });
+
+  it('is the thatched cottage\'s too, against its back wall, its feet on the flags there', () => {
+    const house = S.laneBuildings.find((b) => b.design === 'thatched');
+    const t = laneGarden(house, S.gardenDepth(house)).things.find((q) => q.kind === 'bench');
+    const spot = frameWorld(house, t.x, t.z);
+    const ctx = { ...headlessContext(), layout: LAYOUT, heights: createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)), fixedBox: () => {} };
+    buildVillage(ctx);
+    const mine = triangles(ctx.scene, (o) => o.material === castingMaterials().iron).flatMap((q) => q.at).filter((v) => Math.hypot(v.x - spot.x, v.z - spot.z) < 1.3);
+    expect(mine.length).toBeGreaterThan(1000);
+    const foot = Math.min(...mine.map((v) => v.y)) - h(spot.x, spot.z);
+    expect(foot).toBeGreaterThan(-0.03); // 4 cm into the flags, which lie proud of the ground
+    expect(foot).toBeLessThan(0.05);
+    const behind = frameWorld(house, 0, -1);
+    for (const v of mine) expect((v.x - house.x) * (behind.x - house.x) + (v.z - house.z) * (behind.z - house.z)).toBeGreaterThan(house.halfZ); // out from the wall
   });
 
   const at = S.v.farBench;
