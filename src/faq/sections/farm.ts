@@ -493,6 +493,13 @@ export const FARM = {
           narrow openings in its walls let the air through to dry what is stored inside, and the light over the doors comes on at dusk.`,
     },
     {
+      q: 'Can I use the telephone box in Nether Thornby?',
+      a: `No, it is only to look at. It is the village's old red one, kept as it was: it stands on the pavement past the shop with its door to the street, and through its panes
+          you can see a dial telephone over the directories, a coin box with its A and B buttons, and the cards that say how to make a call in old pence. Its TELEPHONE signs and
+          its inside light up after dark.`,
+      tip: 'The old red telephone box stands on the pavement past the shop in Nether Thornby, and lights up after dark.',
+    },
+    {
       q: 'Can I see into the houses in Nether Thornby?',
       a: `A little, by day. Every window has a room behind it: curtains tied back, nets, a blind part way down, a lamp or a plant on the sill, and no two side by side
           are the same. The glass gives back the sky and the roofs across the road as well, and both move as you ride past. After dark the windows are lit from inside

@@ -290,9 +290,10 @@ function spines(ctx: Ctx, p: Patch): void {
     say(ctx, title, 0, 0, Math.min(17, w * 0.42), { colour: ink, wide: p.h - 60 });
     ctx.restore();
   };
-  book(0, 56, '#d9cba4', '#1f2a4c', 'THORNBY & DALES A-K', '#1f2a4c');
-  book(56, 56, '#d4c598', '#1f2a4c', 'THORNBY & DALES L-Z', '#1f2a4c');
-  book(112, 58, '#c98d3c', '#2a1a0c', 'CLASSIFIED TRADES', '#2a1a0c');
+  const third = p.w / 3;
+  book(0, third, '#d9cba4', '#1f2a4c', 'THORNBY & DALES A-K', '#1f2a4c');
+  book(third, third, '#d4c598', '#1f2a4c', 'THORNBY & DALES L-Z', '#1f2a4c');
+  book(third * 2, third, '#c98d3c', '#2a1a0c', 'CLASSIFIED TRADES', '#2a1a0c');
 }
 
 /** Everything, in its place. */

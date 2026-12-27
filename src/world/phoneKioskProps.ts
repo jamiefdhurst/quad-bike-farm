@@ -11,6 +11,7 @@ import { KIOSK_SHEET, KIOSK_SIZE, SIDE_PATCH, type KioskPatch } from './phoneKio
 import { onSheet } from './shopFrontTextures.ts';
 import { PAVEMENT_LIFT } from './village.ts';
 import { VILLAGE_SOLID } from './villagePlaces.ts';
+import { hoseGeometry } from './kits/cables.ts';
 import type { FixedBox } from './buildContext.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import type { VillageMaterials } from './villageMaterials.ts';
@@ -231,8 +232,11 @@ function painted(geo: THREE.BufferGeometry, patch: KioskPatch): THREE.BufferGeom
   return geo;
 }
 const box = (patch: KioskPatch, w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => painted(new THREE.BoxGeometry(w, h, d), patch).translate(x, y, z);
-const tube = (patch: KioskPatch, points: readonly Vec[], r: number, pieces: number, round: number): THREE.BufferGeometry =>
-  painted(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), pieces, r, round), patch);
+/** A cord, a pipe or a bar from the kit, curved through `points` in `pieces`. */
+const tube = (patch: KioskPatch, points: readonly Vec[], r: number, pieces: number, round: number): THREE.BufferGeometry => {
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))).getSpacedPoints(pieces).map((p) => [p.x, p.y, p.z]);
+  return painted(hoseGeometry(curve, r, { sag: 0, steps: 1, radial: round, clamps: false, uvs: 'tube' }).hose, patch);
+};
 
 /** The crown in relief on a face, its foot's middle at the origin: the cap in its arches, the circlet, the roll under it, three crosses, and the orb and its cross. */
 function crown(): THREE.BufferGeometry {
@@ -326,7 +330,7 @@ function fittings(add: (geo: THREE.BufferGeometry) => void): void {
       const [foot, high, back] = [y0 + 0.011, 0.29, face + 0.004];
       add(box('paper', b.w, high, 0.165, x + b.at, foot + high / 2, back + 0.0825));
       const spine = on('spines');
-      flat(skin, (px, y, out) => [px + x + b.at, y, out], { half: b.w / 2 + 0.0015, foot, head: foot + high + 0.002, out: back + 0.1685 }, (u, v) => spine(b.from + (b.to - b.from) * u, v));
+      flat(skin, (px, y, out) => [px + x + b.at, y, out], { half: b.w / 2 + 0.0015, foot, head: foot + high + 0.002, out: back + 0.1685 }, (u, v) => spine(b.from + 0.01 + (b.to - b.from - 0.02) * u, v)); // a px or two inside its own third
     }
   }
   const front = face + coins.deep;
