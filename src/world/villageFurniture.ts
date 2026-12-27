@@ -99,7 +99,7 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
 /**
  * A street bench at (x, z) facing along `yaw` (0 south), `lift` m over the ground there (the paving's thickness): the kit's (kits/streetFurniture.ts), leant with the ground so all four of its feet are down.
  */
-export function streetBench(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, at: { x: number, z: number }, yaw = 0, lift = 0): void {
+export function streetBench(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, at: { x: number, z: number }, yaw = 0, lift = 0): THREE.Group {
   const { x, z } = at;
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
   const [a, b, d, e] = BENCH_FEET.map(([along, out]) => ctx.heights.heightAt(x + along * c + out * s, z - along * s + out * c) + lift); // back and front at one end, then at the other
@@ -110,10 +110,12 @@ export function streetBench(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixed
   g.position.set(x, y, z);
   g.rotation.set(-Math.atan(pitch), yaw, Math.atan(((d + e) - (a + b)) / 2 / (2 * BENCH.ends)), 'YXZ');
   const own = new THREE.Group();
+  own.name = 'street-bench';
   own.add(g);
   ctx.root.add(own);
   ctx.groups.push(own);
   ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], yaw);
+  return g;
 }
 
 /** m: a limit disc's width where a limit starts, and a repeater's, a third smaller (#1529); and how high a repeater's middle is, its foot over a head. */

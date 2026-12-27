@@ -87,7 +87,7 @@ const MOWN = 0.84;
 
 let mown: THREE.Material | null = null;
 /** The lane's lawn, its stripes in the mesh's colours: made once. */
-const stripedLawn = (): THREE.Material => (mown ??= stripedGrass(lawnMaterial()));
+export const stripedLawn = (): THREE.Material => (mown ??= stripedGrass(lawnMaterial()));
 
 /** `rows` with another a hand's width in from each end, for the end to be rounded over from. */
 function withShoulders(rows: readonly HedgeRow[]): HedgeRow[] {

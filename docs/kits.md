@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 323 pieces.
+64 kit modules, 324 pieces.
 
 ## Kits by thing
 
@@ -73,10 +73,10 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `nameBoard` | A farm's name board for a wall: cream letters on a raised dark green panel, a bare timber backing board screwed at its corners, the face +z | random, its name, its size, a place's own timber and paint for the back and edges |  |  | 3 | 152 | 3 | 2 |
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
-| `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 4 |
+| `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 5 |
 | `pillarBox` | A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z | nothing |  |  | 2 | 1,282 | 1 | 1 |
 | `streetLamp` | A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate | its number, 1 to 24 |  |  | 4 | 820 | 2 | 1 |
-| `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,266 | 1 | 2 |
+| `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,266 | 1 | 3 |
 
 ### Safety signs
 
@@ -186,9 +186,9 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `plantAtlas` | The one texture every plant is cut from: blades, plumes, rushes, thistles, docks, bark and birch leaves, the wood's barks and leaves (#848), and the landmark oaks' and alders' leaves (#955) | nothing |  |  | 1 | 2 | 1 | 0 |
-| `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 3 |
+| `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 5 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
-| `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
+| `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 2 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 12 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 13 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
@@ -218,6 +218,14 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `hollyModel` | A holly, about 5 m: a grey stem and a dense dark cone of spined glossy leaves with berries | random, { height, leaf } |  | farShrubModel | 1 | 1,232 | 1 | 1 |
 | `snagModel` | A dead standing oak, about 8 m: bleached wood, a snapped top, broken limbs, bracket fungus and a woodpecker hole facing +x | random, { height } |  | farTreeModel | 1 | 778 | 1 | 1 |
 | `rootTangleModel` | Roots hanging from a cut bank's edge, x along the edge and +z down the face | random, { roots, length, steps } |  |  | 1 | 142 | 1 | 1 |
+
+### Oak
+
+`src/world/kits/oak.ts`: An old open-grown British oak: great limbs off a short bole, branches, twigs and clumps of lobed leaves.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `oakModel` | A whole oak as two geometries, its bark and its leaves: a broad domed crown on low spreading limbs, its bole as high as it is asked | random, { s, bole, cards, shoots, wood, spray, girth } |  |  | 2 | 2,786 | 2 | 1 |
 
 ### Palette
 
@@ -363,7 +371,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `louvre` | A louvred vent in a wall: a steel frame with sloping blades, for a workshop or a plant room | frame, materials, { x, y, w, h, wallZ, face } |  |  | 11 | 132 | 3 | 1 |
 | `windowAt` | A sash window in a wall with its frame, cill and lintel, lit after dark, with shutters or a flower box if asked | frame, materials, { x, y, w, h, face, lit, shutters, flowers, bed, wallZ, lintel, room } |  |  | 17 | 280 | 7 | 2 |
 | `flowerBox` | A window box of flowers: a timber trough on iron brackets, planted thick and trailing over its front | frame, materials, x, y, z, w, face, index |  |  | 6 | 156 | 3 | 0 |
-| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size, trails } |  |  | 1 | 72 | 1 | 6 |
+| `flowerClump` | A clump of summer bedding for a pot or a trough, one mesh of painted sprigs at different heights, trailing over the edge, for the bedding material | random, { r, along, index, size, trails } |  |  | 1 | 72 | 1 | 7 |
 | `flowerTub` | A tub or pot of flowers, its pot, soil and planting one mesh | frame, materials, { x, z, y, kind, index } | terracotta, small, barrel |  | 1 | 240 | 1 | 2 |
 | `coirMat` | A coir doormat with a rubber edge, on a door's step | frame, materials, x, z |  |  | 2 | 24 | 2 | 1 |
 | `bootScraper` | An iron boot scraper let into a block of stone | frame, materials, x, z, y |  |  | 6 | 208 | 2 | 1 |
@@ -379,9 +387,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 46 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 47 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
-| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 53 |
+| `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 54 |
 
 ### Village textures
 

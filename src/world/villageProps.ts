@@ -13,7 +13,7 @@ import { makeVillageMaterials } from './villageMaterials.ts';
 import { buildGarageCorner, buildLaneFootway } from './garageCornerProps.ts';
 import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './villageBuildings.ts';
 import { buildHouse } from './villageHouses.ts';
-import { lampSpots, limitSignSpots, giveWaySpot, greenSpots, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
+import { lampSpots, limitSignSpots, giveWaySpot, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
 import { frontPaving, pavementEdgeAt, streetTurnAt, type FrontPaving } from './villageFronts.ts';
 import { BENCH_PAD } from './streetCastings.ts';
@@ -22,6 +22,7 @@ import { gardenAprons, gardenPaths } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { buildPubGarden } from './pubGardenProps.ts';
+import { buildGreen, buildGreenBench, buildMemorial, villageOaks } from './villageGreenProps.ts';
 import { lampPost, limitPost, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
 import { roadClosedTexture, noticeTexture, shopGoodsMaterial, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { buildShopFront } from './shopFrontProps.ts';
@@ -288,83 +289,11 @@ function busShelter(ctx: VillageContext): void {
   ctx.fixedBox(x, y + 1.2, z, W / 2 + VILLAGE_SOLID.shelter.over, 1.25, D / 2 + VILLAGE_SOLID.shelter.over, turn);
 }
 
-/** An oak: a tapering trunk, three boughs and a crown of leafy blobs. Solid at the trunk. */
-function oak(ctx: VillageContext, x: number, z: number, scale = 1): void {
-  const { M, heights, random } = ctx;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  g.scale.setScalar(scale);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.55, 4, 9), M.bark);
-  trunk.position.y = 1.9;
-  g.add(trunk);
-  for (let i = 0; i < 3; i++) {
-    const a = i * 2.1 + 0.4;
-    const bough = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 2.6, 7), M.bark);
-    bough.position.set(Math.cos(a) * 0.9, 4.6, Math.sin(a) * 0.9);
-    bough.rotation.set(Math.sin(a) * 0.65, 0, -Math.cos(a) * 0.65);
-    g.add(bough);
-  }
-  for (let i = 0; i < 12; i++) {
-    const a = random() * Math.PI * 2;
-    const r = 0.8 + random() * 2.1;
-    const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2 + random() * 1.0, 1), M.crown);
-    blob.position.set(Math.cos(a) * r, 5.6 + random() * 2.2, Math.sin(a) * r);
-    blob.scale.y = 0.8;
-    g.add(blob);
-  }
-  ctx.root.add(g);
-  ctx.groups.push(g);
-  ctx.fixedBox(x, y + 2, z, VILLAGE_SOLID.oak * scale, 2, VILLAGE_SOLID.oak * scale);
-}
-
-/** The green: an oak, a bench to look at it from, the war memorial's cross, a flower tub, and a cast-iron litter bin. */
-function green(ctx: VillageContext): void {
-  const { M, S, heights } = ctx;
-  const spots = greenSpots(S); // where the placement list has them (villagePlaces.ts, #1228)
-  // The bench.
-  const bx = spots.bench.x;
-  const bz = spots.bench.z;
-  const y = heights.heightAt(bx, bz);
-  const g = new THREE.Group();
-  g.position.set(bx, y, bz);
-  g.rotation.y = 0; // faces south, to the road
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
-    const o = new THREE.Mesh(geo, mat);
-    o.position.set(px, py, pz);
-    g.add(o);
-    return o;
-  };
-  for (const dz of [-0.14, 0, 0.14]) add(worldBox(1.6, 0.04, 0.12, 0.6), M.weathered, 0, 0.47, dz);
-  for (const dy of [0.72, 0.86]) add(worldBox(1.6, 0.1, 0.03, 0.6), M.weathered, 0, dy, -0.22);
-  for (const sx of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.06, 0.48, 0.5), M.iron, sx * 0.72, 0.24, 0);
-    add(new THREE.BoxGeometry(0.06, 0.5, 0.05), M.iron, sx * 0.72, 0.72, -0.22);
-  }
-  add(new THREE.BoxGeometry(0.3, 0.16, 0.04), M.brass, 0, 0.9, -0.24); // the memorial plaque on the back
-  ctx.root.add(g);
-  ctx.groups.push(g);
-  ctx.fixedBox(bx, y + 0.45, bz, VILLAGE_SOLID.greenBench[0], 0.45, VILLAGE_SOLID.greenBench[1]);
-  // The memorial cross on three steps.
-  const mx = spots.memorial.x;
-  const mz = spots.memorial.z;
-  const my = heights.heightAt(mx, mz);
-  const mem = new THREE.Group();
-  mem.position.set(mx, my, mz);
-  const padd = (w: number, h: number, d: number, px: number, py: number, pz: number): void => {
-    const o = new THREE.Mesh(worldBox(w, h, d, 1), M.stone);
-    o.position.set(px, py, pz);
-    mem.add(o);
-  };
-  padd(1.6, 0.14, 1.6, 0, 0.07, 0);
-  padd(1.2, 0.14, 1.2, 0, 0.21, 0);
-  padd(0.8, 0.14, 0.8, 0, 0.35, 0);
-  padd(0.5, 0.9, 0.5, 0, 0.87, 0);
-  padd(0.34, 1.6, 0.34, 0, 2.1, 0);
-  padd(1.0, 0.3, 0.3, 0, 2.55, 0);
-  ctx.root.add(mem);
-  ctx.groups.push(mem);
-  ctx.fixedBox(mx, my + 1.3, mz, VILLAGE_SOLID.memorial, 1.3, VILLAGE_SOLID.memorial);
+/** What an oak's twelve blobs of leaves drew from the village's stream before it was a real one (#1547): still taken, and its trunk's collider made, where they were, so all after it is as it was. */
+const OAK_DRAWS = 48;
+function oakTrunk(ctx: VillageContext, x: number, z: number, scale = 1): void {
+  skipDraws(ctx.random, OAK_DRAWS);
+  ctx.fixedBox(x, ctx.heights.heightAt(x, z) + 2, z, VILLAGE_SOLID.oak * scale, 2, VILLAGE_SOLID.oak * scale);
 }
 
 /**
@@ -480,8 +409,9 @@ function beyondRoad(ctx: VillageContext): void {
   sheet(parts, end, hedge);
   flushSheets(ctx, parts);
   const tip = pts[last];
-  oak(ctx, tip.x + tip.tx * 2.5 - tip.tz * 3, tip.z + tip.tz * 2.5 + tip.tx * 3, 1.1);
-  oak(ctx, tip.x + tip.tx * 3 + tip.tz * 3, tip.z + tip.tz * 3 - tip.tx * 3, 0.9);
+  const trees = [{ x: tip.x + tip.tx * 2.5 - tip.tz * 3, z: tip.z + tip.tz * 2.5 + tip.tx * 3, scale: 1.1 }, { x: tip.x + tip.tx * 3 + tip.tz * 3, z: tip.z + tip.tz * 3 - tip.tx * 3, scale: 0.9 }];
+  for (const t of trees) oakTrunk(ctx, t.x, t.z, t.scale);
+  ctx.root.add(villageOaks({ v: { trees } }, heights.heightAt));
 }
 
 /**
@@ -681,7 +611,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   skipDraws(random, KIOSK_DRAWS);
   phoneBox(ctx, S.v.phone, streetTurnAt(S, S.v.phone.x));
   busShelter(ctx);
-  green(ctx);
+  buildGreenBench(ctx); // where the green's were made before the rest of it was (#1547)
+  buildMemorial(ctx);
   skipDraws(random, 4 * VILLAGE_SIGN_DRAWS); // what the two village signs at the junction drew before they went (#1530), so all after stands where it stood
   if (!S.closed) {
     streetBench(ctx, S.v.farBench, streetTurnAt(S, S.v.farBench.x) + Math.PI, TERRACE_LIFT); // its back to the street
@@ -712,7 +643,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     beyondRoad(ctx);
   }
   // The oaks: the green's, and two in the gaps behind the houses (layout.village.trees, kept clear of every building).
-  for (const t of S.v.trees) oak(ctx, t.x, t.z, t.scale);
+  for (const t of S.v.trees) oakTrunk(ctx, t.x, t.z, t.scale);
+  root.add(villageOaks(S, heights.heightAt));
 
   // The footway past the lane's houses and the signs for where it stops at the bridge (#1520), last, so everything before them is made in the order it was.
   if (approach) {
@@ -742,6 +674,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   // And what stands before the shop, with the post office's sign (#1544).
   const goods = shopGoodsMaterial(shopGoodsTexture(stream(1544, 'shopGoods')));
   buildShopFront(ctx, { signs: officeSigns, goods });
+  buildGreen(ctx, { goods }); // and the rest of the green (#1547)
 
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);

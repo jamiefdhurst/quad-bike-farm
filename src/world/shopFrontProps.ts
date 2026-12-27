@@ -446,7 +446,7 @@ function newsBoard(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material
 }
 
 /** The litter bin: a cast body on a foot, two gold bands and its word, and a domed hood on four posts with the way in between them. */
-function litterBin(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material, at: (x: number, z: number) => number): void {
+export function litterBin(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material, at: (x: number, z: number) => number): void {
   const { r, h } = BIN;
   const around = [0, 1, 2, 3].map((i) => (i * Math.PI) / 2);
   const low = Math.min(...around.map((a) => at(Math.cos(a) * r, Math.sin(a) * r))) - SUNK;
