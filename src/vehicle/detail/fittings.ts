@@ -9,7 +9,7 @@ import type { Kit } from '../../world/kits/catalogue.ts';
 
 export const HANDLE_KINDS = ['push', 'pull', 'lever', 'flap'];
 
-/** A door handle: 'push' (a chrome bar with a push button, a Tor's), 'pull' (a recessed pull, the Griffin's), 'lever' (a lever over a backplate), 'flap' (a flush flap, a '70s car's). */
+/** A door handle: 'push' (a chrome bar with a push button, a Tor's), 'pull' (a recessed pull, a '90s car's), 'lever' (a lever over a backplate), 'flap' (a flush flap, a '70s car's). */
 export function buildDoorHandle(kind = 'push', { mats = {} }: { mats?: KitMats } = {}): THREE.Group {
   const m = { ...cabMats(), ...mats };
   const g = new THREE.Group();

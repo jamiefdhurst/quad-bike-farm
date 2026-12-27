@@ -37,6 +37,17 @@ const [zr, yr] = c.roofRear;
 const HINGE = [0, yr, zr] as const; // the hatch's
 export const GRIFFIN_INNER_WING = 0.552; // the inner wings' inside face, either side of the engine bay
 
+/** How far out from the middle you can go inside the wing, a panel's thickness and a little clear of it, with the nose's rounding taken in. */
+const inWing = (y: number, z: number): number => {
+  let [a, b] = [0, 0.8];
+  for (let i = 0; i < 12; i++) {
+    const x = (a + b) / 2;
+    if (ON.f(x, y, z) < -0.012) a = x;
+    else b = x;
+  }
+  return a;
+};
+
 /** The bonnet's top line, for the engine bay under it: the lower of its middle and its edges at z, its front edge's rounding with it. */
 export const griffinBonnetAt = (z: number): number => Math.min(...[0, 0.5].map((x) => ON.onto([x, ON.top(x, z), Math.min(z, 1.78)], [0, 1, 0])[1]));
 
@@ -276,7 +287,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
       skin: (on) => { putPanel(on, P.bonnet, M.faded, 'bonnetSkin'); },
       upperAt: griffinBonnetAt, t: 0.035, paint: M.faded, rail: GRIFFIN_INNER_WING - 0.03, nose: 1.86, slam: { y: 0.6, z: 1.755 },
     });
-    if (!passing) buildCarBay(root, 'griffin', { upperAt: griffinBonnetAt, t: 0.035, paint: M.paint, grime: 0.6, inner: GRIFFIN_INNER_WING, wing: 0.66, slam: 1.735, strut: zF, slamPanel: true });
+    if (!passing) buildCarBay(root, 'griffin', { upperAt: griffinBonnetAt, t: 0.035, paint: M.paint, grime: 0.6, inner: GRIFFIN_INNER_WING, wing: 0.66, slam: 1.735, strut: zF, slamPanel: true, wingAt: inWing });
     putPanel(root, P.grille, M.under, 'grille');
     putPanel(root, P.grilleWall, M.black);
     putPanel(root, P.slat, M.black);

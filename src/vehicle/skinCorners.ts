@@ -1,4 +1,4 @@
-// The rounded corners of a car's skin (carSkin.ts, #2311, #2318): lines round the nose's and the tail's corners and over the wheel arches, and the rows
+// The rounded corners of a car's skin (carSkin.ts, #2311, #2318): lines round the nose's and the tail's corners and (the Finch's) over the wheel arches, and the rows
 // of points a panel needs where it bends, so the light runs down the bend in one clean streak. The Finch's and the Griffin's panels are cut with these.
 
 import type { Point, Skin } from './carSkin.ts';

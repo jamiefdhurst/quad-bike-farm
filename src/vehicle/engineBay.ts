@@ -596,13 +596,14 @@ export function buildCarBonnet(
  * numbers: `upperAt(z)` its top line and `t` the bonnet's thickness (so nothing reaches the bonnet's underside), `paint` the body's colour,
  * `grime` 0 to 1, `inner` the inner wings' inside face, `wing` the wings' inside face, `slam` the z of the slam panel's back (the radiator is
  * just behind it), `strut` the front axle's z, `slamPanel` true where the car has no slam panel of its own to pin the stay and the lock to
- * (the Griffin's apron is one piece).
+ * (the Griffin's apron is one piece), `wingAt(y, z)` how far out there is room inside the wing, where it draws in to the nose.
  */
 export function buildCarBay(
   root: THREE.Object3D,
   kind: string,
   body: {
     upperAt: (z: number) => number; t: number; paint: Std; grime: number; inner: number; wing: number; slam: number; strut: number; slamPanel?: boolean;
+    wingAt?: (y: number, z: number) => number;
   },
 ): THREE.Group {
   const b = carBay(kind);
@@ -635,13 +636,19 @@ export function buildCarBay(
 
   // The bay's walls in the body's paint: each inner wing up to its flange (the wing's top bolts to it) with the strut's top on it, and the
   // bulkhead under the scuttle.
+  const inWing = (geo: THREE.BufferGeometry, s: number) => { // drawn in where the wing is narrower than it
+    const { wingAt } = body;
+    const p = geo.attributes.position;
+    if (wingAt) for (let i = 0; i < p.count; i++) p.setX(i, s * Math.min(s * p.getX(i), wingAt(p.getY(i), p.getZ(i))));
+    return geo;
+  };
   for (const s of [-1, 1]) {
     const [a, c] = s > 0 ? [inner - 0.006, inner + 0.014] : [-inner - 0.014, -inner + 0.006];
-    mesh(zyPanel(hz, slam, () => yLow, (z) => under(z) - 0.03, a, c), panel, g);
+    mesh(inWing(zyPanel(hz, slam, () => yLow, (z) => under(z) - 0.03, a, c), s), panel, g);
     const [fa, fc] = s > 0 ? [inner - 0.003, wing + 0.004] : [-wing - 0.004, -inner + 0.003];
-    mesh(zyPanel(hz, slam, (z) => under(z) - 0.045, (z) => under(z) - 0.027, fa, fc), panel, g);
-    const sx = s * (inner + 0.09);
+    mesh(inWing(zyPanel(hz, slam, (z) => under(z) - 0.045, (z) => under(z) - 0.027, fa, fc), s), panel, g);
     const sy = under(strut) - 0.027;
+    const sx = s * Math.min(inner + 0.09, body.wingAt ? body.wingAt(sy + 0.02, strut) - 0.066 : Infinity);
     cyl(0.07, 0.024, panel, sx, sy + 0.004, strut, null, 18); // the strut's turret, a raised boss on the flange
     cyl(0.018, 0.03, m.steel, sx, sy + 0.022, strut, null, 6); // the top nut
     g.add(boltsMesh(boltCircle(3, 0.05, 0.5).map(([px, pz]) => [sx + px, sy + 0.016, strut + pz]), [0, 1, 0], m.steel, { size: 0.007, name: '' }));

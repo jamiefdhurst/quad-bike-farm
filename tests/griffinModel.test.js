@@ -193,6 +193,21 @@ describe('the Griffin at its real size', () => {
     }
   });
 
+  it('has nothing under its bonnet that comes out through its skin', () => {
+    const v = new THREE.Vector3();
+    const out = [];
+    model.getObjectByName('engineBay').traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        const past = GRIFFIN_SURFACE.f(Math.abs(v.x), v.y - GRIFFIN_RIDE_LIFT, v.z);
+        if (past > 0.001) out.push(`${(past * 1000).toFixed(0)} mm at ${v.toArray().map((n) => n.toFixed(2))}`);
+      }
+    });
+    expect(out).toEqual([]);
+  });
+
   it('wears the Ashby badge on its grille, its hatch and the wheel it left the factory with (Jess has swapped hers for a small one)', () => {
     const badges = [];
     model.traverse((o) => { if (o.name === 'decal_badge') badges.push(o); });
