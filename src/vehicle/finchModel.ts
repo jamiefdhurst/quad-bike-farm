@@ -30,7 +30,7 @@ import { BAY, buildCarBonnet, buildCarBay, bayMaterials } from './engineBay.ts';
 import { FINCH_BODY, FINCH_CABIN, FINCH_DOOR, FINCH_HATCH, FINCH_BOOT, FINCH_TYRE_W, FINCH_RIDE_LIFT, FINCH_ARCH, FINCH_LINES, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
 import { LIT_FACING, layOn, litFromWindows } from './skinFit.ts';
 import { FINCH_SURFACE, finchPanels } from './finchPanels.ts';
-import { mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
+import { joined, mirrored, onSkin, panelGeometry, sweep } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
 
 // The Finch at its real size (TODO 102). Its outside is cut from one skin measured off the photos (#2311: finchBody.ts's numbers, finchPanels.ts's
@@ -225,6 +225,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     for (const piece of [P.shutLines, P.wingStripe, P.quarterStripe, P.tailRim]) pair(piece, PAL.black);
     for (const piece of [P.scuttle, P.nose, P.valance]) put(piece, paint);
     for (const piece of [P.bonnetShut, P.frontLip, P.rearSkirt]) put(piece, PAL.black);
+    put(joined(P.joinBacking, mirrored(P.joinBacking)), PAL.under, root, 'joinBacking').userData.farOff = true;
     pair(P.quarterBelt, PAL.chrome);
     for (const s of [-1, 1]) {
       for (const [zc, za] of [[zF, FINCH_ARCH.front], [-zF, FINCH_ARCH.rear]]) {
@@ -458,8 +459,8 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
         }
       }
     }
-    put(P.face, PAL.grille); // the dark behind the grille and the lamps
-    put(P.faceWall, PAL.black);
+    put(P.face, PAL.grille, root, 'grille'); // the dark behind the grille and the lamps
+    put(P.faceWall, PAL.black, root, 'grilleWall');
     put(P.slats, PAL.black);
     put(P.slatEdges, PAL.chrome);
     makersOval(root, 0.088, 0.038).position.set(0, 0.64, ON.end(0, 0.64, 1) + 0.006);

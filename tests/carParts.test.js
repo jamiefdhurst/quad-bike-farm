@@ -63,7 +63,7 @@ const PLUGS = Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`plugSeat${n}`, [
 const ITS_OWN = {
   finch: {
     steeringWheel: [1, 'the wheel itself'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelBoss: [1, 'its middle'], bossGap: [1, 'round its middle'], handbrakeLever: [1, 'the handbrake\'s own'], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'],
-    ...PLUGS, wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], finchLPlate: [2, "Amy's L plates"], radiatorCap: [1, 'the coolant'], carb: [1, 'the carb'],
+    ...PLUGS, wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], grille: [1, 'the dark behind the slats and the lamps'], grilleWall: [1, 'round it'], joinBacking: [1, 'the black behind the joins'], finchLPlate: [2, "Amy's L plates"], radiatorCap: [1, 'the coolant'], carb: [1, 'the carb'],
     floatBowl: [1, 'the carb'], intakeBoot: [1, 'the intake boot'], radio_cassette: [1, 'the radio'], rockerRadio: [1, "the radio's switch"], roadWheel_slots: [4, 'a wheel'], wheelDark: [4, "a wheel's slots"], wheelNuts: [4, 'a wheel off'],
   },
   griffin: {
@@ -71,7 +71,7 @@ const ITS_OWN = {
     jessStrip: [1, "Jess's"], scuttle: [1, 'under the screen'], expansionCap: [1, 'the coolant'], engineCover: [1, 'over the engine'], engineCoverRib0: [1, 'of it'], engineCoverRib1: [1, 'of it'], engineCoverRib2: [1, 'of it'],
     intakeBoot: [1, 'the intake boot'], silencerLiner: [1, 'the big exhaust'], silencerLip: [1, 'of it'], silencerBaffle: [1, 'of it'], silencerMouth: [1, 'of it'], radio_headunit: [1, 'the radio'],
     lightsKnob: [1, 'the lights'], roadWheel_trim: [3, 'a wheel'], wheelCap: [3, 'its trim'], trimVents: [3, 'its trim'], roadWheel_steel: [1, 'the wheel that lost its trim'], wheelNuts: [1, 'on that one'],
-    archTrim: [1, 'round the wheels'], bumper: [2, 'front and back'], fuelFlap: [1, 'the filler'], grille: [1, 'the nose'], aerial: [1, 'the roof'], hornPush: [1, 'the wheel'], mudflap: [1, 'behind the wheels'], steeringWheel: [1, 'the wheel'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelMark: [1, 'of it'], wheelBoss: [1, 'of it'], handbrakeLever: [1, 'the handbrake'], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'], decal_badge: [2, 'the nose and the hatch'],
+    archTrim: [1, 'round the wheels'], bumper: [2, 'front and back'], fuelFlap: [1, 'the filler'], grille: [1, 'the nose'], joinBacking: [1, 'the black behind the joins'], aerial: [1, 'the roof'], hornPush: [1, 'the wheel'], mudflap: [1, 'behind the wheels'], steeringWheel: [1, 'the wheel'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelMark: [1, 'of it'], wheelBoss: [1, 'of it'], handbrakeLever: [1, 'the handbrake'], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'], decal_badge: [2, 'the nose and the hatch'],
   },
   vauclair: {
     wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], expansionCap: [1, 'the coolant'], radio_cassette: [1, 'the radio'], pushRadio: [1, "the radio's switch"],

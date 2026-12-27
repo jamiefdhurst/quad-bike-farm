@@ -297,6 +297,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.plastic, 'bumper');
     putPanel(root, P.grooves, M.under);
     putPair(root, P.bumperShut, M.under);
+    putPanel(root, joined(P.joinBacking, mirrored(P.joinBacking)), M.under, 'joinBacking').userData.farOff = true;
     const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.075 });
     badge.position.set(0, 0.572, ON.end(0, 0.572, 1) - 0.0105);
     rbox(0.084, 0.034, 0.014, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0185, root); // set back on the slat, no further out than the grille's own edge
@@ -318,10 +319,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.tailAmber, M.amber);
     putPair(root, P.tailReverse, M.reverse);
     putPair(root, P.tailRim, M.black);
-    if (!passing) { // and the back of each, which you see from inside
-      const { position, normal, index } = P.tailRim;
-      putPair(root, turned({ position: position.map((v, i) => v - normal[i] * 0.014), normal, index }), M.under);
-    }
+    if (!passing) putPair(root, turned(P.tailBack), M.under);
     putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.plastic, 'bumper');
     const [NX, ez] = [-0.5, c.tail - 0.04]; // the can's middle, on the driver's side, and its mouth
     tube([-0.4, 0.22, -0.6], [NX, 0.22, ez + 0.2], 0.03, M.rust, root, 6);

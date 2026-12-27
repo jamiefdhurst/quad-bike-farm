@@ -22,7 +22,7 @@ export interface FinchPanels {
   wing: Panel; door: Panel; quarter: Panel; cPillar: Panel; pillar: Panel; roof: Panel; lining: Panel; scuttle: Panel; bonnet: Panel; nose: Panel; hatch: Panel; valance: Panel;
   face: Panel; faceWall: Panel; slats: Panel; slatEdges: Panel; sill: Panel; frontLip: Panel; rearSkirt: Panel; jamb: Panel; doorEdge: Panel;
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel;
-  screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
+  joinBacking: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
   cowl: Panel; hatchInner: Panel; shutLines: Panel; bonnetShut: Panel; gutter: Panel; doorStripe: Panel; wingStripe: Panel; quarterStripe: Panel; doorBelt: Panel; quarterBelt: Panel;
   headlamp: Panel; indicator: Panel; tailRed: Panel; tailAmber: Panel; tailRim: Panel; filler: Panel;
   frontBumper: Panel; frontInsert: Panel; rearBumper: Panel; rearInsert: Panel;
@@ -39,7 +39,7 @@ function cut(): FinchPanels {
   const skin = FINCH_SURFACE;
   const L = FINCH_LINES;
   const T = FINCH_TRIM;
-  const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall } = linesOn(skin);
+  const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall, behind } = linesOn(skin);
   const full = (pts: readonly (readonly [number, number, number])[], curve = true) => spaced(pts, { curve, middle: true }).map((p) => skin.onto(p));
   const { corner, topEdge, endEdge } = cornersOn(skin);
   const arch = (zc: number, y0: number, y1: number, out = 0) => archLine(skin, { z: zc, y: FINCH_ARCH.y, r: FINCH_ARCH.r + out }, y0, y1, (y) => Math.asin((y - FINCH_ARCH.y) / FINCH_ARCH.r));
@@ -210,8 +210,10 @@ function cut(): FinchPanels {
       { line: rear([[0, 0.86], [0.55, 0.86]]) }, { line: seam(rear([[0.55, 0.86]])[0], last(hatchSide.filter((p) => p[1] > 0.86))) }, { line: hatchSide.filter((p, i) => p[1] <= 0.86 || (hatchSide[i + 1]?.[1] ?? 1) <= 0.86), gap: SHUT },
       { line: lampToHatch, gap: SHUT }, { line: lampInner, gap: SHUT }, { line: underLamp, gap: SHUT }, { line: rear([[T.tailLamp.x, 0.566], [0, 0.566]]), gap: SHUT },
     ]), { facing: [0, 0.45, -0.9], step: 0.3, depth: -0.0135, lip: 0, turn: 1 }), // the hatch's inner skin under its glass, which its turned-in edges run in to
-    face: cutPanel(skin, both([{ line: face }]), { facing: [0, 0, 1], step: 0.3, depth: -0.035, lip: 0, turn: 2 }),
-    faceWall: sweep(skin, loopOf(face), [[0, -0.036], [0, -0.004], [0, -0.036]], { closed: true }),
+    face: cutPanel(skin, both([{ line: face }]), { facing: [0, 0, 1], step: 0.12, depth: -0.035, lip: 0, turn: 0.3 }),
+    faceWall: joined(sweep(skin, loopOf(face), [[0, -0.045], [0, -0.004], [0, -0.045]], { closed: true }), sweep(skin, loopOf(face), [[-0.001, -0.018], [0.022, -0.018]], { closed: true })), // and out behind the panels round it, whose edges stop short of it
+    // Black behind the joins you could see in at: round the tail lamps, down the ends of both valances, and at the bonnet's front and back corners.
+    joinBacking: joined(...[[...lampRing, lampRing[0]], tailSide, valanceSide, bonnetSide.filter((p) => p[2] > 1.58)].map((l) => behind(l)), ...[[...bonnetSide.slice(-3), ...wingTop.slice(1), ...pillarFoot.slice(1)], bonnetRear.filter((p) => p[0] > 0.5)].map((l) => behind(l, 0.024, 0.0155)), behind(screenSide.filter((p) => p[1] < 1), 0.018, 0.012)),
     slats: joined(...slatAt.map((y) => sweep(skin, slat(y), [[-0.009, -0.036], [-0.004, -0.004], [0.004, -0.004], [0.007, -0.036]]))),
     slatEdges: joined(...slatAt.map((y) => sweep(skin, slat(y), [[-0.0012, -0.004], [-0.0012, -0.0025], [0.0012, -0.0025], [0.0012, -0.004]]))),
     sill: backed(ribbon(skin, sillAt(T.sill.top + 0.006), sillAt(T.sill.foot), { depth: -0.002 })),

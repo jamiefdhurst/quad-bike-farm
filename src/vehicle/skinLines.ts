@@ -53,10 +53,16 @@ export interface SkinLines {
   /** An opening's own edge, which shows with the door open: `off` from the line, `deep` in. */
   wall(l: readonly Point[], off: number, deep?: number): Panel;
   moulding(l: readonly Point[], shape: Section, opts?: SweepOptions): Panel;
+  /** Black behind a join, `wide` each side of it and set back under the panels' turned-in edges, run on 2 cm past each end so two lap where they meet; its back too where that shows. */
+  behind(l: readonly Point[], wide?: number, deep?: number, backToo?: boolean, turn?: number): Panel;
 }
 
 export function linesOn(skin: Skin): SkinLines {
   const from = (view: 'side' | 'front' | 'rear' | 'top') => (pts: Flat, curve = false) => onSkin(skin, view, flatLine(pts, curve));
+  const on = (a: Point, b: Point): Point => {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
+    return skin.onto([b[0] + ((b[0] - a[0]) / d) * 0.02, b[1] + ((b[1] - a[1]) / d) * 0.02, b[2] + ((b[2] - a[2]) / d) * 0.02]);
+  };
   const wider = (shape: Section, wide: number, up = 0) => shape.map(([a, h]): [number, number] => [a * wide, h + up]);
   return {
     side: from('side'),
@@ -70,6 +76,8 @@ export function linesOn(skin: Skin): SkinLines {
     dark: (l, wide = 1, up = 0, turn = 0.06) => sweep(skin, l, wider(DARK, wide, up), { caps: false, turn }),
     wall: (l, off, deep = 0.055) => sweep(skin, l, [[off, -0.012], [off, -deep], [off, -0.012]], { caps: false }),
     moulding: (l, shape, opts) => sweep(skin, l, shape, opts),
+    behind: (l, wide = 0.02, deep = 0.026, backToo = false, turn = 0.17) =>
+      sweep(skin, [on(l[1], l[0]), ...l, on(l[l.length - 2], last(l))], [[-wide, -deep], [wide, -deep], ...(backToo ? [[-wide, -deep - 0.001] as const] : [])], { caps: false, turn }),
   };
 }
 
