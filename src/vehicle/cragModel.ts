@@ -5,7 +5,7 @@ import { partMark } from './partMarks.ts';
 import { addHeadlightBeams, addSignalLamps } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { webbingMaterial } from './detail/belts.ts';
-import { cabMats } from './detail/parts.ts';
+import { cabMats, leaveOutFarOff } from './detail/parts.ts';
 import { buildEngineBay, bayMaterials } from './engineBay.ts';
 import {
   MAT, add, tube, axleCyl, tyre, passingTyre, cached, CAB_SEATS, CRAG_REAR_SEATS, CRAG_LAYOUT, R,
@@ -194,6 +194,7 @@ export function buildCragModel(
       o.receiveShadow = true;
     }
   });
+  leaveOutFarOff(quad, [trim.black, trim.rubber]);
   return quad;
 }
 
