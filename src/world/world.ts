@@ -29,6 +29,7 @@ import { detourVia, DEFAULT_DETOUR_PARAMS, DETOUR_PARAM_RANGES, type Building, t
 import { createOutbuildings, dutchBarnScreens } from './outbuildings.ts';
 import { hutShape } from './hut.ts';
 import { RoadWet, DEFAULT_ROAD_WET_PARAMS, ROAD_WET_PARAM_RANGES } from './roadWet.ts';
+import { rememberedLie } from './groundMemo.ts';
 import { RoadMud, RoadMudSet, DEFAULT_ROAD_MUD_PARAMS, ROAD_MUD_PARAM_RANGES } from './roadMud.ts';
 import { DEFAULT_DUST_PARAMS, DUST_PARAM_RANGES } from './dust.ts';
 import { leafCover, WINTER_TINTS } from './autumn.ts';
@@ -97,6 +98,8 @@ export class World {
   /** The yard's loose tin, once `yardTinAt` has worked it out (#1408). */
   declare tinSpot?: { x: number, y: number, z: number } | null;
   declare layout: WorldLayout;
+  /** What the lie of the land alone says of a spot, which never changes in play, kept for the spots last asked about: under each parked wheel (#2289). */
+  declare lie: ReturnType<typeof rememberedLie>;
   declare autumn: boolean;
   declare drawDistance: DrawDistance;
   declare farDetail: FarDetail;
@@ -282,6 +285,7 @@ export class World {
     this.ice = new IceSet([this.puddleIce, this.pondIce, this.riverIce]); // what a wheel reads (vehicle/quad.ts)
     this.pondIceView = new PondIceView(scene, this.pondIce, this.heights);
     this.riverIceView = new RiverIceView(scene, this.riverIce, this.heights, this.props.stream);
+    this.lie = rememberedLie(this.heights, this.fields);
   }
 
   /**
@@ -304,27 +308,27 @@ export class World {
 
   /** How muddy it is: the track and the bogs, any ground the tyres have worn soft, and mud they've carried onto the road. */
   mudAt(x: number, z: number): number {
-    const m = Math.max(this.heights.mudAt(x, z), this.wear.softAt(x, z) * 0.8, Math.min(1, this.wear.bogAt(x, z, this.wet) * 1.5));
+    const m = Math.max(this.lie.mudAt(x, z), this.wear.softAt(x, z) * 0.8, Math.min(1, this.wear.bogAt(x, z, this.wet) * 1.5));
     return this.roadMud ? Math.max(m, this.roadMud.mudAt(x, z)) : m;
   }
 
   /** 0..1 tarmac (the farm road) and stubble (the fields either side of it) under (x, z); the rest is grass. */
   tarmacAt(x: number, z: number): number {
-    return this.fields.tarmacAt(x, z);
+    return this.lie.tarmacAt(x, z);
   }
 
   /** 0..1 how much of (x, z) is one of the farm's stone tracks (the footsteps and the ride sounds read it). */
   stoneAt(x: number, z: number): number {
-    return this.fields.stoneAt(x, z);
+    return this.lie.stoneAt(x, z);
   }
 
   stubbleAt(x: number, z: number): number {
-    return this.fields.stubbleAt(x, z);
+    return this.lie.stubbleAt(x, z);
   }
 
   /** Grip and rolling drag here as factors on grass, in today's wetness and the snow lying here (surfaces.ts; `snowCoverAt` is set by weatherHost.ts). */
   surfaceFeelAt(x: number, z: number, chains = 0): ReturnType<typeof surfaceFeel> {
-    return surfaceFeel(this.surfaceParams, this.fields.tarmacAt(x, z), this.fields.stubbleAt(x, z), this.wet, this.snowCoverAt ? this.snowCoverAt(x, z) : (this.weather?.cover ?? 0), this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.fields.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
+    return surfaceFeel(this.surfaceParams, this.lie.tarmacAt(x, z), this.lie.stubbleAt(x, z), this.wet, this.snowCoverAt ? this.snowCoverAt(x, z) : (this.weather?.cover ?? 0), this.autumn ? leafCover(this.fields.woods, x, z) : 0, Math.max(this.fields.quarry?.gravelAt(x, z) ?? 0, this.lie.stoneAt(x, z) * this.surfaceParams.stoneLoose), chains);
   }
 
   /**
@@ -357,7 +361,7 @@ export class World {
   }
 
   bogAt(x: number, z: number): number {
-    return Math.max(this.heights.bogAt(x, z), this.wear.bogAt(x, z, this.wet));
+    return Math.max(this.lie.bogAt(x, z), this.wear.bogAt(x, z, this.wet));
   }
 
   /** Bogs for the girls to plan round: the three on the farm and the ones wear has made. */

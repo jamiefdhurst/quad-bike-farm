@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './core/singlePass.ts'; // first, before any material is made: every material drawn in one pass (#1784)
 import type * as RapierModule from '@dimforge/rapier3d';
 import { Input } from './core/input.ts';
+import { withoutSoftBodies } from './core/physicsWorld.ts';
 import { chances, startSeed, stream } from './core/random.ts';
 import { prepareGameShaders } from './core/gameShaders.ts';
 import { laps } from './core/loadSteps.ts';
@@ -238,7 +239,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 6000); // far enough for the far landscape's rim (world/farLand.js); depth precision is set by the near plane
     this.scene.add(this.camera);
 
-    this.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    this.physics = withoutSoftBodies(new RAPIER.World({ x: 0, y: -9.81, z: 0 }));
     this.physics.timestep = FIXED_DT;
 
     this.input = new Input(canvas);

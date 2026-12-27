@@ -3,7 +3,7 @@
 // piece through `placeInNumbers` (kits/inNumbers.ts, #2029), which draws it with these and can swap it for its far version.
 
 import * as THREE from 'three';
-import { tileInstances, inDrawDistance } from './tiles.ts';
+import { tileInstances, inDrawDistance, distanceToTile } from './tiles.ts';
 
 export const COVER_TILE = 30; // metres a side for ground cover: small enough that the draw distance cuts cleanly
 export const MODEL_TILE = 60; // for hedges, trees and bushes, which have only frustum culling to gain
@@ -47,10 +47,13 @@ export function tiledInstances(
   return group;
 }
 
+/** Where a group's tiles were last looked at from, at what draw distance, how many there were, and how far from there you can go before any of them changes. */
+interface Looked { x: number, z: number, distance: number | undefined, tiles: number, clear: number }
+
 /** Hides the tiles of each registered group beyond its draw distance (a key into the graphics params) from where you are looking from. */
 export class DrawDistance {
   declare params: Readonly<Record<string, unknown>>;
-  declare groups: { group: THREE.Object3D, key: string }[];
+  declare groups: { group: THREE.Object3D, key: string, from?: Looked }[];
 
   constructor(params: Readonly<Record<string, unknown>>) {
     this.params = params;
@@ -65,9 +68,23 @@ export class DrawDistance {
   }
 
   update(position: { x: number, z: number }): void {
-    for (const { group, key } of this.groups) {
-      const d = this.params[key];
-      for (const mesh of group.children) mesh.visible = inDrawDistance(mesh.userData.tile, position.x, position.z, typeof d === 'number' ? d : undefined);
+    for (const g of this.groups) {
+      const d = this.params[g.key];
+      const distance = typeof d === 'number' ? d : undefined;
+      const { children } = g.group;
+      // Going a metre brings no tile more than a metre nearer or further, so until you have gone as far as the one nearest its line none can change (#2289).
+      const from = (g.from ??= { x: NaN, z: NaN, distance, tiles: -1, clear: 0 });
+      if (from.distance === distance && from.tiles === children.length && Math.hypot(position.x - from.x, position.z - from.z) < from.clear) continue;
+      let clear = Infinity;
+      for (const mesh of children) {
+        mesh.visible = inDrawDistance(mesh.userData.tile, position.x, position.z, distance);
+        if (distance) clear = Math.min(clear, Math.abs(distanceToTile(mesh.userData.tile, position.x, position.z) - distance));
+      }
+      from.x = position.x;
+      from.z = position.z;
+      from.distance = distance;
+      from.tiles = children.length;
+      from.clear = clear - 1e-6; // less rounding
     }
   }
 }
