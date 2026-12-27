@@ -26,7 +26,7 @@ export function alloySpokes(style: string, n = 5): { angle: number; width: numbe
 
 /**
  * A road wheel of `kind` with a rim of radius `rimR` (the tyre's bead) and `width`. Options: `side`, `nuts` (4 or 5), `style` for an
- * alloy ('star', 'twin', 'turbine'), `spokes`; a trim's `style` 'ovals' is a smooth one with a ring of oval holes. Returns a group; mats: `rim` (the steel or alloy), `cap`, `trim`.
+ * alloy ('star', 'twin', 'turbine'), `spokes`; a trim's `style` 'ovals' is a smooth one with a ring of oval holes, 'slots' a flat disc with five long curved slots round its edge. Returns a group; mats: `rim` (the steel or alloy), `cap`, `trim`.
  */
 export function buildRoadWheel(
   kind = 'steel',
@@ -38,14 +38,14 @@ export function buildRoadWheel(
   g.name = `roadWheel_${kind}`;
   const rimMat = mats.rim ?? (kind === 'alloy' ? m.alloy : m.paintedSteel);
   const face = side * (width / 2 - 0.02); // the face sits in a little from the outer flange
-  // The barrel and its two flanges.
+  // The barrel and its two flanges (one under a slotted trim, whose own rim covers the other).
   const barrel: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(rimR - 0.005, rimR - 0.005, width, 32, 1, true).rotateZ(Math.PI / 2)];
   const within = new THREE.CylinderGeometry(rimR - 0.0055, rimR - 0.0055, width, 32, 1, true).rotateZ(Math.PI / 2); // its inside, or you see the ground through the wheel past the edge of its face
   within.index?.array.reverse();
   const facing = within.attributes.normal;
   for (let i = 0; i < facing.count; i++) facing.setXYZ(i, -facing.getX(i), -facing.getY(i), -facing.getZ(i));
   barrel.push(within);
-  for (const s of [-1, 1]) barrel.push(new THREE.TorusGeometry(rimR, 0.007, 6, 32).rotateY(Math.PI / 2).translate((s * width) / 2, 0, 0));
+  for (const s of style === 'slots' && kind === 'trim' ? [-side] : [-1, 1]) barrel.push(new THREE.TorusGeometry(rimR, 0.007, 6, 32).rotateY(Math.PI / 2).translate((s * width) / 2, 0, 0));
   mesh(merge(barrel), rimMat, g, 'wheelBarrel');
   const dark: THREE.BufferGeometry[] = [];
   if (kind === 'alloy') {
@@ -86,6 +86,23 @@ export function buildRoadWheel(
   if (kind === 'hubcap' || kind === 'trim') {
     const capR = kind === 'trim' ? rimR * 1.02 : rimR * 0.45;
     const prof = kind === 'trim' ? [[capR, 0], [capR * 0.92, side * 0.012], [capR * 0.55, side * 0.022], [capR * 0.3, side * 0.03], [0.001, side * 0.034]] : [[capR, 0], [capR * 0.85, side * 0.02], [capR * 0.4, side * 0.035], [0.001, side * 0.038]];
+    if (kind === 'trim' && style === 'slots') { // an '80s family car's: a flat disc inside a raised rim, joined by five short spokes with a raised bar along each
+      const R = rimR * 1.07;
+      const at = face + side * 0.03;
+      const cap: THREE.BufferGeometry[] = [lathe([[R, -0.006], [R * 0.99, 0.006], [R * 0.955, 0.0115], [R * 0.915, 0.0105], [R * 0.9, 0.007], [R * 0.79, 0.007], [R * 0.775, 0.0125], [R * 0.74, 0.015], [R * 0.4, 0.0175], [0.001, 0.0185]].map(([r, x]) => [r, side * x]), 32).rotateZ(-Math.PI / 2)];
+      const holes: THREE.BufferGeometry[] = [];
+      const turned = (geo: THREE.BufferGeometry, a: number) => geo.rotateZ(a).rotateY((side * Math.PI) / 2); // drawn facing +z, its middle at the top
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        holes.push(turned(new THREE.RingGeometry(R * 0.765, R * 0.908, 8, 1, Math.PI / 2 + 0.13, (Math.PI * 2) / 5 - 0.26).translate(0, 0, 0.0085), a));
+        cap.push(turned(new THREE.BoxGeometry(R * 0.2, R * 0.16, 0.009).translate(0, R * 0.845, 0.0072), a));
+        cap.push(turned(new THREE.BoxGeometry(0.009, R * 0.3, 0.003).translate(0, R * 0.7, 0.0163), a)); // the raised bar along each
+      }
+      for (const o of [...cap, ...holes]) o.deleteAttribute('uv').translate(at, 0, 0);
+      mesh(merge(cap), mats.cap ?? m.greyPlastic, g, 'wheelCap');
+      mesh(merge(holes), m.dark, g, 'trimVents');
+      return g;
+    }
     if (kind === 'trim' && style === 'ovals') { // a '90s small car's: smooth and nearly flat, a ring of oval holes round it and the nuts' own caps in the middle
       const R = rimR * 1.08;
       const dome = [[R, -0.006], [R * 0.985, 0.003], [R * 0.93, 0.009], [R * 0.8, 0.0135], [R * 0.55, 0.018], [R * 0.3, 0.021], [0.001, 0.022]];

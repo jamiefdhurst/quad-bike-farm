@@ -106,11 +106,11 @@ export function roundedLoop(w: number, h: number, r: number, steps = 4): [number
   return out;
 }
 
-/** A padded slab `w` by `h` with corners of radius `r`, `thick` through with its edges rounded over, flat faces to +z and -z, round the origin (a sun visor, a mirror's shell). */
-export function paddedSlab(w: number, h: number, r: number, thick: number): THREE.BufferGeometry {
+/** A padded slab `w` by `h` with corners of radius `r`, `thick` through with its edges rounded over, flat faces to +z and -z, round the origin (a sun visor, a mirror's shell). `fine` false has a third of the triangles, for a switch or a slot. */
+export function paddedSlab(w: number, h: number, r: number, thick: number, fine = true): THREE.BufferGeometry {
   const ease = Math.min(thick * 0.45, r * 0.8);
-  const shape = new THREE.Shape(roundedLoop(w - ease * 2, h - ease * 2, r - ease * 0.5, 5).map(([x, y]) => new THREE.Vector2(x, y)));
-  return new THREE.ExtrudeGeometry(shape, { depth: thick - ease * 2, bevelEnabled: true, bevelSize: ease, bevelThickness: ease, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, ease - thick / 2);
+  const shape = new THREE.Shape(roundedLoop(w - ease * 2, h - ease * 2, r - ease * 0.5, fine ? 5 : 2).map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, { depth: thick - ease * 2, bevelEnabled: true, bevelSize: ease, bevelThickness: ease, bevelSegments: fine ? 2 : 1, curveSegments: 1 }).translate(0, 0, ease - thick / 2);
 }
 
 /**

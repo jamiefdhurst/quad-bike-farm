@@ -77,6 +77,8 @@ const ITS_OWN = {
     wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], expansionCap: [1, 'the coolant'], radio_cassette: [1, 'the radio'], pushRadio: [1, "the radio's switch"],
     roadWheel_trim: [4, 'a wheel'], wheelCap: [4, 'its trim'], trimVents: [4, 'its trim'], dent: [3, 'your knocks'], bottle: [2, 'in the door pocket'], aerial: [1, 'on the roof'], bumperFront: [1, 'the bumper'], bumperRear: [1, 'the bumper'],
     dashTray: [1, 'on the dash'], glovebox: [1, 'in the dash'], vent: [4, 'in the dash'], parcelShelf: [1, 'over the boot'],
+    lining: [1, 'the headlining'], mudflap: [1, 'behind the wheels'], steeringWheel: [1, 'the wheel'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelBoss: [1, 'of it'],
+    handbrakeLever: [1, "the handbrake's own"], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'],
   },
 };
 
@@ -132,7 +134,7 @@ describe.each(KINDS)('every part of the %s', (kind) => {
       for (const n of ['mirror', 'mirrorGlass']) expect(door.getObjectByName(n), `${name}'s ${n}`).toBeTruthy();
       poseTorDoors(model(), { left: 0, right: 0 });
       settle();
-      const glass = riding.find((o) => o.material.userData.glass);
+      const glass = riding.find((o) => o.material.userData.glass && o.name !== 'mirrorGlass');
       const shut = middle(glass);
       const panelShut = middle(door).x * sign;
       poseTorDoors(model(), { left: side === 'left' ? 1 : 0, right: side === 'right' ? 1 : 0 });

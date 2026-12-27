@@ -18,7 +18,7 @@ import { type Kit } from '../../world/kits/catalogue.ts';
 export interface Pad {
   w: number; len: number; corner: readonly [number, number]; narrow?: number; roll: number; soft: number; tuck?: number; swell: number; bow: number;
   thick: readonly [number, number, number]; cloth: readonly (readonly [number, number])[];
-  cord?: number; // how many sides its piping has, five if not said
+  cord?: number; // how many sides its piping has, five if not said; 0 for none
 }
 
 export interface SeatMats { cloth: THREE.Material; plain: THREE.Material; side: THREE.Material; piping: THREE.Material }
@@ -160,7 +160,7 @@ export function padPieces(p: Pad, fine = true): { cloth: THREE.BufferGeometry; p
   side.setIndex(sidx.map((v, i) => (i < wall ? v : base + (v - (d - 1)) / d)));
   return {
     cloth: trimScale(only(faces.cloth), 'houndstooth'), plain: trimScale(only(faces.plain), 'cloth'), side: trimScale(side, 'vinyl'),
-    piping: fine ? sweepGeometry([...loop, loop[0]].map((q) => new THREE.Vector3(...q)), 0.0024, { radial: p.cord ?? 5, caps: false }) : null,
+    piping: fine && p.cord !== 0 ? sweepGeometry([...loop, loop[0]].map((q) => new THREE.Vector3(...q)), 0.0024, { radial: p.cord ?? 5, caps: false }) : null,
   };
 }
 
