@@ -145,13 +145,16 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     for (const s of [-1, 1]) {
       for (const [arch, end, zc] of [[L.archFront, L.bumperFrontSide, zF], [L.archRear, L.bumperRearSide, -zF]] as const) {
         const line = zc > 0 ? [...arch].reverse() : [...arch];
-        const out = (k: number) => [...line, ...end.slice(1)].map(([z, y]): [number, number] => [zc + (z - zc) * (1 + k), y + (y - 0.27) * k + 0.002]);
+        const out = (k: number, last = k) => [...line, ...end.slice(1)].map(([z, y], i): [number, number] => { // the arch's edge, `k` bigger, and `last` down the bumper's end
+          const by = i < line.length - 2 ? k : last;
+          return [zc + (z - zc) * (1 + by), y + (y - 0.27) * by + 0.002];
+        });
         const over = onSkin(ON, 'side', out(0.013)); // its edge a few millimetres behind the paint's, all round
         const liner = sweep(ON, over, [[0, -0.008], [0, zc < 0 ? -0.236 : -0.26], [0, -0.008]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
         putPanel(root, s > 0 ? liner : mirrored(liner), M.under);
         if (zc > 0) rbox(0.2, 0.09, 0.7, 0.01, M.under, s * 0.6, 0.68, zc, root); // the front arch's roof, down past the top of the inner wing
         else { // the back one's inner wall
-          const wall = new THREE.Shape([...out(0.035), [end[end.length - 1][0], 0.235], [line[0][0], 0.235]].map(([z, y]) => new THREE.Vector2(z, y + 0.004)));
+          const wall = new THREE.Shape([...out(0.035, 0.016), [end[end.length - 1][0], 0.235], [line[0][0], 0.235]].map(([z, y]) => new THREE.Vector2(z, y + 0.004)));
           extrudeZY(wall, 0.02, s * 0.572, M.under, root);
           rbox(0.16, 0.075, 0.012, 0, M.under, s * 0.655, 0.2675, line[0][0] + 0.012, root); // the sill's end, down to its underside
         }

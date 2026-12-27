@@ -330,6 +330,29 @@ describe('your Vauclair at its real size', () => {
     expect([...seen].slice(0, 8)).toEqual([]);
   });
 
+  it('keeps the arches\' black linings out of the boot, looked into with the hatch up', () => {
+    poseVauclairHatch(model, 1);
+    model.updateMatrixWorld(true);
+    const meshes = [];
+    model.traverseVisible((o) => { if (o.isMesh && !o.isSprite && !/^headlight/.test(o.name)) meshes.push(o); });
+    const seen = [];
+    let shot = 0;
+    for (const [x, y, z] of [[0, 1.5, -2.7], [0.4, 1.2, -2.3], [-0.4, 1.2, -2.3], [0, 1.1, -2.2]]) {
+      const from = new THREE.Vector3(x, y + C.lift, z);
+      for (let tx = -0.66; tx <= 0.66; tx += 0.0131) {
+        for (let tz = -1.88; tz <= -1.42; tz += 0.0131) {
+          const way = new THREE.Vector3(tx, 0.55 + C.lift, tz).sub(from).normalize();
+          const h = new THREE.Raycaster(from, way, 0, 4).intersectObjects(meshes, false)[0];
+          shot++;
+          if (h && h.point.z > -1.9 && h.object.material.color.getHexString() === '18191a') seen.push(h.point.toArray().map((v) => v.toFixed(2)).join(' '));
+        }
+      }
+    }
+    poseVauclairHatch(model, 0);
+    expect(shot).toBeGreaterThan(5000);
+    expect(seen.slice(0, 8)).toEqual([]);
+  });
+
   // Jamie's first look (#491) ---------------------------------------------------------------------------------------------------------------
 
   it('keeps the mud out of the inside: the vents and the rest of the dark fittings in there are clean materials', () => {
