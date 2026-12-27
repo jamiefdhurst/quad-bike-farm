@@ -230,7 +230,7 @@ export function buildGriffinModel(
     addCarAnchors(root, c, [-0.5, 0.22, c.tail - 0.14], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
-  return finishCar(quad, root, c, {
+  const car = finishCar(quad, root, c, {
     wheels: layoutWheels,
     wheelFor: (w) => buildWheel(w, w.name === 'wheel_rr'),
     amber: PAL.amber,
@@ -240,6 +240,13 @@ export function buildGriffinModel(
     casts: [paint, faded, PAL.rubber, PAL.black, PAL.plastic, PAL.primer, PAL.under, PAL.chrome],
     glass: PAL.glass,
   });
+  // Its panels lie flush, a few millimetres from their own backs, and the wear layer takes that for a crevice: capped, they get a light, patchy grime and
+  // not a crust of dried mud over every panel (detail/wear.ts, `nookMax`; the Crag's are the same).
+  const skin: THREE.Material[] = [paint, faded, PAL.primer, PAL.black, PAL.plastic, PAL.grille];
+  car.traverse((o) => {
+    if (o instanceof THREE.Mesh && !Array.isArray(o.material) && skin.includes(o.material)) Object.assign(o.userData, { wearNookMin: 0.1, wearNookMax: 0.25 });
+  });
+  return car;
 }
 
 /** Lifts the hatch, 0 (shut) to 1 (swung up and back on its hinge), and stretches the two gas struts between the body and it. */

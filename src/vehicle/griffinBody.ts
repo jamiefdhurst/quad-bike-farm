@@ -169,11 +169,11 @@ export const GRIFFIN_CABIN = {
     { top: [0.76, 0.925], foot: [0.5, 0.75], w: 0.5, r: 0.07 }, { top: [0.6, 0.985], foot: [0.456, 0.735], w: 0.476, r: 0.12 }, { top: [0.43, 0.992], foot: [0.424, 0.733], w: 0.456, r: 0.125 },
     { top: [0.412, 0.982], foot: [0.416, 0.742], w: 0.438, r: 0.118 }, { top: [0.415, 0.968], foot: [0.42, 0.755], w: 0.41, r: 0.106 }, { top: [0.475, 0.952], foot: [0.45, 0.768], w: 0.38, r: 0.09 },
   ] satisfies HoodRing[],
-  door: { x: 0.688, from: -0.395, to: 0.66, foot: 0.33, top: 0.858, corner: 0.05, ribs: [0.62, 0.63], winder: { z: 0.33, y: 0.665, arm: [-0.07, 0.04] } } satisfies CardShape,
-  kick: { from: -0.385, to: 0.65, foot: 0.336, top: 0.505, grille: [0.36, 0.62] }, // the moulded plastic along its foot, and the slats over the speaker
+  door: { x: 0.688, from: -0.395, to: 0.66, foot: 0.314, top: 0.858, corner: 0.05, ribs: [0.62, 0.63], winder: { z: 0.33, y: 0.665, arm: [-0.07, 0.04] } } satisfies CardShape,
+  kick: { from: -0.385, to: 0.65, foot: 0.32, top: 0.505, grille: [0.36, 0.62] }, // the moulded plastic along its foot, and the slats over the speaker
   pull: { z: 0.14, y: 0.795, foot: [-0.045, 0.655] }, // the black catch and the handle that hooks down from it
-  quarter: { x: 0.675, from: -1.36, to: -0.45, foot: 0.634, top: 0.915, corner: 0.012, ribs: [0.72, 0.73] } satisfies CardShape,
-  quarterLow: { x: 0.675, from: -0.835, to: -0.45, foot: 0.31, top: 0.631, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
+  quarter: { x: 0.675, from: -1.36, to: -0.415, foot: 0.634, top: 0.915, corner: 0.012, ribs: [0.72, 0.73] } satisfies CardShape,
+  quarterLow: { x: 0.675, from: -0.835, to: -0.415, foot: 0.27, top: 0.631, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
   arch: { x: 0.535, r: 0.386, z: -1.215, y: 0.25 }, // the wheel arches' inner faces, beside the bench and in the boot
   console: [[0.44, 0.4], [0.33, 0.386], [0.25, 0.372], [0.05, 0.362], [-0.12, 0.354], [-0.19, 0.335]] satisfies Line, // along the tunnel: [forward, up]
 };

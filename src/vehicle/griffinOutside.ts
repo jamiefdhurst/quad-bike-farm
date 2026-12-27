@@ -95,7 +95,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
         flaps.push(bevelBox(0.15, zc < 0 ? 0.24 : 0.2, 0.014, 0.004).translate(s * 0.668, zc < 0 ? 0.26 : 0.24, zc - 0.33));
       }
       rbox(0.03, 0.4, 0.85, 0.01, M.under, s * 0.568, 0.45, 1.205, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
-      rbox(0.03, 0.4, 0.75, 0.01, M.under, s * 0.568, 0.5, -zF, root);
+      add(new THREE.CylinderGeometry(0.381, 0.381, 0.02, 24, 1, false, 0, Math.PI).rotateZ(Math.PI / 2), M.under, root).position.set(s * 0.562, 0.25, -zF); // the back arch's inner wall, no higher than the arch in the cabin
     }
     add(mergeTrim(flaps), M.black, root, 'mudflap'); // one behind each wheel, ending well clear of the road (#612)
     rbox(0.4, 0.16, 0.2, 0.03, M.steel, -0.06, 0.36, BAY.griffin.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)

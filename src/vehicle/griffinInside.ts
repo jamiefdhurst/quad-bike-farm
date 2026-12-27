@@ -140,9 +140,9 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
       const lip = ring(ax, ar - 0.016);
       const arch = boxUv(mergeTrim([skinRings([ring(0.676, ar), ring(ax + 0.014, ar), ring(ax + 0.004, ar - 0.005), lip], { crease: 0.9 }), capRing(lip, [-1, 0, 0])]), 'carpet');
       mesh(s > 0 ? arch : mirrorX(arch), trim.floor, root);
-      const over = (z: number) => Math.max(0.31, ay + Math.sqrt(Math.max(0, (ar - 0.004) ** 2 - (z - az) ** 2))); // no lower than the arch, or it would show in it
+      const over = (z: number) => Math.max(CAR_FLOOR_TOP - 0.01, ay + Math.sqrt(Math.max(0, (ar - 0.004) ** 2 - (z - az) ** 2))); // no lower than the arch, or it would show in it
       const [board, ledge] = innerBoard(-1.37, -0.445, over, CAB.quarter.x, 0.915);
-      mesh(s > 0 ? board : mirrorX(board), paint, root);
+      mesh(boxUv(s > 0 ? board : mirrorX(board), 'cloth'), trim.card, root); // the cloth runs on to the wheel arch, so no paint shows round the card
       mesh(s > 0 ? ledge : mirrorX(ledge), trim.card, root);
       for (const card of [CAB.quarter, CAB.quarterLow]) root.add(buildDoorCard(card, { mats: { card: trim.card, black: INNER, bright: INNER }, side: s > 0 ? 1 : -1, fine: !passing }));
       block(0.012, 0.6, 0.08, 0.004, s * 0.689, 0.58, 0.7); // the footwell's outer side, and across to the pillar ahead of the door
@@ -152,10 +152,10 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     }
   }
 
-  /** The inside of a side below its window, from z to z: painted, up from `foot` just behind the card at `x`, and the cloth's edge turned over from its top to the glass at `top`. The left's. */
+  /** The inside of a side below its window, from z to z: up from `foot` just behind the card at `x`, and the cloth's edge turned over from its top to the glass at `top`. The left's. */
   function innerBoard(z0: number, z1: number, foot: (z: number) => number, x: number, top: number): [THREE.BufferGeometry, THREE.BufferGeometry] {
-    const zs_ = Array.from({ length: 13 }, (_, i) => z0 + ((z1 - z0) * i) / 12);
-    const at = (z: number) => Math.min(x + 0.0135, ON.side(top, z) - 0.02, ON.side(Math.max(foot(z), 0.5), z) - 0.02);
+    const zs_ = Array.from({ length: 41 }, (_, i) => z0 + ((z1 - z0) * i) / 40); // close enough to follow the wheel arch
+    const at = (z: number) => Math.max(x + 0.004, Math.min(x + 0.0135, ON.side(top, z) - 0.02, ON.side(Math.max(foot(z), 0.5), z) - 0.02)); // never level with the card on it
     return [
       skinRings(zs_.map((z): Vec3[] => [[at(z), foot(z), z], [at(z), top - 0.012, z]]), { flip: true }),
       boxUv(skinRings(zs_.map((z): Vec3[] => [[x - 0.001, top - 0.022, z], [x, top - 0.008, z], [x + 0.005, top - 0.001, z], [Math.max(x + 0.007, ON.side(top, z) - 0.01), top + 0.002, z]]), { crease: 0.9, flip: true }), 'cloth'),
@@ -170,7 +170,7 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     g.position.set(-s * GRIFFIN_DOOR.x, 0, -GRIFFIN_DOOR.hinge);
     const put = (geo: THREE.BufferGeometry, mat: THREE.Material) => mesh(s > 0 ? geo : mirrorX(geo), mat, g);
     const D = CAB.door;
-    const [board, ledge] = innerBoard(D.from - 0.003, 0.72, () => 0.325, D.x, 0.868);
+    const [board, ledge] = innerBoard(D.from - 0.003, 0.72, () => 0.312, D.x, 0.868);
     put(board, paint);
     put(ledge, trim.card);
     g.add(buildDoorCard(D, { mats: { card: trim.card, black: INNER, bright: INNER }, side: s > 0 ? 1 : -1, fine: !passing }));
