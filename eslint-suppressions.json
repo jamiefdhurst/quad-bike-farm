@@ -1367,7 +1367,7 @@
   },
   "src/world/villageMaterials.ts": {
     "farm/material-from-kit": {
-      "count": 23
+      "count": 22
     }
   },
   "src/world/villageProps.ts": {
