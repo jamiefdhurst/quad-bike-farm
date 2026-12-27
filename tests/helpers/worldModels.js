@@ -295,6 +295,7 @@ export async function buildWorldModels() {
   shared('smallFarmTrough', 'smallFarmPallets', 'smallFarmChurn', 'smallFarmNameBoard');
   const street = await import('../../src/world/kits/streetFurniture.ts');
   add('world', 'letterBox', street.letterBox, (b) => b(c.random));
+  for (const [name, n] of [['pillarBox'], ['streetLamp', 7], ['streetBench']]) add('world', name, street[name], (b) => b(n)); // the village street's castings (#1546)
   const cattle = await import('../../src/world/cattleModel.ts');
   shared('cow');
   add('world', 'herd', cattle.buildHerd, (b) => b(two.neighbourLand.cows, () => 0));

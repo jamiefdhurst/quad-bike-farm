@@ -500,6 +500,12 @@ export const FARM = {
       tip: 'The old red telephone box stands on the pavement past the shop in Nether Thornby, and lights up after dark.',
     },
     {
+      q: 'Can I post a letter in Nether Thornby, or sit on the benches?',
+      a: `No, both are only to look at. The pillar box stands on the corner of the shop's paving, with its collection times on the front, and at the far end of the street there is
+          a bench past the last garden, its back to the road, for the view down over the fields to the brook.`,
+      tip: 'Every lamp post in Nether Thornby has its number on it, counted from the lane.',
+    },
+    {
       q: 'Can I see into the houses in Nether Thornby?',
       a: `A little, by day. Every window has a room behind it: curtains tied back, nets, a blind part way down, a lamp or a plant on the sill, and no two side by side
           are the same. The glass gives back the sky and the roofs across the road as well, and both move as you ride past. After dark the windows are lit from inside

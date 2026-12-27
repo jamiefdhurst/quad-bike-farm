@@ -9,6 +9,7 @@ import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
 import { Frame, shellAndRoof, chimney, louvre, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
 import { litFromAbove } from './kits/nature.ts';
+import { pillarBox as castPillarBox } from './kits/streetFurniture.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -701,8 +702,7 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
   f.solid(freezer.x, 0.45, freezer.z, freezer.hx, 0.45, freezer.hz);
   for (const x of [-3, 0, 3]) f.box(1.2, 0.05, 0.3, M.signGlow, x, 2.85, 0, 0.6);
   // Outside, only the pillar box: the rest of what stands there is made after everything else (shopFrontProps.ts `buildShopFront`).
-  const post = pillarBox(ctx, f, parts.pillarBox.x, parts.pillarBox.z);
-  void post;
+  pillarBox(ctx, f, parts.pillarBox.x, parts.pillarBox.z);
   skipDraws(random, BLADE_DRAWS); // the old blade sign's
   return signs;
 }
@@ -716,20 +716,16 @@ function proxyAt<I extends string>(ctx: VillageContext, f: Frame, id: I, x: numb
   return { id, mesh };
 }
 
-/** A pillar box: a red cast cylinder with a domed cap, a slot and a plate, on the pavement beside the shop. */
-export function pillarBox(ctx: Pick<VillageContext, 'M' | 'random'>, f: Frame, x: number, z: number): void {
-  const { M, random } = ctx;
-  f.add(new THREE.CylinderGeometry(0.33, 0.35, 0.2, 18), M.concrete, x, 0.0, z); // the plinth, sunk
-  f.add(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 18), M.red, x, 0.15, z); // the foot band
-  f.add(new THREE.CylinderGeometry(0.26, 0.26, 1.0, 18), M.red, x, 0.65, z); // the body
-  f.add(new THREE.CylinderGeometry(0.3, 0.3, 0.06, 18), M.red, x, 1.13, z); // the rim the cap sits on
-  const cap = f.add(new THREE.SphereGeometry(0.28, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.red, x, 1.15, z);
-  cap.scale.set(1, 0.7, 1);
-  f.add(new THREE.CylinderGeometry(0.06, 0.07, 0.07, 10), M.red, x, 1.38, z); // the finial
-  f.add(new THREE.BoxGeometry(0.36, 0.1, 0.05), M.paintDark, x, 0.92, z + 0.255); // the letter aperture, dark
-  f.add(new THREE.BoxGeometry(0.42, 0.035, 0.1), M.red, x, 0.99, z + 0.27); // and its hood
-  f.add(new THREE.PlaneGeometry(0.2, 0.14), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'LAST COLLECTION', 3), roughness: 0.6 }), x, 0.6, z + 0.262); // the collection plate
-  f.solid(x, 0.75, z, VILLAGE_SOLID.pillarBox, 0.75, VILLAGE_SOLID.pillarBox);
+/** What the old pillar box's notice drew (#1546), so all after it is as it was. */
+const COLLECTION_DRAWS = 3;
+/** The pillar box (kits/streetFurniture.ts, #1546) at a local place before the shop, on the paving there and facing the street. */
+export function pillarBox(ctx: Pick<VillageContext, 'random'> & { heights: Pick<TerrainHeight, 'heightAt'> }, f: Frame, x: number, z: number): void {
+  skipDraws(ctx.random, COLLECTION_DRAWS);
+  const y = underfoot(ctx, f, TERRACE_LIFT)(x, z);
+  const box = castPillarBox();
+  box.position.set(x, y, z);
+  f.group.add(box);
+  f.solid(x, y + 0.75, z, VILLAGE_SOLID.pillarBox, 0.75, VILLAGE_SOLID.pillarBox);
 }
 
 // The garage ----------------------------------------------------------------------------------------------------------------------------

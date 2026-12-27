@@ -3,12 +3,12 @@
 // one material (villageMaterials.ts `kiosk`) but the panes, the street's clear glass.
 
 import * as THREE from 'three';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   CROWN, CROWN_ARCH, CROWN_CAP, CROWN_CIRCLET, CROWN_ROLL, FITTINGS, GLAZING, KIOSK, PANEL, SIGN_GLASS, SIGN_SLOT, panes, roofAt, type Pane,
 } from './phoneKiosk.ts';
 import { KIOSK_SHEET, KIOSK_SIZE, SIDE_PATCH, type KioskPatch } from './phoneKioskTextures.ts';
 import { onSheet } from './shopFrontTextures.ts';
+import { Skin, merged, type Uv, type Vec } from './paintedSkin.ts';
 import { PAVEMENT_LIFT } from './village.ts';
 import { VILLAGE_SOLID } from './villagePlaces.ts';
 import { hoseGeometry } from './kits/cables.ts';
@@ -25,8 +25,6 @@ export interface KioskContext {
   fixedBox: FixedBox;
 }
 
-type Vec = readonly [number, number, number];
-type Uv = readonly [number, number];
 /** A place on a face: along it, up it and out from the kiosk's middle, as a place in the kiosk. */
 type Place = (x: number, y: number, out: number) => Vec;
 
@@ -41,32 +39,6 @@ function patchUv(patch: KioskPatch, u: number, v: number): Uv {
 }
 /** A side's red paint at a place on it. */
 const sideUv = (x: number, y: number): Uv => patchUv('side', x / SIDE_PATCH.w + 0.5, y / SIDE_PATCH.h);
-
-/** Triangles as they are laid, each corner with its place on the sheet, made one geometry with its soft edges smoothed and its hard ones left. */
-class Skin {
-  readonly pos: number[] = [];
-  readonly uv: number[] = [];
-
-  tri(a: Vec, b: Vec, c: Vec, ua: Uv, ub: Uv, uc: Uv): void {
-    const [u, v] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]];
-    if (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) < 1e-9) return; // drawn in to a point
-    this.pos.push(...a, ...b, ...c);
-    this.uv.push(...ua, ...ub, ...uc);
-  }
-
-  /** Four corners, anticlockwise as you face it. */
-  quad(a: Vec, b: Vec, c: Vec, d: Vec, ua: Uv, ub: Uv, uc: Uv, ud: Uv): void {
-    this.tri(a, b, c, ua, ub, uc);
-    this.tri(a, c, d, ua, uc, ud);
-  }
-
-  geometry(crease = 0.7): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    return toCreasedNormals(g, crease);
-  }
-}
 
 /** A rectangle on a face, `half` each way of its middle and from `foot` to `head`, `out` from the middle of the kiosk. */
 interface Rect { half: number; foot: number; head: number; out: number }
@@ -251,13 +223,6 @@ function crown(): THREE.BufferGeometry {
     painted(new THREE.SphereGeometry(0.065 * S, 8, 5), 'gold').translate(0, 0.82 * S, 0.004), lump(0.05, 0.17, 0, 0.93, 0.007), lump(0.14, 0.045, 0, 0.945, 0.0035),
   ];
   return merged(parts);
-}
-
-/** Several geometries as one. */
-function merged(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
-  for (const p of parts) p.dispose();
-  return g;
 }
 
 /** The body of the telephone: rounded corners drawn in and back as it rises. */

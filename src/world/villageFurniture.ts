@@ -1,13 +1,15 @@
 // The village's street furniture (world/villageProps.ts): cast-iron lamp posts, the speed limit and village signs and a street bench (the telephone kiosk is phoneKioskProps.ts). Each
-// piece is joined to what it stands on or hangs from (#539, #537): a lamp's head is hung from its arm and the arm sunk into the post, a sign's plate is clamped
-// to its post, a bench's seat and back are bolted to its ends. All procedural, with colliders; `ctx` is the village's (villageProps.ts).
+// piece is joined to what it stands on or hangs from (#539, #537): a sign's plate is clamped to its post. The lamp
+// posts and the bench are the street furniture kit's (#1546), stood here. All procedural, with colliders; `ctx` is the village's (villageProps.ts).
 
 import * as THREE from 'three';
 import { worldBox } from './outbuildingProps.ts';
 import { villageSignTexture, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { buildNoFootwaySign, limitDiscsOn } from './roadSigns.ts';
 import { paletteMaterial } from './kits/palette.ts';
+import { streetBench as bench, streetLamp } from './kits/streetFurniture.ts';
 import { plank } from './kits/timber.ts';
+import { BENCH, BENCH_FEET, lampRadius } from './streetCastings.ts';
 import { skipDraws } from './propStreams.ts';
 import { signMaterial, type VillageContext } from './villageBuildings.ts';
 import { approachSignSpecs, noFootwaySigns } from './village.ts';
@@ -29,41 +31,12 @@ const put = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, 
   return o;
 };
 
-/** A thin rod of `r` radius from local point `a` to local point `b` in group `g`. */
-function rod(g: THREE.Object3D, mat: THREE.Material, a: [number, number, number], b: [number, number, number], r: number): THREE.Mesh {
-  const d = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a));
-  const mid = new THREE.Vector3(...a).add(d.clone().multiplyScalar(0.5));
-  const o = put(g, new THREE.CylinderGeometry(r, r, d.length(), 6), mat, mid.x, mid.y, mid.z);
-  o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-  return o;
-}
-
-/** How thick a lamp post's shaft is at `y` m up: it tapers from 0.11 m at 0.7 to 0.06 at 4.2. */
-const lampRadius = (y: number): number => 0.11 - (0.05 * (y - 0.7)) / 3.5;
-
-/**
- * A cast-iron lamp post at (x, z) with its arm over the road: a fluted base, a tapering post that runs up through the arm's root, a strut under the arm, and the lantern
- * hung from the arm's end on a rod, with a cap over it. Nothing hangs in the air: the arm is sunk into the post, the rod into the arm and the lantern's cap.
- */
-export function lampPost(ctx: StreetContext, x: number, z: number, towards: { x: number, z: number }): void {
-  const { M, heights } = ctx;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
+/** A cast-iron lamp post at (x, z), its lantern over the road and its `number` on it (kits/streetFurniture.ts `streetLamp`, #1546). */
+export function lampPost(ctx: StreetContext, x: number, z: number, towards: { x: number, z: number }, number = 1): void {
+  const y = ctx.heights.heightAt(x, z);
+  const g = streetLamp(number);
   g.position.set(x, y, z);
   g.rotation.y = Math.atan2(towards.x - x, towards.z - z);
-  put(g, new THREE.CylinderGeometry(0.17, 0.2, 0.8, 8), M.iron, 0, 0.3, 0); // the base, sunk 0.1 below the ground
-  put(g, new THREE.CylinderGeometry(0.2, 0.2, 0.06, 8), M.iron, 0, 0.72, 0);
-  put(g, new THREE.CylinderGeometry(0.06, 0.11, 3.5, 8), M.iron, 0, 2.45, 0); // the post, 0.7 to 4.2
-  put(g, new THREE.CylinderGeometry(0.09, 0.09, 0.05, 8), M.iron, 0, 4.2, 0); // its cap
-  put(g, new THREE.SphereGeometry(0.06, 8, 6), M.iron, 0, 4.26, 0);
-  const armY = 3.95;
-  const reach = 0.9;
-  rod(g, M.iron, [0, armY, 0], [0, armY, reach + 0.04], 0.025); // the arm, starting inside the post
-  rod(g, M.iron, [0, armY - 0.55, 0], [0, armY - 0.02, reach * 0.62], 0.022); // the strut from the post up under the arm
-  rod(g, M.iron, [0, armY - 0.2, reach], [0, armY + 0.02, reach], 0.014); // the hanger from the arm down to the lantern's cap
-  put(g, new THREE.ConeGeometry(0.2, 0.15, 6), M.iron, 0, armY - 0.27, reach); // the cap, over the lantern
-  put(g, new THREE.CylinderGeometry(0.14, 0.09, 0.3, 6), M.lampGlow, 0, armY - 0.44, reach); // the lantern, its top under the cap's rim
-  put(g, new THREE.CylinderGeometry(0.1, 0.1, 0.03, 6), M.iron, 0, armY - 0.6, reach); // its foot
   ctx.furniture.add(g);
   ctx.fixedBox(x, y + 1.6, z, VILLAGE_SOLID.lamp, 1.6, VILLAGE_SOLID.lamp);
 }
@@ -123,27 +96,23 @@ export function villageSignAt(ctx: OnGround<'M' | 'root' | 'groups' | 'night' | 
   ctx.fixedBox(x, y + 0.8, z, VILLAGE_SOLID.villageSign[0], 0.8, VILLAGE_SOLID.villageSign[1]);
 }
 
-/** A street bench at (x, z) facing along `yaw` (0 south): two cast ends running from the ground up to the backrest, a slatted seat and back bolted through them. */
-export function streetBench(ctx: Pick<VillageContext, 'M' | 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, at: { x: number, z: number }, yaw = 0): void {
-  const { M, heights } = ctx;
+/**
+ * A street bench at (x, z) facing along `yaw` (0 south), `lift` m over the ground there (the paving's thickness): the kit's (kits/streetFurniture.ts), leant with the ground so all four of its feet are down.
+ */
+export function streetBench(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, at: { x: number, z: number }, yaw = 0, lift = 0): void {
   const { x, z } = at;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const [a, b, d, e] = BENCH_FEET.map(([along, out]) => ctx.heights.heightAt(x + along * c + out * s, z - along * s + out * c) + lift); // back and front at one end, then at the other
+  const deep = BENCH_FEET[1][1] - BENCH_FEET[0][1];
+  const pitch = ((b + e) - (a + d)) / 2 / deep;
+  const y = (a + b + d + e) / 4 - pitch * (BENCH_FEET[0][1] + BENCH_FEET[1][1]) / 2; // at its middle, which isn't quite between its feet
+  const g = bench();
   g.position.set(x, y, z);
-  g.rotation.y = yaw;
-  for (const sx of [-1, 1]) {
-    put(g, new THREE.BoxGeometry(0.06, 0.5, 0.5), M.iron, sx * 0.78, 0.2, 0); // the leg and seat support
-    put(g, new THREE.BoxGeometry(0.06, 0.5, 0.06), M.iron, sx * 0.78, 0.62, -0.22).rotation.x = -0.18; // the back's upright, leaning
-    put(g, new THREE.BoxGeometry(0.06, 0.06, 0.5), M.iron, sx * 0.78, 0.46, 0); // the arm rest/seat rail
-    put(g, new THREE.BoxGeometry(0.12, 0.04, 0.5), M.iron, sx * 0.78, -0.03, 0); // the foot
-  }
-  for (const dz of [-0.17, 0, 0.17]) put(g, worldBox(1.7, 0.04, 0.14, 0.6), M.weathered, 0, 0.5, dz);
-  for (const dy of [0.68, 0.84]) {
-    const slat = put(g, worldBox(1.7, 0.12, 0.03, 0.6), M.weathered, 0, dy, -0.25 - (dy - 0.5) * 0.18);
-    slat.rotation.x = -0.18;
-  }
-  ctx.root.add(g);
-  ctx.groups.push(g);
+  g.rotation.set(-Math.atan(pitch), yaw, Math.atan(((d + e) - (a + b)) / 2 / (2 * BENCH.ends)), 'YXZ');
+  const own = new THREE.Group();
+  own.add(g);
+  ctx.root.add(own);
+  ctx.groups.push(own);
   ctx.fixedBox(x, y + 0.45, z, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], yaw);
 }
 

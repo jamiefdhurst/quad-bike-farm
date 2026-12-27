@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 320 pieces.
+63 kit modules, 323 pieces.
 
 ## Kits by thing
 
@@ -63,7 +63,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### Street furniture
 
-`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall.
+`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street's castings in one material: a pillar box, a lamp post and a bench.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -74,6 +74,9 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `binBrick` | A brick to lie on a bin's lid against the wind | nothing |  |  | 1 | 12 | 1 | 1 |
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 4 |
+| `pillarBox` | A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z | nothing |  |  | 2 | 1,282 | 1 | 1 |
+| `streetLamp` | A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate | its number, 1 to 24 |  |  | 4 | 820 | 2 | 1 |
+| `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,266 | 1 | 2 |
 
 ### Safety signs
 
@@ -376,7 +379,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 45 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 46 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 53 |
 

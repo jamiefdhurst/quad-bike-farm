@@ -278,8 +278,8 @@ function standThing(ctx: GardenContext, f: Frame, g: LaneGarden, t: GardenThing,
       solid(1.2);
       break;
     case 'bench':
-      // The street's bench, its solid this frame's own, which turns with the house.
-      streetBench({ ...ctx, fixedBox: () => undefined }, f.world(t.x, t.z), f.yaw + t.yaw);
+      // The street's bench with its feet on the flags (#1546), its solid this frame's own, which turns with the house.
+      streetBench({ ...ctx, fixedBox: () => undefined }, f.world(t.x, t.z), f.yaw + t.yaw, top - y);
       solid(0.9);
       break;
     case 'washing line post':

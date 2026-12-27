@@ -1789,7 +1789,7 @@ export const VILLAGE_PLAN = {
   phone: [1002, 727.88], // the kiosk on the pavement, its slab's back along the pavement's back edge (#1545)
   busStop: [972, 726.1],
   boundary: [1262, 717.5], // where the village starts on the way in from the A-road, in the street's middle: its 20 signs stand either side (#1530)
-  farBench: [1208, 712.6], // a bench at the street's far end, on the north verge, looking over the street (#543)
+  farBench: [1230.2, 712.17], // a bench at the street's far end (#543), on a paved pad behind the north pavement past the last garden, looking down over the fields to the brook (#1546)
   /**
    * The lane's approach (#819): the village builds up as you drive in. A pair of 30 mph discs on the lane at z 562 (from the north) and z 805 (from the south), each post's
    * back the national limit for the traffic leaving, with the village sign 4 m on (`laneGate`); three houses facing the lane across their front gardens, and a small farm, a stone

@@ -5,6 +5,7 @@ import { corrugatedTexture } from './outbuildingProps.ts';
 import { stoneTexture } from './kits/stone.ts';
 import { beddingMaterial } from './kits/nature.ts';
 import { paletteMaterial } from './kits/palette.ts';
+import { lightLanterns } from './kits/streetFurniture.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { doorTexture, sashTexture } from './neighbourTextures.ts';
 import { timberTexture } from './kits/timber.ts';
@@ -43,6 +44,7 @@ export function makeVillageMaterials(random: Random, { doorColours = [], renders
     m.glow.emissiveIntensity = k * 0.9;
     m.kiosk.emissiveIntensity = k * 0.95;
     m.lampGlow.emissiveIntensity = k * 1.6;
+    lightLanterns(k); // the street's (#1546)
     m.fanGlass.emissiveIntensity = k * 0.7;
     m.signGlow.emissiveIntensity = k * 0.9;
   };

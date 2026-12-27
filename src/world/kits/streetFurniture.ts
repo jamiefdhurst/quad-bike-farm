@@ -2,6 +2,7 @@
 // at the drive's end built the second set of bins after the neighbour's: the ribbed side they share (`binTexture`), one material for every bin and box
 // (`wheelieBinMaterial`, its colours in the vertices, so a stand of bins is one draw call), a moulded wheelie bin and a recycling box with its net.
 // The neighbour's bins by her front wall and the stand's at the drive's end are both the moulded bin, each with its own house number.
+// A village street's castings (#1546) are here too: a pillar box, a lamp post with a hung lantern and a bench with cast ends, all in one material off one sheet (streetCastingsTextures.ts).
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -10,6 +11,8 @@ import { paintedSteelTexture } from './metal.ts';
 import { plank, timberTexture } from './timber.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, texturePanel, materialBall, type Kit } from './catalogue.ts';
+import { castingsLit, castingsRough, castingsTexture } from '../streetCastingsTextures.ts';
+import { lampGlassGeometry, lampNumberGeometry, streetLampGeometry, pillarBoxGeometry, streetBenchGeometry, type InTwo } from '../streetCastingsModels.ts';
 
 type Texture = THREE.CanvasTexture<HTMLCanvasElement>;
 type RGB = readonly [number, number, number];
@@ -437,10 +440,66 @@ export function nameBoard(random: () => number, { text, w, h, timber, edge: pain
   return g;
 }
 
+let castings: { iron: THREE.MeshStandardMaterial, glass: THREE.MeshStandardMaterial } | null = null;
+/** The two materials of the street's castings (#1546): everything but the lanterns' panes in `iron`, off their one sheet, and the panes in `glass`. */
+export function castingMaterials(): { iron: THREE.MeshStandardMaterial, glass: THREE.MeshStandardMaterial } {
+  if (castings) return castings;
+  const rough = castingsRough();
+  rough.colorSpace = THREE.NoColorSpace; // a measure, not a colour
+  const iron = new THREE.MeshStandardMaterial({ map: castingsTexture(), roughnessMap: rough, roughness: 1, metalness: 0.08, emissive: 0xffffff, emissiveMap: castingsLit(), emissiveIntensity: 0 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xc9d6d2, transparent: true, opacity: 0.2, roughness: 0.08, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide, emissive: 0xffd08a, emissiveIntensity: 0 });
+  iron.name = 'street castings';
+  glass.name = 'lantern glass';
+  castings = { iron, glass };
+  return castings;
+}
+
+/** Lights the street's lanterns, `lit` 0 to 1: the lamp and the white enamel round it, and the panes, which haze with it. No light is cast. */
+export function lightLanterns(lit: number): void {
+  const { iron, glass } = castingMaterials();
+  iron.emissiveIntensity = lit * 1.5;
+  glass.emissiveIntensity = lit * 0.9;
+  glass.opacity = 0.2 + lit * 0.16;
+}
+
+/** A piece of the street's castings as a mesh by its name; `userData.noShadow` marks one that throws none for whoever turns the shadows on. */
+function casting(name: string, geo: THREE.BufferGeometry, material = castingMaterials().iron, noShadow = false): THREE.Mesh {
+  const m = new THREE.Mesh(geo, material);
+  m.name = name;
+  if (noShadow) m.userData.noShadow = true;
+  return m;
+}
+/** A thing made in two, its fine parts throwing no shadow. */
+function inTwo(name: string, { body, fine }: InTwo): THREE.Group {
+  const g = new THREE.Group();
+  g.name = name;
+  g.add(casting(`${name}Body`, body), casting(`${name}Fine`, fine, undefined, true));
+  return g;
+}
+
+/** A British pillar box (#1546), 1.6 m tall and 0.4 m across on a black plinth, its slot and collection plate +z and POST OFFICE and a crown cast on its door. It stands on y 0 and goes 15 cm into it. */
+export function pillarBox(): THREE.Group {
+  return inTwo('pillarBox', pillarBoxGeometry());
+}
+
+let post: { iron: InTwo, glass: THREE.BufferGeometry } | null = null;
+/** A cast iron street lamp (#1546), 4.3 m tall, its lantern hung 0.9 m out towards +z, with its `number` (1 to 24) on a plate. Every post shares one geometry but for the number. */
+export function streetLamp(number: number): THREE.Group {
+  post ??= { iron: streetLampGeometry(), glass: lampGlassGeometry() };
+  const g = inTwo('streetLamp', post.iron);
+  g.add(casting('lampNumber', lampNumberGeometry(number), undefined, true), casting('lampGlass', post.glass, castingMaterials().glass, true));
+  return g;
+}
+
+/** A street bench (#1546), 1.8 m long with cast iron ends and nine slats of weathered hardwood bolted through them, its seat 0.44 m up and facing +z: turned and placed by whoever stands it. */
+export function streetBench(): THREE.Group {
+  return inTwo('streetBench', streetBenchGeometry());
+}
+
 /** What the street furniture kit holds (#1474, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Street furniture',
-  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall',
+  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street\'s castings in one material: a pillar box, a lamp post and a bench',
   pieces: [
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
@@ -449,6 +508,13 @@ export const KIT: Kit = {
     { name: 'binBrick', about: 'A brick to lie on a bin\'s lid against the wind', takes: 'nothing', sample: () => sampleMesh(binBrick(), wheelieBinMaterial()) },
     { name: 'binTexture', about: 'A wheelie bin\'s ribbed side in greyscale with a painted house number, tinted by its material or its vertices', takes: 'random', sample: () => texturePanel(binTexture(streamFor('kitSample')), 0.5, 0.5) },
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },
+    { name: 'pillarBox', about: 'A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z', takes: 'nothing', sample: pillarBox },
+    { name: 'streetLamp', about: 'A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate', takes: 'its number, 1 to 24', sample: () => streetLamp(7) },
+    { name: 'streetBench', about: 'A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z', takes: 'nothing', sample: streetBench },
   ],
-  helpers: { binPart: 'colours and textures a geometry for the shared material, for a place that adds its own bits to a stand of bins' },
+  helpers: {
+    binPart: 'colours and textures a geometry for the shared material, for a place that adds its own bits to a stand of bins',
+    castingMaterials: 'the two materials the street\'s castings and their panes are drawn in, for whoever lights or tests them',
+    lightLanterns: 'lights the lanterns after dark, for the village\'s night',
+  },
 };
