@@ -16,7 +16,7 @@ export const SIDE_PATCH = { w: 0.92, h: 2.5 };
 /** Where each thing is on the sheet. */
 export const KIOSK_SHEET = {
   side: { x: 0, y: 0, w: 352, h: 980 }, roof: { x: 364, y: 0, w: 230, h: 230 }, gold: { x: 794, y: 70, w: 60, h: 60 }, steel: { x: 934, y: 0, w: 60, h: 60 }, dark: { x: 934, y: 140, w: 40, h: 40 },
-  brass: { x: 894, y: 140, w: 30, h: 40 },
+  brass: { x: 894, y: 140, w: 30, h: 40 }, slab: { x: 524, y: 714, w: 150, h: 150 },
   sign: { x: 364, y: 880, w: 640, h: 97 },
   inside: { x: 604, y: 0, w: 180, h: 180 }, cream: { x: 794, y: 0, w: 60, h: 60 }, black: { x: 864, y: 0, w: 60, h: 60 }, paper: { x: 864, y: 70, w: 60, h: 60 }, crackle: { x: 934, y: 70, w: 60, h: 60 },
   bulb: { x: 794, y: 140, w: 40, h: 40 }, leather: { x: 844, y: 140, w: 40, h: 40 }, floor: { x: 364, y: 714, w: 150, h: 150 },
@@ -27,10 +27,10 @@ export type KioskPatch = keyof typeof KIOSK_SHEET;
 
 /** What the lamp inside shows of each thing after dark, 0 to 1; what isn't named is outside and stays dark. */
 const LIT: Partial<Record<KioskPatch, number>> = {
-  sign: 1, bulb: 1, cream: 0.75, inside: 0.42, black: 0.5, crackle: 0.5, paper: 0.55, leather: 0.4, floor: 0.4, dial: 0.6, pull: 0.55, mirror: 0.55, help: 0.6, place: 0.6, left: 0.6, right: 0.6, coins: 0.6, spines: 0.5,
+  sign: 1, bulb: 1, cream: 0.8, inside: 0.6, black: 0.7, crackle: 0.7, paper: 0.65, leather: 0.5, floor: 0.55, dial: 0.6, pull: 0.55, mirror: 0.55, help: 0.6, place: 0.6, left: 0.6, right: 0.6, coins: 0.6, spines: 0.5,
 };
 
-const RED = '#ab141b';
+const RED = '#b8161c';
 const FONT = 'Arial, Helvetica, sans-serif';
 
 /** Soft blotches and fine specks over `p`, so no paint is one colour. */
@@ -93,7 +93,7 @@ function side(ctx: Ctx, random: Random, p: Patch): void {
 
 /** The roof from above: sunned paler on the crown, with moss and dirt at its rim and what the rooks left. */
 function roof(ctx: Ctx, random: Random, p: Patch): void {
-  ctx.fillStyle = '#a5171d';
+  ctx.fillStyle = '#b0191e';
   ctx.fillRect(p.x, p.y, p.w, p.h);
   worn(ctx, random, p, 30, 700, 0.2);
   const [cx, cy] = [p.x + p.w / 2, p.y + p.h / 2];
@@ -213,6 +213,22 @@ function coins(ctx: Ctx, random: Random, p: Patch): void {
   ctx.fillRect(p.x + p.w / 2 - 1, p.y + p.h * 0.84 - 5, 2, 10);
 }
 
+/** The slab it stands on: poured concrete, its grit showing, darker where the wet gathers at its edges. */
+function concrete(ctx: Ctx, random: Random, p: Patch): void {
+  ctx.fillStyle = '#9b9a93';
+  ctx.fillRect(p.x, p.y, p.w, p.h);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(${random() < 0.55 ? '52,50,44' : '226,224,214'},${0.08 + random() * 0.2})`;
+    ctx.fillRect(p.x + random() * p.w, p.y + random() * p.h, 1 + random() * 1.5, 1 + random() * 1.5);
+  }
+  for (let i = 0; i < 160; i++) {
+    const edge = random() < 0.5 ? random() ** 3 * 0.12 : 1 - random() ** 3 * 0.12;
+    const [u, v] = random() < 0.5 ? [edge, random()] : [random(), edge];
+    ctx.fillStyle = `rgba(${random() < 0.4 ? '70,78,44' : '46,42,36'},${0.1 + random() * 0.2})`;
+    ctx.fillRect(p.x + u * (p.w - 4), p.y + v * (p.h - 4), 1 + random() * 3, 1 + random() * 3);
+  }
+}
+
 /** The telephone's dial: ten holes over their figures round a card with the number. */
 function dial(ctx: Ctx, p: Patch): void {
   const [cx, cy, r] = [p.x + p.w / 2, p.y + p.h / 2, p.w / 2];
@@ -285,6 +301,7 @@ function paintKiosk(ctx: Ctx, random: Random): void {
   flat(P.bulb, '#fff4d2', 0, 0);
   flat(P.leather, '#5a3a22', 6, 0.12);
   flat(P.floor, '#8d8a82', 30, 0.14);
+  concrete(ctx, random, P.slab);
   const f = P.floor; // the floor trodden pale in the middle, leaves and dirt at its edges
   for (let i = 0; i < 90; i++) {
     const edge = random() < 0.5;
@@ -328,14 +345,16 @@ export function phoneKioskTexture(lit = false): CanvasTexture<HTMLCanvasElement>
     if (!lit) return;
     const at = new Map<Patch, number>();
     for (const [name, k] of Object.entries(LIT)) for (const [n, p] of Object.entries(KIOSK_SHEET)) if (n === name) at.set(p, k);
-    const rest = Object.values(KIOSK_SHEET).filter((p) => !at.has(p));
     ctx.globalCompositeOperation = 'multiply';
     for (const [p, k] of at) {
       ctx.fillStyle = `rgb(${Math.round(255 * k)},${Math.round(232 * k)},${Math.round(186 * k)})`; // a warm bulb's light on it
       ctx.fillRect(p.x, p.y, p.w, p.h);
     }
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#000';
-    for (const p of rest) ctx.fillRect(p.x, p.y, Math.min(p.w, w - p.x), Math.min(p.h, h - p.y));
+    ctx.fillStyle = '#000'; // all the rest, and between the patches
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    for (const p of at.keys()) ctx.rect(p.x, p.y, p.w, p.h);
+    ctx.fill('evenodd');
   });
 }

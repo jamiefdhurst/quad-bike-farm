@@ -164,7 +164,7 @@ describe('the kiosk as it is made', () => {
     expect(seen.map((q) => `${q.axis}${q.dir} ${q.area.toFixed(6)} ${q.at.map((v) => v.toFixed(3))}`)).toEqual([]);
   });
 
-  it('is one material of its own, with the street\'s concrete and clear glass, and keeps to its price', () => {
+  it('is one material of its own, with the street\'s clear glass, and keeps to its price', () => {
     const used = new Set();
     let n = 0;
     kiosk.traverse((o) => {
@@ -172,7 +172,7 @@ describe('the kiosk as it is made', () => {
       used.add(o.material);
       n += (o.geometry.index ?? o.geometry.getAttribute('position')).count / 3;
     });
-    expect(used).toEqual(new Set([M.kiosk, M.clear, M.concrete]));
+    expect(used).toEqual(new Set([M.kiosk, M.clear]));
     expect(n).toBeLessThan(9000);
   });
 
@@ -256,8 +256,8 @@ describe('where it stands', () => {
     const { group } = buildVillage({ ...headlessContext(), layout: LAYOUT, heights: createTerrainHeight(LAYOUT, new Track(LAYOUT.trackPoints)), fixedBox: () => {} });
     const mine = [];
     group.traverse((o) => { if (o.isMesh && o.parent.name === 'phone-kiosk') mine.push(o); });
-    expect(mine).toHaveLength(3); // its sheet, the concrete and the glass, the last two merged on with the street's
-    expect(new Set(mine.map((o) => o.material)).size).toBe(3);
+    expect(mine).toHaveLength(2); // its sheet, and its panes, merged on with the street's glass
+    expect(new Set(mine.map((o) => o.material)).size).toBe(2);
   });
 });
 

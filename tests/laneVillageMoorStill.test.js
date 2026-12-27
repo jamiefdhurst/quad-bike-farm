@@ -190,7 +190,7 @@ const BEFORE = {
   // seven colliders in place of three crates', and with those put back every collider is main's 859 and 2fc386d7 (the last test below), and no chance drawn is another's.
   // #1545 rebuilt the telephone kiosk and stood it on the pavement: re-recorded for its one collider, and with main's put back every collider is main's 863 and cbb82d64 (the last
   // test below). No chance drawn is another's, and every triangle drawn more than 3 m from it is main's.
-  buildVillage: { colliders: 863, colliderHash: 'e439f508', drawnHash: '32d61e4b' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 863, colliderHash: 'e439f508', drawnHash: 'e1edb0e5' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

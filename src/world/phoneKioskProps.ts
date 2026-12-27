@@ -1,6 +1,6 @@
 // Nether Thornby's telephone kiosk drawn (#1545), where phoneKiosk.ts has it: a slab on the pavement, the cast iron shell in one skin from the dome's middle down to the plinth's foot, so
 // there is no joint for a gap to show in, the glazing bars, the lettered glass and the crown on each side, and inside the board with its telephone, coin box, shelves and cards. All of it is
-// one material (villageMaterials.ts `kiosk`) but the slab, the street's concrete, and the panes, the street's clear glass.
+// one material (villageMaterials.ts `kiosk`) but the panes, the street's clear glass.
 
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,7 +9,6 @@ import {
 } from './phoneKiosk.ts';
 import { KIOSK_SHEET, KIOSK_SIZE, SIDE_PATCH, type KioskPatch } from './phoneKioskTextures.ts';
 import { onSheet } from './shopFrontTextures.ts';
-import { worldBox } from './outbuildingProps.ts';
 import { PAVEMENT_LIFT } from './village.ts';
 import { VILLAGE_SOLID } from './villagePlaces.ts';
 import type { FixedBox } from './buildContext.ts';
@@ -18,7 +17,7 @@ import type { VillageMaterials } from './villageMaterials.ts';
 
 /** What this reads of the village's context (villageBuildings.ts `VillageContext`). */
 export interface KioskContext {
-  M: Pick<VillageMaterials, 'kiosk' | 'clear' | 'concrete'>;
+  M: Pick<VillageMaterials, 'kiosk' | 'clear'>;
   heights: Pick<TerrainHeight, 'heightAt'>;
   root: THREE.Object3D;
   groups: THREE.Object3D[];
@@ -356,7 +355,10 @@ export function kioskModel(M: KioskContext['M']): THREE.Group {
     return m;
   };
   const { slab } = KIOSK;
-  put('slab', worldBox(slab.half * 2, slab.deep, slab.half * 2, 1), M.concrete).position.y = -slab.deep / 2;
+  const foot = painted(new THREE.BoxGeometry(slab.half * 2, slab.deep, slab.half * 2), 'slab').translate(0, -slab.deep / 2, 0);
+  const [pos, uv] = [foot.getAttribute('position'), foot.getAttribute('uv')];
+  for (const i of [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 20, 21, 22, 23]) uv.setXY(i, ...patchUv('slab', (i < 8 ? pos.getZ(i) : pos.getX(i)) + 0.5, 1 + pos.getY(i))); // its sides, a strip of the patch as deep as they are
+  put('slab', foot);
   const skin = new Skin();
   shell(skin);
   SIDES.forEach((_, s) => panel(skin, s));
