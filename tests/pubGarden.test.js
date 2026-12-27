@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { headlessContext } from './helpers/worldModels.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
-import { floatingParts } from './helpers/floatingParts.js';
+import { anyMeet, floatingParts } from './helpers/floatingParts.js';
 import { LAYOUT, fromPlan } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
@@ -130,6 +130,7 @@ describe('the village built', () => {
   it('chalks the board for the date it is given, one picture on both of its faces', () => {
     const before = written.length;
     built.setDate({ weekday: 6 });
+    expect(built.pubDay).toBe(6);
     expect(written.length).toBe(before + 1);
     expect(written.at(-1)).toContain('Sunday Roast');
     built.setDate({ weekday: 1 });
@@ -198,6 +199,14 @@ describe('the tables, the chairs, the parasols and the sign as they stand', () =
 
   it('leave no part of them floating: each touches another, down to the ground', () => {
     for (const g of o.root.children) expect(floatingParts(g, ground), g.name).toEqual([]);
+  });
+
+  it('keep each chair clear of its table, and of every other chair', () => {
+    const seats = [...named('pub-chair'), ...named('pub-round-table')];
+    seats.forEach((a, i) => seats.slice(i + 1).forEach((b, j) => {
+      if (Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) > 2) return;
+      expect(anyMeet(a.children, b.children), `${a.name} ${i} and ${b.name} ${i + 1 + j}`).toBe(false);
+    }));
   });
 
   it('finds the brace and the canopy that floated on main\'s picnic table', () => {

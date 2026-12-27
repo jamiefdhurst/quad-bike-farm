@@ -35,6 +35,14 @@ const near = (points, other) => {
   return points.some((p) => other.box.containsPoint(p) && other.tris.some(({ t, box }) => box.containsPoint(p) && t.closestPointToPoint(p, on).distanceTo(p) < TOUCH));
 };
 
+const meet = (a, b) => a.box.intersectsBox(b.box) && (near(b.points, a) || near(a.points, b));
+
+/** Whether any of the meshes `a` meets any of the meshes `b`, by the parts themselves (their matrices up to date). */
+export function anyMeet(a, b) {
+  const [p, q] = [a.map(partOf), b.map(partOf)];
+  return p.some((x) => q.some((y) => meet(x, y)));
+}
+
 /** The meshes under `model`, by their order in it, that neither reach the ground (`groundAt(x, z)`, the world's) nor touch one that does, through any number of others. */
 export function floatingParts(model, groundAt) {
   model.updateMatrixWorld(true);
@@ -45,7 +53,7 @@ export function floatingParts(model, groundAt) {
   while (queue.length) {
     const a = parts[queue.pop()];
     parts.forEach((b, j) => {
-      if (held.has(j) || !a.box.intersectsBox(b.box) || !(near(b.points, a) || near(a.points, b))) return;
+      if (held.has(j) || !meet(a, b)) return;
       held.add(j);
       queue.push(j);
     });

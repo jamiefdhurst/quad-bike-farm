@@ -537,7 +537,7 @@ export const APPROACH_SIGN_REACH = 15; // m
 export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights' | 'fixedBox' | 'random'> & { laneTexture(): HTMLCanvasElement }): {
   group: THREE.Group, far: THREE.Object3D, approach: { group: THREE.Group, far: THREE.Object3D | null } | null, garage: { group: THREE.Group, far: THREE.Object3D }, shape: VillageShape,
   cars: ReturnType<typeof buildCarPark>, shopProxies: VillageContext['shopProxies'], partProxies: VillageContext['partProxies'], pumpProxies: PumpProxy[],
-  motProxy: VillageProxy | undefined, motBay: { x: number, z: number, yaw: number } | undefined, setNight(darkness: number): void, setDate(date: { weekday: number }): void,
+  motProxy: VillageProxy | undefined, motBay: { x: number, z: number, yaw: number } | undefined, setNight(darkness: number): void, setDate(date: { weekday: number }): void, readonly pubDay: number,
 } | null {
   const { scene, layout, heights, fixedBox, random } = c;
   const S = villageShape(layout);
@@ -759,6 +759,8 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     setDate({ weekday }: { weekday: number }): void {
       pub.board.setDay(weekday);
     },
+    /** The day the pub's board is chalked for, 0 Monday to 6 Sunday. */
+    get pubDay(): number { return pub.board.weekday; },
     /** 0..1 how dark it is: the windows, lamps and lit signs glow once it is (never a light). */
     setNight(darkness: number): void {
       M.setNight(darkness);

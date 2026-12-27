@@ -261,8 +261,8 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
   put(g, new THREE.CylinderGeometry(0.036, 0.036, 0.09, 10).translate(0, runner, 0), M.timber);
   put(g, new THREE.CylinderGeometry(0.006, 0.006, 0.09, 6).rotateX(Math.PI / 2).translate(0, runner - 0.055, 0), M.iron); // the pin it rests on
   for (let i = 0; i < panels; i++) {
-    const a = turn(i);
-    for (const [d0, d1] of [[0.03, r * 0.52], [r * 0.52, r + 0.012]]) {
+    const a = turn(i); // (each rib stops just inside the cloth's corner, so its end doesn't show past it)
+    for (const [d0, d1] of [[0.03, r * 0.52], [r * 0.52, r - 0.005]]) {
       const [p, q] = [out(a, d0, slope(d0) - 0.017), out(a, d1, slope(d1) - 0.017)];
       put(g, sawnTimber(Math.hypot(d1 - d0, q.y - p.y) + 0.006, 0.02, 0.018, 0.6).rotateZ(Math.atan2(q.y - p.y, d1 - d0)).translate((d0 + d1) / 2, (p.y + q.y) / 2, 0).rotateY(-a), M.timber);
     }

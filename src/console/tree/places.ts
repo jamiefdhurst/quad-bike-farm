@@ -37,7 +37,7 @@ export interface PlacesTreeGame extends AnimalButtonsGame {
       debugClearSheet(): unknown,
     };
   };
-  world: { props: { moor?: { describe(): unknown, month: number, setDate(d: { month: number, dom: number }): unknown } | null }, fields: { quarry?: { pond: { rx: number, rz: number, water: number } } | null } };
+  world: { props: { moor?: { describe(): unknown, month: number, setDate(d: { month: number, dom: number }): unknown } | null, village?: { pubDay: number, setDate(d: { weekday: number }): void } | null }, fields: { quarry?: { pond: { rx: number, rz: number, water: number } } | null } };
   roles: { describe(): string[] };
   neighbourHost: Describes & { describeWear(): unknown, debugGreet(): unknown, debugGoTo(): unknown };
   describeRiver(): unknown;
@@ -131,6 +131,7 @@ export function placesBranches({ g }: Pick<TreeContext<PlacesTreeGame>, 'g'>): P
     now: text(() => g.villageHost.describe(), 'the village down the lane: its limit, what was last bought and the fuel prices'),
     sound: text(() => g.villageHost.describeSound(), 'how far into Nether Thornby\'s sound you are and how loud each part of it is where you stand (#1027)'),
     stayed: text(() => `${g.pubVisit.stayed.toFixed(0)} s at the pub with both girls (they say goodbye after ${g.pubParams.pubStay} s)`, 'how long you and the girls have been at the pub'),
+    pubDay: num(() => g.world.props.village?.pubDay ?? 0, (v) => g.world.props.village?.setDate({ weekday: Math.max(0, Math.min(6, Math.round(v))) }), 0, 6, '', 'the day the board outside the pub is chalked for, 0 Monday to 6 Sunday (#1543); it is the farm\'s own again when the game next loads'),
     pub: flag(() => false, (v) => v && g.villageHost.debugGoTo('pub'), 'set to true: put you on foot in the pub car park'),
     shop: flag(() => false, (v) => v && g.villageHost.debugGoTo('shop'), 'set to true: put you on foot outside the shop'),
     garage: flag(() => false, (v) => v && g.villageHost.debugGoTo('garage'), 'set to true: put you on foot at the garage pumps'),
