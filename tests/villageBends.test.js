@@ -54,6 +54,7 @@ describe('the street\'s line', () => {
 describe('what stands along it', () => {
   // m from the middle of each front to the pavement's edge on the straight street, and from each thing's middle.
   const BEFORE = { shop: 3.42, n1: 12.25, n2: 11.36, n3: 10.71, n4: 10.72, n5: 9.77, n6: 10.79, n7: 11.14, s1: 4.91, s2: 4.83, s3: 5.94, s4: 6.38, s5: 7.02 };
+  // (The far bench is on a pad of its own behind the pavement since #1546, so its distance is that one's and not the straight street's.)
   const THINGS = { phone: -0.48, busStop: 1.11, farBench: 0.8, green: 16.0 };
   const gapOf = (b) => Math.abs(pavementEdgeAt(S, b.x, southOf(b)) - (southOf(b) ? b.outer.minZ : b.outer.maxZ));
 

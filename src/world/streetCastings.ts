@@ -135,14 +135,14 @@ const railTop = (z: number): number => {
   const [[z0, y0], [z1, y1]] = [line[i - 1], line[i]];
   return y0 + ((y1 - y0) * (z - z0)) / (z1 - z0) + thick / 2;
 };
-/** Five along the seat, dished as its rail is, and four up the back, against the front of its two uprights. */
+/** Five along the seat, dished as its rail is, and four up the back, against the front of its two uprights, in pairs under and over the arms, which come back to the uprights between them. */
 export const SLATS: readonly Slat[] = [
   ...[-0.146, -0.0625, 0.021, 0.1045, 0.188].map((z): Slat => ({ z, y: railTop(z) + BENCH.slat / 2 - 0.002, wide: 0.076, lean: Math.atan2(railTop(z + 0.02) - railTop(z - 0.02), 0.04) })),
-  ...[0.505, 0.598, 0.691, 0.784].map((y): Slat => {
+  ...[0.494, 0.57, 0.694, 0.772].map((y): Slat => {
     const [[z0, y0], [z1, y1]] = y < 0.62 ? [BENCH_END[0].line[3], BENCH_END[0].line[4]] : [BENCH_END[0].line[4], BENCH_END[0].line[5]];
     const lean = Math.atan2(z0 - z1, y1 - y0);
     const out = BENCH_END[0].thick / 2 + BENCH.slat / 2 - 0.002;
-    return { z: z0 + ((z1 - z0) * (y - y0)) / (y1 - y0) + out * Math.cos(lean), y: y + out * Math.sin(lean), wide: 0.076, lean: lean - Math.PI / 2 };
+    return { z: z0 + ((z1 - z0) * (y - y0)) / (y1 - y0) + out * Math.cos(lean), y: y + out * Math.sin(lean), wide: 0.068, lean: lean - Math.PI / 2 };
   }),
 ];
 /** Its four feet, from its middle: along it and towards its front. */

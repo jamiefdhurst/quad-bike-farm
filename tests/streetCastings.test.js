@@ -17,7 +17,7 @@ import { makeVillageMaterials } from '../src/world/villageMaterials.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { lampPost, limitPost, streetBench as standBench } from '../src/world/villageFurniture.ts';
 import { castingMaterials, pillarBox, streetBench, streetLamp } from '../src/world/kits/streetFurniture.ts';
-import { BENCH, BENCH_FEET, BENCH_PAD, CAST_CROWN, CAST_WORDS, DOOR, LAMP, LANTERN, PILLAR, PLATE, PLATE_FACE, PLATE_LINES, SLATS, SLOT, alongDoor, castRoom, glassAt, lampRadius } from '../src/world/streetCastings.ts';
+import { BENCH, BENCH_END, BENCH_FEET, BENCH_PAD, CAST_CROWN, CAST_WORDS, DOOR, LAMP, LANTERN, PILLAR, PLATE, PLATE_FACE, PLATE_LINES, SLATS, SLOT, alongDoor, castRoom, glassAt, lampRadius } from '../src/world/streetCastings.ts';
 import { CASTINGS, CASTINGS_SIZE, NUMBERS, castingsTexture, numberPatch } from '../src/world/streetCastingsTextures.ts';
 import { clearMoved } from '../src/farm/garageMoved.ts';
 
@@ -225,6 +225,13 @@ describe('the street bench', () => {
     const low = tris.flatMap((t) => t.at).filter((v) => v.y < 0);
     const seat = Math.max(...SLATS.slice(0, 5).map((q) => q.z + q.wide / 2));
     expect(seat).toBeLessThan(0.262 - 0.019); // its front slat stops short of the front legs, which it once ran through
+    const arm = BENCH_END[1]; // back to its upright between the slats, not through one
+    const [[z0, y0], [z1, y1]] = arm.line.slice(-2);
+    for (const q of SLATS.slice(5)) {
+      const high = (q.wide / 2) * Math.abs(Math.sin(q.lean)) + (BENCH.slat / 2) * Math.abs(Math.cos(q.lean));
+      const at = y0 + ((y1 - y0) * (q.z - z0)) / (z1 - z0);
+      expect(Math.abs(q.y - at) - high - arm.thick / 2, `the slat at ${q.y.toFixed(2)}`).toBeGreaterThan(0);
+    }
     for (const [x, z] of BENCH_FEET) expect(low.some((v) => Math.hypot(v.x - x, v.z - z) < 0.07), `${x},${z}`).toBe(true);
     expect(BENCH_FEET).toHaveLength(4);
     expect(SLATS).toHaveLength(9);

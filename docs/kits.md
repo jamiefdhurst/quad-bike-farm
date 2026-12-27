@@ -75,8 +75,8 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `binTexture` | A wheelie bin's ribbed side in greyscale with a painted house number, tinted by its material or its vertices | random |  |  | 1 | 2 | 1 | 1 |
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 4 |
 | `pillarBox` | A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z | nothing |  |  | 2 | 1,282 | 1 | 1 |
-| `streetLamp` | A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate | its number, 1 to 24 |  |  | 4 | 696 | 2 | 1 |
-| `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,026 | 1 | 2 |
+| `streetLamp` | A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate | its number, 1 to 24 |  |  | 4 | 820 | 2 | 1 |
+| `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,266 | 1 | 2 |
 
 ### Safety signs
 
