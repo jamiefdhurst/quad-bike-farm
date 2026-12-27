@@ -12,6 +12,8 @@ export type Point = [number, number, number];
 
 /** What a car's skin is made of. */
 export interface SkinNumbers {
+  /** How far either side of a point its facing is taken over, where three surfaces meet in a tight corner and a millimetre would catch the join: 1 mm if not given. */
+  soft?: number;
   /** Half the width along the waist, [z, x] from the tail to the nose. */
   plan: Line;
   /** The side's section: how far in from the waist it is at each height, [y, inset] from the sill to the roof. */
@@ -148,7 +150,7 @@ export function carSkin(n: SkinNumbers): Skin {
   };
 
   const normal = (p: readonly number[]): Point => {
-    const h = 1e-3;
+    const h = n.soft ?? 1e-3;
     const [x, y, z] = p;
     const g = [f(x + h, y, z) - f(x - h, y, z), f(x, y + h, z) - f(x, y - h, z), f(x, y, z + h) - f(x, y, z - h)];
     const l = Math.hypot(g[0], g[1], g[2]) || 1;

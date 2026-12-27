@@ -1551,7 +1551,7 @@ function buildGriffin(): Dash {
     };
     pod(70, 42, 36, [['charge', LAMP.red, L.charge], ['oil', LAMP.red, L.oil]]);
     pod(254, 42, 36, [['beam', '#4aa8ff', L.main], ['lights', LAMP.green, L.lights]]);
-    pod(139, 86, 82, [['engine', LAMP.amber, L.engine], ['park', LAMP.red, L.park], ['belt', LAMP.red, L.belt]]);
+    pod(139, 80, 82, [['engine', LAMP.amber, L.engine], ['park', LAMP.red, L.park], ['belt', LAMP.red, L.belt]]);
   }
 
   return {

@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { carSkin, smoothLine } from '../src/vehicle/carSkin.ts';
 import { FINCH_SKIN, FINCH_TRIM, FINCH_BODY, FINCH_R } from '../src/vehicle/finchBody.ts';
 import { FINCH_SURFACE, finchPanels } from '../src/vehicle/finchPanels.ts';
+import { GRIFFIN_BODY } from '../src/vehicle/griffinBody.ts';
+import { GRIFFIN_SURFACE, griffinPanels } from '../src/vehicle/griffinPanels.ts';
+import { GRIFFIN_MEASURED, GRIFFIN_OUTLINE } from './helpers/griffinMeasured.js';
 import { mirrored } from '../src/vehicle/skinPanels.ts';
 
 // Points on the real car's skin, measured (#2311): each was marked in two or more of five photos taken from different places, and where the cameras'
@@ -63,6 +66,20 @@ const OUTLINE = [
 
 const bounds = (p) => [0, 1, 2].map((a) => p.position.filter((_, i) => i % 3 === a)).map((v) => [Math.min(...v), Math.max(...v)]);
 
+/** The points of an outline whose line of sight from `eye` misses the skin, or cuts into it, by more than `by`. */
+function offOutline(skin, eye, plane, at, by) {
+  const off = [];
+  for (const [a, b] of at) {
+    const through = plane ? [a, b, 0] : [0, a, b];
+    const way = through.map((v, i) => v - eye[i]);
+    const l = Math.hypot(...way);
+    let nearest = Infinity;
+    for (let t = l - 3; t < l + 3; t += 0.004) nearest = Math.min(nearest, skin.f(...eye.map((v, i) => v + (way[i] / l) * t)));
+    if (Math.abs(nearest) > by) off.push(`${a}, ${b}: ${(nearest * 100).toFixed(1)} cm`);
+  }
+  return off;
+}
+
 describe('a car\'s skin', () => {
   it('draws a line through its points without swinging past them, and straight on beyond its ends', () => {
     const f = smoothLine([[0, 0], [1, 1], [2, 1], [3, 0]]);
@@ -91,14 +108,7 @@ describe('the Finch\'s skin against the real car', () => {
   });
 
   it.each(OUTLINE)('has the outline it has in the photo from the $from, all round, to 2 cm', ({ from, eye, plane, at }) => {
-    for (const [a, b] of at) {
-      const through = plane ? [a, b, 0] : [0, a, b];
-      const way = through.map((v, i) => v - eye[i]);
-      const l = Math.hypot(...way);
-      let nearest = Infinity;
-      for (let t = 1.5; t < 9; t += 0.004) nearest = Math.min(nearest, FINCH_SURFACE.f(...eye.map((v, i) => v + (way[i] / l) * t)));
-      expect(Math.abs(nearest), `${from}: ${a}, ${b}`).toBeLessThan(0.02);
-    }
+    expect(offOutline(FINCH_SURFACE, eye, plane, at, 0.02), from).toEqual([]);
   });
 
   it('is as wide as it was measured at ten sections along it, to 2 cm', () => {
@@ -121,14 +131,37 @@ describe('the Finch\'s skin against the real car', () => {
   });
 });
 
-describe('the Finch\'s panels', () => {
-  const P = finchPanels();
+describe('the Griffin\'s skin against the real car', () => {
+  it.each(Object.entries(GRIFFIN_MEASURED))('passes within 2 cm of %s', (_, p) => {
+    expect(Math.abs(GRIFFIN_SURFACE.f(...p))).toBeLessThanOrEqual(0.0205);
+  });
+
+  it.each(GRIFFIN_OUTLINE)('has the outline it has in the photo from the $from, all round, to 2 cm', ({ eye, plane, at }) => {
+    expect(at.length).toBeGreaterThan(20);
+    expect(offOutline(GRIFFIN_SURFACE, eye, plane, at, 0.02)).toEqual([]);
+  });
+
+  it('is the published length, width and wheelbase, to 2 cm', () => {
+    const P = griffinPanels();
+    expect(Math.abs(bounds(P.frontBumper)[2][1] - bounds(P.rearBumper)[2][0] - 3.729)).toBeLessThan(0.02);
+    const widest = Math.max(...['wing', 'door', 'quarter', 'frontBumper', 'rearBumper', 'archFront', 'archRear'].map((k) => bounds(P[k])[0][1]));
+    expect(Math.abs(2 * widest - 1.608)).toBeLessThan(0.02); // across the trim over the front wheels
+    expect(Math.abs(GRIFFIN_BODY.wheelbase - 2.443)).toBeLessThan(0.02);
+    expect(Math.abs(GRIFFIN_SURFACE.top(0, -0.5) - 1.42)).toBeLessThan(0.02);
+  });
+});
+
+describe.each([
+  { car: 'Finch', skin: FINCH_SURFACE, cut: finchPanels, on: ['wing', 'door', 'quarter', 'cPillar', 'pillar', 'roof', 'scuttle', 'bonnet', 'nose', 'hatch', 'valance'], shut: [['door', 'wing'], ['door', 'quarter'], ['door', 'pillar'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatch', 'cPillar'], ['hatch', 'roof']] },
+  { car: 'Griffin', skin: GRIFFIN_SURFACE, cut: griffinPanels, on: ['wing', 'door', 'quarter', 'cPillar', 'roof', 'scuttle', 'bonnet', 'hatch'], shut: [['door', 'wing'], ['door', 'quarter'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatch', 'cPillar'], ['hatch', 'roof']] },
+])('the $car\'s panels', ({ skin, cut, on, shut }) => {
+  const P = cut();
 
   it('lie on the skin, all of them, and never reach out of it', () => {
-    for (const k of ['wing', 'door', 'quarter', 'cPillar', 'pillar', 'roof', 'scuttle', 'bonnet', 'nose', 'hatch', 'valance']) {
+    for (const k of on) {
       const { position } = P[k];
       for (let i = 0; i < position.length; i += 3) {
-        const f = FINCH_SURFACE.f(position[i], position[i + 1], position[i + 2]);
+        const f = skin.f(position[i], position[i + 1], position[i + 2]);
         expect(f, k).toBeLessThan(0.001);
         expect(f, k).toBeGreaterThan(-0.02); // the turned-in edges
       }
@@ -138,13 +171,13 @@ describe('the Finch\'s panels', () => {
   it('are cut from a skin with no step in it: a millimetre on, it is never more than a millimetre or so further off', () => {
     let worst = 0;
     let where = '';
-    for (const k of ['wing', 'quarter', 'cPillar', 'pillar', 'roof', 'scuttle', 'bonnet', 'nose', 'hatch', 'valance']) {
+    for (const k of on.filter((n) => n !== 'door')) {
       const { position } = P[k];
       for (let i = 0; i < position.length; i += 9) {
         const p = position.slice(i, i + 3);
         for (const j of [0, 1, 2]) {
           for (let t = -6; t < 6; t++) {
-            const [a, b] = [t, t + 1].map((v) => FINCH_SURFACE.f(...p.map((q, n) => q + (n === j ? v / 1000 : 0))));
+            const [a, b] = [t, t + 1].map((v) => skin.f(...p.map((q, n) => q + (n === j ? v / 1000 : 0))));
             if (Math.abs(b - a) > worst) [worst, where] = [Math.abs(b - a), `${k} ${p.map((q) => q.toFixed(3))}`];
           }
         }
@@ -163,7 +196,7 @@ describe('the Finch\'s panels', () => {
       }
       return out;
     };
-    for (const [a, b] of [['door', 'wing'], ['door', 'quarter'], ['door', 'pillar'], ['bonnet', 'wing'], ['bonnet', 'scuttle'], ['hatch', 'cPillar'], ['hatch', 'roof']]) {
+    for (const [a, b] of shut) {
       const gaps = near(P[a].position, P[b].position);
       expect(gaps.length, `${a} and ${b}`).toBeGreaterThan(6);
       expect(Math.min(...gaps), `${a} and ${b}`).toBeGreaterThan(0.002);
@@ -178,14 +211,16 @@ describe('the Finch\'s panels', () => {
     expect(bounds(m)[0][0]).toBeCloseTo(-bounds(P.door)[0][1], 9);
     const outward = (p, sign) => {
       let good = 0;
+      let all = 0;
       for (let t = 0; t < p.index.length; t += 3) {
         const [a, b, c] = [0, 1, 2].map((k) => p.position.slice(p.index[t + k] * 3, p.index[t + k] * 3 + 3));
-        const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
-        if (nx * sign > 0) good++;
+        const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]); // twice its area, seen from the side
+        all += Math.abs(nx);
+        if (nx * sign > 0) good += Math.abs(nx);
       }
-      return good / (p.index.length / 3);
+      return good / all;
     };
-    expect(outward(P.door, 1)).toBeGreaterThan(0.65);
-    expect(outward(m, -1)).toBeGreaterThan(0.65);
+    expect(outward(P.door, 1)).toBeGreaterThan(0.95);
+    expect(outward(m, -1)).toBeGreaterThan(0.95);
   });
 });

@@ -9,7 +9,7 @@ import { build309Model } from './vauclairModel.ts';
 import { VAUCLAIR_BODY } from './vauclairBody.ts';
 
 // The girls' cars, procedural like the Tor and the Crag: Amy's Finch (1976 to 1983, boxy, a sloping hatch, square lamps, black
-// bumpers) and Jess's Griffin B (1993, rounded, oval lamps, body-coloured bumpers, a big-bore exhaust). One builder, a table each
+// bumpers) and Jess's Griffin B (1993, rounded, oval lamps, grey plastic bumpers, a big-bore exhaust). One builder, a table each
 // (CARS): the side profile, the glasshouse, the seats and the details that differ. Same named parts as the Tor's and Crag's, so Quad, the
 // mount and the girls' seats work unchanged:
 //
@@ -59,6 +59,8 @@ export interface CarBody {
   round?: boolean;
   screenBase: number[];
   screenTop: number[];
+  /** How far forward the glass is at the height of the driver's eye, for a screen that curves out ahead of the straight line from its foot to its top. */
+  screenAt?: number;
   wheelOut: number;
   columnY: number;
   rim?: number;
@@ -123,7 +125,7 @@ export function carEyeToGlass(kind: string): { glass: number; mirror: number; mi
   const ez = c.seats.driver.z + 0.02;
   const [zs, ys] = c.screenBase;
   const [zt, yt] = c.screenTop;
-  return { glass: zs + ((zt - zs) * (ey - ys)) / (yt - ys) - ez, mirror: zt - 0.06 - ez, mirrorUp: yt - 0.15 - ey };
+  return { glass: (c.screenAt ?? zs + ((zt - zs) * (ey - ys)) / (yt - ys)) - ez, mirror: zt - 0.06 - ez, mirrorUp: yt - 0.15 - ey };
 }
 
 /**
@@ -198,12 +200,12 @@ export function sideShape(c: CarBody): THREE.Shape {
 /**
  * A car's model: each has its own file (finchModel.js, griffinModel.js, vauclairModel.js) built from its own numbers. `own` is false for one
  * that is nobody's (bought, in an ad's photo, on the road), which leaves off its owner's additions: the Griffin's are Jess's (#1574). `passing` is
- * one that only goes by on the road, built without the small things inside it (the Finch, #2311).
+ * one that only goes by on the road, built without the small things inside it (the Finch, #2311, and the Griffin, #2318).
  */
 export function buildCarModel(
   { kind = 'finch', bodyColor = 0x9fb8cc, reg = null, own = true, passing = false }: { kind?: string; bodyColor?: THREE.ColorRepresentation; reg?: string | null; own?: boolean; passing?: boolean } = {},
 ): THREE.Group {
-  if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg, own });
+  if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg, own, passing });
   if (kind === 'vauclair') return build309Model({ bodyColor, reg });
   return buildFinchModel({ bodyColor, reg, passing });
 }

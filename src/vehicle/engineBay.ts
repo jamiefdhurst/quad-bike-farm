@@ -106,7 +106,7 @@ export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay;
   tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
   crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
-  griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
+  griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
   yak: { face: 1.41, inner: 0.4, wingTop: 0.81, hinge: { y: 0.9, z: 0.6 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
 };
@@ -596,13 +596,14 @@ export function buildCarBonnet(
  * numbers: `upperAt(z)` its top line and `t` the bonnet's thickness (so nothing reaches the bonnet's underside), `paint` the body's colour,
  * `grime` 0 to 1, `inner` the inner wings' inside face, `wing` the wings' inside face, `slam` the z of the slam panel's back (the radiator is
  * just behind it), `strut` the front axle's z, `slamPanel` true where the car has no slam panel of its own to pin the stay and the lock to
- * (the Griffin's apron is one piece).
+ * (the Griffin's apron is one piece), `wingAt(y, z)` how far out there is room inside the wing, where it draws in to the nose.
  */
 export function buildCarBay(
   root: THREE.Object3D,
   kind: string,
   body: {
     upperAt: (z: number) => number; t: number; paint: Std; grime: number; inner: number; wing: number; slam: number; strut: number; slamPanel?: boolean;
+    wingAt?: (y: number, z: number) => number;
   },
 ): THREE.Group {
   const b = carBay(kind);
@@ -635,13 +636,19 @@ export function buildCarBay(
 
   // The bay's walls in the body's paint: each inner wing up to its flange (the wing's top bolts to it) with the strut's top on it, and the
   // bulkhead under the scuttle.
+  const inWing = (geo: THREE.BufferGeometry, s: number) => { // drawn in where the wing is narrower than it
+    const { wingAt } = body;
+    const p = geo.attributes.position;
+    if (wingAt) for (let i = 0; i < p.count; i++) p.setX(i, s * Math.min(s * p.getX(i), wingAt(p.getY(i), p.getZ(i))));
+    return geo;
+  };
   for (const s of [-1, 1]) {
     const [a, c] = s > 0 ? [inner - 0.006, inner + 0.014] : [-inner - 0.014, -inner + 0.006];
-    mesh(zyPanel(hz, slam, () => yLow, (z) => under(z) - 0.03, a, c), panel, g);
+    mesh(inWing(zyPanel(hz, slam, () => yLow, (z) => under(z) - 0.03, a, c), s), panel, g);
     const [fa, fc] = s > 0 ? [inner - 0.003, wing + 0.004] : [-wing - 0.004, -inner + 0.003];
-    mesh(zyPanel(hz, slam, (z) => under(z) - 0.045, (z) => under(z) - 0.027, fa, fc), panel, g);
-    const sx = s * (inner + 0.09);
+    mesh(inWing(zyPanel(hz, slam, (z) => under(z) - 0.045, (z) => under(z) - 0.027, fa, fc), s), panel, g);
     const sy = under(strut) - 0.027;
+    const sx = s * Math.min(inner + 0.09, body.wingAt ? body.wingAt(sy + 0.02, strut) - 0.066 : Infinity);
     cyl(0.07, 0.024, panel, sx, sy + 0.004, strut, null, 18); // the strut's turret, a raised boss on the flange
     cyl(0.018, 0.03, m.steel, sx, sy + 0.022, strut, null, 6); // the top nut
     g.add(boltsMesh(boltCircle(3, 0.05, 0.5).map(([px, pz]) => [sx + px, sy + 0.016, strut + pz]), [0, 1, 0], m.steel, { size: 0.007, name: '' }));
@@ -650,7 +657,7 @@ export function buildCarBay(
   mesh(new THREE.BoxGeometry(inner * 2, bw - yLow, 0.02).translate(0, (bw + yLow) / 2, hz - 0.012), panel, g);
   if (body.slamPanel) { // the slam panel's top rail across the front, under the bonnet's front edge
     const y = under(slam + 0.02) - 0.03;
-    box(inner * 2 + 0.04, 0.04, 0.05, 0.008, panel, 0, y, slam + 0.02);
+    box(inner * 2 - 0.1, 0.04, 0.05, 0.008, panel, 0, y, slam + 0.02); // from lamp to lamp
   }
   const slamY = body.slamPanel ? under(slam + 0.02) - 0.01 : upperAt(slam + 0.02);
   box(0.07, 0.045, 0.035, 0.006, m.steel, 0, slamY - 0.03, slam - 0.015); // the bonnet's lock on the slam panel, its release cable to the cab

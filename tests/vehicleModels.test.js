@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
+import { isSmallPart } from '../src/world/farDetail.ts';
 import { budgetFor, TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
 import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
 import { buildTrailerModel } from '../src/vehicle/trailerModel.ts';
@@ -89,6 +90,20 @@ describe('vehicle models', () => {
       const pts = findTouchPoints(model, model.getObjectByName('bodyRoot'));
       expect(pts.some((p) => p.r === TOUCH_ROLES.seat.r), id).toBe(true);
       if (spec.car || spec.landRover || spec.tractor) expect(pts.some((p) => p.r === TOUCH_ROLES.knob.r), id).toBe(true);
+    }
+  });
+  it('leaves the skinned cars\' inside trim out from across the farm, so each is drawn in no more than 62,000 triangles there (#2318)', () => {
+    for (const { id, model } of vehicles.filter((v) => ['finch', 'griffin', 'crag'].includes(v.id))) {
+      let trim = 0;
+      let left = 0;
+      model.traverseVisible((o) => {
+        if (!o.isMesh || isSmallPart(o)) return;
+        const n = (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+        if (o.userData.farOff) trim += n;
+        else left += n;
+      });
+      expect(trim, id).toBeGreaterThan(6000);
+      expect(left, id).toBeLessThanOrEqual(62000);
     }
   });
 });

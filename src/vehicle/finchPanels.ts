@@ -3,8 +3,9 @@
 
 import { carSkin } from './carSkin.ts';
 import type { Skin } from './carSkin.ts';
-import { across, around, backed, cutPanel, joined, onSkin, ribbon, parted, spaced, strip, sweep } from './skinPanels.ts';
+import { across, backed, cutPanel, joined, onSkin, ribbon, parted, spaced, strip, sweep } from './skinPanels.ts';
 import { back, both, flatLoop, last, linesOn, loopOf, whole } from './skinLines.ts';
+import { archLine, cornersOn, evenly } from './skinCorners.ts';
 import type { Edge, Panel, Point } from './skinPanels.ts';
 import { FINCH_ARCH, FINCH_LINES, FINCH_SKIN, FINCH_TRIM, FINCH_VENT_Z } from './finchBody.ts';
 
@@ -40,21 +41,8 @@ function cut(): FinchPanels {
   const T = FINCH_TRIM;
   const { side, front, rear, above, seam, spacedOn, pane, rubber, dark, wall } = linesOn(skin);
   const full = (pts: readonly (readonly [number, number, number])[], curve = true) => spaced(pts, { curve, middle: true }).map((p) => skin.onto(p));
-  /** Round a corner of the car at one height, between two points on the skin. */
-  const corner = (a: Point, b: Point, zc: number, n = 12) => {
-    const turn = (p: Point) => Math.atan2(Math.abs(p[2] - zc), p[0]) / (Math.PI / 2);
-    const [t0, t1] = [turn(a), turn(b)];
-    const ys = (t: number) => a[1] + (b[1] - a[1]) * t;
-    return Array.from({ length: n + 1 }, (_, i) => around(skin, ys(i / n), zc, [t0 + ((t1 - t0) * i) / n])[0]).map((p, i): Point => (i === 0 ? a : i === n ? b : p));
-  };
-  /** Over a wheel arch, from the height `y0` behind (or in front of) the wheel to `y1` on the other side of it, going forwards; `out` from its edge. */
-  const arch = (zc: number, y0: number, y1: number, out = 0) => {
-    const [a0, a1] = [Math.PI - Math.asin((y0 - FINCH_ARCH.y) / FINCH_ARCH.r), Math.asin((y1 - FINCH_ARCH.y) / FINCH_ARCH.r)];
-    return onSkin(skin, 'side', Array.from({ length: 29 }, (_, i): [number, number] => {
-      const a = a0 + ((a1 - a0) * i) / 28;
-      return [zc + Math.cos(a) * (FINCH_ARCH.r + out), FINCH_ARCH.y + Math.sin(a) * (FINCH_ARCH.r + out)];
-    }));
-  };
+  const { corner, topEdge, endEdge } = cornersOn(skin);
+  const arch = (zc: number, y0: number, y1: number, out = 0) => archLine(skin, { z: zc, y: FINCH_ARCH.y, r: FINCH_ARCH.r + out }, y0, y1, (y) => Math.asin((y - FINCH_ARCH.y) / FINCH_ARCH.r));
 
   // The lines --------------------------------------------------------------------------
   const doorFront = side(L.doorFront, true);
@@ -108,29 +96,6 @@ function cut(): FinchPanels {
   });
   const lip = (zc: number, y0: number, y1: number) => [0.015, 0.03, 0.045, 0.06].map((out) => arch(zc, y0, y1, out));
 
-  // Rows of points along each rounded corner of the car, six round the bend, each a sixth of the way through its turn, so the light runs down it in
-  // one clean streak: along the top of the side between two z's, and up the nose's and the tail's corners between two heights.
-  const steps = (a: number, b: number, step: number) => {
-    const n = Math.ceil(Math.abs(b - a) / step);
-    return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
-  };
-  const turned = (from: Point, aim: (a: number) => Point): Point[] => {
-    const arc = Array.from({ length: 49 }, (_, i) => skin.onto(from, aim(((12 + (66 * i) / 48) * Math.PI) / 180)));
-    const ways = arc.map((p) => skin.normal(p));
-    const sum = ways.map(() => 0);
-    for (let i = 1; i < ways.length; i++) sum[i] = sum[i - 1] + Math.acos(Math.min(1, ways[i][0] * ways[i - 1][0] + ways[i][1] * ways[i - 1][1] + ways[i][2] * ways[i - 1][2]));
-    return [arc[0], ...[0.04, 0.2, 0.4, 0.6, 0.8, 0.98].map((t) => arc[sum.findIndex((v) => v >= t * sum[sum.length - 1])])]; // (and one out on the flat, for the light to fade into: the wing and the quarter leave it off, as it falls on the crease there)
-  };
-  const rowsOf = (stations: Point[][]) => stations[0].map((_, k) => stations.map((s) => s[k]));
-  const topEdge = (z0: number, z1: number, step = 0.075) => rowsOf(steps(z0, z1, step).map((z) => {
-    const y = skin.top(0.55, z) - 0.12;
-    return turned([skin.side(y, z) - 0.12, y, z], (a) => [Math.cos(a), Math.sin(a), 0]);
-  }));
-  const endEdge = (y0: number, y1: number, end: 1 | -1, step = 0.07) => rowsOf(steps(y0, y1, step).map((y) => {
-    const z = skin.end(0.5, y, end) - end * 0.12;
-    return turned([skin.side(y, z) - 0.12, y, z], (a) => [Math.cos(a), 0, end * Math.sin(a)]);
-  }));
-
   // The panels -------------------------------------------------------------------------
   const wing = cutPanel(skin, [
     { line: doorFront, gap: SHUT }, { line: back(pillarFoot) }, { line: back(wingTop), gap: SHUT }, { line: back(bonnetSide), gap: SHUT },
@@ -147,7 +112,7 @@ function cut(): FinchPanels {
     { line: back(lampToHatch), gap: SHUT }, { line: back(hatchSide), gap: SHUT }, { line: seam(hatchSide[0], last(quarterTop)) }, { line: back(quarterTop) },
   ], { facing: [0.85, 0.28, -0.45], holes: [quarterHoleAt], through: [
     ...topEdge(-1.2, -1.7, 0.06).slice(1), ...endEdge(0.79, 0.9, -1, 0.02), ...endEdge(0.4, 0.56, -1), // (closest at the knee over the lamp, where the side, the tail and the hatch's slope all turn at once)
-    ...[0.76, 0.82].map((y) => side(steps(-1.64, -1.0, 0.08).map((z): [number, number] => [z, y]))), side(steps(-1.4, -0.86, 0.06).map((z): [number, number] => [z, T.stripe])),
+    ...[0.76, 0.82].map((y) => side(evenly(-1.64, -1.0, 0.08).map((z): [number, number] => [z, y]))), side(evenly(-1.4, -0.86, 0.06).map((z): [number, number] => [z, T.stripe])),
     ...crease(-1.69, -0.54), ...lip(FINCH_ARCH.rear, 0.384, T.sill.top)], turn: 0.6 }), ([, y]) => y > 0.93);
   const pillar = cutPanel(skin, [
     { line: doorPillar, gap: SHUT }, { line: seam(last(doorPillar), screenSide[0]) }, { line: screenSide }, { line: seam(last(screenSide), last(wingTop)) }, { line: pillarFoot },

@@ -1,5 +1,5 @@
 // What is left out far away: whole set pieces beyond a distance from their nearest edge, the barn's loose props beyond a short one, and for
-// each vehicle its small parts (bolts, cables, decals, brake bits) and then its shadow. Close up nothing changes. See docs/decisions/performance.md,
+// each vehicle its small parts (bolts, cables, decals, brake bits, the trim inside a car) and then its shadow. Close up nothing changes. See docs/decisions/performance.md,
 // "Draw less far away (#365)", and any small mesh whose size on the screen has shrunk to a speck ("Parts too small to see (#451)"). The distances
 // are in the graphics params (src/core/graphics.ts).
 
@@ -672,7 +672,7 @@ export class FarDetail {
     if (level === s.level) return;
     if (level >= 1 && !s.small.length) {
       eachOwnPart(o, (m) => {
-        if (m.visible && isSmallPart(m)) {
+        if (m.visible && (isSmallPart(m) || m.userData.farOff)) { // `farOff`: the trim inside, merged into big meshes (detail/parts.ts, `leaveOutFarOff`)
           m.visible = false;
           m.userData.farHidden = true; // so the barn finds' damage is laid on the same parts wherever you were when it was (rustyDamage.js)
           state.small.push(m);

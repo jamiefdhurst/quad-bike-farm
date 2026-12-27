@@ -1,15 +1,20 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { buildGriffinModel, poseGriffinHatch } from '../src/vehicle/griffinModel.ts';
 import { poseTorDoors } from '../src/vehicle/torModel.ts';
-import { poseCarControls } from '../src/vehicle/carModel.ts';
-import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH } from '../src/vehicle/griffinBody.ts';
+import { carEyeToGlass, poseCarControls } from '../src/vehicle/carModel.ts';
+import { GRIFFIN_BODY, GRIFFIN_RIDE_LIFT, GRIFFIN_DOOR, GRIFFIN_HATCH, GRIFFIN_LINES } from '../src/vehicle/griffinBody.ts';
+import { GRIFFIN_SURFACE } from '../src/vehicle/griffinPanels.ts';
 
+const griffinOutside = readFileSync(new URL('../src/vehicle/griffinOutside.ts', import.meta.url), 'utf8');
 const LIFT = GRIFFIN_RIDE_LIFT; // the body stands this far up on its wheels: world y is the numbers' y plus this
 import { carLayout } from '../src/vehicle/carModel.ts';
+import { MODELS } from '../src/vehicle/vehicleBodies.ts';
 import { MAKERS } from '../src/vehicle/detail/decals.ts';
 import { RADIO_STYLES } from '../src/vehicle/detail/radios.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
+import { carBody } from './helpers/carBody.js';
 import { coplanarOverlaps } from './helpers/coplanar.js';
 import { quickRays } from './helpers/rays.js';
 
@@ -107,76 +112,182 @@ describe('the Griffin at its real size', () => {
     expect(carLayout('griffin').wheels).toHaveLength(4);
   });
 
-  const upperLine = (z) => { // the top of the body's side at z
-    const u = GRIFFIN_BODY.upper;
-    for (let i = 1; i < u.length; i++) if (z >= u[i][0]) return u[i - 1][1] + ((u[i][1] - u[i - 1][1]) * (u[i - 1][0] - z)) / (u[i - 1][0] - u[i][0]);
-    return u[u.length - 1][1];
-  };
+  const body = () => carBody(model, { skin: GRIFFIN_SURFACE, lift: LIFT, arch: { z: 1.2215, half: 0.375, top: 0.665 } });
 
-  // Holes: rays fired at the body from outside must hit the skin, not slip through a gap and hit the inside.
-  const firstHit = (origin, dir) => {
-    model.updateMatrixWorld(true);
-    const meshes = [];
-    model.traverse((o) => { if (o.isMesh && o.visible && !o.isSprite && !/^headlight/.test(o.name)) meshes.push(o); });
-    return new THREE.Raycaster(new THREE.Vector3(...origin), new THREE.Vector3(...dir).normalize(), 0, 20).intersectObjects(meshes, false)[0] ?? null;
-  };
-
-  it('has no holes in its sides, from the nose to the tail below the belt line, and through the cabin up to the roof (the arches excepted: the tyres are fitted by the game)', () => {
-    const holes = [];
-    for (const s of [1, -1]) {
-      for (let z = -1.6783; z <= 1.85; z += 0.0497) {
-        for (let y = 0.4413 + LIFT; y <= 1.25 + LIFT; y += 0.0497) {
-          const front = 0.8 - (y - 0.9 - LIFT); // the A pillar's line (world y: the body stands LIFT on its wheels)
-          const cabin = z < front - 0.08 && z > -1.3;
-          if (y > upperLine(z) + LIFT - 0.03 && !cabin) continue; // over the bonnet and the tail: open air above the line
-          if (y < 0.65 + LIFT && Math.abs(Math.abs(z) - 1.22) < 0.4) continue; // an arch
-          const h = firstHit([s * 3, y, z], [-s, 0, 0]);
-          const lean = 0.755 - Math.max(0, y - GRIFFIN_BODY.screenBase[1] - LIFT) * GRIFFIN_BODY.tumble - 0.06; // the glass leans in towards the roof
-          if (!h || Math.abs(h.point.x) < lean) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
-        }
-      }
-    }
-    expect(holes.slice(0, 12)).toEqual([]);
+  it('has no holes in its sides, from the nose to the tail and from the sill to the roof (the arches excepted: the tyres are fitted by the game)', () => {
+    const { shot, holes } = body().sideHoles({ z0: -1.7783, z1: 1.92, y0: 0.3613, y1: 1.37 });
+    expect(shot).toBeGreaterThan(1500);
+    expect(holes).toEqual([]);
   }, 40000);
 
-  it('has no gap round the glass of the rear side windows or the door windows: a ray from outside stops at the glass or its frame on the near side', () => {
-    const gaps = [];
-    for (const s of [1, -1]) {
-      for (let z = -1.52; z <= 0.7; z += 0.0311) {
-        for (let y = 0.93 + LIFT; y <= 1.285 + LIFT; y += 0.0113) {
-          const [zs, ys] = GRIFFIN_BODY.screenBase;
-          const [zt, yt] = GRIFFIN_BODY.screenTop;
-          if (z > zs + ((zt - zs) * (y - LIFT - ys)) / (yt - ys) - 0.02) continue; // in front of the A pillar's line (and its radius): over the bonnet
-          if (z < -1.5 || (z < -1.2 && y > 1.23 + LIFT)) continue; // behind the hatch's edge, and the roof's rear corner
-          const [zr, yr] = GRIFFIN_BODY.roofRear;
-          const [zh, yh] = GRIFFIN_BODY.hatchBottom;
-          if (z < zr && y > LIFT + yr + (yh - yr) * ((z - zr) / (zh - zr)) + 0.01) continue; // behind the hatch's edge line: open air
-          for (const [dy, dz] of [[0, 0], [-0.9, 0], [0.5, 0], [0, 0.9], [0, -0.9], [-0.6, 0.6]]) {
-            if (dz !== 0 && z > -0.55) continue; // the angled rays are for the rear quarter windows (the door's front edge is the A pillar's: a different corner) // square on, from above, from below, from the back and from the front: a gap shows from some angle
-            const h = firstHit([s * 3, y - dy * 2.3, z - dz * 2.3], [-s * 2.3, dy * 2.3, dz * 2.3]);
-            if (!h || h.point.x * s < 0.55) gaps.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)} from ${dy},${dz}: ${h ? h.point.x.toFixed(2) : 'none'}`);
-          }
-        }
-      }
-    }
-    expect(gaps.filter((g, i) => i % 1 === 0).slice(0, 30)).toEqual([]);
+  it('has no gap round the glass of the side windows: closer together, over the windows alone', () => {
+    const { shot, holes } = body().sideHoles({ z0: -1.33, z1: 0.77, y0: 0.86, y1: 1.35, step: 0.0171 });
+    expect(shot).toBeGreaterThan(5000);
+    expect(holes).toEqual([]);
   }, 60000);
 
-  it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille)', () => {
-    const holes = [];
-    for (let x = -0.7517; x <= 0.75; x += 0.0497) {
-      for (let y = 0.5313 + LIFT; y <= 1.15 + LIFT; y += 0.0497) { // (from the bumper's top: below it is the open under-body, as on the car)
-        const lowOrNarrow = y < 0.9 + LIFT || Math.abs(x) < 0.55;
-        if (!lowOrNarrow) continue; // above the bonnet and the deck, outside the glass: open air
-        const h = firstHit([x, y, -4], [0, 0, 1]);
-        if (!h || h.point.z > -1.0) holes.push(`back x ${x.toFixed(2)} y ${y.toFixed(2)}`);
-        if (y > 0.65 + LIFT) continue; // the front: only the nose, not the bonnet's slope up to the screen
-        const f = firstHit([x, y, 4], [0, 0, -1]);
-        if (!f || f.point.z < GRIFFIN_BODY.nose - 0.3) holes.push(`front x ${x.toFixed(2)} y ${y.toFixed(2)}`);
+  it('has none round the glass of its rear side windows from above, below, behind or ahead either', () => {
+    const { shot, holes } = body().sideHoles({ z0: -1.45, z1: -0.55, y0: 0.9, y1: 1.285, step: 0.0231, slants: [[-0.9, 0], [0.5, 0], [0, 0.9], [0, -0.9], [-0.6, 0.6]],
+      skip: (y, z) => z < -1.2 && y > 1.2 }); // the roof's rear corner, under the spoiler
+    expect(shot).toBeGreaterThan(3000);
+    expect(holes).toEqual([]);
+  }, 60000);
+
+  it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille, the bonnet and the screen)', () => {
+    const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.35 });
+    expect(shot).toBeGreaterThan(900);
+    expect(holes).toEqual([]);
+  }, 40000);
+
+  it('has no daylight between a bumper\'s end and the trim over the wheel, seen along the car from ahead and behind as well as square on', () => {
+    const open = [];
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh && !o.isSprite && o.visible) solid.push(o); });
+    for (const [end, line, low] of [['front', GRIFFIN_LINES.bumperFrontSide, 0.3], ['rear', GRIFFIN_LINES.bumperRearSide, 0.4]]) { // `low`: under this you see beneath the bumper's foot
+      for (let i = 0; i + 1 < line.length; i++) for (let k = 0; k <= 10; k++) for (const dz of [-0.006, 0, 0.006]) {
+        const [z, y] = [line[i][0] + ((line[i + 1][0] - line[i][0]) * k) / 10 + dz, line[i][1] + ((line[i + 1][1] - line[i][1]) * k) / 10];
+        if (y < low) continue;
+        const at = new THREE.Vector3(GRIFFIN_SURFACE.side(y, z) + 0.01, y + GRIFFIN_RIDE_LIFT, z);
+        for (const eye of [[2.9, 0.69, -0.2], [2.9, 0.69, 0.4], [2.6, 0.9, z * 1.6], [2.9, 0.5, z]]) {
+          const from = new THREE.Vector3(...eye);
+          if (!new THREE.Raycaster(from, at.clone().sub(from).normalize()).intersectObjects(solid, false).length) open.push(`${end} ${z.toFixed(3)} ${y.toFixed(3)} from ${eye}`);
+        }
       }
     }
-    expect(holes.slice(0, 12)).toEqual([]);
+    expect(open).toEqual([]);
+  });
+
+  it('lets no daylight in but through its glass, looking every way from each seat', () => {
+    expect(body().daylight()).toEqual([]);
+  }, 60000);
+
+  it('keeps everything inside its skin that is not fitted to the outside of it', () => {
+    expect(body().outsideSkin({
+      standsOff: /^(mirror|mirrorGlass|headlightBeam|wiperArm|wiperBlade|stayRod|stayHook|aerial|jessSpoiler|decal_badge|silencer\w*|mudflap)$/,
+      past: (y) => y < 0.3, // under the car
+      flared: /^(archTrim|bumper)$/, // which stand out from the paint round the wheels, as the photos measure
+    })).toEqual([]);
   }, 40000);
+
+  it('has its windscreen as far ahead of the driver\'s eye as its numbers say, by the glass that is built', () => {
+    model.updateMatrixWorld(true);
+    const glass = [];
+    model.traverse((o) => { if (o.isMesh && o.material.transparent && o.material.opacity < 0.9) glass.push(o); });
+    const eye = model.getObjectByName('cameraAnchor').getWorldPosition(new THREE.Vector3());
+    const hit = new THREE.Raycaster(eye, new THREE.Vector3(0, 0, 1), 0.3, 2).intersectObjects(glass, false)[0];
+    expect(Math.abs(hit.point.z - GRIFFIN_BODY.screenAt)).toBeLessThan(0.01);
+    expect(Math.abs(hit.distance - carEyeToGlass('griffin').glass)).toBeLessThan(0.01);
+  });
+
+  it('shows its dials from the driver\'s eye, with no part of the wheel, its column or a stalk in front of them, hers or the wheel it left the factory with', () => {
+    for (const car of [model, buildGriffinModel({ own: false })]) {
+      car.updateMatrixWorld(true);
+      const eye = car.getObjectByName('cameraAnchor').getWorldPosition(new THREE.Vector3());
+      const column = car.getObjectByName('steeringColumn');
+      const { group } = car.userData.dash;
+      const back = group.matrixWorld.clone().invert();
+      const box = new THREE.Box3(); // the cluster's own box, in its own frame
+      group.traverse((o) => { if (o.isMesh) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox.clone().applyMatrix4(back.clone().multiply(o.matrixWorld))); } });
+      const hidden = [];
+      for (let i = 3; i <= 21; i++) {
+        for (let j = 4; j <= 9; j++) {
+          const p = new THREE.Vector3(box.min.x + ((box.max.x - box.min.x) * i) / 24, box.min.y + ((box.max.y - box.min.y) * j) / 10, box.min.z).applyMatrix4(group.matrixWorld);
+          const hit = new THREE.Raycaster(eye, p.clone().sub(eye).normalize(), 0, p.distanceTo(eye) - 0.01).intersectObject(column, true)[0];
+          if (hit) hidden.push(`${i},${j} ${hit.object.name || hit.object.parent.name}`);
+        }
+      }
+      expect(hidden).toEqual([]);
+    }
+  });
+
+  it('has nothing under its bonnet that comes out through its skin', () => {
+    const v = new THREE.Vector3();
+    const out = [];
+    model.getObjectByName('engineBay').traverse((o) => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        const past = GRIFFIN_SURFACE.f(Math.abs(v.x), v.y - GRIFFIN_RIDE_LIFT, v.z);
+        if (past > 0.001) out.push(`${(past * 1000).toFixed(0)} mm at ${v.toArray().map((n) => n.toFixed(2))}`);
+      }
+    });
+    expect(out).toEqual([]);
+  });
+
+  it('wears the Ashby badge on its grille, its hatch and the wheel it left the factory with (Jess has swapped hers for a small one)', () => {
+    const badges = [];
+    model.traverse((o) => { if (o.name === 'decal_badge') badges.push(o); });
+    const onWheel = [];
+    buildGriffinModel({ own: false }).getObjectByName('handlebars').traverse((o) => { if (o.name === 'decal_badge') onWheel.push(o); });
+    expect(onWheel).toHaveLength(1);
+    const at = badges.map((o) => o.getWorldPosition(new THREE.Vector3()).z).sort((a, b) => a - b);
+    expect(at).toHaveLength(2);
+    expect(at[0]).toBeLessThan(-1.6);
+    expect(at[1]).toBeGreaterThan(1.9);
+    expect(griffinOutside.match(/decalMesh\('badge', \{ maker: 'ashby' \}/g)).toHaveLength(2);
+  });
+
+  it('is lighter going by on the road: no belts, dials, pedals or engine inside, the same body, seats, lamps and wheels', () => {
+    const passing = buildGriffinModel({ own: false, passing: true });
+    const drawn = (m) => {
+      let n = 0;
+      m.traverseVisible((o) => { if (o.isMesh) n += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+      return n;
+    };
+    for (const name of ['belt_driver', 'dash', 'pedalBrake', 'gearLever', 'engineBay', 'hazardSwitch']) expect(passing.getObjectByName(name), name).toBeUndefined();
+    for (const name of ['wing', 'doorRight', 'hatch', 'seatBack_driver', 'steeringColumn', 'headlightBeam', 'wheel_fl', 'wheel_rr']) expect(passing.getObjectByName(name), name).toBeDefined();
+    expect(drawn(passing)).toBeLessThan(drawn(model) - 10000);
+  });
+
+  it('is built that way for the road: the traffic\'s Griffin leaves its small things out', () => {
+    const tris = (m) => { let n = 0; m.traverse((o) => { if (o.isMesh) n += (o.geometry.index ?? o.geometry.attributes.position).count / 3; }); return n; };
+    expect(tris(MODELS.griffin.build(0x336699, 'L1 ABC'))).toBeLessThan(tris(buildGriffinModel({ own: false })) - 15000);
+  });
+
+  it('keeps both wipers on the glass from parked to the far end of their sweep, the driver\'s clear of the pillar beside it', () => {
+    const wipers = [];
+    model.traverse((o) => { if (o.userData.wiperSweep !== undefined && o.position.z > 0) wipers.push(o); });
+    expect(wipers.length).toBe(2);
+    const glass = [...GRIFFIN_LINES.screenSide].map(([x, y]) => [y + LIFT, x]).sort((a, b) => a[0] - b[0]);
+    const edge = (y) => { const i = Math.max(1, glass.findIndex(([h]) => h >= y)); const [a, b] = [glass[i - 1], glass[i]]; return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0]); };
+    for (const w of wipers) {
+      for (const t of [0, 0.5, 1]) {
+        w.rotation.z = w.userData.wiperPark + w.userData.wiperSweep * t;
+        w.updateMatrixWorld(true);
+        const v = new THREE.Vector3();
+        let out = -1;
+        w.traverse((o) => {
+          if (!o.isMesh) return;
+          const p = o.geometry.attributes.position;
+          for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (v.y > 1.08 && v.y < 1.4) out = Math.max(out, Math.abs(v.x) - edge(v.y)); }
+        });
+        expect(out, `at ${t} of its sweep`).toBeLessThan(0);
+      }
+      w.rotation.z = w.userData.wiperPark;
+      w.updateMatrixWorld(true);
+    }
+  });
+
+  it('has its exhaust smoke start at the can\'s mouth', () => {
+    const lip = new THREE.Box3().setFromObject(model.getObjectByName('silencerLip'));
+    expect(Math.abs(world('exhaustTip').z - lip.min.z)).toBeLessThan(0.01);
+  });
+
+  it('keeps its carpet inside the paint along the sills', () => {
+    const ray = new THREE.Raycaster();
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh) solid.push(o); });
+    for (const s of [-1, 1]) {
+      for (let z = -0.6; z < 0.75; z += 0.013) {
+        for (const y of [0.335, 0.341, 0.352, 0.366]) {
+          ray.set(new THREE.Vector3(s * 1.2, y, z), new THREE.Vector3(-s, 0, 0));
+          const hit = ray.intersectObjects(solid, false)[0];
+          if (hit) expect(hit.object.material.color.getHex(), `${y}, ${z.toFixed(3)}`).not.toBe(0x4c4b4e);
+        }
+      }
+    }
+  });
 
   it('has no two faces fighting for one plane where you can see them', () => {
     const fights = coplanarOverlaps(model, { gap: 0.003, minArea: 2e-5 }).filter((f) => f.area > 3e-4); // 3 cm2 or more, to 3 mm: the boot's carpet and trim fought at the edge
@@ -267,7 +378,7 @@ describe("a Griffin that is nobody's", () => {
     return found;
   };
   const JESS = ['jessSticker', 'jessStrip', 'jessSpoiler', 'primerWing'];
-  const PANELS = ['wing', 'quarter', 'doorPanel', 'roof', 'header', 'headerRear', 'cPillar', 'scuttle', 'apron', 'bonnetSkin'];
+  const PANELS = ['wing', 'quarter', 'doorPanel', 'roof', 'cPillar', 'bonnetSkin', 'fuelFlap']; // (the scuttle and the nose under the bonnet are black plastic on every one, #2318)
 
   it("is built with Jess's sticker, name, spoiler and primer wing when it is hers", () => {
     const hers = buildGriffinModel({ bodyColor: BLUE });

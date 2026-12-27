@@ -20,7 +20,7 @@ import { addRainGlassBetween, markGlass, markWiper } from './wiperModel.ts';
 import { buildFrontSeat, buildRearBench, mergeUpholstery } from './detail/carSeats.ts';
 import { boxUv, buildDoorCard, mirrorX } from './detail/doorCards.ts';
 import { buildDashBlock, buildDashHood, buildDashMoulding, capRing, mergeTrim, paddedSlab, skinRings, type Vec3 } from './detail/moulded.ts';
-import { mesh } from './detail/parts.ts';
+import { leaveOutFarOff, mesh } from './detail/parts.ts';
 import { buildHandbrake } from './detail/cabControls.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { buildSteeringWheel } from './detail/steeringWheel.ts';
@@ -782,7 +782,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     addCarAnchors(root, c, [-0.45, 0.22, EXHAUST_END], CAR_FLOOR_TOP); // where the girls' feet go (#610, the back seats #1608): the floor and the pedals
   }
 
-  return finishCar(quad, root, c, {
+  const car = finishCar(quad, root, c, {
     wheels: layoutWheels,
     wheelFor: (w) => buildWheel(w, rimMat, passing ? 28 : 36),
     amber: PAL.amber,
@@ -792,6 +792,8 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     casts: [paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome],
     glass: PAL.glass,
   });
+  leaveOutFarOff(car, [INNER, SEAT_STEEL, trim.floor, trim.dash]);
+  return car;
 }
 
 /** Lifts the hatch, 0 (shut) to 1 (swung up and back on its hinge), and stretches the two gas struts between the body and it. */

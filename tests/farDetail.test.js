@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
+import { leaveOutFarOff } from '../src/vehicle/detail/parts.ts';
 import { FarDetail, detailLevel, isSmallPart, isSmallThing, isSpeck, pointsAcross, pixelsPerRadian, SPECK_LAYER, VEHICLE_NAMES, BARN_PROP_NAMES, SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../src/core/graphics.ts';
 import { insideBarn } from '../src/world/barn.ts';
@@ -92,6 +93,20 @@ describe('FarDetail vehicles', () => {
     far.update({ x: 5, z: 0 }, 1);
     expect(v.bolt.visible).toBe(true);
     expect(v.body.castShadow).toBe(true);
+  });
+  it('hides a car\'s inside trim past the detail distance, big as it is, and it keeps its shadow near (#2318)', () => {
+    const v = vehicle(0);
+    const dash = box(1.2, new THREE.MeshStandardMaterial());
+    dash.castShadow = true;
+    v.g.add(dash);
+    leaveOutFarOff(v.g, [dash.material]);
+    const far = new FarDetail(sceneWith(v.g), params);
+    far.update({ x: 5, z: 0 }, 1);
+    expect([dash.visible, dash.castShadow]).toEqual([true, true]);
+    far.update({ x: 70, z: 0 }, 1);
+    expect([dash.visible, v.body.visible]).toEqual([false, true]);
+    far.update({ x: 5, z: 0 }, 1);
+    expect(dash.visible).toBe(true);
   });
   it('leaves a girl riding on it alone: her eyes stay drawn far off, and after she gets off (#1682)', () => {
     const v = vehicle(0);

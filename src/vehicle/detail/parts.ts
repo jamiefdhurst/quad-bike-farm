@@ -101,6 +101,16 @@ export function keepGroup(name?: string): THREE.Group {
   return g;
 }
 
+/**
+ * Marks every mesh of `model` in one of `trim` as nothing you could tell from outside at a distance (a dash, a carpet, a seat's frame): the far detail leaves it
+ * out with the bolts beyond `vehicleDetailDistance` (world/farDetail.ts), though it is big, as the inside's small parts are merged by material (#2318).
+ */
+export function leaveOutFarOff(model: THREE.Object3D, trim: readonly THREE.Material[]): void {
+  model.traverse((o) => {
+    if (o instanceof THREE.Mesh && !Array.isArray(o.material) && trim.includes(o.material)) o.userData.farOff = true;
+  });
+}
+
 /** What the parts kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Parts',
@@ -109,6 +119,7 @@ export const KIT: Kit = {
     merge: 'merges geometries handed in',
     mesh: 'makes a mesh from a geometry and material handed in',
     keepGroup: 'a group the far detail keeps',
+    leaveOutFarOff: 'marks a model\'s trim the far detail leaves out',
   },
   pieces: [
     {

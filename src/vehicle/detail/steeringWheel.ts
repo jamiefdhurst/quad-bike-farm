@@ -10,7 +10,7 @@ import { type Kit } from '../../world/kits/catalogue.ts';
 
 /**
  * Each style: `spokes` (2, 3 or 4), `rim` the rim's thickness, `boss` ('cap' round with a horn push, 'pad' a padded oblong, 'small'
- * a sport wheel's, 'disc' a round one let in to the spokes, 'halves' a wide square one in two parts, the spokes out of its corners), `angles` where its spokes point if not the usual, `broad` one moulding across for the two spokes, `wire` sprung wire spokes (three wires to each), `fingers` finger grips under the rim, `mark` a stripe at twelve.
+ * a sport wheel's, 'disc' a round one let in to the spokes, 'halves' a wide square one in two parts, the spokes out of its corners, 'shield' a broad one drawn in to its foot), `angles` where its spokes point if not the usual, `broad` one moulding across for the two spokes, `wire` sprung wire spokes (three wires to each), `fingers` finger grips under the rim, `mark` a stripe at twelve.
  */
 export interface WheelStyle { spokes: number; rim: number; boss: string; broad?: boolean; fingers?: number; wire?: boolean; mark?: boolean; angles?: readonly number[] }
 
@@ -21,6 +21,7 @@ export const WHEEL_STYLES: Record<string, WheelStyle | undefined> = {
   broad: { spokes: 2, rim: 0.0145, boss: 'disc', broad: true }, // a late-'70s small car's: one broad moulding across, drooping to each side of a round middle
   utility: { spokes: 3, rim: 0.02, boss: 'pad' }, // a Crag's or a UTV's: thick rim, a big pad
   square: { spokes: 4, rim: 0.0145, boss: 'halves', angles: [Math.PI / 2 - 0.42, -Math.PI / 2 + 0.42, Math.PI / 2 + 0.42, -Math.PI / 2 - 0.42] }, // an '80s truck's: a big thin rim, four flat spokes and a wide square pad
+  hatch: { spokes: 4, rim: 0.0155, boss: 'shield', angles: [Math.PI / 2 - 0.12, -Math.PI / 2 + 0.12, Math.PI - 0.5, Math.PI + 0.5] }, // a '90s hatchback's: a fat rim and a big moulded middle on four short spokes
   sport: { spokes: 3, rim: 0.022, boss: 'small', mark: true }, // a small leather sports wheel with a mark at the top
 };
 
@@ -150,6 +151,11 @@ export function buildSteeringWheel({ r = 0.19, style = 'flat', worn = false, mat
       depth: 0.03, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.008, bevelSegments: 2,
     }).translate(0, 0.006, 0).rotateX(-Math.PI / 2);
     mesh(merge([half().rotateY(Math.PI), half(), new THREE.BoxGeometry(w * 0.96, 0.03, 0.03).translate(0, 0.015, 0), new THREE.CylinderGeometry(r * 0.16, r * 0.19, 0.05, 18).translate(0, -0.024, 0)]), bossMat, group, 'wheelBoss');
+  } else if (s.boss === 'shield') {
+    const outline = ([[0, 0.19], [0.3, 0.185], [0.43, 0.14], [0.49, 0.04], [0.44, -0.16], [0.34, -0.38], [0.22, -0.45], [0, -0.46]] as const).map(([x, y]): [number, number] => [x * r, y * r]);
+    const half = new THREE.SplineCurve(outline.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(20);
+    const face = new THREE.Shape([...half, ...half.slice(1, -1).reverse().map((q) => new THREE.Vector2(-q.x, q.y))]);
+    mesh(merge([new THREE.ExtrudeGeometry(face, { depth: 0.018, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.014, bevelSegments: 3 }).rotateX(Math.PI / 2).translate(0, 0.022, 0), new THREE.CylinderGeometry(r * 0.2, r * 0.24, 0.05, 20).translate(0, -0.03, 0)]), bossMat, group, 'wheelBoss');
   } else if (s.boss === 'pad') {
     mesh(rounded(r * 0.62, 0.05, r * 0.42, 0.018).translate(0, 0.03, -r * 0.05), bossMat, group, 'wheelBoss');
   } else {
