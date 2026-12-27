@@ -61,7 +61,7 @@ describe('no two faces fight on #1358\'s models', () => {
     expect(fights(hose.gun)).toEqual([]);
   });
   it('the forged hook', async () => {
-    const { forgedHook } = await import('../src/vehicle/detail/linkChain.ts');
+    const { forgedHook } = await import('../src/world/kits/linkChain.ts');
     const paint = new THREE.MeshStandardMaterial();
     expect(fights(forgedHook({ paint, steel: new THREE.MeshStandardMaterial() }))).toEqual([]);
   });

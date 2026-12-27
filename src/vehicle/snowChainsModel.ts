@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { linkChainGeometry } from './detail/linkChain.ts';
+import { linkChainGeometry } from '../world/kits/linkChain.ts';
 import { TOR_TUB } from './torBody.ts';
 import { R } from './cabModel.ts';
 

@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-63 kit modules, 318 pieces.
+63 kit modules, 320 pieces.
 
 ## Kits by thing
 
@@ -187,7 +187,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 1 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 12 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 12 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 13 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 4 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 3 |
@@ -258,7 +258,8 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `usedPallet` | A pallet left out in a yard, each board weathered its own shade, for `shadedTimberMaterial` | random, { sprung } |  |  | 1 | 156 | 1 | 1 |
 | `shadedTimberMaterial` | Bare timber with each board's shade in its vertices, for many boards in one mesh | random, colour |  |  | 1 | 12 | 1 | 2 |
 | `silveredTimberMaterial` | An old field gate's bare oak gone silver-grey, the leaf or its darker posts, one shared material a kind | kind | leaf, post |  | 1 | 12 | 1 | 3 |
-| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 16 |
+| `sawnTimber` | A piece of sawn timber, a beam, a rail or a slat, its grain along whichever side is longest | w, h, d, tile |  |  | 1 | 12 | 1 | 2 |
+| `plank` | A plank or board with its grain to scale | w, h, d, tile |  |  | 1 | 12 | 1 | 15 |
 | `barkMaterial` | Bark for sticks and branches, one shared material | nothing |  |  | 1 | 48 | 1 | 1 |
 | `cutEndMaterial` | A stick's fresh cut end, pale wood ringed with bark, one shared material | nothing |  |  | 1 | 16 | 1 | 1 |
 | `paintedDoorMaterial` | A working barn door's boards, faded green flaking to the wood and muddy at the foot, a leaf a page, one shared material | nothing |  |  | 1 | 12 | 1 | 1 |
@@ -330,8 +331,17 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 2 |
+| `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 3 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 21 |
+
+### Link chain
+
+`src/world/kits/linkChain.ts`: A chain of oval steel links laid along a path as one geometry: snow chains, a tow chain, a gate chain.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `linkChainGeometry` | The links along a polyline as one geometry, each turned a quarter from the one before | points, { link, wire, normal } |  |  | 1 | 552 | 1 | 2 |
+| `forgedHook` | A forged eye hook with a sprung safety latch, its finish worn to steel at the saddle and tip, the eye at its origin | { paint, steel }, { size } |  |  | 5 | 988 | 1 | 2 |
 
 ## Buildings
 
@@ -382,7 +392,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `carParkTexture` | The pub car park's tarmac, worn and stained, with its disabled bay's blue, one texture over the whole car park | random, width m, depth m, entry |  |  | 1 | 2 | 1 | 1 |
 | `hedgeTexture` | A clipped hedge's leafy face | random |  |  | 1 | 2 | 1 | 1 |
 | `fasciaTexture` | A painted shop or pub fascia board: signwriter's lettering on a coloured ground, a rule and a border, one texture over the board | random, { text, sub, bg, fg, accent, width, height, font } |  |  | 1 | 2 | 1 | 3 |
-| `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 1 |
+| `pubSignTexture` | The pub's hanging sign, painted in one picture | random, name |  |  | 1 | 2 | 1 | 2 |
 | `villageSignTexture` | The village's name sign on its post | random, name |  |  | 1 | 2 | 1 | 1 |
 | `limitSignTexture` | A round speed limit sign | mph |  |  | 1 | 2 | 1 | 1 |
 | `roadClosedTexture` | A road closed sign | nothing |  |  | 1 | 2 | 1 | 1 |
@@ -394,7 +404,8 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `priceBoardTexture` | The garage's price board: its name, the grades and today's prices | random, name, rows |  |  | 1 | 2 | 1 | 1 |
 | `awningTexture` | The shop's striped awning | nothing |  |  | 1 | 2 | 1 | 1 |
 | `shopInteriorTexture` | The shop seen through its window: shelves and goods, bright when lit | random, lit |  |  | 1 | 2 | 1 | 1 |
-| `chalkBoardTexture` | A chalked pavement board | random, lines |  |  | 1 | 2 | 1 | 1 |
+| `chalkBoardTexture` | A chalked pavement board | random, lines |  |  | 1 | 2 | 1 | 2 |
+| `parasolTexture` | A parasol's canvas in the pub's green and cream, a panel to each half | random |  |  | 1 | 2 | 1 | 2 |
 | `rollerDoorTexture` | The garage's roller shutter door | random |  |  | 1 | 2 | 1 | 1 |
 | `phoneGlassTexture` | The glass of the phone box, bright when lit | lit |  |  | 1 | 2 | 1 | 1 |
 | `noticeTexture` | A notice board's pinned papers under a heading | random, heading, lines |  |  | 1 | 2 | 1 | 3 |
@@ -618,15 +629,6 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildLamp` | A lamp facing +z, its lens named `lens` (or `lens_<part>` on a tail cluster) for the light code | kind, { r, w, h, mats } | round, rect, indicator, tail, work |  | 4 | 936 | 4 | 4 |
-
-### Link chain
-
-`src/vehicle/detail/linkChain.ts`: A chain of oval steel links laid along a path as one geometry: snow chains, a tow chain, a gate chain.
-
-| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
-| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `linkChainGeometry` | The links along a polyline as one geometry, each turned a quarter from the one before | points, { link, wire, normal } |  |  | 1 | 552 | 1 | 1 |
-| `forgedHook` | A forged eye hook with a sprung safety latch, its finish worn to steel at the saddle and tip, the eye at its origin | { paint, steel }, { size } |  |  | 5 | 988 | 1 | 2 |
 
 ### Mirrors
 

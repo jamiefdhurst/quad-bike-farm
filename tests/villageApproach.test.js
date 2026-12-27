@@ -17,7 +17,8 @@ import { Track } from '../src/world/track.ts';
 import { carParkBays, BAY } from '../src/world/villageTextures.ts';
 import { HOUSE_DESIGNS } from '../src/world/villageHouses.ts';
 import { lampPost, phoneBox, streetBench, villageSignAt, limitPost } from '../src/world/villageFurniture.ts';
-import { picnicTable, pillarBox } from '../src/world/villageBuildings.ts';
+import { pillarBox } from '../src/world/villageBuildings.ts';
+import { picnicTable } from '../src/world/pubGardenProps.ts';
 import { Frame } from '../src/world/villageKit.ts';
 
 // The village's approach on the new farm (#819): the lane's three houses, the small farm, the signs on the lane and the street, and the fixes folded in with them (#536, #537, #539,

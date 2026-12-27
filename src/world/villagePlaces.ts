@@ -19,6 +19,7 @@ import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
 import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
+import { postSign, roundTables } from './pubGarden.ts';
 import { carParkEdge, CAR_PARK_BOARD, CAR_PARK_WALL, type CarParkEdge } from './carPark.ts';
 
 type Spot = { x: number; z: number };
@@ -35,7 +36,7 @@ export const VILLAGE_SOLID = {
   lamp: 0.14, signPost: 0.08, villageSign: [1.3, 0.9], phone: 0.5, bench: [0.9, 0.3], greenBench: [0.85, 0.3], memorial: 0.8, oak: 0.5,
   picnic: [1.0, 0.8], shelter: { w: 3.2, d: 1.3, over: 0.1 },
   shed: [1.1, 0.85], gable: { w: 3.8, projection: 1.1 }, gatepost: 0.2, letterbox: 0.1,
-  kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, bay: { x: -2.4, half: 2.1 }, crate: [0.35, 0.25], pillarBox: 0.3,
+  kitchen: [3.5, 1.5], pubBarrel: 0.34, aBoard: 0.3, pubSignPost: 0.13, roundTable: 0.42, gardenChair: 0.23, bay: { x: -2.4, half: 2.1 }, crate: [0.35, 0.25], pillarBox: 0.3,
   tyres: 0.4, drum: 0.29, pump: [0.38, 0.28], canopyPost: 0.17, board: 0.1, carParkHedge: { over: 0.5, half: 0.4, out: 0.9 },
   pier: 0.3, trough: [0.95, 0.42], barrel: 0.3, churn: 0.2, barnPost: 0.1, leanTo: 4,
 };
@@ -156,6 +157,28 @@ export function frontGardenPosts(b: { design?: string, halfX: number, halfZ: num
 /** The pub's things outside its walls (local): the kitchen extension at the back, the barrels either side of the door, the A-board. */
 export function pubParts(b: { halfZ: number }): { kitchen: Spot, barrels: Spot[], aBoard: Spot } {
   return { kitchen: { x: 0, z: -b.halfZ - 1.5 }, barrels: [-1, 1].map((sx) => ({ x: sx * 2.3, z: b.halfZ + 0.85 })), aBoard: { x: 3.2, z: b.halfZ + 1.1 } };
+}
+
+/** What #1543 stood outside the pub, each as its collider is: the sign's post by the pavement, and the round tables with their chairs. */
+export function pubGardenThings(S: VillageShape): KitThing[] {
+  if (!S.pub) return [];
+  const V = VILLAGE_SOLID;
+  const sign = postSign(S);
+  return [
+    box('prop', "the village's pub's sign by the pavement", sign.x, sign.z, V.pubSignPost, V.pubSignPost, sign.yaw, true),
+    ...roundTables(S.pub).flatMap((t) => [
+      box('prop', "the village's pub's round table", t.x, t.z, V.roundTable, V.roundTable, 0, true),
+      ...t.chairs.map((c) => box('prop', "the village's pub's chair", c.x, c.z, V.gardenChair, V.gardenChair, c.yaw, true)),
+    ]),
+  ];
+}
+
+/** The same as rectangles: what an old farm left there goes out of them. */
+export function pubGardenSolids(S: VillageShape): Rect[] {
+  return pubGardenThings(S).map((t) => {
+    const r = t.hx * (Math.abs(Math.cos(t.turn)) + Math.abs(Math.sin(t.turn)));
+    return { minX: t.x - r, maxX: t.x + r, minZ: t.z - r, maxZ: t.z + r };
+  });
 }
 
 /** The shop's things outside its walls (local): the bay window's sill, the crates of produce and the pillar box. */
@@ -397,6 +420,7 @@ export function buildingPartThings(S: VillageShape): KitThing[] {
     out.push(framed(S.pub, 'building', "the village's pub's kitchen", pub.kitchen.x, pub.kitchen.z, V.kitchen[0], V.kitchen[1]));
     for (const p of pub.barrels) out.push(framed(S.pub, 'prop', "the village's pub's barrel", p.x, p.z, V.pubBarrel, V.pubBarrel));
     out.push(framed(S.pub, 'prop', "the village's pub's A-board", pub.aBoard.x, pub.aBoard.z, V.aBoard, V.aBoard));
+    out.push(...pubGardenThings(S));
   }
   if (S.shop) {
     const shop = shopParts(S.shop);

@@ -710,6 +710,7 @@ export function buildGirlsTab(d: GirlsPanel): void {
   button(out, 'Ask to be timed up the pit climb', () => g.askForPit());
   show(out, 'the village down the lane', () => g.villageHost.describe());
   show(out, 'the village\'s sound', () => g.villageHost.describeSound());
+  slider(out, 'the pub\'s board (0 Monday)', () => g.world.props.village?.pubDay ?? 0, (v) => g.world.props.village?.setDate({ weekday: Math.round(v) }), 0, 6, 1);
   show(out, 'what they would bring up from earlier', () => g.earlier.describe(g.dayEvents.list));
   show(out, 'time at the pub with them', () => `${g.pubVisit.stayed.toFixed(0)} s (goodbye after ${g.pubParams.pubStay} s)`);
   for (const [where, label] of [['pub', 'the pub car park'], ['shop', 'the shop'], ['garage', 'the garage pumps'], ['parts', 'the garage parts rack']]) button(out, `Take you to ${label}`, () => g.villageHost.debugGoTo(where) || toast('Get off your vehicle first'));

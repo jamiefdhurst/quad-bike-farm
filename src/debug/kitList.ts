@@ -48,7 +48,7 @@ import { KIT as decalsDetail } from '../vehicle/detail/decals.ts';
 import { KIT as fittingsDetail } from '../vehicle/detail/fittings.ts';
 import { KIT as fixings } from '../world/kits/fixings.ts';
 import { KIT as lampsDetail } from '../vehicle/detail/lamps.ts';
-import { KIT as linkChainDetail } from '../vehicle/detail/linkChain.ts';
+import { KIT as linkChainDetail } from '../world/kits/linkChain.ts';
 import { KIT as mirrorsDetail } from '../vehicle/detail/mirrors.ts';
 import { KIT as paintSurfaceDetail } from '../vehicle/detail/paintSurface.ts';
 import { KIT as partsDetail } from '../vehicle/detail/parts.ts';
@@ -120,7 +120,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/fittings.ts', kit: fittingsDetail },
   { file: 'src/world/kits/fixings.ts', kit: fixings },
   { file: 'src/vehicle/detail/lamps.ts', kit: lampsDetail },
-  { file: 'src/vehicle/detail/linkChain.ts', kit: linkChainDetail },
+  { file: 'src/world/kits/linkChain.ts', kit: linkChainDetail },
   { file: 'src/vehicle/detail/mirrors.ts', kit: mirrorsDetail },
   { file: 'src/vehicle/detail/paintSurface.ts', kit: paintSurfaceDetail },
   { file: 'src/vehicle/detail/parts.ts', kit: partsDetail },

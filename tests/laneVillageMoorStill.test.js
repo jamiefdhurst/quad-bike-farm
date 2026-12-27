@@ -15,7 +15,7 @@ import { roadNetwork } from '../src/world/roads.ts';
 import { gardenHedges, villageShape, streetLimitSigns } from '../src/world/village.ts';
 import { CORNER_WALL } from '../src/world/garageCorner.ts';
 import { piecesAlong } from '../src/world/wallLay.ts';
-import { carParkThings, cottageShed, giveWaySpot, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
+import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
 import { laneFingerpost } from '../src/world/lanePlaces.ts';
@@ -169,7 +169,10 @@ const BEFORE = {
   // #2330 gave the shared seat belt a slotted loop, a lap belt no reel, and the trucks' pedals arms that meet the backs of their pads, so in the small farm's
   // parked pick-up too: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with main's detail/belts.ts and cabModel.ts put
   // back everything drawn is main's, by main's own hash.
-  buildVillage: { colliders: 846, colliderHash: 'f98deec5', drawnHash: 'cad59903' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1543 stood the pub's sign on a post, round tables and chairs outside it, after everything else, and rebuilt its picnic tables and its A-board: re-recorded for the new
+  // things' 13 colliders, and with them taken out every collider is main's 846 and f98deec5 (the last test below). No chance drawn is another's, and of what is drawn every mesh
+  // is main's but the picnic tables, and the A-board's, its timber's and its iron's in the pub.
+  buildVillage: { colliders: 859, colliderHash: '2fc386d7', drawnHash: 'a3cdaa2f' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -222,6 +225,13 @@ function withMainsGardens(boxes) {
     if (shed) main.push([b.x + face * shed.x, y + 1, b.z + face * shed.z, VILLAGE_SOLID.shed[0], 1, VILLAGE_SOLID.shed[1]]);
     boxes.splice(wallsOf(homes[i + 1]), 0, ...main);
   });
+}
+
+/** Takes out what #1543 stood outside the pub, the last things the village makes: its sign's post, the round tables and their chairs. */
+function withoutPubGarden(boxes) {
+  const mine = pubGardenThings(villageShape(LAYOUT));
+  const cut = boxes.splice(-mine.length);
+  expect(cut.map(([x, , z]) => [x, z])).toEqual(mine.map((t) => [t.x, t.z]));
 }
 
 /** Takes out what #1533 added at the garage: the rest of the forecourt's wall, the piers its lengths end on, and the two signs' posts. The two lengths #1520 built stay. And #2299's give-way sign, across the street's mouth from it. */
@@ -507,9 +517,20 @@ describe("the pub's car park walled (#1536)", () => {
   it("is made after everything else: with its colliders taken out every other is main's", () => {
     const mine = carParkThings(villageShape(LAYOUT));
     const now = built('buildVillage', (_scene, boxes) => {
+      withoutPubGarden(boxes); // made after it since (#1543)
       const cut = boxes.splice(-mine.length);
       expect(cut.map(([x, , z]) => [x, z].map((v) => v.toFixed(3)).join())).toEqual(expect.arrayContaining(mine.map((t) => [t.x, t.z].map((v) => v.toFixed(3)).join())));
     });
     expect([now.colliders, now.colliderHash]).toEqual([790, '68adae68']);
+  });
+});
+
+describe("the pub's sign, tables and chairs (#1543)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are made after everything else: with their colliders taken out every other is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', (_scene, boxes) => withoutPubGarden(boxes), chance);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([846, 'f98deec5', 0.5856729686126793]);
   });
 });
