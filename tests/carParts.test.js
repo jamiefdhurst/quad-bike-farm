@@ -67,10 +67,11 @@ const ITS_OWN = {
     floatBowl: [1, 'the carb'], intakeBoot: [1, 'the intake boot'], radio_cassette: [1, 'the radio'], rockerRadio: [1, "the radio's switch"], roadWheel_slots: [4, 'a wheel'], wheelDark: [4, "a wheel's slots"], wheelNuts: [4, 'a wheel off'],
   },
   griffin: {
-    ...PLUGS, wing: [1, 'the side ahead of a door'], primerWing: [1, 'the side ahead of the other'], lining: [1, 'the headlining'], header: [1, 'over the screen'], headerRear: [1, 'over the hatch'], jessSpoiler: [1, "Jess's"], jessSticker: [1, "Jess's"],
+    ...PLUGS, wing: [1, 'the side ahead of a door'], primerWing: [1, 'the side ahead of the other'], lining: [1, 'the headlining, over the screen and the hatch too'], jessSpoiler: [1, "Jess's"], jessSticker: [1, "Jess's"],
     jessStrip: [1, "Jess's"], scuttle: [1, 'under the screen'], expansionCap: [1, 'the coolant'], engineCover: [1, 'over the engine'], engineCoverRib0: [1, 'of it'], engineCoverRib1: [1, 'of it'], engineCoverRib2: [1, 'of it'],
-    intakeBoot: [1, 'the intake boot'], apron: [1, 'the nose'], silencerLiner: [1, 'the big exhaust'], silencerLip: [1, 'of it'], silencerBaffle: [1, 'of it'], silencerMouth: [1, 'of it'], radio_headunit: [1, 'the radio'],
+    intakeBoot: [1, 'the intake boot'], silencerLiner: [1, 'the big exhaust'], silencerLip: [1, 'of it'], silencerBaffle: [1, 'of it'], silencerMouth: [1, 'of it'], radio_headunit: [1, 'the radio'],
     lightsKnob: [1, 'the lights'], roadWheel_trim: [3, 'a wheel'], wheelCap: [3, 'its trim'], trimVents: [3, 'its trim'], roadWheel_steel: [1, 'the wheel that lost its trim'], wheelNuts: [1, 'on that one'],
+    archTrim: [1, 'round the wheels'], bumper: [2, 'front and back'], fuelFlap: [1, 'the filler'], grille: [1, 'the nose'], aerial: [1, 'the roof'], hornPush: [1, 'the wheel'], mudflap: [1, 'behind the wheels'], steeringWheel: [1, 'the wheel'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelMark: [1, 'of it'], wheelBoss: [1, 'of it'], handbrakeLever: [1, 'the handbrake'], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'], decal_badge: [2, 'the nose and the hatch'],
   },
   vauclair: {
     wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], expansionCap: [1, 'the coolant'], radio_cassette: [1, 'the radio'], pushRadio: [1, "the radio's switch"],

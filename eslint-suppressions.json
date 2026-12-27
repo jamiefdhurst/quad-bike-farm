@@ -538,7 +538,7 @@
   },
   "src/vehicle/griffinModel.ts": {
     "farm/material-from-kit": {
-      "count": 35
+      "count": 25
     }
   },
   "src/vehicle/harrowModel.ts": {

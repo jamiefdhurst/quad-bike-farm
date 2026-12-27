@@ -26,7 +26,7 @@ export function alloySpokes(style: string, n = 5): { angle: number; width: numbe
 
 /**
  * A road wheel of `kind` with a rim of radius `rimR` (the tyre's bead) and `width`. Options: `side`, `nuts` (4 or 5), `style` for an
- * alloy ('star', 'twin', 'turbine'), `spokes`. Returns a group; mats: `rim` (the steel or alloy), `cap`, `trim`.
+ * alloy ('star', 'twin', 'turbine'), `spokes`; a trim's `style` 'ovals' is a smooth one with a ring of oval holes. Returns a group; mats: `rim` (the steel or alloy), `cap`, `trim`.
  */
 export function buildRoadWheel(
   kind = 'steel',
@@ -81,6 +81,35 @@ export function buildRoadWheel(
   if (kind === 'hubcap' || kind === 'trim') {
     const capR = kind === 'trim' ? rimR * 1.02 : rimR * 0.45;
     const prof = kind === 'trim' ? [[capR, 0], [capR * 0.92, side * 0.012], [capR * 0.55, side * 0.022], [capR * 0.3, side * 0.03], [0.001, side * 0.034]] : [[capR, 0], [capR * 0.85, side * 0.02], [capR * 0.4, side * 0.035], [0.001, side * 0.038]];
+    if (kind === 'trim' && style === 'ovals') { // a '90s small car's: smooth and nearly flat, a ring of oval holes round it and the nuts' own caps in the middle
+      const R = rimR * 1.08;
+      const dome = [[R, -0.006], [R * 0.985, 0.003], [R * 0.93, 0.009], [R * 0.8, 0.0135], [R * 0.55, 0.018], [R * 0.3, 0.021], [0.001, 0.022]];
+      const at = face + side * 0.03;
+      const onto = (geo: THREE.BufferGeometry, y: number, z: number, out: number) => { // a flat piece facing +z, its long way out from the hub, laid on the dome
+        geo.rotateX(-0.055).rotateZ(-Math.atan2(z, y) * side).rotateY((side * Math.PI) / 2);
+        return geo.translate(at + side * out, y, z);
+      };
+      const cap: THREE.BufferGeometry[] = [lathe(dome.map(([r, x]) => [r, side * x]), 36).rotateZ(-Math.PI / 2).translate(at, 0, 0)];
+      const holes: THREE.BufferGeometry[] = [];
+      for (const [, y, z] of faceOpenings(12, R * 0.775)) {
+        const lip = new THREE.RingGeometry(0.0155, 0.0195, 16);
+        const p = lip.attributes.position;
+        for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.72, p.getY(i) * 1.25, i < 17 ? 0.0012 : -0.0012);
+        lip.computeVertexNormals();
+        cap.push(onto(lip, y, z, 0.0142));
+        const hole = new THREE.CircleGeometry(0.0157, 16).scale(0.72, 1.25, 1);
+        hole.deleteAttribute('uv');
+        holes.push(onto(hole, y, z, 0.0152));
+      }
+      for (const [y, z] of boltCircle(nuts, R * 0.27)) {
+        cap.push(new THREE.CylinderGeometry(0.009, 0.0115, 0.007, 14).rotateZ(-side * Math.PI / 2).translate(at + side * 0.0235, y, z));
+        holes.push(new THREE.CylinderGeometry(0.0145, 0.0145, 0.001, 14).rotateZ(Math.PI / 2).translate(at + side * 0.0212, y, z)); // each in a dark ring of its own
+      }
+      for (const o of [...cap, ...holes]) o.deleteAttribute('uv');
+      mesh(merge(cap), mats.cap ?? m.greyPlastic, g, 'wheelCap');
+      mesh(merge(holes), m.dark, g, 'trimVents');
+      return g;
+    }
     mesh(lathe(prof, 28).rotateZ(-Math.PI / 2).translate(face + side * 0.03, 0, 0), mats.cap ?? (kind === 'trim' ? m.greyPlastic : m.chrome), g, 'wheelCap');
     if (kind === 'trim') {
       const vents = faceOpenings(10, capR * 0.75).map((p) => {

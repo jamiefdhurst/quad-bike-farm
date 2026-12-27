@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { doorGroup, rbox } from './carShell.ts';
-import { add, plate, tube } from './cabModel.ts';
+import { add, fitText, label, plate, tube } from './cabModel.ts';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_LINES } from './griffinBody.ts';
 import { GRIFFIN_SURFACE, griffinPanels } from './griffinPanels.ts';
 import { decalMesh } from './detail/decals.ts';
 import { buildWiper } from './detail/fittings.ts';
 import { fluteLens } from './detail/lamps.ts';
-import { bevelBox, mergeTrim, paddedSlab } from './detail/moulded.ts';
+import { bevelBox, mergeTrim, paddedSlab, skinRings, capRing, type Vec3 } from './detail/moulded.ts';
 import { BAY, buildCarBay, buildCarBonnet } from './engineBay.ts';
 import { partMark } from './partMarks.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { layOn, putPair, putPanel } from './skinFit.ts';
-import { mirrored, onSkin, panelGeometry, ribbon, sweep } from './skinPanels.ts';
+import { joined, mirrored, onSkin, panelGeometry, ribbon, sweep } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
 import { addRainGlassBetween, markWiper } from './wiperModel.ts';
 
@@ -26,7 +26,6 @@ export interface GriffinMats {
   faded: THREE.MeshStandardMaterial; wing: THREE.Material;
   lens: THREE.MeshStandardMaterial; tail: THREE.Material; smoked: THREE.Material; amber: THREE.Material; reverse: THREE.Material;
   black: THREE.Material; plastic: THREE.Material; under: THREE.Material; chrome: THREE.MeshStandardMaterial; steel: THREE.Material; rust: THREE.Material; glass: THREE.Material;
-  lining: THREE.Material;
 }
 
 const c = GRIFFIN_BODY;
@@ -79,9 +78,11 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.cPillar, M.paint, 'cPillar');
     putPair(root, P.jamb, M.paint);
     putPanel(root, P.roof, M.faded, 'roof');
-    for (const piece of [P.archFront, P.archRear, P.quarterStrip]) putPair(root, piece, M.plastic);
+    putPanel(root, joined(...[P.archFront, P.archRear].flatMap((p) => [p, mirrored(p)])), M.plastic, 'archTrim');
+    putPair(root, P.quarterStrip, M.plastic);
     for (const piece of [P.shutLines, P.gutter]) putPair(root, piece, M.black);
     for (const piece of [P.bonnetShut, P.hatchShut]) putPanel(root, piece, M.black);
+    const flaps: THREE.BufferGeometry[] = [];
     // The sill's black underside, tucked in below the paint.
     const foot = onSkin(ON, 'side', L.sillFoot.map(([z, y]): [number, number] => [z, y]));
     putPair(root, ribbon(ON, foot, foot.map(([x, y, z]) => [x - 0.03, y - 0.03, z]), { rows: 1, depth: -0.002 }), M.under, 'sill');
@@ -91,11 +92,12 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
         const liner = sweep(ON, over, [[0, -0.02], [0, zc < 0 ? -0.2 : -0.26], [0, -0.02]], { out: () => [1, 0, 0], caps: false }); // both its faces: the wheel's, and the one you'd see from the cabin
         putPanel(root, s > 0 ? liner : mirrored(liner), M.under);
         if (zc > 0) rbox(0.2, 0.04, 0.7, 0.01, M.under, s * 0.6, 0.66, zc, root); // the front arch's roof
-        rbox(0.15, zc < 0 ? 0.24 : 0.2, 0.014, 0.004, M.black, s * 0.668, zc < 0 ? 0.26 : 0.24, zc - 0.33, root); // a mudflap behind each wheel, ending well clear of the road (#612)
+        flaps.push(bevelBox(0.15, zc < 0 ? 0.24 : 0.2, 0.014, 0.004).translate(s * 0.668, zc < 0 ? 0.26 : 0.24, zc - 0.33));
       }
-      rbox(0.03, 0.36, 1.0, 0.01, M.under, s * 0.568, 0.43, 1.28, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
+      rbox(0.03, 0.36, 0.85, 0.01, M.under, s * 0.568, 0.43, 1.205, root); // the inner wing, up to under the engine bay's own (engineBay.ts, #921)
       rbox(0.03, 0.4, 0.75, 0.01, M.under, s * 0.568, 0.5, -zF, root);
     }
+    add(mergeTrim(flaps), M.black, root, 'mudflap'); // one behind each wheel, ending well clear of the road (#612)
     rbox(0.4, 0.16, 0.2, 0.03, M.steel, -0.06, 0.36, BAY.griffin.hingeZ + 0.36, root); // the engine's sump and the gearbox's foot, across the car: the rest is drawn with the bonnet up (#921)
     putPanel(root, mirrored(P.filler), M.paint, 'fuelFlap'); // on the right quarter, a round flap in the paint
     putPanel(root, mirrored(P.fillerRing), M.black);
@@ -103,8 +105,12 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     for (const s of [-1, 1]) lie(add(new THREE.SphereGeometry(1, 14, 8).scale(0.029, 0.017, 0.011), M.amber, root), [s * ON.side(0.602, 0.866), 0.602, 0.866], 0.001);
     // The aerial, off the back of the roof.
     const at = ON.onto([0, ON.top(0, -0.97), -0.97], [0, 1, 0]);
-    add(new THREE.CylinderGeometry(0.009, 0.015, 0.026, 10), M.black, root).position.set(0, at[1] + 0.012, at[2]);
-    tube([0, at[1] + 0.02, at[2]], [0, at[1] + 0.36, at[2] - 0.17], 0.0022, M.black, root, 5);
+    const aerial = new THREE.Group(); // its own group, so the size check leaves it out as the published heights do
+    aerial.name = 'aerial';
+    add(new THREE.CylinderGeometry(0.009, 0.015, 0.026, 10), M.black, aerial).position.set(0, at[1] + 0.012, at[2]);
+    tube([0, at[1] + 0.02, at[2]], [0, at[1] + 0.36, at[2] - 0.17], 0.0022, M.black, aerial, 5);
+    aerial.userData.keep = true;
+    root.add(aerial);
   }
 
   // Each door: a group on its hinge, the skin's own panel with its window frame in one, the glass, the strip along it, the handle in its recess and the mirror
@@ -152,6 +158,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPanel(root, P.screenRubber, M.black);
     putPanel(root, P.scuttle, M.plastic, 'scuttle');
     putPanel(root, P.cowl, M.black);
+    putPair(root, P.corner, M.black);
     putPair(root, P.quarterGlass, M.glass, 'quarterGlass');
     for (const piece of [P.quarterRubber, P.quarterFrit]) putPair(root, piece, M.black);
     // The slots in the scuttle that the heater breathes through.
@@ -192,18 +199,33 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     for (const piece of [P.hatch, P.recess, P.hatchInner]) on(piece, M.paint);
     on(P.hatchGlass, M.glass);
     for (const piece of [P.hatchRubber, P.hatchFrit]) on(piece, M.black);
-    const pod = new THREE.Shape([[-0.05, -0.054], [-0.046, 0.01], [-0.036, 0.04], [-0.016, 0.055], [0.016, 0.055], [0.036, 0.04], [0.046, 0.01], [0.05, -0.054]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const half = new THREE.SplineCurve(([[0, 0.055], [0.022, 0.051], [0.037, 0.036], [0.044, 0.008], [0.048, -0.04], [0.042, -0.052], [0, -0.055]] as const).map(([x, y]) => new THREE.Vector2(x, y))).getPoints(24);
+    const pod = new THREE.Shape([...half, ...half.slice(1, -1).reverse().map((q) => new THREE.Vector2(-q.x, q.y))]);
     onHatch(add(new THREE.ExtrudeGeometry(pod, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 }), M.plastic, H, 'hatchHandle'), 0, 0.88, -0.002);
-    onHatch(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0, 0.853, 0.017);
-    onHatch(decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }), 0, 0.903, 0.0155).userData.decal = true;
-    H.add(H.children[H.children.length - 1]);
+    onHatch(add(new THREE.CylinderGeometry(0.012, 0.012, 0.006, 14).rotateX(Math.PI / 2), M.chrome, H), 0, 0.853, 0.0145);
+    H.add(onHatch(decalMesh('badge', { maker: 'ashby' }, { width: 0.062 }), 0, 0.903, 0.0155));
     // The rear wiper, its spindle under the glass.
     const rw = buildWiper({ len: 0.42, mats: { arm: M.black } });
     onHatch(rw, 0.1, 0.925, 0.004);
-    rw.rotation.z = Math.PI * 0 + 0.13;
+    rw.rotation.z = 0.13;
     H.add(rw);
     if (!passing) rbox(0.09, 0.05, 0.03, 0.008, M.black, 0, 0.67 - yr, -1.685 - zr, H); // its catch, in the middle of its inner foot
     H.add(onHatch(plate(reg, '#e8c51c', H, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.725, -0.009));
+    if (own) { // Jess's black spoiler, off the hatch's top edge and out over the glass, and her sticker in it
+      const wing = Array.from({ length: 13 }, (_, i): Vec3[] => {
+        const x = 0.47 - (0.94 * i) / 12;
+        const y = ON.top(Math.abs(x), -1.165) - 0.004;
+        const e = Math.sqrt(Math.max(0, 1 - Math.abs(x / 0.47) ** 6)) * 0.5 + 0.5; // drawn in at its ends
+        return [[x, y, -1.165], [x, y + 0.016, -1.185], [x, y + 0.026, -1.24], [x, y + 0.03 * e, -1.165 - 0.155 * e], [x, y + 0.02 * e, -1.165 - 0.155 * e], [x, y + 0.004, -1.25], [x, y - 0.03, -1.2]].map(([a, b, z]): Vec3 => [a, b - yr, z - zr]);
+      });
+      add(mergeTrim([skinRings(wing, { crease: 0.8 }), capRing(wing[0], [1, 0, 0]), capRing(wing[12], [-1, 0, 0])]), M.black, H, 'jessSpoiler');
+      onHatch(label(0.3, 0.07, 800, (g, w, h) => {
+        g.fillStyle = '#f2f2f2';
+        g.fillRect(0, h * 0.7, w, h * 0.18);
+        g.fillStyle = '#ff6a1a';
+        fitText(g, 'BRAP', w / 2, h * 0.38, h * 0.6, w * 0.6);
+      }, H), 0, 1.1, 0.006).name = 'jessSticker';
+    }
     root.add(H);
     for (const s of [-1, 1]) { // the struts: a body end low on each pillar's inside, aimed at a hatch end beside its glass (stretched and turned by poseGriffinHatch)
       const strut = new THREE.Group();
@@ -225,23 +247,29 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     // The bonnet lifts from a hinge a hand's width ahead of the screen (engineBay.ts, #921): the scuttle behind it stays put.
     buildCarBonnet(root, 'griffin', {
       skin: (on) => { putPanel(on, P.bonnet, M.faded, 'bonnetSkin'); },
-      upperAt: griffinBonnetAt, t: 0.035, paint: M.faded, rail: GRIFFIN_INNER_WING - 0.03, nose: 1.86, slam: { y: 0.6, z: 1.72 },
+      upperAt: griffinBonnetAt, t: 0.035, paint: M.faded, rail: GRIFFIN_INNER_WING - 0.03, nose: 1.86, slam: { y: 0.6, z: 1.755 },
     });
-    if (!passing) buildCarBay(root, 'griffin', { upperAt: griffinBonnetAt, t: 0.035, paint: M.paint, grime: 0.6, inner: GRIFFIN_INNER_WING, wing: 0.66, slam: 1.7, strut: zF, slamPanel: true });
-    putPanel(root, P.grille, M.under, 'apron');
+    if (!passing) buildCarBay(root, 'griffin', { upperAt: griffinBonnetAt, t: 0.035, paint: M.paint, grime: 0.6, inner: GRIFFIN_INNER_WING, wing: 0.66, slam: 1.735, strut: zF, slamPanel: true });
+    putPanel(root, P.grille, M.under, 'grille');
     putPanel(root, P.grilleWall, M.black);
     putPanel(root, P.slat, M.black);
     for (const piece of [P.headlamp, mirrored(P.headlamp)]) add(fluteLens(panelGeometry(piece), M.lens), M.lens, root);
     putPair(root, P.indicator, M.amber);
     putPair(root, P.lampRim, M.black);
-    putPair(root, P.frontBumper, M.plastic);
+    putPanel(root, joined(P.frontBumper, mirrored(P.frontBumper)), M.plastic, 'bumper');
     putPanel(root, P.grooves, M.under);
     const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.075 });
     badge.position.set(0, 0.572, ON.end(0, 0.572, 1) + 0.008);
     rbox(0.084, 0.034, 0.03, 0.006, M.black, 0, 0.572, ON.end(0, 0.572, 1) - 0.0085, root);
     root.add(badge);
     for (const s of [-1, 1]) lie(rbox(0.024, 0.01, 0.018, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.24, 0.89, 1.207]), 0.004); // the washers' jets
-    lie(plate(reg, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 }), [0, 0.442, ON.end(0, 0.442, 1)], 0.012);
+    // The plate, bent to the bumper as it is screwed on.
+    const front = plate(reg, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
+    const bent = new THREE.PlaneGeometry(0.52, 0.13, 12, 1).translate(0, 0.442, 0);
+    const p = bent.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, ON.end(Math.abs(p.getX(i)), 0.442, 1) + 0.0105);
+    bent.computeVertexNormals();
+    front.geometry = bent;
   }
 
   // The tail: the tall lamps with their smoked band, the bumper, the exhaust (hers is a big chrome can).
@@ -251,8 +279,11 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     putPair(root, P.tailAmber, M.amber);
     putPair(root, P.tailReverse, M.reverse);
     putPair(root, P.tailRim, M.black);
-    putPair(root, P.rearBumper, M.plastic);
-    rbox(1.04, 0.03, 0.05, 0.01, M.black, 0, 0.622, -1.655, root); // the cargo sill's rubber seal
+    if (!passing) { // and the back of each, which you see from inside
+      const { position, normal, index } = P.tailRim;
+      putPair(root, { position: position.map((v, i) => v - normal[i] * 0.014), normal: normal.map((v) => -v), index: [...index].reverse() }, M.under);
+    }
+    putPanel(root, joined(P.rearBumper, mirrored(P.rearBumper)), M.plastic, 'bumper');
     const [NX, ez] = [-0.5, c.tail - 0.04]; // the can's middle, on the driver's side, and its mouth
     tube([-0.4, 0.22, -0.6], [NX, 0.22, ez + 0.2], 0.03, M.rust, root, 6);
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21); // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front

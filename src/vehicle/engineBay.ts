@@ -106,7 +106,7 @@ export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay;
   tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
   crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
-  griffin: { car: true, face: 1.88, hingeZ: 1.0, open: 1.05, engine: 'griffin' },
+  griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.0, open: 1.05, engine: 'vauclair' },
   yak: { face: 1.41, inner: 0.4, wingTop: 0.81, hinge: { y: 0.9, z: 0.6 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
 };
@@ -650,7 +650,7 @@ export function buildCarBay(
   mesh(new THREE.BoxGeometry(inner * 2, bw - yLow, 0.02).translate(0, (bw + yLow) / 2, hz - 0.012), panel, g);
   if (body.slamPanel) { // the slam panel's top rail across the front, under the bonnet's front edge
     const y = under(slam + 0.02) - 0.03;
-    box(inner * 2 + 0.04, 0.04, 0.05, 0.008, panel, 0, y, slam + 0.02);
+    box(inner * 2 - 0.1, 0.04, 0.05, 0.008, panel, 0, y, slam + 0.02); // from lamp to lamp
   }
   const slamY = body.slamPanel ? under(slam + 0.02) - 0.01 : upperAt(slam + 0.02);
   box(0.07, 0.045, 0.035, 0.006, m.steel, 0, slamY - 0.03, slam - 0.015); // the bonnet's lock on the slam panel, its release cable to the cab

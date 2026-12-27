@@ -6,6 +6,9 @@
 // to be drawn at 1.15 times its size; this one is the real size.
 
 import type { SkinNumbers } from './carSkin.ts';
+import type { FrontSeat, Pad } from './detail/carSeats.ts';
+import type { CardShape } from './detail/doorCards.ts';
+import type { HoodRing } from './detail/moulded.ts';
 
 export const GRIFFIN_R = 0.274; // 155/70 x 13 tyres
 export const GRIFFIN_TYRE_W = 0.155;
@@ -32,6 +35,7 @@ export const GRIFFIN_BODY = {
   round: true, // the upper line is a smooth curve through its points, not straight lines: the Griffin B is all curves
   screenBase: [0.8, 0.9],
   screenTop: [0.17, 1.335], // the glass itself is the skin's
+  screenAt: 0.483, // as the built glass is (a test holds it to that)
   roofRear: [-1.14, 1.365], // the hatch's hinge
   hatchBottom: [-1.59, 0.958], // the foot of its glass
   tumble: 0.36,
@@ -96,8 +100,8 @@ export const GRIFFIN_LINES = {
   screenFoot: [[0.6435, 0.931, 0.832], [0.612, 0.951, 0.794], [0.357, 0.945, 0.868], [0, 0.952, 0.88]],
   gutter: [[0.5, 0.168], [0.493, -0.25], [0.485, -0.7], [0.466, -1.13]], // from above: the black strip down each side of the roof
   bonnetSide: [[0.6, 1.735], [0.608, 1.667], [0.62, 1.513], [0.632, 1.299], [0.638, 1.1], [0.641, 0.98], [0.638, 0.89]], // from above
-  bonnetFront: [[0, 0.616], [0.242, 0.612], [0.296, 0.609], [0.312, 0.601], [0.32, 0.588], [0.384, 0.588], [0.385, 0.599], [0.401, 0.623], [0.441, 0.66], [0.496, 0.6885], [0.5505, 0.701], [0.6, 0.6985]], // over the grille and the lamp
-  lampSide: [[0.6, 0.6985], [0.639, 0.678], [0.6645, 0.6435], [0.6745, 0.595]],
+  bonnetFront: [[0, 0.616], [0.242, 0.612], [0.296, 0.609], [0.312, 0.601], [0.32, 0.588], [0.384, 0.588], [0.385, 0.599], [0.401, 0.623], [0.441, 0.66], [0.496, 0.6885], [0.5505, 0.701], [0.6, 0.6996]], // over the grille and the lamp
+  lampSide: [[0.6, 0.6996], [0.639, 0.678], [0.6645, 0.6435], [0.6745, 0.595]],
   lampFoot: [[0.384, 0.588], [0.388, 0.574], [0.4015, 0.5605], [0.4335, 0.554], [0.5375, 0.5525], [0.6285, 0.557], [0.66, 0.572], [0.6745, 0.595]],
   grilleFoot: [[0, 0.525], [0.202, 0.532], [0.28, 0.543], [0.31, 0.565], [0.32, 0.588]],
   hatchTop: [[0, 1.377, -1.148], [0.21, 1.37, -1.152], [0.385, 1.362, -1.15], [0.466, 1.363, -1.13]],
@@ -112,7 +116,63 @@ export const GRIFFIN_TRIM = {
   grooves: { front: { y: 0.505, z: 1.573 }, frontLow: { y: 0.29, z: 1.52, slot: { x: 0.323, top: 0.341 } }, rear: { y: 0.575, z: -1.57 }, rearLow: { y: 0.36, z: -1.63 }, high: 0.008 },
   foot: { front: [[0.588, 0.16, 1.62], [0.3, 0.162, 1.82], [0, 0.166, 1.846]], rear: [[0.6, 0.33, -1.6], [0.3, 0.333, -1.69], [0, 0.335, -1.72]] },
   tailLamp: { smoke: [0.675, 0.759], reverse: [0.594, 0.731, 0.032] }, // the smoked band across it, and the clear lens in that: x, y and radius
+  // The trim round the wheels and the bumpers' corners stand out from the paint, by this much at their widest: the trim's over the wheel and where it meets the
+  // bumper, then the bumper's, how far along it that fades out, and [height, share] up its end.
+  flare: {
+    front: { trim: [0.038, 0.035], out: 0.03, over: 0.17, up: [[0.2, 0.1], [0.3, 0.25], [0.44, 0.6], [0.53, 1], [0.56, 1], [0.6, 0]] },
+    rear: { trim: [0.031, 0.024], out: 0.018, over: 0.15, up: [[0.33, 0.2], [0.45, 0.6], [0.54, 1], [0.6, 1], [0.665, 0]] },
+  },
   indicator: 0.622, // the outer part of the headlamp, from this far out
   filler: { z: -1.339, y: 0.87, r: 0.068 },
   recess: [[0.297, 0.655], [0.297, 0.784], [0.286, 0.812], [0.249, 0.823]], // the hatch pressed in round the plate
 } as const;
+
+type Line = readonly (readonly [number, number])[];
+
+/** The seats' pads (detail/carSeats.ts): the front ones it left the factory with, Jess's buckets, and the back bench. */
+const CUSHION: Pad = { w: 0.5, len: 0.49, corner: [0.03, 0.12], narrow: 0.02, roll: 0.036, soft: 0.075, tuck: 0.02, swell: 0.012, bow: 0.022, thick: [0.055, 0.085, 0.1], cloth: [[-0.2, 0.2]] };
+const BACK: Pad = { w: 0.49, len: 0.57, corner: [0.03, 0.12], narrow: 0.045, roll: 0.034, soft: 0.075, tuck: 0.02, swell: 0.014, bow: 0.034, thick: [0.026, 0.1, 0.03], cloth: [[-0.19, 0.19]] };
+const BENCH: Pad = { w: 1.05, len: 0.46, corner: [0.03, 0.09], roll: 0.034, soft: 0.06, tuck: 0.02, swell: 0.012, bow: 0.014, thick: [0.06, 0.08, 0.1], cloth: [[-0.49, -0.02], [0.02, 0.49]] };
+const FITTED = { hinge: [-0.01, -0.012], lean: 0.24, below: 0.045, foot: -0.197 } as const; // where the back hinges, and how it leans
+
+/** The dash's sections ([forward, up] points from the foot of the screen, over the top, round the fat roll along its front and down to underneath), each with as many points as the next. */
+const OVER: Line = [[0.85, 0.906], [0.79, 0.921], [0.7, 0.918], [0.62, 0.9], [0.565, 0.878]];
+const ROLL: Line = [[0.527, 0.861], [0.5, 0.867], [0.47, 0.859], [0.447, 0.837], [0.438, 0.805], [0.446, 0.775], [0.464, 0.754]];
+const GLOVEBOX: Line = [[0.456, 0.746], [0.45, 0.71], [0.45, 0.66], [0.457, 0.62], [0.476, 0.59], [0.51, 0.575], [0.6, 0.57], [0.7, 0.6]];
+const KNEES: Line = [[0.478, 0.744], [0.486, 0.71], [0.496, 0.66], [0.51, 0.62], [0.532, 0.59], [0.565, 0.575], [0.62, 0.57], [0.7, 0.6]];
+
+/**
+ * The inside, after the photos of the same car. Its shapes are the real one's; its places are the game's: your eye, the seats, the wheel and the dials
+ * were fixed before it and stay (tests/fixedPoints.json).
+ */
+export const GRIFFIN_CABIN = {
+  seat: { ...FITTED, cushion: CUSHION, back: BACK } satisfies FrontSeat,
+  bucket: {
+    ...FITTED, cushion: { ...CUSHION, corner: [0.03, 0.07], soft: 0.05, swell: 0.045, cloth: [[-0.135, 0.135]] },
+    back: { w: 0.5, len: 0.77, corner: [0.03, 0.11], narrow: 0.115, roll: 0.034, soft: 0.05, tuck: 0.02, swell: 0.048, bow: 0.036, thick: [0.026, 0.1, 0.03], cloth: [[-0.13, 0.13]] },
+  } satisfies FrontSeat,
+  bench: { cushion: BENCH, back: { ...BENCH, len: 0.44, corner: [0.03, 0.08], roll: 0.03, thick: [0.08, 0.1, 0.05] } satisfies Pad, lean: 0.2 },
+  dash: [
+    { x: 0.68, section: [...OVER, ...ROLL, ...GLOVEBOX] }, { x: -0.12, section: [...OVER, ...ROLL, ...GLOVEBOX] },
+    { x: -0.122, section: [...OVER, ...ROLL, ...KNEES] }, { x: -0.68, section: [...OVER, ...ROLL, ...KNEES] },
+  ],
+  roll: { z: 0.5, y: 0.805, r: 0.062, collars: [0.528, 0.158] },
+  // The middle, standing out of it from over the vents to under the radio: `face` is its front, [forward, up] at its top and its foot.
+  stack: { half: 0.145, section: [[0.58, 0.872], [0.5, 0.878], [0.446, 0.874], [0.424, 0.862], [0.414, 0.842], [0.413, 0.76], [0.419, 0.66], [0.426, 0.55], [0.431, 0.515], [0.446, 0.5], [0.6, 0.49]] satisfies Line, face: [[0.413, 0.76], [0.426, 0.55]] },
+  clock: [
+    { top: [0.7, 0.914], foot: [0.69, 0.895], w: 0.19, r: 0.006 }, { top: [0.6, 0.938], foot: [0.57, 0.872], w: 0.25, r: 0.024 }, { top: [0.513, 0.936], foot: [0.522, 0.868], w: 0.264, r: 0.028 },
+    { top: [0.507, 0.928], foot: [0.516, 0.876], w: 0.248, r: 0.022 }, { top: [0.545, 0.92], foot: [0.545, 0.882], w: 0.224, r: 0.014 },
+  ] satisfies HoodRing[],
+  // The hood round the dials: a tall arch out of the dash, over its rolled lip and back in to them.
+  hood: [
+    { top: [0.76, 0.925], foot: [0.5, 0.75], w: 0.5, r: 0.07 }, { top: [0.6, 0.985], foot: [0.456, 0.735], w: 0.476, r: 0.12 }, { top: [0.43, 0.992], foot: [0.424, 0.733], w: 0.456, r: 0.125 },
+    { top: [0.412, 0.982], foot: [0.416, 0.742], w: 0.438, r: 0.118 }, { top: [0.415, 0.968], foot: [0.42, 0.755], w: 0.41, r: 0.106 }, { top: [0.475, 0.952], foot: [0.45, 0.768], w: 0.38, r: 0.09 },
+  ] satisfies HoodRing[],
+  door: { x: 0.688, from: -0.395, to: 0.66, foot: 0.33, top: 0.858, corner: 0.05, ribs: [0.62, 0.63], winder: { z: 0.33, y: 0.665, arm: [-0.07, 0.04] } } satisfies CardShape,
+  kick: { from: -0.385, to: 0.65, foot: 0.336, top: 0.505, grille: [0.36, 0.62] }, // the moulded plastic along its foot, and the slats over the speaker
+  pull: { z: 0.14, y: 0.795, foot: [-0.045, 0.655] }, // the black catch and the handle that hooks down from it
+  quarter: { x: 0.675, from: -1.36, to: -0.45, foot: 0.634, top: 0.915, corner: 0.012, ribs: [0.72, 0.73] } satisfies CardShape,
+  quarterLow: { x: 0.675, from: -0.835, to: -0.45, foot: 0.31, top: 0.631, corner: 0.012 } satisfies CardShape, // ahead of the wheel arch, under that one
+  arch: { x: 0.535, r: 0.372, z: -1.215, y: 0.25 }, // the wheel arches' inner faces, beside the bench and in the boot
+  console: [[0.44, 0.4], [0.33, 0.386], [0.25, 0.372], [0.05, 0.362], [-0.12, 0.354], [-0.19, 0.335]] satisfies Line, // along the tunnel: [forward, up]
+};
