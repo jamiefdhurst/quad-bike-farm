@@ -373,7 +373,7 @@ function paintKiosk(ctx: Ctx, random: Random): void {
   say(ctx, KIOSK_NUMBER, P.place.x + 65, P.place.y + 88, 17, { wide: 122 });
   say(ctx, 'by the shop', P.place.x + 65, P.place.y + 114, 12, { weight: 'normal' });
   steps(ctx, random, P.left, ['HOW TO', 'MAKE A CALL'], [
-    ['Lift the handset', 'listen for the tone'], ['Put in your coins', 'four pennies or more'], ['Dial the number', 'let the dial run back'], ['When they answer', 'press button A'], ['No reply?', 'press B for your coins'],
+    ['Lift the handset', 'listen for the tone'], ['Put in your coins', 'four pennies or more'], ['Dial the number', 'let the dial run back'], ['When they answer', 'press button A'], ['No reply?', 'button B, coins back'],
   ]);
   steps(ctx, random, P.right, ['CALLS AND', 'CHARGES'], [
     ['Local calls', '3 minutes for 4d'], ['Trunk calls', 'dial 0, ask for trunks'], ['Directory', 'dial 192'], ['The time', 'dial 952'], ['Out of order?', 'tell the post office'],
