@@ -25,26 +25,33 @@ export function carBody(model, { skin, lift, arch }) {
       if (f <= 0 && first === null) first = t;
     }
     if (deepest >= -0.015) return null;
-    if (dir[2] && inArch(origin[1], origin[2] + dir[2] * first)) return null; // round the corner, into an arch
-    const n = skin.normal([Math.abs(origin[0] + dir[0] * first), origin[1] - lift, origin[2] + dir[2] * first]);
+    const at = origin[1] + dir[1] * first;
+    if (dir[2] && inArch(at, origin[2] + dir[2] * first)) return null; // round the corner, into an arch
+    const n = skin.normal([Math.abs(origin[0] + dir[0] * first), at - lift, origin[2] + dir[2] * first]);
     const square = Math.abs(dir[0] ? n[0] : n[2]);
     return first + IN / Math.max(0.1, square); // the furthest it may get: further along a ray that meets the skin at a slant
   };
 
   return {
     /** Rays in from both sides, between two z's and up from `y0` to `y1`: how many were shot, and where one got too far in. */
-    sideHoles({ z0, z1, y0, y1, step = 0.0497 }) {
+    sideHoles({ z0, z1, y0, y1, step = 0.0497, slants = [[0, 0]], skip = () => false }) {
       const holes = [];
       let shot = 0;
       for (const s of [1, -1]) {
         for (let z = z0; z <= z1; z += step) {
           for (let y = y0 + lift; y <= y1 + lift; y += step) {
             if (inArch(y, z)) continue;
-            const due = skinAlong([s * 3, y, z], [-s, 0, 0], 2.1, 3);
-            if (due === null) continue;
-            shot++;
-            const h = firstHit([s * 3, y, z], [-s, 0, 0]);
-            if (!h || h.distance > due) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}`);
+            if (skip(y - lift, z)) continue;
+            for (const [dy, dz] of slants) { // how far it comes down, and back, for each metre in: a gap can show from one way and not another
+              const from = [s * 3, y - dy * 2.3, z - dz * 2.3];
+              const l = Math.hypot(1, dy, dz);
+              const way = [-s / l, dy / l, dz / l];
+              const due = skinAlong(from, way, 2.1 * l, 3 * l);
+              if (due === null) continue;
+              shot++;
+              const h = firstHit(from, way);
+              if (!h || h.distance > due) holes.push(`side ${s} z ${z.toFixed(2)} y ${y.toFixed(2)}${dy || dz ? ` from ${dy},${dz}` : ''}`);
+            }
           }
         }
       }

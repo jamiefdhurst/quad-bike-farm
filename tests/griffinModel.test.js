@@ -126,6 +126,13 @@ describe('the Griffin at its real size', () => {
     expect(holes).toEqual([]);
   }, 60000);
 
+  it('has none round the glass of its rear side windows from above, below, behind or ahead either', () => {
+    const { shot, holes } = body().sideHoles({ z0: -1.45, z1: -0.55, y0: 0.9, y1: 1.285, step: 0.0231, slants: [[-0.9, 0], [0.5, 0], [0, 0.9], [0, -0.9], [-0.6, 0.6]],
+      skip: (y, z) => z < -1.2 && y > 1.2 }); // the roof's rear corner, under the spoiler
+    expect(shot).toBeGreaterThan(3000);
+    expect(holes).toEqual([]);
+  }, 60000);
+
   it('has no holes in its back or its front (round the hatch, the lamps, the bumper, the grille, the bonnet and the screen)', () => {
     const { shot, holes } = body().endHoles({ x: 0.7517, y0: 0.3613, y1: 1.35 });
     expect(shot).toBeGreaterThan(900);
