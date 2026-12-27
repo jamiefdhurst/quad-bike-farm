@@ -242,14 +242,17 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
     const [foot, tie] = [crown - 1.3, crown - 0.82];
     const round = (y: number): number => (y > tie ? 0.052 + 0.05 * Math.sin(((crown - y) / (crown - tie)) * Math.PI) : 0.055 + (0.075 * (tie - y)) / (tie - foot));
     for (let i = 0; i < panels; i++) {
-      put(g, clothSheet(i, 6, 9, (u, v) => {
+      put(g, clothSheet(i, 6, 8, (u, v) => { // (its fourth row of points is at the tie, where it is narrowest)
         const y = foot + (crown - 0.02 - foot) * v + (v === 0 ? 0.03 * Math.cos(u * 2 * Math.PI) : 0);
         const fold = 1 + 0.42 * Math.sin(u * Math.PI);
         return out(-turn(i + u) - 0.5 * Math.sin(u * Math.PI) * (1 - v), v === 1 ? 0.0455 : (round(y) + 0.004) * fold, y);
       }), cloth);
       put(g, bar(out(turn(i), 0.042, crown - 0.03), out(turn(i), 0.055, foot - 0.045), 0.007, 5), M.timber);
     }
-    put(g, new THREE.CylinderGeometry(0.0855, 0.0855, 0.035, 16, 1, true).translate(0, tie, 0), M.weathered); // the strap
+    const strap = new THREE.CylinderGeometry(0.0895, 0.0895, 0.035, 24, 1, true).translate(0, tie, 0); // round the outside of every fold
+    const uv = strap.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.55 + 0.4 * uv.getX(i), 0.4 + 0.03 * uv.getY(i)); // of the cream cloth
+    put(g, strap, cloth);
     put(g, new THREE.CylinderGeometry(0.036, 0.036, 0.07, 10).translate(0, foot + 0.14, 0), M.timber); // the runner, let down
     return;
   }
@@ -273,7 +276,7 @@ function parasolIn(g: THREE.Object3D, M: VillageMaterials, cloth: THREE.Material
     };
     put(g, clothSheet(i, 6, 5, (u, v) => at2(1 - u, r + (vent - r) * v)), cloth);
     // The valance, hung from the edge in two scallops a panel.
-    put(g, clothSheet(i, 12, 2, (u, v) => {
+    put(g, clothSheet(i, 20, 2, (u, v) => {
       const p = at2(1 - u, r);
       p.y -= (1 - v) * valance * (0.62 + 0.38 * Math.abs(Math.sin(u * 2 * Math.PI)));
       return p;
@@ -317,11 +320,9 @@ function buildPostSign(ctx: PubGardenContext, S: VillageShape, surface: SurfaceA
   put(g, new THREE.CylinderGeometry((post + 0.004) / Math.SQRT2, (post + 0.09) / Math.SQRT2, 0.05, 4, 1, true).rotateY(Math.PI / 4).translate(0, 0.445, 0), M.timber);
   put(g, sawnTimber(post + 0.07, 0.035, post + 0.07, 0.6).translate(0, high + 0.0125, 0), M.lead);
   put(g, new THREE.ConeGeometry((post + 0.03) / Math.SQRT2, 0.1, 4).rotateY(Math.PI / 4).translate(0, high + 0.078, 0), M.lead);
-  // The arm, let into the post, its end past the board with a turned drop under it, and the brace below it, clear of the board.
+  // The arm, let into the post, its end past the board, and the brace below it, clear of the board.
   const mid = arm.under + arm.deep / 2;
   put(g, sawnTimber(0.11, arm.deep, arm.long - 0.04, 0.6).translate(0, mid, arm.long / 2 + 0.02), M.timber);
-  put(g, new THREE.SphereGeometry(0.035, 8, 6).translate(0, arm.under - 0.03, arm.long - 0.045), M.timber);
-  put(g, new THREE.CylinderGeometry(0.016, 0.022, 0.04, 8).translate(0, arm.under - 0.002, arm.long - 0.045), M.timber);
   put(g, strut(V(0, arm.under - 0.36, post / 2 - 0.03), V(0, arm.under + 0.03, 0.46), 0.09, 0.09), M.timber);
   // An iron strap round the post holds the arm in, with a bolt through each side.
   for (const s of [-1, 1]) {

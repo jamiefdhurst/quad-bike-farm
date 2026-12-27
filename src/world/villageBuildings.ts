@@ -9,6 +9,7 @@ import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
 import { PARKED_SIZES } from './neighbourFarm.ts';
 import { MOT_BAY, forecourtMarkings, gardenHedges, CAR_PARK_LIFT, FORECOURT_LIFT, APRON_LIFT, TERRACE_LIFT } from './village.ts';
 import { Frame, shellAndRoof, chimney, louvre, windowAt, bayWindow, doorAt, porch, dormer, gableGeometry, eavesGutter, downpipe, flowerClump, flowerTub } from './villageKit.ts';
+import { litFromAbove } from './kits/nature.ts';
 import { cladMaterial, feltMaterial } from './kits/timber.ts';
 import { renderWeatherMaterial } from './kits/walls.ts';
 import { tiledUVs } from './kits/workshop.ts';
@@ -421,7 +422,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   pubABoard(f.group, M, board.material, parts.aBoard.x, parts.aBoard.z, underfoot(ctx, f, TERRACE_LIFT));
   f.solid(parts.aBoard.x, 0.5, parts.aBoard.z, VILLAGE_SOLID.aBoard, 0.5, VILLAGE_SOLID.aBoard);
   // The beer garden's picnic tables, a parasol through the second. The rest of what stands outside is made after everything else (pubGardenProps.ts `buildPubGarden`).
-  const cloth = new THREE.MeshStandardMaterial({ map: parasolTexture(stream(1543, 'parasol')), roughness: 0.9, side: THREE.DoubleSide });
+  const cloth = litFromAbove(new THREE.MeshStandardMaterial({ map: parasolTexture(stream(1543, 'parasol')), roughness: 0.9, side: THREE.DoubleSide })); // (the daylight comes through it)
   const surface = pubGround(S, ctx.heights.heightAt);
   S.v.pub.benches.forEach((t, i) => picnicTable(ctx, t.x, t.z, { surface, parasol: i > 0 ? cloth : null }));
   return { frame: f, board, sign, cloth };

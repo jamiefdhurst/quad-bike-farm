@@ -319,7 +319,7 @@ export function pubSignTexture(random: () => number, name = 'The Plough & Harrow
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const words = name.toUpperCase().split(' & ');
-    ctx.font = 'bold 40px Georgia, serif';
+    ctx.font = 'bold 34px Georgia, serif'; // (its longer line clear of the scroll's ends)
     ctx.fillText(`${words[0]} &`, w / 2, 62);
     ctx.fillText(words[1] ?? '', w / 2, 100);
     ctx.fillStyle = '#efe0b0';
@@ -737,11 +737,15 @@ export function parasolTexture(random: () => number): Texture {
         const x = x0 + random() * half;
         const y = random() * h * 0.7;
         const long = 30 + random() * 90;
-        const run = ctx.createLinearGradient(0, y, 0, y + long);
-        run.addColorStop(0, 'rgba(60,54,38,0)');
-        run.addColorStop(1, `rgba(60,54,38,${0.05 + random() * 0.09})`);
+        const run = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); // no hard edge to it, close to
+        run.addColorStop(0, `rgba(60,54,38,${0.05 + random() * 0.09})`);
+        run.addColorStop(1, 'rgba(60,54,38,0)');
         ctx.fillStyle = run;
-        ctx.fillRect(x, y, 3 + random() * 9, long);
+        ctx.save();
+        ctx.translate(x, y + long / 2);
+        ctx.scale(4 + random() * 9, long / 2);
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
       }
       const sun = ctx.createLinearGradient(0, 0, 0, h); // faded towards the crown, grubby at the hem
       sun.addColorStop(0, 'rgba(255,250,225,0.13)');
