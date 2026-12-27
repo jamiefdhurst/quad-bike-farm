@@ -6,6 +6,7 @@ import type { DashState } from './dash.ts';
 import { buildSeatBelt } from './detail/belts.ts';
 import { buildHandbrake } from './detail/cabControls.ts';
 import { buildFrontSeat, buildRearBench, mergeUpholstery, padHeight } from './detail/carSeats.ts';
+import { decalMesh } from './detail/decals.ts';
 import { boxUv, buildDoorCard, mirrorX } from './detail/doorCards.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildDashBlock, buildDashHood, buildDashMoulding, capRing, mergeTrim, paddedSlab, roundedLoop, skinRings, type Vec3 } from './detail/moulded.ts';
@@ -485,7 +486,13 @@ export function addGriffinInside({ quad, root, trim, webbing, paint, dark, glass
     const wheel = addSteeringColumn({ quad, root, c, face: FACE, black: INNER, shroud: { size: [0.1, 0.17, 0.105], mat: INNER }, modern: true, key: { at: [0.0515, 0.06, 0.0], turn: -Math.PI / 2 } });
     const rimR = 0.17;
     if (own) wheel.add(buildSteeringWheel({ r: rimR, style: 'sport', mats: { boss: INNER, mark: red } })); // Jess's: small, on three spokes, its top open so you see the dials
-    else wheel.add(buildSteeringWheel({ r: rimR, style: 'hatch', mats: { rim: trim.dash, boss: trim.dash } }));
+    else { // the one it left the factory with, its maker's badge in the middle
+      wheel.add(buildSteeringWheel({ r: rimR, style: 'hatch', mats: { rim: trim.dash, boss: trim.dash } }));
+      const badge = decalMesh('badge', { maker: 'ashby' }, { width: 0.05 });
+      badge.position.set(0, 0.037, -0.004);
+      badge.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ');
+      wheel.add(badge);
+    }
     wheel.traverse((o) => { if (o instanceof THREE.Mesh && o.material === trim.dash) boxUv(o.geometry, 'plastic'); });
     addGrips(wheel, rimR);
     const gear = new THREE.Group();

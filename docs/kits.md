@@ -607,7 +607,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 29 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 6 | 12 | 6 | 30 |
 
 ### Fittings
 

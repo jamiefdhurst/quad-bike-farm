@@ -174,9 +174,12 @@ describe('the Griffin at its real size', () => {
     }
   });
 
-  it('wears the Ashby badge on its grille and its hatch', () => {
+  it('wears the Ashby badge on its grille, its hatch and the wheel it left the factory with (Jess has swapped hers for a small one)', () => {
     const badges = [];
     model.traverse((o) => { if (o.name === 'decal_badge') badges.push(o); });
+    const onWheel = [];
+    buildGriffinModel({ own: false }).getObjectByName('handlebars').traverse((o) => { if (o.name === 'decal_badge') onWheel.push(o); });
+    expect(onWheel).toHaveLength(1);
     const at = badges.map((o) => o.getWorldPosition(new THREE.Vector3()).z).sort((a, b) => a - b);
     expect(at).toHaveLength(2);
     expect(at[0]).toBeLessThan(-1.6);
