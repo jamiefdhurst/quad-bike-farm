@@ -303,6 +303,33 @@ describe('your Vauclair at its real size', () => {
     expect(holes.slice(0, 8)).toEqual([]);
   }, 60000);
 
+  it('shows nothing but its black linings in the arches, looked up into from low down on both sides', () => {
+    model.updateMatrixWorld(true);
+    const meshes = [];
+    model.traverseVisible((o) => { if (o.isMesh && !o.isSprite && !/^headlight/.test(o.name)) meshes.push(o); });
+    const seen = new Set();
+    let shot = 0;
+    for (const side of [1, -1]) {
+      for (const zc of [C.wheelbase / 2, -C.wheelbase / 2]) {
+        for (const [x, y, dz] of [[1.5, 0.2, 0.4], [1.4, 0.15, -0.4], [1.8, 0.35, 0.65], [1.8, 0.3, -0.6], [1.3, 0.1, 0]]) {
+          const from = new THREE.Vector3(side * x, y + C.lift, zc + dz);
+          for (let z = -0.37; z <= 0.24; z += 0.0131) {
+            for (let up = 0.4; up <= 0.6; up += 0.0131) {
+              if (Math.hypot(z, up - 0.27) > 0.31) continue; // inside the arch's edge all round, over the tyre
+              const way = new THREE.Vector3(side * 0.77, up + C.lift, zc + z).sub(from).normalize();
+              const h = new THREE.Raycaster(from, way, 0, 6).intersectObjects(meshes, false)[0];
+              shot++;
+              const c = h?.object.material.color;
+              if (!h || Math.max(c.r, c.g, c.b) > 0.02) seen.add(`${h ? `#${c.getHexString()}` : 'daylight'} side ${side} arch ${zc} from ${x},${y},${dz} at z ${z.toFixed(2)} y ${up.toFixed(2)}`);
+            }
+          }
+        }
+      }
+    }
+    expect(shot).toBeGreaterThan(5000);
+    expect([...seen].slice(0, 8)).toEqual([]);
+  });
+
   // Jamie's first look (#491) ---------------------------------------------------------------------------------------------------------------
 
   it('keeps the mud out of the inside: the vents and the rest of the dark fittings in there are clean materials', () => {

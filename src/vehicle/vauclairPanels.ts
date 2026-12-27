@@ -201,10 +201,11 @@ function cut(): VauclairPanels {
     const down = side(edge, true);
     const under = [last(down), ...full(foot)];
     const [h0, h1] = hole ? [hole[0], last(hole)] : [];
-    return cutPanel(skin, [
+    const half = cutPanel(skin, [
       { line: top, gap: FIT }, { line: down, gap: 0.0005 }, { line: spacedOn(under) },
       ...(h0 && h1 && hole ? [{ line: seam(last(under), h1) }, { line: back(hole), gap: 0.0005 }, { line: seam(h0, top[0]) }] : [{ line: seam(last(under), top[0]) }]),
     ], { facing: [0.7, 0, 0.7 * end], depth: PROUD, lip: 0.018, turn: 0.3, step: 0.09, through: end > 0 ? endEdge(0.32, 0.52, 1, 0.05) : endEdge(0.4, 0.56, -1, 0.05) });
+    return { ...half, position: half.position.map((v, i) => (i % 3 === 0 && Math.abs(v) < 0.001 ? 0 : v)) }; // right to the middle, so no line shows where the halves meet
   };
   const [[rx, ry], [fx, fy]] = T.recess;
   const hollow = rear([[0, ry], [rx, ry], [fx, fy], [0, fy]]);
@@ -252,7 +253,7 @@ function cut(): VauclairPanels {
     lampRim: cutPanel(skin, [{ line: [...lampBack, lampBack[0]] }], { facing: [0.3, 0.1, 1], depth: -0.006, lip: 0, turn: 0.4 }),
     tailAmber: lens(amberLoop), tailClear: lens(clearLoop, LENS - 0.0005), tailRed: joined(lens(redLoop), lens(cornerLoop)),
     tailRim: cutPanel(skin, [{ line: [...lampRing, lampRing[0]], gap: 0.0003 }], { facing: [0.45, 0.05, -0.9], depth: -0.003, lip: 0.016, turn: 0.4 }),
-    filler: cutPanel(skin, [{ line: [...fillerAt, fillerAt[0]], gap: 0.0015 }], { facing: [1, 0.4, 0], depth: 0.0008, lip: 0.003 }), fillerRing: sweep(skin, fillerAt, [[-0.0025, 0.0004], [0.0025, 0.0004]], { closed: true, turn: 0 }),
+    filler: cutPanel(skin, [{ line: [...fillerAt, fillerAt[0]], gap: 0.0015 }], { facing: [1, 0.4, 0], depth: 0.0008, lip: 0.003 }), fillerRing: sweep(skin, fillerAt, [[-0.0025, 0.0016], [0.0025, 0.0016]], { closed: true, turn: 0 }),
     frontBumper: bumper(frontTop, L.bumperFrontSide, T.foot.front, 1), rearBumper: bumper(rearTop, L.bumperRearSide, T.foot.rear, -1, hollow),
     recess: cutPanel(skin, both([{ line: hollow.filter((p) => p[1] > ry - 0.001) }, { line: seam(rear([[rx, ry]])[0], rear([[fx, fy]])[0]) }, { line: back(rear([[0, fy], [fx, fy]])) }]), { facing: [0, 0, -1], depth: -0.0125, lip: 0, step: 0.2, turn: 0.5 }),
     frontCheek: cheek(L.bumperFrontSide), rearCheek: cheek(L.bumperRearSide),

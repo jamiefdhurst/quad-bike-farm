@@ -86,9 +86,9 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
   // The carpet, up over the tunnel and the bulkhead, and the console along the tunnel with a tray in it ahead of the lever.
   function floor() {
     const front = zs - 0.09;
-    carpet(1.34, 0.03, front + 0.86, 0, CAR_FLOOR_TOP - 0.015, (front - 0.86) / 2);
-    carpet(1.12, 0.03, 0.68, 0, CAR_FLOOR_TOP - 0.015, -1.2);
-    for (const s of [-1, 1]) carpet(0.05, 0.05, 0.4, s * 0.69, CAR_FLOOR_TOP - 0.02, -0.655); // out to the sills beside the back seat's feet
+    carpet(1.34, 0.03, front + 0.835, 0, CAR_FLOOR_TOP - 0.015, (front - 0.835) / 2);
+    carpet(1.12, 0.03, 0.705, 0, CAR_FLOOR_TOP - 0.015, -1.1875);
+    for (const s of [-1, 1]) carpet(0.05, 0.035, 0.38, s * 0.69, CAR_FLOOR_TOP - 0.0125, -0.645); // out to the sills beside the back seat's feet
     carpet(1.366, 0.46, 0.04, 0, 0.54, zs - 0.085);
     carpet(1.32, 0.07, 0.04, 0, 0.285, zs - 0.085); // its foot inside the sills' paint, which come in there
     kit.tunnel([[front, 0.13], [0.3, 0.09], [0, 0.07], [-0.5, 0.075], [-0.72, 0.03], [-0.78, 0]]);
@@ -118,7 +118,8 @@ export function addVauclairInside({ quad, root, trim, webbing, glass, chrome }: 
       const out = ON.side(0.8, 0.74) - 0.03;
       block(0.026, 0.075, 1.2, 0.004, s * 0.673, 0.3105, 0.15); // the plastic tread along the sill
       block(out - 0.689, 0.5, 0.012, 0.003, (s * (out + 0.689)) / 2, 0.63, 0.666);
-      block(out - 0.683, 0.012, 0.08, 0.003, (s * (out + 0.683)) / 2, 0.878, 0.7); // and its top
+      const topOut = ON.side(0.885, 0.74) - 0.03; // (the side has leant in by there)
+      block(topOut - 0.683, 0.012, 0.08, 0.003, (s * (topOut + 0.683)) / 2, 0.878, 0.7); // and its top
     }
   }
 
