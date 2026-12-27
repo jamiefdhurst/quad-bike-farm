@@ -2,6 +2,7 @@
 // the fascias and hanging signs, the road signs, the pumps' faces and price board, the shop's shelves and awning, the garage's roller door. All drawn
 // in code; nothing is a real maker's or shop's name.
 
+import { crownJewels, crownShape, relief } from './castRelief.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
 import { DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type CanvasTexture } from 'three';
@@ -1084,15 +1085,6 @@ function lampBoxFace(random: () => number): Texture {
     grime.addColorStop(1, 'rgba(40,24,16,0.3)');
     ctx.fillStyle = grime;
     ctx.fillRect(0, 0, w, h);
-    /** Draws `shape` as cast in relief: a shadow below and right, a catch of light above and left, then the paint over it. */
-    const relief = (shape: (dx: number, dy: number) => void, fill = '#c41c22'): void => {
-      ctx.fillStyle = 'rgba(30,0,0,0.55)';
-      shape(2.5, 2.5);
-      ctx.fillStyle = 'rgba(255,190,180,0.45)';
-      shape(-1.5, -1.5);
-      ctx.fillStyle = fill;
-      shape(0, 0);
-    };
     /** A sunk line (the door's seam, the frame's edge): dark in the groove, a light lip below and right of it. */
     const groove = (x0: number, y0: number, x1: number, y1: number, width: number): void => {
       ctx.lineWidth = width;
@@ -1108,38 +1100,12 @@ function lampBoxFace(random: () => number): Texture {
     const title = 'POST OFFICE';
     const fit = Math.min(1, (w * 0.84) / ctx.measureText(title).width);
     ctx.font = `bold ${Math.floor(50 * fit)}px Georgia, "Times New Roman", serif`;
-    relief((dx, dy) => ctx.fillText(title, w / 2 + dx, h * 0.095 + dy));
+    relief(ctx, (dx, dy) => ctx.fillText(title, w / 2 + dx, h * 0.095 + dy));
     // The crown: a band, five points with a ball on each, arches meeting under a ball and cross.
     const cx = w / 2;
     const cy = h * 0.225;
-    relief((dx, dy) => {
-      const x = cx + dx;
-      const y = cy + dy;
-      ctx.fillRect(x - 58, y + 22, 116, 16);
-      ctx.beginPath();
-      ctx.moveTo(x - 58, y + 24);
-      for (let i = 0; i <= 4; i++) {
-        const px = x - 52 + i * 26;
-        const py = y - 10 - (i === 2 ? 22 : i % 2 ? 8 : 0);
-        ctx.lineTo(px - 9, y + 12);
-        ctx.lineTo(px, py);
-        ctx.lineTo(px + 9, y + 12);
-      }
-      ctx.lineTo(x + 58, y + 24);
-      ctx.closePath();
-      ctx.fill();
-      for (let i = 0; i <= 4; i++) {
-        ctx.beginPath();
-        ctx.arc(x - 52 + i * 26, y - 14 - (i === 2 ? 22 : i % 2 ? 8 : 0), 6, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.fillRect(x - 3, y - 62, 6, 22); // the cross on top
-      ctx.fillRect(x - 10, y - 55, 20, 6);
-    });
-    for (let i = 0; i < 5; i++) { // the band's jewels, sunk
-      ctx.fillStyle = 'rgba(40,0,0,0.6)';
-      ctx.fillRect(cx - 50 + i * 24, cy + 27, 8, 6);
-    }
+    relief(ctx, crownShape(ctx, cx, cy));
+    crownJewels(ctx, cx, cy);
     // The slot's dark mouth, its lower lip catching the light.
     const sx0 = L.slot.x0 * w;
     const sx1 = L.slot.x1 * w;
