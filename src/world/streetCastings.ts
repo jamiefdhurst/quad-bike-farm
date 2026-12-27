@@ -91,6 +91,15 @@ export const CAP: readonly Point[] = [[0.184, 3.655], [0.214, 3.652], [0.214, 3.
 /** How far the glass is from the lantern's middle at `y`. */
 export const glassAt = (y: number): number => LANTERN.foot.half + ((LANTERN.head.half - LANTERN.foot.half) * (y - LANTERN.foot.y)) / (LANTERN.head.y - LANTERN.foot.y);
 
+/** A bar's line with a point put in half way along each of its pieces, on the curve through them all (Catmull-Rom), so it bends where it is bent. */
+const eased = (line: readonly Point[]): Point[] => line.flatMap((b, i) => {
+  if (i === line.length - 1) return [b];
+  const [a, c] = [line[Math.max(0, i - 1)], line[i + 1]];
+  const d = line[Math.min(line.length - 1, i + 2)];
+  const half = (k: 0 | 1): number => (9 * (b[k] + c[k]) - a[k] - d[k]) / 16;
+  return [b, [half(0), half(1)] satisfies Point];
+});
+
 /** The bracket, [out over the road, up]: the bar the lantern hangs from, turned up at its end; the strut in an S up under it; and the scroll in the corner between them. */
 const coil = (cx: number, cy: number, r0: number, r1: number, from: number, turns: number, pieces: number): Point[] => Array.from({ length: pieces + 1 }, (_, i) => {
   const t = i / pieces;
@@ -99,9 +108,10 @@ const coil = (cx: number, cy: number, r0: number, r1: number, from: number, turn
   return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
 });
 export const BRACKET: ReadonlyArray<{ wide: number, thick: number, line: readonly Point[] }> = [
-  { wide: 0.032, thick: 0.03, line: [[0.02, LAMP.arm], [LAMP.reach + 0.05, LAMP.arm], [LAMP.reach + 0.105, LAMP.arm + 0.03], [LAMP.reach + 0.075, LAMP.arm + 0.075]] },
-  { wide: 0.026, thick: 0.024, line: [[0.05, 3.4], [0.19, 3.44], [0.33, 3.57], [0.47, 3.8], [0.63, 3.932]] },
-  { wide: 0.02, thick: 0.02, line: coil(0.2, 3.782, 0.158, 0.028, Math.PI / 2, 1.3, 9) },
+  { wide: 0.032, thick: 0.03, line: [[0.02, LAMP.arm], [LAMP.reach + 0.05, LAMP.arm]] },
+  { wide: 0.026, thick: 0.022, line: coil(LAMP.reach + 0.045, LAMP.arm + 0.052, 0.054, 0.014, -Math.PI / 2, 0.95, 8) }, // its end curled up and over
+  { wide: 0.026, thick: 0.024, line: eased([[0.05, 3.4], [0.19, 3.44], [0.33, 3.57], [0.47, 3.8], [0.63, 3.932]]) },
+  { wide: 0.02, thick: 0.02, line: coil(0.2, 3.782, 0.158, 0.028, Math.PI / 2, 1.3, 14) },
 ];
 
 // The street bench --------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -111,10 +121,10 @@ export const BENCH = { long: 1.8, ends: 0.79, slat: 0.03 };
 /** An end's bars from the side, [towards the front, up]: the back leg up to the backrest's top, the front leg up over the arm to the back, the scroll at the arm's front, the seat's rail and the arch under it. */
 export const BENCH_END: ReadonlyArray<{ wide: number, thick: number, line: readonly Point[] }> = [
   { wide: 0.05, thick: 0.042, line: [[-0.3, 0.012], [-0.255, 0.11], [-0.215, 0.26], [-0.21, 0.42], [-0.245, 0.62], [-0.292, 0.845]] },
-  { wide: 0.044, thick: 0.038, line: [[0.265, 0.012], [0.232, 0.11], [0.226, 0.22], [0.248, 0.33], [0.262, 0.43], [0.25, 0.55], [0.205, 0.626], [0.12, 0.652], [-0.06, 0.645], [-0.246, 0.632]] },
-  { wide: 0.038, thick: 0.024, line: [[0.16, 0.645], [0.25, 0.65], [0.293, 0.622], [0.29, 0.583], [0.26, 0.574], [0.248, 0.597]] },
+  { wide: 0.044, thick: 0.038, line: [[0.265, 0.012], ...eased([[0.232, 0.11], [0.226, 0.22], [0.248, 0.33], [0.262, 0.43], [0.25, 0.55], [0.205, 0.626], [0.12, 0.652]]), [-0.06, 0.645], [-0.246, 0.632]] },
+  { wide: 0.038, thick: 0.024, line: eased([[0.16, 0.645], [0.25, 0.65], [0.293, 0.622], [0.29, 0.583], [0.26, 0.574], [0.248, 0.597]]) },
   { wide: 0.038, thick: 0.034, line: [[-0.21, 0.402], [-0.05, 0.386], [0.1, 0.388], [0.256, 0.408]] },
-  { wide: 0.032, thick: 0.026, line: [[-0.222, 0.205], [-0.13, 0.31], [0.01, 0.345], [0.14, 0.31], [0.229, 0.2]] },
+  { wide: 0.032, thick: 0.026, line: eased([[-0.222, 0.205], [-0.13, 0.31], [0.01, 0.345], [0.14, 0.31], [0.229, 0.2]]) },
 ];
 /** A slat: its middle from the side, how wide it is, and how far it leans back from lying flat, rad. */
 export interface Slat { z: number; y: number; wide: number; lean: number }
@@ -127,7 +137,7 @@ const railTop = (z: number): number => {
 };
 /** Five along the seat, dished as its rail is, and four up the back, against the front of its two uprights. */
 export const SLATS: readonly Slat[] = [
-  ...[-0.142, -0.054, 0.034, 0.122, 0.21].map((z): Slat => ({ z, y: railTop(z) + BENCH.slat / 2 - 0.002, wide: 0.076, lean: Math.atan2(railTop(z + 0.02) - railTop(z - 0.02), 0.04) })),
+  ...[-0.146, -0.0625, 0.021, 0.1045, 0.188].map((z): Slat => ({ z, y: railTop(z) + BENCH.slat / 2 - 0.002, wide: 0.076, lean: Math.atan2(railTop(z + 0.02) - railTop(z - 0.02), 0.04) })),
   ...[0.505, 0.598, 0.691, 0.784].map((y): Slat => {
     const [[z0, y0], [z1, y1]] = y < 0.62 ? [BENCH_END[0].line[3], BENCH_END[0].line[4]] : [BENCH_END[0].line[4], BENCH_END[0].line[5]];
     const lean = Math.atan2(z0 - z1, y1 - y0);

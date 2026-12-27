@@ -187,7 +187,7 @@ export function shopParts(b: { halfX: number, halfZ: number }): { bay: Spot, pil
   const t = 0.3; // the walls' thickness
   return {
     bay: { x: VILLAGE_SOLID.bay.x, z: b.halfZ - t / 2 + 0.25 },
-    pillarBox: { x: b.halfX, z: b.halfZ + 3.55 }, // on the corner of the paving, 15 cm behind the pavement (#1546): it stood on the grass past the end of it
+    pillarBox: { x: b.halfX, z: b.halfZ + 3.55 }, // on the corner of the paving, just behind the pavement (#1546): it stood on the grass past the end of it
   };
 }
 

@@ -20,7 +20,7 @@ const on = (name: Casting) => (u: number, v: number): Uv => over(CASTINGS[name],
 const [iron, dark, bolt] = [on('iron'), on('dark'), on('bolt')];
 
 const TURN = Math.PI * 2;
-/** Half of the way round and back again, so a patch meets itself behind. */
+/** Half of the way round and back again, for a plain patch whose two edges don't meet. */
 const mirrored = (f: number): number => 1 - Math.abs(1 - 2 * f);
 /** Lays four corners so that they face away from `from`. */
 function outward(skin: Skin, [a, b, c, d]: readonly Vec[], [ua, ub, uc, ud]: readonly Uv[], from: readonly number[]): void {
@@ -138,10 +138,10 @@ export function pillarBoxGeometry(): InTwo {
   const [red, dome, band] = [on('red'), on('cap'), on('flutes')];
   const flutesTo = PILLAR_OUTLINE.findIndex(([, y]) => y === FLUTED.head);
   turned(body, PILLAR_OUTLINE, sides, ({ f, at: [x, y, z], row, side }) => {
-    if (row <= 2) return iron(mirrored(f), (y + 0.15) * 2);
+    if (row <= 2) return iron(f, (y + 0.15) * 2);
     if (row === flutesTo) return band(side, (y - FLUTED.foot) / (FLUTED.head - FLUTED.foot));
     if (row > flutesTo) return dome(x / (PILLAR.lip * 2) + 0.5, 0.5 - z / (PILLAR.lip * 2));
-    return red(mirrored(f), (y - PILLAR.black) / (PILLAR.top - PILLAR.black));
+    return red(f, (y - PILLAR.black) / (PILLAR.top - PILLAR.black));
   });
   const front = (angle: number, y: number): Uv => on('front')(alongDoor(angle) / FRONT_PATCH.w + 0.5, (y - DOOR.foot) / FRONT_PATCH.h);
   curved(skin, [{ ...DOOR, out: 0.197 }, { ...DOOR, half: DOOR.half - 0.004, foot: DOOR.foot + 0.001, head: DOOR.head - 0.001 }], 12, front, null);
@@ -177,10 +177,10 @@ function flat(skin: Skin, rects: readonly Flat[], face: (u: number, v: number) =
 }
 
 /** The lamp post and all of its lantern but the glass: one shared by every post in the street. */
-export function lampPostGeometry(): InTwo {
+export function streetLampGeometry(): InTwo {
   const [body, skin] = [new Skin(), new Skin()];
   const paint = on('post');
-  const uv = ({ f, at: [, y] }: Corner): Uv => paint(mirrored(f), (y - POST_PATCH.foot) / POST_PATCH.h);
+  const uv = ({ f, at: [, y] }: Corner): Uv => paint(f, (y - POST_PATCH.foot) / POST_PATCH.h);
   turned(body, LAMP_FOOT, 8, uv);
   turned(body, PEDESTAL.rows, LAMP.flutes * 2, uv, (row) => (row ? PEDESTAL.deep : 0));
   turned(body, LAMP_SHAFT, 8, uv);

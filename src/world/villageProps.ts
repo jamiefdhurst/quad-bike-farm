@@ -198,6 +198,13 @@ function benchPad({ S, M, heights }: Pick<VillageContext, 'S' | 'M' | 'heights'>
   skirt(along.map((x) => [x, deep] as const));
   skirt([...outs].map((o) => [along[0], o] as const));
   skirt([...outs].reverse().map((o) => [along[5], o] as const));
+  // The pavement's own back edge on from it: to where its end's edging starts, and back to the garden's hedge.
+  const last = S.road[S.road.length - 1];
+  const edgeEnd = last.x + (S.eastward ? 1 : -1) * last.tz * S.curb;
+  for (const [from, to] of [[cx - half - 1, cx - half], [cx + half, edgeEnd]]) {
+    const back = [0, 0.5, 1].map((t) => from + (to - from) * t);
+    lay(back.map((x) => [{ ...at(x, 0), y: heights.heightAt(x, pavementEdgeAt(S, x, false)) + PAVEMENT_LIFT }, at(x, 0, 1)]), M.kerb);
+  }
 }
 
 /** m: how far the paving before a building goes in under the pavement's edge, and how far below its top. */

@@ -12,7 +12,7 @@ import { plank, timberTexture } from './timber.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, texturePanel, materialBall, type Kit } from './catalogue.ts';
 import { castingsLit, castingsRough, castingsTexture } from '../streetCastingsTextures.ts';
-import { lampGlassGeometry, lampNumberGeometry, lampPostGeometry, pillarBoxGeometry, streetBenchGeometry, type InTwo } from '../streetCastingsModels.ts';
+import { lampGlassGeometry, lampNumberGeometry, streetLampGeometry, pillarBoxGeometry, streetBenchGeometry, type InTwo } from '../streetCastingsModels.ts';
 
 type Texture = THREE.CanvasTexture<HTMLCanvasElement>;
 type RGB = readonly [number, number, number];
@@ -485,7 +485,7 @@ export function pillarBox(): THREE.Group {
 let post: { iron: InTwo, glass: THREE.BufferGeometry } | null = null;
 /** A cast iron street lamp (#1546), 4.3 m tall, its lantern hung 0.9 m out towards +z, with its `number` (1 to 24) on a plate. Every post shares one geometry but for the number. */
 export function streetLamp(number: number): THREE.Group {
-  post ??= { iron: lampPostGeometry(), glass: lampGlassGeometry() };
+  post ??= { iron: streetLampGeometry(), glass: lampGlassGeometry() };
   const g = inTwo('streetLamp', post.iron);
   g.add(casting('lampNumber', lampNumberGeometry(number), undefined, true), casting('lampGlass', post.glass, castingMaterials().glass, true));
   return g;

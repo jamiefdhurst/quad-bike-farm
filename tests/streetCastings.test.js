@@ -222,6 +222,8 @@ describe('the street bench', () => {
   it('stands on four feet, its nine slats bolted through at both ends, with no two faces in one plane', () => {
     const tris = triangles(streetBench());
     const low = tris.flatMap((t) => t.at).filter((v) => v.y < 0);
+    const seat = Math.max(...SLATS.slice(0, 5).map((q) => q.z + q.wide / 2));
+    expect(seat).toBeLessThan(0.262 - 0.019); // its front slat stops short of the front legs, which it once ran through
     for (const [x, z] of BENCH_FEET) expect(low.some((v) => Math.hypot(v.x - x, v.z - z) < 0.07), `${x},${z}`).toBe(true);
     expect(BENCH_FEET).toHaveLength(4);
     expect(SLATS).toHaveLength(9);
@@ -231,7 +233,7 @@ describe('the street bench', () => {
     }
     expect(floatingParts(pieces(streetBench()), () => -0.03)).toEqual([]);
     expect(flat(streetBench())).toEqual([]);
-    expect(count(streetBench())).toBeLessThan(1050);
+    expect(count(streetBench())).toBeLessThan(1400);
   });
 
   it('is a seat you could sit on: 0.4 to 0.46 m up and 1.8 m long, its back over 0.8 m', () => {
