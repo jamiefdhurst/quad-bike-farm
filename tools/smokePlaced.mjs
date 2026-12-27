@@ -38,8 +38,12 @@ export function installPlacedWatch() {
         return mine.shape.intersectsShape(mine.p, mine.r, its.shape, its.p, its.r);
       }).map((o) => o.id);
       u.quad.smokePlaced = { doing, y, over };
-      const bay = [g.world.layout.bay, g.world.layout.bay2].some((b) => inBay(b, x, z));
-      for (const on of over) if (!found.some((f) => f.doing === doing && f.put === u.id && f.on === on)) found.push({ doing, put: u.id, on, bay });
+      const bays = [g.world.layout.bay, g.world.layout.bay2];
+      for (const on of over) {
+        const other = g.units.find((o) => o.id === on).quad.physics.body.translation();
+        const bay = bays.some((b) => inBay(b, x, z) || inBay(b, other.x, other.z)); // either of them in the paint
+        if (!found.some((f) => f.doing === doing && f.put === u.id && f.on === on && f.bay === bay)) found.push({ doing, put: u.id, on, bay });
+      }
     };
   }
 }
