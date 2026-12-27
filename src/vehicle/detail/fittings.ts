@@ -118,8 +118,9 @@ export function buildWiper({ len = 0.4, mats = {} }: { len?: number; mats?: KitM
   const g = new THREE.Group();
   g.name = 'wiper';
   g.userData.keep = true;
-  mesh(merge([new THREE.CylinderGeometry(0.012, 0.014, 0.025, 10).rotateX(Math.PI / 2).translate(0, 0, 0.012), rounded(len, 0.01, 0.008, 0.003).translate(len / 2, 0, 0.022)]), mats.arm ?? m.plastic, g, 'wiperArm');
-  mesh(merge([rounded(len * 0.85, 0.012, 0.012, 0.003).translate(len * 0.55, 0.012, 0.012), rounded(len * 0.85, 0.004, 0.006, 0.001).translate(len * 0.55, 0.012, 0.004)]), m.rubber, g, 'wiperBlade');
+  const arm = mesh(merge([new THREE.CylinderGeometry(0.012, 0.014, 0.025, 10).rotateX(Math.PI / 2).translate(0, 0, 0.012), rounded(len, 0.01, 0.008, 0.003).translate(len / 2, 0, 0.022)]), mats.arm ?? m.plastic, g, 'wiperArm');
+  const blade = mesh(merge([rounded(len * 0.85, 0.012, 0.012, 0.003).translate(len * 0.55, 0.012, 0.012), rounded(len * 0.85, 0.004, 0.006, 0.001).translate(len * 0.55, 0.012, 0.004)]), m.rubber, g, 'wiperBlade');
+  arm.userData.farOff = blade.userData.farOff = true; // a centimetre wide, though too long to count as small: a pixel is 8 cm where the far detail starts
   return g;
 }
 

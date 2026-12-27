@@ -336,8 +336,9 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     for (const piece of [P.indicator, mirrored(P.indicator)]) add(fluteLens(panelGeometry(piece), M.amber, 'tail'), M.amber, root);
     putPair(root, P.lampRim, M.black);
     putPanel(root, joined(P.frontBumper, P.frontCheek, mirrored(P.frontBumper), mirrored(P.frontCheek)), M.bumper, 'bumperFront');
-    for (const piece of [P.bumperShut, P.lampShut]) putPair(root, piece, M.under);
-    putPair(root, P.ridges, M.bumper);
+    // The black behind the joins and the ribs along the bumpers: nothing you could tell from across the farm, so meshes of their own that the far detail leaves out.
+    putPanel(root, joined(P.hatchBack, ...[P.bumperShut, P.lampShut].flatMap((piece) => [piece, mirrored(piece)])), M.under, 'joinBacking').userData.farOff = true;
+    putPanel(root, joined(P.ridges, mirrored(P.ridges)), M.bumper, 'bumperRibs').userData.farOff = true;
     // The badge: a black square over the slats with the maker's shield on it.
     const mid = T.slots.y[1];
     const z = ON.end(0, mid, 1);

@@ -20,7 +20,7 @@ import { addRainGlassBetween, markGlass, markWiper } from './wiperModel.ts';
 import { buildFrontSeat, buildRearBench, mergeUpholstery } from './detail/carSeats.ts';
 import { boxUv, buildDoorCard, mirrorX } from './detail/doorCards.ts';
 import { buildDashBlock, buildDashHood, buildDashMoulding, capRing, mergeTrim, paddedSlab, skinRings, type Vec3 } from './detail/moulded.ts';
-import { leaveOutFarOff, mesh } from './detail/parts.ts';
+import { leaveOutDoorCards, leaveOutFarOff, mesh } from './detail/parts.ts';
 import { buildHandbrake } from './detail/cabControls.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { buildSteeringWheel } from './detail/steeringWheel.ts';
@@ -792,7 +792,8 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     casts: [paint, PAL.rubber, PAL.black, PAL.under, PAL.chrome],
     glass: PAL.glass,
   });
-  leaveOutFarOff(car, [INNER, SEAT_STEEL, trim.floor, trim.dash]);
+  leaveOutFarOff(car, [INNER, SEAT_STEEL, trim.floor, trim.dash, trim.pale, trim.lining]);
+  leaveOutDoorCards(car, trim.vinyl);
   return car;
 }
 

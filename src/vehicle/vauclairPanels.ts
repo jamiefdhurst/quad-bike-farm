@@ -25,7 +25,7 @@ export interface VauclairPanels {
   wing: Panel; door: Panel; quarter: Panel; cPillar: Panel; roof: Panel; lining: Panel; scuttle: Panel; bonnet: Panel; hatch: Panel; hatchBand: Panel; hatchInner: Panel; hatchJoin: Panel; lip: Panel; jamb: Panel; doorEdge: Panel; seal: Panel;
   apron: Panel; valance: Panel; lampShut: Panel; frontFold: Panel; rearFold: Panel; tailPanel: Panel; tailRibs: Panel; bumperShut: Panel;
   screenGlass: Panel; doorGlass: Panel; quarterGlass: Panel; hatchGlass: Panel; screenRubber: Panel; doorRubber: Panel; quarterRubber: Panel; hatchRubber: Panel;
-  sail: Panel; doorPost: Panel; bodyPost: Panel; rail: Panel; wingStrip: Panel; doorStrip: Panel; quarterStrip: Panel; cowl: Panel; shutLines: Panel; pillarJoin: Panel; bonnetShut: Panel; hatchShut: Panel;
+  sail: Panel; doorPost: Panel; bodyPost: Panel; rail: Panel; wingStrip: Panel; doorStrip: Panel; quarterStrip: Panel; cowl: Panel; shutLines: Panel; pillarJoin: Panel; bonnetShut: Panel; hatchBack: Panel; hatchShut: Panel;
   grille: Panel; grilleBack: Panel; slats: Panel; headlamp: Panel; indicator: Panel; lampRim: Panel; tailRed: Panel; tailClear: Panel; tailAmber: Panel; tailRim: Panel; filler: Panel; fillerRing: Panel;
   frontBumper: Panel; rearBumper: Panel; recess: Panel; ridges: Panel; frontCheek: Panel; rearCheek: Panel;
 }
@@ -257,7 +257,8 @@ function cut(): VauclairPanels {
     shutLines: joined(...[doorFront, doorTop, doorRear, doorFoot].map((l) => dark(l, 1, 0.0035)), dark(back(bonnetSide))),
     pillarJoin: sweep(skin, spacedOn(pillarFoot).filter((p) => Math.hypot(p[0] - pillarFoot[0][0], p[1] - pillarFoot[0][1], p[2] - pillarFoot[0][2]) > 0.016), [[-0.012, -0.0012], [0.012, -0.0012]], { caps: false, turn: 0 }), // the wing to the pillar: one pressing, so its own paint behind the seam
     bonnetShut: dark(whole(bonnetRear), 1, 0.0035),
-    hatchShut: joined(...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => behind(l, 0.024, 0.023, true)), dark(whole(back(hatchTop))), ...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => dark(l, 1, 0.002, 0)),
+    hatchBack: joined(...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => behind(l, 0.024, 0.023, true))), // black behind its sides, where you could see in along the car
+    hatchShut: joined(dark(whole(back(hatchTop))), ...[hatchSide, across(hatchSide), deckSide, across(deckSide)].map((l) => dark(l, 1, 0.002, 0)),
       sweep(skin, whole(hatchFoot), [[-0.035, -0.019], [0.01, -0.019], [-0.035, -0.02]], { caps: false })), // and what the hatch shuts down on, behind its foot
     grilleBack: cutPanel(skin, both([{ line: front([[0, 0.715], [0.37, 0.715]]) }, { line: front([[0.37, 0.715], [0.35, 0.61]]) }, { line: front([[0.35, 0.61], [0, 0.61]]) }]), { facing: [0, 0, 1], step: 0.3, depth: -0.035, lip: 0, turn: 2 }),
     headlamp: cutPanel(skin, [{ line: [...lampLoop, lampLoop[0]], gap: 0.003 }], { facing: [0.1, 0.1, 1], depth: LENS, lip: 0.016, turn: 0.2, step: 0.05 }),

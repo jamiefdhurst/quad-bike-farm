@@ -111,6 +111,14 @@ export function leaveOutFarOff(model: THREE.Object3D, trim: readonly THREE.Mater
   });
 }
 
+/** The same for a car's door cards alone, where their material `card` is on its seats too, which are seen from across the farm (#2319). */
+export function leaveOutDoorCards(model: THREE.Object3D, card: THREE.Material): void {
+  for (const side of ['doorLeft', 'doorRight']) {
+    const door = model.getObjectByName(side);
+    if (door) leaveOutFarOff(door, [card]);
+  }
+}
+
 /** What the parts kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Parts',
@@ -120,6 +128,7 @@ export const KIT: Kit = {
     mesh: 'makes a mesh from a geometry and material handed in',
     keepGroup: 'a group the far detail keeps',
     leaveOutFarOff: 'marks a model\'s trim the far detail leaves out',
+    leaveOutDoorCards: 'marks a car\'s door cards the same way',
   },
   pieces: [
     {

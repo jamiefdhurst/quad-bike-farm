@@ -169,9 +169,9 @@ export function buildVauclairModel({ bodyColor = 0x8f9396, reg = null }: { bodyC
   car.traverse((o) => {
     if (o instanceof THREE.Mesh && !Array.isArray(o.material) && skin.includes(o.material)) Object.assign(o.userData, { wearNookMin: 0.1, wearNookMax: 0.25 });
   });
-  // From across the farm its inside is its seats, its cloth and its lining: the dash, the carpet and the steel go with the bolts, and the wheels' insides, behind their trims.
-  leaveOutFarOff(car, [INNER, DEEP, SEAT_STEEL, trim.floor, trim.dash]);
-  car.traverse((o) => { if (o.name === 'wheelBarrel' && o.parent?.name === 'roadWheel_trim') o.userData.farOff = true; });
+  // From across the farm its inside is its seats and its cloth: the dash, the carpet, the trim and the steel go with the bolts, and the wheels' insides, behind their trims.
+  leaveOutFarOff(car, [INNER, DEEP, SEAT_STEEL, trim.floor, trim.dash, trim.card, trim.lining]);
+  car.traverse((o) => { if ((o.name === 'wheelBarrel' || o.name === 'wheelFace') && o.parent?.name === 'roadWheel_trim') o.userData.farOff = true; });
   return car;
 }
 
