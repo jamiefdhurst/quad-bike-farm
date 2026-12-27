@@ -93,7 +93,7 @@ function scroll(cy: number, cz: number, r: number, start: number, turns: number)
 function officeSign(g: THREE.Object3D, M: VillageMaterials, signs: THREE.Material, x: number, wall: number): void {
   const { arm, long, out, top, thick } = OFFICE_SIGN;
   const at = (geo: THREE.BufferGeometry, material: THREE.Material): THREE.Mesh => put(g, geo.translate(x, 0, wall), material);
-  const plate = { low: arm - 0.12, high: arm + 0.44 };
+  const plate = { low: arm - 0.12, high: arm + 0.31 };
   at(new THREE.BoxGeometry(0.06, plate.high - plate.low, 0.016).translate(0, (plate.high + plate.low) / 2, 0.005), M.iron);
   for (const y of [plate.low + 0.05, plate.high - 0.05]) at(boltGeometry({ size: 0.024, washer: false }).rotateX(Math.PI / 2).translate(0, y, 0.012), M.iron);
   at(new THREE.BoxGeometry(0.026, 0.026, long).translate(0, arm, long / 2 + 0.004), M.iron);
@@ -135,7 +135,7 @@ function crate(g: THREE.Object3D, goods: THREE.Material, random: Random, x: numb
   };
   for (const y of [0.034, 0.112]) {
     for (const s of [-1, 1]) {
-      board(w, 0.062, 0.009, x, y, s * (d / 2 - 0.0045));
+      if (s > 0 || y > 0.1) board(w, 0.062, 0.009, x, y, s * (d / 2 - 0.0045)); // but its low back board, which nobody sees
       board(0.009, 0.058, d - 0.016, x + s * (w / 2 - 0.012), y, 0);
     }
   }
@@ -173,14 +173,14 @@ function balls(
   });
 }
 
-/** What fills a crate, over its floor at y = 0: a layer you see of it over a bed of the same in shadow. */
+/** What fills a crate, over its floor at y = 0: a layer you see of it over a bed of the same in shadow, which shows between the slats. */
 const FILL: Record<Produce, (random: Random) => { bed: number, pieces: THREE.BufferGeometry[] }> = {
   apples: (r) => ({ bed: 0x9c2c22, pieces: balls(r, 0.121, { r: 0.044, nx: 6, nz: 3, s: [1, 0.88, 1], low: 0x8fa03a, high: 0xb02a22, lie: 1.6 }) }),
   tomatoes: (r) => ({ bed: 0xb02616, pieces: balls(r, 0.117, { r: 0.043, nx: 6, nz: 3, s: [1, 0.8, 1], low: 0xc83418, high: 0xd42a18, lie: 1 }) }),
   satsumas: (r) => ({ bed: 0xc87018, pieces: balls(r, 0.118, { r: 0.0445, nx: 6, nz: 3, s: [1, 0.78, 1], low: 0xe0801c, high: 0xee8a1e, lie: 1 }) }),
   onions: (r) => ({ bed: 0xa8763a, pieces: balls(r, 0.125, { r: 0.0455, nx: 6, nz: 3, s: [1, 1.14, 1], low: 0xd8b070, high: 0xb8742c }) }),
   potatoes: (r) => ({ bed: 0x947248, pieces: balls(r, 0.118, { r: 0.043, nx: 6, nz: 3, s: [0.92, 0.84, 1.36], low: 0xb08c56, high: 0xc09a62, odd: 0.16 }) }),
-  swedes: (r) => ({ bed: 0x6a4a50, pieces: balls(r, 0.125, { r: 0.068, nx: 4, nz: 2, s: [1, 0.94, 1], detail: [7, 5], low: 0xd8b878, high: 0x6a3a58, lie: 0.9 }) }),
+  swedes: (r) => ({ bed: 0x6a4a50, pieces: balls(r, 0.125, { r: 0.068, nx: 4, nz: 2, s: [1, 0.94, 1], detail: [8, 5], low: 0xd8b878, high: 0x6a3a58, lie: 0.9 }) }),
   carrots: (r) => ({
     bed: 0xb8581a,
     pieces: Array.from({ length: 22 }, (_, i) => {
@@ -195,7 +195,7 @@ const FILL: Record<Produce, (random: Random) => { bed: number, pieces: THREE.Buf
     bed: 0x6a7c50,
     pieces: Array.from({ length: 11 }, (_, i) => {
       // White at the root, green up to its flags, which are pressed flat and spread.
-      const geo = onGoods(new THREE.CylinderGeometry(0.021, 0.018, 0.33, 5, 3), GOODS.skin, (_x, y) => mix(rgb(0xf0eedc), rgb(0x3f6a30, tone(r)), (y + 0.05) / 0.14));
+      const geo = onGoods(new THREE.CylinderGeometry(0.021, 0.018, 0.33, 5, 2), GOODS.skin, (_x, y) => mix(rgb(0xf0eedc), rgb(0x3f6a30, tone(r)), (y + 0.05) / 0.14));
       const pos = geo.getAttribute('position');
       for (let k = 0; k < pos.count; k++) {
         const t = Math.max(0, pos.getY(k) / 0.165);
@@ -211,12 +211,12 @@ const FILL: Record<Produce, (random: Random) => { bed: number, pieces: THREE.Buf
     pieces: [...places(r, 3, 2, 0.05)].flatMap(({ x, z }) => {
       const k = tone(r);
       const turn = r() * 6.3;
-      const heart = ball(0.076, [1, 0.88, 1], [8, 5], rgb(0x7fa050, k), rgb(0xb2c878, k), new THREE.Euler());
+      const heart = ball(0.079, [1, 1.02, 1], [8, 5], rgb(0x7fa050, k), rgb(0xb2c878, k), new THREE.Euler());
       const leaves = Array.from({ length: 4 }, (_, i) => {
-        // An outer leaf cupped round the heart, its edge turned back and ragged.
+        // An outer leaf wrapped close round the heart, its ragged edge lying on it.
         const geo = onGoods(new THREE.SphereGeometry(0.088, 4, 3, 0, 1.75, 0.55, 1.35), GOODS.skin, (_x, y) => mix(rgb(0x4d7a3c, k), rgb(0x8fae62, k), (y + 0.03) / 0.09));
         const pos = geo.getAttribute('position');
-        for (let q = 0; q < pos.count; q++) if (pos.getY(q) > 0.05) { const f = 1.13 + ((q * 7) % 5) * 0.025; pos.setX(q, pos.getX(q) * f); pos.setZ(q, pos.getZ(q) * f); }
+        for (let q = 0; q < pos.count; q++) if (pos.getY(q) > 0.05) { const f = 0.98 + ((q * 7) % 5) * 0.03; pos.setX(q, pos.getX(q) * f); pos.setZ(q, pos.getZ(q) * f); }
         geo.computeVertexNormals();
         return geo.rotateY((i * Math.PI) / 2 + r() * 0.3);
       });
@@ -225,7 +225,7 @@ const FILL: Record<Produce, (random: Random) => { bed: number, pieces: THREE.Buf
   }),
 };
 
-/** The stand: three slatted shelves in steps, each on a sloping rail at the ends and the middle between posts to the ground, a lip along the front of it, and three crates of something on each, ticketed. */
+/** The stand: three slatted shelves in steps, each on a sloping rail at its ends and posts to the ground at the ends and the middle, a lip along the front of it, and three crates of something on each, ticketed. */
 function vegetableStand(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material, at: (x: number, z: number) => number, z0: number): void {
   const random = stream(1544, 'produce');
   const { long, tiers, tilt, crate: C } = STAND;
@@ -242,14 +242,14 @@ function vegetableStand(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Mat
       wood(sawnTimber(0.045, top + 0.03 - low, 0.045, 0.6).translate(x, (top + 0.03 + low) / 2, z));
     });
     // A rail along the feet ties them, clear of the ground.
-    wood(sawnTimber(0.03, 0.05, posts[3] - posts[0], 0.6).translate(x + 0.02, 0.1, (posts[0] + posts[3]) / 2));
+    if (sx) wood(sawnTimber(0.03, 0.05, posts[3] - posts[0], 0.6).translate(x + 0.02, 0.1, (posts[0] + posts[3]) / 2));
   }
   tiers.forEach((t, row) => {
     const shelf = new THREE.Group();
     shelf.position.set(0, t.y, t.out);
     shelf.rotation.x = tilt;
     g.add(shelf);
-    for (const sx of [-1, 0, 1]) put(shelf, sawnTimber(0.032, 0.05, C.d + 0.02, 0.6).translate(sx * (long / 2 - 0.045) - sx * 0.004, -0.044, 0), M.weathered);
+    for (const sx of [-1, 1]) put(shelf, sawnTimber(0.032, 0.05, C.d + 0.02, 0.6).translate(sx * (long / 2 - 0.045) - sx * 0.004, -0.044, 0), M.weathered);
     for (const dz of [-0.15, -0.05, 0.05, 0.15]) put(shelf, sawnTimber(long, 0.02, 0.066, 0.6).translate(0, -0.011, dz), M.weathered);
     put(shelf, sawnTimber(long + 0.01, 0.075, 0.018, 0.6).translate(0, 0.004, C.d / 2 + 0.0095), M.weathered); // the lip the crates rest against
     PRODUCE[row].forEach((what, i) => {
@@ -258,7 +258,7 @@ function vegetableStand(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Mat
       shelf.add(box);
       crate(box, goods, random, x);
       const { bed, pieces } = FILL[what](random);
-      put(box, onGoods(new THREE.PlaneGeometry(C.w - 0.022, C.d - 0.014).rotateX(-Math.PI / 2).translate(x, 0.098, 0), GOODS.pile, rgb(bed)), goods);
+      put(box, onGoods(new THREE.BoxGeometry(C.w - 0.04, 0.09, C.d - 0.022).translate(x, 0.053, 0), GOODS.pile, rgb(bed)), goods);
       for (const piece of pieces) put(box, piece.translate(x, 0, 0), goods);
       // Its ticket, clipped to the crate's front.
       put(box, onGoods(new THREE.PlaneGeometry(0.15, 0.0735).rotateX(-0.12).translate(x + (i - 1) * 0.02, 0.118, C.d / 2 + 0.0065), ticketPatch(row * 3 + i)), goods);
@@ -274,13 +274,16 @@ function sack(random: Random, w: number, l: number, t: number, seen: boolean): T
   const [pos, normal, uv] = [geo.getAttribute('position'), geo.getAttribute('normal'), geo.getAttribute('uv')];
   const dent = Array.from({ length: 6 }, () => (random() - 0.5) * 0.02);
   for (let i = 0; i < pos.count; i++) {
-    const [x, z] = [pos.getX(i), pos.getZ(i)];
+    const x = pos.getX(i);
+    const seam = Math.abs(pos.getZ(i)) > l / 2 - 1e-6;
+    const z = seam || Math.abs(pos.getZ(i)) < l / 8 ? pos.getZ(i) : Math.sign(pos.getZ(i)) * l * 0.39; // full nearly to its ends, then drawn in
     const [a, b] = [Math.abs(x) / (w / 2), Math.abs(z) / (l / 2)];
-    const full = Math.sqrt(Math.max(0.03, (1 - a ** 4) * (1 - b ** 6 * 0.92))); // round at its sides, drawn in to a seam at its ends
+    const full = seam ? 0.09 : 0.78 + 0.22 * Math.sqrt(Math.max(0, 1 - a ** 4)); // settled on the one below right to its sides, and sealed flat at its two ends
     if (Math.abs(normal.getY(i)) > 0.5) uv.setXY(i, x / w + 0.5, 0.5 - z / l);
     else uv.setXY(i, 0.04, 0.5 - z / l); // the plain edge of it
-    pos.setY(i, Math.sign(pos.getY(i)) * (t / 2) * (0.35 + 0.65 * full) + dent[(Math.round(x * 20) + Math.round(z * 9) + 60) % 6] * full);
+    pos.setY(i, Math.sign(pos.getY(i)) * (t / 2) * full + dent[(Math.round(x * 20) + Math.round(z * 9) + 60) % 6] * full);
     pos.setX(i, x * (1 - 0.05 * b ** 4));
+    pos.setZ(i, z);
   }
   geo.computeVertexNormals();
   return onGoods(geo, GOODS.coal);
@@ -303,11 +306,11 @@ const onNet = (flat: boolean, u: number, v: number, x: number, y: number): [numb
 /** A net of split logs lying with their sawn ends out: `w` by `h` by `l`, the net knotted at a corner; one `hidden` behind the rest and under another has only its two outer logs. */
 function logNet(random: Random, w: number, h: number, l: number, hidden: boolean): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
-  const r = h / 4.1;
+  const r = h / 4.25;
   for (const [i, [x, y]] of [[-0.31, -0.24], [0, -0.26], [0.31, -0.23], [-0.17, 0.2], [0.16, 0.22]].entries()) {
     if (hidden && i % 2) continue;
     const long = l * (0.86 + random() * 0.08);
-    const geo = new THREE.CylinderGeometry(r * (0.94 + random() * 0.16), r * (0.92 + random() * 0.16), long, 6, 1);
+    const geo = new THREE.CylinderGeometry(r * (0.94 + random() * 0.16), r * (0.92 + random() * 0.16), long, 7, 1);
     const ends = geo.groups[1].start; // its two caps come after its side
     const index = geo.getIndex();
     const cap = new Set<number>();
@@ -315,7 +318,11 @@ function logNet(random: Random, w: number, h: number, l: number, hidden: boolean
     const [pos, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')];
     const colour = new Float32Array(pos.count * 3);
     const k = 0.8 + random() * 0.35;
+    const [p, q] = [random() * 6.3, random() * 6.3];
     for (let v = 0; v < pos.count; v++) {
+      const a = Math.atan2(pos.getX(v), pos.getZ(v));
+      const out = 1 + 0.09 * Math.sin(2 * a + p) + 0.06 * Math.sin(3 * a + q); // no log is round
+      pos.setXYZ(v, pos.getX(v) * out, pos.getY(v), pos.getZ(v) * out);
       uv.setXY(v, ...onSheet(cap.has(v) ? GOODS.end : GOODS.bark, GOODS_SHEET, uv.getX(v), uv.getY(v)));
       colour.set([k, k, k], v * 3);
     }
@@ -432,12 +439,11 @@ function newsBoard(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material
     };
     for (const sx of [-1, 1]) {
       put(leaf, bar(V(sx * x, 0, 0), V(sx * x, -foot(sx), 0), R, 6, true), M.iron);
-      put(leaf, new THREE.SphereGeometry(R * 1.12, 5, 3).translate(sx * x, 0, 0), M.iron);
+      put(leaf, new THREE.SphereGeometry(R * 1.2, 5, 3).rotateY(0.3).translate(sx * x, 0, 0), M.iron);
     }
     for (const y of [0, -0.8]) put(leaf, bar(V(-x, y, 0), V(x, y, 0), R, 6), M.iron);
     put(leaf, new THREE.BoxGeometry(w - 2 * R, 0.79, 0.004).translate(0, -0.4, -0.003), M.iron);
     put(leaf, onGoods(new THREE.PlaneGeometry(0.5, 0.75).translate(0, -0.402, 0.0025), GOODS.bill), goods);
-    for (const y of [-0.354, -0.627]) put(leaf, bar(V(-x, y, 0.008), V(x, y, 0.008), 0.0022, 4), M.iron);
   }
   const [low, out] = [top - 0.6 * Math.cos(lean), 0.014 + 0.6 * Math.sin(lean)];
   for (const sx of [-1, 1]) {
@@ -462,8 +468,8 @@ function litterBin(g: THREE.Object3D, M: VillageMaterials, goods: THREE.Material
   put(g, lathe([[0.004, body + 0.17], [r - 0.03, body + 0.17], [r + 0.004, body + 0.16], [r + 0.004, body + 0.19], [r - 0.03, body + 0.235], [r * 0.55, body + 0.29], [0.004, body + 0.31]]), goods);
   for (const a of around) put(g, new THREE.BoxGeometry(0.05, 0.19, 0.016).rotateY(Math.PI / 2 - a - Math.PI / 4).translate(Math.cos(a + Math.PI / 4) * (r - 0.02), body + 0.085, Math.sin(a + Math.PI / 4) * (r - 0.02)), M.iron);
   const ring = (y: number): number => r - 0.036 + (0.018 * (y - 0.07)) / (body - 0.1);
-  for (const y of [0.17, body - 0.1]) put(g, new THREE.CylinderGeometry(ring(y + 0.009) + 0.0055, ring(y - 0.009) + 0.0055, 0.018, 12, 1, true).translate(0, y, 0), M.brass);
-  const word = new THREE.CylinderGeometry(ring(0.46) + 0.007, ring(0.38) + 0.007, 0.08, 4, 1, true, -Math.PI / 3, (Math.PI * 2) / 3).translate(0, 0.42, 0);
+  for (const y of [0.17, body - 0.1]) put(g, new THREE.CylinderGeometry(ring(y + 0.009) + 0.003, ring(y - 0.009) + 0.003, 0.018, 12, 1, true).translate(0, y, 0), M.brass);
+  const word = new THREE.CylinderGeometry(ring(0.46) + 0.003, ring(0.38) + 0.003, 0.08, 4, 1, true, -Math.PI / 3, (Math.PI * 2) / 3).translate(0, 0.42, 0);
   put(g, onGoods(word, GOODS.bin), goods);
 }
 

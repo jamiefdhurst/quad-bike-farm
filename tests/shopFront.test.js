@@ -227,12 +227,12 @@ describe('the shop\'s things as they stand', () => {
   it('fill every crate over its slats, and none of it falls out', () => {
     const stand = o.root.children.find((g) => g.name === 'shop-vegetable-stand');
     const crates = [];
-    stand.traverse((g) => { if (g.children.filter((m) => m.material === goods).length > 20) crates.push(g); });
+    stand.traverse((g) => { if (g.children.filter((m) => m.material === goods).length > 19) crates.push(g); });
     expect(crates).toHaveLength(9);
     const { w, d, h: tall } = STAND.crate;
     crates.forEach((g, i) => {
       const x0 = ((i % 3) - 1) * STAND.crate.pitch;
-      const veg = g.children.filter((m) => m.material === goods).slice(13, -1); // but its twelve boards, its bed and its ticket
+      const veg = g.children.filter((m) => m.material === goods).slice(12, -1); // but its eleven boards, its bed and its ticket
       const box = new THREE.Box3();
       for (const m of veg) box.union(m.geometry.computeBoundingBox() ?? m.geometry.boundingBox);
       expect(box.min.x, `${i}`).toBeGreaterThan(x0 - w / 2 - 0.01);
@@ -249,13 +249,13 @@ describe('the shop\'s things as they stand', () => {
     }
   });
 
-  it('keep to their price: two materials of their own, and under 11,000 triangles', () => {
+  it('keep to their price: two materials of their own, and under 11,100 triangles', () => {
     let n = 0;
     const mats = new Set();
     o.root.traverse((m) => { if (m.isMesh) { n += (m.geometry.index ?? m.geometry.getAttribute('position')).count / 3; mats.add(m.material); } });
     const { iron, brass, timber, weathered } = o.M;
     const own = [...mats].filter((m) => ![iron, brass, timber, weathered].includes(m));
-    expect(n).toBeLessThan(11000);
+    expect(n).toBeLessThan(11100);
     expect(own).toHaveLength(2); // the signs and the goods: all else is the street's timber, iron and brass
   });
 

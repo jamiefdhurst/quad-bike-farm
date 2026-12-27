@@ -415,7 +415,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
   for (let k = 0; k < 14; k++) east.add(new THREE.IcosahedronGeometry(0.1, 0), k % 4 === 0 ? M.blooms[0] : M.leaf, ((k * 37) % 11) / 10 - 0.55, 0.4 + ((k * 53) % 17) / 8, 0.12);
   // Barrels and an A-board at the door.
   for (const p of parts.barrels) {
-    oakBarrel(f, M, p.x, p.z);
+    oakBarrel(f, M, p.x, underfoot(ctx, f, TERRACE_LIFT)(p.x, p.z), p.z);
     f.solid(p.x, 0.4, p.z, VILLAGE_SOLID.pubBarrel, 0.42, VILLAGE_SOLID.pubBarrel);
   }
   const board = new PubBoard(random, new THREE.MeshStandardMaterial({ roughness: 0.7 }));
@@ -429,7 +429,7 @@ export function buildPub(ctx: VillageContext, b: BuildingOf<'pub'> | undefined):
 }
 
 /** An oak barrel stood on its end at the pub's door (#1544): fourteen staves, fattest at the middle, in four iron hoops, its head let in below the rim. */
-function oakBarrel(f: Frame, M: VillageMaterials, x: number, z: number): void {
+function oakBarrel(f: Frame, M: VillageMaterials, x: number, y0: number, z: number): void {
   const N = 14;
   const wide = (y: number): number => 0.335 - 0.055 * ((y - 0.42) / 0.42) ** 2; // how far out the staves are at a height
   const profile = [...[-0.03, 0.2, 0.42, 0.64, 0.84].map((y) => [wide(y), y]), [wide(0.84) - 0.026, 0.84], [wide(0.84) - 0.026, 0.8]];
@@ -437,9 +437,9 @@ function oakBarrel(f: Frame, M: VillageMaterials, x: number, z: number): void {
   staves.computeVertexNormals();
   const [pos, uv] = [staves.getAttribute('position'), staves.getAttribute('uv')];
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * N * 0.37, pos.getY(i) / 0.9);
-  f.add(staves, M.timber, x, 0, z);
-  f.add(new THREE.CircleGeometry(0.262, N).rotateX(-Math.PI / 2), M.timber, x, 0.81, z);
-  for (const [y, h] of [[0.055, 0.05], [0.25, 0.045], [0.59, 0.045], [0.785, 0.05]]) f.add(new THREE.CylinderGeometry(wide(y + h / 2) + 0.005, wide(y - h / 2) + 0.005, h, N, 1, true), M.iron, x, y, z);
+  f.add(staves, M.timber, x, y0, z);
+  f.add(new THREE.CircleGeometry(0.262, N).rotateX(-Math.PI / 2), M.timber, x, y0 + 0.81, z);
+  for (const [y, h] of [[0.055, 0.05], [0.25, 0.045], [0.59, 0.045], [0.785, 0.05]]) f.add(new THREE.CylinderGeometry(wide(y + h / 2) + 0.005, wide(y - h / 2) + 0.005, h, N, 1, true), M.iron, x, y0 + y, z);
 }
 
 /** A group of their own for vehicles parked for good, so they are merged with each other, sharing most materials, and left out together when they are behind you (#2276). */
@@ -608,6 +608,10 @@ export function buildShop(ctx: VillageContext, b: BuildingOf<'shop'> | undefined
     f.box(x1 - x0, y1 - y0, 0.02, plaster, (x0 + x1) / 2, (y0 + y1) / 2, halfZ - t - 0.006, 1.2);
   }
   f.box(halfX * 2 - t * 2, 2.88, 0.02, plaster, 0, 1.47, -halfZ + t + 0.006, 1.2);
+  // And the wall's thickness round the bow window, over a painted sill.
+  for (const s of [-1, 1]) f.box(0.02, 1.9, t - 0.004, plaster, bayX + s * (bayHalf - 0.007), 1.6, frontZ, 1.2);
+  f.box(bayHalf * 2, 0.02, t - 0.004, plaster, bayX, 2.543, frontZ, 1.2);
+  f.box(bayHalf * 2, 0.03, t - 0.004, M.paint, bayX, 0.66, frontZ, 0.6);
   // The floor, the ceiling and the first floor above.
   f.box(halfX * 2 - t * 2, 0.1, halfZ * 2 - t * 2, M.paving, 0, 0.0, 0, 1.2);
   f.box(halfX * 2 - t * 2, 0.12, halfZ * 2 - t * 2, M.timber, 0, 2.95, 0, 0.8);

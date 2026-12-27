@@ -42,6 +42,6 @@ export function shopFrontThings(b: { halfZ: number }): ShopThing[] {
 }
 
 /** m: the post office's sign over the street: how far along the front, its arm's height and length, and the panel's middle out from the wall and its top. */
-export const OFFICE_SIGN = { x: 4.85, arm: 4.8, long: 0.98, out: 0.54, top: 4.68, thick: 0.03 };
+export const OFFICE_SIGN = { x: 4.85, arm: 4.62, long: 0.98, out: 0.54, top: 4.5, thick: 0.03 };
 /** m: its panel on the name board: its middle along the front and up the wall, and how far it stands off the board; and how far the shop's name is moved along to make room. */
 export const OFFICE_BOARD = { x: 4.2, y: 3.4, proud: 0.03, name: -0.75 };
