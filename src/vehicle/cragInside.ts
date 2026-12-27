@@ -307,9 +307,13 @@ export function addCragInside({ quad, root, lining, trim, webbing, dashStyle, pa
   /** The sun visors folded up under the roof, and a handle over each front door. */
   function overhead() {
     if (passing) return;
-    for (const z of [-0.3, -0.84, -1.34]) { // the headlining's seams, a welt across it between the roof's rounded edges
-      const across = [-0.57, -0.5, -0.3, 0, 0.3, 0.5, 0.57].map((x) => new THREE.Vector3(x, ON.top(x, z) - 0.021, z));
-      litFromWindows(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(across), 14, 0.0045, 4), lining, root), LIT_FACING, 0.4);
+    // The headlining's seams, a welt across it from gutter to gutter, or to the lights let into the roof's sides.
+    for (const [z, down] of [[-0.3, 1.5], [-0.84, 0.75], [-1.34, 0.75]]) {
+      const half = [0, 0.18, 0.36, 0.5].map((x): [number, number, number] => [x, ON.top(x, z), z]);
+      for (const a of [0.4, 0.75, 1.1, 1.5]) if (a <= down) half.push(ON.onto([0.52, ON.top(0.5, z) - 0.1, z], [Math.sin(a), Math.cos(a), 0]));
+      const under = half.map((at) => new THREE.Vector3(...at).addScaledVector(new THREE.Vector3(...ON.normal(at)), -0.021));
+      const across = [...under.slice(1).reverse().map((v) => new THREE.Vector3(-v.x, v.y, v.z)), ...under];
+      litFromWindows(add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(across), 22, 0.0045, 4), lining, root), LIT_FACING, 0.4);
     }
     for (const s of [-1, 1]) {
       const visor = litFromWindows(add(bevelBox(0.4, 0.13, 0.016, 0.006).rotateX(1.25), lining, root), LIT_FACING, 0.4);

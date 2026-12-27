@@ -48,4 +48,24 @@ describe('the Crag\'s inside (#2330)', () => {
     const dull = clean.filter((m) => m.userData.wearsAs === 'rubber');
     expect(dull.length).toBe(6); // the four trims, the small black parts and the headlining
   });
+
+  it('has a whole floor: from no seat do you see the chassis or the ground through it, up to the back bench', () => {
+    const root = model.getObjectByName('riderAnchor').parent;
+    const meshes = [];
+    model.traverse((o) => o.isMesh && o.visible && meshes.push(o));
+    for (const o of meshes) for (const m of [o.material].flat()) m.side = THREE.DoubleSide;
+    const ray = new THREE.Raycaster();
+    const through = [];
+    for (const eye of [[0.3, 1.62, -0.3], [-0.3, 1.62, -0.3], [0.5, 1.1, -0.62], [-0.5, 1.1, -0.62], [0, 1.6, -1.0]]) {
+      const from = root.localToWorld(new THREE.Vector3(...eye));
+      for (let x = -0.72; x <= 0.72; x += 0.019) {
+        for (let z = -1.05; z <= 0.5; z += 0.019) {
+          ray.set(from, root.localToWorld(new THREE.Vector3(x, 0.55, z)).sub(from).normalize());
+          const hit = ray.intersectObjects(meshes, false)[0];
+          if (!hit || root.worldToLocal(hit.point.clone()).y < 0.595) through.push(`from ${eye} at x ${x.toFixed(2)}, z ${z.toFixed(2)}`);
+        }
+      }
+    }
+    expect(through.slice(0, 6)).toEqual([]);
+  }, 60000);
 });
