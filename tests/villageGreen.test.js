@@ -181,7 +181,7 @@ describe('what stands round the green', () => {
       for (const g of pubGardenSolids(S)) expect(overlap(r, g, 1.5), t.name).toBe(false);
       for (const l of lampSpots(S)) expect(offBox(t, l.x, l.z), t.name).toBeGreaterThan(0.5);
     }
-    const apart = list.filter((t) => !/chain|plinth|memorial/.test(t.name));
+    const apart = list.filter((t) => !/chain|plinth|memorial|trunk/.test(t.name));
     for (const [i, a] of apart.entries()) for (const b of [...apart.slice(i + 1), thing('memorial on the green')]) expect(overlap(rect(a), rect(b), 0.3), `${a.name}, ${b.name}`).toBe(false);
   });
 
@@ -223,6 +223,24 @@ describe('the oak', () => {
     expect(spread[0].top).toBeGreaterThan(8.5);
     expect(spread[0].low).toBeGreaterThan(1.9);
     for (const s of spread.slice(1)) expect(s.out).toBeGreaterThan(3.5);
+  });
+
+  it('is solid as stout as its trunk is, not as the old one was', async () => {
+    const { villageOaks } = await import('../src/world/villageGreenProps.ts');
+    const t = S.v.trees[0];
+    const bark = meshesOf(villageOaks(S, heights.heightAt)).find((o) => o.name === 'villageOakBark');
+    const pos = bark.geometry.getAttribute('position');
+    let out = 0; // at the top of its flare, 75 cm up
+    for (let i = 0; i < pos.count; i++) {
+      const up = pos.getY(i) + bark.parent.position.y - heights.heightAt(t.x, t.z);
+      const d = Math.hypot(pos.getX(i) - t.x, pos.getZ(i) - t.z);
+      if (d > 3) continue;
+      if (up > 0.7 && up < 0.85) out = Math.max(out, d);
+    }
+    const solid = Math.max(...things.filter((q) => q.name !== "the village's flower bed on the green" && Math.hypot(q.x - t.x, q.z - t.z) < 0.01).map((q) => q.hx));
+    expect(out).toBeGreaterThan(0.45);
+    expect(solid).toBeGreaterThan(out - 0.12);
+    expect(solid).toBeLessThan(out + 0.12);
   });
 
   it('grows out of a bed with a low stone edge right round it', async () => {

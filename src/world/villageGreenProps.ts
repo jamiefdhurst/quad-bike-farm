@@ -83,7 +83,7 @@ function standing(ctx: GreenContext, name: string, p: Placed): { g: THREE.Group,
 
 /** How each of the street's oaks is grown, by its place on the list: the green's, old and broad and cut high enough to walk under, then the two between the houses. */
 const OAKS = [
-  { s: 0.84, bole: 3.1, cards: 1140, shoots: 54, wood: 0, spray: 1.12, girth: 1.5 },
+  { s: 0.84, bole: 3.1, cards: 1140, shoots: 54, wood: 1, spray: 1.12, girth: 1.5 },
   { s: 0.5, bole: 2.3, cards: 420, shoots: 30, wood: 0, spray: 1.15 },
   { s: 0.5, bole: 2.3, cards: 420, shoots: 30, wood: 0, spray: 1.15 },
 ];
@@ -477,6 +477,7 @@ export function buildGreen(ctx: GreenContext, { goods }: { goods: THREE.Material
   const { memorial, litterBin: bin } = greenSpots(ctx.S);
   solid(ctx, memorial, GREEN_SOLID.plinth, GREEN_SOLID.plinth, MEMORIAL.cross.top);
   buildBed(ctx);
+  solid(ctx, { ...greenSpots(ctx.S).bed, yaw: 0 }, GREEN_SOLID.trunk, GREEN_SOLID.trunk, 2.9); // as stout as it is now: the one in the street's order is the old tree's
   buildNoticeBoard(ctx);
   const { g, at } = standing(ctx, 'green-litter-bin', bin);
   litterBin(g, ctx.M, goods, at);

@@ -230,9 +230,9 @@ const BEFORE = {
   // test below). No chance drawn is another's, and every triangle drawn more than 3 m from it is main's.
   // #1546 rebuilt the pillar box, the lamp posts and the far bench, and moved the box on to the shop's paving and the bench to face the fields: re-recorded for the two colliders, and
   // with main's put back every collider is main's 863 and e439f508 (the last test below). No chance drawn is another's.
-  // #1547 rebuilt the green: re-recorded for the 37 colliders of what it added, made after everything else, and its bench's and memorial's, and with those taken out and main's two
+  // #1547 rebuilt the green: re-recorded for the 38 colliders of what it added, made after everything else, and its bench's and memorial's, and with those taken out and main's two
   // put back every collider is main's 863 and 969934df (the last test below). No chance drawn is another's.
-  buildVillage: { colliders: 900, colliderHash: '686d5034', drawnHash: 'c4565724' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: '0d4c03e2' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

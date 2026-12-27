@@ -32,8 +32,8 @@ export const BED = { r: 1.9, edge: 0.22, h: 0.24 };
 /** m: the engraved plate on the bench's back, and what it says: nobody real. */
 export const PLAQUE = { w: 0.2, h: 0.05, thick: 0.004, lines: ['For all who stopped here', 'and stayed a little longer'] } as const;
 
-/** m: the colliders' half sizes: the memorial's lowest step and its plinth, the bed, a chain across, the notice board, and each bin. */
-export const GREEN_SOLID = { steps: 1.25, plinth: 0.42, bed: 1.6, chain: 0.05, board: [0.76, 0.09], litterBin: 0.24, dogBin: 0.17 } as const;
+/** m: the colliders' half sizes: the memorial's lowest step and its plinth, the bed, the oak's trunk, a chain across, the notice board, and each bin. */
+export const GREEN_SOLID = { steps: 1.25, plinth: 0.42, bed: 1.6, trunk: 0.58, chain: 0.05, board: [0.76, 0.09], litterBin: 0.24, dogBin: 0.17 } as const;
 
 /** m along the street from the green's middle: the gap in the chain, the corners of its street side, and where its two sides stop, back from the street. */
 const GAP = { at: -2, half: 1.25 };
@@ -146,6 +146,7 @@ export function greenThings(S: Street): KitThing[] {
   return [
     box('prop', "the village's memorial's plinth on the green", memorial, V.plinth, V.plinth, memorial.yaw),
     box('prop', "the village's flower bed on the green", bed, V.bed, V.bed, 0),
+    box('prop', "the village's oak's trunk on the green", bed, V.trunk, V.trunk, 0),
     box('prop', "the village's notice board on the green", board, V.board[0], V.board[1], board.yaw),
     box('prop', "the village's litter bin on the green", litterBin, V.litterBin, V.litterBin, litterBin.yaw),
     box('prop', "the village's dog bin on the green", dogBin, V.dogBin, V.dogBin, dogBin.yaw),
