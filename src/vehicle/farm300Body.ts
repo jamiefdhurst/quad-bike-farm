@@ -457,9 +457,9 @@ export function addFarm300Decals(root: THREE.Object3D): void {
     root.add(decal);
   };
   const sides = [1, -1];
-  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.218 });
+  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.210 });
   const tail = laid([0.130, 0.0325], find('rearPanel')[0], [0.345, 0.728, -1.2], [0, 0, 1], [-1, 0, 0], [4, 2], { crop: [0.29, 0.957] });
-  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.764 + 0.18, 0.166], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
+  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.762 + 0.18, 0.188], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
   const digits: Cut = { crop: [0.18, 0.76], slant: 0.22 }; // the middle of the sheet, spread to the real one's broad figures
   const size = decalMesh('number', { text: '300', ground: clear, ink: '#f4f4f0' }, { width: 0.112 });
   stick('sizeDecal', size, sides.map((s) => laid([0.108, 0.038], find('sidePanel')[s > 0 ? 0 : 1], [s * 0.6, 0.612, -0.240], [-s, 0, 0], [0, 0, -s], [5, 2], digits)));
