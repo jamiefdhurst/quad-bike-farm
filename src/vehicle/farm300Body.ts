@@ -179,12 +179,11 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
     tubes.push(...bar(k + 1, from, to, 0.0085, decay?.front));
     if (!decay?.front?.skip?.includes(k + 1)) beads.push(...(Math.abs(x) > 0.15 ? [to] : [from, to])); // (not where the rail bends away)
   });
-  tubes.push(rod([-F.half, F.rear - 0.014, 0.700], [F.half, F.rear - 0.014, 0.700], 0.0085, 7), ...[1, -1].map((s) => rod([s * 0.142, F.rear - 0.004, 0.588], [s * F.half, F.rear - 0.002, 0.600], 0.0085, 7)));
-  beads.push([F.half, F.rear - 0.010, 0.700], [-F.half, F.rear - 0.010, 0.700]);
+  tubes.push(rod([-F.half + 0.004, F.rear - 0.010, 0.700], [F.half - 0.004, F.rear - 0.010, 0.700], 0.0085, 7), ...[1, -1].map((s) => rod([s * 0.142, F.rear - 0.004, 0.588], [s * F.half, F.rear - 0.002, 0.600], 0.0085, 7)));
   const hoop: Vec3[] = [[0.300, F.y, F.z1 - 0.002], [0.300, F.y + 0.056, F.z1 - 0.006], [-0.300, F.y + 0.056, F.z1 - 0.006], [-0.300, F.y, F.z1 - 0.002]];
   tubes.push(bentTube(hoop, 0.0105, { bend: 0.035, steps: 4 }), rod([0, F.y, F.z1], [0, F.y + 0.056, F.z1 - 0.006], 0.009, 7));
   beads.push(hoop[0], hoop[3], [0, F.y + 0.004, F.z1]);
-  for (const s of [1, -1]) for (const [x, y, z] of [[0.291, 0.7785, 0.600], [0.235, 0.7645, 0.835]]) tubes.push(rod([s * x, F.rear + 0.002, z], [s * x, y - 0.004, z], 0.0095, 7), box(0.036, 0.005, 0.036, s * x, y + 0.004, z, 0.0015)); // feet, on the plastic
+  for (const s of [1, -1]) for (const [x, y, z, top] of [[0.291, 0.7785, 0.600, 0.829], [0.235, 0.7645, 0.835, 0.8225]]) tubes.push(rod([s * x, top, z], [s * x, y - 0.004, z], 0.008, 7), box(0.036, 0.005, 0.036, s * x, y + 0.004, z, 0.0015)); // feet, on the plastic, each up into the bar over it
 
   // Rear: the bar across the back, a rail out round each side of the seat and back in beside it, bars between the two.
   for (const s of [1, -1]) {
