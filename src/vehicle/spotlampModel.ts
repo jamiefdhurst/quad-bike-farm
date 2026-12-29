@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { glowTexture, LENS_GLOW } from './quadModel.ts';
+import { kitFit } from './kitFit.ts';
 
 /** How far a pair being fitted by hand has gone: the stalks shown once bolted on, the lamps once mounted. */
 export interface SpotFitting { stalks: boolean; lamps: boolean }
@@ -39,7 +40,10 @@ export function addSpotlamps(model: THREE.Object3D): THREE.Group | null {
   if (!beams.length) return null;
   model.updateMatrixWorld(true);
   const heads = beams.map((b) => model.worldToLocal(b.getWorldPosition(new THREE.Vector3())));
-  const spots = spotlampSpots(heads);
+  const fit = kitFit(model).spot; // a body with its own place for them
+  const spots = spotlampSpots(heads).map((s) => (fit ? { x: s.x, y: fit.y, z: fit.z } : s));
+  const rise = fit?.rise ?? RISE;
+  const back = fit?.back ?? -0.02; // the lamp's back, ahead of its stalk's middle
   const group = new THREE.Group();
   group.name = 'spotlamps';
   group.visible = false;
@@ -51,26 +55,27 @@ export function addSpotlamps(model: THREE.Object3D): THREE.Group | null {
     return o;
   };
   for (const s of spots) {
-    const top = s.y + RISE;
-    const stalk = keep(new THREE.Mesh(new THREE.BoxGeometry(0.022, RISE - LAMP_R + EMBED, 0.022), STALK));
+    const top = s.y + rise;
+    const foot = rise - LAMP_R + 0.012; // up into the lamp, which is narrower at its back
+    const stalk = keep(new THREE.Mesh(new THREE.BoxGeometry(0.022, foot + EMBED, 0.022), STALK));
     stalk.userData.spotStalk = true; // shown on its own once bolted on, while a pair is fitted by hand (#1468)
-    stalk.position.set(s.x, s.y - EMBED + (RISE - LAMP_R + EMBED) / 2, s.z);
+    stalk.position.set(s.x, s.y - EMBED + (foot + EMBED) / 2, s.z);
     const body = keep(new THREE.Mesh(new THREE.CylinderGeometry(LAMP_R, LAMP_R * 0.85, LAMP_LEN, 20).rotateX(Math.PI / 2), HOUSING));
-    body.position.set(s.x, top, s.z + LAMP_LEN / 2 - 0.02);
+    body.position.set(s.x, top, s.z + LAMP_LEN / 2 + back);
     const rim = keep(new THREE.Mesh(new THREE.TorusGeometry(LAMP_R, 0.007, 8, 24), RIM));
-    rim.position.set(s.x, top, s.z + LAMP_LEN - 0.02);
+    rim.position.set(s.x, top, s.z + LAMP_LEN + back);
     const lens = keep(new THREE.Mesh(new THREE.CircleGeometry(LAMP_R - 0.004, 20), lensMat));
     lens.name = 'spotLens';
-    lens.position.set(s.x, top, s.z + LAMP_LEN - 0.018);
+    lens.position.set(s.x, top, s.z + LAMP_LEN + back + 0.002);
     const halo = keep(new THREE.Sprite(haloMat));
-    halo.position.set(s.x, top, s.z + LAMP_LEN + 0.03);
+    halo.position.set(s.x, top, s.z + LAMP_LEN + back + 0.05);
     halo.scale.setScalar(0.6);
     group.add(stalk, body, rim, lens, halo);
     lenses.push(lens);
   }
   // Where a job by hand points (#1468): the first stalk's foot, where it bolts on, and the first lamp, mounted, wired and aimed.
   const [a] = spots;
-  const marks: [string, number, number][] = [['spotStalks', a.y + 0.01, a.z], ['spotLamp', a.y + RISE, a.z + LAMP_LEN / 2]];
+  const marks: [string, number, number][] = [['spotStalks', a.y + 0.01, a.z], ['spotLamp', a.y + rise, a.z + LAMP_LEN / 2]];
   for (const [name, y, z] of marks) {
     const mark = new THREE.Object3D();
     mark.name = name;

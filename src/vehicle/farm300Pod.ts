@@ -7,7 +7,7 @@ import { bentTube, lathe } from './quadGeometry.ts';
 // What the Farm 300's rider looks down at (#2331): a grey moulded cover open at the top, which the bars and cables come up out of, with three
 // lamps and the key in its face, and ahead of it a round speedo in a black cup on a stalk up the front of the cowl. Measured off the photos the
 // plastics were (farm300Deck.ts). The cover is 2 cm up and 2 cm forward of the real one's place, to stand round the game's bars, and the speedo
-// 5 cm back and 4 cm up, clear of the back of a girl sat on the front rack. Pure geometry; the faces are drawn in dash.ts.
+// 6 cm back and 4 cm up, clear of the back of a girl sat on the front rack. Pure geometry; the faces are drawn in dash.ts.
 
 /** The cover's place in the quad's own frame, over the photo's: the game's bars stand further forward than the real ones. */
 const SHIFT = [0.02, 0.02] as const;

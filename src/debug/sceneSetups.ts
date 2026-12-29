@@ -1590,7 +1590,7 @@ export const yardPodOff = (g: SceneGame, say: Say): string[] => {
     podFree(g, 'analogue');
     if (g.podRack.fit('analogue', u.id)) u.quad.fitPod(g.pods.analogue);
   }
-  return yardEngine('farm300', 'podOff', () => {}, 'an analogue pod on its bars, with the toolbox\'s "Take the pod off" started by hand: the flat screwdriver on its clamp, and the pod lifted off into the toolbox')(g, say);
+  return yardEngine('farm300', 'podOff', () => {}, 'an analogue pod over its dash, with the toolbox\'s "Take the pod off" started by hand: the flat screwdriver on its clamp, and the pod lifted off into the toolbox')(g, say);
 };
 
 // The toolbox's fuel jobs by hand (#1613), set up as the topping up is, with air, the wrong fuel or water in it to see go.

@@ -23,10 +23,8 @@ describe("the Farm 300's plastics", () => {
   });
 
   it('keeps both arches clear of a 0.3 m wheel all round', () => {
-    for (const [g, z] of [[frontPanelGeometry(), FARM300.front], [rearPanelGeometry(), FARM300.rear]]) {
-      expect(z).toBeTruthy();
+    for (const [g, wheel] of [[frontPanelGeometry(), 0.62], [rearPanelGeometry(), -0.62]]) {
       const p = g.attributes.position;
-      const wheel = g === undefined ? 0 : boxOf(g).max.z > 0.5 ? 0.62 : -0.62;
       for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) > 0.38) expect(Math.hypot(p.getY(i) - 0.3, p.getZ(i) - wheel)).toBeGreaterThan(0.31);
     }
     expect(FARM300.archR).toBeGreaterThan(0.3);

@@ -8,6 +8,7 @@ import { bevelBox, paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces, fairLine } from './detail/plastics.ts';
 import { speedoStand } from './farm300Pod.ts';
+import type { KitFit } from './kitFit.ts';
 import {
   BOLTS, FACE_Z, LAMP, SLOTS, frontFlareGeometry, frontPanelGeometry, grooveBacks, heelGeometry, rearFlareGeometry, rearPanelGeometry, seatGeometry, seatSeam, sidePanelGeometry, tankGeometry,
 } from './farm300Deck.ts';
@@ -160,6 +161,14 @@ function bar(i: number, a: Vec3, b: Vec3, r: number, decay: BarDecay | null | un
 export const FRONT_RACK = { y: 0.823, rear: 0.832, z0: 0.462, z1: 0.930, half: 0.366 };
 /** The rear rack: the real one's bars low round the seat, and the deck its hoop is made up into, where the mug and the crate stand. */
 export const REAR_RACK = { y: 0.802, z0: -0.462, z1: -0.935, half: 0.474, deck: 0.905, deckFrom: -0.800, deckTo: -0.985, deckHalf: 0.408 };
+
+/** Its fitted kit's places: the spotlamps on the bumper's top tube ahead of the rack, the light bar's feet on the rack's outer bars, its wire tied along them. */
+export const FARM300_KIT: KitFit = {
+  spot: { y: 0.742, z: 0.942, rise: 0.066, back: 0.006 },
+  rail: { x: 0.235, y: 0.8285, z: 0.9 },
+  wire: [[0.235, 0.95, 0.85], [0.235, 0.8365, 0.76], [0.084, 0.8395, 0.61], [0.05, 0.93, 0.5]],
+  lPlateY: 0.575, // on the tool box under the tail lamp
+};
 
 /** The racks in black tube, welded, on feet bolted through the plastic. */
 export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { front?: BarDecay | null; rear?: BarDecay | null } | null | undefined): void {

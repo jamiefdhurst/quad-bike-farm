@@ -24,7 +24,7 @@ import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
 import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
 import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
 import {
-  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
+  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, FARM300_KIT, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
 } from './farm300Body.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
@@ -1979,6 +1979,7 @@ export function buildQuadModel({
     // nothing to carry
   } else if (style === 'utility') {
     addFarm300Racks(root, MAT, decay?.rack);
+    root.userData.kitFit = FARM300_KIT;
   } else if (gz) {
     // The Bruin's racks: flat grids with a raised lip, standing on the decks at their outer edges, the front one hung off the
     // bumper's mounts and the rear one braced down to the deck's back edge.
