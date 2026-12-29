@@ -74,7 +74,7 @@ describe('the neighbour\'s farm quad and tipping trailer (#925)', () => {
     }
   });
 
-  it('dresses the quad: a crate bungeed on, a blanket on the seat, mud in the footwells', () => {
+  it('dresses the quad: a crate bungeed on, a blanket on the seat, mud where boots stand', () => {
     const { object } = buildVehicleBody('quad', 0x4c6a3c, null, null);
     expect(named(object, 'crate')).toHaveLength(1);
     expect(named(object, 'bungee').length).toBeGreaterThanOrEqual(4);
@@ -83,8 +83,42 @@ describe('the neighbour\'s farm quad and tipping trailer (#925)', () => {
     const mud = [];
     object.traverse((o) => { if (o.isMesh && o.geometry.type === 'SphereGeometry') mud.push(o); });
     expect(mud.length).toBeGreaterThanOrEqual(12);
-    for (const m of mud) expect(Math.abs(m.position.x)).toBeGreaterThan(0.3); // on the footwells' plates (x about 0.445), not on the seat or the tank
     expect(named(object, 'frontPanel').length).toBeGreaterThan(0); // the front rack and rear rack come with the utility body: the crate sits on the rear one
+    // Each piece of it lies on the quad and not in the air (#2331: the body under it was built again and left the mud, the crate and the blanket where the old one was).
+    object.updateMatrixWorld(true);
+    const root = object.getObjectByName('bodyRoot');
+    const added = new Set([...mud, ...named(object, 'blanket'), ...named(object, 'bungee'), ...named(object, 'bungeeHook')]);
+    named(object, 'crate')[0].traverse((o) => added.add(o));
+    const body = [];
+    root.traverse((o) => { if (o.isMesh && o.visible && !added.has(o)) body.push(o); });
+    /** How far under a point (in the body's frame) the quad is, looking from 5 cm above it. */
+    const gap = (x, y, z) => {
+      const hit = new THREE.Raycaster(root.localToWorld(new THREE.Vector3(x, y + 0.05, z)), new THREE.Vector3(0, -1, 0)).intersectObjects(body, false)[0];
+      return hit ? hit.distance - 0.05 : Infinity;
+    };
+    for (const m of mud) expect(Math.abs(gap(...m.position.toArray())), `mud at ${m.position.toArray().map((v) => v.toFixed(3))}`).toBeLessThan(0.012);
+    const crate = named(object, 'crate')[0].position;
+    expect(Math.abs(gap(0.1, crate.y, -0.985)), 'the crate on the bar across its rack').toBeLessThan(0.01);
+    const cloth = named(object, 'blanket')[0].geometry.attributes.position;
+    for (let i = 0; i < cloth.count; i++) {
+      const [x, y, z] = [cloth.getX(i), cloth.getY(i), cloth.getZ(i)];
+      if (Math.abs(x) > 0.1) continue; // (its sides hang down the seat's, where looking down says nothing)
+      expect(gap(x, y, z), `the blanket at ${[x, y, z].map((v) => v.toFixed(3))}`).toBeGreaterThan(0.001);
+      expect(gap(x, y, z)).toBeLessThan(0.03);
+    }
+    // Its springs hang from their mounts to its arms and don't stand up through the mudguards.
+    for (const { group, top } of object.userData.suspension.shocks) expect(root.worldToLocal(new THREE.Box3().setFromObject(group).max.clone()).y).toBeLessThan(top.y + 0.04);
+    for (const h of named(object, 'bungeeHook')) {
+      const near = new THREE.Box3().setFromObject(h);
+      const rack = named(object, 'racks')[0];
+      const p = rack.geometry.attributes.position;
+      let inside = false;
+      for (let i = 0; i < p.count && !inside; i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(rack.matrixWorld);
+        inside = v.x > near.min.x && v.x < near.max.x && v.y > near.min.y && v.y < near.max.y;
+      }
+      expect(inside, 'a hook round the rack').toBe(true);
+    }
   });
 
   it('dresses the trailer: straw, a tarp tied on, a side let down, the jockey wheel down, a rear lamp cracked and the drop sides\' hinges, and leaves the player\'s alone', () => {

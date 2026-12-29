@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { buildQuadModel } from './quadModel.ts';
+import { buildQuadModel, poseSuspension } from './quadModel.ts';
+import { REAR_RACK } from './farm300Body.ts';
 import { buildTipTrailerModel, TIP_TRAILER_SPEC } from './tipTrailerModel.ts';
 import { WHEELS } from './quadPhysics.ts';
 import { rod } from './quadGeometry.ts';
@@ -62,26 +63,44 @@ function blanketMaterial(kind: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, roughness: 1, side: THREE.DoubleSide });
 }
 
-/** A blanket draped over a seat: its section across hugging the seat and falling off each side, swept from z 0.17 back to -0.4, wrinkled, with tartan UVs. */
+/** The Farm 300's seat, measured off its model (#2331): how far out its side is at each height, in rows from the tank back to the pillion's pad. */
+const SEAT_SIDE_Y = [0.89, 0.88, 0.86, 0.84, 0.79, 0.76, 0.73];
+const SEAT_SIDES: readonly (readonly [number, readonly number[]])[] = [
+  [-0.04, [0.074, 0.089, 0.106, 0.118, 0.143, 0.154, 0.167]], [-0.12, [0.099, 0.116, 0.134, 0.144, 0.159, 0.166, 0.172]],
+  [-0.2, [0.113, 0.133, 0.151, 0.162, 0.177, 0.183, 0.187]], [-0.37, [0.142, 0.158, 0.175, 0.184, 0.196, 0.202, 0.208]],
+];
+
+/** A blanket draped over the rider's seat: its section across lies on the seat and hangs down each side, swept back along it, wrinkled, with tartan UVs. */
 function blanketGeometry(seed: number): THREE.BufferGeometry {
-  const section = [[-0.37, 0.8], [-0.36, 0.855], [-0.3, 0.898], [-0.14, 0.915], [0, 0.918], [0.14, 0.915], [0.3, 0.898], [0.36, 0.855], [0.37, 0.8]];
-  const rows = 8;
+  const rows = 9;
   const random = rnd(seed + 11);
   const positions: number[] = [];
   const uvs: number[] = [];
+  const front = SEAT_SIDES[0][0];
+  const back = SEAT_SIDES[SEAT_SIDES.length - 1][0];
+  const across = SEAT_SIDE_Y.length * 2 + 3;
   for (let j = 0; j <= rows; j++) {
-    const z = 0.17 - (0.57 * j) / rows;
-    for (const [x, y] of section) {
-      const slide = j === rows ? 0.03 : 0; // the back edge has slumped a little
-      positions.push(x * (1 + (random() - 0.5) * 0.03), y + 0.07 * (z + 0.18) - slide * (y > 0.85 ? 1 : 0) + (random() - 0.5) * 0.012, z);
-      uvs.push(x * 1.4, z * 1.4);
-    }
+    const z = front + ((back - front) * j) / rows;
+    const k = Math.max(1, SEAT_SIDES.findIndex(([at]) => at <= z + 1e-9));
+    const [z0, from] = SEAT_SIDES[k - 1];
+    const [z1, to] = SEAT_SIDES[k];
+    const half = from.map((x, i) => [x + ((to[i] - x) * (z - z0)) / (z1 - z0), SEAT_SIDE_Y[i]]);
+    half.unshift([half[0][0] * 0.6, 0.9]);
+    const section = [...half.map(([x, y]) => [-x, y]).reverse(), [0, 0.902], ...half];
+    let run = 0; // along the cloth, so the tartan is as big down the sides as on the top
+    section.forEach(([x, y], i) => {
+      if (i) run += Math.hypot(x - section[i - 1][0], y - section[i - 1][1]);
+      const off = 0.008 + random() * 0.005; // clear of the seat and its tape, and a little rucked
+      const side = Math.min(1, Math.abs(x) / 0.12);
+      positions.push(x + Math.sign(x) * side * off, y + (1 - side * 0.5) * off, z);
+      uvs.push(run * 1.4, z * 1.4);
+    });
   }
   const index: number[] = [];
   for (let j = 0; j < rows; j++) {
-    for (let i = 0; i < section.length - 1; i++) {
-      const a = j * section.length + i;
-      index.push(a, a + section.length, a + 1, a + 1, a + section.length, a + section.length + 1);
+    for (let i = 0; i < across - 1; i++) {
+      const a = j * across + i;
+      index.push(a, a + across, a + 1, a + 1, a + across, a + across + 1);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -120,10 +139,11 @@ function crateParts(w: number, h: number, d: number, mat: THREE.Material): THREE
 
 /**
  * The farm quad: the Farm 300 body (front and rear racks) in the layout's green, worn: its paint chalked and thin (`look.fade`), a plastic crate bungeed to the
- * rear rack, a dog's blanket over the seat and dried mud in the footwells.
+ * rear rack, a dog's blanket over the seat and dried mud on the boards behind its pegs.
  */
 export function buildFarmQuad(colour: THREE.ColorRepresentation | undefined, look: QuadLook = DEFAULT_QUAD_LOOK): THREE.Group {
   const object = buildQuadModel({ bodyColor: colour, dashStyle: 'farm300', style: 'utility' });
+  poseSuspension(object, FARM_QUAD_LAYOUT.wheels.map((w) => w.radius)); // parked level on its wheels: unposed, its springs point straight up through its mudguards
   const root = object.getObjectByName('bodyRoot');
   if (!root) throw new TypeError('The farm quad has no bodyRoot');
   const random = rnd(look.seed);
@@ -134,42 +154,43 @@ export function buildFarmQuad(colour: THREE.ColorRepresentation | undefined, loo
     paint.color.lerp(new THREE.Color(0x8a8f72), 0.5 * look.fade);
     paint.roughness = 0.62 + 0.25 * look.fade;
   }
-  // Mud, dried, in the footwells: flat clods and splashes over the plate where boots stand, thicker toward the heel.
+  // Mud, dried, where boots leave it: flat clods on the slotted board behind each peg.
   for (const side of [-1, 1]) {
     for (let i = 0; i < Math.round(9 * look.mud); i++) {
-      const r = 0.025 + random() * 0.045;
+      const r = 0.012 + random() * 0.016;
       const m = new THREE.Mesh(new THREE.SphereGeometry(r, 6, 4), MUD[i % 2]);
       m.scale.set(1.2, 0.22, 1.5);
-      m.position.set(side * (0.445 + (random() - 0.5) * 0.19), 0.335 + r * 0.1, -0.01 + (random() - 0.35) * 0.5);
+      m.position.set(side * (0.335 + random() * 0.09), 0.336 + r * 0.1, -0.135 - random() * 0.065);
       m.rotation.y = random() * 3;
       root.add(m);
     }
   }
-  // The crate on the rear rack, over the rack's rail, with two bungee cords across its top hooked to the rack's side rails.
+  // The crate on the rear rack's deck, behind the pillion's pad, with two bungee cords across its top hooked round the deck's side rails.
   const crateMat = new THREE.MeshStandardMaterial({ color: look.crate, roughness: 0.6 });
   const crate = new THREE.Group();
   crate.name = 'crate';
-  for (const p of crateParts(0.42, 0.27, 0.3, crateMat)) crate.add(p);
-  crate.position.set(0, 0.932, -0.95);
+  const [wide, high, long] = [0.42, 0.27, 0.24];
+  for (const p of crateParts(wide, high, long, crateMat)) crate.add(p);
+  crate.position.set(0, REAR_RACK.deck + 0.0125, -0.958); // on the deck's tubes
   crate.rotation.y = (random() - 0.5) * 0.08;
   root.add(crate);
-  const top = 0.932 + 0.27;
-  for (const z of [-0.86, -1.04]) {
-    const pts = [[-0.415, 0.93, z], [-0.3, top + 0.006, z], [0.3, top + 0.006, z], [0.415, 0.93, z]];
+  const top = crate.position.y + high + 0.002;
+  const rail = REAR_RACK.deckHalf;
+  for (const [z, over] of [[-0.868, -0.9], [-0.935, -1.015]]) {
+    const pts = [[-rail - 0.008, REAR_RACK.deck + 0.012, z], [-wide / 2, top, over], [wide / 2, top, over], [rail + 0.008, REAR_RACK.deck + 0.012, z]];
     for (let i = 0; i < pts.length - 1; i++) {
       const c = new THREE.Mesh(rod(pts[i], pts[i + 1], 0.006, 5), CORD);
       c.name = 'bungee';
       root.add(c);
     }
     for (const s of [-1, 1]) {
-      const h = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 8), HOOK);
-      h.position.set(s * 0.415, 0.93, z);
-      h.rotation.y = Math.PI / 2;
+      const h = new THREE.Mesh(new THREE.TorusGeometry(0.0145, 0.003, 4, 8), HOOK); // round the rail
+      h.name = 'bungeeHook';
+      h.position.set(s * rail, REAR_RACK.deck, z);
       root.add(h);
     }
   }
-  // The dog's blanket: a tartan square thrown over the rider's seat, hanging over the seat's sides and wrinkled, lying along the seat's tilt (quadModel.js: it falls away
-  // to the back).
+  // The dog's blanket: a tartan thrown over the rider's seat, hanging down its sides and wrinkled.
   const blanket = new THREE.Mesh(blanketGeometry(look.seed), blanketMaterial(look.blanket));
   blanket.name = 'blanket';
   root.add(blanket);

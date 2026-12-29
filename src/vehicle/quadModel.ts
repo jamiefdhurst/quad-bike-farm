@@ -1526,7 +1526,7 @@ export interface QuadModelOpts {
   dashStyle?: string;
   /**
    * Body style, one of BODY_STYLES:
-   *   'utility'  Kestrel-style farm quad: racks front and back, footwells, round headlights in the nose, raised pillion;
+   *   'utility'  Kestrel-style farm quad: racks front and back, open sides with a peg each, two square headlamps in the nose, raised pillion;
    *   'utility2' Tamura-style farm quad: brush guard, square headlights, deeper railed racks, a grey seat, independent rear;
    *   'sport'    two-stroke sport quad: number plate, no racks, nerf bars, expansion chamber, chain drive, a slim pillion pad;
    *   'utility3' older Ridgeback-style farm quad: headlight in a nacelle on the bars, flat-topped fenders, flat mesh
