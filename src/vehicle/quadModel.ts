@@ -29,7 +29,7 @@ import {
 import { L_PLATE_AT } from './kitFit.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import {
-  addBruinBumper, addBruinDecals, addBruinEngine, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinSeat, grabRails, RACK_PERCH, RIDER_FOOT as BRUIN_FOOT,
+  addBruinBumper, addBruinDecals, addBruinEngine, addBruinExhaust, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinHubFace, bruinRim, bruinSeat, grabRails, RACK_PERCH, RIDER_FOOT as BRUIN_FOOT,
 } from './bruinBody.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, URSA_RACKS, ursaLampOutline } from './ursaBody.ts';
 import { addUrsaDecals, addUrsaFront, addUrsaRackBlocks, addUrsaRear } from './ursaDetail.ts';
@@ -124,7 +124,7 @@ const STYLE: Record<string, StyleCfg> = {
   // The Bruin's: independent at both ends, silver steel wheels with five slots, black springs, black steel bars.
   bruin: {
     rim: new THREE.MeshStandardMaterial({ color: 0xbfc2c5, roughness: 0.33, metalness: 0.75, side: THREE.DoubleSide }),
-    rimOpts: { holes: 5 },
+    rimOpts: {}, // its own pressed-steel wheels (bruinRim)
     rimR: 0.15,
     spring: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.4, metalness: 0.5 }),
     bars: MAT.frame,
@@ -287,12 +287,12 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   const farm300 = style === 'utility'; // the red's are its own
   const rimKey = `rim${style}|${width}|${s}|${farm300 && w.front}`;
   let rim = rimCache.get(rimKey);
-  if (!rim) rimCache.set(rimKey, (rim = farm300 ? farm300Rim(cfg.rimR, width, s, !!w.front) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
+  if (!rim) rimCache.set(rimKey, (rim = farm300 ? farm300Rim(cfg.rimR, width, s, !!w.front) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
   add(rim.rim, cfg.rim, spin);
   add(rim.dark, MAT.hole, spin);
   add(rim.nuts, MAT.chrome, spin);
 
-  if (farm300) wheel.userData.hubOut = hubFace(width, !!w.front); // where its nuts are, for the jobs on it (handJobHost.ts)
+  if (farm300 || style === 'bruin') wheel.userData.hubOut = farm300 ? hubFace(width, !!w.front) : bruinHubFace(width) + 0.02; // where its nuts are, for the jobs on it (handJobHost.ts)
   if (farm300 && !w.front) addDrumBrake(wheel, spin, s, MAT); // the Farm 300's rear drum brakes, with the axle's inside showing
   if ((style === 'bruin' || style === 'ursa') && w.front) addFrontBrake(wheel, spin, s); // the Bruin's and Ursa's front discs and calipers
   // Hub and brake drum, inboard, turning with the steering but not the wheel.
@@ -1337,12 +1337,14 @@ function exhaustMarks(can: THREE.Object3D, front: number) {
   return can;
 }
 
-function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, bright = false, farm300 = false) {
+function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, bright = false, farm300 = false, bruin = false) {
   const exhaustTip = new THREE.Object3D();
   exhaustTip.name = 'exhaustTip';
   engine.add(exhaustTip);
   if (farm300) {
     addFarm300Exhaust(engine, MAT);
+  } else if (bruin) {
+    exhaustTip.position.copy(addBruinExhaust(engine, MAT));
   } else if (junior) {
     // The kids' quad's: a small pipe round the right of the engine to a small can under the rear fender, two-sided with a dark baffle.
     const E = JUNIOR_EXHAUST;
@@ -1682,7 +1684,7 @@ export function buildQuadModel({
     if (!m) throw new TypeError(`quadModel: no ${what} for the ${style}`);
     return m;
   };
-  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : gz ? 0x93a6b0 : rb300 ? 0xb4b08c : 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 }); // the Bruin's is a clear lens you can see into
+  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : bruin ? 0xdde4e8 : ursa ? 0x93a6b0 : rb300 ? 0xb4b08c : 0x2c302c, roughness: 0.08, metalness: bruin ? 0.8 : 0.2, emissive: 0x000000 }); // the Bruin's is a clear lens over a bright reflector
   const seatMat =
     farm300
       ? new THREE.MeshStandardMaterial({ color: 0x747a81, roughness: 0.62 }) // the red's is grey
@@ -1718,7 +1720,7 @@ export function buildQuadModel({
     partMark(root, 'hoseClip', 0, 0.66, 0.74);
     partMark(root, 'radiatorCap', 0, 0.74, 0.8);
   }
-  buildExhaust(engine, sport, race, hornet, racer, junior, ursa, farm300);
+  buildExhaust(engine, sport, race, hornet, racer, junior, ursa, farm300, bruin);
 
   // Suspension: wishbones at the front, a swingarm or more wishbones at the back.
   for (let i = 0; i < layoutWheels.length; i++) {
@@ -2150,7 +2152,10 @@ export function buildQuadModel({
   }
   if (gz) {
     const range = root.add(buildRangeLever(MAT)).children.at(-1); // the range lever by your left knee, H and L (#919)
-    if (bruin && range) range.position.set(0.226, 0.785, 0.205); // on the blue's tank cover, where the real one's comes up beside it
+    if (bruin && range) { // against the blue's tank and side cover, where the real one's comes up beside them
+      range.position.set(0.2320, 0.782, 0.205);
+      range.rotation.set(0, 0.08, 0.20);
+    }
     quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.3, 0.52, 0.0], r: 0.16, amount: ursa ? 0.1 : 0.5 })); // boots rub the panels' lower edges (hardly, on the loan quad)
     if (ursa) addUrsaDecals(root);
     else addBruinDecals(root);

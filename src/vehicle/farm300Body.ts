@@ -8,7 +8,7 @@ import { paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces, fairLine } from './detail/plastics.ts';
 import { speedoStand } from './farm300Pod.ts';
-import { bar, box, cast, disc, flipX, innerWall, laid, merged, pair, put, sizeOf, strip, type BarDecay, type Cut } from './quadPieces.ts';
+import { bar, box, cast, curledSheet, disc, flipX, innerWall, laid, merged, pair, put, sizeOf, strip, type BarDecay, type Cut } from './quadPieces.ts';
 import type { KitFit } from './kitFit.ts';
 import {
   BOLTS, FACE_Z, LAMP, SLOTS, frontFlareGeometry, frontPanelGeometry, grooveBacks, heelGeometry, rearFlareGeometry, rearPanelGeometry, seatGeometry, seatSeam, sidePanelGeometry, tankGeometry,
@@ -90,19 +90,7 @@ export function addFarm300Bumper(root: THREE.Object3D, MAT: MatSet): void {
   put(merged(tubes), MAT.frame, root, 'bumper');
   // The skid plate: a sheet curling back under the frame, with a flange down each side and three rows of holes.
   const curl: [number, number][] = [[0.436, 0.923], [0.380, 0.925], [0.330, 0.911], [0.298, 0.878], [0.285, 0.860], [0.283, 0.760]];
-  const sheet = new THREE.BufferGeometry();
-  const pos: number[] = [];
-  const idx: number[] = [];
-  curl.forEach(([y, z], i) => {
-    const half = 0.104 + 0.012 * Math.min(1, i / 3);
-    for (const [x, back] of [[-half, 0.02], [-half + 0.006, 0], [half - 0.006, 0], [half, 0.02]]) pos.push(x, y + (i > 3 ? back : back * 0.3), z - (i > 3 ? 0 : back));
-    if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
-  });
-  sheet.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  sheet.setIndex(idx);
-  const plate = sheet.toNonIndexed();
-  plate.computeVertexNormals();
-  put(plate, bothFaces(MAT.plastic), root, 'skidPlate');
+  put(curledSheet(curl, (i) => 0.104 + 0.012 * Math.min(1, i / 3)), bothFaces(MAT.plastic), root, 'skidPlate');
 }
 
 /** What is dark inside: the lamps' bodies behind their glass, the skid plate's holes and the slots in the footboards. One mesh. */

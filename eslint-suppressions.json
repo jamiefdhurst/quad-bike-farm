@@ -473,7 +473,7 @@
   },
   "src/vehicle/bruinDetail.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 2
     }
   },
   "src/vehicle/cabModel.ts": {
@@ -646,7 +646,7 @@
   },
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
-      "count": 80
+      "count": 79
     }
   },
   "src/vehicle/racerDetail.ts": {
@@ -775,6 +775,11 @@
     }
   },
   "src/vehicle/underSeat.ts": {
+    "farm/material-from-kit": {
+      "count": 1
+    }
+  },
+  "src/vehicle/ursaDetail.ts": {
     "farm/material-from-kit": {
       "count": 1
     }

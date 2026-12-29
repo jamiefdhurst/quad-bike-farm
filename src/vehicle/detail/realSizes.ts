@@ -11,7 +11,7 @@ export interface RealSize { length: number; width: number; height: number; wheel
 
 export const REAL_SIZES: Record<string, RealSize> = {
   farm300: { length: 1895, width: 1064, height: 1100, wheelbase: 1234, track: 880, tyre: 610 }, // the 1988 to 1992 book; its mudguards are as wide, its wheels stand further out (OUT_ON_PURPOSE)
-  bruin: { length: 2080, width: 1180, height: 1115, wheelbase: 1250, track: 926, tyre: 635 },
+  bruin: { length: 2085, width: 1150, height: 1210, wheelbase: 1275, track: 926, tyre: 635 }, // as published for the 2002 to 2006 one; its bars are 5 cm lower and its wheels 3.5 cm closer, as your hands and its handling have them
   ursa: { length: 2050, width: 1170, height: 1190, wheelbase: 1250, track: 930, tyre: 635 },
   rb300: { length: 2060, width: 1100, height: 1120, wheelbase: 1175, track: 870, tyre: 610 }, // length is the book 1,930 plus the winch's fairlead and hook and a tow drawbar, which the farm's one wears
   hornet: { length: 1710, width: 1035, height: 1045, wheelbase: 1115, track: 790, tyre: 520 },
@@ -134,8 +134,9 @@ export const PROPORTION_TOLERANCE = 0.08;
 /**
  * The measures known to be further out than that, and why they stay: the Farm 300 is as wide as the real one over its mudguards (1,064 mm, held in
  * tests/farm300Shape.test.js), but its wheels are where its handling has them, the tyres 6.5 cm past its plastics on each side (#2331).
+ * The Bruin's plastics are as wide as published (1,150 mm, tests/bruinShape.test.js) and its tyres stand past them the same way (#2332).
  */
-export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 } };
+export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 } };
 
 /** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {

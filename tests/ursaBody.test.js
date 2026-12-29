@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from '../src/vehicle/ursaBody.ts';
-import { BRUIN_DECK } from '../src/vehicle/bruinBody.ts';
 import { flareGeometry } from '../src/vehicle/quadDeck.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
@@ -17,9 +16,9 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 // muffler, no choke (it is fuel injected), and nothing worn.
 
 describe('the loan quad’s numbers', () => {
-  it('keep the decks’ faces where the Bruin’s are, so the shared grille, lamps, bumper and tail panel fit', () => {
-    expect(URSA_DECK.front.zf).toBe(BRUIN_DECK.front.zf);
-    expect(URSA_DECK.rear.zf).toBe(BRUIN_DECK.rear.zf);
+  it('keep the decks’ faces where the Bruin’s were till it was built again (#2332), so the grille, lamps, bumper and tail panel fit', () => {
+    expect(URSA_DECK.front.zf).toBe(0.885);
+    expect(URSA_DECK.rear.zf).toBe(-0.9);
   });
 
   it('make the flare’s strip and skirt two halves that meet along the edge, and nothing is lost', () => {

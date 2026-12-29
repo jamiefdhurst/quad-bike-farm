@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Vec3 } from './detail/moulded.ts';
-import { behindEdge, bothSides, fairLine, fairNet, netSkin, otherSide, turnedEdge, type Net, type SkinOpts } from './detail/plastics.ts';
+import { behindEdge, bothSides, fairLine, fairNet, netNormals, netSkin, otherSide, turnedEdge, type Net, type SkinOpts } from './detail/plastics.ts';
 
 // The Bruin's plastics, tank cover and seat, measured off photos of several real ones of 2002 to 2006 (#2332; the issue has the links). Where each
 // camera stood was worked out from 26 points marked in two or more of seven photos, the published wheelbase (1.275 m) as the rule and the two
@@ -49,7 +49,7 @@ export const BEZEL: readonly Vec3[] = [
   [0.160, 0.742, 0.951], [0.180, 0.700, 0.962], [0.240, 0.700, 0.938], [0.310, 0.708, 0.905], [0.385, 0.732, 0.876], [0.458, 0.776, 0.841],
 ];
 /** The lamp set deep behind it: a round lens with nothing round it, its middle and radius. */
-export const LAMP = { x: 0.281, y: 0.786, z: 0.866, r: 0.046 };
+export const LAMP = { x: 0.290, y: 0.789, z: 0.864, r: 0.046 };
 
 /** The front cowl ahead of the bars: from its top edge down its flat sloping face, set back a step below the badge, to the bonnet. The fourth and later columns are its sides, which run back to the tank. */
 export const COWL: Net = [
@@ -128,13 +128,13 @@ const SEAT_SPLIT = SEAT.length - 1 - 5;
 
 /** The black shield behind the front wheel, below the paint: the footboard's front wall. Inner edge to outer, from the top down. */
 export const SHIELD: Net = [
-  [[0.250, 0.616, 0.262], [0.320, 0.613, 0.260], [0.390, 0.611, 0.257], [0.450, 0.610, 0.256], [0.487, 0.609, 0.268], [0.501, 0.606, 0.304]],
+  [[0.250, 0.622, 0.278], [0.320, 0.620, 0.273], [0.390, 0.618, 0.269], [0.450, 0.617, 0.268], [0.482, 0.616, 0.281], [0.495, 0.613, 0.314]],
   [[0.252, 0.500, 0.250], [0.320, 0.500, 0.248], [0.390, 0.500, 0.246], [0.450, 0.500, 0.246], [0.488, 0.500, 0.255], [0.503, 0.500, 0.290]],
   [[0.255, 0.378, 0.238], [0.320, 0.378, 0.236], [0.390, 0.377, 0.235], [0.450, 0.376, 0.235], [0.488, 0.375, 0.243], [0.504, 0.374, 0.270]],
 ];
 /** And the one ahead of the rear wheel. */
 export const REAR_SHIELD: Net = [
-  [[0.250, 0.612, -0.205], [0.350, 0.612, -0.222], [0.440, 0.612, -0.226], [0.500, 0.612, -0.231], [0.541, 0.612, -0.250], [0.555, 0.610, -0.288]],
+  [[0.250, 0.620, -0.218], [0.350, 0.620, -0.232], [0.440, 0.620, -0.236], [0.500, 0.620, -0.241], [0.537, 0.620, -0.262], [0.549, 0.618, -0.300]],
   [[0.250, 0.500, -0.226], [0.350, 0.500, -0.232], [0.440, 0.500, -0.234], [0.500, 0.500, -0.238], [0.541, 0.500, -0.254], [0.555, 0.500, -0.285]],
   [[0.250, 0.366, -0.236], [0.350, 0.366, -0.237], [0.440, 0.364, -0.238], [0.500, 0.362, -0.240], [0.540, 0.359, -0.254], [0.553, 0.358, -0.278]],
 ];
@@ -205,6 +205,19 @@ export function frontFenderGeometry(side: number): THREE.BufferGeometry {
   ]), side);
 }
 
+/** What you see up inside the arches behind the front wheel and ahead of the back one: the black inner side of each mudguard's foot, 6 mm in from the paint. */
+export function archLining(side: number): THREE.BufferGeometry {
+  const lining = (net: Net, inFoot: (z: number) => boolean): THREE.BufferGeometry => {
+    const outer = part(net, net[0].findIndex((_, j) => net.some((row) => row[j][0] > 0.25)) - 1); // from the inner wall out
+    const n = netNormals(outer);
+    const every = (i: number, last: number) => i % 2 === 0 || i === last;
+    const rows = outer.map((row, i) => row.map((p, j): Vec3 => [p[0] - n[i][j][0] * 0.006, p[1] - n[i][j][1] * 0.006, p[2] - n[i][j][2] * 0.006]).filter((_, j) => every(j, row.length - 1)));
+    const feet = outer.flatMap((row, i) => (inFoot(row[row.length - 1][2]) ? [i] : []));
+    return netSkin(rows.filter((_, i) => feet.includes(i) && every(i - feet[0], feet[feet.length - 1] - feet[0])), { flip: true });
+  };
+  return pick(mergeGeometries([lining(frontNet(), (z) => z < 0.5), lining(rearNet(), (z) => z > -0.5)]), side);
+}
+
 /** The middle of the rear moulding: beside the seat, across under the rack and the tail's face, both sides. */
 export function rearPanelGeometry(): THREE.BufferGeometry {
   const net = rearNet();
@@ -253,19 +266,19 @@ export function cowlGeometry(): THREE.BufferGeometry {
 /** The black cover round the steering column, between the cowl's top edge and the tank: what the bars come up out of. */
 export function dashCoverGeometry(): THREE.BufferGeometry {
   const row = (y: number, z: number, w: number, fall: number): Vec3[] => [[0, y, z], [w * 0.55, y, z], [w * 0.9, y - fall * 0.3, z], [w, y - fall, z + 0.004]];
-  const net = fairNet([row(0.976, 0.318, 0.150, 0.050), row(0.972, 0.380, 0.146, 0.060), row(0.970, 0.440, 0.126, 0.055), row(0.978, 0.492, 0.104, 0.035), row(0.986, 0.530, 0.086, 0.010)], { along: 2, across: 2 });
+  const net = fairNet([row(0.982, 0.318, 0.096, 0.026), row(0.974, 0.380, 0.106, 0.042), row(0.970, 0.440, 0.110, 0.058), row(0.978, 0.492, 0.101, 0.034), row(0.986, 0.530, 0.086, 0.010)], { along: 2, across: 2 });
   return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.01, thick: 0.03 })]));
 }
 
 /** The tank cover, right across. */
 export function tankGeometry(): THREE.BufferGeometry {
-  const net = fairNet(TANK, { along: 3, across: 2 });
+  const net = fairNet(TANK, { along: 2, across: 2 });
   return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.02 })]));
 }
 
 /** One side cover. */
 export function sidePanelGeometry(side: number): THREE.BufferGeometry {
-  const net = fairNet(SIDE, { along: 3, across: 2 });
+  const net = fairNet(SIDE, { along: 2, across: 2 });
   return pick(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.02 }), turnedEdge(net, 'first'), turnedEdge(net, 'last')]), side);
 }
 
@@ -312,7 +325,7 @@ export function trayGeometry(side: number): THREE.BufferGeometry {
     const x = to[0] + (from[0] - to[0]) * k;
     const z = to[1] + (from[1] - to[1]) * k;
     const zi = -0.232 + 0.468 * k;
-    return [[inner - 0.03, y + 0.050, zi], [inner + 0.012, y + 0.004, zi], [inner + 0.05, y, zi], [x - 0.030, y, z], [x - 0.018, lip, z], [x - 0.004, lip, z], [x, low, z], [x - 0.016, low - 0.004, z]];
+    return [[inner - 0.03, y + 0.014, zi], [inner + 0.004, y + 0.002, zi], [inner + 0.05, y, zi], [x - 0.030, y, z], [x - 0.018, lip, z], [x - 0.004, lip, z], [x, low, z], [x - 0.016, low - 0.004, z]];
   });
   return pick(mergeGeometries([
     netSkin(front), turnedEdge(front, 'end', { back: 0.02 }), turnedEdge(front, 'start', { back: 0.01 }),
@@ -321,11 +334,19 @@ export function trayGeometry(side: number): THREE.BufferGeometry {
   ]), side);
 }
 
+/** What shuts the seam between the tank's lower edge and the side cover's top one, looked down into from the seat: from under the one across to behind the other, back to front. */
+const SEAM: Net = [
+  [[0.136, 0.900, -0.092], [0.166, 0.884, -0.098]], [[0.146, 0.905, -0.060], [0.172, 0.902, -0.066]], [[0.153, 0.917, -0.044], [0.177, 0.915, -0.044]], [[0.167, 0.906, 0.000], [0.185, 0.906, -0.004]],
+  [[0.182, 0.876, 0.062], [0.203, 0.869, 0.062]], [[0.197, 0.826, 0.142], [0.219, 0.817, 0.150]], [[0.209, 0.780, 0.225], [0.234, 0.769, 0.250]],
+];
+
 /** Strips in the dark behind the grooves round the seat, the tank and the side covers, so no light comes through them. */
 export function grooveBacks(): THREE.BufferGeometry {
   return bothSides(mergeGeometries([
     behindEdge(fairNet(SEAT, { along: 2, across: 1 }), 'end', { deep: 0.014, over: 0.02 }), behindEdge(fairNet(TANK, { along: 2, across: 1 }), 'end', { deep: 0.010 }),
-    behindEdge(fairNet(SIDE, { along: 2, across: 1 }), 'first', { deep: 0.012, over: 0.03 }), behindEdge(fairNet(TANK, { along: 1, across: 2 }), 'first', { deep: 0.012 }),
+    behindEdge(fairNet(SIDE, { along: 2, across: 1 }), 'first', { deep: 0.012, over: 0.03 }), behindEdge(fairNet(TANK, { along: 1, across: 2 }), 'first', { deep: 0.012, over: 0.04 }),
+    netSkin(fairNet(SEAM, { along: 2, across: 1 })), behindEdge(fairNet(FRONT, { along: 1, across: 2 }), 'last', { deep: 0.005, over: 0.014, from: 4, to: 9 }),
+    behindEdge(fairNet(SEAT, { along: 1, across: 2 }), 'last', { deep: 0.010, over: 0.035 }),
   ]));
 }
 

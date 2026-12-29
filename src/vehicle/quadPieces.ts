@@ -55,6 +55,23 @@ export function cast(outline: readonly (readonly [number, number])[], s: number,
   return strip(g.rotateY(s * (Math.PI / 2)).translate(s * x, 0, 0));
 }
 
+/** A skid plate: a sheet through `curl` ([y, z], from its top round under the frame), `half` its half-width at each, with a flange down each side. */
+export function curledSheet(curl: readonly (readonly [number, number])[], half: (i: number) => number): THREE.BufferGeometry {
+  const sheet = new THREE.BufferGeometry();
+  const pos: number[] = [];
+  const idx: number[] = [];
+  curl.forEach(([y, z], i) => {
+    const w = half(i);
+    for (const [x, back] of [[-w, 0.02], [-w + 0.006, 0], [w - 0.006, 0], [w, 0.02]]) pos.push(x, y + (i > 3 ? back : back * 0.3), z - (i > 3 ? 0 : back));
+    if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k; idx.push(a, a + 4, a + 1, a + 1, a + 4, a + 5); }
+  });
+  sheet.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  sheet.setIndex(idx);
+  const plate = sheet.toNonIndexed();
+  plate.computeVertexNormals();
+  return plate;
+}
+
 /** How a patch shows its decal: the part of the picture's height it takes, from the bottom up, and how far it leans forwards for its height. */
 export interface Cut { crop?: readonly [number, number]; slant?: number }
 
