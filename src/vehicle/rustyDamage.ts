@@ -627,7 +627,12 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   const bars = model.getObjectByName('handlebars');
   if (bars) {
     const at = root.worldToLocal(bars.getWorldPosition(new THREE.Vector3()));
-    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(at.x + s * 0.27, at.y + 0.03, at.z - 0.04), n: new THREE.Vector3(0, 0, 1) });
+    for (const s of [-1, 1]) {
+      const grip = bars.getObjectByName(s > 0 ? 'gripLeft' : 'gripRight'); // from under the middle of the grip itself, wherever this quad's bars rise to
+      const p = grip ? root.worldToLocal(grip.localToWorld(new THREE.Vector3(0, 0.055, 0))) : new THREE.Vector3(at.x + s * 0.27, at.y + 0.03, at.z - 0.04);
+      if (grip) p.y -= 0.012;
+      spots.push({ p, n: new THREE.Vector3(0, 0, 1) });
+    }
   }
   const anchor = model.getObjectByName('rackAnchor');
   if (anchor) {

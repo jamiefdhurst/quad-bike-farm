@@ -51,7 +51,7 @@ export function addFarm300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THR
     put(rearFlareGeometry(s), black, root, `flare_r${tag}`);
     // The wheel arches' inner walls, body-coloured, their outlines close up under the plastic from the leg to the shock absorber.
     put(innerWall([[0.260, 0.552], [0.269, 0.609], [0.297, 0.662], [0.332, 0.718], [0.365, 0.763], [0.396, 0.785], [0.437, 0.788], [0.500, 0.787], [0.560, 0.784], [0.570, 0.640], [0.530, 0.560], [0.440, 0.535]], s * 0.247), paint, root, `innerWing_f${tag}`);
-    put(innerWall([[-0.284, 0.505], [-0.296, 0.548], [-0.320, 0.614], [-0.352, 0.668], [-0.392, 0.706], [-0.442, 0.727], [-0.512, 0.742], [-0.620, 0.755], [-0.620, 0.660], [-0.420, 0.530]], s * 0.262), paint, root, `innerWing_r${tag}`);
+    put(innerWall([[-0.284, 0.505], [-0.296, 0.548], [-0.320, 0.614], [-0.352, 0.668], [-0.392, 0.706], [-0.442, 0.727], [-0.512, 0.742], [-0.620, 0.755], [-0.620, 0.660], [-0.420, 0.530], [-0.305, 0.458], [-0.277, 0.460]], s * 0.262), paint, root, `innerWing_r${tag}`);
   }
   // Where the extensions are bolted on, their heads bright with wear.
   const both = (pts: readonly Vec3[]) => [...pts, ...flipX(pts)];
@@ -196,7 +196,7 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
     for (const [x, y, z] of [[0.360, 0.779, -0.700], [0.360, 0.774, -0.822]]) tubes.push(box(0.026, R.y - y, 0.012, s * x, (R.y + y) / 2, z), box(0.036, 0.005, 0.036, s * x, y + 0.002, z, 0.0015));
     tubes.push(bentTube([[s * 0.190, R.y, R.z1], [s * 0.190, 0.680, -0.925], [s * 0.180, 0.640, -0.840]], 0.0115, { bend: 0.06, steps: 4 })); // the stay down to the frame's end
   }
-  tubes.push(rod([0.390, R.y, R.z1], [-0.390, R.y, R.z1], 0.0125, 8));
+  tubes.push(rod([0.372, R.y, R.z1], [-0.372, R.y, R.z1], 0.0108, 8)); // its ends inside the side loops', so a shade thinner
   // Its hoop, on four posts, and the deck welded between it and a bar ahead of it.
   const d = R.deck;
   const w = R.deckHalf;
@@ -322,12 +322,12 @@ export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D,
   const heads: Vec3[] = [];
   for (const [z, y] of [[0.138, 0.480], [0.096, 0.505], [-0.100, 0.510], [-0.104, 0.380], [-0.060, 0.350], [0.100, 0.345]]) heads.push([0.133, y, z]);
   for (const [z, y] of [[-0.160, 0.470], [-0.120, 0.540], [-0.030, 0.524], [0.084, 0.450], [0.060, 0.338], [-0.130, 0.355]]) heads.push([-0.131, y, z]);
-  for (const [z, y] of [[0.180, 0.482], [0.180, 0.366]]) heads.push([0.180, y, z]);
-  const inTo = (h: Vec3): Vec3 => { // each whole on the flat of its case, 15 mm in from the outline
+  for (const y of [0.460, 0.388]) heads.push([0.1725, y, 0.214]); // on the bevel box's face
+  const inTo = (h: Vec3): Vec3 => { // each whole on the flat of its case, 18 mm in from the outline
     const outline = h[0] > 0 ? LEFT_CASE : RIGHT_CASE;
     const [cy, cz] = [0.440, h[0] > 0 ? 0.010 : -0.040];
     let [y, z] = [h[1], h[2]];
-    for (let i = 0; i < 40 && edgeAway(outline, z, y) < 0.015; i++) [y, z] = [y + (cy - y) * 0.03, z + (cz - z) * 0.03];
+    for (let i = 0; i < 40 && edgeAway(outline, z, y) < 0.018; i++) [y, z] = [y + (cy - y) * 0.03, z + (cz - z) * 0.03];
     return [h[0] * 1.025, y, z];
   };
   heads.splice(0, 12, ...heads.slice(0, 12).map(inTo));
@@ -457,9 +457,9 @@ export function addFarm300Decals(root: THREE.Object3D): void {
     root.add(decal);
   };
   const sides = [1, -1];
-  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.238 });
+  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.218 });
   const tail = laid([0.130, 0.0325], find('rearPanel')[0], [0.345, 0.728, -1.2], [0, 0, 1], [-1, 0, 0], [4, 2], { crop: [0.29, 0.957] });
-  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.768 + 0.18, 0.140], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
+  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.764 + 0.18, 0.166], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
   const digits: Cut = { crop: [0.18, 0.76], slant: 0.22 }; // the middle of the sheet, spread to the real one's broad figures
   const size = decalMesh('number', { text: '300', ground: clear, ink: '#f4f4f0' }, { width: 0.112 });
   stick('sizeDecal', size, sides.map((s) => laid([0.108, 0.038], find('sidePanel')[s > 0 ? 0 : 1], [s * 0.6, 0.612, -0.240], [-s, 0, 0], [0, 0, -s], [5, 2], digits)));
