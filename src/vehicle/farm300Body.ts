@@ -4,10 +4,11 @@ import { boltsMesh } from '../world/kits/fixings.ts';
 import { bentTube, bootGeometry, lathe, rod, sweepGeometry } from './quadGeometry.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { fluteLens } from './detail/lamps.ts';
-import { bevelBox, paddedSlab, type Vec3 } from './detail/moulded.ts';
+import { paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces, fairLine } from './detail/plastics.ts';
 import { speedoStand } from './farm300Pod.ts';
+import { bar, box, cast, disc, flipX, innerWall, laid, merged, pair, put, sizeOf, strip, type BarDecay, type Cut } from './quadPieces.ts';
 import type { KitFit } from './kitFit.ts';
 import {
   BOLTS, FACE_Z, LAMP, SLOTS, frontFlareGeometry, frontPanelGeometry, grooveBacks, heelGeometry, rearFlareGeometry, rearPanelGeometry, seatGeometry, seatSeam, sidePanelGeometry, tankGeometry,
@@ -16,26 +17,6 @@ import {
 // What stands on and round the Farm 300's plastics (#2331): the lamps and grille in its nose, the bumper and skid plate, the racks, the tail with
 // its lamp and toolbox, the pegs and heel guards, the engine's cases, the silencer and the wheels. Each is placed by its marks in the photos the
 // plastics were measured from (farm300Deck.ts). Pieces of one material are made as one mesh, as the quad has a draw budget to keep to.
-
-const strip = <G extends THREE.BufferGeometry>(g: G): THREE.BufferGeometry => {
-  const o = g.index ? g.toNonIndexed() : g;
-  for (const k of Object.keys(o.attributes)) if (k !== 'position' && k !== 'normal') o.deleteAttribute(k);
-  return o;
-};
-const merged = (geos: readonly THREE.BufferGeometry[]): THREE.BufferGeometry => mergeGeometries(geos.map(strip));
-
-function put(geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, name?: string): THREE.Mesh {
-  const m = new THREE.Mesh(geo, mat);
-  if (name) m.name = name;
-  parent.add(m);
-  return m;
-}
-
-/** The same corners on the quad's other side. */
-const flipX = (pts: readonly Vec3[]): Vec3[] => pts.map(([x, y, z]): Vec3 => [-x, y, z]);
-/** Both sides' tubes through `pts`, which are the left's. */
-const pair = (pts: readonly Vec3[], r: number, opts?: Parameters<typeof bentTube>[2]): THREE.BufferGeometry[] => [bentTube(pts, r, opts), bentTube(flipX(pts), r, opts)];
-const box = (w: number, h: number, d: number, x: number, y: number, z: number, c = 0.003): THREE.BufferGeometry => bevelBox(w, h, d, c).translate(x, y, z);
 
 // Plastics -----------------------------------------------------------------------
 
@@ -62,12 +43,6 @@ export function addFarm300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THR
     [BOLTS.tail, [0, 0.12, -1]], [BOLTS.flap, [0, 0.3, -1]], [BOLTS.heel, [0, 0.1, 1]],
   ];
   root.add(boltsMesh(all.flatMap(([pts]) => both(pts)), all.flatMap(([pts, n]) => facing(pts, n)), MAT.steel, { size: 0.0085, kind: 'rivet', washer: false, name: 'plasticBolts' }));
-}
-
-/** A flat wall standing fore and aft at `x`, its outline in [z, y], 3 mm thick. */
-function innerWall(outline: readonly (readonly [number, number])[], x: number): THREE.BufferGeometry {
-  const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.003, bevelEnabled: false });
-  return g.rotateY(-Math.PI / 2).translate(x, 0, 0);
 }
 
 // Nose --------------------------------------------------------------------------
@@ -144,18 +119,6 @@ export function addFarm300Dark(root: THREE.Object3D, MAT: MatSet): void {
 }
 
 // Racks -------------------------------------------------------------------------
-
-/** A rack's bars lost to rust (`skip`) and the one left hanging (`hang`), by number: the barn find's (rustyDamage.ts planDamage). */
-export interface BarDecay { skip?: readonly number[]; hang?: number | null }
-
-/** One bar of a rack from `a` to `b`, unless it has rusted away; the one left hanging has broken at its middle and drops. */
-function bar(i: number, a: Vec3, b: Vec3, r: number, decay: BarDecay | null | undefined): THREE.BufferGeometry[] {
-  if (decay?.skip?.includes(i)) return [];
-  if (decay?.hang !== i) return [rod(a, b, r, 7)];
-  const mid: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
-  const past: Vec3 = [a[0] + (b[0] - a[0]) * 0.62, mid[1] - 0.09, a[2] + (b[2] - a[2]) * 0.62];
-  return [rod(a, mid, r, 7), rod(mid, past, r, 7)];
-}
 
 /** The front rack's height, its tubes' middles: 1 cm above the real one's, which a girl sits on (rackAnchor, 0.84). */
 export const FRONT_RACK = { y: 0.823, rear: 0.832, z0: 0.462, z1: 0.930, half: 0.366 };
@@ -303,12 +266,6 @@ function edgeAway(outline: readonly (readonly [number, number])[], z: number, y:
 
 /** What shows of the engine through the open sides: the cases on its left with the black drive shaft along them, the clutch cover on its right, the barrel's fins. */
 export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D, MAT: MatSet): void {
-  const disc = (points: readonly (readonly number[])[], s: number, x: number, y: number, z: number, n = 22) => strip(toCreasedNormals(lathe(points, n), 0.7).rotateZ(-s * (Math.PI / 2)).translate(x, y, z));
-  /** A cast case standing out from the engine's side at `x`, its outline in [z, y] off the photo, its edge bevelled. */
-  const cast = (outline: readonly (readonly [number, number])[], s: number, x: number, deep: number) => {
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(-s * z, y))), { depth: deep, bevelEnabled: true, bevelThickness: 0.007, bevelSize: 0.007, bevelOffset: -0.007, bevelSegments: 1 });
-    return strip(g.rotateY(s * (Math.PI / 2)).translate(s * x, 0, 0));
-  };
   const bright: THREE.BufferGeometry[] = [
     // Left: the case round the generator with the reduction gear's hump, the bevel box and its flange at the front of the shaft, the drum and its flange at the back.
     cast(LEFT_CASE, 1, 0.100, 0.026),
@@ -417,37 +374,6 @@ export function onSeat(seat: THREE.Object3D): (w: number, l: number, x: number, 
 }
 
 // Decals ------------------------------------------------------------------------
-
-/** How a patch shows its decal: the part of the picture's height it takes, from the bottom up, and how far it leans forwards for its height. */
-interface Cut { crop?: readonly [number, number]; slant?: number }
-
-/** A patch `size` metres laid onto a surface, 2 mm off it: `from` a point ahead of its middle, looking `way`, `across` the direction its words run. Null where it would hang over an edge. */
-function laid(size: readonly [number, number], onto: THREE.Object3D, from: Vec3, way: Vec3, across: Vec3, steps: readonly [number, number], { crop: [v0, v1] = [0, 1], slant = 0 }: Cut = {}): THREE.BufferGeometry | null {
-  const dir = new THREE.Vector3(...way).normalize();
-  const u = new THREE.Vector3(...across).normalize();
-  const v = new THREE.Vector3().crossVectors(u, dir).normalize();
-  const ray = new THREE.Raycaster();
-  const g = new THREE.PlaneGeometry(...size, ...steps);
-  const { position: pos, uv } = g.attributes;
-  for (let i = 0; i < pos.count; i++) {
-    const at = new THREE.Vector3(...from).addScaledVector(u, pos.getX(i) + slant * pos.getY(i)).addScaledVector(v, pos.getY(i));
-    ray.set(at, dir);
-    const hit = ray.intersectObject(onto, false)[0];
-    if (!hit) return null;
-    pos.setXYZ(i, hit.point.x - dir.x * 0.002, hit.point.y - dir.y * 0.002, hit.point.z - dir.z * 0.002);
-    uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/** How big a decal is, from the mesh the kit made. */
-function sizeOf(decal: THREE.Mesh): [number, number] {
-  decal.geometry.computeBoundingBox();
-  const size = decal.geometry.boundingBox?.getSize(new THREE.Vector3());
-  if (!size) throw new TypeError('farm300Body: a decal with no size');
-  return [size.x, size.y];
-}
 
 /**
  * Its lettering: the maker and the model on the tank's sides and the maker again on the tail (one sheet, cut below the first line), the
