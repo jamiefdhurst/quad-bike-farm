@@ -37,8 +37,8 @@ export const FAQ_SECTIONS: FaqSection[] = [BASICS, STARTING, RIDING, FUEL, MUD, 
 // (engine, gearbox, tank, reverse) is generated from the spec; this is what a spec can't say.
 export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   farm300: {
-    blurb: 'The Kestrel Farm 300, a 1990s-style farm quad: soft, steady and the smoothest of the lot, with a low warm idle, black wing flares, racks with tie-down hooks front and back, a pillion seat and a tow hitch on the back.',
-    tips: ['Starts every game in 2WD: G for 4WD.', 'Reverse wants the bars turned as you press B.', 'Has an OIL lamp on its little dash.'],
+    blurb: 'The Kestrel Farm 300, a 1990s-style farm quad: soft, steady and the smoothest of the lot, with a low warm idle, red mudguards edged in black, a grey seat, racks with tie-down hooks front and back, a pillion seat and a tow hitch on the back.',
+    tips: ['Starts every game in 2WD: G for 4WD.', 'Reverse wants the bars turned as you press B.', 'Has an OIL lamp on its grey dash, and its speedo stands on a stalk ahead of the bars.'],
   },
   bruin: {
     blurb: 'The Tamura Bruin 660, a big farm quad: idles fast and keen, revs harder and higher, and has an LCD dash with a speed readout and fuel and temperature warnings, a steel bumper, flat racks and a switch pod on the left bar.',

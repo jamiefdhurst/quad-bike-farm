@@ -35,6 +35,7 @@ const MEASURED = [
   ['the rear mudguard over the axle', 'rearPanel', [0.446, 0.768, -0.640]],
   ["the tail's lower edge", 'rearPanel', [0.170, 0.673, -0.862]],
   ['the widest of the rear mudguard', 'flare_rl', [0.533, 0.743, -0.695]],
+  ['the foot of the black flap at the tail', 'flare_rl', [0.471, 0.622, -0.922]],
 ];
 
 let model;

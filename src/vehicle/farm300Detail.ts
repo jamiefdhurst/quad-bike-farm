@@ -4,10 +4,9 @@ import { cableGeometry } from '../world/kits/cables.ts';
 import { drumGeometry } from './detail/brakes.ts';
 import type { MatSet } from './detail/parts.ts';
 
-// The red quad's finer detail (TODO 88), built from the shared kit (detail/): welded racks with tie-down hooks, the oil cooler and
-// fan behind the grille, the footboards' diamond tread plates, the shift lever, cables from the bars, the rear drum brakes, a taped
-// seat, the maker's badge. Each takes the quad's materials (`MAT`, as quadModel has them) and adds to the
-// frame it is given. Nothing here moves a fixed point.
+// The red quad's finer detail (TODO 88), built from the shared kit (detail/): weld beads and tie-down hooks on the racks, the shift lever, cables
+// from the bars, the rear drum brakes and a taped seat. Its body is in farm300Body.ts. Each takes the quad's materials (`MAT`, as quadModel has them)
+// and adds to the frame it is given. Nothing here moves a fixed point.
 
 type Xyz = readonly number[];
 

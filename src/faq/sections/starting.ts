@@ -27,6 +27,12 @@ export const STARTING = {
           so stand at the quad and watch what moves when you hold <kbd>Q</kbd>. The loan quad and Jess's Griffin have none: they are fuel injected and sort out a cold start themselves, and the loan quad has no fuel tap either.`,
     },
     {
+      q: 'How do I read the Farm 300’s dials?',
+      a: `The grey cover between the bars has three lamps, REVERSE (red), NEUTRAL (green) and OIL (red), and the key. The speedo is a round dial of its own
+          on a stalk ahead of the bars, so it stays put as you steer: miles an hour up to 70, with the odometer in the upper window and the engine's hours
+          in the lower one. It has no rev counter, fuel gauge or temperature gauge, as the real ones of its age didn't.`,
+    },
+    {
       q: 'How do I read the RB300’s speedo?',
       a: `It is a round dial on a bracket over the bars. The white figures round the edge are miles an hour, up to 40; the blue ring inside is
           kilometres an hour. The window at the top is the odometer, and the little lamps under the needle's hub are N for neutral and R for

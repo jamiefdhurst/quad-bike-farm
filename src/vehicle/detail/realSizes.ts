@@ -133,7 +133,7 @@ export const PROPORTION_TOLERANCE = 0.08;
 
 /**
  * The measures known to be further out than that, and why they stay: the Farm 300 is as wide as the real one over its mudguards (1,064 mm, held in
- * tests/farm300Shape.test.js), but its wheels are where its handling has them, 6 cm further out a side than its plastics (#2331).
+ * tests/farm300Shape.test.js), but its wheels are where its handling has them, the tyres 6.5 cm past its plastics on each side (#2331).
  */
 export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 } };
 
