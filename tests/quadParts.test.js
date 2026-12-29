@@ -1,0 +1,159 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { buildAllModels } from './helpers/vehicleModels.js';
+import { jobSpec, specProblems } from '../src/workshop/handJob.ts';
+import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
+import { poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
+import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
+import { poseSeat } from '../src/vehicle/underSeat.ts';
+import { quadLayout } from '../src/vehicle/quadPhysics.ts';
+
+// Every part the game finds on the Farm 300 by name and what each does (#2331), made and passing on the model before its body was built
+// again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
+
+/** What the Farm 300 has: how many, and what for. */
+const PARTS = {
+  body: [1, 'what the engine shakes'], bodyRoot: [1, 'everything but the wheels'],
+  // The engine, and what a job by hand works on
+  engine: [1, 'shakes and gets hot'], crankcase: [1, 'the bottom of the engine'], cylinder: [1, 'the barrel, and what a job shows'],
+  cylinderHead: [1, 'what a job shows'], engineTop: [1, 'the hoist'], sump: [1, 'the jack'], engineMounts: [1, 'the engine out'],
+  drainPlug: [1, 'the oil change'], dipstickLoop: [1, 'the oil check'], tappetCovers: [1, 'the valves'], valveAdjusters: [1, 'the valves'],
+  crankNut: [1, 'the valves'], headNuts: [1, 'the top end'], piston: [1, 'the top end'], plugCap: [1, 'the plug'], plugSeat: [1, 'the plug'],
+  carb: [1, 'the carb'], floatBowl: [1, 'the carb'], beltCover: [1, 'the drive'], driveBelt: [1, 'the drive'], clutchCover: [1, 'the clutch'],
+  clutchPlates: [1, 'the clutch'], exhaustTip: [1, 'where the smoke comes out'], silencer: [1, 'comes off'], silencerTip: [1, 'comes off with it'],
+  silencerBaffle: [1, 'comes off with it'], silencerShield: [1, 'comes off with it'], exhaustJoint: [1, 'the blowing joint'],
+  // Fuel
+  tank: [1, 'what a girl warms her hands by, and the dip'], tankCap: [1, 'filling and dipping it'], fuelTap: [1, 'on, off and reserve'],
+  fuelTapBody: [1, 'of the tap'], sedimentBowl: [1, 'the water in the fuel'], sedimentWater: [1, 'the water in the fuel'],
+  // Bars
+  handlebars: [1, 'steer'], gripLeft: [1, 'a hand'], gripRight: [1, 'a hand'], riderHands: [1, 'your hands'], dash: [1, 'the dials'],
+  dashHousing: [1, 'round the dials'], podMount: [1, 'the bodged phone or clock'], parkBrakeLever: [1, 'squeezes'], parkBrakeSlot: [1, 'of the catch'],
+  parkBrakeCatch: [1, 'shows while the brake is held'], controlPod: [1, 'the switches'], podBody: [1, 'of the pod'], podLabels: [1, 'of the pod'],
+  lightsRocker: [1, 'the lights'], lightsRockerCap: [1, 'of it'], beamRocker: [1, 'high and low'], beamRockerCap: [1, 'of it'],
+  stopRocker: [1, 'run and off'], startButton: [1, 'the starter'], chokePlate: [1, 'of the choke'], chokeSlot: [1, 'of the choke'],
+  chokeLever: [1, 'the choke'], chokeLeverKnob: [1, 'of it'], driveSwitchHousing: [1, 'of the switch'], driveSwitchRocker: [1, '2WD and 4WD'],
+  driveSwitchRockerCap: [1, 'of it'], thumbHousing: [1, 'of the throttle'], thumbThrottle: [1, 'the throttle'], thumbPad: [1, 'of it'],
+  throttleCable: [1, 'the cable'], brakeCable: [1, 'the cable'], gearLever: [1, 'a toe on it'],
+  // Seats, feet and loads
+  seat: [1, 'comes off'], seatTape: [1, 'comes off with it'], seatUnderside: [1, 'seen with it off'], seatTongue: [2, 'of the seat'],
+  seatCatch: [1, 'lets it go'], seatCatchArm: [1, 'pulls'], pillionSeat: [1, "a girl's seat"], pillionBase: [1, 'what it stands on'],
+  pillionGripLeft: [1, 'a hand'], pillionGripRight: [1, 'a hand'], riderAnchor: [1, 'the seat'], pillionAnchor: [1, "a girl's seat"],
+  rackAnchor: [1, 'sat on the front rack'], mugAnchor: [1, 'where a mug stands'], cameraAnchor: [1, 'your eyes'], pillionCameraAnchor: [1, 'your eyes behind'],
+  footL_pillionAnchor: [1, 'a foot'], footR_pillionAnchor: [1, 'a foot'], footL_pillionAnchor_sideL: [1, 'a foot'],
+  footR_pillionAnchor_sideL: [1, 'a foot'], footL_pillionAnchor_sideR: [1, 'a foot'], footR_pillionAnchor_sideR: [1, 'a foot'],
+  footwellLeft: [1, "the rider's foot"], footwellRight: [1, "the rider's foot"], frontRackTop: [1, 'where a load is laid'],
+  // Lamps and running gear
+  headlightLeft: [1, 'a lamp'], headlightRight: [1, 'a lamp'], headlightBeam: [2, 'its beam'], headlightHalo: [2, 'its glow'],
+  taillightHalo: [1, 'its glow'], wheel_fl: [1, 'steers and rises'], wheel_fr: [1, 'steers and rises'], wheel_rl: [1, 'rises'],
+  wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'], brakeDrum: [2, 'turns in the wheel'], brakePlate: [2, 'stands still behind it'],
+};
+
+/** Names something else in the game looks for on its plastics: the neighbour's faded paint, and a passenger's feet on the rear mudguard. */
+const PLASTICS = ['frontPanel', 'rearPanel'];
+
+let red;
+beforeAll(async () => {
+  [{ model: red }] = await buildAllModels(['farm300']);
+});
+const get = (name) => red.getObjectByName(name);
+const settle = () => red.updateMatrixWorld(true);
+const at = (o) => o.getWorldPosition(new THREE.Vector3());
+const middle = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+
+describe('every part of the Farm 300', () => {
+  it('is there, as many as there were', () => {
+    const counted = {};
+    red.traverse((o) => { if (PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
+    expect(counted).toEqual(Object.fromEntries(Object.entries(PARTS).map(([n, [count]]) => [n, count])));
+    for (const n of PLASTICS) expect(get(n)?.isMesh, n).toBe(true);
+  });
+
+  it('has the marks the rest of the game reads off the model', () => {
+    for (const k of ['lensMaterial', 'tailMaterial', 'tailHalos', 'beams', 'beamMaterial', 'haloMaterial', 'seatLift', 'dash', 'touchWear']) {
+      expect(red.userData[k], k).toBeTruthy();
+    }
+  });
+
+  it('works its bars: the lights, high and low, stop, start and choke, the throttle, the brake and its catch', () => {
+    const still = () => ({ lights: get('lightsRocker').rotation.x, beam: get('beamRocker').rotation.x, stop: get('stopRocker').rotation.y, start: get('startButton').position.z, thumb: get('thumbThrottle').rotation.x, brake: get('parkBrakeLever').rotation.y });
+    poseBarPod(red, { lights: 'off', keyOn: false, cranking: false });
+    poseThumbThrottle(red, 0);
+    poseParkBrake(red, 0);
+    const rest = still();
+    expect(get('parkBrakeCatch').visible).toBe(false);
+    poseBarPod(red, { lights: 'high', keyOn: true, cranking: true });
+    poseThumbThrottle(red, 1);
+    poseParkBrake(red, 1);
+    const worked = still();
+    for (const k of Object.keys(rest)) expect(Math.abs(worked[k] - rest[k]), k).toBeGreaterThan(0.003);
+    expect(get('parkBrakeCatch').visible).toBe(true);
+    expect(get('chokeLever').userData.baseX).toBeTypeOf('number');
+    for (const n of ['chokeLever', 'driveSwitchRocker', 'fuelTap']) expect(get(n).userData.keep, n).toBe(true); // Quad moves these, so none is merged
+    poseBarPod(red, {});
+    poseThumbThrottle(red, 0);
+    poseParkBrake(red, 0);
+  });
+
+  it('lifts its seat off, tape and all, and puts it back', () => {
+    settle();
+    const seat = get('seat');
+    const shut = middle(seat);
+    poseSeat(red, 1);
+    settle();
+    expect(middle(seat).x).toBeGreaterThan(shut.x + 0.4); // on the ground at its left
+    expect(get('seatTape').parent).toBe(seat);
+    expect(get('seatUnderside').visible).toBe(true);
+    for (const n of ['seatBattery', 'seatAirBox', 'seatAirBoxLid', 'seatEngineTop']) expect(get(n), n).toBeTruthy(); // what is under it
+    poseSeat(red, 0);
+    settle();
+    expect(middle(seat).distanceTo(shut)).toBeLessThan(0.002);
+  });
+
+  it('lights two headlamps, one each side of the nose, and a tail lamp in the middle', () => {
+    settle();
+    for (const [n, side] of [['headlightLeft', 1], ['headlightRight', -1]]) {
+      const lamp = middle(get(n));
+      expect(lamp.x * side, n).toBeGreaterThan(0.1);
+      expect(lamp.z, n).toBeGreaterThan(0.7);
+    }
+    const beams = [];
+    red.traverse((o) => { if (o.name === 'headlightBeam') beams.push(at(o)); });
+    expect(beams.map((b) => Math.sign(b.x)).sort()).toEqual([-1, 1]);
+    const { lensMaterial, tailMaterial, tailHalos } = red.userData;
+    setHeadlights(red, true, 1);
+    setTaillights(red, 1);
+    expect([lensMaterial.emissive.getHex() !== 0, tailMaterial.emissive.getHex() !== 0, red.userData.beams[0].visible]).toEqual([true, true, true]);
+    expect(at(tailHalos[0]).z).toBeLessThan(-0.85);
+    expect(at(tailHalos[0]).x).toBeCloseTo(0, 2);
+    setHeadlights(red, false);
+    setTaillights(red, 0);
+    expect(lensMaterial.emissive.getHex()).toBe(0);
+  });
+
+  it('has the part every job by hand works on', () => {
+    expect(specProblems()).toEqual([]);
+    const missing = new Set();
+    let jobs = 0;
+    for (const job of JOB_KINDS) {
+      const spec = jobSpec('farm300', job);
+      if (!spec) continue;
+      jobs += 1;
+      for (const a of Object.values(spec.steps)) {
+        const p = a && spec.parts[a.on];
+        if (p?.node && !p.spot && !get(p.node)) missing.add(p.node);
+      }
+    }
+    expect(jobs).toBe(14);
+    expect([...missing].sort()).toEqual(['plasticCrack', 'spotLamp', 'spotStalks']); // made in play: spotlamps when they are fitted, a crack when it cracks
+  });
+
+  it('has its wheels where the physics has them, and its arms and springs follow them', () => {
+    for (const w of quadLayout().wheels) expect(get(w.name).getObjectByName('spin'), w.name).toBeTruthy();
+    const rig = red.userData.suspension;
+    poseSuspension(red, [0.3, 0.3, 0.3, 0.3]);
+    const rest = rig.links.map((l) => l.angle);
+    poseSuspension(red, [0.36, 0.36, 0.36, 0.36]);
+    for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
+    poseSuspension(red, [0.3, 0.3, 0.3, 0.3]);
+  });
+});
