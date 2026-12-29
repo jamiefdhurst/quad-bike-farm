@@ -14,7 +14,7 @@ import {
 } from './farm300Deck.ts';
 
 // What stands on and round the Farm 300's plastics (#2331): the lamps and grille in its nose, the bumper and skid plate, the racks, the tail with
-// its lamp and tool box, the pegs and heel guards, the engine's cases, the silencer and the wheels. Each is placed by its marks in the photos the
+// its lamp and toolbox, the pegs and heel guards, the engine's cases, the silencer and the wheels. Each is placed by its marks in the photos the
 // plastics were measured from (farm300Deck.ts). Pieces of one material are made as one mesh, as the quad has a draw budget to keep to.
 
 const strip = <G extends THREE.BufferGeometry>(g: G): THREE.BufferGeometry => {
@@ -236,13 +236,13 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
 
 // Tail --------------------------------------------------------------------------
 
-/** The tail: the lamp in its red housing, the tool box under it with its strap, and the drawbar and ball the farm has bolted below. */
+/** The tail: the lamp in its red housing, the toolbox under it with its strap, and the drawbar and ball the farm has bolted below. */
 export function addFarm300Tail(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   const housing = paddedSlab(0.344, 0.086, 0.014, 0.05).translate(0, 0.718, -0.876);
   put(strip(housing), paint, root, 'tailHousing');
   put(strip(paddedSlab(0.176, 0.080, 0.016, 0.024)).translate(0, 0.716, -0.902), MAT.plastic, root, 'tailBezel');
   put(strip(paddedSlab(0.158, 0.062, 0.010, 0.012)).translate(0, 0.716, -0.911), MAT.tail, root, 'tailLens');
-  // The tool box hangs under the deck on the left of the silencer, wider at its top.
+  // The toolbox hangs under the deck on the left of the silencer, wider at its top.
   const box4 = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.93, 1, 4, 1).rotateY(Math.PI / 4).scale(0.226, 0.135, 0.200).translate(0.014, 0.608, -0.764);
   const flat = box4.toNonIndexed();
   flat.computeVertexNormals();
@@ -347,7 +347,7 @@ export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D,
   put(merged(fins), MAT.engineDark, barrel, 'barrelFins');
 }
 
-/** The exhaust: down from the head's front, back along the right behind a black shield, to a plain black can beside the tool box. Each part of the can that comes off with it is named. */
+/** The exhaust: down from the head's front, back along the right behind a black shield, to a plain black can beside the toolbox. Each part of the can that comes off with it is named. */
 export function addFarm300Exhaust(engine: THREE.Object3D, MAT: MatSet): void {
   const both = bothFaces(MAT.exhaust);
   put(bentTube([[-0.030, 0.660, 0.250], [-0.120, 0.600, 0.300], [-0.168, 0.490, 0.205], [-0.166, 0.585, 0.140], [-0.142, 0.600, -0.040], [-0.170, 0.574, -0.300], [-0.202, 0.574, -0.470], [-0.202, 0.574, -0.530]], 0.019, { bend: 0.07, steps: 4 }), MAT.exhaust, engine, 'exhaustPipe');
