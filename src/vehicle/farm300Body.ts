@@ -167,7 +167,6 @@ export const FARM300_KIT: KitFit = {
   spot: { y: 0.742, z: 0.942, rise: 0.066, back: 0.006 },
   rail: { x: 0.235, y: 0.8285, z: 0.9 },
   wire: [[0.235, 0.95, 0.85], [0.235, 0.8365, 0.76], [0.084, 0.8395, 0.61], [0.05, 0.93, 0.5]],
-  lPlateY: 0.575, // on the tool box under the tail lamp
 };
 
 /** The racks in black tube, welded, on feet bolted through the plastic. */

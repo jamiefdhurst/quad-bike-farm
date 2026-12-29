@@ -11,9 +11,22 @@ export interface KitFit {
   rail?: { x: number; y: number; z: number };
   /** The light bar's wire, from its back along the rack to the steering column, tied at each point between. */
   wire?: Vec3[];
-  /** How high the middle of an L plate is, clear of the lamp. */
-  lPlateY?: number;
+  /** An L plate. */
+  lPlate?: PlateAt;
 }
+
+/** Where the middle of an L plate goes on the back of a body, and how far its top leans in (radians). */
+export interface PlateAt { x: number; y: number; z: number; lean: number }
+
+/** Where one lies on the back of each quad: its tapes on a panel or a bar, nothing through its face and the tail lamp clear. Found by rays over each model's back. */
+export const L_PLATE_AT: Record<string, PlateAt> = {
+  utility: { x: 0, y: 0.57, z: -0.899, lean: 0.35 }, // on the tool box under the lamp, over the drawbar's struts
+  bruin: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 }, // on the rear panel beside the lamp
+  ursa: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 },
+  rb300: { x: 0, y: 0.67, z: -0.948, lean: 0.524 },
+  hornet: { x: 0, y: 0.58, z: -0.962, lean: 0.175 }, // hung from the bar under its tail
+  t185: { x: 0, y: 0.77, z: -0.848, lean: 0.175 }, // from the back of the seat
+};
 
 /** What a model's body says of its kit, or nothing. */
 export function kitFit(model: THREE.Object3D): KitFit {

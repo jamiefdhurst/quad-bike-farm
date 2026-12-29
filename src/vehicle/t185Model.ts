@@ -4,6 +4,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { T185_WHEELS, T185_BARS_AT } from './t185Body.ts';
 import { buildAtcSpin, buildAtcFork, addAtcFrame, addAtcBody, addAtcPegs, addAtcEngine, addAtcExhaust, addAtcBars, addAtcDecals } from './t185Detail.ts';
+import { L_PLATE_AT } from './kitFit.ts';
 
 // The neighbour's old three-wheeler (TODO 95): the Kestrel T185, (t185Body.ts has the numbers, t185Detail.ts the parts):
 // one front wheel on a raked fork under two red steering columns, two fat balloon tyres at the back on a solid axle, a long flat seat on one
@@ -65,6 +66,7 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 'kidsKey' }: {
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
+  root.userData.kitFit = { lPlate: L_PLATE_AT.t185 };
   body.add(root);
 
   addAtcFrame(root, MAT);

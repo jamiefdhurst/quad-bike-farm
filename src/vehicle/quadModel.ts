@@ -26,6 +26,7 @@ import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } fr
 import {
   addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, FARM300_KIT, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
 } from './farm300Body.ts';
+import { L_PLATE_AT } from './kitFit.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.ts';
@@ -1693,6 +1694,7 @@ export function buildQuadModel({
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
+  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
   body.add(root);
 
   buildFrame(root, sport, barsY(style), style === 'utility' || gz || rb300 ? -0.84 : hornet || racer || junior ? -0.93 : -0.98, farm300); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
@@ -1979,7 +1981,6 @@ export function buildQuadModel({
     // nothing to carry
   } else if (style === 'utility') {
     addFarm300Racks(root, MAT, decay?.rack);
-    root.userData.kitFit = FARM300_KIT;
   } else if (gz) {
     // The Bruin's racks: flat grids with a raised lip, standing on the decks at their outer edges, the front one hung off the
     // bumper's mounts and the rear one braced down to the deck's back edge.
@@ -2234,6 +2235,7 @@ export function buildQuadModel({
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
+  if (farm300) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
   else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.

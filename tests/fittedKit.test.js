@@ -9,7 +9,7 @@ import { quickRays } from './helpers/rays.js';
 let models;
 let kit;
 beforeAll(async () => {
-  models = await buildAllModels(['farm300', 'bruin', 'rb300', 'ursa']);
+  models = await buildAllModels(['farm300', 'bruin', 'rb300', 'ursa', 'hornet', 't185']);
   const [{ addSpotlamps }, { addBodges }, { LPlateSet }] = await Promise.all(['spotlampModel', 'bodgeModel', 'lPlateModel'].map((m) => import(`../src/vehicle/${m}.ts`)));
   kit = { addSpotlamps, addBodges, LPlateSet };
   for (const { model } of models) { model.updateMatrixWorld(true); quickRays(model); }
@@ -76,17 +76,28 @@ describe('the kit fitted to a quad', () => {
     bar.visible = false;
   });
 
-  it.each(['farm300', 'bruin', 'rb300', 'ursa'])('tapes an L plate flat to the back of the %s, and clear of the Farm 300\'s lamp', (name) => {
+  it.each(['farm300', 'bruin', 'rb300', 'ursa', 'hornet', 't185'])('tapes an L plate to the back of the %s, with nothing through it and its lamp clear', (name) => {
     const root = id(name).getObjectByName('bodyRoot');
     const set = new kit.LPlateSet();
     set.showOn(root);
     root.updateMatrixWorld(true);
-    const at = set.plate.getWorldPosition(new THREE.Vector3());
     const own = new Set();
     set.plate.traverse((o) => own.add(o));
-    const hits = new THREE.Raycaster(at, new THREE.Vector3(0, 0, 1), 0, 0.3).intersectObjects(solid(root, (o) => own.has(o)), false);
-    expect(hits[0]?.distance).toBeLessThan(0.05);
-    if (name === 'farm300') expect(new THREE.Box3().setFromObject(set.plate).max.y).toBeLessThan(new THREE.Box3().setFromObject(root.getObjectByName('tailLens')).min.y);
+    const body = solid(root, (o) => own.has(o));
+    const away = new THREE.Vector3(0, 0, 1);
+    /** What is ahead of a point on the plate's face, from half a metre behind it: how far past the plate, or short of it if it stands through. */
+    const past = (x, y) => {
+      const hit = new THREE.Raycaster(set.plate.localToWorld(new THREE.Vector3(x, y, 0)).addScaledVector(away, -0.5), away).intersectObjects(body, false)[0];
+      return { gap: hit ? hit.distance - 0.5 : Infinity, on: hit?.object };
+    };
+    for (let x = -0.085; x < 0.086; x += 0.01) {
+      for (let y = -0.085; y < 0.086; y += 0.01) {
+        const { gap, on } = past(x, y);
+        expect(gap, `${on?.name} through it at ${x.toFixed(3)}, ${y.toFixed(3)}`).toBeGreaterThan(0);
+        expect(on?.name ?? '').not.toMatch(/tailLamp|tailLens|tailLight/);
+      }
+    }
+    for (const x of [-0.07, 0.07]) expect(Math.min(...[0.076, 0.08, 0.085, 0.09].map((y) => past(x, y).gap)), 'its tape').toBeLessThan(0.012);
     set.showOn(null);
   });
 });
