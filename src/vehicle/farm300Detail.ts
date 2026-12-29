@@ -79,18 +79,12 @@ export function addDrumBrake(wheel: THREE.Object3D, spin: THREE.Object3D, s: num
   mesh(plate.translate(-s * 0.065, 0, 0), MAT.steel, wheel, 'brakePlate');
 }
 
-/** The dark cloth tape over a split in the rider's seat, in the seat's own flat frame (the caller tilts it with the seat). */
-export function seatTape(MAT: MatSet, at: Xyz = [0.07, 0.9, -0.3]): THREE.Group {
+/** The dark cloth tape over a split in the rider's seat, each strip laid on the seat's own shape by `lay` (farm300Body.ts onSeat). */
+export function seatTape(MAT: MatSet, lay: (w: number, l: number, x: number, z: number, turn: number, up?: number) => THREE.BufferGeometry[]): THREE.Group {
   const tapeMat = new THREE.MeshStandardMaterial({ color: 0x3f4246, roughness: 0.55 });
   const g = new THREE.Group();
   g.name = 'seatTape';
-  g.position.set(at[0], at[1], at[2]);
-  const strips = [
-    strip(new THREE.BoxGeometry(0.05, 0.004, 0.17)).rotateY(0.4),
-    strip(new THREE.BoxGeometry(0.04, 0.004, 0.09)).rotateY(-0.5).translate(0.015, 0.002, 0.1),
-    strip(new THREE.BoxGeometry(0.04, 0.003, 0.03)).rotateY(0.4).rotateX(-0.35).translate(-0.045, 0.006, 0.07), // a corner lifting
-  ];
-  mesh(mergeGeometries(strips), tapeMat, g);
-  mesh(strip(new THREE.BoxGeometry(0.008, 0.002, 0.13)).rotateY(0.4).translate(0.05, 0.0, -0.015), MAT.hole, g); // the split's dark edge, beside it
+  mesh(mergeGeometries([...lay(0.046, 0.150, 0.062, -0.275, 0.35), ...lay(0.040, 0.085, 0.066, -0.225, -0.45, 0.0012)]), tapeMat, g);
+  mesh(mergeGeometries(lay(0.005, 0.100, 0.094, -0.290, 0.35)), MAT.hole, g); // the split's dark edge, beside it
   return g;
 }

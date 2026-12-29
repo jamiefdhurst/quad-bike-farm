@@ -215,9 +215,9 @@ function buildFarm300(): Dash {
     ticks(ctx, cx, cy, r - 5.5, r - 0.5, from, to, 7, '#ffffff', 1.3);
     labels(ctx, cx, cy, r - 10.5, from, to, ['0', '10', '20', '30', '40', '50', '60', '70'], '#f4f4f0', 6);
     drum(ctx, cx - 13.8, cy - 14, counterDigits(s.odoMiles, 6), 5.4);
-    makerBadge(ctx, 'kestrel', cx, cy + 9.5, 5, 21);
-    drum(ctx, cx - 9.2, cy + 14.5, counterDigits(s.hours, 4), 5);
-    text(ctx, 'HOURS', cx, cy + 23.6, 2.7, '#d8d8d4', { align: 'center' });
+    makerBadge(ctx, 'kestrel', cx, cy + 8.6, 5, 21);
+    drum(ctx, cx - 11.5, cy + 12.9, counterDigits(s.hours, 4), 4.4); // clear of the 70
+    text(ctx, 'HOURS', cx, cy + 22.4, 2.7, '#d8d8d4', { align: 'center' });
     text(ctx, 'mph', cx, cy + 29.5, 5, '#f4f4f0', { align: 'center', weight: 'bold' });
     needle(ctx, cx, cy, r - 3, from + ((to - from) * Math.min(max, L.mph)) / max, '#f4f4ee', 1.5);
     ctx.fillStyle = '#3b3e41';

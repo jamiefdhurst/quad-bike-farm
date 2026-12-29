@@ -100,7 +100,7 @@ export function buildLeftPod(MAT: MatSet): THREE.Group {
   const face = labelMaterial(POD.w, POD.h, 4200, (g, W, H, px) => {
     const at = (x: number, y: number, text: string, size: number, o?: PutOpts) => put(g, W, H, px, text, x, y - POD.cy, size, o);
     at(-0.0163, 0.032, 'LIGHTS', 0.0075, { box: true });
-    at(0.0168, 0.0402, 'OFF', 0.0062);
+    at(0.0168, 0.0420, 'OFF', 0.0055);
     at(0.0168, -0.0035, 'ON', 0.0062);
     at(-0.0172, 0.0105, 'HI', 0.0072);
     at(-0.0172, -0.0315, 'LO', 0.0072);

@@ -632,7 +632,8 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   const anchor = model.getObjectByName('rackAnchor');
   if (anchor) {
     const front = anchor.position;
-    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * 0.4, front.y + 0.02, front.z + 0.32), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * 0.4, 0.93, -1.0), n: new THREE.Vector3(0, 0, -1) });
+    const reach = root.getObjectByName('tailHousing') ? 0.35 : 0.4; // the Farm 300's racks are narrower
+    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * reach, front.y + 0.02, front.z + 0.32), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * reach, reach < 0.4 ? 0.916 : 0.93, -1.0), n: new THREE.Vector3(0, 0, -1) });
   }
   for (const seat of seatMeshes.slice(0, 1)) {
     const box = new THREE.Box3().setFromObject(seat);

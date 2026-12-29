@@ -24,7 +24,7 @@ import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
 import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
 import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
 import {
-  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, farm300Rim, farm300Seat, hubFace, REAR_RACK,
+  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK,
 } from './farm300Body.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
@@ -379,7 +379,8 @@ function buildArms(root: THREE.Object3D, w: ModelWheel, i: number, cfg: StyleCfg
 }
 
 /** Swingarm with a solid rear axle and a single shock. */
-function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig: Rig) {
+function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig: Rig, farm300 = false) {
+  const inner = farm300 ? 0.07 : 0.12; // the red's goes in behind its engine cases
   const g = new THREE.Group();
   const pivot: [number, number, number] = [0, 0.36, -0.1];
   g.position.set(...pivot);
@@ -387,9 +388,9 @@ function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig:
   root.add(g);
   const axle = [0, REST_WHEEL_Y - pivot[1], WHEELS[2].z - pivot[2]];
   for (const s of [-1, 1]) {
-    pipe([[s * 0.12, 0, 0.02], [s * 0.15, axle[1] * 0.5, axle[2] * 0.35], [s * 0.15, axle[1], axle[2] + 0.04]], 0.02, MAT.frame, g, { bend: 0.08 });
+    pipe([[s * inner, 0, 0.02], [s * 0.15, axle[1] * 0.5, axle[2] * 0.35], [s * 0.15, axle[1], axle[2] + 0.04]], 0.02, MAT.frame, g, { bend: 0.08 });
   }
-  tube([-0.15, 0, -0.05], [0.15, 0, -0.05], 0.02, MAT.frame, g);
+  tube([-inner - 0.03, 0, -0.05], [inner + 0.03, 0, -0.05], 0.02, MAT.frame, g);
   tube([-0.15, axle[1] * 0.6, axle[2] * 0.55], [0.15, axle[1] * 0.6, axle[2] * 0.55], 0.016, MAT.frame, g);
   // Axle carrier, axle and brake disc.
   rbox(0.34, 0.11, 0.12, 0.03, MAT.engineDark, 0, axle[1], axle[2], g);
@@ -1304,7 +1305,7 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
   const carb = tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
   carb.name = 'carb';
   partMark(carb, 'floatBowl', 0, 0.084, -0.125);
-  pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
+  pipe(farm300 ? [[0, 0.12, -0.17], [0, 0.06, -0.25], [0, -0.02, -0.33]] : [[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 }); // (the red's stays under its lower air box)
   rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
   return engine;
 }
@@ -1710,7 +1711,7 @@ export function buildQuadModel({
     const w = layoutWheels[i];
     if (w.front || cfg.rear === 'arms') buildArms(root, w, i, cfg, rig);
   }
-  if (cfg.rear === 'swingarm') buildSwingarm(root, cfg, sport, rig);
+  if (cfg.rear === 'swingarm') buildSwingarm(root, cfg, sport, rig, farm300);
   // Differentials for the shaft-driven axles.
   if (cfg.fwd) rbox(0.16, 0.15, 0.16, 0.04, farm300 ? MAT.engineDark : MAT.engine, 0, REST_WHEEL_Y, WHEELS[0].z, root);
   if (cfg.rear === 'arms') rbox(0.16, 0.15, 0.16, 0.04, MAT.engine, 0, REST_WHEEL_Y, WHEELS[2].z, root);
@@ -2113,7 +2114,7 @@ export function buildQuadModel({
       root,
       'pillionSeat',
     );
-    rbox(0.34, 0.1, 0.38, 0.03, MAT.plastic, 0, 0.82, -0.6, root, 'pillionBase');
+    rbox(farm300 ? 0.29 : 0.34, 0.1, farm300 ? 0.33 : 0.38, 0.03, MAT.plastic, 0, 0.82, farm300 ? -0.625 : -0.6, root, 'pillionBase'); // (the red's behind its rider's seat)
     for (const s of [-1, 1]) {
       pipe(mx(s, [[0.14, 0.84, -0.4], [0.25, 0.99, -0.44], [0.25, 0.99, -0.78], [0.14, 0.84, -0.82]]), 0.013, MAT.frame, root, { bend: 0.05, steps: 5 });
     }
@@ -2153,7 +2154,8 @@ export function buildQuadModel({
     // The pillion seat was made above for the Farm 300; the JavaScript threw without it, as this does, naming it.
     const pillion = root.getObjectByName('pillionSeat');
     if (!pillion) throw new TypeError('quadModel: the Farm 300 has no pillion seat');
-    root.add(seatTape(MAT));
+    const rider = root.getObjectByName('seat');
+    if (rider) root.add(seatTape(MAT, onSeat(rider)));
     addFarm300Decals(root);
     pillion.userData.wearNookMin = 0.45; // the rider's seat is marked where it meets the pillion's; hers is marked like it
   }
@@ -2282,7 +2284,7 @@ export function buildQuadModel({
       o.material = blue;
     });
   }
-  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.150, y: 0.705, front: -0.110, trayFront: 0.190 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
+  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.137, y: 0.705, front: -0.110, trayFront: 0.190 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
   addHeadlightBeams(quad);
   addTailLights(quad);
   mergeStatic(root);

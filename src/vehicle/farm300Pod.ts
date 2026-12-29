@@ -61,13 +61,13 @@ export function speedoCup(): THREE.BufferGeometry {
   return lathe([[0.001, -deep], [r - 0.006, -deep], [r - 0.003, -deep + 0.004], [r - 0.001, -0.006], [r + 0.002, -0.004], [r + 0.002, 0.003], [r - 0.002, 0.004], [r - 0.0025, -0.001], [0.001, -0.001]], 28).rotateX(-Math.PI / 2);
 }
 
-/** What holds it up: a stalk close down the front of the cowl to the rack, a stay from each side of the cowl, and its cable. */
+/** What holds it up: a stalk close down the front of the cowl to the rack, a stay from each side of the cowl, up in front of the grey cover, and its cable. */
 export function speedoStand(): THREE.BufferGeometry[] {
   const { y, z } = SPEEDO;
-  const stay: Vec3[] = [[0.084, 0.878, 0.420], [0.082, 0.904, 0.462], [0.030, y - 0.064, z + 0.012], [0, y - 0.058, z + 0.016]];
+  const stay: Vec3[] = [[0.098, 0.856, 0.480], [0.090, 0.893, 0.512], [0.062, 0.934, 0.540], [0.024, y - 0.070, z + 0.020], [0, y - 0.060, z + 0.018]];
   return [
     bentTube([[0, y - 0.040, z + 0.014], [0, 0.940, 0.528], [0, 0.872, 0.578], [0, 0.826, 0.622]], 0.0055, { bend: 0.03, steps: 3 }),
     bentTube(stay, 0.0045, { bend: 0.03, steps: 3 }), bentTube(stay.map(([x, a, b]): Vec3 => [-x, a, b]), 0.0045, { bend: 0.03, steps: 3 }),
-    bentTube([[-0.012, y - 0.044, z + 0.018], [-0.020, 0.950, 0.535], [-0.016, 0.868, 0.586], [-0.030, 0.800, 0.650]], 0.0042, { bend: 0.03, steps: 3 }),
+    bentTube([[-0.012, y - 0.044, z + 0.018], [-0.020, 0.950, 0.535], [-0.016, 0.868, 0.586], [-0.030, 0.796, 0.652], [-0.034, 0.774, 0.662]], 0.0042, { bend: 0.03, steps: 3 }),
   ];
 }
