@@ -593,7 +593,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     const y = glowing('farm300');
     const starter = y.offered.find((o) => o.g.name === 'starter motor');
     expect(starter.g.node.isMesh).toBeFalsy();
-    expect([...starter.meshes].map((m) => m.name)).toEqual(['crankcase']);
+    expect([...starter.meshes].map((m) => m.name)).toEqual(['engineCases']); // the cast cases it is bolted to (#2331)
     // Each tyre valve lights one mesh of its own wheel, the same one on every wheel, not the whole wheel, which had all four wheels solid
     // orange in the first shots.
     const valves = y.offered.filter((o) => o.g.name === 'tyre valve');
@@ -613,7 +613,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     expect([...valves.find((v) => v.g.part === 'valve_fl').meshes]).toEqual([...tyre.meshes]);
     // A mesh standing in from elsewhere on the vehicle is no longer than a part, and never a panel of the body or on a wheel: the clutch
     // cover lit the fenders' 0.93 m body mesh in the first shots, and lights the crankcase now.
-    expect([...y.offered.find((o) => o.g.part === 'clutchCover').meshes].map((m) => m.name)).toEqual(['crankcase']);
+    expect([...y.offered.find((o) => o.g.part === 'clutchCover').meshes].map((m) => m.name)).toEqual(['engineCases']);
     for (const { g, meshes } of y.offered) {
       for (const m of meshes) {
         if (g.node.getObjectById(m.id)) continue;

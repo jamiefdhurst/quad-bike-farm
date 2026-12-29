@@ -31,6 +31,7 @@ interface TyreSpec { kind: string; opts: TyreSize & { segments: number }; k: num
 export const TREAD_KINDS: Record<string, TreadKind> = {
   atv: { section: 3, depth: 0.16, count: 18 }, // a directional chevron, the arms meeting in a V on the centre line, and shoulder blocks
   farm: { section: 5, depth: 0.2, count: 16 }, // an old farm ATV tyre: square blocks in three rows and big shoulder blocks
+  chunky: { section: 4.5, depth: 0.105, count: 20 }, // a farm quad's as it left the works: low broad blocks close together, a V of them on the crown and square ones on the shoulders
   knobbly: { section: 2.2, depth: 0.28, count: 24 }, // a dirt bike's: separate square knobs, centre then pairs, and shoulder knobs
   balloon: { section: 2.2, depth: 0.08, count: 22 }, // a three-wheeler's fat soft tyre: low short bars in a shallow chevron
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
@@ -102,6 +103,12 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           block(i, 0.5, { x: s * W * 0.26, w: W * 0.2, l: depth * 2.4 });
           block(i, 0, { x: s * W * 0.41, w: W * 0.18, l: depth * 2.6, lean: s * 0.55, out: depth * 0.3 });
           break;
+        case 'chunky': {
+          const pitch = (Math.PI * 2 * radius) / n;
+          block(i, 0, { x: s * W * 0.18, w: W * 0.33, l: pitch * 0.46, yaw: -s * 0.35, taper: 0.9 });
+          block(i, 0.5, { x: s * W * 0.415, w: W * 0.21, l: pitch * 0.62, lean: s * 0.5, out: depth * 0.35, taper: 0.88 });
+          break;
+        }
         case 'knobbly':
           if (s < 0 && i % 2 === 0) block(i, 0, { x: 0, w: W * 0.3, l: W * 0.28 });
           if (i % 2 === 1) block(i, 0, { x: s * W * 0.27, w: W * 0.24, l: W * 0.24, lean: s * 0.35, out: depth * 0.15 });

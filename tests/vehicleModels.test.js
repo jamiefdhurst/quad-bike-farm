@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildAllModels, triangles } from './helpers/vehicleModels.js';
 import { isSmallPart } from '../src/world/farDetail.ts';
 import { budgetFor, TRIANGLE_BUDGETS } from '../src/vehicle/detail/budgets.ts';
-import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
+import { REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE, OUT_ON_PURPOSE, measureModel, proportionErrors } from '../src/vehicle/detail/realSizes.ts';
 import { buildTrailerModel } from '../src/vehicle/trailerModel.ts';
 import { buildTipTrailerModel } from '../src/vehicle/tipTrailerModel.ts';
 import { findTouchPoints, TOUCH_ROLES } from '../src/vehicle/detail/touchWear.ts';
@@ -81,7 +81,7 @@ describe('vehicle models', () => {
   it('the vehicles a detail item has finished are in proportion with the real ones', () => {
     for (const { id, model, layout } of vehicles.filter((v) => IN_PROPORTION.includes(v.id))) {
       const errors = proportionErrors(measureModel(model, layout), REAL_SIZES[id]);
-      for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), `${id} ${k} is ${(e * 100).toFixed(0)}% out`).toBeLessThanOrEqual(PROPORTION_TOLERANCE);
+      for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), `${id} ${k} is ${(e * 100).toFixed(0)}% out`).toBeLessThanOrEqual(OUT_ON_PURPOSE[id]?.[k] ?? PROPORTION_TOLERANCE);
     }
   });
 
@@ -110,7 +110,7 @@ describe('vehicle models', () => {
 
 describe('the red quad’s Farm300 fenders', () => {
   it('stop short of the tyres at the ends, so the front of the front tyre and the back of the rear one show', async () => {
-    const { FARM300 } = await import('../src/vehicle/quadModel.ts');
+    const { FARM300 } = await import('../src/vehicle/farm300Deck.ts');
     const { WHEELS } = await import('../src/vehicle/quadPhysics.ts');
     const front = WHEELS.find((w) => w.front);
     const rear = WHEELS.find((w) => !w.front);

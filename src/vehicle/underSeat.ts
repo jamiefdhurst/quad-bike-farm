@@ -35,6 +35,12 @@ export interface SeatLift {
   posed?: boolean;
 }
 
+/**
+ * For a seat its own box doesn't fit (the Farm 300's runs up the back of the tank, and its edge dips in the middle): half the pan's width, its
+ * height and how far forward it goes, and where the tray starts, under the tank's cover.
+ */
+export interface SeatFit { half: number; y: number; front: number; trayFront: number }
+
 /** A mesh's own box. Every part measured here is a mesh; the JavaScript threw on one that wasn't, and this throws the same, naming it. */
 function meshBox(o: THREE.Object3D): THREE.Box3 {
   if (!(o instanceof THREE.Mesh)) throw new TypeError(`underSeat: ${o.name} is not a mesh`);
@@ -112,12 +118,12 @@ function tube(parent: THREE.Object3D, a: Xyz, b: Xyz, r: number, mat: THREE.Mate
  * Readies a quad model's seat to come off: called at the end of buildQuadModel, before its static parts are merged. The seat (and the
  * Farm 300's tape on it) becomes a moving part, with its underside (the pan, the latch hook, the tongues) on it, shown only once it lifts;
  * the catch lever goes on at the back; and where it lies upside down on the ground beside the quad is worked out from the quad's own size.
- * `opts.utility`: a utility quad (a tool kit pouch under the seat); `opts.frame`: the frame's material, for the tubes either side.
+ * `opts.fit`: a seat its box doesn't fit; `opts.utility`: a utility quad (a tool kit pouch under the seat); `opts.frame`: the frame's material, for the tubes either side.
  */
 export function prepareSeat(
   quad: THREE.Object3D,
   root: THREE.Object3D,
-  { utility = false, frame = null }: { utility?: boolean; frame?: THREE.Material | null } = {},
+  { utility = false, frame = null, fit = null }: { utility?: boolean; frame?: THREE.Material | null; fit?: SeatFit | null } = {},
 ): void {
   const seat = root.getObjectByName('seat');
   if (!seat) return;
@@ -136,6 +142,7 @@ export function prepareSeat(
   const flatBox: THREE.Box3 | null = flat.boundingBox;
   if (!flatBox) throw new TypeError('prepareSeat: the seat has no bounds');
   const b = flatBox.clone();
+  if (fit) b.set(new THREE.Vector3(-fit.half, fit.y, b.min.z), new THREE.Vector3(fit.half, b.max.y, fit.front));
   const hw = b.max.x;
   const len = b.max.z - b.min.z;
 
@@ -217,7 +224,7 @@ export function prepareSeat(
     pivot: new THREE.Vector3(0, b.min.y, b.max.z).applyMatrix4(tilt), // the tongues: it hinges up about them before it comes away
     restPos, // in the quad's own frame
     restQ,
-    box: b,
+    box: fit ? new THREE.Box3(b.min, b.max.clone().setZ(fit.trayFront)) : b,
     trayBack,
     tail: box.min.z, // the quad's back end, in its own frame: you stand behind it to take the seat off
     utility,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BRUIN_DECK, BRUIN_RACKS, BRUIN_BUMPER, bumperPoints, bruinLampOutline } from '../src/vehicle/bruinBody.ts';
-import { deckRows, deckY } from '../src/vehicle/farm300Deck.ts';
+import { deckRows, deckY } from '../src/vehicle/quadDeck.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 
 describe('the Bruin body', () => {

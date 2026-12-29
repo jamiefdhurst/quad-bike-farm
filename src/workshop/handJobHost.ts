@@ -579,7 +579,8 @@ export class HandJobHost {
   onWheel(node: THREE.Object3D, at: string, side: number | null = null): THREE.Vector3 {
     const { r, w, cx } = this.wheelSize(node);
     const s = side ?? this.wheelSide ?? 1;
-    if (at === 'hub') return new THREE.Vector3(cx + s * w, 0, 0);
+    const out: unknown = node.userData.hubOut; // a deep-dished wheel's hub is well in from its rim (the Farm 300's back ones)
+    if (at === 'hub') return new THREE.Vector3(typeof out === 'number' ? s * out : cx + s * w, 0, 0);
     if (at === 'tread') return new THREE.Vector3(cx + s * w, r * 0.82, 0);
     if (at === 'rim') return new THREE.Vector3(cx + s * w, -r * 0.35, r * 0.35);
     return new THREE.Vector3(cx - s * (w + 0.12), -r * 0.55, 0); // 'under': the jack under the frame, inboard of it

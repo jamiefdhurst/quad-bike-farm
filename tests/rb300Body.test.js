@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { RB300_DECK, RB300_RACKS, RB300_FACE, RB300_CAGE, cagePieces, rearFaceAt, RB300_TAIL_X } from '../src/vehicle/rb300Body.ts';
-import { deckRows, deckY } from '../src/vehicle/farm300Deck.ts';
+import { deckRows, deckY } from '../src/vehicle/quadDeck.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';

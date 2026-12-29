@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { tempGaugeFraction, HOT_FROM } from './tempGauge.ts';
 import { MAKERS } from './detail/decals.ts';
 import { lampStates, bulbCheck, flashLit, DASH_LAMPS, counterDigits, counterText, cycleIndex, voltsFraction, type LampInput } from './dashState.ts';
@@ -6,6 +7,8 @@ import {
   plastic, charcoal, blackMat, agedSteel, gloss, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
   segText, speedText, warnSymbol, LAMP, pol,
 } from './dashParts.ts';
+import { bothFaces } from './detail/plastics.ts';
+import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -38,7 +41,7 @@ export interface DashState extends LampInput {
 }
 
 /** A built dash: its group, where a pod stands on it (or null), and `update(state)` each frame. */
-export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void }
+export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void; /** A dial that stands on the body and not on the bars, placed in the quad's own frame. */ stand?: THREE.Group }
 
 /** A mechanical counter's reading (dashState.ts counterDigits). */
 type Counter = ReturnType<typeof counterDigits>;
@@ -47,7 +50,8 @@ type Counter = ReturnType<typeof counterDigits>;
 // instruments are on the two accessory pods (dashPod.js). Layouts and colours follow docs/briefs/dashes/ (see
 // docs/decisions/vehicles.md, "The dashes").
 //
-//   farm300:   red. A utility-quad cover: a rectangular speedo with hour and odometer drums, N / R / OIL lamps and the key.
+//   farm300:   red. A grey cover round the bars with REVERSE, NEUTRAL and OIL lamps and the key, and ahead of it a round speedo to 70 mph on a
+//              stalk, with the odometer and the hours in its face (#2331).
 //   bruin:   blue. A big-farm-quad pod around a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer
 //              and a fuel pump symbol, a column of L, H, R and P lamps, a DIFF.LOCK lamp and two round buttons.
 //   ursa:    loan quad. The same idea, newer: a wider, glossier pod with a cooler LCD and a gear column.
@@ -128,65 +132,114 @@ type Tell = [string, string, boolean];
 /** A round dial on a face, in mockup millimetres. */
 type Dial = { cx: number; cy: number; r: number };
 
+/** The Farm 300's speedo, in degrees round from the right: 0 low on the left, 70 mph low on the right, as the real one's. */
+const FARM300_DIAL = { from: 206, to: -58, max: 70 };
+
 function buildFarm300(): Dash {
   type Look = { lamps: Lamps; mph: number };
   const group = new THREE.Group();
   group.name = 'dash';
-  const O = { ox: 180, oy: 79 };
-  housing(group, { x: 98, y: 8, w: 164, h: 142, r: 12, ...O, material: plastic });
-  const face = mmPanel({ x: 98, y: 8, w: 164, h: 142, ...O });
-  group.add(face.mesh);
+  // The group stands on the bars at DASH_PLACE; the cover is measured in the quad's own frame (farm300Pod.ts).
+  const [oy, oz] = [1.06, 0.48];
+  const cover = new THREE.Mesh(farm300PodGeometry().translate(0, -oy, -oz), bothFaces(paletteMaterial('plastic', { colour: 0x7f848b })));
+  cover.name = 'dashHousing';
+  group.add(cover);
+  const F = { x: 0, y: 0, w: 144, h: 106, ox: 72, oy: 53 }; // its face, in millimetres from its top left corner
+  const board = new THREE.Group();
+  board.position.set(0, POD_FACE.y - oy, POD_FACE.z - oz);
+  board.rotation.x = POD_FACE.lean;
+  const face = mmPanel({ ...F, z: -0.0012 });
+  board.add(face.mesh);
+  group.add(board);
+
+  // The speedo does not turn with the bars: it is on the cowl, and the model stands it there.
+  const stand = new THREE.Group();
+  stand.name = 'speedo';
+  stand.userData.keep = true; // not merged into the body: a pod's clamp is on it
+  stand.position.set(0, SPEEDO.y, SPEEDO.z);
+  stand.rotation.x = SPEEDO.lean;
+  stand.add(new THREE.Mesh(speedoCup(), plastic));
+  const [cx, cy, r] = [40, 40, 36.5];
+  const dial = mmPanel({ x: 0, y: 0, w: 80, h: 80, ox: cx, oy: cy, z: -0.0022, pxPerMm: 8 });
+  stand.add(dial.mesh);
   const gate = changeGate();
+  const dialGate = changeGate();
   let shownMph = 0;
 
-  function draw(ctx: Ctx, s: DashState, L: Look) {
-    ctx.fillStyle = '#111';
-    ctx.strokeStyle = '#444';
-    ctx.lineWidth = 1.2;
+  function drawFace(ctx: Ctx, s: DashState, L: Look) {
+    const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 4.4, '#f4f4f0', { align: 'center', weight: 'bold' });
+    // The maker's name in a raised frame along the top, three lamps under their names, and the key in its well.
+    ctx.strokeStyle = 'rgba(20,22,24,0.55)';
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.roundRect(118, 18, 124, 78, 6);
-    ctx.fill();
+    ctx.roundRect(34, 7, 72, 13, 1.5);
     ctx.stroke();
-    ctx.fillStyle = '#0c0d0e';
+    makerBadge(ctx, 'kestrel', 70, 13.8, 9, 52);
+    const lamps: [string, number, string, unknown][] = [['REVERSE', 25, LAMP.red, L.lamps.r], ['NEUTRAL', 48, LAMP.green, L.lamps.n], ['OIL', 71, LAMP.red, L.lamps.oil]];
+    for (const [name, x, colour, lit] of lamps) {
+      label(name, x, 48);
+      ctx.fillStyle = '#17181a';
+      ctx.beginPath();
+      ctx.arc(x, 68, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = lit ? colour : colour === LAMP.green ? '#1f4a34' : '#5a2224';
+      ctx.beginPath();
+      ctx.arc(x, 68, 6.6, 0, Math.PI * 2);
+      ctx.fill();
+      if (!lit) continue;
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(x - 1.6, 66.2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(20,22,24,0.28)';
     ctx.beginPath();
-    ctx.roundRect(122, 22, 116, 70, 4);
+    ctx.roundRect(94, 44, 46, 50, 14);
     ctx.fill();
-    const [cx, cy, r] = [196, 70, 40];
-    ticks(ctx, cx, cy, r - 6, r, 170, 10, 9, '#e9e9e9', 0.9);
-    ticks(ctx, cx, cy, r - 3, r, 170, 10, 18, '#bbb', 0.5);
-    labels(ctx, cx, cy, r - 11, 170, 10, ['0', '5', '10', '15', '20', '25', '30', '35', '40', '45'], '#e9e9e9', 4.6);
-    text(ctx, 'mph', cx + 30, cy + 12, 4, '#bbb');
-    text(ctx, 'HOUR METER', 128, 37, 3.6, '#ccc');
-    const h = counterDigits(s.hours, 4);
-    drum(ctx, 128, 40, h);
-    text(ctx, 'ODOMETER', 128, 57, 3.6, '#ccc');
-    const o = counterDigits(s.odoMiles, 4);
-    drum(ctx, 128, 60, o);
-    needle(ctx, cx, cy, r - 2, 170 - (160 * Math.min(45, L.mph)) / 45, '#e8541e');
-    // Lamps and the key, on a small panel under the window.
-    ctx.fillStyle = '#18191b';
-    ctx.beginPath();
-    ctx.roundRect(126, 104, 68, 26, 3);
-    ctx.fill();
-    glyphLetter(ctx, 138, 114, LAMP.amber, 'R', L.lamps.r, 9);
-    glyphLetter(ctx, 160, 114, LAMP.green, 'N', L.lamps.n, 9);
-    warnSymbol(ctx, 'oil', 182, 114, LAMP.red, L.lamps.oil, 0.85);
-    keySwitch(ctx, 222, 118, s.keyOn);
-    makerBadge(ctx, 'kestrel', 141, 82, 8, 30); // in the window under the hour and odometer drums, where the face was empty
+    label('OFF', 97, 40);
+    label('ON', 118, 37);
+    ctx.save();
+    ctx.translate(118, 71);
+    ctx.scale(2.1, 2.1);
+    keySwitch(ctx, 0, 0, s.keyOn);
+    ctx.restore();
   }
 
-  return {
+  function drawDial(ctx: Ctx, s: DashState, L: Look) {
+    const { from, to, max } = FARM300_DIAL;
+    ctx.fillStyle = '#1b1d1f';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ticks(ctx, cx, cy, r - 4, r - 0.5, from, to, 14, '#e9e9e6', 0.6);
+    ticks(ctx, cx, cy, r - 5.5, r - 0.5, from, to, 7, '#ffffff', 1.3);
+    labels(ctx, cx, cy, r - 10.5, from, to, ['0', '10', '20', '30', '40', '50', '60', '70'], '#f4f4f0', 6);
+    drum(ctx, cx - 13.8, cy - 14, counterDigits(s.odoMiles, 6), 5.4);
+    makerBadge(ctx, 'kestrel', cx, cy + 9.5, 5, 21);
+    drum(ctx, cx - 9.2, cy + 14.5, counterDigits(s.hours, 4), 5);
+    text(ctx, 'HOURS', cx, cy + 23.6, 2.7, '#d8d8d4', { align: 'center' });
+    text(ctx, 'mph', cx, cy + 29.5, 5, '#f4f4f0', { align: 'center', weight: 'bold' });
+    needle(ctx, cx, cy, r - 3, from + ((to - from) * Math.min(max, L.mph)) / max, '#f4f4ee', 1.5);
+    ctx.fillStyle = '#3b3e41';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const dash: Dash = {
     group,
-    mount: podMount(group, 0, 0.079, 0, 0.75),
+    stand,
+    mount: podMount(stand, 0, SPEEDO.r + 0.004, 0.012, SPEEDO.lean), // a pod clamps to the top of the speedo's rim, behind it
     update(s) {
       // The needle follows the road speed with a little lag, like a cable.
       shownMph += ((s.ignition ? s.speedMph : 0) - shownMph) * 0.5;
       const L = { lamps: lampStates(s, DASH_LAMPS.farm300), mph: shownMph };
-      const o = counterDigits(s.odoMiles, 4);
-      const h = counterDigits(s.hours, 4);
-      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key, h.key], L.lamps))) face.redraw((ctx) => draw(ctx, s, L));
+      if (gate(lookKey(s, [], L.lamps))) face.redraw((ctx) => drawFace(ctx, s, L));
+      if (dialGate([Math.round(shownMph * 4), counterDigits(s.odoMiles, 6).key, counterDigits(s.hours, 4).key].join('|'))) dial.redraw((ctx) => drawDial(ctx, s, L));
     },
   };
+  dash.update({ rpm: 0, speedMph: 0, tripMiles: 0, odoMiles: 0, hours: 0, gauge: null, fuelLevel: 1, reserveLevel: 0 }); // drawn switched off, for a model nothing drives (the small ads' pictures)
+  return dash;
 }
 
 // The two LCDs --------------------------------------------------------------------------
@@ -1728,7 +1781,7 @@ export interface DashPlace { pos: [number, number, number]; tilt: number }
 type DashStyle = 'farm300' | 'bruin' | 'ursa' | 'rb300' | 'hornet' | 'adder' | 'kidsKey' | 'plover' | 'trail' | 'mower' | 'asp' | 'tractor' | 'utv' | 'tor' | 'crag' | 'finch' | 'griffin' | 'vauclair';
 
 export const DASH_PLACE: Record<DashStyle, DashPlace> & Partial<Record<string, DashPlace>> = {
-  farm300: { pos: [0, 0.1, 0.02], tilt: 0.75 },
+  farm300: { pos: [0, 0.1, 0.02], tilt: 0 }, // its faces lean back by themselves (farm300Pod.ts)
   bruin: { pos: [0, 0.1, 0.02], tilt: 0.75 },
   ursa: { pos: [0, 0.1, 0.02], tilt: 0.75 },
   rb300: { pos: [0, 0.05, 0.04], tilt: 0.85 }, // low, just over the middle of the bars

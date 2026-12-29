@@ -155,7 +155,7 @@ export function buildLeftPod(MAT: MatSet): THREE.Group {
   const ribs: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.0024, 0.0024, 0.014)).translate(-0.0075 + i * 0.005, 0.0138, 0));
   choke.add(new THREE.Mesh(mergeGeometries(ribs), MAT.frame));
-  choke.add(new THREE.Mesh(strip(new THREE.BoxGeometry(0.0035, 0.0016, 0.013)).translate(0.0125, 0.0138, 0), new THREE.MeshStandardMaterial({ color: 0xe9e9e4, roughness: 0.6 }))); // a white index mark on its edge
+  choke.add(new THREE.Mesh(strip(new THREE.BoxGeometry(0.0035, 0.0016, 0.013)).translate(0.0125, 0.0138, 0), white)); // a white index mark on its edge
   // The start button on the foot's front face, low on the left, with its symbol.
   const start = new THREE.Group();
   start.name = 'startButton';
