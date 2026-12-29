@@ -4,6 +4,7 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { quickRays } from './helpers/rays.js';
 import { fairNet, netNormals } from '../src/vehicle/detail/plastics.ts';
 import { FRONT, REAR, SEAT, SIDE, TANK } from '../src/vehicle/farm300Deck.ts';
+import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { FRONT_RACK, REAR_RACK } from '../src/vehicle/farm300Body.ts';
 
 // The Farm 300 held to the real machine it was measured off (#2331): points marked in two or more photos and met in space (x out from its middle, y up
@@ -83,6 +84,18 @@ describe("the Farm 300's shape", () => {
     const high = size(['handlebars', 'speedo'], 'y')[1];
     const base = layout.wheels[0].z - layout.wheels[2].z;
     for (const [is, was] of [[long, 1.895], [right - left, 1.064], [high, 1.1], [base, 1.234]]) expect(Math.abs(is - was), `${is} for ${was}`).toBeLessThanOrEqual(NEAR);
+  });
+
+  it('has a mark for each of a driver\'s boots on the teeth of its pegs', () => {
+    const ray = new THREE.Raycaster();
+    for (const side of ['L', 'R']) {
+      const at = part(footMarkName('riderAnchor', side)).getWorldPosition(new THREE.Vector3());
+      ray.set(at.clone().add(new THREE.Vector3(0, 0.1, 0)), new THREE.Vector3(0, -1, 0));
+      const under = ray.intersectObject(part('pegs'), false)[0];
+      expect(under, side).toBeDefined();
+      expect(at.y - under.point.y, side).toBeGreaterThan(-0.002);
+      expect(at.y - under.point.y, side).toBeLessThan(0.012);
+    }
   });
 
   it('has its racks at the height the plastics leave room for, on feet that stand on them', () => {

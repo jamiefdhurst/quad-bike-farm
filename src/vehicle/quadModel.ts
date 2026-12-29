@@ -24,7 +24,7 @@ import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
 import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
 import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
 import {
-  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK,
+  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
 } from './farm300Body.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
@@ -42,7 +42,7 @@ import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYR
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.ts';
-import { addPillionFootMarks, addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
+import { addFootPair, addPillionFootMarks, addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
 
 // Farm quad built from procedural parts. One group with named parts so it can
 // be replaced by a real model later without touching the code that drives it:
@@ -2228,6 +2228,7 @@ export function buildQuadModel({
   const seatDrop = race ? 0.025 : 0;
   riderAnchor.position.set(0, 0.9 - seatDrop, -0.18);
   root.add(riderAnchor);
+  if (farm300) addFootPair(root, 'riderAnchor', RIDER_FOOT, [-RIDER_FOOT[0], RIDER_FOOT[1], RIDER_FOOT[2]]); // a driver's boots on its pegs, with no long board under them to hang over
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);

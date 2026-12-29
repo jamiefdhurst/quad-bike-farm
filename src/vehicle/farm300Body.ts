@@ -258,6 +258,9 @@ export function farm300Seat(): THREE.BufferGeometry {
   return merged([seatGeometry(), ...piping]);
 }
 
+/** Where the ball of a driver's left foot goes: on her peg's teeth, her heel back over the slotted board. */
+export const RIDER_FOOT: [number, number, number] = [0.385, 0.340, -0.012];
+
 /** The pegs and the footboards behind them with their heel guards: where the rider's boots stay (`at`, a fixed point). */
 export function addFarm300Pegs(root: THREE.Object3D, MAT: MatSet, at: Vec3 = [0.445, 0.325, -0.01]): void {
   const black = bothFaces(MAT.plastic);

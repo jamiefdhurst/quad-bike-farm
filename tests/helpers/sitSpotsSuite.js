@@ -68,6 +68,11 @@ export function vehicleSeats(models, bales = []) {
         out.push({ name: `${id} side-saddle ${side > 0 ? 'left' : 'right'}`, model, anchor: pillion, offset: (h) => pillionOffset(h, P, side, pillion.userData.perch), spread: 0, side });
       }
     }
+    const rider = model.getObjectByName('riderAnchor');
+    if (id === 'farm300') { // driving it, her feet on its pegs (#2331)
+      if (!footMarksFor(rider)) throw new Error('the Farm 300 has no foot marks for its driver');
+      out.push({ name: `${id} driver`, model, anchor: rider, offset: (h) => back(h, P.driveSeatRaise, P.driveSeatForward), spread: P.legSpread, allow: { ...ALLOW, thigh: 0.125 } }); // (every quad's driver sits too low in its seat: #2360)
+    }
     const rack = model.getObjectByName('rackAnchor');
     if (rack) out.push({ name: `${id} rack`, model, anchor: rack, offset: (h) => back(h, P.rackSeatRaise, P.rackSeatForward), turn: 0, spread: P.legSpread * P.rackLegSpread });
     for (const name of ['mudguardLeft', 'mudguardRight', 'bedSeat', ...bales]) { // the tractor's arches, the Yak's bed
@@ -143,7 +148,7 @@ export function sitSuite(id, group, of) {
             const b = seat.solids.through(p, bone);
             return a.depth >= b.depth ? a : b;
           };
-          for (const f of legsInto(pieces, deeper, ALLOW)) fails.ride.push(`${seat.name} (${outfit}): ${f}`);
+          for (const f of legsInto(pieces, deeper, seat.allow ?? ALLOW)) fails.ride.push(`${seat.name} (${outfit}): ${f}`);
           if (outfit === 'polo') for (const f of bonesThrough(girl.rig, seat.solids)) fails.ride.push(`${seat.name}: ${f}`);
         }
         girl.rig.root.removeFromParent();
