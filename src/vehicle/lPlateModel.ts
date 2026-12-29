@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { kitFit } from './kitFit.ts';
 
 // A pair of L plates taped on by Jess: a white square with a red L, and a strip of tape at each top corner (npc/lPlates.ts). One plate
 // is stuck on the back of a quad's bodywork, one on the front of the tractor's grille; `showOn` moves it between them.
@@ -33,7 +34,7 @@ export function buildLPlate(): THREE.Group {
   return g;
 }
 
-/** Where the plate stands on a quad's model (the back of the body, between the tail lights) and on the tractor's (the front of the grille), facing out. */
+/** Where the plate stands on a quad's model (the back of the body, for one that doesn't say where in kitFit.ts) and on the tractor's (the front of the grille), facing out. */
 export const LPLATE_PLACES: Record<string, { x: number; y: number; z: number; ry: number }> = {
   quad: { x: 0, y: 0.685, z: -1.074, ry: Math.PI },
   tractor: { x: 0, y: 0.98, z: 1.475, ry: 0 },
@@ -58,8 +59,10 @@ export class LPlateSet {
     this.plate.visible = !!model;
     if (!model) return;
     const p = LPLATE_PLACES[kind];
-    this.plate.position.set(p.x, p.y, p.z);
-    this.plate.rotation.set(0, p.ry, 0);
+    const own = kind === 'quad' ? kitFit(model).lPlate : undefined; // each quad's back is its own shape
+    const { x, y, z } = own ?? p;
+    this.plate.position.set(x, y, z);
+    this.plate.rotation.set(own?.lean ?? 0, p.ry, 0);
     model.add(this.plate);
   }
 }

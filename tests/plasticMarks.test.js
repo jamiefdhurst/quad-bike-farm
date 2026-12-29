@@ -103,7 +103,11 @@ describe('the cracked plastic on every quad', () => {
     model.updateMatrixWorld(true);
     const site = marks.sites[2];
     for (const tie of named(shownMark(marks, 'plastic_rearLeft'), 'cableTie')) {
-      const off = tie.position.clone().sub(site.point).dot(site.normal);
+      // From the plastic straight under it, which rolls away at the flare's top edge; past its lower edge, from the crack's own face.
+      const root = model.getObjectByName('bodyRoot'); // only moved down, never turned
+      const from = root.localToWorld(tie.position.clone().addScaledVector(site.normal, 0.03));
+      const under = new THREE.Raycaster(from, site.normal.clone().negate(), 0, 0.08).intersectObject(site.object, false)[0];
+      const off = tie.position.clone().sub(under ? root.worldToLocal(under.point.clone()) : site.point).dot(site.normal);
       expect(off).toBeGreaterThan(-0.004);
       expect(off).toBeLessThan(0.012);
     }

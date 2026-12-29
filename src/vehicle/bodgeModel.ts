@@ -3,6 +3,7 @@ import { glowTexture, LENS_GLOW } from './quadModel.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
 import { boltsMesh } from '../world/kits/fixings.ts';
 import { buildToggle } from './detail/switchgear.ts';
+import { kitFit, type KitFit } from './kitFit.ts';
 
 // A previous owner's bodges, as you see them (#165; the logic is bodges.js). Each is hidden until the quad has it:
 // - the aftermarket exhaust: a fat polished can clamped over the end of the standard silencer, with a wide outlet and a riveted cap;
@@ -21,13 +22,13 @@ const WIRE = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 })
 const TIE = new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.7 });
 const BOLT = new THREE.MeshStandardMaterial({ color: 0x9a9da2, metalness: 0.85, roughness: 0.35 });
 
-/** Where the parts go on a quad with a front rack (bodyRoot's frame, metres). The four that can be bodged share the rack, bars and exhaust. */
+/** Where the parts go on a quad with a front rack (bodyRoot's frame, metres). The four that can be bodged share the bars and exhaust, and the rack unless a body says otherwise (kitFit.ts). */
 export const BODGE_FIT = {
   can: { r: 0.062, len: 0.3, over: 0.02 }, // over: how far past the old tip it sticks out
   bar: { w: 0.56, h: 0.07, d: 0.06, y: 0.97, z: 0.88, lamps: 6 },
   rail: { y: 0.845, z: 0.9 }, // the front rack's top near its front edge (its welds run to y 0.85, z 0.93), where the brackets bolt on
   toggle: { x: 0.2, y: 0.09, z: -0.02, tubeY: 0.066 }, // in the handlebars' frame: on top of the bar tube, inboard of the left grip
-  wire: [[0.22, 0.95, 0.85], [0.2, 0.86, 0.75], [0.1, 0.87, 0.6], [0.05, 0.93, 0.5]], // from the bar's back, along the rack to the column
+  wire: [[0.22, 0.95, 0.85], [0.2, 0.853, 0.722], [0.1, 0.87, 0.6], [0.05, 0.93, 0.5]], // from the bar's back, along the rack to the column
 };
 
 const keep = <T extends THREE.Object3D>(o: T): T => {
@@ -68,9 +69,9 @@ function boltCircleAt(n: number, r: number, z: number) {
   return Array.from({ length: n }, (_, i) => [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r, z]);
 }
 
-function buildBar() {
+function buildBar(fit: KitFit) {
   const B = BODGE_FIT.bar;
-  const R = BODGE_FIT.rail;
+  const R = fit.rail ?? { x: B.w / 2 - 0.06, ...BODGE_FIT.rail };
   const g = new THREE.Group();
   g.name = 'lightBar';
   // The extrusion: a body with fins on its back and a lip round its face.
@@ -109,7 +110,7 @@ function buildBar() {
   g.add(halo);
   // Two brackets: a flat strap from the bar's ends down to the rail, bolted at both ends.
   for (const s of [-1, 1]) {
-    const x = s * (B.w / 2 - 0.06);
+    const x = s * R.x;
     const h = B.y - R.y;
     const strap = keep(new THREE.Mesh(new THREE.BoxGeometry(0.03, h + 0.02, 0.005), BRACKET));
     strap.position.set(x, R.y + h / 2, B.z - B.d / 2 - 0.003);
@@ -120,7 +121,7 @@ function buildBar() {
     g.add(keep(boltsMesh([[x, R.y + 0.007, R.z - 0.035]], [0, 1, 0], BOLT, { size: 0.009, kind: 'hex' })));
   }
   // Its wire, along the rack to the steering column, cable-tied as it goes.
-  const W = BODGE_FIT.wire;
+  const W = fit.wire ?? BODGE_FIT.wire;
   g.add(keep(new THREE.Mesh(cableGeometry(W, 0.004, { sag: 0.06 }), WIRE)));
   for (const p of W.slice(1, -1)) {
     const tie = keep(new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.0018, 6, 12), TIE));
@@ -160,7 +161,7 @@ export function addBodges(model: THREE.Object3D): boolean {
   can.visible = false;
   if (!tip.parent) throw new TypeError('addBodges: the exhaust tip has no parent');
   tip.parent.add(can);
-  const { group, lenses } = buildBar();
+  const { group, lenses } = buildBar(kitFit(model));
   group.visible = false;
   body.add(group);
   const box = buildSwitchBox();

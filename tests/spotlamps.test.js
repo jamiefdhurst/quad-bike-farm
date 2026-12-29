@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Spotlamps, DEFAULT_SPOTLAMP_PARAMS as P, SPOTLAMP_PARAM_RANGES } from '../src/vehicle/spotlamps.ts';
 import { BenchJob, JOBS, JOB_KINDS, finishJob, jobAvailable, DEFAULT_BENCH_PARAMS as B } from '../src/workshop/benchJobs.ts';
 import { pickLit, VehicleLights } from '../src/effects/vehicleLights.ts';
+import { kitFit } from '../src/vehicle/kitFit.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 function doJob(job, flawAt) {
@@ -160,11 +161,12 @@ describe('the spotlamp models', () => {
         const box = new THREE.Box3().setFromObject(model);
         expect(Math.abs(at.x), id).toBeLessThan(box.max.x);
       }
-      // each stalk's foot is below the headlamp's own height: embedded in its housing, not floating over it
+      // each stalk's foot is below the headlamp's own height, embedded in its housing and not floating over it, or below the tube a body mounts them on
+      const mount = kitFit(model).spot?.y ?? topHead;
       const stalks = group.children.filter((c) => c.isMesh && c.geometry.type === 'BoxGeometry');
       for (const st of stalks) {
         const foot = st.position.y - st.geometry.parameters.height / 2;
-        expect(foot, id).toBeLessThan(topHead);
+        expect(foot, id).toBeLessThan(mount);
       }
       expect(group.visible, id).toBe(false);
       checked++;

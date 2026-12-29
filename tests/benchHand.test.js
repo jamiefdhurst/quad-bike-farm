@@ -530,7 +530,8 @@ describe('whether a look reaches each part a job is on (#2117)', () => {
     const cap = model.getObjectByName('plugCap').getWorldPosition(new THREE.Vector3());
     const places = placesToStand(cap, model, { reach: 2.2, eyeHeight: 1.62 });
     expect(places.length).toBeGreaterThan(0);
-    const box = new THREE.Box3().setFromObject(model);
+    const box = new THREE.Box3(); // round what is drawn: the box you point at to ride it is a little wider than the quad
+    model.traverseVisible((o) => { if (o.isMesh && [o.material].flat().every((m) => m.visible)) box.union(new THREE.Box3().setFromObject(o)); });
     const floor = floorUnder(model);
     for (const p of places) {
       expect(p.feet.y).toBeCloseTo(floor, 5);

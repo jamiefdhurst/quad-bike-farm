@@ -22,8 +22,12 @@ import {
 import { treadTyre } from './detail/tread.ts';
 import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
 import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
-import { addRackDetail, addGrille, addTreadPlates, addShiftLever, addBarCables, addDrumBrake, seatTape, addDecals } from './farm300Detail.ts';
-import { DECK, deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './farm300Deck.ts';
+import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
+import {
+  addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, FARM300_KIT, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
+} from './farm300Body.ts';
+import { L_PLATE_AT } from './kitFit.ts';
+import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import { BRUIN_DECK, BRUIN_RACKS, bruinLampOutline } from './bruinBody.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from './ursaBody.ts';
 import { addUrsaDecals } from './ursaDetail.ts';
@@ -39,7 +43,7 @@ import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYR
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addBruinFront, addBruinRear, addBruinDecals, addFrontBrake, addBruinRackBlocks, BRUIN_FACE } from './bruinDetail.ts';
-import { addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
+import { addFootPair, addPillionFootMarks, addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
 
 // Farm quad built from procedural parts. One group with named parts so it can
 // be replaced by a real model later without touching the code that drives it:
@@ -82,8 +86,6 @@ const MAT = {
   tail: new THREE.MeshStandardMaterial({ color: 0x9a120c, roughness: 0.2, emissive: 0x2a0000 }),
 };
 
-const TAIL_REFLECTOR = new THREE.MeshStandardMaterial({ color: 0x8a1410, roughness: 0.15, metalness: 0.3 });
-
 /** A body style's running gear: its wheels' rims and tyres, its springs, its bars, and what holds the back wheels. */
 interface StyleCfg {
   rim: THREE.MeshStandardMaterial;
@@ -100,12 +102,13 @@ interface StyleCfg {
 const STYLE: Record<string, StyleCfg> = {
   utility: {
     rim: new THREE.MeshStandardMaterial({ color: 0xa9acaf, roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide }),
-    rimOpts: { holes: 4, holeR: 0.022 },
-    rimR: 0.15,
-    spring: new THREE.MeshStandardMaterial({ color: 0xb3261c, roughness: 0.35, metalness: 0.4 }),
-    bars: MAT.chrome,
+    rimOpts: {}, // its own pressed-steel wheels (farm300Rim)
+    rimR: 0.14,
+    spring: new THREE.MeshStandardMaterial({ color: 0x232527, roughness: 0.4, metalness: 0.5 }),
+    bars: MAT.frame,
     rear: 'swingarm',
     fwd: true,
+    tyre: { kind: 'chunky' },
   },
   utility2: {
     rim: new THREE.MeshStandardMaterial({ color: 0x74787d, roughness: 0.38, metalness: 0.65, side: THREE.DoubleSide }),
@@ -279,14 +282,16 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   const kind = t.kind ?? (t.square ? 'farm' : 'atv');
   const tyre = cached(`tyre${width}|${radius}|${cfg.rimR}|${kind}|${t.lugs}`, () => treadTyre(kind, { radius, width, rimR: cfg.rimR, count: t.lugs }));
   add(tyre, MAT.rubber, spin);
-  const rimKey = `rim${style}|${width}|${s}`;
+  const farm300 = style === 'utility'; // the red's are its own
+  const rimKey = `rim${style}|${width}|${s}|${farm300 && w.front}`;
   let rim = rimCache.get(rimKey);
-  if (!rim) rimCache.set(rimKey, (rim = rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
+  if (!rim) rimCache.set(rimKey, (rim = farm300 ? farm300Rim(cfg.rimR, width, s, !!w.front) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
   add(rim.rim, cfg.rim, spin);
   add(rim.dark, MAT.hole, spin);
   add(rim.nuts, MAT.chrome, spin);
 
-  if (style === 'utility' && !w.front) addDrumBrake(wheel, spin, s, MAT); // the Farm 300's rear drum brakes, with the axle's inside showing
+  if (farm300) wheel.userData.hubOut = hubFace(width, !!w.front); // where its nuts are, for the jobs on it (handJobHost.ts)
+  if (farm300 && !w.front) addDrumBrake(wheel, spin, s, MAT); // the Farm 300's rear drum brakes, with the axle's inside showing
   if ((style === 'bruin' || style === 'ursa') && w.front) addFrontBrake(wheel, spin, s); // the Bruin's and Ursa's front discs and calipers
   // Hub and brake drum, inboard, turning with the steering but not the wheel.
   const hub = add(cached('hub', () => new THREE.CylinderGeometry(0.07, 0.07, 0.07, 16).rotateZ(Math.PI / 2)), MAT.engineDark, wheel);
@@ -375,7 +380,8 @@ function buildArms(root: THREE.Object3D, w: ModelWheel, i: number, cfg: StyleCfg
 }
 
 /** Swingarm with a solid rear axle and a single shock. */
-function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig: Rig) {
+function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig: Rig, farm300 = false) {
+  const inner = farm300 ? 0.07 : 0.12; // the red's goes in behind its engine cases
   const g = new THREE.Group();
   const pivot: [number, number, number] = [0, 0.36, -0.1];
   g.position.set(...pivot);
@@ -383,9 +389,9 @@ function buildSwingarm(root: THREE.Object3D, cfg: StyleCfg, sport: boolean, rig:
   root.add(g);
   const axle = [0, REST_WHEEL_Y - pivot[1], WHEELS[2].z - pivot[2]];
   for (const s of [-1, 1]) {
-    pipe([[s * 0.12, 0, 0.02], [s * 0.15, axle[1] * 0.5, axle[2] * 0.35], [s * 0.15, axle[1], axle[2] + 0.04]], 0.02, MAT.frame, g, { bend: 0.08 });
+    pipe([[s * inner, 0, 0.02], [s * 0.15, axle[1] * 0.5, axle[2] * 0.35], [s * 0.15, axle[1], axle[2] + 0.04]], 0.02, MAT.frame, g, { bend: 0.08 });
   }
-  tube([-0.15, 0, -0.05], [0.15, 0, -0.05], 0.02, MAT.frame, g);
+  tube([-inner - 0.03, 0, -0.05], [inner + 0.03, 0, -0.05], 0.02, MAT.frame, g);
   tube([-0.15, axle[1] * 0.6, axle[2] * 0.55], [0.15, axle[1] * 0.6, axle[2] * 0.55], 0.016, MAT.frame, g);
   // Axle carrier, axle and brake disc.
   rbox(0.34, 0.11, 0.12, 0.03, MAT.engineDark, 0, axle[1], axle[2], g);
@@ -512,6 +518,14 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
     const half = rb300 ? [[0.433, 0.1084, -0.055], [0.318, 0.0655, -0.042], [0.262, 0.0446, -0.03], [0.05, -0.0345, -0.012]] : hornetBarHalf();
     pipe([...half, ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])], 0.011, cfg.bars, bars, { bend: 0.02, steps: 4 });
     tube([0, -0.12, 0.0], [0, rb300 ? -0.0345 : HORNET_VBARS.centreY, -0.01], 0.02, MAT.steel, bars);
+  } else if (dashStyle === 'farm300') {
+    // The Farm 300's: up out of its grey cover on each side of a low clamp, then level out to the levers and the grips.
+    const half = [[0.43, 0.072, -0.07], [0.262, 0.066, -0.018], [0.150, 0.061, -0.012], [0.058, -0.010, -0.018]];
+    pipe([...half, ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])], 0.011, cfg.bars, bars, { bend: 0.035, steps: 4 });
+    rbox(0.115, 0.028, 0.04, 0.006, MAT.engineDark, 0, -0.012, -0.018, bars, null, 1);
+    // The front brake's reservoir, square with a lid, on the right lever's perch.
+    rbox(0.056, 0.046, 0.040, 0.004, MAT.plastic, -0.236, 0.096, 0.006, bars, null, 1);
+    rbox(0.061, 0.006, 0.045, 0.002, MAT.plastic, -0.236, 0.121, 0.006, bars, null, 1);
   } else {
     pipe([[0.43, 0.072, -0.07], [0.2, 0.06, -0.012], [-0.2, 0.06, -0.012], [-0.43, 0.072, -0.07]], 0.011, cfg.bars, bars, { bend: 0.07, steps: 5 });
     tube([0, 0, 0], [0, 0.05, -0.01], 0.02, MAT.steel, bars);
@@ -829,11 +843,19 @@ const PROFILE: Record<string, { front: Path2; rear: Path2; width: readonly numbe
 /** Body styles the builder knows: every quad spec must name one of these. */
 export const BODY_STYLES = Object.keys(PROFILE).filter((k) => k in SECTION);
 
+/** The Farm 300's filler cap: black, with finger grips round its edge. */
+function tankCapGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [lathe([[0.034, -0.012], [0.041, -0.004], [0.041, 0.010], [0.036, 0.016], [0.018, 0.017], [0.001, 0.015]], 20)];
+  for (let i = 0; i < 10; i++) parts.push(new THREE.CylinderGeometry(0.0065, 0.0065, 0.018, 6).translate(Math.cos((i / 5) * Math.PI) * 0.041, 0.004, Math.sin((i / 5) * Math.PI) * 0.041));
+  parts.push(new THREE.BoxGeometry(0.044, 0.008, 0.010).translate(0, 0.019, 0));
+  return mergeGeometries(parts.map((g) => (g.deleteAttribute('uv'), g)));
+}
+
 function fenders(root: THREE.Object3D, style: string, paint: THREE.Material) {
-  if (style === 'utility') return farm300Fenders(root, paint);
-  if (style === 'bruin') return farm300Fenders(root, paint, BRUIN_DECK, paint);
-  if (style === 'ursa') return farm300Fenders(root, paint, URSA_DECK); // black flares along painted decks
-  if (style === 'rb300') return farm300Fenders(root, paint, RB300_DECK); // black rubber flares over painted decks
+  if (style === 'utility') return addFarm300Plastics(root, MAT, paint);
+  if (style === 'bruin') return deckFenders(root, paint, BRUIN_DECK, paint);
+  if (style === 'ursa') return deckFenders(root, paint, URSA_DECK); // black flares along painted decks
+  if (style === 'rb300') return deckFenders(root, paint, RB300_DECK); // black rubber flares over painted decks
   if (style === 'hornet') return hornetFenders(root, paint);
   if (style === 'racer') return hornetFenders(root, paint, RACER_FENDERS, RACER_SECTION);
   if (style === 'junior') return hornetFenders(root, paint, JUNIOR_FENDERS, JUNIOR_SECTION);
@@ -862,16 +884,6 @@ function hornetFenders(root: THREE.Object3D, paint: THREE.Material, FENDERS: Fen
   }
 }
 
-// The Farm 300's fenders (TODO 88), sculpted after photos (farm300Deck.ts): crowned decks with rolled
-// edges and rounded corners, black flares following the outer edge, and the wing ends stopping short of the tyres, so the front of the
-// front tyre and the back of the rear one show.
-export const FARM300 = {
-  archR: DECK.archR,
-  front: { top: DECK.front.top, from: DECK.front.z0, to: DECK.front.zf },
-  rear: { top: DECK.rear.top, from: DECK.rear.z0, to: DECK.rear.zf },
-  outer: DECK.half,
-};
-
 /** Points up an arch of radius r about (cz, cy), z from za to zb, as [z, y]. */
 function archPoints(cz: number, cy: number, r: number, za: number, zb: number, n: number) {
   const out: [number, number][] = [];
@@ -892,10 +904,10 @@ function sideSlab(points: readonly (readonly number[])[], t: number, bevel = 0.0
 }
 
 /**
- * The Farm 300's decks and flares (farm300Deck.ts), the wheel arches' inner walls and the raised lip round each arch. The Bruin
- * (bruinBody.ts) takes the same pieces with its own deck numbers and its flares painted.
+ * The rolled decks and flares (quadDeck.ts), the wheel arches' inner walls and the raised lip round each arch: the Bruin's, the Ursa's and the
+ * RB300's, each with its own deck numbers, the Bruin's flares painted.
  */
-function farm300Fenders(root: THREE.Object3D, paint: THREE.Material, D: Deck = DECK, flareColour: THREE.Material | null = null) {
+function deckFenders(root: THREE.Object3D, paint: THREE.Material, D: Deck, flareColour: THREE.Material | null = null) {
   const F = { archR: D.archR, front: { top: D.front.top, from: D.front.z0, to: D.front.zf }, rear: { top: D.rear.top, from: D.rear.z0, to: D.rear.zf }, outer: D.half };
   const flareMat = flareColour ?? MAT.plastic.clone();
   flareMat.side = THREE.DoubleSide;
@@ -948,11 +960,11 @@ function pillionGrips(root: THREE.Object3D, x: number, y: number, z: number, str
 }
 
 /** Footboards with a raised outer lip, grip ribs and a heel guard. */
-function footwells(root: THREE.Object3D, treadPlates = false) {
+function footwells(root: THREE.Object3D) {
   for (const s of [-1, 1]) {
     rbox(0.27, 0.024, 0.6, 0.008, MAT.plastic, s * 0.445, 0.325, -0.01, root, s > 0 ? 'footwellLeft' : 'footwellRight');
     rbox(0.024, 0.085, 0.6, 0.01, MAT.plastic, s * 0.574, 0.36, -0.01, root);
-    if (!treadPlates) for (let i = 0; i < 7; i++) rbox(0.2, 0.01, 0.016, 0.004, MAT.plastic, s * 0.44, 0.34, -0.25 + i * 0.075, root, undefined, 1);
+    for (let i = 0; i < 7; i++) rbox(0.2, 0.01, 0.016, 0.004, MAT.plastic, s * 0.44, 0.34, -0.25 + i * 0.075, root, undefined, 1);
     rbox(0.24, 0.1, 0.024, 0.01, MAT.plastic, s * 0.45, 0.38, -0.3, root);
   }
 }
@@ -1187,7 +1199,7 @@ function partMark(parent: THREE.Object3D, name: string, x: number, y: number, z:
   return mark;
 }
 
-function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, hornet = false) {
+function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, hornet = false, farm300 = false) {
   const engine = new THREE.Group();
   engine.name = 'engine';
   root.add(engine);
@@ -1205,7 +1217,8 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
         { z: -0.18, w: 0.26, y0: 0.33, y1: 0.52 },
         { z: -0.2, w: 0.18, y0: 0.36, y1: 0.48 },
       ];
-  add(loftGeometry(crankcase, { exponent: 3 }), MAT.engine, engine, 'crankcase');
+  if (farm300) for (const st of crankcase) st.w -= 0.09; // inside its own cast cases (farm300Body.ts), and dark
+  add(loftGeometry(crankcase, { exponent: 3 }), farm300 ? MAT.engineDark : MAT.engine, engine, 'crankcase');
   partMark(engine, 'drainPlug', 0, sport ? 0.325 : 0.315, 0.02); // the drain plug, in the crankcase's underside
   // The engine out and in by hand (#1465): the sump the jack goes under, the engine mounts' bolts, low on the crankcase's side.
   partMark(engine, 'sump', 0, sport ? 0.335 : 0.325, 0.12); // clear of the drain plug's, so each is pointed at alone
@@ -1217,7 +1230,7 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
       cover.rotation.z = -s * (Math.PI / 2);
       cover.position.set(s * 0.12, 0.44, s > 0 ? -0.02 : 0.05);
     }
-  } else {
+  } else if (!farm300) {
     add(
       loftGeometry([
         { z: 0.27, w: 0.06, y0: 0.4, y1: 0.5, x: 0.19 },
@@ -1247,8 +1260,8 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
   cyl.position.set(0, 0.56, sport ? 0.1 : 0.12);
   cyl.rotation.x = tilt;
   engine.add(cyl);
-  rbox(0.16, 0.24, 0.16, 0.03, MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
-  partMark(cyl, 'engineTop', 0, 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
+  rbox(0.16, 0.24, 0.16, 0.03, farm300 ? MAT.engineDark : MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
+  partMark(cyl, 'engineTop', 0, farm300 ? 0.25 : 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
   partMark(cyl, 'piston', 0, 0.03, 0.085); // the jobs inside the engine by hand (#1464): the piston, low in the barrel's front
   if (!sport) partMark(engine, 'crankNut', -0.16, 0.45, 0.1); // a four-stroke's crank nut, on the right behind the pull starter, turned to set its valves
   if (liquid) {
@@ -1271,7 +1284,8 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
     rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
     return engine;
   }
-  const fins = sport ? 9 : 6;
+  if (farm300) addFarm300Engine(engine, cyl, MAT);
+  const fins = farm300 ? 0 : sport ? 9 : 6;
   // The Hornet's barrel is slimmer, so the engine shows round it and the tap and carb have room beside it.
   for (let i = 0; i < fins; i++) {
     const fw = hornet ? 0.22 - Math.abs(i - 4) * 0.004 : sport ? 0.29 - Math.abs(i - 4) * 0.006 : 0.25;
@@ -1292,7 +1306,7 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
   const carb = tube([0, 0.1, -0.08], [0, 0.12, -0.17], 0.026, MAT.engine, cyl, 10);
   carb.name = 'carb';
   partMark(carb, 'floatBowl', 0, 0.084, -0.125);
-  pipe([[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 });
+  pipe(farm300 ? [[0, 0.12, -0.17], [0, 0.06, -0.25], [0, -0.02, -0.33]] : [[0, 0.12, -0.17], [0, 0.16, -0.26], [0, 0.17, -0.4]], 0.03, MAT.rubber, cyl, { bend: 0.06 }); // (the red's stays under its lower air box)
   rbox(0.2, 0.14, 0.22, 0.03, MAT.plastic, 0, 0.66, -0.36, engine);
   return engine;
 }
@@ -1321,11 +1335,13 @@ function exhaustMarks(can: THREE.Object3D, front: number) {
   return can;
 }
 
-function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, bright = false) {
+function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, bright = false, farm300 = false) {
   const exhaustTip = new THREE.Object3D();
   exhaustTip.name = 'exhaustTip';
   engine.add(exhaustTip);
-  if (junior) {
+  if (farm300) {
+    addFarm300Exhaust(engine, MAT);
+  } else if (junior) {
     // The kids' quad's: a small pipe round the right of the engine to a small can under the rear fender, two-sided with a dark baffle.
     const E = JUNIOR_EXHAUST;
     const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8e939b, roughness: 0.35, metalness: 0.85, side: THREE.DoubleSide });
@@ -1479,18 +1495,21 @@ function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, horn
 
 // Frame ----------------------------------------------------------------------
 
-function buildFrame(root: THREE.Object3D, sport: boolean, barsY = 1.0, tail = -0.98) {
+function buildFrame(root: THREE.Object3D, sport: boolean, barsY = 1.0, tail = -0.98, farm300 = false) {
+  const rail = farm300 ? 0.722 : 0.74;
+  const upper = farm300 ? [0.13, 0.14] : [0.15, 0.17]; // the upper rails, inside the red's narrower tank and seat
+  const nose = farm300 ? [0.11, 0.10, 0.13, 0.87] : [0.14, 0.19, 0.2, 0.92]; // the cradle's front: the red's draws in behind its skid plate
   for (const s of [-1, 1]) {
     // Lower cradle rail, up to the steering head at the front and the rear sub-frame at the back.
-    pipe(mx(s, [[0.14, 0.62, 0.7], [0.19, 0.36, 0.92], [0.2, 0.3, 0.6], [0.2, 0.3, -0.72], [0.19, 0.66, tail]]), 0.02, MAT.frame, root, { bend: 0.12, steps: 6 });
+    pipe(mx(s, [[nose[0], 0.62, 0.7], [nose[1], 0.36, nose[3]], [nose[2], 0.3, 0.6], ...(farm300 ? [[0.2, 0.3, 0.3]] : []), [0.2, 0.3, -0.72], [0.19, 0.66, tail]]), 0.02, MAT.frame, root, { bend: 0.12, steps: 6 });
     // Upper rail under the tank and seat.
-    pipe(mx(s, [[0.05, 0.78, 0.52], [0.15, 0.74, 0.22], [0.17, 0.74, tail]]), 0.017, MAT.frame, root, { bend: 0.1 });
-    tube([s * 0.17, 0.74, -0.25], [s * 0.2, 0.3, -0.2], 0.016, MAT.frame, root);
+    pipe(mx(s, [[0.05, 0.78, 0.52], [upper[0], rail, 0.22], [upper[1], rail, tail]]), 0.017, MAT.frame, root, { bend: 0.1 });
+    tube([s * upper[1], rail, -0.25], [s * 0.2, 0.3, -0.2], 0.016, MAT.frame, root);
   }
-  for (const z of [0.9, 0.58, -0.7]) tube([-0.2, 0.31, z], [0.2, 0.31, z], 0.016, MAT.frame, root);
+  for (const [x, z] of [[nose[1] + 0.01, nose[3] - 0.02], [nose[2], 0.58], [0.2, -0.7]]) tube([-x, 0.31, z], [x, 0.31, z], 0.016, MAT.frame, root);
   // The upper rails' cross-tube at their ends: under the rear deck, not out at -0.9 where the Bruin's and RB300's rolled decks (tail -0.84) leave it poking through their faces.
   const crossZ = Math.max(-0.9, tail);
-  tube([-0.17, 0.74, crossZ], [0.17, 0.74, crossZ], 0.016, MAT.frame, root);
+  tube([-upper[1], rail, crossZ], [upper[1], rail, crossZ], 0.016, MAT.frame, root);
   if (tail > -0.95) tube([-0.19, 0.66, tail], [0.19, 0.66, tail], 0.016, MAT.frame, root); // the lower rails end on a cross-tube too, not in the air
   // Skid plate under the engine.
   rbox(0.4, 0.012, 0.86, 0.006, sport ? MAT.alloy : MAT.engineDark, 0, 0.285, 0.12, root, undefined, 1);
@@ -1508,7 +1527,7 @@ export interface QuadModelOpts {
   dashStyle?: string;
   /**
    * Body style, one of BODY_STYLES:
-   *   'utility'  Kestrel-style farm quad: racks front and back, footwells, round headlights in the nose, raised pillion;
+   *   'utility'  Kestrel-style farm quad: racks front and back, open sides with a peg each, two square headlamps in the nose, raised pillion;
    *   'utility2' Tamura-style farm quad: brush guard, square headlights, deeper railed racks, a grey seat, independent rear;
    *   'sport'    two-stroke sport quad: number plate, no racks, nerf bars, expansion chamber, chain drive, a slim pillion pad;
    *   'utility3' older Ridgeback-style farm quad: headlight in a nacelle on the bars, flat-topped fenders, flat mesh
@@ -1535,7 +1554,7 @@ export interface QuadModelOpts {
 // Where each fuel tap sits (x is mirrored for the right-hand ones) and what its handle looks like, by tapStyle (controls.ts). All of them
 // turn about X, the handle pointing forward for ON, down for RES and back for OFF.
 const TAP_PLACE: Record<string, { pos: readonly number[]; handle: string; colour: string | number }> = {
-  left: { pos: [0.18, 0.8, 0.3], handle: 'lever', colour: 'chrome' },
+  left: { pos: [0.146, 0.640, 0.112], handle: 'lever', colour: 'chrome' }, // under the Farm 300's tank cover, over the barrel (#2331)
   right: { pos: [-0.18, 0.8, 0.3], handle: 'lever', colour: 'black' },
   rearLeft: { pos: [0.17, 0.79, 0.17], handle: 'knob', colour: 0xb03020 }, // on the side of the tank towards the rider, in plain view
   lowLeft: { pos: [0.185, 0.74, 0.2], handle: 'tee', colour: 'chrome' },
@@ -1634,6 +1653,7 @@ export function buildQuadModel({
   const junior = style === 'junior'; // the kids' quad (TODO 93): the Viper Asp 50's bulky plastics, thick seat and open engine, built full size and scaled
   const race = style === 'sport2' || racer;
   const farm = style === 'utility3';
+  const farm300 = style === 'utility'; // the red (#2331): its own plastics, racks, tail, pegs and engine cases, measured off photos (farm300Deck.ts, farm300Body.ts)
   const rb300 = style === 'rb300'; // the green (TODO 90): the RB300's decks, grey nose cage, round speedo and V bars
   const ursa = style === 'ursa'; // the loan quad (TODO 96): the Ursa 450's, the Bruin's machinery with its own deck numbers, black flares, wheels and bumper
   const gz = style === 'bruin' || ursa; // the two Tamura utility bodies, built with the same decks, panels, racks and pod
@@ -1651,9 +1671,11 @@ export function buildQuadModel({
     if (!m) throw new TypeError(`quadModel: no ${what} for the ${style}`);
     return m;
   };
-  const lensMat = new THREE.MeshStandardMaterial({ color: gz ? 0x93a6b0 : rb300 ? 0xb4b08c : 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 }); // the Bruin's is a clear lens you can see into
+  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : gz ? 0x93a6b0 : rb300 ? 0xb4b08c : 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 }); // the Bruin's is a clear lens you can see into
   const seatMat =
-    style === 'utility2' || ursa
+    farm300
+      ? new THREE.MeshStandardMaterial({ color: 0x747a81, roughness: 0.62 }) // the red's is grey
+      : style === 'utility2' || ursa
       ? new THREE.MeshStandardMaterial({ color: 0x3b3e42, roughness: 0.55 })
       : farm
         ? new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.62 })
@@ -1672,10 +1694,11 @@ export function buildQuadModel({
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
+  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
   body.add(root);
 
-  buildFrame(root, sport, barsY(style), style === 'utility' ? -0.9 : gz || rb300 ? -0.84 : hornet || racer || junior ? -0.93 : -0.98); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
-  const engine = buildEngine(root, sport, race, hornet || junior);
+  buildFrame(root, sport, barsY(style), style === 'utility' || gz || rb300 ? -0.84 : hornet || racer || junior ? -0.93 : -0.98, farm300); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
+  const engine = buildEngine(root, sport, race, hornet || junior, farm300);
   if (style === 'bruin') {
     // The Bruin is water-cooled under its air-cooled-looking barrel: named for the coolant job by hand (#1461), the thermostat's housing on
     // the head's front, the top hose's clip at the radiator behind the nose, and the radiator's cap under the front rack.
@@ -1683,16 +1706,16 @@ export function buildQuadModel({
     partMark(root, 'hoseClip', 0, 0.66, 0.74);
     partMark(root, 'radiatorCap', 0, 0.74, 0.8);
   }
-  buildExhaust(engine, sport, race, hornet, racer, junior, ursa);
+  buildExhaust(engine, sport, race, hornet, racer, junior, ursa, farm300);
 
   // Suspension: wishbones at the front, a swingarm or more wishbones at the back.
   for (let i = 0; i < layoutWheels.length; i++) {
     const w = layoutWheels[i];
     if (w.front || cfg.rear === 'arms') buildArms(root, w, i, cfg, rig);
   }
-  if (cfg.rear === 'swingarm') buildSwingarm(root, cfg, sport, rig);
+  if (cfg.rear === 'swingarm') buildSwingarm(root, cfg, sport, rig, farm300);
   // Differentials for the shaft-driven axles.
-  if (cfg.fwd) rbox(0.16, 0.15, 0.16, 0.04, MAT.engine, 0, REST_WHEEL_Y, WHEELS[0].z, root);
+  if (cfg.fwd) rbox(0.16, 0.15, 0.16, 0.04, farm300 ? MAT.engineDark : MAT.engine, 0, REST_WHEEL_Y, WHEELS[0].z, root);
   if (cfg.rear === 'arms') rbox(0.16, 0.15, 0.16, 0.04, MAT.engine, 0, REST_WHEEL_Y, WHEELS[2].z, root);
 
   fenders(root, style, paint);
@@ -1870,37 +1893,14 @@ export function buildQuadModel({
     // Rear bumper under the tail lights.
     pipe([[0.2, 0.5, -0.96], [0.25, 0.5, -1.11], [-0.25, 0.5, -1.11], [-0.2, 0.5, -0.96]], 0.017, MAT.frame, root, { bend: 0.07 });
   } else {
-    // The Farm 300: the red decks are made with the fenders (farm300Fenders); here are the twin rectangular
-    // headlights in the front face, close in towards the middle, the grille between them, a low valance and a tube bumper below, the
-    // dome round the steering column and one tail lamp on a bracket hanging off the back of the rear deck.
-    for (const s of [-1, 1]) squareLamp(root, s * 0.25, 0.628, 0.852, 0.12, 0.06, lensMat, s > 0 ? 'headlightLeft' : 'headlightRight');
-    pipe([[0.2, 0.4, 0.82], [0.25, 0.44, 0.95], [-0.25, 0.44, 0.95], [-0.2, 0.4, 0.82]], 0.017, MAT.frame, root, { bend: 0.07 });
-    rbox(0.46, 0.035, 0.05, 0.012, MAT.plastic, 0, 0.455, 0.85, root); // a low valance: the front shocks and arms show above it
-    addGrille(root, MAT, paint); // between the lamps: the oil cooler and fan behind two body-coloured slats, to let the air in
+    addFarm300Nose(root, MAT, paint, lensMat);
+    addFarm300Bumper(root, MAT);
+    addFarm300Dark(root, MAT);
+    addFarm300Tail(root, MAT, paint);
     addShiftLever(root, MAT);
-    // Red dome blending the front deck up into the tank cover round the column, and a red shroud on the column itself.
-    add(
-      loftGeometry([
-        { z: 0.42, w: 0.26, y0: 0.71, y1: 0.8 },
-        { z: 0.52, w: 0.34, y0: 0.7, y1: 0.87 },
-        { z: 0.66, w: 0.32, y0: 0.7, y1: 0.86 },
-        { z: 0.78, w: 0.24, y0: 0.7, y1: 0.75 },
-      ], { exponent: 3.5 }),
-      paint,
-      root,
-      'columnDome',
-    );
-    const shroud = add(new THREE.CylinderGeometry(0.034, 0.062, 0.2, 16, 1, true), paint, root, 'columnShroud');
-    shroud.position.set(0, 0.55 + (barsY(style) - 0.55) * 0.72, 0.62 - 0.16 * 0.72);
-    shroud.rotation.x = -Math.atan2(0.16, barsY(style) - 0.55);
-    // The tail lamp on its bracket under the rack, in a black bezel with a reflector either side.
-    rbox(0.3, 0.12, 0.09, 0.02, paint, 0, 0.7, -0.885, root, 'tailBracket');
-    rbox(0.16, 0.075, 0.03, 0.012, MAT.plastic, 0, 0.7, -0.935, root);
-    rbox(0.125, 0.05, 0.014, 0.008, MAT.tail, 0, 0.7, -0.95, root, undefined, 1);
-    for (const s of [-1, 1]) rbox(0.05, 0.026, 0.01, 0.005, TAIL_REFLECTOR, s * 0.11, 0.735, -0.932, root, undefined, 1);
   }
-  if (!sport) {
-    if (style === 'utility' || gz || rb300) {
+  if (!sport && !farm300) {
+    if (gz || rb300) {
       // Red side panels under the seat, from the tank down the sides to the rear deck, and a ledge over the frame between them, so
       // the body is closed from the front deck to the rear one. Each panel's ends are the height of the deck beside it (so the deck runs
       // up into the panel with no step) and go down to the footboard where the wing walls meet them (they end 0.1 m short of the decks, where the walls' curved fillets take over); the engine shows under its middle.
@@ -1912,7 +1912,7 @@ export function buildQuadModel({
         const panel = add(sideSlab([...top, ...bottom], 0.022, 0.006), gz ? MAT.plastic : paint, root, 'sidePanel');
         panel.position.set(s * 0.255, 0, 0);
       }
-      add(topCoverGeometry(rb300 ? RB300_DECK : ursa ? URSA_DECK : style === 'bruin' ? BRUIN_DECK : DECK), gz ? MAT.plastic : paint, root, 'bodyTop'); // closes the top of the body between the decks, over the frame and the wing walls' fillets
+      add(topCoverGeometry(rb300 ? RB300_DECK : ursa ? URSA_DECK : BRUIN_DECK), gz ? MAT.plastic : paint, root, 'bodyTop'); // closes the top of the body between the decks, over the frame and the wing walls' fillets
     } else {
       // Black side covers under the seat.
       for (const s of [-1, 1]) rbox(0.03, 0.14, 0.5, 0.014, MAT.plastic, s * 0.185, 0.69, -0.12, root);
@@ -1920,8 +1920,8 @@ export function buildQuadModel({
     // Tow hitch: a drawbar out of the frame with a ball on a plate (the RB300's, with a pin, is made with its rear: rb300Detail.js).
     if (rb300) {
       // see addRb300Rear
-    } else if (style === 'utility' || gz) {
-      // The Farm 300's: a steel plate bolted to the rear cross-tube and the cradle rails, a drawbar back from its foot, and gussets.
+    } else if (gz) {
+      // A steel plate bolted to the rear cross-tube and the cradle rails, a drawbar back from its foot, and gussets.
       rbox(0.14, 0.22, 0.016, 0.004, MAT.frame, 0, 0.5, -0.985, root); // stops below the tail lamp, so the lamp shows
       rbox(0.08, 0.02, 0.12, 0.004, MAT.frame, 0, 0.405, -1.04, root, undefined, 1);
       for (const s of [-1, 1]) tube([s * 0.19, 0.66, -0.9], [s * 0.065, 0.52, -0.985], 0.011, MAT.frame, root, 6); // braces from the rail ends to the plate
@@ -1970,27 +1970,17 @@ export function buildQuadModel({
         { z: 0.46, w: 0.32, y0: 0.7, y1: 0.885 },
         { z: 0.5, w: 0.2, y0: 0.72, y1: 0.84 },
       ];
-  if (!racer && !junior) add(loftGeometry(tankStations, { exponent: style === 'utility2' || gz || rb300 || farm ? 5 : race ? 6 : 3.2 }), rb300 ? MAT.plastic : paint, root, 'tank'); // the RB300's cover is black
+  if (!racer && !junior && !farm300) add(loftGeometry(tankStations, { exponent: style === 'utility2' || gz || rb300 || farm ? 5 : race ? 6 : 3.2 }), rb300 ? MAT.plastic : paint, root, 'tank'); // the RB300's cover is black
   buildFuelTap(root, tapStyle);
-  const tankCap = add(lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
+  const tankCap = add(farm300 ? tankCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   // (`?? 0` is what the JavaScript's null + 0.001 did, were 0.2 ever off the shroud's or the body's ends; it is not)
-  tankCap.position.set(0, racer ? (shroudTop(0.2) ?? 0) + 0.001 : junior ? (juniorTop(0.2) ?? 0) + 0.001 : race ? 0.908 : 0.928, racer || junior ? 0.2 : race ? 0.38 : 0.36); // on the Adder's shroud, which is its tank cover
+  tankCap.position.set(0, racer ? (shroudTop(0.2) ?? 0) + 0.001 : junior ? (juniorTop(0.2) ?? 0) + 0.001 : race ? 0.908 : farm300 ? 0.901 : 0.928, racer || junior ? 0.2 : race ? 0.38 : farm300 ? 0.219 : 0.36); // on the Adder's shroud, which is its tank cover
 
   // Racks (utility quads only, and not the one-seat kids' quad).
   if (solo) {
     // nothing to carry
   } else if (style === 'utility') {
-    rack(root, 0.48, 0.92, 0.84, 5, 0.73, 0, true, MAT.frame, decay?.rack?.front);
-    rack(root, -0.8, -1.0, 0.92, 3, 0.775, 0, true, MAT.frame, decay?.rack?.rear);
-    addRackDetail(root, { z0: 0.48, z1: 0.92, y: 0.84, slats: 5 }, MAT);
-    addRackDetail(root, { z0: -0.8, z1: -1.0, y: 0.92, slats: 3 }, MAT);
-    // The Farm 300's racks stand on the decks at their outer edges, where the flat top is, and nowhere else: legs straight down at
-    // the front rack's two ends, and at the rear one a leg and a slanting brace to the deck's back edge, clear of the tail lamp.
-    for (const s of [-1, 1]) {
-      for (const z of [0.55, 0.78]) tube([s * 0.41, 0.84, z], [s * 0.41, 0.69, z], 0.011, MAT.frame, root, 6);
-      tube([s * 0.41, 0.92, -0.82], [s * 0.41, 0.73, -0.82], 0.011, MAT.frame, root, 6);
-      tube([s * 0.41, 0.92, -0.97], [s * 0.41, 0.73, -0.84], 0.011, MAT.frame, root, 6);
-    }
+    addFarm300Racks(root, MAT, decay?.rack);
   } else if (gz) {
     // The Bruin's racks: flat grids with a raised lip, standing on the decks at their outer edges, the front one hung off the
     // bumper's mounts and the rear one braced down to the deck's back edge.
@@ -2101,7 +2091,7 @@ export function buildQuadModel({
     pillionGrips(root, 0.09, 0.912, -0.47, true);
   } else {
     add(
-      loftGeometry([
+      farm300 ? farm300Seat() : loftGeometry([
         { z: 0.19, w: 0.14, y0: 0.8, y1: 0.85 },
         { z: 0.13, w: 0.26, y0: 0.78, y1: 0.878 },
         { z: 0.02, w: 0.32, y0: 0.76, y1: 0.892, e: 3 },
@@ -2126,9 +2116,9 @@ export function buildQuadModel({
       root,
       'pillionSeat',
     );
-    rbox(0.34, 0.1, 0.38, 0.03, MAT.plastic, 0, 0.82, -0.6, root, 'pillionBase');
+    rbox(farm300 ? 0.29 : 0.34, 0.1, farm300 ? 0.33 : 0.38, 0.03, MAT.plastic, 0, 0.82, farm300 ? -0.625 : -0.6, root, 'pillionBase'); // (the red's behind its rider's seat)
     for (const s of [-1, 1]) {
-      pipe(mx(s, [[0.14, 0.84, -0.4], [0.25, 0.99, -0.44], [0.25, 0.99, -0.78], [0.14, 0.84, -0.82]]), 0.013, farm || rb300 || gz ? MAT.frame : MAT.chrome, root, { bend: 0.05, steps: 5 });
+      pipe(mx(s, [farm300 ? [0.196, 0.735, -0.500] : [0.14, 0.84, -0.4], [0.25, 0.99, -0.44], [0.25, 0.99, -0.78], [0.14, farm300 ? 0.735 : 0.84, -0.82]]), 0.013, MAT.frame, root, { bend: 0.05, steps: 5 });
     }
     pillionGrips(root, 0.25, 0.99, -0.55, false);
   }
@@ -2156,22 +2146,19 @@ export function buildQuadModel({
     else addBruinDecals(root);
   }
   if (style === 'utility') {
-    quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.3, 0.52, 0.0], r: 0.16, amount: 0.8 })); // boots rub the panels' lower edges and the arches' tails
-    // The Farm 300's seat falls away towards the back: the front is up and the rear down, about the rider's hips.
+    quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.36, 0.44, -0.26], r: 0.13, amount: 0.8 })); // boots rub the rear legs' feet and the heel guards
+    // The pillion seat falls away towards the back, about the rider's hips.
     const tilt = new THREE.Matrix4().makeTranslation(0, 0.9, -0.18).multiply(new THREE.Matrix4().makeRotationX(-0.07)).multiply(new THREE.Matrix4().makeTranslation(0, -0.9, 0.18));
-    for (const n of ['seat', 'pillionSeat', 'pillionBase']) {
+    for (const n of ['pillionSeat', 'pillionBase']) {
       const o = root.getObjectByName(n);
       if (o instanceof THREE.Mesh) o.geometry.applyMatrix4(tilt);
     }
-    // The seat and the pillion seat were made above for the Farm 300; the JavaScript threw without them, as this does, naming them.
-    const seat = root.getObjectByName('seat');
+    // The pillion seat was made above for the Farm 300; the JavaScript threw without it, as this does, naming it.
     const pillion = root.getObjectByName('pillionSeat');
-    if (!seat || !pillion) throw new TypeError('quadModel: the Farm 300 has no seat or pillion seat');
-    seat.userData.tilt = tilt; // so the seat's underside and where it lies when it comes off follow the same fall (underSeat.ts, #922)
-    const tape = seatTape(MAT);
-    tape.applyMatrix4(tilt); // the same tilt as the seat it lies on
-    root.add(tape);
-    addDecals(root);
+    if (!pillion) throw new TypeError('quadModel: the Farm 300 has no pillion seat');
+    const rider = root.getObjectByName('seat');
+    if (rider) root.add(seatTape(MAT, onSeat(rider)));
+    addFarm300Decals(root);
     pillion.userData.wearNookMin = 0.45; // the rider's seat is marked where it meets the pillion's; hers is marked like it
   }
 
@@ -2184,8 +2171,8 @@ export function buildQuadModel({
     nerfBars(root, false); // just the pegs: the footrests are plates on the frame
     addHornetFootrests(root, MAT, made(silver, 'silver'));
   } else if (sport) nerfBars(root);
-  else footwells(root, style === 'utility');
-  if (style === 'utility' && !race && !sport) addTreadPlates(root, MAT);
+  else if (farm300) addFarm300Pegs(root, MAT);
+  else footwells(root);
 
   // Handlebars.
   const bars = buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : rb300 ? 'rb300' : hornet ? 'hornet' : racer ? 'racer' : junior ? 'junior' : null);
@@ -2222,7 +2209,9 @@ export function buildQuadModel({
     );
     roundLamp(bars, 0, 0.02, 0.17, 0.06, lensMat, MAT.chrome, 'headlight');
   }
-  if (style === 'utility' || gz) addBarCables(bars, MAT);
+  if (farm300 || gz) addBarCables(bars, MAT, { cover: farm300 });
+  const stand = bars.userData.dash?.stand;
+  if (stand) root.add(stand); // the red's speedo is on its cowl, not its bars
   if (rb300) addRb300BarParts(bars, MAT);
   if (hornet) addHornetBars(bars, MAT, lensMat);
   if (racer) addRacerBars(bars, MAT, lensMat);
@@ -2241,11 +2230,14 @@ export function buildQuadModel({
   const seatDrop = race ? 0.025 : 0;
   riderAnchor.position.set(0, 0.9 - seatDrop, -0.18);
   root.add(riderAnchor);
+  if (farm300) addFootPair(root, 'riderAnchor', RIDER_FOOT, [-RIDER_FOOT[0], RIDER_FOOT[1], RIDER_FOOT[2]]); // a driver's boots on its pegs, with no long board under them to hang over
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
-  if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
+  if (farm300) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
+  if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
+  else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {
     const rackAnchor = new THREE.Object3D();
@@ -2296,7 +2288,7 @@ export function buildQuadModel({
       o.material = blue;
     });
   }
-  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
+  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
   addHeadlightBeams(quad);
   addTailLights(quad);
   mergeStatic(root);

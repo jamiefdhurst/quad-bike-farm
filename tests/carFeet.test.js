@@ -192,10 +192,12 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
   const her = (root, extra = {}) => Object.assign(Object.create(hayRideMethods), { root, moving: null, moveFrame: null, hayPivot: null }, extra);
   let finch;
   let quad;
+  let red;
   beforeAll(async () => {
     const all = await buildAllModels();
     finch = all.find((m) => m.id === 'finch').model;
-    quad = all.find((m) => !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
+    red = all.find((m) => m.id === 'farm300').model;
+    quad = all.find((m) => m.id !== 'farm300' && !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
   }, 120000);
 
   it('at the wheel, driving (sat on the riderAnchor itself): the clutch and the accelerator', () => {
@@ -239,7 +241,13 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
     expect(her(new THREE.Object3D()).carFeetWeight()).toBe(1);
   });
 
-  it('on a quad or stood about: no marks, so her legs are left as they were', () => {
+  it('driving the Farm 300: on its pegs (#2331)', () => {
+    const marks = footMarksFor(red.getObjectByName('riderAnchor'));
+    expect(marks.L.name).toBe(footMarkName('riderAnchor', 'L'));
+    expect(marks.R.name).toBe(footMarkName('riderAnchor', 'R'));
+  });
+
+  it('on a quad without them or stood about: no marks, so her legs are left as they were', () => {
     expect(footMarksFor(quad.getObjectByName('riderAnchor'))).toBeNull();
     expect(footMarksFor(her(new THREE.Object3D()).seatAnchorNow())).toBeNull();
   });

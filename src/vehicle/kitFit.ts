@@ -1,0 +1,35 @@
+import type * as THREE from 'three';
+import type { Vec3 } from './detail/moulded.ts';
+
+// Where the kit fitted to a quad goes, for a body its usual places don't suit (#2331): the Farm 300's nose, bumper and rack are the real one's shape, so its
+// spotlamps, light bar and L plate stand on those and not where the other quads' are. A body says so on its bodyRoot; the kit's own modules read it.
+
+export interface KitFit {
+  /** The spotlamps: the tube their stalks clamp to, how far over it a lamp's middle is, and how far ahead of it a lamp's back is. */
+  spot?: { y: number; z: number; rise: number; back: number };
+  /** The light bar's feet: half the space between them, and the rack's top where they bolt on. */
+  rail?: { x: number; y: number; z: number };
+  /** The light bar's wire, from its back along the rack to the steering column, tied at each point between. */
+  wire?: Vec3[];
+  /** An L plate. */
+  lPlate?: PlateAt;
+}
+
+/** Where the middle of an L plate goes on the back of a body, and how far its top leans in (radians). */
+export interface PlateAt { x: number; y: number; z: number; lean: number }
+
+/** Where one lies on the back of each quad: its tapes on a panel or a bar, nothing through its face and the tail lamp clear. Found by rays over each model's back. */
+export const L_PLATE_AT: Record<string, PlateAt> = {
+  utility: { x: 0, y: 0.57, z: -0.899, lean: 0.35 }, // on the toolbox under the lamp, over the drawbar's struts
+  bruin: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 }, // on the rear panel beside the lamp
+  ursa: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 },
+  rb300: { x: 0, y: 0.67, z: -0.948, lean: 0.524 },
+  hornet: { x: 0, y: 0.58, z: -0.962, lean: 0.175 }, // hung from the bar under its tail
+  t185: { x: 0, y: 0.77, z: -0.848, lean: 0.175 }, // from the back of the seat
+};
+
+/** What a model's body says of its kit, or nothing. */
+export function kitFit(model: THREE.Object3D): KitFit {
+  const fit: KitFit | undefined = (model.getObjectByName('bodyRoot') ?? model).userData.kitFit;
+  return fit ?? {};
+}

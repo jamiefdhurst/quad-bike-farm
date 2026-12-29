@@ -100,7 +100,7 @@ export function buildLeftPod(MAT: MatSet): THREE.Group {
   const face = labelMaterial(POD.w, POD.h, 4200, (g, W, H, px) => {
     const at = (x: number, y: number, text: string, size: number, o?: PutOpts) => put(g, W, H, px, text, x, y - POD.cy, size, o);
     at(-0.0163, 0.032, 'LIGHTS', 0.0075, { box: true });
-    at(0.0168, 0.0402, 'OFF', 0.0062);
+    at(0.0168, 0.0420, 'OFF', 0.0055);
     at(0.0168, -0.0035, 'ON', 0.0062);
     at(-0.0172, 0.0105, 'HI', 0.0072);
     at(-0.0172, -0.0315, 'LO', 0.0072);
@@ -155,7 +155,7 @@ export function buildLeftPod(MAT: MatSet): THREE.Group {
   const ribs: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.0024, 0.0024, 0.014)).translate(-0.0075 + i * 0.005, 0.0138, 0));
   choke.add(new THREE.Mesh(mergeGeometries(ribs), MAT.frame));
-  choke.add(new THREE.Mesh(strip(new THREE.BoxGeometry(0.0035, 0.0016, 0.013)).translate(0.0125, 0.0138, 0), new THREE.MeshStandardMaterial({ color: 0xe9e9e4, roughness: 0.6 }))); // a white index mark on its edge
+  choke.add(new THREE.Mesh(strip(new THREE.BoxGeometry(0.0035, 0.0016, 0.013)).translate(0.0088, 0.0134, 0), white)); // a white index mark along its end
   // The start button on the foot's front face, low on the left, with its symbol.
   const start = new THREE.Group();
   start.name = 'startButton';
@@ -303,10 +303,9 @@ export function buildThumbThrottle(bars: THREE.Object3D, MAT: MatSet, dy = 0, x 
   const pad = rb(0.024, 0.006, 0.026, 0.003, MAT.frame, 0, -0.011, -0.036, lever, 'thumbPad', 1);
   pad.rotation.x = 0.35;
   const ribs: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.02, 0.0016, 0.0024)).translate(0, -0.0072, -0.026 - i * 0.0065));
+  for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.02, 0.0016, 0.0024)).translate(0, 0.0034, 0.0098 - i * 0.0065));
   const rr = new THREE.Mesh(mergeGeometries(ribs), MAT.rubber);
-  rr.rotation.x = 0.35;
-  lever.add(rr);
+  pad.add(rr); // on the pad's own top
   return lever;
 }
 
