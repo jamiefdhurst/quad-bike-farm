@@ -274,6 +274,9 @@ export const grabRails = (): THREE.BufferGeometry => merged(pair([[0.300, REAR_R
 /** Where the ball of a driver's left foot goes: on the blocks in the footwell. */
 export const RIDER_FOOT: [number, number, number] = [0.385, BOARD.y + 0.008, 0.060];
 
+/** And her left foot, riding on the back: on the top of the mudguard beside the seat, clear of the rack's corner behind it. */
+export const PILLION_FOOT: [number, number, number] = [0.448, 0.878, -0.405];
+
 /** A box with no bottom: what stands on something. */
 function openBox(w: number, h: number, d: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -319,11 +322,13 @@ export function addBruinEngine(engine: THREE.Object3D, MAT: MatSet): void {
     disc([[0.100, 0], [0.097, 0.016], [0.086, 0.030], [0.064, 0.038], [0.034, 0.041], [0.001, 0.042]], -1, -0.206, 0.482, 0.064, 20),
     long(-0.120, 0.500, 0.165, 0.150, -1, 0.212),
     ...[-0.045, 0, 0.045].map((d) => box(0.006, 0.005, 0.120, -0.224, 0.500 + d, -0.120, 0.002)),
+    bentTube([[0, 0.770, 0.250], [-0.055, 0.760, 0.400], [-0.055, 0.720, 0.560], [0, 0.660, 0.690], [0, 0.660, 0.835]], 0.016, { bend: 0.06, steps: 3, radial: 7 }), // its top hose, from the thermostat round the column to the radiator
     bootGeometry(0.060, 0.050, 0.038, 4).translate(0, 0.965, 0.462), // round the column where the bars come up out of the cover
   ]), MAT.plastic, engine, 'engineCovers');
   const heads = (outline: readonly (readonly [number, number])[], s: number): Vec3[] => outline.filter((_, i) => i % 2 === 0).map(([z, y]): Vec3 => [s * 0.2095, y + (0.500 - y) * 0.13, z + (-0.030 - z) * 0.09]);
   const all = [...heads(LEFT_CASE, 1), ...heads(RIGHT_CASE, -1)];
   put(merged([
+    new THREE.CylinderGeometry(0.0185, 0.0185, 0.010, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0.660, 0.740), // the clip on it
     disc([[0.057, 0], [0.055, 0.006], [0.044, 0.008], [0.001, 0.008]], 1, 0.224, 0.458, 0.053, 20),
     boltsMesh(all, all.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.engine, { size: 0.010, kind: 'hex', washer: false }).geometry,
   ]), MAT.engine, engine, 'engineCap');

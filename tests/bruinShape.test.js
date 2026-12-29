@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { quickRays } from './helpers/rays.js';
 import { fairNet, netNormals } from '../src/vehicle/detail/plastics.ts';
-import { FRONT, LAMP, REAR, SEAT, SIDE, TANK } from '../src/vehicle/bruinDeck.ts';
+import { FRONT, LAMP, REAR, SEAT, SIDE } from '../src/vehicle/bruinDeck.ts';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { FRONT_RACK, REAR_RACK } from '../src/vehicle/bruinBody.ts';
 
@@ -16,17 +16,17 @@ const BODY = /^(frontPanel|rearPanel|sidePanel|tank|seat|pillionSeat|flare_|inne
 
 /** [what, the part it is on, the measured point]. */
 const MEASURED = [
-  ['the bolt at the foot of the front mudguard', 'flare_fl', [0.487, 0.601, 0.270]],
+  ['the bolt at the foot of the front mudguard', 'flare_fl', [0.487, 0.601, 0.292]],
   ['the ridge along the front mudguard, at its highest', 'flare_fl', [0.430, 0.916, 0.575]],
-  ['the lowest of the nose, at the arch', 'flare_fl', [0.460, 0.778, 0.840]],
+  ['the lowest of the nose, at the arch', 'frontPanel', [0.432, 0.747, 0.848]],
   ["the outer corner of the lamp's opening", 'frontPanel', [0.373, 0.834, 0.861]],
   ["the inner end of the lamp's opening", 'frontPanel', [0.190, 0.735, 0.950]],
   ["the cowl's top edge", 'frontPanel', [0.045, 0.994, 0.536]],
   ["the bonnet's lip over the grille", 'frontPanel', [0.147, 0.815, 0.905]],
-  ['the bolt at the foot of the rear mudguard', 'flare_rl', [0.545, 0.604, -0.262]],
+  ['the bolt at the foot of the rear mudguard', 'flare_rl', [0.545, 0.604, -0.276]],
   ['the crown of the rear mudguard', 'flare_rl', [0.482, 0.876, -0.465]],
   ['the widest of the rear mudguard', 'flare_rl', [0.565, 0.804, -0.600]],
-  ["the tail's tip", 'flare_rl', [0.550, 0.803, -0.942]],
+  ["the tail's tip", 'flare_rl', [0.550, 0.810, -0.945]],
   ["the tail's lower edge", 'rearPanel', [0.205, 0.720, -0.948]],
   ["the tank's top", 'tank', [0, 1.029, 0.085]],
   ["the tank's lower edge at your knee", 'tank', [0.210, 0.833, 0.142]],

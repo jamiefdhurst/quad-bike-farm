@@ -29,7 +29,7 @@ import {
 import { L_PLATE_AT } from './kitFit.ts';
 import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import {
-  addBruinBumper, addBruinDecals, addBruinEngine, addBruinExhaust, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinHubFace, bruinRim, bruinSeat, grabRails, RACK_PERCH, RIDER_FOOT as BRUIN_FOOT,
+  addBruinBumper, addBruinDecals, addBruinEngine, addBruinExhaust, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinHubFace, bruinRim, bruinSeat, grabRails, RACK_PERCH, PILLION_FOOT, RIDER_FOOT as BRUIN_FOOT,
 } from './bruinBody.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, URSA_RACKS, ursaLampOutline } from './ursaBody.ts';
 import { addUrsaDecals, addUrsaFront, addUrsaRackBlocks, addUrsaRear } from './ursaDetail.ts';
@@ -1263,7 +1263,7 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
   cyl.rotation.x = tilt;
   engine.add(cyl);
   rbox(0.16, 0.24, 0.16, 0.03, farm300 ? MAT.engineDark : MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
-  partMark(cyl, 'engineTop', 0, farm300 ? 0.25 : 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
+  partMark(cyl, 'engineTop', 0, farm300 || bruin ? 0.25 : 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
   partMark(cyl, 'piston', 0, 0.03, 0.085); // the jobs inside the engine by hand (#1464): the piston, low in the barrel's front
   if (!sport) partMark(engine, 'crankNut', -0.16, 0.45, 0.1); // a four-stroke's crank nut, on the right behind the pull starter, turned to set its valves
   if (liquid) {
@@ -2255,6 +2255,7 @@ export function buildQuadModel({
   if (farm300) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
   if (bruin) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
+  else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.42); // hers flat on the crowns of its rear mudguards, ahead of the rack
   else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {

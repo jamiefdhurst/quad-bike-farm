@@ -185,7 +185,8 @@ export function frontPanelGeometry(): THREE.BufferGeometry {
   const { ring } = bezel();
   return bothSides(mergeGeometries([
     splitSkin(net, k)[0],
-    turnedEdge(inner, 'last', { thick: THICK, back: 0.016 }),
+    turnedEdge(inner, 'last', { thick: 0.022, back: 0.012, to: 2 }), // its lip over the grille
+    turnedEdge(inner, 'last', { thick: THICK, back: 0.016, from: 2 }),
     turnedEdge(inner, 'start', { thick: THICK, back: 0.006, to: foot }),
     turnedEdge(inner, 'first', { thick: THICK, back: 0.01 }),
     netSkin(ring, { crease: 0.9 }),
