@@ -678,6 +678,8 @@ export async function handJobsStartStop({ wait }) {
         trace = `before it was placed ${was}; ${rest.text}`;
         said.push(`at the bench, the ${u.label} ${rest.text}`);
         if (!rest.still) return `the ${u.label} did not come to rest in the bay (${state(u)}; ${trace})`;
+        // A scene's job by hand stays on until its vehicle is shoved or driven (`handSnowBlade` leaves the RB300's on), and the menu won't open with one on.
+        hand.stop();
         g.bench.open();
         await sleep(wait);
         if (!g.bench.isOpen) return `the menu did not open on the ${u.label} in the bay (the toolbox at the bench: ${g.bench.toolboxHere()}, at the bench: ${g.bench.unitAtBench()?.id ?? 'nothing'}; ${state(u)}; ${trace})`;
@@ -714,7 +716,7 @@ export async function handJobsStartStop({ wait }) {
     const placed = q.smokePlaced ? `last placed in ${q.smokePlaced.doing} at y ${f2(q.smokePlaced.y)}${q.smokePlaced.over.length ? `, overlapping ${q.smokePlaced.over.join(' and ')}` : ''}` : 'not placed in the play part';
     return `at ${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)} over ground ${f2(g.world.groundHeightAt(p.x, p.z))}, velocity ${f2(v.x)}, ${f2(v.y)}, ${f2(v.z)}, spin ${f2(w.x)}, ${f2(w.y)}, ${f2(w.z)}, ${b.isSleeping() ? 'asleep' : 'awake'}, parked ${!!q.physics.parked}, ${placed}; on it ${[q.driver, q.rider, q.passenger].filter(Boolean).map((c) => c.name ?? 'you').join(', ') || 'nobody'}; near ${[...near, ...girls].join(', ') || 'nothing'}`;
   };
-  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s, ${about(u)}` : 'no vehicle'}`;
+  const state = (u) => `riding ${g.player.isRiding}, a part held ${!!g.bench.held}, a job on ${hand.active ? `${hand.hand.job.kind} on ${hand.unitNow?.id}` : 'nothing'}, ${u ? `the ${u.label} ${u.engine.state}${u.engine.isRunning ? ' running' : ''} at ${u.quad.speed.toFixed(2)} m/s, ${about(u)}` : 'no vehicle'}`;
   for (const t of tries) {
     await getOff();
     window.smokeDoing = `a job by hand ${t.where}, set up`;
