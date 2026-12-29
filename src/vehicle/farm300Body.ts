@@ -49,9 +49,9 @@ export function addFarm300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THR
     put(sidePanelGeometry(s), paint, root, 'sidePanel');
     put(frontFlareGeometry(s), black, root, `flare_f${tag}`);
     put(rearFlareGeometry(s), black, root, `flare_r${tag}`);
-    // The wheel arches' inner walls, body-coloured, from the leg to the shock absorber.
-    put(innerWall([[0.262, 0.550], [0.302, 0.648], [0.346, 0.708], [0.410, 0.766], [0.560, 0.776], [0.570, 0.640], [0.530, 0.560], [0.440, 0.535]], s * 0.247), paint, root, `innerWing_f${tag}`);
-    put(innerWall([[-0.276, 0.480], [-0.312, 0.560], [-0.362, 0.655], [-0.450, 0.716], [-0.620, 0.750], [-0.620, 0.660], [-0.420, 0.520]], s * 0.262), paint, root, `innerWing_r${tag}`);
+    // The wheel arches' inner walls, body-coloured, their outlines close up under the plastic from the leg to the shock absorber.
+    put(innerWall([[0.260, 0.552], [0.269, 0.609], [0.297, 0.662], [0.332, 0.718], [0.365, 0.763], [0.396, 0.785], [0.437, 0.788], [0.500, 0.787], [0.560, 0.784], [0.570, 0.640], [0.530, 0.560], [0.440, 0.535]], s * 0.247), paint, root, `innerWing_f${tag}`);
+    put(innerWall([[-0.284, 0.505], [-0.296, 0.548], [-0.320, 0.614], [-0.352, 0.668], [-0.392, 0.706], [-0.442, 0.727], [-0.512, 0.742], [-0.620, 0.755], [-0.620, 0.660], [-0.420, 0.530]], s * 0.262), paint, root, `innerWing_r${tag}`);
   }
   // Where the extensions are bolted on, their heads bright with wear.
   const both = (pts: readonly Vec3[]) => [...pts, ...flipX(pts)];
@@ -107,7 +107,8 @@ export function addFarm300Bumper(root: THREE.Object3D, MAT: MatSet): void {
   const tubes = [
     bentTube(loop, 0.0115, { bend: 0.055, steps: 5, closed: true }),
     ...pair([[0.057, 0.742, 0.930], [0.057, 0.574, 0.946], [0.086, 0.446, 0.910], [0.100, 0.370, 0.880]], 0.0105, { bend: 0.05 }), // in behind the plate to the frame
-    ...[1, -1].flatMap((s) => [rod([s * 0.146, 0.640, 0.735], [s * 0.146, 0.232, 0.738], 0.011, 6), rod([s * 0.146, 0.640, 0.512], [s * 0.146, 0.232, 0.506], 0.011, 6)]), // the frame's own uprights, which the wheels' arms hang on
+    ...[1, -1].flatMap((s) => [[[0.146, 0.232, 0.738], [0.146, 0.570, 0.735], [0.108, 0.622, 0.702]], [[0.146, 0.232, 0.506], [0.146, 0.612, 0.512], [0.062, 0.770, 0.468]]].flatMap(([foot, knee, top]) =>
+      [rod([s * foot[0], foot[1], foot[2]], [s * knee[0], knee[1] + 0.004, knee[2]], 0.011, 6), rod([s * knee[0], knee[1], knee[2]], [s * top[0], top[1], top[2]], 0.011, 6)])), // the frame's own uprights, which the wheels' arms hang on, in to its rails at the top
     ...pair([[0.262, 0.742, 0.930], [0.262, FRONT_RACK.y, FRONT_RACK.z1]], 0.008), // up to the rack's front rail
   ];
   put(merged(tubes), MAT.frame, root, 'bumper');
@@ -173,12 +174,12 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
   ];
   tubes.push(bentTube(rail, 0.0125, { bend: 0.055, steps: 4, closed: true }));
   [-0.235, -0.080, 0.080, 0.235].forEach((x, k) => {
-    const from: Vec3 = [x, F.rear - 0.004, Math.abs(x) > 0.15 ? 0.478 : 0.602];
+    const from: Vec3 = [x, F.rear - 0.004, Math.abs(x) > 0.15 ? 0.484 : 0.602];
     const to: Vec3 = [x, F.y - 0.002, F.z1];
     tubes.push(...bar(k + 1, from, to, 0.0085, decay?.front));
-    if (!decay?.front?.skip?.includes(k + 1)) beads.push(from, to);
+    if (!decay?.front?.skip?.includes(k + 1)) beads.push(...(Math.abs(x) > 0.15 ? [to] : [from, to])); // (not where the rail bends away)
   });
-  tubes.push(rod([-F.half, F.rear - 0.014, 0.700], [F.half, F.rear - 0.014, 0.700], 0.0085, 7), ...[1, -1].map((s) => rod([s * 0.150, F.rear - 0.004, 0.600], [s * F.half, F.rear - 0.002, 0.600], 0.0085, 7)));
+  tubes.push(rod([-F.half, F.rear - 0.014, 0.700], [F.half, F.rear - 0.014, 0.700], 0.0085, 7), ...[1, -1].map((s) => rod([s * 0.142, F.rear - 0.004, 0.588], [s * F.half, F.rear - 0.002, 0.600], 0.0085, 7)));
   beads.push([F.half, F.rear - 0.010, 0.700], [-F.half, F.rear - 0.010, 0.700]);
   const hoop: Vec3[] = [[0.300, F.y, F.z1 - 0.002], [0.300, F.y + 0.056, F.z1 - 0.006], [-0.300, F.y + 0.056, F.z1 - 0.006], [-0.300, F.y, F.z1 - 0.002]];
   tubes.push(bentTube(hoop, 0.0105, { bend: 0.035, steps: 4 }), rod([0, F.y, F.z1], [0, F.y + 0.056, F.z1 - 0.006], 0.009, 7));
@@ -193,7 +194,7 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
       tubes.push(rod([s * 0.300, R.y, z], [s * 0.482, R.y, z], 0.0085, 7));
       beads.push([s * 0.300, R.y, z], [s * 0.480, R.y, z]);
     }
-    for (const [x, y, z] of [[0.360, 0.779, -0.700], [0.360, 0.774, -0.822]]) tubes.push(box(0.010, R.y - y, 0.030, s * x, (R.y + y) / 2, z), box(0.036, 0.005, 0.036, s * x, y + 0.002, z, 0.0015));
+    for (const [x, y, z] of [[0.360, 0.779, -0.700], [0.360, 0.774, -0.822]]) tubes.push(box(0.026, R.y - y, 0.012, s * x, (R.y + y) / 2, z), box(0.036, 0.005, 0.036, s * x, y + 0.002, z, 0.0015));
     tubes.push(bentTube([[s * 0.190, R.y, R.z1], [s * 0.190, 0.680, -0.925], [s * 0.180, 0.640, -0.840]], 0.0115, { bend: 0.06, steps: 4 })); // the stay down to the frame's end
   }
   tubes.push(rod([0.390, R.y, R.z1], [-0.390, R.y, R.z1], 0.0125, 8));
@@ -205,7 +206,7 @@ export function addFarm300Racks(root: THREE.Object3D, MAT: MatSet, decay: { fron
   for (const x of [w, 0.145, -0.145, -w]) {
     tubes.push(rod([x, R.y, R.z1], [x, d, R.z1 - 0.012], 0.0105, 7));
     if (Math.abs(x) === w) tubes.push(rod([x, R.y, -0.822], [x, d, -0.822], 0.0095, 7));
-    beads.push([x, R.y + 0.008, R.z1], [x, d - 0.004, R.z1 - 0.012]);
+    beads.push([x, R.y + 0.008, R.z1]);
   }
   for (let i = 1; i < 3; i++) {
     const z = R.deckFrom + ((R.deckTo - R.deckFrom) * i) / 3;
@@ -239,7 +240,7 @@ export function addFarm300Tail(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   const flat = box4.toNonIndexed();
   flat.computeVertexNormals();
   put(strip(flat), paint, root, 'toolBox');
-  put(merged([box(0.022, 0.062, 0.004, 0.014, 0.648, -0.8655, 0.001), box(0.030, 0.020, 0.008, 0.014, 0.626, -0.866, 0.002), box(0.230, 0.008, 0.204, 0.014, 0.671, -0.764, 0.002)]), MAT.plastic, root, 'toolBoxStrap');
+  put(merged([box(0.022, 0.062, 0.004, 0.014, 0.648, -0.8655, 0.001), box(0.030, 0.020, 0.008, 0.014, 0.626, -0.866, 0.002), box(0.2275, 0.005, 0.2015, 0.014, 0.652, -0.764, 0.001)]), MAT.plastic, root, 'toolBoxStrap');
   // The hitch: a plate on the frame's back cross-tube, clear below the box, a drawbar out from its foot and a ball.
   put(merged([
     box(0.150, 0.150, 0.014, 0, 0.440, -0.890), box(0.076, 0.018, 0.210, 0, 0.405, -0.990),
@@ -280,6 +281,19 @@ export function addFarm300Pegs(root: THREE.Object3D, MAT: MatSet, at: Vec3 = [0.
 
 // Engine ------------------------------------------------------------------------
 
+/** The cast cases' outlines in [z, y], off the photos: the generator's on the left, the clutch's on the right. */
+const LEFT_CASE: readonly (readonly [number, number])[] = [[0.150, 0.413], [0.131, 0.490], [0.100, 0.514], [0.054, 0.529], [0.010, 0.523], [-0.031, 0.552], [-0.073, 0.556], [-0.100, 0.529], [-0.104, 0.494], [-0.097, 0.459], [-0.112, 0.436], [-0.112, 0.375], [-0.074, 0.352], [0.015, 0.332], [0.092, 0.336], [0.131, 0.367]];
+const RIGHT_CASE: readonly (readonly [number, number])[] = [[-0.170, 0.387], [-0.176, 0.470], [-0.160, 0.544], [-0.063, 0.554], [-0.019, 0.519], [0.044, 0.505], [0.089, 0.466], [0.098, 0.392], [0.064, 0.328], [-0.044, 0.323], [-0.142, 0.348]];
+
+/** How far (z, y) is from the nearest edge of an outline. */
+function edgeAway(outline: readonly (readonly [number, number])[], z: number, y: number): number {
+  return Math.min(...outline.map(([az, ay], i) => {
+    const [bz, by] = outline[(i + 1) % outline.length];
+    const t = Math.min(1, Math.max(0, ((z - az) * (bz - az) + (y - ay) * (by - ay)) / ((bz - az) ** 2 + (by - ay) ** 2)));
+    return Math.hypot(z - az - (bz - az) * t, y - ay - (by - ay) * t);
+  }));
+}
+
 /** What shows of the engine through the open sides: the cases on its left with the black drive shaft along them, the clutch cover on its right, the barrel's fins. */
 export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D, MAT: MatSet): void {
   const disc = (points: readonly (readonly number[])[], s: number, x: number, y: number, z: number, n = 22) => strip(toCreasedNormals(lathe(points, n), 0.7).rotateZ(-s * (Math.PI / 2)).translate(x, y, z));
@@ -290,33 +304,35 @@ export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D,
   };
   const bright: THREE.BufferGeometry[] = [
     // Left: the case round the generator with the reduction gear's hump, the bevel box and its flange at the front of the shaft, the drum and its flange at the back.
-    cast([[0.150, 0.413], [0.131, 0.490], [0.100, 0.514], [0.054, 0.529], [0.010, 0.523], [-0.031, 0.552], [-0.073, 0.556], [-0.100, 0.529], [-0.104, 0.494], [-0.097, 0.459], [-0.112, 0.436], [-0.112, 0.375], [-0.074, 0.352], [0.015, 0.332], [0.092, 0.336], [0.131, 0.367]], 1, 0.100, 0.026),
+    cast(LEFT_CASE, 1, 0.100, 0.026),
     disc([[0.064, 0], [0.062, 0.014], [0.052, 0.022], [0.001, 0.022]], 1, 0.130, 0.388, 0.020), disc([[0.029, 0], [0.028, 0.012], [0.020, 0.018], [0.001, 0.018]], 1, 0.130, 0.527, -0.062, 14), disc([[0.030, 0], [0.029, 0.010], [0.001, 0.013]], 1, 0.130, 0.488, 0.045, 14),
     box(0.075, 0.122, 0.052, 0.135, 0.424, 0.212, 0.012), box(0.088, 0.138, 0.012, 0.135, 0.424, 0.180, 0.004), new THREE.CylinderGeometry(0.029, 0.033, 0.030, 14).rotateX(Math.PI / 2).translate(0.144, 0.394, 0.160),
     new THREE.CylinderGeometry(0.043, 0.047, 0.062, 18).rotateX(Math.PI / 2).translate(0.135, 0.392, -0.152), new THREE.CylinderGeometry(0.054, 0.054, 0.010, 18).rotateX(Math.PI / 2).translate(0.135, 0.392, -0.156),
     // Right: the case, and on it the big round clutch cover, stepped in the middle.
-    cast([[-0.170, 0.387], [-0.176, 0.470], [-0.160, 0.544], [-0.063, 0.554], [-0.019, 0.519], [0.044, 0.505], [0.089, 0.466], [0.098, 0.392], [0.064, 0.328], [-0.044, 0.323], [-0.142, 0.348]], -1, 0.100, 0.024),
+    cast(RIGHT_CASE, -1, 0.100, 0.024),
     disc([[0.080, 0], [0.079, 0.026], [0.071, 0.036], [0.050, 0.038], [0.048, 0.046], [0.001, 0.047]], -1, -0.128, 0.392, 0.015, 26), disc([[0.038, 0], [0.037, 0.022], [0.030, 0.026], [0.029, 0.012], [0.001, 0.012]], -1, -0.128, 0.480, -0.068, 16),
   ];
   put(merged([
     new THREE.CylinderGeometry(0.025, 0.025, 0.300, 16).rotateX(Math.PI / 2).translate(0.146, 0.394, 0.022), // the shaft's cover
-    disc([[0.027, 0], [0.026, 0.014], [0.020, 0.018], [0.001, 0.018]], 1, 0.130, 0.456, -0.030, 16), // the starter's gear
+    disc([[0.027, 0], [0.026, 0.014], [0.021, 0.018], [0.016, 0.018], [0.014, 0.012], [0.001, 0.012]], 1, 0.130, 0.456, -0.030, 16), // the starter's gear
     bootGeometry(0.085, 0.036, 0.046, 5).rotateX(-Math.PI / 2).translate(0.135, 0.388, -0.184), // the rubber boot behind the drum
     // What is behind and round it all, so that no daylight shows where the real one has its hoses, coils and ducts.
     box(0.030, 0.150, 0.110, 0.158, 0.605, 0.262), box(0.030, 0.150, 0.110, -0.158, 0.605, 0.262), box(0.226, 0.006, 0.150, 0, 0.838, 0.430), box(0.140, 0.240, 0.225, 0, 0.585, -0.028),
-    box(0.110, 0.085, 0.100, 0, 0.912, 0.412), box(0.146, 0.004, 0.056, 0, 0.990, 0.436), // round the column under the grey cover, and the floor of the hollow the bars come up out of
+    box(0.110, 0.085, 0.100, 0, 0.912, 0.412), box(0.146, 0.004, 0.104, 0, 0.990, 0.412), // round the column under the grey cover, and the floor of the hollow the bars come up out of
   ]), MAT.rubber, engine, 'shaftCover');
   const heads: Vec3[] = [];
   for (const [z, y] of [[0.138, 0.480], [0.096, 0.505], [-0.100, 0.510], [-0.104, 0.380], [-0.060, 0.350], [0.100, 0.345]]) heads.push([0.133, y, z]);
   for (const [z, y] of [[-0.160, 0.470], [-0.120, 0.540], [-0.030, 0.524], [0.084, 0.450], [0.060, 0.338], [-0.130, 0.355]]) heads.push([-0.131, y, z]);
   for (const [z, y] of [[0.180, 0.482], [0.180, 0.366]]) heads.push([0.180, y, z]);
-  const inTo = (h: Vec3): Vec3 => { // each in its lug, inside the case's bevelled edge
-    const [y, z] = [0.440 - h[1], (h[0] > 0 ? 0.010 : -0.040) - h[2]];
-    const k = 0.011 / Math.hypot(y, z);
-    return [h[0] * 1.025, h[1] + y * k, h[2] + z * k];
+  const inTo = (h: Vec3): Vec3 => { // each whole on the flat of its case, 15 mm in from the outline
+    const outline = h[0] > 0 ? LEFT_CASE : RIGHT_CASE;
+    const [cy, cz] = [0.440, h[0] > 0 ? 0.010 : -0.040];
+    let [y, z] = [h[1], h[2]];
+    for (let i = 0; i < 40 && edgeAway(outline, z, y) < 0.015; i++) [y, z] = [y + (cy - y) * 0.03, z + (cz - z) * 0.03];
+    return [h[0] * 1.025, y, z];
   };
   heads.splice(0, 12, ...heads.slice(0, 12).map(inTo));
-  bright.push(boltsMesh(heads, heads.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.engine, { size: 0.009, kind: 'hex', washer: false }).geometry);
+  bright.push(boltsMesh(heads, heads.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.engine, { size: 0.0125, kind: 'hex', washer: false }).geometry);
   put(merged(bright), MAT.engine, engine, 'engineCases');
   // The barrel's fins, closer than a gap apart, each a shade narrower towards its foot.
   const fins: THREE.BufferGeometry[] = [];
@@ -327,8 +343,8 @@ export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D,
 /** The exhaust: down from the head's front, back along the right behind a black shield, to a plain black can beside the tool box. Each part of the can that comes off with it is named. */
 export function addFarm300Exhaust(engine: THREE.Object3D, MAT: MatSet): void {
   const both = bothFaces(MAT.exhaust);
-  put(bentTube([[-0.030, 0.660, 0.250], [-0.120, 0.600, 0.300], [-0.168, 0.490, 0.205], [-0.166, 0.585, 0.140], [-0.160, 0.600, -0.040], [-0.170, 0.574, -0.300], [-0.202, 0.574, -0.470], [-0.202, 0.574, -0.530]], 0.019, { bend: 0.07, steps: 4 }), MAT.exhaust, engine, 'exhaustPipe');
-  put(sweepGeometry(fairLine([[-0.167, 0.500, 0.200], [-0.168, 0.552, 0.166], [-0.166, 0.588, 0.112], [-0.158, 0.602, 0.040], [-0.145, 0.606, -0.030], [-0.128, 0.608, -0.115]], 3).map((p) => new THREE.Vector3(...p)), 0.026, { radial: 9 }), MAT.frame, engine, 'pipeShield');
+  put(bentTube([[-0.030, 0.660, 0.250], [-0.120, 0.600, 0.300], [-0.168, 0.490, 0.205], [-0.166, 0.585, 0.140], [-0.142, 0.600, -0.040], [-0.170, 0.574, -0.300], [-0.202, 0.574, -0.470], [-0.202, 0.574, -0.530]], 0.019, { bend: 0.07, steps: 4 }), MAT.exhaust, engine, 'exhaustPipe');
+  put(sweepGeometry(fairLine([[-0.146, 0.541, 0.248], [-0.161, 0.518, 0.206], [-0.167, 0.549, 0.165], [-0.165, 0.586, 0.112], [-0.154, 0.599, 0.040], [-0.142, 0.604, -0.030], [-0.138, 0.604, -0.115]], 2).map((p) => new THREE.Vector3(...p)), (t: number) => 0.0255 - 0.006 * Math.max(0, 1 - t / 0.08), { radial: 9 }), MAT.frame, engine, 'pipeShield');
   const can = put(lathe([[0.020, 0.180], [0.040, 0.180], [0.052, 0.168], [0.056, 0.145], [0.056, -0.150], [0.051, -0.168], [0.042, -0.174], [0.040, -0.160], [0.020, -0.156]], 22).rotateX(Math.PI / 2), both, engine, 'silencer');
   can.position.set(-0.202, 0.574, -0.700);
   const joint = new THREE.Object3D();
@@ -442,9 +458,9 @@ export function addFarm300Decals(root: THREE.Object3D): void {
     root.add(decal);
   };
   const sides = [1, -1];
-  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.250 });
+  const badge = decalMesh('badge', { maker: MAKER_FOR.farm300, model: 'Farm 300' }, { width: 0.238 });
   const tail = laid([0.130, 0.0325], find('rearPanel')[0], [0.345, 0.728, -1.2], [0, 0, 1], [-1, 0, 0], [4, 2], { crop: [0.29, 0.957] });
-  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.772 + 0.18, 0.140], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
+  stick('badge', badge, [...sides.map((s) => laid(sizeOf(badge), find('tank')[0], [s * 0.6, 0.768 + 0.18, 0.140], [-s, -0.3, 0], [0, 0, -s], [8, 4])), tail]);
   const digits: Cut = { crop: [0.18, 0.76], slant: 0.22 }; // the middle of the sheet, spread to the real one's broad figures
   const size = decalMesh('number', { text: '300', ground: clear, ink: '#f4f4f0' }, { width: 0.112 });
   stick('sizeDecal', size, sides.map((s) => laid([0.108, 0.038], find('sidePanel')[s > 0 ? 0 : 1], [s * 0.6, 0.612, -0.240], [-s, 0, 0], [0, 0, -s], [5, 2], digits)));

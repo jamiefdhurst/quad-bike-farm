@@ -632,8 +632,10 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   const anchor = model.getObjectByName('rackAnchor');
   if (anchor) {
     const front = anchor.position;
-    const reach = root.getObjectByName('tailHousing') ? 0.35 : 0.4; // the Farm 300's racks are narrower
-    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * reach, front.y + 0.02, front.z + 0.32), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * reach, reach < 0.4 ? 0.916 : 0.93, -1.0), n: new THREE.Vector3(0, 0, -1) });
+    const red = !!root.getObjectByName('tailHousing'); // the Farm 300's racks are narrower, and its front one's highest rail is the hoop's
+    const reach = red ? 0.35 : 0.4;
+    const ahead = red ? new THREE.Vector3(0.22, 0.882, 0.936) : new THREE.Vector3(reach, front.y + 0.02, front.z + 0.32);
+    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * ahead.x, ahead.y, ahead.z), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * reach, red ? 0.916 : 0.93, -1.0), n: new THREE.Vector3(0, 0, -1) });
   }
   for (const seat of seatMeshes.slice(0, 1)) {
     const box = new THREE.Box3().setFromObject(seat);

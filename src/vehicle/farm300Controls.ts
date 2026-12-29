@@ -303,10 +303,9 @@ export function buildThumbThrottle(bars: THREE.Object3D, MAT: MatSet, dy = 0, x 
   const pad = rb(0.024, 0.006, 0.026, 0.003, MAT.frame, 0, -0.011, -0.036, lever, 'thumbPad', 1);
   pad.rotation.x = 0.35;
   const ribs: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.02, 0.0016, 0.0024)).translate(0, -0.0072, -0.026 - i * 0.0065));
+  for (let i = 0; i < 4; i++) ribs.push(strip(new THREE.BoxGeometry(0.02, 0.0016, 0.0024)).translate(0, 0.0034, 0.0098 - i * 0.0065));
   const rr = new THREE.Mesh(mergeGeometries(ribs), MAT.rubber);
-  rr.rotation.x = 0.35;
-  lever.add(rr);
+  pad.add(rr); // on the pad's own top
   return lever;
 }
 

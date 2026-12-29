@@ -30,26 +30,28 @@ export const SPEEDO = { y: 1.055, z: 0.515, lean: 1.13, r: 0.040, deep: 0.050 };
 type Flat = readonly (readonly [number, number])[];
 
 /** A run of the outline skinned right across, its long edges rounded over into the sides. */
-function band(line: Flat): THREE.BufferGeometry {
-  const rows = line.map(([z, y], i): Vec3[] => {
+const band = (line: Flat): THREE.BufferGeometry => netSkin(bandRows(line), { crease: 0.9 });
+
+function bandRows(line: Flat): Vec3[][] {
+  return line.map(([z, y], i): Vec3[] => {
     const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const [nz, ny] = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; // out of the outline, which runs over the top from front to back
     const inset = (x: number, d: number): Vec3 => [x, y + SHIFT[0] + ny * -d, z + SHIFT[1] + nz * -d];
     return [inset(0, 0), inset(POD_HALF - 0.013, 0), inset(POD_HALF - 0.004, 0.003), inset(POD_HALF, 0.011)];
   });
-  return netSkin(rows, { crease: 0.9 });
 }
 
 /** The grey cover, in the quad's frame. */
 export function farm300PodGeometry(): THREE.BufferGeometry {
-  const line: Flat = [...APRON, ...SCOOP, ...FACE];
   const mid: [number, number] = [0.39, 0.955];
-  // Its sides: the outline drawn in a little, to meet the rounded edges.
-  const wall = new THREE.ShapeGeometry(new THREE.Shape(line.map(([z, y]) => {
+  // Its sides, from the rounded edges' own last points, so neither stands proud of the other.
+  const lip = SCOOP.map(([z, y]) => {
     const l = Math.hypot(z - mid[0], y - mid[1]);
     return new THREE.Vector2(z + SHIFT[1] - ((z - mid[0]) / l) * 0.009, y + SHIFT[0] - ((y - mid[1]) / l) * 0.009);
-  }))).rotateY(-Math.PI / 2).translate(POD_HALF, 0, 0).toNonIndexed();
+  });
+  const edge = (run: Flat) => bandRows(run).map((row) => new THREE.Vector2(row[3][2], row[3][1]));
+  const wall = new THREE.ShapeGeometry(new THREE.Shape([...edge(APRON), ...lip, ...edge(FACE)])).rotateY(-Math.PI / 2).translate(POD_HALF, 0, 0).toNonIndexed();
   wall.deleteAttribute('uv');
   wall.computeVertexNormals();
   return bothSides(mergeGeometries([band(APRON), band(FACE), wall]));
@@ -61,13 +63,14 @@ export function speedoCup(): THREE.BufferGeometry {
   return lathe([[0.001, -deep], [r - 0.006, -deep], [r - 0.003, -deep + 0.004], [r - 0.001, -0.006], [r + 0.002, -0.004], [r + 0.002, 0.003], [r - 0.002, 0.004], [r - 0.0025, -0.001], [0.001, -0.001]], 28).rotateX(-Math.PI / 2);
 }
 
-/** What holds it up: a stalk close down the front of the cowl to the rack, a stay from each side of the cowl, up in front of the grey cover, and its cable. */
+/** What holds it up: a stalk close down the front of the cowl, welded to the rack's back rail, a stay from each side of the cowl, up in front of the grey cover, and its cable. */
 export function speedoStand(): THREE.BufferGeometry[] {
   const { y, z } = SPEEDO;
-  const stay: Vec3[] = [[0.098, 0.856, 0.480], [0.090, 0.893, 0.512], [0.062, 0.934, 0.540], [0.024, y - 0.070, z + 0.020], [0, y - 0.060, z + 0.018]];
+  const stay: Vec3[] = [[0.0955, 0.867, 0.488], [0.090, 0.893, 0.512], [0.062, 0.934, 0.540], [0.024, y - 0.070, z + 0.020], [0, y - 0.060, z + 0.018]];
   return [
-    bentTube([[0, y - 0.040, z + 0.014], [0, 0.940, 0.528], [0, 0.872, 0.578], [0, 0.826, 0.622]], 0.0055, { bend: 0.03, steps: 3 }),
+    bentTube([[0, y - 0.040, z + 0.014], [0, 0.940, 0.528], [0, 0.872, 0.572], [0, 0.829, 0.601]], 0.0055, { bend: 0.03, steps: 3 }),
     bentTube(stay, 0.0045, { bend: 0.03, steps: 3 }), bentTube(stay.map(([x, a, b]): Vec3 => [-x, a, b]), 0.0045, { bend: 0.03, steps: 3 }),
     bentTube([[-0.012, y - 0.044, z + 0.018], [-0.020, 0.950, 0.535], [-0.016, 0.868, 0.586], [-0.030, 0.796, 0.652], [-0.034, 0.774, 0.662]], 0.0042, { bend: 0.03, steps: 3 }),
+    ...[[0.0945, 0.871, 0.492], [-0.0945, 0.871, 0.492], [-0.0307, 0.7925, 0.6545]].map(([x, h, d]) => new THREE.SphereGeometry(0.0085, 8, 4).deleteAttribute('uv').translate(x, h, d)), // a grommet where each goes in
   ];
 }

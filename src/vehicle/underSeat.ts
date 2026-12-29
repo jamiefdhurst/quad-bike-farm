@@ -27,6 +27,8 @@ export interface SeatLift {
   restPos: THREE.Vector3;
   restQ: THREE.Quaternion;
   box: THREE.Box3;
+  /** Made to a seat its own box doesn't fit (`opts.fit`). */
+  fitted: boolean;
   trayBack: number;
   tail: number;
   utility: boolean;
@@ -225,6 +227,7 @@ export function prepareSeat(
     restPos, // in the quad's own frame
     restQ,
     box: fit ? new THREE.Box3(b.min, b.max.clone().setZ(fit.trayFront)) : b,
+    fitted: !!fit,
     trayBack,
     tail: box.min.z, // the quad's back end, in its own frame: you stand behind it to take the seat off
     utility,
@@ -340,18 +343,19 @@ export function buildUnderSeat(L: SeatLift): THREE.Group {
 
   // The air box, its lid with two clips each side, and the snorkel forward out of it.
   const abD = 0.2; // (over the model's own intake boot, which rises to it)
-  const abZ = at(0.19 + abD / 2); // a hand's width behind the tank, for the snorkel
-  const abW = Math.min(0.24, hw * 2 - 0.08);
-  put(g, tbox(abW, 0.07, abD, 0.012), m.airbox, 0.015, floor + 0.035, abZ, 'seatAirBox');
-  put(g, tbox(abW + 0.012, 0.018, abD + 0.012, 0.007), m.lid, 0.015, floor + 0.075, abZ, 'seatAirBoxLid');
+  const abZ = at((L.fitted ? 0.212 : 0.19) + abD / 2); // a hand's width behind the tank, for the snorkel
+  const abW = L.fitted ? 0.186 : Math.min(0.24, hw * 2 - 0.08); // (clear of the Farm 300's tank, which comes back round it)
+  const abX = L.fitted ? 0 : 0.015;
+  put(g, tbox(abW, 0.07, abD, 0.012), m.airbox, abX, floor + 0.035, abZ, 'seatAirBox');
+  put(g, tbox(abW + 0.012, 0.018, abD + 0.012, 0.007), m.lid, abX, floor + 0.075, abZ, 'seatAirBoxLid');
   for (const s of [-1, 1]) {
     for (const k of [-0.3, 0.3]) {
-      const clip = put(g, new THREE.BoxGeometry(0.006, 0.035, 0.022), m.clip, 0.015 + s * (abW / 2 + 0.006), floor + 0.07, abZ + k * abD);
+      const clip = put(g, new THREE.BoxGeometry(0.006, 0.035, 0.022), m.clip, abX + s * (abW / 2 + 0.006), floor + 0.07, abZ + k * abD);
       clip.rotation.z = s * 0.12;
     }
   }
-  mark(g, 'airBoxClips', 0.015 + abW / 2 + 0.006, floor + 0.07, abZ); // the right-hand pair's middle, where your fingers go
-  mark(g, 'airFilter', 0.015, floor + 0.086, abZ); // the foam filter under the lid's middle (#1462)
+  mark(g, 'airBoxClips', abX + abW / 2 + 0.006, floor + 0.07, abZ); // the right-hand pair's middle, where your fingers go
+  mark(g, 'airFilter', abX, floor + 0.086, abZ); // the foam filter under the lid's middle (#1462)
   hose(g, [[0.075, floor + 0.04, at(0.2)], [0.075, floor + 0.045, at(0.16)], [0.075, floor + 0.05, at(0.12)]], 0.022, { ribbed: true, steps: 4, radial: 8 }); // the snorkel, forward out of the air box into the tank's back, under which it runs on
 
   // The top of the engine, between the air box and the battery, and the carb boot down to it.
@@ -366,6 +370,7 @@ export function buildUnderSeat(L: SeatLift): THREE.Group {
   const batW = 0.09;
   const batZ = at(0.46 + batD / 2); // its rubber box clear of the engine's fins
   const batX = L.utility ? -0.045 : 0;
+  const relayX = L.fitted ? -(hw - 0.027) : -0.13;
   put(g, tbox(batW + 0.02, 0.035, batD + 0.02, 0.006), m.rubber, batX, floor + 0.0175, batZ); // the box it stands in
   put(g, tbox(batW, 0.1, batD, 0.005), m.battery, batX, floor + 0.06, batZ, 'seatBattery'); // stood a centimetre into its box
   put(g, new THREE.BoxGeometry(batW - 0.01, 0.004, batD - 0.04), m.batteryTop, batX, floor + 0.112, batZ); // its cap strip
@@ -386,8 +391,8 @@ export function buildUnderSeat(L: SeatLift): THREE.Group {
   mark(g, 'battery', batX, floor + 0.07, batZ);
   mark(g, 'batteryRed', batX + (batW / 2 - 0.016), floor + 0.124, termZ);
   mark(g, 'batteryBlack', batX - (batW / 2 - 0.016), floor + 0.124, termZ);
-  g.add(new THREE.Mesh(cableGeometry([[batX + batW / 2 - 0.016, floor + 0.128, termZ], [batX + 0.05, floor + 0.11, at(0.42)], [-0.13, floor + 0.03, at(0.44)]], 0.0055, { steps: 4 }), m.red)); // to the starter relay
-  put(g, new THREE.BoxGeometry(0.03, 0.025, 0.04), m.black, -0.13, floor + 0.02, at(0.44)); // the starter relay, on the tray's side
+  g.add(new THREE.Mesh(cableGeometry([[batX + batW / 2 - 0.016, floor + 0.128, termZ], [batX + 0.05, floor + 0.11, at(0.42)], [relayX, floor + 0.03, at(0.44)]], 0.0055, { steps: 4 }), m.red)); // to the starter relay
+  put(g, new THREE.BoxGeometry(0.03, 0.025, 0.04), m.black, relayX, floor + 0.02, at(0.44)); // the starter relay, on the tray's side
   g.add(new THREE.Mesh(cableGeometry([[batX - batW / 2 + 0.016, floor + 0.128, termZ], [-(hw - 0.04), floor + 0.06, termZ + 0.03], [-(hw - 0.025), floor + 0.035, at(0.46)]], 0.0055, { steps: 4 }), m.black)); // the earth, to the frame
   put(g, new THREE.CylinderGeometry(0.009, 0.009, 0.008, 6), m.steel, -(hw - 0.025), floor + 0.036, at(0.46)); // the earth's bolt on the tube
 

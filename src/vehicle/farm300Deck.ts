@@ -22,20 +22,20 @@ export const FRONT: Net = [
   [[0.208, 0.640, 0.258], [0.222, 0.628, 0.262], [0.250, 0.610, 0.266], [0.290, 0.595, 0.268], [0.335, 0.588, 0.268], [0.380, 0.584, 0.268], [0.422, 0.580, 0.267]],
   [[0.192, 0.700, 0.283], [0.205, 0.685, 0.288], [0.240, 0.665, 0.294], [0.285, 0.652, 0.296], [0.335, 0.646, 0.296], [0.380, 0.642, 0.295], [0.423, 0.638, 0.293]],
   [[0.186, 0.760, 0.323], [0.200, 0.742, 0.327], [0.238, 0.722, 0.331], [0.285, 0.710, 0.331], [0.335, 0.704, 0.330], [0.380, 0.701, 0.328], [0.424, 0.697, 0.325]],
-  [[0.171, 0.808, 0.353], [0.187, 0.790, 0.358], [0.228, 0.768, 0.363], [0.280, 0.757, 0.364], [0.335, 0.751, 0.363], [0.380, 0.748, 0.361], [0.423, 0.743, 0.358]],
-  [[0.146, 0.848, 0.371], [0.163, 0.828, 0.380], [0.210, 0.795, 0.392], [0.270, 0.779, 0.397], [0.330, 0.773, 0.397], [0.380, 0.770, 0.395], [0.423, 0.766, 0.393]],
-  [[0.113, 0.876, 0.364], [0.128, 0.862, 0.385], [0.178, 0.813, 0.428], [0.255, 0.788, 0.437], [0.325, 0.785, 0.438], [0.380, 0.784, 0.438], [0.422, 0.781, 0.437]],
+  [[0.171, 0.808, 0.353], [0.187, 0.790, 0.358], [0.228, 0.772, 0.362], [0.280, 0.757, 0.364], [0.335, 0.751, 0.363], [0.380, 0.748, 0.361], [0.423, 0.743, 0.358]],
+  [[0.146, 0.848, 0.371], [0.163, 0.828, 0.380], [0.210, 0.800, 0.390], [0.270, 0.779, 0.397], [0.330, 0.773, 0.397], [0.380, 0.770, 0.395], [0.423, 0.766, 0.393]],
+  [[0.113, 0.876, 0.364], [0.128, 0.862, 0.385], [0.178, 0.820, 0.424], [0.255, 0.788, 0.437], [0.325, 0.785, 0.438], [0.380, 0.784, 0.438], [0.422, 0.781, 0.437]],
   // The cowl: its rim round the hole the steering column comes up through, then its flat front, leaning back.
-  [[0.070, 0.892, 0.430], [0.088, 0.877, 0.445], [0.150, 0.820, 0.480], [0.245, 0.789, 0.500], [0.320, 0.785, 0.500], [0.375, 0.784, 0.500], [0.418, 0.781, 0.500]],
-  [[0.056, 0.9205, 0.505], [0.067, 0.909, 0.503], [0.142, 0.815, 0.540], [0.245, 0.787, 0.560], [0.320, 0.783, 0.560], [0.372, 0.781, 0.560], [0.415, 0.778, 0.560]],
+  [[0.070, 0.892, 0.430], [0.088, 0.877, 0.445], [0.150, 0.827, 0.476], [0.245, 0.789, 0.500], [0.320, 0.785, 0.500], [0.375, 0.784, 0.500], [0.418, 0.781, 0.500]],
+  [[0.060, 0.912, 0.480], [0.072, 0.899, 0.487], [0.142, 0.819, 0.538], [0.245, 0.787, 0.560], [0.320, 0.783, 0.560], [0.372, 0.781, 0.560], [0.415, 0.778, 0.560]],
   [[0, 0.926, 0.503], [0.058, 0.920, 0.507], [0.128, 0.810, 0.592], [0.235, 0.783, 0.618], [0.310, 0.778, 0.620], [0.367, 0.775, 0.620], [0.411, 0.770, 0.620]],
   [[0, 0.865, 0.562], [0.068, 0.862, 0.562], [0.122, 0.800, 0.625], [0.225, 0.779, 0.662], [0.300, 0.774, 0.665], [0.360, 0.769, 0.665], [0.402, 0.757, 0.665]],
   [[0, 0.815, 0.607], [0.078, 0.812, 0.608], [0.135, 0.790, 0.655], [0.220, 0.776, 0.700], [0.290, 0.770, 0.710], [0.350, 0.763, 0.710], [0.392, 0.745, 0.710]],
   // The flat top under the rack, down to the nose.
-  [[0, 0.790, 0.660], [0.080, 0.788, 0.665], [0.145, 0.781, 0.710], [0.210, 0.774, 0.760], [0.275, 0.767, 0.765], [0.335, 0.755, 0.765], [0.378, 0.730, 0.765]],
-  [[0, 0.781, 0.740], [0.080, 0.780, 0.745], [0.145, 0.776, 0.775], [0.205, 0.772, 0.805], [0.262, 0.765, 0.812], [0.318, 0.748, 0.812], [0.366, 0.714, 0.808]],
-  [[0, 0.770, 0.854], [0.080, 0.770, 0.854], [0.145, 0.769, 0.853], [0.200, 0.767, 0.850], [0.250, 0.761, 0.844], [0.305, 0.742, 0.837], [0.368, 0.700, 0.822]],
-  [[0, 0.742, 0.880], [0.080, 0.742, 0.880], [0.145, 0.741, 0.879], [0.200, 0.739, 0.877], [0.250, 0.734, 0.872], [0.312, 0.717, 0.853], [0.377, 0.685, 0.815]],
+  [[0, 0.7907, 0.663], [0.080, 0.788, 0.663], [0.145, 0.781, 0.710], [0.210, 0.774, 0.760], [0.275, 0.767, 0.765], [0.335, 0.755, 0.765], [0.378, 0.730, 0.765]],
+  [[0, 0.7815, 0.743], [0.080, 0.780, 0.743], [0.145, 0.776, 0.775], [0.205, 0.772, 0.805], [0.262, 0.765, 0.812], [0.318, 0.748, 0.812], [0.366, 0.714, 0.808]],
+  [[0, 0.7705, 0.8545], [0.080, 0.770, 0.854], [0.145, 0.769, 0.853], [0.200, 0.767, 0.850], [0.250, 0.761, 0.844], [0.305, 0.742, 0.837], [0.368, 0.700, 0.822]],
+  [[0, 0.7425, 0.8805], [0.080, 0.742, 0.880], [0.145, 0.741, 0.879], [0.200, 0.739, 0.877], [0.250, 0.734, 0.872], [0.312, 0.717, 0.853], [0.377, 0.685, 0.815]],
   // The face the lamps are set in, and its corner round to the wheel arch.
   [[0, 0.714, 0.883], [0.080, 0.714, 0.883], [0.145, 0.714, 0.883], [0.200, 0.714, 0.883], [0.250, 0.714, 0.883], [0.316, 0.694, 0.858], [0.384, 0.668, 0.803]],
   [[0, 0.660, 0.880], [0.080, 0.660, 0.880], [0.145, 0.660, 0.880], [0.200, 0.660, 0.880], [0.250, 0.660, 0.880], [0.318, 0.662, 0.858], [0.388, 0.650, 0.787]],
@@ -61,7 +61,7 @@ export const FRONT_FOLD: readonly Vec3[] = [
 const FRONT_TIP_ROW: readonly Vec3[] = [[0.362, 0.704, 0.825], [0.370, 0.701, 0.824], [0.380, 0.686, 0.817], [0.387, 0.670, 0.805], [0.391, 0.652, 0.790]];
 /** The black flap it runs down into behind the wheel, below the red leg's foot: inner edge to outer, from the top down. */
 export const FLAP: Net = [
-  [[0.246, 0.556, 0.254], [0.300, 0.553, 0.251], [0.360, 0.551, 0.249], [0.418, 0.551, 0.249], [0.472, 0.553, 0.277], [0.525, 0.541, 0.308]],
+  [[0.246, 0.556, 0.252], [0.300, 0.553, 0.249], [0.360, 0.551, 0.248], [0.418, 0.551, 0.249], [0.472, 0.553, 0.277], [0.525, 0.541, 0.308]],
   [[0.259, 0.457, 0.222], [0.315, 0.456, 0.221], [0.370, 0.455, 0.221], [0.425, 0.453, 0.224], [0.474, 0.449, 0.238], [0.508, 0.440, 0.264]],
   [[0.270, 0.387, 0.202], [0.320, 0.386, 0.202], [0.372, 0.386, 0.203], [0.422, 0.385, 0.208], [0.464, 0.384, 0.224], [0.493, 0.380, 0.250]],
   [[0.273, 0.299, 0.193], [0.322, 0.299, 0.193], [0.370, 0.299, 0.194], [0.416, 0.299, 0.199], [0.453, 0.299, 0.213], [0.480, 0.299, 0.236]],
@@ -99,7 +99,7 @@ const REAR_FINE = { along: 2, across: 1 } satisfies SkinOpts;
 
 /** The rear extension's fold outside each of those rows from the foot to the top of the tail, where it turns the corner onto the tail's face. */
 export const REAR_FOLD: readonly Vec3[] = [
-  [0.470, 0.345, -0.243], [0.485, 0.400, -0.262], [0.497, 0.460, -0.280], [0.505, 0.523, -0.294], [0.507, 0.586, -0.317], [0.509, 0.637, -0.345], [0.511, 0.668, -0.381], [0.517, 0.692, -0.440],
+  [0.470, 0.376, -0.248], [0.485, 0.412, -0.264], [0.497, 0.460, -0.280], [0.505, 0.523, -0.294], [0.507, 0.586, -0.317], [0.509, 0.637, -0.345], [0.511, 0.668, -0.381], [0.517, 0.692, -0.440],
   [0.527, 0.712, -0.501], [0.530, 0.727, -0.570], [0.532, 0.738, -0.630], [0.533, 0.743, -0.695], [0.533, 0.742, -0.755], [0.533, 0.732, -0.800], [0.533, 0.722, -0.822],
 ];
 /** The rest of it, down the tail's corner and across its face under the red: leaning out behind, from the top down, the outer edge last. */
@@ -125,13 +125,13 @@ export const TANK: Net = [...TANK_FROM_FRONT].reverse();
 
 /** The side cover under the seat: from under the tank back to the rear moulding's leg, its top edge along the seat first. */
 const SIDE_FROM_FRONT: Net = [
-  [[0.177, 0.645, -0.062], [0.176, 0.642, -0.050], [0.175, 0.639, -0.039], [0.174, 0.636, -0.028]],
-  [[0.181, 0.650, -0.135], [0.183, 0.625, -0.125], [0.183, 0.597, -0.115], [0.182, 0.571, -0.105]],
+  [[0.171, 0.645, -0.062], [0.171, 0.642, -0.050], [0.171, 0.639, -0.039], [0.171, 0.636, -0.028]],
+  [[0.177, 0.650, -0.135], [0.181, 0.625, -0.125], [0.183, 0.597, -0.115], [0.182, 0.571, -0.105]],
   [[0.191, 0.656, -0.200], [0.193, 0.610, -0.190], [0.193, 0.563, -0.180], [0.190, 0.518, -0.169]],
   [[0.197, 0.664, -0.270], [0.206, 0.607, -0.255], [0.207, 0.550, -0.240], [0.200, 0.496, -0.222]],
   [[0.214, 0.684, -0.335], [0.228, 0.622, -0.300], [0.233, 0.553, -0.276], [0.230, 0.484, -0.254]],
   [[0.238, 0.672, -0.350], [0.245, 0.614, -0.315], [0.254, 0.546, -0.291], [0.263, 0.470, -0.272]],
-  [[0.246, 0.668, -0.372], [0.258, 0.610, -0.336], [0.268, 0.542, -0.306], [0.282, 0.462, -0.288]], // tucked behind the leg's edge
+  [[0.245, 0.668, -0.366], [0.252, 0.610, -0.328], [0.261, 0.542, -0.299], [0.272, 0.462, -0.281]], // tucked just behind the leg's edge, short of the arch's inner wall
 ];
 export const SIDE: Net = [...SIDE_FROM_FRONT].reverse();
 
@@ -179,7 +179,7 @@ export const BOLTS: { front: readonly Vec3[]; rear: readonly Vec3[]; tail: reado
 // Making them ------------------------------------------------------------------
 
 /** The black extension's strip beside a moulding: from just over the seam, over the bolts, out to its fold and down its outer face. */
-function strip(seams: readonly Vec3[], folds: readonly Vec3[], drop = 0.021): Vec3[][] {
+function strip(seams: readonly Vec3[], folds: readonly Vec3[], { drop = 0.021, foot = 1 }: { drop?: number; foot?: number } = {}): Vec3[][] {
   return seams.map((s, i) => {
     const f = folds[i];
     const at = (k: number, up: number): Vec3 => [s[0] + (f[0] - s[0]) * k, s[1] + (f[1] - s[1]) * k + up, s[2] + (f[2] - s[2]) * k];
@@ -187,7 +187,7 @@ function strip(seams: readonly Vec3[], folds: readonly Vec3[], drop = 0.021): Ve
     const w = Math.hypot(f[0] - s[0], f[1] - s[1], f[2] - s[2]);
     const lift = Math.min(0.012, w * 0.12);
     const a = at(-0.04, 0.0035);
-    return [a, at(0.33, lift), at(0.72, lift * 1.1), f, [f[0] + 0.003, f[1] - drop * Math.min(1, w / 0.05, (f[2] + 0.84) / 0.04), f[2]]]; // (dying away at the tail, where the flap takes over)
+    return [a, at(0.33, lift), at(0.72, lift * 1.1), f, [f[0] + 0.003, f[1] - drop * Math.min(1, w / 0.05, (f[2] + 0.84) / 0.04, foot + i * 0.4), f[2]]]; // (dying away at the tail, where the flap takes over, and to `foot` of itself at the leg's foot)
   });
 }
 
@@ -196,13 +196,16 @@ const seamOf = (net: Net): Vec3[] => net.map((r) => r[r.length - 1]);
 /** The red front moulding, both sides, with the plate its lamps and grille are set in and its edges turned under. */
 export function frontPanelGeometry(): THREE.BufferGeometry {
   const net = fairNet(FRONT, FRONT_FINE);
+  // The lamps' face dead straight along its top and bottom, where the skin's own curve lifts a hair off the plate.
+  const [c0, c1] = FACE_GAP.cols;
+  for (const r of FACE_GAP.rows) for (let j = c0 + 1; j < c1; j++) net[r][j] = [net[r][j][0], net[r][c0][1], net[r][c0][2]];
   const lamps = [1, -1].map((s) => ({ ...LAMP, x: s * LAMP.x }));
   const half = mergeGeometries([
     netSkin(net, { gap: FACE_GAP, crease: 1.2 }), // (moulded round, but for the lamps' face)
     turnedEdge(net, 'first', { thick: THICK }),
     turnedEdge(net, 'last', { thick: THICK, back: 0.02 }),
     turnedEdge(net, 'end', { thick: THICK, from: FRONT_TIP * 2 }),
-    turnedEdge(net, 'start', { thick: THICK, to: 9 * 2 }),
+    turnedEdge(net, 'start', { thick: THICK, back: 0.003, to: 9 * 2 }),
   ]);
   return mergeGeometries([bothSides(half), gapPlate(net, FACE_GAP, [...lamps, ...SLOTS])]);
 }
@@ -215,17 +218,20 @@ export function rearPanelGeometry(): THREE.BufferGeometry {
     netSkin(net),
     turnedEdge(net, 'first', { thick: THICK, back: 0.02 }),
     turnedEdge(net, 'last', { thick: THICK }),
-    turnedEdge(net, 'start', { thick: THICK, from: foot - 11 * 2, to: foot }),
+    turnedEdge(net, 'start', { thick: THICK, back: 0.003, from: foot - 11 * 2, to: foot }),
   ]));
 }
+
+/** The inner edge of a black strip where it lies on the red: turned down no further than the red, or it shows inside the wheel arch. */
+const LAP = { thick: 0.0022, back: 0.002 };
 
 /** The black extension of one front mudguard, with the flap behind the wheel. `side` +1 is the left. */
 export function frontFlareGeometry(side: number): THREE.BufferGeometry {
   const net = lapped(fairNet([...strip(seamOf(FRONT).slice(0, FRONT_TIP), FRONT_FOLD.slice(0, -1)), FRONT_TIP_ROW], { along: 2, across: 1, sharpCols: [3] }), fairNet(FRONT, FRONT_FINE));
   const flap = fairNet([...FLAP].reverse(), { along: 2, across: 1 });
   const g = mergeGeometries([
-    netSkin(net), turnedEdge(net, 'start', { thick: 0.0065, back: 0.004 }), turnedEdge(net, 'end', { back: 0.01 }), turnedEdge(net, 'last', { back: 0.004 }),
-    netSkin(flap), turnedEdge(flap, 'start'), turnedEdge(flap, 'end', { back: 0.016 }), turnedEdge(flap, 'first'), turnedEdge(flap, 'last', { back: 0.004 }), behindEdge(flap, 'last', { deep: 0.005, over: 0.016, from: 3 }), // (behind its join with the strip)
+    netSkin(net), turnedEdge(net, 'start', LAP), turnedEdge(net, 'end', { back: 0.01 }), turnedEdge(net, 'last', { back: 0.004 }),
+    netSkin(flap), turnedEdge(flap, 'start'), turnedEdge(flap, 'end', { back: 0.016 }), turnedEdge(flap, 'first'), turnedEdge(flap, 'last', LAP), behindEdge(flap, 'last', { deep: 0.005, over: 0.016, from: 3 }), // (behind its join with the strip)
   ]);
   return side > 0 ? g : otherSide(g);
 }
@@ -248,12 +254,12 @@ function lapped(net: Net, red: Net): Net {
 /** The black extension of one rear mudguard, round the tail's corner and across its face. */
 export function rearFlareGeometry(side: number): THREE.BufferGeometry {
   const seams = seamOf(REAR_FROM_FOOT).slice(0, REAR_FOLD.length);
-  const net = lapped(fairNet(strip(seams, REAR_FOLD).reverse(), { along: 2, across: 1, sharpCols: [3] }), fairNet(REAR, REAR_FINE).slice((REAR.length - REAR_FOLD.length) * 2));
+  const net = lapped(fairNet(strip(seams, REAR_FOLD, { foot: 0.1 }).reverse(), { along: 2, across: 1, sharpCols: [3] }), fairNet(REAR, REAR_FINE).slice((REAR.length - REAR_FOLD.length) * 2));
   // Down the corner: from the strip's own end, lapped over the red's back edge as it is, to the flap's first row, so they are one piece.
   const corner = fairNet([TAIL_FLAP[0].slice(2), TAIL_CORNER, net[0].slice(0, 4)], { along: 2, across: 1 });
   const flap = fairNet([...TAIL_FLAP].reverse(), { along: 2, across: 1 });
   const g = mergeGeometries([
-    netSkin(net), turnedEdge(net, 'start', { thick: 0.0065, back: 0.004 }), turnedEdge(net, 'end', { back: 0.01 }), turnedEdge(net, 'last', { back: 0.004 }),
+    netSkin(net), turnedEdge(net, 'start', LAP), turnedEdge(net, 'end', { back: 0.01 }), turnedEdge(net, 'last', { back: 0.004 }),
     netSkin(corner), turnedEdge(corner, 'end'), turnedEdge(corner, 'start', { back: 0.004 }),
     netSkin(flap), turnedEdge(flap, 'first'), turnedEdge(flap, 'start'), turnedEdge(flap, 'end'),
   ]);
@@ -291,7 +297,7 @@ export function seatGeometry(): THREE.BufferGeometry {
 export function grooveBacks(): THREE.BufferGeometry {
   return bothSides(mergeGeometries([
     behindEdge(SEAT, 'last'), behindEdge(TANK, 'last', { from: 6 }), behindEdge(SIDE, 'start', { over: 0.036 }), netSkin(SIDE.map(([[x, y, z]]): Vec3[] => [[x - 0.001, y - 0.012, z], [x - 0.060, y - 0.012, z]])), // (a ledge in under the seat along the side covers' tops)
-    behindEdge(FRONT, 'start', { from: 2, to: 7, deep: 0.008 }),
+    behindEdge(FRONT, 'start', { from: 2, to: 5, deep: 0.008 }),
   ]));
 }
 

@@ -66,8 +66,8 @@ export function addBarCables(bars: THREE.Object3D, MAT: MatSet, { cover = false 
   for (const s of [-1, 1]) {
     // Ahead of the pod (+z, away from the rider) and down past its foot, never through it: the pod's body is at x 0.15 to 0.2, z -0.07 to -0.03.
     const anchors = s > 0 ? [[0.262, 0.078, -0.01], [0.23, 0.085, 0.03], [0.14, 0.06, 0.045], [0.07, 0.0, 0.03], [0.04, -0.07, -0.005]] : [[-0.25, 0.07, -0.045], [-0.15, 0.045, -0.055], [-0.07, 0.0, -0.05], [-0.04, -0.07, -0.015]];
-    if (cover) anchors.splice(s > 0 ? 2 : 1, 9, ...(s > 0 ? [[0.14, 0.066, 0.036], [0.075, 0.034, 0.012], [0.036, -0.034, -0.012]] : [[-0.150, 0.062, 0.006], [-0.075, 0.030, 0.006], [-0.036, -0.034, -0.014]])); // the Farm 300's go down inside its grey cover
-    mesh(cableGeometry(anchors, s > 0 ? 0.0042 : 0.0032, { sag: 0.06 }), MAT.rubber, bars, s > 0 ? 'brakeCable' : 'throttleCable');
+    if (cover) anchors.splice(s > 0 ? 2 : 1, 9, ...(s > 0 ? [[0.14, 0.068, 0.030], [0.082, 0.052, -0.008], [0.042, 0.012, -0.022], [0.034, -0.034, -0.014]] : [[-0.150, 0.062, -0.004], [-0.082, 0.050, -0.012], [-0.042, 0.012, -0.022], [-0.034, -0.034, -0.014]])); // the Farm 300's go over the lip of its grey cover and down inside
+    mesh(cableGeometry(anchors, s > 0 ? 0.0042 : 0.0032, { sag: 0.06, steps: cover ? 5 : 8 }), MAT.rubber, bars, s > 0 ? 'brakeCable' : 'throttleCable');
   }
 }
 

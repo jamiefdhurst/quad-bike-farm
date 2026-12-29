@@ -167,7 +167,7 @@ function buildFarm300(): Dash {
   let shownMph = 0;
 
   function drawFace(ctx: Ctx, s: DashState, L: Look) {
-    const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 4.4, '#f4f4f0', { align: 'center', weight: 'bold' });
+    const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 3.8, '#f4f4f0', { align: 'center', weight: 'bold' });
     // The maker's name in a raised frame along the top, three lamps under their names, and the key in its well.
     ctx.strokeStyle = 'rgba(20,22,24,0.55)';
     ctx.lineWidth = 0.8;
