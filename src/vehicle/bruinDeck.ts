@@ -97,6 +97,8 @@ const TANK_FROM_FRONT: Net = [
   [[0, 0.950, -0.075], [0.058, 0.950, -0.075], [0.100, 0.944, -0.072], [0.130, 0.936, -0.066], [0.150, 0.932, -0.058], [0.160, 0.929, -0.050], [0.165, 0.926, -0.044]],
 ];
 export const TANK: Net = [...TANK_FROM_FRONT].reverse();
+/** Its filler cap: on the middle of the crown, ahead of you, laid back with the tank's slope there. */
+export const TANK_CAP = { y: 1.022, z: 0.160, lean: 0.15 } as const;
 
 /** The black side cover under the tank and the seat: its top edge along them first, down to the engine; front to back. */
 const SIDE_FROM_FRONT: Net = [

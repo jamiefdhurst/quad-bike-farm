@@ -11,7 +11,7 @@ import { bar, box, cast, curledSheet, disc, flipX, innerWall, laid, merged, pair
 import {
   archLining,
   BOARD, LAMP, cowlGeometry, dashCoverGeometry, frontFenderGeometry, frontPanelGeometry, grooveBacks, lampBowls, rearFenderGeometry, rearPanelGeometry, seatGeometry, seatSeam, sideAt, sidePanelGeometry,
-  tankGeometry, trayGeometry,
+  tankGeometry, trayGeometry, TANK_CAP,
 } from './bruinDeck.ts';
 
 // What stands on and round the Bruin's plastics (#2332): the lamps deep in its nose and the grille between them, the bumper, the racks, the tail, the
@@ -50,6 +50,7 @@ export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
   dark.push(box(0.280, 0.004, 0.120, 0, 0.872, 0.500, 0.001)); // under the dash cover
   dark.push(box(0.316, 0.125, 0.006, 0, 0.745, 0.895, 0.001).translate(0, -0.745, -0.895).rotateX(-0.36).translate(0, 0.742, 0.912)); // behind the grille
   put(merged(walls), black, root, 'innerWings');
+  dark.push(lathe([[0.074, -0.014], [0.074, -0.001], [0.067, 0.004], [0.036, 0.003]], 18).rotateX(TANK_CAP.lean).translate(0, TANK_CAP.y, TANK_CAP.z)); // the black ring its filler cap stands in
   put(merged(dark), bothFaces(MAT.hole), root, 'darkParts');
   // Where the mudguards are bolted to the shields, a bright head at each foot, and the black shields' own.
   const heads: Vec3[] = [[0.470, 0.617, 0.2645], [0.300, 0.620, 0.2655], [0.520, 0.620, -0.2335], [0.310, 0.620, -0.2125]];
@@ -232,7 +233,7 @@ export function addBruinRacks(root: THREE.Object3D, MAT: MatSet, rackMat: THREE.
   }
   tubes.push(bentTube([[0.400, R.y, R.z1], [0.385, R.lip, R.z1 + 0.004], [-0.385, R.lip, R.z1 + 0.004], [-0.400, R.y, R.z1]], 0.0095, { bend: 0.035, steps: 3, radial: 7 })); // the hoop along its back edge
   put(merged(tubes), rackMat, root, 'racks');
-  const bead = strip(new THREE.IcosahedronGeometry(0.0125, 0)).scale(1, 0.85, 1);
+  const bead = strip(new THREE.OctahedronGeometry(0.0125, 0)).scale(1, 0.85, 1);
   put(mergeGeometries(beads.map(([x, y, z]) => bead.clone().translate(x, y, z))), rackMat, root, 'rackWelds');
 
   // The two black blocks on the front rail that the bumper's uprights hang from, bolted through it.
@@ -265,7 +266,7 @@ export function addBruinTail(root: THREE.Object3D, MAT: MatSet): void {
 /** Part of the one long seat, with the piping sewn along the edge of its top: the part that lifts off, or (`back`) the part a girl sits on behind you. */
 export function bruinSeat(back: boolean): THREE.BufferGeometry {
   const seam = seatSeam(back);
-  return merged([seatGeometry(back), ...[seam, flipX(seam)].map((line) => sweepGeometry(line.map((p) => new THREE.Vector3(...p)), 0.0026, { radial: 4 }))]);
+  return merged([seatGeometry(back), ...[seam, flipX(seam)].map((line) => sweepGeometry(line.map((p) => new THREE.Vector3(...p)), 0.0026, { radial: 3 }))]);
 }
 
 /** The grab rails either side of her seat, up from the rear rack: not the real one's, which carries nobody; her hands are at their fixed points on them. */
@@ -375,7 +376,7 @@ export function bruinRim(rimR: number, width: number, side: number): { rim: THRE
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     const [x, z] = [Math.sin(a) * 0.052, Math.cos(a) * 0.052];
-    rim.push(lathe([[0.0185, 0], [0.0145, 0.008], [0.001, 0.009]], 8).translate(x, face + 0.001, z));
+    rim.push(lathe([[0.0185, 0], [0.0145, 0.008], [0.001, 0.009]], 6).translate(x, face + 0.001, z));
     nuts.push(new THREE.CylinderGeometry(0.0085, 0.0095, 0.012, 6).translate(x, face + 0.014, z));
   }
   const out = { rim: merged(rim), dark: merged(dark), nuts: merged(nuts) };

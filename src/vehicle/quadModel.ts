@@ -31,6 +31,7 @@ import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTo
 import {
   addBruinBumper, addBruinDecals, addBruinEngine, addBruinExhaust, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinHubFace, bruinRim, bruinSeat, grabRails, RACK_PERCH, PILLION_FOOT, RIDER_FOOT as BRUIN_FOOT,
 } from './bruinBody.ts';
+import { TANK_CAP } from './bruinDeck.ts';
 import { URSA_DECK, URSA_LAMP, URSA_FACE, URSA_RACKS, ursaLampOutline } from './ursaBody.ts';
 import { addUrsaDecals, addUrsaFront, addUrsaRackBlocks, addUrsaRear } from './ursaDetail.ts';
 import { buildBruinPod, buildRangeLever } from './bruinControls.ts';
@@ -845,7 +846,7 @@ const PROFILE: Record<string, { front: Path2; rear: Path2; width: readonly numbe
 /** Body styles the builder knows: every quad spec must name one of these. */
 export const BODY_STYLES = Object.keys(PROFILE).filter((k) => k in SECTION);
 
-/** The Farm 300's filler cap: black, with finger grips round its edge. */
+/** The Farm 300's filler cap, and the Bruin's: black, with finger grips round its edge. */
 function tankCapGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [lathe([[0.034, -0.012], [0.041, -0.004], [0.041, 0.010], [0.036, 0.016], [0.018, 0.017], [0.001, 0.015]], 20)];
   for (let i = 0; i < 10; i++) parts.push(new THREE.CylinderGeometry(0.0065, 0.0065, 0.018, 6).translate(Math.cos((i / 5) * Math.PI) * 0.041, 0.004, Math.sin((i / 5) * Math.PI) * 0.041));
@@ -1984,9 +1985,13 @@ export function buildQuadModel({
       ];
   if (!racer && !junior && !farm300 && !bruin) add(loftGeometry(tankStations, { exponent: style === 'utility2' || ursa || rb300 || farm ? 5 : race ? 6 : 3.2 }), rb300 ? MAT.plastic : paint, root, 'tank'); // the RB300's cover is black
   buildFuelTap(root, tapStyle);
-  const tankCap = add(farm300 ? tankCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
+  const tankCap = add(farm300 || bruin ? tankCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   // (`?? 0` is what the JavaScript's null + 0.001 did, were 0.2 ever off the shroud's or the body's ends; it is not)
   tankCap.position.set(0, racer ? (shroudTop(0.2) ?? 0) + 0.001 : junior ? (juniorTop(0.2) ?? 0) + 0.001 : race ? 0.908 : farm300 ? 0.901 : 0.928, racer || junior ? 0.2 : race ? 0.38 : farm300 ? 0.219 : 0.36); // on the Adder's shroud, which is its tank cover
+  if (bruin) {
+    tankCap.position.set(0, TANK_CAP.y, TANK_CAP.z); // on the crown of its tank cover
+    tankCap.rotation.x = TANK_CAP.lean;
+  }
 
   // Racks (utility quads only, and not the one-seat kids' quad).
   if (solo) {

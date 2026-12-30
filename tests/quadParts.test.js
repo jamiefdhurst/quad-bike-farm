@@ -8,6 +8,7 @@ import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
 import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
+import { unseenParts } from './helpers/seenParts.js';
 
 // Every part the game finds on the Farm 300 (#2331) and the Bruin (#2332) by name and what each does, made and passing on each model before its body
 // was built again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
@@ -68,6 +69,10 @@ describe('every part of the Farm 300', () => {
     red.traverse((o) => { if (PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
     expect(counted).toEqual(Object.fromEntries(Object.entries(PARTS).map(([n, [count]]) => [n, count])));
     for (const n of PLASTICS) expect(get(n)?.isMesh, n).toBe(true);
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(red, Object.keys(PARTS))).toEqual(['brakeDrum', 'carb', 'silencerBaffle']); // inside a wheel, the engine and the silencer
   });
 
   it('has the marks the rest of the game reads off the model', () => {
@@ -181,6 +186,10 @@ describe('every part of the Bruin', () => {
     blue.traverse((o) => { if (BRUIN_PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
     expect(counted).toEqual(Object.fromEntries(Object.entries(BRUIN_PARTS).map(([n, [count]]) => [n, count])));
     for (const n of [...PLASTICS, 'flare_fl', 'flare_fr', 'flare_rl', 'flare_rr']) expect(on(n)?.isMesh, n).toBe(true); // where a mudguard cracks, too
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(blue, Object.keys(BRUIN_PARTS))).toEqual(['brakeDisc', 'carb', 'cylinder', 'silencerBaffle']); // inside a wheel, behind the side covers and in the silencer
   });
 
   it('has the marks the rest of the game reads off the model', () => {

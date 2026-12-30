@@ -96,6 +96,13 @@ describe("the Bruin's shape", () => {
     }
   });
 
+  it('has its filler cap standing out of the top of its tank, where a hand can reach it', () => {
+    const top = new THREE.Box3().setFromObject(part('tankCap')).getCenter(new THREE.Vector3()).setY(3);
+    const hits = new THREE.Raycaster(top, new THREE.Vector3(0, -1, 0)).intersectObjects([part('tankCap'), part('tank')], false);
+    expect(hits[0].object.name).toBe('tankCap');
+    expect(hits[0].point.y - hits.find((h) => h.object.name === 'tank').point.y).toBeGreaterThan(0.01);
+  });
+
   it('has a mark for each of a driver\'s boots on the blocks in its footwells', () => {
     const ray = new THREE.Raycaster();
     for (const side of ['L', 'R']) {
