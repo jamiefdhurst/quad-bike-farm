@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bentTube, rod } from './quadGeometry.ts';
 import { box, merged, put } from './quadPieces.ts';
-import { blade, boot, clampRing, hexBolt, movingIn, onBar, plate, rib, roundedOutline, standGrips, stave, thumbPaddle, turned, wholeBar } from './barPieces.ts';
+import { blade, boot, clampRing, hexBolt, movingIn, onBar, plate, rib, roundedOutline, standGrips, thumbPaddle, turned, wholeBar } from './barPieces.ts';
 import { inFrame } from './sportControls.ts';
 import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
@@ -31,17 +31,16 @@ const square = (y: number): THREE.Matrix4 => {
 /** A grip: a flange inboard, fine ribs right round it, and a domed end. */
 function grip(): THREE.BufferGeometry {
   const [r, long] = [0.0152, 0.1185];
-  const rings: [number, number][] = Array.from({ length: 9 }, (_, i) => 0.0150 + i * 0.0104).flatMap((y): [number, number][] => [[r, y], [r + 0.0014, y + 0.0014], [r + 0.0014, y + 0.0054], [r, y + 0.0068]]);
+  const rings: [number, number][] = Array.from({ length: 6 }, (_, i) => 0.0150 + i * 0.0156).flatMap((y): [number, number][] => [[r, y], [r + 0.0016, y + 0.0018], [r + 0.0016, y + 0.0088]]);
   return merged([
-    turned([0, 0, 0], [0, 1, 0], [[0.0108, -0.0020], [0.0225, -0.0020], [0.0232, 0.0006], [0.0215, 0.0032], [r + 0.0010, 0.0050], [r, 0.0070], ...rings, [r, long - 0.0080], [r + 0.0016, long - 0.0060], [r - 0.0010, long - 0.0008], [0.0060, long], [0.0001, long]], 14),
-    ...[0.4, -0.4].map((a) => stave(r, 0.0011, 0.0120, 0.1080, a, 0.30)),
+    turned([0, 0, 0], [0, 1, 0], [[0.0108, -0.0020], [0.0225, -0.0020], [0.0232, 0.0006], [0.0215, 0.0032], [r + 0.0010, 0.0050], [r, 0.0070], ...rings, [r, long - 0.0080], [r + 0.0016, long - 0.0060], [r - 0.0010, long - 0.0008], [0.0001, long]], 10),
   ]);
 }
 
 /** A slim cast lever, from its pivot out past the grip to a round end; `s` +1 on the left. */
 const lever = (s: number): THREE.BufferGeometry => merged([
-  blade(([[-0.006, 0, 0], [0.018, 0.0010, 0.010], [0.046, 0.0010, 0.012], [0.092, -0.0030, -0.004], [0.128, -0.0070, -0.016], [0.150, -0.0060, -0.018]] as const).map(([x, y, z]): Vec3 => [s * x, y, z]), (t) => 0.0086 - t * 0.0028, 0.66, 0.0072, 12),
-  rod([0, -0.0062, 0], [0, 0.0062, 0], 0.0108, 12),
+  blade(([[-0.006, 0, 0], [0.018, 0.0010, 0.010], [0.046, 0.0010, 0.012], [0.092, -0.0030, -0.004], [0.128, -0.0070, -0.016], [0.150, -0.0060, -0.018]] as const).map(([x, y, z]): Vec3 => [s * x, y, z]), (t) => 0.0086 - t * 0.0028, 0.66, 0.0072, 8),
+  rod([0, -0.0062, 0], [0, 0.0062, 0], 0.0108, 9),
 ]);
 
 /** A cast perch round the bar at `x`: its clamp with the bolt under it, a slotted arm ahead with the lever's pivot, and the cable's adjuster out of its inner end. Gives where the cable leaves it. */
@@ -50,8 +49,8 @@ function addPerch(bars: THREE.Object3D, MAT: MatSet, s: number, x: number): Vec3
   const to = inFrame(F);
   const outline = ([[-0.0130, 0.0060], [0.0120, 0.0060], [0.0170, 0.0180], [0.0290, 0.0240], [0.0300, 0.0340], [0.0140, 0.0420], [-0.0120, 0.0440], [-0.0190, 0.0380], [-0.0170, 0.0220]] as const).map(([a, b]): [number, number] => [s * a, b]);
   put(merged([
-    clampRing(0, 0.0230, 0.0160, 14), plate(outline, 0.0062, 0.0040, 0.0010), plate(outline, -0.0102, 0.0040, 0.0010), box(0.0250, 0.0140, 0.0160, s * 0.0010, 0.0140, 0, 0.0020), box(0.0180, 0.0130, 0.0130, s * 0.0230, 0.0290, 0, 0.0020),
-    turned([s * 0.0290, 0.0300, 0], [s, 0.0300, 0], [[0.0044, 0], [0.0044, 0.0060], [0.0085, 0.0065], [0.0085, 0.0130], [0.0052, 0.0140], [0.0052, 0.0200], [0.0001, 0.0205]], 10),
+    clampRing(0, 0.0230, 0.0160, 9), plate(outline, 0.0062, 0.0040, 0.0010), plate(outline, -0.0102, 0.0040, 0.0010), box(0.0250, 0.0140, 0.0160, s * 0.0010, 0.0140, 0, 0.0020), box(0.0180, 0.0130, 0.0130, s * 0.0230, 0.0290, 0, 0.0020),
+    turned([s * 0.0290, 0.0300, 0], [s, 0.0300, 0], [[0.0044, 0], [0.0044, 0.0060], [0.0085, 0.0065], [0.0085, 0.0130], [0.0052, 0.0140], [0.0052, 0.0205], [0.0001, 0.0205]], 7),
   ]).applyMatrix4(F), MAT.alloy, bars).userData.part = s > 0 ? 'clutchPerch' : 'brakePerch';
   put(merged([hexBolt([-s * 0.0070, 0.0350, -0.0130], [-s * 0.0070, 0.0350, 0.0140], 0.0052), hexBolt([0, -0.0130, -0.0110], [0, -0.0130, 0.0150], 0.0044)]).applyMatrix4(F), MAT.steel, bars);
   put(lever(s).applyMatrix4(new THREE.Matrix4().setPosition(...to(-s * 0.0070, 0.0350, 0))), MAT.alloy, bars);
@@ -71,7 +70,7 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   const T = onBar(BAR, -T185_AT.throttle, 1.05);
   const at = inFrame(T);
   put(merged([
-    clampRing(0, 0.0280, 0.0165, 12), turned([0, 0.0020, 0.0060], [0, 0.0020, 1], [[0.0001, 0], [0.0215, 0], [0.0225, 0.0020], [0.0225, 0.0150], [0.0235, 0.0156], [0.0235, 0.0200], [0.0215, 0.0222], [0.0001, 0.0222]], 18), box(0.0260, 0.0220, 0.0140, 0, -0.0040, -0.0180, 0.0030),
+    clampRing(0, 0.0280, 0.0165, 12), turned([0, 0.0020, 0.0060], [0, 0.0020, 1], [[0.0001, 0], [0.0215, 0], [0.0225, 0.0020], [0.0225, 0.0150], [0.0235, 0.0156], [0.0235, 0.0200], [0.0215, 0.0222], [0.0001, 0.0222]], 14), box(0.0260, 0.0220, 0.0140, 0, -0.0040, -0.0180, 0.0030),
   ]).applyMatrix4(T), MAT.plastic, bars, 'thumbHousing');
   put(merged([rod([0, 0.0020, 0.0270], [0, 0.0020, 0.0345], 0.0082, 14)]).applyMatrix4(T), MAT.tail, bars, 'stopButton');
   put(merged([
@@ -82,7 +81,7 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   const spoon: [number, number][] = [[-0.0070, 0.0050], [0.0040, 0.0085], [0.0200, 0.0100], [0.0330, 0.0090], [0.0385, 0.0030], [0.0385, -0.0040], [0.0320, -0.0090], [0.0190, -0.0085], [0.0040, -0.0065], [-0.0070, -0.0045]];
   put(thumbPaddle(spoon, 0.010, 8, 0.0058).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.66).setPosition(0.0030, -0.0140, 0.0180)), MAT.plastic, paddle, 'thumbPad');
   // The cables, each out of its adjuster in a sweep over the lamp and down behind it by the frame's head.
-  const run = (pts: readonly Vec3[], steps = 4): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 6 });
+  const run = (pts: readonly Vec3[], steps = 3): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 5 });
   const [cx, cy, cz] = clutch;
   put(merged([run([clutch, [cx - 0.050, cy + 0.004, cz + 0.030], [0.082, 0.050, 0.074], [0.046, -0.020, 0.068], [0.036, -0.100, 0.060], [0.030, -0.180, 0.058]])]), MAT.rubber, bars, 'clutchCable');
   const [from, to] = [at(-0.0210, 0.0040, 0.0120), at(-0.0560, 0.0080, 0.0140)];
@@ -96,16 +95,16 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void
   const { tube: T, bridge, clamp } = T185_FORK;
   put(merged([
     ...[1, -1].flatMap((s) => [
-      rod(onFork(s * T.x, T.y0), onFork(s * T.x, T.y1), T.r + 0.0025, 16), turned(onFork(s * T.x, T.y0 - 0.002), onFork(s * T.x, 1), [[T.r - 0.001, 0], [T.r + 0.0060, 0.001], [T.r + 0.0060, 0.018], [T.r + 0.0025, 0.020]], 16), // a collar at its foot, where the leg goes in
+      turned(onFork(s * T.x, T.y0), onFork(s * T.x, 1), [[T.r - 0.0010, 0], [T.r + 0.0014, 0.004], [T.r + 0.0014, 0.186]], 14), // rolled in at its foot, where the leg goes in
     ]),
     plate([[-0.112, -0.020], [-0.060, -0.030], [0.060, -0.030], [0.112, -0.020], [0.126, 0], [0.112, 0.022], [0.040, 0.064], [-0.040, 0.064], [-0.112, 0.022], [-0.126, 0]], -0.012, 0.024, 0.0040).applyMatrix4(square(bridge)),
   ]), paint, bars);
   const top = square(clamp);
   put(merged([
     plate([[-0.114, -0.026], [-0.040, -0.034], [0.040, -0.034], [0.114, -0.026], [0.134, 0], [0.114, 0.026], [0.050, 0.070], [-0.050, 0.070], [-0.114, 0.026], [-0.134, 0]], -0.012, 0.026, 0.0045).applyMatrix4(top),
-  ]), paint, bars, 'clampBlock');
+  ]), MAT.alloy, bars, 'clampBlock');
   const [, by, bz] = BAR[BAR.length - 1];
-  put(merged([rod(onFork(0, bridge, -0.046), onFork(0, clamp, -0.046), 0.0140, 10), ...[1, -1].map((s) => plate(roundedOutline(0.040, 0.074, 0.010, 2, [0, 0]), -0.0170, 0.0340, 0.0040).rotateY(Math.PI / 2).rotateX(0.10).translate(s * 0.038, by - 0.026, bz + 0.004))]), MAT.engineDark, bars);
+  put(merged([rod(onFork(0, bridge, -0.046), onFork(0, clamp, -0.046), 0.0140, 10), ...[1, -1].map((s) => plate(roundedOutline(0.040, 0.074, 0.010, 1, [0, 0]), -0.0170, 0.0340, 0.0040).rotateY(Math.PI / 2).rotateX(0.10).translate(s * 0.038, by - 0.026, bz + 0.004))]), MAT.alloy, bars);
   put(merged([
     ...[1, -1].map((s) => rod([s * T.x, 0, 0.0130], [s * T.x, 0, 0.0220], 0.0135, 6).applyMatrix4(top)), rod([0, 0.046, 0.0130], [0, 0.046, 0.0230], 0.0150, 6).applyMatrix4(top),
     ...[1, -1].flatMap((s) => [1, -1].flatMap((k) => [hexBolt([s * 0.038 + k * 0.0100, by + 0.0090, bz + 0.0180 - 0.002], [s * 0.038 + k * 0.0100, by + 0.0180, bz + 0.0180], 0.0052)])),
@@ -151,7 +150,7 @@ function flutedGlass(w: number, h: number): THREE.BufferGeometry {
 /** The headlamp: a red shell drawn in behind, a chrome rim round an oblong glass (the lens the game lights), two black brackets off the tubes and a black cap on top. */
 function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): void {
   const L = T185_LAMP;
-  const ring = (w: number, h: number, y: number, z: number, r = 0.022): Vec3[] => roundedOutline(w, h, Math.min(r, h * 0.45), 4).map(([x, v]): Vec3 => local([x, y + v, z]));
+  const ring = (w: number, h: number, y: number, z: number, r = 0.022): Vec3[] => roundedOutline(w, h, Math.min(r, h * 0.45), 3).map(([x, v]): Vec3 => local([x, y + v, z]));
   put(shellOf(L.rings.map(([z, y, w, h]) => ring(w, h, y, z))), paint, bars, 'lampHousing');
   const { z, y, w, h } = L.rim;
   const lip = (a: number, d: number): Vec3[] => ring(w - a * 2, h - a * 2, y, z + d, 0.026 - a);
@@ -167,7 +166,7 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensM
 
 /** The bars and all that turns with them; the key is t185Key.ts's. */
 export function addT185Bars(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): void {
-  put(wholeBar(BAR, TUBE, 0.040, 10), MAT.chrome, bars);
+  put(wholeBar(BAR, TUBE, 0.040, 7), MAT.chrome, bars);
   standGrips(bars, BAR, grip(), MAT.rubber);
   addControls(bars, MAT);
   addFork(bars, MAT, paint);

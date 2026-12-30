@@ -13,7 +13,7 @@ type Flat = readonly (readonly [number, number])[];
 export const T185_STOOD = 0.088;
 
 /** The wheels (the layout in t185Model.ts has the same places): 22 x 11 balloons all round on 8 inch rims dished deep on both sides. */
-export const T185_WHEELS = { radius: 0.3, frontZ: 0.62, rearZ: -0.55, halfTrack: 0.39, width: 0.266, rim: 0.121, rimHalf: 0.102 };
+export const T185_WHEELS = { radius: 0.3, frontZ: 0.62, rearZ: -0.55, halfTrack: 0.39, width: 0.250, rim: 0.121, rimHalf: 0.102 };
 
 /** The bars' group origin (a fixed point), in the model's own frame: the upright axis the whole front end turns about. */
 export const T185_BARS_AT: Vec3 = [0, 1.0, 0.36];
@@ -139,7 +139,7 @@ export const T185_BARS = { grip: T185_BAR[1] };
 /** The engine: a cast case, the pull starter's drum and the gearbox's cover on its left, the clutch's on its right, and a finned barrel leaning a little forward. */
 export const T185_ENGINE = {
   half: 0.076,
-  case: [[0.150, 0.430], [0.126, 0.452], [-0.020, 0.454], [-0.104, 0.470], [-0.162, 0.446], [-0.198, 0.386], [-0.204, 0.300], [-0.172, 0.254], [-0.060, 0.234], [0.060, 0.234], [0.122, 0.262], [0.148, 0.330]] as Flat,
+  case: [[0.152, 0.404], [0.132, 0.436], [0.108, 0.452], [-0.020, 0.454], [-0.104, 0.470], [-0.162, 0.446], [-0.198, 0.386], [-0.204, 0.300], [-0.172, 0.254], [-0.060, 0.234], [0.060, 0.234], [0.112, 0.250], [0.140, 0.290], [0.153, 0.340]] as Flat,
   barrel: { y: 0.446, z: 0.074, lean: 0.165 },
   recoil: { x: 0.183, y: 0.366, z: 0.018, r: 0.070 },
   gearbox: [[-0.052, 0.456], [-0.112, 0.461], [-0.158, 0.424], [-0.192, 0.364], [-0.196, 0.288], [-0.140, 0.264], [-0.052, 0.262]] as Flat,
@@ -165,8 +165,8 @@ export const T185_FRAME = {
   down: [[0.366, 0.760], [0.250, 0.500], [0.166, 0.336]] as Flat,
   cradle: [[0.180, 0.366, 0.012], [0.140, 0.286, 0.040], [0.066, 0.188, 0.070], [-0.030, 0.160, 0.078], [-0.150, 0.160, 0.088], [-0.226, 0.216, 0.100], [-0.243, 0.300, 0.102], [-0.226, 0.400, 0.098], [-0.176, 0.520, 0.086], [-0.110, 0.616, 0.070]] as readonly Vec3[], // [z, y, x]
   rails: [[0.330, 0.740, 0.014], [0.090, 0.690, 0.040], [-0.110, 0.616, 0.070], [-0.350, 0.592, 0.082], [-0.560, 0.610, 0.092], [-0.745, 0.585, 0.128]] as readonly Vec3[],
-  plate: [[0.196, 0.392], [0.118, 0.404], [0.100, 0.386], [0.118, 0.300], [0.104, 0.276], [0.150, 0.272], [0.176, 0.300]] as Flat,
-  bolts: [[0.172, 0.368], [0.142, 0.296]] as Flat,
+  plate: [[0.206, 0.420], [0.186, 0.420], [0.122, 0.402], [0.108, 0.386], [0.128, 0.330], [0.106, 0.288], [0.112, 0.270], [0.140, 0.270], [0.176, 0.320]] as Flat,
+  bolts: [[0.172, 0.368], [0.142, 0.296], [0.126, 0.386], [0.116, 0.284]] as Flat,
 };
 /** The chain on the left: the engine's sprocket behind its gearbox and the axle's, and the arms the back axle goes up and down on, from the cradle's back. */
 export const T185_CHAIN = { x: 0.138, front: { y: 0.345, z: -0.222, r: 0.030 }, rearR: 0.075 };

@@ -3,7 +3,7 @@ import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { T185_BARS_AT, T185_PEGS, T185_RIDER, T185_STOOD, T185_WHEELS } from './t185Body.ts';
-import { addT185FrontFender, addT185Rear, addT185Seat, addT185Tank } from './t185Panels.ts';
+import { addT185FrontFender, addT185Rear, addT185Seat, addT185Tank, t185Sheet } from './t185Panels.ts';
 import { addT185Frame, addT185Pegs, addT185RearEnd, buildT185Fork, buildT185Spin, poseT185Springs } from './t185Chassis.ts';
 import { addT185Engine } from './t185Engine.ts';
 import { addT185Bars } from './t185Bars.ts';
@@ -81,11 +81,12 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 't185' }: { bo
   // Drawn as it stands in play, every height off the ground, then lifted to where that is in the body's own frame (T185_STOOD).
   const stood = new THREE.Group();
   root.add(stood);
+  const sheet = t185Sheet();
   addT185Frame(stood, MAT);
-  addT185Tank(stood, MAT, paint);
+  addT185Tank(stood, MAT, paint, sheet);
   addT185Seat(stood, MAT, seatMat);
-  addT185Rear(stood, MAT, paint);
-  addT185Engine(stood, MAT);
+  addT185Rear(stood, MAT, paint, sheet);
+  addT185Engine(stood, MAT, sheet);
   addT185Pegs(stood, MAT);
   for (const o of stood.children.slice()) {
     o.position.y += T185_STOOD;
