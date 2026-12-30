@@ -22,6 +22,7 @@ import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
 
 /** What every car has: name -> [how many, what it is for]. */
 const EVERY_CAR = {
+  registration: [2, 'the number plates'],
   bodyRoot: [1, 'everything but the wheels, on the ground at rest'], body: [1, 'what the engine shakes'],
   // Opens and shuts
   doorLeft: [1, 'swings out on its front edge'], doorRight: [1, 'swings out on its front edge'], doorPanel: [2, "a door's skin"], doorHandle: [2, 'on each door'],
@@ -306,6 +307,7 @@ describe.each(KINDS)('every part of the %s', (kind) => {
 
 /** What the Crag has. */
 const CRAG = {
+  registration: [2, 'the number plates'],
   // Opens and shuts
   doorLeft: [1, 'swings out on its front edge'], doorRight: [1, 'swings out on its front edge'],
   backDoor: [1, 'swings on its right edge, the spare on it'], bonnet: [1, 'lifts on its hinges ahead of the screen'],

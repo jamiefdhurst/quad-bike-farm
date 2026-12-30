@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { doorGroup, rbox } from './carShell.ts';
-import { add, fitText, label, plate, tube } from './cabModel.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
+import { add, fitText, label, tube } from './cabModel.ts';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_LINES } from './griffinBody.ts';
 import { GRIFFIN_SURFACE, griffinPanels } from './griffinPanels.ts';
 import { decalMesh } from './detail/decals.ts';
@@ -248,7 +249,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     rw.rotation.z = 0.13;
     H.add(rw);
     if (!passing) rbox(0.09, 0.05, 0.03, 0.008, M.black, 0, 0.67 - yr, -1.685 - zr, H); // its catch, in the middle of its inner foot
-    H.add(onHatch(plate(reg, '#e8c51c', H, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.725, -0.009));
+    H.add(onHatch(numberPlate(reg, { plain: passing, end: 'rear' }), 0, 0.725, -0.009));
     if (own) { // Jess's black spoiler, off the hatch's top edge and out over the glass, and her sticker in it
       const wing = Array.from({ length: 13 }, (_, i): Vec3[] => {
         const x = 0.47 - (0.94 * i) / 12;
@@ -304,12 +305,9 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     root.add(badge);
     for (const s of [-1, 1]) lie(rbox(0.024, 0.01, 0.018, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.24, 0.89, 1.207]), 0.004); // the washers' jets
     // The plate, bent to the bumper as it is screwed on.
-    const front = plate(reg, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
-    const bent = new THREE.PlaneGeometry(0.52, 0.13, 12, 1).translate(0, 0.442, 0);
-    const p = bent.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, ON.end(Math.abs(p.getX(i)), 0.442, 1) + 0.0105);
-    bent.computeVertexNormals();
-    front.geometry = bent;
+    const front = numberPlate(reg, { plain: passing, end: 'front', bend: (x) => ON.end(Math.abs(x), 0.442, 1) + 0.0105 });
+    front.position.y = 0.442;
+    root.add(front);
   }
 
   // The tail: the tall lamps with their smoked band, the bumper, the exhaust (hers is a big chrome can).

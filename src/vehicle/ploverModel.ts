@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
+import { OWN_PLATES } from './ownPlates.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { PLOVER_WHEELS, PLOVER_BARS_AT, PLOVER_RIDER } from './ploverBody.ts';
 import { buildPloverSpin, buildPloverFork, buildPloverRearBrake, addPloverFrame, addPloverBody, addPloverEngine, addPloverPegs, addPloverBars, addPloverDecals } from './ploverDetail.ts';
@@ -44,7 +45,7 @@ function buildWheel(w: { front: boolean }, paint: THREE.Material) {
   return wheel;
 }
 
-export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
+export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', reg = null }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.3, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
   const seatMat = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.55 }); // black leather, its own so frost on one seat is not on them all
@@ -63,7 +64,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover' }:
   body.add(root);
 
   addPloverFrame(root, MAT, paint);
-  addPloverBody(root, MAT, paint, seatMat);
+  addPloverBody(root, MAT, paint, seatMat, reg ?? OWN_PLATES.plover);
   addPloverEngine(root, MAT);
   addPloverPegs(root, MAT);
   addPloverDecals(root);

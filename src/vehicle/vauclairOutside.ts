@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { doorGroup, extrudeZY, rbox } from './carShell.ts';
-import { add, fitText, label, plate, tube } from './cabModel.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
+import { add, fitText, label, tube } from './cabModel.ts';
 import { VAUCLAIR_BODY, VAUCLAIR_DENTS, VAUCLAIR_DOOR, VAUCLAIR_LINES, VAUCLAIR_TRIM } from './vauclairBody.ts';
 import { VAUCLAIR_SURFACE, vauclairPanels } from './vauclairPanels.ts';
 import { buildWiper } from './detail/fittings.ts';
@@ -380,12 +381,10 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     }
     add(mergeTrim(slots), M.under, root);
     // The plate, bent to the bumper as it is screwed on.
-    const front = plate(reg, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
-    const bent = new THREE.PlaneGeometry(0.52, 0.112, 12, 1).translate(0, 0.44, 0);
-    const p = bent.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.max(ON.end(Math.abs(p.getX(i)), 0.44, 1), ON.end(Math.abs(p.getX(i)), p.getY(i), 1)) + 0.0105);
-    bent.computeVertexNormals();
-    front.geometry = bent;
+    const reach = (x: number): number => Math.max(...[0.3845, 0.44, 0.4955].map((y) => ON.end(Math.abs(x), y, 1))); // the furthest out the bumper is behind it there
+    const front = numberPlate(reg, { end: 'front', bend: (x) => reach(x) + 0.0105 });
+    front.position.y = 0.44;
+    root.add(front);
   }
 
   // The tail: the lamps in their three bands, the ribbed panel between them with the boot's lock in it, the panel under them, the bumper with the plate let in
@@ -404,7 +403,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     onTail(add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.004, 16).rotateX(Math.PI / 2), M.black, root), -0.297, 0.724, 0.0105);
     putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.bumper, 'bumperRear');
     putPanel(root, P.recess, M.bumper);
-    onTail(plate(reg, '#e8c51c', root, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.452, -0.009);
+    root.add(onTail(numberPlate(reg, { end: 'rear' }), 0, 0.452, -0.009));
     const end = c.tail + 0.03;
     tube([-0.35, 0.2, -0.6], [-0.42, 0.2, end], 0.022, M.rust, root, 14); // the exhaust, a plain pipe back from the engine and out on the right
     tube([-0.12, 0.2, 0.95], [-0.35, 0.2, -0.6], 0.02, M.rust, root, 10);

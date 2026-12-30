@@ -199,15 +199,15 @@ export function sideShape(c: CarBody): THREE.Shape {
 
 /**
  * A car's model: each has its own file (finchModel.js, griffinModel.js, vauclairModel.js) built from its own numbers. `own` is false for one
- * that is nobody's (bought, in an ad's photo, on the road), which leaves off its owner's additions: the Griffin's are Jess's (#1574). `passing` is
- * one that only goes by on the road, built without the small things inside it (the Finch, #2311, and the Griffin, #2318).
+ * that is nobody's (bought, in an ad's photo, on the road), which leaves off its owner's additions: the Griffin's are Jess's (#1574), the
+ * Finch's L plates Amy's (#2301). `passing` is one that only goes by on the road, built without the small things inside it (the Finch, #2311, and the Griffin, #2318).
  */
 export function buildCarModel(
   { kind = 'finch', bodyColor = 0x9fb8cc, reg = null, own = true, passing = false }: { kind?: string; bodyColor?: THREE.ColorRepresentation; reg?: string | null; own?: boolean; passing?: boolean } = {},
 ): THREE.Group {
   if (kind === 'griffin') return buildGriffinModel({ bodyColor, reg, own, passing });
   if (kind === 'vauclair') return buildVauclairModel({ bodyColor, reg });
-  return buildFinchModel({ bodyColor, reg, passing });
+  return buildFinchModel({ bodyColor, reg, own, passing });
 }
 
 /** How a car spec's model is built: its kind, and whether it is its owner's (a bought car has none, `usedSpec`, so none of her things; #1574). */

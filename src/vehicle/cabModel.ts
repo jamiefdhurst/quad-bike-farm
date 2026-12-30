@@ -43,7 +43,6 @@ export const TUB_FLOOR = 1.02; // the tub's floor, clear of the wheel tops (0.96
 const KNOB_Z = 0.4; // the dash face the choke and hand throttle knobs come out of
 const KNOB_TRAVEL = 0.1; // how far a knob pulls out
 const TRANSFER_LOW_LEAN = -0.35; // radians the transfer lever leans back towards you in low range
-export const PLATE = 'FRM 88L'; // the Tor's registration, front and back (an L, 1972)
 
 /** Where the wheels, their mounts and the bodywork box are, for QuadPhysics. */
 export const TOR_LAYOUT = {
@@ -246,7 +245,7 @@ export function seeded(seed: number): () => number {
 }
 
 /**
- * A flat label (plate, badge, rip) on a plane of w by h metres, facing +Z; the caller places and turns it. Has a map, so it isn't merged.
+ * A flat label (badge, rip) on a plane of w by h metres, facing +Z; the caller places and turns it. Has a map, so it isn't merged.
  * `draw(g, W, H)` draws in pixels of a canvas `px` to the metre, because browsers mangle text set at a fraction of a pixel.
  */
 export function label(w: number, h: number, px: number, draw: (g: Ctx, w: number, h: number) => void, parent: THREE.Object3D): THREE.Mesh {
@@ -263,22 +262,6 @@ export function fitText(g: Ctx, str: string, x: number, y: number, size: number,
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(str, x, y);
-}
-
-/** A number plate, white at the front and yellow at the back, with the registration in black, filling most of it. */
-export function plate(text: string, bg: string, parent: THREE.Object3D, { x, y, z, facing }: Facing): THREE.Mesh {
-  const m = label(0.52, 0.13, 800, (g, W, H) => {
-    g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#111';
-    g.lineWidth = H * 0.04;
-    g.strokeRect(H * 0.03, H * 0.03, W - H * 0.06, H - H * 0.06);
-    g.fillStyle = '#111';
-    fitText(g, text, W / 2, H / 2 + H * 0.03, H * 0.72, W * 0.86);
-  }, parent);
-  m.position.set(x, y, z);
-  if (facing < 0) m.rotation.y = Math.PI;
-  return m;
 }
 
 /** A green oval badge with the name in white, on one line or two ("LAND" over "ROVER", for the tailgate). */
