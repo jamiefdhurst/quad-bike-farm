@@ -55,7 +55,7 @@ export const DEFAULT_ENGINE_PARAMS = {
   noStarter: false, // no starter motor at all, only the cord (the mini moto)
   pullSeconds: 0.9, // how long one good yank turns it over
   pullRpmFactor: 1.1, // a perfect yank's speed, as a fraction of the starter's
-  pullGoodMin: 0.45, // seconds holding the cord before the yank that count as a proper pull...
+  pullGoodMin: 0.45, // seconds holding the cord or the pedal before the yank or kick that count as a proper pull...
   pullGoodMax: 1.0, // ...up to here; shorter is weak, longer is a botched yank
   pullLateMax: 1.6, // held longer than this and it's the weakest it gets
   rollMinFraction: 0.08, // bump-start: the wheels turn it over at all from this fraction of full-throttle revs in the gear (src/engine/bumpStart.js)

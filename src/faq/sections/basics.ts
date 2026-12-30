@@ -110,7 +110,7 @@ export const BASICS = {
       q: 'How do I work the choke, the lights or the ignition on a gamepad?',
       a: `Click the right stick in (<kbd>R3</kbd>) and a ring of the jobs the buttons have no room for comes up: ignition, crank, choke,
           fuel tap, lights, indicators, 4WD, diff lock, seat belt, the bucket list and more. Point with the D-pad or the right stick,
-          press <kbd>A</kbd> to do it, <kbd>B</kbd> to cancel. Cranking, the choke and the pull-start hold themselves for a moment, since
+          press <kbd>A</kbd> to do it, <kbd>B</kbd> to cancel. Cranking, the choke and the pull-start or kickstart hold themselves for a moment, since
           they need holding; press any button to let go early.`,
     },
     {
