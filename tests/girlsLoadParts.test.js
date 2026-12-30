@@ -234,8 +234,8 @@ describe('dressGirls', () => {
       all[key] = game.companions.map((c) => ({ id: c.character.id, claimed: c.claimedSpec, shirt: c.shirt, dressed: c.dressed, outfit: c.outfit }));
       expect(game.companions.map((c) => `${c.claimedSpec}:${c.outfit.style.kind}:${c.outfit.poloOpen}`).join(' '), key).toBe(PINNED[key]);
     }
-    // Everything each girl has on, to the colour, against main's.
-    expect(fnv(JSON.stringify(all))).toBe('4331db68');
+    // Everything each girl has on, to the colour. (#2333: a girl whose quad is the RB300 wears its darker green, and nothing else changed.)
+    expect(fnv(JSON.stringify(all))).toBe('6ea52d0c');
   });
 
   it('puts her shirt in her own quad\'s colour, and her voice, names and borrowing on her', () => {
