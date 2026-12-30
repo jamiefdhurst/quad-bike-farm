@@ -69,7 +69,7 @@ type Counter = ReturnType<typeof counterDigits>;
 //   kidsKey:   mini moto, old three-wheeler. A key switch under the bar clamp. asp: the kids' quad's, a round switch between the posts of its clamp (juniorKey.ts).
 //   trail:     the farm bike: a round white-faced speedo to 70 mph in a black bezel, with an odometer drum, an ignition lamp and the key.
 //   mower:     the ride-on mower (#76): a small black panel with an hour meter, a red charge lamp, an amber blade lamp that lights while the blade is engaged, and the key.
-//   plover:    the old bike: a round speedo to 70 mph with an odometer drum, a red ignition lamp and the key, in a cup on the headlamp's top.
+//   plover:    the old bike (ploverDash.ts): a D-shaped speedo to 55 mph with an odometer drum and a red ignition lamp, on the yoke behind the headlamp, and the key in the lamp's back.
 //   tractor:   the tractor (a tractor cluster, TODO 98). Three round dials in chrome bezels set straight into the red metal of the cowl, no housing (a big rev counter with an hour meter and the PTO speed marked, water temperature, fuel), a brass ignition switch, and four warning lamps (temperature, GLOW, CHARGE, OIL).
 //   utv:       the UTV (a side-by-side cluster, TODO 99): a round speedo to 40 mph with its odometer between four lamp pockets (glow, charge, oil, parking brake), a strip of the rest of the tell-tales, a separate fuel and hours unit and a key switch in 3D. It was a basic LCD over symbols for glow, charge, oil, park
 //              (parking brake), a belted figure (flashes while someone sits unbelted), a headlamp (green, blue for main beam) and the key.
