@@ -4,6 +4,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { OWN_PLATES } from './ownPlates.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { PLOVER_BARS_AT, PLOVER_PEGS, PLOVER_RIDER, PLOVER_WHEELS } from './ploverBody.ts';
+import type { KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
 import { addPloverFrame, addPloverPegs, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings } from './ploverChassis.ts';
 import { addPloverEngine } from './ploverEngine.ts';
@@ -42,7 +43,7 @@ function buildWheel(w: { front: boolean }, paint: THREE.Material) {
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
-  buildPloverSpin(spin, MAT, paint, w.front);
+  buildPloverSpin(spin, MAT, paint);
   if (w.front) buildPloverFork(wheel, MAT, paint);
   else buildPloverRearBrake(wheel, MAT, paint);
   mergeStatic(wheel);
@@ -66,6 +67,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   const root = new THREE.Group();
   root.name = 'bodyRoot';
   body.add(root);
+  root.userData.kitFit = { spot: { y: 0.872, z: 0.470, rise: 0.11, back: -0.02 } } satisfies KitFit; // a pair of lamps beside the headlamp's ears, on their bolts
 
   const registration = reg ?? OWN_PLATES.plover;
   const { chain, guard } = addPloverFrame(root, MAT, paint);
@@ -91,6 +93,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   dash.group.userData.keep = true;
   bars.add(dash.group);
   bars.userData.dash = dash;
+  bars.userData.heldAt = new THREE.Vector3(0.120, 0.036, -0.030); // on the bar itself, left of the speedo, for a job that takes hold of it
   const hands = new THREE.Object3D();
   hands.name = 'riderHands';
   bars.add(hands);
@@ -110,7 +113,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   riderAnchor.position.set(0, PLOVER_RIDER.y, PLOVER_RIDER.z);
   riderAnchor.userData.perch = { forward: 0, drop: PLOVER_RIDER.drop }; // down onto the saddle, which is as low as the real one's
   root.add(riderAnchor);
-  const sole = [PLOVER_PEGS.x, PLOVER_PEGS.y + PLOVER_PEGS.r, PLOVER_PEGS.z] as const;
+  const sole = [PLOVER_PEGS.x, PLOVER_PEGS.y + PLOVER_PEGS.r - 0.010, PLOVER_PEGS.z] as const; // (a sole's heel hangs lower than its ball)
   addFootPair(root, 'riderAnchor', [...sole], [-sole[0], sole[1], sole[2]]);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';

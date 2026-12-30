@@ -1,13 +1,13 @@
 import * as THREE from 'three';
-import { bentTube, lathe, mergeStatic, rod, springGeometry } from './quadGeometry.ts';
+import { bentTube, lathe, mergeStatic, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, merged, pair, put, strip } from './quadPieces.ts';
 import { hexBolt, plate, rib, turned } from './barPieces.ts';
+import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
-import { cableGeometry } from '../world/kits/cables.ts';
-import { forkZ, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_SADDLE_SPRING, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
+import { forkZ, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_RAKE, PLOVER_SADDLE_SPRING, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
 
 // What the old bike rolls on (#2340), off photos of a real one: spoked wheels with green rims and small drum brakes, the fork's lower legs, the loop of green
 // tube with its sprung back end, the pedals, the stand folded up under it, and what moves with the springs.
@@ -16,17 +16,17 @@ const R = PLOVER_WHEELS.radius;
 
 // Wheels -----------------------------------------------------------------------
 
-const tyres: { f?: THREE.BufferGeometry; r?: THREE.BufferGeometry } = {};
-const tyre = (front: boolean) => (tyres[front ? 'f' : 'r'] ??= treadTyre(front ? 'rib' : 'road', { radius: R, width: PLOVER_WHEELS.width, rimR: PLOVER_WHEELS.rim - 0.004, count: 30, segments: 40 }));
+let shared: THREE.BufferGeometry | undefined;
+const tyre = (): THREE.BufferGeometry => (shared ??= treadTyre('roadster', { radius: R, width: PLOVER_WHEELS.width, rimR: PLOVER_WHEELS.rim - 0.0075, segments: 28, open: true }));
 /** The drum: how far round, and where its open side is shut by the brake plate. */
 const DRUM = { r: 0.080, half: 0.026 } as const;
 
 /** The tyre, the green rim laced to a small drum with its flanges: all of it turns with the wheel, in `spin`. */
-export function buildPloverSpin(spin: THREE.Object3D, MAT: MatSet, paint: THREE.Material, front: boolean): void {
+export function buildPloverSpin(spin: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   const rim = PLOVER_WHEELS.rim;
-  put(tyre(front), MAT.rubber, spin);
-  const face: [number, number][] = [[rim + 0.0060, -0.0265], [rim - 0.0060, -0.0165], [rim - 0.0060, 0.0165], [rim + 0.0060, 0.0265], [rim + 0.0010, 0.0275], [rim - 0.0085, 0.0180], [rim - 0.0110, 0], [rim - 0.0085, -0.0180], [rim + 0.0010, -0.0275], [rim + 0.0060, -0.0265]];
-  put(strip(lathe(face, 36).rotateZ(-Math.PI / 2)), paint, spin);
+  put(tyre(), MAT.rubber, spin);
+  const face: [number, number][] = [[rim + 0.0045, 0.0322], [rim + 0.0010, 0.0335], [rim - 0.0070, 0.0290], [rim - 0.0115, 0], [rim - 0.0070, -0.0290], [rim + 0.0010, -0.0335], [rim + 0.0045, -0.0322]];
+  put(strip(lathe(face, 28).rotateZ(-Math.PI / 2)), paint, spin);
   // Its spokes run from the drum's flange on one side and the small hub's on the other, half of them each way round.
   const spokes: THREE.BufferGeometry[] = [];
   const n = 18;
@@ -40,7 +40,7 @@ export function buildPloverSpin(spin: THREE.Object3D, MAT: MatSet, paint: THREE.
   }
   put(merged(spokes), MAT.steel, spin).userData.farOff = true;
   const D = DRUM;
-  put(turned([D.half + 0.004, 0, 0], [-1, 0, 0], [[0.0120, 0], [D.r - 0.004, 0], [D.r + 0.008, 0.002], [D.r + 0.008, 0.005], [D.r, 0.007], [D.r, 0.030], [D.r - 0.012, 0.036], [0.0300, 0.040], [0.0240, 0.046], [0.0240, 0.056], [0.0400, 0.057], [0.0400, 0.060], [0.0120, 0.061]], 28), paint, spin);
+  put(turned([D.half + 0.004, 0, 0], [-1, 0, 0], [[D.r - 0.004, 0], [D.r + 0.008, 0.002], [D.r + 0.008, 0.005], [D.r, 0.007], [D.r, 0.030], [D.r - 0.012, 0.036], [0.0240, 0.042], [0.0240, 0.056], [0.0400, 0.057], [0.0400, 0.060], [0.0060, 0.061]], 16), paint, spin);
   mergeStatic(spin);
 }
 
@@ -53,9 +53,9 @@ export function buildPloverFork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE
     ...[1, -1].map((s) => hexBolt([s * (F.x + 0.010), 0, 0], [s * (F.x + 0.0225), 0, 0], 0.0110)),
   ]), MAT.steel, wheel);
   put(merged([1, -1].flatMap((s) => [
-    turned(at(s, 0.292), at(s, 0.4), [[0.0001, 0], [0.0120, 0.002], [0.0165, 0.010], [0.0165, 0.040], [0.0150, 0.052], [0.0150, 0.066], [0.0120, 0.069]], 12), box(0.026, 0.030, 0.034, s * F.x, 0, 0.002, 0.004), hexBolt([s * F.x, -0.004, -0.014], [s * F.x, -0.004, -0.026], 0.0062),
+    turned(at(s, 0.292), at(s, 0.4), [[0.0001, 0], [0.0120, 0.002], [0.0165, 0.010], [0.0165, 0.040], [0.0150, 0.052], [0.0150, 0.066], [0.0120, 0.069]], 10), box(0.026, 0.030, 0.034, s * F.x, 0, 0.002, 0.004), hexBolt([s * F.x, -0.004, -0.014], [s * F.x, -0.004, -0.026], 0.0062),
   ])), paint, wheel);
-  put(turned([0.0315, 0, 0], [1, 0, 0], [[0.0001, 0], [DRUM.r - 0.001, 0], [DRUM.r - 0.001, 0.0025], [DRUM.r - 0.014, 0.0060], [0.0220, 0.0085], [0.0180, 0.0200], [0.0001, 0.0200]], 24), paint, wheel);
+  put(turned([0.0315, 0, 0], [1, 0, 0], [[0.0001, 0], [DRUM.r - 0.001, 0], [DRUM.r - 0.001, 0.0025], [DRUM.r - 0.014, 0.0060], [0.0220, 0.0085], [0.0180, 0.0200], [0.0001, 0.0200]], 16), paint, wheel);
   put(merged([
     // The arm the cable pulls, on its spindle, and the strap from the plate to the leg.
     rod([0.030, 0.046, -0.036], [0.0480, 0.046, -0.036], 0.0055, 8), plate([[-0.0060, -0.006], [0.0060, -0.006], [0.0042, 0.056], [-0.0042, 0.056]], 0, 0.0040, 0.0006).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)).rotateX(-0.55).translate(0.0440, 0.046, -0.036),
@@ -65,20 +65,23 @@ export function buildPloverFork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE
 
 /** The rear brake's plate with its arm, the axle, and the two lugs that hold it to the sliding columns: all of it goes up and down with the wheel. */
 export function buildPloverRearBrake(wheel: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
+  wheel.userData.wheelSize = { r: R, w: 0.075, cx: 0 }; // its hub's width, for a job on the drum: the axle and its lugs reach out past it to the columns
   const P = PLOVER_PLUNGER;
   const ahead = P.z - PLOVER_WHEELS.rearZ;
-  put(turned([-0.0375, 0, 0], [-1, 0, 0], [[0.0001, 0], [DRUM.r - 0.006, 0], [DRUM.r - 0.006, 0.0025], [DRUM.r - 0.020, 0.0060], [0.0200, 0.0080], [0.0200, 0.0160], [0.0001, 0.0160]], 24), paint, wheel, 'brakePlate');
   put(merged([
     rod([-0.104, 0, 0], [0.104, 0, 0], 0.0075, 10), ...[1, -1].flatMap((s) => [hexBolt([s * 0.092, 0, 0], [s * 0.108, 0, 0], 0.0115), rod([s * 0.030, 0, 0], [s * 0.068, 0, 0], 0.0150, 10)]),
     rod([-0.036, -0.044, 0.030], [-0.0540, -0.044, 0.030], 0.0055, 8), plate([[-0.0060, -0.006], [0.0060, -0.006], [0.0042, 0.058], [-0.0042, 0.058]], 0, 0.0040, 0.0006).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)).rotateX(Math.PI - 0.30).translate(-0.0530, -0.044, 0.030),
   ]), MAT.steel, wheel);
-  put(merged([1, -1].map((s) => plate([[-0.020, -0.020], [ahead + 0.004, -0.036], [ahead + 0.017, -0.034], [ahead + 0.017, 0.034], [ahead + 0.004, 0.036], [-0.020, 0.020], [-0.030, 0.008], [-0.030, -0.008]].map(([z, y]): [number, number] => [-z, y]), s * P.x - 0.0080, 0.0160, 0.003).rotateY(Math.PI / 2))), paint, wheel);
+  put(merged([
+    turned([-0.0375, 0, 0], [-1, 0, 0], [[0.0001, 0], [DRUM.r - 0.006, 0], [DRUM.r - 0.006, 0.0025], [DRUM.r - 0.020, 0.0060], [0.0200, 0.0080], [0.0200, 0.0160], [0.0001, 0.0160]], 16),
+    ...[1, -1].map((s) => plate([[-0.020, -0.020], [ahead + 0.004, -0.036], [ahead + 0.017, -0.034], [ahead + 0.017, 0.034], [ahead + 0.004, 0.036], [-0.020, 0.020], [-0.030, 0.008], [-0.030, -0.008]].map(([z, y]): [number, number] => [-z, y]), s * P.x - 0.0080, 0.0160, 0.003).rotateY(Math.PI / 2)),
+  ]), paint, wheel, 'brakePlate');
 }
 
 // The springs --------------------------------------------------------------------
 
 /** What the springs move besides the wheels: the gaiters, on the bars, and the chain with its guard, hung from the gearbox. */
-export interface PloverSprung { gaiters: readonly THREE.Object3D[]; chain: THREE.Object3D; guard: THREE.Object3D }
+export interface PloverSprung { gaiters: THREE.Object3D; chain: THREE.Object3D; guard: THREE.Object3D }
 
 /** Turns `part` about the engine's sprocket so that it reaches to the back axle where it is, a little longer or shorter as our wheel goes straight up and down. */
 function reachAxle(part: THREE.Object3D, axleY: number): void {
@@ -99,14 +102,18 @@ function reachAxle(part: THREE.Object3D, axleY: number): void {
 export function posePloverSprings({ gaiters, chain, guard }: PloverSprung, front: THREE.Object3D, wheelY: readonly number[]): void {
   const [f, r] = wheelY;
   const up = f - R;
-  const back = 0.575 * up;
+  const back = PLOVER_RAKE * up;
   front.position.x -= back * Math.sin(front.rotation.y);
   front.position.z -= back * Math.cos(front.rotation.y);
   const [lo, hi] = PLOVER_FORK.gaiter;
-  for (const g of gaiters) g.scale.y = Math.max(0.15, (hi - lo - up) / (hi - lo));
+  gaiters.scale.y = Math.max(0.15, (hi - lo - up) / (hi - lo));
   reachAxle(chain, r);
   reachAxle(guard, r);
 }
+
+/** A saddle spring's wire, hanging `long` from the origin: five turns, eight sides to a turn. */
+const coil = (long: number, r: number): THREE.BufferGeometry => sweepGeometry(
+  Array.from({ length: 41 }, (_, i) => new THREE.Vector3(Math.cos((i / 8) * Math.PI * 2) * r, (-i / 40) * long, Math.sin((i / 8) * Math.PI * 2) * r)), 0.0038, { radial: 4, caps: false });
 
 // Frame ------------------------------------------------------------------------
 
@@ -117,14 +124,14 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   const run = (pts: readonly (readonly number[])[], x: (i: number) => number): Vec3[] => pts.map(([z, y], i): Vec3 => [x(i), y, z]);
   const head = (y: number): Vec3 => [0, y, forkZ(y) - PLOVER_STEM];
   const columns = [1, -1].flatMap((s) => [
-    turned([s * P.x, P.y0, P.z], [s * P.x, 1, P.z], [[0.0001, 0], [0.0090, 0], [0.0090, 0.006], [0.0165, 0.007], [0.0165, 0.034], [P.r, 0.036], [P.r, 0.092], [0.0130, 0.093], [0.0130, 0.140], [P.r, 0.141], [P.r, 0.196], [0.0165, 0.198], [0.0165, 0.222], [0.0090, 0.224], [0.0090, 0.230], [0.0001, 0.230]], 14),
+    turned([s * P.x, P.y0, P.z], [s * P.x, 1, P.z], [[0.0001, 0], [0.0165, 0.001], [0.0165, 0.034], [P.r, 0.036], [P.r, 0.092], [0.0130, 0.093], [0.0130, 0.140], [P.r, 0.141], [P.r, 0.196], [0.0165, 0.198], [0.0165, 0.222], [0.0090, 0.224], [0.0001, 0.230]], 9),
   ]);
-  const mount = (z: number, y: number, w: number, h: number): THREE.BufferGeometry[] => [1, -1].map((s) => box(0.005, h, w, s * 0.0745, y, z, 0.0012));
+  const mount = (z: number, y: number, w: number, h: number): THREE.BufferGeometry[] => [1, -1].map((s) => rib(0.005, h, w, s * 0.0745, y, z));
   put(merged([
-    rod(head(F.head[0]), head(F.head[1]), 0.0215, 16), ...[F.head[0], F.head[1] - 0.012].map((y) => rod(head(y), head(y + 0.012), 0.0245, 16)),
+    rod(head(F.head[0]), head(F.head[1]), 0.0215, 12), ...[F.head[0], F.head[1] - 0.012].map((y) => rod(head(y), head(y + 0.012), 0.0245, 12)),
     bentTube([head(0.822), ...run(F.top.slice(1), () => 0)], 0.0150, { bend: 0.05, steps: 3 }), bentTube([head(0.786), ...run(F.downtube.slice(1), () => 0)], 0.0145, { bend: 0.10, steps: 4 }),
-    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.012, F.x + 0.006, P.x][i]), 0.0110, { bend: 0.05, steps: 3 }),
-    ...pair(run(F.cradle.slice(0, 6), (i) => [0.006, 0.036, F.x, F.x, 0.070, P.x][i]), 0.0110, { bend: 0.06, steps: 3 }),
+    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.012, F.x + 0.006, P.x][i]), 0.0110, { bend: 0.05, steps: 2 }),
+    ...pair(run(F.cradle.slice(0, 6), (i) => [0.006, 0.036, F.x, F.x, 0.070, P.x][i]), 0.0110, { bend: 0.06, steps: 2, radial: 7 }),
     bentTube(run(F.post, () => 0), 0.0110, { bend: 0.03, steps: 2 }), rod([-0.066, 0.532, -0.262], [0.066, 0.532, -0.262], 0.0085, 8), rod([-F.x, 0.202, -0.292], [F.x, 0.202, -0.292], 0.0090, 8), rod([-F.x, 0.205, 0.010], [F.x, 0.205, 0.010], 0.0080, 8),
     // The engine's two plates off the front tube, the saddle's lugs at the bend with the bar the springs stand on, and the casting at each column's foot and head.
     ...[1, -1].map((s) => plate([[0.166, 0.392], [0.134, 0.380], [0.086, 0.348], [0.092, 0.312], [0.130, 0.300], [0.156, 0.330]].map(([z, y]): [number, number] => [-z, y]), s * 0.018 - 0.002, 0.004, 0.0008).rotateY(Math.PI / 2)),
@@ -132,12 +139,12 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
     ...columns,
     ...[1, -1].map((s) => plate([[-0.612, 0.206], [-0.560, 0.208], [-0.500, 0.216], [-0.500, 0.236], [-0.560, 0.262], [-0.600, 0.262]].map(([z, y]): [number, number] => [-z, y]), s * 0.0770 - 0.0040, 0.0080, 0.002).rotateY(Math.PI / 2)),
     // The strap the mudguard's foot is bolted to, off the strut, and one under the saddle's bar.
-    box(0.060, 0.022, 0.018, 0, 0.300, -0.302, 0.002), box(0.090, 0.004, 0.044, 0, 0.555, -0.352, 0.001), box(0.030, 0.026, 0.004, 0, 0.545, -0.334, 0.001),
+    rib(0.060, 0.022, 0.018, 0, 0.300, -0.302), rib(0.090, 0.004, 0.044, 0, 0.555, -0.352), rib(0.030, 0.026, 0.004, 0, 0.545, -0.334),
     rod([0, 0.610, -0.090], [0, 0.640, -0.112], 0.0100, 8), // the peg the saddle's nose hinges on
   ]), paint, root);
   const S = PLOVER_SADDLE_SPRING;
-  for (const s of [1, -1]) put(springGeometry(S.y1 - S.y0, S.r, 0.0036, 6), MAT.frame, root).position.set(s * S.x, S.y1, S.z);
-  put(merged([1, -1].flatMap((s) => [rod([s * S.x, S.y0 - 0.010, S.z], [s * S.x, S.y0 + 0.004, S.z], 0.0230, 14), rod([s * S.x, S.y1 - 0.004, S.z], [s * S.x, S.y1 + 0.010, S.z], 0.0230, 14)])), MAT.frame, root);
+  for (const s of [1, -1]) put(coil(S.y1 - S.y0, S.r), MAT.frame, root).position.set(s * S.x, S.y1, S.z);
+  put(merged([1, -1].flatMap((s) => [rod([s * S.x, S.y0 - 0.010, S.z], [s * S.x, S.y0 + 0.004, S.z], 0.0230, 9), rod([s * S.x, S.y1 - 0.004, S.z], [s * S.x, S.y1 + 0.010, S.z], 0.0230, 9)])), MAT.frame, root);
   put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.076, 0.517, -0.338], [s * 0.0850, 0.517, -0.338], 0.0085), hexBolt([s * 0.016, 0.344, 0.112], [s * 0.028, 0.344, 0.112], 0.0085)])), MAT.steel, root).userData.farOff = true;
   const C = PLOVER_CHAIN;
   const drive = buildChainDrive(root, { x: C.x, front: C.front, rear: { y: R, z: PLOVER_WHEELS.rearZ, r: C.rearR }, guard: false }); // its own guard is named below
@@ -159,27 +166,30 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   const P = PLOVER_PEGS;
   const rubber = (s: number): THREE.BufferGeometry => {
     const half = P.long / 2;
-    const ribs = Array.from({ length: 14 }, (_, i) => rib(P.long - 0.016, 0.0022, 0.0022, 0, P.r, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((i / 14) * Math.PI * 2)));
-    return merged([turned([-s * half, 0, 0], [s, 0, 0], [[0.0001, 0], [P.r - 0.001, 0], [P.r, 0.003], [P.r, P.long - 0.010], [P.r + 0.0022, P.long - 0.008], [P.r + 0.0015, P.long - 0.002], [0.0001, P.long]], 14), ...ribs]);
+    const ribs = Array.from({ length: 10 }, (_, i) => rib(P.long - 0.016, 0.0022, 0.0022, 0, P.r, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((i / 10) * Math.PI * 2)));
+    return merged([turned([-s * half, 0, 0], [s, 0, 0], [[0.0001, 0], [P.r - 0.001, 0], [P.r, 0.003], [P.r, P.long - 0.010], [P.r + 0.0022, P.long - 0.008], [P.r + 0.0015, P.long - 0.002], [0.0001, P.long]], 10), ...ribs]);
   };
   for (const s of [1, -1]) put(rubber(s), MAT.rubber, root, s > 0 ? 'pegLeft' : 'pegRight').position.set(s * P.x, P.y, P.z);
   // The bar they are on comes down each side to the frame's lower tube, ahead of the gearbox's end.
   const arm: Vec3[] = [[0.052, 0.206, P.z], [0.098, 0.208, P.z], [0.118, P.y - 0.014, P.z], [0.150, P.y, P.z]];
-  put(merged([...pair(arm, 0.0085, { bend: 0.024, steps: 3 }), ...[1, -1].map((s) => rod([s * 0.040, 0.206, P.z], [s * 0.068, 0.206, P.z], 0.0160, 12))]), paint, root);
+  put(merged([...pair(arm, 0.0085, { bend: 0.024, steps: 2, radial: 7 }), ...[1, -1].map((s) => rod([s * 0.040, 0.206, P.z], [s * 0.068, 0.206, P.z], 0.0160, 12))]), paint, root);
   // The brake pedal on the left: off its pivot on the frame, forward under your boot to a broad ribbed pad, and back to the rod for the brake.
   put(merged([
-    rod([0.056, 0.206, -0.036], [0.088, 0.206, -0.036], 0.0125, 12), bentTube([[0.082, 0.206, -0.036], [0.110, 0.204, -0.012], [0.152, 0.226, 0.024], [0.160, 0.236, 0.046]], 0.0068, { bend: 0.03, steps: 3, radial: 7 }),
+    rod([0.056, 0.206, -0.036], [0.088, 0.206, -0.036], 0.0125, 12), bentTube([[0.082, 0.206, -0.036], [0.110, 0.204, -0.012], [0.152, 0.226, 0.024], [0.160, 0.236, 0.046]], 0.0068, { bend: 0.03, steps: 2, radial: 6 }),
     box(0.050, 0.0060, 0.030, 0.163, 0.243, 0.050, 0.0016), ...[-0.0090, 0, 0.0090].map((z) => rib(0.046, 0.0026, 0.0030, 0.163, 0.2470, 0.050 + z)),
-  ]), MAT.steel, root, 'brakePedal');
+  ]), MAT.steel, root);
+  partMark(root, 'brakePedal', 0.163, 0.247, 0.050);
   put(merged([rod([0.0820, 0.206, -0.036], [0.0820, 0.180, -0.040], 0.0050, 7), rod([0.0820, 0.183, -0.040], [0.0640, 0.190, -0.300], 0.0024, 5), rod([0.0640, 0.190, -0.300], [-0.0480, 0.200, -0.560], 0.0024, 5)]), MAT.steel, root).userData.farOff = true;
   // The gear pedal on the right, on the shaft round the kickstart's, down inside your boot and out to a round rubber.
   put(merged([
-    turned([-0.112, 0.307, -0.154], [-1, 0.307, -0.154], [[0.0001, 0], [0.0125, 0], [0.0125, 0.020], [0.0100, 0.022], [0.0001, 0.022]], 12),
-    bentTube([[-0.126, 0.307, -0.154], [-0.1285, 0.286, -0.100], [-0.1300, 0.272, -0.050], [-0.150, 0.264, -0.004], [-0.172, 0.262, 0.020]], 0.0058, { bend: 0.03, steps: 3, radial: 7 }),
-  ]), MAT.steel, root, 'gearPedal');
+    turned([-0.112, 0.307, -0.154], [-1, 0.307, -0.154], [[0.0125, 0], [0.0125, 0.020], [0.0001, 0.022]], 10),
+    bentTube([[-0.126, 0.307, -0.154], [-0.1285, 0.286, -0.100], [-0.1300, 0.272, -0.050], [-0.150, 0.264, -0.004], [-0.172, 0.262, 0.020]], 0.0058, { bend: 0.03, steps: 2, radial: 6 }),
+  ]), MAT.steel, root);
+  partMark(root, 'gearPedal', -0.184, 0.262, 0.020);
   put(turned([-0.166, 0.262, 0.020], [-1, 0.262, 0.020], [[0.0001, 0], [0.0095, 0.001], [0.0110, 0.005], [0.0110, 0.032], [0.0085, 0.036], [0.0001, 0.037]], 12), MAT.rubber, root);
   // The stand, folded back and up along the lower tubes with its two curled feet either side of the wheel, and the spring that holds it there.
   const legs: Vec3[] = [[0.045, 0.186, -0.080], [0.076, 0.180, -0.100], [0.090, 0.166, -0.330], [0.092, 0.172, -0.372], [0.116, 0.176, -0.384]];
-  put(merged([...pair(legs, 0.0085, { bend: 0.022, steps: 3 }), rod([-0.076, 0.186, -0.082], [0.076, 0.186, -0.082], 0.0100, 10), rod([-0.083, 0.173, -0.210], [0.083, 0.173, -0.210], 0.0065, 8)]), paint, root, 'stand');
-  put(merged([rod([0.030, 0.173, -0.210], [0.030, 0.199, -0.290], 0.0060, 7), cableGeometry([[0.030, 0.199, -0.288], [0.032, 0.206, -0.292]], 0.0030, { sag: 0 })]), MAT.steel, root).userData.farOff = true;
+  put(merged([...pair(legs, 0.0085, { bend: 0.022, steps: 2, radial: 6 }), rod([-0.076, 0.186, -0.082], [0.076, 0.186, -0.082], 0.0100, 10), rod([-0.083, 0.173, -0.210], [0.083, 0.173, -0.210], 0.0065, 8)]), paint, root);
+  partMark(root, 'stand', 0, 0.173, -0.210);
+  put(merged([rod([0.030, 0.173, -0.210], [0.030, 0.199, -0.290], 0.0060, 7), rod([0.030, 0.199, -0.288], [0.032, 0.206, -0.292], 0.0030, 6)]), MAT.steel, root).userData.farOff = true;
 }

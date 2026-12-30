@@ -70,11 +70,12 @@ export const PLOVER_PANEL: readonly (readonly [number, number])[] = [
 /** A mudguard as an arc about (y, z) from its foot forward: degrees round from straight up (forward positive), the crown's and the lip's radius, and the half width. */
 export interface GuardArc { y: number; z: number; rows: readonly (readonly [deg: number, crown: number, lip: number, half: number])[] }
 /** The front one, bolted to the shrouds, so it steers but doesn't rise: 11 cm over the tyre for the wheel to come up in. It is drawn in where the fork passes it. */
+/* Between 65 and 15 degrees back it stands up to 2 cm further off the wheel than the photos have it: ours has 10 cm to rise in, back along the fork's slope. */
 export const PLOVER_FRONT_FENDER: GuardArc = {
   y: 0.31, z: 0.655,
   rows: [
-    [-103, 0.396, 0.328, 0.055], [-92, 0.400, 0.330, 0.058], [-80, 0.402, 0.335, 0.060], [-65, 0.403, 0.342, 0.060], [-50, 0.406, 0.349, 0.0565], [-38, 0.411, 0.349, 0.0500], [-28, 0.418, 0.346, 0.0500],
-    [-15, 0.425, 0.342, 0.0560], [0, 0.428, 0.340, 0.0610], [14, 0.426, 0.342, 0.0620], [25, 0.415, 0.352, 0.0610], [31, 0.412, 0.360, 0.0610],
+    [-103, 0.396, 0.328, 0.055], [-92, 0.400, 0.330, 0.058], [-80, 0.402, 0.335, 0.060], [-65, 0.4140, 0.342, 0.060], [-50, 0.4245, 0.349, 0.0565], [-38, 0.4310, 0.349, 0.0500], [-28, 0.4325, 0.346, 0.0500],
+    [-15, 0.4305, 0.342, 0.0560], [0, 0.428, 0.340, 0.0610], [14, 0.426, 0.342, 0.0620], [25, 0.415, 0.352, 0.0610], [31, 0.412, 0.360, 0.0610],
   ],
 };
 /** The rear one, on the frame, down to just behind the engine at the front and with a flick at its tail. */

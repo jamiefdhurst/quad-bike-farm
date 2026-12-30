@@ -24,8 +24,8 @@ export function ploverNeedleAngle(mph: number): number {
 /** The instrument's outline, in metres about its middle: flat below with its corners rounded, half round above; `k` smaller all round. */
 function halfRound(k: number): [number, number][] {
   const [w, top, foot, r] = [0.0465 - k, 0.0405 - k, -0.0270 + k, 0.0120 - k * 0.6];
-  const arc = Array.from({ length: 15 }, (_, i): [number, number] => { const a = (i / 14) * Math.PI; return [Math.cos(a) * w, -0.008 + Math.sin(a) * (top + 0.008)]; });
-  const corner = (s: number): [number, number][] => [0, 45, 90].map((d) => (d * Math.PI) / 180).map((a): [number, number] => [s * (w - r + Math.cos(a) * r), foot + r - Math.sin(a) * r]);
+  const arc = Array.from({ length: 11 }, (_, i): [number, number] => { const a = (i / 10) * Math.PI; return [Math.cos(a) * w, -0.008 + Math.sin(a) * (top + 0.008)]; });
+  const corner = (s: number): [number, number][] => [0, 90].map((d) => (d * Math.PI) / 180).map((a): [number, number] => [s * (w - r + Math.cos(a) * r), foot + r - Math.sin(a) * r]);
   return [...arc, ...corner(-1), ...corner(1).reverse()];
 }
 
@@ -44,19 +44,21 @@ export function buildPloverDash(): { group: THREE.Group; mount: { at: readonly [
   // The body stands forward and down from its face; its rim stands a little proud of the glass, broad and rounded.
   const ring = new THREE.Shape(halfRound(0).map(([x, y]) => new THREE.Vector2(x, y)));
   ring.holes.push(new THREE.Path(halfRound(0.0060).map(([x, y]) => new THREE.Vector2(x, y))));
-  const bezel = new THREE.ExtrudeGeometry(ring, { depth: 0.0060, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0020, bevelOffset: -0.0020, bevelSegments: 2, curveSegments: 4 }).translate(0, 0, -0.0055);
-  put(merged([bezel, plate(halfRound(0.0012), 0.0015, 0.0400, 0.004)]), blackMat, dial, 'dashHousing');
+  const bezel = new THREE.ExtrudeGeometry(ring, { depth: 0.0060, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.0020, bevelOffset: -0.0020, bevelSegments: 1, curveSegments: 4 }).translate(0, 0, -0.0055);
   const face = mmPanel({ x: 0, y: 0, w: 84, h: 64, ox: 42, oy: 36, z: -0.0003, pxPerMm: 8 });
   dial.add(face.mesh);
   const [cx, cy] = [42, 48];
 
   // The switch let into the lamp's back: a black ring, its steel barrel and the key, which turns.
   const lock = new THREE.Group();
-  lock.position.set(0, -0.0560, -0.0520);
+  lock.position.set(0, -0.0430, -0.0580);
   lock.rotation.x = 1.02;
   lock.userData.keep = true;
   group.add(lock);
-  put(turned([0, 0, 0.014], [0, 0, -1], [[0.0001, 0], [0.0225, 0], [0.0225, 0.0110], [0.0205, 0.0150], [0.0150, 0.0170], [0.0100, 0.0170], [0.0092, 0.0155]], 24), blackMat, lock);
+  dial.updateMatrix();
+  lock.updateMatrix();
+  const ringOfIt = turned([0, 0, 0.014], [0, 0, -1], [[0.0001, 0], [0.0225, 0], [0.0225, 0.0110], [0.0205, 0.0150], [0.0150, 0.0170], [0.0100, 0.0170], [0.0092, 0.0155]], 16).applyMatrix4(dial.matrix.clone().invert().multiply(lock.matrix)); // in the one mesh with the speedo, a draw call less
+  put(merged([bezel, plate(halfRound(0.0012), 0.0015, 0.0400, 0.004), ringOfIt]), blackMat, dial, 'dashHousing');
   const key = new THREE.Group();
   key.name = 'ignitionKey';
   key.userData.keep = true;
@@ -89,7 +91,7 @@ export function buildPloverDash(): { group: THREE.Group; mount: { at: readonly [
       const [x, y] = at(ploverNeedleAngle(mph), 30.4);
       text(ctx, String(mph), x, y + (mph === 5 || mph === 55 ? -0.6 : 0), 5.4, '#e4e3da', { align: 'center' });
     }
-    drum(ctx, cx - 13.8, cy - 27.2, miles, 6.6);
+    drum(ctx, cx - 11.5, cy - 25.4, miles, 5.2);
     ctx.fillStyle = '#e4e3da';
     ctx.fillRect(cx - 0.8, cy - 16.4, 1.6, 6);
     text(ctx, 'ASHBY', cx, cy - 7.4, 2.8, '#d6d6cf', { align: 'center', spacing: 0.3 });
@@ -114,7 +116,7 @@ export function buildPloverDash(): { group: THREE.Group; mount: { at: readonly [
 
   return {
     group,
-    mount: { at: [0, 0.018, -0.110], tilt: 0.85 },
+    mount: { at: [0, 0.002, -0.112], tilt: 0.85 },
     update(s, { digits, key: miles }) {
       key.rotation.z = s.keyOn ? KEY_TURN.on : KEY_TURN.off;
       // The needle follows the road speed with a little lag, like a cable.

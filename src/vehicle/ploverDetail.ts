@@ -8,6 +8,8 @@ import { mesh } from './tz65Detail.ts';
 // cover, made for the job that sets its gap (#1458). The rest of the bike is in ploverPanels.ts, ploverChassis.ts, ploverEngine.ts and ploverBars.ts.
 
 const DEG = Math.PI / 180;
+/** Brown moulding, of the plug's cap and the points' heel. */
+export const BAKELITE = paletteMaterial('plastic', { colour: 0x3a211a });
 
 // Fenders ----------------------------------------------------------------------
 
@@ -53,12 +55,12 @@ export function buildPloverPoints(MAT: MatSet, mg: { x: number; y: number; z: nu
   g.userData.keep = true; // its parts keep their names, unmerged (they are what the job works on)
   const at: [number, number, number] = [mg.x - 0.004, mg.y + 0.024, mg.z - 0.002]; // the contacts, a little above the cam
   g.position.set(...at);
-  const fibre = paletteMaterial('plastic', { colour: 0x3a2a1e });
+  const fibre = BAKELITE;
   const tungsten = paletteMaterial('castIron', { colour: 0x8e8b86 });
   const steel = MAT.engineDark;
   const yx = <G extends THREE.BufferGeometry>(geo: G): G => geo.rotateZ(Math.PI / 2); // a cylinder's axis along x, out of the case
   // The back plate, sunk 2 mm into the crankcase's face, and the cam on the crank's end in its middle, its lobe at the top.
-  const plate = paletteMaterial('castIron', { colour: 0x9a9c98 }); // cast alloy, dulled and oily
+  const plate = paletteMaterial('castIron', { colour: 0x8e8b86 }); // cast alloy, dulled and oily
   const plateGeo = yx(new THREE.CylinderGeometry(0.058, 0.058, 0.009, 24)).translate(-0.0045 - 0.006 + 0.0015, -0.024, 0.002);
   mesh(plateGeo, plate, g, 'pointsPlate');
   mesh(yx(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 14)).translate(0.001, -0.024, 0.002), steel, g, 'pointsCam');
@@ -80,8 +82,8 @@ export function buildPloverPoints(MAT: MatSet, mg: { x: number; y: number; z: nu
   // The condenser clamped below, its lead to the arm's spring, and the low-tension lead out through the grommet at the plate's foot.
   mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.022, 12).rotateX(Math.PI / 2).translate(0.002, -0.052, 0.022), MAT.alloy, g, 'pointsCondenser');
   mesh(new THREE.BoxGeometry(0.003, 0.004, 0.012).translate(0.0005, -0.046, 0.022), steel, g, 'pointsCondenserClamp');
-  mesh(cableGeometry([[0.003, -0.052, 0.011], [0.006, -0.03, -0.01], [0.0055, -0.008, -0.027]], 0.0011, { sag: 0.004 }), MAT.rubber, g, 'pointsCondenserLead');
-  mesh(cableGeometry([[0.0055, -0.009, -0.029], [0.004, -0.04, -0.035], [0.0, -0.075, -0.03]], 0.0014, { sag: 0.004 }), MAT.rubber, g, 'pointsLead');
+  mesh(cableGeometry([[0.003, -0.052, 0.011], [0.006, -0.03, -0.01], [0.0055, -0.008, -0.027]], 0.0011, { sag: 0.004, steps: 3, radial: 4 }), MAT.rubber, g, 'pointsCondenserLead');
+  mesh(cableGeometry([[0.0055, -0.009, -0.029], [0.004, -0.04, -0.035], [0.0, -0.075, -0.03]], 0.0014, { sag: 0.004, steps: 3, radial: 4 }), MAT.rubber, g, 'pointsLead');
   mesh(yx(new THREE.CylinderGeometry(0.004, 0.004, 0.006, 10)).translate(-0.001, -0.075, -0.03), MAT.rubber, g, 'pointsGrommet');
   g.traverse((o) => (o.userData.comesOff = true)); // under the cover: no rust patches
   return g;

@@ -46,8 +46,8 @@ describe('every part of the old bike', () => {
     expect(counted).toEqual(Object.fromEntries(Object.entries(PARTS).map(([n, [count]]) => [n, count])));
   });
 
-  it('can be seen from somewhere round it, but for the points under their cover and the plug’s cap up under the tank', () => {
-    expect(unseenParts(model, Object.keys(PARTS).filter((n) => !HIDDEN.test(n) && n !== 'plugCap'))).toEqual([]);
+  it('can be seen from somewhere round it, but for the points under their cover, the plug’s cap up under the tank and the engine’s sprocket, inside its casing as the real one’s is', () => {
+    expect(unseenParts(model, Object.keys(PARTS).filter((n) => !HIDDEN.test(n) && n !== 'plugCap' && n !== 'chainFrontSprocket'))).toEqual([]);
   });
 
   it('shows the points once the cover and its boss and screws are off', () => {

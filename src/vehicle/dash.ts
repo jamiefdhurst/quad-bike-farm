@@ -553,7 +553,7 @@ function buildPlover(): Dash {
     group,
     mount: podMount(group, ...mount.at, mount.tilt),
     update(s) {
-      const o = counterDigits(s.odoMiles, 6);
+      const o = counterDigits(s.odoMiles, 5);
       update(s, { digits: o, key: o.key });
     },
   };

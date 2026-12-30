@@ -192,6 +192,8 @@ export function nodeMiddle(node: THREE.Object3D, out = new THREE.Vector3()): THR
     const sphere = node.geometry.boundingSphere;
     return sphere ? out.copy(sphere.center) : out.set(0, 0, 0);
   }
+  const held: unknown = node.userData.heldAt; // where its hands go, on bars that carry a mudguard and a lamp as well (the Plover's, #2340)
+  if (held instanceof THREE.Vector3) return out.copy(held);
   node.updateWorldMatrix(true, true);
   const inv = node.matrixWorld.clone().invert();
   const box = new THREE.Box3();
@@ -209,6 +211,8 @@ export function nodeMiddle(node: THREE.Object3D, out = new THREE.Vector3()): THR
 
 /** The middle in world space of what `node` shows (its drawn meshes that are shown), or null where it shows nothing: a marker. */
 export function shownMiddle(node: THREE.Object3D): THREE.Vector3 | null {
+  const held: unknown = node.userData.heldAt;
+  if (held instanceof THREE.Vector3) return node.localToWorld(held.clone());
   const shape = drawnMeshes(node);
   return shape.length ? worldBox(shape).getCenter(new THREE.Vector3()) : null;
 }
