@@ -316,7 +316,8 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   const rimKey = `rim${style}|${width}|${s}|${(dished || spun || style === 'junior') && w.front}`;
   let rim = rimCache.get(rimKey);
   if (!rim) rimCache.set(rimKey, (rim = dished ? farm300Rim(cfg.rimR, width, s, !!w.front, farm300 ? 14 : 0) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : style === 'junior' ? juniorRim(rimR, width, s, !!w.front) : spun ? spunRim(rimR, width, s, !!w.front, style === 'racer' ? 24 : 30) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
-  add(rim.rim, cfg.rim, spin);
+  const face = add(rim.rim, cfg.rim, spin);
+  if (style === 'junior') face.userData.keepFar = true; // so small that from far off its tyres would be left as empty rings
   add(rim.dark, MAT.hole, spin);
   add(rim.nuts, MAT.chrome, spin);
 
@@ -2221,8 +2222,6 @@ export function buildQuadModel({
     mount.rotation.x = 0.35;
     bars.add(mount);
     bars.userData.podMount = mount;
-    // On the kids' quad it stands on the bar clamp instead, where the key switch is.
-    if (dashStyle === 'kidsKey') mount.position.set(0, 0.095, 0.0);
   }
   if (farm) {
     // Headlight in a nacelle on the bars, carrying the dash on its top.

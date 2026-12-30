@@ -30,7 +30,7 @@ describe('picking quirks', () => {
     const tractor = { tractor: true, fuel: { noTap: true }, dashStyle: 'tractor' };
     const t = applicableQuirks(featuresOf(tractor));
     for (const k of ['tapStiff', 'seatSplit', 'chokeCreeps', 'fuelHigh']) expect(t).not.toContain(k);
-    expect(applicableQuirks(featuresOf({ id: 'asp', dashStyle: 'kidsKey' }))).not.toContain('seatSplit');
+    expect(applicableQuirks(featuresOf({ id: 'asp', dashStyle: 'asp' }))).not.toContain('seatSplit');
   });
 
   it('every real quad can get at least one quirk', () => {

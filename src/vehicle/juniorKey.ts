@@ -19,7 +19,7 @@ export function buildJuniorKey(): { group: THREE.Group; turn: (on: boolean) => v
   group.name = 'dash';
   const { r, tumbler, face } = KEY_RING;
   put(merged([
-    lathe([[r - 0.006, -0.050], [r - 0.004, -0.012], [r - 0.004, 0.006], [r, 0.008], [r, 0.0185], [r - 0.0015, 0.020], [tumbler + 0.0015, 0.020], [tumbler + 0.0005, 0.017]], 24).rotateX(-Math.PI / 2),
+    lathe([[0.001, -0.050], [r - 0.006, -0.050], [r - 0.004, -0.012], [r - 0.004, 0.006], [r, 0.008], [r, 0.0185], [r - 0.0015, 0.020], [tumbler + 0.0015, 0.020], [tumbler + 0.0005, 0.017]], 24).rotateX(-Math.PI / 2),
   ]), blackMat, group, 'dashHousing');
   const key = new THREE.Group();
   key.name = 'ignitionKey';

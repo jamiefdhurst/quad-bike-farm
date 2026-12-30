@@ -102,8 +102,8 @@ export function addJuniorSwingarm(g: THREE.Object3D, MAT: MatSet, y: number, z: 
     rod([-0.070, 0, 0], [0.058, 0, 0], 0.0230, 10), rod([-0.092, y, z], [0.060, y, z], 0.0330, 14),
     weldedTube([[-0.046, -0.020, -0.210], [0.046, -0.020, -0.210]], 0.0120, 0.016),
     // The drum, with its backing plate, lever and stay.
-    disc([[0.074, 0], [0.074, 0.010], [0.068, 0.014], [0.068, 0.046], [0.056, 0.054], [0.020, 0.056], [0.001, 0.056]], -1, DRUM + 0.024, y, z, 20),
-    rod([DRUM + 0.030, y + 0.048, z + 0.018], [DRUM + 0.026, y + 0.122, z + 0.036], 0.0065, 6), rod([DRUM + 0.034, y - 0.045, z + 0.020], [-0.046, -0.024, -0.200], 0.0070, 6),
+    disc([[0.001, 0], [0.074, 0], [0.074, 0.010], [0.068, 0.014], [0.068, 0.046], [0.056, 0.054], [0.020, 0.056], [0.001, 0.056]], -1, DRUM + 0.024, y, z, 20),
+    rod([DRUM + 0.030, y + 0.048, z + 0.018], [DRUM + 0.026, y + 0.122, z + 0.036], 0.0065, 6), rod([DRUM + 0.029, y - 0.045, z + 0.020], [-0.046, -0.024, -0.200], 0.0070, 6),
   ]), MAT.frame, g);
   // The guard round the back of the sprocket and along the chain's top run, pierced as the real one's is.
   const R = 0.118;
@@ -157,7 +157,7 @@ export function buildJuniorEngine(root: THREE.Object3D, MAT: MatSet): THREE.Grou
   const heads = [...on(1, 0.100, [[-0.150, 0.300], [0.028, 0.322], [0.026, 0.430]]), ...on(-1, 0.104, [[-0.200, 0.302], [-0.176, 0.418], [-0.120, 0.448]])];
   engine.add(bolts(heads, heads.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.alloy, { size: 0.0095, kind: 'hex', washer: false }));
   // The slotted oil plug, and the oil's pump on top of the case with its lines.
-  put(merged([rod([-0.100, 0.370, -0.140], [-0.106, 0.370, -0.140], 0.0165, 12), box(0.060, 0.022, 0.044, -0.080, 0.452, -0.120, 0.004), rod([-0.080, 0.456, -0.120], [-0.080, 0.478, -0.120], 0.0110, 8)]), MAT.engine, engine);
+  put(merged([rod([-0.100, 0.370, -0.140], [-0.106, 0.370, -0.140], 0.0165, 12), box(0.060, 0.022, 0.044, -0.062, 0.436, -0.190, 0.004), rod([-0.062, 0.440, -0.190], [-0.062, 0.462, -0.190], 0.0110, 8), rod([-0.034, 0.438, -0.180], [-0.022, 0.440, -0.176], 0.0065, 8)]), MAT.engine, engine);
   partMark(engine, 'drainPlug', 0, 0.258, -0.050);
   partMark(engine, 'sump', 0, 0.268, 0.028);
   partMark(engine, 'engineMounts', 0.106, 0.300, -0.200);
@@ -171,8 +171,8 @@ export function buildJuniorEngine(root: THREE.Object3D, MAT: MatSet): THREE.Grou
   cyl.position.set(0, 0.424, 0.064);
   cyl.rotation.x = Math.PI / 2 - 0.17;
   engine.add(cyl);
-  put(merged([box(0.104, 0.120, 0.112, 0, 0.056, 0, 0.012), finStack(Array.from({ length: 7 }, (_, i) => [0.010 + i * 0.0145, 0.146, 0.160] as const), 0.0045, 0.024)]), MAT.engine, cyl, 'cylinder');
-  put(merged([box(0.112, 0.034, 0.120, 0, 0.128, 0, 0.012), finStack([[0.114, 0.150, 0.164], [0.128, 0.150, 0.164], [0.142, 0.140, 0.152]], 0.0050, 0.026)]), MAT.engine, cyl, 'cylinderHead');
+  put(merged([box(0.104, 0.120, 0.112, 0, 0.056, 0, 0.012), finStack(Array.from({ length: 7 }, (_, i) => [0.010 + i * 0.0145, 0.146, 0.160] as const), 0.0045, 0.024)]), MAT.frame, cyl, 'cylinder').userData.keepFar = true; // or there is daylight where the engine is from far off
+  put(merged([box(0.112, 0.034, 0.120, 0, 0.128, 0, 0.012), finStack([[0.114, 0.150, 0.164], [0.128, 0.150, 0.164], [0.142, 0.140, 0.152]], 0.0050, 0.026)]), MAT.frame, cyl, 'cylinderHead');
   const nuts = [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]): Vec3 => [a * 0.046, 0.151, b * 0.050]);
   cyl.add(bolts(nuts, [0, 1, 0], MAT.chrome, { size: 0.013, kind: 'hex', washer: false }));
   partMark(cyl, 'engineTop', 0, 0.075, -0.086);
@@ -212,6 +212,7 @@ export function addJuniorBay(root: THREE.Object3D, MAT: MatSet): void {
     // the flange with its two bolts and the stub down on to the barrel
     box(0.066, 0.046, 0.010, C.x, C.y - 0.002, C.z + 0.040, 0.002), rod([C.x, C.y - 0.002, C.z + 0.040], [C.x + 0.048, C.y - 0.032, C.z + 0.096], 0.0190, 10),
     ...[1, -1].map((s) => rod([C.x - 0.022, C.y + s * 0.016, C.z + 0.044], [C.x - 0.022, C.y + s * 0.016, C.z + 0.053], 0.0075, 6)),
+    rod([C.x + 0.026, C.y - 0.012, C.z + 0.048], [C.x + 0.036, C.y - 0.011, C.z + 0.0385], 0.0068, 6), // the union the oil comes in by
     rod([C.x - 0.026, C.y + 0.006, C.z + 0.002], [C.x - 0.031, C.y + 0.006, C.z + 0.002], 0.0065, 8), rod([C.x - 0.026, C.y - 0.002, C.z + 0.020], [C.x - 0.031, C.y - 0.002, C.z + 0.020], 0.0070, 8), // the idle and the air screws
     // the choke's barrel out of its left side, with the hex its plunger screws in by
     rod([C.x + 0.020, C.y + 0.006, C.z + 0.010], [C.x + 0.052, P.y, P.z], 0.0100, 8), rod([C.x + 0.052, P.y, P.z], [P.x - 0.012, P.y, P.z], 0.0105, 10), rod([P.x - 0.014, P.y, P.z], [P.x + 0.004, P.y, P.z], 0.0155, 6),
@@ -225,14 +226,14 @@ export function addJuniorBay(root: THREE.Object3D, MAT: MatSet): void {
   if (clamps) put(clamps, MAT.steel, root);
   put(cableGeometry([[-0.028, 0.862, 0.470], [-0.066, 0.760, 0.400], [-0.092, 0.665, 0.215], [-0.098, 0.630, 0.090], [C.x, C.y + 0.062, C.z + 0.004]], 0.0042, { sag: 0, steps: 5, radial: 5 }), MAT.rubber, root, 'throttleCableLower');
   put(merged([box(0.018, 0.030, 0.074, 0.094, 0.524, 0.140, 0.004), rod([0.094, 0.524, 0.176], [0.094, 0.528, 0.200], 0.0070, 8)]), MAT.plastic, root); // the box the brake's cable is joined in, with its cover's screws
-  put(cableGeometry([[0.028, 0.862, 0.470], [0.066, 0.740, 0.400], [0.098, 0.610, 0.270], [0.092, 0.530, 0.150], [0.076, 0.476, -0.110], [0.020, 0.470, -0.300], [DRUM + 0.030, 0.426, -0.584]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, root, 'brakeCableLower');
-  // The oil's tank, a yellowed plastic one under the deck on the right, with its black cap, its line to the pump and the pump's to the barrel.
+  put(cableGeometry([[0.028, 0.862, 0.470], [0.066, 0.740, 0.400], [0.099, 0.620, 0.290], [0.094, 0.530, 0.208], [0.094, 0.524, 0.140], [0.076, 0.476, -0.110], [0.020, 0.470, -0.300], [DRUM + 0.030, 0.426, -0.584]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, root, 'brakeCableLower');
+  // The oil's tank, a yellowed plastic one under the deck on the right, with its black cap, its line to the pump and the pump's round the inside of the air box to the inlet.
   put(merged([
     loftGeometry([{ z: -0.700, w: 0.070, y0: 0.500, y1: 0.572, x: -0.062 }, { z: -0.690, w: 0.092, y0: 0.488, y1: 0.584, x: -0.062 }, { z: -0.540, w: 0.092, y0: 0.488, y1: 0.584, x: -0.062 }, { z: -0.528, w: 0.070, y0: 0.500, y1: 0.572, x: -0.062 }], { exponent: 5, segments: 16 }),
-    cableGeometry([[-0.062, 0.504, -0.535], [-0.066, 0.470, -0.440], [-0.100, 0.470, -0.260], [-0.080, 0.476, -0.122]], 0.0046, { sag: 0.004, steps: 5, radial: 5 }),
-    cableGeometry([[-0.092, 0.462, -0.100], [-0.120, 0.474, -0.020], [-0.104, 0.440, 0.070], [-0.064, 0.436, 0.108]], 0.0040, { sag: 0, steps: 5, radial: 5 }),
+    cableGeometry([[-0.062, 0.504, -0.535], [-0.066, 0.470, -0.440], [-0.072, 0.476, -0.270], [-0.062, 0.460, -0.190]], 0.0046, { sag: 0.004, steps: 5, radial: 5 }),
+    cableGeometry([[-0.024, 0.440, -0.177], [-0.010, 0.472, -0.130], [-0.006, 0.488, -0.060], [-0.012, 0.498, 0.010], [-0.030, 0.506, 0.046], [-0.050, 0.509, 0.0645]], 0.0040, { sag: 0, steps: 5, radial: 5 }),
     cableGeometry([[0, 0.870, 0.150], [0.004, 0.925, 0.190], [0.010, 0.955, 0.290], [0.012, 0.900, 0.390], [0.010, 0.800, 0.450]], 0.0050, { sag: 0, steps: 5, radial: 6 }), // the cap's breather, looped up to the column
-  ]), paletteMaterial('plastic', { colour: 0xd3a563 }), root);
+  ]), paletteMaterial('plastic', { colour: 0xd3a563 }), root, 'oilLines');
   put(rod([-0.062, 0.580, -0.650], [-0.062, 0.602, -0.650], 0.0240, 12), MAT.plastic, root);
 }
 

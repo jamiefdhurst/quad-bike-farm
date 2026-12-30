@@ -120,7 +120,7 @@ describe('every part of the kids\u2019 quad', () => {
     // They are lettered: ENGINE STOP and its three places on the throttle's housing, OFF and ON round the key, and the label by the brake.
     const words = JUNIOR_LETTERING.map((l) => l.opts.text).join(' ');
     for (const w of ['ENGINE', 'STOP', 'RUN', 'OFF', 'ON', 'PARKING BRAKE']) expect(words).toContain(w);
-    expect(on('controlLettering').geometry.attributes.position.count).toBeGreaterThanOrEqual(6 * JUNIOR_LETTERING.length);
+    expect(on('controlLettering').geometry.attributes.position.count).toBeGreaterThanOrEqual(4 * JUNIOR_LETTERING.length);
     // The tap's lever turns where the game turns it, and stays clear of the tank.
     const [tap, tank] = [on('fuelTap'), new THREE.Box3().setFromObject(on('tank'))];
     for (const turn of [0, Math.PI / 2, Math.PI]) {

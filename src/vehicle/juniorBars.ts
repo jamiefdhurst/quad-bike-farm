@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, lathe, rod, sweepGeometry } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import { box, merged, put, strip } from './quadPieces.ts';
@@ -42,7 +43,7 @@ export const juniorBar = (): THREE.BufferGeometry => bentTube([...JUNIOR_BAR, ..
 /** A grip, standing on its inner end's fixed point and running up its own y: a deep flange against the controls, rows of raised blocks round it and a fat rounded end. */
 export function juniorGrip(): THREE.BufferGeometry {
   const [r, long] = [0.0205, 0.117];
-  const parts: THREE.BufferGeometry[] = [lathe([[TUBE, -0.036], [r + 0.0065, -0.036], [r + 0.0060, -0.032], [r + 0.0025, -0.026], [r, -0.019], [r, long - 0.014], [r + 0.0022, long - 0.010], [r + 0.0024, long - 0.003], [r - 0.0040, long + 0.001], [0.001, long + 0.001]], 18)];
+  const parts: THREE.BufferGeometry[] = [lathe([[TUBE - 0.009, -0.036], [r + 0.0065, -0.036], [r + 0.0060, -0.032], [r + 0.0025, -0.026], [r, -0.019], [r, long - 0.014], [r + 0.0022, long - 0.010], [r + 0.0024, long - 0.003], [r - 0.0040, long + 0.001], [0.001, long + 0.001]], 18)];
   const [from, to] = [-0.016, long - 0.016];
   for (let k = 0; k < 4; k++) for (let i = 0; i < 6; i++) {
     const deep = (to - from) / 4;
@@ -60,13 +61,6 @@ export const JUNIOR_LETTERING = [
   { kind: 'label', opts: { text: 'OFF', ink: '#d8d8d2' } },
   { kind: 'label', opts: { text: 'ON', ink: '#d8d8d2' } },
 ] as const;
-
-/** The frame a control's face is drawn in, at a point on the bar: x to the rider's right, y up the face and z out of it, towards the rider's eyes. */
-function facing(x: number, y: number, z: number, lean: number): THREE.Matrix4 {
-  const out = new THREE.Vector3(0, Math.sin(lean), -Math.cos(lean));
-  const right = new THREE.Vector3(-1, 0, 0);
-  return new THREE.Matrix4().makeBasis(right, new THREE.Vector3().crossVectors(out, right), out).setPosition(x, y, z);
-}
 
 /** A printed piece of the sheet, `wide` metres across, flat at the middle of a frame and a hair off its face. */
 function printed(p: SheetPlace, wide: number, x: number, y: number, z: number): THREE.BufferGeometry {
@@ -102,13 +96,17 @@ function addJuniorControls(bars: THREE.Object3D, MAT: MatSet): void {
   put(merged([-0.040, 0.040].flatMap((x) => [rod([x, -0.028, -0.018], [x, -0.021, -0.019], 0.0095, 6), new THREE.SphereGeometry(0.0082, 8, 5).translate(x, -0.020, -0.019), rod([x, -0.080, -0.030], [x, -0.080, -0.036], 0.0085, 6)])), MAT.chrome, bars);
   // The foam pad with a strap round it at each end.
   put(merged([
-    lathe([[0.012, -C.half], [C.pad - 0.004, -C.half], [C.pad, -C.half + 0.006], [C.pad, C.half - 0.006], [C.pad - 0.004, C.half], [0.012, C.half]], 16).rotateZ(Math.PI / 2).translate(0, C.y, C.z),
+    lathe([[0.006, -C.half], [C.pad - 0.004, -C.half], [C.pad, -C.half + 0.006], [C.pad, C.half - 0.006], [C.pad - 0.004, C.half], [0.006, C.half]], 16).rotateZ(Math.PI / 2).translate(0, C.y, C.z),
     ...[-0.080, 0.080].map((x) => lathe([[C.pad, -0.009], [C.pad + 0.0024, -0.008], [C.pad + 0.0024, 0.008], [C.pad, 0.009]], 16).rotateZ(Math.PI / 2).translate(x, C.y, C.z)),
   ]), MAT.rubber, bars, 'barPad');
 
   // Right: the throttle's cast housing in its two halves, its screws, the ferrule its cable leaves by, and the thumb lever under it.
   const T = juniorBarAt(JUNIOR_THUMB);
-  const F = facing(-JUNIOR_THUMB, T.y - 0.004, T.z - 0.003, 0.80).multiply(new THREE.Matrix4().makeRotationZ(0.19)); // square to the bar, which rises as it goes out
+  // Square to the bar, which rises and sweeps back as it goes out, and proud of it, so the bar goes in at its sides and its face is whole.
+  const [near, far] = [juniorBarAt(JUNIOR_THUMB - 0.02), juniorBarAt(JUNIOR_THUMB + 0.02)];
+  const outward = new THREE.Vector3(-0.04, far.y - near.y, far.z - near.z).normalize();
+  const proud = new THREE.Vector3(0, Math.sin(0.80), -Math.cos(0.80)).projectOnPlane(outward).normalize();
+  const F = new THREE.Matrix4().makeBasis(outward, new THREE.Vector3().crossVectors(proud, outward), proud).setPosition(-JUNIOR_THUMB, T.y - 0.002, T.z - 0.005);
   const half = (from: number, deep: number, grow: number) => new THREE.ExtrudeGeometry(new THREE.Shape(HOUSING.map(([u, v]) => new THREE.Vector2(u * grow, v * grow))), { depth: deep, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelOffset: -0.003, bevelSegments: 1 }).translate(0, 0, from);
   put(merged([half(0.001, 0.020, 1), half(-0.026, 0.024, 0.97), rod([-0.040, -0.020, -0.006], [-0.064, -0.020, -0.010], 0.0110, 8), rod([-0.064, -0.020, -0.010], [-0.076, -0.020, -0.012], 0.0075, 8)]).applyMatrix4(F), MAT.alloy, bars, 'thumbHousing');
   put(merged([[-0.030, 0.040], [0.029, -0.012]].map(([u, v]) => rod([u, v, 0.022], [u, v, 0.029], 0.0080, 12))).applyMatrix4(F), MAT.chrome, bars);
@@ -168,22 +166,12 @@ function addJuniorControls(bars: THREE.Object3D, MAT: MatSet): void {
   const key = DASH_PLACE.asp;
   const face = new THREE.Matrix4().makeTranslation(...key.pos).multiply(new THREE.Matrix4().makeRotationX(key.tilt)).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
   const round = (p: SheetPlace, wide: number, turn: number) => printed(p, wide, 0, (KEY_RING.r + KEY_RING.tumbler) / 2 + 0.0005, -KEY_RING.face + 0.0004).applyMatrix4(new THREE.Matrix4().makeRotationZ(turn)).applyMatrix4(face);
-  put(merged2([round(off, 0.034, Math.PI / 4), round(on, 0.034, -Math.PI / 4), printed(engine, 0.062, -0.001, 0.0190, 0.0242).applyMatrix4(F), printed(label, 0.058, 0, 0, TUBE + 0.0012).applyMatrix4(lies)]), print.material, bars, 'controlLettering');
+  put(mergeGeometries([round(off, 0.034, Math.PI / 4), round(on, 0.034, -Math.PI / 4), printed(engine, 0.062, -0.001, 0.0190, 0.0242).applyMatrix4(F), printed(label, 0.058, 0, 0, TUBE + 0.0012).applyMatrix4(lies)]), print.material, bars, 'controlLettering');
 
   // The cables: the brake's from the hood and the throttle's from its ferrule, looping ahead of the pad and down by the column.
   const from = new THREE.Vector3(-0.070, -0.020, -0.011).applyMatrix4(F);
   put(cableGeometry([[JUNIOR_PERCH_X - 0.070, P.y + 0.018, P.z + 0.050], [0.110, 0.072, 0.046], [0.056, 0.020, 0.050], [0.030, -0.066, 0.040], [0.024, -0.104, 0.036], [0.015, -0.126, 0.014], [0.012, -0.165, 0.002]], 0.0046, { sag: 0.003, steps: 6, radial: 5 }), MAT.rubber, bars, 'brakeCable');
   put(cableGeometry([[from.x, from.y, from.z], [-0.128, 0.052, 0.040], [-0.066, 0.006, 0.050], [-0.030, -0.070, 0.040], [-0.024, -0.104, 0.036], [-0.015, -0.126, 0.014], [-0.012, -0.165, 0.002]], 0.0040, { sag: 0.003, steps: 6, radial: 5 }), MAT.rubber, bars, 'throttleCable');
-}
-
-/** Printed pieces as one mesh, keeping where each is on the sheet. */
-function merged2(gs: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal', 'uv']) {
-    const all = gs.map((g) => (g.index ? g.toNonIndexed() : g).attributes[name]);
-    out.setAttribute(name, new THREE.Float32BufferAttribute(all.flatMap((a) => Array.from(a.array)), all[0].itemSize));
-  }
-  return out;
 }
 
 /** Turns the red knob: up at RUN with the engine able to run, round to OFF with it not. */

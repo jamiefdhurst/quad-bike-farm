@@ -71,12 +71,12 @@ export const TANK: Net = [
   [[0, 0.827, 0], [0.055, 0.819, 0], [0.089, 0.778, 0], [0.110, 0.721, 0], [0.128, 0.660, 0], [0.126, 0.627, 0]],
   [[0, 0.786, -0.081], [0.055, 0.778, -0.081], [0.091, 0.738, -0.081], [0.113, 0.697, -0.081], [0.130, 0.648, -0.078], [0.126, 0.629, -0.073]],
 ];
-/** The seat, from its nose on the tank back: down between the knees, and up again to the piped panel at the back. The middle first, its lower edge last. */
+/** The seat, from its nose on the tank back, its front edge lying on the tank's shoulders: down between the knees, and up again to the piped panel at the back. The middle first, its lower edge last. */
 export const SEAT: Net = [
-  [[0, 0.848, 0.084], [0.049, 0.846, 0.083], [0.089, 0.841, 0.075], [0.113, 0.832, 0.062], [0.130, 0.822, 0.049]],
-  [[0, 0.872, 0.049], [0.057, 0.869, 0.047], [0.097, 0.856, 0.041], [0.123, 0.822, 0.026], [0.133, 0.786, 0.013]],
-  [[0, 0.879, 0.008], [0.065, 0.875, 0.006], [0.110, 0.854, 0], [0.136, 0.792, -0.013], [0.139, 0.734, -0.019]],
-  [[0, 0.864, -0.065], [0.075, 0.861, -0.065], [0.123, 0.837, -0.068], [0.149, 0.752, -0.075], [0.144, 0.671, -0.076]],
+  [[0, 0.834, 0.088], [0.049, 0.829, 0.087], [0.074, 0.814, 0.080], [0.085, 0.801, 0.070], [0.091, 0.788, 0.056]],
+  [[0, 0.872, 0.049], [0.057, 0.869, 0.047], [0.095, 0.854, 0.041], [0.112, 0.822, 0.026], [0.098, 0.776, 0.013]],
+  [[0, 0.879, 0.008], [0.065, 0.875, 0.006], [0.110, 0.854, 0], [0.132, 0.792, -0.013], [0.117, 0.730, -0.019]],
+  [[0, 0.864, -0.065], [0.075, 0.861, -0.065], [0.123, 0.837, -0.068], [0.149, 0.752, -0.075], [0.136, 0.671, -0.076]],
   [[0, 0.832, -0.138], [0.081, 0.828, -0.138], [0.133, 0.802, -0.139], [0.159, 0.713, -0.141], [0.154, 0.644, -0.141]],
   [[0, 0.809, -0.195], [0.086, 0.806, -0.195], [0.141, 0.780, -0.198], [0.167, 0.697, -0.204], [0.162, 0.631, -0.207]],
   [[0, 0.791, -0.267], [0.091, 0.788, -0.267], [0.148, 0.764, -0.271], [0.173, 0.686, -0.276], [0.167, 0.627, -0.279]],
@@ -107,7 +107,7 @@ export const REAR: Net = [
 ];
 /** The deck across behind the seat, from under it back over the edge. */
 export const TAIL: Net = [
-  [[0, 0.786, -0.690], [0.073, 0.785, -0.690], [0.143, 0.760, -0.706]],
+  [[0, 0.786, -0.690], [0.073, 0.785, -0.690], [0.1445, 0.750, -0.704]],
   [[0, 0.772, -0.721], [0.073, 0.772, -0.721], [0.133, 0.754, -0.738]],
   [[0, 0.734, -0.765], [0.073, 0.734, -0.765], [0.131, 0.718, -0.772]],
   [[0, 0.694, -0.799], [0.073, 0.694, -0.799], [0.126, 0.683, -0.806]],
@@ -118,7 +118,7 @@ const NOSE_FINE = { along: 2, across: 1 } satisfies SkinOpts;
 const FRONT_FINE = { along: 2, across: 2 } satisfies SkinOpts;
 const TANK_FINE = { along: 1, across: 2 } satisfies SkinOpts;
 const SEAT_FINE = { along: 1, across: 2 } satisfies SkinOpts;
-const REAR_FINE = { along: 2, across: 1, sharpRows: [11] } satisfies SkinOpts;
+const REAR_FINE = { along: 2, across: 2, sharpRows: [11] } satisfies SkinOpts;
 
 /** The nets as the photos are laid over them, for the tests and for whoever measures again. */
 export const JUNIOR_NETS = { NOSE, FRONT, TONGUE, TANK, SEAT, REAR, TAIL } as const;
@@ -192,14 +192,14 @@ export function tankGeometry(): THREE.BufferGeometry {
 /** The seat, its lower edge turned under. */
 export function seatGeometry(): THREE.BufferGeometry {
   const seat = fairNet(SEAT, SEAT_FINE);
-  // Its underside, which shows when it is lifted off: dished, so its base plate lies on it inside the edge.
-  const under: Net = SEAT.map((row, i): Vec3[] => {
+  // Its underside, which shows when it is lifted off: dished, so its base plate lies on it inside the edge, and with the seat's own columns, so the
+  // two close along the front with no crack between them.
+  const under = seat.map((row, i): Vec3[] => {
     const [x, y, z] = row[row.length - 1];
     const floor = Math.max(i < 3 ? y - 0.004 : y + 0.006, 0.680); // lower at its steep nose, where the skin turns in close over it
-    if (i === 0) return [[0, row[0][1] - 0.006, row[0][2]], [row[2][0], row[2][1] - 0.006, row[2][2]], [x, y, z]]; // its front edge, by its thickness
-    return [[0, floor, row[0][2]], [x * 0.80, floor, row[2][2]], [x, y, z]];
+    return i === 0 ? row : row.map((p, j): Vec3 => { const t = j / (row.length - 1); return j === row.length - 1 ? [x, y, z] : [x * t * 0.95, floor, p[2]]; });
   });
-  return parts([forwards.skin(under, 0.5), backwards.skin(seat, 1.2), backwards.edge(seat, 'end', { thick: 0.008, back: 0.012, from: 3 }), backwards.edge(seat, 'first', { thick: 0.006, back: 0.002, to: 4 }), backwards.edge(seat, 'last', { thick: 0.010, back: 0.03 })].map(bothSides));
+  return parts([forwards.skin(under, 0.5), backwards.skin(seat, 1.2), backwards.edge(seat, 'end', { thick: 0.008, back: 0.012, from: 3 }), backwards.edge(seat, 'last', { thick: 0.010, back: 0.03 })].map(bothSides));
 }
 
 /** The left side of the rear moulding: the mudguard and the panel down to the footrest. */

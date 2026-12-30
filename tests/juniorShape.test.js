@@ -107,7 +107,7 @@ describe('the kids\u2019 quad\u2019s shape', () => {
     const along = (line, n) => line.slice(1).flatMap((b, i) => Array.from({ length: n }, (_, k) => line[i].map((v, j) => v + (b[j] - v) * (k / n))));
     const seams = {
       'the ridge and the mudguard': fairNet(JUNIOR_NETS.FRONT, { along: 2, across: 1 }).slice(3, 11).map((row) => row[0]).reverse(), // (ahead of that it falls away from these eyes)
-      'the seat and the tank': [[0, 0.852, 0.082], [0.049, 0.848, 0.081], [0.089, 0.838, 0.072]],
+      'the seat and the tank': [[0, 0.838, 0.086], [0.049, 0.832, 0.085], [0.089, 0.814, 0.076]],
       'the seat and the side': [[0.160, 0.640, -0.207], [0.166, 0.634, -0.279], [0.172, 0.648, -0.344], [0.178, 0.662, -0.410], [0.182, 0.684, -0.481], [0.180, 0.712, -0.554], [0.172, 0.736, -0.618]],
       'the seat and the deck': [[0, 0.780, -0.722], [0.073, 0.780, -0.721], [0.120, 0.770, -0.720]],
       'the deck and the mudguard': [[0.133, 0.752, -0.740], [0.131, 0.716, -0.772], [0.126, 0.684, -0.805]],
@@ -117,6 +117,8 @@ describe('the kids\u2019 quad\u2019s shape', () => {
         for (const [what, line] of Object.entries(seams)) if (!(eye[2] < -0.5 && /ridge|tank/.test(what)) && !(eye[2] > 0.05 && /deck/.test(what))) for (const p of along(line, 12)) for (const d of [-0.004, 0, 0.004]) look(what, eye, [s * p[0], p[1] + d * 0.5, p[2] + d], 0.06);
       }
     }
+    // From low ahead, under the seat's front edge and across the tank (it once stood clear of it there).
+    for (const s of [1, -1]) for (let x = 0; x <= 0.05; x += 0.01) for (let y = 0.836; y <= 0.846; y += 0.002) look("the seat's front edge", [s * 1.3, 0.93, 0.95], [s * x, y, 0.076], 0.06);
     // From the seat, all of the well between the ridge and the tank.
     for (const eye of [[0, 1.69, -0.22], [0.3, 1.8, -0.1], [-0.3, 1.8, 0.1]]) for (let x = -0.05; x <= 0.051; x += 0.01) for (let z = 0.20; z <= 0.38; z += 0.005) look('the well', eye, [x, 0.84, z], 0.10);
     expect(open.slice(0, 20)).toEqual([]);
@@ -179,6 +181,29 @@ describe('the kids\u2019 quad\u2019s shape', () => {
     expect(openTubeEnds(tubes, holds)).toEqual([]);
   });
 
+  it('has a drum closed on its inner face, and its oil\u2019s lines clear of the air box and ending on something at both ends', () => {
+    // Along the axle from the middle: the first thing met on the right is the drum's backing plate, not the ground through it.
+    const axle = at([0, 0.3, JUNIOR_WHEELS.zRear]);
+    const right = at([-1, 0.3, JUNIOR_WHEELS.zRear]).sub(axle).normalize();
+    for (const [up, back] of [[0.055, 0], [0, 0.055], [-0.055, 0], [0.04, -0.04]]) {
+      const from = axle.clone().add(new THREE.Vector3(0, up * size(), back * size()));
+      const hit = new THREE.Raycaster(from, right).intersectObjects(solid(), false)[0];
+      expect(hit.distance / size(), `the drum at ${up}, ${back}`).toBeLessThan(0.12);
+    }
+    const lines = part('oilLines');
+    const airbox = box('airbox');
+    const [mid, r] = [airbox.getCenter(new THREE.Vector3()), (airbox.max.y - airbox.min.y) / 2];
+    const p = new THREE.Vector3();
+    for (let i = 0; i < lines.geometry.attributes.position.count; i++) {
+      lines.localToWorld(p.fromBufferAttribute(lines.geometry.attributes.position, i));
+      if (p.z > airbox.min.z && p.z < airbox.max.z) expect(Math.hypot(p.x - mid.x, p.y - mid.y), 'an oil line in the air box').toBeGreaterThan(r);
+    }
+    for (const [what, end] of [['the pump', [-0.062, 0.460, -0.190]], ['the pump\u2019s spout', [-0.024, 0.440, -0.177]], ['the inlet\u2019s union', [-0.050, 0.509, 0.0645]]]) {
+      const near = Math.min(...solid().filter((o) => o !== lines).map((o) => distance(o, at(end))));
+      expect(near, `${what} has the end of its line`).toBeLessThan(0.007);
+    }
+  });
+
   it('has nothing held by one end alone: what is bolted on touches what carries it', () => {
     for (const [what, name] of [['the silencer', 'silencer'], ['the tap', 'fuelTapBody'], ['the pull start', 'recoilCover'], ['the air box', 'airbox'], ['the crankcase', 'crankcase'], ['the carb', 'carb'], ['the bumper', 'bumper'], ['the throttle', 'thumbHousing'], ['the stop knob', 'killKnob'], ['the key', 'dashHousing'], ['the pad', 'barPad'], ['the lever', 'parkBrakeLever'], ['the stop cord', 'stopCord']]) {
       const mine = [];
@@ -225,5 +250,11 @@ describe('the kids\u2019 quad\u2019s shape', () => {
 
   it('keeps its shape from far off: its plastics, seat, tank and bars stay when its small parts are left out', () => {
     for (const name of ['frontBody', 'tank', 'seat', 'tail', 'fender_fl', 'fender_rr', 'bumper', 'frameTubes']) expect(isSmallPart(part(name)) || !!part(name).userData.farOff, name).toBe(false);
+    // Its wheels are small enough to be taken for bolts, which left four empty tyres.
+    for (const w of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
+      const kept = [];
+      part(w).traverse((o) => { if (o.isMesh && !isSmallPart(o)) kept.push(o); });
+      expect(kept.length, `${w}'s tyre and its rim`).toBeGreaterThanOrEqual(2);
+    }
   });
 });
