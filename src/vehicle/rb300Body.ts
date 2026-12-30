@@ -9,7 +9,7 @@ import { paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import type { KitFit } from './kitFit.ts';
-import { bar, box, cast, disc, flipX, archSide, laid, merged, pair, put, sizeOf, strip, type BarDecay } from './quadPieces.ts';
+import { bar, box, cast, disc, flipX, archSide, laid, merged, pair, put, sizeOf, strip, weldedTube, type BarDecay } from './quadPieces.ts';
 import { flapNet, frontFlareGeometry, frontFlareNet, frontPanelGeometry, grooveBacks, rearFlareGeometry, rearFlareNet, rearPanelGeometry, seatGeometry, seatSeam, sidePanelGeometry, tankGeometry, SHIELD } from './rb300Deck.ts';
 
 // What stands on and round the RB300's plastics (#2333): the grey guard with the two lamps in it, the racks, the leaning back with its lamps and
@@ -118,11 +118,13 @@ export function cagePieces(): CagePiece[] {
 export function addRb300Front(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.MeshStandardMaterial, grey: THREE.Material): void {
   const face = RB300_FACE;
   const C = RB300_CAGE;
-  const own = new Set(['topRail', 'midRail', 'upright', 'lowRail', 'basketSide']); // bent in one piece each
+  const own = new Set(['topRail', 'midRail', 'upright', 'lowRail', 'basketSide', 'winchArm', 'winchBar']); // bent in one piece each
+  const arm = basketAt(0.426);
   put(merged([
-    bentTube([[-C.x, C.topY, C.z], [C.x, C.topY, C.z], [C.x, C.midY, C.z], [-C.x, C.midY, C.z]], C.r, { bend: 0.055, steps: 5, closed: true }),
-    bentTube([[C.basketX, C.midY, C.z], [C.lowX, C.lowY, C.lowZ], [-C.lowX, C.lowY, C.lowZ], [-C.basketX, C.midY, C.z]], C.r, { bend: 0.045, steps: 5 }),
-    ...cagePieces().filter((p) => !own.has(p.name)).map((p) => rod(p.pts[0], p.pts[1], p.r, 7)),
+    bentTube([[-C.x, C.topY, C.z], [C.x, C.topY, C.z], [C.x, C.midY, C.z], [-C.x, C.midY, C.z]], C.r, { bend: 0.055, steps: 4, closed: true }),
+    weldedTube([[C.basketX, C.midY, C.z], [C.lowX, C.lowY, C.lowZ], [-C.lowX, C.lowY, C.lowZ], [-C.basketX, C.midY, C.z]], C.r, C.r, { bend: 0.045, steps: 3 }),
+    weldedTube([arm, [WINCH.x, WINCH.y, WINCH.z], [-WINCH.x, WINCH.y, WINCH.z], [-arm[0], arm[1], arm[2]]], 0.0105, C.r, { bend: 0.025, steps: 3 }), // the winch's arms and the bar between them
+    ...cagePieces().filter((p) => !own.has(p.name)).map((p) => weldedTube(p.pts, p.r, C.r)),
     box(0.386, 0.006, 0.120, 0.015, WINCH.y + 0.0115, WINCH.z + 0.045, 0.0015), // the plate the winch is bolted to
   ]), grey, root, 'cageLoop');
   const [w, h] = [face.lampW - 0.014, face.lampH - 0.014];
@@ -135,8 +137,8 @@ export function addRb300Front(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.
     const lens = put(fluteLens(paddedSlab(w, h, 0.012, 0.009, false), lensMat, 'rect').translate(x, face.lampY, face.z + 0.006), lensMat, root, s > 0 ? 'headlightLeft' : 'headlightRight');
     lens.userData.keep = true;
     // Each stands on two short brackets from the guard's lower tube, and is held behind by a stay in to the post.
-    for (const dx of [-0.036, 0.036]) shells.push(rod([x + dx, C.midY, C.z - 0.004], [x + dx, face.lampY - face.lampH / 2 + 0.006, face.z - 0.014], 0.0065, 6));
-    shells.push(rod([s * C.inner, 0.700, C.z], [x - s * 0.040, 0.690, face.z - 0.040], 0.0065, 6));
+    for (const dx of [-0.036, 0.036]) shells.push(rod([x + dx, C.midY, C.z], [x + dx, face.lampY - face.lampH / 2 + 0.012, face.z - 0.014], 0.0065, 6));
+    shells.push(rod([s * C.inner, 0.700, C.z], [x - s * 0.022, 0.684, face.z - 0.052], 0.0065, 6));
   }
   put(merged(rims), MAT.alloy, root, 'lampRims');
   // The panel between them: a dark back, and black slats in two banks with a rail across the middle.
@@ -165,6 +167,12 @@ export const FRONT_RACK = { y: 0.828, rear: 0.838, z0: 0.522, z1: 0.872, half: 0
 /** The rear rack: the real one's bars low over the mudguards, and the deck its raised hoop is made up into, where the mug and the crate stand. */
 export const REAR_RACK = { y: 0.864, z0: -0.504, z1: -0.955, half: 0.442, r: 0.0120, deck: 0.9235, deckFrom: -0.805, deckTo: -0.985, deckHalf: 0.385 } as const;
 
+/** The middle of the rear rack's inner rail at `z`, on the left: straight behind its front corner, whose bend ends 5 cm back. */
+function rearRail(z: number): Vec3 {
+  const k = (z + 0.632) / (REAR_RACK.z1 + 0.632);
+  return [0.225 + 0.010 * k, REAR_RACK.y - 0.014 + 0.026 * k, z];
+}
+
 /** Its fitted kit's places: the spotlamps on the front of the guard's top tube, the light bar's feet on the rack's outer bars, its wire tied along one. */
 export const RB300_KIT: KitFit = {
   spot: { y: RB300_CAGE.topY, z: RB300_CAGE.z - 0.003, rise: 0.037, back: 0.016 },
@@ -177,49 +185,42 @@ export function addRb300Racks(root: THREE.Object3D, MAT: MatSet, grey: THREE.Mat
   const F = FRONT_RACK;
   const R = REAR_RACK;
   const tubes: THREE.BufferGeometry[] = [];
-  const beads: Vec3[] = [];
   const mirrored = (half: readonly Vec3[]): Vec3[] => [...half, ...flipX(half).reverse()];
   const frontY = (z: number) => F.y + ((F.rear - F.y) * (F.z1 - z)) / (F.z1 - F.z0);
   // Front: a rail round it, wider at the back, where it runs in either side of the cowl to the grab hoop; five bars fore and aft, one across.
-  tubes.push(bentTube(mirrored([[F.half, F.y, F.z1], [F.back, F.rear, F.z0], [0.236, F.rear, F.z0], [0.150, frontY(0.605), 0.605]]), F.r, { bend: 0.05, steps: 3, closed: true, radial: 7 }));
-  [-0.230, -0.115, 0, 0.115, 0.230].forEach((x, k) => {
-    const from: Vec3 = [x, frontY(Math.abs(x) > 0.2 ? 0.530 : 0.605), Math.abs(x) > 0.2 ? 0.530 : 0.605];
-    const to: Vec3 = [x, F.y, F.z1];
-    tubes.push(...bar(k + 1, from, to, 0.0085, decay?.front));
-    if (!decay?.front?.skip?.includes(k + 1)) beads.push(...(Math.abs(x) > 0.2 ? [to] : [from, to]));
-  });
-  tubes.push(rod([-0.340, frontY(0.735) - 0.006, 0.735], [0.340, frontY(0.735) - 0.006, 0.735], 0.0085, 6));
-  tubes.push(bentTube([[0.201, F.y, F.z1], [0.148, 0.876, 0.884], [-0.148, 0.876, 0.884], [-0.201, F.y, F.z1]], 0.0100, { bend: 0.03, steps: 3, radial: 7 })); // the stop along its front
-  tubes.push(bentTube([[0.138, frontY(0.605), 0.605], [0.112, 0.925, 0.577], [-0.112, 0.925, 0.577], [-0.138, frontY(0.605), 0.605]], 0.0100, { bend: 0.04, steps: 3, radial: 7 })); // the hoop up over the cowl's face
-  for (const s of [1, -1]) tubes.push(rod([s * 0.300, frontY(0.580) - 0.004, 0.735], [s * 0.300, 0.780, 0.690], 0.0085, 6), box(0.040, 0.006, 0.040, s * 0.300, 0.7965, 0.692, 0.0015)); // its feet, on the mudguards
+  // Every tube runs to the middle of the rail that holds it, where the rail's bends really go (tests/helpers/tubeEnds.js).
+  tubes.push(bentTube(mirrored([[F.half, F.y, F.z1], [F.back, F.rear, F.z0], [0.236, F.rear, F.z0], [0.150, frontY(0.605), 0.605]]), F.r, { bend: 0.05, steps: 3, closed: true, radial: 8 }));
+  const bars = [[-0.230, 0.5355], [-0.115, 0.6031], [0, 0.605], [0.115, 0.6031], [0.230, 0.5355]];
+  bars.forEach(([x, z], k) => tubes.push(...bar(k + 1, [x, frontY(z) - 0.002, z], [x, F.y - 0.002, F.z1], 0.0085, decay?.front)));
+  const acrossY = frontY(0.735) - 0.0042; // under the five, which lie over it
+  tubes.push(rod([-0.3384, acrossY, 0.735], [0.3384, acrossY, 0.735], 0.0065, 6));
+  tubes.push(weldedTube([[0.201, F.y, F.z1], [0.148, 0.876, 0.884], [-0.148, 0.876, 0.884], [-0.201, F.y, F.z1]], 0.0092, 0.016, { bend: 0.03, radial: 10 })); // the stop along its front
+  tubes.push(weldedTube([[0.1318, frontY(0.6011), 0.6011], [0.112, 0.925, 0.577], [-0.112, 0.925, 0.577], [-0.1318, frontY(0.6011), 0.6011]], 0.0092, F.r, { bend: 0.04, radial: 10 })); // the hoop up over the cowl's face
+  for (const s of [1, -1]) tubes.push(weldedTube([[s * 0.300, acrossY, 0.735], [s * 0.300, 0.812, 0.692], [s * 0.300, 0.7965, 0.692]], 0.0070, [0.0065, 0.003], { bend: 0.008, steps: 1, radial: 6 }), box(0.040, 0.006, 0.040, s * 0.300, 0.7965, 0.692, 0.0015)); // its feet, on the mudguards
 
   // Rear: a loop over each mudguard, slanting in behind the seat, a bar between the two behind it and one along the back.
+  const outerRail = (z: number): Vec3 => { const k = (z - R.z0) / (R.z1 - R.z0); return [0.433 + (R.half - 0.433) * k, R.y - 0.008 + 0.020 * k, z]; };
+  const barY = (z: number) => (rearRail(z)[1] + outerRail(z)[1]) / 2;
   for (const s of [1, -1]) {
-    tubes.push(bentTube([[s * 0.235, R.y + 0.012, R.z1], [s * 0.225, R.y - 0.014, -0.632], [s * 0.433, R.y - 0.008, R.z0], [s * R.half, R.y + 0.012, R.z1]], R.r, { bend: 0.045, steps: 3, closed: true, radial: 7 }));
-    for (const z of [-0.665, -0.755, -0.850]) {
-      const y = R.y - 0.010 + (0.022 * (z + 0.632)) / -0.323;
-      tubes.push(rod([s * 0.230, y, z], [s * 0.438, y, z], 0.0085, 6));
-      beads.push([s * 0.437, y, z]);
-    }
-    for (const [x, z] of [[0.350, -0.665], [0.350, -0.755]]) tubes.push(box(0.014, 0.040, 0.012, s * x, 0.846, z, 0.002), box(0.036, 0.006, 0.036, s * x, 0.8345, z, 0.0015)); // feet, on the plastic, each up into the bar over it
-    tubes.push(rod([s * 0.232, R.y + 0.006, -0.850], [s * 0.190, 0.664, -0.838], 0.0095, 6)); // the stay down to the frame's end
+    const on = ([x, y, z]: Vec3): Vec3 => [s * x, y, z];
+    tubes.push(bentTube([[s * 0.235, R.y + 0.012, R.z1], [s * 0.225, R.y - 0.014, -0.632], [s * 0.433, R.y - 0.008, R.z0], [s * R.half, R.y + 0.012, R.z1]], R.r, { bend: 0.045, steps: 2, closed: true, radial: 7 }));
+    for (const z of [-0.690, -0.755, -0.850]) tubes.push(rod(on(rearRail(z)), on(outerRail(z)), 0.0080, 6));
+    for (const z of [-0.690, -0.755]) tubes.push(box(0.014, 0.040, 0.012, s * 0.350, 0.846, z, 0.002), box(0.036, 0.006, 0.036, s * 0.350, 0.8345, z, 0.0015)); // feet, on the plastic, each up into the bar over it
+    tubes.push(rod(on(rearRail(-0.850)), [s * 0.190, 0.655, -0.843], 0.0090, 6)); // the stay down to the frame's end
   }
-  tubes.push(rod([-0.236, R.y + 0.012, R.z1], [0.236, R.y + 0.012, R.z1], 0.0112, 7), rod([-0.226, R.y - 0.013, -0.645], [0.226, R.y - 0.013, -0.645], 0.0095, 6));
+  tubes.push(rod([-0.300, R.y + 0.012, R.z1], [0.300, R.y + 0.012, R.z1], 0.0102, 7), rod(rearRail(-0.720), flipX([rearRail(-0.720)])[0], 0.0090, 6));
   // The stop along its back stands on four posts; the farm's has a deck welded between it and a bar ahead of it.
   const w = R.deckHalf;
-  tubes.push(bentTube([[w, R.deck, R.deckFrom], [w, R.deck, R.deckTo], [-w, R.deck, R.deckTo], [-w, R.deck, R.deckFrom]], 0.0110, { bend: 0.045, steps: 3, closed: true, radial: 7 }));
-  for (const x of [w - 0.030, 0.145, -0.145, 0.030 - w]) {
-    tubes.push(rod([x, R.y + 0.012, R.z1], [x, R.deck, R.deckTo], 0.0095, 6), rod([x, R.y + (Math.abs(x) > 0.2 ? 0.002 : 0.012), Math.abs(x) > 0.2 ? -0.850 : R.z1], [x, R.deck, Math.abs(x) > 0.2 ? R.deckFrom : -0.900], 0.0085, 6));
-    beads.push([x, R.y + 0.020, R.z1]);
+  tubes.push(bentTube([[w, R.deck, R.deckFrom], [w, R.deck, R.deckTo], [-w, R.deck, R.deckTo], [-w, R.deck, R.deckFrom]], 0.0110, { bend: 0.045, steps: 2, closed: true, radial: 7 }));
+  for (const x of [w - 0.050, 0.145, -0.145, 0.050 - w]) {
+    const foot: Vec3 = Math.abs(x) > 0.2 ? [x, barY(-0.850), -0.850] : [x, R.y + 0.012, R.z1];
+    tubes.push(rod([x, R.y + 0.012, R.z1], [x, R.deck, R.deckTo], 0.0085, 6), rod(foot, [x, R.deck, R.deckFrom], 0.0070, 6));
   }
   for (let i = 1; i < 4; i++) {
     const z = R.deckFrom + ((R.deckTo - R.deckFrom) * i) / 4;
-    tubes.push(...bar(i, [-w, R.deck, z], [w, R.deck, z], 0.0080, decay?.rear));
-    if (!decay?.rear?.skip?.includes(i)) beads.push([w, R.deck, z], [-w, R.deck, z]);
+    tubes.push(...bar(i, [-w, R.deck, z], [w, R.deck, z], 0.0075, decay?.rear));
   }
   put(merged(tubes), grey, root, 'racks');
-  const bead = strip(new THREE.OctahedronGeometry(0.0125, 0)).scale(1, 0.85, 1);
-  put(mergeGeometries(beads.map(([x, y, z]) => bead.clone().translate(x, y, z))), grey, root, 'rackWelds');
   // The two brackets the guard hangs from, bolted to the front rail.
   put(merged([1, -1].map((s) => box(0.040, 0.060, 0.006, s * RB300_CAGE.inner, 0.792, F.z1 + 0.0115, 0.0015))), MAT.frame, root, 'rackBlock');
   root.add(boltsMesh([1, -1].flatMap((s): Vec3[] => [0.808, 0.778].map((y): Vec3 => [s * RB300_CAGE.inner, y, F.z1 + 0.015])), [0, 0, 1], MAT.chrome, { size: 0.010, kind: 'hex', washer: false, name: 'rackBlockBolts' }));
@@ -258,9 +259,9 @@ export function addRb300Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
   put(merged(black), MAT.plastic, root, 'tailHousing');
   const z = HITCH.z;
   put(merged([
-    bentTube([[0.190, 0.660, -0.840], [0.203, 0.690, -0.880], [0.196, 0.816, -0.892], [-0.196, 0.816, -0.892], [-0.203, 0.690, -0.880], [-0.190, 0.660, -0.840]], 0.0110, { bend: 0.04, steps: 3, radial: 8 }), // the hoop round it
-    rod([-0.190, 0.500, z - 0.060], [0.190, 0.500, z - 0.060], 0.016, 8), ...pair([[0.190, 0.660, -0.840], [0.190, 0.500, z - 0.060]], 0.013),
-    box(0.140, 0.200, 0.016, 0, 0.380, z - 0.075), ...pair([[0.190, 0.590, -0.800], [0.065, 0.460, z - 0.070]], 0.011),
+    bentTube([[0.190, 0.645, -0.849], [0.203, 0.690, -0.880], [0.196, 0.816, -0.892], [-0.196, 0.816, -0.892], [-0.203, 0.690, -0.880], [-0.190, 0.645, -0.849]], 0.0110, { bend: 0.04, steps: 3, radial: 8 }), // the hoop round it
+    weldedTube([[0.190, 0.660, -0.840], [0.190, 0.500, z - 0.060], [-0.190, 0.500, z - 0.060], [-0.190, 0.660, -0.840]], 0.0145, 0.014, { bend: 0.03, steps: 2, radial: 7 }),
+    box(0.140, 0.200, 0.016, 0, 0.380, z - 0.075), ...pair([[0.190, 0.570, -0.8965], [0.055, 0.460, z - 0.075]], 0.0075, { radial: 7 }),
   ]), MAT.frame, root, 'hitchPlate');
   put(box(0.060, 0.016, 0.110, 0, 0.300, z - 0.115), MAT.frame, root, 'drawbar');
   // The hole through the drawbar, and the pin standing in it with a head on top and a linch pin through its end below.
@@ -280,7 +281,10 @@ export function rb300Seat(): THREE.BufferGeometry {
 }
 
 /** The grab rails either side of a passenger, up from the rear rack: not the real one's, which carries nobody; her hands are at their fixed points on them. */
-export const rb300GrabRails = (): THREE.BufferGeometry => merged(pair([[0.226, REAR_RACK.y - 0.014, -0.640], [0.250, 0.990, -0.500], [0.250, 0.990, -0.780], [0.231, REAR_RACK.y + 0.002, -0.850]], 0.0120, { bend: 0.035, steps: 3, radial: 7 }));
+export const rb300GrabRails = (): THREE.BufferGeometry => {
+  const left: Vec3[] = [rearRail(-0.682), [0.250, 0.990, -0.500], [0.250, 0.990, -0.780], rearRail(-0.850)];
+  return merged([left, flipX(left)].map((pts) => weldedTube(pts, 0.0120, REAR_RACK.r + 0.002, { bend: 0.035, radial: 7 })));
+};
 
 /** Where the ball of a driver's left foot goes: on her peg's teeth. */
 export const RIDER_FOOT: [number, number, number] = [0.385, 0.340, -0.030];
@@ -293,9 +297,8 @@ export function addRb300Pegs(root: THREE.Object3D, MAT: MatSet, at: Vec3 = [0.44
   for (const s of [1, -1]) {
     const flip = (pts: readonly Vec3[]) => (s > 0 ? [...pts] : flipX(pts));
     const step = [
-      rod([s * 0.190, 0.302, -0.030], [s * 0.482, 0.318, -0.030], 0.0115, 8), rod([s * 0.196, 0.302, -0.205], [s * 0.330, 0.306, -0.190], 0.0100, 7),
-      bentTube(flip([[0.478, 0.318, -0.034], [0.536, 0.306, -0.100], [0.520, 0.300, -0.170], [0.440, 0.302, -0.205], [0.325, 0.306, -0.190]]), 0.0095, { bend: 0.05, steps: 3, radial: 7 }),
-      ...[[0.350, -0.192], [0.405, -0.200], [0.462, -0.196]].map(([x, z]) => rod([s * x, 0.313, -0.030], [s * x, 0.303, z], 0.0065, 6)),
+      bentTube(flip([[0.180, 0.301, -0.030], [0.498, 0.318, -0.030], [0.536, 0.306, -0.100], [0.520, 0.300, -0.170], [0.440, 0.302, -0.205], [0.186, 0.302, -0.205]]), 0.0105, { bend: 0.04, steps: 2, radial: 7 }), // out under the teeth, round and back in to the frame
+      ...[[0.350, -0.205], [0.400, -0.205]].map(([x, z]) => rod([s * x, 0.3105, -0.030], [s * x, 0.302, z], 0.0065, 6)), rod([s * 0.462, 0.316, -0.030], [s * 0.462, 0.3015, -0.1955], 0.0065, 6),
     ];
     const foot = put(merged(step).translate(-s * at[0], -at[1], -at[2]), MAT.frame, root, s > 0 ? 'footwellLeft' : 'footwellRight');
     foot.position.set(s * at[0], at[1], at[2]);
@@ -317,11 +320,11 @@ export function addRb300Engine(engine: THREE.Object3D, MAT: MatSet): void {
   const all = [...heads(LEFT_CASE, 1), ...heads(RIGHT_CASE, -1)];
   put(merged([
     cast(LEFT_CASE, 1, 0.125, 0.028), disc([[0.040, 0], [0.038, 0.016], [0.026, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, -0.074, 16), box(0.012, 0.070, 0.016, 0.182, 0.455, -0.074, 0.004),
-    cast(RIGHT_CASE, -1, 0.125, 0.028), disc([[0.072, 0], [0.071, 0.026], [0.062, 0.036], [0.044, 0.038], [0.001, 0.038]], -1, -0.158, 0.450, 0.058, 26), disc([[0.046, 0], [0.044, 0.018], [0.034, 0.026], [0.001, 0.028]], -1, -0.158, 0.545, -0.045, 18),
+    cast(RIGHT_CASE, -1, 0.125, 0.028), disc([[0.072, 0], [0.071, 0.026], [0.062, 0.036], [0.044, 0.038], [0.001, 0.038]], -1, -0.158, 0.450, 0.058, 22), disc([[0.046, 0], [0.044, 0.018], [0.034, 0.026], [0.001, 0.028]], -1, -0.158, 0.545, -0.045, 18),
     boltsMesh(all, all.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.engine, { size: 0.0105, kind: 'hex', washer: false }).geometry,
   ]), MAT.engine, engine, 'engineCases');
   put(merged([
-    disc([[0.066, 0], [0.065, 0.020], [0.058, 0.026], [0.054, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, 0.055, 26), // the starter's cover
+    disc([[0.066, 0], [0.065, 0.020], [0.058, 0.026], [0.054, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, 0.055, 20), // the starter's cover
     disc([[0.030, 0], [0.030, 0.026], [0.024, 0.030], [0.001, 0.030]], 1, 0.150, 0.560, 0.120, 16), // the knob ahead of it, high range and low
     rod([0.150, 0.566, 0.040], [0.196, 0.572, -0.010], 0.0085, 6), // the pull handle
     bootGeometry(0.075, 0.056, 0.030, 5).rotateX(0.34).translate(0, 0.888, 0.4995), // round the column where it comes up out of the cowl's face

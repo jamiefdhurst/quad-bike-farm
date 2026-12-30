@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { quickRays } from './helpers/rays.js';
+import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { RB300_CAGE, FRONT_RACK, REAR_RACK, RB300_FACE } from '../src/vehicle/rb300Body.ts';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { fairNet, netNormals } from '../src/vehicle/detail/plastics.ts';
@@ -136,7 +137,7 @@ describe("the RB300's shape", () => {
 
   it('has its racks on feet that stand on the mudguards', () => {
     const y = (names, x, z, from) => new THREE.Raycaster(part('bodyRoot').localToWorld(new THREE.Vector3(x, from, z)), new THREE.Vector3(0, -1, 0)).intersectObjects(names.map(part), false)[0]?.point.y;
-    for (const s of [1, -1]) for (const [x, z, panel] of [[0.300, 0.692, 'frontPanel'], [0.350, -0.665, 'rearPanel'], [0.350, -0.755, 'rearPanel']]) {
+    for (const s of [1, -1]) for (const [x, z, panel] of [[0.300, 0.692, 'frontPanel'], [0.350, -0.690, 'rearPanel'], [0.350, -0.755, 'rearPanel']]) {
       const skin = y([panel], s * x, z, 0.90);
       expect(distance(part('racks'), part('bodyRoot').localToWorld(new THREE.Vector3(s * x, skin, z))), `${x}, ${z}`).toBeLessThan(0.006);
     }
@@ -185,13 +186,23 @@ describe("the RB300's shape", () => {
         expect(toFrame(p), `the frame it ends in, ${name} at ${p}`).toBeLessThan(0.032);
       }
       for (const d of [0.11, -0.11]) for (const y of [0.24, 0.38]) expect(near('armBrackets', [s * 0.134, y, 0.62 + d]), `the boss at ${y}`).toBeLessThan(0.013);
-      expect(near('grabRails', [s * 0.226, REAR_RACK.y - 0.014, -0.640]), 'a grab rail').toBeLessThan(0.013);
-      expect(near('racks', [s * 0.226, REAR_RACK.y - 0.014, -0.640]), 'the rack it stands on').toBeLessThan(0.013);
+      expect(near('grabRails', [s * 0.2265, REAR_RACK.y - 0.010, -0.682]), 'a grab rail').toBeLessThan(0.013);
+      expect(near('racks', [s * 0.2265, REAR_RACK.y - 0.010, -0.682]), 'the rack it stands on').toBeLessThan(0.013);
       for (const dx of [-0.036, 0.036]) {
         expect(near('grilleSlats', [s * (RB300_FACE.lampX + dx), RB300_CAGE.midY, RB300_CAGE.z - 0.004]), 'a lamp\'s bracket').toBeLessThan(0.008);
         expect(near('cageLoop', [s * (RB300_FACE.lampX + dx), RB300_CAGE.midY, RB300_CAGE.z - 0.004]), 'the guard it stands on').toBeLessThan(0.013);
       }
     }
+  });
+
+  it('shows no cut end of a tube: each of the racks\', the guard\'s, the grab rails\', the hitch\'s and the pegs\' is inside the rail that holds it', () => {
+    const metal = [];
+    model.traverseVisible((o) => { if (o.isMesh && !Array.isArray(o.material) && !/Panel|flare|innerWings|darkParts|^tank$|decal|badge|halo|beam/i.test(o.name)) metal.push(o); });
+    const tubes = ['racks', 'cageLoop', 'grabRails', 'hitchPlate', 'footwellLeft', 'footwellRight', 'grilleSlats'].map(part);
+    for (const m of tubes) expect(tubeEnds(m).length, m.name).toBeGreaterThan(1); // there are ends to look at
+    expect(openTubeEnds(tubes, metal)).toEqual([]);
+    // And it does find one: the front rack's bars alone, with no rail round their ends.
+    expect(openTubeEnds([part('racks')], [part('cageLoop')]).length).toBeGreaterThan(20);
   });
 
   it('shows no slit where two mouldings meet, from the side, from above and from your seat', () => {
