@@ -76,6 +76,9 @@ function toolboxCrest({ u, v }: SheetPlace): THREE.BufferGeometry {
   return g;
 }
 
+/** Flat on the tank, the cream and the badge would count as a crevice all over and be buried in dried mud, as a number plate would (numberPlates.ts). */
+const NOOK = 0.12;
+
 /** The gold line on one side of the tank: a ribbon 2.4 mm wide laid round the cream's outline, 17 mm out from it at the front and closing in on its point at the back. */
 function goldLine(tank: THREE.Mesh, s: number, outline: readonly (readonly [number, number])[], gold: readonly [number, number]): THREE.BufferGeometry {
   const B = PANEL_BOX;
@@ -123,8 +126,8 @@ export function addPloverTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
       return g.translate(-s * off, 0, 0); // (it is laid 2 mm off)
     };
     const line = goldLine(tank, s, round, gold);
-    put(mergeGeometries([creamSkin(tank, s, round, cream).toNonIndexed(), line, ...(s < 0 ? [toolboxCrest(crest).toNonIndexed()] : [])]), material, root, 'tankPanel'); // (the toolbox's transfer is off the same sheet, so in the same draw)
-    put(on([words, words / badge.shape], 0.709, 0.122, [6, 2], badge, -0.0008), material, root, 'badge').renderOrder = 1; // after the cream it is on, whose place its clear edge would take from some sides
+    put(mergeGeometries([creamSkin(tank, s, round, cream).toNonIndexed(), line, ...(s < 0 ? [toolboxCrest(crest).toNonIndexed()] : [])]), material, root, 'tankPanel').userData.wearNookMax = NOOK; // (the toolbox's transfer is off the same sheet, so in the same draw)
+    Object.assign(put(on([words, words / badge.shape], 0.709, 0.122, [6, 2], badge, -0.0008), material, root, 'badge'), { renderOrder: 1 }).userData.wearNookMax = NOOK; // after the cream it is on, whose place its clear edge would take from some sides
   }
 }
 

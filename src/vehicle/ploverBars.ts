@@ -90,7 +90,7 @@ function addControls(bars: THREE.Object3D, MAT: MatSet, shell: THREE.Object3D): 
   const T = onBar(BAR, -PLOVER_AT.throttle, 1.35);
   const at = inFrame(T);
   put(merged([
-    clampRing(0, 0.0270, 0.0205, 12), clampRing(0.0140, 0.0030, 0.0225, 12), clampRing(-0.0135, 0.0022, 0.0175, 10), box(0.0220, 0.0150, 0.0090, -0.0010, -0.0060, -0.0210, 0.0020), rod([-0.0080, -0.0060, -0.0220], [-0.0260, -0.0060, -0.0260], 0.0045, 8),
+    clampRing(0, 0.0270, 0.0205, 12), clampRing(0.0140, 0.0030, 0.0225, 12), clampRing(-0.0135, 0.0026, 0.0175, 10), box(0.0220, 0.0150, 0.0090, -0.0010, -0.0060, -0.0210, 0.0020), rod([-0.0080, -0.0060, -0.0220], [-0.0260, -0.0060, -0.0260], 0.0045, 8),
     ...[-0.0060, 0.0060].map((x) => rod([x, 0.0080, 0.0175], [x, 0.0090, 0.0218], 0.0034, 8)),
   ]).applyMatrix4(T), MAT.chrome, bars, 'throttleHousing');
   // The cables: the clutch's and the throttle's in behind the lamp and down by the head, the brake's across under the lamp and down behind the left leg to the drum.
@@ -121,7 +121,7 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): THRE
       turned(leg(s, F.band - 0.012), leg(s, 1), [[F.r, 0], [0.0188, 0.001], [0.0188, 0.026], [F.r, 0.027]], 12), rib(0.012, 0.016, 0.010, s * (F.x + 0.017), F.band - 0.002 - OY, forkZ(F.band) - OZ),
     ]),
     // The bridge between the shrouds the mudguard's crown is bolted to.
-    plate([[-0.058, 0.416], [0.058, 0.416], [0.056, 0.460], [0.034, 0.484], [-0.034, 0.484], [-0.056, 0.460]], 0, 0.0040, 0.0008).rotateX(-Math.PI / 2).scale(1, 1, -1).translate(0, 0.7265 - OY, -OZ),
+    plate([[-0.056, -0.460], [-0.034, -0.484], [0.034, -0.484], [0.056, -0.460], [0.058, -0.416], [-0.058, -0.416]], 0, 0.0040, 0.0008).rotateX(-Math.PI / 2).translate(0, 0.7265 - OY, -OZ),
   ]), paint, bars);
   const top = square(F.yoke);
   put(merged([1, -1].flatMap((s) => [rod([s * F.x, 0, 0.0080], [s * F.x, 0, 0.0180], 0.0185, 6), rod([s * F.x, 0, 0.0180], [s * F.x, 0, 0.0205], 0.0100, 12), rod([s * F.x, 0, 0.0200], [s * F.x, 0, 0.0260], 0.0078, 6)])).applyMatrix4(top), MAT.steel, bars);

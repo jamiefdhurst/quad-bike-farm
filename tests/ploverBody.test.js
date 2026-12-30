@@ -136,4 +136,26 @@ describe('the old bike’s model', () => {
     expect(bike.model.userData.steerPivotZ).toBe(PLOVER_BARS_AT[2]);
     expect(bike.model.getObjectByName('handlebars').position.toArray()).toEqual(PLOVER_BARS_AT);
   });
+
+  it('keeps mud and dust from burying the tank’s cream and its badge', () => {
+    const flat = []; bike.model.traverse((o) => { if (o.name === 'tankPanel' || o.name === 'badge') flat.push(o.userData.wearNookMax); });
+    expect(flat).toEqual([0.12, 0.12, 0.12, 0.12]);
+  });
+
+  it('has no piece turned inside out, its faces one way and its light the other', () => {
+    const wrong = [];
+    bike.model.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.normal) return;
+      const { index, attributes: { position, normal } } = o.geometry;
+      const at = (a, k) => new THREE.Vector3().fromBufferAttribute(a, index ? index.getX(k) : k);
+      let bad = 0;
+      for (let k = 0; k < (index ? index.count : position.count); k += 3) {
+        const [a, b, c] = [0, 1, 2].map((i) => at(position, k + i));
+        const face = b.sub(a).cross(c.sub(a)).normalize();
+        if (face.dot([0, 1, 2].reduce((s, i) => s.add(at(normal, k + i)), new THREE.Vector3()).normalize()) < -0.2) bad++;
+      }
+      if (bad > 8) wrong.push(`${o.name || o.parent.name}: ${bad}`); // (a few slivers where a tube is pinched shut are every model's)
+    });
+    expect(wrong).toEqual([]);
+  });
 });
