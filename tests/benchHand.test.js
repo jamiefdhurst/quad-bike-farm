@@ -1755,7 +1755,7 @@ describe('the exhaust by hand at the bench (#1463)', () => {
     t.bench.begin('packing');
     expect(t.bench.hand.active).toBe(true);
     t.bench.update(0.1);
-    expect(t.bench.hand.status()).toMatch(/^Repack the silencer\nUndo the silencer and take it off: the silencer, inside the frame, under the tail on the right/);
+    expect(t.bench.hand.status()).toMatch(/^Repack the silencer\nUndo the silencer and take it off: the silencer, under the right back mudguard/);
     expect(t.bench.hand.glowing).toEqual([t.unit.quad.model.getObjectByName('silencer')]);
     step(t, 'silencer', 'spanner10', 1.1);
     step(t, 'silencer');

@@ -1,9 +1,7 @@
 // After a Yamaha YFS200 Blaster.
-// The yellow quad's body (TODO 91), after three photos in `.scratch/quads/tamura-hornet/` (a front-on
-// shot, a three-quarter and the brochure's rear three-quarter, plus a close-up of the left of the engine). What those photos say is
-// that the wheels are the quad: the plastics are small, lie inside the tyres' outer edges and leave the engine, the carb and the frame
-// in plain view. So these numbers keep every panel narrower than the tyre beside it, and give the engine bay its own parts: the carb
-// with the choke plunger on its left side and the fuel tap beside it. Pure numbers, no materials, so a test can check them.
+// The yellow quad's wheels, which the physics takes, and the numbers of the parts it had before it was built again from photos (#2334) that
+// other machines still wear: the kids' quad its bars, footrests, carb and tap, the Adder and the Asp its bars and bumper. What the Hornet itself
+// is made of was measured from photos and is in hornetDeck.ts, hornetChassis.ts and hornetBars.ts. Pure numbers, so a test can check them.
 
 import { REAL_SIZES, realWheels } from './detail/realSizes.ts';
 
@@ -17,49 +15,14 @@ export const HORNET_WHEELS = { ...realWheels(REAL_SIZES.hornet), zFront: 0.62, z
 /** The tyres' outer edges: the widest the quad is. */
 export const TYRE_OUTER = { front: HORNET_WHEELS.x + HORNET_WHEELS.front / 2, rear: HORNET_WHEELS.x + HORNET_WHEELS.rear / 2 };
 
-// The fenders are shells swept round each wheel (quadGeometry.js `shellGeometry`): a side profile [z, y] from the wheel centre, front to
-// back, and where across they run from and to. The whole body is a wedge, low at the front and rising to the back as the real one does:
-// the fronts are small low caps over the tyres, the rears short wings that peak behind the middle of the tyre and stop near its back.
-export const HORNET_FENDERS = {
-  front: {
-    profile: [[0.27, 0.26], [0.23, 0.34], [0.15, 0.4], [0.0, 0.43], [-0.15, 0.41], [-0.24, 0.355], [-0.27, 0.28]],
-    width: [0.22, TYRE_OUTER.front - 0.005], // just inside the tyre's outer edge, wherever the track puts it
-  },
-  rear: {
-    profile: [[0.24, 0.3], [0.19, 0.36], [0.1, 0.42], [0.0, 0.44], [-0.12, 0.46], [-0.22, 0.47], [-0.28, 0.43], [-0.31, 0.35]],
-    width: [0.19, TYRE_OUTER.rear - 0.065],
-  },
-};
-
-/** Across a fender [t from the inner edge to the outer, how far down towards the wheel]: a crowned top and a shallow rolled-down outer lip (the deep one it had dropped into the tyre). */
-export const HORNET_SECTION = [[0, 0.05], [0.04, 0.01], [0.12, 0.0], [0.5, -0.012], [0.9, 0.0], [0.96, 0.02], [0.99, 0.04], [1.0, 0.055]];
-
-/** The nose between the front fenders and the tail between the rear ones, as `loftGeometry` stations (full width w). */
-export const HORNET_NOSE = [
-  { z: 0.34, w: 0.3, y0: 0.6, y1: 0.73 },
-  { z: 0.55, w: 0.46, y0: 0.52, y1: 0.715 }, // over the shocks' tops (0.68) and out to the wings' inner edges (0.22), so the wings and springs sit on it
-  { z: 0.8, w: 0.52, y0: 0.44, y1: 0.62 },
-  { z: 0.93, w: 0.44, y0: 0.43, y1: 0.52 },
-  { z: 0.975, w: 0.32, y0: 0.44, y1: 0.49 },
-];
-export const HORNET_TAIL = [
-  { z: -0.76, w: 0.3, y0: 0.7, y1: 0.8 },
-  { z: -0.87, w: 0.38, y0: 0.71, y1: 0.83 },
-  { z: -0.94, w: 0.36, y0: 0.72, y1: 0.84 },
-  { z: -0.97, w: 0.22, y0: 0.74, y1: 0.82 },
-];
-
-/** The headlamp and the mesh vent on the nose's face (z is the face's plane at the lamp's height). */
-export const HORNET_FACE = { z: 0.962, ventY: 0.47, ventW: 0.15, ventH: 0.04 };
-
 /**
- * The headlamp fitting, in the bars' frame: a black housing sitting straight on the clamp at the bars' middle (a small mounting block between
+ * The headlamp fitting the Adder's is sized from, in the bars' frame: a black housing sitting straight on the clamp at the bars' middle (a small mounting block between
  * them), in front of the key's pod, and steering with the bars.
  */
 export const HORNET_LAMP = { y: -0.015, z: 0.045, w: 0.15, h: 0.1, d: 0.07 };
 
 /**
- * The bars (the bars' frame, one side, +x to the rider's left), after the bar in `.scratch/quads/tamura-hornet/handlebars.jpg`: a level
+ * The bars (the bars' frame, one side, +x to the rider's left): a level
  * run across the middle, then a steep rise (about 50 degrees) up to the grips' fixed point, the grips splaying on a little. A straight
  * crossbar joins the two arms across the lower part of the rise, level, and goes no higher than the arms do; there is no hoop over them.
  */
@@ -86,13 +49,6 @@ export const hornetBarHalf = (V: typeof HORNET_VBARS = HORNET_VBARS): number[][]
 
 /** The crossbar's height and depth, level across between the arms. */
 export const hornetCross = (V: typeof HORNET_VBARS = HORNET_VBARS): { y: number; z: number } => barAt(V.crossX, V);
-
-/** The exhaust, in the body's frame: the belly out to the right, then in under the wing and the side plate (below it) to a can inside the frame, ending before the tail's cross-tube. */
-export const HORNET_EXHAUST = {
-  path: [[-0.03, 0.66, 0.2], [-0.12, 0.55, 0.4], [-0.27, 0.46, 0.32], [-0.34, 0.47, 0.04], [-0.3, 0.48, -0.22], [-0.17, 0.47, -0.34], [-0.12, 0.5, -0.48], [-0.1, 0.575, -0.58]],
-  can: { x: -0.1, y: 0.6, z: -0.73, length: 0.3, tilt: 0.1 },
-  tip: [-0.1, 0.616, -0.885],
-};
 
 /** The footrests: a plate on a tubular frame out of the lower rail (x 0.2), either side, round each peg (a fixed point at x 0.29). */
 export const HORNET_FOOTREST = { x0: 0.2, x1: 0.5, y: 0.318, z0: -0.27, z1: 0.19, rail: { x: 0.2, y: 0.3 } };
