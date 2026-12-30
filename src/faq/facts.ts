@@ -14,6 +14,7 @@ export interface FaqSpec {
   engine: {
     compressionIgnition?: boolean, runsOnDiesel?: boolean, strokes?: number, injected?: boolean, noStarter?: boolean, crankHandle?: boolean,
     pullStart?: boolean,
+    kickStart?: boolean,
   };
   manual?: boolean;
   tractor?: boolean;
@@ -88,7 +89,8 @@ export function vehicleFacts(spec: FaqSpec): [string, string][] {
   else if (!engine.noStarter) start.push('the key and the starter');
   // The Tor's or Crag's pullStart is its starting handle (a swing is the engine's pull).
   if (engine.crankHandle) start.push('a starting handle (P) for a flat battery');
-  else if (spec.pullStart || engine.pullStart) start.push('a pull-start (P)');
+  else if (engine.kickStart) start.push('a kickstart (O)');
+  else if (spec.pullStart || engine.pullStart) start.push('a pull-start (O)');
   if (start.length) facts.push(['Starting', start.join(', ').replace(/^./, (c) => c.toUpperCase())]);
 
   const tank = { ...DEFAULT_FUEL_PARAMS, ...spec.fuel }.tankCapacity;
