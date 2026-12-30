@@ -53,7 +53,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['Has the winch: E at the hook to take it.', 'Takes an age to warm up and wants plenty of choke.', 'The choke slides on the switch housing on the left bar.', 'Always four-wheel drive.'],
   },
   adder: {
-    blurb: 'The Viper Adder 250, a two-stroke race quad: a triangle of a quad on a blue frame with big flat side panels and a wide duck-tail, lighter and lower than the Hornet. It revs to 11,500 and smokes like a chimney.',
+    blurb: 'The Viper Adder 250, a two-stroke race quad: orange over a blue frame and engine, with a blue nose with three meshed openings in it and a seat that widens to the back, lighter and lower than the Hornet. It revs to 11,500 and smokes like a chimney.',
     tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The pod on the left bar has the lights rocker (P), the choke lever and the kill switch.', 'The pull-start is on O.'],
   },
   asp: {
