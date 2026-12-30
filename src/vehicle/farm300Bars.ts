@@ -206,6 +206,7 @@ function addMiddle(bars: THREE.Object3D, MAT: MatSet): THREE.Group {
   const C = farm300Face().premultiply(new THREE.Matrix4().makeTranslation(0, -0.96, -0.46)); // from the quad's own frame, which the cover is measured in
   put(box(0.1150, 0.0280, 0.0400, 0, 0, 0, 0.0060), MAT.frame, bars, 'barClamp').position.set(0, -0.0120, -0.0180);
   put(merged([
+    box(0.1240, 0.0040, 0.0640, 0, -0.0060, -0.0170, 0.0010).applyMatrix4(C.clone().invert()), // the dark floor of the opening they come up out of
     ...LAMP_WELL.x.map((x) => turned([x, LAMP_WELL.y, -LAMP_WELL.deep], [x, LAMP_WELL.y, 1], [[0.0096, 0], [0.0092, 0.0058], [0.0078, 0.0066], [0.0068, 0.0058], [0.0068, 0.0048]], 11)),
     turned([KEY_WELL.x, KEY_WELL.y, -0.0140], [KEY_WELL.x, KEY_WELL.y, 1], [[0.0136, 0], [0.0136, 0.0130], [0.0124, 0.0145], [0.0118, 0.0130]], 14),
   ]).applyMatrix4(C), blackMat, bars);

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { tempGaugeFraction, HOT_FROM } from './tempGauge.ts';
 import { MAKERS } from './detail/decals.ts';
@@ -11,7 +12,7 @@ import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { BRUIN_FACE, bruinDashHousing } from './bruinDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
-import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
+import { farm300Crown, farm300Face, farm300PodGeometry, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -144,16 +145,21 @@ function buildFarm300(): Dash {
   group.name = 'dash';
   // The group stands on the bars at DASH_PLACE; the cover is measured in the quad's own frame (farm300Pod.ts).
   const [oy, oz] = [1.06, 0.48];
-  const cover = new THREE.Mesh(farm300PodGeometry().translate(0, -oy, -oz), bothFaces(paletteMaterial('plastic', { colour: 0x7f848b })));
+  const cover = new THREE.Mesh(farm300PodGeometry().translate(0, -oy, -oz), bothFaces(paletteMaterial('plastic', { colour: 0x85888c })));
   cover.name = 'dashHousing';
   group.add(cover);
-  const F = { x: 0, y: 0, w: 144, h: 106, ox: 72, oy: 53 }; // its face, in millimetres from its top left corner
-  const board = new THREE.Group();
-  board.position.set(0, POD_FACE.y - oy, POD_FACE.z - oz);
-  board.rotation.x = POD_FACE.lean;
-  const face = mmPanel({ ...F, z: -0.0012 });
-  board.add(face.mesh);
-  group.add(board);
+  const F = { x: 0, y: 0, w: 144, h: 106, ox: 72, oy: 53 }; // what is drawn on it, in millimetres from the top left corner: the top 26 lie on the crown, the rest on the face
+  const face = mmPanel({ ...F, z: 0 });
+  const patch = (x0: number, y0: number, x1: number, y1: number, mid: readonly [number, number], on: THREE.Matrix4) => {
+    const g = new THREE.PlaneGeometry((x1 - x0) / 1000, (y1 - y0) / 1000).translate(((x0 + x1) / 2 - mid[0]) / 1000, (mid[1] - (y0 + y1) / 2) / 1000, 0.0012).applyMatrix4(on).translate(0, -oy, -oz);
+    const { uv } = g.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * (x1 - x0)) / F.w, 1 - (y1 + uv.getY(i) * (y0 - y1)) / F.h);
+    return g;
+  };
+  face.mesh.geometry = mergeGeometries([patch(33, 5, 107, 22, [70, 13.5], farm300Crown()), patch(8, 32, 136, 92, [F.ox, F.oy], farm300Face())]);
+  face.mesh.rotation.set(0, 0, 0);
+  face.mesh.position.set(0, 0, 0);
+  group.add(face.mesh);
 
   // The speedo does not turn with the bars: it is on the cowl, and the model stands it there.
   const stand = new THREE.Group();
@@ -171,16 +177,11 @@ function buildFarm300(): Dash {
 
   function drawFace(ctx: Ctx, s: DashState, L: Look) {
     const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 3.8, '#f4f4f0', { align: 'center', weight: 'bold' });
-    // The maker's name in a raised frame along the top, three lamps under their names, and what the key turns between.
-    ctx.strokeStyle = 'rgba(20,22,24,0.55)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.roundRect(34, 7, 72, 13, 1.5);
-    ctx.stroke();
-    makerBadge(ctx, 'kestrel', 70, 13.8, 9, 52);
+    // The maker's name in its raised frame on the crown, three lamps under their names, and what the key turns between.
+    for (const [d, ink] of [[0.5, '#4d5054'], [0, '#a4a7ab']] as const) text(ctx, 'KESTREL', 70 + d, 16.6 + d, 9, ink, { align: 'center', weight: 'bold' }); // moulded in, so grey on grey
     const lamps: [string, number, string, unknown][] = [['REVERSE', 25, LAMP.red, L.lamps.r], ['NEUTRAL', 48, LAMP.green, L.lamps.n], ['OIL', 71, LAMP.red, L.lamps.oil]];
     for (const [name, x, colour, lit] of lamps) {
-      label(name, x, 48);
+      label(name, x, 44);
       // The lens, down inside its black ring (farm300Bars.ts): cut in facets round the middle, so it glints even with nothing behind it.
       const dim = colour === LAMP.green ? '#1f4a34' : '#6a1f24';
       ctx.fillStyle = lit ? colour : dim;
@@ -195,8 +196,8 @@ function buildFarm300(): Dash {
       }
       ctx.fill();
     }
-    label('OFF', 96, 38);
-    label('ON', 118, 36);
+    label('OFF', 88, 36);
+    label('ON', 106, 35);
   }
 
   function drawDial(ctx: Ctx, s: DashState, L: Look) {

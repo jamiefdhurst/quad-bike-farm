@@ -9,6 +9,7 @@ import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
 import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
+import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { unseenParts } from './helpers/seenParts.js';
 import { openTubeEnds } from './helpers/tubeEnds.js';
 
@@ -525,5 +526,41 @@ describe('the dash of the bruin in its cowl', () => {
     }
     at('handlebars').rotation.y = 0;
     blue.updateMatrixWorld(true);
+  });
+});
+
+describe('the grey cover of the farm300', () => {
+  it('is as wide for its height as the real one, and clears the loops from the rack and the body at full lock', () => {
+    const quad = red;
+    const [bars, cover] = ['handlebars', 'dashHousing'].map((n) => quad.getObjectByName(n));
+    const pointsOf = (mesh, near) => {
+      const { position: p } = mesh.geometry.attributes;
+      const [a, b, c, out] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), []];
+      for (let i = 0; i < p.count; i += 3) { // each triangle, five to a side
+        [a, b, c].forEach((v, k) => v.fromBufferAttribute(p, i + k).applyMatrix4(mesh.matrixWorld));
+        if (!near(a)) continue;
+        for (let u = 0; u <= 4; u++) for (let w = 0; u + w <= 4; w++) out.push(a.clone().multiplyScalar(1 - (u + w) / 4).addScaledVector(b, u / 4).addScaledVector(c, w / 4));
+      }
+      return out;
+    };
+    quad.updateMatrixWorld(true);
+    // Seen from 25 degrees above, straight on, as photo 8408 is: 1.73 there.
+    const seen = pointsOf(cover, (v) => v.z < 0.432).map((v) => [v.x, v.y * Math.cos(0.436) + v.z * Math.sin(0.436)]);
+    const span = (k) => Math.max(...seen.map((s) => s[k])) - Math.min(...seen.map((s) => s[k]));
+    expect(span(0) / span(1)).toBeGreaterThan(1.6);
+    expect(span(0) / span(1)).toBeLessThan(1.8);
+    const still = pointsOf(quad.getObjectByName('racks'), (v) => v.y > 0.86 && v.z > 0.4 && v.z < 0.55 && Math.abs(v.x) < 0.14);
+    expect(still.length).toBeGreaterThan(50);
+    const lock = (QUAD_SPECS.find((s) => s.id === 'farm300').vehicle?.maxSteerDeg ?? DEFAULT_VEHICLE_PARAMS.maxSteerDeg) * (Math.PI / 180) * 0.85;
+    for (const turn of [0, lock, -lock]) {
+      bars.rotation.y = turn;
+      quad.updateMatrixWorld(true);
+      const moving = pointsOf(cover, () => true);
+      let gap = Infinity;
+      for (const p of still) for (const q of moving) gap = Math.min(gap, p.distanceTo(q));
+      expect(gap, `turned ${turn.toFixed(2)}`).toBeGreaterThan(0.004);
+    }
+    bars.rotation.y = 0;
+    quad.updateMatrixWorld(true);
   });
 });
