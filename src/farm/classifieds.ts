@@ -117,7 +117,7 @@ export const FOR_SALE: Record<string, Sale> = {
   farm300: { price: 520, colours: [0xa8271f, 0x1f5fb0, 0x2e2e30, 0xd8d4c8] },
   bruin: { price: 560, colours: [0x1d4fa3, 0xa8271f, 0x2e2e30, 0x7f8a45] },
   hornet: { price: 480, colours: [0xe9c21b, 0x1d4fa3, 0xc8c4b8, 0x2e2e30] },
-  rb300: { price: 600, colours: [0x33692c, 0x8a3a26, 0x2e2e30, 0xd8d4c8] },
+  rb300: { price: 600, colours: [0x28501f, 0x8a3a26, 0x2e2e30, 0xd8d4c8] },
   adder: { price: 640, colours: [0xe86a12, 0x1d4fa3, 0x2e2e30, 0xe9e6dc] },
   asp: { price: 180, colours: [0xd596ad, 0x4f8fd0, 0x6aa84f, 0xe0b030] },
   tz65: { price: 240, colours: [0x3f6fa8, 0xa8271f, 0xe9c21b, 0x2e2e30] },
@@ -146,7 +146,7 @@ export const NOT_FOR_SALE: Record<string, string> = {}; // every vehicle is for 
 
 const COLOUR_NAMES = new Map([
   [0xa8271f, 'red'], [0x1f5fb0, 'blue'], [0x2e2e30, 'black'], [0xd8d4c8, 'white'], [0x1d4fa3, 'blue'], [0x7f8a45, 'olive'],
-  [0xe9c21b, 'yellow'], [0xc8c4b8, 'cream'], [0x33692c, 'green'], [0x8a3a26, 'rust red'], [0xe86a12, 'orange'], [0xe9e6dc, 'white'],
+  [0xe9c21b, 'yellow'], [0xc8c4b8, 'cream'], [0x28501f, 'green'], [0x33692c, 'green'], [0x8a3a26, 'rust red'], [0xe86a12, 'orange'], [0xe9e6dc, 'white'],
   [0xd596ad, 'pink'], [0x4f8fd0, 'light blue'], [0x6aa84f, 'green'], [0xe0b030, 'yellow'], [0x3f6fa8, 'blue'], [0xb4553f, 'red'],
   [0x6b7a3a, 'olive green'], [0x2c4f8a, 'blue'], [0x3a6a3a, 'green'], [0xc8a02c, 'mustard'], [0x3b5b3a, 'green'], [0x8a6a3a, 'brown'],
   [0x3b4a36, 'bronze green'], [0xa8a090, 'sand'], [0x3f5f7a, 'blue'], [0x6b2a22, 'maroon'], [0xb8b4a8, 'silver'], [0xa82a20, 'red'],

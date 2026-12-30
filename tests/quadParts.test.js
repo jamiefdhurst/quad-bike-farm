@@ -323,6 +323,24 @@ describe('every part of the RB300', () => {
     poseParkBrake(green, 0);
   });
 
+  it("shows you its speedo's face from your eye, with nothing in front of it, once the key is on", () => {
+    const { dash } = green.userData;
+    dash.update({ ignition: true, running: true, keyOn: true, rpm: 1400, speedMph: 0, tripMiles: 0, odoMiles: 4127, hours: 812 });
+    green.updateMatrixWorld(true);
+    const faces = [];
+    dash.group.traverse((o) => { if (o.isMesh && o.material.map) faces.push(o); });
+    expect(faces).toHaveLength(1);
+    const eye = at(on('cameraAnchor'));
+    const solid = [];
+    green.traverseVisible((o) => { if (o.isMesh && !/beam|halo/i.test(o.name)) solid.push(o); });
+    const centre = middle(faces[0]);
+    for (const [x, y] of [[0, 0], [-0.025, 0], [0.025, 0], [0, 0.025], [0, -0.025]]) {
+      const p = centre.clone().add(new THREE.Vector3(x, y, 0));
+      const hit = new THREE.Raycaster(eye, p.sub(eye).normalize()).intersectObjects(solid, false)[0];
+      expect(hit?.object === faces[0], `${x}, ${y} meets ${hit?.object.name}`).toBe(true);
+    }
+  });
+
   it('lifts its seat off and puts it back', () => {
     green.updateMatrixWorld(true);
     const shut = middle(on('seat'));

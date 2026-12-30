@@ -288,7 +288,7 @@ export const QUAD_SPECS = [
     bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
     label: sayName('rb300'), // what the girls and the toasts call it (vehicle/names.ts)
     name: fullName('rb300'),
-    bodyColor: 0x33692c, // a deep green, a shade towards olive
+    bodyColor: 0x28501f, // the dark green of the photos, towards olive (#2333)
     style: 'rb300',
     winch: true, // its front winch works (src/items/winch.ts)
     dashStyle: 'rb300',
