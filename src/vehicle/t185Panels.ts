@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, rod } from './quadGeometry.ts';
-import { box, laid, merged, pair, put } from './quadPieces.ts';
+import { box, laid, merged, put } from './quadPieces.ts';
 import { hexBolt, rib, turned } from './barPieces.ts';
 import { bothSides, fairLine, fairNet, netNormals, netSkin, thinPanel, turnedEdge, type Net } from './detail/plastics.ts';
 import type { Vec3 } from './detail/moulded.ts';
