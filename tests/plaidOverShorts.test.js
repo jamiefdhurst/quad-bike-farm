@@ -103,3 +103,28 @@ describe('a plaid shirt over her shorts (#1636)', () => {
     }
   }
 });
+
+// Sat down, her thighs come up and her jeans came out through a jumper just above its hem, in a car and on a quad (#2302).
+describe('a jumper over her jeans as she sits (#2302)', () => {
+  const found = {};
+  beforeAll(async () => {
+    const outfit = await import('../src/npc/outfit.ts');
+    const { completeStyle } = await import('../src/npc/outfits.ts');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
+    for (const id of ['amy', 'jess']) {
+      const [{ rig }] = await buildAllGirls({ paint: true, only: id });
+      const base = outfit.OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
+      outfit.restyle(rig, { ...base, jumper: '#5a4632', coat: null }, completeStyle({ kind: 'polo', bottoms: 'jeans' }));
+      for (const how of Object.keys(POSES)) {
+        await pose(rig, POSES[how]);
+        found[`${id}, ${how}`] = through(rig, 'jeans', 'jumper', { within: 0.03, low: -0.08, high: 0.06 });
+      }
+    }
+  }, 300000);
+  // It was 39 to 97 of the 2,900 rays in every sitting pose. Sat on a seat, none; holding the rails behind her or side-saddle, a sliver.
+  for (const id of ['amy', 'jess']) {
+    for (const [how, most] of [['stood', 2], ['astride', 0], ['driving', 0], ['gripping', 15], ['sideSaddle', 20]]) {
+      it(`${id}, ${how}`, () => expect(found[`${id}, ${how}`], 'rays meeting her jeans before the jumper over them').toBeLessThanOrEqual(most));
+    }
+  }
+});
