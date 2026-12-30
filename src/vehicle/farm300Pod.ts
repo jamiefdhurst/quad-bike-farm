@@ -140,13 +140,13 @@ export function speedoCup(): THREE.BufferGeometry {
 export function speedoStand(): THREE.BufferGeometry[] {
   const { y, z } = SPEEDO;
   const tube: Vec3[] = [[0.010, y - 0.053, z + 0.020], [0.078, y - 0.064, z + 0.022], [0.108, 0.934, 0.494], [0.112, 0.900, 0.440], [0.101, 0.876, 0.426]];
-  const foot = () => new THREE.CylinderGeometry(0.0110, 0.0120, 0.0050, 8).toNonIndexed().rotateZ(-0.62).translate(0.1010, 0.8740, 0.4260);
+  const foot = () => new THREE.CylinderGeometry(0.0110, 0.0120, 0.0050, 6).toNonIndexed().rotateZ(-0.62).translate(0.1010, 0.8740, 0.4260);
   return [
     bentTube([[0, y - 0.040, z + 0.014], [0, 0.940, 0.528], [0, 0.872, 0.572], [0, 0.829, 0.601]], 0.0055, { bend: 0.03, steps: 3 }),
     ...[1, -1].map((s) => bentTube(tube.map(([x, a, b]): Vec3 => [s * x, a, b]), 0.0048, { bend: 0.022, steps: 3, radial: 6 })),
     new THREE.BoxGeometry(0.0480, 0.0035, 0.0420).toNonIndexed().rotateX(-0.44).translate(0, y - 0.050, z + 0.019),
     bentTube([[-0.012, y - 0.044, z + 0.018], [-0.020, 0.950, 0.535], [-0.016, 0.868, 0.586], [-0.030, 0.796, 0.652], [-0.034, 0.774, 0.662]], 0.0042, { bend: 0.03, steps: 3 }),
     foot(), otherSide(foot()),
-    new THREE.SphereGeometry(0.0085, 8, 4).translate(-0.0307, 0.7925, 0.6545), // a grommet where the cable goes in
+    new THREE.SphereGeometry(0.0085, 6, 3).translate(-0.0307, 0.7925, 0.6545), // a grommet where the cable goes in
   ].map((g) => { g.deleteAttribute('uv'); return g; });
 }
