@@ -23,7 +23,7 @@ export const STARTING = {
       a: `Look at the left bar. On the Farm 300 and the RB300 it is a ridged black slider at the foot of the switch housing, by the CHOKE label: <kbd>Q</kbd>
           slides it out and <kbd>Z</kbd> eases it back. The Bruin's is a lever hanging under its switch housing. The Hornet's is not on the
           bars at all: it is a black knob with the choke symbol on the left of the carb, down in the open engine bay, so you have to be all but stopped to
-          reach it, and it takes a hand off the bars. The fuel tap is beside it, on a silver plate under the left of the tank. The Adder's is a lever on the pod on the left bar, always in reach. The kids' quad's, the mini moto's and the old three-wheeler's are a knob on the left of the carb like the yellow's, with the fuel tap beside it, and their knobs come well out of the barrel when they are on. The others have a knob or a lever of their own,
+          reach it, and it takes a hand off the bars. The fuel tap is beside it, on a silver plate under the left of the tank. The Adder's is a tall lever on a clamp of its own inboard of the switches on the left bar, always in reach. The kids' quad's, the mini moto's and the old three-wheeler's are a knob on the left of the carb like the yellow's, with the fuel tap beside it, and their knobs come well out of the barrel when they are on. The others have a knob or a lever of their own,
           so stand at the quad and watch what moves when you hold <kbd>Q</kbd>. The loan quad and Jess's Griffin have none: they are fuel injected and sort out a cold start themselves, and the loan quad has no fuel tap either.`,
     },
     {
@@ -80,7 +80,7 @@ export const STARTING = {
           little or none once warm), and does the starter sound strong? A slow, groaning starter or a single click is a flat battery.
           If it fired and then wouldn't, it's probably flooded. Crank near a girl for a while and she'll have a guess at the cause too.
           On a manual quad the starter won't turn in gear unless you hold the clutch (<kbd>Shift</kbd>).`,
-      tip: 'A slow, groaning starter means the battery is going. Stop cranking and try the jump leads or a pull-start.',
+      tip: 'A slow, groaning starter means the battery is going. Stop cranking and try the jump leads, a pull-start or a kickstart.',
     },
     {
       q: 'I think I’ve flooded it.',
@@ -94,8 +94,8 @@ export const STARTING = {
     },
     {
       q: 'The battery is flat. Now what?',
-      a: `Four ways out. The booster pack from the workbench (hold <kbd>E</kbd> at the vehicle) is the quickest. The Hornet, the Adder, the kids' quad, the mini moto and the old three-wheeler have a pull-start, and the Shepherd has a kickstart as well as its key: with the ignition on, hold <kbd>O</kbd>
-          for about half a second to a second and let go to yank (too short is weak, too long is botched). Or fetch the jump leads from the
+      a: `Four ways out. The booster pack from the workbench (hold <kbd>E</kbd> at the vehicle) is the quickest. The kids' quad, the mini moto and the old three-wheeler have a pull-start, and the Hornet, the Adder and the Shepherd have a kickstart as well as their key: with the ignition on, hold <kbd>O</kbd>
+          for about half a second to a second and let go to yank or kick (too short is weak, too long is botched). Or fetch the jump leads from the
           workbench, clamp the flat one (<kbd>E</kbd>) and then a running one (<kbd>E</kbd>), parked nose to nose since they only reach about
           4.5 m. The Tor has a starting handle too (the Crag hasn't: it wants the leads). Running an engine charges its battery again, but by the revs: about ten minutes revved, much longer at idle. The leads are slow: a flat battery wants a minute or two joined to a running quad before it will turn the engine. Or lift the battery out, charge it on the workbench charger and put it back (see the battery questions below). A jumped petrol engine
           with a weak battery dies again at the first stop unless you keep the revs up. Leaving the key on with it stopped drains it flat in about eight minutes.`,

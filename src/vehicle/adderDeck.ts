@@ -285,21 +285,6 @@ export function seatGeometry(): THREE.BufferGeometry {
   return parts([skin(fine, 0.7), skin(tuck), edge(fine, 'end', { thick: 0.005, back: 0.02 }), edge(fine, 'first', { thick: 0.006, back: 0.02 }), edge(fine, 'last', { thick: 0.005, back: 0.02 })].map(bothSides));
 }
 
-/** The strap a passenger holds, across the seat ahead of the pad and down over both its edges, lying on it all the way. */
-export function strapGeometry(): THREE.BufferGeometry {
-  const fine = fairNet(SEAT, SEAT_FINE);
-  const [a, b] = [fine[10], fine[11]]; // the seat runs straight between these two rows, so a line between them is on it
-  const line = (t: number, up: number): Vec3[] => a.map((p, j): Vec3 => {
-    const on = (k: number, c: 0 | 1 | 2) => a[k][c] + (b[k][c] - a[k][c]) * t;
-    const at = (k: number): Vec3 => [on(k, 0), on(k, 1), on(k, 2)];
-    const [q, from, to] = [at(j), at(Math.max(0, j - 1)), at(Math.min(a.length - 1, j + 1))];
-    const [dx, dy] = [to[0] - from[0], j === 0 ? 0 : to[1] - from[1]];
-    const long = Math.hypot(dx, dy);
-    return [q[0] - (dy / long) * up, q[1] + (dx / long) * up, q[2]];
-  });
-  return bothSides(skin([line(0.24, -0.001), line(0.26, 0.0042), line(0.74, 0.0042), line(0.76, -0.001)], 0.5));
-}
-
 const fineRear = (): Vec3[][] => fairNet(REAR, REAR_FINE);
 /** The left side of the rear moulding: the panel under the seat and the mudguard. */
 export function rearGeometry(): THREE.BufferGeometry {

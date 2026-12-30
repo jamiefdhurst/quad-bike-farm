@@ -114,7 +114,7 @@ export function girlsBranches({ g, where, valuesOf }: Pick<TreeContext<GirlsTree
       memory: group(() => Object.fromEntries(REMEMBERED_KINDS.map((k) => [k, num(() => c().memory.weight(k), (v) => (c().memory.feel[k] = v), 0.1, 3, '', `how keen (over 1) or wary (under 1) she is of: ${offerLabel(k)}`)]))),
       setOn: text(() => c().intent.describe(offerLabel)),
       reacting: text(() => c().reactingText),
-      controls: text(() => c().controlsText(), 'what her hands and feet are on at a quad\'s controls: the key, the starter, the choke, the cord, her toe on the gear lever, a glance at the dash (npc/controlHands.ts)'),
+      controls: text(() => c().controlsText(), 'what her hands and feet are on at a quad\'s controls: the key, the starter, the choke, the cord or the kickstart, her toe on the gear lever, a glance at the dash (npc/controlHands.ts)'),
       gesture: text(() => c().gestureText(), 'what her hands are doing with what she says: pointing at what it is about, talking with them, or still (npc/talkGestures.ts)'),
       low: text(() => c().lowLookText(), 'whether she is down to look: kneeling by a wheel, ducked under the engine, crouched down, or stood (npc/lookingLow.ts)'),
       ground: text(() => describeGait(c().gait), 'how the ground and the wind are taking her walk: rough, slippery, a strong wind, picking round a puddle, a slip (npc/groundGait.ts)'),

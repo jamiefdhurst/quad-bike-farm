@@ -590,8 +590,8 @@ export const BIG = {
       q: 'How do I switch the Hornet\'s, Adder\'s, old three-wheeler\'s or the tractor\'s lights on and off?',
       a: `Press <kbd>P</kbd> while you ride it. They have a plain switch, not the others' three-way one: on (dipped) or off, and
           they start on. The little rocker on the left bar (the Hornet's, the Adder's and the three-wheeler's by the left grip, the tractor's a chrome bat low on its instrument panel) is the switch, and it rocks as you press. With the lights off the tail
-          lamp is off too. The pull-start is on <kbd>O</kbd>, not <kbd>P</kbd>, so the two don't clash.`,
-      tip: 'P switches the Hornet\'s and Adder\'s lights on and off. Their pull-start is on O.',
+          lamp is off too. The pull-start or kickstart is on <kbd>O</kbd>, not <kbd>P</kbd>, so the two don't clash.`,
+      tip: 'P switches the Hornet\'s and Adder\'s lights on and off. Their kickstart is on O.',
     },
     {
       q: 'How do I put the Bruin\'s lights on main beam, or off, and where is its choke?',

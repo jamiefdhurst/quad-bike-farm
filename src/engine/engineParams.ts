@@ -50,12 +50,12 @@ export const DEFAULT_ENGINE_PARAMS = {
   terminalsSlowFrom: 0.25, // corroded battery posts (0..1) from this level starve the starter, so it turns slower, though the battery is fine
   terminalsClickAt: 0.7, // and from this level it only clicks, as a flat battery does (the dash and lamps stay bright)
   terminalsCrankFloor: 0.35, // the starter's speed, as a fraction of normal, just under the click
-  pullStart: false, // has a recoil pull-start as well as the starter (the two-strokes)
+  pullStart: false, // has a recoil pull-start, or a kickstart (kickStart), as well as the starter
   crankHandle: false, // its pull is a starting handle at the front (the Tor or Crag): each swing sounds a clunk, not the starter
   noStarter: false, // no starter motor at all, only the cord (the mini moto)
   pullSeconds: 0.9, // how long one good yank turns it over
   pullRpmFactor: 1.1, // a perfect yank's speed, as a fraction of the starter's
-  pullGoodMin: 0.45, // seconds holding the cord before the yank that count as a proper pull...
+  pullGoodMin: 0.45, // seconds holding the cord or the pedal before the yank or kick that count as a proper pull...
   pullGoodMax: 1.0, // ...up to here; shorter is weak, longer is a botched yank
   pullLateMax: 1.6, // held longer than this and it's the weakest it gets
   rollMinFraction: 0.08, // bump-start: the wheels turn it over at all from this fraction of full-throttle revs in the gear (src/engine/bumpStart.js)

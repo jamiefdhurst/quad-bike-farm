@@ -250,7 +250,7 @@ export class SparesShelf {
 
   /** The engines standing on the floor by the rack (pulled at the bench, waiting for a quad), one line each. */
   engineRows(): string {
-    return this.spares.engines.map((p) => `<div class="sp-row"><span class="key">·</span>${engineName(p)}: ${familyWords(p.family)}, ${Math.round(wearOf(p) * 100)}% worn</div>`).join('');
+    return this.spares.engines.map((p) => `<div class="sp-row"><span class="key">·</span>${engineName(p)}: ${familyWords(p.family, prop(p.params, 'kickStart') === true)}, ${Math.round(wearOf(p) * 100)}% worn</div>`).join('');
   }
 
   render(): void {

@@ -435,6 +435,8 @@ export class Quad {
   declare sedimentWater: THREE.Object3D | undefined;
   declare chokeLever: THREE.Object3D | undefined;
   declare kickStart: THREE.Object3D | undefined;
+  declare kickFoot: THREE.Object3D | undefined;
+  declare kickOut: number; // how far its folding foot is turned out, 0 to 1
   declare advanceArm: THREE.Object3D | undefined;
   declare tickler: THREE.Object3D | undefined;
   declare tickleShown: number;
@@ -696,6 +698,8 @@ export class Quad {
     this.bladeShown = 0;
     this.sedimentWater = part('sedimentWater'); // the water showing in the glass bowl under the tap (not on the diesels, which have no tap)
     this.chokeLever = part('chokeLever');
+    this.kickFoot = part('kickFoot');
+    this.kickOut = 0;
     this.kickStart = part('kickStart'); // the old bike's pedal, its advance-retard lever's arm and the carb's tickler (ploverModel.js): posed from the engine's state
     this.advanceArm = part('advanceArm');
     this.tickler = part('tickler');
@@ -2240,10 +2244,18 @@ export class Quad {
       this.bladeLever.rotation.x = this.bladeLever.userData.restAngle - this.bladeShown * 0.9;
     }
     if (this.kickStart) {
-      // The pedal rests forward and down; a kick (the engine's pullLeft) swings it down and back and a spring brings it home; a kick-back flings it forward.
+      // A kick (the engine's pullLeft) swings the pedal its `sweep` from its rest and a spring brings it home; held it is drawn a little first, and a
+      // kick-back flings it the other way. A foot that folds is turned out to stand on while there is a boot on it (#2367).
       const pull = this.engine.pullLeft > 0 ? 1 - this.engine.pullLeft / Math.max(0.01, this.engine.params.pullSeconds) : 0;
       this.kickBack = Math.max(0, this.kickBack - dt);
-      this.kickStart.rotation.x = this.kickStart.userData.restAngle + 1.5 * Math.sin(pull * Math.PI) - 0.5 * Math.min(1, this.engine.kicked / 0.3) - (this.pullHeld > 0 ? 0.12 : 0);
+      const { restAngle, sweep = 1.5 } = this.kickStart.userData;
+      const back = 0.5 * Math.min(1, this.engine.kicked / 0.3) + (this.pullHeld > 0 ? 0.12 : 0);
+      this.kickStart.rotation.x = restAngle + sweep * Math.sin(pull * Math.PI) - Math.sign(sweep) * back;
+      if (this.kickFoot) {
+        const out = this.pullHeld > 0 || pull > 0 ? 1 : 0;
+        this.kickOut += (out - this.kickOut) * Math.min(1, 14 * dt);
+        this.kickFoot.rotation.y = this.kickFoot.userData.fold * this.kickOut;
+      }
     }
     // A girl driving it works the lever as she goes: it follows what the revs want (she does not leave it where it bites).
     if (this.driver && !this.input && e.params.manualTiming && e.isRunning) e.advance += (idealAdvance(e.rpm, e.params.idleRpmWarm, e.params.maxRpm, e.params) - e.advance) * Math.min(1, 2 * dt);

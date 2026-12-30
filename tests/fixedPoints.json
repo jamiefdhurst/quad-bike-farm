@@ -77,9 +77,6 @@
   },
   "adder": {
     "seat": [0,0,0],
-    "pillionSeat": [0,0,0],
-    "pillionGripLeft": [0.08,0.87,-0.47],
-    "pillionGripRight": [-0.08,0.87,-0.47],
     "pegRight": [-0.29,0.34,0],
     "pegLeft": [0.29,0.34,0],
     "handlebars": [0,1,0.46],
@@ -88,7 +85,6 @@
     "dash": [0.195,0.978,0.385],
     "riderHands": [0,1,0.46],
     "riderAnchor": [0,0.875,-0.18],
-    "pillionAnchor": [0,0.94,-0.66],
     "pillionCameraAnchor": [0,1.73,-0.68],
     "cameraAnchor": [0,1.665,-0.22]
   },

@@ -124,3 +124,17 @@ export function sizeOf(decal: THREE.Mesh): [number, number] {
   if (!size) throw new TypeError('quadPieces: a decal with no size');
   return [size.x, size.y];
 }
+
+/** How far round the foot on the end of a kickstart turns to stand on, in radians. */
+const FOLD_OUT = -1.25;
+
+/** The hinged foot on the end of a kickstart, a group that turns out from the quad to stand on (`fold`, which quad.ts reads): made lying ahead along the engine. */
+export function kickFoot(kick: THREE.Object3D, at: Vec3): THREE.Group {
+  const foot = new THREE.Group();
+  foot.name = 'kickFoot';
+  foot.userData.keep = true;
+  foot.userData.fold = FOLD_OUT;
+  foot.position.set(...at);
+  kick.add(foot);
+  return foot;
+}

@@ -50,7 +50,7 @@ function parentOf(o: THREE.Object3D): THREE.Object3D {
 
 /** What finding a pull-cord's handle reads of a quad, and keeps on it. */
 interface CordQuad {
-  engine?: { params?: { pullStart?: unknown, noStarter?: unknown } | null, starterDead?: boolean } | null;
+  engine?: { params?: { pullStart?: unknown, noStarter?: unknown, kickStart?: unknown } | null, starterDead?: boolean } | null;
   model?: THREE.Object3D;
   cordAt?: THREE.Vector3 | null;
 }
@@ -66,6 +66,7 @@ interface EdgeQuad {
 /** The quad her hands and feet work, as this reads it and what it keeps on it. */
 interface ControlQuad extends RidingQuad, EdgeQuad {
   controlParts?: Record<string, THREE.Object3D | null>;
+  engine?: { params?: { kickStart?: unknown, pullSeconds?: number } | null } | null;
   cordBy?: object | null;
   cordDrawn?: THREE.Mesh;
   choke?: number;
@@ -85,7 +86,7 @@ interface CtlHand { name: string, arm: number, side: number, control: string, t:
 interface CtlFoot { control: string, t: number, dir: string | null }
 
 /**
- * Where a quad's pull-cord handle is in its own frame, if a girl who would pull it (`willPull`: her startPullWhenFlat, or no starter at
+ * Where a quad's pull-cord handle, or its kickstart's pedal, is in its own frame, if a girl who would pull it (`willPull`: her startPullWhenFlat, or no starter at
  * all) will have to (no starter, or a battery too flat to turn it) and the model has one standing out to a side; else null. Where she
  * stands to start it (Companion.startPoint). The handle's place is found once per quad.
  */
@@ -95,7 +96,7 @@ export function pullCordAt(quad: CordQuad | null | undefined, willPull = true): 
   if (!(e.params.noStarter || (e.starterDead && willPull))) return null;
   if (!('cordAt' in quad)) {
     const model = quad.model;
-    const part = controlOf('cord').parts.map((n) => model.getObjectByName(n)).find(Boolean);
+    const part = controlOf(e.params.kickStart ? 'kick' : 'cord').parts.map((n) => model.getObjectByName(n)).find(Boolean);
     model.updateMatrixWorld(true);
     const at = part ? model.worldToLocal(part.getWorldPosition(new THREE.Vector3())) : null;
     quad.cordAt = at && Math.abs(at.x) > 0.08 ? at : null;
@@ -241,6 +242,8 @@ export const controlHandsMethods: ControlHandsMixin & ThisType<ControlHandsGirl>
       gear: astride && q.manual ? q.drivetrain.gear : null,
       driving: astride && !a,
       speed: astride ? Math.abs(q.forwardSpeed ?? 0) : 0,
+      kick: !!q?.engine?.params?.kickStart,
+      kickSeconds: q?.engine?.params?.pullSeconds,
     });
     if (!q?.model) return;
     // Nothing on a control and nothing easing off one: no work this frame.
@@ -272,7 +275,7 @@ export const controlHandsMethods: ControlHandsMixin & ThisType<ControlHandsGirl>
     const holder = h?.control === 'cord' && this.ctlHandK > 0.5 ? this.ctlHand : null; // set just above while her hand is on it
     this.drawCord(q, holder ? this.rig.bones[`${holder.name}Hand`] : null);
 
-    // Her left toe to the gear lever.
+    // Her left toe to the gear lever, or her right boot on the kickstart.
     const f = hands.foot;
     if (f) this.ctlFoot = { control: f.control, t: f.t, dir: f.dir };
     this.ctlFootK = (this.ctlFootK ?? 0) + ((f ? 1 : 0) - (this.ctlFootK ?? 0)) * Math.min(1, dt * 10);
@@ -426,19 +429,20 @@ export const controlHandsMethods: ControlHandsMixin & ThisType<ControlHandsGirl>
     if (hips && hips.position.distanceToSquared(s.to) < 1e-12) hips.position.copy(s.from);
   },
 
-  /** Reaches her left foot to the gear lever's peg, toe under it or on it, blended by `k`. */
+  /** Reaches her left foot to the gear lever's peg, toe under it or on it, or her right one to the kickstart's pedal, blended by `k`. */
   reachControlToe(q, f, k) {
     const b = this.rig.bones;
-    const upper = b.LeftUpLeg;
-    const lower = b.LeftLeg;
-    const foot = b.LeftFoot;
+    const left = f.control !== 'kick';
+    const upper = left ? b.LeftUpLeg : b.RightUpLeg;
+    const lower = left ? b.LeftLeg : b.RightLeg;
+    const foot = left ? b.LeftFoot : b.RightFoot;
     if (!upper || !lower || !foot) return;
-    const pose = poseOf(f.control, f.t, f.dir);
+    const pose = poseOf(f.control, f.t, f.dir, left ? 1 : -1);
     const reach = k * pose.reach;
     if (reach < 0.01) return;
     // The peg, and her ankle behind it by the length of her foot: the toe is what touches it.
-    this.controlPoint(q, f.control, _target).add(_off.fromArray(pose.offset).applyQuaternion(_modelQ));
-    upper.getWorldPosition(_pole).add(_off.set(0.25, 0, 1).applyQuaternion(_rootQ)); // knee forward and a little out
+    this.controlPoint(q, f.control, _target).add(_off.fromArray(pose.offset).applyQuaternion(left ? _modelQ : _rootQ));
+    upper.getWorldPosition(_pole).add(_off.set(left ? 0.25 : -0.25, 0, 1).applyQuaternion(_rootQ)); // knee forward and a little out
     foot.getWorldQuaternion(_footQ); // flat on the board, as the riding pose left it
     solveTwoBone(upper, lower, foot, _target, _pole, reach);
     // Flat as it was, then the toe tipped up under the peg or down on it, about her side-to-side axis (a turn about +x tips it down).

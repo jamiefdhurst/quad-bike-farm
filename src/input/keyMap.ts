@@ -58,7 +58,7 @@ export const ACTIONS: ActionGroup[] = [
     ['KeyQ', 'More choke, hand throttle'],
     ['KeyZ', 'Less choke'],
     ['KeyF', 'Fuel tap'],
-    ['KeyO', 'Pull-start, stop knob (tractor)'],
+    ['KeyO', 'Pull-start or kickstart, stop knob (tractor)'],
     ['KeyU', 'Diff lock, dip the tank'],
     ['Digit0', 'Neutral'],
     ['Digit1', 'Gear 1'],

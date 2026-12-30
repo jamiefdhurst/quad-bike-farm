@@ -27,12 +27,11 @@ const PARTS = {
   sedimentBowl: [1, 'the water in the fuel'], sedimentWater: [1, 'the water in the fuel'], chokeLever: [1, 'the choke'], chokeLeverArm: [1, 'of it'], chokeLeverKnob: [1, 'of it'],
   // Bars
   handlebars: [1, 'steer'], gripLeft: [1, 'a hand'], gripRight: [1, 'a hand'], riderHands: [1, 'your hands'], dash: [1, 'the kill switch'], dashHousing: [1, 'round it'], podMount: [1, 'the bodged phone or clock'],
-  parkBrakeLever: [1, 'squeezes'], parkBrakeCatch: [1, 'shows while the brake is held'], controlPod: [1, 'of the switches'], lightsRocker: [1, 'the lights'], lightsRockerCap: [1, 'of it'],
+  parkBrakeLever: [1, 'squeezes'], parkBrakeCatch: [1, 'shows while the brake is held'], controlPod: [1, 'the choke and the tether hang on it'], lightsSwitchHousing: [1, 'of the switch'], engineStop: [1, 'goes with the key'], kickStart: [1, 'kicked to start it'], kickFoot: [1, 'of it'], tetherCord: [1, 'the kill switch'], lightsRocker: [1, 'the lights'], lightsRockerCap: [1, 'of it'],
   thumbHousing: [1, 'of the throttle'], thumbThrottle: [1, 'the throttle'], thumbPad: [1, 'of it'], throttleCable: [1, 'the cable'], brakeCable: [1, 'the cable'],
   // Seats and feet
-  seat: [1, 'comes off'], seatUnderside: [1, 'seen with it off'], seatTongue: [2, 'of the seat'], seatCatch: [1, 'lets it go'], seatCatchArm: [1, 'pulls'], pillionSeat: [1, "a girl's seat"], grabStrap: [1, 'her hands'],
-  pillionGripLeft: [1, 'a hand'], pillionGripRight: [1, 'a hand'], riderAnchor: [1, 'the seat'], pillionAnchor: [1, "a girl's seat"], cameraAnchor: [1, 'your eyes'], pillionCameraAnchor: [1, 'your eyes behind'],
-  footL_pillionAnchor: [1, 'a foot'], footR_pillionAnchor: [1, 'a foot'], footL_pillionAnchor_sideL: [1, 'a foot'], footR_pillionAnchor_sideL: [1, 'a foot'], footL_pillionAnchor_sideR: [1, 'a foot'], footR_pillionAnchor_sideR: [1, 'a foot'],
+  seat: [1, 'comes off'], seatUnderside: [1, 'seen with it off'], seatTongue: [2, 'of the seat'], seatCatch: [1, 'lets it go'], seatCatchArm: [1, 'pulls'],
+  riderAnchor: [1, 'the seat'], cameraAnchor: [1, 'your eyes'], pillionCameraAnchor: [1, 'your eyes behind'], // (one seat: no place behind, #2367)
   pegLeft: [1, "the rider's foot"], pegRight: [1, "the rider's foot"],
   // Lamps and running gear
   headlight: [1, 'the lamp'], headlightBeam: [1, 'its beam'], headlightHalo: [1, 'its glow'], taillightHalo: [1, 'its glow'],
@@ -98,13 +97,12 @@ describe('every part of the Adder', () => {
     expect(hit?.object === faces[0], `meets ${hit?.object.name}`).toBe(true);
   });
 
-  it('lifts its seat off, the pad on its tail with it, and puts it back', () => {
+  it('lifts its seat off, and puts it back', () => {
     model.updateMatrixWorld(true);
     const shut = middle(on('seat'));
     poseSeat(model, 1);
     model.updateMatrixWorld(true);
     expect(middle(on('seat')).x).toBeGreaterThan(shut.x + 0.4);
-    expect(on('pillionSeat').parent).toBe(on('seat'));
     expect(on('seatUnderside').visible).toBe(true);
     for (const n of ['seatBattery', 'seatAirBox', 'seatAirBoxLid', 'seatEngineTop']) expect(on(n), n).toBeTruthy(); // what is under it
     poseSeat(model, 0);

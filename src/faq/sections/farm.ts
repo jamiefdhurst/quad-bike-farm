@@ -639,7 +639,7 @@ export const FARM = {
     },
     {
       q: 'Why is the quad completely dead with no clicking?',
-      a: `Its battery is out. With no battery there is no dash and no starter noise at all (a flat one only clicks), and the jump leads do nothing. Fit the battery, or find where it is: the Vehicles tab says, and a battery you left in the barn is on the floor by the bench the next morning. A quad with a pull-start will still fire on the cord.`,
+      a: `Its battery is out. With no battery there is no dash and no starter noise at all (a flat one only clicks), and the jump leads do nothing. Fit the battery, or find where it is: the Vehicles tab says, and a battery you left in the barn is on the floor by the bench the next morning. A quad with a pull-start or a kickstart will still fire on that.`,
     },
     {
       q: 'Why does the bench say there is no spark plug (or tube, or piston) on the shelf?',

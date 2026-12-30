@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { bentTube, lathe, loftGeometry, rod } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import type { KitFit } from './kitFit.ts';
-import { box, cast, disc, flipX, merged, pair, put, weldedTube } from './quadPieces.ts';
+import { box, cast, disc, flipX, kickFoot, merged, pair, put, weldedTube } from './quadPieces.ts';
 import { bevelBox, type Vec3 } from './detail/moulded.ts';
-import { bothFaces, otherSide } from './detail/plastics.ts';
+import { otherSide } from './detail/plastics.ts';
 import { expansionChamber, piercedSheet, roundHole, toothedPeg } from './detail/sports.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
@@ -306,7 +306,7 @@ export function addAdderExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vect
   can.position.set(x, y, z);
   partMark(can, 'exhaustJoint', -0.012, 0.008, 0.150);
   can.add(bolts([[0.015, 0.092, 0.070], [0.015, 0.092, -0.090]], [1, 0, 0], MAT.steel, { size: 0.015, kind: 'hex' }));
-  const tip = put(lathe([[0.036, 0], [0.036, 0.068], [0.032, 0.068], [0.032, 0.012]], 18).rotateX(-Math.PI / 2), bothFaces(MAT.plastic), engine);
+  const tip = put(lathe([[0.036, 0], [0.036, 0.068], [0.032, 0.068], [0.032, 0.012]], 18).rotateX(-Math.PI / 2), MAT.plastic, engine);
   tip.position.set(x, y + 0.004, z - 0.176);
   partMark(engine, 'silencerTip', x, y + 0.004, z - 0.244);
   const baffle = put(merged([new THREE.RingGeometry(0.014, 0.0325, 18).rotateY(Math.PI)]), MAT.plastic, engine, 'silencerBaffle');
@@ -317,9 +317,8 @@ export function addAdderExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vect
 
 // Feet -------------------------------------------------------------------------
 
-/** Where a driver's boots rest, on the teeth of the pegs, and a passenger's, on the crowns of the rear mudguards. */
+/** Where a driver's boots rest, on the teeth of the pegs. */
 export const ADDER_FOOT: readonly [number, number, number] = [0.290, 0.356, 0.0];
-export const ADDER_PILLION: readonly [number, number, number] = [0.352, 0.850, -0.545];
 
 /** What the feet have: a toothed peg each side, the gear lever on the left, the brake pedal on the right and the kickstart. */
 export function addAdderFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT: MatSet, metal: THREE.Material): void {
@@ -333,16 +332,19 @@ export function addAdderFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT: 
     new THREE.TorusGeometry(0.0200, 0.0052, 6, 16).rotateX(Math.PI / 2).scale(1.25, 1, 1).translate(-0.236, 0.332, 0.100),
     ...Array.from({ length: 10 }, (_, i) => new THREE.ConeGeometry(0.0036, 0.007, 4).translate(-0.236 + Math.cos((i / 5) * Math.PI) * 0.025, 0.340, 0.100 + Math.sin((i / 5) * Math.PI) * 0.020)),
   ]), metal, root);
-  // The kickstart, folded up beside the carb: it swings forward and down as you pull it over (quad.ts poses it).
+  // The kickstart, folded up beside the carb: its foot turns out as you put yours on it and it swings back and down (quad.ts poses it).
   const kick = new THREE.Group();
   kick.name = 'kickStart';
   kick.userData.keep = true;
   kick.userData.restAngle = 0;
+  kick.userData.sweep = -2.3; // right down beside the peg, just ahead of the heel guard's bars
   kick.position.set(-0.156, 0.429, -0.108);
   put(merged([
-    rod([0.036, 0, 0], [-0.014, 0, 0], 0.016, 12), rod([-0.014, 0, 0], [-0.018, 0, 0], 0.010, 10), bentTube([[-0.004, 0.004, 0.004], [-0.010, 0.050, 0.048], [-0.012, 0.080, 0.052], [-0.012, 0.186, 0.066]], 0.0082, { bend: 0.03, steps: 3, radial: 8 }),
-    rod([-0.012, 0.176, 0.065], [-0.012, 0.194, 0.067], 0.0125, 10), bentTube([[-0.012, 0.187, 0.066], [-0.030, 0.187, 0.100], [-0.054, 0.185, 0.146]], 0.0080, { bend: 0.02, steps: 2, radial: 8 }),
+    rod([0.036, 0, 0], [-0.014, 0, 0], 0.016, 12), rod([-0.014, 0, 0], [-0.018, 0, 0], 0.010, 10), bentTube([[-0.004, 0.004, 0.004], [-0.012, 0.046, 0.044], [-0.017, 0.072, 0.050], [-0.018, 0.162, 0.062]], 0.0082, { bend: 0.03, steps: 3, radial: 8 }),
+    rod([-0.018, 0.148, 0.061], [-0.018, 0.157, 0.062], 0.0125, 10),
   ]), metal, kick);
+  const foot = kickFoot(kick, [-0.018, 0.163, 0.062]);
+  put(merged([rod([0, -0.0060, 0], [0, 0.0080, 0], 0.0125, 10), bentTube([[0, 0, 0], [-0.018, 0, 0.034], [-0.042, -0.002, 0.080]], 0.0080, { bend: 0.02, steps: 2, radial: 8 })]), metal, foot);
   engine.add(kick);
 }
 

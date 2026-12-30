@@ -108,9 +108,15 @@ export function pullEngine(unit: SwapUnit): EnginePack {
   return pack;
 }
 
+/** Puts another engine's numbers on, but for how it is started: the pedal, or the cord, is the vehicle's own and stays on it (#2367). */
+function putParams(own: object, theirs: object): void {
+  const kickStart = prop(own, 'kickStart');
+  Object.assign(own, theirs, { kickStart });
+}
+
 /** Puts a pack's numbers and sound on a unit's engine, in place (the panel and the sound hold on to the same objects). */
 function applyPack(unit: SwapUnit, pack: EnginePack): void {
-  Object.assign(unit.engine.params, pack.params);
+  putParams(unit.engine.params, pack.params);
   Object.assign(unit.audio.params, pack.audio);
   for (const [k, v] of Object.entries(pack.condition ?? {})) if (k in unit.engine) Object.assign(unit.engine, { [k]: v });
   unit.engineOrigin = { from: pack.from, label: pack.label };
@@ -158,7 +164,7 @@ export function restoreSwap(
 ): void {
   const params = prop(s, 'params');
   if (!params) return;
-  Object.assign(unit.engine.params, params);
+  putParams(unit.engine.params, Object(params));
   const audio = prop(s, 'audio');
   if (audio) Object.assign(unit.audio.params, audio);
   unit.engineOrigin = { from: prop(s, 'from'), label: prop(s, 'label') };
@@ -172,7 +178,7 @@ export function engineName(pack: object): string {
 
 const FAMILY_WORDS: Record<string, string> = { '2t': 'two-stroke', '4t': 'four-stroke', cord: 'pull-cord', wet: 'water-cooled', diesel: 'diesel', manual: 'for a manual', cvt: 'for a twist-and-go' };
 
-/** "two-stroke, pull-cord, for a twist-and-go": what sort of engine it is, for the shelf. */
-export function familyWords(family: string): string {
-  return family.split('-').map((k) => FAMILY_WORDS[k] ?? k).join(', ');
+/** "two-stroke, pull-cord, for a twist-and-go": what sort of engine it is, for the shelf; one off a quad that is kicked over is "kickstart" (#2367). */
+export function familyWords(family: string, kick = false): string {
+  return family.split('-').map((k) => (kick && k === 'cord' ? 'kickstart' : FAMILY_WORDS[k] ?? k)).join(', ');
 }

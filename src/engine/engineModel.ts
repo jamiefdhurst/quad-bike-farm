@@ -756,7 +756,7 @@ export class EngineModel {
   }
 
   /**
-   * A yank on the recoil pull-start after holding the cord for `held` seconds.
+   * A yank on the recoil pull-start, or a kick on a kickstart, after holding it for `held` seconds.
    * Needs a pull-start, the ignition on and the engine not running. A pull of 0.45 to 1 s is a proper one; shorter is weak
    * and longer a botched yank. Returns the strength (0..1), or null if nothing happened.
    */
