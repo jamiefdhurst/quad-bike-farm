@@ -58,6 +58,7 @@ import { KIT as radiosDetail } from '../vehicle/detail/radios.ts';
 import { KIT as realSizesDetail } from '../vehicle/detail/realSizes.ts';
 import { KIT as roadWheelsDetail } from '../vehicle/detail/roadWheels.ts';
 import { KIT as seatsDetail } from '../vehicle/detail/seats.ts';
+import { KIT as sportsDetail } from '../vehicle/detail/sports.ts';
 import { KIT as steeringWheelDetail } from '../vehicle/detail/steeringWheel.ts';
 import { KIT as switchgearDetail } from '../vehicle/detail/switchgear.ts';
 import { KIT as touchWearDetail } from '../vehicle/detail/touchWear.ts';
@@ -132,6 +133,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/realSizes.ts', kit: realSizesDetail },
   { file: 'src/vehicle/detail/roadWheels.ts', kit: roadWheelsDetail },
   { file: 'src/vehicle/detail/seats.ts', kit: seatsDetail },
+  { file: 'src/vehicle/detail/sports.ts', kit: sportsDetail },
   { file: 'src/vehicle/detail/steeringWheel.ts', kit: steeringWheelDetail },
   { file: 'src/vehicle/detail/switchgear.ts', kit: switchgearDetail },
   { file: 'src/vehicle/detail/touchWear.ts', kit: touchWearDetail },

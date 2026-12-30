@@ -110,6 +110,9 @@ const luckOf = (game: SpawnGame): Random => {
 /** A vehicle's coat that bakes its worn edges a piece at a time (vehicle/detail/wear.ts, as the real one does; a test's stand-in has none). */
 const bakes = (coat: object): coat is { bakeStep(): boolean } => 'bakeStep' in coat && typeof coat.bakeStep === 'function';
 
+/** A vehicle that draws the crack in its own plastics, as the real one does (a test's stand-in doesn't). */
+const draws = (quad: object): quad is { syncPlastics(): void } => 'syncPlastics' in quad && typeof quad.syncPlastics === 'function';
+
 /** Whether a box of `model`'s footprint, turned to `yaw`, stands at (x, z) clear of everything solid but the ground. Always clear in a game without physics. */
 export function freeFor(game: Pick<SpawnGame, 'physics' | 'RAPIER'> & { world: Pick<SpawnGame['world'], 'heightAt' | 'terrain'> }, model: string, yaw: number): (x: number, z: number) => boolean {
   const { physics, RAPIER: R } = game;
@@ -153,6 +156,7 @@ export function spawnVehicle(game: SpawnGame, model: string, condition: string =
   join(unit, record);
   const coat = unit.mud?.coat;
   if (coat && bakes(coat)) while (coat.bakeStep()); // its worn edges now too, not a piece a frame as the load's are (Game.bakeWear)
+  if (draws(unit.quad)) unit.quad.syncPlastics(); // and the crack in its plastics if it came with one, not in the next frame (bodgeWatchFeature.ts)
   if (game.renderer && game.camera) game.renderer.compile(unit.quad.model, game.camera, game.scene); // its programs now, with this on the stack
   const name = boughtLabel({ id: model, label: spec.label }) ?? model;
   return { said: `The ${colourName(record.colour)} ${name} (${record.unitId}) is on the yard, ${condition}`, unit, record };

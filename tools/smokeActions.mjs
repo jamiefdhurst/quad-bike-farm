@@ -277,7 +277,8 @@ export async function collectEach({ wait }) {
   };
   const problems = [];
   let ran = 0;
-  const unit = g.units.find((u) => u.model === 'hornet' && !u.delivering) ?? g.sellable().find((x) => !x.why)?.unit;
+  // The last of them, which is the one delivered: the farm's own stays for the scenes that name it (`scene hornetbody`).
+  const unit = g.units.filter((u) => u.model === 'hornet' && !u.delivering).at(-1) ?? g.sellable().find((x) => !x.why)?.unit;
   try {
     if (!unit) throw new Error('nothing on the farm to sell');
     window.smokeDoing = `collecting the ${unit.id}`;

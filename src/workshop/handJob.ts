@@ -726,7 +726,7 @@ const EXHAUST_SPECS: Record<string, ExhaustSpec | undefined> = {
   bruin: QUAD_EXHAUST,
   rb300: QUAD_EXHAUST,
   ursa: QUAD_EXHAUST,
-  hornet: { silencerAt: 'inside the frame, under the tail on the right', jointAt: 'where the chamber goes into the silencer, under the tail', twoStroke: true },
+  hornet: { silencerAt: 'under the right back mudguard', jointAt: 'where the chamber goes into the silencer, under the front of the right back mudguard', twoStroke: true },
   adder: { silencerAt: 'inside the frame, under the tail on the right', jointAt: 'where the chamber goes into the silencer, under the tail', twoStroke: true },
   asp: { silencerAt: 'high up at the back on the right', jointAt: 'where the chamber goes into the silencer, at the back', twoStroke: true },
   tz65: { silencerAt: 'on the right, under the seat', jointAt: 'where the chamber goes into the silencer', twoStroke: true },
@@ -1326,8 +1326,8 @@ export function spotJob(feed = false): HandSteps {
  */
 const QUAD_BATTERY = { cover: 'seat', strap: true, at: 'under the seat' };
 const CAR_BATTERY = { cover: 'bonnet', at: 'on the left of the engine bay, under the bonnet' };
-const BATTERY_SPECS: Record<string, { cover: string | null, strap?: boolean, at: string } | undefined> = {
-  farm300: QUAD_BATTERY, bruin: QUAD_BATTERY, hornet: QUAD_BATTERY, rb300: QUAD_BATTERY, adder: QUAD_BATTERY, asp: QUAD_BATTERY, ursa: QUAD_BATTERY,
+const BATTERY_SPECS: Record<string, { cover: string | null, strap?: boolean, at: string, nudge?: number[] } | undefined> = {
+  farm300: QUAD_BATTERY, bruin: QUAD_BATTERY, hornet: { ...QUAD_BATTERY, nudge: [0, 0.06, 0] }, rb300: QUAD_BATTERY, adder: QUAD_BATTERY, asp: QUAD_BATTERY, ursa: QUAD_BATTERY,
   rusty: QUAD_BATTERY, // whichever quad it was, its battery is under the seat
   shepherd: { cover: null, at: 'under the right side panel, below the seat' },
   clipper: { cover: null, at: 'under the seat, in the tub' },
@@ -1353,13 +1353,13 @@ function withElectrics(spec: VehicleJobSpec, id: string): VehicleJobSpec {
   const battery = BATTERY_SPECS[id];
   const terminal = { size: TERMINAL_NUTS, tool: 'spanner10' };
   if (battery) {
-    const { cover, strap, at } = battery;
+    const { cover, strap, at, nudge } = battery; // (`nudge`: up to the cushion's top, on a seat that is long and climbs)
     Object.assign(parts, {
       battery: { ...PARTS.battery, where: at },
       redTerminal: { ...PARTS.redTerminal, where: `on the battery, ${at}`, fixing: terminal },
       blackTerminal: { ...PARTS.blackTerminal, where: `on the battery, ${at}`, fixing: terminal },
       ...(strap ? {} : { holdDown: { ...PARTS.holdDown, where: `across the top of the battery, ${at}`, fixing: { size: HOLD_DOWN_NUT, tool: 'spanner10' } } }),
-      ...(cover ? { [cover]: { ...PARTS[cover], where: cover === 'seat' ? 'on top: it comes off and is laid beside it' : 'at the front' } } : {}),
+      ...(cover ? { [cover]: { ...PARTS[cover], ...(nudge ? { nudge } : {}), where: cover === 'seat' ? 'on top: it comes off and is laid beside it' : 'at the front' } } : {}),
     });
     Object.assign(jobs, batteryJobs(cover, strap));
   }
@@ -1666,7 +1666,7 @@ const QUAD_CARB = { carbAt: 'behind the cylinder, under the tank', box: 'airBoxC
 const FUEL_SPECS: Record<string, FuelSpec | undefined> = {
   farm300: { ...QUAD_CARB, tapAt: 'under the tank, on the left' },
   bruin: { ...QUAD_CARB, tapAt: 'under the tank, on the right' },
-  hornet: { carbAt: 'behind the cylinder', box: 'airBoxClips', tapAt: "on the tank's left edge" },
+  hornet: { carbAt: 'behind the cylinder', box: 'airBoxClips', tapAt: 'on a silver plate under the left of the tank' },
   rb300: { ...QUAD_CARB, tapAt: 'under the tank, at the back on the left' },
   adder: { ...QUAD_CARB, tapAt: 'low down on the right' },
   asp: { carbAt: 'behind the cylinder', box: 'airBoxClips', tapAt: "on the tank's left edge" },

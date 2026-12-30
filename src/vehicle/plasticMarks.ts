@@ -172,7 +172,14 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
       if (found && !fits(cast(found.point.y - 0.015)) && !fits(cast(found.point.y - 0.030))) found = null; // only its rim: too thin to show a crack
       // A flat extension, standing straight out over the wheel (the RB300's, #2333): the crack is across the top of it, out to its edge.
       if (!found && own.length) {
-        const hit = rayHit(own, root.localToWorld(new THREE.Vector3(side * (Math.abs(w.x) + 0.02), 1.1, z)), new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld), 0.7);
+        const down = (x: number, dz: number) => rayHit(own, root.localToWorld(new THREE.Vector3(side * x, 1.1, dz)), new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld), 0.7);
+        let hit = down(Math.abs(w.x) + 0.02, z);
+        if (!hit) { // a sports quad's stops short of the tyre's edge and of its end (the Hornet's, #2334): on its crown, a hand in from its corner
+          const size = new THREE.Box3();
+          for (const m of own) size.expandByObject(m);
+          size.applyMatrix4(inv);
+          hit = down(Math.max(-size.min.x, size.max.x) - 0.07, front ? Math.min(z, size.max.z - 0.10) : Math.max(z, size.min.z + 0.10));
+        }
         const top = hit && toLocal(hit);
         if (top && top.normal.y > 0.7 && Math.sign(top.normal.x) === side) out[i] = frame(top, new THREE.Vector3(0, 0, front ? 1 : -1), new THREE.Vector3(side, 0, 0));
       }
@@ -192,6 +199,12 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
       if (!hit) continue;
       const h = toLocal(hit);
       if (h.normal.z > 0.45 && h.point.z > ahead - 0.05) out[4] = frame(h, new THREE.Vector3(1, 0, 0));
+    }
+    // A nose drawn back between the wheels, a mesh in the middle of it (the Hornet's, #2334): on the slope beside the mesh.
+    for (let y = 1.1; y > 0.4 && out[4] === undefined; y -= 0.015) {
+      const hit = rayHit(nose, root.localToWorld(new THREE.Vector3(0.1, y, ahead + 1)), new THREE.Vector3(0, 0, -1).transformDirection(root.matrixWorld), 1.2);
+      const h = hit && toLocal(hit);
+      if (h && h.normal.z > 0.45) out[4] = frame(h, new THREE.Vector3(1, 0, 0));
     }
     return out;
   });

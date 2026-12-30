@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bentTube, loftGeometry, rod } from './quadGeometry.ts';
+import { bentTube, rod } from './quadGeometry.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { partMark } from './partMarks.ts';
-import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import type { MatSet } from './detail/parts.ts';
-import { HORNET_NOSE, HORNET_TAIL, HORNET_FACE, HORNET_LAMP, HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
+import { HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
 
-// The yellow quad's finer parts (TODO 91): the small nose with its lamp and mesh vent, the tail, the footrests, the bumper, and the
-// engine bay that shows (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable). Each takes the quad's
-// materials (`MAT`, as quadModel has them) and adds to the frame it is given. The pegs, grips, seat and anchors are not here: they are
-// fixed points and quadModel keeps them where they were.
+// Parts the Hornet had before it was built again from photos (#2334) and other machines still wear: the kids' quad its footrests, its open engine
+// bay (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable) and its bars, the Adder and the Asp the bumper, and
+// several the frame's silver and the choke's symbol. Each takes the machine's materials (`MAT`, as quadModel has them) and adds to the frame it
+// is given. The Hornet's own are in hornetChassis.ts, hornetBars.ts and hornetPlastics.ts.
 
 type Xyz = readonly number[];
 
@@ -34,22 +33,6 @@ const mx = (s: number, pts: Xyz[]) => pts.map(([x, y, z]) => [s * x, y, z]);
 /** The frame's silver: bare steel tube with a clear coat, as in all three photos (metalness 0.5 so the wear layer dulls it rather than rusting it). */
 export function silverMaterial(): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color: 0xb4b8bb, roughness: 0.4, metalness: 0.5 });
-}
-
-/** The nose between the front fenders, sloping down to its face, with the mesh vent on it (the lamp is on the bars: addHornetBars). */
-export function addHornetNose(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
-  mesh(loftGeometry(HORNET_NOSE, { exponent: 3.5 }), paint, root, 'nose');
-  const F = HORNET_FACE;
-  // The vent: a dark pocket with three slats across it.
-  rbox(F.ventW, F.ventH, 0.02, 0.008, MAT.hole, 0, F.ventY, F.z - 0.002, root);
-  for (let i = 0; i < 3; i++) rbox(F.ventW - 0.02, 0.005, 0.012, 0.002, MAT.plastic, 0, F.ventY - 0.014 + i * 0.014, F.z + 0.008, root);
-}
-
-/** The tail between the rear fenders, with its lamp and a short rubber flap under it. */
-export function addHornetTail(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
-  mesh(loftGeometry(HORNET_TAIL, { exponent: 3.5 }), paint, root, 'tail');
-  rbox(0.1, 0.035, 0.015, 0.008, MAT.tail, 0, 0.752, -0.973, root);
-    for (const s of [-1, 1]) rbox(0.025, 0.12, 0.36, 0.008, paint, s * 0.17, 0.6, -0.42, root, 'sidePlate'); // top at 0.66, under the wing and below the frame's upper rail
 }
 
 /** A footrest each side: a plate on a tubular frame out of the lower rail, the peg (a fixed point) standing on it. */
@@ -115,39 +98,15 @@ export function addHornetEngine(root: THREE.Object3D, MAT: MatSet): void {
 }
 
 /**
- * What the Hornet's handlebars carry besides the V itself (buildHandlebars draws that): the clamp block the bar sits in, a straight level
- * crossbar between the arms (no hoop over them), the headlamp standing straight on the clamp at the middle, and both cables' upper parts
- * (brake on the left, throttle on the right) down to where the column meets the body. The key's small housing is the dash, on the clamp
- * block too (`DASH_PLACE.hornet`). All in the bars' frame; the lamp lens is named `headlight` so the beams find it, and steers with the bars.
+ * What the kids' quad's V bars carry besides the V itself (buildHandlebars draws that): the clamp block the bar sits in, a straight level
+ * crossbar between the arms, and both cables' upper parts (brake on the left, throttle on the right) down to where the column meets the body.
+ * It has no lamp and no lights switch.
  */
-export function addHornetBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THREE.Material, { lamp = true, lights = true }: { lamp?: boolean; lights?: boolean } = {}): void {
-  // (the kids' quad has neither a lamp nor a lights switch: `lamp` and `lights` false)
+export function addHornetBars(bars: THREE.Object3D, MAT: MatSet): void {
   const V = HORNET_VBARS;
   const c = hornetCross();
   tube([-V.crossX, c.y, c.z], [V.crossX, c.y, c.z], 0.0105, MAT.alloy, bars).name = 'crossbar';
   rbox(0.1, 0.03, 0.045, 0.01, MAT.engineDark, 0, V.centreY + 0.012, -0.012, bars, 'clampBlock');
-  // The lamp: a black housing on a small block off the clamp, a reflector and a lens on its face.
-  const L = HORNET_LAMP;
-  if (lamp) {
-    rbox(0.05, 0.03, 0.03, 0.008, MAT.engineDark, 0, V.centreY + 0.015, 0.0, bars, 'lampMount');
-    rbox(L.w, L.h, L.d, 0.025, MAT.plastic, 0, L.y, L.z, bars, 'headlightHousing');
-    rbox(L.w - 0.025, L.h - 0.025, 0.012, 0.01, MAT.reflector, 0, L.y, L.z + L.d / 2 - 0.004, bars);
-    const lens = rbox(L.w - 0.025, L.h - 0.025, 0.012, 0.012, lensMat, 0, L.y, L.z + L.d / 2 + 0.003, bars, 'headlight');
-    lens.scale.z = 0.8;
-  }
-  // The lights switch: a small housing clamped on the left of the level run, with a rocker on it (the quad's own pose finds it by name): top
-  // pressed in for off, the bottom for on.
-  const sx = 0.13;
-  const sy = V.centreY + 0.018;
-  if (lights) {
-    rbox(0.036, 0.024, 0.034, 0.007, MAT.plastic, sx, sy, barAt(sx).z - 0.003, bars, 'lightsSwitchHousing');
-    const rocker = new THREE.Group();
-    rocker.name = 'lightsRocker';
-    rocker.userData.keep = true;
-    rocker.position.set(sx, sy + 0.012, barAt(sx).z - 0.003);
-    bars.add(rocker);
-    rbox(0.024, 0.007, 0.026, 0.003, new THREE.MeshStandardMaterial({ color: 0x25272a, roughness: 0.6 }), 0, 0.002, 0, rocker, 'lightsRockerCap');
-  }
   // The cables: the brake's on the left from the lever perch, the throttle's on the right from its housing, both down to the column's foot.
   const py = barAt(V.perchX).y;
   mesh(cableGeometry([[V.perchX, py + 0.012, -0.02], [0.22, -0.03, 0.02], [0.12, -0.07, 0.04], [0.06, -0.1, 0.03], [0.04, -0.14, 0.01]], 0.0042, { sag: 0.03 }), MAT.rubber, bars, 'brakeCable');
@@ -161,14 +120,4 @@ export function chokeSymbol(material: THREE.Material): THREE.Group {
   const bar = mesh(new THREE.PlaneGeometry(0.018, 0.0022), material, g);
   bar.rotation.z = Math.PI / 4;
   return g;
-}
-
-/** The maker's badge on each side plate's outer face, a millimetre off the surface. */
-export function addHornetDecals(root: THREE.Object3D): void {
-  for (const s of [-1, 1]) {
-    const badge = decalMesh('badge', { maker: MAKER_FOR.hornet, model: 'Hornet 200' }, { width: 0.2, name: 'badge' });
-    badge.position.set(s * 0.1835, 0.6, -0.42);
-    badge.rotation.y = s * (Math.PI / 2);
-    root.add(badge);
-  }
 }

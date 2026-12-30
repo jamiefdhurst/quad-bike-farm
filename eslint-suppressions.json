@@ -553,7 +553,7 @@
   },
   "src/vehicle/hornetDetail.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/vehicle/juniorDetail.ts": {
@@ -646,7 +646,7 @@
   },
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
-      "count": 79
+      "count": 76
     }
   },
   "src/vehicle/racerDetail.ts": {

@@ -39,7 +39,8 @@ export function addSpotlamps(model: THREE.Object3D): THREE.Group | null {
   const beams = all.filter((o) => !(o instanceof THREE.Sprite));
   if (!beams.length) return null;
   model.updateMatrixWorld(true);
-  const heads = beams.map((b) => model.worldToLocal(b.getWorldPosition(new THREE.Vector3())));
+  const root = model.getObjectByName('bodyRoot') ?? model; // on the body, which is let down on to its wheels after they are fitted (quad.ts): on the model they hung 36 cm over it (#2334)
+  const heads = beams.map((b) => root.worldToLocal(b.getWorldPosition(new THREE.Vector3())));
   const fit = kitFit(model).spot; // a body with its own place for them
   const spots = spotlampSpots(heads).map((s) => (fit ? { x: s.x, y: fit.y, z: fit.z } : s));
   const rise = fit?.rise ?? RISE;
@@ -84,7 +85,7 @@ export function addSpotlamps(model: THREE.Object3D): THREE.Group | null {
   }
   group.userData.lensMaterial = lensMat;
   group.userData.haloMaterial = haloMat;
-  model.add(group);
+  root.add(group);
   model.userData.spotLamps = lenses;
   model.userData.spotGroup = group;
   return group;
