@@ -33,6 +33,9 @@ const UNMEASURED = /^hood(Up|Down)$/; // a hood stands well off her head, so mos
 export const SOLID = /Trainer$/;
 const BEHIND = 0.005; // metres behind what it covers for a point of a garment to count as inside, as made
 
+/** A garment held to its own limit in a pose. A coat with her arms up: 40 mm, Amy's wax jacket over a cardigan or a rugby shirt, in the crease of her armpit (#2302). */
+const POSED_OWN = { armsUp: { coat: 0.041 } };
+
 /** The garments as a whole; the rest (collars, plackets, buttons, a tie, a hood, wellies) are trims, each with its own as-made limit. */
 export const GARMENTS = /^(polo|overPolo|plaid|shirt|cropTop|cardigan|rugby|jumper|gilet|coat|shorts|jeans|leggings|joggers|boilerSuit|boiler|dungarees)$/;
 
@@ -49,8 +52,7 @@ export const LIMITS = {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
     driving: 0.044, // 40 mm: Amy's second polo into her belly, leant to the bars
-    armsUp: 0.041, // 40 mm: Amy's wax jacket over a cardigan or a rugby shirt, a corner in the crease of her armpit (#2302; 30 mm before, Jess's
-    // gilet over an open plaid)
+    armsUp: 0.031, // 30 mm: Jess's gilet over an open plaid
     gripping: 0.04, // 37 mm: Jess's wax jacket into her shorts, as astride
     sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
   },
@@ -479,7 +481,7 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
     await pose(rig, p);
     for (const f of poking(pinned)) {
       report?.(poseName, `${f.cloth} into ${f.under} at ${f.addedAt}`, f.added);
-      if (f.added <= LIMITS.posed[poseName]) continue;
+      if (f.added <= (POSED_OWN[poseName]?.[f.cloth] ?? LIMITS.posed[poseName])) continue;
       fails.push(`${poseName}: ${f.cloth} goes ${say(f.added)} mm further into ${f.under} than as made, at ${f.addedAt}`);
     }
   }
@@ -503,17 +505,18 @@ export async function measureOutfit(rig, base, name, change = null, report = nul
  * The checks for one girl in some of OUTFITS_TRIED, split between files so each runs in a few seconds (the checking rules,
  * "The unit tests' time").
  */
-export function clothesSuite(id, group) {
-  const names = GROUPS[group - 1]; // numbered from 1, as the files are
-  describe(`${id}'s clothes don't poke through her or each other`, () => {
+export function clothesSuite(id, group, { figure: named = null, names = GROUPS[group - 1] } = {}) { // numbered from 1, as the files are
+  describe(`${id}'s clothes don't poke through her or each other${named ? `, ${named}` : ''}`, () => {
     let girl;
     let base;
     let figure;
     beforeAll(async () => {
       const { OUTFITS } = await import('../../src/npc/outfit.ts');
       const { CHARACTERS } = await import('../../src/npc/characters.ts');
-      [girl] = await buildAllGirls({ paint: true, only: id });
-      const { params } = CHARACTERS.find((c) => c.id === id);
+      const { figureOf } = await import('../../src/npc/figures.ts');
+      [girl] = await buildAllGirls({ paint: true, only: id, ...(named ? { figure: named } : {}) });
+      const { params: own } = CHARACTERS.find((c) => c.id === id);
+      const params = named ? { ...own, ...figureOf(id, named) } : own;
       base = OUTFITS[params.outfit];
       figure = { bust: params.bust, waist: params.waist, hips: params.hips };
     }, 60000);

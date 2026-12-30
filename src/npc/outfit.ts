@@ -3499,7 +3499,9 @@ function addBottom(rig: BodyRig, color: string | null | undefined, coat = false,
   return made;
 }
 
-const UNDER_HEM = -0.015; // what of her bottoms is higher than this over a jumper's hem beside it (m) is left undrawn (hideBottom)
+// How far over a jumper's hem beside it (m) her bottoms are left undrawn (hideBottom). In front from just under it, as her thigh lifts them out
+// through it there (from 3 cm over it they still showed); behind her only well over it, as the hem rides up when she leans and left a hole.
+const UNDER_HEM = { front: -0.015, behind: 0.03 };
 
 /**
  * Her bottoms left undrawn above the hem of a jumper over them (#2302): leant over a quad's bars, they came out through it at her side as
@@ -3511,13 +3513,14 @@ function hideBottom(bottom: Made | null, jumper: Made | null): void {
   const key = jumper?.built ? sig(jumper) : null;
   if ((bottom.hiddenKey ?? null) === key) return;
   const hem = jumper?.built ? jumper.built.shell.verts.filter((v) => v.edge === 'hem').map((v) => v.rest) : [];
+  const middle = hem.reduce((n, h) => n + h[2], 0) / hem.length; // her front is +z
   const above = verts.map(({ rest: [x, y, z] }) => {
     let near = Infinity, at = Infinity;
     for (const h of hem) {
       const d = (h[0] - x) ** 2 + (h[2] - z) ** 2;
       if (d < near) (near = d), (at = h[1]);
     }
-    return y > at + UNDER_HEM;
+    return y > at + (z > middle ? UNDER_HEM.front : UNDER_HEM.behind);
   });
   bottom.mesh.geometry.setIndex(tris.filter((t) => !t.every((i) => above[i])).flat());
   bottom.hiddenKey = key;
@@ -3727,7 +3730,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
   const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
   // It stands clear of her shorts at her hips: a rugby shirt's heavy cotton came 6 mm through it there (#869), and her jeans as she sat (#2302).
   // Not over a shirt's tail, which is between them and came out through it at the edge of where it was stood off.
-  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, outer === null || rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, (outer === null && !cardigan) || rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = cardigan ?? outer ?? polo;
