@@ -177,8 +177,16 @@ function shapeOf(p: PartAim, parts: readonly PartAim[]): THREE.Mesh[] {
 
 /** The middle of what you look at on part `p`: its drawn middle, or its spot. */
 export function middleOf(p: PartAim, parts: readonly PartAim[] = [p]): THREE.Vector3 | null {
+  const held = p.node && heldAt(p.node);
+  if (held) return targetMiddle(p);
   const shape = shapeOf(p, parts);
   return shape.length ? worldBox(shape).getCenter(new THREE.Vector3()) : targetMiddle(p);
+}
+
+/** Where `node` is taken hold of, in its own frame, where its model says: bars that carry a mudguard and a lamp too, whose middle is in the wheel (the Plover's, #2340). */
+function heldAt(node: THREE.Object3D): THREE.Vector3 | null {
+  const at: unknown = node.userData.heldAt;
+  return at instanceof THREE.Vector3 ? at : null;
 }
 
 /**
@@ -192,6 +200,8 @@ export function nodeMiddle(node: THREE.Object3D, out = new THREE.Vector3()): THR
     const sphere = node.geometry.boundingSphere;
     return sphere ? out.copy(sphere.center) : out.set(0, 0, 0);
   }
+  const held = heldAt(node);
+  if (held) return out.copy(held);
   node.updateWorldMatrix(true, true);
   const inv = node.matrixWorld.clone().invert();
   const box = new THREE.Box3();
@@ -209,6 +219,8 @@ export function nodeMiddle(node: THREE.Object3D, out = new THREE.Vector3()): THR
 
 /** The middle in world space of what `node` shows (its drawn meshes that are shown), or null where it shows nothing: a marker. */
 export function shownMiddle(node: THREE.Object3D): THREE.Vector3 | null {
+  const held = heldAt(node);
+  if (held) return node.localToWorld(held.clone());
   const shape = drawnMeshes(node);
   return shape.length ? worldBox(shape).getCenter(new THREE.Vector3()) : null;
 }

@@ -77,7 +77,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['Pull-start only.', 'Tips over in a fast tight turn.', 'Lumpy and smoky at idle, and hard to start.', 'The choke knob and the fuel tap are by the carb.'],
   },
   plover: {
-    blurb: 'The Ashby Plover 125, an old green rigid-framed single that stands under a tarp at the back of the barn: sprung saddle, spoked wheels, a long chrome silencer and a kickstart, with a Smiths-style speedo in the headlamp.',
+    blurb: 'The Ashby Plover 125, an old green single that stands under a tarp at the back of the barn: a slim tank with cream panels, a leather saddle on coils, spoked wheels, a fishtail silencer and a kickstart, with a Smiths-style speedo behind the headlamp.',
     tips: ['Under a tarp until you take it off at the bench.', 'Starts the old way: tickle the carb, set the advance-retard lever, kick it.', 'A clutch and a three-speed foot-change gearbox.'],
   },
   ursa: {

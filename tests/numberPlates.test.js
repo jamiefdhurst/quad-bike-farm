@@ -150,7 +150,7 @@ describe('the vehicles that come', () => {
       const { year } = readRegistration(reg);
       if (year !== null) expect(year >= PLATE_YEARS[specId].from && year <= PLATE_YEARS[specId].to, `${specId} ${reg}`).toBe(true);
       const shown = plates(built(usedSpec(specs[specId], got.find((r) => r.reg === reg))));
-      expect(shown.length, specId).toBe(specId === 'plover' ? 1 : 2);
+      expect(shown.length, specId).toBe(specId === 'plover' ? 3 : 2); // the old bike's front one is a pair, along each side of its mudguard as they were (#2340)
       for (const p of shown) expect(p.userData.reg, specId).toBe(reg);
     }
     const back = market(1);

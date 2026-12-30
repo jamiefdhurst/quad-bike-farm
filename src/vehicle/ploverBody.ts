@@ -1,113 +1,163 @@
 // After a 1949 BSA D1 Bantam.
-// The old bike's numbers (#38, TODO 143): the Ashby Plover 125, : a rigid frame with a spring under the saddle, a
-// 123 cc two-stroke single in a loop of tube, telescopic forks with rubber gaiters, a deep valanced fender at each end, a cream and green
-// tank, a round speedo in the headlamp shell and a kickstart on the right. From the photos in `.scratch/plover/` (a side-on shot, two
-// three-quarters and the speedo from above). Every point is in the model's own frame (ground at y 0, +z forward, +x the rider's left, so the
-// right-hand side with the kickstart, exhaust and carb is -x); the wheelbase is the real 1.31 m and the rest read off the side photo against
-// it. Pure numbers, no materials, so a test can check them.
+// The old bike's numbers (#38, TODO 143, built again from photos in #2340): the Ashby Plover 125, a single loop of tube with a sprung saddle and the sprung
+// back end it could be had with, a 123 cc two-stroke single in one egg-shaped casing, telescopic forks in rubber gaiters, a deep valanced mudguard at
+// each end, a teardrop tank and a kickstart on the right. The points were marked in photos of one machine, met in space, and brought to the game's
+// size by the wheelbase (1.31 m to a real 1.245, #2340). Every point is in the model's own frame (ground at y 0, +z forward, +x the rider's left, so the
+// right-hand side with the kickstart and exhaust is -x). Pure numbers, no materials, so a test can check them.
 
-/** The wheels (the layout in ploverModel.js has the same z): 19 inch spoked rims with 2.75 inch ribbed tyres, both ends. */
-export const PLOVER_WHEELS = { radius: 0.31, frontZ: 0.655, rearZ: -0.655, width: 0.07, rim: 0.24 };
+import type { Vec3 } from './detail/moulded.ts';
 
-/** The forks lean back 27 degrees (tan 0.5) from the front axle, so the fork's axis at height y is at z = forkZ(y). */
-export const PLOVER_RAKE = 0.5;
+/** The wheels (the layout in ploverModel.ts has the same z): 19 inch spoked rims with 2.75 inch tyres, both ends. */
+export const PLOVER_WHEELS = { radius: 0.31, frontZ: 0.655, rearZ: -0.655, width: 0.07, rim: 0.25 };
+
+/** The forks lean back 30 degrees from the front axle, so the fork's axis at height y is at z = forkZ(y). */
+export const PLOVER_RAKE = 0.575;
 export const forkZ = (y: number): number => PLOVER_WHEELS.frontZ - PLOVER_RAKE * (y - PLOVER_WHEELS.radius);
 
-/** The bars' group origin, which is also the steering axis the whole front end turns about (on the fork's axis: forkZ(0.9) = 0.355). */
-export const PLOVER_BARS_AT = [0, 0.9, 0.355];
+/** The bars' group origin, which is also the upright axis the whole front end turns about: the fork's axis crosses it inside the head tube. */
+export const PLOVER_BARS_AT: Vec3 = [0, 0.9, 0.355];
 
-/** The telescopic fork: leg spread, the lower legs' top, where the rubber gaiters run and the top yoke. */
-export const PLOVER_FORK = { x: 0.085, lowerTop: 0.56, gaiter: [0.52, 0.78], upperTop: 0.86, yoke: 0.86, lowerYoke: 0.64 };
+/** The telescopic fork: leg spread, the green shrouds from the gaiters up to the top yoke, the band round them half way, and the lower yoke. */
+export const PLOVER_FORK = { x: 0.069, r: 0.0165, lowerTop: 0.62, gaiter: [0.365, 0.492], band: 0.669, upperTop: 0.893, yoke: 0.893, lowerYoke: 0.762 };
+/** The head tube and the stem in it stand this far behind the fork's axis. */
+export const PLOVER_STEM = 0.03;
 
 /**
- * The bars (the bars' frame, +x the rider's left): wide, swept back and up, with the grips at the fixed points. The levers are on the
- * left (clutch, and the advance-retard lever under the clutch's perch) and the right (front brake), the twist grip throttle on the right.
+ * The left half of the bars in their own frame, from the outer end of the grip in: back along the grip to its inner end (the fixed point your hand is
+ * on), forward round the levers and back again to the clips behind the top yoke.
  */
-export const PLOVER_BARS = {
-  grip: [0.25, 0.052, -0.04], // the grip's inner end
-  gripDir: [0.09, 0.012, -0.02], // its run, outwards and a little back
-  half: [[0.31, 0.06, -0.06], [0.25, 0.052, -0.04], [0.18, 0.04, 0.0], [0.13, 0.032, 0.03], [0.08, 0.012, 0.02], [0.03, 0.0, 0.01]],
-  gripLen: 0.095,
-};
-
-/** The saddle, a sprung black leather one with a thick coil under its tail, and the stations (z, half width, y0, y1) it lofts through. */
-export const PLOVER_SEAT = [
-  { z: 0.0, w: 0.07, y0: 0.7, y1: 0.745 },
-  { z: -0.1, w: 0.14, y0: 0.69, y1: 0.76 },
-  { z: -0.24, w: 0.17, y0: 0.69, y1: 0.765, e: 3 },
-  { z: -0.38, w: 0.18, y0: 0.7, y1: 0.76, e: 3 },
-  { z: -0.46, w: 0.16, y0: 0.71, y1: 0.745 },
-  { z: -0.5, w: 0.11, y0: 0.715, y1: 0.735 },
+export const PLOVER_BAR: readonly Vec3[] = [
+  [0.340, 0.047, -0.079], [0.250, 0.052, -0.040], [0.195, 0.052, -0.016], [0.148, 0.046, -0.014], [0.092, 0.022, -0.050], [0.052, 0.015, -0.066], [0, 0.015, -0.066],
 ];
-export const PLOVER_SADDLE_SPRING = { x: 0.045, y0: 0.56, y1: 0.7, z: -0.4, r: 0.03 };
+export const PLOVER_BARS = { grip: PLOVER_BAR[1] };
 
-/** The tank: a long teardrop between the head and the saddle, in loft stations; the cream panel is on each side. */
+/** The saddle in stations from its nose back (z, half width, the skirt's foot, the top), and the two springs under its tail. */
+export const PLOVER_SEAT = [
+  { z: -0.086, w: 0.026, y0: 0.668, y1: 0.688 },
+  { z: -0.115, w: 0.052, y0: 0.660, y1: 0.700 },
+  { z: -0.175, w: 0.088, y0: 0.650, y1: 0.705 },
+  { z: -0.245, w: 0.140, y0: 0.638, y1: 0.705 },
+  { z: -0.305, w: 0.171, y0: 0.630, y1: 0.707 },
+  { z: -0.350, w: 0.166, y0: 0.630, y1: 0.708 },
+  { z: -0.376, w: 0.126, y0: 0.640, y1: 0.700 },
+];
+export const PLOVER_SADDLE_SPRING = { x: 0.082, y0: 0.535, y1: 0.648, z: -0.334, r: 0.025 };
+
+/** The tank from its tail forward: z, the top, the half width and the underside. It is highest and widest just behind the head. */
 export const PLOVER_TANK = {
   stations: [
-    { z: 0.36, w: 0.07, y0: 0.76, y1: 0.89 },
-    { z: 0.28, w: 0.13, y0: 0.7, y1: 0.915 },
-    { z: 0.1, w: 0.17, y0: 0.66, y1: 0.93 },
-    { z: -0.06, w: 0.16, y0: 0.66, y1: 0.915 },
-    { z: -0.14, w: 0.11, y0: 0.7, y1: 0.89 },
-    { z: -0.18, w: 0.07, y0: 0.74, y1: 0.86 },
+    { z: -0.122, y1: 0.655, w: 0.050, y0: 0.618 },
+    { z: -0.100, y1: 0.688, w: 0.078, y0: 0.613 },
+    { z: -0.060, y1: 0.732, w: 0.102, y0: 0.611 },
+    { z: -0.010, y1: 0.767, w: 0.120, y0: 0.613 },
+    { z: 0.060, y1: 0.800, w: 0.133, y0: 0.617 },
+    { z: 0.130, y1: 0.823, w: 0.139, y0: 0.622 },
+    { z: 0.190, y1: 0.830, w: 0.138, y0: 0.630 },
+    { z: 0.235, y1: 0.821, w: 0.129, y0: 0.641 },
+    { z: 0.268, y1: 0.801, w: 0.107, y0: 0.663 },
+    { z: 0.284, y1: 0.774, w: 0.070, y0: 0.692 },
   ],
-  cap: { y: 0.935, z: 0.2 },
-  panel: { z: 0.07, y: 0.795, w: 0.3, h: 0.14, x: 0.087 }, // the cream panel's centre and size on the side
+  nose: [0, 0.734, 0.289],
+  tail: [0, 0.634, -0.129],
+  cap: { x: 0.062, z: 0.151 },
 };
+/** The cream panel's outline on the tank's left side, [z, y], a teardrop with its point to the back. */
+export const PLOVER_PANEL: readonly (readonly [number, number])[] = [
+  [0.225, 0.735], [0.221, 0.710], [0.205, 0.686], [0.175, 0.669], [0.130, 0.662], [0.050, 0.657], [-0.030, 0.652], [-0.047, 0.658], [-0.040, 0.674], [0.000, 0.700], [0.050, 0.723], [0.100, 0.746],
+  [0.150, 0.764], [0.185, 0.768], [0.212, 0.757],
+];
 
-/** The headlamp shell on the fork's brackets, its glass and the speedo cup on its top; the fork's top nuts either side. */
-export const PLOVER_LAMP = { y: 0.85, ahead: 0.14, r: 0.1, depth: 0.13 };
+/** A mudguard as an arc about (y, z) from its foot forward: degrees round from straight up (forward positive), the crown's and the lip's radius, and the half width. */
+export interface GuardArc { y: number; z: number; rows: readonly (readonly [deg: number, crown: number, lip: number, half: number])[] }
+/** The front one, bolted to the shrouds, so it steers but doesn't rise: 11 cm over the tyre for the wheel to come up in. It is drawn in where the fork passes it. */
+/* Between 65 and 15 degrees back it stands up to 2 cm further off the wheel than the photos have it: ours has 10 cm to rise in, back along the fork's slope. */
+export const PLOVER_FRONT_FENDER: GuardArc = {
+  y: 0.31, z: 0.655,
+  rows: [
+    [-103, 0.396, 0.328, 0.055], [-92, 0.400, 0.330, 0.058], [-80, 0.402, 0.335, 0.060], [-65, 0.4140, 0.342, 0.060], [-50, 0.4245, 0.349, 0.0565], [-38, 0.4310, 0.349, 0.0500], [-28, 0.4325, 0.346, 0.0500],
+    [-15, 0.4305, 0.342, 0.0560], [0, 0.428, 0.340, 0.0610], [14, 0.426, 0.342, 0.0620], [25, 0.415, 0.352, 0.0610], [31, 0.412, 0.360, 0.0610],
+  ],
+};
+/** The rear one, on the frame, down to just behind the engine at the front and with a flick at its tail. */
+export const PLOVER_REAR_FENDER: GuardArc = {
+  y: 0.325, z: -0.655,
+  rows: [
+    [-86, 0.396, 0.352, 0.046], [-78, 0.381, 0.331, 0.052], [-66, 0.378, 0.313, 0.052], [-52, 0.381, 0.294, 0.052], [-38, 0.396, 0.283, 0.052], [-25, 0.405, 0.279, 0.052], [-10, 0.405, 0.280, 0.052],
+    [10, 0.400, 0.282, 0.052], [30, 0.394, 0.278, 0.052], [50, 0.377, 0.263, 0.052], [70, 0.361, 0.262, 0.052], [90, 0.354, 0.272, 0.052], [106, 0.360, 0.284, 0.050],
+  ],
+};
+/** The curved plate along each side of the front one: from and to in degrees, and its inner and outer radius. */
+export const PLOVER_FRONT_PLATE = { from: -24, to: 17, inner: 0.342, outer: 0.396 };
 
-/** The front fender: deep, valanced, riding on the lower legs, with a flick at the front; the arc runs `from` to `to` degrees about the axle (0 up, forward positive). */
-export const PLOVER_FRONT_FENDER = { r: 0.35, width: 0.12, flange: 0.07, from: -42, to: 118 };
-/** The rear fender: the same, from the saddle's tail round to behind the wheel, with the carrier on it. */
-export const PLOVER_REAR_FENDER = { r: 0.35, width: 0.15, flange: 0.08, from: -105, to: 74 };
-
-/** The frame: a single tube loop. Each run is a list of [z, y] per side (x is `x`), the head tube in the middle along the fork's axis. */
+/** The frame, in runs of [z, y]: one tube from the head under the tank, a pair from there to the back; one down in front, parting into the cradle's two. */
 export const PLOVER_FRAME = {
-  x: 0.06,
-  top: [[0.34, 0.84], [0.1, 0.7], [-0.15, 0.66]], // the top tube from the head down to under the saddle
-  seatStay: [[-0.15, 0.66], [-0.42, 0.62], [-0.655, 0.31]], // to the rear axle
-  downtube: [[0.37, 0.8], [0.27, 0.5], [0.2, 0.3]], // the single front tube, to the cradle
-  cradle: [[0.2, 0.3], [0.12, 0.2], [-0.18, 0.2], [-0.36, 0.26], [-0.655, 0.31]], // under the engine and back to the axle
-  head: [0.74, 0.88], // the head tube, y to y along the fork's axis
+  x: 0.055,
+  top: [[0.300, 0.800], [0.060, 0.680], [-0.090, 0.605]],
+  seatStay: [[-0.090, 0.605], [-0.345, 0.500], [-0.600, 0.372], [-0.655, 0.310]], // to the top of the spring's column, whose lug has the axle in it
+  downtube: [[0.322, 0.775], [0.248, 0.630], [0.198, 0.490], [0.142, 0.320]],
+  cradle: [[0.142, 0.320], [0.085, 0.235], [0.010, 0.205], [-0.300, 0.202], [-0.480, 0.222], [-0.600, 0.245], [-0.655, 0.310]],
+  head: [0.752, 0.876],
+  post: [[-0.262, 0.532], [-0.288, 0.480], [-0.292, 0.202]], // the strut behind the toolbox, in the middle
+};
+/** The sprung back end's upright columns: the axle's lug slides up and down on each. */
+export const PLOVER_PLUNGER = { x: 0.081, z: -0.600, y0: 0.198, y1: 0.425, r: 0.0150 };
+export const PLOVER_CHAIN = { x: 0.0605, front: { y: 0.312, z: -0.100, r: 0.034 }, rearR: 0.074 };
+
+/** The engine: one casing with the gearbox in it, a domed cover each side, and an iron barrel leaning a little forward under an alloy head. */
+type Outline = readonly (readonly [number, number])[];
+export const PLOVER_ENGINE: {
+  half: number; case: Outline; barrel: { z: number; y0: number; lean: number; fins: number; gap: number }; head: number; plug: { up: number; back: number; lean: number };
+  magneto: { x: number; y: number; z: number }; cover: Outline; primary: { z: number; y: number; long: number; high: number };
+} = {
+  half: 0.072, // the casing's half width between the covers
+  case: [[0.112, 0.352], [0.090, 0.392], [0.030, 0.402], [-0.060, 0.398], [-0.140, 0.386], [-0.215, 0.360], [-0.240, 0.315], [-0.222, 0.268], [-0.150, 0.240], [0.000, 0.234], [0.070, 0.246], [0.108, 0.290]],
+  barrel: { z: 0.030, y0: 0.392, lean: 0.13, fins: 9, gap: 0.0118 },
+  head: 0.112, // up the barrel's axis to the joint
+  plug: { up: 0.146, back: -0.030, lean: -0.62 },
+  magneto: { x: 0.087, y: 0.320, z: 0.022 }, // the points' plate, on the crank's end behind the left-hand cover
+  cover: [[0.093, 0.335], [0.085, 0.365], [0.060, 0.390], [0.020, 0.399], [-0.030, 0.386], [-0.090, 0.356], [-0.138, 0.331], [-0.157, 0.311], [-0.146, 0.291], [-0.100, 0.268], [-0.040, 0.252], [0.020, 0.246], [0.064, 0.261], [0.088, 0.296]],
+  primary: { z: -0.080, y: 0.324, long: 0.158, high: 0.071 }, // the right-hand egg, the clutch behind it and the kickstart's shaft through its back
 };
 
-/** The engine: an alloy crankcase and gearbox unit with a finned iron barrel leaning slightly forward, and the carb on the right of the barrel. */
-export const PLOVER_ENGINE = {
-  case: { y: 0.37, z: -0.05, w: 0.16, h: 0.22, d: 0.3 },
-  cylinder: { y: 0.58, z: 0.02, r: 0.052, h: 0.17, lean: 0.12 },
-  head: { y: 0.69, z: 0.04 },
-  magneto: { x: 0.095, y: 0.38, z: 0.04, r: 0.07 }, // the left-hand cover over the flywheel magneto and its points
-  primary: { x: -0.095, y: 0.38, z: -0.06, r: 0.085 }, // the right-hand cover, the clutch and the kickstart's shaft behind it
-  sprocket: { x: 0.07, y: 0.3, z: -0.24, r: 0.035 },
-};
+/** The carb in the middle behind the barrel, its bowl on the left with the tickler on it, and the round filter behind it with the strangler at its right. */
+export const PLOVER_CARB = { x: -0.004, y: 0.455, z: -0.043, bowl: [0.022, 0.440, -0.043], filter: { z: -0.084, r: 0.037 }, choke: -0.060 };
 
-/** The carb on the barrel's right (-x), with its tickler on top and the choke strangler on its air intake; the cable and the tap's pipe. */
-export const PLOVER_CARB = { x: -0.075, y: 0.62, z: -0.06, r: 0.027, len: 0.1, tickler: [0, 0.035, 0], bowlY: 0.575 };
+/** The fuel tap on the tank's underside at the back, on the left, its pipe down to the bowl. */
+export const PLOVER_TAP = { pos: [0.040, 0.590, -0.074] };
 
-/** The fuel tap on the tank's underside, on the right, with a pipe down to the carb's bowl. */
-export const PLOVER_TAP = { pos: [-0.075, 0.665, 0.12] };
-
-/** The exhaust: out of the barrel's front on the right, down and back as one pipe to a long tapered silencer on the right. */
+/** The exhaust: out of the barrel's front on the right, round and down, back along the frame to a flat silencer with a fishtail. */
 export const PLOVER_EXHAUST = {
-  path: [[-0.04, 0.62, 0.09], [-0.1, 0.5, 0.2], [-0.16, 0.34, 0.14], [-0.17, 0.3, -0.05], [-0.17, 0.3, -0.35]],
-  radii: [0.016, 0.019, 0.02, 0.02, 0.02],
-  can: { from: [-0.17, 0.3, -0.3], to: [-0.18, 0.34, -0.75], r0: 0.032, r1: 0.052 }, // tapers up towards the back
+  path: [[-0.028, 0.446, 0.092], [-0.044, 0.432, 0.132], [-0.078, 0.372, 0.178], [-0.106, 0.300, 0.170], [-0.120, 0.246, 0.112], [-0.121, 0.231, 0.030], [-0.121, 0.231, -0.100], [-0.125, 0.236, -0.275]],
+  radii: [0.0165, 0.0165],
+  can: { from: [-0.125, 0.236, -0.265], to: [-0.146, 0.276, -0.750], r0: 0.021, r1: 0.055 },
+  /** The silencer's stations back along it: z, its middle's x and y, and its half width and half height. */
+  body: [
+    [-0.265, -0.1250, 0.236, 0.0205, 0.0205], [-0.330, -0.1270, 0.238, 0.0250, 0.0270], [-0.420, -0.1300, 0.243, 0.0300, 0.0410], [-0.520, -0.1350, 0.250, 0.0335, 0.0530], [-0.600, -0.1390, 0.256, 0.0330, 0.0600],
+    [-0.650, -0.1410, 0.261, 0.0285, 0.0605], [-0.688, -0.1430, 0.266, 0.0170, 0.0530], [-0.716, -0.1445, 0.270, 0.0095, 0.0480], [-0.750, -0.1460, 0.276, 0.0080, 0.0560],
+  ],
 };
 
-/** The kickstart pedal's crank on the right of the crankcase behind the clutch cover, a long lever resting forward and down (a kick swings it down and back), with a rubber on it. */
-export const PLOVER_KICK = { x: -0.13, y: 0.3, z: -0.18, length: 0.2, restAngle: -0.55, rubber: 0.04 };
+/** The front brake's bare wire, up from the drum's arm on the fork's slope: the arm's end, where the cable stops, and how far up inside it the wire goes. */
+export const PLOVER_BRAKE_WIRE: { arm: Vec3; stop: Vec3; top: Vec3 } = { arm: [0.044, 0.402, 0.5912], stop: [0.044, 0.500, 0.5349], top: [0.044, 0.506, 0.5314] };
 
-/** The foot rests (rubbers on short bars through the frame), the brake pedal on the right and the gear lever on the left; the centre stand. */
-export const PLOVER_PEGS = { x: 0.19, y: 0.29, z: -0.12 };
-export const PLOVER_STAND = { y: 0.04, z: -0.12, w: 0.22 };
+/** The kickstart on the shaft through the primary cover: it stands up at rest and swings down and back, and its foot lies back over the silencer. */
+export const PLOVER_KICK = { x: -0.127, y: 0.323, z: -0.185, up: [-0.054, 0.133, -0.030], restAngle: 0, sweep: -1.35, foot: 0.076 };
 
-/** The carrier on the rear fender, the tail lamp and the plate. */
-export const PLOVER_CARRIER = { y: 0.74, z0: -0.2, z1: -0.82, w: 0.16 };
-export const PLOVER_TAIL = { y: 0.285, z: -1.02 }; // the lamp's housing on the fender's tail (the arc's rear end is at z -0.99, y 0.22), the plate hanging below it
-/** The lights rocker's housing, clamped round the left bar just inboard of the clutch perch, and the spark lever's pivot on the perch's inner face. */
-export const PLOVER_SWITCH = { pos: [0.158, 0.037, 0.014], lever: [0.19, 0.05, -0.02] };
+/** The foot rests' rubbers (fixed points: the real ones are 9 cm lower, under the engine), and the marks your soles go on. */
+export const PLOVER_PEGS = { x: 0.19, y: 0.29, z: -0.12, r: 0.0165, long: 0.092 };
+/** The toolbox on the right under the saddle's nose, [z, y] of its middle, its size and how far out its lid is. */
+export const PLOVER_TOOLBOX = { z: -0.172, y: 0.466, w: 0.122, h: 0.150, x: -0.096, deep: 0.056 };
+export const PLOVER_HORN = { x: 0.099, y: 0.462, z: -0.276, r: 0.044 };
 
-/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes). */
-export const PLOVER_RIDER = { y: 0.8, z: -0.24, camera: 1.59 };
+/** The headlamp: its middle's height, where its rim stands, and its shell from the back forward as [radius, z]. */
+export const PLOVER_LAMP = {
+  y: 0.872, rimZ: 0.534, r: 0.077,
+  shell: [[0.0001, 0.360], [0.0220, 0.364], [0.0450, 0.383], [0.0620, 0.414], [0.0705, 0.455], [0.0740, 0.500], [0.0740, 0.526]],
+};
+
+/** The carrier over the rear mudguard, a flat frame of rod, and the tail: the lamp on top of its black plate, which leans with its foot out. */
+export const PLOVER_CARRIER = { front: [-0.395, 0.722], rear: [-0.812, 0.752], w: 0.094 };
+export const PLOVER_TAIL: { lamp: Vec3; plate: Vec3; lean: number } = { lamp: [0, 0.606, -1.004], plate: [0, 0.487, -1.030], lean: 0.27 };
+
+/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes); a girl sits `drop` below the anchor, on the saddle. */
+export const PLOVER_RIDER = { y: 0.8, z: -0.24, camera: 1.59, drop: 0.062 };

@@ -19,12 +19,13 @@ describe('the old bike’s numbers', () => {
     expect(PLOVER_WHEELS.frontZ - PLOVER_WHEELS.rearZ).toBeCloseTo(1.31, 6);
   });
 
-  it('rake the forks back about 27 degrees, with the bars’ origin on the fork’s axis', () => {
+  it('rake the forks back about 30 degrees, with the axis they turn about crossing the fork’s inside the head tube', () => {
     const deg = Math.atan(PLOVER_RAKE) * (180 / Math.PI);
     expect(deg).toBeGreaterThan(24);
     expect(deg).toBeLessThan(30);
     expect(forkZ(PLOVER_WHEELS.radius)).toBeCloseTo(PLOVER_WHEELS.frontZ, 6);
-    expect(Math.abs(forkZ(PLOVER_BARS_AT[1]) - PLOVER_BARS_AT[2])).toBeLessThan(0.01);
+    // Measured again off the photos (#2340): the fork leans more than was drawn, so the upright axis meets it lower than the bars, half way up the head.
+    expect(Math.abs(forkZ((PLOVER_FRAME.head[0] + PLOVER_FRAME.head[1]) / 2 + 0.017) - PLOVER_BARS_AT[2])).toBeLessThan(0.01);
     expect(PLOVER_FORK.gaiter[1]).toBeLessThan(PLOVER_FORK.upperTop); // the stanchion shows above the gaiter
   });
 
@@ -38,8 +39,9 @@ describe('the old bike’s numbers', () => {
 
   it('seat the rider at the saddle with the grips narrower than the real bars (about 70 cm across)', () => {
     const top = Math.max(...PLOVER_SEAT.map((s) => s.y1));
-    expect(PLOVER_RIDER.y - top).toBeGreaterThan(0.02);
-    expect(PLOVER_RIDER.y - top).toBeLessThan(0.08);
+    const sat = PLOVER_RIDER.y - PLOVER_RIDER.drop; // the saddle measured is lower than the anchor, which stays, so a rider sits down from it (#2340)
+    expect(sat - top).toBeGreaterThan(0.02);
+    expect(sat - top).toBeLessThan(0.08);
     expect(PLOVER_RIDER.camera - PLOVER_RIDER.y).toBeCloseTo(0.79, 6);
     const reach = PLOVER_BARS_AT[2] + PLOVER_BARS.grip[2] - PLOVER_RIDER.z;
     expect(reach).toBeGreaterThan(0.45);
@@ -89,6 +91,16 @@ describe('the old bike’s model', () => {
     bike = (await buildAllModels()).find((v) => v.id === 'plover');
   });
 
+  it('has its dirt in every painted and alloy piece, or a piece would draw black', () => { // they take their shade from the points (#2340)
+    let painted = 0;
+    bike.model.traverse((o) => {
+      if (!o.isMesh || !o.material.vertexColors) return;
+      painted++;
+      expect(o.geometry.attributes.color?.count, o.name).toBe(o.geometry.attributes.position.count);
+    });
+    expect(painted).toBeGreaterThan(8);
+  });
+
   it('is in proportion to the real bike', () => {
     expect(IN_PROPORTION).toContain('plover');
     const errors = proportionErrors(measureModel(bike.model, bike.layout), REAL_SIZES.plover);
@@ -110,6 +122,7 @@ describe('the old bike’s model', () => {
     expect(lenses).toBe(1);
     expect(bike.model.getObjectByName('pillionAnchor')).toBeFalsy();
     expect(bike.model.userData.bike).toBe(true);
+    expect(bike.model.userData.roundPanels).toBe(true);
   });
 
   it('has the kickstart on the right, the advance lever on the left bar, and the choke out to the right of the carb', () => {
@@ -122,5 +135,27 @@ describe('the old bike’s model', () => {
   it('turns the whole front end about the bars’ axis', () => {
     expect(bike.model.userData.steerPivotZ).toBe(PLOVER_BARS_AT[2]);
     expect(bike.model.getObjectByName('handlebars').position.toArray()).toEqual(PLOVER_BARS_AT);
+  });
+
+  it('keeps mud and dust from burying the tank’s cream and its badge', () => {
+    const flat = []; bike.model.traverse((o) => { if (o.name === 'tankPanel' || o.name === 'badge') flat.push(o.userData.wearNookMax); });
+    expect(flat).toEqual([0.12, 0.12, 0.12, 0.12]);
+  });
+
+  it('has no piece turned inside out, its faces one way and its light the other', () => {
+    const wrong = [];
+    bike.model.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.normal) return;
+      const { index, attributes: { position, normal } } = o.geometry;
+      const at = (a, k) => new THREE.Vector3().fromBufferAttribute(a, index ? index.getX(k) : k);
+      let bad = 0;
+      for (let k = 0; k < (index ? index.count : position.count); k += 3) {
+        const [a, b, c] = [0, 1, 2].map((i) => at(position, k + i));
+        const face = b.sub(a).cross(c.sub(a)).normalize();
+        if (face.dot([0, 1, 2].reduce((s, i) => s.add(at(normal, k + i)), new THREE.Vector3()).normalize()) < -0.2) bad++;
+      }
+      if (bad > 8) wrong.push(`${o.name || o.parent.name}: ${bad}`); // (a few slivers where a tube is pinched shut are every model's)
+    });
+    expect(wrong).toEqual([]);
   });
 });

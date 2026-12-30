@@ -601,11 +601,6 @@
       "count": 1
     }
   },
-  "src/vehicle/ploverDetail.ts": {
-    "farm/material-from-kit": {
-      "count": 7
-    }
-  },
   "src/vehicle/ploverModel.ts": {
     "farm/material-from-kit": {
       "count": 3

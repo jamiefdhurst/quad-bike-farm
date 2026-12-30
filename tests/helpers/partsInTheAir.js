@@ -27,7 +27,7 @@ export const IN_THE_AIR = {
   snorkelPipe: ['crag', 'tor'],
   snorkelJoint: ['crag', 'tor'],
   airFilter: ['clipper', 'hartley'],
-  sump: ['plover', 't185'],
+  sump: ['t185'],
   drainPlug: ['crag', 'vauclair'],
   hoseClip: ['hartley'],
   podClamp: ['hartley'],

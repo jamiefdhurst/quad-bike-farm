@@ -93,6 +93,54 @@ export function numberPlate(reg: string, { end, shape = 'long', bend, plain = fa
   return plate;
 }
 
+/** A plate bent flat round an arc, as those along a motorbike's front mudguard are: radii in m, angles in radians from straight up, forward positive. `out` is how far out the panel under it stands at an angle, for it to lie on. */
+export interface CurvedPlateOpts { inner: number; outer: number; from: number; to: number; side: number; out?: (angle: number) => number }
+
+/**
+ * One of the pair along a motorbike's front mudguard, standing on its side (`side` 1 the left, -1 the right) about the arc's middle at the origin, reading
+ * from its front on the left and from its back on the right. Its edge is in the one mesh, in the plate's own ground.
+ */
+export function curvedPlate(reg: string, { inner, outer, from, to, side, out = () => 0 }: CurvedPlateOpts): THREE.Group {
+  const { wide, high } = PLATE_SIZES.long;
+  const steps = 10;
+  const [position, uv]: [number[], number[]] = [[], []];
+  const at = (k: number, r: number, x: number): number[] => { const a = from + (to - from) * k; return [x + side * out(a), Math.cos(a) * r, Math.sin(a) * r]; };
+  const [inX, inY] = [5 / wide, 5 / high]; // inside the pressed rim, which these haven't got
+  const over = (k: number, v: number): [number, number] => [inX + (side > 0 ? 1 - k : k) * (1 - 2 * inX), inY + v * (1 - 2 * inY)];
+  const quad = (corners: readonly number[][], uvs: readonly (readonly [number, number])[]): void => {
+    for (const i of side > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
+      position.push(...corners[i]);
+      uv.push(...uvs[i]);
+    }
+  };
+  const ground: [number, number] = [0.012, 0.5];
+  const plain = [ground, ground, ground, ground];
+  const back = -side * THICK * 0.6;
+  for (let i = 0; i < steps; i++) {
+    const [a, b] = [i / steps, (i + 1) / steps];
+    quad([at(a, inner, 0), at(b, inner, 0), at(b, outer, 0), at(a, outer, 0)], [over(a, 0), over(b, 0), over(b, 1), over(a, 1)]);
+    quad([at(a, outer, 0), at(b, outer, 0), at(b, outer, back), at(a, outer, back)], plain);
+    quad([at(b, inner, 0), at(a, inner, 0), at(a, inner, back), at(b, inner, back)], plain);
+  }
+  quad([at(1, inner, 0), at(1, inner, back), at(1, outer, back), at(1, outer, 0)], plain);
+  quad([at(0, inner, back), at(0, inner, 0), at(0, outer, 0), at(0, outer, back)], plain);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  const map = canvasTexture(wide * PX, high * PX, (ctx, w) => paintPlate(ctx, w, reg, 'front', 'long'));
+  map.anisotropy = 8;
+  const face = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 }));
+  face.receiveShadow = true;
+  face.userData.wearNookMax = 0.12; // as a flat plate's
+  const plate = new THREE.Group();
+  plate.name = 'registration';
+  plate.userData.reg = reg;
+  plate.userData.end = 'front';
+  plate.add(face);
+  return plate;
+}
+
 /** The plates the line-up stands, one of each age and shape. */
 const SAMPLES: Record<string, [string, PlateOpts]> = {
   'suffix, rear': ['KPB 412V', { end: 'rear' }],
@@ -119,6 +167,18 @@ export const KIT: Kit = {
         const plate = numberPlate(reg, opts);
         plate.position.y = PLATE_SIZES[opts.shape ?? 'long'].high / 2000;
         const out = new THREE.Group();
+        out.add(plate);
+        return out;
+      },
+    },
+    {
+      name: 'curvedPlate', about: 'One of the pair of curved plates along the sides of an old motorbike\'s front mudguard, its registration bent round with it',
+      takes: 'reg, { inner, outer, from, to, side }',
+      sample: (): THREE.Group => {
+        const out = new THREE.Group();
+        const plate = curvedPlate('JNP 386', { inner: 0.342, outer: 0.396, from: -0.36, to: 0.36, side: 1 });
+        plate.rotation.y = -Math.PI / 2;
+        plate.position.y = -0.31;
         out.add(plate);
         return out;
       },

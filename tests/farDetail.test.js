@@ -108,6 +108,31 @@ describe('FarDetail vehicles', () => {
     far.update({ x: 5, z: 0 }, 1);
     expect(dash.visible).toBe(true);
   });
+  it('draws only the tarp of a covered barn find past the shadow distance, and all of it again near or once the tarp is off (#2340)', () => {
+    const scene = new THREE.Scene();
+    const quad = new THREE.Group();
+    quad.name = 'quad';
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), new THREE.MeshStandardMaterial());
+    const off = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial());
+    off.visible = false; // the game's own: it stays hidden
+    const tarp = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 3), new THREE.MeshStandardMaterial());
+    tarp.name = 'tarp';
+    tarp.userData.closed = true;
+    quad.add(body, off, tarp);
+    scene.add(quad);
+    const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const at = (x) => { far.vehicle(quad, new THREE.Vector3(x, 0, 0)); far.vehicle(quad, new THREE.Vector3(x, 0, 0)); return [body.visible, off.visible, tarp.visible, !!body.userData.farHidden]; };
+    expect(at(5)).toEqual([true, false, true, false]);
+    expect(at(70)).toEqual([true, false, true, false]);
+    expect(at(300)).toEqual([false, false, true, true]);
+    expect(at(70)).toEqual([true, false, true, false]);
+    expect(at(300)).toEqual([false, false, true, true]);
+    tarp.userData.closed = false; // pulled off while you are away
+    expect(at(300)).toEqual([true, false, true, false]);
+    tarp.userData.closed = true;
+    expect(at(5)).toEqual([true, false, true, false]);
+  });
+
   it('leaves a girl riding on it alone: her eyes stay drawn far off, and after she gets off (#1682)', () => {
     const v = vehicle(0);
     const girl = new THREE.Group();

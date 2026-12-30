@@ -2030,7 +2030,7 @@ export const VAUCLAIR_SPEC = {
   smoke: { ...YAK_SPEC.smoke },
 };
 
-// The old bike in the barn (#38, TODO 143): the Ashby Plover 125, after a 1949 rigid-frame single. A restoration project: it stands under a tarp at
+// The old bike in the barn (#38, TODO 143): the Ashby Plover 125, after a 1949 single with a sprung back axle. A restoration project: it stands under a tarp at
 // the back of the barn every game, needs a handful of jobs at the bench (barnFind.js's, plus the old bike's own), and then starts the old way: tickle
 // the carb, set the advance-retard lever, kick it over (engine/ignitionTiming.js). A 123 cc two-stroke single, a clutch (Shift) and a three-speed
 // foot-change box. Built by ploverModel.js, on the quad physics with two wheels and the lean model holding it up. Solo. Not in the fleet pool.
