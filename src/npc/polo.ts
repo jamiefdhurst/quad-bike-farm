@@ -942,13 +942,14 @@ export function hiddenUnder(
     const p = v.rest;
     const best = ((): NearFace | null => {
       let found: NearFace | null = null;
-      around.within(p, () => (found ? found.d2 : reach2), (t) => {
+      let place = Infinity;
+      around.nearFirst(p, () => (found ? found.d2 : reach2), (t, order) => {
         const tri = outer.tris[t];
         const [a, b, e] = [outer.verts[tri[0]].rest, outer.verts[tri[1]].rest, outer.verts[tri[2]].rest];
         closestInto(p, a, b, e, spot);
         const [dx, dy, dz] = [p[0] - spot[0], p[1] - spot[1], p[2] - spot[2]];
         const d2 = dx * dx + dy * dy + dz * dz;
-        if (!found || d2 < found.d2) found = { q: [spot[0], spot[1], spot[2]], d2, t, a, b, e };
+        if (!found || d2 < found.d2 || (d2 === found.d2 && order < place)) (found = { q: [spot[0], spot[1], spot[2]], d2, t, a, b, e }), (place = order);
       });
       return found;
     })();
@@ -1046,6 +1047,9 @@ function facesNear(shell: GarmentMesh, reach: number, keep: (t: number[]) => boo
   };
 }
 
+/** The 27 cubes round a point in faceGrid's order, its own (13) brought to the front, then those that share a side with it. */
+const HOME_FIRST = [13, 4, 10, 12, 14, 16, 22, ...Array.from({ length: 27 }, (_, n) => n).filter((n) => ![13, 4, 10, 12, 14, 16, 22].includes(n))];
+
 /**
  * A shell's faces by the cube of side `size` each of its corners is in, among those `keep` allows: returns `around(p, visit)`, which
  * visits each face listed in the 27 cubes round p's, cube by cube in the same order every time (a face in several of them once from
@@ -1096,6 +1100,18 @@ function faceGrid(shell: GarmentMesh, size: number, keep: (t: number[]) => boole
     if (outside(cube.box, 0, p, d2())) return;
     for (const t of cube.faces) if (!outside(box, t, p, d2())) visit(t);
   });
+  /**
+   * As `within`, but p's own cube first, where the nearest face mostly is, so with that to beat most of the others are passed over (#2302).
+   * `visit` is given each face's place in the order `within` goes, to settle a tie as it would.
+   */
+  around.nearFirst = (p: V3, d2: () => number, visit: (t: number, order: number) => unknown) => {
+    const [i, j, k] = [Math.floor(p[0] / size), Math.floor(p[1] / size), Math.floor(p[2] / size)];
+    for (const n of HOME_FIRST) {
+      const cube = grid.get(key(i + Math.floor(n / 9) - 1, j + (Math.floor(n / 3) % 3) - 1, k + (n % 3) - 1));
+      if (!cube || outside(cube.box, 0, p, d2())) continue;
+      for (let f = 0; f < cube.faces.length; f++) if (!outside(box, cube.faces[f], p, d2())) visit(cube.faces[f], n * 1e6 + f);
+    }
+  };
   around.meets = (t: number, lo: V3, hi: V3) => {
     for (let a = 0; a < 3; a++) if (box[t * 6 + a] > hi[a] + 1e-9 || box[t * 6 + 3 + a] < lo[a] - 1e-9) return false;
     return true;
