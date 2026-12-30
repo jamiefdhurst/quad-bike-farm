@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { DASH_PLACE } from './dash.ts';
-import { TZ_WHEELS, TZ_BARS_AT } from './tz65Body.ts';
+import { TZ_BARS_AT, TZ_FOOT, TZ_WHEELS } from './tz65Body.ts';
+import { addFootPair } from './footMarks.ts';
 import { addTzFrame, addTzPegs, buildTzFork, buildTzRearBrake, buildTzSpin } from './tz65Chassis.ts';
 import { addTzEngine, addTzExhaust } from './tz65Engine.ts';
 import { addTzDecals, addTzPlastics } from './tz65Plastics.ts';
@@ -107,6 +108,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE
   riderAnchor.position.set(0, 0.78, -0.2);
   riderAnchor.userData.perch = { forward: 0, drop: 0.032 }; // down onto the seat, which is as low as the real one's
   root.add(riderAnchor);
+  addFootPair(root, 'riderAnchor', TZ_FOOT, [-TZ_FOOT[0], TZ_FOOT[1], TZ_FOOT[2]]);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';
   pillionCameraAnchor.position.set(0, 1.57, -0.22);

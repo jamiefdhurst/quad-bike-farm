@@ -245,4 +245,6 @@ export const headZ = (y: number): number => legZ(y) + 0.012;
 export const TZ_CHAIN = { x: 0.058, rearR: 0.084 };
 
 /** The foot pegs, where the riders' feet are fixed. */
-export const TZ_PEGS = { x: 0.19, y: 0.26, z: -0.05 };
+export const TZ_PEGS = { x: 0.19, y: 0.26, z: -0.05, teeth: 0.0177 }; // (the teeth's tips above its middle)
+/** Where the balls of a rider's boots go: 9 mm down among the teeth, as placeFeet holds a ball 12 mm off its mark and her soles stood clear of the tips. */
+export const TZ_FOOT = [TZ_PEGS.x + 0.006, TZ_PEGS.y + TZ_PEGS.teeth - 0.009, TZ_PEGS.z] as const;
