@@ -11,6 +11,7 @@ import {
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { buildPloverDash } from './ploverDash.ts';
+import { buildT185Key } from './t185Key.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
@@ -66,7 +67,8 @@ type Counter = ReturnType<typeof counterDigits>;
 //              N and R lamps and the key under the needle's hub.
 //   hornet:   yellow. Only the key's plate, in a small housing on the bar clamp.
 //   adder: orange. The plate of the tether cut-out on the left bar, RUN or OFF.
-//   kidsKey:   mini moto, old three-wheeler. A key switch under the bar clamp. asp: the kids' quad's, a round switch between the posts of its clamp (juniorKey.ts).
+//   t185:      the old three-wheeler's: a key in a black barrel over the bars' clamps, and nothing else (t185Key.ts).
+//   kidsKey:   mini moto. A key switch under the bar clamp. asp: the kids' quad's, a round switch between the posts of its clamp (juniorKey.ts).
 //   trail:     the farm bike: a round white-faced speedo to 70 mph in a black bezel, with an odometer drum, an ignition lamp and the key.
 //   mower:     the ride-on mower (#76): a small black panel with an hour meter, a red charge lamp, an amber blade lamp that lights while the blade is engaged, and the key.
 //   plover:    the old bike (ploverDash.ts): a D-shaped speedo to 55 mph with an odometer drum and a red ignition lamp, on the yoke behind the headlamp, and the key in the lamp's back.
@@ -689,6 +691,12 @@ function buildKidsKey(): Dash {
 /** The kids' quad's: a round switch between the posts of its clamp, with a key that turns (juniorKey.ts). */
 function buildAsp(): Dash {
   const { group, turn } = buildJuniorKey();
+  return { group, mount: null, update: (s) => turn(!!s.keyOn) };
+}
+
+/** The old three-wheeler's key over its bars' clamps (t185Key.ts). */
+function buildT185(): Dash {
+  const { group, turn } = buildT185Key();
   return { group, mount: null, update: (s) => turn(!!s.keyOn) };
 }
 
@@ -1700,13 +1708,13 @@ function buildVAUCLAIR(): Dash {
 }
 
 /** Dash styles buildDash knows: every quad spec must name one of these. */
-export const DASH_STYLES: string[] = ['farm300', 'bruin', 'ursa', 'rb300', 'hornet', 'adder', 'kidsKey', 'asp', 'plover', 'trail', 'mower', 'tractor', 'utv', 'tor', 'crag', 'finch', 'griffin', 'vauclair'];
+export const DASH_STYLES: string[] = ['farm300', 'bruin', 'ursa', 'rb300', 'hornet', 'adder', 'kidsKey', 'asp', 'plover', 't185', 'trail', 'mower', 'tractor', 'utv', 'tor', 'crag', 'finch', 'griffin', 'vauclair'];
 
 /** Where each dash sits on the bars (metres, in the bars' frame) and how far it tilts back. A nacelle quad carries its own on its top. */
 /** Where a dash sits on the bars and how far it tilts back. */
 export interface DashPlace { pos: [number, number, number]; tilt: number }
 
-type DashStyle = 'farm300' | 'bruin' | 'ursa' | 'rb300' | 'hornet' | 'adder' | 'kidsKey' | 'plover' | 'trail' | 'mower' | 'asp' | 'tractor' | 'utv' | 'tor' | 'crag' | 'finch' | 'griffin' | 'vauclair';
+type DashStyle = 'farm300' | 'bruin' | 'ursa' | 'rb300' | 'hornet' | 'adder' | 'kidsKey' | 'plover' | 't185' | 'trail' | 'mower' | 'asp' | 'tractor' | 'utv' | 'tor' | 'crag' | 'finch' | 'griffin' | 'vauclair';
 
 export const DASH_PLACE: Record<DashStyle, DashPlace> & Partial<Record<string, DashPlace>> = {
   farm300: { pos: [0, 0.1, 0.02], tilt: 0 }, // its faces lean back by themselves (farm300Pod.ts)
@@ -1717,6 +1725,7 @@ export const DASH_PLACE: Record<DashStyle, DashPlace> & Partial<Record<string, D
   adder: { pos: [0.195, -0.022, -0.075], tilt: 0.9 }, // on the pod on the level run of the V bars (the kill switch's panel)
   kidsKey: { pos: [0, 0.075, 0.0], tilt: 0.9 },
   plover: { pos: [0, 0, 0], tilt: 0 }, // the old bike's: its model stands it over the lamp, and its speedo and key lean by themselves (ploverDash.ts)
+  t185: { pos: [0, 0.075, 0], tilt: 0.75 }, // the old three-wheeler's key, on its strap over the bars' clamps (t185Key.ts)
   trail: { pos: [0, 0, 0], tilt: 0.5 }, // the farm bike's: its model sets it on the bars' bracket
   mower: { pos: [0, 0, 0], tilt: 1.1 }, // the mower's: its model sets it on the dash panel's top
   asp: { pos: [0, -0.034, -0.02], tilt: 0.5 }, // the kids' quad's key, up between the posts of its clamp
@@ -1739,6 +1748,7 @@ const BUILDERS: Record<string, (() => Dash) | undefined> = {
   kidsKey: buildKidsKey,
   asp: buildAsp,
   plover: buildPlover,
+  t185: buildT185,
   trail: buildTrail,
   mower: buildMower,
   tractor: buildTractor,

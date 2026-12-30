@@ -703,7 +703,7 @@ export const EXTRA_SPECS = [
   {
     // The neighbour's beaten-up three-wheeler, an old T185: a 200cc two-stroke with one front wheel and two fat tyres at the back, a
     // pull-start only (no starter motor), a clutch (Shift) and a four-speed box, and a tall, narrow stance that tips if you throw it round
-    // a corner. Worn out, hard to start and rough. Built by t185Model.js, with the yellow's sound until it gets its own. Solo.
+    // a corner. Worn out, hard to start and rough. Built by t185Model.ts, with the yellow's sound until it gets its own. Solo.
     id: 't185',
     stockBhp: 17, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     tyreSize: 'trike', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
@@ -715,7 +715,7 @@ export const EXTRA_SPECS = [
     name: fullName('t185'),
     bodyColor: 0xb4553f, // a chalky, sun-bleached Kestrel red
     style: 'sport', // the quad body styles are unused (the model is its own), but the spec must name one that exists
-    dashStyle: 'kidsKey',
+    dashStyle: 't185',
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     chokeStyle: 'plunger', // on the carb, pulled out sideways (the model places it itself)
     tapStyle: 'carbLeft', // by the carb (the model places it itself)

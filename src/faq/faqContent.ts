@@ -73,8 +73,8 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['One seat, no reverse, and it is slow: about 7 mph flat out.', 'Key start, or pull the cord on the right of the bonnet (O) when the battery is flat.', 'T engages the blade (the lever by the seat, and the amber BLADE lamp on the dash). It only cuts with the engine running and the mower moving forward, and it loads the engine in long grass.', 'Mowing a lawn is a job on the chalkboard: stripes appear in the grass and grow back over a few days.', 'Do not mow gravel or concrete with the blade engaged: it throws grit and dulls the blade.'],
   },
   t185: {
-    blurb: 'The neighbour’s worn-out old Kestrel T185 three-wheeler: one front wheel on chrome forks, two fat tyres, a wide red rear body, a long flat seat and a rectangular headlamp.',
-    tips: ['Pull-start only.', 'Tips over in a fast tight turn.', 'Lumpy and smoky at idle, and hard to start.', 'The choke knob and the fuel tap are by the carb.'],
+    blurb: 'The neighbour’s worn-out old Kestrel T185 three-wheeler: one front wheel in heavy red forks, three balloon tyres on silver rims, one wide red mudguard with black rubber flaps over the back two, a long pleated seat, an oblong headlamp in a chrome rim and a silver drum on the engine’s left for its cord.',
+    tips: ['Pull-start only: the black T handle over the silver drum.', 'The key is in the middle of the bars, and the lights’ switch on the left grip.', 'Tips over in a fast tight turn.', 'Lumpy and smoky at idle, and hard to start.', 'The choke knob and the fuel tap are by the carb.'],
   },
   plover: {
     blurb: 'The Ashby Plover 125, an old green single that stands under a tarp at the back of the barn: a slim tank with cream panels, a leather saddle on coils, spoked wheels, a fishtail silencer and a kickstart, with a Smiths-style speedo behind the headlamp.',

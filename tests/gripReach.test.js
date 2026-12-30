@@ -24,7 +24,7 @@ const STANCES = {
 };
 
 let girls;
-let farm300;
+let models;
 
 const paramsOf = (id) => ({ ...DEFAULT_COMPANION_PARAMS, ...(CHARACTERS.find((c) => c.id === id)?.params ?? {}) });
 
@@ -48,29 +48,29 @@ function driver(id, rig, model, stance) {
 }
 
 /** Sits her on the rider's anchor as the driving state does and runs a second of her poser; returns each wrist's gap to its target. */
-function drive(id, rig, stance) {
+function drive(id, rig, stance, model) {
   const p = paramsOf(id);
-  const anchor = farm300.getObjectByName('riderAnchor');
+  const anchor = model.getObjectByName('riderAnchor');
   const hips = rig.measureHips('SitIdle', 0);
   anchor.add(rig.root);
-  rig.root.position.set(-hips.x, -hips.y + p.driveSeatRaise, -hips.z + p.driveSeatForward);
+  rig.root.position.set(-hips.x, -hips.y + p.driveSeatRaise - (anchor.userData.perch?.drop ?? 0), -hips.z + p.driveSeatForward);
   rig.root.quaternion.identity();
   rig.mixer.stopAllAction();
   rig.currentAction = null;
   rig.play('SitIdle', { fade: 0 });
   rig.legSpread = p.legSpread;
   rig.pose = SEAT_POSES.astride;
-  const c = driver(id, rig, farm300, stance);
+  const c = driver(id, rig, model, stance);
   rig.posers.length = 0;
   rig.posers.push((dt) => c.poseDriving(dt));
   for (let t = 0; t < 1.5; t += STEP) {
     rig.mixer.update(STEP);
     rig.applyProcedural(STEP);
   }
-  farm300.updateMatrixWorld(true);
+  model.updateMatrixWorld(true);
   const gaps = {};
   for (const [hand, grip] of GRIPS) {
-    const target = farm300.getObjectByName(grip).localToWorld(new THREE.Vector3(0, 0.055, 0));
+    const target = model.getObjectByName(grip).localToWorld(new THREE.Vector3(0, 0.055, 0));
     gaps[hand] = rig.bones[hand].getWorldPosition(new THREE.Vector3()).distanceTo(target);
   }
   rig.posers.length = 0;
@@ -81,14 +81,15 @@ function drive(id, rig, stance) {
 describe('her hands on a quad\'s grips (#1638)', () => {
   beforeAll(async () => {
     girls = await buildAllGirls();
-    farm300 = (await buildAllModels()).find((m) => m.id === 'farm300').model;
-    farm300.updateMatrixWorld(true);
+    models = Object.fromEntries((await buildAllModels(['farm300', 't185'])).map((m) => [m.id, m.model]));
+    for (const m of Object.values(models)) m.updateMatrixWorld(true);
   }, 120000);
 
-  for (const [name, stance] of Object.entries(STANCES)) {
-    it(`puts each girl's wrists on the Farm 300's grips, ${name}`, () => {
+  // The T185 as well (#2341), whose lower seat drops her 3.6 cm while its grips stay where they were.
+  for (const [vehicle, name, stance] of ['farm300', 't185'].flatMap((v) => Object.entries(STANCES).map((s) => [v, ...s]))) {
+    it(`puts each girl's wrists on the ${vehicle}'s grips, ${name}`, () => {
       for (const { id, rig } of girls) {
-        const gaps = drive(id, rig, stance);
+        const gaps = drive(id, rig, stance, models[vehicle]);
         for (const [hand, gap] of Object.entries(gaps)) expect(gap, `${id}'s ${hand}, ${name}: ${Math.round(gap * 1000)} mm off`).toBeLessThan(NEAR);
       }
     });

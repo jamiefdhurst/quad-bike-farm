@@ -684,14 +684,9 @@
       "count": 1
     }
   },
-  "src/vehicle/t185Detail.ts": {
-    "farm/material-from-kit": {
-      "count": 2
-    }
-  },
   "src/vehicle/t185Model.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 2
     }
   },
   "src/vehicle/tipTrailer.ts": {

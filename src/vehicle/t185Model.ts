@@ -2,14 +2,20 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
-import { T185_WHEELS, T185_BARS_AT } from './t185Body.ts';
-import { buildAtcSpin, buildAtcFork, addAtcFrame, addAtcBody, addAtcPegs, addAtcEngine, addAtcExhaust, addAtcBars, addAtcDecals } from './t185Detail.ts';
+import { T185_BARS_AT, T185_PEGS, T185_RIDER, T185_STOOD, T185_WHEELS } from './t185Body.ts';
+import { addT185FrontFender, addT185Rear, addT185Seat, addT185Tank, t185Sheet } from './t185Panels.ts';
+import { addT185Frame, addT185Pegs, addT185RearEnd, buildT185Fork, buildT185Spin, poseT185Springs } from './t185Chassis.ts';
+import { addT185Engine } from './t185Engine.ts';
+import { addT185Bars } from './t185Bars.ts';
+import { ageBike } from './ploverPanels.ts';
+import { addFootPair } from './footMarks.ts';
+import { trimMaterial } from './detail/trim.ts';
 import { L_PLATE_AT } from './kitFit.ts';
 
-// The neighbour's old three-wheeler (TODO 95): the Kestrel T185, (t185Body.ts has the numbers, t185Detail.ts the parts):
-// one front wheel on a raked fork under two red steering columns, two fat balloon tyres at the back on a solid axle, a long flat seat on one
-// wide red body, and the engine in the open. A tall, narrow stance, so it tips if you throw it round. Same named parts as a quad's model so
-// Quad drives it unchanged (see quadModel.ts). The front end turns about the bars' vertical axis (`userData.steerPivotZ`, read by quad.ts).
+// The neighbour's old three-wheeler (TODO 95, built again from photos in #2341): the Kestrel T185. t185Body.ts has the numbers measured off a real one,
+// t185Panels.ts its bodywork, t185Chassis.ts its frame and wheels, t185Engine.ts its engine and t185Bars.ts what turns with the bars. A tall, narrow stance, so it
+// tips if you throw it round. Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). The front end turns about the bars' vertical
+// axis (`userData.steerPivotZ`, read by quad.ts).
 //
 // +Z is forward and +X is the rider's left.
 
@@ -28,6 +34,7 @@ export const T185_LAYOUT = {
     { name: 'wheel_rl', x: HALF_TRACK, z: REAR_Z, front: false },
     { name: 'wheel_rr', x: -HALF_TRACK, z: REAR_Z, front: false },
   ],
+  restSag: T185_STOOD, // how far its springs go down with it stood on them, which its real size is measured with (realSizes.ts)
   topY: wheelY,
   chassis: { hx: 0.3, hy: 0.2, hz: 0.9, y: 0.2 },
 };
@@ -35,25 +42,27 @@ export const T185_LAYOUT = {
 /** The invisible box you look at to get on. */
 export const T185_PROXY = { w: 1.3, h: 1.2, d: 2.0 };
 
-function buildWheel(w: { front: boolean }, paint: THREE.Material) {
+function buildWheel(w: { front: boolean; x: number }, paint: THREE.Material) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
-  buildAtcSpin(spin, MAT, w.front);
-  mergeStatic(wheel);
+  buildT185Spin(spin, MAT, w.front, Math.sign(w.x));
   if (w.front) {
-    buildAtcFork(wheel, MAT, paint);
-    mergeStatic(wheel);
+    buildT185Fork(wheel, MAT, paint);
+    addT185FrontFender(wheel, MAT, paint);
   }
+  mergeStatic(wheel);
+  ageBike(wheel, [paint], T185_WHEELS.radius);
   return wheel;
 }
 
-export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 'kidsKey' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.6, side: THREE.DoubleSide }); // chalky from years in the sun
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1c1b1a, roughness: 0.7 }); // its own, so frost on one seat is not on them all
+export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 't185' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.52, side: THREE.DoubleSide }); // chalky from years in the sun; its shades are ageBike's
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.15, emissive: 0x000000 });
+  const seatMat = trimMaterial('vinyl', 0x1f1e1d, { roughness: 0.6 });
+  seatMat.side = THREE.DoubleSide; // its own, so frost on one seat is not on them all
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
@@ -69,24 +78,34 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 'kidsKey' }: {
   root.userData.kitFit = { lPlate: L_PLATE_AT.t185 };
   body.add(root);
 
-  addAtcFrame(root, MAT);
-  addAtcBody(root, MAT, paint, seatMat);
-  addAtcEngine(root, MAT);
-  addAtcExhaust(root, MAT);
-  addAtcPegs(root, MAT);
-  addAtcDecals(root);
+  // Drawn as it stands in play, every height off the ground, then lifted to where that is in the body's own frame (T185_STOOD).
+  const stood = new THREE.Group();
+  root.add(stood);
+  const sheet = t185Sheet();
+  addT185Frame(stood, MAT);
+  addT185Tank(stood, MAT, paint, sheet);
+  addT185Seat(stood, MAT, seatMat);
+  addT185Rear(stood, MAT, paint, sheet);
+  addT185Engine(stood, MAT, sheet);
+  addT185Pegs(stood, MAT);
+  for (const o of stood.children.slice()) {
+    if (o.name === 'seat' && o instanceof THREE.Mesh) o.geometry.translate(0, T185_STOOD, 0); // its place is a fixed point (tests/fixedPoints.json)
+    else o.position.y += T185_STOOD;
+    root.add(o);
+  }
+  stood.removeFromParent();
+  const sprung = addT185RearEnd(root, MAT);
 
-  // The bars and the columns, turning with the steering; the key switch on the clamp and the pod's mount are on them.
+  // The bars, the tubes the fork slides in and the headlamp, turning with the steering; the key's switch and the pod's mount are on them.
   const bars = new THREE.Group();
   bars.name = 'handlebars';
   bars.userData.keep = true;
   bars.position.set(T185_BARS_AT[0], T185_BARS_AT[1], T185_BARS_AT[2]);
-  addAtcBars(bars, MAT, paint, lensMat);
+  addT185Bars(bars, MAT, paint, lensMat);
   const dash = buildDash(dashStyle);
-  const place = DASH_PLACE[dashStyle] ?? DASH_PLACE.kidsKey;
+  const place = DASH_PLACE[dashStyle] ?? DASH_PLACE.t185;
   dash.group.position.set(0, 0.075, 0.0);
   dash.group.rotation.x = place.tilt;
-  dash.group.scale.setScalar(0.85);
   dash.group.userData.keep = true;
   bars.add(dash.group);
   bars.userData.dash = dash;
@@ -106,28 +125,39 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 'kidsKey' }: {
   // Anchors for people and the camera. One seat: nobody rides on the back.
   const riderAnchor = new THREE.Object3D();
   riderAnchor.name = 'riderAnchor';
-  riderAnchor.position.set(0, 0.92, -0.3);
+  riderAnchor.position.set(0, T185_RIDER.y, T185_RIDER.z);
+  riderAnchor.userData.perch = { forward: 0, drop: T185_RIDER.drop }; // down onto the seat, which is lower than the old one was
   root.add(riderAnchor);
+  const sole = T185_PEGS.y + 0.004; // (a sole's heel hangs lower than its ball)
+  addFootPair(root, 'riderAnchor', [T185_PEGS.x, sole, T185_PEGS.z], [-T185_PEGS.x, sole, T185_PEGS.z]);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';
-  pillionCameraAnchor.position.set(0, 1.71, -0.32);
+  pillionCameraAnchor.position.set(...T185_RIDER.eye);
   root.add(pillionCameraAnchor);
   const cameraAnchor = new THREE.Object3D();
   cameraAnchor.name = 'cameraAnchor';
-  cameraAnchor.position.set(0, 1.71, -0.32); // eyes 0.79 m above the seat
+  cameraAnchor.position.set(...T185_RIDER.eye);
   root.add(cameraAnchor);
 
   // Wheels sit outside the body so they don't rock with it.
   for (const w of T185_LAYOUT.wheels) {
     const wheel = buildWheel(w, paint);
     wheel.name = w.name;
+    wheel.userData.hubOut = w.front ? 0.090 : 0.024; // where its nuts are, deep in the dish
     quad.add(wheel);
+    if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => poseT185Springs(sprung, wheel, wheelAt) };
   }
 
   addHeadlightBeams(quad);
   addTailLights(quad);
   mergeStatic(root);
   mergeStatic(bars);
+  ageBike(root, [paint, MAT.engine, MAT.alloy], -T185_STOOD);
+  // From across the farm its bolts, levers, cables and small castings aren't to be made out, so they are left out there (world/farDetail.ts).
+  const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.engineDark, MAT.plastic, MAT.alloy];
+  for (const o of [...root.children, ...bars.children]) {
+    if (o instanceof THREE.Mesh && !/^(grip|peg|badge|flare|recoilStarter|clutchCover)/.test(o.name) && FINE.includes(o.material)) o.userData.farOff = true;
+  }
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

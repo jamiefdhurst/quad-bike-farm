@@ -29,7 +29,7 @@ export const L_PLATE_AT: Record<string, PlateAt> = {
   hornet: { x: 0, y: 0.565, z: -0.816, lean: 0 }, // on the black flap under its tail lamp
   racer: { x: -0.235, y: 0.742, z: -0.699, lean: 0, turn: 0.17 }, // from the tail's edge on the right, clear of the lamp, the grab loop and the silencer
   junior: { x: 0, y: 0.52, z: -0.8945, lean: 0 }, // hung from the loop at its tail, under the stop cord
-  t185: { x: 0, y: 0.77, z: -0.848, lean: 0.175 }, // from the back of the seat
+  t185: { x: 0.26, y: 0.58, z: -0.8385, lean: 0.3 }, // on the flap behind the left tyre, clear of the lamp in its loop
 };
 
 /** What a model's body says of its kit, or nothing. */

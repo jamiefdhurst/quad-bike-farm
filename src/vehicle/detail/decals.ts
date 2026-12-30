@@ -40,7 +40,7 @@ export const MAKERS: Record<string, Maker | undefined> = {
   vauclair: { name: 'Vauclair', badge: 'block', ink: '#d9dadb', edge: null, box: '#1b1c1e' }, // your car
 };
 
-/** Which maker each vehicle's badge names, by spec id. The three-wheeler has none yet (its item says). */
+/** Which maker each vehicle's badge names, by spec id. */
 export const MAKER_FOR: Record<string, string | undefined> = {
   farm300: 'kestrel', bruin: 'tamura', ursa: 'tamura', rb300: 'ridgeback', hornet: 'tamura', adder: 'viper', asp: 'viper', tz65: 'tamura', t185: 'kestrel', plover: 'ashby', shepherd: 'ridgeback', clipper: 'ridgeback',
   hartley: 'hartley', yak: 'ridgeback', tor: 'moorland', crag: 'moorland', finch: 'thorne', griffin: 'ashby', vauclair: 'vauclair',
@@ -111,6 +111,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  * - 'panel' { points, shape, colours }: a painted panel to an outline of its own, the first colour, with a line of the second round its edge.
+ * - 'band' { colours, text }: a tank's band, the first colour round its edge, the second ahead with a name on it in the third, which fills the rest; `lead` has the front at the right.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
   switch (kind) {
@@ -141,6 +142,16 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
         return [x - (y1 - y0) * k, y + (x1 - x0) * k];
       });
       return { w, h, ops: [{ op: 'poly', points: edge, fill: line }, { op: 'poly', points: inside, fill: ground }] };
+    }
+    case 'band': { // an '80s tank's (#2341)
+      const [w, h] = [1024, 224];
+      const [edge = '#2f7fd0', ground = '#f2f2ee', deep = '#1d3f8f'] = opts.colours ?? [];
+      const at = (points: [number, number][]): [number, number][] => points.map(([x, y]) => [opts.lead ? w - x : x, y]);
+      return { w, h, ops: [
+        { op: 'rect', x: 0, y: 0, w, h, fill: edge }, { op: 'rect', x: 0, y: 20, w, h: h - 40, fill: ground },
+        { op: 'poly', points: at([[590, 44], [w, 44], [w, h - 44], [536, h - 44]]), fill: deep },
+        { op: 'text', text: (opts.text ?? '').toUpperCase(), x: opts.lead ? w - 350 : 350, y: h / 2 + 4, size: 150, maxW: 380, fill: deep, weight: '900', italic: true },
+      ] };
     }
     case 'crest': { // a maker's transfer on a toolbox lid: an oval in a red ring, the name over a small brown bird on its two legs (#2340)
       const [w, h] = [256, 384];
