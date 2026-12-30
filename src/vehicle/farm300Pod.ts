@@ -27,10 +27,50 @@ export const POD_FACE = (() => {
 /** The speedo's face in the quad's frame: its middle, how far it leans back, its radius, and how deep its cup is. */
 export const SPEEDO = { y: 1.055, z: 0.515, lean: 1.13, r: 0.040, deep: 0.050 };
 
+/** A frame on that face, its middle at the origin: +x to your right as you sit, +y up it, +z out of it. */
+export const farm300Face = (): THREE.Matrix4 => {
+  const [c, s] = [Math.cos(POD_FACE.lean), Math.sin(POD_FACE.lean)];
+  return new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, c, s), new THREE.Vector3(0, s, -c)).setPosition(0, POD_FACE.y, POD_FACE.z);
+};
+/** The two hollows in it, in that frame (#2366): the lamps' shallow one, and the key's, deep at the top and running out at its foot. */
+export const LAMP_WELL = { x: [-0.047, -0.024, -0.001], y: -0.015, deep: 0.004 } as const;
+export const KEY_WELL = { x: 0.0445, y: -0.0140 } as const;
+
+/** The flat of the face with its hollows let into it: what `band` leaves a gap for. */
+function hollowedFace(): THREE.BufferGeometry {
+  const ring = (cx: number, cy: number, w: number, h: number, r: number): THREE.Vector2[] => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], q) => [0, 1, 2].map((i) => {
+    const a = ((q + i / 2) * Math.PI) / 2;
+    return new THREE.Vector2(cx + sx * (w / 2 - r) + r * Math.cos(a), cy + sy * (h / 2 - r) + r * Math.sin(a));
+  }));
+  const wells: [THREE.Vector2[], (y: number) => number][] = [
+    [ring(LAMP_WELL.x[1], LAMP_WELL.y, 0.0740, 0.0250, 0.0080), () => LAMP_WELL.deep],
+    [ring(KEY_WELL.x, KEY_WELL.y, 0.0370, 0.0500, 0.0160), (y) => 0.0085 + (y - KEY_WELL.y) * 0.22],
+  ];
+  const [u, v] = [POD_HALF - 0.013, POD_FACE.h / 2];
+  const face = new THREE.Shape([[-u, -v], [u, -v], [u, v], [-u, v]].map(([x, y]) => new THREE.Vector2(x, y)));
+  face.holes = wells.map(([edge]) => new THREE.Path(edge));
+  const skins = [new THREE.ShapeGeometry(face).toNonIndexed()];
+  for (const [edge, deep] of wells) {
+    const floor = new THREE.ShapeGeometry(new THREE.Shape(edge)).toNonIndexed();
+    const p = floor.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setZ(i, -deep(p.getY(i)));
+    const wall = edge.flatMap((a, i) => {
+      const b = edge[(i + 1) % edge.length];
+      return [a.x, a.y, 0, a.x, a.y, -deep(a.y), b.x, b.y, -deep(b.y), a.x, a.y, 0, b.x, b.y, -deep(b.y), b.x, b.y, 0];
+    });
+    skins.push(floor, new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wall, 3)));
+  }
+  for (const g of skins) {
+    g.deleteAttribute('uv');
+    g.computeVertexNormals();
+  }
+  return mergeGeometries(skins).applyMatrix4(farm300Face());
+}
+
 type Flat = readonly (readonly [number, number])[];
 
-/** A run of the outline skinned right across, its long edges rounded over into the sides. */
-const band = (line: Flat): THREE.BufferGeometry => netSkin(bandRows(line), { crease: 0.9 });
+/** A run of the outline skinned right across, its long edges rounded over into the sides, and the middle of its run `flat` left out. */
+const band = (line: Flat, flat = -1): THREE.BufferGeometry => netSkin(bandRows(line), { crease: 0.9, gap: flat < 0 ? null : { rows: [flat, flat + 1], cols: [0, 1] } });
 
 function bandRows(line: Flat): Vec3[][] {
   return line.map(([z, y], i): Vec3[] => {
@@ -54,7 +94,7 @@ export function farm300PodGeometry(): THREE.BufferGeometry {
   const wall = new THREE.ShapeGeometry(new THREE.Shape([...edge(APRON), ...lip, ...edge(FACE)])).rotateY(-Math.PI / 2).translate(POD_HALF, 0, 0).toNonIndexed();
   wall.deleteAttribute('uv');
   wall.computeVertexNormals();
-  return bothSides(mergeGeometries([band(APRON), band(FACE), wall]));
+  return mergeGeometries([bothSides(mergeGeometries([band(APRON), band(FACE, 2), wall])), hollowedFace()]);
 }
 
 /** The speedo's black cup and its rim, about its own face: the dial's middle at the origin, looking along -Z as every dash does. */

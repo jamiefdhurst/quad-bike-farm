@@ -13,7 +13,7 @@ import { sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.t
 export interface Maker { name: string; badge: 'italic' | 'block' | 'oval'; ink: string; edge: string | null; box: string | null }
 
 /** What a decal can be told: which maker, the model's name, the stripes' colours and words, the number's ground and ink, a seed and a year. */
-export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; lead?: boolean; seed?: number; year?: number }
+export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; frame?: boolean; lead?: boolean; seed?: number; year?: number }
 
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
@@ -106,7 +106,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'number' { text, ground?, ink? }: a race number board.
  * - 'dealer' {}: the dealer's sticker.
  * - 'lettering' { text, ink?, ground? }: a name in slanted bold capitals on nothing, `ground` its outline if it has one.
- * - 'label' { text, ink?, ground? }: small plain capitals, one line or more split at '|', on nothing or on a sticker.
+ * - 'label' { text, ink?, ground?, frame? }: small plain capitals, one line or more split at '|', on nothing or on a sticker, or one word filling a line drawn round it for `frame`.
  * - 'sign' { text, ink? }: a switch's sign, square, on nothing: 'beam', 'dip', 'start', 'run', 'off' or 'choke', a pale 'strip', or a sight's round 'glass' (`signOps`).
  * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
@@ -177,6 +177,11 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
       return { w: 512, h: 112, ops: [{ op: 'text', text: (opts.text ?? '').toUpperCase(), x: 256, y: 60, size: 112, maxW: 484, fill: opts.ink ?? '#111111', stroke: opts.ground ?? null, weight: '900', italic: true }] };
     case 'label': {
       const lines = (opts.text ?? '').split('|');
+      if (opts.frame) {
+        const ink = opts.ink ?? '#111111';
+        const line = [[0, 0, 512, 12], [0, 158, 512, 12], [0, 0, 12, 170], [500, 0, 12, 170]].map(([x, y, w, h]): DecalOp => ({ op: 'rect', x, y, w, h, fill: ink }));
+        return { w: 512, h: 170, ops: [...line, { op: 'text', text: lines[0], x: 256, y: 90, size: 128, maxW: 430, fill: ink, weight: 'bold' }] };
+      }
       const h = 24 + lines.length * 72;
       const back: DecalOp[] = opts.ground ? [{ op: 'rect', x: 0, y: 0, w: 512, h, fill: opts.ground, r: 10 }] : [];
       return { w: 512, h, ops: [...back, ...lines.map((text, i): DecalOp => ({ op: 'text', text, x: 256, y: 48 + i * 72, size: 60, maxW: 480, fill: opts.ink ?? '#111111', weight: 'bold' }))] };

@@ -55,7 +55,7 @@ export const QUAD_SPECS = [
     dashStyle: 'farm300',
     driveSwitch: true, // a 2WD / 4WD switch on the bars (driveMode.js)
     reverseStyle: 'bars', // where the reverse is and what it takes to use it (controls.js)
-    chokeStyle: 'slide', // where the choke is and what it takes to reach it: a slider in the left switch pod (farm300Controls.js)
+    chokeStyle: 'slide', // where the choke is and what it takes to reach it: a slider at the foot of the left switch pod (farm300Bars.ts)
     barLights: true, // a lights switch and HI / LO on the bars' pod (P cycles off, dipped, main beam; lightSwitch.js), starting dipped
     tapStyle: 'left', // where the fuel tap sits
     hoursRange: [600, 1500], // engine hours showing when the game starts
@@ -108,7 +108,7 @@ export const QUAD_SPECS = [
     driveSwitch: true,
     diffLock: true, // and a diff lock button
     reverseStyle: 'button', // where the reverse is and what it takes to use it (controls.js)
-    chokeStyle: 'thumb', // where the choke is and what it takes to reach it: the lever hanging from the left switch pod (bruinControls.js)
+    chokeStyle: 'thumb', // where the choke is and what it takes to reach it: the lever hanging from the left switch pod (bruinBars.ts)
     barLights: true, // a lights rocker on the bars' pod (P cycles off, dipped, main beam; lightSwitch.js), starting dipped
     tapStyle: 'right', // where the fuel tap sits
     hoursRange: [400, 1100], // engine hours showing when the game starts

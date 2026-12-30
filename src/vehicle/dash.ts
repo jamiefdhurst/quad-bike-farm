@@ -171,7 +171,7 @@ function buildFarm300(): Dash {
 
   function drawFace(ctx: Ctx, s: DashState, L: Look) {
     const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 3.8, '#f4f4f0', { align: 'center', weight: 'bold' });
-    // The maker's name in a raised frame along the top, three lamps under their names, and the key in its well.
+    // The maker's name in a raised frame along the top, three lamps under their names, and what the key turns between.
     ctx.strokeStyle = 'rgba(20,22,24,0.55)';
     ctx.lineWidth = 0.8;
     ctx.beginPath();
@@ -181,31 +181,22 @@ function buildFarm300(): Dash {
     const lamps: [string, number, string, unknown][] = [['REVERSE', 25, LAMP.red, L.lamps.r], ['NEUTRAL', 48, LAMP.green, L.lamps.n], ['OIL', 71, LAMP.red, L.lamps.oil]];
     for (const [name, x, colour, lit] of lamps) {
       label(name, x, 48);
-      ctx.fillStyle = '#17181a';
+      // The lens, down inside its black ring (farm300Bars.ts): cut in facets round the middle, so it glints even with nothing behind it.
+      const dim = colour === LAMP.green ? '#1f4a34' : '#6a1f24';
+      ctx.fillStyle = lit ? colour : dim;
       ctx.beginPath();
-      ctx.arc(x, 68, 9, 0, Math.PI * 2);
+      ctx.arc(x, 68, 7.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = lit ? colour : colour === LAMP.green ? '#1f4a34' : '#5a2224';
+      ctx.fillStyle = lit ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.22)';
       ctx.beginPath();
-      ctx.arc(x, 68, 6.6, 0, Math.PI * 2);
-      ctx.fill();
-      if (!lit) continue;
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.beginPath();
-      ctx.arc(x - 1.6, 66.2, 2.2, 0, Math.PI * 2);
+      for (let i = 0; i < 14; i++) {
+        const [a, q] = [(i / 14) * Math.PI * 2, i % 2 ? 1.6 : 4.8];
+        ctx.lineTo(x + Math.cos(a) * q, 68 + Math.sin(a) * q);
+      }
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(20,22,24,0.28)';
-    ctx.beginPath();
-    ctx.roundRect(94, 44, 46, 50, 14);
-    ctx.fill();
-    label('OFF', 97, 40);
-    label('ON', 118, 37);
-    ctx.save();
-    ctx.translate(118, 71);
-    ctx.scale(2.1, 2.1);
-    keySwitch(ctx, 0, 0, s.keyOn);
-    ctx.restore();
+    label('OFF', 96, 38);
+    label('ON', 118, 36);
   }
 
   function drawDial(ctx: Ctx, s: DashState, L: Look) {

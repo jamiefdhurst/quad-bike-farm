@@ -147,6 +147,12 @@ export function printed(p: SheetPlace, wide: number, x: number, y: number, z: nu
   return g;
 }
 
+/** An ignition key in its switch, about the switch's face at the origin of its frame and looking up +z: the steel of it, with its ring, and the moulded head. */
+export const switchKey = (): { steel: THREE.BufferGeometry; head: THREE.BufferGeometry } => ({
+  steel: merged([rod([0, 0, 0], [0, 0, 0.0035], 0.0118, 14), box(0.0024, 0.0090, 0.0080, 0, 0, 0.0070, 0.0005), new THREE.TorusGeometry(0.0095, 0.0009, 4, 10).rotateY(1.2).translate(0.0010, -0.0120, 0.0290)]),
+  head: plate([[-0.0085, 0.0080], [0.0085, 0.0080], [0.0135, 0.0170], [0.0135, 0.0290], [0.0085, 0.0350], [-0.0085, 0.0350], [-0.0135, 0.0290], [-0.0135, 0.0170]], -0.0035, 0.0070, 0.0016).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))),
+});
+
 /** An empty for your hands on the bars, which are never drawn (#201): the quad still shows and hides it. */
 export function handsOn(bars: THREE.Object3D): void {
   const hands = new THREE.Group();

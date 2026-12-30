@@ -434,6 +434,11 @@ CONTROLS_ON.rb300 = {
   reverseKnob: (m, at) => m.userData.dash.update({ ignition: true, reverse: !!at, neutral: !at, speedMph: 0, odoMiles: 0, tripMiles: 0, hours: 0, fuelLevel: 1, reserveLevel: 0.1, gauge: null, rpm: 0 }),
 };
 
+CONTROLS_ON.farm300 = {
+  ...EVERY_QUADS, chokeLever: slideChoke, driveSwitchRocker: CONTROLS_ON.bruin.driveSwitchRocker,
+  beamRocker: (m, at) => poseBarPod(m, { lights: at ? 'high' : 'low' }),
+};
+
 describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again from photos', (id) => {
   const model = () => ({ farm300: red, bruin: blue, rb300: green })[id];
   const corners = (o) => {

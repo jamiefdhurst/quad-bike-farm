@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { along, blade, boot, box, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, screwCross, screwHead, standGrips, stave, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
+import { along, blade, boot, box, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, screwCross, screwHead, standGrips, stave, switchKey, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { agedSteel } from './dashParts.ts';
 import { decalSheet } from './detail/decals.ts';
@@ -194,8 +194,9 @@ function addMiddle(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): { key: THRE
     printed(offOn, 0.0480, 0, 0.0378, 0.0004), printed(ignition, 0.0330, 0, -0.0035, 0.0004), printed(lamps, 0.0560, 0, -0.0092, 0.0004), printed(reverse, 0.0330, 0.0450, 0.0000, 0.0004),
   ]).applyMatrix4(N), sheet.material, bars);
   const key = movingIn(bars, 'ignitionKey', N, [0, 0.0190, 0.0010]);
-  put(merged([rod([0, 0, 0], [0, 0, 0.0035], 0.0118, 14), box(0.0024, 0.0090, 0.0080, 0, 0, 0.0070, 0.0005), new THREE.TorusGeometry(0.0095, 0.0009, 4, 10).rotateY(1.2).translate(0.0010, -0.0120, 0.0290)]), agedSteel, key);
-  put(plate([[-0.0085, 0.0080], [0.0085, 0.0080], [0.0135, 0.0170], [0.0135, 0.0290], [0.0085, 0.0350], [-0.0085, 0.0350], [-0.0135, 0.0290], [-0.0135, 0.0170]], -0.0035, 0.0070, 0.0016).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0))), MAT.plastic, key);
+  const { steel, head } = switchKey();
+  put(steel, agedSteel, key);
+  put(head, MAT.plastic, key);
   // The reverse knob: ribbed round, a flat grip across it.
   const knob = movingIn(bars, 'reverseKnob', N, [0.0450, 0.0190, 0.0010]);
   put(merged([rod([0, 0, 0], [0, 0, 0.0080], 0.0112, 12), box(0.0080, 0.0230, 0.0120, 0, 0, 0.0120, 0.0020), ...[-1, 1].flatMap((s) => [-0.0060, 0, 0.0060].map((y) => rib(0.0012, 0.0022, 0.0090, s * 0.0044, y, 0.0125)))]), MAT.plastic, knob);

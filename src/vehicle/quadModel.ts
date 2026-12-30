@@ -21,7 +21,7 @@ import {
 } from './quadGeometry.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
-import { buildLeftPod, buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
+import { buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
 import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
 import {
   addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, FARM300_KIT, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
@@ -58,6 +58,7 @@ import {
   addJuniorBay, addJuniorExhaust, addJuniorFeet, addJuniorFrame, addJuniorSwingarm, buildJuniorEngine, juniorBeam, juniorHubOut, juniorRim, juniorTapBody, juniorTapLever, JUNIOR_CARB, JUNIOR_CHAIN, JUNIOR_FOOT,
   JUNIOR_KIT, JUNIOR_PIVOT, JUNIOR_TAP_AT,
 } from './juniorChassis.ts';
+import { buildFarm300Bars, FARM300_TAP } from './farm300Bars.ts';
 import { BRUIN_BOWL_X, BRUIN_TAP, buildBruinBars } from './bruinBars.ts';
 import { buildJuniorBars, juniorCapGeometry, juniorChoke, JUNIOR_CROSS } from './juniorBars.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
@@ -607,7 +608,7 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   const bars = new THREE.Group();
   bars.name = 'handlebars';
   bars.userData.keep = true;
-  const kit = chokeStyle === 'slide' || podStyle === 'bruin'; // (the Ursa takes the Bruin's pod, without its choke lever) // the red's and blue's levers, drive switch and thumb throttle (farm300Controls.ts)
+  const kit = podStyle === 'bruin'; // the Ursa, which takes what was the Bruin's pod with no choke lever, and what were the red's levers, drive switch and thumb throttle (farm300Controls.ts)
   const adder = podStyle === 'racer'; // the Adder's own (adderBars.ts)
   const hornet = podStyle === 'hornet' || adder; // the sport quads' bars rise in a V
   const yellow = podStyle === 'hornet'; // the Hornet's own (hornetBars.ts)
@@ -621,14 +622,6 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
     tube([0, -0.115, 0.018], [0, -0.056, -0.022], 0.0165, MAT.steel, bars);
   } else if (adder) {
     add(adderBar(), cfg.bars, bars);
-  } else if (dashStyle === 'farm300') {
-    // The Farm 300's: up out of its grey cover on each side of a low clamp, then level out to the levers and the grips.
-    const half = [[0.43, 0.072, -0.07], [0.262, 0.066, -0.018], [0.150, 0.061, -0.012], [0.058, -0.010, -0.018]];
-    pipe([...half, ...half.slice().reverse().map(([x, y, z]) => [-x, y, z])], 0.011, cfg.bars, bars, { bend: 0.035, steps: 4 });
-    rbox(0.115, 0.028, 0.04, 0.006, MAT.engineDark, 0, -0.012, -0.018, bars, null, 1);
-    // The front brake's reservoir, square with a lid, on the right lever's perch.
-    rbox(0.056, 0.046, 0.040, 0.004, MAT.plastic, -0.236, 0.096, 0.006, bars, null, 1);
-    rbox(0.061, 0.006, 0.045, 0.002, MAT.plastic, -0.236, 0.121, 0.006, bars, null, 1);
   } else {
     pipe([[0.43, 0.072, -0.07], [0.2, 0.06, -0.012], [-0.2, 0.06, -0.012], [-0.43, 0.072, -0.07]], 0.011, cfg.bars, bars, { bend: 0.07, steps: 5 });
     tube([0, 0, 0], [0, 0.05, -0.01], 0.02, MAT.steel, bars);
@@ -686,13 +679,6 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   choke.userData.keep = true;
   if (chokeStyle === 'none') {
     choke = null; // fuel injected: there is no choke to fit
-  } else if (chokeStyle === 'slide') {
-    // The Farm 300's switch pod (farm300Controls.ts): lights, HI / LO, engine stop, start and the choke slider, on the left, face to the rider.
-    const pod = buildLeftPod(MAT);
-    pod.position.set(0.176, 0.048, -0.05);
-    pod.rotation.set(0.6, Math.PI, 0);
-    bars.add(pod);
-    choke = pod.getObjectByName('chokeLever');
   } else if (chokeStyle === 'knob') {
     rbox(0.034, 0.03, 0.04, 0.008, MAT.plastic, 0.13, 0.036, 0.045, bars, 'chokeHousing');
     choke.position.set(0.13, 0.036, -0.02);
@@ -1709,6 +1695,7 @@ export function buildQuadModel({
   const race = style === 'sport2' || racer;
   const farm = style === 'utility3';
   const farm300 = style === 'utility'; // the red (#2331): its own plastics, racks, tail, pegs and engine cases, measured off photos (farm300Deck.ts, farm300Body.ts)
+  const redBars = farm300 && chokeStyle === 'slide'; // its own bars and tap too, where its choke is the one on them (#2366)
   const rb300 = style === 'rb300'; // the green (TODO 90): the RB300's decks, grey nose cage, round speedo and V bars
   const ursa = style === 'ursa'; // the loan quad (TODO 96): the Ursa 450's, the Bruin's machinery with its own deck numbers, black flares, wheels and bumper
   const bruin = style === 'bruin'; // the blue (#2332): its own plastics, racks, nose, tail and engine cases, measured off photos (bruinDeck.ts, bruinBody.ts)
@@ -1999,7 +1986,8 @@ export function buildQuadModel({
   if (junior) buildJuniorTap(root);
   else if (bruin) buildSedimentBowl(root, BRUIN_BOWL_X, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
   else if (rb300) buildSedimentBowl(root, 0.17, RB300_TAP[1], RB300_TAP[2]); // and so is the green's (rb300Bars.ts)
-  else buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
+  else if (redBars && tapStyle !== 'none') buildSedimentBowl(root, 0.166, FARM300_TAP[1], FARM300_TAP[2]); // the red's (farm300Bars.ts)
+  else if (!redBars) buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
   const tankCap = add(farm300 || bruin || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   tankCap.position.set(0, race ? 0.908 : farm300 ? 0.901 : 0.928, race ? 0.38 : farm300 ? 0.219 : 0.36);
   const cap = bruin ? TANK_CAP : rb300 ? RB300_CAP : hornet ? HORNET_CAP : racer ? { ...ADDER_CAP, lean: 0 } : junior ? { ...JUNIOR_CAP, lean: 0 } : null; // on the crown of its tank cover
@@ -2193,7 +2181,7 @@ export function buildQuadModel({
       if (o instanceof THREE.Mesh && o.material === MAT.frame) o.material = silver;
     });
   }
-  const own = bruin ? buildBruinBars(MAT) : rb300 ? buildRb300Bars(MAT) : null; // a quad whose bars were built from photos (#2366)
+  const own = bruin ? buildBruinBars(MAT) : rb300 ? buildRb300Bars(MAT) : redBars ? buildFarm300Bars(MAT, tapStyle !== 'none') : null; // a quad whose bars were built from photos (#2366)
   if (own) root.add(...own.onBody);
   const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : hornet ? 'hornet' : racer ? 'racer' : null);
   if (chokeStyle === 'plunger' && (hornet || junior)) buildCarbPlunger(root, bars.userData.chokeGroup, hornet ? HORNET_BAY.plunger : JUNIOR_CARB.plunger, junior ? (c) => juniorChoke(c, MAT) : null);
@@ -2228,7 +2216,7 @@ export function buildQuadModel({
     );
     roundLamp(bars, 0, 0.02, 0.17, 0.06, lensMat, MAT.chrome, 'headlight');
   }
-  if (farm300 || ursa) addBarCables(bars, MAT, { cover: farm300 });
+  if (ursa) addBarCables(bars, MAT);
   const stand = bars.userData.dash?.stand;
   if (stand) root.add(stand); // the red's speedo is on its cowl, not its bars
   if (hornet) {
