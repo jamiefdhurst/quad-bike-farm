@@ -181,7 +181,7 @@ export class VehicleLights {
       _a.divideScalar(beams.length);
       beams[0].getWorldQuaternion(_q);
       _fwd.set(0, -Math.sin(p.dip), Math.cos(p.dip)).applyQuaternion(_q);
-      light.position.copy(_a);
+      light.position.copy(_a).addScaledVector(_fwd, c.model.userData.lightAhead ?? 0); // (past a bumper's bar that crosses in front of the lamps' middle, which it would whiten: the Bruin's, #2332)
       light.target.position.copy(_a).addScaledVector(_fwd, 10);
       light.color.setHex(q.headlightColour ?? 0xfff2cc);
       const reach = q.headlightReach ?? 1;

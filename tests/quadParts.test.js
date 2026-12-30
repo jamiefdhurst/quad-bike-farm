@@ -4,12 +4,14 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { jobSpec, specProblems } from '../src/workshop/handJob.ts';
 import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
 import { poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
+import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
 import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
+import { unseenParts } from './helpers/seenParts.js';
 
-// Every part the game finds on the Farm 300 by name and what each does (#2331), made and passing on the model before its body was built
-// again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
+// Every part the game finds on the Farm 300 (#2331) and the Bruin (#2332) by name and what each does, made and passing on each model before its body
+// was built again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
 
 /** What the Farm 300 has: how many, and what for. */
 const PARTS = {
@@ -52,8 +54,9 @@ const PARTS = {
 const PLASTICS = ['frontPanel', 'rearPanel'];
 
 let red;
+let blue;
 beforeAll(async () => {
-  [{ model: red }] = await buildAllModels(['farm300']);
+  [{ model: red }, { model: blue }] = await buildAllModels(['farm300', 'bruin']);
 });
 const get = (name) => red.getObjectByName(name);
 const settle = () => red.updateMatrixWorld(true);
@@ -66,6 +69,10 @@ describe('every part of the Farm 300', () => {
     red.traverse((o) => { if (PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
     expect(counted).toEqual(Object.fromEntries(Object.entries(PARTS).map(([n, [count]]) => [n, count])));
     for (const n of PLASTICS) expect(get(n)?.isMesh, n).toBe(true);
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(red, Object.keys(PARTS))).toEqual(['brakeDrum', 'carb', 'silencerBaffle']); // inside a wheel, the engine and the silencer
   });
 
   it('has the marks the rest of the game reads off the model', () => {
@@ -155,5 +162,114 @@ describe('every part of the Farm 300', () => {
     poseSuspension(red, [0.36, 0.36, 0.36, 0.36]);
     for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
     poseSuspension(red, [0.3, 0.3, 0.3, 0.3]);
+  });
+});
+
+/** What the Farm 300 has and the Bruin doesn't, and what the Bruin has of its own. */
+const NOT_ON_THE_BRUIN = ['seatTape', 'beamRocker', 'beamRockerCap', 'chokePlate', 'chokeSlot', 'gearLever', 'brakeDrum', 'brakePlate'];
+const BRUIN_PARTS = {
+  ...Object.fromEntries(Object.entries(PARTS).filter(([n]) => !NOT_ON_THE_BRUIN.includes(n))),
+  // The coolant job's, water-cooled as it is
+  thermostatHousing: [1, 'the coolant'], hoseClip: [1, 'the coolant'], radiatorCap: [1, 'the coolant'],
+  // Its own controls: high range and low by your knee, the diff lock on the bars, the switches' second row
+  rangeLever: [1, 'high and low range'], rangeLeverMount: [1, 'of it'], rangeGate: [1, 'of it'], rangeGrip: [1, 'of it'], rangeLabels: [1, 'of it'],
+  diffLockHousing: [1, 'of the lock'], diffLockButton: [1, 'the diff lock'], podStep: [1, 'of the pod'], podStepLabels: [1, 'of the pod'],
+  columnShroud: [1, 'round the column'], tailLamp: [1, 'the tail lamp'], bumperBar: [1, 'the winch and a girl\'s feet'],
+  brakeDisc: [2, 'turns in the wheel'], brakeCaliper: [2, 'stands still beside it'], badge: [1, "the maker's"], cowlBadge: [1, "the maker's"], tankDecal: [2, 'its name'], warningDecal: [2, 'its warnings'],
+};
+
+describe('every part of the Bruin', () => {
+  const on = (name) => blue.getObjectByName(name);
+
+  it('is there, as many as there were', () => {
+    const counted = {};
+    blue.traverse((o) => { if (BRUIN_PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
+    expect(counted).toEqual(Object.fromEntries(Object.entries(BRUIN_PARTS).map(([n, [count]]) => [n, count])));
+    for (const n of [...PLASTICS, 'flare_fl', 'flare_fr', 'flare_rl', 'flare_rr']) expect(on(n)?.isMesh, n).toBe(true); // where a mudguard cracks, too
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(blue, Object.keys(BRUIN_PARTS))).toEqual(['brakeDisc', 'carb', 'cylinder', 'silencerBaffle']); // inside a wheel, behind the side covers and in the silencer
+  });
+
+  it('has the marks the rest of the game reads off the model', () => {
+    for (const k of ['lensMaterial', 'tailMaterial', 'tailHalos', 'beams', 'beamMaterial', 'haloMaterial', 'seatLift', 'dash', 'touchWear']) expect(blue.userData[k], k).toBeTruthy();
+  });
+
+  it('works its bars and its range lever', () => {
+    const still = () => ({ lights: on('lightsRocker').rotation.x, stop: on('stopRocker').rotation.y, start: on('startButton').position.z, thumb: on('thumbThrottle').rotation.x, brake: on('parkBrakeLever').rotation.y, range: on('rangeLever').rotation.x });
+    poseBarPod(blue, { lights: 'off', keyOn: false, cranking: false });
+    poseThumbThrottle(blue, 0);
+    poseParkBrake(blue, 0);
+    poseRangeLever(blue, false);
+    const rest = still();
+    poseBarPod(blue, { lights: 'high', keyOn: true, cranking: true });
+    poseThumbThrottle(blue, 1);
+    poseParkBrake(blue, 1);
+    poseRangeLever(blue, true);
+    const worked = still();
+    for (const k of Object.keys(rest)) expect(Math.abs(worked[k] - rest[k]), k).toBeGreaterThan(0.0025);
+    for (const n of ['chokeLever', 'driveSwitchRocker', 'fuelTap', 'rangeLever']) expect(on(n).userData.keep, n).toBe(true);
+    poseBarPod(blue, {});
+    poseThumbThrottle(blue, 0);
+    poseParkBrake(blue, 0);
+    poseRangeLever(blue, false);
+  });
+
+  it('lifts its seat off and puts it back', () => {
+    blue.updateMatrixWorld(true);
+    const shut = middle(on('seat'));
+    poseSeat(blue, 1);
+    blue.updateMatrixWorld(true);
+    expect(middle(on('seat')).x).toBeGreaterThan(shut.x + 0.4);
+    expect(on('seatUnderside').visible).toBe(true);
+    for (const n of ['seatBattery', 'seatAirBox', 'seatAirBoxLid', 'seatEngineTop']) expect(on(n), n).toBeTruthy();
+    poseSeat(blue, 0);
+    blue.updateMatrixWorld(true);
+    expect(middle(on('seat')).distanceTo(shut)).toBeLessThan(0.002);
+  });
+
+  it('lights two headlamps, one each side of the nose, and a tail lamp in the middle', () => {
+    blue.updateMatrixWorld(true);
+    for (const [n, side] of [['headlightLeft', 1], ['headlightRight', -1]]) {
+      const lamp = middle(on(n));
+      expect(lamp.x * side, n).toBeGreaterThan(0.1);
+      expect(lamp.z, n).toBeGreaterThan(0.7);
+    }
+    const { lensMaterial, tailMaterial, tailHalos, beams } = blue.userData;
+    setHeadlights(blue, true, 1);
+    setTaillights(blue, 1);
+    expect([lensMaterial.emissive.getHex() !== 0, tailMaterial.emissive.getHex() !== 0, beams[0].visible]).toEqual([true, true, true]);
+    expect(at(tailHalos[0]).z).toBeLessThan(-0.85);
+    expect(at(tailHalos[0]).x).toBeCloseTo(0, 2);
+    setHeadlights(blue, false);
+    setTaillights(blue, 0);
+    expect(lensMaterial.emissive.getHex()).toBe(0);
+  });
+
+  it('has the part every job by hand works on', () => {
+    const missing = new Set();
+    let jobs = 0;
+    for (const job of JOB_KINDS) {
+      const spec = jobSpec('bruin', job);
+      if (!spec) continue;
+      jobs += 1;
+      for (const a of Object.values(spec.steps)) {
+        const p = a && spec.parts[a.on];
+        if (p?.node && !p.spot && !on(p.node)) missing.add(p.node);
+      }
+    }
+    expect(jobs).toBe(15);
+    expect([...missing].sort()).toEqual(['plasticCrack', 'spotLamp', 'spotStalks']); // made in play
+  });
+
+  it('has its wheels where the physics has them, and its arms and springs follow them', () => {
+    for (const w of quadLayout().wheels) expect(on(w.name).getObjectByName('spin'), w.name).toBeTruthy();
+    const rig = blue.userData.suspension;
+    poseSuspension(blue, [0.3, 0.3, 0.3, 0.3]);
+    const rest = rig.links.map((l) => l.angle);
+    poseSuspension(blue, [0.36, 0.36, 0.36, 0.36]);
+    for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
+    poseSuspension(blue, [0.3, 0.3, 0.3, 0.3]);
   });
 });

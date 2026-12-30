@@ -42,7 +42,7 @@ export interface DamagePlan {
   seed: number;
 }
 
-const SLATS: Record<string, { front: number; rear: number }> = { farm300: { front: 5, rear: 3 }, bruin: { front: 6, rear: 4 }, rb300: { front: 6, rear: 4 } };
+const SLATS: Record<string, { front: number; rear: number }> = { farm300: { front: 5, rear: 3 }, bruin: { front: 5, rear: 3 }, rb300: { front: 6, rear: 4 } };
 
 /**
  * The seeded plan for a donor: which rack slats are gone or hanging (red, blue and green have racks), how many patches, cracks and

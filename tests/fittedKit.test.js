@@ -59,6 +59,28 @@ describe('the kit fitted to a quad', () => {
     model.remove(group);
   });
 
+  it('stands the Bruin\'s on its bumper\'s bar, clear of its nose, lamps, bumper and rack', () => {
+    const model = id('bruin');
+    const group = kit.addSpotlamps(model);
+    group.visible = true;
+    model.updateMatrixWorld(true);
+    const bar = model.getObjectByName('bumperBar');
+    const stalks = group.children.filter((o) => o.userData.spotStalk);
+    expect(stalks).toHaveLength(2);
+    for (const s of stalks) {
+      const box = new THREE.Box3().setFromObject(s);
+      const middle = new THREE.Box3().setFromObject(bar).getCenter(new THREE.Vector3());
+      expect(box.min.y).toBeLessThan(middle.y);
+      expect(near(new THREE.Vector3(box.getCenter(new THREE.Vector3()).x, middle.y, box.min.z), [bar])).toBeLessThan(0.012);
+    }
+    const round = ['bumperBar', 'bumperUprights', 'bumperBlocks', 'racks', 'rackBlocks', 'frontPanel', 'headlightLeft', 'headlightRight'].map((n) => model.getObjectByName(n));
+    for (const lamp of group.children.filter((o) => o.isMesh && !o.userData.spotStalk)) {
+      const p = lamp.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 5) expect(near(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(lamp.matrixWorld), round), lamp.name || lamp.geometry.type).toBeGreaterThan(0.002);
+    }
+    model.remove(group);
+  });
+
   it.each(['farm300', 'bruin', 'rb300', 'ursa'])('bolts the light bar to the %s\'s front rack and ties its wire along it', (name) => {
     const model = id(name);
     expect(kit.addBodges(model)).toBe(true);

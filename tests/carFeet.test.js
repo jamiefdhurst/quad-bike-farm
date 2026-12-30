@@ -193,11 +193,13 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
   let finch;
   let quad;
   let red;
+  let blue;
   beforeAll(async () => {
     const all = await buildAllModels();
     finch = all.find((m) => m.id === 'finch').model;
     red = all.find((m) => m.id === 'farm300').model;
-    quad = all.find((m) => m.id !== 'farm300' && !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
+    blue = all.find((m) => m.id === 'bruin').model;
+    quad = all.find((m) => m.id !== 'farm300' && m.id !== 'bruin' && !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
   }, 120000);
 
   it('at the wheel, driving (sat on the riderAnchor itself): the clutch and the accelerator', () => {
@@ -243,6 +245,12 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
 
   it('driving the Farm 300: on its pegs (#2331)', () => {
     const marks = footMarksFor(red.getObjectByName('riderAnchor'));
+    expect(marks.L.name).toBe(footMarkName('riderAnchor', 'L'));
+    expect(marks.R.name).toBe(footMarkName('riderAnchor', 'R'));
+  });
+
+  it('driving the Bruin: on the blocks in its footwells (#2332)', () => {
+    const marks = footMarksFor(blue.getObjectByName('riderAnchor'));
     expect(marks.L.name).toBe(footMarkName('riderAnchor', 'L'));
     expect(marks.R.name).toBe(footMarkName('riderAnchor', 'R'));
   });
