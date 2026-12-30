@@ -2255,7 +2255,7 @@ export function buildQuadModel({
   if (farm300) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
   if (bruin) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
-  else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.42); // hers flat on the crowns of its rear mudguards, ahead of the rack
+  else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.448); // hers flat on the crowns of its rear mudguards, ahead of the rack
   else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {

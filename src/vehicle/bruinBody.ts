@@ -48,7 +48,7 @@ export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
     dark.push(box(0.012, 0.330, 0.470, s * 0.176, 0.535, 0.005, 0.002));
   }
   dark.push(box(0.280, 0.004, 0.120, 0, 0.872, 0.500, 0.001)); // under the dash cover
-  dark.push(box(0.270, 0.125, 0.006, 0, 0.745, 0.895, 0.001).translate(0, -0.745, -0.895).rotateX(-0.36).translate(0, 0.742, 0.912)); // behind the grille
+  dark.push(box(0.316, 0.125, 0.006, 0, 0.745, 0.895, 0.001).translate(0, -0.745, -0.895).rotateX(-0.36).translate(0, 0.742, 0.912)); // behind the grille
   put(merged(walls), black, root, 'innerWings');
   put(merged(dark), bothFaces(MAT.hole), root, 'darkParts');
   // Where the mudguards are bolted to the shields, a bright head at each foot, and the black shields' own.
@@ -137,7 +137,7 @@ export function addBruinNose(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.M
     for (let i = 0; i < 4; i++) slats.push(wire(0.050, s * 0.108, i));
   }
   for (let i = 0; i < 4; i++) slats.push(wire(0.090, 0, i));
-  slats.push(slab(0.310, 0.014, 0.018, 0, 0.004, -0.004), slab(0.310, 0.018, 0.020, 0, 0.146, 0));
+  slats.push(slab(0.310, 0.014, 0.018, 0, 0.004, -0.004), strip(new THREE.PlaneGeometry(0.310, 0.018)).rotateX(-GRILLE_LEAN).translate(0, ...onGrille(0.146, 0.010))); // (its bottom rail a face alone: the headlamps' light starts behind it and lit its top)
   const [by, bz] = onGrille(0.046, 0);
   slats.push(strip(new THREE.CylinderGeometry(0.030, 0.032, 0.014, 22)).rotateX(Math.PI / 2 - GRILLE_LEAN).translate(0, by, bz)); // what the badge is on
   // Below it the black panel over the radiator, drawn in at its foot.
@@ -219,7 +219,7 @@ export function addBruinRacks(root: THREE.Object3D, MAT: MatSet, rackMat: THREE.
   tubes.push(bentTube(mirrored([[0.440, R.y, R.z1], [R.half, R.y, -0.980], [0.500, R.y, -0.740], [0.405, R.front, R.z0], [0.300, R.front, R.z0], [0.258, R.y - 0.004, -0.742]]), R.r, { bend: 0.055, steps: 3, closed: true, radial: 7 }));
   for (let i = 1; i <= 3; i++) {
     const z = -0.840 - (i - 1) * 0.0875;
-    const w = i === 3 ? R.half - 0.006 : 0.500 + (R.half - 0.500) * ((-0.740 - z) / 0.240);
+    const w = i === 3 ? R.half - 0.026 : 0.500 + (R.half - 0.500) * ((-0.740 - z) / 0.240);
     tubes.push(...bar(i, [-w, R.y + 0.002, z], [w, R.y + 0.002, z], 0.0085, decay?.rear));
     if (!decay?.rear?.skip?.includes(i)) beads.push([w - 0.002, R.y + 0.002, z], [-w + 0.002, R.y + 0.002, z]);
   }
@@ -364,7 +364,7 @@ export function bruinRim(rimR: number, width: number, side: number): { rim: THRE
   const rim = [toCreasedNormals(lathe([
     [rimR + 0.014, -h * 0.84], [rimR - 0.010, -h * 0.56], [rimR - 0.020, face - 0.030], [rimR - 0.012, h * 0.62], [rimR - 0.002, h * 0.70], [rimR + 0.013, h * 0.86], [rimR + 0.008, h * 0.92], [rimR - 0.002, h * 0.86],
     [rimR - 0.010, h * 0.74], [rimR - 0.017, h * 0.72], [rimR - 0.022, face + 0.004], [rimR - 0.030, face - 0.003], [0.104, face], [0.074, face + 0.005], [0.066, face + 0.001], [0.034, face + 0.003], [0.001, face + 0.003],
-  ], 22), 0.5)];
+  ], 20), 0.5)];
   const dark: THREE.BufferGeometry[] = [lathe([[0.029, face + 0.002], [0.028, face + 0.018], [0.022, face + 0.024], [0.001, face + 0.025]], 12)];
   const nuts: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 5; i++) {

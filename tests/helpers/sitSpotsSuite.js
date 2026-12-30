@@ -74,7 +74,7 @@ export function vehicleSeats(models, bales = []) {
       out.push({ name: `${id} driver`, model, anchor: rider, offset: (h) => back(h, P.driveSeatRaise, P.driveSeatForward), spread: P.legSpread, allow: { ...ALLOW, thigh: 0.125 } }); // (every quad's driver sits too low in its seat: #2360)
     }
     const rack = model.getObjectByName('rackAnchor');
-    if (rack) out.push({ name: `${id} rack`, model, anchor: rack, offset: (h) => back(h, P.rackSeatRaise, P.rackSeatForward), turn: 0, spread: P.legSpread * P.rackLegSpread });
+    if (rack) out.push({ name: `${id} rack`, model, anchor: rack, offset: (h) => back(h, P.rackSeatRaise - (rack.userData.perch?.drop ?? 0), P.rackSeatForward), turn: 0, spread: P.legSpread * P.rackLegSpread });
     for (const name of ['mudguardLeft', 'mudguardRight', 'bedSeat', ...bales]) { // the tractor's arches, the Yak's bed
       const a = model.getObjectByName(name);
       const perch = a?.userData.perch ?? { forward: 0, drop: 0 };

@@ -209,7 +209,7 @@ export function frontFenderGeometry(side: number): THREE.BufferGeometry {
 /** What you see up inside the arches behind the front wheel and ahead of the back one: the black inner side of each mudguard's foot, 6 mm in from the paint. */
 export function archLining(side: number): THREE.BufferGeometry {
   const lining = (net: Net, inFoot: (z: number) => boolean): THREE.BufferGeometry => {
-    const outer = part(net, net[0].findIndex((_, j) => net.some((row) => row[j][0] > 0.25)) - 1); // from the inner wall out
+    const outer = part(net, Math.max(0, net[0].findIndex((_, j) => net.some((row) => row[j][0] > 0.25)) - 1)); // from the inner wall out
     const n = netNormals(outer);
     const every = (i: number, last: number) => i % 2 === 0 || i === last;
     const rows = outer.map((row, i) => row.map((p, j): Vec3 => [p[0] - n[i][j][0] * 0.006, p[1] - n[i][j][1] * 0.006, p[2] - n[i][j][2] * 0.006]).filter((_, j) => every(j, row.length - 1)));
