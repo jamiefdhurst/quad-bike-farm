@@ -304,18 +304,20 @@ export function decalMesh(kind: string, opts: DecalOpts = {}, { width = 0.2, rou
 /** One decal's place on a sheet: how wide and high it is drawn, for its shape, and the part of the picture it has, [left, right] and [bottom, top]. */
 export interface SheetPlace { shape: number; u: [number, number]; v: [number, number] }
 
+const GUTTER = 16; // pixels left clear between two on a sheet, so neither shows at the other's edge when it is drawn small
+
 /** Several decals stacked in one picture, so a machine's whole set is one material and one draw: the layout, and where each is on it. */
 export function sheetLayout(parts: readonly { kind: string; opts?: DecalOpts }[]): { layout: DecalLayout; places: SheetPlace[] } {
   const each = parts.map((p) => decalLayout(p.kind, p.opts));
   const w = Math.max(...each.map((l) => l.w));
-  const h = each.reduce((a, l) => a + l.h, 0);
+  const h = each.reduce((a, l) => a + l.h, 0) + GUTTER * (each.length - 1);
   let y = 0;
   const ops: DecalOp[] = [];
   const places = each.map((l): SheetPlace => {
     ops.push(...l.ops.map((o): DecalOp => (o.op === 'poly' ? { ...o, points: o.points.map(([px, py]): [number, number] => [px, py + y]) } : { ...o, y: o.y + y })));
     const top = y;
-    y += l.h;
-    return { shape: l.w / l.h, u: [0, l.w / w], v: [1 - y / h, 1 - top / h] };
+    y += l.h + GUTTER;
+    return { shape: l.w / l.h, u: [0, l.w / w], v: [1 - (top + l.h) / h, 1 - top / h] };
   });
   return { layout: { w, h, ops }, places };
 }

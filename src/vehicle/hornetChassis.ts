@@ -157,7 +157,7 @@ export function buildHornetEngine(root: THREE.Object3D, MAT: MatSet): THREE.Grou
   cyl.rotation.x = 0.19;
   engine.add(cyl);
   const fins = (from: number, n: number, w: number, d0: number, d1: number) => Array.from({ length: n }, (_, i): [number, number, number] => [from + i * 0.0165, w, d0 + ((d1 - d0) * i) / Math.max(1, n - 1)]);
-  put(merged([box(0.130, 0.135, 0.130, 0, 0.060, 0, 0.02), finStack(fins(0.022, 6, 0.186, 0.180, 0.218)), box(0.070, 0.050, 0.030, 0, 0.040, 0.078, 0.006)]), black, cyl, 'cylinder');
+  put(merged([box(0.130, 0.135, 0.130, 0, 0.060, 0, 0.02), finStack(fins(0.022, 6, 0.186, 0.180, 0.218)), box(0.070, 0.050, 0.030, 0, 0.040, 0.078, 0.006)]), black, cyl, 'cylinder').userData.keepFar = true; // the head and its rubbers are drawn far off, and stand on it
   // The head's fins run fore and aft, standing up over its wide lower ones.
   const crown = [-3, -2, -1, 0, 1, 2, 3].map((i) => box(0.005, 0.046 - Math.abs(i) * 0.0055, 0.246 - Math.abs(i) * 0.013, i * 0.0255, 0.180 - Math.abs(i) * 0.0027, 0, 0.0015));
   put(merged([box(0.120, 0.060, 0.170, 0, 0.150, 0, 0.02), finStack(fins(0.122, 3, 0.200, 0.262, 0.272), 0.005, 0.045), ...crown]), black, cyl, 'cylinderHead');

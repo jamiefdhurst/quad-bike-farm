@@ -77,9 +77,10 @@ export const TANK: Net = [
 const TANK_FINE = { along: 2, across: 2, sharpCols: [2] } satisfies SkinOpts;
 /** Ahead of it, down in the well behind the nose's top that the column comes up out of. */
 const WELL: Net = [
-  [[0, 0.956, 0.273], [0.070, 0.956, 0.273], [0.136, 0.957, 0.272], [0.146, 0.926, 0.284]],
-  [[0, 0.944, 0.335], [0.055, 0.944, 0.335], [0.098, 0.942, 0.320], [0.120, 0.928, 0.338]],
-  [[0, 0.930, 0.400], [0.050, 0.930, 0.400], [0.062, 0.930, 0.385], [0.078, 0.920, 0.408]],
+  [[0, 0.955, 0.262], [0.070, 0.955, 0.262], [0.134, 0.955, 0.262], [0.160, 0.902, 0.258]],
+  [[0, 0.944, 0.335], [0.055, 0.944, 0.335], [0.098, 0.942, 0.320], [0.156, 0.898, 0.335]],
+  [[0, 0.930, 0.400], [0.050, 0.930, 0.400], [0.066, 0.928, 0.385], [0.105, 0.910, 0.395]],
+  [[0, 0.920, 0.424], [0.050, 0.920, 0.424], [0.070, 0.910, 0.420], [0.106, 0.898, 0.418]], // up under the nose's own skin, so nothing is seen through between them
 ];
 /** Its filler cap, on the crown behind the bars. */
 export const HORNET_CAP = { y: 0.9735, z: 0.175, lean: 0.03 } as const;
@@ -168,10 +169,10 @@ export function ventCorners(): { top: Vec3; topOut: Vec3; lowOut: Vec3; low: Vec
   return { top: nose[r0][0], topOut: nose[r0][VENT.cols[1]], lowOut: nose[r1][VENT.cols[1]], low: nose[r1][0] };
 }
 
-/** The tank, and the well ahead of it that the column comes up out of. */
+/** The tank, its front edge tucked in under the nose's down either side, and the well ahead of it that the column comes up out of. */
 export function tankGeometry(): THREE.BufferGeometry {
   const tank = fairNet(TANK, TANK_FINE);
-  return parts([netSkin(tank, { crease: 0.45 }), turnedEdge(tank, 'end', { thick: 0.003, back: 0.010 }), behindEdge(tank, 'last', { deep: 0.004, under: 0.010, over: 0.020 }), turnedEdge(tank, 'first', { thick: 0.005, back: 0.004 }), netSkin(fairNet(WELL, { along: 1, across: 1 }))].map(bothSides));
+  return parts([netSkin(tank, { crease: 0.45 }), turnedEdge(tank, 'end', { thick: 0.003, back: 0.010 }), turnedEdge(tank, 'last', { thick: 0.003, back: 0.004, to: 4 }), behindEdge(tank, 'last', { deep: 0.004, under: 0.010, over: 0.022, from: 5 }), turnedEdge(tank, 'first', { thick: 0.005, back: 0.004 }), netSkin(fairNet(WELL, { along: 1, across: 1 }))].map(bothSides));
 }
 
 /** The seat, its lower edge turned under. */

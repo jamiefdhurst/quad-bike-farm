@@ -6,6 +6,10 @@ import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
 import { hornetBarAt } from '../src/vehicle/hornetBars.ts';
+import { HORNET_DECALS } from '../src/vehicle/hornetPlastics.ts';
+import { ventCorners } from '../src/vehicle/hornetDeck.ts';
+import { sheetLayout } from '../src/vehicle/detail/decals.ts';
+import { isSmallPart } from '../src/world/farDetail.ts';
 
 // The Hornet held to the real machine it was measured off (#2334), the way the three farm quads are (tests/rb300Shape.test.js): points marked in two or
 // more photos and met in space (x out from its middle, y up from the ground, z forward), on whatever is built there, and the maker's own sizes. Its
@@ -129,6 +133,35 @@ describe("the Hornet's shape", () => {
     });
     expect(top - hornetBarAt(0.232).y).toBeGreaterThan(0.050);
     expect(top - hornetBarAt(0.232).y).toBeLessThan(0.060);
+  });
+
+  it('keeps the name on its tank clear of the flash under it', () => {
+    const [name, flash] = sheetLayout(HORNET_DECALS).places;
+    const { position: pos, uv } = part('decals').geometry.attributes;
+    const of = (place) => [...Array(pos.count).keys()].filter((i) => pos.getX(i) > 0 && pos.getX(i) < 0.19 && pos.getY(i) > 0.8 && uv.getY(i) >= place.v[0] - 1e-6 && uv.getY(i) <= place.v[1] + 1e-6)
+      .map((i) => ({ y: pos.getY(i), z: pos.getZ(i) }));
+    const [words, blades] = [of(name), of(flash)];
+    expect(Math.min(words.length, blades.length)).toBeGreaterThan(10);
+    for (const w of words) for (const b of blades) if (Math.abs(w.z - b.z) < 0.012) expect(w.y - b.y, `at z ${w.z.toFixed(3)}`).toBeGreaterThan(0);
+  });
+
+  it('shows only black through the mesh in its nose, right to the edges of the opening', () => {
+    const { topOut, lowOut } = ventCorners();
+    model.updateMatrixWorld(true);
+    const black = solid().filter((o) => o.material.color?.getHex() === 0x0a0a0a);
+    for (const s of [1, -1]) for (const u of [0.02, 0.5, 0.98]) for (const v of [0.02, 0.5, 0.98]) {
+      const at = [0, 1, 2].map((i) => topOut[i] + (lowOut[i] - topOut[i]) * v);
+      const ray = new THREE.Raycaster(new THREE.Vector3(s * at[0] * u, at[1] + 0.05, at[2] + 0.05), new THREE.Vector3(0, -1, -1).normalize(), 0, 0.2);
+      expect(ray.intersectObjects(black, false).length, `${s * u} across, ${v} down`).toBeGreaterThan(0);
+    }
+  });
+
+  it('leaves nothing standing on a part that is left out far away: the lettering on its panel and the head on its barrel are all drawn', () => {
+    for (const name of ['decals', 'sidePlate', 'cylinder', 'cylinderHead']) {
+      const all = model.getObjectsByProperty('name', name);
+      expect(all.length, name).toBeGreaterThan(0);
+      for (const m of all) expect(isSmallPart(m), name).toBe(false);
+    }
   });
 
   it('has its filler cap standing out of the top of its tank, and a mark for each boot on the pegs and on the rear mudguards', () => {

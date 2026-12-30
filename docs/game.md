@@ -589,7 +589,7 @@ Each quad's own dash is close to the real machine it's modelled on, which for mo
 - **Blue**: a cyan-backlit LCD in a charcoal pod: big speed digits, the odometer (alternating with the trip every four seconds) and the hours, a thermometer and a fuel pump, faint segments that turn dark when it is too hot (the thermometer flashing about twice a second) or on reserve, a column of L, H, R and P lamps (H going, R in reverse, P stopped in neutral), a DIFF.LOCK lamp and two round buttons. No rev counter.
 - **Loan quad**: the same idea, wider and glossier, with a crisper LCD, a gear column and a fuel sweep. Its pod on the left bar has the lights rocker, the engine stop and the start button, and no choke lever.
 - **Green**: a round black speedo on a bracket just over the middle of the bars: white mph to 40 round the edge with a blue km/h scale inside it, an odometer window, N and R lamps and the key under the needle's hub. Nothing else.
-- **Yellow**: the key in a small black housing on the bar clamp, and nothing else: no lamps and no gauges.
+- **Yellow**: the key in a small black housing on the bar clamp, and no gauges. The red OIL light on the back of its headlamp never comes on: this one runs on pre-mix, so there's no oil tank to run low.
 - **Orange**: a pod on the left bar with a yellow lights rocker, the choke lever and a RUN / OFF kill switch with its lanyard.
 - **Old three-wheeler**: the key on the bar's crossbar, a lights rocker by the left grip (`P`) and a thumb throttle under the right one that moves as you open it.
 - **Farm bike**: a round white-faced speedo to 70 mph on a bracket above the bars, with an odometer drum, a red ignition lamp and the key, and a plain lights rocker on the left bar (`P`).

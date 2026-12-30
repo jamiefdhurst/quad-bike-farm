@@ -1600,7 +1600,7 @@ const TAP_PLACE: Record<string, { pos: readonly number[]; handle: string; colour
   rearLeft: { pos: [0.17, 0.79, 0.17], handle: 'knob', colour: 0xb03020 }, // on the side of the tank towards the rider, in plain view
   lowLeft: { pos: [0.185, 0.74, 0.2], handle: 'tee', colour: 'chrome' },
   lowRight: { pos: [-0.185, 0.74, 0.2], handle: 'knob', colour: 0x2a6fb0 },
-  carbLeft: { pos: HORNET_TAP.pos, handle: 'knob', colour: 0x26282a }, // the kids' quad's, and the Hornet's at its own place (HORNET_TAP_AT): on the tank's lower edge, a black knob, a hose back to the carb
+  carbLeft: { pos: HORNET_TAP.pos, handle: 'knob', colour: 0x26282a }, // the kids' quad's, and the Hornet's at its own place (HORNET_TAP_AT), on a plate under the tank: a black knob, a hose back to the carb
 };
 
 /**

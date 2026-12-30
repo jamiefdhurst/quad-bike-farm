@@ -46,7 +46,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   },
   hornet: {
     blurb: 'The Tamura Hornet 200, a two-stroke sport quad: a one-piece yellow nose and mudguards with a mesh grille, a long black seat, an open silver frame with the engine and its fat exhaust in plain view, and one square lamp on the bars. Weak low down, then comes on hard around 6,000 rpm and revs past 10,000, trailing blue smoke.',
-    tips: ['Loads up its plug if left idling: blip the throttle.', 'Pre-mix only: its white oil tank, under the left back mudguard, feeds nothing now.', 'Room for one on a slim pad at the back.', 'The choke knob and the fuel tap are on the left, by the carb: stop to reach the choke.', 'Only a key on the bars: no lamps, no gauges.', 'P is a plain lights switch (the left bar); the pull-start is O.'],
+    tips: ['Loads up its plug if left idling: blip the throttle.', 'Pre-mix only: its white oil tank, under the left back mudguard, feeds nothing now.', 'Room for one on a slim pad at the back.', 'The choke knob and the fuel tap are on the left, by the carb: stop to reach the choke.', 'Only a key on the bars and no gauges: the red OIL light on the back of the headlamp never comes on, as it runs on pre-mix.', 'P is a plain lights switch (the left bar); the pull-start is O.'],
   },
   rb300: {
     blurb: 'The Ridgeback RB300, the workhorse: older, heavier and slower, with a big lazy four-stroke that idles low and lumpy and pulls hard low down, green mudguards edged in wide black extensions, two square lamps in a grey steel guard, a black tank cover and seat, steel pegs and a winch on the front.',

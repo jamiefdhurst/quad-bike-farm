@@ -184,7 +184,7 @@ export const QUAD_SPECS = [
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     barLights: 'switch', // a plain on / off rocker on the left bar (P: off, dipped; lightSwitch.js), starting on
     chokeStyle: 'plunger', // a knob on the side of the carb, which wants it all but stopped to reach
-    tapStyle: 'carbLeft', // where the fuel tap sits: the tank's lower edge, beside the carb
+    tapStyle: 'carbLeft', // where the fuel tap sits: on a plate under the left of the tank, beside the carb
     hoursRange: [150, 600], // engine hours showing when the game starts
     odoRange: [600, 2400], // odometer miles showing when the game starts
     wearRange: [0.1, 0.35], // engine wear it comes with (0 new, 1 shot), pulled up by a high hour meter; see history.js

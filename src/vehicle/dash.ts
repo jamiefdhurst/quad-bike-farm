@@ -690,7 +690,7 @@ function buildTrail(): Dash {
 
 // Yellow: Hornet 200 ----------------------------------------------------------------
 
-// Just the key, in a small black housing on the bar clamp: no lamp, no gauge (the Hornet's headlamp is in its nose, not here).
+// Just the key, in a small black housing on the bar clamp: no lamp, no gauge (the oil light that never comes on is on the back of the headlamp, hornetBars.ts).
 function buildHornet(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';

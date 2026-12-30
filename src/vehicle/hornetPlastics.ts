@@ -3,11 +3,11 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import type { MatSet } from './detail/parts.ts';
 import { laid, merged, put, strip } from './quadPieces.ts';
 import { type Vec3 } from './detail/moulded.ts';
-import { bothFaces, bothSides, otherSide } from './detail/plastics.ts';
+import { bothFaces, bothSides, netSkin, otherSide } from './detail/plastics.ts';
 import { diamondMesh } from './detail/sports.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { bolts } from './hornetChassis.ts';
-import { decalSheet, MAKERS, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
+import { decalSheet, MAKERS, MAKER_FOR, type DecalOpts, type SheetPlace } from './detail/decals.ts';
 import { guardGeometry, noseGeometry, SEAT, SEAT_PANEL, seatBackGeometry, sideGeometry, tailGeometry, tankGeometry, ventCorners, wingGeometry } from './hornetDeck.ts';
 
 // The Hornet's plastics, tank and seat (#2334): the skins of the measured nets in hornetDeck.ts, with what is dark behind them, the mesh in the
@@ -22,7 +22,7 @@ export function addHornetPlastics(root: THREE.Object3D, MAT: MatSet, paint: THRE
     const tag = s > 0 ? 'l' : 'r';
     put(s > 0 ? guard : otherSide(guard), paint, root, `fender_f${tag}`);
     put(s > 0 ? wing : otherSide(wing), paint, root, `fender_r${tag}`);
-    put(s > 0 ? side : otherSide(side), paint, root, 'sidePlate');
+    put(s > 0 ? side : otherSide(side), paint, root, 'sidePlate').userData.keepFar = true; // its lettering is on the one mesh of decals, which is drawn far off
   }
   // The nose, with its mesh moulded in one with it and the dark behind.
   const v = ventCorners();
@@ -30,16 +30,28 @@ export function addHornetPlastics(root: THREE.Object3D, MAT: MatSet, paint: THRE
   put(merged([noseGeometry(), diamondMesh([flip([left])[0], left, v.lowOut, flip([v.lowOut])[0]], 0.0125, 0.0016)]), paint, root, 'nose');
   put(tailGeometry(), paint, root, 'tail');
   put(tankGeometry(), paint, root, 'tank');
-  const back = (p: Vec3): Vec3 => [p[0] * 0.98, p[1] - 0.012, p[2] - 0.022];
-  const dark = new THREE.BufferGeometry();
-  const [a, b, c, d] = [back(flip([left])[0]), back(left), back(v.lowOut), back(flip([v.lowOut])[0])];
-  dark.setAttribute('position', new THREE.Float32BufferAttribute([a, d, b, d, c, b, b, d, a, b, c, d].flat(), 3));
-  dark.computeVertexNormals();
-  put(dark, MAT.hole, root);
+  put(bothSides(netSkin(ventPan(left, v.lowOut))), MAT.hole, root);
   // The screws that hold it on, where the photos have them: the mudguard's foot, the ear, the tank's front corner, the floor and under the mesh.
   const at: Vec3[] = [[0.293, 0.612, 0.192], [0.172, 0.769, 0.191], [0.150, 0.882, 0.300], [0.187, 0.816, 0.474], [0.300, 0.560, -0.286]];
   const face: Vec3[] = [[0, 0.1, -1], [1, 0, 0], [0.9, 0.4, 0], [0, 0.8, 0.6], [0, 0.45, 1]];
   root.add(bolts([...at, ...flip(at), [0, 0.795, 0.556]], [...face, ...flip(face), [0, 0.7, 0.7]], MAT.steel, { size: 0.0085, kind: 'rivet', washer: false }));
+}
+
+/** What is printed on it: the maker's name, the flash, the model's name, the gears, the warnings and the oil light's label. */
+export const HORNET_DECALS: readonly { kind: string; opts?: DecalOpts }[] = [
+  { kind: 'lettering', opts: { text: MAKERS[MAKER_FOR.hornet ?? '']?.name, ink: '#141414' } },
+  { kind: 'flash', opts: { colours: ['#f6f6f2', '#8a8d90', '#1b1b1c'] } },
+  { kind: 'lettering', opts: { text: 'Hornet', ink: '#141414', ground: '#f6f6f2' } },
+  { kind: 'lettering', opts: { text: '4-speed', ink: '#141414' } },
+  { kind: 'warning' },
+  { kind: 'lettering', opts: { text: 'Oil', ink: '#f6f6f2' } },
+];
+
+/** The black pan behind the mesh, from its left top and bottom corners: its rim runs out behind the nose's skin all round the opening, so nothing shows through it but black. */
+function ventPan([tx, ty, tz]: Vec3, [lx, ly, lz]: Vec3): Vec3[][] {
+  const row = (rim: Vec3, floor: Vec3): Vec3[] => [[-rim[0], rim[1], rim[2]], [-floor[0], floor[1], floor[2]], floor, rim];
+  const [top, low]: Vec3[] = [[tx + 0.010, ty + 0.004, tz - 0.010], [lx + 0.010, ly - 0.010, lz - 0.002]];
+  return [row(top, top), row(top, [tx + 0.004, ty - 0.016, tz - 0.022]), row(low, [lx + 0.004, ly - 0.010, lz - 0.026]), row(low, low)];
 }
 
 /** What the seat's panel and the pad on the bars are covered in, and the sheet the Hornet's decals are printed on, with where the pad's name is and the oil light's label. */
@@ -87,14 +99,7 @@ export function addHornetTrim(root: THREE.Object3D): HornetTrim {
   root.updateWorldMatrix(true, true);
   const facing = (g: THREE.BufferGeometry) => { g.computeVertexNormals(); return bothSides(strip(g)); };
   put(merged([facing(onSeat(seat, SEAT_PANEL, 16, 5, 0.0028, seatEdge)), seatBackGeometry()]), bothFaces(silver), seat); // it comes off with the seat
-  const print = decalSheet([
-    { kind: 'lettering', opts: { text: MAKERS[MAKER_FOR.hornet ?? '']?.name, ink: '#141414' } },
-    { kind: 'flash', opts: { colours: ['#f6f6f2', '#8a8d90', '#1b1b1c'] } },
-    { kind: 'lettering', opts: { text: 'Hornet', ink: '#141414', ground: '#f6f6f2' } },
-    { kind: 'lettering', opts: { text: '4-speed', ink: '#141414' } },
-    { kind: 'warning' },
-    { kind: 'lettering', opts: { text: 'Oil', ink: '#f6f6f2' } },
-  ]);
+  const print = decalSheet(HORNET_DECALS);
   const [maker, flash, name, gears, warning, oil] = print.places;
   const stuck: THREE.BufferGeometry[] = [];
   const stick = (p: SheetPlace, wide: number, on: string, from: Vec3, way: Vec3, across: Vec3, steps: [number, number], tall = 1) => {
@@ -106,8 +111,8 @@ export function addHornetTrim(root: THREE.Object3D): HornetTrim {
       else throw new RangeError(`hornetPlastics: a decal hangs over the edge of ${on}`);
     }
   };
-  stick(maker, 0.165, 'tank', [0.6, 0.919, 0.118], [-1, 0, 0], [0, 0.10, -1], [10, 4]);
-  stick(flash, 0.205, 'tank', [0.6, 0.888, 0.086], [-1, 0, 0], [0, 0.16, -1], [12, 5], 0.75);
+  stick(maker, 0.150, 'tank', [0.6, 0.927, 0.122], [-1, 0, 0], [0, 0.10, -1], [10, 4]);
+  stick(flash, 0.190, 'tank', [0.6, 0.884, 0.086], [-1, 0, 0], [0, 0.10, -1], [12, 5], 0.6);
   stick(name, 0.270, 'fender_r*', [0.6, 1.20, -0.590], [-0.45, -1, 0], [0, 0, -1], [12, 3], 0.7);
   stick(gears, 0.088, 'sidePlate', [0.6, 0.642, -0.226], [-1, 0, 0], [0, 0.07, -1], [4, 2]);
   stick(warning, 0.125, 'fender_f*', [0.360, 0.755, -0.300], [0, 0, 1], [-1, 0, 0], [6, 4]);
