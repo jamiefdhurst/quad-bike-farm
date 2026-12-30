@@ -323,9 +323,9 @@ export const hubFace = (width: number, front: boolean): number => width / 2 - (f
 
 /**
  * A pressed-steel wheel, its axle along x and dished towards `side`: a wide rolled lip, a barrel, and a disc with a ring of round holes near its
- * edge, set just inside the lip at the front and deep in at the back.
+ * edge (`holes` of them: the RB300's has none), set just inside the lip at the front and deep in at the back.
  */
-export function farm300Rim(rimR: number, width: number, side: number, front: boolean): { rim: THREE.BufferGeometry; dark: THREE.BufferGeometry; nuts: THREE.BufferGeometry } {
+export function farm300Rim(rimR: number, width: number, side: number, front: boolean, holes = 14): { rim: THREE.BufferGeometry; dark: THREE.BufferGeometry; nuts: THREE.BufferGeometry } {
   const h = width / 2;
   const face = hubFace(width, front) - 0.014;
   const deep = front ? [rimR - 0.026, face + 0.006] : [rimR - 0.034, face + 0.008]; // where the barrel meets the disc: the back's narrows on its way in
@@ -335,7 +335,6 @@ export function farm300Rim(rimR: number, width: number, side: number, front: boo
     [deep[0], deep[1]], [deep[0] - 0.004, face], [0.092, face - 0.001], [0.082, face + 0.011], [0.074, face + 0.011], [0.067, face + 0.002], [0.036, face + 0.002], [0.034, face + 0.014], [0.001, face + 0.014],
   ], 28), 0.5);
   const dark: THREE.BufferGeometry[] = [];
-  const holes = 14;
   for (let i = 0; i < holes; i++) {
     const a = (i / holes) * Math.PI * 2;
     const r = (deep[0] - 0.004 + 0.092) / 2;
