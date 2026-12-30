@@ -33,7 +33,7 @@ export function adderBarAt(x: number): { y: number; z: number } {
 }
 
 /** The bar itself, right across. */
-export const adderBar = (): THREE.BufferGeometry => bentTube([...ADDER_BAR, ...ADDER_BAR.slice().reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0115, { bend: 0.038, steps: 4, radial: 8 });
+export const adderBar = (): THREE.BufferGeometry => bentTube([...ADDER_BAR, ...ADDER_BAR.slice().reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0115, { bend: 0.038, steps: 3, radial: 6 });
 
 /** What the bars carry: the clamp and its cover, the key, the crossbar, the lamp and its cage, the switches, the master cylinder and the cables. */
 export function addAdderControls(bars: THREE.Object3D, MAT: MatSet, lensMat: THREE.Material): void {
@@ -50,20 +50,20 @@ export function addAdderControls(bars: THREE.Object3D, MAT: MatSet, lensMat: THR
   const shell = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.72, 1, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2);
   put(merged([
     shell.scale(L.w * 0.98, L.h * 0.98, 0.066).translate(0, L.y, L.z - 0.046), box(L.w + 0.018, L.h + 0.018, 0.020, 0, L.y, L.z - 0.0095, 0.009),
-    ...[1, -1].map((s) => rod([s * 0.070, L.y - 0.006, L.z - 0.044], [s * 0.1040, L.y - 0.006, L.z - 0.044], 0.0135, 12)),
-  ]), MAT.plastic, bars, 'headlightHousing').userData.keepFar = true; // all of the lamp, or its guard hangs empty from far off
+    ...[1, -1].map((s) => rod([s * 0.070, L.y - 0.006, L.z - 0.044], [s * 0.1040, L.y - 0.006, L.z - 0.044], 0.0135, 8)),
+  ]), MAT.plastic, bars, 'headlightHousing').userData.keepFar = true; // or the lamp's guard hangs empty from far off
   put(box(L.w, L.h, 0.004, 0, L.y, L.z + 0.0005, 0.001), MAT.reflector, bars, 'headlightReflector').userData.keepFar = true;
-  const lens = new THREE.PlaneGeometry(L.w, L.h, 36, 4).toNonIndexed(); // bowed out a little, and fluted down its height as the photos' is
+  const lens = new THREE.PlaneGeometry(L.w, L.h, 36, 2).toNonIndexed(); // bowed out a little, and fluted down its height as the photos' is
   const at = lens.attributes.position;
   const flute = L.w / 18;
   for (let i = 0; i < at.count; i++) at.setZ(i, (0.007 - 0.0022 * Math.abs(Math.cos((Math.PI * (at.getX(i) + L.w / 2)) / flute))) * (1 - ((2 * at.getX(i)) / L.w) ** 6) * (1 - ((2 * at.getY(i)) / L.h) ** 4));
   lens.computeVertexNormals();
-  put(lens.translate(0, L.y, L.z + 0.0032), lensMat, bars, 'headlight').userData.keepFar = true;
+  put(lens.translate(0, L.y, L.z + 0.0032), lensMat, bars, 'headlight'); // (left out from far off, where the pale reflector behind it is the lamp's face)
   const [hx, top] = [L.w / 2 + 0.0205, L.y + L.h / 2 + 0.0195];
   const hoop: Vec3[] = [[0.052, -0.090, -0.004], [hx, L.y - 0.030, L.z - 0.044], [hx, top, L.z - 0.012], [-hx, top, L.z - 0.012], [-hx, L.y - 0.030, L.z - 0.044], [-0.052, -0.090, -0.004]];
   put(merged([
-    bentTube(hoop, 0.0062, { bend: 0.028, steps: 3, radial: 7 }),
-    ...[1, -1].map((s) => bentTube([[s * 0.034, top, L.z - 0.012], [s * 0.034, top + 0.020, L.z - 0.045], [s * 0.034, top + 0.010, 0.026], [s * 0.034, -0.070, -0.004]], 0.0052, { bend: 0.024, steps: 2, radial: 6 })),
+    bentTube(hoop, 0.0062, { bend: 0.028, steps: 3, radial: 5 }),
+    ...[1, -1].map((s) => bentTube([[s * 0.034, top, L.z - 0.012], [s * 0.034, top + 0.020, L.z - 0.045], [s * 0.034, top + 0.010, 0.026], [s * 0.034, -0.070, -0.004]], 0.0052, { bend: 0.024, steps: 2, radial: 5 })),
   ]), MAT.frame, bars);
 
   // The switches: a pod round the bar with the engine's switch hanging from it (the dash's own panel), and against the grip the lights' yellow slider.

@@ -81,14 +81,14 @@ export const spunFace = (width: number, front: boolean): number => width / 2 - (
  * A sports quad's spun aluminium wheel, as `rimGeometry` gives one: a rolled lip, a stepped barrel and a plain face well in from it, the back's a
  * deep bowl. `side` is which way is out; the openings round the hub and its middle are `dark`.
  */
-export function spunRim(rimR: number, width: number, side: number, front: boolean): { rim: THREE.BufferGeometry; dark: THREE.BufferGeometry; nuts: THREE.BufferGeometry } {
+export function spunRim(rimR: number, width: number, side: number, front: boolean, segments = 30): { rim: THREE.BufferGeometry; dark: THREE.BufferGeometry; nuts: THREE.BufferGeometry } {
   const h = width / 2;
   const face = spunFace(width, front);
   const rim = strip(toCreasedNormals(lathe([
     [rimR + 0.012, -h * 0.84], [rimR - 0.004, -h * 0.80], [rimR - 0.014, -h * 0.5], [rimR - 0.024, Math.min(0, face - 0.03)], [rimR - 0.026, face - 0.012],
     [0.030, face - 0.012], [0.030, face], [rimR - 0.036, face], [rimR - 0.026, face + 0.010], [rimR - 0.024, h * 0.52], [rimR - 0.012, h * 0.60], [rimR - 0.010, h * 0.76],
     [rimR + 0.001, h * 0.84], [rimR + 0.010, h * 0.92], [rimR + 0.013, h * 0.88], [rimR + 0.012, h * 0.80],
-  ], 30), 0.5));
+  ], segments), 0.5));
   const dark: THREE.BufferGeometry[] = [lathe([[0.031, face - 0.010], [0.001, face - 0.010]], 16)];
   const nuts: THREE.BufferGeometry[] = [lathe([[0.026, face - 0.010], [0.026, face + 0.004], [0.014, face + 0.006], [0.014, face + 0.022], [0.001, face + 0.023]], 10)];
   for (let i = 0; i < 4; i++) {

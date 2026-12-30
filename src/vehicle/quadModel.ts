@@ -107,7 +107,7 @@ interface StyleCfg {
   /** The back wheels' where they are smaller, and the shocks' springs where they are fatter than the others'. */
   rimRear?: number;
   coil?: { r: number; wire: number; turns: number };
-  tyre?: { kind?: string; square?: boolean; lugs?: number; segments?: number };
+  tyre?: { kind?: string; square?: boolean; lugs?: number; segments?: number; open?: boolean };
   spring: THREE.MeshStandardMaterial;
   bars: THREE.MeshStandardMaterial;
   rear: string;
@@ -214,7 +214,7 @@ const STYLE: Record<string, StyleCfg> = {
     rim: new THREE.MeshStandardMaterial({ color: 0xc3c6c8, roughness: 0.4, metalness: 0.4, side: THREE.DoubleSide }),
     rimOpts: {}, // its own (spunRim), with a hub of its own over it
     rimR: 0.143,
-    tyre: { kind: 'sport', segments: 28 },
+    tyre: { kind: 'sport', segments: 22, open: true, lugs: 14 },
     spring: new THREE.MeshStandardMaterial({ color: 0xe8b800, roughness: 0.38, metalness: 0.1 }),
     coil: { r: 0.0315, wire: 0.0062, turns: 8 },
     bars: MAT.frame,
@@ -303,14 +303,14 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   const kind = t.kind ?? (t.square ? 'farm' : 'atv');
   const rimR = w.front ? cfg.rimR : cfg.rimRear ?? cfg.rimR;
   const segments = t.segments ?? (kind === 'sport' ? 34 : 40);
-  const tyre = cached(`tyre${width}|${radius}|${rimR}|${kind}|${t.lugs}|${segments}`, () => treadTyre(kind, { radius, width, rimR, count: t.lugs, segments }));
+  const tyre = cached(`tyre${width}|${radius}|${rimR}|${kind}|${t.lugs}|${segments}|${!!t.open}`, () => treadTyre(kind, { radius, width, rimR, count: t.lugs, segments, open: t.open }));
   add(tyre, MAT.rubber, spin);
   const farm300 = style === 'utility'; // the red's are its own
   const dished = farm300 || style === 'rb300'; // set just inside the lip at the front and deep in at the back
   const spun = style === 'hornet' || style === 'racer'; // the two sports quads' own (detail/sports.ts)
   const rimKey = `rim${style}|${width}|${s}|${(dished || spun) && w.front}`;
   let rim = rimCache.get(rimKey);
-  if (!rim) rimCache.set(rimKey, (rim = dished ? farm300Rim(cfg.rimR, width, s, !!w.front, farm300 ? 14 : 0) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : spun ? spunRim(rimR, width, s, !!w.front) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
+  if (!rim) rimCache.set(rimKey, (rim = dished ? farm300Rim(cfg.rimR, width, s, !!w.front, farm300 ? 14 : 0) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : spun ? spunRim(rimR, width, s, !!w.front, style === 'racer' ? 24 : 30) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
   add(rim.rim, cfg.rim, spin);
   add(rim.dark, MAT.hole, spin);
   add(rim.nuts, MAT.chrome, spin);
@@ -2338,6 +2338,9 @@ export function buildQuadModel({
   if (hornet || racer) quad.userData.tailMaterial.color.setHex(0x8c1410); // their lens is a clear red one, bright with the lamp off
   mergeStatic(root);
   mergeStatic(bars);
+  // The Adder's hoses, bolts, column and chain: nothing a pixel could show from where the far detail starts, though each merged mesh is too long to count as small (#2335).
+  if (racer) for (const o of root.children) if (o instanceof THREE.Mesh && !o.name && [MAT.rubber, MAT.chrome, MAT.steel].includes(o.material)) o.userData.farOff = true;
+  if (racer) for (const o of quad.getObjectsByProperty('name', 'chain')) o.userData.farOff = true;
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

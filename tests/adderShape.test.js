@@ -44,7 +44,7 @@ const MEASURED = [
   ["the tail's edge in the middle", 'tail', [0, 0.803, -0.717]],
   ['the bumper, at its end', 'bumper', [0.173, 0.559, 0.731]],
   ["the lower arm's front bolt", 'frameTubes', [0.104, 0.302, 0.695]],
-  ["the upper arm's front bolt", 'frameTubes', [0.109, 0.426, 0.686]],
+  ["the upper arm's front bolt", 'frameFittings', [0.109, 0.426, 0.686]],
   ["the grab loop's back corner", 'frameTubes', [0.133, 0.780, -0.880]],
   ['the heel guard, at its outside', 'frameTubes', [0.445, 0.400, -0.285]],
   ['the heel guard, underneath', 'frameTubes', [0.330, 0.275, -0.130]],
@@ -121,8 +121,9 @@ describe("the Adder's shape", () => {
 
   it('shows nothing through the mesh in its nose but what is dark, right to the edges of the opening', () => {
     const line = ventEdge();
-    const dark = solid().filter((o) => [0x0a0a0a, 0x45484b, 0x1d1e1f].includes(o.material.color?.getHex()));
-    for (const s of [1, -1]) for (const u of [0.02, 0.5, 0.97]) for (let i = 0; i < line.length; i++) {
+    const near = solid().filter((o) => [0x0a0a0a, 0x45484b, 0x1d1e1f].includes(o.material.color?.getHex()));
+    const far = near.filter((o) => !isSmallPart(o) && !o.userData.farOff); // and from where the far detail has left out its wires and fins
+    for (const dark of [near, far]) for (const s of [1, -1]) for (const u of [0.02, 0.5, 0.97]) for (let i = 0; i < line.length; i++) {
       const [x, y, z] = line[i];
       const y0 = i === 0 ? y - 0.003 : i === line.length - 1 ? y + 0.003 : y;
       const ray = new THREE.Raycaster(at([s * x * u, y0 + 0.05, z + 0.05]), new THREE.Vector3(0, -1, -1).normalize(), 0, 0.3);
@@ -130,11 +131,13 @@ describe("the Adder's shape", () => {
     }
   });
 
-  it('leaves nothing standing on a part that is left out far away: the lettering on its panels and the head on its barrel are all drawn', () => {
-    for (const name of ['decals', 'tank', 'nose', 'fender_rl', 'fender_rr', 'fender_fl', 'cylinder', 'cylinderHead', 'headlightHousing', 'headlightReflector', 'headlight', 'radiatorCore']) {
+  it('leaves nothing standing on a part that is left out far away: its panels and lamp stay, and the head goes with its barrel', () => {
+    const gone = (m) => isSmallPart(m) || !!m.userData.farOff;
+    expect([gone(part('cylinder')), gone(part('cylinderHead'))]).toEqual([true, true]);
+    for (const name of ['decals', 'tank', 'nose', 'fender_rl', 'fender_rr', 'fender_fl', 'headlightHousing', 'headlightReflector']) {
       const all = model.getObjectsByProperty('name', name);
       expect(all.length, name).toBeGreaterThan(0);
-      for (const m of all) expect(isSmallPart(m), name).toBe(false);
+      for (const m of all) expect(name === 'decals' ? isSmallPart(m) : gone(m), name).toBe(false);
     }
   });
 
@@ -166,7 +169,7 @@ describe("the Adder's shape", () => {
     for (let i = 0; i < 12; i++) {
       const [dx, dz] = [Math.cos(i * 0.52) * 0.0515, Math.sin(i * 0.52) * 0.0515];
       const hit = new THREE.Raycaster(at([dx, 1.0, ADDER_CAP.z + dz]), new THREE.Vector3(0, -1, 0)).intersectObjects(all.filter((o) => o.name !== 'tankCap'), false)[0];
-      expect(hit.object.material.color.getHex(), `${i}`).toBe(0x1d1e1f);
+      expect(hit.object.material.color.getHex(), `${i}`).toBe(0x171717);
     }
   });
 
@@ -299,7 +302,7 @@ describe("the Adder's shape", () => {
   });
 
   it('shows no cut end of a tube: each of the frame\'s and the bumper\'s is inside what holds it', () => {
-    const tubes = ['frameTubes', 'bumper'].map(part);
+    const tubes = ['frameTubes', 'frameFittings', 'bumper'].map(part);
     for (const m of tubes) expect(tubeEnds(m).length, m.name).toBeGreaterThan(1);
     const holds = solid().filter((o) => !Array.isArray(o.material) && !/^(fender|nose|tail|tank$|decals|seat)/.test(o.name));
     expect(openTubeEnds(tubes, holds)).toEqual([]);

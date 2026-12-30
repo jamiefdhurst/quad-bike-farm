@@ -70,7 +70,7 @@ export function addAdderPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
   const vent = ventFill();
   put(merged([noseGeometry(), ...vent.slats]), bothFaces(adderBlue()), root, 'nose');
   put(merged([vent.funnel, seamGeometry()]), bothFaces(MAT.hole), root);
-  put(merged([...vent.mesh, capRing()]), MAT.plastic, root);
+  put(merged([...vent.mesh, capRing()]), MAT.rubber, root); // black as the hoses are, and left out with them from where the far detail starts
   // The screws the photos have: the two in the nose's chin, one at each split under the seat and each mudguard's foot, and the pair on the deck behind it.
   const at: Vec3[] = [[0.078, 0.601, 0.7685], [0.143, 0.724, 0.050], [0.330, 0.5265, 0.2170], [0.130, 0.8435, -0.7030]];
   const face: Vec3[] = [[0, 0.4, 0.9], [0.93, 0.36, 0], [0, 0.2, -1], [0, 0.8, 0.6]];
@@ -114,5 +114,5 @@ export function addAdderDecals(root: THREE.Object3D): void {
   stick(name, 0.200, 'fender_r*', both, [0.345, 1.205, -0.142], [0, -0.81, -0.58], [0.03, 0.58, -0.81], [10, 3], 1.1);
   stick(blaze, 0.130, 'fender_r*', both, [0.318, 1.2, -0.612], [0, -1, 0], [0.12, 0, -1], [6, 4], 1.1);
   stick(warning, 0.080, 'fender_f*', [1], [0.330, 0.620, -0.300], [0, 0, 1], [-1, 0, 0], [4, 3]);
-  put(mergeGeometries(stuck), print.material, root, 'decals');
+  put(mergeGeometries(stuck), print.material, root, 'decals').userData.farOff = true; // a word is under a pixel high from where the far detail starts
 }

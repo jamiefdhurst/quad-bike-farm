@@ -45,24 +45,27 @@ const SUBFRAME: readonly Vec3[] = [[0.1375, 0.350, -0.1875], [0.150, 0.505, -0.3
 /** The bumper's tube is this thick, and its front and the grab loop's back are where the machine's published length is measured. */
 export const ADDER_ENDS = { front: 0.822, back: -0.906, r: 0.0180, grab: 0.0140 } as const;
 /** What is behind each peg: the pierced plate, and the hoop with its upright bars that keeps a boot off the tyre. The left one's pieces. */
-function heelGuard(): THREE.BufferGeometry[] {
+function heelGuard(): { outside: THREE.BufferGeometry[]; inside: THREE.BufferGeometry[] } {
   const hoop: Vec3[] = [[0.150, 0.505, -0.352], [0.230, 0.507, -0.346], [0.408, 0.474, -0.318], [0.446, 0.430, -0.302], [0.446, 0.302, -0.256], [0.405, 0.285, -0.215], [0.330, 0.285, -0.070], [0.290, 0.285, -0.030], [0.1236, 0.2563, -0.040]];
   const topAt = (x: number): Vec3 => (x < 0.230 ? [x, 0.506, -0.349] : [x, 0.507 - ((x - 0.230) / 0.178) * 0.033, -0.346 + ((x - 0.230) / 0.178) * 0.028]);
-  return [
-    weldedTube(hoop, 0.0115, 0.016, { bend: 0.032, steps: 2 }),
-    weldedTube([[0.1357, 0.290, -0.170], [0.400, 0.286, -0.206]], 0.0090, 0.011),
+  const outside = [
+    weldedTube(hoop, 0.0115, 0.016, { bend: 0.032, steps: 2, radial: 6 }),
+    weldedTube([[0.1357, 0.290, -0.170], [0.400, 0.286, -0.206]], 0.0090, 0.011, { radial: 6 }),
+    weldedTube([[0.1247, 0.2558, -0.060], [0.180, 0.306, -0.010], [0.290, 0.337, 0]], 0.0120, 0.016, { bend: 0.03 }), // the bracket the peg is bolted to
+  ];
+  const inside = [
     ...[0.196, 0.250, 0.304, 0.358].map((x) => weldedTube([topAt(x), [x, 0.345, -0.292], [x + 0.004, 0.290 - (x - 0.132) * 0.0151, -0.170 - (x - 0.132) * 0.1362]], 0.0070, 0.010, { bend: 0.045, steps: 2, radial: 6 })),
     piercedSheet([[0.150, 0.040], [0.288, 0.036], [0.326, 0.070], [0.394, 0.202], [0.150, 0.184]], [[0.182, 0.066], [0.222, 0.066], [0.262, 0.066], [0.182, 0.106], [0.222, 0.106], [0.262, 0.106], [0.302, 0.106], [0.202, 0.146], [0.242, 0.146], [0.282, 0.146], [0.322, 0.146], [0.240, 0.176], [0.340, 0.178]].map(([x, y]) => roundHole(x, y, 0.0115, 7)), 0.003).rotateX(-Math.PI / 2).translate(0, 0.283, 0),
-    weldedTube([[0.1247, 0.2558, -0.060], [0.180, 0.306, -0.010], [0.290, 0.337, 0]], 0.0120, 0.016, { bend: 0.03 }), // the bracket the peg is bolted to
     bentTube([[0.239, 0.340, 0.0135], [0.239, 0.392, 0.0115], [0.239, 0.392, -0.0115], [0.239, 0.340, -0.0135]], 0.0036, { bend: 0.016, steps: 3, radial: 6 }), // the hoop at the peg's root that stops a boot sliding in
   ];
+  return { outside, inside };
 }
 
 /** The loop on the frame's two ends to pull it about by, and the silencer's two hangers. */
-function grabLoop(): THREE.BufferGeometry[] {
+function grabLoop(): { grab: THREE.BufferGeometry; hangers: THREE.BufferGeometry[] } {
   const E = ADDER_ENDS;
   const grab: Vec3[] = [[0.121, 0.742, -0.700], [0.133, 0.752, -0.780], [0.133, 0.782, E.back + E.grab], [-0.133, 0.782, E.back + E.grab], [-0.133, 0.752, -0.780], [-0.121, 0.742, -0.700]];
-  return [bentTube(grab, E.grab, { bend: 0.040, steps: 2, radial: 8 }), ...[1, -1].map((s) => box(0.030, 0.036, 0.050, s * 0.121, 0.742, -0.700, 0.004)), ...[0.070, -0.090].flatMap((d) => [box(0.068, 0.008, 0.032, 0.160, 0.712, -0.632 + d, 0.002), box(0.006, 0.050, 0.030, 0.174, 0.690, -0.632 + d, 0.001)])];
+  return { grab: bentTube(grab, E.grab, { bend: 0.040, steps: 2, radial: 6 }), hangers: [...[1, -1].map((s) => box(0.030, 0.036, 0.050, s * 0.121, 0.742, -0.700, 0.004)), ...[0.070, -0.090].flatMap((d) => [box(0.068, 0.008, 0.032, 0.160, 0.712, -0.632 + d, 0.002), box(0.006, 0.050, 0.030, 0.174, 0.690, -0.632 + d, 0.001)])] };
 }
 
 /** The frame: both cradles and backbones, the uprights the arms and the engine hang on, the tubes across, and the plates things bolt to, with the heel guards and the grab loop that are welded to it. */
@@ -70,11 +73,13 @@ export function addAdderFrame(root: THREE.Object3D, MAT: MatSet): void {
   const A = ADDER_ARMS;
   const lug = (y: number, z: number): THREE.BufferGeometry[] => [-0.024, 0.024].map((d) => new THREE.BoxGeometry(0.034, 0.040, 0.006).translate(A.inner - 0.004, y, z + d));
   const left: THREE.BufferGeometry[] = [
-    bentTube([...CRADLE, ...BACKBONE.slice(1).reverse()], TUBE, { bend: 0.035, steps: 1, radial: 7, closed: true }), // one loop, all the way round
-    weldedTube(SUBFRAME, 0.0130, 0.018, { bend: 0.03, steps: 2, radial: 7 }),
+    bentTube([...CRADLE, ...BACKBONE.slice(1).reverse()], TUBE, { bend: 0.035, steps: 1, radial: 6, closed: true }), // one loop, all the way round
+    weldedTube(SUBFRAME, 0.0130, 0.018, { bend: 0.03, steps: 2, radial: 6 }),
     weldedTube([[0.078, 0.678, 0.485], [0.098, 0.440, 0.420], [0.1052, 0.2788, 0.3885]], TUBE, 0.018, { steps: 2, radial: 6 }), // the upright behind the front wheels' arms
     weldedTube([[0.0620, 0.7268, 0.3893], [0.094, 0.500, 0.300], [0.100, 0.360, 0.238], [0.108, 0.262, 0.190]], 0.0130, 0.018, { steps: 2, radial: 6 }), // down in front of the engine
-    weldedTube([[0.090, 0.424, 0.762], [0.098, 0.424, 0.412]], 0.0130, 0.016, { radial: 8 }), // the rail the upper arms hang on
+  ];
+  const small: THREE.BufferGeometry[] = [
+    weldedTube([[0.090, 0.424, 0.762], [0.0988, 0.415, 0.4140]], 0.0130, 0.016, { radial: 6 }), // the rail the upper arms hang on
     weldedTube([[0.0977, 0.5588, 0.680], [0.0945, 0.424, 0.560]], 0.0100, 0.014),
     ...lug(A.lower, A.z + A.spreadLower), ...lug(A.lower, A.z - A.spreadLower), ...lug(A.upper, A.z + A.spreadUpper), ...lug(A.upper, A.z - A.spreadUpper),
     // The shock's bracket on the top tube, and the plates round the pivot and at the seat's tube.
@@ -83,15 +88,19 @@ export function addAdderFrame(root: THREE.Object3D, MAT: MatSet): void {
     // The engine's front mounting plate.
     cast([[0.262, 0.420], [0.232, 0.352], [0.150, 0.356], [0.150, 0.392], [0.205, 0.420]], 1, 0.094, 0.003),
   ];
+  const [guard, loop] = [heelGuard(), grabLoop()];
+  const both = (g: THREE.BufferGeometry): THREE.BufferGeometry[] => [g, otherSide(g)];
   const across = (y: number, z: number, x: number, r = 0.0120) => weldedTube([[-x, y, z], [x, y, z]], r, TUBE, { radial: 6 });
+  put(merged([...[...left, ...guard.outside].flatMap(both), loop.grab]), MAT.frame, root, 'frameTubes');
+  // What is inside that outline: the tubes across, the lugs and plates, the bars of the heel guards. Too thin to show from where the far detail starts, so left out there.
   put(merged([
-    ...[...left, ...heelGuard()].flatMap((g) => [g, otherSide(g)]), ...grabLoop(),
+    ...[...small, ...guard.inside].flatMap(both), ...loop.hangers,
     across(0.284, 0.600, 0.100), across(0.284, 0.420, 0.104), across(0.258, 0.060, 0.120), across(0.424, 0.756, 0.090), across(0.676, 0.488, 0.079), across(0.740, 0.150, 0.056), across(0.560, -0.138, 0.096), across(0.640, -0.470, 0.146), across(0.732, -0.650, 0.124),
     rod([-0.137, ADDER_PIVOT[1], ADDER_PIVOT[2]], [0.137, ADDER_PIVOT[1], ADDER_PIVOT[2]], 0.012, 8),
     lathe([[0.0150, -0.060], [0.0270, -0.056], [0.0270, 0.056], [0.0150, 0.060]], 14).rotateX(-0.094).translate(0, 0.645, 0.4677), // the column's head
     bevelBox(0.150, 0.050, 0.016, 0.002).translate(0, 0.672, 0.462), across(0.292, 0.501, 0.102),
     ...[-0.024, 0.024].map((x) => bevelBox(0.006, 0.060, 0.050, 0.001).translate(x, 0.648, -0.205)), weldedTube([[0.1466, 0.6198, -0.4523], [0.110, 0.670, -0.225], [-0.110, 0.670, -0.225], [-0.1466, 0.6198, -0.4523]], 0.0115, 0.014, { bend: 0.03, steps: 2 }), ...[1, -1].map((x) => weldedTube([[x * 0.0985, 0.670, -0.2235], [x * 0.0717, 0.652, -0.070]], 0.0105, 0.013, { radial: 6 })), // what the shock hangs from
-  ]), MAT.frame, root, 'frameTubes');
+  ]), MAT.frame, root, 'frameFittings').userData.farOff = true;
   // The rubber bushes the arms turn in lie along the arms' own hinge, so they stay with the frame.
   const bushes: THREE.BufferGeometry[] = [];
   for (const [y, d] of [[A.lower, A.spreadLower], [A.upper, A.spreadUpper]]) for (const f of [1, -1]) bushes.push(new THREE.CylinderGeometry(0.0165, 0.0165, 0.040, 10).rotateX(Math.PI / 2).translate(A.inner, y, A.z + f * d));
@@ -203,8 +212,8 @@ export function buildAdderEngine(root: THREE.Object3D, MAT: MatSet, blue: THREE.
   cyl.position.set(0, 0.470, 0.085);
   cyl.rotation.x = 0.36;
   engine.add(cyl);
-  put(merged([box(0.142, 0.118, 0.142, 0, 0.040, 0, 0.022), box(0.158, 0.016, 0.158, 0, 0.004, 0, 0.004), box(0.156, 0.014, 0.156, 0, 0.096, 0, 0.004), box(0.080, 0.058, 0.026, 0, 0.044, 0.076, 0.008), box(0.090, 0.062, 0.028, 0, 0.050, -0.076, 0.008), box(0.050, 0.050, 0.020, 0.073, 0.036, 0.024, 0.006)]), blue, cyl, 'cylinder').userData.keepFar = true; // the head is drawn far off, and stands on it
-  put(merged([box(0.154, 0.030, 0.154, 0, 0.118, 0, 0.012), lathe([[0.070, 0.128], [0.064, 0.150], [0.044, 0.160], [0.001, 0.162]], 20), box(0.050, 0.030, 0.046, 0.030, 0.146, 0.052, 0.008)]), blue, cyl, 'cylinderHead').userData.keepFar = true;
+  put(merged([box(0.142, 0.118, 0.142, 0, 0.040, 0, 0.022), box(0.158, 0.016, 0.158, 0, 0.004, 0, 0.004), box(0.156, 0.014, 0.156, 0, 0.096, 0, 0.004), box(0.080, 0.058, 0.026, 0, 0.044, 0.076, 0.008), box(0.090, 0.062, 0.028, 0, 0.050, -0.076, 0.008), box(0.050, 0.050, 0.020, 0.073, 0.036, 0.024, 0.006)]), blue, cyl, 'cylinder').userData.farOff = true; // with its head, which is small: from far off they are dark behind the tank
+  put(merged([box(0.154, 0.030, 0.154, 0, 0.118, 0, 0.012), lathe([[0.070, 0.128], [0.064, 0.150], [0.044, 0.160], [0.001, 0.162]], 20), box(0.050, 0.030, 0.046, 0.030, 0.146, 0.052, 0.008)]), blue, cyl, 'cylinderHead');
   const nuts: Vec3[] = [0, 1, 2, 3, 4].map((i): Vec3 => [Math.cos((i / 5) * Math.PI * 2 + 0.5) * 0.061, 0.1335, Math.sin((i / 5) * Math.PI * 2 + 0.5) * 0.061]);
   cyl.add(bolts(nuts, [0, 1, 0], MAT.chrome, { size: 0.013, kind: 'hex', washer: false }));
   partMark(cyl, 'engineTop', 0, 0.196, 0);
@@ -238,9 +247,10 @@ export function addAdderBay(root: THREE.Object3D, MAT: MatSet): void {
   core.rotation.x = lean;
   root.add(core);
   const fins = Array.from({ length: 11 }, (_, i) => bevelBox(0.118, 0.0035, 0.026, 0.0005).translate(0, -0.074 + i * 0.0148, 0));
-  put(merged([...fins, ...[-1, 1].map((s) => box(0.018, 0.176, 0.030, s * 0.066, 0, 0, 0.004)), rod([0.048, 0.086, 0], [0.048, 0.102, 0], 0.013, 12), box(0.150, 0.010, 0.032, 0, 0.088, 0, 0.002), box(0.150, 0.010, 0.032, 0, -0.088, 0, 0.002)]), MAT.engineDark, core, 'radiatorCore').userData.keepFar = true; // or the orange shows through the nose from far off
-  put(merged([new THREE.CylinderGeometry(0.019, 0.019, 0.009, 14).translate(0.048, 0.105, 0), bevelBox(0.044, 0.005, 0.010, 0.001).translate(0.048, 0.1115, 0)]), MAT.steel, core);
-  put(box(0.114, 0.172, 0.003, 0, 0, -0.0125, 0.001), MAT.hole, core);
+  put(merged([...fins, ...[-1, 1].map((s) => box(0.018, 0.176, 0.030, s * 0.066, 0, 0, 0.004)), rod([0.048, 0.086, 0], [0.048, 0.102, 0], 0.013, 12), box(0.150, 0.010, 0.032, 0, 0.088, 0, 0.002), box(0.150, 0.010, 0.032, 0, -0.088, 0, 0.002)]), MAT.engineDark, core);
+  core.updateMatrix();
+  put(merged([new THREE.CylinderGeometry(0.019, 0.019, 0.009, 14).translate(0.048, 0.105, 0), bevelBox(0.044, 0.005, 0.010, 0.001).translate(0.048, 0.1115, 0)]).applyMatrix4(core.matrix), MAT.steel, root); // its cap
+  put(box(0.114, 0.172, 0.003, 0, 0, -0.0125, 0.001).applyMatrix4(core.matrix), MAT.plastic, root); // its back, with the big black parts, so that from far off it still stands dark behind the nose
   const { top, low } = adderHoses();
   put(merged([top.hose, low.hose]), MAT.rubber, root);
   put(merged([top.clamps, low.clamps]), MAT.steel, root);
@@ -269,7 +279,7 @@ export function addAdderBay(root: THREE.Object3D, MAT: MatSet): void {
 /** The exhaust's pipe and the welds round it, in the engine's frame: out of the front of the barrel, down and round in a fat loop on the right, back over the engine's left, and thin into the silencer. */
 export function adderPipe(): { chamber: THREE.BufferGeometry; seams: THREE.BufferGeometry } {
   const path: Vec3[] = [[0, 0.500, 0.180], [-0.020, 0.450, 0.245], [-0.070, 0.385, 0.300], [-0.130, 0.372, 0.345], [-0.165, 0.440, 0.385], [-0.160, 0.550, 0.390], [-0.110, 0.630, 0.365], [-0.030, 0.655, 0.300], [0.050, 0.656, 0.200], [0.104, 0.642, 0.080], [0.113, 0.630, -0.050], [0.112, 0.622, -0.170], [0.116, 0.610, -0.310], [0.172, 0.594, -0.480]];
-  const chamber = expansionChamber(path, [0.023, 0.026, 0.031, 0.037, 0.043, 0.049, 0.053, 0.055, 0.052, 0.043, 0.032, 0.021, 0.016, 0.016, 0.016], { steps: 32, radial: 12 });
+  const chamber = expansionChamber(path, [0.023, 0.026, 0.031, 0.037, 0.043, 0.049, 0.053, 0.055, 0.052, 0.043, 0.032, 0.021, 0.016, 0.016, 0.016], { steps: 28, radial: 11 });
   // The seams where its halves and its cones are welded, standing a little proud.
   const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const seam = (t: number, r: number): THREE.BufferGeometry => {
@@ -286,9 +296,9 @@ export function addAdderExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vect
   const [x, y, z] = [0.192, 0.584, -0.632];
   const { chamber, seams } = adderPipe();
   put(chamber, MAT.plastic, engine);
-  put(merged([seams, box(0.014, 0.030, 0.022, -0.130, 0.668, 0.376, 0.003)]), MAT.plastic, engine);
+  put(merged([seams, box(0.014, 0.030, 0.022, -0.130, 0.668, 0.376, 0.003)]), MAT.rubber, engine); // with the hoses, which are left out from far off
   const can = put(merged([
-    loftGeometry([{ z: 0.150, w: 0.050, y0: -0.026, y1: 0.030 }, { z: 0.136, w: 0.092, y0: -0.060, y1: 0.058 }, { z: 0.118, w: 0.112, y0: -0.076, y1: 0.070 }, { z: -0.118, w: 0.112, y0: -0.078, y1: 0.072 }, { z: -0.150, w: 0.098, y0: -0.062, y1: 0.064 }, { z: -0.182, w: 0.078, y0: -0.034, y1: 0.044 }], { exponent: 3.2, segments: 22 }),
+    loftGeometry([{ z: 0.150, w: 0.050, y0: -0.026, y1: 0.030 }, { z: 0.136, w: 0.092, y0: -0.060, y1: 0.058 }, { z: 0.118, w: 0.112, y0: -0.076, y1: 0.070 }, { z: -0.118, w: 0.112, y0: -0.078, y1: 0.072 }, { z: -0.150, w: 0.098, y0: -0.062, y1: 0.064 }, { z: -0.182, w: 0.078, y0: -0.034, y1: 0.044 }], { exponent: 3.2, segments: 18 }),
     ...[1, -1].map((s) => box(0.006, 0.005, 0.250, s * 0.0560, -0.004, 0, 0.001)), // the seam its halves are folded together on
     ...[0.060, -0.020].flatMap((d) => [0.030, -0.034].map((h) => box(0.006, 0.012, 0.056, 0.0545, h, d, 0.002))), // the ribs pressed in its side
     ...[0.070, -0.090].map((d) => box(0.028, 0.046, 0.044, 0, 0.082, d, 0.003)),
@@ -347,7 +357,7 @@ export function addAdderEnds(root: THREE.Object3D, MAT: MatSet): void {
   const bar: Vec3[] = [[0.176, 0.560, 0.728], [0.146, 0.552, E.front], [-0.146, 0.552, E.front], [-0.176, 0.560, 0.728]];
   const loop: Vec3[] = [[0.078, 0.552, E.front - 0.004], [0.072, 0.420, 0.795], [0, 0.396, 0.790], [-0.072, 0.420, 0.795], [-0.078, 0.552, E.front - 0.004]];
   put(merged([
-    bentTube(bar, E.r, { bend: 0.050, steps: 3, radial: 9 }), bentTube(loop, 0.0135, { bend: 0.050, steps: 2, radial: 7 }), weldedTube([[0, 0.398, 0.790], [0, 0.300, 0.745], [0, 0.2874, 0.660]], 0.0105, 0.014), weldedTube([[-0.0973, 0.2874, 0.660], [0.0973, 0.2874, 0.660]], 0.0120, 0.016),
+    bentTube(bar, E.r, { bend: 0.050, steps: 3, radial: 7 }), bentTube(loop, 0.0135, { bend: 0.050, steps: 2, radial: 6 }), weldedTube([[0, 0.398, 0.790], [0, 0.300, 0.745], [0, 0.2874, 0.660]], 0.0105, 0.014), weldedTube([[-0.0973, 0.2874, 0.660], [0.0973, 0.2874, 0.660]], 0.0120, 0.016),
     ...pair([[0.142, 0.556, 0.806], [0.128, 0.586, 0.735], [0.0976, 0.596, 0.636]], 0.0105, { bend: 0.03, steps: 2, radial: 7 }),
   ]), MAT.frame, root, 'bumper');
   const caps = [1, -1].map((s) => rod([s * 0.1740, 0.5594, 0.734], [s * 0.1785, 0.5608, 0.7195], 0.0187, 12));

@@ -23,7 +23,7 @@ export interface TreadKind { section: number; depth: number; count: number; crow
 export interface TreadBlock { th: number; yaw: number; lean: number; out: number; taper: number; h: number; x: number; w: number; l: number }
 
 /** A tyre's sizes: its radius and width, the rim's radius, and how many blocks round it (the kind's own if not given). */
-interface TyreSize { radius: number; width: number; rimR: number; count?: number }
+interface TyreSize { radius: number; width: number; rimR: number; count?: number; open?: boolean } // `open`: its blocks without their feet, which are buried in the carcass
 
 /** How a tyre was made, kept on its geometry so a worn copy can be made the same way. */
 interface TyreSpec { kind: string; opts: TyreSize & { segments: number }; k: number; base: THREE.BufferGeometry; variants: THREE.BufferGeometry[] }
@@ -160,8 +160,8 @@ const _r = new THREE.Matrix4();
  * the axle along X. `segments` is the lathe's sides (more for a big tyre). The geometry remembers how it was made (`userData.tyre`)
  * so `wornTyre` can make the same tyre with its tread worn down.
  */
-export function treadTyre(kind: string, { radius, width, rimR, count, segments = 40 }: TyreSize & { segments?: number }): THREE.BufferGeometry {
-  const opts = { radius, width, rimR, count, segments };
+export function treadTyre(kind: string, { radius, width, rimR, count, open, segments = 40 }: TyreSize & { segments?: number }): THREE.BufferGeometry {
+  const opts = { radius, width, rimR, count, open, segments };
   const geo = buildTyre(kind, opts, 0, null);
   const spec: TyreSpec = { kind, opts, k: geo.userData.k, base: geo, variants: [] };
   geo.userData.tyre = spec;
@@ -169,7 +169,7 @@ export function treadTyre(kind: string, { radius, width, rimR, count, segments =
 }
 
 function buildTyre(kind: string, opts: TyreSize & { segments: number }, wear: number, fixedK: number | null) {
-  const { radius, width, rimR, count, segments } = opts;
+  const { radius, width, rimR, count, open, segments } = opts;
   if (!TREAD_KINDS[kind]) throw new Error(`Unknown tread kind: ${kind}`);
   const carcass = lathe(carcassProfile(kind, { radius, width, rimR }), segments).rotateZ(-Math.PI / 2);
   carcass.deleteAttribute('uv');
@@ -177,6 +177,7 @@ function buildTyre(kind: string, opts: TyreSize & { segments: number }, wear: nu
   for (const b of treadBlocks(kind, { radius, width, rimR, count })) {
     // A block twice its height, half of it buried, so its foot is always in the carcass whatever the carcass's curve there.
     const g = taperedBox(b.w, b.h * 2, b.l, b.taper);
+    if (open && g.index) g.setIndex([...g.index.array].filter((_, i) => i < 18 || i >= 24)); // a box's fourth face is its underside
     g.deleteAttribute('uv');
     g.applyMatrix4(_r.makeRotationY(b.yaw));
     g.applyMatrix4(_r.makeRotationZ(-b.lean));
