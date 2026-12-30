@@ -52,7 +52,7 @@ export const DEFAULT_ENGINE_PARAMS = {
   terminalsCrankFloor: 0.35, // the starter's speed, as a fraction of normal, just under the click
   pullStart: false, // has a recoil pull-start, or a kickstart (kickStart), as well as the starter
   crankHandle: false, // its pull is a starting handle at the front (the Tor or Crag): each swing sounds a clunk, not the starter
-  noStarter: false, // no starter motor at all, only the cord (the mini moto)
+  noStarter: false, // no starter motor at all, only the cord (the old three-wheeler) or the kick (the mini moto)
   pullSeconds: 0.9, // how long one good yank turns it over
   pullRpmFactor: 1.1, // a perfect yank's speed, as a fraction of the starter's
   pullGoodMin: 0.45, // seconds holding the cord or the pedal before the yank or kick that count as a proper pull...

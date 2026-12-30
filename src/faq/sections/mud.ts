@@ -215,7 +215,7 @@ export const MUD = {
       q: 'What is she doing with her hands when she starts a quad?',
       a: `Working its controls, the same ones you use. Sat on it or stood beside it, her hand goes to the key and turns it, she glances down at
           the dash as it lights, puts her hand to the choke if it is cold, then to the starter. On a quad with a flat battery and a pull-start,
-          Jess crouches by the cord's handle and yanks it, out and up, as many times as it takes; one with a kickstart (the Hornet, the Adder, the Shepherd) she stands beside and kicks with her right foot. Riding a manual, her left toe goes to the gear
+          Jess crouches by the cord's handle and yanks it, out and up, as many times as it takes; one with a kickstart (the Hornet, the Adder, the Shepherd, the mini moto) she stands beside and kicks with her right foot. Riding a manual, her left toe goes to the gear
           lever by the footboard for each change, under it and up for a higher gear, on top and down for a lower one, and now and then she looks
           down at the dash as she rides along. On the ride-on mower she sits back in its seat with her hands on the wheel and her feet on the
           footplates.`,

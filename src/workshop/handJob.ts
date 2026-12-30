@@ -1322,7 +1322,7 @@ export function spotJob(feed = false): HandSteps {
 
 /**
  * Where each vehicle's battery is (#1468), for `withElectrics`: what it is under, in words, and whether a rubber strap holds it (a quad's).
- * The T185, the TZ 65 and the old bike have none: they start on the kick or the cord.
+ * The T185, the TZ 65 and the old bike have none: they start on the cord (the T185) or the kick.
  */
 const QUAD_BATTERY = { cover: 'seat', strap: true, at: 'under the seat' };
 const CAR_BATTERY = { cover: 'bonnet', at: 'on the left of the engine bay, under the bonnet' };

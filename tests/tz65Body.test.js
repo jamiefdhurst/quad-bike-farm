@@ -76,7 +76,7 @@ describe('the mini moto’s numbers', () => {
 describe('the mini moto’s spec', () => {
   const moto = EXTRA_SPECS.find((s) => s.id === 'tz65');
 
-  it('names a dash, a choke on the carb, a tap by it, a Tamura badge, no lights and the cord alone', () => {
+  it('names a dash, a choke on the carb, a tap by it, a Tamura badge, no lights and the kick alone', () => {
     expect(DASH_STYLES).toContain(moto.dashStyle);
     expect(CHOKE_STYLES).toContain(moto.chokeStyle);
     expect(TAP_STYLES).toContain(moto.tapStyle);
@@ -85,6 +85,7 @@ describe('the mini moto’s spec', () => {
     expect(moto.barLights).toBeFalsy();
     expect(MAKER_FOR.tz65).toBe('tamura');
     expect(moto.engine.pullStart).toBe(true);
+    expect(moto.engine.kickStart).toBe(true);
     expect(moto.engine.noStarter).toBe(true);
     expect(moto.solo).toBe(true);
   });
@@ -97,9 +98,9 @@ describe('the mini moto’s model', () => {
     moto = (await buildAllModels()).find((v) => v.id === 'tz65');
   });
 
-  it('has its parts by name: the controls, the engine in the open, the exhaust, the stickers and the pull starter', () => {
+  it('has its parts by name: the controls, the engine in the open, the exhaust, the stickers and the kickstart', () => {
     const m = moto.model;
-    for (const n of ['handlebars', 'gripLeft', 'gripRight', 'riderHands', 'dash', 'podMount', 'chokeLever', 'chokeKnob', 'fuelTap', 'fuelTapBody', 'carb', 'crankcase', 'recoilStarter', 'recoilHandle', 'chamber', 'silencer', 'exhaustTip', 'seat', 'swingarm', 'shroud', 'sideBoard', 'numberPlate', 'frontFender', 'brakeCaliper', 'badge', 'stripe', 'pegLeft', 'pegRight', 'wheel_fl', 'wheel_rl']) {
+    for (const n of ['handlebars', 'gripLeft', 'gripRight', 'riderHands', 'dash', 'podMount', 'chokeLever', 'chokeKnob', 'fuelTap', 'fuelTapBody', 'carb', 'crankcase', 'flywheelCover', 'kickStart', 'kickFoot', 'chamber', 'silencer', 'exhaustTip', 'seat', 'swingarm', 'shroud', 'sideBoard', 'numberPlate', 'frontFender', 'brakeCaliper', 'badge', 'stripe', 'pegLeft', 'pegRight', 'wheel_fl', 'wheel_rl']) {
       expect(m.getObjectByName(n), n).toBeTruthy();
     }
   });

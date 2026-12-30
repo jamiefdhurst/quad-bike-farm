@@ -175,7 +175,7 @@ export function addTzPegs(root: THREE.Object3D, MAT: MatSet): void {
   // The gear lever, off its splined shaft forward to a rubbered tip; the pedal, off its pivot behind the plate up over and down under the cover.
   put(merged([
     rod([0.036, 0.316, -0.016], [0.094, 0.316, -0.016], 0.0105, 10), bentTube([[0.088, 0.316, -0.016], [0.100, 0.322, 0.020], [0.120, 0.312, 0.078]], 0.0062, { bend: 0.02, steps: 3, radial: 7 }), rod([0.114, 0.311, 0.080], [0.136, 0.311, 0.082], 0.0056, 8),
-    rod([-0.078, 0.300, -0.114], [-0.112, 0.300, -0.114], 0.0110, 10), bentTube([[-0.106, 0.300, -0.114], [-0.122, 0.332, -0.070], [-0.136, 0.336, -0.044], [-0.148, 0.300, -0.010], [-0.150, 0.288, 0.020], [-0.150, 0.302, 0.064]], 0.0070, { bend: 0.028, steps: 3, radial: 7 }),
+    rod([-0.064, 0.314, -0.050], [-0.112, 0.314, -0.050], 0.0110, 10), bentTube([[-0.106, 0.314, -0.050], [-0.124, 0.324, -0.030], [-0.146, 0.298, 0.000], [-0.150, 0.288, 0.022], [-0.150, 0.302, 0.064]], 0.0070, { bend: 0.028, steps: 3, radial: 7 }),
     toothedPeg(0.034, 0.026, 3).translate(-0.156, 0.309, 0.076),
   ]), MAT.alloy, root, 'footLevers').userData.farOff = true;
   put(rod([0.120, 0.311, 0.0805], [0.150, 0.311, 0.0835], 0.0090, 10), MAT.plastic, root);

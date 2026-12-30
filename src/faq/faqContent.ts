@@ -62,7 +62,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   },
   tz65: {
     blurb: 'The Tamura TZ 65, a sun-faded blue small motocross bike with gold forks, a high front fender and a silver silencer. Two wheels, one seat, and it leans into corners like a proper bike.',
-    tips: ['Lean it to turn it.', 'Grab the brake mid-corner and the front tucks.', 'T picks it up when it goes down.', 'Cord only: the choke knob and the fuel tap are by the carb.'],
+    tips: ['Lean it to turn it.', 'Grab the brake mid-corner and the front tucks.', 'T picks it up when it goes down.', 'It has no starter: kick it (hold O, then let go). The choke knob and the fuel tap are by the carb.'],
   },
   shepherd: {
     blurb: 'The Ridgeback Shepherd 200, a faded blue hill-farm trail bike: tall and narrow, long forks, a long flat seat for two, steel racks front and back with a bit of baler twine on one, hand guards and an upswept silencer. The first bike with room on the back.',

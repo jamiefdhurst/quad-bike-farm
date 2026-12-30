@@ -94,7 +94,7 @@ export const STARTING = {
     },
     {
       q: 'The battery is flat. Now what?',
-      a: `Four ways out. The booster pack from the workbench (hold <kbd>E</kbd> at the vehicle) is the quickest. The kids' quad, the mini moto and the old three-wheeler have a pull-start, and the Hornet, the Adder and the Shepherd have a kickstart as well as their key: with the ignition on, hold <kbd>O</kbd>
+      a: `Four ways out. The booster pack from the workbench (hold <kbd>E</kbd> at the vehicle) is the quickest. The kids' quad and the old three-wheeler have a pull-start, the Hornet, the Adder and the Shepherd have a kickstart as well as their key, and the mini moto has a kickstart and nothing else: with the ignition on, hold <kbd>O</kbd>
           for about half a second to a second and let go to yank or kick (too short is weak, too long is botched). Or fetch the jump leads from the
           workbench, clamp the flat one (<kbd>E</kbd>) and then a running one (<kbd>E</kbd>), parked nose to nose since they only reach about
           4.5 m. The Tor has a starting handle too (the Crag hasn't: it wants the leads). Running an engine charges its battery again, but by the revs: about ten minutes revved, much longer at idle. The leads are slow: a flat battery wants a minute or two joined to a running quad before it will turn the engine. Or lift the battery out, charge it on the workbench charger and put it back (see the battery questions below). A jumped petrol engine

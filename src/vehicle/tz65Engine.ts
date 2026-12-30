@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { bentTube, rod } from './quadGeometry.ts';
-import { box, merged, put } from './quadPieces.ts';
+import { box, kickFoot, merged, put } from './quadPieces.ts';
 import { hexBolt, plate, rib, roundedOutline, turned } from './barPieces.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
@@ -33,9 +33,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
     plate([[0.080, 0.322], [0.050, 0.316], [-0.020, 0.320], [-0.056, 0.352], [-0.062, 0.408], [-0.030, 0.436], [0.040, 0.446], [0.112, 0.442], [0.164, 0.400], [0.170, 0.352], [0.130, 0.330]].map(([z, y]): [number, number] => [-z, y]), -0.104, 0.046, 0.006).rotateY(Math.PI / 2),
   ]), MAT.engine, root, 'crankcase');
   const flat = (r: number, deep: number, out: number): [number, number][] => [[r, 0], [r, deep * 0.66], [r - 0.004, deep * 0.80], [r - 0.020, deep], [0.0001, deep + out]];
-  put(turned([0.046, f.y, f.z], [1, f.y, f.z], flat(f.r, f.x - 0.046, 0.0004), 24), MAT.engine, root, 'recoilStarter');
-  put(merged([cableGeometry([[f.x - 0.004, f.y - 0.030, f.z + 0.036], [f.x + 0.012, f.y - 0.044, f.z + 0.040], [f.x + 0.010, f.y - 0.062, f.z + 0.042]], 0.0022, { sag: 0, steps: 3, radial: 5 })]), MAT.rubber, root);
-  put(box(0.014, 0.034, 0.014, f.x + 0.010, f.y - 0.076, f.z + 0.042, 0.003), MAT.plastic, root, 'recoilHandle');
+  put(turned([0.046, f.y, f.z], [1, f.y, f.z], flat(f.r, f.x - 0.046, 0.0004), 24), MAT.engine, root, 'flywheelCover');
   put(merged([
     turned([-0.100, k.y, k.z], [-1, k.y, k.z], flat(k.r, 0.0215, 0), 24), turned([-0.100, 0.430, 0.094], [-1, 0.430, 0.094], [[0.0270, 0], [0.0270, 0.009], [0.0240, 0.013], [0.0135, 0.0135], [0.0135, 0.0165], [0.0001, 0.0165]], 16),
     turned([-0.100, 0.362, 0.142], [-1, 0.362, 0.142], [[0.0240, 0], [0.0230, 0.010], [0.0160, 0.016], [0.0001, 0.018]], 16),
@@ -139,12 +137,33 @@ function addRadiator(root: THREE.Object3D, MAT: MatSet, white: THREE.Material): 
   ]), MAT.rubber, root);
 }
 
+/**
+ * The kickstart on the right behind the clutch's cover, folded up as the photos have it: its foot turns out as a boot goes on it and it swings back and
+ * down beside the peg (quad.ts poses it). Its arm stands 14 mm further out than the real one's, to clear the swingarm's pivot and the stay's bolt.
+ */
+function addKick(root: THREE.Object3D, MAT: MatSet): void {
+  const kick = new THREE.Group();
+  kick.name = 'kickStart';
+  kick.userData.keep = true;
+  kick.userData.restAngle = 0;
+  kick.userData.sweep = -2.92;
+  kick.position.set(-0.104, 0.410, -0.053);
+  put(merged([
+    rod([0.030, 0, 0], [-0.0230, 0, 0], 0.0100, 10), rod([-0.0080, 0, 0], [-0.0240, 0, 0], 0.0135, 10), // the splined shaft and the boss on it, pinched by a bolt
+    bentTube([[-0.0160, 0, 0], [-0.0165, 0.045, 0.002], [-0.0190, 0.100, 0.012], [-0.0190, 0.128, 0.0190]], 0.0068, { bend: 0.03, steps: 3, radial: 8 }), rod([-0.0190, 0.1215, 0.0190], [-0.0190, 0.1270, 0.0190], 0.0105, 8),
+  ]), MAT.alloy, kick);
+  const foot = kickFoot(kick, [-0.0190, 0.1310, 0.0190]);
+  put(merged([rod([0, -0.0045, 0], [0, 0.0060, 0], 0.0105, 8), box(0.0105, 0.0100, 0.0500, -0.002, 0.0015, 0.0250, 0.003), ...[0.018, 0.028, 0.038].map((z) => box(0.0125, 0.0030, 0.0040, -0.002, 0.0072, z, 0.0008))]), MAT.alloy, foot);
+  root.add(kick);
+}
+
 /** The engine in the open, all that shows of it. */
 export function addTzEngine(root: THREE.Object3D, MAT: MatSet, white: THREE.Material): void {
   addCases(root, MAT);
   addBarrel(root, MAT);
   addCarb(root, MAT);
   addRadiator(root, MAT, white);
+  addKick(root, MAT);
 }
 
 /** The header, the chamber it is sprung to and the silencer inside the right number board; the smoke leaves by `exhaustTip`. */
