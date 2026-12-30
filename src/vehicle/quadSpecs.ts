@@ -715,7 +715,7 @@ export const EXTRA_SPECS = [
     name: fullName('t185'),
     bodyColor: 0xb4553f, // a chalky, sun-bleached Kestrel red
     style: 'sport', // the quad body styles are unused (the model is its own), but the spec must name one that exists
-    dashStyle: 'kidsKey',
+    dashStyle: 't185',
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     chokeStyle: 'plunger', // on the carb, pulled out sideways (the model places it itself)
     tapStyle: 'carbLeft', // by the carb (the model places it itself)
