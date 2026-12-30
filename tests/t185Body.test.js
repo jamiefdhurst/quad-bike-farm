@@ -191,6 +191,21 @@ describe('the old three-wheeler’s model', () => {
     expect(painted).toBeGreaterThan(8);
   });
 
+  it('has its headlamp shut: a chrome rim facing you all round, and nothing but glass within it', () => {
+    t185.model.updateMatrixWorld(true);
+    const lens = t185.model.getObjectByName('headlight');
+    const { x, y } = new THREE.Box3().setFromObject(lens).getCenter(new THREE.Vector3());
+    const solid = [];
+    t185.model.traverse((o) => { if (o.isMesh && o.visible && !o.material.transparent) solid.push(o); });
+    const ahead = (dx, dy) => new THREE.Raycaster(new THREE.Vector3(x + dx, y + dy, 2), new THREE.Vector3(0, 0, -1)).intersectObjects(solid, false)[0];
+    for (const [dx, dy] of [[0.0815, 0], [-0.0815, 0], [0, 0.0605], [0, -0.0605], [0.0815, 0.03], [-0.0815, -0.03]]) {
+      const hit = ahead(dx, dy);
+      expect(hit.object.material.name || hit.object.material.color.getHexString(), `rim at ${dx}, ${dy}`).toBe('d8dadc');
+      expect(hit.face.normal.z).toBeGreaterThan(0.2);
+    }
+    for (let dx = -0.07; dx < 0.071; dx += 0.01) for (let dy = -0.05; dy < 0.051; dy += 0.01) expect(ahead(dx, dy).object, `${dx}, ${dy}`).toBe(lens);
+  });
+
   it('keeps mud and dust from burying its band, its badges and its labels', () => {
     const flat = {};
     t185.model.traverse((o) => { if (/^(stripe|badge|deckBadges|panelLabel|recoilName)$/.test(o.name)) (flat[o.name] ??= []).push(o.userData.wearNookMax); });

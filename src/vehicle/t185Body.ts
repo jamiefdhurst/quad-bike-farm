@@ -32,10 +32,10 @@ export const T185_FRONT_FENDER: readonly { crown: readonly [number, number]; lip
   { crown: [0.291, 0.485], lip: [0.324, 0.450], half: 0.130 },
   { crown: [0.322, 0.541], lip: [0.340, 0.486], half: 0.135 },
   { crown: [0.374, 0.599], lip: [0.372, 0.527], half: 0.137 },
-  { crown: [0.430, 0.640], lip: [0.420, 0.565], half: 0.137 },
-  { crown: [0.480, 0.661], lip: [0.462, 0.577], half: 0.137 },
-  { crown: [0.513, 0.669], lip: [0.498, 0.552], half: 0.137 },
-  { crown: [0.548, 0.673], lip: [0.532, 0.580], half: 0.137 },
+  { crown: [0.430, 0.640], lip: [0.420, 0.565], half: 0.133 },
+  { crown: [0.480, 0.661], lip: [0.462, 0.577], half: 0.117 },
+  { crown: [0.513, 0.669], lip: [0.498, 0.552], half: 0.120 },
+  { crown: [0.548, 0.673], lip: [0.532, 0.580], half: 0.131 },
   { crown: [0.590, 0.673], lip: [0.574, 0.614], half: 0.137 },
   { crown: [0.645, 0.666], lip: [0.648, 0.615], half: 0.136 },
   { crown: [0.700, 0.650], lip: [0.700, 0.616], half: 0.128 },
@@ -44,7 +44,7 @@ export const T185_FRONT_FENDER: readonly { crown: readonly [number, number]; lip
 ];
 /** The black flap screwed to its foot: [z, y] down it, and half its width at each. */
 export const T185_FRONT_FLAP: readonly { z: number; y: number; half: number }[] = [
-  { z: 0.286, y: 0.462, half: 0.112 }, { z: 0.282, y: 0.420, half: 0.128 }, { z: 0.268, y: 0.330, half: 0.134 }, { z: 0.262, y: 0.250, half: 0.128 }, { z: 0.268, y: 0.198, half: 0.104 },
+  { z: 0.293, y: 0.462, half: 0.108 }, { z: 0.288, y: 0.424, half: 0.112 }, { z: 0.280, y: 0.396, half: 0.128 }, { z: 0.268, y: 0.330, half: 0.134 }, { z: 0.262, y: 0.250, half: 0.128 }, { z: 0.268, y: 0.198, half: 0.104 },
 ];
 
 /** The tank's left half in stations from its tail forward, each from the ridge down round the shoulder and the flat side to the seam. */
@@ -102,7 +102,7 @@ export const T185_TAIL_MIDDLE: Flat = [[-0.540, 0.676], [-0.600, 0.684], [-0.660
 export const T185_RIVETS: readonly Vec3[] = [[0.367, 0.612, -0.327], [0.368, 0.648, -0.488], [0.360, 0.644, -0.650], [0.303, 0.634, -0.747], [0.160, 0.632, -0.768]];
 /** The black flap under the mudguard's lip, from ahead of the tyre round its back corner, out to a point: [under the lip, its bend, its foot]. */
 export const T185_FLARE: readonly (readonly Vec3[])[] = [
-  [[0.372, 0.588, -0.296], [0.380, 0.586, -0.294], [0.388, 0.580, -0.292]],
+  [[0.370, 0.580, -0.290], [0.3730, 0.578, -0.290], [0.3760, 0.576, -0.290]],
   [[0.366, 0.616, -0.356], [0.398, 0.614, -0.354], [0.420, 0.598, -0.352]],
   [[0.364, 0.638, -0.450], [0.408, 0.634, -0.450], [0.444, 0.602, -0.450]],
   [[0.364, 0.644, -0.545], [0.412, 0.641, -0.545], [0.454, 0.598, -0.545]],
@@ -114,8 +114,8 @@ export const T185_FLARE: readonly (readonly Vec3[])[] = [
 ];
 /** The red panel between the tank and the mudguard: its corners, round from the top at the front, and the black label's. */
 export const T185_PANEL = {
-  corners: [[0.112, 0.628, -0.082], [0.163, 0.612, -0.292], [0.155, 0.450, -0.208], [0.143, 0.452, -0.172]] satisfies readonly Vec3[],
-  label: [[0.139, 0.588, -0.132], [0.158, 0.576, -0.246], [0.154, 0.462, -0.204], [0.146, 0.462, -0.182]] satisfies readonly Vec3[],
+  corners: [[0.112, 0.628, -0.082], [0.160, 0.606, -0.262], [0.155, 0.450, -0.208], [0.143, 0.452, -0.172]] satisfies readonly Vec3[],
+  label: [[0.139, 0.588, -0.132], [0.156, 0.576, -0.238], [0.154, 0.462, -0.204], [0.146, 0.462, -0.182]] satisfies readonly Vec3[],
 };
 /** The chrome loop behind, its left half from its foot on the frame, and the tail lamp under the back edge. */
 export const T185_LOOP: readonly Vec3[] = [[0.128, 0.585, -0.740], [0.128, 0.594, -0.806], [0.130, 0.655, -0.853], [0, 0.655, -0.853]];

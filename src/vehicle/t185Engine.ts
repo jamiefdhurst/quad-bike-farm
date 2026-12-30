@@ -4,7 +4,7 @@ import { box, cast, merged, put } from './quadPieces.ts';
 import { hexBolt, plate, rib, turned } from './barPieces.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
-import { finStack, piercedSheet, roundHole } from './detail/sports.ts';
+import { finStack, piercedSheet } from './detail/sports.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { CHOKE_KNOB, CHOKE_MARK } from './tz65Detail.ts';
 import { chokeSymbol } from './hornetDetail.ts';
@@ -25,7 +25,7 @@ const round = (n: number, r: number, turn = 0): [number, number][] => Array.from
 function addCases(root: THREE.Object3D, MAT: MatSet, sheet: T185Sheet): void {
   const h = E.half;
   put(merged([
-    cast(E.case, 1, -0.004, h + 0.004), cast(E.case, -1, -0.004, h + 0.004), rib(0.0030, 0.226, 0.330, 0, 0.344, -0.026), // the two halves, and the joint standing proud between them
+    cast(E.case, 1, -0.004, h + 0.004), cast(E.case, -1, -0.004, h + 0.004), plate(E.case.map(([z, y]): [number, number] => [-(z + 0.026) * 1.012 + 0.026, 0.348 + (y - 0.348) * 1.016]), -0.0015, 0.0030, 0.0006).rotateY(Math.PI / 2), // the two halves, and the joint standing proud between them
     turned([h - 0.004, T185_CHAIN.front.y, T185_CHAIN.front.z + 0.012], [1, T185_CHAIN.front.y, T185_CHAIN.front.z + 0.012], [[0.0260, 0], [0.0240, 0.020], [0.0130, 0.022], [0.0130, 0.064], [0.0001, 0.066]], 12), // the chain sprocket's shaft
     box(0.112, 0.020, 0.150, 0, 0.452, E.barrel.z, 0.006),
   ]), MAT.engine, root, 'crankcase');
@@ -81,7 +81,7 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   const high = Array.from({ length: 6 }, (_, i): [number, number, number] => [0.112 + i * 0.0125, 0.138 - Math.max(0, i - 3) * 0.008, 0.168 - Math.max(0, i - 3) * 0.012]);
   put(merged([
     turned([0, -0.004, 0], [0, 1, 0], [[0.0480, 0], [0.0460, 0.108]], 14), box(0.100, 0.066, 0.120, 0, 0.142, 0, 0.010), finStack(low, 0.0036, 0.034), finStack(high, 0.0036, 0.030),
-    turned([-0.012, 0.128, 0.050], [-0.012, 0.128, 1], [[0.0280, 0], [0.0270, 0.062], [0.0001, 0.062]], 12), box(0.056, 0.050, 0.050, 0, 0.142, -0.080, 0.008), // the ports, ahead and behind
+    turned([-0.012, 0.150, 0.050], [-0.012, 0.150, 1], [[0.0250, 0], [0.0240, 0.044], [0.0001, 0.044]], 12), box(0.056, 0.050, 0.050, 0, 0.142, -0.080, 0.008), // the ports, ahead and behind
     ...[1, -1].map((s) => rib(0.0060, 0.196, 0.0150, s * 0.052, 0.096, 0.052)),
   ]), MAT.engine, barrel);
   // The cam's drive under its long polished cover on the left, the caps over the valves, and the top's nuts.
@@ -156,7 +156,7 @@ function addCarb(root: THREE.Object3D, MAT: MatSet): void {
 
 function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const X = T185_EXHAUST;
-  const line = new THREE.CatmullRomCurve3(X.path.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(18);
+  const line = new THREE.CatmullRomCurve3(X.path.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(15);
   put(sweepGeometry(line, X.r, { radial: 8 }), MAT.exhaust, root, 'header');
   const [f, n] = [X.path[0], X.path[1]];
   put(merged([turned(f, n, [[0.0001, -0.010], [0.0325, -0.010], [0.0325, -0.002], [0.0220, 0.000], [0.0220, 0.006], [0.0001, 0.006]], 14), ...[1, -1].map((s) => hexBolt([f[0] + s * 0.0225, f[1], f[2] - 0.004], [f[0] + s * 0.0225, f[1] - 0.003, f[2] + 0.012], 0.0060))]), MAT.steel, root, 'exhaustFlange');
@@ -173,11 +173,15 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   put(merged([turned([0, 0, 0], [0, 1, 0], [[X.r + 0.002, -0.030], [X.r + 0.002, 0], [r - 0.006, 0.016], [r, 0.018], [r + 0.002, 0.022], [r, 0.026], [r, long - 0.026], [r + 0.002, long - 0.022], [r, long - 0.018], [r - 0.008, long - 0.014], [0.0300, long - 0.012], [0.0280, long + 0.020], [0.0170, long + 0.022], [0.0160, long + 0.004]], 14)]), MAT.exhaust, can, 'silencer');
   partMark(can, 'exhaustJoint', 0, -0.020, 0); // where the pipe slides into the can under its clamp (#1463)
   put(new THREE.CircleGeometry(0.0168, 12).rotateX(-Math.PI / 2).translate(0, long + 0.008, 0), MAT.hole, can, 'silencerBaffle'); // named: kept apart, off with the can (#1615)
-  // The shield round the pipe where it passes your leg: a black sheet full of holes, on two clips.
+  // The shield round the pipe where it passes your leg: a black sheet with a row of slots, on two clips.
   const shield: Flat = [[0.110, 0.470], [0.122, 0.492], [0.112, 0.520], [0.060, 0.532], [-0.040, 0.546], [-0.104, 0.545], [-0.128, 0.524], [-0.118, 0.496], [-0.060, 0.480], [0.050, 0.466]];
-  const holes = Array.from({ length: 8 }, (_, i): [number, number][] => [0, 1, 2].map((j): [number, number] => [0.092 - i * 0.0265, 0.4825 + j * 0.0190 + i * 0.0022])).flat().filter(([z, y]) => !(z > 0.08 && y > 0.515) && !(z < -0.09 && y < 0.499));
+  const slots = Array.from({ length: 8 }, (_, i): [number, number][] => { const [z, y] = [0.082 - i * 0.0250, 0.4970 + i * 0.0030]; return [[z - 0.0045, y - 0.0130], [z + 0.0045, y - 0.0130], [z + 0.0105, y + 0.0130], [z + 0.0015, y + 0.0130]]; });
+  const sheet = piercedSheet(shield, slots, 0.0030);
+  const at = sheet.attributes.position;
+  for (let i = 0; i < at.count; i++) at.setZ(i, at.getZ(i) - (((at.getY(i) - 0.507) / 0.035) ** 2) * 0.0100); // rolled a little round the pipe
+  sheet.computeVertexNormals();
   put(merged([
-    piercedSheet(shield.map(([z, y]) => [z, y]), holes.map(([z, y]) => roundHole(z, y, 0.0060, 5)), 0.0030).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.06, 0, 1).normalize(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0.06).normalize()).setPosition(-0.1815, 0, 0)),
+    sheet.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.06, 0, 1).normalize(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0.06).normalize()).setPosition(-0.1815, 0, 0)),
     ...([[0.070, 0.496], [-0.070, 0.510]] as const).map(([z, y]) => rod([-0.158, y, z], [-0.1840 + z * 0.06, y, z], 0.0070, 8)),
   ]), MAT.frame, root, 'heatShield');
   // The strap the can hangs from, off the seat's rail.
@@ -195,5 +199,5 @@ export function addT185Engine(root: THREE.Object3D, MAT: MatSet, sheet: T185Shee
   addCarb(root, MAT);
   addExhaust(root, MAT);
   // The breather from the crankcase up behind the barrel to the air box.
-  put(bentTube([[-0.030, 0.462, -0.060], [-0.034, 0.500, -0.090], [-0.030, 0.540, -0.128], [-0.020, 0.548, -0.140]] satisfies Vec3[], 0.0060, { bend: 0.03, steps: 3, radial: 7 }), MAT.rubber, root);
+  put(bentTube([[-0.030, 0.436, -0.044], [-0.034, 0.500, -0.090], [-0.030, 0.540, -0.128], [-0.020, 0.548, -0.140]] satisfies Vec3[], 0.0060, { bend: 0.03, steps: 3, radial: 7 }), MAT.rubber, root);
 }

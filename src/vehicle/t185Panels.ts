@@ -37,7 +37,7 @@ const LOZENGE: [number, number][] = [[0.02, 0.36], [0.20, 0.04], [0.98, 0.04], [
 export function t185Sheet(): T185Sheet {
   const band = { colours: ['#2f7fd0', '#f2f2ee', BLUE], text: '185 S' };
   const { material, places: [left, right, badge, label, lozenge, size, name, drum] } = decalSheet([
-    { kind: 'band', opts: band }, { kind: 'band', opts: { ...band, lead: true } }, { kind: 'badge', opts: { maker: MAKER_FOR.t185, model: 'T185' } }, { kind: 'label', opts: { text: 'ALL TERRAIN', ink: '#e8e6df' } },
+    { kind: 'band', opts: band }, { kind: 'band', opts: { ...band, lead: true } }, { kind: 'badge', opts: { maker: MAKER_FOR.t185, model: 'T185' } }, { kind: 'label', opts: { text: 'ALL TERRAIN CYCLE', ink: '#e8e6df' } },
     { kind: 'panel', opts: { points: LOZENGE, shape: 2, colours: ['#f2f2ee', '#2f7fd0'] } }, { kind: 'lettering', opts: { text: '185 S', ink: BLUE } }, { kind: 'lettering', opts: { text: 'KESTREL', ink: 'rgba(40, 8, 4, 0.42)' } }, { kind: 'lettering', opts: { text: 'KESTREL', ink: '#1a1a1a' } },
   ]);
   return { material, left, right, badge, label, lozenge, size, name, drum };
@@ -94,7 +94,7 @@ export function addT185Tank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   const shut = (row: readonly Vec3[], dz: number): THREE.BufferGeometry => {
     const y = (row[0][1] + row[last][1]) / 2;
     const ring = [...row, [0, row[last][1] + 0.030, row[last][2]] satisfies Vec3];
-    return netSkin([ring, ring.map(([x, h, z]): Vec3 => [x * 0.86, y + (h - y) * 0.86, z + dz]), ring.map(([, , z]): Vec3 => [0, y, z + dz * 1.3])], { crease: 0.9, flip: dz < 0 });
+    return netSkin([ring, ring.map(([x, h, z]): Vec3 => [x * 0.86, y + (h - y) * 0.86, z + dz]), ring.map(([, , z]): Vec3 => [0, y, z + dz * 1.3])], { crease: 3.2, flip: dz < 0 });
   };
   const seam = net.map((row) => row[last]);
   const tank = put(bothSides(merged([
@@ -111,9 +111,9 @@ export function addT185Tank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
     put(bandSkin(tank, s, s > 0 ? sheet.left : sheet.right), sheet.material, root, 'stripe').userData.wearNookMax = NOOK;
     const { badge } = sheet;
     const wide = 0.118;
-    const on = laid([wide, wide / badge.shape], tank, [s * 0.4, 0.7870, 0.128], [-s, 0, 0], [0, -s * 0.12, -s], [6, 2], { across: badge.u, crop: badge.v });
+    const on = laid([wide, wide / badge.shape], tank, [s * 0.4, 0.7870, 0.128], [-s, 0, 0], [0, -s * 0.12, -s], [10, 4], { across: badge.u, crop: badge.v });
     if (!on) throw new TypeError('t185Panels: the badge hangs over the tank’s edge');
-    Object.assign(put(on, sheet.material, root, 'badge'), { renderOrder: 1 }).userData.wearNookMax = NOOK;
+    Object.assign(put(on.translate(s * 0.0008, 0, 0), sheet.material, root, 'badge'), { renderOrder: 1 }).userData.wearNookMax = NOOK;
   }
 }
 
@@ -134,7 +134,7 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   const from = (net: Vec3[][], n: number): Net => net.slice(n);
   const body = put(bothSides(merged([
     thinPanel(deck, { edges: ['first', 'last', 'end'], thick: 0.0035, back: 0.012, crease: 0.45 }), netSkin(middle, { crease: 0.45 }), turnedEdge(middle, 'first', { thick: 0.0035, back: 0.012 }),
-    turnedEdge(from(deck, 8), 'start', { thick: 0.030, back: 0 }), // the wall it turns down beside the seat
+    turnedEdge(from(deck, 8), 'start', { thick: 0.050, back: 0.010 }), // the wall it turns down beside the seat
   ])), paint, root, 'rearBody');
   for (const s of [1, -1]) {
     const flap = fairNet(T185_FLARE.map((row) => row.map(([x, y, z]): Vec3 => [x, y, z])).reverse(), { along: 2, across: 2 });
@@ -145,7 +145,7 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   body.updateMatrixWorld(true);
   const down: Vec3 = [0, -0.93, 0.36];
   put(mergeGeometries([
-    ...[1, -1].flatMap((s) => [stuck(sheet.lozenge, 0.142, body, [s * 0.246, 0.900, -0.800], down, [-1, 0, 0], [4, 2]), stuck(sheet.size, 0.100, body, [s * 0.244, 0.900, -0.800], down, [-1, 0, 0], [3, 1], 0.0006)]),
+    ...[1, -1].flatMap((s) => [stuck(sheet.lozenge, 0.142, body, [s * 0.232, 0.900, -0.782], down, [-1, 0, 0], [4, 2]), stuck(sheet.size, 0.100, body, [s * 0.230, 0.900, -0.782], down, [-1, 0, 0], [3, 1], 0.0006)]),
     stuck(sheet.name, 0.150, body, [0, 0.900, -0.812], down, [-1, 0, 0], [2, 1]),
   ]), sheet.material, root, 'deckBadges').userData.wearNookMax = NOOK;
   // Its screws, each with a washer: three along the side and two across the back.
@@ -169,8 +169,8 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   put(bothSides(thinPanel(quad([a, b, c, d], 0.004), { thick: 0.003, back: 0.010 })), paint, root);
   const plates = put(bothSides(rubberSheet(out(quad(T185_PANEL.label, 0.0045, 1), 0.0036), 0.005)), MAT.plastic, root);
   plates.updateMatrixWorld(true);
-  put(mergeGeometries([1, -1].map((s) => stuck(sheet.label, 0.074, plates, [s * 0.4, 0.560, -0.190], [-s, 0, 0], [s * 0.16, -0.10, -s], [2, 1]))), sheet.material, root, 'panelLabel').userData.wearNookMax = NOOK;
-  put(merged(pair(T185_LOOP, 0.0085, { bend: 0.040, steps: 4, radial: 7 })), MAT.chrome, root);
+  put(mergeGeometries([1, -1].map((s) => stuck(sheet.label, 0.080, plates, [s * 0.4, 0.560, -0.190], [-s, 0, 0], [s * 0.16, -0.10, -s], [2, 1]))), sheet.material, root, 'panelLabel').userData.wearNookMax = NOOK;
+  put(bentTube([...T185_LOOP.slice(0, -1), ...T185_LOOP.slice(0, -1).reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0085, { bend: 0.040, steps: 4, radial: 7 }), MAT.chrome, root);
   // The tail lamp on its bracket under the back edge, where the loop goes round it.
   const [, ly, lz] = T185_TAIL;
   put(merged([box(0.104, 0.040, 0.020, 0, ly, lz + 0.008, 0.004), rib(0.040, 0.004, 0.062, 0, ly + 0.006, lz + 0.040), rod([-0.128, 0.588, -0.744], [0.128, 0.588, -0.744], 0.0085, 8), rib(0.034, 0.024, 0.006, 0, ly - 0.003, lz + 0.052)]), MAT.frame, root);
@@ -200,7 +200,7 @@ export function addT185Seat(root: THREE.Object3D, MAT: MatSet, seatMat: THREE.Ma
   const shut = (row: readonly Vec3[], dz: number): THREE.BufferGeometry => netSkin([
     row, row.map(([x, y, z]): Vec3 => [x * 0.97, y - (y - row[last][1]) * 0.35, z + dz]), row.map(([x, , z]): Vec3 => [x * 0.93, row[last][1] - 0.004, z + dz * 0.9]), row.map(([, , z]): Vec3 => [0, row[last][1] - 0.004, z + dz * 0.5]),
   ], { crease: 0.7, flip: dz < 0 });
-  const cover = bothSides(merged([netSkin(pressed, { crease: 0.5 }), turnedEdge(net, 'end', { thick: 0.003, back: 0.012 }), shut(net[0], -0.010), shut(net[net.length - 1], 0.010)]));
+  const cover = bothSides(merged([netSkin(pressed, { crease: 0.9 }), turnedEdge(net, 'end', { thick: 0.003, back: 0.012 }), shut(net[0], -0.010), shut(net[net.length - 1], 0.010)]));
   const at = cover.attributes.position;
   const hide = Array.from({ length: at.count }, (_, i) => [at.getX(i) + Math.sign(at.getX(i)) * (0.75 - at.getY(i)), at.getZ(i)]).flat();
   put(trimScale(cover.setAttribute('uv', new THREE.Float32BufferAttribute(hide, 2)), 'vinyl'), seatMat, root, 'seat');
@@ -219,9 +219,9 @@ export function addT185FrontFender(wheel: THREE.Object3D, MAT: MatSet, paint: TH
     return [at(0, 0), at(0.52, 0.02), at(0.84, 0.09), at(0.965, 0.22), at(1, 0.44), at(1, 1)];
   }), { along: 2, across: 1 });
   put(here(bothSides(thinPanel(net, { edges: ['first', 'last', 'end'], thick: 0.0035, back: 0.009 }))), paint, wheel, 'frontFender');
-  const flap = fairNet(T185_FRONT_FLAP.map(({ z, y, half }): Vec3[] => across([[0, y, z], [half * 0.55, y + 0.001, z - 0.001], [half, y + 0.004, z - 0.010]])), { along: 2, across: 1 });
+  const flap = fairNet(T185_FRONT_FLAP.map(({ z, y, half }): Vec3[] => across([[0, y, z], [half * 0.55, y + 0.001, z - 0.001], [half, y + 0.004, z + (y > 0.41 ? 0.004 : -0.010)]])), { along: 2, across: 1 });
   put(here(rubberSheet(flap, 0.005)), MAT.rubber, wheel, 'frontFlap');
-  put(here(merged([1, -1].flatMap((s) => [turned([s * 0.100, 0.451, 0.274], [s * 0.106, 0.451, 0.300], [[0.0090, 0], [0.0090, 0.0165], [0.0065, 0.0170], [0.0060, 0.0195], [0.0001, 0.0205]], 8), hexBolt([s * 0.131, 0.611, 0.500], [s * 0.142, 0.611, 0.500], 0.0075)]))), MAT.chrome, wheel);
-  // The lugs on the legs it is bolted to.
-  put(here(merged([1, -1].map((s) => plate([[-0.484, 0.596], [-0.488, 0.626], [-0.510, 0.626], [-0.518, 0.596]], s * 0.1420 - 0.004, 0.008, 0.0015).rotateY(Math.PI / 2)))), paint, wheel);
+  put(here(merged([1, -1].flatMap((s) => [turned([s * 0.100, 0.451, 0.274], [s * 0.106, 0.451, 0.300], [[0.0090, 0], [0.0090, 0.0165], [0.0065, 0.0170], [0.0060, 0.0195], [0.0001, 0.0205]], 8), hexBolt([s * 0.158, 0.611, 0.496], [s * 0.1690, 0.611, 0.496], 0.0085)]))), MAT.chrome, wheel);
+  // The bosses on the legs it is bolted to.
+  put(here(merged([1, -1].map((s) => rod([s * 0.108, 0.611, 0.496], [s * 0.134, 0.611, 0.496], 0.0110, 8)))), paint, wheel);
 }

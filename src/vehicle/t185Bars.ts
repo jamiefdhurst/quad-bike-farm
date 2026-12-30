@@ -81,13 +81,13 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   const spoon: [number, number][] = [[-0.0070, 0.0050], [0.0040, 0.0085], [0.0200, 0.0100], [0.0330, 0.0090], [0.0385, 0.0030], [0.0385, -0.0040], [0.0320, -0.0090], [0.0190, -0.0085], [0.0040, -0.0065], [-0.0070, -0.0045]];
   put(thumbPaddle(spoon, 0.010, 8, 0.0058).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.66).setPosition(0.0030, -0.0140, 0.0180)), MAT.plastic, paddle, 'thumbPad');
   // The cables, each out of its adjuster in a sweep over the lamp and down behind it by the frame's head.
-  const run = (pts: readonly Vec3[], steps = 3): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 5 });
+  const run = (pts: readonly Vec3[], steps = 2): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 5 });
   const [cx, cy, cz] = clutch;
-  put(merged([run([clutch, [cx - 0.050, cy + 0.004, cz + 0.030], [0.082, 0.050, 0.074], [0.046, -0.020, 0.068], [0.036, -0.100, 0.060], [0.030, -0.180, 0.058]])]), MAT.rubber, bars, 'clutchCable');
+  put(merged([run([clutch, [cx - 0.050, cy + 0.004, cz + 0.030], [0.088, 0.050, 0.074], [0.0775, -0.020, 0.064], [0.0775, -0.090, 0.058], [0.052, -0.190, 0.046]])]), MAT.rubber, bars, 'clutchCable');
   const [from, to] = [at(-0.0210, 0.0040, 0.0120), at(-0.0560, 0.0080, 0.0140)];
-  put(merged([boot(from, to, 0.0080, 0.0048, 2, 8), run([to, [to[0] + 0.050, to[1] + 0.004, to[2] + 0.020], [-0.092, 0.066, 0.046], [-0.046, 0.000, 0.060], [-0.034, -0.090, 0.054], [-0.028, -0.180, 0.058]])]), MAT.rubber, bars, 'throttleCable');
+  put(merged([boot(from, to, 0.0080, 0.0048, 2, 8), run([to, [to[0] + 0.050, to[1] + 0.004, to[2] + 0.020], [-0.096, 0.056, 0.058], [-0.0775, -0.020, 0.058], [-0.0770, -0.090, 0.050], [-0.050, -0.190, 0.040]])]), MAT.rubber, bars, 'throttleCable');
   const [bx, by, bz] = brake;
-  put(merged([run([brake, [bx + 0.050, by + 0.004, bz + 0.026], [-0.074, 0.040, 0.082], [-0.034, -0.030, 0.076], [-0.018, -0.100, 0.066], [-0.012, -0.180, 0.060]])]), MAT.rubber, bars, 'brakeCable');
+  put(merged([run([brake, [bx + 0.050, by + 0.004, bz + 0.026], [-0.084, 0.040, 0.078], [-0.0785, -0.020, 0.069], [-0.0785, -0.090, 0.062], [-0.056, -0.190, 0.052]])]), MAT.rubber, bars, 'brakeCable');
 }
 
 /** The two red tubes with the bridges that hold them, the bars' clamps, and the stem through the frame's head. */
@@ -95,13 +95,13 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void
   const { tube: T, bridge, clamp } = T185_FORK;
   put(merged([
     ...[1, -1].flatMap((s) => [
-      turned(onFork(s * T.x, T.y0), onFork(s * T.x, 1), [[T.r - 0.0010, 0], [T.r + 0.0014, 0.004], [T.r + 0.0014, 0.186]], 14), // rolled in at its foot, where the leg goes in
+      turned(onFork(s * T.x, T.y0), onFork(s * T.x, 1), [[T.r - 0.0010, 0], [T.r + 0.0014, 0.004], [T.r + 0.0014, 0.186]], 11), // rolled in at its foot, where the leg goes in
     ]),
     plate([[-0.112, -0.020], [-0.060, -0.030], [0.060, -0.030], [0.112, -0.020], [0.126, 0], [0.112, 0.022], [0.040, 0.064], [-0.040, 0.064], [-0.112, 0.022], [-0.126, 0]], -0.012, 0.024, 0.0040).applyMatrix4(square(bridge)),
   ]), paint, bars);
   const top = square(clamp);
   put(merged([
-    plate([[-0.114, -0.026], [-0.040, -0.034], [0.040, -0.034], [0.114, -0.026], [0.134, 0], [0.114, 0.026], [0.050, 0.070], [-0.050, 0.070], [-0.114, 0.026], [-0.134, 0]], -0.012, 0.026, 0.0045).applyMatrix4(top),
+    plate([[-0.118, -0.029], [-0.040, -0.034], [0.040, -0.034], [0.118, -0.029], [0.137, -0.010], [0.137, 0.010], [0.118, 0.029], [0.050, 0.070], [-0.050, 0.070], [-0.118, 0.029], [-0.137, 0.010], [-0.137, -0.010]], -0.012, 0.026, 0.0045).applyMatrix4(top),
   ]), MAT.alloy, bars, 'clampBlock');
   const [, by, bz] = BAR[BAR.length - 1];
   put(merged([rod(onFork(0, bridge, -0.046), onFork(0, clamp, -0.046), 0.0140, 10), ...[1, -1].map((s) => plate(roundedOutline(0.040, 0.074, 0.010, 1, [0, 0]), -0.0170, 0.0340, 0.0040).rotateY(Math.PI / 2).rotateX(0.10).translate(s * 0.038, by - 0.026, bz + 0.004))]), MAT.alloy, bars);
@@ -111,16 +111,16 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void
   ]), MAT.steel, bars);
 }
 
-/** A closed skin over rings of points, each as many as the next, its faces outward: a shell off its cross sections. */
-function shellOf(rings: readonly (readonly Vec3[])[]): THREE.BufferGeometry {
+/** A skin over rings of points, each as many as the next and run the same way round, its faces outward for rings from the front back: a shell off its cross sections, its last ring shut unless `open`. */
+function shellOf(rings: readonly (readonly Vec3[])[], open = false): THREE.BufferGeometry {
   const pos: number[] = [];
   for (let i = 0; i + 1 < rings.length; i++) {
     const [a, b] = [rings[i], rings[i + 1]];
-    for (let j = 0; j < a.length; j++) { const k = (j + 1) % a.length; pos.push(...a[j], ...a[k], ...b[j], ...b[j], ...a[k], ...b[k]); }
+    for (let j = 0; j < a.length; j++) { const k = (j + 1) % a.length; pos.push(...a[j], ...b[j], ...a[k], ...b[j], ...b[k], ...a[k]); }
   }
   const end = rings[rings.length - 1];
   const mid = [0, 1, 2].map((axis) => end.reduce((sum, p) => sum + p[axis], 0) / end.length);
-  end.forEach((p, j) => pos.push(...p, ...end[(j + 1) % end.length], ...mid));
+  if (!open) end.forEach((p, j) => pos.push(...p, ...mid, ...end[(j + 1) % end.length]));
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
   return g;
@@ -136,7 +136,7 @@ function flutedGlass(w: number, h: number): THREE.BufferGeometry {
     const [u, v] = [p.getX(i), p.getY(i)];
     const inset = Math.max(0, Math.abs(v) - 0.72) / 0.28; // the corners are rounded
     const flute = (i % (cols + 1)) % 2;
-    p.setXYZ(i, u * (w / 2) * (1 - inset * inset * 0.10), v * (h / 2), 0.010 * (1 - u * u) * (1 - v * v * 0.6) + (flute ? 0.0012 : 0) * (1 - u ** 8));
+    p.setXYZ(i, u * (w / 2) * (1 - inset * inset * 0.03), v * (h / 2), 0.010 * (1 - u * u) * (1 - v * v * 0.6) + (flute ? 0.0012 : 0) * (1 - u ** 8));
     const k = Math.hypot(u * 0.9, v);
     const light = (0.30 + 0.40 * Math.exp(-(((k - 0.66) / 0.28) ** 2)) + 0.10 * v) * (flute ? 1.10 : 0.80);
     colour.set([light, light * 0.97, light * 0.88], i * 3);
@@ -154,8 +154,8 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensM
   put(shellOf(L.rings.map(([z, y, w, h]) => ring(w, h, y, z))), paint, bars, 'lampHousing');
   const { z, y, w, h } = L.rim;
   const lip = (a: number, d: number): Vec3[] => ring(w - a * 2, h - a * 2, y, z + d, 0.026 - a);
-  put(shellOf([lip(0.0100, 0.0050), lip(0.0060, 0.0085), lip(0.0015, 0.0065), lip(0, 0.0005), lip(0.0015, -0.0090), lip(0.0100, -0.0100)].reverse().map((r) => r.slice().reverse())), MAT.chrome, bars, 'lampRim');
-  put(flutedGlass(w - 0.018, h - 0.018).translate(...local([0, y, z + 0.0050])), lensMat, bars, 'headlight');
+  put(shellOf([lip(0.0100, 0.0050), lip(0.0060, 0.0085), lip(0.0015, 0.0065), lip(0, 0.0005), lip(0.0015, -0.0090), lip(0.0100, -0.0100)], true), MAT.chrome, bars, 'lampRim');
+  put(flutedGlass(w - 0.016, h - 0.016).translate(...local([0, y, z + 0.0042])), lensMat, bars, 'headlight');
   const [bx, by, bz] = L.bolt;
   const arm: [number, number][] = ([[bz + 0.014, by + 0.010], [bz + 0.016, by - 0.006], [bz + 0.006, by - 0.016], [0.424, 0.806], [0.396, 0.798], [0.376, 0.812], [0.374, 0.856], [0.396, 0.866], [0.424, 0.850], [bz + 0.004, by + 0.016]] as const).map(([a, b]): [number, number] => [-(a - OZ), b + T185_STOOD - OY]);
   put(merged([1, -1].map((s) => plate(arm, s * (bx + 0.0040) - 0.0020, 0.0040, 0.0008).rotateY(Math.PI / 2))), MAT.frame, bars);
@@ -166,7 +166,7 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensM
 
 /** The bars and all that turns with them; the key is t185Key.ts's. */
 export function addT185Bars(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): void {
-  put(wholeBar(BAR, TUBE, 0.040, 7), MAT.chrome, bars);
+  put(wholeBar(BAR, TUBE, 0.026, 8), MAT.chrome, bars);
   standGrips(bars, BAR, grip(), MAT.rubber);
   addControls(bars, MAT);
   addFork(bars, MAT, paint);

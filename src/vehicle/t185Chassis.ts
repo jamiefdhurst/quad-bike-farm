@@ -16,13 +16,13 @@ import { forkZ, T185_ARM, T185_CHAIN, T185_FORK, T185_FRAME, T185_PEGS, T185_RAK
 const R = T185_WHEELS.radius;
 
 let shared: THREE.BufferGeometry | undefined;
-const tyre = (): THREE.BufferGeometry => (shared ??= treadTyre('trikeKnob', { radius: R, width: T185_WHEELS.width, rimR: T185_WHEELS.rim, segments: 27, open: true }));
+const tyre = (): THREE.BufferGeometry => (shared ??= treadTyre('trikeKnob', { radius: R, width: T185_WHEELS.width, rimR: T185_WHEELS.rim, segments: 24, open: true }));
 
 /** The tyre on its silver rim, two dishes back to back with a small pressed hub deep between them: all of it turns with the wheel. `front` has a hub each side of the axle, the back ones a big nut outside. */
 export function buildT185Spin(spin: THREE.Object3D, MAT: MatSet, front: boolean, side: number): void {
   const { rim: r, rimHalf: h } = T185_WHEELS;
   put(tyre(), MAT.rubber, spin);
-  const half: [number, number][] = [[r + 0.0060, h - 0.0060], [r + 0.0085, h], [r + 0.0060, h + 0.0040], [r - 0.0060, h - 0.0060], [r - 0.0090, h - 0.0300], [r - 0.0170, h - 0.0400], [r - 0.0200, 0.034], [r - 0.0300, 0.020], [0.0320, 0.018]];
+  const half: [number, number][] = [[r + 0.0060, h - 0.0060], [r + 0.0085, h], [r + 0.0060, h + 0.0040], [r - 0.0080, h - 0.0080], [r - 0.0170, h - 0.0380], [r - 0.0220, 0.026], [0.0320, 0.018]];
   put(strip(toCreasedNormals(lathe([...half, ...half.slice().reverse().map(([a, b]): [number, number] => [a, -b])], 22), 0.5).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
   const nuts = (s: number): THREE.BufferGeometry[] => Array.from({ length: 4 }, (_, i) => { const a = (i / 4) * Math.PI * 2 + 0.6; return hexBolt([s * 0.014, Math.sin(a) * 0.043, Math.cos(a) * 0.043], [s * 0.028, Math.sin(a) * 0.043, Math.cos(a) * 0.043], 0.0085); });
   put(merged([
@@ -38,7 +38,7 @@ export function buildT185Fork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE.M
   const F = T185_FORK;
   const at = (s: number, x: number, y: number): Vec3 => [s * x, y - R, forkZ(y) - T185_WHEELS.frontZ];
   put(merged([1, -1].flatMap((s) => [
-    bentTube(F.legs.map(([x, y]) => at(s, x, y)), F.r, { bend: 0.018, steps: 1, radial: 8 }),
+    bentTube(F.legs.map(([x, y]) => at(s, x, y)), F.r, { bend: 0.018, steps: 1, radial: 7 }),
     plate([[-0.024, -0.030], [0.024, -0.030], [0.028, -0.008], [0.022, 0.036], [-0.022, 0.036], [-0.028, -0.008]], s * 0.1610 - 0.007, 0.014, 0.003).rotateY(Math.PI / 2), // the flat foot the axle goes through
   ])), paint, wheel);
   put(merged([rod([-0.170, 0, 0], [0.170, 0, 0], 0.0095, 12), ...[1, -1].flatMap((s) => [hexBolt([s * 0.166, 0, 0], [s * 0.182, 0, 0], 0.0145), rod([s * 0.180, 0, 0], [s * 0.190, 0, 0], 0.0080, 6)])]), MAT.chrome, wheel);
@@ -59,7 +59,8 @@ export function addT185Frame(root: THREE.Object3D, MAT: MatSet): void {
     rod([-0.100, 0.300, -0.243], [0.100, 0.300, -0.243], 0.0130, 7), rod([-0.074, 0.160, -0.030], [0.074, 0.160, -0.030], 0.0110, 6), rod([-0.090, 0.160, -0.152], [0.090, 0.160, -0.152], 0.0110, 6), rod([-0.082, 0.592, -0.350], [0.082, 0.592, -0.350], 0.0100, 6),
     ...[1, -1].map((s) => facing(F.plate, s * 0.0230 - 0.002, 0.004)), rod([-0.022, 0.286, 0.140], [0.022, 0.286, 0.140], 0.0110, 8),
     box(0.150, 0.004, 0.150, 0, 0.1465, -0.090, 0.001), // the plate that takes the knocks underneath
-    ...[1, -1].map((s) => rib(0.010, 0.016, 0.030, s * 0.150, 0.603, -0.292)), rod([-0.150, 0.600, -0.292], [0.150, 0.600, -0.292], 0.0070, 7), rod([-0.146, 0.470, -0.194], [0.146, 0.470, -0.194], 0.0070, 7), // what the side panels and the mudguard are screwed to
+    ...pair([[0.152, 0.590, -0.300], [0.150, 0.624, -0.400], [0.141, 0.646, -0.500]], 0.0140, { bend: 0.03, steps: 1, radial: 5 }), // what the seat's edges and the mudguard rest on, so no daylight shows between them
+    ...[1, -1].map((s) => rib(0.032, 0.060, 0.120, s * 0.146, 0.572, -0.306)), rod([-0.150, 0.600, -0.292], [0.150, 0.600, -0.292], 0.0070, 7), rod([-0.146, 0.470, -0.194], [0.146, 0.470, -0.194], 0.0070, 7), // what the side panels and the mudguard are screwed to
     rod([-0.300, 0.612, -0.560], [0.300, 0.612, -0.560], 0.0085, 8), ...[1, -1].map((s) => rod([s * 0.300, 0.612, -0.560], [s * 0.300, 0.677, -0.560], 0.0085, 6)),
   ]), MAT.frame, root);
   put(merged(F.bolts.flatMap(([z, y]) => [1, -1].map((s) => hexBolt([s * 0.018, y, z], [s * 0.034, y, z], 0.0090)))), MAT.chrome, root).userData.farOff = true;
@@ -122,7 +123,7 @@ export function addT185RearEnd(root: THREE.Object3D, MAT: MatSet): T185Sprung {
   put(merged([
     plate([[-0.196, 0.392], [-0.180, 0.350], [-0.190, 0.312], [-0.222, 0.300], [-0.262, 0.312], [-0.300, 0.396]].map(([a, b]): [number, number] => [-a, b + up]), T185_CHAIN.x + 0.0110, 0.0030, 0.0008).rotateY(Math.PI / 2), // and down over the engine's sprocket
     plate(top.map(([a, b]): [number, number] => [-a, b + up]), T185_CHAIN.x + 0.0110, 0.0030, 0.0008).rotateY(Math.PI / 2),
-    ...top.slice(1, 5).map(([a, b], i) => { const [c, d] = top[i + 2]; return box(0.0290, 0.0030, Math.hypot(a - c, b - d) + 0.003, 0, 0, 0, 0.0008).rotateX(Math.atan2(b - d, c - a) * -1).translate(T185_CHAIN.x - 0.0005, (b + d) / 2 + up, (a + c) / 2); }),
+    ...top.slice(1, 5).map(([a, b], i) => { const [c, d] = top[i + 2]; return box(0.0290, 0.0030, Math.hypot(a - c, b - d) + 0.003, 0, 0, 0, 0.0008).rotateX(-Math.atan2(b - d, a - c)).translate(T185_CHAIN.x - 0.0005, (b + d) / 2 + up, (a + c) / 2); }),
     rib(0.040, 0.0040, 0.016, T185_CHAIN.x - 0.022, 0.4100 + up, -0.400), rib(0.0040, 0.110, 0.016, A.x + 0.0215, 0.356 + up, -0.400),
   ]), MAT.frame, chain, 'chainGuard');
   const axle = new THREE.Group();
