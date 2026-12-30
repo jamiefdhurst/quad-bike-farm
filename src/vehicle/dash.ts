@@ -370,11 +370,11 @@ function buildUrsa(): Dash {
       if (line) { ctx.strokeStyle = line; ctx.lineWidth = wide; ctx.stroke(); }
     };
     // A sunk pad each side round its two buttons, what they do cast above the upper and under the lower.
-    for (const px of [63, 255]) box(px, 34, 22, 64, 4, '#232527', '#3a3d40', 0.8);
-    text(ctx, 'HR/CLK', 74.5, 41, 3.4, MOULDED, { align: 'center', weight: 'bold' });
-    text(ctx, 'TRIP/ODO', 74.5, 94, 3.2, MOULDED, { align: 'center', weight: 'bold' });
-    text(ctx, 'H', 266, 41, 4.6, MOULDED, { align: 'center', weight: 'bold' });
-    text(ctx, 'M', 266, 95, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    for (const px of [68.5, 252.5]) box(px, 35, 19, 62, 4, '#232527', '#3a3d40', 0.8);
+    text(ctx, 'HR/CLK', 78, 41, 3.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'TRIP/ODO', 78, 93.5, 3, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'H', 262, 41, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'M', 262, 94.5, 4.6, MOULDED, { align: 'center', weight: 'bold' });
     // The black window, with a step round it.
     box(90, 18, 160, 88, 9, '#1a1b1d', '#393c3f', 1.4);
     box(92.5, 20.5, 155, 83, 7, '#0b0b0c', null);

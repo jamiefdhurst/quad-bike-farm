@@ -276,7 +276,7 @@ export function addUrsaFootwells(root: THREE.Object3D, MAT: MatSet, at: Vec3 = [
 const RIGHT_CASE: readonly (readonly [number, number])[] = [[-0.172, 0.560], [-0.155, 0.618], [-0.114, 0.668], [-0.050, 0.690], [0.030, 0.690], [0.110, 0.676], [0.165, 0.645], [0.196, 0.586], [0.200, 0.510], [0.182, 0.452], [0.140, 0.420], [0.083, 0.424], [0.030, 0.450], [-0.050, 0.470], [-0.130, 0.488], [-0.165, 0.520]];
 const LEFT_CASE: readonly (readonly [number, number])[] = [[0.196, 0.470], [0.180, 0.530], [0.130, 0.566], [0.040, 0.572], [-0.011, 0.602], [-0.074, 0.624], [-0.150, 0.632], [-0.196, 0.592], [-0.205, 0.525], [-0.188, 0.460], [-0.150, 0.420], [0.000, 0.404], [0.130, 0.396], [0.180, 0.420]];
 
-/** The engine's black covers: on the right the belt's long case with a dome at its front, on the left the flywheel's round cover with the drive's behind it; over the right one the silver pipe. */
+/** The engine's black covers: on the right the belt's long case with a dome at its front, on the left the flywheel's round cover with the drive's behind it. */
 export function addUrsaEngine(engine: THREE.Object3D, MAT: MatSet): void {
   const long = (z: number, y: number, deep: number, tall: number, s: number, x: number) => strip(paddedSlab(deep, tall, 0.018, 0.055)).rotateY(s * (Math.PI / 2)).translate(s * x, y, z);
   put(merged([
@@ -342,7 +342,7 @@ export function ursaRim(rimR: number, width: number, side: number): { rim: THREE
   return out;
 }
 
-/** The exhaust: silver from the engine back over the belt's cover, in to a short round can tucked under the tail on the right, its small outlet turned down. Each part of the can that comes off with it is named. */
+/** The exhaust: silver from the engine back inside the right side cover, which hides it but from behind (the photographed one has lost its cover, so it shows there), in to a short round can tucked under the tail on the right, its small outlet turned down. Each part of the can that comes off with it is named. */
 export function addUrsaExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vector3 {
   const at: Vec3 = [-0.240, 0.732, -0.700];
   put(bentTube([[-0.030, 0.660, 0.250], [-0.110, 0.660, 0.290], [-0.150, 0.690, 0.180], [-0.158, 0.722, -0.060], [-0.175, 0.700, -0.260], [at[0], at[1], -0.420], [at[0], at[1], -0.500]], 0.021, { bend: 0.07, steps: 2, radial: 7 }), MAT.exhaust, engine, 'exhaustPipe');

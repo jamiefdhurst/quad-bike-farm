@@ -8,7 +8,7 @@ import { charcoal } from './dashParts.ts';
 
 export const URSA_DASH = { x: 56, y: 8, w: 228, h: 108, ox: 170, oy: 62 } as const;
 /** The buttons' middles in the drawing's millimetres, two to a side. */
-const BUTTONS = [[74, 52], [74, 80], [266, 52], [266, 80]] as const;
+const BUTTONS = [[77.5, 52], [77.5, 80], [262.5, 52], [262.5, 80]] as const;
 
 /** The plate's outline in the drawing's millimetres, `grow` in from its edge where it is less than nothing. */
 export function dashOutline(grow: number): [number, number][] {
@@ -24,7 +24,7 @@ export function ursaDashHousing(): THREE.Mesh {
   const edge = new THREE.ExtrudeGeometry(rim, { depth: 0.030, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelOffset: -0.002, bevelSegments: 1 }).translate(0, 0, -0.0390);
   const buttons = BUTTONS.map(([x, y]) => {
     const [u, v] = [(170 - x) * 0.001, (62 - y) * 0.001];
-    return turned([u, v, -0.0370], [u, v, -1], [[0.0084, 0], [0.0084, 0.0014], [0.0072, 0.0030], [0.0040, 0.0038], [0.0001, 0.0040]], 14);
+    return turned([u, v, -0.0370], [u, v, -1], [[0.0078, 0], [0.0078, 0.0014], [0.0068, 0.0030], [0.0040, 0.0038], [0.0001, 0.0040]], 14);
   });
   const tub = plate(outline(-1).map(({ x, y }): [number, number] => [x, y]), -0.0362, 0.0400, 0.0060); // shallow enough to clear the bars' cover as it turns under it
   const mesh = new THREE.Mesh(merged([edge, tub, ...buttons]), charcoal);

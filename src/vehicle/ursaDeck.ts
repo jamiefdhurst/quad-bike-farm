@@ -302,7 +302,7 @@ const COVER_EDGE: readonly Vec3[] = [
   [0.1070, 0.9270, 0.4720], [0.1030, 0.9310, 0.4950], [0.0890, 0.9380, 0.5170], [0.073, 0.9460, 0.5300], [0.044, 0.9500, 0.5360], [0, 0.9510, 0.5370],
 ];
 
-/** The black cover round the steering column, between the cowl and the tank: what the bars come up out of. Rings, from the lip down into the tank in to the column. */
+/** The black cover round the steering column, between the cowl and the tank: what the bars come up out of. Rings, from inside the tank out to the lip, undercut so the edge you see is the lip's own, and in to the column. */
 export function dashCoverGeometry(): THREE.BufferGeometry {
   const lip = fairLine(COVER_EDGE.map(([x, y, z], i): Vec3 => [x, y + 0.006 * Math.min(1, Math.max(0, (8 - i) / 3)), z]), 2);
   const inner = lip.map(([x, , z]): Vec3 => {
@@ -310,7 +310,7 @@ export function dashCoverGeometry(): THREE.BufferGeometry {
     return [(x / l) * COLUMN.r, COLUMN.y, COLUMN.z + ((z - COLUMN.z) / l) * COLUMN.r];
   });
   const mid = lip.map((p, i): Vec3 => [p[0] * 0.62 + inner[i][0] * 0.38, p[1] * 0.42 + (COLUMN.y + 0.003) * 0.58, p[2] * 0.62 + inner[i][2] * 0.38]);
-  return bothSides(netSkin([lip.map(([x, y, z]): Vec3 => [x, y - 0.040, z]), lip, mid, inner], { crease: 0.8 }));
+  return bothSides(netSkin([lip.map(([x, y, z]): Vec3 => [x * 0.80, y - 0.030, COLUMN.z + (z - COLUMN.z) * 0.85]), lip, mid, inner], { crease: 0.8 }));
 }
 
 /** The tray on the nose, and its tongues. */

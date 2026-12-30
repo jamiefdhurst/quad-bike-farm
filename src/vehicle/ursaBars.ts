@@ -176,7 +176,7 @@ export function buildUrsaRange(MAT: MatSet, sheet: Sheet): THREE.Group {
   return g;
 }
 
-/** The 12 volt socket under its rubber cap on the right mudguard, and the small round plug beside the filler. */
+/** The 12 volt socket under its rubber cap on the right mudguard. */
 export const ursaSocket = (): THREE.BufferGeometry => merged([
   turned([0, 0, 0], [0, 1, 0], [[0.0230, -0.012], [0.0230, 0.0030], [0.0205, 0.0055], [0.0175, 0.0055], [0.0165, 0.0095], [0.0140, 0.0110], [0.0001, 0.0112]], 14), box(0.0080, 0.0040, 0.0150, 0, 0.0065, -0.0210, 0.0014),
 ]);
