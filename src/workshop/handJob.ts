@@ -1618,7 +1618,7 @@ const ENGINE_SPECS: Record<string, VehicleJobSpec | undefined> = {
   asp: quadSpec('in the front of the engine, in the middle of the cylinder head', 21, { fourStroke: false, battery: false }),
   tz65: quadSpec('on top of the cylinder head', 21, { shows: [], fourStroke: false, pull: [0.026, 0.012, 0] }),
   t185: quadSpec('on the left of the cylinder head', 21, { shows: [], fourStroke: false, pull: [0.02, -0.045, 0.02] }),
-  // The old bike: its plug upright in the top of the head, and its points under the round cover on the left of the crankcase.
+  // The old bike: its plug leaning back out of the top of the head, and its points under the round cover on the left of the crankcase.
   plover: {
     shows: [],
     parts: {
