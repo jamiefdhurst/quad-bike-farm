@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boltsMesh } from '../world/kits/fixings.ts';
-import { bentTube, bootGeometry, rod, sweepGeometry } from './quadGeometry.ts';
+import { bentTube, lathe, rod, sweepGeometry } from './quadGeometry.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { fluteLens } from './detail/lamps.ts';
 import { paddedSlab, type Vec3 } from './detail/moulded.ts';
@@ -45,6 +45,7 @@ export function addRb300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
     // What is behind the side panel and at the feet of the mudguards: dark, not daylight.
     dark.push(plate(0.006, 0.150, 0.300, s * 0.165, 0.640, -0.200), plate(0.070, 0.240, 0.006, s * 0.200, 0.530, -0.262), plate(0.060, 0.170, 0.006, s * 0.198, 0.600, 0.285), plate(0.040, 0.050, 0.004, s * 0.230, 0.545, 0.2275), plate(0.050, 0.004, 0.130, s * 0.160, 0.740, -0.485), plate(0.050, 0.004, 0.110, s * 0.165, 0.770, 0.445));
   }
+  dark.push(plate(0.264, 0.004, 0.130, 0, 0.812, 0.520), plate(0.230, 0.026, 0.002, 0, 0.823, 0.5470)); // and under the cowl's foot, where it stands over the front mudguard
   put(merged(walls), black, root, 'innerWings');
   put(merged(dark), bothFaces(MAT.hole), root, 'darkParts');
   // The big round-headed bolts that hold the black on, where the photos have them: along each edge, across the nose, along the flaps and the shields' feet.
@@ -314,6 +315,28 @@ export function addRb300Pegs(root: THREE.Object3D, MAT: MatSet, at: Vec3 = [0.44
 const LEFT_CASE: readonly (readonly [number, number])[] = [[0.150, 0.420], [0.150, 0.500], [0.120, 0.540], [0.050, 0.552], [-0.030, 0.548], [-0.095, 0.530], [-0.120, 0.490], [-0.122, 0.410], [-0.090, 0.355], [0.000, 0.335], [0.095, 0.345], [0.135, 0.378]];
 const RIGHT_CASE: readonly (readonly [number, number])[] = [[-0.150, 0.400], [-0.150, 0.500], [-0.115, 0.565], [-0.040, 0.600], [0.030, 0.575], [0.110, 0.545], [0.145, 0.490], [0.145, 0.400], [0.100, 0.345], [-0.020, 0.330], [-0.110, 0.350]];
 
+/** The rubber gaiter round the steering column where it comes up out of the cowl's face: four soft rolls, each narrower than the one below, bending from square to the face at its foot to square to the column at its top. */
+function columnGaiter(): THREE.BufferGeometry {
+  const rolls = 4;
+  const [low, high] = [0.050, 0.030];
+  const outline: [number, number][] = [];
+  for (let i = 0; i < rolls; i++) {
+    const [y, r] = [i * 0.022, low + ((high - low) * i) / (rolls - 1)];
+    outline.push([r * 0.86, y], [r, y + 0.006], [r, y + 0.014]);
+  }
+  const top = rolls * 0.022 + 0.004;
+  outline.push([high * 0.80, rolls * 0.022], [0.010, top]);
+  const g = lathe(outline, 12);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const [y, z] = [p.getY(i), p.getZ(i)];
+    const lean = 0.34 - 0.71 * (y / top);
+    p.setXYZ(i, p.getX(i), 0.874 + y * 0.95 - z * Math.sin(lean), 0.503 - y * 0.36 + z * Math.cos(lean));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 /** What shows of the engine through the open sides: on the left the case with the starter's black round cover and the gear lever's boss, on the right the clutch's big silver one with the reverse knob over it. */
 export function addRb300Engine(engine: THREE.Object3D, MAT: MatSet): void {
   const heads = (outline: readonly (readonly [number, number])[], s: number): Vec3[] => outline.map(([z, y]): Vec3 => [s * 0.1605, y + (0.445 - y) * 0.15, z + (0.010 - z) * 0.12]);
@@ -327,7 +350,7 @@ export function addRb300Engine(engine: THREE.Object3D, MAT: MatSet): void {
     disc([[0.066, 0], [0.065, 0.020], [0.058, 0.026], [0.054, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, 0.055, 20), // the starter's cover
     disc([[0.030, 0], [0.030, 0.026], [0.024, 0.030], [0.001, 0.030]], 1, 0.150, 0.560, 0.120, 16), // the knob ahead of it, high range and low
     rod([0.150, 0.566, 0.040], [0.196, 0.572, -0.010], 0.0085, 6), // the pull handle
-    bootGeometry(0.075, 0.056, 0.030, 5).rotateX(0.34).translate(0, 0.888, 0.4995), // round the column where it comes up out of the cowl's face
+    columnGaiter(),
     // What is behind and round it all, so that no daylight shows where the real one has its hoses, coils and ducts.
     plate(0.026, 0.230, 0.130, 0.150, 0.565, 0.265), plate(0.026, 0.230, 0.130, -0.150, 0.565, 0.265), plate(0.180, 0.200, 0.200, 0, 0.600, -0.050),
   ]), MAT.rubber, engine, 'engineCovers');

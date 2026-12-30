@@ -205,6 +205,17 @@ describe("the RB300's shape", () => {
     expect(openTubeEnds([part('racks')], [part('cageLoop')]).length).toBeGreaterThan(20);
   });
 
+  it("shows only the dark under the cowl's foot, from ahead of it, not the insides", () => {
+    const root = part('bodyRoot');
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh && o.visible) solid.push(o); });
+    for (const eye of [[0, 1.15, 1.1], [0.35, 1.25, 1.05], [-0.35, 1.25, 1.05]].map((p) => root.localToWorld(new THREE.Vector3(...p)))) for (let x = -0.10; x <= 0.101; x += 0.02) for (const y of [0.830, 0.834, 0.838]) {
+      const p = root.localToWorld(new THREE.Vector3(x, y, 0.553));
+      const hit = new THREE.Raycaster(eye, p.clone().sub(eye).normalize()).intersectObjects(solid, false).find((h) => !/racks|decal/i.test(h.object.name));
+      expect(hit?.object.name, `${x.toFixed(2)}, ${y}`).toMatch(/tank$|frontPanel|darkParts|engineCovers/);
+    }
+  });
+
   it('shows no slit where two mouldings meet, from the side, from above and from your seat', () => {
     // Each seam as [its points, the way out of the skin at each].
     const column = (net, k) => { const n = netNormals(net); return [net.map((row) => row.at(k)), n.map((row) => row.at(k))]; };
@@ -221,6 +232,7 @@ describe("the RB300's shape", () => {
       'the tank cover and the side': column(fine(MIDDLE), 0),
       'the tank cover and the front mudguard': column(fine(TANK.slice(5)), 5),
       'the side panel and the piece over the engine': across(MIDDLE, 0),
+      "the tank cover's foot and the front mudguard": [across(TANK, -1)[0].slice(0, 14), across(TANK, -1)[1].slice(0, 14)],
     };
     const root = part('bodyRoot');
     const names = new Set(); // (not the bolts, whose heads stand past an edge with air between)

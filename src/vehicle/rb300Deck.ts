@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Vec3 } from './detail/moulded.ts';
 import { behindEdge, bothSides, fairLine, fairNet, netNormals, netSkin, otherSide, turnedEdge, type Net, type SkinOpts } from './detail/plastics.ts';
 
-// The RB300's plastics, tank cover and seat, measured off seven photos of one standard machine of 1999 (#2333; the issue has the links). Where each
+// The RB300's plastics, tank cover and seat, measured off the photos of one machine of 1999 (#2333; the issue has the links). Where each
 // camera stood was worked out from points marked in two or more of the photos, the published wheelbase (1.200 m) as the rule and the two sides mirror
 // images; each line was then marked in two photos and met in space. The tank cover, hidden by a bag on that one, is off an older one's photos.
 // Metres, x out from the middle (the left side; the right is its mirror image), y up from the ground, z forward. Pure geometry, no materials, so it
