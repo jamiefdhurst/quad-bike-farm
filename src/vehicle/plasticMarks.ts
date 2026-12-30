@@ -169,6 +169,13 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
         const h = cast(y);
         if (fits(h)) found = h;
       }
+      if (found && !fits(cast(found.point.y - 0.015)) && !fits(cast(found.point.y - 0.030))) found = null; // only its rim: too thin to show a crack
+      // A flat extension, standing straight out over the wheel (the RB300's, #2333): the crack is across the top of it, out to its edge.
+      if (!found && own.length) {
+        const hit = rayHit(own, root.localToWorld(new THREE.Vector3(side * (Math.abs(w.x) + 0.02), 1.1, z)), new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld), 0.7);
+        const top = hit && toLocal(hit);
+        if (top && top.normal.y > 0.7 && Math.sign(top.normal.x) === side) out[i] = frame(top, new THREE.Vector3(0, 0, front ? 1 : -1));
+      }
       if (!found) return;
       // The crack's middle a little below the flare's top edge, if the face carries on down there.
       const below = cast(found.point.y - 0.03);

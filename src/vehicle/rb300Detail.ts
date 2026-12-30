@@ -82,7 +82,7 @@ export function addRb300Wear(root: THREE.Object3D): void {
   cableTies(root, ties, { material: tieMat, name: 'mudguardTies' });
   // Oil weeping down the left case's face, from under the starter's cover.
   const oil = new THREE.MeshStandardMaterial({ color: 0x7a5420, roughness: 0.12, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const streak = (y: number, z: number, h: number, w: number) => rbox(0.002, h, w, 0.0008, oil, 0.1605, y, z, root, 'oilWeep');
+  const streak = (y: number, z: number, h: number, w: number) => mesh(new THREE.BoxGeometry(0.002, h, w).translate(0, y, z), oil, root, 'oilWeep').position.setX(0.1605);
   streak(0.392, 0.010, 0.014, 0.110);
   streak(0.372, 0.040, 0.040, 0.013);
   streak(0.368, -0.010, 0.048, 0.012);

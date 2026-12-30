@@ -1268,7 +1268,7 @@ function buildEngine(root: THREE.Object3D, sport: boolean, liquid = false, horne
   cyl.rotation.x = tilt;
   engine.add(cyl);
   rbox(0.16, 0.24, 0.16, 0.03, farm300 ? MAT.engineDark : MAT.engine, 0, 0.1, 0, cyl, 'cylinder');
-  partMark(cyl, 'engineTop', 0, farm300 || bruin ? 0.25 : 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
+  partMark(cyl, 'engineTop', 0, farm300 || bruin || rb300 ? 0.25 : 0.28, 0); // where the hoist hooks on to take the engine out (#1465)
   partMark(cyl, 'piston', 0, 0.03, 0.085); // the jobs inside the engine by hand (#1464): the piston, low in the barrel's front
   if (!sport) partMark(engine, 'crankNut', -0.16, 0.45, 0.1); // a four-stroke's crank nut, on the right behind the pull starter, turned to set its valves
   if (liquid) {
@@ -2290,6 +2290,7 @@ export function buildQuadModel({
   }
   prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : bruin ? { half: 0.170, y: 0.775, front: -0.200, trayFront: 0.120 } : rb300 ? { half: 0.140, y: 0.745, front: -0.120, trayFront: 0.110 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
   addHeadlightBeams(quad);
+  if (rb300) quad.userData.lightAhead = 0.06; // its guard's posts stand just ahead of its lamps
   if (bruin) quad.userData.lightAhead = 0.16; // its bumper's bright bar crosses in front of its lamps (effects/vehicleLights.ts)
   addTailLights(quad);
   mergeStatic(root);

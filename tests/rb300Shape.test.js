@@ -92,7 +92,7 @@ describe("the RB300's shape", () => {
     const [left, right] = size(flares, 'x');
     expect(Math.abs(right - left - 1.120), 'width').toBeLessThanOrEqual(NEAR);
     expect(Math.abs(size(['handlebars'], 'y')[1] - 1.105), 'height').toBeLessThanOrEqual(0.03);
-    expect(layout.wheels[0].z - layout.wheels[2].z - 1.200).toBeCloseTo(0.040, 6); // the handling's, 4 cm longer, so not moved
+    expect(layout.wheels[0].z - layout.wheels[2].z - 1.200).toBeCloseTo(0.040, 6); // the handling's, 4 cm longer than published, so not moved
   });
 
   it('has its lamps in the guard, where the real ones are, as big', () => {
@@ -112,6 +112,11 @@ describe("the RB300's shape", () => {
     const hits = new THREE.Raycaster(top, new THREE.Vector3(0, -1, 0)).intersectObjects([part('tankCap'), part('tank')], false);
     expect(hits[0].object.name).toBe('tankCap');
     expect(hits[0].point.y - hits.find((h) => h.object.name === 'tank').point.y).toBeGreaterThan(0.01);
+  });
+
+  it('throws its light from ahead of the guard, whose posts would shine white in it', () => {
+    const lamp = part('headlightBeam').getWorldPosition(new THREE.Vector3());
+    expect(lamp.z + model.userData.lightAhead).toBeGreaterThan(part('bodyRoot').localToWorld(new THREE.Vector3(0, 0, RB300_CAGE.z + RB300_CAGE.r)).z + 0.01);
   });
 
   it('has a mark for each of a driver\'s boots on the teeth of her pegs, and for a passenger\'s on the mudguards', () => {
@@ -162,6 +167,33 @@ describe("the RB300's shape", () => {
     expect(open.slice(0, 20)).toEqual([]);
   });
 
+  it('has nothing held by one end alone: the guard, the lamps, the hoop round the toolbox and the arms\' bosses all reach what carries them', () => {
+    const root = part('bodyRoot');
+    const near = (name, p) => Math.min(...model.getObjectsByProperty('name', name).map((m) => distance(m, root.localToWorld(new THREE.Vector3(...p)))));
+    const frame = [];
+    model.traverse((o) => { if (o.isMesh && o.visible && o.material === part('armBrackets').material && !/armBrackets|hitchPlate|footwell|grabRails|rackBlock/.test(o.name)) frame.push(o); });
+    const toFrame = (p) => Math.min(...frame.map((m) => distance(m, root.localToWorld(new THREE.Vector3(...p)))));
+    for (const s of [1, -1]) {
+      for (const [name, p, r] of [
+        ['cageLoop', [s * 0.113, 0.575, 0.7135], 0.013], // the guard's strut back to the frame
+        ['cageLoop', [0, RB300_CAGE.lowY, RB300_CAGE.lowZ], 0.015], // its foot, welded to the cross-tube
+        ['hitchPlate', [s * 0.190, 0.660, -0.840], 0.013], // the hoop
+        ['footwellLeft', [0.195, 0.302, -0.030], 0.013], ['footwellRight', [-0.195, 0.302, -0.030], 0.013], ['footwellLeft', [0.200, 0.302, -0.205], 0.013], ['footwellRight', [-0.200, 0.302, -0.205], 0.013], // the pegs and steps
+        ['armBrackets', [s * 0.165, 0.305, 0.73], 0.012], ['armBrackets', [s * 0.165, 0.305, 0.51], 0.012],
+      ]) {
+        expect(near(name, p), `${name} at ${p}`).toBeLessThan(r);
+        expect(toFrame(p), `the frame it ends in, ${name} at ${p}`).toBeLessThan(0.032);
+      }
+      for (const d of [0.11, -0.11]) for (const y of [0.24, 0.38]) expect(near('armBrackets', [s * 0.134, y, 0.62 + d]), `the boss at ${y}`).toBeLessThan(0.013);
+      expect(near('grabRails', [s * 0.226, REAR_RACK.y - 0.014, -0.640]), 'a grab rail').toBeLessThan(0.013);
+      expect(near('racks', [s * 0.226, REAR_RACK.y - 0.014, -0.640]), 'the rack it stands on').toBeLessThan(0.013);
+      for (const dx of [-0.036, 0.036]) {
+        expect(near('grilleSlats', [s * (RB300_FACE.lampX + dx), RB300_CAGE.midY, RB300_CAGE.z - 0.004]), 'a lamp\'s bracket').toBeLessThan(0.008);
+        expect(near('cageLoop', [s * (RB300_FACE.lampX + dx), RB300_CAGE.midY, RB300_CAGE.z - 0.004]), 'the guard it stands on').toBeLessThan(0.013);
+      }
+    }
+  });
+
   it('shows no slit where two mouldings meet, from the side, from above and from your seat', () => {
     // Each seam as [its points, the way out of the skin at each].
     const column = (net, k) => { const n = netNormals(net); return [net.map((row) => row.at(k)), n.map((row) => row.at(k))]; };
@@ -195,13 +227,13 @@ describe("the RB300's shape", () => {
           const face = Math.abs(new THREE.Vector3(...outs[i]).dot(p.clone().sub(eye).normalize()));
           if (face < 0.2) continue; // seen edge-on: what is past it is open air in front of the skin or behind it
           // Square across the seam as you see it from there, a millimetre at a time: a slit is a miss with plastic either side of it.
-          // (A skin seen nearly edge-on is met a good way past the seam, so the body anywhere within 0.3 m shuts it; a peg or a pipe beyond does not.)
+          // (A skin seen nearly edge-on is met a good way past the seam, so the body anywhere within 0.3 m shuts it, and the dark frame rail right behind it within 4 cm; a peg or a pipe beyond does not.)
           const over = new THREE.Vector3().subVectors(world(line[i + 1]), world(line[i - 1])).cross(p.clone().sub(eye)).normalize();
           const row = [];
           for (let mm = -10; mm <= 10; mm++) {
             ray.set(eye, p.clone().addScaledVector(over, mm / 1000).sub(eye).normalize());
             const hit = ray.intersectObjects([...names], false)[0];
-            row.push(!!hit && (hit.distance < far || (BODY.test(hit.object.name) && hit.distance < far + 0.3)));
+            row.push(!!hit && (hit.distance < far + 0.04 || (BODY.test(hit.object.name) && hit.distance < far + 0.3)));
             shot++;
           }
           if (row.slice(row.indexOf(true), row.lastIndexOf(true) + 1).includes(false)) holes.push(`${name} at ${line[i].map((v) => v.toFixed(3))} from ${at}: ${row.map((h) => (h ? '#' : '.')).join('')}`);
