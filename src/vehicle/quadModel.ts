@@ -45,13 +45,13 @@ import { addRb300Wear, addWinchHousing, cageMaterial } from './rb300Detail.ts';
 import { addHornetPlastics, addHornetTrim } from './hornetPlastics.ts';
 import { HORNET_CAP, seatGeometry as hornetSeat } from './hornetDeck.ts';
 import { addHornetBay, addHornetEnds, addHornetExhaust, addHornetFeet, addHornetFrame, addHornetSwingarm, buildHornetEngine, hornetArm, HORNET_ARMS, HORNET_BAY, HORNET_FOOT, HORNET_KIT, HORNET_PILLION, HORNET_PIVOT, HORNET_TAP_AT } from './hornetChassis.ts';
-import { addHornetControls, hornetBar, hornetBarAt, hornetCapGeometry, HORNET_PAD, HORNET_PERCH } from './hornetBars.ts';
+import { buildHornetBars, hornetCapGeometry, hornetChoke, HORNET_PAD } from './hornetBars.ts';
 import { spunFace, spunRim } from './detail/sports.ts';
-import { chokeSymbol } from './hornetDetail.ts';
 import { addAdderDecals, addAdderPlastics, adderSeatBlue } from './adderPlastics.ts';
-import { strapGeometry, ADDER_CAP, seatGeometry as adderSeat } from './adderDeck.ts';
-import { addAdderBay, addAdderEnds, addAdderExhaust, addAdderFeet, addAdderFrame, addAdderSwingarm, ADDER_ARMS, ADDER_FOOT, ADDER_KIT, ADDER_PILLION, ADDER_PIVOT, ADDER_REAR_SHOCK, ADDER_SHOCK, ADDER_TAP_AT, adderArm, adderArmHose, adderFrameBlue, adderHub, buildAdderEngine } from './adderChassis.ts';
-import { addAdderControls, adderBar, adderBarAt, adderCapGeometry, ADDER_CHOKE_AT, ADDER_CROSS, ADDER_PERCH, ADDER_THUMB } from './adderBars.ts';
+import { ADDER_CAP, seatGeometry as adderSeat } from './adderDeck.ts';
+import { addAdderBay, addAdderEnds, addAdderExhaust, addAdderFeet, addAdderFrame, addAdderSwingarm, ADDER_ARMS, ADDER_FOOT, ADDER_KIT, ADDER_PIVOT, ADDER_REAR_SHOCK, ADDER_SHOCK, ADDER_TAP_AT, adderArm, adderArmHose, adderFrameBlue, adderHub, buildAdderEngine } from './adderChassis.ts';
+import { buildAdderBars, adderCapGeometry, ADDER_CROSS } from './adderBars.ts';
+import { buildKnobTap } from './plateTap.ts';
 import { JUNIOR_CAP, JUNIOR_PERCH, JUNIOR_TYRES, seatGeometry as juniorSeat } from './juniorBody.ts';
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.ts';
 import {
@@ -609,28 +609,15 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   bars.name = 'handlebars';
   bars.userData.keep = true;
   const kit = podStyle === 'bruin'; // the Ursa, which takes what was the Bruin's pod with no choke lever, and what were the red's levers, drive switch and thumb throttle (farm300Controls.ts)
-  const adder = podStyle === 'racer'; // the Adder's own (adderBars.ts)
-  const hornet = podStyle === 'hornet' || adder; // the sport quads' bars rise in a V
-  const yellow = podStyle === 'hornet'; // the Hornet's own (hornetBars.ts)
-  const ownBarAt = yellow ? hornetBarAt : adder ? adderBarAt : null; // how high they are, along them
-  const perchX = yellow ? HORNET_PERCH : adder ? ADDER_PERCH : 0.262; // the lever perch's and throttle housing's place along the bar
-  const perchY = ownBarAt ? ownBarAt(perchX).y + 0.002 : 0.066; // they sit on the bar, which is lower out along a V
 
   // Bar with a slight sweep back towards the rider, in a clamp on a riser.
-  if (yellow) {
-    add(hornetBar(), cfg.bars, bars);
-    tube([0, -0.115, 0.018], [0, -0.056, -0.022], 0.0165, MAT.steel, bars);
-  } else if (adder) {
-    add(adderBar(), cfg.bars, bars);
-  } else {
-    pipe([[0.43, 0.072, -0.07], [0.2, 0.06, -0.012], [-0.2, 0.06, -0.012], [-0.43, 0.072, -0.07]], 0.011, cfg.bars, bars, { bend: 0.07, steps: 5 });
-    tube([0, 0, 0], [0, 0.05, -0.01], 0.02, MAT.steel, bars);
-    rbox(0.09, 0.03, 0.045, 0.01, MAT.engineDark, 0, 0.06, -0.012, bars);
-  }
+  pipe([[0.43, 0.072, -0.07], [0.2, 0.06, -0.012], [-0.2, 0.06, -0.012], [-0.43, 0.072, -0.07]], 0.011, cfg.bars, bars, { bend: 0.07, steps: 5 });
+  tube([0, 0, 0], [0, 0.05, -0.01], 0.02, MAT.steel, bars);
+  rbox(0.09, 0.03, 0.045, 0.01, MAT.engineDark, 0, 0.06, -0.012, bars);
   for (const s of [-1, 1]) {
     const grip = add(gripGeometry(0.115, 0.016), MAT.rubber, bars, s > 0 ? 'gripLeft' : 'gripRight');
     const a = new THREE.Vector3(s * 0.318, 0.0675, -0.042);
-    const b = hornet ? new THREE.Vector3(s * 0.433, 0.1075, -0.055) : new THREE.Vector3(s * 0.433, 0.0725, -0.07);
+    const b = new THREE.Vector3(s * 0.433, 0.0725, -0.07);
     grip.position.copy(a);
     grip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
     if (kit) {
@@ -638,26 +625,23 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
       continue;
     }
     // Brake lever on a perch, curving out ahead of the grip.
-    if (!(hornet && s < 0)) rbox(0.03, 0.026, 0.03, 0.008, MAT.engineDark, s * perchX, perchY, -0.018, bars); // (the sport quads' right perch is the thumb throttle's housing)
-    const leverMat = adder ? MAT.frame : MAT.alloy; // the Adder's are black, with a ball on the end
+    rbox(0.03, 0.026, 0.03, 0.008, MAT.engineDark, s * 0.262, 0.066, -0.018, bars);
     const lever = [[0, 0.004, 0.006], [s * 0.028, 0.01, 0.012], [s * 0.138, 0.01, -0.016], [s * 0.156, 0.006, -0.028]];
     if (s > 0) {
       // The left lever is also the parking brake: squeezed in and held by a red catch on the perch (poseParkBrake).
       const pivot = new THREE.Group();
       pivot.name = 'parkBrakeLever';
-      pivot.position.set(perchX, perchY, -0.018);
+      pivot.position.set(0.262, 0.066, -0.018);
       bars.add(pivot);
-      pipe(lever, adder ? 0.0065 : 0.0055, leverMat, pivot, { bend: 0.02 });
-      if (adder) add(new THREE.SphereGeometry(0.0105, 12, 8), leverMat, pivot).position.set(lever[3][0], lever[3][1], lever[3][2]);
+      pipe(lever, 0.0055, MAT.alloy, pivot, { bend: 0.02 });
       const catchBar = rbox(0.012, 0.008, 0.026, 0.003, new THREE.MeshStandardMaterial({ color: 0xc01818, roughness: 0.5 }), 0.03, 0.02, 0.0, bars, 'parkBrakeCatch');
-      catchBar.position.set(perchX + 0.03, perchY + 0.022, -0.012);
+      catchBar.position.set(0.262 + 0.03, 0.066 + 0.022, -0.012);
       catchBar.visible = false;
     } else {
       const g = new THREE.Group();
-      g.position.set(s * perchX, perchY, -0.018);
+      g.position.set(s * 0.262, 0.066, -0.018);
       bars.add(g);
-      pipe(lever, adder ? 0.0065 : 0.0055, leverMat, g, { bend: 0.02 });
-      if (adder) add(new THREE.SphereGeometry(0.0105, 12, 8), leverMat, g).position.set(lever[3][0], lever[3][1], lever[3][2]);
+      pipe(lever, 0.0055, MAT.alloy, g, { bend: 0.02 });
     }
   }
 
@@ -690,13 +674,9 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   } else if (podStyle === 'bruin' && chokeStyle === 'thumb') {
     // the Bruin's choke is the lever hanging from its pod, found below
   } else if (chokeStyle === 'thumb') {
-    if (adder) {
-      choke.position.set(...ADDER_CHOKE_AT); // on the pod's top, which addAdderControls makes
-    } else {
-      const chokeHousing = rbox(0.03, 0.026, 0.032, 0.008, MAT.plastic, 0.29, 0.07, -0.03, bars, 'chokeHousing');
-      chokeHousing.rotation.y = 0.2;
-      choke.position.set(0.29, 0.085, -0.03);
-    }
+    const chokeHousing = rbox(0.03, 0.026, 0.032, 0.008, MAT.plastic, 0.29, 0.07, -0.03, bars, 'chokeHousing');
+    chokeHousing.rotation.y = 0.2;
+    choke.position.set(0.29, 0.085, -0.03);
     bars.add(choke);
     rbox(0.01, 0.055, 0.012, 0.004, MAT.chrome, 0, 0.026, 0, choke, 'chokeLeverArm', 1);
     rbox(0.018, 0.012, 0.016, 0.005, CHOKE_KNOB, 0, 0.055, 0, choke, 'chokeLeverKnob', 1);
@@ -744,12 +724,9 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
 
   // Thumb throttle and its housing on the right.
   if (kit) buildThumbThrottle(bars, MAT);
-  else if (yellow) buildThumbThrottle(bars, MAT, hornetBarAt(0.296).y - 0.064, -0.296);
-  else if (adder) buildThumbThrottle(bars, MAT, adderBarAt(ADDER_THUMB).y - 0.064, -ADDER_THUMB);
   else {
-    const ty = hornet ? 0.062 - 0.004 : 0.066; // on the bar, whose height out along a V is not the straight bar's
-    rbox(0.04, 0.036, 0.042, 0.01, MAT.plastic, -0.3, ty, -0.032, bars);
-    const thumb = rbox(0.012, 0.032, 0.022, 0.005, MAT.plastic, -0.32, ty - 0.006, -0.06, bars, 'thumbThrottle', 1);
+    rbox(0.04, 0.036, 0.042, 0.01, MAT.plastic, -0.3, 0.066, -0.032, bars);
+    const thumb = rbox(0.012, 0.032, 0.022, 0.005, MAT.plastic, -0.32, 0.066 - 0.006, -0.06, bars, 'thumbThrottle', 1);
     thumb.rotation.y = -0.3;
   }
 
@@ -1616,6 +1593,11 @@ function buildFuelTap(root: THREE.Object3D, tapStyle: string, at: readonly numbe
   const place = TAP_PLACE[tapStyle] ?? TAP_PLACE.left;
   const [x, y, z] = at ?? place.pos;
   const side = Math.sign(x);
+  if (at) { // the two sport quads', off a photo (#2367)
+    buildKnobTap(root, MAT, [x, y, z], side);
+    buildSedimentBowl(root, x, y, z);
+    return;
+  }
   rbox(0.06, 0.03, 0.035, 0.008, MAT.plastic, x, y, z, root, 'fuelTapBody', 1);
   buildSedimentBowl(root, x, y, z);
   const tap = new THREE.Group();
@@ -1649,9 +1631,9 @@ function buildJuniorTap(root: THREE.Object3D) {
   add(juniorTapLever(), MAT.alloy, tap);
 }
 
-// The Hornet's choke, and the kids' quad's: the plunger comes out of the carb's left side at `p` (the housing is made with the carb) and pulls outwards, towards +x, with a
-// black knob carrying the choke's symbol. It hangs from a group turned a quarter so the plunger's own pull (down its y, quad.ts) goes out.
-function buildCarbPlunger(root: THREE.Object3D, choke: THREE.Object3D, p: { x: number; y: number; z: number }, own: ((choke: THREE.Object3D) => void) | null = null) {
+// The Hornet's choke, and the kids' quad's: the plunger comes out of the carb's left side at `p` (the housing is made with the carb) and pulls outwards, towards +x. Its
+// shaft and knob are the quad's `own` (hornetBars.ts, juniorBars.ts). It hangs from a group turned a quarter so the plunger's own pull (down its y, quad.ts) goes out.
+function buildCarbPlunger(root: THREE.Object3D, choke: THREE.Object3D, p: { x: number; y: number; z: number }, own: (choke: THREE.Object3D) => void) {
   const mount = new THREE.Group();
   mount.userData.keep = true;
   mount.position.set(p.x + 0.012, p.y, p.z);
@@ -1662,13 +1644,7 @@ function buildCarbPlunger(root: THREE.Object3D, choke: THREE.Object3D, p: { x: n
   mount.add(choke);
   // It pulls out well clear of its barrel so you can see it is on: a long bright shaft that stays inside the housing when pushed in.
   choke.userData.travel = 0.09;
-  if (own) return own(choke); // the kids' quad's own shaft and knob (juniorBars.ts)
-  tube([0, 0, 0], [0, 0.09, 0], 0.005, MAT.chrome, choke);
-  add(new THREE.CylinderGeometry(0.02, 0.02, 0.018, 14), CHOKE_KNOB, choke, 'chokeKnob').position.set(0, -0.008, 0);
-  const symbol = chokeSymbol(CHOKE_MARK);
-  symbol.rotation.x = Math.PI / 2; // the ring faces out of the knob's end (-y)
-  symbol.position.set(0, -0.0172, 0);
-  choke.add(symbol);
+  own(choke);
 }
 
 // The carb choke plunger, on a bracket out to the left of the tank where you can see it looking down: a bright knob on a shaft you pull
@@ -2047,26 +2023,22 @@ export function buildQuadModel({
       root,
       'seat',
     );
-    // A slim pad on the long seat's tail with a grab strap, a tighter squeeze than the yellow's as the seat is lower and thinner.
-    add(
-      loftGeometry(racer ? [ // on the broad back of the Adder's seat, and no longer than it
-        { z: -0.495, w: 0.18, y0: 0.866, y1: 0.898 },
-        { z: -0.515, w: 0.25, y0: 0.866, y1: 0.914 },
-        { z: -0.625, w: 0.25, y0: 0.862, y1: 0.914 },
-        { z: -0.650, w: 0.18, y0: 0.858, y1: 0.896 },
-      ] : [
-        { z: -0.55, w: 0.17, y0: 0.862, y1: 0.9 },
-        { z: -0.58, w: 0.24, y0: 0.858, y1: 0.915 },
-        { z: -0.76, w: 0.24, y0: 0.858, y1: 0.915 },
-        { z: -0.79, w: 0.17, y0: 0.862, y1: 0.9 },
-      ], { exponent: 3, segments: 24 }),
-      seatMat,
-      root,
-      'pillionSeat',
-    );
-    if (racer) add(strapGeometry(), MAT.plastic, root, 'grabStrap');
-    else rbox(0.29, 0.012, 0.03, 0.005, MAT.plastic, 0, 0.87, -0.47, root, 'grabStrap', 1);
-    pillionGrips(root, 0.08, 0.87, -0.47, true);
+    // A slim pad on the long seat's tail with a grab strap. The Adder's seat runs clean to its tail: it takes one (#2367).
+    if (!racer) {
+      add(
+        loftGeometry([
+          { z: -0.55, w: 0.17, y0: 0.862, y1: 0.9 },
+          { z: -0.58, w: 0.24, y0: 0.858, y1: 0.915 },
+          { z: -0.76, w: 0.24, y0: 0.858, y1: 0.915 },
+          { z: -0.79, w: 0.17, y0: 0.862, y1: 0.9 },
+        ], { exponent: 3, segments: 24 }),
+        seatMat,
+        root,
+        'pillionSeat',
+      );
+      rbox(0.29, 0.012, 0.03, 0.005, MAT.plastic, 0, 0.87, -0.47, root, 'grabStrap', 1);
+      pillionGrips(root, 0.08, 0.87, -0.47, true);
+    }
   } else if (junior) {
     add(juniorSeat(), seatMat, root, 'seat'); // on its own (a solo quad: no pad, strap or grips for a passenger)
   } else if (sport) {
@@ -2181,10 +2153,12 @@ export function buildQuadModel({
       if (o instanceof THREE.Mesh && o.material === MAT.frame) o.material = silver;
     });
   }
-  const own = bruin ? buildBruinBars(MAT) : rb300 ? buildRb300Bars(MAT) : redBars ? buildFarm300Bars(MAT, tapStyle !== 'none') : null; // a quad whose bars were built from photos (#2366)
-  if (own) root.add(...own.onBody);
-  const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : hornet ? 'hornet' : racer ? 'racer' : null);
-  if (chokeStyle === 'plunger' && (hornet || junior)) buildCarbPlunger(root, bars.userData.chokeGroup, hornet ? HORNET_BAY.plunger : JUNIOR_CARB.plunger, junior ? (c) => juniorChoke(c, MAT) : null);
+  // A quad whose bars were built from photos (#2366, #2367).
+  const own = bruin ? buildBruinBars(MAT) : rb300 ? buildRb300Bars(MAT) : redBars ? buildFarm300Bars(MAT, tapStyle !== 'none')
+    : hornet ? { bars: buildHornetBars(MAT, lensMat, addHornetTrim(root)), onBody: [] } : racer ? { bars: buildAdderBars(MAT, lensMat), onBody: [] } : null;
+  if (own?.onBody.length) root.add(...own.onBody);
+  const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : null);
+  if (chokeStyle === 'plunger' && (hornet || junior)) buildCarbPlunger(root, bars.userData.chokeGroup, hornet ? HORNET_BAY.plunger : JUNIOR_CARB.plunger, (c) => (junior ? juniorChoke(c, MAT) : hornetChoke(c, MAT)));
   else if (chokeStyle === 'plunger') buildChokePlunger(root, bars.userData.chokeGroup);
   if (sport) {
     // Motocross bars with a padded crossbar, ahead of the dash so it doesn't block the display. (The Hornet's pad and hoop are made with its bars: hornetBars.ts.)
@@ -2219,11 +2193,6 @@ export function buildQuadModel({
   if (ursa) addBarCables(bars, MAT);
   const stand = bars.userData.dash?.stand;
   if (stand) root.add(stand); // the red's speedo is on its cowl, not its bars
-  if (hornet) {
-    const trim = addHornetTrim(root);
-    addHornetControls(bars, MAT, lensMat, trim);
-  }
-  if (racer) addAdderControls(bars, MAT, lensMat);
   // The throttle cable is drawn on the bars (the details' `throttleCable`), which the job by hand points at (#1466); a marker where it isn't.
   if (!bars.getObjectByName('throttleCable')) partMark(bars, 'throttleCable', -0.275, 0.08, -0.02);
   quad.userData.dash = bars.userData.dash;
@@ -2245,13 +2214,12 @@ export function buildQuadModel({
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
-  if (farm300 || hornet || racer) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
+  if (farm300 || hornet) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
   if (bruin) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
   else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.448); // hers flat on the crowns of its rear mudguards, ahead of the rack
   else if (rb300) addPillionFootMarks(root, 'pillionAnchor', RB300_PILLION, 0.385); // and on the green's
   else if (hornet) addPillionFootMarks(root, 'pillionAnchor', HORNET_PILLION, 0.385); // and on the yellow's
-  else if (racer) addPillionFootMarks(root, 'pillionAnchor', ADDER_PILLION, 0.385); // and on the orange's
   else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
   // Quads with a front rack have a spot on it to sit, hips towards the back of the deck so her legs hang over the nose.
   if (!solo && (style === 'utility' || style === 'utility2' || gz || rb300 || farm)) {

@@ -61,8 +61,8 @@ type Counter = ReturnType<typeof counterDigits>;
 //   ursa:    loan quad. The same idea, newer: a wider, glossier pod with a cooler LCD and a gear column.
 //   rb300:     green. A round black speedo on a stalk over the bars: white mph to 40 with a blue km/h scale inside, an odometer window,
 //              N and R lamps and the key under the needle's hub.
-//   hornet:   yellow. Only the key, in a small housing on the bar clamp.
-//   adder: orange. A RUN / OFF kill switch on the left bar and its lanyard.
+//   hornet:   yellow. Only the key's plate, in a small housing on the bar clamp.
+//   adder: orange. The plate of the tether cut-out on the left bar, RUN or OFF.
 //   kidsKey:   mini moto, old three-wheeler. A key switch under the bar clamp. asp: the kids' quad's, a round switch between the posts of its clamp (juniorKey.ts).
 //   trail:     the farm bike: a round white-faced speedo to 70 mph in a black bezel, with an odometer drum, an ignition lamp and the key.
 //   mower:     the ride-on mower (#76): a small black panel with an hour meter, a red charge lamp, an amber blade lamp that lights while the blade is engaged, and the key.
@@ -655,57 +655,51 @@ function buildTrail(): Dash {
 
 // Yellow: Hornet 200 ----------------------------------------------------------------
 
-// Just the key, in a small black housing on the bar clamp: no lamp, no gauge (the oil light that never comes on is on the back of the headlamp, hornetBars.ts).
+// Just the key, in a small black housing on the bar clamp: no lamp, no gauge (the oil light that never comes on is on the back of the headlamp, hornetBars.ts,
+// where the key itself is too). This prints the plate under it.
 function buildHornet(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const O = { ox: 110, oy: 55 };
-  housing(group, { x: 96, y: 44, w: 28, h: 22, r: 4, ...O, material: blackMat, depth: 0.03 });
-  const face = mmPanel({ x: 96, y: 44, w: 28, h: 22, ...O });
+  housing(group, { x: 91, y: 36, w: 38, h: 38, r: 9, ...O, material: blackMat, depth: 0.03, around: 2, bevels: 1 });
+  const face = mmPanel({ x: 95, y: 40, w: 30, h: 13, ...O });
   group.add(face.mesh);
   const gate = changeGate();
   return {
     group,
     mount: null,
     update(s) {
-      if (gate(lookKey(s))) face.redraw((ctx) => keySwitch(ctx, 110, 55, s.keyOn));
+      if (!gate(lookKey(s))) return;
+      face.redraw((ctx) => {
+        text(ctx, 'OFF', 101, 43.5, 4, '#b9bcbb', { align: 'center' });
+        text(ctx, 'ON', 119, 43.5, 4, '#b9bcbb', { align: 'center' });
+        text(ctx, 'IGNITION', 110, 49.5, 3.4, '#b9bcbb', { align: 'center' });
+      });
     },
   };
 }
 
 // Orange: Adder 250 ------------------------------------------------------------------
 
+// The tether cut-out's plate: RUN lit with the ignition on, OFF with it off. Its red cap and the lanyard are on the bars (adderBars.ts).
 function buildAdder(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const O = { ox: 47, oy: 40 };
-  housing(group, { x: 34, y: 28, w: 26, h: 24, r: 3, ...O, material: new THREE.MeshStandardMaterial({ color: 0x202020, roughness: 0.5 }), depth: 0.03, around: 4, bevels: 1 });
-  const face = mmPanel({ x: 30, y: 26, w: 34, h: 96, ...O });
+  housing(group, { x: 32, y: 27, w: 30, h: 46, r: 7, ...O, material: blackMat, depth: 0.026, around: 3, bevels: 1 });
+  const face = mmPanel({ x: 35, y: 34, w: 24, h: 15, ...O });
   group.add(face.mesh);
   const gate = changeGate();
   return {
     group,
     mount: null,
     update(s) {
-      if (gate(lookKey(s)))
-        face.redraw((ctx) => {
-          // The red tab sits at RUN with the ignition on, OFF with it off.
-          ctx.fillStyle = LAMP.red;
-          ctx.beginPath();
-          ctx.roundRect(40, s.keyOn ? 31 : 40, 14, 8, 2);
-          ctx.fill();
-          text(ctx, 'RUN', 47, s.keyOn ? 46 : 37, 3.6, '#ddd', { align: 'center' });
-          text(ctx, 'OFF', 47, s.keyOn ? 37 : 46, 3.6, '#777', { align: 'center' });
-          // The tether lanyard.
-          ctx.strokeStyle = '#d33';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(47, 52);
-          ctx.quadraticCurveTo(41, 61, 47, 67);
-          ctx.quadraticCurveTo(53, 73, 47, 82);
-          ctx.quadraticCurveTo(57, 92, 47, 106);
-          ctx.stroke();
-        });
+      if (!gate(lookKey(s))) return;
+      face.redraw((ctx) => {
+        text(ctx, 'TETHER', 47, 37.5, 4, '#d8d8d4', { align: 'center' });
+        text(ctx, 'OFF', 41, 44, 4.4, s.keyOn ? '#777' : LAMP.red, { align: 'center' });
+        text(ctx, 'RUN', 53, 44, 4.4, s.keyOn ? '#ddd' : '#777', { align: 'center' });
+      });
     },
   };
 }

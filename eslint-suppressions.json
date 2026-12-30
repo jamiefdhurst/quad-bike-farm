@@ -503,7 +503,7 @@
   },
   "src/vehicle/dash.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 1
     }
   },
   "src/vehicle/dashParts.ts": {
