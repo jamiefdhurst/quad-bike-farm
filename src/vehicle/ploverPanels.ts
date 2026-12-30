@@ -8,6 +8,7 @@ import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { decalSheet, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
+import { trimScale } from './detail/trim.ts';
 import { numberPlate, curvedPlate } from '../world/kits/numberPlates.ts';
 import {
   PLOVER_BARS_AT, PLOVER_CARRIER, PLOVER_FRONT_FENDER, PLOVER_FRONT_PLATE, PLOVER_HORN, PLOVER_PANEL, PLOVER_REAR_FENDER, PLOVER_SEAT, PLOVER_TAIL, PLOVER_TANK, PLOVER_TOOLBOX, type GuardArc,
@@ -19,6 +20,8 @@ import {
 /** The cream of the tank's sides, and the red line round them. */
 const CREAM = '#e9e1c8';
 const RED = '#a8241c';
+/** The thin gold line painted round the cream, a finger's width out from it. */
+const GOLD = '#c8a24c';
 
 // Tank -------------------------------------------------------------------------
 
@@ -64,6 +67,35 @@ function creamSkin(tank: THREE.Mesh, s: number, outline: readonly (readonly [num
   return g;
 }
 
+/** The maker's transfer in the middle of the toolbox's lid, from its place on the tank's sheet. */
+function toolboxCrest({ u, v }: SheetPlace): THREE.BufferGeometry {
+  const { x, y, z } = PLOVER_TOOLBOX;
+  const g = new THREE.PlaneGeometry(0.034, 0.051).rotateY(-Math.PI / 2).translate(x - 0.0010, y + 0.004, z);
+  const { uv } = g.attributes;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u[0] + uv.getX(i) * (u[1] - u[0]), v[0] + uv.getY(i) * (v[1] - v[0]));
+  return g;
+}
+
+/** The gold line on one side of the tank: a ribbon 2.4 mm wide laid round the cream's outline, 17 mm out from it at the front and closing in on its point at the back. */
+function goldLine(tank: THREE.Mesh, s: number, outline: readonly (readonly [number, number])[], gold: readonly [number, number]): THREE.BufferGeometry {
+  const B = PANEL_BOX;
+  const pts = outline.map(([x, y]): [number, number] => [B.z1 - x * (B.z1 - B.z0), B.y1 - y * (B.y1 - B.y0)]).filter((_, i) => i % 2 === 0);
+  const area = pts.reduce((a, [z, y], i) => { const [u, v] = pts[(i + 1) % pts.length]; return a + z * v - u * y; }, 0);
+  const ray = new THREE.Raycaster();
+  const at = (i: number, more: number): number[] => {
+    const [[z0, y0], [z, y], [z1, y1]] = [pts[(i + pts.length - 1) % pts.length], pts[i % pts.length], pts[(i + 1) % pts.length]];
+    const k = (Math.sign(area) * (Math.min(0.017, 0.006 + (z - B.z0) * 0.09) + more)) / (Math.hypot(z1 - z0, y1 - y0) || 1);
+    ray.set(new THREE.Vector3(s * 0.4, y - (z1 - z0) * k, z + (y1 - y0) * k), new THREE.Vector3(-s, 0, 0));
+    const hit = ray.intersectObject(tank, false)[0];
+    if (!hit?.face) throw new TypeError('ploverPanels: the gold line runs off the tank');
+    return hit.point.addScaledVector(hit.face.normal, 0.0008).toArray();
+  };
+  const position = pts.flatMap((_, i) => { const [a, b, c, d] = [at(i, 0), at(i + 1, 0), at(i + 1, 0.0024), at(i, 0.0024)]; return s * area > 0 ? [...a, ...b, ...c, ...a, ...c, ...d] : [...a, ...c, ...b, ...a, ...d, ...c]; });
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(position, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(pts.flatMap(() => Array.from({ length: 6 }, () => gold).flat()), 2));
+  g.computeVertexNormals();
+  return g;
+}
+
 /** The tank, its cap off to the left, the cream on each side and the maker's badge on it. */
 export function addPloverTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   const tank = put(bothSides(netSkin(fineTank(), { crease: 0.7 })), paint, root, 'tank');
@@ -81,7 +113,8 @@ export function addPloverTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   const [wide, high] = [B.z1 - B.z0, B.y1 - B.y0];
   // The cream to its measured outline, seen from the left with its front at the picture's left, and the badge, printed on the one sheet.
   const round = fairLine([...PLOVER_PANEL, PLOVER_PANEL[0]].map(([z, y]): Vec3 => [(B.z1 - z) / wide, (B.y1 - y) / high, 0]), 4).slice(1).map(([x, y]): [number, number] => [x, y]);
-  const { material, places: [cream, badge] } = decalSheet([{ kind: 'panel', opts: { points: round, shape: wide / high, colours: [CREAM, RED] } }, { kind: 'badge', opts: { maker: MAKER_FOR.plover, model: 'Plover' } }]);
+  const { material, places: [cream, badge, crest, stripe] } = decalSheet([{ kind: 'panel', opts: { points: round, shape: wide / high, colours: [CREAM, RED] } }, { kind: 'badge', opts: { maker: MAKER_FOR.plover, model: 'Plover' } }, { kind: 'crest', opts: { maker: MAKER_FOR.plover } }, { kind: 'stripes', opts: { colours: [GOLD, GOLD] } }]);
+  const gold = [0.2, stripe.v[1] - 0.3 * (stripe.v[1] - stripe.v[0])] as const; // the middle of a band of it
   const words = 0.088;
   for (const s of [1, -1]) {
     const on = (size: readonly [number, number], y: number, z: number, steps: readonly [number, number], { u, v }: SheetPlace, off: number): THREE.BufferGeometry => {
@@ -89,7 +122,8 @@ export function addPloverTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
       if (!g) throw new TypeError('ploverPanels: a panel hangs over the tank’s edge');
       return g.translate(-s * off, 0, 0); // (it is laid 2 mm off)
     };
-    put(creamSkin(tank, s, round, cream), material, root, 'tankPanel');
+    const line = goldLine(tank, s, round, gold);
+    put(mergeGeometries([creamSkin(tank, s, round, cream).toNonIndexed(), line, ...(s < 0 ? [toolboxCrest(crest).toNonIndexed()] : [])]), material, root, 'tankPanel'); // (the toolbox's transfer is off the same sheet, so in the same draw)
     put(on([words, words / badge.shape], 0.709, 0.122, [6, 2], badge, -0.0008), material, root, 'badge');
   }
 }
@@ -190,15 +224,44 @@ export function addPloverRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
 
 /** The saddle's left half from its tail forward, from the middle out over the edge and down the skirt. */
 export const seatNet = (): Net => PLOVER_SEAT.slice().reverse().map(({ z, w, y0, y1 }): Vec3[] => [
-  [0, y1 - 0.003, z], [w * 0.45, y1, z], [w * 0.80, y1 - 0.003, z], [w * 0.96, y1 - 0.012, z], [w, y1 - 0.026, z], [w * 0.985, y0, z],
+  [0, y1 - 0.003, z], [w * 0.45, y1, z], [w * 0.80, y1 - 0.003, z], [w * 0.96, y1 - 0.011, z], [w, y1 - 0.021, z],
+  [w * 0.972, y1 - 0.0235, z], [w * 1.004, y1 - 0.0265, z], [w * 0.985, y0 - 0.003 * (1 + Math.sin(z * 95)), z], // the stitched seam where the skirt is sewn to the top, and the skirt's foot, not quite straight
 ]);
+
+/**
+ * Seventy years' dirt in the paint (#2340): every painted piece a little browner and darker low down and on its undersides, and clouded in patches, as shades on
+ * its points, so it costs no draw and no triangle. `up` is how high its own origin stands off the ground.
+ */
+export function agePaint(root: THREE.Object3D, paint: THREE.Material, up = 0): void {
+  root.updateMatrixWorld(true);
+  const [p, n] = [new THREE.Vector3(), new THREE.Vector3()];
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o.material !== paint) return;
+    const g: THREE.BufferGeometry = o.geometry;
+    const { position, normal } = g.attributes;
+    const shades = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld);
+      n.fromBufferAttribute(normal, i).transformDirection(o.matrixWorld);
+      const low = THREE.MathUtils.smoothstep(0.62 - up - p.y, 0, 0.45);
+      const under = Math.max(0, -n.y);
+      const cloud = Math.sin(p.x * 23 + p.z * 11) * Math.sin(p.y * 19 - p.z * 17 + 1.3) * 0.5 + 0.5;
+      const dirt = Math.min(1, low * (0.45 + 0.35 * cloud) + under * 0.35 + cloud * 0.10);
+      shades.set([1 - dirt * 0.46, 1 - dirt * 0.54, 1 - dirt * 0.64], i * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(shades, 3));
+  });
+}
 
 /** The saddle: black leather over a pan, its skirt riveted along its foot; and the toolbox and the horn under it. */
 export function addPloverSaddle(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material, seatMat: THREE.Material): void {
-  const net = fairNet(seatNet(), { along: 2, across: 1 });
+  const net = fairNet(seatNet(), { along: 2, across: 1, sharpCols: [5, 6] });
   // Its nose and its tail are rolled down to the skirt's foot.
   const close = (row: readonly Vec3[], dz: number): THREE.BufferGeometry => netSkin([row, row.map(([x, y, z]): Vec3 => [x * 0.985, y - (y - row[row.length - 1][1]) * 0.45, z + dz]), row.map(([x, , z]): Vec3 => [x * 0.94, row[row.length - 1][1], z + dz * 0.8])], { flip: dz < 0 });
-  put(bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { thick: 0.003, back: 0.012 }), close(net[0], -0.008), close(net[net.length - 1], 0.008)])), seatMat, root, 'seat');
+  const cover = bothSides(mergeGeometries([netSkin(net, { crease: 0.45 }), turnedEdge(net, 'end', { thick: 0.003, back: 0.012 }), close(net[0], -0.008), close(net[net.length - 1], 0.008)]));
+  const at = cover.attributes.position;
+  const round = Array.from({ length: at.count }, (_, i) => [at.getX(i) + Math.sign(at.getX(i)) * (0.71 - at.getY(i)), at.getZ(i)]).flat(); // the hide's creases, over the top and on down the skirt
+  put(trimScale(cover.setAttribute('uv', new THREE.Float32BufferAttribute(round, 2)), 'vinyl'), seatMat, root, 'seat');
   const pan = PLOVER_SEAT.slice(1, -1);
   const edge = pan.map(({ z, w }): [number, number] => [w * 0.96, z]);
   put(merged([
@@ -208,26 +271,31 @@ export function addPloverSaddle(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   put(merged([...[0.30, 0.62, 0.92].flatMap((k) => [1, -1].map((s) => { const [a, b] = [PLOVER_SEAT[4], PLOVER_SEAT[5]]; const [w, z] = [a.w + (b.w - a.w) * k, a.z + (b.z - a.z) * k - 0.012]; return new THREE.SphereGeometry(0.0055, 5, 4).scale(0.6, 1, 1).translate(s * (w * 0.978), 0.645, z); })),
     ...[-0.075, 0.075].map((x) => new THREE.SphereGeometry(0.0055, 5, 4).scale(1, 1, 0.6).translate(x, 0.652, -0.3835))]), MAT.steel, root).userData.farOff = true;
   const B = PLOVER_TOOLBOX;
-  const lid = (w: number, h: number, r: number): [number, number][] => roundedOutline(w, h, r, 4, [B.z, B.y]);
+  const lid = (w: number, h: number, r: number, n = 4): [number, number][] => roundedOutline(w, h, r, n, [B.z, B.y]);
   const facing = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)); // [z, y] out of the bike's right side
   put(merged([
-    plate(lid(B.w, B.h, 0.030), -B.x - 0.026, 0.026, 0.009).applyMatrix4(facing), plate(lid(B.w - 0.004, B.h - 0.004, 0.028), -B.x - B.deep, B.deep - 0.020, 0.002).applyMatrix4(facing),
-    box(0.014, 0.060, 0.026, -0.046, 0.555, -0.172, 0.002),
+    plate(lid(B.w, B.h, 0.030), -B.x - 0.026, 0.026, 0.009).applyMatrix4(facing), plate(lid(B.w - 0.004, B.h - 0.004, 0.028, 2), -B.x - B.deep, B.deep - 0.020, 0).applyMatrix4(facing),
+    box(0.014, 0.040, 0.026, -0.046, 0.546, -0.172, 0.002), // the lug it hangs from, bolted to the side of the frame tube
   ]), paint, root);
   partMark(root, 'toolbox', -B.x - B.deep, B.y, B.z);
   const screwAt = [1, -1].map((s): Vec3 => [B.x, B.y - 0.006, B.z + s * 0.034]);
-  put(merged(screwAt.map(([x, y, z]) => hexSlot(x, y, z))), MAT.steel, root).userData.farOff = true;
-  put(merged([
-    ...screwAt.map(([x, y, z]) => rib(0.0008, 0.0022, 0.0110, x - 0.0044, y, z)), turned([B.x + 0.002, B.y - 0.004, B.z], [-1, B.y - 0.004, B.z], [[0.0130, 0], [0.0130, 0.0028], [0.0001, 0.0030]], 14).applyMatrix4(squash(1.55, B.y - 0.004)),
-  ]), MAT.plastic, root).userData.farOff = true;
-  // The horn: a dull round face with its nut in the middle, on a strap from the frame.
   const H = PLOVER_HORN;
-  put(turned([H.x - 0.030, H.y, H.z], [1, H.y, H.z], [[0.0001, 0], [0.0300, 0], [H.r - 0.003, 0.012], [H.r, 0.014], [H.r, 0.020], [H.r - 0.003, 0.022], [H.r - 0.006, 0.0215], [H.r - 0.010, 0.0265], [0.0110, 0.0290], [0.0070, 0.0290], [0.0065, 0.0330], [0.0001, 0.0330]], 16), MAT.engine, root);
+  const round5 = Array.from({ length: 5 }, (_, i) => (i / 5) * Math.PI * 2 + 0.3);
+  put(merged([
+    ...screwAt.map(([x, y, z]) => hexSlot(x, y, z)), hexBolt([-0.050, 0.553, -0.172], [-0.0590, 0.553, -0.172], 0.0080),
+    ...round5.map((a) => rib(0.0040, 0.0052, 0.0052, H.x - 0.0085, H.y + Math.cos(a) * (H.r - 0.0050), H.z + Math.sin(a) * (H.r - 0.0050))), // the screws round the horn's rim
+  ]), MAT.steel, root).userData.farOff = true;
+  put(merged([
+    ...screwAt.map(([x, y, z]) => rib(0.0008, 0.0022, 0.0110, x - 0.0044, y, z)),
+  ]), MAT.plastic, root).userData.farOff = true;
+  // The horn: a painted shell and rim with a dull alloy face screwed into it, its nut in the middle, on a strap from the frame.
+  const horn = (profile: readonly (readonly [number, number])[], mat: THREE.Material): THREE.Mesh => put(turned([H.x - 0.030, H.y, H.z], [1, H.y, H.z], profile.map(([r, d]): [number, number] => [r, d]), 15), mat, root);
+  horn([[0.0001, 0], [0.0300, 0], [H.r - 0.003, 0.012], [H.r, 0.014], [H.r, 0.020], [H.r - 0.0100, 0.0215]], paint);
+  horn([[H.r - 0.0095, 0.0190], [H.r - 0.0100, 0.0240], [H.r - 0.0120, 0.0255], [0.0120, 0.0270], [0.0070, 0.0290], [0.0065, 0.0330], [0.0001, 0.0330]], MAT.engine);
   partMark(root, 'horn', H.x, H.y, H.z);
   put(box(0.0040, 0.072, 0.018, H.x - 0.032, H.y + 0.032, H.z - 0.002, 0.001), paint, root);
 }
 /** A round screw head standing out of the bike's right side. */
 const hexSlot = (x: number, y: number, z: number): THREE.BufferGeometry => turned([x + 0.004, y, z], [-1, y, z], [[0.0075, 0], [0.0078, 0.006], [0.0068, 0.0082], [0.0001, 0.0084]], 12);
-const squash = (k: number, about: number): THREE.Matrix4 => new THREE.Matrix4().makeTranslation(0, about, 0).multiply(new THREE.Matrix4().makeScale(1, k, 1)).multiply(new THREE.Matrix4().makeTranslation(0, -about, 0));
 /** A chrome ring standing round an axis along z at height `y`. */
 export const ringAt = (points: readonly (readonly [number, number])[], y: number, n = 28): THREE.BufferGeometry => lathe(points.map(([r, z]) => [r, z]), n).rotateX(Math.PI / 2).translate(0, y, 0);

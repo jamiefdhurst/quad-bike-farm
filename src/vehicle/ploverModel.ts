@@ -8,7 +8,8 @@ import type { KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
 import { addPloverFrame, addPloverPegs, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings } from './ploverChassis.ts';
 import { addPloverEngine } from './ploverEngine.ts';
-import { addPloverFrontFender, addPloverRear, addPloverSaddle, addPloverTank } from './ploverPanels.ts';
+import { trimMaterial } from './detail/trim.ts';
+import { addPloverFrontFender, addPloverRear, addPloverSaddle, addPloverTank, agePaint } from './ploverPanels.ts';
 import { addPloverBars, legAt } from './ploverBars.ts';
 
 // The old bike (#38, TODO 143): the Ashby Plover 125, a 1949 single (ploverBody.ts has the numbers; its pressings, engine,
@@ -47,13 +48,15 @@ function buildWheel(w: { front: boolean }, paint: THREE.Material) {
   if (w.front) buildPloverFork(wheel, MAT, paint);
   else buildPloverRearBrake(wheel, MAT, paint);
   mergeStatic(wheel);
+  agePaint(wheel, paint, PLOVER_WHEELS.radius);
   return wheel;
 }
 
 export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', reg = null }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.3, side: THREE.DoubleSide });
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }); // its shades are agePaint's
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.15, emissive: 0x000000 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.55, side: THREE.DoubleSide }); // black leather, its own so frost on one seat is not on them all
+  const seatMat = trimMaterial('vinyl', 0x24211e, { roughness: 0.5 });
+  seatMat.side = THREE.DoubleSide; // black leather, its own so frost on one seat is not on them all
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
@@ -136,6 +139,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   addTailLights(quad);
   mergeStatic(root);
   mergeStatic(bars);
+  agePaint(root, paint);
   // From across the farm its bolts, levers, cables and small castings aren't to be made out, so they are left out there (world/farDetail.ts).
   const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.engineDark, MAT.plastic, MAT.alloy];
   for (const o of [...root.children, ...bars.children]) {

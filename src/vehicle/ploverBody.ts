@@ -2,7 +2,7 @@
 // The old bike's numbers (#38, TODO 143, built again from photos in #2340): the Ashby Plover 125, a single loop of tube with a sprung saddle and the sprung
 // back end it could be had with, a 123 cc two-stroke single in one egg-shaped casing, telescopic forks in rubber gaiters, a deep valanced mudguard at
 // each end, a teardrop tank and a kickstart on the right. The points were marked in photos of one machine, met in space, and brought to the game's
-// size by the wheelbase (1.31 m to a real 1.27). Every point is in the model's own frame (ground at y 0, +z forward, +x the rider's left, so the
+// size by the wheelbase (1.31 m to a real 1.245, #2340). Every point is in the model's own frame (ground at y 0, +z forward, +x the rider's left, so the
 // right-hand side with the kickstart and exhaust is -x). Pure numbers, no materials, so a test can check them.
 
 import type { Vec3 } from './detail/moulded.ts';

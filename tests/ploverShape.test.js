@@ -117,7 +117,7 @@ describe('the old bike’s shape', () => {
     const body = new THREE.Box3();
     model.traverseVisible((o) => { if (o.isMesh && o.name !== 'headlightBeam') body.expandByObject(o, true); });
     const size = body.getSize(new THREE.Vector3());
-    expect(Math.abs(size.z - 2.03), 'length').toBeLessThan(NEAR);
+    expect(Math.abs(size.z - 2.02), 'length').toBeLessThan(NEAR);
     expect(Math.abs(size.x - 0.72), 'width').toBeLessThan(0.03);
     expect(Math.abs(body.max.y - 0.975), 'height').toBeLessThan(0.03);
   });

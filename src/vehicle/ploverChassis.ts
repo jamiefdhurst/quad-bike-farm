@@ -114,9 +114,9 @@ export function posePloverSprings({ gaiters, chain, guard, brakeRod }: PloverSpr
   reachAxle(brakeRod, r, BRAKE_ROD.from, BRAKE_ROD.to);
 }
 
-/** A saddle spring's wire, hanging `long` from the origin: five turns, seven sides to a turn. */
+/** A saddle spring's wire, hanging `long` from the origin: five turns, six sides to a turn. */
 const coil = (long: number, r: number): THREE.BufferGeometry => sweepGeometry(
-  Array.from({ length: 36 }, (_, i) => new THREE.Vector3(Math.cos((i / 7) * Math.PI * 2) * r, (-i / 35) * long, Math.sin((i / 7) * Math.PI * 2) * r)), 0.0038, { radial: 4, caps: false });
+  Array.from({ length: 31 }, (_, i) => new THREE.Vector3(Math.cos((i / 6) * Math.PI * 2) * r, (-i / 30) * long, Math.sin((i / 6) * Math.PI * 2) * r)), 0.0038, { radial: 4, caps: false });
 
 // Frame ------------------------------------------------------------------------
 
@@ -147,7 +147,7 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   ]), paint, root);
   const S = PLOVER_SADDLE_SPRING;
   for (const s of [1, -1]) put(coil(S.y1 - S.y0, S.r), MAT.frame, root).position.set(s * S.x, S.y1, S.z);
-  put(merged([1, -1].flatMap((s) => [rod([s * S.x, S.y0 - 0.010, S.z], [s * S.x, S.y0 + 0.004, S.z], 0.0230, 9), rod([s * S.x, S.y1 - 0.004, S.z], [s * S.x, S.y1 + 0.010, S.z], 0.0230, 9)])), MAT.frame, root);
+  put(merged([1, -1].flatMap((s) => [rod([s * S.x, S.y0 - 0.010, S.z], [s * S.x, S.y0 + 0.004, S.z], 0.0230, 8), rod([s * S.x, S.y1 - 0.004, S.z], [s * S.x, S.y1 + 0.010, S.z], 0.0230, 9)])), MAT.frame, root);
   put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.076, 0.517, -0.338], [s * 0.0850, 0.517, -0.338], 0.0085), hexBolt([s * 0.016, 0.344, 0.112], [s * 0.028, 0.344, 0.112], 0.0085)])), MAT.steel, root).userData.farOff = true;
   const C = PLOVER_CHAIN;
   const drive = buildChainDrive(root, { x: C.x, front: C.front, rear: { y: R, z: PLOVER_WHEELS.rearZ, r: C.rearR }, guard: false }); // its own guard is named below
@@ -169,7 +169,7 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   const P = PLOVER_PEGS;
   const rubber = (s: number): THREE.BufferGeometry => {
     const half = P.long / 2;
-    const ribs = Array.from({ length: 10 }, (_, i) => rib(P.long - 0.016, 0.0022, 0.0022, 0, P.r, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((i / 10) * Math.PI * 2)));
+    const ribs = Array.from({ length: 8 }, (_, i) => rib(P.long - 0.016, 0.0022, 0.0022, 0, P.r, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((i / 8) * Math.PI * 2)));
     return merged([turned([-s * half, 0, 0], [s, 0, 0], [[0.0001, 0], [P.r - 0.001, 0], [P.r, 0.003], [P.r, P.long - 0.010], [P.r + 0.0022, P.long - 0.008], [P.r + 0.0015, P.long - 0.002], [0.0001, P.long]], 10), ...ribs]);
   };
   for (const s of [1, -1]) put(rubber(s), MAT.rubber, root, s > 0 ? 'pegLeft' : 'pegRight').position.set(s * P.x, P.y, P.z);

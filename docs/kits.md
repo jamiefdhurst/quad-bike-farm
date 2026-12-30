@@ -625,8 +625,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 8 | 16 | 8 | 25 |
+| `decalTexture` | A decal's texture of `kind` (badge, crest, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 25 |
 
 ### Fittings
 
@@ -774,7 +774,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 7 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 8 |
 
 ### Wear
 

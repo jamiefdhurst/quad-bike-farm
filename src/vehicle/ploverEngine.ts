@@ -109,7 +109,7 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   root.add(barrel);
   const up = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(-Math.PI / 2);
   put(merged([
-    turned([0, 0, 0], [0, 1, 0], [[0.0001, 0], [0.0400, 0], [0.0400, 0.008], [0.0340, 0.010], [0.0340, 0.1115]], 12),
+    turned([0, 0, 0], [0, 1, 0], [[0.0001, 0], [0.0400, 0], [0.0400, 0.008], [0.0340, 0.010], [0.0340, 0.1115]], 9),
     ...Array.from({ length: B.fins }, (_, i) => up(sheet(roundedOutline(0.108 + i * 0.0014, 0.108 + i * 0.0014, 0.034, 2), 0.0125 + i * B.gap, 0.0028))),
     turned([-0.014, 0.034, 0.034], [-0.026, 0.028, 0.066], [[0.0250, 0], [0.0240, 0.034], [0.0001, 0.035]], 14), box(0.040, 0.046, 0.030, 0, 0.056, -0.044, 0.004), // the ports' stubs, the exhaust's ahead to the right and the inlet's behind
   ]), MAT.frame, barrel);

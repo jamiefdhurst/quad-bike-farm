@@ -91,6 +91,16 @@ describe('the old bike’s model', () => {
     bike = (await buildAllModels()).find((v) => v.id === 'plover');
   });
 
+  it('has its dirt in every painted piece, or a piece would draw black', () => { // its paint takes its shade from the points (#2340)
+    let painted = 0;
+    bike.model.traverse((o) => {
+      if (!o.isMesh || !o.material.vertexColors) return;
+      painted++;
+      expect(o.geometry.attributes.color?.count, o.name).toBe(o.geometry.attributes.position.count);
+    });
+    expect(painted).toBeGreaterThan(8);
+  });
+
   it('is in proportion to the real bike', () => {
     expect(IN_PROPORTION).toContain('plover');
     const errors = proportionErrors(measureModel(bike.model, bike.layout), REAL_SIZES.plover);

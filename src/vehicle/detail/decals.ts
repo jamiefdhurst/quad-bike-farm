@@ -142,6 +142,16 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
       });
       return { w, h, ops: [{ op: 'poly', points: edge, fill: line }, { op: 'poly', points: inside, fill: ground }] };
     }
+    case 'crest': { // a maker's transfer on a toolbox lid: an oval in a red ring, the name over a small brown bird on its two legs (#2340)
+      const [w, h] = [256, 384];
+      const bird: [number, number][] = [[62, 226], [96, 206], [126, 204], [146, 184], [168, 180], [184, 190], [208, 197], [184, 204], [178, 224], [154, 246], [112, 250]];
+      const leg = (x: number): DecalOp => ({ op: 'poly', points: [[x, 246], [x + 7, 246], [x + 5, 290], [x + 22, 296], [x - 2, 296]], fill: '#4a3420' });
+      return { w, h, ops: [
+        { op: 'oval', x: w / 2, y: h / 2, rx: w / 2 - 4, ry: h / 2 - 4, fill: '#1c1a17' }, { op: 'oval', x: w / 2, y: h / 2, rx: w / 2 - 14, ry: h / 2 - 14, fill: '#b52a20' },
+        { op: 'oval', x: w / 2, y: h / 2, rx: w / 2 - 34, ry: h / 2 - 34, fill: '#eadfb8' }, leg(118), leg(140), { op: 'poly', points: bird, fill: '#6a4a2a' },
+        { op: 'text', text: (MAKERS[opts.maker ?? '']?.name ?? '').toUpperCase(), x: w / 2, y: 140, size: 52, maxW: 164, fill: '#1c1a17', weight: '900' },
+      ] };
+    }
     case 'stripes': {
       const w = 1024;
       const h = 128;
@@ -407,13 +417,14 @@ export const KIT: Kit = {
   },
   pieces: [
     {
-      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared',
+      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, crest, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }', sample: () => texturePanel(decalTexture('badge', { maker: 'kestrel', model: 'Farm 300' }), 0.5, 0.19),
     },
     {
-      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign',
+      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name }', sample: () => sideBySide([
         decalMesh('badge', { maker: 'hartley', model: 'Tractor' }, { width: 0.2 }),
+        decalMesh('crest', { maker: 'ashby' }, { width: 0.06 }),
         decalMesh('stripes', { colours: ['#d02020', '#ffffff'], text: 'FARM' }, { width: 0.3 }),
         decalMesh('warning', {}, { width: 0.15 }),
         decalMesh('chassis', { maker: 'kestrel', seed: 3, year: 2019, model: 'Farm 300' }, { width: 0.15 }),
