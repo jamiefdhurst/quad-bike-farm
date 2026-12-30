@@ -234,6 +234,7 @@ export function buildTarp(model: THREE.Object3D | null = null): THREE.Mesh<THREE
   const material = new THREE.MeshStandardMaterial({ color: 0x4a6470, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const tarp = new THREE.Mesh(g, material);
   tarp.name = 'tarp';
+  tarp.userData.closed = true; // down over the lot, until it is pulled off (rustyDamage.ts): what is under it is left out from far off (world/farDetail.ts)
   tarp.castShadow = tarp.receiveShadow = true; // a shape under the barn's lit lamp throws its shadow like any vehicle (#465)
   return tarp;
 }

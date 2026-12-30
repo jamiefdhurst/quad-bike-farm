@@ -466,6 +466,7 @@ export class RustyLook {
   /** Brings what shows in line with what is done (a loaded farm too: instantly, no tarp to drag). */
   sync(find: { tarpOff?: boolean; isDone?(job: string): boolean } | null | undefined, { instant = false } = {}): void {
     if (!find) return;
+    if (this.tarp) this.tarp.userData.closed = !find.tarpOff;
     if (find.tarpOff && this.tarp && !this.tarpFolded) {
       if (instant) this.foldTarp();
       else if (this.tarpOffFor < 0) this.tarpOffFor = 0;

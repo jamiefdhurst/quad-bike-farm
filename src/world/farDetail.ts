@@ -17,7 +17,7 @@ interface Here { x: number, y?: number, z: number }
 /** A swap of far versions by distance (hedgeFar.ts, treeFar.ts), which the far batches draw. */
 export interface DistanceSwap extends FarSwap { update(position: Here, distance: number, fresh?: boolean): void }
 /** A vehicle's state: its level, and the parts it hid and the shadows it stopped at that level. */
-interface VehicleState { level: number, small: THREE.Object3D[], shadows: THREE.Object3D[] }
+interface VehicleState { level: number, small: THREE.Object3D[], shadows: THREE.Object3D[], tarp: THREE.Object3D | null }
 /** A small mesh and whether it is left out now. */
 interface Part { mesh: THREE.Mesh, off: boolean }
 /** A scene child's small meshes, and how many looks since they were found. */
@@ -660,13 +660,13 @@ export class FarDetail {
   vehicle(o: THREE.Object3D, position: Here, fresh = false): void {
     let s = this.vehicles.get(o);
     if (!s) {
-      const made: VehicleState = { level: 0, small: [], shadows: [] };
+      const made: VehicleState = { level: 0, small: [], shadows: [], tarp: null };
       s = made;
       this.vehicles.set(o, made);
       this.dropSmallShadows(o);
     }
     const state = s;
-    if (fresh && s.level > 0) this.bringBack(o, s); // the parts it hid then are not the parts it would hide now (wear is fitted as the day goes on)
+    if (s.level > 0 && (fresh || (s.tarp && !s.tarp.userData.closed))) this.bringBack(o, s); // the parts it hid then are not the parts it would hide now (wear is fitted as the day goes on)
     const e = o.matrixWorld.elements; // world, since a vehicle in the village stands inside its group
     const level = detailLevel(Math.hypot(e[12] - position.x, e[14] - position.z), this.params, s.level);
     if (level === s.level) return;
@@ -688,10 +688,25 @@ export class FarDetail {
           state.shadows.push(m);
         }
       });
+      this.coverUp(o, s);
     } else if (level < 2) {
       this.showShadows(s);
+      if (s.tarp) return this.bringBack(o, s); // (its small parts go again at the next look, if it is still past them)
     }
     s.level = level;
+  }
+
+  /** Leaves out all of a barn find that its closed tarp hides, once it is far enough off to cast no shadow: only the tarp is to be seen of it (#2340). */
+  coverUp(o: THREE.Object3D, s: VehicleState): void {
+    const tarp = o.getObjectByName('tarp');
+    if (!tarp?.visible || !tarp.userData.closed) return;
+    s.tarp = tarp;
+    eachOwnPart(o, (m) => {
+      if (!(m instanceof THREE.Mesh) || m === tarp || !m.visible) return;
+      m.visible = false;
+      m.userData.farHidden = true;
+      s.small.push(m);
+    });
   }
 
   showSmall(o: THREE.Object3D, s: VehicleState): void {
@@ -712,6 +727,7 @@ export class FarDetail {
   bringBack(o: THREE.Object3D, s: VehicleState): void {
     this.showSmall(o, s);
     this.showShadows(s);
+    s.tarp = null;
     s.level = 0;
   }
 }
