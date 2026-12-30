@@ -88,6 +88,7 @@ export function numberPlate(reg: string, { end, shape = 'long', bend, plain = fa
     ))),
     paletteMaterial('paintedSteel', { colour: 0xa9aba9 }),
   );
+  back.userData.farOff = screws.userData.farOff = true; // from across the farm the face alone is enough
   plate.add(back, screws);
   return plate;
 }

@@ -230,6 +230,18 @@ describe('the vehicles that come', () => {
     expect(adKey(a)).not.toBe(adKey(b));
   });
 
+  it('leaves a plate\'s back and screws out from across the farm, and keeps its face', () => {
+    const steel = [0x1b1c1d, 0xa9aba9];
+    for (const id of ['tor', 'crag', 'finch', 'griffin', 'vauclair', 'plover']) {
+      const parts = [];
+      const car = built(specs[id]);
+      car.traverse((o) => o.isMesh && !Array.isArray(o.material) && steel.includes(o.material.color?.getHex()) && o.material.name?.includes('paintedSteel') && parts.push(o));
+      expect(parts.length, id).toBeGreaterThanOrEqual(2);
+      for (const p of parts) expect(p.userData.farOff, id).toBe(true);
+      for (const p of plates(car)) expect(p.children[0].userData.farOff, id).toBeUndefined();
+    }
+  });
+
   it('keeps dried mud from burying a plate, as it does a crevice', () => {
     for (const id of ['tor', 'crag', 'finch', 'griffin', 'vauclair', 'plover']) {
       const car = built(specs[id]);
