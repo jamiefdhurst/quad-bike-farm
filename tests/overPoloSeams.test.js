@@ -9,6 +9,7 @@ import { buildAllGirls } from './helpers/girlModels.js';
 // are, as a band's line has a copy of each point either side), and no two copies of one point that come apart with her arms up.
 
 const NEAR_NECK = 0.03; // metres from its neck line, where its collar's front is cut open by design
+const NEAR_HEM = 0.002; // metres from a point of its hem: a sliver cut off along the hem's line leaves a nick 0.3 mm deep in it, no hole (#2302)
 const SHOULDER = 0.03; // metres below her shoulder joints that the side seam is checked from
 const APART = 0.0005; // metres between copies of one point that would show as a pinhole
 
@@ -31,10 +32,13 @@ function cracks(shell, below = Infinity) {
   }
   const neck = shell.verts.filter((v) => v.edge === 'neck').map((v) => v.rest);
   const nearNeck = (p) => neck.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < NEAR_NECK);
+  const hem = shell.verts.filter((v) => v.edge === 'hem').map((v) => v.rest);
+  const onHem = (v) => v.edge === 'hem' || hem.some((q) => Math.hypot(v.rest[0] - q[0], v.rest[1] - q[1], v.rest[2] - q[2]) < NEAR_HEM);
   const out = [];
   for (const list of uses.values()) {
     if (list.length !== 1) continue;
     const [A, B] = list[0].map((i) => shell.verts[i]);
+    if (onHem(A) && onHem(B)) continue;
     if (EDGES.has(A.edge) && EDGES.has(B.edge)) continue;
     if (nearNeck(A.rest) || nearNeck(B.rest) || Math.max(A.rest[1], B.rest[1]) > below) continue;
     out.push([A.rest, B.rest]);

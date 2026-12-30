@@ -148,6 +148,7 @@ import type { GirlBench } from './npc/girlBench.ts';
 import type { GirlControlsHost } from './npc/girlControlsHost.ts';
 import type { GirlGround } from './npc/girlGround.ts';
 import type { Girl } from './npc/girlsHost.ts';
+import type { FigureName } from './npc/figures.ts';
 import type { GoingHome } from './npc/goingHome.ts';
 import type { Gossip } from './npc/gossip.ts';
 import type { HayLoading } from './npc/hayLoading.ts';
@@ -560,6 +561,7 @@ export interface GameFields {
   girlControls: GirlControlsHost;
   girlGround: GirlGround;
   girlsAuto: boolean;
+  girlsFigure: FigureName;
   girlUnits: QuadUnit[];
   gogglesOverlay: GogglesOverlay;
   goingHome: GoingHome;

@@ -3471,7 +3471,7 @@ const shinLength = ({ bones }: { bones: Record<string, V3> }): number => (bones.
  * The shorts as a garment (shorts.js), with the polo tucked into them; or, by `kind` (bottoms.js), jeans, leggings or joggers down to her
  * ankles, `tucked` into her wellies or over her trainers, with their cloth and creases (bottomsLook.js). Named for their kind.
  */
-function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true): undefined {
+function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true): Made | undefined {
   const body = bodyMesh(rig);
   if (!body || !['Spine', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].every((b) => rig.bones[b])) return;
   const data = bodyData(rig, body);
@@ -3490,11 +3490,40 @@ function addBottom(rig: BodyRig, color: string | null | undefined, coat = false,
     { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() },
     ['standard', { vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }],
   );
-  if (kind === 'shorts') return;
+  const made: Made = { mesh, verts: shell.verts, tris: shell.tris };
+  if (kind === 'shorts') return made;
   const hemU = Math.max(...legs.map((l) => l[0]));
   // A boiler suit's fly (#185): down the front middle from its waist seam to the crotch, below the top's studs (runFinish).
   const hipsX = kind === 'boiler' ? data.bones.Hips?.[0] ?? 0 : null;
   finish(rig, mesh, ['bottoms', kind, { legs, uHem: hemU, cuffU: !tucked && 'cuff' in cut && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? ('tuckFrom' in cut ? cut.tuckFrom : undefined) : 0 }, hipsX]);
+  return made;
+}
+
+// How far over a jumper's hem beside it (m) her bottoms are left undrawn (hideBottom). In front from just under it, as her thigh lifts them out
+// through it there (from 3 cm over it they still showed); behind her only well over it, as the hem rides up when she leans and left a hole.
+const UNDER_HEM = { front: -0.015, behind: 0.03 };
+
+/**
+ * Her bottoms left undrawn above the hem of a jumper over them (#2302): leant over a quad's bars, they came out through it at her side as
+ * her thigh lifted. The same mesh with fewer of its triangles, so putting a jumper on doesn't build them again.
+ */
+function hideBottom(bottom: Made | null, jumper: Made | null): void {
+  if (!bottom?.mesh || !bottom.verts || !bottom.tris) return;
+  const { verts, tris } = bottom;
+  const key = jumper?.built ? sig(jumper) : null;
+  if ((bottom.hiddenKey ?? null) === key) return;
+  const hem = jumper?.built ? jumper.built.shell.verts.filter((v) => v.edge === 'hem').map((v) => v.rest) : [];
+  const middle = hem.reduce((n, h) => n + h[2], 0) / hem.length; // her front is +z
+  const above = verts.map(({ rest: [x, y, z] }) => {
+    let near = Infinity, at = Infinity;
+    for (const h of hem) {
+      const d = (h[0] - x) ** 2 + (h[2] - z) ** 2;
+      if (d < near) (near = d), (at = h[1]);
+    }
+    return y > at + (z > middle ? UNDER_HEM.front : UNDER_HEM.behind);
+  });
+  bottom.mesh.geometry.setIndex(tris.filter((t) => !t.every((i) => above[i])).flat());
+  bottom.hiddenKey = key;
 }
 
 const DUNGAREE_CLEAR = 0.005; // a bib stands at least this far out from the top under it (m)
@@ -3699,8 +3728,9 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
   const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
   const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
-  // Over a rugby shirt it stands clear of her shorts at her hips (#869): the heavy cotton stood clear of them there came 6 mm through it.
-  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
+  // It stands clear of her shorts at her hips: a rugby shirt's heavy cotton came 6 mm through it there (#869), and her jeans as she sat (#2302).
+  // Not over a shirt's tail, which is between them and came out through it at the edge of where it was stood off.
+  const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, (outer === null && !cardigan) || rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
   // The top under a jumper tucked inside it, as a polo is under a shirt: in the hollow under her bust, pushed further out, the
   // jumper crossed back inside it and the top showed through (#1143).
   const top = cardigan ?? outer ?? polo;
@@ -3784,7 +3814,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
-    wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked));
+    hideBottom(wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked)), jumper);
   }
   settleTops(fittingOf(rig));
 }
@@ -3855,7 +3885,8 @@ function closesAt(layer: Made): number | null {
   return vee.halfWidth(vee.bottom) <= half ? vee.bottom : null;
 }
 
-const VEE_CLEAR = -0.003; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657)
+const VEE_CLEAR = -0.011; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657;
+// 3 mm until #2302: a shirt over a smaller bust narrows more slowly there, and a row of the placket showed through it)
 
 /**
  * The triangles of a top worn under a jumper, a wax jacket or a second polo that it hides, left undrawn (polo.js, hiddenUnder):

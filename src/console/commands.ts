@@ -8,6 +8,7 @@ import { TOOL_IDS } from '../items/toolKit.ts';
 import { noteLine, type PlayNote } from '../core/playLog.ts';
 import { shaderSplitText, type ShaderSplit } from '../core/shaderPrep.ts';
 import type { Spot, TreeHost } from './tree/context.ts';
+import { FIGURE_NAMES, isFigure } from '../npc/figures.ts';
 
 /** Where to put something: metres, and a heading in degrees if it should turn. */
 export interface Place { x: number, z: number, heading?: number }
@@ -39,6 +40,8 @@ export interface CommandHost extends TreeHost {
   seat(id: string, off: boolean): unknown;
   girlVerbs(id: string): { verb: string, label: string, vehicle?: boolean }[];
   girlVerb(id: string, verb: string, vehicleId?: string): void;
+  figureNow(): string;
+  setFigure(name: string): string;
   girlState?(id: string): string | null | undefined;
   jobs(): { id: string, name: string, stage: unknown, verbs: { verb: string, label: string }[] }[];
   jobVerb(id: string, verb: string): unknown;
@@ -108,6 +111,7 @@ const READINGS: Record<string, string[] | undefined> = PART_READINGS;
  *   bonnet(id, open): string   (a Tor's, Crag's or car's bonnet up or shut, #920, #921)
  *   seat(id, off): string   (a quad's seat off on the ground or clipped on, #922)
  *   girlVerbs(id): [{ verb, label, vehicle }]         girlVerb(id, verb, vehicleId): void
+ *   figureNow(): string   setFigure(name): string   (the girls' figures, npc/figures.ts, #2302)
  *   jobs(): [{ id, name, stage, verbs: [{ verb, label }] }]   jobVerb(id, verb): string | void   (the farm's jobs, as the panel's Jobs folder)
  *   weatherKinds(): string[]              setWeather(kind): string
  *   layoutNow(): string   (which farm this is, and its field names)
@@ -201,7 +205,7 @@ export function buildCommands(host: CommandHost): Command[] {
       usage: 'help [command]',
       help: 'every command, or one in detail',
       examples: ['help', 'help tp'],
-      complete: (ctx, tokens) => (tokens.length === 0 ? ['topics', ...ctx.shell.commands.map((c) => c.name)] : []),
+      complete: (ctx, tokens) => (tokens.length === 0 ? ['topics', ...ctx.shell.commands.filter((c) => !c.hidden).map((c) => c.name)] : []),
       run: ([what], shell) => {
         if (what === 'topics') return topics();
         if (what) {
@@ -215,7 +219,7 @@ export function buildCommands(host: CommandHost): Command[] {
           'or the path and a number (vehicle.farm300.temperature 0.5) to set it. help topics explains the tree and positions.',
         ];
         for (const group of GROUPS) {
-          const here = shell.commands.filter((c) => c.group === group);
+          const here = shell.commands.filter((c) => c.group === group && !c.hidden);
           if (!here.length) continue;
           out.push('', `${group}:`);
           for (const c of here) out.push(`  ${c.usage.padEnd(46)} ${c.help}`);
@@ -554,6 +558,22 @@ export function buildCommands(host: CommandHost): Command[] {
           const at = host.locate(id);
           return `${id.padEnd(6)} ${(host.girlState?.(id) ?? '').padEnd(34)} ${at ? `(x ${round(at.x)}, z ${round(at.z)})` : ''}`;
         }),
+    },
+
+    {
+      name: 'figure',
+      group: 'Girls',
+      hidden: true, // Jamie asked for it to be left out of the help list and the FAQ (#2302); docs/console-and-panel.md has it
+      usage: `figure [${FIGURE_NAMES.join(' | ')}]`,
+      help: 'the girls\' figures: natural is the usual, large is as they were before #2302. The farm\'s save keeps it. On its own it says which is on',
+      examples: ['figure', 'figure medium'],
+      complete: (ctx, tokens) => (tokens.length === 0 ? [...FIGURE_NAMES] : []),
+      run: ([word]) => {
+        if (!word) return `figure = ${host.figureNow()} (${FIGURE_NAMES.join(', ')})`;
+        const name = word.toLowerCase();
+        if (!isFigure(name)) throw new Error(`"${word}" is not one of ${FIGURE_NAMES.join(', ')}`);
+        return host.setFigure(name);
+      },
     },
 
     // World -----------------------------------------------------------------------------------------------------------------

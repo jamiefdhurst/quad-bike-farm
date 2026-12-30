@@ -87,6 +87,8 @@ function makeWorld() {
     farmSave: () => true,
     farmJson: () => '{"day":4}',
     farmWipe: () => (state.wiped = true),
+    figureNow: () => state.figure ?? 'natural',
+    setFigure: (name) => `figure = ${(state.figure = name)}`,
     farmEndDay: () => 'fading to black: day 5 loads next',
     farmSendHome: () => 'the girls are going home',
     notebookLearnt: () => [{ id: 'flood', text: 'A flooded engine clears.', learnt: !!state.learnt?.has('flood') }, { id: 'wax', text: 'Diesel waxes.', learnt: !!state.learnt?.has('wax') }],
@@ -243,8 +245,22 @@ describe('verbs and girls', () => {
   it('help lists every command, in detail for one', () => {
     const { shell } = makeWorld();
     const all = text(shell.run('help'));
-    for (const c of shell.commands) expect(all).toContain(c.usage.split(' ')[0]);
+    for (const c of shell.commands) if (!c.hidden) expect(all).toContain(c.usage.split(' ')[0]);
     expect(text(shell.run('help tp'))).toMatch(/e\.g\. tp me 100 20/);
+  });
+  it('figure takes one of four settings, and is in neither the help list nor what Tab offers (#2302)', () => {
+    const { shell, state } = makeWorld();
+    for (const name of ['natural', 'medium', 'large', 'huge']) {
+      expect(text(shell.run(`figure ${name}`))).toBe(`figure = ${name}`);
+      expect(state.figure).toBe(name);
+    }
+    expect(text(shell.run('figure'))).toBe('figure = huge (natural, medium, large, huge)');
+    expect(text(shell.run('figure enormous'))).toMatch(/not one of natural, medium, large, huge/);
+    expect(state.figure).toBe('huge');
+    expect(text(shell.run('help'))).not.toMatch(/figure \[/);
+    expect(shell.commands.filter((c) => c.hidden).map((c) => c.name)).toEqual(['figure']);
+    expect(shell.complete('fig').candidates).not.toContain('figure');
+    expect(shell.complete('help fig').candidates).not.toContain('figure');
   });
   it('every command has a group, usage, help and an example', () => {
     const { shell } = makeWorld();

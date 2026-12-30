@@ -16,7 +16,7 @@ export const DEFAULT_BODY_SHAKE_PARAMS = {
   bustStiffness: 220, // how hard each part is pulled back (per second squared): 220 is about 2.4 swings a second
   bustDamping: 4.5, // how quickly a swing dies away (per second): a bump settles over a couple of swings
   bustGive: 0.75, // how far it moves for a jolt
-  bustSize: 2.5, // and that times her bust's size (figure.js, 1 Amy's) to this power: Jess's (1.4) moves about 2.3 times Amy's (at 1.5,
+  bustSize: 2.5, // and that times her bust's size (figures.ts, 1 Amy's at large) to this power: at large Jess's moves far more than Amy's (at power 1.5,
   // 1.7: Jamie, on #1143, "for Jess it needs to shake a little more")
   bellyStiffness: 320,
   bellyDamping: 7,

@@ -10,6 +10,9 @@ import type { BustShape, BustOutline } from './bustShape.ts';
 import { unfold } from './garmentMesh.ts';
 import type { UnfoldVert } from './garmentMesh.ts';
 
+/** A skin map that moves nothing (unfold's points carry one): the bust is drawn in one frame throughout. */
+const SAME = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+
 /** A point in the body frame. */
 type Tri = [number, number, number];
 
@@ -60,6 +63,8 @@ function gridOf(q: Patch): GridPoint[][] {
 export const BUST_PATCH = {
   margin: 1.1, // the hole is cut this many of the outline's half-widths round it: her triangles are long at her sides, and an edge
   // of one, straight in her body, bowed in across the rim once the collar is laid out round her
+  marginSmall: 1.05, // and for a bust under half Amy's old size: at 1.1 a strip of her side by her armpit turned over (#2302; 1.04 to 1.06 are
+  // clean at every size from 0.38 to 0.4, and wider ones fold her polo beside her arm)
   band: 1.6, // round the outline, out to this many of its half-widths, her front is eased back to her chest wall: all the way out to
   bandFull: 1.2, // this many, past the hole's edge, so the collar lies on the wall (half way, her ribs under Jess's fold folded it under)
   // The model's own small bust stands up to 3 cm proud of her chest wall from y 0.55 to 0.9, above the outline as well as in it: all
@@ -86,7 +91,14 @@ export const BUST_SHEET = {
   // lower outer side was hidden behind its front and the sheet cut inside it
   angle: 0.56, // radians either side of her front at her bust (32 degrees: wider, its top corners reached into her armpits)
   angleLow: 0.4, // and at her waist (23 degrees: her waist is narrower, and wider its collar folded round her sides there)
+  angleSmall: 0.5, // and at her bust for one under 1: a narrower base, so a narrower sheet over it (#2302)
+  angleLowSmall: 0.45, // and there for a bust under 1 (26 degrees): the figures with one have a waist less drawn in (#2302)
   step: 0.006, // its grid this fine in angle
+  rimSmall: 0.8, // a small bust's `rim`
+  lowSmall: 0.22, // and its `low`
+  pull: 0.21, // how far round a point of a small bust's sheet her corners' pull on it is blended over (blendPull, #2302)
+  reachTo: 0.7, // up to this height a small bust's sheet takes out every triangle of hers its rim reaches (#2302)
+  reachWide: 0.9, // that rim, as a share of its half-width: a little outside `rim`
   low: 0.18, // from this height (just above her waistband, well below where it falls back to her: its join folded, and every top
   // with it, where the cloth under each breast lands on her belly, at 0.28, #1143)
   regionTop: 1.17, // to this share of the way from her bust's middle up to where its upper slope starts: up to her collarbone, so
@@ -471,8 +483,9 @@ function fillHoles(
  */
 export function patchBust(
   mesh: BustBody, size = 1, keep: (i: number) => number = () => 0, armBone: (b: number) => boolean = () => false, s: BustShape = BUST_SHAPE,
-  p: typeof BUST_PATCH = BUST_PATCH,
+  cut: typeof BUST_PATCH = BUST_PATCH,
 ): DrawnBody | null {
+  const p = size < 0.5 ? { ...cut, margin: cut.marginSmall } : cut;
   const { positions } = mesh;
   const o = bustOutline(size, s);
   const tris = positions.length / 9;
@@ -515,7 +528,25 @@ export function patchBust(
     });
   const drawn = fillHoles(mesh, taken, { place, smoothOf, armBone, patches, front: p.front, fixed: (i) => keep(i) > 0.5 });
   if (drawn) onTheLine(drawn, p.front);
+  if (drawn && size < 1) flatJoin(drawn, p.front);
   return drawn;
+}
+
+/**
+ * The join round a small bust (#2302): its rim lies nearly level with her chest, and a triangle or two of the collar there came out
+ * turned over between its neighbours. Smoothed as the cover's join is, only the drawn points moving, over her front alone. In place.
+ */
+function flatJoin(drawn: DrawnBody, front: number): void {
+  const { positions, source } = drawn;
+  const mesh: { verts: (UnfoldVert & { at: number })[], tris: number[][] } = { verts: [], tris: [] };
+  for (let t = 0; t < positions.length / 9; t++) {
+    const c = [t * 3, t * 3 + 1, t * 3 + 2];
+    if (c.some((i) => positions[i * 3 + 2] < front)) continue;
+    mesh.tris.push(c.map((_, j) => mesh.verts.length + j));
+    for (const i of c) mesh.verts.push({ rest: [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]], skin: SAME, held: source[i] >= 0, at: i });
+  }
+  unfold(mesh);
+  for (const v of mesh.verts) positions.set(v.rest, v.at * 3);
 }
 
 /**
@@ -587,9 +618,11 @@ export function coverBust(
   const behind = c.behind;
   const polar = ([x, y, z]: number[]): Tri => [Math.atan2(x, z + behind), y, Math.hypot(x, z + behind)];
   const cart = (a: number, y: number, r: number): Tri => [r * Math.sin(a), y, r * Math.cos(a) - behind];
-  const a0 = -Math.max(c.angle, c.angleLow), a1 = -a0;
-  const half = (y: number): number => c.angleLow + (c.angle - c.angleLow) * smoothstep(o.cy - 0.25, o.cy - 0.05, y); // its half-width at a height
-  const yLo = c.low, yHi = o.cy + (s.top - o.cy) * c.regionTop;
+  const angle = size < 1 ? c.angleSmall : c.angle, angleLow = size < 1 ? c.angleLowSmall : c.angleLow;
+  const a0 = -Math.max(angle, angleLow), a1 = -a0;
+  const half = (y: number): number => angleLow + (angle - angleLow) * smoothstep(o.cy - 0.25, o.cy - 0.05, y); // its half-width at a height
+  const rim = size < 1 ? c.rimSmall : c.rim;
+  const yLo = size < 1 ? c.lowSmall : c.low, yHi = o.cy + (s.top - o.cy) * c.regionTop;
   const na = Math.ceil((a1 - a0) / c.step) + 1, ny = Math.ceil((yHi - yLo) / c.cell) + 1;
   const da = (a1 - a0) / (na - 1), dy = (yHi - yLo) / (ny - 1);
   // Her front round her: the furthest out of her front triangles at each angle and height.
@@ -689,10 +722,27 @@ export function coverBust(
     const [a] = polar([x, y, z]);
     return z > p.front && y > yLo + dy && y < yHi - dy && Math.abs(a) < half(y) - da;
   };
+  // And under a small bust, every one the sheet's rim reaches (#2302): hers are 6 cm long at her belly, and with only those wholly inside
+  // it gone the hole there was narrower than the rim, so the collar between them folded back on itself, a crumpled corner by her waist
+  // in every top, which a fuller bust hides from most sides.
+  const reached = (cs: Tri[]): boolean => {
+    if (cs.some((q) => q[2] < p.front) || Math.min(...cs.map((q) => q[1])) > c.reachTo) return false;
+    const probes = [...cs];
+    for (let u = 0; u <= 6; u++) for (let v = 0; v <= 6 - u; v++) {
+      const w = 6 - u - v;
+      const mix = (j: 0 | 1 | 2): number => (cs[0][j] * u + cs[1][j] * v + cs[2][j] * w) / 6;
+      probes.push([mix(0), mix(1), mix(2)]);
+    }
+    return probes.some((q) => {
+      const [a, y] = polar(q);
+      return y > yLo + dy && y < c.reachTo && Math.abs(a) < half(y) * c.reachWide;
+    });
+  };
   const taken = new Uint8Array(tris);
   for (let t = 0; t < tris; t++) {
     if ([0, 1, 2].some((j) => keep(t * 3 + j) > 0.5)) continue;
-    if ([0, 1, 2].every((j) => inside(P(t * 3 + j)))) taken[t] = 1;
+    const cs = [0, 1, 2].map((j) => P(t * 3 + j));
+    if (cs.every(inside) || (size < 1 && reached(cs))) taken[t] = 1;
   }
   const at = (a: number, y: number): { her: (f: ArrayLike<number>) => number } => {
     const fi = (a - a0) / da, fj = (y - yLo) / dy;
@@ -710,7 +760,7 @@ export function coverBust(
     if (!nearest) return [{ middle }];
     const grid: GridPoint[][] = [];
     for (let j = 0; j <= c.rings; j++) {
-      const r = Math.sin((Math.PI / 2) * (j / c.rings)) * c.rim;
+      const r = Math.sin((Math.PI / 2) * (j / c.rings)) * rim;
       const n = j === 0 ? 1 : c.around;
       const ring: GridPoint[] = [];
       for (let k = 0; k < n; k++) {
@@ -738,11 +788,10 @@ export function coverBust(
   if (!cover) return null;
   // Any fold left in its join (where the hole's edge zigzags) smoothed out, every corner at a point moved together: the cover is only
   // ever cut, never drawn, and a fold in it was copied into every top cut from it.
-  const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
   const mesh: { verts: UnfoldVert[], tris: number[][] } = { verts: [], tris: [] };
   // Only the sheet's own new points move: eased towards their neighbours, her own rounded chest and collarbone shrank into her.
   for (let i = 0; i < cover.positions.length / 3; i++) {
-    mesh.verts.push({ rest: [cover.positions[i * 3], cover.positions[i * 3 + 1], cover.positions[i * 3 + 2]], skin: same, held: cover.source[i] >= 0 });
+    mesh.verts.push({ rest: [cover.positions[i * 3], cover.positions[i * 3 + 1], cover.positions[i * 3 + 2]], skin: SAME, held: cover.source[i] >= 0 });
   }
   for (let t = 0; t < mesh.verts.length / 3; t++) mesh.tris.push([t * 3, t * 3 + 1, t * 3 + 2]);
   unfold(mesh);
@@ -759,6 +808,55 @@ export function coverBust(
     }
     cover.positions.set(v.rest, i * 3);
   });
+  if (size < 1) blendPull(cover, drawn, c.pull);
   return cover;
 }
 
+/**
+ * How her bones pull each new point of a sheet, blended over her corners within `reach` of it. Copied from the nearest alone, as it is made, it
+ * went in steps as wide as her triangles (6 cm at her belly), and as she leant over a quad's bars her tops bent in blocks: a hard-edged
+ * fold at her waist (#2302). Changes `cover`'s weights in place; where its points are doesn't change.
+ */
+function blendPull(cover: DrawnBody, drawn: DrawnBody, reach: number): void {
+  const cells = new Map<string, number[]>();
+  const cell = (p: ArrayLike<number>, i: number): number[] => [0, 1, 2].map((j) => Math.floor(p[i * 3 + j] / reach));
+  const seen = new Set<string>();
+  const place = (p: ArrayLike<number>, i: number): string => [0, 1, 2].map((j) => Math.round(p[i * 3 + j] * 1e4)).join();
+  for (let i = 0; i < drawn.positions.length / 3; i++) {
+    const at = place(drawn.positions, i);
+    if (seen.has(at)) continue; // each point of hers once, however many triangles meet there
+    seen.add(at);
+    const k = cell(drawn.positions, i).join();
+    const list = cells.get(k);
+    if (list) list.push(i);
+    else cells.set(k, [i]);
+  }
+  const done = new Map<string, [number, number][]>();
+  for (let i = 0; i < cover.positions.length / 3; i++) {
+    if (cover.source[i] >= 0) continue;
+    const at = place(cover.positions, i);
+    let pull = done.get(at);
+    if (!pull) {
+      const sum = new Map<number, number>();
+      const [cx, cy, cz] = cell(cover.positions, i);
+      for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) {
+        for (const h of cells.get(`${x},${y},${z}`) ?? []) {
+          const d2 = [0, 1, 2].reduce((n, j) => n + (cover.positions[i * 3 + j] - drawn.positions[h * 3 + j]) ** 2, 0) / reach ** 2;
+          if (d2 >= 1) continue;
+          for (let j = 0; j < 4; j++) {
+            const b = drawn.skinIndex[h * 4 + j];
+            sum.set(b, (sum.get(b) ?? 0) + drawn.skinWeight[h * 4 + j] * (1 - d2) ** 2);
+          }
+        }
+      }
+      pull = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      done.set(at, pull);
+    }
+    const all = pull.reduce((n, [, w]) => n + w, 0);
+    if (!all) continue; // none of hers that near: as it was made
+    for (let j = 0; j < 4; j++) {
+      cover.skinIndex[i * 4 + j] = pull[j]?.[0] ?? 0;
+      cover.skinWeight[i * 4 + j] = (pull[j]?.[1] ?? 0) / all;
+    }
+  }
+}

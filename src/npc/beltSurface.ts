@@ -88,7 +88,7 @@ export const PRESSED = { sash: /^hood(Up|Down)$/, lap: /^(hood(Up|Down)|tie)$/ }
  * Metres over her hips the lap belt's triangles stop: over that is her bust, which it goes under, and what hangs from it (her top's or coat's
  * front, a placket), which hangs over it.
  */
-export const LAP_TOP = 0.12;
+export const LAP_TOP = 0.15;
 
 
 const _v = new THREE.Vector3();
@@ -243,8 +243,9 @@ export function hipsIn(rig: BeltRig, frame: THREE.Object3D): number[] {
 export const FOLLOW_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftShoulder', 'RightShoulder'];
 /** And near the top of an arm, partly the arm too, so the belt rides up on her shoulder as she lifts it: up to ARM_SHARE within ARM_NEAR m of it. */
 export const ARM_BONES = ['LeftArm', 'RightArm'];
-export const ARM_NEAR = 0.1;
-export const ARM_SHARE = 0.6;
+export const ARM_NEAR = 0.12;
+export const ARM_SHARE = 0.93; // falling off as the square of how near it is (#2302: straight, with 0.6 over 10 cm, a corner of the webbing went into
+// Jess's coat at her shoulder with her hands behind her head; from 0.9 to 0.96 it doesn't, at her natural figure or her large one)
 
 /** Whether a belt is laid over this girl as she is dressed now: nothing to lay. */
 function laidFor(belt: THREE.Object3D, rig: BeltRig, outfit: unknown): boolean {
@@ -350,7 +351,7 @@ function finishLay(belt: THREE.Object3D, rig: BeltRig, outfit: unknown, { runs, 
         const d = at(b).distanceTo(world);
         if (d < armNear) [arm, armNear] = [b, d];
       }
-      const share = arm ? ARM_SHARE * Math.max(0, 1 - armNear / ARM_NEAR) : 0;
+      const share = arm ? ARM_SHARE * Math.max(0, 1 - armNear / ARM_NEAR) ** 2 : 0;
       return { bone, ...local(bone), arm: arm && share > 0 ? { bone: arm, share, ...local(arm) } : null }; // (a share only with an arm)
     });
   // The anchors the webbing is smoothed through, as Vector3s moved in place each frame; the ends, on the car, never move.

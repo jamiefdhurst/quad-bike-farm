@@ -464,7 +464,7 @@ export function dungareesSuite(want) {
         // Its bib's top a little above the fullest of her bust, well below her neck.
         const { bust, top } = built.fields.bib;
         expect(top - bust.y).toBeCloseTo(DUNGAREES.bib.top, 3);
-        expect(data.bones.Neck[1] - top).toBeGreaterThan(0.1);
+        expect(data.bones.Neck[1] - top).toBeGreaterThan(0.08); // (10 cm until #2302: a smaller bust is fullest a little higher up her)
         const used = [...new Set(built.cloth.tris.flat())].map((i) => built.cloth.verts[i]);
         const bibTop = Math.max(...used.filter((v) => v.rest[2] > data.bones.Hips[2]).map((v) => v.rest[1]));
         // (stood out over the top under it, along the way her bust's upper slope faces, it rises a little)

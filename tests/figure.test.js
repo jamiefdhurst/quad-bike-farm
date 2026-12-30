@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { figureOffset } from '../src/npc/figure.ts';
+import { CHARACTERS } from '../src/npc/characters.ts';
+import { FIGURE_NAMES, FIGURES, DEFAULT_FIGURE, figureOf, figureFromSave, setFigure } from '../src/npc/figures.ts';
 
 // Roughly where the shipped model's left bust apex sits, in body-frame units.
 const APEX = { x: 0.11, y: 0.725, z: 0.35 };
@@ -119,9 +121,13 @@ describe('two breasts, not one', () => {
 });
 
 describe('the drawn bust (#1143)', () => {
-  // Both girls built once for the two tests that look at them, neither of which changes them (#2022).
+  // Both girls built once at each figure for the two tests that look at them, neither of which changes them (#2022).
   let girls = null;
-  const builtGirls = () => (girls ??= import('./helpers/girlModels.js').then(({ buildAllGirls }) => buildAllGirls()));
+  const builtGirls = () => (girls ??= import('./helpers/girlModels.js').then(async ({ buildAllGirls }) => {
+    const all = [];
+    for (const figure of FIGURE_NAMES) for (const g of await buildAllGirls({ figure })) all.push({ ...g, id: `${g.id}, ${figure}` });
+    return all;
+  }));
 
   it('turns no triangle on her chest into her, on either girl', async () => {
     const { bodyMesh } = await import('../src/npc/outfit.ts');
@@ -197,9 +203,10 @@ describe('the drawn bust (#1143)', () => {
 });
 
 describe('the written target (bustShape.js)', () => {
+  const SIZES = [...new Set(Object.values(FIGURES).flatMap((own) => Object.values(own).map((f) => f.bust)))]; // every size a girl can be
   it("hangs: its fullest point below the middle of its height, at about mid upper arm", async () => {
     const { bustPoint, bustOutline } = await import('../src/npc/bustShape.ts');
-    for (const size of [1, 1.5]) {
+    for (const size of SIZES) {
       const o = bustOutline(size);
       let full = null;
       let top = -Infinity;
@@ -212,13 +219,13 @@ describe('the written target (bustShape.js)', () => {
       }
       expect(full.y, `size ${size}`).toBeLessThan((top + low) / 2);
       expect(full.y, `size ${size}`).toBeGreaterThan(0.58);
-      expect(full.y, `size ${size}`).toBeLessThan(0.72);
+      expect(full.y, `size ${size}`).toBeLessThan(size < 1 ? 0.75 : 0.72); // a small one hangs less, so it sits a little higher
     }
   });
 
   it('carries straight on from her chest at the top of its upper slope, so it joins her without an angle', async () => {
     const { bustPoint, chestWall } = await import('../src/npc/bustShape.ts');
-    for (const size of [1, 1.5]) {
+    for (const size of SIZES) {
       for (const u of [-0.5, 0, 0.5]) {
         // Her chest just above it slopes forward as her own upper chest does (0.4 to 0.5 forward per unit down at her middle, less
         // towards her sides, where it falls back into the hollow in front of her shoulder), and the bust leaves it at close to that
@@ -248,5 +255,55 @@ describe('the written target (bustShape.js)', () => {
     // Seen from the front, her outer side reaches further out.
     const out = (size) => Math.max(...[0.2, 0.4, 0.6, 0.8].map((u) => bustPoint(u, -0.2, size).x));
     expect(out(1.5)).toBeGreaterThan(out(1) + 0.01);
+  });
+});
+
+describe('her figures by name (#2302)', () => {
+  const ids = CHARACTERS.map((c) => c.id);
+
+  it('are ordinary by default, Jess slightly the fuller', () => {
+    expect(DEFAULT_FIGURE).toBe('natural');
+    const shape = (id) => { const { bust, waist, hips } = CHARACTERS.find((c) => c.id === id).params; return { bust, waist, hips }; };
+    for (const id of ids) expect(shape(id), id).toEqual(figureOf(id, 'natural'));
+    expect(shape('amy').bust).toBeLessThanOrEqual(0.6);
+    for (const k of ['bust', 'waist', 'hips']) {
+      expect(shape('jess')[k], k).toBeGreaterThan(shape('amy')[k]);
+      expect(shape('jess')[k] - shape('amy')[k], k).toBeLessThanOrEqual(0.25); // (0.55 of her bust and 0.35 at waist and hips before)
+    }
+  });
+
+  it('go up a step at a time, and large is as they were', () => {
+    for (const id of ids) {
+      for (let i = 1; i < FIGURE_NAMES.length; i++) {
+        const [less, more] = [figureOf(id, FIGURE_NAMES[i - 1]), figureOf(id, FIGURE_NAMES[i])];
+        for (const k of ['bust', 'waist', 'hips']) expect(more[k], `${id} ${FIGURE_NAMES[i]} ${k}`).toBeGreaterThan(less[k]);
+      }
+    }
+    expect(figureOf('amy', 'large')).toEqual({ bust: 1.0, waist: 0.9, hips: 0.95 });
+    expect(figureOf('jess', 'large')).toEqual({ bust: 1.5, waist: 1.25, hips: 1.3 });
+  });
+
+  it('stand out less and less wide the smaller she is, on a base that keeps more of its width than its depth', async () => {
+    const { bustOutline } = await import('../src/npc/bustShape.ts');
+    const [small, one] = [bustOutline(0.5), bustOutline(1)];
+    expect(small.project).toBeLessThan(one.project);
+    expect(small.outer).toBeLessThan(one.outer);
+    expect(small.outer / one.outer).toBeGreaterThan(small.project / one.project + 0.2);
+    for (const size of [0, 0.3, 0.5, 0.9]) expect(bustOutline(size).spill, `size ${size}`).toBeGreaterThanOrEqual(0); // never in towards her middle
+  });
+
+  it('come from the save, natural for one that has none or a name nobody knows', () => {
+    for (const name of FIGURE_NAMES) expect(figureFromSave({ girls: { figure: name } })).toBe(name);
+    for (const save of [null, undefined, {}, { girls: {} }, { girls: { figure: 'enormous' } }]) expect(figureFromSave(save)).toBe('natural');
+    expect(() => figureOf('nobody', 'natural')).toThrow(/nobody/);
+  });
+
+  it('are put on both girls at once by the setting', () => {
+    let shaped = 0;
+    const game = { girlsFigure: 'natural', companions: ids.map((id) => ({ character: { id }, params: { walkSpeed: 1 }, refreshFigure: () => shaped++ })) };
+    setFigure(game, 'medium');
+    expect(game.girlsFigure).toBe('medium');
+    expect(shaped).toBe(ids.length);
+    for (const c of game.companions) expect(c.params).toEqual({ walkSpeed: 1, ...figureOf(c.character.id, 'medium') });
   });
 });
