@@ -184,7 +184,7 @@ export const RACK_PERCH = { drop: -(FRONT_RACK.y + 0.012 - 0.853) };
 
 /** Its fitted kit's places: the spotlamps on the bumper's bar, the light bar's feet on the rack's outer slats, its wire tied along one. */
 export const BRUIN_KIT: KitFit = {
-  spot: { y: BUMPER.y, z: BUMPER.z + 0.004, rise: 0.072, back: 0.010 },
+  spot: { y: BUMPER.y, z: BUMPER.z + 0.004, rise: 0.138, back: 0.010 }, // over the headlamps, ahead of the rack
   rail: { x: 0.190, y: FRONT_RACK.y + 0.0155, z: 0.900 },
   wire: [[0.190, 0.955, 0.850], [0.190, 0.9185, 0.760], [0.190, 0.9255, 0.665], [0.060, 0.950, 0.470]],
 };

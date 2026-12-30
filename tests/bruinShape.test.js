@@ -103,6 +103,11 @@ describe("the Bruin's shape", () => {
     expect(hits[0].point.y - hits.find((h) => h.object.name === 'tank').point.y).toBeGreaterThan(0.01);
   });
 
+  it('throws its light from ahead of its bumper, whose bright bar would shine white in it', () => {
+    const lamp = part('headlightBeam').getWorldPosition(new THREE.Vector3());
+    expect(lamp.z + model.userData.lightAhead).toBeGreaterThan(new THREE.Box3().setFromObject(part('bumperBar')).max.z + 0.01);
+  });
+
   it('has a mark for each of a driver\'s boots on the blocks in its footwells', () => {
     const ray = new THREE.Raycaster();
     for (const side of ['L', 'R']) {
