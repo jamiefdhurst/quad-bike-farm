@@ -125,14 +125,14 @@ describe('the mini moto’s model', () => {
     lever.parent.updateMatrixWorld(true);
   });
 
-  it('turns its front end about the bars’ axis: the pivot is the bars’ z, the gold tubes are with the bars and the blue legs with the wheel', () => {
+  it('turns its front end about the bars’ axis: the pivot is the bars’ z, the gold tubes and the mudguard are with the bars and the lower legs with the wheel', () => {
     expect(moto.model.userData.steerPivotZ).toBe(TZ_BARS_AT[2]);
     expect(moto.model.userData.steerGain).toBe(1);
     const bars = moto.model.getObjectByName('handlebars');
     const wheel = moto.model.getObjectByName('wheel_fl');
-    expect(wheel.getObjectByName('frontFender')).toBeTruthy();
+    expect(wheel.getObjectByName('forkGuards')).toBeTruthy();
     expect(bars.getObjectByName('numberPlate')).toBeTruthy();
-    expect(bars.getObjectByName('frontFender')).toBeFalsy();
+    expect(bars.getObjectByName('frontFender')).toBeTruthy(); // on the clamp, so it stays put as the wheel comes up under it (#2338)
   });
 
   it('has risers from the top clamp up to the bars, so the bars are not floating', () => {

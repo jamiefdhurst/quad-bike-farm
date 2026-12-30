@@ -10,8 +10,7 @@ import { treadTyre } from './detail/tread.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
-import { tzFrontFender } from './tz65Plastics.ts';
-import { headZ, legZ, TZ_CHAIN, TZ_ENGINE, TZ_FORK, TZ_FRAME, TZ_PEGS, TZ_SHOCK, TZ_SWINGARM, TZ_WHEELS } from './tz65Body.ts';
+import { headZ, legZ, TZ_CHAIN, TZ_ENGINE, TZ_FORK, TZ_FRAME, TZ_PEGS, TZ_RAKE, TZ_SHOCK, TZ_SWINGARM, TZ_WHEELS } from './tz65Body.ts';
 
 // What the mini moto rolls on (#2338), off photos of a real one: wire wheels with blue rims and wave discs, the fork's chrome lower legs in their white
 // guards, a black tube frame with an alloy swingarm and rear subframe, the shock with its bottle, and the pegs with the pedals by them.
@@ -64,13 +63,14 @@ export function buildTzSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean): 
   mergeStatic(spin);
 }
 
+/** The guard's width round its leg at height y, clear of the gold tube's end inside it all the way up, as that slides down in it. */
 const guardRow = (y: number, w: number): Vec3[] => {
   const z = legZ(y);
-  return [[TZ_FORK.x - 0.024, y - R, z + 0.004 - TZ_WHEELS.frontZ], [TZ_FORK.x - 0.010, y - R, z + 0.024 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.014, y - R, z + 0.026 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.028, y - R, z + 0.010 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.029, y - R, z - w - TZ_WHEELS.frontZ]];
+  return [[TZ_FORK.x - 0.030, y - R, z + 0.006 - TZ_WHEELS.frontZ], [TZ_FORK.x - 0.018, y - R, z + 0.032 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.018, y - R, z + 0.034 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.033, y - R, z + 0.012 - TZ_WHEELS.frontZ], [TZ_FORK.x + 0.033, y - R, z - w - TZ_WHEELS.frontZ]];
 };
 
-/** The front wheel's fixed side: the chrome lower legs with the axle's lugs ahead of them, their white guards, the mudguard, and the caliper behind the left leg. Local to the axle. */
-export function buildTzFork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE.Material, white: THREE.Material): void {
+/** The front wheel's fixed side: the chrome lower legs with the axle's lugs ahead of them, their white guards, and the caliper behind the left leg. Local to the axle. */
+export function buildTzFork(wheel: THREE.Object3D, MAT: MatSet, white: THREE.Material): void {
   const F = TZ_FORK;
   const at = (s: number, y: number): Vec3 => [s * F.x, y - R, legZ(y) - TZ_WHEELS.frontZ];
   put(merged([1, -1].map((s) => rod(at(s, 0.225), at(s, F.lowerTop), 0.0165, 10))), MAT.chrome, wheel);
@@ -81,7 +81,6 @@ export function buildTzFork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
   put(merged([rod([-F.x - 0.026, 0, 0], [F.x + 0.026, 0, 0], 0.0085, 10), hexBolt([F.x + 0.018, 0, 0], [F.x + 0.030, 0, 0], 0.0125), hexBolt([-F.x - 0.018, 0, 0], [-F.x - 0.028, 0, 0], 0.0125)]), MAT.engineDark, wheel);
   const guard = thinPanel(fairNet([guardRow(0.232, 0.026), guardRow(0.290, 0.024), guardRow(0.350, 0.020), guardRow(0.410, 0.014), guardRow(0.466, 0.004)], { along: 1, across: 2 }), { back: 0.004 });
   put(merged([guard, otherSide(guard)]), white, wheel, 'forkGuards');
-  put(tzFrontFender().translate(0, -R, -TZ_WHEELS.frontZ), paint, wheel, 'frontFender');
   // The caliper on its bracket behind the left leg, gripping the disc's back edge, and its hose up behind the guard.
   const c = DISC.front;
   const a = 2.62; // round from the front, over the top, to behind
@@ -105,10 +104,44 @@ export function buildTzRearBrake(wheel: THREE.Object3D, MAT: MatSet): void {
   put(rod([-0.098, 0, 0], [0.098, 0, 0], 0.0080, 10), MAT.engineDark, wheel);
 }
 
+// The springs --------------------------------------------------------------------
+
+/**
+ * Turns `part`, which hangs from (y, z) and is drawn reaching to the back axle as drawn, so it reaches to the axle where it is: drawn a little longer or
+ * shorter (4 per cent at most) as our wheel goes straight up and down where a real one swings on its arm.
+ */
+function reachAxle(part: THREE.Object3D, y: number, z: number, axleY: number): void {
+  const [dz, was, now] = [z - TZ_WHEELS.rearZ, R - y, axleY - y];
+  const turn = Math.atan2(now, dz) - Math.atan2(was, dz);
+  const long = Math.hypot(now, dz) / Math.hypot(was, dz);
+  part.rotation.x = turn;
+  part.scale.set(1, long, long);
+  // about (y, z) and not the group's own origin
+  if (part.userData.about) part.position.set(0, y - long * (y * Math.cos(turn) - z * Math.sin(turn)), z - long * (y * Math.sin(turn) + z * Math.cos(turn)));
+}
+
+/**
+ * Stands the arm, the chain and the front wheel where the springs have them (#2338), each frame as quad.ts has put the wheels: the back axle in the arm's
+ * end and the chain on its sprocket, and the front wheel back along the fork's slope, so its legs slide up into the gold tubes and don't stand ahead of them.
+ * `wheelY` is each wheel's height in the body's frame, the front's first; the bike is drawn with its springs hanging, where this moves nothing.
+ */
+export function poseTzSprings(swing: TzSwing, front: THREE.Object3D, wheelY: readonly number[]): void {
+  const [f, r] = wheelY;
+  const E = TZ_ENGINE.sprocket;
+  reachAxle(swing.arm, TZ_SWINGARM.pivot[1], TZ_SWINGARM.pivot[0], r);
+  reachAxle(swing.chain, E.y, E.z, r);
+  const back = TZ_RAKE * (f - R);
+  front.position.x -= back * Math.sin(front.rotation.y);
+  front.position.z -= back * Math.cos(front.rotation.y);
+}
+
 // Frame ------------------------------------------------------------------------
 
+/** What swings with the back wheel: the arm hung from its pivot, with what is bolted to it, and the chain about the engine's sprocket. */
+export interface TzSwing { arm: THREE.Group; chain: THREE.Object3D }
+
 /** The frame: a black tube off the head parting in two under the engine, one down behind it with the pivot's plate, and the silver subframe the seat stands on. */
-export function addTzFrame(root: THREE.Object3D, MAT: MatSet): void {
+export function addTzFrame(root: THREE.Object3D, MAT: MatSet): TzSwing {
   const F = TZ_FRAME;
   const run = (pts: readonly (readonly number[])[], x: (i: number) => number): Vec3[] => pts.map(([z, y], i) => [x(i), y, z]);
   const head: Vec3[] = [[0, F.head[0], headZ(F.head[0])], [0, F.head[1], headZ(F.head[1])]];
@@ -132,15 +165,26 @@ export function addTzFrame(root: THREE.Object3D, MAT: MatSet): void {
   const A = TZ_SWINGARM;
   // The arms: a deep box at the pivot drawing in to the axle, a brace across behind the pivot, the blocks the axle slides in and its nuts.
   const arm = plate([[A.pivot[0] + 0.024, A.pivot[1] + 0.026], [A.pivot[0] - 0.050, A.pivot[1] + 0.010], [A.axle[0] + 0.045, A.axle[1] + 0.024], [A.axle[0] - 0.040, A.axle[1] + 0.018], [A.axle[0] - 0.046, A.axle[1] - 0.014], [A.axle[0] + 0.045, A.axle[1] - 0.012], [A.pivot[0] - 0.060, A.pivot[1] - 0.042], [A.pivot[0] + 0.020, A.pivot[1] - 0.026]].map(([z, y]): [number, number] => [-z, y]), -A.w / 2, A.w, 0.004).rotateY(Math.PI / 2);
-  put(merged([arm.clone().translate(A.x, 0, 0), arm.translate(-A.x, 0, 0), box(A.x * 2 - 0.02, 0.034, 0.040, 0, A.pivot[1] - 0.026, A.pivot[0] - 0.105, 0.006), box(0.030, 0.050, 0.030, 0, A.pivot[1] + 0.004, A.pivot[0] - 0.105, 0.004)]), MAT.alloy, root, 'swingarm');
+  const swing = new THREE.Group();
+  swing.name = 'swing';
+  swing.userData.keep = true;
+  swing.position.set(0, A.pivot[1], A.pivot[0]);
+  root.add(swing);
+  const hung = (geo: THREE.BufferGeometry, mat: THREE.Material, name = '') => put(geo.translate(0, -A.pivot[1], -A.pivot[0]), mat, swing, name);
+  hung(merged([
+    arm.clone().translate(A.x, 0, 0), arm.translate(-A.x, 0, 0), box(A.x * 2 - 0.02, 0.034, 0.040, 0, A.pivot[1] - 0.026, A.pivot[0] - 0.105, 0.006), box(0.030, 0.050, 0.030, 0, A.pivot[1] + 0.004, A.pivot[0] - 0.105, 0.004),
+    ...[1, -1].map((s) => hexBolt([s * 0.090, A.axle[1], A.axle[0]], [s * 0.1060, A.axle[1], A.axle[0]], 0.0120)),
+  ]), MAT.alloy, 'swingarm');
   put(merged([1, -1].flatMap((s) => [
-    hexBolt([s * 0.076, A.pivot[1], A.pivot[0]], [s * 0.1000, A.pivot[1], A.pivot[0]], 0.0110), hexBolt([s * 0.090, A.axle[1], A.axle[0]], [s * 0.1060, A.axle[1], A.axle[0]], 0.0120), hexBolt([s * 0.086, F.strut[0][1], F.strut[0][0]], [s * 0.1040, F.strut[0][1], F.strut[0][0]], 0.0085),
+    hexBolt([s * 0.076, A.pivot[1], A.pivot[0]], [s * 0.1000, A.pivot[1], A.pivot[0]], 0.0110), hexBolt([s * 0.086, F.strut[0][1], F.strut[0][0]], [s * 0.1040, F.strut[0][1], F.strut[0][0]], 0.0085),
   ])), MAT.chrome, root);
   addShock(root, MAT);
   const E = TZ_ENGINE.sprocket;
-  buildChainDrive(root, { x: TZ_CHAIN.x, front: { y: E.y, z: E.z, r: E.r }, rear: { y: R, z: TZ_WHEELS.rearZ, r: TZ_CHAIN.rearR }, sprocketColour: 0xb4b8bb });
+  const chain = buildChainDrive(root, { x: TZ_CHAIN.x, front: { y: E.y, z: E.z, r: E.r }, rear: { y: R, z: TZ_WHEELS.rearZ, r: TZ_CHAIN.rearR }, sprocketColour: 0xb4b8bb });
   // The slider over the arm's front and the guide the chain's lower run goes through, both black.
-  put(merged([box(0.030, 0.010, 0.120, TZ_CHAIN.x + 0.006, 0.374, -0.128, 0.003), ...[-0.0125, 0.0125].map((x) => plate([[0.330, 0.200], [0.372, 0.186], [0.396, 0.128], [0.372, 0.116], [0.342, 0.140]], TZ_CHAIN.x + x - 0.0025, 0.005, 0.001).rotateY(Math.PI / 2)), box(0.040, 0.050, 0.020, TZ_CHAIN.x + 0.005, 0.212, -0.350, 0.003)]), MAT.plastic, root);
+  hung(merged([box(0.030, 0.010, 0.120, TZ_CHAIN.x + 0.006, 0.374, -0.128, 0.003), ...[-0.0125, 0.0125].map((x) => plate([[0.330, 0.200], [0.372, 0.186], [0.396, 0.128], [0.372, 0.116], [0.342, 0.140]], TZ_CHAIN.x + x - 0.0025, 0.005, 0.001).rotateY(Math.PI / 2)), box(0.040, 0.050, 0.020, TZ_CHAIN.x + 0.005, 0.212, -0.350, 0.003)]), MAT.plastic).userData.farOff = true;
+  chain.group.userData.about = true;
+  return { arm: swing, chain: chain.group };
 }
 
 /** The one shock: its alloy body in a silver spring with a yellow perch, from the arm up to the frame, and its bottle beside it on the right with its valve's cap. */

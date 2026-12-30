@@ -93,7 +93,7 @@ describe('extra vehicles', () => {
     for (const s of QUAD_SPECS) expect(loan.roughnessRange[1]).toBeLessThanOrEqual(s.roughnessRange[0] + 0.001);
   });
 
-  it('makes the mini moto a solo two-stroke with a pull-start, anyone may ride, and two wheels in a line', async () => {
+  it('makes the mini moto a solo two-stroke with a kickstart, anyone may ride, and two wheels in a line', async () => {
     const moto = EXTRA_SPECS.find((s) => s.id === 'tz65');
     expect(moto.solo).toBe(true);
     expect(moto.owner).toBeUndefined();

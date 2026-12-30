@@ -4,9 +4,10 @@ import { mergeStatic } from './quadGeometry.ts';
 import { DASH_PLACE } from './dash.ts';
 import { TZ_BARS_AT, TZ_FOOT, TZ_WHEELS } from './tz65Body.ts';
 import { addFootPair } from './footMarks.ts';
-import { addTzFrame, addTzPegs, buildTzFork, buildTzRearBrake, buildTzSpin } from './tz65Chassis.ts';
+import { addTzFrame, addTzPegs, buildTzFork, buildTzRearBrake, buildTzSpin, poseTzSprings } from './tz65Chassis.ts';
 import { addTzEngine, addTzExhaust } from './tz65Engine.ts';
-import { addTzDecals, addTzPlastics } from './tz65Plastics.ts';
+import { put } from './quadPieces.ts';
+import { addTzDecals, addTzPlastics, tzFrontFender } from './tz65Plastics.ts';
 import { addTzBars, buildTzKey } from './tz65Bars.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
@@ -38,14 +39,14 @@ export const MOTO_LAYOUT = {
 /** The invisible box you look at to get on. */
 export const MOTO_PROXY = { w: 0.9, h: 1.2, d: 1.6 };
 
-function buildWheel(w: { front: boolean }, MAT_: typeof MAT, paint: THREE.Material, white: THREE.Material) {
+function buildWheel(w: { front: boolean }, MAT_: typeof MAT, white: THREE.Material) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
   buildTzSpin(spin, MAT_, w.front);
-  if (w.front) buildTzFork(wheel, MAT_, paint, white);
+  if (w.front) buildTzFork(wheel, MAT_, white);
   else buildTzRearBrake(wheel, MAT_);
   mergeStatic(wheel);
   return wheel;
@@ -70,7 +71,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE
   root.name = 'bodyRoot';
   body.add(root);
 
-  addTzFrame(root, MAT);
+  const swing = addTzFrame(root, MAT);
   addTzPlastics(root, MAT, paint, white, seatMat);
   addTzEngine(root, MAT, white);
   addTzExhaust(root, MAT);
@@ -83,6 +84,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE
   bars.userData.keep = true;
   bars.position.set(TZ_BARS_AT[0], TZ_BARS_AT[1], TZ_BARS_AT[2]);
   addTzBars(bars, MAT, white);
+  put(tzFrontFender().translate(-TZ_BARS_AT[0], -TZ_BARS_AT[1], -TZ_BARS_AT[2]), paint, bars, 'frontFender'); // bolted up under the lower clamp, so it stays when the wheel rises
   const dash = buildTzKey(white);
   dash.group.position.set(0, 0.064, 0);
   dash.group.rotation.x = DASH_PLACE.kidsKey.tilt;
@@ -94,7 +96,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE
   bars.add(hands);
   const mount = new THREE.Object3D();
   mount.name = 'podMount';
-  mount.position.set(0, 0.15, 0.012);
+  mount.position.set(0, 0.070, 0.022); // its clamp down on the pad's top, ahead of the key
   mount.rotation.x = 0.35;
   bars.add(mount);
   bars.userData.podMount = mount;
@@ -120,9 +122,10 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE
 
   // Wheels sit outside the body so they don't rock with it.
   for (const w of MOTO_LAYOUT.wheels) {
-    const wheel = buildWheel(w, MAT, paint, white);
+    const wheel = buildWheel(w, MAT, white);
     wheel.name = w.name;
     quad.add(wheel);
+    if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelY: readonly number[]) => poseTzSprings(swing, wheel, wheelY) };
   }
 
   addHeadlightBeams(quad); // (no lamps: nothing is found to give a beam)

@@ -10,7 +10,7 @@ Working files are in `.scratch/shop/` (untracked): HQ previews in `raw2/<id>.mp3
 
 Freesound has very little CC0 for any of these. Nothing turned up for pit bike, minimoto, ATC or three-wheeler ATV, Mule, Gator UTV, Kubota or Series Land Rover, so several picks are stand-ins, and they're marked as such.
 
-## 1. Mini moto (50cc two-stroke, pull-start)
+## 1. Mini moto (50cc two-stroke, kickstart)
 
 - **Pick: Derbi GPR 50 with a race kit**, ahnoj, https://freesound.org/s/127592/ (68 s). A real 50cc two-stroke, raspy. Keys, start about 11 s, blips and rides off 13 to 22 s, comes back 28 to 53 s with its idle (a burst every 63 ms) between blips at 32.5 to 35, 41 to 44 and 51 to 54 s. The engine is off from about 54.5 s. Partly at a distance.
 - **Alt: a two-stroke strimmer.** A stand-in, but an honest one: real minimotos use the same kind of 40 to 50cc pull-start engine. Weed Eater, DK77, https://freesound.org/s/322182/ (23 s): close, steady, clear rhythm at about 145 to 155 firings a second (around 9,000 rpm). For the pull-start: brushcutter pull start, prpl.jlyfsh, https://freesound.org/s/625642/ (10 s, quiet), or weed-eater start and stop, LiezelDippenaar, https://freesound.org/s/707540/ (7 s).

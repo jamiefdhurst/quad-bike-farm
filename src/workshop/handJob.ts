@@ -1716,7 +1716,7 @@ const REV_AT: Record<string, number[]> = { finch: [0, -0.09, 0.03] };
  */
 const CABLE_AT: Record<string, number[]> = {
   hartley: [0.02, 0, 0], crag: [0.04, -0.02, 0], vauclair: [0.02, 0, 0], tor: [-0.02, -0.06, -0.04], finch: [-0.02, -0.02, -0.02], griffin: [0, 0, 0.04],
-  clipper: [-0.02, -0.04, -0.08],
+  clipper: [-0.02, -0.04, -0.08], tz65: [0.049, 0.051, 0.023],
 };
 export const PULLEY_BOLTS = 8;
 

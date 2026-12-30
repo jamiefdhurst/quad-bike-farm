@@ -54,7 +54,7 @@ export function addTzPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   // (its top turns in as far as the seat's side, so nothing shows down between them)
   const board = (points: Net) => {
     const net = fairNet(points, { along: 2, across: 2, sharpRows: [6] });
-    return merged([thinPanel(net, { edges: ['first', 'end'], back: 0.006 }), turnedEdge(net, 'start', { thick: 0.0028, back: 0.006, to: 3 }), turnedEdge(net, 'start', { thick: 0.0160, back: 0.002, from: 3 })]);
+    return merged([thinPanel(net, { edges: ['first'], back: 0.006 }), turnedEdge(net, 'end', { thick: 0.0028, back: 0.002, to: 13 }), turnedEdge(net, 'end', { thick: 0.0028, back: 0.0003, from: 13 }), turnedEdge(net, 'start', { thick: 0.0028, back: 0.006, to: 3 }), turnedEdge(net, 'start', { thick: 0.0160, back: 0.002, from: 3 })]);
   };
   put(merged([board(BOARD_LEFT), otherSide(board(BOARD_RIGHT))]), white, root, 'sideBoard');
   put(merged([bolt(LOBE_BOLT, 1), bolt([-LOBE_BOLT[0], LOBE_BOLT[1], LOBE_BOLT[2]], -1), bolt(BOARD_BOLTS[0], 1), bolt(BOARD_BOLTS[1], -1)]), MAT.chrome, root);
@@ -81,7 +81,7 @@ function airbox(): THREE.BufferGeometry {
   return merged([skin, back, ...ribs]);
 }
 
-/** The front mudguard, in the front wheel's frame as it turns with it: over between the fork's legs with its spine raised, and down behind the tyre. */
+/** The front mudguard, bolted up under the lower clamp and turning with the bars: over between the fork's legs with its spine raised, and down behind the tyre. */
 export function tzFrontFender(): THREE.BufferGeometry {
   const net = fairNet(FENDER, { along: 2, across: 2, sharpCols: [1, 2] });
   return bothSides(thinPanel(net, { edges: ['first', 'last', 'end'], back: 0.006 }));

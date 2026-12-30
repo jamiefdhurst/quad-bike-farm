@@ -59,7 +59,7 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet): void {
     plate(cover, -0.0098, 0.0060, 0.0024), plate(cover, 0.0044, 0.0052, 0.0022), plate(cover.map(([x, y]): [number, number] => [x * 0.94 + 0.003, y * 0.9 + 0.006]), -0.0070, 0.0140, 0.0010),
     turned([0.0360, 0.0290, 0], [1, 0.0290, 0], [[0.0001, 0], [0.0075, 0], [0.0075, 0.0035], [0.0116, 0.0040], [0.0116, 0.0145], [0.0072, 0.0155], [0.0001, 0.0155]], 14), ...knurls,
   ]).applyMatrix4(P), MAT.plastic, bars).userData.part = 'clutchCover';
-  put(merged([boot(to(0.0500, 0.0290, 0), leaves, 0.0070, 0.0050, 3), cableGeometry([adj, leaves, [0.082, 0.040, 0.030], [0.040, 0.004, 0.050], [0.040, -0.100, 0.034], [0.042, -0.208, 0.040]], 0.0036, { sag: 0, steps: 3, radial: 5 })]), MAT.rubber, bars).userData.part = 'clutchCable';
+  put(merged([boot(to(0.0500, 0.0290, 0), leaves, 0.0070, 0.0050, 3), cableGeometry([adj, leaves, [0.112, 0.040, 0.028], [0.094, -0.002, 0.024], [0.074, -0.018, 0.018], [0.044, -0.090, 0.036], [0.042, -0.208, 0.040]], 0.0036, { sag: 0, steps: 3, radial: 5 })]), MAT.rubber, bars).userData.part = 'clutchCable';
 }
 
 function addRight(bars: THREE.Object3D, MAT: MatSet): void {
@@ -74,7 +74,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet): void {
   ]).applyMatrix4(T), MAT.plastic, bars).userData.part = 'throttleHousing';
   put(merged([-0.0135, 0.0140].map((a) => hexBolt([0.0125, a, -0.0100], [0.0148, a, -0.0100], 0.0040))).applyMatrix4(T), MAT.alloy, bars);
   const [ex, ey, ez] = elbow[3];
-  put(merged([bentTube(elbow, 0.0068, { bend: 0.009, steps: 4, radial: 8 }), cableGeometry([elbow[2], elbow[3], [ex + 0.060, ey + 0.004, ez + 0.012], [ex + 0.112, ey - 0.024, ez + 0.030], [-0.062, 0.030, 0.052], [-0.040, -0.040, 0.044], [-0.042, -0.208, 0.040]], 0.0034, { sag: 0, steps: 3, radial: 5 })]), MAT.rubber, bars, 'throttleCable');
+  put(merged([bentTube(elbow, 0.0068, { bend: 0.009, steps: 4, radial: 8 }), cableGeometry([elbow[2], elbow[3], [ex + 0.060, ey + 0.004, ez + 0.012], [-0.112, 0.036, 0.028], [-0.094, -0.002, 0.024], [-0.074, -0.018, 0.018], [-0.044, -0.090, 0.036], [-0.042, -0.208, 0.040]], 0.0034, { sag: 0, steps: 3, radial: 5 })]), MAT.rubber, bars, 'throttleCable');
   put(turned([ex - 0.003, ey, ez], [ex + 0.052, ey + 0.0036, ez + 0.0105], [[0.0001, 0], [0.0078, 0], [0.0078, 0.006], [0.0042, 0.007], [0.0062, 0.007], [0.0062, 0.012], [0.0042, 0.013], [0.0042, 0.019], [0.0056, 0.020], [0.0056, 0.028], [0.0040, 0.030], [0.0001, 0.030]], 8), MAT.alloy, bars).userData.part = 'throttleAdjuster';
 
   // The brake: a cast master cylinder lying along the bar ahead of it, its square reservoir on top under a two-screw lid, and the lever in its black cover.
