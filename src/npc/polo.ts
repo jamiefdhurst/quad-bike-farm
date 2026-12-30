@@ -833,22 +833,25 @@ export function tuckSleeves(
 
 /**
  * Smooths what tucking folded down her front (#2302): points taken in by different amounts passed each other in the opening of the layer
- * over them, and a piece between them turned over. Only the points it moved are eased, on the triangles round them. In place.
+ * over them, and a piece between them turned over. Only the points it moved and those next to them are eased. In place.
  */
 function smoothTuck(inner: GarmentMesh, tucked: Set<GarmentVert>, front: number): void {
   if (!tucked.size) return;
+  // The points next to them ease too, and those past that are held: with only the moved ones free, slivers down Jess's cleavage stayed over.
+  const free = new Set(tucked);
+  for (const t of inner.tris) if (t.some((i) => tucked.has(inner.verts[i]))) for (const i of t) free.add(inner.verts[i]);
   const ids = new Map<number, number>();
   const verts: { rest: V3, bind: V3, skin: GarmentVert['skin'], held: boolean, of: GarmentVert }[] = [];
   const tris: number[][] = [];
   for (const t of inner.tris) {
-    if (!t.some((i) => tucked.has(inner.verts[i])) || t.some((i) => inner.verts[i].rest[2] < front)) continue;
+    if (!t.some((i) => free.has(inner.verts[i])) || t.some((i) => inner.verts[i].rest[2] < front)) continue;
     tris.push(t.map((i) => {
       let at = ids.get(i);
       if (at === undefined) {
         at = verts.length;
         ids.set(i, at);
         const v = inner.verts[i];
-        verts.push({ rest: v.rest, bind: v.bind, skin: v.skin, held: !tucked.has(v) || !!v.edge, of: v });
+        verts.push({ rest: v.rest, bind: v.bind, skin: v.skin, held: !free.has(v) || !!v.edge, of: v });
       }
       return at;
     }));
@@ -2272,16 +2275,18 @@ export function insetPatch(body: TopBody, vee: Vee, p: TopCut = POLO): GarmentMe
   patch.verts.forEach((v, i) => {
     // Half as far under the cloth beside the V's top, where a fully open polo hugs her: on a smaller bust it came level with the cloth (#2302).
     const under = smooth01((-vee.field(v) - 0.001) / 0.001) * smooth01((v.rest[1] - vee.top + 0.06) / 0.02);
-    v.rest = add(v.rest, scale(lift[i], 0.0008 * (1 - 0.5 * under)));
+    // And let in 1 mm further out past its edge: there the cloth lies on a smaller bust, and her skin stood in front of it (#2302).
+    const past = smooth01((-vee.field(v) - 0.006) / 0.01) * smooth01((v.rest[1] - vee.top + 0.08) / 0.02) * smooth01((vee.top - v.rest[1] - 0.015) / 0.01);
+    v.rest = add(v.rest, scale(lift[i], 0.0008 * (1 - 0.5 * under) - 0.002 * past));
     v.bind = unskin(v.skin, v.rest);
   });
-  // A piece under a millimetre across that is turned over all the same faces out as her skin round it does (#2302): it is drawn on both
+  // A piece under two millimetres across that is turned over all the same faces out as her skin round it does (#2302): it is drawn on both
   // sides, so only its light was wrong.
   patch.tris = patch.tris.map((t) => {
     const [a, b, c] = t.map((i) => patch.verts[i].rest);
     const n = cross(sub(b, a), sub(c, a));
     const longest = Math.max(...[[a, b], [b, c], [c, a]].map(([u, w]) => Math.hypot(...sub(u, w))));
-    if (Math.hypot(...n) > 0.001 * longest) return t;
+    if (Math.hypot(...n) > 0.002 * longest) return t;
     const skin = t.map((i) => applySkinDir(patch.verts[i].skin, patch.verts[i].normal)).reduce((s, x) => add(s, x));
     return dot(n, skin) < 0 ? [t[0], t[2], t[1]] : t;
   });

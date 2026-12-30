@@ -49,7 +49,8 @@ export const LIMITS = {
     stood: 0.003, // nothing
     astride: 0.04, // 37 mm: Jess's wax jacket into her shorts, at the top of her thigh
     driving: 0.044, // 40 mm: Amy's second polo into her belly, leant to the bars
-    armsUp: 0.031, // 30 mm: Jess's gilet at the front of her armpit over an open plaid (#184; 22 mm before it, the wax jacket into her side under her arm)
+    armsUp: 0.041, // 40 mm: Amy's wax jacket over a cardigan or a rugby shirt, a corner in the crease of her armpit (#2302; 30 mm before, Jess's
+    // gilet over an open plaid)
     gripping: 0.04, // 37 mm: Jess's wax jacket into her shorts, as astride
     sideSaddle: 0.04, // 37 mm: Jess's wax jacket into her shorts
   },

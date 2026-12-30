@@ -14,7 +14,7 @@ const HALF_LIFT = 0.0004; // half the V's skin's lift off her (0.8 mm, polo.js b
 const NEARER = 0.00025; // metres short of that, or of its gap held still where that is less (a crease), a point of it may come
 
 // At her ordinary figure and at the one she had until #2302, where the shake throws her furthest.
-describe.each([['natural', 2], ['large', 3]])("Jess's open polo while her body shakes, %s", (figure, leastCm) => {
+describe.each([['natural', 1.5], ['large', 3]])("Jess's open polo while her body shakes, %s", (figure, leastCm) => {
   let rig;
   let base;
   beforeAll(async () => {

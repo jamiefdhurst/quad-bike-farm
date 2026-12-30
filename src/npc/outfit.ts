@@ -3469,18 +3469,15 @@ const shinLength = ({ bones }: { bones: Record<string, V3> }): number => (bones.
 
 /**
  * The shorts as a garment (shorts.js), with the polo tucked into them; or, by `kind` (bottoms.js), jeans, leggings or joggers down to her
- * ankles, `tucked` into her wellies or over her trainers, with their cloth and creases (bottomsLook.js). Named for their kind. Where a jumper hangs
- * over them (`under`) they are left undrawn: sat down, her hips came out through it above its hem (#2302).
+ * ankles, `tucked` into her wellies or over her trainers, with their cloth and creases (bottomsLook.js). Named for their kind.
  */
-function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true, under: Made | null = null): undefined {
+function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true): undefined {
   const body = bodyMesh(rig);
   if (!body || !['Spine', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].every((b) => rig.bones[b])) return;
   const data = bodyData(rig, body);
   const cut = BOTTOM_CUTS[kind] ?? SHORTS;
   // Under a coat the seat hangs no further off her than the coat does, or it shows through below the coat's back.
   const { shell, shade, legs } = buildShorts(data, coat ? { ...cut, seatMax: 0.018 } : cut, { tucked });
-  const hidden = under?.built ? hiddenUnder(shell, under.built.shell, { ownEdges: false }) : null;
-  const drawn = hidden ? shell.tris.filter((t) => !t.every((i) => hidden[i])) : shell.tris;
   const bottomColours: Record<string, string | undefined> = BOTTOM_COLOURS;
   const tint = new THREE.Color((kind === 'shorts' || kind === 'boiler' ? color : bottomColours[kind]) ?? undefined);
   const colors: number[] = [];
@@ -3490,7 +3487,7 @@ function addBottom(rig: BodyRig, color: string | null | undefined, coat = false,
     body,
     data,
     kind,
-    { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: drawn.flat() },
+    { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() },
     ['standard', { vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }],
   );
   if (kind === 'shorts') return;
@@ -3788,7 +3785,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
-    wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked, jumper ? sig(jumper) : '-'], () => addBottom(rig, outfit.shorts, covered, kind, tucked, jumper));
+    wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked));
   }
   settleTops(fittingOf(rig));
 }

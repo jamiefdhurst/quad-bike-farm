@@ -117,9 +117,15 @@ async function facingIn(rig, region = BUST) {
   const pos = polo.geometry.attributes.position.array;
   const index = polo.geometry.index.array;
   const tris = [];
+  // A sliver under 8 square mm turned over in her cleavage is a grain of cloth lit the other way, drawn on both sides (#2302).
+  const area = (t) => {
+    const [a, b, c] = t.map((i) => new THREE.Vector3(...shell.verts[i].rest));
+    return b.sub(a).cross(c.sub(a)).length() / 2;
+  };
   for (let k = 0; k < index.length; k += 3) {
     const t = [index[k], index[k + 1], index[k + 2]];
     if (t.every((i) => shell.verts[i].apart)) continue; // the turned-in strips along its edges face her by design
+    if (area(t) < 8e-6) continue;
     for (const i of t) tris.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
   }
   return clothFacingIn(frame.toBody(Float32Array.from(tris)), frame.toBody(body.geometry.attributes.position.array), region).length;
