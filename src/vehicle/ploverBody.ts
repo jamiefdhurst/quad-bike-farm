@@ -137,8 +137,11 @@ export const PLOVER_EXHAUST = {
   ],
 };
 
+/** The front brake's bare wire, up from the drum's arm on the fork's slope: the arm's end, where the cable stops, and how far up inside it the wire goes. */
+export const PLOVER_BRAKE_WIRE: { arm: Vec3; stop: Vec3; top: Vec3 } = { arm: [0.044, 0.402, 0.5912], stop: [0.044, 0.500, 0.5349], top: [0.044, 0.506, 0.5314] };
+
 /** The kickstart on the shaft through the primary cover: it stands up at rest and swings down and back, and its foot lies back over the silencer. */
-export const PLOVER_KICK = { x: -0.127, y: 0.323, z: -0.185, up: [-0.048, 0.133, -0.014], restAngle: 0, sweep: -1.35, foot: 0.078 };
+export const PLOVER_KICK = { x: -0.127, y: 0.323, z: -0.185, up: [-0.054, 0.133, -0.030], restAngle: 0, sweep: -1.35, foot: 0.076 };
 
 /** The foot rests' rubbers (fixed points: the real ones are 9 cm lower, under the engine), and the marks your soles go on. */
 export const PLOVER_PEGS = { x: 0.19, y: 0.29, z: -0.12, r: 0.0165, long: 0.092 };

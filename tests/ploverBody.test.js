@@ -91,7 +91,7 @@ describe('the old bike’s model', () => {
     bike = (await buildAllModels()).find((v) => v.id === 'plover');
   });
 
-  it('has its dirt in every painted piece, or a piece would draw black', () => { // its paint takes its shade from the points (#2340)
+  it('has its dirt in every painted and alloy piece, or a piece would draw black', () => { // they take their shade from the points (#2340)
     let painted = 0;
     bike.model.traverse((o) => {
       if (!o.isMesh || !o.material.vertexColors) return;

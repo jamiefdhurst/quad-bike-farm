@@ -124,7 +124,7 @@ export function addPloverTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
     };
     const line = goldLine(tank, s, round, gold);
     put(mergeGeometries([creamSkin(tank, s, round, cream).toNonIndexed(), line, ...(s < 0 ? [toolboxCrest(crest).toNonIndexed()] : [])]), material, root, 'tankPanel'); // (the toolbox's transfer is off the same sheet, so in the same draw)
-    put(on([words, words / badge.shape], 0.709, 0.122, [6, 2], badge, -0.0008), material, root, 'badge');
+    put(on([words, words / badge.shape], 0.709, 0.122, [6, 2], badge, -0.0008), material, root, 'badge').renderOrder = 1; // after the cream it is on, whose place its clear edge would take from some sides
   }
 }
 
@@ -164,12 +164,12 @@ export function addPloverFrontFender(bars: THREE.Object3D, MAT: MatSet, paint: T
   const [fx, fy, fz] = forkAt(0.545);
   const lug: Vec3 = [fx + 0.017, fy, fz];
   const stays = [front, back].flatMap((p) => pair([p, [0.078, p[1] + (fy - p[1]) * 0.5, p[2] + (fz - p[2]) * 0.5], [lug[0] + 0.001, lug[1], lug[2]]], 0.0052, { bend: 0.05, steps: 2, radial: 6 }));
-  stays.push(...[1, -1].map((s) => rod([s * 0.030, 0.684, 0.451], [s * 0.030, 0.728, 0.452], 0.0085, 6))); // the bridge's two posts, down to the crown
+  stays.push(...[1, -1].map((s) => rod([s * 0.024, 0.668, 0.450], [s * 0.024, 0.728, 0.452], 0.0085, 6))); // the bridge's two posts, down to the crown
   put(here(merged(stays)), paint, bars);
   const bolts = [1, -1].flatMap((s) => [
     ...[front, back].map(([x, y, z]) => hexBolt([s * (x - 0.004), y, z], [s * (x + 0.0095), y, z], 0.0068)), hexBolt([s * (fx + 0.010), lug[1], lug[2]], [s * (lug[0] + 0.010), lug[1], lug[2]], 0.0070),
     // The crown's two bolts to the bridge between the legs, and a block that carries it.
-    hexBolt([s * 0.030, 0.724, 0.452], [s * 0.030, 0.736, 0.452], 0.0065),
+    hexBolt([s * 0.024, 0.724, 0.452], [s * 0.024, 0.736, 0.452], 0.0065),
   ]);
   put(here(merged(bolts)), MAT.steel, bars).userData.farOff = true;
   const P = PLOVER_FRONT_PLATE;
@@ -195,8 +195,8 @@ export function addPloverRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   put(merged([
     ...pair(loop, 0.0055, { bend: 0.028, steps: 2, radial: 6 }),
     ...[0.36, 0.68].map((k) => rod(flat(k, -C.w), flat(k, C.w), 0.0046, 6)),
-    // Its feet, a strap at the front and two at the back down to the mudguard, and the stays from the columns to its tail.
-    box(0.030, 0.0040, 0.060, 0, y0 - 0.005, z0 - 0.028, 0.001), ...[1, -1].flatMap((s) => [bentTube([flat(0.80, s * 0.093), [s * 0.074, 0.705, -0.735], [s * 0.050, 0.676, -0.742]], 0.0045, { bend: 0.02, steps: 2, radial: 6 })]),
+    // Its feet, two at the front and two at the back down to the mudguard, and the stays from the columns to its tail.
+    ...[1, -1].map((s) => rod([s * 0.034, y0 - 0.001, z0 - 0.008], [s * 0.028, 0.619, -0.414], 0.0045, 6)), ...[1, -1].flatMap((s) => [bentTube([flat(0.80, s * 0.093), [s * 0.074, 0.705, -0.735], [s * 0.050, 0.676, -0.742]], 0.0045, { bend: 0.02, steps: 2, radial: 6 })]),
     ...pair([[0.081, 0.405, -0.600], [0.071, 0.408, -0.700], [0.058, 0.394, -0.964]], 0.0060, { bend: 0.04, steps: 2, radial: 6 }),
   ]), paint, root);
   // The bracket off the mudguard's back, and the plate on it: a lamp's nose at the top, broad below, leaning with its foot out.
@@ -209,7 +209,7 @@ export function addPloverRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
     box(0.052, 0.0040, 0.120, 0, 0.638, -0.925, 0.001), box(0.046, 0.0700, 0.0040, 0, 0.606, -0.984, 0.001),
     bentTube([[0.030, 0.460, -1.010], [0.030, 0.420, -1.000], [0.030, 0.400, -0.985]], 0.0045, { bend: 0.01, steps: 2, radial: 5 }), bentTube([[-0.030, 0.460, -1.010], [-0.030, 0.420, -1.000], [-0.030, 0.400, -0.985]], 0.0045, { bend: 0.01, steps: 2, radial: 5 }),
   ]), paint, root);
-  put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.016, 0.632, -0.892], [s * 0.016, 0.648, -0.890], 0.0062), hexBolt([s * 0.046, 0.394, -0.963], [s * 0.0675, 0.394, -0.963], 0.0082)])), MAT.steel, root).userData.farOff = true;
+  put(merged([...[1, -1].flatMap((s) => [hexBolt([s * 0.016, 0.632, -0.892], [s * 0.016, 0.648, -0.890], 0.0062), hexBolt([s * 0.046, 0.394, -0.963], [s * 0.0675, 0.394, -0.963], 0.0082), rib(0.0100, 0.0040, 0.0100, s * 0.053, 0.6795, -0.742)])]), MAT.steel, root).userData.farOff = true;
   const [, ly, lz] = T.lamp;
   const out: Vec3 = [0, ly + Math.sin(T.lean), lz - Math.cos(T.lean)];
   const foot: Vec3 = [0, ly, lz];
@@ -229,14 +229,14 @@ export const seatNet = (): Net => PLOVER_SEAT.slice().reverse().map(({ z, w, y0,
 ]);
 
 /**
- * Seventy years' dirt in the paint (#2340): every painted piece a little browner and darker low down and on its undersides, and clouded in patches, as shades on
- * its points, so it costs no draw and no triangle. `up` is how high its own origin stands off the ground.
+ * Seventy years' dirt (#2340): every piece in one of `aged` a little browner and darker low down and on its undersides, and clouded in patches, as shades on its
+ * points, so it costs no draw and no triangle. `up` is how high its own origin stands off the ground.
  */
-export function agePaint(root: THREE.Object3D, paint: THREE.Material, up = 0): void {
+export function ageBike(root: THREE.Object3D, aged: readonly THREE.Material[], up = 0): void {
   root.updateMatrixWorld(true);
   const [p, n] = [new THREE.Vector3(), new THREE.Vector3()];
   root.traverse((o) => {
-    if (!(o instanceof THREE.Mesh) || o.material !== paint) return;
+    if (!(o instanceof THREE.Mesh) || Array.isArray(o.material) || !aged.includes(o.material)) return;
     const g: THREE.BufferGeometry = o.geometry;
     const { position, normal } = g.attributes;
     const shades = new Float32Array(position.count * 3);
@@ -275,7 +275,8 @@ export function addPloverSaddle(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const facing = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)); // [z, y] out of the bike's right side
   put(merged([
     plate(lid(B.w, B.h, 0.030), -B.x - 0.026, 0.026, 0.009).applyMatrix4(facing), plate(lid(B.w - 0.004, B.h - 0.004, 0.028, 2), -B.x - B.deep, B.deep - 0.020, 0).applyMatrix4(facing),
-    box(0.014, 0.040, 0.026, -0.046, 0.546, -0.172, 0.002), // the lug it hangs from, bolted to the side of the frame tube
+    box(0.014, 0.040, 0.026, -0.046, 0.546, -0.172, 0.002), // the lug it hangs from, bolted to the side of the frame tube,
+    rib(0.0060, 0.132, 0.022, -0.0380, 0.468, -0.172), rib(0.0110, 0.0100, 0.030, -0.0375, 0.420, -0.172), // and the strap down its back with its buckle
   ]), paint, root);
   partMark(root, 'toolbox', -B.x - B.deep, B.y, B.z);
   const screwAt = [1, -1].map((s): Vec3 => [B.x, B.y - 0.006, B.z + s * 0.034]);
@@ -289,7 +290,7 @@ export function addPloverSaddle(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     ...screwAt.map(([x, y, z]) => rib(0.0008, 0.0022, 0.0110, x - 0.0044, y, z)),
   ]), MAT.plastic, root).userData.farOff = true;
   // The horn: a painted shell and rim with a dull alloy face screwed into it, its nut in the middle, on a strap from the frame.
-  const horn = (profile: readonly (readonly [number, number])[], mat: THREE.Material): THREE.Mesh => put(turned([H.x - 0.030, H.y, H.z], [1, H.y, H.z], profile.map(([r, d]): [number, number] => [r, d]), 15), mat, root);
+  const horn = (profile: readonly (readonly [number, number])[], mat: THREE.Material): THREE.Mesh => put(turned([H.x - 0.030, H.y, H.z], [1, H.y, H.z], profile.map(([r, d]): [number, number] => [r, d]), 14), mat, root);
   horn([[0.0001, 0], [0.0300, 0], [H.r - 0.003, 0.012], [H.r, 0.014], [H.r, 0.020], [H.r - 0.0100, 0.0215]], paint);
   horn([[H.r - 0.0095, 0.0190], [H.r - 0.0100, 0.0240], [H.r - 0.0120, 0.0255], [0.0120, 0.0270], [0.0070, 0.0290], [0.0065, 0.0330], [0.0001, 0.0330]], MAT.engine);
   partMark(root, 'horn', H.x, H.y, H.z);

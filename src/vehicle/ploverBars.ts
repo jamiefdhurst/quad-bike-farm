@@ -8,7 +8,7 @@ import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
-import { forkZ, PLOVER_BAR, PLOVER_BARS_AT, PLOVER_FORK, PLOVER_LAMP, PLOVER_RAKE } from './ploverBody.ts';
+import { forkZ, PLOVER_BAR, PLOVER_BARS_AT, PLOVER_BRAKE_WIRE, PLOVER_FORK, PLOVER_LAMP, PLOVER_RAKE } from './ploverBody.ts';
 
 // The old bike's bars and all that turns with them (#2340), in the bars' own frame, each control off a close photo of a real one: green bars held down behind
 // the top yoke in two clips, long rubber grips, flat pressed levers on open perches, the clutch's on the left with the round black lights switch beside it
@@ -85,7 +85,7 @@ function addControls(bars: THREE.Object3D, MAT: MatSet, shell: THREE.Object3D): 
   arm.userData.keep = true;
   adv.add(arm);
   put(merged([rod([-0.0104, 0, 0], [-0.0078, 0, 0], 0.0165, 12), plate([[-0.0060, 0], [0.0060, 0], [0.0042, 0.0420], [-0.0042, 0.0420]], 0, 0.0030, 0.0006).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0))).translate(-0.0078, 0.010, 0)]), MAT.chrome, arm);
-  put(new THREE.SphereGeometry(0.0068, 12, 8).translate(-0.0092, 0.010, -0.0450), MAT.rubber, arm, 'advanceKnob');
+  put(new THREE.SphereGeometry(0.0068, 8, 6).translate(-0.0092, 0.010, -0.0450), MAT.rubber, arm, 'advanceKnob');
   // The twist grip: a bright split drum with its two screws against the grip, the cable out of its foot.
   const T = onBar(BAR, -PLOVER_AT.throttle, 1.35);
   const at = inFrame(T);
@@ -93,12 +93,16 @@ function addControls(bars: THREE.Object3D, MAT: MatSet, shell: THREE.Object3D): 
     clampRing(0, 0.0270, 0.0205, 12), clampRing(0.0140, 0.0030, 0.0225, 12), clampRing(-0.0135, 0.0022, 0.0175, 10), box(0.0220, 0.0150, 0.0090, -0.0010, -0.0060, -0.0210, 0.0020), rod([-0.0080, -0.0060, -0.0220], [-0.0260, -0.0060, -0.0260], 0.0045, 8),
     ...[-0.0060, 0.0060].map((x) => rod([x, 0.0080, 0.0175], [x, 0.0090, 0.0218], 0.0034, 8)),
   ]).applyMatrix4(T), MAT.chrome, bars, 'throttleHousing');
-  // The cables: the clutch's and the throttle's in behind the lamp and down by the head, the brake's round the outside to the drum.
-  const run = (pts: readonly Vec3[]): THREE.BufferGeometry => cableGeometry(pts, 0.0031, { sag: 0, steps: 4, radial: 5 });
+  // The cables: the clutch's and the throttle's in behind the lamp and down by the head, the brake's across under the lamp and down behind the left leg to the drum.
+  const run = (pts: readonly Vec3[], steps = 4): THREE.BufferGeometry => cableGeometry(pts, 0.0031, { sag: 0, steps, radial: 5 });
   put(merged([run([clutch, [clutch[0] - 0.040, 0.052, 0.036], [0.066, 0.026, 0.070], [0.036, -0.040, 0.064], [0.030, -0.110, 0.056], [0.026, -0.138, 0.041]]), ...grommet(shell, [0.066, 0.026, 0.070], [0.036, -0.040, 0.064])]), MAT.rubber, bars, 'clutchCable');
   const [tx, ty, tz] = at(-0.0230, -0.0060, -0.0255);
   put(merged([run([[tx, ty, tz], [tx + 0.045, ty - 0.004, tz + 0.016], [-0.090, -0.004, 0.052], [-0.040, -0.048, 0.064], [-0.031, -0.110, 0.056], [-0.026, -0.138, 0.041]]), ...grommet(shell, [-0.090, -0.004, 0.052], [-0.040, -0.048, 0.064])]), MAT.rubber, bars, 'throttleCable');
-  put(run([brake, [brake[0] + 0.036, 0.030, 0.050], [-0.112, -0.060, 0.080], [-0.099, -0.200, 0.110], [-0.094, -0.300, 0.150], local(-0.0880, 0.545)]), MAT.rubber, bars, 'brakeCable');
+  const { stop } = PLOVER_BRAKE_WIRE;
+  put(merged([
+    run([brake, [brake[0] + 0.036, 0.030, 0.050], [-0.112, -0.050, 0.078], [-0.060, -0.125, 0.100], [0.030, -0.148, 0.100], [0.0930, -0.215, 0.082], local(0.0930, 0.605, -0.026), local(0.0800, 0.535, -0.030), [stop[0], stop[1] - OY, stop[2] - OZ]], 3),
+    turned(local(0.0445, 0.512, -0.0115), local(0.0440, 0.488, -0.0115), [[0.0001, 0], [0.0048, 0.003], [0.0048, 0.024], [0.0001, 0.027]], 5), // its ferrule, which the wire to the drum's arm runs up into (buildPloverFork)
+  ]), MAT.rubber, bars, 'brakeCable');
 }
 
 /** The two yokes with the fork's nuts, the shrouds with a band round each, and the gaiters under them. Returns the gaiters, hung from the shrouds' feet. */

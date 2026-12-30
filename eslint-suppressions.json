@@ -603,7 +603,7 @@
   },
   "src/vehicle/ploverModel.ts": {
     "farm/material-from-kit": {
-      "count": 2
+      "count": 3
     }
   },
   "src/vehicle/postLivery.ts": {

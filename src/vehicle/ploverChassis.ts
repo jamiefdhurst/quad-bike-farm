@@ -7,7 +7,7 @@ import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
-import { forkZ, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_RAKE, PLOVER_SADDLE_SPRING, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
+import { forkZ, PLOVER_BRAKE_WIRE, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_RAKE, PLOVER_SADDLE_SPRING, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
 
 // What the old bike rolls on (#2340), off photos of a real one: spoked wheels with green rims and small drum brakes, the fork's lower legs, the loop of green
 // tube with its sprung back end, the pedals, the stand folded up under it, and what moves with the springs.
@@ -56,10 +56,12 @@ export function buildPloverFork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE
     turned(at(s, 0.292), at(s, 0.4), [[0.0001, 0], [0.0120, 0.002], [0.0165, 0.010], [0.0165, 0.040], [0.0150, 0.052], [0.0150, 0.066], [0.0120, 0.069]], 10), box(0.026, 0.030, 0.034, s * F.x, 0, 0.002, 0.004), hexBolt([s * F.x, -0.004, -0.014], [s * F.x, -0.004, -0.026], 0.0062),
   ])), paint, wheel);
   put(turned([0.0315, 0, 0], [1, 0, 0], [[0.0001, 0], [DRUM.r - 0.001, 0], [DRUM.r - 0.001, 0.0025], [DRUM.r - 0.014, 0.0060], [0.0220, 0.0085], [0.0180, 0.0200], [0.0001, 0.0200]], 16), paint, wheel);
+  const wire = ([x, y, z]: Vec3): Vec3 => [x, y - R, z - PLOVER_WHEELS.frontZ];
   put(merged([
     // The arm the cable pulls, on its spindle, and the strap from the plate to the leg.
     rod([0.030, 0.046, -0.036], [0.0480, 0.046, -0.036], 0.0055, 8), plate([[-0.0060, -0.006], [0.0060, -0.006], [0.0042, 0.056], [-0.0042, 0.056]], 0, 0.0040, 0.0006).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)).rotateX(-0.55).translate(0.0440, 0.046, -0.036),
     hexBolt([0.036, 0.050, 0.030], [0.046, 0.050, 0.030], 0.0060), bentTube([[0.043, 0.050, 0.030], [0.050, 0.066, 0.000], at(1, 0.378)], 0.0042, { bend: 0.02, steps: 2, radial: 6 }),
+    rod(wire(PLOVER_BRAKE_WIRE.arm), wire(PLOVER_BRAKE_WIRE.top), 0.0016, 4), // the brake's bare wire, along the fork's slope so it slides up its cable as the wheel rises
   ]), MAT.steel, wheel).userData.farOff = true;
 }
 

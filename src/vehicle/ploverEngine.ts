@@ -111,7 +111,7 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   put(merged([
     turned([0, 0, 0], [0, 1, 0], [[0.0001, 0], [0.0400, 0], [0.0400, 0.008], [0.0340, 0.010], [0.0340, 0.1115]], 9),
     ...Array.from({ length: B.fins }, (_, i) => up(sheet(roundedOutline(0.108 + i * 0.0014, 0.108 + i * 0.0014, 0.034, 2), 0.0125 + i * B.gap, 0.0028))),
-    turned([-0.014, 0.034, 0.034], [-0.026, 0.028, 0.066], [[0.0250, 0], [0.0240, 0.034], [0.0001, 0.035]], 14), box(0.040, 0.046, 0.030, 0, 0.056, -0.044, 0.004), // the ports' stubs, the exhaust's ahead to the right and the inlet's behind
+    turned([-0.0174, 0.0674, 0.0270], [-0.0440, 0.0529, 0.0960], [[0.0250, 0], [0.0240, 0.034], [0.0001, 0.035]], 14), box(0.040, 0.046, 0.030, 0, 0.056, -0.044, 0.004), // the ports' stubs, the exhaust's ahead to the right in line with its pipe, and the inlet's behind
   ]), MAT.frame, barrel);
   // The head: a flat joint, and nine fins running fore and aft over a dome, the middle ones the highest and the longest.
   const fins = Array.from({ length: 9 }, (_, i) => {
@@ -207,7 +207,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const line = new THREE.CatmullRomCurve3(X.path.map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal');
   put(sweepGeometry(line.getPoints(18), X.radii[0], { radial: 10 }), MAT.chrome, root, 'exhaustPipe');
   const [a, b] = [X.path[0], X.path[1]];
-  put(turned([a[0], a[1], a[2]], [b[0], b[1], b[2]], [[0.0180, 0.004], [0.0240, 0.004], [0.0245, 0.006], [0.0245, 0.022], [0.0225, 0.025], [0.0180, 0.025]], 16), MAT.steel, root, 'exhaustFlange');
+  put(turned([a[0], a[1], a[2]], [b[0], b[1], b[2]], [[0.0180, 0.004], [0.0240, 0.004], [0.0245, 0.006], [0.0245, 0.022], [0.0225, 0.025], [0.0180, 0.025]], 13), MAT.steel, root, 'exhaustFlange');
   const rows = X.body.map(([z, x, y, w, h], i): Vec3[] => {
     const last = i === X.body.length - 1;
     return Array.from({ length: 17 }, (_, j): Vec3 => {

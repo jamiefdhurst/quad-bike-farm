@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
+import { MAT as SHARED, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { OWN_PLATES } from './ownPlates.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
@@ -9,7 +9,7 @@ import { addFootPair } from './footMarks.ts';
 import { addPloverFrame, addPloverPegs, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings } from './ploverChassis.ts';
 import { addPloverEngine } from './ploverEngine.ts';
 import { trimMaterial } from './detail/trim.ts';
-import { addPloverFrontFender, addPloverRear, addPloverSaddle, addPloverTank, agePaint } from './ploverPanels.ts';
+import { addPloverFrontFender, addPloverRear, addPloverSaddle, addPloverTank, ageBike } from './ploverPanels.ts';
 import { addPloverBars, legAt } from './ploverBars.ts';
 
 // The old bike (#38, TODO 143): the Ashby Plover 125, a 1949 single (ploverBody.ts has the numbers; its pressings, engine,
@@ -21,6 +21,9 @@ import { addPloverBars, legAt } from './ploverBars.ts';
 // +Z is forward and +X is the rider's left.
 
 export const PLOVER_GROUND_OFFSET = -0.44; // chassis origin to the ground at rest, metres
+/** An old engine's alloy: the shared one, taking its oil and dirt from the shades on its points (ageBike). */
+const stained = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => Object.assign(mat.clone(), { vertexColors: true });
+const MAT = { ...SHARED, engine: stained(SHARED.engine), alloy: stained(SHARED.alloy) };
 const R = PLOVER_WHEELS.radius; // wheel radius
 const REST = 0.12; // suspension rest length: matches the spec's suspensionRestLength
 const wheelY = R + REST + PLOVER_GROUND_OFFSET; // where each suspension mount sits in the chassis frame
@@ -48,12 +51,12 @@ function buildWheel(w: { front: boolean }, paint: THREE.Material) {
   if (w.front) buildPloverFork(wheel, MAT, paint);
   else buildPloverRearBrake(wheel, MAT, paint);
   mergeStatic(wheel);
-  agePaint(wheel, paint, PLOVER_WHEELS.radius);
+  ageBike(wheel, [paint], PLOVER_WHEELS.radius);
   return wheel;
 }
 
 export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', reg = null }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }); // its shades are agePaint's
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.27, side: THREE.DoubleSide }); // its shades are ageBike's
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.15, emissive: 0x000000 });
   const seatMat = trimMaterial('vinyl', 0x24211e, { roughness: 0.5 });
   seatMat.side = THREE.DoubleSide; // black leather, its own so frost on one seat is not on them all
@@ -139,7 +142,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   addTailLights(quad);
   mergeStatic(root);
   mergeStatic(bars);
-  agePaint(root, paint);
+  ageBike(root, [paint, MAT.engine, MAT.alloy]);
   // From across the farm its bolts, levers, cables and small castings aren't to be made out, so they are left out there (world/farDetail.ts).
   const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.engineDark, MAT.plastic, MAT.alloy];
   for (const o of [...root.children, ...bars.children]) {
