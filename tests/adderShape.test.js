@@ -6,8 +6,9 @@ import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { RACER_WHEELS } from '../src/vehicle/racerBody.ts';
 import { ADDER_CAP, ventEdge } from '../src/vehicle/adderDeck.ts';
-import { ADDER_RADIATOR } from '../src/vehicle/adderChassis.ts';
+import { ADDER_RADIATOR, adderHoses, adderPipe } from '../src/vehicle/adderChassis.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { carcassProfile } from '../src/vehicle/detail/tread.ts';
 import { poseSuspension } from '../src/vehicle/quadModel.ts';
 import { isSmallPart } from '../src/world/farDetail.ts';
 
@@ -130,7 +131,7 @@ describe("the Adder's shape", () => {
   });
 
   it('leaves nothing standing on a part that is left out far away: the lettering on its panels and the head on its barrel are all drawn', () => {
-    for (const name of ['decals', 'tank', 'nose', 'fender_rl', 'fender_rr', 'fender_fl', 'cylinder', 'cylinderHead']) {
+    for (const name of ['decals', 'tank', 'nose', 'fender_rl', 'fender_rr', 'fender_fl', 'cylinder', 'cylinderHead', 'headlightHousing', 'headlightReflector', 'headlight', 'radiatorCore']) {
       const all = model.getObjectsByProperty('name', name);
       expect(all.length, name).toBeGreaterThan(0);
       for (const m of all) expect(isSmallPart(m), name).toBe(false);
@@ -220,6 +221,64 @@ describe("the Adder's shape", () => {
       if (dark && skin && dark.distance < skin.distance + 0.001) proud.push([s, y, z.toFixed(2)]);
     }
     expect(proud).toEqual([]);
+    // Nor from over it, where you look down between the tank and the blue.
+    for (let x = 0; x <= 0.10; x += 0.005) for (let z = 0.28; z <= 0.46; z += 0.003) {
+      const ray = new THREE.Raycaster(at([x, 1.4, z]), new THREE.Vector3(0, -1, 0), 0, 0.8);
+      const [dark, skin] = [black, skins].map((of) => ray.intersectObjects(of, false)[0]);
+      if (dark && skin && dark.distance < skin.distance + 0.001) proud.push([x.toFixed(3), z.toFixed(3)]);
+    }
+    expect(proud).toEqual([]);
+  });
+
+  it('grips its exhaust with each weld round it, and takes the top hose past it', () => {
+    const { chamber, seams } = adderPipe();
+    const pipe = new THREE.Mesh(chamber);
+    const from = ({ attributes: { position } }) => Array.from({ length: position.count }, (_, i) => distance(pipe, new THREE.Vector3().fromBufferAttribute(position, i)));
+    expect(Math.max(...from(seams))).toBeLessThan(0.008);
+    // Rays in at each weld from all round it meet it before the pipe.
+    const weld = new THREE.Mesh(seams, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    for (let i = 0; i < 3; i++) {
+      const ring = seams.attributes.position.count / 3;
+      const middle = new THREE.Vector3();
+      for (let k = 0; k < ring; k++) middle.addScaledVector(new THREE.Vector3().fromBufferAttribute(seams.attributes.position, i * ring + k), 1 / ring);
+      let proud = 0;
+      for (let k = 0; k < ring; k++) {
+        const out = new THREE.Vector3().fromBufferAttribute(seams.attributes.position, i * ring + k).sub(middle);
+        const ray = new THREE.Raycaster(middle.clone().addScaledVector(out, 3), out.clone().negate().normalize());
+        const [w, c] = [weld, pipe].map((m) => ray.intersectObject(m)[0]?.distance ?? Infinity);
+        proud += w < c ? 1 : 0;
+      }
+      expect(proud / ring, `weld ${i}`).toBeGreaterThan(0.7);
+    }
+    for (const [what, hose] of Object.entries(adderHoses())) expect(Math.min(...from(hose.hose)), what).toBeGreaterThan(0.003);
+  });
+
+  it('steers from lock to lock with nothing on its front arms in the tyres', () => {
+    const R = RACER_WHEELS;
+    const rig = model.userData.suspension;
+    const p = new THREE.Vector3();
+    const section = carcassProfile('sport', { radius: R.radius, width: R.front, rimR: 0.143 }); // the tyre's own, from the rim out
+    const deep = [];
+    for (const y of [0.26, 0.30, 0.36]) {
+      poseSuspension(model, [y, y, y, y]);
+      model.updateMatrixWorld(true);
+      for (const l of rig.links.filter((k) => k.kind === 'arm')) for (const m of l.group.children) for (let i = 0; m.isMesh && i < m.geometry.attributes.position.count; i++) {
+        part('bodyRoot').worldToLocal(m.localToWorld(p.fromBufferAttribute(m.geometry.attributes.position, i)));
+        for (const deg of [-33, -20, 0, 20, 33]) {
+          const [dx, dz, turn] = [p.x - l.s * R.x, p.z - R.zFront, (deg * Math.PI) / 180];
+          const across = Math.abs(dx * Math.cos(turn) - dz * Math.sin(turn));
+          const out = Math.hypot(p.y - y, dx * Math.sin(turn) + dz * Math.cos(turn));
+          const k = section.findIndex(([r]) => r > out);
+          if (k < 1) continue;
+          const [[r0, x0], [r1, x1]] = [section[k - 1], section[k]];
+          const into = Math.abs(x0 + ((x1 - x0) * (out - r0)) / (r1 - r0)) - across;
+          if (into > 0.002) deep.push(`${m.material.color.getHexString()} ${y} ${deg} ${into.toFixed(3)}`);
+        }
+      }
+    }
+    poseSuspension(model, [0.3, 0.3, 0.3, 0.3]);
+    model.updateMatrixWorld(true);
+    expect([...new Set(deep.sort().reverse())].slice(0, 12)).toEqual([]);
   });
 
   it('shows no cut end of a tube: each of the frame\'s and the bumper\'s is inside what holds it', () => {

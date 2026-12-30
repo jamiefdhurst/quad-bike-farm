@@ -54,7 +54,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   },
   adder: {
     blurb: 'The Viper Adder 250, a two-stroke race quad: orange over a blue frame and engine, with a blue nose with three meshed openings in it and a seat that widens to the back, lighter and lower than the Hornet. It revs to 11,500 and smokes like a chimney.',
-    tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The pod on the left bar has the lights rocker (P), the choke lever and the kill switch.', 'The pull-start is on O.'],
+    tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The lights rocker (P) is by the left grip, and the pod inside it has the choke lever and the kill switch.', 'The pull-start is on O.'],
   },
   asp: {
     blurb: 'The Viper Asp 50, a 50cc kids’ quad, two thirds the size of the others and bulky for it, in faded pink with a blue seat. Jess insists on riding it anyway.',

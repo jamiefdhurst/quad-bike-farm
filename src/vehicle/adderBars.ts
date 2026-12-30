@@ -51,14 +51,14 @@ export function addAdderControls(bars: THREE.Object3D, MAT: MatSet, lensMat: THR
   put(merged([
     shell.scale(L.w * 0.98, L.h * 0.98, 0.066).translate(0, L.y, L.z - 0.046), box(L.w + 0.018, L.h + 0.018, 0.020, 0, L.y, L.z - 0.0095, 0.009),
     ...[1, -1].map((s) => rod([s * 0.070, L.y - 0.006, L.z - 0.044], [s * 0.1040, L.y - 0.006, L.z - 0.044], 0.0135, 12)),
-  ]), MAT.plastic, bars, 'headlightHousing');
-  put(box(L.w, L.h, 0.004, 0, L.y, L.z + 0.0005, 0.001), MAT.reflector, bars);
+  ]), MAT.plastic, bars, 'headlightHousing').userData.keepFar = true; // all of the lamp, or its guard hangs empty from far off
+  put(box(L.w, L.h, 0.004, 0, L.y, L.z + 0.0005, 0.001), MAT.reflector, bars, 'headlightReflector').userData.keepFar = true;
   const lens = new THREE.PlaneGeometry(L.w, L.h, 36, 4).toNonIndexed(); // bowed out a little, and fluted down its height as the photos' is
   const at = lens.attributes.position;
   const flute = L.w / 18;
   for (let i = 0; i < at.count; i++) at.setZ(i, (0.007 - 0.0022 * Math.abs(Math.cos((Math.PI * (at.getX(i) + L.w / 2)) / flute))) * (1 - ((2 * at.getX(i)) / L.w) ** 6) * (1 - ((2 * at.getY(i)) / L.h) ** 4));
   lens.computeVertexNormals();
-  put(lens.translate(0, L.y, L.z + 0.0032), lensMat, bars, 'headlight');
+  put(lens.translate(0, L.y, L.z + 0.0032), lensMat, bars, 'headlight').userData.keepFar = true;
   const [hx, top] = [L.w / 2 + 0.0205, L.y + L.h / 2 + 0.0195];
   const hoop: Vec3[] = [[0.052, -0.090, -0.004], [hx, L.y - 0.030, L.z - 0.044], [hx, top, L.z - 0.012], [-hx, top, L.z - 0.012], [-hx, L.y - 0.030, L.z - 0.044], [-0.052, -0.090, -0.004]];
   put(merged([

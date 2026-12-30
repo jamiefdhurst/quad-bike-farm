@@ -19,10 +19,8 @@ import { bolts } from './hornetChassis.ts';
 const TUBE = 0.0145;
 /** The nose's blue, a little paler than the frame's. */
 export const adderBlue = (): THREE.MeshStandardMaterial => paletteMaterial('plastic', { colour: 0x2c62ac });
-/** The frame's: painted steel, so it dulls and chips and does not go brown at every weld. */
-export const adderFrameBlue = (): THREE.MeshStandardMaterial => paletteMaterial('paintedSteel', { colour: 0x1e50ab });
-/** The same blue on the engine and the wheels' middles: paint on alloy, which chips and goes chalky and never rusts. */
-export const adderEngineBlue = (): THREE.MeshStandardMaterial => paletteMaterial('plastic', { colour: 0x1e50ab });
+/** The frame's, the engine's and the wheels' middles: thick paint that dulls, chips and goes chalky, worn as plastic is, as the wear's rust laid over this blue comes out mauve. */
+export const adderFrameBlue = (): THREE.MeshStandardMaterial => paletteMaterial('plastic', { colour: 0x1e50ab });
 
 // Frame ------------------------------------------------------------------------
 
@@ -112,7 +110,7 @@ export function adderArm(s: number, long: number, lower: boolean): { tubes: THRE
   const A = ADDER_ARMS;
   const [spread, fall] = lower ? [A.spreadLower, A.fallLower] : [A.spreadUpper, A.fallUpper];
   const at = (x: number, y: number, z: number): Vec3 => [s * x, y, z];
-  const leg = (d: number) => bentTube([at(0, 0, d * spread), at(long * 0.62, -fall * 0.62, d * spread * 0.62), at(long, -fall, 0)], 0.0125, { bend: 0.06, steps: 3, radial: 8 });
+  const leg = (d: number) => bentTube([at(0, 0, d * spread), at(long * 0.62, -fall * 0.62, d * spread * (lower ? 0.58 : 0.50)), at(long, -fall, 0)], 0.0125, { bend: 0.06, steps: 3, radial: 8 });
   const S = ADDER_SHOCK;
   const tubes = [leg(1), leg(-1), bevelBox(0.052, 0.012, 0.036, 0.003).translate(s * (long - 0.018), -fall + 0.002, 0)];
   const ball = new THREE.SphereGeometry(0.018, 10, 8).translate(s * long, -fall, 0);
@@ -122,12 +120,12 @@ export function adderArm(s: number, long: number, lower: boolean): { tubes: THRE
     return { tubes: merged(tubes), steel: merged([ball, rod(at(-0.060, 0.062, -0.076), at(long + 0.004, -fall + 0.066, -0.090), 0.0065, 6)]) }; // and the track rod
   }
   // The upper one carries the brake's hose up off the wheel on a wire bracket.
-  tubes.push(bentTube([at(long * 0.86, -fall, -0.020), at(long * 0.80, 0.060, -0.030), at(long * 0.62, 0.060, -0.040), at(long * 0.64, -fall * 0.6, -0.050)], 0.0035, { bend: 0.012, steps: 2, radial: 5 }));
+  tubes.push(bentTube([at(long * 0.62, -fall * 0.62, -0.038), at(long * 0.58, 0.050, -0.046), at(long * 0.44, 0.050, -0.056), at(long * 0.44, -fall * 0.44, -0.066)], 0.0035, { bend: 0.012, steps: 2, radial: 5 }));
   return { tubes: merged([...tubes, ball]), steel: null };
 }
 /** The brake's hose down the upper arm to the wheel, in its coiled guard: about the arm's inner end. */
 export function adderArmHose(s: number, long: number): THREE.BufferGeometry {
-  const pts: Vec3[] = [[s * 0.010, 0.006, -0.100], [s * long * 0.40, 0.034, -0.092], [s * long * 0.72, 0.056, -0.040], [s * long * 0.95, 0.006, -0.034], [s * (long + 0.022), -0.055, -0.036]];
+  const pts: Vec3[] = [[s * 0.010, 0.006, -0.100], [s * long * 0.28, 0.030, -0.088], [s * long * 0.50, 0.040, -0.060], [s * long * 0.70, 0.000, -0.034], [s * long * 0.90, -0.046, -0.020], [s * (long + 0.022), -0.066, -0.026]];
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
   const rings = Array.from({ length: 11 }, (_, i): THREE.BufferGeometry => {
     const t = 0.20 + i * 0.062;
@@ -224,6 +222,13 @@ export function buildAdderEngine(root: THREE.Object3D, MAT: MatSet, blue: THREE.
   return engine;
 }
 
+/** The radiator's hoses: from the head under the exhaust to its top, and from its foot back to the pump. */
+export function adderHoses(): { top: { hose: THREE.BufferGeometry; clamps: THREE.BufferGeometry }; low: { hose: THREE.BufferGeometry; clamps: THREE.BufferGeometry } } {
+  const top = hoseGeometry([[0.031, 0.594, 0.206], [0.055, 0.574, 0.264], [0.092, 0.600, 0.335], [0.104, 0.720, 0.420], [0.066, 0.768, 0.484]], 0.0145, { sag: 0, steps: 7, radial: 9 });
+  const low = hoseGeometry([[-0.156, 0.396, 0.112], [-0.150, 0.396, 0.200], [-0.118, 0.420, 0.300], [-0.060, 0.500, 0.460], [-0.066, 0.690, 0.570]], 0.0155, { sag: 0, steps: 7, radial: 9 });
+  return { top, low };
+}
+
 /** What goes to the engine: the radiator behind the nose with its cap and two hoses, the carb with its boots, the air box, the fuel's hose from the tap, and the two cables. */
 export function addAdderBay(root: THREE.Object3D, MAT: MatSet): void {
   // The radiator leans with the nose, its tanks at its sides and its fins between them.
@@ -233,11 +238,10 @@ export function addAdderBay(root: THREE.Object3D, MAT: MatSet): void {
   core.rotation.x = lean;
   root.add(core);
   const fins = Array.from({ length: 11 }, (_, i) => bevelBox(0.118, 0.0035, 0.026, 0.0005).translate(0, -0.074 + i * 0.0148, 0));
-  put(merged([...fins, ...[-1, 1].map((s) => box(0.018, 0.176, 0.030, s * 0.066, 0, 0, 0.004)), rod([0.048, 0.086, 0], [0.048, 0.102, 0], 0.013, 12), box(0.150, 0.010, 0.032, 0, 0.088, 0, 0.002), box(0.150, 0.010, 0.032, 0, -0.088, 0, 0.002)]), MAT.engineDark, core);
+  put(merged([...fins, ...[-1, 1].map((s) => box(0.018, 0.176, 0.030, s * 0.066, 0, 0, 0.004)), rod([0.048, 0.086, 0], [0.048, 0.102, 0], 0.013, 12), box(0.150, 0.010, 0.032, 0, 0.088, 0, 0.002), box(0.150, 0.010, 0.032, 0, -0.088, 0, 0.002)]), MAT.engineDark, core, 'radiatorCore').userData.keepFar = true; // or the orange shows through the nose from far off
   put(merged([new THREE.CylinderGeometry(0.019, 0.019, 0.009, 14).translate(0.048, 0.105, 0), bevelBox(0.044, 0.005, 0.010, 0.001).translate(0.048, 0.1115, 0)]), MAT.steel, core);
   put(box(0.114, 0.172, 0.003, 0, 0, -0.0125, 0.001), MAT.hole, core);
-  const top = hoseGeometry([[0.031, 0.594, 0.206], [0.050, 0.622, 0.262], [0.104, 0.640, 0.330], [0.104, 0.740, 0.430], [0.066, 0.768, 0.484]], 0.0145, { sag: 0, steps: 7, radial: 9 });
-  const low = hoseGeometry([[-0.156, 0.396, 0.112], [-0.150, 0.396, 0.200], [-0.118, 0.420, 0.300], [-0.060, 0.500, 0.460], [-0.066, 0.690, 0.570]], 0.0155, { sag: 0, steps: 7, radial: 9 });
+  const { top, low } = adderHoses();
   put(merged([top.hose, low.hose]), MAT.rubber, root);
   put(merged([top.clamps, low.clamps]), MAT.steel, root);
 
@@ -262,20 +266,27 @@ export function addAdderBay(root: THREE.Object3D, MAT: MatSet): void {
   put(cableGeometry([[0.040, 0.915, 0.450], [0.062, 0.800, 0.400], [0.110, 0.660, 0.420], [0.150, 0.430, 0.520], [0.112, 0.430, 0.524]], 0.0042, { sag: 0.01, steps: 6, radial: 5 }), MAT.rubber, root);
 }
 
-/** The exhaust, in the engine's frame: out of the front of the barrel, down and round in a fat loop on the right, back over the engine's left, and thin into the black silencer under the left mudguard. Returns where its smoke comes out. */
-export function addAdderExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vector3 {
+/** The exhaust's pipe and the welds round it, in the engine's frame: out of the front of the barrel, down and round in a fat loop on the right, back over the engine's left, and thin into the silencer. */
+export function adderPipe(): { chamber: THREE.BufferGeometry; seams: THREE.BufferGeometry } {
   const path: Vec3[] = [[0, 0.500, 0.180], [-0.020, 0.450, 0.245], [-0.070, 0.385, 0.300], [-0.130, 0.372, 0.345], [-0.165, 0.440, 0.385], [-0.160, 0.550, 0.390], [-0.110, 0.630, 0.365], [-0.030, 0.655, 0.300], [0.050, 0.656, 0.200], [0.104, 0.642, 0.080], [0.113, 0.630, -0.050], [0.112, 0.622, -0.170], [0.116, 0.610, -0.310], [0.172, 0.594, -0.480]];
-  put(expansionChamber(path, [0.023, 0.026, 0.031, 0.037, 0.043, 0.049, 0.053, 0.055, 0.052, 0.043, 0.032, 0.021, 0.016, 0.016, 0.016], { steps: 32, radial: 12 }), MAT.plastic, engine);
+  const chamber = expansionChamber(path, [0.023, 0.026, 0.031, 0.037, 0.043, 0.049, 0.053, 0.055, 0.052, 0.043, 0.032, 0.021, 0.016, 0.016, 0.016], { steps: 32, radial: 12 });
   // The seams where its halves and its cones are welded, standing a little proud.
   const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const seam = (t: number, r: number): THREE.BufferGeometry => {
     const g = new THREE.TorusGeometry(r, 0.0028, 4, 14);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangentAt(t)));
-    const p = curve.getPointAt(t);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), curve.getTangent(t)));
+    const p = curve.getPoint(t); // by the curve's own count, as the chamber's radii go
     return g.translate(p.x, p.y, p.z);
   };
+  return { chamber, seams: merged([seam(0.30, 0.0435), seam(0.46, 0.0543), seam(0.60, 0.0480)]) };
+}
+
+/** The exhaust, in the engine's frame, with the black silencer under the left mudguard on its end. Returns where its smoke comes out. */
+export function addAdderExhaust(engine: THREE.Object3D, MAT: MatSet): THREE.Vector3 {
   const [x, y, z] = [0.192, 0.584, -0.632];
-  put(merged([seam(0.30, 0.0445), seam(0.46, 0.0545), seam(0.60, 0.0475), box(0.014, 0.030, 0.022, -0.130, 0.668, 0.376, 0.003)]), MAT.plastic, engine);
+  const { chamber, seams } = adderPipe();
+  put(chamber, MAT.plastic, engine);
+  put(merged([seams, box(0.014, 0.030, 0.022, -0.130, 0.668, 0.376, 0.003)]), MAT.plastic, engine);
   const can = put(merged([
     loftGeometry([{ z: 0.150, w: 0.050, y0: -0.026, y1: 0.030 }, { z: 0.136, w: 0.092, y0: -0.060, y1: 0.058 }, { z: 0.118, w: 0.112, y0: -0.076, y1: 0.070 }, { z: -0.118, w: 0.112, y0: -0.078, y1: 0.072 }, { z: -0.150, w: 0.098, y0: -0.062, y1: 0.064 }, { z: -0.182, w: 0.078, y0: -0.034, y1: 0.044 }], { exponent: 3.2, segments: 22 }),
     ...[1, -1].map((s) => box(0.006, 0.005, 0.250, s * 0.0560, -0.004, 0, 0.001)), // the seam its halves are folded together on

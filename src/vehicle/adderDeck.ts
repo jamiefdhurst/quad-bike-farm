@@ -8,7 +8,8 @@ import { behindEdge, bothSides, fairNet, gapPlate, netSkin, turnedEdge, type Net
 // from points marked in two or more of the photos and the two sides being mirror images; each line was then marked in two photos and met in
 // space. The rule is the wheelbase, which the game builds at 1.24 m and the published figure is 1.280 m, so the whole machine is built 0.969
 // times the real one, as its wheels already were. Metres, x out from the middle (the left side; the right is its mirror image), y up from the
-// ground, z forward. Pure geometry, no materials, so it can be tested in node.
+// ground, z forward. The photos' machine is yellow where ours is orange, so the yellow below is the orange. Pure geometry, no materials, so it
+// can be tested in node.
 //
 // Each moulding is a net (detail/plastics.ts): rows from one end of it to the other, and in each row the same columns.
 
@@ -86,7 +87,7 @@ export const TOP: Net = [
  * Its edges are the real one's. Its top dips to 0.873 and not to the photos' 0.82, as that is where the riders sit, which is not moved here.
  */
 export const SEAT: Net = [
-  [[0, 0.880, 0.108], [0.045, 0.880, 0.108], [0.072, 0.878, 0.108], [0.088, 0.870, 0.108], [0.096, 0.862, 0.106]],
+  [[0, 0.880, 0.108], [0.045, 0.880, 0.108], [0.070, 0.876, 0.108], [0.085, 0.869, 0.107], [0.094, 0.858, 0.106]],
   [[0, 0.914, 0.078], [0.045, 0.913, 0.078], [0.070, 0.904, 0.080], [0.090, 0.872, 0.078], [0.100, 0.838, 0.075]],
   [[0, 0.918, 0.020], [0.048, 0.917, 0.020], [0.076, 0.906, 0.020], [0.096, 0.860, 0.022], [0.101, 0.800, 0.025]],
   [[0, 0.900, -0.035], [0.050, 0.898, -0.035], [0.080, 0.888, -0.035], [0.102, 0.830, -0.030], [0.104, 0.766, -0.022]],
@@ -209,6 +210,26 @@ export function ventEdge(): Vec3[] {
   return nose.slice(VENT.rows[0], VENT.rows[1] + 1).map((r) => r[VENT.cols[1]]).reverse();
 }
 
+/** A flat plate let into a skin, lit as part of it: what faces up on the plate takes its light's direction from the skin round it, the nearest most, so no edge or triangle of it shows. */
+function litAs(plate: THREE.BufferGeometry, round: THREE.BufferGeometry): THREE.BufferGeometry {
+  const [p, n, q, m] = [plate.attributes.position, plate.attributes.normal, round.attributes.position, round.attributes.normal];
+  const sum = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    if (n.getY(i) < 0.8) continue; // the hole's walls
+    sum.set(0, 0, 0);
+    for (let j = 0; j < q.count; j++) for (const s of [1, -1]) {
+      if (m.getY(j) < 0.8) continue;
+      const near = ((p.getX(i) - s * q.getX(j)) ** 2 + (p.getY(i) - q.getY(j)) ** 2 + (p.getZ(i) - q.getZ(j)) ** 2 + 1e-7) ** -2;
+      sum.x += s * m.getX(j) * near;
+      sum.y += m.getY(j) * near;
+      sum.z += m.getZ(j) * near;
+    }
+    sum.normalize();
+    n.setXYZ(i, sum.x, sum.y, sum.z);
+  }
+  return plate;
+}
+
 /** The yellow of the front moulding but for its mudguards: down either side of the nose, over the tank and back under the seat, with the bowl its cap is in. */
 export function bodyGeometry(): THREE.BufferGeometry {
   const front = fineFront();
@@ -218,8 +239,9 @@ export function bodyGeometry(): THREE.BufferGeometry {
   const gap = { rows: [2, 6], cols: [0, 2] } as const;
   const tipped = [...top].reverse().map((r) => r.map(([x, y, z]): Vec3 => [x, -z, y]));
   const C = ADDER_CAP;
-  const bowl = gapPlate(tipped, gap, [{ x: 0, y: -C.z, w: C.r * 2, h: C.r * 2, r: C.r * 0.98, round: 6 }], C.deep).rotateX(-Math.PI / 2);
+  const plate = gapPlate(tipped, gap, [{ x: 0, y: -C.z, w: C.r * 2, h: C.r * 2, r: C.r * 0.98, round: 6 }], C.deep).rotateX(-Math.PI / 2);
   const turned = netSkin(tipped, { crease: 0.5, gap, flip: false }).rotateX(-Math.PI / 2);
+  const bowl = litAs(plate, turned);
   return parts([
     ...[
       skin(front), edge(front, 'end', { to: ROOT.from }), edge(front, 'end', { from: ROOT.to }), edge(front, 'first', { back: 0.004 }), edge(front, 'last', { back: 0.004 }), edge(front, 'start', { from: 24, back: 0.004 }),
@@ -236,7 +258,7 @@ export function seamGeometry(): THREE.BufferGeometry {
   const [crest, top] = [fairNet(CREST, { along: 1, across: 1 })[2], TOP[0]];
   const row = (r: readonly Vec3[], drop: number, dz: number, side: Vec3) => [...r.map(([x, y, z]): Vec3 => [x, y - drop, z + dz]), side];
   const ends = [crest[0], crest[1], crest[2], crest[4]];
-  const well = netSkin([row(ends, 0.012, 0.022, [0.103, 0.851, 0.352]), row(ends, 0.040, -0.004, [0.099, 0.864, 0.325]), row(top, 0.040, 0.004, [0.095, 0.868, 0.318]), row(top, 0.010, -0.006, [0.094, 0.872, 0.306])], { crease: 0.4 });
+  const well = netSkin([row(ends, 0.021, 0.022, [0.103, 0.848, 0.352]), row(ends, 0.040, -0.004, [0.099, 0.864, 0.325]), row(top, 0.040, 0.004, [0.095, 0.868, 0.318]), row(top, 0.010, -0.006, [0.094, 0.872, 0.306])], { crease: 0.4 });
   const C = ADDER_CAP;
   const floor = new THREE.CircleGeometry(C.r + 0.003, 14, 0, Math.PI).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, C.y - 0.0125, C.z).toNonIndexed();
   return parts([well, floor, behind(front, 'start', { to: 16 }), behind(front, 'last'), behind(front, 'start', { from: 24, over: 0.004 }), behind(fairNet(CREST, CREST_FINE), 'first', { over: 0.014 }), behind(fineRear(), 'start', { deep: 0.005, over: 0.014, to: 24 }), behind(fairNet(TAIL, { along: 1, across: 1 }), 'first', { deep: 0.004, over: 0.020 })].map(bothSides));
@@ -282,7 +304,7 @@ const fineRear = (): Vec3[][] => fairNet(REAR, REAR_FINE);
 /** The left side of the rear moulding: the panel under the seat and the mudguard. */
 export function rearGeometry(): THREE.BufferGeometry {
   const fine = fineRear();
-  return parts([skin(fine), edge(fine, 'end'), edge(fine, 'first', { back: 0.004 }), edge(fine, 'start', { back: 0.010, to: 24 })]);
+  return parts([skin(fine, 0.9), edge(fine, 'end'), edge(fine, 'first', { back: 0.004 }), edge(fine, 'start', { back: 0.010, to: 24 })]); // (soft enough to run round the hollow beside the seat in one)
 }
 
 /** The deck behind the seat and the lip turned down right across the back. */

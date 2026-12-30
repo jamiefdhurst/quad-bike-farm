@@ -7,7 +7,7 @@ import type { MatSet } from './detail/parts.ts';
 import { HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
 
 // Parts the Hornet had before it was built again from photos (#2334) and other machines still wear: the kids' quad its footrests, its open engine
-// bay (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable) and its bars, the Adder and the Asp the bumper, and
+// bay (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable) and its bars, and
 // several the frame's silver and the choke's symbol. Each takes the machine's materials (`MAT`, as quadModel has them) and adds to the frame it
 // is given. The Hornet's own are in hornetChassis.ts, hornetBars.ts and hornetPlastics.ts.
 
