@@ -244,8 +244,8 @@ export const FOLLOW_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'LeftS
 /** And near the top of an arm, partly the arm too, so the belt rides up on her shoulder as she lifts it: up to ARM_SHARE within ARM_NEAR m of it. */
 export const ARM_BONES = ['LeftArm', 'RightArm'];
 export const ARM_NEAR = 0.12;
-export const ARM_SHARE = 0.8; // falling off as the square of how near it is (#2302: straight, with 0.6 over 10 cm, a corner of the webbing went into
-// Jess's coat at her shoulder with her hands behind her head; from 0.7 to 0.9 it doesn't)
+export const ARM_SHARE = 0.93; // falling off as the square of how near it is (#2302: straight, with 0.6 over 10 cm, a corner of the webbing went into
+// Jess's coat at her shoulder with her hands behind her head; from 0.9 to 0.96 it doesn't, at her natural figure or her large one)
 
 /** Whether a belt is laid over this girl as she is dressed now: nothing to lay. */
 function laidFor(belt: THREE.Object3D, rig: BeltRig, outfit: unknown): boolean {

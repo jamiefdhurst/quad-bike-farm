@@ -967,13 +967,13 @@ export function hiddenUnder(
  * most `most`: each of its points out from the face of `under` nearest it, then the corners of the face of it nearest each point of
  * `under` still within `gap` of it, out along that face (its flat faces cut inside the curve of what is under them). Only cloth her
  * body carries: her forearms hang by her hips. Changes `mesh`'s points (bind and rest) in place and returns how many moved. `body` as
- * for topFields.
+ * for topFields. (`most` was 15 mm: one point pushed the whole of it by neighbours that moved 6 stuck out through a jumper, #2302.)
  */
 export function clearOf(
   mesh: GarmentMesh,
   under: GarmentMesh,
   body: Pick<BodyData, 'boneNames'>,
-  { gap, from, most = 0.015, reach = 0.05, rounds = 5 }: { gap: number, from: number, most?: number, reach?: number, rounds?: number },
+  { gap, from, most = 0.012, reach = 0.05, rounds = 5 }: { gap: number, from: number, most?: number, reach?: number, rounds?: number },
 ): number {
   const arm = (v: GarmentVert) => v.weights.reduce((s, [b, w]) => s + (/Arm|Hand/.test(body.boneNames[b]) ? w : 0), 0);
   const mine = (v: GarmentVert) => v.rest[1] <= from && arm(v) <= 0.3;
