@@ -40,6 +40,7 @@ import type { TreeGirl } from './tree/girls.ts';
 import type { CommandHost, Perf, Place } from './commands.ts';
 import type { SnowBladeHost } from '../vehicle/snowBladeHost.ts';
 import { needs } from '../core/needs.ts';
+import { isFigure, setFigure, type FigureGame } from '../npc/figures.ts';
 import { FOR_SALE } from '../farm/classifieds.ts';
 import { SPAWN_CONDITIONS, spawnVehicle, removeVehicle, farmGame } from '../farm/spawnVehicle.ts';
 
@@ -311,7 +312,8 @@ export type HostGame = HostOwnGame & RadiosGame & LoadDebugGame & Pick<ShaderGam
 interface HostOwnGame {
   units: (TreeUnit & GirlsUnit)[]; // as the tree and the girls' actions read them
   trailerOf(quad: Parameters<LoadDebugGame['trailerOf']>[0]): (NonNullable<ReturnType<LoadDebugGame['trailerOf']>> & { motion: { jammed?: boolean } }) | null;
-  companions: TreeGirl[];
+  companions: (TreeGirl & FigureGame['companions'][number])[];
+  girlsFigure: FigureGame['girlsFigure'];
   petrolCan: LoadDebugGame['petrolCan'] & HostItem;
   toolbox: LoadDebugGame['toolbox'] & HostItem;
   premixCan: MaybeItem, dieselCan: MaybeItem, oilBottle: MaybeItem, coolantBottle: MaybeItem, antiGelBottle: MaybeItem, plugAdditive: MaybeItem;
@@ -737,6 +739,13 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
 
     farmText: () => g.farmText(),
     farmSave: () => g.saveFarm(),
+    figureNow: () => g.girlsFigure,
+    setFigure: (name) => {
+      if (!isFigure(name)) throw new Error(`there is no "${name}" figure`);
+      setFigure(g, name);
+      const kept = g.saveFarm() ? 'saved with the farm' : g.farm.seeded ? 'not kept, as a seeded game has no save' : 'kept from the farm\'s next save';
+      return `figure = ${name} (${kept})`;
+    },
     farmJson: () => JSON.stringify(g.farmKeeper.captureFarm(), null, 2),
     farmWipe: () => g.farmKeeper.wipe(),
     farmEndDay: () => {

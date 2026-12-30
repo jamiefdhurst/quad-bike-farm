@@ -168,6 +168,7 @@ export interface CompleteContext { root: TreeNode, shell: Shell }
 
 /** A command, as `help` lists it. */
 export interface Command {
+  hidden?: boolean; // works when typed, but left out of `help`'s list and of what Tab offers
   name: string;
   aliases?: string[];
   usage: string; // e.g. "tp <thing> <x> <z> [heading]"
@@ -274,7 +275,7 @@ export class Shell {
     const start = line.length - partial.length;
     let candidates;
     if (tokens.length === 0) {
-      candidates = [...this.commands.map((c) => c.name), ...Object.keys(this.root.children()).map((k) => `${k}.`)];
+      candidates = [...this.commands.filter((c) => !c.hidden).map((c) => c.name), ...Object.keys(this.root.children()).map((k) => `${k}.`)];
     } else {
       const cmd = this.command(tokens[0]);
       if (cmd) candidates = cmd.complete?.(this.ctx, tokens.slice(1), partial) ?? [];
