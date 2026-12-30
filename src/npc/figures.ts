@@ -14,7 +14,7 @@ export const DEFAULT_FIGURE: FigureName = 'natural';
 
 export const FIGURES = {
   amy: {
-    natural: { bust: 0.6, waist: 0.87, hips: 0.91 },
+    natural: { bust: 0.55, waist: 0.87, hips: 0.91 },
     medium: { bust: 0.75, waist: 0.88, hips: 0.92 },
     large: { bust: 1.0, waist: 0.9, hips: 0.95 }, // as she was until #2302
     huge: { bust: 1.35, waist: 0.95, hips: 1.0 },

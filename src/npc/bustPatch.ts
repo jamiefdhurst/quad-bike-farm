@@ -89,10 +89,13 @@ export const BUST_SHEET = {
   // lower outer side was hidden behind its front and the sheet cut inside it
   angle: 0.56, // radians either side of her front at her bust (32 degrees: wider, its top corners reached into her armpits)
   angleLow: 0.4, // and at her waist (23 degrees: her waist is narrower, and wider its collar folded round her sides there)
-  angleSmall: 0.515, // and at her bust for one under 1: a narrower base, so a narrower sheet over it (#2302)
-  angleLowSmall: 0.43, // and there for a bust under 1 (25 degrees): the figures with one have a waist less drawn in, and at 0.4 its
-  // collar folded round her sides, 9 or 10 places in every top (#2302)
+  angleSmall: 0.5, // and at her bust for one under 1: a narrower base, so a narrower sheet over it (#2302)
+  angleLowSmall: 0.45, // and there for a bust under 1 (26 degrees): the figures with one have a waist less drawn in (#2302)
   step: 0.006, // its grid this fine in angle
+  rimSmall: 0.8, // a small bust's `rim`
+  lowSmall: 0.22, // and its `low`
+  reachTo: 0.7, // up to this height a small bust's sheet takes out every triangle of hers its rim reaches (#2302)
+  reachWide: 0.9, // that rim, as a share of its half-width: a little outside `rim`
   low: 0.18, // from this height (just above her waistband, well below where it falls back to her: its join folded, and every top
   // with it, where the cloth under each breast lands on her belly, at 0.28, #1143)
   regionTop: 1.17, // to this share of the way from her bust's middle up to where its upper slope starts: up to her collarbone, so
@@ -614,7 +617,8 @@ export function coverBust(
   const angle = size < 1 ? c.angleSmall : c.angle, angleLow = size < 1 ? c.angleLowSmall : c.angleLow;
   const a0 = -Math.max(angle, angleLow), a1 = -a0;
   const half = (y: number): number => angleLow + (angle - angleLow) * smoothstep(o.cy - 0.25, o.cy - 0.05, y); // its half-width at a height
-  const yLo = c.low, yHi = o.cy + (s.top - o.cy) * c.regionTop;
+  const rim = size < 1 ? c.rimSmall : c.rim;
+  const yLo = size < 1 ? c.lowSmall : c.low, yHi = o.cy + (s.top - o.cy) * c.regionTop;
   const na = Math.ceil((a1 - a0) / c.step) + 1, ny = Math.ceil((yHi - yLo) / c.cell) + 1;
   const da = (a1 - a0) / (na - 1), dy = (yHi - yLo) / (ny - 1);
   // Her front round her: the furthest out of her front triangles at each angle and height.
@@ -714,10 +718,27 @@ export function coverBust(
     const [a] = polar([x, y, z]);
     return z > p.front && y > yLo + dy && y < yHi - dy && Math.abs(a) < half(y) - da;
   };
+  // And under a small bust, every one the sheet's rim reaches (#2302): hers are 6 cm long at her belly, and with only those wholly inside
+  // it gone the hole there was narrower than the rim, so the collar between them folded back on itself, a crumpled corner by her waist
+  // in every top, which a fuller bust hides from most sides.
+  const reached = (cs: Tri[]): boolean => {
+    if (cs.some((q) => q[2] < p.front) || Math.min(...cs.map((q) => q[1])) > c.reachTo) return false;
+    const probes = [...cs];
+    for (let u = 0; u <= 6; u++) for (let v = 0; v <= 6 - u; v++) {
+      const w = 6 - u - v;
+      const mix = (j: 0 | 1 | 2): number => (cs[0][j] * u + cs[1][j] * v + cs[2][j] * w) / 6;
+      probes.push([mix(0), mix(1), mix(2)]);
+    }
+    return probes.some((q) => {
+      const [a, y] = polar(q);
+      return y > yLo + dy && y < c.reachTo && Math.abs(a) < half(y) * c.reachWide;
+    });
+  };
   const taken = new Uint8Array(tris);
   for (let t = 0; t < tris; t++) {
     if ([0, 1, 2].some((j) => keep(t * 3 + j) > 0.5)) continue;
-    if ([0, 1, 2].every((j) => inside(P(t * 3 + j)))) taken[t] = 1;
+    const cs = [0, 1, 2].map((j) => P(t * 3 + j));
+    if (cs.every(inside) || (size < 1 && reached(cs))) taken[t] = 1;
   }
   const at = (a: number, y: number): { her: (f: ArrayLike<number>) => number } => {
     const fi = (a - a0) / da, fj = (y - yLo) / dy;
@@ -735,7 +756,7 @@ export function coverBust(
     if (!nearest) return [{ middle }];
     const grid: GridPoint[][] = [];
     for (let j = 0; j <= c.rings; j++) {
-      const r = Math.sin((Math.PI / 2) * (j / c.rings)) * c.rim;
+      const r = Math.sin((Math.PI / 2) * (j / c.rings)) * rim;
       const n = j === 0 ? 1 : c.around;
       const ring: GridPoint[] = [];
       for (let k = 0; k < n; k++) {
