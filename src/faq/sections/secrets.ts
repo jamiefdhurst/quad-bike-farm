@@ -14,8 +14,8 @@ export const SECRETS = {
     {
       q: 'What is the old bike under the other tarp?',
       spoiler: true,
-      a: `Every game there is a second tarp in the middle of the barn floor, over the Ashby Plover 125: a 1949-style rigid-framed single in faded sage green, with a sprung saddle,
-          spoked wheels, a long chrome silencer, a kickstart on the right and a Smiths-style speedo in the headlamp. Take the tarp off at the workbench (it is worked on where it
+      a: `Every game there is a second tarp in the middle of the barn floor, over the Ashby Plover 125: a single from about 1950, pale green all over, with a leather
+          saddle on coils, spoked wheels, a fishtail silencer, a kickstart on the right and a Smiths-style speedo behind the headlamp. Take the tarp off at the workbench (it is worked on where it
           stands), then do four or five of the seven jobs it needs: drain the varnished fuel, clean the carb, change the plug, clean and gap the points (hold the file, then the feeler
           gauge), free a seized front brake, deal with a flat tyre and free a seized kickstart. It will not catch until all of them are done, and it says what is stopping it when
           you try. It has no battery, so no charger job. It is not for sale.`,

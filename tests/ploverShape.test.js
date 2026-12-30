@@ -78,6 +78,35 @@ function distance(mesh, p) {
 /** A mesh's triangles' corners in the world, in threes. */
 const corners = (o) => { const { position } = o.geometry.attributes; const { index } = o.geometry; return Array.from({ length: index ? index.count : position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(o.matrixWorld)); };
 
+/** What `moving` goes through as it is posed (each pose moves a corner in the world), its edges against every face still there near it, but where `joint` says they are meant to meet. */
+function goesThrough(moving, poses, reach, joint) {
+  const own = new Set(moving);
+  const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const label = (o) => o.name || `${o.parent.name} #${o.material.color?.getHexString()}`;
+  const fixed = solid().filter((o) => !own.has(o)).map((o) => {
+    const c = corners(o);
+    const near = [];
+    for (let i = 0; i < c.length; i += 3) if (reach.intersectsTriangle(new THREE.Triangle(c[i], c[i + 1], c[i + 2]))) near.push(c[i], c[i + 1], c[i + 2]);
+    return Object.assign(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(near), both), { name: label(o) });
+  }).filter((m) => m.geometry.attributes.position.count);
+  fixed.forEach((m) => m.updateMatrixWorld());
+  const ray = new THREE.Raycaster();
+  const through = new Set();
+  poses.forEach((pose, k) => moving.forEach((o) => {
+    const tris = corners(o).map(pose);
+    for (let i = 0; i < tris.length; i += 3) for (let e = 0; e < 3; e++) {
+      const a = tris[i + e];
+      const way = tris[i + ((e + 1) % 3)].clone().sub(a);
+      const far = way.length();
+      if (far < 1e-5) continue;
+      ray.set(a, way.divideScalar(far));
+      ray.far = far;
+      for (const h of ray.intersectObjects(fixed, false)) if (!joint(h.point)) through.add(`${label(o)} through ${h.object.name} at ${h.point.toArray().map((v) => v.toFixed(2))}, pose ${k}`);
+    }
+  }));
+  return [...through].slice(0, 20);
+}
+
 describe('the old bike’s shape', () => {
   it.each(MEASURED)('has %s where the photos have it', (_what, name, p) => {
     expect(Math.min(...meshes(part(name)).filter((m) => m.name !== 'headlightBeam').map((m) => distance(m, new THREE.Vector3(...p))))).toBeLessThan(NEAR);
@@ -100,37 +129,26 @@ describe('the old bike’s shape', () => {
 
   it('steers to full lock both ways with its bars, cables, fork, mudguard and wheel through nothing', () => {
     const lock = (PLOVER_SPEC.vehicle.maxSteerDeg * Math.PI) / 180;
-    const turning = [part('handlebars'), part('wheel_fl')].flatMap(meshes);
-    const own = new Set(turning);
-    const still = solid().filter((o) => !own.has(o));
     const pivot = new THREE.Vector3(0, 0, PLOVER_BARS_AT[2]);
     const up = new THREE.Vector3(0, 1, 0);
-    const both = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
-    const mesh = (points, name) => Object.assign(new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(points), both), { name });
-    const label = (o) => o.name || `${o.parent.name} #${o.material.color?.getHexString()}`;
+    const poses = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((k) => (p) => p.sub(pivot).applyAxisAngle(up, k * lock).add(pivot));
     const reach = new THREE.Box3(new THREE.Vector3(-0.4, 0, 0.05), new THREE.Vector3(0.4, 1.2, 1.1));
-    const fixed = still.map((o) => { const c = corners(o); const near = []; for (let i = 0; i < c.length; i += 3) if (reach.intersectsTriangle(new THREE.Triangle(c[i], c[i + 1], c[i + 2]))) near.push(c[i], c[i + 1], c[i + 2]); return mesh(near, label(o)); }).filter((m) => m.geometry.attributes.position.count);
-    fixed.forEach((m) => m.updateMatrixWorld());
-    const ray = new THREE.Raycaster();
-    const cut = (tris, others) => {
-      const hits = [];
-      for (let i = 0; i < tris.length; i += 3) for (let e = 0; e < 3; e++) {
-        const a = tris[i + e];
-        const way = tris[i + ((e + 1) % 3)].clone().sub(a);
-        const far = way.length();
-        if (far < 1e-5) continue;
-        ray.set(a, way.divideScalar(far));
-        ray.far = far;
-        for (const h of ray.intersectObjects(others, false)) if (Math.hypot(h.point.x, h.point.z - (forkZ(h.point.y) - 0.03)) > 0.05) hits.push(`${h.object.name} at ${h.point.toArray().map((v) => v.toFixed(2))}`); // (the stem and its bearings are in the head)
-      }
-      return hits;
-    };
-    const through = new Set();
-    for (const deg of [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1]) for (const o of turning) {
-      const at = corners(o).map((p) => p.sub(pivot).applyAxisAngle(up, deg * lock).add(pivot));
-      for (const h of cut(at, fixed)) through.add(`${label(o)} through ${h} at ${deg}`);
-    }
-    expect([...through].slice(0, 20)).toEqual([]);
+    const inTheHead = (p) => Math.hypot(p.x, p.z - (forkZ(p.y) - 0.03)) <= 0.05; // the stem and its bearings
+    expect(goesThrough([part('handlebars'), part('wheel_fl')].flatMap(meshes), poses, reach, inTheHead)).toEqual([]);
+  }, 60000);
+
+  it('swings its kickstart back and down beside the engine, through nothing, and stops short of the foot rest', () => {
+    const pedal = part('kickStart');
+    const at = pedal.getWorldPosition(new THREE.Vector3());
+    const across = new THREE.Vector3(1, 0, 0);
+    const swing = (a) => (p) => p.sub(at).applyAxisAngle(across, a).add(at);
+    const poses = [0.12, ...Array.from({ length: 13 }, (_, k) => (pedal.userData.sweep * k) / 12)].map(swing); // drawn back a little first, as the game does
+    const reach = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(0.6, 0.6, 0.6));
+    expect(goesThrough(meshes(pedal), poses, reach, (p) => p.distanceTo(at) < 0.045)).toEqual([]);
+    const rubber = new THREE.Box3().setFromObject(part('kickRubber')).getCenter(new THREE.Vector3());
+    const down = swing(pedal.userData.sweep)(rubber.clone());
+    expect(down.z).toBeLessThan(rubber.z - 0.08);
+    expect(down.y).toBeLessThan(rubber.y - 0.08);
   }, 60000);
 
   it('keeps both tyres clear of everything as it stands, and the front one of the frame at full lock', () => {
