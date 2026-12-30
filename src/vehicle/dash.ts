@@ -9,6 +9,7 @@ import {
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
+import { BRUIN_FACE, bruinDashHousing } from './bruinDash.ts';
 import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -53,8 +54,8 @@ type Counter = ReturnType<typeof counterDigits>;
 //
 //   farm300:   red. A grey cover round the bars with REVERSE, NEUTRAL and OIL lamps and the key, and ahead of it a round speedo to 70 mph on a
 //              stalk, with the odometer and the hours in its face (#2331).
-//   bruin:   blue. A big-farm-quad pod around a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer
-//              and a fuel pump symbol, a column of L, H, R and P lamps, a DIFF.LOCK lamp and two round buttons.
+//   bruin:   blue. A hooded D round a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer and a fuel
+//              pump symbol, a column of L, H, N, R and P lamps, a DIFF.LOCK lamp, the coolant's lamp and two round buttons a side (#2366).
 //   ursa:    loan quad. The same idea, newer: a wider, glossier pod with a cooler LCD and a gear column.
 //   rb300:     green. A round black speedo on a stalk over the bars: white mph to 40 with a blue km/h scale inside, an odometer window,
 //              N and R lamps and the key under the needle's hub.
@@ -254,130 +255,84 @@ function buildBruin(): Dash {
   type Look = { on: boolean; lamps: Lamps; hot: boolean; speed: string; line: string[]; hours: string; gear: string; diffLock: boolean };
   const group = new THREE.Group();
   group.name = 'dash';
-  const O = { ox: 180, oy: 62 };
-  housing(group, { x: 64, y: 10, w: 232, h: 104, r: 14, ...O, material: charcoal });
-  const face = mmPanel({ x: 64, y: 10, w: 232, h: 104, ...O });
+  group.add(bruinDashHousing());
+  const face = mmPanel({ ...BRUIN_FACE, z: -0.0358 });
   group.add(face.mesh);
   const gate = changeGate();
   const LCD_BACKLIT = { bg: '#5fcfcb', on: '#154850', ghost: '#55bfbb' }; // after a photo of the real one: a cyan backlight, dark teal digits
+  const MOULDED = '#777b7f'; // the words and signs cast in the plastic round the buttons
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
-    // The brow, and the black window round the whole instrument.
-    ctx.fillStyle = '#202124';
-    ctx.beginPath();
-    ctx.moveTo(100, 16);
-    ctx.lineTo(260, 16);
-    ctx.lineTo(254, 22);
-    ctx.lineTo(106, 22);
-    ctx.fill();
-    ctx.fillStyle = '#121314';
-    ctx.beginPath();
-    ctx.roundRect(70, 24, 220, 84, 8);
-    ctx.fill();
-    // The two round buttons on the left (SELECT and RESET).
-    ctx.fillStyle = '#1c1d1f';
-    ctx.strokeStyle = '#2c2e30';
-    ctx.lineWidth = 1;
-    for (const by of [44, 82]) {
+    const box = (x: number, y: number, w: number, h: number, r: number, fill: string | null, line: string | null, wide = 1) => {
       ctx.beginPath();
-      ctx.arc(84, by, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // The diff lock lamp in a chamfered window above the gear column, with its name beside it; the lamp glows amber when the lock is on.
-    ctx.strokeStyle = '#4a4d50';
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#17181a';
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = wide; ctx.stroke(); }
+    };
+    // The black window in the middle of the sunk face, with a step round it.
+    box(103, 26, 154, 80, 9, '#1a1b1d', '#393c3f', 1.4);
+    box(105.5, 28.5, 149, 75, 7, '#0b0b0c', null);
+    for (const px of [75, 259]) box(px, 41, 26, 62, 3.5, '#232527', '#3a3d40', 0.8); // a raised pad each side, under its two buttons
+    // What is cast beside the buttons: the clock and the hours over the upper left one, TRIP/ODO under the lower.
+    text(ctx, 'CLK', 88, 48.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'TRIP/ODO', 88, 100.4, 4.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'SEL', 272, 48.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'RESET', 272, 100.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    // The diff lock's lamp: an eight-sided window over the gear column, its name beside it. It glows amber when the lock is on.
     ctx.beginPath();
-    ctx.moveTo(103, 27);
-    ctx.lineTo(122, 27);
-    ctx.lineTo(126, 31);
-    ctx.lineTo(126, 40);
-    ctx.lineTo(122, 44);
-    ctx.lineTo(103, 44);
-    ctx.lineTo(99, 40);
-    ctx.lineTo(99, 31);
+    for (let i = 0; i < 8; i++) ctx.lineTo(...pol(117, 38, 6.6, 22.5 + i * 45));
     ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (L.diffLock) {
-      ctx.fillStyle = LAMP.amber;
-      ctx.globalAlpha = 0.3;
-      ctx.beginPath();
-      ctx.arc(112.5, 35.5, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
     ctx.fillStyle = L.diffLock ? LAMP.amber : '#3a3b3c';
-    ctx.beginPath();
-    ctx.arc(112.5, 35.5, 5, 0, Math.PI * 2);
     ctx.fill();
-    text(ctx, 'DIFF.LOCK', 131, 31.5, 6.4, '#e2e2de', { weight: 'bold' });
-    // The gear column: L, H, R and P in a pill, the current one a green lamp.
-    ctx.strokeStyle = '#3a3d40';
+    ctx.strokeStyle = '#d6d8d8';
     ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.roundRect(103, 49, 19, 56, 6);
     ctx.stroke();
-    [...'LHRP'].forEach((g, i) => {
+    text(ctx, 'DIFF.LOCK', 124, 35, 5.4, '#e2e2de', { weight: 'bold' });
+    // The gear column: L, H, N, R and P in one tall outline, the current one lit. Ours is never held in N: stopped out of gear it says P.
+    box(110.6, 47, 12.8, 54, 4.5, null, '#d6d8d8', 0.9);
+    [...'LHNRP'].forEach((g, i) => {
       const lit = L.on && g === L.gear;
-      const gy = 59 + i * 13;
+      const gy = 53 + i * 10.5;
       if (lit) {
-        ctx.fillStyle = LAMP.green;
         ctx.globalAlpha = 0.3;
-        ctx.beginPath();
-        ctx.roundRect(100.5, gy - 8, 24, 16, 5);
-        ctx.fill();
+        box(108, gy - 6.5, 18, 13, 5, LAMP.green, null);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#d6ffe0';
-        ctx.beginPath();
-        ctx.roundRect(105.5, gy - 5.5, 14, 11, 3);
-        ctx.fill();
       }
-      text(ctx, g, 112.5, gy + 3.2, 9, lit ? '#0d3a1c' : '#8e9296', { align: 'center', weight: 'bold' });
+      box(112.4, gy - 4.4, 9.2, 8.8, 2.4, lit ? '#d6ffe0' : '#2b2d2f', null);
+      text(ctx, g, 117, gy + 2.6, 7.4, lit ? '#0d3a1c' : '#c4c7c8', { align: 'center', weight: 'bold' });
     });
-    // The LCD.
-    const [x, y, w, h] = [132, 38, 122, 64];
+    // The LCD, in its white line.
+    const [x, y, w, h] = [131, 43, 108, 57];
     const { on, ghost } = LCD_BACKLIT;
-    ctx.fillStyle = '#2a2c2e';
-    ctx.beginPath();
-    ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 6);
-    ctx.fill();
-    ctx.fillStyle = LCD_BACKLIT.bg;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 4);
-    ctx.fill();
+    box(x - 3, y - 3, w + 6, h + 6, 5, null, '#e4e6e6', 1.3);
+    box(x - 1.2, y - 1.2, w + 2.4, h + 2.4, 3.5, LCD_BACKLIT.bg, null);
     if (s.ignition) {
-      segText(ctx, L.speed, x + w - 28, y + 5, 34, on, ghost);
-      text(ctx, 'mph', x + w - 5, y + 31, 6, on, { align: 'right', weight: 'bold' });
+      segText(ctx, L.speed, x + w - 28, y + 3, 32, on, ghost);
+      text(ctx, 'mph', x + w - 14, y + 34, 5.4, on, { align: 'right', weight: 'bold' });
       // Segments that are there or not: unlit in the ghost, lit in the ink, the thermometer flashing so it catches the eye (#254).
-      warnSymbol(ctx, 'temp', x + w - 12, y + 9, on, L.hot, 0.8, false, ghost);
-      warnSymbol(ctx, 'fuel', x + 10, y + 9, on, L.lamps.fuel, 0.8, false, ghost);
-      ctx.strokeStyle = ghost;
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x + w - 20, y + 3);
-      ctx.lineTo(x + w - 20, y + 38);
-      ctx.stroke();
-      segText(ctx, L.line[1], x + 54, y + 43, 10.5, on, ghost);
-      text(ctx, L.line[0], x + 6, y + h - 3, 5.6, on, { weight: 'bold' });
-      segText(ctx, L.hours, x + w - 5, y + 43, 10.5, on, ghost);
-      text(ctx, 'HOUR', x + w - 5, y + h - 3, 5.6, on, { align: 'right', weight: 'bold' });
+      warnSymbol(ctx, 'temp', x + w - 6.5, y + 10, on, L.hot, 0.72, false, ghost);
+      warnSymbol(ctx, 'fuel', x + w - 6.5, y + 27, on, L.lamps.fuel, 0.72, false, ghost);
+      segText(ctx, L.line[1], x + 47, y + 40, 10, on, ghost);
+      text(ctx, L.line[0], x + 3, y + h - 1, 5, on, { weight: 'bold' });
+      segText(ctx, L.hours, x + w - 3, y + 40, 10, on, ghost);
+      text(ctx, 'HOUR', x + w - 3, y + h - 1, 5, on, { align: 'right', weight: 'bold' });
     } else {
-      segText(ctx, '88', x + w - 28, y + 5, 34, ghost);
+      segText(ctx, '88', x + w - 28, y + 3, 32, ghost);
     }
-    // The maker's round badge, on the right of the window beside the LCD.
-    ctx.strokeStyle = '#9a9ea2';
-    ctx.lineWidth = 1.2;
+    // The coolant's own round lamp, to the right of the screen, lit red with the thermometer in it.
     ctx.beginPath();
-    ctx.arc(274, 70, 9, 0, Math.PI * 2);
+    ctx.arc(247.6, 71, 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d1e20';
+    ctx.fill();
+    ctx.strokeStyle = '#55585b';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
-    text(ctx, 'T', 274, 74.4, 11, '#9a9ea2', { align: 'center', weight: 'bold' });
+    warnSymbol(ctx, 'temp', 247.6, 71, LAMP.red, L.hot, 0.55, true);
   }
 
   return {
     group,
-    mount: podMount(group, 0, 0.06, 0, 0.75),
+    mount: podMount(group, 0, 0.054, 0, 0.75),
     update(s) {
       const odoTrip = cycleIndex(s.seconds ?? 0, 2); // the left reading alternates between the odometer and the trip
       const line = odoTrip ? ['TRIP', counterText(s.tripMiles, 4)] : ['ODO', counterText(s.odoMiles, 5)];

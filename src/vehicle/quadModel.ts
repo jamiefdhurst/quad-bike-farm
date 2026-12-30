@@ -58,6 +58,7 @@ import {
   addJuniorBay, addJuniorExhaust, addJuniorFeet, addJuniorFrame, addJuniorSwingarm, buildJuniorEngine, juniorBeam, juniorHubOut, juniorRim, juniorTapBody, juniorTapLever, JUNIOR_CARB, JUNIOR_CHAIN, JUNIOR_FOOT,
   JUNIOR_KIT, JUNIOR_PIVOT, JUNIOR_TAP_AT,
 } from './juniorChassis.ts';
+import { BRUIN_TAP, buildBruinBars } from './bruinBars.ts';
 import { buildJuniorBars, juniorCapGeometry, juniorChoke, JUNIOR_CROSS } from './juniorBars.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addFrontBrake } from './bruinDetail.ts';
@@ -1855,8 +1856,6 @@ export function buildQuadModel({
     addBruinNose(root, MAT, lensMat);
     addBruinBumper(root, MAT);
     addBruinTail(root, MAT);
-    const collar = tube([0, 0.945, 0.478], [0, 0.985, 0.4625], 0.034, MAT.plastic, root, 14); // round the column, up out of its cover
-    collar.name = 'columnShroud';
   } else if (ursa) {
     // The loan quad: the painted decks are made with the fenders; here are the round lamps in black pods at the face's corners, the grille
     // between them with the steel bumper below (ursaDetail.ts), the black dome round the steering column, and the tail lamp panel on the
@@ -2006,6 +2005,7 @@ export function buildQuadModel({
       ];
   if (!racer && !junior && !farm300 && !bruin && !rb300 && !hornet) add(loftGeometry(tankStations, { exponent: style === 'utility2' || ursa || farm ? 5 : race ? 6 : 3.2 }), paint, root, 'tank');
   if (junior) buildJuniorTap(root);
+  else if (bruin) buildSedimentBowl(root, BRUIN_TAP[0] - 0.014, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
   else buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
   const tankCap = add(farm300 || bruin || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   tankCap.position.set(0, race ? 0.908 : farm300 ? 0.901 : 0.928, race ? 0.38 : farm300 ? 0.219 : 0.36);
@@ -2159,11 +2159,7 @@ export function buildQuadModel({
     addRb300Wear(root);
   }
   if (gz) {
-    const range = root.add(buildRangeLever(MAT)).children.at(-1); // the range lever by your left knee, H and L (#919)
-    if (bruin && range) { // against the blue's tank and side cover, where the real one's comes up beside them
-      range.position.set(0.2320, 0.782, 0.205);
-      range.rotation.set(0, 0.08, 0.20);
-    }
+    if (ursa) root.add(buildRangeLever(MAT)); // the range lever by your left knee, H and L (#919); the Bruin's own is made with its bars
     quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.3, 0.52, 0.0], r: 0.16, amount: ursa ? 0.1 : 0.5 })); // boots rub the panels' lower edges (hardly, on the loan quad)
     if (ursa) addUrsaDecals(root);
     else addBruinDecals(root);
@@ -2204,7 +2200,9 @@ export function buildQuadModel({
       if (o instanceof THREE.Mesh && o.material === MAT.frame) o.material = silver;
     });
   }
-  const bars = junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : rb300 ? 'rb300' : hornet ? 'hornet' : racer ? 'racer' : null);
+  const own = bruin ? buildBruinBars(MAT) : null; // a quad whose bars were built from photos (#2366)
+  if (own) root.add(...own.onBody);
+  const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : rb300 ? 'rb300' : hornet ? 'hornet' : racer ? 'racer' : null);
   if (chokeStyle === 'plunger' && (hornet || junior)) buildCarbPlunger(root, bars.userData.chokeGroup, hornet ? HORNET_BAY.plunger : JUNIOR_CARB.plunger, junior ? (c) => juniorChoke(c, MAT) : null);
   else if (chokeStyle === 'plunger') buildChokePlunger(root, bars.userData.chokeGroup);
   if (sport) {
@@ -2237,7 +2235,7 @@ export function buildQuadModel({
     );
     roundLamp(bars, 0, 0.02, 0.17, 0.06, lensMat, MAT.chrome, 'headlight');
   }
-  if (farm300 || gz) addBarCables(bars, MAT, { cover: farm300 });
+  if (farm300 || ursa) addBarCables(bars, MAT, { cover: farm300 });
   const stand = bars.userData.dash?.stand;
   if (stand) root.add(stand); // the red's speedo is on its cowl, not its bars
   if (rb300) addRb300BarParts(bars, MAT);

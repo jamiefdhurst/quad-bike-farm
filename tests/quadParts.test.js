@@ -9,6 +9,7 @@ import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../
 import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
 import { unseenParts } from './helpers/seenParts.js';
+import { openTubeEnds } from './helpers/tubeEnds.js';
 
 // Every part the game finds on the Farm 300 (#2331), the Bruin (#2332) and the RB300 (#2333) by name and what each does, made and passing on each model before its body
 // was built again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
@@ -400,5 +401,87 @@ describe('every part of the RB300', () => {
 
   it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
     expect(unseenParts(green, Object.keys(RB300_PARTS))).toEqual(['plugCap', 'silencerBaffle']); // inside the engine and in the silencer
+  });
+});
+
+// The controls built again from photos (#2366): every one on each quad's bars, and what is worked from the seat beside them, moved as the game
+// moves it (quad.ts for those it poses itself), so none is a dummy and none was forgotten.
+
+/** The same everywhere: what is moved, and how the game moves it from one end to the other (`at` 0 or 1). */
+const EVERY_QUADS = {
+  gripLeft: null, gripRight: null, // a hand's, which don't move
+  lightsRocker: (m, at) => poseBarPod(m, { lights: at ? 'high' : 'off' }),
+  stopRocker: (m, at) => poseBarPod(m, { keyOn: !!at }),
+  startButton: (m, at) => poseBarPod(m, { cranking: !!at }),
+  thumbThrottle: (m, at) => poseThumbThrottle(m, at),
+  parkBrakeLever: (m, at) => poseParkBrake(m, at),
+  fuelTap: (m, at) => { m.getObjectByName('fuelTap').rotation.x = at * Math.PI; },
+  ignitionKey: (m, at) => m.userData.dash.update({ keyOn: !!at, speedMph: 0, odoMiles: 0, tripMiles: 0, hours: 0, fuelLevel: 1, reserveLevel: 0.1, gauge: null, rpm: 0 }),
+};
+const swing = (m, at) => { m.getObjectByName('chokeLever').rotation.x = 0.5 - at * 1.45; };
+const CONTROLS_ON = {
+  bruin: {
+    ...EVERY_QUADS, chokeLever: swing, rangeLever: (m, at) => poseRangeLever(m, !!at),
+    driveSwitchRocker: (m, at) => { m.getObjectByName('driveSwitchRocker').rotation.x = 0.35 - at * 0.7; },
+    diffLockButton: (m, at) => { const b = m.getObjectByName('diffLockButton'); b.position.y = b.userData.baseY - at * 0.006; },
+  },
+};
+
+describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again from photos', (id) => {
+  const model = () => ({ farm300: red, bruin: blue, rb300: green })[id];
+  const corners = (o) => {
+    model().updateMatrixWorld(true);
+    const all = [];
+    o.traverse((m) => { if (m.isMesh) for (let i = 0; i < m.geometry.attributes.position.count; i++) all.push(new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld)); });
+    return all;
+  };
+
+  it('moves every one of them that moves, by 2.5 mm or more somewhere on it, and puts it back', () => {
+    const table = Object.entries(CONTROLS_ON[id]);
+    for (const [name, work] of table) {
+      const o = model().getObjectByName(name);
+      expect(o, name).toBeTruthy();
+      if (!work) continue;
+      work(model(), 0);
+      const rest = corners(o);
+      work(model(), 1);
+      const worked = corners(o);
+      expect(Math.max(...rest.map((p, i) => p.distanceTo(worked[i]))), name).toBeGreaterThan(0.0025);
+      work(model(), 0);
+      expect(Math.max(...corners(o).map((p, i) => p.distanceTo(rest[i]))), `${name} back`).toBeLessThan(1e-6);
+    }
+    poseBarPod(model(), {});
+  });
+
+  it('shows you each of them from the seat', () => {
+    const m = model();
+    m.updateMatrixWorld(true);
+    const solid = [];
+    m.traverseVisible((o) => { if (o.isMesh) solid.push(o); });
+    const eye = m.getObjectByName('cameraAnchor').getWorldPosition(new THREE.Vector3());
+    const ray = new THREE.Raycaster();
+    const hidden = Object.keys(CONTROLS_ON[id]).filter((name) => {
+      const mine = new Set();
+      m.getObjectByName(name).traverse((o) => { if (o.isMesh) mine.add(o); });
+      const points = corners(m.getObjectByName(name));
+      const seen = points.filter((p, i) => {
+        if (i % 3) return false;
+        ray.set(eye, p.clone().sub(eye).normalize());
+        ray.far = eye.distanceTo(p) + 0.003;
+        return mine.has(ray.intersectObjects(solid, false)[0]?.object);
+      });
+      return seen.length < 4;
+    });
+    expect(hidden).toEqual([]);
+  });
+
+  it('runs every cable and hose from inside one part to inside another, no cut end to be seen', () => {
+    const m = model();
+    m.updateMatrixWorld(true);
+    const cables = [];
+    const solids = [];
+    m.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) (/Cable$/.test(o.name) ? cables : solids).push(o); });
+    expect(cables.length).toBeGreaterThan(1);
+    expect(openTubeEnds(cables, solids)).toEqual([]);
   });
 });
