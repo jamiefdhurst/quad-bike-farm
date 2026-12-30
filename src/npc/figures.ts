@@ -21,7 +21,7 @@ export const FIGURES = {
   },
   jess: {
     natural: { bust: 0.55, waist: 1.0, hips: 1.15 },
-    medium: { bust: 1.0, waist: 1.1, hips: 1.2 },
+    medium: { bust: 0.95, waist: 1.1, hips: 1.2 },
     large: { bust: 1.5, waist: 1.25, hips: 1.3 }, // as she was until #2302 (#1636)
     huge: { bust: 1.8, waist: 1.28, hips: 1.4 }, // a waist of 1.35 leaves her tops nothing to be cut from (bustPatch.ts)
   },

@@ -96,6 +96,7 @@ export const BUST_SHEET = {
   step: 0.006, // its grid this fine in angle
   rimSmall: 0.8, // a small bust's `rim`
   lowSmall: 0.22, // and its `low`
+  pull: 0.21, // how far round a point of a small bust's sheet her corners' pull on it is blended over (blendPull, #2302)
   reachTo: 0.7, // up to this height a small bust's sheet takes out every triangle of hers its rim reaches (#2302)
   reachWide: 0.9, // that rim, as a share of its half-width: a little outside `rim`
   low: 0.18, // from this height (just above her waistband, well below where it falls back to her: its join folded, and every top
@@ -807,5 +808,55 @@ export function coverBust(
     }
     cover.positions.set(v.rest, i * 3);
   });
+  if (size < 1) blendPull(cover, drawn, c.pull);
   return cover;
+}
+
+/**
+ * How her bones pull each new point of a sheet, blended over her corners within `reach` of it. Copied from the nearest alone, as it is made, it
+ * went in steps as wide as her triangles (6 cm at her belly), and as she leant over a quad's bars her tops bent in blocks: a hard-edged
+ * fold at her waist (#2302). Changes `cover`'s weights in place; where its points are doesn't change.
+ */
+function blendPull(cover: DrawnBody, drawn: DrawnBody, reach: number): void {
+  const cells = new Map<string, number[]>();
+  const cell = (p: ArrayLike<number>, i: number): number[] => [0, 1, 2].map((j) => Math.floor(p[i * 3 + j] / reach));
+  const seen = new Set<string>();
+  const place = (p: ArrayLike<number>, i: number): string => [0, 1, 2].map((j) => Math.round(p[i * 3 + j] * 1e4)).join();
+  for (let i = 0; i < drawn.positions.length / 3; i++) {
+    const at = place(drawn.positions, i);
+    if (seen.has(at)) continue; // each point of hers once, however many triangles meet there
+    seen.add(at);
+    const k = cell(drawn.positions, i).join();
+    const list = cells.get(k);
+    if (list) list.push(i);
+    else cells.set(k, [i]);
+  }
+  const done = new Map<string, [number, number][]>();
+  for (let i = 0; i < cover.positions.length / 3; i++) {
+    if (cover.source[i] >= 0) continue;
+    const at = place(cover.positions, i);
+    let pull = done.get(at);
+    if (!pull) {
+      const sum = new Map<number, number>();
+      const [cx, cy, cz] = cell(cover.positions, i);
+      for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (let z = cz - 1; z <= cz + 1; z++) {
+        for (const h of cells.get(`${x},${y},${z}`) ?? []) {
+          const d2 = [0, 1, 2].reduce((n, j) => n + (cover.positions[i * 3 + j] - drawn.positions[h * 3 + j]) ** 2, 0) / reach ** 2;
+          if (d2 >= 1) continue;
+          for (let j = 0; j < 4; j++) {
+            const b = drawn.skinIndex[h * 4 + j];
+            sum.set(b, (sum.get(b) ?? 0) + drawn.skinWeight[h * 4 + j] * (1 - d2) ** 2);
+          }
+        }
+      }
+      pull = [...sum].sort((a, b) => b[1] - a[1]).slice(0, 4);
+      done.set(at, pull);
+    }
+    const all = pull.reduce((n, [, w]) => n + w, 0);
+    if (!all) continue; // none of hers that near: as it was made
+    for (let j = 0; j < 4; j++) {
+      cover.skinIndex[i * 4 + j] = pull[j]?.[0] ?? 0;
+      cover.skinWeight[i * 4 + j] = (pull[j]?.[1] ?? 0) / all;
+    }
+  }
 }
