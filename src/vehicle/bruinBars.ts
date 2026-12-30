@@ -157,7 +157,7 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof dec
   pawl.applyMatrix4(slot);
   bars.add(pawl);
   put(merged([box(0.0080, 0.0070, 0.0040, 0, 0.0020, 0, 0.0010), box(0.0080, 0.0032, 0.0140, 0.0010, 0.0060, 0.0050, 0.0010)]), red(), pawl);
-  put(cableGeometry([arm(0.0510, 0.0305, 0.0038), [0.150, 0.054, 0.018], [0.122, 0.033, 0.004], [0.088, 0.016, 0.000], [0.050, -0.002, 0.006], [0.030, -0.040, 0.004]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, bars, 'brakeCable');
+  put(cableGeometry([arm(0.0510, 0.0305, 0.0038), [0.152, 0.057, 0.012], [0.122, 0.031, -0.004], [0.088, 0.016, 0.000], [0.050, -0.002, 0.006], [0.030, -0.040, 0.004]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, bars, 'brakeCable');
 }
 
 function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof decalSheet>): void {
@@ -222,7 +222,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
   put(cableGeometry([[to.x, to.y, to.z], [-0.158, 0.064, -0.026], [-0.108, 0.030, -0.026], [-0.060, 0.008, -0.020], [-0.030, -0.040, -0.004]], 0.0036, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars, 'throttleCable');
   const banjo = at(-0.0320, 0.0400, 0.0060);
   put(merged([rod(banjo, at(-0.0410, 0.0380, 0.0060), 0.0066, 8), hexBolt([0.0020, -0.0170, -0.0060], [0.0020, -0.0170, 0.0060], 0.0050).applyMatrix4(R)]), MAT.steel, bars);
-  put(cableGeometry([at(-0.0390, 0.0380, 0.0060), [-0.148, 0.048, 0.014], [-0.122, 0.033, 0.002], [-0.086, 0.016, 0.000], [-0.050, -0.002, 0.008], [-0.026, -0.040, 0.006]], 0.0044, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars);
+  put(cableGeometry([at(-0.0390, 0.0380, 0.0060), [-0.150, 0.056, 0.010], [-0.122, 0.031, -0.004], [-0.086, 0.016, 0.000], [-0.050, -0.002, 0.008], [-0.026, -0.040, 0.006]], 0.0044, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars);
 }
 
 /** The handlebars with everything the game works on them, and what is worked from the seat but stands on the body: the drive lever, and the key, which turns with the dash's readings. */
