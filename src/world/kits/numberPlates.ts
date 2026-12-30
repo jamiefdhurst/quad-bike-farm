@@ -74,6 +74,7 @@ export function numberPlate(reg: string, { end, shape = 'long', bend, plain = fa
   map.anisotropy = 8; // it is read from low and to one side
   const face = new THREE.Mesh(plateGeometry(shape, bend, 'face', plain), new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 }));
   face.receiveShadow = true;
+  face.userData.wearNookMax = 0.12; // flat and close to a panel, it would count as a crevice all over and be buried in dried mud (vehicle/detail/wear.ts)
   const plate = new THREE.Group();
   plate.name = 'registration';
   plate.userData.reg = reg;

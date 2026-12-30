@@ -32,6 +32,17 @@ export function readRegistration(reg: string): Registration {
   throw new RangeError(`"${reg}" is not a British registration`);
 }
 
+/** Whether `reg` is one a plate can show, for something read from a save. */
+export function isRegistration(reg: unknown): boolean {
+  if (typeof reg !== 'string') return false;
+  try {
+    readRegistration(reg);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** One registration for a vehicle first registered in `years`, that is not in `taken`. */
 export function dealRegistration(random: Random, years: Years, taken: Iterable<string>): string {
   const pick = (from: string): string => from[Math.floor(random() * from.length)];

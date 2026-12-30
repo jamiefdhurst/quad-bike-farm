@@ -9,6 +9,7 @@ import { fullName } from '../vehicle/names.ts';
 import { modelOf, nextUnitId } from '../vehicle/unitIds.ts';
 import { isFiniteNumber, type Random } from '../core/saveData.ts';
 import { registrationFor } from './registrations.ts';
+import { isRegistration } from '../world/registrations.ts';
 import { needs } from '../core/needs.ts';
 
 /** A vehicle's spec, as the market reads it (vehicle/specs). */
@@ -521,8 +522,8 @@ export class Market {
     if ('ledger' in s && Array.isArray(s.ledger)) this.ledger = s.ledger.filter(isSavedLedger).map((l) => ({ ...l })).slice(-LEDGER_LENGTH);
     if ('sold' in s && Array.isArray(s.sold)) this.sold = s.sold.filter((id) => modelOf(id) in FOR_SALE);
     if ('bought' in s && Array.isArray(s.bought)) {
-      this.bought = s.bought.filter(isSavedBought).map((b) => ({ ...b }));
-      for (const [i, b] of this.bought.entries()) this.bought[i] = this.plated(b); // one bought before they had registrations is dealt its own (#2301)
+      this.bought = s.bought.filter(isSavedBought).map((b) => ({ ...b, reg: isRegistration(b.reg) ? b.reg : undefined }));
+      for (const [i, b] of this.bought.entries()) this.bought[i] = this.plated(b); // one bought before they had registrations, or with one no plate can show, is dealt its own (#2301)
     }
   }
 }
@@ -534,7 +535,7 @@ function isSavedLedger(l: unknown): l is LedgerEntry {
 }
 function isSavedBought(b: unknown): b is Bought {
   return !!b && typeof b === 'object' && 'specId' in b && String(b.specId) in FOR_SALE && 'colour' in b && isFiniteNumber(b.colour)
-    && (!('unitId' in b) || b.unitId === undefined || modelOf(b.unitId) === b.specId) && (!('reg' in b) || typeof b.reg === 'string');
+    && (!('unitId' in b) || b.unitId === undefined || modelOf(b.unitId) === b.specId);
 }
 
 /**

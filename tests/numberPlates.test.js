@@ -8,6 +8,9 @@ import { OWN_PLATES } from '../src/vehicle/ownPlates.ts';
 import { adSpec, pictureModel } from '../src/vehicle/vehiclePictures.ts';
 import { quadOptions } from '../src/vehicle/quadUnit.ts';
 import { numberPlate } from '../src/world/kits/numberPlates.ts';
+import { bakeModelSteps } from '../src/vehicle/detail/wear.ts';
+import { lookKey } from '../src/vehicle/looksAhead.ts';
+import { adKey } from '../src/visitors/adPictures.ts';
 import { stream } from '../src/core/random.ts';
 import { ALL_SPECS, fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -65,7 +68,7 @@ describe('reading and dealing a registration', () => {
     expect(dealRegistration(draws(), { from: 1979, to: 1979 }, [first])).not.toBe(first);
   });
 
-  it('has every registration on the farm and its roads be a real one, each used once but for a car and what it is seen as', () => {
+  it('has every registration on the farm and its roads be a real one, and the farm\'s own all different', () => {
     for (const reg of KNOWN_REGISTRATIONS) expect(() => readRegistration(reg), reg).not.toThrow();
     expect(new Set(Object.values(OWN_PLATES)).size).toBe(Object.values(OWN_PLATES).length);
   });
@@ -207,6 +210,36 @@ describe('the vehicles that come', () => {
     expect(plain.userData.reg).toBe(full.userData.reg);
     expect(triangles(plain)).toBe(2);
     expect(triangles(full)).toBeLessThanOrEqual(120);
+  });
+
+  it('deals a new one in place of a saved one no plate can show, and keeps the vehicle', () => {
+    const m = market();
+    const record = spawn(m, 'finch');
+    for (const reg of ['A12B CDE', 7, null]) {
+      const back = market();
+      back.restore(JSON.parse(JSON.stringify({ ...m.toJSON(), bought: [{ ...record, reg }] })));
+      expect(back.bought).toHaveLength(1);
+      expect(() => readRegistration(back.bought[0].reg)).not.toThrow();
+    }
+  });
+
+  it('gives two alike but for their registrations a look and a photo each', () => {
+    const ad = { id: 'ad-1', specId: 'finch', colour: 1, hours: 1, miles: 1, wear: 0.1, bodyWear: 0.1 };
+    const [a, b] = ['KPB 413V', 'KPB 414V'].map((reg) => ({ ...ad, reg }));
+    expect(lookKey(a)).not.toBe(lookKey(b));
+    expect(adKey(a)).not.toBe(adKey(b));
+  });
+
+  it('keeps dried mud from burying a plate, as it does a crevice', () => {
+    for (const id of ['tor', 'crag', 'finch', 'griffin', 'vauclair', 'plover']) {
+      const car = built(specs[id]);
+      const steps = bakeModelSteps(car);
+      while (!steps.next().done);
+      for (const p of plates(car)) {
+        const nook = p.children[0].geometry.attributes.wearNook;
+        expect(Math.max(...Array.from({ length: nook.count }, (_, i) => nook.getX(i))), id).toBeLessThanOrEqual(0.125);
+      }
+    }
   });
 
   it('leaves Amy\'s L plates and Jess\'s additions off every Finch and Griffin that isn\'t theirs', () => {
