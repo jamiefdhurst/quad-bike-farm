@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { cableGeometry } from '../world/kits/cables.ts';
 import { drumGeometry } from './detail/brakes.ts';
 import type { MatSet } from './detail/parts.ts';
 
@@ -37,15 +36,6 @@ export function rackDetailPoints({ z0, z1, y, slats, W = 0.41 }: { z0: number; z
   return { welds, hooks };
 }
 
-/** A rack's weld beads at its joins and tie-down hooks on its outer rails, one merged mesh each, in the black of the frame. */
-export function addRackDetail(root: THREE.Object3D, rack: { z0: number; z1: number; y: number; slats: number; W?: number }, MAT: MatSet): void {
-  const { welds, hooks } = rackDetailPoints(rack);
-  const bead = strip(new THREE.SphereGeometry(0.0105, 6, 4));
-  mesh(mergeGeometries(welds.map(([x, y, z]) => bead.clone().translate(x, y, z))), MAT.frame, root, 'rackWelds');
-  const hook = strip(new THREE.TorusGeometry(0.02, 0.0042, 5, 10, Math.PI)).rotateZ(Math.PI); // a U hanging below, its ends on the rail
-  mesh(mergeGeometries(hooks.map(([x, y, z]) => hook.clone().translate(x, y, z))), MAT.frame, root, 'rackHooks');
-}
-
 /** The gear shift lever: a rod from a boss on the left of the engine out to a rubber-tipped peg by the footboard. Named for the wear. */
 export function addShiftLever(root: THREE.Object3D, MAT: MatSet, at: Xyz = [0.15, 0.37, 0.04]): void {
   const g = new THREE.Group();
@@ -59,15 +49,6 @@ export function addShiftLever(root: THREE.Object3D, MAT: MatSet, at: Xyz = [0.15
   mesh(rod, MAT.steel, g);
   const peg = mesh(strip(new THREE.CylinderGeometry(0.0125, 0.0125, 0.05, 10)).rotateZ(Math.PI / 2), MAT.rubber, g);
   peg.position.copy(end);
-}
-
-/** Two cables from the bars' levers down the column to the shroud: a thicker brake cable on the left, the throttle on the right. */
-export function addBarCables(bars: THREE.Object3D, MAT: MatSet): void {
-  for (const s of [-1, 1]) {
-    // Ahead of the pod (+z, away from the rider) and down past its foot, never through it: the pod's body is at x 0.15 to 0.2, z -0.07 to -0.03.
-    const anchors = s > 0 ? [[0.262, 0.078, -0.01], [0.23, 0.085, 0.03], [0.14, 0.06, 0.045], [0.07, 0.0, 0.03], [0.04, -0.07, -0.005]] : [[-0.25, 0.07, -0.045], [-0.15, 0.045, -0.055], [-0.07, 0.0, -0.05], [-0.04, -0.07, -0.015]];
-    mesh(cableGeometry(anchors, s > 0 ? 0.0042 : 0.0032, { sag: 0.06, steps: 8 }), MAT.rubber, bars, s > 0 ? 'brakeCable' : 'throttleCable');
-  }
 }
 
 /** The rear drum brake: the drum turns with the wheel (add to its `spin`), the backing plate stays (add to the wheel). */

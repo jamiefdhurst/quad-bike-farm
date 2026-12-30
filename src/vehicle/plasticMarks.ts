@@ -170,10 +170,12 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
         if (fits(h)) found = h;
       }
       if (found && !fits(cast(found.point.y - 0.015)) && !fits(cast(found.point.y - 0.030))) found = null; // only its rim: too thin to show a crack
+      const onTop = own.map((m) => m.userData.crackOnTop).find((x) => typeof x === 'number'); // (or a body says its side is, and how far out on top it cracks: the loan quad's front ones, #2337)
+      if (onTop !== undefined) found = null;
       // A flat extension, standing straight out over the wheel (the RB300's, #2333): the crack is across the top of it, out to its edge.
       if (!found && own.length) {
         const down = (x: number, dz: number) => rayHit(own, root.localToWorld(new THREE.Vector3(side * x, 1.1, dz)), new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld), 0.7);
-        let hit = down(Math.abs(w.x) + 0.02, z);
+        let hit = down(onTop ?? Math.abs(w.x) + 0.02, z);
         if (!hit) { // a sports quad's stops short of the tyre's edge and of its end (the Hornet's, #2334): on its crown, a hand in from its corner
           const size = new THREE.Box3();
           for (const m of own) size.expandByObject(m);
@@ -194,8 +196,9 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
     const ahead = Math.max(...wheels.slice(0, 4).map((w) => w.z));
     const named = all.filter((m) => NOSE.test(m.name));
     const nose = named.length ? named : nearby(root, all, new THREE.Vector3(0.13, 0.75, ahead + 0.3), 0.6).filter((m) => !NOT_PLASTIC.test(m.name));
+    const off = nose.reduce((x, m) => (typeof m.userData.crackAt === 'number' ? m.userData.crackAt : x), 0.13); // (or where its body says, clear of a bumper's posts: the loan quad's, #2337)
     for (let y = 1.1; y > 0.4 && out[4] === undefined; y -= 0.015) {
-      const hit = rayHit(nose, root.localToWorld(new THREE.Vector3(0.13, y, ahead + 1)), new THREE.Vector3(0, 0, -1).transformDirection(root.matrixWorld), 1.2); // (not the body's box: a headlamp's beam reaches metres ahead)
+      const hit = rayHit(nose, root.localToWorld(new THREE.Vector3(off, y, ahead + 1)), new THREE.Vector3(0, 0, -1).transformDirection(root.matrixWorld), 1.2); // (not the body's box: a headlamp's beam reaches metres ahead)
       if (!hit) continue;
       const h = toLocal(hit);
       if (h.normal.z > 0.45 && h.point.z > ahead - 0.05) out[4] = frame(h, new THREE.Vector3(1, 0, 0));

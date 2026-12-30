@@ -5,7 +5,7 @@ import {
   frontFlareGeometry, frontPanelGeometry, rearFlareGeometry, rearPanelGeometry, seatGeometry, sidePanelGeometry, tankGeometry,
 } from '../src/vehicle/farm300Deck.ts';
 
-// The Farm 300's plastics as geometry (#2331): what the old rolled decks promised (tests/quadDeck.test.js, for the quads that still have them) as it
+// The Farm 300's plastics as geometry (#2331): what the old rolled decks promised as it
 // applies to measured mouldings. Where they stand against the photos is tests/farm300Shape.test.js.
 
 const boxOf = (g) => (g.computeBoundingBox(), g.boundingBox);

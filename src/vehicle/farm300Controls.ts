@@ -5,12 +5,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { sweepGeometry } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 
-// The levers, thumb throttle and 2WD / 4WD rocker the red quad was first given (TODO 88), which the loan quad still has and the sport quads still
-// take the throttle from, and how every quad's switch pod and throttle are posed: whatever built them, the game works lightsRocker, beamRocker,
-// stopRocker, startButton and thumbThrottle by name. The red's own are in farm300Bars.ts now (#2366). In the bars' frame, +X the rider's left, the
-// rider along -Z.
-
-type Ctx = CanvasRenderingContext2D;
+// How every quad's switch pod and throttle are posed: whatever built them, the game works lightsRocker, beamRocker, stopRocker, startButton and
+// thumbThrottle by name. The one builder left of what the red quad was first given (TODO 88) is its thumb throttle, which the T185 still has till it
+// is built from photos (#2341); the red's own are in farm300Bars.ts (#2366). In the bars' frame, +X the rider's left, the rider along -Z.
 
 const strip = <G extends THREE.BufferGeometry>(g: G): G => {
   g.deleteAttribute('uv');
@@ -23,39 +20,6 @@ function rb(w: number, h: number, d: number, r: number, mat: THREE.Material, x: 
   if (name) m.name = name;
   parent.add(m);
   return m;
-}
-
-export function labelMaterial(w: number, h: number, px: number, draw: (g: Ctx, W: number, H: number, px: number) => void): THREE.MeshStandardMaterial {
-  const c = document.createElement('canvas');
-  c.width = Math.round(w * px);
-  c.height = Math.round(h * px);
-  const g = c.getContext('2d');
-  if (!g) throw new TypeError('labelMaterial: no 2D context');
-  draw(g, c.width, c.height, px);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-}
-
-/** Text drawn at pod-face metres (x right, y up from the face's middle) onto a canvas of `px` pixels a metre. */
-export interface PutOpts { box?: boolean; rot?: number; ink?: string }
-
-export function put(g: Ctx, W: number, H: number, px: number, text: string, x: number, y: number, size: number, { box = false, rot = 0, ink = '#e9e9e6' }: PutOpts = {}): void {
-  g.save();
-  g.translate(W / 2 + x * px, H / 2 - y * px);
-  g.rotate(rot);
-  g.font = `900 ${size * px}px Helvetica, Arial, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = ink;
-  g.strokeStyle = ink;
-  g.fillText(text, 0, 0);
-  if (box) {
-    const w = g.measureText(text).width + size * px * 0.5;
-    g.lineWidth = Math.max(1, size * px * 0.08);
-    g.strokeRect(-w / 2, -size * px * 0.62, w, size * px * 1.24);
-  }
-  g.restore();
 }
 
 /** How far a pod's rockers tip, in radians, and how far a sliding choke goes, in metres. */
@@ -85,81 +49,6 @@ export function poseBarPod(model: THREE.Object3D, { lights = 'low', keyOn = fals
   parts.stop.rotation.y = keyOn ? 0.14 : -0.14;
   parts.start.userData.z0 ??= parts.start.position.z;
   parts.start.position.z = parts.start.userData.z0 - (cranking ? 0.004 : 0);
-}
-
-/**
- * A brake lever and its perch (`s`: +1 for the left, -1 for the right), the lever tapered with a ball end. The left one is the parking
- * brake: `parkBrakeLever` turns to squeeze it, and a latch (`parkBrakeCatch`, shown only while it is held) swings out of a slot in
- * the perch to hold it. The perch's own parts are plain black plastic with an adjuster barrel where the cable goes in.
- */
-export function buildBrakeLever(bars: THREE.Object3D, s: number, MAT: MatSet): THREE.Group {
-  const g = new THREE.Group();
-  g.position.set(s * 0.262, 0.066, -0.018);
-  g.userData.keep = true;
-  bars.add(g);
-  // The perch: a clamp body, a cable adjuster barrel and (left) the slot the latch comes out of.
-  rb(0.034, 0.028, 0.036, 0.008, MAT.plastic, 0, 0, 0, bars, undefined).position.set(s * 0.262, 0.066, -0.018);
-  const barrel = new THREE.Mesh(strip(new THREE.CylinderGeometry(0.006, 0.006, 0.014, 8)).rotateZ(Math.PI / 2), MAT.alloy);
-  barrel.position.set(s * 0.246, 0.07, 0.003);
-  bars.add(barrel);
-  const path = new THREE.CatmullRomCurve3([[0, 0.004, 0.006], [s * 0.028, 0.01, 0.012], [s * 0.138, 0.01, -0.016], [s * 0.156, 0.006, -0.028]].map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal').getPoints(14);
-  const blade = sweepGeometry(path.map((p) => [p.x, p.y, p.z]), (t: number) => 0.0085 - 0.0042 * t, { radial: 8 });
-  g.add(new THREE.Mesh(blade, MAT.frame));
-  const ball = new THREE.Mesh(strip(new THREE.SphereGeometry(0.0072, 8, 6)), MAT.frame);
-  ball.position.set(s * 0.157, 0.006, -0.029);
-  g.add(ball);
-  g.add(new THREE.Mesh(strip(new THREE.CylinderGeometry(0.0055, 0.0055, 0.034, 8)).rotateX(Math.PI / 2).translate(0, 0.002, 0.004), MAT.chrome)); // the pivot pin
-  if (s > 0) {
-    g.name = 'parkBrakeLever';
-    // The slot, and the latch that swings out of it over the lever when it is squeezed in: a black pawl with a red button.
-    rb(0.016, 0.006, 0.012, 0.002, MAT.hole, 0.292, 0.083, -0.012, bars, 'parkBrakeSlot', 1);
-    const latch = new THREE.Group();
-    latch.name = 'parkBrakeCatch';
-    latch.position.set(0.292, 0.09, -0.012);
-    latch.visible = false;
-    bars.add(latch);
-    rb(0.012, 0.008, 0.02, 0.003, MAT.frame, 0, 0, 0, latch, undefined, 1);
-    rb(0.008, 0.005, 0.01, 0.002, new THREE.MeshStandardMaterial({ color: 0xc01818, roughness: 0.5 }), 0, 0.0055, -0.004, latch, undefined, 1);
-  }
-  return g;
-}
-
-/**
- * The 2WD / 4WD switch on the right bar: a black housing with a bezel, the rocker in it (`driveSwitchRocker`, posed by the quad: the
- * rider's end in for 4WD) and the two positions printed on the housing, 4WD towards you and 2WD ahead.
- */
-export function buildDriveSwitch(bars: THREE.Object3D, MAT: MatSet, at: readonly number[] = [-0.19, 0.068, -0.03]): THREE.Group {
-  const house = rb(0.046, 0.026, 0.066, 0.003, MAT.plastic, at[0], at[1], at[2], bars, 'driveSwitchHousing', 1);
-  house.userData.keep = true;
-  // A raised bezel round the rocker's opening.
-  const bezel = [
-    strip(new THREE.BoxGeometry(0.038, 0.003, 0.003)).translate(0, 0, -0.0225),
-    strip(new THREE.BoxGeometry(0.038, 0.003, 0.003)).translate(0, 0, 0.0225),
-    strip(new THREE.BoxGeometry(0.003, 0.003, 0.046)).translate(-0.0185, 0, 0),
-    strip(new THREE.BoxGeometry(0.003, 0.003, 0.046)).translate(0.0185, 0, 0),
-  ];
-  const b = new THREE.Mesh(mergeGeometries(bezel), MAT.frame);
-  b.position.set(at[0], at[1] + 0.0145, at[2]);
-  bars.add(b);
-  const rocker = new THREE.Group();
-  rocker.name = 'driveSwitchRocker';
-  rocker.position.set(at[0], at[1] + 0.016, at[2]);
-  rocker.userData.keep = true;
-  bars.add(rocker);
-  rb(0.03, 0.009, 0.04, 0.003, new THREE.MeshStandardMaterial({ color: 0x25272a, roughness: 0.6 }), 0, 0.002, 0, rocker, 'driveSwitchRockerCap', 1);
-  const ribs: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 5; i++) ribs.push(strip(new THREE.BoxGeometry(0.026, 0.0016, 0.0022)).translate(0, 0.0072, -0.014 + i * 0.007));
-  rocker.add(new THREE.Mesh(mergeGeometries(ribs), MAT.rubber));
-  const label = labelMaterial(0.04, 0.066, 4200, (g, W, H, px) => {
-    put(g, W, H, px, '2WD', 0, 0.0285, 0.0055, { rot: 0 }); // small, and in from the housing's rounded ends, up against the rocker
-    put(g, W, H, px, '4WD', 0, -0.0285, 0.0055, { rot: 0 });
-  });
-  const lp = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.066), label);
-  lp.rotation.x = -Math.PI / 2;
-  lp.rotation.z = Math.PI; // read from the rider's side
-  lp.position.set(at[0], at[1] + 0.0131, at[2]);
-  bars.add(lp);
-  return rocker;
 }
 
 /**

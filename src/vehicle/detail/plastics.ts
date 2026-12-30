@@ -240,6 +240,59 @@ export function otherSide(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return o;
 }
 
+/** A fine net's skin in two pieces, split down one of its columns, both lit as the one surface they are. */
+export function splitSkin(net: Net, col: number, opts?: Parameters<typeof netSkin>[1]): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  const m = net[0].length - 1;
+  const whole = netSkin(net, opts);
+  return [cutSkin(whole, (cell) => cell % m < col), cutSkin(whole, (cell) => cell % m >= col)];
+}
+
+/** The part of a skin over the cells `keep` picks, counted row by row (two triangles to each, so of a net with none left out). */
+function cutSkin(whole: THREE.BufferGeometry, keep: (cell: number) => boolean): THREE.BufferGeometry {
+  const { position, normal } = whole.attributes;
+  const [p, n]: [number[], number[]] = [[], []];
+  for (let v = 0; v < position.count; v++) {
+    if (!keep(Math.floor(v / 6))) continue;
+    p.push(position.getX(v), position.getY(v), position.getZ(v));
+    n.push(normal.getX(v), normal.getY(v), normal.getZ(v));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+  return g;
+}
+
+/** Some of a net's columns. */
+export const netColumns = (net: Net, from: number, to?: number): Net => net.map((row) => row.slice(from, to));
+/** A left-hand piece for the side asked for (1 the left, -1 the right). */
+export const forSide = (g: THREE.BufferGeometry, side: number): THREE.BufferGeometry => (side > 0 ? g : otherSide(g));
+
+/** What you see up inside an arch behind a mudguard's foot: the black inner side of the rows `inFoot` picks by their lips, 6 mm in from the paint. */
+export function footLining(net: Net, inFoot: (z: number) => boolean): THREE.BufferGeometry {
+  const outer = netColumns(net, Math.max(0, net[0].findIndex((_, j) => net.some((row) => row[j][0] > 0.25)) - 1)); // from the inner wall out
+  const n = netNormals(outer);
+  const every = (i: number, last: number) => i % 2 === 0 || i === last;
+  const rows = outer.map((row, i) => row.map((p, j): Vec3 => [p[0] - n[i][j][0] * 0.006, p[1] - n[i][j][1] * 0.006, p[2] - n[i][j][2] * 0.006]).filter((_, j) => every(j, row.length - 1)));
+  const feet = outer.flatMap((row, i) => (inFoot(row[row.length - 1][2]) ? [i] : []));
+  return netSkin(rows.filter((_, i) => feet.includes(i) && every(i - feet[0], feet[feet.length - 1] - feet[0])), { flip: true });
+}
+
+/** Part of a seat's cover, closed underneath (no lower than `low` in the middle), cut across at one of its measured rows (`split`, from the back): the part ahead of it, or (`back`) the part behind it. */
+export function seatPart(seat: Net, split: number, low: number, back: boolean): THREE.BufferGeometry {
+  const edge = seat[0].length - 1;
+  const under = seat.map((row): Vec3[] => [...row, [row[edge][0] - 0.02, row[edge][1] - 0.004, row[edge][2]], [0, Math.max(low, row[edge][1] - 0.010), row[edge][2]]]);
+  const fine = fairNet(under, { along: 2, across: 2, sharpCols: [edge, edge + 1] });
+  const net = back ? fine.slice(0, split * 2 + 1) : fine.slice(split * 2);
+  // Cut from the whole cover's skin, so both parts are lit as the one surface they are.
+  const cells = split * 2 * (fine[0].length - 1);
+  const skin = cutSkin(netSkin(fine), (cell) => cell < cells === back);
+  const cap = (row: readonly Vec3[], flip: boolean) => {
+    const mid: Vec3 = [0, (row[0][1] + row[row.length - 1][1]) / 2, row[0][2]];
+    return netSkin([row, row.map(() => mid)], { flip });
+  };
+  return bothSides(mergeGeometries([skin, cap(net[0], true), cap(net[net.length - 1], false)]));
+}
+
 const twoFaced = new WeakMap<THREE.Material, THREE.Material>();
 /** `mat` drawn on both its faces, for a thin moulding you can see the inside of: one for each material, whoever asks. */
 export function bothFaces(mat: THREE.Material): THREE.Material {
@@ -263,6 +316,11 @@ export const KIT: Kit = {
     netNormals: 'the way out of the skin at each point of a net',
     bothSides: 'a left-hand piece and its mirror image as one',
     otherSide: 'a left-hand piece\'s mirror image, for the right',
+    splitSkin: 'a skin in two pieces split down a column, lit as one surface',
+    netColumns: 'some of a net\'s columns',
+    forSide: 'a left-hand piece, or its mirror image for the right',
+    footLining: 'the black inner side of a mudguard\'s foot, up inside its arch',
+    seatPart: 'the front or the back part of a seat\'s cover, closed underneath',
     behindEdge: 'a strip in the dark behind a groove between two mouldings, so no light comes through it',
     bothFaces: 'a material drawn on both its faces, for a moulding you can see the inside of',
   },

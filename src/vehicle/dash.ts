@@ -5,12 +5,13 @@ import { tempGaugeFraction, HOT_FROM } from './tempGauge.ts';
 import { MAKERS } from './detail/decals.ts';
 import { lampStates, bulbCheck, flashLit, DASH_LAMPS, counterDigits, counterText, cycleIndex, voltsFraction, type LampInput } from './dashState.ts';
 import {
-  plastic, charcoal, blackMat, agedSteel, gloss, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
+  plastic, charcoal, blackMat, agedSteel, chromeMat, changeGate, mmPanel, housing, chromeRing, text, ticks, labels, arc, needle, drum, lamp, glyphLetter, keySwitch,
   segText, speedText, warnSymbol, LAMP, pol,
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
+import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
 import { farm300Crown, farm300Face, farm300PodGeometry, SPEEDO, speedoCup } from './farm300Pod.ts';
 
@@ -58,7 +59,8 @@ type Counter = ReturnType<typeof counterDigits>;
 //              stalk, with the odometer and the hours in its face (#2331).
 //   bruin:   blue. A hooded D round a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer and a fuel
 //              pump symbol, a column of L, H, N, R and P lamps, a DIFF.LOCK lamp, the coolant's lamp and two round buttons a side (#2366).
-//   ursa:    loan quad. The same idea, newer: a wider, glossier pod with a cooler LCD and a gear column.
+//   ursa:    loan quad. A wide plate with its corners cut back, two round buttons a side, and a black window in it: a column of gears with N and R
+//              lit in green and amber, a cool grey LCD with the fuel and the heat in blocks, and lamps for the coolant and the fuel (#2337).
 //   rb300:     green. A round black speedo on a stalk over the bars: white mph to 40 with a blue km/h scale inside, an odometer window,
 //              N and R lamps and the key under the needle's hub.
 //   hornet:   yellow. Only the key's plate, in a small housing on the bar clamp.
@@ -354,73 +356,75 @@ function buildUrsa(): Dash {
   type Look = { lamps: Lamps; speed: string; line: string[] };
   const group = new THREE.Group();
   group.name = 'dash';
-  const O = { ox: 170, oy: 62 };
-  housing(group, { x: 56, y: 8, w: 228, h: 108, r: 16, ...O, material: gloss });
-  const face = mmPanel({ x: 56, y: 8, w: 228, h: 108, ...O });
+  group.add(ursaDashHousing());
+  const face = mmPanel({ ...URSA_DASH, z: -0.0364 });
   group.add(face.mesh);
   const gate = changeGate();
+  const MOULDED = '#777b7f'; // the words cast in the plastic round the buttons
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
-    ctx.strokeStyle = '#8d949a'; // the thin silver trim
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(80, 12);
-    ctx.lineTo(260, 12);
-    ctx.stroke();
-    ctx.fillStyle = '#0e0f10';
-    ctx.beginPath();
-    ctx.roundRect(88, 20, 164, 76, 8);
-    ctx.fill();
-    const [x, y, w] = [94, 25, 152];
+    const box = (x: number, y: number, w: number, h: number, r: number, fill: string | null, line: string | null, wide = 1) => {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = wide; ctx.stroke(); }
+    };
+    // A sunk pad each side round its two buttons, what they do cast above the upper and under the lower.
+    for (const px of [68.5, 252.5]) box(px, 35, 19, 62, 4, '#232527', '#3a3d40', 0.8);
+    text(ctx, 'HR/CLK', 78, 41, 3.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'TRIP/ODO', 78, 93.5, 3, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'H', 262, 41, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'M', 262, 94.5, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    // The black window, with a step round it.
+    box(90, 18, 160, 88, 9, '#1a1b1d', '#393c3f', 1.4);
+    box(92.5, 20.5, 155, 83, 7, '#0b0b0c', null);
+    // The gear column on its left, in one outline, the current one lit: N green and R amber, as they have always been.
+    box(95, 28, 13, 68, 4.5, null, '#d6d8d8', 0.9);
+    const cur = s.reverse ? 3 : s.neutral ? 2 : 0;
+    [...'DLNRP'].forEach((g, i) => {
+      const gy = 35 + i * 13.4;
+      if (g === 'R') glyphLetter(ctx, 101.5, gy, LAMP.amber, g, L.lamps.r, 8.5);
+      else if (g === 'N') glyphLetter(ctx, 101.5, gy, LAMP.green, g, L.lamps.n, 8.5);
+      else text(ctx, g, 101.5, gy + 3, 8.5, s.ignition && i === cur ? '#eef2f2' : '#7b8083', { align: 'center', weight: 'bold' });
+    });
+    // The LCD, in its white line.
+    const [x, y, w] = [98, 29, 136];
     const { on, ghost } = LCD_COOL;
-    ctx.fillStyle = LCD_COOL.bg;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, 66, 5);
-    ctx.fill();
+    box(x + 13, y - 1, w - 13, 68, 5, null, '#e4e6e6', 1.2);
+    box(x + 14.6, y + 0.6, w - 16.2, 64.8, 3.5, LCD_COOL.bg, null);
     if (s.ignition) {
       const c = segmentCounts(s, 8, 6);
       for (let i = 0; i < 8; i++) {
         ctx.fillStyle = i < c.fuel ? on : ghost;
         ctx.beginPath();
-        ctx.roundRect(x + 34 + i * 10.5, y + 4, 8.5, 4.6, 0.6);
+        ctx.roundRect(x + 27 + i * 10.5, y + 4, 8.5, 4.6, 0.6);
         ctx.fill();
       }
-      text(ctx, 'E', x + 28, y + 8.4, 4, on, { align: 'right' });
-      text(ctx, 'F', x + 120, y + 8.4, 4, on);
-      // Gear column, the current one boxed.
-      const cur = s.reverse ? 3 : s.neutral ? 2 : 0;
-      [...'DLNRP'].forEach((g, i) => text(ctx, g, x + 8, y + 18 + i * 9, 6.4, i === cur ? on : ghost, { align: 'center', weight: 'bold' }));
-      ctx.strokeStyle = on;
-      ctx.lineWidth = 0.6;
-      ctx.strokeRect(x + 3.5, y + 12 + cur * 9, 9, 8);
-      text(ctx, 'mph', x + 95, y + 44, 5, on);
-      segText(ctx, L.speed, x + 92, y + 23.6, 22.4, on, ghost);
+      text(ctx, 'E', x + 24, y + 8.4, 4, on, { align: 'right' });
+      text(ctx, 'F', x + 113, y + 8.4, 4, on);
+      text(ctx, 'mph', x + 90, y + 44, 5, on);
+      segText(ctx, L.speed, x + 87, y + 16, 28, on, ghost);
       for (let i = 0; i < 6; i++) {
         ctx.fillStyle = i < c.temp ? on : ghost;
         ctx.fillRect(x + w - 12, y + 46 - i * 6, 7, 4.4);
       }
       text(ctx, '°C', x + w - 8.5, y + 56, 3.6, on, { align: 'center' });
       warnSymbol(ctx, '4wd', x + w - 26, y + 17, on, true, 0.8, false); // the loan quad's is always in four-wheel drive
-      segText(ctx, s.clock ?? '', x + w - 18, y + 25.8, 5.25, on);
+      segText(ctx, s.clock ?? '', x + w - 17, y + 26, 5.25, on);
       ctx.strokeStyle = ghost;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(x + 18, y + 52);
       ctx.lineTo(x + w - 18, y + 52);
       ctx.stroke();
-      text(ctx, L.line[0], x + 20, y + 62, 4.6, on, { weight: 'bold' });
-      segText(ctx, L.line[1], x + w - 20, y + 56.2, 6.3, on);
+      text(ctx, L.line[0], x + 18, y + 62, 4.6, on, { weight: 'bold' });
+      segText(ctx, L.line[1], x + w - 20, y + 55, 7.5, on);
     } else {
-      segText(ctx, '88', x + 92, y + 23.6, 22.4, ghost);
+      segText(ctx, '88', x + 87, y + 16, 28, ghost);
     }
-    ctx.fillStyle = '#3a3d40';
-    ctx.beginPath();
-    for (const bx of [126, 162, 198]) ctx.roundRect(bx, 100, 18, 7, 2.5);
-    ctx.fill();
-    glyphLetter(ctx, 74, 50, LAMP.amber, 'R', L.lamps.r, 8.5);
-    glyphLetter(ctx, 74, 76, LAMP.green, 'N', L.lamps.n, 8.5);
-    warnSymbol(ctx, 'temp', 266, 50, LAMP.red, L.lamps.temp);
-    warnSymbol(ctx, 'fuel', 266, 76, LAMP.amber, L.lamps.fuel);
+    // The coolant's and the fuel's lamps, to the right of the screen.
+    warnSymbol(ctx, 'temp', 241, 46, LAMP.red, L.lamps.temp, 0.8);
+    warnSymbol(ctx, 'fuel', 241, 76, LAMP.amber, L.lamps.fuel, 0.8);
   }
 
   return {

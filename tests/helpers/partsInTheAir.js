@@ -19,7 +19,7 @@ export const IN_THE_AIR = {
   valve_rr: ['hartley'],
   spotlamps: ['adder', 'bruin', 'clipper', 'crag', 'hornet', 'plover', 'shepherd', 't185', 'tor', 'ursa'],
   spotStalks: ['clipper', 'shepherd'],
-  silencer: ['bruin', 'farm300', 'rb300', 'ursa'],
+  silencer: ['bruin', 'farm300', 'rb300'],
   battery: ['crag', 'tor', 'yak'],
   redTerminal: ['hartley', 'yak'],
   blackTerminal: ['hartley', 'yak'],

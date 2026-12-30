@@ -21,21 +21,21 @@ import {
 } from './quadGeometry.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildWinchUnit, addWinchHook } from './detail/winches.ts';
-import { buildBrakeLever, buildDriveSwitch, buildThumbThrottle } from './farm300Controls.ts';
-import { addRackDetail, addShiftLever, addBarCables, addDrumBrake, seatTape } from './farm300Detail.ts';
+import { addShiftLever, addDrumBrake, seatTape } from './farm300Detail.ts';
 import {
   addFarm300Bumper, addFarm300Dark, addFarm300Decals, addFarm300Engine, addFarm300Exhaust, addFarm300Nose, addFarm300Pegs, addFarm300Plastics, addFarm300Racks, addFarm300Tail, FARM300_KIT, farm300Rim, onSeat, farm300Seat, hubFace, REAR_RACK, RIDER_FOOT,
 } from './farm300Body.ts';
 import { L_PLATE_AT } from './kitFit.ts';
 import { needs } from '../core/needs.ts';
-import { deckGeometry, flareGeometry, bulkheadGeometry, topCoverGeometry, bodyTopY, type Deck } from './quadDeck.ts';
 import {
   addBruinBumper, addBruinDecals, addBruinEngine, addBruinExhaust, addBruinFootwells, addBruinNose, addBruinPlastics, addBruinRacks, addBruinTail, BRUIN_KIT, bruinHubFace, bruinRim, bruinSeat, grabRails, RACK_PERCH, PILLION_FOOT, RIDER_FOOT as BRUIN_FOOT,
 } from './bruinBody.ts';
 import { TANK_CAP } from './bruinDeck.ts';
-import { URSA_DECK, URSA_LAMP, URSA_FACE, URSA_RACKS, ursaLampOutline } from './ursaBody.ts';
-import { addUrsaDecals, addUrsaFront, addUrsaRackBlocks, addUrsaRear } from './ursaDetail.ts';
-import { buildBruinPod, buildRangeLever } from './bruinControls.ts';
+import { TANK_CAP as URSA_CAP } from './ursaDeck.ts';
+import {
+  addUrsaBumper, addUrsaDecals, addUrsaEngine, addUrsaExhaust, addUrsaFootwells, addUrsaNose, addUrsaPlastics, addUrsaRacks, addUrsaTail, PILLION_FOOT as URSA_PILLION, RACK_PERCH as URSA_PERCH, RIDER_FOOT as URSA_FOOT, URSA_KIT, ursaGrabRails, ursaHubFace,
+  ursaRim, ursaSeat,
+} from './ursaBody.ts';
 import {
   addRb300Decals, addRb300Engine, addRb300Front, addRb300Pegs, addRb300Plastics, addRb300Racks, addRb300Rear, PILLION_FOOT as RB300_PILLION, RB300_KIT, rb300GrabRails, rb300Seat, RIDER_FOOT as RB300_FOOT,
 } from './rb300Body.ts';
@@ -60,6 +60,7 @@ import {
 } from './juniorChassis.ts';
 import { buildFarm300Bars, FARM300_TAP } from './farm300Bars.ts';
 import { BRUIN_BOWL_X, BRUIN_TAP, buildBruinBars } from './bruinBars.ts';
+import { buildUrsaBars } from './ursaBars.ts';
 import { buildJuniorBars, juniorCapGeometry, juniorChoke, JUNIOR_CROSS } from './juniorBars.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addFrontBrake } from './bruinDetail.ts';
@@ -152,10 +153,10 @@ const STYLE: Record<string, StyleCfg> = {
     rear: 'arms',
     fwd: true,
   },
-  // The Ursa's (the loan quad, TODO 96): the Bruin's independent suspension, five-spoke black alloy wheels, black bars and springs.
+  // The Ursa's (the loan quad, #2337): independent at both ends, black pressed steel wheels, black bars and springs.
   ursa: {
-    rim: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide }),
-    rimOpts: { holes: 5 },
+    rim: new THREE.MeshStandardMaterial({ color: 0x34373b, roughness: 0.45, metalness: 0.35, side: THREE.DoubleSide }),
+    rimOpts: {}, // its own (ursaRim)
     rimR: 0.15,
     spring: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.4, metalness: 0.5 }),
     bars: MAT.frame,
@@ -317,7 +318,7 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   const spun = style === 'hornet' || style === 'racer'; // the two sports quads' own (detail/sports.ts)
   const rimKey = `rim${style}|${width}|${s}|${(dished || spun || style === 'junior') && w.front}`;
   let rim = rimCache.get(rimKey);
-  if (!rim) rimCache.set(rimKey, (rim = dished ? farm300Rim(cfg.rimR, width, s, !!w.front, farm300 ? 14 : 0) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : style === 'junior' ? juniorRim(rimR, width, s, !!w.front) : spun ? spunRim(rimR, width, s, !!w.front, style === 'racer' ? 24 : 30) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
+  if (!rim) rimCache.set(rimKey, (rim = dished ? farm300Rim(cfg.rimR, width, s, !!w.front, farm300 ? 14 : 0) : style === 'bruin' ? bruinRim(cfg.rimR, width, s) : style === 'ursa' ? ursaRim(cfg.rimR, width, s) : style === 'junior' ? juniorRim(rimR, width, s, !!w.front) : spun ? spunRim(rimR, width, s, !!w.front, style === 'racer' ? 24 : 30) : rimGeometry(cfg.rimR, width, s, cfg.rimOpts)));
   const face = add(rim.rim, cfg.rim, spin);
   if (style === 'junior') face.userData.keepFar = true; // so small that from far off its tyres would be left as empty rings
   add(rim.dark, MAT.hole, spin);
@@ -326,7 +327,7 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   if (spun) wheel.userData.hubOut = spunFace(width, !!w.front) + 0.014;
   if (style === 'junior') wheel.userData.hubOut = juniorHubOut(width, !!w.front);
   if (style === 'racer') add(cached(`adderHub${width}|${s}|${!!w.front}`, () => adderHub(s, spunFace(width, !!w.front) + 0.002, !!w.front)), adderFrameBlue(), spin);
-  if (dished || style === 'bruin') wheel.userData.hubOut = dished ? hubFace(width, !!w.front) : bruinHubFace(width) + 0.02; // where its nuts are, for the jobs on it (handJobHost.ts)
+  if (dished || style === 'bruin' || style === 'ursa') wheel.userData.hubOut = dished ? hubFace(width, !!w.front) : style === 'ursa' ? ursaHubFace(width) + 0.012 : bruinHubFace(width) + 0.02; // where its nuts are, for the jobs on it (handJobHost.ts)
   if (farm300 && !w.front) addDrumBrake(wheel, spin, s, MAT); // the Farm 300's rear drum brakes, with the axle's inside showing
   if ((style === 'bruin' || style === 'ursa') && w.front) addFrontBrake(wheel, spin, s); // the Bruin's and Ursa's front discs and calipers
   // Hub and brake drum, inboard, turning with the steering but not the wheel.
@@ -604,11 +605,10 @@ export function poseSuspension(quad: THREE.Object3D, wheelY: readonly number[]):
 
 // Handlebars -----------------------------------------------------------------
 
-function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb', driveSwitch: { lock?: boolean } | null = null, podStyle: string | null = null): THREE.Group {
+function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb', driveSwitch: { lock?: boolean } | null = null): THREE.Group {
   const bars = new THREE.Group();
   bars.name = 'handlebars';
   bars.userData.keep = true;
-  const kit = podStyle === 'bruin'; // the Ursa, which takes what was the Bruin's pod with no choke lever, and what were the red's levers, drive switch and thumb throttle (farm300Controls.ts)
 
   // Bar with a slight sweep back towards the rider, in a clamp on a riser.
   pipe([[0.43, 0.072, -0.07], [0.2, 0.06, -0.012], [-0.2, 0.06, -0.012], [-0.43, 0.072, -0.07]], 0.011, cfg.bars, bars, { bend: 0.07, steps: 5 });
@@ -620,10 +620,6 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
     const b = new THREE.Vector3(s * 0.433, 0.0725, -0.07);
     grip.position.copy(a);
     grip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize());
-    if (kit) {
-      buildBrakeLever(bars, s, MAT); // the Farm 300's: a tapered lever with a ball end, and a latch on the left one for the parking brake
-      continue;
-    }
     // Brake lever on a perch, curving out ahead of the grip.
     rbox(0.03, 0.026, 0.03, 0.008, MAT.engineDark, s * 0.262, 0.066, -0.018, bars);
     const lever = [[0, 0.004, 0.006], [s * 0.028, 0.01, 0.012], [s * 0.138, 0.01, -0.016], [s * 0.156, 0.006, -0.028]];
@@ -671,8 +667,6 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
     tube([0, 0, 0], [0, 0, 0.1], 0.005, MAT.chrome, choke);
     add(new THREE.SphereGeometry(0.019, 12, 8), CHOKE_KNOB, choke, 'chokeKnob').position.set(0, 0, -0.012);
     add(new THREE.CircleGeometry(0.0065, 10).rotateY(Math.PI), CHOKE_MARK, choke).position.set(0, 0, -0.0312); // the mark, on the end facing you
-  } else if (podStyle === 'bruin' && chokeStyle === 'thumb') {
-    // the Bruin's choke is the lever hanging from its pod, found below
   } else if (chokeStyle === 'thumb') {
     const chokeHousing = rbox(0.03, 0.026, 0.032, 0.008, MAT.plastic, 0.29, 0.07, -0.03, bars, 'chokeHousing');
     chokeHousing.rotation.y = 0.2;
@@ -684,28 +678,10 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   } else {
     bars.userData.chokeElsewhere = true; // buildQuadModel fits it under the tank and parents this empty group there
   }
-  if (podStyle === 'bruin') {
-    // The Bruin's pod (bruinControls.ts): lights, engine stop and start, face to the rider; its choke stays on the tank.
-    const pod = buildBruinPod(MAT, { choke: chokeStyle !== 'none' });
-    pod.position.set(0.176, 0.048, -0.05);
-    pod.rotation.set(0.6, Math.PI, 0);
-    bars.add(pod);
-    if (chokeStyle === 'thumb') choke = pod.getObjectByName('chokeLever');
-  }
   bars.userData.chokeGroup = choke;
 
   // The 2WD / 4WD rocker on a little housing inboard of the right grip (driveMode.js), and on the blue a red diff lock button beside it.
-  if (driveSwitch && kit) {
-    buildDriveSwitch(bars, MAT);
-    if (driveSwitch.lock) {
-      // The blue's red diff lock button, in the gap between the drive switch and the thumb throttle.
-      rbox(0.03, 0.02, 0.03, 0.006, MAT.plastic, -0.245, 0.064, -0.03, bars, 'diffLockHousing');
-      const button = add(new THREE.CylinderGeometry(0.009, 0.009, 0.012, 12), new THREE.MeshStandardMaterial({ color: 0xc8261e, roughness: 0.5 }), bars, 'diffLockButton');
-      button.position.set(-0.245, 0.078, -0.03);
-      button.userData.baseY = button.position.y;
-      button.userData.keep = true;
-    }
-  } else if (driveSwitch) {
+  if (driveSwitch) {
     rbox(0.04, 0.026, 0.044, 0.008, MAT.plastic, -0.19, 0.068, -0.03, bars, 'driveSwitchHousing');
     const rocker = new THREE.Group();
     rocker.name = 'driveSwitchRocker';
@@ -723,12 +699,9 @@ function buildHandlebars(dashStyle: string, cfg: StyleCfg, chokeStyle = 'thumb',
   }
 
   // Thumb throttle and its housing on the right.
-  if (kit) buildThumbThrottle(bars, MAT);
-  else {
-    rbox(0.04, 0.036, 0.042, 0.01, MAT.plastic, -0.3, 0.066, -0.032, bars);
-    const thumb = rbox(0.012, 0.032, 0.022, 0.005, MAT.plastic, -0.32, 0.066 - 0.006, -0.06, bars, 'thumbThrottle', 1);
-    thumb.rotation.y = -0.3;
-  }
+  rbox(0.04, 0.036, 0.042, 0.01, MAT.plastic, -0.3, 0.066, -0.032, bars);
+  const thumb = rbox(0.012, 0.032, 0.022, 0.005, MAT.plastic, -0.32, 0.066 - 0.006, -0.06, bars, 'thumbThrottle', 1);
+  thumb.rotation.y = -0.3;
 
   // Your hands are never drawn (#201, docs/decisions/ideas-turned-down.md): the group stays empty, as Quad still shows and hides it.
   const hands = new THREE.Group();
@@ -923,7 +896,7 @@ function tankCapGeometry(): THREE.BufferGeometry {
 function fenders(root: THREE.Object3D, style: string, paint: THREE.Material) {
   if (style === 'utility') return addFarm300Plastics(root, MAT, paint);
   if (style === 'bruin') return addBruinPlastics(root, MAT, paint);
-  if (style === 'ursa') return deckFenders(root, paint, URSA_DECK); // black flares along painted decks
+  if (style === 'ursa') return addUrsaPlastics(root, MAT, paint);
   if (style === 'rb300') return addRb300Plastics(root, MAT, paint);
   if (style === 'hornet') return addHornetPlastics(root, MAT, paint);
   if (style === 'racer') return addAdderPlastics(root, MAT, paint);
@@ -935,68 +908,6 @@ function fenders(root: THREE.Object3D, style: string, paint: THREE.Material) {
     const geo = shellGeometry(w.front ? P.front : P.rear, SECTION[style], s * P.width[0], s * outer, { samples: 36, ...P.shell });
     const f = add(geo, paint, root, `fender_${w.name.slice(-2)}`);
     f.position.set(0, REST_WHEEL_Y, w.z);
-  }
-}
-
-
-/** Points up an arch of radius r about (cz, cy), z from za to zb, as [z, y]. */
-function archPoints(cz: number, cy: number, r: number, za: number, zb: number, n: number) {
-  const out: [number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const z = za + ((zb - za) * i) / n;
-    out.push([z, cy + Math.sqrt(Math.max(0, r * r - (z - cz) * (z - cz)))]);
-  }
-  return out;
-}
-
-/** A flat shape in (z, y) extruded `t` thick across x and centred on x = 0; place it at x = s * outer. */
-function sideSlab(points: readonly (readonly number[])[], t: number, bevel = 0.004) {
-  const shape = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 1, curveSegments: 1 });
-  g.translate(0, 0, -t / 2);
-  g.rotateY(-Math.PI / 2);
-  return g;
-}
-
-/**
- * The rolled decks and flares (quadDeck.ts), the wheel arches' inner walls and the raised lip round each arch: the Ursa's,
- * which has its own deck numbers.
- */
-function deckFenders(root: THREE.Object3D, paint: THREE.Material, D: Deck, flareColour: THREE.Material | null = null) {
-  const F = { archR: D.archR, front: { top: D.front.top, from: D.front.z0, to: D.front.zf }, rear: { top: D.rear.top, from: D.rear.z0, to: D.rear.zf }, outer: D.half };
-  const flareMat = flareColour ?? MAT.plastic.clone();
-  flareMat.side = THREE.DoubleSide;
-  add(deckGeometry('front', D), paint, root, 'frontPanel');
-  add(deckGeometry('rear', D), paint, root, 'rearPanel');
-  for (const w of WHEELS) {
-    const s = Math.sign(w.x);
-    const which = w.front ? 'front' : 'rear';
-    const W = F[which];
-    const tag = w.name.slice(-2);
-    if (D.paintedSkirt) {
-      // The Ursa's: a black strip along the top of the edge, the wall below it painted (the black is the arch's trim, below).
-      add(flareGeometry(which, w.z, s, D, 'strip'), flareMat, root, `flare_${tag}`);
-      add(flareGeometry(which, w.z, s, D, 'skirt'), paint, root, `skirt_${tag}`);
-    } else {
-      add(flareGeometry(which, w.z, s, D), flareMat, root, `flare_${tag}`);
-    }
-    add(bulkheadGeometry(which, s, D), D.blackWalls ? flareMat : paint, root, `bulkhead_${tag}`);
-    // The wing's inner wall, red, just inboard of the tyre: the wheel arch is a closed tunnel from the deck down to the arch, so nothing
-    // under the deck shows from the middle of the quad (the real one's inner wings are body-coloured).
-    const d = Math.sign(W.to - W.from);
-    const wall = add(sideSlab([...archPoints(w.z, 0.3, F.archR + 0.01, W.from + d * 0.05, W.to - d * 0.1, 16), [W.to - d * 0.1, W.top - 0.06], [W.from + d * 0.05, W.top - 0.06]], 0.014, 0.003), D.blackWalls ? flareMat : paint, root, `innerWing_${tag}`); // (the Ursa's inner wings are black plastic, as the real one's)
-    wall.position.set(s * 0.335, 0, 0);
-    // A raised lip round the arch, 12 mm proud of the skirt, clipped to it.
-    const inner = archPoints(w.z, 0.3, F.archR, W.from + d * 0.12, W.to - d * 0.02, 14);
-    const strip: number[][] = [];
-    const edge: number[][] = [];
-    for (const [z, y] of inner) {
-      const a = Math.atan2(y - 0.3, z - w.z);
-      strip.push([z, y]);
-      edge.push([w.z + (F.archR + 0.04) * Math.cos(a), Math.min(0.3 + (F.archR + 0.04) * Math.sin(a), W.top - 0.07)]);
-    }
-    const trim = add(sideSlab([...strip, ...edge.reverse()], 0.012, 0.002), MAT.plastic, root, `archTrim_${tag}`);
-    trim.position.set(s * (F.outer + 0.016), 0, 0); // its inner face 5 mm inside the skirt's outer one: not a hair off it, which z-fights
   }
 }
 
@@ -1384,14 +1295,14 @@ function exhaustMarks(can: THREE.Object3D, front: number) {
   return can;
 }
 
-function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, bright = false, farm300 = false, bruin = false) {
+function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, hornet = false, racer = false, junior = false, farm300 = false, own: ((engine: THREE.Object3D, mats: typeof MAT) => THREE.Vector3) | null = null) {
   const exhaustTip = new THREE.Object3D();
   exhaustTip.name = 'exhaustTip';
   engine.add(exhaustTip);
   if (farm300) {
     addFarm300Exhaust(engine, MAT);
-  } else if (bruin) {
-    exhaustTip.position.copy(addBruinExhaust(engine, MAT));
+  } else if (own) {
+    exhaustTip.position.copy(own(engine, MAT)); // the Bruin's and the Ursa's
   } else if (junior) {
     exhaustTip.position.copy(addJuniorExhaust(engine, MAT));
   } else if (racer) {
@@ -1451,21 +1362,6 @@ function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, horn
     tip.name = 'silencerTip';
     tip.rotation.x = 0.33;
     exhaustTip.position.set(-0.26, 0.81, -0.9);
-  } else if (bright) {
-    // The Ursa's: the header and pipe run hidden inside the black covers (a long pipe at the panels' x went through them and the frame), so
-    // all that shows is a short pipe out of the frame behind the rear arch and a bright silver can, clear of the rails and the cross beam.
-    pipe([[-0.27, 0.52, -0.42], [-0.27, 0.52, -0.66]], 0.024, MAT.exhaust, engine, { bend: 0.05, steps: 3 });
-    const canMat = MAT.alloy.clone();
-    canMat.side = THREE.DoubleSide;
-    exhaustMarks(latheZ([[0.03, -0.14], [0.05, -0.12], [0.056, -0.09], [0.056, 0.1], [0.05, 0.13], [0.03, 0.15], [0.018, 0.15]], canMat, -0.27, 0.52, -0.8, engine, 18), 0.15);
-    const baffle = add(new THREE.CircleGeometry(0.03, 14), MAT.hole, engine);
-    baffle.name = 'silencerBaffle';
-    baffle.position.set(-0.27, 0.52, -0.9505);
-    baffle.rotation.y = Math.PI;
-    const tipMat = MAT.chrome.clone();
-    tipMat.side = THREE.DoubleSide;
-    latheZ([[0.02, -0.02], [0.02, 0.02], [0.014, 0.02]], tipMat, -0.27, 0.52, -0.96, engine, 12).name = 'silencerTip';
-    exhaustTip.position.set(-0.27, 0.52, -0.99);
   } else {
     pipe([[-0.03, 0.67, 0.25], [-0.1, 0.6, 0.42], [-0.24, 0.48, 0.36], [-0.27, 0.46, 0.0], [-0.27, 0.5, -0.5]], 0.025, MAT.exhaust, engine, { bend: 0.1, steps: 6 });
     // Silencer with a heat shield and a chrome tip.
@@ -1492,10 +1388,10 @@ function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, horn
 
 // Frame ----------------------------------------------------------------------
 
-function buildFrame(root: THREE.Object3D, sport: boolean, barsY = 1.0, tail = -0.98, farm300 = false, rb300 = false) {
+function buildFrame(root: THREE.Object3D, sport: boolean, barsY = 1.0, tail = -0.98, farm300 = false, rb300 = false, ursa = false) {
   const rail = farm300 ? 0.722 : 0.74;
   const upper = farm300 || rb300 ? [0.13, 0.14] : [0.15, 0.17]; // the upper rails, inside the red's and the green's narrower tanks and seats
-  const nose = farm300 ? [0.11, 0.10, 0.13, 0.87] : rb300 ? [0.11, 0.115, 0.15, 0.80] : [0.14, 0.19, 0.2, 0.92]; // the cradle's front: the red's draws in behind its skid plate, the RB300's to the foot of its guard
+  const nose = farm300 ? [0.11, 0.10, 0.13, 0.87] : rb300 ? [0.11, 0.115, 0.15, 0.80] : ursa ? [0.14, 0.12, 0.2, 0.87] : [0.14, 0.19, 0.2, 0.92]; // the cradle's front: the red's draws in behind its skid plate, the RB300's to the foot of its guard, the Ursa's inside its bumper
   for (const s of [-1, 1]) {
     // Lower cradle rail, up to the steering head at the front and the rear sub-frame at the back.
     pipe(mx(s, [[nose[0], 0.62, 0.7], [nose[1], 0.36, nose[3]], [nose[2], 0.3, 0.6], ...(farm300 ? [[0.2, 0.3, 0.3]] : []), [0.2, 0.3, -0.72], [0.19, 0.66, tail]]), 0.02, MAT.frame, root, { bend: 0.12, steps: 6 });
@@ -1673,7 +1569,7 @@ export function buildQuadModel({
   const farm300 = style === 'utility'; // the red (#2331): its own plastics, racks, tail, pegs and engine cases, measured off photos (farm300Deck.ts, farm300Body.ts)
   const redBars = farm300 && chokeStyle === 'slide'; // its own bars and tap too, where its choke is the one on them (#2366)
   const rb300 = style === 'rb300'; // the green (TODO 90): the RB300's decks, grey nose cage, round speedo and V bars
-  const ursa = style === 'ursa'; // the loan quad (TODO 96): the Ursa 450's, the Bruin's machinery with its own deck numbers, black flares, wheels and bumper
+  const ursa = style === 'ursa'; // the loan quad (#2337): the Ursa 450's own plastics, racks, nose, tail and engine covers, measured off photos (ursaDeck.ts, ursaBody.ts)
   const bruin = style === 'bruin'; // the blue (#2332): its own plastics, racks, nose, tail and engine cases, measured off photos (bruinDeck.ts, bruinBody.ts)
   const gz = bruin || ursa; // the two Tamura utility quads, with the same controls
   const hornet = style === 'hornet'; // the yellow (#2334): its own plastics, frame, engine and bars
@@ -1690,7 +1586,7 @@ export function buildQuadModel({
     if (!m) throw new TypeError(`quadModel: no ${what} for the ${style}`);
     return m;
   };
-  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : bruin ? 0xdde4e8 : ursa ? 0x93a6b0 : rb300 ? 0xb4b08c : hornet || racer ? 0xd2dade : 0x2c302c, roughness: 0.08, metalness: bruin || hornet || racer ? 0.8 : 0.2, emissive: 0x000000 }); // the Bruin's, the Hornet's and the Adder's are a clear lens over a bright reflector
+  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : bruin ? 0xdde4e8 : ursa ? 0xe2e2d2 : rb300 ? 0xb4b08c : hornet || racer ? 0xd2dade : 0x2c302c, roughness: 0.08, metalness: gz || hornet || racer ? 0.8 : 0.2, emissive: 0x000000 }); // the Bruin's, the Ursa's, the Hornet's and the Adder's are a clear lens over a bright reflector
   const seatMat =
     farm300
       ? new THREE.MeshStandardMaterial({ color: 0x747a81, roughness: 0.62 }) // the red's is grey
@@ -1713,14 +1609,15 @@ export function buildQuadModel({
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
-  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : bruin ? BRUIN_KIT : rb300 ? RB300_KIT : hornet ? HORNET_KIT : racer ? ADDER_KIT : junior ? JUNIOR_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
+  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : bruin ? BRUIN_KIT : ursa ? URSA_KIT : rb300 ? RB300_KIT : hornet ? HORNET_KIT : racer ? ADDER_KIT : junior ? JUNIOR_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
   body.add(root);
 
   if (hornet) addHornetFrame(root, MAT);
   else if (racer) addAdderFrame(root, MAT);
   else if (junior) addJuniorFrame(root, MAT);
-  else buildFrame(root, sport, barsY(style), style === 'utility' || gz || rb300 ? -0.84 : -0.98, farm300, rb300); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
-  const engine = hornet ? buildHornetEngine(root, MAT) : racer ? buildAdderEngine(root, MAT, adderFrameBlue()) : junior ? buildJuniorEngine(root, MAT) : buildEngine(root, sport, race, farm300, bruin, rb300);
+  else buildFrame(root, sport, barsY(style), style === 'utility' || gz || rb300 ? -0.84 : -0.98, farm300, rb300, ursa); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
+  const engine = hornet ? buildHornetEngine(root, MAT) : racer ? buildAdderEngine(root, MAT, adderFrameBlue()) : junior ? buildJuniorEngine(root, MAT) : buildEngine(root, sport, race, farm300, gz, rb300);
+  if (ursa) addUrsaEngine(engine, MAT);
   if (rb300) addRb300Engine(engine, MAT);
   if (bruin) {
     addBruinEngine(engine, MAT);
@@ -1730,7 +1627,7 @@ export function buildQuadModel({
     partMark(root, 'hoseClip', 0, 0.66, 0.74);
     partMark(root, 'radiatorCap', 0, 0.74, 0.8);
   }
-  buildExhaust(engine, sport, race, hornet, racer, junior, ursa, farm300 || rb300, bruin); // (the RB300's runs where the red's does, to a can beside its toolbox)
+  buildExhaust(engine, sport, race, hornet, racer, junior, farm300 || rb300, bruin ? addBruinExhaust : ursa ? addUrsaExhaust : null); // (the RB300's runs where the red's does, to a can beside its toolbox)
 
   // Suspension: wishbones at the front, a swingarm or more wishbones at the back.
   for (let i = 0; i < layoutWheels.length; i++) {
@@ -1812,41 +1709,9 @@ export function buildQuadModel({
     addBruinBumper(root, MAT);
     addBruinTail(root, MAT);
   } else if (ursa) {
-    // The loan quad: the painted decks are made with the fenders; here are the round lamps in black pods at the face's corners, the grille
-    // between them with the steel bumper below (ursaDetail.ts), the black dome round the steering column, and the tail lamp panel on the
-    // rear deck's face. The face leans, so its lamps and grille stand further forward than its top.
-    const FACE = URSA_FACE;
-    for (const s of [-1, 1]) {
-      // A black almond-shaped surround on the face, pointing out and down towards the fender's corner, and a bare round lens in it with
-      // no bezel of its own, slim and sharp, with a pale daytime strip along the top of it.
-      const ctrl = ursaLampOutline().map(([u, v]) => new THREE.Vector3(s * (FACE.lampX + u), FACE.lampY + v, 0));
-      if (s < 0) ctrl.reverse();
-      const lampZ = URSA_FACE.lampZ;
-      const outline = new THREE.CatmullRomCurve3(ctrl, true, 'centripetal').getPoints(48).slice(0, -1).map((p) => new THREE.Vector2(p.x, p.y));
-      const surround = add(new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: 0.014, bevelEnabled: false }).translate(0, 0, lampZ - 0.006), MAT.plastic, root, 'headlightSurround');
-      surround.geometry.computeVertexNormals();
-      roundLamp(root, s * FACE.lampX, FACE.lampY, lampZ + 0.014, URSA_LAMP.r, lensMat, MAT.plastic, s > 0 ? 'headlightLeft' : 'headlightRight', true);
-      const strip = rbox(0.1, 0.009, 0.006, 0.003, new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.3 }), s * (FACE.lampX + 0.115), FACE.lampY + 0.04, lampZ + 0.0125, root, 'daytimeStrip', 1);
-      strip.rotation.z = s * 0.1;
-    }
-    // A black sill along each side from the front arch's trim to the rear one's, under the black side panel, so the black is all one piece.
-    for (const s of [-1, 1]) rbox(0.05, 0.07, 0.66, 0.014, MAT.plastic, s * 0.285, 0.39, 0, root, 'sill');
-    addUrsaFront(root, MAT); // a black steel bumper under the leaning face
-    addUrsaRear(root, MAT);
-    add(
-      loftGeometry([
-        { z: 0.42, w: 0.26, y0: 0.71, y1: 0.8 },
-        { z: 0.52, w: 0.34, y0: 0.7, y1: 0.87 },
-        { z: 0.66, w: 0.32, y0: 0.7, y1: 0.86 },
-        { z: 0.78, w: 0.24, y0: 0.7, y1: 0.75 },
-      ], { exponent: 3.5 }),
-      MAT.plastic,
-      root,
-      'columnDome',
-    );
-    const shroud = add(new THREE.CylinderGeometry(0.036, 0.062, 0.2, 16, 1, true), MAT.plastic, root, 'columnShroud');
-    shroud.position.set(0, 0.55 + (barsY(style) - 0.55) * 0.72, 0.62 - 0.16 * 0.72);
-    shroud.rotation.x = -Math.atan2(0.16, barsY(style) - 0.55);
+    addUrsaNose(root, MAT, lensMat);
+    addUrsaBumper(root, MAT);
+    addUrsaTail(root, MAT);
   } else if (rb300) {
     // The RB300 (#2333): its plastics are made with the fenders; here are the grey guard with its two lamps, the winch out ahead of it with its
     // housing, and the leaning back with its lamps, toolbox and hitch (rb300Body.ts).
@@ -1900,38 +1765,15 @@ export function buildQuadModel({
     addFarm300Tail(root, MAT, paint);
     addShiftLever(root, MAT);
   }
-  if (!sport && !farm300 && !bruin && !rb300) {
-    if (ursa) {
-      // Black side panels under the seat, from the tank down the sides to the rear deck, and a ledge over the frame between them, so
-      // the body is closed from the front deck to the rear one. Each panel's ends are the height of the deck beside it (so the deck runs
-      // up into the panel with no step), go down to the footboard where the wing walls meet them and run 25 mm into the painted walls at the
-      // decks' ends, so no crack shows between them.
-      for (const s of [-1, 1]) {
-        const top = [0.225, 0.17, 0.12, 0.05, -0.05, -0.12, -0.17, -0.225].map((z) => [z, bodyTopY(z)]);
-        const panel = add(sideSlab([...top, [-0.225, 0.41], [0.225, 0.41]], 0.022, 0.006), MAT.plastic, root, 'sidePanel');
-        panel.position.set(s * 0.255, 0, 0);
-      }
-      add(topCoverGeometry(URSA_DECK), MAT.plastic, root, 'bodyTop'); // closes the top of the body between the decks, over the frame and the wing walls' fillets
-    } else {
-      // Black side covers under the seat.
-      for (const s of [-1, 1]) rbox(0.03, 0.14, 0.5, 0.014, MAT.plastic, s * 0.185, 0.69, -0.12, root);
-    }
+  if (!sport && !farm300 && !gz && !rb300) {
+    // Black side covers under the seat.
+    for (const s of [-1, 1]) rbox(0.03, 0.14, 0.5, 0.014, MAT.plastic, s * 0.185, 0.69, -0.12, root);
     // Tow hitch: a drawbar out of the frame with a ball on a plate.
-    if (ursa) {
-      // A steel plate bolted to the rear cross-tube and the cradle rails, a drawbar back from its foot, and gussets.
-      rbox(0.14, 0.22, 0.016, 0.004, MAT.frame, 0, 0.5, -0.985, root); // stops below the tail lamp, so the lamp shows
-      rbox(0.08, 0.02, 0.12, 0.004, MAT.frame, 0, 0.405, -1.04, root, undefined, 1);
-      for (const s of [-1, 1]) tube([s * 0.19, 0.66, -0.9], [s * 0.065, 0.52, -0.985], 0.011, MAT.frame, root, 6); // braces from the rail ends to the plate
-      for (const s of [-1, 1]) tube([s * 0.045, 0.4, -0.99], [s * 0.045, 0.4, -1.04], 0.008, MAT.frame, root, 6);
-      tube([0, 0.4, -1.075], [0, 0.435, -1.075], 0.012, MAT.chrome, root);
-      add(new THREE.SphereGeometry(0.024, 14, 10), MAT.chrome, root).position.set(0, 0.46, -1.075);
-    } else {
-      rbox(0.05, 0.05, 0.3, 0.01, MAT.frame, 0, 0.37, -1.0, root);
-      rbox(0.1, 0.012, 0.09, 0.004, MAT.frame, 0, 0.4, -1.12, root, undefined, 1);
-      tube([0, 0.4, -1.13], [0, 0.43, -1.13], 0.012, MAT.chrome, root);
-      const ball = add(new THREE.SphereGeometry(0.024, 14, 10), MAT.chrome, root);
-      ball.position.set(0, 0.445, -1.13);
-    }
+    rbox(0.05, 0.05, 0.3, 0.01, MAT.frame, 0, 0.37, -1.0, root);
+    rbox(0.1, 0.012, 0.09, 0.004, MAT.frame, 0, 0.4, -1.12, root, undefined, 1);
+    tube([0, 0.4, -1.13], [0, 0.43, -1.13], 0.012, MAT.chrome, root);
+    const ball = add(new THREE.SphereGeometry(0.024, 14, 10), MAT.chrome, root);
+    ball.position.set(0, 0.445, -1.13);
   }
 
   // Tank cover, with the fuel tap on its left: lever forward for ON, down for RES, back for OFF.
@@ -1958,15 +1800,15 @@ export function buildQuadModel({
         { z: 0.46, w: 0.32, y0: 0.7, y1: 0.885 },
         { z: 0.5, w: 0.2, y0: 0.72, y1: 0.84 },
       ];
-  if (!racer && !junior && !farm300 && !bruin && !rb300 && !hornet) add(loftGeometry(tankStations, { exponent: style === 'utility2' || ursa || farm ? 5 : race ? 6 : 3.2 }), paint, root, 'tank');
+  if (!racer && !junior && !farm300 && !gz && !rb300 && !hornet) add(loftGeometry(tankStations, { exponent: style === 'utility2' || farm ? 5 : race ? 6 : 3.2 }), paint, root, 'tank');
   if (junior) buildJuniorTap(root);
   else if (bruin) buildSedimentBowl(root, BRUIN_BOWL_X, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
   else if (rb300) buildSedimentBowl(root, 0.17, RB300_TAP[1], RB300_TAP[2]); // and so is the green's (rb300Bars.ts)
   else if (redBars && tapStyle !== 'none') buildSedimentBowl(root, 0.166, FARM300_TAP[1] - 0.008, FARM300_TAP[2]); // the red's (farm300Bars.ts)
   else if (!redBars) buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
-  const tankCap = add(farm300 || bruin || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
+  const tankCap = add(farm300 || gz || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || gz || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   tankCap.position.set(0, race ? 0.908 : farm300 ? 0.901 : 0.928, race ? 0.38 : farm300 ? 0.219 : 0.36);
-  const cap = bruin ? TANK_CAP : rb300 ? RB300_CAP : hornet ? HORNET_CAP : racer ? { ...ADDER_CAP, lean: 0 } : junior ? { ...JUNIOR_CAP, lean: 0 } : null; // on the crown of its tank cover
+  const cap = bruin ? TANK_CAP : ursa ? URSA_CAP : rb300 ? RB300_CAP : hornet ? HORNET_CAP : racer ? { ...ADDER_CAP, lean: 0 } : junior ? { ...JUNIOR_CAP, lean: 0 } : null; // on the crown of its tank cover
   if (cap) {
     tankCap.position.set(0, cap.y, cap.z);
     tankCap.rotation.x = cap.lean;
@@ -1980,21 +1822,7 @@ export function buildQuadModel({
   } else if (bruin) {
     addBruinRacks(root, MAT, rackBlack(), decay?.rack);
   } else if (ursa) {
-    // The Ursa's racks: flat grids with a raised lip, standing on the decks at their outer edges, the front one hung off the
-    // bumper's mounts and the rear one braced down to the deck's back edge.
-    const F = URSA_RACKS.front;
-    const R = URSA_RACKS.rear;
-    const rackMat = rackBlack();
-    rack(root, F.z0, F.z1, F.y, F.slats, 0.73, F.raised, true, rackMat, decay?.rack?.front);
-    rack(root, R.z0, R.z1, R.y, R.slats, 0.79, R.raised, true, rackMat, decay?.rack?.rear);
-    addRackDetail(root, { z0: F.z0, z1: F.z1, y: F.y, slats: F.slats }, { ...MAT, frame: rackMat });
-    addRackDetail(root, { z0: R.z0, z1: R.z1, y: R.y, slats: R.slats }, { ...MAT, frame: rackMat });
-    addUrsaRackBlocks(root, MAT);
-    for (const s of [-1, 1]) {
-      for (const z of [0.55, 0.78]) tube([s * 0.41, F.y, z], [s * 0.41, 0.7, z], 0.011, rackMat, root, 6);
-      tube([s * 0.41, R.y, -0.84], [s * 0.41, 0.75, -0.84], 0.011, rackMat, root, 6);
-      tube([s * 0.41, R.y, -1.0], [s * 0.41, 0.76, -0.86], 0.011, rackMat, root, 6);
-    }
+    addUrsaRacks(root, MAT, rackBlack(), decay?.rack);
   } else if (rb300) {
     addRb300Racks(root, MAT, made(rb300Grey, 'grey'), decay?.rack);
   } else if (style === 'utility2') {
@@ -2071,7 +1899,7 @@ export function buildQuadModel({
     pillionGrips(root, 0.09, 0.912, -0.47, true);
   } else {
     add(
-      farm300 ? farm300Seat() : bruin ? bruinSeat(false) : rb300 ? rb300Seat() : loftGeometry([
+      farm300 ? farm300Seat() : bruin ? bruinSeat(false) : ursa ? ursaSeat(false) : rb300 ? rb300Seat() : loftGeometry([
         { z: 0.19, w: 0.14, y0: 0.8, y1: 0.85 },
         { z: 0.13, w: 0.26, y0: 0.78, y1: 0.878 },
         { z: 0.02, w: 0.32, y0: 0.76, y1: 0.892, e: 3 },
@@ -2085,7 +1913,7 @@ export function buildQuadModel({
       'seat',
     );
     add(
-      bruin ? bruinSeat(true) : loftGeometry([
+      bruin ? bruinSeat(true) : ursa ? ursaSeat(true) : loftGeometry([
         { z: -0.38, w: 0.26, y0: 0.88, y1: 0.96 },
         { z: -0.42, w: 0.35, y0: 0.865, y1: 0.998 },
         { z: -0.6, w: 0.38, y0: 0.86, y1: 1.01, e: 3 },
@@ -2096,9 +1924,9 @@ export function buildQuadModel({
       root,
       'pillionSeat',
     );
-    if (bruin) rbox(0.3, 0.09, 0.225, 0.03, MAT.plastic, 0, 0.805, -0.565, root, 'pillionBase');
+    if (gz) rbox(0.3, 0.09, 0.225, 0.03, MAT.plastic, 0, ursa ? 0.795 : 0.805, ursa ? -0.52 : -0.565, root, 'pillionBase');
     else rbox(farm300 ? 0.29 : 0.34, 0.1, farm300 ? 0.33 : 0.38, 0.03, MAT.plastic, 0, 0.82, farm300 ? -0.625 : -0.6, root, 'pillionBase'); // (the red's behind its rider's seat)
-    if (bruin || rb300) add(bruin ? grabRails() : rb300GrabRails(), MAT.frame, root, 'grabRails');
+    if (gz || rb300) add(bruin ? grabRails() : ursa ? ursaGrabRails() : rb300GrabRails(), MAT.frame, root, 'grabRails');
     else for (const s of [-1, 1]) {
       pipe(mx(s, [farm300 ? [0.196, 0.735, -0.500] : [0.14, 0.84, -0.4], [0.25, 0.99, -0.44], [0.25, 0.99, -0.78], [0.14, farm300 ? 0.735 : 0.84, -0.82]]), 0.013, MAT.frame, root, { bend: 0.05, steps: 5 });
     }
@@ -2112,7 +1940,6 @@ export function buildQuadModel({
     addRb300Wear(root);
   }
   if (gz) {
-    if (ursa) root.add(buildRangeLever(MAT)); // the range lever by your left knee, H and L (#919); the Bruin's own is made with its bars
     quad.userData.touchWear = [-1, 1].map((s) => ({ at: [s * 0.3, 0.52, 0.0], r: 0.16, amount: ursa ? 0.1 : 0.5 })); // boots rub the panels' lower edges (hardly, on the loan quad)
     if (ursa) addUrsaDecals(root);
     else addBruinDecals(root);
@@ -2143,6 +1970,7 @@ export function buildQuadModel({
   } else if (sport) nerfBars(root);
   else if (farm300) addFarm300Pegs(root, MAT);
   else if (bruin) addBruinFootwells(root, MAT);
+  else if (ursa) addUrsaFootwells(root, MAT);
   else if (rb300) addRb300Pegs(root, MAT);
   else footwells(root);
 
@@ -2154,10 +1982,10 @@ export function buildQuadModel({
     });
   }
   // A quad whose bars were built from photos (#2366, #2367).
-  const own = bruin ? buildBruinBars(MAT) : rb300 ? buildRb300Bars(MAT) : redBars ? buildFarm300Bars(MAT, tapStyle !== 'none')
+  const own = bruin ? buildBruinBars(MAT) : ursa ? buildUrsaBars(MAT) : rb300 ? buildRb300Bars(MAT) : redBars ? buildFarm300Bars(MAT, tapStyle !== 'none')
     : hornet ? { bars: buildHornetBars(MAT, lensMat, addHornetTrim(root)), onBody: [] } : racer ? { bars: buildAdderBars(MAT, lensMat), onBody: [] } : null;
   if (own?.onBody.length) root.add(...own.onBody);
-  const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch, gz ? 'bruin' : null);
+  const bars = own ? own.bars : junior ? buildJuniorBars(MAT) : buildHandlebars(dashStyle, cfg, chokeStyle, driveSwitch);
   if (chokeStyle === 'plunger' && (hornet || junior)) buildCarbPlunger(root, bars.userData.chokeGroup, hornet ? HORNET_BAY.plunger : JUNIOR_CARB.plunger, (c) => (junior ? juniorChoke(c, MAT) : hornetChoke(c, MAT)));
   else if (chokeStyle === 'plunger') buildChokePlunger(root, bars.userData.chokeGroup);
   if (sport) {
@@ -2190,7 +2018,6 @@ export function buildQuadModel({
     );
     roundLamp(bars, 0, 0.02, 0.17, 0.06, lensMat, MAT.chrome, 'headlight');
   }
-  if (ursa) addBarCables(bars, MAT);
   const stand = bars.userData.dash?.stand;
   if (stand) root.add(stand); // the red's speedo is on its cowl, not its bars
   // The throttle cable is drawn on the bars (the details' `throttleCable`), which the job by hand points at (#1466); a marker where it isn't.
@@ -2208,16 +2035,17 @@ export function buildQuadModel({
   riderAnchor.position.set(0, 0.9 - seatDrop, -0.18);
   if (junior) riderAnchor.userData.perch = JUNIOR_PERCH; // down into the dip of its seat
   root.add(riderAnchor);
-  const drives = farm300 ? RIDER_FOOT : bruin ? BRUIN_FOOT : rb300 ? RB300_FOOT : hornet ? HORNET_FOOT : racer ? ADDER_FOOT : junior ? JUNIOR_FOOT : null; // a driver's boots on the red's and the green's pegs, with no long board under them to hang over, and on the blue's floor, 5 cm above the others'
+  const drives = farm300 ? RIDER_FOOT : bruin ? BRUIN_FOOT : ursa ? URSA_FOOT : rb300 ? RB300_FOOT : hornet ? HORNET_FOOT : racer ? ADDER_FOOT : junior ? JUNIOR_FOOT : null; // a driver's boots on the red's and the green's pegs, with no long board under them to hang over, and on the blue's floor, 5 cm above the others'
   if (drives) addFootPair(root, 'riderAnchor', drives, [-drives[0], drives[1], drives[2]]);
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
   if (farm300 || hornet) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
-  if (bruin) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat
+  if (gz) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat, and the loan quad's
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
   else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.448); // hers flat on the crowns of its rear mudguards, ahead of the rack
+  else if (ursa) addPillionFootMarks(root, 'pillionAnchor', URSA_PILLION, 0.360); // and on the loan quad's
   else if (rb300) addPillionFootMarks(root, 'pillionAnchor', RB300_PILLION, 0.385); // and on the green's
   else if (hornet) addPillionFootMarks(root, 'pillionAnchor', HORNET_PILLION, 0.385); // and on the yellow's
   else if (!solo) addQuadPillionMarks(root); // where her feet go on the back (#611)
@@ -2226,7 +2054,7 @@ export function buildQuadModel({
     const rackAnchor = new THREE.Object3D();
     rackAnchor.name = 'rackAnchor';
     rackAnchor.position.set(0, 0.84, 0.66);
-    if (bruin) rackAnchor.userData.perch = RACK_PERCH;
+    if (gz) rackAnchor.userData.perch = bruin ? RACK_PERCH : URSA_PERCH;
     root.add(rackAnchor);
   }
   if (!solo) addQuadRackMarks(root); // and on the front rack (#611)
@@ -2272,7 +2100,7 @@ export function buildQuadModel({
       o.material = blue;
     });
   }
-  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : bruin ? { half: 0.170, y: 0.775, front: -0.200, trayFront: 0.120 } : rb300 ? { half: 0.140, y: 0.745, front: -0.120, trayFront: 0.110 } : hornet ? { half: 0.142, y: 0.785, front: -0.070, trayFront: -0.030 } : racer ? { half: 0.120, y: 0.785, front: -0.070, trayFront: -0.030 } : junior ? { half: 0.128, y: 0.668, front: -0.130, trayFront: -0.130 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
+  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : bruin ? { half: 0.170, y: 0.775, front: -0.200, trayFront: 0.120 } : ursa ? { half: 0.165, y: 0.755, front: -0.150, trayFront: 0.170 } : rb300 ? { half: 0.140, y: 0.745, front: -0.120, trayFront: 0.110 } : hornet ? { half: 0.142, y: 0.785, front: -0.070, trayFront: -0.030 } : racer ? { half: 0.120, y: 0.785, front: -0.070, trayFront: -0.030 } : junior ? { half: 0.128, y: 0.668, front: -0.130, trayFront: -0.130 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
   addHeadlightBeams(quad);
   if (rb300) quad.userData.lightAhead = 0.06; // its guard's posts stand just ahead of its lamps
   if (bruin) quad.userData.lightAhead = 0.16; // its bumper's bright bar crosses in front of its lamps (effects/vehicleLights.ts)

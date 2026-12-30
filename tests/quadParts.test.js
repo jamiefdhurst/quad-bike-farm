@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { jobSpec, specProblems } from '../src/workshop/handJob.ts';
 import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
-import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
+import { EXTRA_SPECS, QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { POD, poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
 import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
@@ -59,8 +59,9 @@ const PLASTICS = ['frontPanel', 'rearPanel'];
 let red;
 let blue;
 let green;
+let silver;
 beforeAll(async () => {
-  [{ model: red }, { model: blue }, { model: green }] = await buildAllModels(['farm300', 'bruin', 'rb300']);
+  [{ model: red }, { model: blue }, { model: green }, { model: silver }] = await buildAllModels(['farm300', 'bruin', 'rb300', 'ursa']);
 });
 const get = (name) => red.getObjectByName(name);
 const settle = () => red.updateMatrixWorld(true);
@@ -278,6 +279,120 @@ describe('every part of the Bruin', () => {
   });
 });
 
+/** What the Bruin has and the Ursa doesn't: fuel injected, always in four-wheel drive, and no bright winch bar's cowl badge. The list passed on the model it had before it was built again (#2337). */
+const NOT_ON_THE_URSA = ['chokeLever', 'chokeLeverKnob', 'fuelTap', 'fuelTapBody', 'sedimentBowl', 'sedimentWater', 'driveSwitchHousing', 'driveSwitchRocker', 'driveSwitchRockerCap', 'diffLockHousing', 'diffLockButton', 'thermostatHousing', 'hoseClip', 'radiatorCap', 'cowlBadge', 'silencerShield'];
+const URSA_PARTS = {
+  ...Object.fromEntries(Object.entries(BRUIN_PARTS).filter(([n]) => !NOT_ON_THE_URSA.includes(n))),
+  grille: [1, 'between the lamps'], tailPanel: [1, 'round the tail lamp'], dealerDecal: [1, 'who lends it'], warningDecal: [1, 'its warnings'], sidePanel: [2, 'the side covers'],
+  footL_rackAnchor: [1, 'a foot'], footR_rackAnchor: [1, 'a foot'],
+};
+/** And what it has only since. */
+const URSA_NEW = { nose: 1, keySwitch: 1, ignitionKey: 1, throttleBox: 1, powerSocket: 1, bumper: 1, armBrackets: 1, racks: 1, engineCovers: 1, exhaustPipe: 1, makerDecal: 2, footL_riderAnchor: 1, footR_riderAnchor: 1 };
+
+describe('every part of the Ursa', () => {
+  const on = (name) => silver.getObjectByName(name);
+  const count = (names) => {
+    const counted = {};
+    silver.traverse((o) => { if (names.includes(o.name)) counted[o.name] = (counted[o.name] ?? 0) + 1; });
+    return counted;
+  };
+
+  it('is there, as many as there were', () => {
+    expect(count(Object.keys(URSA_PARTS))).toEqual(Object.fromEntries(Object.entries(URSA_PARTS).map(([n, [c]]) => [n, c])));
+    for (const n of [...PLASTICS, 'flare_fl', 'flare_fr', 'flare_rl', 'flare_rr']) expect(on(n)?.isMesh, n).toBe(true); // where a mudguard cracks, too
+    for (const n of NOT_ON_THE_URSA) expect(on(n), n).toBeUndefined();
+  });
+
+  it('has what it was given when it was built again', () => {
+    expect(count(Object.keys(URSA_NEW))).toEqual(URSA_NEW);
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(silver, [...Object.keys(URSA_PARTS), ...Object.keys(URSA_NEW)])).toEqual(['brakeDisc', 'carb', 'cylinder']); // inside a wheel and behind the side covers
+  });
+
+  it('has the marks the rest of the game reads off the model', () => {
+    for (const k of ['lensMaterial', 'tailMaterial', 'tailHalos', 'beams', 'beamMaterial', 'haloMaterial', 'seatLift', 'dash', 'touchWear']) expect(silver.userData[k], k).toBeTruthy();
+  });
+
+  it('works its bars and its range lever', () => {
+    const still = () => ({ lights: on('lightsRocker').rotation.x, stop: on('stopRocker').rotation.y, start: on('startButton').position.z, thumb: on('thumbThrottle').rotation.x, brake: on('parkBrakeLever').rotation.y, range: on('rangeLever').rotation.x });
+    const pose = (at) => {
+      poseBarPod(silver, at ? { lights: 'high', keyOn: true, cranking: true } : { lights: 'off', keyOn: false, cranking: false });
+      poseThumbThrottle(silver, at);
+      poseParkBrake(silver, at);
+      poseRangeLever(silver, !!at);
+    };
+    pose(0);
+    const rest = still();
+    expect(on('parkBrakeCatch').visible).toBe(false);
+    pose(1);
+    const worked = still();
+    expect(on('parkBrakeCatch').visible).toBe(true);
+    for (const k of Object.keys(rest)) expect(Math.abs(worked[k] - rest[k]), k).toBeGreaterThan(0.0025);
+    expect(on('rangeLever').userData.keep).toBe(true);
+    pose(0);
+    poseBarPod(silver, {});
+  });
+
+  it('lifts its seat off and puts it back', () => {
+    silver.updateMatrixWorld(true);
+    const shut = middle(on('seat'));
+    poseSeat(silver, 1);
+    silver.updateMatrixWorld(true);
+    expect(middle(on('seat')).x).toBeGreaterThan(shut.x + 0.4);
+    expect(on('seatUnderside').visible).toBe(true);
+    for (const n of ['seatBattery', 'seatAirBox', 'seatAirBoxLid', 'seatEngineTop']) expect(on(n), n).toBeTruthy();
+    poseSeat(silver, 0);
+    silver.updateMatrixWorld(true);
+    expect(middle(on('seat')).distanceTo(shut)).toBeLessThan(0.002);
+  });
+
+  it('lights two headlamps, one each side of the nose, and a tail lamp in the middle', () => {
+    silver.updateMatrixWorld(true);
+    for (const [n, side] of [['headlightLeft', 1], ['headlightRight', -1]]) {
+      const lamp = middle(on(n));
+      expect(lamp.x * side, n).toBeGreaterThan(0.1);
+      expect(lamp.z, n).toBeGreaterThan(0.7);
+    }
+    const { lensMaterial, tailMaterial, tailHalos, beams } = silver.userData;
+    setHeadlights(silver, true, 1);
+    setTaillights(silver, 1);
+    expect([lensMaterial.emissive.getHex() !== 0, tailMaterial.emissive.getHex() !== 0, beams[0].visible]).toEqual([true, true, true]);
+    expect(at(tailHalos[0]).z).toBeLessThan(-0.85);
+    expect(at(tailHalos[0]).x).toBeCloseTo(0, 2);
+    setHeadlights(silver, false);
+    setTaillights(silver, 0);
+    expect(lensMaterial.emissive.getHex()).toBe(0);
+  });
+
+  it('has the part every job by hand works on', () => {
+    const missing = new Set();
+    let jobs = 0;
+    for (const job of JOB_KINDS) {
+      const spec = jobSpec('ursa', job);
+      if (!spec) continue;
+      jobs += 1;
+      for (const a of Object.values(spec.steps)) {
+        const p = a && spec.parts[a.on];
+        if (p?.node && !p.spot && !on(p.node)) missing.add(p.node);
+      }
+    }
+    expect(jobs).toBeGreaterThan(12);
+    expect([...missing].sort()).toEqual(['plasticCrack', 'spotLamp', 'spotStalks']); // made in play
+  });
+
+  it('has its wheels where the physics has them, and its arms and springs follow them', () => {
+    for (const w of quadLayout().wheels) expect(on(w.name).getObjectByName('spin'), w.name).toBeTruthy();
+    const rig = silver.userData.suspension;
+    poseSuspension(silver, [0.3, 0.3, 0.3, 0.3]);
+    const rest = rig.links.map((l) => l.angle);
+    poseSuspension(silver, [0.36, 0.36, 0.36, 0.36]);
+    for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
+    poseSuspension(silver, [0.3, 0.3, 0.3, 0.3]);
+  });
+});
+
 /** What the Farm 300 has and the RB300 doesn't, and what the RB300 has of its own. */
 const NOT_ON_THE_RB300 = ['seatTape', 'beamRocker', 'beamRockerCap', 'driveSwitchHousing', 'driveSwitchRocker', 'driveSwitchRockerCap', 'gearLever', 'brakeDrum', 'brakePlate'];
 const RB300_PARTS = {
@@ -429,6 +544,9 @@ const CONTROLS_ON = {
   },
 };
 
+CONTROLS_ON.ursa = { ...EVERY_QUADS, rangeLever: CONTROLS_ON.bruin.rangeLever };
+delete CONTROLS_ON.ursa.fuelTap; // fuel injected: no tap, and no choke either
+
 const slideChoke = (m, at) => { const c = m.getObjectByName('chokeLever'); c.position.x = c.userData.baseX - at * POD.slide; };
 CONTROLS_ON.rb300 = {
   ...EVERY_QUADS, chokeLever: slideChoke, engineStop: EVERY_QUADS.stopRocker,
@@ -441,7 +559,7 @@ CONTROLS_ON.farm300 = {
 };
 
 describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again from photos', (id) => {
-  const model = () => ({ farm300: red, bruin: blue, rb300: green })[id];
+  const model = () => ({ farm300: red, bruin: blue, rb300: green, ursa: silver })[id];
   const corners = (o) => {
     model().updateMatrixWorld(true);
     const all = [];
@@ -547,11 +665,11 @@ describe('what stands on a bare lever\'s perch, and on the fuel tap\'s floor (#2
 });
 
 describe('every cable and hose on the bars, named or not (#2366)', () => {
-  it.each([['bruin', 'buildBruinBars', 'bruinBars'], ['rb300', 'buildRb300Bars', 'rb300Bars'], ['farm300', 'buildFarm300Bars', 'farm300Bars']])('of the %s runs from inside one part to inside another', async (id, name, file) => {
+  it.each([['bruin', 'buildBruinBars', 'bruinBars'], ['rb300', 'buildRb300Bars', 'rb300Bars'], ['farm300', 'buildFarm300Bars', 'farm300Bars'], ['ursa', 'buildUrsaBars', 'ursaBars']])('of the %s runs from inside one part to inside another', async (id, name, file) => {
     const mats = {};
     const MAT = new Proxy(mats, { get: (_, k) => (mats[k] ??= new THREE.MeshStandardMaterial()) });
     const { bars } = (await import(`../src/vehicle/${file}.ts`))[name](MAT);
-    const quad = { farm300: red, bruin: blue, rb300: green }[id];
+    const quad = { farm300: red, bruin: blue, rb300: green, ursa: silver }[id];
     quad.updateMatrixWorld(true);
     quad.getObjectByName('handlebars').matrixWorld.decompose(bars.position, bars.quaternion, bars.scale);
     bars.updateMatrixWorld(true);
@@ -563,25 +681,27 @@ describe('every cable and hose on the bars, named or not (#2366)', () => {
   });
 });
 
-describe('the dash of the bruin in its cowl', () => {
+describe.each([['bruin', () => blue, 0.99, 'innerWings', 0], ['ursa', () => silver, 0.95, 'noseCover', 0.062]])('the dash of the %s in its cowl', (id, quad, low, cowl, boot) => {
   it('stays with the body as the bars turn, and nothing on them meets it or the cowl at full lock', () => {
-    const at = (name) => blue.getObjectByName(name);
+    const at = (name) => quad().getObjectByName(name);
     expect(at('handlebars').getObjectByName('dash')).toBeUndefined();
-    const lock = QUAD_SPECS.find((s) => s.id === 'bruin').vehicle.maxSteerDeg * (Math.PI / 180) * (blue.userData.steerGain ?? 0.85);
-    const round = [at('innerWings'), at('dashHousing')];
+    const lock = [...QUAD_SPECS, ...EXTRA_SPECS].find((s) => s.id === id).vehicle.maxSteerDeg * (Math.PI / 180) * (quad().userData.steerGain ?? 0.85);
+    const round = [at(cowl), at('dashHousing')];
     const ray = new THREE.Raycaster();
     for (const turn of [0, lock, -lock]) {
       at('handlebars').rotation.y = turn;
-      blue.updateMatrixWorld(true);
+      quad().updateMatrixWorld(true);
       const met = new Set();
       at('handlebars').traverse((m) => {
         if (!m.isMesh) return;
         const v = new THREE.Vector3();
         for (let i = 0; i < m.geometry.attributes.position.count; i++) {
           v.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld);
-          if (v.y < 0.99 || v.y > 1.046) continue; // between the cover under the bars and the dash's tub, where the cowl's neck is
+          if (v.y < low || v.y > low + 0.056) continue; // between the cover under the bars and the dash's tub, where the cowl's neck is
           const from = new THREE.Vector3(0, v.y, 0.455);
+          if (from.distanceTo(v) < boot) continue; // inside the rubber boot round its column, which is the same all the way round
           ray.set(from, v.clone().sub(from).normalize());
+          ray.near = boot;
           ray.far = from.distanceTo(v);
           if (ray.intersectObjects(round, false).length) met.add(`${m.name || m.parent.name} at ${v.toArray().map((n) => n.toFixed(3))}`);
         }
@@ -589,7 +709,7 @@ describe('the dash of the bruin in its cowl', () => {
       expect([...met], `turned ${turn.toFixed(2)}`).toEqual([]);
     }
     at('handlebars').rotation.y = 0;
-    blue.updateMatrixWorld(true);
+    quad().updateMatrixWorld(true);
   });
 });
 

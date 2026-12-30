@@ -1697,7 +1697,7 @@ export const STOP_LOCKNUT = 10;
  */
 export const STOP_AT: Record<string, { near: string[], nut: number[], screw: number[] }> = {
   quad: { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0, 0.008, -0.08] },
-  ...Object.fromEntries(['farm300', 'bruin', 'rb300', 'rusty'].map((id) => [id, { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0.045, 0.004, 0] }])), // on the cable's end: their housings are short (#2366)
+  ...Object.fromEntries(['farm300', 'bruin', 'rb300', 'rusty', 'ursa'].map((id) => [id, { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0.045, 0.004, 0] }])), // on the cable's end: their housings are short (#2366)
   hornet: { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0.010, 0.060, -0.003] }, // the limiter's own long screw, up out of the top of its housing (#2367)
   bike: { near: ['gripRight', 'throttleCable'], nut: [0.025, 0, -0.03], screw: [-0.025, 0, -0.03] },
   linkage: { near: ['throttleCable'], nut: [0.06, 0.012, -0.03], screw: [0.06, -0.038, -0.03] },
