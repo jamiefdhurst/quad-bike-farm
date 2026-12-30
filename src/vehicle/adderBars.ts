@@ -33,7 +33,7 @@ const THROTTLE: Vec3 = [-0.2940, 0.0669, -0.0300];
 /** All that is printed or cast in letters on the controls, one sheet. */
 export const ADDER_LETTERING = [
   { kind: 'label', opts: { text: 'HI|LO|OFF', ink: '#e9e9e6' } }, { kind: 'label', opts: { text: 'ENGINE STOP|OFF        RUN', ink: '#e9e9e6' } },
-  { kind: 'label', opts: { text: 'USE ONLY DOT3 OR 4 BRAKE|FLUID FROM A SEALED CONTAINER.|CLEAN FILLER CAP|BEFORE REMOVING.|WARNING', ink: '#5c6063' } }, { kind: 'sign', opts: { text: 'glass', ink: '#7a4a14' } },
+  { kind: 'label', opts: { text: 'WARNING|CLEAN FILLER CAP|BEFORE REMOVING.|USE ONLY DOT3 OR 4 BRAKE|FLUID FROM A SEALED CONTAINER.', ink: '#5c6063' } }, { kind: 'sign', opts: { text: 'glass', ink: '#7a4a14' } },
   { kind: 'label', opts: { text: MAKERS[MAKER_FOR.adder ?? '']?.name.toUpperCase(), ink: '#6a6e71' } },
 ] as const;
 
@@ -115,15 +115,15 @@ function addInner(bars: THREE.Object3D, MAT: MatSet, red: Mat): THREE.Group {
   put(cableGeometry([[cx, cy - 0.0120, cz + 0.0100], [cx - 0.0060, cy - 0.0080, cz + 0.0420], [0.166, 0.058, 0.040], [0.104, 0.000, 0.036], [0.056, -0.066, 0.020], [0.034, -0.096, -0.004]], 0.0032, { sag: 0.003, steps: 6, radial: 5 }), MAT.rubber, bars);
   // The tether: a red cap in the foot of its housing, and the coiled lanyard from it up round the bar, where its clip is kept when nobody is wearing it.
   put(merged([
-    turned(inD(0, -0.0215, 0.0350), inD(0, -0.0215, 0.0500), [[0.0112, 0], [0.0112, 0.0030], [0.0088, 0.0040], [0.0088, 0.0100], [0.0066, 0.0122], [0.0001, 0.0124]], 12),
-    lanyard(inD(0, -0.0215, 0.0465), [0.1880, 0.0480, -0.0320]), clampRing(0, 0.0060, 0.0152, 10).applyMatrix4(onBar(ADDER_BAR, 0.1840, 1.35)),
+    turned(inD(0, -0.0215, 0.0205), inD(0, -0.0215, 0.0355), [[0.0112, 0], [0.0112, 0.0030], [0.0088, 0.0040], [0.0088, 0.0100], [0.0066, 0.0122], [0.0001, 0.0124]], 12),
+    lanyard(inD(0, -0.0215, 0.0320), [0.1880, 0.0480, -0.0320]), clampRing(0, 0.0060, 0.0152, 10).applyMatrix4(onBar(ADDER_BAR, 0.1840, 1.35)),
   ]), red, bars, 'tetherCord');
   return choke;
 }
 
-/** The tether's coiled cord from its cap to its clip, hanging in a loop between them. */
+/** The tether's coiled cord from its cap to its clip, hanging in a loop beside the words. */
 function lanyard(from: Vec3, to: Vec3): THREE.BufferGeometry {
-  const hang = new THREE.CatmullRomCurve3([from, [from[0] + 0.0060, from[1] + 0.0040, from[2] - 0.0120], [from[0] + 0.0230, from[1] + 0.0200, from[2] - 0.0100], [from[0] + 0.0200, from[1] + 0.0600, from[2] + 0.0080], to].map((p) => new THREE.Vector3(...p)), false, 'centripetal');
+  const hang = new THREE.CatmullRomCurve3([from, [from[0] + 0.0160, from[1] - 0.0020, from[2] - 0.0060], [from[0] + 0.0320, from[1] + 0.0200, from[2] - 0.0060], [from[0] + 0.0270, from[1] + 0.0600, from[2] + 0.0060], to].map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const turns = 16;
   const n = turns * 6;
   const path = Array.from({ length: n + 1 }, (_, i) => {
@@ -190,7 +190,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): THREE.Buffer
   put(boot(seat(-0.0210, -0.0250, 0.0100), leaves, 0.0092, 0.0054, 0, 9), MAT.rubber, bars);
   put(cableGeometry([seat(-0.0680, -0.0269, 0.0100), [-0.180, 0.082, -0.036], [-0.138, 0.074, 0.018], [-0.092, 0.010, 0.040], [-0.050, -0.066, 0.016], [-0.040, -0.094, -0.008]], 0.0034, { sag: 0.003, steps: 6, radial: 5 }), MAT.rubber, bars, 'throttleCable');
   return [
-    printed(fluid, 0.0340, lid[0], lid[1], 0.0498).applyMatrix4(R), printed(glass, 0.0172, 0, 0, 0).rotateX(Math.PI / 2).translate(lid[0], 0.0084, 0.0240).applyMatrix4(R), printed(maker, 0.0330, 0, -0.0020, 0.0285).applyMatrix4(T),
+    printed(fluid, 0.0290, lid[0], lid[1], 0.0498).applyMatrix4(R), printed(glass, 0.0172, 0, 0, 0).rotateX(Math.PI / 2).translate(lid[0], 0.0084, 0.0240).applyMatrix4(R), printed(maker, 0.0330, 0, -0.0020, 0.0285).applyMatrix4(T),
   ];
 }
 

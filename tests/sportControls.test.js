@@ -124,6 +124,21 @@ describe.each(['hornet', 'adder'])('the controls of the %s, built again from pho
     expect(hidden).toEqual([]);
   });
 
+  it('prints the plate in the middle on its housing, and has the key or the tether\'s cap let into it, not standing off in the air', () => {
+    const m = quads[id];
+    m.updateMatrixWorld(true);
+    const dash = m.getObjectByName('dash');
+    const [box] = dash.children.filter((o) => o.isMesh && !o.material.map);
+    const inDash = (o) => corners(o).map((p) => dash.worldToLocal(p));
+    const front = Math.min(...inDash(box).map((p) => p.z)); // the rider's side is -z
+    const print = dash.children.find((o) => o.isMesh && o.material.map);
+    const off = front - Math.max(...inDash(print).map((p) => p.z));
+    expect(off).toBeGreaterThan(0.0002);
+    expect(off).toBeLessThan(0.0012);
+    const part = inDash(m.getObjectByName(id === 'hornet' ? 'switchKey' : 'tetherCord')).filter((p) => Math.abs(p.x) < 0.014 && Math.abs(p.y) < 0.034);
+    expect(Math.max(...part.map((p) => p.z))).toBeGreaterThan(front - 0.0002);
+  });
+
   it('runs every cable and hose on its bars from inside one part to inside another, no cut end to be seen', async () => {
     const m = quads[id];
     const mats = {};

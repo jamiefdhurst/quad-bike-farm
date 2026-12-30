@@ -662,7 +662,7 @@ function buildHornet(): Dash {
   group.name = 'dash';
   const O = { ox: 110, oy: 55 };
   housing(group, { x: 91, y: 36, w: 38, h: 38, r: 9, ...O, material: blackMat, depth: 0.03, around: 2, bevels: 1 });
-  const face = mmPanel({ x: 95, y: 40, w: 30, h: 13, ...O });
+  const face = mmPanel({ x: 95, y: 40, w: 30, h: 13, ...O, z: -0.0236 });
   group.add(face.mesh);
   const gate = changeGate();
   return {
@@ -687,7 +687,7 @@ function buildAdder(): Dash {
   group.name = 'dash';
   const O = { ox: 47, oy: 40 };
   housing(group, { x: 32, y: 27, w: 30, h: 46, r: 7, ...O, material: blackMat, depth: 0.026, around: 3, bevels: 1 });
-  const face = mmPanel({ x: 35, y: 34, w: 24, h: 15, ...O });
+  const face = mmPanel({ x: 35, y: 34, w: 24, h: 15, ...O, z: -0.0216 });
   group.add(face.mesh);
   const gate = changeGate();
   return {

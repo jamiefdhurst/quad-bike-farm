@@ -152,10 +152,10 @@ function addRight(bars: THREE.Object3D, MAT: MatSet): void {
 function addKey(bars: THREE.Object3D, MAT: MatSet): THREE.Group {
   const { pos, tilt } = DASH_PLACE.hornet;
   const plateUp = new THREE.Matrix4().makeRotationX(tilt).setPosition(...pos).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-  const key = movingIn(bars, 'switchKey', plateUp, [0, -0.0075, 0.0350]);
+  const key = movingIn(bars, 'switchKey', plateUp, [0, -0.0075, 0.0225]);
   const { steel, head } = switchKey();
   put(merged([steel, head]).scale(0.72, 0.72, 0.72), agedSteel, key);
-  put(merged([0, 1, 2, 3, 4, 5, 6, 7].map((i) => rib(0.0040, 0.0020, 0.0030, 0.0098, 0, 0.0008).applyMatrix4(new THREE.Matrix4().makeRotationZ((i / 4) * Math.PI)))).translate(0, -0.0075, 0.0350).applyMatrix4(plateUp), MAT.plastic, bars); // the ribs of the ring round it
+  put(merged([0, 1, 2, 3, 4, 5, 6, 7].map((i) => rib(0.0040, 0.0020, 0.0030, 0.0098, 0, 0.0008).applyMatrix4(new THREE.Matrix4().makeRotationZ((i / 4) * Math.PI)))).translate(0, -0.0075, 0.0225).applyMatrix4(plateUp), MAT.plastic, bars); // the ribs of the ring round it
   return key;
 }
 
