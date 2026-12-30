@@ -219,32 +219,75 @@ export function plateLetters(reg: string, shape: PlateShape): PlacedCharacter[] 
   });
 }
 
-/** Where a plate's two screws are and how wide their heads, in mm from its middle: in the margin over the characters, where nothing is read. */
-export function plateScrews(shape: PlateShape): { x: number; y: number; wide: number }[] {
+/**
+ * Where a plate's two screws are and how wide their heads, in mm from its middle: in the margin over the characters, each over the gap nearest its
+ * quarter of the plate, as they are drilled clear of the characters.
+ */
+export function plateScrews(reg: string, shape: PlateShape): { x: number; y: number; wide: number }[] {
   const { wide, high, lines } = PLATE_SIZES[shape];
-  return [-1, 1].map((s) => ({ x: s * wide * 0.29, y: high / 2 - (lines === 1 ? 9.7 : 7), wide: 8.4 }));
+  const letters = plateLetters(reg, shape);
+  const top = letters.slice(0, lines === 2 ? readRegistration(reg).groups[0].length : letters.length);
+  const gaps = top.slice(1).map((c, i) => (top[i].to + c.from) / 2);
+  const nearest = (x: number): number => gaps.reduce((best, g) => (Math.abs(g - x) < Math.abs(best - x) ? g : best));
+  return [-0.29, 0.29].map((at) => ({ x: nearest(at * wide), y: high / 2 - (lines === 1 ? 9.7 : 8.4), wide: lines === 1 ? 8.4 : 6.6 }));
 }
 
-/** Draws a plate's face over a canvas `w` px wide: the ground, what is round its edge and the characters, and its screws if it has no real ones. */
+/** The small print along the foot of a plate made up at a garage: who made it, and the standard's mark. Pressed ones, up to 1983, have none. */
+const MAKER = 'HOLLIS MOTORS';
+
+/** Draws a plate's face over a canvas `w` px wide: the ground, what is round its edge, the characters, years of dirt, and its screws if it has no real ones. */
 export function paintPlate(ctx: CanvasRenderingContext2D, w: number, reg: string, end: PlateEnd, shape: PlateShape, screws = false): void {
   const { wide, high, round } = PLATE_SIZES[shape];
   const { ground, ink, edge } = plateStyle(reg, end);
+  const { kind, year } = readRegistration(reg);
+  const pressed = year === null || year < 1973;
   const scale = w / wide;
-  const fill = (outlines: readonly (readonly Point[])[], colour: string): void => {
+  const fill = (outlines: readonly (readonly Point[])[], colour: string, down = 0): void => {
     ctx.fillStyle = colour;
     ctx.beginPath();
     for (const points of outlines) {
-      points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo']((x + wide / 2) * scale, (high / 2 - y) * scale));
+      points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo']((x + wide / 2) * scale, (high / 2 - y + down) * scale));
       ctx.closePath();
     }
     ctx.fill('evenodd');
   };
   const rim = (at: number): Point[] => rounded(box(at - wide / 2, at - high / 2, wide / 2 - at, high / 2 - at, Math.max(1, round - at)));
+  const letters = plateLetters(reg, shape);
+  const holes = plateScrews(reg, shape);
   ctx.fillStyle = ground;
   ctx.fillRect(0, 0, w, high * scale);
   if (edge) fill([edge.at ? rim(edge.at) : box(-wide / 2, -high / 2, wide / 2, high / 2).map(([x, y]): Point => [x, y]), rim(edge.at + edge.wide)], edge.colour);
-  for (const { outlines } of plateLetters(reg, shape)) fill(outlines, ink);
-  for (const { x, y, wide: d } of screws ? plateScrews(shape) : []) {
+  for (const { outlines } of letters) {
+    if (pressed) { // its characters stand up off it: lit along the top, in shade along the foot
+      fill(outlines, '#4d5050', 1.5);
+      fill(outlines, '#f0f1ef', -0.8);
+    }
+    fill(outlines, ink);
+  }
+  if (kind === 'prefix' || kind === 'current') {
+    ctx.fillStyle = ink;
+    ctx.font = `600 ${3.6 * scale}px sans-serif`;
+    ctx.textBaseline = 'middle';
+    const line = (high - 7.6) * scale;
+    ctx.textAlign = 'center';
+    ctx.fillText(MAKER, w / 2, line);
+    ctx.textAlign = 'right';
+    ctx.fillText(kind === 'current' ? 'BS AU 145d' : 'BS AU 145a', (wide - 14) * scale, line);
+  }
+  // The dirt that never washes off: along the foot, where the spray dries, and run down from each screw. An old plate has more of it.
+  const old = kind === 'current' ? 0.4 : kind === 'prefix' ? 0.7 : 1;
+  const stain = ctx.createLinearGradient(0, high * scale, 0, high * 0.6 * scale);
+  stain.addColorStop(0, `rgba(84, 66, 40, ${0.34 * old})`);
+  stain.addColorStop(1, 'rgba(84, 66, 40, 0)');
+  ctx.fillStyle = stain;
+  ctx.fillRect(0, high * 0.6 * scale, w, high * 0.4 * scale);
+  for (const { x, y, wide: d } of holes) {
+    const run = ctx.createLinearGradient(0, (high / 2 - y) * scale, 0, (high / 2 - y + 24) * scale);
+    run.addColorStop(0, `rgba(96, 58, 28, ${0.5 * old})`);
+    run.addColorStop(1, 'rgba(96, 58, 28, 0)');
+    ctx.fillStyle = run;
+    ctx.fillRect((x + wide / 2 - d * 0.3) * scale, (high / 2 - y) * scale, d * 0.6 * scale, 24 * scale);
+    if (!screws) continue;
     const disc = (r: number, up: number): Point[] => Array.from({ length: 16 }, (_, i): Point => [x + r * Math.cos((i * Math.PI) / 8), y + up + r * Math.sin((i * Math.PI) / 8)]);
     fill([disc(d / 2, 0)], '#6f716f'); // its edge in shade, its head lit from above
     fill([disc(d * 0.38, d * 0.06)], '#a9aba9');

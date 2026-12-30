@@ -464,8 +464,8 @@ export function buildLoaderTractorModel(
     tail.rotation.y = Math.PI;
     root.add(tail);
   }
-  const rear = numberPlate(reg, { end: 'rear' }); // the registration, made up
-  rear.position.set(0, 1.3, cabZ0 - 0.004);
+  const rear = numberPlate(reg, { end: 'rear', shape: 'square' }); // the registration, made up, to one side of the top link that would cover its middle
+  rear.position.set(0.27, 1.3, cabZ0 - 0.004);
   rear.rotation.y = Math.PI;
   root.add(rear);
   const sticker = decalMesh('dealer', {}, { width: 0.2 });

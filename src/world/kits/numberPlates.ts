@@ -82,7 +82,7 @@ export function numberPlate(reg: string, { end, shape = 'long', bend, plain = fa
   if (plain) return plate;
   const back = new THREE.Mesh(plateGeometry(shape, bend, 'back'), paletteMaterial('paintedSteel', { colour: 0x1b1c1d }));
   const screws = new THREE.Mesh(
-    mergeGeometries(plateScrews(shape).map((s) => (
+    mergeGeometries(plateScrews(reg, shape).map((s) => (
       boltGeometry({ size: s.wide / 1200, kind: 'rivet', washer: false }).rotateX(Math.PI / 2).translate(s.x / 1000, s.y / 1000, bend?.(s.x / 1000) ?? 0)
     ))),
     paletteMaterial('paintedSteel', { colour: 0xa9aba9 }),

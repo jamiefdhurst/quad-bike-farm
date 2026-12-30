@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { readRegistration, dealRegistration, THIS_YEAR } from '../src/world/registrations.ts';
-import { LETTERING, PLATE_SIZES, plateCharacter, plateLetters, plateStyle } from '../src/world/numberPlateFace.ts';
+import { LETTERING, PLATE_SIZES, plateCharacter, plateLetters, plateScrews, plateStyle } from '../src/world/numberPlateFace.ts';
 import { PLATE_YEARS, KNOWN_REGISTRATIONS, registrationFor } from '../src/farm/registrations.ts';
 import { Market, FOR_SALE, DEFAULT_MARKET_PARAMS, dealAds, makeAd, usedSpec } from '../src/farm/classifieds.ts';
 import { OWN_PLATES } from '../src/vehicle/ownPlates.ts';
@@ -110,6 +110,17 @@ describe('the lettering', () => {
       expect(Math.max(...y) + Math.min(...y), reg).toBeCloseTo(0, 6);
       expect(PLATE_SIZES[shape].wide / 2 - to, reg).toBeGreaterThanOrEqual(11);
       expect(PLATE_SIZES[shape].high / 2 - Math.max(...y), reg).toBeGreaterThanOrEqual(11);
+    }
+  });
+
+  it('drills its two screws over gaps, clear of the characters and the line round the edge', () => {
+    for (const [reg, shape] of [['KPB 412V', 'long'], ['L111 FKR', 'long'], ['DV19 KXW', 'long'], ['H471 DKP', 'square'], ['JNP 386', 'bike']]) {
+      const [a, b] = plateScrews(reg, shape);
+      expect(b.x - a.x, reg).toBeGreaterThan(40);
+      for (const { x, y, wide } of [a, b]) {
+        expect(plateLetters(reg, shape).slice(0, shape === 'long' ? 9 : reg.indexOf(' ')).some((c) => x > c.from && x < c.to), reg).toBe(false);
+        expect(y + wide / 2, reg).toBeLessThan(PLATE_SIZES[shape].high / 2 - 4.6);
+      }
     }
   });
 
