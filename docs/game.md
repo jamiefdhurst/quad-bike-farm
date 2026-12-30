@@ -591,7 +591,7 @@ Each quad's own dash is close to the real machine it's modelled on, which for mo
 - **Green**: a round black speedo on a bracket just over the middle of the bars: white mph to 40 round the edge with a blue km/h scale inside it, an odometer window, N and R lamps and the key under the needle's hub. Nothing else.
 - **Yellow**: the key in a small black housing on the bar clamp, and no gauges. The red OIL light on the back of its headlamp never comes on: this one runs on pre-mix, so there's no oil tank to run low.
 - **Orange**: a yellow lights rocker by the left grip, and a pod inside it with the choke lever and a RUN / OFF kill switch with its lanyard.
-- **Old three-wheeler**: the key on the bar's crossbar, a lights rocker by the left grip (`P`) and a thumb throttle under the right one that moves as you open it.
+- **Old three-wheeler**: the key on a strap over the bars' clamps, the black T handle of its cord over the silver drum on the engine's left, a lights rocker by the left grip (`P`) and a thumb throttle under the right one that moves as you open it.
 - **Farm bike**: a round white-faced speedo to 70 mph on a bracket above the bars, with an odometer drum, a red ignition lamp and the key, and a plain lights rocker on the left bar (`P`).
 - **Old bike**: a small D-shaped speedo to 55 mph on a bracket behind the headlamp, with an odometer drum and a red ignition lamp, and the key in the back of the headlamp.
 - **Kids' quad** (a pull-start, key-only quad) and **mini moto**: a key switch and nothing else.
