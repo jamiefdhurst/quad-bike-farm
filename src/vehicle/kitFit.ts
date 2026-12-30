@@ -23,7 +23,7 @@ export const L_PLATE_AT: Record<string, PlateAt> = {
   utility: { x: 0, y: 0.57, z: -0.899, lean: 0.35 }, // on the toolbox under the lamp, over the drawbar's struts
   bruin: { x: 0, y: 0.65, z: -0.9602, lean: 0.17 }, // from the lower edge of the tail, under the lamp
   ursa: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 }, // on the rear panel beside the lamp
-  rb300: { x: 0, y: 0.67, z: -0.948, lean: 0.524 },
+  rb300: { x: 0, y: 0.7385, z: -0.9065, lean: 0 }, // hung from the hoop round its toolbox, between the lamps
   hornet: { x: 0, y: 0.58, z: -0.962, lean: 0.175 }, // hung from the bar under its tail
   t185: { x: 0, y: 0.77, z: -0.848, lean: 0.175 }, // from the back of the seat
 };

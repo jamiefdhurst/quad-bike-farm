@@ -30,8 +30,17 @@ export function findPiece(name: string, from: BenchSources = SOURCES): FoundPiec
     return { name, from: 'kit', build: () => kitPiece.sample(kind), poses: [] };
   }
   const spec = from.vehicles.find((s) => s.id === name);
-  if (spec) return { name, from: 'vehicle', build: () => pictureModel(spec).model, poses: [] };
+  if (spec) return { name, from: 'vehicle', build: () => dialsDrawn(pictureModel(spec).model), poses: [] };
   return null;
+}
+
+/** The model with its key on and its engine idling, as far as its dash knows: the dials are drawn by the game as it runs, so a model nobody has driven has an empty ring where its speedo goes (#2333). */
+function dialsDrawn(model: THREE.Group): THREE.Group {
+  const dash: unknown = model.userData.dash;
+  if (typeof dash === 'object' && dash !== null && 'update' in dash && typeof dash.update === 'function') {
+    dash.update({ ignition: true, running: true, keyOn: true, neutral: true, rpm: 1400, speedMph: 0, tripMiles: 12.4, odoMiles: 4127.3, hours: 812.6, fuel: 0.6, temp: 0.4, battery: 1 });
+  }
+  return model;
 }
 
 /** Every name the bench takes, in the lookup's order (a kit piece's kinds as `<piece>:<kind>` too): the page lists them for a name it can't find. */

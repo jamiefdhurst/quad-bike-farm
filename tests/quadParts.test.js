@@ -10,7 +10,7 @@ import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
 import { unseenParts } from './helpers/seenParts.js';
 
-// Every part the game finds on the Farm 300 (#2331) and the Bruin (#2332) by name and what each does, made and passing on each model before its body
+// Every part the game finds on the Farm 300 (#2331), the Bruin (#2332) and the RB300 (#2333) by name and what each does, made and passing on each model before its body
 // was built again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
 
 /** What the Farm 300 has: how many, and what for. */
@@ -55,8 +55,9 @@ const PLASTICS = ['frontPanel', 'rearPanel'];
 
 let red;
 let blue;
+let green;
 beforeAll(async () => {
-  [{ model: red }, { model: blue }] = await buildAllModels(['farm300', 'bruin']);
+  [{ model: red }, { model: blue }, { model: green }] = await buildAllModels(['farm300', 'bruin', 'rb300']);
 });
 const get = (name) => red.getObjectByName(name);
 const settle = () => red.updateMatrixWorld(true);
@@ -271,5 +272,133 @@ describe('every part of the Bruin', () => {
     poseSuspension(blue, [0.36, 0.36, 0.36, 0.36]);
     for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
     poseSuspension(blue, [0.3, 0.3, 0.3, 0.3]);
+  });
+});
+
+/** What the Farm 300 has and the RB300 doesn't, and what the RB300 has of its own. */
+const NOT_ON_THE_RB300 = ['seatTape', 'beamRocker', 'beamRockerCap', 'driveSwitchHousing', 'driveSwitchRocker', 'driveSwitchRockerCap', 'gearLever', 'brakeDrum', 'brakePlate'];
+const RB300_PARTS = {
+  ...Object.fromEntries(Object.entries(PARTS).filter(([n]) => !NOT_ON_THE_RB300.includes(n))),
+  engineStop: [1, 'of the stop switch'], speedoBracket: [1, 'what the speedo stands on'], barClamp: [1, 'holds the bars'], speedoCable: [1, 'the cable'],
+  footL_rackAnchor: [1, 'a foot'], footR_rackAnchor: [1, 'a foot'],
+  // The guard, and the winch that lifts the snow blade
+  cageLoop: [1, 'the guard'], grille: [1, 'between the lamps'], badge: [1, "the maker's"], winchUnit: [1, 'the winch'], winchDrum: [1, 'of it'], winchMotor: [1, 'of it'], winchRopeOut: [1, 'of it'],
+  winchHook: [1, 'what is carried off'], winchFairlead: [1, 'where the rope comes out'], winchSideLeft: [1, 'its housing'], winchSideRight: [1, 'its housing'], fairleadPlate: [1, 'of it'], fairleadRoller: [4, 'of it'],
+  // The back
+  tailLamp: [2, 'a tail lamp'], taillightHalo: [2, 'its glow'], hitchPlate: [1, 'the hitch'], drawbar: [1, 'the hitch'], drawbarHole: [1, 'the hitch'], hitchPin: [1, 'the hitch'],
+  // Its lettering and its age
+  tankDecal: [2, 'its name'], nickDecal: [2, 'its other name'], warningDecal: [2, 'its warnings'], mudguardCrack: [1, 'its age'], mudguardTies: [1, 'its age'], oilWeep: [4, 'its age'],
+};
+
+describe('every part of the RB300', () => {
+  const on = (name) => green.getObjectByName(name);
+
+  it('is there, as many as there were', () => {
+    const counted = {};
+    green.traverse((o) => { if (RB300_PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
+    expect(counted).toEqual(Object.fromEntries(Object.entries(RB300_PARTS).map(([n, [count]]) => [n, count])));
+    for (const n of [...PLASTICS, 'flare_fl', 'flare_fr', 'flare_rl', 'flare_rr']) expect(on(n)?.isMesh, n).toBe(true); // where a mudguard cracks, too
+  });
+
+  it('has the marks the rest of the game reads off the model', () => {
+    for (const k of ['lensMaterial', 'tailMaterial', 'tailHalos', 'beams', 'beamMaterial', 'haloMaterial', 'seatLift', 'dash', 'touchWear']) expect(green.userData[k], k).toBeTruthy();
+  });
+
+  it('works its bars: the lights, stop, start, the throttle, the brake and its catch', () => {
+    const still = () => ({ lights: on('lightsRocker').rotation.y, stop: on('stopRocker').rotation.y, start: on('startButton').position.z, thumb: on('thumbThrottle').rotation.x, brake: on('parkBrakeLever').rotation.y });
+    poseBarPod(green, { lights: 'off', keyOn: false, cranking: false });
+    poseThumbThrottle(green, 0);
+    poseParkBrake(green, 0);
+    const rest = still();
+    expect(on('parkBrakeCatch').visible).toBe(false);
+    poseBarPod(green, { lights: 'high', keyOn: true, cranking: true });
+    poseThumbThrottle(green, 1);
+    poseParkBrake(green, 1);
+    const worked = still();
+    for (const k of Object.keys(rest)) expect(Math.abs(worked[k] - rest[k]), k).toBeGreaterThan(0.0025);
+    expect(on('parkBrakeCatch').visible).toBe(true);
+    for (const n of ['chokeLever', 'fuelTap']) expect(on(n).userData.keep, n).toBe(true); // Quad moves these, so none is merged
+    poseBarPod(green, {});
+    poseThumbThrottle(green, 0);
+    poseParkBrake(green, 0);
+  });
+
+  it("shows you its speedo's face from your eye, with nothing in front of it, once the key is on", () => {
+    const { dash } = green.userData;
+    dash.update({ ignition: true, running: true, keyOn: true, rpm: 1400, speedMph: 0, tripMiles: 0, odoMiles: 4127, hours: 812 });
+    green.updateMatrixWorld(true);
+    const faces = [];
+    dash.group.traverse((o) => { if (o.isMesh && o.material.map) faces.push(o); });
+    expect(faces).toHaveLength(1);
+    const eye = at(on('cameraAnchor'));
+    const solid = [];
+    green.traverseVisible((o) => { if (o.isMesh && !/beam|halo/i.test(o.name)) solid.push(o); });
+    const centre = middle(faces[0]);
+    for (const [x, y] of [[0, 0], [-0.025, 0], [0.025, 0], [0, 0.025], [0, -0.025]]) {
+      const p = centre.clone().add(new THREE.Vector3(x, y, 0));
+      const hit = new THREE.Raycaster(eye, p.sub(eye).normalize()).intersectObjects(solid, false)[0];
+      expect(hit?.object === faces[0], `${x}, ${y} meets ${hit?.object.name}`).toBe(true);
+    }
+  });
+
+  it('lifts its seat off and puts it back', () => {
+    green.updateMatrixWorld(true);
+    const shut = middle(on('seat'));
+    poseSeat(green, 1);
+    green.updateMatrixWorld(true);
+    expect(middle(on('seat')).x).toBeGreaterThan(shut.x + 0.4);
+    expect(on('seatUnderside').visible).toBe(true);
+    for (const n of ['seatBattery', 'seatAirBox', 'seatAirBoxLid', 'seatEngineTop']) expect(on(n), n).toBeTruthy();
+    poseSeat(green, 0);
+    green.updateMatrixWorld(true);
+    expect(middle(on('seat')).distanceTo(shut)).toBeLessThan(0.002);
+  });
+
+  it('lights two headlamps and two tail lamps, one each side', () => {
+    green.updateMatrixWorld(true);
+    for (const [n, side] of [['headlightLeft', 1], ['headlightRight', -1]]) {
+      const lamp = middle(on(n));
+      expect(lamp.x * side, n).toBeGreaterThan(0.1);
+      expect(lamp.z, n).toBeGreaterThan(0.7);
+    }
+    const { lensMaterial, tailMaterial, tailHalos, beams } = green.userData;
+    setHeadlights(green, true, 1);
+    setTaillights(green, 1);
+    expect([lensMaterial.emissive.getHex() !== 0, tailMaterial.emissive.getHex() !== 0, beams[0].visible]).toEqual([true, true, true]);
+    expect(tailHalos.map((h) => Math.sign(at(h).x)).sort()).toEqual([-1, 1]);
+    for (const h of tailHalos) expect(at(h).z).toBeLessThan(-0.8);
+    setHeadlights(green, false);
+    setTaillights(green, 0);
+    expect(lensMaterial.emissive.getHex()).toBe(0);
+  });
+
+  it('has the part every job by hand works on', () => {
+    const missing = new Set();
+    let jobs = 0;
+    for (const job of JOB_KINDS) {
+      const spec = jobSpec('rb300', job);
+      if (!spec) continue;
+      jobs += 1;
+      for (const a of Object.values(spec.steps)) {
+        const p = a && spec.parts[a.on];
+        if (p?.node && !p.spot && !on(p.node)) missing.add(p.node);
+      }
+    }
+    expect(jobs).toBeGreaterThan(13);
+    expect([...missing].filter((n) => !/^(plasticCrack|spotLamp|spotStalks|blade|snowBlade)/.test(n))).toEqual([]); // made in play
+  });
+
+  it('has its wheels where the physics has them, and its arms and springs follow them', () => {
+    for (const w of quadLayout().wheels) expect(on(w.name).getObjectByName('spin'), w.name).toBeTruthy();
+    const rig = green.userData.suspension;
+    poseSuspension(green, [0.3, 0.3, 0.3, 0.3]);
+    const rest = rig.links.map((l) => l.angle);
+    poseSuspension(green, [0.36, 0.36, 0.36, 0.36]);
+    for (const [i, l] of rig.links.entries()) expect(Math.abs(l.angle - rest[i]), l.kind).toBeGreaterThan(0.05);
+    poseSuspension(green, [0.3, 0.3, 0.3, 0.3]);
+  });
+
+  it('shows every one of them from somewhere round it, none buried in its plastics but what is inside something', () => {
+    expect(unseenParts(green, Object.keys(RB300_PARTS))).toEqual(['plugCap', 'silencerBaffle']); // inside the engine and in the silencer
   });
 });

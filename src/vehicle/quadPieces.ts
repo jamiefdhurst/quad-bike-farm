@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bentTube, lathe, rod } from './quadGeometry.ts';
+import { bentTube, lathe, rod, roundPath, sweepGeometry } from './quadGeometry.ts';
 import { bevelBox, type Vec3 } from './detail/moulded.ts';
 
 // What the quads built again from photos (#2331, #2332) are put together with: geometry stripped to merge into one mesh a material, the same piece
@@ -26,6 +26,28 @@ export const flipX = (pts: readonly Vec3[]): Vec3[] => pts.map(([x, y, z]): Vec3
 /** Both sides' tubes through `pts`, which are the left's. */
 export const pair = (pts: readonly Vec3[], r: number, opts?: Parameters<typeof bentTube>[2]): THREE.BufferGeometry[] => [bentTube(pts, r, opts), bentTube(flipX(pts), r, opts)];
 export const box = (w: number, h: number, d: number, x: number, y: number, z: number, c = 0.003): THREE.BufferGeometry => bevelBox(w, h, d, c).translate(x, y, z);
+
+/**
+ * A tube welded at both ends to rails: `corners` run from the middle of one rail to the middle of the other, `into` is how far along the tube
+ * each rail's skin is from there (its radius, or more where the tube meets it at a slant). From the skin in it narrows, so no cut end can
+ * show, however near the rail's own thickness the tube is (#2333).
+ */
+export function weldedTube(corners: readonly Vec3[], r: number, into: number | readonly [number, number], { bend = 0.05, steps = 3, radial = 7 }: { bend?: number; steps?: number; radial?: number } = {}): THREE.BufferGeometry {
+  const path = roundPath(corners, bend, steps);
+  const [first, last] = typeof into === 'number' ? [into, into] : into;
+  const end = (a: THREE.Vector3, b: THREE.Vector3, d: number): [THREE.Vector3, number][] => {
+    const along = b.clone().sub(a);
+    const long = along.length();
+    along.normalize();
+    return [[a, r * 0.45], [a.clone().addScaledVector(along, Math.min(d - 0.0005, long * 0.45)), r]];
+  };
+  const rings: [THREE.Vector3, number][] = [
+    ...end(path[0], path[1], first),
+    ...path.slice(1, -1).map((p): [THREE.Vector3, number] => [p, r]),
+    ...end(path[path.length - 1], path[path.length - 2], last).reverse(),
+  ];
+  return sweepGeometry(rings.map(([p]) => p), (_t, i) => rings[i][1], { radial });
+}
 
 /** A rack's bars lost to rust (`skip`) and the one left hanging (`hang`), by number: the barn find's (rustyDamage.ts planDamage). */
 export interface BarDecay { skip?: readonly number[]; hang?: number | null }
