@@ -88,7 +88,7 @@ export const PRESSED = { sash: /^hood(Up|Down)$/, lap: /^(hood(Up|Down)|tie)$/ }
  * Metres over her hips the lap belt's triangles stop: over that is her bust, which it goes under, and what hangs from it (her top's or coat's
  * front, a placket), which hangs over it.
  */
-export const LAP_TOP = 0.12;
+export const LAP_TOP = 0.15;
 
 
 const _v = new THREE.Vector3();
