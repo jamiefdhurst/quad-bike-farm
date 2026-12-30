@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { blade, boot, box, capRibs, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, roundedOutline, screwCross, screwHead, standGrips, stave, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
+import { boot, clampRing, handsOn, merged, movingIn, onBar, plate, printed, put, rod, roundedOutline, standGrips, stave, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
-import { agedSteel, blackMat } from './dashParts.ts';
+import { blackMat } from './dashParts.ts';
 import { decalSheet, MAKERS } from './detail/decals.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { fairNet, netSkin } from './detail/plastics.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
-import { paletteMaterial } from '../world/kits/palette.ts';
+import { brakeReservoir, lockingPerch, switchChoke, switchHousing, switchRed, tamuraPaddle, turningKey } from './tamuraBars.ts';
 
 // The Bruin's handlebars and everything on them (#2366), in the bars' own frame, each control off close photos of two real ones (the links are on the
 // issue): black bars that come up out of a moulded cover, fluted rubber grips, and against the left one the switch housing with its grey light
@@ -28,9 +28,6 @@ const BRUIN_THROTTLE: Vec3 = [-0.2870, 0.0870, -0.0330];
 /** How far the switches' faces are laid back from facing you, so you look straight at them from the seat. */
 const LEAN = 0.72;
 
-const grey = () => paletteMaterial('plastic', { colour: 0xa9aca9 });
-const red = () => paletteMaterial('plastic', { colour: 0xc4202a });
-const green = () => paletteMaterial('plastic', { colour: 0x0f9a5c });
 
 /** All that is printed or cast in letters on the controls, one sheet. */
 export const BRUIN_LETTERING = [
@@ -75,89 +72,9 @@ export function bruinBarCover(): THREE.BufferGeometry {
   ], { along: 2, across: 2 }), { crease: 0.7 });
 }
 
-/** One of the two bare alloy levers, from its pivot out to the ball: `s` +1 for the left. */
-export const bruinLever = (s: number): THREE.BufferGeometry =>
-  blade(([[-0.008, 0, 0.001], [0.018, 0.001, 0.006], [0.052, 0.003, 0.012], [0.092, 0.002, 0.004], [0.132, 0, -0.012], [0.168, -0.001, -0.018]] as const).map(([x, y, z]): Vec3 => [s * x, y, z]), (t) => 0.0098 - 0.0045 * Math.min(1, t * 1.5), 0.62, 0.0088);
-
 function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof decalSheet>): void {
-  const [beam, dip, off, start, stopSign, run, override, choke] = sheet.places;
-  const F = onBar(BRUIN_BAR, BRUIN_AT.switches, LEAN);
-  const pod = new THREE.Group();
-  pod.name = 'controlPod';
-  pod.userData.keep = true;
-  pod.applyMatrix4(F);
-  bars.add(pod);
-  // The housing in its two halves, split round the bar, the upper standing a step proud of the lower with a curved lip between them.
-  const upper: [number, number][] = [[-0.0225, -0.001], [0.0225, -0.001], [0.0225, 0.020], [0.0205, 0.027], [0.0140, 0.0315], [-0.0190, 0.0315], [-0.0225, 0.0275]];
-  const lower: [number, number][] = [[-0.0215, -0.004], [0.0215, -0.004], [0.0215, -0.026], [0.0150, -0.033], [-0.0150, -0.0345], [-0.0215, -0.028]];
-  put(merged([plate(upper, -0.0010, 0.0210, 0.0022), plate(upper.map(([u, v]): [number, number] => [u * 0.97, v * 0.96]), -0.0205, 0.0195, 0.0022)]), MAT.plastic, pod, 'podBody');
-  const lip = Array.from({ length: 7 }, (_, i): [number, number] => [-0.0230 + (i / 6) * 0.0460, -0.0062 - 0.0014 * Math.sin((i / 6) * Math.PI)]);
-  put(merged([plate(lower, -0.0190, 0.0345, 0.0022), plate([...lip, [0.0230, -0.0016], [-0.0230, -0.0016]], 0.0100, 0.0128, 0.0010)]), MAT.plastic, pod, 'podStep');
-  put(screwHead(0.0150, -0.0215, 0.0155, 0.0032).applyMatrix4(F), MAT.chrome, bars);
-  put(merged([
-    ...screwCross(0.0150, -0.0215, 0.0155, 0.0032),
-    turned([0.0105, 0.0115, 0.0195], [0.0105, 0.0115, 0.0215], [[0.0066, 0], [0.0075, 0.0018], [0.0058, 0.0019], [0.0056, 0.0008], [0.0001, 0.0008]], 12), // the starter's deep black surround
-    rib(0.0125, 0.0300, 0.0010, -0.0135, 0.0135, 0.0202), rib(0.0215, 0.0125, 0.0010, 0, -0.0133, 0.0157), // the slots the two sliders run in
-  ]).applyMatrix4(F), MAT.hole, bars);
-  // The light slider: it turns about the bar, so its cap runs up and down the face, a smooth block above and a ribbed one below.
-  const lights = new THREE.Group();
-  lights.name = 'lightsRocker';
-  lights.position.set(-0.0135, 0.0135, -0.004);
-  pod.add(lights);
-  put(merged([box(0.0110, 0.0125, 0.0050, 0, 0.0052, 0.0255, 0.0012), box(0.0110, 0.0110, 0.0080, 0, -0.0066, 0.0270, 0.0014), ...capRibs(0.0094, 0.0096, 5, 0, -0.0066, 0.0315)]), grey(), lights, 'lightsRockerCap');
-  // The stop slides along the bar, off outboard and run inboard, a ridge down its middle.
-  const stop = new THREE.Group();
-  stop.name = 'stopRocker';
-  stop.position.set(0, -0.0133, -0.014);
-  pod.add(stop);
-  put(merged([box(0.0155, 0.0112, 0.0060, 0, 0, 0.0315, 0.0012), box(0.0034, 0.0112, 0.0050, 0, 0, 0.0360, 0.0010), ...[-0.0056, -0.0034, 0.0034, 0.0056].map((x) => rib(0.0011, 0.0100, 0.0020, x, 0, 0.0347))]), red(), stop);
-  const starter = new THREE.Group();
-  starter.name = 'startButton';
-  starter.position.set(0.0105, 0.0115, 0.0200);
-  pod.add(starter);
-  put(turned([0, 0, 0], [0, 0, 1], [[0.0052, -0.002], [0.0052, 0.0044], [0.0043, 0.0054], [0.0001, 0.0056]], 14), green(), starter);
-  put(box(0.0100, 0.0082, 0.0040, -0.0140, -0.0268, 0.0165, 0.0010), grey(), pod); // the override
-  put(mergeGeometries([
-    printed(beam, 0.0062, -0.0030, 0.0275, 0.0203), printed(dip, 0.0062, -0.0030, 0.0200, 0.0203), printed(off, 0.0330, -0.0020, 0.0055, 0.0203), printed(start, 0.0072, 0.0105, 0.0250, 0.0203),
-    printed(stopSign, 0.0050, -0.0062, -0.0042, 0.0231), printed(run, 0.0050, 0.0062, -0.0042, 0.0231),
-  ]), sheet.material, pod, 'podLabels');
-  put(mergeGeometries([printed(override, 0.0200, 0.0004, -0.0265, 0.0158), printed(choke, 0.0044, 0.0130, -0.0275, 0.0158)]), sheet.material, pod, 'podStepLabels');
-  // The choke: a stub down out of the housing and a fat thumb tab, ribbed across.
-  const lever = new THREE.Group();
-  lever.name = 'chokeLever';
-  lever.userData.keep = true;
-  lever.position.set(0.0140, -0.0330, 0.0030);
-  pod.add(lever);
-  put(merged([rod([0, 0.004, 0], [0, -0.0130, 0.0040], 0.0042, 7), rod([-0.008, 0.0005, 0], [0.008, 0.0005, 0], 0.0050, 8)]), MAT.frame, lever);
-  const tab: [number, number][] = [[-0.0085, -0.0100], [0.0085, -0.0100], [0.0100, -0.0150], [0.0088, -0.0245], [-0.0088, -0.0245], [-0.0100, -0.0150]];
-  put(merged([plate(tab, 0.0015, 0.0085, 0.0014), ...Array.from({ length: 6 }, (_, i) => rib(0.0013, 0.0118, 0.0020, -0.0066 + i * 0.00264, -0.0172, 0.0103))]), MAT.plastic, lever, 'chokeLeverKnob');
-
-  // The perch: a black clamp round the bar with its screw on top, an arm forward to the lever's pivot, the knurled adjuster and the cable's boot.
-  const P = onBar(BRUIN_BAR, BRUIN_AT.perch, 1.35); // stood nearly upright, so its arm lies level and ahead (-y)
-  const arm = (x: number, y: number, z: number): Vec3 => { const q = new THREE.Vector3(x, y, z).applyMatrix4(P); return [q.x, q.y, q.z]; };
-  const pivot = arm(0.0060, 0.0350, 0.0020);
-  const adjusts = arm(0.0300, 0.0330, 0.0020);
-  const leaves = arm(0.0560, 0.0300, 0.0040); // (its cable starts 5 mm inside the boot's end)
-  put(merged([
-    clampRing(0, 0.0260, 0.0172), box(0.0230, 0.0160, 0.0150, 0, 0.0170, 0.0020, 0.0030), plate([[-0.0140, 0.0180], [0.0220, 0.0200], [0.0240, 0.0380], [0.0060, 0.0460], [-0.0080, 0.0420]], -0.0070, 0.0170, 0.0025),
-    rod([-0.0050, -0.0010, 0.0100], [-0.0050, 0.0000, 0.0215], 0.0060, 8), // the lug the clamp's screw goes down
-  ]).applyMatrix4(P), MAT.plastic, bars);
-  put(merged([screwHead(-0.0050, 0.0000, 0.0218, 0.0046), screwHead(0.0060, 0.0350, 0.0102, 0.0056)]).applyMatrix4(P), MAT.chrome, bars);
-  put(merged([...screwCross(-0.0050, 0.0000, 0.0218, 0.0046), ...screwCross(0.0060, 0.0350, 0.0102, 0.0056)]).applyMatrix4(P), MAT.hole, bars);
-  put(merged([turned(adjusts, leaves, [[0.0001, -0.008], [0.0090, -0.008], [0.0090, -0.002], [0.0060, -0.001], [0.0060, 0.004], [0.0001, 0.004]], 12)]), agedSteel, bars);
-  put(boot(v3(adjusts).lerp(v3(leaves), 0.12), leaves, 0.0072, 0.0050, 1), MAT.rubber, bars);
-  const lock = movingIn(bars, 'parkBrakeLever', new THREE.Matrix4().makeTranslation(...pivot));
-  put(bruinLever(1), MAT.alloy, lock);
-  // The parking lock: a slot in the perch's top, and the pawl that stands up out of it over the lever while it is held.
-  const slot = new THREE.Matrix4().makeTranslation(pivot[0] + 0.0040, pivot[1] + 0.0112, pivot[2] - 0.0145);
-  put(rib(0.0150, 0.0016, 0.0060, 0, 0, 0).applyMatrix4(slot), MAT.hole, bars, 'parkBrakeSlot');
-  const pawl = new THREE.Group();
-  pawl.name = 'parkBrakeCatch';
-  pawl.visible = false;
-  pawl.applyMatrix4(slot);
-  bars.add(pawl);
-  put(merged([box(0.0080, 0.0070, 0.0040, 0, 0.0020, 0, 0.0010), box(0.0080, 0.0032, 0.0140, 0.0010, 0.0060, 0.0050, 0.0010)]), red(), pawl);
-  put(cableGeometry([arm(0.0510, 0.0305, 0.0038), [0.152, 0.057, 0.012], [0.122, 0.031, -0.004], [0.088, 0.016, 0.000], [0.050, -0.002, 0.006], [0.030, -0.040, 0.004]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, bars, 'brakeCable');
+  switchChoke(switchHousing(bars, MAT, sheet, BRUIN_BAR, { x: BRUIN_AT.switches, lean: LEAN, choke: true }), MAT);
+  lockingPerch(bars, MAT, BRUIN_BAR, BRUIN_AT.perch, [[0.152, 0.057, 0.012], [0.122, 0.031, -0.004], [0.088, 0.016, 0.000], [0.050, -0.002, 0.006], [0.030, -0.040, 0.004]]);
 }
 
 function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof decalSheet>): void {
@@ -180,7 +97,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
   const out = F.clone().multiply(new THREE.Matrix4().makeTranslation(0.0130, -0.0085, 0.0180)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
   const lock = movingIn(bars, 'diffLockButton', out, [0, 0.0020, 0]);
   lock.userData.baseY = lock.position.y;
-  put(turned([0, 0, 0], [0, 1, 0], [[0.0080, -0.004], [0.0080, 0.0058], [0.0070, 0.0072], [0.0001, 0.0074]], 16), red(), lock);
+  put(turned([0, 0, 0], [0, 1, 0], [[0.0080, -0.004], [0.0080, 0.0058], [0.0070, 0.0072], [0.0001, 0.0074]], 16), switchRed(), lock);
   letters.push(printed(lockWord, 0.0300, 0.0130, -0.0222, 0.0193).applyMatrix4(F));
 
   // The throttle's box over it and ahead, under a five-sided lid with three screws and the maker's name cast in it.
@@ -189,40 +106,17 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
   put(merged([plate(lid.map(([u, v]): [number, number] => [u * 0.90, v * 0.90]), 0.0060, 0.0240, 0.0020), plate(lid, 0.0295, 0.0062, 0.0022)]).applyMatrix4(T).translate(-BRUIN_THROTTLE[0], -BRUIN_THROTTLE[1], -BRUIN_THROTTLE[2]), MAT.plastic, bars, 'thumbHousing').position.set(...BRUIN_THROTTLE);
   const screws: Vec3[] = [[-0.0215, 0.0140, 0.0357], [0.0205, 0.0150, 0.0357], [0.0205, -0.0140, 0.0357]];
   letters.push(printed(maker, 0.0500, -0.0010, 0.0010, 0.0361).applyMatrix4(T));
-  // The paddle: a curved spoon hung under the box on a short arm. Its frame is turned about so that its own turn pushes it away from you and down.
-  const H = F.clone().multiply(new THREE.Matrix4().makeTranslation(0.0050, -0.0260, -0.0040));
-  put(merged([rod([0, 0.0060, 0], [0, -0.0050, 0], 0.0072, 9)]).applyMatrix4(H), MAT.plastic, bars);
-  const hang = new THREE.Vector3(0.0050, -0.0310, -0.0040).applyMatrix4(F);
-  const lever = movingIn(bars, 'thumbThrottle', new THREE.Matrix4().makeRotationY(Math.PI).setPosition(hang));
-  put(rod([0, 0.0020, 0], [0.0080, -0.0080, 0.0130], 0.0042, 7), MAT.frame, lever);
-  const spoon: [number, number][] = [[-0.0070, 0], [-0.0055, 0.0060], [0.0010, 0.0092], [0.0120, 0.0106], [0.0235, 0.0096], [0.0305, 0.0060], [0.0330, 0], [0.0305, -0.0060], [0.0235, -0.0096], [0.0120, -0.0106], [0.0010, -0.0092], [-0.0055, -0.0060]];
-  put(thumbPaddle(spoon, 0.012).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.62).setPosition(0.0060, -0.0120, 0.0160)), MAT.plastic, lever, 'thumbPad');
+  tamuraPaddle(bars, MAT, F);
 
-  // The front brake: its lever's perch and square reservoir, inboard and ahead, the lid's two screws in opposite corners and the glass in the side you see.
-  const R = onBar(BRUIN_BAR, -BRUIN_AT.reservoir, 1.30);
-  const at = (x: number, y: number, z: number): Vec3 => { const q = new THREE.Vector3(x, y, z).applyMatrix4(R); return [q.x, q.y, q.z]; };
-  put(merged([
-    clampRing(0.0020, 0.0200, 0.0168), box(0.0180, 0.0140, 0.0140, 0.0020, 0.0160, 0, 0.0030), box(0.0160, 0.0120, 0.0090, 0.0020, -0.0170, 0, 0.0020), box(0.0500, 0.0360, 0.0240, -0.0060, 0.0390, 0.0140, 0.0030), box(0.0550, 0.0405, 0.0062, -0.0060, 0.0390, 0.0290, 0.0022),
-    plate([[0.0100, 0.0180], [0.0560, 0.0260], [0.0590, 0.0400], [0.0460, 0.0480], [0.0100, 0.0480]], -0.0050, 0.0150, 0.0024), // the cylinder's arm out to the lever's pivot
-  ]).applyMatrix4(R), MAT.plastic, bars);
-  const caps: Vec3[] = [[-0.0270, 0.0530, 0.0321], [0.0150, 0.0250, 0.0321], [0.0500, 0.0380, 0.0101]];
-  put(merged([
-    ...caps.map(([x, y, z]) => screwHead(x, y, z, 0.0040).applyMatrix4(R)), ...screws.map(([x, y, z]) => screwHead(x, y, z, 0.0040).applyMatrix4(T)),
-    turned([-0.0100, 0.0210, 0.0120], [-0.0100, 0, 0.0120], [[0.0082, 0], [0.0082, 0.0018], [0.0066, 0.0022]], 14).applyMatrix4(R), // the sight glass's ring
-  ]), MAT.chrome, bars);
-  put(merged([...caps.flatMap(([x, y, z]) => screwCross(x, y, z, 0.0040)).map((g) => g.applyMatrix4(R)), ...screws.flatMap(([x, y, z]) => screwCross(x, y, z, 0.0040)).map((g) => g.applyMatrix4(T))]), MAT.hole, bars);
-  letters.push(printed(glass, 0.0138, 0, 0, 0).rotateX(Math.PI / 2).translate(-0.0100, 0.0194, 0.0120).applyMatrix4(R));
-  letters.push(printed(fluid, 0.0400, -0.0060, 0.0390, 0.0325).applyMatrix4(R));
-  put(bruinLever(-1).translate(...at(0.0500, 0.0380, 0.0020)), MAT.alloy, bars);
+  const front = brakeReservoir(bars, MAT, BRUIN_BAR, BRUIN_AT.reservoir, [glass, fluid], screws, T);
+  letters.push(...front.letters);
   put(mergeGeometries(letters), sheet.material, bars, 'controlLettering');
 
   // The throttle's cable out of the box's inner side through a fat boot, and the brake's hose from the end of its cylinder, down together under the cover.
   const [from, to] = [new THREE.Vector3(-0.0240, 0.0020, 0.0180), new THREE.Vector3(-0.0700, -0.0120, 0.0160)].map((q) => q.applyMatrix4(T));
   put(boot(from, to, 0.0100, 0.0052, 1), MAT.rubber, bars);
   put(cableGeometry([[to.x, to.y, to.z], [-0.158, 0.064, -0.026], [-0.108, 0.030, -0.026], [-0.060, 0.008, -0.020], [-0.030, -0.040, -0.004]], 0.0036, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars, 'throttleCable');
-  const banjo = at(-0.0320, 0.0400, 0.0060);
-  put(merged([rod(banjo, at(-0.0410, 0.0380, 0.0060), 0.0066, 8), hexBolt([0.0020, -0.0170, -0.0060], [0.0020, -0.0170, 0.0060], 0.0050).applyMatrix4(R)]), MAT.steel, bars);
-  put(cableGeometry([at(-0.0390, 0.0380, 0.0060), [-0.150, 0.056, 0.010], [-0.122, 0.031, -0.004], [-0.086, 0.016, 0.000], [-0.050, -0.002, 0.008], [-0.026, -0.040, 0.006]], 0.0044, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars);
+  front.hose([[-0.150, 0.056, 0.010], [-0.122, 0.031, -0.004], [-0.086, 0.016, 0.000], [-0.050, -0.002, 0.008], [-0.026, -0.040, 0.006]]);
 }
 
 /** The handlebars with everything the game works on them, and what is worked from the seat but stands on the body: the drive lever, and the key, which turns with the dash's readings. */
@@ -295,15 +189,7 @@ export function buildBruinKey(MAT: MatSet, sheet: ReturnType<typeof decalSheet>)
   group.applyMatrix4(new THREE.Matrix4().makeBasis(right, new THREE.Vector3().crossVectors(out, right), out).setPosition(...BRUIN_KEY.at));
   put(turned([0, 0, 0], [0, 0, 1], [[0.0220, -0.012], [0.0220, 0.0020], [0.0200, 0.0044], [0.0128, 0.0050], [0.0118, 0.0084], [0.0100, 0.0090], [0.0001, 0.0088]], 16), MAT.plastic, group);
   put(printed(words, 0.0420, 0, 0.0150, 0.0053), sheet.material, group);
-  const key = new THREE.Group();
-  key.name = 'ignitionKey';
-  key.userData.keep = true;
-  key.position.z = 0.0090;
-  group.add(key);
-  put(merged([rod([0, 0, 0], [0, 0, 0.0022], 0.0072, 12), box(0.0022, 0.0080, 0.0100, 0, 0, 0.0060, 0.0005), new THREE.TorusGeometry(0.0090, 0.0009, 5, 14).rotateY(1.1).translate(0.0030, -0.0040, 0.0270)]), agedSteel, key);
-  put(merged([plate(roundedOutline(0.0250, 0.0180, 0.0060, 3), -0.0030, 0.0060, 0.0014).rotateY(Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.0180)]), MAT.plastic, key);
-  const turn = (on: boolean): void => { key.rotation.z = on ? -Math.PI / 4 : Math.PI / 4; };
-  turn(false);
+  const turn = turningKey(group, MAT, 0.0090);
   return { group, turn };
 }
 

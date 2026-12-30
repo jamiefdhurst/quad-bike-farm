@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Vec3 } from './detail/moulded.ts';
-import { behindEdge, bothSides, fairLine, fairNet, netNormals, netSkin, otherSide, turnedEdge, type Net, type SkinOpts } from './detail/plastics.ts';
+import { behindEdge, bothSides, fairLine, fairNet, footLining, forSide, netColumns, netSkin, seatPart, splitSkin, turnedEdge, type Net, type SkinOpts } from './detail/plastics.ts';
 
 // The Bruin's plastics, tank cover and seat, measured off photos of several real ones of 2002 to 2006 (#2332; the issue has the links). Where each
 // camera stood was worked out from 26 points marked in two or more of seven photos, the published wheelbase (1.275 m) as the rule and the two
@@ -145,29 +145,6 @@ export const BOARD = { y: 0.388, inner: 0.245, from: [0.504, 0.262], to: [0.553,
 
 // Making them ------------------------------------------------------------------
 
-/** A fine net's skin in two pieces, split down one of its columns, both lit as the one surface they are. */
-function splitSkin(net: Net, col: number, opts?: Parameters<typeof netSkin>[1]): [THREE.BufferGeometry, THREE.BufferGeometry] {
-  const whole = netSkin(net, opts);
-  const m = net[0].length - 1;
-  const { position, normal } = whole.attributes;
-  const cut = (keep: (j: number) => boolean): THREE.BufferGeometry => {
-    const [p, n]: [number[], number[]] = [[], []];
-    for (let v = 0; v < position.count; v++) {
-      if (!keep(Math.floor(v / 6) % m)) continue; // two triangles to each cell, row by row
-      p.push(position.getX(v), position.getY(v), position.getZ(v));
-      n.push(normal.getX(v), normal.getY(v), normal.getZ(v));
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
-    return g;
-  };
-  return [cut((j) => j < col), cut((j) => j >= col)];
-}
-
-const part = (net: Net, from: number, to?: number): Net => net.map((row) => row.slice(from, to));
-const pick = (g: THREE.BufferGeometry, side: number): THREE.BufferGeometry => (side > 0 ? g : otherSide(g));
-
 const frontNet = () => fairNet(FRONT, FRONT_FINE);
 const rearNet = () => fairNet(REAR, REAR_FINE);
 
@@ -183,7 +160,7 @@ function bezel(): { ring: Vec3[][]; rim: Vec3[] } {
 export function frontPanelGeometry(): THREE.BufferGeometry {
   const net = frontNet();
   const [k, foot] = [FRONT_SPLIT * 2, 7 * 2];
-  const inner = part(net, 0, k + 1);
+  const inner = netColumns(net, 0, k + 1);
   const { ring } = bezel();
   return bothSides(mergeGeometries([
     splitSkin(net, k)[0],
@@ -199,8 +176,8 @@ export function frontPanelGeometry(): THREE.BufferGeometry {
 /** One front mudguard, from the valley beside the bonnet out over its ridge and down to the arch's lip. */
 export function frontFenderGeometry(side: number): THREE.BufferGeometry {
   const net = frontNet();
-  const outer = part(net, FRONT_SPLIT * 2);
-  return pick(mergeGeometries([
+  const outer = netColumns(net, FRONT_SPLIT * 2);
+  return forSide(mergeGeometries([
     splitSkin(net, FRONT_SPLIT * 2)[1],
     turnedEdge(outer, 'end', { thick: THICK, back: 0.022 }),
     turnedEdge(outer, 'first', { thick: THICK, back: 0.01 }),
@@ -210,22 +187,14 @@ export function frontFenderGeometry(side: number): THREE.BufferGeometry {
 
 /** What you see up inside the arches behind the front wheel and ahead of the back one: the black inner side of each mudguard's foot, 6 mm in from the paint. */
 export function archLining(side: number): THREE.BufferGeometry {
-  const lining = (net: Net, inFoot: (z: number) => boolean): THREE.BufferGeometry => {
-    const outer = part(net, Math.max(0, net[0].findIndex((_, j) => net.some((row) => row[j][0] > 0.25)) - 1)); // from the inner wall out
-    const n = netNormals(outer);
-    const every = (i: number, last: number) => i % 2 === 0 || i === last;
-    const rows = outer.map((row, i) => row.map((p, j): Vec3 => [p[0] - n[i][j][0] * 0.006, p[1] - n[i][j][1] * 0.006, p[2] - n[i][j][2] * 0.006]).filter((_, j) => every(j, row.length - 1)));
-    const feet = outer.flatMap((row, i) => (inFoot(row[row.length - 1][2]) ? [i] : []));
-    return netSkin(rows.filter((_, i) => feet.includes(i) && every(i - feet[0], feet[feet.length - 1] - feet[0])), { flip: true });
-  };
-  return pick(mergeGeometries([lining(frontNet(), (z) => z < 0.5), lining(rearNet(), (z) => z > -0.5)]), side);
+  return forSide(mergeGeometries([footLining(frontNet(), (z) => z < 0.5), footLining(rearNet(), (z) => z > -0.5)]), side);
 }
 
 /** The middle of the rear moulding: beside the seat, across under the rack and the tail's face, both sides. */
 export function rearPanelGeometry(): THREE.BufferGeometry {
   const net = rearNet();
   const k = REAR_SPLIT * 2;
-  const inner = part(net, 0, k + 1);
+  const inner = netColumns(net, 0, k + 1);
   const last = net.length - 1;
   return bothSides(mergeGeometries([
     splitSkin(net, k)[0],
@@ -238,8 +207,8 @@ export function rearPanelGeometry(): THREE.BufferGeometry {
 /** One rear mudguard. */
 export function rearFenderGeometry(side: number): THREE.BufferGeometry {
   const net = rearNet();
-  const outer = part(net, REAR_SPLIT * 2);
-  return pick(mergeGeometries([
+  const outer = netColumns(net, REAR_SPLIT * 2);
+  return forSide(mergeGeometries([
     splitSkin(net, REAR_SPLIT * 2)[1],
     turnedEdge(outer, 'end', { thick: THICK, back: 0.022 }),
     turnedEdge(outer, 'first', { thick: THICK, back: 0.02 }),
@@ -312,7 +281,7 @@ export function tankGeometry(): THREE.BufferGeometry {
 /** One side cover. */
 export function sidePanelGeometry(side: number): THREE.BufferGeometry {
   const net = fairNet(SIDE, { along: 2, across: 2 });
-  return pick(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.02 }), turnedEdge(net, 'first'), turnedEdge(net, 'last')]), side);
+  return forSide(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.02 }), turnedEdge(net, 'first'), turnedEdge(net, 'last')]), side);
 }
 
 /** The point on a side cover's skin at (z, y), and how far out it stands. */
@@ -327,27 +296,7 @@ export function sideAt(z: number, y: number): Vec3 {
 }
 
 /** Part of the seat's cover, closed underneath: the part you sit on, or (`back`) the part behind it. */
-export function seatGeometry(back: boolean): THREE.BufferGeometry {
-  const under = SEAT.map((row): Vec3[] => {
-    const low = row[row.length - 1];
-    return [...row, [low[0] - 0.02, low[1] - 0.004, low[2]], [0, Math.max(0.765, low[1] - 0.010), low[2]]];
-  });
-  const fine = fairNet(under, { along: 2, across: 2, sharpCols: [6, 7] });
-  const net = back ? fine.slice(0, SEAT_SPLIT * 2 + 1) : fine.slice(SEAT_SPLIT * 2);
-  // Cut from the whole cover's skin, so both parts are lit as the one surface they are.
-  const whole = netSkin(fine);
-  const cut = SEAT_SPLIT * 2 * (fine[0].length - 1) * 6; // two triangles to each cell, row by row
-  const skin = new THREE.BufferGeometry();
-  for (const name of ['position', 'normal']) {
-    const all = Array.from(whole.getAttribute(name).array);
-    skin.setAttribute(name, new THREE.Float32BufferAttribute(back ? all.slice(0, cut * 3) : all.slice(cut * 3), 3));
-  }
-  const cap = (row: readonly Vec3[], flip: boolean) => {
-    const mid: Vec3 = [0, (row[0][1] + row[row.length - 1][1]) / 2, row[0][2]];
-    return netSkin([row, row.map(() => mid)], { flip });
-  };
-  return bothSides(mergeGeometries([skin, cap(net[0], true), cap(net[net.length - 1], false)]));
-}
+export const seatGeometry = (back: boolean): THREE.BufferGeometry => seatPart(SEAT, SEAT_SPLIT, 0.765, back);
 
 /** The line the piping is sewn along, where the seat's top meets its sides, on the left, from the back to the front. */
 export const seatSeam = (back: boolean): Vec3[] => {
@@ -368,7 +317,7 @@ export function trayGeometry(side: number): THREE.BufferGeometry {
     const zi = -0.232 + 0.468 * k;
     return [[inner - 0.03, y + 0.014, zi], [inner + 0.004, y + 0.002, zi], [inner + 0.05, y, zi], [x - 0.030, y, z], [x - 0.018, lip, z], [x - 0.004, lip, z], [x, low, z], [x - 0.016, low - 0.004, z]];
   });
-  return pick(mergeGeometries([
+  return forSide(mergeGeometries([
     netSkin(front), turnedEdge(front, 'end', { back: 0.02 }), turnedEdge(front, 'start', { back: 0.01 }),
     netSkin(rear), turnedEdge(rear, 'end', { back: 0.02 }), turnedEdge(rear, 'start', { back: 0.01 }),
     netSkin(floor, { crease: 0.4 }),
