@@ -63,7 +63,7 @@ function gridOf(q: Patch): GridPoint[][] {
 export const BUST_PATCH = {
   margin: 1.1, // the hole is cut this many of the outline's half-widths round it: her triangles are long at her sides, and an edge
   // of one, straight in her body, bowed in across the rim once the collar is laid out round her
-  marginSmall: 1.07, // and for a bust under half Amy's old size: at 1.1 a strip of her side by her armpit turned over (1.05 to 1.08 don't, #2302)
+  marginSmall: 1.18, // and for a bust under half Amy's old size: at 1.1 a strip of her side by her armpit turned over (#2302)
   band: 1.6, // round the outline, out to this many of its half-widths, her front is eased back to her chest wall: all the way out to
   bandFull: 1.2, // this many, past the hole's edge, so the collar lies on the wall (half way, her ribs under Jess's fold folded it under)
   // The model's own small bust stands up to 3 cm proud of her chest wall from y 0.55 to 0.9, above the outline as well as in it: all
