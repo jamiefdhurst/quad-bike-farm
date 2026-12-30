@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CHARACTERS } from '../src/npc/characters.ts';
+import { figureOf } from '../src/npc/figures.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { stream } from '../src/core/random.ts';
@@ -115,6 +116,16 @@ describe('buildGirls', () => {
     expect(game.tryst).toBe(null);
     expect(game.restSpots.length).toBeGreaterThan(0);
     expect(game.restSpots.every((s) => s.kind !== 'bale' || Math.abs(s.x) >= 7)).toBe(true);
+  });
+
+  it('makes each girl once, already in the figure the save has, and natural without one (#2302)', () => {
+    for (const [save, name] of [[{ girls: { figure: 'large' } }, 'large'], [{ girls: {} }, 'natural'], [null, 'natural']]) {
+      const game = standInGame({ farm: { day: 2, save } });
+      buildGirls(game, spawns(5), 0, '', () => {});
+      expect(game.girlsFigure).toBe(name);
+      expect(game.companions).toHaveLength(CHARACTERS.length);
+      for (const c of game.companions) expect(c.made.params, `${c.name}, ${name}`).toMatchObject(figureOf(c.character.id, name));
+    }
   });
 
   it('builds nobody, with autonomy off, in a game without the girls', () => {

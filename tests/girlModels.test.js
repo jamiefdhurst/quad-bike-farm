@@ -8,28 +8,37 @@ import { buildAllGirls, measureGirl } from './helpers/girlModels.js';
 // 10,940 since her bust is drawn as rings (#1143), and its rings and the covered body her polo is cut from carry more triangles.
 // Jess 1.4 cm deeper since her bust went up to 1.5, and Amy's triangles and depth a hair different since the body her tops are cut
 // from is kept outside her (#1636). About 13,740 since her hands are split once more for the grooves between her fingers (#1674).
+// Held at both the ordinary figure and `large`, the one they had until #2302, whose numbers are as they were.
 
 const WAS = {
-  amy: { meshes: 7, tris: 13740, size: [0.499, 1.613, 0.363] },
-  jess: { meshes: 7, tris: 13736, size: [0.481, 1.553, 0.405] },
+  natural: {
+    amy: { meshes: 7, tris: 13740, size: [0.499, 1.613, 0.351] },
+    jess: { meshes: 7, tris: 13736, size: [0.481, 1.553, 0.351] },
+  },
+  large: {
+    amy: { meshes: 7, tris: 13740, size: [0.499, 1.613, 0.363] },
+    jess: { meshes: 7, tris: 13736, size: [0.481, 1.553, 0.405] },
+  },
 };
 const SIZE_TOLERANCE = 0.03; // of each side
 const TRIS_TOLERANCE = 0.05;
 
 let girls;
+const at = {};
 beforeAll(async () => {
-  girls = await buildAllGirls();
+  for (const figure of Object.keys(WAS)) at[figure] = await buildAllGirls({ figure });
+  girls = at.natural;
 });
 
 describe('the girls’ models', () => {
   it('every girl has her shape written down', () => {
-    expect(girls.map((g) => g.id).sort()).toEqual(Object.keys(WAS).sort());
+    expect(girls.map((g) => g.id).sort()).toEqual(Object.keys(WAS.natural).sort());
   });
 
-  it('keeps each girl’s meshes, triangles and size where they were', () => {
-    for (const { id, rig } of girls) {
+  it.each(Object.keys(WAS))('keeps each girl’s meshes, triangles and size where they were, %s', (figure) => {
+    for (const { id, rig } of at[figure]) {
       const now = measureGirl(rig);
-      const was = WAS[id];
+      const was = WAS[figure][id];
       expect(now.meshes, `${id} meshes`).toBe(was.meshes);
       expect(Math.abs(now.tris - was.tris) / was.tris, `${id} triangles ${now.tris} against ${was.tris}`).toBeLessThanOrEqual(TRIS_TOLERANCE);
       now.size.forEach((n, i) => expect(Math.abs(n - was.size[i]) / was.size[i], `${id} size ${now.size} against ${was.size}`).toBeLessThanOrEqual(SIZE_TOLERANCE));

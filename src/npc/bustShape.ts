@@ -37,7 +37,12 @@ export const BUST_SHAPE = {
   growSpill: 3.75,
   growTall: 0.2,
   growOut: 1.05, // (0.9 on an upright chest wall: rounded forward under it, Jess's stood 6 mm less far out)
+  // A smaller one (under 1) keeps more of its width than its depth, so it is a shallow round shape on a base of ordinary width, not a
+  // small copy of the big one stood out from a narrow base (#2302); its spill goes down with its size.
+  shrinkWide: 0.35, // the fraction narrower per unit under 1
   growLow: 0.06, // and its middle sits this much lower per unit over 1
+  baseMost: 0.58, // over this much over 1 its base is as big as it gets, and only how far it stands out goes on growing: past about 1.6
+  // the hole for a bigger base can't be traced on her chest, and she was left with no drawn bust and nothing to cut her tops from (#2302)
   maxOut: 0.31, // its outer edge never past this: her side, where her chest turns back to her arm (further, the chest wall here stands
   // in front of her real side and the collar round it folds; 0.32 did once her chest wall rounded forward, #1143)
   wallMiddle: 0.24, // her chest wall's z down her middle at the fold's height, under the model's own small bust
@@ -89,10 +94,12 @@ export function chestWall(x: number, y: number, s: BustShape = BUST_SHAPE): numb
 /** The left breast's outline on her chest for a bust size (1 is Amy's): its middle and half-widths, all body-frame. */
 export function bustOutline(size = 1, s: BustShape = BUST_SHAPE): BustOutline {
   const over = size - 1;
-  const wide = 1 + s.growWide * over;
-  const tall = 1 + s.growTall * over;
-  const low = s.growLow * over;
-  const inner = s.inner * (1 + (s.growWide / 3) * over);
+  const growWide = over < 0 ? s.shrinkWide : s.growWide;
+  const base = Math.min(over, s.baseMost);
+  const wide = 1 + growWide * base;
+  const tall = 1 + s.growTall * base;
+  const low = s.growLow * base;
+  const inner = s.inner * (1 + (growWide / 3) * base);
   const cx = Math.max(s.x, inner + 0.012); // its inner edge stays just off her middle, so the two never cross
   const outer = Math.min(s.outer * wide, s.maxOut - cx);
   const cy = s.middle - low;
@@ -104,7 +111,7 @@ export function bustOutline(size = 1, s: BustShape = BUST_SHAPE): BustOutline {
     up: (s.top - s.middle) * tall,
     down: (s.middle - s.fold) * tall + low * 0.5,
     project: s.project * (1 + s.growOut * over),
-    spill: s.spill * (1 + s.growSpill * over),
+    spill: s.spill * (over < 0 ? Math.max(0, size) : 1 + s.growSpill * over),
   };
 }
 

@@ -318,9 +318,11 @@ export interface GirlsGame {
   drivingTest?: GirlKeeps | null;
   coats?: { captureLeft(): unknown, restoreLeft(s: unknown): void } | null;
   companions?: KeptGirl[];
+  girlsFigure?: string; // read back before they are built (npc/figures.ts figureFromSave), not by restoreGirls
 }
 /** The girls as the save keeps them (captureGirls). */
 export interface SavedGirls {
+  figure?: string;
   coatsLeft: unknown;
   drivingTest: unknown;
   trick: unknown;
@@ -339,8 +341,9 @@ export interface SavedGirls {
  * The girls as plain data: { favour: { id: score }, friction, fallenOut, skills: { id: { skill: level } }, memories: { id: { kind: weight } }, romance: { id: { locked, betrayed } } }.
  * Pranks, grudges and moods belong to the day and aren't kept.
  */
-export function captureGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, coats, companions = [] }: GirlsGame): SavedGirls {
+export function captureGirls({ favour, fallingOut, skills, romance, lessons, quadCare, trick, drivingTest, coats, companions = [], girlsFigure }: GirlsGame): SavedGirls {
   return {
+    figure: girlsFigure, // which of the console's figures they have (#2302)
     coatsLeft: coats?.captureLeft(), // a wax jacket left over a quad's rack or a gate is still there in the morning (#186)
     drivingTest: drivingTest?.capture(),
     trick: trick?.capture(),

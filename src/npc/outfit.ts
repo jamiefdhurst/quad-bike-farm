@@ -3855,7 +3855,8 @@ function closesAt(layer: Made): number | null {
   return vee.halfWidth(vee.bottom) <= half ? vee.bottom : null;
 }
 
-const VEE_CLEAR = -0.003; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657)
+const VEE_CLEAR = -0.011; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657;
+// 3 mm until #2302: a shirt over a smaller bust narrows more slowly there, and a row of the placket showed through it)
 
 /**
  * The triangles of a top worn under a jumper, a wax jacket or a second polo that it hides, left undrawn (polo.js, hiddenUnder):

@@ -1,5 +1,6 @@
 import { VOICE_LINES } from './voiceLines.ts';
 import { JESS_LINES } from './jessLines.ts';
+import { DEFAULT_FIGURE, FIGURES } from './figures.ts';
 
 // The companions on the farm. They share the model, the behaviour and the voice
 // code; each has her own name, look, personality (params on top of
@@ -49,11 +50,9 @@ export const CHARACTERS = [
     overallsOdds: 1, // she pulls her boiler suit on for every job at the bench (npc/overalls.ts, #185)
     jumperTieChance: 0.5, // tidy: half the time she walks her jumper back to the rail rather than tying it round her waist (npc/jumpers.ts, #186)
     params: {
-      // The taller of the two, a balanced figure (figure.js amounts, 1 the usual shape).
+      // The taller of the two. Her figure is the default one, until the farm's save says another (figures.ts, #2302).
       height: 1.58,
-      bust: 1.0,
-      waist: 0.9,
-      hips: 0.95,
+      ...FIGURES.amy[DEFAULT_FIGURE],
       outfit: 'farmPolo',
       boredShowOffChance: 0.04,
       boredBuzzChance: 0.03, // sits on a rough one now and then, and never says why
@@ -212,11 +211,9 @@ export const CHARACTERS = [
       napProne: 0.7, // too fidgety to sleep on a quad, mostly
       blinkSlow: 1, // quick blinks
       blinkSteady: 0, // at all sorts of gaps
-      // Shorter than Amy and curvier: a fuller bust, a narrower waist and wider hips.
+      // Shorter than Amy and a little curvier at every figure (figures.ts, #2302).
       height: 1.52,
-      bust: 1.5,
-      waist: 1.25,
-      hips: 1.3,
+      ...FIGURES.jess[DEFAULT_FIGURE],
       freckles: 1, // across her nose and the tops of her cheeks, more in summer (complexion.js)
       walkSpeed: 1.4,
       boredAfterMin: 20,

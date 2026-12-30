@@ -10,6 +10,9 @@ import type { BustShape, BustOutline } from './bustShape.ts';
 import { unfold } from './garmentMesh.ts';
 import type { UnfoldVert } from './garmentMesh.ts';
 
+/** A skin map that moves nothing (unfold's points carry one): the bust is drawn in one frame throughout. */
+const SAME = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
+
 /** A point in the body frame. */
 type Tri = [number, number, number];
 
@@ -86,6 +89,9 @@ export const BUST_SHEET = {
   // lower outer side was hidden behind its front and the sheet cut inside it
   angle: 0.56, // radians either side of her front at her bust (32 degrees: wider, its top corners reached into her armpits)
   angleLow: 0.4, // and at her waist (23 degrees: her waist is narrower, and wider its collar folded round her sides there)
+  angleSmall: 0.515, // and at her bust for one under 1: a narrower base, so a narrower sheet over it (#2302)
+  angleLowSmall: 0.43, // and there for a bust under 1 (25 degrees): the figures with one have a waist less drawn in, and at 0.4 its
+  // collar folded round her sides, 9 or 10 places in every top (#2302)
   step: 0.006, // its grid this fine in angle
   low: 0.18, // from this height (just above her waistband, well below where it falls back to her: its join folded, and every top
   // with it, where the cloth under each breast lands on her belly, at 0.28, #1143)
@@ -515,7 +521,25 @@ export function patchBust(
     });
   const drawn = fillHoles(mesh, taken, { place, smoothOf, armBone, patches, front: p.front, fixed: (i) => keep(i) > 0.5 });
   if (drawn) onTheLine(drawn, p.front);
+  if (drawn && size < 1) flatJoin(drawn, p.front);
   return drawn;
+}
+
+/**
+ * The join round a small bust (#2302): its rim lies nearly level with her chest, and a triangle or two of the collar there came out
+ * turned over between its neighbours. Smoothed as the cover's join is, only the drawn points moving, over her front alone. In place.
+ */
+function flatJoin(drawn: DrawnBody, front: number): void {
+  const { positions, source } = drawn;
+  const mesh: { verts: (UnfoldVert & { at: number })[], tris: number[][] } = { verts: [], tris: [] };
+  for (let t = 0; t < positions.length / 9; t++) {
+    const c = [t * 3, t * 3 + 1, t * 3 + 2];
+    if (c.some((i) => positions[i * 3 + 2] < front)) continue;
+    mesh.tris.push(c.map((_, j) => mesh.verts.length + j));
+    for (const i of c) mesh.verts.push({ rest: [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]], skin: SAME, held: source[i] >= 0, at: i });
+  }
+  unfold(mesh);
+  for (const v of mesh.verts) positions.set(v.rest, v.at * 3);
 }
 
 /**
@@ -587,8 +611,9 @@ export function coverBust(
   const behind = c.behind;
   const polar = ([x, y, z]: number[]): Tri => [Math.atan2(x, z + behind), y, Math.hypot(x, z + behind)];
   const cart = (a: number, y: number, r: number): Tri => [r * Math.sin(a), y, r * Math.cos(a) - behind];
-  const a0 = -Math.max(c.angle, c.angleLow), a1 = -a0;
-  const half = (y: number): number => c.angleLow + (c.angle - c.angleLow) * smoothstep(o.cy - 0.25, o.cy - 0.05, y); // its half-width at a height
+  const angle = size < 1 ? c.angleSmall : c.angle, angleLow = size < 1 ? c.angleLowSmall : c.angleLow;
+  const a0 = -Math.max(angle, angleLow), a1 = -a0;
+  const half = (y: number): number => angleLow + (angle - angleLow) * smoothstep(o.cy - 0.25, o.cy - 0.05, y); // its half-width at a height
   const yLo = c.low, yHi = o.cy + (s.top - o.cy) * c.regionTop;
   const na = Math.ceil((a1 - a0) / c.step) + 1, ny = Math.ceil((yHi - yLo) / c.cell) + 1;
   const da = (a1 - a0) / (na - 1), dy = (yHi - yLo) / (ny - 1);
@@ -738,11 +763,10 @@ export function coverBust(
   if (!cover) return null;
   // Any fold left in its join (where the hole's edge zigzags) smoothed out, every corner at a point moved together: the cover is only
   // ever cut, never drawn, and a fold in it was copied into every top cut from it.
-  const same = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
   const mesh: { verts: UnfoldVert[], tris: number[][] } = { verts: [], tris: [] };
   // Only the sheet's own new points move: eased towards their neighbours, her own rounded chest and collarbone shrank into her.
   for (let i = 0; i < cover.positions.length / 3; i++) {
-    mesh.verts.push({ rest: [cover.positions[i * 3], cover.positions[i * 3 + 1], cover.positions[i * 3 + 2]], skin: same, held: cover.source[i] >= 0 });
+    mesh.verts.push({ rest: [cover.positions[i * 3], cover.positions[i * 3 + 1], cover.positions[i * 3 + 2]], skin: SAME, held: cover.source[i] >= 0 });
   }
   for (let t = 0; t < mesh.verts.length / 3; t++) mesh.tris.push([t * 3, t * 3 + 1, t * 3 + 2]);
   unfold(mesh);
@@ -761,4 +785,3 @@ export function coverBust(
   });
   return cover;
 }
-

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import * as THREE from 'three';
-import { oneGirl, pose, POSES, posedPoints, shakeWith } from './helpers/clothesThrough.js';
+import { pose, POSES, posedPoints, shakeWith } from './helpers/clothesThrough.js';
+import { buildAllGirls } from './helpers/girlModels.js';
 
 // Jess's polo open at the neck while her body gives with the shake (#1687). Her skin in the open V is a copy of her own faces lifted
 // 0.8 mm off her, and her body under it is painted the polo's colour: weighed for the shake on its own, it moved up to 18 mm from the
@@ -12,11 +13,15 @@ const HELD_LEAST = 0.0004; // metres off her: a point of it held still nearer th
 const HALF_LIFT = 0.0004; // half the V's skin's lift off her (0.8 mm, polo.js buildInset)
 const NEARER = 0.00025; // metres short of that, or of its gap held still where that is less (a crease), a point of it may come
 
-describe("Jess's open polo while her body shakes", () => {
+// At her ordinary figure and at the one she had until #2302, where the shake throws her furthest.
+describe.each([['natural', 2], ['large', 3]])("Jess's open polo while her body shakes, %s", (figure, leastCm) => {
   let rig;
   let base;
   beforeAll(async () => {
-    ({ rig, base } = await oneGirl('jess'));
+    const { OUTFITS } = await import('../src/npc/outfit.ts');
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
+    [{ rig }] = await buildAllGirls({ paint: true, only: 'jess', figure });
+    base = OUTFITS[CHARACTERS.find((c) => c.id === 'jess').params.outfit];
   }, 60000);
   afterEach(() => shakeWith(null));
 
@@ -25,8 +30,8 @@ describe("Jess's open polo while her body shakes", () => {
       const { restyle, bodyMesh } = await import('../src/npc/outfit.ts');
       const { completeStyle } = await import('../src/npc/outfits.ts');
       const { BodyShake } = await import('../src/npc/bodyShakeView.ts');
-      const { CHARACTERS } = await import('../src/npc/characters.ts');
-      const { bust, waist, hips } = CHARACTERS.find((c) => c.id === 'jess').params;
+      const { figureOf } = await import('../src/npc/figures.ts');
+      const { bust, waist, hips } = figureOf('jess', figure);
       restyle(rig, { ...base, poloOpen: open }, completeStyle({ kind: 'polo' }));
       const body = bodyMesh(rig);
       let vee = null;
@@ -69,7 +74,7 @@ describe("Jess's open polo while her body shakes", () => {
           shakeWith(null);
         }
       }
-      expect(shaker.bustCm).toBeGreaterThan(3);
+      expect(shaker.bustCm).toBeGreaterThan(leastCm);
       // Where it is all but on her at a crease, it is drawn a hair nearer than its depth, so her body doesn't flicker through there.
       if (leastHeld.gap < HELD_LEAST) expect(vee.material.polygonOffset && vee.material.polygonOffsetFactor < 0, `the skin in the V ${(leastHeld.gap * 1000).toFixed(2)} mm off her held still, ${leastHeld.where}`).toBe(true);
       expect(worst.nearer, `the skin in the V ${(worst.left * 1000).toFixed(2)} mm in front of its spot on her (${(worst.held * 1000).toFixed(2)} mm held still), ${worst.where}`).toBeLessThan(NEARER);

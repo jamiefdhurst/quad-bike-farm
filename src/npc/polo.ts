@@ -800,6 +800,7 @@ export function tuckSleeves(
   const [cx, , cz] = bones.Neck;
   const around = faceGrid(outer, 0.04);
   const anyArm = boneNames.map((n) => /^(Left|Right)(Arm|ForeArm|Hand)$/.test(n));
+  const tucked = new Set<GarmentVert>();
   for (const v of inner.verts) {
     if (v.weights.reduce((s, [b, w]) => s + (anyArm[b] ? w : 0), 0) >= 0.3) continue;
     const c = [cx, v.rest[1], cz];
@@ -823,9 +824,40 @@ export function tuckSleeves(
     const rest = add(c, scale(dir, Math.max(d - most, there - gap)));
     v.rest = rest;
     v.bind = unskin(v.skin, rest);
+    tucked.add(v);
     moved++;
   }
+  smoothTuck(inner, tucked, bones.Neck[2]);
   return moved;
+}
+
+/**
+ * Smooths what tucking folded down her front (#2302): points taken in by different amounts passed each other in the opening of the layer
+ * over them, and a piece between them turned over. Only the points it moved are eased, on the triangles round them. In place.
+ */
+function smoothTuck(inner: GarmentMesh, tucked: Set<GarmentVert>, front: number): void {
+  if (!tucked.size) return;
+  const ids = new Map<number, number>();
+  const verts: { rest: V3, bind: V3, skin: GarmentVert['skin'], held: boolean, of: GarmentVert }[] = [];
+  const tris: number[][] = [];
+  for (const t of inner.tris) {
+    if (!t.some((i) => tucked.has(inner.verts[i])) || t.some((i) => inner.verts[i].rest[2] < front)) continue;
+    tris.push(t.map((i) => {
+      let at = ids.get(i);
+      if (at === undefined) {
+        at = verts.length;
+        ids.set(i, at);
+        const v = inner.verts[i];
+        verts.push({ rest: v.rest, bind: v.bind, skin: v.skin, held: !tucked.has(v) || !!v.edge, of: v });
+      }
+      return at;
+    }));
+  }
+  unfold({ verts, tris }, { rounds: 25 });
+  for (const v of verts) {
+    v.of.rest = v.rest;
+    v.of.bind = v.bind;
+  }
 }
 
 /**
@@ -866,6 +898,8 @@ function offsetNormals(mesh: GarmentMesh, rounds: (v: GarmentVert) => number): V
 /** Lines a top is cut along that have its cloth on both sides: not edges where what is under it shows (hiddenUnder). */
 const SEAMS = ['cuffBand'];
 
+const BESIDE = 0.014; // this near a layer's neck edge (m), what is under it stays drawn (hiddenUnder, #2302)
+
 /** The nearest face found so far: its point nearest, the square of how far that is, its index and its corners. */
 interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
 
@@ -885,6 +919,16 @@ export function hiddenUnder(
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
   const reach2 = reach * reach;
+  const besideNeck = (p: V3): boolean => {
+    let beside = false;
+    around.within(p, () => (beside ? 0 : BESIDE * BESIDE), (t) => {
+      if (beside || !outer.tris[t].some((n) => outer.verts[n].edge === 'neck')) return;
+      const [a, b, e] = outer.tris[t].map((n) => outer.verts[n].rest);
+      closestInto(p, a, b, e, spot);
+      beside = Math.hypot(p[0] - spot[0], p[1] - spot[1], p[2] - spot[2]) < BESIDE;
+    });
+    return beside;
+  };
   const flags = inner.verts.map((v) => {
     if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
@@ -906,6 +950,9 @@ export function hiddenUnder(
     // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
     // down an open V beside its edge, and what is under it there shows in the opening.
     if (corners.some((c) => (c.edge && !seam.has(c.edge)) || !c.normal)) return false;
+    // Nor within a few millimetres of its neck's edge, whichever of its faces is nearest: beside a front worn open, what is under it is
+    // seen past the edge from in front (#2302).
+    if (ownEdges && besideNeck(p)) return false;
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
     return dot(sub(v.rest, best.q), n) < through;
@@ -2223,8 +2270,20 @@ export function insetPatch(body: TopBody, vee: Vee, p: TopCut = POLO): GarmentMe
   // Along the faces at each corner alone, a piece across one of her creases had its corners pushed apart and turned over (#1134).
   const lift = areaNormalsNear(patch, 0.015);
   patch.verts.forEach((v, i) => {
-    v.rest = add(v.rest, scale(lift[i], 0.0008));
+    // Half as far under the cloth beside the V's top, where a fully open polo hugs her: on a smaller bust it came level with the cloth (#2302).
+    const under = smooth01((-vee.field(v) - 0.001) / 0.001) * smooth01((v.rest[1] - vee.top + 0.06) / 0.02);
+    v.rest = add(v.rest, scale(lift[i], 0.0008 * (1 - 0.5 * under)));
     v.bind = unskin(v.skin, v.rest);
+  });
+  // A piece under a millimetre across that is turned over all the same faces out as her skin round it does (#2302): it is drawn on both
+  // sides, so only its light was wrong.
+  patch.tris = patch.tris.map((t) => {
+    const [a, b, c] = t.map((i) => patch.verts[i].rest);
+    const n = cross(sub(b, a), sub(c, a));
+    const longest = Math.max(...[[a, b], [b, c], [c, a]].map(([u, w]) => Math.hypot(...sub(u, w))));
+    if (Math.hypot(...n) > 0.001 * longest) return t;
+    const skin = t.map((i) => applySkinDir(patch.verts[i].skin, patch.verts[i].normal)).reduce((s, x) => add(s, x));
+    return dot(n, skin) < 0 ? [t[0], t[2], t[1]] : t;
   });
   // Her cleavage, drawn on: her body is a few flat faces there with no dip of its own to show. A soft shadow down her middle,
   // fading in from a little above the fullest part of her bust (the furthest-forward point of her chest either side).

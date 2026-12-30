@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { stream, chances } from '../core/random.ts';
 import { CHARACTERS } from './characters.ts';
+import { figureFromSave, figureOf, type FigureName } from './figures.ts';
 import { girlsLeftOut } from './leftOut.ts';
 import { Companion } from './companion.ts';
 import { DEFAULT_COMPANION_PARAMS } from './companionParams.ts';
@@ -111,7 +112,7 @@ export interface GirlsLoadGame {
   wind: unknown;
   daylight?: { darkness: number };
   farmSeed: number;
-  farm: { day: number };
+  farm: { day: number, save?: unknown };
   seed: number;
   girlsAuto: boolean;
   sunWarmth(): number;
@@ -119,6 +120,7 @@ export interface GirlsLoadGame {
   girlRide(c: Girl): unknown;
   sightsFor(c: Girl): unknown;
   // Put on the game here.
+  girlsFigure: FigureName;
   talkFloor: { left: number, banter: boolean };
   companions: Girl[];
   favour: InstanceType<typeof Favour>;
@@ -186,6 +188,8 @@ export function buildGirls(game: GirlsLoadGame, spawns: Spawn[], home: number, s
   // A game without the girls (npc/leftOut.ts): nobody is built, and with autonomy off nothing waits on them to start.
   const leftOut = girlsLeftOut(search);
   if (leftOut) game.girlsAuto = false;
+  // Their figures as the farm's save has them (npc/figures.ts), read before they are made so only the chosen one is ever shaped.
+  game.girlsFigure = figureFromSave(game.farm.save);
   game.companions = (leftOut ? [] : CHARACTERS).map((character, i) => makeGirl(game, character, homes[i % homes.length].quad, floor));
 
   built();
@@ -252,7 +256,7 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
     world: game.world,
     quad,
     gltf: game.models.companion,
-    params: { ...DEFAULT_COMPANION_PARAMS, ...character.params },
+    params: { ...DEFAULT_COMPANION_PARAMS, ...character.params, ...figureOf(character.id, game.girlsFigure) },
     name: character.name, iris: character.iris, // and the colour of her eyes (npc/eyes.ts)
     chance: chances(game.seed, 'girl', character.id), // every chance she takes is from a stream of her own (core/random.ts)
   }]);

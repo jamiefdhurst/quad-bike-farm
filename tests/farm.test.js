@@ -3,6 +3,7 @@ import { SAVE_KEY, SAVE_VERSION, DEFAULT_FARM_PARAMS as P, readSave, writeSave, 
 import { MotWear } from '../src/farm/mot.ts';
 import { BodyAge, DEFAULT_BODY_AGE_PARAMS } from '../src/vehicle/bodyAge.ts';
 import { Bonnet, Seat } from '../src/vehicle/bonnet.ts';
+import { FIGURE_NAMES, figureFromSave, setFigure } from '../src/npc/figures.ts';
 import { captureVehicle, restoreVehicle, overnight, savedFaults, captureGirls, restoreGirls, GAINED_A_RADIATOR } from '../src/farm/farmState.ts';
 import { EngineModel } from '../src/engine/engineModel.ts';
 import { Spotlamps } from '../src/vehicle/spotlamps.ts';
@@ -471,6 +472,20 @@ describe('a body worn with use, from one day to the next (#123)', () => {
 });
 
 describe('the girls from one day to the next', () => {
+  it('keep the figure the console gave them, and are natural in a save from before it (#2302)', () => {
+    for (const name of FIGURE_NAMES) {
+      const game = { ...girls(), girlsFigure: 'natural', companions: [] };
+      setFigure(game, name);
+      const s = memoryStorage();
+      expect(writeSave(s, save({ girls: captureGirls(game) }))).toBe(true);
+      expect(figureFromSave(readSave(s)), name).toBe(name);
+    }
+    const old = memoryStorage();
+    writeSave(old, save({ girls: captureGirls(girls()) }));
+    expect('figure' in readSave(old).girls).toBe(false);
+    expect(figureFromSave(readSave(old))).toBe('natural');
+  });
+
   it('keep half their favour and all you taught them', () => {
     const a = girls();
     a.favour.scores.amy = 10;
