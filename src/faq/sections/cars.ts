@@ -56,6 +56,13 @@ export const CARS = {
       tip: "The Finch is Amy's and the Griffin is Jess's. They park in the yard beside the garden wall.",
     },
     {
+      q: 'Can I tell a car I bought from Amy\'s or Jess\'s?',
+      a: `Yes. Every car, Moorland and old bike that comes to the farm has a number plate of its own, right for its age, and keeps it: a letter at the end for the 1970s and
+          early 80s, a letter at the front for the later 80s and 90s, and silver on black before 1973. A Finch you buy has none of Amy's L plates, and a Griffin has none of
+          Jess's things: no grey wing, no stickers and no spoiler.`,
+      tip: 'Every road vehicle has its own number plate. The year letter says how old it is.',
+    },
+    {
       q: 'Can I drive their cars?',
       a: `Yes: look at one and press <kbd>Space</kbd> to get in the driver's seat. They drive like the Moorlands: <kbd>K</kbd> for the key, hold <kbd>R</kbd> to start,
           <kbd>Shift</kbd> for the clutch and the number keys for the gears (four in the Finch, five in the Griffin). The Finch has a choke (<kbd>Q</kbd> and <kbd>Z</kbd>) for a cold start;

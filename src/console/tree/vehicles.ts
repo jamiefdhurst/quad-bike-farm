@@ -23,6 +23,7 @@ import { angleName, BLADE_ANGLE_OF } from '../../vehicle/snowBlade.ts';
 import { chainWheels } from '../../vehicle/snowChains.ts';
 import { describeRadioStation } from '../../vehicle/radiosHost.ts';
 import { backSummary } from '../../debug/loadDebug.ts';
+import { plateOf } from '../../vehicle/ownPlates.ts';
 import { num, ro, flag, text, choice } from './values.ts';
 import type { RadiosGame } from '../../vehicle/radiosHost.ts';
 import type { LoadDebugGame } from '../../debug/loadDebug.ts';
@@ -126,6 +127,7 @@ export function vehiclesBranches({ g, where, tuningTree }: Pick<TreeContext<Vehi
         topRpm: ro(() => u().topRpm ?? 0, 'rpm', 'dealt at the start'),
         tune: tuningTree((n) => n.startsWith(`${u().name}/`), `${u().name}/`),
       };
+      if (plateOf(u().spec)) out.registration = text(() => plateOf(u().spec) ?? '', 'what its number plates say: its own if you bought or spawned it, dealt right for its age');
       if (q().lights) out.lights = choice(LIGHT_MODES, () => lights().mode, (v) => lights().set(v), 'the UTV light switch');
       if (q().barLights) out.lights = choice(barLights().modes, () => barLights().mode, (v) => barLights().set(v), 'the lights switch on the bars (off, low is dipped, high is main beam; the yellow\'s plain switch has only off and low)');
       if (q().snorkel.canFit) {

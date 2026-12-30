@@ -118,7 +118,7 @@ export const BIG = {
     },
     {
       q: 'Do brand-new vehicles ever come up in the small ads?',
-      a: `Now and then, about one ad in twenty-five. A brand-new one says so on its card ("Brand new, delivery hours only", or "unregistered" for a road vehicle) and costs
+      a: `Now and then, about one ad in twenty-five. A brand-new one says so on its card ("Brand new, delivery hours only", or "just registered" for a road vehicle, on this year's number plate) and costs
           well over the going rate, nearly twice what a tidy second-hand one costs, with no haggling. It arrives spotless: no wear, no faults, no quirks, matching new tyres
           at the right pressure, and nobody has been at its settings, and it runs sweetly. From then on it wears like any other, so how long it stays that way is up to you.
           The old bike is never sold new.`,
