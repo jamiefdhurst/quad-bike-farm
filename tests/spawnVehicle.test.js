@@ -93,6 +93,14 @@ describe('putting a vehicle on the farm at once (#2006)', () => {
     }
   });
 
+  it('has the crack in its plastics drawn at once, not in a frame after (#2334)', () => {
+    const { g, build, join } = farm();
+    let drawn = 0;
+    const cracked = (r, s) => { const unit = build(r, s); unit.quad.syncPlastics = () => drawn++; return unit; };
+    spawnVehicle(g, 'hornet', 'project-broken', { build: cracked, join });
+    expect(drawn).toBe(1);
+  });
+
   it('is normal with no condition, and stands on free ground on the yard, facing the way you face', () => {
     const { g, build, join } = farm();
     const { unit, said } = spawnVehicle(g, 'farm300', undefined, { build, join });
