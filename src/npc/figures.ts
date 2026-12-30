@@ -14,13 +14,13 @@ export const DEFAULT_FIGURE: FigureName = 'natural';
 
 export const FIGURES = {
   amy: {
-    natural: { bust: 0.55, waist: 0.87, hips: 0.91 },
+    natural: { bust: 0.4, waist: 0.87, hips: 0.91 },
     medium: { bust: 0.75, waist: 0.88, hips: 0.92 },
     large: { bust: 1.0, waist: 0.9, hips: 0.95 }, // as she was until #2302
     huge: { bust: 1.35, waist: 0.95, hips: 1.0 },
   },
   jess: {
-    natural: { bust: 0.7, waist: 1.0, hips: 1.15 },
+    natural: { bust: 0.55, waist: 1.0, hips: 1.15 },
     medium: { bust: 1.0, waist: 1.1, hips: 1.2 },
     large: { bust: 1.5, waist: 1.25, hips: 1.3 }, // as she was until #2302 (#1636)
     huge: { bust: 1.8, waist: 1.28, hips: 1.4 }, // a waist of 1.35 leaves her tops nothing to be cut from (bustPatch.ts)
