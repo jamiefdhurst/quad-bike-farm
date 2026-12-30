@@ -34,7 +34,7 @@ it('is drawn with its wheels where they stand against the body in play', async (
   expect(Math.abs(down - T185_STOOD)).toBeLessThan(0.008);
 });
 
-describe.each([['hanging', 0], ['stood on its wheels', T185_STOOD], ['at the bottom of its travel', TRAVEL]])('the old three-wheeler %s', (_, lift) => {
+describe.each([['hanging', 0], ['stood on its wheels', T185_STOOD], ['at the bottom of its travel (its mudguard checked only to the 12.5 cm it clears)', TRAVEL]])('the old three-wheeler %s', (_, lift) => {
   let model;
   const part = (name) => model.getObjectByName(name);
   const at = (o, x = 0, y = 0, z = 0) => part('bodyRoot').worldToLocal(o.localToWorld(new THREE.Vector3(x, y, z)));
