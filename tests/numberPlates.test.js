@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import * as THREE from 'three';
 import { readRegistration, dealRegistration, THIS_YEAR } from '../src/world/registrations.ts';
 import { LETTERING, PLATE_SIZES, plateCharacter, plateLetters, plateScrews, plateStyle } from '../src/world/numberPlateFace.ts';
 import { PLATE_YEARS, KNOWN_REGISTRATIONS, registrationFor } from '../src/farm/registrations.ts';
@@ -212,12 +213,23 @@ describe('the vehicles that come', () => {
     const m = market();
     const hers = { finch: named(built(specs.finch), (n) => n === 'finchLPlate'), griffin: new Set(named(built(specs.griffin), Boolean)) };
     expect(hers.finch).toHaveLength(2);
-    for (const n of ['jessSticker', 'jessStrip', 'jessSpoiler', 'primerWing']) expect([...hers.griffin], n).toContain(n);
+    expect(named(built(specs.finch), (n) => n === 'amysAtlas')).toHaveLength(1);
+    for (const n of ['jessSticker', 'jessStrip', 'jessSpoiler', 'primerWing', 'roadWheel_steel']) expect([...hers.griffin], n).toContain(n);
     for (const model of ['finch', 'griffin']) {
       const bought = built(usedSpec(specs[model], spawn(m, model)));
       const advertised = pictureModel(adSpec(specs[model], 'KPB 413V')).model;
-      for (const car of [bought, advertised]) expect(named(car, (n) => n === 'finchLPlate' || n === 'primerWing' || n.startsWith('jess')), model).toEqual([]);
+      for (const car of [bought, advertised]) expect(named(car, (n) => n === 'finchLPlate' || n === 'amysAtlas' || n === 'primerWing' || n === 'roadWheel_steel' || n.startsWith('jess')), model).toEqual([]);
     }
+  });
+
+  it('gives a Griffin that isn\'t Jess\'s a plain exhaust and all four trims, not her chrome can and her missing one', () => {
+    const across = (car) => new THREE.Box3().setFromObject(car.getObjectByName('silencer')).getSize(new THREE.Vector3()).x;
+    const [hers, bought] = [built(specs.griffin), built(usedSpec(specs.griffin, spawn(market(), 'griffin')))];
+    expect(across(hers)).toBeCloseTo(0.11, 2);
+    expect(across(bought)).toBeLessThan(0.07);
+    expect(bought.getObjectByName('silencer').material.color.getHex()).not.toBe(hers.getObjectByName('silencer').material.color.getHex());
+    expect(named(hers, (n) => n === 'roadWheel_trim')).toHaveLength(3);
+    expect(named(bought, (n) => n === 'roadWheel_trim')).toHaveLength(4);
   });
 
   it('keeps the farm\'s own, the girls\' and yours as they were', () => {

@@ -310,7 +310,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     root.add(front);
   }
 
-  // The tail: the tall lamps with their smoked band, the bumper, the exhaust (hers is a big chrome can).
+  // The tail: the tall lamps with their smoked band, the bumper, the exhaust: hers is a big chrome can, and any other's the plain pipe it left the factory with (#2301).
   function tail() {
     for (const piece of [P.tailRed, mirrored(P.tailRed)]) add(fluteLens(panelGeometry(piece), M.tail, 'tail'), M.tail, root); // its prisms, which set it apart from red paint
     putPair(root, P.tailSmoke, M.smoked);
@@ -324,11 +324,13 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21); // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front
     // A double-skinned chrome tube you can look into: the outer wall, a dark liner, a rolled lip and a baffle deep inside, each named, so it comes off with it (#1615).
     const can = (g: THREE.BufferGeometry, mat: THREE.Material, name: string, z: number) => add(g, mat, root, name).position.set(NX, 0.22, ez + z);
-    const wall = (r: number, inner: number, long: number) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a, h)), 20).rotateX(Math.PI / 2);
-    can(wall(0.055, 0.0535, 0.22), M.chrome, 'silencer', 0.1);
+    const k = own ? 1 : 0.58; // how thick it is, against hers
+    const steel = own ? M.chrome : M.rust;
+    const wall = (r: number, inner: number, long: number) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a * k, h)), 20).rotateX(Math.PI / 2);
+    can(wall(0.055, 0.0535, 0.22), steel, 'silencer', 0.1);
     can(wall(0.053, 0.047, 0.2), M.black, 'silencerLiner', 0.105);
-    can(new THREE.TorusGeometry(0.0525, 0.007, 6, 20), M.chrome, 'silencerLip', 0);
-    can(new THREE.CircleGeometry(0.048, 20).rotateY(Math.PI), M.black, 'silencerBaffle', 0.14);
+    can(new THREE.TorusGeometry(0.0525 * k, 0.007 * k, 6, 20), steel, 'silencerLip', 0);
+    can(new THREE.CircleGeometry(0.048 * k, 20).rotateY(Math.PI), M.black, 'silencerBaffle', 0.14);
     can(wall(0.022, 0.018, 0.04), M.black, 'silencerMouth', 0.12);
   }
 }

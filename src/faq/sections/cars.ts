@@ -59,7 +59,7 @@ export const CARS = {
       q: 'Can I tell a car I bought from Amy\'s or Jess\'s?',
       a: `Yes. Every car, Moorland and old bike that comes to the farm has a number plate of its own, right for its age, and keeps it: a letter at the end for the 1970s and
           early 80s, a letter at the front for the later 80s and 90s, and silver on black before 1973. A Finch you buy has none of Amy's L plates, and a Griffin has none of
-          Jess's things: no grey wing, no stickers and no spoiler.`,
+          Jess's things: no grey wing, no stickers, no spoiler and no big exhaust, and it has all four wheel trims.`,
       tip: 'Every road vehicle has its own number plate. The year letter says how old it is.',
     },
     {

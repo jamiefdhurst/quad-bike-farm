@@ -444,6 +444,38 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, own = true, 
     }, parent);
   }
 
+  /** Amy's road atlas, on the rear seat: hers alone too. */
+  function roadAtlas() {
+    // The atlas: a thin book lying on the rear seat with a cover (blue, with its title and a map's lines), its back edge short of the glass.
+    const atlas = label(0.22, 0.28, 700, (g, Wd, H) => {
+      g.fillStyle = '#1f4f98';
+      g.fillRect(0, 0, Wd, H);
+      g.fillStyle = '#f2e9b8';
+      g.fillRect(Wd * 0.08, H * 0.1, Wd * 0.84, H * 0.3);
+      g.fillStyle = '#17306a';
+      fitText(g, 'ROAD ATLAS', Wd / 2, H * 0.2, H * 0.1, Wd * 0.74);
+      fitText(g, 'OF BRITAIN', Wd / 2, H * 0.31, H * 0.09, Wd * 0.66);
+      g.strokeStyle = '#e8d16a';
+      g.lineWidth = Math.max(1, Wd * 0.012);
+      g.beginPath();
+      g.moveTo(Wd * 0.08, H * 0.9);
+      g.lineTo(Wd * 0.4, H * 0.62);
+      g.lineTo(Wd * 0.62, H * 0.74);
+      g.lineTo(Wd * 0.92, H * 0.5);
+      g.moveTo(Wd * 0.3, H * 0.95);
+      g.lineTo(Wd * 0.55, H * 0.6);
+      g.stroke();
+    }, inside);
+    if (atlas.material instanceof THREE.Material) atlas.material.transparent = false; // opaque, and 4 mm above its book's top, so it never fights it or drops out
+    atlas.rotation.x = -Math.PI / 2;
+    atlas.rotation.z = 0.2;
+    const seatTop = BENCH_Y + 0.004; // the rear cushion's top, a little over it where it bows
+    atlas.name = 'amysAtlas';
+    atlas.position.set(0.3, seatTop + 0.01 + 0.015 + 0.004, -0.98);
+    rbox(0.22, 0.015, 0.28, 0.003, INNER, 0.3, seatTop + 0.01 + 0.0075, -0.98, inside).rotation.y = -0.2; // its pages, lying on the rear seat
+    quad.userData.liveMaterials.push(atlas.material); // (the cover is left to the mud coat alone: it stays as drawn)
+  }
+
   /** One of Amy's L plates, taped on a bumper: hers alone, so not on a Finch that isn't (#2301). */
   function lPlate(x: number, z: number, turn: number) {
     const lp = buildLPlate();
@@ -638,34 +670,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, own = true, 
       const g = rockers.rockerRadio;
       if (g) g.rotation.x += ((state.radioOn ? 0.15 : -0.15) - g.rotation.x) * 0.5;
     };
-    // Amy's road atlas, on the rear seat.
-    // The atlas: a thin book lying on the rear seat with a cover (blue, with its title and a map's lines), its back edge short of the glass.
-    const atlas = label(0.22, 0.28, 700, (g, Wd, H) => {
-      g.fillStyle = '#1f4f98';
-      g.fillRect(0, 0, Wd, H);
-      g.fillStyle = '#f2e9b8';
-      g.fillRect(Wd * 0.08, H * 0.1, Wd * 0.84, H * 0.3);
-      g.fillStyle = '#17306a';
-      fitText(g, 'ROAD ATLAS', Wd / 2, H * 0.2, H * 0.1, Wd * 0.74);
-      fitText(g, 'OF BRITAIN', Wd / 2, H * 0.31, H * 0.09, Wd * 0.66);
-      g.strokeStyle = '#e8d16a';
-      g.lineWidth = Math.max(1, Wd * 0.012);
-      g.beginPath();
-      g.moveTo(Wd * 0.08, H * 0.9);
-      g.lineTo(Wd * 0.4, H * 0.62);
-      g.lineTo(Wd * 0.62, H * 0.74);
-      g.lineTo(Wd * 0.92, H * 0.5);
-      g.moveTo(Wd * 0.3, H * 0.95);
-      g.lineTo(Wd * 0.55, H * 0.6);
-      g.stroke();
-    }, inside);
-    if (atlas.material instanceof THREE.Material) atlas.material.transparent = false; // opaque, and 4 mm above its book's top, so it never fights it or drops out
-    atlas.rotation.x = -Math.PI / 2;
-    atlas.rotation.z = 0.2;
-    const seatTop = BENCH_Y + 0.004; // the rear cushion's top, a little over it where it bows
-    atlas.position.set(0.3, seatTop + 0.01 + 0.015 + 0.004, -0.98);
-    rbox(0.22, 0.015, 0.28, 0.003, INNER, 0.3, seatTop + 0.01 + 0.0075, -0.98, inside).rotation.y = -0.2; // its pages, lying on the rear seat
-    quad.userData.liveMaterials.push(atlas.material); // (the cover is left to the mud coat alone: it stays as drawn)
+    if (own) roadAtlas();
 
     for (const [name, seat] of Object.entries(c.seats)) frontSeat(name, seat);
     // The back seat: one bench shaped for two, in the same cloth, on its black box.

@@ -261,7 +261,7 @@ export function buildGriffinModel(
 
   const car = finishCar(quad, root, c, {
     wheels: layoutWheels,
-    wheelFor: (w) => buildWheel(w, w.name === 'wheel_rr'),
+    wheelFor: (w) => buildWheel(w, own && w.name === 'wheel_rr'),
     amber: PAL.amber,
     smoke: PAL.smoke,
     tailMat,
