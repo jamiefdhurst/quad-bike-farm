@@ -46,9 +46,9 @@ export function rb300Grip(): THREE.BufferGeometry {
   return merged(parts);
 }
 
-/** One of the two bare levers, from its pivot out to the ball: `s` +1 for the left. */
+/** One of the two bare levers, from its pivot, thin enough there to stay down in its perch, out to the ball: `s` +1 for the left. */
 export const rb300Lever = (s: number): THREE.BufferGeometry =>
-  blade(([[-0.010, 0, 0], [0.016, 0.003, 0.008], [0.048, 0.013, 0.014], [0.090, 0.026, 0.004], [0.130, 0.037, -0.008], [0.168, 0.048, -0.010]] as const).map(([x, y, z]): Vec3 => [s * x, y, z]), (t) => 0.0092 - 0.0042 * Math.min(1, t * 1.4), 0.66, 0.0086);
+  blade(([[-0.010, -0.002, 0], [0.016, 0.0015, 0.008], [0.048, 0.013, 0.014], [0.090, 0.026, 0.004], [0.130, 0.037, -0.008], [0.168, 0.048, -0.010]] as const).map(([x, y, z]): Vec3 => [s * x, y, z]), (t) => Math.min(0.0070 + 0.022 * t, 0.0092 - 0.0042 * Math.min(1, t * 1.4)), 0.66, 0.0086);
 
 type Sheet = ReturnType<typeof decalSheet>;
 
@@ -113,15 +113,15 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): void {
   const pivot = at(-0.0040, 0.0330, 0.0020);
   const [adjusts, leaves] = [at(0.0220, 0.0300, 0.0020), at(0.0620, 0.0270, 0.0020)];
   put(merged([
-    clampRing(0, 0.0200, 0.0166), box(0.0190, 0.0160, 0.0140, 0, 0.0160, 0.0010, 0.0030), plate([[-0.0130, 0.0180], [0.0160, 0.0190], [0.0180, 0.0370], [0.0020, 0.0430], [-0.0120, 0.0400]], -0.0060, 0.0155, 0.0024),
+    clampRing(0, 0.0200, 0.0166), box(0.0190, 0.0160, 0.0140, 0, 0.0160, 0.0010, 0.0030), plate([[-0.0130, 0.0180], [0.0160, 0.0190], [0.0180, 0.0370], [0.0020, 0.0430], [-0.0120, 0.0400]], -0.0060, 0.0178, 0.0024),
   ]).applyMatrix4(P), MAT.plastic, bars);
-  put(merged([hexBolt([0, -0.0140, 0.0040], [0, -0.0190, 0.0040], 0.0052), hexBolt([-0.0040, 0.0330, 0.0070], [-0.0040, 0.0330, 0.0130], 0.0060)]).applyMatrix4(P), MAT.steel, bars);
+  put(merged([hexBolt([0, -0.0140, 0.0040], [0, -0.0190, 0.0040], 0.0052), hexBolt([-0.0040, 0.0330, 0.0090], [-0.0040, 0.0330, 0.0152], 0.0060)]).applyMatrix4(P), MAT.steel, bars);
   put(turned(adjusts, leaves, [[0.0001, -0.007], [0.0086, -0.007], [0.0086, -0.001], [0.0058, 0], [0.0058, 0.005], [0.0001, 0.005]], 12), agedSteel, bars);
   put(boot(v3(adjusts).lerp(v3(leaves), 0.08), leaves, 0.0086, 0.0050, 3, 8), MAT.rubber, bars);
   const lock = movingIn(bars, 'parkBrakeLever', new THREE.Matrix4().makeTranslation(...pivot));
   put(rb300Lever(1), MAT.alloy, lock);
   // The parking lock: a little black lever by the pivot, and the red pawl that stands out of its slot over the lever while it is held.
-  put(plate([[-0.0050, 0], [0.0050, 0], [0.0040, 0.0190], [-0.0010, 0.0230], [-0.0050, 0.0190]], 0.0096, 0.0034, 0.0008).translate(-0.0040, 0.0300, 0).applyMatrix4(P), MAT.frame, bars);
+  put(plate([[-0.0050, 0], [0.0050, 0], [0.0040, 0.0190], [-0.0010, 0.0230], [-0.0050, 0.0190]], 0.0118, 0.0034, 0.0008).translate(-0.0040, 0.0300, 0).applyMatrix4(P), MAT.frame, bars);
   const slot = new THREE.Matrix4().makeTranslation(pivot[0] + 0.0030, pivot[1] + 0.0108, pivot[2] - 0.0150);
   put(rib(0.0140, 0.0016, 0.0060, 0, 0, 0).applyMatrix4(slot), MAT.hole, bars, 'parkBrakeSlot');
   const pawl = new THREE.Group();
@@ -156,9 +156,9 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): void {
   put(merged([
     clampRing(0.0060, 0.0170, 0.0170), box(0.0160, 0.0120, 0.0140, 0.0060, -0.0165, 0.0050, 0.0026), box(0.0180, 0.0170, 0.0150, 0.0060, 0.0170, 0.0020, 0.0030),
     box(0.0520, 0.0370, 0.0270, lid[0], lid[1], 0.0130, 0.0030), box(0.0580, 0.0430, 0.0070, lid[0], lid[1], 0.0290, 0.0024),
-    plate([[0, 0.0200], [0.0380, 0.0240], [0.0420, 0.0400], [0.0320, 0.0470], [0, 0.0500]], -0.0060, 0.0160, 0.0024), // out to the lever's pivot
+    plate([[0, 0.0200], [0.0380, 0.0240], [0.0420, 0.0400], [0.0320, 0.0470], [0, 0.0500]], -0.0060, 0.0178, 0.0024), // out to the lever's pivot
   ]).applyMatrix4(R), MAT.plastic, bars);
-  put(merged([hexBolt([0.0060, -0.0200, 0.0070], [0.0060, -0.0285, 0.0070], 0.0062), hexBolt([0.0330, 0.0360, 0.0080], [0.0330, 0.0360, 0.0130], 0.0060)]).applyMatrix4(R), MAT.steel, bars);
+  put(merged([hexBolt([0.0060, -0.0200, 0.0070], [0.0060, -0.0285, 0.0070], 0.0062), hexBolt([0.0330, 0.0360, 0.0090], [0.0330, 0.0360, 0.0152], 0.0060)]).applyMatrix4(R), MAT.steel, bars);
   const screws: Vec3[] = [[lid[0] - 0.0215, lid[1] - 0.0030, 0.0327], [lid[0] + 0.0215, lid[1] + 0.0030, 0.0327]];
   put(merged([...screws.map((s) => screwHead(...s, 0.0044)), turned([-0.0230, 0.0190, 0.0115], [-0.0230, 0, 0.0115], [[0.0100, 0], [0.0100, 0.0016], [0.0082, 0.0020]], 16)]).applyMatrix4(R), MAT.chrome, bars);
   put(merged(screws.flatMap((s) => screwCross(...s, 0.0044))).applyMatrix4(R), MAT.hole, bars);

@@ -11,7 +11,7 @@ import { poseSeat } from '../src/vehicle/underSeat.ts';
 import { quadLayout } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { unseenParts } from './helpers/seenParts.js';
-import { openTubeEnds } from './helpers/tubeEnds.js';
+import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 
 // Every part the game finds on the Farm 300 (#2331), the Bruin (#2332) and the RB300 (#2333) by name and what each does, made and passing on each model before its body
 // was built again from photos, so that nothing it had was lost in the rebuild. The plastics' own names are in PLASTICS, as only their looks matter.
@@ -496,6 +496,70 @@ describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again fro
     m.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) (/Cable$/.test(o.name) ? cables : solids).push(o); });
     expect(cables.length).toBeGreaterThan(1);
     expect(openTubeEnds(cables, solids)).toEqual([]);
+  });
+});
+
+describe('what stands on a bare lever\'s perch, and on the fuel tap\'s floor (#2366)', () => {
+  /** Whether anything but `mine` covers a point from above, within 20 mm of it. */
+  const covered = (quad, mine, point) => {
+    const solid = [];
+    quad.traverseVisible((o) => { if (o.isMesh && o !== mine && !o.material.transparent) solid.push(o); });
+    return new THREE.Raycaster(point.clone().add(new THREE.Vector3(0, 0.02, 0)), new THREE.Vector3(0, -1, 0), 0, 0.02).intersectObjects(solid, false).length > 0;
+  };
+
+  it('keeps the RB300\'s levers inside their perches at the pivots, none of the alloy up through the top', () => {
+    green.updateMatrixWorld(true);
+    const bars = green.getObjectByName('handlebars');
+    const alloy = [];
+    bars.traverse((o) => { if (o.isMesh && o.material.metalness > 0.6 && new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).x > 0.17) alloy.push(o); });
+    expect(alloy.length).toBeGreaterThan(0);
+    const bolts = { lock: green.getObjectByName('parkBrakeLever').getWorldPosition(new THREE.Vector3()) };
+    const lever = alloy.find((o) => o.parent.name === 'parkBrakeLever' || o.parent.parent?.name === 'parkBrakeLever');
+    expect(lever).toBeTruthy();
+    const { position: p } = lever.geometry.attributes;
+    const corner = (i) => new THREE.Vector3().fromBufferAttribute(p, lever.geometry.index ? lever.geometry.index.getX(i) : i).applyMatrix4(lever.matrixWorld);
+    const skin = [];
+    for (let i = 0; i < (lever.geometry.index ?? p).count; i += 3) { // each triangle, six to a side
+      const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
+      for (let u = 0; u <= 6; u++) for (let w = 0; u + w <= 6; w++) skin.push(a.clone().multiplyScalar(1 - (u + w) / 6).addScaledVector(b, u / 6).addScaledVector(c, w / 6));
+    }
+    let near = 0;
+    for (const v of skin) {
+      if (Math.hypot(v.x - bolts.lock.x, v.z - bolts.lock.z) > 0.0075) continue;
+      near++;
+      expect(covered(green, lever, v), v.toArray().map((n) => n.toFixed(4)).join()).toBe(true);
+    }
+    expect(near).toBeGreaterThan(3);
+  });
+
+  it('has nothing of the Bruin\'s side cover through the floor of its tap', () => {
+    blue.updateMatrixWorld(true);
+    const body = blue.getObjectByName('fuelTapBody');
+    const at = body.getWorldPosition(new THREE.Vector3());
+    const others = [];
+    blue.traverseVisible((o) => { if (o.isMesh && o !== body && !o.material.transparent && o.parent.name !== 'fuelTap') others.push(o); });
+    for (let i = 0; i < 24; i++) {
+      const [y, z] = [Math.sin(i * 0.2618) * 0.022, Math.cos(i * 0.2618) * 0.022];
+      const ray = new THREE.Raycaster(new THREE.Vector3(at.x - 0.02, at.y + y, at.z + z), new THREE.Vector3(1, 0, 0), 0, 0.0199);
+      expect(ray.intersectObjects(others, false).map((h) => h.object.name), `${i}`).toEqual([]);
+    }
+  });
+});
+
+describe('every cable and hose on the bars, named or not (#2366)', () => {
+  it.each([['bruin', 'buildBruinBars', 'bruinBars'], ['rb300', 'buildRb300Bars', 'rb300Bars'], ['farm300', 'buildFarm300Bars', 'farm300Bars']])('of the %s runs from inside one part to inside another', async (id, name, file) => {
+    const mats = {};
+    const MAT = new Proxy(mats, { get: (_, k) => (mats[k] ??= new THREE.MeshStandardMaterial()) });
+    const { bars } = (await import(`../src/vehicle/${file}.ts`))[name](MAT);
+    const quad = { farm300: red, bruin: blue, rb300: green }[id];
+    quad.updateMatrixWorld(true);
+    quad.getObjectByName('handlebars').matrixWorld.decompose(bars.position, bars.quaternion, bars.scale);
+    bars.updateMatrixWorld(true);
+    const [tubes, solids] = [[], []];
+    bars.traverse((o) => { if (o.isMesh && o.material === mats.rubber && tubeEnds(o).length === 2) { o.name ||= 'a hose'; tubes.push(o); } });
+    quad.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) solids.push(o); });
+    expect(tubes.length, 'cables and hoses').toBeGreaterThan(2);
+    expect(openTubeEnds(tubes, solids)).toEqual([]);
   });
 });
 

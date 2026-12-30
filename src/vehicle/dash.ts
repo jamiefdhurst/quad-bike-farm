@@ -10,7 +10,7 @@ import {
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
-import { BRUIN_FACE, bruinDashHousing } from './bruinDash.ts';
+import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
 import { farm300Crown, farm300Face, farm300PodGeometry, SPEEDO, speedoCup } from './farm300Pod.ts';
 
@@ -265,12 +265,17 @@ function buildBruin(): Dash {
     // The black window in the middle of the sunk face, with a step round it.
     box(103, 26, 154, 80, 9, '#1a1b1d', '#393c3f', 1.4);
     box(105.5, 28.5, 149, 75, 7, '#0b0b0c', null);
+    ctx.save();
+    ctx.beginPath();
+    for (const [x, y] of hoodOutline(1)) ctx.lineTo(x, y);
+    ctx.clip(); // the pads' upper corners go in under the hood
     for (const px of [75, 259]) box(px, 41, 26, 62, 3.5, '#232527', '#3a3d40', 0.8); // a raised pad each side, under its two buttons
     // What is cast beside the buttons: the clock and the hours over the upper left one, TRIP/ODO under the lower.
-    text(ctx, 'CLK', 88, 48.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'CLK', 94, 48.6, 4.2, MOULDED, { align: 'center', weight: 'bold' });
     text(ctx, 'TRIP/ODO', 88, 100.4, 4.2, MOULDED, { align: 'center', weight: 'bold' });
-    text(ctx, 'SEL', 272, 48.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'SEL', 266, 48.6, 4.2, MOULDED, { align: 'center', weight: 'bold' });
     text(ctx, 'RESET', 272, 100.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    ctx.restore();
     // The diff lock's lamp: an eight-sided window over the gear column, its name beside it. It glows amber when the lock is on.
     ctx.beginPath();
     for (let i = 0; i < 8; i++) ctx.lineTo(...pol(117, 38, 6.6, 22.5 + i * 45));
@@ -469,23 +474,23 @@ function buildRb300(): Dash {
     ticks(ctx, cx, cy, 37.5, 45.5, from, to, 4, '#ffffff', 1.5);
     labels(ctx, cx, cy, 31.5, from, to, ['0', '10', '20', '30', '40'], '#f2f2ef', 7.2);
     // The km/h scale inside it, in blue: an arc and small figures.
-    arc(ctx, cx, cy, 25, from, to, '#2a8fd6', 0.8);
+    arc(ctx, cx, cy, 27, from, to, '#2a8fd6', 0.8);
     KMH.forEach((k) => {
       const a = rb300NeedleAngle(k / 1.609344);
-      const [x0, y0] = pol(cx, cy, 25, a);
-      const [x1, y1] = pol(cx, cy, 23, a);
+      const [x0, y0] = pol(cx, cy, 27, a);
+      const [x1, y1] = pol(cx, cy, 25.6, a);
       ctx.strokeStyle = '#2a8fd6';
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
-      const [tx, ty] = pol(cx, cy, 19.6, a);
+      const [tx, ty] = pol(cx, cy, 23.2, a); // clear of the odometer's window: 20 and 50 beside it, 30 and 40 over it
       text(ctx, String(k), tx, ty + 1.2, 3.4, '#2a8fd6', { align: 'center' });
     });
-    // The odometer's window under the 20, across the arc, and the units' names under the hub with the maker's at the foot.
-    drum(ctx, cx - 13.8, 33.5, L.odo, 6.4);
-    text(ctx, 'km/h', cx, 63.5, 3.6, '#2a8fd6', { align: 'center' });
+    // The odometer's window under the 20, inside the arc, and the units' names under the hub with the maker's at the foot.
+    drum(ctx, cx - 13.8, 35.9, L.odo, 5.8);
+    text(ctx, 'km/h', cx, 62.2, 3.6, '#2a8fd6', { align: 'center' });
     text(ctx, 'mph', cx, 69, 5.4, '#f2f2ef', { align: 'center', weight: 'bold' });
     makerBadge(ctx, 'ridgeback', cx, 82, 7, 30);
     // The needle: a broad white one narrowing to its tip, its tail out past a big grey hub.

@@ -10,16 +10,17 @@ export const BRUIN_FACE = { x: 70, y: 15, w: 220, h: 96, ox: 180, oy: 62 } as co
 /** The buttons' middles in the drawing's millimetres, two to a side. */
 export const BRUIN_BUTTONS = [[88, 60], [88, 85], [272, 60], [272, 85]] as const;
 
-/** The hood's outline in the drawing's millimetres, `grow` out from the face. */
-function outline(grow: number): [number, number][] {
+/** The hood's outline in the drawing's millimetres, `grow` out from the face: nothing drawn on the face goes past it, or it comes out through the hood. */
+export function hoodOutline(grow: number): [number, number][] {
   const right: [number, number][] = [[180, 13], [212, 15], [242, 22], [266, 36], [284, 57], [292, 84], [291, 106], [285, 111]];
   const all = [...right, ...right.slice(1).reverse().map(([x, y]): [number, number] => [360 - x, y])];
   const [cx, cy] = [180, 66];
   return all.map(([x, y]) => {
     const l = Math.hypot(x - cx, y - cy);
-    return [(180 - (cx + (x - cx) * (1 + grow / l))) * 0.001, (62 - (cy + (y - cy) * (1 + grow / l))) * 0.001];
+    return [cx + (x - cx) * (1 + grow / l), cy + (y - cy) * (1 + grow / l)];
   });
 }
+const outline = (grow: number): [number, number][] => hoodOutline(grow).map(([x, y]) => [(180 - x) * 0.001, (62 - y) * 0.001]);
 
 /** The housing: the hood standing 11 mm out past the face, the sunk face and its buttons, and the tub behind. */
 export function bruinDashHousing(): THREE.Mesh {

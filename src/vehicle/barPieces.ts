@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { bentTube, lathe, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, merged, put, strip } from './quadPieces.ts';
+import { cabMats } from './detail/parts.ts';
+import { type Kit } from '../world/kits/catalogue.ts';
 import type { SheetPlace } from './detail/decals.ts';
 import type { Vec3 } from './detail/moulded.ts';
 
@@ -64,7 +66,7 @@ export function plate(outline: readonly (readonly [number, number])[], from: num
 }
 
 /** The outline of a box with its corners rounded, `n` pieces to each, for `plate`. */
-export function rounded(w: number, h: number, r: number, n = 3, at: readonly [number, number] = [0, 0]): [number, number][] {
+export function roundedOutline(w: number, h: number, r: number, n = 3, at: readonly [number, number] = [0, 0]): [number, number][] {
   return [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], q) => Array.from({ length: n + 1 }, (_, i): [number, number] => {
     const a = ((q + i / n) * Math.PI) / 2;
     return [at[0] + sx * (w / 2 - r) + r * Math.cos(a), at[1] + sy * (h / 2 - r) + r * Math.sin(a)];
@@ -130,6 +132,7 @@ export const screwHead = (x: number, y: number, z: number, r = 0.0042): THREE.Bu
 export const screwCross = (x: number, y: number, z: number, r = 0.0042): THREE.BufferGeometry[] => [0.78, 0.78 + Math.PI / 2].map((a) => strip(new THREE.PlaneGeometry(r * 1.45, r * 0.4).rotateZ(a)).translate(x, y, z + 0.0013));
 
 /** A hexagon bolt's head on a stub, from `a` out to `b`. */
+// Not `boltGeometry` (kits/fixings.ts): that is a head with a washer and a dished top, 72 triangles, and a quad's bars have a dozen of these 12 to 20 mm across.
 export const hexBolt = (a: Vec3, b: Vec3, r: number): THREE.BufferGeometry => rod(a, b, r, 6);
 
 /** A plain little block, for a rib or a tooth too small for its edges to show. */
@@ -139,11 +142,11 @@ export const rib = (w: number, h: number, d: number, x: number, y: number, z: nu
 export const capRibs = (w: number, h: number, n: number, x: number, y: number, z: number): THREE.BufferGeometry[] =>
   Array.from({ length: n }, (_, i) => rib(w, (h / n) * 0.45, 0.0012, x, y + ((i + 0.5) / n - 0.5) * h, z));
 
-/** One piece of a printed sheet, `wide` metres across, flat at (x, y, z) of a frame and looking up its +z. `turn` lays it round. */
-export function printed(p: SheetPlace, wide: number, x: number, y: number, z: number, turn = 0): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(wide, wide / p.shape).rotateZ(turn).translate(x, y, z);
+/** One piece of a printed sheet, `wide` metres across, flat at (x, y, z) of a frame and looking up its +z. `turn` lays it round; `part` keeps only the middle of its width, for a short word in a long place. */
+export function printed(p: SheetPlace, wide: number, x: number, y: number, z: number, turn = 0, part = 1): THREE.BufferGeometry {
+  const g = new THREE.PlaneGeometry(wide * part, wide / p.shape).rotateZ(turn).translate(x, y, z);
   const { uv } = g.attributes;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.u[0] + uv.getX(i) * (p.u[1] - p.u[0]), p.v[0] + uv.getY(i) * (p.v[1] - p.v[0]));
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, p.u[0] + (0.5 + (uv.getX(i) - 0.5) * part) * (p.u[1] - p.u[0]), p.v[0] + uv.getY(i) * (p.v[1] - p.v[0]));
   return g;
 }
 
@@ -161,5 +164,45 @@ export function handsOn(bars: THREE.Object3D): void {
   hands.visible = false;
   bars.add(hands);
 }
+
+const SAMPLE_BAR: HalfBar = [[0.36, 0.03, -0.06], [0.24, 0.03, -0.02], [0.05, 0, 0]];
+const show = (g: THREE.BufferGeometry, mat = cabMats().plastic): THREE.Mesh => new THREE.Mesh(g, mat);
+
+/** What the bars' kit holds (#1895, world/kits/catalogue.ts). */
+export const KIT: Kit = {
+  name: 'Handlebar pieces',
+  about: 'What a quad\'s bars and the controls on them are put together with when they are built from photos',
+  helpers: {
+    barAt: 'the middle of the bar at a distance out',
+    onBar: 'a frame square to the bar, for what is clamped to it',
+    movingIn: 'a group in a frame, for what moves in it',
+    standGrips: 'stands a grip on each end of the bar',
+    handsOn: 'where your hands are, never drawn',
+    roundedOutline: 'a rounded oblong\'s outline, for `plate`',
+    screwCross: 'the cross in a `screwHead`, which is another material',
+    printed: 'one piece of a printed sheet laid flat in a frame',
+    capRibs: 'fine ribs across a switch\'s cap',
+    v3: 'a point as a vector',
+    box: 'quadPieces.ts\'s, handed on',
+    merged: 'quadPieces.ts\'s, handed on',
+    put: 'quadPieces.ts\'s, handed on',
+    rod: 'quadGeometry.ts\'s, handed on',
+  },
+  pieces: [
+    { name: 'wholeBar', about: 'The bar itself, right across, from its left half', takes: 'bar, r, bend, radial', sample: () => show(wholeBar(SAMPLE_BAR, 0.011, 0.04)) },
+    { name: 'plate', about: 'A flat casting off its outline, its edges bevelled', takes: 'outline, from, deep, edge', sample: () => show(plate(roundedOutline(0.05, 0.06, 0.008), 0, 0.03)) },
+    { name: 'along', about: 'A housing off its outline seen from the bar\'s end, run along the bar', takes: 'outline, x0, x1, edge', sample: () => show(along(roundedOutline(0.05, 0.05, 0.01), -0.025, 0.025)) },
+    { name: 'turned', about: 'A turned piece between two points off its profile', takes: 'a, b, profile, segments', sample: () => show(turned([0, 0, 0], [0, 0.02, 0], [[0.012, 0], [0.012, 0.016], [0.001, 0.02]])) },
+    { name: 'stave', about: 'One raised block of a grip\'s tread', takes: 'r, high, from, to, turn, round', sample: () => show(stave(0.016, 0.002, 0, 0.05, 0, 0.8)) },
+    { name: 'rib', about: 'A plain small block, for a rib or a slot', takes: 'w, h, d, x, y, z', sample: () => show(rib(0.02, 0.003, 0.004, 0, 0, 0)) },
+    { name: 'thumbPaddle', about: 'A thumb throttle\'s curled paddle', takes: 'outline, mid, curl, deep', sample: () => show(thumbPaddle(roundedOutline(0.04, 0.02, 0.008), 0.01)) },
+    { name: 'blade', about: 'A brake lever\'s blade through points, with a ball on its end', takes: 'path, r(t), flat, ball, steps', sample: () => show(blade([[0, 0, 0], [0.08, 0, 0.012], [0.17, 0, -0.01]], () => 0.007, 0.65, 0.009)) },
+    { name: 'clampRing', about: 'A clamp\'s ring round the bar', takes: 'x, wide, r, segments', sample: () => show(clampRing(0, 0.02, 0.017)) },
+    { name: 'boot', about: 'A cable\'s rubber boot between two points, ribbed', takes: 'a, b, r0, r1, ribs, segments', sample: () => show(boot([0, 0, 0], [0.05, 0, 0], 0.009, 0.005, 3)) },
+    { name: 'screwHead', about: 'A cross-head screw let into a face', takes: 'x, y, z, r', sample: () => show(screwHead(0, 0, 0)) },
+    { name: 'hexBolt', about: 'A plain hexagon between two points', takes: 'a, b, r', sample: () => show(hexBolt([0, 0, 0], [0, 0.008, 0], 0.006)) },
+    { name: 'switchKey', about: 'An ignition key in its switch: `steel` and `head`', takes: 'nothing', sample: () => show(merged(Object.values(switchKey()))) },
+  ],
+};
 
 export { box, merged, put, rod };

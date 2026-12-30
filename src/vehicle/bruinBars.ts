@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { blade, boot, box, capRibs, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, rounded, screwCross, screwHead, standGrips, stave, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
+import { blade, boot, box, capRibs, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, roundedOutline, screwCross, screwHead, standGrips, stave, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { agedSteel, blackMat } from './dashParts.ts';
 import { decalSheet, MAKERS } from './detail/decals.ts';
@@ -121,7 +121,7 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof dec
     printed(beam, 0.0062, -0.0030, 0.0275, 0.0203), printed(dip, 0.0062, -0.0030, 0.0200, 0.0203), printed(off, 0.0330, -0.0020, 0.0055, 0.0203), printed(start, 0.0072, 0.0105, 0.0250, 0.0203),
     printed(stopSign, 0.0050, -0.0062, -0.0042, 0.0231), printed(run, 0.0050, 0.0062, -0.0042, 0.0231),
   ]), sheet.material, pod, 'podLabels');
-  put(mergeGeometries([printed(override, 0.0220, 0.0005, -0.0265, 0.0158), printed(choke, 0.0056, 0.0165, -0.0275, 0.0158)]), sheet.material, pod, 'podStepLabels');
+  put(mergeGeometries([printed(override, 0.0200, 0.0004, -0.0265, 0.0158), printed(choke, 0.0044, 0.0130, -0.0275, 0.0158)]), sheet.material, pod, 'podStepLabels');
   // The choke: a stub down out of the housing and a fat thumb tab, ribbed across.
   const lever = new THREE.Group();
   lever.name = 'chokeLever';
@@ -174,7 +174,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
     rod([-0.0085, 0, 0], [0.0085, 0, 0], 0.0072, 12),
     plate([[-0.0085, 0.0010], [0.0085, 0.0010], [0.0064, -0.0290], [0.0030, -0.0315], [-0.0030, -0.0315], [-0.0064, -0.0290]], -0.0020, 0.0070, 0.0016).rotateX(-0.42),
   ]), MAT.engineDark, tab, 'driveSwitchRockerCap');
-  letters.push(printed(two, 0.0300, -0.0190, 0.0010, 0.0193, Math.PI / 2).applyMatrix4(F), printed(four, 0.0300, -0.0190, -0.0160, 0.0193, Math.PI / 2).applyMatrix4(F));
+  letters.push(printed(two, 0.0300, -0.0190, -0.0004, 0.0193, Math.PI / 2, 0.5).applyMatrix4(F), printed(four, 0.0300, -0.0190, -0.0158, 0.0193, Math.PI / 2, 0.5).applyMatrix4(F));
   // The lock's red button in its black ring, down by the grip. The quad presses it down its own y, so it stands in a frame whose y is out of the face.
   put(turned([0.0130, -0.0085, 0.0180], [0.0130, -0.0085, 1], [[0.0108, 0], [0.0104, 0.0040], [0.0086, 0.0044], [0.0084, 0.0012]], 16).applyMatrix4(F), blackMat, bars, 'diffLockHousing');
   const out = F.clone().multiply(new THREE.Matrix4().makeTranslation(0.0130, -0.0085, 0.0180)).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
@@ -264,7 +264,7 @@ export function buildBruinRange(MAT: MatSet, sheet: ReturnType<typeof decalSheet
   const g = new THREE.Group();
   g.name = 'rangeLeverMount';
   g.position.set(...BRUIN_RANGE.at);
-  const oblong = (w: number, l: number, y: number, h: number, edge = 0.0024, z = 0) => plate(rounded(w, l, Math.min(w, l) * 0.34, 2), y, h, edge).rotateX(-Math.PI / 2).translate(0, 0, z);
+  const oblong = (w: number, l: number, y: number, h: number, edge = 0.0024, z = 0) => plate(roundedOutline(w, l, Math.min(w, l) * 0.34, 2), y, h, edge).rotateX(-Math.PI / 2).translate(0, 0, z);
   put(merged([oblong(0.0880, 0.1480, -0.0360, 0.0320, 0.0060), oblong(0.1000, 0.1600, -0.0070, 0.0090, 0.0030)]), MAT.plastic, g, 'rangeGate');
   put(merged([oblong(0.0880, 0.1380, 0.0010, 0.0240, 0.0060), oblong(0.0770, 0.1160, 0.0230, 0.0220, 0.0060)]), MAT.rubber, g);
   const tag = put(printed(label, 0.0720, 0, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)), sheet.material, g, 'rangeLabels');
@@ -276,7 +276,7 @@ export function buildBruinRange(MAT: MatSet, sheet: ReturnType<typeof decalSheet
   g.add(lever);
   put(merged([oblong(0.0650, 0.0920, 0.0380, 0.0260, 0.0064), oblong(0.0500, 0.0680, 0.0620, 0.0230, 0.0060), oblong(0.0340, 0.0430, 0.0830, 0.0200, 0.0056), rod([0, 0.0980, 0], [0, 0.1300, 0], 0.0105, 9)]), MAT.rubber, lever);
   const knob = new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 + 0.42)).setPosition(0, 0.1450, 0);
-  put(merged([plate(rounded(0.0520, 0.0560, 0.0170, 3), -0.0170, 0.0200, 0.0066), plate(rounded(0.0494, 0.0534, 0.0165, 3), 0.0000, 0.0110, 0.0052)]).applyMatrix4(knob), MAT.frame, lever, 'rangeGrip');
+  put(merged([plate(roundedOutline(0.0520, 0.0560, 0.0170, 3), -0.0170, 0.0200, 0.0066), plate(roundedOutline(0.0494, 0.0534, 0.0165, 3), 0.0000, 0.0110, 0.0052)]).applyMatrix4(knob), MAT.frame, lever, 'rangeGrip');
   put(mergeGeometries([printed(letters, 0.1040, 0.0052, 0, 0.0113), ...[[-0.0090, 0.0163], [-0.0090, -0.0085]].map(([u, v]) => printed(line, 0.0080, u, v, 0.0113, Math.PI / 2))]).applyMatrix4(knob), sheet.material, lever);
   lever.rotation.x = BRUIN_RANGE.lean; // forward, in H
   return g;
@@ -301,7 +301,7 @@ export function buildBruinKey(MAT: MatSet, sheet: ReturnType<typeof decalSheet>)
   key.position.z = 0.0090;
   group.add(key);
   put(merged([rod([0, 0, 0], [0, 0, 0.0022], 0.0072, 12), box(0.0022, 0.0080, 0.0100, 0, 0, 0.0060, 0.0005), new THREE.TorusGeometry(0.0090, 0.0009, 5, 14).rotateY(1.1).translate(0.0030, -0.0040, 0.0270)]), agedSteel, key);
-  put(merged([plate(rounded(0.0250, 0.0180, 0.0060, 3), -0.0030, 0.0060, 0.0014).rotateY(Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.0180)]), MAT.plastic, key);
+  put(merged([plate(roundedOutline(0.0250, 0.0180, 0.0060, 3), -0.0030, 0.0060, 0.0014).rotateY(Math.PI / 2).rotateX(Math.PI / 2).translate(0, 0, 0.0180)]), MAT.plastic, key);
   const turn = (on: boolean): void => { key.rotation.z = on ? -Math.PI / 4 : Math.PI / 4; };
   turn(false);
   return { group, turn };
@@ -316,7 +316,7 @@ export const BRUIN_BOWL_X = -0.2060;
 export function buildBruinTap(MAT: MatSet, sheet: ReturnType<typeof decalSheet>): THREE.Group {
   const [on, reserve, off] = sheet.places.slice(17);
   const g = new THREE.Group();
-  g.position.set(BRUIN_TAP[0] - 0.0110, BRUIN_TAP[1], BRUIN_TAP[2]); // its floor clear of the tank's swell behind it
+  g.position.set(BRUIN_TAP[0] - 0.0135, BRUIN_TAP[1], BRUIN_TAP[2]); // its floor clear of the tank's swell behind it
   put(turned([0, 0, 0], [-1, 0, 0], [[0.0330, -0.022], [0.0330, 0.0060], [0.0310, 0.0085], [0.0285, 0.0085], [0.0265, 0.0040], [0.0240, 0], [0.0001, 0]], 20), MAT.plastic, g, 'fuelTapBody');
   const face = new THREE.Matrix4().makeRotationY(-Math.PI / 2); // the words read from the right of the quad: +x of the frame is ahead
   put(mergeGeometries([printed(on, 0.0400, 0.0205, 0, 0.0002, -Math.PI / 2), printed(reserve, 0.0400, 0, -0.0205, 0.0002), printed(off, 0.0400, -0.0205, 0, 0.0002, Math.PI / 2)]).applyMatrix4(face), sheet.material, g);

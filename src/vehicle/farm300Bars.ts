@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { along, blade, boot, box, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, rounded, screwCross, screwHead, standGrips, switchKey, thumbPaddle, turned, wholeBar, type HalfBar } from './barPieces.ts';
+import { along, blade, boot, box, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, roundedOutline, screwCross, screwHead, standGrips, switchKey, thumbPaddle, turned, wholeBar, type HalfBar } from './barPieces.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { agedSteel, blackMat } from './dashParts.ts';
 import { decalSheet } from './detail/decals.ts';
@@ -127,7 +127,7 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): void {
   const at = (x: number, y: number, z: number): Vec3 => { const q = new THREE.Vector3(x, y, z).applyMatrix4(P); return [q.x, q.y, q.z]; };
   const pivot = at(-0.0060, 0.0235, -0.0270);
   put(merged([
-    clampRing(0, 0.0160, 0.0162), plate(rounded(0.0150, 0.0420, 0.0060, 2), 0.0080, 0.0085, 0.0018), box(0.0150, 0.0400, 0.0090, 0, 0, 0.0030, 0.0020),
+    clampRing(0, 0.0160, 0.0162), plate(roundedOutline(0.0150, 0.0420, 0.0060, 2), 0.0080, 0.0085, 0.0018), box(0.0150, 0.0400, 0.0090, 0, 0, 0.0030, 0.0020),
     box(0.0290, 0.0130, 0.0300, -0.0010, 0.0230, -0.0250, 0.0030), box(0.0170, 0.0200, 0.0160, 0, 0.0140, -0.0120, 0.0030),
   ]).applyMatrix4(P), MAT.plastic, bars);
   const screws: Vec3[] = [[0, 0.0148, 0.0170], [0, -0.0148, 0.0170]];
