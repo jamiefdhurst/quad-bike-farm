@@ -69,9 +69,9 @@ export function vehicleSeats(models, bales = []) {
       }
     }
     const rider = model.getObjectByName('riderAnchor');
-    if (id === 'farm300') { // driving it, her feet on its pegs (#2331)
-      if (!footMarksFor(rider)) throw new Error('the Farm 300 has no foot marks for its driver');
-      out.push({ name: `${id} driver`, model, anchor: rider, offset: (h) => back(h, P.driveSeatRaise, P.driveSeatForward), spread: P.legSpread, allow: { ...ALLOW, thigh: 0.125 } }); // (every quad's driver sits too low in its seat: #2360)
+    if (id === 'farm300' || id === 'asp') { // driving it, her feet on its pegs (#2331, #2336)
+      if (!footMarksFor(rider)) throw new Error(`${id} has no foot marks for its driver`);
+      out.push({ name: `${id} driver`, model, anchor: rider, offset: (h) => back(h, P.driveSeatRaise - (rider.userData.perch?.drop ?? 0), P.driveSeatForward), spread: P.legSpread, allow: { ...ALLOW, thigh: id === 'asp' ? 0.155 : 0.125 } }); // (every quad's driver sits too low in its seat, and a grown one lower on the kids': #2360)
     }
     const rack = model.getObjectByName('rackAnchor');
     if (rack) out.push({ name: `${id} rack`, model, anchor: rack, offset: (h) => back(h, P.rackSeatRaise - (rack.userData.perch?.drop ?? 0), P.rackSeatForward), turn: 0, spread: P.legSpread * P.rackLegSpread });

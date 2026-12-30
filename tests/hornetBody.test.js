@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { HORNET_VBARS, HORNET_FOOTREST, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE, barAt, hornetCross, TYRE_OUTER, HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
+import { TYRE_OUTER, HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 import { HORNET_BAY } from '../src/vehicle/hornetChassis.ts';
 import { hornetBarAt } from '../src/vehicle/hornetBars.ts';
@@ -22,50 +22,6 @@ describe('the Hornet body numbers', () => {
     expect(HORNET_WHEELS.zFront).toBe(WHEELS[0].z);
     expect(HORNET_WHEELS.zRear).toBe(WHEELS[2].z);
     expect(QUAD_SPECS.find((s) => s.id === 'hornet').wheels).toBe(HORNET_WHEELS);
-  });
-
-  it('puts the kids’ quad’s footrests on the lower frame rail and the Adder’s bumper’s ends on the cradle', () => {
-    expect(HORNET_FOOTREST.x0).toBe(HORNET_FOOTREST.rail.x);
-    expect(Math.abs(HORNET_FOOTREST.y - HORNET_FOOTREST.rail.y)).toBeLessThan(0.03);
-    // the pegs' fixed point (x 0.29, z -0.06) is on the plate
-    expect(HORNET_FOOTREST.x0).toBeLessThan(0.29);
-    expect(HORNET_FOOTREST.x1).toBeGreaterThan(0.29);
-    expect(HORNET_FOOTREST.z0).toBeLessThan(-0.06);
-    expect(HORNET_FOOTREST.z1).toBeGreaterThan(-0.06);
-  });
-
-  it('runs the kids’ quad’s throttle cable from the column to its carb’s cap', () => {
-    const end = HORNET_THROTTLE.at(-1);
-    expect(end[0]).toBe(HORNET_CARB.x);
-    expect(end[2]).toBe(HORNET_CARB.z);
-    expect(end[1]).toBeGreaterThan(HORNET_CARB.capY);
-    expect(HORNET_THROTTLE[0][0]).toBeLessThan(0); // down the right of the tank
-  });
-
-  it('puts the kids’ quad’s choke plunger on its carb’s left and the tap on the left too', () => {
-    expect(HORNET_CARB.plunger.x).toBeGreaterThan(HORNET_CARB.r);
-    expect(HORNET_TAP.pos[0]).toBeGreaterThan(0);
-  });
-});
-
-describe('the V bars the Adder and the kids’ quad wear', () => {
-  const V = HORNET_VBARS;
-
-  it('run level across the middle then rise steeply (over 40 degrees) to the grips’ fixed point, which does not move', () => {
-    expect(V.grip).toEqual([0.318, 0.0675, -0.042]);
-    expect(barAt(0).y).toBe(V.centreY);
-    expect(barAt(V.run).y).toBe(V.centreY);
-    expect(barAt(V.grip[0]).y).toBeCloseTo(V.grip[1], 6);
-    const rise = Math.atan2(V.grip[1] - V.centreY, V.grip[0] - V.run);
-    expect(rise).toBeGreaterThan((40 * Math.PI) / 180);
-  });
-
-  it('join the arms with a level crossbar that is no higher than the arms’ own rise, and put the perch outboard of it', () => {
-    const c = hornetCross();
-    expect(c.y).toBeLessThan(V.grip[1]); // no hoop over the V
-    expect(c.y).toBeGreaterThan(V.centreY);
-    expect(V.perchX).toBeGreaterThan(V.crossX + 0.02);
-    expect(V.perchX).toBeLessThan(V.grip[0]);
   });
 });
 

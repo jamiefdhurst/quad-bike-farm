@@ -16,7 +16,7 @@ export const REAL_SIZES: Record<string, RealSize> = {
   rb300: { length: 2245, width: 1120, height: 1105, wheelbase: 1200, track: 852, tyre: 610 }, // as published for the 1993 one, but its length: that is 1,860, and the farm's wears a winch ahead of its guard (30 cm) and a drawbar behind (8.5 cm)
   hornet: { length: 1735, width: 1035, height: 1040, wheelbase: 1115, track: 790, tyre: 520 }, // length, width and height from the maker's owner's manual, which gives the wheelbase as 1,100: that sets its wheels, so it stays
   adder: { length: 1830, width: 1175, height: 1105, wheelbase: 1240, track: 925, tyre: 520 }, // the maker's wheelbase was 1,280 (#2335): this one sets where its wheels are (#235), which stay, so its body is built to the 1,280 and they are 3 cm further apart than they would be
-  asp: { length: 1250, width: 800, height: 800, wheelbase: 830, track: 600, tyre: 406 },
+  asp: { length: 1045, width: 640, height: 680, wheelbase: 765, track: 495, tyre: 355 }, // as published for the 1985 to 1990 ones (#2336), the track from its width and its tyres' 145 mm; the game's wheels stand further out, as its handling has them
   tz65: { length: 1625, width: 750, height: 990, wheelbase: 1145, track: 0, tyre: 460 }, // read from the side photo: tyre to tyre it is 1.42 wheelbases, the bars top out at 0.86
   plover: { length: 1930, width: 700, height: 1020, wheelbase: 1300, track: 0, tyre: 620 }, // the book: 76 in long, 51 in wheelbase, 2.75-19 tyres, the bars about 40 in up
   shepherd: { length: 2085, width: 840, height: 1130, wheelbase: 1330, track: 0, tyre: 670 }, // the book: 2,085 long, 840 over the bars, 1,130 high, 1,330 wheelbase, 2.75-21 and 4.10-18 tyres
@@ -136,8 +136,10 @@ export const PROPORTION_TOLERANCE = 0.08;
  * tests/farm300Shape.test.js), but its wheels are where its handling has them, the tyres 6.5 cm past its plastics on each side (#2331).
  * The Bruin's plastics are as wide as published (1,150 mm, tests/bruinShape.test.js) and its tyres stand past them the same way (#2332).
  * The RB300's too (1,120 mm, tests/rb300Shape.test.js): its track is the handling's 96 cm against 85 (#2333).
+ * The Asp's published length is its body's, bumper to tail (tests/juniorShape.test.js): its tyres stand past both ends, on the real one as well.
+ * Its wheels are where its handling has them, 10 cm further apart across it than the real one's 50 (#2336).
  */
-export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, rb300: { track: 0.12 } };
+export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 } };
 
 /** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {

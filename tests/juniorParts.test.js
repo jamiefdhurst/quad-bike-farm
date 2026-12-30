@@ -1,3 +1,4 @@
+import { JUNIOR_LETTERING } from '../src/vehicle/juniorBars.ts';
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -22,7 +23,7 @@ const PARTS = {
   exhaustTip: [1, 'where the smoke comes out'], silencer: [1, 'comes off'], silencerBaffle: [1, 'comes off with it'], exhaustJoint: [1, 'the blowing joint'],
   chainDrive: [1, 'the chain'], chainFrontSprocket: [1, 'the chain'], chainRearSprocket: [1, 'the chain'], chain: [1, 'hangs as it stretches'], chainGuard: [1, 'comes off'], rearAxle: [1, 'the chain'], chainAdjuster: [1, 'the chain'],
   // Fuel and air
-  tankCap: [1, 'filling and dipping it, and the two-stroke oil'], fuelTap: [1, 'on, off and reserve'], fuelTapBody: [1, 'of the tap'], fuelHose: [1, 'from it'], airbox: [1, 'the air filter'], intakeBoot: [2, 'from it'],
+  tankCap: [1, 'filling and dipping it, and the two-stroke oil'], fuelTap: [1, 'on, off and reserve'], fuelTapBody: [1, 'of the tap'], fuelHose: [1, 'from it'], airbox: [1, 'the air filter'], intakeBoot: [2, 'from it, and the one under the seat'],
   sedimentBowl: [1, 'the water in the fuel'], sedimentWater: [1, 'the water in the fuel'], chokeLever: [1, 'the choke'], chokeKnob: [1, 'of it'],
   // Bars
   handlebars: [1, 'steer'], gripLeft: [1, 'a hand'], gripRight: [1, 'a hand'], riderHands: [1, 'your hands'], dash: [1, 'the key'], dashHousing: [1, 'round it'], podMount: [1, 'the bodged phone or clock'],
@@ -50,7 +51,7 @@ const on = (name) => model.getObjectByName(name);
 const at = (o) => o.getWorldPosition(new THREE.Vector3());
 const middle = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
 
-describe('every part of the kids’ quad', () => {
+describe('every part of the kids\u2019 quad', () => {
   it('is there, as many as there were', () => {
     const counted = {};
     model.traverse((o) => { if (PARTS[o.name]) counted[o.name] = (counted[o.name] ?? 0) + 1; });
@@ -104,6 +105,38 @@ describe('every part of the kids’ quad', () => {
     expect(middle(on('seat')).distanceTo(shut)).toBeLessThan(0.002);
   });
 
+  it('works every one of its controls: the key and the stop knob, the throttle, the brake and its catch, the choke, the tap and the pull start', () => {
+    const bars = on('handlebars');
+    const run = { keyOn: true };
+    const turned = (name) => on(name).rotation.z;
+    model.userData.dash.update({ keyOn: false });
+    const off = [turned('ignitionKey'), turned('killKnob')];
+    model.userData.dash.update(run);
+    expect(Math.abs(turned('ignitionKey') - off[0])).toBeCloseTo(Math.PI / 2, 5);
+    expect(Math.abs(turned('killKnob') - off[1])).toBeGreaterThan(0.5);
+    model.userData.dash.update({ keyOn: false });
+    // Each turns about the middle of its own face, so nothing swings out of its housing.
+    for (const n of ['ignitionKey', 'killKnob']) expect(on(n).parent, n).toBeTruthy();
+    // They are lettered: ENGINE STOP and its three places on the throttle's housing, OFF and ON round the key, and the label by the brake.
+    const words = JUNIOR_LETTERING.map((l) => l.opts.text).join(' ');
+    for (const w of ['ENGINE', 'STOP', 'RUN', 'OFF', 'ON', 'PARKING BRAKE']) expect(words).toContain(w);
+    expect(on('controlLettering').geometry.attributes.position.count).toBeGreaterThanOrEqual(6 * JUNIOR_LETTERING.length);
+    // The tap's lever turns where the game turns it, and stays clear of the tank.
+    const [tap, tank] = [on('fuelTap'), new THREE.Box3().setFromObject(on('tank'))];
+    for (const turn of [0, Math.PI / 2, Math.PI]) {
+      tap.rotation.x = turn;
+      tap.updateMatrixWorld(true);
+      expect(new THREE.Box3().setFromObject(tap).max.y, `the tap at ${turn}`).toBeLessThan(tank.min.y + 0.06);
+    }
+    tap.rotation.x = 0;
+    // No plain box stands in for one: each has many more faces than a box's twelve.
+    for (const n of ['thumbHousing', 'killKnob', 'dash', 'fuelTapBody', 'fuelTap', 'chokeKnob', 'parkBrakeLever', 'thumbThrottle', 'recoilCover', 'gripLeft', 'stopCord', 'tankCap']) {
+      let faces = 0;
+      (on(n) ?? bars).traverse((o) => { if (o.isMesh) faces += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
+      expect(faces, n).toBeGreaterThan(80);
+    }
+  });
+
   it('has the part every job by hand works on', () => {
     expect(specProblems()).toEqual([]);
     const missing = new Set();
@@ -131,7 +164,7 @@ describe('every part of the kids’ quad', () => {
     poseSuspension(model, [0.3, 0.3, 0.3, 0.3]);
   });
 
-  it('shows every one of them from somewhere round it, but the seven buried in its body', () => {
-    expect(unseenParts(model, Object.keys(PARTS))).toEqual(['brakeCableLower', 'cylinderHead', 'plugCap', 'seatCatch', 'seatCatchArm', 'sedimentBowl', 'throttleCableLower']);
+  it('shows every one of them from somewhere round it, none buried in its plastics', () => {
+    expect(unseenParts(model, Object.keys(PARTS))).toEqual([]);
   });
 });

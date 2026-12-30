@@ -556,11 +556,6 @@
       "count": 1
     }
   },
-  "src/vehicle/juniorDetail.ts": {
-    "farm/material-from-kit": {
-      "count": 1
-    }
-  },
   "src/vehicle/lPlateModel.ts": {
     "farm/material-from-kit": {
       "count": 2
@@ -646,7 +641,7 @@
   },
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
-      "count": 73
+      "count": 70
     }
   },
   "src/vehicle/rb300Controls.ts": {

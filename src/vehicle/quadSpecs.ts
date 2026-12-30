@@ -485,12 +485,12 @@ export const EXTRA_SPECS = [
     label: sayName('asp'), // what the girls and the toasts call it (vehicle/names.ts)
     name: fullName('asp'),
     bodyColor: 0xd596ad, // a faded pink, paler than it was
-    style: 'junior', // bulky plastics (juniorBody.js): the Viper Asp 50
+    style: 'junior', // the Viper Asp 50, measured off photos (juniorBody.ts)
     noHeadlight: true, // no lamps at all
-    dashStyle: 'asp', // the key, on the clamp block
+    dashStyle: 'asp', // the key, between the posts of the bars' clamp (juniorKey.ts)
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
     chokeStyle: 'plunger', // a knob on the side of the carb (the yellow's), which wants it all but stopped to reach
-    tapStyle: 'carbLeft', // where the fuel tap sits: the front body's lower edge, beside the carb
+    tapStyle: 'carbLeft', // where the fuel tap sits: under the tank's left edge, over the barrel
     hoursRange: [30, 200], // engine hours showing when the game starts
     odoRange: [100, 800], // odometer miles showing when the game starts
     wearRange: [0.02, 0.12], // engine wear it comes with (0 new, 1 shot), pulled up by a high hour meter; see history.js

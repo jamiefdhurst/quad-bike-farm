@@ -16,6 +16,7 @@ const WEBS_AT: Record<string, { ahead: [number, number, number]; behind: [number
   bruin: { ahead: [0.28, 0.895, 0.968], behind: [0.35, 0.9225, -1.106] },
   rb300: { ahead: [0.26, 0.828, 0.885], behind: [0.28, 0.9235, -0.997] },
   adder: { ahead: [0.10, 0.536, 0.822], behind: [0.09, 0.770, -0.892] }, // it has no racks: its bumper's bar and its grab loop
+  asp: { ahead: [0.09, 0.606, 0.826], behind: [0.06, 0.596, -0.874] }, // nor has it: the same two
 };
 const OPEN_ENGINE = ['hornet']; // (the Adder's shows now too, but nothing has ever nested in it)
 
