@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, lathe, rod } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import type { HornetTrim } from './hornetPlastics.ts';
 import { box, merged, put } from './quadPieces.ts';
 import { type Vec3 } from './detail/moulded.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 
 // The Hornet's handlebars (#2334), in the bars' own frame: steep arms out of a low clamp, a crossbar with a fat silver pad on it, the lamp in its
 // black shell under a tube hoop, the lights' switch by the left grip and the front brake's reservoir on the right. The grips are where the game's
@@ -16,6 +18,8 @@ export const HORNET_BAR: readonly Vec3[] = [[0.433, 0.1075, -0.055], [0.318, 0.0
 export const HORNET_PAD = { x: 0.139, y: 0.0400, z: -0.0045, r: 0.0265, half: 0.112 } as const;
 /** The lamp's lens. */
 export const HORNET_LENS = { y: 0.035, z: 0.118, w: 0.134, h: 0.098 } as const;
+/** The oil light, on the flat back of the lamp's shell. */
+const OIL = { y: 0.0590, z: 0.0430 } as const;
 /** How far out the brake lever's perch is, either side, and the lights' switch beside the left grip. */
 export const HORNET_PERCH = 0.262;
 const SWITCH_X = 0.298;
@@ -60,16 +64,24 @@ export function addHornetControls(bars: THREE.Object3D, MAT: MatSet, lensMat: TH
   put(rod([-P.half, P.y, P.z], [P.half, P.y, P.z], P.r, 20), trim.silver, bars, 'barPad');
   // The maker's name round the pad, facing you, the right way up from the seat.
   const name = new THREE.CylinderGeometry(P.r + 0.0012, P.r + 0.0012, 0.132, 10, 1, true, 0, 1.15).rotateZ(Math.PI / 2);
-  bars.add(namePatch(name, trim, [0, P.y, P.z]));
   // The lamp: a black shell drawn in to the back, the reflector and its lens, and the hoop over it off the clamp.
   const L = HORNET_LENS;
   put(box(0.054, 0.036, 0.070, 0, -0.038, 0.022, 0.006), MAT.engineDark, bars, 'lampMount');
-  const shell = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.62, 1, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2);
+  const shell = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.76, 1, 4, 1).rotateY(Math.PI / 4).rotateX(Math.PI / 2);
   put(merged([
     shell.scale(L.w * 0.96, L.h * 0.96, 0.060).translate(0, L.y, L.z - 0.045), box(L.w + 0.014, L.h + 0.014, 0.020, 0, L.y, L.z - 0.009, 0.008),
+    rod([0, OIL.y, OIL.z + 0.006], [0, OIL.y, OIL.z - 0.0022], 0.0112, 16), // the oil light's rim
     ...[1, -1].map((s) => rod([s * 0.050, L.y, L.z - 0.036], [s * 0.0835, L.y, L.z - 0.036], 0.0145, 12)),
   ]), MAT.plastic, bars, 'headlightHousing');
   put(box(L.w, L.h, 0.004, 0, L.y, L.z + 0.0005, 0.001), MAT.reflector, bars);
+  // The oil light on the shell's back, facing you, with its label under it. It never lights: the game's Hornet runs on pre-mix, so there is no oil level to warn of.
+  put(rod([0, OIL.y, OIL.z], [0, OIL.y, OIL.z - 0.0042], 0.0088, 16), paletteMaterial('plastic', { colour: 0xb01414 }), bars, 'oilLight');
+  const label = new THREE.PlaneGeometry(0.0225, 0.0126).rotateY(Math.PI).translate(0, OIL.y - 0.0195, OIL.z - 0.0008);
+  const luv = label.attributes.uv;
+  for (let i = 0; i < luv.count; i++) luv.setXY(i, trim.oil.u[0] + luv.getX(i) * (trim.oil.u[1] - trim.oil.u[0]), trim.oil.v[0] + luv.getY(i) * (trim.oil.v[1] - trim.oil.v[0]));
+  const printed = namePatch(name, trim, [0, P.y, P.z]);
+  printed.geometry = mergeGeometries([printed.geometry, label]); // one draw for the two
+  bars.add(printed);
   const lens = new THREE.PlaneGeometry(L.w, L.h, 8, 6); // glass bowed out a little from a square edge
   const at = lens.attributes.position;
   for (let i = 0; i < at.count; i++) at.setZ(i, 0.007 * (1 - ((2 * at.getX(i)) / L.w) ** 4) * (1 - ((2 * at.getY(i)) / L.h) ** 4));
@@ -87,9 +99,9 @@ export function addHornetControls(bars: THREE.Object3D, MAT: MatSet, lensMat: TH
   rocker.position.set(SWITCH_X, S.y + 0.0265, S.z - 0.013);
   bars.add(rocker);
   put(box(0.020, 0.007, 0.026, 0, 0.002, 0, 0.002), MAT.engine, rocker, 'lightsRockerCap');
-  // The front brake's reservoir, standing on the right perch, the highest thing on the machine.
+  // The front brake's reservoir, low on the right perch under its lid, 5.6 cm to the top over the bar's middle as the photos have it.
   const R = hornetBarAt(0.232);
-  put(merged([box(0.078, 0.036, 0.038, -0.232, R.y + 0.024, R.z + 0.014, 0.007), box(0.064, 0.044, 0.052, -0.226, 0.1235, R.z + 0.014, 0.005), box(0.068, 0.009, 0.056, -0.226, 0.1490, R.z + 0.014, 0.002), box(0.022, 0.034, 0.034, -0.246, R.y + 0.002, R.z + 0.004, 0.006)]), MAT.plastic, bars);
+  put(merged([box(0.078, 0.036, 0.046, -0.232, R.y + 0.030, R.z + 0.012, 0.007), box(0.086, 0.008, 0.054, -0.232, R.y + 0.052, R.z + 0.012, 0.002), box(0.022, 0.034, 0.034, -0.246, R.y + 0.002, R.z + 0.004, 0.006)]), MAT.plastic, bars);
   // The cables, looping ahead of the bar and down past the lamp to the column.
   const y = hornetBarAt(HORNET_PERCH).y;
   put(cableGeometry([[HORNET_PERCH - 0.004, y + 0.002, -0.010], [0.190, 0.082, 0.052], [0.110, 0.020, 0.052], [0.050, -0.055, 0.030], [0.040, -0.088, -0.006]], 0.0042, { sag: 0.004 }), MAT.rubber, bars, 'brakeCable');

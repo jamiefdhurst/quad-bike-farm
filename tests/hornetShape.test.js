@@ -5,6 +5,7 @@ import { quickRays } from './helpers/rays.js';
 import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
+import { hornetBarAt } from '../src/vehicle/hornetBars.ts';
 
 // The Hornet held to the real machine it was measured off (#2334), the way the three farm quads are (tests/rb300Shape.test.js): points marked in two or
 // more photos and met in space (x out from its middle, y up from the ground, z forward), on whatever is built there, and the maker's own sizes. Its
@@ -93,21 +94,42 @@ describe("the Hornet's shape", () => {
     }
   });
 
-  it("is as long, as wide and as high as the maker's own book has it, within 2 cm, on the same wheelbase", () => {
+  it("is as long, as wide as the maker's own book has it, within 2 cm, on the same wheelbase, and as high as its low bars let it be", () => {
     const box = (names) => names.reduce((b, n) => b.union(new THREE.Box3().setFromObject(part(n))), new THREE.Box3());
     const long = box(['bumper', 'grabBar']);
     expect(Math.abs(long.max.z - long.min.z - 1.735 * SCALE), 'length').toBeLessThanOrEqual(NEAR);
     const tyre = layout.wheels[2];
     expect(Math.abs(2 * Math.abs(tyre.x) + HORNET_WHEELS.rear - 1.035 * SCALE), 'width').toBeLessThanOrEqual(NEAR);
     const bars = new THREE.Box3();
-    part('handlebars').traverse((o) => { if (o.isMesh && !/Beam|Halo/.test(o.name)) bars.expandByObject(o); }); // its brake reservoir is the highest thing on it
-    expect(Math.abs(bars.max.y - 1.040 * SCALE), 'height').toBeLessThanOrEqual(NEAR);
+    part('handlebars').traverse((o) => { if (o.isMesh && !/Beam|Halo/.test(o.name)) bars.expandByObject(o); });
+    // The grips stay where the riders' hands are, lower than the real one's, so it is 4.2 cm short of the book with its brake reservoir the real size.
+    const short = 1.040 * SCALE - bars.max.y;
+    expect(short, 'height').toBeGreaterThan(0);
+    expect(short, 'height').toBeLessThan(0.045);
     expect(layout.wheels[0].z - layout.wheels[2].z).toBeCloseTo(1.100 * SCALE, 6);
   });
 
   /** Everything drawn, for a ray to meet. */
   const solid = () => { const all = []; model.traverseVisible((o) => { if (o.isMesh && !/Beam|Halo|Underside/.test(o.name)) all.push(o); }); return all; };
   const near = (p) => Math.min(...solid().filter((m) => m.geometry.attributes.position.count).map((m) => distance(m, p)));
+
+  it('has its oil light and the label under it on the back of the lamp, facing you, and its brake reservoir low on the bar', () => {
+    const bars = part('handlebars');
+    const local = (name) => { const m = part(name); m.geometry.computeBoundingBox(); return m.geometry.boundingBox; };
+    expect(local('oilLight').min.z, 'proud of the shell').toBeLessThan(local('headlightHousing').min.z);
+    expect(local('oilLight').max.y).toBeLessThan(local('headlightHousing').max.y);
+    const { position: pos, normal } = part('padName').geometry.attributes;
+    const label = [...Array(pos.count).keys()].filter((i) => pos.getZ(i) > 0.03);
+    expect(label.length).toBe(4);
+    for (const i of label) { expect(normal.getZ(i)).toBeLessThan(-0.99); expect(pos.getY(i)).toBeLessThan(local('oilLight').min.y); }
+    let top = -Infinity; // over the bar's middle, out by the right perch
+    bars.traverse((o) => {
+      const p = o.isMesh && o.parent === bars ? o.geometry.attributes.position : null;
+      for (let i = 0; p && i < p.count; i++) if (p.getX(i) < -0.19 && p.getX(i) > -0.275) top = Math.max(top, p.getY(i));
+    });
+    expect(top - hornetBarAt(0.232).y).toBeGreaterThan(0.050);
+    expect(top - hornetBarAt(0.232).y).toBeLessThan(0.060);
+  });
 
   it('has its filler cap standing out of the top of its tank, and a mark for each boot on the pegs and on the rear mudguards', () => {
     const top = part('tankCap').getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.022, 0, 0)).setY(3);

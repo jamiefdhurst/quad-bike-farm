@@ -1712,7 +1712,7 @@ export function buildQuadModel({
     if (!m) throw new TypeError(`quadModel: no ${what} for the ${style}`);
     return m;
   };
-  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : bruin ? 0xdde4e8 : ursa ? 0x93a6b0 : rb300 ? 0xb4b08c : 0x2c302c, roughness: 0.08, metalness: bruin ? 0.8 : 0.2, emissive: 0x000000 }); // the Bruin's is a clear lens over a bright reflector
+  const lensMat = new THREE.MeshStandardMaterial({ color: farm300 ? 0xa9b2b6 : bruin ? 0xdde4e8 : ursa ? 0x93a6b0 : rb300 ? 0xb4b08c : hornet ? 0xd2dade : 0x2c302c, roughness: 0.08, metalness: bruin || hornet ? 0.8 : 0.2, emissive: 0x000000 }); // the Bruin's and the Hornet's are a clear lens over a bright reflector
   const seatMat =
     farm300
       ? new THREE.MeshStandardMaterial({ color: 0x747a81, roughness: 0.62 }) // the red's is grey

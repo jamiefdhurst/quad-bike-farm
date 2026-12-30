@@ -42,8 +42,8 @@ export function addHornetPlastics(root: THREE.Object3D, MAT: MatSet, paint: THRE
   root.add(bolts([...at, ...flip(at), [0, 0.795, 0.556]], [...face, ...flip(face), [0, 0.7, 0.7]], MAT.steel, { size: 0.0085, kind: 'rivet', washer: false }));
 }
 
-/** What the seat's panel and the pad on the bars are covered in, and the sheet the Hornet's decals are printed on, with where the pad's name is. */
-export interface HornetTrim { silver: THREE.MeshStandardMaterial; print: THREE.MeshStandardMaterial; pad: SheetPlace }
+/** What the seat's panel and the pad on the bars are covered in, and the sheet the Hornet's decals are printed on, with where the pad's name is and the oil light's label. */
+export interface HornetTrim { silver: THREE.MeshStandardMaterial; print: THREE.MeshStandardMaterial; pad: SheetPlace; oil: SheetPlace }
 
 /** Just above the seat's lower edge below `p`. */
 function seatEdge(p: THREE.Vector3): THREE.Vector3 {
@@ -93,8 +93,9 @@ export function addHornetTrim(root: THREE.Object3D): HornetTrim {
     { kind: 'lettering', opts: { text: 'Hornet', ink: '#141414', ground: '#f6f6f2' } },
     { kind: 'lettering', opts: { text: '4-speed', ink: '#141414' } },
     { kind: 'warning' },
+    { kind: 'lettering', opts: { text: 'Oil', ink: '#f6f6f2' } },
   ]);
-  const [maker, flash, name, gears, warning] = print.places;
+  const [maker, flash, name, gears, warning, oil] = print.places;
   const stuck: THREE.BufferGeometry[] = [];
   const stick = (p: SheetPlace, wide: number, on: string, from: Vec3, way: Vec3, across: Vec3, steps: [number, number], tall = 1) => {
     for (const s of [1, -1]) {
@@ -112,5 +113,5 @@ export function addHornetTrim(root: THREE.Object3D): HornetTrim {
   stick(warning, 0.125, 'fender_f*', [0.360, 0.755, -0.300], [0, 0, 1], [-1, 0, 0], [6, 4]);
   stick(maker, 0.085, 'fender_f*', [0.310, 1.10, 0.560], [0, -1, 0], [1, 0, 0], [6, 3]);
   put(mergeGeometries(stuck), print.material, root, 'decals');
-  return { silver, print: print.material, pad: maker };
+  return { silver, print: print.material, pad: maker, oil: { ...oil, u: [oil.u[1] * 0.305, oil.u[1] * 0.695] } }; // the word alone, out of the middle of its strip
 }
