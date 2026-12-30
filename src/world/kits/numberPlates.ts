@@ -22,8 +22,8 @@ export interface PlateOpts { end: PlateEnd; shape?: PlateShape; bend?: (x: numbe
 /** The plate's outline as columns across it, round its corners and, on a bent one, between them: `x`, and how far up and down from its middle it reaches there (m). */
 function columns(wide: number, high: number, round: number, bent: boolean): [number, number][] {
   if (!round) return Array.from({ length: bent ? 7 : 2 }, (_, i): [number, number] => [(i / (bent ? 6 : 1) - 0.5) * wide, high / 2]);
-  const corner = [0, 30, 60, 90].map((a) => (a * Math.PI) / 180).map((a): [number, number] => [-wide / 2 + round * (1 - Math.cos(a)), high / 2 - round * (1 - Math.sin(a))]);
-  const inner = Array.from({ length: bent ? 9 : 0 }, (_, i): [number, number] => [(-wide / 2 + round) + ((wide - 2 * round) * (i + 1)) / 10, high / 2]);
+  const corner = [0, 45, 90].map((a) => (a * Math.PI) / 180).map((a): [number, number] => [-wide / 2 + round * (1 - Math.cos(a)), high / 2 - round * (1 - Math.sin(a))]);
+  const inner = Array.from({ length: bent ? 4 : 0 }, (_, i): [number, number] => [(-wide / 2 + round) + ((wide - 2 * round) * (i + 1)) / 5, high / 2]);
   return [...corner, ...inner, ...corner.map(([x, y]): [number, number] => [-x, y]).reverse()];
 }
 
