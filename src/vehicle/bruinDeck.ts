@@ -1,4 +1,3 @@
-// After a Yamaha YFM660F Grizzly.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type Vec3 } from './detail/moulded.ts';

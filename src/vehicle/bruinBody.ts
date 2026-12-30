@@ -1,3 +1,4 @@
+// After a Yamaha YFM660F Grizzly.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boltsMesh } from '../world/kits/fixings.ts';
@@ -7,7 +8,7 @@ import { bevelBox, paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces, fairLine, fairNet, netSkin, otherSide, type Net } from './detail/plastics.ts';
 import type { KitFit } from './kitFit.ts';
-import { bar, box, cast, curledSheet, disc, flipX, innerWall, laid, merged, pair, put, sizeOf, strip, type BarDecay } from './quadPieces.ts';
+import { bar, box, cast, curledSheet, disc, flipX, archSide, laid, merged, pair, put, sizeOf, strip, type BarDecay } from './quadPieces.ts';
 import {
   archLining,
   BOARD, LAMP, cowlGeometry, dashCoverGeometry, frontFenderGeometry, frontPanelGeometry, grooveBacks, lampBowls, rearFenderGeometry, rearPanelGeometry, seatGeometry, seatSeam, sideAt, sidePanelGeometry,
@@ -35,8 +36,8 @@ export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
     put(merged([sidePanelGeometry(s), ...sideRibs(s)]), black, root, 'sidePanel');
     // The wheel arches' inner walls, up under the paint from the shields to the nose and the tail.
     walls.push(
-      innerWall([[0.255, 0.400], [0.268, 0.690], [0.300, 0.770], [0.350, 0.840], [0.430, 0.872], [0.560, 0.872], [0.740, 0.832], [0.800, 0.800], [0.800, 0.680], [0.740, 0.580], [0.600, 0.540], [0.420, 0.440]], s * 0.255),
-      innerWall([[-0.215, 0.400], [-0.190, 0.660], [-0.215, 0.735], [-0.310, 0.764], [-0.500, 0.800], [-0.600, 0.832], [-0.912, 0.822], [-0.922, 0.738], [-0.700, 0.560], [-0.400, 0.440]], s * 0.225),
+      archSide([[0.255, 0.400], [0.268, 0.690], [0.300, 0.770], [0.350, 0.840], [0.430, 0.872], [0.560, 0.872], [0.740, 0.832], [0.800, 0.800], [0.800, 0.680], [0.740, 0.580], [0.600, 0.540], [0.420, 0.440]], s * 0.255),
+      archSide([[-0.215, 0.400], [-0.190, 0.660], [-0.215, 0.735], [-0.310, 0.764], [-0.500, 0.800], [-0.600, 0.832], [-0.912, 0.822], [-0.922, 0.738], [-0.700, 0.560], [-0.400, 0.440]], s * 0.225),
     );
     walls.push(archLining(s));
     dark.push(...sideSlots(s));

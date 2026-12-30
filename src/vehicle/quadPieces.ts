@@ -40,7 +40,7 @@ export function bar(i: number, a: Vec3, b: Vec3, r: number, decay: BarDecay | nu
 }
 
 /** A flat wall standing fore and aft at `x`, its outline in [z, y], 3 mm thick. */
-export function innerWall(outline: readonly (readonly [number, number])[], x: number): THREE.BufferGeometry {
+export function archSide(outline: readonly (readonly [number, number])[], x: number): THREE.BufferGeometry {
   const g = new THREE.ExtrudeGeometry(new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))), { depth: 0.003, bevelEnabled: false });
   return g.rotateY(-Math.PI / 2).translate(x, 0, 0);
 }

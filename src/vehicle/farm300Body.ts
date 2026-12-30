@@ -8,7 +8,7 @@ import { paddedSlab, type Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { bothFaces, fairLine } from './detail/plastics.ts';
 import { speedoStand } from './farm300Pod.ts';
-import { bar, box, cast, curledSheet, disc, flipX, innerWall, laid, merged, pair, put, sizeOf, strip, type BarDecay, type Cut } from './quadPieces.ts';
+import { bar, box, cast, curledSheet, disc, flipX, archSide, laid, merged, pair, put, sizeOf, strip, type BarDecay, type Cut } from './quadPieces.ts';
 import type { KitFit } from './kitFit.ts';
 import {
   BOLTS, FACE_Z, LAMP, SLOTS, frontFlareGeometry, frontPanelGeometry, grooveBacks, heelGeometry, rearFlareGeometry, rearPanelGeometry, seatGeometry, seatSeam, sidePanelGeometry, tankGeometry,
@@ -32,8 +32,8 @@ export function addFarm300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THR
     put(frontFlareGeometry(s), black, root, `flare_f${tag}`);
     put(rearFlareGeometry(s), black, root, `flare_r${tag}`);
     // The wheel arches' inner walls, body-coloured, their outlines close up under the plastic from the leg to the shock absorber.
-    put(innerWall([[0.260, 0.552], [0.269, 0.609], [0.297, 0.662], [0.332, 0.718], [0.365, 0.763], [0.396, 0.785], [0.437, 0.788], [0.500, 0.787], [0.560, 0.784], [0.570, 0.640], [0.530, 0.560], [0.440, 0.535]], s * 0.247), paint, root, `innerWing_f${tag}`);
-    put(innerWall([[-0.284, 0.505], [-0.296, 0.548], [-0.320, 0.614], [-0.352, 0.668], [-0.392, 0.706], [-0.442, 0.727], [-0.512, 0.742], [-0.620, 0.755], [-0.620, 0.660], [-0.420, 0.530], [-0.305, 0.458], [-0.277, 0.460]], s * 0.262), paint, root, `innerWing_r${tag}`);
+    put(archSide([[0.260, 0.552], [0.269, 0.609], [0.297, 0.662], [0.332, 0.718], [0.365, 0.763], [0.396, 0.785], [0.437, 0.788], [0.500, 0.787], [0.560, 0.784], [0.570, 0.640], [0.530, 0.560], [0.440, 0.535]], s * 0.247), paint, root, `innerWing_f${tag}`);
+    put(archSide([[-0.284, 0.505], [-0.296, 0.548], [-0.320, 0.614], [-0.352, 0.668], [-0.392, 0.706], [-0.442, 0.727], [-0.512, 0.742], [-0.620, 0.755], [-0.620, 0.660], [-0.420, 0.530], [-0.305, 0.458], [-0.277, 0.460]], s * 0.262), paint, root, `innerWing_r${tag}`);
   }
   // Where the extensions are bolted on, their heads bright with wear.
   const both = (pts: readonly Vec3[]) => [...pts, ...flipX(pts)];
