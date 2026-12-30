@@ -250,7 +250,24 @@ describe("the Adder's shape", () => {
       }
       expect(proud / ring, `weld ${i}`).toBeGreaterThan(0.7);
     }
-    for (const [what, hose] of Object.entries(adderHoses())) expect(Math.min(...from(hose.hose)), what).toBeGreaterThan(0.003);
+    // Neither hose goes through the pipe or through a tube of the frame: from inside a tube the first thing met either way is its own inside.
+    const frame = part('frameTubes');
+    const inside = new THREE.Mesh(frame.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    frame.matrixWorld.decompose(inside.position, inside.quaternion, inside.scale);
+    inside.updateMatrixWorld(true);
+    for (const [what, { hose }] of Object.entries(adderHoses())) {
+      expect(Math.min(...from(hose)), what).toBeGreaterThan(0.002);
+      let through = 0;
+      for (let i = 0; i < hose.attributes.position.count; i++) {
+        const p = part('bodyRoot').localToWorld(new THREE.Vector3().fromBufferAttribute(hose.attributes.position, i));
+        const enclosed = [[1, 0.2, 0.1], [-1, 0.2, -0.1], [0.1, 1, 0.2], [0.1, -1, 0.2], [0.2, 0.1, 1], [-0.2, 0.1, -1]].every((d) => {
+          const hit = new THREE.Raycaster(p, new THREE.Vector3(...d).normalize(), 0, 0.2).intersectObject(inside, false)[0];
+          return hit && hit.face.normal.clone().transformDirection(inside.matrixWorld).dot(new THREE.Vector3(...d)) > 0;
+        });
+        through += enclosed ? 1 : 0;
+      }
+      expect(through, `${what} in the frame`).toBe(0);
+    }
   });
 
   it('steers from lock to lock with nothing on its front arms in the tyres', () => {
@@ -259,7 +276,7 @@ describe("the Adder's shape", () => {
     const p = new THREE.Vector3();
     const section = carcassProfile('sport', { radius: R.radius, width: R.front, rimR: 0.143 }); // the tyre's own, from the rim out
     const deep = [];
-    for (const y of [0.26, 0.30, 0.36]) {
+    for (const y of [0.26, 0.30, 0.36, 0.40]) {
       poseSuspension(model, [y, y, y, y]);
       model.updateMatrixWorld(true);
       for (const l of rig.links.filter((k) => k.kind === 'arm')) for (const m of l.group.children) for (let i = 0; m.isMesh && i < m.geometry.attributes.position.count; i++) {

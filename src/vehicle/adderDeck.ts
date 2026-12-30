@@ -196,7 +196,7 @@ export function noseGeometry(): THREE.BufferGeometry {
   const crest = fairNet(CREST, CREST_FINE);
   const { rows, cols } = VENT;
   return parts([
-    netSkin(nose, { crease: 0.4, flip: true, gap: VENT }), edge(nose, 'first', { back: 0.014 }), edge(nose, 'end', { back: 0.004 }), edge(nose, 'last', { back: 0.004 }),
+    netSkin(nose, { crease: 0.24, flip: true, gap: VENT }), edge(nose, 'first', { back: 0.014 }), edge(nose, 'end', { back: 0.004 }), edge(nose, 'last', { back: 0.004 }),
     // The plastic's thickness round the openings.
     edge(nose.slice(rows[0], rows[1] + 1).map((r) => r.slice(cols[1], cols[1] + 2)), 'start', { back: 0.004 }),
     edge(nose.slice(rows[1], rows[1] + 2).map((r) => r.slice(0, cols[1] + 1)), 'first', { back: 0.004 }), edge(nose.slice(rows[0] - 1, rows[0] + 1).map((r) => r.slice(0, cols[1] + 1)), 'last', { back: 0.004 }),

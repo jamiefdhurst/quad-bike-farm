@@ -222,10 +222,10 @@ export function buildAdderEngine(root: THREE.Object3D, MAT: MatSet, blue: THREE.
   return engine;
 }
 
-/** The radiator's hoses: from the head under the exhaust to its top, and from its foot back to the pump. */
+/** The radiator's hoses: from the head under the exhaust and between the frame's tubes to its top, and from its foot back to the pump. */
 export function adderHoses(): { top: { hose: THREE.BufferGeometry; clamps: THREE.BufferGeometry }; low: { hose: THREE.BufferGeometry; clamps: THREE.BufferGeometry } } {
-  const top = hoseGeometry([[0.031, 0.594, 0.206], [0.055, 0.574, 0.264], [0.092, 0.600, 0.335], [0.104, 0.720, 0.420], [0.066, 0.768, 0.484]], 0.0145, { sag: 0, steps: 7, radial: 9 });
-  const low = hoseGeometry([[-0.156, 0.396, 0.112], [-0.150, 0.396, 0.200], [-0.118, 0.420, 0.300], [-0.060, 0.500, 0.460], [-0.066, 0.690, 0.570]], 0.0155, { sag: 0, steps: 7, radial: 9 });
+  const top = hoseGeometry([[0.031, 0.594, 0.206], [0.045, 0.565, 0.250], [0.050, 0.600, 0.385], [0.104, 0.720, 0.420], [0.066, 0.768, 0.484]], 0.0145, { sag: 0, steps: 7, radial: 9 });
+  const low = hoseGeometry([[-0.156, 0.396, 0.112], [-0.150, 0.396, 0.200], [-0.118, 0.420, 0.300], [-0.030, 0.530, 0.480], [-0.066, 0.690, 0.570]], 0.0155, { sag: 0, steps: 7, radial: 9 });
   return { top, low };
 }
 
