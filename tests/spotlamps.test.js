@@ -156,7 +156,8 @@ describe('the spotlamp models', () => {
       const topHead = Math.max(...heads.map((h) => h.y));
       for (const l of lenses) {
         const at = model.worldToLocal(l.getWorldPosition(new THREE.Vector3()));
-        expect(at.y, id).toBeGreaterThan(topHead + 0.05);
+        // (one on a body with its own place for them stands by what it is mounted on: the Hornet's bumper is lower than the lamp on its bars, #2334)
+        expect(at.y, id).toBeGreaterThan(Math.min(topHead, kitFit(model).spot?.y ?? topHead) + 0.05);
         expect(at.z, id).toBeGreaterThan(Math.max(...heads.map((h) => h.z)) - 0.02);
         const box = new THREE.Box3().setFromObject(model);
         expect(Math.abs(at.x), id).toBeLessThan(box.max.x);
@@ -169,6 +170,25 @@ describe('the spotlamp models', () => {
         expect(foot, id).toBeLessThan(mount);
       }
       expect(group.visible, id).toBe(false);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(3);
+  });
+
+  it('goes down with the body when it is let down on to its wheels, as the game does after they are fitted (#2334)', () => {
+    let checked = 0;
+    for (const { id, model } of models) {
+      const group = model.userData.spotGroup;
+      if (!group) continue;
+      const root = model.getObjectByName('bodyRoot');
+      const [lens] = model.userData.spotLamps;
+      const was = root.position.y;
+      const before = root.worldToLocal(lens.getWorldPosition(new THREE.Vector3()));
+      root.position.y = was - 0.36;
+      model.updateMatrixWorld(true);
+      expect(root.worldToLocal(lens.getWorldPosition(new THREE.Vector3())).distanceTo(before), id).toBeLessThan(1e-6);
+      root.position.y = was;
+      model.updateMatrixWorld(true);
       checked++;
     }
     expect(checked).toBeGreaterThan(3);
