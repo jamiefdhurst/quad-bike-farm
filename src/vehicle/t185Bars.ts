@@ -30,7 +30,7 @@ const square = (y: number): THREE.Matrix4 => {
 
 /** A grip: a flange inboard, fine ribs right round it, and a domed end. */
 function grip(): THREE.BufferGeometry {
-  const [r, long] = [0.0152, 0.1185];
+  const [r, long] = [0.0152, 0.1225]; // 4 mm past the bar's own end, so the rubber closes over it
   const rings: [number, number][] = Array.from({ length: 6 }, (_, i) => 0.0150 + i * 0.0156).flatMap((y): [number, number][] => [[r, y], [r + 0.0016, y + 0.0018], [r + 0.0016, y + 0.0088]]);
   return merged([
     turned([0, 0, 0], [0, 1, 0], [[0.0108, -0.0020], [0.0225, -0.0020], [0.0232, 0.0006], [0.0215, 0.0032], [r + 0.0010, 0.0050], [r, 0.0070], ...rings, [r, long - 0.0080], [r + 0.0016, long - 0.0060], [r - 0.0010, long - 0.0008], [0.0001, long]], 8),

@@ -30,7 +30,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet, sheet: T185Sheet): void {
     box(0.112, 0.020, 0.150, 0, 0.452, E.barrel.z, 0.006),
   ]), MAT.engine, root, 'crankcase');
   put(merged([
-    cast(E.gearbox, 1, h - 0.004, 0.030), turned([h + 0.022, 0.306, -0.126], [1, 0.306, -0.126], [[0.0230, 0], [0.0230, 0.008], [0.0190, 0.010], [0.0001, 0.010]], 14),
+    cast(E.gearbox, 1, h - 0.004, 0.030), turned([h + 0.031, 0.306, -0.126], [1, 0.306, -0.126], [[0.0230, 0], [0.0230, 0.008], [0.0190, 0.010], [0.0001, 0.010]], 14),
   ]), MAT.alloy, root);
   // The pull starter: a flange screwed to the case, the drum out of it, and a face let in within its rim. The cord comes up out of its top to the handle.
   const { x, y, z, r } = E.recoil;
@@ -53,15 +53,15 @@ function addCases(root: THREE.Object3D, MAT: MatSet, sheet: T185Sheet): void {
   const C = E.clutch;
   const outline: Flat = [[0.100, 0.430], [0.051, 0.449], [-0.013, 0.455], [-0.089, 0.459], [-0.112, 0.442], [-0.150, 0.396], [-0.161, 0.348], [-0.136, 0.281], [-0.060, 0.254], [0.055, 0.255], [0.108, 0.300], [0.122, 0.360]];
   const cover = put(merged([
-    cast(outline, -1, h - 0.004, 0.050), turned([-h - 0.040, C.y + 0.006, C.z - 0.040], [-1, C.y + 0.006, C.z - 0.040], [[0.0460, 0], [0.0440, 0.008], [0.0380, 0.011], [0.0001, 0.012]], 20),
+    cast(outline, -1, h - 0.004, 0.050), turned([-h - 0.051, C.y + 0.006, C.z - 0.040], [-1, C.y + 0.006, C.z - 0.040], [[0.0460, 0], [0.0440, 0.008], [0.0380, 0.011], [0.0001, 0.012]], 20),
   ]), MAT.alloy, root, 'clutchCover');
   const cap = E.cover;
   put(turned([-h - 0.040, cap.y, cap.z], [-1, cap.y, cap.z], [[cap.r, 0], [cap.r, 0.036], [cap.r - 0.004, 0.043], [cap.r - 0.014, 0.047], [cap.r - 0.017, 0.044], [0.0001, 0.044]], 20), MAT.plastic, cover, 'clutchCap');
   partMark(root, 'clutchPlates', -0.090, C.y, C.z);
   put(merged([
-    ...([[0.110, 0.420], [0.000, 0.447], [-0.096, 0.446], [-0.148, 0.360], [-0.118, 0.288], [-0.030, 0.263], [0.092, 0.290]] as const).map(([a, b]) => hexBolt([-h - 0.042, b, a], [-h - 0.0520, b, a], 0.0062)),
+    ...([[0.092, 0.418], [0.000, 0.437], [-0.094, 0.437], [-0.141, 0.352], [-0.118, 0.294], [-0.030, 0.273], [0.088, 0.302]] as const).map(([a, b]) => hexBolt([-h - 0.051, b, a], [-h - 0.0590, b, a], 0.0062)),
     ...round(3, 0.0560, 0.5).map(([a, b]) => hexBolt([-h - 0.080, cap.y + a, cap.z + b], [-h - 0.0900, cap.y + a, cap.z + b], 0.0056)),
-    ...([[-0.070, 0.450], [-0.150, 0.420], [-0.186, 0.300], [-0.100, 0.272]] as const).map(([a, b]) => hexBolt([h + 0.022, b, a], [h + 0.0310, b, a], 0.0058)),
+    ...([[-0.072, 0.440], [-0.146, 0.410], [-0.178, 0.300], [-0.090, 0.281]] as const).map(([a, b]) => hexBolt([h + 0.031, b, a], [h + 0.0390, b, a], 0.0058)),
     ...round(5, 0.0800, 0.35).map(([dy, dz]) => hexBolt([h + 0.034, y + dy, z + dz], [h + 0.0440, y + dy, z + dz], 0.0056)),
   ]), MAT.chrome, cover).userData.farOff = true;
   partMark(root, 'sump', 0, 0.236, 0.000);
