@@ -48,6 +48,7 @@ import { KIT as chainDriveDetail } from '../vehicle/detail/chainDrive.ts';
 import { KIT as decalsDetail } from '../vehicle/detail/decals.ts';
 import { KIT as fittingsDetail } from '../vehicle/detail/fittings.ts';
 import { KIT as fixings } from '../world/kits/fixings.ts';
+import { KIT as numberPlates } from '../world/kits/numberPlates.ts';
 import { KIT as lampsDetail } from '../vehicle/detail/lamps.ts';
 import { KIT as linkChainDetail } from '../world/kits/linkChain.ts';
 import { KIT as mirrorsDetail } from '../vehicle/detail/mirrors.ts';
@@ -99,6 +100,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/copedWall.ts', kit: copedWalls },
   { file: 'src/world/kits/workshop.ts', kit: workshop },
   { file: 'src/world/kits/cables.ts', kit: cables },
+  { file: 'src/world/kits/numberPlates.ts', kit: numberPlates },
   // The buildings'
   { file: 'src/world/villageKit.ts', kit: villageKit },
   { file: 'src/world/outbuildingProps.ts', kit: outbuildingProps },

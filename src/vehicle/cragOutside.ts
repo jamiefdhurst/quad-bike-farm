@@ -1,6 +1,7 @@
 import { cabMats } from './detail/parts.ts';
 import * as THREE from 'three';
-import { MAT, add, badge, fitText, label, plate, tube, tyre, passingTyre, cached } from './cabModel.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
+import { MAT, add, badge, fitText, label, tube, tyre, passingTyre, cached } from './cabModel.ts';
 import {
   CRAG_CABIN, CRAG_LAMPS, DEF_ARCH, DEF_BACK_DOOR, DEF_DOOR, DEF_END, DEF_FRONT, DEF_PLATE, DEF_SCREEN, DEF_SCREEN_TOP_Z, DEF_SPARE, DEF_WHEELBASE, defScreenZ,
 } from './cragBody.ts';
@@ -183,8 +184,10 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
     add(new THREE.ExtrudeGeometry(plan, { depth: 0.11, bevelEnabled: true, bevelSize: 0.004, bevelOffset: -0.004, bevelThickness: 0.004, bevelSegments: 2 }).rotateX(Math.PI / 2), MAT.black, root).position.y = 0.608;
     for (const s of [-1, 1]) rbox(0.06, 0.1, 0.12, 0.004, MAT.chassis, s * 0.43, 0.553, 1.69, root); // its mounts to the rails
     if (!passing) root.add(Object.assign(boltsMesh([-0.46, -0.4, 0.4, 0.46].map((x) => [x, 0.612, 1.765]), [0, 1, 0], MAT.galv, { size: 0.02, kind: 'hex', washer: false }), { name: '' }));
-    rbox(0.53, 0.14, 0.008, 0.003, MAT.chassis, 0, 0.578, DEF_FRONT.bumper + 0.003, root);
-    plate(reg, '#ece9de', root, { x: 0, y: 0.578, z: DEF_FRONT.bumper + 0.0078, facing: 1 });
+    rbox(0.532, 0.123, 0.008, 0.003, MAT.chassis, 0, 0.578, DEF_FRONT.bumper + 0.003, root);
+    const front = numberPlate(reg, { plain: !!passing, end: 'front' });
+    front.position.set(0, 0.578, DEF_FRONT.bumper + 0.0095);
+    root.add(front);
   }
 
   function bonnet() {
@@ -360,18 +363,12 @@ export function addCragOutside(root: THREE.Group, mats: CragMats, { reg, passing
       fore.rotation.x = 0.1;
     }
     // The number plate on the left corner between the lamps: a square one in two lines, on a black backing with its lamp over it; the oval opposite it.
-    rbox(0.274, 0.194, 0.006, 0.003, MAT.chassis, DEF_PLATE.x, DEF_PLATE.y, face - 0.002, root);
-    const words = reg.split(' ');
-    const square = label(0.262, 0.182, 800, (g, W, H) => {
-      g.fillStyle = '#e8c51c';
-      g.fillRect(0, 0, W, H);
-      g.fillStyle = '#111';
-      fitText(g, words[0], W / 2, H * 0.28, H * 0.44, W * 0.88);
-      fitText(g, words.slice(1).join(' '), W / 2, H * 0.74, H * 0.44, W * 0.88);
-    }, root);
-    square.position.set(DEF_PLATE.x, DEF_PLATE.y, face - 0.0056);
-    square.rotation.y = Math.PI;
-    rbox(0.07, 0.024, 0.03, 0.008, MAT.black, DEF_PLATE.x + 0.005, DEF_PLATE.y + 0.113, face - 0.013, root);
+    rbox(0.293, 0.211, 0.006, 0.003, MAT.chassis, DEF_PLATE.x, DEF_PLATE.y, face - 0.002, root);
+    const rear = numberPlate(reg, { plain: !!passing, end: 'rear', shape: 'square' });
+    rear.position.set(DEF_PLATE.x, DEF_PLATE.y, face - 0.0075);
+    rear.rotation.y = Math.PI;
+    root.add(rear);
+    rbox(0.07, 0.024, 0.03, 0.008, MAT.black, DEF_PLATE.x + 0.005, DEF_PLATE.y + 0.1175, face - 0.013, root);
     badge(root, { x: -0.63, y: 0.93, z: face - 0.0004, facing: -1, w: 0.13, h: 0.055, px: 900 });
     // The crossmember under it all, with a bolt in pairs along the rail over it.
     rbox(1.64, 0.14, 0.09, 0.004, MAT.chassis, 0, 0.576, DEF_END - 0.015, root);

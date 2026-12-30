@@ -4,7 +4,7 @@ import { createRandom } from '../src/core/random.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 import { DEFAULT_FARM_PARAMS } from '../src/farm/farmSave.ts';
 import { DEFAULT_SHOW_PARAMS } from '../src/farm/showDay.ts';
-import { DEFAULT_MARKET_PARAMS } from '../src/farm/classifieds.ts';
+import { DEFAULT_MARKET_PARAMS, Market } from '../src/farm/classifieds.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { setUpFuel } from '../src/items/fuelHost.ts';
 import { setUpTowKit } from '../src/items/towKitHost.ts';
@@ -372,7 +372,7 @@ describe('the farm jobs and the boards (jobsHost.ts)', () => {
     scene: new THREE.Scene(), world: { layout: LAYOUT, heightAt: () => 0, terrain: { lawnPatch: {} } }, seed: 1234, farmSeed: 99, farm: { day: 1, save: null }, tipTrailer: { tub: {} },
     // no baleRig or spikeParams: the tractor's tools make them inside, as in the load
     bigs: { unitOf: () => null }, logStack: null, records: {}, challenges: {},
-    market: { bought: [], purse: 100, earn: vi.fn() }, marketParams: { ...DEFAULT_MARKET_PARAMS }, specsById: Object.fromEntries(QUAD_SPECS.map((s) => [s.id, s])),
+    market: Object.assign(new Market({ ...DEFAULT_MARKET_PARAMS }), { purse: 100, earn: vi.fn() }), marketParams: { ...DEFAULT_MARKET_PARAMS }, specsById: Object.fromEntries(QUAD_SPECS.map((s) => [s.id, s])),
     shed: {}, date: new Date(2026, 6, 1), audioHub: {}, hud: hud(), feedBucket: { params: {} }, interaction: interaction(), handsFull: false,
     player: { isRiding: false }, refreshMarketViews: vi.fn(), saySomethingAboutMoney: vi.fn(),
     // what the fire and the end of the day read

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { doorGroup, rbox } from './carShell.ts';
-import { add, fitText, label, plate, tube } from './cabModel.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
+import { add, fitText, label, tube } from './cabModel.ts';
 import { GRIFFIN_BODY, GRIFFIN_DOOR, GRIFFIN_LINES } from './griffinBody.ts';
 import { GRIFFIN_SURFACE, griffinPanels } from './griffinPanels.ts';
 import { decalMesh } from './detail/decals.ts';
@@ -248,7 +249,7 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     rw.rotation.z = 0.13;
     H.add(rw);
     if (!passing) rbox(0.09, 0.05, 0.03, 0.008, M.black, 0, 0.67 - yr, -1.685 - zr, H); // its catch, in the middle of its inner foot
-    H.add(onHatch(plate(reg, '#e8c51c', H, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.725, -0.009));
+    H.add(onHatch(numberPlate(reg, { plain: passing, end: 'rear' }), 0, 0.725, -0.009));
     if (own) { // Jess's black spoiler, off the hatch's top edge and out over the glass, and her sticker in it
       const wing = Array.from({ length: 13 }, (_, i): Vec3[] => {
         const x = 0.47 - (0.94 * i) / 12;
@@ -304,15 +305,12 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     root.add(badge);
     for (const s of [-1, 1]) lie(rbox(0.024, 0.01, 0.018, 0.003, M.black, 0, 0, 0, root), ON.onto([s * 0.24, 0.89, 1.207]), 0.004); // the washers' jets
     // The plate, bent to the bumper as it is screwed on.
-    const front = plate(reg, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
-    const bent = new THREE.PlaneGeometry(0.52, 0.13, 12, 1).translate(0, 0.442, 0);
-    const p = bent.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, ON.end(Math.abs(p.getX(i)), 0.442, 1) + 0.0105);
-    bent.computeVertexNormals();
-    front.geometry = bent;
+    const front = numberPlate(reg, { plain: passing, end: 'front', bend: (x) => ON.end(Math.abs(x), 0.442, 1) + 0.0105 });
+    front.position.y = 0.442;
+    root.add(front);
   }
 
-  // The tail: the tall lamps with their smoked band, the bumper, the exhaust (hers is a big chrome can).
+  // The tail: the tall lamps with their smoked band, the bumper, the exhaust: hers is a big chrome can, and any other's the plain pipe it left the factory with (#2301).
   function tail() {
     for (const piece of [P.tailRed, mirrored(P.tailRed)]) add(fluteLens(panelGeometry(piece), M.tail, 'tail'), M.tail, root); // its prisms, which set it apart from red paint
     putPair(root, P.tailSmoke, M.smoked);
@@ -326,11 +324,13 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     partMark(root, 'exhaustJoint', NX, 0.22, ez + 0.21); // the exhaust jobs by hand (#1463): the can, and the joint where the pipe goes into its front
     // A double-skinned chrome tube you can look into: the outer wall, a dark liner, a rolled lip and a baffle deep inside, each named, so it comes off with it (#1615).
     const can = (g: THREE.BufferGeometry, mat: THREE.Material, name: string, z: number) => add(g, mat, root, name).position.set(NX, 0.22, ez + z);
-    const wall = (r: number, inner: number, long: number) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a, h)), 20).rotateX(Math.PI / 2);
-    can(wall(0.055, 0.0535, 0.22), M.chrome, 'silencer', 0.1);
+    const k = own ? 1 : 0.58; // how thick it is, against hers
+    const steel = own ? M.chrome : M.rust;
+    const wall = (r: number, inner: number, long: number, sides = 20) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a * k, h)), sides).rotateX(Math.PI / 2);
+    can(wall(0.055, 0.0535, 0.22), steel, 'silencer', 0.1);
     can(wall(0.053, 0.047, 0.2), M.black, 'silencerLiner', 0.105);
-    can(new THREE.TorusGeometry(0.0525, 0.007, 6, 20), M.chrome, 'silencerLip', 0);
-    can(new THREE.CircleGeometry(0.048, 20).rotateY(Math.PI), M.black, 'silencerBaffle', 0.14);
-    can(wall(0.022, 0.018, 0.04), M.black, 'silencerMouth', 0.12);
+    can(new THREE.TorusGeometry(0.0525 * k, 0.007 * k, 6, 20), steel, 'silencerLip', 0);
+    can(new THREE.CircleGeometry(0.048 * k, 20).rotateY(Math.PI), M.black, 'silencerBaffle', 0.14);
+    can(wall(0.022, 0.018, 0.04, 12), M.black, 'silencerMouth', 0.12); // small, black and deep inside
   }
 }

@@ -7,7 +7,8 @@ import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 import { decalMesh } from './detail/decals.ts';
 import { chequerPlate, addRearLights, addJockeyWheel, beam, PART_MAT } from './trailerParts.ts';
 import { galvanised } from '../world/kits/metal.ts';
-import { plate } from './cabModel.ts';
+import { OWN_PLATES } from './ownPlates.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 
 // After a 14 ft by 6 ft 6 in twin-axle tilt-bed plant trailer (no real make: the TB3 is Fenwick's, the farm's trailer maker).
 // The vehicle mover's trailer (#1345), towed by its pickup (pickupModel.ts; transporterModel.ts hitches the two and straps a vehicle on). Galvanised all over: an
@@ -109,7 +110,7 @@ function mudguard(parent: THREE.Object3D, x: number, z: number, M: PlantMats): v
   lip.position.set(x + Math.sign(x) * 0.13, P.wheelR, z);
 }
 
-export function buildPlantTrailerModel({ reg = 'DV19 KXW' }: { reg?: string } = {}): THREE.Group {
+export function buildPlantTrailerModel({ reg = OWN_PLATES.pickup }: { reg?: string } = {}): THREE.Group {
   const P = PLANT_TRAILER;
   const galv: THREE.MeshStandardMaterial = galvanised();
   const M: PlantMats = {
@@ -174,7 +175,10 @@ export function buildPlantTrailerModel({ reg = 'DV19 KXW' }: { reg?: string } = 
   const lights = addRearLights(chassis, 0.82, 0.48, P.deckRear + 0.05, false); // its board just behind the last cross member's face
   lights.traverse((o) => { if (o instanceof THREE.Mesh && o.material === PART_MAT.paint) o.material = galv; }); // galvanised like the rest, not the farm trailers' green
   box(0.36, 0.13, 0.012, galv, 0, 0.36, P.deckRear + 0.07, chassis, 'plateHolder');
-  plate(reg, '#f2c200', chassis, { x: 0, y: 0.36, z: P.deckRear + 0.063, facing: -1 });
+  const rear = numberPlate(reg, { end: 'rear' });
+  rear.position.set(0, 0.36, P.deckRear + 0.061);
+  rear.rotation.y = Math.PI;
+  chassis.add(rear);
   for (const s of [-1, 1]) {
     box(0.03, 0.12, 0.02, galv, s * 0.16, 0.45, P.deckRear + 0.095, chassis); // the holder's stays, behind it
     for (const z of [1.5, -1.6]) { // the amber side markers along the rails

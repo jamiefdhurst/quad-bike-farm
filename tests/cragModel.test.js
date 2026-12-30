@@ -161,7 +161,7 @@ describe('the 200TDi at its real size', () => {
       expect(h, `x ${x}`).toBeTruthy();
       expect(h.point.y).toBeGreaterThan(0.85); // the load floor's carpet (0.91) or the seat behind it, not the ground
     }
-    const plate = model.getObjectByName('bodyRoot').children.find((c) => c.isMesh && c.material.map && Math.abs(c.position.x - DEF_PLATE.x) < 0.01 && Math.abs(c.position.y - DEF_PLATE.y) < 0.01);
+    const plate = model.getObjectByName('bodyRoot').children.find((c) => c.name === 'registration' && Math.abs(c.position.x - DEF_PLATE.x) < 0.01 && Math.abs(c.position.y - DEF_PLATE.y) < 0.01);
     expect(plate, 'the plate').toBeTruthy();
     const front = firstHit([DEF_PLATE.x, DEF_PLATE.y, -4], [0, 0, 1]); // seen from behind, the first thing at the plate's place is the plate itself
     expect(front.point.z).toBeGreaterThan(-1.95); // nothing sticks out behind it (the tow plate and jaw are at the middle)

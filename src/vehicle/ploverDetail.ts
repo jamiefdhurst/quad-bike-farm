@@ -1,3 +1,4 @@
+import { numberPlate } from '../world/kits/numberPlates.ts';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftGeometry, rod, sweepGeometry, springGeometry, gripGeometry, mergeStatic } from './quadGeometry.ts';
@@ -179,7 +180,7 @@ function panelTexture(): THREE.CanvasTexture {
 }
 
 /** The tank, the saddle, the fenders, the carrier and the tail lamp. */
-export function addPloverBody(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material, seatMat: THREE.Material): void {
+export function addPloverBody(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material, seatMat: THREE.Material, reg: string): void {
   mesh(loftGeometry(PLOVER_SEAT, { exponent: 3, segments: 28 }), seatMat, root, 'seat');
   // Press studs and the welt round the saddle's edge, as small chrome heads.
   for (const [z, w] of [[-0.12, 0.13], [-0.24, 0.165], [-0.38, 0.17]]) for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.0055, 6, 4).translate(s * (w / 2 + 0.001), 0.715, z), MAT.chrome, root);
@@ -215,7 +216,11 @@ export function addPloverBody(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   const T = PLOVER_TAIL;
   rbox(0.1, 0.05, 0.065, 0.012, MAT.plastic, 0, T.y, T.z, root, 'tailHousing');
   rbox(0.085, 0.04, 0.02, 0.01, MAT.tail, 0, T.y, T.z - 0.034, root, 'tailLight');
-  rbox(0.22, 0.17, 0.008, 0.004, MAT.rubber, 0, T.y - 0.105, T.z - 0.02, root, 'numberPlate'); // from the housing's underside, 2 mm in, down to 9 cm off the ground
+  rbox(0.22, 0.17, 0.008, 0.004, MAT.rubber, 0, T.y - 0.105, T.z - 0.02, root, 'numberPlate'); // its backing, from the housing's underside, 2 mm in, down to 9 cm off the ground
+  const plate = numberPlate(reg, { end: 'rear', shape: 'bike' });
+  plate.position.set(0, T.y - 0.1065, T.z - 0.0265);
+  plate.rotation.y = Math.PI;
+  root.add(plate);
 }
 
 // Engine ----------------------------------------------------------------------

@@ -2,6 +2,7 @@ import { lensCoverage } from '../effects/lensMud.ts';
 import { screenCover } from '../effects/screenRain.ts';
 import { cabMistCover } from '../effects/cabMist.ts';
 import { debugLens } from '../vehicle/glass.ts';
+import { plateOf } from '../vehicle/ownPlates.ts';
 import GUI from 'lil-gui';
 import { getTuningGroups, exportTuning } from '../core/tuning.ts';
 import { FAULT_KINDS, PLASTIC_PIECES, PLASTIC_WORDS } from '../vehicle/faults.ts';
@@ -584,6 +585,7 @@ export class DebugGui {
     const c = this.vehicleFolders.character;
     show(c, 'idle (rpm)', () => Math.round(unit().idleRpm ?? 0));
     show(c, 'top revs (rpm)', () => Math.round(unit().topRpm ?? 0));
+    if (plateOf(unit().spec)) show(c, 'registration', () => plateOf(unit().spec) ?? '');
     for (const kind of FAULT_KINDS) {
       show(c, `${kind} luck`, () => `x${unit().quad.faults.prone[kind].toFixed(2)} often, x${unit().quad.faults.worsens[kind].toFixed(2)} fast`);
     }

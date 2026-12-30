@@ -22,6 +22,7 @@ import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
 
 /** What every car has: name -> [how many, what it is for]. */
 const EVERY_CAR = {
+  registration: [2, 'the number plates'],
   bodyRoot: [1, 'everything but the wheels, on the ground at rest'], body: [1, 'what the engine shakes'],
   // Opens and shuts
   doorLeft: [1, 'swings out on its front edge'], doorRight: [1, 'swings out on its front edge'], doorPanel: [2, "a door's skin"], doorHandle: [2, 'on each door'],
@@ -62,6 +63,7 @@ const PLUGS = Object.fromEntries([1, 2, 3, 4].flatMap((n) => [[`plugSeat${n}`, [
 /** And what each has of its own. */
 const ITS_OWN = {
   finch: {
+    amysAtlas: [1, "Amy's"],
     steeringWheel: [1, 'the wheel itself'], wheelRim: [1, 'of it'], wheelSpokes: [1, 'of it'], wheelBoss: [1, 'its middle'], bossGap: [1, 'round its middle'], handbrakeLever: [1, 'the handbrake\'s own'], handbrakeGrip: [1, 'of it'], handbrakeButton: [1, 'of it'],
     ...PLUGS, wing: [2, 'the side ahead of each door'], fuelFlap: [1, 'the filler'], tailLampBody: [2, 'the tail lamps'], grille: [1, 'the dark behind the slats and the lamps'], grilleWall: [1, 'round it'], joinBacking: [1, 'the black behind the joins'], finchLPlate: [2, "Amy's L plates"], radiatorCap: [1, 'the coolant'], carb: [1, 'the carb'],
     floatBowl: [1, 'the carb'], intakeBoot: [1, 'the intake boot'], radio_cassette: [1, 'the radio'], rockerRadio: [1, "the radio's switch"], roadWheel_slots: [4, 'a wheel'], wheelDark: [4, "a wheel's slots"], wheelNuts: [4, 'a wheel off'],
@@ -306,6 +308,7 @@ describe.each(KINDS)('every part of the %s', (kind) => {
 
 /** What the Crag has. */
 const CRAG = {
+  registration: [2, 'the number plates'],
   // Opens and shuts
   doorLeft: [1, 'swings out on its front edge'], doorRight: [1, 'swings out on its front edge'],
   backDoor: [1, 'swings on its right edge, the spare on it'], bonnet: [1, 'lifts on its hinges ahead of the screen'],

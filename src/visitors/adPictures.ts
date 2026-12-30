@@ -13,7 +13,7 @@ import { vehicleStageSteps, VEHICLE_PICTURE_SIZE, type PictureLook, type Picture
 const SLICE_MS = 6; // a slice works this long at least, and on into the browser's spare moment if it has more
 
 /** What an ad's picture is kept by: the ad, in its colour and wear (a debug deal can reuse an ad's id for another vehicle). */
-export const adKey = (ad: { id: string, colour?: unknown, wear?: unknown }): string => `ad:${ad.id}:${String(ad.colour)}:${String(ad.wear)}`;
+export const adKey = (ad: { id: string, colour?: unknown, wear?: unknown, reg?: string }): string => `ad:${ad.id}:${String(ad.colour)}:${String(ad.wear)}${ad.reg ? `:${ad.reg}` : ''}`;
 
 /** What one of your vehicles' pictures is kept by: the vehicle, in its colour now and its wear to a hundredth. */
 export const unitKey = (unitId: string, colour: unknown, wear: number): string => `unit:${unitId}:${String(colour)}:${Math.round(wear * 100)}`;

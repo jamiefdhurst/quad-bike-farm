@@ -19,7 +19,7 @@ One save in the browser's `localStorage`, under `SAVE_KEY`, written as JSON. The
 | The day, the farm's seed, the field names, which vehicles | `captureFarm` itself | `Game.load` |
 | Each vehicle: its engine's wear and faults (`ENGINE_KEPT`), fuel, tyres, mud, body wear, attachments, settings, what is on its rack | `captureVehicle`, `captureFleet` (`src/farm/farmState.ts`) | `restoreVehicle`, through `restoreVehicles` (`src/farm/vehicleDeal.ts`), after `overnight` (the battery drains, mud dries off) |
 | The girls: favour, falling out, skills, romance, lessons, how they care for the quads, their coats | `captureGirls` (`src/farm/farmState.ts`) | `restoreGirls`, in `restoreDay` (`src/farm/farmKeeper.ts`) |
-| The purse, what was bought and sold, the shed kit | `Market.toJSON` (`src/farm/classifieds.ts`), `Shed.toJSON` (`src/farm/shed.ts`) | `restore` on each, as the load deals the fleet (`src/farm/vehicleDeal.ts`) |
+| The purse, what was bought (each with its registration, `src/farm/registrations.ts`) and sold, the shed kit | `Market.toJSON` (`src/farm/classifieds.ts`), `Shed.toJSON` (`src/farm/shed.ts`) | `restore` on each, as the load deals the fleet (`src/farm/vehicleDeal.ts`) |
 | The bucket list, discoveries, records, challenges, photos, show rosettes | each one's `toJSON` | `restoreDay` |
 | The logbook, the day's stories, spares (a new part out in your hands, the toolbox or on the ground counted back on the shelf, #2189), keys, tools, bales, logs, hay and the field jobs, lost things, batteries | each one's `toJSON` | where each is built, or `restoreDay` |
 

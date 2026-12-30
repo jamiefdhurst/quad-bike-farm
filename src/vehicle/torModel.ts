@@ -1,6 +1,8 @@
 import { part } from './part.ts';
 import * as THREE from 'three';
 import { partMark } from './partMarks.ts';
+import { OWN_PLATES } from './ownPlates.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 import { buildDash } from './dash.ts';
 import { addHeadlightBeams, addSignalLamps, addSignalStalk, addHazardSwitch, faceAlong } from './quadModel.ts';
 import { bentTube, mergeStatic } from './quadGeometry.ts';
@@ -11,8 +13,8 @@ import { buildToggle, buildPullKnob, buildLampLens } from './detail/switchgear.t
 import { buildRadio } from './detail/radios.ts';
 import { buildBonnet, buildEngineBay, bayMaterials } from './engineBay.ts';
 import {
-  MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, plate, label, fitText, badge, trimMaterials, seatRip, buildWheel, addWheelFace, tyre, cached, addPedals,
-  CAB_SEATS, TOR_LAYOUT, SEAT_BACK, HANDBRAKE_OFF, CRANK_HOLE, R, WHEELBASE, PLATE,
+  MAT, add, rbox as roundedBox, archPanel, archFlare, post, tube, axleCyl, label, fitText, badge, trimMaterials, seatRip, buildWheel, addWheelFace, tyre, cached, addPedals,
+  CAB_SEATS, TOR_LAYOUT, SEAT_BACK, HANDBRAKE_OFF, CRANK_HOLE, R, WHEELBASE,
 } from './cabModel.ts';
 import {
   TOR_END, TOR_FRONT, TOR_WING, TOR_BONNET, TOR_BONNET_E, TOR_SCUTTLE, TOR_SPARE, TOR_SCREEN, TOR_SCREEN_H, TOR_SCREEN_TOP_Z,
@@ -29,7 +31,6 @@ import {
 //   tailgate                a group hinged along the tub floor's rear edge: poseTorTailgate drops it, and stretches the two chains
 //   bedCargo0..5, bedProxy  where things stand in the tub and a box to look at to put something in (game.ts addCabCargo)
 
-const PLATE_BG = '#e8c51c';
 
 /** A box with its edges rounded, or a plain one for a radius up to 12 mm (watertight where boxes butt, see cragModel.ts: rounded boxes leave pinholes at the corners). */
 function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D, name?: string) {
@@ -43,7 +44,7 @@ function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material, x
 export function buildTorModel(
   { bodyColor = 0x3b4a36, dashStyle = 'tor', reg = null }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null } = {},
 ): THREE.Group {
-  const regText = reg ?? PLATE;
+  const regText = reg ?? OWN_PLATES.tor;
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x3a0a07, roughness: 0.25, emissive: 0x000000 }); // dark red until lit
@@ -111,7 +112,9 @@ export function buildTorModel(
     for (const s of [-1, 1]) rbox(0.06, 0.12, 0.2, 0.01, MAT.chassis, s * 0.43, 0.6, 1.68, root); // its mounts to the rails
     add(new THREE.TorusGeometry(0.035, 0.012, 8, 16), MAT.steel, root).position.set(CRANK_HOLE.x, CRANK_HOLE.y + 0.04, CRANK_HOLE.z - 0.035); // the starting handle's hole
     add(new THREE.CircleGeometry(0.03, 14), MAT.knob, root).position.set(CRANK_HOLE.x, CRANK_HOLE.y + 0.04, CRANK_HOLE.z - 0.04);
-    plate(regText, '#ece9de', root, { x: 0.45, y: 0.6, z: TOR_FRONT.bumper + 0.0005, facing: 1 }); // the front number plate, on the bumper's face
+    const front = numberPlate(regText, { end: 'front' }); // the front number plate, on the bumper's face
+    front.position.set(0.45, 0.6, TOR_FRONT.bumper + 0.0025);
+    root.add(front);
 
     // The panel between the wings (body colour), and the grille in it: a silver frame round a black opening with bars across, and a mesh
     // wing of dark grey either side. The maker's name is a black strip with silver letters over it.
@@ -324,7 +327,10 @@ export function buildTorModel(
     rbox(0.1, 0.04, 0.02, 0.006, MAT.galv, 0, TOR_GATE.height - 0.05, -0.025, gate); // its catch
     root.add(gate);
     rbox(1.64, 0.3, 0.04, 0.01, paint, 0, 0.78, TOR_END, root); // the rear body panel under it
-    plate(regText, PLATE_BG, root, { x: 0, y: 0.78, z: TOR_END - 0.0205, facing: -1 }); // the rear number plate
+    const rear = numberPlate(regText, { end: 'rear' });
+    rear.position.set(0, 0.78, TOR_END - 0.0225);
+    rear.rotation.y = Math.PI;
+    root.add(rear);
     badge(gate, { x: 0, y: 0.17, z: -0.0205, facing: -1, w: 0.2, h: 0.14, twoLines: true }); // the maker's badge on the tailgate
     TOR_TUB_SPOTS.forEach((c, i) => {
       const a = new THREE.Object3D();

@@ -9,7 +9,8 @@ import { buildSeat } from './detail/seats.ts';
 import { buildSteeringWheel } from './detail/steeringWheel.ts';
 import { hoseGeometry } from '../world/kits/cables.ts';
 import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
-import { plate } from './cabModel.ts';
+import { OWN_PLATES } from './ownPlates.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 import { paintSurface as surface } from './detail/paintSurface.ts';
 
 // After a 100 hp four-wheel-drive tractor of the 2000s with a front loader (no real make: the Dene 100 is Calder's).
@@ -246,7 +247,7 @@ function buildBucket(M: Mats) {
 // The tractor ---------------------------------------------------------------------
 
 export function buildLoaderTractorModel(
-  { bodyColor = 0x23548f, reg = 'MK55 WRN', mud = 1 }: { bodyColor?: THREE.ColorRepresentation; reg?: string; mud?: number } = {},
+  { bodyColor = 0x23548f, reg = OWN_PLATES.loaderTractor, mud = 1 }: { bodyColor?: THREE.ColorRepresentation; reg?: string; mud?: number } = {},
 ): THREE.Group {
   const M: Mats = {
     paint: std(bodyColor, 0.45, 0.1, { side: THREE.DoubleSide, map: surface('paint') }),
@@ -463,7 +464,10 @@ export function buildLoaderTractorModel(
     tail.rotation.y = Math.PI;
     root.add(tail);
   }
-  plate(reg, '#f2c200', root, { x: 0, y: 1.3, z: cabZ0 - 0.002, facing: -1 }); // the registration, made up
+  const rear = numberPlate(reg, { end: 'rear', shape: 'square' }); // the registration, made up, to one side of the top link that would cover its middle
+  rear.position.set(0.27, 1.3, cabZ0 - 0.004);
+  rear.rotation.y = Math.PI;
+  root.add(rear);
   const sticker = decalMesh('dealer', {}, { width: 0.2 });
   sticker.position.set(-0.36, 1.78, cabZ0 + 0.026);
   sticker.rotation.y = Math.PI;

@@ -10,7 +10,8 @@ import { boltsMesh, boltRow } from '../world/kits/fixings.ts';
 import { rounded } from './detail/parts.ts';
 import { paintSurface } from './detail/paintSurface.ts';
 import { chequerPlate } from './trailerParts.ts';
-import { plate } from './cabModel.ts';
+import { OWN_PLATES } from './ownPlates.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 
 /** The canvas's 2D context, which a canvas always gives here: one that won't is a browser without canvas drawing. */
 function context2d(c: HTMLCanvasElement): CanvasRenderingContext2D {
@@ -46,7 +47,6 @@ export const PICKUP_TOWBALL = { x: 0, y: 0.45, z: -2.97 };
 
 /** The firm on the doors: made up, on a number from Ofcom's range kept for drama (01632 960xxx), so it rings nobody. */
 export const TRANSPORTER_SIGN = { name: 'DALE', trade: 'VEHICLE MOVEMENTS', line: 'Collection · Delivery · Recovery', phone: '01632 960 418' };
-export const PICKUP_REG = 'DV19 KXW';
 
 const HALF_W = 0.9; // half the body's width over its flat sides (the flares stand 4 cm proud of them, to 1.88 m over all)
 const BEVEL = 0.03; // the extruded panels' rounded edges
@@ -161,7 +161,7 @@ function buildWheel(w: PickupWheel, M: { tyre: THREE.Material; alloy: THREE.Mate
   return g;
 }
 
-export function buildPickupModel({ bodyColor = 0xeeeeea, reg = PICKUP_REG }: { bodyColor?: THREE.ColorRepresentation; reg?: string } = {}): THREE.Group {
+export function buildPickupModel({ bodyColor = 0xeeeeea, reg = OWN_PLATES.pickup }: { bodyColor?: THREE.ColorRepresentation; reg?: string } = {}): THREE.Group {
   const M = {
     paint: std(bodyColor, 0.35, 0.15, { map: paintSurface('paint') }),
     glass: std(0x1b2226, 0.06, 0.7), // dark tinted glass, nothing seen through it
@@ -261,7 +261,9 @@ export function buildPickupModel({ bodyColor = 0xeeeeea, reg = PICKUP_REG }: { b
     root.add(fog);
   }
   add(rounded(1.9, 0.26, 0.18, 0.05).translate(0, 0.58, 2.44), M.trim, root, 'bumperFront');
-  plate(reg, '#f2f2ee', root, { x: 0, y: 0.6, z: 2.533, facing: 1 });
+  const front = numberPlate(reg, { end: 'front' });
+  front.position.set(0, 0.6, 2.535);
+  root.add(front);
   const bonnetLine = box(1.7, 0.006, 0.008, M.shut, 0, 1.075, 2.25, root, 'shutLine');
   bonnetLine.rotation.x = 0.05;
   // The wipers parked at the foot of the screen.
@@ -307,7 +309,10 @@ export function buildPickupModel({ bodyColor = 0xeeeeea, reg = PICKUP_REG }: { b
   rearBadge.rotation.y = Math.PI;
   rearBadge.position.set(0.45, 0.95, -2.768);
   root.add(rearBadge);
-  plate(reg, '#f2c200', root, { x: 0, y: 0.69, z: -2.768, facing: -1 });
+  const rear = numberPlate(reg, { end: 'rear' });
+  rear.position.set(0, 0.69, -2.77);
+  rear.rotation.y = Math.PI;
+  root.add(rear);
   add(rounded(1.8, 0.16, 0.18, 0.04).translate(0, 0.5, -2.8), M.trim, root, 'bumperRear');
   const step = add(new THREE.PlaneGeometry(0.5, 0.12).rotateX(-Math.PI / 2), chequerPlate(), root, 'bumperStep');
   step.position.set(0, 0.585, -2.81); // 5 mm over the bumper's top, so the two don't fight

@@ -48,6 +48,7 @@ export interface MarketGame {
     ads: Ad[];
     bought: Bought[];
     sold: string[];
+    post(ads: Ad[]): void;
     whyNot(ad: Ad): string | null;
     buy(ad: Ad, day: number, taken: string[], due: unknown): unknown;
     sell(id: string, offer: SaleItem['offer'], ctx: object, day: number, due: unknown): { price: number, due: unknown } | null;
@@ -172,7 +173,7 @@ export class FarmMarket {
   debugDealAds(): number {
     const g = this.game;
     const P = { ...g.marketParams, adDayChance: 1, secondAdChance: 1, thirdAdChance: 1 };
-    g.market.ads = dealAds(createRandom((this.random() * 2 ** 31) >>> 0), { specs: g.specsById, owned: g.market.bought, P });
+    g.market.post(dealAds(createRandom((this.random() * 2 ** 31) >>> 0), { specs: g.specsById, owned: g.market.bought, P }));
     this.refresh();
     return g.market.ads.length;
   }

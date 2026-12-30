@@ -368,6 +368,8 @@ export function carParkSolids(S: VillageShape): Rect[] {
 
 /** The kinds of car the car park's draw can park (villageBuildings.ts `buildCarPark`). */
 export const CAR_PARK_KINDS = ['tor', 'utv', 'tor'] as const;
+/** The registrations of the Tors parked there, taken in turn: the farm deals nobody else one of them (farm/registrations.ts). */
+export const CAR_PARK_REGS = ['BNW 214N', 'RHD 67S', 'TCL 583X'];
 
 /** A street house's front, its gateposts and its bins (#1528); none for any other. Its side and back hedges are listed with the lane's (farmPlacement.ts). */
 function streetGardenThings(S: VillageShape, b: VillageShape['buildings'][number] | VillageShape['laneBuildings'][number]): KitThing[] {
@@ -478,7 +480,7 @@ export const SMALL_FARM_NAME = 'Lane End Farm';
 /** m: the name board's size, and how far up its middle is. */
 export const SMALL_FARM_BOARD = { w: 1.8, h: 0.5, y: 0.98 };
 /** The vehicle left in the small farm's yard, the Tor pick-up (#1514), and its half width, half length and height, m: fitted to the model, where `PARKED_SIZES` leaves a third of a metre at each end. */
-export const SMALL_FARM_PARKED = { kind: 'tor', hw: 0.9, hl: 1.88, h: 1.92 };
+export const SMALL_FARM_PARKED = { kind: 'tor', hw: 0.9, hl: 1.88, h: 1.92, reg: 'KRP 52N' };
 
 /**
  * The yard's things: the gateway's piers, the trough, the barrels, the pallets (a tall stack, a short one and one on its side against the south wall), the milk churns by the

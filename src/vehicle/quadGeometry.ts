@@ -314,6 +314,7 @@ export function mergeStatic(container: THREE.Object3D): void {
   container.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(container.matrixWorld).invert();
   const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  const near = new Set<THREE.Material>(); // those with a part that is drawn from across the farm too
   const victims: THREE.Object3D[] = [];
   const visit = (o: THREE.Object3D) => {
     for (const c of o.children) {
@@ -326,6 +327,7 @@ export function mergeStatic(container: THREE.Object3D): void {
         const list = byMat.get(c.material) ?? [];
         if (!byMat.has(c.material)) byMat.set(c.material, list);
         list.push(g);
+        if (!c.userData.farOff) near.add(c.material);
         victims.push(c);
       }
       visit(c);
@@ -333,5 +335,9 @@ export function mergeStatic(container: THREE.Object3D): void {
   };
   visit(container);
   for (const c of victims) c.removeFromParent();
-  for (const [mat, geos] of byMat) container.add(new THREE.Mesh(mergeGeometries(geos), mat));
+  for (const [mat, geos] of byMat) {
+    const merged = new THREE.Mesh(mergeGeometries(geos), mat);
+    if (!near.has(mat)) merged.userData.farOff = true; // every part of it is left out far off (world/farDetail.ts), so it is too
+    container.add(merged);
+  }
 }

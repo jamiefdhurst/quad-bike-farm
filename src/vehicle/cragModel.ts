@@ -2,6 +2,7 @@ import { part } from './part.ts';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { partMark } from './partMarks.ts';
+import { OWN_PLATES } from './ownPlates.ts';
 import { addHeadlightBeams, addSignalLamps } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { webbingMaterial } from './detail/belts.ts';
@@ -39,15 +40,12 @@ function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material, x
   return m;
 }
 
-/** The 200TDi's registration (an H, 1990). */
-const PLATE_200 = 'H471 DKP';
-
 /** The 90 station wagon. `reg` is the number plate (a visiting one has its own); `passing` leaves out what nobody sees of one that isn't the farm's:
  * `true` for one that only drives by, 'visits' for one whose driver gets out beside you, with the driver's door open. */
 export function buildCragModel(
   { bodyColor = 0x4f6f86, dashStyle = 'crag', reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null; passing?: boolean | 'visits' } = {},
 ): THREE.Group {
-  const regText = reg ?? PLATE_200;
+  const regText = reg ?? OWN_PLATES.crag;
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.5, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e0f0a, roughness: 0.2, emissive: 0x000000 }); // dark red until lit

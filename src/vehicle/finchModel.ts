@@ -9,8 +9,9 @@ import { addHazardSwitch } from './quadModel.ts';
 
 type Seat = { x: number; y: number; z: number };
 import { mergeStatic, sweepGeometry } from './quadGeometry.ts';
-import { add, label, plate, fitText, tube, axleCyl, addPedals } from './cabModel.ts';
+import { add, label, fitText, tube, axleCyl, addPedals } from './cabModel.ts';
 import { buildLPlate } from './lPlateModel.ts';
+import { numberPlate } from '../world/kits/numberPlates.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildRoadWheel } from './detail/roadWheels.ts';
 import { fluteLens } from './detail/lamps.ts';
@@ -165,7 +166,7 @@ function buildWheel(w: CarWheel, rimMat: THREE.Material, segments: number) {
 // The car -------------------------------------------------------------------------------
 
 /** `passing` is one going by on the road (vehicleBodies.ts), which nobody gets in: it has its seats and its steering wheel, and none of the small things inside it. */
-export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null; passing?: boolean } = {}): THREE.Group {
+export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, own = true, passing = false }: { bodyColor?: THREE.ColorRepresentation; reg?: string | null; own?: boolean; passing?: boolean } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e0f0a, roughness: 0.2, emissive: 0x000000 });
@@ -404,8 +405,10 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     rw.position.y -= yr;
     rw.position.z -= zr;
     hatch.add(rw);
-    // The number plate below the lock (white at the front, yellow at the back: a 1979 car) and the maker's oval on the right.
-    fit(plate(reg ?? c.plate, '#e8c51c', hatch, { x: 0, y: 0, z: 0, facing: 1 }), 0, 0.678, 0.006);
+    // The number plate below the lock and the maker's oval on the right.
+    const rear = numberPlate(reg ?? c.plate, { plain: passing, end: 'rear' });
+    hatch.add(rear);
+    fit(rear, 0, 0.678, 0.006);
     fit(makersOval(hatch, 0.08, 0.034), -0.486, 0.706, 0.004);
     root.add(hatch);
     // The struts: a body end low on each C pillar's inside, aimed at a hatch end beside its glass (stretched and turned by poseFinchHatch).
@@ -441,6 +444,49 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     }, parent);
   }
 
+  /** Amy's road atlas, on the rear seat: hers alone too. */
+  function roadAtlas() {
+    // The atlas: a thin book lying on the rear seat with a cover (blue, with its title and a map's lines), its back edge short of the glass.
+    const atlas = label(0.22, 0.28, 700, (g, Wd, H) => {
+      g.fillStyle = '#1f4f98';
+      g.fillRect(0, 0, Wd, H);
+      g.fillStyle = '#f2e9b8';
+      g.fillRect(Wd * 0.08, H * 0.1, Wd * 0.84, H * 0.3);
+      g.fillStyle = '#17306a';
+      fitText(g, 'ROAD ATLAS', Wd / 2, H * 0.2, H * 0.1, Wd * 0.74);
+      fitText(g, 'OF BRITAIN', Wd / 2, H * 0.31, H * 0.09, Wd * 0.66);
+      g.strokeStyle = '#e8d16a';
+      g.lineWidth = Math.max(1, Wd * 0.012);
+      g.beginPath();
+      g.moveTo(Wd * 0.08, H * 0.9);
+      g.lineTo(Wd * 0.4, H * 0.62);
+      g.lineTo(Wd * 0.62, H * 0.74);
+      g.lineTo(Wd * 0.92, H * 0.5);
+      g.moveTo(Wd * 0.3, H * 0.95);
+      g.lineTo(Wd * 0.55, H * 0.6);
+      g.stroke();
+    }, inside);
+    if (atlas.material instanceof THREE.Material) atlas.material.transparent = false; // opaque, and 4 mm above its book's top, so it never fights it or drops out
+    atlas.rotation.x = -Math.PI / 2;
+    atlas.rotation.z = 0.2;
+    const seatTop = BENCH_Y + 0.004; // the rear cushion's top, a little over it where it bows
+    atlas.name = 'amysAtlas';
+    atlas.position.set(0.3, seatTop + 0.01 + 0.015 + 0.004, -0.98);
+    rbox(0.22, 0.015, 0.28, 0.003, INNER, 0.3, seatTop + 0.01 + 0.0075, -0.98, inside).rotation.y = -0.2; // its pages, lying on the rear seat
+    quad.userData.liveMaterials.push(atlas.material); // (the cover is left to the mud coat alone: it stays as drawn)
+  }
+
+  /** One of Amy's L plates, taped on a bumper: hers alone, so not on a Finch that isn't (#2301). */
+  function lPlate(x: number, z: number, turn: number) {
+    const lp = buildLPlate();
+    lp.visible = true;
+    lp.position.set(x, 0.44, z);
+    lp.rotation.y = turn;
+    lp.userData.keep = true;
+    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
+    root.add(lp);
+  }
+
   // The nose: the bonnet, the slot vents in the scuttle behind it, a black slatted grille between two square headlamps with their indicators under, the
   // chrome bumper with its black strip, the plate on the valance and Amy's L plate.
   function addFrontEnd() {
@@ -468,15 +514,11 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     pair(P.indicator, PAL.amber);
     put(P.frontBumper, PAL.chrome);
     put(P.frontInsert, PAL.black);
-    const front = plate(reg ?? c.plate, '#ece9de', root, { x: 0, y: 0, z: 0, facing: 1 });
+    const front = numberPlate(reg ?? c.plate, { plain: passing, end: 'front' });
+    root.add(front);
     lie(front, [0, 0.4, ON.end(0, 0.4, 1)], 0.008);
     // Amy's L plate, taped on the bumper beside the number plate.
-    const lp = buildLPlate();
-    lp.visible = true;
-    lp.position.set(-0.42, 0.44, FINCH_TRIM.bumper.front + 0.004);
-    lp.userData.keep = true;
-    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
-    root.add(lp);
+    if (own) lPlate(-0.42, FINCH_TRIM.bumper.front + 0.004, 0);
   }
 
   // The tail: the lamps in the body's corners either side of the hatch, the reversing lamp in the valance, the bumper, the cargo sill with its seal,
@@ -491,13 +533,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
     put(P.rearBumper, PAL.chrome);
     put(P.rearInsert, PAL.black);
     rbox(1.25, 0.03, 0.05, 0.01, PAL.black, 0, FINCH_HATCH.foot - 0.022, c.tail + 0.072, root); // the cargo sill's rubber seal
-    const lp = buildLPlate();
-    lp.visible = true;
-    lp.position.set(0.42, 0.44, FINCH_TRIM.bumper.rear - 0.004);
-    lp.rotation.y = Math.PI;
-    lp.userData.keep = true;
-    lp.name = 'finchLPlate'; // hidden once Amy has passed her test (npc/drivingTestFeature.ts)
-    root.add(lp);
+    if (own) lPlate(0.42, FINCH_TRIM.bumper.rear - 0.004, Math.PI);
     tube([-0.4, 0.22, -0.6], [-0.45, 0.22, EXHAUST_END], 0.022, PAL.rust, root, 6); // the exhaust, a plain pipe under the back
     // The exhaust jobs by hand (#1463): the joint where it comes out from under the floor, and the back box's place along it.
     partMark(root, 'exhaustJoint', -0.4, 0.22, -0.6);
@@ -634,34 +670,7 @@ export function buildFinchModel({ bodyColor = 0x7a4f30, reg = null, passing = fa
       const g = rockers.rockerRadio;
       if (g) g.rotation.x += ((state.radioOn ? 0.15 : -0.15) - g.rotation.x) * 0.5;
     };
-    // Amy's road atlas, on the rear seat.
-    // The atlas: a thin book lying on the rear seat with a cover (blue, with its title and a map's lines), its back edge short of the glass.
-    const atlas = label(0.22, 0.28, 700, (g, Wd, H) => {
-      g.fillStyle = '#1f4f98';
-      g.fillRect(0, 0, Wd, H);
-      g.fillStyle = '#f2e9b8';
-      g.fillRect(Wd * 0.08, H * 0.1, Wd * 0.84, H * 0.3);
-      g.fillStyle = '#17306a';
-      fitText(g, 'ROAD ATLAS', Wd / 2, H * 0.2, H * 0.1, Wd * 0.74);
-      fitText(g, 'OF BRITAIN', Wd / 2, H * 0.31, H * 0.09, Wd * 0.66);
-      g.strokeStyle = '#e8d16a';
-      g.lineWidth = Math.max(1, Wd * 0.012);
-      g.beginPath();
-      g.moveTo(Wd * 0.08, H * 0.9);
-      g.lineTo(Wd * 0.4, H * 0.62);
-      g.lineTo(Wd * 0.62, H * 0.74);
-      g.lineTo(Wd * 0.92, H * 0.5);
-      g.moveTo(Wd * 0.3, H * 0.95);
-      g.lineTo(Wd * 0.55, H * 0.6);
-      g.stroke();
-    }, inside);
-    if (atlas.material instanceof THREE.Material) atlas.material.transparent = false; // opaque, and 4 mm above its book's top, so it never fights it or drops out
-    atlas.rotation.x = -Math.PI / 2;
-    atlas.rotation.z = 0.2;
-    const seatTop = BENCH_Y + 0.004; // the rear cushion's top, a little over it where it bows
-    atlas.position.set(0.3, seatTop + 0.01 + 0.015 + 0.004, -0.98);
-    rbox(0.22, 0.015, 0.28, 0.003, INNER, 0.3, seatTop + 0.01 + 0.0075, -0.98, inside).rotation.y = -0.2; // its pages, lying on the rear seat
-    quad.userData.liveMaterials.push(atlas.material); // (the cover is left to the mud coat alone: it stays as drawn)
+    if (own) roadAtlas();
 
     for (const [name, seat] of Object.entries(c.seats)) frontSeat(name, seat);
     // The back seat: one bench shaped for two, in the same cloth, on its black box.

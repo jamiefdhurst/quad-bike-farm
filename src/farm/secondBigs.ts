@@ -28,7 +28,7 @@ export const ALWAYS_TAKEN = ['finch', 'griffin', 'vauclair', 'plover'];
 export function debugBuy(game: BuyGame, model: string, random: Random): Bought | null {
   const spec = game.specsById[model];
   if (!spec || game.farm.seeded) return null; // a seeded game keeps no sale, so it would never arrive
-  const ad = makeAd(random, model, spec, 0, game.marketParams);
+  const ad = game.market.plated(makeAd(random, model, spec, 0, game.marketParams));
   game.market.ads = [...game.market.ads, ad];
   game.market.purse = Math.max(game.market.purse, ad.price);
   const record = game.market.buy(ad, game.farm.day, [...game.units.map((u) => u.id), ...ALWAYS_TAKEN], game.trafficHost?.mover.dealDue() ?? null);
