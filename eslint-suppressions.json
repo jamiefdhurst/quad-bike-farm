@@ -466,11 +466,6 @@
       "count": 11
     }
   },
-  "src/vehicle/bruinControls.ts": {
-    "farm/material-from-kit": {
-      "count": 4
-    }
-  },
   "src/vehicle/bruinDetail.ts": {
     "farm/material-from-kit": {
       "count": 2
@@ -508,7 +503,7 @@
   },
   "src/vehicle/dashParts.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 7
     }
   },
   "src/vehicle/dashState.ts": {
@@ -519,11 +514,6 @@
   "src/vehicle/engineBay.ts": {
     "farm/material-from-kit": {
       "count": 1
-    }
-  },
-  "src/vehicle/farm300Controls.ts": {
-    "farm/material-from-kit": {
-      "count": 3
     }
   },
   "src/vehicle/farm300Detail.ts": {
@@ -641,7 +631,7 @@
   },
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
-      "count": 70
+      "count": 65
     }
   },
   "src/vehicle/rb300Detail.ts": {
@@ -760,11 +750,6 @@
     }
   },
   "src/vehicle/underSeat.ts": {
-    "farm/material-from-kit": {
-      "count": 1
-    }
-  },
-  "src/vehicle/ursaDetail.ts": {
     "farm/material-from-kit": {
       "count": 1
     }

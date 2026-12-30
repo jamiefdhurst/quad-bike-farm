@@ -8,7 +8,6 @@ export const MM = 0.001;
 export const plastic = new THREE.MeshStandardMaterial({ color: 0x26272a, roughness: 0.55 });
 export const charcoal = new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.45, metalness: 0.2 });
 export const blackMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
-export const gloss = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.25, metalness: 0.1 });
 export const chromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dadc, roughness: 0.15, metalness: 1.0 });
 export const agedSteel = new THREE.MeshStandardMaterial({ color: 0x77715f, roughness: 0.8, metalness: 0.45 }); // a bezel gone dull and pitted
 export const steel = new THREE.MeshStandardMaterial({ color: 0x555a5e, roughness: 0.5, metalness: 0.7 });

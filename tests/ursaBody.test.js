@@ -1,43 +1,25 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { URSA_DECK, URSA_LAMP, URSA_FACE, ursaLampOutline } from '../src/vehicle/ursaBody.ts';
-import { flareGeometry } from '../src/vehicle/quadDeck.ts';
+import { FRONT, LAMP, NOSE_LOW, URSA } from '../src/vehicle/ursaDeck.ts';
 import { QUAD_SPECS, EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
-import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.ts';
+import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, OUT_ON_PURPOSE } from '../src/vehicle/detail/realSizes.ts';
 import { spitPropensity } from '../src/engine/spitBack.ts';
 import { CarbIcing } from '../src/vehicle/carbIcing.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
-// The loan quad as the Tamura Ursa 450 (TODO 96): the blue's body machinery with its own flares, lamps, bumper, wheels and
-// muffler, no choke (it is fuel injected), and nothing worn.
+// The loan quad as the Tamura Ursa 450 (TODO 96): its own body, bars and dials since it was built from photos (#2337), no choke (it is fuel injected), and nothing worn.
 
 describe('the loan quad’s numbers', () => {
-  it('keep the decks’ faces where the Bruin’s were till it was built again (#2332), so the grille, lamps, bumper and tail panel fit', () => {
-    expect(URSA_DECK.front.zf).toBe(0.885);
-    expect(URSA_DECK.rear.zf).toBe(-0.9);
-  });
-
-  it('make the flare’s strip and skirt two halves that meet along the edge, and nothing is lost', () => {
-    const count = (g) => g.attributes.position.count;
-    const all = flareGeometry('front', 0.62, 1, URSA_DECK, 'all');
-    const strip = flareGeometry('front', 0.62, 1, URSA_DECK, 'strip');
-    const skirt = flareGeometry('front', 0.62, 1, URSA_DECK, 'skirt');
-    expect(count(strip)).toBeGreaterThan(0);
-    expect(count(skirt)).toBeGreaterThan(0);
-    expect(count(strip) + count(skirt)).toBeGreaterThanOrEqual(count(all) - 100);
-  });
-
-  it('put the lamps inside the fenders’ edges', () => {
-    const reach = Math.max(...ursaLampOutline().map(([u]) => u));
-    expect(URSA_FACE.lampX + reach, 'the surround ends inside the fender').toBeLessThan(URSA_DECK.half - 0.08);
-    expect(URSA_LAMP.r).toBeGreaterThan(0.03);
-    // The leaning face puts the grille and lamps forward of the face's top edge, by no more than the lean.
-    expect(URSA_FACE.z - URSA_DECK.front.zf).toBeLessThanOrEqual(URSA_DECK.front.lean);
-    expect(URSA_FACE.lampZ).toBeGreaterThan(URSA_DECK.front.zf);
+  it('put the lamps inside the mudguards’ edges, deep in the paint round them', () => {
+    const nose = FRONT[FRONT.length - 1];
+    expect(LAMP.x + LAMP.r, 'the lamp ends inside the mudguard').toBeLessThan(URSA.half - 0.08);
+    expect(LAMP.r).toBeGreaterThan(0.03);
+    expect(LAMP.z, 'behind the front of the nose').toBeLessThan(Math.max(...NOSE_LOW.map(([, , z]) => z)) - 0.05);
+    expect(LAMP.y, 'under its front edge').toBeLessThan(Math.min(...nose.slice(0, 4).map(([, y]) => y)));
   });
 });
 
@@ -94,23 +76,23 @@ describe('the loan quad’s model', () => {
     }
   });
 
-  it('has a black strip and a painted skirt on each fender, and black rims', () => {
+  it('has four painted mudguards, a black bumper under its nose, and black rims', () => {
     const m = loan.model;
+    const dark = (o) => Math.max(o.material.color.r, o.material.color.g, o.material.color.b) < 0.2;
     for (const tag of ['fl', 'fr', 'rl', 'rr']) {
       expect(m.getObjectByName(`flare_${tag}`), tag).toBeTruthy();
-      expect(m.getObjectByName(`skirt_${tag}`), tag).toBeTruthy();
+      expect(dark(m.getObjectByName(`flare_${tag}`)), tag).toBe(false);
     }
-    const strip = m.getObjectByName('flare_fl');
-    const skirt = m.getObjectByName('skirt_fl');
-    expect(strip.material).not.toBe(skirt.material);
-    const c = strip.material.color;
-    expect(Math.max(c.r, c.g, c.b)).toBeLessThan(0.2);
+    expect(dark(m.getObjectByName('bumper'))).toBe(true);
+    const rims = [];
+    m.getObjectByName('wheel_fl').traverse((o) => { if (o.isMesh && o.material.metalness < 0.9 && dark(o)) rims.push(o); });
+    expect(rims.length).toBeGreaterThan(0);
   });
 
   it('is in proportion to the real one on every measure', () => {
     expect(IN_PROPORTION).toContain('ursa');
     const errors = proportionErrors(measureModel(loan.model, loan.layout), REAL_SIZES.ursa);
-    for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), k).toBeLessThan(0.08);
+    for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), k).toBeLessThan(OUT_ON_PURPOSE.ursa[k] ?? 0.08); // its width and track, as published since #2337: its wheels stay where its handling has them
   });
 
   it('keeps the rack and mug anchors at their fixed heights', () => {
