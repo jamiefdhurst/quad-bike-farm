@@ -1322,7 +1322,7 @@ export function spotJob(feed = false): HandSteps {
 
 /**
  * Where each vehicle's battery is (#1468), for `withElectrics`: what it is under, in words, and whether a rubber strap holds it (a quad's).
- * The T185, the TZ 65 and the old bike have none: they start on the kick or the cord.
+ * The T185, the TZ 65 and the old bike have none: they start on the cord (the T185) or the kick.
  */
 const QUAD_BATTERY = { cover: 'seat', strap: true, at: 'under the seat' };
 const CAR_BATTERY = { cover: 'bonnet', at: 'on the left of the engine bay, under the bonnet' };
@@ -1716,7 +1716,7 @@ const REV_AT: Record<string, number[]> = { finch: [0, -0.09, 0.03] };
  */
 const CABLE_AT: Record<string, number[]> = {
   hartley: [0.02, 0, 0], crag: [0.04, -0.02, 0], vauclair: [0.02, 0, 0], tor: [-0.02, -0.06, -0.04], finch: [-0.02, -0.02, -0.02], griffin: [0, 0, 0.04],
-  clipper: [-0.02, -0.04, -0.08],
+  clipper: [-0.02, -0.04, -0.08], tz65: [0.049, 0.051, 0.023],
 };
 export const PULLEY_BOLTS = 8;
 

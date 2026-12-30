@@ -355,7 +355,7 @@ interface Shock {
   spring: THREE.Mesh | null; lower: THREE.Group | null;
 }
 /** The quad's suspension, kept on its model's userData for poseSuspension. */
-interface Rig { links: Link[]; shocks: Shock[] }
+interface Rig { links: Link[]; shocks: Shock[]; follow?: (wheelY: readonly number[]) => void } // `follow` poses what a model moves its own way (the mini moto, #2338)
 
 /**
  * Double wishbones and a coil-over for one wheel. The arms pivot on the frame
@@ -579,6 +579,7 @@ const tmpDir = new THREE.Vector3();
  */
 export function poseSuspension(quad: THREE.Object3D, wheelY: readonly number[]): void {
   const rig: Rig = quad.userData.suspension;
+  rig.follow?.(wheelY);
   for (const l of rig.links) {
     if (l.kind === 'arm') {
       const dy = THREE.MathUtils.clamp(wheelY[l.wheel] - REST_WHEEL_Y, -0.8 * l.len, 0.8 * l.len);

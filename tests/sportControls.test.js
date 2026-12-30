@@ -7,12 +7,12 @@ import { chances } from '../src/core/random.ts';
 import { poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
 import { poseParkBrake } from '../src/vehicle/quadModel.ts';
 
-// The Hornet's and the Adder's controls built again from photos, the kick that starts them both and the Adder's one seat (#2367).
+// The Hornet's and the Adder's controls built again from photos, the kick that starts them and the mini moto (#2338), and the Adder's one seat (#2367).
 
 let quads;
 let mods;
 beforeAll(async () => {
-  quads = Object.fromEntries((await buildAllModels(['hornet', 'adder'])).map(({ id, model }) => [id, model]));
+  quads = Object.fromEntries((await buildAllModels(['hornet', 'adder', 'tz65'])).map(({ id, model }) => [id, model]));
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   await RAPIER.init();
   mods = {
@@ -21,11 +21,11 @@ beforeAll(async () => {
     ...(await import('../src/vehicle/controls.ts')), ...(await import('../src/npc/startingAttempt.ts')), ...(await import('../src/npc/companionControlHands.ts')),
     ...(await import('../src/npc/controlHands.ts')), ...(await import('../src/vehicle/engineSwap.ts')), ...(await import('../src/npc/requests.ts')),
     ...(await import('../src/npc/companion.ts')), ...(await import('../src/interaction/unitPrompt.ts')), ...(await import('../src/faq/facts.ts')),
-    ...(await import('../src/farm/farmState.ts')), ...(await import('../src/npc/companionVoice.ts')),
+    ...(await import('../src/farm/farmState.ts')), ...(await import('../src/npc/companionVoice.ts')), ...(await import('../src/vehicle/miniMotoModel.ts')),
   };
 }, 60000);
 
-const specOf = (id) => mods.QUAD_SPECS.find((s) => s.id === id);
+const specOf = (id) => [...mods.QUAD_SPECS, ...mods.EXTRA_SPECS].find((s) => s.id === id);
 
 /** One of them as the game builds it, on flat ground, warm, with its tap on, its key on and its battery flat. */
 function parked(id) {
@@ -39,6 +39,7 @@ function parked(id) {
     luck: chances(1, 'test'), scene, physics, RAPIER, world, spawn: { x: 0, y: 0.6, z: 0, yaw: 0 }, engine,
     params: { ...mods.DEFAULT_VEHICLE_PARAMS, ...spec.vehicle }, bodyColor: spec.bodyColor, dashStyle: spec.dashStyle, style: spec.style, solo: spec.solo,
     chokeStyle: spec.chokeStyle, barLights: spec.barLights || false, tapStyle: spec.tapStyle,
+    ...(spec.miniMoto && { build: () => mods.buildMiniMotoModel({ bodyColor: spec.bodyColor }), layout: mods.MOTO_LAYOUT, groundOffset: mods.MOTO_GROUND_OFFSET, proxy: mods.MOTO_PROXY }), // as quadUnit.ts does
     controlsParams: { ...mods.DEFAULT_CONTROLS_PARAMS }, fuelParams: { ...mods.DEFAULT_FUEL_PARAMS, ...spec.fuel, startTap: 'on' },
   });
   if (!q.model.parent) scene.add(q.model);
@@ -159,7 +160,7 @@ describe.each(['hornet', 'adder'])('the controls of the %s, built again from pho
   });
 });
 
-describe.each(['hornet', 'adder'])('the %s starts on its kickstart', (id) => {
+describe.each(['hornet', 'adder', 'tz65'])('the %s starts on its kickstart', (id) => {
   it('is a kick on the cord\'s key, by its prompt and its page, with no cord in the model', () => {
     const { pullStart, kickStart } = specOf(id).engine;
     expect([pullStart, kickStart]).toEqual([true, true]);
@@ -167,7 +168,7 @@ describe.each(['hornet', 'adder'])('the %s starts on its kickstart', (id) => {
     quads[id].traverse((o) => names.push(o.name));
     expect(names.filter((n) => /recoil|pullHandle|cord(?!$)|^cord/i.test(n) && n !== 'tetherCord')).toEqual([]);
     expect(names).toContain('kickStart');
-    expect(Object.fromEntries(mods.vehicleFacts(specOf(id))).Starting).toBe('The key and the starter, a kickstart (O)');
+    expect(Object.fromEntries(mods.vehicleFacts(specOf(id))).Starting).toBe(id === 'tz65' ? 'A kickstart (O)' : 'The key and the starter, a kickstart (O)');
   });
 
   it('starts for you: hold O and let go, and the pedal swings down with its foot turned out, and home again', () => {
@@ -295,7 +296,8 @@ describe.each(['hornet', 'adder'])('the %s starts on its kickstart', (id) => {
       }
       expect(watched).toBeGreaterThan(20);
       expect(worst).toBeLessThan(0.02);
-      engine.stop?.();
+      engine.setIgnition(false); // stopped for the next girl, who turns it on herself
+      for (let i = 0; i < 180; i++) step();
       engine.battery = 0;
     }
   }, 120000);

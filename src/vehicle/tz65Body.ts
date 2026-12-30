@@ -1,140 +1,251 @@
 // After a Yamaha YZ65.
-// The mini moto's numbers (TODO 94): the Tamura TZ 65, a small motocross bike, after the photos in `.scratch/quads/tamura-bike/`
-// (a studio three-quarter, the side-on shot, the bars from above). Every point is in the model's own frame (ground at y 0, +z forward, +x
-// the rider's left), read off the side photo at 414 px to the metre (the wheelbase is 1.05 m, the photo's 435 px) and then kept to the fixed
-// points the girls and the dash were already fitted to: the bars at (0, 0.84, 0.34), the grips, the rider's seat. Pure numbers, no
-// materials, so a test can check them.
+import type { Net } from './detail/plastics.ts';
+import type { Vec3 } from './detail/moulded.ts';
 
-/** The wheels (the layout in miniMotoModel.js has the same z): a 14 inch front and a 12 inch rear, both knobbly. */
+// The mini moto's numbers (TODO 94, #2338): the Tamura TZ 65, a child's motocross bike, measured off photos of a real one: points marked in eight photos
+// of the same press machine and met in space, in the real one's own metres (x out to the rider's left, y up from the ground, z forward from the back
+// axle). `real` brings them into the model: the game's wheelbase is 1.05 m for the real 1.14, so everything is 0.921 of the real one, and z 0 is moved
+// to our back axle. Its forks lean to our steering column, which stands where the hands are, 12 cm further forward than the real one's. Pure numbers,
+// no materials, so a test can check them.
+
+/** The game's length for one of the real one's, by the wheelbase: 1.05 m for 1.14. */
+export const TZ_SCALE = 0.921;
+/** A point of the real one in the model's frame. */
+export const real = ([x, y, z]: Vec3): Vec3 => [x * TZ_SCALE, y * TZ_SCALE, z * TZ_SCALE - 0.47];
+const realNet = (net: Net): Vec3[][] => net.map((row) => row.map(real));
+/** Points of a side view of the real one, [z, y] in the model's frame. */
+const side = (points: readonly (readonly [number, number])[]): [number, number][] => points.map(([z, y]) => [z * TZ_SCALE - 0.47, y * TZ_SCALE]);
+
+/** The wheels (the layout in miniMotoModel.ts has the same z): a 14 inch front and a 12 inch rear, both knobbly. */
 export const TZ_WHEELS = { radius: 0.22, frontZ: 0.58, rearZ: -0.47, front: 0.075, rear: 0.09, rimFront: 0.155, rimRear: 0.145 };
 
-/** The forks lean back 24 degrees (tan 0.445) from the front axle, so the fork's axis at height y is at z = forkZ(y). */
-export const TZ_RAKE = 0.445;
+/** The steering leans back 25 degrees from the front axle. The fork's legs stand `behind` this line, as the axle is carried ahead of them. */
+export const TZ_RAKE = 0.4665;
 export const forkZ = (y: number): number => TZ_WHEELS.frontZ - TZ_RAKE * (y - TZ_WHEELS.radius);
 
 /** The bars' group origin, which is also the steering axis the whole front end turns about (a fixed point). */
 export const TZ_BARS_AT = [0, 0.84, 0.34];
 
-/** The fork: the legs' spread, the blue lower legs' top, the gold upper tubes' ends and the two clamps. */
-export const TZ_FORK = { x: 0.07, lowerTop: 0.5, upperBottom: 0.4, upperTop: 0.79, lowerClamp: 0.7, upperClamp: 0.78 };
+/** The fork: the legs' spread, how far behind the axle's line they are, the chrome lower legs' top, the gold upper tubes' ends and the two clamps. */
+export const TZ_FORK = { x: 0.0855, behind: 0.024, lowerTop: 0.50, upperBottom: 0.430, upperTop: 0.806, lowerClamp: 0.622, upperClamp: 0.788 };
+/** The middle of a fork leg at height y. */
+export const legZ = (y: number): number => forkZ(y) - TZ_FORK.behind;
 
-/** The front fender rides high on stays from the lower legs: as stations along z in the world (its tip is at 0.74), a thin shell. */
-export const TZ_FRONT_FENDER = [
-  { z: 0.29, w: 0.11, y0: 0.545, y1: 0.564 },
-  { z: 0.42, w: 0.13, y0: 0.552, y1: 0.573 },
-  { z: 0.56, w: 0.12, y0: 0.545, y1: 0.566 },
-  { z: 0.66, w: 0.1, y0: 0.525, y1: 0.544 },
-  { z: 0.745, w: 0.07, y0: 0.5, y1: 0.517 },
+/** The front mudguard, its left half: up behind the wheel between the legs, over between the clamps and out to its tip. Rows from the foot to the tip, from the middle out. */
+export const FENDER: Net = realNet([
+  [[0, 0.458, 0.784], [0.034, 0.459, 0.786], [0.050, 0.462, 0.791], [0.054, 0.465, 0.797]],
+  [[0, 0.500, 0.787], [0.035, 0.500, 0.790], [0.056, 0.499, 0.807], [0.060, 0.497, 0.822]],
+  [[0, 0.550, 0.793], [0.035, 0.550, 0.797], [0.059, 0.548, 0.826], [0.063, 0.546, 0.851]],
+  [[0, 0.620, 0.806], [0.035, 0.619, 0.811], [0.061, 0.615, 0.851], [0.065, 0.609, 0.889]],
+  [[0, 0.640, 0.852], [0.036, 0.640, 0.855], [0.062, 0.654, 0.880], [0.066, 0.636, 0.912]],
+  [[0, 0.650, 0.920], [0.038, 0.651, 0.920], [0.064, 0.684, 0.924], [0.070, 0.660, 0.938]],
+  [[0, 0.734, 0.962], [0.041, 0.729, 0.962], [0.080, 0.713, 0.966], [0.088, 0.670, 0.971]],
+  [[0, 0.729, 1.032], [0.042, 0.723, 1.032], [0.086, 0.710, 1.032], [0.093, 0.685, 1.032]],
+  [[0, 0.723, 1.104], [0.040, 0.716, 1.104], [0.080, 0.703, 1.104], [0.086, 0.691, 1.104]],
+  [[0, 0.710, 1.170], [0.036, 0.704, 1.170], [0.070, 0.693, 1.168], [0.076, 0.684, 1.166]],
+  [[0, 0.684, 1.236], [0.031, 0.679, 1.235], [0.058, 0.669, 1.230], [0.063, 0.661, 1.228]],
+  [[0, 0.657, 1.289], [0.026, 0.655, 1.287], [0.046, 0.650, 1.278], [0.050, 0.645, 1.274]],
+]);
+
+/** The front number board, its left half, from its top down and from the middle out. Ours stands a little steeper than the real one's, ahead of a column further forward. */
+export const PLATE: Net = realNet(([
+  [[0, 0.922, 0.853], [0.050, 0.920, 0.847], [0.087, 0.912, 0.829]],
+  [[0, 0.900, 0.868], [0.057, 0.898, 0.858], [0.104, 0.893, 0.834]],
+  [[0, 0.840, 0.900], [0.060, 0.839, 0.888], [0.112, 0.836, 0.855]],
+  [[0, 0.780, 0.928], [0.055, 0.780, 0.916], [0.100, 0.778, 0.886]],
+  [[0, 0.735, 0.946], [0.045, 0.735, 0.937], [0.076, 0.736, 0.916]],
+  [[0, 0.710, 0.952], [0.034, 0.712, 0.946], [0.054, 0.717, 0.932]],
+] satisfies Net).map((row) => row.map(([x, y, z]): Vec3 => [x, y, z + 0.023 + ((y - 0.71) / 0.212) * 0.062])));
+
+/** The left shroud's upper wing, a fold from under the seat to the sharp front tip: rows from the tail forward, from the edge along the tank down to the fold. */
+export const WING: Net = realNet([
+  [[0.069, 0.716, 0.431], [0.070, 0.7145, 0.430], [0.071, 0.713, 0.429]],
+  [[0.072, 0.738, 0.505], [0.078, 0.724, 0.500], [0.082, 0.710, 0.497]],
+  [[0.071, 0.768, 0.590], [0.089, 0.739, 0.585], [0.100, 0.708, 0.580]],
+  [[0.069, 0.796, 0.672], [0.108, 0.754, 0.668], [0.130, 0.706, 0.660]],
+  [[0.098, 0.783, 0.728], [0.137, 0.752, 0.722], [0.160, 0.706, 0.715]],
+  [[0.132, 0.755, 0.785], [0.164, 0.735, 0.777], [0.183, 0.707, 0.765]],
+  [[0.163, 0.727, 0.834], [0.178, 0.718, 0.828], [0.187, 0.706, 0.820]],
+  [[0.184, 0.706, 0.871], [0.185, 0.7055, 0.871], [0.186, 0.705, 0.871]],
+]);
+/** Where the lower panel leaves the wing: its row there. */
+export const WING_FORK = 5;
+
+const LOBE: Net = [
+  [[0.101, 0.668, 0.627], [0.102, 0.661, 0.624], [0.102, 0.655, 0.627]],
+  [[0.123, 0.685, 0.652], [0.126, 0.667, 0.650], [0.124, 0.645, 0.655]],
+  [[0.140, 0.691, 0.680], [0.144, 0.664, 0.678], [0.139, 0.634, 0.690]],
 ];
+/** The left shroud's lower panel beside the radiator: from the lobe it is bolted by to the tip, from the wing down. */
+export const LOWER_LEFT: Net = realNet([
+  ...LOBE,
+  [[0.149, 0.693, 0.700], [0.150, 0.610, 0.702], [0.135, 0.523, 0.704]],
+  [[0.166, 0.700, 0.732], [0.166, 0.628, 0.733], [0.151, 0.553, 0.735]],
+  [[0.183, 0.707, 0.765], [0.180, 0.650, 0.765], [0.167, 0.586, 0.765]],
+  [[0.187, 0.706, 0.820], [0.187, 0.678, 0.820], [0.183, 0.646, 0.818]],
+  [[0.186, 0.705, 0.871], [0.186, 0.7045, 0.871], [0.185, 0.704, 0.871]],
+]);
+/** The right one's, drawn on the left: a short tail only, as there is no radiator on that side. */
+export const LOWER_RIGHT: Net = realNet([
+  ...LOBE,
+  [[0.149, 0.693, 0.700], [0.152, 0.662, 0.705], [0.150, 0.626, 0.716]],
+  [[0.166, 0.700, 0.732], [0.168, 0.663, 0.738], [0.166, 0.622, 0.748]],
+  [[0.183, 0.707, 0.765], [0.183, 0.664, 0.768], [0.180, 0.621, 0.770]],
+  [[0.187, 0.706, 0.820], [0.187, 0.678, 0.820], [0.184, 0.650, 0.820]],
+  [[0.186, 0.705, 0.871], [0.186, 0.7045, 0.871], [0.185, 0.704, 0.871]],
+]);
+/** The bolt through each lobe. */
+export const LOBE_BOLT: Vec3 = real([0.126, 0.667, 0.655]);
 
-/** The front number plate on the forks' face: blank, a little ahead of the tubes, leaning back with them. */
-export const TZ_PLATE = { w: 0.17, h: 0.21, d: 0.014, y: 0.72, ahead: 0.04 };
+/** The black tank, its left half: rows from under the seat to its nose, from the ridge down the side, out over the shoulder under the shroud and in underneath. */
+export const TANK: Net = realNet([
+  [[0, 0.718, 0.392], [0.040, 0.714, 0.392], [0.064, 0.704, 0.390], [0.083, 0.694, 0.388], [0.087, 0.684, 0.387], [0.075, 0.668, 0.392], [0.030, 0.664, 0.396]],
+  [[0, 0.745, 0.480], [0.040, 0.738, 0.480], [0.062, 0.722, 0.480], [0.101, 0.703, 0.470], [0.105, 0.684, 0.468], [0.097, 0.650, 0.474], [0.040, 0.643, 0.480]],
+  [[0, 0.772, 0.560], [0.040, 0.762, 0.560], [0.060, 0.738, 0.560], [0.107, 0.705, 0.560], [0.108, 0.690, 0.560], [0.101, 0.649, 0.560], [0.040, 0.642, 0.560]],
+  [[0, 0.812, 0.630], [0.042, 0.803, 0.630], [0.060, 0.772, 0.630], [0.107, 0.704, 0.636], [0.106, 0.688, 0.638], [0.099, 0.650, 0.632], [0.040, 0.644, 0.630]],
+  [[0, 0.832, 0.676], [0.048, 0.824, 0.676], [0.059, 0.790, 0.678], [0.083, 0.704, 0.690], [0.083, 0.690, 0.692], [0.077, 0.655, 0.684], [0.040, 0.650, 0.680]],
+  [[0, 0.829, 0.724], [0.040, 0.820, 0.724], [0.051, 0.780, 0.728], [0.061, 0.712, 0.730], [0.061, 0.698, 0.730], [0.053, 0.680, 0.726], [0.034, 0.676, 0.724]],
+  [[0, 0.802, 0.752], [0.028, 0.796, 0.752], [0.038, 0.770, 0.752], [0.041, 0.728, 0.748], [0.040, 0.716, 0.746], [0.033, 0.706, 0.742], [0.022, 0.704, 0.740]],
+]);
+/** Its cap, a fat black one with a ribbed skirt, and how wide it is. */
+export const TZ_CAP = { at: real([0, 0.832, 0.675]), r: 0.033, h: 0.021 };
 
-/**
- * The bars (the bars' frame, +x the rider's left): level grips (the fixed points are the grips' inner ends at (0.27, 0.057, -0.036)), a bend up
- * to the middle with a crossbar between the rises, and a pad over the crossbar.
- */
+/** The seat's cover, its left half: rows from the back to the nose, from the middle out over its edge and down its gripping side to the bodywork. */
+export const SEAT: Net = realNet([
+  [[0, 0.793, 0.047], [0.041, 0.791, 0.047], [0.069, 0.783, 0.053], [0.083, 0.762, 0.108], [0.088, 0.733, 0.168]],
+  [[0, 0.784, 0.110], [0.042, 0.782, 0.110], [0.072, 0.772, 0.115], [0.086, 0.752, 0.158], [0.091, 0.724, 0.205]],
+  [[0, 0.774, 0.190], [0.042, 0.772, 0.190], [0.072, 0.761, 0.192], [0.086, 0.742, 0.220], [0.091, 0.719, 0.255]],
+  [[0, 0.765, 0.300], [0.042, 0.763, 0.300], [0.070, 0.751, 0.300], [0.083, 0.735, 0.315], [0.088, 0.715, 0.330]],
+  [[0, 0.764, 0.420], [0.041, 0.762, 0.420], [0.067, 0.749, 0.420], [0.078, 0.731, 0.425], [0.081, 0.711, 0.428]],
+  [[0, 0.781, 0.520], [0.040, 0.779, 0.520], [0.064, 0.765, 0.520], [0.073, 0.747, 0.515], [0.074, 0.730, 0.508]],
+  [[0, 0.806, 0.590], [0.038, 0.803, 0.590], [0.060, 0.788, 0.590], [0.068, 0.772, 0.584], [0.068, 0.757, 0.574]],
+  [[0, 0.825, 0.634], [0.034, 0.821, 0.634], [0.055, 0.806, 0.634], [0.062, 0.793, 0.630], [0.062, 0.780, 0.622]],
+]);
+
+/** The rear mudguard, its left half: rows from its tip in under the seat, from the middle over a rib to its edge and down its side. */
+export const TAIL: Net = realNet([
+  [[0, 0.782, -0.197], [0.012, 0.782, -0.197], [0.028, 0.780, -0.194], [0.043, 0.776, -0.184], [0.045, 0.770, -0.181]],
+  [[0, 0.786, -0.110], [0.019, 0.790, -0.110], [0.036, 0.787, -0.110], [0.060, 0.781, -0.110], [0.067, 0.764, -0.103]],
+  [[0, 0.786, -0.030], [0.029, 0.791, -0.030], [0.046, 0.787, -0.030], [0.070, 0.780, -0.030], [0.083, 0.750, -0.018]],
+  [[0, 0.785, 0.046], [0.034, 0.789, 0.046], [0.050, 0.785, 0.046], [0.071, 0.777, 0.052], [0.090, 0.728, 0.075]],
+  [[0, 0.768, 0.110], [0.034, 0.770, 0.110], [0.050, 0.766, 0.110], [0.071, 0.757, 0.116], [0.091, 0.717, 0.168]],
+  [[0, 0.755, 0.200], [0.034, 0.755, 0.200], [0.050, 0.752, 0.200], [0.070, 0.742, 0.206], [0.086, 0.712, 0.230]],
+]);
+
+/** The left number board under the seat: rows from its back tip forward to the point of the wedge along the seat, from the top down. */
+export const BOARD_LEFT: Net = realNet([
+  [[0.099, 0.716, 0.044], [0.105, 0.705, 0.033], [0.105, 0.694, 0.022]],
+  [[0.098, 0.727, 0.066], [0.110, 0.700, 0.068], [0.108, 0.667, 0.071]],
+  [[0.097, 0.726, 0.133], [0.114, 0.680, 0.133], [0.109, 0.630, 0.133]],
+  [[0.095, 0.724, 0.196], [0.114, 0.660, 0.196], [0.107, 0.591, 0.196]],
+  [[0.094, 0.723, 0.250], [0.113, 0.654, 0.250], [0.107, 0.575, 0.247]],
+  [[0.093, 0.722, 0.292], [0.111, 0.650, 0.291], [0.107, 0.574, 0.308]],
+  [[0.091, 0.722, 0.316], [0.104, 0.690, 0.318], [0.107, 0.663, 0.316]],
+  [[0.084, 0.721, 0.362], [0.090, 0.713, 0.362], [0.095, 0.704, 0.355]],
+  [[0.072, 0.7145, 0.426], [0.073, 0.7130, 0.426], [0.074, 0.7115, 0.425]],
+]);
+/** The right one, drawn on the left: it swells out at the back over the silencer. */
+export const BOARD_RIGHT: Net = realNet([
+  [[0.138, 0.717, 0.040], [0.146, 0.706, 0.027], [0.146, 0.694, 0.014]],
+  [[0.128, 0.727, 0.068], [0.146, 0.699, 0.064], [0.145, 0.667, 0.060]],
+  [[0.114, 0.727, 0.135], [0.140, 0.682, 0.128], [0.138, 0.631, 0.121]],
+  [[0.103, 0.725, 0.210], [0.130, 0.660, 0.211], [0.126, 0.591, 0.212]],
+  [[0.097, 0.724, 0.262], [0.122, 0.652, 0.262], [0.117, 0.573, 0.262]],
+  [[0.094, 0.723, 0.300], [0.114, 0.646, 0.300], [0.111, 0.571, 0.313]],
+  [[0.091, 0.722, 0.322], [0.107, 0.690, 0.328], [0.111, 0.655, 0.324]],
+  [[0.084, 0.721, 0.366], [0.092, 0.710, 0.366], [0.098, 0.697, 0.362]],
+  [[0.072, 0.7145, 0.420], [0.073, 0.7130, 0.420], [0.074, 0.7115, 0.419]],
+]);
+/** Where each is bolted, and the row its front edge turns at. */
+export const BOARD_BOLTS: readonly [Vec3, Vec3] = [real([0.1105, 0.600, 0.288]), real([-0.104, 0.600, 0.324])];
+
+/** The black cover between the tank and a number board, its left: rows from its foot up under the tank, from the board's edge forward. It passes 1 cm behind the
+ * board, as black any nearer than that shows through white from across a field. */
+export const COVER: Net = realNet([
+  [[0.089, 0.568, 0.296], [0.095, 0.567, 0.310], [0.099, 0.566, 0.322]],
+  [[0.091, 0.605, 0.282], [0.098, 0.600, 0.305], [0.100, 0.594, 0.331]],
+  [[0.094, 0.655, 0.276], [0.101, 0.640, 0.312], [0.100, 0.622, 0.350]],
+  [[0.089, 0.690, 0.305], [0.100, 0.672, 0.345], [0.099, 0.650, 0.374]],
+  [[0.078, 0.706, 0.350], [0.094, 0.690, 0.378], [0.097, 0.667, 0.402]],
+  [[0.066, 0.7105, 0.410], [0.082, 0.700, 0.420], [0.092, 0.676, 0.440]],
+  [[0.070, 0.7105, 0.470], [0.078, 0.700, 0.474], [0.084, 0.680, 0.480]],
+]);
+
+/** The black inner mudguard: down from under the tail, over the back tyre and in front of it to its foot behind the shock, from the top, each row its middle and how far out it goes. */
+export const FLAP: Net = realNet(([[0.760, -0.050, 0.060], [0.742, 0.010, 0.070], [0.716, 0.080, 0.074], [0.670, 0.170, 0.070], [0.600, 0.222, 0.060], [0.527, 0.248, 0.052], [0.450, 0.244, 0.048], [0.396, 0.232, 0.044]] satisfies [number, number, number][])
+  .map(([y, z, w]): Vec3[] => [[0, y, z], [w * 0.7, y - 0.002, z - 0.002], [w, y - 0.012, z - 0.012]]));
+
+/** The side number boards' edge seen from the side, [z, y]: nothing you reach for may be behind it. */
+export const TZ_SIDE_BOARD = { x: 0.108, outline: BOARD_LEFT.flatMap((row) => [[row[0][2], row[0][1]], [row[2][2], row[2][1]]]) };
+/** The front mudguard's stations over the tyre, its lip and its crown. */
+export const TZ_FRONT_FENDER = FENDER.slice(5).map((row) => ({ z: row[0][2], w: row[3][0] * 2, y0: row[3][1], y1: row[0][1] }));
+/** The seat's stations along its middle. */
+export const TZ_SEAT = SEAT.map((row) => ({ z: row[0][2], y1: row[0][1] }));
+
+/** The bars (the bars' frame): the grips' two ends are fixed points; in from them the bar drops to its clamp. */
 export const TZ_BARS = {
   grip: [0.27, 0.057, -0.036],
-  gripDir: [0.098, 0.0046, -0.0235], // the grip's run, outwards and a little back
-  half: [[0.352, 0.062, -0.058], [0.27, 0.057, -0.036], [0.17, 0.056, -0.01], [0.125, 0.073, 0.004], [0.05, 0.078, 0.008]],
-  gripLen: 0.082,
-  crossY: 0.078,
-  crossX: 0.125,
-  pad: { w: 0.17, h: 0.042, d: 0.034, y: 0.101, z: 0.014 },
+  pad: { y: 0.028, z: 0.012, r: 0.031, half: 0.085 }, // round the bar's middle, its key switch let into the back of its top
+  half: [[0.352, 0.062, -0.058], [0.27, 0.057, -0.036], [0.155, 0.048, -0.018], [0.092, 0.006, -0.012], [0.04, 0.005, -0.012]] satisfies Vec3[],
 };
 
-/** The seat, a long flat foam seat that is narrow at the front, and the rear fender under it that flicks up behind. Loft stations (width w). */
-export const TZ_SEAT = [
-  { z: 0.1, w: 0.12, y0: 0.675, y1: 0.745 },
-  { z: 0.0, w: 0.16, y0: 0.655, y1: 0.745 },
-  { z: -0.2, w: 0.19, y0: 0.64, y1: 0.745, e: 3 },
-  { z: -0.45, w: 0.19, y0: 0.64, y1: 0.74, e: 3 },
-  { z: -0.62, w: 0.16, y0: 0.65, y1: 0.73 },
-  { z: -0.66, w: 0.12, y0: 0.66, y1: 0.725 },
-];
-export const TZ_TAIL = [
-  { z: -0.14, w: 0.17, y0: 0.58, y1: 0.69 },
-  { z: -0.4, w: 0.17, y0: 0.6, y1: 0.7 },
-  { z: -0.58, w: 0.15, y0: 0.64, y1: 0.715 },
-  { z: -0.69, w: 0.11, y0: 0.7, y1: 0.745 },
-  { z: -0.72, w: 0.08, y0: 0.72, y1: 0.75 },
-];
-
-/** The shrouds: a blue wing each side of the tank from the seat's front to the head, as loft stations each at x (mirrored). */
-export const TZ_SHROUD = [
-  { z: 0.11, w: 0.1, x: 0.072, y0: 0.6, y1: 0.77 },
-  { z: 0.2, w: 0.1, x: 0.072, y0: 0.6, y1: 0.795 },
-  { z: 0.3, w: 0.085, x: 0.06, y0: 0.62, y1: 0.79 },
-  { z: 0.345, w: 0.06, x: 0.05, y0: 0.65, y1: 0.765 },
-];
-
-/** The black tank between them, and its cap. */
-export const TZ_TANK = {
-  stations: [
-    { z: 0.12, w: 0.1, y0: 0.64, y1: 0.775 },
-    { z: 0.2, w: 0.1, y0: 0.64, y1: 0.805 },
-    { z: 0.3, w: 0.08, y0: 0.66, y1: 0.795 },
-  ],
-  cap: { y: 0.807, z: 0.17 },
-};
-
-/** The side number boards under the seat, as a polygon of [z, y] (the corner near the carb is cut away so the engine bay shows), at x 0.105. */
-export const TZ_SIDE_BOARD = {
-  x: 0.108,
-  thick: 0.014,
-  outline: [[-0.6, 0.665], [-0.62, 0.6], [-0.42, 0.565], [-0.26, 0.53], [-0.14, 0.52], [-0.12, 0.58], [-0.13, 0.69], [-0.3, 0.7], [-0.5, 0.7]],
-};
-
-/** The radiator covers, black plastic with louvres, either side of the cylinder. */
-export const TZ_RADIATOR = { x: 0.115, y: 0.53, z: 0.2, w: 0.026, h: 0.12, d: 0.16 };
+/** The radiator, on the left alone, and the slatted white guard over its front. */
+export const TZ_RADIATOR = { x: [0.040, 0.112], y: [0.474, 0.686], z: [0.166, 0.200], guard: { y: [0.452, 0.628], z: 0.2215 } };
 
 /**
- * The engine in the open: crankcase (the right-hand cover is the clutch's, the left the sprocket's with the recoil starter's cup over the
- * flywheel), the barrel leaning forward, a silver head, and the carb behind it on a rubber boot from the airbox.
+ * The engine: the crankcase, the flywheel's cover on the left and the clutch's on the right, each round, the barrel leaning forward with its square
+ * head, and the front sprocket.
  */
 export const TZ_ENGINE = {
-  case: { y: 0.36, z: -0.014, w: 0.15, h: 0.21, d: 0.23 },
-  cylinder: { y: 0.52, z: 0.1, r: 0.048, h: 0.13, lean: 0.32 },
-  head: { y: 0.6, z: 0.135 },
-  recoil: { x: 0.105, y: 0.4, z: 0.005, r: 0.052 },
-  sprocket: { x: 0.058, y: 0.3, z: -0.125, r: 0.03 },
+  case: { y: 0.362, z: 0.050, w: 0.148, h: 0.150, d: 0.205 },
+  flywheel: { x: 0.0885, y: 0.396, z: 0.0985, r: 0.063 },
+  clutch: { x: -0.122, y: 0.382, z: 0.0200, r: 0.061 },
+  cylinder: { y: 0.484, z: 0.128, r: 0.044, h: 0.090, lean: 0.306 },
+  sprocket: { x: 0.058, y: 0.366, z: -0.010, r: 0.026 },
 };
 
 /** The carb behind the cylinder: the choke plunger comes out of its left side and the tap's hose runs to its bowl. */
-export const TZ_CARB = { x: 0, y: 0.555, z: -0.03, r: 0.027, len: 0.1, bowlY: 0.515, capY: 0.592, plungerZ: -0.05, airboxZ: -0.27 };
+export const TZ_CARB = { x: 0, y: 0.496, z: 0.004, r: 0.023, len: 0.075, bowlY: 0.462, capY: 0.528, plungerZ: 0.004, airboxZ: -0.130 };
 
-/** The fuel tap on the tank's left-hand lower edge, just above the carb's line, with a hose down to the bowl. */
-export const TZ_TAP = { pos: [0.075, 0.62, 0.06] };
+/** The fuel tap on its plate under the tank's left side. */
+export const TZ_TAP: { pos: Vec3 } = { pos: real([0.066, 0.621, 0.587]) };
+
+/** The air box's side as you see it on the left, [z, y]. */
+export const AIRBOX = side([[0.459, 0.657], [0.472, 0.625], [0.465, 0.574], [0.439, 0.542], [0.375, 0.530], [0.324, 0.537], [0.293, 0.576], [0.300, 0.650], [0.376, 0.676]]);
 
 /**
- * The expansion chamber: out of the cylinder's front on the right, down in front of the engine, under it and up the right side, with a
- * silver silencer over the rear wheel. In the model's frame; the radii go with the swept path.
+ * The exhaust, all on the right: the header out of the barrel's front and down, turned back on itself into the fat chamber, which goes up over the
+ * engine's front and tapers away behind the frame to the silencer inside the number board.
  */
-export const TZ_EXHAUST = {
-  // Out of the cylinder's front, one bend round the radiator and then a plain run back along the right (outboard of the side board) to the can.
-  path: [[-0.02, 0.5, 0.13], [-0.06, 0.455, 0.225], [-0.13, 0.375, 0.24], [-0.15, 0.36, 0.1], [-0.15, 0.4, -0.1], [-0.165, 0.45, -0.27]],
-  radii: [0.02, 0.03, 0.05, 0.05, 0.032, 0.03],
-  can: { from: [-0.165, 0.45, -0.27], to: [-0.18, 0.62, -0.5], r: 0.04 },
-  stay: [[-0.165, 0.45, -0.27], [-0.062, 0.4, -0.11]], // a tube from the pipe's end to the frame's rear leg, under the side board
+export const TZ_EXHAUST: { header: Vec3[]; path: Vec3[]; radii: number[]; can: { from: Vec3; to: Vec3; r: number } } = {
+  header: ([[-0.004, 0.510, 0.690], [-0.008, 0.480, 0.735], [-0.012, 0.400, 0.762], [-0.022, 0.332, 0.778], [-0.040, 0.308, 0.788], [-0.058, 0.326, 0.785]] satisfies Vec3[]).map(real),
+  path: ([[-0.058, 0.326, 0.785], [-0.064, 0.360, 0.780], [-0.072, 0.420, 0.769], [-0.088, 0.500, 0.742], [-0.101, 0.552, 0.692], [-0.107, 0.562, 0.625], [-0.102, 0.546, 0.556], [-0.093, 0.522, 0.490], [-0.088, 0.506, 0.400], [-0.090, 0.514, 0.300], [-0.093, 0.556, 0.230]] satisfies Vec3[]).map(real),
+  radii: [0.0225, 0.028, 0.034, 0.041, 0.046, 0.045, 0.031, 0.016, 0.0125, 0.0125, 0.0135],
+  can: { from: real([-0.093, 0.556, 0.230]), to: real([-0.099, 0.690, 0.032]), r: 0.0385 },
 };
 
-/** The swingarm, a pair of silver boxes from the pivot to the rear axle, and the shock between the frame and the arm. */
-export const TZ_SWINGARM = { x: 0.082, pivot: [-0.1, 0.285], axle: [-0.47, 0.22], w: 0.03, h: 0.05 };
-export const TZ_SHOCK = { bottom: [-0.205, 0.37], top: [-0.06, 0.565] };
+/** The swingarm, a pair of alloy boxes from the pivot to the rear axle, and the shock from the arm up behind the engine, with its bottle on the right. */
+export const TZ_SWINGARM = { x: 0.082, pivot: [-0.070, 0.362], axle: [-0.47, 0.22], w: 0.026, h: [0.050, 0.034] };
+export const TZ_SHOCK = { bottom: real([0, 0.385, 0.242]), top: real([0, 0.622, 0.397]), bottle: [real([-0.088, 0.549, 0.397]), real([-0.088, 0.640, 0.436])] };
 
-/** The frame, silver tube: per side, as [z, y] runs (x is `x`); the head tube is in the middle along the fork's axis. */
+/** The black frame, [z, y] on each side at `x`: the seat's tube down to the pivot and the loop under the engine and up its front to the one tube off the head. */
 export const TZ_FRAME = {
   x: 0.062,
-  spar: [[0.36, 0.71], [0.12, 0.635], [-0.12, 0.6]],
-  seatRail: [[-0.12, 0.6], [-0.3, 0.62], [-0.52, 0.66]],
-  rear: [[-0.12, 0.6], [-0.1, 0.285]],
-  cradle: [[0.37, 0.66], [0.26, 0.3], [0.12, 0.19], [-0.08, 0.2], [-0.1, 0.285]],
-  head: [0.66, 0.76], // the head tube from y to y along the fork's axis
+  spar: side([[0.790, 0.775], [0.640, 0.640], [0.512, 0.632]]),
+  rear: side([[0.512, 0.632], [0.468, 0.540], [0.418, 0.445], [0.408, 0.340]]),
+  cradle: side([[0.790, 0.700], [0.752, 0.525], [0.738, 0.455], [0.684, 0.366], [0.590, 0.303], [0.500, 0.290], [0.408, 0.340]]),
+  seatRail: side([[0.512, 0.632], [0.330, 0.690], [0.060, 0.716]]),
+  strut: side([[0.386, 0.424], [0.248, 0.574], [0.120, 0.706]]),
+  head: [0.650, 0.770], // the head tube from y to y
 };
 
-/** The chain from the sprocket on the engine to the one on the rear wheel, on the left (the run's ends in the frame). */
-export const TZ_CHAIN = { x: 0.058, rearR: 0.06 };
+/** The middle of the steering head at height y, ahead of the legs. */
+export const headZ = (y: number): number => legZ(y) + 0.012;
 
-/** The foot pegs (fixed to where the old model had them) and the pedal and lever by them. */
-export const TZ_PEGS = { x: 0.19, y: 0.26, z: -0.05 };
+/** The chain from the sprocket on the engine to the one on the rear wheel, on the left. */
+export const TZ_CHAIN = { x: 0.058, rearR: 0.084 };
+
+/** The foot pegs, where the riders' feet are fixed. */
+export const TZ_PEGS = { x: 0.19, y: 0.26, z: -0.05, teeth: 0.0177 }; // (the teeth's tips above its middle)
+/** Where the balls of a rider's boots go: 9 mm down among the teeth, as placeFeet holds a ball 12 mm off its mark and her soles stood clear of the tips. */
+export const TZ_FOOT = [TZ_PEGS.x + 0.006, TZ_PEGS.y + TZ_PEGS.teeth - 0.009, TZ_PEGS.z] as const;

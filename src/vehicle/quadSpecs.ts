@@ -587,7 +587,7 @@ export const EXTRA_SPECS = [
     },
   },
   {
-    // A 50cc two-stroke pit bike (the "mini moto", the Tamura TZ 65): two wheels, one seat, a pull-start as well as the starter, and the kids' quad's
+    // A 50cc two-stroke pit bike (the "mini moto", the Tamura TZ 65): two wheels, one seat, a kickstart and no starter motor, and the kids' quad's
     // sound for now. Built by miniMotoModel.js: it rides on the quad physics with two wheels and the lean model (bikeLean.js) holding it up, and
     // leaning into corners. Anyone can ride it (it's nobody's), but there's no room on the back.
     id: 'tz65',
@@ -624,7 +624,8 @@ export const EXTRA_SPECS = [
       strokes: 2,
       popProne: 0.7, // two-strokes crackle and bang on the overrun
       pullStart: true,
-      noStarter: true, // no key start, only the cord
+      kickStart: true, // the pull is the kickstart pedal on the right, and all there is: the real one has no starter motor either (#2338)
+      noStarter: true,
       idleRpmWarm: 2000,
       maxRpm: 9800,
       redlineRpm: 9200,
