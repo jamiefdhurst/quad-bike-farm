@@ -10,6 +10,12 @@ import { layTarpOnFloor, TARP_HEM_LIFT, colourable } from './rustyLook.ts';
 
 /** The donors with racks (rack bars to lose) and the one whose open engine bay shows an intake to nest in. */
 const RACKED = ['farm300', 'bruin', 'rb300'];
+/** Where the cobwebs hang on the racks of the ones whose rails aren't at the usual places: under the front one's rail and the back one's, on the left. */
+const WEBS_AT: Record<string, { ahead: [number, number, number]; behind: [number, number, number] } | undefined> = {
+  farm300: { ahead: [0.22, 0.882, 0.936], behind: [0.35, 0.916, -1.0] }, // narrower, its front one's highest rail the hoop's
+  bruin: { ahead: [0.28, 0.895, 0.968], behind: [0.35, 0.9225, -1.106] },
+  rb300: { ahead: [0.26, 0.828, 0.885], behind: [0.28, 0.9235, -0.997] },
+};
 const OPEN_ENGINE = ['hornet']; // (the orange's shroud hides its engine)
 
 type Span = [number, number];
@@ -636,11 +642,8 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   }
   const anchor = model.getObjectByName('rackAnchor');
   if (anchor) {
-    const front = anchor.position;
-    const red = !!root.getObjectByName('tailHousing'); // the Farm 300's racks are narrower, and its front one's highest rail is the hoop's
-    const reach = red ? 0.35 : 0.4;
-    const ahead = red ? new THREE.Vector3(0.22, 0.882, 0.936) : new THREE.Vector3(reach, front.y + 0.02, front.z + 0.32);
-    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * ahead.x, ahead.y, ahead.z), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * reach, red ? 0.916 : 0.93, -1.0), n: new THREE.Vector3(0, 0, -1) });
+    const { ahead, behind } = WEBS_AT[plan.donor] ?? { ahead: [0.4, anchor.position.y + 0.02, anchor.position.z + 0.32], behind: [0.4, 0.93, -1.0] };
+    for (const s of [-1, 1]) spots.push({ p: new THREE.Vector3(s * ahead[0], ahead[1], ahead[2]), n: new THREE.Vector3(0, 0, 1) }, { p: new THREE.Vector3(s * behind[0], behind[1], behind[2]), n: new THREE.Vector3(0, 0, -1) });
   }
   for (const seat of seatMeshes.slice(0, 1)) {
     const box = new THREE.Box3().setFromObject(seat);

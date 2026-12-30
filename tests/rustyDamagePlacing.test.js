@@ -21,6 +21,32 @@ describe('the look on each donor', () => {
     });
   });
 
+  it.each(['farm300', 'bruin', 'rb300'])("hangs each web on the %s's racks from a rail, not from the air", (id) => {
+    const plan = { ...planDamage(createRandom(5), id), webs: 6, rack: null };
+    const model = build(id, plan);
+    applyDamage(model, plan, null);
+    model.updateMatrixWorld(true);
+    const racks = [];
+    model.traverse((o) => { if (o.isMesh && !o.userData.rustyDamage && !/^wheel_/.test(o.name)) racks.push(o); });
+    const webs = model.getObjectsByProperty('name', 'cobweb').slice(2); // (the first two hang from the grips)
+    expect(webs).toHaveLength(4);
+    const t = new THREE.Triangle();
+    const near = new THREE.Vector3();
+    for (const web of webs) {
+      const p = web.getWorldPosition(new THREE.Vector3());
+      let gap = Infinity;
+      for (const m of racks) {
+        const { index, attributes: { position } } = m.geometry;
+        for (let i = 0; i < (index ? index.count : position.count); i += 3) {
+          t.setFromAttributeAndIndices(position, ...[i, i + 1, i + 2].map((k) => (index ? index.getX(k) : k)));
+          for (const c of [t.a, t.b, t.c]) c.applyMatrix4(m.matrixWorld);
+          gap = Math.min(gap, t.closestPointToPoint(p, near).distanceTo(p));
+        }
+      }
+      expect(gap, `the one at ${p.toArray().map((v) => v.toFixed(2))}`).toBeLessThan(0.025);
+    }
+  });
+
   it('keeps every patch and crack on the body: no vertex of one hangs further than a few centimetres from the surface it follows', () => {
     const plan = planDamage(createRandom(9), 'farm300');
     const model = build('farm300', plan);
