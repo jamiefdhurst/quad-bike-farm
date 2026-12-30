@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { tempGaugeFraction, HOT_FROM } from './tempGauge.ts';
 import { MAKERS } from './detail/decals.ts';
@@ -9,7 +10,9 @@ import {
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
-import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
+import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
+import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
+import { farm300Crown, farm300Face, farm300PodGeometry, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -42,7 +45,7 @@ export interface DashState extends LampInput {
 }
 
 /** A built dash: its group, where a pod stands on it (or null), and `update(state)` each frame. */
-export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void; /** A dial that stands on the body and not on the bars, placed in the quad's own frame. */ stand?: THREE.Group }
+export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void; /** A dial that stands on the body and not on the bars, placed in the quad's own frame. */ stand?: THREE.Group; /** Lamps drawn with the dash that lie in a panel on the bars, for whoever builds the bars to set there. */ lampStrip?: THREE.Mesh }
 
 /** A mechanical counter's reading (dashState.ts counterDigits). */
 type Counter = ReturnType<typeof counterDigits>;
@@ -53,8 +56,8 @@ type Counter = ReturnType<typeof counterDigits>;
 //
 //   farm300:   red. A grey cover round the bars with REVERSE, NEUTRAL and OIL lamps and the key, and ahead of it a round speedo to 70 mph on a
 //              stalk, with the odometer and the hours in its face (#2331).
-//   bruin:   blue. A big-farm-quad pod around a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer
-//              and a fuel pump symbol, a column of L, H, R and P lamps, a DIFF.LOCK lamp and two round buttons.
+//   bruin:   blue. A hooded D round a cyan-backlit LCD: a big speed, the odometer (or the trip) and the hours, a thermometer and a fuel
+//              pump symbol, a column of L, H, N, R and P lamps, a DIFF.LOCK lamp, the coolant's lamp and two round buttons a side (#2366).
 //   ursa:    loan quad. The same idea, newer: a wider, glossier pod with a cooler LCD and a gear column.
 //   rb300:     green. A round black speedo on a stalk over the bars: white mph to 40 with a blue km/h scale inside, an odometer window,
 //              N and R lamps and the key under the needle's hub.
@@ -142,16 +145,21 @@ function buildFarm300(): Dash {
   group.name = 'dash';
   // The group stands on the bars at DASH_PLACE; the cover is measured in the quad's own frame (farm300Pod.ts).
   const [oy, oz] = [1.06, 0.48];
-  const cover = new THREE.Mesh(farm300PodGeometry().translate(0, -oy, -oz), bothFaces(paletteMaterial('plastic', { colour: 0x7f848b })));
+  const cover = new THREE.Mesh(farm300PodGeometry().translate(0, -oy, -oz), bothFaces(paletteMaterial('plastic', { colour: 0x85888c })));
   cover.name = 'dashHousing';
   group.add(cover);
-  const F = { x: 0, y: 0, w: 144, h: 106, ox: 72, oy: 53 }; // its face, in millimetres from its top left corner
-  const board = new THREE.Group();
-  board.position.set(0, POD_FACE.y - oy, POD_FACE.z - oz);
-  board.rotation.x = POD_FACE.lean;
-  const face = mmPanel({ ...F, z: -0.0012 });
-  board.add(face.mesh);
-  group.add(board);
+  const F = { x: 0, y: 0, w: 144, h: 106, ox: 72, oy: 53 }; // what is drawn on it, in millimetres from the top left corner: the top 26 lie on the crown, the rest on the face
+  const face = mmPanel({ ...F, z: 0 });
+  const patch = (x0: number, y0: number, x1: number, y1: number, mid: readonly [number, number], on: THREE.Matrix4) => {
+    const g = new THREE.PlaneGeometry((x1 - x0) / 1000, (y1 - y0) / 1000).translate(((x0 + x1) / 2 - mid[0]) / 1000, (mid[1] - (y0 + y1) / 2) / 1000, 0.0012).applyMatrix4(on).translate(0, -oy, -oz);
+    const { uv } = g.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x0 + uv.getX(i) * (x1 - x0)) / F.w, 1 - (y1 + uv.getY(i) * (y0 - y1)) / F.h);
+    return g;
+  };
+  face.mesh.geometry = mergeGeometries([patch(33, 5, 107, 22, [70, 13.5], farm300Crown()), patch(8, 32, 136, 92, [F.ox, F.oy], farm300Face())]);
+  face.mesh.rotation.set(0, 0, 0);
+  face.mesh.position.set(0, 0, 0);
+  group.add(face.mesh);
 
   // The speedo does not turn with the bars: it is on the cowl, and the model stands it there.
   const stand = new THREE.Group();
@@ -169,41 +177,27 @@ function buildFarm300(): Dash {
 
   function drawFace(ctx: Ctx, s: DashState, L: Look) {
     const label = (str: string, x: number, y: number) => text(ctx, str, x, y, 3.8, '#f4f4f0', { align: 'center', weight: 'bold' });
-    // The maker's name in a raised frame along the top, three lamps under their names, and the key in its well.
-    ctx.strokeStyle = 'rgba(20,22,24,0.55)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.roundRect(34, 7, 72, 13, 1.5);
-    ctx.stroke();
-    makerBadge(ctx, 'kestrel', 70, 13.8, 9, 52);
+    // The maker's name in its raised frame on the crown, three lamps under their names, and what the key turns between.
+    for (const [d, ink] of [[0.5, '#4d5054'], [0, '#a4a7ab']] as const) text(ctx, 'KESTREL', 70 + d, 16.6 + d, 9, ink, { align: 'center', weight: 'bold' }); // moulded in, so grey on grey
     const lamps: [string, number, string, unknown][] = [['REVERSE', 25, LAMP.red, L.lamps.r], ['NEUTRAL', 48, LAMP.green, L.lamps.n], ['OIL', 71, LAMP.red, L.lamps.oil]];
     for (const [name, x, colour, lit] of lamps) {
-      label(name, x, 48);
-      ctx.fillStyle = '#17181a';
+      label(name, x, 44);
+      // The lens, down inside its black ring (farm300Bars.ts): cut in facets round the middle, so it glints even with nothing behind it.
+      const dim = colour === LAMP.green ? '#1f4a34' : '#6a1f24';
+      ctx.fillStyle = lit ? colour : dim;
       ctx.beginPath();
-      ctx.arc(x, 68, 9, 0, Math.PI * 2);
+      ctx.arc(x, 68, 7.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = lit ? colour : colour === LAMP.green ? '#1f4a34' : '#5a2224';
+      ctx.fillStyle = lit ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.22)';
       ctx.beginPath();
-      ctx.arc(x, 68, 6.6, 0, Math.PI * 2);
-      ctx.fill();
-      if (!lit) continue;
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
-      ctx.beginPath();
-      ctx.arc(x - 1.6, 66.2, 2.2, 0, Math.PI * 2);
+      for (let i = 0; i < 14; i++) {
+        const [a, q] = [(i / 14) * Math.PI * 2, i % 2 ? 1.6 : 4.8];
+        ctx.lineTo(x + Math.cos(a) * q, 68 + Math.sin(a) * q);
+      }
       ctx.fill();
     }
-    ctx.fillStyle = 'rgba(20,22,24,0.28)';
-    ctx.beginPath();
-    ctx.roundRect(94, 44, 46, 50, 14);
-    ctx.fill();
-    label('OFF', 97, 40);
-    label('ON', 118, 37);
-    ctx.save();
-    ctx.translate(118, 71);
-    ctx.scale(2.1, 2.1);
-    keySwitch(ctx, 0, 0, s.keyOn);
-    ctx.restore();
+    label('OFF', 88, 36);
+    label('ON', 106, 35);
   }
 
   function drawDial(ctx: Ctx, s: DashState, L: Look) {
@@ -254,130 +248,89 @@ function buildBruin(): Dash {
   type Look = { on: boolean; lamps: Lamps; hot: boolean; speed: string; line: string[]; hours: string; gear: string; diffLock: boolean };
   const group = new THREE.Group();
   group.name = 'dash';
-  const O = { ox: 180, oy: 62 };
-  housing(group, { x: 64, y: 10, w: 232, h: 104, r: 14, ...O, material: charcoal });
-  const face = mmPanel({ x: 64, y: 10, w: 232, h: 104, ...O });
+  group.add(bruinDashHousing());
+  const face = mmPanel({ ...BRUIN_FACE, z: -0.0358 });
   group.add(face.mesh);
   const gate = changeGate();
   const LCD_BACKLIT = { bg: '#5fcfcb', on: '#154850', ghost: '#55bfbb' }; // after a photo of the real one: a cyan backlight, dark teal digits
+  const MOULDED = '#777b7f'; // the words and signs cast in the plastic round the buttons
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
-    // The brow, and the black window round the whole instrument.
-    ctx.fillStyle = '#202124';
-    ctx.beginPath();
-    ctx.moveTo(100, 16);
-    ctx.lineTo(260, 16);
-    ctx.lineTo(254, 22);
-    ctx.lineTo(106, 22);
-    ctx.fill();
-    ctx.fillStyle = '#121314';
-    ctx.beginPath();
-    ctx.roundRect(70, 24, 220, 84, 8);
-    ctx.fill();
-    // The two round buttons on the left (SELECT and RESET).
-    ctx.fillStyle = '#1c1d1f';
-    ctx.strokeStyle = '#2c2e30';
-    ctx.lineWidth = 1;
-    for (const by of [44, 82]) {
+    const box = (x: number, y: number, w: number, h: number, r: number, fill: string | null, line: string | null, wide = 1) => {
       ctx.beginPath();
-      ctx.arc(84, by, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-    // The diff lock lamp in a chamfered window above the gear column, with its name beside it; the lamp glows amber when the lock is on.
-    ctx.strokeStyle = '#4a4d50';
-    ctx.lineWidth = 1;
-    ctx.fillStyle = '#17181a';
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = wide; ctx.stroke(); }
+    };
+    // The black window in the middle of the sunk face, with a step round it.
+    box(103, 26, 154, 80, 9, '#1a1b1d', '#393c3f', 1.4);
+    box(105.5, 28.5, 149, 75, 7, '#0b0b0c', null);
+    ctx.save();
     ctx.beginPath();
-    ctx.moveTo(103, 27);
-    ctx.lineTo(122, 27);
-    ctx.lineTo(126, 31);
-    ctx.lineTo(126, 40);
-    ctx.lineTo(122, 44);
-    ctx.lineTo(103, 44);
-    ctx.lineTo(99, 40);
-    ctx.lineTo(99, 31);
+    for (const [x, y] of hoodOutline(1)) ctx.lineTo(x, y);
+    ctx.clip(); // the pads' upper corners go in under the hood
+    for (const px of [75, 259]) box(px, 41, 26, 62, 3.5, '#232527', '#3a3d40', 0.8); // a raised pad each side, under its two buttons
+    // What is cast beside the buttons: the clock and the hours over the upper left one, TRIP/ODO under the lower.
+    text(ctx, 'CLK', 94, 48.6, 4.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'TRIP/ODO', 88, 100.4, 4.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'SEL', 266, 48.6, 4.2, MOULDED, { align: 'center', weight: 'bold' });
+    text(ctx, 'RESET', 272, 100.4, 4.6, MOULDED, { align: 'center', weight: 'bold' });
+    ctx.restore();
+    // The diff lock's lamp: an eight-sided window over the gear column, its name beside it. It glows amber when the lock is on.
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) ctx.lineTo(...pol(117, 38, 6.6, 22.5 + i * 45));
     ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    if (L.diffLock) {
-      ctx.fillStyle = LAMP.amber;
-      ctx.globalAlpha = 0.3;
-      ctx.beginPath();
-      ctx.arc(112.5, 35.5, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-    }
     ctx.fillStyle = L.diffLock ? LAMP.amber : '#3a3b3c';
-    ctx.beginPath();
-    ctx.arc(112.5, 35.5, 5, 0, Math.PI * 2);
     ctx.fill();
-    text(ctx, 'DIFF.LOCK', 131, 31.5, 6.4, '#e2e2de', { weight: 'bold' });
-    // The gear column: L, H, R and P in a pill, the current one a green lamp.
-    ctx.strokeStyle = '#3a3d40';
+    ctx.strokeStyle = '#d6d8d8';
     ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.roundRect(103, 49, 19, 56, 6);
     ctx.stroke();
-    [...'LHRP'].forEach((g, i) => {
+    text(ctx, 'DIFF.LOCK', 124, 35, 5.4, '#e2e2de', { weight: 'bold' });
+    // The gear column: L, H, N, R and P in one tall outline, the current one lit. Ours is never held in N: stopped out of gear it says P.
+    box(110.6, 47, 12.8, 54, 4.5, null, '#d6d8d8', 0.9);
+    [...'LHNRP'].forEach((g, i) => {
       const lit = L.on && g === L.gear;
-      const gy = 59 + i * 13;
+      const gy = 53 + i * 10.5;
       if (lit) {
-        ctx.fillStyle = LAMP.green;
         ctx.globalAlpha = 0.3;
-        ctx.beginPath();
-        ctx.roundRect(100.5, gy - 8, 24, 16, 5);
-        ctx.fill();
+        box(108, gy - 6.5, 18, 13, 5, LAMP.green, null);
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#d6ffe0';
-        ctx.beginPath();
-        ctx.roundRect(105.5, gy - 5.5, 14, 11, 3);
-        ctx.fill();
       }
-      text(ctx, g, 112.5, gy + 3.2, 9, lit ? '#0d3a1c' : '#8e9296', { align: 'center', weight: 'bold' });
+      box(112.4, gy - 4.4, 9.2, 8.8, 2.4, lit ? '#d6ffe0' : '#2b2d2f', null);
+      text(ctx, g, 117, gy + 2.6, 7.4, lit ? '#0d3a1c' : '#c4c7c8', { align: 'center', weight: 'bold' });
     });
-    // The LCD.
-    const [x, y, w, h] = [132, 38, 122, 64];
+    // The LCD, in its white line.
+    const [x, y, w, h] = [131, 43, 108, 57];
     const { on, ghost } = LCD_BACKLIT;
-    ctx.fillStyle = '#2a2c2e';
-    ctx.beginPath();
-    ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 6);
-    ctx.fill();
-    ctx.fillStyle = LCD_BACKLIT.bg;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, 4);
-    ctx.fill();
+    box(x - 3, y - 3, w + 6, h + 6, 5, null, '#e4e6e6', 1.3);
+    box(x - 1.2, y - 1.2, w + 2.4, h + 2.4, 3.5, LCD_BACKLIT.bg, null);
     if (s.ignition) {
-      segText(ctx, L.speed, x + w - 28, y + 5, 34, on, ghost);
-      text(ctx, 'mph', x + w - 5, y + 31, 6, on, { align: 'right', weight: 'bold' });
+      segText(ctx, L.speed, x + w - 28, y + 3, 32, on, ghost);
+      text(ctx, 'mph', x + w - 14, y + 34, 5.4, on, { align: 'right', weight: 'bold' });
       // Segments that are there or not: unlit in the ghost, lit in the ink, the thermometer flashing so it catches the eye (#254).
-      warnSymbol(ctx, 'temp', x + w - 12, y + 9, on, L.hot, 0.8, false, ghost);
-      warnSymbol(ctx, 'fuel', x + 10, y + 9, on, L.lamps.fuel, 0.8, false, ghost);
-      ctx.strokeStyle = ghost;
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x + w - 20, y + 3);
-      ctx.lineTo(x + w - 20, y + 38);
-      ctx.stroke();
-      segText(ctx, L.line[1], x + 54, y + 43, 10.5, on, ghost);
-      text(ctx, L.line[0], x + 6, y + h - 3, 5.6, on, { weight: 'bold' });
-      segText(ctx, L.hours, x + w - 5, y + 43, 10.5, on, ghost);
-      text(ctx, 'HOUR', x + w - 5, y + h - 3, 5.6, on, { align: 'right', weight: 'bold' });
+      warnSymbol(ctx, 'temp', x + w - 6.5, y + 10, on, L.hot, 0.72, false, ghost);
+      warnSymbol(ctx, 'fuel', x + w - 6.5, y + 27, on, L.lamps.fuel, 0.72, false, ghost);
+      segText(ctx, L.line[1], x + 47, y + 40, 10, on, ghost);
+      text(ctx, L.line[0], x + 3, y + h - 1, 5, on, { weight: 'bold' });
+      segText(ctx, L.hours, x + w - 3, y + 40, 10, on, ghost);
+      text(ctx, 'HOUR', x + w - 3, y + h - 1, 5, on, { align: 'right', weight: 'bold' });
     } else {
-      segText(ctx, '88', x + w - 28, y + 5, 34, ghost);
+      segText(ctx, '88', x + w - 28, y + 3, 32, ghost);
     }
-    // The maker's round badge, on the right of the window beside the LCD.
-    ctx.strokeStyle = '#9a9ea2';
-    ctx.lineWidth = 1.2;
+    // The coolant's own round lamp, to the right of the screen, lit red with the thermometer in it.
     ctx.beginPath();
-    ctx.arc(274, 70, 9, 0, Math.PI * 2);
+    ctx.arc(247.6, 71, 5.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d1e20';
+    ctx.fill();
+    ctx.strokeStyle = '#55585b';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
-    text(ctx, 'T', 274, 74.4, 11, '#9a9ea2', { align: 'center', weight: 'bold' });
+    warnSymbol(ctx, 'temp', 247.6, 71, LAMP.red, L.hot, 0.55, true);
   }
 
   return {
     group,
-    mount: podMount(group, 0, 0.06, 0, 0.75),
+    mount: podMount(group, 0, 0.054, 0, 0.75),
     update(s) {
       const odoTrip = cycleIndex(s.seconds ?? 0, 2); // the left reading alternates between the odometer and the trip
       const line = odoTrip ? ['TRIP', counterText(s.tripMiles, 4)] : ['ODO', counterText(s.odoMiles, 5)];
@@ -499,63 +452,74 @@ function buildRb300(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const [cx, cy] = [150, 50];
-  // A round black cup with a bezel lip, open towards the rider (-Z), the dial recessed in it.
-  const cup = new THREE.LatheGeometry(
-    [[0, -0.032], [0.05, -0.032], [0.0545, -0.026], [0.0545, 0.026], [0.0515, 0.034], [0.0465, 0.034], [0.0465, 0.026], [0.0455, 0.0]].map(([r, y]) => new THREE.Vector2(r, y)),
-    40,
-  ).rotateX(-Math.PI / 2);
-  const cupMesh = new THREE.Mesh(cup, plastic);
-  cupMesh.name = 'dashHousing';
-  group.add(cupMesh);
-  const face = mmPanel({ x: cx - 50, y: cy - 50, w: 100, h: 100, ox: cx, oy: cy, z: -0.0185 });
-  group.add(face.mesh);
+  group.add(rb300SpeedoCup());
+  // One drawing for the dial and for the two lamps in the panel under it, which is a surface of its own (rb300Panel.ts).
+  const face = mmPanel({ x: cx - 50, y: 0, w: 100, h: 122, ox: cx, oy: cy, z: -0.0185 });
+  const { dial, lamps } = rb300Faces();
+  group.add(new THREE.Mesh(dial, face.mesh.material));
+  const lampStrip = new THREE.Mesh(lamps, face.mesh.material); // for the bars, whose panel it lies on
+  lampStrip.name = 'panelLamps';
   const gate = changeGate();
   let shownMph = 0;
   const KMH = [10, 20, 30, 40, 50, 60];
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
     const { from, to } = RB300_DIAL;
-    ctx.fillStyle = '#0a0a0b';
+    ctx.fillStyle = '#0d0d0f';
     ctx.beginPath();
-    ctx.arc(cx, cy, 45, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 48.5, 0, Math.PI * 2);
     ctx.fill();
-    // The mph scale: a tick every 2, long ones with figures every 10, white on black.
-    ticks(ctx, cx, cy, 39, 44, from, to, 20, '#e9e9e6', 0.7);
-    ticks(ctx, cx, cy, 35, 44, from, to, 4, '#ffffff', 1.5);
-    labels(ctx, cx, cy, 29, from, to, ['0', '10', '20', '30', '40'], '#f2f2ef', 7.5);
+    // The mph scale: a tick for every one, longer and broader at the tens, whose figures stand inside them.
+    ticks(ctx, cx, cy, 39.5, 45.5, from, to, 40, '#dededa', 0.75);
+    ticks(ctx, cx, cy, 37.5, 45.5, from, to, 4, '#ffffff', 1.5);
+    labels(ctx, cx, cy, 31.5, from, to, ['0', '10', '20', '30', '40'], '#f2f2ef', 7.2);
     // The km/h scale inside it, in blue: an arc and small figures.
-    arc(ctx, cx, cy, 23, from, to, '#2a8fd6', 0.8);
+    arc(ctx, cx, cy, 27, from, to, '#2a8fd6', 0.8);
     KMH.forEach((k) => {
       const a = rb300NeedleAngle(k / 1.609344);
-      const [x0, y0] = pol(cx, cy, 23, a);
-      const [x1, y1] = pol(cx, cy, 20.5, a);
+      const [x0, y0] = pol(cx, cy, 27, a);
+      const [x1, y1] = pol(cx, cy, 25.6, a);
       ctx.strokeStyle = '#2a8fd6';
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
-      const [tx, ty] = pol(cx, cy, 17, a);
+      const [tx, ty] = pol(cx, cy, 23.2, a); // clear of the odometer's window: 20 and 50 beside it, 30 and 40 over it
       text(ctx, String(k), tx, ty + 1.2, 3.4, '#2a8fd6', { align: 'center' });
     });
-    // The odometer's window, at the top, and the unit names under the needle's hub.
-    drum(ctx, cx - 13.8, 28, L.odo, 7);
-    text(ctx, 'km/h', cx, 59.5, 3.8, '#2a8fd6', { align: 'center' });
-    text(ctx, 'mph', cx, 65, 5, '#f2f2ef', { align: 'center', weight: 'bold' });
-    makerBadge(ctx, 'ridgeback', cx, 72, 7, 26);
-    // The needle, white, and a grey hub on its pivot; then the lamps and the key in the empty sector under the dial.
-    needle(ctx, cx, cy, 41, rb300NeedleAngle(L.mph), '#f4f4ee', 1.5);
-    ctx.fillStyle = '#4a4c4f';
+    // The odometer's window under the 20, inside the arc, and the units' names under the hub with the maker's at the foot.
+    drum(ctx, cx - 13.8, 35.9, L.odo, 5.8);
+    text(ctx, 'km/h', cx, 62.2, 3.6, '#2a8fd6', { align: 'center' });
+    text(ctx, 'mph', cx, 69, 5.4, '#f2f2ef', { align: 'center', weight: 'bold' });
+    makerBadge(ctx, 'ridgeback', cx, 82, 7, 30);
+    // The needle: a broad white one narrowing to its tip, its tail out past a big grey hub.
+    const a = rb300NeedleAngle(L.mph);
+    ctx.fillStyle = '#2b2d30';
     ctx.beginPath();
-    ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 7.2, 0, Math.PI * 2);
     ctx.fill();
-    glyphLetter(ctx, cx - 21, 80, LAMP.green, 'N', L.lamps.n, 7); // in from the bezel, which is at 46 mm out
-    glyphLetter(ctx, cx + 21, 80, LAMP.amber, 'R', L.lamps.r, 7);
-    keySwitch(ctx, cx, 87, s.keyOn);
+    ctx.fillStyle = '#f4f4ee';
+    ctx.beginPath();
+    [[42, a - 0.7], [42, a + 0.7], [9, a + 172], [9, a + 188]].forEach(([r, at], i) => ctx[i ? 'lineTo' : 'moveTo'](...pol(cx, cy, r, at)));
+    ctx.closePath();
+    ctx.fill();
+    // The panel's lamps: two square lenses in one shallow recess, green for neutral and red for reverse.
+    ctx.fillStyle = '#08080a';
+    ctx.beginPath();
+    ctx.roundRect(cx - 24, 102, 48, 18, 4);
+    ctx.fill();
+    for (const [x, colour, dull, lit] of [[cx - 12.5, LAMP.green, '#123f2a', L.lamps.n], [cx + 12.5, LAMP.red, '#4a1719', L.lamps.r]] as const) {
+      ctx.fillStyle = lit ? colour : dull;
+      ctx.beginPath();
+      ctx.roundRect(x - 7.5, 105, 15, 12, 1);
+      ctx.fill();
+    }
   }
 
   return {
     group,
+    lampStrip,
     mount: podMount(group, 0, 0.062, 0, 0.85),
     update(s) {
       // The needle follows the road speed with a little lag, like a cable.

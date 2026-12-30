@@ -11,7 +11,7 @@ import type { KitFit } from './kitFit.ts';
 import { bar, box, cast, curledSheet, disc, flipX, archSide, laid, merged, pair, put, sizeOf, strip, type BarDecay } from './quadPieces.ts';
 import {
   archLining,
-  BOARD, LAMP, cowlGeometry, dashCoverGeometry, frontFenderGeometry, frontPanelGeometry, grooveBacks, lampBowls, rearFenderGeometry, rearPanelGeometry, seatGeometry, seatSeam, sideAt, sidePanelGeometry,
+  BOARD, LAMP, cowlGeometry, dashCoverGeometry, dashCowlGeometry, frontFenderGeometry, frontPanelGeometry, grooveBacks, lampBowls, rearFenderGeometry, rearPanelGeometry, seatGeometry, seatSeam, sideAt, sidePanelGeometry,
   tankGeometry, trayGeometry, TANK_CAP,
 } from './bruinDeck.ts';
 
@@ -30,7 +30,7 @@ export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
   put(merged([frontPanelGeometry(), cowlGeometry()]), paint, root, 'frontPanel');
   put(rearPanelGeometry(), paint, root, 'rearPanel');
   put(tankGeometry(), paint, root, 'tank');
-  const walls: THREE.BufferGeometry[] = [lampBowls(), dashCoverGeometry()];
+  const walls: THREE.BufferGeometry[] = [lampBowls(), dashCoverGeometry(), dashCowlGeometry()];
   const dark: THREE.BufferGeometry[] = [grooveBacks()];
   for (const s of [1, -1]) {
     const tag = s > 0 ? 'l' : 'r';

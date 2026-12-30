@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-66 kit modules, 333 pieces.
+67 kit modules, 346 pieces.
 
 ## Kits by thing
 
@@ -233,7 +233,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 52 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 55 |
 
 ### Stone
 
@@ -333,7 +333,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 24 |
+| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 26 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 19 |
 
 ### Fixings
@@ -342,7 +342,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 22 |
+| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 21 |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 4 |
 | `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 24 |
 
@@ -616,8 +616,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering and flash | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 8 | 16 | 8 | 27 |
+| `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 8 | 16 | 8 | 27 |
 
 ### Fittings
 
@@ -663,8 +663,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 17 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 26 |
+| `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 18 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 29 |
 
 ### Moulded plastics
 
@@ -672,7 +672,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 11 |
+| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 12 |
 | `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 6 |
 | `gapPlate` | A plate over a gap in a net, with holes through it for lamps and a grille | net, gap, holes, deep |  |  | 1 | 54 | 1 | 2 |
 

@@ -20,8 +20,8 @@ export const STARTING = {
     },
     {
       q: 'Where is the choke on each quad?',
-      a: `Look at the left bar. On the Farm 300 and the RB300 it is a ridged black slider in a slot on the switch housing, under the CHOKE label: <kbd>Q</kbd>
-          slides it towards the label and <kbd>Z</kbd> eases it back. The Bruin's is a lever hanging under its switch housing. The Hornet's is not on the
+      a: `Look at the left bar. On the Farm 300 and the RB300 it is a ridged black slider at the foot of the switch housing, by the CHOKE label: <kbd>Q</kbd>
+          slides it out and <kbd>Z</kbd> eases it back. The Bruin's is a lever hanging under its switch housing. The Hornet's is not on the
           bars at all: it is a black knob with the choke symbol on the left of the carb, down in the open engine bay, so you have to be all but stopped to
           reach it, and it takes a hand off the bars. The fuel tap is beside it, on a silver plate under the left of the tank. The Adder's is a lever on the pod on the left bar, always in reach. The kids' quad's, the mini moto's and the old three-wheeler's are a knob on the left of the carb like the yellow's, with the fuel tap beside it, and their knobs come well out of the barrel when they are on. The others have a knob or a lever of their own,
           so stand at the quad and watch what moves when you hold <kbd>Q</kbd>. The loan quad and Jess's Griffin have none: they are fuel injected and sort out a cold start themselves, and the loan quad has no fuel tap either.`,
@@ -35,8 +35,8 @@ export const STARTING = {
     {
       q: 'How do I read the RB300’s speedo?',
       a: `It is a round dial on a bracket over the bars. The white figures round the edge are miles an hour, up to 40; the blue ring inside is
-          kilometres an hour. The window at the top is the odometer, and the little lamps under the needle's hub are N for neutral and R for
-          reverse, with the key beside them. It has no rev counter, fuel gauge or temperature gauge.`,
+          kilometres an hour. The window at the top is the odometer, and the black panel between the bars has the key, the knob you turn for
+          reverse, which turns by itself as you change, and two square lamps, NEUTRAL (green) and REVERSE (red). It has no rev counter, fuel gauge or temperature gauge.`,
     },
     {
       q: 'It coughed and died going up a steep bank. Why?',

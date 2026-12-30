@@ -43,9 +43,9 @@ export function addRb300Plastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
       archSide([[-0.230, 0.545], [-0.252, 0.612], [-0.290, 0.680], [-0.360, 0.735], [-0.435, 0.758], [-0.530, 0.782], [-0.620, 0.805], [-0.730, 0.808], [-0.775, 0.785], [-0.800, 0.730], [-0.832, 0.672], [-0.720, 0.600], [-0.550, 0.540], [-0.380, 0.470], [-0.225, 0.440]], s * 0.244),
     );
     // What is behind the side panel and at the feet of the mudguards: dark, not daylight.
-    dark.push(plate(0.006, 0.150, 0.300, s * 0.165, 0.640, -0.200), plate(0.070, 0.240, 0.006, s * 0.200, 0.530, -0.262), plate(0.060, 0.170, 0.006, s * 0.198, 0.600, 0.285), plate(0.040, 0.050, 0.004, s * 0.230, 0.545, 0.2275), plate(0.050, 0.004, 0.130, s * 0.160, 0.740, -0.485), plate(0.050, 0.004, 0.110, s * 0.165, 0.770, 0.445));
+    dark.push(plate(0.006, 0.150, 0.300, s * 0.165, 0.640, -0.200), plate(0.070, 0.240, 0.006, s * 0.200, 0.530, -0.262), plate(0.060, 0.170, 0.006, s * 0.198, 0.600, 0.285), plate(0.040, 0.050, 0.004, s * 0.230, 0.545, 0.2275), plate(0.050, 0.004, 0.130, s * 0.160, 0.740, -0.485), plate(0.036, 0.004, 0.090, s * 0.158, 0.770, 0.455));
   }
-  dark.push(plate(0.264, 0.004, 0.130, 0, 0.812, 0.520), plate(0.230, 0.026, 0.002, 0, 0.823, 0.5470)); // and under the cowl's foot, where it stands over the front mudguard
+  dark.push(plate(0.244, 0.004, 0.130, 0, 0.812, 0.520), plate(0.230, 0.026, 0.002, 0, 0.823, 0.5470)); // and under the cowl's foot, where it stands over the front mudguard
   put(merged(walls), black, root, 'innerWings');
   put(merged(dark), bothFaces(MAT.hole), root, 'darkParts');
   // The big round-headed bolts that hold the black on, where the photos have them: along each edge, across the nose, along the flaps and the shields' feet.
@@ -179,6 +179,7 @@ export const RB300_KIT: KitFit = {
   spot: { y: RB300_CAGE.topY, z: RB300_CAGE.z - 0.003, rise: 0.037, back: 0.016 },
   rail: { x: 0.230, y: FRONT_RACK.y + 0.0085, z: 0.845 },
   wire: [[0.230, 0.900, 0.810], [0.230, 0.8445, 0.740], [0.230, 0.8480, 0.620], [0.070, 0.940, 0.500]],
+  toggle: { x: 0.2, y: 0.0515, z: -0.024, tubeY: 0.0275 }, // its bars dip to the middle (RB300_BAR)
 };
 
 /** The racks in tube, welded, on feet bolted through the plastic. */

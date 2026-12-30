@@ -86,7 +86,8 @@ const REAR_SPLIT = 2;
 
 /** The tank cover, from under the cowl back to where the seat runs up it: the middle first, its lower edge against the side covers last. */
 const TANK_FROM_FRONT: Net = [
-  [[0, 0.900, 0.462], [0.060, 0.905, 0.464], [0.102, 0.912, 0.468], [0.119, 0.910, 0.484], [0.128, 0.893, 0.508], [0.136, 0.872, 0.528], [0.142, 0.850, 0.540]],
+  [[0, 0.900, 0.462], [0.060, 0.905, 0.464], [0.100, 0.913, 0.472], [0.1130, 0.9125, 0.4855], [0.1240, 0.8960, 0.5065], [0.1474, 0.8738, 0.5175], [0.167, 0.851, 0.515]], // on under the cowl's sides and the mudguards' edges, which lie over it
+  [[0, 0.921, 0.437], [0.064, 0.923, 0.438], [0.113, 0.922, 0.442], [0.142, 0.910, 0.450], [0.161, 0.883, 0.462], [0.174, 0.858, 0.468], [0.182, 0.835, 0.462]], // so that its front corners turn in even steps
   [[0, 0.940, 0.410], [0.068, 0.940, 0.411], [0.120, 0.930, 0.414], [0.160, 0.904, 0.416], [0.190, 0.870, 0.412], [0.208, 0.842, 0.404], [0.219, 0.818, 0.380]],
   [[0, 0.975, 0.340], [0.075, 0.972, 0.340], [0.135, 0.952, 0.338], [0.178, 0.918, 0.330], [0.208, 0.875, 0.318], [0.222, 0.830, 0.305], [0.226, 0.790, 0.290]],
   [[0, 1.003, 0.250], [0.078, 1.000, 0.250], [0.138, 0.982, 0.248], [0.180, 0.945, 0.245], [0.207, 0.895, 0.240], [0.220, 0.840, 0.232], [0.222, 0.786, 0.225]],
@@ -265,17 +266,47 @@ export function cowlGeometry(): THREE.BufferGeometry {
   return bothSides(mergeGeometries([netSkin(net, { crease: 0.5 }), turnedEdge(net, 'first', { back: 0.02 }), turnedEdge(net, 'end', { back: 0.02 })]));
 }
 
-/** The black cover round the steering column, between the cowl's top edge and the tank: what the bars come up out of. */
+/** Where the steering column comes up through the black cover: its height there, and how far ahead. */
+const COLUMN = { y: 0.974, z: 0.4625, r: 0.052 } as const;
+/** The cover's edge, from the middle at the back round to the middle at the front: lying on the tank (whose height at each is what is given), then up inside the cowl's side. */
+const COVER_EDGE: readonly Vec3[] = [
+  [0, 0.9725, 0.346], [0.034, 0.9715, 0.348], [0.060, 0.9665, 0.356], [0.079, 0.9565, 0.372], [0.090, 0.9430, 0.398], [0.095, 0.9320, 0.425], [0.098, 0.9210, 0.450],
+  [0.1160, 0.9180, 0.4720], [0.1040, 0.9430, 0.4890], [0.0905, 0.9630, 0.5120], [0.074, 0.9780, 0.527], [0.044, 0.9870, 0.531], [0, 0.9880, 0.531],
+];
+/** How far the edge stands off the tank before it turns down into it: a clean line, not where two skins happen to cross. */
+const COVER_LIP = 0.006;
+
+/** The black cover round the steering column, between the cowl's top edge and the tank: what the bars come up out of. Rings, from the lip down into the tank in to the column. */
 export function dashCoverGeometry(): THREE.BufferGeometry {
-  const row = (y: number, z: number, w: number, fall: number): Vec3[] => [[0, y, z], [w * 0.55, y, z], [w * 0.9, y - fall * 0.3, z], [w, y - fall, z + 0.004]];
-  const net = fairNet([row(0.982, 0.318, 0.096, 0.026), row(0.974, 0.380, 0.106, 0.042), row(0.970, 0.440, 0.110, 0.058), row(0.978, 0.492, 0.097, 0.030), row(0.984, 0.525, 0.076, 0.008)], { along: 2, across: 2 });
-  return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.01, thick: 0.014, to: 5 })])); // (its lip stops short of the cowl, whose side it came out through)
+  const lip = COVER_EDGE.map(([x, y, z], i): Vec3 => [x, y + (i < 7 ? COVER_LIP : i === 7 ? 0.0140 : 0), z]);
+  const inner = COVER_EDGE.map(([x, , z]): Vec3 => {
+    const l = Math.hypot(x, z - COLUMN.z);
+    return [(x / l) * COLUMN.r, COLUMN.y, COLUMN.z + ((z - COLUMN.z) / l) * COLUMN.r];
+  });
+  const mid = lip.map((p, i): Vec3 => [p[0] * 0.62 + inner[i][0] * 0.38, p[1] * 0.42 + (COLUMN.y + 0.003) * 0.58, p[2] * 0.62 + inner[i][2] * 0.38]);
+  return bothSides(netSkin([lip.map(([x, y, z], i): Vec3 => (i === 7 ? [0.1215, 0.884, 0.4930] : [x, y - 0.018, z])), lip, mid, inner], { crease: 0.8 })); // its corner goes down in behind the nose cowl's edge, not straight down on to the tank
+}
+
+/**
+ * The black cowl the instruments sit in (#2366): out of the nose cowl's top edge, forward of the bars and all they carry as they turn, and up and out to the
+ * back of the dash's hood. Each row runs from the middle out to its open edge at the side; the first is round the hood, the last down inside the nose cowl.
+ */
+export const DASH_COWL: Net = [
+  [[0, 1.1430, 0.5070], [0.033, 1.1420, 0.5060], [0.064, 1.1370, 0.5010], [0.088, 1.1265, 0.4905], [0.106, 1.1110, 0.4770], [0.1140, 1.0900, 0.4585], [0.1130, 1.0760, 0.4470]],
+  [[0, 1.1320, 0.5270], [0.034, 1.1310, 0.5260], [0.066, 1.1255, 0.5210], [0.090, 1.1150, 0.5120], [0.107, 1.0990, 0.5000], [0.1130, 1.0790, 0.4850], [0.1110, 1.0660, 0.4750]],
+  [[0, 1.0780, 0.5530], [0.034, 1.0770, 0.5525], [0.063, 1.0730, 0.5500], [0.083, 1.0670, 0.5440], [0.096, 1.0600, 0.5360], [0.1010, 1.0540, 0.5260], [0.1010, 1.0500, 0.5180]],
+  [[0, 1.0280, 0.5560], [0.030, 1.0270, 0.5560], [0.054, 1.0250, 0.5550], [0.067, 1.0220, 0.5530], [0.074, 1.0190, 0.5510], [0.0770, 1.0165, 0.5490], [0.0780, 1.0150, 0.5470]],
+  [[0, 0.9940, 0.5380], [0.030, 0.9935, 0.5380], [0.052, 0.9890, 0.5370], [0.064, 0.9860, 0.5360], [0.069, 0.9840, 0.5350], [0.0715, 0.9825, 0.5340], [0.0725, 0.9815, 0.5330]],
+  [[0, 0.9800, 0.5300], [0.030, 0.9795, 0.5300], [0.052, 0.9760, 0.5290], [0.063, 0.9730, 0.5280], [0.068, 0.9710, 0.5270], [0.0700, 0.9700, 0.5260], [0.0710, 0.9690, 0.5250]],
+];
+export function dashCowlGeometry(): THREE.BufferGeometry {
+  return bothSides(mergeGeometries([netSkin(DASH_COWL, { crease: 0.9, flip: true }), turnedEdge(DASH_COWL, 'last', { back: 0.006 })]));
 }
 
 /** The tank cover, right across. */
 export function tankGeometry(): THREE.BufferGeometry {
   const net = fairNet(TANK, { along: 2, across: 2 });
-  return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.02 })]));
+  return bothSides(mergeGeometries([netSkin(net, { crease: 1.1 }), turnedEdge(net, 'end', { back: 0.02 })]));
 }
 
 /** One side cover. */

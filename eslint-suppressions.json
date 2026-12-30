@@ -523,7 +523,7 @@
   },
   "src/vehicle/farm300Controls.ts": {
     "farm/material-from-kit": {
-      "count": 7
+      "count": 3
     }
   },
   "src/vehicle/farm300Detail.ts": {
@@ -642,11 +642,6 @@
   "src/vehicle/quadModel.ts": {
     "farm/material-from-kit": {
       "count": 70
-    }
-  },
-  "src/vehicle/rb300Controls.ts": {
-    "farm/material-from-kit": {
-      "count": 3
     }
   },
   "src/vehicle/rb300Detail.ts": {

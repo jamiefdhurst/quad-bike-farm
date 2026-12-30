@@ -163,7 +163,7 @@ export function finishKitYardJob(job: FinishedJob, { engine, pod }: Partial<Pick
   if (job.kind in POD_OF_JOB) {
     const kind = POD_OF_JOB[job.kind];
     pod?.fit?.(kind);
-    return forced ? `The ${POD_NAMES[kind]} is on, but its clamp has cracked: it turns on the bars` : `The ${POD_NAMES[kind]} is fitted`;
+    return forced ? `The ${POD_NAMES[kind]} is on, but its clamp has cracked: it turns on its mount` : `The ${POD_NAMES[kind]} is fitted`;
   }
   if (job.kind === 'podOff') {
     const kind = pod?.off?.();

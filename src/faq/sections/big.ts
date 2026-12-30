@@ -578,12 +578,13 @@ export const BIG = {
     },
     {
       q: 'How do I put the Farm 300\'s, Bruin\'s, RB300\'s or loan quad\'s lights on main beam, or off?',
-      a: `Press <kbd>P</kbd> while you ride it: it starts on dipped, then main beam (a longer, whiter beam), then off, then dipped again. The yellow rocker on
-          the switch pod on the left bar is the lights, with OFF at the top and ON at the bottom, and the white one under it is HI and LO. They move as you press. The
-          red rocker is the engine stop, showing RUN while the key is on, the round button is the starter (it goes in while you hold <kbd>R</kbd>), and the black
-          slider under the pod is the choke (<kbd>Q</kbd> and <kbd>Z</kbd>): it slides along its slot. The 2WD and 4WD labels are by the rocker on the right bar
-          (<kbd>G</kbd>). The loan quad's pod is the Bruin's without the choke lever, since it is fuel injected. With the lights off the tail lamp is off too.`,
-      tip: 'P on the Farm 300: dipped, main beam, off. Its pod\'s yellow and white rockers show which.',
+      a: `Press <kbd>P</kbd> while you ride it: it starts on dipped, then main beam (a longer, whiter beam), then off, then dipped again. Each has its real
+          one's switches on the left bar, and they move as you press. On the Farm 300 the yellow switch is the lights, with OFF at the top and ON at the bottom, the white
+          one beside it is HI and LO, the red one is the engine stop, showing RUN while the key is on, and the bar at the foot is the starter (it goes in while you hold
+          <kbd>R</kbd>) with the choke's slider next to it (<kbd>Q</kbd> and <kbd>Z</kbd>). On the RB300 the black slider under LIGHTS goes across from OFF to LO and
+          HI, with the red engine stop, the starter and the choke below it. The Farm 300's 2WD and 4WD labels are by the rocker on the right bar
+          (<kbd>G</kbd>). The loan quad's housing works as the Bruin's does (below), without the choke, since it is fuel injected. With the lights off the tail lamp is off too.`,
+      tip: 'P on the Farm 300: dipped, main beam, off. Its yellow and white switches on the left bar show which.',
     },
     {
       q: 'How do I switch the Hornet\'s, Adder\'s, old three-wheeler\'s or the tractor\'s lights on and off?',
@@ -594,12 +595,12 @@ export const BIG = {
     },
     {
       q: 'How do I put the Bruin\'s lights on main beam, or off, and where is its choke?',
-      a: `Press <kbd>P</kbd> while you ride it: dipped, main beam, off, dipped again, as on the Farm 300. The grey rocker on the switch pod on the left bar is the lights,
-          with HI at the top, LO in the middle and OFF at the bottom, and it moves as you press. The red switch under it is the engine stop and the grey button is
-          the starter. The black lever hanging under the pod is the choke (<kbd>Q</kbd> and <kbd>Z</kbd>): it swings towards you as you apply it, and it is always in
-          reach on the move. The lamp column to the left of the display shows H for going, R in reverse and P stopped in neutral, and DIFF.LOCK lights when the lock
+      a: `Press <kbd>P</kbd> while you ride it: dipped, main beam, off, dipped again, as on the Farm 300. The grey switch at the top of the housing on the left bar is the lights,
+          with the main beam's mark at the top, the dipped one's in the middle and OFF at the bottom, and it moves as you press. The green button beside it is the
+          starter and the red switch under it is the engine stop. The black lever hanging under the housing is the choke (<kbd>Q</kbd> and <kbd>Z</kbd>): it swings
+          towards you as you apply it, and it is always in reach on the move. The key is not on the bars but in the mudguard ahead of your right knee. The lamp column to the left of the display shows H for going, R in reverse and P stopped in neutral, and DIFF.LOCK lights when the lock
           is on (<kbd>U</kbd>). With the lights off the tail lamp is off too.`,
-      tip: 'P on the Bruin: dipped, main beam, off. The choke is the lever under the left pod.',
+      tip: 'P on the Bruin: dipped, main beam, off. The choke is the lever under the switches on the left bar.',
     },
     {
       q: 'Do the girls use the lights, indicators, wipers, fuel tap and hazards properly?',

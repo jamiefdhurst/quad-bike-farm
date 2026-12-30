@@ -134,8 +134,8 @@ function buildBar(fit: KitFit) {
   return { group: g, lenses };
 }
 
-function buildSwitchBox() {
-  const T = BODGE_FIT.toggle;
+function buildSwitchBox(fit: KitFit) {
+  const T = fit.toggle ?? BODGE_FIT.toggle;
   const g = new THREE.Group();
   g.name = 'lightBarToggle';
   g.position.set(T.x, T.y, T.z);
@@ -164,7 +164,7 @@ export function addBodges(model: THREE.Object3D): boolean {
   const { group, lenses } = buildBar(kitFit(model));
   group.visible = false;
   body.add(group);
-  const box = buildSwitchBox();
+  const box = buildSwitchBox(kitFit(model));
   box.visible = false;
   bars.add(box);
   model.userData.bodges = { can, bar: group, box };

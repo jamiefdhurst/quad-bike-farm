@@ -534,7 +534,7 @@ export const FIXING = {
           spanner on the silencer to undo its bolts, then <kbd>E</kbd> on it lifts it off, and it stays off the vehicle, together with any bodged can clamped over it, until you put it back: louder, a bit
           stronger, and Jess loves it. "Put the silencer back on": <kbd>E</kbd> offers it up to its stay, and the 10 mm spanner does its bolts up; let go at the click, as past it a bolt strips and
           it rattles and blows. A diesel's stays on, and a silencer that is off can't be repacked, patched or have its joint sealed until it is back. The pods (on the quads, the bikes, the mower and the tractor): "Fit the analogue pod" or "Fit the digital pod", <kbd>E</kbd> on the pod mount sits
-          it there, and hold the flat screwdriver on its pod clamp to do it up, letting go at the click, or the clamp cracks and the pod turns on the bars. "Take the pod off": the flat screwdriver
+          it there, and hold the flat screwdriver on its pod clamp to do it up, letting go at the click, or the clamp cracks and the pod turns on its mount. "Take the pod off": the flat screwdriver
           undoes the clamp and <kbd>E</kbd> lifts it off, back into the toolbox. The 13 mm spanner slips on the silencer's bolts, and the cross-head screwdriver cams out of the clamp.`,
       tip: 'The silencer comes off on the 10 mm spanner; a pod goes on with the flat screwdriver, snug, not tight.',
     },

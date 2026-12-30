@@ -13,7 +13,7 @@ import { sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.t
 export interface Maker { name: string; badge: 'italic' | 'block' | 'oval'; ink: string; edge: string | null; box: string | null }
 
 /** What a decal can be told: which maker, the model's name, the stripes' colours and words, the number's ground and ink, a seed and a year. */
-export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; lead?: boolean; seed?: number; year?: number }
+export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; frame?: boolean; lead?: boolean; seed?: number; year?: number }
 
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
@@ -65,6 +65,36 @@ export function chassisNumber(maker: string, seed = 1): string {
   return `${letters}${letter()}${letter()}${digit()}${digit()}${digit()}-${Array.from({ length: 6 }, digit).join('')}`;
 }
 
+/** The signs printed by a quad's switches (#2366), in a square of 128: main beam and dip, the starter's and the engine stop's arrows, the choke's, and the round glass of a brake reservoir. */
+function signOps(sign: string, fill: string): DecalOp[] {
+  const bar = (x0: number, y0: number, x1: number, y1: number, thick = 10): DecalOp => {
+    const l = Math.hypot(x1 - x0, y1 - y0);
+    const [nx, ny] = [(-(y1 - y0) / l) * (thick / 2), ((x1 - x0) / l) * (thick / 2)];
+    return { op: 'poly', points: [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], fill };
+  };
+  const arc = (from: number, to: number, r: number, thick = 11): DecalOp => {
+    const at = (a: number, q: number): [number, number] => [64 + Math.cos(a) * q, 64 + Math.sin(a) * q];
+    const turn = Array.from({ length: 17 }, (_, i) => from + ((to - from) * i) / 16);
+    return { op: 'poly', points: [...turn.map((a) => at(a, r + thick / 2)), ...turn.slice().reverse().map((a) => at(a, r - thick / 2))], fill };
+  };
+  const round = [arc(-1.1, 4.0, 40), { op: 'poly', points: [[64, 8], [98, 24], [70, 50]], fill } satisfies DecalOp];
+  switch (sign) {
+    case 'beam':
+    case 'dip': {
+      const drop = sign === 'dip' ? 16 : 0;
+      const lamp: [number, number][] = Array.from({ length: 13 }, (_, i) => [60 + Math.sin((i / 12) * Math.PI) * 52, 64 - Math.cos((i / 12) * Math.PI) * 40]);
+      return [{ op: 'poly', points: lamp, fill }, ...[34, 54, 74, 94].map((y) => bar(8, y - 2 + drop, 48, y - 2))];
+    }
+    case 'run': return round;
+    case 'off': return [...round, bar(30, 98, 98, 30)];
+    case 'start': return [arc(-0.9, 3.9, 44), { op: 'poly', points: [[72, 30], [46, 70], [62, 70], [54, 100], [84, 58], [68, 58]], fill }];
+    case 'glass': return [{ op: 'dot', x: 64, y: 64, r: 60, fill }, { op: 'dot', x: 50, y: 48, r: 18, fill: 'rgba(255,255,255,0.25)' }];
+    case 'choke': return [bar(28, 20, 28, 108, 12), bar(100, 20, 100, 108, 12), bar(28, 26, 100, 102, 12)];
+    case 'strip': return [{ op: 'poly', points: [[2, 52], [40, 46], [90, 46], [126, 52], [122, 72], [90, 82], [40, 82], [8, 74]], fill }];
+    default: throw new Error(`no sign "${sign}"`);
+  }
+}
+
 /**
  * What to draw for one decal, as `{ w, h, ops }` in canvas pixels. Ops: { op: 'rect', x, y, w, h, fill, r? }, { op: 'text', text,
  * x, y, size, maxW, fill, stroke?, weight?, italic?, align? }, { op: 'tri', x, y, size, fill, stroke }, { op: 'dot', x, y, r, fill },
@@ -76,7 +106,8 @@ export function chassisNumber(maker: string, seed = 1): string {
  * - 'number' { text, ground?, ink? }: a race number board.
  * - 'dealer' {}: the dealer's sticker.
  * - 'lettering' { text, ink?, ground? }: a name in slanted bold capitals on nothing, `ground` its outline if it has one.
- * - 'label' { text, ink?, ground? }: small plain capitals, one line or more split at '|', on nothing or on a sticker.
+ * - 'label' { text, ink?, ground?, frame? }: small plain capitals, one line or more split at '|', on nothing or on a sticker, or one word filling a line drawn round it for `frame`.
+ * - 'sign' { text, ink? }: a switch's sign, square, on nothing: 'beam', 'dip', 'start', 'run', 'off' or 'choke', a pale 'strip', or a sight's round 'glass' (`signOps`).
  * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  */
@@ -146,10 +177,17 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
       return { w: 512, h: 112, ops: [{ op: 'text', text: (opts.text ?? '').toUpperCase(), x: 256, y: 60, size: 112, maxW: 484, fill: opts.ink ?? '#111111', stroke: opts.ground ?? null, weight: '900', italic: true }] };
     case 'label': {
       const lines = (opts.text ?? '').split('|');
+      if (opts.frame) {
+        const ink = opts.ink ?? '#111111';
+        const line = [[0, 0, 512, 12], [0, 158, 512, 12], [0, 0, 12, 170], [500, 0, 12, 170]].map(([x, y, w, h]): DecalOp => ({ op: 'rect', x, y, w, h, fill: ink }));
+        return { w: 512, h: 170, ops: [...line, { op: 'text', text: lines[0], x: 256, y: 90, size: 128, maxW: 430, fill: ink, weight: 'bold' }] };
+      }
       const h = 24 + lines.length * 72;
       const back: DecalOp[] = opts.ground ? [{ op: 'rect', x: 0, y: 0, w: 512, h, fill: opts.ground, r: 10 }] : [];
       return { w: 512, h, ops: [...back, ...lines.map((text, i): DecalOp => ({ op: 'text', text, x: 256, y: 48 + i * 72, size: 60, maxW: 480, fill: opts.ink ?? '#111111', weight: 'bold' }))] };
     }
+    case 'sign':
+      return { w: 128, h: 128, ops: signOps(opts.text ?? '', opts.ink ?? '#e9e9e6') };
     case 'size':
       return { w: 512, h: 176, ops: [
         ...(opts.colours ?? []).map((fill, i): DecalOp => ({ op: 'poly', points: [[296 + i * 66, 12], [360 + i * 66, 12], [304 + i * 66, 164], [240 + i * 66, 164]].map(([x, y]): [number, number] => [opts.lead ? 512 - x : x, y]), fill })),
@@ -355,11 +393,11 @@ export const KIT: Kit = {
   },
   pieces: [
     {
-      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash), drawn once and shared',
+      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }', sample: () => texturePanel(decalTexture('badge', { maker: 'kestrel', model: 'Farm 300' }), 0.5, 0.19),
     },
     {
-      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering and flash',
+      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name }', sample: () => sideBySide([
         decalMesh('badge', { maker: 'hartley', model: 'Tractor' }, { width: 0.2 }),
         decalMesh('stripes', { colours: ['#d02020', '#ffffff'], text: 'FARM' }, { width: 0.3 }),

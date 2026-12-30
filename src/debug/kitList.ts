@@ -54,6 +54,7 @@ import { KIT as mirrorsDetail } from '../vehicle/detail/mirrors.ts';
 import { KIT as paintSurfaceDetail } from '../vehicle/detail/paintSurface.ts';
 import { KIT as partsDetail } from '../vehicle/detail/parts.ts';
 import { KIT as plasticsDetail } from '../vehicle/detail/plastics.ts';
+import { KIT as barPiecesDetail } from '../vehicle/barPieces.ts';
 import { KIT as radiosDetail } from '../vehicle/detail/radios.ts';
 import { KIT as realSizesDetail } from '../vehicle/detail/realSizes.ts';
 import { KIT as roadWheelsDetail } from '../vehicle/detail/roadWheels.ts';
@@ -129,6 +130,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/vehicle/detail/paintSurface.ts', kit: paintSurfaceDetail },
   { file: 'src/vehicle/detail/parts.ts', kit: partsDetail },
   { file: 'src/vehicle/detail/plastics.ts', kit: plasticsDetail },
+  { file: 'src/vehicle/barPieces.ts', kit: barPiecesDetail },
   { file: 'src/vehicle/detail/radios.ts', kit: radiosDetail },
   { file: 'src/vehicle/detail/realSizes.ts', kit: realSizesDetail },
   { file: 'src/vehicle/detail/roadWheels.ts', kit: roadWheelsDetail },

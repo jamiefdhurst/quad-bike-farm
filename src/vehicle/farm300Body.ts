@@ -270,7 +270,7 @@ export function addFarm300Engine(engine: THREE.Object3D, barrel: THREE.Object3D,
     bootGeometry(0.085, 0.036, 0.046, 5).rotateX(-Math.PI / 2).translate(0.135, 0.388, -0.184), // the rubber boot behind the drum
     // What is behind and round it all, so that no daylight shows where the real one has its hoses, coils and ducts.
     box(0.030, 0.150, 0.110, 0.158, 0.605, 0.262), box(0.030, 0.150, 0.110, -0.158, 0.605, 0.262), box(0.226, 0.006, 0.150, 0, 0.838, 0.430), box(0.140, 0.240, 0.225, 0, 0.585, -0.028),
-    box(0.110, 0.085, 0.100, 0, 0.912, 0.412), box(0.146, 0.004, 0.104, 0, 0.990, 0.412), // round the column under the grey cover, and the floor of the hollow the bars come up out of
+    box(0.110, 0.082, 0.100, 0, 0.9105, 0.412), // round the column under the grey cover
   ]), MAT.rubber, engine, 'shaftCover');
   const heads: Vec3[] = [];
   for (const [z, y] of [[0.138, 0.480], [0.096, 0.505], [-0.100, 0.510], [-0.104, 0.380], [-0.060, 0.350], [0.100, 0.345]]) heads.push([0.133, y, z]);

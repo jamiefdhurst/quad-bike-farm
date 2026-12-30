@@ -8,7 +8,7 @@ export function isKitModule(path) {
   return (/^src\/world\/kits\/[^/]+\.ts$/.test(path) && !path.endsWith('/catalogue.ts') && !path.endsWith('/inNumbers.ts')) // the kits' own machinery, not kits
     || /^src\/vehicle\/detail\/[^/]+\.ts$/.test(path)
     || /^src\/world\/[a-z]+Kit\.ts$/.test(path)
-    || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts', 'src/audio/soundKit.ts', 'src/effects/puffKit.ts'].includes(path);
+    || ['src/world/outbuildingProps.ts', 'src/world/villageTextures.ts', 'src/audio/soundKit.ts', 'src/effects/puffKit.ts', 'src/vehicle/barPieces.ts'].includes(path);
 }
 
 /** Every kit module in src, from the repo's root. */
