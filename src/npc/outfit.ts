@@ -3471,7 +3471,7 @@ const shinLength = ({ bones }: { bones: Record<string, V3> }): number => (bones.
  * The shorts as a garment (shorts.js), with the polo tucked into them; or, by `kind` (bottoms.js), jeans, leggings or joggers down to her
  * ankles, `tucked` into her wellies or over her trainers, with their cloth and creases (bottomsLook.js). Named for their kind.
  */
-function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true): undefined {
+function addBottom(rig: BodyRig, color: string | null | undefined, coat = false, kind = 'shorts', tucked = true): Made | undefined {
   const body = bodyMesh(rig);
   if (!body || !['Spine', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg'].every((b) => rig.bones[b])) return;
   const data = bodyData(rig, body);
@@ -3490,11 +3490,37 @@ function addBottom(rig: BodyRig, color: string | null | undefined, coat = false,
     { positions: shell.verts.map((q) => q.bind), normals: shell.normals, weights: shell.verts.map((q) => q.weights), colors, index: shell.tris.flat() },
     ['standard', { vertexColors: true, roughness: 0.88, side: THREE.DoubleSide }],
   );
-  if (kind === 'shorts') return;
+  const made: Made = { mesh, verts: shell.verts, tris: shell.tris };
+  if (kind === 'shorts') return made;
   const hemU = Math.max(...legs.map((l) => l[0]));
   // A boiler suit's fly (#185): down the front middle from its waist seam to the crotch, below the top's studs (runFinish).
   const hipsX = kind === 'boiler' ? data.bones.Hips?.[0] ?? 0 : null;
   finish(rig, mesh, ['bottoms', kind, { legs, uHem: hemU, cuffU: !tucked && 'cuff' in cut && cut.cuff ? cut.cuff / shinLength(data) : 0, tuckU: tucked ? ('tuckFrom' in cut ? cut.tuckFrom : undefined) : 0 }, hipsX]);
+  return made;
+}
+
+const UNDER_HEM = -0.015; // what of her bottoms is higher than this over a jumper's hem beside it (m) is left undrawn (hideBottom)
+
+/**
+ * Her bottoms left undrawn above the hem of a jumper over them (#2302): leant over a quad's bars, they came out through it at her side as
+ * her thigh lifted. The same mesh with fewer of its triangles, so putting a jumper on doesn't build them again.
+ */
+function hideBottom(bottom: Made | null, jumper: Made | null): void {
+  if (!bottom?.mesh || !bottom.verts || !bottom.tris) return;
+  const { verts, tris } = bottom;
+  const key = jumper?.built ? sig(jumper) : null;
+  if ((bottom.hiddenKey ?? null) === key) return;
+  const hem = jumper?.built ? jumper.built.shell.verts.filter((v) => v.edge === 'hem').map((v) => v.rest) : [];
+  const above = verts.map(({ rest: [x, y, z] }) => {
+    let near = Infinity, at = Infinity;
+    for (const h of hem) {
+      const d = (h[0] - x) ** 2 + (h[2] - z) ** 2;
+      if (d < near) (near = d), (at = h[1]);
+    }
+    return y > at + UNDER_HEM;
+  });
+  bottom.mesh.geometry.setIndex(tris.filter((t) => !t.every((i) => above[i])).flat());
+  bottom.hiddenKey = key;
 }
 
 const DUNGAREE_CLEAR = 0.005; // a bib stands at least this far out from the top under it (m)
@@ -3785,7 +3811,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
-    wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked));
+    hideBottom(wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked)), jumper);
   }
   settleTops(fittingOf(rig));
 }
