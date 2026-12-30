@@ -54,7 +54,7 @@ function plateGeometry(shape: PlateShape, bend: ((x: number) => number) | undefi
   for (const s of part === 'back' ? [-1, 1] : []) { // the two short ends
     const [x, y] = [(s * w) / 2, cols[0][1]];
     const z = at(x);
-    quad([x, -s * y, z], [x, s * y, z], [x, s * y, z - THICK], [x, -s * y, z - THICK]);
+    quad([x, s * y, z], [x, -s * y, z], [x, -s * y, z - THICK], [x, s * y, z - THICK]);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));

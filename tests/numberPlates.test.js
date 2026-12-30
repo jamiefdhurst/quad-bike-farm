@@ -184,6 +184,18 @@ describe('the vehicles that come', () => {
     expect(b).not.toBe(a);
   });
 
+  it('has ends to its back that face out, so it is solid from the side', () => {
+    const back = numberPlate('KPB 412V', { end: 'rear' }).children[1];
+    const { position, normal } = back.geometry.attributes;
+    const ends = [];
+    for (let i = 0; i < position.count; i += 3) {
+      const xs = [0, 1, 2].map((j) => position.getX(i + j));
+      if (xs.every((x) => Math.abs(Math.abs(x) - 0.26) < 1e-6)) ends.push(Math.sign(xs[0]) * normal.getX(i));
+    }
+    expect(ends).toHaveLength(4);
+    for (const n of ends) expect(n).toBeCloseTo(1, 5);
+  });
+
   it('gives one going by on the road the face alone, with the same registration', () => {
     const triangles = (o) => {
       let n = 0;

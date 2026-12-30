@@ -403,6 +403,7 @@ export function addVauclairOutside(root: THREE.Group, mats: VauclairMats, { reg 
     onTail(add(new THREE.CylinderGeometry(0.0145, 0.0145, 0.004, 16).rotateX(Math.PI / 2), M.black, root), -0.297, 0.724, 0.0105);
     putPanel(root, joined(P.rearBumper, P.rearCheek, mirrored(P.rearBumper), mirrored(P.rearCheek)), M.bumper, 'bumperRear');
     putPanel(root, P.recess, M.bumper);
+    onTail(rbox(0.6, 0.02, 0.05, 0.002, M.under, 0, 0, 0, root), 0, 0.378, -0.045); // a black shelf in behind the hollow's foot, or the ground shows along it
     root.add(onTail(numberPlate(reg, { end: 'rear' }), 0, 0.452, -0.009));
     const end = c.tail + 0.03;
     tube([-0.35, 0.2, -0.6], [-0.42, 0.2, end], 0.022, M.rust, root, 14); // the exhaust, a plain pipe back from the engine and out on the right

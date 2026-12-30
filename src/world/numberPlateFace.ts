@@ -136,7 +136,7 @@ const CHARACTERS: Record<string, (w: number, h: number, s: number, k: number, se
   ]],
   L: (w, h, s) => [[[0, 0], [0, h], [s, h], [s, s], [w, s], [w, 0]]],
   M: (w, h, s, k) => [[
-    [0, 0], [0, h], [0.27 * w, h], [0.5 * w, 45 * k], [0.73 * w, h], [w, h], [w, 0], [w - s, 0], [w - s, 42 * k], [0.5 * w, 12 * k], [s, 42 * k], [s, 0],
+    [0, 0], [0, h], [0.27 * w, h], [0.5 * w, 45 * k], [0.73 * w, h], [w, h], [w, 0], [w - s, 0], [w - s, 38 * k], [0.61 * w, 18 * k], [0.39 * w, 18 * k], [s, 38 * k], [s, 0],
   ]],
   N: (w, h, s, k) => [[[0, 0], [0, h], [0.28 * w, h], [w - s, 33 * k], [w - s, h], [w, h], [w, 0], [0.72 * w, 0], [s, 46 * k], [s, 0]]],
   O: (w, h, s, k, serifs) => CHARACTERS[0](w, h, s, k, serifs),
@@ -155,9 +155,12 @@ const CHARACTERS: Record<string, (w: number, h: number, s: number, k: number, se
   T: (w, h, s) => [[[0, h], [w, h], [w, h - s], [(w + s) / 2, h - s], [(w + s) / 2, 0], [(w - s) / 2, 0], [(w - s) / 2, h - s], [0, h - s]]],
   U: (w, h, s, k) => [[[0, h], [s, h], [s, s, 6 * k], [w - s, s, 6 * k], [w - s, h], [w, h], [w, 0, 17 * k], [0, 0, 17 * k]]],
   V: (w, h, _s, k) => [[[0, h], [0.27 * w, h], [0.5 * w, 30 * k], [0.73 * w, h], [w, h], [0.64 * w, 0], [0.36 * w, 0]]],
-  W: (w, h, _s, k) => [[
-    [0, h], [0.26 * w, h], [0.33 * w, 36 * k], [0.5 * w, 68 * k], [0.67 * w, 36 * k], [0.74 * w, h], [w, h], [0.913 * w, 0], [0.6 * w, 0], [0.5 * w, 27.5 * k], [0.4 * w, 0], [0.087 * w, 0],
-  ]],
+  W: (w, h, _s, k, serifs) => {
+    const peak: Corner[] = serifs ? [[0.39 * w, 66 * k], [0.61 * w, 66 * k]] : [[0.5 * w, 68 * k]]; // flat since 2001, a point before
+    return [[
+      [0, h], [0.26 * w, h], [0.33 * w, 36 * k], ...peak, [0.67 * w, 36 * k], [0.74 * w, h], [w, h], [0.913 * w, 0], [0.6 * w, 0], [0.5 * w, 27.5 * k], [0.4 * w, 0], [0.087 * w, 0],
+    ]];
+  },
   X: (w, h, s, k) => {
     const side = s + 1.5 * k;
     return [[
