@@ -922,11 +922,15 @@ export function hiddenUnder(
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
   const reach2 = reach * reach;
+  // Only the faces on its neck's edge, on a grid of their own: looked for among all of the layer's, they took 80 ms of a jumper going on.
+  const neck: GarmentMesh = { ...outer, tris: outer.tris.filter((t) => t.some((n) => outer.verts[n].edge === 'neck')) };
+  const atNeck = ownEdges && neck.tris.length ? faceGrid(neck, 0.04) : null;
   const besideNeck = (p: V3): boolean => {
+    if (!atNeck || atNeck.further(p, BESIDE)) return false;
     let beside = false;
-    around.within(p, () => (beside ? 0 : BESIDE * BESIDE), (t) => {
-      if (beside || !outer.tris[t].some((n) => outer.verts[n].edge === 'neck')) return;
-      const [a, b, e] = outer.tris[t].map((n) => outer.verts[n].rest);
+    atNeck.within(p, () => (beside ? 0 : BESIDE * BESIDE), (t) => {
+      if (beside) return;
+      const [a, b, e] = neck.tris[t].map((n) => neck.verts[n].rest);
       closestInto(p, a, b, e, spot);
       beside = Math.hypot(p[0] - spot[0], p[1] - spot[1], p[2] - spot[2]) < BESIDE;
     });
