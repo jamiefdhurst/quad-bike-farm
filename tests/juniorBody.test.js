@@ -1,8 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { juniorRearFenderY, JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_FRONT, JUNIOR_SEAT, JUNIOR_TAIL, JUNIOR_FLAP, JUNIOR_SIDE_PLATE, JUNIOR_EXHAUST, JUNIOR_TYRES, JUNIOR_TYRE_OUTER, JUNIOR_WHEELS, juniorTop, juniorHalf } from '../src/vehicle/juniorBody.ts';
-import { HORNET_VBARS } from '../src/vehicle/hornetBody.ts';
-import { shellGeometry } from '../src/vehicle/quadGeometry.ts';
+import { JUNIOR_TYRES, JUNIOR_TYRE_OUTER, JUNIOR_WHEELS } from '../src/vehicle/juniorBody.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
@@ -10,62 +8,9 @@ import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
-// The kids' quad as the Viper Asp 50 (TODO 93): bulky pink plastics, a thick blue seat, the engine in the open with the choke on the carb, a
-// thumb throttle, a key on the clamp, stickers and no lights.
-
-describe('the kids’ quad body numbers', () => {
-  it('keep every fender clear of its tyre (4 cm to spare), with fatter tyres than the other sport quads', () => {
-    expect(JUNIOR_TYRES.front).toBeGreaterThan(0.22);
-    for (const [which, wheelWidth] of [['front', JUNIOR_TYRES.front], ['rear', JUNIOR_TYRES.rear]]) {
-      const F = JUNIOR_FENDERS[which];
-      expect(F.width[1], `${which} fender is inside its tyre's outer edge`).toBeLessThan(JUNIOR_TYRE_OUTER[which]);
-      const p = shellGeometry(F.profile, JUNIOR_SECTION, F.width[0], F.width[1], { samples: 48 }).attributes.position;
-      let min = Infinity;
-      for (let i = 0; i < p.count; i++) {
-        const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-        if (y <= 0 || x < JUNIOR_WHEELS.x - wheelWidth / 2 || x > JUNIOR_WHEELS.x + wheelWidth / 2) continue;
-        min = Math.min(min, Math.hypot(y, z) - JUNIOR_WHEELS.radius);
-      }
-      expect(min, `${which} fender clearance over its tyre`).toBeGreaterThan(0.04);
-    }
-  });
-
-  it('are bulkier than the yellow’s plastics: deeper, taller fenders and a wider front body and seat', () => {
-    expect(Math.max(...JUNIOR_FENDERS.front.profile.map((p) => p[1]))).toBeGreaterThan(0.45);
-    expect(Math.max(...JUNIOR_FRONT.map((s) => s.w))).toBeGreaterThan(0.4);
-    expect(Math.max(...JUNIOR_SEAT.map((s) => s.w))).toBeGreaterThan(0.32);
-  });
-
-  it('keep the seat top at the rider’s anchor (0.9) and the front body’s top meeting the bars’ clamp', () => {
-    const top = Math.max(...JUNIOR_SEAT.filter((s) => s.z <= -0.18 && s.z >= -0.55).map((s) => s.y1));
-    expect(top).toBeGreaterThan(0.9);
-    expect(top).toBeLessThan(0.93);
-    const clampBottom = 1.0 + HORNET_VBARS.centreY + 0.012 - 0.015; // the bars are at y 1.0 over z 0.46
-    expect(Math.abs(juniorTop(0.46) - clampBottom)).toBeLessThan(0.02);
-  });
-
-  it('ends the tail between the rear fenders, the flaps up in the fenders’ back ends, and the can small and clear of the plate', () => {
-    expect(Math.max(...JUNIOR_TAIL.map((t) => t.w)) / 2).toBeGreaterThanOrEqual(JUNIOR_FENDERS.rear.width[0] - 0.01);
-    // The flap hangs just behind the tyre, under the fender's end, with its top edge meeting the fender's underside across its width.
-    for (const x of [JUNIOR_FLAP.x - JUNIOR_FLAP.w / 2, JUNIOR_FLAP.x + JUNIOR_FLAP.w / 2]) {
-      const top = juniorRearFenderY(x, JUNIOR_FLAP.z);
-      expect(top - JUNIOR_FLAP.bottom).toBeGreaterThan(0.12); // a flap, not a sliver
-      expect(top).toBeLessThan(JUNIOR_WHEELS.y + 0.45); // and no higher than the wing's own height there
-    }
-    expect(JUNIOR_FLAP.z + JUNIOR_FLAP.d / 2).toBeLessThan(JUNIOR_WHEELS.zRear - 0.27); // clear of the tyre's back
-    expect(Math.abs(JUNIOR_FLAP.x - JUNIOR_WHEELS.x)).toBeLessThan(0.01); // centred on the tyre
-    const E = JUNIOR_EXHAUST;
-    expect(E.can.length).toBeLessThan(0.3); // a small can
-    expect(Math.abs(E.can.x) - 0.04).toBeGreaterThan(JUNIOR_SIDE_PLATE.x + 0.0125); // outboard of the plate
-    expect(E.can.y + 0.045).toBeLessThan(JUNIOR_WHEELS.y + JUNIOR_FENDERS.rear.profile[3][1] - 0.05); // and under the fender
-  });
-
-  it('has a way to find the front body’s top and width between its stations', () => {
-    expect(juniorTop(0.2)).toBeCloseTo(0.97, 6);
-    expect(juniorHalf(0.2)).toBeCloseTo(0.2, 6);
-    expect(juniorTop(5)).toBeNull();
-  });
-});
+// The kids' quad as the Viper Asp 50 (TODO 93, and built again from photos in #2336): pink plastics, a scooped blue seat, the engine in the open with
+// the choke on the carb, a thumb throttle, a key on the clamp, stickers and no lights. What was once checked on the numbers its old plastics and
+// exhaust were swept from is checked on the model itself; where each part is, is in tests/juniorShape.test.js.
 
 describe('the kids’ quad’s spec', () => {
   const kids = EXTRA_SPECS.find((s) => s.id === 'asp');
@@ -95,10 +40,10 @@ describe('the kids’ quad’s model', () => {
 
   it('has its parts by name and none for lights: no lamp, no lights rocker, no pod', () => {
     const m = kids.model;
-    for (const n of ['frontBody', 'tail', 'sidePlate', 'mudFlap', 'seat', 'carb', 'chokeLever', 'chokeKnob', 'fuelTap', 'fuelTapBody', 'thumbThrottle', 'thumbHousing', 'crossbar', 'clampBlock', 'dash', 'badge', 'number50', 'warning', 'stripe', 'pegLeft', 'pegRight', 'brakeCable', 'throttleCable']) {
+    for (const n of ['frontBody', 'tail', 'mudFlap', 'seat', 'carb', 'chokeLever', 'chokeKnob', 'fuelTap', 'fuelTapBody', 'thumbThrottle', 'thumbHousing', 'crossbar', 'clampBlock', 'dash', 'barPad', 'decals', 'pegLeft', 'pegRight', 'brakeCable', 'throttleCable']) {
       expect(m.getObjectByName(n), n).toBeTruthy();
     }
-    for (const n of ['headlight', 'headlightHousing', 'lampMount', 'lightsRocker', 'stopRocker', 'barPad', 'pillionSeat', 'grabStrap']) expect(m.getObjectByName(n), `no ${n}`).toBeFalsy();
+    for (const n of ['headlight', 'headlightHousing', 'lampMount', 'lightsRocker', 'stopRocker', 'pillionSeat', 'grabStrap']) expect(m.getObjectByName(n), `no ${n}`).toBeFalsy();
   });
 
   it('has no number plate and no lamp anywhere (nothing that takes the headlamp lens’s material)', () => {
@@ -106,6 +51,36 @@ describe('the kids’ quad’s model', () => {
       if (o.isMesh && o.geometry.type === 'CircleGeometry') expect(o.geometry.parameters.radius).not.toBeCloseTo(0.11, 2);
       if (o.isMesh && o.material === kids.model.userData.lensMaterial) throw new Error(`a lamp lens: ${o.name}`);
     });
+  });
+
+  it('keeps every mudguard clear of the tyre under it with fatter tyres than the other sport quads', () => {
+    // (2 cm to spare: the real one has no springs and its mudguards sit close, and the game's tyres are 4% bigger than its own)
+    expect(JUNIOR_TYRES.front).toBeGreaterThan(0.22);
+    const at = new THREE.Vector3();
+    for (const [names, z0, wide] of [[['fender_fl', 'fender_fr'], JUNIOR_WHEELS.zFront, JUNIOR_TYRES.front], [['fender_rl', 'fender_rr'], JUNIOR_WHEELS.zRear, JUNIOR_TYRES.rear]]) for (const name of names) {
+      const p = kids.model.getObjectByName(name).geometry.attributes.position;
+      let min = Infinity;
+      for (let i = 0; i < p.count; i++) {
+        at.fromBufferAttribute(p, i);
+        if (at.y > 0.3 && Math.abs(Math.abs(at.x) - JUNIOR_WHEELS.x) < wide / 2) min = Math.min(min, Math.hypot(at.y - 0.3, at.z - z0) - JUNIOR_WHEELS.radius);
+      }
+      expect(min, `${name} clearance over its tyre`).toBeGreaterThan(0.02);
+    }
+  });
+
+  it('keeps the silencer small, under the seat between the back mudguards, and nothing of the seat under the hips higher than their anchor', () => {
+    const box = (n) => new THREE.Box3().setFromObject(kids.model.getObjectByName(n));
+    const can = box('silencer');
+    expect(can.max.z - can.min.z).toBeLessThan(0.31);
+    expect(can.max.y).toBeLessThan(box('seat').min.y + 0.01);
+    expect(can.max.x).toBeLessThan(JUNIOR_TYRE_OUTER.rear - JUNIOR_TYRES.rear);
+    const anchor = kids.model.getObjectByName('riderAnchor');
+    expect(anchor.position.y).toBe(0.9);
+    const p = kids.model.getObjectByName('seat').geometry.attributes.position;
+    let top = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getZ(i) + 0.18) < 0.1) top = Math.max(top, p.getY(i));
+    expect(top).toBeLessThan(0.9);
+    expect(0.9 - anchor.userData.perch.drop / 0.65 - top, 'the hips come down to it').toBeLessThan(0.06);
   });
 
   it('keeps the fenders inside the tyres’ outer edges, and the seat blue and faded', () => {

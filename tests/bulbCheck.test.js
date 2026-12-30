@@ -71,7 +71,7 @@ describe('a blown bulb (#164)', () => {
   });
 
   it('is one warning lamp on one vehicle, the same each time from the same farm seed', () => {
-    const fleet = ['farm300', 'bruin', 'ursa', 'rb300', 'hornet', 'asp'].map((id) => ({ id, dashStyle: id === 'asp' ? 'kidsKey' : id }));
+    const fleet = ['farm300', 'bruin', 'ursa', 'rb300', 'hornet', 'asp'].map((id) => ({ id, dashStyle: id }));
     const deal = (seed) => dealBlownBulb(fleet, createRandom(seed));
     expect(deal(7)).toEqual(deal(7));
     const seen = new Set();

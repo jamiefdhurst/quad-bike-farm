@@ -13,7 +13,7 @@ import { sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.t
 export interface Maker { name: string; badge: 'italic' | 'block' | 'oval'; ink: string; edge: string | null; box: string | null }
 
 /** What a decal can be told: which maker, the model's name, the stripes' colours and words, the number's ground and ink, a seed and a year. */
-export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; seed?: number; year?: number }
+export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; lead?: boolean; seed?: number; year?: number }
 
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
@@ -76,6 +76,8 @@ export function chassisNumber(maker: string, seed = 1): string {
  * - 'number' { text, ground?, ink? }: a race number board.
  * - 'dealer' {}: the dealer's sticker.
  * - 'lettering' { text, ink?, ground? }: a name in slanted bold capitals on nothing, `ground` its outline if it has one.
+ * - 'label' { text, ink?, ground? }: small plain capitals, one line or more split at '|', on nothing or on a sticker.
+ * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
@@ -142,6 +144,17 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
     }
     case 'lettering':
       return { w: 512, h: 112, ops: [{ op: 'text', text: (opts.text ?? '').toUpperCase(), x: 256, y: 60, size: 112, maxW: 484, fill: opts.ink ?? '#111111', stroke: opts.ground ?? null, weight: '900', italic: true }] };
+    case 'label': {
+      const lines = (opts.text ?? '').split('|');
+      const h = 24 + lines.length * 72;
+      const back: DecalOp[] = opts.ground ? [{ op: 'rect', x: 0, y: 0, w: 512, h, fill: opts.ground, r: 10 }] : [];
+      return { w: 512, h, ops: [...back, ...lines.map((text, i): DecalOp => ({ op: 'text', text, x: 256, y: 48 + i * 72, size: 60, maxW: 480, fill: opts.ink ?? '#111111', weight: 'bold' }))] };
+    }
+    case 'size':
+      return { w: 512, h: 176, ops: [
+        ...(opts.colours ?? []).map((fill, i): DecalOp => ({ op: 'poly', points: [[296 + i * 66, 12], [360 + i * 66, 12], [304 + i * 66, 164], [240 + i * 66, 164]].map(([x, y]): [number, number] => [opts.lead ? 512 - x : x, y]), fill })),
+        { op: 'text', text: opts.text ?? '', x: opts.lead ? 380 : 124, y: 94, size: 168, maxW: 220, fill: opts.ink ?? '#111111', stroke: opts.ground ?? null, weight: '900', italic: true },
+      ] };
     case 'flash': {
       const [front = '#ffffff', mid = '#8a8d90', back = front] = opts.colours ?? [];
       return { w: 512, h: 192, ops: [

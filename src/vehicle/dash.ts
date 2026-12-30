@@ -8,6 +8,7 @@ import {
   segText, speedText, warnSymbol, LAMP, pol,
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
+import { buildJuniorKey } from './juniorKey.ts';
 import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -59,7 +60,7 @@ type Counter = ReturnType<typeof counterDigits>;
 //              N and R lamps and the key under the needle's hub.
 //   hornet:   yellow. Only the key, in a small housing on the bar clamp.
 //   adder: orange. A RUN / OFF kill switch on the left bar and its lanyard.
-//   kidsKey:   mini moto, old three-wheeler. A key switch under the bar clamp. asp: the kids' quad's, the same key on the V bars' clamp block.
+//   kidsKey:   mini moto, old three-wheeler. A key switch under the bar clamp. asp: the kids' quad's, a round switch between the posts of its clamp (juniorKey.ts).
 //   trail:     the farm bike: a round white-faced speedo to 70 mph in a black bezel, with an odometer drum, an ignition lamp and the key.
 //   mower:     the ride-on mower (#76): a small black panel with an hour meter, a red charge lamp, an amber blade lamp that lights while the blade is engaged, and the key.
 //   plover:    the old bike: a round speedo to 70 mph with an odometer drum, a red ignition lamp and the key, in a cup on the headlamp's top.
@@ -762,6 +763,12 @@ function buildKidsKey(): Dash {
       if (gate(lookKey(s))) face.redraw((ctx) => keySwitch(ctx, 110, 55, s.keyOn));
     },
   };
+}
+
+/** The kids' quad's: a round switch between the posts of its clamp, with a key that turns (juniorKey.ts). */
+function buildAsp(): Dash {
+  const { group, turn } = buildJuniorKey();
+  return { group, mount: null, update: (s) => turn(!!s.keyOn) };
 }
 
 // The ride-on mower ------------------------------------------------------------------------
@@ -1791,7 +1798,7 @@ export const DASH_PLACE: Record<DashStyle, DashPlace> & Partial<Record<string, D
   plover: { pos: [0, 0, 0], tilt: 0.5 }, // the old bike's speedo: its model sets it in the headlamp nacelle itself
   trail: { pos: [0, 0, 0], tilt: 0.5 }, // the farm bike's: its model sets it on the bars' bracket
   mower: { pos: [0, 0, 0], tilt: 1.1 }, // the mower's: its model sets it on the dash panel's top
-  asp: { pos: [0, -0.034, -0.02], tilt: 0.5 }, // the kids' quad's key, on the clamp block at the V bars' middle as the yellow's
+  asp: { pos: [0, -0.034, -0.02], tilt: 0.5 }, // the kids' quad's key, up between the posts of its clamp
   tractor: { pos: [0, 0, 0], tilt: 1.05 }, // the tractor's model places it on its scuttle itself
   utv: { pos: [0, 0, 0], tilt: 0.9 }, // so does the UTV's
   tor: { pos: [0, 0, 0], tilt: 0.55 }, // and the Tor's
@@ -1809,7 +1816,7 @@ const BUILDERS: Record<string, (() => Dash) | undefined> = {
   hornet: buildHornet,
   adder: buildAdder,
   kidsKey: buildKidsKey,
-  asp: buildKidsKey,
+  asp: buildAsp,
   plover: buildPloverDash,
   trail: buildTrail,
   mower: buildMower,

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { TYRE_OUTER } from '../src/vehicle/racerBody.ts';
 import { ventEdge } from '../src/vehicle/adderDeck.ts';
-import { HORNET_VBARS } from '../src/vehicle/hornetBody.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { BODY_STYLES } from '../src/vehicle/quadModel.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
@@ -123,6 +122,6 @@ describe('the orange quad’s model', () => {
     const pod = new THREE.Box3().setFromObject(bars.getObjectByName('controlPod')).expandByScalar(0.02);
     expect(pod.intersectsBox(dash)).toBe(true);
     const cross = new THREE.Box3().setFromObject(bars.getObjectByName('crossbar'));
-    expect(cross.max.y - bars.position.y).toBeLessThan(HORNET_VBARS.grip[1]);
+    expect(cross.max.y - bars.position.y).toBeLessThan(0.0675);
   });
 });
