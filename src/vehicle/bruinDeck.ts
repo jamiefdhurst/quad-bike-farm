@@ -70,7 +70,7 @@ const REAR_FROM_FOOT: Net = [
   [[0.210, 0.808, -0.500], [0.255, 0.825, -0.490], [0.335, 0.853, -0.475], [0.415, 0.872, -0.465], [0.482, 0.876, -0.465], [0.528, 0.867, -0.470], [0.557, 0.838, -0.490], [0.564, 0.793, -0.525]],
   [[0.200, 0.832, -0.585], [0.250, 0.846, -0.575], [0.330, 0.868, -0.565], [0.410, 0.885, -0.560], [0.480, 0.889, -0.560], [0.528, 0.879, -0.560], [0.558, 0.850, -0.575], [0.565, 0.804, -0.600]],
   // Behind the seat and right across under the rack.
-  [[0.100, 0.848, -0.670], [0.210, 0.853, -0.665], [0.325, 0.870, -0.660], [0.405, 0.886, -0.660], [0.478, 0.890, -0.660], [0.527, 0.881, -0.660], [0.558, 0.853, -0.665], [0.565, 0.814, -0.675]],
+  [[0, 0.850, -0.690], [0.205, 0.853, -0.668], [0.325, 0.870, -0.660], [0.405, 0.886, -0.660], [0.478, 0.890, -0.660], [0.527, 0.881, -0.660], [0.558, 0.853, -0.665], [0.565, 0.814, -0.675]],
   [[0, 0.853, -0.760], [0.205, 0.855, -0.760], [0.315, 0.868, -0.760], [0.400, 0.885, -0.760], [0.474, 0.889, -0.760], [0.524, 0.881, -0.760], [0.556, 0.855, -0.760], [0.564, 0.826, -0.760]],
   [[0, 0.850, -0.840], [0.205, 0.851, -0.840], [0.310, 0.864, -0.840], [0.395, 0.881, -0.840], [0.468, 0.884, -0.840], [0.519, 0.876, -0.838], [0.552, 0.853, -0.835], [0.561, 0.829, -0.832]],
   [[0, 0.845, -0.905], [0.205, 0.846, -0.908], [0.310, 0.850, -0.910], [0.395, 0.862, -0.910], [0.465, 0.864, -0.908], [0.515, 0.855, -0.905], [0.547, 0.835, -0.900], [0.557, 0.812, -0.890]],
@@ -268,8 +268,8 @@ export function cowlGeometry(): THREE.BufferGeometry {
 /** The black cover round the steering column, between the cowl's top edge and the tank: what the bars come up out of. */
 export function dashCoverGeometry(): THREE.BufferGeometry {
   const row = (y: number, z: number, w: number, fall: number): Vec3[] => [[0, y, z], [w * 0.55, y, z], [w * 0.9, y - fall * 0.3, z], [w, y - fall, z + 0.004]];
-  const net = fairNet([row(0.982, 0.318, 0.096, 0.026), row(0.974, 0.380, 0.106, 0.042), row(0.970, 0.440, 0.110, 0.058), row(0.978, 0.492, 0.101, 0.034), row(0.986, 0.530, 0.086, 0.010)], { along: 2, across: 2 });
-  return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.01, thick: 0.03 })]));
+  const net = fairNet([row(0.982, 0.318, 0.096, 0.026), row(0.974, 0.380, 0.106, 0.042), row(0.970, 0.440, 0.110, 0.058), row(0.978, 0.492, 0.097, 0.030), row(0.984, 0.525, 0.076, 0.008)], { along: 2, across: 2 });
+  return bothSides(mergeGeometries([netSkin(net), turnedEdge(net, 'end', { back: 0.01, thick: 0.014, to: 5 })])); // (its lip stops short of the cowl, whose side it came out through)
 }
 
 /** The tank cover, right across. */
@@ -303,11 +303,19 @@ export function seatGeometry(back: boolean): THREE.BufferGeometry {
   });
   const fine = fairNet(under, { along: 2, across: 2, sharpCols: [6, 7] });
   const net = back ? fine.slice(0, SEAT_SPLIT * 2 + 1) : fine.slice(SEAT_SPLIT * 2);
+  // Cut from the whole cover's skin, so both parts are lit as the one surface they are.
+  const whole = netSkin(fine);
+  const cut = SEAT_SPLIT * 2 * (fine[0].length - 1) * 6; // two triangles to each cell, row by row
+  const skin = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const all = Array.from(whole.getAttribute(name).array);
+    skin.setAttribute(name, new THREE.Float32BufferAttribute(back ? all.slice(0, cut * 3) : all.slice(cut * 3), 3));
+  }
   const cap = (row: readonly Vec3[], flip: boolean) => {
     const mid: Vec3 = [0, (row[0][1] + row[row.length - 1][1]) / 2, row[0][2]];
     return netSkin([row, row.map(() => mid)], { flip });
   };
-  return bothSides(mergeGeometries([netSkin(net), cap(net[0], true), cap(net[net.length - 1], false)]));
+  return bothSides(mergeGeometries([skin, cap(net[0], true), cap(net[net.length - 1], false)]));
 }
 
 /** The line the piping is sewn along, where the seat's top meets its sides, on the left, from the back to the front. */

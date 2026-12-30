@@ -21,6 +21,9 @@ import {
 
 // Plastics -----------------------------------------------------------------------
 
+/** A plain plate where nobody sees its edges: no bevel to pay for. */
+const plate = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => strip(new THREE.BoxGeometry(w, h, d)).translate(x, y, z);
+
 /** The painted mouldings and the black ones under and between them. `paint` is drawn both sides. */
 export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   const black = bothFaces(MAT.plastic);
@@ -42,14 +45,17 @@ export function addBruinPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
     walls.push(archLining(s));
     dark.push(...sideSlots(s));
     // Between the shield behind the front wheel and the side cover, and under the crack between the tank and the mudguard: dark, not daylight.
-    dark.push(box(0.010, 0.420, 0.130, s * 0.220, 0.585, 0.257, 0.002), box(0.050, 0.420, 0.030, s * 0.244, 0.575, 0.305, 0.002));
+    dark.push(plate(0.010, 0.400, 0.130, s * 0.218, 0.575, 0.257), plate(0.050, 0.420, 0.030, s * 0.244, 0.575, 0.305));
+    // The same behind: from the engine's cases up behind the side cover to the seat, across to the shield ahead of the wheel, and under the footboard's inner corners.
+    dark.push(plate(0.010, 0.440, 0.130, s * 0.198, 0.585, -0.215), plate(0.060, 0.375, 0.010, s * 0.232, 0.5625, -0.250));
+    dark.push(plate(0.050, 0.008, 0.090, s * 0.235, 0.384, 0.255), plate(0.050, 0.008, 0.070, s * 0.235, 0.384, -0.245));
     walls.push(pickSide(netSkin(fairNet(VALLEY, { along: 1, across: 1 })), s));
-    dark.push(box(0.006, 0.130, 0.170, s * 0.162, 0.820, -0.080, 0.001)); // where the tank, the seat and the side cover meet
+    dark.push(plate(0.006, 0.130, 0.170, s * 0.162, 0.820, -0.080)); // where the tank, the seat and the side cover meet
     // What shows between the engine's cases and the side cover: nothing you can see through.
-    dark.push(box(0.012, 0.330, 0.470, s * 0.176, 0.535, 0.005, 0.002));
+    dark.push(plate(0.012, 0.330, 0.470, s * 0.176, 0.535, 0.005));
   }
-  dark.push(box(0.280, 0.004, 0.120, 0, 0.872, 0.500, 0.001)); // under the dash cover
-  dark.push(box(0.316, 0.125, 0.006, 0, 0.745, 0.895, 0.001).translate(0, -0.745, -0.895).rotateX(-0.36).translate(0, 0.742, 0.912)); // behind the grille
+  dark.push(plate(0.280, 0.004, 0.120, 0, 0.872, 0.500)); // under the dash cover
+  dark.push(plate(0.316, 0.125, 0.006, 0, 0.745, 0.895).translate(0, -0.745, -0.895).rotateX(-0.36).translate(0, 0.742, 0.912)); // behind the grille
   put(merged(walls), black, root, 'innerWings');
   dark.push(lathe([[0.074, -0.014], [0.074, -0.001], [0.067, 0.004], [0.036, 0.003]], 18).rotateX(TANK_CAP.lean).translate(0, TANK_CAP.y, TANK_CAP.z)); // the black ring its filler cap stands in
   put(merged(dark), bothFaces(MAT.hole), root, 'darkParts');
@@ -140,13 +146,13 @@ export function addBruinNose(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.M
   }
   for (let i = 0; i < 4; i++) slats.push(wire(0.090, 0, i));
   slats.push(slab(0.310, 0.014, 0.018, 0, 0.004, -0.004), strip(new THREE.PlaneGeometry(0.310, 0.018)).rotateX(-GRILLE_LEAN).translate(0, ...onGrille(0.146, 0.010))); // (its bottom rail a face alone: the headlamps' light starts behind it and lit its top)
-  const [by, bz] = onGrille(0.046, 0);
-  slats.push(strip(new THREE.CylinderGeometry(0.030, 0.032, 0.014, 22)).rotateX(Math.PI / 2 - GRILLE_LEAN).translate(0, by, bz)); // what the badge is on
+  const [by, bz] = onGrille(0.058, 0);
+  slats.push(strip(new THREE.CylinderGeometry(0.027, 0.029, 0.014, 22)).rotateX(Math.PI / 2 - GRILLE_LEAN).translate(0, by, bz)); // what the badge is on
   // Below it the black panel over the radiator, drawn in at its foot.
   slats.push(strip(paddedSlab(0.300, 0.100, 0.016, 0.020)).rotateX(0.30).translate(0, 0.622, 0.936), box(0.260, 0.150, 0.060, 0, 0.660, 0.850));
   put(merged(slats), MAT.plastic, grille, 'grilleSlats');
-  const badge = decalMesh('badge', { maker: MAKER_FOR.bruin }, { width: 0.050, name: 'badge' });
-  const [y, z] = onGrille(0.046, 0.0078);
+  const badge = decalMesh('badge', { maker: MAKER_FOR.bruin }, { width: 0.046, name: 'badge' });
+  const [y, z] = onGrille(0.058, 0.0078);
   badge.position.set(0, y, z);
   badge.rotation.x = -GRILLE_LEAN;
   root.add(badge);
@@ -166,10 +172,15 @@ export function addBruinBumper(root: THREE.Object3D, MAT: MatSet): void {
     black.push(strip(bevelBox(0.046, 0.158, 0.046, 0.008)).rotateX(-0.05).translate(s * B.x, 0.652, B.z - 0.004));
     black.push(strip(bevelBox(0.044, 0.062, 0.050, 0.010)).translate(s * (B.endX - 0.004), B.y - 0.006, B.z - 0.004));
     black.push(bentTube([[s * (B.x + 0.012), 0.594, B.z - 0.006], [s * 0.330, 0.640, 0.958], [s * (B.endX - 0.006), B.y - 0.016, B.z - 0.010]], 0.0165, { bend: 0.08, steps: 3 }));
-    black.push(bentTube([[s * (B.endX - 0.004), B.y, B.z - 0.012], [s * 0.396, 0.706, 0.900], [s * 0.300, 0.690, 0.790]], 0.0110, { bend: 0.05, steps: 3 }));
-    black.push(rod([s * B.x, B.foot[0] + 0.004, B.foot[1]], [s * 0.190, 0.420, 0.900], 0.012, 7));
+    black.push(bentTube([[s * (B.endX - 0.004), B.y, B.z - 0.012], [s * 0.396, 0.706, 0.900], [s * 0.250, 0.690, 0.775]], 0.0110, { bend: 0.05, steps: 3 }));
+    black.push(rod([s * B.x, B.foot[0] + 0.004, B.foot[1]], [s * 0.1725, 0.449, 0.842], 0.012, 7));
   }
   put(merged(black), MAT.plastic, root, 'bumperBlocks');
+  // What the suspension's arms turn on: a plate inside each pair of bosses, on a web out to the frame's lower rail (0.2, 0.3).
+  put(merged([1, -1].flatMap((s) => [0.62, -0.62].flatMap((z) => [0.11, -0.11].flatMap((d) => {
+    const y = z + d > 0.7 ? 0.318 : 0.302;
+    return [plate(0.012, 0.176, 0.056, s * 0.134, 0.310, z + d), plate(0.072, 0.014, 0.050, s * 0.168, y, z + d)];
+  })))), MAT.frame, root, 'armBrackets');
   put(curledSheet([[0.472, 0.890], [0.420, 0.930], [0.360, 0.946], [0.308, 0.925], [0.286, 0.860], [0.284, 0.540]], (i) => 0.150 + 0.020 * Math.min(1, i / 3)), bothFaces(MAT.plastic), root, 'skidPlate'); // under the frame's nose
   root.add(boltsMesh([1, -1].flatMap((s): Vec3[] => [[s * B.x, 0.678, B.z + 0.020], [s * B.x, 0.622, B.z + 0.022], [s * (B.endX - 0.004), B.y - 0.006, B.z + 0.021]]), [0, 0, 1], MAT.chrome, { size: 0.011, kind: 'hex', washer: false, name: 'bumperBolts' }));
 }
@@ -229,7 +240,7 @@ export function addBruinRacks(root: THREE.Object3D, MAT: MatSet, rackMat: THREE.
     tubes.push(slat(s * 0.190, 0.040, [R.y + 0.0095, -1.090], [R.y + 0.0095, -0.742]));
     const [post, side]: [Vec3, Vec3] = [[s * 0.440, 0.884, -0.640], [s * 0.470, 0.884, -0.860]];
     tubes.push(rod([s * 0.452, R.front + 0.006, -0.640], post, 0.0085, 7), box(0.040, 0.005, 0.040, post[0], 0.8895, post[2], 0.0015));
-    tubes.push(rod([s * 0.507, R.y, -0.860], [s * 0.490, 0.878, -0.860], 0.0085, 7), box(0.036, 0.005, 0.040, side[0] + s * 0.016, 0.884, side[2], 0.0015));
+    tubes.push(rod([s * 0.507, R.y, -0.860], [s * 0.490, 0.878, -0.860], 0.0085, 7), box(0.036, 0.005, 0.040, 0, 0, 0, 0.0015).rotateX(-0.28).rotateZ(-s * 0.16).translate(side[0] + s * 0.016, 0.8805, side[2]));
     tubes.push(bentTube([[s * 0.200, R.y, R.z1 + 0.002], [s * 0.200, 0.745, -0.992], [s * 0.195, 0.655, -0.950], [s * 0.190, 0.590, -0.817]], 0.0105, { bend: 0.05, steps: 3, radial: 6 })); // the stay down to the frame's end, round the tail
   }
   tubes.push(bentTube([[0.400, R.y, R.z1], [0.385, R.lip, R.z1 + 0.004], [-0.385, R.lip, R.z1 + 0.004], [-0.400, R.y, R.z1]], 0.0095, { bend: 0.035, steps: 3, radial: 7 })); // the hoop along its back edge

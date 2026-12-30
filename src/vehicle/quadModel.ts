@@ -786,7 +786,7 @@ const SECTION: Record<string, Path2> = {
   utility: [[0, 0.07], [0.02, 0.022], [0.07, 0.004], [0.3, -0.01], [0.6, -0.012], [0.82, -0.004], [0.92, 0.01], [0.97, 0.032], [1.0, 0.06], [0.985, 0.088]],
   // Flatter top with a squarer, deeper flare.
   utility2: [[0, 0.07], [0.02, 0.02], [0.06, 0.0], [0.5, -0.008], [0.86, -0.002], [0.93, 0.006], [0.965, 0.028], [0.975, 0.06], [0.962, 0.075]],
-  // The Bruin's fenders are made with the decks (bruinBody.ts); these are only here so it names a body style that exists.
+  // The Bruin's fenders are skins of measured nets (bruinDeck.ts); these are only here so it names a body style that exists.
   bruin: [[0, 0.07], [0.5, -0.008], [0.96, 0.03]],
   ursa: [[0, 0.07], [0.5, -0.008], [0.96, 0.03]], // (the same: made with the decks)
   // The RB300's fenders are made with the decks too (rb300Body.ts).

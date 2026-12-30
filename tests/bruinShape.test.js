@@ -129,6 +129,51 @@ describe("the Bruin's shape", () => {
     }
   });
 
+  it('has no way through behind the seat, or down between the covers, the engine and the footboards, on either side', () => {
+    const root = part('bodyRoot');
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh && o.visible) solid.push(o); });
+    const ray = new THREE.Raycaster();
+    const world = (p) => root.localToWorld(new THREE.Vector3(...p));
+    const open = [];
+    // Straight down behind the seat: the first thing met is the panel, not the frame or the ground under it.
+    for (let x = -0.10; x <= 0.101; x += 0.02) for (let z = -0.77; z <= -0.70; z += 0.01) {
+      ray.set(world([x, 1.3, z]), new THREE.Vector3(0, -1, 0));
+      const hit = ray.intersectObjects(solid, false).find((h) => !/racks|rackWelds/.test(h.object.name));
+      if (!hit || root.worldToLocal(hit.point.clone()).y < 0.83) open.push(`behind the seat at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+    }
+    // And from where you stand or sit over the footwells, at the corners the covers leave.
+    for (const s of [1, -1]) for (const eye of [[0.6, 1.3, 0.5], [0.7, 0.95, 0.35], [0.7, 0.95, -0.35], [0.9, 1.0, 0]]) {
+      const from = world([s * eye[0], eye[1], eye[2]]);
+      for (const [z0, z1] of [[0.19, 0.27], [-0.26, -0.15]]) for (let z = z0; z <= z1; z += 0.01) for (let y = 0.40; y <= 0.75; y += 0.025) {
+        const p = world([s * 0.232, y, z]);
+        ray.set(from, p.clone().sub(from).normalize());
+        const hit = ray.intersectObjects(solid, false)[0];
+        if (!hit || hit.distance > from.distanceTo(p) + 0.12) open.push(`${s > 0 ? 'left' : 'right'} (${y.toFixed(3)}, ${z.toFixed(2)}) from ${eye}: ${hit?.object.name}`);
+      }
+    }
+    expect(open.slice(0, 12)).toEqual([]);
+  });
+
+  it('has nothing held by one end alone: the bumper\'s stays and rods and the arms\' bosses all reach what carries them', () => {
+    const root = part('bodyRoot');
+    const near = (name, p) => Math.min(...model.getObjectsByProperty('name', name).map((m) => distance(m, root.localToWorld(new THREE.Vector3(...p)))));
+    const frame = [];
+    model.traverse((o) => { if (o.isMesh && o.visible && o.material === part('armBrackets').material && o !== part('armBrackets')) frame.push(o); });
+    const toFrame = (p) => Math.min(...frame.map((m) => distance(m, root.localToWorld(new THREE.Vector3(...p)))));
+    for (const s of [1, -1]) {
+      expect(near('bumperBlocks', [s * 0.253, 0.690, 0.776]), 'the stay to the arch\'s wall').toBeLessThan(0.013);
+      expect(near('innerWings', [s * 0.253, 0.690, 0.776]), 'the wall it ends in').toBeLessThan(0.005);
+      expect(near('bumperBlocks', [s * 0.1725, 0.449, 0.842]), 'the rod to the frame').toBeLessThan(0.013);
+      expect(toFrame([s * 0.1725, 0.449, 0.842]), 'the frame it ends in').toBeLessThan(0.021);
+      for (const z of [0.62, -0.62]) for (const d of [0.11, -0.11]) {
+        for (const y of [0.24, 0.38]) expect(near('armBrackets', [s * 0.134, y, z + d]), `the boss at ${y}, ${z + d}`).toBeLessThan(0.013);
+        expect(near('armBrackets', [s * 0.199, z + d > 0.7 ? 0.318 : 0.302, z + d]), 'its web').toBeLessThan(0.008);
+        expect(toFrame([s * 0.199, z + d > 0.7 ? 0.318 : 0.302, z + d]), 'the rail the web ends in').toBeLessThan(0.021);
+      }
+    }
+  });
+
   it('shows no slit where two mouldings meet, from the side, from above and from your seat', () => {
     // Each seam as [its points, the way out of the skin at each].
     const column = (net, k) => { const n = netNormals(net); return [net.map((row) => row.at(k)), n.map((row) => row.at(k))]; };
