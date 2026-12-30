@@ -55,7 +55,7 @@ export const CONTEXTS = {
       ['Enter', 'press', 'Talk to the girl you are looking at, or open your own wheel (a race and the rest)'],
       ['KeyB', 'press', 'Reverse'],
       ['KeyC', 'hold', 'Look back'], ['KeyV', 'hold', 'Look closer at what you are looking at, the dash if you are looking at it'],
-      ['KeyK', 'press', 'Ignition, key'], ['KeyR', 'hold', 'Crank'], ['KeyO', 'press', 'Pull-start, stop knob'],
+      ['KeyK', 'press', 'Ignition, key'], ['KeyR', 'hold', 'Crank'], ['KeyO', 'press', 'Pull-start or kickstart, stop knob'],
       ['KeyP', 'press', 'Lights, starting handle'], ['Digit9', 'press', 'Spotlamps, light bar'],
       ['KeyQ', 'press', 'More choke, hand throttle'], ['KeyZ', 'press', 'Less choke'], ['KeyF', 'press', 'Fuel tap'],
       ['KeyG', 'press', '2WD or 4WD, low range'], ['KeyU', 'press', 'Diff lock'],

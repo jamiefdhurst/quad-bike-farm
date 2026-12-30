@@ -336,7 +336,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   quirkChance: 0.04, // per second stood by a quad she knows a quirk of (three times that as you get on it), that she warns you of it
   historyChance: 0.02, // per second stood by a quad, that she brings up something she knows of its history (who had it, a fault, tinkering)
   diagnoseWearFrom: 0.2, // how worn the engine has to be before it sounds tired
-  startPullWhenFlat: 0, // chance that on a flat battery she has a go at the pull-start (two-strokes) instead of giving up
+  startPullWhenFlat: 0, // chance that on a flat battery she has a go at the pull-start or kickstart instead of giving up
   driveForgetChokeChance: 0.45, // she pushes the choke off as she sets off, cold or not
   raceGridRadius: 3.5, // metres from the grid point at which she counts as on it, in a race (wider than a waypoint, so she doesn't circle it)
   keepRidingAfter: 0.3, // chance she carries on driving when doughnuts, the ramp, showing off or a convoy is over, instead of pulling up and getting off

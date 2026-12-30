@@ -1649,7 +1649,7 @@ export const tuneStock = handTopUp('farm300', 'bay', STOCK_KIND, '"Put it back t
 
 /**
  * Her hands and feet on the controls (#193): the Farm 300 switched off and cold for Amy to start from its seat and ride off (the key, the
- * choke, her toe on the gear lever, a glance at the dash), and a pull-start quad with its battery flat for Jess to start by its cord.
+ * choke, her toe on the gear lever, a glance at the dash), and a pull-start quad with its battery flat for Jess to start by its cord or its kickstart.
  */
 export function controlsHands(g: SceneGame, say: Say): string[] {
   const lines = [];
@@ -1670,8 +1670,8 @@ export function controlsHands(g: SceneGame, say: Say): string[] {
     cord.engine.battery = 0;
     say(`tp ${cord.id} to barndoor`);
     say(`girl jess start ${cord.id}`);
-    lines.push(`Jess is off to the ${cord.label}, its battery flat: she holds the cord's handle and yanks it, out and up (8 m out of the barn's doors: tp me to ${cord.id} to watch)`);
-  } else lines.push('this farm has no free quad with a pull-start for Jess');
+    lines.push(`Jess is off to the ${cord.label}, its battery flat: ${cord.engine.params.kickStart ? 'she stands by its kickstart and kicks it with her right foot' : "she holds the cord's handle and yanks it, out and up"} (8 m out of the barn's doors: tp me to ${cord.id} to watch)`);
+  } else lines.push('this farm has no free quad with a pull-start or a kickstart for Jess');
   return lines;
 }
 

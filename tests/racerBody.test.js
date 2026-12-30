@@ -35,7 +35,7 @@ describe('the orange quad’s model', () => {
 
   it('has its own parts by name: the blue nose with its three openings, the tank, the tail, the pod, rocker and choke lever, and the lamp on the bars under a level crossbar', () => {
     const m = orange.model;
-    for (const n of ['nose', 'tank', 'tail', 'controlPod', 'lightsRocker', 'chokeLever', 'headlight', 'headlightHousing', 'crossbar', 'brakeCable', 'throttleCable', 'decals', 'pegLeft', 'pegRight', 'seat', 'pillionSeat']) expect(m.getObjectByName(n), n).toBeTruthy();
+    for (const n of ['nose', 'tank', 'tail', 'controlPod', 'lightsRocker', 'chokeLever', 'headlight', 'headlightHousing', 'crossbar', 'brakeCable', 'throttleCable', 'decals', 'pegLeft', 'pegRight', 'seat']) expect(m.getObjectByName(n), n).toBeTruthy();
     expect(m.getObjectByName('handlebars').getObjectByName('headlight')).toBeTruthy();
     // Down the middle of the nose: skin, then three openings with a slat between each two, then skin.
     m.updateMatrixWorld(true);

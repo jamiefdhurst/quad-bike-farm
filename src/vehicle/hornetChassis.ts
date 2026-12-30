@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { bentTube, lathe, loftGeometry, rod } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import type { KitFit } from './kitFit.ts';
-import { box, cast, disc, flipX, merged, pair, put, strip, weldedTube } from './quadPieces.ts';
+import { box, cast, disc, flipX, kickFoot, merged, pair, put, strip, weldedTube } from './quadPieces.ts';
 import { bevelBox, type Vec3 } from './detail/moulded.ts';
 import { bothFaces, bothSides, fairNet, netSkin, otherSide, type Net } from './detail/plastics.ts';
 import { expansionChamber, finStack, piercedSheet, roundHole, slotHole, toothedPeg } from './detail/sports.ts';
@@ -257,16 +257,19 @@ export function addHornetFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT:
     bentTube([[-0.140, 0.318, -0.090], [-0.205, 0.330, -0.075], [-0.225, 0.322, 0.080]], 0.0085, { bend: 0.03, steps: 2, radial: 6 }), toothedPeg(0.046, 0.030, 4).translate(-0.238, 0.324, 0.092),
   ]), MAT.steel, root);
   put(rod([0.180, 0.334, 0.112], [0.238, 0.334, 0.114], 0.0105, 10), MAT.rubber, root);
-  // The kickstart, folded up beside the carb: it swings forward and down as you pull it over (quad.ts poses it).
+  // The kickstart, folded up beside the carb, leaning out to clear the frame's tube on its way back and down: its foot turns out as you put yours on it and it swings back and down (quad.ts poses it).
   const kick = new THREE.Group();
   kick.name = 'kickStart';
   kick.userData.keep = true;
   kick.userData.restAngle = 0;
+  kick.userData.sweep = -2.6; // right down beside the peg, inside the heel guard
   kick.position.set(-0.146, 0.447, -0.092);
   put(merged([
-    rod([0.030, 0, 0], [-0.020, 0, 0], 0.013, 10), bentTube([[-0.012, 0, 0], [-0.022, 0.018, 0.018], [-0.026, 0.070, 0.066], [-0.030, 0.168, 0.070]], 0.0085, { bend: 0.03, steps: 3, radial: 8 }),
-    box(0.016, 0.014, 0.024, -0.031, 0.170, 0.072, 0.003), box(0.012, 0.010, 0.082, -0.036, 0.172, 0.116, 0.003), box(0.011, 0.044, 0.042, -0.040, 0.150, 0.132, 0.006),
+    rod([0.030, 0, 0], [-0.020, 0, 0], 0.013, 10), bentTube([[-0.012, 0, 0], [-0.024, 0.018, 0.018], [-0.036, 0.070, 0.062], [-0.040, 0.159, 0.069]], 0.0085, { bend: 0.03, steps: 3, radial: 8 }),
+    rod([-0.0400, 0.1510, 0.0685], [-0.0400, 0.1560, 0.0690], 0.0120, 8),
   ]), MAT.steel, kick);
+  const foot = kickFoot(kick, [-0.0400, 0.1610, 0.0690]);
+  put(merged([rod([0, -0.0050, 0], [0, 0.0070, 0], 0.0120, 8), box(0.012, 0.010, 0.056, -0.004, 0.002, 0.028, 0.003), box(0.011, 0.044, 0.034, -0.006, -0.020, 0.039, 0.006)]), MAT.steel, foot);
   engine.add(kick);
 }
 

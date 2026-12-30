@@ -1,4 +1,4 @@
-// Her hands and feet on the controls (#193, was TODO 302): you see her turn the key, push the choke, yank the cord, tap a manual's
+// Her hands and feet on the controls (#193, was TODO 302): you see her turn the key, push the choke, yank the cord or kick the kickstart, tap a manual's
 // gear lever with her toe and glance at the dash. Pure: each frame `ControlHands.update` reads what she is doing (her starting attempt,
 // the gear the quad is in, how fast it goes) and says which control each of her hand, foot and eyes is on and how far through working
 // it she is; `controlPose` says where that puts the limb, in the vehicle's own frame (+x its left, +y up, +z forward). The companion
@@ -20,7 +20,7 @@ interface TimedMove { control: string, left: number, seconds: number, dir: strin
 interface AttemptView { done?: boolean, phase?: string, pulling?: boolean, timer?: number, starter?: unknown }
 
 /** What she is doing this frame: see update. */
-interface ControlState { attempt?: AttemptView | null, events?: string[], gear?: number | null, speed?: number, driving?: boolean, choke?: number | null }
+interface ControlState { attempt?: AttemptView | null, events?: string[], gear?: number | null, speed?: number, driving?: boolean, choke?: number | null, kick?: boolean, kickSeconds?: number }
 
 /**
  * Each control: the limb that works it, the model's parts it may be called (the first found wins), where it is on a quad that has
@@ -31,6 +31,7 @@ export const CONTROLS: Record<string, Control | undefined> = {
   starter: { limb: 'hand', parts: ['startButton', 'ignitionKey', 'ignitionSwitch', 'dash'], at: [-0.22, 1.0, 0.3], move: 'press' },
   choke: { limb: 'hand', parts: ['chokeLever', 'chokeKnob'], at: [0.2, 0.55, 0.3], move: 'push' },
   cord: { limb: 'hand', parts: ['recoilHandle', 'pullHandle', 'recoilStarter', 'recoilCover'], at: [-0.3, 0.5, 0.05], move: 'pull' },
+  kick: { limb: 'foot', parts: ['kickFoot', 'kickRubber', 'kickStart'], at: [-0.3, 0.5, -0.05], move: 'stamp' },
   gearLever: { limb: 'foot', parts: ['gearLever'], at: [0.3, 0.36, 0.12], move: 'toe' },
   dash: { limb: 'eyes', parts: ['dash'], at: [0, 1.05, 0.45], move: 'glance' },
 };
@@ -102,6 +103,9 @@ export function controlPose(control: string, t: number, dir: string | null = nul
         ? { limb: c.limb, reach, offset: [0, 0.02 + 0.03 * tap, -0.13], toe: 0.35 + 0.25 * tap }
         : { limb: c.limb, reach, offset: [0, 0.11 - 0.03 * tap, -0.13], toe: -0.15 - 0.2 * tap };
     }
+    case 'stamp':
+      // The ball of her foot on the pedal, her ankle behind it the way she faces (so not the vehicle's frame, as the rest are): it takes her foot down with it and brings it up again (quad.ts swings it).
+      return { limb: c.limb, reach: 1, offset: [0, 0.085, -0.11], toe: dir === 'yank' ? -0.15 : 0 };
     case 'glance':
       return { limb: c.limb, reach: Math.sin(Math.PI * tt), offset: [0, 0, 0] };
   }
@@ -153,7 +157,8 @@ export class ControlHands {
 
   /**
    * One frame. `s`: `attempt` (her StartingAttempt or the like, or null), `events` (what it did this frame), `gear` (the manual's gear, or
-   * null for none she works with her foot), `speed` (m/s), `driving` (she has the bars and it is going). Returns this.
+   * null for none she works with her foot), `speed` (m/s), `driving` (she has the bars and it is going), `kick` (its pull is a
+   * kickstart, so it is her foot that works it, not her hand), `kickSeconds` (how long the pedal's swing takes). Returns this.
    */
   update(dt: number, s: ControlState = {}): this {
     const p = this.p;
@@ -195,27 +200,30 @@ export class ControlHands {
 
     // Her hand: what the starting attempt has it on now. A yank is let go of at once, so it runs on its own clock, caught or not.
     const pulling = !!(a && a.phase === 'pull' && a.pulling);
+    const [limb, pull] = s.kick ? ['foot', 'kick'] : ['hand', 'cord'];
     if (this.wasPulling && !pulling) {
-      this.hold('hand', 'cord', p.yankSeconds, 'yank');
-      timed.hand = { control: 'cord', t: 0, dir: 'yank' };
+      this.hold(limb, pull, (s.kick && s.kickSeconds) || p.yankSeconds, 'yank'); // her foot stays on a pedal down and back up
+      timed[limb] = { control: pull, t: 0, dir: 'yank' };
     }
     this.wasPulling = pulling;
+    const pullPhase = !!(a && a.phase === 'pull');
+    const holding: OnControl = { control: pull, t: 0, dir: 'hold' }; // on the handle or the pedal, and still on it between goes
     let hand: OnControl | null | undefined = null;
-    if (pulling) hand = { control: 'cord', t: 0, dir: 'hold' };
+    if (pulling && !s.kick) hand = holding;
     else if (timed.hand?.dir === 'yank') hand = timed.hand;
     else if (a?.phase === 'reach') hand = { control: 'key', t: Math.max(0, Math.min(1, 1 - (a.timer ?? 0) / p.keySeconds)), dir: null };
-    else if (a?.phase === 'pull') hand = { control: 'cord', t: 0, dir: 'hold' }; // between yanks, her hand back on the handle
+    else if (pullPhase && !s.kick) hand = holding;
     else if (a?.starter) hand = { control: 'starter', t: 0.5, dir: null };
     this.hand = timed.hand && (!hand || hand.control === 'starter') ? timed.hand : hand ?? timed.hand ?? null;
-    this.foot = timed.foot ?? null;
+    this.foot = timed.foot ?? (pullPhase && s.kick ? holding : null);
     this.eyes = timed.eyes ?? null;
     return this;
   }
 
   /** In words, for the panel and the console. */
   describe(): string {
-    const say: Record<string, string | undefined> = { key: 'turning the key', starter: 'on the starter', choke: 'on the choke', cord: 'pulling the cord', gearLever: 'her toe on the gear lever', dash: 'glancing at the dash' };
-    const parts = [this.hand, this.foot, this.eyes].filter((m): m is OnControl => Boolean(m)).map((m) => say[m.control] + (m.dir === 'yank' ? ' (the yank)' : m.dir === 'up' ? ' (up a gear)' : m.dir === 'down' && m.control === 'gearLever' ? ' (down a gear)' : ''));
+    const say: Record<string, string | undefined> = { key: 'turning the key', starter: 'on the starter', choke: 'on the choke', cord: 'pulling the cord', kick: 'her foot on the kickstart', gearLever: 'her toe on the gear lever', dash: 'glancing at the dash' };
+    const parts = [this.hand, this.foot, this.eyes].filter((m): m is OnControl => Boolean(m)).map((m) => say[m.control] + (m.dir === 'yank' ? (m.control === 'kick' ? ' (the kick)' : ' (the yank)') : m.dir === 'up' ? ' (up a gear)' : m.dir === 'down' && m.control === 'gearLever' ? ' (down a gear)' : ''));
     return parts.length ? parts.join(', ') : 'nothing';
   }
 }

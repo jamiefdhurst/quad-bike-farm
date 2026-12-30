@@ -183,7 +183,7 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | push frame | The snow blade's frame from the mount plate's hinge forward to the blade, slid on and pinned at the hinge, and knocked off it with the hammer | push tube, blade frame |
 | angle pin | The pin through the snow blade's turntable that holds it straight, left or right, its nut done up snug with the 13 mm spanner | swivel pin |
 | lift strap | The strap from the winch's hook to the snow blade's frame that winds it up off the ground | winch strap |
-| kickstart | The old bike's pedal on the right, kicked down to start it; its shaft comes through the clutch cover, and a barn find's is seized until freed at the workbench | kick starter, kick-start |
+| kickstart | The pedal on the right of the old bike, the Shepherd, the Hornet and the Adder, kicked down to start it (`O`); the old bike's shaft comes through the clutch cover, and a barn find's is seized until freed at the workbench | kick starter, kick-start |
 | hoist | The engine hoist in the barn, hooked on the top of an engine to lift it out of the frame or let a spare down into it | engine crane, cherry picker |
 | drain tray | The tray the oil is drained into under the engine, and poured back from | oil tray |
 | intake boot | The rubber boot between the carb (or a throttle body) and the air box or the cylinder, held by a worm-drive clip at each end: it perishes and splits, and the engine sucks air past it | inlet rubber, carb rubber |

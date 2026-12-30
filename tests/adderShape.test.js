@@ -141,12 +141,12 @@ describe("the Adder's shape", () => {
     }
   });
 
-  it('has its filler cap standing in its bowl, and a mark for each boot on the pegs and on the rear mudguards', () => {
+  it('has its filler cap standing in its bowl, and a mark for each boot on the pegs', () => {
     const mid = part('tankCap').getWorldPosition(new THREE.Vector3());
     const drop = (dx) => new THREE.Raycaster(mid.clone().add(new THREE.Vector3(dx, 1, 0)), new THREE.Vector3(0, -1, 0)).intersectObjects(solid(), false)[0];
     expect(drop(0.022).object.name).toBe('tankCap');
     expect(drop(0.066).object.name, 'and the tank round that').toBe('tank');
-    for (const [anchor, names] of [['riderAnchor', ['pegLeft', 'pegRight']], ['pillionAnchor', ['fender_rl', 'fender_rr']]]) for (const side of ['L', 'R']) {
+    for (const [anchor, names] of [['riderAnchor', ['pegLeft', 'pegRight']]]) for (const side of ['L', 'R']) {
       const foot = part(footMarkName(anchor, side)).getWorldPosition(new THREE.Vector3());
       const under = [];
       for (const dx of [0, 0.004, 0.008]) for (const dz of [-0.021, -0.019, 0, 0.019, 0.021]) {
@@ -171,18 +171,6 @@ describe("the Adder's shape", () => {
       const hit = new THREE.Raycaster(at([dx, 1.0, ADDER_CAP.z + dz]), new THREE.Vector3(0, -1, 0)).intersectObjects(all.filter((o) => o.name !== 'tankCap'), false)[0];
       expect(hit.object.material.color.getHex(), `${i}`).toBe(0x171717);
     }
-  });
-
-  it('wraps its strap over the seat and down past both its edges, on it all the way', () => {
-    const [strap, seat] = [part('grabStrap'), part('seat')];
-    const p = new THREE.Vector3();
-    const { position } = strap.geometry.attributes;
-    let far = 0;
-    for (let i = 0; i < position.count; i++) far = Math.max(far, distance(seat, strap.localToWorld(p.fromBufferAttribute(position, i))));
-    expect(far).toBeLessThan(0.006);
-    const [on, under] = [new THREE.Box3().setFromObject(strap), new THREE.Box3().setFromObject(seat)];
-    expect(on.max.x).toBeLessThan(under.max.x);
-    expect(on.max.y - on.min.y, 'how far down it goes').toBeGreaterThan(0.07);
   });
 
   it('lets no light through where its mouldings meet: the blue and the orange, the seat and the tank, the split, the seat and the side, the deck', () => {

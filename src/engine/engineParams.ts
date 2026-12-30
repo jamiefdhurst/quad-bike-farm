@@ -50,7 +50,7 @@ export const DEFAULT_ENGINE_PARAMS = {
   terminalsSlowFrom: 0.25, // corroded battery posts (0..1) from this level starve the starter, so it turns slower, though the battery is fine
   terminalsClickAt: 0.7, // and from this level it only clicks, as a flat battery does (the dash and lamps stay bright)
   terminalsCrankFloor: 0.35, // the starter's speed, as a fraction of normal, just under the click
-  pullStart: false, // has a recoil pull-start as well as the starter (the two-strokes)
+  pullStart: false, // has a recoil pull-start, or a kickstart (kickStart), as well as the starter
   crankHandle: false, // its pull is a starting handle at the front (the Tor or Crag): each swing sounds a clunk, not the starter
   noStarter: false, // no starter motor at all, only the cord (the mini moto)
   pullSeconds: 0.9, // how long one good yank turns it over

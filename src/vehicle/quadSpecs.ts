@@ -205,7 +205,8 @@ export const QUAD_SPECS = [
       loadDragRpm: 32000, // a manual: slowing in a high gear drags it down and stalls it, high idle and all (manualDrivetrain.js)
       strokes: 2,
       popProne: 0.7, // two-strokes crackle and bang on the overrun
-      pullStart: true, // a recoil cord as well as the starter
+      pullStart: true, // a kick as well as the starter
+      kickStart: true, // the pull is the kickstart pedal on the right (#2367)
       idleRpmWarm: 1800,
       maxRpm: 10500,
       redlineRpm: 9500,
@@ -381,7 +382,8 @@ export const QUAD_SPECS = [
     label: sayName('adder'), // what the girls and the toasts call it (vehicle/names.ts)
     name: fullName('adder'),
     bodyColor: 0xe86a12,
-    style: 'racer', // a single race seat: no room for her on the back
+    style: 'racer',
+    solo: true, // a single race seat: no room for anyone on the back (#2367)
     wheels: RACER_WHEELS, // its real one's track and small 20-inch tyres, not the shared layout (#235)
     dashStyle: 'adder',
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
@@ -403,7 +405,8 @@ export const QUAD_SPECS = [
       popProne: 0.7, // two-strokes crackle and bang on the overrun
       waterCooled: true, // a radiator with a fan that cuts in: it copes idling and riding along, but revved hard standing still it gets hot
       radiatorFan: 1.6, // the smallest radiator of all: held near the top standing still on a mild day it gets hot in about two minutes
-      pullStart: true, // a recoil cord as well as the starter
+      pullStart: true, // a kick as well as the starter
+      kickStart: true, // the pull is the kickstart pedal on the right (#2367)
       idleRpmWarm: 1950,
       maxRpm: 11500,
       redlineRpm: 10800,

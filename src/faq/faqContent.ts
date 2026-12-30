@@ -46,7 +46,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   },
   hornet: {
     blurb: 'The Tamura Hornet 200, a two-stroke sport quad: a one-piece yellow nose and mudguards with a mesh grille, a long black seat, an open silver frame with the engine and its fat exhaust in plain view, and one square lamp on the bars. Weak low down, then comes on hard around 6,000 rpm and revs past 10,000, trailing blue smoke.',
-    tips: ['Loads up its plug if left idling: blip the throttle.', 'Pre-mix only: its white oil tank, under the left back mudguard, feeds nothing now.', 'Room for one on a slim pad at the back.', 'The choke knob and the fuel tap are on the left, by the carb: stop to reach the choke.', 'Only a key on the bars and no gauges: the red OIL light on the back of the headlamp never comes on, as it runs on pre-mix.', 'P is a plain lights switch (the left bar); the pull-start is O.'],
+    tips: ['Loads up its plug if left idling: blip the throttle.', 'Pre-mix only: its white oil tank, under the left back mudguard, feeds nothing now.', 'Room for one on a slim pad at the back.', 'The choke knob and the fuel tap are on the left, by the carb: stop to reach the choke.', 'Only a key on the bars and no gauges: the red OIL light on the back of the headlamp never comes on, as it runs on pre-mix.', 'P is a plain lights switch (the left bar); the kickstart, on the right, is O.'],
   },
   rb300: {
     blurb: 'The Ridgeback RB300, the workhorse: older, heavier and slower, with a big lazy four-stroke that idles low and lumpy and pulls hard low down, green mudguards edged in wide black extensions, two square lamps in a grey steel guard, a black tank cover and seat, steel pegs and a winch on the front.',
@@ -54,7 +54,7 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
   },
   adder: {
     blurb: 'The Viper Adder 250, a two-stroke race quad: orange over a blue frame and engine, with a blue nose with three meshed openings in it and a seat that widens to the back, lighter and lower than the Hornet. It revs to 11,500 and smokes like a chimney.',
-    tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The lights rocker (P) is by the left grip, and the pod inside it has the choke lever and the kill switch.', 'The pull-start is on O.'],
+    tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The lights switch (P) is by the left grip, with the tall choke lever and the red tether cut-out inboard of it.', 'The kickstart, on the right, is O.'],
   },
   asp: {
     blurb: 'The Viper Asp 50, a 50cc kids’ quad, two thirds the size of the others: a steep little pink nose, a scooped blue seat and its engine in the open. Jess insists on riding it anyway.',

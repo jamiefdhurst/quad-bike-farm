@@ -776,6 +776,7 @@ export class CompanionVoice {
         if (girl === 'amy' && specId) this.sayQuad('startSorry', specId, { urgent: true, chance: 0.8 });
         continue;
       }
+      if (e === 'pull' && this.companion.quad.engine.params.kickStart) continue; // what she says of a pull is all about a cord: a kickstart she just kicks (#2367)
       const [situation, chance] = SAY[e] ?? [undefined, undefined];
       if (situation) this.say(situation, { urgent: true, chance });
     }

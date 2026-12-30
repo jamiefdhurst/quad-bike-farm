@@ -162,7 +162,7 @@ describe('her hands and feet on the controls (#193)', () => {
   });
 
   it('knows every control, the limb it takes and somewhere to reach it on a quad without the part', () => {
-    expect(CONTROL_NAMES.sort()).toEqual(['choke', 'cord', 'dash', 'gearLever', 'key', 'starter']);
+    expect(CONTROL_NAMES.sort()).toEqual(['choke', 'cord', 'dash', 'gearLever', 'key', 'kick', 'starter']);
     for (const name of CONTROL_NAMES) {
       expect(CONTROLS[name].parts.length).toBeGreaterThan(0);
       expect(CONTROLS[name].at).toHaveLength(3);
