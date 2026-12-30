@@ -11,7 +11,7 @@ import type { BoardInput } from '../world/jobBoard.ts';
 import { keysIn } from '../input/keysNow.ts';
 
 /** An ad on the board (farm/classifieds.ts), as the board shows it. */
-export interface BoardAd { id: string, specId: string, colour: number, price: number, wear: number, bodyWear?: number, text: string }
+export interface BoardAd { id: string, specId: string, colour: number, price: number, wear: number, bodyWear?: number, text: string, reg?: string }
 /** A vehicle of yours a buyer wants (farm/farmMarket.ts), as the Wanted page shows it. */
 export interface BoardSaleItem {
   unit: { id: string, name: string, spec: PictureSpec & { bodyColor?: number }, bodyAge?: { wear: number } | null };
@@ -182,7 +182,7 @@ export class ClassifiedsView {
   /** The day's ads want their photos: shot in the background once each is dealt, and kept while it is up. */
   wantAdPictures(): void {
     const specs = this.game.specsById ?? {};
-    this.pictures.want('ad', this.market.ads.slice(0, SLIPS).map((ad) => ({ key: adKey(ad), spec: adSpec(specs[ad.specId] ?? undefined), look: { colour: ad.colour, wear: ad.bodyWear ?? ad.wear } })));
+    this.pictures.want('ad', this.market.ads.slice(0, SLIPS).map((ad) => ({ key: adKey(ad), spec: adSpec(specs[ad.specId] ?? undefined, ad.reg), look: { colour: ad.colour, wear: ad.bodyWear ?? ad.wear } })));
   }
 
   draw(): void {

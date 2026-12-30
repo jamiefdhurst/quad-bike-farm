@@ -8,6 +8,7 @@
 import { fullName } from '../vehicle/names.ts';
 import { modelOf, nextUnitId } from '../vehicle/unitIds.ts';
 import { isFiniteNumber, type Random } from '../core/saveData.ts';
+import { registrationFor } from './registrations.ts';
 import { needs } from '../core/needs.ts';
 
 /** A vehicle's spec, as the market reads it (vehicle/specs). */
@@ -40,6 +41,7 @@ export interface Ad {
   brandNew?: boolean;
   project?: boolean;
   nonRunner?: boolean;
+  reg?: string; // a road vehicle's, dealt as the ad goes up (registrations.ts, #2301)
 }
 /** A vehicle bought off the board, as the save keeps it. */
 export interface Bought {
@@ -55,6 +57,7 @@ export interface Bought {
   brandNew?: boolean;
   project?: boolean;
   nonRunner?: boolean;
+  reg?: string; // its registration, if it goes on the road (#2301)
   due?: number;
   deliveredDay?: number;
 }
@@ -280,10 +283,10 @@ export function projectAdText(specId: string, colour: number, hours: number, pri
   return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. Project. ${nonRunner ? 'Non-runner, spares' : 'Spares'} or repair, ${reading}. £${price.toLocaleString('en-GB')} ono`;
 }
 
-/** How a brand-new one's ad reads (#1694): a road vehicle "unregistered" with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
+/** How a brand-new one's ad reads (#1694): a road vehicle "just registered" (on this year's plates, #2301) with its delivery miles, the rest on delivery hours only. No "ono" on a new one. */
 export function newAdText(specId: string, colour: number, price: number, miles: number | null = null): string {
   const name = colourName(colour);
-  const state = miles === null ? 'Brand new, delivery hours only' : `Brand new, unregistered, ${miles.toLocaleString('en-GB')} miles`;
+  const state = miles === null ? 'Brand new, delivery hours only' : `Brand new, just registered, ${miles.toLocaleString('en-GB')} miles`;
   return `${name[0].toUpperCase()}${name.slice(1)} ${fullName(specId)}. ${state}. £${price.toLocaleString('en-GB')}`;
 }
 
@@ -313,6 +316,7 @@ export function usedSpec<S extends MarketSpec>(spec: S, record: Bought): S & Use
     hoursRange: [record.hours, record.hours + (record.brandNew ? 0.1 : 1)], // a range with some width: the tractor and UTV divide by it (narrow on a new one, #1694)
     odoRange: [record.miles, record.miles + (record.brandNew ? 0.1 : 1)],
     bodyWear: record.bodyWear,
+    ...(record.reg ? { reg: record.reg } : {}), // or it would carry the farm's own one's (#2301)
     wearRange: record.brandNew ? [0, 0] : [Math.max(spec.wearRange?.[0] ?? 0, record.wear * 0.5), Math.max(spec.wearRange?.[1] ?? 0, record.wear * 0.7)],
     ...(record.project ? { project: true } : {}), // arrives wrecked, every fault of it fixable (farm/boughtCondition.ts, #1695)
     ...(record.project && record.nonRunner ? { projectNonRunner: true } : {}), // and won't start until it is mostly mended (#1705)
@@ -333,6 +337,7 @@ export interface UsedSpec {
   project?: boolean;
   projectNonRunner?: boolean;
   brandNew?: boolean;
+  reg?: string;
 }
 
 /** Who a vehicle belongs to and what is on the farm, for whether it may be sold. */
@@ -348,9 +353,12 @@ export class Market {
   declare today: { earned: number, spent: number, sold: number };
   declare ledger: LedgerEntry[];
   declare collections: Collection[];
+  declare plates: Random | null;
 
-  constructor(P: MarketParams = DEFAULT_MARKET_PARAMS, random: Random | null = null) {
+  /** `random` deals a new farm's purse, and `plates` the registrations of the road vehicles that come and go (#2301): without it they have none of their own. */
+  constructor(P: MarketParams = DEFAULT_MARKET_PARAMS, random: Random | null = null, plates: Random | null = null) {
     this.p = P;
+    this.plates = plates;
     this.purse = random ? dealPurse(random, P) : P.startPurseMin;
     this.bought = []; // { specId, colour, hours, miles, wear, bodyWear, price }
     this.sold = []; // models sold that were dealt with the farm: they leave the fleet in the morning
@@ -436,6 +444,19 @@ export class Market {
     return { price, due: collection.due };
   }
 
+  /** Pins up the day's ads in place of the last, each road vehicle's with its registration. */
+  post(ads: Ad[]): void {
+    this.ads = [];
+    for (const ad of ads) this.ads.push(this.plated(ad));
+  }
+
+  /** The ad or record with a registration, if it is for a road vehicle and hasn't one: one nobody on the farm, its board or its roads has (#2301). */
+  plated<T extends { specId: string, brandNew?: boolean, reg?: string }>(x: T): T {
+    if (x.reg || !this.plates) return x;
+    const reg = registrationFor(this.plates, x.specId, !!x.brandNew, [...this.bought, ...this.ads].map((o) => o.reg));
+    return reg ? { ...x, reg } : x;
+  }
+
   /** Why the ad can't be bought right now, or null if it can. */
   whyNot(ad: Ad): string | null {
     if (!this.ads.includes(ad)) return 'That one has gone';
@@ -470,9 +491,9 @@ export class Market {
 
   /** The bought record for `ad` at `price`, with the lowest unit id of its model that `taken` and the other bought ones leave free, kept with the bought. */
   record(ad: Ad, price: number, day: number | null, taken: string[], due: number | null): Bought {
-    const { specId, colour, hours, miles, wear, bodyWear } = ad;
+    const { specId, colour, hours, miles, wear, bodyWear, reg } = this.plated(ad);
     const unitId: string = nextUnitId(specId, [...taken, ...this.bought.map(unitIdOf)]);
-    const record: Bought = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}) /* sold as a non-runner (#1705), not whether it starts now */, ...(isFiniteNumber(due) ? { due } : {}) };
+    const record: Bought = { specId, unitId, colour, hours, miles, wear, bodyWear, price, boughtDay: day, ...(ad.brandNew ? { brandNew: true } : {}), ...(ad.project ? { project: true } : {}), ...(ad.nonRunner ? { nonRunner: true } : {}), ...(reg ? { reg } : {}) /* sold as a non-runner (#1705), not whether it starts now */, ...(isFiniteNumber(due) ? { due } : {}) };
     this.bought.push(record);
     return record;
   }
@@ -499,7 +520,10 @@ export class Market {
     if ('purse' in s && isFiniteNumber(s.purse)) this.purse = s.purse;
     if ('ledger' in s && Array.isArray(s.ledger)) this.ledger = s.ledger.filter(isSavedLedger).map((l) => ({ ...l })).slice(-LEDGER_LENGTH);
     if ('sold' in s && Array.isArray(s.sold)) this.sold = s.sold.filter((id) => modelOf(id) in FOR_SALE);
-    if ('bought' in s && Array.isArray(s.bought)) this.bought = s.bought.filter(isSavedBought).map((b) => ({ ...b }));
+    if ('bought' in s && Array.isArray(s.bought)) {
+      this.bought = s.bought.filter(isSavedBought).map((b) => ({ ...b }));
+      for (const [i, b] of this.bought.entries()) this.bought[i] = this.plated(b); // one bought before they had registrations is dealt its own (#2301)
+    }
   }
 }
 
@@ -510,7 +534,7 @@ function isSavedLedger(l: unknown): l is LedgerEntry {
 }
 function isSavedBought(b: unknown): b is Bought {
   return !!b && typeof b === 'object' && 'specId' in b && String(b.specId) in FOR_SALE && 'colour' in b && isFiniteNumber(b.colour)
-    && (!('unitId' in b) || b.unitId === undefined || modelOf(b.unitId) === b.specId);
+    && (!('unitId' in b) || b.unitId === undefined || modelOf(b.unitId) === b.specId) && (!('reg' in b) || typeof b.reg === 'string');
 }
 
 /**

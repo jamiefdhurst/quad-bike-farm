@@ -31,7 +31,7 @@ import { FireHost } from '../npc/fireHost.ts';
 import { ShedView, type ShedGame } from '../workshop/shedView.ts';
 import { PhotoHost, type PhotoGame } from '../photos/photoHost.ts';
 import { MarketTalk, DEFAULT_MARKET_TALK_PARAMS, MARKET_TALK_RANGES } from './marketTalk.ts';
-import { dealAds, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
+import { dealAds, type Ad, type DEFAULT_MARKET_PARAMS, type MarketSpec } from './classifieds.ts';
 import { DayEndHost } from './endOfDayHost.ts';
 import type { Shed } from './shed.ts';
 import type { FarmDate } from '../world/seasons.ts';
@@ -62,7 +62,7 @@ interface JobsGame extends PhotoGame, ClassifiedsGame, Omit<JobBoardGame, 'playe
   logStack?: { roomForJob(): boolean, startJob(): void } | null;
   records: JobBoardRecords;
   challenges: JobBoardChallenges;
-  market: ClassifiedsMarket & TinMarket & { earn(n: number): void };
+  market: ClassifiedsMarket & TinMarket & { earn(n: number): void, post(ads: Ad[]): void };
   marketParams: typeof DEFAULT_MARKET_PARAMS;
   specsById: Record<string, MarketSpec>;
   shed: Shed;
@@ -200,7 +200,7 @@ export function setUpPayAndNotices(game: JobsKitGame): void {
     g.coinAudio?.chink(0.35);
     g.saySomethingAboutMoney('moneyIn', { chance: g.marketTalkParams?.jobPaidChance });
   };
-  g.market.ads = dealAds(stream(g.farmSeed, 'ads', g.farm.day), { specs: g.specsById, owned: g.market.bought, P: g.marketParams });
+  g.market.post(dealAds(stream(g.farmSeed, 'ads', g.farm.day), { specs: g.specsById, owned: g.market.bought, P: g.marketParams }));
   const classifieds: Board = new ClassifiedsView({ game: g, market: g.market });
   g.classifiedsView = classifieds;
   // The money tin on its shelf in the barn's corner, its coin chink, and when the girls remark on the money (farm/marketTalk.ts).

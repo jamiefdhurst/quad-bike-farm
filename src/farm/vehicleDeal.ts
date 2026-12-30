@@ -293,7 +293,7 @@ export class VehicleDeal {
     registerTuning(TUNE.items, 'Second-hand market', marketParams, MARKET_PARAM_RANGES);
     registerTuning(TUNE.items, 'Projects off the cork board', DEFAULT_PROJECT_PARAMS, PROJECT_PARAM_RANGES); // what a project comes with (farm/boughtCondition.ts, #1695)
     registerTuning(TUNE.engines, 'Brand new', DEFAULT_PRISTINE_PARAMS, PRISTINE_PARAM_RANGES); // how smooth a brand-new one runs, from the next one dealt (vehicle/pristine.ts, #2124)
-    const market = new Market(marketParams, stream(g.farmSeed, 'market'));
+    const market = new Market(marketParams, stream(g.farmSeed, 'market'), stream(g.farmSeed, 'registrations', g.farm.day));
     g.market = market;
     market.restore(g.farm.save?.market);
     const shedParams = (g.shedParams = { ...DEFAULT_SHED_PARAMS }); // the barn's compressor, parts washer and pit, bought from the catalogue (farm/shed.ts)

@@ -43,15 +43,15 @@ function carKindOf(s: PictureSpec): string {
 // (The T185 and the cars take no choke style or dash style of their own: their models draw their own.)
 const KINDS: readonly (readonly [keyof PictureSpec, Builder])[] = [
   ['miniMoto', (s, o) => [buildMiniMotoModel(o), MOTO_LAYOUT]],
-  ['classicBike', (s, o) => [buildPloverModel(o), PLOVER_LAYOUT]],
+  ['classicBike', (s, o) => [buildPloverModel({ ...o, reg: s.reg }), PLOVER_LAYOUT]],
   ['farmBike', (s, o) => [buildAgModel(o), AG_LAYOUT]],
   ['mower', (s, o) => [buildMowerModel(o), MOWER_LAYOUT]],
   ['threeWheeler', (s, o) => [buildAtcModel(o), T185_LAYOUT]],
   ['tractor', (s, o) => [buildTractorModel(o), TRACTOR_LAYOUT]],
   ['utv', (s, o) => [buildUtvModel(o), UTV_LAYOUT]],
-  ['landRover', (s, o) => [buildCabModel({ ...o, variant: s.crag ? 'crag' : 'tor' }), s.crag ? CRAG_LAYOUT : TOR_LAYOUT]],
+  ['landRover', (s, o) => [buildCabModel({ ...o, variant: s.crag ? 'crag' : 'tor', reg: s.reg }), s.crag ? CRAG_LAYOUT : TOR_LAYOUT]],
   // as the game builds it; an ad's car is shot as nobody's (adSpec)
-  ['car', (s, o) => [buildCarModel({ ...o, ...carModelOptions({ car: carKindOf(s), owner: s.owner }) }), carLayout(carKindOf(s))]],
+  ['car', (s, o) => [buildCarModel({ ...o, reg: s.reg, ...carModelOptions({ car: carKindOf(s), owner: s.owner }) }), carLayout(carKindOf(s))]],
 ];
 
 /** A quad: no kind flag, and a body style the quad model knows. */
@@ -60,8 +60,11 @@ function buildQuad(s: PictureSpec, o: PictureOpts): [THREE.Group, PictureLayout]
   return [model, s.wheels ? quadLayout(s.wheels) : QUAD_LAYOUT];
 }
 
-/** The spec an ad's photo is shot from: nobody's, as the bought one will be (`usedSpec`), so a Griffin has none of Jess's things (#1574). */
-export const adSpec = <S extends PictureSpec>(spec: S | null | undefined): (S & { owner: undefined }) | null | undefined => spec && { ...spec, owner: undefined };
+/**
+ * The spec an ad's photo is shot from: nobody's, as the bought one will be (`usedSpec`), so a Griffin has none of Jess's things (#1574), with the
+ * registration the ad was dealt (#2301).
+ */
+export const adSpec = <S extends PictureSpec>(spec: S | null | undefined, reg?: string): (S & { owner: undefined, reg: string | undefined }) | null | undefined => spec && { ...spec, owner: undefined, reg };
 
 /** How a spec's model is built, or null for one with no model to shoot. */
 export function pictureBuilder(spec: PictureSpec | null | undefined): Builder | null {

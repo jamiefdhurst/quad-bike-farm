@@ -447,10 +447,10 @@ describe('a brand-new one in the small ads (#1694)', () => {
       expect(a.hours).toBeLessThanOrEqual(2);
       expect(a.miles).toBeLessThan(20);
       expect(a.price).toBeGreaterThanOrEqual(Math.round((FOR_SALE[id].price * (1 - P.priceSpread) * (1 + P.newPremium)) / 10) * 10);
-      expect(a.text).toMatch(/Brand new, (unregistered, \d+ miles|delivery hours only)\./);
+      expect(a.text).toMatch(/Brand new, (just registered, \d+ miles|delivery hours only)\./);
       expect(a.text).not.toMatch(/ono|Good order|Some wear|Well used/);
     }
-    expect(makeAd(createRandom(11), 'crag', byId.crag, 0, P1).text).toMatch(/unregistered/);
+    expect(makeAd(createRandom(11), 'crag', byId.crag, 0, P1).text).toMatch(/just registered/);
     expect(makeAd(createRandom(11), 'bruin', byId.bruin, 0, P1).text).toMatch(/delivery hours only/);
   });
 

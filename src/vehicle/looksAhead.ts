@@ -12,7 +12,7 @@ import { usedSpec, type Bought, type MarketSpec, type UsedSpec } from '../farm/c
 import { partsAheadSteps } from './partsAhead.ts';
 
 /** What a look's key reads of an ad or a bought record. */
-type Keyed = Pick<Bought, 'specId' | 'colour' | 'hours' | 'miles' | 'wear' | 'bodyWear' | 'brandNew' | 'project'>;
+type Keyed = Pick<Bought, 'specId' | 'colour' | 'hours' | 'miles' | 'wear' | 'bodyWear' | 'brandNew' | 'project' | 'reg'>;
 
 /** The spec a look is built to: the model's, as used as the ad or the record says. */
 export type LookSpec = MarketSpec & UsedSpec;
@@ -36,7 +36,7 @@ export interface Look {
  * What a look is kept by: the vehicle as the ad describes it, which its bought record copies (farm/classifieds.ts `buy`), so the look built for an ad is
  * the bought vehicle's with nothing handed over (and kept for it across a reload, while it is on its way).
  */
-export const lookKey = (x: Keyed): string => ['look', x.specId, x.colour, x.hours, x.miles, x.wear, x.bodyWear, x.brandNew ? 'new' : '', x.project ? 'project' : ''].join(':');
+export const lookKey = (x: Keyed): string => ['look', x.specId, x.colour, x.hours, x.miles, x.wear, x.bodyWear, x.brandNew ? 'new' : '', x.project ? 'project' : '', x.reg ?? ''].join(':');
 export const adLookKey = lookKey;
 export const boughtLookKey = lookKey;
 

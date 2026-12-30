@@ -80,7 +80,7 @@ import { PUB_BOARD } from './pubGarden.ts';
 import { MOUTH_KERB } from './garageCorner.ts';
 import { badgeSymbol, bayLines, carParkGiveWay, carParkMouth, BADGE } from './carPark.ts';
 import { raisedPaint, topOf } from './roadMesh.ts';
-import { carParkBays, carParkSpots, CAR_PARK_KINDS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
+import { carParkBays, carParkSpots, CAR_PARK_KINDS, CAR_PARK_REGS, cottageShed, pubParts, shopFittings, shopParts, garageParts, forecourtParts, CANOPY, VILLAGE_SOLID } from './villagePlaces.ts';
 
 /** A frame for building `b`: a group at its position turned to the road, standing on the (levelled) ground. */
 export function frameFor(ctx: Pick<VillageContext, 'root' | 'groups' | 'fixedBox'> & { heights: Pick<TerrainHeight, 'heightAt'> }, b: { id: string, x: number, z: number, yaw: number }): Frame {
@@ -544,9 +544,8 @@ export function buildCarPark(ctx: VillageContext, line: THREE.Material): { bay: 
   const bays = carParkSpots(c); // the bays a car may take, as the placement list has them (villagePlaces.ts, #1228)
   const kinds = CAR_PARK_KINDS;
   const colours = [0x3d5a80, 0x8a3b2e, 0xc9c3b0, 0x2f4a3a, 0x6a6e72, 0x9a7b2e, 0x7a2a22, 0x20262c];
-  const letters = 'ABCDEFGHJKLMNPRSTUVWXY';
   const pick = <T>(list: ArrayLike<T>): T => list[Math.floor(random() * list.length)];
-  const reg = () => `${pick(letters)}${Math.floor(random() * 90) + 10}${pick(letters)} ${pick(letters)}${pick(letters)}${pick(letters)}`;
+  const regs = CAR_PARK_REGS.values();
   const taken = bays.map((bay) => ({ bay, r: random() })).sort((p, q) => p.r - q.r).slice(0, 3); // three, as before: each car is a good many draw calls
   const cars: { bay: number, kind: string, colour: number, x: number, z: number, object: THREE.Object3D }[] = [];
   const parked = parkedGroup(ctx.root);
@@ -554,7 +553,8 @@ export function buildCarPark(ctx: VillageContext, line: THREE.Material): { bay: 
     const kind = pick(kinds);
     const colour = pick(colours);
     const at = { x: px, y: y + CAR_PARK_LIFT, z: pz, yaw: bay.row === 'north' ? Math.PI : 0 }; // on the car park's sheet
-    const { object } = parkVehicle(ctx, parked, { kind, colour, reg: kind === 'tor' ? reg() : null, ...at });
+    if (kind === 'tor') skipDraws(random, 6); // each Tor's registration was dealt here before #2301
+    const { object } = parkVehicle(ctx, parked, { kind, colour, reg: kind === 'tor' ? regs.next().value ?? null : null, ...at });
     cars.push({ bay: bay.x, kind, colour, x: px, z: pz, object });
   }
   return cars;

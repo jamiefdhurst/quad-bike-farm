@@ -100,6 +100,8 @@ export interface UnitSpec extends StrengthSpec, SteamSpec {
   crag?: boolean;
   /** Which of the girls' cars it is ('finch', 'griffin', 'vauclair'). */
   car?: string;
+  /** The registration dealt to one you bought or spawned (farm/registrations.ts); none on the farm's own, which carry their model's (ownPlates.ts). */
+  reg?: string;
   miniMoto?: boolean;
   classicBike?: boolean;
   farmBike?: boolean;
@@ -206,7 +208,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
       wheelShake: spec.wheelShake,
     } : {}),
     ...(spec.classicBike ? {
-      build: ({ dashStyle }: { dashStyle?: string }) => buildPloverModel({ bodyColor: spec.bodyColor, dashStyle }),
+      build: ({ dashStyle }: { dashStyle?: string }) => buildPloverModel({ bodyColor: spec.bodyColor, dashStyle, reg: spec.reg }),
       layout: PLOVER_LAYOUT,
       groundOffset: PLOVER_GROUND_OFFSET,
       proxy: PLOVER_PROXY,
@@ -257,7 +259,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
       utv: true,
     } : {}),
     ...(spec.landRover ? {
-      build: ({ dashStyle }: { dashStyle?: string }) => buildCabModel({ bodyColor: spec.bodyColor, dashStyle, variant: spec.crag ? 'crag' : 'tor' }),
+      build: ({ dashStyle }: { dashStyle?: string }) => buildCabModel({ bodyColor: spec.bodyColor, dashStyle, variant: spec.crag ? 'crag' : 'tor', reg: spec.reg }),
       layout: spec.crag ? CRAG_LAYOUT : TOR_LAYOUT,
       groundOffset: CAB_GROUND_OFFSET,
       proxy: CAB_PROXY,
@@ -272,7 +274,7 @@ export function quadOptions(spec: LookableSpec): UnitQuadOptions {
     } : {}),
     ...(spec.car ? {
       // (the cars' model takes no dash style: its dash is its own)
-      build: () => buildCarModel({ ...carModelOptions({ car: carKindOf(spec), owner: spec.owner }), bodyColor: spec.bodyColor }),
+      build: () => buildCarModel({ ...carModelOptions({ car: carKindOf(spec), owner: spec.owner }), bodyColor: spec.bodyColor, reg: spec.reg }),
       layout: carLayout(carKindOf(spec)),
       groundOffset: CAR_GROUND_OFFSET,
       proxy: carProxy(carKindOf(spec)),
