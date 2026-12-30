@@ -171,7 +171,7 @@ describe("the Hornet's shape", () => {
       }
       expect(best, `${what} touches something`).toBeLessThan(0.006);
     }
-    expect(near(at([0.190, 0.562, -0.610])), 'the oil tank stands on its tray').toBeLessThan(0.004);
+    expect(near(at([0.190, 0.572, -0.682])), 'the oil tank stands on its tray').toBeLessThan(0.004);
   });
 
   it("shows you the key's face from the seat, over the tank and under the pad", () => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { bentTube, lathe, loftGeometry, rod } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
+import type { KitFit } from './kitFit.ts';
 import { box, cast, disc, flipX, merged, pair, put, strip, weldedTube } from './quadPieces.ts';
 import { bevelBox, type Vec3 } from './detail/moulded.ts';
 import { bothFaces, bothSides, fairNet, netSkin, otherSide, type Net } from './detail/plastics.ts';
@@ -273,6 +274,8 @@ export function addHornetFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT:
 
 /** The bumper's tube is this thick, and its front and the grab bar's back are where the machine's published length is measured. */
 export const HORNET_ENDS = { front: 0.944, back: -0.974, r: 0.021 } as const;
+/** Its spotlamps stand on the bumper's bar: its headlamp is on the bars and turns with them, and nothing is beside it to bolt them to. */
+export const HORNET_KIT: KitFit = { spot: { y: 0.549, z: HORNET_ENDS.front, rise: 0.082, back: -0.030 } };
 
 /** The front bumper with its black cover, the grab bar and tail lamp behind, the round reflectors, and the oil tank under the left mudguard, in the springs' `white`. */
 export function addHornetEnds(root: THREE.Object3D, MAT: MatSet, white: THREE.Material): void {
@@ -295,13 +298,13 @@ export function addHornetEnds(root: THREE.Object3D, MAT: MatSet, white: THREE.Ma
   put(merged([
     ...caps, ...mounts, box(0.146, 0.086, 0.026, 0, 0.695, -0.8155, 0.006), box(0.150, 0.098, 0.006, 0, 0.632, -0.8060, 0.002), box(0.070, 0.016, 0.030, 0, 0.742, -0.795, 0.002),
     // the strap the oil tank hangs in
-    bentTube([[0.104, 0.738, -0.740], [0.190, 0.722, -0.728], [0.196, 0.542, -0.728], [0.196, 0.550, -0.500], [0.122, 0.640, -0.478]], 0.0070, { bend: 0.020, steps: 3, radial: 6 }), box(0.086, 0.006, 0.220, 0.190, 0.5535, -0.610, 0.002),
+    bentTube([[0.104, 0.738, -0.740], [0.190, 0.722, -0.728], [0.196, 0.556, -0.728], [0.194, 0.560, -0.650], [0.176, 0.628, -0.530], [0.122, 0.640, -0.478]], 0.0070, { bend: 0.020, steps: 3, radial: 6 }), box(0.086, 0.006, 0.070, 0.190, 0.5685, -0.682, 0.002),
     box(0.040, 0.030, 0.050, -0.128, 0.706, -0.590, 0.003), // the silencer's hanger
   ]), MAT.plastic, root);
   const red = paletteMaterial('plastic', { colour: 0xb01414 });
   const amber = paletteMaterial('plastic', { colour: 0xd06a10 });
   put(merged([...[1, -1].map((s) => rod([s * 0.152, 0.8185, -0.862], [s * 0.1565, 0.8185, -0.862], 0.0225, 16)), box(0.086, 0.032, 0.006, 0, 0.622, -0.8110, 0.001)]), red, root);
   put(merged([1, -1].map((s) => rod([s * 0.1115, 0.640, 0.812], [s * 0.1160, 0.640, 0.812], 0.0190, 14))), amber, root);
-  put(loftGeometry([{ z: -0.715, w: 0.070, y0: 0.562, y1: 0.694, x: 0.190 }, { z: -0.700, w: 0.092, y0: 0.560, y1: 0.704, x: 0.190 }, { z: -0.600, w: 0.092, y0: 0.560, y1: 0.704, x: 0.190 }, { z: -0.500, w: 0.084, y0: 0.592, y1: 0.700, x: 0.188 }, { z: -0.462, w: 0.056, y0: 0.630, y1: 0.688, x: 0.186 }], { exponent: 5 }),
+  put(loftGeometry([{ z: -0.715, w: 0.070, y0: 0.577, y1: 0.694, x: 0.190 }, { z: -0.702, w: 0.092, y0: 0.572, y1: 0.704, x: 0.190 }, { z: -0.650, w: 0.092, y0: 0.573, y1: 0.704, x: 0.190 }, { z: -0.560, w: 0.084, y0: 0.634, y1: 0.704, x: 0.188 }, { z: -0.535, w: 0.060, y0: 0.656, y1: 0.696, x: 0.186 }], { exponent: 5 }),
     white, root);
 }

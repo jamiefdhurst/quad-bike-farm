@@ -44,7 +44,7 @@ import { addRb300Wear, addRb300BarParts, addWinchHousing, cageMaterial } from '.
 import { HORNET_CARB, HORNET_TAP, HORNET_VBARS, barAt, hornetBarHalf, hornetCross } from './hornetBody.ts';
 import { addHornetPlastics, addHornetTrim } from './hornetPlastics.ts';
 import { HORNET_CAP, seatGeometry as hornetSeat } from './hornetDeck.ts';
-import { addHornetBay, addHornetEnds, addHornetExhaust, addHornetFeet, addHornetFrame, addHornetSwingarm, buildHornetEngine, hornetArm, HORNET_ARMS, HORNET_BAY, HORNET_FOOT, HORNET_PILLION, HORNET_PIVOT, HORNET_TAP_AT } from './hornetChassis.ts';
+import { addHornetBay, addHornetEnds, addHornetExhaust, addHornetFeet, addHornetFrame, addHornetSwingarm, buildHornetEngine, hornetArm, HORNET_ARMS, HORNET_BAY, HORNET_FOOT, HORNET_KIT, HORNET_PILLION, HORNET_PIVOT, HORNET_TAP_AT } from './hornetChassis.ts';
 import { addHornetControls, hornetBar, hornetBarAt, hornetCapGeometry, HORNET_PAD, HORNET_PERCH } from './hornetBars.ts';
 import { spunFace, spunRim } from './detail/sports.ts';
 import { addHornetFootrests, addHornetBumper, addHornetEngine, addHornetBars, chokeSymbol } from './hornetDetail.ts';
@@ -1735,7 +1735,7 @@ export function buildQuadModel({
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
-  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : bruin ? BRUIN_KIT : rb300 ? RB300_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
+  root.userData.kitFit = { ...(farm300 ? FARM300_KIT : bruin ? BRUIN_KIT : rb300 ? RB300_KIT : hornet ? HORNET_KIT : {}), lPlate: L_PLATE_AT[style] }; // where what is fitted to it goes (kitFit.ts)
   body.add(root);
 
   if (hornet) addHornetFrame(root, MAT);
@@ -2307,6 +2307,7 @@ export function buildQuadModel({
   if (rb300) quad.userData.lightAhead = 0.06; // its guard's posts stand just ahead of its lamps
   if (bruin) quad.userData.lightAhead = 0.16; // its bumper's bright bar crosses in front of its lamps (effects/vehicleLights.ts)
   addTailLights(quad);
+  if (hornet) quad.userData.tailMaterial.color.setHex(0x8c1410); // its lens is a clear red one, bright with the lamp off
   mergeStatic(root);
   mergeStatic(bars);
   quad.traverse((o) => {
