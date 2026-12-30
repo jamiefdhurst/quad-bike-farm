@@ -49,25 +49,29 @@ export function ursaGrip(): THREE.BufferGeometry {
   return merged(parts);
 }
 
-/** The moulded cover over the clamp: a flat-topped hump at each end over the bar, and a low saddle between them that the key stands in the back of. */
+/** The moulded cover over the clamp: a long flat-topped pad raised at each end over the bar, running down towards you, and a scoop between them that the key stands in the back of. */
 export function ursaBarCover(): THREE.BufferGeometry {
   // Each row runs from your left to your right at one place from its front edge over the top to its lower back edge.
+  const PAD = { at: [0.0590, 0.0300, -0.0200], up: Math.cos(0.2), down: Math.sin(0.2) } as const; // how high the pads' tops are at their middles, and their fall towards you
   const row = (mid: [number, number], hump: [number, number], end: [number, number], tuck = 1): Vec3[] => {
     const half: Vec3[] = [[0.0860, 0.0205 + (end[0] - 0.0205) * tuck, -0.0068 + (end[1] + 0.0068) * tuck], [0.0830, end[0], end[1]], [0.0720, hump[0], hump[1]], [0.0480, hump[0], hump[1]], [0.0310, mid[0] + (hump[0] - mid[0]) * 0.2, mid[1]], [0.0170, mid[0], mid[1]]];
     return [...half, [0, mid[0], mid[1]], ...half.slice().reverse().map(([x, y, z]): Vec3 => [-x, y, z])];
   };
-  return netSkin(fairNet([
+  const body = netSkin(fairNet([
     row([-0.0080, 0.0320], [-0.0070, 0.0320], [-0.0030, 0.0180], 0.65),
-    row([0.0140, 0.0300], [0.0290, 0.0240], [0.0300, 0.0130], 0.65),
-    row([0.0190, 0.0040], [0.0370, 0.0000], [0.0350, -0.0040], 0.65),
-    row([0.0180, -0.0320], [0.0360, -0.0340], [0.0320, -0.0280], 0.65),
-    row([0.0130, -0.0620], [0.0230, -0.0640], [0.0180, -0.0460], 0.65),
-    row([0.0030, -0.0800], [0.0030, -0.0760], [0.0040, -0.0500], 0.65),
+    row([0.0185, 0.0290], [0.0240, 0.0240], [0.0300, 0.0130], 0.65),
+    row([0.0215, 0.0040], [0.0290, 0.0000], [0.0290, -0.0040], 0.65),
+    row([0.0160, -0.0320], [0.0240, -0.0340], [0.0240, -0.0280], 0.65),
+    row([0.0070, -0.0620], [0.0140, -0.0660], [0.0130, -0.0460], 0.65),
+    row([0.0045, -0.0790], [0.0045, -0.0770], [0.0040, -0.0500], 0.65),
   ], { along: 2, across: 2 }), { crease: 0.6 });
+  const pad = (s: number) => plate(roundedOutline(0.0350, 0.0860, 0.0165, 4), -0.0140, 0.0180, 0.0035)
+    .applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, PAD.down, PAD.up), new THREE.Vector3(0, PAD.up, -PAD.down)).setPosition(s * PAD.at[0], PAD.at[1], PAD.at[2]));
+  return merged([body, pad(1), pad(-1)]);
 }
 
-/** The key's switch: standing out of the back of the bars' cover, between its humps, so it turns with the bars. Its frame looks along +z, up out of the cover towards you. */
-export const URSA_KEY = { at: [0, 0.0160, -0.0500], out: [0, 0.82, -0.57] } as const;
+/** The key's switch: standing out of the back of the bars' cover beside its right pad, as the real one's does, so it turns with the bars. Its frame looks along +z, up out of the cover towards you. */
+export const URSA_KEY = { at: [-0.0185, 0.0110, -0.0520], out: [0, 0.82, -0.57] } as const;
 
 /** The key in its round barrel, and what turns it: OFF and ON a quarter of a turn apart, the words cast ahead of it. */
 function addKey(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): (on: boolean) => void {
@@ -80,7 +84,7 @@ function addKey(bars: THREE.Object3D, MAT: MatSet, sheet: Sheet): (on: boolean) 
   bars.add(group);
   put(turned([0, 0, 0], [0, 0, 1], [[0.0178, -0.016], [0.0172, 0.0060], [0.0155, 0.0080], [0.0122, 0.0084], [0.0112, 0.0068], [0.0001, 0.0068]], 18), MAT.plastic, group);
   // The words lie on the barrel's own rim of the cover, on a flat cast in it ahead of the key: OFF to your left.
-  put(plate(roundedOutline(0.0460, 0.0110, 0.0030, 2, [0, 0.0250]), -0.0100, 0.0132, 0.0010), MAT.plastic, group, 'keyWords');
+  put(plate(roundedOutline(0.0450, 0.0110, 0.0030, 2, [0, 0.0250]), -0.0100, 0.0132, 0.0010), MAT.plastic, group, 'keyWords');
   put(mergeGeometries([printed(off, 0.0360, -0.0125, 0.0250, 0.0035, 0, 0.55), printed(on, 0.0360, 0.0125, 0.0250, 0.0035, 0, 0.55)]), sheet.material, group);
   return turningKey(group, MAT, 0.0068);
 }

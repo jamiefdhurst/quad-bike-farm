@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boltsMesh } from '../world/kits/fixings.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { bentTube, bootGeometry, lathe, rod } from './quadGeometry.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { paddedSlab, type Vec3 } from './detail/moulded.ts';
@@ -107,7 +108,7 @@ export function addUrsaNose(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.Ma
   }
   put(merged(rims), MAT.alloy, root, 'lampRims');
 
-  put(grilleGeometry(), bothFaces(MAT.engineDark), root, 'nose').userData.crackAt = 0.06; // cracks on its brow, between the bumper's posts
+  put(grilleGeometry(), bothFaces(paletteMaterial('plastic', { colour: 0x4d5052 })), root, 'nose').userData.crackAt = 0.06; // cracks on its brow, between the bumper's posts
   const mesh: THREE.BufferGeometry[] = [];
   const holes: THREE.BufferGeometry[] = [];
   const corner = (x: number, y: number, out: number): Vec3 => { const [, , z] = onGrille(Math.abs(x), y); return [x, y, z + out]; };

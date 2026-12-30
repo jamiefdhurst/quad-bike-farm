@@ -43,7 +43,7 @@ export const RIDING = {
       q: 'Why does it spin its wheels in the mud?',
       a: `The Farm 300 and Bruin start every game in 2WD. <kbd>G</kbd> switches to 4WD (the rocker on the bars), which grips in the mud at the cost of a
           little steering. The Bruin's diff lock (<kbd>U</kbd>) pulls hardest of all in the mud but pushes wide on grass; the Yak and the Moorlands have
-          a 4WD lever and a diff lock too. The RB300 and the loan quad are always four-wheel drive; the Hornet and Adder are rear-wheel drive only.`,
+          a 4WD lever and a diff lock too. The RB300 and the loan quad are always four-wheel drive, so neither has a switch or a lock for it; the Hornet and Adder are rear-wheel drive only.`,
       tip: 'The Farm 300 and Bruin start in 2WD. Press G for 4WD before the mud, not in it.',
     },
     {
