@@ -133,7 +133,7 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   put(merged([
     rod(head(F.head[0]), head(F.head[1]), 0.0215, 12), ...[F.head[0], F.head[1] - 0.012].map((y) => rod(head(y), head(y + 0.012), 0.0245, 12)),
     bentTube([head(0.822), ...run(F.top.slice(1), () => 0)], 0.0150, { bend: 0.05, steps: 3 }), bentTube([head(0.786), ...run(F.downtube.slice(1), () => 0)], 0.0145, { bend: 0.10, steps: 4 }),
-    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.012, F.x + 0.006, P.x][i]), 0.0110, { bend: 0.05, steps: 2 }),
+    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.012, F.x + 0.006, P.x - 0.0055][i]), 0.0105, { bend: 0.05, steps: 2 }),
     ...pair(run(F.cradle.slice(0, 6), (i) => [0.006, 0.036, F.x, F.x, 0.070, P.x][i]), 0.0110, { bend: 0.06, steps: 2, radial: 7 }),
     bentTube(run(F.post, () => 0), 0.0110, { bend: 0.03, steps: 2 }), rod([-0.066, 0.532, -0.262], [0.066, 0.532, -0.262], 0.0085, 8), rod([-F.x, 0.202, -0.292], [F.x, 0.202, -0.292], 0.0090, 8), rod([-F.x, 0.205, 0.010], [F.x, 0.205, 0.010], 0.0080, 8),
     // The engine's two plates off the front tube, the saddle's lugs at the bend with the bar the springs stand on, and the casting at each column's foot and head.
