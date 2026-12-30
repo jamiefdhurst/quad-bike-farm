@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
+import { buildUnderSeat } from '../src/vehicle/underSeat.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { quickRays } from './helpers/rays.js';
 import { fairNet, netNormals } from '../src/vehicle/detail/plastics.ts';
@@ -156,6 +157,10 @@ describe("the loan quad's shape", () => {
     model.traverse((o) => { if (o.isMesh && o.visible && o.material === part('armBrackets').material && !/armBrackets|bumperBar|grabRails/.test(o.name)) frame.push(o); });
     const toFrame = (p) => Math.min(...frame.map((m) => distance(m, root.localToWorld(new THREE.Vector3(...p)))));
     for (const s of [1, -1]) {
+      for (const end of [[0.300, 0.9225, -0.540], [0.264, 0.9225, -0.660]]) {
+        expect(near('racks', [s * end[0], end[1], end[2]]), 'the rack to the end of the grab rail').toBeLessThan(0.013);
+        expect(near('grabRails', [s * end[0], end[1], end[2]]), 'the end of the grab rail').toBeLessThan(0.013);
+      }
       expect(near('noseCover', [s * POST.x, POST.top[0], POST.top[1] - 0.030]), 'the post into the nose').toBeLessThan(0.022);
       expect(near('armBrackets', [s * POST.x, 0.640, 0.984]), 'the bar between the posts').toBeLessThan(0.022);
       expect(near('racks', [s * 0.147, 0.880, 0.901]), 'the front rack to the post').toBeLessThan(0.013);
@@ -265,6 +270,35 @@ describe("the loan quad's shape", () => {
     lever.rotation.x = was;
     model.updateMatrixWorld(true);
   }, 60000);
+
+  it('has a dark opening either side of its badge, behind the mesh, from in front', () => {
+    const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, -1));
+    const seen = [part('nose'), part('grilleHoles')];
+    for (const s of [1, -1]) for (const y of [0.70, 0.75]) {
+      ray.ray.origin.copy(part('bodyRoot').localToWorld(new THREE.Vector3(s * 0.070, y, 2)));
+      expect(ray.intersectObjects(seen, false)[0]?.object.name).toBe('grilleHoles');
+    }
+  });
+
+  it('keeps everything under its seat below the half that stays on when the seat comes off', () => {
+    const lift = model.userData.seatLift;
+    const kit = buildUnderSeat(lift);
+    lift.root.add(kit);
+    model.updateMatrixWorld(true);
+    const stays = model.getObjectByName('pillionSeat');
+    const [v, down, out] = [new THREE.Vector3(), new THREE.Raycaster(), []];
+    kit.traverse((o) => {
+      if (!o.isMesh) return;
+      for (let i = 0; i < o.geometry.attributes.position.count; i++) {
+        v.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld);
+        down.set(new THREE.Vector3(v.x, 2, v.z), new THREE.Vector3(0, -1, 0));
+        const top = down.intersectObject(stays)[0];
+        if (top && v.y > top.point.y) out.push(o.name);
+      }
+    });
+    kit.removeFromParent();
+    expect(out).toEqual([]);
+  });
 
   it('steers from lock to lock with nothing on its front arms, brackets or bumper in the tyres', () => {
     const { x, z } = layout.wheels[0];

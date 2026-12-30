@@ -283,11 +283,11 @@ describe('every part of the Bruin', () => {
 const NOT_ON_THE_URSA = ['chokeLever', 'chokeLeverKnob', 'fuelTap', 'fuelTapBody', 'sedimentBowl', 'sedimentWater', 'driveSwitchHousing', 'driveSwitchRocker', 'driveSwitchRockerCap', 'diffLockHousing', 'diffLockButton', 'thermostatHousing', 'hoseClip', 'radiatorCap', 'cowlBadge', 'silencerShield'];
 const URSA_PARTS = {
   ...Object.fromEntries(Object.entries(BRUIN_PARTS).filter(([n]) => !NOT_ON_THE_URSA.includes(n))),
-  grille: [1, 'between the lamps'], nose: [1, 'the panel round it'], tailPanel: [1, 'round the tail lamp'], dealerDecal: [1, 'who lends it'], warningDecal: [1, 'its warnings'], sidePanel: [2, 'the side covers'],
+  grille: [1, 'between the lamps'], tailPanel: [1, 'round the tail lamp'], dealerDecal: [1, 'who lends it'], warningDecal: [1, 'its warnings'], sidePanel: [2, 'the side covers'],
   footL_rackAnchor: [1, 'a foot'], footR_rackAnchor: [1, 'a foot'],
 };
 /** And what it has only since. */
-const URSA_NEW = { keySwitch: 1, ignitionKey: 1, throttleBox: 1, powerSocket: 1, bumper: 1, armBrackets: 1, racks: 1, engineCovers: 1, exhaustPipe: 1, makerDecal: 2, footL_riderAnchor: 1, footR_riderAnchor: 1 };
+const URSA_NEW = { nose: 1, keySwitch: 1, ignitionKey: 1, throttleBox: 1, powerSocket: 1, bumper: 1, armBrackets: 1, racks: 1, engineCovers: 1, exhaustPipe: 1, makerDecal: 2, footL_riderAnchor: 1, footR_riderAnchor: 1 };
 
 describe('every part of the Ursa', () => {
   const on = (name) => silver.getObjectByName(name);

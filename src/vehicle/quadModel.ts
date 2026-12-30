@@ -2100,7 +2100,7 @@ export function buildQuadModel({
       o.material = blue;
     });
   }
-  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : bruin ? { half: 0.170, y: 0.775, front: -0.200, trayFront: 0.120 } : ursa ? { half: 0.165, y: 0.785, front: -0.150, trayFront: 0.110 } : rb300 ? { half: 0.140, y: 0.745, front: -0.120, trayFront: 0.110 } : hornet ? { half: 0.142, y: 0.785, front: -0.070, trayFront: -0.030 } : racer ? { half: 0.120, y: 0.785, front: -0.070, trayFront: -0.030 } : junior ? { half: 0.128, y: 0.668, front: -0.130, trayFront: -0.130 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
+  prepareSeat(quad, root, { utility: !sport, frame: silver ?? blue ?? MAT.frame, fit: farm300 ? { half: 0.131, y: 0.705, front: -0.110, trayFront: 0.190 } : bruin ? { half: 0.170, y: 0.775, front: -0.200, trayFront: 0.120 } : ursa ? { half: 0.165, y: 0.755, front: -0.150, trayFront: 0.170 } : rb300 ? { half: 0.140, y: 0.745, front: -0.120, trayFront: 0.110 } : hornet ? { half: 0.142, y: 0.785, front: -0.070, trayFront: -0.030 } : racer ? { half: 0.120, y: 0.785, front: -0.070, trayFront: -0.030 } : junior ? { half: 0.128, y: 0.668, front: -0.130, trayFront: -0.130 } : null }); // the seat comes off to get at the battery and the air box (underSeat.ts, #922)
   addHeadlightBeams(quad);
   if (rb300) quad.userData.lightAhead = 0.06; // its guard's posts stand just ahead of its lamps
   if (bruin) quad.userData.lightAhead = 0.16; // its bumper's bright bar crosses in front of its lamps (effects/vehicleLights.ts)

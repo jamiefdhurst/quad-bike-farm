@@ -117,7 +117,7 @@ export function addUrsaNose(root: THREE.Object3D, MAT: MatSet, lensMat: THREE.Ma
     const [a, b, c, d] = [[0.052, 0.780], [0.100, 0.786], [0.090, 0.672], [0.040, 0.664]].map(([x, y]): [number, number] => [s * x, y]);
     const quad = (out: number): [Vec3, Vec3, Vec3, Vec3] => [corner(...a, out), corner(...b, out), corner(...c, out), corner(...d, out)];
     const [tl, tr, br, bl] = quad(0.0040);
-    holes.push(netSkin(s > 0 ? [[bl, br], [tl, tr]] : [[br, bl], [tr, tl]], {}));
+    holes.push(netSkin(s > 0 ? [[br, bl], [tr, tl]] : [[bl, br], [tl, tr]], {}));
     mesh.push(diamondMesh(quad(0.0060), 0.0125, 0.0013));
     // Six louvres down the rail beside the tray.
     for (let i = 0; i < 6; i++) {
@@ -239,7 +239,7 @@ export const ursaSeat = seatGeometry;
 
 /** The grab rails either side of her seat, up from the rear rack's loops: not the real one's, which carries nobody; her hands are at their fixed points on them. */
 export const ursaGrabRails = (): THREE.BufferGeometry =>
-  merged(pair([[0.300, REAR_RACK.y, REAR_RACK.loop], [0.250, 0.990, -0.490], [0.250, 0.990, -0.690], [0.262, REAR_RACK.y, REAR_RACK.z0 + 0.010]], 0.0115, { bend: 0.05, steps: 3, radial: 7 }));
+  merged(pair([[0.300, REAR_RACK.y, REAR_RACK.loop], [0.250, 0.990, -0.490], [0.250, 0.990, -0.690], [0.264, REAR_RACK.y, REAR_RACK.z0 + 0.075]], 0.0115, { bend: 0.05, steps: 3, radial: 7 }));
 
 /** Where the ball of a driver's left foot goes: on the blocks in the footwell. */
 export const RIDER_FOOT: [number, number, number] = [0.370, BOARD.y + 0.008, 0.050];
