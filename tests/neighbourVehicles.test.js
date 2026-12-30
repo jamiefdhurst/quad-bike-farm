@@ -271,17 +271,24 @@ describe('her vehicles as parked in the yard (#1933)', () => {
 });
 
 describe('the bars of the neighbour\'s farm quad (#2366)', () => {
-  it('are the Farm 300\'s own, with its key, its cables and as many parts', async () => {
+  it('are the Farm 300\'s own, all of them drawn, in one mesh to a material as nobody works them', async () => {
     const { buildAllModels } = await import('./helpers/vehicleModels.js');
     const { buildFarmQuad } = await import('../src/vehicle/neighbourVehicles.ts');
     const [{ model }] = await buildAllModels(['farm300']);
-    const parts = (quad) => {
-      const names = [];
-      quad.getObjectByName('handlebars').traverse((o) => { if (o.isMesh) names.push(o.name); });
-      return names.sort();
+    const drawn = (quad) => {
+      let [triangles, meshes] = [0, 0];
+      const plain = new Set();
+      quad.getObjectByName('handlebars').traverseVisible((o) => {
+        if (!o.isMesh) return;
+        meshes++;
+        triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+        if (!o.material.map) plain.add(o.material);
+      });
+      return { triangles, meshes, plain: plain.size };
     };
-    const hers = buildFarmQuad(0x4c6a3c);
-    for (const n of ['ignitionKey', 'brakeCable', 'throttleCable', 'dashHousing']) expect(hers.getObjectByName(n), n).toBeTruthy();
-    expect(parts(hers)).toEqual(parts(model));
+    const [hers, yours] = [drawn(buildFarmQuad(0x4c6a3c)), drawn(model)];
+    expect(hers.triangles).toBe(yours.triangles);
+    expect(hers.meshes).toBeLessThan(yours.meshes * 0.6);
+    expect(hers.plain).toBe(yours.plain);
   });
 });

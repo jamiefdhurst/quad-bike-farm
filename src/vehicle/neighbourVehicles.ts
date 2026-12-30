@@ -3,7 +3,7 @@ import { buildQuadModel, poseSuspension } from './quadModel.ts';
 import { REAR_RACK } from './farm300Body.ts';
 import { buildTipTrailerModel, TIP_TRAILER_SPEC } from './tipTrailerModel.ts';
 import { WHEELS } from './quadPhysics.ts';
-import { rod } from './quadGeometry.ts';
+import { mergeStatic, rod } from './quadGeometry.ts';
 import { context2d } from '../core/pageElement.ts';
 import type { QuadLook, TrailerLook } from '../world/neighbourFarm.ts';
 
@@ -137,6 +137,19 @@ function crateParts(w: number, h: number, d: number, mat: THREE.Material): THREE
   });
 }
 
+/** Nobody works her quad's controls, so what the Farm 300 keeps apart on its bars to move is one mesh to a material here, and what only shows while it is worked goes. */
+function stillBars(bars: THREE.Object3D): void {
+  const hidden: THREE.Object3D[] = [];
+  bars.traverse((o) => {
+    if (!o.visible && !o.name.endsWith('Hands')) hidden.push(o);
+    if (o === bars) return;
+    delete o.userData.keep;
+    if (o instanceof THREE.Mesh) o.name = '';
+  });
+  for (const o of hidden) o.removeFromParent();
+  mergeStatic(bars);
+}
+
 /**
  * The farm quad: the Farm 300 body (front and rear racks) in the layout's green, worn: its paint chalked and thin (`look.fade`), a plastic crate bungeed to the
  * rear rack, a dog's blanket over the seat and dried mud on the boards behind its pegs.
@@ -146,6 +159,8 @@ export function buildFarmQuad(colour: THREE.ColorRepresentation | undefined, loo
   poseSuspension(object, FARM_QUAD_LAYOUT.wheels.map((w) => w.radius)); // parked level on its wheels: unposed, its springs point straight up through its mudguards
   const root = object.getObjectByName('bodyRoot');
   if (!root) throw new TypeError('The farm quad has no bodyRoot');
+  const bars = root.getObjectByName('handlebars');
+  if (bars) stillBars(bars);
   const random = rnd(look.seed);
   // The paint: chalked towards a dusty green-grey and dulled, so it reads as years out in the weather and not the showroom's. (Its own material, per quad.)
   const panel = root.getObjectByName('frontPanel');
