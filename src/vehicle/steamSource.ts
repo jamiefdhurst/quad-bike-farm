@@ -1,5 +1,5 @@
 // Where steam off a hot engine leaves the vehicle (#916). A water-cooled engine boils its coolant, so the steam comes out at the radiator:
-// through the grille and from under the bonnet's front edge on a car, a tractor or a UTV, behind the front rack or in the shroud's nose on a quad. An air-cooled
+// through the grille and from under the bonnet's front edge on a car, a tractor or a UTV, behind the front rack or out of the opening in the nose on a quad. An air-cooled
 // quad's engine sits under the seat, so its hot metal steams from there. Pure: quadUnit.js turns the answer into a point in the world.
 
 /** How far above the seat anchor an air-cooled engine's steam starts, in metres. */

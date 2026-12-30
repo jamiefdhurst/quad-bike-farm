@@ -4,10 +4,10 @@ import { bentTube, rod } from './quadGeometry.ts';
 import { cableGeometry, hoseGeometry } from '../world/kits/cables.ts';
 import { partMark } from './partMarks.ts';
 import type { MatSet } from './detail/parts.ts';
-import { HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
+import { HORNET_VBARS, barAt, hornetCross, HORNET_FOOTREST, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE } from './hornetBody.ts';
 
 // Parts the Hornet had before it was built again from photos (#2334) and other machines still wear: the kids' quad its footrests, its open engine
-// bay (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable) and its bars, the Adder and the Asp the bumper, and
+// bay (carb, intake, airbox, the choke plunger's housing, the fuel hose, the throttle cable) and its bars, and
 // several the frame's silver and the choke's symbol. Each takes the machine's materials (`MAT`, as quadModel has them) and adds to the frame it
 // is given. The Hornet's own are in hornetChassis.ts, hornetBars.ts and hornetPlastics.ts.
 
@@ -46,18 +46,6 @@ export function addHornetFootrests(root: THREE.Object3D, MAT: MatSet, silver: TH
     // The heel guard at the back: an upright loop.
     pipe(mx(s, [[R.x0, R.y + 0.006, R.z0], [R.x0 + 0.02, R.y + 0.1, R.z0 - 0.01], [R.x1 - 0.1, R.y + 0.11, R.z0]]), 0.009, silver, root, { bend: 0.03, steps: 3 });
   }
-}
-
-/** The bumper: a silver tube loop across the nose tied back to each lower rail, and the skid plate under it. */
-export function addHornetBumper(root: THREE.Object3D, MAT: MatSet, silver: THREE.Material, back = 0): void {
-  // back: how much further back it all sits (the orange's, under its shorter nose: racerBody.js `RACER_BUMPER_BACK`)
-  const B = HORNET_BUMPER;
-  const z = B.z - back;
-  const rz = B.rail.z - back;
-  pipe([[-B.rail.x, B.rail.y, rz], [-B.x, B.y, z], [B.x, B.y, z], [B.rail.x, B.rail.y, rz]], 0.016, silver, root, { bend: 0.09, steps: 5 });
-  tube([-B.x * 0.62, B.y, z], [-B.rail.x * 0.9, 0.5, 0.85 - back], 0.011, silver, root, 6);
-  tube([B.x * 0.62, B.y, z], [B.rail.x * 0.9, 0.5, 0.85 - back], 0.011, silver, root, 6);
-  rbox(0.34, 0.012, 0.24, 0.004, MAT.alloy, 0, 0.405, 0.92 - back, root, 'skidPlate');
 }
 
 /**

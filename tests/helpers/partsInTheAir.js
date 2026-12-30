@@ -29,7 +29,6 @@ export const IN_THE_AIR = {
   airFilter: ['clipper', 'hartley'],
   sump: ['plover', 't185'],
   drainPlug: ['crag', 'vauclair'],
-  radiatorCap: ['adder'],
   hoseClip: ['hartley'],
   podClamp: ['hartley'],
   bleedScrew: ['yak'],

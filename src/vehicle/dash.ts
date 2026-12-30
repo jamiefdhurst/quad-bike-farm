@@ -714,7 +714,7 @@ function buildAdder(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const O = { ox: 47, oy: 40 };
-  housing(group, { x: 34, y: 28, w: 26, h: 24, r: 3, ...O, material: new THREE.MeshStandardMaterial({ color: 0x202020, roughness: 0.5 }), depth: 0.03 });
+  housing(group, { x: 34, y: 28, w: 26, h: 24, r: 3, ...O, material: new THREE.MeshStandardMaterial({ color: 0x202020, roughness: 0.5 }), depth: 0.03, around: 4, bevels: 1 });
   const face = mmPanel({ x: 30, y: 26, w: 34, h: 96, ...O });
   group.add(face.mesh);
   const gate = changeGate();

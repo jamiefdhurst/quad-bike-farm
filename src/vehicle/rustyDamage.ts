@@ -15,8 +15,9 @@ const WEBS_AT: Record<string, { ahead: [number, number, number]; behind: [number
   farm300: { ahead: [0.22, 0.882, 0.936], behind: [0.35, 0.916, -1.0] }, // narrower, its front one's highest rail the hoop's
   bruin: { ahead: [0.28, 0.895, 0.968], behind: [0.35, 0.9225, -1.106] },
   rb300: { ahead: [0.26, 0.828, 0.885], behind: [0.28, 0.9235, -0.997] },
+  adder: { ahead: [0.10, 0.536, 0.822], behind: [0.09, 0.770, -0.892] }, // it has no racks: its bumper's bar and its grab loop
 };
-const OPEN_ENGINE = ['hornet']; // (the orange's shroud hides its engine)
+const OPEN_ENGINE = ['hornet']; // (the Adder's shows now too, but nothing has ever nested in it)
 
 type Span = [number, number];
 

@@ -62,7 +62,7 @@ export class LPlateSet {
     const own = kind === 'quad' ? kitFit(model).lPlate : undefined; // each quad's back is its own shape
     const { x, y, z } = own ?? p;
     this.plate.position.set(x, y, z);
-    this.plate.rotation.set(own?.lean ?? 0, p.ry, 0);
+    this.plate.rotation.set(own?.lean ?? 0, p.ry + (own?.turn ?? 0), 0);
     model.add(this.plate);
   }
 }
