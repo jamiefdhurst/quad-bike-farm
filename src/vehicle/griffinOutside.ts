@@ -326,11 +326,11 @@ export function addGriffinOutside(root: THREE.Group, mats: GriffinMats, { reg, o
     const can = (g: THREE.BufferGeometry, mat: THREE.Material, name: string, z: number) => add(g, mat, root, name).position.set(NX, 0.22, ez + z);
     const k = own ? 1 : 0.58; // how thick it is, against hers
     const steel = own ? M.chrome : M.rust;
-    const wall = (r: number, inner: number, long: number) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a * k, h)), 20).rotateX(Math.PI / 2);
+    const wall = (r: number, inner: number, long: number, sides = 20) => new THREE.LatheGeometry([[inner, long / 2], [inner, -long / 2], [r, -long / 2], [r, long / 2]].map(([a, h]) => new THREE.Vector2(a * k, h)), sides).rotateX(Math.PI / 2);
     can(wall(0.055, 0.0535, 0.22), steel, 'silencer', 0.1);
     can(wall(0.053, 0.047, 0.2), M.black, 'silencerLiner', 0.105);
     can(new THREE.TorusGeometry(0.0525 * k, 0.007 * k, 6, 20), steel, 'silencerLip', 0);
     can(new THREE.CircleGeometry(0.048 * k, 20).rotateY(Math.PI), M.black, 'silencerBaffle', 0.14);
-    can(wall(0.022, 0.018, 0.04), M.black, 'silencerMouth', 0.12);
+    can(wall(0.022, 0.018, 0.04, 12), M.black, 'silencerMouth', 0.12); // small, black and deep inside
   }
 }
