@@ -58,7 +58,7 @@ import {
   addJuniorBay, addJuniorExhaust, addJuniorFeet, addJuniorFrame, addJuniorSwingarm, buildJuniorEngine, juniorBeam, juniorHubOut, juniorRim, juniorTapBody, juniorTapLever, JUNIOR_CARB, JUNIOR_CHAIN, JUNIOR_FOOT,
   JUNIOR_KIT, JUNIOR_PIVOT, JUNIOR_TAP_AT,
 } from './juniorChassis.ts';
-import { BRUIN_TAP, buildBruinBars } from './bruinBars.ts';
+import { BRUIN_BOWL_X, BRUIN_TAP, buildBruinBars } from './bruinBars.ts';
 import { buildJuniorBars, juniorCapGeometry, juniorChoke, JUNIOR_CROSS } from './juniorBars.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addFrontBrake } from './bruinDetail.ts';
@@ -1997,7 +1997,7 @@ export function buildQuadModel({
       ];
   if (!racer && !junior && !farm300 && !bruin && !rb300 && !hornet) add(loftGeometry(tankStations, { exponent: style === 'utility2' || ursa || farm ? 5 : race ? 6 : 3.2 }), paint, root, 'tank');
   if (junior) buildJuniorTap(root);
-  else if (bruin) buildSedimentBowl(root, BRUIN_TAP[0] - 0.014, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
+  else if (bruin) buildSedimentBowl(root, BRUIN_BOWL_X, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
   else if (rb300) buildSedimentBowl(root, 0.17, RB300_TAP[1], RB300_TAP[2]); // and so is the green's (rb300Bars.ts)
   else buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
   const tankCap = add(farm300 || bruin || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)

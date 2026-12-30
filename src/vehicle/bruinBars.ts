@@ -18,6 +18,8 @@ import { paletteMaterial } from '../world/kits/palette.ts';
 // too, as they are worked from the seat. The grips' two points each side are the game's: a rider's hands are fixed to them.
 
 export const BRUIN_BAR: HalfBar = [[0.433, 0.0725, -0.070], [0.318, 0.0675, -0.042], [0.196, 0.0625, -0.0115], [0.105, 0.0150, -0.0080], [0.040, 0.0100, -0.0080]];
+/** Where the model stands the bars, in the quad's own frame. */
+const BARS_AT: Vec3 = [0, 1.0, 0.46];
 const TUBE = 0.0112;
 /** Where along the bar each thing's middle is: the switches hard against the grip, the perches and the reservoir inboard of them. */
 export const BRUIN_AT = { switches: 0.2850, perch: 0.2425, drive: 0.2840, reservoir: 0.2260 } as const;
@@ -65,9 +67,9 @@ export function bruinBarCover(): THREE.BufferGeometry {
   };
   return netSkin(fairNet([
     row([-0.004, 0.026], 0, [-0.002, 0.024], [0.006, 0.014], 0.62),
-    row([0.030, 0.026], 0, [0.036, 0.022], [0.040, 0.013], 0.62),
-    row([0.049, 0.004], 0.004, [0.056, 0.000], [0.054, -0.006], 0.62),
-    row([0.045, -0.032], 0.010, [0.055, -0.036], [0.050, -0.030], 0.62),
+    row([0.030, 0.026], 0, [0.035, 0.022], [0.037, 0.013], 0.62),
+    row([0.040, 0.004], 0.003, [0.0455, 0.000], [0.0455, -0.006], 0.62),
+    row([0.038, -0.032], 0.008, [0.0450, -0.036], [0.0440, -0.030], 0.62),
     row([0.024, -0.064], 0.003, [0.034, -0.068], [0.026, -0.046], 0.62),
     row([-0.008, -0.066], 0, [-0.012, -0.070], [-0.002, -0.034], 0.62),
   ], { along: 2, across: 2 }), { crease: 0.7 });
@@ -155,7 +157,7 @@ function addLeft(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof dec
   pawl.applyMatrix4(slot);
   bars.add(pawl);
   put(merged([box(0.0080, 0.0070, 0.0040, 0, 0.0020, 0, 0.0010), box(0.0080, 0.0032, 0.0140, 0.0010, 0.0060, 0.0050, 0.0010)]), red(), pawl);
-  put(cableGeometry([arm(0.0510, 0.0305, 0.0038), [0.158, 0.080, 0.050], [0.108, 0.044, 0.046], [0.060, 0.004, 0.024], [0.030, -0.040, 0.004]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, bars, 'brakeCable');
+  put(cableGeometry([arm(0.0510, 0.0305, 0.0038), [0.150, 0.054, 0.018], [0.122, 0.033, 0.004], [0.088, 0.016, 0.000], [0.050, -0.002, 0.006], [0.030, -0.040, 0.004]], 0.0042, { sag: 0.004, steps: 5, radial: 5 }), MAT.rubber, bars, 'brakeCable');
 }
 
 function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof decalSheet>): void {
@@ -220,7 +222,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
   put(cableGeometry([[to.x, to.y, to.z], [-0.158, 0.064, -0.026], [-0.108, 0.030, -0.026], [-0.060, 0.008, -0.020], [-0.030, -0.040, -0.004]], 0.0036, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars, 'throttleCable');
   const banjo = at(-0.0320, 0.0400, 0.0060);
   put(merged([rod(banjo, at(-0.0410, 0.0380, 0.0060), 0.0066, 8), hexBolt([0.0020, -0.0170, -0.0060], [0.0020, -0.0170, 0.0060], 0.0050).applyMatrix4(R)]), MAT.steel, bars);
-  put(cableGeometry([at(-0.0390, 0.0380, 0.0060), [-0.150, 0.070, 0.044], [-0.106, 0.038, 0.044], [-0.060, 0.002, 0.024], [-0.026, -0.040, 0.006]], 0.0044, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars);
+  put(cableGeometry([at(-0.0390, 0.0380, 0.0060), [-0.148, 0.048, 0.014], [-0.122, 0.033, 0.002], [-0.086, 0.016, 0.000], [-0.050, -0.002, 0.008], [-0.026, -0.040, 0.006]], 0.0044, { sag: 0.003, steps: 5, radial: 5 }), MAT.rubber, bars);
 }
 
 /** The handlebars with everything the game works on them, and what is worked from the seat but stands on the body: the drive lever, and the key, which turns with the dash's readings. */
@@ -238,10 +240,11 @@ export function buildBruinBars(MAT: MatSet): { bars: THREE.Group; onBody: THREE.
   addLeft(bars, MAT, sheet);
   addRight(bars, MAT, sheet);
   const dash = buildDash('bruin');
-  dash.group.position.set(...DASH_PLACE.bruin.pos);
+  // The dash is the body's, in its cowl (bruinDeck.ts), as the real one's is: it stays where it is as the bars turn under it.
+  const [x, y, z] = DASH_PLACE.bruin.pos;
+  dash.group.position.set(x, y + BARS_AT[1], z + BARS_AT[2]);
   dash.group.rotation.x = DASH_PLACE.bruin.tilt;
   dash.group.userData.keep = true;
-  bars.add(dash.group);
   bars.userData.dash = dash;
   bars.userData.podMount = dash.mount;
   bars.userData.chokeGroup = bars.getObjectByName('chokeLever');
@@ -249,11 +252,11 @@ export function buildBruinBars(MAT: MatSet): { bars: THREE.Group; onBody: THREE.
   const key = buildBruinKey(MAT, sheet);
   const { update } = dash;
   dash.update = (s) => { update(s); key.turn(!!s.keyOn); };
-  return { bars, onBody: [buildBruinRange(MAT, sheet), key.group, buildBruinTap(MAT, sheet)] };
+  return { bars, onBody: [dash.group, buildBruinRange(MAT, sheet), key.group, buildBruinTap(MAT, sheet)] };
 }
 
 /** Where the drive lever's gaiter stands, between the tank's side cover and the mudguard by your left knee, and how far it leans to H and back to L (poseRangeLever). */
-export const BRUIN_RANGE = { at: [0.2740, 0.7820, 0.2150], lean: 0.3 } as const;
+export const BRUIN_RANGE = { at: [0.2800, 0.7820, 0.2020], lean: 0.3 } as const;
 
 /** The drive lever: a stepped rubber gaiter on a black shelf, and a rounded square knob with the gate cut in its top. Ours has the two ranges only, as the reverse is a button. */
 export function buildBruinRange(MAT: MatSet, sheet: ReturnType<typeof decalSheet>): THREE.Group {
@@ -262,19 +265,19 @@ export function buildBruinRange(MAT: MatSet, sheet: ReturnType<typeof decalSheet
   g.name = 'rangeLeverMount';
   g.position.set(...BRUIN_RANGE.at);
   const oblong = (w: number, l: number, y: number, h: number, edge = 0.0024, z = 0) => plate(rounded(w, l, Math.min(w, l) * 0.34, 2), y, h, edge).rotateX(-Math.PI / 2).translate(0, 0, z);
-  put(merged([oblong(0.0780, 0.1180, -0.0360, 0.0320, 0.0060), oblong(0.0880, 0.1260, -0.0070, 0.0090, 0.0030)]), MAT.plastic, g, 'rangeGate');
-  put(merged([oblong(0.0700, 0.1040, 0.0010, 0.0140, 0.0040), oblong(0.0600, 0.0880, 0.0130, 0.0130, 0.0040)]), MAT.rubber, g);
+  put(merged([oblong(0.0880, 0.1480, -0.0360, 0.0320, 0.0060), oblong(0.1000, 0.1600, -0.0070, 0.0090, 0.0030)]), MAT.plastic, g, 'rangeGate');
+  put(merged([oblong(0.0880, 0.1380, 0.0010, 0.0240, 0.0060), oblong(0.0770, 0.1160, 0.0230, 0.0220, 0.0060)]), MAT.rubber, g);
   const tag = put(printed(label, 0.0720, 0, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)), sheet.material, g, 'rangeLabels');
-  tag.position.set(0.0010, 0.0850, 0.1450); // lying on the mudguard ahead of it
+  tag.position.set(-0.0050, 0.0850, 0.1580); // lying on the mudguard ahead of it
   tag.rotation.x = 0.963;
   const lever = new THREE.Group();
   lever.name = 'rangeLever';
   lever.userData.keep = true;
   g.add(lever);
-  put(merged([oblong(0.0500, 0.0700, 0.0200, 0.0170, 0.0044), oblong(0.0390, 0.0520, 0.0350, 0.0140, 0.0040), oblong(0.0270, 0.0330, 0.0470, 0.0120, 0.0036), rod([0, 0.0500, 0], [0, 0.0760, 0], 0.0082, 9)]), MAT.rubber, lever);
-  const knob = new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 + 0.42)).setPosition(0, 0.0860, 0);
-  put(merged([plate(rounded(0.0400, 0.0430, 0.0130, 3), -0.0130, 0.0150, 0.0050), plate(rounded(0.0380, 0.0410, 0.0125, 3), 0.0000, 0.0085, 0.0040)]).applyMatrix4(knob), MAT.frame, lever, 'rangeGrip');
-  put(mergeGeometries([printed(letters, 0.0800, 0.0040, 0, 0.0088), ...[[-0.0070, 0.0125], [-0.0070, -0.0065]].map(([x, y]) => printed(line, 0.0062, x, y, 0.0088, Math.PI / 2))]).applyMatrix4(knob), sheet.material, lever);
+  put(merged([oblong(0.0650, 0.0920, 0.0380, 0.0260, 0.0064), oblong(0.0500, 0.0680, 0.0620, 0.0230, 0.0060), oblong(0.0340, 0.0430, 0.0830, 0.0200, 0.0056), rod([0, 0.0980, 0], [0, 0.1300, 0], 0.0105, 9)]), MAT.rubber, lever);
+  const knob = new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2 + 0.42)).setPosition(0, 0.1450, 0);
+  put(merged([plate(rounded(0.0520, 0.0560, 0.0170, 3), -0.0170, 0.0200, 0.0066), plate(rounded(0.0494, 0.0534, 0.0165, 3), 0.0000, 0.0110, 0.0052)]).applyMatrix4(knob), MAT.frame, lever, 'rangeGrip');
+  put(mergeGeometries([printed(letters, 0.1040, 0.0052, 0, 0.0113), ...[[-0.0090, 0.0163], [-0.0090, -0.0085]].map(([u, v]) => printed(line, 0.0080, u, v, 0.0113, Math.PI / 2))]).applyMatrix4(knob), sheet.material, lever);
   lever.rotation.x = BRUIN_RANGE.lean; // forward, in H
   return g;
 }
@@ -306,6 +309,8 @@ export function buildBruinKey(MAT: MatSet, sheet: ReturnType<typeof decalSheet>)
 
 /** Where the fuel tap is let into the cover under the tank, on the right. */
 export const BRUIN_TAP: Vec3 = [-0.224, 0.795, 0.225];
+/** How far out its sediment bowl hangs: in behind the cover, as the real one shows nothing under its tap. */
+export const BRUIN_BOWL_X = -0.2060;
 
 /** The fuel tap: a round recess in a raised ring, ON, RES and OFF round it, and a winged knob that turns in it, its long end pointing at the word. */
 export function buildBruinTap(MAT: MatSet, sheet: ReturnType<typeof decalSheet>): THREE.Group {

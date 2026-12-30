@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { jobSpec, specProblems } from '../src/workshop/handJob.ts';
 import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
+import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { POD, poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
 import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
@@ -489,5 +490,35 @@ describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again fro
     m.traverseVisible((o) => { if (o.isMesh && !o.material.transparent) (/Cable$/.test(o.name) ? cables : solids).push(o); });
     expect(cables.length).toBeGreaterThan(1);
     expect(openTubeEnds(cables, solids)).toEqual([]);
+  });
+});
+
+describe('the dash of the bruin in its cowl', () => {
+  it('stays with the body as the bars turn, and nothing on them meets it or the cowl at full lock', () => {
+    const at = (name) => blue.getObjectByName(name);
+    expect(at('handlebars').getObjectByName('dash')).toBeUndefined();
+    const lock = QUAD_SPECS.find((s) => s.id === 'bruin').vehicle.maxSteerDeg * (Math.PI / 180) * (blue.userData.steerGain ?? 0.85);
+    const round = [at('innerWings'), at('dashHousing')];
+    const ray = new THREE.Raycaster();
+    for (const turn of [0, lock, -lock]) {
+      at('handlebars').rotation.y = turn;
+      blue.updateMatrixWorld(true);
+      const met = new Set();
+      at('handlebars').traverse((m) => {
+        if (!m.isMesh) return;
+        const v = new THREE.Vector3();
+        for (let i = 0; i < m.geometry.attributes.position.count; i++) {
+          v.fromBufferAttribute(m.geometry.attributes.position, i).applyMatrix4(m.matrixWorld);
+          if (v.y < 0.99 || v.y > 1.046) continue; // between the cover under the bars and the dash's tub, where the cowl's neck is
+          const from = new THREE.Vector3(0, v.y, 0.455);
+          ray.set(from, v.clone().sub(from).normalize());
+          ray.far = from.distanceTo(v);
+          if (ray.intersectObjects(round, false).length) met.add(`${m.name || m.parent.name} at ${v.toArray().map((n) => n.toFixed(3))}`);
+        }
+      });
+      expect([...met], `turned ${turn.toFixed(2)}`).toEqual([]);
+    }
+    at('handlebars').rotation.y = 0;
+    blue.updateMatrixWorld(true);
   });
 });

@@ -31,8 +31,8 @@ export function bruinDashHousing(): THREE.Mesh {
     const [u, v] = at(x, y);
     return turned([u, v, -0.0370], [u, v, -1], [[0.0082, 0], [0.0082, 0.0016], [0.0074, 0.0030], [0.0040, 0.0038], [0.0001, 0.0040]], 14);
   });
-  // The tub tapers in behind the hood, down to where it stands on the cowl.
-  const tub = plate(outline(2), -0.0355, 0.0560, 0.0060);
+  // The tub behind the hood, shallow enough to clear the bars' cover as it turns under it; the cowl (bruinDeck.ts) closes round it.
+  const tub = plate(outline(2), -0.0355, 0.0400, 0.0060);
   const mesh = new THREE.Mesh(merged([rim, tub, ...buttons]), charcoal);
   mesh.name = 'dashHousing';
   return mesh;
