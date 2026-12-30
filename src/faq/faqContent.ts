@@ -57,8 +57,8 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['Single race seat: nobody on the back.', 'Water-cooled, so it stays cooler, unless the hose is weeping.', 'The lights rocker (P) is by the left grip, and the pod inside it has the choke lever and the kill switch.', 'The pull-start is on O.'],
   },
   asp: {
-    blurb: 'The Viper Asp 50, a 50cc kids’ quad, two thirds the size of the others and bulky for it, in faded pink with a blue seat. Jess insists on riding it anyway.',
-    tips: ['One seat, no reverse.', 'Pull-start (O) as well as the key.', 'No lights at all: the key, the choke knob on the carb and the fuel tap are all it has.'],
+    blurb: 'The Viper Asp 50, a 50cc kids’ quad, two thirds the size of the others: a steep little pink nose, a scooped blue seat and its engine in the open. Jess insists on riding it anyway.',
+    tips: ['One seat, no reverse.', 'Pull-start (O) as well as the key.', 'No lights at all: the key is on the clamp of the bars, and the choke knob and the fuel tap are on the left under the tank.'],
   },
   tz65: {
     blurb: 'The Tamura TZ 65, a sun-faded blue small motocross bike with gold forks, a high front fender and a silver silencer. Two wheels, one seat, and it leans into corners like a proper bike.',
