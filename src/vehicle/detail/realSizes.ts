@@ -17,7 +17,7 @@ export const REAL_SIZES: Record<string, RealSize> = {
   hornet: { length: 1735, width: 1035, height: 1040, wheelbase: 1115, track: 790, tyre: 520 }, // length, width and height from the maker's owner's manual, which gives the wheelbase as 1,100: that sets its wheels, so it stays
   adder: { length: 1830, width: 1175, height: 1105, wheelbase: 1240, track: 925, tyre: 520 }, // the maker's wheelbase was 1,280 (#2335): this one sets where its wheels are (#235), which stay, so its body is built to the 1,280 and they are 3 cm further apart than they would be
   asp: { length: 1045, width: 640, height: 680, wheelbase: 765, track: 495, tyre: 355 }, // as published for the 1985 to 1990 ones (#2336), the track from its width and its tyres' 145 mm; the game's wheels stand further out, as its handling has them
-  tz65: { length: 1625, width: 750, height: 990, wheelbase: 1145, track: 0, tyre: 460 }, // read from the side photo: tyre to tyre it is 1.42 wheelbases, the bars top out at 0.86
+  tz65: { length: 1615, width: 760, height: 1000, wheelbase: 1140, track: 0, tyre: 464 }, // as published, the tyre off the photos (#2338)
   plover: { length: 1930, width: 700, height: 1020, wheelbase: 1300, track: 0, tyre: 620 }, // the book: 76 in long, 51 in wheelbase, 2.75-19 tyres, the bars about 40 in up
   shepherd: { length: 2085, width: 840, height: 1130, wheelbase: 1330, track: 0, tyre: 670 }, // the book: 2,085 long, 840 over the bars, 1,130 high, 1,330 wheelbase, 2.75-21 and 4.10-18 tyres
   clipper: { length: 2100, width: 1150, height: 1150, wheelbase: 1120, track: 780, tyre: 480 }, // a 42 inch deck tractor: about 2.1 m with the box, 1.15 m over the deck and its chute

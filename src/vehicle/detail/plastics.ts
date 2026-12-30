@@ -159,6 +159,14 @@ export function turnedEdge(net: Net, side: NetSide, { thick = 0.004, back = 0.01
   return netSkin(rows, { crease: 0.6 });
 }
 
+/**
+ * A bike's panel (#2338): one thin skin with nothing behind it, seen from both sides, so every one of its free edges (`edges`, all four unless told) is
+ * turned in by the same `thick`. Draw it in a material with both faces (`bothFaces`). An edge that comes to a point is left out by the caller.
+ */
+export function thinPanel(net: Net, { edges = ['first', 'last', 'start', 'end'], thick = 0.0028, back = 0.005, crease = 0.6 }: { edges?: readonly NetSide[]; thick?: number; back?: number; crease?: number } = {}): THREE.BufferGeometry {
+  return mergeGeometries([netSkin(net, { crease }), ...edges.map((e) => turnedEdge(net, e, { thick, back }))]);
+}
+
 /** What shuts the groove beside one free edge to the light: a strip `deep` metres behind the skin, reaching `under` metres back beneath it and `over` past it, behind its neighbour. */
 export function behindEdge(net: Net, side: NetSide, { deep = 0.012, under = 0.012, over = 0.018, from = 0, to = Infinity }: { deep?: number; under?: number; over?: number; from?: number; to?: number } = {}): THREE.BufferGeometry {
   return netSkin(edgeOf(net, side, from, to).map(({ at, inside, out }): Vec3[] => {
@@ -332,6 +340,10 @@ export const KIT: Kit = {
     {
       name: 'turnedEdge', about: 'The plastic\'s thickness along a free edge, with the lip turned in under it', takes: 'net, side, { thick, back, from, to }',
       sample: () => mesh(turnedEdge(fairNet(SAMPLE), 'last'), cabMats().plastic),
+    },
+    {
+      name: 'thinPanel', about: 'A bike\'s thin panel, seen from both sides, all its edges turned in by one thickness', takes: 'net, { edges, thick, back, crease }',
+      sample: () => mesh(thinPanel(fairNet(SAMPLE)), bothFaces(cabMats().plastic)),
     },
     {
       name: 'gapPlate', about: 'A plate over a gap in a net, with holes through it for lamps and a grille', takes: 'net, gap, holes, deep',

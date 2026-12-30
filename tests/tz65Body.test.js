@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { TZ_WHEELS, TZ_RAKE, forkZ, TZ_BARS_AT, TZ_FORK, TZ_FRONT_FENDER, TZ_FRAME, TZ_SIDE_BOARD, TZ_CARB, TZ_EXHAUST, TZ_ENGINE, TZ_SEAT, TZ_BARS } from '../src/vehicle/tz65Body.ts';
+import { BOARD_RIGHT, TZ_SCALE, TZ_WHEELS, TZ_RAKE, forkZ, TZ_BARS_AT, TZ_FORK, TZ_FRONT_FENDER, TZ_FRAME, TZ_SIDE_BOARD, TZ_CARB, TZ_EXHAUST, TZ_ENGINE, TZ_SEAT, TZ_BARS } from '../src/vehicle/tz65Body.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { CHOKE_STYLES, TAP_STYLES } from '../src/vehicle/controls.ts';
 import { DASH_STYLES } from '../src/vehicle/dash.ts';
@@ -43,36 +43,33 @@ describe('the mini moto’s numbers', () => {
     expect(F.cradle.at(-1)).toEqual(F.rear.at(-1));
   });
 
-  it('keep the seat top at the rider’s anchor (0.78) and the grips at their fixed point', () => {
+  it('keep the seat top where the real one’s is, 755 mm up at our scale, and the grips at their fixed point', () => {
     const top = Math.max(...TZ_SEAT.filter((s) => s.z <= -0.18 && s.z >= -0.3).map((s) => s.y1));
-    expect(top).toBeGreaterThan(0.73);
-    expect(top).toBeLessThan(0.78);
+    expect(Math.abs(top - 0.755 * TZ_SCALE)).toBeLessThan(0.02); // measured again off the photos (#2338): the riders sit down on it by the anchor's perch
     expect(TZ_BARS.grip).toEqual([0.27, 0.057, -0.036]);
   });
 
-  it('leave the side boards behind the carb’s choke so the plunger shows, and the exhaust outboard of the board', () => {
+  it('leave the side boards behind the carb’s choke so the plunger shows, and the silencer inside the right board’s swell', () => {
     expect(TZ_CARB.plungerZ).toBeGreaterThan(Math.max(...TZ_SIDE_BOARD.outline.map(([z]) => z)));
-    // The silencer clears the board's outer face (with its 3 mm bevel) along its whole length, and the pipe under the board stays outboard too.
-    for (const [x, y] of [TZ_EXHAUST.can.from, TZ_EXHAUST.can.to]) {
-      expect(Math.abs(x) - TZ_EXHAUST.can.r, `silencer at y ${y}`).toBeGreaterThan(TZ_SIDE_BOARD.x + 0.003);
-    }
-    const lowestBoardY = Math.min(...TZ_SIDE_BOARD.outline.map(([, y]) => y));
-    const boardZ = TZ_SIDE_BOARD.outline.map(([z]) => z);
-    for (const [x, y, z] of TZ_EXHAUST.path) if (y > lowestBoardY - 0.05 && z > Math.min(...boardZ) && z < Math.max(...boardZ)) expect(Math.abs(x), `pipe at y ${y}`).toBeGreaterThan(TZ_SIDE_BOARD.x);
+    // Measured again off the photos (#2338): the real one's is inside the right board, which swells out over it, and not outboard of it.
+    const [x, y, z] = TZ_EXHAUST.can.to;
+    const over = BOARD_RIGHT.flat().filter((p) => Math.abs(p[2] - z) < 0.03 && Math.abs(p[1] - y) < 0.05);
+    expect(over.length).toBeGreaterThan(0);
+    for (const p of over) expect(Math.hypot(p[0] - Math.abs(x), p[1] - y), `the board at ${p}`).toBeGreaterThan(TZ_EXHAUST.can.r - 0.004);
     expect(TZ_EXHAUST.can.to[2]).toBeLessThan(TZ_WHEELS.rearZ + 0.1); // reaches back over the rear wheel
   });
 
-  it('runs the pipe from the cylinder’s front face in a few plain bends, and ends it on the can', () => {
-    expect(TZ_EXHAUST.path.length).toBeLessThanOrEqual(6);
-    const [sx, sy, sz] = TZ_EXHAUST.path[0];
+  it('runs the header from the cylinder’s front face into the chamber, and ends that on the can', () => {
+    // Measured again (#2338): a header of its own out of the barrel, turned back up into the chamber that is sprung to it.
+    expect(TZ_EXHAUST.header.at(-1)).toEqual(TZ_EXHAUST.path[0]);
+    expect(TZ_EXHAUST.radii.length).toBe(TZ_EXHAUST.path.length);
+    const [sx, sy, sz] = TZ_EXHAUST.header[0];
     const cy = TZ_ENGINE.cylinder; // the barrel leans forward, so its front face at the pipe's height is about here
     const front = cy.z + (sy - cy.y) * Math.tan(cy.lean) + cy.r / Math.cos(cy.lean);
     expect(Math.abs(sz - front), 'pipe starts at the barrel’s face').toBeLessThan(0.02);
     expect(TZ_EXHAUST.can.from).toEqual(TZ_EXHAUST.path[TZ_EXHAUST.path.length - 1]);
-    // The long run along the right is straight: the middle points sit within 2 cm of the line between the ends of the run.
-    const [a, b] = [TZ_EXHAUST.path[3], TZ_EXHAUST.path[4]];
-    expect(Math.abs(a[0] - b[0])).toBeLessThan(0.02);
     expect(sx).toBeLessThan(0);
+    for (const [x] of TZ_EXHAUST.path) expect(x).toBeLessThan(-0.05); // all on the right
   });
 });
 

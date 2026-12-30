@@ -1,15 +1,19 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
-import { buildDash } from './dash.ts';
 import { DASH_PLACE } from './dash.ts';
 import { TZ_WHEELS, TZ_BARS_AT } from './tz65Body.ts';
-import { buildTzSpin, buildTzFork, buildTzRearBrake, addTzFrame, addTzBody, addTzPegs, addTzEngine, addTzExhaust, addTzBars, addTzDecals, silverMaterial } from './tz65Detail.ts';
+import { addTzFrame, addTzPegs, buildTzFork, buildTzRearBrake, buildTzSpin } from './tz65Chassis.ts';
+import { addTzEngine, addTzExhaust } from './tz65Engine.ts';
+import { addTzDecals, addTzPlastics } from './tz65Plastics.ts';
+import { addTzBars, buildTzKey } from './tz65Bars.ts';
+import { bothFaces } from './detail/plastics.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 
-// The mini moto (TODO 94): the Tamura TZ 65, a small motocross bike (tz65Body.js has the numbers, tz65Detail.js the
-// parts). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.js). It has two wheels in a line and really leans:
+// The mini moto (TODO 94): the Tamura TZ 65, a small motocross bike (tz65Body.ts has the numbers; its plastics, engine, chassis and
+// bars are in files of their own). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.js). It has two wheels in a line and really leans:
 // the chassis rolls under the balance in bikeLean.js (`userData.bike` tells Quad to run it). The whole front end turns about the bars'
-// vertical axis (`userData.steerPivotZ`, which quad.js reads), the fork's gold tubes with the bars and its blue legs with the wheel.
+// vertical axis (`userData.steerPivotZ`, which quad.js reads), the fork's gold tubes with the bars and its chrome legs with the wheel.
 //
 // +Z is forward and +X is the rider's left.
 
@@ -33,24 +37,24 @@ export const MOTO_LAYOUT = {
 /** The invisible box you look at to get on. */
 export const MOTO_PROXY = { w: 0.9, h: 1.2, d: 1.6 };
 
-function buildWheel(w: { front: boolean }, MAT_: typeof MAT, paint: THREE.Material) {
+function buildWheel(w: { front: boolean }, MAT_: typeof MAT, paint: THREE.Material, white: THREE.Material) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
   buildTzSpin(spin, MAT_, w.front);
-  if (w.front) buildTzFork(wheel, MAT_, paint);
+  if (w.front) buildTzFork(wheel, MAT_, paint, white);
   else buildTzRearBrake(wheel, MAT_);
   mergeStatic(wheel);
   return wheel;
 }
 
-export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
+export function buildMiniMotoModel({ bodyColor = 0x3f6fa8 }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.35, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x2b3d63, roughness: 0.7 }); // a dark faded blue foam, its own so frost on one seat is not on them all
-  const silver = silverMaterial();
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x3c639c, roughness: 0.85 }); // the woven blue top, its own so frost on one seat is not on them all
+  const white = bothFaces(paletteMaterial('plastic', { colour: 0xe9e9e6 })); // the number boards, the fork's guards and the radiator's
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
@@ -65,9 +69,9 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
   root.name = 'bodyRoot';
   body.add(root);
 
-  addTzFrame(root, MAT, silver);
-  addTzBody(root, MAT, paint, seatMat);
-  addTzEngine(root, MAT);
+  addTzFrame(root, MAT);
+  addTzPlastics(root, MAT, paint, white, seatMat);
+  addTzEngine(root, MAT, white);
   addTzExhaust(root, MAT);
   addTzPegs(root, MAT);
   addTzDecals(root);
@@ -77,12 +81,10 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
   bars.name = 'handlebars';
   bars.userData.keep = true;
   bars.position.set(TZ_BARS_AT[0], TZ_BARS_AT[1], TZ_BARS_AT[2]);
-  addTzBars(bars, MAT, paint);
-  const dash = buildDash(dashStyle);
-  const place = DASH_PLACE[dashStyle] ?? DASH_PLACE.kidsKey;
+  addTzBars(bars, MAT, white);
+  const dash = buildTzKey(white);
   dash.group.position.set(0, 0.064, 0);
-  dash.group.rotation.x = place.tilt;
-  dash.group.scale.setScalar(0.85);
+  dash.group.rotation.x = DASH_PLACE.kidsKey.tilt;
   dash.group.userData.keep = true;
   bars.add(dash.group);
   bars.userData.dash = dash;
@@ -103,6 +105,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
   const riderAnchor = new THREE.Object3D();
   riderAnchor.name = 'riderAnchor';
   riderAnchor.position.set(0, 0.78, -0.2);
+  riderAnchor.userData.perch = { forward: 0, drop: 0.032 }; // down onto the seat, which is as low as the real one's
   root.add(riderAnchor);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';
@@ -115,7 +118,7 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
 
   // Wheels sit outside the body so they don't rock with it.
   for (const w of MOTO_LAYOUT.wheels) {
-    const wheel = buildWheel(w, MAT, paint);
+    const wheel = buildWheel(w, MAT, paint, white);
     wheel.name = w.name;
     quad.add(wheel);
   }
@@ -124,6 +127,11 @@ export function buildMiniMotoModel({ bodyColor = 0x3f6fa8, dashStyle = 'kidsKey'
   addTailLights(quad);
   mergeStatic(root);
   mergeStatic(bars);
+  // From across the farm its bolts, brackets, cables and stickers aren't to be made out, so they are left out there (world/farDetail.ts).
+  const FINE: THREE.Material[] = [MAT.chrome, MAT.steel, MAT.rubber, MAT.engineDark];
+  for (const o of [...root.children, ...bars.children]) {
+    if (o instanceof THREE.Mesh && !/^(grip|peg)/.test(o.name) && (FINE.includes(o.material) || (o.material === MAT.alloy && !o.name && o.parent === bars) || /^(stripe|badge)$/.test(o.name))) o.userData.farOff = true;
+  }
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

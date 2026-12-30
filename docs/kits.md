@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-68 kit modules, 347 pieces.
+68 kit modules, 348 pieces.
 
 ## Kits by thing
 
@@ -233,7 +233,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 57 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 61 |
 
 ### Stone
 
@@ -333,7 +333,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 27 |
+| `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 29 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 19 |
 
 ### Number plates
@@ -551,8 +551,8 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `discGeometry` | A brake disc with its drilled holes and hat, optionally with a wavy edge, and the dark spots that stand for the holes; axle along x | { r, thick, holes, wave, hat } |  |  | 2 | 688 | 2 | 2 |
-| `caliperGeometry` | A caliper gripping the edge of a disc, with one or two pistons and a bleed nipple, in the disc's own frame | { r, thick, angle, pistons, side } |  |  | 1 | 156 | 1 | 2 |
+| `discGeometry` | A brake disc with its drilled holes and hat, optionally with a wavy edge, and the dark spots that stand for the holes; axle along x | { r, thick, holes, wave, hat } |  |  | 2 | 688 | 2 | 1 |
+| `caliperGeometry` | A caliper gripping the edge of a disc, with one or two pistons and a bleed nipple, in the disc's own frame | { r, thick, angle, pistons, side } |  |  | 1 | 156 | 1 | 1 |
 | `drumGeometry` | A finned drum brake and its backing plate with the brake arm and cable stop; axle along x | { r, width, fins, side } |  |  | 2 | 1,228 | 2 | 2 |
 
 ### Vehicle budgets
@@ -625,7 +625,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 8 | 16 | 8 | 27 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 8 | 16 | 8 | 26 |
 
 ### Fittings
 
@@ -680,8 +680,9 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 15 |
-| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 7 |
+| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 16 |
+| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 9 |
+| `thinPanel` | A bike's thin panel, seen from both sides, all its edges turned in by one thickness | net, { edges, thick, back, crease } |  |  | 1 | 96 | 1 | 3 |
 | `gapPlate` | A plate over a gap in a net, with holes through it for lamps and a grille | net, gap, holes, deep |  |  | 1 | 54 | 1 | 2 |
 
 ### Radios
@@ -721,10 +722,10 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `diamondMesh` | A moulded diamond mesh across a four-cornered opening | [four corners], pitch, r |  |  | 1 | 480 | 1 | 3 |
-| `expansionChamber` | A two-stroke's exhaust, swelling and narrowing along its way | points, radii, { steps, radial } |  |  | 1 | 1,372 | 1 | 2 |
-| `toothedPeg` | A foot peg of two toothed rails | w, d, teeth |  |  | 1 | 348 | 1 | 2 |
+| `expansionChamber` | A two-stroke's exhaust, swelling and narrowing along its way | points, radii, { steps, radial } |  |  | 1 | 1,372 | 1 | 3 |
+| `toothedPeg` | A foot peg of two toothed rails | w, d, teeth |  |  | 1 | 348 | 1 | 3 |
 | `finStack` | Cooling fins round a barrel or a head | [[y, w, d]...], thick, corner |  |  | 1 | 176 | 1 | 2 |
-| `piercedSheet` | A flat pressed sheet with holes through it | outline, holes, thick |  |  | 1 | 82 | 1 | 3 |
+| `piercedSheet` | A flat pressed sheet with holes through it | outline, holes, thick |  |  | 1 | 82 | 1 | 5 |
 | `spunRim` | A sports quad's spun aluminium wheel, shallow at the front and a deep bowl at the back | rimR, width, side, front |  |  | 1 | 900 | 1 | 1 |
 
 ### Steering wheels
