@@ -80,7 +80,7 @@ describe("the RB300's shape", () => {
     }
   });
 
-  it('is as long, as wide and as high as it was published, within 2 cm, and its wheels no further apart than its handling has them', () => {
+  it('is as long and as wide as it was published, within 2 cm, its bars within 3 of the published height and its wheels 4 further apart, where the hands and the handling have them', () => {
     const size = (names, axis) => {
       const box = new THREE.Box3();
       for (const n of names) box.union(new THREE.Box3().setFromObject(part(n)));
