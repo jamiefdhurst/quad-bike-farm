@@ -788,7 +788,7 @@ const besideOwn = (model: string, name: string, then: string) => (g: SceneGame, 
   return [`you are by the ${u.label}: ${then}`];
 };
 export const aspBeside = besideOwn('asp', 'kids\' quad', 'walk round it, then get on and look down at its bars');
-export const tz65Beside = besideOwn('tz65', 'mini moto', 'walk round it, then get on, turn the key and kick it over (hold O, then let go)');
+export const tz65Beside = besideOwn('tz65', 'mini moto', 'walk round it, then get on, turn the key and hold [O] and let go to kick it over');
 
 /** You beside this farm's bodged quad (#165, vehicle/bodges.ts), or the Bruin given the bodges on a farm without one, with its key off. */
 export function bodges(g: SceneGame, say: Say): string[] {

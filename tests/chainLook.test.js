@@ -146,6 +146,12 @@ describe('what the faults say', () => {
 describe('the models', () => {
   // Its links are moved in the one geometry (#1893), so what is drawn is where they are, not which geometry holds them.
   const linksOf = (drive) => Array.from(drive.chain.geometry.getAttribute('position').array);
+  // How low the lower run hangs halfway between the sprockets: a big back sprocket can reach lower than the slack does (the mini moto's, #2338).
+  const hangs = (drive) => {
+    const mid = (drive.front.position.z + drive.rear.position.z) / 2;
+    const at = drive.chain.geometry.getAttribute('position');
+    return Math.min(...Array.from({ length: at.count }, (_, i) => i).filter((i) => Math.abs(at.getZ(i) - mid) < 0.02).map((i) => at.getY(i)));
+  };
   let vehicles;
   beforeAll(async () => {
     vehicles = await buildAllModels();
@@ -163,13 +169,11 @@ describe('the models', () => {
       drive.set({ slack: 0, hook: 0, off: false, dry: 0 });
       const snugChain = linksOf(drive);
       const snugTeeth = drive.rear.geometry;
-      drive.chain.geometry.computeBoundingBox();
-      const snugMin = drive.chain.geometry.boundingBox.min.y;
+      const snugMin = hangs(drive);
       drive.set({ slack: 1, hook: 1, off: false, dry: 1 });
       expect(linksOf(drive), id).not.toEqual(snugChain);
       expect(drive.rear.geometry, id).not.toBe(snugTeeth);
-      drive.chain.geometry.computeBoundingBox();
-      expect(drive.chain.geometry.boundingBox.min.y, id).toBeLessThan(snugMin);
+      expect(hangs(drive), id).toBeLessThan(snugMin - 0.01);
       const rusty = drive.chain.material.color.r;
       const stretched = linksOf(drive);
       drive.set({ slack: 1, hook: 1, off: true, dry: 1 });
