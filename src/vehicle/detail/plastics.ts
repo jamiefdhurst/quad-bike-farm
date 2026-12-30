@@ -169,10 +169,10 @@ export function behindEdge(net: Net, side: NetSide, { deep = 0.012, under = 0.01
 
 /**
  * A flat-ish plate over the gap left in a fine net, meeting it point for point round its edge, with rounded oblong holes through it: a nose's
- * face round its lamps and grille. Each hole has walls `deep` metres back. `side` is the half the net is of: the plate covers both, mirrored
+ * face round its lamps and grille. Each hole has walls `deep` metres back, and `round` straight pieces to each of its corners (3). `side` is the half the net is of: the plate covers both, mirrored
  * about the middle, where the gap starts at the middle line.
  */
-export function gapPlate(net: Net, gap: NetGap, holes: readonly { x: number; y: number; w: number; h: number; r: number }[], deep = 0.012): THREE.BufferGeometry {
+export function gapPlate(net: Net, gap: NetGap, holes: readonly { x: number; y: number; w: number; h: number; r: number; round?: number }[], deep = 0.012): THREE.BufferGeometry {
   const [r0, r1] = gap.rows;
   const [c0, c1] = gap.cols;
   const half: Vec3[] = [];
@@ -192,11 +192,12 @@ export function gapPlate(net: Net, gap: NetGap, holes: readonly { x: number; y: 
     for (let i = 0; i + 1 < col.length; i++) if (y >= col[i + 1][1]) return lerp(col[i], col[i + 1], (y - col[i][1]) / (col[i + 1][1] - col[i][1] || 1))[2];
     return col[col.length - 1][2];
   };
-  const outline = (h: { x: number; y: number; w: number; h: number; r: number }): Vec3[] => {
+  const outline = (h: { x: number; y: number; w: number; h: number; r: number; round?: number }): Vec3[] => {
     const out: Vec3[] = [];
+    const n = h.round ?? 3;
     for (const [sx, sy, q] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) {
-      for (let i = 0; i <= 3; i++) {
-        const a = ((q + i / 3) * Math.PI) / 2;
+      for (let i = 0; i <= n; i++) {
+        const a = ((q + i / n) * Math.PI) / 2;
         const [x, y] = [h.x + sx * (h.w / 2 - h.r) + h.r * Math.cos(a), h.y + sy * (h.h / 2 - h.r) + h.r * Math.sin(a)];
         out.push([x, y, faceZ(x, y)]);
       }

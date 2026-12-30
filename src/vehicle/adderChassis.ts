@@ -19,8 +19,10 @@ import { bolts } from './hornetChassis.ts';
 const TUBE = 0.0145;
 /** The nose's blue, a little paler than the frame's. */
 export const adderBlue = (): THREE.MeshStandardMaterial => paletteMaterial('plastic', { colour: 0x2c62ac });
-/** The frame's, the engine's and the hubs': painted steel, so it dulls and chips and does not go brown at every weld. */
+/** The frame's: painted steel, so it dulls and chips and does not go brown at every weld. */
 export const adderFrameBlue = (): THREE.MeshStandardMaterial => paletteMaterial('paintedSteel', { colour: 0x1e50ab });
+/** The same blue on the engine and the wheels' middles: paint on alloy, which chips and goes chalky and never rusts. */
+export const adderEngineBlue = (): THREE.MeshStandardMaterial => paletteMaterial('plastic', { colour: 0x1e50ab });
 
 // Frame ------------------------------------------------------------------------
 
@@ -62,7 +64,7 @@ function heelGuard(): THREE.BufferGeometry[] {
 function grabLoop(): THREE.BufferGeometry[] {
   const E = ADDER_ENDS;
   const grab: Vec3[] = [[0.121, 0.742, -0.700], [0.133, 0.752, -0.780], [0.133, 0.782, E.back + E.grab], [-0.133, 0.782, E.back + E.grab], [-0.133, 0.752, -0.780], [-0.121, 0.742, -0.700]];
-  return [bentTube(grab, E.grab, { bend: 0.040, steps: 3, radial: 8 }), ...[1, -1].map((s) => box(0.030, 0.036, 0.050, s * 0.121, 0.742, -0.700, 0.004)), ...[0.070, -0.090].flatMap((d) => [box(0.068, 0.008, 0.032, 0.160, 0.712, -0.632 + d, 0.002), box(0.006, 0.050, 0.030, 0.174, 0.690, -0.632 + d, 0.001)])];
+  return [bentTube(grab, E.grab, { bend: 0.040, steps: 2, radial: 8 }), ...[1, -1].map((s) => box(0.030, 0.036, 0.050, s * 0.121, 0.742, -0.700, 0.004)), ...[0.070, -0.090].flatMap((d) => [box(0.068, 0.008, 0.032, 0.160, 0.712, -0.632 + d, 0.002), box(0.006, 0.050, 0.030, 0.174, 0.690, -0.632 + d, 0.001)])];
 }
 
 /** The frame: both cradles and backbones, the uprights the arms and the engine hang on, the tubes across, and the plates things bolt to, with the heel guards and the grab loop that are welded to it. */
@@ -96,7 +98,9 @@ export function addAdderFrame(root: THREE.Object3D, MAT: MatSet): void {
   const bushes: THREE.BufferGeometry[] = [];
   for (const [y, d] of [[A.lower, A.spreadLower], [A.upper, A.spreadUpper]]) for (const f of [1, -1]) bushes.push(new THREE.CylinderGeometry(0.0165, 0.0165, 0.040, 10).rotateX(Math.PI / 2).translate(A.inner, y, A.z + f * d));
   const column = lathe([[0.032, -0.022], [0.031, -0.004], [0.026, 0.004], [0.029, 0.010], [0.023, 0.017], [0.026, 0.023], [0.0175, 0.032]], 18).rotateX(-0.094).translate(0, 0.885, 0.4451);
-  put(merged([...bushes.flatMap((g) => [g, otherSide(g)]), column]), MAT.rubber, root);
+  // The rubber round the steering column where it comes up through the blue.
+  const collar = lathe([[0.026, -0.020], [0.025, 0.004], [0.020, 0.012], [0.016, 0.013]], 12).rotateX(-0.094).translate(0, 0.896, 0.4440);
+  put(merged([...bushes.flatMap((g) => [g, otherSide(g)]), column, collar]), MAT.rubber, root);
   const heads: Vec3[] = [[0.1525, ADDER_PIVOT[1], ADDER_PIVOT[2]], [0.1615, 0.618, 0.6205], [0.1095, 0.380, 0.240], [0.1095, 0.372, 0.165]];
   root.add(bolts([...heads, ...flipX(heads)], [[1, 0, 0], [0, 0, 1], [1, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [-1, 0, 0], [-1, 0, 0]], MAT.chrome, { size: 0.016, kind: 'hex' }));
   // The steering column, up through the nose behind the lamp.

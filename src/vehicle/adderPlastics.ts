@@ -9,7 +9,7 @@ import { bolts } from './hornetChassis.ts';
 import { decalSheet, MAKERS, MAKER_FOR, type DecalOpts, type SheetPlace } from './detail/decals.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { ADDER_RADIATOR, adderBlue } from './adderChassis.ts';
-import { bodyGeometry, guardGeometry, noseGeometry, rearGeometry, seamGeometry, tailGeometry, ventEdge } from './adderDeck.ts';
+import { capRing, bodyGeometry, guardGeometry, noseGeometry, rearGeometry, seamGeometry, tailGeometry, ventEdge } from './adderDeck.ts';
 
 // The Adder's plastics (#2335): the skins of the measured nets in adderDeck.ts, orange where the photos' machine is yellow and blue where it is
 // blue, with the slats and the mesh in its nose, what is dark behind them, the graphics and the screws that hold it on. What they stand on is in
@@ -70,7 +70,7 @@ export function addAdderPlastics(root: THREE.Object3D, MAT: MatSet, paint: THREE
   const vent = ventFill();
   put(merged([noseGeometry(), ...vent.slats]), bothFaces(adderBlue()), root, 'nose');
   put(merged([vent.funnel, seamGeometry()]), bothFaces(MAT.hole), root);
-  put(merged(vent.mesh), MAT.plastic, root);
+  put(merged([...vent.mesh, capRing()]), MAT.plastic, root);
   // The screws the photos have: the two in the nose's chin, one at each split under the seat and each mudguard's foot, and the pair on the deck behind it.
   const at: Vec3[] = [[0.078, 0.601, 0.7685], [0.143, 0.724, 0.050], [0.330, 0.5265, 0.2170], [0.130, 0.8435, -0.7030]];
   const face: Vec3[] = [[0, 0.4, 0.9], [0.93, 0.36, 0], [0, 0.2, -1], [0, 0.8, 0.6]];

@@ -72,6 +72,8 @@ const GUARD_FINE = { along: 2, across: 2 } satisfies SkinOpts;
 
 /** The tank's top under the yellow, from the well behind the bars back to the seat: the middle first, its shoulder last. */
 export const TOP: Net = [
+  // Its front lip runs on to a finger's width from the blue, as the real one's does to its column: ours stands further forward, with the bars.
+  [[0, 0.915, 0.376], [0.045, 0.911, 0.367], [0.074, 0.900, 0.347], [0.0965, 0.881, 0.314]],
   [[0, 0.904, 0.325], [0.045, 0.903, 0.322], [0.078, 0.899, 0.314], [0.093, 0.888, 0.305]],
   [[0, 0.912, 0.245], [0.045, 0.911, 0.245], [0.074, 0.909, 0.245], [0.087, 0.904, 0.245]],
   [[0, 0.920, 0.180], [0.045, 0.919, 0.180], [0.071, 0.915, 0.180], [0.083, 0.908, 0.180]],
@@ -213,10 +215,10 @@ export function bodyGeometry(): THREE.BufferGeometry {
   const inner = front.map((r) => r[0]);
   const top = fairNet(TOP, { along: 2, across: 1 }).map((r): Vec3[] => [...r.slice(0, -1), onLine(r[r.length - 1], inner)]);
   // The bowl's plate is made facing you and laid flat: x stays, up becomes forward.
-  const gap = { rows: [0, 6], cols: [0, 2] } as const;
+  const gap = { rows: [2, 6], cols: [0, 2] } as const;
   const tipped = [...top].reverse().map((r) => r.map(([x, y, z]): Vec3 => [x, -z, y]));
   const C = ADDER_CAP;
-  const bowl = gapPlate(tipped, gap, [{ x: 0, y: -C.z, w: C.r * 2, h: C.r * 2, r: C.r * 0.98 }], C.deep).rotateX(-Math.PI / 2);
+  const bowl = gapPlate(tipped, gap, [{ x: 0, y: -C.z, w: C.r * 2, h: C.r * 2, r: C.r * 0.98, round: 6 }], C.deep).rotateX(-Math.PI / 2);
   const turned = netSkin(tipped, { crease: 0.5, gap, flip: false }).rotateX(-Math.PI / 2);
   return parts([
     ...[
@@ -234,10 +236,16 @@ export function seamGeometry(): THREE.BufferGeometry {
   const [crest, top] = [fairNet(CREST, { along: 1, across: 1 })[2], TOP[0]];
   const row = (r: readonly Vec3[], drop: number, dz: number, side: Vec3) => [...r.map(([x, y, z]): Vec3 => [x, y - drop, z + dz]), side];
   const ends = [crest[0], crest[1], crest[2], crest[4]];
-  const well = netSkin([row(ends, 0.012, 0.022, [0.103, 0.851, 0.352]), row(ends, 0.040, -0.004, [0.099, 0.864, 0.325]), row(top, 0.040, 0.004, [0.094, 0.874, 0.305]), row(top, 0.010, -0.006, [0.092, 0.880, 0.292])], { crease: 0.4 });
+  const well = netSkin([row(ends, 0.012, 0.022, [0.103, 0.851, 0.352]), row(ends, 0.040, -0.004, [0.099, 0.864, 0.325]), row(top, 0.040, 0.004, [0.095, 0.868, 0.318]), row(top, 0.010, -0.006, [0.094, 0.872, 0.306])], { crease: 0.4 });
   const C = ADDER_CAP;
   const floor = new THREE.CircleGeometry(C.r + 0.003, 14, 0, Math.PI).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(0, C.y - 0.0125, C.z).toNonIndexed();
   return parts([well, floor, behind(front, 'start', { to: 16 }), behind(front, 'last'), behind(front, 'start', { from: 24, over: 0.004 }), behind(fairNet(CREST, CREST_FINE), 'first', { over: 0.014 }), behind(fineRear(), 'start', { deep: 0.005, over: 0.014, to: 24 }), behind(fairNet(TAIL, { along: 1, across: 1 }), 'first', { deep: 0.004, over: 0.020 })].map(bothSides));
+}
+
+/** The rubber ring that fills the gap round the filler's neck, up the wall of its bowl. */
+export function capRing(): THREE.BufferGeometry {
+  const C = ADDER_CAP;
+  return new THREE.LatheGeometry([[0.0556, 0.0225], [0.0500, 0.0165], [0.0445, 0.002], [0.0400, -0.001]].map(([r, y]) => new THREE.Vector2(r, y)), 24).translate(0, C.y, C.z);
 }
 
 /** The left front mudguard, on the front moulding's own edge at its root. */
@@ -253,6 +261,21 @@ export function seatGeometry(): THREE.BufferGeometry {
   // Its front end goes in under the tank's back edge, so that nothing shows between them.
   const tuck = [fine[0].map(([x, y, z]): Vec3 => [x * 0.96, y - 0.006, z + 0.026]), fine[0]];
   return parts([skin(fine, 0.7), skin(tuck), edge(fine, 'end', { thick: 0.005, back: 0.02 }), edge(fine, 'first', { thick: 0.006, back: 0.02 }), edge(fine, 'last', { thick: 0.005, back: 0.02 })].map(bothSides));
+}
+
+/** The strap a passenger holds, across the seat ahead of the pad and down over both its edges, lying on it all the way. */
+export function strapGeometry(): THREE.BufferGeometry {
+  const fine = fairNet(SEAT, SEAT_FINE);
+  const [a, b] = [fine[10], fine[11]]; // the seat runs straight between these two rows, so a line between them is on it
+  const line = (t: number, up: number): Vec3[] => a.map((p, j): Vec3 => {
+    const on = (k: number, c: 0 | 1 | 2) => a[k][c] + (b[k][c] - a[k][c]) * t;
+    const at = (k: number): Vec3 => [on(k, 0), on(k, 1), on(k, 2)];
+    const [q, from, to] = [at(j), at(Math.max(0, j - 1)), at(Math.min(a.length - 1, j + 1))];
+    const [dx, dy] = [to[0] - from[0], j === 0 ? 0 : to[1] - from[1]];
+    const long = Math.hypot(dx, dy);
+    return [q[0] - (dy / long) * up, q[1] + (dx / long) * up, q[2]];
+  });
+  return bothSides(skin([line(0.24, -0.001), line(0.26, 0.0042), line(0.74, 0.0042), line(0.76, -0.001)], 0.5));
 }
 
 const fineRear = (): Vec3[][] => fairNet(REAR, REAR_FINE);

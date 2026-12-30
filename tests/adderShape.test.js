@@ -5,7 +5,7 @@ import { quickRays } from './helpers/rays.js';
 import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 import { RACER_WHEELS } from '../src/vehicle/racerBody.ts';
-import { ventEdge } from '../src/vehicle/adderDeck.ts';
+import { ADDER_CAP, ventEdge } from '../src/vehicle/adderDeck.ts';
 import { ADDER_RADIATOR } from '../src/vehicle/adderChassis.ts';
 import { QUAD_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { poseSuspension } from '../src/vehicle/quadModel.ts';
@@ -86,18 +86,16 @@ describe("the Adder's shape", () => {
     }
   });
 
-  it("is the maker's own size to the wheelbase it is built on, but for its bars, which stay where the riders' hands are", () => {
+  it("is the maker's own length, height and wheelbase, and as wide as its fixed wheels make it", () => {
     const box = (names) => names.reduce((b, n) => b.union(new THREE.Box3().setFromObject(part(n))), new THREE.Box3());
-    const long = box(['bumper', 'frameTubes']);
-    // The book's 1.830 m is 4.5 cm more than the photos' machine comes to between its bumper and its grab loop, both of which are where they were measured.
-    const short = 1.830 * SCALE - (long.max.z - long.min.z);
-    expect(short, 'length').toBeGreaterThan(0);
-    expect(short, 'length').toBeLessThan(0.055);
-    const tyre = layout.wheels[2];
-    // Its track and its tyres are the physics's (#235) and are not moved: over them it is 8 cm wider than the book's 1.175 m comes to.
-    expect(2 * Math.abs(tyre.x) + RACER_WHEELS.rear - 1.175 * SCALE, 'width').toBeLessThan(0.08);
+    // From the front of the front tyres, which stand out ahead of the bumper, to the back of the grab loop.
     expect(layout.wheels[0].z - layout.wheels[2].z).toBeCloseTo(1.280 * SCALE, 6);
-    expect(new THREE.Box3().setFromObject(part('headlight')).max.y, 'the lamp').toBeGreaterThan(1.02);
+    expect(Math.abs(layout.wheels[0].z + RACER_WHEELS.radius - box(['frameTubes']).min.z - 1.830 * SCALE), 'length').toBeLessThan(NEAR);
+    // Its track and its tyres are the physics's (#235) and are not moved: over them it is 8 cm wider than the book's 1.175 m comes to.
+    expect(2 * Math.abs(layout.wheels[2].x) + RACER_WHEELS.rear - 1.175 * SCALE, 'width').toBeLessThan(0.08);
+    // Its bars are where the riders' hands are: the top of what is on them, the grips' ends, over the ground it stands on.
+    const top = part('bodyRoot').worldToLocal(new THREE.Vector3(0, box(['gripLeft', 'headlightHousing', 'crossbar']).max.y, 0)).y - (RACER_WHEELS.y - RACER_WHEELS.radius);
+    expect(Math.abs(1.105 * SCALE - top), 'height').toBeLessThan(NEAR);
   });
 
   /** Everything drawn, for a ray to meet. */
@@ -143,8 +141,6 @@ describe("the Adder's shape", () => {
     const mid = part('tankCap').getWorldPosition(new THREE.Vector3());
     const drop = (dx) => new THREE.Raycaster(mid.clone().add(new THREE.Vector3(dx, 1, 0)), new THREE.Vector3(0, -1, 0)).intersectObjects(solid(), false)[0];
     expect(drop(0.022).object.name).toBe('tankCap');
-    expect(drop(0.049).point.y, 'the bowl round it').toBeLessThan(drop(0.022).point.y - 0.015);
-    expect(drop(0.049).object.material.color.getHex(), 'floored in black').toBe(0x0a0a0a);
     expect(drop(0.066).object.name, 'and the tank round that').toBe('tank');
     for (const [anchor, names] of [['riderAnchor', ['pegLeft', 'pegRight']], ['pillionAnchor', ['fender_rl', 'fender_rr']]]) for (const side of ['L', 'R']) {
       const foot = part(footMarkName(anchor, side)).getWorldPosition(new THREE.Vector3());
@@ -154,6 +150,35 @@ describe("the Adder's shape", () => {
       }
       expect(Math.abs(foot.y - Math.max(...under)), `${anchor} ${side}`).toBeLessThan(0.010);
     }
+  });
+
+  it('leaves only a finger of dark between the tank and the blue for you to look down into, and a rubber ring round its cap', () => {
+    const all = solid();
+    const eye = part('cameraAnchor').getWorldPosition(new THREE.Vector3());
+    const first = (p) => new THREE.Raycaster(eye, at(p).sub(eye).normalize()).intersectObjects(all, false)[0].object;
+    for (const x of [0, 0.03, -0.03, 0.06, -0.06]) {
+      let dark = 0;
+      for (let z = 0.28; z < 0.46; z += 0.002) if (first([x || 0.012, 0.91, z]).material.color?.getHex() === 0x0a0a0a) dark += 0.002; // (beside the breather hose, not behind it)
+      expect(dark, `at ${x}`).toBeLessThan(0.030);
+    }
+    // Round the cap, half way to the edge of its bowl, there is rubber and not bare orange.
+    for (let i = 0; i < 12; i++) {
+      const [dx, dz] = [Math.cos(i * 0.52) * 0.0515, Math.sin(i * 0.52) * 0.0515];
+      const hit = new THREE.Raycaster(at([dx, 1.0, ADDER_CAP.z + dz]), new THREE.Vector3(0, -1, 0)).intersectObjects(all.filter((o) => o.name !== 'tankCap'), false)[0];
+      expect(hit.object.material.color.getHex(), `${i}`).toBe(0x1d1e1f);
+    }
+  });
+
+  it('wraps its strap over the seat and down past both its edges, on it all the way', () => {
+    const [strap, seat] = [part('grabStrap'), part('seat')];
+    const p = new THREE.Vector3();
+    const { position } = strap.geometry.attributes;
+    let far = 0;
+    for (let i = 0; i < position.count; i++) far = Math.max(far, distance(seat, strap.localToWorld(p.fromBufferAttribute(position, i))));
+    expect(far).toBeLessThan(0.006);
+    const [on, under] = [new THREE.Box3().setFromObject(strap), new THREE.Box3().setFromObject(seat)];
+    expect(on.max.x).toBeLessThan(under.max.x);
+    expect(on.max.y - on.min.y, 'how far down it goes').toBeGreaterThan(0.07);
   });
 
   it('lets no light through where its mouldings meet: the blue and the orange, the seat and the tank, the split, the seat and the side, the deck', () => {

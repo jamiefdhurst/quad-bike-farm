@@ -49,8 +49,8 @@ import { addHornetControls, hornetBar, hornetBarAt, hornetCapGeometry, HORNET_PA
 import { spunFace, spunRim } from './detail/sports.ts';
 import { addHornetFootrests, addHornetEngine, addHornetBars, chokeSymbol } from './hornetDetail.ts';
 import { addAdderDecals, addAdderPlastics, adderSeatBlue } from './adderPlastics.ts';
-import { ADDER_CAP, seatGeometry as adderSeat } from './adderDeck.ts';
-import { addAdderBay, addAdderEnds, addAdderExhaust, addAdderFeet, addAdderFrame, addAdderSwingarm, ADDER_ARMS, ADDER_FOOT, ADDER_KIT, ADDER_PILLION, ADDER_PIVOT, ADDER_REAR_SHOCK, ADDER_SHOCK, ADDER_TAP_AT, adderArm, adderArmHose, adderFrameBlue, adderHub, buildAdderEngine } from './adderChassis.ts';
+import { strapGeometry, ADDER_CAP, seatGeometry as adderSeat } from './adderDeck.ts';
+import { addAdderBay, addAdderEnds, addAdderExhaust, addAdderFeet, addAdderFrame, addAdderSwingarm, ADDER_ARMS, ADDER_FOOT, ADDER_KIT, ADDER_PILLION, ADDER_PIVOT, ADDER_REAR_SHOCK, ADDER_SHOCK, adderEngineBlue, ADDER_TAP_AT, adderArm, adderArmHose, adderFrameBlue, adderHub, buildAdderEngine } from './adderChassis.ts';
 import { addAdderControls, adderBar, adderBarAt, adderCapGeometry, ADDER_CHOKE_AT, ADDER_CROSS, ADDER_PERCH, ADDER_THUMB } from './adderBars.ts';
 import { JUNIOR_FENDERS, JUNIOR_SECTION, JUNIOR_SEAT, JUNIOR_EXHAUST, JUNIOR_TYRES, juniorTop } from './juniorBody.ts';
 import { addJuniorBody, addJuniorDecals, juniorSeatMaterial } from './juniorDetail.ts';
@@ -316,7 +316,7 @@ function buildWheel(w: ModelWheel, width: number, style: string, cfg: StyleCfg, 
   add(rim.nuts, MAT.chrome, spin);
 
   if (spun) wheel.userData.hubOut = spunFace(width, !!w.front) + 0.014;
-  if (style === 'racer') add(cached(`adderHub${width}|${s}|${!!w.front}`, () => adderHub(s, spunFace(width, !!w.front) + 0.002, !!w.front)), adderFrameBlue(), spin);
+  if (style === 'racer') add(cached(`adderHub${width}|${s}|${!!w.front}`, () => adderHub(s, spunFace(width, !!w.front) + 0.002, !!w.front)), adderEngineBlue(), spin);
   if (dished || style === 'bruin') wheel.userData.hubOut = dished ? hubFace(width, !!w.front) : bruinHubFace(width) + 0.02; // where its nuts are, for the jobs on it (handJobHost.ts)
   if (farm300 && !w.front) addDrumBrake(wheel, spin, s, MAT); // the Farm 300's rear drum brakes, with the axle's inside showing
   if ((style === 'bruin' || style === 'ursa') && w.front) addFrontBrake(wheel, spin, s); // the Bruin's and Ursa's front discs and calipers
@@ -1762,7 +1762,7 @@ export function buildQuadModel({
   if (hornet) addHornetFrame(root, MAT);
   else if (racer) addAdderFrame(root, MAT);
   else buildFrame(root, sport, barsY(style), style === 'utility' || gz || rb300 ? -0.84 : junior ? -0.93 : -0.98, farm300, rb300); // the Farm 300's rails end under its rear deck and the Bruin's inside its own, not out behind the tail lamp
-  const engine = hornet ? buildHornetEngine(root, MAT) : racer ? buildAdderEngine(root, MAT, adderFrameBlue()) : buildEngine(root, sport, race, junior, farm300, bruin, rb300);
+  const engine = hornet ? buildHornetEngine(root, MAT) : racer ? buildAdderEngine(root, MAT, adderEngineBlue()) : buildEngine(root, sport, race, junior, farm300, bruin, rb300);
   if (rb300) addRb300Engine(engine, MAT);
   if (bruin) {
     addBruinEngine(engine, MAT);
@@ -2082,7 +2082,8 @@ export function buildQuadModel({
       root,
       'pillionSeat',
     );
-    rbox(racer ? 0.36 : 0.29, 0.012, 0.03, 0.005, MAT.plastic, 0, racer ? 0.8735 : 0.87, -0.47, root, 'grabStrap', 1);
+    if (racer) add(strapGeometry(), MAT.plastic, root, 'grabStrap');
+    else rbox(0.29, 0.012, 0.03, 0.005, MAT.plastic, 0, 0.87, -0.47, root, 'grabStrap', 1);
     pillionGrips(root, 0.08, 0.87, -0.47, true);
   } else if (junior) {
     // A thick, flat, wide seat on its own (a solo quad: no pad, strap or grips for a passenger).
