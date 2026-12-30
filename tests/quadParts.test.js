@@ -175,7 +175,7 @@ const BRUIN_PARTS = {
   rangeLever: [1, 'high and low range'], rangeLeverMount: [1, 'of it'], rangeGate: [1, 'of it'], rangeGrip: [1, 'of it'], rangeLabels: [1, 'of it'],
   diffLockHousing: [1, 'of the lock'], diffLockButton: [1, 'the diff lock'], podStep: [1, 'of the pod'], podStepLabels: [1, 'of the pod'],
   columnShroud: [1, 'round the column'], tailLamp: [1, 'the tail lamp'], bumperBar: [1, 'the winch and a girl\'s feet'],
-  brakeDisc: [2, 'turns in the wheel'], brakeCaliper: [2, 'stands still beside it'], badge: [1, "the maker's"], tankDecal: [2, 'its name'], warningDecal: [2, 'its warnings'],
+  brakeDisc: [2, 'turns in the wheel'], brakeCaliper: [2, 'stands still beside it'], badge: [1, "the maker's"], cowlBadge: [1, "the maker's"], tankDecal: [2, 'its name'], warningDecal: [2, 'its warnings'],
 };
 
 describe('every part of the Bruin', () => {

@@ -341,6 +341,10 @@ export function addBruinEngine(engine: THREE.Object3D, MAT: MatSet): void {
 export function addBruinDecals(root: THREE.Object3D): void {
   const find = (name: string) => root.getObjectsByProperty('name', name)[0];
   root.updateWorldMatrix(true, true);
+  const maker = decalMesh('badge', { maker: MAKER_FOR.bruin }, { width: 0.062, name: 'cowlBadge' });
+  const face = laid(sizeOf(maker), find('frontPanel'), [0, 1.040, 0.660], [0, -0.6, -1], [1, 0, 0], [2, 2]);
+  if (face) maker.geometry = face;
+  root.add(maker); // on the cowl's sloping face, ahead of the bars
   for (const s of [1, -1]) {
     const name = decalMesh('number', { text: 'BRUIN 660', ground: 'rgba(0,0,0,0)', ink: '#eef0f2' }, { width: 0.300, name: 'tankDecal' });
     const flat = laid([0.285, 0.068], find('tank'), [s * 0.6, 1.33, 0.175], [-s, -0.68, 0], [0, s * 0.20, -s], [12, 4], { crop: [0.40, 0.60], slant: 0.25 });
