@@ -229,7 +229,7 @@ export function rearFlareGeometry(side: number): THREE.BufferGeometry {
   const inner = fairNet(REAR_SHIELD_SIDE, { along: 1, across: 1 });
   return pick(mergeGeometries([
     blackSkin(rearFlareNet(), ['last']),
-    netSkin(flap), turnedEdge(flap, 'end', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'start', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'first', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'last', { thick: 0.003, back: 0.001 }),
+    netSkin(flap), turnedEdge(flap, 'end', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'start', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'first', { thick: THICK, back: 0.012 }), turnedEdge(flap, 'last', { thick: 0.003, back: 0.001 }), behindEdge(flap, 'last', { deep: 0.006, under: 0.008, over: 0.030 }),
     netSkin(shield), turnedEdge(shield, 'end', { thick: THICK, back: 0.014 }), turnedEdge(shield, 'last', { thick: THICK, back: 0.010 }),
     netSkin(inner), turnedEdge(inner, 'last', { thick: THICK, back: 0.014 }), turnedEdge(inner, 'end', { thick: THICK, back: 0.010 }),
   ]), side);
@@ -272,11 +272,11 @@ export const seatSeam = (): Vec3[] => fairNet(SEAT, { along: 2, across: 1 }).map
 export function grooveBacks(): THREE.BufferGeometry {
   const [seat, tank, mid] = [fairNet(SEAT, { along: 2, across: 1 }), fairNet(TANK, { along: 2, across: 1 }), fairNet(MIDDLE, { along: 2, across: 1 })];
   return bothSides(mergeGeometries([
-    behindEdge(seat, 'end', { deep: 0.014, over: 0.024 }), behindEdge(tank, 'end', { deep: 0.010, over: 0.024 }), behindEdge(mid, 'last', { deep: 0.008, over: 0.024 }), behindEdge(fairNet(MIDDLE, { along: 1, across: 2 }), 'first', { deep: 0.006, over: 0.04 }),
+    behindEdge(seat, 'end', { deep: 0.014, over: 0.024, to: 14 }), behindEdge(seat, 'end', { deep: 0.014, over: 0.004, from: 14 }), behindEdge(tank, 'end', { deep: 0.010, over: 0.024 }), behindEdge(mid, 'last', { deep: 0.008, over: 0.024 }), behindEdge(fairNet(MIDDLE, { along: 1, across: 2 }), 'first', { deep: 0.006, over: 0.04 }),
     behindEdge(fairNet(SIDE, { along: 2, across: 1 }), 'start', { deep: 0.012, over: 0.035 }),
-    behindEdge(fairNet(REAR.slice(-6), { along: 2, across: 1 }), 'start', { deep: 0.012, over: 0.035 }), behindEdge(fairNet(SIDE, { along: 1, across: 2 }), 'last', { deep: 0.010, over: 0.024, to: 4 }),
+    behindEdge(fairNet(REAR.slice(-7), { along: 2, across: 1 }), 'start', { deep: 0.012, over: 0.035 }), behindEdge(fairNet(SIDE, { along: 1, across: 2 }), 'last', { deep: 0.010, over: 0.024, to: 4 }),
     behindEdge(fairNet(SIDE, { along: 1, across: 2 }), 'first', { deep: 0.008, over: 0.02 }), behindEdge(fairNet(FRONT.slice(0, 6), { along: 2, across: 1 }), 'start', { deep: 0.012, over: 0.03 }),
-    behindEdge(fairNet(SEAT, { along: 1, across: 2 }), 'last', { deep: 0.012, over: 0.03 }),
+    behindEdge(fairNet(SEAT, { along: 1, across: 2 }), 'last', { deep: 0.012, over: 0.004 }),
   ]));
 }
 

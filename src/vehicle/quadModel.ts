@@ -1506,7 +1506,7 @@ function buildExhaust(engine: THREE.Object3D, sport: boolean, race = false, horn
 
 function buildFrame(root: THREE.Object3D, sport: boolean, barsY = 1.0, tail = -0.98, farm300 = false, rb300 = false) {
   const rail = farm300 ? 0.722 : 0.74;
-  const upper = farm300 ? [0.13, 0.14] : [0.15, 0.17]; // the upper rails, inside the red's narrower tank and seat
+  const upper = farm300 || rb300 ? [0.13, 0.14] : [0.15, 0.17]; // the upper rails, inside the red's and the green's narrower tanks and seats
   const nose = farm300 ? [0.11, 0.10, 0.13, 0.87] : rb300 ? [0.11, 0.115, 0.15, 0.80] : [0.14, 0.19, 0.2, 0.92]; // the cradle's front: the red's draws in behind its skid plate, the RB300's to the foot of its guard
   for (const s of [-1, 1]) {
     // Lower cradle rail, up to the steering head at the front and the rear sub-frame at the back.

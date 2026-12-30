@@ -281,9 +281,9 @@ export function rb300Seat(): THREE.BufferGeometry {
   return merged([seatGeometry(), ...[seam, flipX(seam)].map((line) => sweepGeometry(line.map((p) => new THREE.Vector3(...p)), 0.0026, { radial: 3 }))]);
 }
 
-/** The grab rails either side of a passenger, up from the rear rack: not the real one's, which carries nobody; her hands are at their fixed points on them. */
+/** The grab rails either side of a passenger, up from the rear rack: not the real one's, which carries nobody. */
 export const rb300GrabRails = (): THREE.BufferGeometry => {
-  const left: Vec3[] = [rearRail(-0.682), [0.250, 0.990, -0.500], [0.250, 0.990, -0.780], rearRail(-0.850)];
+  const left: Vec3[] = [rearRail(-0.682), [0.235, 0.990, -0.500], [0.235, 0.990, -0.780], rearRail(-0.850)];
   return merged([left, flipX(left)].map((pts) => weldedTube(pts, 0.0120, REAR_RACK.r + 0.002, { bend: 0.035, radial: 7 })));
 };
 
@@ -326,7 +326,7 @@ function columnGaiter(): THREE.BufferGeometry {
   }
   const top = rolls * 0.022 + 0.004;
   outline.push([high * 0.80, rolls * 0.022], [0.010, top]);
-  const g = lathe(outline, 12);
+  const g = lathe(outline, 10);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [y, z] = [p.getY(i), p.getZ(i)];
@@ -347,12 +347,13 @@ export function addRb300Engine(engine: THREE.Object3D, MAT: MatSet): void {
     boltsMesh(all, all.map(([x]): Vec3 => [Math.sign(x), 0, 0]), MAT.engine, { size: 0.0105, kind: 'hex', washer: false }).geometry,
   ]), MAT.engine, engine, 'engineCases');
   put(merged([
-    disc([[0.066, 0], [0.065, 0.020], [0.058, 0.026], [0.054, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, 0.055, 20), // the starter's cover
-    disc([[0.030, 0], [0.030, 0.026], [0.024, 0.030], [0.001, 0.030]], 1, 0.150, 0.560, 0.120, 16), // the knob ahead of it, high range and low
+    disc([[0.066, 0], [0.065, 0.020], [0.058, 0.026], [0.054, 0.022], [0.001, 0.022]], 1, 0.158, 0.455, 0.055, 16), // the starter's cover
+    disc([[0.030, 0], [0.030, 0.026], [0.024, 0.030], [0.001, 0.030]], 1, 0.150, 0.560, 0.120, 12), // the knob ahead of it, high range and low
     rod([0.150, 0.566, 0.040], [0.196, 0.572, -0.010], 0.0085, 6), // the pull handle
     columnGaiter(),
     // What is behind and round it all, so that no daylight shows where the real one has its hoses, coils and ducts.
-    plate(0.026, 0.230, 0.130, 0.150, 0.565, 0.265), plate(0.026, 0.230, 0.130, -0.150, 0.565, 0.265), plate(0.180, 0.200, 0.200, 0, 0.600, -0.050),
+    plate(0.326, 0.370, 0.130, 0, 0.495, 0.265), plate(0.180, 0.200, 0.200, 0, 0.600, -0.050),
+    ...pair([[0.150, 0.700, 0.250], [0.172, 0.560, 0.262], [0.166, 0.430, 0.235], [0.120, 0.350, 0.200]], 0.014, { bend: 0.04, steps: 1, radial: 5 }), // a hose down each side of it
   ]), MAT.rubber, engine, 'engineCovers');
 }
 

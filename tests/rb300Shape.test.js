@@ -5,6 +5,7 @@ import { quickRays } from './helpers/rays.js';
 import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
 import { RB300_CAGE, FRONT_RACK, REAR_RACK, RB300_FACE } from '../src/vehicle/rb300Body.ts';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
+import { findPieces } from '../src/vehicle/plasticMarks.ts';
 import { fairNet, netNormals } from '../src/vehicle/detail/plastics.ts';
 import { FRONT, REAR, SEAT, SIDE, MIDDLE, TANK } from '../src/vehicle/rb300Deck.ts';
 
@@ -213,6 +214,37 @@ describe("the RB300's shape", () => {
       const p = root.localToWorld(new THREE.Vector3(x, y, 0.553));
       const hit = new THREE.Raycaster(eye, p.clone().sub(eye).normalize()).intersectObjects(solid, false).find((h) => !/racks|decal/i.test(h.object.name));
       expect(hit?.object.name, `${x.toFixed(2)}, ${y}`).toMatch(/tank$|frontPanel|darkParts|engineCovers/);
+    }
+  });
+
+  it('keeps the dark behind the grooves behind them, the frame inside the seat and the corner by each rear flap shut', () => {
+    const root = part('bodyRoot');
+    const solid = [];
+    model.traverse((o) => { if (o.isMesh && o.visible) solid.push(o); });
+    const at = (p) => root.localToWorld(new THREE.Vector3(...p));
+    const hits = (eye, p) => new THREE.Raycaster(at(eye), at(p).sub(at(eye)).normalize()).intersectObjects(solid, false);
+    const proud = [];
+    for (const eye of [[0, 1.55, -0.45], [1.3, 0.9, 0.1], [1.4, 1, -0.1], [0.9, 1.25, 1], [0.3, 1.9, -0.3]]) for (let y = 0.70; y < 0.94; y += 0.01) for (let z = -0.3; z < 0.3; z += 0.01) {
+      const [first, ...rest] = hits(eye, [0.16, y, z]);
+      if (first?.object.name !== 'darkParts') continue;
+      const skin = rest.find((h) => h.object.name !== 'darkParts');
+      if (skin && /^tank$|seat/i.test(skin.object.name) && skin.distance - first.distance > 0.025) proud.push(`${eye}: ${root.worldToLocal(first.point).toArray().map((v) => v.toFixed(3))}`);
+    }
+    expect(proud).toEqual([]);
+    for (const s of [1, -1]) for (let z = -0.32; z <= -0.17; z += 0.01) for (let y = 0.725; y < 0.80; y += 0.01) {
+      expect(hits([s * 1.4, y + 0.1, z], [s * 0.18, y, z])[0].object.name, `${s} ${y.toFixed(3)} ${z.toFixed(2)}`).toMatch(/seat|sidePanel|darkParts|decal/i); // (the frame's tubes have no name)
+    }
+    for (const s of [1, -1]) for (let x = 0.44; x < 0.50; x += 0.005) for (let y = 0.675; y < 0.70; y += 0.004) {
+      const p = [s * x, y, -0.846];
+      expect(hits([s * 1.2, 1.2, -2.2], p)[0]?.distance, `${x.toFixed(3)}, ${y.toFixed(3)}`).toBeLessThan(at([s * 1.2, 1.2, -2.2]).distanceTo(at(p)) + 0.06);
+    }
+  });
+
+  it('cracks its flat mudguard extensions across, out to the edge, the outer end the side that drops', () => {
+    const sites = findPieces(model);
+    for (const [i, side, end] of [[0, 1, 1], [1, -1, 1], [2, 1, -1], [3, -1, -1]]) {
+      expect(sites[i].along.x * side, `${i} along`).toBeGreaterThan(0.9);
+      expect(sites[i].across.z * end, `${i} across`).toBeGreaterThan(0.8);
     }
   });
 

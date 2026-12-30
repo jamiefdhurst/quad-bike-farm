@@ -174,7 +174,7 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
       if (!found && own.length) {
         const hit = rayHit(own, root.localToWorld(new THREE.Vector3(side * (Math.abs(w.x) + 0.02), 1.1, z)), new THREE.Vector3(0, -1, 0).transformDirection(root.matrixWorld), 0.7);
         const top = hit && toLocal(hit);
-        if (top && top.normal.y > 0.7 && Math.sign(top.normal.x) === side) out[i] = frame(top, new THREE.Vector3(0, 0, front ? 1 : -1));
+        if (top && top.normal.y > 0.7 && Math.sign(top.normal.x) === side) out[i] = frame(top, new THREE.Vector3(0, 0, front ? 1 : -1), new THREE.Vector3(side, 0, 0));
       }
       if (!found) return;
       // The crack's middle a little below the flare's top edge, if the face carries on down there.
@@ -197,9 +197,9 @@ export function findPieces(model: THREE.Object3D, wheels: readonly PieceWheel[] 
   });
 }
 
-/** A site's own axes: `along` straight down the surface, `across` along it towards `outward`. */
-function frame(h: SurfacePoint, outward: THREE.Vector3): PieceSite {
-  const along = new THREE.Vector3(0, -1, 0).addScaledVector(h.normal, h.normal.y).normalize();
+/** A site's own axes: `along` the crack, straight down the surface or `way` over it, and `across` it towards `outward`. */
+function frame(h: SurfacePoint, outward: THREE.Vector3, way = new THREE.Vector3(0, -1, 0)): PieceSite {
+  const along = way.clone().addScaledVector(h.normal, -way.dot(h.normal)).normalize();
   const across = new THREE.Vector3().crossVectors(along, h.normal).normalize();
   if (across.dot(outward) < 0) across.negate();
   return { ...h, along, across };
