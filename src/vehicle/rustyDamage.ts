@@ -610,8 +610,8 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   const meshes = bodyMeshes(root);
 
   // Rust patches and cracks, following the surface they land on.
-  // A motorbike's tank and mudguards are far rounder than a quad's plastics: a patch in quad-sized squares dips under them between its corners (#2340).
-  const bike = !!model.userData.bike;
+  // A slim tank and mudguards are far rounder than a quad's plastics: a patch in quad-sized squares dips under them between its corners. A model that needs it says so (the Plover's, #2340).
+  const round = !!model.userData.roundPanels;
   const lay = (count: number, kind: string, maps: THREE.Texture[], tries: number, lo: number, hi: number, sizeOf: () => number) => {
     let placed = 0;
     for (const site of sampleSites(root, random, count * tries, { flanks: kind === 'rustPatch' ? 0.45 : 0.35 })) {
@@ -621,7 +621,7 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
       if (!hit || y < lo || y > hi) continue;
       const size = sizeOf();
       const aspect = 0.7 + random() * 0.6;
-      const m = projectedPatch(root, meshes, hit.point, hit.normal, { ...(bike ? { n: 14, near: size * 0.2 } : {}), size, aspect, spin: random() * Math.PI * 2, material: decalMat(maps[placed % maps.length]), name: kind, lift: kind === 'crack' ? 0.002 : 0.0015 });
+      const m = projectedPatch(root, meshes, hit.point, hit.normal, { ...(round ? { n: 14, near: size * 0.2 } : {}), size, aspect, spin: random() * Math.PI * 2, material: decalMat(maps[placed % maps.length]), name: kind, lift: kind === 'crack' ? 0.002 : 0.0015 });
       if (m) placed++;
     }
   };

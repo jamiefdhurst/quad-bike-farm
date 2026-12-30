@@ -122,6 +122,7 @@ describe('the old bike’s model', () => {
     expect(lenses).toBe(1);
     expect(bike.model.getObjectByName('pillionAnchor')).toBeFalsy();
     expect(bike.model.userData.bike).toBe(true);
+    expect(bike.model.userData.roundPanels).toBe(true);
   });
 
   it('has the kickstart on the right, the advance lever on the left bar, and the choke out to the right of the carb', () => {

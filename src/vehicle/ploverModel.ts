@@ -65,6 +65,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = seatMat;
   quad.userData.bike = true;
+  quad.userData.roundPanels = true; // its rust is laid in small squares (rustyDamage.ts)
   quad.userData.steerGain = 1; // the bars and the front wheel turn together, about the same axis
   quad.userData.steerPivotZ = PLOVER_BARS_AT[2];
   const body = new THREE.Group();
