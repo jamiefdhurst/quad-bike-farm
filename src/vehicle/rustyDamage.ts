@@ -339,8 +339,8 @@ function projectedPatch(
   meshes: THREE.Object3D[],
   origin: THREE.Vector3,
   normal: THREE.Vector3,
-  { size, aspect = 1, spin = 0, material, name, lift = 0.0015, n = 7, reach = 0.09 }:
-    { size: number; aspect?: number; spin?: number; material: THREE.Material; name: string; lift?: number; n?: number; reach?: number },
+  { size, aspect = 1, spin = 0, material, name, lift = 0.0015, n = 7, reach = 0.09, near = Infinity }:
+    { size: number; aspect?: number; spin?: number; material: THREE.Material; name: string; lift?: number; n?: number; reach?: number; near?: number },
 ) {
   const up = Math.abs(normal.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const t = new THREE.Vector3().crossVectors(up, normal).normalize();
@@ -376,19 +376,38 @@ function projectedPatch(
     }
     return v;
   };
+  const square = (i: number, j: number) => {
+    const k = j * (n + 1) + i;
+    const [a, b1, c, d] = [grid[k], grid[k + 1], grid[k + n + 1], grid[k + n + 2]];
+    if (!a || !b1 || !c || !d) return null;
+    if (a.distanceTo(d) > near || b1.distanceTo(c) > near) return null; // a corner on something behind: this square would hang in the air between them
+    return { k, a, b1, c, d };
+  };
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
-      const k = j * (n + 1) + i;
-      const [a, b1, c, d] = [grid[k], grid[k + 1], grid[k + n + 1], grid[k + n + 2]];
-      if (!a || !b1 || !c || !d) continue;
+      const at = square(i, j);
+      if (!at) continue;
+      const { k, a, b1, c, d } = at;
       index.push(vert(k, a), vert(k + 1, b1), vert(k + n + 1, c), vert(k + 1, b1), vert(k + n + 2, d), vert(k + n + 1, c));
     }
   }
   if (!index.length) return null;
+  const fade = new Float32Array((pos.length / 3) * 4).fill(1); // white, and how solid
+  if (near < Infinity) { // a patch cut short fades out at the cut, or its edge would be a row of saw teeth
+    for (const [k, v] of slot) {
+      const [i, j] = [k % (n + 1), Math.floor(k / (n + 1))];
+      const cut = [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]].some(([p, q]) => p >= 0 && q >= 0 && p < n && q < n && !square(p, q));
+      if (cut) fade[v * 4 + 3] = 0;
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
+  if (near < Infinity) {
+    g.setAttribute('color', new THREE.BufferAttribute(fade, 4));
+    material.vertexColors = true;
+  }
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, material);
   mesh.name = name;
@@ -591,6 +610,8 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
   const meshes = bodyMeshes(root);
 
   // Rust patches and cracks, following the surface they land on.
+  // A motorbike's tank and mudguards are far rounder than a quad's plastics: a patch in quad-sized squares dips under them between its corners (#2340).
+  const bike = !!model.userData.bike;
   const lay = (count: number, kind: string, maps: THREE.Texture[], tries: number, lo: number, hi: number, sizeOf: () => number) => {
     let placed = 0;
     for (const site of sampleSites(root, random, count * tries, { flanks: kind === 'rustPatch' ? 0.45 : 0.35 })) {
@@ -600,7 +621,7 @@ function layDamage(model: THREE.Object3D, root: THREE.Object3D, plan: DamagePlan
       if (!hit || y < lo || y > hi) continue;
       const size = sizeOf();
       const aspect = 0.7 + random() * 0.6;
-      const m = projectedPatch(root, meshes, hit.point, hit.normal, { size, aspect, spin: random() * Math.PI * 2, material: decalMat(maps[placed % maps.length]), name: kind, lift: kind === 'crack' ? 0.002 : 0.0015 });
+      const m = projectedPatch(root, meshes, hit.point, hit.normal, { ...(bike ? { n: 14, near: size * 0.2 } : {}), size, aspect, spin: random() * Math.PI * 2, material: decalMat(maps[placed % maps.length]), name: kind, lift: kind === 'crack' ? 0.002 : 0.0015 });
       if (m) placed++;
     }
   };
