@@ -83,11 +83,11 @@ function roundedRectShape(w: number, h: number, r: number) {
 
 /**
  * A moulded housing for the mockup rectangle (x, y, w, h) mm, softly rounded, its face at z = -0.035 towards the rider.
- * `depth` is how far it stands back from the face.
+ * `depth` is how far it stands back from the face, `around` and `bevels` how many facets its corners and its edge are made in (a small one needs few).
  */
 export function housing(
   group: THREE.Object3D,
-  { x, y, w, h, r = 8, ox, oy, material = plastic, depth = 0.05, name = 'dashHousing' }: MmRect & { r?: number; material?: THREE.Material; depth?: number; name?: string },
+  { x, y, w, h, r = 8, ox, oy, material = plastic, depth = 0.05, name = 'dashHousing', around = 12, bevels = 3 }: MmRect & { r?: number; material?: THREE.Material; depth?: number; name?: string; around?: number; bevels?: number },
 ): THREE.Mesh {
   const bevel = 0.006;
   const geo = new THREE.ExtrudeGeometry(roundedRectShape(w * MM - 2 * bevel, h * MM - 2 * bevel, Math.max(0.002, r * MM - bevel)), {
@@ -95,8 +95,8 @@ export function housing(
     bevelEnabled: true,
     bevelThickness: 0.008,
     bevelSize: bevel,
-    bevelSegments: 3,
-    curveSegments: 12,
+    bevelSegments: bevels,
+    curveSegments: around,
   });
   geo.translate(0, 0, -0.025 - (depth - 0.05) / 2);
   const mesh = new THREE.Mesh(geo, material);

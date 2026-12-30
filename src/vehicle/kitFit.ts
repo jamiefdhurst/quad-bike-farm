@@ -15,8 +15,8 @@ export interface KitFit {
   lPlate?: PlateAt;
 }
 
-/** Where the middle of an L plate goes on the back of a body, and how far its top leans in (radians). */
-export interface PlateAt { x: number; y: number; z: number; lean: number }
+/** Where the middle of an L plate goes on the back of a body, how far its top leans in, and how far it is turned out to the right of the machine, where the panel is (radians). */
+export interface PlateAt { x: number; y: number; z: number; lean: number; turn?: number }
 
 /** Where one lies on the back of each quad: its tapes on a panel or a bar, nothing through its face and the tail lamp clear. Found by rays over each model's back. */
 export const L_PLATE_AT: Record<string, PlateAt> = {
@@ -25,6 +25,7 @@ export const L_PLATE_AT: Record<string, PlateAt> = {
   ursa: { x: 0.29, y: 0.64, z: -0.9185, lean: 0.262 }, // on the rear panel beside the lamp
   rb300: { x: 0, y: 0.7385, z: -0.9065, lean: 0 }, // hung from the hoop round its toolbox, between the lamps
   hornet: { x: 0, y: 0.565, z: -0.816, lean: 0 }, // on the black flap under its tail lamp
+  racer: { x: -0.235, y: 0.742, z: -0.699, lean: 0, turn: 0.17 }, // from the tail's edge on the right, clear of the lamp, the grab loop and the silencer
   t185: { x: 0, y: 0.77, z: -0.848, lean: 0.175 }, // from the back of the seat
 };
 

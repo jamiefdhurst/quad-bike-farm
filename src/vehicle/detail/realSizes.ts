@@ -15,7 +15,7 @@ export const REAL_SIZES: Record<string, RealSize> = {
   ursa: { length: 2050, width: 1170, height: 1190, wheelbase: 1250, track: 930, tyre: 635 },
   rb300: { length: 2245, width: 1120, height: 1105, wheelbase: 1200, track: 852, tyre: 610 }, // as published for the 1993 one, but its length: that is 1,860, and the farm's wears a winch ahead of its guard (30 cm) and a drawbar behind (8.5 cm)
   hornet: { length: 1735, width: 1035, height: 1040, wheelbase: 1115, track: 790, tyre: 520 }, // length, width and height from the maker's owner's manual, which gives the wheelbase as 1,100: that sets its wheels, so it stays
-  adder: { length: 1830, width: 1175, height: 1105, wheelbase: 1240, track: 925, tyre: 520 },
+  adder: { length: 1830, width: 1175, height: 1105, wheelbase: 1240, track: 925, tyre: 520 }, // the maker's wheelbase was 1,280 (#2335): this one sets where its wheels are (#235), which stay, so its body is built to the 1,280 and they are 3 cm further apart than they would be
   asp: { length: 1250, width: 800, height: 800, wheelbase: 830, track: 600, tyre: 406 },
   tz65: { length: 1625, width: 750, height: 990, wheelbase: 1145, track: 0, tyre: 460 }, // read from the side photo: tyre to tyre it is 1.42 wheelbases, the bars top out at 0.86
   plover: { length: 1930, width: 700, height: 1020, wheelbase: 1300, track: 0, tyre: 620 }, // the book: 76 in long, 51 in wheelbase, 2.75-19 tyres, the bars about 40 in up

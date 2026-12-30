@@ -16,12 +16,6 @@ export const HORNET_WHEELS = { ...realWheels(REAL_SIZES.hornet), zFront: 0.62, z
 export const TYRE_OUTER = { front: HORNET_WHEELS.x + HORNET_WHEELS.front / 2, rear: HORNET_WHEELS.x + HORNET_WHEELS.rear / 2 };
 
 /**
- * The headlamp fitting the Adder's is sized from, in the bars' frame: a black housing sitting straight on the clamp at the bars' middle (a small mounting block between
- * them), in front of the key's pod, and steering with the bars.
- */
-export const HORNET_LAMP = { y: -0.015, z: 0.045, w: 0.15, h: 0.1, d: 0.07 };
-
-/**
  * The bars (the bars' frame, one side, +x to the rider's left): a level
  * run across the middle, then a steep rise (about 50 degrees) up to the grips' fixed point, the grips splaying on a little. A straight
  * crossbar joins the two arms across the lower part of the rise, level, and goes no higher than the arms do; there is no hoop over them.
@@ -52,9 +46,6 @@ export const hornetCross = (V: typeof HORNET_VBARS = HORNET_VBARS): { y: number;
 
 /** The footrests: a plate on a tubular frame out of the lower rail (x 0.2), either side, round each peg (a fixed point at x 0.29). */
 export const HORNET_FOOTREST = { x0: 0.2, x1: 0.5, y: 0.318, z0: -0.27, z1: 0.19, rail: { x: 0.2, y: 0.3 } };
-
-/** The front bumper: a silver tube loop at the nose, tied back to the frame's lower rails, and the skid plate under the nose. */
-export const HORNET_BUMPER = { x: 0.32, y: 0.42, z: 1.0, rail: { x: 0.19, y: 0.36, z: 0.92 } };
 
 /**
  * The engine bay's visible parts, in the body's frame. The cylinder is at (0, 0.56, 0.1) leaning forward 0.12 rad (buildEngine in

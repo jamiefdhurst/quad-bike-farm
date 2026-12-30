@@ -156,7 +156,6 @@ describe('every part of the Adder', () => {
   });
 
   it('shows every one of them from somewhere round it, none buried in its plastics', () => {
-    // All but the plug's cap, which is up under the shroud.
-    expect(unseenParts(model, Object.keys(PARTS))).toEqual(['plugCap']);
+    expect(unseenParts(model, Object.keys(PARTS))).toEqual([]);
   });
 });

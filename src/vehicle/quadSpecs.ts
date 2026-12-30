@@ -373,7 +373,7 @@ export const QUAD_SPECS = [
     // her), barely any engine braking, and smokes like a chimney. Its idle is a
     // different two-stroke from the yellow's.
     id: 'adder',
-    radiatorAt: { x: 0, y: 0.68, z: 0.86 }, // where its steam leaves, in the model's own space: the radiator in the shroud's nose, under the louvres (#916)
+    radiatorAt: { x: 0, y: 0.815, z: 0.53 }, // where its steam leaves, in the model's own space: out of the top opening in the nose, over the radiator's cap (#916, adderChassis.ts `ADDER_RADIATOR`)
     stockBhp: 38, // what a sound stock one makes on the rolling road (farm/rollingRoad.ts), at about three quarters of its full revs
     strength: 'tarmac', // its hidden strength (strength.js): the girls work it out over games
     tyreSize: 'sport', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)

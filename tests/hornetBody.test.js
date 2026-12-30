@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { HORNET_VBARS, HORNET_FOOTREST, HORNET_BUMPER, HORNET_CARB, HORNET_LAMP, HORNET_TAP, HORNET_THROTTLE, barAt, hornetCross, TYRE_OUTER, HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
+import { HORNET_VBARS, HORNET_FOOTREST, HORNET_CARB, HORNET_TAP, HORNET_THROTTLE, barAt, hornetCross, TYRE_OUTER, HORNET_WHEELS } from '../src/vehicle/hornetBody.ts';
 import { WHEELS } from '../src/vehicle/quadPhysics.ts';
 import { HORNET_BAY } from '../src/vehicle/hornetChassis.ts';
 import { hornetBarAt } from '../src/vehicle/hornetBars.ts';
@@ -32,7 +32,6 @@ describe('the Hornet body numbers', () => {
     expect(HORNET_FOOTREST.x1).toBeGreaterThan(0.29);
     expect(HORNET_FOOTREST.z0).toBeLessThan(-0.06);
     expect(HORNET_FOOTREST.z1).toBeGreaterThan(-0.06);
-    expect(HORNET_BUMPER.rail).toEqual({ x: 0.19, y: 0.36, z: 0.92 }); // buildFrame's lower rail corner
   });
 
   it('runs the kids’ quad’s throttle cable from the column to its carb’s cap', () => {
@@ -67,12 +66,6 @@ describe('the V bars the Adder and the kids’ quad wear', () => {
     expect(c.y).toBeGreaterThan(V.centreY);
     expect(V.perchX).toBeGreaterThan(V.crossX + 0.02);
     expect(V.perchX).toBeLessThan(V.grip[0]);
-  });
-
-  it('keep the Adder’s lamp straight on the bars’ middle, in front of the clamp, low and close', () => {
-    expect(HORNET_LAMP.z - HORNET_LAMP.d / 2).toBeLessThan(0.02);
-    expect(HORNET_LAMP.z - HORNET_LAMP.d / 2).toBeGreaterThan(-0.02);
-    expect(HORNET_LAMP.y + HORNET_LAMP.h / 2).toBeLessThan(0.05); // no higher than the arms at the grips, so it never stands up out of the bars
   });
 });
 
