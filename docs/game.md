@@ -107,7 +107,7 @@ Everything below applies to any of them.
 The engine starts stone cold and won't fire without choke.
 
 1. Walk up to the quad and press `Space` to get on (`E` gets you off again).
-2. Hold `Q` to pull the choke to 100%. The yellow lever on the left handlebar moves.
+2. Hold `Q` to pull the choke to 100%. The choke on the left handlebar moves (a black slider on the red and green, a lever under the switches on the blue).
 3. Turn the fuel tap ON with `F`. The quads are parked with it OFF; forget and it'll start, run for a few seconds on what's in the carburettor, then stumble and die. **Done.** When both are stood about, one dares the other to a race: they pick two quads, start them, line up at cones by the yard, count down and race one lap of the track. The winner crows, the loser has excuses, and the score is kept: the one well ahead goes on about it.
 4. Press `K` for ignition (it needs its key: see **The key board**). The green IGN light comes on and the blue TEMP light shows the engine is cold.
 5. Hold `R` to crank. It should catch within a couple of seconds and settle into a high, lumpy idle. The whole bike shakes. **Done.** On a cold or wet day a girl stood about near a quad that's idling walks over and holds her hands over its engine; her friend often joins her, and they complain if it's switched off.

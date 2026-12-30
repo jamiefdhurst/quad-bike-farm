@@ -166,7 +166,7 @@ describe('what the neighbour\'s dressing adds does not fight with what it lies o
 
   it('puts no coplanar overlap on the quad that the plain Farm 300 body does not have', async () => {
     const { buildQuadModel } = await import('../src/vehicle/quadModel.ts');
-    const plain = faces(buildQuadModel({ bodyColor: 0x4c6a3c, dashStyle: 'farm300', style: 'utility' }));
+    const plain = faces(buildQuadModel({ bodyColor: 0x4c6a3c, dashStyle: 'farm300', style: 'utility', chokeStyle: 'slide' }));
     const { buildFarmQuad } = await import('../src/vehicle/neighbourVehicles.ts');
     const hers = faces(buildFarmQuad(0x4c6a3c));
     expect(hers.filter((f) => !plain.includes(f))).toEqual([]);
@@ -267,5 +267,21 @@ describe('her vehicles as parked in the yard (#1933)', () => {
     expect(buildParkedBody('tractor', 0x2f5a2f, null, null).object.getObjectByName('baleSpike').visible).toBe(false);
     const meshes = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh && m.visible) n++; }); return n; };
     expect(meshes(buildParkedBody('tor', 0x5d6d4a, null, null).object)).toBe(meshes(buildVehicleBody('tor', 0x5d6d4a, null, null).object));
+  });
+});
+
+describe('the bars of the neighbour\'s farm quad (#2366)', () => {
+  it('are the Farm 300\'s own, with its key, its cables and as many parts', async () => {
+    const { buildAllModels } = await import('./helpers/vehicleModels.js');
+    const { buildFarmQuad } = await import('../src/vehicle/neighbourVehicles.ts');
+    const [{ model }] = await buildAllModels(['farm300']);
+    const parts = (quad) => {
+      const names = [];
+      quad.getObjectByName('handlebars').traverse((o) => { if (o.isMesh) names.push(o.name); });
+      return names.sort();
+    };
+    const hers = buildFarmQuad(0x4c6a3c);
+    for (const n of ['ignitionKey', 'brakeCable', 'throttleCable', 'dashHousing']) expect(hers.getObjectByName(n), n).toBeTruthy();
+    expect(parts(hers)).toEqual(parts(model));
   });
 });

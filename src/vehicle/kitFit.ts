@@ -11,6 +11,8 @@ export interface KitFit {
   rail?: { x: number; y: number; z: number };
   /** The light bar's wire, from its back along the rack to the steering column, tied at each point between. */
   wire?: Vec3[];
+  /** The light bar's switch box, in the handlebars' frame, and the middle of the tube it is clamped to. */
+  toggle?: { x: number; y: number; z: number; tubeY: number };
   /** An L plate. */
   lPlate?: PlateAt;
 }

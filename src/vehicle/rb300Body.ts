@@ -179,6 +179,7 @@ export const RB300_KIT: KitFit = {
   spot: { y: RB300_CAGE.topY, z: RB300_CAGE.z - 0.003, rise: 0.037, back: 0.016 },
   rail: { x: 0.230, y: FRONT_RACK.y + 0.0085, z: 0.845 },
   wire: [[0.230, 0.900, 0.810], [0.230, 0.8445, 0.740], [0.230, 0.8480, 0.620], [0.070, 0.940, 0.500]],
+  toggle: { x: 0.2, y: 0.0515, z: -0.024, tubeY: 0.0275 }, // its bars dip to the middle (RB300_BAR)
 };
 
 /** The racks in tube, welded, on feet bolted through the plastic. */

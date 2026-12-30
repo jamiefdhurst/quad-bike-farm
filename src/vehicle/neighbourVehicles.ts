@@ -142,7 +142,7 @@ function crateParts(w: number, h: number, d: number, mat: THREE.Material): THREE
  * rear rack, a dog's blanket over the seat and dried mud on the boards behind its pegs.
  */
 export function buildFarmQuad(colour: THREE.ColorRepresentation | undefined, look: QuadLook = DEFAULT_QUAD_LOOK): THREE.Group {
-  const object = buildQuadModel({ bodyColor: colour, dashStyle: 'farm300', style: 'utility' });
+  const object = buildQuadModel({ bodyColor: colour, dashStyle: 'farm300', style: 'utility', chokeStyle: 'slide' }); // the slider is what gives it the Farm 300's own bars (quadModel.ts)
   poseSuspension(object, FARM_QUAD_LAYOUT.wheels.map((w) => w.radius)); // parked level on its wheels: unposed, its springs point straight up through its mudguards
   const root = object.getObjectByName('bodyRoot');
   if (!root) throw new TypeError('The farm quad has no bodyRoot');

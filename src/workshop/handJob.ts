@@ -1697,6 +1697,7 @@ export const STOP_LOCKNUT = 10;
  */
 export const STOP_AT: Record<string, { near: string[], nut: number[], screw: number[] }> = {
   quad: { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0, 0.008, -0.08] },
+  ...Object.fromEntries(['farm300', 'bruin', 'rb300', 'rusty'].map((id) => [id, { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0.045, 0.004, 0] }])), // on the cable's end: their housings are short (#2366)
   bike: { near: ['gripRight', 'throttleCable'], nut: [0.025, 0, -0.03], screw: [-0.025, 0, -0.03] },
   linkage: { near: ['throttleCable'], nut: [0.06, 0.012, -0.03], screw: [0.06, -0.038, -0.03] },
   clipper: { near: ['throttleCable'], nut: [0.1, 0.012, -0.03], screw: [0.1, -0.038, -0.03] },
@@ -1904,7 +1905,7 @@ function withEngineYard(spec: VehicleJobSpec, id: string, kind: string): Vehicle
 const POD_CLAMP: Fixing = { screw: 'slotted', tool: 'flatScrewdriver' };
 
 /** Where each vehicle's pod sits (#1615): those whose models have a pod mount (Quad.fitPod), the rusty quad's as any quad's. */
-const POD_AT: Record<string, string | undefined> = { quad: 'on the handlebars, above the dash', bike: 'on the handlebars, by the clocks', mower: 'on the dash, in front of the wheel', tractor: 'on its post on top of the cowl' };
+const POD_AT: Record<string, string | undefined> = { quad: 'on the handlebars, above the dash', bruin: 'on top of the dash, ahead of the handlebars', bike: 'on the handlebars, by the clocks', mower: 'on the dash, in front of the wheel', tractor: 'on its post on top of the cowl' };
 const POD_VEHICLES = ['farm300', 'bruin', 'hornet', 'rb300', 'adder', 'asp', 'ursa', 'rusty', 't185', 'tz65', 'shepherd', 'plover', 'clipper', 'hartley'];
 
 /**
@@ -1922,10 +1923,10 @@ function withKitYard(spec: VehicleJobSpec, id: string, kind: string): VehicleJob
     jobs.silencerOn = { on: { with: HAND, on: 'silencer', back: true }, bolts: { with: 'spanner10', on: 'silencer', early: 'Offer the silencer up first', strip } };
   }
   if (POD_VEHICLES.includes(id)) {
-    parts.podClamp = { ...PARTS.podClamp, where: POD_AT[kind] ?? POD_AT.quad, fixing: POD_CLAMP };
+    parts.podClamp = { ...PARTS.podClamp, where: POD_AT[id] ?? POD_AT[kind] ?? POD_AT.quad, fixing: POD_CLAMP };
     const fit = {
       on: { with: HAND, on: 'podClamp' },
-      clamp: { with: 'flatScrewdriver', on: 'podClamp', early: 'Sit the pod on its mount first', over: 'Done up too tight: the clamp has cracked, and the pod turns on the bars' },
+      clamp: { with: 'flatScrewdriver', on: 'podClamp', early: 'Sit the pod on its mount first', over: 'Done up too tight: the clamp has cracked, and the pod turns on its mount' },
     };
     Object.assign(jobs, { podAnalogue: fit, podDigital: fit, podOff: { clamp: { with: 'flatScrewdriver', on: 'podClamp' }, off: { with: HAND, on: 'podClamp', early: 'Undo its clamp first' } } });
   }

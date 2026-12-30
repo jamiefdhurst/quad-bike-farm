@@ -1986,7 +1986,7 @@ export function buildQuadModel({
   if (junior) buildJuniorTap(root);
   else if (bruin) buildSedimentBowl(root, BRUIN_BOWL_X, BRUIN_TAP[1] - 0.012, BRUIN_TAP[2]); // the tap itself is made with its other controls (bruinBars.ts)
   else if (rb300) buildSedimentBowl(root, 0.17, RB300_TAP[1], RB300_TAP[2]); // and so is the green's (rb300Bars.ts)
-  else if (redBars && tapStyle !== 'none') buildSedimentBowl(root, 0.166, FARM300_TAP[1], FARM300_TAP[2]); // the red's (farm300Bars.ts)
+  else if (redBars && tapStyle !== 'none') buildSedimentBowl(root, 0.166, FARM300_TAP[1] - 0.008, FARM300_TAP[2]); // the red's (farm300Bars.ts)
   else if (!redBars) buildFuelTap(root, tapStyle, hornet ? HORNET_TAP_AT : racer ? ADDER_TAP_AT : null);
   const tankCap = add(farm300 || bruin || rb300 ? tankCapGeometry() : hornet ? hornetCapGeometry() : racer ? adderCapGeometry() : junior ? juniorCapGeometry() : lathe([[0.036, -0.012], [0.036, 0.004], [0.03, 0.012], [0.001, 0.012]], 18), farm300 || bruin || rb300 || hornet || racer || junior ? MAT.plastic : MAT.chrome, root, 'tankCap'); // named for the two-stroke oil by hand (#1461)
   tankCap.position.set(0, race ? 0.908 : farm300 ? 0.901 : 0.928, race ? 0.38 : farm300 ? 0.219 : 0.36);
