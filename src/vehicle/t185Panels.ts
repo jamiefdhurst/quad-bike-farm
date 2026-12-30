@@ -139,7 +139,7 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   for (const s of [1, -1]) {
     const flap = fairNet(T185_FLARE.map((row) => row.map(([x, y, z]): Vec3 => [x, y, z])).reverse(), { along: 2, across: 2 });
     const g = rubberSheet(flap, 0.0045);
-    put(s > 0 ? g : mergeGeometries([bothSides(g)]).clone().copy(mirrored(g)), MAT.rubber, root, 'flare');
+    put(s > 0 ? g : mirrored(g), MAT.rubber, root, 'flare');
   }
   // The lozenge on each sloping deck with its figures, and the maker's name pressed into the lower middle.
   body.updateMatrixWorld(true);

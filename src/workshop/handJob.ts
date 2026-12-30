@@ -1100,7 +1100,7 @@ const DRIVE_SPECS: Record<string, DriveSpec | undefined> = {
   asp: { ...QUAD_CABLE, belt: QUAD_BELT },
   ursa: { ...QUAD_CABLE, belt: QUAD_BELT },
   tz65: { ...GRIP, belt: { coverAt: 'on the right of the crankcase', beltAt: 'under the belt cover, round the pulleys' }, chain: BIKE_CHAIN },
-  t185: { ...QUAD_CABLE, clutch: { coverAt: 'the big silver disc on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: { guardAt: "over the chain's top run, on the left", axleAt: 'on the rear axle, on the left', adjAt: 'behind the rear axle, on the left' } },
+  t185: { ...QUAD_CABLE, clutch: { coverAt: 'the big silver cover on the right of the crankcase, with the round black cap on it', platesAt: 'under the clutch cover' }, chain: { guardAt: "over the chain's top run, on the left", axleAt: 'on the rear axle, on the left', adjAt: 'behind the rear axle, on the left' } },
   shepherd: { ...GRIP, clutch: { coverAt: 'the round cover on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: BIKE_CHAIN },
   plover: { ...GRIP, clutch: { coverAt: 'the big primary cover on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: BIKE_CHAIN },
   clipper: { cableAt: 'at the carb, under the bonnet', at: 'carb', belt: { coverAt: 'under the engine, round its pulley', beltAt: 'round the engine pulley, under its guard', check: true } },

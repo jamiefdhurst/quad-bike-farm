@@ -40,7 +40,7 @@ export const MAKERS: Record<string, Maker | undefined> = {
   vauclair: { name: 'Vauclair', badge: 'block', ink: '#d9dadb', edge: null, box: '#1b1c1e' }, // your car
 };
 
-/** Which maker each vehicle's badge names, by spec id. The three-wheeler has none yet (its item says). */
+/** Which maker each vehicle's badge names, by spec id. */
 export const MAKER_FOR: Record<string, string | undefined> = {
   farm300: 'kestrel', bruin: 'tamura', ursa: 'tamura', rb300: 'ridgeback', hornet: 'tamura', adder: 'viper', asp: 'viper', tz65: 'tamura', t185: 'kestrel', plover: 'ashby', shepherd: 'ridgeback', clipper: 'ridgeback',
   hartley: 'hartley', yak: 'ridgeback', tor: 'moorland', crag: 'moorland', finch: 'thorne', griffin: 'ashby', vauclair: 'vauclair',

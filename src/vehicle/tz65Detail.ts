@@ -3,8 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { bentTube, rod } from './quadGeometry.ts';
 import type { Point } from './quadGeometry.ts';
 
-// What the mini moto's first model (TODO 94) was put together with, which the farm bike, the old bike, the three-wheeler, the mower and the Yak still
-// are: a mesh, a rounded box, a tube, a bent pipe and the choke's knob. The mini moto itself is in tz65Plastics.ts, tz65Engine.ts, tz65Chassis.ts and
+// What the mini moto's first model (TODO 94) was put together with, which the farm bike, the old bike, the mower and the Yak still are
+// (the three-wheeler keeps its choke knob's rubber and mark): a mesh, a rounded box, a tube, a bent pipe and the choke's knob. The mini moto itself is in tz65Plastics.ts, tz65Engine.ts, tz65Chassis.ts and
 // tz65Bars.ts since it was built again from photos (#2338).
 
 export const mesh = <G extends THREE.BufferGeometry>(geo: G, mat: THREE.Material, parent: THREE.Object3D, name?: string): THREE.Mesh<G, THREE.Material> => {
