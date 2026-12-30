@@ -34,6 +34,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   chunky: { section: 4.5, depth: 0.105, count: 20 }, // a farm quad's as it left the works: low broad blocks close together, a V of them on the crown and square ones on the shoulders
   knobbly: { section: 2.2, depth: 0.28, count: 24 }, // a dirt bike's: separate square knobs, centre then pairs, and shoulder knobs
   balloon: { section: 2.2, depth: 0.08, count: 22 }, // a three-wheeler's fat soft tyre: low short bars in a shallow chevron
+  sport: { section: 3.4, depth: 0.15, count: 16 }, // a sports quad's (#2334): small square knobs well apart, in staggered rows, over a square carcass
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
   tractor: { section: 5, depth: 0.32, count: 22 }, // a tractor rear: tall bar lugs from each shoulder, angled, open in the middle
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs
@@ -114,6 +115,15 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           if (i % 2 === 1) block(i, 0, { x: s * W * 0.27, w: W * 0.24, l: W * 0.24, lean: s * 0.35, out: depth * 0.15 });
           if (i % 2 === 0) block(i, 0.5, { x: s * W * 0.35, w: W * 0.18, l: W * 0.24, lean: s * 0.8, out: depth * 0.6 });
           break;
+        case 'sport': {
+          const l = Math.min(W * 0.17, ((Math.PI * 2 * radius) / n) * 0.34);
+          if (s < 0) block(i, 0, { x: 0, w: W * 0.13, l });
+          block(i, 0.5, { x: s * W * 0.135, w: W * 0.13, l });
+          block(i, 0, { x: s * W * 0.265, w: W * 0.13, l, out: depth * 0.03 });
+          block(i, 0.5, { x: s * W * 0.385, w: W * 0.13, l: l * 1.15, lean: s * 0.35, out: depth * 0.18 });
+          block(i, 0, { x: s * W * 0.452, w: W * 0.11, l: l * 1.25, lean: s * 0.85, out: depth * 0.75 });
+          break;
+        }
         case 'balloon':
           block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.18, w: W * 0.4, l: depth * 2.2, yaw: -s * 0.35 * CHEVRON * 2, taper: 0.9 });
           break;

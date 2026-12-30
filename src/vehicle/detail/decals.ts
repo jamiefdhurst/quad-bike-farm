@@ -20,6 +20,7 @@ export type DecalOp =
   | { op: 'rect'; x: number; y: number; w: number; h: number; fill: string | null; r?: number }
   | { op: 'text'; text: string; x: number; y: number; size: number; maxW: number; fill: string | null; stroke?: string | null; weight?: string; italic?: boolean; align?: CanvasTextAlign }
   | { op: 'tri'; x: number; y: number; size: number; fill: string; stroke: string }
+  | { op: 'poly'; points: [number, number][]; fill: string }
   | { op: 'dot'; x: number; y: number; r: number; fill: string }
   | { op: 'oval'; x: number; y: number; rx: number; ry: number; fill: string | null; stroke?: string | null };
 
@@ -74,6 +75,8 @@ export function chassisNumber(maker: string, seed = 1): string {
  * - 'chassis' { maker, seed, year?, model? }: a riveted plate with the stamped maker, model, number and year.
  * - 'number' { text, ground?, ink? }: a race number board.
  * - 'dealer' {}: the dealer's sticker.
+ * - 'lettering' { text, ink?, ground? }: a name in slanted bold capitals on nothing, `ground` its outline if it has one.
+ * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
   switch (kind) {
@@ -136,6 +139,16 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
         { op: 'text', text: `MADE ${opts.year ?? 1989}`, x: w / 2, y: 158, size: 22, maxW: w - 80, fill: ink },
       );
       return { w, h, ops };
+    }
+    case 'lettering':
+      return { w: 512, h: 112, ops: [{ op: 'text', text: (opts.text ?? '').toUpperCase(), x: 256, y: 60, size: 112, maxW: 484, fill: opts.ink ?? '#111111', stroke: opts.ground ?? null, weight: '900', italic: true }] };
+    case 'flash': {
+      const [front = '#ffffff', mid = '#8a8d90', back = front] = opts.colours ?? [];
+      return { w: 512, h: 192, ops: [
+        { op: 'poly', points: [[56, 74], [318, 14], [262, 58], [214, 126], [196, 178], [4, 128]], fill: front },
+        { op: 'poly', points: [[326, 16], [344, 12], [276, 72], [232, 140], [214, 182], [198, 178], [216, 128], [266, 58]], fill: mid },
+        { op: 'poly', points: [[356, 14], [508, 4], [420, 62], [330, 88], [344, 104], [228, 184], [246, 138], [288, 72]], fill: back },
+      ] };
     }
     case 'number': {
       const w = 256;
@@ -204,6 +217,12 @@ export function drawDecal(g: CanvasRenderingContext2D, layout: DecalLayout): voi
         g.strokeStyle = o.stroke;
         g.stroke();
       }
+    } else if (o.op === 'poly') {
+      g.beginPath();
+      o.points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fillStyle = o.fill;
+      g.fill();
     } else if (o.op === 'dot') {
       g.beginPath();
       g.arc(o.x, o.y, o.r, 0, Math.PI * 2);
@@ -249,7 +268,13 @@ export function decalTexture(kind: string, opts: DecalOpts = {}): THREE.CanvasTe
   const key = `${kind}|${JSON.stringify(opts)}`;
   const known = textures.get(key);
   if (known) return known;
-  const layout = decalLayout(kind, opts);
+  const tex = drawn(decalLayout(kind, opts));
+  textures.set(key, tex);
+  return tex;
+}
+
+/** A layout drawn on a canvas of its own, as a texture. */
+function drawn(layout: DecalLayout): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = layout.w;
   c.height = layout.h;
@@ -259,7 +284,6 @@ export function decalTexture(kind: string, opts: DecalOpts = {}): THREE.CanvasTe
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  textures.set(key, tex);
   return tex;
 }
 
@@ -277,6 +301,31 @@ export function decalMesh(kind: string, opts: DecalOpts = {}, { width = 0.2, rou
   return mesh;
 }
 
+/** One decal's place on a sheet: how wide and high it is drawn, for its shape, and the part of the picture it has, [left, right] and [bottom, top]. */
+export interface SheetPlace { shape: number; u: [number, number]; v: [number, number] }
+
+/** Several decals stacked in one picture, so a machine's whole set is one material and one draw: the layout, and where each is on it. */
+export function sheetLayout(parts: readonly { kind: string; opts?: DecalOpts }[]): { layout: DecalLayout; places: SheetPlace[] } {
+  const each = parts.map((p) => decalLayout(p.kind, p.opts));
+  const w = Math.max(...each.map((l) => l.w));
+  const h = each.reduce((a, l) => a + l.h, 0);
+  let y = 0;
+  const ops: DecalOp[] = [];
+  const places = each.map((l): SheetPlace => {
+    ops.push(...l.ops.map((o): DecalOp => (o.op === 'poly' ? { ...o, points: o.points.map(([px, py]): [number, number] => [px, py + y]) } : { ...o, y: o.y + y })));
+    const top = y;
+    y += l.h;
+    return { shape: l.w / l.h, u: [0, l.w / w], v: [1 - y / h, 1 - top / h] };
+  });
+  return { layout: { w, h, ops }, places };
+}
+
+/** A sheet of decals: the one material they are printed in, and where each is on it (`laid` in quadPieces.ts lays one on a panel). */
+export function decalSheet(parts: readonly { kind: string; opts?: DecalOpts }[], roughness = 0.45): { material: THREE.MeshStandardMaterial; places: SheetPlace[] } {
+  const { layout, places } = sheetLayout(parts);
+  return { material: new THREE.MeshStandardMaterial({ map: typeof document === 'undefined' ? null : drawn(layout), transparent: true, roughness, polygonOffset: true, polygonOffsetFactor: -2 }), places };
+}
+
 /** What the decals kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Decals',
@@ -286,14 +335,16 @@ export const KIT: Kit = {
     decalLayout: 'a decal\'s layout, as numbers',
     decalText: 'a decal\'s words, a string',
     drawDecal: 'paints a decal onto a canvas handed in',
+    sheetLayout: 'a sheet of decals as numbers, with where each is on it',
+    decalSheet: 'several decals in one picture, for `laid` to put on panels: its material and where each is',
   },
   pieces: [
     {
-      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer), drawn once and shared',
+      name: 'decalTexture', about: 'A decal\'s texture of `kind` (badge, stripes, warning, chassis, number, dealer, lettering, flash), drawn once and shared',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }', sample: () => texturePanel(decalTexture('badge', { maker: 'kestrel', model: 'Farm 300' }), 0.5, 0.19),
     },
     {
-      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number and dealer',
+      name: 'decalMesh', about: 'A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, stripes, warning, chassis, number, dealer, lettering and flash',
       takes: 'kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name }', sample: () => sideBySide([
         decalMesh('badge', { maker: 'hartley', model: 'Tractor' }, { width: 0.2 }),
         decalMesh('stripes', { colours: ['#d02020', '#ffffff'], text: 'FARM' }, { width: 0.3 }),
@@ -301,6 +352,8 @@ export const KIT: Kit = {
         decalMesh('chassis', { maker: 'kestrel', seed: 3, year: 2019, model: 'Farm 300' }, { width: 0.15 }),
         decalMesh('number', { text: '12' }, { width: 0.15 }),
         decalMesh('dealer', {}, { width: 0.2 }),
+        decalMesh('lettering', { text: 'Tamura' }, { width: 0.2 }),
+        decalMesh('flash', { colours: ['#ffffff', '#8a8d90', '#1d1e1f'] }, { width: 0.2 }),
       ], 0.05),
     },
   ],

@@ -94,11 +94,11 @@ export function curledSheet(curl: readonly (readonly [number, number])[], half: 
   return plate;
 }
 
-/** How a patch shows its decal: the part of the picture's height it takes, from the bottom up, and how far it leans forwards for its height. */
-export interface Cut { crop?: readonly [number, number]; slant?: number }
+/** How a patch shows its decal: the part of the picture's height it takes, from the bottom up, and of its width, and how far it leans forwards for its height. */
+export interface Cut { crop?: readonly [number, number]; across?: readonly [number, number]; slant?: number }
 
 /** A patch `size` metres laid onto a surface, 2 mm off it: `from` a point ahead of its middle, looking `way`, `across` the direction its words run. Null where it would hang over an edge. */
-export function laid(size: readonly [number, number], onto: THREE.Object3D, from: Vec3, way: Vec3, across: Vec3, steps: readonly [number, number], { crop: [v0, v1] = [0, 1], slant = 0 }: Cut = {}): THREE.BufferGeometry | null {
+export function laid(size: readonly [number, number], onto: THREE.Object3D, from: Vec3, way: Vec3, across: Vec3, steps: readonly [number, number], { crop: [v0, v1] = [0, 1], across: [u0, u1] = [0, 1], slant = 0 }: Cut = {}): THREE.BufferGeometry | null {
   const dir = new THREE.Vector3(...way).normalize();
   const u = new THREE.Vector3(...across).normalize();
   const v = new THREE.Vector3().crossVectors(u, dir).normalize();
@@ -111,7 +111,7 @@ export function laid(size: readonly [number, number], onto: THREE.Object3D, from
     const hit = ray.intersectObject(onto, false)[0];
     if (!hit) return null;
     pos.setXYZ(i, hit.point.x - dir.x * 0.002, hit.point.y - dir.y * 0.002, hit.point.z - dir.z * 0.002);
-    uv.setY(i, v0 + uv.getY(i) * (v1 - v0));
+    uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
   }
   g.computeVertexNormals();
   return g;
