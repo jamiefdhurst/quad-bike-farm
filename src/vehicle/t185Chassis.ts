@@ -16,17 +16,17 @@ import { forkZ, T185_ARM, T185_CHAIN, T185_FORK, T185_FRAME, T185_PEGS, T185_RAK
 const R = T185_WHEELS.radius;
 
 let shared: THREE.BufferGeometry | undefined;
-const tyre = (): THREE.BufferGeometry => (shared ??= treadTyre('trikeKnob', { radius: R, width: T185_WHEELS.width, rimR: T185_WHEELS.rim, segments: 28, open: true }));
+const tyre = (): THREE.BufferGeometry => (shared ??= treadTyre('trikeKnob', { radius: R, width: T185_WHEELS.width, rimR: T185_WHEELS.rim, segments: 27, open: true }));
 
 /** The tyre on its silver rim, two dishes back to back with a small pressed hub deep between them: all of it turns with the wheel. `front` has a hub each side of the axle, the back ones a big nut outside. */
 export function buildT185Spin(spin: THREE.Object3D, MAT: MatSet, front: boolean, side: number): void {
   const { rim: r, rimHalf: h } = T185_WHEELS;
   put(tyre(), MAT.rubber, spin);
   const half: [number, number][] = [[r + 0.0060, h - 0.0060], [r + 0.0085, h], [r + 0.0060, h + 0.0040], [r - 0.0060, h - 0.0060], [r - 0.0090, h - 0.0300], [r - 0.0170, h - 0.0400], [r - 0.0200, 0.034], [r - 0.0300, 0.020], [0.0320, 0.018]];
-  put(strip(toCreasedNormals(lathe([...half, ...half.slice().reverse().map(([a, b]): [number, number] => [a, -b])], 24), 0.5).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
+  put(strip(toCreasedNormals(lathe([...half, ...half.slice().reverse().map(([a, b]): [number, number] => [a, -b])], 22), 0.5).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
   const nuts = (s: number): THREE.BufferGeometry[] => Array.from({ length: 4 }, (_, i) => { const a = (i / 4) * Math.PI * 2 + 0.6; return hexBolt([s * 0.014, Math.sin(a) * 0.043, Math.cos(a) * 0.043], [s * 0.028, Math.sin(a) * 0.043, Math.cos(a) * 0.043], 0.0085); });
   put(merged([
-    ...(front ? [1, -1] : [side]).flatMap((s) => [...nuts(s), turned([s * 0.010, 0, 0], [s, 0, 0], front ? [[0.0330, 0], [0.0310, 0.024], [0.0240, 0.030], [0.0240, 0.070], [0.0150, 0.074], [0.0001, 0.074]] : [[0.0330, 0], [0.0300, 0.016], [0.0190, 0.020], [0.0190, 0.026], [0.0150, 0.0265], [0.0150, 0.038], [0.0001, 0.040]], 10)]),
+    ...(front ? [1, -1] : [side]).flatMap((s) => [...nuts(s), turned([s * (front ? 0.010 : -0.002), 0, 0], [s, 0, 0], front ? [[0.0330, 0], [0.0310, 0.024], [0.0240, 0.030], [0.0240, 0.070], [0.0150, 0.074], [0.0001, 0.074]] : [[0.0330, 0], [0.0330, 0.024], [0.0270, 0.025], [0.0260, 0.006], [0.0150, 0.006], [0.0150, 0.016], [0.0001, 0.017]], 9)]),
     ...(front ? [] : [turned([-side * 0.010, 0, 0], [-side, 0, 0], [[0.0330, 0], [0.0330, 0.050], [0.0001, 0.050]], 12)]),
     turned([(front ? 1 : side) * (h - 0.032), r - 0.013, 0], [(front ? 1 : side) * h, r - 0.022, 0], [[0.0045, 0], [0.0045, 0.022], [0.0032, 0.024], [0.0032, 0.032], [0.0001, 0.033]], 7), // the valve
   ]), MAT.chrome, spin);
@@ -38,7 +38,7 @@ export function buildT185Fork(wheel: THREE.Object3D, MAT: MatSet, paint: THREE.M
   const F = T185_FORK;
   const at = (s: number, x: number, y: number): Vec3 => [s * x, y - R, forkZ(y) - T185_WHEELS.frontZ];
   put(merged([1, -1].flatMap((s) => [
-    bentTube([...F.legs, [0.108, 0.812] as const].map(([x, y]) => at(s, x, y)), F.r, { bend: 0.03, steps: 1, radial: 10 }),
+    bentTube(F.legs.map(([x, y]) => at(s, x, y)), F.r, { bend: 0.018, steps: 1, radial: 8 }),
     plate([[-0.024, -0.030], [0.024, -0.030], [0.028, -0.008], [0.022, 0.036], [-0.022, 0.036], [-0.028, -0.008]], s * 0.1610 - 0.007, 0.014, 0.003).rotateY(Math.PI / 2), // the flat foot the axle goes through
   ])), paint, wheel);
   put(merged([rod([-0.170, 0, 0], [0.170, 0, 0], 0.0095, 12), ...[1, -1].flatMap((s) => [hexBolt([s * 0.166, 0, 0], [s * 0.182, 0, 0], 0.0145), rod([s * 0.180, 0, 0], [s * 0.190, 0, 0], 0.0080, 6)])]), MAT.chrome, wheel);
@@ -60,7 +60,7 @@ export function addT185Frame(root: THREE.Object3D, MAT: MatSet): void {
     ...[1, -1].map((s) => facing(F.plate, s * 0.0230 - 0.002, 0.004)), rod([-0.022, 0.286, 0.140], [0.022, 0.286, 0.140], 0.0110, 8),
     box(0.150, 0.004, 0.150, 0, 0.1465, -0.090, 0.001), // the plate that takes the knocks underneath
     ...[1, -1].map((s) => rib(0.010, 0.016, 0.030, s * 0.150, 0.603, -0.292)), rod([-0.150, 0.600, -0.292], [0.150, 0.600, -0.292], 0.0070, 7), rod([-0.146, 0.470, -0.194], [0.146, 0.470, -0.194], 0.0070, 7), // what the side panels and the mudguard are screwed to
-    rod([-0.300, 0.612, -0.560], [0.300, 0.612, -0.560], 0.0085, 8), ...[1, -1].map((s) => rod([s * 0.300, 0.612, -0.560], [s * 0.300, 0.684, -0.560], 0.0085, 6)),
+    rod([-0.300, 0.612, -0.560], [0.300, 0.612, -0.560], 0.0085, 8), ...[1, -1].map((s) => rod([s * 0.300, 0.612, -0.560], [s * 0.300, 0.677, -0.560], 0.0085, 6)),
   ]), MAT.frame, root);
   put(merged(F.bolts.flatMap(([z, y]) => [1, -1].map((s) => hexBolt([s * 0.018, y, z], [s * 0.034, y, z], 0.0090)))), MAT.chrome, root).userData.farOff = true;
 }
@@ -129,10 +129,13 @@ export function addT185RearEnd(root: THREE.Object3D, MAT: MatSet): T185Sprung {
   axle.userData.keep = true;
   axle.position.set(0, y, z);
   rear.add(axle);
-  put(merged([rod([-0.115, 0, 0], [0.115, 0, 0], 0.0420, 16), ...[1, -1].map((s) => turned([s * 0.110, 0, 0], [s, 0, 0], [[0.0500, 0], [0.0500, 0.012], [0.0320, 0.014], [0.0001, 0.014]], 16)), box(0.060, 0.030, 0.050, 0, 0.040, 0.010, 0.006)]), MAT.frame, axle, 'axleHousing');
+  put(merged([rod([-0.115, 0, 0], [0.115, 0, 0], 0.0420, 12), ...[1, -1].map((s) => turned([s * 0.110, 0, 0], [s, 0, 0], [[0.0500, 0], [0.0500, 0.012], [0.0001, 0.014]], 12)), box(0.060, 0.030, 0.050, 0, 0.040, 0.010, 0.006)]), MAT.frame, axle, 'axleHousing');
   put(rod([-T185_WHEELS.halfTrack + 0.030, 0, 0], [T185_WHEELS.halfTrack - 0.030, 0, 0], 0.0135, 8), MAT.steel, axle);
   return { rear, chain, axle };
 }
+
+const ACROSS = new THREE.Vector3(1, 0, 0);
+const tipped = new THREE.Vector3();
 
 /** Turns `part` about [y, z] so that what it holds at the axle's drawn place is at the axle where the springs have it, stretched a little as our wheels go straight up and down. */
 function reachAxle(part: THREE.Object3D, axleY: number, [y, z]: readonly [number, number]): void {
@@ -156,5 +159,8 @@ export function poseT185Springs({ rear, chain, axle }: T185Sprung, front: THREE.
   front.position.z -= back * Math.cos(front.rotation.y);
   reachAxle(rear, (l + r) / 2, [T185_ARM.y + T185_STOOD, T185_ARM.z]);
   reachAxle(chain, (l + r) / 2, [T185_CHAIN.front.y + T185_STOOD, T185_CHAIN.front.z]);
-  axle.rotation.z = Math.atan2(l - r, T185_WHEELS.halfTrack * 2);
+  // Tipped from one wheel to the other, in the arms' own frame, which has turned.
+  const tip = Math.atan2(l - r, T185_WHEELS.halfTrack * 2);
+  const { x: turn } = rear.rotation;
+  axle.quaternion.setFromUnitVectors(ACROSS, tipped.set(Math.cos(tip), Math.sin(tip) * Math.cos(turn), -Math.sin(tip) * Math.sin(turn)));
 }

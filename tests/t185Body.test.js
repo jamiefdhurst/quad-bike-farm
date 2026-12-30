@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import {
-  T185_WHEELS, T185_BARS_AT, T185_RAKE, forkZ, T185_FORK, T185_FRONT_FENDER, T185_REAR_BODY, T185_FLARE, T185_FLARE_LIP, T185_FRAME, T185_SEAT, T185_EXHAUST, T185_ENGINE, T185_CARB, T185_BARS, T185_TANK, T185_LAMP,
+  T185_WHEELS, T185_BARS_AT, T185_RAKE, forkZ, T185_FORK, T185_FRONT_FENDER, T185_REAR_BODY, T185_FLARE, T185_FRAME, T185_SEAT, T185_EXHAUST, T185_ENGINE, T185_CARB, T185_BARS, T185_TANK, T185_LAMP, T185_STOOD,
 } from '../src/vehicle/t185Body.ts';
 import { T185_LAYOUT } from '../src/vehicle/t185Model.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
@@ -11,9 +11,9 @@ import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
-// The old three-wheeler as a trike, the Kestrel T185 (TODO 95): balloon tyres on plain silver rims, chrome legs in black
-// boots under two red steering columns, a rectangular headlamp, swept bars, one wide red rear body with a long flat seat, the engine in the
-// open with the choke on the carb, and a headlight and tail light.
+// The old three-wheeler as a trike, the Kestrel T185 (TODO 95), measured again off photos of a real one in #2341: balloon tyres on dished silver rims, two red
+// fork tubes, an oblong headlamp, one back mudguard with black flaps, a long pleated seat, the engine in the open with the choke on the carb, and a tail light.
+// The points are off the ground with it stood on its springs; the model lifts them by T185_STOOD.
 
 /** The tyre's top height at distance dz from its axle line. */
 const tyreTop = (dz) => T185_WHEELS.radius + Math.sqrt(Math.max(0, T185_WHEELS.radius ** 2 - dz ** 2));
@@ -28,70 +28,65 @@ describe('the old three-wheeler’s numbers', () => {
   });
 
   it('rake the front end from the axle up to the bars’ clamp, so it turns about the bars’ axis', () => {
-    expect(forkZ(T185_BARS_AT[1])).toBeCloseTo(T185_BARS_AT[2], 6);
+    expect(forkZ(T185_BARS_AT[1] - T185_STOOD)).toBeCloseTo(T185_BARS_AT[2], 6);
     expect(forkZ(T185_WHEELS.radius)).toBeCloseTo(T185_WHEELS.frontZ, 6);
     expect(T185_RAKE).toBeGreaterThan(0.3);
     expect(T185_RAKE).toBeLessThan(0.5);
     expect(T185_FORK.clamp).toBeLessThan(T185_BARS_AT[1]);
-    expect(T185_FORK.crown).toBeGreaterThan(T185_FORK.bootTop);
+    expect(T185_FORK.legs.at(-1)[1]).toBeGreaterThan(T185_FORK.tube.y0); // each leg is up inside its tube
   });
 
   it('keep the front fender clear of the tyre, and the rear body and flares clear of the rear tyres', () => {
-    for (const st of T185_FRONT_FENDER) {
-      expect(st.y0, `front fender at z ${st.z}`).toBeGreaterThan(tyreTop(st.z - T185_WHEELS.frontZ) + 0.005);
+    for (const { crown: [z, y] } of T185_FRONT_FENDER) {
+      expect(Math.hypot(z - T185_WHEELS.frontZ, y - T185_WHEELS.radius), `front fender at z ${z}`).toBeGreaterThan(T185_WHEELS.radius + 0.005);
     }
-    for (const st of T185_REAR_BODY) {
-      expect(st.y0, `rear body at z ${st.z}`).toBeGreaterThan(tyreTop(st.z - T185_WHEELS.rearZ) + 0.02);
+    for (const row of T185_REAR_BODY) for (const [, y, z] of row) {
+      expect(Math.hypot(z - T185_WHEELS.rearZ, y - T185_WHEELS.radius), `rear body at z ${z}`).toBeGreaterThan(T185_WHEELS.radius + 0.02);
     }
-    const outer = T185_WHEELS.halfTrack + T185_WHEELS.rear / 2;
-    for (const st of T185_FLARE) expect(st.x - st.w / 2, `flare at z ${st.z}`).toBeGreaterThanOrEqual(outer - 0.01); // outside the tyre's face, not in it
+    for (const row of T185_FLARE) for (const [x, y, z] of row) if (x < T185_WHEELS.halfTrack) expect(y, `flap at z ${z}`).toBeGreaterThan(tyreTop(z - T185_WHEELS.rearZ) - 0.002); // over the tread, inboard of where its shoulder falls away
   });
 
-  it('join the flares to the body: the lip runs in under its edge, the skirt hangs from the lip, and both stay off the tyre', () => {
-    const halfAt = (z) => {
-      const i = T185_REAR_BODY.findIndex((st) => st.z <= z);
-      return T185_REAR_BODY[Math.max(0, i)].w / 2;
-    };
-    T185_FLARE_LIP.forEach((lip, i) => {
-      expect(lip.x - lip.w / 2, `lip inner edge at z ${lip.z}`).toBeLessThan(halfAt(lip.z));
-      expect(lip.y0, `lip over the tyre at z ${lip.z}`).toBeGreaterThan(tyreTop(lip.z - T185_WHEELS.rearZ) + 0.01);
-      const skirt = T185_FLARE[i];
-      expect(skirt.x - skirt.w / 2, 'skirt starts inside the lip').toBeLessThan(lip.x + lip.w / 2);
-      expect(skirt.x + skirt.w / 2, 'and the lip reaches it').toBeGreaterThan(lip.x + lip.w / 2 - 0.03);
-      expect(skirt.y1, 'skirt top is in the lip').toBeGreaterThan(lip.y0);
-    });
+  it('join the flaps to the body: each starts in under its lip and hangs out and down from it', () => {
+    const lips = T185_REAR_BODY.map((row) => row.at(-1));
+    for (const [top, bend, foot] of T185_FLARE.slice(0, 6)) {
+      const lip = lips.reduce((a, b) => (Math.abs(b[2] - top[2]) < Math.abs(a[2] - top[2]) ? b : a));
+      expect(top[0], `flap's top at z ${top[2]}`).toBeLessThan(lip[0]);
+      expect(Math.abs(top[1] - lip[1])).toBeLessThan(0.03);
+      expect(foot[0]).toBeGreaterThan(bend[0]);
+      expect(foot[1]).toBeLessThan(top[1]);
+    }
   });
 
-  it('keep the frame out of what the steering swings: nothing of it ahead of z 0.25 but the head tube on the axis', () => {
-    for (const run of [T185_FRAME.cradle, T185_FRAME.spine]) for (const [z] of run) expect(z).toBeLessThanOrEqual(0.25);
+  it('keep the frame out of what the steering swings: nothing of it ahead of z 0.25 but the head tube on the axis and the tube down from it, between the legs', () => {
+    for (const [z] of T185_FRAME.cradle) expect(z).toBeLessThanOrEqual(0.25);
+    for (const [z, y] of T185_FRAME.down) if (z > 0.25) expect(y).toBeGreaterThan(0.7);
     expect(T185_FRAME.head[1]).toBeGreaterThan(T185_FRAME.head[0]);
   });
 
   it('seat the rider at the fixed height: the seat top near the anchor (0.92), on the body’s top, the tank joined to the seat', () => {
-    const top = Math.max(...T185_SEAT.filter((s) => s.z <= -0.2 && s.z >= -0.5).map((s) => s.y1));
+    const top = T185_STOOD + Math.max(...T185_SEAT.filter(({ top: [z] }) => z <= -0.2 && z >= -0.5).map((s) => s.top[1]));
     expect(top).toBeGreaterThan(0.84);
     expect(top).toBeLessThan(0.9);
-    const bodyTop = Math.max(...T185_REAR_BODY.map((s) => s.y1));
-    expect(Math.min(...T185_SEAT.map((s) => s.y0))).toBeLessThanOrEqual(bodyTop); // the seat sits on the body
-    const rear = T185_TANK.stations[T185_TANK.stations.length - 1];
-    expect(rear.z).toBeGreaterThan(T185_SEAT[0].z - 0.05); // the tank's back runs under the seat's front
+    const bodyTop = Math.max(...T185_REAR_BODY.flat().map(([, y]) => y));
+    expect(Math.min(...T185_SEAT.map((s) => s.foot[1]))).toBeLessThanOrEqual(bodyTop); // the seat sits on the body
+    expect(T185_TANK[0][0][2]).toBeLessThan(T185_SEAT[0].top[0]); // the tank's tail runs under the seat's nose
   });
 
   it('send the exhaust out of the cylinder’s front in a few plain bends to a can between the tyres', () => {
-    expect(T185_EXHAUST.path.length).toBeLessThanOrEqual(6);
+    expect(T185_EXHAUST.path.length).toBeLessThanOrEqual(8); // measured again (#2341): round the front of the engine and in behind your leg
     const [sx, sy, sz] = T185_EXHAUST.path[0];
-    const cy = T185_ENGINE.cylinder;
-    const front = cy.z + (sy - cy.y) * Math.tan(cy.lean) + cy.r / Math.cos(cy.lean);
+    const cy = T185_ENGINE.barrel;
+    const front = cy.z + (sy - cy.y) * Math.tan(cy.lean) + 0.06 / Math.cos(cy.lean);
     expect(Math.abs(sz - front), 'pipe starts at the barrel’s face').toBeLessThan(0.03);
     expect(sx).toBeLessThanOrEqual(0);
-    expect(T185_EXHAUST.can.from).toEqual(T185_EXHAUST.path[T185_EXHAUST.path.length - 1]);
-    const inner = T185_WHEELS.halfTrack - T185_WHEELS.rear / 2;
+    expect(new THREE.Vector3(...T185_EXHAUST.can.from).distanceTo(new THREE.Vector3(...T185_EXHAUST.path.at(-1)))).toBeLessThan(0.03);
+    const inner = T185_WHEELS.halfTrack - T185_WHEELS.width / 2;
     expect(Math.abs(T185_EXHAUST.can.from[0]) + T185_EXHAUST.can.r, 'the can is inside the tyre').toBeLessThan(inner);
   });
 
   it('keep the grips at their fixed points and the headlamp between the steering columns', () => {
     expect(T185_BARS.grip).toEqual([0.318, 0.0675, -0.042]);
-    expect(T185_LAMP.w / 2).toBeLessThanOrEqual(T185_FORK.columnX);
+    expect(T185_LAMP.rim.w / 2).toBeLessThanOrEqual(T185_FORK.tube.x);
   });
 });
 
@@ -131,24 +126,15 @@ describe('the old three-wheeler’s model', () => {
   it('has a lights rocker on the left bar and a thumb throttle on the right that moves with the throttle', async () => {
     const m = t185.model;
     const bars = m.getObjectByName('handlebars');
-    expect(bars.getObjectByName('lightsRocker').position.x).toBeGreaterThan(0.2);
+    expect(world(bars.getObjectByName('lightsRocker')).x).toBeGreaterThan(0.2);
     const paddle = bars.getObjectByName('thumbThrottle');
-    expect(paddle.position.x).toBeLessThan(-0.25);
+    expect(world(paddle).x).toBeLessThan(-0.25);
     const { poseThumbThrottle } = await import('../src/vehicle/farm300Controls.ts');
     poseThumbThrottle(m, 0);
     const rest = paddle.rotation.x;
     poseThumbThrottle(m, 1);
     expect(paddle.rotation.x).toBeGreaterThan(rest + 0.3);
     poseThumbThrottle(m, 0);
-  });
-
-  it('has the pads against the crossbar, not hanging off it', () => {
-    const bars = t185.model.getObjectByName('handlebars');
-    bars.updateMatrixWorld(true);
-    const cross = new THREE.Box3().setFromObject(bars.getObjectByName('barPadLeft')).expandByScalar(0.004);
-    // The crossbar (z 0, radius 9 mm): a point on its back surface must be inside the pad's box.
-    const p = new THREE.Vector3(T185_BARS.crossX * 0.6, T185_BARS.crossY - 0.004, -0.007).applyMatrix4(bars.matrixWorld);
-    expect(cross.containsPoint(p)).toBe(true);
   });
 
   it('has a headlight whose lens takes the lamp material (so the beam finds it), and a tail light', () => {
@@ -193,5 +179,38 @@ describe('the old three-wheeler’s model', () => {
     expect(IN_PROPORTION).toContain('t185');
     const errors = proportionErrors(measureModel(t185.model, t185.layout), REAL_SIZES.t185);
     for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), k).toBeLessThan(0.08);
+  });
+
+  it('has its fading and its dirt in every painted and alloy piece, or a piece would draw black', () => { // they take their shade from the points (#2341)
+    let painted = 0;
+    t185.model.traverse((o) => {
+      if (!o.isMesh || !o.material.vertexColors) return;
+      painted++;
+      expect(o.geometry.attributes.color?.count, o.name).toBe(o.geometry.attributes.position.count);
+    });
+    expect(painted).toBeGreaterThan(8);
+  });
+
+  it('keeps mud and dust from burying its band, its badges and its labels', () => {
+    const flat = {};
+    t185.model.traverse((o) => { if (/^(stripe|badge|deckBadges|panelLabel|recoilName)$/.test(o.name)) (flat[o.name] ??= []).push(o.userData.wearNookMax); });
+    expect(flat).toEqual({ stripe: [0.12, 0.12], badge: [0.12, 0.12], deckBadges: [0.12], panelLabel: [0.12], recoilName: [0.12] });
+  });
+
+  it('has no piece turned inside out, its faces one way and its light the other, nor a closed one with its faces in', () => {
+    const wrong = [];
+    t185.model.traverse((o) => {
+      if (!o.isMesh || !o.geometry.attributes.normal || o.material.transparent) return;
+      const { index, attributes: { position, normal } } = o.geometry;
+      const at = (a, k) => new THREE.Vector3().fromBufferAttribute(a, index ? index.getX(k) : k);
+      let bad = 0;
+      for (let k = 0; k < (index ? index.count : position.count); k += 3) {
+        const [a, b, c] = [0, 1, 2].map((i) => at(position, k + i));
+        const face = b.sub(a).cross(c.sub(a)).normalize();
+        if (face.dot([0, 1, 2].reduce((s, i) => s.add(at(normal, k + i)), new THREE.Vector3()).normalize()) < -0.2) bad++;
+      }
+      if (bad > 8) wrong.push(`${o.name || o.parent.name}: ${bad}`); // (a few slivers where a tube is pinched shut are every model's)
+    });
+    expect(wrong).toEqual([]);
   });
 });

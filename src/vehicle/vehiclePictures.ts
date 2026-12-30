@@ -28,7 +28,7 @@ const VIEW = [1.25, 0.75, 1.5] as const; // the direction to the camera: front i
 /** A vehicle's spec as its picture reads it (quadSpecs.ts): what kind it is, its colour and its body, and nothing it is called. */
 export type PictureSpec = Partial<UnitSpec>;
 /** Where a picture stands a model's wheels: each one's name and place, and its radius if the layout gives it. */
-interface PictureLayout { wheels: readonly { name: string; x: number; z: number; radius?: number }[] }
+interface PictureLayout { wheels: readonly { name: string; x: number; z: number; radius?: number }[]; restSag?: number }
 /** The model's options a picture builds with. */
 interface PictureOpts { bodyColor?: number; dashStyle?: string }
 type Builder = (s: PictureSpec, o: PictureOpts) => [THREE.Group, PictureLayout];
@@ -91,16 +91,18 @@ export function pictureModel(spec: PictureSpec | null | undefined, colour: numbe
  */
 function standOnWheels(model: THREE.Object3D, layout: PictureLayout): void {
   model.updateMatrixWorld(true);
+  const sag = model.userData.suspension?.follow ? layout.restSag ?? 0 : 0; // one drawn as it stands on its springs, not as it hangs from them (the T185, #2341)
   const wheelY = layout.wheels.map((w) => {
     const wheel = model.getObjectByName(w.name);
     if (!wheel) return 0;
     const spin = wheel.getObjectByName('spin') ?? wheel;
     const r = w.radius ?? new THREE.Box3().setFromObject(spin).getSize(new THREE.Vector3()).y / 2;
-    wheel.position.set(w.x, r, w.z);
-    return r;
+    wheel.position.set(w.x, r + sag, w.z);
+    return r + sag;
   });
   model.updateMatrixWorld(true);
   if (model.userData.suspension) poseSuspension(model, wheelY);
+  model.position.y -= sag;
   model.updateMatrixWorld(true);
 }
 

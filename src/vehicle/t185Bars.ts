@@ -33,7 +33,7 @@ function grip(): THREE.BufferGeometry {
   const [r, long] = [0.0152, 0.1185];
   const rings: [number, number][] = Array.from({ length: 6 }, (_, i) => 0.0150 + i * 0.0156).flatMap((y): [number, number][] => [[r, y], [r + 0.0016, y + 0.0018], [r + 0.0016, y + 0.0088]]);
   return merged([
-    turned([0, 0, 0], [0, 1, 0], [[0.0108, -0.0020], [0.0225, -0.0020], [0.0232, 0.0006], [0.0215, 0.0032], [r + 0.0010, 0.0050], [r, 0.0070], ...rings, [r, long - 0.0080], [r + 0.0016, long - 0.0060], [r - 0.0010, long - 0.0008], [0.0001, long]], 10),
+    turned([0, 0, 0], [0, 1, 0], [[0.0108, -0.0020], [0.0225, -0.0020], [0.0232, 0.0006], [0.0215, 0.0032], [r + 0.0010, 0.0050], [r, 0.0070], ...rings, [r, long - 0.0080], [r + 0.0016, long - 0.0060], [r - 0.0010, long - 0.0008], [0.0001, long]], 8),
   ]);
 }
 
@@ -70,7 +70,7 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   const T = onBar(BAR, -T185_AT.throttle, 1.05);
   const at = inFrame(T);
   put(merged([
-    clampRing(0, 0.0280, 0.0165, 12), turned([0, 0.0020, 0.0060], [0, 0.0020, 1], [[0.0001, 0], [0.0215, 0], [0.0225, 0.0020], [0.0225, 0.0150], [0.0235, 0.0156], [0.0235, 0.0200], [0.0215, 0.0222], [0.0001, 0.0222]], 14), box(0.0260, 0.0220, 0.0140, 0, -0.0040, -0.0180, 0.0030),
+    clampRing(0, 0.0280, 0.0165, 12), turned([0, 0.0020, 0.0060], [0, 0.0020, 1], [[0.0001, 0], [0.0215, 0], [0.0225, 0.0020], [0.0225, 0.0150], [0.0235, 0.0156], [0.0235, 0.0200], [0.0215, 0.0222], [0.0001, 0.0222]], 12), box(0.0260, 0.0220, 0.0140, 0, -0.0040, -0.0180, 0.0030),
   ]).applyMatrix4(T), MAT.plastic, bars, 'thumbHousing');
   put(merged([rod([0, 0.0020, 0.0270], [0, 0.0020, 0.0345], 0.0082, 14)]).applyMatrix4(T), MAT.tail, bars, 'stopButton');
   put(merged([
@@ -160,7 +160,7 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensM
   const arm: [number, number][] = ([[bz + 0.014, by + 0.010], [bz + 0.016, by - 0.006], [bz + 0.006, by - 0.016], [0.424, 0.806], [0.396, 0.798], [0.376, 0.812], [0.374, 0.856], [0.396, 0.866], [0.424, 0.850], [bz + 0.004, by + 0.016]] as const).map(([a, b]): [number, number] => [-(a - OZ), b + T185_STOOD - OY]);
   put(merged([1, -1].map((s) => plate(arm, s * (bx + 0.0040) - 0.0020, 0.0040, 0.0008).rotateY(Math.PI / 2))), MAT.frame, bars);
   put(merged([1, -1].flatMap((s) => [hexBolt(local([s * (bx - 0.006), by, bz]), local([s * (bx + 0.0145), by, bz]), 0.0085)])), MAT.steel, bars);
-  put(turned(local([0, 0.896, 0.450]), local([0, 1.2, 0.450]), [[0.0170, 0], [0.0170, 0.0080], [0.0140, 0.0090], [0.0140, 0.0220], [0.0120, 0.0245], [0.0001, 0.0250]], 14), MAT.plastic, bars);
+  put(turned(local([0, 0.896, 0.450]), local([0, 1.2, 0.450]), [[0.0170, 0], [0.0170, 0.0080], [0.0140, 0.0090], [0.0140, 0.0220], [0.0120, 0.0245], [0.0001, 0.0250]], 10), MAT.plastic, bars);
   put(bentTube([local([0, 0.866, 0.408]), local([0.004, 0.850, 0.384]), local([0.010, 0.800, 0.392])], 0.0060, { bend: 0.02, steps: 3, radial: 7 }), MAT.rubber, bars); // its wires
 }
 

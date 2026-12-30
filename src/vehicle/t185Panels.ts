@@ -93,7 +93,7 @@ export function addT185Tank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   const under = net.map((row): Vec3[] => { const [x, y, z] = row[last]; return [row[last], [x - 0.010, y + 0.001, z], [x * 0.55, y + 0.030, z], [0, y + 0.036, z]]; });
   const shut = (row: readonly Vec3[], dz: number): THREE.BufferGeometry => {
     const y = (row[0][1] + row[last][1]) / 2;
-    const ring = [...row, [0, row[last][1] + 0.030, row[last][2]] as Vec3];
+    const ring = [...row, [0, row[last][1] + 0.030, row[last][2]] satisfies Vec3];
     return netSkin([ring, ring.map(([x, h, z]): Vec3 => [x * 0.86, y + (h - y) * 0.86, z + dz]), ring.map(([, , z]): Vec3 => [0, y, z + dz * 1.3])], { crease: 0.9, flip: dz < 0 });
   };
   const seam = net.map((row) => row[last]);
@@ -105,7 +105,7 @@ export function addT185Tank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   const { y, z } = T185_CAP;
   put(merged([
     turned([0, -0.012, 0], [0, 1, 0], [[0.0245, 0], [0.0245, 0.013], [0.0275, 0.014], [0.0285, 0.017], [0.0285, 0.027], [0.0262, 0.0320], [0.0150, 0.0345], [0.0001, 0.0350]], 18),
-    ...Array.from({ length: 9 }, (_, i) => rib(0.0026, 0.0090, 0.0060, 0.0278, 0.0100, 0).applyMatrix4(new THREE.Matrix4().makeRotationY((i / 9) * Math.PI * 2))),
+    ...Array.from({ length: 6 }, (_, i) => rib(0.0026, 0.0090, 0.0060, 0.0278, 0.0100, 0).applyMatrix4(new THREE.Matrix4().makeRotationY((i / 6) * Math.PI * 2))),
   ]), MAT.chrome, root, 'tankCap').position.set(0, y, z);
   for (const s of [1, -1]) {
     put(bandSkin(tank, s, s > 0 ? sheet.left : sheet.right), sheet.material, root, 'stripe').userData.wearNookMax = NOOK;
@@ -145,7 +145,7 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   body.updateMatrixWorld(true);
   const down: Vec3 = [0, -0.93, 0.36];
   put(mergeGeometries([
-    ...[1, -1].flatMap((s) => [stuck(sheet.lozenge, 0.118, body, [s * 0.246, 0.900, -0.800], down, [-1, 0, 0], [4, 2]), stuck(sheet.size, 0.080, body, [s * 0.244, 0.900, -0.800], down, [-1, 0, 0], [3, 1], 0.0006)]),
+    ...[1, -1].flatMap((s) => [stuck(sheet.lozenge, 0.142, body, [s * 0.246, 0.900, -0.800], down, [-1, 0, 0], [4, 2]), stuck(sheet.size, 0.100, body, [s * 0.244, 0.900, -0.800], down, [-1, 0, 0], [3, 1], 0.0006)]),
     stuck(sheet.name, 0.150, body, [0, 0.900, -0.812], down, [-1, 0, 0], [2, 1]),
   ]), sheet.material, root, 'deckBadges').userData.wearNookMax = NOOK;
   // Its screws, each with a washer: three along the side and two across the back.
@@ -162,12 +162,12 @@ export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mate
   // The red panel under each side of the seat, its edges turned in, and the black label on it.
   const [a, b, c, d] = T185_PANEL.corners;
   const out = (net: Net, by: number): Vec3[][] => net.map((row) => row.map(([x, y, z]): Vec3 => [x + by, y, z]));
-  const quad = ([p, q, r, t]: readonly Vec3[], bow: number): Vec3[][] => fairNet([0, 0.5, 1].map((k) => { // from its back edge forward, and from the top down
+  const quad = ([p, q, r, t]: readonly Vec3[], bow: number, fine = 2): Vec3[][] => fairNet([0, 0.5, 1].map((k) => { // from its back edge forward, and from the top down
     const [top, foot] = [[q, p], [r, t]].map(([m, o]): Vec3 => [m[0] + (o[0] - m[0]) * k, m[1] + (o[1] - m[1]) * k, m[2] + (o[2] - m[2]) * k]);
     return [0, 0.5, 1].map((j): Vec3 => [top[0] + (foot[0] - top[0]) * j + bow * 4 * j * (1 - j), top[1] + (foot[1] - top[1]) * j, top[2] + (foot[2] - top[2]) * j]);
-  }), { along: 2, across: 2 });
+  }), { along: fine, across: fine });
   put(bothSides(thinPanel(quad([a, b, c, d], 0.004), { thick: 0.003, back: 0.010 })), paint, root);
-  const plates = put(bothSides(rubberSheet(out(quad(T185_PANEL.label, 0.0045), 0.0036), 0.005)), MAT.plastic, root);
+  const plates = put(bothSides(rubberSheet(out(quad(T185_PANEL.label, 0.0045, 1), 0.0036), 0.005)), MAT.plastic, root);
   plates.updateMatrixWorld(true);
   put(mergeGeometries([1, -1].map((s) => stuck(sheet.label, 0.074, plates, [s * 0.4, 0.560, -0.190], [-s, 0, 0], [s * 0.16, -0.10, -s], [2, 1]))), sheet.material, root, 'panelLabel').userData.wearNookMax = NOOK;
   put(merged(pair(T185_LOOP, 0.0085, { bend: 0.040, steps: 4, radial: 7 })), MAT.chrome, root);
@@ -193,9 +193,9 @@ export function addT185Seat(root: THREE.Object3D, MAT: MatSet, seatMat: THREE.Ma
     [0, y, z], [px * 0.45, y - 0.001, z], [px * 0.80, y - (y - py) * 0.22, z + (pz - z) * 0.5], [px * 0.965, y - (y - py) * 0.62, pz], [px, py, pz],
     [px + (foot[0] - px) * 0.35 + 0.003, py + (foot[1] - py) * 0.30, pz + (foot[2] - pz) * 0.3], [px + (foot[0] - px) * 0.85 + 0.002, py + (foot[1] - py) * 0.75, pz + (foot[2] - pz) * 0.75], foot,
   ]);
-  const net = fairNet(rows, { along: 4, across: 1, sharpCols: [4] });
+  const net = fairNet(rows, { along: 3, across: 1, sharpCols: [4] });
   // The seams sewn across it, a hand's width apart, less towards the edge.
-  const pressed = net.map((row, i) => row.map(([x, y, z], j): Vec3 => [x, y - (i % 4 === 0 && i > 4 && i < net.length - 5 ? [0.0034, 0.0034, 0.0028, 0.0010][j] ?? 0 : 0), z]));
+  const pressed = net.map((row, i) => row.map(([x, y, z], j): Vec3 => [x, y - (i % 3 === 0 && i > 3 && i < net.length - 4 ? [0.0034, 0.0034, 0.0028, 0.0010][j] ?? 0 : 0), z]));
   const last = net[0].length - 1;
   const shut = (row: readonly Vec3[], dz: number): THREE.BufferGeometry => netSkin([
     row, row.map(([x, y, z]): Vec3 => [x * 0.97, y - (y - row[last][1]) * 0.35, z + dz]), row.map(([x, , z]): Vec3 => [x * 0.93, row[last][1] - 0.004, z + dz * 0.9]), row.map(([, , z]): Vec3 => [0, row[last][1] - 0.004, z + dz * 0.5]),

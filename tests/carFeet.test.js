@@ -199,7 +199,7 @@ describe('which seat\'s marks a girl\'s feet go to (#610)', () => {
     finch = all.find((m) => m.id === 'finch').model;
     red = all.find((m) => m.id === 'farm300').model;
     blue = all.find((m) => m.id === 'bruin').model;
-    quad = all.find((m) => m.id !== 'farm300' && !['bruin', 'hornet', 'rb300', 'adder', 'asp', 'tz65'].includes(m.id) && !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
+    quad = all.find((m) => m.id !== 'farm300' && !['bruin', 'hornet', 'rb300', 'adder', 'asp', 'tz65', 't185', 'plover'].includes(m.id) && !Object.keys(GAME_CARS).includes(m.id) && m.model.getObjectByName('riderAnchor') && !m.model.getObjectByName('pedalAccel')).model;
   }, 120000);
 
   it('at the wheel, driving (sat on the riderAnchor itself): the clutch and the accelerator', () => {

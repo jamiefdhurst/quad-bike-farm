@@ -23,22 +23,22 @@ export const forkZ = (y: number): number => T185_WHEELS.frontZ - T185_RAKE * (y 
 
 /** The fork's legs, [half the space between them, height], straight above the bridge and bowed out round the tyre below, inside the tubes they slide up; and the bridge and the top clamp. */
 export const T185_FORK = {
-  legs: [[0.165, 0.290], [0.171, 0.350], [0.172, 0.430], [0.166, 0.520], [0.150, 0.590], [0.128, 0.645], [0.113, 0.690], [0.108, 0.730], [0.108, 0.800]] as Flat,
+  legs: [[0.165, 0.290], [0.171, 0.350], [0.172, 0.430], [0.166, 0.520], [0.150, 0.590], [0.128, 0.645], [0.113, 0.690], [0.108, 0.730], [0.108, 0.812]] satisfies Flat,
   r: 0.0185, tube: { x: 0.108, r: 0.0205, y0: 0.700, y1: 0.872 }, bridge: 0.752, clamp: 0.872,
 };
 /** The front mudguard in rows from its foot at the back to its peak: the crown's [z, y], the lip's, and half its width. It dips to a tongue inside each leg. */
 export const T185_FRONT_FENDER: readonly { crown: readonly [number, number]; lip: readonly [number, number]; half: number }[] = [
   { crown: [0.281, 0.432], lip: [0.298, 0.424], half: 0.122 },
-  { crown: [0.288, 0.488], lip: [0.324, 0.450], half: 0.130 },
-  { crown: [0.316, 0.548], lip: [0.340, 0.486], half: 0.135 },
-  { crown: [0.366, 0.612], lip: [0.372, 0.527], half: 0.137 },
-  { crown: [0.424, 0.656], lip: [0.420, 0.565], half: 0.137 },
-  { crown: [0.476, 0.676], lip: [0.462, 0.577], half: 0.137 },
-  { crown: [0.512, 0.683], lip: [0.498, 0.552], half: 0.137 },
-  { crown: [0.548, 0.685], lip: [0.532, 0.580], half: 0.137 },
-  { crown: [0.590, 0.683], lip: [0.574, 0.614], half: 0.137 },
-  { crown: [0.645, 0.674], lip: [0.648, 0.615], half: 0.136 },
-  { crown: [0.700, 0.654], lip: [0.700, 0.616], half: 0.128 },
+  { crown: [0.291, 0.485], lip: [0.324, 0.450], half: 0.130 },
+  { crown: [0.322, 0.541], lip: [0.340, 0.486], half: 0.135 },
+  { crown: [0.374, 0.599], lip: [0.372, 0.527], half: 0.137 },
+  { crown: [0.430, 0.640], lip: [0.420, 0.565], half: 0.137 },
+  { crown: [0.480, 0.661], lip: [0.462, 0.577], half: 0.137 },
+  { crown: [0.513, 0.669], lip: [0.498, 0.552], half: 0.137 },
+  { crown: [0.548, 0.673], lip: [0.532, 0.580], half: 0.137 },
+  { crown: [0.590, 0.673], lip: [0.574, 0.614], half: 0.137 },
+  { crown: [0.645, 0.666], lip: [0.648, 0.615], half: 0.136 },
+  { crown: [0.700, 0.650], lip: [0.700, 0.616], half: 0.128 },
   { crown: [0.742, 0.630], lip: [0.738, 0.608], half: 0.106 },
   { crown: [0.768, 0.608], lip: [0.763, 0.599], half: 0.066 },
 ];
@@ -77,7 +77,7 @@ export const T185_SEAT: readonly { top: readonly [z: number, y: number]; pipe: V
   { top: [-0.580, 0.734], pipe: [0.134, 0.724, -0.574], foot: [0.130, 0.684, -0.588] },
 ];
 /** Where you sit on it: how far below the fixed anchor its top is lower than the old one's was. */
-export const T185_RIDER = { y: 0.92, z: -0.3, eye: [0, 1.71, -0.32] as Vec3, drop: 0.036 };
+export const T185_RIDER = { y: 0.92, z: -0.3, eye: [0, 1.71, -0.32] satisfies Vec3, drop: 0.036 };
 
 /**
  * The back mudguard's left half in rows from the foot ahead of the tyre, up over it and back to its edge, each from beside the seat out over the crest to the lip.
@@ -114,8 +114,8 @@ export const T185_FLARE: readonly (readonly Vec3[])[] = [
 ];
 /** The red panel between the tank and the mudguard: its corners, round from the top at the front, and the black label's. */
 export const T185_PANEL = {
-  corners: [[0.112, 0.628, -0.082], [0.163, 0.612, -0.292], [0.155, 0.450, -0.208], [0.143, 0.452, -0.172]] as readonly Vec3[],
-  label: [[0.139, 0.588, -0.132], [0.158, 0.576, -0.246], [0.154, 0.462, -0.204], [0.146, 0.462, -0.182]] as readonly Vec3[],
+  corners: [[0.112, 0.628, -0.082], [0.163, 0.612, -0.292], [0.155, 0.450, -0.208], [0.143, 0.452, -0.172]] satisfies readonly Vec3[],
+  label: [[0.139, 0.588, -0.132], [0.158, 0.576, -0.246], [0.154, 0.462, -0.204], [0.146, 0.462, -0.182]] satisfies readonly Vec3[],
 };
 /** The chrome loop behind, its left half from its foot on the frame, and the tail lamp under the back edge. */
 export const T185_LOOP: readonly Vec3[] = [[0.128, 0.585, -0.740], [0.128, 0.594, -0.806], [0.130, 0.655, -0.853], [0, 0.655, -0.853]];
@@ -123,8 +123,8 @@ export const T185_TAIL: Vec3 = [0, 0.600, -0.798];
 
 /** The headlamp's red shell in rings from its rim back: z, its middle's height, width and height; and the black brackets' bolts. */
 export const T185_LAMP = {
-  rings: [[0.486, 0.843, 0.158, 0.118], [0.456, 0.846, 0.156, 0.120], [0.424, 0.856, 0.136, 0.098], [0.398, 0.866, 0.100, 0.062]] as readonly (readonly [number, number, number, number])[],
-  rim: { z: 0.492, y: 0.843, w: 0.172, h: 0.130 }, bolt: [0.0790, 0.838, 0.455] as Vec3,
+  rings: [[0.486, 0.843, 0.158, 0.118], [0.456, 0.846, 0.156, 0.120], [0.424, 0.856, 0.136, 0.098], [0.398, 0.866, 0.100, 0.062]] satisfies readonly (readonly [number, number, number, number])[],
+  rim: { z: 0.492, y: 0.843, w: 0.172, h: 0.130 }, bolt: [0.0790, 0.838, 0.455] satisfies Vec3,
 };
 
 /**
@@ -132,17 +132,17 @@ export const T185_LAMP = {
  * and down to the risers on the top clamp. The real grips are 13 cm further back and 3 cm higher (#2341).
  */
 export const T185_BAR: readonly Vec3[] = [
-  [0.433, 0.0725, -0.070], [0.318, 0.0675, -0.042], [0.240, 0.0690, -0.022], [0.172, 0.0640, -0.018], [0.104, 0.0300, -0.040], [0.046, 0.0260, -0.044], [0, 0.0260, -0.044],
+  [0.433, 0.0725, -0.070], [0.318, 0.0675, -0.042], [0.240, 0.0690, -0.022], [0.172, 0.0640, -0.018], [0.104, 0.0300, -0.040], [0.046, 0.0260, -0.044],
 ];
 export const T185_BARS = { grip: T185_BAR[1] };
 
 /** The engine: a cast case, the pull starter's drum and the gearbox's cover on its left, the clutch's on its right, and a finned barrel leaning a little forward. */
 export const T185_ENGINE = {
   half: 0.076,
-  case: [[0.152, 0.404], [0.132, 0.436], [0.108, 0.452], [-0.020, 0.454], [-0.104, 0.470], [-0.162, 0.446], [-0.198, 0.386], [-0.204, 0.300], [-0.172, 0.254], [-0.060, 0.234], [0.060, 0.234], [0.112, 0.250], [0.140, 0.290], [0.153, 0.340]] as Flat,
+  case: [[0.152, 0.404], [0.132, 0.436], [0.108, 0.452], [-0.020, 0.454], [-0.104, 0.470], [-0.162, 0.446], [-0.198, 0.386], [-0.204, 0.300], [-0.172, 0.254], [-0.060, 0.234], [0.060, 0.234], [0.112, 0.250], [0.140, 0.290], [0.153, 0.340]] satisfies Flat,
   barrel: { y: 0.446, z: 0.074, lean: 0.165 },
   recoil: { x: 0.183, y: 0.366, z: 0.018, r: 0.070 },
-  gearbox: [[-0.052, 0.456], [-0.112, 0.461], [-0.158, 0.424], [-0.192, 0.364], [-0.196, 0.288], [-0.140, 0.264], [-0.052, 0.262]] as Flat,
+  gearbox: [[-0.052, 0.456], [-0.112, 0.461], [-0.158, 0.424], [-0.192, 0.364], [-0.196, 0.288], [-0.140, 0.264], [-0.052, 0.262]] satisfies Flat,
   clutch: { y: 0.356, z: -0.050, r: 0.106 },
   cover: { y: 0.350, z: 0.040, r: 0.066 },
 };
@@ -154,19 +154,19 @@ export const T185_TAP: Vec3 = [0.092, 0.624, 0.006];
 
 /** The exhaust: out of the head's front, round the engine's right behind a pierced shield and in under the seat to the silencer. */
 export const T185_EXHAUST = {
-  path: [[-0.012, 0.582, 0.150], [-0.026, 0.572, 0.196], [-0.078, 0.532, 0.206], [-0.136, 0.500, 0.160], [-0.160, 0.494, 0.080], [-0.160, 0.504, -0.010], [-0.146, 0.512, -0.100], [-0.112, 0.508, -0.200]] as readonly Vec3[],
+  path: [[-0.012, 0.580, 0.178], [-0.026, 0.570, 0.212], [-0.078, 0.532, 0.214], [-0.136, 0.500, 0.160], [-0.160, 0.494, 0.080], [-0.160, 0.504, -0.010], [-0.146, 0.512, -0.100], [-0.112, 0.508, -0.200]] satisfies readonly Vec3[],
   r: 0.0165,
-  can: { from: [-0.108, 0.506, -0.210] as Vec3, to: [-0.104, 0.510, -0.560] as Vec3, r: 0.046 },
+  can: { from: [-0.108, 0.506, -0.210] satisfies Vec3, to: [-0.104, 0.510, -0.560] satisfies Vec3, r: 0.046 },
 };
 
 /** The frame in runs of [z, y]: one thick tube down from the head, and the cradle's pair under the engine and up behind it to the seat. */
 export const T185_FRAME = {
   head: [0.722, 0.850] as const, stem: 0.046,
-  down: [[0.366, 0.760], [0.250, 0.500], [0.166, 0.336]] as Flat,
-  cradle: [[0.180, 0.366, 0.012], [0.140, 0.286, 0.040], [0.066, 0.188, 0.070], [-0.030, 0.160, 0.078], [-0.150, 0.160, 0.088], [-0.226, 0.216, 0.100], [-0.243, 0.300, 0.102], [-0.226, 0.400, 0.098], [-0.176, 0.520, 0.086], [-0.110, 0.616, 0.070]] as readonly Vec3[], // [z, y, x]
-  rails: [[0.330, 0.740, 0.014], [0.090, 0.690, 0.040], [-0.110, 0.616, 0.070], [-0.350, 0.592, 0.082], [-0.560, 0.610, 0.092], [-0.745, 0.585, 0.128]] as readonly Vec3[],
-  plate: [[0.206, 0.420], [0.186, 0.420], [0.122, 0.402], [0.108, 0.386], [0.128, 0.330], [0.106, 0.288], [0.112, 0.270], [0.140, 0.270], [0.176, 0.320]] as Flat,
-  bolts: [[0.172, 0.368], [0.142, 0.296], [0.126, 0.386], [0.116, 0.284]] as Flat,
+  down: [[0.366, 0.760], [0.250, 0.500], [0.166, 0.336]] satisfies Flat,
+  cradle: [[0.180, 0.366, 0.012], [0.140, 0.286, 0.040], [0.066, 0.188, 0.070], [-0.030, 0.160, 0.078], [-0.150, 0.160, 0.088], [-0.226, 0.216, 0.100], [-0.243, 0.300, 0.102], [-0.226, 0.400, 0.098], [-0.176, 0.520, 0.086], [-0.110, 0.616, 0.070]] satisfies readonly Vec3[], // [z, y, x]
+  rails: [[0.330, 0.740, 0.014], [0.090, 0.690, 0.040], [-0.110, 0.616, 0.070], [-0.350, 0.592, 0.082], [-0.560, 0.610, 0.092], [-0.745, 0.585, 0.128]] satisfies readonly Vec3[],
+  plate: [[0.206, 0.420], [0.186, 0.420], [0.122, 0.402], [0.108, 0.386], [0.128, 0.330], [0.106, 0.288], [0.112, 0.270], [0.140, 0.270], [0.176, 0.320]] satisfies Flat,
+  bolts: [[0.172, 0.368], [0.142, 0.296], [0.126, 0.386], [0.116, 0.284]] satisfies Flat,
 };
 /** The chain on the left: the engine's sprocket behind its gearbox and the axle's, and the arms the back axle goes up and down on, from the cradle's back. */
 export const T185_CHAIN = { x: 0.138, front: { y: 0.345, z: -0.222, r: 0.030 }, rearR: 0.075 };

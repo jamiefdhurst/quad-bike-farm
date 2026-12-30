@@ -89,7 +89,8 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 't185' }: { bo
   addT185Engine(stood, MAT, sheet);
   addT185Pegs(stood, MAT);
   for (const o of stood.children.slice()) {
-    o.position.y += T185_STOOD;
+    if (o.name === 'seat' && o instanceof THREE.Mesh) o.geometry.translate(0, T185_STOOD, 0); // its place is a fixed point (tests/fixedPoints.json)
+    else o.position.y += T185_STOOD;
     root.add(o);
   }
   stood.removeFromParent();
@@ -142,6 +143,7 @@ export function buildAtcModel({ bodyColor = 0xb4553f, dashStyle = 't185' }: { bo
   for (const w of T185_LAYOUT.wheels) {
     const wheel = buildWheel(w, paint);
     wheel.name = w.name;
+    wheel.userData.hubOut = w.front ? 0.090 : 0.024; // where its nuts are, deep in the dish
     quad.add(wheel);
     if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => poseT185Springs(sprung, wheel, wheelAt) };
   }

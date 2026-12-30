@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { bentTube, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, cast, merged, put } from './quadPieces.ts';
-import { hexBolt, plate, rib, roundedOutline, turned } from './barPieces.ts';
+import { hexBolt, plate, rib, turned } from './barPieces.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { finStack, piercedSheet, roundHole } from './detail/sports.ts';
@@ -30,12 +30,12 @@ function addCases(root: THREE.Object3D, MAT: MatSet, sheet: T185Sheet): void {
     box(0.112, 0.020, 0.150, 0, 0.452, E.barrel.z, 0.006),
   ]), MAT.engine, root, 'crankcase');
   put(merged([
-    cast(E.gearbox, 1, h - 0.004, 0.030), box(0.010, 0.012, 0.050, h + 0.026, 0.420, -0.098, 0.003), turned([h + 0.022, 0.306, -0.126], [1, 0.306, -0.126], [[0.0230, 0], [0.0230, 0.008], [0.0190, 0.010], [0.0001, 0.010]], 14),
+    cast(E.gearbox, 1, h - 0.004, 0.030), turned([h + 0.022, 0.306, -0.126], [1, 0.306, -0.126], [[0.0230, 0], [0.0230, 0.008], [0.0190, 0.010], [0.0001, 0.010]], 14),
   ]), MAT.alloy, root);
   // The pull starter: a flange screwed to the case, the drum out of it, and a face let in within its rim. The cord comes up out of its top to the handle.
   const { x, y, z, r } = E.recoil;
   const drum = put(merged([
-    turned([h - 0.004, y, z], [1, y, z], [[0.0001, 0], [0.0880, 0], [0.0880, 0.036], [0.0840, 0.040], [r + 0.004, 0.042], [r, 0.046], [r, x - h - 0.010], [r - 0.006, x - h + 0.002], [r - 0.012, x - h + 0.004], [r - 0.017, x - h + 0.001], [r - 0.019, x - h - 0.003], [0.0001, x - h - 0.003]], 20),
+    turned([h - 0.004, y, z], [1, y, z], [[0.0001, 0], [0.0880, 0], [0.0880, 0.036], [0.0840, 0.040], [r + 0.004, 0.042], [r, 0.046], [r, x - h - 0.010], [r - 0.006, x - h + 0.002], [r - 0.012, x - h + 0.004], [r - 0.017, x - h + 0.001], [r - 0.019, x - h - 0.003], [0.0001, x - h - 0.003]], 18),
     ...round(5, 0.0800, 0.35).map(([dy, dz]) => turned([h + 0.034, y + dy, z + dz], [1, y + dy, z + dz], [[0.0095, 0], [0.0095, 0.004], [0.0001, 0.004]], 6)), box(0.030, 0.024, 0.030, 0.150, y + r + 0.004, z - 0.010, 0.006),
   ]), MAT.alloy, root, 'recoilStarter');
   drum.updateMatrixWorld(true);
@@ -81,7 +81,7 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   const high = Array.from({ length: 6 }, (_, i): [number, number, number] => [0.112 + i * 0.0125, 0.138 - Math.max(0, i - 3) * 0.008, 0.168 - Math.max(0, i - 3) * 0.012]);
   put(merged([
     turned([0, -0.004, 0], [0, 1, 0], [[0.0480, 0], [0.0460, 0.108]], 14), box(0.100, 0.066, 0.120, 0, 0.142, 0, 0.010), finStack(low, 0.0036, 0.034), finStack(high, 0.0036, 0.030),
-    turned([-0.012, 0.128, 0.050], [-0.012, 0.128, 1], [[0.0280, 0], [0.0270, 0.036], [0.0001, 0.036]], 14), box(0.056, 0.050, 0.050, 0, 0.142, -0.080, 0.008), // the ports, ahead and behind
+    turned([-0.012, 0.128, 0.050], [-0.012, 0.128, 1], [[0.0280, 0], [0.0270, 0.062], [0.0001, 0.062]], 12), box(0.056, 0.050, 0.050, 0, 0.142, -0.080, 0.008), // the ports, ahead and behind
     ...[1, -1].map((s) => rib(0.0060, 0.196, 0.0150, s * 0.052, 0.096, 0.052)),
   ]), MAT.engine, barrel);
   // The cam's drive under its long polished cover on the left, the caps over the valves, and the top's nuts.
@@ -141,7 +141,7 @@ function addCarb(root: THREE.Object3D, MAT: MatSet): void {
   // The tap under the tank's left edge, its lever turned by the game, and the hose from its foot to the bowl.
   const [tx, ty, tz] = T185_TAP;
   put(merged([
-    turned([tx, ty + 0.036, tz], [tx, -1, tz], [[0.0090, 0], [0.0090, 0.018], [0.0145, 0.019], [0.0145, 0.026], [0.0110, 0.027], [0.0110, 0.052], [0.0050, 0.054], [0.0050, 0.072], [0.0001, 0.072]], 10), turned([tx, ty - 0.002, tz], [1, ty - 0.002, tz], [[0.0135, 0], [0.0135, 0.018], [0.0001, 0.018]], 12),
+    turned([tx, ty + 0.036, tz], [tx, -1, tz], [[0.0090, 0], [0.0090, 0.018], [0.0145, 0.019], [0.0145, 0.026], [0.0110, 0.027], [0.0110, 0.052], [0.0050, 0.054], [0.0050, 0.072], [0.0001, 0.072]], 8), turned([tx, ty - 0.002, tz], [1, ty - 0.002, tz], [[0.0135, 0], [0.0135, 0.018], [0.0001, 0.018]], 12),
   ]), MAT.engine, root, 'fuelTapBody');
   const tap = new THREE.Group();
   tap.name = 'fuelTap';
@@ -156,10 +156,10 @@ function addCarb(root: THREE.Object3D, MAT: MatSet): void {
 
 function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const X = T185_EXHAUST;
-  const line = new THREE.CatmullRomCurve3(X.path.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(22);
-  put(sweepGeometry(line, X.r, { radial: 9 }), MAT.exhaust, root, 'header');
+  const line = new THREE.CatmullRomCurve3(X.path.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getPoints(18);
+  put(sweepGeometry(line, X.r, { radial: 8 }), MAT.exhaust, root, 'header');
   const [f, n] = [X.path[0], X.path[1]];
-  put(merged([turned(f, n, [[0.0001, -0.010], [0.0290, -0.010], [0.0290, -0.002], [0.0220, 0.000], [0.0220, 0.006], [0.0001, 0.006]], 14), ...[1, -1].map((s) => hexBolt([f[0] + s * 0.0225, f[1], f[2] - 0.004], [f[0] + s * 0.0225, f[1] - 0.003, f[2] + 0.012], 0.0060))]), MAT.steel, root, 'exhaustFlange');
+  put(merged([turned(f, n, [[0.0001, -0.010], [0.0325, -0.010], [0.0325, -0.002], [0.0220, 0.000], [0.0220, 0.006], [0.0001, 0.006]], 14), ...[1, -1].map((s) => hexBolt([f[0] + s * 0.0225, f[1], f[2] - 0.004], [f[0] + s * 0.0225, f[1] - 0.003, f[2] + 0.012], 0.0060))]), MAT.steel, root, 'exhaustFlange');
   const [a, b] = [new THREE.Vector3(...X.can.from), new THREE.Vector3(...X.can.to)];
   const dir = b.clone().sub(a);
   const long = dir.length();
@@ -177,11 +177,11 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const shield: Flat = [[0.110, 0.470], [0.122, 0.492], [0.112, 0.520], [0.060, 0.532], [-0.040, 0.546], [-0.104, 0.545], [-0.128, 0.524], [-0.118, 0.496], [-0.060, 0.480], [0.050, 0.466]];
   const holes = Array.from({ length: 8 }, (_, i): [number, number][] => [0, 1, 2].map((j): [number, number] => [0.092 - i * 0.0265, 0.4825 + j * 0.0190 + i * 0.0022])).flat().filter(([z, y]) => !(z > 0.08 && y > 0.515) && !(z < -0.09 && y < 0.499));
   put(merged([
-    piercedSheet(shield.map(([z, y]) => [z, y]), holes.map(([z, y]) => roundHole(z, y, 0.0058, 6)), 0.0030).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.06, 0, 1).normalize(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0.06).normalize()).setPosition(-0.1815, 0, 0)),
+    piercedSheet(shield.map(([z, y]) => [z, y]), holes.map(([z, y]) => roundHole(z, y, 0.0060, 5)), 0.0030).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.06, 0, 1).normalize(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0.06).normalize()).setPosition(-0.1815, 0, 0)),
     ...([[0.070, 0.496], [-0.070, 0.510]] as const).map(([z, y]) => rod([-0.158, y, z], [-0.1840 + z * 0.06, y, z], 0.0070, 8)),
   ]), MAT.frame, root, 'heatShield');
   // The strap the can hangs from, off the seat's rail.
-  put(merged([rib(0.0040, 0.070, 0.022, X.can.to[0] + 0.012, 0.572, -0.440), rod([-0.082, 0.598, -0.440], [-0.100, 0.598, -0.440], 0.0060, 7), turned([X.can.from[0], X.can.from[1], X.can.from[2] + 0.020], a.clone().addScaledVector(dir, 1), [[X.r + 0.006, 0], [X.r + 0.006, 0.014], [X.r, 0.014]], 12)]), MAT.steel, root);
+  put(merged([rib(0.0040, 0.070, 0.022, X.can.to[0] + 0.012, 0.572, -0.440), rod([-0.082, 0.598, -0.440], [-0.100, 0.598, -0.440], 0.0060, 7), turned([X.can.from[0], X.can.from[1], X.can.from[2] + 0.020], a.clone().addScaledVector(dir, 1), [[X.r + 0.006, 0], [X.r + 0.006, 0.014], [X.r, 0.014]], 8)]), MAT.steel, root);
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.copy(b).addScaledVector(dir, 0.026);
