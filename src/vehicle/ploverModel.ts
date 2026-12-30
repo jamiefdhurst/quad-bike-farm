@@ -74,7 +74,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   const root = new THREE.Group();
   root.name = 'bodyRoot';
   body.add(root);
-  root.userData.kitFit = { spot: { y: 0.866, z: 0.486, rise: 0.11, back: -0.02, x: 0.094 } } satisfies KitFit; // a pair of lamps beside the headlamp's ears, on their bolts
+  root.userData.kitFit = { spot: { y: 0.890, z: 0.480, rise: 0.086, back: -0.012, x: 0.094 } } satisfies KitFit; // a pair of lamps beside the headlamp's ears, on their bolts
 
   const registration = reg ?? OWN_PLATES.plover;
   const { chain, guard } = addPloverFrame(root, MAT, paint);
