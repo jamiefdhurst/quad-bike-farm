@@ -212,7 +212,7 @@ describe('the old three-wheeler’s model', () => {
     expect(flat).toEqual({ stripe: [0.12, 0.12], badge: [0.12, 0.12], deckBadges: [0.12], panelLabel: [0.12], recoilName: [0.12] });
   });
 
-  it('has no piece turned inside out, its faces one way and its light the other, nor a closed one with its faces in', () => {
+  it('has no piece turned inside out, its faces one way and its light the other', () => {
     const wrong = [];
     t185.model.traverse((o) => {
       if (!o.isMesh || !o.geometry.attributes.normal || o.material.transparent) return;

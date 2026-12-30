@@ -125,16 +125,16 @@ function decks(): { deck: Vec3[][]; middle: Vec3[][] } {
   const deck = fairNet(rows, { along: 2, across: 2, sharpRows: [2] });
   const inner = rows.slice(0, 5).map((row) => row[0]);
   const middle = fairNet(inner.map(([x, y, z], i): Vec3[] => { const [, my] = T185_TAIL_MIDDLE[T185_TAIL_MIDDLE.length - 1 - i]; const low = Math.min(my, y - 0.004); return [[0, low, z], [x - 0.030, low, z], [x - 0.012, low + 0.001, z], [x, y, z]]; }), { along: 2, across: 1, sharpRows: [2], sharpCols: [1, 2] });
+  middle.forEach((row, i) => { row[row.length - 1] = deck[i][0]; }); // the very same edge, or a crack shows between them
   return { deck, middle };
 }
 
 /** The mudguard over both back wheels, the black flap under each side of it with its screws, the side panels, the chrome loop and the tail lamp. */
 export function addT185Rear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material, sheet: T185Sheet): void {
   const { deck, middle } = decks();
-  const from = (net: Vec3[][], n: number): Net => net.slice(n);
   const body = put(bothSides(merged([
     thinPanel(deck, { edges: ['first', 'last', 'end'], thick: 0.0035, back: 0.012, crease: 0.45 }), netSkin(middle, { crease: 0.45 }), turnedEdge(middle, 'first', { thick: 0.0035, back: 0.012 }),
-    turnedEdge(from(deck, 8), 'start', { thick: 0.050, back: 0.010 }), // the wall it turns down beside the seat
+    turnedEdge(deck.slice(8, 14), 'start', { thick: 0.045, back: 0.010 }), turnedEdge(deck.slice(13), 'start', { thick: 0.0035, back: 0.012 }), // the wall it turns down under the seat's edge, and its foot's inner edge
   ])), paint, root, 'rearBody');
   for (const s of [1, -1]) {
     const flap = fairNet(T185_FLARE.map((row) => row.map(([x, y, z]): Vec3 => [x, y, z])).reverse(), { along: 2, across: 2 });
@@ -221,7 +221,7 @@ export function addT185FrontFender(wheel: THREE.Object3D, MAT: MatSet, paint: TH
   put(here(bothSides(thinPanel(net, { edges: ['first', 'last', 'end'], thick: 0.0035, back: 0.009 }))), paint, wheel, 'frontFender');
   const flap = fairNet(T185_FRONT_FLAP.map(({ z, y, half }): Vec3[] => across([[0, y, z], [half * 0.55, y + 0.001, z - 0.001], [half, y + 0.004, z + (y > 0.41 ? 0.004 : -0.010)]])), { along: 2, across: 1 });
   put(here(rubberSheet(flap, 0.005)), MAT.rubber, wheel, 'frontFlap');
-  put(here(merged([1, -1].flatMap((s) => [turned([s * 0.100, 0.451, 0.274], [s * 0.106, 0.451, 0.300], [[0.0090, 0], [0.0090, 0.0165], [0.0065, 0.0170], [0.0060, 0.0195], [0.0001, 0.0205]], 8), hexBolt([s * 0.158, 0.611, 0.496], [s * 0.1690, 0.611, 0.496], 0.0085)]))), MAT.chrome, wheel);
+  put(here(merged([1, -1].flatMap((s) => [turned([s * 0.094, 0.451, 0.294], [s * 0.094, 0.451, 0.260], [[0.0090, 0], [0.0090, 0.0110], [0.0062, 0.0120], [0.0055, 0.0145], [0.0001, 0.0155]], 8), hexBolt([s * 0.158, 0.611, 0.496], [s * 0.1690, 0.611, 0.496], 0.0085)]))), MAT.chrome, wheel);
   // The bosses on the legs it is bolted to.
   put(here(merged([1, -1].map((s) => rod([s * 0.108, 0.611, 0.496], [s * 0.134, 0.611, 0.496], 0.0110, 8)))), paint, wheel);
 }

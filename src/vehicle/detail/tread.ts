@@ -36,7 +36,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   balloon: { section: 2.2, depth: 0.08, count: 22 }, // a three-wheeler's fat soft tyre: low short bars in a shallow chevron
   sport: { section: 3.4, depth: 0.11, count: 16 }, // a sports quad's (#2334): small square knobs well apart, in staggered rows, over a square carcass
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
-  trikeKnob: { section: 2.25, depth: 0.062, count: 24, bead: 0.024 }, // the old three-wheeler's own (#2341): round, with small square blocks standing clear of each other in staggered rows right over the shoulder
+  trikeKnob: { section: 2.25, depth: 0.062, count: 24, bead: 0.05 }, // the old three-wheeler's own (#2341): round, with small square blocks standing clear of each other in staggered rows right over the shoulder
   roadster: { section: 2.3, depth: 0.036, count: 24 }, // an old road motorbike's (#2340): round, with small blocks close together in four staggered rows
   tractor: { section: 5, depth: 0.32, count: 22 }, // a tractor rear: tall bar lugs from each shoulder, angled, open in the middle
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs

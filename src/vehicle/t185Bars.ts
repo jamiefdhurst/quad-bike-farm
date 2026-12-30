@@ -80,14 +80,14 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   put(merged([rod([0, 0.0030, 0], [0, -0.0090, 0], 0.0060, 9), rod([0, -0.0060, 0], [0.0040, -0.0130, 0.0150], 0.0044, 7)]), MAT.steel, paddle);
   const spoon: [number, number][] = [[-0.0070, 0.0050], [0.0040, 0.0085], [0.0200, 0.0100], [0.0330, 0.0090], [0.0385, 0.0030], [0.0385, -0.0040], [0.0320, -0.0090], [0.0190, -0.0085], [0.0040, -0.0065], [-0.0070, -0.0045]];
   put(thumbPaddle(spoon, 0.010, 8, 0.0058).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.66).setPosition(0.0030, -0.0140, 0.0180)), MAT.plastic, paddle, 'thumbPad');
-  // The cables, each out of its adjuster in a sweep over the lamp and down behind it by the frame's head.
-  const run = (pts: readonly Vec3[], steps = 2): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 5 });
+  // The cables, each out of its adjuster in a sweep down beside the lamp into the lower bridge.
+  const run = (pts: readonly Vec3[], steps = 3): THREE.BufferGeometry => cableGeometry(pts, 0.0034, { sag: 0, steps, radial: 4 });
   const [cx, cy, cz] = clutch;
-  put(merged([run([clutch, [cx - 0.050, cy + 0.004, cz + 0.030], [0.088, 0.050, 0.074], [0.0775, -0.020, 0.064], [0.0775, -0.090, 0.058], [0.052, -0.190, 0.046]])]), MAT.rubber, bars, 'clutchCable');
+  put(merged([run([clutch, [cx - 0.050, cy + 0.006, cz + 0.026], [0.104, 0.056, 0.066], [0.0800, 0.000, 0.070], [0.0775, -0.080, 0.060], [0.0775, -0.158, 0.060]])]), MAT.rubber, bars, 'clutchCable');
   const [from, to] = [at(-0.0210, 0.0040, 0.0120), at(-0.0560, 0.0080, 0.0140)];
-  put(merged([boot(from, to, 0.0080, 0.0048, 2, 8), run([to, [to[0] + 0.050, to[1] + 0.004, to[2] + 0.020], [-0.096, 0.056, 0.058], [-0.0775, -0.020, 0.058], [-0.0770, -0.090, 0.050], [-0.050, -0.190, 0.040]])]), MAT.rubber, bars, 'throttleCable');
+  put(merged([boot(from, to, 0.0080, 0.0048, 2, 8), run([to, [to[0] + 0.050, to[1] + 0.004, to[2] + 0.020], [-0.108, 0.060, 0.050], [-0.0800, 0.000, 0.062], [-0.0770, -0.080, 0.052], [-0.0770, -0.158, 0.052]])]), MAT.rubber, bars, 'throttleCable');
   const [bx, by, bz] = brake;
-  put(merged([run([brake, [bx + 0.050, by + 0.004, bz + 0.026], [-0.084, 0.040, 0.078], [-0.0785, -0.020, 0.069], [-0.0785, -0.090, 0.062], [-0.056, -0.190, 0.052]])]), MAT.rubber, bars, 'brakeCable');
+  put(merged([run([brake, [bx + 0.050, by + 0.004, bz + 0.026], [-0.100, 0.044, 0.072], [-0.0800, -0.010, 0.074], [-0.0785, -0.080, 0.064], [-0.0785, -0.158, 0.064]])]), MAT.rubber, bars, 'brakeCable');
 }
 
 /** The two red tubes with the bridges that hold them, the bars' clamps, and the stem through the frame's head. */

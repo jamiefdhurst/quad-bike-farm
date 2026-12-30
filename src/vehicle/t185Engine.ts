@@ -182,7 +182,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   sheet.computeVertexNormals();
   put(merged([
     sheet.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0.06, 0, 1).normalize(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0.06).normalize()).setPosition(-0.1815, 0, 0)),
-    ...([[0.070, 0.496], [-0.070, 0.510]] as const).map(([z, y]) => rod([-0.158, y, z], [-0.1840 + z * 0.06, y, z], 0.0070, 8)),
+    ...([[0.070, 0.496], [-0.070, 0.510]] as const).map(([z, y]) => rib(0.0140, 0.0050, 0.0060, -0.1720 + z * 0.06, y + 0.026, z)),
   ]), MAT.frame, root, 'heatShield');
   // The strap the can hangs from, off the seat's rail.
   put(merged([rib(0.0040, 0.070, 0.022, X.can.to[0] + 0.012, 0.572, -0.440), rod([-0.082, 0.598, -0.440], [-0.100, 0.598, -0.440], 0.0060, 7), turned([X.can.from[0], X.can.from[1], X.can.from[2] + 0.020], a.clone().addScaledVector(dir, 1), [[X.r + 0.006, 0], [X.r + 0.006, 0.014], [X.r, 0.014]], 8)]), MAT.steel, root);

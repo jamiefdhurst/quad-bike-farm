@@ -23,7 +23,7 @@ export function buildT185Spin(spin: THREE.Object3D, MAT: MatSet, front: boolean,
   const { rim: r, rimHalf: h } = T185_WHEELS;
   put(tyre(), MAT.rubber, spin);
   const half: [number, number][] = [[r + 0.0060, h - 0.0060], [r + 0.0085, h], [r + 0.0060, h + 0.0040], [r - 0.0080, h - 0.0080], [r - 0.0170, h - 0.0380], [r - 0.0220, 0.026], [0.0320, 0.018]];
-  put(strip(toCreasedNormals(lathe([...half, ...half.slice().reverse().map(([a, b]): [number, number] => [a, -b])], 22), 0.5).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
+  put(strip(toCreasedNormals(lathe([...half, ...half.slice().reverse().map(([a, b]): [number, number] => [a, -b])], 20), 0.5).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
   const nuts = (s: number): THREE.BufferGeometry[] => Array.from({ length: 4 }, (_, i) => { const a = (i / 4) * Math.PI * 2 + 0.6; return hexBolt([s * 0.014, Math.sin(a) * 0.043, Math.cos(a) * 0.043], [s * 0.028, Math.sin(a) * 0.043, Math.cos(a) * 0.043], 0.0085); });
   put(merged([
     ...(front ? [1, -1] : [side]).flatMap((s) => [...nuts(s), turned([s * (front ? 0.010 : -0.002), 0, 0], [s, 0, 0], front ? [[0.0330, 0], [0.0310, 0.024], [0.0240, 0.030], [0.0240, 0.070], [0.0150, 0.074], [0.0001, 0.074]] : [[0.0330, 0], [0.0330, 0.024], [0.0270, 0.025], [0.0260, 0.006], [0.0150, 0.006], [0.0150, 0.016], [0.0001, 0.017]], 9)]),
@@ -55,12 +55,12 @@ export function addT185Frame(root: THREE.Object3D, MAT: MatSet): void {
   put(merged([
     rod(head(F.head[0]), head(F.head[1]), 0.0270, 10), ...[F.head[0], F.head[1] - 0.012].map((y) => rod(head(y), head(y + 0.012), 0.0310, 10)),
     bentTube([head(F.head[0] + 0.040), ...F.down.map(([z, y]): Vec3 => [0, y, z])], 0.0215, { bend: 0.06, steps: 2, radial: 10 }),
-    ...pair(run(F.cradle), 0.0135, { bend: 0.05, steps: 2, radial: 7 }), ...pair(run(F.rails), 0.0125, { bend: 0.05, steps: 1, radial: 6 }),
+    ...pair(run(F.cradle), 0.0135, { bend: 0.034, steps: 3, radial: 6 }), ...pair(run(F.rails), 0.0125, { bend: 0.05, steps: 1, radial: 6 }),
     rod([-0.100, 0.300, -0.243], [0.100, 0.300, -0.243], 0.0130, 7), rod([-0.074, 0.160, -0.030], [0.074, 0.160, -0.030], 0.0110, 6), rod([-0.090, 0.160, -0.152], [0.090, 0.160, -0.152], 0.0110, 6), rod([-0.082, 0.592, -0.350], [0.082, 0.592, -0.350], 0.0100, 6),
     ...[1, -1].map((s) => facing(F.plate, s * 0.0230 - 0.002, 0.004)), rod([-0.022, 0.286, 0.140], [0.022, 0.286, 0.140], 0.0110, 8),
-    box(0.150, 0.004, 0.150, 0, 0.1465, -0.090, 0.001), // the plate that takes the knocks underneath
-    ...pair([[0.152, 0.590, -0.300], [0.150, 0.624, -0.400], [0.141, 0.646, -0.500]], 0.0140, { bend: 0.03, steps: 1, radial: 5 }), // what the seat's edges and the mudguard rest on, so no daylight shows between them
-    ...[1, -1].map((s) => rib(0.032, 0.060, 0.120, s * 0.146, 0.572, -0.306)), rod([-0.150, 0.600, -0.292], [0.150, 0.600, -0.292], 0.0070, 7), rod([-0.146, 0.470, -0.194], [0.146, 0.470, -0.194], 0.0070, 7), // what the side panels and the mudguard are screwed to
+    box(0.160, 0.004, 0.150, 0, 0.1490, -0.090, 0.001), // the plate that takes the knocks underneath
+    ...pair([[0.148, 0.560, -0.258], [0.152, 0.594, -0.305], [0.150, 0.624, -0.400], [0.141, 0.646, -0.500]], 0.0140, { bend: 0.03, steps: 1, radial: 5 }), // what the seat's edges and the mudguard rest on, so no daylight shows between them
+    ...[1, -1].map((s) => rib(0.010, 0.016, 0.030, s * 0.146, 0.594, -0.286)), rod([-0.150, 0.600, -0.292], [0.150, 0.600, -0.292], 0.0070, 7), rod([-0.146, 0.470, -0.194], [0.146, 0.470, -0.194], 0.0070, 7), // what the side panels and the mudguard are screwed to
     rod([-0.300, 0.612, -0.560], [0.300, 0.612, -0.560], 0.0085, 8), ...[1, -1].map((s) => rod([s * 0.300, 0.612, -0.560], [s * 0.300, 0.677, -0.560], 0.0085, 6)),
   ]), MAT.frame, root);
   put(merged(F.bolts.flatMap(([z, y]) => [1, -1].map((s) => hexBolt([s * 0.018, y, z], [s * 0.034, y, z], 0.0090)))), MAT.chrome, root).userData.farOff = true;
