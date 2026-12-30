@@ -52,3 +52,10 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 - **The inside is its own issue,** after the outside has merged, as its windows and openings give the inside photos their cameras.
 - **Count triangles by the line of code that made them** when over. Small rounded boxes are the usual waste: `bevelBox` in `detail/moulded.ts` for hard parts, a plain box under 3 mm of rounding, `rivet` and not `dome` for rows of rivets.
 - **Look inside too:** a panel faces one way, so open every door, the back and the bonnet, and look out through each window from the seats.
+- **What it adds to the farm's views, before certifying:** run `tools/budget.mjs --dist dist` on a build of main and of the branch. `cost.mjs` counts the vehicle alone, and the lane has about 100 triangles to spare. Over it, find what grew; never raise the budget (#2340).
+- **A flat badge, band or panel on bodywork** takes `userData.wearNookMax = 0.12`, or dried mud buries it in play. One laid over another see-through sticker takes `renderOrder = 1` as well.
+- **Never mirror a piece with a negative scale,** and keep a `clampRing` wider than 2.4 mm: both turn faces inside out. The inside-out test in `tests/ploverBody.test.js` finds them, but not a closed skin wound the wrong way whose normals came from its faces: look at a chrome or one-sided one from the front (the T185's headlamp rim, #2341).
+- **Shade paint after `mergeStatic`,** which strips the colours.
+- **A machine with no springs of its own** is drawn as it stands, with `restSag` on its layout and a `follow` that has the wheels where the physics stands them (`t185Model.ts`), as in play they are 7 to 9 cm higher than a fresh model's.
+- **A rider's check in the running game:** fuel, fix and warm it first, stand out of its way, and look at boots and calves against the pegs, the kick or pull start and the engine, as the bench has no rider. `tests/t185Rider.test.js` measures the same.
+- **Shared code keyed on a flag other vehicles carry** changes them too: hash every other vehicle's vertices on main and on the branch, and compare.
