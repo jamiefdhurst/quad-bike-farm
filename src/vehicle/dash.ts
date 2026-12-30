@@ -10,6 +10,7 @@ import {
 } from './dashParts.ts';
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
+import { buildPloverDash } from './ploverDash.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
@@ -535,9 +536,9 @@ function buildRb300(): Dash {
   };
 }
 
-// The old bike's speedo ----------------------------------------------------------------
+// A round speedo ----------------------------------------------------------------
 
-/** The old bike's speedo: mph 0 to 70 sweeping 270 degrees from the lower left to the lower right, 35 at the top. */
+/** The trail bike's speedo: mph 0 to 70 sweeping 270 degrees from the lower left to the lower right, 35 at the top. */
 export const SMITHS_DIAL = { from: 225, to: -45, maxMph: 70 };
 
 export function smithsNeedleAngle(mph: number): number {
@@ -545,57 +546,15 @@ export function smithsNeedleAngle(mph: number): number {
   return from + ((to - from) * Math.min(maxMph, Math.max(0, mph))) / maxMph;
 }
 
-function buildPloverDash(): Dash {
-  type Look = { mph: number; odo: Counter; lit: boolean };
-  const group = new THREE.Group();
-  group.name = 'dash';
-  const [cx, cy] = [150, 50];
-  // A round cup in the body paint colour's place (a dark one here, the model paints its own bezel), open towards the rider (-Z).
-  const cup = new THREE.LatheGeometry(
-    [[0, -0.03], [0.047, -0.03], [0.0515, -0.024], [0.0515, 0.022], [0.0485, 0.03], [0.0435, 0.03], [0.0425, 0.022], [0.0415, 0.0]].map(([r, y]) => new THREE.Vector2(r, y)),
-    40,
-  ).rotateX(-Math.PI / 2);
-  const cupMesh = new THREE.Mesh(cup, plastic);
-  cupMesh.name = 'dashHousing';
-  group.add(cupMesh);
-  const face = mmPanel({ x: cx - 46, y: cy - 46, w: 92, h: 92, ox: cx, oy: cy, z: -0.0175 });
-  group.add(face.mesh);
-  const gate = changeGate();
-  let shownMph = 0;
-
-  function draw(ctx: Ctx, s: DashState, L: Look) {
-    const { from, to } = SMITHS_DIAL;
-    ctx.fillStyle = '#0c0c0b';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-    ctx.fill();
-    // Cream figures every ten, a tick every five and a short one between, as on the old instruments.
-    ticks(ctx, cx, cy, 37, 41, from, to, 70, '#d9d3bd', 0.5);
-    ticks(ctx, cx, cy, 34, 41, from, to, 14, '#ece6cf', 1.1);
-    labels(ctx, cx, cy, 27, from, to, ['0', '10', '20', '30', '40', '50', '60', '70'], '#ece6cf', 6.4);
-    text(ctx, 'MILES', cx, cy - 14, 3.6, '#c9c3ad', { align: 'center', spacing: 0.4 });
-    text(ctx, 'PER HOUR', cx, cy - 10, 2.8, '#c9c3ad', { align: 'center', spacing: 0.3 });
-    drum(ctx, cx - 13.8, cy + 12, L.odo, 7);
-    makerBadge(ctx, 'ashby', cx, cy + 27, 5.4, 24);
-    // A red ignition lamp low on the face, lit with the key; the key's own switch beside it.
-    lamp(ctx, cx - 17, cy + 31, LAMP.red, '', L.lit, { r: 2.6 });
-    keySwitch(ctx, cx + 17, cy + 31, s.keyOn);
-    needle(ctx, cx, cy, 38, smithsNeedleAngle(L.mph), '#e8dfb6', 1.2);
-    ctx.fillStyle = '#58584f';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
+/** The old bike's: its speedo on the yoke and its key in the lamp (ploverDash.ts). */
+function buildPlover(): Dash {
+  const { group, mount, update } = buildPloverDash();
   return {
     group,
-    mount: podMount(group, 0, 0.058, 0, 0.85),
+    mount: podMount(group, ...mount.at, mount.tilt),
     update(s) {
-      // The needle follows the road speed with a little lag, like a cable.
-      shownMph += ((s.ignition ? s.speedMph : 0) - shownMph) * 0.5;
       const o = counterDigits(s.odoMiles, 6);
-      const L = { mph: shownMph, odo: o, lit: !!s.ignition };
-      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key]))) face.redraw((ctx) => draw(ctx, s, L));
+      update(s, { digits: o, key: o.key });
     },
   };
 }
@@ -1757,7 +1716,7 @@ export const DASH_PLACE: Record<DashStyle, DashPlace> & Partial<Record<string, D
   hornet: { pos: [0, -0.034, -0.02], tilt: 0.5 }, // sitting on the clamp block at the bars' middle, behind the lamp (the V's middle is 7 cm below the bars' origin)
   adder: { pos: [0.195, -0.022, -0.075], tilt: 0.9 }, // on the pod on the level run of the V bars (the kill switch's panel)
   kidsKey: { pos: [0, 0.075, 0.0], tilt: 0.9 },
-  plover: { pos: [0, 0, 0], tilt: 0.5 }, // the old bike's speedo: its model sets it in the headlamp nacelle itself
+  plover: { pos: [0, 0, 0], tilt: 0 }, // the old bike's: its model stands it over the lamp, and its speedo and key lean by themselves (ploverDash.ts)
   trail: { pos: [0, 0, 0], tilt: 0.5 }, // the farm bike's: its model sets it on the bars' bracket
   mower: { pos: [0, 0, 0], tilt: 1.1 }, // the mower's: its model sets it on the dash panel's top
   asp: { pos: [0, -0.034, -0.02], tilt: 0.5 }, // the kids' quad's key, up between the posts of its clamp
@@ -1779,7 +1738,7 @@ const BUILDERS: Record<string, (() => Dash) | undefined> = {
   adder: buildAdder,
   kidsKey: buildKidsKey,
   asp: buildAsp,
-  plover: buildPloverDash,
+  plover: buildPlover,
   trail: buildTrail,
   mower: buildMower,
   tractor: buildTractor,

@@ -12,8 +12,8 @@ import { sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.t
  */
 export interface Maker { name: string; badge: 'italic' | 'block' | 'oval'; ink: string; edge: string | null; box: string | null }
 
-/** What a decal can be told: which maker, the model's name, the stripes' colours and words, the number's ground and ink, a seed and a year. */
-export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; frame?: boolean; lead?: boolean; seed?: number; year?: number }
+/** What a decal can be told: which maker, the model's name, a lined panel's outline (each point from 0 to 1 across and down it) and its width for its height, the stripes' colours and words, the number's ground and ink, a seed and a year. */
+export interface DecalOpts { maker?: string; model?: string; colours?: string[]; text?: string; ink?: string; ground?: string; frame?: boolean; lead?: boolean; seed?: number; year?: number; points?: readonly (readonly [number, number])[]; shape?: number }
 
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
@@ -110,6 +110,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'sign' { text, ink? }: a switch's sign, square, on nothing: 'beam', 'dip', 'start', 'run', 'off' or 'choke', a pale 'strip', or a sight's round 'glass' (`signOps`).
  * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
+ * - 'panel' { points, shape, colours }: a painted panel to an outline of its own, the first colour, with a line of the second round its edge.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
   switch (kind) {
@@ -127,6 +128,19 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
       ops.push({ op: 'text', text: m.name.toUpperCase(), x: w / 2, y, size: big, maxW: fit, fill: m.ink, stroke: m.edge, weight: '900', italic: m.badge === 'italic' });
       if (opts.model) ops.push({ op: 'text', text: opts.model.toUpperCase(), x: w / 2, y: 160, size: 48, maxW: w - 40, fill: m.badge === 'italic' ? m.ink : m.box, stroke: m.badge === 'italic' ? m.edge : null, weight: 'bold', italic: true });
       return { w, h, ops };
+    }
+    case 'panel': {
+      const [w, shape, points] = [1024, opts.shape ?? 2, opts.points ?? []];
+      const [ground, line] = opts.colours ?? ['#e9e1c8', '#a8241c'];
+      const h = Math.round(w / shape);
+      const edge = points.map(([x, y]): [number, number] => [x * w, y * h]);
+      const area = edge.reduce((a, [x, y], i) => { const [u, v] = edge[(i + 1) % edge.length]; return a + x * v - u * y; }, 0);
+      const inside = edge.map(([x, y], i): [number, number] => { // a line's width in from the outline at each point
+        const [[x0, y0], [x1, y1]] = [edge[(i + edge.length - 1) % edge.length], edge[(i + 1) % edge.length]];
+        const k = (Math.sign(area) * 15) / (Math.hypot(x1 - x0, y1 - y0) || 1);
+        return [x - (y1 - y0) * k, y + (x1 - x0) * k];
+      });
+      return { w, h, ops: [{ op: 'poly', points: edge, fill: line }, { op: 'poly', points: inside, fill: ground }] };
     }
     case 'stripes': {
       const w = 1024;

@@ -19,12 +19,13 @@ describe('the old bike’s numbers', () => {
     expect(PLOVER_WHEELS.frontZ - PLOVER_WHEELS.rearZ).toBeCloseTo(1.31, 6);
   });
 
-  it('rake the forks back about 27 degrees, with the bars’ origin on the fork’s axis', () => {
+  it('rake the forks back about 30 degrees, with the axis they turn about crossing the fork’s inside the head tube', () => {
     const deg = Math.atan(PLOVER_RAKE) * (180 / Math.PI);
     expect(deg).toBeGreaterThan(24);
     expect(deg).toBeLessThan(30);
     expect(forkZ(PLOVER_WHEELS.radius)).toBeCloseTo(PLOVER_WHEELS.frontZ, 6);
-    expect(Math.abs(forkZ(PLOVER_BARS_AT[1]) - PLOVER_BARS_AT[2])).toBeLessThan(0.01);
+    // Measured again off the photos (#2340): the fork leans more than was drawn, so the upright axis meets it lower than the bars, half way up the head.
+    expect(Math.abs(forkZ((PLOVER_FRAME.head[0] + PLOVER_FRAME.head[1]) / 2 + 0.017) - PLOVER_BARS_AT[2])).toBeLessThan(0.01);
     expect(PLOVER_FORK.gaiter[1]).toBeLessThan(PLOVER_FORK.upperTop); // the stanchion shows above the gaiter
   });
 
@@ -38,8 +39,9 @@ describe('the old bike’s numbers', () => {
 
   it('seat the rider at the saddle with the grips narrower than the real bars (about 70 cm across)', () => {
     const top = Math.max(...PLOVER_SEAT.map((s) => s.y1));
-    expect(PLOVER_RIDER.y - top).toBeGreaterThan(0.02);
-    expect(PLOVER_RIDER.y - top).toBeLessThan(0.08);
+    const sat = PLOVER_RIDER.y - PLOVER_RIDER.drop; // the saddle measured is lower than the anchor, which stays, so a rider sits down from it (#2340)
+    expect(sat - top).toBeGreaterThan(0.02);
+    expect(sat - top).toBeLessThan(0.08);
     expect(PLOVER_RIDER.camera - PLOVER_RIDER.y).toBeCloseTo(0.79, 6);
     const reach = PLOVER_BARS_AT[2] + PLOVER_BARS.grip[2] - PLOVER_RIDER.z;
     expect(reach).toBeGreaterThan(0.45);
