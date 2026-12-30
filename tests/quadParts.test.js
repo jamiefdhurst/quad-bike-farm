@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { jobSpec, specProblems } from '../src/workshop/handJob.ts';
 import { JOB_KINDS } from '../src/workshop/benchJobs.ts';
-import { poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
+import { POD, poseBarPod, poseThumbThrottle } from '../src/vehicle/farm300Controls.ts';
 import { poseRangeLever } from '../src/vehicle/bruinControls.ts';
 import { poseParkBrake, setHeadlights, setTaillights, poseSuspension } from '../src/vehicle/quadModel.ts';
 import { poseSeat } from '../src/vehicle/underSeat.ts';
@@ -425,6 +425,12 @@ const CONTROLS_ON = {
     driveSwitchRocker: (m, at) => { m.getObjectByName('driveSwitchRocker').rotation.x = 0.35 - at * 0.7; },
     diffLockButton: (m, at) => { const b = m.getObjectByName('diffLockButton'); b.position.y = b.userData.baseY - at * 0.006; },
   },
+};
+
+const slideChoke = (m, at) => { const c = m.getObjectByName('chokeLever'); c.position.x = c.userData.baseX - at * POD.slide; };
+CONTROLS_ON.rb300 = {
+  ...EVERY_QUADS, chokeLever: slideChoke, engineStop: EVERY_QUADS.stopRocker,
+  reverseKnob: (m, at) => m.userData.dash.update({ ignition: true, reverse: !!at, neutral: !at, speedMph: 0, odoMiles: 0, tripMiles: 0, hours: 0, fuelLevel: 1, reserveLevel: 0.1, gauge: null, rpm: 0 }),
 };
 
 describe.each(Object.keys(CONTROLS_ON))('the controls of the %s, built again from photos', (id) => {

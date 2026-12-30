@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { bentTube, rod } from './quadGeometry.ts';
+import { rod } from './quadGeometry.ts';
 import type { MatSet } from './detail/parts.ts';
 import { boltsMesh } from '../world/kits/fixings.ts';
-import { cableGeometry } from '../world/kits/cables.ts';
 import { cableTies } from './detail/cableTies.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import { fairLine } from './detail/plastics.ts';
 import { crackLine } from './rb300Body.ts';
 
 // The RB300's finer detail (TODO 90, #2333), from the shared kit: the guard's grey, the winch's housing and roller fairlead, the signs of age (a cracked
-// mudguard held with cable ties, oil weeping from the engine case) and what is on its bars. The rest of what stands on it is in rb300Body.ts.
+// mudguard held with cable ties, oil weeping from the engine case). Its bars are in rb300Bars.ts, and the rest of what stands on it is in rb300Body.ts.
 // Each takes the quad's materials (`MAT`, as quadModel has them) and adds to the frame it is given. Nothing here moves a fixed point.
 
 const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, parent: THREE.Object3D, name?: string) => {
@@ -87,18 +86,4 @@ export function addRb300Wear(root: THREE.Object3D): void {
   streak(0.372, 0.040, 0.040, 0.013);
   streak(0.368, -0.010, 0.048, 0.012);
   streak(0.384, -0.055, 0.026, 0.010);
-}
-
-/**
- * The bars' own parts on the RB300 (bars frame, +Z ahead): the bracket the speedo stands on, a bolted block where the bar crosses the
- * stem, and the cables: the brake's and throttle's down the column, and the speedo's drive from its back. They run ahead of the pod
- * and down to the column's shroud, never through the pod.
- */
-export function addRb300BarParts(bars: THREE.Object3D, MAT: MatSet): void {
-  mesh(bentTube([[0, -0.03, -0.012], [0, -0.005, 0.015], [0.0, 0.026, 0.056]], 0.0125, { bend: 0.03, steps: 5 }), MAT.frame, bars, 'speedoBracket');
-  rbox(0.07, 0.034, 0.05, 0.01, MAT.frame, 0, -0.0345, -0.012, bars, 'barClamp');
-  const cableGeo = (anchors: Parameters<typeof cableGeometry>[0], r: number) => cableGeometry(anchors, r, { sag: 0.05 });
-  mesh(cableGeo([[0.262, 0.05, -0.012], [0.21, 0.045, 0.035], [0.1, 0.0, 0.06], [0.05, -0.05, 0.04], [0.04, -0.12, 0.01]], 0.0042), MAT.rubber, bars, 'brakeCable');
-  mesh(cableGeo([[-0.25, 0.055, -0.04], [-0.15, 0.015, -0.04], [-0.07, -0.025, -0.025], [-0.04, -0.1, -0.01]], 0.0032), MAT.rubber, bars, 'throttleCable');
-  mesh(cableGeo([[0.012, 0.035, 0.066], [0.02, -0.01, 0.07], [0.015, -0.06, 0.045], [0.0, -0.12, 0.015]], 0.0045), MAT.rubber, bars, 'speedoCable');
 }

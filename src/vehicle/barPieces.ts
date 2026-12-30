@@ -79,6 +79,19 @@ export function stave(r: number, high: number, from: number, to: number, turn: n
   return strip(g.rotateX(-Math.PI / 2).translate(0, from, 0));
 }
 
+/** A casting that is the same all along the bar: its outline seen from the end as [out of the face, up it], from `x0` to `x1` along the frame's x. */
+export const along = (outline: readonly (readonly [number, number])[], x0: number, x1: number, edge = 0.002): THREE.BufferGeometry =>
+  plate(outline, -x1, x1 - x0, edge).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)));
+
+/** A thumb throttle's paddle off its outline, lying in x and y and dished to the thumb by `curl` along it about `mid`. */
+export function thumbPaddle(outline: readonly (readonly [number, number])[], mid: number, curl = 9, deep = 0.0048): THREE.BufferGeometry {
+  const g = plate(outline, -0.0022, deep, 0.0014);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + curl * (p.getX(i) - mid) ** 2 + 12 * p.getY(i) ** 2);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Something turned, standing from `a` to `b`: its profile is [radius, metres along]. */
 export function turned(a: THREE.Vector3 | Vec3, b: THREE.Vector3 | Vec3, profile: readonly (readonly [number, number])[], segments = 10): THREE.BufferGeometry {
   const [from, to] = [a, b].map((p) => (p instanceof THREE.Vector3 ? p : v3(p)));

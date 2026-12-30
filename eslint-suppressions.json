@@ -644,11 +644,6 @@
       "count": 70
     }
   },
-  "src/vehicle/rb300Controls.ts": {
-    "farm/material-from-kit": {
-      "count": 3
-    }
-  },
   "src/vehicle/rb300Detail.ts": {
     "farm/material-from-kit": {
       "count": 4

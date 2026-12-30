@@ -10,6 +10,7 @@ import {
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { BRUIN_FACE, bruinDashHousing } from './bruinDash.ts';
+import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
 import { farm300PodGeometry, POD_FACE, SPEEDO, speedoCup } from './farm300Pod.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -43,7 +44,7 @@ export interface DashState extends LampInput {
 }
 
 /** A built dash: its group, where a pod stands on it (or null), and `update(state)` each frame. */
-export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void; /** A dial that stands on the body and not on the bars, placed in the quad's own frame. */ stand?: THREE.Group }
+export interface Dash { group: THREE.Group; mount: THREE.Object3D | null; update(s: DashState): void; /** A dial that stands on the body and not on the bars, placed in the quad's own frame. */ stand?: THREE.Group; /** Lamps drawn with the dash that lie in a panel on the bars, for whoever builds the bars to set there. */ lampStrip?: THREE.Mesh }
 
 /** A mechanical counter's reading (dashState.ts counterDigits). */
 type Counter = ReturnType<typeof counterDigits>;
@@ -454,63 +455,74 @@ function buildRb300(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const [cx, cy] = [150, 50];
-  // A round black cup with a bezel lip, open towards the rider (-Z), the dial recessed in it.
-  const cup = new THREE.LatheGeometry(
-    [[0, -0.032], [0.05, -0.032], [0.0545, -0.026], [0.0545, 0.026], [0.0515, 0.034], [0.0465, 0.034], [0.0465, 0.026], [0.0455, 0.0]].map(([r, y]) => new THREE.Vector2(r, y)),
-    40,
-  ).rotateX(-Math.PI / 2);
-  const cupMesh = new THREE.Mesh(cup, plastic);
-  cupMesh.name = 'dashHousing';
-  group.add(cupMesh);
-  const face = mmPanel({ x: cx - 50, y: cy - 50, w: 100, h: 100, ox: cx, oy: cy, z: -0.0185 });
-  group.add(face.mesh);
+  group.add(rb300SpeedoCup());
+  // One drawing for the dial and for the two lamps in the panel under it, which is a surface of its own (rb300Panel.ts).
+  const face = mmPanel({ x: cx - 50, y: 0, w: 100, h: 122, ox: cx, oy: cy, z: -0.0185 });
+  const { dial, lamps } = rb300Faces();
+  group.add(new THREE.Mesh(dial, face.mesh.material));
+  const lampStrip = new THREE.Mesh(lamps, face.mesh.material); // for the bars, whose panel it lies on
+  lampStrip.name = 'panelLamps';
   const gate = changeGate();
   let shownMph = 0;
   const KMH = [10, 20, 30, 40, 50, 60];
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
     const { from, to } = RB300_DIAL;
-    ctx.fillStyle = '#0a0a0b';
+    ctx.fillStyle = '#0d0d0f';
     ctx.beginPath();
-    ctx.arc(cx, cy, 45, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 48.5, 0, Math.PI * 2);
     ctx.fill();
-    // The mph scale: a tick every 2, long ones with figures every 10, white on black.
-    ticks(ctx, cx, cy, 39, 44, from, to, 20, '#e9e9e6', 0.7);
-    ticks(ctx, cx, cy, 35, 44, from, to, 4, '#ffffff', 1.5);
-    labels(ctx, cx, cy, 29, from, to, ['0', '10', '20', '30', '40'], '#f2f2ef', 7.5);
+    // The mph scale: a tick for every one, longer and broader at the tens, whose figures stand inside them.
+    ticks(ctx, cx, cy, 39.5, 45.5, from, to, 40, '#dededa', 0.75);
+    ticks(ctx, cx, cy, 37.5, 45.5, from, to, 4, '#ffffff', 1.5);
+    labels(ctx, cx, cy, 31.5, from, to, ['0', '10', '20', '30', '40'], '#f2f2ef', 7.2);
     // The km/h scale inside it, in blue: an arc and small figures.
-    arc(ctx, cx, cy, 23, from, to, '#2a8fd6', 0.8);
+    arc(ctx, cx, cy, 25, from, to, '#2a8fd6', 0.8);
     KMH.forEach((k) => {
       const a = rb300NeedleAngle(k / 1.609344);
-      const [x0, y0] = pol(cx, cy, 23, a);
-      const [x1, y1] = pol(cx, cy, 20.5, a);
+      const [x0, y0] = pol(cx, cy, 25, a);
+      const [x1, y1] = pol(cx, cy, 23, a);
       ctx.strokeStyle = '#2a8fd6';
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.moveTo(x0, y0);
       ctx.lineTo(x1, y1);
       ctx.stroke();
-      const [tx, ty] = pol(cx, cy, 17, a);
+      const [tx, ty] = pol(cx, cy, 19.6, a);
       text(ctx, String(k), tx, ty + 1.2, 3.4, '#2a8fd6', { align: 'center' });
     });
-    // The odometer's window, at the top, and the unit names under the needle's hub.
-    drum(ctx, cx - 13.8, 28, L.odo, 7);
-    text(ctx, 'km/h', cx, 59.5, 3.8, '#2a8fd6', { align: 'center' });
-    text(ctx, 'mph', cx, 65, 5, '#f2f2ef', { align: 'center', weight: 'bold' });
-    makerBadge(ctx, 'ridgeback', cx, 72, 7, 26);
-    // The needle, white, and a grey hub on its pivot; then the lamps and the key in the empty sector under the dial.
-    needle(ctx, cx, cy, 41, rb300NeedleAngle(L.mph), '#f4f4ee', 1.5);
-    ctx.fillStyle = '#4a4c4f';
+    // The odometer's window under the 20, across the arc, and the units' names under the hub with the maker's at the foot.
+    drum(ctx, cx - 13.8, 33.5, L.odo, 6.4);
+    text(ctx, 'km/h', cx, 63.5, 3.6, '#2a8fd6', { align: 'center' });
+    text(ctx, 'mph', cx, 69, 5.4, '#f2f2ef', { align: 'center', weight: 'bold' });
+    makerBadge(ctx, 'ridgeback', cx, 82, 7, 30);
+    // The needle: a broad white one narrowing to its tip, its tail out past a big grey hub.
+    const a = rb300NeedleAngle(L.mph);
+    ctx.fillStyle = '#2b2d30';
     ctx.beginPath();
-    ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 7.2, 0, Math.PI * 2);
     ctx.fill();
-    glyphLetter(ctx, cx - 21, 80, LAMP.green, 'N', L.lamps.n, 7); // in from the bezel, which is at 46 mm out
-    glyphLetter(ctx, cx + 21, 80, LAMP.amber, 'R', L.lamps.r, 7);
-    keySwitch(ctx, cx, 87, s.keyOn);
+    ctx.fillStyle = '#f4f4ee';
+    ctx.beginPath();
+    [[42, a - 0.7], [42, a + 0.7], [9, a + 172], [9, a + 188]].forEach(([r, at], i) => ctx[i ? 'lineTo' : 'moveTo'](...pol(cx, cy, r, at)));
+    ctx.closePath();
+    ctx.fill();
+    // The panel's lamps: two square lenses in one shallow recess, green for neutral and red for reverse.
+    ctx.fillStyle = '#08080a';
+    ctx.beginPath();
+    ctx.roundRect(cx - 24, 102, 48, 18, 4);
+    ctx.fill();
+    for (const [x, colour, dull, lit] of [[cx - 12.5, LAMP.green, '#123f2a', L.lamps.n], [cx + 12.5, LAMP.red, '#4a1719', L.lamps.r]] as const) {
+      ctx.fillStyle = lit ? colour : dull;
+      ctx.beginPath();
+      ctx.roundRect(x - 7.5, 105, 15, 12, 1);
+      ctx.fill();
+    }
   }
 
   return {
     group,
+    lampStrip,
     mount: podMount(group, 0, 0.062, 0, 0.85),
     update(s) {
       // The needle follows the road speed with a little lag, like a cable.

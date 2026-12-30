@@ -90,6 +90,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
     case 'start': return [arc(-0.9, 3.9, 44), { op: 'poly', points: [[72, 30], [46, 70], [62, 70], [54, 100], [84, 58], [68, 58]], fill }];
     case 'glass': return [{ op: 'dot', x: 64, y: 64, r: 60, fill }, { op: 'dot', x: 50, y: 48, r: 18, fill: 'rgba(255,255,255,0.25)' }];
     case 'choke': return [bar(28, 20, 28, 108, 12), bar(100, 20, 100, 108, 12), bar(28, 26, 100, 102, 12)];
+    case 'strip': return [{ op: 'poly', points: [[2, 52], [40, 46], [90, 46], [126, 52], [122, 72], [90, 82], [40, 82], [8, 74]], fill }];
     default: throw new Error(`no sign "${sign}"`);
   }
 }
@@ -106,7 +107,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'dealer' {}: the dealer's sticker.
  * - 'lettering' { text, ink?, ground? }: a name in slanted bold capitals on nothing, `ground` its outline if it has one.
  * - 'label' { text, ink?, ground? }: small plain capitals, one line or more split at '|', on nothing or on a sticker.
- * - 'sign' { text, ink? }: a switch's sign, square, on nothing: 'beam', 'dip', 'start', 'run', 'off' or 'choke', or a sight's round 'glass' (`signOps`).
+ * - 'sign' { text, ink? }: a switch's sign, square, on nothing: 'beam', 'dip', 'start', 'run', 'off' or 'choke', a pale 'strip', or a sight's round 'glass' (`signOps`).
  * - 'size' { text, ink?, ground?, colours }: an engine's size in outlined figures with slanting bars after it, or before it (`lead`).
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  */

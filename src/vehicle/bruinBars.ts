@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { blade, boot, box, capRibs, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, rounded, screwCross, screwHead, standGrips, stave, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
+import { blade, boot, box, capRibs, clampRing, handsOn, hexBolt, merged, movingIn, onBar, plate, printed, put, rib, rod, rounded, screwCross, screwHead, standGrips, stave, thumbPaddle, turned, v3, wholeBar, type HalfBar } from './barPieces.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { agedSteel, blackMat } from './dashParts.ts';
 import { decalSheet, MAKERS } from './detail/decals.ts';
@@ -194,11 +194,7 @@ function addRight(bars: THREE.Object3D, MAT: MatSet, sheet: ReturnType<typeof de
   const lever = movingIn(bars, 'thumbThrottle', new THREE.Matrix4().makeRotationY(Math.PI).setPosition(hang));
   put(rod([0, 0.0020, 0], [0.0080, -0.0080, 0.0130], 0.0042, 7), MAT.frame, lever);
   const spoon: [number, number][] = [[-0.0070, 0], [-0.0055, 0.0060], [0.0010, 0.0092], [0.0120, 0.0106], [0.0235, 0.0096], [0.0305, 0.0060], [0.0330, 0], [0.0305, -0.0060], [0.0235, -0.0096], [0.0120, -0.0106], [0.0010, -0.0092], [-0.0055, -0.0060]];
-  const paddle = plate(spoon, -0.0022, 0.0048, 0.0014);
-  const p = paddle.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + 9 * (p.getX(i) - 0.012) ** 2 + 12 * p.getY(i) ** 2); // dished to the thumb
-  paddle.computeVertexNormals();
-  put(paddle.applyMatrix4(new THREE.Matrix4().makeRotationX(-0.62).setPosition(0.0060, -0.0120, 0.0160)), MAT.plastic, lever, 'thumbPad');
+  put(thumbPaddle(spoon, 0.012).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.62).setPosition(0.0060, -0.0120, 0.0160)), MAT.plastic, lever, 'thumbPad');
 
   // The front brake: its lever's perch and square reservoir, inboard and ahead, the lid's two screws in opposite corners and the glass in the side you see.
   const R = onBar(BRUIN_BAR, -BRUIN_AT.reservoir, 1.30);
