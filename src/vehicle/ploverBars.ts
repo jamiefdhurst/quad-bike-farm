@@ -53,7 +53,17 @@ function addPerch(bars: THREE.Object3D, MAT: MatSet, s: number): Vec3 {
   return to(s * 0.0260, 0.0350, 0);
 }
 
-function addControls(bars: THREE.Object3D, MAT: MatSet): void {
+/** A rubber ring where a cable goes from `a` towards `b` through the lamp's shell. */
+function grommet(shell: THREE.Object3D, a: Vec3, b: Vec3): THREE.BufferGeometry[] {
+  shell.updateMatrixWorld(true);
+  const way = new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize();
+  const hit = new THREE.Raycaster(shell.localToWorld(new THREE.Vector3(...a)), way.clone().transformDirection(shell.matrixWorld)).intersectObject(shell, false)[0];
+  if (!hit) throw new TypeError('ploverBars: a cable misses the lamp it goes into');
+  const at = shell.worldToLocal(hit.point.clone()).addScaledVector(way, 0.004);
+  return [turned([at.x, at.y, at.z], [at.x - way.x, at.y - way.y, at.z - way.z], [[0.0095, 0], [0.0095, 0.0060], [0.0065, 0.0095], [0.0001, 0.0100]], 7)];
+}
+
+function addControls(bars: THREE.Object3D, MAT: MatSet, shell: THREE.Object3D): void {
   const clutch = addPerch(bars, MAT, 1);
   const brake = addPerch(bars, MAT, -1);
   // The lights: a round black switch on top of the bar against the grip, its lid held by a screw, with a wing you push across (P).
@@ -85,9 +95,9 @@ function addControls(bars: THREE.Object3D, MAT: MatSet): void {
   ]).applyMatrix4(T), MAT.chrome, bars, 'throttleHousing');
   // The cables: the clutch's and the throttle's in behind the lamp and down by the head, the brake's round the outside to the drum.
   const run = (pts: readonly Vec3[]): THREE.BufferGeometry => cableGeometry(pts, 0.0031, { sag: 0, steps: 4, radial: 5 });
-  put(run([clutch, [clutch[0] - 0.040, 0.052, 0.036], [0.066, 0.026, 0.070], [0.036, -0.040, 0.064], [0.030, -0.110, 0.056], [0.026, -0.138, 0.041]]), MAT.rubber, bars, 'clutchCable');
+  put(merged([run([clutch, [clutch[0] - 0.040, 0.052, 0.036], [0.066, 0.026, 0.070], [0.036, -0.040, 0.064], [0.030, -0.110, 0.056], [0.026, -0.138, 0.041]]), ...grommet(shell, [0.066, 0.026, 0.070], [0.036, -0.040, 0.064])]), MAT.rubber, bars, 'clutchCable');
   const [tx, ty, tz] = at(-0.0230, -0.0060, -0.0255);
-  put(run([[tx, ty, tz], [tx + 0.045, ty - 0.004, tz + 0.016], [-0.090, -0.004, 0.052], [-0.040, -0.048, 0.064], [-0.031, -0.110, 0.056], [-0.026, -0.138, 0.041]]), MAT.rubber, bars, 'throttleCable');
+  put(merged([run([[tx, ty, tz], [tx + 0.045, ty - 0.004, tz + 0.016], [-0.090, -0.004, 0.052], [-0.040, -0.048, 0.064], [-0.031, -0.110, 0.056], [-0.026, -0.138, 0.041]]), ...grommet(shell, [-0.090, -0.004, 0.052], [-0.040, -0.048, 0.064])]), MAT.rubber, bars, 'throttleCable');
   put(run([brake, [brake[0] + 0.036, 0.030, 0.050], [-0.112, -0.060, 0.080], [-0.099, -0.200, 0.110], [-0.094, -0.300, 0.150], local(-0.0880, 0.545)]), MAT.rubber, bars, 'brakeCable');
 }
 
@@ -131,26 +141,50 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): THRE
   return g;
 }
 
+/**
+ * The headlamp's glass, domed and pressed in upright flutes, with the bright bowl behind it painted on: paler round the bowl's shoulder, darker at its foot and
+ * behind the bulb. Its middle is at the origin and it faces +z.
+ */
+function flutedGlass(r: number): THREE.BufferGeometry {
+  const [cols, rows] = [22, 4];
+  const g = new THREE.PlaneGeometry(2, 2, cols, rows);
+  const { position: p } = g.attributes;
+  const colour = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const col = i % (cols + 1);
+    const x = Math.sin((p.getX(i) * Math.PI) / 2) * r;
+    const y = p.getY(i) * Math.sqrt(Math.max(0, r * r - x * x));
+    const k = Math.hypot(x, y) / r;
+    p.setXYZ(i, x, y, 0.0185 * (1 - k * k) + (col % 2 ? 0.0013 : 0) * (1 - k ** 6));
+    const light = (0.34 + 0.34 * Math.exp(-(((k - 0.62) / 0.26) ** 2)) + 0.10 * (y / r)) * (col % 2 ? 1.10 : 0.80);
+    colour.set([light, light * 0.97, light * 0.86], i * 3); // a little yellow with age
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+  const flat = g.toNonIndexed(); // each flute's two sides catch the light apart
+  flat.computeVertexNormals();
+  return flat;
+}
+
 /** The headlamp: a deep green shell between two ears off the shrouds, a bright rim and a domed glass (the lens the game lights). */
-function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): void {
+function addLamp(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): THREE.Object3D {
   const L = PLOVER_LAMP;
   const y = L.y - OY;
-  put(ringAt(L.shell.map(([r, z]): [number, number] => [r, z - OZ]), y), paint, bars, 'lampShell');
+  const shell = put(ringAt(L.shell.map(([r, z]): [number, number] => [r, z - OZ]), y), paint, bars, 'lampShell');
   const rim = L.rimZ - OZ;
   put(ringAt([[0.0700, rim - 0.014], [0.0760, rim - 0.013], [L.r + 0.0015, rim - 0.008], [L.r + 0.0020, rim], [L.r - 0.0015, rim + 0.009], [L.r - 0.0070, rim + 0.0115], [L.r - 0.0090, rim + 0.0060]], y, 28), MAT.chrome, bars);
-  put(ringAt([[L.r - 0.0065, rim + 0.0060], [L.r - 0.0100, rim + 0.0115], [0.0520, rim + 0.0195], [0.0300, rim + 0.0255], [0.0001, rim + 0.0280]], y, 28), lensMat, bars, 'headlight');
+  put(flutedGlass(L.r - 0.0075).translate(0, y, rim + 0.0080), lensMat, bars, 'headlight');
   const ear: [number, number][] = [[0.330, 0.890], [0.372, 0.796], [0.392, 0.782], [0.408, 0.800], [0.430, 0.828], [0.462, 0.850], [0.486, 0.856], [0.494, 0.871], [0.486, 0.886], [0.462, 0.890], [0.424, 0.876], [0.392, 0.872], [0.352, 0.898]];
   put(merged([1, -1].map((s) => plate(ear.map(([z, h]): [number, number] => [-(z - OZ), h - OY]), s * 0.0775 - 0.0016, 0.0032, 0.0007).rotateY(Math.PI / 2))), paint, bars);
   put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.0700, 0.871 - OY, 0.476 - OZ], [s * 0.0855, 0.871 - OY, 0.476 - OZ], 0.0075), rod([s * 0.0660, 0.871 - OY, 0.476 - OZ], [s * 0.0765, 0.871 - OY, 0.476 - OZ], 0.0105, 12)])), MAT.steel, bars);
+  return shell;
 }
 
 /** The bars and all that turns with them; the speedo and its key are ploverDash.ts's. Returns the gaiters, for the springs. */
 export function addPloverBars(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material, lensMat: THREE.Material): THREE.Object3D {
   put(wholeBar(BAR, 0.0110, 0.030, 8), paint, bars);
   standGrips(bars, BAR, grip(), MAT.rubber);
-  addControls(bars, MAT);
+  addControls(bars, MAT, addLamp(bars, MAT, paint, lensMat));
   const gaiters = addFork(bars, MAT, paint);
-  addLamp(bars, MAT, paint, lensMat);
   return gaiters;
 }
 /** A point on the left leg's axis, in the world. */

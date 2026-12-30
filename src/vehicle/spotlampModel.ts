@@ -42,7 +42,7 @@ export function addSpotlamps(model: THREE.Object3D): THREE.Group | null {
   const root = model.getObjectByName('bodyRoot') ?? model; // on the body, which is let down on to its wheels after they are fitted (quad.ts): on the model they hung 36 cm over it (#2334)
   const heads = beams.map((b) => root.worldToLocal(b.getWorldPosition(new THREE.Vector3())));
   const fit = kitFit(model).spot; // a body with its own place for them
-  const spots = spotlampSpots(heads).map((s) => (fit ? { x: s.x, y: fit.y, z: fit.z } : s));
+  const spots = spotlampSpots(heads).map((s) => (fit ? { x: fit.x ? Math.sign(s.x) * fit.x : s.x, y: fit.y, z: fit.z } : s));
   const rise = fit?.rise ?? RISE;
   const back = fit?.back ?? -0.02; // the lamp's back, ahead of its stalk's middle
   const group = new THREE.Group();

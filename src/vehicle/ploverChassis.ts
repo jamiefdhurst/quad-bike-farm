@@ -80,13 +80,15 @@ export function buildPloverRearBrake(wheel: THREE.Object3D, MAT: MatSet, paint: 
 
 // The springs --------------------------------------------------------------------
 
-/** What the springs move besides the wheels: the gaiters, on the bars, and the chain with its guard, hung from the gearbox. */
-export interface PloverSprung { gaiters: THREE.Object3D; chain: THREE.Object3D; guard: THREE.Object3D }
+/** What the springs move besides the wheels: the gaiters, on the bars, the chain with its guard, hung from the gearbox, and the back brake's rod. */
+export interface PloverSprung { gaiters: THREE.Object3D; chain: THREE.Object3D; guard: THREE.Object3D; brakeRod: THREE.Object3D }
 
-/** Turns `part` about the engine's sprocket so that it reaches to the back axle where it is, a little longer or shorter as our wheel goes straight up and down. */
-function reachAxle(part: THREE.Object3D, axleY: number): void {
-  const { y, z } = PLOVER_CHAIN.front;
-  const [dz, was, now] = [z - PLOVER_WHEELS.rearZ, R - y, axleY - y];
+/** Where the back brake's rod starts, behind the frame's cross tube, and the end of the brake's arm it pulls, with the springs hanging. */
+const BRAKE_ROD = { x: -0.0535, from: [0.180, -0.335], to: [0.2135, -0.6085] } as const;
+
+/** Turns `part` about [y, z] (the engine's sprocket) so that it reaches to `end` (the back axle) where the springs have the wheel, a little longer or shorter as our wheel goes straight up and down. */
+function reachAxle(part: THREE.Object3D, axleY: number, [y, z]: readonly [number, number] = [PLOVER_CHAIN.front.y, PLOVER_CHAIN.front.z], end: readonly [number, number] = [R, PLOVER_WHEELS.rearZ]): void {
+  const [dz, was, now] = [z - end[1], end[0] - y, end[0] + axleY - R - y];
   const turn = Math.atan2(now, dz) - Math.atan2(was, dz);
   const long = Math.hypot(now, dz) / Math.hypot(was, dz);
   part.rotation.x = turn;
@@ -99,7 +101,7 @@ function reachAxle(part: THREE.Object3D, axleY: number): void {
  * so its legs slide up into the shrouds, the gaiters squeezed up by as much, and the chain on its sprocket. `wheelY` is each wheel's height in the body's
  * frame, the front's first; the bike is drawn with its springs hanging, where this moves nothing.
  */
-export function posePloverSprings({ gaiters, chain, guard }: PloverSprung, front: THREE.Object3D, wheelY: readonly number[]): void {
+export function posePloverSprings({ gaiters, chain, guard, brakeRod }: PloverSprung, front: THREE.Object3D, wheelY: readonly number[]): void {
   const [f, r] = wheelY;
   const up = f - R;
   const back = PLOVER_RAKE * up;
@@ -109,11 +111,12 @@ export function posePloverSprings({ gaiters, chain, guard }: PloverSprung, front
   gaiters.scale.y = Math.max(0.15, (hi - lo - up) / (hi - lo));
   reachAxle(chain, r);
   reachAxle(guard, r);
+  reachAxle(brakeRod, r, BRAKE_ROD.from, BRAKE_ROD.to);
 }
 
-/** A saddle spring's wire, hanging `long` from the origin: five turns, eight sides to a turn. */
+/** A saddle spring's wire, hanging `long` from the origin: five turns, seven sides to a turn. */
 const coil = (long: number, r: number): THREE.BufferGeometry => sweepGeometry(
-  Array.from({ length: 41 }, (_, i) => new THREE.Vector3(Math.cos((i / 8) * Math.PI * 2) * r, (-i / 40) * long, Math.sin((i / 8) * Math.PI * 2) * r)), 0.0038, { radial: 4, caps: false });
+  Array.from({ length: 36 }, (_, i) => new THREE.Vector3(Math.cos((i / 7) * Math.PI * 2) * r, (-i / 35) * long, Math.sin((i / 7) * Math.PI * 2) * r)), 0.0038, { radial: 4, caps: false });
 
 // Frame ------------------------------------------------------------------------
 
@@ -139,7 +142,7 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
     ...columns,
     ...[1, -1].map((s) => plate([[-0.612, 0.206], [-0.560, 0.208], [-0.500, 0.216], [-0.500, 0.236], [-0.560, 0.262], [-0.600, 0.262]].map(([z, y]): [number, number] => [-z, y]), s * 0.0770 - 0.0040, 0.0080, 0.002).rotateY(Math.PI / 2)),
     // The strap the mudguard's foot is bolted to, off the strut, and one under the saddle's bar.
-    rib(0.060, 0.022, 0.018, 0, 0.300, -0.302), rib(0.090, 0.004, 0.044, 0, 0.555, -0.352), rib(0.030, 0.026, 0.004, 0, 0.545, -0.334),
+    rib(0.034, 0.022, 0.016, 0, 0.300, -0.300), rib(0.090, 0.004, 0.044, 0, 0.555, -0.352), rib(0.030, 0.026, 0.004, 0, 0.545, -0.334),
     rod([0, 0.610, -0.090], [0, 0.640, -0.112], 0.0100, 8), // the peg the saddle's nose hinges on
   ]), paint, root);
   const S = PLOVER_SADDLE_SPRING;
@@ -161,8 +164,8 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   return { chain: drive.group, guard };
 }
 
-/** The rests your boots go on, with the brake pedal under the left one and the gear pedal ahead of the right, and the centre stand folded up under the frame. */
-export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
+/** The rests your boots go on, with the brake pedal under the left one and the gear pedal ahead of the right, and the centre stand folded up under the frame. Returns the back brake's rod, which goes with the wheel. */
+export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): THREE.Object3D {
   const P = PLOVER_PEGS;
   const rubber = (s: number): THREE.BufferGeometry => {
     const half = P.long / 2;
@@ -179,7 +182,11 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
     box(0.050, 0.0060, 0.030, 0.163, 0.243, 0.050, 0.0016), ...[-0.0090, 0, 0.0090].map((z) => rib(0.046, 0.0026, 0.0030, 0.163, 0.2470, 0.050 + z)),
   ]), MAT.steel, root);
   partMark(root, 'brakePedal', 0.163, 0.247, 0.050);
-  put(merged([rod([0.0820, 0.206, -0.036], [0.0820, 0.180, -0.040], 0.0050, 7), rod([0.0820, 0.183, -0.040], [0.0640, 0.190, -0.300], 0.0024, 5), rod([0.0640, 0.190, -0.300], [-0.0480, 0.200, -0.560], 0.0024, 5)]), MAT.steel, root).userData.farOff = true;
+  put(merged([rod([0.0820, 0.206, -0.036], [0.0820, 0.180, -0.040], 0.0050, 7), rod([0.0820, 0.183, -0.040], [0.0600, 0.180, -0.290], 0.0024, 5), rod([0.0600, 0.180, -0.290], [BRAKE_ROD.x, ...BRAKE_ROD.from], 0.0024, 5), rod([BRAKE_ROD.x - 0.004, ...BRAKE_ROD.from], [BRAKE_ROD.x + 0.006, ...BRAKE_ROD.from], 0.0052, 7)]), MAT.steel, root).userData.farOff = true;
+  const brakeRod = new THREE.Group();
+  brakeRod.userData.keep = true;
+  root.add(brakeRod);
+  put(merged([rod([BRAKE_ROD.x, ...BRAKE_ROD.from], [BRAKE_ROD.x, ...BRAKE_ROD.to], 0.0024, 5), rod([BRAKE_ROD.x - 0.0055, ...BRAKE_ROD.to], [BRAKE_ROD.x + 0.0055, ...BRAKE_ROD.to], 0.0050, 7)]), MAT.steel, brakeRod).userData.farOff = true;
   // The gear pedal on the right, on the shaft round the kickstart's, down inside your boot and out to a round rubber.
   put(merged([
     turned([-0.112, 0.307, -0.154], [-1, 0.307, -0.154], [[0.0125, 0], [0.0125, 0.020], [0.0001, 0.022]], 10),
@@ -192,4 +199,5 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   put(merged([...pair(legs, 0.0085, { bend: 0.022, steps: 2, radial: 6 }), rod([-0.076, 0.186, -0.082], [0.076, 0.186, -0.082], 0.0100, 10), rod([-0.083, 0.173, -0.210], [0.083, 0.173, -0.210], 0.0065, 8)]), paint, root);
   partMark(root, 'stand', 0, 0.173, -0.210);
   put(merged([rod([0.030, 0.173, -0.210], [0.030, 0.199, -0.290], 0.0060, 7), rod([0.030, 0.199, -0.288], [0.032, 0.206, -0.292], 0.0030, 6)]), MAT.steel, root).userData.farOff = true;
+  return brakeRod;
 }

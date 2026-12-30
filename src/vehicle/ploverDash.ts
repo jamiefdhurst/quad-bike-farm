@@ -91,9 +91,9 @@ export function buildPloverDash(): { group: THREE.Group; mount: { at: readonly [
       const [x, y] = at(ploverNeedleAngle(mph), 30.4);
       text(ctx, String(mph), x, y + (mph === 5 || mph === 55 ? -0.6 : 0), 5.4, '#e4e3da', { align: 'center' });
     }
-    drum(ctx, cx - 11.5, cy - 25.4, miles, 5.2);
+    drum(ctx, cx - 10.2, cy - 23.8, miles, 4.5);
     ctx.fillStyle = '#e4e3da';
-    ctx.fillRect(cx - 0.8, cy - 16.4, 1.6, 6);
+    ctx.fillRect(cx - 0.8, cy - 16.0, 1.6, 5.6);
     text(ctx, 'ASHBY', cx, cy - 7.4, 2.8, '#d6d6cf', { align: 'center', spacing: 0.3 });
     text(ctx, 'M.P.H.', cx, cy + 6.2, 2.3, '#c2c2ba', { align: 'center', spacing: 0.2 });
     lamp(ctx, cx + 22, cy + 7.2, LAMP.red, '', lit, { r: 1.7 }); // our own, lit with the key

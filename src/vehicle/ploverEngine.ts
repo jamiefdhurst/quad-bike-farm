@@ -59,16 +59,16 @@ function castName(word: string, x: number, y: number, z: number, high: number): 
   const k = high / 6;
   const wide = 6 * k;
   return [...word].flatMap((c, i) => LETTERS[c].map(([z0, y0, z1, y1]) => {
-    const long = Math.hypot(z1 - z0, y1 - y0) * k + 0.0016;
+    const long = Math.hypot(z1 - z0, y1 - y0) * k + 0.0025;
     // Seen from the right the front is on your right, so the word runs forward.
-    return rib(0.0014, 0.0016, long, 0, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.atan2(y1 - y0, z1 - z0))).translate(-x, y + ((y0 + y1) / 2 - 3) * k, z + (i - (word.length - 1) / 2) * wide + ((z0 + z1) / 2 - 2) * k);
+    return rib(0.0026, 0.0025, long, 0, 0, 0).applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.atan2(y1 - y0, z1 - z0))).translate(-x, y + ((y0 + y1) / 2 - 3) * k, z + (i - (word.length - 1) / 2) * wide + ((z0 + z1) / 2 - 2) * k);
   }));
 }
 
 function addCases(root: THREE.Object3D, MAT: MatSet): void {
   const h = E.half;
   put(merged([
-    plate(E.case.map(([z, y]): [number, number] => [-z, y]), -h, h * 2, 0.006).rotateY(Math.PI / 2),
+    ...[1, -1].map((s) => domed(E.case, [-0.060, 0.318], s, [[1, 0], [1, h - 0.020], [0.96, h - 0.005], [0.12, h]])), // its edges rolled round to the covers
     box(0.092, 0.024, 0.100, 0, 0.396, E.barrel.z, 0.006), // the deck the barrel is bolted down to
     rod([-0.030, 0.348, 0.112], [0.030, 0.348, 0.112], 0.0165, 12), rod([0.040, PLOVER_CHAIN.front.y, PLOVER_CHAIN.front.z], [0.0735, PLOVER_CHAIN.front.y, PLOVER_CHAIN.front.z], 0.0130, 8), // and the shaft the chain's sprocket is on
   ]), MAT.engine, root, 'crankcase');
@@ -87,7 +87,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
   const clutch = put(merged([
     domed(EGG, [P.z, P.y], -1, [[1, 0.0705], [1, 0.0880], [0.975, 0.1000], [0.90, 0.1105], [0.68, 0.1195], [0.001, 0.1230]]),
     plate(roundedOutline(0.066, 0.021, 0.004, 2, [P.z - 0.004, P.y - 0.022]), 0.112, 0.0085, 0.001).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0))),
-    ...castName('ASHBY', 0.1210, P.y - 0.022, P.z - 0.004, 0.0105),
+    ...castName('ASHBY', 0.1212, P.y - 0.022, P.z - 0.004, 0.0115),
     turned([-0.112, 0.323, -0.185], [-1, 0.323, -0.185], [[0.0190, 0], [0.0190, 0.004], [0.0130, 0.006], [0.0001, 0.006]], 14), turned([-0.108, 0.307, -0.154], [-1, 0.307, -0.154], [[0.0165, 0], [0.0165, 0.004], [0.0001, 0.005]], 12),
   ]), MAT.alloy, root, 'primaryCover');
   const round = ([[0.372, -0.130], [0.366, -0.012], [0.283, -0.012], [0.275, -0.128], [0.340, -0.216]] as const).map(([y, z]) => onto(clutch, -1, y, z));
@@ -136,7 +136,8 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   const cap = put(merged([bentTube([[0, 0.022, 0], [0, 0.046, 0], [0, 0.058, 0.018]], 0.0088, { bend: 0.012, steps: 3, radial: 9 }), turned([0, 0.020, 0], [0, 1, 0], [[0.0085, 0], [0.0102, 0.001], [0.0102, 0.006], [0.0088, 0.007]], 10)]).applyMatrix4(new THREE.Matrix4().makeRotationX(G.lean)), BAKELITE, barrel, 'plugCap');
   cap.position.setFromMatrixPosition(lean);
   const p = new THREE.Vector3(0, 0.0575, 0.0130).applyMatrix4(lean);
-  put(cableGeometry([[p.x, p.y, p.z], [0.012, p.y + 0.002, p.z + 0.030], [0.044, p.y - 0.022, 0.012], [0.050, 0.110, -0.062], [0.050, 0.030, -0.066], [0.046, -0.014, -0.056]], 0.0032, { sag: 0, steps: 5, radial: 4 }), MAT.rubber, barrel).userData.farOff = true;
+  put(cableGeometry([[p.x, p.y, p.z], [0.012, p.y + 0.002, p.z + 0.030], [0.046, p.y - 0.022, 0.012], [0.064, 0.110, -0.036], [0.063, 0.030, -0.042], [0.041, -0.010, -0.042]], 0.0032, { sag: 0, steps: 5, radial: 4 }), MAT.rubber, barrel).userData.farOff = true;
+  put(turned([0.041, -0.014, -0.042], [0.041, 1, -0.042], [[0.0085, 0], [0.0085, 0.0100], [0.0060, 0.0145], [0.0001, 0.0150]], 7), MAT.rubber, barrel).userData.farOff = true; // the lead goes in through a rubber boot
   // The jobs inside the engine by hand (#1464): the barrel itself, the head's nuts and the piston, low in the barrel's front.
   partMark(barrel, 'cylinder', 0.048, 0.085, -0.005);
   partMark(barrel, 'headNuts', 0.040, E.head + 0.010, 0.040);
@@ -228,8 +229,8 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   partMark(can, 'exhaustJoint', X.can.from[0], X.can.from[1], X.can.from[2]); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
   const [jx, jy, jz] = X.can.from;
   put(merged([turned([jx, jy, jz + 0.006], [jx, jy, -1], [[0.0215, 0], [0.0240, 0.001], [0.0240, 0.015], [0.0215, 0.016]], 16), box(0.010, 0.014, 0.012, jx, jy - 0.029, jz - 0.002, 0.002), hexBolt([jx - 0.005, jy - 0.030, jz - 0.002], [jx - 0.013, jy - 0.030, jz - 0.002], 0.0050)]), MAT.steel, can, 'silencerBand'); // named: kept apart, off with the can (#1615)
-  const tail = rows[rows.length - 1].map(([x, y, z]): Vec3 => [x, y, z + 0.012]);
   const [tz, tx, ty] = X.body[X.body.length - 1];
+  const tail = rows[rows.length - 1].map(([x, y, z]): Vec3 => [tx + (x - tx) * 0.93, ty + (y - ty) * 0.96, z + 0.007]);
   const dark = netSkin([tail, tail.map((): Vec3 => [tx, ty, tz + 0.012])], { crease: 0.7 });
   put(dark.attributes.normal.getZ(0) < 0 ? dark : netSkin([tail, tail.map((): Vec3 => [tx, ty, tz + 0.012])], { crease: 0.7, flip: true }), MAT.hole, can, 'silencerBaffle');
   put(merged([bentTube([[jx, jy + 0.022, jz + 0.012], [-0.100, 0.230, -0.262], [-0.056, 0.204, -0.262]], 0.0055, { bend: 0.02, steps: 2, radial: 6 }), box(0.004, 0.030, 0.022, -0.1085, 0.252, -0.610, 0.001), rod([-0.110, 0.246, -0.606], [-0.082, 0.232, -0.602], 0.0060, 7)]), MAT.steel, root); // its stays, to the frame and to the column's foot

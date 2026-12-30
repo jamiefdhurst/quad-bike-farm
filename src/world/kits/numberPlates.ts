@@ -93,18 +93,18 @@ export function numberPlate(reg: string, { end, shape = 'long', bend, plain = fa
   return plate;
 }
 
-/** A plate bent flat round an arc, as those along a motorbike's front mudguard are: radii in m, angles in radians from straight up, forward positive. */
-export interface CurvedPlateOpts { inner: number; outer: number; from: number; to: number; side: number }
+/** A plate bent flat round an arc, as those along a motorbike's front mudguard are: radii in m, angles in radians from straight up, forward positive. `out` is how far out the panel under it stands at an angle, for it to lie on. */
+export interface CurvedPlateOpts { inner: number; outer: number; from: number; to: number; side: number; out?: (angle: number) => number }
 
 /**
  * One of the pair along a motorbike's front mudguard, standing on its side (`side` 1 the left, -1 the right) about the arc's middle at the origin, reading
  * from its front on the left and from its back on the right. Its edge is in the one mesh, in the plate's own ground.
  */
-export function curvedPlate(reg: string, { inner, outer, from, to, side }: CurvedPlateOpts): THREE.Group {
+export function curvedPlate(reg: string, { inner, outer, from, to, side, out = () => 0 }: CurvedPlateOpts): THREE.Group {
   const { wide, high } = PLATE_SIZES.long;
   const steps = 10;
   const [position, uv]: [number[], number[]] = [[], []];
-  const at = (k: number, r: number, x: number): number[] => { const a = from + (to - from) * k; return [x, Math.cos(a) * r, Math.sin(a) * r]; };
+  const at = (k: number, r: number, x: number): number[] => { const a = from + (to - from) * k; return [x + side * out(a), Math.cos(a) * r, Math.sin(a) * r]; };
   const [inX, inY] = [5 / wide, 5 / high]; // inside the pressed rim, which these haven't got
   const over = (k: number, v: number): [number, number] => [inX + (side > 0 ? 1 - k : k) * (1 - 2 * inX), inY + v * (1 - 2 * inY)];
   const quad = (corners: readonly number[][], uvs: readonly (readonly [number, number])[]): void => {

@@ -111,6 +111,12 @@ const guard = (arc: GuardArc, ridge: boolean): THREE.BufferGeometry => {
   const net = fairNet(guardNet(arc, ridge), { along: 2, across: 1, sharpCols: ridge ? [1, 2] : [] });
   return bothSides(thinPanel(net, { edges: ['first', 'last', 'end'], thick: 0.0022, back: 0.006 }));
 };
+/** How far out a mudguard's side stands, `deg` round it. */
+function valance({ rows }: GuardArc, deg: number): number {
+  const i = Math.max(1, rows.findIndex(([d]) => d >= deg));
+  const [a, b] = [rows[i - 1], rows[i]];
+  return a[3] + ((b[3] - a[3]) * (deg - a[0])) / (b[0] - a[0]);
+}
 /** A point on a mudguard's arc. */
 const onArc = ({ y, z }: GuardArc, deg: number, r: number, x: number): Vec3 => [x, y + Math.cos(deg * DEG) * r, z + Math.sin(deg * DEG) * r];
 
@@ -120,22 +126,23 @@ export function addPloverFrontFender(bars: THREE.Object3D, MAT: MatSet, paint: T
   const F = PLOVER_FRONT_FENDER;
   const here = <G extends THREE.BufferGeometry>(g: G): G => g.translate(0, -oy, -oz);
   put(here(guard(F, false)), paint, bars, 'frontFender');
-  const [front, back] = [onArc(F, 12, 0.352, 0.0640), onArc(F, -86, 0.345, 0.0625)];
+  const [front, back] = [onArc(F, 15.4, 0.3460, 0.0640), onArc(F, -86, 0.345, 0.0625)];
   const [fx, fy, fz] = forkAt(0.545);
   const lug: Vec3 = [fx + 0.017, fy, fz];
   const stays = [front, back].flatMap((p) => pair([p, [0.078, p[1] + (fy - p[1]) * 0.5, p[2] + (fz - p[2]) * 0.5], [lug[0] + 0.001, lug[1], lug[2]]], 0.0052, { bend: 0.05, steps: 2, radial: 6 }));
+  stays.push(...[1, -1].map((s) => rod([s * 0.030, 0.684, 0.451], [s * 0.030, 0.728, 0.452], 0.0085, 6))); // the bridge's two posts, down to the crown
   put(here(merged(stays)), paint, bars);
   const bolts = [1, -1].flatMap((s) => [
     ...[front, back].map(([x, y, z]) => hexBolt([s * (x - 0.004), y, z], [s * (x + 0.0095), y, z], 0.0068)), hexBolt([s * (fx + 0.010), lug[1], lug[2]], [s * (lug[0] + 0.010), lug[1], lug[2]], 0.0070),
     // The crown's two bolts to the bridge between the legs, and a block that carries it.
-    hexBolt([s * 0.030, 0.722, 0.462], [s * 0.030, 0.736, 0.470], 0.0055),
+    hexBolt([s * 0.030, 0.724, 0.452], [s * 0.030, 0.736, 0.452], 0.0065),
   ]);
   put(here(merged(bolts)), MAT.steel, bars).userData.farOff = true;
   const P = PLOVER_FRONT_PLATE;
   const faces: THREE.Object3D[] = [];
   for (const s of [1, -1]) {
-    const plateOn = curvedPlate(reg, { inner: P.inner, outer: P.outer, from: P.from * DEG, to: P.to * DEG, side: s });
-    plateOn.position.set(s * P.x, F.y - oy, F.z - oz);
+    const plateOn = curvedPlate(reg, { inner: P.inner, outer: P.outer, from: P.from * DEG, to: P.to * DEG, side: s, out: (a) => valance(F, a / DEG) + 0.0022 });
+    plateOn.position.set(0, F.y - oy, F.z - oz);
     bars.add(plateOn);
     faces.push(...plateOn.children);
   }
@@ -156,7 +163,7 @@ export function addPloverRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
     ...[0.36, 0.68].map((k) => rod(flat(k, -C.w), flat(k, C.w), 0.0046, 6)),
     // Its feet, a strap at the front and two at the back down to the mudguard, and the stays from the columns to its tail.
     box(0.030, 0.0040, 0.060, 0, y0 - 0.005, z0 - 0.028, 0.001), ...[1, -1].flatMap((s) => [bentTube([flat(0.80, s * 0.093), [s * 0.074, 0.705, -0.735], [s * 0.050, 0.676, -0.742]], 0.0045, { bend: 0.02, steps: 2, radial: 6 })]),
-    ...pair([[0.081, 0.405, -0.600], [0.071, 0.408, -0.700], [0.058, 0.394, -0.965], onArc(F, -80, 0.352, 0.051)], 0.0065, { bend: 0.04, steps: 2, radial: 6 }),
+    ...pair([[0.081, 0.405, -0.600], [0.071, 0.408, -0.700], [0.058, 0.394, -0.964]], 0.0060, { bend: 0.04, steps: 2, radial: 6 }),
   ]), paint, root);
   // The bracket off the mudguard's back, and the plate on it: a lamp's nose at the top, broad below, leaning with its foot out.
   const T = PLOVER_TAIL;
@@ -164,11 +171,11 @@ export function addPloverRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   const backing: [number, number][] = [[-0.106, -0.082], [-0.098, -0.090], [0.098, -0.090], [0.106, -0.082], [0.106, 0.066], [0.098, 0.082], [0.040, 0.148], [0.026, 0.156], [-0.026, 0.156], [-0.040, 0.148], [-0.098, 0.082], [-0.106, 0.066]];
   put(plate(backing, 0.0018, 0.0036, 0.0010).applyMatrix4(lean), MAT.plastic, root, 'numberPlate');
   put(merged([
-    ...[1, -1].map((s) => rod([s * 0.030, 0, 0.006], [s * 0.030, 0, -0.0022], 0.0050, 6).applyMatrix4(lean)), rod([0, T.lamp[1], T.lamp[2] + 0.016], [0, T.lamp[1], T.lamp[2] - 0.002], 0.0120, 8), // its bolts, and the lamp's
+    ...[1, -1].map((s) => rod([s * 0.080, 0.050, 0.006], [s * 0.080, 0.050, -0.0010], 0.0050, 6).applyMatrix4(lean)), rod([0, T.lamp[1], T.lamp[2] + 0.016], [0, T.lamp[1], T.lamp[2] - 0.002], 0.0120, 8), // its bolts from behind, and the lamp's boss
     box(0.052, 0.0040, 0.120, 0, 0.638, -0.925, 0.001), box(0.046, 0.0700, 0.0040, 0, 0.606, -0.984, 0.001),
     bentTube([[0.030, 0.460, -1.010], [0.030, 0.420, -1.000], [0.030, 0.400, -0.985]], 0.0045, { bend: 0.01, steps: 2, radial: 5 }), bentTube([[-0.030, 0.460, -1.010], [-0.030, 0.420, -1.000], [-0.030, 0.400, -0.985]], 0.0045, { bend: 0.01, steps: 2, radial: 5 }),
   ]), paint, root);
-  put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.016, 0.632, -0.892], [s * 0.016, 0.648, -0.890], 0.0062), hexBolt([s * 0.0535, 0.394, -0.965], [s * 0.066, 0.394, -0.965], 0.0062)])), MAT.steel, root).userData.farOff = true;
+  put(merged([1, -1].flatMap((s) => [hexBolt([s * 0.016, 0.632, -0.892], [s * 0.016, 0.648, -0.890], 0.0062), hexBolt([s * 0.046, 0.394, -0.963], [s * 0.0675, 0.394, -0.963], 0.0082)])), MAT.steel, root).userData.farOff = true;
   const [, ly, lz] = T.lamp;
   const out: Vec3 = [0, ly + Math.sin(T.lean), lz - Math.cos(T.lean)];
   const foot: Vec3 = [0, ly, lz];

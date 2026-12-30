@@ -87,7 +87,7 @@ export const PLOVER_REAR_FENDER: GuardArc = {
   ],
 };
 /** The curved plate along each side of the front one: from and to in degrees, and its inner and outer radius. */
-export const PLOVER_FRONT_PLATE = { from: -24, to: 17, inner: 0.342, outer: 0.396, x: 0.0635 };
+export const PLOVER_FRONT_PLATE = { from: -24, to: 17, inner: 0.342, outer: 0.396 };
 
 /** The frame, in runs of [z, y]: one tube from the head under the tank, a pair from there to the back; one down in front, parting into the cradle's two. */
 export const PLOVER_FRAME = {

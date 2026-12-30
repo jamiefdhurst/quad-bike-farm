@@ -52,7 +52,7 @@ function buildWheel(w: { front: boolean }, paint: THREE.Material) {
 
 export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', reg = null }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.3, side: THREE.DoubleSide });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.12, metalness: 0.15, emissive: 0x000000 });
   const seatMat = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.55, side: THREE.DoubleSide }); // black leather, its own so frost on one seat is not on them all
   const quad = new THREE.Group();
   quad.name = 'quad';
@@ -67,7 +67,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   const root = new THREE.Group();
   root.name = 'bodyRoot';
   body.add(root);
-  root.userData.kitFit = { spot: { y: 0.872, z: 0.470, rise: 0.11, back: -0.02 } } satisfies KitFit; // a pair of lamps beside the headlamp's ears, on their bolts
+  root.userData.kitFit = { spot: { y: 0.866, z: 0.486, rise: 0.11, back: -0.02, x: 0.094 } } satisfies KitFit; // a pair of lamps beside the headlamp's ears, on their bolts
 
   const registration = reg ?? OWN_PLATES.plover;
   const { chain, guard } = addPloverFrame(root, MAT, paint);
@@ -75,7 +75,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   addPloverSaddle(root, MAT, paint, seatMat);
   addPloverRear(root, MAT, paint, registration);
   addPloverEngine(root, MAT);
-  addPloverPegs(root, MAT, paint);
+  const brakeRod = addPloverPegs(root, MAT, paint);
 
   // The bars and the upper fork, turning with the steering; the headlamp, the speedo, the front mudguard and the pod's mount are on them.
   const bars = new THREE.Group();
@@ -129,7 +129,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
     const wheel = buildWheel(w, paint);
     wheel.name = w.name;
     quad.add(wheel);
-    if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => posePloverSprings({ gaiters, chain, guard }, wheel, wheelAt) };
+    if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => posePloverSprings({ gaiters, chain, guard, brakeRod }, wheel, wheelAt) };
   }
 
   addHeadlightBeams(quad);

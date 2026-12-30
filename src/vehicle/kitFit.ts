@@ -5,8 +5,8 @@ import type { Vec3 } from './detail/moulded.ts';
 // spotlamps, light bar and L plate stand on those and not where the other quads' are. A body says so on its bodyRoot; the kit's own modules read it.
 
 export interface KitFit {
-  /** The spotlamps: the tube their stalks clamp to, how far over it a lamp's middle is, and how far ahead of it a lamp's back is. */
-  spot?: { y: number; z: number; rise: number; back: number };
+  /** The spotlamps: the tube their stalks clamp to, how far over it a lamp's middle is, and how far ahead of it a lamp's back is; `x` is how far out they stand, where the lamps' own places won't do. */
+  spot?: { y: number; z: number; rise: number; back: number; x?: number };
   /** The light bar's feet: half the space between them, and the rack's top where they bolt on. */
   rail?: { x: number; y: number; z: number };
   /** The light bar's wire, from its back along the rack to the steering column, tied at each point between. */
