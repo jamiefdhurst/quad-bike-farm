@@ -236,7 +236,7 @@ const HEEL: Net = [
   [[0.332, 0.262, -0.180], [0.376, 0.263, -0.200], [0.398, 0.265, -0.224], [0.408, 0.268, -0.262]],
 ];
 
-/** What the feet have: a toothed peg each side on its bracket, a silver plate under it, a black slotted guard behind the heel, the gear lever on the left and the brake pedal on the right, and the kick starter. */
+/** What the feet have: a toothed peg each side on its bracket, a silver plate under it, a black slotted guard behind the heel, the gear lever on the left and the brake pedal on the right, and the kickstart. */
 export function addHornetFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT: MatSet): void {
   const peg = toothedPeg(0.110, 0.038, 8);
   for (const s of [1, -1]) put(peg, MAT.steel, root, s > 0 ? 'pegLeft' : 'pegRight').position.set(s * 0.290, 0.330, -0.060);
@@ -257,7 +257,7 @@ export function addHornetFeet(root: THREE.Object3D, engine: THREE.Object3D, MAT:
     bentTube([[-0.140, 0.318, -0.090], [-0.205, 0.330, -0.075], [-0.225, 0.322, 0.080]], 0.0085, { bend: 0.03, steps: 2, radial: 6 }), toothedPeg(0.046, 0.030, 4).translate(-0.238, 0.324, 0.092),
   ]), MAT.steel, root);
   put(rod([0.180, 0.334, 0.112], [0.238, 0.334, 0.114], 0.0105, 10), MAT.rubber, root);
-  // The kick starter, folded up beside the carb: it swings forward and down as you pull it over (quad.ts poses it).
+  // The kickstart, folded up beside the carb: it swings forward and down as you pull it over (quad.ts poses it).
   const kick = new THREE.Group();
   kick.name = 'kickStart';
   kick.userData.keep = true;
