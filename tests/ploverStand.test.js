@@ -168,8 +168,8 @@ describe('the old bike’s centre stand', () => {
     expect(green.some((p) => box.clone().expandByScalar(-0.006).containsPoint(p)), 'green in the spring').toBe(false);
   });
 
-  it('is on no other vehicle', async () => {
+  it('is on no other vehicle but the farm bike, which has one a side (tests/shepherdStand.test.js)', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
-    expect(ALL_SPECS.filter((s) => mods.pictureModel(s).model.userData.stand).map((s) => s.id)).toEqual(['plover']);
+    expect(ALL_SPECS.filter((s) => mods.pictureModel(s).model.userData.stand).map((s) => s.id).sort()).toEqual(['plover', 'shepherd']);
   }, 60000);
 });

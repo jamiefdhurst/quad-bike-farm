@@ -41,8 +41,9 @@ describe('the farm bike’s numbers', () => {
     const top = (z) => Math.max(...AG_SEAT.filter((s) => Math.abs(s.z - z) < 0.2).map((s) => s.y1));
     expect(AG_RIDER.y - top(AG_RIDER.z)).toBeGreaterThan(0.02);
     expect(AG_RIDER.y - top(AG_RIDER.z)).toBeLessThan(0.08);
-    expect(AG_PILLION.y - top(AG_PILLION.z)).toBeGreaterThan(0.02);
-    expect(AG_PILLION.y - top(AG_PILLION.z)).toBeLessThan(0.08);
+    const hers = AG_PILLION.y + AG_PILLION.lift; // the real seat rises to a hump under her, 5 cm over the anchor, and she sits up on it (#2339)
+    expect(hers - top(AG_PILLION.z)).toBeGreaterThan(0.02);
+    expect(hers - top(AG_PILLION.z)).toBeLessThan(0.08);
     expect(AG_RIDER.z - AG_PILLION.z).toBeGreaterThan(0.35); // room for the rider’s hips and hers
     expect(AG_RIDER.camera - AG_RIDER.y).toBeCloseTo(0.79, 6);
     const reach = AG_BARS_AT[2] + AG_BARS.grip[2] - AG_RIDER.z;
@@ -50,10 +51,10 @@ describe('the farm bike’s numbers', () => {
     expect(reach).toBeLessThan(0.7);
   });
 
-  it('put her pegs behind the rider’s and higher, and the seat long enough to reach back past them', () => {
+  it('put her pegs behind the rider’s and higher, and the seat long enough to reach back past her', () => {
     expect(AG_PILLION_PEGS.z).toBeLessThan(AG_PEGS.z - 0.3);
     expect(AG_PILLION_PEGS.y).toBeGreaterThan(AG_PEGS.y);
-    expect(Math.min(...AG_SEAT.map((s) => s.z))).toBeLessThan(AG_PILLION.z - 0.1);
+    expect(Math.min(...AG_SEAT.map((s) => s.z))).toBeLessThan(AG_PILLION.z - 0.04); // as far as the real one goes, measured in photos (#2339)
   });
 
   it('put the exhaust on the right (-x) and sweep the silencer up and back', () => {

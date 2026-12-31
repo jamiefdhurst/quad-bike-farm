@@ -149,7 +149,7 @@ function addFork(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): THRE
  * The headlamp's glass, domed and pressed in upright flutes, with the bright bowl behind it painted on: paler round the bowl's shoulder, darker at its foot and
  * behind the bulb. Its middle is at the origin and it faces +z.
  */
-function flutedGlass(r: number): THREE.BufferGeometry {
+export function flutedGlass(r: number): THREE.BufferGeometry {
   const [cols, rows] = [22, 4];
   const g = new THREE.PlaneGeometry(2, 2, cols, rows);
   const { position: p } = g.attributes;
