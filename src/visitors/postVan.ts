@@ -24,7 +24,7 @@ const SHADOW = 'postShadow'; // the name of a mesh that only casts a shadow, hid
 const PARCEL_Z = 0.027; // m ahead of its spot: clear of the handle inside the back door, and of the bench's back
 
 /** Stands the day's post on the Crag's own load spots: the parcel she takes on her side of it, and two boxes that stay. */
-export function loadPost(model: THREE.Object3D): void {
+function loadPost(model: THREE.Object3D): void {
   const [far, near] = ['bedCargo0', 'bedCargo1'].map((n) => {
     const spot = model.getObjectByName(n);
     if (!spot) throw new TypeError(`the post's Crag has no ${n}`);

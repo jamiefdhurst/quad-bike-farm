@@ -555,6 +555,10 @@ describe('the post\'s Crag, whole (#1554)', () => {
     const wheel = object.getObjectByName('wheel_fl');
     const body = object.getObjectByName('body');
     const stood = wheel.matrixWorld.toArray();
+    // What moves with the body: Bev's seat, the doors her hands go on, and the parcel she reaches for.
+    const under = (o) => !!o && (o === body || under(o.parent));
+    for (const o of [view.shown.get(visit).seat, object.getObjectByName('doorRight'), object.getObjectByName('backDoor'), object.getObjectByName('postParcel')]) expect(under(o)).toBe(true);
+    expect(under(wheel)).toBe(false);
     const run = (seconds) => {
       let most = 0;
       for (let t = 0; t < seconds; t += 1 / 60) {
