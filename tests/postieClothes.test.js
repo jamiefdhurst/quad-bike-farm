@@ -157,6 +157,65 @@ describe('Bev\'s uniform and her satchel, put right', () => {
     }
   }, 60000);
 
+  it('has no crack along the foot of her shorts\' waistband for her red polo to show through as she squats, and the polo\'s tail ends inside the band (#1562)', async () => {
+    const { buildShorts, SHORTS } = await import('../src/npc/shorts.ts');
+    const { openEdges } = await import('../src/npc/garmentMesh.ts');
+    const { rig } = bevIn(DRY);
+    const { shell } = buildShorts(outfits.bodyData(rig, outfits.bodyMesh(rig)));
+    const seam = shell.verts.filter((v) => v.edge === 'band' && !v.apart);
+    const off = (a, b) => Math.hypot(...a.bind.map((x, k) => x - b.bind[k]));
+    // The two sides of the line have points of their own there: where they stand apart, triangles join them.
+    const parted = (v) => Math.min(...seam.filter((o) => !!o.outside !== !!v.outside).map((o) => off(o, v)));
+    expect(seam.filter((v) => parted(v) > 0.0005).length).toBeGreaterThan(5); // they do part, across her back
+    const cracks = openEdges(shell).map((e) => e.map((i) => shell.verts[i])).filter((e) => e.every((v) => v.edge === 'band' && !v.apart) && e.some((v) => parted(v) > 2e-5));
+    expect(cracks.map((e) => e.map((v) => v.rest.map((x) => x.toFixed(3)).join(' ')).join(' > '))).toEqual([]);
+    for (const [, weather] of WEATHERS) expect(postieOutfit(weather).outfit.poloCut.hemDrop).toBeLessThan(SHORTS.band - 0.01);
+  });
+
+  it('runs the hem band of the mover\'s work jacket and her own waterproof level round them, with no lump over a hip (#1562)', async () => {
+    const polo = await import('../src/npc/polo.ts');
+    const { CharacterRig } = await import('../src/npc/characterRig.ts');
+    const { ROLES } = await import('../src/npc/roles.ts');
+    const { POSTIE } = await import('../src/world/postRound.ts');
+    for (const [cut, height] of [['WORK_JACKET', ROLES.mover.height], ['WATERPROOF', POSTIE.height]]) {
+      const rig = new CharacterRig(gltf, height);
+      outfits.applyOutfit(rig, outfits.OUTFITS.farmPolo);
+      const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+      const { shell } = polo.buildTop(data, polo[cut]);
+      const arm = (v) => v.weights.reduce((s, [b, w]) => s + (/Arm|Hand/.test(data.boneNames[b]) ? w : 0), 0);
+      const top = shell.verts.filter((v) => v.edge === 'hemBand' && !v.apart && arm(v) < 0.5).map((v) => v.rest[1]);
+      expect(top.length, cut).toBeGreaterThan(50);
+      expect(Math.max(...top) - Math.min(...top), cut).toBeLessThan(0.003); // it was 17 mm, all at her right hip
+    }
+  });
+
+  it('hides the hem of what is under a coat with a level band, which came through beside the mover\'s cuffs (#1562)', async () => {
+    const { buildTop, hiddenUnder, WORK_JACKET, JUMPER } = await import('../src/npc/polo.ts');
+    const { rig } = bevIn(DRY);
+    const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+    const jumper = buildTop(data, JUMPER).shell;
+    const jacket = buildTop(data, WORK_JACKET).shell;
+    const hem = jumper.verts.flatMap((v, i) => (v.edge === 'hem' ? [i] : []));
+    const gone = (options) => { const flags = hiddenUnder(jumper, jacket, options); return hem.filter((i) => flags[i]).length / hem.length; };
+    expect(gone({})).toBe(0);
+    expect(gone({ seams: ['cuffBand', 'hemBand'], hems: true })).toBeGreaterThan(0.5);
+  });
+
+  it('closes that crack in dungarees without turning the way their cloth faces (#1562)', async () => {
+    const { buildDungarees } = await import('../src/npc/dungarees.ts');
+    const { buildTop, POLO } = await import('../src/npc/polo.ts');
+    const { smoothNormals } = await import('../src/npc/garmentMesh.ts');
+    const { rig } = bevIn(DRY);
+    const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+    const band = new Set(); // the points on that line, whose mark is taken off them once the dungarees are built
+    const { shell } = buildDungarees(data, { top: buildTop(data, POLO).shell, clear: (mesh) => mesh.verts.forEach((v) => v.edge === 'band' && band.add(v)) });
+    const across = (tri) => tri.every((i) => band.has(shell.verts[i])) && new Set(tri.map((i) => !!shell.verts[i].outside)).size === 2;
+    expect(shell.tris.filter(across).length).toBeGreaterThan(20);
+    const without = smoothNormals({ ...shell, tris: shell.tris.filter((tri) => !across(tri)) });
+    const turned = shell.verts.filter((v, i) => band.has(v) && shell.normals[i].some((x, k) => Math.abs(x - without[i][k]) > 1e-6));
+    expect(turned.length).toBe(0);
+  });
+
   it('stands her collar as high on one side as the other', () => {
     for (const [name, weather] of WEATHERS) {
       const { rig } = bevIn(weather);

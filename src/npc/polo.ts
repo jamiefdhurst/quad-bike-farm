@@ -64,7 +64,7 @@ export interface TopCut {
   buttonRadius: number, buttonShade: number, open: number, veeWidths: number[], veeBows: number[], veeStop: number,
   cleavage: number, veeShadow: number, insetReach: number, insetStrip: number, insetPast: number, insetUnder: number,
   cleavageWidth: number, bustRound: number, bustRadius: number,
-  roughness?: number, skirt?: number, skirtWhole?: boolean, skirtFlare?: number, skirtLeg?: number, placketToHem?: number | null, studs?: number,
+  roughness?: number, skirt?: number, skirtWhole?: boolean, levelHem?: boolean, skirtFlare?: number, skirtLeg?: number, placketToHem?: number | null, studs?: number,
   buttonColour?: string, buttonMetal?: number, placketShade?: number, buttonHoles?: boolean, slits?: boolean, veeMeasured?: boolean,
   inset?: boolean, quilt?: boolean, unfoldRounds?: number, armless?: number, pockets?: PocketCut[], chestPocket?: PocketCut,
   suit?: boolean, plaid?: boolean, clearShorts?: number, veeNeck?: number, veeDrop?: number, veeFloor?: number, veeEase?: number,
@@ -347,6 +347,7 @@ export const WATERPROOF = {
   skirt: 0.085, // longer than the wax jacket, down over the tops of her shorts
   hemBand: 0.02,
   hemEase: 0.034, // turned up, hanging as loose as the rest of it
+  levelHem: true,
   bandShade: 0.6,
   placketWidth: 0.02,
   placketLift: 0.003,
@@ -380,6 +381,7 @@ export const FLEECE = {
   cuffEase: 0.008,
   hemBand: 0.024,
   hemEase: 0.018,
+  levelHem: false, // thin enough to need none of it
   skirt: 0.02,
   bandShade: 0.62,
   placketWidth: 0.016,
@@ -980,12 +982,13 @@ interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
  * through a layer (the polo showed through Jess's jumper under her bust, from below); drawn only where it can be seen, it can't. One
  * flag per point of `inner`. `ownEdges` false for a piece laid on the top (its placket, #1657), whose points carry the edges of the
  * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges;
- * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there.
+ * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there; `hems`, that its
+ * hem is hidden as the rest of it is, under a coat that hangs below it (#1562).
  */
 export function hiddenUnder(
   inner: { verts: Pick<GarmentVert, 'rest' | 'edge' | 'lipOf'>[] },
   outer: GarmentMesh,
-  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[] } = {},
+  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve, hems = false }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[], hems?: boolean } = {},
 ): boolean[] {
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
@@ -1005,7 +1008,7 @@ export function hiddenUnder(
     return beside;
   };
   const flags = inner.verts.map((v, i) => {
-    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !(sleeve?.[i] && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
+    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !((hems || sleeve?.[i]) && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
     const p = v.rest;
     const best = ((): NearFace | null => {
@@ -1493,8 +1496,16 @@ export function buildTop(body: TopBody, p: TopCut = POLO): BuiltTop {
   // as knit does, it changes nothing where she is flat or gently curved.
   // Not on her arms: averaged across from her side on to her arm, a sleeve stood off crooked, creased round her upper arm.
   const away = body.split ? offsetNormals(mesh, (v) => (onArm(v) ? 0 : Math.round(ease(v) / p.offsetStep))) : mesh.verts.map((v) => v.normal);
+  // A thick coat's hem band stands straight out from her (`levelHem`, #1562): along her own facing, the top of her hip lifted it there into a pale lump. By how much of
+  // each point her body carries, as her sleeve hanging beside it goes on standing off her arm: switched from one to the other, the cloth tore between them.
+  const level = (v: GarmentVert, n: V3): V3 => {
+    const k = p.levelHem ? smooth01((F.hemField(v) + Number(p.hemBand) + 0.03) / 0.03) * Math.max(0, 1 - F.left.limb(v) - F.right.limb(v)) : 0;
+    if (!k) return n;
+    const [x, y, z] = applySkinDir(v.skin, n);
+    return unskinDir(v.skin, norm([x, Math.min(y, y * (1 - k)), z]));
+  };
   mesh.verts.forEach((v, i) => {
-    v.bind = add(v.bind, scale(away[i], ease(v)));
+    v.bind = add(v.bind, scale(level(v, away[i]), ease(v)));
     v.rest = applySkin(v.skin, v.bind);
   });
   hang(mesh, body, p, F);

@@ -15,10 +15,10 @@ import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, giveWaySpot, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { frontPaving, pavementEdgeAt, streetTurnAt, type FrontPaving } from './villageFronts.ts';
+import { frontPaving, pavementEdgeAt, pavingRows, streetTurnAt, UNDER_PAVEMENT, type FrontPaving } from './villageFronts.ts';
 import { BENCH_PAD } from './streetCastings.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
-import { gardenAprons, gardenPaths } from './streetGardens.ts';
+import { gardenPaving } from './streetGardens.ts';
 import { buildStreetGarden, STREET_GARDEN_GROUND } from './streetGardenProps.ts';
 import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { buildPubGarden } from './pubGardenProps.ts';
@@ -211,14 +211,12 @@ function benchPad({ S, M, heights }: Pick<VillageContext, 'S' | 'M' | 'heights'>
   }
 }
 
-/** m: how far the paving before a building goes in under the pavement's edge, and how far below its top. */
-const UNDER_PAVEMENT = { in: 0.04, below: 0.006 };
-
 /** A flat patch of paving over the ground from (x0, z0) to x1 and, at each x, the z `to` gives, following it on a 1 m grid, `lift` m up.
  * Where it `meets` the pavement its last metre comes up to the pavement's height and goes in under its edge, or the grass showed between them from over it (#1537). */
-function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, { minX: x0, maxX: x1, from: z0, to, meets }: FrontPaving, lift: number, material: THREE.Material): void {
+function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, paving: FrontPaving, lift: number, material: THREE.Material): void {
+  const { minX: x0, maxX: x1, from: z0, to, meets } = paving;
   const nx = Math.max(1, Math.ceil(x1 - x0));
-  const nz = Math.max(1, Math.ceil(Math.max(Math.abs(to(x0) - z0), Math.abs(to(x1) - z0))));
+  const nz = pavingRows(paving);
   const south = to(x0) > z0; // which way it runs from the building: the way its triangles are wound to face up
   const pos: number[] = [];
   const uv: number[] = [];
@@ -637,7 +635,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   }
 
   // The street houses' gardens (#1528), last, on numbers of their own, so all before them is made in the order it was.
-  for (const p of [...gardenPaths(S), ...gardenAprons(S)]) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
+  for (const p of gardenPaving(S)) groundPatch(ctx, p, TERRACE_LIFT, M.paving);
   for (const b of S.buildings) if (b.kind === 'cottage') buildStreetGarden(ctx, b);
   // And the car park's wall, strip, way to the pub and board, and the pavement's ends by its way in (#1536).
   buildCarParkEdge(ctx);

@@ -98,6 +98,8 @@ export interface BuiltShorts<F extends ShortsFields = ShortsFields> {
   shade: number[];
   legs: number[][];
   fields: F;
+  /** The triangles among its `shell`'s that only close the line at its waistband's foot: no part of the way its cloth faces. */
+  seam: number[][];
 }
 
 /** The lines with a bib's, as shortsFields made them for a cut with a bib. */
@@ -290,6 +292,12 @@ export function buildShorts(body: ShortsBody, p: BottomCut = SHORTS, { tucked = 
   mesh = cut(mesh, (v) => F.left.field(v) + p.hemBand, 'hemBand', { keep: 'both' });
   mesh = cut(mesh, (v) => F.right.field(v) + p.hemBand, 'hemBand', { keep: 'both' });
 
+  // The two sides of the line at the waistband's foot, whose copies of each point on it part a little as each is shaped (`bandSeam`).
+  const seams = new Map<V3, number[]>();
+  mesh.verts.forEach((v, i) => {
+    if (v.edge === 'band') seams.set(v.bind, [...(seams.get(v.bind) ?? []), i]);
+  });
+
   const hipY = Math.max(body.bones.LeftUpLeg[1], body.bones.RightUpLeg[1]);
   const legOf = (v: GarmentVert) => (F.left.legness(v) > F.right.legness(v) ? F.left : F.right);
   const legEase = (v: GarmentVert) => {
@@ -366,6 +374,8 @@ export function buildShorts(body: ShortsBody, p: BottomCut = SHORTS, { tucked = 
   }
   const shell: GarmentMesh & { normals: V3[] } = { verts: all, tris, normals: [] };
   shell.normals = smoothNormals(shell);
+  const seam = bandSeam(mesh, [...seams.values()]);
+  shell.tris.push(...seam);
   // Where each point is on her leg, and which way it faces as she stands: its normal carried through its skin.
   const legs = all.map((v, i) => {
     const n = shell.normals[i] ?? v.normal;
@@ -380,7 +390,21 @@ export function buildShorts(body: ShortsBody, p: BottomCut = SHORTS, { tucked = 
     const turned = Math.atan2(v.rest[0] - c[0], v.rest[2] - c[2]) - (side * Math.PI) / 2;
     return [u, z / len, side, Math.atan2(Math.sin(turned), Math.cos(turned))];
   });
-  return { shell, shade, legs, fields: F };
+  return { shell, shade, legs, fields: F, seam };
+}
+
+/**
+ * Closes the crack along the foot of the waistband (#1562): the seat is evened out on either side of that line by itself, so across her back the two sides stood up to
+ * 1.6 mm apart, and squatting, her top showed through as a hairline. Its triangles join the two where they parted, between points already there, so nothing moves.
+ */
+function bandSeam(mesh: GarmentMesh, seams: readonly number[][]): number[][] {
+  const across = new Map(seams.filter((s) => s.length === 2).flatMap(([a, b]) => [[a, b], [b, a]] as const));
+  const apart = (i: number, j: number): boolean => Math.hypot(...sub(mesh.verts[i].bind, mesh.verts[j].bind)) > 1e-5;
+  return openEdges(mesh).flatMap(([a, b]) => {
+    const [c, d] = [across.get(a), across.get(b)];
+    if (c === undefined || d === undefined || mesh.verts[a].outside || mesh.verts[b].outside) return [];
+    return apart(a, c) || apart(b, d) ? [[b, a, d], [a, c, d]] : [];
+  });
 }
 
 const SEAM_STRIP = 0.0025; // half the width of the dark lap down each hip's opening (m)
