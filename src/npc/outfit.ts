@@ -2794,7 +2794,7 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7, laced = false): Made
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const leather = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide });
-  const footMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }); // the foot and its scuffed cap, one mesh
+  const footMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }); // the foot and its scuffed cap, one mesh, and its laces
   for (const side of ['Left', 'Right']) {
     if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
@@ -2810,7 +2810,7 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7, laced = false): Made
       leather,
     );
     cuff.name = `${side.toLowerCase()}Boot`;
-    const laces = laced ? bootLaces(cuff, knee, ankle, rig.bones[`${side}ToeBase`] ? bonePos(rig, `${side}ToeBase`) : ankle.clone().setZ(ankle.z + 0.1), top) : null;
+    const laces = laced ? bootLaces(cuff, knee, ankle, rig.bones[`${side}ToeBase`] ? bonePos(rig, `${side}ToeBase`) : ankle.clone().setZ(ankle.z + 0.1), top, footMat) : null;
     if (laces) {
       laces.name = `${side.toLowerCase()}BootLaces`;
       attachToBone(rig, laces, `${side}Leg`);
@@ -2836,7 +2836,7 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7, laced = false): Made
  * A boot's laces: crossed up the front of its `cuff` between two rows of eyelets, from its ankle to near its top, and tied in a bow there. Laid on
  * the cuff by rays from in front, the way her toes point. One mesh, in its own colours.
  */
-function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, toe: THREE.Vector3, top: number): THREE.Mesh | null {
+function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, toe: THREE.Vector3, top: number, material: THREE.Material): THREE.Mesh | null {
   const ahead = toe.clone().sub(ankle).setY(0).normalize();
   const across = new THREE.Vector3(0, 1, 0).cross(ahead);
   const ray = new THREE.Raycaster();
@@ -2874,7 +2874,7 @@ function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, 
     lace([knot, from(s * 0.014, 0.004, 0.003), from(s * 0.027, -0.006, 0.002), from(s * 0.017, -0.013, 0.003), knot]);
     lace([knot, from(s * 0.008, -0.014, 0.003), from(s * 0.012, -0.03, 0.002)]);
   }
-  return new THREE.Mesh(painted(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+  return new THREE.Mesh(painted(parts), material);
 }
 
 function addCoatCollar(rig: BodyRig, coat: Made): CollarMesh | null {

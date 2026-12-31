@@ -194,12 +194,10 @@ export function satchelModel(): THREE.Group {
     m.name = name;
     bag.add(m);
   }
-  for (const name of ['strap', 'strapBack']) {
-    const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back, and skinned to her as her clothes are, by `fitStrap`
-    m.name = name;
-    m.frustumCulled = false;
-    g.add(m);
-  }
+  const strap = new THREE.SkinnedMesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back, and skinned to her as her clothes are, by `fitStrap`
+  strap.name = 'strap';
+  strap.frustumCulled = false;
+  g.add(strap);
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
   });
@@ -326,14 +324,14 @@ export class PostieFigure {
     if (!body || need.some((n) => !rig.bones[n])) return;
     const { skeleton } = body;
     const bag = this.bag;
-    rig.root.add(this.satchel); // the straps beside her model, not in it: her body is found as the first skinned mesh in there (outfit.ts bodyMesh)
+    rig.root.add(this.satchel); // the strap beside her model, not in it: her body is found as the first skinned mesh in there (outfit.ts bodyMesh)
     bone.add(bag);
     rig.withRestPose(() => {
       rig.root.updateMatrixWorld(true);
       skeleton.update();
       const targets: THREE.Object3D[] = [];
       rig.model.traverse((o) => {
-        if (!(o instanceof THREE.SkinnedMesh) || o.skeleton !== skeleton || /ponytail|strap/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
+        if (!(o instanceof THREE.SkinnedMesh) || o.skeleton !== skeleton || /ponytail|strap|collar/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
         targets.push(o);
       });
       const local = (n: string): THREE.Vector3 => rig.root.worldToLocal(rig.bones[n].getWorldPosition(new THREE.Vector3()));
@@ -346,14 +344,18 @@ export class PostieFigure {
       const q = rig.root.getWorldQuaternion(new THREE.Quaternion());
       const hit = (x: number, y: number, z: number, dir: readonly [number, number, number]): StrapTouch | null => {
         ray.set(rig.root.localToWorld(new THREE.Vector3(x, y, z)), new THREE.Vector3(...dir).applyQuaternion(q));
-        const h = ray.intersectObjects(targets, false)[0];
-        return h ? { at: rig.root.worldToLocal(h.point.clone()), skin: skinHit(h) } : null;
+        // Never on her right arm, which hangs beside her over where the strap goes: laid on its sleeve, the strap went with it.
+        for (const h of ray.intersectObjects(targets, false)) {
+          const skin = skinHit(h);
+          if ([...skin].reduce((s, [b, w]) => s + (/^Right(Arm|ForeArm|Hand)/.test(skeleton.bones[b].name) ? w : 0), 0) < 0.3) return { at: rig.root.worldToLocal(h.point.clone()), skin };
+        }
+        return null;
       };
       const hipSkin: StrapSkin = new Map([[skeleton.bones.indexOf(bone), 1]]);
       // The point on top of her shoulder, halfway out along it, that both halves start from.
-      // Cast from just under her head, so it lands on her shoulder and never on her head or hair.
+      // Cast from beside her chin, above her shoulder and well out from her head and hair.
       const topX = sh.x + (arm.x - sh.x) * 0.7;
-      const onTop = hit(topX, neck.y, (sh.z + arm.z) / 2, [0, -1, 0]) ?? { at: new THREE.Vector3(topX, sh.y + 0.05, sh.z), skin: new Map([[skeleton.bones.indexOf(rig.bones.LeftShoulder), 1]]) };
+      const onTop = hit(topX, neck.y + 0.08, (sh.z + arm.z) / 2, [0, -1, 0]) ?? { at: new THREE.Vector3(topX, sh.y + 0.05, sh.z), skin: new Map([[skeleton.bones.indexOf(rig.bones.LeftShoulder), 1]]) };
       const top = [onTop.at.x, onTop.at.y + STRAP_OFF, onTop.at.z];
       // The bag at her right hip, outside her shorts; the strap meets the middle of its top.
       const bagAt = new THREE.Vector3(hips.x - 0.19, hips.y - 0.04, hips.z + 0.03);
@@ -373,7 +375,7 @@ export class PostieFigure {
         const [mid, ...edges] = [0, -1, 1].map((e) => hit(x + e * STRAP_WIDTH * 0.4, y + e * STRAP_WIDTH * 0.4 - dy * 0.6, onTop.at.z * Math.sin(slant) + hips.z * Math.cos(slant) - dz * 0.6, [0, dy, dz]));
         if (!mid) return [];
         const out = (p: THREE.Vector3): number => -(p.y * dy + p.z * dz);
-        const lift = Math.max(0, ...edges.map((e) => (e ? out(e.at) - out(mid.at) : 0)).filter((x) => x < 0.03));
+        const lift = Math.max(0, ...edges.map((e) => (e ? out(e.at) - out(mid.at) : 0)).filter((x) => x < (slant ? 0.012 : 0.03)));
         mid.at.y -= dy * (lift + STRAP_OFF);
         mid.at.z -= dz * lift;
         return [mid];
@@ -388,46 +390,46 @@ export class PostieFigure {
           return { at: last.at.clone().lerp(end, t), skin };
         })];
       };
-      const halves = { strap: down(touch(1)), strapBack: down(touch(-1)) };
+      const halves = { front: down(touch(1)), back: down(touch(-1)) };
       const points = (half: StrapTouch[]): number[][] => half.map((p) => p.at.toArray());
-      const { front, back } = strapHalves({ top, front: points(halves.strap), back: points(halves.strapBack), bag: bagTop });
+      const { front, back } = strapHalves({ top, front: points(halves.front), back: points(halves.back), bag: bagTop });
       const p = new THREE.Vector3();
       const n = new THREE.Vector3();
       const m = new THREE.Matrix4();
-      for (const [name, pts, side] of [['strap', front, 1], ['strapBack', back, -1]] as const) {
-        const mesh = this.satchel.getObjectByName(name);
-        if (!(mesh instanceof THREE.SkinnedMesh)) throw new TypeError(`The satchel has no ${name}`);
-        mesh.geometry.dispose();
-        // Flat on top of her shoulder, then on her front (or back), then against her side down to the bag.
-        const geo = ribbonGeometry(pts, STRAP_WIDTH, 0.004, pts.map((_, i) => {
-          const [over, round] = [Math.max(0, 1 - i / 6), Math.max(0, 1 - (pts.length - 1 - i) / 7)];
-          return [-round, over, side * (1 - Math.max(over, round))];
-        }));
-        const skins = [onTop.skin, ...halves[name].map((t) => t.skin), hipSkin].map(fourOf);
-        // Each corner carried back from where she stands to her stored pose through its own skinning, as her garments' are.
-        const { position, normal } = geo.attributes;
-        const index = new Uint16Array(position.count * 4);
-        const weight = new Float32Array(position.count * 4);
-        for (let i = 0; i < position.count; i++) {
-          const skin = skins[Math.floor(i / 4)]; // a ribbon's four corners a point
-          m.elements.fill(0);
-          skin.forEach(([b, w], k) => {
-            index[i * 4 + k] = b;
-            weight[i * 4 + k] = w;
-            const posed = new THREE.Matrix4().multiplyMatrices(skeleton.bones[b].matrixWorld, skeleton.boneInverses[b]);
-            posed.elements.forEach((x, e) => { m.elements[e] += x * w; });
-          });
-          m.invert().multiply(rig.root.matrixWorld);
-          p.fromBufferAttribute(position, i).applyMatrix4(m);
-          n.fromBufferAttribute(normal, i).transformDirection(m);
-          position.setXYZ(i, p.x, p.y, p.z);
-          normal.setXYZ(i, n.x, n.y, n.z);
-        }
-        geo.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
-        geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
-        mesh.geometry = geo;
-        mesh.bind(skeleton, new THREE.Matrix4());
+      const mesh = this.satchel.getObjectByName('strap');
+      if (!(mesh instanceof THREE.SkinnedMesh)) throw new TypeError('The satchel has no strap');
+      mesh.geometry.dispose();
+      // One strap from the bag up her back, over her shoulder and down her front to the bag: two halves met at an angle on her shoulder.
+      const pts = [...back.slice(1).reverse(), ...front];
+      const skins = [hipSkin, ...halves.back.map((t) => t.skin).reverse(), onTop.skin, ...halves.front.map((t) => t.skin), hipSkin].map(fourOf);
+      const shoulder = back.length - 1;
+      // Flat on top of her shoulder, on her back and on her front, then against her side down to the bag.
+      const geo = ribbonGeometry(pts, STRAP_WIDTH, 0.004, pts.map((_, i) => {
+        const [over, round] = [Math.max(0, 1 - Math.abs(i - shoulder) / 6), Math.max(0, 1 - Math.min(i, pts.length - 1 - i) / 7)];
+        return [-round, over, Math.sign(i - shoulder) * (1 - Math.max(over, round))];
+      }));
+      // Each corner carried back from where she stands to her stored pose through its own skinning, as her garments' are.
+      const { position, normal } = geo.attributes;
+      const index = new Uint16Array(position.count * 4);
+      const weight = new Float32Array(position.count * 4);
+      const posed = new THREE.Matrix4();
+      for (let i = 0; i < position.count; i++) {
+        m.elements.fill(0);
+        skins[Math.floor(i / 4)].forEach(([b, w], k) => { // a ribbon's four corners a point
+          index[i * 4 + k] = b;
+          weight[i * 4 + k] = w;
+          posed.multiplyMatrices(skeleton.bones[b].matrixWorld, skeleton.boneInverses[b]).elements.forEach((x, e) => { m.elements[e] += x * w; });
+        });
+        m.invert().multiply(rig.root.matrixWorld);
+        p.fromBufferAttribute(position, i).applyMatrix4(m);
+        n.fromBufferAttribute(normal, i).transformDirection(m);
+        position.setXYZ(i, p.x, p.y, p.z);
+        normal.setXYZ(i, n.x, n.y, n.z);
       }
+      geo.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+      geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+      mesh.geometry = geo;
+      mesh.bind(skeleton, new THREE.Matrix4());
       m.copy(bone.matrixWorld).invert().multiply(rig.root.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(bagAt.x, bagAt.y, bagAt.z)).decompose(bag.position, bag.quaternion, bag.scale);
     });
   }

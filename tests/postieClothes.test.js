@@ -213,15 +213,13 @@ describe('Bev\'s uniform and her satchel, put right', () => {
         // Both ends of the strap at the ring on top of it, and its top on her shoulder.
         const ring = bag.localToWorld(new THREE.Vector3(0.01, 0.13, 0));
         rig.root.worldToLocal(ring);
-        const tops = [];
-        for (const half of ['strap', 'strapBack']) {
-          const p = points(rig, bev.satchel.getObjectByName(half));
-          const mean = (list) => list.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(list.length);
-          expect(mean(p.slice(-4)).distanceTo(ring), `${say}: ${half} on the bag`).toBeLessThan(0.02);
-          tops.push(mean(p.slice(0, 4)));
-          expect(tops.at(-1).distanceTo(at(rig.bones.LeftArm)), `${say}: ${half} on her shoulder`).toBeLessThan(0.16);
-        }
-        expect(tops[0].distanceTo(tops[1]), `${say}: its halves meet`).toBeLessThan(0.005);
+        const strap = points(rig, bev.satchel.getObjectByName('strap'));
+        const mean = (list) => list.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(list.length);
+        for (const end of [strap.slice(0, 4), strap.slice(-4)]) expect(mean(end).distanceTo(ring), `${say}: the strap on the bag`).toBeLessThan(0.02);
+        const shoulder = at(rig.bones.LeftArm);
+        expect(Math.min(...strap.map((q) => q.distanceTo(shoulder))), `${say}: and on her shoulder`).toBeLessThan(0.14);
+        // No gap in it, however she bends: each stretch between two points stays about as long as she stands with.
+        for (let i = 0; i + 4 < strap.length; i += 4) expect(mean(strap.slice(i, i + 4)).distanceTo(mean(strap.slice(i + 4, i + 8))), `${say}: whole at ${i / 4}`).toBeLessThan(0.12);
       }
     }
   }, 60000);
