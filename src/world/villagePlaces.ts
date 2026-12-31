@@ -18,7 +18,7 @@ import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame
 import { giveWayStand } from './aRoadFittings.ts';
 import { laneGarden } from './laneGardens.ts';
 import { streetTurnAt } from './villageFronts.ts';
-import { busStops, inShelter, shelterWalls, SHELTER } from './busStops.ts';
+import { busStops, inShelter, shelterSides, SHELTER } from './busStops.ts';
 import { greenSpots, greenThings, GREEN_SOLID } from './villageGreen.ts';
 import { homeHedges, streetGarden, FRONTS } from './streetGardens.ts';
 import { postSign, roundTables } from './pubGarden.ts';
@@ -105,8 +105,12 @@ export function streetFurnitureThings(S: VillageShape): KitThing[] {
   if (giveWay) post('give-way sign', giveWay, V.signPost);
   const sh = V.shelter;
   for (const stop of busStops(S)) {
-    out.push(box('prop', `the village's bus shelter${stop.side === 'north' ? ' across the street' : ''}`, stop.x, stop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, stop.turn, true));
-    out.push(box('prop', "the village's bus stop flag", stop.flag.x, stop.flag.z, V.busFlag, V.busFlag, 0, true));
+    const over = stop.side === 'north' ? ' across the street' : '';
+    out.push(box('prop', `the village's bus shelter${over}`, stop.x, stop.z, sh.w / 2 + sh.over, sh.d / 2 + sh.over, stop.turn, true));
+    const pad = SHELTER.slab;
+    const slab = inShelter(stop, 0, (pad.front + pad.back) / 2);
+    out.push(box('prop', `the village's bus shelter${over}'s slab`, slab.x, slab.z, pad.half, (pad.front - pad.back) / 2, stop.turn, false)); // to walk up on to
+    out.push(box('prop', `the village's bus stop flag${over}`, stop.flag.x, stop.flag.z, V.busFlag, V.busFlag, 0, true));
   }
   const green = greenSpots(S);
   out.push(box('prop', "the village's bench on the green", green.bench.x, green.bench.z, V.bench[0], V.bench[1], green.bench.yaw, true));
@@ -284,7 +288,7 @@ export function streetSolids(S: VillageShape): { walls: Rect[], whole: Rect[] } 
   const [shelters, things] = [true, false].map((yes) => [...parts, ...streetFurnitureThings(S).filter((t) => STREET_MOVED.test(t.name))].filter((t) => /bus shelter/.test(t.name) === yes).map(around));
   // You can walk into a bus shelter (#1548), so for something small it is only its walls and its bench.
   const [bx, bz] = VILLAGE_SOLID.bench;
-  const shelterSolids = busStops(S).flatMap((stop) => [...shelterWalls(), { ...SHELTER.bench, hx: bx, hz: bz }].map((w) => around({ ...w, ...inShelter(stop, w.x, w.z), turn: stop.turn })));
+  const shelterSolids = busStops(S).flatMap((stop) => [...shelterSides(), { ...SHELTER.bench, hx: bx, hz: bz }].map((w) => around({ ...w, ...inShelter(stop, w.x, w.z), turn: stop.turn })));
   const rest = [...gardens, ...things];
   return { walls: [...rest, ...shelterSolids, ...(S.shop ? shopWalls(S.shop) : [])], whole: [...rest, ...shelters, ...(S.shop ? [S.shop.outer] : [])] };
 }

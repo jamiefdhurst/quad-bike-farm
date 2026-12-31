@@ -538,7 +538,7 @@ export function busStopFlag(name: 'village' | 'road' = 'village', { times = fals
   add(new THREE.CylinderGeometry(r * 0.55, r + 0.005, 0.03, 14), 0, high + 0.014, 0);
   add(new THREE.CylinderGeometry(r + 0.012, r + 0.018, 0.4, 14), 0, 0.02, 0); // the sleeve it is socketed in
   const all = h + under;
-  for (const g of letteredPlate(w, all, [{ patch: BUS_PATCHES.stop, h }, { patch: BUS_PATCHES[name], h: under }])) geos.push(g.translate(-out - w / 2, foot + all / 2, 0));
+  const plate = letteredPlate(w, all, [{ patch: BUS_PATCHES.stop, h }, { patch: BUS_PATCHES[name], h: under }]).map((g) => g.translate(-out - w / 2, foot + all / 2, 0));
   add(new THREE.BoxGeometry(0.022, all + 0.02, 0.026), -out - 0.006, foot + all / 2, 0); // the channel down the plate's edge
   for (const y of [foot + 0.07, foot + all - 0.07]) {
     add(new THREE.CylinderGeometry(r + 0.007, r + 0.007, 0.036, 14), 0, y, 0);
@@ -551,15 +551,18 @@ export function busStopFlag(name: 'village' | 'road' = 'village', { times = fals
     add(new THREE.PlaneGeometry(0.31, 0.44), 0, 1.45, z + 0.0195, BUS_PATCHES.times);
     for (const y of [1.3, 1.6]) add(new THREE.CylinderGeometry(r + 0.007, r + 0.007, 0.036, 14), 0, y, 0);
   }
-  const mesh = new THREE.Mesh(mergeGeometries(geos), busStopSheet());
-  mesh.name = 'busStopFlag';
-  return new THREE.Group().add(mesh);
+  const parts = [['busStopFlag', geos], ['busStopPlate', plate]] as const;
+  return new THREE.Group().add(...parts.map(([part, list]) => {
+    const mesh = new THREE.Mesh(mergeGeometries([...list]), busStopSheet());
+    mesh.name = part;
+    return mesh;
+  }));
 }
 
 /** What the street furniture kit holds (#1474, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Street furniture',
-  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street\'s castings in one material: a pillar box, a lamp post and a bench, and a bus stop flag',
+  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street\'s castings in one material: a pillar box, a lamp post and a bench. And a bus stop flag',
   pieces: [
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },

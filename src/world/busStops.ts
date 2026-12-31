@@ -13,7 +13,7 @@ type Street = Pick<VillageShape, 'road' | 'roadHalfWidth' | 'curb' | 'eastward' 
 type HeightAt = (x: number, z: number) => number;
 
 /** m: the shelter in its own frame, +z to the road and +x to the front of the bus: its posts' middles `w` by `d`, and its slab from `back` to `front`, whose front is the pavement's back edge. */
-export const SHELTER = { w: 3.2, d: 1.3, over: 0.1, post: 0.12, slab: { half: 1.75, back: -0.82, front: 1.06 }, high: 2.12, bench: { x: -0.62, z: -0.2 } };
+export const SHELTER = { w: 3.2, d: 1.3, over: 0.1, post: 0.12, slab: { half: 1.75, back: -0.82, front: 1.06 }, bench: { x: -0.62, z: -0.2 } };
 /** m: the box on the road, `long` by `across`: its thick line by the kerb and `off` it, its other lines, the broken one's dashes and gaps, and the gap at each end between the two lengths of its end line. */
 export const BUS_BOX = { long: 13, across: 2.1, off: 0.05, kerb: 0.2, line: 0.1, dash: 1, gap: 1, end: { outer: 1, from: 0.3, inner: 0.45 } };
 /** m: the letters (Traffic Signs Manual chapter 5, table 11-2: 1.6 m tall, 1 m between the words), and how much of their width they keep. */
@@ -112,7 +112,7 @@ export function slabTop(stop: BusStop, heightAt: HeightAt): number {
 }
 
 /** The shelter's walls as boxes in its own frame: its back and its two ends. */
-export function shelterWalls(): Array<{ x: number, z: number, hx: number, hz: number }> {
+export function shelterSides(): Array<{ x: number, z: number, hx: number, hz: number }> {
   const { w, d, post } = SHELTER;
   return [{ x: 0, z: -d / 2, hx: w / 2 + post / 2, hz: post / 2 }, ...[-1, 1].map((e) => ({ x: (e * w) / 2, z: 0, hx: post / 2, hz: d / 2 + post / 2 }))];
 }
@@ -191,7 +191,7 @@ export function boxLines(): Array<{ u0: number, u1: number, w0: number, w1: numb
   return out;
 }
 
-/** Whether the street's own edge line leaves off at its `i`th point: inside a stop's box, or at the point next to it. */
+/** Whether the street's own edge line leaves off at its `i`th point: inside a stop's box. */
 export function inBusBox(road: Street['road'], i: number | undefined, box: BusStop['box'] | undefined): boolean {
   if (!box || i === undefined) return false;
   const s = road[i].s ?? i;

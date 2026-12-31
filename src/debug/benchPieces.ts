@@ -28,7 +28,6 @@ import { roadNetwork } from '../world/roads.ts';
 import * as furniture from '../world/roadFurniture.ts';
 import { buildLorryModel } from '../world/lorryModel.ts';
 import { buildDrainGrate, yellowMarkingMaterial } from '../world/kits/ground.ts';
-import { busStopFlag } from '../world/kits/streetFurniture.ts';
 import { busBoxSlabs, busStops, BUS_BOX } from '../world/busStops.ts';
 import { buildBusStops } from '../world/busStopProps.ts';
 import { raisedPaint } from '../world/roadMesh.ts';
@@ -203,7 +202,7 @@ function busStopOn(k: BenchKit): THREE.Group {
   const S = villageShape(k.layout);
   const root = new THREE.Group();
   if (!S) return root;
-  k.trace(buildBusStops)({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1548)), groups: [] });
+  k.trace(buildBusStops)({ ...FLAT, root, furniture: root, S, M: makeVillageMaterials(k.seeded(1548)), groups: [] });
   const [{ x, z, yaw, flag }] = busStops(S);
   for (const o of [...root.children]) {
     const at = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
@@ -222,7 +221,7 @@ function busBoxOn(k: BenchKit): THREE.Group {
   if (!S) return g;
   const [stop] = busStops(S);
   const mid = stop.inBox(BUS_BOX.long / 2, BUS_BOX.across / 2);
-  const road = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 14).translate(0, -0.02, 0), paletteMaterial('rubber', { colour: 0x4a4b4d }));
+  const road = new THREE.Mesh(worldBox(2.6, 0.04, 14, 2).translate(0, -0.02, 0), paletteMaterial('concrete', { colour: 0x5a5b5e }));
   const paint = k.trace(raisedPaint)(busBoxSlabs(stop).map((s) => {
     const own = ({ x, z }: { x: number, z: number }): { x: number, z: number } => ({ x: (x - mid.x) * Math.sin(stop.turn) + (z - mid.z) * Math.cos(stop.turn), z: -(x - mid.x) * Math.cos(stop.turn) + (z - mid.z) * Math.sin(stop.turn) });
     return { ...s, left: s.left.map(own), right: s.right.map(own) };
@@ -443,7 +442,6 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'gritHeap', (k) => k.trace(furniture.buildGritHeap)()),
   piece('world', 'postbox', (k) => k.trace(furniture.buildPostbox)(k.random)),
   piece('world', 'binStand', (k) => k.trace(furniture.buildBinStand)(k.random)),
-  piece('world', 'busStopFlag', (k) => k.trace(busStopFlag)('road', { times: true })), // the A-road's
   piece('world', 'villageBusStop', (k) => busStopOn(k)), // the village's shelter with its flag by the kerb, on flat ground (#1548)
   piece('world', 'busStopBox', (k) => busBoxOn(k)), // and the box on the road
   piece('world', 'lorry', (k) => k.trace(buildLorryModel)()),

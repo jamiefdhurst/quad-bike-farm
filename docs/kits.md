@@ -63,7 +63,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 
 ### Street furniture
 
-`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street's castings in one material: a pillar box, a lamp post and a bench, and a bus stop flag.
+`src/world/kits/streetFurniture.ts`: Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street's castings in one material: a pillar box, a lamp post and a bench. And a bus stop flag.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -76,7 +76,7 @@ No pieces of its own: Only paints onto a canvas context that concrete.ts hands i
 | `wheelieBinMaterial` | The one material every bin and box is drawn in | nothing |  |  | 1 | 288 | 1 | 5 |
 | `pillarBox` | A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z | nothing |  |  | 2 | 1,282 | 1 | 1 |
 | `streetLamp` | A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate | its number, 1 to 24 |  |  | 4 | 820 | 2 | 1 |
-| `busStopFlag` | A bus stop flag (diagram 970) on its own post: the plate held out to -x on clips, lettered on both faces, the stop's name under it, its face +z | its name, village or road, { times } for a timetable on the post |  |  | 1 | 626 | 1 | 3 |
+| `busStopFlag` | A bus stop flag (diagram 970) on its own post: the plate held out to -x on clips, lettered on both faces, the stop's name under it, its face +z | its name, village or road, { times } for a timetable on the post |  |  | 2 | 626 | 1 | 2 |
 | `streetBench` | A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z | nothing |  |  | 2 | 1,266 | 1 | 4 |
 
 ### Safety signs

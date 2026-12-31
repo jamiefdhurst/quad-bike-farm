@@ -97,7 +97,10 @@ function stopFace(ctx: Ctx, p: Patch): void {
 }
 
 /** The timetable's columns: the stops down its side and when each bus calls, nothing on it real. */
-const CALLS = [['Kelby, Market Place', '0712', '0912', '1112', '1412', '1712'], ['Thornby Turn', '0724', '0924', '1124', '1424', '1724'], ['Nether Thornby', '0727', '0927', '1127', '1427', '1727'], ['Haddon', '0739', '0939', '1139', '1439', '1739'], ['Ashwell, Church', '0751', '0951', '1151', '1451', '1751']] as const;
+export const CALLS = [['Kelby, Market Place', '0712', '0912', '1112', '1412', '1712'], ['Thornby Turn', '0724', '0924', '1124', '1424', '1724'], ['Nether Thornby', '0727', '0927', '1127', '1427', '1727'], ['Haddon', '0739', '0939', '1139', '1439', '1739'], ['Ashwell, Church', '0751', '0951', '1151', '1451', '1751']] as const;
+
+/** The same stops the other way about, an hour or so later. */
+export const BACK = CALLS.map(([name], i) => [name, ...[8, 10, 12, 15, 18].map((h) => `${String(h).padStart(2, '0')}${[45, 33, 30, 18, 6].map((m) => String(m).padStart(2, '0'))[i]}`)]).reverse();
 
 /** The timetable's sheet: the route on a green band, a table each way with the stop's own row marked, and the small print. */
 function times(ctx: Ctx, p: Patch): void {
@@ -129,12 +132,12 @@ function times(ctx: Ctx, p: Patch): void {
       ctx.fillStyle = '#1d2a24';
       row.forEach((t, k) => {
         ctx.font = `${k && row[0] !== 'Nether Thornby' ? '' : 'bold '}12px ${SANS}`;
-        ctx.fillText(t, p.x + 12 + (k ? 116 + (k - 1) * 33 : 0), ty + 12, k ? 30 : 112);
+        ctx.fillText(t, p.x + 11 + (k ? 120 + (k - 1) * 33 : 0), ty + 12, k ? 30 : 108);
       });
     });
   };
   table(p.y + 70, 'To Ashwell', CALLS);
-  table(p.y + 214, 'To Kelby', [...CALLS].reverse().map(([name, ...at]) => [name, ...at.map((t) => String(Number(t) + 100).padStart(4, '0'))]));
+  table(p.y + 214, 'To Kelby', BACK);
   ctx.fillStyle = '#39443d';
   ctx.font = `13px ${SANS}`;
   ['Please put out your hand to stop the bus.', 'No service on Sundays or bank holidays.', 'Dogs ride at the driver\'s discretion.'].forEach((t, i) => ctx.fillText(t, p.x + 12, p.y + 370 + i * 19, p.w - 24));
@@ -191,9 +194,11 @@ export function busStopSheet(): MeshStandardMaterial {
       ctx.fillRect(s.x + random() * (s.w - 14), s.y + random() * (s.h - 10), 4 + random() * 10, 3 + random() * 7);
     }
     weather(ctx, random, s, 0.7);
-    for (let k = 0; k < 26; k++) { // moss, in low cushions with bare slate between
-      const [a, r] = [random() * Math.PI * 2, random() ** 0.7];
-      const [cx, cy, size] = [P.moss.w * (0.5 + Math.cos(a) * r * 0.38), P.moss.h * (0.5 + Math.sin(a) * r * 0.34), 8 + random() * 13];
+    ctx.fillStyle = '#3a4029';
+    ctx.fillRect(P.moss.x - 3, P.moss.y - 3, P.moss.w + 6, P.moss.h + 6);
+    for (let k = 0; k < 90; k++) { // moss, in low cushions, its patches cut to a ragged edge on the roof
+      const [a, r] = [random(), random()];
+      const [cx, cy, size] = [22 + a * (P.moss.w - 44), 18 + r * (P.moss.h - 36), 6 + random() * 9];
       const tone = random() * 16;
       for (let i = 0; i < 34; i++) {
         const [b, d] = [random() * Math.PI * 2, Math.sqrt(random())];
@@ -204,7 +209,7 @@ export function busStopSheet(): MeshStandardMaterial {
         ctx.fill();
       }
     }
-  }));
+  }), 0);
   material.name = 'bus stop sheet';
   return material;
 }
