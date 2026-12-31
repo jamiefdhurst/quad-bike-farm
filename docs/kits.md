@@ -233,7 +233,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 62 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 63 |
 
 ### Stone
 
@@ -351,9 +351,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 21 |
+| `bar` | A round bar from one point to another, for a stay, a leg or a rung | a, b, r, sides, ends |  |  | 1 | 32 | 1 | 20 |
 | `boltGeometry` | One bolt head, its axis along +y, of `kind`, with a washer if asked | { size, kind, washer } | hex, flange, dome, rivet, nut, allen |  | 1 | 72 | 1 | 5 |
-| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 24 |
+| `boltsMesh` | One mesh of bolts at points, each head facing a normal and each hex turned its own way | points, normal, material, { size, kind, washer, name } |  |  | 1 | 432 | 1 | 23 |
 
 ### Link chain
 
@@ -569,7 +569,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `knobGeometry` | A gear or lever knob of `kind`, sitting on the origin | kind, size, round | ball, pear, mushroom, tHandle, billet |  | 1 | 252 | 1 | 0 |
-| `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, round, gaiter, mats } |  |  | 4 | 732 | 3 | 2 |
+| `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, round, gaiter, mats } |  |  | 4 | 732 | 3 | 1 |
 | `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a slim one, a flat upright one, a pistol grip or a ratchet with its quadrant | kind (centre, slim, flat, pistol, ratchet), { mats } |  |  | 14 | 2,560 | 7 | 5 |
 | `buildPedal` | A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad | kind (pad, organ, tractor), { drop, mats } |  |  | 6 | 1,676 | 2 | 0 |
 
@@ -626,7 +626,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, crest, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 24 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 23 |
 
 ### Fittings
 
@@ -638,7 +638,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildGrabHandle` | A grab handle on two stands, running along x | { len, stand, r, mats } |  |  | 1 | 64 | 1 | 2 |
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 296 | 1 | 1 |
 | `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 196 | 1 | 1 |
-| `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 4 |
+| `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 3 |
 | `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 364 | 2 | 7 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
 
@@ -673,7 +673,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 18 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 30 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 31 |
 
 ### Moulded plastics
 
@@ -681,9 +681,9 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 19 |
-| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 11 |
-| `thinPanel` | A bike's thin panel, seen from both sides, all its edges turned in by one thickness | net, { edges, thick, back, crease } |  |  | 1 | 96 | 1 | 5 |
+| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 21 |
+| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 12 |
+| `thinPanel` | A bike's thin panel, seen from both sides, all its edges turned in by one thickness | net, { edges, thick, back, crease } |  |  | 1 | 96 | 1 | 6 |
 | `gapPlate` | A plate over a gap in a net, with holes through it for lamps and a grille | net, gap, holes, deep |  |  | 1 | 54 | 1 | 2 |
 
 ### Radios
@@ -735,7 +735,7 @@ No pieces of its own: Only measures: the real sizes, a model's measurement and i
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, gable, utility, square, hatch, sport |  | 4 | 1,700 | 3 | 6 |
+| `buildSteeringWheel` | A steering wheel at its own centre, its `userData.grips` marking where the hands go, to go on the column | { r, style, worn, mats } | bakelite, banjo, flat, broad, gable, utility, square, hatch, sport |  | 4 | 1,700 | 3 | 5 |
 
 ### Switchgear
 
@@ -764,7 +764,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `treadTyre` | A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius` | kind, { radius, width, rimR, count, segments } | atv, farm, chunky, knobbly, balloon, sport, trike, trikeKnob, roadster, tractor, rib, allTerrain, road |  | 1 | 2,544 | 1 | 17 |
+| `treadTyre` | A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius` | kind, { radius, width, rimR, count, segments } | atv, farm, chunky, knobbly, balloon, sport, trike, trikeKnob, roadster, turf, tractor, rib, allTerrain, road |  | 1 | 2,544 | 1 | 17 |
 | `wornTyre` | The same tyre as one `treadTyre` made, with the tread worn down to a look (0 new, 3 bald), built once and shared | geometry, look |  |  | 1 | 2,544 | 1 | 4 |
 
 ### Trim
@@ -774,7 +774,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 9 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 10 |
 
 ### Wear
 

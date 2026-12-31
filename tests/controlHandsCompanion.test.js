@@ -79,7 +79,7 @@ describe('a girl on the ride-on mower (#193)', () => {
 
   it('keeps her feet out of its outline at shin height when she steps in to a control', () => {
     const q = { model: mower, groundOffset: 0 };
-    expect(lowEdge(q, 0)).toBeGreaterThan(0.5); // the deck and the wheels
+    expect(lowEdge(q, 0)).toBeGreaterThan(0.46); // the deck, 38 inches across as measured off photos (#2342: the old one was drawn 40 and its chute), and the wheels
     expect(lowEdge(q, 5)).toBe(0); // nothing out past its nose
   });
 });

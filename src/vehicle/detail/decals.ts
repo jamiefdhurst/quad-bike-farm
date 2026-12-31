@@ -112,6 +112,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  * - 'panel' { points, shape, colours }: a painted panel to an outline of its own, the first colour, with a line of the second round its edge.
  * - 'band' { colours, text }: a tank's band, the first colour round its edge, the second ahead with a name on it in the third, which fills the rest; `lead` has the front at the right.
+ * - 'strip' { text, ink?, colours, shape, lead?, points? }: a long sticker of the second colour with a line of the first inside its edge, the name at its back end; `lead` has the front at the right, `points` cuts it to an outline.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
   switch (kind) {
@@ -142,6 +143,19 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
         return [x - (y1 - y0) * k, y + (x1 - x0) * k];
       });
       return { w, h, ops: [{ op: 'poly', points: edge, fill: line }, { op: 'poly', points: inside, fill: ground }] };
+    }
+    case 'strip': { // a garden tractor's (#2342)
+      const [w, edge = '#f0c419', ground = '#14130f'] = [1024, ...(opts.colours ?? [])];
+      const h = Math.round(w / (opts.shape ?? 10));
+      const inner = ([x, y]: readonly [number, number], by: number): [number, number] => [w / 2 + (x - 0.5) * (w - by * 2), h / 2 + (y - 0.5) * (h - by * 2)];
+      const outline = opts.points ?? [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const ring = (by: number): [number, number][] => outline.map(([x, y]) => inner([opts.lead ? 1 - x : x, y], by));
+      const long = Math.min(w * 0.6, h * 4.5);
+      return { w, h, ops: [
+        { op: 'poly', points: ring(0), fill: ground }, { op: 'poly', points: ring(h * 0.06), fill: edge }, { op: 'poly', points: ring(h * 0.13), fill: ground },
+        { op: 'text', text: opts.text ?? '', x: opts.lead ? h * 0.35 + long / 2 : w - h * 0.35 - long / 2, y: h * 0.54, size: h * 0.66, maxW: long, fill: opts.ink ?? edge, weight: 'bold' },
+        ...[0, 1].map((i): DecalOp => { const at = (opts.lead ? w - h * 0.95 : h * 0.35) + i * h * 0.3; return { op: 'poly', points: [[at, h * 0.26], [at + h * 0.2, h * 0.26], [at + h * 0.34, h * 0.74], [at + h * 0.14, h * 0.74]], fill: i ? edge : '#d8431f' }; }),
+      ] };
     }
     case 'band': { // an '80s tank's (#2341)
       const [w, h] = [1024, 224];

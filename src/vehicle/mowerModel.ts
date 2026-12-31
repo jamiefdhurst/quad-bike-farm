@@ -1,17 +1,24 @@
 import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
-import { buildDash, DASH_PLACE } from './dash.ts';
-import { MOWER_WHEELS, MOWER_RIDER, MOWER_DASH, MOWER_STEER, MOWER_FOOT } from './mowerBody.ts';
-import { footMarkName } from './footMarks.ts';
-import {
-  buildMowerSpin, buildMowerHub, addMowerFrame, addMowerBody, addMowerDeck, addMowerBox, addMowerSteering, addMowerLevers, addMowerEngine, addMowerDecals,
-} from './mowerDetail.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { buildDash } from './dash.ts';
+import { MOWER_DASH_AT, MOWER_FOOT, MOWER_RIDER, MOWER_STOOD, MOWER_WHEELS } from './mowerBody.ts';
+import { addFootPair } from './footMarks.ts';
+import { addMowerFootrests, addMowerBonnet, addMowerNose, addMowerSeat, addMowerTower, mowerSheet } from './mowerPanels.ts';
+import { addMowerDeck, addMowerFrame, addMowerHeightLever, addMowerSweeper, buildMowerHub, buildMowerSpin } from './mowerChassis.ts';
+import { addMowerLevers, addMowerSteering, addMowerTap } from './mowerControls.ts';
+import { addMowerEngine } from './mowerEngine.ts';
+import { ageBike } from './ploverPanels.ts';
+import { bothFaces } from './detail/plastics.ts';
+import { trimMaterial } from './detail/trim.ts';
+import { chokeSymbol } from './hornetDetail.ts';
+import { CHOKE_MARK } from './tz65Detail.ts';
 
-// The ride-on mower (#76): the Ridgeback Clipper 12, after an old British garden tractor (mowerBody.js has the numbers, mowerDetail.js the
-// parts). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.js). Four wheels, small ones at the front that steer
-// and fat turf-tread ones behind, a steering wheel on a raked column (`handlebars` turns about the column's own axis), a seat with a back and
-// a cutting deck underneath. The blade lever (`bladeLever`) is posed from whether the blade is engaged.
+// The ride-on mower (#76, built again from photos in #2342): the Ridgeback Clipper 12, a small garden tractor. mowerBody.ts has the numbers measured off real
+// ones, mowerPanels.ts its bodywork, mowerChassis.ts its wheels, frame, deck and sweeper, mowerEngine.ts its engine, mowerControls.ts what you drive it with and
+// mowerDash.ts its dash. Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). `handlebars` turns about the column's own axis, and
+// the blade lever (`bladeLever`) is posed from whether the blade is engaged.
 //
 // +Z is forward and +X is the rider's left.
 
@@ -34,27 +41,29 @@ export const MOWER_LAYOUT = {
 /** The invisible box you look at to get on. */
 export const MOWER_PROXY = { w: 1.3, h: 1.2, d: 2.1 };
 
-function buildWheel(w: (typeof MOWER_LAYOUT.wheels)[number], rimMat: THREE.Material) {
+function buildWheel(w: (typeof MOWER_LAYOUT.wheels)[number], rimMat: THREE.Material, paint: THREE.Material) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
-  buildMowerSpin(spin, MAT, w.front, rimMat);
-  buildMowerHub(wheel, MAT, w.front, Math.sign(w.x));
+  buildMowerSpin(spin, MAT, w.front, Math.sign(w.x), rimMat);
+  buildMowerHub(wheel, MAT, w.front, Math.sign(w.x), paint);
+  mergeStatic(spin);
   mergeStatic(wheel);
+  ageBike(wheel, [paint], w.radius);
   return wheel;
 }
 
 export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.62, side: THREE.DoubleSide }); // chalky from years in the shed doorway
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7 });
-  const rimMat = new THREE.MeshStandardMaterial({ color: 0xc9c6b8, roughness: 0.55, metalness: 0.5 }); // cream-painted pressed steel
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0x4c514c, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
-  const boxMat = new THREE.MeshStandardMaterial({ color: 0x2c302d, roughness: 0.75 }); // grey-black moulded plastic
-  const lidMat = new THREE.MeshStandardMaterial({ color: 0x3b403b, roughness: 0.7 });
-  const grassMat = new THREE.MeshStandardMaterial({ color: 0x4d6a2a, roughness: 0.95 }); // wet cut grass, caked on
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.52, side: THREE.DoubleSide }); // chalky from years in the shed doorway; its shades are ageBike's
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x8d9392, roughness: 0.16, metalness: 0.5, emissive: 0x000000 });
+  const seatMat = trimMaterial('vinyl', 0x1c1c1b, { roughness: 0.5 });
+  const rimMat = paletteMaterial('paintedSteel', { colour: 0xd8d2bd, wear: 0.3 }); // cream
+  const black = bothFaces(MAT.plastic);
+  const grassMat = paletteMaterial('plastic', { colour: 0x4d6a2a, wear: 0.3 }); // wet cut grass, caked on
+  const net = trimMaterial('cloth', 0x2b2c2a, { roughness: 0.95 });
+  net.side = THREE.DoubleSide;
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
@@ -67,46 +76,59 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   root.name = 'bodyRoot';
   body.add(root);
 
-  addMowerFrame(root, MAT);
-  addMowerBody(root, MAT, paint, lensMat, seatMat);
-  addMowerDeck(root, MAT, deckMat, grassMat);
-  addMowerBox(root, MAT, grassMat, boxMat, lidMat);
-  addMowerLevers(root, MAT);
-  addMowerEngine(root, MAT);
-  addMowerDecals(root);
+  // Drawn as it stands in play, every height off the ground, then lifted to where that is in the body's own frame (MOWER_STOOD).
+  const stood = new THREE.Group();
+  root.add(stood);
+  const sheet = mowerSheet();
+  addMowerFrame(stood, MAT, paint);
+  addMowerBonnet(stood, black, MAT.hole, paint, sheet);
+  addMowerNose(stood, black, MAT.hole, MAT.chrome, lensMat, sheet);
+  addMowerTower(stood, black, paint, MAT.steel, sheet);
+  addMowerFootrests(stood, MAT, paint);
+  addMowerDeck(stood, MAT, paint, grassMat);
+  addMowerHeightLever(stood, MAT, paletteMaterial('paintedSteel', { colour: 0x8f9290 }));
+  addMowerSweeper(stood, MAT, paint, net, grassMat);
+  addMowerEngine(stood, MAT, paletteMaterial('paintedSteel', { colour: 0x6b5a4a, wear: 0.8 }), paletteMaterial('plastic', { colour: 0xb57a1e }), rimMat, sheet);
+  addMowerLevers(stood, MAT, chokeSymbol(CHOKE_MARK));
+  addMowerTap(stood, MAT, paletteMaterial('paintedSteel', { colour: 0xa08840 }));
+  for (const o of stood.children.slice()) {
+    o.position.y += MOWER_STOOD;
+    root.add(o);
+  }
+  stood.removeFromParent();
+  const seat = new THREE.Group();
+  seat.name = 'seat';
+  seat.position.set(0, MOWER_RIDER.y, MOWER_RIDER.z - 0.03); // a fixed point (tests/fixedPoints.json)
+  addMowerSeat(seat, MAT, seatMat, paletteMaterial('plastic', { colour: 0xc99a3e, wear: 0.6 }));
+  for (const o of seat.children) if (o instanceof THREE.Mesh) o.geometry.translate(0, MOWER_STOOD - seat.position.y, -seat.position.z);
+  root.add(seat);
 
-  // The steering wheel on its raked column, then the dash on the panel (it doesn't turn with the wheel).
-  const bars = addMowerSteering(root, MAT, paint);
+  // The steering wheel on its column, then the dash on the tower (it doesn't turn with the wheel).
+  addMowerSteering(root, MAT);
   const dash = buildDash(dashStyle);
-  const place = DASH_PLACE[dashStyle] ?? DASH_PLACE.mower;
-  dash.group.position.set(0.1, MOWER_DASH.y + MOWER_DASH.h / 2 + 0.012, MOWER_DASH.z - 0.015);
-  dash.group.rotation.x = place.tilt;
-  dash.group.scale.setScalar(1.7);
+  const D = MOWER_DASH_AT;
+  dash.group.position.set(D.at[0], D.at[1], D.at[2]);
+  dash.group.rotation.x = D.tilt;
+  dash.group.scale.setScalar(D.scale);
   dash.group.userData.keep = true;
   root.add(dash.group);
   const mount = new THREE.Object3D();
   mount.name = 'podMount';
-  mount.position.set(0.1, MOWER_DASH.y + MOWER_DASH.h / 2 + 0.01, MOWER_DASH.z - 0.02);
+  mount.position.set(0, 0.931 + MOWER_STOOD, 0.106); // on the tower's top, in front of the wheel
   mount.rotation.x = 0.35;
   root.add(mount);
   quad.userData.dash = dash;
   quad.userData.podMount = mount;
-  void bars;
-  void MOWER_STEER;
 
   // Anchors for people and the camera: one seat, nobody rides on the back.
   const riderAnchor = new THREE.Object3D();
   riderAnchor.name = 'riderAnchor';
   riderAnchor.position.set(0, MOWER_RIDER.y, MOWER_RIDER.z);
+  riderAnchor.userData.perch = { forward: 0, drop: MOWER_RIDER.drop }; // up onto the seat, which is higher than the old one was
   root.add(riderAnchor);
-  // Where a girl driving it puts her feet: the balls of them on the footplates' ribs, a little inside each plate's middle, near its front
-  // (npc/carFeet.ts places them, as in the cars). Without them the sitting clip hung her shins down through the plates (#193).
-  for (const [side, s] of [['L', 1], ['R', -1]] as const) {
-    const foot = new THREE.Object3D();
-    foot.name = footMarkName('riderAnchor', side);
-    foot.position.set(s * (MOWER_FOOT.x - 0.05), MOWER_FOOT.y + 0.014, MOWER_FOOT.z0 - 0.06);
-    root.add(foot);
-  }
+  // Where a girl driving it puts her feet: the balls of them on the footboards' mats, near their front (npc/carFeet.ts places them, #193).
+  const ball = [MOWER_FOOT.x, MOWER_FOOT.y + 0.014, MOWER_FOOT.z0 - 0.045] as const;
+  addFootPair(root, 'riderAnchor', [...ball], [-ball[0], ball[1], ball[2]]);
   const cameraAnchor = new THREE.Object3D();
   cameraAnchor.name = 'cameraAnchor';
   cameraAnchor.position.set(0, MOWER_RIDER.camera, MOWER_RIDER.z);
@@ -118,20 +140,21 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
 
   // Wheels sit outside the body so they don't rock with it.
   for (const w of MOWER_LAYOUT.wheels) {
-    const wheel = buildWheel(w, rimMat);
+    const wheel = buildWheel(w, rimMat, paint);
     wheel.name = w.name;
     quad.add(wheel);
   }
 
   addHeadlightBeams(quad);
   addTailLights(quad);
-  // Names on the parts are for building and looking at them; only the lamps' lenses and the textured decals matter by name, and a named
-  // mesh is never merged, so unname the rest and let each material's meshes become one draw call.
+  // Only the lenses and what a job finds by name matter by name, and a named mesh is never merged, so the rest are unnamed and each material's become one draw.
   quad.traverse((o) => {
-    if (o instanceof THREE.Mesh && !o.material.map && !o.userData.named) o.name = ''; // `named`: a job by hand finds it by name (mowerDetail.js's engine)
+    if (o instanceof THREE.Mesh && !o.userData.named && !o.userData.keep) o.name = '';
   });
   mergeStatic(root);
-  mergeStatic(bars);
+  mergeStatic(seat);
+  for (const n of ['deck', 'heightLever', 'steeringWheel', 'bladeLever']) { const g = root.getObjectByName(n); if (g) mergeStatic(g); }
+  ageBike(root, [paint], -MOWER_STOOD);
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

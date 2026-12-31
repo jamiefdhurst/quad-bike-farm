@@ -67,7 +67,7 @@ describe('the mower’s shape, off photos of real ones', () => {
   it('has folded footboards rising to flat mudguards', () => {
     for (const s of [1, -1]) {
       near(down(s * 0.225, -0.080), 0.342, 'the flat of the board');
-      near(down(s * 0.200, 0.262), 0.424, 'its front flap');
+      near(down(s * 0.200, 0.232), 0.406, 'its front flap');
       near(down(s * 0.280, -0.500), 0.540, 'the mudguard');
       near(inward(s, 0.341, -0.05), 0.300, 'the outside edge of the board');
     }
@@ -100,6 +100,5 @@ describe('the mower’s shape, off photos of real ones', () => {
     });
     near(top, 1.083, "the rim's top"); // the published 1,041 mm is 1,016 here: your hands on the wheel are fixed 7 cm over that
     expect(REAL_SIZES.clipper.wheelbase).toBe(1120);
-    expect(Math.abs(REAL_SIZES.clipper.length - 1651)).toBeLessThan(1200); // with the collector on behind (realSizes.ts)
   });
 });

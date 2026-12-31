@@ -20,7 +20,7 @@ export const REAL_SIZES: Record<string, RealSize> = {
   tz65: { length: 1615, width: 760, height: 1000, wheelbase: 1140, track: 0, tyre: 464 }, // as published, the tyre off the photos (#2338)
   plover: { length: 1930, width: 700, height: 1020, wheelbase: 1245, track: 0, tyre: 620 }, // the book: 76 in long, 2.75-19 tyres, the bars about 40 in up; its 51 in wheelbase is 49 in a second source and by the photos (#2340)
   shepherd: { length: 2085, width: 840, height: 1130, wheelbase: 1330, track: 0, tyre: 670 }, // the book: 2,085 long, 840 over the bars, 1,130 high, 1,330 wheelbase, 2.75-21 and 4.10-18 tyres
-  clipper: { length: 2100, width: 1150, height: 1150, wheelbase: 1120, track: 780, tyre: 480 }, // a 42 inch deck tractor: about 2.1 m with the box, 1.15 m over the deck and its chute
+  clipper: { length: 2225, width: 965, height: 1041, wheelbase: 1120, track: 780, tyre: 457 }, // a seller's sheet for the twin of the one it is after (#2342): 1,651 long by itself, and ours has its collector on, 57 cm more; its wheelbase, solved off photos, is 1,147, and ours stands on the game's wheels, their track as the handling has it
   t185: { length: 1720, width: 1000, height: 965, wheelbase: 1120, track: 721, tyre: 559 }, // as published for the early '80s one in two sources (#2341), the track from its width and its tyres' 279 mm; the game's wheels stand 2.5 cm further out, as its handling has them
   dene: { length: 6000, width: 2500, height: 2950, wheelbase: 2450, track: 1900, tyre: 1450 }, // the neighbour's 100 hp four-wheel-drive tractor with a front loader, its bucket down: about 6 m from the drawbar to the bucket's lip, 2.5 m over the rear tyres, 2.95 m to the top of the beacon, a 600/65R38 rear tyre about 1.5 m across
   drover: { length: 5520, width: 1880, height: 1950, wheelbase: 3220, track: 1560, tyre: 780 }, // the vehicle mover's double-cab pickup (#1345): a typical one's 5.36 m with a towbar's 16 cm, 1.86 m over the flares, about 1.82 m high and 1.95 m to the top of a light bar, 265/65 R17 tyres
@@ -139,8 +139,9 @@ export const PROPORTION_TOLERANCE = 0.08;
  * The RB300's too (1,120 mm, tests/rb300Shape.test.js): its track is the handling's 96 cm against 85 (#2333).
  * The Asp's published length is its body's, bumper to tail (tests/juniorShape.test.js): its tyres stand past both ends, on the real one as well.
  * Its wheels are where its handling has them, 10 cm further apart across it than the real one's 50 (#2336).
+ * The mower's steering wheel is where your hands on it are fixed, 7 cm higher than the real one's (tests/mowerShape.test.js), and is measured here with its springs hanging, 5 cm up (#2342).
  */
-export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 } };
+export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 }, clipper: { height: 0.11 } };
 
 /** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {

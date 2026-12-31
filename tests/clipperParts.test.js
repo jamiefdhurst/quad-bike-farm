@@ -17,7 +17,7 @@ const PARTS = {
   silencer: [1, 'comes off'], exhaustJoint: [1, 'the blowing joint'], exhaustTip: [1, 'where the smoke comes out'],
   battery: [1, 'comes out'], batteryRed: [1, 'its red lead'], batteryBlack: [1, 'its black lead'], batteryHoldDown: [1, 'what holds it'],
   seat: [1, 'yours'], riderAnchor: [1, 'the seat'], footL_riderAnchor: [1, "a girl's boot"], footR_riderAnchor: [1, "a girl's boot"], cameraAnchor: [1, 'your eyes'], pillionCameraAnchor: [1, 'your eyes behind'],
-  headlightHalo: [1, 'shines at night'], taillightHalo: [2, 'shines behind at night'],
+  headlightHalo: [2, 'shine at night'], taillightHalo: [2, 'shines behind at night'],
   wheel_fl: [1, 'steers and rises'], wheel_fr: [1, 'steers and rises'], wheel_rl: [1, 'rises'], wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'],
 };
 

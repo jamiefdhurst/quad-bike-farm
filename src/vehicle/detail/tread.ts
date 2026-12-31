@@ -38,6 +38,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
   trikeKnob: { section: 2.25, depth: 0.062, count: 24, bead: 0.05 }, // the old three-wheeler's own (#2341): round, with small square blocks standing clear of each other in staggered rows right over the shoulder
   roadster: { section: 2.3, depth: 0.036, count: 24 }, // an old road motorbike's (#2340): round, with small blocks close together in four staggered rows
+  turf: { section: 4.4, depth: 0.07, count: 22 }, // a garden tractor's (#2342): low broad blocks close together in waving rows, kind to a lawn
   tractor: { section: 5, depth: 0.32, count: 22 }, // a tractor rear: tall bar lugs from each shoulder, angled, open in the middle
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs
   allTerrain: { section: 4, depth: 0.14, count: 26 }, // a Tor's or Crag's or a UTV's: two staggered rows of blocks with a zigzag between, and shoulders
@@ -148,6 +149,13 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           const l = ((Math.PI * 2 * radius) / n) * 0.72;
           block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.115, w: W * 0.2, l, taper: 0.92 });
           block(i, s > 0 ? 0.5 : 0, { x: s * W * 0.33, w: W * 0.2, l, lean: s * 0.55, out: depth * 1.5, taper: 0.9 });
+          break;
+        }
+        case 'turf': {
+          const l = ((Math.PI * 2 * radius) / n) * 0.66;
+          block(i, 0, { x: s * W * 0.100, w: W * 0.205, l, yaw: s * 0.36, taper: 0.94 });
+          block(i, 0, { x: s * W * 0.292, w: W * 0.195, l, yaw: -s * 0.36, lean: s * 0.10, out: depth * 0.15, taper: 0.94 });
+          block(i, 0.5, { x: s * W * 0.435, w: W * 0.10, l: l * 0.9, lean: s * 0.62, out: depth * 1.5, taper: 0.9 });
           break;
         }
         case 'tractor':

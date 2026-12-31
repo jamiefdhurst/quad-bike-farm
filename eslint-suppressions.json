@@ -571,14 +571,9 @@
       "count": 1
     }
   },
-  "src/vehicle/mowerDetail.ts": {
-    "farm/material-from-kit": {
-      "count": 4
-    }
-  },
   "src/vehicle/mowerModel.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 2
     }
   },
   "src/vehicle/neighbourVehicles.ts": {
