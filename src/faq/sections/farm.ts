@@ -509,7 +509,7 @@ export const FARM = {
       q: 'Can I catch a bus in Nether Thornby?',
       a: `No, no bus calls yet. There is a stop on each side of the street all the same: an oak shelter you can walk into, with a bench, a timetable for the 12 between Kelby and
           Ashwell and a lamp for after dark, a bus stop sign on a post by the kerb facing the traffic, and a yellow BUS STOP box on the road.`,
-      tip: 'The bus shelters in Nether Thornby are open: step in and read the timetable.',
+      tip: 'The bus shelters in Nether Thornby are open: step in out of the rain and read the timetable.',
     },
     {
       q: 'Can I see into the houses in Nether Thornby?',

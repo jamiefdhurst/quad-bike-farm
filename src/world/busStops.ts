@@ -102,6 +102,18 @@ export function inShelter(p: { x: number, z: number, yaw: number }, x: number, z
   return { x: p.x + x * c + z * s, z: p.z - x * s + z * c };
 }
 
+/** Whether (x, z) is under one of the shelters' roofs. Asked of every drop of rain in every frame, so a place well away is answered first. */
+export function underShelter(stops: ReadonlyArray<{ x: number, z: number, yaw: number }>, x: number, z: number): boolean {
+  const [hx, hz] = [SHELTER.w / 2 + SHELTER.over, SHELTER.d / 2 + SHELTER.over];
+  for (const p of stops) {
+    const [dx, dz] = [x - p.x, z - p.z];
+    if (Math.abs(dx) > 2 || Math.abs(dz) > 2) continue;
+    const [c, s] = [Math.cos(p.yaw), Math.sin(p.yaw)];
+    if (Math.abs(dx * c - dz * s) <= hx && Math.abs(dx * s + dz * c) <= hz) return true;
+  }
+  return false;
+}
+
 /** How high a shelter's slab is laid: a little under the pavement at its uphill end, so there is a step up on to it where the street falls away and none over a foot high, and clear of the ground. */
 export function slabTop(stop: BusStop, heightAt: HeightAt): number {
   const { half, back, front } = SHELTER.slab;

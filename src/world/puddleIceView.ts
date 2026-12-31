@@ -45,16 +45,14 @@ export class PuddleIceView {
   declare meshes: PuddleDisc[];
   declare ice: Pick<PuddleIce, 'isIce' | 'damage' | 'params' | 'thickness'>;
   declare keys: string[];
-  declare cracks: THREE.CanvasTexture | null;
-  declare random: () => number;
+  declare cracks: THREE.CanvasTexture;
 
-  /** `meshes` are the puddles' water discs, in the same order as the PuddleIce's puddles. `random` draws the cracks, once. */
+  /** `meshes` are the puddles' water discs, in the same order as the PuddleIce's puddles. `random` draws the cracks, once, now: drawn at the first crack it was built in play. */
   constructor(meshes: PuddleDisc[], ice: Pick<PuddleIce, 'isIce' | 'damage' | 'params' | 'thickness'>, random: () => number) {
-    this.random = random;
     this.meshes = meshes;
     this.ice = ice;
     this.keys = meshes.map(() => '');
-    this.cracks = null;
+    this.cracks = crackTexture(random);
   }
 
   sync(): void {
@@ -70,7 +68,7 @@ export class PuddleIceView {
       mat.color.copy(WATER).lerp(cracked ? CRACKED : ICE, t);
       mat.roughness = 0.06 + 0.2 * t;
       mat.opacity = 0.88 + 0.1 * t;
-      mat.map = cracked ? (this.cracks ??= crackTexture(this.random)) : null;
+      mat.map = cracked ? this.cracks : null;
       mat.needsUpdate = true;
     }
   }

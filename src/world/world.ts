@@ -48,7 +48,8 @@ import { PondIce, RiverIce, IceSet, farmPonds, farmRivers, DEFAULT_POND_ICE_PARA
 import { PondIceView, RiverIceView, REED_FROST } from './waterIceView.ts';
 import { DETAIL_SNOW } from './kits/detailLayer.ts';
 import * as THREE from 'three';
-import { villageMudBounds } from './village.ts';
+import { busStops, underShelter, type BusStop } from './busStops.ts';
+import { villageMudBounds, villageShape } from './village.ts';
 import type { FarmLayout } from './buildContext.ts';
 import type { PropsInput } from './props.ts';
 import type { TerrainInput, Terrain } from './terrain.ts';
@@ -112,6 +113,7 @@ export class World {
   declare cattleGrids: Array<CattleGrid | LaneGrid>;
   declare outbuildings: Outbuildings;
   declare hutShape: HutShape | null;
+  declare busStops: BusStop[];
   declare streamLevel: StreamLevel;
   declare riverSoundParams: typeof DEFAULT_RIVER_SOUND_PARAMS;
   declare woodsSoundParams: typeof DEFAULT_WOODS_SOUND_PARAMS;
@@ -178,6 +180,8 @@ export class World {
     this.cattleGrids = [this.cattleGrid, ...(moorLane ? moorGrids(moorLane, layout).map((g) => createLaneGrid({ id: g.id, x: g.x, z: g.z, tx: g.tx, tz: g.tz, length: MOOR_GRID_LENGTH, width: 2 * moorLane.halfWidth + 0.5, pitch: MOOR_GRID_PITCH })) : [])].filter((g) => !!g); // every grid a wheel can cross: the drive's and the Moor's two (#821)
     this.outbuildings = createOutbuildings(layout); // the Dutch barn, the field shed and the muck heap round the farmstead
     this.hutShape = hutShape(layout); // the shepherd's hut on the hill (hut.js), or null
+    const village = villageShape(layout);
+    this.busStops = village ? busStops(village) : []; // whose shelters keep the rain off
 
     this.streamLevel = new StreamLevel(); // how high the stream stands after rain (streamLevel.ts)
     registerTuning(TUNE.world, 'Stream', this.streamLevel.params, STREAM_PARAM_RANGES);
@@ -389,8 +393,13 @@ export class World {
     return Number.isNaN(h) ? this.heights.heightAt(x, z) : h;
   }
 
-  /** Under a roof (the barn's, the Dutch barn's or the field shed's): out of the rain. */
+  /** Under a roof (the barn's, the Dutch barn's, the field shed's, the hut's or a bus shelter's): out of the rain. */
   covered(x: number, z: number): boolean {
+    return this.snowCovered(x, z) || underShelter(this.busStops, x, z);
+  }
+
+  /** Under a roof whose low meshes are indoors, so take no snow. Not a bus shelter's: its own roof is low enough to be taken for one of them. */
+  snowCovered(x: number, z: number): boolean {
     return underRoof(this.layout, x, z) || this.outbuildings.covered(x, z) || !!this.hutShape?.covered(x, z);
   }
 
