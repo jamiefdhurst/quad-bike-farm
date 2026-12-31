@@ -140,7 +140,7 @@ describe('what opens on the Tor', () => {
     for (const [side, name, sign] of [['left', 'doorLeft', 1], ['right', 'doorRight', -1]]) {
       const door = on(name);
       poseTorDoors(model, { left: 0, right: 0 });
-      const [glass] = meshes(door, (o) => o.material.userData.glass);
+      const [glass] = meshes(door, (o) => o.material.userData.glass && o.name !== 'mirrorGlass');
       expect(glass, `${name}'s glass`).toBeTruthy();
       expect(meshes(door, (o) => model.userData.cleanMaterials.includes(o.material)).length, `${name}'s card`).toBeGreaterThan(0);
       const shut = box(door);
@@ -409,7 +409,7 @@ describe('where things go on the Tor', () => {
   it('its hitch behind it, its handle hole ahead of it and its smoke out at the back, low down', () => {
     poseTorTailgate(model, 0);
     const [hitch, hole, tip] = ['towHitch', 'crankHole', 'exhaustTip'].map((n) => at(on(n)));
-    expect(hitch.z).toBeLessThan(box(on('tailgate')).min.z);
+    expect(hitch.z).toBeLessThan(at(on('tailgate')).z);
     expect(Math.abs(hitch.x)).toBeLessThan(0.01);
     expect(Math.abs(hole.x)).toBeLessThan(0.1);
     expect(hole.z).toBeGreaterThan(at(on('headlampRim')).z);

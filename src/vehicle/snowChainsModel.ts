@@ -23,9 +23,9 @@ const CANVAS_DARK = new THREE.MeshStandardMaterial({ color: 0x4a4831, roughness:
 const WEBBING = new THREE.MeshStandardMaterial({ color: 0x2c2a22, roughness: 0.9 }); // the straps and the handle
 const BRASS = new THREE.MeshStandardMaterial({ color: 0x8a7440, roughness: 0.45, metalness: 0.7 }); // the eyelets
 
-/** Where the bag lies on each (the body's frame, `bodyRoot`; the driver's left is +x): on the offside wheel hump in the Tor's tub, on the offside wheel box in the Crag's back. */
+/** Where the bag lies on each (the body's frame, `bodyRoot`; the driver's left is +x): on the offside wheel box in the Tor's tub, on the offside wheel box in the Crag's back. */
 export const CHAIN_BAG_SPOTS: Record<string, { x: number; y: number; z: number }> = {
-  tor: { x: -0.62, y: TOR_TUB.floor + 0.11, z: -1.12 },
+  tor: { x: -0.62, y: TOR_TUB.box, z: -1.12 },
   crag: { x: -0.68, y: 1.12, z: -1.3 },
 };
 

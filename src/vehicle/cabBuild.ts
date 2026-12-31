@@ -10,7 +10,7 @@ export function buildCabModel(
   } = {},
 ): THREE.Group {
   // Each has its own model: cragModel.ts, torModel.ts. The variant is kept for the snorkel, which stands on a different wing.
-  const model = variant === 'crag' ? buildCragModel({ bodyColor, dashStyle, reg, passing }) : buildTorModel({ bodyColor, dashStyle, reg });
+  const model = variant === 'crag' ? buildCragModel({ bodyColor, dashStyle, reg, passing }) : buildTorModel({ bodyColor, dashStyle, reg, passing: !!passing });
   model.userData.variant = variant;
   return model;
 }

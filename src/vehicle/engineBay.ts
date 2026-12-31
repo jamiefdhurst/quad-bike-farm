@@ -103,7 +103,7 @@ interface CarBay { car: true; face: number; hingeZ: number; open: number; engine
 export type Bay = QuadBay | CarBay;
 
 export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay; vauclair: CarBay; yak: QuadBay } = {
-  tor: { face: 1.66, inner: 0.36, wingTop: 1.12, bulkhead: 0.48, front: 1.57, hinge: { y: 1.2, z: 0.68 }, open: 1.12, engine: 'petrol' },
+  tor: { face: 1.535, inner: 0.36, wall: 0.398, wingTop: 1.105, bulkhead: 0.42, front: 1.4, hinge: { y: 1.2, z: 0.44 }, open: 1.12, engine: 'petrol' },
   crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },

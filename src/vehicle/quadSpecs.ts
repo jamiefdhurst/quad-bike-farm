@@ -1408,7 +1408,7 @@ export const TOR_SPEC = {
   tyreSize: 'moorland', // which tyres the barn stocks for it (tyres.js TYRE_SIZES)
   tyrePsi: TYRE_PSI.car, // its own stock pressures, front and rear, as its kind runs them (tyres.ts, #2183)
   bodyWear: 0.6, // how worn the body looks, 0 new to 1 derelict: scuffs, fading, rust and old mud (effects/wearLayer.ts)
-  radiatorAt: { x: 0, y: 1.08, z: 1.58 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
+  radiatorAt: { x: 0, y: 1.08, z: 1.36 }, // where its steam leaves, in the model's own space: just behind the grille's top, under the bonnet's front edge (#916)
   label: sayName('tor'), // what the girls and the toasts call it (vehicle/names.ts)
   name: fullName('tor'),
   landRover: true,
