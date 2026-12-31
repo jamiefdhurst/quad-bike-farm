@@ -71,7 +71,8 @@ export function sheet(lines: readonly (readonly Point[])[], out: (p: Point) => P
   const normal: number[] = [];
   const index: number[] = [];
   lines.forEach((line, l) => line.forEach((p, i) => {
-    const along = less(line[Math.min(n - 1, i + 1)], line[Math.max(0, i - 1)]);
+    const ring = n > 3 && Math.hypot(...less(line[0], line[n - 1])) < 1e-9; // one that comes back to where it began is lit on across the join
+    const along = less(line[i + 1 < n ? i + 1 : ring ? 1 : i], line[i ? i - 1 : ring ? n - 2 : 0]);
     const over = less(lines[Math.min(lines.length - 1, l + 1)][i], lines[Math.max(0, l - 1)][i]);
     let m = unit(cross(along, over));
     if (Math.hypot(...cross(along, over)) < 1e-9) m = unit(out(p));
@@ -222,7 +223,7 @@ function wing(): Panel {
     reveal(well.map((q): Point => [q[0], q[1], face + proud]), [0, 0, -0.014 - proud]),
     sheet([oblong(a0, y0, b0, y1, 0.035), plate].map((l) => ringAt(l, (x, y) => [x, y, face + proud])), () => [0, 0, 1]), fold(ringAt(plate, (x, y) => [x, y, face + proud]), [0, 0, -proud - 0.001], [0.57, 0.9, face]),
     flat(oblong(a0 - 0.004, y0 - 0.004, b0 + 0.004, y1 + 0.004, 0.037), (x, y) => [x, y, face - 0.013], [0, 0, 1]),
-    flat([[W.bottom, face], [W.top - 0.002, face], [W.top - 0.002, 1.3], [W.bottom, 1.3]], (y, z) => [W.inner, y, z], [-1, 0, 0])); // its inner end, seen beside the grille
+    flat([[W.bottom, face], ...quarter.map((t): Flat => [high + r * Math.sin(t) - 0.002, face - r + r * Math.cos(t)]), [W.top - 0.002, 1.3], [W.bottom, 1.3]], (y, z) => [W.inner, y, z], [-1, 0, 0])); // its inner end, seen beside the grille
   // Its outer face comes in a little towards the front.
   const P = whole.position;
   for (let i = 0; i < P.length; i += 3) {
@@ -327,7 +328,13 @@ export function torPanels(): TorPanels {
   const endS = roundTo(C.back.half - 0.004, 1.5);
   const face = (q: Point): Point => [q[2] > C.rear + 0.02 ? 1 : q[0] - 0.66, 0, q[2] < C.rear + C.corner ? -1 : 0];
   p.cab = all(round([[0, 1.24], [endS, 1.24], [endS, C.top], [0, C.top]], holes, onCab, face, 2), fold([onCab(0, 1.24), onCab(0, C.top)], [-0.03, 0, 0], [0.7, 1.5, -0.6]));
-  p.cornerGlass = sheet([K.y0 - 0.004, K.y1 + 0.004].map((y) => Array.from({ length: 9 }, (_, i) => { const q = onCab(PILLAR - K.z - 0.004 + ((roundTo(K.x, 1.5) - PILLAR + K.z + 0.008) * i) / 8, y); return inward(q, 0.006); })), face);
+  const [g0, g1] = [PILLAR - K.z - 0.004, roundTo(K.x, 1.5) + 0.004];
+  p.cornerGlass = sheet([-1, 1].map((end) => Array.from({ length: 13 }, (_, i) => { // cut to the hole's round corners
+    const u = g0 + ((g1 - g0) * i) / 12;
+    const near = Math.max(0, 0.05 - Math.min(u - g0, g1 - u));
+    const cut = 0.05 - Math.sqrt(0.05 ** 2 - near ** 2);
+    return inward(onCab(u, end < 0 ? K.y0 - 0.004 + cut : K.y1 + 0.004 - cut), 0.006);
+  })), face);
   p.cornerRubber = rubber(holes, onCab, face, 0.016, 0.007);
   p.cornerSeal = turnedRound(rubber(holes, onCab, face, 0.02, -0.012)); // its inside, gripping the panel's back
 
@@ -370,7 +377,7 @@ export function rubber(loop: Loop, at: (u: number, v: number) => Point, out: (p:
 }
 
 /** The roof's edge in rings from the gutter in: [in from the edge, up]. The front's slope is longer. Inside the last of them it is one shallow crown, with no ridge. */
-const DOME: readonly Flat[] = [[0, 0], [0.004, 0.016], [0.013, 0.033], [0.029, 0.05], [0.052, 0.067], [0.086, 0.082], [0.136, 0.097], [0.21, 0.109]];
+const DOME: readonly Flat[] = [[0, 0], [0.004, 0.016], [0.013, 0.033], [0.029, 0.05], [0.052, 0.068], [0.086, 0.086], [0.136, 0.104], [0.21, 0.12]];
 /** One ring of the roof, `d` in from the gutter's edge and `h` over it, its corners round. */
 const roofRing = (by: number, steps: number) => ([d, h]: Flat): Point[] => {
   const R = TOR_ROOF;
@@ -399,7 +406,7 @@ export function cabHeader(): Panel {
   return sheet([[0.052, -0.06], [0.052, 0.02]].map(([d, h]) => roofRing(0, 2)([d, h])), (q) => [-q[0], 0, -(q[2] + 0.3) * 1.6]);
 }
 
-/** The roof (or, `by` a centimetre in, its lining), one half of it and the other. */
+/** The roof (or, `by` a centimetre in, its lining). */
 export function roofPanel(by = 0, steps = 4): Panel {
   const R = TOR_ROOF;
   const edges = DOME.map(roofRing(by, steps));

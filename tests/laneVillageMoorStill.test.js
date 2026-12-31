@@ -238,7 +238,7 @@ const BEFORE = {
   // src/vehicle put back everything drawn is main's, by main's own hash.
   // #2345 rebuilt the Tor, and the village and its small farm have some parked in them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
   // and with main's src/vehicle put back everything drawn is main's, by main's own hash.
-  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: '9a571585' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: '92c4762f' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {

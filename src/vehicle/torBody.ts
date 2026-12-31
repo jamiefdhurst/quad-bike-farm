@@ -74,7 +74,7 @@ export const TOR_HITCH = { x: 0, y: 0.56, z: -1.84 };
 /** The lamps and the plates, [half across, up, radius]. */
 export const TOR_LAMPS = {
   head: [0.532, 0.931, 0.079], side: [0.695, 1.018, 0.03], indicator: [0.695, 0.861, 0.034], recess: [0.428, 0.645, 0.81, 1.043], plate: [0.404, 0.746, 0.735, 1.06],
-  rearIndicator: [0.768, 1.112, 0.038], tail: [0.768, 1.018, 0.042], reflector: [0.752, 0.705, 0.027], reverse: [0.52, 1.13, 0.034],
+  rearIndicator: [0.768, 1.112, 0.038], tail: [0.768, 1.018, 0.042], reflector: [0.752, 0.705, 0.027], reverse: [0.64, 1.129, 0.034],
 } as const;
 
 /**

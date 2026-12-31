@@ -44,7 +44,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs
   ribbed: { section: 3.2, depth: 0, count: 0, crown: [{ x: -0.46, w: 0.2, d: 0.055 }, { x: 0, w: 0.2, d: 0.055 }, { x: 0.46, w: 0.2, d: 0.055 }] }, // an old tractor's front (#2343): three broad shallow ribs with a groove between
   allTerrain: { section: 4, depth: 0.14, count: 26 }, // a Tor's or Crag's or a UTV's: two staggered rows of blocks with a zigzag between, and shoulders
-  trail: { section: 4, depth: 0.075, count: 30, bead: 0.02 }, // an old truck's (#2345): narrow, small blocks close together in waving rows, and blocks over the shoulder
+  trail: { section: 4, depth: 0.075, count: 26, bead: 0.02 }, // an old truck's (#2345): narrow, small blocks close together in waving rows, and blocks over the shoulder
   road: { section: 5, depth: 0.05, count: 40, crown: [{ x: -0.32, w: 0.09, d: -0.06 }, { x: 0.32, w: 0.09, d: -0.06 }] }, // a car's: grooves round it, sipes on the shoulders
 };
 

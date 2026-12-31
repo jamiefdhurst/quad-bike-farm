@@ -66,4 +66,29 @@ describe('the Tor’s fittings', () => {
     for (const name of ['handlebars', 'riderAnchor', 'doorLeft', 'doorRight', 'tailgate', 'towHitch', 'exhaustTip', 'wingTop']) expect(other.getObjectByName(name), name).toBeTruthy();
     poseTorTailgate(other, 1); // and it still drops, on its chains
   });
+
+  it('has its dash, levers and pedals where a visitor gets out of it beside you, and still no engine', () => {
+    const visitor = buildTorModel({ passing: 'visits' });
+    for (const name of ['gearLever', 'transferKnob', 'pedalClutch', 'pedalBrake', 'pedalAccel', 'chokeKnob']) expect(visitor.getObjectByName(name), name).toBeTruthy();
+    expect(visitor.userData.dash).toBeTruthy();
+    expect(visitor.getObjectByName('engineBay')).toBeFalsy();
+    expect(drawn(visitor)).toBeLessThan(53252);
+  });
+
+  it('keeps what is inside its doors inside them, over the capping', () => {
+    const box = new THREE.Box3();
+    const door = model.getObjectByName('doorLeft');
+    const p = new THREE.Vector3();
+    door.traverse((o) => {
+      if (!o.isMesh || !/^(1b1c1d|1c1d1e)$/.test(o.material.color?.getHexString() ?? '')) return;
+      for (let q = o; q; q = q.parent) if (q.name === 'mirror') return;
+      const at = o.geometry.attributes.position;
+      for (let i = 0; i < at.count; i++) {
+        p.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld);
+        if (p.y > 1.26 && p.y < 1.32) box.expandByPoint(p);
+      }
+    });
+    expect(box.isEmpty()).toBe(false);
+    expect(box.max.x).toBeLessThan(0.768);
+  });
 });

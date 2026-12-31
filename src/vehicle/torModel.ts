@@ -14,8 +14,7 @@ import { addTorInside, torTrim } from './torInside.ts';
 import { TOR_PASSING_TYRE, TOR_TYRE, addTorOutside, addTorWheel } from './torOutside.ts';
 
 // The Tor pick-up at its real size (TODO 100, #2345): its outside is torOutside.ts's, of the flat panels in torPanels.ts, its cab is torInside.ts's, and what is
-// under it is here. It is driven by Quad through the
-// same named parts as the 200TDi's model (cabModel.ts: steeringColumn > handlebars, dash, gearLever, transferKnob, diffLockKnob,
+// under it is here. It is driven by Quad through the same named parts as the 200TDi's model (cabModel.ts: steeringColumn > handlebars, dash, gearLever, transferKnob, diffLockKnob,
 // chokeKnob, handThrottleKnob, parkBrakeLever, riderAnchor, seatMid, seatLeft, the cameras, crankHole, towHitch, exhaustTip, belt_<seat>), plus:
 //
 //   doorLeft, doorRight     groups hinged on their front edges: poseTorDoors swings them (the dirt on them goes with them: `mudRest`)
@@ -24,9 +23,10 @@ import { TOR_PASSING_TYRE, TOR_TYRE, addTorOutside, addTorWheel } from './torOut
 //   tailgate                a group hinged along the tub floor's rear edge: poseTorTailgate drops it, and stretches the two chains
 //   bedCargo0..5, bedProxy  where things stand in the tub and a box to look at to put something in (game.ts addCabCargo)
 
-/** The Tor pick-up. `reg` is the number plate (a visiting one has its own); `passing` leaves out what nobody sees of one that isn't the farm's. */
+/** The Tor pick-up. `reg` is the number plate (a visiting one has its own); `passing` leaves out what nobody sees of one that isn't the farm's: `true` for one that only
+ * drives by or stands parked, 'visits' for one whose driver gets out beside you, with its cab as the farm's own is. */
 export function buildTorModel(
-  { bodyColor = 0x3b4a36, dashStyle = 'tor', reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null; passing?: boolean } = {},
+  { bodyColor = 0x3b4a36, dashStyle = 'tor', reg = null, passing = false }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string; reg?: string | null; passing?: boolean | 'visits' } = {},
 ): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.55, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cccb, roughness: 0.14, metalness: 0.55, emissive: 0x000000 });
@@ -61,8 +61,8 @@ export function buildTorModel(
   };
   chassis();
   if (!passing) buildEngineBay(root, 'tor'); // the engine under the bonnet, seen when it's up (#920)
-  addTorOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, inner: trim.black, lining }, { reg: reg ?? OWN_PLATES.tor, passing });
-  addTorInside({ quad, root, paint, trim, webbing: webbingMaterial(), dashStyle, passing });
+  addTorOutside(root, { paint, lens: lensMat, tail: tailMat, amber, reverse: smoke, side: sideMat, inner: trim.black, lining }, { reg: reg ?? OWN_PLATES.tor, passing: !!passing });
+  addTorInside({ quad, root, paint, trim, webbing: webbingMaterial(), dashStyle, passing: passing === true });
   marks();
 
   /** Two box-section rails with their cross members and the outriggers that carry the sills, live axles on leaf springs, the gearbox and the propshafts, and the exhaust. */
@@ -83,7 +83,7 @@ export function buildTorModel(
       diff.position.set(off, R, z);
       tube([off, R, z - ahead * 0.08], [off, R, z - ahead * 0.17], 0.05, MAT.chassis, root, 10);
       for (const s of [-1, 1]) {
-        const spring = add(leafSpring(passing), MAT.chassis, root);
+        const spring = add(leafSpring(!!passing), MAT.chassis, root);
         spring.position.set(s * 0.43, 0.405, z);
         box(0.09, 0.02, 0.1, MAT.chassis, s * 0.43, 0.352, z); // the plate under the axle, its U-bolts, and the shackles at the spring's ends
         if (!passing) for (const [dx, dz] of [[-0.035, -0.045], [0.035, -0.045], [-0.035, 0.045], [0.035, 0.045]]) tube([s * 0.43 + dx, 0.345, z + dz], [s * 0.43 + dx, 0.455, z + dz], 0.0055, MAT.galv, root, 5);

@@ -103,7 +103,7 @@ describe('the lane and the plan', () => {
 
   it('has the neighbour call in the Tor parked in her yard, in its paint and with its registration (#908)', () => {
     const tor = LAYOUT.neighbourFarm.parked.find((p) => p.kind === 'tor');
-    expect(VISITOR_KINDS.neighbour.model).toBe('tor');
+    expect(VISITOR_KINDS.neighbour.model).toBe('visitingTor');
     expect(VISITOR_KINDS.neighbour.colour).toBe(tor.colour);
     expect(VISITOR_KINDS.neighbour.regs).toEqual([tor.reg]);
     const t = new Traffic({ places, params: P, random: createRandom(9) });

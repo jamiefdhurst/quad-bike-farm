@@ -215,7 +215,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     // The radio, in a bracket hung under the tray, and the heater's box beside the gearbox with its two louvres and its slide.
     const R = D.radio;
     grained(bevelBox(R.w + 0.03, R.h + 0.025, R.z1 - R.z0, 0.006).translate(R.x, R.y, (R.z0 + R.z1) / 2));
-    const radio = buildRadio('dab', { w: R.w, h: R.h * 0.85 }); // the shared head unit (detail/radios.ts)
+    const radio = buildRadio('cassette', { w: R.w, h: R.h * 0.85 }); // the kit's old one (detail/radios.ts)
     radio.position.set(R.x, R.y, R.z0 - 0.0005);
     radio.rotation.y = Math.PI; // facing you
     root.add(radio);

@@ -49,7 +49,7 @@ const BACK = [[0, -0.03], [0.19, -0.03], [0.196, -0.09], [0.205, -0.107], [0.226
 const wheelParts = (key: string, parts: () => THREE.BufferGeometry[]) => cached(`torWheel${key}`, () => mergeTrim(parts()));
 
 /** Its tyre: narrow, with small blocks close together. */
-export const TOR_TYRE = (): THREE.BufferGeometry => treadTyre('trail', { radius: R, width: 0.21, rimR: 0.21, open: true, segments: 40 });
+export const TOR_TYRE = (): THREE.BufferGeometry => treadTyre('trail', { radius: R, width: 0.21, rimR: 0.21, open: true, segments: 36 });
 
 /** The tyre of one that isn't the farm's: fewer and broader blocks. */
 export const TOR_PASSING_TYRE = (): THREE.BufferGeometry => treadTyre('allTerrain', { radius: R, width: 0.21, rimR: 0.21, count: 14, segments: 22 });
@@ -391,7 +391,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     fit(0.018, 0.026, 0.23, mats.inner, x - 0.052, 1.155, -0.18, 0.007);
     tube([s * (x - 0.012) - hinge[0], 1.02, z0 + 0.012 - hinge[2]], [s * (x + 0.012) - hinge[0], 1.02, z0 - 0.11 - hinge[2]], 0.005, MAT.galv, d, 6);
     // The grab handle you pull yourself in by, slanting across the capping at the front of it.
-    for (const [y, z] of [[1.155, z0 - 0.16], [1.29, z0 - 0.075]]) fit(0.03, 0.026, 0.026, mats.inner, x - 0.026, y, z, 0.004);
+    for (const [out, y, z] of [[x - 0.026, 1.155, z0 - 0.16], [cabX(1.29) - 0.032, 1.29, z0 - 0.075]]) fit(0.03, 0.026, 0.026, mats.inner, out, y, z, 0.004);
     fit(0.02, 0.2, 0.032, mats.inner, x - 0.046, 1.2225, z0 - 0.1175, 0.008).rotation.x = 0.56;
     fit(0.014, 0.046, 0.026, mats.inner, cabX(1.31) - 0.034, 1.304, -0.24, 0.004);
     fit(0.012, 0.016, 0.014, MAT.galv, cabX(1.31) - 0.043, 1.31, -0.24);
@@ -448,7 +448,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       box(T.side - T.boxIn + 0.02, 0.012, len, paint, (s * (T.side + 0.03 + T.boxIn + 0.01)) / 2, T.box - 0.006, mid); // the wheel box: its top, its inner face with a rolled edge between them
       box(0.012, T.box - T.floor + 0.04, len, paint, s * (T.boxIn + 0.0085), (T.box + T.floor - 0.04) / 2 - 0.004, mid);
       add(new THREE.CylinderGeometry(0.0095, 0.0095, len, 8).rotateX(Math.PI / 2), paint, root).position.set(s * (T.boxIn + 0.0065), T.box - 0.0065, mid);
-      box(0.012, 0.5, len, MAT.chassis, s * (T.boxIn + 0.027), 0.69, mid); // dark on the wheel's side
+      box(0.012, 0.5, len - 0.08, MAT.chassis, s * (T.boxIn + 0.027), 0.69, mid + 0.04); // dark on the wheel's side, stopping short of the crossmember
       box(0.34, 0.012, len, MAT.chassis, s * 0.64, T.box - 0.02, mid);
       box(0.34, 0.36, 0.012, MAT.chassis, s * 0.64, 0.77, z0 - 0.004); // and ahead of the wheel, against the cab's back
       // The capping: a galvanised rail from the door to the tail, standing on the side, and the pieces under the cab's foot.
@@ -469,7 +469,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     heads(under.filter(clear), [1, 0, 0], 0.009, paint, { sides: [-1] });
     pair(flat([[0.75, 0.955], [TOR_SIDE.x, 0.955], ...SHOULDER, [TOR_SIDE.in, 1.216], [0.75, 1.216]], (x, y) => [x, y, T.front - 0.034], [0, 0, -1]), paint); // the tub's front corner, closed in behind the filler
     heads(row(13, (t) => [TOR_SIDE.x, 0.985, -0.66 - t * 1.0]), [1, 0, 0], 0.007, paint);
-    if (!passing) heads([[0.757, 1.26, T.front - 0.05], [0.757, 1.26, T.front - 0.115]], [0, 1, 0], 0.012, MAT.galv); // the brackets' bolts
+    heads([[0.757, 1.26, T.front - 0.05], [0.757, 1.26, T.front - 0.115]], [0, 1, 0], 0.012, MAT.galv); // the brackets' bolts
     // The filler, let in to the offside behind the door: a galvanised surround bent to the shoulder, the dish in it, and its cap leaning out with a ring round it
     // and the bar you turn it by.
     const { z: fz, half: fh, y0, y: fy } = TOR_FILLER;
@@ -534,7 +534,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       badge(root, { x: s * 0.61, y: 0.32, z: z + 0.0325, facing: -1, w: 0.16, h: 0.065, px: 600 }).rotation.set(0.06, Math.PI, 0);
       box(0.32, 0.03, 0.03, MAT.chassis, s * 0.61, 0.585, z + 0.05);
     }
-    lamp(L.reverse[0] + 0.12, L.reverse[1] - 0.001, L.reverse[2], z - 0.001, -1, mats.reverse); // the reversing lamp, on the nearside
+    lamp(L.reverse[0], L.reverse[1], L.reverse[2], z - 0.001, -1, mats.reverse); // the reversing lamp, on the nearside
     // The number plate on the nearside panel, a square one in two lines on a black backing, its lamp over it; the maker's oval opposite it.
     const [px, py] = [0.612, 0.865];
     box(0.293, 0.211, 0.006, MAT.chassis, px, py, z - 0.003);
@@ -602,7 +602,8 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
 }
 const D_BACK = TOR_DOOR.rear - 0.003;
 
-/** A chain a metre long along z as it is scaled to `down` metres: oval links, every other one turned a quarter round. */
+/** A chain a metre long along z as it is scaled to `down` metres: oval links, every other one turned a quarter round. Not the kit's `linkChainGeometry`, as
+ * its links are for a chain that hangs still: these are few-sided, and are true to shape only once the gate's pose has scaled them. */
 function chainLinks(): THREE.BufferGeometry {
   return cached('torGateChain', () => {
     const down = Math.hypot(TOR_GATE.height, TOR_GATE.pinY - TOR_GATE.hingeY - 0.03);
