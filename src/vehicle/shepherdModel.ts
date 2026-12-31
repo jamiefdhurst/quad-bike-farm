@@ -125,7 +125,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   addShepherdPegs(root, MAT);
   const stands = addShepherdStands(root, MAT);
   quad.userData.stand = (down: number, wheelAt: readonly number[]) => poseShepherdStands(stands, down, wheelAt); // quad.ts says how far down they are
-  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.07, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on the ends of her own pegs, her right shin clear of the silencer's guard, and side-saddle out past it (#611)
+  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.08, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], AG_PILLION.feet, AG_PILLION.knees); // her feet on the ends of her own pegs, her right shin clear of the silencer's guard, and side-saddle out past it (#611)
 
   // The bars and the upper fork, turning with the steering; the headlamp, the front rack and mudguard, the speedo and the pod's mount are on them.
   const bars = new THREE.Group();
@@ -166,8 +166,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, AG_PILLION.y, AG_PILLION.z);
-  // The seat rises to a hump behind (#2339), the front of the rack beside it: she sits up on it.
-  pillionAnchor.userData.perch = { forward: 0, drop: -AG_PILLION.lift };
+  pillionAnchor.userData.perch = { forward: AG_PILLION.forward, drop: -AG_PILLION.up, side: AG_PILLION.side };
   root.add(pillionAnchor);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';

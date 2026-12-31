@@ -19,6 +19,7 @@ const ARMS = [
 
 const WIDE = { out: 0.25, back: 0.2 }; // m her hands go out and back on their way from somebody close in front of her to her helmet, and down again
 
+const NEAR = { out: -0.125, back: 0 }; // and the hand beside them as she sits side-saddle: in across the front of her, as out it was in their head
 const CLOSE_SECONDS = 0.3; // and how long she takes to bring the helmet back from in front of her when somebody gets on there
 
 /** Her putting it on: how far through, the headgear's timings, how she wears her goggles, and how far (0..1) she does it as with somebody close in front. */
@@ -41,6 +42,7 @@ interface DonningGirl extends DonningMixin {
   helmetWasOn?: boolean;
   helmetAnchor?: THREE.Object3D | null;
   behindSomeone?: boolean;
+  sideAngle: number;
   character: { id: string };
   rig: Pick<CharacterRig, 'bones'>;
   root: THREE.Object3D;
@@ -99,8 +101,10 @@ export const donningMethods: DonningMixin & ThisType<DonningGirl> = {
     // In her own frame: x to her left, y up, z forward, from the middle of the helmet's rim wherever it is now.
     root.worldToLocal(this.helmetAnchor.getWorldPosition(_rim));
     const wide = d.close * (1 - pose.k); // round the head of whoever is in front, not through it
+    const near = Math.abs(this.sideAngle) > 0.3 ? -Math.sign(this.sideAngle) : 0; // side-saddle they are beside her: that arm goes up in front of her
     for (const a of ARMS) {
-      _target.set(_rim.x + a.side * (pose.hand.x + WIDE.out * wide), _rim.y + pose.hand.y, _rim.z + pose.hand.z - WIDE.back * wide);
+      const way = near === a.side ? NEAR : WIDE;
+      _target.set(_rim.x + a.side * (pose.hand.x + way.out * wide), _rim.y + pose.hand.y, _rim.z + pose.hand.z - way.back * wide);
       root.localToWorld(_target);
       root.worldToLocal(b[a.arm].getWorldPosition(_shoulder));
       // Elbows out to the sides and down, holding it up; at the strap, down under her hands, or her forearms come across her face.
