@@ -110,8 +110,8 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   }), 0.0030, { bend: 0.004, steps: 1, radial: 5 });
   const three: [number, number][] = [[0, 0.034], [0.018, 0.034], [0.008, 0.020], [0.019, 0.013], [0.015, 0.001], [0, 0.002]];
   const five: [number, number][] = [[0.046, 0.034], [0.029, 0.034], [0.028, 0.019], [0.043, 0.020], [0.045, 0.004], [0.027, 0.001]];
-  put(merged([1, -1].flatMap((s) => [three, five].map((f) => figure(f, s, s > 0 ? 0.560 : 0.500)))), M.chrome, root);
-  put(mergeGeometries([1, -1].map((s) => stuck(sheet.badge, 0.250, bonnet, [s * 0.5, 1.072, s > 0 ? 0.735 : 0.690], [-s, 0, 0], [0, 0, -s], [8, 5], 0.0014))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
+  put(merged([1, -1].flatMap((s) => [three, five].map((f) => figure(f, s, s > 0 ? 0.658 : 0.757)))), M.chrome, root);
+  put(mergeGeometries([1, -1].map((s) => stuck(sheet.badge, 0.250, bonnet, [s * 0.5, 1.072, s > 0 ? 0.795 : 0.620], [-s, 0, 0], [0, 0, -s], [8, 5], 0.0014))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
 }
 
 // The nose ------------------------------------------------------------------------
