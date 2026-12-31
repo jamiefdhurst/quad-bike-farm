@@ -299,62 +299,119 @@ const pick = (rnd: () => number, list: readonly string[]): string => list[Math.f
 /** A heart-based, pointed leaf's half width at `t`: broad near its foot, drawn to a point. A nettle's. */
 const heart = (len: number, k: number) => (t: number): number => len * k * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t), 0.62)), 0.85);
 
+/** How a leaf's side veins are painted: how many pairs, the dark of the vein, the light on the pad of leaf beside it, and the vein's width in metres. */
+interface Veins { pairs: number; sunk: string; pad: string; width: number }
+
+/** A line through `pts`, each point given the way the line runs there. */
+const through = (pts: readonly Pt[]): Along[] => pts.map((p, i) => {
+  const from = pts[Math.max(0, i - 1)] ?? p;
+  const to = pts[Math.min(pts.length - 1, i + 1)] ?? p;
+  return { p, a: Math.atan2(to[1] - from[1], to[0] - from[0]) };
+});
+
+/**
+ * Side veins over a `leaf` painted along `line` with the same `half` (#1567): pairs leaving the midrib and curving up towards the tip, each sunk between
+ * two raised pads of leaf, so it is drawn as a dark line with the light catching the pad on its tip side.
+ */
+function sideVeins(g: CanvasRenderingContext2D, line: readonly Along[], half: (t: number) => number, { pairs, sunk, pad, width }: Veins): void {
+  const beside = (t: number, off: number): Pt => { const { p: [x, y], a } = sprigAt(line, t); return [x - Math.sin(a) * off, y + Math.cos(a) * off]; };
+  const step = 0.8 / pairs;
+  for (let i = 0; i < pairs; i++) {
+    for (const side of [-1, 1]) {
+      const t = 0.05 + (i + 0.22 * Math.sin(i * 2.7 + side)) * step; // never ruled evenly, nor quite opposite
+      const vein = (at: number): Along[] => through([beside(at, 0), beside(at + step * 0.45, side * half(at + step * 0.45) * 0.45), beside(at + step * 1.3, side * half(at + step * 1.3) * 0.84)]);
+      band(g, vein(t + step * 0.42), width * 2.4, width, pad);
+      band(g, vein(t), width, width * 0.6, sunk);
+    }
+  }
+}
+
+/** A stem along `line` with a light edge and a dark groove down it, `w0` wide at its foot and `w1` at its top, so it is round and not a flat stripe (#1567). */
+function groovedStem(g: CanvasRenderingContext2D, line: readonly Along[], w0: number, w1: number, fill: string, lit: string, groove: string): void {
+  const shifted = (k: number): Along[] => line.map(({ p: [x, y], a }, i) => {
+    const w = (w0 + ((w1 - w0) * i) / (line.length - 1)) * k;
+    return { p: [x - Math.sin(a) * w, y + Math.cos(a) * w], a };
+  });
+  band(g, line, w0, w1, fill);
+  band(g, shifted(0.28), w0 * 0.36, w1 * 0.36, lit);
+  band(g, shifted(-0.16), w0 * 0.2, w1 * 0.2, groove);
+}
+
 /**
  * A nettle sprig: five square stems from one foot, leaning a little apart, each with pairs of coarsely toothed, heart-based pointed leaves all the
  * way up, the pairs turned a right angle each node so one pair is held out to the sides, drooping at their tips, and the next hangs towards you,
- * the leaves smaller and closer higher up, a drooping tuft of young leaves at the top and green catkin strings hanging from the upper nodes.
- * After the Wildlife Trusts' and Woodland Trust's stinging nettle pages.
+ * the leaves smaller and closer higher up, a tuft of young leaves at the top and thin beaded catkins drooping from the upper nodes. Each leaf has its
+ * side veins sunk between raised pads (#1567). After the Wildlife Trusts' and Woodland Trust's stinging nettle pages, and photographs of *Urtica dioica*
+ * on Wikimedia Commons.
  */
 function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const dark = { fill: ['#22361a', '#283d1d'], light: ['#2e4723', '#334c26'], rib: '#3a5430' };
-  const lit = { fill: ['#2d4823', '#33502a', '#3a5a2e', '#304b26'], light: ['#45663a', '#4b6e3e', '#42603a'], rib: '#55744a' };
+  const dark = { fill: ['#2a4422', '#2f4b26'], light: ['#3a592e', '#406033'], rib: '#5d7c4a', sunk: 'rgba(26,44,20,0.7)', pad: 'rgba(96,130,74,0.2)' };
+  const lit = { fill: ['#294823', '#2e4f27', '#33552b', '#2b4b25'], light: ['#375a2e', '#3c6032', '#35572c'], rib: '#61804b', sunk: 'rgba(34,66,28,0.72)', pad: 'rgba(120,156,92,0.24)' };
   for (let s = 0; s < 5; s++) {
     const tone = s < 2 ? dark : lit; // the two behind darker
     const foot = (rnd() - 0.5) * 0.1;
     const h = 0.62 + rnd() * 0.2;
     const stem = bentLine(foot, 0, Math.PI / 2 - (foot * 2.2 + (rnd() - 0.5) * 0.25), h, (rnd() - 0.5) * 0.2, 8);
-    band(g, stem, 0.01, 0.005, s < 2 ? '#2e3a20' : pick(rnd, ['#3e5228', '#44552c', '#4a4a2c']));
-    const nodes = 8;
+    if (s < 2) groovedStem(g, stem, 0.011, 0.006, '#3a4a28', '#4e6236', '#27341b');
+    else groovedStem(g, stem, 0.012, 0.007, pick(rnd, ['#55703a', '#5c7040', '#66603c']), '#86a05c', '#3a4c28');
+    const veined = (line: readonly Along[], l: number, k: number, teeth: number): void => {
+      leaf(g, line, heart(l, k), { fill: pick(rnd, tone.fill), light: pick(rnd, tone.light), rib: tone.rib, teeth, cut: 0.26 });
+      sideVeins(g, line, heart(l, k), { pairs: l > 0.07 ? 5 : 3, sunk: tone.sunk, pad: tone.pad, width: Math.max(0.0013, l * 0.018) });
+      band(g, line.slice(0, -1), Math.max(0.0022, l * 0.03), 0.001, tone.rib); // the midrib again, over where the side veins leave it
+    };
+    const nodes = 7;
+    const start = rnd() * 0.6; // each stem's lowest leaves at a height of their own, so the clump has no level foot
     for (let n = 0; n < nodes; n++) {
-      const f = Math.pow((n + 0.6) / (nodes + 0.2), 0.8);
+      const f = Math.pow((n + 0.7 + start) / (nodes + 0.8), 0.8);
       const { p: [x, y], a } = sprigAt(stem, f);
-      const len = (0.12 - 0.065 * f) * (0.85 + rnd() * 0.3);
-      const paint = (ang: number, l: number, droop: number, k: number): void => {
-        leaf(g, bentLine(x, y, ang, l, droop, 8), heart(l, k), { fill: pick(rnd, tone.fill), light: pick(rnd, tone.light), rib: tone.rib, teeth: 11, cut: 0.2 });
-      };
-      if (n % 2 === 0) { // a pair held out either side, up at the stem and drooping to their tips
-        const up = 0.25 + f * 0.25 + rnd() * 0.2;
-        paint(a - Math.PI / 2 + up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
-        paint(a + Math.PI / 2 - up, len, 0.7 + rnd() * 0.5 - f * 0.3, 0.34);
-      } else { // the next pair turned towards you and away: one hangs foreshortened in front of the stem
-        paint(-Math.PI / 2 + (rnd() - 0.5) * 1.1, len * 0.6, 0.2, 0.5);
+      const len = (0.135 - 0.07 * f) * (0.85 + rnd() * 0.3) * (n === 0 ? 0.72 : 1); // the lowest leaves are the oldest, small and going
+      if (f > 0.4 && f < 0.92 && rnd() < 0.6) { // catkins from the axils behind the leaves, thin strings of tiny flowers curving over and down
+        for (const side of [-1, 1]) {
+          const string = bentLine(x, y, Math.PI / 2 - side * (1.4 + rnd() * 0.4), 0.05 + rnd() * 0.035, 1.3, 6);
+          for (let t = 0.1; t <= 1; t += 0.11) { const { p } = sprigAt(string, t); dot(g, p[0], p[1], 0.002 + rnd() * 0.0012, pick(rnd, ['#66803f', '#738b4c', '#5b7238'])); }
+        }
       }
-      if (f > 0.4 && f < 0.92 && rnd() < 0.55) { // catkins from the axils, thin green strings hanging
-        for (const side of [-1, 1]) band(g, bentLine(x, y, -Math.PI / 2 + side * (0.4 + rnd() * 0.5), 0.07 + rnd() * 0.04, 0, 3), 0.006, 0.004, pick(rnd, ['#6a7a40', '#728246', '#62723a']));
+      if (n % 2 === 0) { // a pair held out either side, up at the stem and drooping to their tips
+        for (const side of [-1, 1]) {
+          const up = 0.1 + f * 0.3 + rnd() * 0.5;
+          veined(bentLine(x, y, a - side * (Math.PI / 2 - up), len * (0.9 + rnd() * 0.2), 0.8 + rnd() * 0.7 - f * 0.3, 8), len, 0.36, 9);
+        }
+      } else { // the next pair turned towards you and away: one hangs foreshortened in front of the stem
+        veined(bentLine(x, y, -Math.PI / 2 + (rnd() - 0.5) * 1.3, len * 0.75, 0.2, 8), len * 0.75, 0.42, 8);
       }
     }
     const { p: [tx, ty], a: ta } = sprigAt(stem, 1);
-    for (let k = 0; k < 4; k++) { // the young leaves at the top, folded and hanging
-      const ang = ta + (k - 1.5) * 0.9; // set off outwards and hanging, not held up
-      const l = 0.035 + rnd() * 0.02;
-      leaf(g, bentLine(tx, ty, ang, l, 1.6, 6), heart(l, 0.32), { fill: pick(rnd, lit.light), light: '#55744a', rib: '#5f7f50', teeth: 6, cut: 0.2 });
+    for (const off of [-1.35, 1.25, -0.4, 0.5]) { // the young leaves at the top, held up and out round the growing tip
+      const l = (Math.abs(off) > 1 ? 0.042 : 0.03) + rnd() * 0.012;
+      veined(bentLine(tx, ty - 0.006, ta + off + (rnd() - 0.5) * 0.3, l, 0.6, 6), l, 0.27, 6);
     }
   }
 }
 
 /**
- * A broad-leaved dock's leaf seen from above, its foot at the bottom: a big oblong blade with a heart-shaped foot, a blunt tip and a wavy edge, a
- * pale or red midrib and side veins curving to the tip. A dock's rosette is these lying out from its root. After the RHS's and NatureSpot's pages.
+ * A broad-leaved dock's leaf seen from above, its foot at the bottom: a big oblong blade with a heart-shaped foot on a short red stalk, a blunt tip and
+ * a wavy edge, a pale or red midrib and side veins curving to the tip with the leaf raised between them, rust spots and a hole or two where it has been
+ * eaten (#1567). A dock's rosette is these lying out from its root. After the RHS's and NatureSpot's pages and photographs of *Rumex obtusifolius* on Wikimedia Commons.
  */
-function paintDockLeaf(g: CanvasRenderingContext2D): void {
+function paintDockLeaf(g: CanvasRenderingContext2D, rnd: () => number): void {
   const len = DOCK_LEAF.h * 0.97;
-  const line = bentLine(0, 0, Math.PI / 2, len, 0, 12);
-  const half = (t: number): number => DOCK_LEAF.w * 0.47 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94) ** 0.8), 0.5) * (1 + 0.06 * Math.sin(t * 26));
-  leaf(g, line, half, { fill: '#344f27', light: '#435c2f', rib: '#8a5a40' });
-  for (let t = 0.1; t < 0.9; t += 0.075) { // the side veins, curving up to the tip
-    for (const side of [-1, 1]) band(g, bentLine(0, sprigAt(line, t).p[1], Math.PI / 2 - side * 1.05, half(t) * 0.95, -0.35, 4), 0.003, 0.001, '#4b6337');
+  const line = bentLine(0, 0, Math.PI / 2, len, 0.05, 16);
+  const from = 0.07; // the blade starts this far up its stalk, so the heart of the rosette is stalks and shade
+  const blade = Array.from({ length: 17 }, (_, i) => sprigAt(line, from + ((1 - from) * i) / 16));
+  const half = (t: number): number => DOCK_LEAF.w * 0.45 * Math.min(1, (t / 0.07) ** 0.5, (Math.max(0, 1.004 - t) / 0.16) ** 0.6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.07 + t * 0.93) ** 0.76), 0.5) * (1 + 0.05 * Math.sin(t * 23) + 0.03 * Math.sin(t * 41 + 1));
+  leaf(g, blade, half, { fill: '#41632f', light: '#52763a', rib: '#9a6a4a', teeth: 22, cut: 0.05 });
+  sideVeins(g, blade, half, { pairs: 8, sunk: 'rgba(40,66,30,0.36)', pad: 'rgba(140,170,98,0.2)', width: 0.0021 });
+  for (let i = 0; i < 34; i++) { // rust spots and paler patches, small and uneven
+    const t = 0.12 + rnd() * 0.8;
+    const { p: [x, y] } = sprigAt(blade, t);
+    dot(g, x + (rnd() - 0.5) * 1.7 * half(t), y, 0.002 + rnd() * 0.0035, i % 3 ? 'rgba(112,58,38,0.5)' : 'rgba(150,170,96,0.35)');
   }
-  band(g, line.slice(0, 4), 0.012, 0.007, '#8a4a32'); // the stalk and foot of the midrib, red
+  band(g, blade.slice(0, -1), 0.0075, 0.002, '#8d9a62');
+  band(g, blade.slice(0, 7), 0.0085, 0.003, '#8a5c40'); // red low down, going green up the leaf
+  band(g, line.slice(0, 4), 0.017, 0.009, '#7c4a34'); // the stalk and foot of the midrib, red
+  g.globalCompositeOperation = 'destination-out';
+  for (const [t, off, r] of [[0.62, 0.55, 0.009], [0.67, 0.68, 0.006], [0.36, -0.6, 0.007]] as const) { const { p: [x, y] } = sprigAt(blade, t); dot(g, x + off * half(t), y, r, '#000000'); } // where it has been eaten
+  g.globalCompositeOperation = 'source-over';
 }
 
 /**
@@ -373,12 +430,20 @@ function paintDock(g: CanvasRenderingContext2D, rnd: () => number): void {
   for (const [f, side] of [[0.1, 1], [0.2, -1], [0.32, 1]] as const) { // narrow leaves low on the stem
     const { p: [x, y], a } = sprigAt(stem, f);
     const l = 0.2 - f * 0.25;
-    leaf(g, bentLine(x, y, a - side * 0.8, l, 0.5, 6), (t) => l * 0.17 * Math.sin(Math.PI * t ** 0.8), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#8a4a32' });
+    const line = bentLine(x, y, a - side * 0.8, l, 0.5, 6);
+    const half = (t: number): number => l * 0.17 * Math.sin(Math.PI * t ** 0.8) * (1 + 0.12 * Math.sin(t * 19));
+    leaf(g, line, half, { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#8a4a32' });
+    sideVeins(g, line, half, { pairs: 6, sunk: 'rgba(38,62,28,0.6)', pad: 'rgba(130,156,92,0.2)', width: 0.0018 });
   }
   const whorls = (line: readonly Along[], from: number, step: number, r: number, rust = rusts[Math.floor(rnd() * rusts.length)] ?? []): void => {
     for (let t = from; t <= 1; t += step) {
       const { p: [x, y] } = sprigAt(line, t);
-      for (let k = 0; k < 4; k++) dot(g, x + (rnd() - 0.5) * r * 3, y + (rnd() - 0.5) * r * 1.4, r * (0.7 + rnd() * 0.4), pick(rnd, rust));
+      const near = r * (1.15 - 0.45 * t); // finer to the tip
+      for (let k = 0; k < 8; k++) { // three-winged seeds, each dark with the light on its upper edge
+        const [sx, sy, size] = [x + (rnd() - 0.5) * near * 3.4, y + (rnd() - 0.5) * step * 0.16, near * (0.5 + rnd() * 0.3)];
+        dot(g, sx, sy, size, pick(rnd, rust));
+        dot(g, sx - size * 0.2, sy + size * 0.35, size * 0.55, 'rgba(146,112,80,0.5)');
+      }
     }
   };
   for (let f = 0.44; f < 0.96; f += 0.06) { // short branches held up close to the stem, so the spire is open and narrow
@@ -494,62 +559,93 @@ function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
 }
 
 /**
- * Cow parsley in flower: a skirt of fern-like, finely divided leaves arching out at its foot, three hollow stems flushed purple low down and
- * branching near the top, and on each branch a domed head of rays, each ray carrying a little dome of white flowers, so a head is a frothy white
- * plate with lace at its edge. After the Woodland Trust's, Kent Wildlife Trust's and Plantlife's cow parsley pages.
+ * Cow parsley in flower: a skirt of fern-like leaves arching up and out at its foot, each cut into pairs of toothed leaflets with light between them, three
+ * grooved green stems that branch from a small leaf at each joint, and on each branch a head of rays, every ray ending in a small dome of white flowers of
+ * its own with sky between it and the next (#1567). A stem is about two pixels of the page wide and a branch over one, which with the wash under them (`SPRIG_WASH`) still show at 10 m. After the Woodland
+ * Trust's, Kent Wildlife Trust's and Plantlife's cow parsley pages, and photographs of *Anthriscus sylvestris* on Wikimedia Commons.
  */
 function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
-  const greens = ['#3e6036', '#45663a', '#4b6c40'];
-  const lights = ['#587a4a', '#60804e', '#5c7c4c'];
-  const fern = (line: readonly Along[], len: number): void => { // a broad triangle, two or three times cut into toothed leaflets: lace
-    band(g, line, 0.004, 0.0015, '#4a6a3e');
-    for (let t = 0.1; t < 0.96; t += 0.09) {
+  const greens = ['#35572a', '#3f642e', '#4a6f34', '#5d7436'];
+  const lights = ['#4d7438', '#5a8040', '#668a48', '#82904a'];
+  const leaflet = (line: readonly Along[], l: number): void => {
+    const half = (q: number): number => l * 0.27 * Math.sin(Math.PI * Math.min(1, q + 0.04) ** 0.75);
+    leaf(g, line, half, { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#2c4a24', teeth: 4, cut: 0.5 });
+  };
+  const fern = (line: readonly Along[], len: number): void => { // a broad triangle, twice cut, its leaflets in pairs with gaps between
+    const pairs = len > 0.2 ? 6 : 4;
+    for (let i = 0; i < pairs; i++) {
+      const t = 0.27 + (0.66 * i) / pairs;
       const { p: [x, y], a } = sprigAt(line, t);
+      const full = len * 0.5 * (1 - t) ** 0.8;
       for (const side of [-1, 1]) {
-        const l = len * 0.5 * (1 - t) ** 0.9;
-        const pinna = bentLine(x, y, a + side * 1.05, l, 0.25, 5);
-        band(g, pinna, 0.002, 0.001, '#4a6a3e');
-        for (let k = 0.2; k < 1; k += 0.27) {
+        const ang = a + side * (0.95 + rnd() * 0.15);
+        const dip = -Math.sin(ang) + 0.3; // one hanging towards the ground is cut short of it, or the card's bottom edge cuts it off level (#1567)
+        const l = dip > 0.3 ? Math.min(full, Math.max(0.012, ((y - 0.022) * 0.72) / dip)) : full;
+        const pinna = bentLine(x, y, ang, l, 0.25, 6);
+        if (l > 0.05) for (const k of [0.3, 0.58]) { // the bigger ones cut again
           const { p: [px, py], a: pa } = sprigAt(pinna, k);
-          for (const s2 of [-1, 1]) {
-            const ll = l * 0.36 * (1.1 - k);
-            leaf(g, bentLine(px, py, pa + s2 * 0.9, ll, 0.2, 4), (q) => ll * 0.38 * Math.sin(Math.PI * q ** 0.8), { fill: pick(rnd, greens), light: pick(rnd, lights), rib: '#587a4a', teeth: 4, cut: 0.5 });
-          }
+          for (const s2 of [-1, 1]) leaflet(bentLine(px, py, pa + s2 * 0.85, l * 0.42 * (1.2 - k), 0.1, 5), l * 0.42 * (1.2 - k));
         }
+        leaflet(l > 0.05 ? pinna.slice(3) : pinna, l * (l > 0.05 ? 0.42 : 1));
+        band(g, pinna, 0.0026, 0.0012, '#527a3a');
       }
     }
+    leaflet(bentLine(sprigAt(line, 0.88).p[0], sprigAt(line, 0.88).p[1], sprigAt(line, 0.88).a, len * 0.16, 0, 4), len * 0.16);
+    band(g, line, 0.0055, 0.0025, '#5d8640');
   };
-  for (let i = 0; i < 6; i++) { // the skirt of leaves
-    const side = i % 2 ? 1 : -1;
-    const up = 0.35 + rnd() * 0.55;
-    const len = 0.24 + rnd() * 0.1;
-    fern(bentLine(0, 0.01, side > 0 ? up : Math.PI - up, len, 0.6, 8), len);
-  }
-  const umbel = (cx: number, cy: number, r: number): void => {
-    for (let j = 0; j < 9; j++) {
-      const u = (j / 8) * 2 - 1;
-      const ex = cx + u * r;
-      const ey = cy + r * (0.3 + 0.32 * Math.sqrt(1 - u * u)); // the umbellets on a shallow dome
-      band(g, [{ p: [cx, cy], a: Math.atan2(ey - cy, ex - cx) }, { p: [ex, ey], a: Math.atan2(ey - cy, ex - cx) }], 0.0025, 0.0018, '#7f9a5a');
-      for (let k = 0; k < 9; k++) dot(g, ex + (rnd() - 0.5) * 0.026, ey + rnd() * 0.012 - 0.002, 0.0055, pick(rnd, ['#f3f1e4', '#ffffff', '#e4e2d2', '#cfcdb8']));
+  const umbel = (cx: number, cy: number, r: number, tilt: number): void => {
+    const heads: Pt[] = [];
+    for (const [row, n] of [[1, 5], [0, 6]] as const) { // the far side of the plate, then the near, set between
+      for (let j = 0; j < n; j++) {
+        const u = (j / (n - 1)) * 2 - 1;
+        const ex = u * r * (row ? 0.8 : 1);
+        const ey = r * (0.42 + 0.3 * Math.sqrt(1 - u * u * 0.9)) + row * r * 0.3 + (rnd() - 0.5) * 0.005 + ex * tilt;
+        heads.push([cx + ex, cy + ey]);
+      }
+    }
+    for (const [ex, ey] of heads) band(g, through([[cx, cy], [cx + (ex - cx) * 0.6, cy + (ey - cy) * 0.52], [ex, ey]]), 0.0022, 0.0032, '#587c40');
+    for (const [ex, ey] of heads) {
+      const w = 0.0088 + rnd() * 0.002;
+      for (let k = 0; k < 4; k++) dot(g, ex + (k / 3 - 0.5) * 1.5 * w, ey - 0.0035, 0.0038, '#aab88c'); // the green-grey underside of the little head
+      for (let k = 0; k < 9; k++) dot(g, ex + (rnd() - 0.5) * 2.1 * w, ey + rnd() * 0.009, 0.002 + rnd() * 0.0012, pick(rnd, ['#fbfaf2', '#f0f0e2', '#dcdec8', '#c0c8a4']));
     }
   };
+  const small: Array<[Along, number]> = [];
   for (let s = 0; s < 3; s++) {
     const foot = (s - 1) * 0.02;
-    const h = 0.8 + rnd() * 0.12;
-    const stem = bentLine(foot, 0, Math.PI / 2 + (s - 1) * 0.12 + (rnd() - 0.5) * 0.08, h, (rnd() - 0.5) * 0.1, 8);
-    band(g, stem, 0.006, 0.004, '#6f9a55');
-    band(g, stem.slice(0, 2), 0.0065, 0.006, '#5f7a48'); // a little darker at its foot
-    const { p: [bx, by], a: ba } = sprigAt(stem, 0.8);
-    const side = s % 2 ? 1 : -1;
-    const branch = bentLine(bx, by, ba + side * (0.5 + rnd() * 0.2), 0.14 + rnd() * 0.04, -0.2, 4);
-    band(g, branch, 0.004, 0.003, '#6f9a55');
-    const { p: [ex, ey] } = sprigAt(stem, 1);
-    umbel(ex, ey, 0.06 + rnd() * 0.015);
-    const { p: [qx, qy] } = sprigAt(branch, 1);
-    umbel(qx, qy, 0.045 + rnd() * 0.015);
+    const h = 0.79 + rnd() * 0.1;
+    const stem = bentLine(foot, 0, Math.PI / 2 - (s - 1) * 0.17 + (rnd() - 0.5) * 0.06, h, (rnd() - 0.5) * 0.14, 10);
+    const arms: Array<[Along, number]> = [[sprigAt(stem, 1), 0.074 + rnd() * 0.01]];
+    const first = s % 2 ? 1 : -1;
+    for (const [f, side, l] of [[0.62, first, 0.25], [0.78, -first, 0.15]] as const) {
+      const at = sprigAt(stem, f);
+      const branch = bentLine(at.p[0], at.p[1], at.a - side * (0.5 + rnd() * 0.2), l * (0.9 + rnd() * 0.2), -0.3, 5);
+      groovedStem(g, branch, 0.008, 0.0062, '#4f7836', '#719a4e', '#3c5e2a');
+      arms.push([sprigAt(branch, 1), 0.056 + rnd() * 0.012]);
+      small.push([{ p: at.p, a: at.a - side * 1.1 }, 0.1]);
+    }
+    groovedStem(g, stem, 0.0128, 0.0095, '#4c7534', '#719a4e', '#385a28');
+    band(g, stem.slice(0, 5), 0.009, 0.002, 'rgba(112,62,78,0.55)'); // flushed purple low down
+    small.push([{ p: sprigAt(stem, 0.46).p, a: sprigAt(stem, 0.46).a + first * 0.7 }, 0.18]);
+    for (const [{ p: [x, y], a }, r] of arms) umbel(x, y, r, (Math.PI / 2 - a) * -0.35);
+  }
+  for (const [{ p: [x, y], a }, len] of small) fern(bentLine(x, y, a, len, 0.5, 8), len); // a small leaf at each joint
+  // The skirt, over the stems' feet: a few whole fronds of uneven length with ground to be seen between them, none reaching the ground at its sides or as high
+  // as the short cards that lie out round the foot are cut (`SPRIG`'s `lowV`), so no card ends its leaves on a straight line.
+  for (const [side, up, len] of [[1, 0.62, 0.27], [-1, 0.78, 0.31], [1, 1.12, 0.29], [-1, 1.3, 0.25], [-1, 0.6, 0.2], [1, 0.5, 0.17]] as const) {
+    const at = up + (rnd() - 0.5) * 0.1;
+    fern(bentLine(0, 0.03, side > 0 ? at : Math.PI - at, len, 0.4, 8), len);
   }
 }
+
+/** What each sprig's clear ground is washed with, too faint to be drawn (`alphaTest`), from its foot to its top: what the smaller mipmaps mix a leaf's edge with (#1567). */
+const SPRIG_WASH: Partial<Record<WeedKind | 'dockLeaf', readonly [string, string]>> = {
+  nettle: ['#33552b', '#3b5f32'], parsley: ['#48702f', '#8ba06a'], dock: ['#5e4430', '#5e4430'], dockLeaf: ['#4a6c35', '#4a6c35'],
+};
+/** How strong that wash is: under the material's `alphaTest` with room to spare, and strong enough to carry its colour and to hold a thin stem at 10 m. */
+const WASH = 0.16;
+/** How dark each sprig's foot is and how far up it goes (a share of its height). Cow parsley's leaves are all at its foot, so its shade is lighter and lower (#1567). */
+const FOOT_SHADE: Partial<Record<WeedKind | 'dockLeaf', readonly [number, number]>> = { nettle: [0.5, 0.14], parsley: [0.45, 0.08], dockLeaf: [0.55, 0.16] };
 
 /**
  * The weeds' sprigs on the Moor's page (#1422), each in its own column drawn in metres on its card (`SPRIG`), with its own seeded numbers so the
@@ -574,14 +670,26 @@ function drawWeedSprigs(g: CanvasRenderingContext2D, w: number, h: number): void
     g.clip();
     g.setTransform((cw - 2 * g0) / s.w, 0, 0, -(h - g0) / s.h, x0 + cw / 2, h); // metres on the card, from the middle of its foot, y up
     paint[kind](g, rnd);
+    const wash = SPRIG_WASH[kind];
+    if (wash) { // under the paint, so its own pixels are as they were painted
+      const ground = g.createLinearGradient(0, s.h * 0.6, 0, s.h * 0.85);
+      ground.addColorStop(0, wash[0]);
+      ground.addColorStop(1, wash[1]);
+      g.globalCompositeOperation = 'destination-over';
+      g.globalAlpha = WASH;
+      g.fillStyle = ground;
+      g.fillRect(-s.w, 0, 2 * s.w, s.h);
+      g.globalAlpha = 1;
+    }
     // A darker foot on every sprig, painted only over what is there: where it meets the ground it is in its own shade and the dirt splashed up
     // on it, so it sits in the ground rather than stood on it.
-    const shade = g.createLinearGradient(0, 0, 0, s.h * 0.22);
-    shade.addColorStop(0, 'rgba(30,26,16,0.6)');
+    const [deep, high] = FOOT_SHADE[kind] ?? [0.6, 0.22];
+    const shade = g.createLinearGradient(0, 0, 0, s.h * high);
+    shade.addColorStop(0, `rgba(30,26,16,${deep})`);
     shade.addColorStop(1, 'rgba(30,26,16,0)');
     g.globalCompositeOperation = 'source-atop';
     g.fillStyle = shade;
-    g.fillRect(-s.w / 2, 0, s.w, s.h * 0.22);
+    g.fillRect(-s.w / 2, 0, s.w, s.h * high);
     g.restore();
   }
 }
@@ -965,7 +1073,7 @@ function drawLandmarkLeaves(
 export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = MOOR_PAGE_HEIGHT): void {
   g.clearRect(0, 0, w, h);
   g.fillStyle = '#ffffff';
-  g.fillRect(MOOR_PAGE.white[0] * w, 0, (MOOR_PAGE.white[1] - MOOR_PAGE.white[0]) * w, h);
+  g.fillRect((WHITE_UV[0] - 0.008) * w, (WHITE_UV[1] - 0.016) * h, 0.016 * w, 0.032 * h); // round the one point it is read at (`coloured`), not its whole column: at 10 m the dock's leaf and the nettle on either side took it in as a white line (#1567)
   const seededRnd = (seed: number): (() => number) => { let v = seed; return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646; };
   const inColumn = (k: MoorColumn, draw: (bw: number) => void): void => {
     const x0 = MOOR_PAGE[k][0] * w;
@@ -1521,6 +1629,8 @@ function raisedTussock(random: Random, { height, blades, width, straw }: { heigh
 export function cottonHeadModel(): THREE.BufferGeometry {
   const heads = [0, 1, 2].map((k) => strip({ y: -1, yaw: (k * Math.PI) / 3, len: 2, width: 2, lean: 0, droop: 0, segs: 1, col: 'cotton', taper: 0 }));
   const stalk = strip({ y: -12, len: 11.2, width: 0.07, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0, shade: '#6f7f3c' }); // down to the tuft it stands over
+  const plain = stalk.getAttribute('uv');
+  for (let i = 0; i < plain.count; i++) plain.setXY(i, WHITE_UV[0], WHITE_UV[1]); // one point of the white patch, as `coloured` has it, not up its whole column (#1567)
   const geo = merge([...heads, stalk]);
   const normal = geo.getAttribute('normal');
   for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
@@ -1709,7 +1819,7 @@ function sprigClump(kind: WeedKind, random: Random, light: boolean, top = 1): TH
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  return leanNormalsUp(geo, 1.2);
+  return leanNormalsUp(geo, kind === 'grass' || kind === 'thistle' ? 1.2 : 2.6); // the leafy ones further, or one card is lit lime and the next near black (#1567)
 }
 
 /** The height each weed is made at (m): a nettle's, a grass tuft's and a cow parsley's to their tops, a dock's and a thistle's to their flowers. */

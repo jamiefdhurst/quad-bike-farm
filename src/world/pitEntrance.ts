@@ -180,6 +180,16 @@ export function bankRise(bank: SpoilBank | null | undefined, x: number, z: numbe
   return bank.h * profile * end * lump * gap;
 }
 
+/** How near two weeds may be dealt before one is moved off the other (m), and how far along the fence it goes: a clump's own width. */
+const WEEDS_APART = 0.2;
+const WEED_STEP = 0.45;
+/** Steps a weed dealt almost on top of an earlier one along the fence, away from the way (#1567): two plants in one spot read as neither. Takes no random number, so nothing dealt after moves. */
+function partWeeds(weeds: EntranceThing[], f: GateFrame): void {
+  weeds.forEach((w, i) => {
+    if (weeds.slice(0, i).some((o) => Math.hypot(o.u - w.u, o.v - w.v) < WEEDS_APART)) Object.assign(w, { v: w.v + Math.sign(w.v) * WEED_STEP }, f.at(w.u, w.v + Math.sign(w.v) * WEED_STEP));
+  });
+}
+
 /**
  * Where everything at the lane entrance stands, in game metres, from the lane gate (`gate`, quarry.js) and `reach`, how far out the lane's tarmac
  * begins (`laneReach`). Its own random stream, so the builder and the list of placed things deal the same. Returns
@@ -250,6 +260,7 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
   for (const p of barrier.posts) weed(bu + (random() - 0.5) * 0.5, p.side * (barrier.span + 0.3), 'nettle');
   for (const s of [-1, 1]) weed(su + 0.3, sign.v + s * (ENTRANCE.sign.w / 2 - 0.18), 'dock');
   for (const h of [-1, 1]) for (let i = 0; i < 8; i++) weed(E.hedge.u + 1.2 + random() * 0.6, h * (E.hedge.from + random() * (E.hedge.to - E.hedge.from)), kinds[Math.floor(random() * 3)]);
+  partWeeds(weeds, f);
   // Litter: snagged in the hedge, at the foot of the fence, and thrown on the verge by the mouth.
   // Snagged on the hedge's face towards the lane (its leaves reach about 1.3 m from its line), half in it, so it shows.
   const litter = [
