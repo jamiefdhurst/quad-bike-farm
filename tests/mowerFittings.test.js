@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { looseParts } from './helpers/looseParts.js';
+import { isSmallPart } from '../src/world/farDetail.ts';
 import { solids } from './helpers/sitSpots.js';
 import { MOWER_STOOD } from '../src/vehicle/mowerBody.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
@@ -68,5 +69,10 @@ describe('the mower’s fittings', () => {
       part(name).traverse((o) => { if (o.isMesh) (o.material.metalness > 0.3 ? metal : box).expandByObject(o, true); });
       expect(box.max.y, name).toBeGreaterThan(metal.isEmpty() ? 0 : metal.max.y);
     }
+  });
+  it('leaves its mats, knobs, bolts and belt out from across the farm, so it is drawn there in no more than 26,000 triangles', () => {
+    let left = 0;
+    model.traverseVisible((o) => { if (o.isMesh && !isSmallPart(o) && !o.userData.farOff) left += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
+    expect(left).toBeLessThanOrEqual(26000);
   });
 });

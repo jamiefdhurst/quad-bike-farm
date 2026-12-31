@@ -116,7 +116,7 @@ export function addMowerNose(root: THREE.Object3D, black: THREE.Material, hole: 
   for (const s of [1, -1]) {
     // (its light shines from the middle of its box: quadModel.ts addHeadlightBeams)
     const face = [[1, 0], [0.72, 0.0042], [0.34, 0.0066]].map(([k, out]) => loop(L.w * k, L.h * k, 0.018 * k, L.x, L.z - 0.0015 + out));
-    const glass = mergeGeometries([netSkin(face.map((r) => [...r, r[0]]), { crease: 1, flip: true }), stripped(capRing(face[2], [0, 0, 1]))]);
+    const glass = mergeGeometries([netSkin(face.map((r) => [...r, r[0]]), { crease: 1, flip: true }), stripped(capRing(face[2], [0, 0, 1])), ...[-2, -1, 0, 1, 2].map((i) => stripped(rib(0.0045, L.h * 0.84, 0.003, L.x + i * L.w * 0.155, L.y, L.z + 0.0052 - Math.max(0, L.x + i * L.w * 0.155 - 0.128) * 0.42)))]); // ribbed, as the real one's is
     put(s > 0 ? glass : onRight(glass), lensMat, root, 'lens');
   }
   put(box(0.072, 0.052, 0.004, 0, L.y - 0.006, L.z + 0.0005, 0.0012), hole, root);
@@ -164,8 +164,8 @@ export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint
     turned([cx, cy - 0.006, cz], [cx, cy + 1, cz], [[0.0270, 0], [0.0270, 0.012], [0.0300, 0.013], [0.0300, 0.026], [0.0270, 0.0300], [0.0110, 0.0315], [0.0001, 0.0315]], 16),
     ...Array.from({ length: 8 }, (_, i) => rib(0.004, 0.012, 0.006, 0.0296, 0, 0).rotateY((i / 8) * Math.PI * 2).translate(cx, cy + 0.0135, cz)),
   ]), black, root);
-  // Along the foot of the tunnel, the fold it is bolted down by, with the bolts.
-  put(bothSides(merged([-0.440, -0.180, 0.060].flatMap((z) => [turned([0.1445, 0.410, z], [1, 0.410, z], [[0.0085, 0], [0.0085, 0.005], [0.0060, 0.0075], [0.0001, 0.008]], 7)]))), steel, root).userData.farOff = true;
+  // Along the foot of the tunnel, the fold it is bolted down by, with the bolts, and the two that hold its front plate.
+  put(bothSides(merged([[0.410, -0.440], [0.410, -0.180], [0.410, 0.060], [0.640, 0.075], [0.760, 0.020]].flatMap(([y, z]) => [turned([0.1445, y, z], [1, y, z], [[0.0085, 0], [0.0085, 0.005], [0.0060, 0.0075], [0.0001, 0.008]], 7)]))), steel, root).userData.farOff = true;
   for (const m of [body, top]) m.updateMatrixWorld(true);
   const wide = 0.205;
   stickers(root, sheet, [
