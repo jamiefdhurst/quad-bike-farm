@@ -196,7 +196,7 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   ]), MAT.steel, root);
   partMark(root, 'gearPedal', -0.184, 0.262, 0.020);
   put(turned([-0.166, 0.262, 0.020], [-1, 0.262, 0.020], [[0.0001, 0], [0.0095, 0.001], [0.0110, 0.005], [0.0110, 0.032], [0.0085, 0.036], [0.0001, 0.037]], 12), MAT.rubber, root);
-  put(rod([-0.066, PLOVER_STAND.y, PLOVER_STAND.z], [0.066, PLOVER_STAND.y, PLOVER_STAND.z], 0.0125, 8), paint, root); // the stand's pivot, across under the lower tubes
+  put(rod([-0.066, PLOVER_STAND.y, PLOVER_STAND.z], [0.066, PLOVER_STAND.y, PLOVER_STAND.z], 0.0125, 6), paint, root); // the stand's pivot, across under the lower tubes
   return brakeRod;
 }
 
@@ -214,9 +214,9 @@ export function addPloverStand(root: THREE.Object3D, paint: THREE.Material): THR
   root.add(stand);
   const leg: Vec3[] = [[0.050, 0, 0], [0.076, -S.long * 0.62, 0], [0.082, -S.long, 0], [S.foot, -S.long, 0]];
   const bar = S.long * 0.60;
-  const spring = [rod([0.036, -0.006, 0.004], [0.046, -bar, 0.004], 0.0018, 4), rod([0.0375, -0.020, 0.004], [0.0440, -bar + 0.014, 0.004], 0.0064, 7)];
-  const mesh = put(merged([...pair(leg, S.r, { bend: 0.020, steps: 3, radial: 7 }), rod([-0.075, -bar, 0], [0.075, -bar, 0], 0.0085, 7), ...spring]), paint, stand);
-  mesh.userData.spring = spring.reduce((n, g) => n + g.attributes.position.count, 0); // the last of its points
+  const spring = [rod([0.036, -0.006, 0.004], [0.046, -bar, 0.004], 0.0018, 3), sweepGeometry(Array.from({ length: 11 }, (_, i) => new THREE.Vector3(0.0375 + 0.00065 * i, -0.018 - ((bar - 0.030) * i) / 10, 0.004)), (_t, i) => (i % 2 ? 0.0070 : 0.0046), { radial: 5 })]; // its coils, as rings
+  const mesh = put(merged([...pair(leg, S.r, { bend: 0.020, steps: 2, radial: 7 }), rod([-0.075, -bar, 0], [0.075, -bar, 0], 0.0085, 6), ...spring]), paint, stand);
+  mesh.userData.spring = merged(spring).attributes.position.count; // the last of its points
   mesh.userData.farOff = true; // not to be made out from across the farm
   return stand;
 }
@@ -225,11 +225,14 @@ export function addPloverStand(root: THREE.Object3D, paint: THREE.Material): THR
 export function blackenStandSpring(stand: THREE.Object3D): void {
   for (const o of stand.children) {
     if (!(o instanceof THREE.Mesh)) continue;
-    const { color } = o.geometry.attributes;
+    const { color, position } = o.geometry.attributes;
     const from = color.count - o.userData.spring;
     for (let i = 0; i < color.count; i++) {
       if (i >= from) color.setXYZ(i, 0.10, 0.09, 0.10);
-      else color.setXYZ(i, color.getX(i) * 0.78, color.getY(i) * 0.75, color.getZ(i) * 0.72);
+      else {
+        const low = THREE.MathUtils.smoothstep(-position.getY(i) / PLOVER_STAND.long, 0.1, 1); // muddier down to the feet, worn to dull steel there
+        color.setXYZ(i, color.getX(i) * (0.80 - 0.18 * low), color.getY(i) * (0.76 - 0.36 * low), color.getZ(i) * (0.72 - 0.22 * low));
+      }
     }
   }
 }

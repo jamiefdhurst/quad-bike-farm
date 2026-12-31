@@ -144,6 +144,19 @@ describe('the old bike’s centre stand', () => {
     expect(Math.abs(new THREE.Box3().setFromObject(model.getObjectByName('wheel_rl').getObjectByName('spin'), true).min.y)).toBeLessThan(0.004);
   });
 
+  it('has a black spring by its left leg, all of it, and legs that are not', () => {
+    const { model } = mods.pictureModel(mods.PLOVER_SPEC);
+    const [mesh] = model.getObjectByName('stand').children;
+    const { position, color } = mesh.geometry.attributes;
+    const [black, green] = [[], []];
+    for (let i = 0; i < position.count; i++) (Math.max(color.getX(i), color.getY(i), color.getZ(i)) <= 0.11 ? black : green).push(new THREE.Vector3().fromBufferAttribute(position, i));
+    const box = new THREE.Box3().setFromPoints(black);
+    expect(box.min.x).toBeGreaterThan(0.025); // none of it on the other leg, the bar's far end or a foot
+    expect(box.max.x).toBeLessThan(0.055);
+    expect(box.max.y - box.min.y).toBeGreaterThan(0.05);
+    expect(green.some((p) => box.clone().expandByScalar(-0.006).containsPoint(p)), 'green in the spring').toBe(false);
+  });
+
   it('is on no other vehicle', async () => {
     const { ALL_SPECS } = await import('./helpers/vehicleModels.js');
     expect(ALL_SPECS.filter((s) => mods.pictureModel(s).model.userData.stand).map((s) => s.id)).toEqual(['plover']);
