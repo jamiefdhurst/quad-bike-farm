@@ -673,7 +673,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cabMats` | The kit's default materials by name (plastic, vinyl, chrome, steel, alloy, glass, lenses and so on), made once and shared | nothing |  |  | 6 | 1,728 | 6 | 18 |
-| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 31 |
+| `rounded` | A rounded box geometry with no UVs, the corner radius kept inside the box | w, h, d, r, segments |  |  | 1 | 300 | 1 | 32 |
 
 ### Moulded plastics
 

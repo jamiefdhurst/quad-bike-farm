@@ -462,7 +462,7 @@ export const BIG = {
       a: `They are on the black plate in the middle, with their names printed by them. Nearest you is the F / N / R lever (<kbd>B</kbd>), and beside it the shorter
           range lever, H and L. The two round knobs are 4WD (part of <kbd>G</kbd>, which steps from 2WD to 4WD to 4WD low) and the diff lock (<kbd>U</kbd>): up is off,
           down is on, and a symbol by each lights while it is in. Over them are the light switch (<kbd>P</kbd>), the bed's tipper (<kbd>T</kbd>) and the red hazard
-          switch (<kbd>=</kbd>). The hand brake is by your right hip, and the fuel cap is under it, in the box below the seat.`,
+          switch (<kbd>=</kbd>). The hand brake is by your right hip, and the tank cap is under it, in the box below the seat.`,
     },
     {
       q: "Can I carry things in the Yak's bed?",
