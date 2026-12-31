@@ -3,11 +3,12 @@
 // tools/bench.mjs shoots it from four sides and close up in seconds, where tools/shot.mjs loads the whole farm first; open by hand
 // (http://localhost:5173/bench.html?piece=henHouse), it can be turned with the mouse, and an edit to the piece's source rebuilds it in place.
 //
-//   ?piece=<name>    a name debug/benchLookup.ts takes: the shared list's (debug/benchPieces.ts), a kit piece's, or a vehicle's id
+//   ?piece=<name>    a name debug/benchLookup.ts takes: the shared list's (debug/benchPieces.ts), a kit piece's, a vehicle's id or a person's
 //   ?pose=<name>     one of the piece's BENCH_POSES
 //   ?time=<hour>     the clock (default 13); ?weather=<kind> (default sunny), a kind from world/weather.ts
 
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sky, SKY_PARAMS } from '../world/sky.ts';
 import { skyAt, sunAt } from '../world/daylight.ts';
@@ -17,6 +18,7 @@ import { grassMaterial } from '../world/kits/ground.ts';
 import { DEFAULT_GRAPHICS_PARAMS } from '../core/graphics.ts';
 import { stream } from '../core/random.ts';
 import { LAYOUT } from '../world/layout.ts';
+import type { CharacterModel } from '../npc/characterRig.ts';
 import type { BenchKit } from './benchPieces.ts';
 import { findPiece, posePiece, benchNames } from './benchLookup.ts';
 import { benchViews, type BenchView, type MeshBox } from './benchViews.ts';
@@ -79,8 +81,9 @@ function meshBoxes(root: THREE.Object3D): MeshBox[] {
       const materials: THREE.Material[] = Array.isArray(o.material) ? o.material : [o.material];
       if (materials.some((m) => m.visible)) {
         if (o instanceof THREE.InstancedMesh) o.computeBoundingBox();
+        else if (o instanceof THREE.SkinnedMesh) o.computeBoundingBox(); // as she is posed
         else o.geometry.computeBoundingBox();
-        const own = o instanceof THREE.InstancedMesh ? o.boundingBox : o.geometry.boundingBox;
+        const own = o instanceof THREE.InstancedMesh || o instanceof THREE.SkinnedMesh ? o.boundingBox : o.geometry.boundingBox;
         if (own) {
           const b = own.clone().applyMatrix4(o.matrixWorld);
           const index = o.geometry.index;
@@ -96,6 +99,7 @@ function meshBoxes(root: THREE.Object3D): MeshBox[] {
 }
 
 let model: THREE.Object3D | null = null;
+let companion: CharacterModel | null = null; // the girls' model, for a person
 /** What went wrong with the last build, shown over the page. */
 const note = document.createElement('pre');
 note.style.cssText = 'position:fixed;top:8px;left:8px;margin:0;padding:8px;background:#000c;color:#fff;font:14px monospace;white-space:pre-wrap';
@@ -107,7 +111,7 @@ function build(find: typeof findPiece, pose: typeof posePiece): void {
     if (!found) throw new Error(`no piece "${pieceName}". The bench takes ${benchNames().length} names: the shared list's (debug/benchPieces.ts), a kit piece's or a vehicle's id`);
     if (!Number.isFinite(hour)) throw new Error(`?time= is an hour, such as 13 or 19.5, not "${query.get('time')}"`);
     const kit: BenchKit = {
-      trace: (b) => b, random: stream(SEED, 'benchPiece'), wear: stream(SEED, 'benchWear'), seeded: (n) => stream(n, 'benchSeeded'), layout: LAYOUT, heightAt: () => 0,
+      trace: (b) => b, random: stream(SEED, 'benchPiece'), wear: stream(SEED, 'benchWear'), seeded: (n) => stream(n, 'benchSeeded'), layout: LAYOUT, heightAt: () => 0, companion,
     };
     const made = found.build(kit);
     if (poseName) pose(made, found, poseName);
@@ -159,6 +163,16 @@ renderer.setAnimationLoop(() => {
 const isLookup = (m: unknown): m is { findPiece: typeof findPiece, posePiece: typeof posePiece } =>
   typeof m === 'object' && m !== null && 'findPiece' in m && typeof m.findPiece === 'function' && 'posePiece' in m && typeof m.posePiece === 'function';
 
-build(findPiece, posePiece);
+/** The girls' model, if the piece is a person. */
+async function loadModel(): Promise<void> {
+  let person = false;
+  try {
+    person = findPiece(pieceName)?.from === 'figure';
+  } catch {
+    // a kind the piece has not got: `build` says so on the page
+  }
+  if (person) companion = await new GLTFLoader().loadAsync('/models/companion.glb');
+}
+loadModel().then(() => build(findPiece, posePiece)).catch((e: unknown) => (page.error = String(e)));
 // An edit to the piece's source reaches here through the lookup and the list, and the piece is built again in place, without a reload.
 if (import.meta.hot) import.meta.hot.accept('./benchLookup.ts', (next) => isLookup(next) && build(next.findPiece, next.posePiece));

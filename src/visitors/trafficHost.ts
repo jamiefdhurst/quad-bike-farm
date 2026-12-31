@@ -10,6 +10,7 @@ import { TurnRoundHost } from './turnRoundHost.ts';
 import { Traffic, DEFAULT_TRAFFIC_PARAMS, TRAFFIC_PARAM_RANGES, visitPlaces, LANE_KINDS, VISITOR_KINDS } from '../world/traffic.ts';
 import { Kids, DEFAULT_KIDS_PARAMS, KIDS_PARAM_RANGES, SHOWY_OFFERS } from '../world/kids.ts';
 import { TrafficView } from './trafficView.ts';
+import { SET_AHEAD } from './postieView.ts';
 import { showHidden } from '../core/shaderPrep.ts';
 import { GATE_PARAM_RANGES } from '../world/gates.ts';
 import { GateMinder, DEFAULT_GATE_MIND_PARAMS, GATE_MIND_RANGES } from '../world/gateMinding.ts';
@@ -492,7 +493,7 @@ export class TrafficHost {
     if (e.type === 'parcel') {
       // Put down where her hands were: a little ahead of her at the barn door, square to her.
       const d = visit.driver;
-      this.view.addParcel((e.x ?? NaN) + Math.sin(d.heading) * 0.4, (e.z ?? NaN) + Math.cos(d.heading) * 0.4, d.heading);
+      this.view.addParcel((e.x ?? NaN) + Math.sin(d.heading) * SET_AHEAD, (e.z ?? NaN) + Math.cos(d.heading) * SET_AHEAD, d.heading);
       if (g.spares.deliver()) g.hud.toast('The post has left your parts at the barn door');
       this.lastEvent = 'Bev left a parcel at the barn door';
       this.later.push({ left: 7, run: () => this.remark('parcelLeft', e, 0.7) });

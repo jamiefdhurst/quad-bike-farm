@@ -12,7 +12,7 @@ import { postieOutfit, POSTIE } from '../world/postRound.ts';
 import { tunerOutfit, TUNER } from '../world/tunerLook.ts';
 import { NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 
-/** Rain falling (0..1) at which a role's wax jacket goes on whatever the warmth, as the post's red jacket does (postRound.js). */
+/** Rain falling (0..1) at which a role's wax jacket goes on whatever the warmth, as the post's red waterproof does (postRound.js). */
 export const COAT_IN_RAIN = 0.1;
 
 /** The weather a role dresses for: °C and rain falling (0..1). */
@@ -79,7 +79,7 @@ export const ROLES: Record<string, Role> = {
     label: 'Bev, the post',
     stream: 'post',
     height: POSTIE.height,
-    // The post's red polo (postRound.js), its navy fleece when cool and red jacket when cold or wet: a uniform, so always the polo.
+    // The post's red polo (postRound.js), its navy fleece when cool and red waterproof when cold or wet: a uniform, so always the polo.
     odds: { polo: 1 },
     polos: ['#c8102e'],
     jumpers: ['#1f2a44'],

@@ -62,6 +62,7 @@ import { buildManualModel } from '../workshop/manualModel.ts';
 import * as shed from '../workshop/shedModels.ts';
 import * as parts from '../workshop/partModels.ts';
 import * as dips from '../items/dipModels.ts';
+import type { CharacterModel } from '../npc/characterRig.ts';
 import type { LAYOUT } from '../world/layout.ts';
 import { smallFarmYardSpots } from '../world/villagePlaces.ts';
 import { texturePanel } from '../world/kits/catalogue.ts';
@@ -121,6 +122,8 @@ export interface BenchKit {
   layout: typeof LAYOUT;
   /** The ground's height: the farm's in the test helper, flat on the bench. */
   heightAt: (x: number, z: number) => number;
+  /** The girls' model, loaded for a person (benchFigures.ts) and nothing else. */
+  companion?: CharacterModel | null;
 }
 
 /** One way to pose a built piece, from its module's `BENCH_POSES`: a hen pecking, a lid open. */

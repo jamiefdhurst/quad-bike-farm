@@ -1,0 +1,59 @@
+import { describe, it, expect } from 'vitest';
+import { DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
+import { freshJoke, validJoke, tellJoke } from '../src/world/postRound.ts';
+import { writeSave, readSave } from '../src/farm/farmSave.ts';
+import { TrafficHost } from '../src/visitors/trafficHost.ts';
+
+// The post's call as the traffic's host runs it (#122): the van's sounds, her recorded lines and the joke kept by the save. Apart from
+// tests/postRound.test.js, which dresses her on her model (#1553): the host leads to most of the game, and a change to any of it would then
+// have run every test that dresses a girl (tools/testReach.mjs).
+
+describe('her call at the barn, as the host runs it (#122)', () => {
+  it('leaves the van running while she is at the door, and waits about a minute there (found testing #1204)', () => {
+    const calls = [];
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { weather: {}, companions: [] }, traffic: { visit: { kind: 'post' } }, later: [],
+      van: { play: (s) => calls.push(s), ignition: (on) => calls.push(`ignition ${on}`), arrive: () => calls.push('arrive') },
+      view: { dressPostie: () => {} },
+    });
+    for (const type of ['arrived', 'started']) host.onPostEvent({ type });
+    for (const l of host.later) l.run();
+    expect(calls).toEqual(['handbrakeOn', 'handbrakeOff']);
+    expect(DEFAULT_TRAFFIC_PARAMS.parcelSeconds).toBeGreaterThanOrEqual(50);
+  });
+
+  it('loads her recorded lines while the post van is on the farm (found testing #1204)', () => {
+    let loads = 0;
+    const host = Object.create(TrafficHost.prototype);
+    Object.assign(host, {
+      g: { world: { groundHeightAt: () => 0 } }, places: { over: { x: 100, z: 100 } }, gridAlong: null,
+      postSounds: { ensure: () => loads++ }, van: { update: () => {} }, surfaceAt: () => ({ dirt: 0 }),
+    });
+    host.postSound(1 / 30, { drive: { x: 0, z: 0, yaw: 0, speed: 0 } });
+    expect(loads).toBe(1);
+  });
+});
+
+describe('the running joke with Jess (#122), on the host', () => {
+  it('is kept by the farm save from one day to the next', () => {
+    // The host's own save and restore, on a stand-in with nothing but the joke.
+    const host = Object.create(TrafficHost.prototype);
+    host.joke = freshJoke();
+    tellJoke(host.joke, 1);
+    tellJoke(host.joke, 2);
+    tellJoke(host.joke, 3);
+    const store = new Map();
+    const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+    expect(writeSave(storage, { day: 3, farmSeed: 7, savedAt: 1, fleet: [], vehicles: {}, post: host.postSave() })).toBe(true);
+    const read = readSave(storage);
+    const next = Object.create(TrafficHost.prototype);
+    next.restorePost(read.post);
+    expect(next.joke).toEqual(host.joke);
+    expect(tellJoke(next.joke, 4)).toEqual({ step: 3, again: false });
+    // An old save without it, or one made a nonsense, starts it again.
+    next.restorePost(undefined);
+    expect(next.joke).toEqual(freshJoke());
+    expect(validJoke({ step: 99, day: 'x' })).toEqual(freshJoke());
+  });
+});

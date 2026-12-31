@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, WATERPROOF, FLEECE, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
 import { shirtButtonsUndone } from './outfits.ts';
@@ -13,7 +13,7 @@ import type { DungareesCut } from './shorts.ts';
 import { bottomsMaterial, trackBend } from './bottomsLook.ts';
 import type { BottomsOptions, LegsRig } from './bottomsLook.ts';
 import type { CollarMesh, CollarParams as CollarSpec } from './collar.ts';
-import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, RUGBY_COLLAR } from './collar.ts';
+import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, ZIP_COLLAR, RUGBY_COLLAR } from './collar.ts';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.ts';
 import { COAT_COLLAR_COLOUR } from './coats.ts';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.ts';
@@ -28,6 +28,7 @@ import { buildTiedJumper } from './tiedJumper.ts';
 import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.ts';
 import type { HeadFrame } from './headwear.ts';
 import { isObjectLike } from '../core/saveData.ts';
+import { drawHorn, HORN_RADIUS } from '../world/postHorn.ts';
 import type { CompleteStyle } from './outfits.ts';
 import type { AccessoryStyle } from './accessories.ts';
 import type { GarmentMesh, GarmentVert, V3 } from './garmentMesh.ts';
@@ -48,6 +49,8 @@ export interface Outfit {
   style?: OutfitStyle;
   jumper?: string | null;
   coat?: string | null;
+  waterproof?: boolean; // the coat is the post's zipped waterproof, not the wax jacket (#1553)
+  fleece?: boolean; // and the jumper its zipped fleece
   overalls?: string | null;
   jumperTied?: string | null;
   kneePockets?: string | null;
@@ -59,8 +62,8 @@ export interface Outfit {
   poloOpen?: number;
 }
 
-/** A logo of the outfit's own over her top's (a firm's name and its thread, logoOf). */
-export interface OutfitLogo { text?: string, thread?: string }
+/** A logo of the outfit's own over her top's (a firm's name and its thread, or the post's horn and its size, logoOf). */
+export interface OutfitLogo { text?: string, thread?: string, horn?: boolean, width?: number, height?: number, grid?: number }
 
 /** Her body as plain data for the garments (bodyData): polo.ts's, with where it stands from her root and her points on the mirror line. */
 export type DressBody = TopBody & { fromRoot: THREE.Matrix4, mirror?: boolean[], covered?: boolean, split?: boolean };
@@ -274,7 +277,7 @@ function revive(options: RecipeOptions = {}): THREE.MeshStandardMaterialParamete
   if ('map' in options) {
     if (Array.isArray(map)) {
       const [kind, arg] = map;
-      o.map = kind === 'stitches' ? placketStitches() : kind === 'hare' ? hareLogo() : kind === 'word' ? wordLogo(String(arg)) : badgeMap(isStrings(arg) ? arg : []);
+      o.map = kind === 'stitches' ? placketStitches() : kind === 'hare' ? hareLogo() : kind === 'word' ? wordLogo(String(arg)) : kind === 'horn' ? hornLogo() : kind === 'zip' ? zipTape() : badgeMap(isStrings(arg) ? arg : []);
     } else o.map = map;
   }
   return o;
@@ -1046,11 +1049,11 @@ function trainerGeometry(data: DressBody, side: string, ankle: THREE.Vector3, to
 
 // How far down her shin (0 her knee, 1 her ankle) her own leg stops being drawn in wellies: well inside the top of a boot you can look down into with bare
 // legs, and from just under her knee in long bottoms, which come up out of it as she bends and showed a band of her between the two.
-const LEG_STOPS = { bare: 0.36, long: 0.1 };
+const LEG_STOPS = { bare: 0.36, long: 0.1, boots: 0.62 };
 
 /**
- * What of her is left undrawn inside what she has on, or all of her drawn again: her legs in her wellies from `legs` down her shin (null: not in
- * wellies) and her hands in `gloves`. The boots are stiff and her legs are not, so sat with her toes down her shins and ankles came through them in most
+ * What of her is left undrawn inside what she has on, or all of her drawn again: her legs in her wellies, or bare in boots, from `legs` down her shin (null: in
+ * neither) and her hands in `gloves`. The boots are stiff and her legs are not, so sat with her toes down her shins and ankles came through them in most
  * seats, and no boot full enough to hide that is a boot's shape; and in the fold of her thumb the glove, out along her skin's own normals, lies under it.
  * Her triangles are all kept, those not drawn put last in the list, as her clothes are fitted round every one of them.
  */
@@ -1494,6 +1497,50 @@ function placketStitches(): THREE.CanvasTexture {
   return tex;
 }
 
+let zipMap: THREE.CanvasTexture | null = null;
+/** A zip up the front of a jacket (#1553): two dark woven tapes and the silver teeth between them, a repeat down it. In its own colours. */
+function zipTape(): THREE.CanvasTexture {
+  if (zipMap) return zipMap;
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 512;
+  const ctx = context2d(canvas);
+  ctx.fillStyle = '#25272b';
+  ctx.fillRect(0, 0, 64, 512);
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let y = 0; y < 512; y += 4) ctx.fillRect(0, y, 64, 1);
+  ctx.fillStyle = '#111214'; // the shadow the teeth stand in
+  ctx.fillRect(19, 0, 26, 512);
+  // About 5 mm a tooth on the jacket: finer, as a real one's are, they ran together into a line from two metres.
+  for (let y = 0; y < 512; y += 8) {
+    ctx.fillStyle = '#b9bcc0';
+    ctx.fillRect(22, y, 13, 4);
+    ctx.fillStyle = '#9a9da2';
+    ctx.fillRect(29, y + 4, 13, 4);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 2);
+  tex.anisotropy = 8;
+  zipMap = tex;
+  return tex;
+}
+
+let hornMap: THREE.CanvasTexture | null = null;
+/** The post's horn as a sewn badge (#1553), the roundel on her van's doors (world/postHorn.ts). */
+function hornLogo(): THREE.CanvasTexture {
+  if (hornMap) return hornMap;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  drawHorn(context2d(canvas), 64, 64, 62 / HORN_RADIUS);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  hornMap = tex;
+  return tex;
+}
+
 /** A skinned mesh from polo.js's arrays (bind frame, root space), bound to her skeleton like her body. */
 function skinnedFromArrays(
   rig: BodyRig,
@@ -1702,7 +1749,7 @@ function addTop(rig: BodyRig, name: string, color: TopColour | null | undefined,
   }
   if (built.logo) {
     const logo = there(spec.logo, 'its logo'); // (a logo is built from it)
-    addLogo(rig, body, data, built.logo, tint, logo.badge ? { ...logo, colours: coloursOf(color) } : logo, logo.badge ? `${name}Logo` : 'poloLogo');
+    addLogo(rig, body, data, built.logo, tint, logo.badge ? { ...logo, colours: coloursOf(color) } : logo, logo.badge || logo.horn ? `${name}Logo` : 'poloLogo');
   }
   if (built.pocket) {
     // A shirt's chest pocket, in the shirt's cloth, its edges and hem a shade darker.
@@ -1777,6 +1824,8 @@ function addTop(rig: BodyRig, name: string, color: TopColour | null | undefined,
       ? ['plaid', coloursOf(color), at, { roughness: spec.roughness, side: THREE.DoubleSide }]
       : spec.rib
         ? ['rib', at, { color: rgb(tint.clone().multiplyScalar(spec.placketShade ?? 1)), roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }] // a knitted band, no sewn stitches (#868)
+        : spec.zip
+          ? ['standard', { color: '#ffffff', map: ['zip'], roughness: 0.75, side: THREE.DoubleSide }] // the zip and its tapes
         : ['standard', { color: rgb(tint.clone().multiplyScalar((spec.placketShade ?? 1) / new THREE.Color().setRGB(STITCH_BASE, 0, 0, THREE.SRGBColorSpace).r)), map: ['stitches'], roughness: spec.roughness ?? 0.9, side: THREE.DoubleSide }],
   );
   if (spec.rib) setRibAt(made.placketMesh, placket.verts); // a cardigan's bands, ribbed up and down as the rest of it
@@ -1800,7 +1849,7 @@ function addTop(rig: BodyRig, name: string, color: TopColour | null | undefined,
   // Where each button and slit is and its triangles, so a top over this one can hide those it covers (hideUnder, #1657).
   const studs: Stud[] = (made.studs = []);
   const stud = (centre: V3, from: number, cuff = false): number => studs.push({ centre, from, to: tris.length, cuff });
-  for (const b of [...placket.buttons, ...built.cuffButtons]) {
+  for (const b of spec.zip ? placket.buttons.slice(spec.open, spec.open + 1) : [...placket.buttons, ...built.cuffButtons]) { // a zip has only its puller
     const from = tris.length;
     const { shape, lay } = layOnCloth(b, (centre, normal) => buttonShape(centre, normal, spec.buttonRadius));
     add(lay, shape.points, shape.tris, face);
@@ -1948,8 +1997,8 @@ function badgeMap([main, second]: string[]): THREE.CanvasTexture {
 function addLogo(rig: BodyRig, body: THREE.SkinnedMesh, data: DressBody, logo: Patch, tint: THREE.Color, spec: LogoSpec = {}, name = 'poloLogo'): void {
   const shirt = tint.clone().convertLinearToSRGB();
   // A thread of its own (a firm's colours), or the one that stands out most from the shirt; a badge (#869) is in its own colours.
-  const thread = spec.badge ? new THREE.Color('#ffffff') : new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
-  const map: [string, unknown?] = spec.badge ? ['badge', spec.colours] : spec.text ? ['word', spec.text] : ['hare'];
+  const thread = spec.badge || spec.horn ? new THREE.Color('#ffffff') : new THREE.Color(spec.thread ?? logoThread([shirt.r, shirt.g, shirt.b]));
+  const map: [string, unknown?] = spec.badge ? ['badge', spec.colours] : spec.horn ? ['horn'] : spec.text ? ['word', spec.text] : ['hare'];
   const index = logo.tris.flat();
   const positions = logo.verts.map((q) => q.bind);
   skinnedFromArrays(
@@ -2580,6 +2629,16 @@ function suitFrame(mesh: THREE.Mesh): void {
   u.suitWaist.value = mid.dot(up) * metre; // the elastic about her middle, above the model's waist line at her hips
 }
 
+/** The post's waterproof (WATERPROOF, #1553) in the wax jacket's place over everything on top: a stand collar in its own cloth and no hood. */
+function addWaterproof(rig: BodyRig, color: string | null | undefined, under: Made | null): Made | null {
+  const coat = wearTop(rig, 'coat', color, WATERPROOF);
+  if (!coat) return null;
+  if (under) tuckUnder(under, coat);
+  hideUnder(under, coat);
+  addCollar(rig, coat, [coat], color, ZIP_COLLAR, 'coatCollar');
+  return coat;
+}
+
 /** The softshell (SOFTSHELL, #1507) zipped up over everything on top, with the firm's name on its chest: no collar of cord, no hood. */
 function addSoftshell(rig: BodyRig, color: string, logo: OutfitLogo | null | undefined, under: Made | null = null): void {
   const shell = wearTop(rig, 'softshell', color, { ...SOFTSHELL, ...logoOf(SOFTSHELL, logo) });
@@ -2726,9 +2785,9 @@ function tuckEdges(geo: THREE.BufferGeometry, a: THREE.Vector3, b: THREE.Vector3
 
 /**
  * Safety boots (#1507): black leather to just over the ankle, a chunky sole and a steel toe cap under the leather, scuffed grey-brown where it has
- * been knelt on and kicked about.
+ * been knelt on and kicked about. Their tops are `top` of the way down her shin: higher on bare legs, to cover where those stop (LEG_STOPS).
  */
-function addBoots(rig: OutfitRig, color: string): Made | undefined {
+function addBoots(rig: OutfitRig, color: string, top = 0.7): Made | undefined {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const leather = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide });
@@ -2739,7 +2798,7 @@ function addBoots(rig: OutfitRig, color: string): Made | undefined {
     const ankle = bonePos(rig, `${side}Foot`);
     // The collar: from a hand above her ankle down to just past it, padded at the top.
     const cuff = new THREE.Mesh(
-      fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.06), [0.7, 0.74, 0.82, 0.9, 0.96, 1.0], (t, r) => Math.min(r, 0.06) + 0.007 + (t < 0.75 ? 0.004 : 0) + (t > 0.9 ? (0.016 * (t - 0.9)) / 0.1 : 0), {
+      fittedShell(rig, mesh, knee, ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.06), [top, top + 0.04, 0.82, 0.9, 0.96, 1.0], (t, r) => Math.min(r, 0.06) + 0.007 + (t < top + 0.05 ? 0.004 : 0) + (t > 0.9 ? (0.016 * (t - 0.9)) / 0.1 : 0), {
         segments: 16,
         fallback: 0.045,
         reach: 0.1,
@@ -3733,13 +3792,15 @@ function wearFeet(rig: OutfitRig, outfit: Outfit): void {
   const { jumperTied, kneePockets, boots, overalls, wellies } = outfit;
   if (jumperTied && !suited && !outfit.coat) wear(rig, 'tiedJumper', [jumperTied], () => addTiedJumper(rig, jumperTied));
   if (kneePockets) wear(rig, 'kneePockets', [kneePockets], () => addKneePockets(rig, kneePockets));
-  if (boots) wear(rig, 'boots', [boots], () => addBoots(rig, boots));
+  // Bare legs in boots (the post's, #1553) stop inside them: the model's legs are its jeans, whose flared hems, painted as her skin, came out as cuffs.
+  const bareInBoots = !!boots && !!outfit.shorts && outfit.colors?.trousers === 'skin' && !suited;
+  if (boots) wear(rig, 'boots', [boots, bareInBoots], () => addBoots(rig, boots, bareInBoots ? 0.58 : 0.7));
   // The boiler suit's rule pocket down the outside of her right thigh.
   if (overalls) wear(rig, 'rulePocket', [overalls], () => addRulePocket(rig, overalls));
   const feet = feetOf(style);
   if (wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
   else if (wellies) wear(rig, 'wellies', [wellies, feet.socks], () => addWellies(rig, wellies, feet.socks)); // socks drawn with the shaft
-  drawBody(rig, wellies && !feet.trainers ? (suited || bottomsOf(style) !== 'shorts' ? LEG_STOPS.long : LEG_STOPS.bare) : null, !!style.gloves);
+  drawBody(rig, wellies && !feet.trainers ? (suited || bottomsOf(style) !== 'shorts' ? LEG_STOPS.long : LEG_STOPS.bare) : bareInBoots ? LEG_STOPS.boots : null, !!style.gloves);
 }
 
 /** Her body garments (#1641): pure work on her body data and what is fitted on it, so it can be done in a worker (fitBodyRecorded). */
@@ -3803,7 +3864,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
   // over the one before it.
   // In a boiler suit (#185) they are hung up: the suit goes over her top alone.
   const layers = suited ? [] : layersOn({ jumper: !!outfit.jumper, gilet: !!style.gilet, coat: !!outfit.coat });
-  const jumperCut = cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
+  const jumperCut = outfit.fleece ? FLEECE : cardigan ? (sleevesUp ? JUMPER_PUSHED_OVER_CARDIGAN : JUMPER_OVER_CARDIGAN) : sleevesUp ? JUMPER_PUSHED : JUMPER; // roomier over a cardigan (#868)
   // It stands clear of her shorts at her hips: a rugby shirt's heavy cotton came 6 mm through it there (#869), and her jeans as she sat (#2302).
   // Not over a shirt's tail, which is between them and came out through it at the edge of where it was stood off.
   const jumper = layers.includes('jumper') ? wearTop(rig, 'jumper', outfit.jumper, (outer === null && !cardigan) || rugby ? { ...jumperCut, clearShorts: 0.022 } : jumperCut) : null;
@@ -3824,9 +3885,10 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
   // A collar lies on its own top and on the jumper over everything (its neck is low enough for collars to come out over it), never
   // on a shirt worn over its top: under that it's hidden but for where it shows at the neck and down the front. On a cardigan too, out
   // over its V (#868).
-  const knit: (Made | null)[] = [...(cardigan ? [cardigan, topOf(cardigan).built.placket] : []), ...(jumper ? [jumper] : [])]; // and its bands, which stand proud of it
+  const knit: (Made | null)[] = [...(cardigan ? [cardigan, topOf(cardigan).built.placket] : []), ...(jumper && !outfit.fleece ? [jumper] : [])]; // and its bands, which stand proud of it
   // A gilet's own stand collar, round its wide neck: her collar comes out inside it, lying on what she has on under the gilet.
   if (gilet) addCollar(rig, gilet, [gilet], style.gilet, GILET_COLLAR, 'giletCollar');
+  if (jumper && outfit.fleece) addCollar(rig, jumper, [jumper], outfit.jumper, ZIP_COLLAR, 'jumperCollar'); // a fleece's the same (#1553)
   if (shirtTie && outer) {
     // The polo's collar lies close on the polo, under the shirt; the tie goes on the shirt (and in an open neck on what shows in
     // it); then the shirt's collar over the tie, so its points cover the knot's sides.
@@ -3863,7 +3925,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     hideUnder(outer, suit);
   }
   if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
-  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
+  const coat = layers.includes('coat') && outfit.waterproof ? addWaterproof(rig, outfit.coat, jumper ?? top) : layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
     tuckUnder(jumper ?? top, coat);

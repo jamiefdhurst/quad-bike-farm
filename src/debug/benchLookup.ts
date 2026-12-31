@@ -1,9 +1,10 @@
 // What the look bench takes as a piece's name (#2155): a name on the shared list (debug/benchPieces.ts, the names tests/helpers/worldModels.js
-// gives its models), a kit piece by its name in the catalogue (debug/kitList.ts, `<piece>:<kind>` for one of its kinds), or a vehicle's id.
+// gives its models), a kit piece by its name in the catalogue (debug/kitList.ts, `<piece>:<kind>` for one of its kinds), a vehicle's id, or a person (debug/benchFigures.ts).
 // bench.ts builds what this finds; tests/lookBench.test.js builds the same names headless.
 
 import * as THREE from 'three';
 import { BENCH_PIECES, type BenchKit, type BenchPiece, type BenchPose } from './benchPieces.ts';
+import { BENCH_FIGURES } from './benchFigures.ts';
 import { KITS, type KitModule } from './kitList.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { pictureModel, type PictureSpec } from '../vehicle/vehiclePictures.ts';
@@ -15,7 +16,7 @@ const STAND_UP: BenchPose = { name: 'standup', pose: (model) => model.userData.s
 export const BENCH_VEHICLES: readonly PictureSpec[] = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
 
 /** A piece the bench can build: where its name was found, how to build it and how it can be posed. */
-export interface FoundPiece { name: string; from: 'list' | 'kit' | 'vehicle'; build(k: BenchKit): THREE.Object3D; poses: readonly BenchPose[] }
+export interface FoundPiece { name: string; from: 'list' | 'kit' | 'vehicle' | 'figure'; build(k: BenchKit): THREE.Object3D; poses: readonly BenchPose[] }
 
 /** Where the lookup looks: the defaults are the game's, a test hands its own. */
 export interface BenchSources { pieces: readonly BenchPiece[]; kits: readonly KitModule[]; vehicles: readonly PictureSpec[] }
@@ -34,6 +35,14 @@ export function findPiece(name: string, from: BenchSources = SOURCES): FoundPiec
   }
   const spec = from.vehicles.find((s) => s.id === name);
   if (spec) return { name, from: 'vehicle', build: () => dialsDrawn(pictureModel(spec).model), poses: spec.classicBike ? [STAND_UP] : [] };
+  const figure = BENCH_FIGURES.find((f) => f.name === name);
+  if (figure) {
+    const build = (k: BenchKit): THREE.Object3D => {
+      if (!k.companion) throw new Error(`${name} needs the girls' model`);
+      return figure.build(k.companion);
+    };
+    return { name, from: 'figure', build, poses: figure.poses };
+  }
   return null;
 }
 
@@ -49,7 +58,7 @@ function dialsDrawn(model: THREE.Group): THREE.Group {
 /** Every name the bench takes, in the lookup's order (a kit piece's kinds as `<piece>:<kind>` too): the page lists them for a name it can't find. */
 export function benchNames(from: BenchSources = SOURCES): string[] {
   const kitNames = from.kits.flatMap((m) => m.kit.pieces).flatMap((p) => [p.name, ...(p.kinds ?? []).map((k) => `${p.name}:${k}`)]);
-  return [...from.pieces.map((p) => p.name), ...kitNames, ...from.vehicles.flatMap((s) => (s.id ? [s.id] : []))];
+  return [...from.pieces.map((p) => p.name), ...kitNames, ...from.vehicles.flatMap((s) => (s.id ? [s.id] : [])), ...BENCH_FIGURES.map((f) => f.name)];
 }
 
 /** Poses a built piece by its pose's name; throws, naming the poses it has, for one it hasn't. */
