@@ -11,7 +11,7 @@ import { poseBaleSpike, poseLogSplitter, poseTractorControls } from '../src/vehi
 const PARTS = {
   body: [1, 'what the engine shakes'], bodyRoot: [1, 'everything but the wheels'],
   engine: [1, 'the block'], thermostatHousing: [1, 'the coolant'], hoseClip: [1, 'the coolant'], rockerCover: [1, 'the valves'], valveAdjusters: [1, 'the valves'], crankNut: [1, 'the valves'],
-  sump: [1, 'the jack'], engineMounts: [1, 'the engine out'], battery: [1, 'the battery out'], batteryRed: [1, 'its lead'], batteryBlack: [1, 'its lead'], batteryHoldDown: [1, 'its clamp'], airFilter: [1, 'the air cleaner'],
+  sump: [1, 'the jack'], engineMounts: [1, 'the engine out'], drainPlug: [1, 'the service'], dipstick: [1, 'the service'], fuelFilter: [1, 'the fuel'], bleedScrew: [1, 'the fuel'], liftPump: [1, 'the fuel'], battery: [1, 'the battery out'], batteryRed: [1, 'its lead'], batteryBlack: [1, 'its lead'], batteryHoldDown: [1, 'its clamp'], airFilter: [1, 'the air cleaner'],
   bonnet: [1, 'the tinwork'], bonnetLid: [1, 'down its middle'], nose: [1, 'round the radiator'], cowl: [1, 'round the tank'], radiatorCap: [1, 'the coolant'], tankCap: [1, 'filling it and pumping it out'],
   airCleaner: [1, 'the stack'], airCleanerCap: [1, 'on it'], headlight: [2, 'light up'], lampBracket: [2, 'carry them'], guardLamp: [2, 'the tail lamps'],
   dash: [1, 'the dials'], dashPlate: [1, 'the metal they are set in'], ignitionSwitch: [1, 'the key'], dataPlate: [1, 'on the cowl'], lightsRocker: [1, 'the lights'], podMount: [1, 'where a pod goes'],
@@ -27,7 +27,7 @@ const PARTS = {
   wheel_fl: [1, 'steers'], wheel_fr: [1, 'steers'], wheel_rl: [1, 'rises'], wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'], wheelDisc: [4, 'the centres'], wheelNut: [28, 'the wheel nuts'], wheelCap: [4, 'the hubs'],
 };
 /** What shows only when it is wanted. */
-const HIDDEN = /^(fuelTap|chokeLever|riderHands|logSplitter|splitterRam|accelPedal|lampBracket|seatArm|tankCap|wheelCap|wheel_f[lr])$/; // (a front wheel is all tyre, rim and hub, each looked for by its own name)
+const HIDDEN = /^(fuelTap|chokeLever|riderHands|logSplitter|splitterRam|wheelCap|wheel_f[lr])$/; // (a cap is sunk in its hub with only its end showing; a front wheel is all tyre, rim and hub, each looked for by its own name)
 
 let model;
 beforeAll(async () => {

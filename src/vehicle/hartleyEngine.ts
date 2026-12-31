@@ -71,6 +71,11 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   put(merged([bentTube([[w * 0.80 + 0.012, 0.922, 0.700], [w * 0.80 + 0.022, 0.914, 0.500], [w * 0.80 + 0.016, 0.912, 0.330], [px - 0.010, 0.880, 0.270]], 0.0028, { bend: 0.03, steps: 2, radial: 5 }), bentTube([[px + 0.020, 0.655, 0.600], [px + 0.016, 0.610, 0.560], [px + 0.006, 0.640, 0.330], [px - 0.002, 0.762, 0.300]], 0.0042, { bend: 0.04, steps: 2, radial: 5 })]), M.steel, root);
   // The two fuel filters under their one head, behind the stack.
   put(merged([box(0.062, 0.028, 0.170, px - 0.002, 0.8640, 0.268, 0.006), box(0.044, 0.070, 0.050, w + 0.010, 0.846, 0.268, 0.004), ...[0.226, 0.310].flatMap((z) => [canister(px, z, 0.0375, 0.736, 0.852, [0.835]), boltHead([px, 0.876, z], [px, 0.889, z], 0.0085)])]), M.galvanised, root);
+  // The lift pump low on the block, its priming lever under it, and the plug the oil is drained at under the sump.
+  put(merged([
+    turned([w - 0.004, 0.655, 0.472], [9, 0.655, 0.472], [[0.030, 0], [0.030, 0.012], [0.022, 0.014], [0.022, 0.022], [0.031, 0.024], [0.031, 0.036], [0.018, 0.046], [0.0001, 0.050]], 9),
+    rod([w + 0.012, 0.635, 0.472], [w + 0.040, 0.605, 0.466], 0.0045, 5), boltHead([0, C.sump + 0.006, 0.360], [0, C.sump - 0.012, 0.360], 0.0130),
+  ]), M.grey, root);
   // The dipstick, in its tube.
   put(merged([rod([w + 0.003, 0.498, 0.410], [w + 0.022, 0.700, 0.420], 0.0052, 6), bentTube([[w + 0.022, 0.700, 0.420], [w + 0.023, 0.722, 0.421], [w + 0.040, 0.728, 0.421], [w + 0.038, 0.708, 0.421]], 0.0030, { bend: 0.008, steps: 2, radial: 5 })]), M.steel, root);
 
@@ -118,6 +123,11 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   partMark(root, 'valveAdjusters', 0.055, 0.955, 0.640);
   partMark(root, 'crankNut', 0, 0.560, z1 + 0.050);
   partMark(root, 'sump', 0, C.sump, 0.360);
+  partMark(root, 'drainPlug', 0, C.sump - 0.012, 0.360);
+  partMark(root, 'dipstick', w + 0.040, 0.728, 0.421);
+  partMark(root, 'fuelFilter', px + 0.0375, 0.790, 0.310);
+  partMark(root, 'bleedScrew', px, 0.892, 0.310);
+  partMark(root, 'liftPump', w + 0.046, 0.655, 0.472);
   partMark(root, 'engineMounts', w + 0.040, 0.560, 0.760);
   partMark(root, 'airFilter', K.x, K.foot + 0.060, K.z);
   // The battery on its tray under the back of the bonnet, behind the engine.
@@ -133,9 +143,9 @@ export function addHartleyStack(root: THREE.Object3D, M: HartleyMats): void {
   const h = S.top - S.base;
   const tube = put(new THREE.CylinderGeometry(0.0300, 0.0320, h, 16), M.paint, root, 'airCleaner');
   tube.position.set(S.x, S.base + h / 2, S.z);
-  const cap = put(new THREE.CylinderGeometry(0.0480, 0.0520, 0.034, 18), M.paint, root, 'airCleanerCap');
+  const cap = put(new THREE.CylinderGeometry(0.0480, 0.0520, 0.034, 16), M.paint, root, 'airCleanerCap');
   cap.position.set(S.x, S.top + 0.006, S.z);
-  put(merged([turned([S.x, S.top + 0.022, S.z], [S.x, 9, S.z], [[0.0480, 0], [0.040, 0.008], [0.020, 0.013], [0.0001, 0.014]], 18), turned([S.x, S.top - 0.052, S.z], [S.x, 9, S.z], [[0.0310, 0], [0.0390, 0.004], [0.0520, 0.036], [0.0520, 0.042]], 18)]), M.paint, root);
+  put(merged([turned([S.x, S.top + 0.022, S.z], [S.x, 9, S.z], [[0.0480, 0], [0.040, 0.008], [0.020, 0.013], [0.0001, 0.014]], 16), turned([S.x, S.top - 0.052, S.z], [S.x, 9, S.z], [[0.0310, 0], [0.0390, 0.004], [0.0520, 0.036], [0.0520, 0.042]], 16)]), M.paint, root);
   put(turned([S.x, 1.1625, S.z], [S.x - 0.33, 2.1625, S.z], [[0.0440, 0], [0.0440, 0.0060], [0.0390, 0.0110], [0.0300, 0.0130]], 18), M.rubber, root); // the rubber it stands in, square to the bonnet there
 }
 
