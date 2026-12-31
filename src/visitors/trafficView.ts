@@ -167,7 +167,7 @@ export class TrafficView {
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
-    this.bevs = new Map(); // Bev in each of her uniforms, by what she wears; the one she has on is `rigs.post`, the rest are kept out of the scene (#1555)
+    this.bevs = new Map(); // Bev in each of her uniforms, by what she wears; the one she has on is `rigs.post`, the rest wait hidden in the scene (#1555)
     this.bevWeather = {}; // the weather she was last dressed for
     this.postShake = null; // how the post's Crag is shaking on its springs, from its own engine (trafficHost.ts)
     this.t = 0;
@@ -391,15 +391,15 @@ export class TrafficView {
   }
 
   /**
-   * Bev dressed for this weather: a figure for each of her three uniforms, made behind the start card and kept out of the scene (#1555). Fitted on
-   * the one figure as she set out, a change of uniform held one frame for half a second as the laptop, and its strap laid was a quarter of that.
+   * Bev dressed for this weather: a figure for each of her three uniforms (#1555), made behind the start card and kept hidden in the scene, where the
+   * first snow finds them all. Fitted on the one figure as she set out, a change of uniform held one frame for half a second as the laptop, and its
+   * strap laid was a quarter of that.
    */
   bevIn(weather: RoleWeather, gltf: GLTF): BevRig {
     const key = uniformKey(weather);
     let bev = this.bevs.get(key);
     if (!bev) {
       const figure = new PostieFigure(gltf, this.scene, this.roles, weather);
-      figure.shelve(true);
       bev = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
       this.bevs.set(key, bev);
     }
@@ -411,9 +411,7 @@ export class TrafficView {
     if (this.rigs[kind] || !this.gltf) return this.rigs[kind] ?? null;
     if (kind === 'post') {
       // The post's driver is Bev, dressed for the weather, with her satchel, and posed from what she is doing (postieView.ts, #122).
-      this.rigs.post = this.bevIn(this.bevWeather, this.gltf);
-      this.rigs.post.figure.shelve(false);
-      return this.rigs.post;
+      return (this.rigs.post = this.bevIn(this.bevWeather, this.gltf));
     }
     if (kind === 'tuner') {
       // The rolling road's tuner in the Hargreave uniform, dressed for the weather, stepping in and out of her Crag (tunerView.ts, #1507).
@@ -595,8 +593,7 @@ export class TrafficView {
     this.bevWeather = weather;
     this.roles.dress('post', { weather }); // what she has on today, for the console
     if (bev === was) return false;
-    was?.figure.shelve(true);
-    bev.figure.shelve(false);
+    was?.figure.hide();
     this.rigs.post = bev;
     return true;
   }

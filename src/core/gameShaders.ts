@@ -118,7 +118,7 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
   // The visitors and the kids, built one a frame beside the scene's own pass (TrafficView.stockUp): one built after it had gone by was prepared
   // nowhere, so the first kid out in a plaid shirt linked three programs in play (#1950).
-  // Bev is one in each of her uniforms, all but the one she has on kept out of the scene (#1555).
+  // Bev is one in each of her uniforms, and only the one she has on is among the rigs (#1555).
   const { rigs, bevs, kidRigs } = g.trafficHost.view;
   const riders = [...new Set([...Object.values(rigs), ...bevs?.values() ?? [], ...kidRigs])].flatMap((r) => (r ? [r.rig.root] : [])).filter((r) => !prepared.has(r));
   roots.push(...riders);

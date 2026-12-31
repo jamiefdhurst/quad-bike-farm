@@ -345,7 +345,10 @@ export class PostieFigure {
     this.load = null; // the parcel as it stands in the back (postVan.ts)
   }
 
-  /** Dresses her for the weather ({ temperature, rain }) she sets out in, once a day (she calls once), from the day's deal for her role. */
+  /**
+   * Dresses her for the weather ({ temperature, rain }) from the day's deal for her role: as she is made, behind the start card. Never in play, where the
+   * figure already in that uniform comes instead (trafficView.ts `dressPostie`), as it takes half a second as the laptop.
+   */
   dress(weather: RoleWeather): boolean {
     const { outfit, wears } = this.roles.dress('post', { weather });
     const key = wears.join();
@@ -489,13 +492,6 @@ export class PostieFigure {
     this.parcel.visible = false;
     this.scene.add(this.rig.root);
     this.mode = null;
-  }
-
-  /** Kept out of the scene while she is in another of her uniforms (trafficView.ts `bevs`), so what waits costs no frame anything; or back in it, hidden. */
-  shelve(away: boolean): void {
-    this.hide();
-    if (away) this.scene.remove(this.rig.root, this.parcel);
-    else this.scene.add(this.parcel);
   }
 
   /** Where her root goes sat in the van's seat, and which way it faces, in the world. */

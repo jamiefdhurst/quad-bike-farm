@@ -467,7 +467,9 @@ describe('the post\'s call at the barn', () => {
       made().forEach((id, i) => (from[i] = id));
     }
     expect(scene.children.filter((c) => c === view.rigs.post.rig.root)).toHaveLength(1);
-    expect([...view.bevs.values()].filter((b) => b.rig.root.parent)).toEqual([view.rigs.post]); // the uniforms she isn't in are out of the scene
+    step(1 / 30);
+    expect([...view.bevs.values()].filter((b) => b.rig.root.visible)).toEqual([view.rigs.post]); // the uniforms she isn't in are never drawn...
+    for (const b of view.bevs.values()) if (b !== view.rigs.post) expect(b.rig.root.parent).toBe(scene); // ...but wait in the scene, so the first snow lies on them too
     for (let t = 0; !visit.done && t < 200; t += 1 / 30) step(1 / 30);
     expect(visit.tookParcel).toBe(true);
     expect(made().map((id, i) => id - from[i]), 'built in the call').toEqual([1, 1, 1]);
