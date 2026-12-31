@@ -177,7 +177,7 @@ export class TrafficView {
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
     this.bevs = new Map(); // Bev in each of her uniforms, by what she wears; the one she has on is `rigs.post`, the rest wait hidden in the scene (#1555)
-this.tuners = new Map(); // and the rolling road's tuner in each of hers, the same way (#1557)
+    this.tuners = new Map(); // and the rolling road's tuner in each of hers, the same way (#1557)
     this.setOutIn = { post: {}, tuner: {} }; // the weather each was last dressed for
     this.postShake = null; // how the post's Crag is shaking on its springs, from its own engine (trafficHost.ts)
     this.t = 0;
