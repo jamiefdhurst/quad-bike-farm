@@ -58,4 +58,12 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 - **Shade paint after `mergeStatic`,** which strips the colours.
 - **A machine with no springs of its own** is drawn as it stands, with `restSag` on its layout and a `follow` that has the wheels where the physics stands them (`t185Model.ts`), as in play they are 7 to 9 cm higher than a fresh model's.
 - **A rider's check in the running game:** fuel, fix and warm it first, stand out of its way, and look at boots and calves against the pegs, the kick or pull start and the engine, as the bench has no rider. `tests/t185Rider.test.js` measures the same.
+- **Fixings on a casting:** `cast()` (`quadPieces.ts`) adds a 7 mm bevel past each end, so a bolt or boss placed from its `deep` end is buried in it, and `partsInTheAir` can't see that. Copy the ray test in `tests/t185Fittings.test.js`.
+- **A grip or a knob** reaches past the end of its bar, or the metal shows through its end (`tests/t185Fittings.test.js`, `tests/mowerFittings.test.js`).
+- **A piece turned on an axis is open at its first point** unless that is on the axis: one a rod runs into touches nothing. `looseParts` in a test of its own finds these and every other loose end in a second: write it before the first look (#2342).
+- **A seat at another height than the old one** gives the rider a `perch.drop` (negative is up): add the vehicle to `tests/gripReach.test.js`, and check her knees, as raising her puts them in the dash.
+- **Texts that describe a part by where it is** are in `src/workshop/handJob.ts`, with spots a job points at: grep it for the vehicle's id, and the FAQ, `src/hud/controls.ts` and `docs/game.md` too.
+- **Keep about 1,500 triangles** under the cap for the critic's round. The tyres' blocks are the biggest single share.
+- **To get a girl driving in a script:** `game.settleGirl(c)`, wait for her to be `idle`, `tp` her beside it, then `c.requestDrive(quad)`. The console's `girl <id> drive` is refused while she is busy.
+- **Evidence from `tools/cost.mjs`** goes on the issue's list without `run:`, which `issueCheck.mjs post` refuses for it.
 - **Shared code keyed on a flag other vehicles carry** changes them too: hash every other vehicle's vertices on main and on the branch, and compare.
