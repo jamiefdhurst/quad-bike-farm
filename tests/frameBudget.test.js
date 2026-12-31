@@ -475,6 +475,19 @@ describe('the post\'s call at the barn', () => {
     expect(made().map((id, i) => id - from[i]), 'built in the call').toEqual([1, 1, 1]);
   }, 60000);
 
+  it('builds nothing as the rolling road\'s tuner sets off either, whatever the weather (#1557)', async () => {
+    const { scene, view } = await called();
+    const made = () => [new THREE.BufferGeometry().id, new THREE.MeshBasicMaterial().id, new THREE.Texture().id];
+    for (const weather of WEATHERS) {
+      const from = made();
+      view.dressTuner(weather);
+      expect(view.rigs.tuner.figure.wears.includes('softshell'), JSON.stringify(weather)).toBe(weather.temperature < 8 || weather.rain > 0);
+      expect(made().map((id, i) => id - from[i]), `built for ${JSON.stringify(weather)}`).toEqual([1, 1, 1]); // the three this asks with
+    }
+    for (const t of view.tuners.values()) expect(t.rig.root.parent).toBe(scene); // the one she isn't in waits there hidden, for the first snow
+    expect([...view.tuners.values()].filter((t) => t.rig.root.visible)).toEqual([]);
+  }, 60000);
+
   it('draws no more than its budget at any moment of it, van, shadows and all', async () => {
     const { view, van, visit, step } = await called();
     view.dressPostie(COLD);

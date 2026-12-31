@@ -56,6 +56,16 @@ describe("the lane's visitors and kids (#1950)", () => {
     expect(coated.sort()).toEqual(['jacket', 'polo']);
   });
 
+  it('are prepared for the tuner in each of hers too (#1557)', async () => {
+    const { g, view, plain, build } = standIn();
+    build(view.rigs, 'tuner', 'polo');
+    const shell = {};
+    build(shell, 'tuner', 'softshell');
+    view.tuners = new Map([['polo', view.rigs.tuner], ['softshell', shell.tuner]]);
+    await prepareAheadShaders(g);
+    expect(plain.sort()).toEqual(['polo', 'softshell']);
+  });
+
   it('are caught when built after an earlier batch was prepared, and each asked for once', async () => {
     const { g, view, plain, build } = standIn();
     build(view.rigs, 'mover', 'orange polo');

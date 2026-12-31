@@ -3,8 +3,11 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { chances, createRandom } from '../src/core/random.ts';
 import { Traffic, Visit, DEFAULT_TRAFFIC_PARAMS, visitPlaces } from '../src/world/traffic.ts';
 import {
-  POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, tellJoke, JOKE_STEPS, LOOP_TO,
+  POSTIE, DEFAULT_POST_PARAMS, POST_PARAM_RANGES, postieOutfit, postSteps, postRoutes, meetSpot, vanToWorld, worldToVan, doorAt, waveAt, freshJoke, tellJoke, JOKE_STEPS, LOOP_TO,
 } from '../src/world/postRound.ts';
+import { MeetPost } from '../src/npc/meetPost.ts';
+import { OFFER_KINDS, choose } from '../src/npc/chooser.ts';
+import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { POSTIE_VOICE, JESS_POST_JOKE, JESS_POST_LINES } from '../src/npc/postieLines.ts';
 import { OUTFITS } from '../src/npc/outfit.ts';
 import { VanAudio } from '../src/audio/vanAudio.ts';
@@ -219,6 +222,189 @@ describe('her call at the barn (#122)', () => {
     t.day = 5;
     t.visit = null;
     expect(t.startVisit().kind).toBe('post');
+  });
+});
+
+// Jess coming over to meet her (#1557), on a stand-in host: the call on its real steps, and the girls and you stood about the yard. She walks at 2 m/s.
+describe('Jess meeting the post at the barn door (#1557)', () => {
+  const door = places.door;
+  const near = (m) => ({ x: door.x + m, z: door.z + 1 });
+  const girl = (id, at, why = null) => {
+    const c = {
+      character: { id }, root: { position: { ...at } }, holds: new Map(), why, to: null, state: 'idle',
+      fsm: { is: (...s) => s.includes(c.state), data: null },
+      availability: () => ({ free: !c.why && c.state === 'idle' && !c.holds.size, canRemark: c.state === 'idle' && !c.why }),
+      hold: (k, v) => c.holds.set(k, v), release: (k) => c.holds.delete(k),
+      walkTo: (to) => {
+        Object.assign(c, { to, state: 'walking' });
+        c.fsm.data = { goal: 'stand' };
+      },
+      step(dt) {
+        if (c.state !== 'walking') return;
+        const p = c.root.position;
+        const d = Math.hypot(c.to.x - p.x, c.to.z - p.z);
+        const k = Math.min(1, (2 * dt) / Math.max(d, 1e-6));
+        p.x += (c.to.x - p.x) * k;
+        p.z += (c.to.z - p.z) * k;
+        if (d < 0.05) c.state = 'idle';
+      },
+    };
+    return c;
+  };
+
+  /** Runs a call; `each(time, atDoor)` changes things as it goes. She takes her offer as soon as she has one (`chooses: false` never). A word lasts 5 s. */
+  function call({ girls = [], you = { x: 500, z: 500 }, chooses = true, fetching = () => false, each = () => {} } = {}) {
+    const visit = new Traffic({ places, params: P, random: createRandom(3) }).startVisit('post', false, { parked: true });
+    const meet = new MeetPost({ ...DEFAULT_POST_PARAMS }, { girls, you, fetching, stay: () => P.parcelSeconds });
+    const words = [];
+    let atDoor = null;
+    let waited = 0;
+    let chat = 0;
+    for (let time = 0; time < 200 && !visit.done; time += 0.1) {
+      for (const e of visit.update(0.1, { blockers: [], watchers: [], holdAtDoor: chat > 0 || meet.holding })) {
+        if (e.type === 'arrived') meet.start(door, meetSpot(visit.drive, door));
+        if (e.type === 'atDoor') {
+          atDoor = time;
+          meet.reached();
+        }
+      }
+      if (visit.current?.type === 'wait') waited += 0.1;
+      else if (atDoor !== null) meet.end();
+      each(time, atDoor === null ? null : time - atDoor);
+      if (chooses && meet.offers().length) meet.take();
+      for (const c of girls) c.step(0.1);
+      chat = Math.max(0, chat - 0.1);
+      const who = meet.update(0.1, chat > 0);
+      if (who) {
+        words.push({ who, after: time - atDoor, at: { ...girls.find((c) => c.character.id === who)?.root.position } });
+        chat = 5;
+      }
+    }
+    return { words, waited, meet };
+  }
+  const who = (r) => r.words.map((w) => w.who);
+  const quiet = call().waited;
+
+  it('brings Jess, near and free as the van stops, to the barn door for the joke, and lets her go after it', () => {
+    const jess = girl('jess', near(20));
+    const r = call({ girls: [jess, girl('amy', near(3))], you: near(5) });
+    expect(who(r)).toEqual(['jess']); // one word a call, however many are there
+    expect(r.words[0].after).toBeLessThan(1); // she was there before Bev was
+    const at = r.words[0].at;
+    expect(Math.hypot(at.x - door.x, at.z - door.z)).toBeCloseTo(DEFAULT_POST_PARAMS.meetAhead, 1);
+    expect(jess.holds.size).toBe(0);
+    expect(r.waited).toBeCloseTo(quiet, 1);
+  });
+
+  it('stands her outside the barn, in front of Bev and facing her', () => {
+    const s = meetSpot({ ...places.stop, yaw: -Math.PI / 2 }, door);
+    const to = Math.atan2(door.x - s.x, door.z - s.z);
+    expect(Math.cos(to - s.facing)).toBeCloseTo(1, 5);
+    const { barn } = LAYOUT;
+    expect(s.z).toBeGreaterThan(barn.z + barn.halfX - 0.01); // (it is turned a quarter: its front is along +z)
+  });
+
+  it('has the word with her when she comes in the middle of the wait, or only as it ends', () => {
+    for (const freeAt of [15, 52]) {
+      const jess = girl('jess', near(25), 'driving');
+      const r = call({ girls: [jess], each: (t, door) => door > freeAt && (jess.why = null) });
+      expect(who(r), `free at ${freeAt} s`).toEqual(['jess']);
+      expect(r.words[0].after).toBeGreaterThan(freeAt + 5);
+      expect(r.waited).toBeLessThanOrEqual(P.parcelSeconds + DEFAULT_POST_PARAMS.chatHoldSeconds + 0.2);
+    }
+  });
+
+  it('keeps the word for her while she fetches a jumper, which she isn\'t stopped from, but not for ever', () => {
+    const run = (back) => {
+      const jess = girl('jess', near(6), 'up to something');
+      return call({ girls: [jess, girl('amy', near(4))], you: near(5), fetching: () => !!jess.why, each: (t, door) => door > back && (jess.why = null) });
+    };
+    expect(who(run(12))).toEqual(['jess']);
+    const late = run(50);
+    expect(who(late)).toEqual(['amy']);
+    expect(late.words[0].after).toBeCloseTo(DEFAULT_POST_PARAMS.fetchSeconds, 0);
+  });
+
+  it('leaves a girl who is busy where she is, and turns to Amy, then you, at once', () => {
+    const jess = girl('jess', near(6), 'driving');
+    const both = call({ girls: [jess, girl('amy', near(4))], you: near(5) });
+    expect(who(both)).toEqual(['amy']);
+    expect(both.words[0].after).toBeLessThan(1);
+    expect(jess.root.position).toEqual(near(6));
+    expect(jess.to).toBeNull();
+    expect(who(call({ girls: [jess, girl('amy', near(4), 'driving')], you: near(5) }))).toEqual(['you']);
+  });
+
+  it('has the word with her from where she is if she doesn\'t choose to come over', () => {
+    const r = call({ girls: [girl('jess', near(12))], you: near(5), chooses: false });
+    expect(who(r)).toEqual(['jess']);
+    expect(r.words[0].after).toBeCloseTo(DEFAULT_POST_PARAMS.noticeSeconds, 0);
+  });
+
+  it('turns to you when something you asked of her takes her off it, and holds her no longer', () => {
+    const jess = girl('jess', near(25));
+    const r = call({ girls: [jess], you: near(5), each: (t) => t > 4 && Object.assign(jess, { state: 'mounting' }) });
+    expect(who(r)).toEqual(['you']);
+    expect(jess.holds.size).toBe(0);
+  });
+
+  it('keeps the word for her until she is back out in the jumper, not only until it is on', () => {
+    const jess = girl('jess', near(6), 'up to something');
+    const r = call({ girls: [jess, girl('amy', near(4))], you: near(5), fetching: () => !!jess.on, each: (t, door) => {
+      jess.on = door === null || door < 10; // it is on at 10 s, and she is stood about again at 13
+      if (door > 13) jess.why = null;
+    } });
+    expect(who(r)).toEqual(['jess']);
+  });
+
+  it('turns to you when you call her away on foot, and holds her no longer', () => {
+    const jess = girl('jess', near(25));
+    let called = false;
+    const r = call({ girls: [jess], you: near(5), each: (t, door) => {
+      if (called || door === null) return;
+      called = true;
+      jess.walkTo(near(29), 0);
+      expect(jess.holds.size).toBe(1);
+      jess.why = 'coming to you';
+    } });
+    expect(called).toBe(true);
+    expect(who(r)).toEqual(['you']);
+    expect(r.words[0].after).toBeLessThan(1); // at once, not once she has got to where you called her
+    expect(jess.holds.size).toBe(0);
+  });
+
+  it('comes over when the panel asks, only while there is a word to have', () => {
+    const jess = girl('jess', near(12));
+    const meet = new MeetPost({ ...DEFAULT_POST_PARAMS }, { girls: [jess], you: near(5), fetching: () => false, stay: () => 60 });
+    expect(meet.force()).toMatch(/not at the barn/);
+    expect(jess.to).toBeNull();
+    meet.start(door, { x: door.x - 1, z: door.z, facing: 0 });
+    expect(meet.force()).toMatch(/coming over/);
+    expect(meet.force()).toMatch(/already/);
+  });
+
+  it('goes as soon as ever when nobody is about, or nobody comes', () => {
+    expect(quiet).toBeCloseTo(P.parcelSeconds, 0);
+    expect(call({ girls: [girl('jess', near(60)), girl('amy', near(70))] }).waited).toBeCloseTo(quiet, 1);
+    expect(call({ girls: [girl('jess', near(6), 'driving')] }).waited).toBeCloseTo(quiet, 1);
+  });
+
+  it('waits out only her hold for a Jess who never gets there', () => {
+    const jess = girl('jess', near(25));
+    jess.step = () => {};
+    const r = call({ girls: [jess] });
+    expect(who(r)).toEqual([]);
+    expect(r.waited).toBeCloseTo(P.parcelSeconds + DEFAULT_POST_PARAMS.chatHoldSeconds, 0);
+    expect(jess.holds.size).toBe(0);
+  });
+
+  it('is her own choice among the rest, and one she nearly always makes, a jumper wanted or not', () => {
+    const random = createRandom(5);
+    const needs = { purpose: 0.3, company: 0.3, excitement: 0.3, warmth: 0.6 };
+    const offers = [{ key: 'meetPost', weight: DEFAULT_POST_PARAMS.meetWeight }, { key: 'jumper', weight: 1 }, { key: 'wander', weight: 1 }];
+    const picks = Array.from({ length: 200 }, () => choose(needs, offers, DEFAULT_COMPANION_PARAMS, random).pick?.key);
+    expect(OFFER_KINDS.meetPost.pace).toBe('brisk');
+    expect(picks.filter((k) => k === 'meetPost').length).toBeGreaterThan(150);
   });
 });
 

@@ -71,7 +71,7 @@ function setup({ purse = 100, day = 1, hour = 12 } = {}) {
     hud: { toast: (t) => toasts.push(t) },
     player: { isRiding: false, position: { x: -90, y: 0, z: 90 } },
   };
-  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map(), dressTuner: vi.fn() }, later: [], remark: vi.fn(), lastEvent: '', g: game };
+  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map(), dressTuner: vi.fn(), ready: () => true }, later: [], remark: vi.fn(), lastEvent: '', g: game };
   const host = new RollingRoadHost(game, traffic);
   const ctx = { darkness: 0, blockers: [], swingSeconds: 1.8, gate: { isOpen: true, set: () => true }, gates: undefined };
   const step = (n = 1, dt = 0.1) => {
@@ -108,6 +108,18 @@ describe('her day', () => {
     t.step(150);
     expect(t.host.state).not.toBe('away');
     expect(t.host.visit?.kind).toBe('tuner');
+  });
+  it('waits for her own uniforms to be made before she turns up by herself, but not when she is called (#1557)', () => {
+    const t = setup();
+    t.traffic.view.ready = () => false;
+    t.step(400);
+    expect(t.host.state).toBe('away');
+    t.traffic.view.ready = () => true;
+    t.step(2);
+    expect(t.host.state).not.toBe('away');
+    const called = setup();
+    called.traffic.view.ready = () => false;
+    expect(called.host.debugCall()).toBe(true);
   });
   it('does not turn up before her hour or after it', () => {
     for (const hour of [7, 19]) {
