@@ -22,11 +22,11 @@ const MATERIAL_BEFORE_RENDER = THREE.Material.prototype.onBeforeRender;
 
 /**
  * Whether a child of a merged root is the root's own to merge: not a merged mesh, not a girl riding on it (#1682) and not an animal that moves about
- * on its own (`userData.creature`, #1398). A pig that held still while she slept was merged, and stood up drawn where she lay for up to a look's
+ * on its own (`userData.creature`, #1398), nor a part that shakes or is merged already (`userData.apart`, the post's Crag's body, #1554). A pig that held still while she slept was merged, and stood up drawn where she lay for up to a look's
  * gap (2 s for a root further than 15 m), her ears left floating at the height they were merged at.
  */
 function own(c: THREE.Object3D): boolean {
-  return !c.userData.mergedProxy && !c.userData.rider && !c.userData.creature;
+  return !c.userData.mergedProxy && !c.userData.rider && !c.userData.creature && !c.userData.apart;
 }
 
 /** A mesh with one material: what can be merged. */
@@ -314,7 +314,7 @@ function casterMaterial(side: THREE.Side, shadowSide: THREE.Side | null): THREE.
   const key = `${side}|${shadowSide}`;
   let m = casterMaterials.get(key);
   if (!m) {
-    casterMaterials.set(key, (m = new THREE.MeshBasicMaterial({ side, colorWrite: false })));
+    casterMaterials.set(key, (m = new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false })));
     m.shadowSide = shadowSide;
   }
   return m;
@@ -324,7 +324,8 @@ for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) for (con
 /**
  * The shadows of `list` ({ mesh, matrix }, each `shadowMergeable`) as one mesh for each way round its faces are drawn, whatever their materials: only their
  * positions, in the root's space. Hidden but for the sun's shadow pass (`StaticMerge.shadowPass`), so the camera never draws it. Returns { proxies, casters }:
- * the new meshes and the meshes whose shadows they draw. A mesh turned inside out by a negative scale is left to cast its own.
+ * the new meshes and the meshes whose shadows they draw. One left shown writes nothing to the picture, so a body merged for good needs no shadow pass of its own
+ * (visitors/postVan.ts). A mesh turned inside out by a negative scale is left to cast its own.
  */
 export function mergeShadows(list: readonly MergeItem[]): { proxies: SingleMesh[], casters: Set<SingleMesh> } {
   return whole(mergeShadowsSteps(list));

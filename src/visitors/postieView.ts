@@ -16,20 +16,22 @@ import { strapHalves, along, STRAP_OFF } from '../world/postieStrap.ts';
 import { ribbonGeometry } from '../vehicle/detail/belts.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
 import { poseCragBackDoor } from '../vehicle/cragModel.ts';
+import { part } from '../vehicle/part.ts';
 import { context2d } from '../core/pageElement.ts';
 
 /** What the driver is doing this moment: its kind and how far through it. */
 export interface DriverAction { kind: string | undefined; k: number }
 
 /** The driver as the visit has her: where she is and which way she faces, in the seat or on foot, and what she is doing. */
-export interface Driver { mode: string; action?: DriverAction | null; x: number; z: number; heading: number; walking?: boolean; carrying?: boolean }
+export interface Driver { mode: string; action?: DriverAction | null; x: number; z: number; heading: number; walking?: boolean; carrying?: boolean; backwards?: boolean }
 
-/** The visit, as her figure reads it: the driver, the van's heading, its doors and her wave. */
+/** The visit, as her figure reads it: the driver, the van's heading, its doors, her wave and whether the parcel is off the load. */
 interface PostVisit {
   driver: Driver;
   drive: { yaw: number };
   doors: Record<string, number>;
   waving: number;
+  tookParcel?: boolean;
   postParams: { waveSeconds: number };
 }
 
@@ -47,14 +49,19 @@ const _q = new THREE.Quaternion();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
-/** A parcel: brown card with its tape across, the size of the one on top of the van's stack. */
-export const PARCEL = { w: 0.46, h: 0.3, d: 0.34 };
+/** A parcel's size in metres: across her as she holds it, up, and away from her. */
+export interface ParcelSize { w: number; h: number; d: number }
+/** The one for the farm: brown card with its tape across. */
+export const PARCEL: ParcelSize = { w: 0.46, h: 0.3, d: 0.34 };
 // How she holds it (#1553), from its size: her wrists off its sides by half a hand, near its back, so her palms lie on its faces, her knuckles come at its
 // bottom edge and her fingers go under it. Metres; the parcel's middle is in her chest's frame (x her left, y up, z forward).
 const GRIP = { off: 0.032, up: 0.058, in: 0.04, fingers: [0, -0.8, 0.6], curl: [1.2, 0.15, 0] };
 const CARRY = [0, -0.1, PARCEL.d / 2 + 0.21]; // against her front, clear of her jacket (0.195 m out from her spine), as high as her arms hold it
 const LOW = [0, -0.205, PARCEL.d / 2 + 0.25]; // down past her knees, to set it on the ground
-const REACH = [0, -0.13, 0.49]; // leant into the van's back for it
+const REACH = [0, -0.13, 0.49]; // leant into the van's back for it, where there is no load to reach for (the bench)
+export const PICK = 0.5; // of the way through reaching in: it leaves the load for her hands
+const LIFTED = 0.08; // and this much later it is where her hands have it, not where it stood
+const LIFT_OVER = 0.05; // m it comes up off the load on its way out
 const WRIST = [PARCEL.w / 2 + GRIP.off, GRIP.up - PARCEL.h / 2, GRIP.in - PARCEL.d / 2]; // her left wrist from its middle
 const LET_GO = 0.5; // of the way through putting it down: at the bottom of it
 /** How far she has opened her hands off the parcel, `k` 0..1 of putting it down: her fingers out from under it, then her palms off its sides. */
@@ -94,11 +101,11 @@ function cardTexture(): THREE.CanvasTexture | null {
 }
 const CARD = new THREE.MeshStandardMaterial({ color: 0xb08d5c, roughness: 0.9, map: cardTexture() });
 const TAPE = new THREE.MeshStandardMaterial({ color: 0xc9b894, roughness: 0.6, map: cardTexture() });
-export function parcelModel(): THREE.Group {
+export function parcelModel({ w, h, d }: ParcelSize = PARCEL): THREE.Group {
   const g = new THREE.Group();
   g.name = 'parcel';
-  const box = new THREE.Mesh(new THREE.BoxGeometry(PARCEL.w, PARCEL.h, PARCEL.d), CARD);
-  const tape = new THREE.Mesh(new THREE.BoxGeometry(0.08, PARCEL.h + 0.006, PARCEL.d + 0.006), TAPE);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), CARD);
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.08, w / 4), h + 0.006, d + 0.006), TAPE);
   g.add(box, tape);
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
@@ -308,6 +315,7 @@ export class PostieFigure {
   declare curled: boolean;
   declare overBag: Pose & { bones: { RightArm: number[] } };
   declare floor: number;
+  declare load: THREE.Object3D | null;
 
   /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
   constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0)) {
@@ -334,6 +342,7 @@ export class PostieFigure {
     this.curled = false;
     this.overBag = { bones: { RightArm: [0, 0, 0] }, hands: {} }; // one pose kept, turned a little further each frame
     this.floor = 0;
+    this.load = null; // the parcel as it stands in the back (postVan.ts)
   }
 
   /** Dresses her for the weather ({ temperature, rain }) she sets out in, once a day (she calls once), from the day's deal for her role. */
@@ -501,6 +510,7 @@ export class PostieFigure {
     // The Crag's own doors: the driver's on the right, and the back door on its offside hinge (torModel.js, cragModel.js).
     poseTorDoors(body.object, { left: 0, right: visit.doors.driver });
     poseCragBackDoor(body.object, visit.doors.back);
+    this.load = part(body.object, 'postParcel') ?? null;
     rig.root.visible = d.mode !== 'hidden';
     let pose: Pose = EMPTY_POSE;
     const act = d.action;
@@ -536,9 +546,10 @@ export class PostieFigure {
         rig.root.position.set(d.x, this.floor, d.z);
         rig.root.rotation.set(0, d.heading, 0);
         const anim = d.walking ? 'Walking' : 'Idle';
-        if (this.anim !== anim) {
-          rig.play(anim, { fade: 0.25 });
-          this.anim = anim;
+        const way = d.backwards ? `${anim} back` : anim;
+        if (this.anim !== way) {
+          rig.play(anim, { fade: 0.25, timeScale: d.backwards ? -1 : 1 });
+          this.anim = way;
         }
         pose = this.handsFor(act, d.carrying);
         // Eased on and off, as her hands come to the van and the parcel.
@@ -580,8 +591,14 @@ export class PostieFigure {
       };
     }
     if (act?.kind === 'reach') {
-      const lean = Math.sin(Math.PI * k); // in and back out
-      return { bones: { Spine: [0.55 * lean, 0, 0], Spine1: [0.25 * lean, 0, 0] }, hands: both(CARRY.map((x, i) => x + (REACH[i] - x) * lean)) };
+      // Stepped in to the back, she leans in, her hands come to the parcel's sides where it stands, and it comes up off the load and back against her as she straightens.
+      const span = (from: number, to: number): number => smooth(Math.min(1, Math.max(0, (k - from) / (to - from))));
+      const lean = span(0.2, 0.42) * (1 - span(0.56, 0.76));
+      const drawn = span(PICK, 0.76); // how far it has come from the load to her
+      const from = this.loadFromChest();
+      const at = CARRY.map((x, i) => x + (from[i] - x) * (k < PICK ? lean : 1 - drawn));
+      at[1] += LIFT_OVER * Math.sin(Math.PI * drawn);
+      return { bones: { Spine: [0.75 * lean, 0, 0], Spine1: [0.4 * lean, 0, 0] }, hands: both(at, span(0.1, 0.36), PARTED * (1 - span(0.38, PICK - 0.02))) };
     }
     if (act?.kind === 'putDown') {
       const down = Math.sin(Math.PI * k);
@@ -628,10 +645,19 @@ export class PostieFigure {
 
   /** The back door's edge, where her hands go on it, in her chest's frame. */
   edgeFromChest(): number[] {
-    const { rig } = this;
-    const chest = rig.handFrame('chest');
-    if (!chest || !rig.poseSeat) return CARRY;
-    return rig.poseSeat.getWorldPosition(_a).sub(chest.origin).applyQuaternion(_q.copy(chest.q).invert()).toArray();
+    return this.fromChest(this.rig.poseSeat, CARRY);
+  }
+
+  /** The parcel's middle as it stands on the load, in her chest's frame. */
+  loadFromChest(): number[] {
+    return this.fromChest(this.load, REACH);
+  }
+
+  /** Where `o` is in her chest's frame, or `none` without it. */
+  fromChest(o: THREE.Object3D | null, none: number[]): number[] {
+    const chest = this.rig.handFrame('chest');
+    if (!chest || !o) return none;
+    return o.getWorldPosition(_a).sub(chest.origin).applyQuaternion(_q.copy(chest.q).invert()).toArray();
   }
 
   /** A point on the free edge of the Crag's back door at its handle's height, carried on the door so it swings with it; made once per body. */
@@ -663,13 +689,14 @@ export class PostieFigure {
    * After the rig has updated: her fingers closed under the parcel, and it in her hands, or on the ground where she let it go. It goes where her left
    * hand is, which never leaves it, so it can't come apart from her.
    */
-  afterRig(visit: Pick<PostVisit, 'driver'>): void {
+  afterRig(visit: Pick<PostVisit, 'driver' | 'tookParcel'>): void {
     const rig = this.rig;
     const d = visit.driver;
     const act = d.action;
     const down = act?.kind === 'putDown' ? Math.max(0, act.k - LET_GO) : 0;
-    const holding = d.carrying || (act?.kind === 'reach' && act.k > 0.55);
+    const holding = d.carrying || (act?.kind === 'reach' && act.k > PICK);
     this.parcel.visible = !!holding && rig.root.visible;
+    if (this.load) this.load.visible = !holding && !visit.tookParcel; // the one parcel: in the back until it is in her hands
     const l = rig.bones.LeftHand;
     if (act?.kind === 'putDown') this.plant(d.x, d.z, Math.sin(Math.PI * act.k));
     if (!l || !(this.parcel.visible || this.curled)) return;
@@ -686,6 +713,7 @@ export class PostieFigure {
     if (!this.parcel.visible) return;
     this.parcel.quaternion.copy(_q);
     this.parcel.position.copy(_a.fromArray(WRIST).setX(WRIST[0] + PARTED * open).applyQuaternion(_q)).negate().add(l.getWorldPosition(_b));
+    if (this.load && act?.kind === 'reach' && act.k < PICK + LIFTED) this.parcel.position.lerp(this.load.getWorldPosition(_a), 1 - smooth((act.k - PICK) / LIFTED)); // off the load without a jump
     if (down <= 0) return;
     // Set down: from her hands onto the ground, where the one that is left there will be (trafficHost.ts), and there while she straightens up.
     _a.set(d.x + Math.sin(d.heading) * SET_AHEAD, this.floor + PARCEL.h / 2, d.z + Math.cos(d.heading) * SET_AHEAD);

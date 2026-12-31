@@ -26,6 +26,8 @@ export type PostStep = {
   at?: XZ;
   from?: XZ;
   move?: number[];
+  into?: XZ;
+  back?: number[];
   seat?: boolean;
   to?: XZ[];
   hold?: string;
@@ -53,7 +55,7 @@ export const DEFAULT_POST_PARAMS = {
   climbSeconds: 2.4, // s to step down out of the cab, or up into it, the door held open
   doorStepSeconds: 1.6, // s to step back from the open driver's door as it shuts, or to open it and step up to it (#1707)
   backOpenSeconds: 1.2, // s to open the back door
-  reachSeconds: 1.8, // s leaning in for the parcel
+  reachSeconds: 3.2, // s to step in to the back, take the parcel off the load and step out again with it
   backShutSeconds: 1.1, // s to swing the back door shut
   putDownSeconds: 1.2, // s to put the parcel down at the barn door
   waveRange: 20, // m: she waves at you or a girl within this as she drives by, near enough to see it (30 was too far, found testing #1204)
@@ -133,11 +135,15 @@ export function worldToVan(van: Van, x: number, z: number): VanSpot {
   return { lx: dx * c - dz * s, lz: dx * s + dz * c };
 }
 
+/** Where the parcel for the farm stands across the load, in the van's frame: over to her side of the back, and in far enough that it and her hands come out clear of the opening's edge. */
+export const LOAD_X = 0.16;
+
 /** Where she stands round the post's Crag, in its frame: beside the driver's door, behind the back door, and the corners she walks round. */
-export const VAN_SPOTS: Record<'door' | 'clear' | 'back' | 'backCorner' | 'frontCorner' | 'nearBack' | 'nearFront', VanSpot> = {
+export const VAN_SPOTS: Record<'door' | 'clear' | 'back' | 'load' | 'backCorner' | 'frontCorner' | 'nearBack' | 'nearFront', VanSpot> = {
   door: { lx: -1.45, lz: -0.15 }, // beside the open driver's door, about where the girls stand to step in (cabModel.js CAB_STAND), inside its swing
   clear: { lx: -1.45, lz: -0.7 }, // a step back from there, behind the door's swing, where she stands while it opens or shuts (#1707)
   back: { lx: 0.35, lz: -3.05 }, // behind the back door, on the side away from its hinge, so it swings past her
+  load: { lx: LOAD_X, lz: -2.2 }, // stepped in to the open back, square to the parcel, near enough to lift it off the load (#1554)
   backCorner: { lx: -1.5, lz: -2.95 }, // the offside back corner, on her way round from the cab
   frontCorner: { lx: -1.5, lz: 3.0 }, // and the front one
   nearBack: { lx: 1.5, lz: -2.95 }, // the nearside's corners, if the barn door is that side
@@ -161,7 +167,7 @@ export function postRoutes(van: Van, door: XZ): { toDoor: XZ[]; toCab: XZ[] } {
 /**
  * The steps of the post's call once the van has stopped at the barn (`van` { x, z, yaw } where it stands), in traffic.ts's step language plus `act`:
  * { type: 'act', act, seconds, doors: { driver | back: curve }, startEvent, endEvent, carry }. Acts: climbOut, stepBack, openBack, reach, shutBack, putDown, stepUp, climbIn. One with `from` moves her
- * from it to `at` over its `move` span (`actSpot`).
+ * from it to `at` over its `move` span (`actSpot`); one with `into` steps in from `at` over `move` and out again backwards over `back`, facing the van throughout.
  * The door curves: 'openShut' (opens at the start, shuts at the end), 'open', 'shut', and the cab's own (`doorAt`).
  */
 export function postSteps(van: Van, door: XZ): PostStep[] {
@@ -172,7 +178,7 @@ export function postSteps(van: Van, door: XZ): PostStep[] {
     ...cabOut(van),
     { type: 'walk', to: [w(VAN_SPOTS.backCorner), w(VAN_SPOTS.back)] },
     { type: 'act', act: 'openBack', seconds: 'backOpenSeconds', doors: { back: 'open' }, startEvent: 'backOpen', at: w(VAN_SPOTS.back) },
-    { type: 'act', act: 'reach', seconds: 'reachSeconds', carry: true, endEvent: 'takeParcel', at: w(VAN_SPOTS.back) },
+    { type: 'act', act: 'reach', seconds: 'reachSeconds', carry: true, endEvent: 'takeParcel', at: w(VAN_SPOTS.back), into: w(VAN_SPOTS.load), move: [0, 0.3], back: [0.7, 1] },
     { type: 'act', act: 'shutBack', seconds: 'backShutSeconds', doors: { back: 'shut' }, endEvent: 'backShut', at: w(VAN_SPOTS.back) },
     { type: 'walk', to: toDoor },
     { type: 'act', act: 'putDown', seconds: 'putDownSeconds', carry: false, endEvent: 'parcel', at: door },
@@ -204,8 +210,19 @@ export function cabIn(van: Van): PostStep[] {
   ];
 }
 
-/** Where she is `k` (0..1) through an act: stood at `at`, or, for one with `from`, walking from it to `at` over its `move` span. { x, z, walking }. */
-export function actSpot(s: { at: XZ; from?: XZ | null; move?: number[] }, k: number): XZ & { walking: boolean } {
+/**
+ * Where she is `k` (0..1) through an act: stood at `at`, or, for one with `from`, walking from it to `at` over its `move` span, or, for one with `into`, stepping
+ * in to it over `move` and backwards out to `at` over `back`. { x, z, walking, backwards }.
+ */
+export function actSpot(s: { at: XZ; from?: XZ | null; move?: number[]; into?: XZ | null; back?: number[] }, k: number): XZ & { walking: boolean; backwards?: boolean } {
+  if (s.into) {
+    if (!s.move || !s.back) throw new TypeError('postRound: an act with `into` needs its `move` and `back` spans');
+    const part = ([a, b]: number[]): number => Math.min(1, Math.max(0, (k - a) / (b - a)));
+    const [go, out] = [part(s.move), part(s.back)];
+    const f = go - out;
+    const backwards = out > 0 && out < 1;
+    return { x: s.at.x + (s.into.x - s.at.x) * f, z: s.at.z + (s.into.z - s.at.z) * f, walking: backwards || (go > 0 && go < 1), backwards };
+  }
   if (!s.from) return { x: s.at.x, z: s.at.z, walking: false };
   if (!s.move) throw new TypeError('postRound: an act with `from` needs its `move` span');
   const [a, b] = s.move;
