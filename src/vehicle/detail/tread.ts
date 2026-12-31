@@ -40,7 +40,9 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   roadster: { section: 2.3, depth: 0.036, count: 24 }, // an old road motorbike's (#2340): round, with small blocks close together in four staggered rows
   turf: { section: 4.4, depth: 0.075, count: 26 }, // a garden tractor's (#2342): low broad blocks close together in waving rows, kind to a lawn
   tractor: { section: 5, depth: 0.32, count: 22 }, // a tractor rear: tall bar lugs from each shoulder, angled, open in the middle
+  bars: { section: 3.1, depth: 0.16, count: 23, bead: 0.03 }, // an old tractor's rear (#2343): long slim bars, bent, sweeping from the middle out over the shoulder and down the wall
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs
+  ribbed: { section: 3.2, depth: 0, count: 0, crown: [{ x: -0.46, w: 0.2, d: 0.055 }, { x: 0, w: 0.2, d: 0.055 }, { x: 0.46, w: 0.2, d: 0.055 }] }, // an old tractor's front (#2343): three broad shallow ribs with a groove between
   allTerrain: { section: 4, depth: 0.14, count: 26 }, // a Tor's or Crag's or a UTV's: two staggered rows of blocks with a zigzag between, and shoulders
   road: { section: 5, depth: 0.05, count: 40, crown: [{ x: -0.32, w: 0.09, d: -0.06 }, { x: 0.32, w: 0.09, d: -0.06 }] }, // a car's: grooves round it, sipes on the shoulders
 };
@@ -161,6 +163,11 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
         case 'tractor':
           // An R1 bar lug: from the shoulder, angled forwards, just past the middle; the two sides half a pitch apart.
           block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.2, w: W * 0.6, l: depth * 0.75, yaw: -s * 0.6, taper: 0.8 });
+          break;
+        case 'bars':
+          // Each bar in two lengths, the outer one straighter across and leaning down the shoulder; the two sides half a pitch apart.
+          block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.135, w: W * 0.40, l: depth * 0.95, yaw: -s * 0.78, taper: 0.8 });
+          block(i, (s > 0 ? 0 : 0.5) + 0.31, { x: s * W * 0.375, w: W * 0.30, l: depth * 1.05, yaw: -s * 0.42, lean: s * 0.34, out: depth * 0.30, taper: 0.82 });
           break;
         case 'allTerrain':
           block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.15, w: W * 0.26, l: depth * 3.2, yaw: -s * 0.18 });

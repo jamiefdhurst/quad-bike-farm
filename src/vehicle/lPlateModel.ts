@@ -37,7 +37,7 @@ export function buildLPlate(): THREE.Group {
 /** Where the plate stands on a quad's model (the back of the body, for one that doesn't say where in kitFit.ts) and on the tractor's (the front of the grille), facing out. */
 export const LPLATE_PLACES: Record<string, { x: number; y: number; z: number; ry: number }> = {
   quad: { x: 0, y: 0.685, z: -1.074, ry: Math.PI },
-  tractor: { x: 0, y: 0.98, z: 1.475, ry: 0 },
+  tractor: { x: 0, y: 0.98, z: 1.181, ry: 0 },
 };
 
 export class LPlateSet {

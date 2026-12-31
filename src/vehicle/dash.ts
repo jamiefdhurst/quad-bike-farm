@@ -13,6 +13,7 @@ import { buildJuniorKey } from './juniorKey.ts';
 import { buildPloverDash } from './ploverDash.ts';
 import { buildT185Key } from './t185Key.ts';
 import { buildMowerDash } from './mowerDash.ts';
+import { buildHartleyDash, HARTLEY_DIALS, HARTLEY_LAMPS_AT } from './hartleyDash.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
@@ -760,76 +761,64 @@ function agedGlass(ctx: Ctx, d: Dial) {
 
 function buildTractor(): Dash {
   type Look = { rpm: number; fuel: number; temp: number; hot: boolean; glow: boolean; charge: boolean; oil: boolean };
-  const group = new THREE.Group();
-  group.name = 'dash';
-  const O = { ox: 180, oy: 70 };
-  // The tractor cluster (TODO 98), set straight into the red metal of the cowl, no housing and no plastic: the model puts
-  // a pressed steel panel behind this face, and the dials, the key's brass plate and the lamps are drawn on it. A big rev counter in the
-  // middle with its hours drum and the PTO speed marked, fuel on its left over the ignition switch and water temperature on its right,
-  // each in a chrome bezel; the four warning lamps in a row centred under the rev counter. All of it inside the plate's edges.
-  const face = mmPanel({ x: 60, y: 20, w: 260, h: 100, ...O });
-  group.add(face.mesh);
-  const dials = [
-    { cx: 250, cy: 56, r: 19 }, // water temperature
-    { cx: 180, cy: 62, r: 34 }, // the rev counter
-    { cx: 110, cy: 56, r: 19 }, // fuel
-  ];
-  for (const d of dials) {
-    chromeRing(group, { ...d, r: d.r + 1.2, ...O, material: chromeMat, tube: 0.0034 });
-    chromeRing(group, { ...d, r: d.r + 2.6, ...O, z: -0.0345, material: chromeMat, tube: 0.0022 }); // and the bezel's rolled outer lip
-  }
+  // The dials, the key and the lamps are the cowl's own (hartleyDash.ts), set straight into its red metal, no housing and no plastic (TODO 98): a big rev counter
+  // in the middle with its hours drum and the PTO speed marked, fuel on its left over the key and water temperature on its right, and the lamps under the big dial.
+  const { group, face, turn } = buildHartleyDash();
+  const dials = HARTLEY_DIALS;
   const gate = changeGate();
   let shownRpm = 0;
   let shownFuel = 0;
   let shownTemp = 0;
 
-  /** A small dial: a black face with a white arc scale from 150 to 30 degrees and a needle. */
-  function small(ctx: Ctx, d: Dial, frac: number, lo: string, hi: string, redEnd = false) {
+  /** A small dial after the real one's: a black face, its needle swinging from low down over a coloured band, and its words. */
+  function small(ctx: Ctx, d: Dial, frac: number, lo: string, hi: string, name: string, redEnd = false) {
     ctx.fillStyle = '#0c0c0b';
     ctx.beginPath();
     ctx.arc(d.cx, d.cy, d.r, 0, Math.PI * 2);
     ctx.fill();
-    ticks(ctx, d.cx, d.cy, d.r - 5, d.r - 1.5, 150, 30, 6, '#e6e2d4', 0.8);
-    if (redEnd) arc(ctx, d.cx, d.cy, d.r - 2.5, 150 - 120 * HOT_FROM, 30, '#d8402e', 2.2);
-    else arc(ctx, d.cx, d.cy, d.r - 2.5, 105, 75, '#3fb85a', 2.2);
-    text(ctx, lo, d.cx - d.r * 0.62, d.cy + d.r * 0.5, 4.4, '#e6e2d4', { align: 'center' });
-    text(ctx, hi, d.cx + d.r * 0.62, d.cy + d.r * 0.5, 4.4, redEnd ? '#ff6a5a' : '#e6e2d4', { align: 'center' });
-    needle(ctx, d.cx, d.cy, d.r - 3, 150 - 120 * frac, '#f2efe4', 1);
+    const y = d.cy + d.r * 0.34;
+    const r = d.r * 0.98;
+    arc(ctx, d.cx, y, r - 2.2, redEnd ? 105 : 108, redEnd ? 62 : 72, '#3fb85a', 3.4);
+    if (redEnd) arc(ctx, d.cx, y, r - 2.2, 150 - 120 * HOT_FROM, 30, '#d8402e', 3.4);
+    ticks(ctx, d.cx, y, r - 5, r - 1, 150, 30, 4, '#e6e2d4', 0.8);
+    text(ctx, lo, d.cx - d.r * 0.66, d.cy + d.r * 0.40, 5, '#f2efe4', { align: 'center', weight: 'bold' });
+    text(ctx, hi, d.cx + d.r * 0.66, d.cy + d.r * 0.40, 5, redEnd ? '#ff6a5a' : '#f2efe4', { align: 'center', weight: 'bold' });
+    text(ctx, name, d.cx, d.cy + d.r * 0.74, 3.6, '#e6e2d4', { align: 'center' });
+    needle(ctx, d.cx, y, r - 3, 150 - 120 * frac, '#f2efe4', 1.1);
     agedGlass(ctx, d);
   }
 
   function draw(ctx: Ctx, s: DashState, L: Look) {
-    // The rev counter, 0 to 3,000 rpm in hundreds, with the PTO speed marked in green and the hours drum under the needle's hub.
+    // The rev counter, 0 to 3,000 rpm in hundreds round its edge, an orange ring inside it as the real one's road speeds have, the PTO speed marked in green, and
+    // the hours drum under the needle's hub.
     const t = dials[1];
     ctx.fillStyle = '#0c0c0b';
     ctx.beginPath();
     ctx.arc(t.cx, t.cy, t.r, 0, Math.PI * 2);
     ctx.fill();
     arc(ctx, t.cx, t.cy, t.r - 3, 170 - 160 * (1500 / 3000), 170 - 160 * (1800 / 3000), '#3fb85a', 3);
-    arc(ctx, t.cx, t.cy, t.r - 7, 170 - 160 * (1500 / 3000), 170 - 160 * (1800 / 3000), '#d8402e', 2);
+    arc(ctx, t.cx, t.cy, t.r - 20.5, 170, 10, '#d8652e', 2.6);
     ticks(ctx, t.cx, t.cy, t.r - 6, t.r - 1.5, 170, 10, 30, '#e6e2d4', 0.5);
     ticks(ctx, t.cx, t.cy, t.r - 9, t.r - 1.5, 170, 10, 6, '#e6e2d4', 1);
-    labels(ctx, t.cx, t.cy, t.r - 14.5, 170, 10, ['0', '5', '10', '15', '20', '25', '30'], '#f2efe4', 4.6);
-    text(ctx, 'HARTLEY', t.cx, t.cy - 8, 4.2, '#f2efe4', { align: 'center', weight: 'bold', style: 'italic' });
-    text(ctx, 'REV COUNTER', t.cx, t.cy - 3.5, 2.6, '#cfcabb', { align: 'center' });
-    text(ctx, 'R.P.M. x 100', t.cx, t.cy + 11, 3.2, '#cfcabb', { align: 'center' });
+    labels(ctx, t.cx, t.cy, t.r - 14, 170, 10, ['0', '5', '10', '15', '20', '25', '30'], '#f2efe4', 4.8);
+    text(ctx, 'HARTLEY', t.cx, t.cy - 6.5, 4, '#f2efe4', { align: 'center', weight: 'bold', style: 'italic' });
+    text(ctx, 'R.P.M. x 100', t.cx, t.cy + 8.5, 3.2, '#cfcabb', { align: 'center' });
+    text(ctx, 'HOURS', t.cx, t.cy + 25, 3.2, '#cfcabb', { align: 'center' });
     const h = counterDigits(s.hours, 4);
-    drum(ctx, t.cx - 11.5, t.cy + 14, h, 6);
+    drum(ctx, t.cx - 11.5, t.cy + 13, h, 6);
     needle(ctx, t.cx, t.cy, t.r - 2, 170 - (160 * Math.min(3000, L.rpm)) / 3000, '#f2efe4', 1.3);
     agedGlass(ctx, t);
-    small(ctx, dials[0], L.temp, 'C', 'H', true);
-    small(ctx, dials[2], L.fuel, 'E', 'F');
-    // The warning lamps in a row under the rev counter, each in a chrome bezel's ring.
-    for (const [kind, x, colour, lit] of ([['temp', 141, LAMP.red, L.hot], ['glow', 167, LAMP.red, L.glow], ['charge', 193, LAMP.red, L.charge], ['oil', 219, LAMP.red, L.oil]] as const).map(([k, x, c, l]) => [k, x, k === 'glow' ? LAMP.amber : c, l] as const)) {
+    small(ctx, dials[0], L.temp, 'C', 'H', 'WATER', true);
+    small(ctx, dials[2], L.fuel, 'E', 'F', 'FUEL');
+    // The warning lamps in a row under the rev counter, each in its chrome bezel.
+    const P = HARTLEY_LAMPS_AT;
+    ([['temp', LAMP.red, L.hot], ['glow', LAMP.amber, L.glow], ['charge', LAMP.red, L.charge], ['oil', LAMP.red, L.oil]] as const).forEach(([kind, colour, lit], i) => {
       ctx.fillStyle = kind === 'glow' ? '#3a2410' : '#2e100d'; // the lens, dark until it lights
       ctx.beginPath();
-      ctx.arc(x, 112, 8, 0, Math.PI * 2);
+      ctx.arc(P.x[i], P.y, P.r + 1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#c9c9c4';
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-      warnSymbol(ctx, kind, x, 112, colour, lit, 0.62);
-    }
+      warnSymbol(ctx, kind, P.x[i], P.y, colour, lit, 0.62);
+    });
   }
 
   return {
@@ -840,6 +829,7 @@ function buildTractor(): Dash {
       shownRpm += (s.rpm - shownRpm) * 0.35;
       shownFuel += (s.fuelLevel - shownFuel) * 0.2;
       shownTemp += (tempGaugeFraction(s.gauge, true) - shownTemp) * 0.1;
+      turn(!!s.keyOn);
       const running = s.rpm > 300;
       const lit = { rpm: shownRpm, fuel: shownFuel, temp: shownTemp, hot: !!s.ignition && shownTemp >= HOT_FROM, glow: !!s.ignition && !!s.glow, charge: !!s.ignition && !running, oil: !!s.ignition && !running };
       const L = bulbCheck(lit, DASH_LAMPS.tractor, s);

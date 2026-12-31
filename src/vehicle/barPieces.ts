@@ -135,6 +135,19 @@ export const screwCross = (x: number, y: number, z: number, r = 0.0042): THREE.B
 // Not `boltGeometry` (kits/fixings.ts): that is a head with a washer and a dished top, 72 triangles, and a quad's bars have a dozen of these 12 to 20 mm across.
 export const hexBolt = (a: Vec3, b: Vec3, r: number): THREE.BufferGeometry => rod(a, b, r, 6);
 
+/** A bolt's head from `a`, on the casting, out to `b`: six sides and its top in 16 triangles, open where it sits, for a machine with rows of them. */
+export function boltHead(a: Vec3, b: Vec3, r: number): THREE.BufferGeometry {
+  const [from, axis] = [v3(a), v3(b).sub(v3(a))];
+  const long = axis.length();
+  const at: number[] = [];
+  const p = (i: number, y: number): [number, number, number] => [Math.cos((i * Math.PI) / 3) * r, y, Math.sin((i * Math.PI) / 3) * r];
+  for (let i = 0; i < 6; i++) at.push(...p(i, 0), ...p(i, long), ...p(i + 1, long), ...p(i, 0), ...p(i + 1, long), ...p(i + 1, 0));
+  for (let i = 1; i < 5; i++) at.push(...p(0, long), ...p(i + 1, long), ...p(i, long));
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.computeVertexNormals();
+  return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize())).translate(from.x, from.y, from.z);
+}
+
 /** A plain little block, for a rib or a tooth too small for its edges to show. */
 export const rib = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => strip(new THREE.BoxGeometry(w, h, d)).translate(x, y, z);
 
@@ -173,6 +186,7 @@ export const KIT: Kit = {
   name: 'Handlebar pieces',
   about: 'What a quad\'s bars and the controls on them are put together with when they are built from photos',
   helpers: {
+    boltHead: 'a bolt\'s head for a machine with rows of them, as a geometry',
     barAt: 'the middle of the bar at a distance out',
     onBar: 'a frame square to the bar, for what is clamped to it',
     movingIn: 'a group in a frame, for what moves in it',

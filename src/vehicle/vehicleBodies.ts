@@ -81,6 +81,7 @@ export function buildVehicleBody(
   });
   const bodyRoot = object.getObjectByName('bodyRoot');
   if (bodyRoot) bodyRoot.position.y = spec.offset; // the body hangs from the chassis origin, as in quad.js
+  if (model === 'tractor') object.userData.suspension.follow(wheels.map((w) => w.object.position.y - spec.offset)); // its stub axles to its wheels
   return { object, spec, wheels, bodyRoot };
 }
 

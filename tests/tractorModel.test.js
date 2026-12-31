@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { buildTractorModel, TRACTOR_LAYOUT, SPLITTER, poseBaleSpike, poseLogSplitter, poseTractorControls } from '../src/vehicle/tractorModel.ts';
 import { HARTLEY_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { MF_PANEL, MF_COWL, MF_BONNET, panelY } from '../src/vehicle/hartleyBody.ts';
+import { HARTLEY_STOOD, MF_PANEL, MF_COWL, MF_BONNET, panelY } from '../src/vehicle/hartleyBody.ts';
 
 // The dash paints its dials on canvases; nothing here looks at them, so any 2D context that swallows every call will do.
 const ctx = new Proxy(() => ctx, { get: (t, k) => (k === 'measureText' ? () => ({ width: 10 }) : ctx), set: () => true });
@@ -61,12 +61,13 @@ describe('tractor model', () => {
     plain.getObjectByName('baleSpike').removeFromParent();
     plain.updateMatrixWorld(true);
     const box = new THREE.Box3();
-    box.expandByObject(plain.getObjectByName('bodyRoot'));
+    plain.getObjectByName('bodyRoot').traverse((o) => { if (o.isMesh && !/Beam/.test(o.name)) box.expandByObject(o); }); // (not its headlamps' beams, which reach nearly to the ground)
     const size = box.getSize(new THREE.Vector3());
     expect(size.x).toBeGreaterThan(1.5);
     expect(size.x).toBeLessThan(1.8);
-    expect(size.y).toBeGreaterThan(1.8);
-    expect(size.y).toBeLessThan(2.05);
+    const tip = box.max.y - HARTLEY_STOOD; // off the ground, as it stands on its springs
+    expect(tip).toBeGreaterThan(1.8);
+    expect(tip).toBeLessThan(2.05);
   });
 
   it('sets the instruments straight into the red metal: no housing round the dials, a steel plate in the body paint behind them', () => {
