@@ -42,6 +42,7 @@ export interface Role {
   tieLoose?: number;
   jumperBelow?: number;
   coatBelow?: number | null;
+  workJacket?: boolean;
   uniform?: (weather: RoleWeather) => Dressed;
 }
 
@@ -53,7 +54,7 @@ export interface RoleDeal { style: OutfitTop, polo: string | null, jumper: strin
  * `polos`, `jumpers` and `coats`, the colours it draws from; `colors`, the body's paint under the clothes (shoes, and bare model jeans);
  * `popped`, a collar's chance of being popped; `poloOpen`, `underOpen` and `shirtButtons`, its ranges of buttons undone (a polo, a polo under
  * a second one, a buttoned plaid or a loosened shirt and tie); `tieLoose`; `jumperBelow` and `coatBelow`, °C of the day's warmest under which
- * each goes on (the coat in rain too). A uniformed role has `uniform(weather)`, its own outfit for the weather, and is dealt only its polo's
+ * each goes on (the coat in rain too); `workJacket`, its coat a matt zipped work jacket, not the wax one. A uniformed role has `uniform(weather)`, its own outfit for the weather, and is dealt only its polo's
  * buttons. `slots`: how many of it there are at once (the kids, by their place in the line). `height`: metres, on the girls' model.
  */
 export const ROLES: Record<string, Role> = {
@@ -105,7 +106,7 @@ export const ROLES: Record<string, Role> = {
     label: 'the vehicle mover',
     stream: 'mover',
     height: 1.7,
-    // Hi-vis orange: her polo, and a jacket of it in the cold or wet; a plaid over the polo some days, and the dealer's shirt and tie now and then.
+    // Hi-vis orange: her polo, and a zipped work jacket of it, matt, in the cold or wet (the girls' wax jacket shone in it); a plaid over the polo some days, and the dealer's shirt and tie now and then.
     odds: { polo: 0.7, plaid: 0.3, shirtTie: 0.1 },
     polos: ['#e8731c'],
     jumpers: ['#2b3447', '#3a3a3a'],
@@ -118,6 +119,7 @@ export const ROLES: Record<string, Role> = {
     tieLoose: 0.5,
     jumperBelow: 12,
     coatBelow: 6,
+    workJacket: true,
   },
   kid: {
     label: 'a lane kid',
@@ -195,9 +197,9 @@ export function roleOutfit(role: Role, deal: RoleDeal, weather: RoleWeather = {}
     poloOpen: deal.poloOpen,
     style: deal.style,
     ...(on.jumper ? { jumper: deal.jumper } : {}),
-    ...(on.coat ? { coat: deal.coat } : {}),
+    ...(on.coat ? { coat: deal.coat, ...(role.workJacket ? { workJacket: true } : {}) } : {}),
   };
-  const wears = [describeTop(deal), ...(on.jumper ? [`a ${colourName(deal.jumper)} jumper`] : []), ...(on.coat ? [`a ${colourName(deal.coat)} wax jacket`] : [])];
+  const wears = [describeTop(deal), ...(on.jumper ? [`a ${colourName(deal.jumper)} jumper`] : []), ...(on.coat ? [`a ${colourName(deal.coat)} ${role.workJacket ? 'work' : 'wax'} jacket`] : [])];
   return { outfit, wears };
 }
 

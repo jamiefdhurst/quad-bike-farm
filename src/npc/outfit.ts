@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, WATERPROOF, FLEECE, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, WATERPROOF, WORK_JACKET, FLEECE, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
 import { shirtButtonsUndone } from './outfits.ts';
@@ -13,7 +13,7 @@ import type { DungareesCut } from './shorts.ts';
 import { bottomsMaterial, trackBend } from './bottomsLook.ts';
 import type { BottomsOptions, LegsRig } from './bottomsLook.ts';
 import type { CollarMesh, CollarParams as CollarSpec } from './collar.ts';
-import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, ZIP_COLLAR, RUGBY_COLLAR } from './collar.ts';
+import { buildCollar, COLLAR, COAT_COLLAR, SHIRT_COLLAR, SHIRT_UNDER_COLLAR, OVER_COLLAR, POINT_COLLAR, POLO_UNDER_SHIRT_COLLAR, GILET_COLLAR, ZIP_COLLAR, POST_COLLAR, RUGBY_COLLAR } from './collar.ts';
 import { buildHood, lowerHood, intoHood, chestShare, tartan } from './hood.ts';
 import { COAT_COLLAR_COLOUR } from './coats.ts';
 import { measureHead, RIM_BELOW_CROWN } from './helmetView.ts';
@@ -50,6 +50,8 @@ export interface Outfit {
   jumper?: string | null;
   coat?: string | null;
   waterproof?: boolean; // the coat is the post's zipped waterproof, not the wax jacket (#1553)
+  workJacket?: boolean; // or the vehicle mover's, the same without the post's horn
+  levelCollar?: boolean; // her polo's collar levelled, as the post's is (POST_COLLAR)
   fleece?: boolean; // and the jumper its zipped fleece
   overalls?: string | null;
   jumperTied?: string | null;
@@ -63,7 +65,7 @@ export interface Outfit {
 }
 
 /** A logo of the outfit's own over her top's (a firm's name and its thread, or the post's horn and its size, logoOf). */
-export interface OutfitLogo { text?: string, thread?: string, horn?: boolean, width?: number, height?: number, grid?: number }
+export interface OutfitLogo { text?: string, thread?: string, horn?: boolean, across?: number, down?: number, width?: number, height?: number, grid?: number, lift?: number }
 
 /** Her body as plain data for the garments (bodyData): polo.ts's, with where it stands from her root and her points on the mirror line. */
 export type DressBody = TopBody & { fromRoot: THREE.Matrix4, mirror?: boolean[], covered?: boolean, split?: boolean };
@@ -2629,9 +2631,9 @@ function suitFrame(mesh: THREE.Mesh): void {
   u.suitWaist.value = mid.dot(up) * metre; // the elastic about her middle, above the model's waist line at her hips
 }
 
-/** The post's waterproof (WATERPROOF, #1553) in the wax jacket's place over everything on top: a stand collar in its own cloth and no hood. */
-function addWaterproof(rig: BodyRig, color: string | null | undefined, under: Made | null): Made | null {
-  const coat = wearTop(rig, 'coat', color, WATERPROOF);
+/** The post's waterproof (WATERPROOF, #1553), or the vehicle mover's work jacket (WORK_JACKET), in the wax jacket's place over everything on top: a stand collar in its own cloth and no hood. */
+function addWaterproof(rig: BodyRig, color: string | null | undefined, under: Made | null, spec: TopSpec = WATERPROOF): Made | null {
+  const coat = wearTop(rig, 'coat', color, spec);
   if (!coat) return null;
   if (under) tuckUnder(under, coat);
   hideUnder(under, coat);
@@ -2786,8 +2788,9 @@ function tuckEdges(geo: THREE.BufferGeometry, a: THREE.Vector3, b: THREE.Vector3
 /**
  * Safety boots (#1507): black leather to just over the ankle, a chunky sole and a steel toe cap under the leather, scuffed grey-brown where it has
  * been knelt on and kicked about. Their tops are `top` of the way down her shin: higher on bare legs, to cover where those stop (LEG_STOPS).
+ * `laced`: laced up the front, where bare legs leave them on show (the post's); under trousers their laces are never seen.
  */
-function addBoots(rig: OutfitRig, color: string, top = 0.7): Made | undefined {
+function addBoots(rig: OutfitRig, color: string, top = 0.7, laced = false): Made | undefined {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
   const leather = new THREE.MeshStandardMaterial({ color, roughness: 0.55, side: THREE.DoubleSide });
@@ -2807,6 +2810,11 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7): Made | undefined {
       leather,
     );
     cuff.name = `${side.toLowerCase()}Boot`;
+    const laces = laced ? bootLaces(cuff, knee, ankle, rig.bones[`${side}ToeBase`] ? bonePos(rig, `${side}ToeBase`) : ankle.clone().setZ(ankle.z + 0.1), top) : null;
+    if (laces) {
+      laces.name = `${side.toLowerCase()}BootLaces`;
+      attachToBone(rig, laces, `${side}Leg`);
+    }
     attachToBone(rig, cuff, `${side}Leg`);
     const toeName = rig.bones[`${side}Toe_End`] ? `${side}Toe_End` : `${side}ToeBase`;
     if (!rig.bones[toeName]) continue;
@@ -2822,6 +2830,51 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7): Made | undefined {
     attachToBone(rig, part, `${side}Foot`);
   }
   return { boots: true };
+}
+
+/**
+ * A boot's laces: crossed up the front of its `cuff` between two rows of eyelets, from its ankle to near its top, and tied in a bow there. Laid on
+ * the cuff by rays from in front, the way her toes point. One mesh, in its own colours.
+ */
+function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, toe: THREE.Vector3, top: number): THREE.Mesh | null {
+  const ahead = toe.clone().sub(ankle).setY(0).normalize();
+  const across = new THREE.Vector3(0, 1, 0).cross(ahead);
+  const ray = new THREE.Raycaster();
+  cuff.updateMatrixWorld(true);
+  const on = (t: number, x: number, off: number): THREE.Vector3 | null => {
+    ray.set(knee.clone().lerp(ankle, t).addScaledVector(across, x).addScaledVector(ahead, 0.2), ahead.clone().negate());
+    const h = ray.intersectObject(cuff, false)[0];
+    // (over its top edge a ray goes in and finds the inside of its back)
+    return h && h.point.clone().sub(knee.clone().lerp(ankle, t)).dot(ahead) > 0 ? h.point.clone().addScaledVector(ahead, off) : null;
+  };
+  const rows = 6;
+  const pairs: THREE.Vector3[][] = [];
+  for (let i = 0; i < rows; i++) {
+    const t = top + 0.05 + ((0.97 - top - 0.05) * i) / (rows - 1);
+    const pair = [on(t, -0.016, 0.0015), on(t, 0.016, 0.0015)].filter((p) => p !== null);
+    if (pair.length === 2) pairs.push(pair);
+  }
+  if (pairs.length < 2) return null;
+  const parts: [THREE.BufferGeometry, string][] = [];
+  const lace = (points: THREE.Vector3[]): void => {
+    parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 3, 0.0021, 5), '#8d7a55']);
+  };
+  const over = (a: THREE.Vector3, b: THREE.Vector3, lift: number): void => lace([a, a.clone().lerp(b, 0.5).addScaledVector(ahead, lift), b]);
+  for (const p of pairs.flat()) parts.push([new THREE.TorusGeometry(0.0042, 0.0015, 5, 10).lookAt(ahead).translate(p.x, p.y, p.z), '#9c9c98']); // the eyelets
+  for (let i = 0; i + 1 < pairs.length; i++) {
+    over(pairs[i][0], pairs[i + 1][1], 0.003);
+    over(pairs[i][1], pairs[i + 1][0], 0.006); // the one over the other
+  }
+  over(pairs[0][0], pairs[0][1], 0.004);
+  // The bow, hanging from the middle of the top row: a loop and an end each way.
+  const knot = pairs[0][0].clone().lerp(pairs[0][1], 0.5).addScaledVector(ahead, 0.006);
+  const from = (x: number, y: number, z: number): THREE.Vector3 => knot.clone().addScaledVector(across, x).addScaledVector(ahead, z).setY(knot.y + y);
+  parts.push([new THREE.SphereGeometry(0.0042, 6, 5).translate(knot.x, knot.y, knot.z), '#8d7a55']);
+  for (const s of [-1, 1]) {
+    lace([knot, from(s * 0.014, 0.004, 0.003), from(s * 0.027, -0.006, 0.002), from(s * 0.017, -0.013, 0.003), knot]);
+    lace([knot, from(s * 0.008, -0.014, 0.003), from(s * 0.012, -0.03, 0.002)]);
+  }
+  return new THREE.Mesh(painted(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
 }
 
 function addCoatCollar(rig: BodyRig, coat: Made): CollarMesh | null {
@@ -3797,7 +3850,7 @@ function wearFeet(rig: OutfitRig, outfit: Outfit): void {
   if (kneePockets) wear(rig, 'kneePockets', [kneePockets], () => addKneePockets(rig, kneePockets));
   // Bare legs in boots (the post's, #1553) stop inside them: the model's legs are its jeans, whose flared hems, painted as her skin, came out as cuffs.
   const bareInBoots = !!boots && !!outfit.shorts && outfit.colors?.trousers === 'skin' && !suited;
-  if (boots) wear(rig, 'boots', [boots, bareInBoots], () => addBoots(rig, boots, bareInBoots ? 0.58 : 0.7));
+  if (boots) wear(rig, 'boots', [boots, bareInBoots], () => addBoots(rig, boots, bareInBoots ? 0.58 : 0.7, bareInBoots));
   // The boiler suit's rule pocket down the outside of her right thigh.
   if (overalls) wear(rig, 'rulePocket', [overalls], () => addRulePocket(rig, overalls));
   const feet = feetOf(style);
@@ -3916,7 +3969,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     // Under a second polo hers keeps its done-up points, and stands lower at the front: open, its longer points and the ends of its
     // stand came up through the ends of the second polo's collar.
     // Over a cardigan's bands a little further off, as over a plaid's collar (#868).
-    const mine = kind === 'doublePolo' ? { ...COLLAR, openPoints: null, standFront: 0.006 } : cardigan ? { ...COLLAR, clear: 0.005 } : COLLAR;
+    const mine = kind === 'doublePolo' ? { ...COLLAR, openPoints: null, standFront: 0.006 } : cardigan ? { ...COLLAR, clear: 0.005 } : outfit.levelCollar ? POST_COLLAR : COLLAR;
     const under = polo ? addCollar(rig, polo, [polo, ...knit], outfit.polo, pop(mine)) : null;
     if (outer) addCollar(rig, outer, [outer, ...knit, under], style.over, pop(kind === 'plaid' ? SHIRT_COLLAR : { ...OVER_COLLAR, clear: 0.005 }), `${kind}Collar`);
   }
@@ -3928,7 +3981,8 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     hideUnder(outer, suit);
   }
   if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
-  const coat = layers.includes('coat') && outfit.waterproof ? addWaterproof(rig, outfit.coat, jumper ?? top) : layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
+  const zipped = outfit.workJacket ? WORK_JACKET : outfit.waterproof ? WATERPROOF : null;
+  const coat = layers.includes('coat') && zipped ? addWaterproof(rig, outfit.coat, jumper ?? top, zipped) : layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
     tuckUnder(jumper ?? top, coat);

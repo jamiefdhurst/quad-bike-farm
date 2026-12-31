@@ -19,7 +19,7 @@ export function roleClothesSuite(id, names) {
       const role = ROLES[id];
       const { outfit } = roleOutfit(role, dealRole(role, createRandom(5)), { temperature: 20, rain: 0 }, id === 'neighbour' ? neighbourOutfit() : {});
       const { style, ...rest } = outfit;
-      base = { ...rest, poloOpen: role.poloOpen[1] };
+      base = { ...rest, poloOpen: role.poloOpen[1], ...(role.workJacket ? { workJacket: true } : {}) };
       rig = new CharacterRig(gltf, role.height);
       applyOutfit(rig, base);
       rig.root.updateMatrixWorld(true);

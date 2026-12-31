@@ -56,6 +56,7 @@ export const COLLAR = {
   popRise: 0.038, // popped: how far the fall stands up above the fold, at the back
   popOut: 0.012, // and how far it flares out from her neck
   columns: 72,
+  level: false, // its top as high on one side as the other (levelled about her middle), however she holds her shoulders
 };
 
 // The wax jacket's corduroy collar: deeper and heavier than a polo's, with blunter points.
@@ -103,7 +104,10 @@ export const GILET_COLLAR = {
 };
 
 /** The stand collar of a zipped waterproof or fleece (the post's, #1553): the gilet's, standing higher round her neck. */
-export const ZIP_COLLAR = { ...GILET_COLLAR, stand: 0.032, standFront: 0.026, popRise: 0.008 };
+export const ZIP_COLLAR = { ...GILET_COLLAR, stand: 0.032, standFront: 0.026, popRise: 0.008, level: true };
+
+/** The post's polo's: the girls', levelled. */
+export const POST_COLLAR = { ...COLLAR, level: true };
 
 // A shirt's collar (the plaid): sharper points than a polo's and a stitched edge, otherwise its size, so it isn't heavy at the front.
 export const SHIRT_COLLAR = {
@@ -269,7 +273,10 @@ export function buildCollar(
   const outward = (theta: number) => [Math.sin(theta), 0, Math.cos(theta)];
   // The stand is lower towards her front.
   const fromFront = (theta: number) => Math.min(theta, TAU - theta);
-  const standHeight = (theta: number) => p.stand + (p.standFront - p.stand) * smooth01(1 - fromFront(theta) / (fallSpan[0] + p.pointReach));
+  // Levelled (`level`): she stands on one leg, her left shoulder nearly 5 cm the higher, so the neckline is cut higher on that side of her neck, and a stand
+  // the same height all round carried its left point up with it. Each side's stand makes up half of what its neckline is out from the other's.
+  const levelled = (theta: number) => (p.level ? (at(fallSpan[0] + fallSpan[1] - theta).rest[1] - at(theta).rest[1]) / 2 : 0);
+  const standHeight = (theta: number) => p.stand + (p.standFront - p.stand) * smooth01(1 - fromFront(theta) / (fallSpan[0] + p.pointReach)) + levelled(theta);
   const standTop = (theta: number, B: GarmentVert): V3 => add(add(B.rest, scale(U, standHeight(theta))), scale(outward(theta), -p.lean));
   const columns = <T>([a0, a1]: [number, number], n: number, make: (theta: number, c: number) => T): T[] =>
     Array.from({ length: n + 1 }, (_, c) => make(a0 + ((a1 - a0) * c) / n, c));

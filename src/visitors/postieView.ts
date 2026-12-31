@@ -4,8 +4,10 @@
 // back doors, leaning in for the parcel, carrying it in both hands, putting it down at the barn door, and waving out of her window as she drives by.
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
-import { applyOutfit, refitOutfit, isOutfit } from '../npc/outfit.ts';
+import { applyOutfit, refitOutfit, isOutfit, bodyMesh } from '../npc/outfit.ts';
 import { ARMS, curlHand } from '../npc/companionGrip.ts';
 import { MOVES, sampleMove, EMPTY_POSE, type Pose, type PoseHand } from '../npc/poseMoves.ts';
 import { POSTIE } from '../world/postRound.ts';
@@ -60,6 +62,8 @@ const opened = (k: number): number => smooth(Math.min(1, Math.max(0, (k - LET_GO
 const PARTED = 0.05; // m, each palm off its side once she has let go
 const SET_DOWN = 0.12; // of the way on from there, the parcel settled on the ground under her hands
 const SQUAT = { thigh: 1.75, shin: 0.85 }; // radians her thighs come up in front and her shins lean, at the bottom
+/** Her right arm held out over the bag at her hip, or her forearm hangs through it. */
+const OVER_BAG = 0.24;
 const ANKLE = 0.07; // m, her ankles above the ground as she stands
 /** How far ahead of her feet she sets the parcel down (m). */
 export const SET_AHEAD = 0.55;
@@ -102,56 +106,131 @@ export function parcelModel(): THREE.Group {
   return g;
 }
 
-/** Her satchel: a red canvas bag with a flap and a buckle, on a strap over her left shoulder to her right hip (the strap is laid on her: `fitStrap`). */
-/** Red canvas: a fine weave, worn paler at the edges, stitched round. Drawn once, where there is a canvas. */
+/** Red canvas: a fine weave, worn paler at the edges, two rows of stitching round. Drawn once, where there is a canvas. */
 function canvasWeave(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  c.width = c.height = 256;
   const g = context2d(c, 'The satchel\'s canvas');
-  g.fillStyle = '#ffffff';
-  g.fillRect(0, 0, 64, 64);
-  for (let i = 0; i < 64; i += 2) {
-    g.fillStyle = 'rgba(0,0,0,0.16)';
-    g.fillRect(i, 0, 1, 64);
-    g.fillRect(0, i, 64, 1);
+  g.fillStyle = '#9e1a22'; // its own red, so its thread can be paler than it
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 256; i += 4) {
+    g.fillStyle = 'rgba(0,0,0,0.13)';
+    g.fillRect(i, 0, 2, 256);
+    g.fillRect(0, i, 256, 2);
   }
-  const edge = g.createRadialGradient(32, 32, 18, 32, 32, 46);
+  const edge = g.createRadialGradient(128, 128, 72, 128, 128, 184);
   edge.addColorStop(0, 'rgba(255,255,255,0)');
-  edge.addColorStop(1, 'rgba(255,235,225,0.35)');
+  edge.addColorStop(1, 'rgba(214,110,100,0.35)');
   g.fillStyle = edge;
-  g.fillRect(0, 0, 64, 64);
-  g.strokeStyle = 'rgba(40,10,10,0.6)';
-  g.setLineDash([3, 2]);
-  g.strokeRect(4, 4, 56, 56);
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(60,8,12,0.75)'; // the bound edge
+  g.lineWidth = 10;
+  g.strokeRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,226,196,0.9)'; // and its thread
+  g.lineWidth = 2;
+  g.setLineDash([7, 5]);
+  for (const inset of [10, 17]) g.strokeRect(inset, inset, 256 - 2 * inset, 256 - 2 * inset);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
-const BAG = new THREE.MeshStandardMaterial({ color: 0x9e1a22, roughness: 0.85, map: canvasWeave() });
+const BAG = new THREE.MeshStandardMaterial({ color: typeof document === 'undefined' ? 0x9e1a22 : 0xffffff, roughness: 0.85, map: canvasWeave() });
 const STRAP = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.8 });
 const BUCKLE = new THREE.MeshStandardMaterial({ color: 0xb9b9b4, roughness: 0.3, metalness: 0.8 });
+const STRAP_WIDTH = 0.038;
+/** The bag: thin across (x, its flap's face outwards at -x), long front to back (z). */
+const SATCHEL = { across: 0.07, up: 0.2, long: 0.26 };
+
+/** A box with its edges rounded over by `r`, its middle at (x, y, z). */
+function softBox(w: number, h: number, d: number, r: number, x: number, y: number, z: number): THREE.BufferGeometry {
+  const made = new RoundedBoxGeometry(w, h, d, 2, r);
+  const g = made.index ? made.toNonIndexed() : made;
+  // The whole of its texture on each side, so its stitching runs round the edge.
+  const { position: p, normal: n, uv } = g.attributes;
+  for (let i = 0; i < p.count; i += 3) {
+    const [nx, ny, nz] = [n.getX(i), n.getY(i), n.getZ(i)].map(Math.abs);
+    for (let k = i; k < i + 3; k++) {
+      if (nx >= ny && nx >= nz) uv.setXY(k, p.getZ(k) / d + 0.5, p.getY(k) / h + 0.5);
+      else if (ny >= nz) uv.setXY(k, p.getZ(k) / d + 0.5, p.getX(k) / w + 0.5);
+      else uv.setXY(k, p.getX(k) / w + 0.5, p.getY(k) / h + 0.5);
+    }
+  }
+  return g.translate(x, y, z);
+}
+
+/**
+ * Her satchel: a red canvas bag, bound and stitched round, its flap folded over the top and buckled down by two straps, on a strap over her left
+ * shoulder to her right hip (laid on her: `fitStrap`).
+ */
 export function satchelModel(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'satchel';
   const bag = new THREE.Group();
   bag.name = 'bag';
   g.add(bag);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.2, 0.26), BAG); // flat against her hip: thin across, long front to back
-  const flap = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.11, 0.27), BAG);
-  flap.position.set(-0.04, 0.05, 0);
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.03, 0.04), BUCKLE);
-  buckle.position.set(-0.047, 0.0, 0);
-  bag.add(body, flap, buckle);
-  for (const name of ['strap', 'strapBack']) {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back by `fitStrap`
+  const { across, up, long } = SATCHEL;
+  const out = -across / 2;
+  const canvas = [
+    softBox(across, up, long, 0.014, 0, 0, 0),
+    softBox(across + 0.014, 0.01, long + 0.012, 0.004, -0.003, up / 2 + 0.002, 0), // the flap over the top
+    softBox(0.008, 0.125, long + 0.012, 0.0035, out - 0.006, up / 2 - 0.058, 0), // and down its face
+  ];
+  const leather: THREE.BufferGeometry[] = [];
+  const metal: THREE.BufferGeometry[] = [];
+  for (const z of [-0.075, 0.075]) {
+    leather.push(softBox(0.004, 0.1, 0.022, 0.0015, out - 0.0115, 0.005, z)); // down off the flap, through its buckle
+    leather.push(softBox(0.004, 0.05, 0.026, 0.0015, out - 0.002, -0.05, z)); // the tab on the bag it goes into
+    const frame = new THREE.TorusGeometry(0.0205, 0.0024, 6, 4).rotateZ(Math.PI / 4).rotateY(Math.PI / 2); // four sides, square to the bag
+    metal.push(frame.toNonIndexed().translate(out - 0.0145, -0.026, z));
+    metal.push(softBox(0.003, 0.0035, 0.03, 0.001, out - 0.0155, -0.026, z)); // its prong's bar
+  }
+  metal.push(new THREE.TorusGeometry(0.02, 0.003, 6, 12).rotateY(Math.PI / 2).toNonIndexed().translate(0.01, up / 2 + 0.012, 0)); // the ring its strap is on
+  for (const [name, geos, material] of [['bagCanvas', canvas, BAG], ['bagStraps', leather, STRAP], ['bagBuckles', metal, BUCKLE]] as const) {
+    const merged = mergeGeometries([...geos]);
+    for (const x of geos) x.dispose();
+    const m = new THREE.Mesh(merged, material);
     m.name = name;
+    bag.add(m);
+  }
+  for (const name of ['strap', 'strapBack']) {
+    const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back, and skinned to her as her clothes are, by `fitStrap`
+    m.name = name;
+    m.frustumCulled = false;
     g.add(m);
   }
   g.traverse((o) => {
     if (o instanceof THREE.Mesh) o.castShadow = o.receiveShadow = true;
   });
   return g;
+}
+
+/** How a point of the strap moves with her: each bone it goes with and its share. */
+type StrapSkin = Map<number, number>;
+/** Where the strap touches her: the point, in her own frame, and how her cloth there moves. */
+interface StrapTouch { at: THREE.Vector3; skin: StrapSkin }
+
+/** The skinning of the cloth (or skin) a ray hit: its triangle's three points' weights, each by how near it the hit is. */
+function skinHit(h: THREE.Intersection): StrapSkin {
+  const skin: StrapSkin = new Map();
+  const { object, face, barycoord } = h;
+  if (!(object instanceof THREE.SkinnedMesh) || !face || !barycoord) return skin;
+  const { skinIndex, skinWeight } = object.geometry.attributes;
+  [face.a, face.b, face.c].forEach((i, n) => {
+    for (let k = 0; k < 4; k++) {
+      const w = skinWeight.getComponent(i, k) * barycoord.getComponent(n);
+      if (w > 0) skin.set(skinIndex.getComponent(i, k), (skin.get(skinIndex.getComponent(i, k)) ?? 0) + w);
+    }
+  });
+  return skin;
+}
+
+/** Its four largest shares, made up to one. */
+function fourOf(skin: StrapSkin): [number, number][] {
+  const top = [...skin].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const sum = top.reduce((s, [, w]) => s + w, 0) || 1;
+  return top.map(([b, w]) => [b, w / sum]);
 }
 
 /**
@@ -179,6 +258,7 @@ export class PostieFigure {
   declare rig: CharacterRig;
   declare dressedFor: string | null;
   declare satchel: THREE.Group;
+  declare bag: THREE.Object3D;
   declare sitHips: THREE.Vector3;
   declare standHips: THREE.Vector3;
   declare parcel: THREE.Group;
@@ -187,6 +267,7 @@ export class PostieFigure {
   declare waveT: number;
   declare wears: string[];
   declare curled: boolean;
+  declare overBag: number;
   declare floor: number;
 
   /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
@@ -196,6 +277,9 @@ export class PostieFigure {
     this.rig = new CharacterRig(gltf, POSTIE.height);
     this.dressedFor = null;
     this.satchel = satchelModel();
+    const bag = this.satchel.getObjectByName('bag');
+    if (!bag) throw new TypeError('The satchel has no bag');
+    this.bag = bag;
     this.dress({});
     this.sitHips = this.rig.measureHips('SitIdle', 0);
     this.standHips = this.rig.measureHips('Idle', 0);
@@ -209,6 +293,7 @@ export class PostieFigure {
     this.anim = null;
     this.waveT = 0;
     this.curled = false;
+    this.overBag = 0;
     this.floor = 0;
   }
 
@@ -229,21 +314,26 @@ export class PostieFigure {
 
   /**
    * Lays her satchel's strap on her as she is dressed (#1503): measured on her body and clothes in her rest pose, from one point on top of her left
-   * shoulder down her front, bridging between her breasts, and down her back, to the bag at her right hip (postieStrap.js). The bag and the strap
-   * hang on her upper back's bone, so they move with her and stay joined.
+   * shoulder down her front, bridging between her breasts, and down her back, to the bag at her right hip (postieStrap.js). The bag hangs on her
+   * hips, so it stays down by them however far she bends, and each point of the strap moves as the cloth it lies on does, from her shoulder's to
+   * her hips' where it meets the bag. On her upper back's bone, the whole of it swung up behind her as she squatted.
    */
   fitStrap(): void {
     const rig = this.rig;
-    const bone = rig.bones.Spine2 ?? rig.bones.Spine1 ?? rig.bones.Spine;
+    const bone = rig.bones.Hips;
+    const body = bodyMesh(rig);
     const need = ['Hips', 'Neck', 'LeftShoulder', 'LeftArm'];
-    if (!bone || need.some((n) => !rig.bones[n])) return;
-    this.satchel.removeFromParent();
+    if (!body || need.some((n) => !rig.bones[n])) return;
+    const { skeleton } = body;
+    const bag = this.bag;
+    rig.root.add(this.satchel); // the straps beside her model, not in it: her body is found as the first skinned mesh in there (outfit.ts bodyMesh)
+    bone.add(bag);
     rig.withRestPose(() => {
       rig.root.updateMatrixWorld(true);
+      skeleton.update();
       const targets: THREE.Object3D[] = [];
-      rig.root.traverse((o) => {
-        if (!(o instanceof THREE.Mesh) || /ponytail|satchel|strap|bag/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
-        if (o instanceof THREE.SkinnedMesh) o.skeleton.update();
+      rig.model.traverse((o) => {
+        if (!(o instanceof THREE.SkinnedMesh) || o.skeleton !== skeleton || /ponytail|strap/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
         targets.push(o);
       });
       const local = (n: string): THREE.Vector3 => rig.root.worldToLocal(rig.bones[n].getWorldPosition(new THREE.Vector3()));
@@ -254,42 +344,92 @@ export class PostieFigure {
       const L = neck.y - hips.y;
       const ray = new THREE.Raycaster();
       const q = rig.root.getWorldQuaternion(new THREE.Quaternion());
-      const hit = (x: number, y: number, z: number, dir: readonly [number, number, number]): THREE.Vector3 | null => {
+      const hit = (x: number, y: number, z: number, dir: readonly [number, number, number]): StrapTouch | null => {
         ray.set(rig.root.localToWorld(new THREE.Vector3(x, y, z)), new THREE.Vector3(...dir).applyQuaternion(q));
         const h = ray.intersectObjects(targets, false)[0];
-        return h ? rig.root.worldToLocal(h.point.clone()) : null;
+        return h ? { at: rig.root.worldToLocal(h.point.clone()), skin: skinHit(h) } : null;
       };
+      const hipSkin: StrapSkin = new Map([[skeleton.bones.indexOf(bone), 1]]);
       // The point on top of her shoulder, halfway out along it, that both halves start from.
       // Cast from just under her head, so it lands on her shoulder and never on her head or hair.
       const topX = sh.x + (arm.x - sh.x) * 0.7;
-      const onTop = hit(topX, neck.y, (sh.z + arm.z) / 2, [0, -1, 0]) ?? new THREE.Vector3(topX, sh.y + 0.05, sh.z);
-      const top = [onTop.x, onTop.y + STRAP_OFF, onTop.z];
+      const onTop = hit(topX, neck.y, (sh.z + arm.z) / 2, [0, -1, 0]) ?? { at: new THREE.Vector3(topX, sh.y + 0.05, sh.z), skin: new Map([[skeleton.bones.indexOf(rig.bones.LeftShoulder), 1]]) };
+      const top = [onTop.at.x, onTop.at.y + STRAP_OFF, onTop.at.z];
       // The bag at her right hip, outside her shorts; the strap meets the middle of its top.
       const bagAt = new THREE.Vector3(hips.x - 0.19, hips.y - 0.04, hips.z + 0.03);
-      const bagTop = [bagAt.x + 0.01, bagAt.y + 0.1, bagAt.z];
+      const bagTop = [bagAt.x + 0.01, bagAt.y + SATCHEL.up / 2 + 0.03, bagAt.z];
       const stops = (side: number): number[][] => [
         [top[0], top[1]],
         [top[0] * 0.5 + hips.x * 0.5, hips.y + 0.92 * L],
         [hips.x, hips.y + (side > 0 ? 0.7 : 0.62) * L],
         [hips.x - 0.11, hips.y + 0.4 * L],
-        [bagTop[0] + 0.03, bagTop[1] + 0.05],
+        [bagTop[0] + 0.03, bagTop[1] + 0.02],
       ];
-      const touch = (side: number): number[][] =>
-        along(stops(side), 20).map(([x, y]) => hit(x ?? NaN, y ?? NaN, hips.z + side * 0.6, [0, 0, -side])).filter((p) => p !== null).map((p) => [p.x, p.y, p.z]);
-      const { front, back } = strapHalves({ top, front: touch(1), back: touch(-1), bag: bagTop });
-      // From her rest pose into the bone's own frame, where it hangs.
-      const toBone = new THREE.Matrix4().copy(bone.matrixWorld).invert().multiply(rig.root.matrixWorld);
-      for (const [name, pts, face] of [['strap', front, [0, 0, 1]], ['strapBack', back, [0, 0, -1]]] as const) {
-        const m = this.satchel.getObjectByName(name);
-        if (!(m instanceof THREE.Mesh)) throw new TypeError(`The satchel has no ${name}`);
-        m.geometry.dispose();
-        m.geometry = ribbonGeometry(pts, 0.038, 0.004, face).applyMatrix4(toBone);
+      // Measured at the strap's middle and just inside both its edges, and laid on the furthest out of the three, so none of her comes through beside it.
+      // Over the round of her shoulder the rays come down at a slant, not flat from in front (or behind), or they skim past it.
+      const touch = (side: 1 | -1): StrapTouch[] => along(stops(side), 26).flatMap(([x, y], i) => {
+        const slant = Math.max(0, 1 - (i + 1) / 5) * 0.9;
+        const [dy, dz] = [-Math.sin(slant), -side * Math.cos(slant)];
+        const [mid, ...edges] = [0, -1, 1].map((e) => hit(x + e * STRAP_WIDTH * 0.4, y + e * STRAP_WIDTH * 0.4 - dy * 0.6, onTop.at.z * Math.sin(slant) + hips.z * Math.cos(slant) - dz * 0.6, [0, dy, dz]));
+        if (!mid) return [];
+        const out = (p: THREE.Vector3): number => -(p.y * dy + p.z * dz);
+        const lift = Math.max(0, ...edges.map((e) => (e ? out(e.at) - out(mid.at) : 0)).filter((x) => x < 0.03));
+        mid.at.y -= dy * (lift + STRAP_OFF);
+        mid.at.z -= dz * lift;
+        return [mid];
+      });
+      // And down her side from where it leaves her front (or back) to the bag, passing from her cloth's keeping to the bag's.
+      const down = (half: StrapTouch[]): StrapTouch[] => {
+        const last = half[half.length - 1];
+        const end = new THREE.Vector3().fromArray(bagTop);
+        return [...half, ...[0.25, 0.5, 0.75].map((t) => {
+          const skin: StrapSkin = new Map([...last.skin].map(([b, w]) => [b, w * (1 - t)]));
+          for (const [b, w] of hipSkin) skin.set(b, (skin.get(b) ?? 0) + w * t);
+          return { at: last.at.clone().lerp(end, t), skin };
+        })];
+      };
+      const halves = { strap: down(touch(1)), strapBack: down(touch(-1)) };
+      const points = (half: StrapTouch[]): number[][] => half.map((p) => p.at.toArray());
+      const { front, back } = strapHalves({ top, front: points(halves.strap), back: points(halves.strapBack), bag: bagTop });
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+      const m = new THREE.Matrix4();
+      for (const [name, pts, side] of [['strap', front, 1], ['strapBack', back, -1]] as const) {
+        const mesh = this.satchel.getObjectByName(name);
+        if (!(mesh instanceof THREE.SkinnedMesh)) throw new TypeError(`The satchel has no ${name}`);
+        mesh.geometry.dispose();
+        // Flat on top of her shoulder, then on her front (or back), then against her side down to the bag.
+        const geo = ribbonGeometry(pts, STRAP_WIDTH, 0.004, pts.map((_, i) => {
+          const [over, round] = [Math.max(0, 1 - i / 6), Math.max(0, 1 - (pts.length - 1 - i) / 7)];
+          return [-round, over, side * (1 - Math.max(over, round))];
+        }));
+        const skins = [onTop.skin, ...halves[name].map((t) => t.skin), hipSkin].map(fourOf);
+        // Each corner carried back from where she stands to her stored pose through its own skinning, as her garments' are.
+        const { position, normal } = geo.attributes;
+        const index = new Uint16Array(position.count * 4);
+        const weight = new Float32Array(position.count * 4);
+        for (let i = 0; i < position.count; i++) {
+          const skin = skins[Math.floor(i / 4)]; // a ribbon's four corners a point
+          m.elements.fill(0);
+          skin.forEach(([b, w], k) => {
+            index[i * 4 + k] = b;
+            weight[i * 4 + k] = w;
+            const posed = new THREE.Matrix4().multiplyMatrices(skeleton.bones[b].matrixWorld, skeleton.boneInverses[b]);
+            posed.elements.forEach((x, e) => { m.elements[e] += x * w; });
+          });
+          m.invert().multiply(rig.root.matrixWorld);
+          p.fromBufferAttribute(position, i).applyMatrix4(m);
+          n.fromBufferAttribute(normal, i).transformDirection(m);
+          position.setXYZ(i, p.x, p.y, p.z);
+          normal.setXYZ(i, n.x, n.y, n.z);
+        }
+        geo.setAttribute('skinIndex', new THREE.BufferAttribute(index, 4));
+        geo.setAttribute('skinWeight', new THREE.BufferAttribute(weight, 4));
+        mesh.geometry = geo;
+        mesh.bind(skeleton, new THREE.Matrix4());
       }
-      const bag = this.satchel.getObjectByName('bag');
-      if (!bag) throw new TypeError('The satchel has no bag');
-      new THREE.Matrix4().multiplyMatrices(toBone, new THREE.Matrix4().makeTranslation(bagAt.x, bagAt.y, bagAt.z)).decompose(bag.position, bag.quaternion, bag.scale);
+      m.copy(bone.matrixWorld).invert().multiply(rig.root.matrixWorld).multiply(new THREE.Matrix4().makeTranslation(bagAt.x, bagAt.y, bagAt.z)).decompose(bag.position, bag.quaternion, bag.scale);
     });
-    bone.add(this.satchel);
   }
 
   hide(): void {
@@ -358,6 +498,9 @@ export class PostieFigure {
           this.anim = anim;
         }
         pose = this.handsFor(act, d.carrying);
+        // Eased on and off, as her hands come to the van and the parcel.
+        this.overBag += ((pose === EMPTY_POSE ? 1 : 0) - this.overBag) * 0.12;
+        if (pose === EMPTY_POSE) pose = { bones: { RightArm: [0, 0, -OVER_BAG * this.overBag] }, hands: {} };
       }
     }
     rig.pose = pose;

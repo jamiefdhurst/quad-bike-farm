@@ -306,6 +306,7 @@ export const COAT = {
   veeBows: [1, 1, 0.85, 0.8, 0.75, 0.7, 0.7, 0.7],
   veeStop: 0.015,
   logo: null,
+  skirtWhole: true, // no slit at her left hip, where the hem runs through points of her own (addSkirt)
   roughness: 0.42, // waxed cotton has a dull sheen
 };
 
@@ -343,7 +344,6 @@ export const WATERPROOF = {
   sleeveLength: 0.97, // any longer and the cuff caught her hand's cloth and trailed a thread to her leg
   cuff: 0.045,
   cuffEase: 0.01, // drawn in at the wrist
-  skirtWhole: true,
   skirt: 0.085, // longer than the wax jacket, down over the tops of her shorts
   hemBand: 0.02,
   hemEase: 0.034, // turned up, hanging as loose as the rest of it
@@ -358,15 +358,19 @@ export const WATERPROOF = {
   veeWidths: [0, 0.034],
   veeBows: [1, 0.8],
   veeStop: 0.004,
-  logo: { across: 0.085, down: 0.125, width: 0.06, height: 0.06, lift: 0.0014, horn: true, grid: 7 },
+  logo: { across: -0.085, down: 0.085, width: 0.06, height: 0.06, lift: 0.002, horn: true, grid: 13 }, // on her right, where her satchel's strap never crosses it
   pockets: [
-    { across: 0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.002, hem: 0.006, shade: 0.45, offArms: true },
+    { across: 0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.004, hem: 0.006, shade: 0.45, offArms: true },
     { across: 0.098, up: 0.12, width: 0.114, height: 0.042, lift: 0.008, hem: 0, shade: 0.36, offArms: true },
-    { across: -0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.002, hem: 0.006, shade: 0.45, offArms: true },
+    { across: -0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.004, hem: 0.006, shade: 0.45, offArms: true },
     { across: -0.098, up: 0.12, width: 0.114, height: 0.042, lift: 0.008, hem: 0, shade: 0.36, offArms: true },
   ],
   roughness: 0.9, // a matt woven shell, as matt as the girls' polos: the wax jacket's 0.42, in the post's red, shone like vinyl
 };
+
+// The vehicle mover's work jacket: the same cut in hi-vis orange, with no badge, and the wax jacket's length, or it came through her jeans astride. In
+// it the wax jacket shone as the post's red one had.
+export const WORK_JACKET = { ...WATERPROOF, logo: null, skirt: 0.05, neckRing: 0.064 };
 
 // And her navy fleece, to the same standard: closer, soft and wholly matt, zipped, its cuffs and hem bound, welted hand pockets, the horn on it too.
 export const FLEECE = {
@@ -1785,7 +1789,7 @@ function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
   const { boneNames, bones } = body;
   const neck = bones.Neck;
   // `skirtWhole` (#1553): a point of her own the hem runs through is not marked as the cut's, and passed over it left a slit up the skirt at her
-  // hip, her shorts showing in it. Only where a cut asks for it, so the wax jacket's is as it was.
+  // hip, her shorts showing in it.
   const hem = body.waist - p.hemDrop;
   const onHem = (v: GarmentVert): boolean => v.edge === 'hem' || (!!p.skirtWhole && !v.edge && Math.abs(v.rest[1] - hem) < 0.01);
   const edges = openEdges(mesh).filter(([a, b]) => [a, b].every((i) => onHem(mesh.verts[i])));

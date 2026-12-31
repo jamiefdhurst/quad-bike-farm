@@ -117,3 +117,142 @@ describe('Bev\'s uniform (#1553)', () => {
     }, 60000);
   }
 });
+
+// What was left over from #1553, found once it was in the game.
+describe('Bev\'s uniform and her satchel, put right', () => {
+  const WEATHERS = [['polo', DRY], ['fleece', COOL], ['waterproof', COLD]];
+  /** Every point of a mesh as she stands, in her own frame (x her left, y up, z her front). */
+  const points = (rig, mesh) => {
+    const out = [];
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      out.push(rig.root.worldToLocal(mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld)));
+    }
+    return out;
+  };
+
+  it('has no slit up the hem of the girls\' wax jacket, or of any top cut from it', async () => {
+    const polo = await import('../src/npc/polo.ts');
+    const { openEdges } = await import('../src/npc/garmentMesh.ts');
+    const { CharacterRig } = await import('../src/npc/characterRig.ts');
+    const { shapeFigure } = await import('../src/npc/figure.ts');
+    const { figureOf } = await import('../src/npc/figures.ts');
+    for (const who of ['amy', 'jess', 'the model']) {
+      const rig = new CharacterRig(gltf, 1.7);
+      if (who !== 'the model') shapeFigure(rig, figureOf(who, 'natural'));
+      outfits.applyOutfit(rig, outfits.OUTFITS.farmPolo);
+      const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+      // Those only the girls wear, on the girls.
+      for (const name of ['COAT', 'SOFTSHELL', 'WORK_JACKET', ...(who === 'the model' ? [] : ['COAT_OVER_CARDIGAN', 'COAT_OVER_GILET', 'GILET'])]) {
+        const cut = polo[name];
+        const { shell } = polo.buildTop(data, { ...cut, hemBand: 0, lips: [] });
+        const top = data.waist - cut.hemDrop;
+        const slits = openEdges(shell).map((e) => e.map((i) => shell.verts[i].rest)).filter(([a, b]) => Math.min(a[1], b[1]) < top - 0.005 && Math.abs(a[1] - b[1]) > Math.max(0.002, Math.hypot(a[0] - b[0], a[2] - b[2])));
+        expect(slits.map((s) => s.map((p) => p.map((x) => x.toFixed(4)).join(' ')).join(' > ')), `${who}'s ${name}`).toEqual([]);
+      }
+    }
+  }, 60000);
+
+  it('stands her collar as high on one side as the other', () => {
+    for (const [name, weather] of WEATHERS) {
+      const { rig } = bevIn(weather);
+      const mesh = rig.root.getObjectByName({ polo: 'poloCollar', fleece: 'jumperCollar', waterproof: 'coatCollar' }[name]);
+      const neck = rig.root.worldToLocal(rig.bones.Neck.getWorldPosition(new THREE.Vector3()));
+      const top = {};
+      for (const p of points(rig, mesh)) {
+        const bin = Math.round((Math.atan2(p.x - neck.x, p.z - neck.z) * 180) / Math.PI / 20) * 20;
+        top[bin] = Math.max(top[bin] ?? -Infinity, p.y);
+      }
+      // By her neck's own middle, and her chest's is a little off it, so not to the millimetre: it was 11 mm on the polo and 9 mm on the other two.
+      for (const a of [40, 60, 80, 100, 120]) expect(Math.abs(top[a] - top[-a]), `${name}, ${a} degrees round`).toBeLessThan(0.0065);
+    }
+  });
+
+  it('keeps the post\'s horn clear of the satchel\'s strap on every layer', () => {
+    for (const [name, weather] of WEATHERS) {
+      const bev = bevIn(weather);
+      const horn = points(bev.rig, bev.rig.root.getObjectByName({ polo: 'poloLogo', fleece: 'jumperLogo', waterproof: 'coatLogo' }[name]));
+      const strap = points(bev.rig, bev.satchel.getObjectByName('strap'));
+      const box = new THREE.Box3().setFromPoints(horn);
+      const middle = box.getCenter(new THREE.Vector3());
+      const radius = (box.max.x - box.min.x) / 2;
+      // Seen from in front, each corner of the strap and the run between them.
+      let nearest = Infinity;
+      for (let i = 0; i + 4 < strap.length; i++) {
+        for (let k = 0; k <= 4; k++) {
+          const p = strap[i].clone().lerp(strap[i + 4], k / 4);
+          nearest = Math.min(nearest, Math.hypot(p.x - middle.x, p.y - middle.y));
+        }
+      }
+      expect(nearest - radius, name).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('hangs the bag down by her hip all through the squat, its strap still joined to it and on her shoulder', () => {
+    for (const [name, weather] of WEATHERS) {
+      const bev = bevIn(weather);
+      const { rig } = bev;
+      const van = { object: new THREE.Group(), seat: new THREE.Group() };
+      const at = (o) => rig.root.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+      const bag = bev.satchel.getObjectByName('bag') ?? rig.root.getObjectByName('bag');
+      for (let k = 0; k <= 1.0001; k += 0.1) {
+        const driver = { mode: 'foot', action: { kind: 'putDown', k }, x: 0, z: 0, heading: 0.6, walking: false, carrying: true };
+        const visit = { driver, drive: { yaw: 0 }, doors: { driver: 0, back: 0 }, waving: 0, postParams: { waveSeconds: 1 } };
+        bev.place(visit, van, () => 0);
+        rig.update(0.05);
+        bev.afterRig(visit);
+        rig.root.updateMatrixWorld(true);
+        rig.bones.Hips.getWorldPosition(new THREE.Vector3());
+        rig.root.getObjectByName('polo').skeleton.update();
+        const say = `${name}, ${k.toFixed(1)} of the way`;
+        const off = at(bag).sub(at(rig.bones.Hips));
+        expect(off.x, `${say}: at her right`).toBeLessThan(-0.14);
+        expect(Math.abs(off.z), `${say}: beside her, not behind`).toBeLessThan(0.08);
+        expect(Math.abs(off.y + 0.04), `${say}: as high as her hip`).toBeLessThan(0.04);
+        const up = new THREE.Vector3(0, 1, 0).transformDirection(bag.matrixWorld);
+        expect(up.y, `${say}: upright`).toBeGreaterThan(0.95);
+        // Both ends of the strap at the ring on top of it, and its top on her shoulder.
+        const ring = bag.localToWorld(new THREE.Vector3(0.01, 0.13, 0));
+        rig.root.worldToLocal(ring);
+        const tops = [];
+        for (const half of ['strap', 'strapBack']) {
+          const p = points(rig, bev.satchel.getObjectByName(half));
+          const mean = (list) => list.reduce((s, q) => s.add(q), new THREE.Vector3()).divideScalar(list.length);
+          expect(mean(p.slice(-4)).distanceTo(ring), `${say}: ${half} on the bag`).toBeLessThan(0.02);
+          tops.push(mean(p.slice(0, 4)));
+          expect(tops.at(-1).distanceTo(at(rig.bones.LeftArm)), `${say}: ${half} on her shoulder`).toBeLessThan(0.16);
+        }
+        expect(tops[0].distanceTo(tops[1]), `${say}: its halves meet`).toBeLessThan(0.005);
+      }
+    }
+  }, 60000);
+
+  it('laces her boots up the front', () => {
+    const on = meshes(bevIn(DRY).rig);
+    for (const side of ['left', 'right']) {
+      const boot = new THREE.Box3().setFromObject(on.get(`${side}Boot`));
+      const laces = new THREE.Box3().setFromObject(on.get(`${side}BootLaces`));
+      expect(laces.max.y, side).toBeLessThan(boot.max.y + 0.005);
+      expect(laces.max.y - laces.min.y, side).toBeGreaterThan(0.05);
+      expect(laces.max.z, side).toBeGreaterThan(boot.max.z - 0.03);
+    }
+  });
+});
+
+describe('the vehicle mover\'s coat', () => {
+  it('is a matt work jacket with no horn or hood, and nobody else has a bright one in shiny wax', async () => {
+    const { ROLES, RolesToday } = await import('../src/npc/roles.ts');
+    const { CharacterRig } = await import('../src/npc/characterRig.ts');
+    const { outfit, wears } = new RolesToday(3, 2, () => ({ peak: 2, rain: 0 })).dress('mover');
+    const rig = new CharacterRig(gltf, ROLES.mover.height);
+    outfits.applyOutfit(rig, outfit);
+    const on = meshes(rig);
+    expect(on.get('coat').material.roughness).toBeGreaterThanOrEqual(0.85);
+    expect(on.get('coatCollar').material.roughness).toBeGreaterThanOrEqual(0.85);
+    expect(on.has('coatLogo') || on.has('coatHood') || on.has('hoodDown')).toBe(false);
+    expect(wears.join()).toMatch(/hi-vis orange work jacket/);
+    for (const [id, role] of Object.entries(ROLES)) {
+      if (role.uniform || role.workJacket) continue;
+      for (const coat of role.coats) expect(Math.max(...new THREE.Color(coat).convertLinearToSRGB().toArray()), `${id}'s ${coat}`).toBeLessThan(0.4);
+    }
+  });
+});
