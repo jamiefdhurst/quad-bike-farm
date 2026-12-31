@@ -822,6 +822,11 @@ export class Companion {
     return !!(q?.rider || q?.frontGirl);
   }
 
+  /** Her hands on the bars or a wheel: startled, she keeps hold rather than letting go (companionReacting.ts). */
+  get atControls(): boolean {
+    return this.gripReach > 0.5 && !this.stranded && this.fsm.is('driving', 'shuffling', 'mounting');
+  }
+
   /** Room for this fidget: turned side-saddle with somebody close beside her, an arm out went through them, so she sits it out. */
   fidgetFits(type: string): boolean {
     return type === 'lean' || !this.sideAngle || !this.behindSomeone;
