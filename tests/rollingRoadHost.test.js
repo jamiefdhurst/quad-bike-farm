@@ -71,7 +71,7 @@ function setup({ purse = 100, day = 1, hour = 12 } = {}) {
     hud: { toast: (t) => toasts.push(t) },
     player: { isRiding: false, position: { x: -90, y: 0, z: 90 } },
   };
-  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map(), dressTuner: vi.fn() }, later: [], remark: vi.fn(), lastEvent: '', g: game };
+  const traffic = { places: visitPlaces(LAYOUT), params: { ...DEFAULT_TRAFFIC_PARAMS }, view: { shown: new Map(), dressTuner: vi.fn(), ready: () => true }, later: [], remark: vi.fn(), lastEvent: '', g: game };
   const host = new RollingRoadHost(game, traffic);
   const ctx = { darkness: 0, blockers: [], swingSeconds: 1.8, gate: { isOpen: true, set: () => true }, gates: undefined };
   const step = (n = 1, dt = 0.1) => {

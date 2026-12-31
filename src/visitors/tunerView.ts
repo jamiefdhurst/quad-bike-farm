@@ -26,13 +26,13 @@ export class TunerFigure {
   declare anim: string | null;
   declare wears: string[];
 
-  /** `gltf` the girls' model; `scene` where she stands when out of the cab; `roles` the day's clothes (npc/roles.ts). */
-  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0)) {
+  /** `gltf` the girls' model; `scene` where she stands when out of the cab; `roles` the day's clothes (npc/roles.ts); `weather` what she is first dressed for. */
+  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0), weather: RoleWeather = {}) {
     this.scene = scene;
     this.roles = roles;
     this.rig = new CharacterRig(gltf, TUNER.height);
     this.dressedFor = null;
-    this.dress({});
+    this.dress(weather);
     this.sitHips = this.rig.measureHips('SitIdle', 0);
     this.rig.play('Idle', { fade: 0 });
     this.rig.root.visible = false;
@@ -41,7 +41,10 @@ export class TunerFigure {
     this.anim = null;
   }
 
-  /** Dresses her for the weather ({ temperature, rain }) she sets out in, from the day's deal for her role (npc/roles.ts). True if she changed. */
+  /**
+   * Dresses her for the weather ({ temperature, rain }) from the day's deal for her role (npc/roles.ts), as she is made, behind the start card: never in play,
+   * where the figure already in that uniform comes instead (trafficView.ts `dressTuner`). True if she changed.
+   */
   dress(weather: RoleWeather): boolean {
     const { outfit, wears } = this.roles.dress('tuner', { weather });
     const key = wears.join();

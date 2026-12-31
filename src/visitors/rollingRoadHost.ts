@@ -75,7 +75,7 @@ export interface RoadGame {
 
 /** The traffic's host, as the rolling road reads it: the lane's places and params, the view that draws her Crag, and the girls' remarks. */
 export interface RoadTraffic {
-  view: Pick<TrafficView, 'shown' | 'dressTuner' | 'rigs'>;
+  view: Pick<TrafficView, 'shown' | 'dressTuner' | 'ready' | 'rigs'>;
   places: VisitPlaces;
   params: TrafficParams;
   postParams: PostParams;
@@ -277,7 +277,7 @@ export class RollingRoadHost {
     this.clock += dt;
     this.slip.update(dt);
     const hour = g.daylight?.hour ?? 12;
-    if (this.state === 'away' && !this.cameToday && this.clock > FIRST_DELAY && this.isToday && roadOpen(hour, this.params) && !ctx.holdVisits) this.call(); // (not while a drag race is on the drive, #616)
+    if (this.state === 'away' && !this.cameToday && this.clock > FIRST_DELAY && this.isToday && roadOpen(hour, this.params) && !ctx.holdVisits && this.built) this.call(); // (not while a drag race is on the drive, #616)
     if (this.visit) {
       this.checkLeaving(hour, g.daylight?.darkness ?? 0);
       const events = this.visit.update(dt, { ...ctx, stayOver: this.state === 'leaving' });
@@ -303,6 +303,12 @@ export class RollingRoadHost {
     this.tailVel.set(Math.sin(d.yaw) * d.speed, 0, Math.cos(d.yaw) * d.speed);
     tip.updateWorldMatrix(true, false);
     this.smoke.update(dt, this.van.engine, tip, this.tailVel);
+  }
+
+  /** Whether her Crag and she herself, in both her uniforms, are built, so that nothing is built as she sets off (trafficView.ts `ready`, #1557). */
+  get built(): boolean {
+    const { model, colour, regs } = VISITOR_KINDS.tuner;
+    return this.t.view.ready({ model, colour, reg: regs[0], visitor: 'tuner' });
   }
 
   /** The Tor or Crag is on its way in (the schedule, or the console). */

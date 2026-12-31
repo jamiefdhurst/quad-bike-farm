@@ -49,3 +49,8 @@ export type TunerOutfit = ReturnType<typeof outfitFor>;
 export function tunerOutfit(weather: { temperature?: number, rain?: number } = {}): TunerOutfit {
   return outfitFor(weather);
 }
+
+/** Weather for each uniform she has, one of each (#1557): she is dressed in both behind the start card, so neither is fitted as she sets off. */
+export function tunerWeathers(): { temperature: number, rain: number }[] {
+  return [SOFTSHELL_BELOW, SOFTSHELL_BELOW - 1].map((temperature) => ({ temperature, rain: 0 }));
+}
