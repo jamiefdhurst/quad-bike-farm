@@ -46,8 +46,9 @@ export const MODELS: Record<string, ModelSpec> = {
   visitingCrag: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: 'visits' }), layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // and one whose driver gets out, the tuner's (#1507)
   tor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg, passing: true }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // (none of these is the farm's, so without the rivets, the links and the engine)
   visitingTor: { build: (c, reg) => buildCabModel({ bodyColor: c, dashStyle: 'tor', variant: 'tor', reg, passing: 'visits' }), layout: TOR_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver }, // and one whose driver gets out, the neighbour's (#2345)
-  // The post's Crag (#122): the same Crag with the post's made-up logo on both front doors (postLivery.ts, #1505).
-  postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg, passing: 'visits' }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
+  // The post's Crag (#122): the farm's own, whole (#1554), as she gets out of it and opens its back beside you, with the post's made-up logo on both front doors
+  // (postLivery.ts, #1505). Its load, its dials and how it is drawn in few calls are visitors/postVan.ts's.
+  postCrag: { build: (c, reg) => { const m = buildCabModel({ bodyColor: c, dashStyle: 'crag', variant: 'crag', reg }); addPostLivery(m); return m; }, layout: CRAG_LAYOUT, offset: CAB_GROUND_OFFSET, seat: CAB_SEATS.driver },
   tractor: { build: (c) => buildTractorModel({ bodyColor: c, dashStyle: 'tractor' }), layout: TRACTOR_LAYOUT, offset: TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.35, z: -0.55 } },
   // The neighbour's newer tractor with a front loader (#926): parked scenery, nobody sits in it.
   loaderTractor: { build: (c) => buildLoaderTractorModel({ bodyColor: c }), layout: LOADER_TRACTOR_LAYOUT, offset: LOADER_TRACTOR_GROUND_OFFSET, seat: { x: 0, y: 1.4, z: -0.72 } },

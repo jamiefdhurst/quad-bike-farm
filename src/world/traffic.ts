@@ -71,6 +71,8 @@ export type VisitStep = {
   act?: string;
   from?: XZ;
   move?: number[];
+  into?: XZ;
+  back?: number[];
   doors?: Record<string, string>;
   startEvent?: string;
   endEvent?: string;
@@ -106,7 +108,7 @@ export interface VisitEvent { type: string | undefined; x?: number; z?: number; 
 /** The visit's driver, in her seat or on foot, and what she is doing for the view to pose her. */
 export interface VisitDriver {
   mode: 'seat' | 'foot' | 'hidden'; x: number; // hidden: in the cab of a vehicle the mover collects (visitors/collectionHost.ts)
-  z: number; heading: number; walking: boolean; action: { kind: string | undefined, k: number } | null; carrying: boolean;
+  z: number; heading: number; walking: boolean; backwards?: boolean; action: { kind: string | undefined, k: number } | null; carrying: boolean;
 }
 
 /** A step's place, which a step that stands somewhere has. */
@@ -651,12 +653,14 @@ export class Visit {
     d.action = { kind: s.act, k };
     // Stepping back from the cab's door or up to it, she walks between the act's spots, facing the way she goes (postRound.js `actSpot`).
     const from = s.from;
-    const spot = from ? actSpot({ at: atOf(s), from, move: s.move }, k) : null;
+    const spot = from || s.into ? actSpot({ at: atOf(s), from, move: s.move, into: s.into, back: s.back }, k) : null;
     d.walking = !!spot?.walking;
+    d.backwards = !!spot?.backwards;
     if (spot) Object.assign(d, { x: spot.x, z: spot.z });
     if (spot?.walking && from) d.heading = Math.atan2(atOf(s).x - from.x, atOf(s).z - from.z);
     for (const [door, curve] of Object.entries(s.doors ?? {})) this.doors[door] = doorAt(curve, k);
     if (k >= 1) {
+      d.backwards = false;
       if (s.carry !== undefined) d.carrying = s.carry;
       if (s.carry) this.tookParcel = true; // the top parcel is out of the van's stack
       if (s.seat) d.mode = 'seat';

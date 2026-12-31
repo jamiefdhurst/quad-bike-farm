@@ -24,6 +24,9 @@ import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
 import { axlesCrossed } from '../world/vanEngine.ts';
+import { VibrationModel } from '../vibration/vibrationModel.ts';
+import { DEFAULT_VIBRATION_PARAMS } from '../vibration/vibrationParams.ts';
+import { CRAG_SPEC } from '../vehicle/quadSpecs.ts';
 import { createSurfaceSampler } from '../audio/rideEvents.ts';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { SurfaceWorld } from '../audio/rideEvents.ts';
@@ -105,6 +108,7 @@ export class TrafficHost {
   declare vanSoundParams: typeof DEFAULT_VAN_SOUND;
   declare traffic: Traffic;
   declare van: VanAudio;
+  declare vanShake: VibrationModel;
   declare postSounds: CompanionSounds;
   declare surfaceAt: ReturnType<typeof createSurfaceSampler>;
   declare joke: Joke;
@@ -138,7 +142,9 @@ export class TrafficHost {
     this.postParams = { ...DEFAULT_POST_PARAMS };
     this.vanSoundParams = { ...DEFAULT_VAN_SOUND };
     this.traffic = new Traffic({ places: this.places, params: this.params, random: stream(game.seed, 'traffic'), postParams: this.postParams });
-    this.van = new VanAudio(game.audioHub, chances(game.seed, 'postVan'), this.vanSoundParams);
+    const luck = chances(game.seed, 'postVan');
+    this.van = new VanAudio(game.audioHub, luck, this.vanSoundParams);
+    this.vanShake = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...CRAG_SPEC.vibration }, { random: luck('shake') }); // its body on its springs, as the farm's own Crag's (#1554)
     this.postSounds = new CompanionSounds(game.audioHub, { voiceBank: POSTIE_VOICE.voiceBank });
     this.surfaceAt = createSurfaceSampler(world);
     this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.ts); a fresh one on a new farm
@@ -305,7 +311,8 @@ export class TrafficHost {
       this.later[i].left -= dt;
       if (this.later[i].left <= 0) this.later.splice(i, 1)[0].run();
     }
-    this.sound(dt);
+    this.sound(dt); // works her engine
+    this.shakePost(dt, this.traffic.visit?.kind === 'post');
   }
 
   sound(dt: number): void {
@@ -322,6 +329,12 @@ export class TrafficHost {
     if (mover && mover.drive.speed > 0.2) add('mover', 'mover', mover.drive, g.world.groundHeightAt(mover.drive.x, mover.drive.z) + 0.6);
     const cam = g.camera.position;
     this.audio.update(items, { x: cam.x, y: cam.y, z: cam.z, vx: 0, vz: 0 });
+  }
+
+  /** The post's Crag shaken on its springs by its own engine, while it is on the farm. */
+  shakePost(dt: number, here: boolean): void {
+    if (here) this.vanShake.update(dt, this.van.engine);
+    this.view.postShake = here ? this.vanShake.body : null;
   }
 
   /** The post van's engine, tyres and the grid under it (audio/vanAudio.ts), in place of the lane's drone. */

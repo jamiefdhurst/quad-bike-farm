@@ -77,6 +77,18 @@ describe('merging what stands still (#816)', () => {
     pig.traverse((m) => { if (m.isMesh) expect(m.layers.mask, 'her part on a layer the camera draws').toBe(1); });
   });
 
+  it('leaves a part marked apart alone: one that shakes less than it looks for, as an idling van\'s body does (#1554)', () => {
+    const { root } = stand();
+    const body = new THREE.Group();
+    body.userData.apart = true;
+    body.add(box(paint, 0), box(paint, 0, 0.6));
+    root.add(body);
+    const sm = new StaticMerge({ hold: 1 });
+    look(sm, root, 1, true);
+    look(sm, root, 6);
+    expect(sm.counts(root).merged).toBe(8); // what stands there, none of the body's
+  });
+
   it('puts the originals on a layer nobody draws and leaves them in the root, found by name and in place', () => {
     const { root } = stand();
     root.children[1].name = 'tank';

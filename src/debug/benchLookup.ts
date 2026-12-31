@@ -7,6 +7,11 @@ import { BENCH_PIECES, type BenchKit, type BenchPiece, type BenchPose } from './
 import { BENCH_FIGURES } from './benchFigures.ts';
 import { KITS, type KitModule } from './kitList.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
+import { buildVehicleBody } from '../vehicle/vehicleBodies.ts';
+import { poseCragBackDoor } from '../vehicle/cragModel.ts';
+import { poseTorDoors } from '../vehicle/torModel.ts';
+import { readyPostVan } from '../visitors/postVan.ts';
+import { VISITOR_KINDS } from '../world/traffic.ts';
 import { pictureModel, type PictureSpec } from '../vehicle/vehiclePictures.ts';
 
 /** The old bike with its centre stand folded, as it is ridden; it is built parked, the stand down (#2340). */
@@ -15,8 +20,22 @@ const STAND_UP: BenchPose = { name: 'standup', pose: (model) => model.userData.s
 /** Every vehicle there is, by its spec. */
 export const BENCH_VEHICLES: readonly PictureSpec[] = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
 
+/** The post's Crag as the traffic sends it out (#1554), its back and the driver's door open in one pose, to be shot from where the farm's own is. */
+const POST_CRAG: Omit<FoundPiece, 'name'> = {
+  from: 'visitor',
+  build: () => {
+    const { object } = buildVehicleBody('postCrag', VISITOR_KINDS.post.colour, VISITOR_KINDS.post.regs[0]);
+    for (const o of object.getObjectsByProperty('name', 'headlightBeam')) o.removeFromParent(); // unlit, but the bench would frame them
+    readyPostVan(object);
+    for (const o of object.getObjectsByProperty('name', 'postShadow')) o.visible = true; // the bench has no shadow pass of the farm's to show them for
+    object.position.y = -new THREE.Box3().setFromObject(object).min.y; // stood on its tyres
+    return new THREE.Group().add(object);
+  },
+  poses: [{ name: 'open', pose: (model) => { poseCragBackDoor(model, 1); poseTorDoors(model, { left: 0, right: 1 }); } }],
+};
+
 /** A piece the bench can build: where its name was found, how to build it and how it can be posed. */
-export interface FoundPiece { name: string; from: 'list' | 'kit' | 'vehicle' | 'figure'; build(k: BenchKit): THREE.Object3D; poses: readonly BenchPose[] }
+export interface FoundPiece { name: string; from: 'list' | 'kit' | 'vehicle' | 'visitor' | 'figure'; build(k: BenchKit): THREE.Object3D; poses: readonly BenchPose[] }
 
 /** Where the lookup looks: the defaults are the game's, a test hands its own. */
 export interface BenchSources { pieces: readonly BenchPiece[]; kits: readonly KitModule[]; vehicles: readonly PictureSpec[] }
@@ -35,6 +54,7 @@ export function findPiece(name: string, from: BenchSources = SOURCES): FoundPiec
   }
   const spec = from.vehicles.find((s) => s.id === name);
   if (spec) return { name, from: 'vehicle', build: () => dialsDrawn(pictureModel(spec).model), poses: spec.classicBike ? [STAND_UP] : [] };
+  if (name === 'postCrag') return { name, ...POST_CRAG };
   const figure = BENCH_FIGURES.find((f) => f.name === name);
   if (figure) {
     const build = (k: BenchKit): THREE.Object3D => {

@@ -348,3 +348,236 @@ describe('the console\'s lane.post (found testing #1204)', () => {
     expect(post().get()).toBe(false);
   });
 });
+
+describe('the post\'s Crag, whole (#1554)', () => {
+  const trianglesOf = (m) => (m.geometry.index ? Math.min(m.geometry.index.count, m.geometry.drawRange.count) : m.geometry.attributes.position.count) / 3;
+  /** Every shown mesh under `o` that puts something in the picture. */
+  const drawn = (o) => {
+    const out = [];
+    const walk = (x) => {
+      if (!x.visible) return;
+      if (x.isMesh && x.material.visible && x.material.colorWrite) out.push(x);
+      x.children.forEach(walk);
+    };
+    walk(o);
+    return out;
+  };
+  const triangles = (o) => drawn(o).reduce((n, m) => n + trianglesOf(m), 0);
+  /** A post's Crag as the traffic stocks it, stood at the barn with Bev in it. */
+  async function call() {
+    const THREE = await import('three');
+    const { TrafficView } = await import('../src/visitors/trafficView.ts');
+    const { VISITOR_KINDS } = await import('../src/world/traffic.ts');
+    const scene = new THREE.Scene();
+    const view = new TrafficView(scene, () => 0, await loadCompanionGltf({ paint: true }));
+    const { colour, regs } = VISITOR_KINDS.post;
+    const body = view.make('postCrag', colour, false, regs[0]);
+    view.shelve(body);
+    const visit = new Traffic({ places, params: P, random: createRandom(3) }).startVisit('post', false, { parked: true });
+    const step = (dt) => {
+      visit.update(dt, { blockers: [], watchers: [], holdAtDoor: false });
+      if (!visit.done) view.update(dt, { vehicles: [], visit }, 0);
+      scene.updateMatrixWorld(true);
+    };
+    return { THREE, view, visit, step, object: body.object };
+  }
+
+  it('has every named part the farm\'s own Crag has, as many of each, and every triangle of it', async () => {
+    await loadCompanionGltf(); // and the canvas the textures are drawn on
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
+    const { readyPostVan } = await import('../src/visitors/postVan.ts');
+    const names = (o) => {
+      const count = new Map();
+      o.traverse((x) => x.name && count.set(x.name, (count.get(x.name) ?? 0) + 1));
+      return count;
+    };
+    const farm = buildVehicleBody('crag', 0xc8102e, 'G342 TVR').object;
+    const post = buildVehicleBody('postCrag', 0xc8102e, 'G342 TVR').object;
+    const has = names(post);
+    expect(names(farm).size).toBeGreaterThan(100);
+    expect([...names(farm)].filter(([n, k]) => (has.get(n) ?? 0) < k).map(([n, k]) => `${n}: ${has.get(n) ?? 0} of ${k}`)).toEqual([]);
+    const logos = 2 * trianglesOf(post.getObjectByName('postLogo'));
+    expect(triangles(post)).toBe(triangles(farm) + logos);
+    // And as it is sent out, merged into a few meshes: nothing is lost in the merging, only the load is added.
+    const load = 5 * 12 * 2 - 4 * 12; // three parcels, a box and its tape each
+    const calls = drawn(post).length;
+    readyPostVan(post);
+    expect(triangles(post)).toBe(triangles(farm) + logos + load);
+    expect(drawn(post).length).toBeLessThan(calls / 2);
+    for (const n of ['body', 'bodyRoot', 'doorLeft', 'doorRight', 'backDoor', 'parkBrakeLever', 'postParcel', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) expect(post.getObjectByName(n), n).toBeTruthy(); // what moves on it
+    expect(post.getObjectsByProperty('name', 'postLogo')).toHaveLength(2);
+  });
+
+  it('has the parcel in the back until it is in her hands, never in both and never in neither, and two boxes of other sizes that stay', async () => {
+    const { visit, step, object, view, THREE } = await call();
+    const { PARCEL } = await import('../src/visitors/postieView.ts');
+    const { ROUND_BOXES } = await import('../src/visitors/postVan.ts');
+    const { DEF_LOAD_ROOM, DEF_BACK_DOOR } = await import('../src/vehicle/cragBody.ts');
+    const parcel = object.getObjectByName('postParcel');
+    for (const b of ROUND_BOXES) expect(Object.values(b.size)).not.toEqual(Object.values(PARCEL));
+    const at = new THREE.Vector3();
+    const was = new THREE.Vector3();
+    const jumps = [];
+    let taken = false;
+    let before = false;
+    const bev = () => view.rigs.post.figure;
+    for (let t = 0; !visit.done && t < 400; t += 1 / 60) {
+      step(1 / 60);
+      if (visit.done) break;
+      const inBack = parcel.visible;
+      const held = bev().parcel.visible;
+      const act = visit.driver.action?.kind;
+      if (held) taken = true;
+      if (!taken) expect(inBack, `in the back at ${act}`).toBe(true);
+      expect(inBack && held, `in both at ${act}`).toBe(false);
+      if (act === 'reach' || act === 'shutBack') expect(inBack || held, `in neither at ${act}`).toBe(true);
+      if (taken) expect(inBack, 'put back').toBe(false);
+      (held ? bev().parcel : parcel).getWorldPosition(at);
+      if (before && act === 'reach') jumps.push(at.distanceTo(was));
+      if (act === 'reach' && held) {
+        // Out through the open back, over the floor, inside the opening's edges and clear of the boxes that stay.
+        const p = object.getObjectByName('bodyRoot').worldToLocal(at.clone());
+        if (p.z + PARCEL.d / 2 > -1.8) {
+          expect(p.y - PARCEL.h / 2, 'over the floor').toBeGreaterThan(0.905);
+          expect(p.x + PARCEL.w / 2, 'inside the opening').toBeLessThan(-DEF_BACK_DOOR.hingeX);
+          expect(p.x - PARCEL.w / 2, 'clear of the boxes').toBeGreaterThan(-0.155);
+        }
+      }
+      was.copy(at);
+      before = act === 'reach';
+    }
+    expect(taken).toBe(true);
+    expect(Math.max(...jumps), 'it moves a little each frame').toBeLessThan(0.05);
+    // As it stands, it and the boxes are inside the load space.
+    for (const name of ['bedCargo0', 'bedCargo1']) {
+      const spot = object.getObjectByName(name);
+      const box = new THREE.Box3().setFromObject(spot).applyMatrix4(object.matrixWorld.clone().invert());
+      expect(box.min.x).toBeGreaterThan(DEF_LOAD_ROOM.x0);
+      expect(box.max.x).toBeLessThan(DEF_LOAD_ROOM.x1);
+      expect(box.min.z).toBeGreaterThan(DEF_LOAD_ROOM.z0);
+      expect(box.max.z).toBeLessThan(DEF_LOAD_ROOM.z1);
+    }
+  }, 60000);
+
+  it('brings both her palms to the parcel\'s sides where it stands before she lifts it', async () => {
+    const { visit, step, object, view, THREE } = await call();
+    const { PARCEL, PICK } = await import('../src/visitors/postieView.ts');
+    const load = object.getObjectByName('postParcel');
+    // Someone else posed after her each frame, facing another way, as the girls are in the game: her hands go by her own heading.
+    step(1 / 60);
+    view.rigFor('tuner');
+    const other = view.rigs.tuner.rig;
+    const p = new THREE.Vector3();
+    let seen = 0;
+    for (let t = 0; t < 60 && seen < 1; t += 1 / 60) {
+      other.root.rotation.y = 2;
+      other.root.visible = true;
+      other.pose = { bones: { Spine: [0.1, 0, 0] } };
+      step(1 / 60);
+      const act = visit.driver.action;
+      if (act?.kind !== 'reach' || act.k < PICK - 0.015) continue;
+      seen++;
+      for (const s of ['Left', 'Right']) {
+        view.rigs.post.rig.bones[`${s}Hand`].getWorldPosition(p);
+        load.worldToLocal(p);
+        expect(Math.abs(Math.abs(p.x) - PARCEL.w / 2 - 0.032), `${s} off its side`).toBeLessThan(0.03);
+        expect(Math.abs(p.y - (0.058 - PARCEL.h / 2)), `${s} up it`).toBeLessThan(0.03);
+        expect(Math.abs(p.z - (0.04 - PARCEL.d / 2)), `${s} along it`).toBeLessThan(0.03);
+      }
+    }
+    expect(seen).toBe(1);
+  }, 60000);
+
+  it('casts its shadow from a few meshes the camera never draws, only while it is out', async () => {
+    const { shadowOnly, StaticMerge } = await import('../src/world/staticMerge.ts');
+    shadowOnly.clear(); // what the calls above left out on their farms
+    const { visit, step, object, view } = await call();
+    step(1 / 60);
+    const own = object.getObjectsByProperty('name', 'postShadow');
+    expect([...shadowOnly].sort((a, b) => a.id - b.id)).toEqual([...own].sort((a, b) => a.id - b.id));
+    expect(own.every((m) => !m.visible && m.castShadow)).toBe(true);
+    const merge = new StaticMerge();
+    merge.shadowPass(true);
+    expect(own.every((m) => m.visible)).toBe(true);
+    merge.shadowPass(false);
+    expect(own.every((m) => !m.visible)).toBe(true);
+    visit.done = true;
+    view.update(1 / 60, { vehicles: [], visit: null }, 0);
+    expect(shadowOnly.size).toBe(0);
+  }, 60000);
+
+  it('casts the whole shadow the farm\'s own does as the renderer walks it, hidden meshes and all', async () => {
+    const { THREE, view, step, object } = await call();
+    const { FarDetail, isSmallPart } = await import('../src/world/farDetail.ts');
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
+    const { scene } = view;
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
+    const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const camera = new THREE.PerspectiveCamera();
+    const cast = (o) => {
+      let n = 0;
+      const walk = (x) => {
+        if (!x.visible) return;
+        if (x.isMesh && x.castShadow && x.material.visible && x.layers.test(camera.layers)) n += trianglesOf(x);
+        x.children.forEach(walk);
+      };
+      walk(o);
+      return n;
+    };
+    let shadow = 0;
+    const renderer = {
+      render(s, c) { s.updateMatrixWorld(); s.onBeforeRender(renderer, s, c, null); renderer.shadowMap.render(); },
+      shadowMap: { render() { shadow = cast(object); } },
+    };
+    far.drawShadowsWith(renderer);
+    far.standing.drawWith(renderer, scene);
+    step(1 / 60);
+    camera.position.copy(object.position).add(new THREE.Vector3(4, 1.7, 0));
+    camera.updateMatrixWorld();
+    far.update(camera.position, 0, true, true);
+    renderer.render(scene, camera);
+    const farm = buildVehicleBody('crag', 0xc8102e, 'G342 TVR').object;
+    farm.traverse((m) => { if (m.isMesh && isSmallPart(m)) m.castShadow = false; });
+    expect(shadow).toBeGreaterThanOrEqual(cast(farm));
+  }, 60000);
+
+  it('shakes its body as its engine idles, over wheels that stand still, and stops with the engine', async () => {
+    const { visit, step, object, view } = await call();
+    const { VibrationModel } = await import('../src/vibration/vibrationModel.ts');
+    const { DEFAULT_VIBRATION_PARAMS } = await import('../src/vibration/vibrationParams.ts');
+    const { CRAG_SPEC } = await import('../src/vehicle/quadSpecs.ts');
+    const van = new VanAudio({ params: {} }, chances(3, 'postVan'));
+    van.voice.update = () => {};
+    van.arrive();
+    const shake = new VibrationModel({ ...DEFAULT_VIBRATION_PARAMS, ...CRAG_SPEC.vibration }, { random: createRandom(5) });
+    view.postShake = shake.body;
+    step(1 / 60);
+    const wheel = object.getObjectByName('wheel_fl');
+    const body = object.getObjectByName('body');
+    const stood = wheel.matrixWorld.toArray();
+    // What moves with the body: Bev's seat, the doors her hands go on, and the parcel she reaches for.
+    const under = (o) => !!o && (o === body || under(o.parent));
+    for (const o of [view.shown.get(visit).seat, object.getObjectByName('doorRight'), object.getObjectByName('backDoor'), object.getObjectByName('postParcel')]) expect(under(o)).toBe(true);
+    expect(under(wheel)).toBe(false);
+    const run = (seconds) => {
+      let most = 0;
+      for (let t = 0; t < seconds; t += 1 / 60) {
+        van.update(1 / 60, { speed: 0 }, { x: 0, y: 0, z: 0 });
+        shake.update(1 / 60, van.engine);
+        view.update(1 / 60, { vehicles: [], visit }, 0);
+        object.updateMatrixWorld(true);
+        expect(wheel.matrixWorld.toArray()).toEqual(stood);
+        // How far its nose is off its rest: 1.8 m out from the middle it pitches about.
+        most = Math.max(most, Math.abs(body.position.y) + 1.8 * Math.abs(body.rotation.x));
+      }
+      return most;
+    };
+    const idling = run(4);
+    expect(idling, 'you can see it shake').toBeGreaterThan(0.001);
+    expect(idling, 'and no more than an engine does').toBeLessThan(0.012);
+    expect(object.getObjectByName('parkBrakeLever').rotation.x, 'the handbrake on').toBeLessThan(0);
+    van.ignition(false);
+    run(5);
+    expect(run(1)).toBeLessThan(0.0001);
+  }, 60000);
+});

@@ -218,6 +218,11 @@
       "why": "the post, as in letters: the post van's livery"
     },
     {
+      "file": "src/visitors/postVan.ts",
+      "name": "readyPostVan",
+      "why": "the post, as in letters: the post van loaded and merged"
+    },
+    {
       "file": "src/world/postRound.ts",
       "name": "postRoutes",
       "why": "the post, as in letters"

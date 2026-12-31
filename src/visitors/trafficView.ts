@@ -14,6 +14,7 @@ import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.ts';
 import { SliceClone } from '../world/sliceClone.ts';
+import { castVan, poseVan, readyPostVan, type BodyShake } from './postVan.ts';
 import type { Driver, VanBody } from './postieView.ts';
 import type { TrafficVehicle, TrafficParams } from '../world/traffic.ts';
 import type { KidRider } from '../world/kids.ts';
@@ -30,7 +31,7 @@ interface Placing { x: number; z: number; yaw: number; speed: number }
 /** A visit as the view shows it: the traffic's own (traffic.ts `Visit`) or one of its own (the rolling road's tuner). */
 export interface ShownVisit {
   kind: string; model: string; colour: Paint; reg?: string | null; drive: Placing; driver: Driver; steps?: unknown;
-  doors: Record<string, number>; waving: number; postParams: { waveSeconds: number };
+  doors: Record<string, number>; waving: number; tookParcel?: boolean; postParams: { waveSeconds: number };
 }
 
 /** A visitor's figure of her own (Bev, the tuner): placed, hidden and dressed by it. */
@@ -119,6 +120,7 @@ export class TrafficView {
   declare kidRigs: KidRig[];
   declare kidBikes: Map<KidRider, TrafficBody>;
   declare rigs: VisitorRigs;
+  declare postShake: BodyShake | null;
   declare t: number;
 
   /**
@@ -156,6 +158,7 @@ export class TrafficView {
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
+    this.postShake = null; // how the post's Crag is shaking on its springs, from its own engine (trafficHost.ts)
     this.t = 0;
   }
 
@@ -187,6 +190,7 @@ export class TrafficView {
   make(model: string, colour: Paint, driver: boolean, reg: string | null = null): TrafficBody {
     const key = bodyKey(model, colour, reg);
     const { object, spec, wheels, bodyRoot } = buildVehicleBody(model, colour, reg);
+    if (model === 'postCrag') readyPostVan(object);
     const seat = new THREE.Group();
     seat.position.set(spec.seat.x, spec.seat.y - 0.02, spec.seat.z);
     (bodyRoot ?? object).add(seat);
@@ -516,6 +520,7 @@ export class TrafficView {
       const visit = 'steps' in v && v.steps ? v : null;
       if (visit ? !visits.includes(visit) : !live.has(v)) {
         if (visit) this.hideDriver(visit.kind);
+        if (visit?.kind === 'post') castVan(body.object, false);
         this.release(body);
         this.shown.delete(v);
       }
@@ -533,8 +538,10 @@ export class TrafficView {
       if (!body) {
         body = this.take(visit.model, visit.colour, false, visit.reg);
         this.shown.set(visit, body);
+        if (visit.kind === 'post') castVan(body.object, true);
       }
       this.place(body, visit.drive, darkness, dt);
+      if (visit.kind === 'post') poseVan(body.object, this.postShake, visit.driver.mode === 'foot' || visit.drive.speed < 0.05);
       this.placeDriver(visit, body);
     }
     for (const r of Object.values(this.rigs)) if (r?.rig.root.visible) r.rig.update(dt);
