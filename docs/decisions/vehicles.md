@@ -1802,7 +1802,7 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **The floor stopped 15 cm short of the back bench,** with the chassis showing through. A test from the seats out to the sky could not see that, as the chassis is not the sky.
 - **Trim says how it wears.** The wear layer chipped the seats' piping, the vent and the knobs pale along every edge, as it does plastic left in the sun. A material's `userData.wearsAs` now overrules what its colour and shine suggest, and the Crag's inside only dulls. It has its own black too, as the outside's takes the road's mud (as in #2313).
 - **The belts** hang by a slotted loop on the pillars' faces, the back ones behind the side windows, and the buckles stand where they clear both girls in all six seats, in a polo and in a coat (`tests/beltWornCrag.test.js`, the cars' own measure). Before that a lap belt ran up to 67 mm inside whoever sat in the middle.
-- **For the Tor (#2345),
+- **For the Tor (#2345),** each taking its own numbers: square-backed seats and stitched pleats (`carSeats.ts`), the `square` wheel, `bellowsGeometry` for a lever's boot, and `addFloorMarks`.
 - **Snow chains** have links of a real chain's length, 38 mm across the tread and 45 round the sides rather than 30, a quarter fewer triangles on both trucks.
 - **Shared with the other vehicles:** the belts' slotted loop and plain tongue, the pedals' arms meeting the backs of their pads, and the signal stalk's symbols, which no longer glow at night.
 - **Cost:** 214 draw calls (236 before), 77,020 triangles (72,676), 54 materials (56), inside the issue's price.
