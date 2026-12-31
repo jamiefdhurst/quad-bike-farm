@@ -185,20 +185,21 @@ export function farmRestSpots(layout: RestLayout): RestSpot[] {
  * Where her root goes on a pillion, in its anchor's frame (she faces +z, +x her left): her hips on the seat, and side-saddle (`side` +1 her
  * legs over her left, -1 her right, or anything between as she turns) turned by `sideSaddleTurn` and slid `sideSaddleShift` towards that
  * side, so her knees come out past the rear fender and her legs hang clear of it (#611). `perch`: the anchor's own `userData.perch`
- * ({ forward, drop, side: { forward, across } }), where a vehicle's pillion wants her moved from the usual; `side` is how far along the
- * seat she is side-saddle, and her slide. Returns { x, y, z, turn }.
+ * ({ forward, drop, side: { forward, across, drop } }), where a vehicle's pillion wants her moved from the usual; `side` is how far along the
+ * seat she is side-saddle, her slide and, where it isn't the same, how far down. Returns { x, y, z, turn }.
  */
 export function pillionOffset(hips: { x: number, y: number, z: number },
   p: Pick<CompanionParams, 'sideSaddleTurn' | 'seatForward' | 'sideSaddleShift' | 'seatRaise'>, side = 0,
-  perch: { forward?: number, drop?: number, side?: { forward: number, across: number } } | null = null): { x: number, y: number, z: number, turn: number } {
+  perch: { forward?: number, drop?: number, side?: { forward: number, across: number, drop?: number } } | null = null): { x: number, y: number, z: number, turn: number } {
   const turn = side * p.sideSaddleTurn;
   const x = -hips.x;
   const z = -hips.z + p.seatForward;
   const forward = perch?.forward ?? 0;
+  const drop = perch?.drop ?? 0;
   const own = perch?.side;
   return {
     x: x * Math.cos(turn) + z * Math.sin(turn) + side * (own?.across ?? p.sideSaddleShift),
-    y: -hips.y + p.seatRaise - (perch?.drop ?? 0),
+    y: -hips.y + p.seatRaise - drop - Math.abs(side) * ((own?.drop ?? drop) - drop),
     z: -x * Math.sin(turn) + z * Math.cos(turn) + forward + Math.abs(side) * ((own?.forward ?? forward) - forward),
     turn,
   };

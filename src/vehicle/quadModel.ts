@@ -65,6 +65,7 @@ import { buildJuniorBars, juniorCapGeometry, juniorChoke, JUNIOR_CROSS } from '.
 import { buildChainDrive } from './detail/chainDrive.ts';
 import { addFrontBrake } from './bruinDetail.ts';
 import { addFootPair, addPillionFootMarks, addQuadPillionMarks, addQuadRackMarks } from './footMarks.ts';
+import { PILLION_PERCH } from './pillionPerch.ts';
 
 // Farm quad built from procedural parts. One group with named parts so it can
 // be replaced by a real model later without touching the code that drives it:
@@ -2042,8 +2043,8 @@ export function buildQuadModel({
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, race ? 0.94 : sport ? 0.98 : 1.0, sport ? -0.66 : -0.6);
   if (!solo) root.add(pillionAnchor);
-  if (farm300 || hornet) pillionAnchor.userData.perch = { drop: 0.02 }; // down on to its pad
-  if (gz) pillionAnchor.userData.perch = { drop: 0.03 }; // and on to the back of the blue's one long seat, and the loan quad's
+  const perch = farm300 ? PILLION_PERCH.farm300 : bruin ? PILLION_PERCH.bruin : ursa ? PILLION_PERCH.ursa : rb300 ? PILLION_PERCH.rb300 : hornet ? PILLION_PERCH.hornet : null;
+  if (perch) pillionAnchor.userData.perch = perch; // down on to its own cushion
   if (farm300) addPillionFootMarks(root, 'pillionAnchor', [0.385, REAR_RACK.y + 0.0125, -0.46], 0.36); // her feet flat on the rear rack's side bars
   else if (bruin) addPillionFootMarks(root, 'pillionAnchor', PILLION_FOOT, 0.448); // hers flat on the crowns of its rear mudguards, ahead of the rack
   else if (ursa) addPillionFootMarks(root, 'pillionAnchor', URSA_PILLION, 0.360); // and on the loan quad's
