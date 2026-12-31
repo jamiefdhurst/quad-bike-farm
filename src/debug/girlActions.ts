@@ -1437,6 +1437,15 @@ export function girlActions(g: GirlActionsGame): {
     },
   });
   actions.push({
+    verb: 'meet-post',
+    label: '% comes over to meet the post',
+    girls: ['jess'],
+    run: (id) => {
+      if (!free(id)) return;
+      toast(need(g.trafficHost, 'traffic').meet.force());
+    },
+  });
+  actions.push({
     verb: 'light-me',
     label: '% lights you up with a vehicle (after dark)',
     run: (id) => g.askWorkLight(girl(id)),

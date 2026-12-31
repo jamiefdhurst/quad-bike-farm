@@ -12,7 +12,7 @@ interface Flat { x: number, z: number }
 export interface PostGirl {
   character: { id: string };
   root: { position: Flat };
-  fsm: { is(...states: string[]): boolean };
+  fsm: { is(...states: string[]): boolean, readonly data: unknown };
   availability(): { free: boolean, canRemark: boolean };
   hold(key: string, why: string): void;
   release(key: string): void;
@@ -46,6 +46,8 @@ export class MeetPost {
   declare waited: number | null;
   declare word: boolean;
   declare coming: PostGirl | null;
+  declare walk: unknown;
+  declare fetched: boolean;
 
   constructor(p: MeetParams, game: PostGame) {
     this.p = p;
@@ -55,6 +57,8 @@ export class MeetPost {
     this.waited = null; // s Bev has stood at the door, null until she is at it
     this.word = false; // she has had her one word this call
     this.coming = null; // Jess, from choosing to come until the word is over or Bev goes: on her way, or stood there
+    this.walk = null; // the walk that brings her: walking with another, she has been called somewhere else
+    this.fetched = false; // Jess has been off for a jumper or a coat and isn't back stood about yet: it is on a second or two before she walks out with it
   }
 
   /** The van has stopped, by a barn door Jess would meet Bev at from `spot`. */
@@ -64,6 +68,7 @@ export class MeetPost {
     this.spot = spot;
     this.waited = null;
     this.word = false;
+    this.fetched = false;
   }
 
   /** Bev is at the door, the parcel put down. */
@@ -96,17 +101,27 @@ export class MeetPost {
     this.coming = jess;
     jess.hold(HOLD, 'meeting the post');
     jess.walkTo({ x: this.spot.x, z: this.spot.z }, this.spot.facing);
+    this.walk = jess.fsm.data;
     return true;
+  }
+
+  /** Has her come over now, for the panel and the console, and says how it went. */
+  force(): string {
+    if (!this.door || this.word) return 'the post is not at the barn with a word still to have (lane.postParked on brings it)';
+    if (this.coming) return 'she is already coming';
+    return this.take() ? 'she is coming over to meet the post' : 'she could not';
   }
 
   /** Each frame, `chatting` while a word is going on: who Bev has her word with, once, as soon as there is someone. */
   update(dt: number, chatting: boolean): WordWith | null {
     const jess = this.coming;
     // Let go once it is over, or if something you asked of her has taken her off it.
-    if (jess && ((!chatting && (!this.door || this.word)) || !jess.fsm.is('idle', 'walking') || (jess.fsm.is('idle') && !this.there(jess)))) {
+    const onIt = jess && (jess.fsm.is('walking') ? jess.fsm.data === this.walk : jess.fsm.is('idle') && this.there(jess));
+    if (jess && ((!chatting && (!this.door || this.word)) || !onIt)) {
       jess.release(HOLD);
       this.coming = null;
     }
+    this.fetched = this.g.fetching(JESS) || (this.fetched && !this.girl(JESS)?.availability().canRemark);
     if (this.waited === null || this.word) return null;
     this.waited += dt;
     const who = this.pick(this.waited);
@@ -128,7 +143,7 @@ export class MeetPost {
       // Free and further off, she has a moment to choose to come; sat resting, or not coming after all, she has it from where she is.
       if (canRemark && (this.there(jess) || !free || waited >= p.noticeSeconds)) return 'jess';
       const stay = this.g.stay();
-      if (canRemark || (this.coming === jess && waited < stay) || (this.g.fetching(JESS) && waited < Math.min(p.fetchSeconds, stay / 2))) return null;
+      if (canRemark || (this.coming === jess && waited < stay) || (this.fetched && waited < Math.min(p.fetchSeconds, stay / 2))) return null;
     }
     if (near('amy')?.availability().canRemark) return 'amy';
     return away(this.g.you, this.door) < p.greetRange ? 'you' : null;

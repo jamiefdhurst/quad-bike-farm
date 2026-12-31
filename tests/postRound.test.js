@@ -232,10 +232,13 @@ describe('Jess meeting the post at the barn door (#1557)', () => {
   const girl = (id, at, why = null) => {
     const c = {
       character: { id }, root: { position: { ...at } }, holds: new Map(), why, to: null, state: 'idle',
-      fsm: { is: (...s) => s.includes(c.state) },
+      fsm: { is: (...s) => s.includes(c.state), data: null },
       availability: () => ({ free: !c.why && c.state === 'idle' && !c.holds.size, canRemark: c.state === 'idle' && !c.why }),
       hold: (k, v) => c.holds.set(k, v), release: (k) => c.holds.delete(k),
-      walkTo: (to) => Object.assign(c, { to, state: 'walking' }),
+      walkTo: (to) => {
+        Object.assign(c, { to, state: 'walking' });
+        c.fsm.data = { goal: 'stand' };
+      },
       step(dt) {
         if (c.state !== 'walking') return;
         const p = c.root.position;
@@ -343,6 +346,41 @@ describe('Jess meeting the post at the barn door (#1557)', () => {
     const r = call({ girls: [jess], you: near(5), each: (t) => t > 4 && Object.assign(jess, { state: 'mounting' }) });
     expect(who(r)).toEqual(['you']);
     expect(jess.holds.size).toBe(0);
+  });
+
+  it('keeps the word for her until she is back out in the jumper, not only until it is on', () => {
+    const jess = girl('jess', near(6), 'up to something');
+    const r = call({ girls: [jess, girl('amy', near(4))], you: near(5), fetching: () => !!jess.on, each: (t, door) => {
+      jess.on = door === null || door < 10; // it is on at 10 s, and she is stood about again at 13
+      if (door > 13) jess.why = null;
+    } });
+    expect(who(r)).toEqual(['jess']);
+  });
+
+  it('turns to you when you call her away on foot, and holds her no longer', () => {
+    const jess = girl('jess', near(25));
+    let called = false;
+    const r = call({ girls: [jess], you: near(5), each: (t, door) => {
+      if (called || door === null) return;
+      called = true;
+      jess.walkTo(near(29), 0);
+      expect(jess.holds.size).toBe(1);
+      jess.why = 'coming to you';
+    } });
+    expect(called).toBe(true);
+    expect(who(r)).toEqual(['you']);
+    expect(r.words[0].after).toBeLessThan(1); // at once, not once she has got to where you called her
+    expect(jess.holds.size).toBe(0);
+  });
+
+  it('comes over when the panel asks, only while there is a word to have', () => {
+    const jess = girl('jess', near(12));
+    const meet = new MeetPost({ ...DEFAULT_POST_PARAMS }, { girls: [jess], you: near(5), fetching: () => false, stay: () => 60 });
+    expect(meet.force()).toMatch(/not at the barn/);
+    expect(jess.to).toBeNull();
+    meet.start(door, { x: door.x - 1, z: door.z, facing: 0 });
+    expect(meet.force()).toMatch(/coming over/);
+    expect(meet.force()).toMatch(/already/);
   });
 
   it('goes as soon as ever when nobody is about, or nobody comes', () => {
