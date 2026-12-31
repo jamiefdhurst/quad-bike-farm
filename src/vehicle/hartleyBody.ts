@@ -29,7 +29,7 @@ export function lineAt(line: Line, x: number): number {
   return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])));
 }
 
-/** Where something the photos have at `z` behind the bonnet's middle is drawn: the back of the bonnet comes 11 cm forward and the cowl's end 14, clear of the steering wheel. */
+/** Where something the photos have at `z` behind the bonnet's middle is drawn: the back of the bonnet comes 12 cm forward and the cowl's end 14, clear of the steering wheel. */
 export const aft = (z: number): number => (z < 0.8 ? z + 0.145 * ((0.8 - z) / 0.99) : z);
 
 /** The bonnet, by z: its crown (the lid stands 9 mm over it), half its width at the crease, the crease's height, how far the band under it stands out, and its lower edge. */
@@ -48,9 +48,9 @@ export const HARTLEY_LID = { from: aft(0.052), to: 1.044, half: [0.062, 0.070], 
 
 /** The nose, by height: its front on the middle line, half its width where the bonnet's front edge is (z 0.905), and where its side stops at the arch over the engine. */
 export const HARTLEY_NOSE = {
-  front: line([0.512, 1.105], [0.580, 1.120], [0.68, 1.135], [0.79, 1.143], [0.90, 1.149], [0.96, 1.153], [1.012, 1.155], [1.055, 1.150], [1.094, 1.138], [1.128, 1.114], [1.150, 1.082], [1.1635, 1.038], [1.1705, 0.950]),
+  front: line([0.512, 1.110], [0.580, 1.127], [0.68, 1.143], [0.79, 1.153], [0.90, 1.161], [0.96, 1.165], [1.012, 1.168], [1.055, 1.166], [1.094, 1.156], [1.128, 1.135], [1.150, 1.104], [1.1635, 1.058], [1.1705, 0.955]),
   half: line([0.512, 0.193], [0.65, 0.206], [0.80, 0.221], [0.95, 0.233], [1.006, 0.234]),
-  back: line([0.512, 1.012], [0.60, 1.001], [0.70, 1.004], [0.745, 1.002], [0.815, 0.982], [0.874, 0.939], [0.915, 0.876], [0.9475, 0.823], [0.9820, 0.862], [1.0010, 0.905]),
+  back: line([0.512, 1.026], [0.60, 1.016], [0.70, 1.017], [0.745, 1.014], [0.815, 0.990], [0.874, 0.939], [0.915, 0.876], [0.9475, 0.823], [0.9820, 0.862], [1.0010, 0.905]),
   seam: 1.001, foot: 0.512,
 };
 /** Its plan at any height, from the middle of its front round to its side: [how far out, how far forward of the bonnet's edge], of the whole way. */
