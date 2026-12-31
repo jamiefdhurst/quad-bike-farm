@@ -730,6 +730,9 @@ export const JUMPER_PUSHED_OVER_CARDIGAN = { ...JUMPER_PUSHED, ...OVER_CARDIGAN,
 // The wax jacket over a cardigan (and anything over that) the same: roomier, and clear of her shorts by more than a cardigan over a plaid is.
 export const COAT_OVER_CARDIGAN = { ...COAT, ease: 0.04, sleeveEase: 0.03, sleeveFlare: 0.029, clearShorts: 0.036 };
 
+// Over a gilet, which stands clear of her bottoms at her hips (GILET clearShorts), further out again, or the gilet came out through its back.
+export const COAT_OVER_GILET = { ...COAT, clearShorts: 0.036 };
+
 // Over a plaid's untucked tail, which stands clear of her shorts at her hips (PLAID clearShorts), it stands clear of them further.
 // Its bands too, down its fronts and round its neck: at 1.9 cm the plaid's front came out through an open one's bands at her waist.
 const OVER_PLAID = { ease: 0.022, hemEase: 0.03, clearShorts: 0.024, veeEase: 0.025, neckEase: 0.022 };

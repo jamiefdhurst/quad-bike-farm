@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, RUGBY, frontMiddle } from './polo.ts';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
 import { shirtButtonsUndone } from './outfits.ts';
@@ -3863,7 +3863,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     hideUnder(outer, suit);
   }
   if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
-  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : COAT) : null; // roomier over a cardigan (#868)
+  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
     tuckUnder(jumper ?? top, coat);
