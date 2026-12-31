@@ -170,19 +170,23 @@ function paintIntoRoad(ctx: CanvasRenderingContext2D, toPx: (u: number, v: numbe
   for (let u = BELLMOUTH_UV.u0; u < 0.8; u += step) {
     const over = intoRoad(u);
     const rut = ENTRANCE.rut + (0.8 - ENTRANCE.rut) * over;
+    // The road's gravel as it is painted there, soft, and loose crumbs of it only where it is thinning out over the hardcore.
+    const [x0, y0] = toPx(u, -wide);
+    ctx.fillStyle = `rgba(191,180,149,${over ** 1.5})`;
+    ctx.fillRect(x0, y0 - step * pxPerM, 2 * wide * pxPerM, step * pxPerM);
     for (let v = -wide; v < wide; v += step) {
-      const g = (random() - 0.5) * 22;
+      const g = (random() - 0.5) * 14;
       const patch = 0.16 * Math.sin(u * 5.1 + v * 3.3) + 0.12 * Math.sin(v * 7.7 - u * 2.9);
-      if (random() < over * 1.25 + (over > 0.02 ? patch : 0)) crumb(u, v, step * (1.2 + random() * 0.8), `rgb(${196 + g},${184 + g},${150 + g})`);
+      if (random() < over * 1.25 + (over > 0.02 ? patch : 0)) crumb(u, v, step * (0.8 + random() * 0.9), `rgba(${191 + g},${180 + g},${149 + g},${0.95 - 0.55 * over})`);
       const d = Math.abs(Math.abs(v) - rut);
-      if (over > 0.1 && d < 0.27 && random() < 1 - (d / 0.27) ** 3) crumb(u, v, step * 1.7, `rgba(${141 + g * 0.6},${128 + g * 0.6},${100 + g * 0.6},${0.75 * over})`);
+      if (over > 0.05 && d < 0.3) crumb(u, v, step * 2.2, `rgba(${138 + g * 0.4},${125 + g * 0.4},${98 + g * 0.4},${0.42 * over * (1 - (d / 0.3) ** 2)})`);
     }
   }
   // Its stones, light and dark, as the haul road's flecks.
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 170; i++) {
     const u = BELLMOUTH_UV.u0 + random() * 3.4;
     const v = (random() - 0.5) * 2 * wide;
-    if (random() < intoRoad(u)) crumb(u, v, 0.05 + random() * 0.1, random() < 0.5 ? 'rgba(238,232,214,0.6)' : 'rgba(96,86,68,0.5)');
+    if (random() < intoRoad(u)) crumb(u, v, 0.06 + random() * 0.1, random() < 0.5 ? 'rgba(238,232,214,0.45)' : 'rgba(96,86,68,0.4)');
   }
   for (let i = 0; i < 260; i++) {
     const u = BELLMOUTH_UV.u0 + random() * (BELLMOUTH_UV.dealt - BELLMOUTH_UV.u0);

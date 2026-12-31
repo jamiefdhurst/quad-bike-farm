@@ -131,7 +131,7 @@ export function rutDip(v: number): number {
 export const intoRoad = (u: number): number => 1 - smooth(-1.6, 0.7, u);
 
 /** How far below its height over the ground the hardcore lies at (u, v): nothing out from the gate, and down under the haul road's gravel at its inner end, along an uneven line. */
-export const hardcoreSink = (u: number, v: number): number => (1 - smooth(-ENTRANCE.inner, -0.9, u)) * (0.095 + 0.018 * Math.sin(v * 2.3 + 0.7) + 0.012 * Math.sin(v * 5.9));
+export const hardcoreSink = (u: number, v: number): number => (1 - smooth(-ENTRANCE.inner, -0.9, u)) * (0.15 + 0.02 * Math.sin(v * 2.3 + 0.7) + 0.014 * Math.sin(v * 5.9));
 
 /**
  * The spoil bank along the lane side of the pit's field (#1002), the pit's landmark from the lane: a long grassed bund `h` high, its crest `u` m inside

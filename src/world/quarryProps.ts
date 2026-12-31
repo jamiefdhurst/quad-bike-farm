@@ -925,7 +925,7 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     return drawn(p.x, p.z) + 0.05 - dip(u, v);
   };
   {
-    const geo = drapeGeometry(plan.bellmouth.rows, { frame: f, groundY: drawn, lift: 0.05, dip, cols: 28, uvOf: (u: number, v: number) => bellmouthUv(u, v, reach) });
+    const geo = drapeGeometry(plan.bellmouth.rows, { frame: f, groundY: drawn, lift: 0.05, dip, cols: 28, uvOf: (u: number, v: number) => bellmouthUv(u, v, reach), skirt: 0.25 }); // its skirt from under where the hardcore goes down inside the gate
     const material = new THREE.MeshStandardMaterial({ map: bellmouthTexture(random, plan), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); // drawn over the ground it lies on, a little way off
     const drape = new THREE.Mesh(geo, material);
     drape.name = 'bellmouth';
