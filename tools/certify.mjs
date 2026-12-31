@@ -506,7 +506,10 @@ function runNow(io) {
   if (skipped.length) io.say(`certify: kept from the run before on this tree and commit: ${skipped.join(', ')}`);
   if (left.said && run.some((step) => step.name === 'unit')) io.say(left.said);
   const did = { tree, head, steps: {}, kept: skipped, leftOut: left.files.length };
-  for (const stage of stages(run)) {
+  for (const [i, stage] of stages(run).entries()) {
+    // Another session's merge while this ran: what is left would be run for files CI no longer tests, so it stops at the next step, not at the end.
+    const moved = i ? behindRefusal(io.behind()) : '';
+    if (moved) return { ok: false, message: `${moved}\nMain moved while this ran, so it stopped before ${stage.map((step) => step.name).join(' and ')}.`, run: did };
     const started = io.now();
     const results = stage.length > 1
       ? io.together(stage)

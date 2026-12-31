@@ -1188,6 +1188,18 @@ suite('ready before the queue, and the likeliest failures first', () => {
     expect(io.ran).toEqual([]);
     expect(io.turn.tickets.size).toBe(0);
   });
+  it('stops before the next step when main moves while it runs, and records nothing', () => {
+    const io = standIn();
+    io.behind = () => (io.ran.includes('unit') ? 3 : 0);
+    const out = certify(io);
+    expect(out.ok).toBe(false);
+    expect(out.message).toContain('Rebase first');
+    expect(out.message).toContain('stopped before');
+    expect(io.ran.at(-1)).toBe('unit');
+    expect(io.saved).toBeFalsy();
+    expect(io.turn.tickets.size).toBe(0);
+    expect(io.logged).toHaveLength(1);
+  });
   it('stops at the first tests when one fails, keeps which for the next run, and names them in the log', () => {
     const io = standIn({ fail: 'first' });
     io.ordered = ORDERED;
