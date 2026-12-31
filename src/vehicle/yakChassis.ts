@@ -24,10 +24,10 @@ export function buildYakSpin(spin: THREE.Object3D, M: Pick<YakMats, 'rubber' | '
   const turn = (from: number, profile: [number, number][], seg = 28): THREE.BufferGeometry => turned([side * from, 0, 0], [side * (from + 1), 0, 0], profile, seg);
   // The barrel: a rolled lip each side, stepping down to its well.
   const L = W * 0.9 + 0.04; // its lips stand just outside the tyre's beads
-  put(turn(-face * 0.9, [[R - 0.016, 0.012], [R + 0.004, 0.006], [R + 0.008, 0], [R + 0.013, 0.004], [R + 0.010, 0.012], [R - 0.010, 0.022], [R - 0.024, 0.055], [R - 0.024, L - 0.095], [R - 0.010, L - 0.062], [R + 0.010, L - 0.052], [R + 0.013, L - 0.044], [R + 0.008, L - 0.040], [R + 0.003, L - 0.045], [R - 0.016, L - 0.058], [R - 0.030, L - 0.092], [R - 0.030, 0.058], [R - 0.016, 0.028], [R - 0.016, 0.012]], 36), M.rim, spin, 'wheelRim');
+  put(turn(-face * 0.9, [[R - 0.016, 0.012], [R + 0.004, 0.006], [R + 0.008, 0], [R + 0.013, 0.004], [R + 0.010, 0.012], [R - 0.010, 0.022], [R - 0.024, 0.055], [R - 0.024, L - 0.095], [R - 0.010, L - 0.062], [R + 0.010, L - 0.052], [R + 0.013, L - 0.044], [R + 0.008, L - 0.040], [R + 0.003, L - 0.045], [R - 0.016, L - 0.058], [R - 0.030, L - 0.092], [R - 0.030, 0.058], [R - 0.016, 0.028], [R - 0.016, 0.012]], 28), M.rim, spin, 'wheelRim');
   // The disc, dished in from the barrel to the hub's flange.
   const d = face - 0.088;
-  put(turn(d, [[R - 0.028, 0], [R - 0.031, 0.020], [R - 0.044, 0.027], [0.092, 0.018], [0.080, 0.021], [0.030, 0.021], [0.030, 0.016], [0.078, 0.016], [0.090, 0.013], [R - 0.046, 0.021], [R - 0.036, 0.014], [R - 0.034, 0]]), M.rim, spin, 'wheelDisc');
+  put(turn(d, [[R - 0.028, 0], [R - 0.031, 0.020], [R - 0.044, 0.027], [0.092, 0.018], [0.080, 0.021], [0.030, 0.021], [0.030, 0.016], [0.078, 0.016], [0.090, 0.013], [R - 0.046, 0.021], [R - 0.036, 0.014], [R - 0.034, 0]], 24), M.rim, spin, 'wheelDisc');
   put(turn(d - 0.02, [[0.0005, 0], [0.052, 0], [0.052, 0.0365], [0.0005, 0.0365]], 18), M.cast, spin, 'wheelHub');
   put(turn(d, [[0.066, 0.0205], [0.066, 0.0235], [0.036, 0.0245], [0.034, 0.0205]], 24), M.rim, spin, 'wheelFlange');
   for (let i = 0; i < 4; i++) {

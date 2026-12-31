@@ -318,7 +318,7 @@ export function addYakColumn(root: THREE.Object3D, M: YakMats, sheet: YakSheet):
   root.add(column);
   put(merged([rod([0, -0.16, 0], [0, 0.44, 0], 0.019, 12), box(0.10, 0.03, 0.06, 0, -0.02, 0.03, 0.004)]), M.steel, column);
   put(merged([turned([0, 0.06, 0], [0, 1, 0], [[0.024, 0], [0.036, 0.004], [0.038, 0.05], [0.034, 0.18], [0.036, 0.245], [0.036, 0.29], [0.029, 0.312], [0.027, 0.36], [0.0005, 0.36]], 18)]), M.plastic, column); // the shroud, up to the wheel's boss
-  put(turned([0, -0.150, 0], [0, 1, 0], [[0.052, 0], [0.050, 0.030], [0.040, 0.036], [0.042, 0.046], [0.033, 0.054], [0.035, 0.064], [0.026, 0.074], [0.0195, 0.080]], 18), M.rubber, column); // its boot, where it goes through the toe board
+  put(turned([0, -0.150, 0], [0, 1, 0], [[0.052, 0], [0.050, 0.030], [0.040, 0.036], [0.042, 0.046], [0.033, 0.054], [0.035, 0.064], [0.026, 0.074], [0.0195, 0.080]], 12), M.rubber, column); // its boot, where it goes through the toe board
   const stalk = keepGroup('signalStalk');
   stalk.userData.axis = new THREE.Vector3(0, Math.sin(column.rotation.x), Math.cos(column.rotation.x)); // the tip goes up towards the roof about it, however the column is raked
   stalk.position.set(0, 0.325, 0);
@@ -335,7 +335,7 @@ export function addYakColumn(root: THREE.Object3D, M: YakMats, sheet: YakSheet):
   const p = spokes.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 0.018 * (1 - Math.min(1, Math.abs(p.getX(i)) / 0.17) ** 2)); // dished to its boss
   spokes.computeVertexNormals();
-  put(merged([new THREE.TorusGeometry(0.19, 0.0165, 12, 44).rotateX(Math.PI / 2), spokes, turned([0, -0.05, 0], [0, 1, 0], [[0.030, 0], [0.034, 0.012], [0.058, 0.026], [0.060, 0.034], [0.056, 0.0385], [0.0005, 0.0385]], 24)]), M.plastic, wheel);
+  put(merged([new THREE.TorusGeometry(0.19, 0.0165, 10, 40).rotateX(Math.PI / 2), spokes, turned([0, -0.05, 0], [0, 1, 0], [[0.030, 0], [0.034, 0.012], [0.058, 0.026], [0.060, 0.034], [0.056, 0.0385], [0.0005, 0.0385]], 24)]), M.plastic, wheel);
   const horn = put(turned([0, -0.016, 0], [0, 1, 0], [[0.042, 0], [0.042, 0.010], [0.039, 0.0145], [0.030, 0.0165], [0.0005, 0.0170]], 24), M.dark, wheel, 'hornPad'); // sinks while it sounds
   const name = printed(sheet.badge, 0.062, 0, 0, 0).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.0018, 0); // reading up the wheel to the driver
   put(name, sheet.material, horn, 'wheelBadge').userData.wearNookMax = 0.12;

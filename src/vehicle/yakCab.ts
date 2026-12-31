@@ -135,7 +135,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
       if (!(o instanceof THREE.Mesh) || o.name === 'mirrorGlass') continue;
       o.material = M.plastic;
       if (o.name === 'mirrorArm') o.geometry = bentTube([[0, 0, 0], [s * 0.10, 0, mz + 0.020], [mx, 0.01, mz + 0.020], [mx, my - 0.115, mz + 0.020]], 0.0075, { bend: 0.03, steps: 3, radial: 7 }); // in from below, so it crosses nothing of the glass
-      if (o.name === 'mirrorHousing') o.geometry = merged([rounded(0.284, 0.194, 0.070, 0.026).translate(mx, my, mz + 0.035), rounded(0.050, 0.060, 0.040, 0.012).translate(mx, my - 0.105, mz + 0.020)]);
+      if (o.name === 'mirrorHousing') o.geometry = merged([rounded(0.284, 0.194, 0.070, 0.026, 1).translate(mx, my, mz + 0.035), box(0.050, 0.060, 0.040, 0, 0, 0, 0.004).translate(mx, my - 0.105, mz + 0.020)]);
     }
     m.scale.setScalar(0.5);
     m.position.set(s * P.x, 1.36, legZ(1.36));
@@ -192,7 +192,7 @@ export function addYakDoors(root: THREE.Object3D, M: YakMats): { left?: THREE.Gr
 /** The floor in tread plate with the toe board up to the dash, the bench, its hip rails and the two boxes under it. */
 export function addYakSeat(root: THREE.Object3D, M: YakMats): void {
   const F = YAK_FLOOR;
-  put(merged([box(1.24, 0.024, 1.08, 0, F - 0.013, 0.03, 0.003), treadStuds(1.18, 0.50, 0.048).translate(0, F - 0.001, 0.305)]), M.floor, root, 'floor');
+  put(merged([box(1.24, 0.024, 1.08, 0, F - 0.013, 0.03, 0.003), treadStuds(1.18, 0.50, 0.055).translate(0, F - 0.001, 0.305)]), M.floor, root, 'floor');
   const toe = [[F, 0.56], [0.62, 0.592], [0.76, 0.612], [0.88, 0.625]].map(([y, z]): Vec3[] => [[-0.615, y, z], [0, y, z], [0.615, y, z]]);
   put(merged([netSkin(facing(toe, [0, 0, -1])), box(1.23, 0.30, 0.004, 0, 1.01, 0.728), ...[-0.42, 0, 0.42].map((x) => box(0.014, 0.40, 0.012, x, 0.65, 0.592, 0.002).rotateX(0))]), M.dark, root);
   // The cushion and the back, padded, with a welt round each where the cover is sewn.

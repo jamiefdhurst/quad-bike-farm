@@ -68,7 +68,7 @@ export function addYakBed(bed: THREE.Object3D, M: YakMats, sheet: YakSheet, yc: 
   const deep = B.front - B.gate;
   const mid = (B.front + B.gate) / 2;
   const at = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.translate(0, yc(0), zc(0));
-  put(at(merged([box(1.02, 0.02, deep - 0.09, 0, B.floorY + 0.008, mid - 0.04, 0.003), treadStuds(1.0, deep - 0.12, 0.052).translate(0, B.floorY + 0.018, mid - 0.04)])), M.paint, bed, 'bedFloor');
+  put(at(merged([box(1.02, 0.02, deep - 0.09, 0, B.floorY + 0.008, mid - 0.04, 0.003), treadStuds(1.0, deep - 0.12, 0.060).translate(0, B.floorY + 0.018, mid - 0.04)])), M.paint, bed, 'bedFloor');
   put(at(along(FRONT, -0.61, 0.61, 0.002)), M.paint, bed, 'bedFront');
   const side = merged([
     plate(SIDE, B.gate + 0.012, WELL.back - B.gate - 0.012, 0.001), plate(OVER_WHEEL, WELL.back, WELL.front - WELL.back, 0.001), plate(SIDE, WELL.front, B.front - WELL.front, 0.001), box(0.052, 0.336, 0.034, 0.621, 0.905, B.gate + 0.022, 0.004), // its folded corner post at the back

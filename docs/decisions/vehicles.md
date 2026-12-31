@@ -2085,4 +2085,4 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **The girls' feet** have marks in all three seats (`YAK_FEET`), on the two pedals at the wheel. Their shins came through their wellies whenever they sat with their toes down, in every cab: the shaft stands up to 12 mm fuller over the ankle now (`wellyShaft`), which cures the Yak and halves it in the Finch and the Crag.
 - **What stands beyond the physics box.** The bumper is 5.5 cm ahead of it, where the old nose was 4 cm inside; the back is where it was. The box is the handling's and stays.
 - **Tests measured again:** `yakBody.test.js` (tail lamps under the bed, the handle on the hoop, the headlamps' place, the tyre let off its published size), `realSizes`, the parts in the air and the yard's pick for the new names, and the village's drawing in `laneVillageMoorStill.test.js`, as a Yak is parked at its pub; with the old model put back all of them passed as they were.
-- **Cost:** 256 draw calls (274 before), 77,887 triangles (74,737), 51 materials (62).
+- **Cost:** 256 draw calls (274 before), 74,687 triangles (74,737), 51 materials (62).
