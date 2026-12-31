@@ -14,7 +14,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { litFromWindows, putPair, putPanel } from './skinFit.ts';
 import { mirrored } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
-import { all, cabRail, flat, fold, oblong, ringAt, roofPanel, round, rubber, reveal, sheet, sideX, torPanels, SCREEN_PLANE, SHOULDER, SIDE_TOP } from './torPanels.ts';
+import { all, cabHeader, cabRail, flat, fold, oblong, ringAt, roofPanel, round, rubber, reveal, sheet, sideX, torPanels, SCREEN_PLANE, SHOULDER, SIDE_TOP } from './torPanels.ts';
 import {
   TOR_BONNET, TOR_CAB, TOR_DOOR, TOR_END, TOR_FILLER, TOR_FRONT, TOR_GATE, TOR_HITCH, TOR_LAMPS, TOR_ROOF, TOR_SCREEN, TOR_SCUTTLE, TOR_SIDE, TOR_SPARE, TOR_TUB, TOR_WING, cabX, screenZ,
 } from './torBody.ts';
@@ -424,6 +424,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     // The roof: a shallow dome in Limestone with a rolled gutter round its foot, and its lining.
     put(roofPanel(0, passing ? 3 : 6), MAT.roof, 'roof');
     put(cabRail(passing ? 3 : 6), paint);
+    if (!passing) put(cabHeader(), paint);
     if (!passing) litFromWindows(put(roofPanel(0.014, 2), mats.lining));
     const R = TOR_ROOF;
     const [w, r] = [R.w / 2, 0.11];
@@ -530,7 +531,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       for (let i = 0; i < 3; i++) tube([s * bar[i][0], bar[i][1], bar[i][2]], [s * bar[i + 1][0], bar[i + 1][1], bar[i + 1][2]], 0.0105, MAT.black, root, 8);
       const flap = box(0.3, 0.4, 0.014, MAT.black, s * 0.61, 0.385, z + 0.045, root, undefined, 0.004);
       flap.rotation.x = 0.06;
-      badge(root, { x: s * 0.61, y: 0.32, z: z + 0.0325, facing: -1, w: 0.16, h: 0.065, px: 600 }).rotation.set(-0.06, Math.PI, 0);
+      badge(root, { x: s * 0.61, y: 0.32, z: z + 0.0325, facing: -1, w: 0.16, h: 0.065, px: 600 }).rotation.set(0.06, Math.PI, 0);
       box(0.32, 0.03, 0.03, MAT.chassis, s * 0.61, 0.585, z + 0.05);
     }
     lamp(L.reverse[0] + 0.12, L.reverse[1] - 0.001, L.reverse[2], z - 0.001, -1, mats.reverse); // the reversing lamp, on the nearside

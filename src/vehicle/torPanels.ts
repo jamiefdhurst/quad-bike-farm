@@ -388,9 +388,15 @@ const roofRing = (by: number, steps: number) => ([d, h]: Flat): Point[] => {
   return [...out, out[0]];
 };
 
-/** The rail round the top of the cab, in the body's colour, which the roof is bolted down on. */
+/** The rail round the top of the cab, in the body's colour, which the roof is bolted down on, down to the doors' tops. */
 export function cabRail(steps = 4): Panel {
-  return sheet([[0.013, -0.027], [0.013, 0.004]].map(([d, h]) => roofRing(0, steps)([d, h])), (q) => [q[0], 0, (q[2] + 0.3) * 1.6]);
+  const foot = roofRing(0, steps)([0.013, -0.0395]).map(([x, y, z]): Point => [x, z > 0.1 ? y - 0.0135 : y, z]); // lower at the front, over the top of the screen's frame
+  return sheet([foot, roofRing(0, steps)([0.013, 0.004])], (q) => [q[0], 0, (q[2] + 0.3) * 1.6]);
+}
+
+/** Its inside: the header over the screen and the rail each door shuts against. */
+export function cabHeader(): Panel {
+  return sheet([[0.052, -0.06], [0.052, 0.02]].map(([d, h]) => roofRing(0, 2)([d, h])), (q) => [-q[0], 0, -(q[2] + 0.3) * 1.6]);
 }
 
 /** The roof (or, `by` a centimetre in, its lining), one half of it and the other. */
