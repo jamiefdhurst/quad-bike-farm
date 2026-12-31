@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { footprint } from '../src/farm/spawnVehicle.ts';
+import { MOWER_TAIL } from '../src/vehicle/mowerBody.ts';
 import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 import { MOWER_LAYOUT } from '../src/vehicle/mowerModel.ts';
@@ -109,6 +111,11 @@ describe('the mower with its collector on (#2342)', () => {
     }
     expect(Math.hypot(mower.body.translation().x - 5, mower.body.translation().z - 5)).toBeGreaterThan(0.5);
     expect(Math.abs(behind(mower) - at)).toBeLessThan(0.1); // a step behind it
+  });
+
+  it('is spawned and parked with room for all of it', () => {
+    expect(footprint('clipper').hz).toBeGreaterThan(MOWER_TAIL + 0.1);
+    expect(footprint('farm300')).toEqual({ hx: 0.9, hz: 1.5 });
   });
 
   it('is stepped off in front of, not into its collector, with something either side', () => {

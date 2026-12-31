@@ -69,8 +69,8 @@ export function nearestFreeSpot(you: XZ, yard: XZ & { radius: number }, free: (x
   return spots.find((p) => free(p.x, p.z)) ?? null;
 }
 
-/** Half a vehicle's footprint, across and along, with a hand's breadth round it: a big one's (a tractor, a UTV, a cab or a car) or a quad's. */
-export const footprint = (model: string): { hx: number, hz: number } => (kindOf({ model }) ? { hx: 1.5, hz: 2.9 } : { hx: 0.9, hz: 1.5 });
+/** Half a vehicle's footprint, across and along, with a hand's breadth round it: a big one's (a tractor, a UTV, a cab or a car), the mower's with its collector on, or a quad's. */
+export const footprint = (model: string): { hx: number, hz: number } => (kindOf({ model }) ? { hx: 1.5, hz: 2.9 } : { hx: 0.9, hz: model === 'clipper' ? 1.8 : 1.5 });
 
 /** The game, as a spawn reads it beyond what the mover's build and join do. */
 export interface SpawnGame {
