@@ -1,7 +1,7 @@
 // What the smoke test's play part (tools/smoke.mjs) knows of each vehicle put down somewhere (#2207): the step that did it, the height it was put at
 // and any other vehicle it was put down in. Two bodies in one place can lie still for seconds and then push each other apart, far from the step
 // that put them there, so the overlap is looked for as each is placed. In a painted bay it fails the run; anywhere else it is a line in the log,
-// as the scenes and `tp <vehicle> to yard` put vehicle after vehicle on the yard's one spot on purpose.
+// as `tp` puts a vehicle where you say. The yard's one spot is cleared first, as a bay is (#1611).
 
 /**
  * Runs in the page. Watches every vehicle's `physics.reset`, which all placing goes through: called as before with the same arguments, and only when

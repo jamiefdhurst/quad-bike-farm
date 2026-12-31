@@ -1711,7 +1711,7 @@ export function lookingLow(g: SceneGame, say: Say): string[] {
   if (!unit) return ['every one of the girls\' quads has someone on it: get them off, then run the scene again'];
   const y = g.world.layout.yard;
   const q = unit.quad;
-  q.placeAt(y.x, y.z, 0);
+  parkClear(g, unit, { x: y.x, z: y.z, yaw: 0 }); // whatever a scene before left on the yard's spot goes home first (#1611)
   q.model.position.copy(q.currPos);
   q.model.quaternion.copy(q.currQuat);
   q.model.updateMatrixWorld(true);
