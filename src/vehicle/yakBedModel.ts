@@ -100,8 +100,8 @@ export function addYakGate(gate: THREE.Object3D, M: YakMats, sheet: YakSheet): v
   // The wire that holds it level when it is down, looped outside while it is shut.
   put(both(merged([bentTube([[0.598, 0.275, 0], [0.635, 0.25, -0.020], [0.650, 0.15, -0.045], [0.635, 0.06, -0.025], [0.598, 0.045, -0.004]], 0.0028, { bend: 0.06, radial: 5 }), boltHead([0.592, 0.275, 0], [0.606, 0.275, 0], 0.008), boltHead([0.592, 0.045, -0.002], [0.606, 0.045, -0.002], 0.008)])), M.steel, gate);
   const onto = new THREE.Mesh(skin.geometry, M.floor);
-  const wide = 0.40;
-  const name = laid([wide, wide / sheet.badge.shape], onto, [0, 0.105, -0.5], [0, 0, 1], [-1, 0, 0], [2, 10], { across: sheet.badge.u, crop: sheet.badge.v });
+  const wide = 0.36;
+  const name = laid([wide, wide / sheet.badge.shape], onto, [0, 0.216, -0.5], [0, 0, 1], [-1, 0, 0], [2, 10], { across: sheet.badge.u, crop: sheet.badge.v });
   if (!name) throw new TypeError('yakBedModel: the tailgate has no room for its name');
   put(name.translate(0, 0, -0.0008).toNonIndexed(), sheet.material, gate, 'gateBadge').userData.wearNookMax = 0.12;
 }

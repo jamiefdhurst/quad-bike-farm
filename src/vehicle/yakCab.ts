@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, merged, put } from './quadPieces.ts';
 import { bentTube, loftGeometry, rod, type Point } from './quadGeometry.ts';
-import { boltHead, plate, printed, turned } from './barPieces.ts';
+import { boltHead, plate, printed, roundedOutline, turned } from './barPieces.ts';
 import { netSkin } from './detail/plastics.ts';
 import { type Vec3 } from './detail/moulded.ts';
 import { decalSheet, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
@@ -19,7 +19,7 @@ import { onLine, YAK_CAB, YAK_DOOR, YAK_FLOOR, YAK_GRAB, YAK_ROOF, YAK_SEAT, YAK
 export interface YakSheet { material: THREE.Material; badge: SheetPlace; model: SheetPlace; warning: SheetPlace; plate: SheetPlace }
 export function yakSheet(): YakSheet {
   const { material, places: p } = decalSheet([
-    { kind: 'badge', opts: { maker: MAKER_FOR.yak } }, { kind: 'badge', opts: { maker: MAKER_FOR.yak, model: 'YAK 4010' } }, { kind: 'warning' },
+    { kind: 'badge', opts: { maker: MAKER_FOR.yak } }, { kind: 'badge', opts: { maker: MAKER_FOR.yak, model: 'YAK 4010' } }, { kind: 'warning', opts: { text: 'WARNING|Wear your seat belt.|Keep your arms and legs inside.|Nobody rides in the bed.' } },
     { kind: 'label', opts: { text: '4WD DIESEL', ink: '#e9e6da', ground: '#8c1c16' } },
   ]);
   return { material, badge: p[0], model: p[1], warning: p[2], plate: p[3] };
@@ -58,20 +58,21 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   const legZ = (y: number): number => onLine([[P.foot[0], P.foot[1]], [P.head[0], P.head[1]]], y);
   const R = C.rear;
   // The front hoop off the mudguards, the rear one off the sills, the rails between with their sleeves, and a pad bolted down at each foot.
+  const onGuard = (g: THREE.BufferGeometry, s: number): THREE.BufferGeometry => g.rotateX(0.565).translate(s * P.x, 0.902, legZ(0.902)); // lying on the mudguard's slope
   const feet = [1, -1].flatMap((s) => [
-    box(0.075, 0.012, 0.085, s * P.x, 0.902, legZ(0.902) + 0.006, 0.003).translate(0, 0, 0), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
+    onGuard(box(0.080, 0.012, 0.095, 0, 0, 0, 0.003), s), rod([s * P.x, 1.345, legZ(1.345)], [s * P.x, 1.377, legZ(1.377)], P.r + 0.004, 12), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
     rod([s * C.rail.x, P.head[0], P.head[1]], [s * C.rail.x, R.top, R.z], C.rail.r, 12),
     rod([s * C.rail.x, R.top, R.z + 0.020], [s * C.rail.x, R.top, R.z + 0.135], C.rail.r + 0.004, 12), rod([s * C.rail.x, P.head[0], P.head[1] - 0.02], [s * C.rail.x, P.head[0], P.head[1] - 0.10], C.rail.r + 0.0035, 12),
     box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.046, 0.002), box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.062, 0.002), // the clamp's two halves
   ]);
-  put(merged([hoop([P.x, P.foot[0], P.foot[1]], [P.x, P.head[0], P.head[1]], P.r, 0.13), hoop([R.x, R.foot, R.z], [R.x, R.top, R.z], R.r, 0.12), ...feet]), M.frame, root, 'cage');
+  put(merged([hoop([P.x, 0.80, legZ(0.86) + 0.035], [P.x, P.head[0], P.head[1]], P.r, 0.13), hoop([R.x, R.foot, R.z], [R.x, R.top, R.z], R.r, 0.12), ...feet]), M.frame, root, 'cage');
   // The bars across the rear hoop: the one the belts hang from, and the two the seat's back is bolted to, with its ribbed black panel.
   const bars = [[1.45, 0.017], [1.135, 0.019], [0.80, 0.019]].map(([y, r]) => rod([-R.x, y, R.z], [R.x, y, R.z], r, 10));
   const pads: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 9; i++) for (const y of [0.90, 1.035]) pads.push(box(0.094, 0.105, 0.016, (i - 4) * 0.118, y, R.z - 0.024, 0.006));
   put(merged([...bars, box(1.10, 0.327, 0.012, 0, 0.968, R.z - 0.012, 0.004), ...pads]), M.frame, root);
-  put(both(merged([boltHead([C.rail.x - 0.018, R.top + 0.030, R.z + 0.054], [C.rail.x - 0.018, R.top + 0.036, R.z + 0.054], 0.007), boltHead([C.rail.x + 0.012, R.top - 0.030, R.z + 0.067], [C.rail.x + 0.012, R.top - 0.030, R.z + 0.074], 0.007),
-    ...[-0.026, 0.026].map((d) => boltHead([P.x + d, 0.906, legZ(0.902) + 0.032], [P.x + d, 0.914, legZ(0.902) + 0.032], 0.007))])), M.steel, root);
+  const nuts = [-1, 1].flatMap((d) => [-0.036, 0.036].map((z) => onGuard(boltHead([d * 0.031, 0.004, z], [d * 0.031, 0.012, z], 0.007), 1)));
+  put(both(merged([...nuts, boltHead([C.rail.x - 0.018, R.top + 0.030, R.z + 0.054], [C.rail.x - 0.018, R.top + 0.036, R.z + 0.054], 0.007), boltHead([C.rail.x + 0.012, R.top - 0.030, R.z + 0.067], [C.rail.x + 0.012, R.top - 0.030, R.z + 0.074], 0.007)])), M.steel, root);
   // The passenger's grab handle on the front hoop's leg.
   put(bentTube(YAK_GRAB.map(([y, back]): Point => [P.x - (back < 0 ? 0.004 : 0), y, legZ(y) + back]), 0.0105, { bend: 0.02, steps: 3, radial: 9 }), M.frame, root, 'grabHandle');
 
@@ -80,8 +81,9 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   const out: [number, number][] = [[-N.half, N.y0], [N.half, N.y0], [N.half, N.y1 - N.cut], [N.half - N.cut, N.y1], [-N.half + N.cut, N.y1], [-N.half, N.y1 - N.cut]];
   const net = put(meshIn(out, 0.021, 0.5, 0.0017).translate(0, 0, N.z), M.net, root, 'rearNet');
   net.userData.wearNookMax = 0.2;
-  const bar = (a: readonly [number, number], b: readonly [number, number], w: number): THREE.BufferGeometry => box(Math.hypot(b[0] - a[0], b[1] - a[1]) + w * 0.9, w, 0.009, 0, 0, 0, 0.0015).rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0])).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, N.z);
-  put(merged([...out.map((p, i) => bar(p, out[(i + 1) % out.length], 0.027)), ...[-0.2, 0.2].map((x) => bar([x, N.y0], [x, N.y1], 0.027)),
+  const bar = (a: readonly [number, number], b: readonly [number, number], w: number, past = 0.2): THREE.BufferGeometry => box(Math.hypot(b[0] - a[0], b[1] - a[1]) + w * past * 2, w, 0.009, 0, 0, 0, 0.0015).rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0])).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, N.z);
+  put(merged([...out.map((p, i) => bar(p, out[(i + 1) % out.length], 0.027, i === 0 ? 0.5 : 0.2)), // mitred where the corners are cut off
+     ...[-0.2, 0.2].map((x) => bar([x, N.y0], [x, N.y1], 0.027)),
     ...[-1, 1].flatMap((s) => [box(0.03, 0.062, 0.006, s * 0.42, 1.868, N.z, 0.001), box(0.03, 0.006, 0.042, s * 0.42, 1.893, N.z + 0.018, 0.001), box(0.06, 0.03, 0.028, s * 0.600, 1.50, N.z + 0.014, 0.002), box(0.06, 0.03, 0.028, s * 0.600, 1.235, N.z + 0.014, 0.002)]),
   ]), M.frame, root);
 
@@ -97,7 +99,9 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   const dz = Gl.top[1] - Gl.base[1];
   const lean = Math.atan2(dz, dy);
   const onGlass = (t: number, x: number): [number, number, number] => [x, Gl.base[0] + dy * t, Gl.base[1] + dz * t];
-  const pane = put(new THREE.PlaneGeometry(Gl.half * 2, Math.hypot(dy, dz)), M.glass, root, 'windscreen');
+  const [pw, ph, pr] = [Gl.half, Math.hypot(dy, dz) / 2, 0.045]; // rounded at its corners, as its frame is
+  const sheet = new THREE.Shape(roundedOutline(pw * 2, ph * 2, pr, 4).map(([x, y]) => new THREE.Vector2(x, y)));
+  const pane = put(new THREE.ShapeGeometry(sheet), M.glass, root, 'windscreen');
   pane.position.set(...onGlass(0.5, 0));
   pane.rotation.x = lean;
   const stay = (y: number): Vec3 => [Gl.half, y, onLine([[Gl.base[0], Gl.base[1]], [Gl.top[0], Gl.top[1]]], y)];
@@ -134,7 +138,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
 /** The lamps under the bed's back corners: each a red block on the bar across the frame, its indicator outermost, the brake and tail lamp, and the reverse lamp inside. */
 export function addYakTail(root: THREE.Object3D, M: YakMats): void {
   const T = YAK_TAIL;
-  put(merged([box(T.plateW, 0.030, 0.010, 0, T.y + 0.052, T.z + 0.030, 0.002), ...[1, -1].flatMap((s) => [box(0.12, 0.10, 0.008, s * T.x, T.y + 0.002, T.z + 0.029, 0.002), box(0.03, 0.03, 0.09, s * 0.42, T.y + 0.045, T.z + 0.07, 0.003), box(0.018, 0.30, 0.026, s * 0.42, T.y - 0.11, T.z + 0.10, 0.003)])]), M.frame, root, 'tailPlate');
+  put(merged([box(T.plateW, 0.030, 0.010, 0, T.y + 0.052, T.z + 0.030, 0.002), ...[1, -1].flatMap((s) => [box(0.12, 0.10, 0.008, s * T.x, T.y + 0.002, T.z + 0.029, 0.002), box(0.03, 0.03, 0.09, s * 0.42, T.y + 0.045, T.z + 0.07, 0.003), box(0.022, 0.335, 0.030, s * 0.42, T.y - 0.1275, T.z + 0.10, 0.003)])]), M.frame, root, 'tailPlate');
   for (const s of [1, -1]) {
     put(box(T.housing, 0.092, 0.046, s * T.x, T.y, T.z, 0.010), M.plastic, root, 'tailHousing');
     const lens = (name: string, mat: THREE.Material, off: number): void => { put(merged([box(0.060, 0.076, 0.022, s * (T.x + off), T.y, T.z - 0.026, 0.006), box(0.052, 0.010, 0.004, s * (T.x + off), T.y, T.z - 0.038, 0.001)]), mat, root, name); };
@@ -142,6 +146,14 @@ export function addYakTail(root: THREE.Object3D, M: YakMats): void {
     lens('tailLens', M.tail, 0);
     lens('tailReverse', M.reverse, -0.063);
   }
+}
+
+/** An outline with every corner cut off `by` metres along each side, to lie inside a frame bent round it. */
+function cutCorners(outline: readonly (readonly [number, number])[], by: number): [number, number][] {
+  return outline.flatMap((p, i) => [outline[(i + outline.length - 1) % outline.length], outline[(i + 1) % outline.length]].map((q): [number, number] => {
+    const k = by / Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
+  }));
 }
 
 /** The door nets, hinged on the wings' back edges and swinging out, their latches on the rear hoop. */
@@ -158,7 +170,7 @@ export function addYakDoors(root: THREE.Object3D, M: YakMats): { left?: THREE.Gr
     // In the door's own frame: -z along it from its hinges at the front, +y up. Its top runs down to the front, as the wing it meets does.
     const low = h - 0.16;
     const shape: [number, number][] = [[0, 0], [length, 0], [length, h], [0.30, h], [0, low]]; // [back from the hinge, up]
-    put(meshIn(shape, 0.030, 0.5, 0.0019).rotateY(Math.PI / 2), M.net, g, 'doorNetMesh');
+    put(meshIn(cutCorners(shape, 0.032), 0.030, 0.5, 0.0019).rotateY(Math.PI / 2), M.net, g, 'doorNetMesh');
     const tube = bentTube(shape.map(([b, y]): Point => [0, y, -b]), 0.0115, { bend: 0.05, closed: true, steps: 3, radial: 8 });
     put(merged([tube, rod([0, 0, -length * 0.55], [0, h, -length * 0.55], 0.009, 7)]), M.frame, g, 'doorNetFrame');
     put(merged([box(0.022, 0.05, 0.05, 0, h * 0.55, -length - 0.004, 0.004), rod([s * 0.008, h * 0.55, -length + 0.02], [s * 0.034, h * 0.55, -length + 0.02], 0.006, 8), rod([s * 0.034, h * 0.55 - 0.02, -length + 0.02], [s * 0.034, h * 0.55 + 0.02, -length + 0.02], 0.007, 8)]), M.steel, g, 'doorLatch');

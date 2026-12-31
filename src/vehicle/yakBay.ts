@@ -141,7 +141,6 @@ export function buildBedBay(root: THREE.Object3D): THREE.Group {
   const clod = (x: number, y: number, z: number, r: number, sx = 1.6, sy = 0.5) => clods.push(new THREE.IcosahedronGeometry(r, 0).scale(sx, sy, sx).translate(x, y, z));
   for (const s of [-1, 1]) {
     clod(s * 0.4, 0.39, -0.64, 0.03);
-    clod(s * 0.4, 0.39, -1.48, 0.035);
     clod(s * 0.43, 0.39, -1.1, 0.025, 2.4);
   }
   clod(0.27, 0.315, -0.95, 0.025, 2);

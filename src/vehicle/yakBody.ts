@@ -89,13 +89,13 @@ export const YAK_FLARES: Record<'front' | 'rear', { top: readonly Pt[]; lip: rea
 
 /** The bumper across its left half: each column's [x, its top's height, its lowest edge, how far forward]; and its two legs down to the bar between them. */
 export const YAK_BUMPER: { columns: readonly (readonly [number, number, number, number])[]; leg: Record<'top' | 'foot' | 'y' | 'z', Pt>; bar: { y: number; z: number; half: number } } = {
-  columns: [[0, 0.718, 0.592, 1.502], [0.217, 0.718, 0.592, 1.503], [0.245, 0.795, 0.590, 1.503], [0.365, 0.786, 0.575, 1.505], [0.385, 0.782, 0.580, 1.497], [0.5, 0.770, 0.628, 1.437], [0.612, 0.758, 0.674, 1.380], [0.635, 0.748, 0.692, 1.300]],
+  columns: [[0, 0.718, 0.592, 1.502], [0.217, 0.718, 0.592, 1.503], [0.245, 0.795, 0.590, 1.503], [0.365, 0.786, 0.575, 1.505], [0.385, 0.782, 0.580, 1.497], [0.5, 0.770, 0.628, 1.437], [0.612, 0.758, 0.674, 1.380], [0.635, 0.750, 0.692, 1.318], [0.664, 0.744, 0.702, 1.272]],
   leg: { top: [0.199, 0.330], foot: [0.193, 0.358], y: [0.605, 0.383], z: [1.490, 1.318] },
   bar: { y: 0.373, z: 1.306, half: 0.345 },
 };
 
 /** The dash as a section [z, y], from under the bonnet's back edge over the cowl and down its face to its foot, the same right across. */
-export const YAK_DASH_SECTION: readonly Pt[] = [[0.735, 1.176], [0.70, 1.196], [0.62, 1.192], [0.53, 1.158], [0.492, 1.118], [0.478, 1.05], [0.478, 1.022], [0.496, 1.012], [0.496, 0.91], [0.482, 0.895], [0.488, 0.868], [0.56, 0.862]];
+export const YAK_DASH_SECTION: readonly Pt[] = [[0.735, 1.176], [0.72, 1.189], [0.70, 1.196], [0.66, 1.197], [0.62, 1.192], [0.575, 1.179], [0.53, 1.158], [0.506, 1.138], [0.490, 1.112], [0.481, 1.082], [0.478, 1.05], [0.478, 1.022], [0.496, 1.012], [0.496, 0.91], [0.482, 0.895], [0.488, 0.868], [0.56, 0.862], [0.735, 0.862]];
 /** The dash's stations as a loft: z, width, bottom, top. */
 export const YAK_DASH = [
   { z: 0.48, w: 1.3, y0: 0.87, y1: 1.06 },

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, merged, put } from './quadPieces.ts';
 import { bentTube, rod } from './quadGeometry.ts';
-import { along, boltHead, boot, plate, printed, roundedOutline, turned } from './barPieces.ts';
+import { along, boltHead, plate, printed, roundedOutline, turned } from './barPieces.ts';
 import { keepGroup } from './detail/parts.ts';
 import { boxUv } from './engineBay.ts';
 import { type YakMats } from './yakPanels.ts';
@@ -166,8 +167,8 @@ const BAND = { y: 0.107, z: -0.0205 };
 const CTRL = {
   gear: { x: -0.098, y: 0.004 }, // F at the top, N, R at the bottom
   range: { x: -0.036, y: 0.004 }, // H at the top, L at the bottom (#919)
-  fourWd: { x: 0.020, y: 0.010 }, // a round knob each, up for two-wheel drive and unlocked, down for four and locked
-  lock: { x: 0.084, y: 0.010 },
+  fourWd: { x: 0.022, y: -0.010 }, // a round knob each, up for two-wheel drive and unlocked, down for four and locked
+  lock: { x: 0.092, y: -0.010 },
 };
 const SWITCH = { lights: -0.092, tip: -0.040, hazard: 0.012 }; // along the band
 const CAP = { w: 0.026, h: 0.030 };
@@ -184,31 +185,30 @@ function podLegend(g: CanvasRenderingContext2D, w: number, h: number) {
   g.fillRect(0, 0, w, h);
   const word = (str: string, x: number, y: number, size = 0.0075, ink = '#e9e9e9') => text(g, str, px(x), py(y), size, ink);
   const { gear, range, fourWd, lock } = CTRL;
-  word('F', gear.x - 0.022, gear.y + 0.026, 0.0115);
-  word('N', gear.x - 0.022, gear.y, 0.0115);
-  word('R', gear.x - 0.022, gear.y - 0.026, 0.0115, '#ff7a5a');
+  word('F', gear.x - 0.0275, gear.y + 0.026, 0.0115);
+  word('N', gear.x - 0.0275, gear.y, 0.0115);
+  word('R', gear.x - 0.0275, gear.y - 0.026, 0.0115, '#ff7a5a');
   word('H', range.x - 0.020, range.y + 0.018, 0.0115);
   word('L', range.x - 0.020, range.y - 0.018, 0.0115, '#f1c40f');
   word('DRIVE', gear.x, -0.0425, 0.0065);
   word('RANGE', range.x, -0.0425, 0.0065);
-  const arrows = (x: number, y: number) => {
+  const arrow = (x: number, y: number, s: number) => {
     g.fillStyle = '#e9e9e9';
-    for (const s of [1, -1]) {
-      g.beginPath();
-      g.moveTo(px(x), py(y + s * 0.009));
-      g.lineTo(px(x - 0.0035), py(y + s * 0.0025));
-      g.lineTo(px(x + 0.0035), py(y + s * 0.0025));
-      g.fill();
-    }
+    g.beginPath();
+    g.moveTo(px(x), py(y + s * 0.0035));
+    g.lineTo(px(x - 0.0035), py(y - s * 0.003));
+    g.lineTo(px(x + 0.0035), py(y - s * 0.003));
+    g.fill();
   };
-  word('2WD', fourWd.x + 0.0315, 0.024);
-  arrows(fourWd.x + 0.0315, 0.008);
-  word('4WD', fourWd.x + 0.0315, -0.008);
-  word('DIFFERENTIAL', lock.x, 0.0455, 0.0068);
-  word('UN-', lock.x + 0.034, 0.032, 0.0066);
-  word('LOCK', lock.x + 0.034, 0.0245, 0.0066);
-  arrows(lock.x + 0.034, 0.008);
-  word('LOCK', lock.x + 0.034, -0.008, 0.0066);
+  // Over each knob, where a driver sees it past the knob: what it does, and which way each way is.
+  word('4WD', fourWd.x - 0.006, 0.044, 0.0085);
+  word('DIFF LOCK', lock.x, 0.044, 0.0075);
+  for (const [at, up, down] of [[fourWd, '2', '4'], [lock, 'OFF', 'ON']] as const) {
+    word(up, at.x + 0.020, 0.0315, 0.0075);
+    arrow(at.x + 0.008, 0.0315, 1);
+    arrow(at.x - 0.001, 0.0315, -1);
+    word(down, at.x - 0.012, 0.0315, 0.0075);
+  }
 }
 
 /** A lever in its gate: a stalk out of the plate that bends up to a round knob on its end. */
@@ -253,11 +253,11 @@ function buildConsole(root: THREE.Object3D, M: YakMats): void {
   const diff = roundKnob('utv_lock', M);
   diff.position.set(lock.x, lock.y, 0);
   pod.add(lever, low, four, diff);
-  // Each knob's own symbol, lit while it is in, under it.
+  // Each knob's own symbol, lit while it is in, on the driver's side of it.
   const icons: Partial<Record<IconKind, Icon>> = {};
   for (const [kind, at] of [['fourWd', fourWd], ['lock', lock]] as const) {
-    const sym = icon(kind, 0.017, 0.0195, M.lit);
-    sym.mesh.position.set(at.x, -0.034, -0.0042);
+    const sym = icon(kind, 0.0145, 0.0170, M.lit);
+    sym.mesh.position.set(at.x - 0.0335, 0.012, -0.0042);
     pod.add(sym.mesh);
     icons[kind] = sym;
   }
@@ -293,7 +293,7 @@ function paintedPlate(map: THREE.Texture, M: YakMats): THREE.MeshStandardMateria
 
 /** The dash across the cab, its two pockets' lids, the stickers on the left one and the controls between them. */
 export function addYakDash(root: THREE.Object3D, M: YakMats, sheet: YakSheet): void {
-  put(boxUv(along(YAK_DASH_SECTION, -0.655, 0.655, 0.003)), M.dash, root, 'dashPanel');
+  put(boxUv(toCreasedNormals(along(YAK_DASH_SECTION, -0.655, 0.655, 0.005), 0.55)), M.dash, root, 'dashPanel');
   const lid = (x: number, w: number): THREE.BufferGeometry => merged([
     plate(roundedOutline(w, 0.100, 0.010, 2, [x, 0.960]), 0.4855, 0.012, 0.003), box(w - 0.03, 0.006, 0.006, x, 0.921, 0.484, 0.002),
   ]);
@@ -367,7 +367,9 @@ export function addYakHandbrake(root: THREE.Object3D, M: YakMats): void {
   put(merged([box(0.010, 0.020, 0.16, 0, 0, 0.08, 0.002), turned([0, 0, 0.135], [0, 0, 1], [[0.0005, 0], [0.012, 0.001], [0.0145, 0.008], [0.0135, 0.04], [0.0145, 0.08], [0.0155, 0.112], [0.012, 0.120], [0.0005, 0.121]], 12)]), M.plastic, lever, 'handbrakeLever');
   put(rod([0, 0, 0.250], [0, 0, 0.268], 0.0065, 10), M.steel, lever, 'handbrakeButton');
   root.add(lever);
-  put(boot([-0.62, 0.562, -0.165], [-0.62, 0.606, -0.075], 0.036, 0.017, 5, 10), M.rubber, root, 'handbrakeBoot');
+  // The bellows: a wedge of ribs fanned up from the back, the lever coming out of its front.
+  const ribs = [0, 1, 2, 3, 4, 5, 6].map((i) => box(i % 2 ? 0.044 : 0.056, 0.012, 0.142 - i * 0.004, 0, 0, 0.066, 0.003).rotateX(-i * 0.078).translate(-0.62, 0.566, -0.228));
+  put(merged(ribs), M.rubber, root, 'handbrakeBoot');
 }
 
 /**

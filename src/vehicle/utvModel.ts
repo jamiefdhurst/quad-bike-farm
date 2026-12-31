@@ -112,7 +112,7 @@ const MAT = {
   grille: new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.6 }),
   bumper: new THREE.MeshStandardMaterial({ color: 0x323437, roughness: 0.85, bumpScale: 0.6 }), // moulded black plastic with a grain (its map is made when the first model is built)
   glovebox: new THREE.MeshStandardMaterial({ color: 0x3a3c3f, roughness: 0.62 }),
-  rim: new THREE.MeshStandardMaterial({ color: 0x2a2e2d, roughness: 0.55, metalness: 0.45 }), // the wheels: black steel
+  rim: new THREE.MeshStandardMaterial({ color: 0x9ea2a4, roughness: 0.5, metalness: 0.4 }), // the wheels: silver painted steel, as the photographed one's
   roof: new THREE.MeshStandardMaterial({ color: 0xb4b6b0, roughness: 0.55 }), // the flat grey roof panel
   glass: new THREE.MeshStandardMaterial({ color: 0xaec4cc, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }), // the windscreen
   net: new THREE.MeshStandardMaterial({ color: 0x151617, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide }), // the mesh behind the seat and in the door nets
