@@ -10,9 +10,11 @@ import { mouthDistance, mouthKerbLine, mouthLift, mouthOver, mouthReach, warning
 import { kerbSlope, laneFootway, type FootwayStation } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
-import { FRONT_GARDEN, houseToWorld } from './houseGarden.ts';
-import { frontPaving, pavingLiftAt, UNDER_PAVEMENT } from './villageFronts.ts';
+import { FRONT_GARDEN, frontPath, houseToWorld, worldToHouse } from './houseGarden.ts';
+import { benchPadAt, frontPaving, pavementEdgeAt, pavingLiftAt, UNDER_PAVEMENT } from './villageFronts.ts';
 import { gardenPaving } from './streetGardens.ts';
+import { BENCH_PAD } from './streetCastings.ts';
+import { BENCH_FLAGS, greenSpots } from './villageGreen.ts';
 
 export { FRONT_GARDEN, frontDoorX, gardenHedges, hedgeCorners, houseToWorld, laneGardenBox, type GardenHedge, type GardenHouse } from './houseGarden.ts'; // what a house's own frame and gardens are, asked for here by all that draws them
 
@@ -529,7 +531,8 @@ function buildShape(layout: VillageShapeLayout) {
 
   /**
    * Metres the village's own drawn hard standing stands over `ground` at (x, z): the street's widened mouth, the ground under its pavements (at the
-   * street's level: the pavements are blocks of their own), the car park, the garage's forecourt with the car park's way in, and the paving before each building.
+   * street's level: the pavements are blocks of their own), the car park, the garage's forecourt with the car park's way in, the paving before each building,
+   * the far bench's pad, the flags under the green's bench and the lane houses' front paths. The kiosk's slab and the bus shelters' are solid boxes of their own, a step as they are drawn.
    * The street's own carriageway is a road's (roads.js `drawnLiftAt`). { on, near } as that gives them: on one, and within `reach` m of one.
    */
   const net = roadNetwork(layout);
@@ -541,6 +544,37 @@ function buildShape(layout: VillageShapeLayout) {
     const zs = [p.from, p.to(p.minX), p.to((p.minX + p.maxX) / 2), p.to(p.maxX)];
     return { p, box: { minX: p.minX, maxX: p.maxX, minZ: Math.min(...zs) - 0.1, maxZ: Math.max(...zs) + 0.1 } }; // (its end bows by less than that between them)
   });
+  const CLEAR_OF_KERB = 1.05; // m: a grid square and a hand, so what is raised under a pavement never lifts the road by it
+  /**
+   * The small paving besides, each with the box it is in (#1566): how far a place is outside it, its lift there, and whether the place is under the pavement or footway its end comes up to
+   * (the ground stays up there, as the paving's does, given whether it is under the street's pavement).
+   */
+  const small: Array<{ box: Bounds, at(x: number, z: number, underStreets: boolean): { off: number, lift: number, under?: boolean } }> = [];
+  const boxOf = (pts: Array<{ x: number, z: number }>): Bounds => ({ minX: Math.min(...pts.map((p) => p.x)), maxX: Math.max(...pts.map((p) => p.x)), minZ: Math.min(...pts.map((p) => p.z)), maxZ: Math.max(...pts.map((p) => p.z)) });
+  const inFrame = (b: { x: number, z: number, yaw?: number | null }, r: Bounds, lift: (z: number) => number, meets: (x: number, z: number) => boolean = () => false): void => {
+    small.push({
+      box: boxOf([[r.minX, r.minZ], [r.maxX, r.minZ], [r.maxX, r.maxZ], [r.minX, r.maxZ]].map(([x, z]) => houseToWorld(b, x, z))),
+      at: (x, z) => { const p = worldToHouse(b, x, z); return { off: outside(r, p.x, p.z), lift: lift(Math.max(r.minZ, Math.min(r.maxZ, p.z))), under: p.z > r.maxZ && meets(x, z) }; },
+    });
+  };
+  if (!closed) {
+    const along = { road, curb, eastward };
+    const [pad, x] = [BENCH_PAD, v.farBench.x];
+    const edges = [x - pad.half, x, x + pad.half].map((px) => pavementEdgeAt(along, px, false));
+    small.push({
+      box: { minX: x - pad.half, maxX: x + pad.half, minZ: Math.min(...edges) - pad.deep, maxZ: Math.max(...edges) },
+      at: (px, pz, underStreets) => {
+        const { off, past, lift } = benchPadAt({ ...along, v }, px, pz, TERRACE_LIFT, PAVEMENT_LIFT - UNDER_PAVEMENT.below);
+        return { off, lift, under: past > 0 && underStreets };
+      },
+    });
+    inFrame(greenSpots({ ...along, v }).bench, BENCH_FLAGS, () => BENCH_FLAGS.top);
+  }
+  for (const b of laneBuildings) {
+    if (b.kind !== 'cottage') continue; // the farm's house has its yard before it
+    const path = frontPath(b, laneWay);
+    inFrame(b, { minX: path.x - path.half, maxX: path.x + path.half, minZ: path.from, maxZ: path.to }, path.lift, (x, z) => !!laneWay && inRect(laneWay.box, x, z) && x >= laneWay.box.minX + CLEAR_OF_KERB);
+  }
   function drawnLiftAt(x: number, z: number, ground: (x: number, z: number) => number, reach = 0): { on: number, near: number } {
     let on = 0;
     let near = 0;
@@ -571,20 +605,26 @@ function buildShape(layout: VillageShapeLayout) {
     if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && (byEntry || !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0))) add(n.d, curb, STREET_LIFT);
     // Where the paving comes up to a pavement's back edge the ground stays up under that edge, out of sight in its blocks, or it dropped away before it and left a lip.
     // Not within a grid square of the kerb, where it would lift the street.
+    const underStreets = !!n && n.d <= curb && n.d >= street.halfWidth + CLEAR_OF_KERB;
     for (const { p, box } of paving) {
       if (!inRect(box, x, z, reach)) continue;
       const { off, past, lift } = pavingLiftAt(p, x, z, TERRACE_LIFT, PAVEMENT_LIFT - UNDER_PAVEMENT.below);
-      const under = p.meets && past > 0 && n && n.d <= curb && n.d >= street.halfWidth + 1.05;
+      const under = p.meets && past > 0 && underStreets;
+      add(under && off <= reach ? 0 : off, 0, lift);
+    }
+    for (const { box, at } of small) {
+      if (!inRect(box, x, z, reach)) continue;
+      const { off, lift, under } = at(x, z, underStreets);
       add(under && off <= reach ? 0 : off, 0, lift);
     }
     return { on, near };
   }
 
   const cornerRects = [...(corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : []), ...(laneWay ? [laneWay.box] : [])];
-  /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt, way in and each piece of paving. */
+  /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt, way in, each piece of paving and the small paving besides. */
   function drawnBoxes(reach = 0): Bounds[] {
     const w = laneMouth.halfWidth + laneMouth.radius + reach + 1;
-    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects, ...paving.map(({ box }) => box)].map((r) => grown(r, reach))];
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects, ...paving.map(({ box }) => box), ...small.map(({ box }) => box)].map((r) => grown(r, reach))];
   }
 
   return {

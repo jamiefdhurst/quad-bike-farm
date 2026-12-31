@@ -3,6 +3,7 @@
 // its own x, its end cut to the angle. The front gardens' hedges (#1528) run along the same edge. Pure: no Three.js, no DOM.
 
 import { frontDoorX, houseToWorld } from './houseGarden.ts';
+import { BENCH_PAD } from './streetCastings.ts';
 import type { VillageShape } from './village.ts';
 
 type Street = Pick<VillageShape, 'road' | 'curb' | 'eastward'>;
@@ -73,4 +74,15 @@ export function pavingLiftAt(p: FrontPaving, x: number, z: number, lift: number,
   const [long, out] = [(end - p.from) * way, (z - p.from) * way];
   const t = p.meets ? Math.min(1, Math.max(0, (out / long) * pavingRows(p) - pavingRows(p) + 1)) : 0;
   return { off: Math.hypot(x - at, Math.max(-out, 0, out - long)), past: out - long, lift: lift + (kerb - lift) * t };
+}
+
+/** How far over the ground the far bench's pad is drawn `out` m behind the pavement's back edge (villageProps.ts `benchPad`): `kerb` where it comes out from under the pavement, up to `lift`. */
+export const benchPadLift = (out: number, lift: number, kerb: number): number => kerb + (lift - kerb) * Math.max(0, Math.min(1, out / 0.3));
+
+/** The far bench's pad at (x, z), as `pavingLiftAt` gives a piece of paving (#1566): how far outside it, how far past its end at the pavement, and its lift there. */
+export function benchPadAt(S: Street & Pick<VillageShape, 'v'>, x: number, z: number, lift: number, kerb: number): { off: number, past: number, lift: number } {
+  const { half, deep } = BENCH_PAD;
+  const at = Math.max(S.v.farBench.x - half, Math.min(S.v.farBench.x + half, x));
+  const out = pavementEdgeAt(S, at, false) - z;
+  return { off: Math.hypot(x - at, Math.max(-out, 0, out - deep)), past: -out, lift: benchPadLift(out, lift, kerb) };
 }

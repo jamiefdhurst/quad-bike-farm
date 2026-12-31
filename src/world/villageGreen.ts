@@ -23,6 +23,9 @@ export const MEMORIAL = {
 /** m: a white post and the chain between two of them: how high the post is and how thick, how high its chain is fixed and how far it hangs, how far apart posts are at most. */
 export const POST = { h: 0.78, side: 0.09, eye: 0.62, sag: 0.17, apart: 2.15 };
 
+/** m: the flags the bench stands on, in its own frame, and how high they lie: what they are laid over the ground by, and their top (#1566, which the wheels' ground is raised to). */
+export const BENCH_FLAGS = { minX: -1.16, maxX: 1.16, minZ: -0.52, maxZ: 0.98, lift: 0.032, top: 0.074 };
+
 /** m: the notice board: its papers' width and height, how high their middle is, its posts' spacing from the middle and their thickness, and the ridge of its roof. */
 export const NOTICE_BOARD = { w: 1.24, h: 0.86, mid: 1.42, posts: 0.7, post: 0.1, ridge: 2.24 };
 

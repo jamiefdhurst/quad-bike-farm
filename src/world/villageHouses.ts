@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { frameFor, sideFrame, underfoot, mixed, type VillageContext, type BuildingOf } from './villageBuildings.ts';
 import { gardenHedges, frontDoorX, FRONT_GARDEN, TERRACE_LIFT, type GardenHedge, type VillageShape } from './village.ts';
-import { FOOTWAY } from './laneFootway.ts';
+import { frontPath } from './houseGarden.ts';
 import type { TerrainHeight } from './terrainHeight.ts';
 import { shellAndRoof, chimney, windowAt, bayWindow, doorAt, porch, dormer, crossGable, flowerTub, coirMat, bootScraper, type Frame, type KitMaterials } from './villageKit.ts';
 import { gateCatchPieces, gateHookPieces, gateLeafPieces, type GatePiece } from './kits/gates.ts';
@@ -89,19 +89,16 @@ function frontGarden(ctx: Pick<HouseContext, 'heights' | 'M' | 'S'>, f: Frame, b
   hang(gateHookPieces('garden', HINGE_OFF), hinge);
   hang(gateCatchPieces('garden', { post: VILLAGE_SOLID.gatepost / 2, side: -1 }), doorX + gap);
   // The path: flagstones from the doorstep to the gate and on over the verge to the lane's footway (#1520), each laid as the ground lies there, the last of them
-  // coming up to the footway's own height.
-  const from = b.halfZ + 0.8;
-  const way = ctx.S.laneWay;
-  const to = way ? b.x - way.box.maxX : from + Math.floor((depth - 0.8) / 1.0);
-  const flags = Math.round(to - from);
+  // coming up to the footway's own height. The wheels' ground is raised under them from the same numbers (village.ts `drawnLiftAt`, #1566).
+  const path = frontPath(b, ctx.S.laneWay);
+  const { from, to, flags, up } = path;
   const long = (to - from) / flags;
-  const up = (pz: number): number => (way ? (FOOTWAY.lift - 0.045) * Math.max(0, 1 - (to - pz) / 1.5) : 0);
   for (let k = 0; k < flags; k++) {
     const pz = from + (k + 0.5) * long;
     const reach = (long - 0.02) / 2;
-    const [near, far] = [-1, 1].map((s) => groundAt(ctx, f, doorX, pz + s * reach) + up(pz + s * reach));
+    const [near, far] = [-1, 1].map((s) => groundAt(ctx, f, doorX, pz + s * reach) + path.lift(pz + s * reach));
     const thick = 0.07 + 2 * up(pz); // down to the ground under one that is raised
-    const o = f.box(1.1, thick, 2 * reach, M.paving, doorX, (near + far) / 2 + 0.035 - thick / 2, pz, 1);
+    const o = f.box(2 * path.half, thick, 2 * reach, M.paving, doorX, (near + far) / 2 - thick / 2, pz, 1);
     o.rotation.set(-Math.atan2(far - near, 2 * reach), ((k * 37) % 7 - 3) * 0.005, 0);
   }
   // A letter box on a post by the gate, the way a house on a road has one.
