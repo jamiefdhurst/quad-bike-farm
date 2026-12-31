@@ -209,7 +209,7 @@ describe('on the real tree', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
     expect(pkg.scripts.test).toBe('vitest run');
     const workflow = readFileSync(join(root, '.github/workflows/test.yml'), 'utf8');
-    expect(workflow).toMatch(/npm test -- --testTimeout=30000 --shard=\$\{\{ matrix\.shard \}\}\/3\n/);
+    expect(workflow).toMatch(/npm test -- --shard=\$\{\{ matrix\.shard \}\}\/3\n/);
     expect(workflow).not.toContain('--exclude');
     expect(readFileSync(join(root, 'vite.config.js'), 'utf8')).not.toMatch(/exclude/);
   });

@@ -98,9 +98,9 @@ jobs:
           restore-keys: npm-${{ runner.os }}-
       - name: Install dependencies
         run: node --version && npm ci
-      # A runner is two or three times slower than a laptop, so the heavy model tests need longer than the 5 s default.
+      # A runner is two or three times slower than a laptop: the time a test has is vite.config.js's, one limit for every machine.
       - name: Test
-        run: npm test -- --testTimeout=30000 --shard=${{ matrix.shard }}/3
+        run: npm test -- --shard=${{ matrix.shard }}/3
       # ESLint, the import cycles and the copy-paste check (tools/lint.mjs, #1883): about 5 s, so one shard runs it. A certified PR skips it with
       # the shards, as tools/certify.mjs runs it with the unit tests.
       - name: Lint
