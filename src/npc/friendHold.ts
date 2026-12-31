@@ -27,6 +27,8 @@ export type HeldRig = Pick<GripRig, 'bones'> & { root: THREE.Object3D };
 /** Her waist as it is dressed, in metres: half its width, half its depth, and how far its middle is in front of her spine. */
 export interface Waist { across: number, deep: number, ahead: number }
 
+const THIGH_RISE = 6.5; // radians further round the outside of her thigh the far hand goes side-saddle, times the square of how steeply her thigh rises to her knee
+
 type FriendParams = Pick<typeof DEFAULT_PILLION_PARAMS, 'waistUp' | 'waistSkin' | 'waistCurl' | 'thighAlong' | 'thighSkin'>;
 
 /**
@@ -89,7 +91,7 @@ export function waistHold(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
 }
 
 /** One hand laid on her own thigh, `p.thighAlong` of the way to her knee, her fingers towards it. `up` is her up. With `round` it goes that many
- * radians round the outside, for an arm that hangs straight down to it, or her wrist folds. Fills in `out`. */
+ * radians round the outside, for an arm that hangs straight down to it, or her wrist folds, and further as her knee is above her hip. Fills in `out`. */
 export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: number, up: THREE.Vector3, p: FriendParams = DEFAULT_PILLION_PARAMS, round = 0): BarHold {
   const b = rig.bones;
   const knee = b[side > 0 ? 'LeftLeg' : 'RightLeg'];
@@ -99,12 +101,15 @@ export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
   _mid.addScaledVector(_ahead, p.thighAlong);
   _ahead.normalize();
   _palm.copy(up).negate().addScaledVector(_ahead, up.dot(_ahead)).normalize();
+  let nearer = 0;
   if (round) {
     // Round the thigh, and her fingers slanted down it as much.
-    _palm.applyQuaternion(_q.setFromAxisAngle(_ahead, -side * round));
-    _way.copy(_ahead).applyQuaternion(_q.setFromAxisAngle(_palm, -side * round));
+    const far = round + THIGH_RISE * Math.max(0, up.dot(_ahead)) ** 2;
+    nearer = 0.003 + 0.016 * (far - round); // she is flatter there
+    _palm.applyQuaternion(_q.setFromAxisAngle(_ahead, -side * far));
+    _way.copy(_ahead).applyQuaternion(_q.setFromAxisAngle(_palm, -side * far));
   } else _way.copy(_ahead);
-  roundHold(out, rig, side, _mid, _way, _palm, p.thighSkin - (round ? 0.003 : 0), 0, -0.18); // her fingers droop by themselves
+  roundHold(out, rig, side, _mid, _way, _palm, p.thighSkin - nearer, 0, -0.18); // her fingers droop by themselves
   // Back along it to where her arm reaches, as her knee drops away from her or she leans off to one side.
   const a = ARMS[side];
   _p.setFromMatrixPosition(b[a.arm].matrixWorld);

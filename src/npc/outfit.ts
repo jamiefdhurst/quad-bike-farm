@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { insideOf } from './facing.ts';
 import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, WATERPROOF, WORK_JACKET, FLEECE, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
@@ -621,7 +622,8 @@ function evenRing(radii: number[], over: number): number[] {
  * A shell that follows the body around a line from `a` to `b` (root space).
  * At each fraction t in `rings`, rays find the body's outline around the line
  * and `offset(t, radius)` gives the shell's radius there. Angles in `skip`
- * (radians, 0 = the character's front) are left open. Returns geometry in root space.
+ * (radians, 0 = the character's front) are left open. `ball` metres is the size of the last ring, a circle; `capStart` rounds the first off, closed.
+ * Returns geometry in root space.
  */
 function fittedShell(
   rig: OutfitRig,
@@ -631,10 +633,10 @@ function fittedShell(
   rings: number[],
   offset: (t: number, r: number) => number,
   {
-    segments = 20, skip = null, only = null, toward = null, capEnd = false, fallback = 0.04, reach = 0.3, outermost = false, even = null,
+    segments = 20, skip = null, only = null, toward = null, capEnd = false, capStart = false, fallback = 0.04, reach = 0.3, outermost = false, even = null, ball = null,
   }: {
-    segments?: number, skip?: number | null, only?: number | null, toward?: THREE.Vector3 | null, capEnd?: boolean, fallback?: number, reach?: number,
-    outermost?: boolean, even?: number | null,
+    segments?: number, skip?: number | null, only?: number | null, toward?: THREE.Vector3 | null, capEnd?: boolean, capStart?: boolean, fallback?: number, reach?: number,
+    outermost?: boolean, even?: number | null, ball?: number | null,
   } = {},
 ): THREE.BufferGeometry {
   const axis = b.clone().sub(a).normalize();
@@ -653,11 +655,19 @@ function fittedShell(
     angles.push(ang);
   }
   const positions: number[] = [];
-  const rows = rings.map((t) => {
+  let starts: number[][] = [];
+  const rows = rings.map((t, k) => {
     const centre = a.clone().lerp(b, t);
     const dirs = angles.map((ang) => u.clone().multiplyScalar(Math.cos(ang)).addScaledVector(v, Math.sin(ang)));
     const radii = dirs.map((dir) => offset(t, surfaceDistance(rig, mesh, centre, dir, reach, outermost) ?? fallback));
-    const ring = even === null ? radii : evenRing(radii, even);
+    const ring = ball !== null && k === rings.length - 1 ? radii.map(() => ball) : even === null ? radii : evenRing(radii, even);
+    if (capStart && k === 0) {
+      starts = HEEL_ROUND.map(([size, back]) => dirs.map((dir, i) => {
+        const p = centre.clone().addScaledVector(dir, ring[i] * size).addScaledVector(axis, -back);
+        positions.push(p.x, p.y, p.z);
+        return positions.length / 3 - 1;
+      }));
+    }
     return dirs.map((dir, i) => {
       const r = ring[i];
       const p = centre.clone().addScaledVector(dir, r);
@@ -665,6 +675,7 @@ function fittedShell(
       return positions.length / 3 - 1;
     });
   });
+  rows.unshift(...starts);
   // The last angle duplicates the first (0 and 2pi), so a full ring closes itself.
   const index: number[] = [];
   for (let r = 0; r < rows.length - 1; r++) {
@@ -1100,8 +1111,22 @@ function drawBody(rig: OutfitRig, legs: number | null, gloves: boolean): void {
 
 const RING_EVEN = { shaft: 0.006, foot: 0.002 }; // m a point of a welly may stand out past those about it in its ring
 const RING_STEP = 0.012; // m, and past the one beside it
+const HEEL_ROUND = [[0, 0.018], [0.55, 0.015], [0.85, 0.008]]; // the back of a boot's foot, closed and rounded: each ring's share of the first one's size, and m behind it
+const ANKLE_BALL = 0.053; // m round her ankle that a boot's foot carries a ball, for the shaft to end on: however she bends it, neither has an open end showing
 
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
+/** The ball round her ankle, without what of it is buried in the boot's foot (`shell`), which nothing ever shows. */
+function ankleBall(ankle: THREE.Vector3, shell: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ball = new THREE.SphereGeometry(ANKLE_BALL, 14, 10).translate(ankle.x, ankle.y, ankle.z).deleteAttribute('uv');
+  const foot = Array.from(shell.toNonIndexed().attributes.position.array);
+  const { position, normal } = ball.attributes;
+  const buried = Array.from({ length: position.count }, (_, i) => insideOf(
+    [position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i) + 1.3e-4, normal.getY(i) + 0.7e-4, normal.getZ(i) - 0.9e-4], foot, -1, 0.5));
+  const all = Array.from(ball.getIndex()?.array ?? []);
+  ball.setIndex(all.filter((_, k) => !all.slice(k - (k % 3), k - (k % 3) + 3).every((i) => buried[i])));
+  return ball;
+}
+
 function addWellies(rig: OutfitRig, color: string, socks: string | null | undefined = null): void {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
@@ -1111,12 +1136,12 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
     if (!rig.bones[`${side}Leg`] || !rig.bones[`${side}Foot`]) continue;
     const knee = bonePos(rig, `${side}Leg`);
     const ankle = bonePos(rig, `${side}Foot`);
-    // Shaft from a little below the knee to just past the ankle, flared at the top
-    // so the jeans tuck in rather than poke out.
+    // Shaft from a little below the knee to the ankle, flared at the top so the jeans tuck in rather than poke out. It ends in a circle there, on the ball of the
+    // boot's foot: it went 6.5 cm past and flared to hide the foot's open heel, and with her ankle bent as she rides both ends stood open behind it.
     const end = ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.065);
-    // Flared at the top; widening again at the bottom to meet the boot foot. Short reach so the other leg isn't caught; outermost so the
-    // jeans hem tucks inside.
-    let geo = fittedShell(rig, mesh, knee, end, [0.24, 0.3, 0.45, 0.6, 0.75, 0.88, 0.95, 1.0], wellyShaft, { segments: 16, fallback: 0.05, reach: 0.1, outermost: true, even: RING_EVEN.shaft });
+    const at = knee.distanceTo(ankle) / knee.distanceTo(end);
+    // Short reach so the other leg isn't caught; outermost so the jeans hem tucks inside.
+    let geo = fittedShell(rig, mesh, knee, end, [0.24, 0.3, 0.45, 0.6, 0.75, at], wellyShaft, { segments: 16, fallback: 0.05, reach: 0.1, outermost: true, even: RING_EVEN.shaft, ball: ANKLE_BALL * 0.99 });
     if (socks) {
       const rubber = geo.toNonIndexed();
       const c = new THREE.Color(color);
@@ -1136,16 +1161,16 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
     const along = toe.clone().sub(ankle);
     const heel = ankle.clone().addScaledVector(along, -0.28);
     heel.y = Math.min(heel.y, toe.y + 0.03);
-    const foot = new THREE.Mesh(
-      // Rounded toe: don't let the shell taper to a point at the front.
-      fittedShell(rig, mesh, heel, toe, [0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.03 : 0) + 0.008 + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), {
-        segments: 14,
-        capEnd: true,
-        fallback: 0.035,
-        even: RING_EVEN.foot,
-      }),
-      mat,
-    );
+    // Rounded toe: don't let the shell taper to a point at the front.
+    const shell = fittedShell(rig, mesh, heel, toe, [0, 0.15, 0.4, 0.65, 0.85, 0.95, 1], (t, r) => Math.max(Math.min(r, 0.07), t > 0.6 ? 0.03 : 0) + 0.008 + (t < 0.3 ? 0.01 : 0) - (t > 0.95 ? 0.012 : 0), {
+      segments: 14,
+      capEnd: true,
+      capStart: true,
+      fallback: 0.035,
+      even: RING_EVEN.foot,
+    });
+    const ball = ankleBall(ankle, shell);
+    const foot = new THREE.Mesh(mergeGeometries([ball, shell]), mat);
     foot.name = `${side.toLowerCase()}WellyFoot`;
     attachToBone(rig, foot, `${side}Foot`);
   }
