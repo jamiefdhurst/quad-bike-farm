@@ -78,7 +78,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   const root = new THREE.Group();
   root.name = 'bodyRoot';
   body.add(root);
-  root.userData.kitFit = { lPlate: L_PLATE_AT.clipper, spot: { y: 0.893, z: 0.735, rise: 0.074, back: -0.02, x: 0.105 } } satisfies KitFit; // the spotlamps on top of the nose, not in front of its lamps
+  root.userData.kitFit = { lPlate: L_PLATE_AT.clipper, spot: { y: 0.878, z: 0.795, rise: 0.082, back: -0.02, x: 0.105 } } satisfies KitFit; // the spotlamps on top of the nose, not in front of its lamps
 
   // Drawn as it stands in play, every height off the ground, then lifted to where that is in the body's own frame (MOWER_STOOD).
   const stood = new THREE.Group();

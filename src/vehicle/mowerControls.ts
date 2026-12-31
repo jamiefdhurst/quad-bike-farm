@@ -100,7 +100,7 @@ export function addMowerLevers(root: THREE.Object3D, MAT: MatSet, chokeSign: THR
   // The gear and range levers up through the tunnel's top on the right, and the parking brake's down outside it with its spring.
   const stick = (from: Vec3, to: Vec3): THREE.BufferGeometry[] => [rod(from, to, 0.0050, 6)];
   const knobs: [Vec3, Vec3][] = [[[-0.112, 0.560, -0.030], [-0.124, 0.640, -0.044]], [[-0.112, 0.560, -0.088], [-0.122, 0.612, -0.094]], [[-0.162, 0.400, -0.160], [-0.164, 0.520, -0.176]]];
-  put(merged([...knobs.flatMap(([p, q]) => stick(p, q)), ...Array.from({ length: 7 }, (_, i) => new THREE.TorusGeometry(0.0085, 0.0018, 4, 8).rotateX(Math.PI / 2).rotateX(-0.133).translate(-0.1622 - i * 0.0001, 0.412 + i * 0.0075, -0.1616 - i * 0.0010)), rod([-0.146, 0.404, -0.160], [-0.170, 0.404, -0.160], 0.0090, 8)]), MAT.steel, root);
+  put(merged([...knobs.flatMap(([p, q]) => stick(p, q)), ...Array.from({ length: 7 }, (_, i) => new THREE.TorusGeometry(0.0076, 0.0018, 4, 8).rotateX(Math.PI / 2).rotateX(-0.133).translate(-0.1622 - i * 0.0001, 0.412 + i * 0.0075, -0.1616 - i * 0.0010)), rod([-0.146, 0.404, -0.160], [-0.170, 0.404, -0.160], 0.0090, 8)]), MAT.steel, root);
   put(merged([...knobs.map(([p, q]) => turned(q, [q[0] * 2 - p[0], q[1] * 2 - p[1], q[2] * 2 - p[2]], LEVER.map(([r, y]): [number, number] => [r * 0.92, y * 0.86]), 10)), ...[-0.030, -0.088].map((z) => rib(0.018, 0.003, 0.050, -0.112, 0.5605, z))]), MAT.plastic, root);
 }
 

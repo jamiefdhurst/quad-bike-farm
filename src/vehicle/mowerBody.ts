@@ -105,7 +105,7 @@ export const MOWER_RIDER = { y: 0.64, z: -0.22, camera: 1.4, drop: -0.150 };
 /** The engine under the bonnet: a single on its side with an upright shaft, its head to the front, its silencer low on the left of that. */
 export const MOWER_ENGINE = { shaft: [0, 0.330], barrelY: 0.490, silencer: [0.150, 0.452, 0.640] } as const;
 
-/** The fuel cap up through the tower's top, over the tank, and the tap on the left under the back of the bonnet. */
+/** The tank cap up through the tower's top, over the tank, and the tap on the left under the back of the bonnet. */
 export const MOWER_FUEL = { cap: [-0.098, 0.916, 0.082], tap: [0.166, 0.500, 0.262] } as const satisfies Record<string, Vec3>;
 
 /** Where the game stands the dash, in the body's own frame (a fixed point): mowerDash.ts sets its panel, its key and its switch out from there. */

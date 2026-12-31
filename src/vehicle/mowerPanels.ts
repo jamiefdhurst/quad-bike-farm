@@ -137,7 +137,7 @@ function onRight(g: THREE.BufferGeometry): THREE.BufferGeometry {
 
 // The tower and the tunnel ------------------------------------------------------------
 
-/** The tower between the bonnet and the driver, the tunnel behind it under the seat, the black moulding over its top, the fuel cap, and the labels round the driver. */
+/** The tower between the bonnet and the driver, the tunnel behind it under the seat, the black moulding over its top, the tank cap, and the labels round the driver. */
 export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint: THREE.Material, steel: THREE.Material, sheet: MowerSheet): void {
   const T = MOWER_TOWER;
   const back = [...T.back].reverse().map(([z, y]): Vec3[] => [[0, y, z], [0.128, y, z], [0.139, y, z + 0.003], [0.1455, y, z + 0.012]]);
