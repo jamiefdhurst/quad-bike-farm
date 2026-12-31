@@ -141,14 +141,18 @@ export const AG_EXHAUST: { path: readonly Vec3[]; r: number; can: { from: Vec3; 
 /** The kickstart on the right behind the clutch: it stands up at rest and swings back and down. */
 export const AG_KICK = { x: -0.140, y: 0.372, z: -0.158, restAngle: 0, sweep: -1.45 };
 
-/** The foot rests: the rider's (fixed points) and the passenger's pair behind them. */
+/** The foot rests: the rider's (fixed points) and the passenger's pair, up and ahead of her so she sits with her knees bent. The real one carries nobody and has none. */
 export const AG_PEGS = { x: 0.2, y: 0.33, z: -0.06 };
-export const AG_PILLION_PEGS = { x: 0.2, y: 0.36, z: -0.52 };
+export const AG_PILLION_PEGS = { x: 0.2, y: 0.46, z: -0.40 };
+/** What hers hang on, the left's: two arms from the frame's back tube out and down to the peg's inner end, behind the kickstart's swing. */
+export const AG_PILLION_HANGER: { r: number; arms: readonly (readonly [Vec3, Vec3])[] } = {
+  r: 0.0085, arms: [[[0.124, 0.492, -0.325], [0.165, 0.456, -0.400]], [[0.118, 0.545, -0.362], [0.165, 0.456, -0.400]]],
+};
 /**
  * The two stands, one a side, each on a pivot under the swing arm's: where its foot is folded back along the arm, and how far out and forward of the pivot it is
  * when it is down. The real one leans the bike over on whichever is down; ours is parked upright, so both are, and shorter, as its springs are down too.
  */
-export const AG_STAND: { pivot: Vec3; folded: Vec3; down: { x: number; z: number }; r: number } = { pivot: [0.104, 0.276, -0.216], folded: [0.176, 0.312, -0.520], down: { x: 0.232, z: -0.196 }, r: 0.0105 };
+export const AG_STAND: { pivot: Vec3; folded: Vec3; down: { x: number; z: number }; r: number } = { pivot: [0.104, 0.276, -0.216], folded: [0.176, 0.342, -0.520], down: { x: 0.232, z: -0.196 }, r: 0.0105 };
 
 /** The racks: a loop of tube each side of the back wheel with a flat frame inside them, and a small one round the headlamp (these in the model's frame, wheels straight). */
 export const AG_REAR_RACK: { side: readonly Vec3[]; under: readonly Vec3[]; inner: { x: number; y: number; z0: number; z1: number; bars: readonly number[] } } = {

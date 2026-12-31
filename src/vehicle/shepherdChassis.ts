@@ -9,7 +9,7 @@ import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
-import { AG_CHAIN, AG_CHAINCASE, AG_FORK, AG_FRAME, AG_PEGS, AG_PILLION_PEGS, AG_RAKE, AG_SHOCK, AG_STAND, AG_SWINGARM, AG_WHEELS, forkZ } from './shepherdBody.ts';
+import { AG_CHAIN, AG_CHAINCASE, AG_FORK, AG_FRAME, AG_PEGS, AG_PILLION_HANGER, AG_PILLION_PEGS, AG_RAKE, AG_SHOCK, AG_STAND, AG_SWINGARM, AG_WHEELS, forkZ } from './shepherdBody.ts';
 
 // What the farm bike rolls on (#2339), off photos of a real one: bright spoked wheels with knobbly tyres and drum brakes, the fork's silver lower legs, the
 // black frame with the bright tubes round its engine, the swing arm with the chain shut in its case, the pedals and rests, and a stand each side.
@@ -19,6 +19,9 @@ const R = AG_WHEELS.radius;
 // Wheels -----------------------------------------------------------------------
 
 const DRUM = { r: 0.071, half: 0.030 } as const;
+/** The shut side of a drum from its face out to the spindle's boss: a plain cone behind, and in front a waist and a flat flange with holes in it. */
+const PLAIN: [number, number][] = [[0.0270, 0.0660]];
+const DRILLED: [number, number][] = [[0.0420, 0.0645], [0.0420, 0.0690], [0.0520, 0.0697], [0.0520, 0.0730], [0.0240, 0.0736]];
 
 /** The tyre, the alloy rim laced to its drum: all of it turns with the wheel, in `spin`. */
 export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean): void {
@@ -36,9 +39,10 @@ export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: bool
     spokes.push(rod([s * 0.0290, Math.sin(a) * (DRUM.r + 0.004), Math.cos(a) * (DRUM.r + 0.004)], [s * 0.004, Math.sin(b) * (rim - 0.0070), Math.cos(b) * (rim - 0.0070)], 0.0014, 3));
   }
   put(merged(spokes), MAT.chrome, spin).userData.farOff = true;
-  // The drum, with a flange each side for the spokes; its open side is shut by the brake's plate.
+  // The drum, with a flange each side for the spokes; its open side is shut by the brake's plate. The front's shut side has a smaller drilled flange standing off it.
   const [open, shut] = front ? [1, -1] : [-1, 1];
-  put(turned([open * DRUM.half, 0, 0], [shut, 0, 0], [[DRUM.r - 0.004, 0], [DRUM.r + 0.009, 0.001], [DRUM.r + 0.009, 0.0045], [DRUM.r, 0.0070], [DRUM.r, 0.0520], [DRUM.r + 0.009, 0.0555], [DRUM.r + 0.009, 0.0590], [DRUM.r - 0.012, 0.0620], [0.0270, 0.0660], [0.0240, 0.0800], [0.0001, 0.0800]], 18), MAT.alloy, spin, 'hubDrum');
+  put(turned([open * DRUM.half, 0, 0], [shut, 0, 0], [[DRUM.r - 0.004, 0], [DRUM.r + 0.009, 0.001], [DRUM.r + 0.009, 0.0045], [DRUM.r, 0.0070], [DRUM.r, 0.0520], [DRUM.r + 0.009, 0.0555], [DRUM.r + 0.009, 0.0590], [DRUM.r - 0.012, 0.0620], ...(front ? DRILLED : PLAIN), [0.0240, 0.0800], [0.0001, 0.0800]], 18), MAT.alloy, spin, 'hubDrum');
+  if (front) put(merged(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return strip(new THREE.CircleGeometry(0.0046, 6).rotateY(-Math.PI / 2)).translate(DRUM.half - 0.0743, Math.sin(a) * 0.0395, Math.cos(a) * 0.0395); })), MAT.hole, spin).userData.farOff = true;
   mergeStatic(spin);
 }
 
@@ -180,13 +184,15 @@ export function addShepherdPegs(root: THREE.Object3D, MAT: MatSet): void {
   const toothed = (long: number, wide: number): THREE.BufferGeometry => merged([box(long, 0.0100, wide, 0, -0.004, 0, 0.002), ...[1, -1].flatMap((s) => Array.from({ length: 6 }, (_, i) => rib(0.0050, 0.0080, 0.0040, (i / 5 - 0.5) * (long - 0.010), 0.0040, s * (wide / 2 - 0.0024))))]);
   const P = AG_PEGS;
   const Q = AG_PILLION_PEGS;
+  const H = AG_PILLION_HANGER;
   for (const s of [1, -1]) {
     put(toothed(0.082, 0.038), MAT.steel, root, s > 0 ? 'pegLeft' : 'pegRight').position.set(s * P.x, P.y, P.z);
     put(toothed(0.072, 0.030), MAT.steel, root, s > 0 ? 'passengerPegLeft' : 'passengerPegRight').position.set(s * Q.x, Q.y, Q.z);
   }
   put(merged([
-    // Yours come out from the frame's foot, hers down and out from the tubes under the seat.
-    ...pair([[0.072, 0.300, -0.200], [0.118, 0.300, -0.170], [0.142, 0.318, -0.080], [0.166, 0.325, P.z]], 0.0100, { bend: 0.03, steps: 2, radial: 7 }), ...pair([[0.106, 0.640, -0.440], [0.116, 0.560, -0.480], [0.128, 0.420, -0.516], [0.166, 0.355, Q.z]], 0.0080, { bend: 0.04, steps: 2, radial: 6 }),
+    // Yours come out from the frame's foot; hers hang on two arms each side off the tube under the side cover.
+    ...pair([[0.072, 0.300, -0.200], [0.118, 0.300, -0.170], [0.142, 0.318, -0.080], [0.166, 0.325, P.z]], 0.0100, { bend: 0.03, steps: 2, radial: 7 }),
+    ...[1, -1].flatMap((s) => [...H.arms.map(([[ax, ay, az], [bx, by, bz]]) => rod([s * ax, ay, az], [s * bx, by, bz], H.r, 6)), rod([s * 0.157, Q.y - 0.004, Q.z], [s * 0.176, Q.y - 0.004, Q.z], 0.0110, 7)]),
     // The brake pedal, off its pivot behind your peg, and the gear pedal on its splined shaft.
     bentTube([[-0.078, 0.292, -0.206], [-0.126, 0.276, -0.130], [-0.150, 0.272, -0.020], [-0.158, 0.294, 0.036]], 0.0062, { bend: 0.03, steps: 2, radial: 6 }), box(0.046, 0.0060, 0.026, -0.160, 0.300, 0.044, 0.0014), ...[-0.007, 0.001, 0.009].map((z) => rib(0.042, 0.0026, 0.0028, -0.160, 0.3040, 0.044 + z)),
     rod([0.092, 0.334, -0.108], [0.122, 0.334, -0.108], 0.0110, 8), bentTube([[0.116, 0.334, -0.108], [0.124, 0.322, -0.050], [0.132, 0.302, 0.030], [0.140, 0.298, 0.042]], 0.0056, { bend: 0.02, steps: 2, radial: 6 }),

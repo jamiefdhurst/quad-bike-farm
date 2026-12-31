@@ -46,6 +46,43 @@ const CASTINGS = stained(MAT.engine);
 const COVERS = stained(MAT.alloy);
 const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of baler twine on the rack
 
+/**
+ * Leaves out the triangles nobody can see: a piece turned about an axis closes its end at a tenth of a millimetre from it, so every other triangle there has two
+ * corners on top of each other. The ring of those corners is drawn in to its middle, so no slit is left. What the clock and the chain share with other bikes is
+ * left alone. (These paid for the gaiters' folds and the front hub's flange.)
+ */
+function dropSlivers(o: THREE.Object3D, done = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()): void {
+  if (o.name === 'dash' || o.name === 'chainDrive') return;
+  const from: unknown = o instanceof THREE.Mesh ? o.geometry : null;
+  if (o instanceof THREE.Mesh && from instanceof THREE.BufferGeometry && done.has(from)) o.geometry = done.get(from);
+  else if (o instanceof THREE.Mesh && from instanceof THREE.BufferGeometry && !from.groups.length) {
+    const { index } = from;
+    const at = Array.from({ length: from.attributes.position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(from.attributes.position, i));
+    const kept: number[] = [];
+    const ends: THREE.Vector3[] = []; // a corner of each one left out, by its closed end
+    const n = index ? index.count : at.length;
+    for (let i = 0; i < n; i += 3) {
+      const [p, q, r] = [i, i + 1, i + 2].map((k) => (index ? index.getX(k) : k));
+      const close = [[p, q], [q, r], [r, p]].find(([a, b]) => at[a].distanceTo(at[b]) < SLIVER);
+      if (!close) kept.push(p, q, r);
+      else if (!ends.some((e) => e.distanceTo(at[close[0]]) < SLIVER)) ends.push(at[close[0]].clone());
+    }
+    if (kept.length < n) {
+      const g = from.clone().setIndex(kept);
+      for (const end of ends) {
+        const ring = at.flatMap((v, i) => (v.distanceTo(end) < SLIVER ? [i] : []));
+        const middle = new THREE.Box3().setFromPoints(ring.map((i) => at[i])).getCenter(new THREE.Vector3());
+        for (const i of ring) g.attributes.position.setXYZ(i, middle.x, middle.y, middle.z);
+      }
+      o.geometry = index ? g : g.toNonIndexed();
+      done.set(from, o.geometry);
+    }
+  }
+  for (const child of o.children) dropSlivers(child, done);
+}
+/** Two corners nearer than this, in metres, are one: the ring is 0.2 mm across. */
+const SLIVER = 0.00025;
+
 function buildWheel(w: { front: boolean }) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
@@ -88,7 +125,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   addShepherdPegs(root, MAT);
   const stands = addShepherdStands(root, MAT);
   quad.userData.stand = (down: number, wheelAt: readonly number[]) => poseShepherdStands(stands, down, wheelAt); // quad.ts says how far down they are
-  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.07, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on the ends of her own pegs, her right shin clear of the exhaust's heat shield, and side-saddle out past it (#611)
+  addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.07, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on the ends of her own pegs, her right shin clear of the silencer's guard, and side-saddle out past it (#611)
 
   // The bars and the upper fork, turning with the steering; the headlamp, the front rack and mudguard, the speedo and the pod's mount are on them.
   const bars = new THREE.Group();
@@ -129,7 +166,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, AG_PILLION.y, AG_PILLION.z);
-  // The seat rises to a hump behind (#2339), the front of the rack beside it, and her feet on the low pegs draw her thighs down: she sits up on it.
+  // The seat rises to a hump behind (#2339), the front of the rack beside it: she sits up on it.
   pillionAnchor.userData.perch = { forward: 0, drop: -AG_PILLION.lift };
   root.add(pillionAnchor);
   const pillionCameraAnchor = new THREE.Object3D();
@@ -158,6 +195,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   quad.userData.tailMaterial.color.setHex(0xa3181a); // its lens is a clear red one, bright with the lamp off
   mergeStatic(root);
   mergeStatic(bars);
+  dropSlivers(quad);
   ageBike(root, [paint, CASTINGS, COVERS]);
   // From across the farm its cables, small castings and clips aren't to be made out, nor the chain shut in its case, so they are left out there (world/farDetail.ts).
   const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.plastic, MAT.hole, COVERS];

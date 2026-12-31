@@ -66,7 +66,7 @@ const NOOK = 0.12;
 
 /** The tank with its cap set over to the left, the pads down its flanks and its stickers; and the covers under the seat with theirs, printed on the one sheet. */
 export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
-  const shell = bothSides(netSkin(fairNet(tankNet(), { along: 2, across: 1 }), { crease: 0.55 }));
+  const shell = bothSides(netSkin(fairNet(tankNet(), { along: 2, across: 1 }), { crease: 1.0 }));
   const tank = put(shell, paint, root, 'tank');
   tank.updateMatrixWorld(true);
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {

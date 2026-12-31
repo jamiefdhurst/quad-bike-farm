@@ -53,7 +53,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
   ]), MAT.alloy, root, 'clutchCover');
   // The oil's filler, and the horn.
   put(merged([
-    boss(-1, 0.100, 0.487, -0.112, [[0.0001, -0.0160], [0.0125, -0.0160], [0.0125, 0.0150], [0.0100, 0.0180], [0.0001, 0.0180]], 7), ...[0, 1].map((i) => rib(0.0060, i ? 0.0050 : 0.0230, i ? 0.0230 : 0.0050, -0.117, 0.487, -0.112)), // the oil's plug with its dipstick
+    boss(-1, 0.100, 0.487, -0.112, [[0.0001, -0.0160], [0.0125, -0.0160], [0.0125, 0.0150], [0.0100, 0.0180], [0.0001, 0.0180]], 7), rib(0.0130, 0.0250, 0.0050, -0.1215, 0.487, -0.112), // the oil's plug with its dipstick and the one upright wing it is turned by
     boss(-1, 0.0260, 0.666, 0.182, [[0.0001, 0], [0.0290, 0], [0.0290, 0.0130], [0.0240, 0.0180], [0.0001, 0.0170]], 12), rod([-0.030, 0.666, 0.186], [0, 0.680, 0.262], 0.0060, 5), // the horn, under the nose of the tank off the front tube
   ]), MAT.plastic, root);
   put(merged([rod([-0.036, 0.480, 0.112], [0.062, 0.480, 0.112], 0.0245, 12), rod([0.060, 0.480, 0.112], [0.078, 0.480, 0.112], 0.0190, 10)]), MAT.alloy, root, 'starterMotor'); // low on the front of the crankcase
@@ -78,7 +78,7 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
     ...Array.from({ length: B.fins }, (_, i) => fin(0.124 + Math.min(i, 3) * 0.004, 0.142 + Math.min(i, 3) * 0.004, 0.012 + i * B.gap)),
     ...[1, -1].flatMap((x) => [1, -1].map((z) => rod([x * 0.047, 0.004, z * 0.047], [x * 0.047, top, z * 0.047], 0.0060, 5))), box(0.020, top - 0.010, 0.060, 0.050, top / 2, -0.004, 0.003), // the studs, and the cam chain's tower on the left
   ]), MAT.engine, barrel);
-  put(box(0.096, top, 0.108, 0, top / 2, 0, 0.012), CHARCOAL(), barrel); // the barrel itself, in shadow between its fins
+  put(box(0.096, top, 0.108, 0, top / 2, 0, 0.012), SATIN(), barrel); // the barrel itself, in shadow between its fins
   // The head: three deeper fins, the cam's box over them with a round cover each end and a square one over each valve.
   const H = top + 0.002;
   put(merged([
@@ -208,7 +208,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   put(merged([guard,
     turned([0, 0.001, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe, in behind the guard
     new THREE.BoxGeometry(0.012, 0.060, 0.030).translate(0.030, long * 0.42, -0.020), new THREE.BoxGeometry(0.012, 0.040, 0.030).translate(0.030, long * 0.86, -0.020),
-  ]), CHARCOAL(), can, 'silencer');
+  ]), SATIN(), can, 'silencer');
   partMark(can, 'exhaustJoint', 0, 0, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
   put(merged([turned([0, long - 0.004, 0], [0, long + 1, 0], [[0.0240, 0], [0.0240, 0.040], [0.0205, 0.040], [0.0200, 0.006]], 12), ...[0.160, 0.323].map((y) => hexBolt([0, y, 0.0420], [0, y, 0.0640], 0.0085))]), MAT.steel, can, 'silencerTip');
   put(merged([
@@ -225,15 +225,15 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const upright = new THREE.Vector3().crossVectors(new THREE.Vector3(-1, 0, 0), u);
   const cells = Array.from({ length: 13 }, (_, i) => -l / 2 + (i / 12) * l);
   const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.5, (v) => v * v * 26, 0.0040, 0.016, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
-  put(merged([shield, ...[0.045, 0.955].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), CHARCOAL(), root, 'heatShield');
+  put(merged([shield, ...[0.045, 0.955].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), SATIN(), root, 'heatShield');
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.copy(to).addScaledVector(dir, 0.040);
   root.add(tip);
 }
 
-/** The two pierced guards' grey plastic, over the black of the pipe and the can. */
-const CHARCOAL = (): THREE.Material => paletteMaterial('plastic', { colour: 0x4c4f53 });
+/** The two pierced guards' satin black plastic, a shade up from the flat black of the can so their slots show, and the barrel in the shadow of its fins. */
+const SATIN = (): THREE.Material => paletteMaterial('plastic', { colour: 0x2a2c2e });
 
 /** The same triangles turned over, after a mirror. */
 function flip(g: THREE.BufferGeometry): THREE.BufferGeometry {
