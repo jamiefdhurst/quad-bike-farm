@@ -89,6 +89,7 @@ const _e = new THREE.Euler(0, 0, 0, 'XZY');
 const _qe = new THREE.Quaternion();
 const _qa = new THREE.Quaternion();
 const _qr = new THREE.Quaternion();
+const _qf = new THREE.Quaternion(); // a hand frame's turn, until the next is asked for
 const _qri = new THREE.Quaternion();
 const _origin = new THREE.Vector3();
 const _target = new THREE.Vector3();
@@ -446,17 +447,17 @@ export class CharacterRig implements OutfitRig {
     }
   }
 
-  /** Where a hand frame is in the world: its origin and its turn. */
+  /** Where a hand frame is in the world: its origin and its turn, both good until the next one is asked for. */
   handFrame(name: string): { origin: THREE.Vector3, q: THREE.Quaternion } | null {
     if (name === 'seat') {
       if (!this.poseSeat) return null;
       this.poseSeat.getWorldPosition(_origin);
-      return { origin: _origin, q: this.poseSeat.getWorldQuaternion(new THREE.Quaternion()) };
+      return { origin: _origin, q: this.poseSeat.getWorldQuaternion(_qf) };
     }
     const bone: THREE.Bone | undefined = this.bones[name === 'chest' ? 'Spine2' : 'Hips'];
     if (!bone) return null;
     bone.getWorldPosition(_origin);
-    return { origin: _origin, q: _qr };
+    return { origin: _origin, q: this.root.getWorldQuaternion(_qf) }; // her own heading, whoever was posed last
   }
 
   /** Turns neck and head toward lookTarget, shared between them, plus any headYaw offset. */

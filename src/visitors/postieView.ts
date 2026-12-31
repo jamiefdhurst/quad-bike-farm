@@ -660,8 +660,7 @@ export class PostieFigure {
   fromChest(o: THREE.Object3D | null, none: number[]): number[] {
     const chest = this.rig.handFrame('chest');
     if (!chest || !o) return none;
-    // Her own heading, not the frame's: that is the last figure posed, which before her own update is one of the girls.
-    return o.getWorldPosition(_a).sub(chest.origin).applyQuaternion(this.rig.root.getWorldQuaternion(_q).invert()).toArray();
+    return o.getWorldPosition(_a).sub(chest.origin).applyQuaternion(chest.q.invert()).toArray();
   }
 
   /** A point on the free edge of the Crag's back door at its handle's height, carried on the door so it swings with it; made once per body. */
