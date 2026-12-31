@@ -4,6 +4,8 @@ import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createGroundPlan, paintGround, paintContext, hash01, itemRandom } from '../src/world/groundTexture.ts';
+import { cutTiles, groundBounds } from '../src/world/groundTiles.ts';
+import { paintWindow } from '../src/world/groundPaint.ts';
 
 // What is painted over the ground, drawn through a stand-in canvas that records each rectangle and ellipse as it lands on the ground (in metres),
 // to show that one window paints what the next does where they overlap: the ground is painted a tile at a time, and a seam is where they would differ.
@@ -98,6 +100,59 @@ describe('painting the ground a window at a time', () => {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThan(1);
     }
+  });
+});
+
+describe('the pit\'s haul road, painted in every window it crosses (#1566)', () => {
+  // The lead-in runs from the lane gate to the lip, and the tile the gate is in holds none of the bowl: the road was painted only where the bowl was, so its first 13 m were grass.
+  /** The widths, in metres, that the road's gravel is stroked over (x, z) when the window `win` is painted. */
+  const gravelOver = (win, x, z) => {
+    const s = 10;
+    const rec = record(win, s);
+    const held = { strokeStyle: '', lineWidth: 0 };
+    let line = [];
+    const widths = [];
+    const ctx = new Proxy(rec.ctx, {
+      get: (target, name) => {
+        if (name === 'beginPath') return () => { line = []; };
+        if (name === 'moveTo' || name === 'lineTo') return (px, pz) => { line.push([win.minX + px / s, win.minZ + pz / s]); };
+        if (name === 'stroke') {
+          return () => {
+            if (held.strokeStyle !== '#c8bb98') return;
+            const d = Math.min(...line.slice(1).map(([bx, bz], i) => {
+              const [ax, az] = line[i];
+              const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1)));
+              return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az));
+            }));
+            if (d < held.lineWidth / s / 2 - 0.4) widths.push(held.lineWidth / s);
+          };
+        }
+        return target[name];
+      },
+      set: (target, name, v) => { if (name in held) held[name] = v; target[name] = v; return true; },
+    });
+    for (const _ of paintGround(plan, paintContext(ctx, win, s)));
+    return widths;
+  };
+
+  it('from the lane gate\'s line in, on the farm\'s own tiles, whichever of them hold the bowl', () => {
+    const quarry = plan.fields.quarry;
+    const { gate } = quarry;
+    const tiles = cutTiles(groundBounds(LAYOUT)).tiles;
+    const on = [];
+    for (let i = 0; i <= 40; i++) {
+      const k = quarry.roadPoints.findIndex((p) => p.at > i);
+      const [a, b] = [quarry.roadPoints[k - 1], quarry.roadPoints[k]];
+      if (b.t > 0) break; // over the lip
+      const f = (i - a.at) / (b.at - a.at);
+      const road = { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f, at: i };
+      const tile = tiles.find((t) => road.x >= t.minX && road.x < t.maxX && road.z >= t.minZ && road.z < t.maxZ);
+      on.push({ ...road, tile });
+    }
+    expect(Math.hypot(on[0].x - gate.x, on[0].z - gate.z)).toBeLessThan(0.01);
+    expect(on.filter((p) => p.at <= 10).length).toBeGreaterThan(8);
+    expect(new Set(on.map((p) => p.tile.id)).size).toBeGreaterThan(1); // the gate's tile and the bowl's
+    for (const p of on.filter((_, i) => i % 3 === 0)) expect(gravelOver(paintWindow(p.tile), p.x, p.z), `the road ${p.at.toFixed(0)} m in from the gate`).toEqual([quarry.roadHalf * 2]);
   });
 });
 

@@ -15,7 +15,7 @@ import { buildCottage, buildPub, buildCarPark, buildShop, buildGarage } from './
 import { buildHouse } from './villageHouses.ts';
 import { lampSpots, limitSignSpots, giveWaySpot, HOUSE_DESIGNS, VILLAGE_SOLID } from './villagePlaces.ts';
 import { buildFarm, apronTop } from './villageFarm.ts';
-import { frontPaving, pavementEdgeAt, pavingRows, streetTurnAt, UNDER_PAVEMENT, type FrontPaving } from './villageFronts.ts';
+import { benchPadLift, frontPaving, pavementEdgeAt, pavingRows, streetTurnAt, UNDER_PAVEMENT, type FrontPaving } from './villageFronts.ts';
 import { BENCH_PAD } from './streetCastings.ts';
 import { LANE_GARDEN_GROUND } from './laneGardenProps.ts';
 import { gardenPaving } from './streetGardens.ts';
@@ -192,7 +192,7 @@ function benchPad({ S, M, heights }: Pick<VillageContext, 'S' | 'M' | 'heights'>
   const cx = S.v.farBench.x;
   const at = (x: number, out: number, sunk = 0): SheetVertex => { // `out` m behind the pavement's back edge
     const z = pavementEdgeAt(S, x, false) - out;
-    const top = PAVEMENT_LIFT - UNDER_PAVEMENT.below + (TERRACE_LIFT - PAVEMENT_LIFT + UNDER_PAVEMENT.below) * clamp01(out / 0.3);
+    const top = benchPadLift(out, TERRACE_LIFT, PAVEMENT_LIFT - UNDER_PAVEMENT.below);
     return { x, y: heights.heightAt(x, z) + (sunk ? -0.05 : top), z, u: x / 1.2, v: z / 1.2 };
   };
   const along = Array.from({ length: 6 }, (_, i) => cx - half + (i / 5) * 2 * half);

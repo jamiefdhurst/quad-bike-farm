@@ -6,10 +6,12 @@ import { canvasTexture } from './outbuildingProps.ts';
 import type { CanvasTexture } from 'three';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
-import { tarmacAt, rutDip, bellmouthHalf, raggedEdge, ENTRANCE } from './pitEntrance.ts';
+import { streamFor } from './propStreams.ts';
+import { tarmacAt, rutDip, bellmouthHalf, raggedEdge, intoRoad, ENTRANCE } from './pitEntrance.ts';
 
-/** Where the bellmouth's texture lies over it: `v` metres either way along the gate, and from `u0` metres inside the gate to `pad` past the lane's edge. */
-export const BELLMOUTH_UV = { v: 10, u0: -1.2, pad: 0.6 };
+/** Where the bellmouth's texture lies over it: `v` metres either way along the gate, and from `u0` metres inside the gate to `pad` past the lane's edge; and from where
+ * its marks are dealt from the farm's own numbers (`dealt`): what is inside that has numbers of its own, so nothing made after it moves (#1566). */
+export const BELLMOUTH_UV = { v: 10, u0: -3.2, dealt: -1.2, pad: 0.6 };
 
 /** The texture's [u, v] at (u, v) in the gate's frame, for a bellmouth reaching `reach` m to the lane. */
 export const bellmouthUv = (u: number, v: number, reach: number): number[] => [(v + BELLMOUTH_UV.v) / (2 * BELLMOUTH_UV.v), (u - BELLMOUTH_UV.u0) / (reach + BELLMOUTH_UV.pad - BELLMOUTH_UV.u0)];
@@ -57,7 +59,7 @@ export function bellmouthTexture(random: () => number, { reach, puddles }: { rea
     // The tarmac, cell by cell where it still holds, with a crumbled grey rim where it is breaking up.
     // Each cell a little bigger than its spacing and knocked off the grid, so the broken edge reads as crumbled stone and not as squares.
     const cell = 0.07;
-    for (let u = BELLMOUTH_UV.u0; u < reach + BELLMOUTH_UV.pad; u += cell) {
+    for (let u = BELLMOUTH_UV.dealt; u < reach + BELLMOUTH_UV.pad; u += cell) {
       for (let v = -BELLMOUTH_UV.v; v < BELLMOUTH_UV.v; v += cell) {
         const t = tarmacAt(u, v, reach) + (random() - 0.5) * 0.07;
         if (t < 0.42) continue;
@@ -72,7 +74,7 @@ export function bellmouthTexture(random: () => number, { reach, puddles }: { rea
     }
     // Aggregate showing through the tarmac, and its cracks.
     for (let i = 0; i < 9000; i++) {
-      const u = BELLMOUTH_UV.u0 + random() * (reach + 1);
+      const u = BELLMOUTH_UV.dealt + random() * (reach + 1);
       const v = (random() - 0.5) * 2 * BELLMOUTH_UV.v;
       if (tarmacAt(u, v, reach) < 0.55) continue;
       const [x, y] = toPx(u, v);
@@ -95,7 +97,7 @@ export function bellmouthTexture(random: () => number, { reach, puddles }: { rea
       ctx.stroke();
     }
     // The ruts: worn muddy lines through it all, darkest in the middle of each.
-    for (let u = BELLMOUTH_UV.u0; u < reach; u += 0.06) {
+    for (let u = BELLMOUTH_UV.dealt; u < reach; u += 0.06) {
       for (let v = -ENTRANCE.rut - 0.4; v <= ENTRANCE.rut + 0.4; v += 0.06) {
         const d = rutDip(v) / ENTRANCE.rutDip;
         if (d < 0.05) continue;
@@ -137,9 +139,10 @@ export function bellmouthTexture(random: () => number, { reach, puddles }: { rea
       ctx.fillStyle = `rgba(${c},${c - 6},${c - 18},${0.45 + random() * 0.3})`;
       ctx.fillRect(x, y, 1.5 + random() * 2, 1.5 + random() * 2);
     }
+    paintIntoRoad(ctx, toPx, pxPerM);
     // Moss and grass in the cracks at the very edge, where nothing runs over it.
     for (let i = 0; i < 2400; i++) {
-      const u = BELLMOUTH_UV.u0 + random() * (reach + 1);
+      const u = BELLMOUTH_UV.dealt + random() * (reach + 1);
       const side = random() < 0.5 ? -1 : 1;
       const v = side * (bellmouthHalf(u, reach) + raggedEdge(u, side) - random() * random() * 0.35);
       const [x, y] = toPx(u, v);
@@ -147,6 +150,49 @@ export function bellmouthTexture(random: () => number, { reach, puddles }: { rea
       ctx.fillRect(x, y, 2 + random() * 2, 2 + random() * 3);
     }
   });
+}
+
+/**
+ * The hardcore inside the gate going over to the haul road (#1566): crumbs of the road's pale gravel, thicker and thicker over the grey, and its ruts coming in
+ * from the lorries' track to where the haul road's own are painted (groundTexture.ts `paintHaulRoad`), whose colours these are.
+ */
+function paintIntoRoad(ctx: CanvasRenderingContext2D, toPx: (u: number, v: number) => [number, number], pxPerM: number): void {
+  const random = streamFor('pitBellmouthInner');
+  const step = 0.06;
+  const crumb = (u: number, v: number, size: number, colour: string): void => {
+    const [x, y] = toPx(u + (random() - 0.5) * step, v + (random() - 0.5) * step);
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    ctx.arc(x, y, (size * pxPerM) / 2, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const wide = ENTRANCE.hardcore + 0.5;
+  for (let u = BELLMOUTH_UV.u0; u < 0.8; u += step) {
+    const over = intoRoad(u);
+    const rut = ENTRANCE.rut + (0.8 - ENTRANCE.rut) * over;
+    // The road's gravel as it is painted there, soft, and loose crumbs of it only where it is thinning out over the hardcore.
+    const [x0, y0] = toPx(u, -wide);
+    ctx.fillStyle = `rgba(191,180,149,${over ** 1.5})`;
+    ctx.fillRect(x0, y0 - step * pxPerM, 2 * wide * pxPerM, step * pxPerM);
+    for (let v = -wide; v < wide; v += step) {
+      const g = (random() - 0.5) * 14;
+      const patch = 0.16 * Math.sin(u * 5.1 + v * 3.3) + 0.12 * Math.sin(v * 7.7 - u * 2.9);
+      if (random() < over * 1.25 + (over > 0.02 ? patch : 0)) crumb(u, v, step * (0.8 + random() * 0.9), `rgba(${191 + g},${180 + g},${149 + g},${0.95 - 0.55 * over})`);
+      const d = Math.abs(Math.abs(v) - rut);
+      if (over > 0.05 && d < 0.3) crumb(u, v, step * 2.2, `rgba(${138 + g * 0.4},${125 + g * 0.4},${98 + g * 0.4},${0.42 * over * (1 - (d / 0.3) ** 2)})`);
+    }
+  }
+  // Its stones, light and dark, as the haul road's flecks.
+  for (let i = 0; i < 170; i++) {
+    const u = BELLMOUTH_UV.u0 + random() * 3.4;
+    const v = (random() - 0.5) * 2 * wide;
+    if (random() < intoRoad(u)) crumb(u, v, 0.06 + random() * 0.1, random() < 0.5 ? 'rgba(238,232,214,0.45)' : 'rgba(96,86,68,0.4)');
+  }
+  for (let i = 0; i < 260; i++) {
+    const u = BELLMOUTH_UV.u0 + random() * (BELLMOUTH_UV.dealt - BELLMOUTH_UV.u0);
+    const side = random() < 0.5 ? -1 : 1;
+    crumb(u, side * (ENTRANCE.hardcore + raggedEdge(u, side) - random() * random() * 0.35), 0.05 + random() * 0.04, `rgba(${66 + random() * 30},${92 + random() * 36},${42 + random() * 18},${0.3 + random() * 0.35})`);
+  }
 }
 
 /** A rusty steel plate texture, one tile 2 m square: orange and brown blotches, streaks, and the odd pale patch of old paint. */

@@ -19,7 +19,7 @@ import { BENCH, SLATS } from './streetCastings.ts';
 import { stripedLawn } from './streetGardenProps.ts';
 import { streetBench } from './villageFurniture.ts';
 import { flowerClump } from './villageKit.ts';
-import { chainSpans, greenChain, greenLawn, greenSpots, greenWorn, BED, GREEN_SOLID, MEMORIAL, NOTICE_BOARD, PLAQUE, POST } from './villageGreen.ts';
+import { chainSpans, greenChain, greenLawn, greenSpots, greenWorn, BED, BENCH_FLAGS, GREEN_SOLID, MEMORIAL, NOTICE_BOARD, PLAQUE, POST } from './villageGreen.ts';
 import { CHAIN_PATCH, GREEN_PATCHES, GREEN_SHEET, greenSheetMaterial } from './villageGreenTextures.ts';
 import type { VillageContext } from './villageBuildings.ts';
 
@@ -28,9 +28,8 @@ type GroundOf = (x: number, z: number) => number;
 type Placed = { x: number, z: number, yaw: number };
 
 const TAU = Math.PI * 2;
-/** m over the drawn ground: the mown grass, and the flags the bench is on. */
-const LIFT = { lawn: 0.05, flags: 0.032 };
-const FLAGS_TOP = LIFT.flags + 0.042; // (layFlags lays them 4 cm over what it is given)
+/** m over the drawn ground: the mown grass. */
+const LIFT = { lawn: 0.05 };
 
 const put = (g: THREE.Object3D, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh => {
   const m = new THREE.Mesh(geo, mat);
@@ -292,9 +291,9 @@ function plaque(): THREE.Mesh {
 export function buildGreenBench(ctx: GreenContext): void {
   const { bench } = greenSpots(ctx.S);
   const ground = groundOf(ctx);
-  streetBench({ ...ctx, heights: { heightAt: ground } }, bench, bench.yaw, FLAGS_TOP).add(plaque());
+  streetBench({ ...ctx, heights: { heightAt: ground } }, bench, bench.yaw, BENCH_FLAGS.top).add(plaque());
   const { g, at } = standing(ctx, 'green-flags', bench);
-  const { flags } = layFlags({ r: { minX: -1.16, maxX: 1.16, minZ: -0.52, maxZ: 0.98 } }, (x, z) => at(x, z) + LIFT.flags);
+  const { flags } = layFlags({ r: BENCH_FLAGS }, (x, z) => at(x, z) + BENCH_FLAGS.lift);
   put(g, mergeGeometries(flags), ctx.M.paving).userData.noShadow = true;
 }
 

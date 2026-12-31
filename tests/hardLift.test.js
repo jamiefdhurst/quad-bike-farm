@@ -10,6 +10,12 @@ import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
 import { frontPaving } from '../src/world/villageFronts.ts';
 import { gardenPaving } from '../src/world/streetGardens.ts';
+import { benchPadAt, pavementEdgeAt } from '../src/world/villageFronts.ts';
+import { BENCH_FLAGS, greenSpots } from '../src/world/villageGreen.ts';
+import { BENCH_PAD } from '../src/world/streetCastings.ts';
+import { frontPath, houseToWorld } from '../src/world/houseGarden.ts';
+import { busStops, inShelter, slabTop, SHELTER } from '../src/world/busStops.ts';
+import { KIOSK } from '../src/world/phoneKiosk.ts';
 import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.ts';
 
@@ -28,6 +34,7 @@ let world;
 let lift;
 let bounds;
 let pavements;
+let solids; // the boxes the village's builders make solid, each { x, y, z, hx, hy, hz, yaw }
 beforeAll(async () => {
   vi.stubGlobal('document', { createElement: () => fakeCanvas() });
   await RAPIER.init();
@@ -38,6 +45,8 @@ beforeAll(async () => {
     const road = net.road(id);
     if (road) buildRoadMesh({ scene: c.scene, road, points: net.pointsAlong(id, { step: 1 }), heights: c.heights, texture: tex });
   }
+  solids = [];
+  c.fixedBox = (x, y, z, hx, hy, hz, yaw = 0) => solids.push({ x, y, z, hx, hy, hz, yaw });
   buildVillage(c);
   c.scene.updateMatrixWorld(true);
   drawn = [];
@@ -253,6 +262,101 @@ describe('a car driven up off the street stands on the paving before a building 
     const pub = terraceOf('pub');
     const back = Math.sign(pub.from - pub.to(pub.minX));
     expect(lift.liftAt(pub.minX - HARD_REACH - 0.2, pub.from + back * (HARD_REACH + 0.2))).toBe(0);
+  });
+});
+
+/** Each place on a local rectangle, `by` parts across and `along` parts out from its middle, in the world by `to`. */
+const over = (r, to, across = [0.1, 0.3, 0.5, 0.7, 0.9], along = across) => across.flatMap((i) => along.map((k) => to(r.minX + (r.maxX - r.minX) * i, r.minZ + (r.maxZ - r.minZ) * k)));
+
+describe('a wheel on the village\'s small paving stands on it (#1566)', () => {
+  /** How far off the drawn surface a wheel stands at each place, and how far that surface is over the plain ground. */
+  const standOff = (name, places, within, meshes, solid = []) => {
+    const middle = places[Math.floor(places.length / 2)];
+    const collider = heightfieldAround(middle.x, middle.z, 14);
+    const boxes = solid.map((b) => world.createCollider(RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation({ x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) })));
+    const ray = (p, o) => o.castRay(new RAPIER.Ray({ x: p.x, y: c.heights.heightAt(p.x, p.z) + 2, z: p.z }, { x: 0, y: -1, z: 0 }), 5, true);
+    for (const p of places) {
+      const ground = c.heights.heightAt(p.x, p.z);
+      const hits = boxes.map((o) => ray(p, o)).filter((t) => t !== null && t >= 0).map((t) => ground + 2 - t);
+      const stands = Math.max(physicsAt(collider, p.x, p.z), ...hits);
+      const seen = p.y ?? drawnAt(p.x, p.z, meshes);
+      expect(Math.abs(stands - seen), `${name} at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}): ${((stands - seen) * 100).toFixed(1)} cm off`).toBeLessThan(within);
+    }
+    for (const o of [collider, ...boxes]) world.removeCollider(o, false);
+  };
+  const paving = () => drawn.filter((o) => o.geometry.getAttribute('position') && o.material.map && o.material === pavingOf());
+  const pavingOf = () => drawn.find((o) => o.parent?.name === 'green-flags').material;
+
+  it('on the flags under the green\'s bench', () => {
+    const { bench } = greenSpots(villageShape(c.layout));
+    const places = over({ ...BENCH_FLAGS, minZ: 0.35 }, (x, z) => houseToWorld(bench, x, z)); // before the bench, which is solid itself
+    const flags = places.filter((p) => Math.min(...drawnGap(p)) < 0.09); // not in a joint
+    expect(flags.length).toBeGreaterThan(15);
+    standOff('the green\'s flags', flags, 0.025, paving());
+  });
+  /** How far over the ground the paving is drawn at `p`, or nothing in a joint between two flags. */
+  const drawnGap = (p) => new THREE.Raycaster(new THREE.Vector3(p.x, c.heights.heightAt(p.x, p.z) + 0.3, p.z), new THREE.Vector3(0, -1, 0), 0, 0.4).intersectObjects(paving(), false).map((h) => h.point.y - c.heights.heightAt(p.x, p.z)).filter((y) => y > 0.02);
+
+  it('on the pad the far bench stands on, up to the pavement', () => {
+    const S = villageShape(c.layout);
+    const x0 = S.v.farBench.x;
+    const places = over({ minX: x0 - BENCH_PAD.half, maxX: x0 + BENCH_PAD.half, minZ: 0.05, maxZ: BENCH_PAD.deep }, (x, out) => ({ x, z: pavementEdgeAt(S, x, false) - out }));
+    for (const p of places) p.y = c.heights.heightAt(p.x, p.z) + benchPadAt(S, p.x, p.z, 0.09, PAVEMENT_LIFT - 0.006).lift;
+    for (const p of places) expect(Math.abs(drawnAt(p.x, p.z, drawn.filter((o) => o.name === 'pavementEnd' && o.material === pavingOf())) - p.y)).toBeLessThan(0.02); // drawn where the numbers say
+    standOff('the far bench\'s pad', places, 0.035);
+  });
+
+  it('on the front path of each of the lane\'s houses, from its door out to the footway', () => {
+    const S = villageShape(c.layout);
+    const homes = S.laneBuildings.filter((b) => b.kind === 'cottage');
+    expect(homes).toHaveLength(3);
+    for (const b of homes) {
+      const path = frontPath(b, S.laneWay);
+      const places = over({ minX: path.x - path.half, maxX: path.x + path.half, minZ: path.from, maxZ: path.to }, (x, z) => houseToWorld(b, x, z), [0.15, 0.5, 0.85], [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.98]);
+      standOff(`${b.id ?? b.design}'s path`, places.filter((p) => drawnGap(p).length), 0.03, paving());
+      expect(places.filter((p) => drawnGap(p).length).length, 'most of it is flags and not joints').toBeGreaterThan(18);
+    }
+  });
+
+  it('on a bus shelter\'s slab, which is a solid step as it is drawn, with no ramp up to it and none of the ground through it', () => {
+    const S = villageShape(c.layout);
+    const { half, back, front } = SHELTER.slab;
+    for (const stop of busStops(S)) {
+      const y = slabTop(stop, c.heights.heightAt);
+      const mid = inShelter(stop, 0, (back + front) / 2);
+      const slab = solids.filter((b) => Math.hypot(b.x - mid.x, b.z - mid.z) < 0.01 && Math.abs(b.hx - half) < 1e-6);
+      expect(slab, `the ${stop.side} slab's own box`).toHaveLength(1);
+      standOff(`the ${stop.side} shelter's slab`, over({ minX: -half, maxX: half, minZ: back, maxZ: front }, (x, z) => ({ ...inShelter(stop, x, z), y }), [0.02, 0.25, 0.5, 0.75, 0.98]), 0.005, null, slab);
+      // Just off its two ends and its back the wheels' ground is the ground you see, or the pavement beside it, and not a ramp.
+      const collider = heightfieldAround(stop.x, stop.z);
+      for (const [x, z] of [[-half - 0.1, back + 0.3], [half + 0.1, back + 0.3], [0, back - 0.1]]) {
+        const p = inShelter(stop, x, z);
+        const paved = [0.02, 0.06].some(() => drawnGap(p).length);
+        if (!paved) expect(physicsAt(collider, p.x, p.z) - c.heights.heightAt(p.x, p.z), `the ground beside the ${stop.side} slab`).toBeLessThan(0.1);
+      }
+      world.removeCollider(collider, false);
+    }
+  });
+
+  it('nowhere on the telephone kiosk\'s slab, as the kiosk is solid out past every edge of it', () => {
+    const S = villageShape(c.layout);
+    const box = solids.filter((b) => Math.hypot(b.x - S.v.phone.x, b.z - S.v.phone.z) < 0.01);
+    expect(box).toHaveLength(1);
+    expect(Math.min(box[0].hx, box[0].hz)).toBeGreaterThanOrEqual(KIOSK.slab.half);
+    expect(box[0].y - box[0].hy).toBeLessThan(c.heights.heightAt(S.v.phone.x, S.v.phone.z) + PAVEMENT_LIFT); // from down in the pavement
+  });
+
+  it('asked for only within the raise\'s boxes, and nothing past its reach', () => {
+    const S = villageShape(c.layout);
+    const boxes = lift.boxes();
+    const held = (p) => boxes.some((b) => p.x >= b.minX && p.x <= b.maxX && p.z >= b.minZ && p.z <= b.maxZ);
+    const { bench } = greenSpots(S);
+    const homes = S.laneBuildings.filter((b) => b.kind === 'cottage').map((b) => [b, frontPath(b, S.laneWay)]);
+    for (const [b, r] of [[bench, BENCH_FLAGS], ...homes.map(([h, p]) => [h, { minX: p.x - p.half, maxX: p.x + p.half, minZ: p.from, maxZ: p.to }])]) {
+      for (const x of [r.minX - 0.9, r.maxX + 0.9]) for (const z of [r.minZ, r.maxZ]) expect(held(houseToWorld(b, x, z))).toBe(true);
+    }
+    const behind = houseToWorld(bench, 0, BENCH_FLAGS.minZ - HARD_REACH - 0.2);
+    expect(lift.liftAt(behind.x, behind.z)).toBe(0);
   });
 });
 

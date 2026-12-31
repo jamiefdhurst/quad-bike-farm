@@ -2,6 +2,7 @@
 // before each house from them (#1562) as well as handing them on. Pure: no Three.js, no DOM.
 
 import type { Bounds } from './polygons.ts';
+import { FOOTWAY } from './laneFootway.ts';
 
 /** What a house's gardens are laid out from. */
 export interface GardenHouse { x: number; z: number; halfX: number; halfZ: number; yaw?: number | null; kind?: string; design?: string; approach?: boolean; plot?: { minZ: number, maxZ: number } | null }
@@ -21,6 +22,27 @@ const HEDGE_TO_POST = 0.07;
 
 /** A lane house's front garden: its hedge `depth` m out from the front wall, running `reach` m either side of the door and stopping `gap` m short of it for the gate. */
 export const FRONT_GARDEN = { depth: 8.5, reach: 11.5, gap: 0.9 };
+
+/** A lane house's front path in its own frame: flags `half` m either side of `x`, from `from` to `to` out from the house, and how far over the ground their tops are, `lift(z)`, with how much of that is the climb to the footway, `up(z)`. */
+export interface FrontPath { x: number; half: number; from: number; to: number; flags: number; up(z: number): number; lift(z: number): number }
+
+/** m: a flag's top over the ground it is laid on. */
+const FLAG_TOP = 0.035;
+
+/** The flagged path from a lane house's doorstep through its gate and on over the verge to the lane's footway, `way` (#1520), whose height its last metre and a half comes up to; only to the gate where there is none. */
+export function frontPath(b: Pick<GardenHouse, 'x' | 'halfX' | 'halfZ' | 'design'>, way: { box: Bounds } | null | undefined): FrontPath {
+  const from = b.halfZ + 0.8;
+  const to = way ? b.x - way.box.maxX : from + Math.floor((FRONT_GARDEN.depth - 0.8) / 1.0);
+  const up = (z: number): number => (way ? (FOOTWAY.lift - 0.045) * Math.max(0, 1 - (to - z) / 1.5) : 0);
+  return { x: frontDoorX(b), half: 0.55, from, to, flags: Math.round(to - from), up, lift: (z) => FLAG_TOP + up(z) };
+}
+
+/** A point of the world in a building's own frame: `houseToWorld` the other way. */
+export function worldToHouse(b: { x: number, z: number, yaw?: number | null }, x: number, z: number): { x: number, z: number } {
+  const c = Math.cos(b.yaw ?? 0);
+  const s = Math.sin(b.yaw ?? 0);
+  return { x: (x - b.x) * c - (z - b.z) * s, z: (x - b.x) * s + (z - b.z) * c };
+}
 
 /** A point of a building's own frame (x along its front, z out from it) in the world, turned by its `yaw` as the house's group is. */
 export function houseToWorld(b: { x: number, z: number, yaw?: number | null }, lx: number, lz: number): { x: number, z: number } {

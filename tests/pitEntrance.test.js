@@ -8,7 +8,7 @@ import { createFields } from '../src/world/fields.ts';
 import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { farmPlacements, placementBreaks, placementContext } from '../src/world/farmPlacement.ts';
-import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf } from '../src/world/pitEntrance.ts';
+import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf, intoRoad, hardcoreSink, hardcoreShows } from '../src/world/pitEntrance.ts';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
@@ -42,6 +42,25 @@ describe('where the lane entrance stands', () => {
     expect(at(reach).right - at(reach).left).toBeGreaterThan(16);
     expect(bellmouthHalf(reach, reach)).toBeCloseTo(ENTRANCE.hardcore + ENTRANCE.splay);
     expect(rows[rows.length - 1].u).toBeGreaterThan(reach); // a little under the lane's edge, so no grass shows between
+  });
+  it('meets the haul road: its surface whole along its middle from the gate\'s line to 10 m in, and the hardcore gone over to it and down under it inside the gate (#1566)', () => {
+    const quarry = createQuarry(dealtLayout(LAYOUT, 1));
+    for (let u = 0; u >= -10; u -= 0.1) {
+      const line = Array.from({ length: 81 }, (_, i) => f.at(u, (i - 40) * 0.05)).reduce((a, b) => (quarry.roadNear(a.x, a.z).d < quarry.roadNear(b.x, b.z).d ? a : b));
+      expect(quarry.roadAt(line.x, line.z), `${-u.toFixed(1)} m in`).toBeGreaterThanOrEqual(0.9);
+    }
+    const inner = plan.bellmouth.rows[0];
+    expect(inner.u).toBeCloseTo(-ENTRANCE.inner);
+    expect(intoRoad(inner.u)).toBe(1);
+    expect(intoRoad(1)).toBe(0);
+    for (let v = -3; v <= 3; v += 0.1) {
+      expect(hardcoreSink(inner.u, v)).toBeGreaterThan(0.055); // under the ground it lies 5 cm over, so it has no edge to see
+      expect(hardcoreSink(0, v)).toBe(0); // and as it was from the gate out
+      expect(hardcoreShows(0, v)).toBe(1);
+      for (let u = -ENTRANCE.inner; u < 0; u += 0.05) if (hardcoreSink(u, v) > 0.05) expect(hardcoreShows(u, v)).toBeLessThan(0.05); // gone before it meets the ground, so it leaves no line there
+    }
+    for (const row of plan.bellmouth.rows.filter((r) => r.u < -0.8)) for (const v of [row.left, row.right]) expect(hardcoreShows(row.u, v)).toBeLessThan(0.05); // nor a corner out on the grass
+    for (const row of plan.bellmouth.rows.filter((r) => r.u < 0)) expect(Math.max(-row.left, row.right)).toBeLessThan(quarry.roadHalf + 0.8); // no wider than the road's own fringe
   });
   it('stands the gate\'s posts on the fence\'s strainers at the gap\'s edges, the leaves 4.4 m together between them', () => {
     expect(plan.gateW).toBeCloseTo(4.4);

@@ -35,7 +35,7 @@ import { OLD_VERGE_DRAWS } from './laneVerge.ts';
 import { buildFarHedges, HedgeSwap, leafTint, FAR_HEDGE_TOP, FAR_HEDGE_WIDTH, FAR_HEDGE_END } from './hedgeFar.ts';
 import { worksSignTexture, privatePlateTexture } from './villageTextures.ts';
 import { dangerSignTexture } from './kits/safetySigns.ts';
-import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
+import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, intoRoad, hardcoreSink, hardcoreShows, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
   litterMaterials, addLitter, drapeGeometry, tarmacChunkGeometry,
@@ -919,16 +919,24 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     const b = ground(x0, z0 + 1) * (1 - fx) + ground(x0 + 1, z0 + 1) * fx;
     return Math.max(ground(x, z), a * (1 - fz) + b * fz);
   };
-  const dip = (u: number, v: number): number => rutDip(v) * (1 - 0.5 * tarmacAt(u, v, reach));
+  const dip = (u: number, v: number): number => rutDip(v) * (1 - 0.5 * tarmacAt(u, v, reach)) * (1 - intoRoad(u)) + hardcoreSink(u, v); // (the haul road's ruts are its paint)
   const surface = (u: number, v: number): number => {
     const p = f.at(u, v);
     return drawn(p.x, p.z) + 0.05 - dip(u, v);
   };
   {
-    const geo = drapeGeometry(plan.bellmouth.rows, { frame: f, groundY: drawn, lift: 0.05, dip, cols: 28, uvOf: (u: number, v: number) => bellmouthUv(u, v, reach) });
-    const material = new THREE.MeshStandardMaterial({ map: bellmouthTexture(random, plan), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); // drawn over the ground it lies on, a little way off
+    const geo = drapeGeometry(plan.bellmouth.rows, { frame: f, groundY: drawn, lift: 0.05, dip, cols: 28, uvOf: (u: number, v: number) => bellmouthUv(u, v, reach), skirt: 0.25 }); // its skirt from under where the hardcore goes down inside the gate
+    const shows: number[] = [];
+    const at = geo.getAttribute('position');
+    for (let i = 0; i < at.count; i++) {
+      const p = f.toFrame(at.getX(i), at.getZ(i));
+      shows.push(1, 1, 1, hardcoreShows(p.u, p.v));
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(shows, 4));
+    const material = new THREE.MeshStandardMaterial({ map: bellmouthTexture(random, plan), vertexColors: true, transparent: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); // drawn over the ground it lies on, a little way off
     const drape = new THREE.Mesh(geo, material);
     drape.name = 'bellmouth';
+    drape.renderOrder = -1; // see-through only where it feathers into the haul road: before the puddles on it, and any smoke or rain over it
     drape.receiveShadow = true;
     group.add(drape);
     const tarmac = new THREE.MeshStandardMaterial({ map: tarmacTexture(random), roughness: 0.85 });
