@@ -157,7 +157,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     }
     for (const x of [0.27, 0.65]) tube([x, S.lip - 0.06, S.z0 + 0.03], [x, S.lip - 0.04, S.z0 - 0.034], 0.007, trim.black, root, 7); // the grab rail across it
     tube([0.255, S.lip - 0.04, S.z0 - 0.034], [0.665, S.lip - 0.04, S.z0 - 0.034], 0.0095, trim.black, root, 8);
-    box(0.02, 0.29, 0.13, trim.plastic, S.x1 + 0.008, 1.19, 0.345); // the tray's closed end, by the door
+    box(0.02, 0.29, 0.13, trim.plastic, S.x1 - 0.018, 1.19, 0.345); // the tray's closed end, inside the door's inner sheet
     box(0.02, 0.28, 0.11, trim.plastic, S.x0 + 0.006, 1.205, 0.352); // and its end by the dials
     box(S.x1 - S.x0, 0.24, 0.006, MAT.chassis, (S.x0 + S.x1) / 2, 1.2, wall - 0.004); // the bulkhead behind it, with the vents' levers and the duct up to the screen
     if (fine) {

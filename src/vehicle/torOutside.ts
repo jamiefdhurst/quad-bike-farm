@@ -390,9 +390,10 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     for (const z of [-0.27, -0.09]) fit(0.07, 0.02, 0.022, mats.inner, x - 0.015, 1.155, z, 0.004);
     fit(0.018, 0.026, 0.23, mats.inner, x - 0.052, 1.155, -0.18, 0.007);
     tube([s * (x - 0.012) - hinge[0], 1.02, z0 + 0.012 - hinge[2]], [s * (x + 0.012) - hinge[0], 1.02, z0 - 0.11 - hinge[2]], 0.005, MAT.galv, d, 6);
+    fit(0.024, 0.026, 0.06, paint, x + 0.006, 1.02, z0 - 0.115, 0.003); // the channel on the door it slides in
     // The grab handle you pull yourself in by, slanting across the capping at the front of it.
-    for (const [out, y, z] of [[x - 0.026, 1.155, z0 - 0.16], [cabX(1.29) - 0.032, 1.28, z0 - 0.081]]) fit(0.03, 0.026, 0.026, mats.inner, out, y, z, 0.004);
-    fit(0.02, 0.2, 0.032, mats.inner, x - 0.046, 1.2225, z0 - 0.1175, 0.008).rotation.x = 0.56;
+    for (const [out, w, y, z] of [[x - 0.031, 0.044, 1.155, z0 - 0.16], [cabX(1.28) - 0.032, 0.026, 1.28, z0 - 0.081]]) fit(w, 0.026, 0.026, mats.inner, out, y, z, 0.004); // both feet go out to the door, the lower one further
+    fit(0.02, 0.2, 0.032, mats.inner, x - 0.058, 1.2225, z0 - 0.1175, 0.008).rotation.x = 0.56;
     fit(0.014, 0.046, 0.026, mats.inner, cabX(1.31) - 0.034, 1.304, -0.24, 0.004);
     fit(0.012, 0.016, 0.014, MAT.galv, cabX(1.31) - 0.043, 1.31, -0.24);
     heads([[0.93, z1 + 0.03], [1.0, z1 + 0.03], [0.93, z1 + 0.12], [1.0, z1 + 0.12]].map(([y, z]) => [x - 0.035, y, z]), [-1, 0, 0], 0.01, MAT.galv, { sides: [s], into: d, off: hinge });
