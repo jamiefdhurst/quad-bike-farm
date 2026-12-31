@@ -301,7 +301,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     lever('gearLever', -0.09, 0.13, trim.black, 0.34, 'ball', 0.056, [0.062, 0.006, 0.085, 3]); // tall, a round black knob on it, out of a rubber cone
     lever('transferKnob', 0.035, 0.12, MAT.yellow, 0.17, 'mushroom', 0.04, [0.024, 0.006, 0.03, 2]); // the yellow one, pushed down for four-wheel drive
     lever('diffLockKnob', 0.115, 0.12, MAT.red, 0.21, 'mushroom', 0.04, [0.03, 0.006, 0.045, 2]); // the red one
-    if (fine) box(0.13, 0.004, 0.09, MAT.galv, 0.075, top + 0.0005, 0.12); // the plate they come up through
+    if (fine) box(0.15, 0.004, 0.09, MAT.galv, 0.08, top + 0.0005, 0.12); // the plate they come up through
     addPedals(root, { pivot: [0.98, wall - 0.014], foot: [0.7, 0.3], armMat: trim.black, padMat: trim.black, ribMat: trim.black }); // clutch, brake, accelerator, on arms from under the dash; your feet work them (poseCabControls)
     box(0.42, 0.05, 0.05, trim.black, -0.4, 0.99, wall - 0.022); // the box they hang from
     // The handbrake: a long bare lever with a black grip beside the driver's knee. Down and forward when off; pulled up and back when on.

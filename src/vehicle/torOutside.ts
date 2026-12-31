@@ -391,7 +391,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     fit(0.018, 0.026, 0.23, mats.inner, x - 0.052, 1.155, -0.18, 0.007);
     tube([s * (x - 0.012) - hinge[0], 1.02, z0 + 0.012 - hinge[2]], [s * (x + 0.012) - hinge[0], 1.02, z0 - 0.11 - hinge[2]], 0.005, MAT.galv, d, 6);
     // The grab handle you pull yourself in by, slanting across the capping at the front of it.
-    for (const [out, y, z] of [[x - 0.026, 1.155, z0 - 0.16], [cabX(1.29) - 0.032, 1.29, z0 - 0.075]]) fit(0.03, 0.026, 0.026, mats.inner, out, y, z, 0.004);
+    for (const [out, y, z] of [[x - 0.026, 1.155, z0 - 0.16], [cabX(1.29) - 0.032, 1.28, z0 - 0.081]]) fit(0.03, 0.026, 0.026, mats.inner, out, y, z, 0.004);
     fit(0.02, 0.2, 0.032, mats.inner, x - 0.046, 1.2225, z0 - 0.1175, 0.008).rotation.x = 0.56;
     fit(0.014, 0.046, 0.026, mats.inner, cabX(1.31) - 0.034, 1.304, -0.24, 0.004);
     fit(0.012, 0.016, 0.014, MAT.galv, cabX(1.31) - 0.043, 1.31, -0.24);

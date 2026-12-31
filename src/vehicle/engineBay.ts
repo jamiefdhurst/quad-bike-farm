@@ -337,9 +337,10 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
   for (let i = 0; i < 4; i++) blades.push(new THREE.BoxGeometry(0.05, 0.15, 0.008).translate(0, 0.09, 0).rotateZ((i * Math.PI) / 2 + 0.4).translate(0, yBlock + 0.03, fanZ + 0.02));
   mesh(merge(blades), m.plastic, g); // and blades
   // The dipstick's loop handle, on the right of the block, out of its tube.
-  const dip = [-0.17, yBlock + 0.08, zc + 0.12];
-  mesh(cableGeometry([dip, [-0.18, top - 0.02, zc + 0.14]], 0.007, { sag: 0 }), m.steel, g);
-  mesh(new THREE.TorusGeometry(0.022, 0.005, 6, 14).rotateY(Math.PI / 2).translate(-0.18, top + 0.002, zc + 0.14), tdi ? m.yellow : m.steel, g, 'dipstickLoop');
+  const dipX = tdi ? -0.18 : -0.1475; // the Tor's stands up between its head and the air cleaner's drum
+  const dip = [tdi ? -0.17 : dipX, yBlock + 0.08, zc + 0.12];
+  mesh(cableGeometry([dip, [dipX, top - 0.02, zc + 0.14]], 0.007, { sag: 0 }), m.steel, g);
+  mesh(new THREE.TorusGeometry(0.022, 0.005, 6, 14).rotateY(Math.PI / 2).translate(dipX, top + 0.002, zc + 0.14), tdi ? m.yellow : m.steel, g, 'dipstickLoop');
 
   // The radiator at the front: its core with fins, the top tank and its cap, the cowl round the fan.
   const rz = front - 0.1;
@@ -362,7 +363,6 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
   partMark(g, 'hoseClip', -0.08, rTop + 0.01, rz - 0.05);
   hose([[0.06, yBlock - 0.05, z0 + len + 0.04], [0.14, rBot - 0.02, (z0 + len + rz) / 2], [0.16, rBot - 0.02, rz - 0.05]], 0.022);
   hose([[0.15, yHead - 0.02, z0 + 0.12], [0.25, yHead - 0.04, z0 + 0.02], [0.24, yHead - 0.08, bulkhead + 0.005]], 0.012);
-  if (b.engine === 'petrol') cyl(0.0105, 0.05, m.steel, 0.14, yHead - 0.02, z0 + 0.12, 'x', 10); // the stub on the Tor's head that hose pushes on to
   hose([[0.15, yBlock + 0.05, z0 + 0.2], [0.28, yBlock + 0.02, z0 + 0.05], [0.28, yBlock - 0.02, bulkhead + 0.005]], 0.012);
 
   // The battery in its tray on the left, behind the headlamp: the tray on the inner wing, rusty, the battery, its clamp and terminals.
@@ -393,6 +393,11 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
   // The Series four: the distributor on the left with its cap and four leads to the plugs along the head, the coil on the wing, the
   // carburettor on the right and the air cleaner's drum on the right inner wing, its hose to the carb.
   function petrolParts() {
+    // What the hoses push on to: the thermostat's housing on the head, the top tank's stub and the heater's on the head's side.
+    cyl(0.027, 0.05, m.alloy, 0, yHead + 0.02, z0 + len - 0.024, 'z', 14);
+    cyl(0.0205, 0.05, m.tank, -0.08, rTop + 0.01, rz - 0.055, 'z', 14);
+    cyl(0.0105, 0.05, m.steel, 0.14, yHead - 0.02, z0 + 0.12, 'x', 10);
+    for (const s of [-1, 1]) cyl(0.014, 0.016, m.bakelite, s * (b.inner - 0.025), b.wingTop - 0.08, bulkhead + 0.007, 'z', 12); // the grommets the looms go through the bulkhead by
     const dx = 0.19;
     const dz = zc + 0.05;
     cyl(0.028, 0.12, m.block, dx, yBlock + 0.02, dz, null, 12); // the distributor's body
@@ -405,7 +410,8 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
       mesh(cableGeometry([[dx + Math.cos(a) * 0.028, yBlock + 0.115, dz + Math.sin(a) * 0.028], [0.22, yHead + 0.06, (pz + dz) / 2], end], 0.005, { sag: 0.03 }), m.lead, g);
     }
     cyl(0.03, 0.12, m.steel, b.inner - 0.06, b.wingTop - 0.15, bulkhead + 0.12, null, 12); // the coil, bracketed to the wing
-    mesh(cableGeometry([[b.inner - 0.06, b.wingTop - 0.085, bulkhead + 0.12], [0.25, yHead + 0.08, (bulkhead + 0.12 + dz) / 2], [dx, yBlock + 0.145, dz]], 0.005, { sag: 0.04 }), m.lead, g); // the king lead
+    cyl(0.012, 0.034, m.bakelite, b.inner - 0.06, b.wingTop - 0.075, bulkhead + 0.12, null, 10); // its tower, the lead out of the top
+    mesh(cableGeometry([[b.inner - 0.06, b.wingTop - 0.06, bulkhead + 0.12], [0.25, yHead + 0.08, (bulkhead + 0.12 + dz) / 2], [dx, yBlock + 0.145, dz]], 0.005, { sag: 0.04 }), m.lead, g); // the king lead
     box(0.08, 0.1, 0.09, 0.01, m.alloy, -0.19, yBlock + 0.1, zc - 0.02); // the carburettor
     cyl(0.03, 0.04, m.alloy, -0.19, yBlock + 0.17, zc - 0.02, null, 12); // its float chamber's top
     const ax = -(b.inner - 0.11);
@@ -420,7 +426,7 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
     cyl(0.09, 0.3, m.plastic, ax, b.wingTop - 0.2, rz - 0.3, 'z', 18); // the air cleaner's drum, lying along the right wing
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.15, 'z', 18); // its band
     cyl(0.094, 0.02, m.steel, ax, b.wingTop - 0.2, rz - 0.45, 'z', 18);
-    hose([[ax, b.wingTop - 0.2, rz - 0.46], [ax + 0.05, yBlock + 0.2, zc + 0.04], [-0.19, yBlock + 0.2, zc - 0.02]], 0.03, { ribbed: true });
+    hose([[ax, b.wingTop - 0.2, rz - 0.452], [ax + 0.05, yBlock + 0.2, zc + 0.04], [-0.19, yBlock + 0.2, zc - 0.02]], 0.03, { ribbed: true });
   }
 
   // The 200 diesel: four injectors along the left of the head with their pipes down to the pump, the intercooler on the left, the turbo
