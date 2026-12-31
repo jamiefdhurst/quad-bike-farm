@@ -130,6 +130,16 @@ export function rutDip(v: number): number {
 /** 0..1 how far the hardcore has gone over to the haul road's own gravel at `u`: none on the lane side of the gate, all of it by where it runs out inside (#1566). */
 export const intoRoad = (u: number): number => 1 - smooth(-1.6, 0.7, u);
 
+/**
+ * 0..1 how much of the hardcore shows at (u, v): all of it out from the gate, and inside it feathered away over the haul road's paint before it goes down under the ground,
+ * unevenly along its end and in from its sides, so it has no edge or corner to see (#1566).
+ */
+export function hardcoreShows(u: number, v: number): number {
+  const end = smooth(-1.6, -0.35, u + 0.14 * Math.sin(v * 2.9 + 0.4) + 0.08 * Math.sin(v * 7.1));
+  const side = smooth(0, 0.9, ENTRANCE.hardcore + 0.1 - Math.abs(v));
+  return end * (1 - (1 - side) * smooth(0.1, 0.8, -u));
+}
+
 /** How far below its height over the ground the hardcore lies at (u, v): nothing out from the gate, and down under the haul road's gravel at its inner end, along an uneven line. */
 export const hardcoreSink = (u: number, v: number): number => (1 - smooth(-ENTRANCE.inner, -0.9, u)) * (0.15 + 0.02 * Math.sin(v * 2.3 + 0.7) + 0.014 * Math.sin(v * 5.9));
 
@@ -189,7 +199,7 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
   const rows: Array<{ u: number; left: number; right: number }> = [];
   // From inside the gate, where the hardcore goes down under the haul road (`hardcoreSink`), to a quarter of a metre under the lane's edge.
   const us: number[] = [];
-  for (let u = -E.inner; u < reach + 0.2; u += 0.5) us.push(u);
+  for (let u = -E.inner; u < reach + 0.2; u += u < 0 ? 0.25 : 0.5) us.push(u);
   us.push(reach + 0.25);
   for (const u of us) rows.push({ u, left: -(half(u) + raggedEdge(u, -1)), right: half(u) + raggedEdge(u, 1) });
   const ruts = [-1, 1].map((side) => ({ v: side * E.rut, from: 0.2, to: reach - 0.4 }));

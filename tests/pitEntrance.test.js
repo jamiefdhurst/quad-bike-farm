@@ -8,7 +8,7 @@ import { createFields } from '../src/world/fields.ts';
 import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { farmPlacements, placementBreaks, placementContext } from '../src/world/farmPlacement.ts';
-import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf, intoRoad, hardcoreSink } from '../src/world/pitEntrance.ts';
+import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf, intoRoad, hardcoreSink, hardcoreShows } from '../src/world/pitEntrance.ts';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
@@ -56,7 +56,10 @@ describe('where the lane entrance stands', () => {
     for (let v = -3; v <= 3; v += 0.1) {
       expect(hardcoreSink(inner.u, v)).toBeGreaterThan(0.055); // under the ground it lies 5 cm over, so it has no edge to see
       expect(hardcoreSink(0, v)).toBe(0); // and as it was from the gate out
+      expect(hardcoreShows(0, v)).toBe(1);
+      for (let u = -ENTRANCE.inner; u < 0; u += 0.05) if (hardcoreSink(u, v) > 0.05) expect(hardcoreShows(u, v)).toBeLessThan(0.05); // gone before it meets the ground, so it leaves no line there
     }
+    for (const row of plan.bellmouth.rows.filter((r) => r.u < -0.8)) for (const v of [row.left, row.right]) expect(hardcoreShows(row.u, v)).toBeLessThan(0.05); // nor a corner out on the grass
     for (const row of plan.bellmouth.rows.filter((r) => r.u < 0)) expect(Math.max(-row.left, row.right)).toBeLessThan(quarry.roadHalf + 0.8); // no wider than the road's own fringe
   });
   it('stands the gate\'s posts on the fence\'s strainers at the gap\'s edges, the leaves 4.4 m together between them', () => {
