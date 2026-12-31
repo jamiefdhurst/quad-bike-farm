@@ -4,6 +4,7 @@
 import type * as R from '@dimforge/rapier3d';
 import { Traction, surfaceGrip, isDriven } from './traction.ts';
 import { bogGrip } from './bog.ts';
+import { NO_CONTACT_FORCES, TAIL_GROUPS } from './trailerObstacle.ts';
 import { toppleTorque } from './topple.ts';
 import type { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 
@@ -33,6 +34,8 @@ export interface Layout {
   wheels: readonly LayoutWheel[];
   topY: number;
   chassis: { hx: number; hy: number; hz: number; y: number };
+  /** What sticks out behind the box (the mower's collector): people walk round it and are seen past it, but it pushes on nothing and weighs nothing. */
+  tail?: { hx: number; hy: number; hz: number; y: number; z: number };
   tyre?: typeof SHARED_WHEELS;
   /** How far it starts already sunk on its springs (Quad), so it doesn't settle in front of you. */
   spawnSag?: number;
@@ -133,6 +136,8 @@ export class QuadPhysics {
   declare params: PhysicsParams;
   declare body: R.RigidBody;
   declare collider: R.Collider;
+  /** What sticks out behind the box (Layout.tail), if anything does. */
+  declare tail?: { body: R.RigidBody; collider: R.Collider };
   declare wheelMud: number[];
   declare wheelLoadState: { force: number; mud: number; contact: boolean }[];
   declare vehicle: R.DynamicRayCastVehicleController;
@@ -172,6 +177,15 @@ export class QuadPhysics {
       RAPIER.ColliderDesc.cuboid(c.hx * scale, c.hy * scale, c.hz * scale).setTranslation(0, c.y * scale, 0).setFriction(0.6),
       this.body,
     );
+    const t = layout.tail;
+    if (t) {
+      // On a body of its own that follows, as a trailer's box is (trailerObstacle.ts): on this one it would change how its inertia is worked out.
+      const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z).setRotation(q));
+      const collider = physics.createCollider(RAPIER.ColliderDesc.cuboid(t.hx * scale, t.hy * scale, t.hz * scale).setTranslation(0, t.y * scale, t.z * scale), body);
+      collider.setSolverGroups(NO_CONTACT_FORCES);
+      collider.setCollisionGroups(TAIL_GROUPS);
+      this.tail = { body, collider };
+    }
 
     // Per wheel, for the engine load: { force, mud, contact }. See wheelLoads().
     this.wheelMud = this.wheels.map(() => 0);
@@ -301,6 +315,7 @@ export class QuadPhysics {
 
   /** Must run every fixed step before the physics world steps. */
   update(dt: number): void {
+    this.syncTail();
     // A bog's suction (newtons, `hold`) resists it moving over the ground, like static friction.
     const hold = this.hold;
     if (hold !== undefined && hold > 0) {
@@ -311,7 +326,7 @@ export class QuadPhysics {
         this.body.applyImpulse({ x: (-v.x / h) * j, y: 0, z: (-v.z / h) * j }, true);
       }
     }
-    this.vehicle.updateVehicle(dt);
+    this.vehicle.updateVehicle(dt, undefined, WHEELS_FIND);
     // Spinning wheels turn faster than the ground goes by.
     const spin = (this.driveSign * this.spinSlip * dt) / this.params.wheelRadius;
     this.wheelInfo.forEach((w, i) => {
@@ -327,6 +342,12 @@ export class QuadPhysics {
       const w = this.body.angvel();
       if (Math.abs(w.y) < PARKED_YAW_HOLD && Math.hypot(v.x, v.z) < this.params.parkedHoldSpeed) this.body.setAngvel({ x: w.x, y: 0, z: w.z }, true);
     }
+  }
+
+  /** Brings what sticks out behind it to where it is (from the next step). */
+  syncTail(): void {
+    this.tail?.body.setNextKinematicTranslation(this.body.translation());
+    this.tail?.body.setNextKinematicRotation(this.body.rotation());
   }
 
   /** Shoves it along its own length towards `target` m/s (negative is backwards), the way someone pushing it on foot would. */
@@ -413,6 +434,7 @@ export class QuadPhysics {
     this.body.setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.syncTail(); // update() isn't run while it is held
   }
 
   reset(x: number, y: number, z: number, yaw: number): void {
@@ -423,6 +445,7 @@ export class QuadPhysics {
   }
 }
 
+const WHEELS_FIND = 0xffff7fff; // what the wheels look for ground in: every group but a tail's own (TAIL_GROUPS), or a quad would climb one
 const PARKED_YAW_HOLD = 0.6; // rad/s: a parked quad turning slower than this is stopped
 
 function yawQuat(yaw: number): { x: number; y: number; z: number; w: number } {

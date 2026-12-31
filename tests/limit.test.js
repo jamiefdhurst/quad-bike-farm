@@ -42,6 +42,20 @@ describe('a command run with a time limit (tools/limit.mjs)', () => {
     expect(alive(Number(readFileSync(pidFile, 'utf8')))).toBe(false);
   });
 
+  it('has gone from what it stopped before it comes back, however slow that is to stop', () => {
+    // Its output isn't read here: a pipe still held by what is left would do the waiting for it.
+    const dir = mkdtempSync(join(tmpdir(), 'limit-'));
+    const [pidFile, slow] = [join(dir, 'pid'), join(dir, 'slow.mjs')];
+    writeFileSync(slow, `import { writeFileSync } from 'node:fs';
+      process.on('SIGTERM', () => setTimeout(() => process.exit(), 400));
+      setTimeout(() => {}, 60_000);
+      writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));`);
+    const command = ['sh', '-c', `node ${slow} & until [ -s ${pidFile} ]; do sleep 0.05; done; exit 3`];
+    const run = spawnSync('node', ['tools/limit.mjs', '5', ...command], { stdio: 'ignore', timeout: 30_000 });
+    expect(run.status).toBe(3);
+    expect(alive(Number(readFileSync(pidFile, 'utf8')))).toBe(false);
+  });
+
   it('refuses a missing or wrong limit without running anything', () => {
     expect(limit('none', ['true']).status).toBe(2);
   });

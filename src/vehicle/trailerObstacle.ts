@@ -3,7 +3,10 @@
 
 import type * as R from '@dimforge/rapier3d';
 
-const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
+export const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
+/** What sticks out behind a vehicle past its physics box (the mower's collector, `Layout.tail` in quadPhysics.ts): a group of its own, met by everything but the wheels. */
+export const TAIL_GROUPS = 0x8000ffff;
+export const isTail = (c: object): boolean => 'collisionGroups' in c && typeof c.collisionGroups === 'function' && Number(c.collisionGroups()) >>> 0 === TAIL_GROUPS;
 const BOX_BOTTOM = 0.2; // above the axle's ground: high enough to clear the grass, low enough that a ray at knee height hits it
 const BOX_TOP = 1.0;
 

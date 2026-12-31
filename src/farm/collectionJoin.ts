@@ -17,7 +17,7 @@ interface CollectQuad {
   pinned?: unknown;
   engine?: { setIgnition?(on: boolean): void } | null;
   model: THREE.Object3D;
-  physics?: { body?: { handle: number } | null } | null;
+  physics?: { body?: { handle: number } | null, tail?: { body: { handle: number } } } | null;
 }
 /** A vehicle the mover collects. */
 export interface CollectUnit { id: string, quad: CollectQuad, collecting?: boolean, delivering?: boolean, gone?: boolean, where?: string }
@@ -181,8 +181,7 @@ export function dropCollected(game: CollectGame, unit: CollectUnit): void {
   const q = unit.quad;
   q.pinned = null;
   game.units = game.units.filter((u) => u !== unit);
-  const body = q.physics?.body;
-  if (body && game.physics?.getRigidBody?.(body.handle)) game.physics.removeRigidBody(body);
+  for (const body of [q.physics?.body, q.physics?.tail?.body]) if (body && game.physics?.getRigidBody?.(body.handle)) game.physics.removeRigidBody(body);
   q.model?.removeFromParent();
   unit.collecting = false;
   unit.gone = true;

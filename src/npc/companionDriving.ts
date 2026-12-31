@@ -6,12 +6,14 @@ import { DEFAULT_STARTING_PARAMS } from './startingAttempt.ts';
 import { DEFAULT_LINEUP_PARAMS, parkRoute, type Placed } from './lineUp.ts';
 import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.ts';
 import { solveTwoBone, orientHand } from './armIK.ts';
+import { curlHand } from './companionGrip.ts';
+import { WHEEL_CURL, isWheelGrip, wheelFingers } from './wheelHold.ts';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.ts';
 import { onTarmac } from './tarmac.ts';
-import { towedBy } from '../vehicle/trailerObstacle.ts';
+import { isTail, towedBy } from '../vehicle/trailerObstacle.ts';
 import { pickOuting, roadSpots, type DEFAULT_OUTING_PARAMS, type OutingLayout, type OutingSpot } from './outings.ts';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom, type SightsFound } from './sights.ts';
 import { TowSteer, DEFAULT_TOW_STEER_PARAMS, type TowLine } from './towSteer.ts';
@@ -216,7 +218,7 @@ export interface DrivingGirl extends DrivingMixin {
   heading: number;
   character: { id: string };
   fsm: { is(...states: string[]): boolean, transition(name: string, data?: GirlData): void, data: GirlData | null, time: number };
-  rig: Pick<CharacterRig, 'bones' | 'play' | 'legSpread' | 'rotateAboutRootAxis' | 'setTimeScale'> & Parameters<typeof poseRiding>[0]['rig'];
+  rig: Pick<CharacterRig, 'bones' | 'play' | 'legSpread' | 'rotateAboutRootAxis' | 'setTimeScale' | 'restPose' | 'restTurns'> & Parameters<typeof poseRiding>[0]['rig'];
   world: {
     fields?: DriveFields | null;
     roads?: { tarmacAt(x: number, z: number): number, road(name: string): unknown, onRoad(name: string, x: number, z: number): boolean } | null;
@@ -265,6 +267,8 @@ export interface DrivingGirl extends DrivingMixin {
   pushEvents: string[];
   afterDismount?: (() => void) | null;
   probeIgnore?: number | null;
+  ctlHand?: { arm: number } | null;
+  ctlHandK?: number;
   onPractice?: ((what: string) => void) | null;
   crankAttempt?: CrankAttempt | null;
   crankParams?: typeof DEFAULT_CRANK_ATTEMPT_PARAMS | null;
@@ -1204,9 +1208,10 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const terrain = this.world.terrain.collider.handle;
     const own = this.collider.handle;
     const bike = quad.physics.collider.handle;
+    const tail = quad.physics.tail?.collider.handle; // the mower's collector (following someone, any there is)
     const hit = this.physics.castRay(ray, distance, true, undefined, undefined, undefined, undefined, (c) => {
       // Following you, your quad isn't an obstacle: she keeps her gap from it anyway.
-      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== this.probeIgnore && !towedBy(this.trailers?.() ?? [], c.handle, quad);
+      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== tail && c.handle !== this.probeIgnore && !(this.probeIgnore != null && isTail(c)) && !towedBy(this.trailers?.() ?? [], c.handle, quad);
     });
     return hit ? (hit.timeOfImpact ?? hit.toi ?? NaN) : Infinity; // a hit always has one of the two, by the Rapier version
   },
@@ -1263,11 +1268,20 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
       model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25 - 0.1 * signalling, -0.1 + 0.05 * signalling));
       model.localToWorld(_pole);
       solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
-      // Fingers over the front of the grip, palm down on it; held out, fingers pointing out to her side and palm down.
+      // Fingers over the front of a handlebar's grip, palm down on it, or across a wheel's rim and round it; held out, fingers pointing out to her side and palm down.
       if (b[a.finger] && b[a.thumb]) {
-        _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize().lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
-        _palm.set(0, -1, 0.15).normalize().applyQuaternion(modelQ);
+        const grip = needs(q.grips, 'grips')[a.grip];
+        const wheel = !!grip && isWheelGrip(grip);
+        if (wheel) wheelFingers(_fingers, grip, a.side, modelQ);
+        else _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize();
+        _fingers.lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
+        if (wheel) _palm.set(-a.side * 0.4 * (1 - signalling), -1, 0);
+        else _palm.set(0, -1, 0.15);
+        _palm.normalize().applyQuaternion(modelQ);
         orientHand(b[a.hand], b[a.finger], b[a.thumb], _fingers, _palm, a.side, k);
+        // Closed round a wheel's rim; open again as she puts her arm out, or takes that hand to the key or the choke (companionControlHands.ts).
+        const away = this.ctlHand?.arm === a.side ? smooth(Math.min(1, this.ctlHandK ?? 0)) : 0;
+        if (wheel) curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * (1 - signalling) * (1 - away), k);
       }
     }
   },

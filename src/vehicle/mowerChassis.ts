@@ -195,15 +195,15 @@ export function addMowerSweeper(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     ...both((s) => [facing(side, s > 0 ? S.x - 0.003 : -S.x, 0.003), facing(S.arm, s > 0 ? S.x - 0.0055 : -S.x + 0.0025, 0.003), facing(end, s > 0 ? S.x - 0.003 : -S.x, 0.003)]),
     // Its hood, open to the back, and the tray under the collector's mouth.
     netSkin([[-0.830, 0.460], [-0.778, 0.558], [-0.716, 0.498], [-0.716, 0.456], [-0.780, 0.342], [-0.769, 0.270], [-0.784, 0.190]].map(([z, y]): Vec3[] => [[-S.x + 0.003, y, z], [S.x - 0.003, y, z]]), { crease: 0.5 }),
-    box(S.x * 2, 0.004, 0.120, 0, 0.228, -1.080, 0.001), ...both((s) => [box(0.020, 0.030, 0.150, s * 0.150, 0.350, -0.800, 0.003)]),
+    box(S.x * 2, 0.004, 0.240, 0, 0.228, -1.075, 0.001), ...both((s) => [box(0.020, 0.030, 0.150, s * 0.150, 0.350, -0.800, 0.003)]),
     bentTube([...S.hoop.map(([x, y, z]): Vec3 => [x, y, z]), ...[...S.hoop].reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0105, { bend: 0.045, steps: 3, radial: 8 }),
-    ...both((s) => [box(0.007, 0.030, 0.150, s * (S.x + 0.0005), 0.450, -0.985, 0.001)]), // the arm each side that carries the collector
+    ...both((s) => [box(0.007, 0.030, 0.235, s * (S.x + 0.0005), 0.450, -1.0275, 0.001)]), // the arm each side that carries the collector
     // The rods along the collector's edges that carry the net.
-    ...[[-1.080, 0.834], [-1.250, 0.834], [-1.330, 0.500], [-1.020, 0.560]].map(([z, y]) => rod([-S.x + 0.002, y, z], [S.x - 0.002, y, z], 0.0070, 7)),
+    ...[[-1.166, 0.829], [-1.456, 0.825], [-1.662, 0.500], [-1.114, 0.560]].map(([z, y]) => rod([-S.x + 0.002, y, z], [S.x - 0.002, y, z], 0.0070, 7)),
   ]), paint, root);
-  // The net, sagging a little between the rods, over the top, down the back and under.
-  const run: [number, number, number][] = [[-1.022, 0.562, 0], [-1.052, 0.710, 0.012], [-1.084, 0.838, 0], [-1.166, 0.842, 0.020], [-1.250, 0.838, 0], [-1.306, 0.770, 0.004], [-1.330, 0.620, 0.006], [-1.330, 0.420, 0.010], [-1.316, 0.290, 0.004], [-1.262, 0.230, 0], [-1.130, 0.226, 0]];
-  const net = run.map(([z, y, sag]): Vec3[] => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((k): Vec3 => { const d = sag * (1 - k * k); return [k * (S.x - 0.0022), y - (z > -1.27 ? d : 0), z + (z > -1.27 ? 0 : d)]; }));
+  // The net, sagging a little between the rods: up from the sweeper's hood, inside the hoop, over the top, down the back and under.
+  const sags = [0, 0, 0.012, 0, 0.006, 0.020, 0.004, 0, 0.004, 0.006, 0.006, 0.008, 0.008, 0.006, 0.002, 0, 0];
+  const net = S.net.map(([z, y], i): Vec3[] => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((k): Vec3 => { const d = sags[i] * (1 - k * k); const w = z > -1.1 ? Math.abs(S.hoop[0][0]) - 0.018 : S.x - 0.0022; return [k * w, y - (z > -1.5 ? d : 0), z + (z > -1.5 ? 0 : d)]; }));
   const cloth = netSkin(net, { crease: 1 });
   const { position } = cloth.attributes;
   cloth.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: position.count }, (_, i) => [position.getX(i) * 0.35, (position.getY(i) - position.getZ(i)) * 0.35]).flat(), 2));
@@ -213,12 +213,12 @@ export function addMowerSweeper(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     ...both((s) => [rod([s * (S.x - 0.004), 0.188, -0.930], [s * (S.x + 0.024), 0.188, -0.930], 0.0480, 14)]), // the rollers it runs on, each side
   ]), MAT.plastic, root);
   put(merged([
-    ...both((s) => [hexBolt([s * (S.x - 0.004), 0.410, -0.944], [s * (S.x + 0.010), 0.410, -0.944], 0.0100), ...[-0.925, -1.045].map((z) => hexBolt([s * (S.x + 0.003), 0.450, z], [s * (S.x + 0.011), 0.450, z], 0.0085)), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), hexBolt([s * S.x, 0.770, -1.092], [s * (S.x + 0.009), 0.770, -1.092], 0.0085), rod([s * (S.x + 0.004), 0.640, -1.120], [s * (S.x + 0.004), 0.330, -1.050], 0.0050, 6)]),
+    ...both((s) => [hexBolt([s * (S.x - 0.004), 0.410, -0.944], [s * (S.x + 0.010), 0.410, -0.944], 0.0100), ...[-0.925, -1.125].map((z) => hexBolt([s * (S.x + 0.003), 0.450, z], [s * (S.x + 0.011), 0.450, z], 0.0085)), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), ...[[-1.230, 0.826], [-1.371, 0.753], [-1.210, 0.622], [-1.269, 0.641], [-1.075, 0.320]].map(([z, y]) => hexBolt([s * S.x, y, z], [s * (S.x + 0.009), y, z], 0.0085)), rod([s * (S.x + 0.004), 0.641, -1.269], [s * (S.x + 0.004), 0.320, -1.075], 0.0050, 6)]),
     ...both((s) => [rod([s * hx, 0.410, -0.944], [s * (S.x - 0.002), 0.410, -0.944], 0.0080, 6)]),
   ]), MAT.steel, root);
   // What has stuck in its mouth, and a lamp each side at the back.
   put(merged(Array.from({ length: 16 }, (_, i) => { const k = ((i * 7) % 16) / 15; const big = 0.7 + ((i * 5) % 7) * 0.13; return strip(new THREE.IcosahedronGeometry(0.030, 0).scale(1.9 * big, 0.32, 0.8 * big)).rotateZ(((i * 3) % 5) * 0.03 - 0.06).rotateY(i * 1.9).translate(-0.300 + k * 0.600, 0.2405, -1.078 - ((i * 11) % 6) * 0.004); })), grassMat, root);
-  put(merged(both((s) => [box(0.092, 0.050, 0.016, s * 0.240, 0.330, -1.342, 0.004), box(0.020, 0.016, 0.060, s * 0.240, 0.330, -1.316, 0.002)])), MAT.plastic, root);
-  put(rod([-S.x + 0.002, 0.330, -1.326], [S.x - 0.002, 0.330, -1.326], 0.0060, 6), MAT.steel, root); // what they are bolted to
-  for (const s of [1, -1]) put(plate(roundedOutline(0.080, 0.038, 0.008, 2), 0, 0.008, 0.002).rotateY(Math.PI).translate(s * 0.240, 0.330, -1.349), MAT.tail, root, 'tailLight');
+  put(merged(both((s) => [box(0.092, 0.050, 0.016, s * 0.240, 0.330, -1.677, 0.004), box(0.020, 0.016, 0.060, s * 0.240, 0.330, -1.651, 0.002)])), MAT.plastic, root);
+  put(rod([-S.x + 0.002, 0.330, -1.657], [S.x - 0.002, 0.330, -1.657], 0.0060, 6), MAT.steel, root); // what they are bolted to
+  for (const s of [1, -1]) put(plate(roundedOutline(0.080, 0.038, 0.008, 2), 0, 0.008, 0.002).rotateY(Math.PI).translate(s * 0.240, 0.330, -1.684), MAT.tail, root, 'tailLight');
 }
