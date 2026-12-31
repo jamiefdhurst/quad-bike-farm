@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { bentTube, lathe, mergeStatic, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, merged, pair, put, strip } from './quadPieces.ts';
 import { boltHead, hexBolt, plate, rib, turned } from './barPieces.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { partMark } from './partMarks.ts';
 import { reachAxle } from './springPose.ts';
 import type { Vec3 } from './detail/moulded.ts';
@@ -97,6 +98,9 @@ export function poseShepherdSprings({ gaiters, arm, chain }: ShepherdSprung, fro
   reachAxle(chain, r - R, [AG_CHAIN.front.y, AG_CHAIN.front.z], [R, AG_WHEELS.rearZ]);
 }
 
+/** The swing arm's paint, a shade duller than the tubes': a material of its own, so a parked bike's arm isn't merged with its racks and drawn on from far off (world/staticMerge.ts). */
+const ARM = (): THREE.Material => paletteMaterial('paintedSteel', { colour: 0x999da0 });
+
 // Frame ------------------------------------------------------------------------
 
 /** A square-section arm from `a` to `b` in the plane at x, `w` through and `h` deep, its edges cut back. */
@@ -146,7 +150,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
     ]),
     rod([-0.108, py, pz], [0.108, py, pz], 0.0210, 10), rod([-0.100, by, bz], [0.100, by, bz], 0.0130, 8), rod([0, by, bz], [0, 0.630, -0.268], 0.0085, 7), beam(0, [-0.275, 0.366], [-0.290, 0.366], 0.180, 0.040), // the cross that joins the two, ahead of the tyre
     rod([-0.0630, 0.410, -0.584], [-0.088, 0.300, -0.214], 0.0028, 4), // the rod from the brake pedal back to its lever on the drum
-  ]), silver, arm, 'swingarm');
+  ]), ARM(), arm, 'swingarm');
   const C = AG_CHAIN;
   const face = 0.0880;
   const side = AG_CHAINCASE.map(([z, y]): [number, number] => [-z, y]);

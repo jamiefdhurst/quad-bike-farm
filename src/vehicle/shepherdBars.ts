@@ -192,8 +192,11 @@ export function addShepherdBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THRE
   // The loops round the levers: from the bar's end out and forward, in ahead of the lever, and back to the bar by the brace.
   const loop: Vec3[] = [[0.420, end.y + 0.002, end.z - 0.008], [0.446, 0.072, -0.040], [0.440, 0.058, 0.060], [0.370, 0.046, 0.112], [0.250, 0.040, 0.116], [0.188, 0.044, 0.070], [brace.x, 0.040, 0.004]];
   for (const s of [1, -1]) {
-    put(merged([bentTube(s > 0 ? loop : loop.map(([x, y, z]): Vec3 => [-x, y, z]), 0.0072, { bend: 0.045, steps: 3, radial: 6 }), rod([s * 0.4150, end.y + 0.001, end.z - 0.006], [s * 0.4290, end.y + 0.003, end.z - 0.010], 0.0135, 8), clampRing(0, 0.022, 0.0165, 8).applyMatrix4(onBar(BAR, s * brace.x, 1.2))]), silver, bars, 'handGuard');
-  }
+    const guard = new THREE.Group();
+    guard.name = 'handGuard';
+    bars.add(guard);
+    put(merged([bentTube(s > 0 ? loop : loop.map(([x, y, z]): Vec3 => [-x, y, z]), 0.0072, { bend: 0.045, steps: 3, radial: 6 }), rod([s * 0.4150, end.y + 0.001, end.z - 0.006], [s * 0.4290, end.y + 0.003, end.z - 0.010], 0.0135, 8), clampRing(0, 0.022, 0.0165, 8).applyMatrix4(onBar(BAR, s * brace.x, 1.2))]), silver, guard);
+  } // merged in with the bars, so from far off they are one small thing that goes as one (world/farDetail.ts)
   standGrips(bars, BAR, grip(), MAT.rubber);
   addControls(bars, MAT, silver);
   addLamp(bars, MAT, lensMat, silver);

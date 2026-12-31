@@ -125,7 +125,7 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           if (i % 2 === 0) block(i, 0.5, { x: s * W * 0.35, w: W * 0.18, l: W * 0.24, lean: s * 0.8, out: depth * 0.6 });
           break;
         case 'scrambler': {
-          const l = ((Math.PI * 2 * radius) / n) * 0.58;
+          const l = ((Math.PI * 2 * radius) / n) * 0.5;
           if (s < 0 && i % 2 === 0) block(i, 0, { x: 0, w: W * 0.34, l, taper: 0.9 });
           if (i % 2 === 1) block(i, 0, { x: s * W * 0.22, w: W * 0.27, l, lean: s * 0.3, out: depth * 0.15, taper: 0.9 });
           if (i % 2 === 0) block(i, 0.05, { x: s * W * 0.37, w: W * 0.18, l, lean: s * 0.8, out: depth * 0.6, taper: 0.9 });
