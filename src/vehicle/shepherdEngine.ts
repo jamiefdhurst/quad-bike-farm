@@ -53,7 +53,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
   ]), MAT.alloy, root, 'clutchCover');
   // The oil's filler, and the horn.
   put(merged([
-    boss(-1, 0.100, 0.500, -0.118, [[0.0150, 0], [0.0150, 0.0170], [0.0120, 0.0200], [0.0001, 0.0200]], 9), ...[0, 1].map((i) => rib(0.0060, i ? 0.0060 : 0.0280, i ? 0.0280 : 0.0060, -0.119, 0.500, -0.118)), // the oil's plug with its dipstick
+    boss(-1, 0.100, 0.498, -0.118, [[0.0001, -0.0400], [0.0150, -0.0400], [0.0150, 0.0170], [0.0120, 0.0200], [0.0001, 0.0200]], 7), ...[0, 1].map((i) => rib(0.0060, i ? 0.0060 : 0.0280, i ? 0.0280 : 0.0060, -0.119, 0.500, -0.118)), // the oil's plug with its dipstick
     boss(-1, 0.0260, 0.666, 0.182, [[0.0001, 0], [0.0290, 0], [0.0290, 0.0130], [0.0240, 0.0180], [0.0001, 0.0170]], 12), rod([-0.030, 0.666, 0.186], [0, 0.680, 0.262], 0.0060, 5), // the horn, under the nose of the tank off the front tube
   ]), MAT.plastic, root);
   put(merged([rod([-0.036, 0.480, 0.112], [0.062, 0.480, 0.112], 0.0245, 12), rod([0.060, 0.480, 0.112], [0.078, 0.480, 0.112], 0.0190, 10)]), MAT.alloy, root, 'starterMotor'); // low on the front of the crankcase
@@ -159,11 +159,11 @@ function addTap(root: THREE.Object3D, MAT: MatSet): void {
 
 /**
  * A pressed guard with slots through it, in cells: `us` the lines across it and `slots` which of the spaces between them are open but for its top and foot, `edge`
- * its foot and its top at each line, `lean` how far a line leans along it for its height, `bend` how far its face falls back at a height. `at` puts [along, up, out] where it goes.
+ * its foot and its top at each line, `lean` how far a line leans along it for its height, `bend` how far its face falls back at a height, `deep` how far its outer edge is turned in, to meet what it guards. `at` puts [along, up, out] where it goes.
  */
-function pierced(us: readonly number[], slots: readonly number[], edge: readonly (readonly [number, number])[], lean: number, bend: (up: number) => number, thick: number, at: (u: number, v: number, w: number) => Vec3): THREE.BufferGeometry {
+function pierced(us: readonly number[], slots: readonly number[], edge: readonly (readonly [number, number])[], lean: number, bend: (up: number) => number, thick: number, deep: number, at: (u: number, v: number, w: number) => Vec3): THREE.BufferGeometry {
   const share = [0, 0.24, 0.5, 0.78, 1];
-  const point = (i: number, j: number, w: number): Vec3 => { const v = edge[i][0] + (edge[i][1] - edge[i][0]) * share[j]; return at(us[i] + (i % (us.length - 1) ? v * lean : 0), v, w - bend(v)); };
+  const point = (i: number, j: number, w: number, k = 1): Vec3 => { const v = edge[i][0] + (edge[i][1] - edge[i][0]) * share[j]; return at(us[i] + (i % (us.length - 1) ? v * lean : 0), v * k, w - bend(v)); };
   const solid = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < us.length - 1 && j < 4 && !(slots.includes(i) && (j === 1 || j === 2));
   const pos: number[] = [];
   const quad = (a: Vec3, b: Vec3, c: Vec3, d: Vec3): void => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); };
@@ -171,11 +171,11 @@ function pierced(us: readonly number[], slots: readonly number[], edge: readonly
     if (!solid(i, j)) continue;
     quad(point(i, j, 0), point(i + 1, j, 0), point(i + 1, j + 1, 0), point(i, j + 1, 0));
     // An edge as thick as the metal wherever there is nothing beside it.
-    const wall = (i0: number, j0: number, i1: number, j1: number): void => quad(point(i0, j0, -thick), point(i1, j1, -thick), point(i1, j1, 0), point(i0, j0, 0));
-    if (!solid(i, j - 1)) wall(i, j, i + 1, j);
-    if (!solid(i + 1, j)) wall(i + 1, j, i + 1, j + 1);
-    if (!solid(i, j + 1)) wall(i + 1, j + 1, i, j + 1);
-    if (!solid(i - 1, j)) wall(i, j + 1, i, j);
+    const wall = (i0: number, j0: number, i1: number, j1: number, outer: boolean): void => { const back = (p: number, q: number): Vec3 => (outer ? point(p, q, -deep, 0.84) : point(p, q, -thick)); quad(back(i0, j0), back(i1, j1), point(i1, j1, 0), point(i0, j0, 0)); };
+    if (!solid(i, j - 1)) wall(i, j, i + 1, j, j === 0);
+    if (!solid(i + 1, j)) wall(i + 1, j, i + 1, j + 1, i + 2 === us.length);
+    if (!solid(i, j + 1)) wall(i + 1, j + 1, i, j + 1, j === 3);
+    if (!solid(i - 1, j)) wall(i, j + 1, i, j, i === 0);
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return toCreasedNormals(g, 0.7); // pressed round, not folded
@@ -203,7 +203,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const up = new THREE.Vector3().crossVectors(dir, out).y > 0 ? 1 : -1; // which way up its own x is
   const lines = [0.004, 0.046, 0.068, 0.106, 0.138, 0.182, 0.216, 0.262, 0.298, 0.348, 0.404, long - 0.006];
   const heights = ([[-0.030, 0.026], [-0.050, 0.042], [-0.053, 0.046], [-0.056, 0.052], [-0.056, 0.055], [-0.056, 0.058], [-0.056, 0.060], [-0.055, 0.061], [-0.054, 0.061], [-0.052, 0.061], [-0.048, 0.060], [-0.036, 0.050]] as const);
-  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => v * v * 5.2, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
+  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => v * v * 5.2, 0.0060, 0.040, (u, v, w) => [-v, u, 0.0580 + w]);
   const guard = up > 0 ? flip(face.scale(-1, 1, 1)) : face;
   put(merged([guard,
     turned([0, -0.022, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe
@@ -224,7 +224,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const u = strap.clone().normalize();
   const upright = new THREE.Vector3().crossVectors(new THREE.Vector3(-1, 0, 0), u);
   const cells = Array.from({ length: 13 }, (_, i) => -l / 2 + (i / 12) * l);
-  const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.5, (v) => v * v * 26, 0.0040, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
+  const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.5, (v) => v * v * 26, 0.0040, 0.016, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
   put(merged([shield, ...[0.045, 0.955].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), CHARCOAL(), root, 'heatShield');
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
