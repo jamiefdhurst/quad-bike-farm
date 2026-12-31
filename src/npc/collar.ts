@@ -103,7 +103,7 @@ export const GILET_COLLAR = {
 };
 
 /** The stand collar of a zipped waterproof or fleece (the post's, #1553): the gilet's, standing higher round her neck. */
-export const ZIP_COLLAR = { ...GILET_COLLAR, stand: 0.034, standFront: 0.028, popRise: 0.014 };
+export const ZIP_COLLAR = { ...GILET_COLLAR, stand: 0.032, standFront: 0.026, popRise: 0.008 };
 
 // A shirt's collar (the plaid): sharper points than a polo's and a stitched edge, otherwise its size, so it isn't heavy at the front.
 export const SHIRT_COLLAR = {

@@ -28,7 +28,7 @@ import { buildTiedJumper } from './tiedJumper.ts';
 import { BEANIE, SUNGLASSES, HAIR_BAND, beanieGeometry, bobbleGeometry, sunglassesFlat, layOnHead, hingeAt, hairBandGeometry, bandAxes, bandUnder, headDir, dirAngles, rimElevation, hash2 } from './headwear.ts';
 import type { HeadFrame } from './headwear.ts';
 import { isObjectLike } from '../core/saveData.ts';
-import { drawPostHorn, HORN_RADIUS } from '../world/postHorn.ts';
+import { drawHorn, HORN_RADIUS } from '../world/postHorn.ts';
 import type { CompleteStyle } from './outfits.ts';
 import type { AccessoryStyle } from './accessories.ts';
 import type { GarmentMesh, GarmentVert, V3 } from './garmentMesh.ts';
@@ -1535,7 +1535,7 @@ function hornLogo(): THREE.CanvasTexture {
   if (hornMap) return hornMap;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
-  drawPostHorn(context2d(canvas), 64, 64, 62 / HORN_RADIUS);
+  drawHorn(context2d(canvas), 64, 64, 62 / HORN_RADIUS);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;

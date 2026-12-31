@@ -31,7 +31,7 @@ function pose(name: string, act: string | null, k: number, carrying: boolean, wa
     },
   };
 }
-const POSES = [pose('carry', null, 0, true), pose('walk', null, 0, true, true), pose('reach', 'reach', 0.6, false), pose('putDown', 'putDown', 0.5, true)];
+const POSES = [pose('carry', null, 0, true), pose('walk', null, 0, true, true), pose('reach', 'reach', 0.6, false), pose('putDown', 'putDown', 0.4, true), pose('letGo', 'putDown', 0.62, true)];
 
 function bev(weather: RoleWeather, besideAmy = false): (gltf: CharacterModel) => THREE.Object3D {
   return (gltf) => {

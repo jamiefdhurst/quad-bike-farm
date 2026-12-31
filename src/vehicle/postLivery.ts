@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { DEF_DOOR } from './cragBody.ts';
 import { CRAG_SURFACE } from './cragPanels.ts';
 import { context2d } from '../core/pageElement.ts';
-import { drawPostHorn } from '../world/postHorn.ts';
+import { drawHorn } from '../world/postHorn.ts';
 
 export const POST_NAME = 'DALES POST';
 export const POST_LINE = 'Letters · Parcels';
@@ -24,7 +24,7 @@ function logoTexture(): THREE.CanvasTexture | null {
   const g = context2d(c, 'The post\'s logo');
   g.clearRect(0, 0, 512, 414);
   const cx = 256;
-  drawPostHorn(g, cx, 128);
+  drawHorn(g, cx, 128);
   // The name and the line, in the yellow, with a thin red edge so they read on the red door.
   g.textAlign = 'center';
   g.font = 'bold 78px sans-serif';

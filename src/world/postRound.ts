@@ -92,8 +92,8 @@ const BOOTS = '#17181a'; // black walking boots: in the model's slip-ons the end
 const HORN = { horn: true, width: 0.034, height: 0.034, grid: 5 }; // the post's horn on her polo's chest (world/postHorn.ts), not the farm's hare
 
 /**
- * What she has on today, for the weather: her red uniform polo always and navy shorts in any weather (the post's way), her navy fleece over the polo when it
- * is cool, and her red jacket over that when it is cold or wet. `wears` names the layers, for the panel and the tests; the rest is an outfit for outfit.js.
+ * What she has on today, for the weather: her red uniform polo always and navy shorts and black boots in any weather (the post's way), her navy fleece over the polo when it
+ * is cool, and her red waterproof over that when it is cold or wet. `wears` names the layers, for the panel and the tests; the rest is an outfit for outfit.js.
  */
 export function postieOutfit(
   { temperature = 12, rain = 0 }: { temperature?: number; rain?: number } = {},

@@ -49,10 +49,10 @@ const _b = new THREE.Vector3();
 export const PARCEL = { w: 0.46, h: 0.3, d: 0.34 };
 // How she holds it (#1553), from its size: her wrists off its sides by half a hand, near its back, so her palms lie on its faces, her knuckles come at its
 // bottom edge and her fingers go under it. Metres; the parcel's middle is in her chest's frame (x her left, y up, z forward).
-const GRIP = { off: 0.026, up: 0.058, in: 0.03, fingers: [0, -0.98, 0.2], curl: [1.3, 0.15, 0] };
+const GRIP = { off: 0.032, up: 0.058, in: 0.04, fingers: [0, -0.8, 0.6], curl: [1.2, 0.15, 0] };
 const CARRY = [0, -0.1, PARCEL.d / 2 + 0.21]; // against her front, clear of her jacket (0.195 m out from her spine), as high as her arms hold it
-const LOW = [0, -0.22, PARCEL.d / 2 + 0.26]; // down past her knees, to set it on the ground
-const REACH = [0, -0.13, 0.5]; // leant into the van's back for it
+const LOW = [0, -0.205, PARCEL.d / 2 + 0.25]; // down past her knees, to set it on the ground
+const REACH = [0, -0.13, 0.49]; // leant into the van's back for it
 const WRIST = [PARCEL.w / 2 + GRIP.off, GRIP.up - PARCEL.h / 2, GRIP.in - PARCEL.d / 2]; // her left wrist from its middle
 const LET_GO = 0.5; // of the way through putting it down: at the bottom of it
 /** How far she has opened her hands off the parcel, `k` 0..1 of putting it down: her fingers out from under it, then her palms off its sides. */
@@ -379,7 +379,7 @@ export class PostieFigure {
       const at = hold.at.map((x, i) => x + (edge[i] - x) * t);
       at[0] = Math.min(at[0] - 0.08 * Math.sin(Math.PI * t), hold.at[0]); // never in past the parcel's side: the door goes on to at her push
       at[2] = Math.min(at[2], 0.32);
-      return { bones: {}, hands: { left: side(CARRY, 1), right: { ...hold, at, pole: [-0.9, -0.5 + 0.6 * t, -0.3], fingers: [0, -0.98 + 1.1 * t, 0.2 + 0.8 * t], palm: [t - 1, 0, t] } } };
+      return { bones: {}, hands: { left: side(CARRY, 1), right: { ...hold, at, pole: [-0.9, -0.5 + 0.6 * t, -0.3], fingers: [0, GRIP.fingers[1] + 0.92 * t, GRIP.fingers[2] + 0.4 * t], palm: [t - 1, 0, t] } } };
     }
     if (act?.kind === 'openBack' || act?.kind === 'shutBack') {
       // Both hands on the door's free edge (the 'seat' frame is the edge's point, set in `place`), one at the handle and one lower.
@@ -401,7 +401,7 @@ export class PostieFigure {
       const turn = (x: number): number[] => [x * down, 0, 0];
       const legs = { UpLeg: turn(-SQUAT.thigh), Leg: turn(SQUAT.thigh + SQUAT.shin), Foot: turn(-SQUAT.shin) }; // her feet flat (`plant` lowers her)
       const bones = Object.fromEntries(['Left', 'Right'].flatMap((l) => Object.entries(legs).map(([b, r]) => [l + b, r])));
-      return { bones: { Spine: turn(0.75), Spine1: turn(0.35), ...bones }, hands: both(CARRY.map((x, i) => x + (LOW[i] - x) * down), 1 - smooth(Math.min(1, Math.max(0, (k - LET_GO - SET_DOWN) / 0.3))), PARTED * opened(k)) };
+      return { bones: { Spine: turn(0.85), Spine1: turn(0.35), ...bones }, hands: both(CARRY.map((x, i) => x + (LOW[i] - x) * down), 1 - smooth(Math.min(1, Math.max(0, (k - LET_GO - SET_DOWN) / 0.3))), PARTED * opened(k)) };
     }
     if (carrying) return { bones: {}, hands: both(CARRY) }; // the parcel in both hands, in front of her
     return EMPTY_POSE;

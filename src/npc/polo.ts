@@ -347,7 +347,7 @@ export const WATERPROOF = {
   skirt: 0.085, // longer than the wax jacket, down over the tops of her shorts
   hemBand: 0.02,
   hemEase: 0.034, // turned up, hanging as loose as the rest of it
-  bandShade: 0.74,
+  bandShade: 0.6,
   placketWidth: 0.02,
   placketLift: 0.003,
   zip: true,
@@ -358,7 +358,7 @@ export const WATERPROOF = {
   veeWidths: [0, 0.034],
   veeBows: [1, 0.8],
   veeStop: 0.004,
-  logo: { across: 0.085, down: 0.125, width: 0.05, height: 0.05, lift: 0.0014, horn: true, grid: 7 },
+  logo: { across: 0.085, down: 0.125, width: 0.06, height: 0.06, lift: 0.0014, horn: true, grid: 7 },
   pockets: [
     { across: 0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.002, hem: 0.006, shade: 0.45, offArms: true },
     { across: 0.098, up: 0.12, width: 0.114, height: 0.042, lift: 0.008, hem: 0, shade: 0.36, offArms: true },

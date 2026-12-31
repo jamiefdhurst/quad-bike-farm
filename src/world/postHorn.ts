@@ -5,7 +5,7 @@
 export const HORN_RADIUS = 112;
 
 /** Draws the roundel and its horn about (cx, cy), `scale` of the livery's size. */
-export function drawPostHorn(g: CanvasRenderingContext2D, cx: number, cy: number, scale = 1): void {
+export function drawHorn(g: CanvasRenderingContext2D, cx: number, cy: number, scale = 1): void {
   g.save();
   g.translate(cx, cy);
   g.scale(scale, scale);
