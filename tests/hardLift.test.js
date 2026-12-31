@@ -290,8 +290,9 @@ describe('a wheel on the village\'s small paving stands on it (#1566)', () => {
   it('on the flags under the green\'s bench', () => {
     const { bench } = greenSpots(villageShape(c.layout));
     const places = over({ ...BENCH_FLAGS, minZ: 0.35 }, (x, z) => houseToWorld(bench, x, z)); // before the bench, which is solid itself
-    standOff('the green\'s flags', places.filter((p) => Math.min(...drawnGap(p)) < 0.09), 0.025, paving());
-    expect(places.length).toBeGreaterThan(20);
+    const flags = places.filter((p) => Math.min(...drawnGap(p)) < 0.09); // not in a joint
+    expect(flags.length).toBeGreaterThan(15);
+    standOff('the green\'s flags', flags, 0.025, paving());
   });
   /** How far over the ground the paving is drawn at `p`, or nothing in a joint between two flags. */
   const drawnGap = (p) => new THREE.Raycaster(new THREE.Vector3(p.x, c.heights.heightAt(p.x, p.z) + 0.3, p.z), new THREE.Vector3(0, -1, 0), 0, 0.4).intersectObjects(paving(), false).map((h) => h.point.y - c.heights.heightAt(p.x, p.z)).filter((y) => y > 0.02);
