@@ -3156,5 +3156,5 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **One horn.** The roundel on her Crag's doors moved to `src/world/postHorn.ts` and is drawn on her polo, fleece and waterproof too. Her polo had the farm's hare on it.
 - **The cuffs were the model's jeans.** Bare legs are the model's jeans painted as skin, and their flared hems stood out over her slip-on shoes. The girls' wellies hide theirs. She has black boots now, and her legs stop being drawn inside them (`LEG_STOPS.boots`).
 - **Her hands go where the parcel is.** The old pose reached for points her arms couldn't get to and then centred the parcel between her hands, which put them inside it. Now her wrists are worked out from `PARCEL`'s size, and the parcel hangs from her left hand, which never leaves it. Her right hand comes off to shut the van's door.
-- **She squats to put it down,** her feet kept on the ground, and it stays where she let go of it. It used to vanish for about half a second before the one at the door appeared.
+- **She squats to put it down,** both feet on the ground, and lets go with it 3 cm up; it stays there. It used to vanish for about half a second before the one at the door appeared.
 - **The look bench stands people up** (`src/debug/benchFigures.ts`): `bev`, `bevFleece`, `bevJacket`, and the first and last beside Amy.

@@ -339,6 +339,8 @@ describe('Bev\'s hands on the parcel (#1553)', () => {
     const van = { object: body.object, seat: body.object };
     const v = new Traffic({ places, params: P, random: createRandom(3) }).startVisit('post', false, { parked: true });
     const inside = [];
+    const squat = []; // how far apart in height her feet are, squatting
+    let lowest = Infinity; // the parcel's underside as she lets it go
     const seen = new Set();
     const p = new THREE.Vector3();
     const elbow = new THREE.Vector3();
@@ -351,6 +353,12 @@ describe('Bev\'s hands on the parcel (#1553)', () => {
       bev.rig.update(1 / 30);
       bev.afterRig(v);
       if (v.driver.mode !== 'foot' || !bev.parcel.visible) continue;
+      if (v.driver.action?.kind === 'putDown') {
+        const { k } = v.driver.action;
+        const feet = ['Left', 'Right'].map((s) => bev.rig.bones[`${s}Foot`].getWorldPosition(p).y);
+        if (k > 0.3 && k < 0.7) squat.push(Math.abs(feet[0] - feet[1]));
+        if (k <= 0.5) lowest = bev.parcel.position.y - PARCEL.h / 2;
+      }
       bev.rig.root.updateMatrixWorld(true);
       bev.parcel.updateMatrixWorld(true);
       const what = v.driver.action?.kind ?? (v.driver.walking ? 'walk' : 'stand');
@@ -370,6 +378,8 @@ describe('Bev\'s hands on the parcel (#1553)', () => {
     }
     expect([...seen]).toEqual(expect.arrayContaining(['reach', 'shutBack', 'walk', 'putDown']));
     expect(inside, inside.slice(0, 12).join('\n')).toEqual([]);
+    expect(lowest, 'the parcel is all but on the ground as she lets it go').toBeLessThan(0.06);
+    expect(Math.max(...squat), 'both feet on the ground as she squats').toBeLessThan(0.03);
   }, 60000);
 });
 

@@ -59,7 +59,7 @@ const LET_GO = 0.5; // of the way through putting it down: at the bottom of it
 const opened = (k: number): number => smooth(Math.min(1, Math.max(0, (k - LET_GO + 0.08) / 0.08)));
 const PARTED = 0.05; // m, each palm off its side once she has let go
 const SET_DOWN = 0.12; // of the way on from there, the parcel settled on the ground under her hands
-const SQUAT = { thigh: 1.45, shin: 0.6 }; // radians her thighs come up in front and her shins lean, at the bottom
+const SQUAT = { thigh: 1.75, shin: 0.85 }; // radians her thighs come up in front and her shins lean, at the bottom
 const ANKLE = 0.07; // m, her ankles above the ground as she stands
 /** How far ahead of her feet she sets the parcel down (m). */
 export const SET_AHEAD = 0.55;
@@ -411,6 +411,16 @@ export class PostieFigure {
   plant(x: number, z: number, down: number): void {
     const { LeftFoot, RightFoot } = this.rig.bones;
     if (!LeftFoot || !RightFoot) return;
+    // Her idle stands on one leg more than the other, so the same bend left one foot 8 cm up: that knee is let out until its foot is level.
+    const up = LeftFoot.getWorldPosition(_a).y - RightFoot.getWorldPosition(_b).y;
+    const side = up > 0 ? 'Left' : 'Right';
+    const [knee, ankle] = [this.rig.bones[`${side}Leg`], this.rig.bones[`${side}Foot`]];
+    if (knee && ankle) {
+      const back = knee.getWorldPosition(_a).sub(ankle.getWorldPosition(_b)); // from her ankle to her knee: how far one swings as the other turns
+      const turn = Math.min(0.5, Math.abs(up) / Math.max(0.15, Math.hypot(back.x, back.z))) * down;
+      this.turnOn(knee, -turn);
+      this.turnOn(ankle, turn); // and her sole kept as it was
+    }
     LeftFoot.getWorldPosition(_a);
     RightFoot.getWorldPosition(_b);
     const { position, rotation } = this.rig.root;
@@ -418,6 +428,15 @@ export class PostieFigure {
     const ahead = (((_a.x + _b.x) / 2 - x) * sin + ((_a.z + _b.z) / 2 - z) * cos) * down; // and back under her, as her knees went forward
     position.set(position.x - sin * ahead, position.y - Math.max(0, Math.min(_a.y, _b.y) - this.floor - ANKLE), position.z - cos * ahead);
     this.rig.root.updateMatrixWorld(true);
+  }
+
+  /** Turns a bone by `angle` about the line across her, whichever way its own axes lie. */
+  turnOn(bone: THREE.Object3D, angle: number): void {
+    if (!bone.parent) return;
+    const parent = bone.parent.getWorldQuaternion(_q);
+    const across = _a.set(1, 0, 0).applyAxisAngle(UP, this.rig.root.rotation.y).applyQuaternion(parent.invert());
+    bone.quaternion.premultiply(_q.setFromAxisAngle(across, angle));
+    bone.updateMatrixWorld(true);
   }
 
   /** The back door's edge, where her hands go on it, in her chest's frame. */

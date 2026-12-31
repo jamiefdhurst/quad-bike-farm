@@ -1497,8 +1497,6 @@ function placketStitches(): THREE.CanvasTexture {
   return tex;
 }
 
-/** A skinned mesh from polo.js's arrays (bind frame, root space), bound to her skeleton like her body. */
-
 let zipMap: THREE.CanvasTexture | null = null;
 /** A zip up the front of a jacket (#1553): two dark woven tapes and the silver teeth between them, a repeat down it. In its own colours. */
 function zipTape(): THREE.CanvasTexture {
@@ -1543,6 +1541,7 @@ function hornLogo(): THREE.CanvasTexture {
   return tex;
 }
 
+/** A skinned mesh from polo.js's arrays (bind frame, root space), bound to her skeleton like her body. */
 function skinnedFromArrays(
   rig: BodyRig,
   body: THREE.SkinnedMesh,
