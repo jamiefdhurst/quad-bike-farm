@@ -215,7 +215,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     // The radio, in a bracket hung under the tray, and the heater's box beside the gearbox with its two louvres and its slide.
     const R = D.radio;
     grained(bevelBox(R.w + 0.03, R.h + 0.025, R.z1 - R.z0, 0.006).translate(R.x, R.y, (R.z0 + R.z1) / 2));
-    const radio = buildRadio('cassette', { w: R.w, h: R.h * 0.85 }); // the kit's old one (detail/radios.ts)
+    const radio = buildRadio('dab', { w: R.w, h: R.h * 0.85 }); // the shared head unit (detail/radios.ts), the same as the Crag's
     radio.position.set(R.x, R.y, R.z0 - 0.0005);
     radio.rotation.y = Math.PI; // facing you
     root.add(radio);
@@ -236,11 +236,11 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     quad.userData.dash = dials;
     quad.userData.podMount = null;
 
-    // Knobs, each pulled out towards you on a shaft through its bracket and back into the bulkhead's thickness, so it never comes out of the bracket (the pose moves the
+    // Knobs, each pulled out towards you on a shaft through its bracket and back into the bulkhead's thickness, long enough never to come out of the bracket (the pose moves the
     // group by up to KNOB_TRAVEL) nor through into the engine bay: the choke's black mushroom by the door and the hand throttle's by the radio.
     for (const [name, x, ring] of [['chokeKnob', D.knobX[0], MAT.yellow], ['handThrottleKnob', D.knobX[1], MAT.galv]] as const) {
       const knob = group(name, x, D.knobY, D.knobZ);
-      tube([0, 0, wall - D.knobZ + 0.012], [0, 0, -0.05], 0.0045, MAT.galv, knob, 6);
+      tube([0, 0, 0.152], [0, 0, -0.05], 0.0045, MAT.galv, knob, 6);
       add(new THREE.LatheGeometry([[0.004, 0], [0.012, 0.002], [0.019, 0.012], [0.02, 0.018], [0.016, 0.026], [0, 0.029]].map(([r, h]) => new THREE.Vector2(r, h)), 14).rotateX(-Math.PI / 2), trim.black, knob).position.z = -0.044;
       add(new THREE.CylinderGeometry(0.0115, 0.0115, 0.003, 14).rotateX(Math.PI / 2), ring, knob).position.z = -0.0725;
       root.add(knob);

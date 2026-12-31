@@ -40,7 +40,7 @@ const PARTS = {
   signalStalk: [1, 'the indicators'], hazardSwitch: [1, 'the hazards'], wiperSwitch: [1, 'the wipers'], pullKnob: [1, 'the lights'], ignitionKey: [1, 'turns with the key'],
   gearLever: [1, 'moves in its gate'], transferKnob: [1, 'four-wheel drive and low range'], diffLockKnob: [1, 'the diff lock'], parkBrakeLever: [1, 'pulls up'],
   chokeKnob: [1, 'pulls out'], handThrottleKnob: [1, 'pulls out'], pedalClutch: [1, 'presses'], pedalBrake: [1, 'presses'], pedalAccel: [1, 'presses'],
-  dash: [1, 'the dials and lamps'], dashHousing: [1, 'round them'], radio_cassette: [1, 'the radio'],
+  dash: [1, 'the dials and lamps'], dashHousing: [1, 'round them'], radio_dab: [1, 'the radio'],
   fuelTap: [1, 'posed, not seen'], chokeLever: [1, 'posed, not seen'],
   // Belts: the middle one is a lap belt, with no webbing hung up nor a loop on the pillar
   belt_driver: [1, 'worn or hung up'], belt_mid: [1, 'worn or hung up'], belt_left: [1, 'worn or hung up'], stowed: [3, 'a belt hung up'], worn: [3, 'a belt worn'],
@@ -294,7 +294,7 @@ describe('what works on the Tor', () => {
     run({ ...going, lightLamps: { lights: true, main: true } });
     expect(dipped, 'out for the lights').toBeLessThan(off - 0.005);
     expect(knob(), 'and again for main beam').toBeLessThan(dipped - 0.005);
-    const unit = on('radio_cassette');
+    const unit = on('radio_dab');
     run({ ...going, radioOn: true });
     expect(unit.userData.powered).toBe(true);
     expect(model.userData.liveMaterials).toContain(unit.userData.faceMaterial);
