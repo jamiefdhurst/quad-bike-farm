@@ -982,12 +982,13 @@ interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
  * through a layer (the polo showed through Jess's jumper under her bust, from below); drawn only where it can be seen, it can't. One
  * flag per point of `inner`. `ownEdges` false for a piece laid on the top (its placket, #1657), whose points carry the edges of the
  * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges;
- * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there.
+ * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there; `hems`, that its
+ * hem is hidden as the rest of it is, under a coat that hangs below it (#1562).
  */
 export function hiddenUnder(
   inner: { verts: Pick<GarmentVert, 'rest' | 'edge' | 'lipOf'>[] },
   outer: GarmentMesh,
-  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[] } = {},
+  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve, hems = false }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[], hems?: boolean } = {},
 ): boolean[] {
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
@@ -1007,7 +1008,7 @@ export function hiddenUnder(
     return beside;
   };
   const flags = inner.verts.map((v, i) => {
-    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !(sleeve?.[i] && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
+    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !((hems || sleeve?.[i]) && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
     const p = v.rest;
     const best = ((): NearFace | null => {

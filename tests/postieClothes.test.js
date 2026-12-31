@@ -189,6 +189,33 @@ describe('Bev\'s uniform and her satchel, put right', () => {
     }
   });
 
+  it('hides the hem of what is under a coat with a level band, which came through beside the mover\'s cuffs (#1562)', async () => {
+    const { buildTop, hiddenUnder, WORK_JACKET, JUMPER } = await import('../src/npc/polo.ts');
+    const { rig } = bevIn(DRY);
+    const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+    const jumper = buildTop(data, JUMPER).shell;
+    const jacket = buildTop(data, WORK_JACKET).shell;
+    const hem = jumper.verts.flatMap((v, i) => (v.edge === 'hem' ? [i] : []));
+    const gone = (options) => { const flags = hiddenUnder(jumper, jacket, options); return hem.filter((i) => flags[i]).length / hem.length; };
+    expect(gone({})).toBe(0);
+    expect(gone({ seams: ['cuffBand', 'hemBand'], hems: true })).toBeGreaterThan(0.5);
+  });
+
+  it('closes that crack in dungarees without turning the way their cloth faces (#1562)', async () => {
+    const { buildDungarees } = await import('../src/npc/dungarees.ts');
+    const { buildTop, POLO } = await import('../src/npc/polo.ts');
+    const { smoothNormals } = await import('../src/npc/garmentMesh.ts');
+    const { rig } = bevIn(DRY);
+    const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+    const band = new Set(); // the points on that line, whose mark is taken off them once the dungarees are built
+    const { shell } = buildDungarees(data, { top: buildTop(data, POLO).shell, clear: (mesh) => mesh.verts.forEach((v) => v.edge === 'band' && band.add(v)) });
+    const across = (tri) => tri.every((i) => band.has(shell.verts[i])) && new Set(tri.map((i) => !!shell.verts[i].outside)).size === 2;
+    expect(shell.tris.filter(across).length).toBeGreaterThan(20);
+    const without = smoothNormals({ ...shell, tris: shell.tris.filter((tri) => !across(tri)) });
+    const turned = shell.verts.filter((v, i) => band.has(v) && shell.normals[i].some((x, k) => Math.abs(x - without[i][k]) > 1e-6));
+    expect(turned.length).toBe(0);
+  });
+
   it('stands her collar as high on one side as the other', () => {
     for (const [name, weather] of WEATHERS) {
       const { rig } = bevIn(weather);

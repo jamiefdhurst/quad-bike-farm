@@ -98,6 +98,8 @@ export interface BuiltShorts<F extends ShortsFields = ShortsFields> {
   shade: number[];
   legs: number[][];
   fields: F;
+  /** The triangles among its `shell`'s that only close the line at its waistband's foot: no part of the way its cloth faces. */
+  seam: number[][];
 }
 
 /** The lines with a bib's, as shortsFields made them for a cut with a bib. */
@@ -372,7 +374,8 @@ export function buildShorts(body: ShortsBody, p: BottomCut = SHORTS, { tucked = 
   }
   const shell: GarmentMesh & { normals: V3[] } = { verts: all, tris, normals: [] };
   shell.normals = smoothNormals(shell);
-  shell.tris.push(...bandSeam(mesh, [...seams.values()]));
+  const seam = bandSeam(mesh, [...seams.values()]);
+  shell.tris.push(...seam);
   // Where each point is on her leg, and which way it faces as she stands: its normal carried through its skin.
   const legs = all.map((v, i) => {
     const n = shell.normals[i] ?? v.normal;
@@ -387,7 +390,7 @@ export function buildShorts(body: ShortsBody, p: BottomCut = SHORTS, { tucked = 
     const turned = Math.atan2(v.rest[0] - c[0], v.rest[2] - c[2]) - (side * Math.PI) / 2;
     return [u, z / len, side, Math.atan2(Math.sin(turned), Math.cos(turned))];
   });
-  return { shell, shade, legs, fields: F };
+  return { shell, shade, legs, fields: F, seam };
 }
 
 /**

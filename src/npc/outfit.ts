@@ -4159,7 +4159,9 @@ function hideUnder(piece: Made | null, ...layers: (Made | null)[]): void {
   // Dungarees' straps are edges all along (so what is under them stays drawn) but hide under a layer as the rest of them does (#870).
   const hidden = over.map((l) => hiddenOnce(top, 'shell', l, () => {
     const sleeve = sleeved(shell, top.data);
-    const under = hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : { sleeve });
+    // The line over a level hem band has the coat either side of it, as a cuff's has, and it hangs below the hem of what is under it: neither shows there (#1562).
+    const seams = l.spec && 'levelHem' in l.spec && l.spec.levelHem ? { seams: ['cuffBand', 'hemBand'], hems: true } : {};
+    const under = hiddenUnder(shell, l.built.shell, { ...(top.hideEdges ? { ownEdges: false } : { sleeve }), ...seams });
     if (!l.spec || !('armless' in l.spec) || !l.spec.armless) return under;
     // As she is fitted her arms hang against her sides, and the nearest of a gilet to the inside of a sleeve is its side: hidden by it, the sleeve
     // had holes at the inside of her elbow and her upper arm as soon as she lifted them. It has no sleeves to hide one in.

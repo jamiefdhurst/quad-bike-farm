@@ -211,7 +211,6 @@ function benchPad({ S, M, heights }: Pick<VillageContext, 'S' | 'M' | 'heights'>
   }
 }
 
-
 /** A flat patch of paving over the ground from (x0, z0) to x1 and, at each x, the z `to` gives, following it on a 1 m grid, `lift` m up.
  * Where it `meets` the pavement its last metre comes up to the pavement's height and goes in under its edge, or the grass showed between them from over it (#1537). */
 function groundPatch(ctx: Pick<VillageContext, 'heights' | 'root'>, paving: FrontPaving, lift: number, material: THREE.Material): void {

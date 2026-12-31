@@ -292,7 +292,8 @@ export function buildDungarees(
   const { bones, waist } = body;
   if (top) {
     carryAsTop(base.shell, top, waist, body.boneNames);
-    base.shell.normals = smoothNormals(base.shell);
+    const seam = new Set(base.seam);
+    base.shell.normals = smoothNormals({ ...base.shell, tris: base.shell.tris.filter((t) => !seam.has(t)) });
   }
   const neck = bones.Neck;
   const hips = bones.Hips ?? bones.Spine;
