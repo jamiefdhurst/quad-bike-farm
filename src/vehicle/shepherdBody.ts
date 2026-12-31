@@ -82,7 +82,7 @@ export const AG_FRONT_FENDER: readonly GuardRow[] = [
   [0.835, 0.757, 0.081, 0.030], [0.880, 0.714, 0.077, 0.020], [0.898, 0.692, 0.068, 0.012], [0.905, 0.683, 0.052, 0.006],
 ];
 /** The black flap on its foot, and the one behind the back wheel: from the top down, [z, y] and the half width. */
-export const AG_FRONT_FLAP = [[0.231, 0.500, 0.040], [0.2245, 0.452, 0.056], [0.216, 0.340, 0.062], [0.215, 0.272, 0.058], [0.214, 0.248, 0.044], [0.214, 0.238, 0.024]] as const;
+export const AG_FRONT_FLAP = [[0.2328, 0.494, 0.030], [0.2285, 0.452, 0.056], [0.216, 0.340, 0.062], [0.215, 0.272, 0.058], [0.214, 0.248, 0.044], [0.214, 0.238, 0.024]] as const;
 export const AG_REAR_FLAP = [[-0.949, 0.724, 0.062], [-0.971, 0.692, 0.068], [-1.006, 0.650, 0.084], [-1.060, 0.560, 0.094], [-1.118, 0.444, 0.098], [-1.136, 0.410, 0.092]] as const;
 /** The rear one, on the frame, from under the seat to the tail. */
 export const AG_REAR_FENDER: readonly GuardRow[] = [
@@ -93,7 +93,7 @@ export const AG_REAR_FENDER: readonly GuardRow[] = [
 export const AG_FRAME = {
   x: 0.074,
   top: [[0.300, 0.870], [0.100, 0.800], [-0.130, 0.700]],
-  seatRail: [[-0.130, 0.700], [-0.450, 0.722], [-0.930, 0.790]],
+  seatRail: [[-0.130, 0.700], [-0.450, 0.722], [-0.860, 0.776]],
   seatStay: [[-0.130, 0.700], [-0.190, 0.500], [-0.240, 0.360], [-0.650, 0.335]],
   brace: [[-0.250, 0.372], [-0.330, 0.500], [-0.430, 0.640], [-0.530, 0.728]],
   downtube: [[0.284, 0.830], [0.203, 0.590], [0.158, 0.430]],
@@ -153,7 +153,7 @@ export const AG_STAND: { pivot: Vec3; folded: Vec3; down: { x: number; z: number
 /** The racks: a loop of tube each side of the back wheel with a flat frame inside them, and a small one round the headlamp (these in the model's frame, wheels straight). */
 export const AG_REAR_RACK: { side: readonly Vec3[]; under: readonly Vec3[]; inner: { x: number; y: number; z0: number; z1: number; bars: readonly number[] } } = {
   side: [[0.135, 0.747, -0.602], [0.150, 0.850, -0.612], [0.164, 0.882, -0.660], [0.214, 0.888, -0.930], [0.196, 0.888, -1.018], [0, 0.888, -1.026]],
-  under: [[0.135, 0.747, -0.602], [0.160, 0.764, -0.760], [0.196, 0.786, -0.930], [0.200, 0.822, -0.984], [0.146, 0.888, -1.021]],
+  under: [[0.135, 0.747, -0.602], [0.160, 0.764, -0.760], [0.172, 0.784, -0.912], [0.170, 0.822, -0.960], [0.146, 0.888, -1.021]],
   inner: { x: 0.100, y: 0.904, z0: -0.640, z1: -1.010, bars: [-0.745, -0.915] },
 };
 export const AG_FRONT_RACK = { y: 1.092, front: { x: 0.076, z: 0.592 }, back: { x: 0.104, z: 0.452 }, foot: [0.094, 0.868, 0.462] };

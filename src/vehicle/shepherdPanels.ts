@@ -42,7 +42,7 @@ function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, n
   });
   const mid = at.reduce((a, { p }) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length);
   const low = at.map(({ p, n }) => p.clone().addScaledVector(n, -0.002).toArray());
-  const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.14).addScaledVector(n, high).toArray());
+  const top = at.map(({ p, n }, i) => p.clone().lerp(mid, 0.14).addScaledVector(n, high * (Math.abs(i - (corners.length - 1) / 2) < 1 ? 0.45 : 1)).toArray()); // running out into the panel at its foot
   const n = at.length;
   const quads: number[][][] = [...Array.from({ length: n / 2 - 1 }, (_, i) => [top[i], top[i + 1], top[n - 2 - i], top[n - 1 - i]]), ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([a, b, c, d]) => (s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])).flat(), 3));
@@ -65,7 +65,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const crown = (z: number): number => { const i = Math.max(1, AG_TANK.stations.findIndex((t) => t.z >= z)); const [a, b] = [AG_TANK.stations[i - 1], AG_TANK.stations[i]]; return a.y1 + ((b.y1 - a.y1) * (z - a.z)) / (b.z - a.z); };
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {
     const z = 0.104 - i * 0.037;
-    const at = (z1: number, k: number): [number, number] => [crown(z1) - 0.009 - k * (Math.min(0.052, crown(z1) - BAND.top(z1) - 0.010) - 0.009), z1]; // down to just over the band
+    const at = (z1: number, k: number): [number, number] => [crown(z1) - 0.009 - k * (Math.min(0.052, crown(z1) - BAND.top(z1) - 0.017) - 0.009), z1]; // down to just over the band
     return strip(pad(tank, s, [0, 0.33, 0.67, 1].map((k) => at(z - 0.010 * k, k)).concat([1, 0.67, 0.33, 0].map((k) => at(z - 0.025 - 0.010 * k, k))), 0.0062));
   }));
   tank.geometry = merged([shell, ...pads]);
@@ -100,7 +100,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   };
   const bare = new THREE.Mesh(shell, paint);
   // Its big capitals step down towards the front on both sides, over the front end of the band.
-  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], BAND.y, BAND.z, [13, 4], places[i], 0.0012, s * BAND.slope), on(bare, s, [0.132, 0.161], 0.816, 0.106, [6, 6], places[2 + i], 0.0040)]; });
+  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], BAND.y, BAND.z, [13, 4], places[i], 0.0040, s * BAND.slope), on(bare, s, [0.132, 0.161], 0.816, 0.106, [6, 6], places[2 + i], 0.0062)]; });
   put(mergeGeometries(flash), material, root, 'tankFlash').userData.wearNookMax = NOOK;
   for (const s of [1, -1]) {
     const cover = covers.get(s);
@@ -127,8 +127,9 @@ export function addShepherdSeat(root: THREE.Object3D, MAT: MatSet, seatMat: THRE
   top.updateMatrixWorld(true);
   const down = new THREE.Raycaster();
   const over = (x: number, z: number): Vec3 => { down.set(new THREE.Vector3(x, 2, z), new THREE.Vector3(0, -1, 0)); const hit = down.intersectObject(top, false)[0]; if (!hit) throw new TypeError('shepherdPanels: a pleat runs off the seat'); return [x, hit.point.y - 0.0010, z]; };
-  // Its pleats: five rolls fanned across the hump, a line of stitching between them.
-  const pleats = Array.from({ length: 5 }, (_, i) => { const z = -0.446 - i * 0.026; const wide = 0.104 - i * 0.004; return sweepGeometry([-1, -0.5, 0, 0.5, 1].map((k) => new THREE.Vector3(...over(k * wide, z - (1 - k * k) * 0.016 + 0.008))), (t) => 0.0052 * Math.sin(Math.PI * (0.08 + 0.84 * t)) ** 0.4, { radial: 5 }); });
+  // Its pleats: five short rolls fore and aft over the hump, fanned out to the back, with a seam across in front of them.
+  const pleats = [-2, -1, 0, 1, 2].map((i) => sweepGeometry([0, 0.25, 0.5, 0.75, 1].map((k) => new THREE.Vector3(...over(i * (0.036 + 0.012 * k), -0.456 - 0.100 * k))), (t) => 0.0052 * Math.sin(Math.PI * (0.08 + 0.84 * t)) ** 0.4, { radial: 5 }));
+  pleats.push(sweepGeometry([-1, -0.5, 0, 0.5, 1].map((k) => new THREE.Vector3(...over(k * 0.112, -0.446 + k * k * 0.006))), 0.0024, { radial: 4 }));
   put(merged([seatPart(net, AG_SEAT_SPLIT, UNDER, true), ...pleats]), seatMat, root, 'pillionSeat');
   const S = AG_STRAP;
   // Over the seat, down its sides and in under its base.
@@ -203,7 +204,7 @@ export function addShepherdRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     ...[1, -1].flatMap((s) => [rod([s * 0.045, 0.784, -0.944], [s * (ix - 0.018), iy - 0.004, iz + 0.022], 0.0085, 7), box(0.040, 0.042, 0.032, s * ix, iy, iz + 0.012, 0.006)]),
   ]), MAT.plastic, root);
   put(merged([box(0.104, 0.074, 0.022, 0, L.y, L.z + 0.018, 0.005), box(0.060, 0.022, 0.050, 0, 0.782, -0.944, 0.003)]), MAT.plastic, root, 'tailHousing');
-  put(merged([box(0.096, 0.066, 0.022, 0, L.y, L.z - 0.002, 0.006), rib(0.090, 0.0024, 0.0026, 0, L.y - 0.006, L.z - 0.0135), ...[-0.024, 0.024].map((h) => rib(0.0022, 0.054, 0.0024, h, L.y, L.z - 0.0133))]), MAT.tail, root, 'tailLight');
+  put(merged([box(0.096, 0.066, 0.022, 0, L.y, L.z - 0.002, 0.006), rib(0.082, 0.0024, 0.0026, 0, L.y - 0.006, L.z - 0.0135), ...[-0.024, 0.024].map((h) => rib(0.0022, 0.054, 0.0024, h, L.y, L.z - 0.0133))]), MAT.tail, root, 'tailLight');
   put(merged([1, -1].map((s) => box(0.040, 0.040, 0.022, s * ix, iy, iz - 0.014, 0.005))), AMBER(), root, 'indicator');
   put(merged([
     plate([[-0.054, 0.012], [0.054, 0.012], [0.054, -0.012], [0.040, -0.024], [-0.040, -0.024], [-0.054, -0.012]], -0.0012, 0.0024, 0.0005).applyMatrix4(new THREE.Matrix4().makeRotationX(0.62).setPosition(0, 0.722, -0.976)),

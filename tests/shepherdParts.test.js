@@ -27,7 +27,7 @@ const PARTS = {
   wheel_fl: [1, 'steers and rises'], wheel_rl: [1, 'rises'], spin: [2, 'turns with the road'], hubDrum: [2, 'the brake'], brakePlate: [2, 'the brake'], frontFender: [1, 'turns with the bars'], rearFender: [1, 'over the back wheel'],
 };
 /** What is behind something until a job takes it off, or down inside another. */
-const HIDDEN = /^(silencerBaffle|clutchPlates|chain|plugCap)/;
+const HIDDEN = /^(silencerBaffle|clutchPlates|chain|chainDrive|chainAdjuster|chain(Front|Rear)Sprocket|plugCap)$/;
 
 let model;
 beforeAll(async () => {
@@ -74,5 +74,26 @@ describe('every part of the farm bike', () => {
       }
       expect(seen, n).toBeGreaterThan(3);
     }
+  });
+
+  it('keeps its chain inside its case however slack it is, and shows it hanging with its toothed sprockets once the case is off', () => {
+    const drive = model.getObjectByName('chainDrive').userData.drive;
+    const guard = model.getObjectByName('chainGuard');
+    const teeth = () => drive.rear.geometry.attributes.position.count;
+    const low = () => { model.updateMatrixWorld(true); return [drive.chain, guard].map((o) => new THREE.Box3().setFromObject(o, true).min.y); };
+    const plain = teeth();
+    for (const wear of [{ slack: 1, hook: 1, off: false, dry: 0 }, { slack: 1, hook: 0, off: true, dry: 0 }]) {
+      guard.visible = true;
+      drive.set(wear);
+      const [chain, bottom] = low();
+      expect(chain).toBeGreaterThan(bottom);
+      expect(teeth()).toBe(plain);
+      guard.visible = false;
+      drive.set(wear);
+      expect(low()[0]).toBeLessThan(bottom); // it hangs below where the case was
+      expect(teeth()).toBeGreaterThan(plain);
+    }
+    guard.visible = true;
+    drive.set({ slack: 0, hook: 0, off: false, dry: 0 });
   });
 });

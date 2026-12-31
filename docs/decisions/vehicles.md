@@ -2113,7 +2113,9 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **Its springs show.** The back axle, the swing arm with the chain's case, the chain, the fork's legs and the gaiters go with the wheels (`poseShepherdSprings`), as the Plover's do. The physics is as it was.
 - **Ours, kept:** mph and an ignition lamp on the speedo, the choke's plunger on the carburettor where the hand goes to it (the real one's is on the bars), a starter motor, the strap across the seat and the baler twine. There are no mirrors, as on the 1996 one. The seat is navy with the blue bike, as the real one's is, and black with the other colours.
 - **Its kick** has a sweep of its own, 83 degrees, the arm the real one's.
-- **Her seat rises 7 cm** on the hump (`AG_PILLION.lift`), so her hands lie on her thighs and her arms reach round her friend.
+- **Her seat** is where it was, 7 cm over her anchor (`AG_PILLION.lift` now names it), which is just over the new seat's hump.
+- **Its chain is shut in its case,** so while the case is on it is held inside it however slack it is or if it has jumped, and its sprockets are plain discs; with the case off for a job they are the worn chain and its teeth, as on the others (`shut` in `detail/chainDrive.ts`).
+- **The speedo has no maker's name,** as the real one's hasn't.
 - **From far off** its cables, small castings and the chain in its case are left out, and what stands inside its outline casts no shadow. Its swing arm has a paint of its own, a shade off the racks', so the two aren't merged and drawn on together from the village: with them the street was over its triangles.
-- **Tests measured again:** `shepherdBody.test.js` (the seat under her anchor, now raised), `ploverBody.test.js` (the fender test went with the fender), `partsInTheAir.js` and `yardPick.test.js` for the new parts. The plug's and the dipstick's texts in `handJob.ts` say where they are now.
-- **Cost:** 96 draw calls (101 before), 37,626 triangles (37,450), 32 materials (32).
+- **Tests measured again:** `shepherdBody.test.js` (her height is taken from her seat and not from its anchor, as the seat has a hump under her; and the seat reaches 4 cm or more behind her anchor and not 10, as the real one stops 5.4 cm behind it), `ploverBody.test.js` (the fender test went with the fender), `partsInTheAir.js` and `yardPick.test.js` for the new parts. The plug's and the dipstick's texts in `handJob.ts` say where they are now.
+- **Cost:** 97 draw calls (101 before), 37,926 triangles (37,450), 32 materials (32).

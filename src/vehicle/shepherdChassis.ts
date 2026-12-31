@@ -24,8 +24,9 @@ const DRUM = { r: 0.071, half: 0.030 } as const;
 export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean): void {
   const rim = front ? AG_WHEELS.rim : AG_WHEELS.rimRear;
   const wide = front ? 0.0345 : 0.0420;
-  put(treadTyre('scrambler', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0060, segments: 24, open: true }), MAT.rubber, spin);
-  const face: [number, number][] = [[rim + 0.0045, wide], [rim - 0.0020, wide], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -wide], [rim + 0.0045, -wide]];
+  const lip = wide + 0.0085; // its edges stand out past the tyre's wall all the way round
+  put(treadTyre('scrambler', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0020, segments: 24, open: true }), MAT.rubber, spin);
+  const face: [number, number][] = [[rim + 0.0085, lip - 0.0060], [rim - 0.0020, lip], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -lip], [rim + 0.0085, 0.0060 - lip]];
   put(strip(lathe(face, 32).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
   const spokes: THREE.BufferGeometry[] = [];
   const n = 18;
@@ -169,7 +170,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   // The rubber bellows between the engine and the case.
   const folds = Array.from({ length: 9 }, (_, i): [number, number][] => [[0.0395, 0.004 + i * 0.0158], [0.0435, 0.0119 + i * 0.0158]]).flat();
   put(turned([0, 0, 0], [0, 0, -1], [[0.0300, 0], ...folds, [0.0380, 0.1480], [0.0001, 0.1480]], 10).scale(0.40, 2.1, 1).translate(C.x + 0.007, 0.364, -0.192), MAT.rubber, root);
-  const drive = buildChainDrive(root, { x: C.x, front: C.front, rear: { y: R, z: AG_WHEELS.rearZ, r: C.rearR }, guard: false, shut: true });
+  const drive = buildChainDrive(root, { x: C.x, front: C.front, rear: { y: R, z: AG_WHEELS.rearZ, r: C.rearR }, guard: false, shut: () => guard.visible });
   return { arm, chain: drive.group };
 }
 

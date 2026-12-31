@@ -51,7 +51,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
     boss(-1, 0.1060, 0.476, 0.020, [[0.0290, 0], [0.0280, 0.0110], [0.0245, 0.0150], [0.0001, 0.0155]], 14), sidePlate(roundedOutline(0.096, 0.024, 0.005, 1, [c.z, c.y]), -1, 0.1285, 0.0030, 0.0010),
     ...([[0.502, -0.020], [0.500, -0.086], [0.456, -0.134], [0.366, -0.144], [0.322, -0.096], [0.317, -0.010], [0.352, 0.032], [0.424, 0.048]] as const).map(([y, z]) => boltHead([-0.1060, y, z], [-0.1125, y, z], 0.0058)),
   ]), MAT.alloy, root, 'clutchCover');
-  // The maker's initial and its size, cast on the boss in strokes.
+  // The oil's filler, and the horn.
   put(merged([
     boss(-1, 0.100, 0.500, -0.118, [[0.0150, 0], [0.0150, 0.0170], [0.0120, 0.0200], [0.0001, 0.0200]], 9), ...[0, 1].map((i) => rib(0.0060, i ? 0.0060 : 0.0280, i ? 0.0280 : 0.0060, -0.119, 0.500, -0.118)), // the oil's plug with its dipstick
     boss(-1, 0.0260, 0.666, 0.182, [[0.0001, 0], [0.0290, 0], [0.0290, 0.0130], [0.0240, 0.0180], [0.0001, 0.0170]], 12), rod([-0.030, 0.666, 0.186], [0, 0.680, 0.262], 0.0060, 5), // the horn, under the nose of the tank off the front tube

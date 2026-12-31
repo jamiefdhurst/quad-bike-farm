@@ -13,6 +13,9 @@ const RUSTY = new THREE.Color(0x9e5c2c);
 const SPROCKET_OILED = new THREE.Color(0x7d8083);
 const SPROCKET_RUSTY = new THREE.Color(0x7a4a2a);
 
+/** How slack a chain is drawn at most with its case on: past this it would hang out through the bottom of the farm bike's. */
+const SHUT_SLACK = 0.5;
+
 /** The chain as drawn: how slack, how hooked the teeth, whether it is off and how dry. */
 type Shown = { slack: number; hook: number; off: boolean; dry: number };
 
@@ -95,11 +98,12 @@ function longestChain(front: Sprocket, rear: Sprocket): LinkPlace[] {
 
 /**
  * Adds the chain drive to `parent`. `front` and `rear` are the sprockets' centres and the radius their rollers sit at ({ y, z, r } in
- * `parent`'s frame), `x` the chain's plane; `guard` false where the model names its own chainguard, `shut` where a case hides it all, so its sprockets are plain discs. Returns the drive (`set`, `spin`, and the meshes by name).
+ * `parent`'s frame), `x` the chain's plane; `guard` false where the model names its own chainguard, `shut` says whether a case is on over it all: the
+ * chain is then held inside it however slack it is, and its sprockets are plain discs. Returns the drive (`set`, `spin`, and the meshes by name).
  */
 export function buildChainDrive(
   parent: THREE.Object3D,
-  { x, front, rear, width = 0.006, sprocketColour = null, guard = true, shut = false }: { x: number; front: Sprocket; rear: Sprocket; width?: number; sprocketColour?: THREE.ColorRepresentation | null; guard?: boolean; shut?: boolean },
+  { x, front, rear, width = 0.006, sprocketColour = null, guard = true, shut }: { x: number; front: Sprocket; rear: Sprocket; width?: number; sprocketColour?: THREE.ColorRepresentation | null; guard?: boolean; shut?: () => boolean },
 ): ChainDrive {
   const group = new THREE.Group();
   group.name = 'chainDrive';
@@ -107,7 +111,8 @@ export function buildChainDrive(
   parent.add(group);
   const chainMat = new THREE.MeshStandardMaterial({ color: OILED, roughness: 0.45, metalness: 0.85 });
   const sprocketMat = new THREE.MeshStandardMaterial({ color: sprocketColour ?? SPROCKET_OILED, roughness: 0.5, metalness: 0.8 });
-  const wheelOf = (r: number, hook: number): THREE.BufferGeometry => (shut ? new THREE.CylinderGeometry(r + 0.003, r + 0.003, width, 20).rotateZ(Math.PI / 2) : sprocketGeometry(r, hook, width));
+  let closed = !!shut;
+  const wheelOf = (r: number, hook: number): THREE.BufferGeometry => (closed ? new THREE.CylinderGeometry(r + 0.003, r + 0.003, width, 20).rotateZ(Math.PI / 2) : sprocketGeometry(r, hook, width));
   const frontMesh = new THREE.Mesh(wheelOf(front.r, 0), sprocketMat);
   frontMesh.name = 'chainFrontSprocket';
   frontMesh.position.set(x, front.y, front.z);
@@ -128,7 +133,7 @@ export function buildChainDrive(
 
   const sprockets = new Map<string, THREE.BufferGeometry>(); // geometry by sprocket and hook, so wearing and mending don't build the same ones again
   const sprocketFor = (c: Sprocket, hook: number) => {
-    const key = `${c.r}:${hook}`;
+    const key = `${c.r}:${closed ? 'shut' : hook}`;
     let geo = sprockets.get(key);
     if (!geo) {
       geo = wheelOf(c.r, hook);
@@ -136,6 +141,11 @@ export function buildChainDrive(
     }
     return geo;
   };
+  if (shut) { // its toothed ones made now, for when the case comes off, and not in play
+    closed = false;
+    for (const c of [front, rear]) sprocketFor(c, 0);
+    closed = true;
+  }
   const baseColour = new THREE.Color(sprocketColour ?? SPROCKET_OILED);
   let shown: Shown | null = null;
   const drive: ChainDrive = {
@@ -152,6 +162,8 @@ export function buildChainDrive(
     /** Draw the chain as worn: the links are moved when the slack or whether it is off change, and the teeth changed as they wear; the rust follows how dry it is. */
     set(wear: ChainWear) {
       const w = shownWear(wear);
+      const was = closed;
+      closed = shut?.() ?? false;
       const dry = Math.round(w.dry * 20) / 20;
       if (!shown || dry !== shown.dry) {
         chainMat.color.copy(OILED).lerp(RUSTY, dry ** 1.3);
@@ -159,10 +171,10 @@ export function buildChainDrive(
         chainMat.metalness = 0.85 - 0.7 * dry;
         sprocketMat.color.copy(baseColour).lerp(SPROCKET_RUSTY, 0.55 * dry ** 1.3);
       }
-      if (!shown || w.slack !== shown.slack || w.off !== shown.off) {
-        layChain(chain.geometry, linkPlaces(chainLoop(front, rear, { slack: w.slack, off: w.off })).places);
+      if (!shown || closed !== was || w.slack !== shown.slack || w.off !== shown.off) {
+        layChain(chain.geometry, linkPlaces(chainLoop(front, rear, closed ? { slack: w.off ? SHUT_SLACK : Math.min(w.slack, SHUT_SLACK) } : { slack: w.slack, off: w.off })).places);
       }
-      if (!shown || w.hook !== shown.hook) {
+      if (!shown || closed !== was || w.hook !== shown.hook) {
         frontMesh.geometry = sprocketFor(front, w.hook);
         rearMesh.geometry = sprocketFor(rear, w.hook);
       }
