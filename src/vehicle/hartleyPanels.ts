@@ -16,7 +16,7 @@ import {
 
 /** The materials it is all drawn in. */
 export interface HartleyMats {
-  paint: THREE.Material; grey: THREE.Material; dark: THREE.Material; black: THREE.Material; rubber: THREE.Material; steel: THREE.Material; chrome: THREE.Material; rust: THREE.Material; hole: THREE.Material;
+  paint: THREE.Material; grey: THREE.Material; bolt: THREE.Material; dark: THREE.Material; black: THREE.Material; rubber: THREE.Material; steel: THREE.Material; chrome: THREE.Material; rust: THREE.Material; hole: THREE.Material;
   brass: THREE.Material; red: THREE.Material; galvanised: THREE.Material; lens: THREE.Material; tail: THREE.Material; seat: THREE.Material;
 }
 /** Flat on bodywork, a sticker would count as a crevice all over and be buried in dried mud (numberPlates.ts). */
@@ -80,7 +80,7 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   // Over the seam the front rounds down to the nose in one piece with it.
   const N = HARTLEY_NOSE;
   const crown = lineAt(B.crown, B.to);
-  const front = [crown - 0.0004, 1.158, 1.150, 1.137, 1.118, 1.092, 1.060, 1.028, N.seam + 0.0028].map(noseRow);
+  const front = [crown - 0.0004, 1.165, 1.157, 1.144, 1.125, 1.098, 1.066, 1.034, N.seam + 0.0028].map(noseRow);
   const bonnet = put(bothSides(merged([
     netSkin(net, { crease: 0.42 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'end', SHEET),
     netSkin(front, { crease: 0.6 }), turnedEdge(front, 'last', SHEET),
@@ -88,7 +88,7 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   bonnet.updateMatrixWorld(true);
   // The lid: a shallow tray of its own standing on the crown, its front end following the nose down.
   const L = HARTLEY_LID;
-  const lidAt = (z: number): number => (z <= B.to ? lineAt(B.crown, z) : lineAt([[N.front[12][1], crown], [N.front[11][1], 1.158], [N.front[10][1], 1.148]], z));
+  const lidAt = (z: number): number => (z <= B.to ? lineAt(B.crown, z) : lineAt([[N.front[12][1], crown], [N.front[11][1], N.front[11][0]], [N.front[10][1], N.front[10][0]]], z));
   const lid = [[L.from, 0], [L.from + 0.001, 0.75], [L.from + 0.008, 1], [0.35, 1], [0.60, 1], [0.80, 1], [B.to, 1], [0.965, 1], [L.to - 0.012, 1], [L.to - 0.002, 0.75], [L.to, 0]].map(([z, k]): Vec3[] => {
     const [half, y] = [mix(L.half[0], L.half[1], (z - L.from) / (L.to - L.from)), lidAt(z)];
     return [[0, 1], [half - 0.010, 1], [half - 0.003, 0.72], [half, -0.35]].map(([x, up]): Vec3 => [x, y - 0.0006 + L.high * Math.min(k, up), z]);
@@ -100,7 +100,7 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   ]), M.rubber, root);
   // Its two catches: a chrome turn-button on a plate, one behind and one at the front.
   put(merged(L.catches.flatMap((z) => { const y = lidAt(z) + L.high - 0.001; return [turned([0, y, z], [0, 1, 0], [[0.0165, 0], [0.0165, 0.0025], [0.0075, 0.0040], [0.0070, 0.0085], [0.0001, 0.0095]], 12), box(0.006, 0.009, 0.026, 0, y + 0.0105, z, 0.0015)]; })), M.chrome, root);
-  put(mergeGeometries([1, -1].map((s) => stuck(sheet.name, 0.250, bonnet, [s * 0.5, 1.058, s > 0 ? 0.735 : 0.690], [-s, 0, 0], [0, 0, -s], [6, 2], 0.0006))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
+  put(mergeGeometries([1, -1].map((s) => stuck(sheet.name, 0.250, bonnet, [s * 0.5, 1.058, s > 0 ? 0.735 : 0.690], [-s, 0, 0], [0, 0, -s], [8, 5], 0.0014))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
 }
 
 // The nose ------------------------------------------------------------------------
@@ -108,7 +108,7 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
 /** The nose under the seam with the grille let into its front, its two screws, the hole for the starting handle and the maker's badge over it. */
 export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: HartleySheet): void {
   const N = HARTLEY_NOSE;
-  const heights = [N.seam - 0.0012, 0.984, 0.975, 0.958, 0.9405, 0.915, 0.874, 0.815, 0.745, 0.67, 0.60, N.foot + 0.014, N.foot + 0.003, N.foot];
+  const heights = [N.seam - 0.0012, 0.991, 0.982, 0.965, 0.9475, 0.915, 0.874, 0.815, 0.745, 0.67, 0.60, N.foot + 0.014, N.foot + 0.003, N.foot];
   const net = heights.map((y, i): Vec3[] => noseRow(y).map(([x, up, z]): Vec3 => (i < 12 ? [x, up, z] : [x * (i === 12 ? 0.985 : 0.95), up, z - (i === 12 ? 0.003 : 0.012)])));
   const nose = put(bothSides(merged([netSkin(net, { crease: 0.6 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'end', { thick: 0.0024, back: 0.016 }), turnedEdge(net, 'last', { thick: 0.0024, back: 0.05 })])), M.paint, root, 'nose');
   nose.updateMatrixWorld(true);
@@ -122,26 +122,36 @@ export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: Hart
     const x = u * (half - (1 - Math.sqrt(1 - (1 - corner) ** 2)) * 0.022);
     return [x, y, onNose(x, y) + proud];
   };
-  const patch = (us: readonly number[], vs: readonly number[], proud: (i: number, j: number) => number): THREE.BufferGeometry => netSkin(vs.map((v, i) => us.map((u, j) => on(u, v, proud(i, j)))), { crease: 0.4 });
+  /** A piece of it across `us` and down `vs`, or down where `vs` says for each point across. */
+  const patch = (us: readonly number[], vs: readonly (number | readonly number[])[], proud: (i: number, j: number) => number): THREE.BufferGeometry => netSkin(vs.map((v, i) => us.map((u, j) => on(u, typeof v === 'number' ? v : v[j], proud(i, j)))), { crease: 0.4 });
   const [inner, outer] = [G.strip / G.halfTop, 1 - G.frame / G.halfTop];
   const vs = [0, 0.02, 0.05, 0.10, 0.22, 0.36, 0.5, 0.64, 0.78, 0.90, 0.95, 0.98, 1];
   // Behind the slots, dark; over it the plate: its rim and its plain middle, and a louvre between each two slots, standing out along its lower edge.
-  put(bothSides(patch([0, 0.35, 0.7, 0.99], vs, () => 0.0012)), M.hole, root, 'grilleDark');
+  put(bothSides(patch([0, 0.12, 0.25, 0.36, 0.48, 0.60, 0.72, 0.84, 0.985], vs, () => 0.0020)), M.hole, root, 'grilleDark');
   const [top, foot] = [0.045, 0.955];
   const slats = Array.from({ length: G.slots + 1 }, (_, i) => {
     const pitch = (foot - top) / G.slots;
     const v = top + i * pitch;
-    const at = i === 0 ? [v - pitch * 0.3, v] : i === G.slots ? [v, v + pitch * 0.3] : [v - pitch * 0.30, v - pitch * 0.02, v + pitch * 0.17];
-    return patch([inner - 0.03, inner + 0.06, 0.5, outer - 0.08, outer + 0.03], at, (k, j) => (j === 0 || j === 4 ? 0.0052 : i === 0 || i === G.slots ? 0.0055 : [0.0040, 0.0100, 0.0045][k]));
+    if (i === 0 || i === G.slots) return patch([inner - 0.03, inner + 0.07, 0.36, 0.55, 0.72, outer - 0.09, outer + 0.03], i ? [v, v + pitch * 0.3] : [v - pitch * 0.3, v], () => 0.0055);
+    // Each louvre is rolled out along its middle and spreads at its ends, so the slot between two is a leaf's shape.
+    const down = [[-0.52, -0.05, 0.52], [-0.36, -0.03, 0.26], [-0.29, -0.02, 0.17], [-0.27, -0.02, 0.15], [-0.29, -0.02, 0.17], [-0.36, -0.03, 0.26], [-0.52, -0.05, 0.52]].map((o) => o.map((k) => v + pitch * k));
+    return patch([inner - 0.03, inner + 0.07, 0.36, 0.55, 0.72, outer - 0.09, outer + 0.03], [0, 1, 2].map((k) => down.map((d) => d[k])), (k, j) => (j === 0 || j === 6 ? 0.0056 : [0.0036, 0.0105, 0.0042][k]));
   });
   const rim = patch([outer, outer + 0.025, 0.985, 1, 1.004], vs, (_, j) => [0.0035, 0.0068, 0.0068, 0.0045, -0.002][j]);
   const strip = patch([0, inner * 0.72, inner * 0.94, inner], vs, (_, j) => [0.0082, 0.0082, 0.0066, 0.003][j]);
-  const across = [[0, 0.004, top - 0.012, top], [foot, foot + 0.012, 0.996, 1]].map((v, e) => patch([0, 0.3, 0.6, 0.85, 0.985], v, (i) => (e ? [0.003, 0.0068, 0.0068, -0.002] : [-0.002, 0.0068, 0.0068, 0.003])[i]));
+  const across = [[0, 0.004, top - 0.012, top], [foot, foot + 0.012, 0.996, 1]].map((v, e) => patch([0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.85, 0.985], v, (i) => (e ? [0.003, 0.0068, 0.0068, -0.002] : [-0.002, 0.0068, 0.0068, 0.003])[i]));
   put(bothSides(merged([...slats, rim, strip, ...across])), M.grey, root, 'grille');
   const screw = on(0.90, 0.045, 0.0068);
   put(bothSides(merged([turned(screw, [screw[0], screw[1], screw[2] + 1], [[0.0068, 0], [0.0060, 0.0028], [0.0001, 0.0034]], 8)])), M.steel, root);
-  put(merged([turned([0, 0.598, onNose(0, 0.598) - 0.002], [0, 0.598, 9], [[0.0170, 0], [0.0170, 0.0030], [0.0001, 0.0030]], 12)]), M.hole, root); // where the starting handle goes in
-  const badge = stuck(sheet.badge, 0.120, front(root), [0, 1.0865, 2], [0, 0, -1], [1, 0, 0], [6, 3], 0.0016);
+  put(merged([turned([0, 0.574, onNose(0, 0.574) - 0.002], [0, 0.574, 9], [[0.0170, 0], [0.0170, 0.0030], [0.0001, 0.0030]], 12)]), M.hole, root); // where the starting handle goes in
+  // The seam down each corner, where the front panel is let into the sides, going on up and in over the bonnet to its lid.
+  const corner = [[0.893, N.foot + 0.004], [0.893, 0.64], [0.893, 0.80], [0.893, 0.93], [0.893, 1.000], [0.888, 1.055], [0.865, 1.095], [0.780, 1.124], [0.640, 1.142], [0.520, 1.151]];
+  const groove = corner.map(([u, y]): Vec3[] => [-0.008, 0.008].map((d): Vec3 => {
+    const x = (u + d) * (y > N.seam ? halfOver(y) : lineAt(N.half, y));
+    return [x + 0.0006, y + (y > 1.09 ? 0.0006 : 0), onNose(x, y) + 0.0010];
+  }));
+  put(bothSides(netSkin(groove)), M.hole, root);
+  const badge = stuck(sheet.badge, 0.120, front(root), [0, 1.0935, 2], [0, 0, -1], [1, 0, 0], [8, 5], 0.0016);
   put(badge, sheet.material, root, 'badgeMount').userData.wearNookMax = NOOK;
 }
 /** The bonnet's front, which the badge is laid on. */
@@ -157,12 +167,12 @@ export function addHartleyLamps(root: THREE.Object3D, M: HartleyMats): void {
   for (const s of [1, -1]) {
     const at = (p: Vec3): Vec3 => [p[0] * s, p[1], p[2]];
     const back = L.z - L.deep;
-    put(turned(at([L.x, L.y, back]), at([L.x, L.y, back + 1]), [[0.0001, 0], [0.028, 0.0015], [0.050, 0.0130], [0.0660, 0.0340], [0.0745, 0.0600], [0.0755, 0.0700], [0.0700, 0.0700]], 22), M.paint, root, 'lampCup');
+    put(turned(at([L.x, L.y, back]), at([L.x, L.y, back + 1]), [[0.0001, 0], [0.026, 0.0015], [0.046, 0.0130], [0.0600, 0.0340], [0.0675, 0.0600], [0.0690, 0.0700], [0.0620, 0.0700]], 22), M.paint, root, 'lampCup');
     const P = L.plate;
     put(merged([
       turned(at([P[0] - 0.004, P[1], P[2]]), at([P[0] + 1, P[1], P[2]]), [[0.0001, 0], [0.036, 0], [0.036, 0.0080], [0.028, 0.0125], [0.016, 0.0160], [0.0001, 0.0165]], 16),
-      bentTube([at([P[0], P[1], P[2]]), at([P[0] + 0.050, P[1] - 0.012, P[2] + 0.004]), at([L.x, L.y - 0.066, back + 0.036]), at([L.x, L.y - 0.030, back + 0.036])], 0.0115, { bend: 0.03, steps: 3, radial: 8 }),
-      turned(at([L.x, L.y - 0.082, back + 0.036]), at([L.x, 9, back + 0.036]), [[0.0001, 0], [0.0165, 0.001], [0.0185, 0.012], [0.0165, 0.022]], 10),
+      bentTube([at([P[0], P[1], P[2]]), at([P[0] + 0.050, P[1] - 0.012, P[2] + 0.004]), at([L.x, L.y - 0.060, back + 0.036]), at([L.x, L.y - 0.030, back + 0.036])], 0.0115, { bend: 0.03, steps: 3, radial: 8 }),
+      turned(at([L.x, L.y - 0.076, back + 0.036]), at([L.x, 9, back + 0.036]), [[0.0001, 0], [0.0165, 0.001], [0.0185, 0.012], [0.0165, 0.022]], 10),
     ]), M.paint, root, 'lampBracket');
     put(merged([0, 1, 2].map((i) => { const a = i * 2.1 + 0.5; return hexBolt(at([P[0] + 0.002, P[1] + Math.sin(a) * 0.026, P[2] + Math.cos(a) * 0.026]), at([P[0] + 0.0125, P[1] + Math.sin(a) * 0.026, P[2] + Math.cos(a) * 0.026]), 0.0062); })), M.steel, root);
     const face = back + 0.0690;
@@ -239,7 +249,7 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
     // The cast bracket on the axle's trumpet that its inner side is bolted to, and the strap under its crown.
     put(merged([
       box(0.026, 0.210, 0.150, s * (G.in - 0.024), cy + 0.330, cz, 0.004), box(0.090, 0.026, 0.150, s * (G.in - 0.055), cy + 0.232, cz, 0.004), box(0.070, 0.160, 0.030, s * (G.in - 0.060), cy + 0.160, cz, 0.005),
-      ...[-0.045, 0.045].map((dz) => hexBolt([s * (G.in - 0.040), cy + 0.385, cz + dz], [s * (G.in - 0.050), cy + 0.385, cz + dz], 0.0095)),
+      ...[-0.045, 0.045].map((dz) => hexBolt([s * (G.in - 0.030), cy + 0.385, cz + dz], [s * (G.in - 0.050), cy + 0.385, cz + dz], 0.0095)),
       bentTube([[s * (G.in - 0.012), cy + 0.42, cz - 0.02], [s * (G.in + 0.012), cy + G.r - 0.080, cz - 0.02], [s * (G.in + 0.060), cy + G.r - 0.014, cz - 0.02], [s * 0.74, cy + G.r - 0.004, cz - 0.02]], 0.0085, { bend: 0.05, steps: 2, radial: 6 }),
     ]), M.grey, root);
     // Its lamp: a red pod on a folded bracket, its lens looking back.
@@ -266,6 +276,7 @@ export function addHartleyFootplates(root: THREE.Object3D, M: HartleyMats): void
   const T = HARTLEY_TOOLBOX;
   const [x, y, z] = T.at;
   const [tw, th, td] = T.size;
-  put(merged([box(tw, th - 0.022, td, x, y - 0.011, z, 0.004), box(tw + 0.008, 0.026, td + 0.008, x, y + th / 2 - 0.013, z, 0.004), rib(0.003, 0.055, td - 0.05, x + tw / 2 + 0.0008, y - 0.022, z), box(0.006, 0.036, 0.022, x + tw / 2 + 0.006, y + th / 2 - 0.022, z, 0.0015)]), M.paint, root, 'toolbox');
+  put(merged([box(tw, th - 0.022, td, x, y - 0.011, z, 0.004), box(tw + 0.008, 0.026, td + 0.008, x, y + th / 2 - 0.013, z, 0.004), ...[0.026, -0.030].map((dy) => rib(0.004, 0.005, td - 0.045, x + tw / 2 + 0.0008, y - 0.020 + dy, z)), ...[1, -1].map((e) => rib(0.004, 0.056, 0.005, x + tw / 2 + 0.0008, y - 0.022, z + e * (td / 2 - 0.025))), box(0.006, 0.036, 0.022, x + tw / 2 + 0.006, y + th / 2 - 0.022, z, 0.0015)]), M.paint, root, 'toolbox');
+  put(merged([-0.09, 0.09].map((dz) => box(0.052, 0.030, 0.026, x - tw / 2 - 0.022, y - 0.052, z + dz, 0.003))), M.grey, root); // the two straps that hold it to the radius rod
   put(merged([rod([x + tw / 2 + 0.004, y + th / 2 - 0.036, z], [x + tw / 2 + 0.017, y + th / 2 - 0.036, z], 0.0045, 6), ...[-0.09, 0.09].map((dz) => rod([x - tw / 2 - 0.004, y + th / 2 - 0.003, z + dz - 0.018], [x - tw / 2 - 0.004, y + th / 2 - 0.003, z + dz + 0.018], 0.0060, 6))]), M.steel, root);
 }

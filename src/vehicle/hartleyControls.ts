@@ -62,12 +62,12 @@ export function addHartleyLevers(root: THREE.Object3D, M: HartleyMats): void {
   // The hand throttle: a thin rod out of a pivot bolted down to the cowl's right shoulder.
   const [hx, hz] = [-0.190, 0.040];
   const on = cowlAt(hx, hz);
-  const hand = group('handThrottle', [hx, on.y + 0.020, hz], root);
+  const hand = group('handThrottle', [hx, on.y + 0.014, hz], root);
   partMark(hand, 'throttleCable', 0, 0, 0); // the cable at its pivot, for the job by hand (#1466)
   put(merged([turned([0.020, 0, 0], [-9, 0, 0], [[0.0001, 0], [0.0085, 0.001], [0.0145, 0.005], [0.0145, 0.031], [0.0085, 0.035], [0.0001, 0.036]], 14), bentTube([[0, 0, 0], [0, 0.050, 0], [-0.020, 0.215, 0]], (t) => 0.0062 - 0.0012 * t, { bend: 0.03, steps: 2, radial: 7 })]), M.steel, hand);
-  put(turned([-0.0195, 0.206, 0], [-0.0245, 0.246, 0], [[0.0070, 0], [0.0125, 0.008], [0.0155, 0.024], [0.0130, 0.038], [0.0001, 0.044]], 12), M.black, hand, 'throttleGrip');
+  put(turned([-0.0195, 0.206, 0], [-0.0245, 0.246, 0], [[0.0001, 0], [0.0070, 0], [0.0125, 0.008], [0.0155, 0.024], [0.0130, 0.038], [0.0001, 0.044]], 12), M.black, hand, 'throttleGrip');
   const lie = new THREE.Matrix4().makeRotationZ(-Math.abs(on.slope) * -1).setPosition(hx, on.y, hz);
-  put(merged([box(0.066, 0.010, 0.046, 0, 0.002, 0, 0.003), ...[0.0245, -0.0245].map((x) => box(0.008, 0.026, 0.028, x, 0.014, 0, 0.002)), ...[1, -1].map((s) => hexBolt([0, 0.006, s * 0.0160], [0, 0.0110, s * 0.0160], 0.0052))]).applyMatrix4(lie), M.dark, root, 'throttleBracket');
+  put(merged([box(0.066, 0.010, 0.046, 0, 0.002, 0, 0.003), ...[0.0245, -0.0245].map((x) => box(0.008, 0.024, 0.028, x, 0.010, 0, 0.002)), ...[1, -1].map((s) => hexBolt([0, 0.006, s * 0.0160], [0, 0.0110, s * 0.0160], 0.0052))]).applyMatrix4(lie), M.dark, root, 'throttleBracket');
   // The stop knob, low on the cowl's back at the right: pulled out to stop it, as the diesel's key does not.
   const [sx, sy] = [-0.105, 1.010];
   const stop = group('stopKnob', [sx, sy, backOf(sy)], root);
@@ -83,7 +83,7 @@ export function addHartleyLevers(root: THREE.Object3D, M: HartleyMats): void {
     const way = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
     put(bentTube(path, (t) => r * (1.1 - 0.25 * t), { bend: 0.04, steps: 3, radial: 8 }), M.grey, g);
     put(merged([ball([b[0] + way.x * knob * 0.8, b[1] + way.y * knob * 0.8, b[2] + way.z * knob * 0.8], knob, 14)]), M.black, g);
-    put(turned([at[0], at[1] - 0.034, at[2]], [at[0], 9, at[2]], [[foot, 0], [foot, 0.006], [foot * 0.70, 0.010], [foot * 0.78, 0.017], [foot * 0.55, 0.021], [foot * 0.62, 0.028], [foot * 0.36, 0.034], [foot * 0.34, 0.044]], 14), M.rubber, root);
+    put(turned([at[0], at[1] - 0.034, at[2]], [at[0], 9, at[2]], [[foot, 0], [foot, 0.006], [foot * 0.70, 0.010], [foot * 0.78, 0.017], [foot * 0.55, 0.021], [foot * 0.62, 0.028], [foot * 0.36, 0.034], [foot * 0.34, 0.044], [r * 0.95, 0.046]], 14), M.rubber, root);
   };
   stick('gearLever', L.gear, [[0, -0.02, 0], [0, 0.075, 0.004], [0, 0.182, -0.052]], 0.0095, 0.0235, 0.046);
   stick('rangeLever', L.range, [[0, -0.02, 0], [0, 0.040, 0.004], [0.012, 0.112, -0.030]], 0.0075, 0.0180, 0.032);
@@ -103,7 +103,7 @@ export function addHartleyLevers(root: THREE.Object3D, M: HartleyMats): void {
   put(merged([ball([0.0250, 0.204, 0], 0.0190, 12)]), M.red, lift);
   const fan = Array.from({ length: 13 }, (_, i): [number, number] => { const a = Math.PI / 2 - 0.86 + (i / 12) * 1.72; return [Q[2] + Math.cos(a) * 0.122, Q[1] + Math.sin(a) * 0.122]; });
   put(merged([
-    facing([[Q[2] + 0.050, Q[1] - 0.040], ...fan, [Q[2] - 0.050, Q[1] - 0.040]], Q[0] - 0.016, 0.010, 0.0016), box(0.050, 0.050, 0.110, Q[0] - 0.034, Q[1] - 0.056, Q[2], 0.005),
+    facing([[Q[2] + 0.050, Q[1] - 0.040], ...fan, [Q[2] - 0.050, Q[1] - 0.040]], Q[0] - 0.016, 0.010, 0.0016), box(0.062, 0.050, 0.110, Q[0] - 0.036, Q[1] - 0.056, Q[2], 0.005),
     ...[0, 12].map((i) => box(0.022, 0.018, 0.014, Q[0] - 0.006, fan[i][1] - 0.004, fan[i][0], 0.002)),
     ...Array.from({ length: 9 }, (_, i) => { const a = Math.PI / 2 - 0.7 + (i / 8) * 1.4; return rib(0.003, 0.018, 0.003, 0, 0, 0).rotateX(Math.PI / 2 - a).translate(Q[0] - 0.0052, Q[1] + Math.sin(a) * 0.110, Q[2] + Math.cos(a) * 0.110); }),
   ]), M.grey, root);
@@ -132,7 +132,7 @@ export function addHartleyPedals(root: THREE.Object3D, M: HartleyMats): void {
   put(merged([
     rod([0.130, P.clutch[1], P.clutch[2]], [P.clutch[0] + 0.020, P.clutch[1], P.clutch[2]], 0.0150, 10), rod([-0.130, P.clutch[1], P.clutch[2]], [P.brakes[1][0] - 0.020, P.clutch[1], P.clutch[2]], 0.0150, 10),
     rod([-0.130, P.accel[1], P.accel[2]], [P.accel[0] - 0.014, P.accel[1], P.accel[2]], 0.0095, 8), ...[1, -1].map((s) => turned([s * 0.130, P.clutch[1], P.clutch[2]], [s * 9, P.clutch[1], P.clutch[2]], [[0.034, 0], [0.034, 0.030], [0.022, 0.040], [0.0001, 0.040]], 12)),
-    rod([-0.200, 0.530, -0.100], [-0.200, 0.520, -0.880], 0.0060, 6), rod([0.180, 0.530, -0.060], [0.180, 0.540, 0.020], 0.0060, 6), // the brakes' rod back to its drum, the clutch's forward to its housing
+    rod([-0.200, 0.530, -0.100], [-0.200, 0.520, -0.880], 0.0060, 6), rod([0.180, 0.530, -0.090], [0.146, 0.548, 0.050], 0.0060, 6), // the brakes' rod back to its drum, the clutch's forward to its housing
   ]), M.grey, root);
 }
 
@@ -164,11 +164,11 @@ export function addHartleySeat(root: THREE.Object3D, M: HartleyMats): void {
   put(merged([netSkin(pad, { crease: 0.8 }), capRing(closed(pad[0]), [0, 0, 1]), capRing(closed(pad[5]), [0, 0, -1])]).applyMatrix4(stand), M.seat, root, 'seatBack');
   const arm = 0.921;
   put(merged([
-    ...[1, -1].flatMap((s) => [bentTube([[s * 0.085, S.pan - 0.012, S.z - d + 0.030], [s * 0.085, S.pan - 0.014, S.z - d - 0.040], [s * 0.085, 1.090, B.z + 0.018], [s * 0.085, 1.235, B.z - 0.036]], 0.0105, { bend: 0.03, steps: 3, radial: 7 }), hexBolt([s * 0.085, 1.205, B.z - 0.038], [s * 0.085, 1.203, B.z - 0.048], 0.0090)]),
+    ...[1, -1].flatMap((s) => [bentTube([[s * 0.085, S.pan - 0.012, S.z - d + 0.030], [s * 0.085, S.pan - 0.014, S.z - d - 0.040], [s * 0.085, 1.090, B.z + 0.018], [s * 0.085, 1.235, B.z - 0.036]], 0.0105, { bend: 0.03, steps: 3, radial: 7 }), hexBolt([s * 0.085, 1.205, B.z - 0.024], [s * 0.085, 1.203, B.z - 0.042], 0.0090)]),
     box(0.200, 0.030, 0.008, 0, 1.130, B.z - 0.004, 0.002),
   ]), M.paint, root);
   // What it stands on: a bracket bolted to the lift's cover, the flat arm back from it, curled up at its end, and the two springs on that.
-  put(merged([box(0.130, 0.046, 0.110, 0, 0.886, -0.640, 0.005), ...[1, -1].map((s) => hexBolt([s * 0.045, 0.918, -0.640], [s * 0.045, 0.930, -0.640], 0.0100))]), M.paint, root, 'seatBracket');
+  put(merged([box(0.130, 0.046, 0.110, 0, 0.886, -0.640, 0.005), ...[1, -1].map((s) => hexBolt([s * 0.045, 0.908, -0.640], [s * 0.045, 0.930, -0.640], 0.0100))]), M.paint, root, 'seatBracket');
   put(merged([facing([[-0.595, 0.920], [-0.595, arm - 0.012], [-0.830, arm - 0.012], [-0.900, arm - 0.008], [-0.940, arm + 0.014], [-0.952, S.pan - 0.020], [-0.942, S.pan - 0.020], [-0.932, arm + 0.022], [-0.898, arm + 0.003], [-0.830, 0.920]], -0.034, 0.068, 0.002)]), M.paint, root, 'seatArm');
   put(merged([1, -1].map((s) => springGeometry(S.pan - 0.022 - 0.919, 0.0230, 0.0045, 4).translate(s * 0.028, S.pan - 0.022, S.z + 0.010))), M.steel, root, 'seatSpring');
 }

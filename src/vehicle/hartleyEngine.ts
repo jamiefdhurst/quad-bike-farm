@@ -45,7 +45,7 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   }
   for (const z of [0.300, 0.500, 0.700]) bolts.push(hexBolt([0, 0.958, z], [0, 0.9700, z], 0.0085)); // down through the rocker cover
   for (const [y, z] of [[0.700, 0.300], [0.700, 0.470], [0.700, 0.640]]) bolts.push(turned([-w, y, z], [-9, y, z], [[0.0290, 0], [0.0290, 0.003], [0.022, 0.0065], [0.0001, 0.0070]], 12)); // the core plugs
-  put(merged(bolts), M.grey, root);
+  put(merged(bolts), M.bolt, root);
 
   // On its left: the injection pump along the block behind its drive, a pipe up from it to the injector in the head over each cylinder and the spill pipe back along them.
   const px = w + 0.050;
@@ -61,26 +61,26 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   // The two fuel filters under their one head, behind the stack.
   put(merged([box(0.062, 0.028, 0.170, px - 0.002, 0.8640, 0.268, 0.006), box(0.044, 0.070, 0.050, w + 0.010, 0.846, 0.268, 0.004), ...[0.226, 0.310].flatMap((z) => [canister(px, z, 0.0375, 0.736, 0.852, [0.835]), hexBolt([px, 0.876, z], [px, 0.889, z], 0.0085)])]), M.galvanised, root);
   // The dipstick, in its tube.
-  put(merged([rod([w + 0.012, 0.500, 0.410], [w + 0.022, 0.700, 0.420], 0.0052, 6), bentTube([[w + 0.022, 0.700, 0.420], [w + 0.023, 0.722, 0.421], [w + 0.040, 0.728, 0.421], [w + 0.038, 0.708, 0.421]], 0.0030, { bend: 0.008, steps: 2, radial: 5 })]), M.steel, root);
+  put(merged([rod([w + 0.003, 0.498, 0.410], [w + 0.022, 0.700, 0.420], 0.0052, 6), bentTube([[w + 0.022, 0.700, 0.420], [w + 0.023, 0.722, 0.421], [w + 0.040, 0.728, 0.421], [w + 0.038, 0.708, 0.421]], 0.0030, { bend: 0.008, steps: 2, radial: 5 })]), M.steel, root);
 
   // On its right: the dynamo in its cradle up at the front, the starter low at the back, the breather down the block's side and the air cleaner's canister.
   const dx = -(w + 0.056);
   put(merged([
     turned([dx, 0.795, 0.745], [dx, 0.795, -9], [[0.0001, 0], [0.046, 0.002], [0.052, 0.010], [0.052, 0.022], [0.049, 0.024], [0.049, 0.150], [0.052, 0.152], [0.052, 0.170], [0.040, 0.180], [0.0001, 0.182]], 18),
-    turned([dx, 0.590, 0.415], [dx, 0.590, -9], [[0.0001, 0], [0.036, 0.002], [0.050, 0.012], [0.050, 0.190], [0.054, 0.194], [0.054, 0.218], [0.0001, 0.219]], 18),
+    turned([dx, 0.576, 0.415], [dx, 0.576, -9], [[0.0001, 0], [0.036, 0.002], [0.050, 0.012], [0.050, 0.190], [0.054, 0.194], [0.054, 0.218], [0.0001, 0.219]], 18),
     turned([dx - 0.006, 0.664, 0.395], [dx - 0.006, 0.664, -9], [[0.0001, 0], [0.018, 0.001], [0.0235, 0.008], [0.0235, 0.110], [0.0001, 0.111]], 12), // its solenoid
   ]), M.dark, root);
   put(merged([box(0.060, 0.018, 0.150, -(w + 0.030), 0.738, 0.660, 0.004), facing([[0.745, 0.840], [0.745, 0.866], [0.735, 0.872], [0.725, 0.866], [0.722, 0.832]], -(w + 0.075), 0.055, 0.002), box(0.030, 0.150, 0.026, -(w + 0.015), 0.590, 0.196, 0.004)]), M.grey, root);
   put(merged([bentTube([[-(w - 0.03), 0.900, 0.560], [-(w + 0.022), 0.900, 0.560], [-(w + 0.026), 0.640, 0.545], [-(w + 0.020), 0.470, 0.530]], 0.0115, { bend: 0.03, steps: 3, radial: 7 })]), M.grey, root);
   const K = HARTLEY_CLEANER;
-  put(merged([canister(K.x, K.z, K.r, K.foot, K.top, [K.top - 0.040, K.foot + 0.070], 18), box(0.060, 0.026, 0.050, K.x + 0.070, 0.905, K.z, 0.004), bentTube([[K.x, K.top - 0.020, K.z], [K.x + 0.020, K.top + 0.030, K.z + 0.040], [K.x + 0.030, K.top + 0.020, 0.250], [-w * 0.86, 0.905, 0.330]], 0.0290, { bend: 0.05, steps: 3, radial: 10 })]), M.grey, root);
+  put(merged([canister(K.x, K.z, K.r, K.foot, K.top, [K.top - 0.040, K.foot + 0.070], 18), box(0.060, 0.026, 0.050, K.x + 0.070, 0.905, K.z, 0.004), bentTube([[K.x, K.top - 0.020, K.z], [K.x + 0.020, K.top + 0.030, K.z + 0.040], [K.x + 0.030, K.top + 0.020, 0.235], [-w * 0.80, 0.890, 0.330], [-w * 0.80, 0.888, 0.400]], 0.0290, { bend: 0.05, steps: 3, radial: 10 })]), M.grey, root);
   put(merged([rod([-w * 0.80, 0.888, 0.300], [-w * 0.80, 0.888, 0.700], 0.0310, 10), ...[-0.048, 0.048].map((dz) => rod([K.x - K.r - 0.004, K.foot + 0.055, K.z + dz * 0.3], [K.x - K.r - 0.004, K.foot + 0.090, K.z + dz * 0.3], 0.004, 6))]), M.grey, root); // the inlet manifold along the head
   const wires = [bentTube([[dx - 0.030, 0.640, 0.410], [dx - 0.040, 0.690, 0.440], [dx - 0.006, 0.690, 0.330], [-0.150, 0.800, 0.170]], 0.0055, { bend: 0.03, steps: 2, radial: 5 }), bentTube([[dx - 0.010, 0.836, 0.580], [dx - 0.004, 0.866, 0.520], [-0.190, 0.930, 0.420], [-0.150, 0.962, 0.200]], 0.0036, { bend: 0.03, steps: 2, radial: 5 })];
 
   // The front end: the fan on its hub, its belt round the crank's pulley and the dynamo's, the radiator in its shroud, and the hoses top and bottom.
   put(merged([
     turned([0, 0.560, z1 + 0.020], [0, 0.560, 9], [[0.066, 0], [0.074, 0.003], [0.062, 0.011], [0.074, 0.019], [0.066, 0.022], [0.024, 0.023], [0.024, 0.030], [0.0001, 0.030]], 18),
-    turned([0, 0.800, z1 - 0.030], [0, 0.800, 9], [[0.036, 0], [0.036, 0.048], [0.058, 0.050], [0.050, 0.060], [0.058, 0.070], [0.030, 0.072], [0.026, 0.084], [0.0001, 0.085]], 16),
+    turned([0, 0.800, z1 - 0.030], [0, 0.800, 9], [[0.036, 0], [0.036, 0.048], [0.058, 0.050], [0.050, 0.060], [0.058, 0.070], [0.046, 0.072], [0.046, 0.108], [0.022, 0.110], [0.0001, 0.111]], 16),
     turned([dx, 0.795, z1 + 0.018], [dx, 0.795, 9], [[0.040, 0], [0.034, 0.010], [0.040, 0.020], [0.0001, 0.021]], 14), rod([dx, 0.795, 0.740], [dx, 0.795, z1 + 0.030], 0.011, 8),
     ...[0, 1, 2, 3].map((i) => box(0.054, 0.150, 0.0030, 0, 0.115, 0, 0.0008).rotateY(0.42).rotateZ((i * Math.PI) / 2 + 0.35).translate(0, 0.800, z1 + 0.066)),
   ]), M.grey, root);
@@ -89,7 +89,8 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
     bentTube([[0.150, 0.560, 0.965], [0.180, 0.560, 0.930], [0.196, 0.590, 0.880], [0.182, 0.745, 0.800], [0.110, 0.780, 0.790]], 0.0215, { bend: 0.055, steps: 4, radial: 10 }), // the bottom hose, up across the front of the engine
     bentTube([[0, 0.900, 0.745], [0, 0.985, 0.790], [0.020, 1.020, 0.880], [0.020, 1.045, 0.945]], 0.0215, { bend: 0.05, steps: 3, radial: 10 }), // and the top one
   ]), M.rubber, root);
-  put(merged([turned([0, 0.870, 0.745], [0, 9, 0.745], [[0.034, 0], [0.034, 0.030], [0.027, 0.036], [0.027, 0.062], [0.0001, 0.062]], 12), ...([[[0.151, 0.560, 0.957], [0.146, 0.560, 0.968]], [[0.142, 0.763, 0.795], [0.130, 0.770, 0.793]], [[0.020, 1.036, 0.920], [0.020, 1.041, 0.932]], [[0, 0.932, 0.759], [0, 0.944, 0.765]]] as [Vec3, Vec3][]).map(([a, b]) => rod(a, b, 0.0245, 12))]), M.galvanised, root); // the thermostat's housing and the hoses' clips
+  const clips: [Vec3, Vec3][] = [[[0.151, 0.560, 0.957], [0.146, 0.560, 0.968]], [[0.142, 0.763, 0.795], [0.130, 0.770, 0.793]], [[0.020, 1.036, 0.920], [0.020, 1.041, 0.932]], [[0, 0.932, 0.759], [0, 0.944, 0.765]]];
+  put(merged([turned([0, 0.870, 0.745], [0, 9, 0.745], [[0.034, 0], [0.034, 0.030], [0.027, 0.036], [0.027, 0.062], [0.0001, 0.062]], 12), ...clips.map(([a, b]) => rod(a, b, 0.0245, 12))]), M.galvanised, root); // the thermostat's housing and the hoses' clips
   put(merged([
     box(0.370, 0.520, 0.006, 0, 0.795, 0.952, 0.001), // its core, black behind the grille and through the fan
   ]), M.hole, root);
@@ -122,7 +123,7 @@ export function addHartleyStack(root: THREE.Object3D, M: HartleyMats): void {
   const cap = put(new THREE.CylinderGeometry(0.0480, 0.0520, 0.034, 18), M.paint, root, 'airCleanerCap');
   cap.position.set(S.x, S.top + 0.006, S.z);
   put(merged([turned([S.x, S.top + 0.022, S.z], [S.x, 9, S.z], [[0.0480, 0], [0.040, 0.008], [0.020, 0.013], [0.0001, 0.014]], 18), turned([S.x, S.top - 0.052, S.z], [S.x, 9, S.z], [[0.0310, 0], [0.0390, 0.004], [0.0520, 0.036], [0.0520, 0.042]], 18)]), M.paint, root);
-  put(turned([S.x, 1.1555, S.z], [S.x - 0.33, 2.1555, S.z], [[0.0440, 0], [0.0440, 0.0060], [0.0390, 0.0110], [0.0300, 0.0130]], 18), M.rubber, root); // the rubber it stands in, square to the bonnet there
+  put(turned([S.x, 1.1625, S.z], [S.x - 0.33, 2.1625, S.z], [[0.0440, 0], [0.0440, 0.0060], [0.0390, 0.0110], [0.0300, 0.0130]], 18), M.rubber, root); // the rubber it stands in, square to the bonnet there
 }
 
 /** The exhaust: the rusty manifold along the head to an elbow at its back, the galvanised sleeve of the silencer and the plain pipe up out of it, with its flap. */

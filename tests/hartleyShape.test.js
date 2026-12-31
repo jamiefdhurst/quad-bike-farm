@@ -37,6 +37,8 @@ const back = (x, y, on) => meets([x, y, 2], [0, 0, -1], on)?.[2];
 const forward = (x, y, on) => meets([x, y, -2], [0, 0, 1], on)?.[2];
 /** The height a side stops at, coming up it from below. */
 const foot = (s, z, on) => { for (let y = 0.88; y < 1.05; y += 0.001) if (inward(s, y, z, on) !== undefined) return y; return undefined; };
+/** How far back a side goes at a height, coming forward to it from over the engine. */
+const arch = (s, y, on) => { for (let z = 0.80; z < 1.05; z += 0.001) if (inward(s, y, z, on) !== undefined) return z; return undefined; };
 const near = (got, want, what, by = NEAR) => {
   expect(got, what).toBeDefined();
   expect(Math.abs(got - want), `${what}: ${got?.toFixed(3)} where the photos have ${want.toFixed(3)}`).toBeLessThan(by);
@@ -45,33 +47,33 @@ const near = (got, want, what, by = NEAR) => {
 describe('the tractor’s shape, off photos of real ones', () => {
   it('has a bonnet with a round shoulder, flat sides and a crease along them, ending over the engine', () => {
     const tin = named('bonnet', 'bonnetLid');
-    for (const [z, y] of [[0.857, 1.173], [0.649, 1.177], [0.438, 1.180], [0.223, 1.182]]) near(down(0.03, z, tin), y, `the lid at ${z}`);
+    for (const [z, y] of [[0.857, 1.183], [0.649, 1.187], [0.438, 1.189], [0.223, 1.191]]) near(down(0.03, z, tin), y, `the lid at ${z}`);
     for (const s of [1, -1]) {
-      near(down(s * 0.156, 0.300, tin), 1.145, 'its shoulder');
+      near(down(s * 0.156, 0.300, tin), 1.152, 'its shoulder');
       near(inward(s, 1.060, 0.500, tin), 0.232, 'its side');
       near(inward(s, 0.990, 0.500, tin), 0.258, 'the band under the crease');
-      for (const [z, y] of [[0.400, 0.973], [0.614, 0.969], [0.752, 0.964], [0.819, 0.943]]) near(foot(s, z, tin), y, `its lower edge at ${z}`);
+      for (const [z, y] of [[0.400, 0.981], [0.614, 0.975], [0.752, 0.969], [0.829, 0.946]]) near(foot(s, z, tin), y, `its lower edge at ${z}`);
     }
     expect(inward(1, 0.985, 0.5, tin) - inward(1, 1.030, 0.5, tin)).toBeGreaterThan(0.008); // the crease stands out
   });
 
   it('has a tall nose, round at the top and narrower lower down, with an open arch behind it', () => {
     const tin = named('bonnet', 'nose', 'grille', 'grilleDark', 'badgeMount');
-    for (const [y, z] of [[1.137, 1.085], [1.094, 1.119], [1.055, 1.133], [1.012, 1.138], [0.832, 1.132], [0.700, 1.123], [0.598, 1.106]]) near(back(0.02, y, tin), z, `its front at ${y}`);
+    for (const [y, z] of [[1.138, 1.104], [1.103, 1.126], [1.064, 1.141], [1.020, 1.144], [0.832, 1.135], [0.700, 1.127], [0.600, 1.118]]) near(back(y > 1.12 ? 0.05 : 0.10, y, tin), z, `its front at ${y}`);
     for (const s of [1, -1]) {
-      near(inward(s, 0.992, 1.053, tin), 0.216, 'its corner at the seam');
-      near(inward(s, 0.660, 1.050, tin), 0.190, 'and low down');
-      for (const [y, z] of [[0.625, 0.973], [0.741, 0.977], [0.815, 0.960], [0.874, 0.922], [0.915, 0.861]]) near(forward(s * (inward(s, y, z + 0.010, tin) - 0.002), y, tin), z, `the arch at ${y}`);
+      near(inward(s, 0.996, 1.070, tin), 0.212, 'its corner at the seam');
+      near(inward(s, 0.660, 1.050, tin), 0.188, 'and low down');
+      for (const [y, z] of [[0.630, 1.004], [0.741, 1.008], [0.820, 0.989], [0.878, 0.944], [0.914, 0.884]]) near(arch(s, y, tin), z, `the arch at ${y}`);
     }
-    near(up(0, 1.090, tin), 0.545, 'its foot');
+    near(up(0, 1.098, tin), 0.515, 'its foot');
   });
 
   it('has a pressed grille with slots across it either side of a plain strip, let into the nose', () => {
     const grille = named('grille');
     const box = new THREE.Box3().setFromObject(grille[0]);
     near(box.max.y - STOOD, 1.037, 'its top');
-    near(box.min.y - STOOD, 0.632, 'its foot');
-    near(box.max.x, 0.156, 'its half width');
+    near(box.min.y - STOOD, 0.625, 'its foot');
+    near(box.max.x, 0.167, 'its half width');
     // Down each bank it is plate, slot, plate, slot: count the slots a ray goes through.
     for (const x of [0.08, -0.08]) {
       let slots = 0;
@@ -86,17 +88,17 @@ describe('the tractor’s shape, off photos of real ones', () => {
     const lamps = named('headlight').map((o) => new THREE.Box3().setFromObject(o));
     expect(lamps.length).toBe(2);
     for (const b of lamps) {
-      near(Math.abs((b.min.x + b.max.x) / 2), 0.305, 'its middle, out');
-      near((b.min.y + b.max.y) / 2 - STOOD, 0.920, 'its middle, up');
+      near(Math.abs((b.min.x + b.max.x) / 2), 0.310, 'its middle, out');
+      near((b.min.y + b.max.y) / 2 - STOOD, 0.969, 'its middle, up');
       expect(Math.min(Math.abs(b.min.x), Math.abs(b.max.x))).toBeGreaterThan(0.215); // clear of the nose's side
     }
   });
 
   it('has a cowl whose top slopes down to you and whose back leans in at its foot', () => {
     const tin = named('cowl');
-    for (const [z, y] of [[-0.049, 1.168], [-0.099, 1.143], [-0.134, 1.124], [-0.180, 1.107]]) near(down(0.17, carried(z), tin), y - 0.004, `its top at ${z}`);
+    for (const [z, y] of [[-0.049, 1.178], [-0.099, 1.153], [-0.134, 1.132], [-0.180, 1.115]]) near(down(0.17, carried(z), tin), y - 0.004, `its top at ${z}`);
     near(forward(0.05, 1.018, tin), carried(-0.181), 'its back');
-    near(forward(0.05, 0.965, tin), carried(-0.170), 'the foot of it');
+    near(forward(0.05, 0.972, tin), carried(-0.170), 'the foot of it');
     for (const s of [1, -1]) near(inward(s, 1.000, carried(-0.050), tin), 0.246, 'its side');
   });
 

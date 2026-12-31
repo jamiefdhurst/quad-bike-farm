@@ -95,11 +95,12 @@ function tube(a: Point, b: Point, r: number, mat: THREE.Material, parent: THREE.
 export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.46, side: THREE.DoubleSide }); // its shades are ageBike's
   const grey = new THREE.MeshStandardMaterial({ color: 0x8f9394, vertexColors: true, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide }); // the engine, the castings and the wheels, all sprayed the one grey
+  const bolt = grey.clone(); // its bolts are the same grey, on their own so they can be left out from across the farm
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x8d9392, roughness: 0.16, metalness: 0.4, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x9a120c, roughness: 0.2, emissive: 0x2a0000 }); // the guards' tail lamps: addTailLights makes them light with the headlamps and brighter on the brake
   const seatMat = trimMaterial('vinyl', 0x55585a, { roughness: 0.6 }).clone(); // its own, so the frost on this seat is not on anything else's
   const M: HartleyMats = {
-    paint, grey, lens: lensMat, tail: tailMat, seat: seatMat, dark: MAT.castDark, black: MAT.black, rubber: MAT.rubber, steel: MAT.steel, chrome: MAT.chrome, red: MAT.red, hole: paletteMaterial('plastic', { colour: 0x0b0b0b }),
+    paint, grey, bolt, lens: lensMat, tail: tailMat, seat: seatMat, dark: MAT.castDark, black: MAT.black, rubber: MAT.rubber, steel: MAT.steel, chrome: MAT.chrome, red: MAT.red, hole: paletteMaterial('plastic', { colour: 0x0b0b0b }),
     rust: paletteMaterial('paintedSteel', { colour: 0x6b432c, wear: 0.9 }), brass: paletteMaterial('paintedSteel', { colour: 0xb39a5a, wear: 0.2 }), galvanised: paletteMaterial('galvanised', { wear: 0.4 }),
   };
 
@@ -263,8 +264,8 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   addTailLights(quad, tailMat);
   mergeStatic(root);
   // From across the farm its hoses, wires, bolts and dials can't be told apart, so they are left out there with the other vehicles' (world/farDetail.ts).
-  leaveOutFarOff(root, [MAT.rubber, MAT.steel, MAT.chrome, M.hole, M.brass, MAT.castDark]);
-  ageBike(root, [paint, grey], -HARTLEY_STOOD);
+  leaveOutFarOff(root, [MAT.rubber, MAT.steel, MAT.chrome, M.hole, M.brass, MAT.castDark, bolt]);
+  ageBike(root, [paint, grey, bolt], -HARTLEY_STOOD);
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

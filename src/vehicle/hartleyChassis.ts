@@ -6,7 +6,7 @@ import { otherSide } from './detail/plastics.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import { treadTyre } from './detail/tread.ts';
 import { facing } from './mowerPanels.ts';
-import { HARTLEY_AXLE, HARTLEY_CASTING, HARTLEY_RODS, HARTLEY_STOOD, MF_GUARD, MF_WHEELS } from './hartleyBody.ts';
+import { HARTLEY_AXLE, HARTLEY_CASTING, HARTLEY_RODS, HARTLEY_STOOD, MF_WHEELS } from './hartleyBody.ts';
 import type { HartleyMats } from './hartleyPanels.ts';
 
 // What the tractor stands on (#2343): the cast housings bolted end to end that are its frame, the back axle, the lift and the three-point linkage, the front axle's
@@ -52,13 +52,13 @@ export function addHartleyCastings(root: THREE.Object3D, M: HartleyMats): void {
   for (const s of [1, -1]) for (const z of [-0.310, -0.390, -0.470, -0.550]) bolts.push(hexBolt([s * 0.106, 0.790, z], [s * 0.106, 0.8010, z], 0.0078));
   for (const s of [1, -1]) for (const z of [-0.085, 0.105]) bolts.push(hexBolt([s * 0.140, 0.760, z], [s * 0.140, 0.7710, z], 0.0085));
   put(merged(covers), M.grey, root);
-  put(merged([box(0.300, 0.085, 0.420, 0, 0.782, -0.800, 0.012), box(0.250, 0.055, 0.340, 0, 0.842, -0.770, 0.010)]), M.grey, root, 'tunnelCover');
+  put(merged([box(0.300, 0.085, 0.420, 0, 0.782, -0.800, 0.012), box(0.250, 0.050, 0.340, 0, 0.838, -0.770, 0.010)]), M.grey, root, 'tunnelCover');
   for (const s of [1, -1]) for (const z of [-0.620, -0.720, -0.820, -0.920]) bolts.push(hexBolt([s * 0.137, 0.822, z], [s * 0.137, 0.8340, z], 0.0085));
-  put(merged(bolts), M.grey, root);
+  put(merged(bolts), M.bolt, root);
 
   // The axle's trumpets out to the wheels, and the brakes' drums on them.
   const y = MF_WHEELS.rearR;
-  put(merged([1, -1].map((s) => turned([s * 0.150, y, MF_WHEELS.rearZ], [s * 9, y, MF_WHEELS.rearZ], [[0.128, 0], [0.128, 0.018], [0.098, 0.030], [0.074, 0.120], [0.070, 0.220], [0.086, 0.236], [0.086, 0.262], [0.050, 0.266], [0.050, 0.330]], 18))), M.grey, root);
+  put(merged([1, -1].map((s) => turned([s * 0.150, y, MF_WHEELS.rearZ], [s * 9, y, MF_WHEELS.rearZ], [[0.128, 0], [0.128, 0.018], [0.098, 0.030], [0.074, 0.120], [0.070, 0.220], [0.086, 0.236], [0.086, 0.262], [0.050, 0.266], [0.050, 0.545]], 18))), M.grey, root);
 }
 
 /** The lift and the three-point linkage: the arms on their shaft, the rods down to the lower links, the left one's crank, the check chains, the top link, the drawbar, and the drive's stub. */
@@ -138,17 +138,16 @@ export function addHartleyAxle(root: THREE.Object3D, M: HartleyMats): void {
     for (const x of [0.300, 0.340]) holes.push(new THREE.CircleGeometry(0.0085, 8).translate(s * x, A.y, A.z + 0.0205));
     for (const x of [0.228, 0.262]) bolts.push(hexBolt([s * x, A.y, A.z + 0.036], [s * x, A.y, A.z + 0.052], 0.0120), rod([s * x, A.y, A.z - 0.034], [s * x, A.y, A.z + 0.04], 0.0070, 6));
     // The kingpin's housing on its end, with the steering arm on top of it.
-    bolts.push(turned([s * A.kingpin, A.y - 0.062, A.z], [s * A.kingpin, 9, A.z], [[0.0001, 0], [0.024, 0], [0.034, 0.012], [0.034, 0.120], [0.026, 0.128], [0.018, 0.130], [0.018, 0.154], [0.0001, 0.156]], 14));
+    bolts.push(turned([s * A.kingpin, A.y - 0.062, A.z], [s * A.kingpin, 9, A.z], [[0.0001, 0], [0.024, 0], [0.030, 0.012], [0.030, 0.120], [0.026, 0.128], [0.018, 0.130], [0.018, 0.154], [0.0001, 0.156]], 14));
     const ball = HARTLEY_RODS.drag[0];
-    bolts.push(facing([[A.z + 0.026, A.y + 0.076], [A.z + 0.026, A.y + 0.094], [A.z - 0.110, 0.614], [A.z - 0.130, 0.606], [A.z - 0.110, 0.592]], 0, 0.030, 0.003).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0, 0, 0.42, 0)).translate(A.kingpin - 0.014 - 0.42 * A.z, 0, 0));
-    if (s < 0) { const g = bolts.pop(); if (g) bolts.push(otherSide(g)); }
     const F = flip(s);
+    bolts.push(bentTube([F([A.kingpin, A.y + 0.084, A.z]), F([A.kingpin - 0.045, A.y + 0.120, A.z - 0.006]), F([ball[0] + 0.045, ball[1] - 0.040, ball[2] + 0.004]), F([ball[0] - 0.004, ball[1] - 0.026, ball[2]])], (t) => 0.0180 - 0.005 * t, { bend: 0.04, steps: 3, radial: 8 }));
     bolts.push(turned(F([ball[0], ball[1] - 0.030, ball[2]]), F([ball[0], 9, ball[2]]), [[0.0110, -0.020], [0.0110, 0.004], [0.0225, 0.008], [0.0245, 0.030], [0.0200, 0.046], [0.0001, 0.050]], 12));
     // The drag link back to the drop arm, and the drop arm down from the steering's box.
     const D = HARTLEY_RODS.drag.map(F);
     bolts.push(bentTube(D, 0.0130, { bend: 0.20, steps: 3, radial: 8 }), turned(D[0], D[1], [[0.0185, 0.018], [0.0185, 0.070], [0.0130, 0.074]], 10), turned(D[2], D[1], [[0.0001, -0.012], [0.0215, -0.010], [0.0215, 0.018], [0.0175, 0.024], [0.0175, 0.075], [0.0130, 0.080]], 10));
     const arm = HARTLEY_RODS.arm.map(F);
-    bolts.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.020, 0.168], [0.020, 0.190], [0.0001, 0.191]], 14), hexBolt(F([0.264, 0.584, -0.075]), F([0.238, 0.584, -0.075]), 0.011));
+    bolts.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.020, 0.168], [0.020, 0.190], [0.0001, 0.191]], 14), hexBolt(F([0.264, 0.650, -0.075]), F([0.238, 0.650, -0.075]), 0.011));
     // The radius rod: flat and deep at the axle, round where it reaches the gearbox.
     const R = HARTLEY_RODS.radius.map(F);
     bolts.push(bentTube(R, (t) => 0.0260 - 0.0105 * t, { bend: 0.10, steps: 3, radial: 8 }), box(0.052, 0.062, 0.100, R[0][0], R[0][1] - 0.004, R[0][2] - 0.012, 0.006), turned(R[2], [s * 0.10, R[2][1], R[2][2] - 0.02], [[0.0001, -0.022], [0.026, -0.018], [0.026, 0.018], [0.020, 0.024], [0.020, 0.080]], 12));
@@ -176,7 +175,8 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   const spun = (profile: readonly [number, number][], n: number): THREE.BufferGeometry => turned([side * face, 0, 0], [-side * 9, 0, 0], profile, n);
   // The rim is a trough with a rolled flange each side of it, seen from inside and out.
   const r = rimR;
-  put(spun([[r - 0.004, 0.030], [r + 0.014, 0.020], [r + 0.020, 0.024], [r + 0.012, 0.034], [r - 0.002, 0.040], [r - 0.006, 0.075], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.012, wide - 0.034], [r + 0.020, wide - 0.024], [r + 0.012, wide - 0.020], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
+  const lip = rear ? 0 : 0.014; // the ribbed tyre's bead sits further out in it
+  put(spun([[r - 0.004, 0.030 - lip], [r + 0.014, 0.020 - lip], [r + 0.020, 0.024 - lip], [r + 0.012, 0.034 - lip], [r - 0.002, 0.040], [r - 0.006, 0.075], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.012, wide - 0.034 + lip], [r + 0.020, wide - 0.024 + lip], [r + 0.012, wide - 0.020 + lip], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
   if (rear) {
     // A deep dome standing out of the rim, drawn in again to the hub, its edge an octagon so there is daylight between it and the rim between the lugs.
     const disc = spun([[0.310, 0.158], [0.306, 0.150], [0.268, 0.136], [0.230, 0.098], [0.196, 0.072], [0.165, 0.064], [0.140, 0.068], [0.124, 0.078], [0.100, 0.080], [0.050, 0.080]], 32);
@@ -196,11 +196,11 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
       const at = (q: number, d: number): Vec3 => [side * (face - d), Math.sin(a) * q, Math.cos(a) * q];
-      lugs.push(box(0.012, 0.056, 0.060, 0, 0.322, 0, 0.002).rotateX(Math.PI / 2 - a).translate(side * (face - 0.166), 0, 0), hexBolt(at(0.306, 0.146), at(0.306, 0.134), 0.0145));
+      lugs.push(box(0.022, 0.062, 0.060, 0, 0.330, 0, 0.002).rotateX(Math.PI / 2 - a).translate(side * (face - 0.162), 0, 0), hexBolt(at(0.306, 0.146), at(0.306, 0.134), 0.0145));
     }
     put(merged(lugs), M.grey, spin);
-  } else put(spun([[r - 0.018, 0.074], [r - 0.034, 0.058], [r - 0.062, 0.046], [0.112, 0.044], [0.090, 0.056], [0.030, 0.056]], 26), M.grey, spin, 'wheelDisc');
-  const hub = rear ? { r: 0.112, at: 0.070, ring: 0.086, nut: 0.0175, cap: 0.050 } : { r: 0.084, at: 0.048, ring: 0.063, nut: 0.0130, cap: 0.033 };
+  } else put(spun([[r - 0.004, 0.076], [r - 0.034, 0.058], [r - 0.062, 0.046], [0.112, 0.044], [0.090, 0.056], [0.030, 0.056]], 26), M.grey, spin, 'wheelDisc');
+  const hub = rear ? { r: 0.112, at: 0.070, ring: 0.086, nut: 0.0175, cap: 0.050 } : { r: 0.084, at: 0.050, ring: 0.063, nut: 0.0130, cap: 0.033 };
   put(new THREE.CylinderGeometry(hub.r, hub.r, 0.012, 20).rotateZ(Math.PI / 2).translate(side * (face - hub.at), 0, 0), M.grey, spin, 'wheelFlange');
   for (let i = 0; i < count; i++) {
     const a = ((i + 0.5) / count) * Math.PI * 2;
@@ -215,10 +215,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
     const inwards = (d: number): number => -side * d;
     const pin = inwards(W.frontX - HARTLEY_AXLE.kingpin);
     const top = HARTLEY_AXLE.y - W.frontR;
-    put(merged([rod([pin, 0.010, 0], [side * 0.010, 0, 0], 0.0230, 10), turned([pin, -0.036, 0], [pin, 9, 0], [[0.0001, 0], [0.026, 0.002], [0.028, 0.036], [0.021, 0.060], [0.021, top + 0.040]], 12), spun([[0.0560, wide * 0.55], [0.066, wide * 0.60], [0.066, wide * 0.80], [0.040, wide * 0.86], [0.0001, wide * 0.86]], 14)]), M.grey, wheel);
+    put(merged([rod([pin, 0.010, 0], [side * (face - 0.030), 0, 0], 0.0230, 10), turned([pin, -0.036, 0], [pin, 9, 0], [[0.0001, 0], [0.026, 0.002], [0.028, 0.036], [0.021, 0.060], [0.021, top + 0.040]], 12), spun([[0.0560, wide * 0.55], [0.066, wide * 0.60], [0.066, wide * 0.80], [0.040, wide * 0.86], [0.0001, wide * 0.86]], 14)]), M.grey, wheel);
   }
   return wheel;
 }
-
-/** Where the mudguard's crown is, for a girl to sit on (npc/mudguardRide.ts), in the body's own frame. */
-export const guardTop = MF_WHEELS.rearR + MF_GUARD.r;
