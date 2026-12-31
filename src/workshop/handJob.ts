@@ -1747,7 +1747,7 @@ const FILLERS: Record<string, { key: string, where?: string, spot?: number[] } |
   hartley: { key: 'tankCap', where: 'on the left of the cowl, ahead of the dash' },
   finch: { key: 'fuelFlap', where: 'on the right side, just behind the door' },
   vauclair: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
-  tor: { key: 'tankFiller', spot: [-0.87, 0.95, -0.75], where: 'on the right side, behind the door' },
+  tor: { key: 'tankFiller', spot: [-0.86, 1.135, -0.69], where: 'high on the right side, behind the door' },
   crag: { key: 'tankFiller', spot: [-0.79, 0.955, -1.62], where: 'on the right side, behind the rear wheel' },
   griffin: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
   yak: { key: 'tankFiller', spot: [-0.688, 0.522, -0.02], where: 'in the box under the right end of the bench' },

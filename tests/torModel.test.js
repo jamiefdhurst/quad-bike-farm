@@ -87,7 +87,7 @@ describe('the tailgate', () => {
         const chain = model.getObjectByName(name);
         const end = new THREE.Vector3(0, 0, 1).multiplyScalar(chain.scale.z).applyQuaternion(chain.quaternion).add(chain.position);
         const a = -open * Math.PI / 2;
-        const want = new THREE.Vector3(x, TOR_GATE.hingeY + (TOR_GATE.height - 0.03) * Math.cos(a), TOR_END + (TOR_GATE.height - 0.03) * Math.sin(a));
+        const want = new THREE.Vector3(x, TOR_GATE.hingeY + (TOR_GATE.height - 0.03) * Math.cos(a) - TOR_GATE.inside * Math.sin(a), TOR_END + (TOR_GATE.height - 0.03) * Math.sin(a) + TOR_GATE.inside * Math.cos(a)); // on its inside face
         expect(end.distanceTo(want)).toBeLessThan(1e-4);
       }
     }

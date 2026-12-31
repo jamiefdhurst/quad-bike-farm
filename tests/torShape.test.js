@@ -58,8 +58,8 @@ describe("the Tor's shape", () => {
 
   // An edge: a step either side of it, there is a panel at the body's face and there is not.
   it.each([
-    ["the front arch's crown", 0.945, 1.11, 1, 0], ["the front arch's front", 0.77, 1.43, 0, 1], ["the front arch's back", 0.77, 0.775, 0, -1],
-    ["the rear arch's crown", 0.897, -1.12, 1, 0], ["the rear arch's front", 0.77, -0.812, 0, 1], ["the rear arch's back", 0.77, -1.45, 0, -1],
+    ["the front arch's crown", 0.945, 1.11, 1, 0], ["the front arch's front", 0.77, 1.43, 0, 1], ["the front arch's back", 0.77, 0.716, 0, -1],
+    ["the rear arch's crown", 0.897, -1.12, 1, 0], ["the rear arch's front", 0.77, -0.812, 0, 1], ["the rear arch's back", 0.77, -1.486, 0, -1],
     ["the sill's foot", 0.55, 0, 1, 0], ["the tail's edge", 0.9, -1.835, 0, 1], ["the wing's front edge", 0.8, 1.545, 0, -1],
   ])('%s is where the photos have it', (_, y, z, dy, dz) => {
     const flank = (s) => { const x = at('left', y + dy * s, z + dz * s); return x !== null && x > 0.76; };

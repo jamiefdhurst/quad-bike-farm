@@ -14,7 +14,7 @@ import type { FloorFeet } from './footMarks.ts';
 export const TOR_END = -1.835;
 
 /** The front: the bumper's face, the panel round the grille (set back between the wings) and the wings' fronts. */
-export const TOR_FRONT = { bumper: 1.72, panel: 1.39, wingFace: 1.535, bumperLow: 0.572, bumperHigh: 0.684, bumperHalf: 0.79 };
+export const TOR_FRONT = { bumper: 1.721, panel: 1.39, wingFace: 1.535, bumperLow: 0.572, bumperHigh: 0.684, bumperHalf: 0.79 };
 
 /** How the body's side goes up, the same all along it: flat to `turn`, rolled in over the shoulder to `neck`, and flat again up to the capping. */
 export const TOR_SIDE = { x: 0.836, turn: 1.122, neck: 1.184, in: 0.795, foot: 0.614, sill: 0.55 };
@@ -24,8 +24,8 @@ export const TOR_WING = { top: 1.105, outer: TOR_SIDE.x, inner: 0.388, roll: 0.0
 
 /** The wheel arches' edges, from the front foot over to the back one: [z, y]. */
 export const TOR_ARCH: { front: readonly (readonly [number, number])[]; rear: readonly (readonly [number, number])[] } = {
-  front: [[1.458, 0.655], [1.446, 0.71], [1.428, 0.77], [1.399, 0.822], [1.36, 0.865], [1.305, 0.902], [1.24, 0.928], [1.175, 0.942], [1.11, 0.946], [1.035, 0.942], [0.96, 0.928], [0.898, 0.902], [0.847, 0.866], [0.806, 0.82], [0.775, 0.77], [0.702, 0.672], [0.662, 0.614], [0.635, 0.575], [0.601, 0.55]],
-  rear: [[-0.7, 0.55], [-0.716, 0.575], [-0.73, 0.614], [-0.765, 0.69], [-0.791, 0.745], [-0.825, 0.796], [-0.868, 0.834], [-0.92, 0.862], [-0.985, 0.884], [-1.06, 0.897], [-1.13, 0.9], [-1.2, 0.897], [-1.275, 0.886], [-1.343, 0.864], [-1.395, 0.833], [-1.437, 0.79], [-1.478, 0.738], [-1.52, 0.676], [-1.57, 0.606], [-1.603, 0.578], [-1.635, 0.56], [-1.665, 0.556]],
+  front: [[1.458, 0.655], [1.443, 0.725], [1.428, 0.779], [1.403, 0.834], [1.365, 0.883], [1.309, 0.923], [1.229, 0.944], [1.11, 0.95], [0.996, 0.942], [0.914, 0.925], [0.849, 0.898], [0.795, 0.863], [0.746, 0.812], [0.704, 0.754], [0.672, 0.696], [0.63, 0.614], [0.621, 0.578], [0.585, 0.55]],
+  rear: [[-0.7, 0.55], [-0.722, 0.575], [-0.736, 0.614], [-0.745, 0.654], [-0.77, 0.725], [-0.799, 0.783], [-0.836, 0.826], [-0.888, 0.864], [-0.966, 0.89], [-1.066, 0.901], [-1.153, 0.902], [-1.252, 0.893], [-1.339, 0.873], [-1.407, 0.841], [-1.463, 0.796], [-1.517, 0.734], [-1.56, 0.668], [-1.597, 0.608], [-1.635, 0.57], [-1.678, 0.553]],
 };
 
 /** The bonnet: from its back edge at the hinges to its rounded front, half as wide at each, and how high its middle and its edges are. It overhangs the wings' tops all round. */
@@ -56,14 +56,17 @@ export const TOR_CAB = { rear: -0.735, corner: 0.1, top: 1.792, window: { y0: 1.
 /** The roof: a shallow dome with a rolled gutter round its foot (z from, z to, the gutter's height and the dome's top). */
 export const TOR_ROOF = { z0: 0.158, z1: -0.758, y: 1.79, top: 1.952, w: 1.5 };
 
-/** The tub: its floor, the boxes over the wheels (their tops and inner faces), the sides' top, the tailgate between the corner panels and its chains' pins. */
+/** The tub: its floor, the boxes over the wheels (their tops and inner faces), the sides' top, the tailgate between the corner panels, and its chains' pins and how far in from its outer face they are fixed to it. */
 export const TOR_TUB = { floor: 0.7, top: 1.25, front: TOR_CAB.rear, side: TOR_SIDE.in, box: 0.952, boxIn: 0.462, gateHalf: 0.462 };
-export const TOR_GATE = { hingeY: 0.69, height: 0.545, half: 0.456, pinY: 1.12, chainX: 0.451 };
+export const TOR_GATE = { hingeY: 0.69, height: 0.545, half: 0.456, pinY: 1.12, chainX: 0.44, inside: 0.03 };
 
 /** Where cargo stands in the tub (two rows of three between the wheel boxes) and the box to look at to put something in. */
 export const TOR_TUB_SPOTS = [-0.23, 0.23].flatMap((x) => [-1.0, -1.28, -1.56].map((z) => ({ x, z })));
 export const TOR_TUB_ROOM = { x0: -0.45, x1: 0.45, z0: TOR_END, z1: TOR_CAB.rear }; // between the boxes, from the cab to the tailgate's hinge
 export const TOR_TUB_PROXY = { w: 1.4, h: 0.5, d: 1.0, y: 1.17, z: (TOR_CAB.rear + TOR_END) / 2 };
+
+/** The fuel filler let in to the offside behind the door: its middle along, half the hole's length and the hole's foot (it goes up to the capping). */
+export const TOR_FILLER = { z: -0.69, half: 0.062, y0: 1.055, y: 1.13 };
 
 /** The tow jaw under the tail, a fixed point: every trailer's ring drops into it. */
 export const TOR_HITCH = { x: 0, y: 0.56, z: -1.84 };

@@ -83,7 +83,9 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
       const toe = box(0.53, 0.012, 0.13, paint, s * 0.47, 0.668, wall - 0.04);
       toe.rotation.x = -0.75;
       if (fine) for (const x of [0.3, 0.42, 0.54, 0.66]) { const rib = box(0.02, 0.008, 0.1, paint, s * x, 0.6755, wall - 0.047); rib.rotation.x = -0.75; }
-      box(0.02, 0.5, 0.09, paint, s * 0.775, 0.86, wall - 0.03); // the footwell's outer side, ahead of the door
+      box(0.02, 0.64, 0.07, paint, s * 0.772, 0.93, wall - 0.021); // the footwell's outer side, ahead of the door
+      box(0.036, 0.27, 0.235, paint, s * 0.762, 1.09, -0.648);
+      box(0.036, 0.1, 0.05, paint, s * 0.761, 1.245, -0.552); // the foot of the door's pillar, over the capping's end // boxed in behind the door: the filler's dish is behind the right one, and the belts' reels are on them
       box(0.05, 0.026, TOR_DOOR.hinge - TOR_DOOR.rear - 0.02, MAT.galv, s * 0.782, 0.629, (TOR_DOOR.hinge + TOR_DOOR.rear) / 2); // the sill's tread
     }
     const across = Array.from({ length: fine ? 15 : 9 }, (_, i) => Math.PI * (1 - i / (fine ? 14 : 8)));
@@ -101,14 +103,14 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     for (const x of [-0.42, 0.42]) box(0.4, 0.008, 0.012, MAT.galv, x, 0.852, -0.046); // the lids' front edges
     box(1.6, 0.03, 0.18, trim.plastic, 0, 0.905, -0.632);
     box(1.6, 0.27, 0.01, paint, 0, 0.76, -0.553);
-    const mats = { cloth: trim.ribbed, plain: trim.vinyl, side: trim.vinyl, piping: trim.black, metal: MAT.galv };
+    const mats = { cloth: fine ? trim.ribbed : trim.vinyl, plain: trim.vinyl, side: trim.vinyl, piping: trim.black, metal: MAT.galv };
     const n = TOR_CABIN.seat;
     for (const seat of Object.values(CAB_SEATS)) {
       const { cushion, back } = buildBoxSeat(n, { mats, fine });
       cushion.position.set(seat.x, seat.y - n.hinge[0], -0.5 - n.hinge[1]);
       back.position.set(seat.x, seat.y, -0.5);
       back.userData.keep = false;
-      for (const g of [cushion, back]) pleat(g, trim.ribbed, TOR_CABIN.pleat);
+      for (const g of [cushion, back]) if (fine) pleat(g, trim.ribbed, TOR_CABIN.pleat);
       root.add(cushion, back);
     }
     // The driver's cushion is split: the foam showing, with a strip of tape over one end.
@@ -126,8 +128,8 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     for (const [seat, belt] of belts) {
       const s = CAB_SEATS[seat];
       const lapOnly = seat === 'mid';
-      const top = lapOnly ? [belt.anchor, 0.98, -0.44] : [belt.anchor * (cabX(1.5) - 0.012), 1.5, TOR_DOOR.rear - 0.05];
-      const low = lapOnly ? top : [belt.anchor * 0.775, 0.985, TOR_DOOR.rear - 0.09];
+      const top = lapOnly ? [belt.anchor, 0.98, -0.44] : [belt.anchor * (cabX(1.5) - 0.016), 1.5, TOR_DOOR.rear - 0.05];
+      const low = lapOnly ? top : [belt.anchor * 0.722, 0.985, TOR_DOOR.rear - 0.09];
       root.add(buildSeatBelt(seat, { top, low, buckle: [belt.buckle, 0.99, -0.42], hip: [s.x, s.y - 0.05, s.z + SEAT_BACK], lapOnly, mats: { webbing } }));
     }
   }
@@ -292,7 +294,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     lever('transferKnob', 0.035, 0.12, MAT.yellow, 0.17, 'mushroom', 0.04, [0.024, 0.01, 0.03, 2]); // the yellow one, pushed down for four-wheel drive
     lever('diffLockKnob', 0.115, 0.12, MAT.red, 0.21, 'mushroom', 0.04, [0.03, 0.006, 0.045, 2]); // the red one
     if (fine) box(0.13, 0.004, 0.09, MAT.galv, 0.075, top + 0.0005, 0.12); // the plate they come up through
-    addPedals(root, { pivot: [0.98, wall], foot: [0.66, 0.29], armMat: trim.black, padMat: trim.black, ribMat: trim.black }); // clutch, brake, accelerator, on arms from under the dash; your feet work them (poseCabControls)
+    addPedals(root, { pivot: [0.98, wall], foot: [0.7, 0.3], armMat: trim.black, padMat: trim.black, ribMat: trim.black }); // clutch, brake, accelerator, on arms from under the dash; your feet work them (poseCabControls)
     box(0.42, 0.05, 0.05, trim.black, -0.4, 0.99, wall - 0.022); // the box they hang from
     // The handbrake: a long bare lever with a black grip beside the driver's knee. Down and forward when off; pulled up and back when on.
     const hb = plain(buildHandbrake('flat', { mats: { lever: trim.black, grip: trim.black, button: MAT.galv } }));

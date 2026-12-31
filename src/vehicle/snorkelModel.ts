@@ -16,7 +16,7 @@ interface SnorkelSpot { x: number; z: number; base: number; top: number }
 
 /** Where it stands on each Tor or Crag (model frame; the driver's left is +x): on the wing's flat top, just ahead of the screen. */
 export const SNORKEL_SPOTS: Record<string, SnorkelSpot> = {
-  tor: { x: TOR_WING.outer - 0.1, z: TOR_WING.scuttle + 0.1, base: TOR_WING.top, top: TOR_SCREEN.topY },
+  tor: { x: TOR_WING.outer - 0.125, z: TOR_WING.scuttle + 0.1, base: TOR_WING.top, top: TOR_SCREEN.topY },
   crag: { x: DEF_WING.outer - 0.1, z: DEF_WING.scuttle + 0.12, base: DEF_WING.top, top: DEF_SCREEN.topY },
 };
 

@@ -197,12 +197,12 @@ export function poseTorTailgate(model: THREE.Object3D, open: number): void {
   if (!gate || !gate.userData.keep) return;
   const angle = -open * Math.PI / 2;
   gate.rotation.x = angle;
-  const reach = TOR_GATE.height - 0.03; // the gate's top corner, in the body's frame, turning about its hinge
+  const reach = TOR_GATE.height - 0.03; // the gate's top corner, on its inside face, in the body's frame, turning about its hinge
   for (const name of ['gateChainLeft', 'gateChainRight']) {
     const chain = part(model, name);
     // A tailgate that is kept always has its two chains; the JavaScript threw on the next line without one, as this does, naming it.
     if (!chain) throw new TypeError(`torModel: the tailgate has no ${name}`);
-    const corner = new THREE.Vector3(chain.position.x, gate.position.y + reach * Math.cos(angle), gate.position.z + reach * Math.sin(angle));
+    const corner = new THREE.Vector3(chain.position.x, gate.position.y + reach * Math.cos(angle) - TOR_GATE.inside * Math.sin(angle), gate.position.z + reach * Math.sin(angle) + TOR_GATE.inside * Math.cos(angle));
     const way = corner.sub(chain.position);
     chain.scale.z = Math.max(0.001, way.length());
     chain.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), way.normalize());

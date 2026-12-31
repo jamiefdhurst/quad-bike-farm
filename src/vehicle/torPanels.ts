@@ -1,6 +1,6 @@
 import type { Point } from './carSkin.ts';
 import type { Panel } from './skinPanels.ts';
-import { TOR_ARCH, TOR_BONNET, TOR_CAB, TOR_DOOR, TOR_END, TOR_FRONT, TOR_LAMPS, TOR_ROOF, TOR_SCREEN, TOR_SIDE, TOR_WING, cabX, screenZ } from './torBody.ts';
+import { TOR_ARCH, TOR_BONNET, TOR_CAB, TOR_DOOR, TOR_END, TOR_FILLER, TOR_FRONT, TOR_LAMPS, TOR_ROOF, TOR_SCREEN, TOR_SIDE, TOR_WING, cabX, screenZ } from './torBody.ts';
 
 // The Tor's panels (#2345). A Tor is flat aluminium sheet with its edges folded, so its panels aren't cut from one curved skin as the Finch's and the
 // Crag's are (skinPanels.ts): each is a flat outline, or a sheet rolled one way, with its edge turned in by the thickness of the fold. Neighbours along a
@@ -274,11 +274,20 @@ export function torPanels(): TorPanels {
   const p: TorPanels = {};
   p.wing = wing();
   p.bonnet = bonnet();
-  p.pillar = flank(TOR_WING.rear - GAP, D.hinge + GAP, [[TOR_WING.rear - GAP, S.foot], [D.hinge + GAP, S.foot]]);
+  p.pillar = all(flank(TOR_WING.rear - GAP, D.hinge + GAP, [[TOR_WING.rear - GAP, S.foot], [D.hinge + GAP, S.foot]]),
+    flat([[0.75, 1.085], [S.x, 1.085], ...SHOULDER, [S.in, SIDE_TOP], [0.75, SIDE_TOP]], (x, y) => [x, y, TOR_WING.rear - GAP - 0.0015], [0, 0, 1])); // closed across to the bulkhead over the wing
   p.door = flank(D.hinge - GAP, D.rear + GAP, [[D.hinge - GAP, S.foot + GAP], [D.rear + GAP, S.foot + GAP]]);
   // The tub's side in one piece from the door to the tail, its arch cut in it.
   const rear = TOR_ARCH.rear.filter(([, y], i) => y >= S.foot || i > 4);
-  p.tub = flank(D.rear - GAP, TOR_END, [[D.rear - GAP, S.foot], ...rear, [-1.74, 0.574], [TOR_END, 0.618]], { back: false });
+  const tail: Flat[] = [[-1.74, 0.574], [TOR_END, 0.618]];
+  p.tub = flank(D.rear - GAP, TOR_END, [[D.rear - GAP, S.foot], ...rear, ...tail], { back: false });
+  // The offside's has the filler let in to it, so it is in three: ahead of the hole, below it (the filler's plate laps over its edges) and behind it.
+  const [f0, f1, fy] = [TOR_FILLER.z + TOR_FILLER.half, TOR_FILLER.z - TOR_FILLER.half, TOR_FILLER.y0];
+  const cutAt = rear.findIndex(([z]) => z < f1);
+  const [u, v] = [rear[cutAt - 1], rear[cutAt]];
+  const onArch: Flat = [f1, u[1] + ((v[1] - u[1]) * (f1 - u[0])) / (v[0] - u[0])];
+  p.tubRight = all(flank(D.rear - GAP, f0, [[D.rear - GAP, S.foot], [f0, S.foot], [f0, fy]], { back: false }), flank(f1, TOR_END, [[f1, fy], onArch, ...rear.slice(cutAt), ...tail], { front: false, back: false }),
+    flat([[f0, fy], [f0, S.foot], ...rear.slice(0, cutAt), onArch, [f1, fy]], (z, y) => [S.x, y, z], outward), fold([[f0, S.foot], ...rear.slice(0, cutAt), onArch].map(([z, y]): Point => [S.x, y, z]), [-FOLD, 0, 0], [S.x, 0.95, f0]));
   // The sill under the door, from arch to arch.
   const sill: Flat[] = [...TOR_ARCH.front.filter(([, y]) => y < S.foot + 0.001).map(([z, y]): Flat => [z, Math.min(y, S.foot - GAP)]), ...TOR_ARCH.rear.slice(0, 3).map(([z, y]): Flat => [z, Math.min(y, S.foot - GAP)])];
   p.sill = all(flat(sill, (z, y) => [S.x, y, z], outward), fold([...sill, sill[0]].map(([z, y]): Point => [S.x, y, z]), [-FOLD * 2, 0, 0], [S.x, 0.58, 0]));
@@ -305,7 +314,7 @@ export function torPanels(): TorPanels {
   p.cornerRubber = rubber(holes, onCab, face, 0.016, 0.007);
 
   // Everything a slit would show through to: the dark behind the shut lines, 2 cm in.
-  const dark = (z: number, y0: number, y1: number): Panel => sheet([y0, 0.9, S.turn - 0.02, S.neck, y1].map((y) => [z + 0.022, z - 0.022].map((q): Point => [sideX(y) - FOLD - 0.002, y, q])), () => outward);
+  const dark = (z: number, y0: number, y1: number): Panel => sheet([y0, 0.9, S.turn - 0.02, S.neck, y1].filter((y) => y <= y1).map((y) => [z + 0.022, z - 0.022].map((q): Point => [sideX(y) - FOLD - 0.002, y, q])), () => outward);
   p.dark = all(dark(TOR_WING.rear, S.foot, 1.09), dark(D.hinge, S.foot, 1.235), dark(D.rear, S.foot, 1.235), flat([[0.58, 0.59], [-0.7, 0.59], [-0.7, 0.64], [0.58, 0.64]], (z, y) => [S.x - FOLD - 0.006, y, z], outward),
     sheet([1.235, D.top + 0.02].map((y) => [0.022, -0.03].map((q): Point => [cabX(y) - 0.032, y, D.rear + q])), () => outward));
   made = p;
@@ -319,7 +328,7 @@ function inward(q: Point, by: number): Point {
   return [q[0] - d[0] * by, q[1], q[2] - d[2] * by];
 }
 /** An outline with a point at least every `step`. */
-function spacedLoop(loop: Loop, step: number): Flat[] {
+export function spacedLoop(loop: Loop, step: number): Flat[] {
   return loop.flatMap((a, i) => {
     const b = loop[(i + 1) % loop.length];
     const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
@@ -342,8 +351,8 @@ export function rubber(loop: Loop, at: (u: number, v: number) => Point, out: (p:
   return sheet([line(-wide * 0.45, -0.01), line(-wide * 0.35, proud), line(wide * 0.45, proud), line(wide * 0.6, -0.002)], out);
 }
 
-/** The roof's dome in rings from the gutter in to the middle: [in from the edge, up]. The front's slope is longer. */
-const DOME: readonly Flat[] = [[0, 0], [0.004, 0.018], [0.014, 0.038], [0.031, 0.058], [0.056, 0.077], [0.092, 0.095], [0.142, 0.112], [0.21, 0.128], [0.3, 0.142], [0.42, 0.156], [0.58, 0.162]];
+/** The roof's edge in rings from the gutter in: [in from the edge, up]. The front's slope is longer. Inside the last of them it is one shallow crown, with no ridge. */
+const DOME: readonly Flat[] = [[0, 0], [0.004, 0.018], [0.014, 0.038], [0.031, 0.058], [0.056, 0.077], [0.092, 0.095], [0.142, 0.112]];
 /** The roof (or, `by` a centimetre in, its lining), one half of it and the other. */
 export function roofPanel(by = 0, steps = 4): Panel {
   const R = TOR_ROOF;
@@ -361,7 +370,12 @@ export function roofPanel(by = 0, steps = 4): Panel {
     }
     return [...out, out[0]];
   };
-  const rings = DOME.map(ring);
+  const edges = DOME.map(ring);
+  const last = edges[edges.length - 1];
+  const [hw, ...zs] = [Math.max(...last.map((q) => q[0])), ...last.map((q) => q[2])];
+  const [zc, hl] = [(Math.max(...zs) + Math.min(...zs)) / 2, (Math.max(...zs) - Math.min(...zs)) / 2];
+  const crown = R.top - R.y - DOME[DOME.length - 1][1];
+  const rings = [...edges, ...[0.78, 0.55, 0.32, 0.08].map((t) => last.map(([x, y, z]): Point => [x * t, y + crown * (1 - ((x * t) / hw) ** 2) * (1 - (((z - zc) * t) / hl) ** 2), zc + (z - zc) * t]))];
   const lid = rings[rings.length - 1].slice(0, -1);
   const s = by ? -1 : 1;
   const dome = sheet(rings, (q) => [q[0] * 0.6 * s, s * 0.5, (q[2] + 0.35) * 0.6 * s]);
