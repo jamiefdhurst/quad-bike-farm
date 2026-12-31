@@ -23,7 +23,7 @@ export function tankNet(): Net {
     const down = y1 - mid;
     return [
       [0, y1, z], [w * 0.40, y1 - 0.004, z], [w * 0.74, y1 - down * 0.13, z], [w * 0.935, y1 - down * 0.40, z], [w * 0.985, y1 - down * 0.74, z], [w, mid, z],
-      [w * 0.985, mid - (mid - y0) * 0.45, z], [w * 0.90, mid - (mid - y0) * 0.82, z], [w * 0.74, y0, z], [w * 0.34, y0 + 0.004, z], [0, y0 + 0.030, z],
+      [w * 0.985, mid - (mid - y0) * 0.45, z], [w * 0.90, mid - (mid - y0) * 0.82, z], [w * 0.74, y0, z], [w * 0.38, y0 + 0.018, z], [0, y0 + 0.030, z], // the tunnel over the frame's tube, a round arch
     ];
   });
   const flat = (row: readonly Vec3[], dz: number, k: number): Vec3[] => { const [, y] = [0, (row[0][1] + row[8][1]) / 2]; return row.map(([x, h, z]): Vec3 => [x * k, y + (h - y) * k, z + dz]); };

@@ -20,14 +20,14 @@ const R = AG_WHEELS.radius;
 
 const DRUM = { r: 0.071, half: 0.030 } as const;
 
-/** The tyre, the bright rim laced to its drum: all of it turns with the wheel, in `spin`. */
+/** The tyre, the alloy rim laced to its drum: all of it turns with the wheel, in `spin`. */
 export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean): void {
   const rim = front ? AG_WHEELS.rim : AG_WHEELS.rimRear;
-  const wide = front ? 0.0345 : 0.0420;
-  const lip = wide + 0.0085; // its edges stand out past the tyre's wall all the way round
+  const lip = front ? 0.0300 : 0.0370; // its edges stand just outside the tyre's foot, well inside its walls
+  const wide = lip - 0.0060;
   put(treadTyre('scrambler', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0020, segments: 24, open: true }), MAT.rubber, spin);
   const face: [number, number][] = [[rim + 0.0085, lip - 0.0060], [rim - 0.0020, lip], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -lip], [rim + 0.0085, 0.0060 - lip]];
-  put(strip(lathe(face, 32).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
+  put(strip(lathe(face, 32).rotateZ(-Math.PI / 2)), MAT.alloy, spin);
   const spokes: THREE.BufferGeometry[] = [];
   const n = 18;
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { // half of them each way round
