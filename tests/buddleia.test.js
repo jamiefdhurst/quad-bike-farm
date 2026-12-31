@@ -30,7 +30,7 @@ describe('a buddleia (#1567)', () => {
   it('is one draw call however many stand in a place, where each place\'s took four', () => {
     const group = bushes([2.6, 2.2, 2.9, 2.3]);
     expect(group.children).toHaveLength(1);
-    expect(triangles(group) / 4).toBeLessThan(1700);
+    expect(triangles(group) / 4).toBeLessThan(1800);
   });
 
   it('stands about its height, as wide as it is tall, with its foot in the ground', () => {

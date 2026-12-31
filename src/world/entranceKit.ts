@@ -411,10 +411,10 @@ export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y:
   const own = stream(1567, 'buddleia', x.toFixed(2), z.toFixed(2));
   const bush = new Bush();
   const up = new THREE.Vector3(0, 1, 0);
-  const heart = new THREE.Vector3(0, h * 0.35, 0);
+  const heart = new THREE.Vector3(0, h * 0.12, 0);
   const size = Math.min(1, 0.5 + h * 0.2); // a young bush's shoots are shorter, but not by as much as it is
-  /** Lit from outside the bush and above, so it is a round crown and not a heap of cards. */
-  const litFrom = (p: THREE.Vector3): THREE.Vector3 => p.clone().sub(heart).normalize().addScaledVector(up, 0.7).normalize();
+  /** Lit from outside the bush and above, so it is a round crown and not a heap of cards; by `lean`, how far each shoot faces up, so snow lies on some and not others. */
+  const litFrom = (p: THREE.Vector3, lean: number): THREE.Vector3 => p.clone().sub(heart).setY(Math.max(0, p.y - heart.y) * 0.45).normalize().addScaledVector(up, lean).normalize();
   /** Darker in its heart and at its foot, where its own leaves shade it. */
   const shadeAt = (p: THREE.Vector3, k: number): THREE.Color => {
     const out = Math.min(1, Math.hypot(p.x, p.z) / (h * 0.45) * 0.6 + Math.max(0, p.y / h) * 0.6);
@@ -427,12 +427,19 @@ export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y:
     const d = along.clone().normalize();
     const side = new THREE.Vector3().crossVectors(d, up).normalize().applyAxisAngle(d, roll).multiplyScalar((SHOOT.w * k) / 2);
     const tone = 0.86 + own() * 0.14;
+    const lean = own() * 0.75 - 0.25;
     let p = foot.clone();
     let row = [-1, 1].map((s) => p.clone().addScaledVector(side, s));
     for (let i = 0; i < 3; i++) {
       const next = p.clone().addScaledVector(d, (SHOOT.h * k) / 3);
       const over = [-1, 1].map((s) => next.clone().addScaledVector(side, s));
-      bush.quad([...row, ...over].map((q, c) => ({ p: q, uv: [c % 2 ? b : a, (i + (c > 1 ? 1 : 0)) / 3 * (1 - PAGE.gutter / PAGE.h)] as const, n: litFrom(q), shade: shadeAt(q, tone) })));
+      bush.quad([...row, ...over].map((q, c) => ({ p: q, uv: [c % 2 ? b : a, (i + (c > 1 ? 1 : 0)) / 3 * (1 - PAGE.gutter / PAGE.h)] as const, n: litFrom(q, lean), shade: shadeAt(q, tone) })));
+      if (i === 2 && kind !== 'leafy') { // its flower head again, across the first, so it is as thick from the side
+        const across = side.clone().applyAxisAngle(d, Math.PI / 2).multiplyScalar(0.55);
+        const mid = (u0 + u1) / 2;
+        const head = [p, next].flatMap((q) => [-1, 1].map((s) => q.clone().addScaledVector(across, s)));
+        bush.quad(head.map((q, c) => ({ p: q, uv: [mid + (c % 2 ? 0.275 : -0.275) * (b - a), (i + (c > 1 ? 1 : 0)) / 3 * (1 - PAGE.gutter / PAGE.h)] as const, n: litFrom(q, lean), shade: shadeAt(q, tone) })));
+      }
       [p, row] = [next, over];
       d.y -= 0.24; // over by its own weight
       d.normalize();
@@ -442,7 +449,7 @@ export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y:
   for (let s = 0; s < canes; s++) {
     const yaw = (s / canes) * TAU + (own() - 0.5) * 0.5;
     // By turns one stood up in the middle, one arching out from it and one low down round the foot.
-    const [out, tall] = [[0.1 + own() * 0.12, 0.7 + own() * 0.12], [0.26 + own() * 0.14, 0.52 + own() * 0.14], [0.32 + own() * 0.12, 0.26 + own() * 0.14]][s % 3].map((v) => v * h);
+    const [out, tall] = [[0.1 + own() * 0.12, 0.7 + own() * 0.12], [0.26 + own() * 0.14, 0.52 + own() * 0.14], [0.28 + own() * 0.1, 0.34 + own() * 0.14]][s % 3].map((v) => v * h);
     const way = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
     /** The cane `t` of the way up it: steep from the foot and leaning out further the higher it goes. */
     const at = (t: number): THREE.Vector3 => way.clone().multiplyScalar(0.05 + out * Math.pow(Math.max(0, t), 1.5)).setY(-0.1 + (tall + 0.1) * Math.sin((t * Math.PI) / 2 * 0.86) / Math.sin((Math.PI / 2) * 0.86));
@@ -467,15 +474,15 @@ export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y:
     }
     // Its shoots, turn about up it from low down, and three at its end, one going on and one either side.
     for (let k = 0; k < 9; k++) {
-      const t = 0.1 + (k / 9) * 0.84;
+      const t = 0.16 + (k / 9) * 0.79;
       const a = yaw + (k % 2 ? 1 : -1) * (0.5 + own() * 1.1);
-      const along = new THREE.Vector3(Math.cos(a), 0.35 + own() * 0.5 + t * 0.3, Math.sin(a));
+      const along = new THREE.Vector3(Math.cos(a), 0.5 + own() * 0.5 + t * 0.2, Math.sin(a));
       const deal = own();
       const kind = t < 0.5 || deal < 0.4 ? 'leafy' : deal < 0.85 ? 'flower' : 'over';
       shoot(at(t), along, kind, size * (0.68 + own() * 0.25), (own() - 0.5) * 2.2);
     }
     for (const turn of [-0.6, 0.05, 0.6]) {
-      const along = going(1).applyAxisAngle(up, turn + (own() - 0.5) * 0.3).addScaledVector(up, 0.25);
+      const along = going(1).applyAxisAngle(up, turn + (own() - 0.5) * 0.3).addScaledVector(up, 0.45);
       shoot(at(1 - Math.abs(turn) * 0.06), along, own() < 0.72 ? 'flower' : 'over', size * (0.85 + own() * 0.2), (own() - 0.5) * 1.6);
     }
   }
