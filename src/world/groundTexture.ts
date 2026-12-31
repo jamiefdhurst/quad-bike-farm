@@ -1057,6 +1057,61 @@ export function* paintWoods(c: PaintContext, fields: Pick<Fields, 'woods'>, autu
   }
 }
 
+/** The pit's haul road, from its lane gate to the floor both ways round: bare pale gravel, with two darker ruts and a fringe of dust. */
+function paintHaulRoad(c: PaintContext, quarry: NonNullable<Fields['quarry']>): void {
+  const roads = [quarry.roadPoints, quarry.rampPoints];
+  if (!roads.some((pts) => pathNear(c, pts, 6))) return;
+  const { ctx, s } = c;
+  const road = roads.flat();
+  const stroke = (offset: number, widthM: number, style: string, alpha: number, blur = 0): void => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = style;
+    ctx.lineWidth = widthM * s;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    if (blur) ctx.filter = `blur(${blur}px)`;
+    for (const pts of roads) {
+      if (!pathNear(c, pts, 6)) continue;
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const b = pts[Math.min(i + 1, pts.length - 1)];
+        const a = pts[Math.max(i - 1, 0)];
+        const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const [px, pz] = c.toPx(pt.x - ((b.z - a.z) / tl) * offset, pt.z + ((b.x - a.x) / tl) * offset);
+        if (i) ctx.lineTo(px, pz);
+        else ctx.moveTo(px, pz);
+      });
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  const w = quarry.roadHalf * 2;
+  stroke(0, w + 1.6, '#b9aa86', 0.55, 5);
+  stroke(0, w, '#c8bb98', 0.92, 2);
+  for (const off of [-0.8, 0.8]) stroke(off, 0.5, '#8d8064', 0.7, 1);
+  stroke(0, 0.3, '#a89c7e', 0.5, 1);
+  // Gravel and dust flecks along the haul road.
+  if (c.fine) {
+    for (let i = 0; i < 9000; i++) {
+      const random = itemRandom(S.fleck, i);
+      const pt = road[Math.floor(random() * road.length)];
+      const x = pt.x + (random() - 0.5) * w * 1.1;
+      const z = pt.z + (random() - 0.5) * w * 1.1;
+      const light = random() < 0.5;
+      const rx = (0.04 + random() * 0.09) * s;
+      const rz = (0.03 + random() * 0.07) * s;
+      const turn = random() * Math.PI;
+      if (!c.inWin(x, z, 1)) continue;
+      const [px, pz] = c.toPx(x, z);
+      ctx.fillStyle = light ? 'rgba(238,232,214,0.6)' : 'rgba(96,86,68,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(px, pz, rx, rz, turn, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
 /**
  * The gravel pit (world/quarry.ts): a rough, scrubby field round it; the walls in bands of buff, orange, grey and pale sand (a band is a depth,
  * so they run level round the bowl with a wobble, as strata do), loose scree at the toe; a floor of packed grey-brown
@@ -1243,56 +1298,9 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
       }
     });
     yield;
-    // The haul road: bare pale gravel, with two darker ruts and a fringe of dust.
-    const roads = [quarry.roadPoints, quarry.rampPoints];
-    const road = roads.flat();
-    const stroke = (offset: number, widthM: number, style: string, alpha: number, blur = 0): void => {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = style;
-      ctx.lineWidth = widthM * s;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      if (blur) ctx.filter = `blur(${blur}px)`;
-      for (const pts of roads) {
-        if (!pathNear(c, pts, 6)) continue;
-        ctx.beginPath();
-        pts.forEach((pt, i) => {
-          const b = pts[Math.min(i + 1, pts.length - 1)];
-          const a = pts[Math.max(i - 1, 0)];
-          const tl = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-          const [px, pz] = c.toPx(pt.x - ((b.z - a.z) / tl) * offset, pt.z + ((b.x - a.x) / tl) * offset);
-          if (i) ctx.lineTo(px, pz);
-          else ctx.moveTo(px, pz);
-        });
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
-    const w = quarry.roadHalf * 2;
-    stroke(0, w + 1.6, '#b9aa86', 0.55, 5);
-    stroke(0, w, '#c8bb98', 0.92, 2);
-    for (const off of [-0.8, 0.8]) stroke(off, 0.5, '#8d8064', 0.7, 1);
-    stroke(0, 0.3, '#a89c7e', 0.5, 1);
-    // Gravel and dust flecks along the haul road.
-    if (fine) {
-      for (let i = 0; i < 9000; i++) {
-        const random = itemRandom(S.fleck, i);
-        const pt = road[Math.floor(random() * road.length)];
-        const x = pt.x + (random() - 0.5) * w * 1.1;
-        const z = pt.z + (random() - 0.5) * w * 1.1;
-        const light = random() < 0.5;
-        const rx = (0.04 + random() * 0.09) * s;
-        const rz = (0.03 + random() * 0.07) * s;
-        const turn = random() * Math.PI;
-        if (!c.inWin(x, z, 1)) continue;
-        const [px, pz] = c.toPx(x, z);
-        ctx.fillStyle = light ? 'rgba(238,232,214,0.6)' : 'rgba(96,86,68,0.5)';
-        ctx.beginPath();
-        ctx.ellipse(px, pz, rx, rz, turn, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+  }
+  paintHaulRoad(c, quarry); // in every window it crosses, not only the bowl's: its lead-in runs out past the bowl to the lane gate (#1566)
+  if (c.over(pitBox, 2)) {
     // The pond: silt on the bed, a damp dark fringe on the shore.
     const pond = pit.pond;
     const [qx0, qx1] = span(pond.x - pond.rx * 1.5, pond.x + pond.rx * 1.5, step, win.minX, win.maxX, 2);

@@ -51,6 +51,7 @@ export const ENTRANCE = {
   postSink: 0.45,
   leafH: 1.2, // a field gate's height
   hardcore: 2.8, // the bellmouth's half-width at the gate: the way and a little either side of the posts
+  inner: 3, // how far in from the gate the hardcore runs, going over to the haul road's gravel and down under it (#1566)
   splay: 6, // the radius of the splay where it meets the lane: 17.6 m across its mouth
   rut: 0.95, // each rut this far either side of the middle of the way: a lorry's track
   rutHalf: 0.22,
@@ -126,6 +127,12 @@ export function rutDip(v: number): number {
   return d * ENTRANCE.rutDip;
 }
 
+/** 0..1 how far the hardcore has gone over to the haul road's own gravel at `u`: none on the lane side of the gate, all of it by where it runs out inside (#1566). */
+export const intoRoad = (u: number): number => 1 - smooth(-1.6, 0.7, u);
+
+/** How far below its height over the ground the hardcore lies at (u, v): nothing out from the gate, and down under the haul road's gravel at its inner end, along an uneven line. */
+export const hardcoreSink = (u: number, v: number): number => (1 - smooth(-ENTRANCE.inner, -0.9, u)) * (0.095 + 0.018 * Math.sin(v * 2.3 + 0.7) + 0.012 * Math.sin(v * 5.9));
+
 /**
  * The spoil bank along the lane side of the pit's field (#1002), the pit's landmark from the lane: a long grassed bund `h` high, its crest `u` m inside
  * the fence, `length` m long centred on the lane gate, tapering at its ends. Pure numbers for `bankRise`.
@@ -180,9 +187,9 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
 
   // The bellmouth: rows across it from the gate's line out to just under the lane's edge, each with its two ragged edges.
   const rows: Array<{ u: number; left: number; right: number }> = [];
-  // From a metre inside the gate, where the hardcore meets the haul road, to a quarter of a metre under the lane's edge.
+  // From inside the gate, where the hardcore goes down under the haul road (`hardcoreSink`), to a quarter of a metre under the lane's edge.
   const us: number[] = [];
-  for (let u = -1; u < reach + 0.2; u += 0.5) us.push(u);
+  for (let u = -E.inner; u < reach + 0.2; u += 0.5) us.push(u);
   us.push(reach + 0.25);
   for (const u of us) rows.push({ u, left: -(half(u) + raggedEdge(u, -1)), right: half(u) + raggedEdge(u, 1) });
   const ruts = [-1, 1].map((side) => ({ v: side * E.rut, from: 0.2, to: reach - 0.4 }));
