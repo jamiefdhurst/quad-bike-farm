@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type * as R from '@dimforge/rapier3d';
 import { DEFAULT_PLAYER_PARAMS, type PlayerParams } from './playerParams.ts';
 import { standing } from './standing.ts';
+import { isTail } from '../vehicle/trailerObstacle.ts';
 import { flightVelocity } from './flight.ts';
 import { zoomHeld, zoomKind, stepZoom, zoomFov, zoomEase, REST_PITCH, type ZoomState } from './zoom.ts';
 
@@ -150,7 +151,7 @@ export class Player<V extends PlayerVehicle = PlayerVehicle> { // V: what it rid
     this.landing = false;
     this.ignoreCollider = null;
     this.ignoreLeft = 0;
-    this.ignoreFilter = (c) => c.handle !== this.ignoreCollider?.handle;
+    this.ignoreFilter = (c) => c.handle !== this.ignoreCollider?.handle && !isTail(c); // (nor the mower's collector, coming by behind it)
     this.camDip = 0;
     this.camDipVel = 0;
     this.camRoll = 0;

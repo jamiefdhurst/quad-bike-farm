@@ -13,7 +13,7 @@ import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
 import { PushStart, DEFAULT_PUSH_PARAMS } from './pushStart.ts';
 import { onTarmac } from './tarmac.ts';
-import { towedBy } from '../vehicle/trailerObstacle.ts';
+import { isTail, towedBy } from '../vehicle/trailerObstacle.ts';
 import { pickOuting, roadSpots, type DEFAULT_OUTING_PARAMS, type OutingLayout, type OutingSpot } from './outings.ts';
 import { DEFAULT_SIGHT_PARAMS, pickSight, sightsFrom, type SightsFound } from './sights.ts';
 import { TowSteer, DEFAULT_TOW_STEER_PARAMS, type TowLine } from './towSteer.ts';
@@ -1206,10 +1206,10 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const terrain = this.world.terrain.collider.handle;
     const own = this.collider.handle;
     const bike = quad.physics.collider.handle;
-    const tail = quad.physics.tail?.collider.handle; // the mower's collector
+    const tail = quad.physics.tail?.collider.handle; // the mower's collector, and that of one she is following
     const hit = this.physics.castRay(ray, distance, true, undefined, undefined, undefined, undefined, (c) => {
       // Following you, your quad isn't an obstacle: she keeps her gap from it anyway.
-      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== tail && c.handle !== this.probeIgnore && !towedBy(this.trailers?.() ?? [], c.handle, quad);
+      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== tail && c.handle !== this.probeIgnore && !(this.probeIgnore != null && isTail(c)) && !towedBy(this.trailers?.() ?? [], c.handle, quad);
     });
     return hit ? (hit.timeOfImpact ?? hit.toi ?? NaN) : Infinity; // a hit always has one of the two, by the Rapier version
   },

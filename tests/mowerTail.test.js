@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { isTail } from '../src/vehicle/trailerObstacle.ts';
 import { footprint } from '../src/farm/spawnVehicle.ts';
 import { MOWER_TAIL } from '../src/vehicle/mowerBody.ts';
 import { QuadPhysics, QUAD_LAYOUT } from '../src/vehicle/quadPhysics.ts';
@@ -76,6 +77,12 @@ describe('the mower with its collector on (#2342)', () => {
     expect(2 - hit.timeOfImpact).toBeCloseTo(0.36, 2);
     const girl = { RAPIER, physics: world, world: { terrain: { collider: ground } }, collider: { handle: -1 }, castFrom: drivingMethods.castFrom };
     expect(girl.castFrom(...at, -1, 0, 3, { physics: mower })).toBe(Infinity);
+    // On another quad it is in her way, unless the mower is the one she is following.
+    const other = { physics: { collider: { handle: -2 } } };
+    expect(girl.castFrom(...at, -1, 0, 3, other)).toBeLessThan(3);
+    expect(girl.castFrom.call({ ...girl, probeIgnore: mower.collider.handle }, ...at, -1, 0, 3, other)).toBe(Infinity);
+    expect(isTail(mower.tail.collider)).toBe(true);
+    expect(isTail(mower.collider)).toBe(false);
   });
 
   it('neither lifts nor holds up a quad driven into it', () => {

@@ -4,7 +4,7 @@
 import type * as R from '@dimforge/rapier3d';
 import { Traction, surfaceGrip, isDriven } from './traction.ts';
 import { bogGrip } from './bog.ts';
-import { NO_CONTACT_FORCES } from './trailerObstacle.ts';
+import { NO_CONTACT_FORCES, TAIL_GROUPS } from './trailerObstacle.ts';
 import { toppleTorque } from './topple.ts';
 import type { DEFAULT_VEHICLE_PARAMS } from './vehicleParams.ts';
 
@@ -444,8 +444,7 @@ export class QuadPhysics {
   }
 }
 
-const TAIL_GROUPS = 0x8000ffff; // a tail's own group (Layout.tail), met by everything...
-const WHEELS_FIND = 0xffff7fff; // ...but the wheels, which look for ground in every group except it: a quad would climb it
+const WHEELS_FIND = 0xffff7fff; // what the wheels look for ground in: every group but a tail's own (TAIL_GROUPS), or a quad would climb one
 const PARKED_YAW_HOLD = 0.6; // rad/s: a parked quad turning slower than this is stopped
 
 function yawQuat(yaw: number): { x: number; y: number; z: number; w: number } {
