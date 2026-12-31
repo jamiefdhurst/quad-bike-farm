@@ -9,15 +9,16 @@ Run `/todo` over and over on $ARGUMENTS while Jamie is away: one issue at a time
 
 ## What Jamie has settled
 
-These were agreed on 25 November 2026, the first day this ran, and hold every time. Don't ask them again.
+These hold every time: 1 to 7 were agreed on 25 November 2026, the first day this ran, and 8 on 31 December. Don't ask them again.
 
 1. **One at a time.** Never two subagents at once, and no PR of your own while one is running. Parallel work in one checkout is how conflicts and lost work happen.
-2. **Close as much as possible.** He doesn't want issues left open. When a line can't be met as written, the choices are his words agreeing to what was done (then you close it, "When Jamie answers") or a follow-up issue that takes the rest over (then the original closes). An issue stays open only while it waits for one of those.
+2. **Close as much as possible.** He doesn't want issues left open. When a line can't be met as written, what he is asked for is his words agreeing to what was done (then you close it, "When Jamie answers"), once whatever isn't forced by a fixed point has been built (8 below). A follow-up issue takes the rest over (and the original closes) only when he asks for one. An issue stays open only while it waits for his answer.
 3. **Decide what can be changed back.** A look, a feel, a number, which of two behaviours, scope within the issue: the subagent takes its own recommendation and records it under "Decided without you" (`todo.md`). You do the same for your own choices, and tell him afterwards.
 4. **Proportionate walks.** At most one walk entry an item, only for what eyes and ears alone can judge, added to the open walk for its place.
 5. **Lint failures.** Fix a mechanical one yourself (a missing `Scale:` line, a missing `Every:` line as `todo.md` step 1 says, a wrong path, a stale console line) by editing the issue, and say so in the report. One that needs the issue split or a question answered is skipped, with a comment on the issue saying why.
 6. **The plan.** A wording correction to `docs/farm-plan.md` that only brings it in line with merged work may be made without asking. Anything that moves or adds a place stops for him.
 7. **When to stop.** When the list is empty, when two issues in a row fail to merge, when `--max` is reached, or when he says so. "After this one" means finish the running issue, check it, report and start nothing more.
+8. **Fix what you find; don't ask.** Jamie, 31 December 2026: "Resolve any lingering issues now, instead of creating news ones", and on being asked whether to fix a fault a build had reported: "[it] shouldn't even be a question, why aren't you just doing this automatically?" A fault, a piece left short or something wrong in shared code that a subagent reports and a later PR could change back is built next, before the next issue on the list, as a PR of its own with no new issue, and he hears of it as done. Ask only for what can't be undone, and for his words on a `[~]` line, which closing needs (2 above): even then, first build whatever isn't forced by a fixed point.
 
 ## Each round
 
@@ -66,7 +67,7 @@ Put its question to him as `todo.md` does: a short numbered list with a recommen
 ## When Jamie answers
 
 - **He agrees to a `[~]` line.** In `.scratch/issue-check-<n>.md` (keep a copy in your scratchpad first), put `  → Jamie agreed: "<his words>" (<date>), to <what was done>` as the first line under that `[~]` line, above its `plan:`. Use his words as he typed them. Then `node tools/issueCheck.mjs post <n>`, which must print `Closes #<n>`; if the issue has an `Every:` line, count it on `main` with `node tools/proof/proof.mjs close <its body in a file>`, as closing by hand passes CI by (#2011); then `gh issue close <n> --comment` with his words and what they agreed to.
-- **He wants the rest as its own issue.** Draft it in `/idea`'s shape in `.scratch/`, with a "Settled with Jamie" line carrying his words, and file it with `node tools/fileIssue.mjs <draft>` (which lints it first, #1848) in the milestone CLAUDE.md's filing rule gives, then close the original with a comment naming the new one.
+- **He asks for the rest as its own issue** (only then; otherwise it is built, 8 above). Draft it in `/idea`'s shape in `.scratch/`, with a "Settled with Jamie" line carrying his words, and file it with `node tools/fileIssue.mjs <draft>` (which lints it first, #1848) in the milestone CLAUDE.md's filing rule gives, then close the original with a comment naming the new one.
 - **He chooses between ways forward.** Record his words and the way chosen as a comment on the issue, so the next session to take it has them.
 - **He approves something a subagent filed** as needing his yes: a comment on that issue with his words.
 
@@ -94,7 +95,7 @@ When the loop stops, give the day: the issues closed, the ones open and why, wha
 - **GitHub falters.** A `gh` call that returns an error may still have landed. Read the issue or PR before running it again, or the comment is posted twice. Clear up a duplicate by its id, never by matching its text: the issue-check comment quotes Jamie's words too.
 - **A check fails on a test the branch didn't touch.** The subagent may re-run the job once and must say so. File it as flaky if nobody has (#1264 was the first).
 - **The issue's premise is wrong** (the stile with no hedge in #1017, the banks too steep for any line in #1061). The subagent builds what is right, or stops short and says why, and the report puts it first. Don't brief it to force the issue's wording through.
-- **A measured line is missed.** That is a `[~]` and "Part of", then Jamie's choice between agreeing and a follow-up issue that closes either way by its numbers (#1182 became #1212).
+- **A measured line is missed.** That is a `[~]` and "Part of", and what can still be built towards it is built first (8 above); then Jamie's words agreeing close it, or a follow-up issue if he asks for one (#1182 became #1212).
 - **The checkout falls behind mid-run** because another session merged. A subagent may carry on if the merge touched none of the commands, rules or tools; you pull at the next round.
 - **Something untracked or stashed in the main checkout that isn't yours.** Leave it and mention it.
 - **A subagent hangs** (the eight hours on #1918, 21 December 2026). Its notices keep saying it waits on its own background work and nothing moves. The watchdog in step 5 finds it: stop what hung, tell the subagent to carry on under `tools/limit.mjs`, and tell Jamie.
