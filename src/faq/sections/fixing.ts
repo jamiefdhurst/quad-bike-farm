@@ -28,7 +28,7 @@ export const FIXING = {
       q: 'How can I tell by looking that a chain is worn?',
       a: `Look at the chain and sprockets on the left of the quad, low down between the engine and the back wheel. A good one is dark, oiled and taut, with square teeth on the sprockets. As it stretches the bottom run sags
           and then the top, the teeth wear thin and hooked like shark fins, and a dry chain turns orange with rust. A chain that has jumped off the sprocket hangs loose from the back one. Mending it at the workbench tightens
-          it up in front of you.`,
+          it up in front of you. The Shepherd's is shut in its case, so you only see it with the case off for a job: listen for it slapping instead.`,
       tip: 'A slack chain sags, its sprocket teeth hook and it rusts when dry. The workbench takes the stretch out.',
     },
     {

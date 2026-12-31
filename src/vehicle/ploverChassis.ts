@@ -3,6 +3,7 @@ import { bentTube, lathe, mergeStatic, rod, sweepGeometry } from './quadGeometry
 import { box, merged, pair, put, strip } from './quadPieces.ts';
 import { hexBolt, plate, rib, turned } from './barPieces.ts';
 import { partMark } from './partMarks.ts';
+import { reachAxle } from './springPose.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
@@ -88,15 +89,9 @@ export interface PloverSprung { gaiters: THREE.Object3D; chain: THREE.Object3D; 
 /** Where the back brake's rod starts, behind the frame's cross tube, and the end of the brake's arm it pulls, with the springs hanging. */
 const BRAKE_ROD = { x: -0.0535, from: [0.180, -0.335], to: [0.2135, -0.6085] } as const;
 
-/** Turns `part` about [y, z] (the engine's sprocket) so that it reaches to `end` (the back axle) where the springs have the wheel, a little longer or shorter as our wheel goes straight up and down. */
-function reachAxle(part: THREE.Object3D, axleY: number, [y, z]: readonly [number, number] = [PLOVER_CHAIN.front.y, PLOVER_CHAIN.front.z], end: readonly [number, number] = [R, PLOVER_WHEELS.rearZ]): void {
-  const [dz, was, now] = [z - end[1], end[0] - y, end[0] + axleY - R - y];
-  const turn = Math.atan2(now, dz) - Math.atan2(was, dz);
-  const long = Math.hypot(now, dz) / Math.hypot(was, dz);
-  part.rotation.x = turn;
-  part.scale.set(1, long, long);
-  part.position.set(0, y - long * (y * Math.cos(turn) - z * Math.sin(turn)), z - long * (y * Math.sin(turn) + z * Math.cos(turn)));
-}
+/** The engine's sprocket, which the chain turns on, and the back axle with the springs hanging. */
+const SPROCKET: readonly [number, number] = [PLOVER_CHAIN.front.y, PLOVER_CHAIN.front.z];
+const AXLE: readonly [number, number] = [R, PLOVER_WHEELS.rearZ];
 
 /**
  * Stands what goes with the wheels where the springs have them (#2340), each frame as quad.ts has put the wheels: the front wheel back along the fork's slope,
@@ -111,9 +106,9 @@ export function posePloverSprings({ gaiters, chain, guard, brakeRod }: PloverSpr
   front.position.z -= back * Math.cos(front.rotation.y);
   const [lo, hi] = PLOVER_FORK.gaiter;
   gaiters.scale.y = Math.max(0.15, (hi - lo - up) / (hi - lo));
-  reachAxle(chain, r);
-  reachAxle(guard, r);
-  reachAxle(brakeRod, r, BRAKE_ROD.from, BRAKE_ROD.to);
+  reachAxle(chain, r - R, SPROCKET, AXLE);
+  reachAxle(guard, r - R, SPROCKET, AXLE);
+  reachAxle(brakeRod, r - R, BRAKE_ROD.from, BRAKE_ROD.to);
 }
 
 /** A saddle spring's wire, hanging `long` from the origin: five turns, six sides to a turn. */

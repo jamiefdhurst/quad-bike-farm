@@ -18,7 +18,7 @@ export interface DecalOpts { maker?: string; model?: string; colours?: string[];
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
   | { op: 'rect'; x: number; y: number; w: number; h: number; fill: string | null; r?: number }
-  | { op: 'text'; text: string; x: number; y: number; size: number; maxW: number; fill: string | null; stroke?: string | null; weight?: string; italic?: boolean; align?: CanvasTextAlign }
+  | { op: 'text'; text: string; x: number; y: number; size: number; maxW: number; fill: string | null; to?: string; stroke?: string | null; weight?: string; italic?: boolean; align?: CanvasTextAlign }
   | { op: 'tri'; x: number; y: number; size: number; fill: string; stroke: string }
   | { op: 'poly'; points: [number, number][]; fill: string }
   | { op: 'dot'; x: number; y: number; r: number; fill: string }
@@ -112,6 +112,7 @@ function signOps(sign: string, fill: string): DecalOp[] {
  * - 'flash' { colours }: two slanting blades, one behind the other, that narrow to a point: a '90s tank graphic.
  * - 'panel' { points, shape, colours }: a painted panel to an outline of its own, the first colour, with a line of the second round its edge.
  * - 'band' { colours, text }: a tank's band, the first colour round its edge, the second ahead with a name on it in the third, which fills the rest; `lead` has the front at the right.
+ * - 'slash' { text, colours, ink?, lead? }, 'stack' { text, colours, lead? } and 'plaque' { maker, model, colours, lead? }: a farm bike's band with a word on it, its two big slanted capitals, and its side cover's number and maker; `lead` has the front at the left.
  * - 'strip' { text, ink?, colours, shape, lead?, points? }: a long sticker of the second colour with a line of the first inside its edge, the name at its back end; `lead` has the front at the right, `points` cuts it to an outline.
  */
 export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
@@ -165,6 +166,33 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
         { op: 'rect', x: 0, y: 0, w, h, fill: edge }, { op: 'rect', x: 0, y: 20, w, h: h - 40, fill: ground },
         { op: 'poly', points: at([[590, 44], [w, 44], [w, h - 44], [536, h - 44]]), fill: deep },
         { op: 'text', text: (opts.text ?? '').toUpperCase(), x: opts.lead ? w - 350 : 350, y: h / 2 + 4, size: 150, maxW: 380, fill: deep, weight: '900', italic: true },
+      ] };
+    }
+    case 'slash': { // a farm bike's (#2339), its tail at the left unless it has `lead`: a broad band at the back that narrows and drops to the front, `ink` words on the first colour over the second
+      const [w, h] = [1024, 268];
+      const [warm = '#f0641c', dark = '#14141a', pale = '#d9a25c'] = opts.colours ?? [];
+      const at = (points: [number, number][]): [number, number][] => points.map(([x, y]) => [(opts.lead ? 1 - x : x) * w, y * h]);
+      return { w, h, ops: [
+        { op: 'poly', points: at([[0.02, 0], [0.66, 0.20], [0.77, 0.60], [1, 0.70], [1, 0.90], [0.48, 0.66], [0.02, 0.30]]), fill: dark },
+        { op: 'poly', points: at([[0, 0.10], [0.36, 0.20], [0.46, 0.60], [0.70, 0.76], [0.66, 0.90], [0, 0.56]]), fill: warm },
+        { op: 'poly', points: at([[0.46, 0.60], [1, 0.90], [1, 1], [0.66, 0.90], [0.36, 0.73], [0.40, 0.66]]), fill: pale },
+        { op: 'text', text: (opts.text ?? '').toUpperCase(), x: (opts.lead ? 0.815 : 0.185) * w, y: 0.36 * h, size: 62, maxW: w * 0.32, fill: opts.ink ?? '#f6d21e', stroke: dark, weight: '900', italic: true },
+      ] };
+    }
+    case 'stack': { // two slanted capitals, the second below and in front of the first: at its right, or with `lead` at its left (#2339)
+      const [w, h] = [360, 440];
+      const [first = '#f7a51c', second = '#ee5a1a', edge = '#14141a'] = opts.colours ?? [];
+      const letter = (i: number, x: number, y: number, fill: string, to: string): DecalOp => ({ op: 'text', to, text: (opts.text ?? '')[i] ?? '', x: opts.lead ? w - x : x, y, size: 236, maxW: 190, fill, stroke: edge, weight: '900', italic: true });
+      return { w, h, ops: [letter(0, 118, 118, first, second), letter(1, 236, 322, second, first)] };
+    }
+    case 'plaque': { // its side cover's (#2339): the model's number at the pointed back end and the maker on a warm block ahead of it
+      const [w, h] = [1024, 236];
+      const [warm = '#f0641c', dark = '#14141a', number = '#f6d21e'] = opts.colours ?? [];
+      const at = (points: [number, number][]): [number, number][] => points.map(([x, y]) => [(opts.lead ? 1 - x : x) * w, y * h]);
+      return { w, h, ops: [
+        { op: 'poly', points: at([[0, 0], [1, 0], [1, 1], [0.16, 1]]), fill: dark }, { op: 'poly', points: at([[0.50, 0.14], [1, 0.14], [1, 0.86], [0.40, 0.86]]), fill: warm },
+        { op: 'text', text: opts.model ?? '', x: (opts.lead ? 0.73 : 0.27) * w, y: h * 0.53, size: 190, maxW: w * 0.27, fill: number, weight: '900', italic: true },
+        { op: 'text', text: (MAKERS[opts.maker ?? '']?.name ?? '').toUpperCase(), x: (opts.lead ? 0.265 : 0.735) * w, y: h * 0.53, size: 104, maxW: w * 0.44, fill: '#ffffff', weight: '900' },
       ] };
     }
     case 'crest': { // a maker's transfer on a toolbox lid: an oval in a red ring, the name over a small brown bird on its two legs (#2340)
@@ -356,6 +384,12 @@ export function drawDecal(g: CanvasRenderingContext2D, layout: DecalLayout): voi
         g.strokeText(o.text, o.x, o.y);
       }
       if (o.fill !== null) g.fillStyle = o.fill;
+      if (o.fill !== null && o.to) { // from `fill` at its foot to `to` at its head
+        const shade = g.createLinearGradient(0, o.y + o.size * 0.36, 0, o.y - o.size * 0.36);
+        shade.addColorStop(0, o.fill);
+        shade.addColorStop(1, o.to);
+        g.fillStyle = shade;
+      }
       g.fillText(o.text, o.x, o.y);
     }
   }

@@ -11,6 +11,7 @@ import {
 import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { buildPloverDash } from './ploverDash.ts';
+import { buildShepherdDash } from './shepherdDash.ts';
 import { buildT185Key } from './t185Key.ts';
 import { buildMowerDash } from './mowerDash.ts';
 import { yakBinnacle } from './yakControls.ts';
@@ -543,14 +544,6 @@ function buildRb300(): Dash {
 
 // A round speedo ----------------------------------------------------------------
 
-/** The trail bike's speedo: mph 0 to 70 sweeping 270 degrees from the lower left to the lower right, 35 at the top. */
-export const SMITHS_DIAL = { from: 225, to: -45, maxMph: 70 };
-
-export function smithsNeedleAngle(mph: number): number {
-  const { from, to, maxMph } = SMITHS_DIAL;
-  return from + ((to - from) * Math.min(maxMph, Math.max(0, mph))) / maxMph;
-}
-
 /** The old bike's: its speedo on the yoke and its key in the lamp (ploverDash.ts). */
 function buildPlover(): Dash {
   const { group, mount, update } = buildPloverDash();
@@ -564,59 +557,15 @@ function buildPlover(): Dash {
   };
 }
 
-// The farm bike's speedo ------------------------------------------------------------------
-
-/** The trail bike's speedo: a round white-faced dial in a black bezel, mph 0 to 70 as the old bike's,, with an ignition lamp and the key. */
+/** The farm bike's: its round speedo and the key beside it (shepherdDash.ts). */
 function buildTrail(): Dash {
-  type Look = { mph: number; odo: Counter; lit: boolean };
-  const group = new THREE.Group();
-  group.name = 'dash';
-  const [cx, cy] = [150, 50];
-  const cup = new THREE.LatheGeometry(
-    [[0, -0.03], [0.047, -0.03], [0.0515, -0.024], [0.0515, 0.022], [0.0485, 0.03], [0.0435, 0.03], [0.0425, 0.022], [0.0415, 0.0]].map(([r, y]) => new THREE.Vector2(r, y)),
-    40,
-  ).rotateX(-Math.PI / 2);
-  const cupMesh = new THREE.Mesh(cup, plastic);
-  cupMesh.name = 'dashHousing';
-  group.add(cupMesh);
-  const face = mmPanel({ x: cx - 46, y: cy - 46, w: 92, h: 92, ox: cx, oy: cy, z: -0.0175 });
-  group.add(face.mesh);
-  const gate = changeGate();
-  let shownMph = 0;
-
-  function draw(ctx: Ctx, s: DashState, L: Look) {
-    const { from, to } = SMITHS_DIAL;
-    ctx.fillStyle = '#0c0c0b';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 43, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e9e8e1';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 40, 0, Math.PI * 2);
-    ctx.fill();
-    ticks(ctx, cx, cy, 36, 39, from, to, 70, '#2a2a28', 0.5);
-    ticks(ctx, cx, cy, 33, 39, from, to, 14, '#1c1c1a', 1.1);
-    labels(ctx, cx, cy, 26, from, to, ['0', '10', '20', '30', '40', '50', '60', '70'], '#1c1c1a', 6.2);
-    text(ctx, 'MPH', cx, cy - 12, 4, '#3a3a36', { align: 'center', spacing: 0.4 });
-    drum(ctx, cx - 13.8, cy + 12, L.odo, 7);
-    makerBadge(ctx, 'ridgeback', cx, cy + 27, 5.4, 24);
-    lamp(ctx, cx - 17, cy + 31, LAMP.red, '', L.lit, { r: 2.6 });
-    keySwitch(ctx, cx + 17, cy + 31, s.keyOn);
-    needle(ctx, cx, cy, 37, smithsNeedleAngle(L.mph), '#e0b400', 1.4);
-    ctx.fillStyle = '#6a6a64';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
+  const { group, update } = buildShepherdDash();
   return {
     group,
     mount: podMount(group, 0, 0.058, 0, 0.85),
     update(s) {
-      shownMph += ((s.ignition ? s.speedMph : 0) - shownMph) * 0.5;
-      const o = counterDigits(s.odoMiles, 6);
-      const L = { mph: shownMph, odo: o, lit: !!s.ignition };
-      if (gate(lookKey(s, [Math.round(shownMph * 4), o.key]))) face.redraw((ctx) => draw(ctx, s, L));
+      const o = counterDigits(s.odoMiles, 5);
+      update(s, { digits: o, key: o.key });
     },
   };
 }

@@ -639,14 +639,9 @@
       "count": 1
     }
   },
-  "src/vehicle/shepherdDetail.ts": {
-    "farm/material-from-kit": {
-      "count": 5
-    }
-  },
   "src/vehicle/shepherdModel.ts": {
     "farm/material-from-kit": {
-      "count": 3
+      "count": 2
     }
   },
   "src/vehicle/snorkelModel.ts": {

@@ -500,7 +500,7 @@ const TOP_UP_SPECS: Record<string, TopUpSpec | undefined> = {
   tz65: TWO_STROKE_TOP,
   t185: TWO_STROKE_TOP,
   plover: TWO_STROKE_TOP,
-  shepherd: { dipAt: 'in the right of the crankcase, ahead of the clutch cover' },
+  shepherd: { dipAt: 'in the right of the crankcase, behind the top of the clutch cover' },
   clipper: { dipAt: 'on the right of the engine, under the bonnet' },
   hartley: { coolAt: 'on top of the nose', clipAt: 'on the top hose at the radiator, under the bonnet', statAt: 'on the front of the head, under the bonnet' },
   yak: { coolAt: 'on the radiator, under the bonnet', clipAt: 'on the top hose at the radiator, under the bonnet', statAt: 'on the front of the engine, under the bed' },
@@ -1611,7 +1611,7 @@ const ENGINE_SPECS: Record<string, VehicleJobSpec | undefined> = {
   bruin: quadSpec('on top of the cylinder head, under the tank', 18, { shows: ['cylinder'] }), // water-cooled: a squat head with no name of its own
   ursa: quadSpec('on the left of the cylinder head, under the tank', 16),
   rb300: quadSpec('on the left of the cylinder head, under the tank', 18),
-  shepherd: quadSpec('on top of the cylinder head', 18, { shows: [], pull: [0.03, 0.004, 0] }), // the bikes' and the three-wheeler's engines are in the open
+  shepherd: quadSpec('on the right of the cylinder head', 18, { shows: [], pull: [0.03, 0.004, 0] }), // the bikes' and the three-wheeler's engines are in the open
   clipper: quadSpec('on the front of the cylinder head, under the bonnet', 16, { battery: false, fourStroke: false }), // its cap swings off about its lead (mowerEngine.ts); its head is behind the lamps (#2342)
   hornet: quadSpec('on the left of the cylinder head', 21, { fourStroke: false }),
   adder: quadSpec('on top of the cylinder head, under the tank', 21, { shows: ['cylinder'], fourStroke: false }),

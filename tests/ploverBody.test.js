@@ -7,7 +7,6 @@ import { DASH_STYLES } from '../src/vehicle/dash.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { PLOVER_LAYOUT } from '../src/vehicle/ploverModel.ts';
 import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, PROPORTION_TOLERANCE } from '../src/vehicle/detail/realSizes.ts';
-import { fenderGeometry } from '../src/vehicle/ploverDetail.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
 
 // The old bike (#38) as an Ashby Plover 125 after a 1949 Plover: the numbers read off the photos, the parts it must have by name, the
@@ -53,20 +52,6 @@ describe('the old bike’s numbers', () => {
     expect(PLOVER_CARB.x).toBeLessThan(0);
     expect(PLOVER_EXHAUST.can.to[2]).toBeLessThan(PLOVER_WHEELS.rearZ + 0.2);
     expect(PLOVER_EXHAUST.can.r1).toBeGreaterThan(PLOVER_EXHAUST.can.r0); // it tapers up to the back
-  });
-
-  it('sweep a fender clear of its wheel: the crown over the tyre, the valance outside its width', () => {
-    const g = fenderGeometry({ r: 0.35, width: 0.12, flange: 0.07, from: -42, to: 118 });
-    const pos = g.attributes.position;
-    let crown = Infinity;
-    let valance = Infinity;
-    for (let i = 0; i < pos.count; i++) {
-      const r = Math.hypot(pos.getY(i), pos.getZ(i));
-      if (Math.abs(pos.getX(i)) < 0.01) crown = Math.min(crown, r);
-      else if (r < PLOVER_WHEELS.radius) valance = Math.min(valance, Math.abs(pos.getX(i))); // the part of the valance that hangs below the tyre's top
-    }
-    expect(crown).toBeGreaterThan(PLOVER_WHEELS.radius + 0.01);
-    expect(valance).toBeGreaterThan(PLOVER_WHEELS.width / 2 + 0.01);
   });
 });
 

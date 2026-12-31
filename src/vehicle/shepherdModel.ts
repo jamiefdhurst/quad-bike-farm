@@ -2,12 +2,19 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
-import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS } from './shepherdBody.ts';
+import { stained } from './ploverModel.ts';
+import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS, AG_STRAP } from './shepherdBody.ts';
 import { addPillionFootMarks } from './footMarks.ts';
-import { buildAgSpin, buildAgFork, buildAgRearBrake, addAgFrame, addAgBody, addAgEngine, addAgPegs, addAgBars, addAgDecals, rackMaterial } from './shepherdDetail.ts';
+import { ageBike } from './ploverPanels.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
+import { trimMaterial } from './detail/trim.ts';
+import { addShepherdFrame, addShepherdPegs, addShepherdStands, buildShepherdFork, buildShepherdRearHub, buildShepherdSpin, poseShepherdSprings, poseShepherdStands } from './shepherdChassis.ts';
+import { addShepherdEngine } from './shepherdEngine.ts';
+import { addShepherdFrontFender, addShepherdRear, addShepherdSeat, addShepherdTank } from './shepherdPanels.ts';
+import { addShepherdBars } from './shepherdBars.ts';
 
-// The farm bike (#75): the Ridgeback Shepherd 200, a shepherd's trail bike (shepherdBody.ts has the numbers, shepherdDetail.ts the
-// parts). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). It has two wheels in a line and leans: the chassis
+// The farm bike (#75): the Ridgeback Shepherd 200, a shepherd's trail bike (shepherdBody.ts has the numbers; its
+// panels, chassis, engine, bars and dash are in files of their own). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). It has two wheels in a line and leans: the chassis
 // rolls under the balance in bikeLean.ts (`userData.bike` tells Quad to run it). The whole front end turns about the bars' vertical axis
 // (`userData.steerPivotZ`, which quad.ts reads). It is the first two-wheeler with room on the back: a `pillionAnchor` on the long dual seat, with
 // a grab strap's two ends (`pillionGripLeft` and `pillionGripRight`, out of the girls' reach) and her own pegs.
@@ -32,29 +39,38 @@ export const AG_LAYOUT = {
 /** The invisible box you look at to get on. */
 export const AG_PROXY = { w: 0.9, h: 1.35, d: 2.0 };
 
-function buildWheel(w: { front: boolean }, MAT_: typeof MAT, paint: THREE.Material) {
+/** The bright tube of its bars, its racks and its guards, the swing arm and the fork's legs: painted silver. */
+const SILVER = paletteMaterial('paintedSteel', { colour: 0x9da1a4 });
+/** The engine's castings and its covers, taking their oil and dirt from the shades on their points (ageBike). */
+const CASTINGS = stained(MAT.engine);
+const COVERS = stained(MAT.alloy);
+const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of baler twine on the rack
+
+function buildWheel(w: { front: boolean }) {
   const wheel = new THREE.Group();
   const spin = new THREE.Group();
   spin.name = 'spin';
   spin.userData.keep = true;
   wheel.add(spin);
-  buildAgSpin(spin, MAT_, w.front);
-  if (w.front) buildAgFork(wheel, MAT_, paint);
-  else buildAgRearBrake(wheel, MAT_);
+  buildShepherdSpin(spin, MAT, w.front);
+  if (w.front) buildShepherdFork(wheel, MAT, SILVER);
+  else buildShepherdRearHub(wheel, MAT);
   mergeStatic(wheel);
   return wheel;
 }
 
 export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45, side: THREE.DoubleSide });
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x2c302c, roughness: 0.08, metalness: 0.2, emissive: 0x000000 });
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.7 }); // black vinyl, its own so frost on one seat is not on them all
-  const rack = rackMaterial();
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.36, side: THREE.DoubleSide });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.10, metalness: 0.15, emissive: 0x000000 });
+  const { h, s } = new THREE.Color(bodyColor).getHSL({ h: 0, s: 0, l: 0 });
+  const seatMat = trimMaterial('vinyl', s > 0.3 && h > 0.55 && h < 0.7 ? 0x38357f : 0x232326, { roughness: 0.62 }); // navy with the blue, as the real one's is, and black with the others; its own so frost on one seat is not on them all
+  seatMat.side = THREE.DoubleSide;
   const quad = new THREE.Group();
   quad.name = 'quad';
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = seatMat;
   quad.userData.bike = true;
+  quad.userData.roundPanels = true; // its rust is laid in small squares (rustyDamage.ts)
   quad.userData.steerGain = 1; // the bars and the front wheel turn together, about the same axis
   quad.userData.steerPivotZ = AG_BARS_AT[2];
   const body = new THREE.Group();
@@ -64,19 +80,23 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   root.name = 'bodyRoot';
   body.add(root);
 
-  addAgFrame(root, MAT);
-  addAgBody(root, MAT, paint, seatMat, rack);
-  addAgEngine(root, MAT);
-  addAgPegs(root, MAT);
+  const { arm, chain } = addShepherdFrame(root, MAT, SILVER);
+  addShepherdTank(root, MAT, paint);
+  addShepherdSeat(root, MAT, seatMat);
+  addShepherdRear(root, MAT, paint, SILVER, TWINE);
+  addShepherdEngine(root, { ...MAT, engine: CASTINGS, alloy: COVERS });
+  addShepherdPegs(root, MAT);
+  const stands = addShepherdStands(root, MAT);
+  quad.userData.stand = (down: number, wheelAt: readonly number[]) => poseShepherdStands(stands, down, wheelAt); // quad.ts says how far down they are
   addPillionFootMarks(root, 'pillionAnchor', [AG_PILLION_PEGS.x + 0.07, AG_PILLION_PEGS.y + 0.01, AG_PILLION_PEGS.z], 0.32); // her feet on the ends of her own pegs, her right shin clear of the exhaust's heat shield, and side-saddle out past it (#611)
-  addAgDecals(root);
 
-  // The bars and the upper fork, turning with the steering; the headlamp, the front rack, the speedo and the pod's mount are on them.
+  // The bars and the upper fork, turning with the steering; the headlamp, the front rack and mudguard, the speedo and the pod's mount are on them.
   const bars = new THREE.Group();
   bars.name = 'handlebars';
   bars.userData.keep = true;
   bars.position.set(AG_BARS_AT[0], AG_BARS_AT[1], AG_BARS_AT[2]);
-  const lamp = addAgBars(bars, MAT, paint, lensMat, rack);
+  const gaiters = addShepherdBars(bars, MAT, lensMat, SILVER);
+  addShepherdFrontFender(bars, MAT, paint);
   const dash = buildDash(dashStyle);
   const place = DASH_PLACE[dashStyle] ?? DASH_PLACE.trail;
   dash.group.position.set(0, 0.1, 0.0);
@@ -96,7 +116,6 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   root.add(bars);
   quad.userData.dash = bars.userData.dash;
   quad.userData.podMount = bars.userData.podMount;
-  void lamp;
 
   // Anchors for people and the camera: the rider at the front of the long seat, and her behind.
   const riderAnchor = new THREE.Object3D();
@@ -110,9 +129,8 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   const pillionAnchor = new THREE.Object3D();
   pillionAnchor.name = 'pillionAnchor';
   pillionAnchor.position.set(0, AG_PILLION.y, AG_PILLION.z);
-  // The front of the raised rear rack (its top 6 cm above the seat's) comes under her, and her feet on the low pegs draw her thighs down:
-  // she sits 7 cm higher here than on a quad's pillion (#611).
-  pillionAnchor.userData.perch = { forward: 0, drop: -0.07 };
+  // The seat rises to a hump behind (#2339), the front of the rack beside it, and her feet on the low pegs draw her thighs down: she sits up on it.
+  pillionAnchor.userData.perch = { forward: 0, drop: -AG_PILLION.lift };
   root.add(pillionAnchor);
   const pillionCameraAnchor = new THREE.Object3D();
   pillionCameraAnchor.name = 'pillionCameraAnchor';
@@ -122,25 +140,33 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   for (const s of [-1, 1]) {
     const grip = new THREE.Object3D();
     grip.name = s > 0 ? 'pillionGripLeft' : 'pillionGripRight';
-    grip.position.set(s * 0.1, 0.835, -0.4);
+    grip.position.set(s * AG_STRAP.half, AG_STRAP.y - 0.004, AG_STRAP.z);
     grip.userData.strap = true;
     root.add(grip);
   }
 
   // Wheels sit outside the body so they don't rock with it.
   for (const w of AG_LAYOUT.wheels) {
-    const wheel = buildWheel(w, MAT, paint);
+    const wheel = buildWheel(w);
     wheel.name = w.name;
     quad.add(wheel);
+    if (w.front) quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => poseShepherdSprings({ gaiters, arm, chain }, wheel, wheelAt) };
   }
 
   addHeadlightBeams(quad);
   addTailLights(quad);
+  quad.userData.tailMaterial.color.setHex(0xa3181a); // its lens is a clear red one, bright with the lamp off
   mergeStatic(root);
   mergeStatic(bars);
+  ageBike(root, [paint, CASTINGS, COVERS]);
+  // From across the farm its cables, small castings and clips aren't to be made out, nor the chain shut in its case, so they are left out there (world/farDetail.ts).
+  const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.plastic, MAT.hole, COVERS];
+  for (const o of [...root.children, ...bars.children, ...chain.children]) {
+    if (o instanceof THREE.Mesh && (o.name === 'chain' || (!/^(grip|peg|badge|mudFlap|numberPlate|exhaustPipe)/.test(o.name) && FINE.includes(o.material)))) o.userData.farOff = true;
+  }
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
+      o.castShadow = !(o.userData.farOff || o.material === CASTINGS || /^(tankFlash|badge|chain|silencerBaffle)$/.test(o.name)); // what stands inside the outline adds nothing to its shadow
       o.receiveShadow = true;
     }
   });

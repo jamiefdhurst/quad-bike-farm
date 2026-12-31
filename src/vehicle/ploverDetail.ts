@@ -4,44 +4,10 @@ import type { MatSet } from './detail/parts.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { mesh } from './tz65Detail.ts';
 
-// Two things of the old bike's that aren't off its photos: the plain arc of a fender the farm bike's are made of, and the contact breaker under the magneto
-// cover, made for the job that sets its gap (#1458). The rest of the bike is in ploverPanels.ts, ploverChassis.ts, ploverEngine.ts and ploverBars.ts.
+// The one thing of the old bike's that isn't off its photos: the contact breaker under the magneto cover, made for the job that sets its gap (#1458). The rest of the bike is in ploverPanels.ts, ploverChassis.ts, ploverEngine.ts and ploverBars.ts.
 
-const DEG = Math.PI / 180;
 /** Brown moulding, of the plug's cap and the points' heel. */
 export const BAKELITE = paletteMaterial('plastic', { colour: 0x3a211a });
-
-// Fenders ----------------------------------------------------------------------
-
-/**
- * A fender: a crowned strip of width `width` swept on an arc of radius `r` about the axle, from angle `from` to `to` degrees (0 straight up,
- * forward positive), with a valance `flange` deep down each side. In the axle's frame (the arc lies in the y-z plane, centred on the origin).
- */
-export function fenderGeometry(
-  { r, width, flange, from, to }: { r: number; width: number; flange: number; from: number; to: number },
-  steps = 24,
-): THREE.BufferGeometry {
-  const hw = width / 2;
-  const profile = [[-hw, -flange], [-hw, -0.003], [-hw * 0.5, 0.004], [0, 0.007], [hw * 0.5, 0.004], [hw, -0.003], [hw, -flange]];
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = (from + ((to - from) * i) / steps) * DEG;
-    for (const [x, d] of profile) pos.push(x, Math.cos(a) * (r + d), Math.sin(a) * (r + d));
-  }
-  const n = profile.length;
-  for (let i = 0; i < steps; i++) {
-    for (let j = 0; j < n - 1; j++) {
-      const a = i * n + j;
-      idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
 
 /**
  * The contact breaker under the magneto cover (#1458), on the magneto's back plate, in a group named `points` at the contacts, +x out of

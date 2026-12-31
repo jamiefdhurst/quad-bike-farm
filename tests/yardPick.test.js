@@ -527,7 +527,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
     farm300: [],
     yak: ['battery', 'blackTerminal'],
     hartley: ['engineMounts', 'drainPlug', 'battery'],
-    shepherd: ['chainGuard'],
+    shepherd: [],
   };
 
   /** The vehicle by the open box, its offers found and a frame of the glow run `t` seconds into its pulse; each mesh's own material kept to compare. */

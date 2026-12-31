@@ -23,7 +23,7 @@ import { addPloverBars, legAt } from './ploverBars.ts';
 
 export const PLOVER_GROUND_OFFSET = -0.44; // chassis origin to the ground at rest, metres
 /** An old engine's alloy: the shared one, taking its oil and dirt from the shades on its points (ageBike). */
-const stained = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => Object.assign(mat.clone(), { vertexColors: true });
+export const stained = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => Object.assign(mat.clone(), { vertexColors: true });
 const MAT = { ...SHARED, engine: stained(SHARED.engine), alloy: stained(SHARED.alloy) };
 const R = PLOVER_WHEELS.radius; // wheel radius
 const REST = 0.12; // suspension rest length: matches the spec's suspensionRestLength
