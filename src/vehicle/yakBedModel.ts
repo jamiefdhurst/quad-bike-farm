@@ -95,7 +95,7 @@ function sideName(place: SheetPlace, s: number): THREE.BufferGeometry {
 /** Where a gate wire is pinned: on the gate's end, up from its hinge, and on the bed's corner post in the body's frame. */
 const WIRE_AT = 0.272;
 const WIRE_POST: Vec3 = [0.6525, 0.96, YAK_BED.gate + 0.022];
-const WIRE_LONG = 0.372; // metres: just taut with the tailgate level
+const WIRE_LONG = 0.3619; // metres: just taut with the tailgate level
 const WIRE_RINGS = 16;
 const WIRE_SIDES = 5;
 /** The two wires that hold the tailgate level when it is down and hang in a loop when it is shut: each drawn where it goes as it is posed. */
