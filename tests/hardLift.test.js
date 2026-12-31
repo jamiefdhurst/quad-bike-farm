@@ -8,6 +8,8 @@ import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/wor
 import { carParkBays } from '../src/world/villagePlaces.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
+import { frontPaving } from '../src/world/villageFronts.ts';
+import { gardenPaving } from '../src/world/streetGardens.ts';
 import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
 import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.ts';
 
@@ -64,10 +66,10 @@ function physicsAt(collider, x, z) {
 }
 
 /** The drawn surface at (x, z): the lowest mesh over the ground there (anything standing on it, a car or a pump, is higher). */
-function drawnAt(x, z) {
+function drawnAt(x, z, meshes = drawn) {
   const g = c.heights.heightAt(x, z);
   const ray = new THREE.Raycaster(new THREE.Vector3(x, g + 3, z), new THREE.Vector3(0, -1, 0), 0, 3.5);
-  const ys = ray.intersectObjects(drawn, false).map((h) => h.point.y).filter((y) => y > g - 0.02);
+  const ys = ray.intersectObjects(meshes, false).map((h) => h.point.y).filter((y) => y > g - 0.02);
   expect(ys.length, `nothing drawn at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBeGreaterThan(0);
   return Math.min(...ys);
 }
@@ -179,6 +181,78 @@ describe('a parked car stands on the drawn tarmac', () => {
     const fc = S.forecourt;
     expect(at.x > fc.minX && at.x < fc.maxX && at.z > fc.minZ && at.z < fc.maxZ).toBe(true);
     expectOnTop('the pumps', tyres(at.x, at.z, 0, 1));
+  });
+});
+
+/** The paving before the street's buildings (#1562): a car pulled up along the middle of a piece, `t` of the way out to its end. */
+const alongPaving = (p, t = 0.5) => {
+  const x = (p.minX + p.maxX) / 2;
+  return tyres(x, p.from + (p.to(x) - p.from) * t, 1, 0);
+};
+const terraceOf = (id) => frontPaving(villageShape(c.layout)).find((p) => p.id === id && p.part === 'terrace');
+
+describe('a car driven up off the street stands on the paving before a building (#1562)', () => {
+  it('on the pub\'s terrace', () => {
+    const wheels = alongPaving(terraceOf('pub'));
+    expectOnTop('the pub\'s terrace', wheels);
+    for (const w of wheels) expect(w.drawn - w.ground).toBeGreaterThan(0.08); // what they sank by before
+  });
+
+  it('on the shop\'s frontage', () => expectOnTop('the shop\'s frontage', alongPaving(terraceOf('shop'))));
+
+  it('before every cottage, on its terrace', () => {
+    const S = villageShape(c.layout);
+    const homes = S.buildings.filter((b) => b.kind === 'cottage');
+    expect(homes.length).toBeGreaterThan(8);
+    for (const b of homes) expectOnTop(`${b.id}'s terrace`, alongPaving(terraceOf(b.id)));
+  });
+
+  it('on every piece of it, the paths and the flags round to the bins too, as near as the farm\'s 1 m grid can follow where a path comes up to the pavement or the land dips by a corner', () => {
+    const S = villageShape(c.layout);
+    const pieces = [...frontPaving(S), ...gardenPaving(S)];
+    const flags = drawn.filter((o) => o.userData.keep); // the paving alone, not the garden's ground running in under its edges
+    for (const p of pieces) {
+      const middle = (p.minX + p.maxX) / 2;
+      const collider = heightfieldAround(middle, (p.from + p.to(middle)) / 2, 12);
+      for (const across of [0.2, 0.5, 0.8]) for (const t of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+        const x = p.minX + (p.maxX - p.minX) * across;
+        const z = p.from + (p.to(x) - p.from) * t;
+        const off = physicsAt(collider, x, z) - drawnAt(x, z, flags);
+        expect(Math.abs(off), `${p.id}'s ${p.part} at (${x.toFixed(1)}, ${z.toFixed(1)}): ${(off * 100).toFixed(1)} cm`).toBeLessThan(0.025);
+      }
+      world.removeCollider(collider, false);
+    }
+  });
+
+  it('with no lip at the pavement\'s back edge for a wheel to catch on, the pavement\'s own top and the street by its kerb where they were', () => {
+    const S = villageShape(c.layout);
+    const net = roadNetwork(c.layout);
+    const street = net.road('street');
+    const ends = [...frontPaving(S), ...gardenPaving(S)].filter((p) => p.meets);
+    expect(ends.length).toBeGreaterThan(12);
+    for (const p of ends) {
+      const x = (p.minX + p.maxX) / 2;
+      const edge = p.to(x);
+      const way = Math.sign(edge - p.from);
+      const collider = heightfieldAround(x, edge);
+      const over = (z) => physicsAt(collider, x, z) - c.heights.heightAt(x, z);
+      expect(over(edge + way * 0.05) - over(edge - way * 0.05), `${p.id}'s lip`).toBeLessThan(0.05);
+      for (const t of [0.1, 0.5, 0.9, 1.3]) expect(over(edge + way * t), `the pavement ${t} m in from ${p.id}'s paving`).toBeCloseTo(PAVEMENT_LIFT, 2);
+      const kerb = net.placeOn('street', x, edge, 10);
+      const [q] = net.pointsAlong('street', { from: kerb.s, to: kerb.s + 1, offset: Math.sign(kerb.across) * (street.halfWidth - 0.15) });
+      expect(physicsAt(collider, q.x, q.z) - c.heights.heightAt(q.x, q.z), `the street before ${p.id}`).toBeCloseTo(street.lift, 2);
+      world.removeCollider(collider, false);
+    }
+  });
+
+  it('asked for only within the raise\'s boxes, which hold every piece of it', () => {
+    const S = villageShape(c.layout);
+    const boxes = lift.boxes();
+    const held = (x, z) => boxes.some((b) => x >= b.minX && x <= b.maxX && z >= b.minZ && z <= b.maxZ);
+    for (const p of [...frontPaving(S), ...gardenPaving(S)]) for (const x of [p.minX, p.maxX]) for (const z of [p.from, p.to(x)]) expect(held(x, z), `${p.id} at (${x.toFixed(1)}, ${z.toFixed(1)})`).toBe(true);
+    const pub = terraceOf('pub');
+    const back = Math.sign(pub.from - pub.to(pub.minX));
+    expect(lift.liftAt(pub.minX - HARD_REACH - 0.2, pub.from + back * (HARD_REACH + 0.2))).toBe(0);
   });
 });
 

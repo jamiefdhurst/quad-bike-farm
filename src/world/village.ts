@@ -10,6 +10,11 @@ import { mouthDistance, mouthKerbLine, mouthLift, mouthOver, mouthReach, warning
 import { kerbSlope, laneFootway, type FootwayStation } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
+import { FRONT_GARDEN, houseToWorld, laneGardenBox } from './houseGarden.ts';
+import { frontPaving, pavingLiftAt, UNDER_PAVEMENT } from './villageFronts.ts';
+import { gardenPaving } from './streetGardens.ts';
+
+export { FRONT_GARDEN, frontDoorX, gardenHedges, hedgeCorners, houseToWorld, laneGardenBox, type GardenHedge, type GardenHouse } from './houseGarden.ts'; // what a house's own frame and gardens are, asked for here by all that draws them
 
 /** The village in the layout (`layout.village`), and the closed gate at its road's end that the first farm's had. */
 export type VillageData = VillageLayout['village'] & { end?: { beyond: number[][], back: number, rise: number } | null, flat?: boolean };
@@ -305,81 +310,6 @@ const grown = (r: Bounds, m: number): Bounds => ({ minX: r.minX - m, maxX: r.max
 /** The middle of a building's front, and the way along z it faces: 1 south, -1 north, 0 for one turned to face along x. */
 export const frontOf = (b: Framed & { halfZ: number }): { x: number, z: number, face: number } => ({ ...frameWorld(b, 0, b.halfZ), face: quarterTurn(b.yaw).cos });
 
-/** Where a house's front door is along its front (its own x), by design: what the front garden's gate and path line up with (villageHouses.ts draws the door there). */
-export function frontDoorX(b: { design?: string, halfX: number }): number {
-  if (b.design === 'gabled') return b.halfX * 0.48;
-  if (b.design === 'bungalow') return b.halfX * 0.4 - 0.5;
-  return 0;
-}
-
-/** m: how far a lane house's front hedge runs in behind its gatepost's middle, so no light shows between them (#1516). */
-const HEDGE_TO_POST = 0.07;
-
-/** A lane house's front garden: its hedge `depth` m out from the front wall, running `reach` m either side of the door and stopping `gap` m short of it for the gate. */
-export const FRONT_GARDEN = { depth: 8.5, reach: 11.5, gap: 0.9 };
-
-/** A point of a building's own frame (x along its front, z out from it) in the world, turned by its `yaw` as the house's group is. */
-export function houseToWorld(b: { x: number, z: number, yaw?: number | null }, lx: number, lz: number): { x: number, z: number } {
-  const c = Math.cos(b.yaw ?? 0);
-  const s = Math.sin(b.yaw ?? 0);
-  return { x: b.x + lx * c + lz * s, z: b.z - lx * s + lz * c };
-}
-
-/**
- * The hedges of a house's gardens (#1084), in its own frame: boxes { part, x, z, w, d, h } (`w` along its front, `d` out from it, `h` tall). A garden at the
- * back `depth` deep with a hedge down each side and across the end, but none for the small farm's farmhouse: its yard wall stands 4 m behind it and is the
- * garden's boundary. A lane house's hedges go all round its `laneGardenBox`, so none runs into the next plot or through the neighbour's hedge.
- */
-export function gardenHedges(b: GardenHouse, depth: number): GardenHedge[] {
-  const lane = laneGardenBox(b, depth);
-  if (lane) {
-    // Shut in all round (#1516): the front hedge between the plot's ends, but for the gate, and the back one run the garden's whole width, and the sides between them,
-    // their ends 5 cm into both and their outer faces 1.5 cm inside the ends', so no two faces share a plane. A side falls from the back's height to the front's.
-    const { minX, maxX, minZ, maxZ } = lane;
-    const doorX = frontDoorX(b);
-    const out: GardenHedge[] = [minX + 0.415, maxX - 0.415].map((x) => ({ part: 'side', x, z: (minZ + maxZ) / 2, w: 0.8, d: maxZ - minZ - 1.5, h: BACK_HEDGE, front: FRONT_HEDGE }));
-    out.push({ part: 'back', x: (minX + maxX) / 2, z: minZ + 0.4, w: maxX - minX, d: 0.8, h: BACK_HEDGE });
-    for (const [from, to] of [[minX, doorX - FRONT_GARDEN.gap - HEDGE_TO_POST], [doorX + FRONT_GARDEN.gap + HEDGE_TO_POST, maxX]]) {
-      out.push({ part: 'front', x: (from + to) / 2, z: maxZ - 0.4, w: to - from, d: 0.8, h: FRONT_HEDGE });
-    }
-    return out;
-  }
-  if (b.kind === 'farmhouse') return [];
-  const back = -b.halfZ;
-  const out = [-1, 1].map((sx): GardenHedge => ({ part: 'side', x: sx * (b.halfX + 0.9), z: back - (depth - 1) / 2, w: 0.8, d: depth + 1, h: 1.5 }));
-  out.push({ part: 'back', x: 0, z: back - depth, w: b.halfX * 2 + 2.8, d: 0.8, h: 1.62 });
-  return out;
-}
-
-/** m: how tall a lane house's hedge is at the back and, low enough to see the house over, along the lane. */
-const BACK_HEDGE = 1.6;
-const FRONT_HEDGE = 1.3;
-
-/**
- * A lane house's whole garden to its hedges' outer faces, in its own frame (#1516): `FRONT_GARDEN.reach` either side of the door or to the end of its `plot` (a world
- * { minZ, maxZ } along the lane, which its front faces with a quarter turn), `depth` m behind it and out to the front hedge. Null for any house but the lane's three.
- */
-export function laneGardenBox(b: GardenHouse, depth: number): Bounds | null {
-  if (!b.approach || b.design === 'farmhouse' || b.kind === 'farmhouse' || b.kind === 'barn') return null;
-  const doorX = frontDoorX(b);
-  let [lo, hi] = [-Infinity, Infinity];
-  if (b.plot) {
-    // The plot's ends along the lane in the house's own x: a quarter turn maps world z onto its x, one way or the other.
-    const s = -Math.sin(b.yaw ?? 0);
-    [lo, hi] = [(b.plot.minZ - b.z) * s, (b.plot.maxZ - b.z) * s].sort((p, q) => p - q);
-  }
-  const { depth: front, reach } = FRONT_GARDEN;
-  return { minX: Math.max(lo, doorX - reach), maxX: Math.min(hi, doorX + reach), minZ: -b.halfZ - depth - 0.4, maxZ: b.halfZ + front + 0.4 };
-}
-
-/** A garden hedge box's four corners in the world, [x, z] each. */
-export function hedgeCorners(b: { x: number, z: number, yaw?: number | null }, p: { x: number, z: number, w: number, d: number }): number[][] {
-  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => {
-    const w = houseToWorld(b, p.x + (i * p.w) / 2, p.z + (k * p.d) / 2);
-    return [w.x, w.z];
-  });
-}
-
 /**
  * The village from the layout, or null on a farm without one: the road's curve, every building with its footprint, the car park, the
  * walls that shut the area in, and what the rest of the world asks (is this built on, how much to level the ground here).
@@ -402,12 +332,6 @@ interface Mark { s: number; len: number; a: number; b: number }
 
 /** A box painted on the forecourt: `w` along x and `d` along z. */
 interface MarkBox { x: number; z: number; w: number; d: number }
-
-/** What a house's gardens are laid out from. */
-export interface GardenHouse { x: number; z: number; halfX: number; halfZ: number; yaw?: number | null; kind?: string; design?: string; approach?: boolean; plot?: { minZ: number, maxZ: number } | null }
-
-/** A garden hedge box in its house's own frame. */
-export interface GardenHedge { part: string; x: number; z: number; w: number; d: number; h: number; /** its height at its end by the lane, where that isn't `h` */ front?: number }
 
 /** The first of `list` of the kind `kind`, typed as that kind. */
 function ofKind<B extends { kind: string }, K extends B['kind']>(list: readonly B[], kind: K): Extract<B, { kind: K }> | undefined {
@@ -605,13 +529,18 @@ function buildShape(layout: VillageShapeLayout) {
 
   /**
    * Metres the village's own drawn hard standing stands over `ground` at (x, z): the street's widened mouth, the ground under its pavements (at the
-   * street's level: the pavements are blocks of their own), the car park and the garage's forecourt with the car park's way in.
+   * street's level: the pavements are blocks of their own), the car park, the garage's forecourt with the car park's way in, and the paving before each building.
    * The street's own carriageway is a road's (roads.js `drawnLiftAt`). { on, near } as that gives them: on one, and within `reach` m of one.
    */
   const net = roadNetwork(layout);
   const apron = { minX: carPark.entry.minX, maxX: carPark.entry.maxX, minZ: carPark.maxZ - 0.2, maxZ: net.placeOn('street', (carPark.entry.minX + carPark.entry.maxX) / 2, carPark.maxZ)?.at.z ?? carPark.maxZ }; // to the street's middle, under its tarmac
   const carParkTop = (ground: (x: number, z: number) => number): number => ground((carPark.minX + carPark.maxX) / 2, (carPark.minZ + carPark.maxZ) / 2) + CAR_PARK_LIFT;
   const yardTop = (ground: (x: number, z: number) => number): number => (farm ? ground((farm.yard.minX + farm.yard.maxX) / 2, (farm.yard.minZ + farm.yard.maxZ) / 2) + YARD_LIFT : 0);
+  /** The paving before the street's buildings and in their gardens as villageProps.ts lays it, each with the box it is in (#1562). */
+  const paving = [...frontPaving({ road, curb, eastward, buildings }), ...gardenPaving({ road, curb, eastward, buildings, gardenDepth })].map((p) => {
+    const zs = [p.from, p.to(p.minX), p.to((p.minX + p.maxX) / 2), p.to(p.maxX)];
+    return { p, box: { minX: p.minX, maxX: p.maxX, minZ: Math.min(...zs) - 0.1, maxZ: Math.max(...zs) + 0.1 } }; // (its end bows by less than that between them)
+  });
   function drawnLiftAt(x: number, z: number, ground: (x: number, z: number) => number, reach = 0): { on: number, near: number } {
     let on = 0;
     let near = 0;
@@ -640,14 +569,22 @@ function buildShape(layout: VillageShapeLayout) {
     const { entry } = carPark;
     const byEntry = eastward && z < (n?.at.z ?? z) && ((x <= entry.minX && x > entry.minX - 2 * CROSSING.back) || (x >= entry.maxX && x < entry.maxX + 2 * CROSSING.back)); // the pavement's dropped ends (`crossing`)
     if (n && n.d > street.halfWidth && n.s >= PAVEMENT_FROM && (byEntry || !pavementSkip({ eastward, v, garage, carPark }, n.across > 0 ? -1 : 1)(n.at, 0))) add(n.d, curb, STREET_LIFT);
+    // Where the paving comes up to a pavement's back edge the ground stays up under that edge, out of sight in its blocks, or it dropped away before it and left a lip.
+    // Not within a grid square of the kerb, where it would lift the street.
+    for (const { p, box } of paving) {
+      if (!inRect(box, x, z, reach)) continue;
+      const { off, past, lift } = pavingLiftAt(p, x, z, TERRACE_LIFT, PAVEMENT_LIFT - UNDER_PAVEMENT.below);
+      const under = p.meets && past > 0 && n && n.d <= curb && n.d >= street.halfWidth + 1.05;
+      add(under && off <= reach ? 0 : off, 0, lift);
+    }
     return { on, near };
   }
 
   const cornerRects = [...(corner ? [corner.apronIn, corner.apronOut, corner.footwayBox] : []), ...(laneWay ? [laneWay.box] : [])];
-  /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt and way in. */
+  /** Boxes that hold every place `drawnLiftAt(x, z, ground, reach)` can be more than 0: along the street's points, and round the car park, forecourt, way in and each piece of paving. */
   function drawnBoxes(reach = 0): Bounds[] {
     const w = laneMouth.halfWidth + laneMouth.radius + reach + 1;
-    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects].map((r) => grown(r, reach))];
+    return [...road.filter((_, i) => i % 2 === 0 || i === road.length - 1).map((p) => grown({ minX: p.x, maxX: p.x, minZ: p.z, maxZ: p.z }, w)), ...[carPark, ...concrete, apron, ...(yardSlab ? [yardSlab] : []), ...cornerRects, ...paving.map(({ box }) => box)].map((r) => grown(r, reach))];
   }
 
   return {

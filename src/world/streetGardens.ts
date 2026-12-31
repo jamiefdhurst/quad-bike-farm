@@ -3,7 +3,8 @@
 // bins. streetGardenProps.ts draws it, villagePlaces.ts and farmPlacement.ts list it. The lane's three gardens are laneGardens.ts's. Pure: no Three.js.
 
 import type { Bounds } from './polygons.ts';
-import { frontDoorX, gardenHedges, houseToWorld, type GardenHedge, type GardenHouse, type VillageShape } from './village.ts';
+import { frontDoorX, gardenHedges, houseToWorld, type GardenHedge, type GardenHouse } from './houseGarden.ts';
+import type { VillageShape } from './village.ts';
 import { pavementEdgeAt, type FrontPaving } from './villageFronts.ts';
 import type { GardenStyle, GardenThing } from './laneGardens.ts';
 
@@ -175,6 +176,9 @@ export function gardenAprons(S: Street & Pick<VillageShape, 'buildings'>): Front
     return { id: b.id, part: 'terrace', minX: Math.min(p.x, q.x), maxX: Math.max(p.x, q.x), from: p.z, to: () => q.z, meets: false };
   }));
 }
+
+/** All the paving in the gardens besides what is before every front (`frontPaving`): what is drawn, and what the physics ground is raised under (#1562). */
+export const gardenPaving = (S: Street & Pick<VillageShape, 'buildings'>): FrontPaving[] => [...gardenPaths(S), ...gardenAprons(S)];
 
 /** From `from` to `to` in equal steps of `step` m at the most. */
 export function along(from: number, to: number, step: number): number[] {

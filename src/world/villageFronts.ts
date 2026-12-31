@@ -2,7 +2,8 @@
 // paving from each front to that edge. The street bends and the buildings stand square to the map, so what runs from one to the other ends at the pavement's edge at
 // its own x, its end cut to the angle. The front gardens' hedges (#1528) run along the same edge. Pure: no Three.js, no DOM.
 
-import { frontDoorX, houseToWorld, type VillageShape } from './village.ts';
+import { frontDoorX, houseToWorld } from './houseGarden.ts';
+import type { VillageShape } from './village.ts';
 
 type Street = Pick<VillageShape, 'road' | 'curb' | 'eastward'>;
 
@@ -53,4 +54,23 @@ export function frontPaving(S: Street & Pick<VillageShape, 'buildings'>): FrontP
     if (gap(door) > deep + 0.2) out.push({ id: b.id, part: 'path', minX: door - PAVED.half, maxX: door + PAVED.half, from: front + face * (deep - PAVED.lap), to: edge, meets: true });
     return out;
   });
+}
+
+/** m: how far the paving before a building goes in under the pavement's edge, and how far below its top. */
+export const UNDER_PAVEMENT = { in: 0.04, below: 0.006 };
+
+/** How many rows, about a metre each, a piece of paving is drawn in from its building to its end; where it `meets` the pavement the last comes up to it. */
+export const pavingRows = (p: FrontPaving): number => Math.max(1, Math.ceil(Math.max(Math.abs(p.to(p.minX) - p.from), Math.abs(p.to(p.maxX) - p.from))));
+
+/**
+ * How far over the ground a piece of paving is drawn at (x, z) (villageProps.ts `groundPatch`), and what the physics ground is raised by for it (#1562): `lift` on it, and
+ * over its last row, where it `meets` the pavement, up to `kerb`. `off` is how far (x, z) is outside it, where the lift is its nearest edge's, and `past` how far beyond its end.
+ */
+export function pavingLiftAt(p: FrontPaving, x: number, z: number, lift: number, kerb: number): { off: number, past: number, lift: number } {
+  const at = Math.min(p.maxX, Math.max(p.minX, x));
+  const end = p.to(at);
+  const way = end > p.from ? 1 : -1;
+  const [long, out] = [(end - p.from) * way, (z - p.from) * way];
+  const t = p.meets ? Math.min(1, Math.max(0, (out / long) * pavingRows(p) - pavingRows(p) + 1)) : 0;
+  return { off: Math.hypot(x - at, Math.max(-out, 0, out - long)), past: out - long, lift: lift + (kerb - lift) * t };
 }
