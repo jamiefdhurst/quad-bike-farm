@@ -2525,8 +2525,8 @@ Two faults left by the section above and the Shepherd's seat ("#2339" in `vehicl
   | | astride before | now | side-saddle before | now |
   |---|---|---|---|---|
   | Farm 300 | 0.6 to 2.7 cm | -1.5 to 0.1 | 4.4 to 6.5 | -2.1 to -0.1 |
-  | Bruin | 1.4 to 4.9 | -2.5 to 0.1 | 7.3 to 10.5 | -2.3 to -0.1 |
-  | Ursa | 1.2 to 3.3 | -2.4 to 0 | 5.1 to 7.3 | -1.5 to 0.1 |
+  | Bruin | 1.4 to 4.9 | -2.5 to 0 | 7.3 to 10.5 | -2.3 to -0.1 |
+  | Ursa | 1.2 to 3.3 | -2.4 to 0 | 5.1 to 7.3 | -1.7 to -0.1 |
   | RB300 | 0 to 1.4 | -1.2 to 0.1 | 4.4 to 7.0 | -2.2 to -0.1 |
   | Hornet | 1.9 to 7.2 | -2.8 to 0 | 8.4 to 11.4 | -2.0 to 0 |
 
