@@ -3,13 +3,14 @@
 // on (AudioHub.unlock). Tested on a stand-in game in tests/animalsLoadParts.test.js.
 
 import { startBanks } from './bankWant.ts';
-import { rideBuffers, type RideHub } from './rideAudio.ts';
+import { doorBuffers, rideBuffers, type RideHub } from './rideAudio.ts';
+import { vanBuffers, type VanBuffers } from './vanAudio.ts';
 
 interface At { x: number; y: number; z: number }
 
 /** The game as its sounds are loaded: the hub, where you sit, the vehicles and the girls. */
 export interface SoundsGame {
-  audioHub: RideHub & { prepare(onBank: () => void, names: string[]): Promise<unknown> | null | undefined };
+  audioHub: RideHub & { vanBuffers?: VanBuffers } & { prepare(onBank: () => void, names: string[]): Promise<unknown> | null | undefined };
   player: { position: At, vehicle?: { unit?: { quad: { position: At } } } | null };
   units: { spec: { audio?: { recBank?: string } }, quad: { position: At, engine: { state: string } } }[];
   companions: { sounds: { ensure(): void, loading: unknown } }[];
@@ -38,6 +39,10 @@ export async function loadSounds(game: SoundsGame, report: (text: string) => voi
   }
   const ride: { loading?: unknown } = rideBuffers(hub);
   jobs.push(ride.loading);
+  if (hub.ctx) { // the doors' and the vans' noises too: made at the first door shut and as the post pulled up, each held its frame (#1555)
+    doorBuffers(hub);
+    vanBuffers(hub);
+  }
   tick();
   await Promise.all(jobs.map((job) => Promise.resolve(job).then(() => {
     done++;

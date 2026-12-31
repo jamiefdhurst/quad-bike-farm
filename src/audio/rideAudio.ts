@@ -182,8 +182,8 @@ function rattleSound(d: Float32Array, sr: number, random: Random): void {
   }
 }
 
-/** The door noises, three takes of each so a run of them is not the same one twice: `doors[profile][what]` is a list of buffers. */
-function doorBuffers(hub: RideHub): DoorBuffers {
+/** The door noises, three takes of each so a run of them is not the same one twice: `doors[profile][what]` is a list of buffers. Made behind the start card (loadSounds.ts). */
+export function doorBuffers(hub: RideHub): DoorBuffers {
   if (hub.doorBuffers) return hub.doorBuffers;
   const ctx = liveContext(hub);
   const b: DoorBuffers = {};

@@ -44,6 +44,18 @@ describe("the lane's visitors and kids (#1950)", () => {
     expect(coated.sort()).toEqual(['plaid', 'red polo']);
   });
 
+  it('are prepared for Bev in each of her uniforms, the ones she is not in too, and each once (#1555)', async () => {
+    const { g, view, plain, coated, build } = standIn();
+    build(view.rigs, 'post', 'polo');
+    view.bevs = new Map([['polo', view.rigs.post]]);
+    const jacket = {};
+    build(jacket, 'post', 'jacket');
+    view.bevs.set('jacket', jacket.post);
+    await prepareAheadShaders(g);
+    expect(plain.sort()).toEqual(['jacket', 'polo']);
+    expect(coated.sort()).toEqual(['jacket', 'polo']);
+  });
+
   it('are caught when built after an earlier batch was prepared, and each asked for once', async () => {
     const { g, view, plain, build } = standIn();
     build(view.rigs, 'mover', 'orange polo');

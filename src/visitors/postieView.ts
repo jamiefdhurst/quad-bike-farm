@@ -317,8 +317,8 @@ export class PostieFigure {
   declare floor: number;
   declare load: THREE.Object3D | null;
 
-  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
-  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0)) {
+  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts); `weather` what she is first dressed for. */
+  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0), weather: RoleWeather = {}) {
     this.scene = scene;
     this.roles = roles;
     this.rig = new CharacterRig(gltf, POSTIE.height);
@@ -327,7 +327,7 @@ export class PostieFigure {
     const bag = this.satchel.getObjectByName('bag');
     if (!bag) throw new TypeError('The satchel has no bag');
     this.bag = bag;
-    this.dress({});
+    this.dress(weather);
     this.sitHips = this.rig.measureHips('SitIdle', 0);
     this.standHips = this.rig.measureHips('Idle', 0);
     this.rig.play('Idle', { fade: 0 });
@@ -345,7 +345,10 @@ export class PostieFigure {
     this.load = null; // the parcel as it stands in the back (postVan.ts)
   }
 
-  /** Dresses her for the weather ({ temperature, rain }) she sets out in, once a day (she calls once), from the day's deal for her role. */
+  /**
+   * Dresses her for the weather ({ temperature, rain }) from the day's deal for her role: as she is made, behind the start card. Never in play, where the
+   * figure already in that uniform comes instead (trafficView.ts `dressPostie`), as it takes half a second as the laptop.
+   */
   dress(weather: RoleWeather): boolean {
     const { outfit, wears } = this.roles.dress('post', { weather });
     const key = wears.join();

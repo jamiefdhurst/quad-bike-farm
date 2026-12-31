@@ -119,6 +119,11 @@ export function postieOutfit(
   return { outfit, wears: ['polo', ...(fleece ? ['fleece'] : []), ...(jacket ? ['jacket'] : []), 'shorts', 'satchel'] };
 }
 
+/** Weather for each uniform she has, one of each (#1555): she is dressed in every one behind the start card, so none is fitted as she sets out. */
+export function uniformWeathers({ jacketBelow, warmFrom }: Pick<typeof DEFAULT_POST_PARAMS, 'jacketBelow' | 'warmFrom'> = DEFAULT_POST_PARAMS): { temperature: number, rain: number }[] {
+  return [jacketBelow, warmFrom, jacketBelow - 1].map((temperature) => ({ temperature, rain: 0 }));
+}
+
 /** A point `lx` along the van's +X (its nearside, the driver's left) and `lz` forward, from a van at (x, z) heading `yaw`, in the world. */
 export function vanToWorld(van: Van, lx: number, lz: number): XZ {
   const c = Math.cos(van.yaw);
