@@ -5,7 +5,8 @@
 //
 // The command runs in a process group of its own, so everything it starts (a server, a browser) goes with it: at the limit the group is sent
 // SIGTERM, then SIGKILL 10 s later, and it exits 124 after saying what it stopped. When the command ends by itself anything it left running in
-// the group is stopped too, as a server left behind is how the eight hours began. Otherwise it exits with the command's own code.
+// the group is stopped too, as a server left behind is how the eight hours began. Otherwise it exits with the command's own code. Either way it
+// waits until what it stopped has gone (SIGKILL after 5 s, and 2 s more at most), so whatever looks next finds nothing there.
 //
 // Chrome starts its crash reporter in a group of its own, left with launchd as its parent, so the group's signal never reaches it, and after a
 // real run it often outlives Chrome (#2153): 992 had piled up by 23 December 2026. No switch stops Chrome 159 starting it on a Mac, so once the
@@ -20,6 +21,9 @@ import { pathToFileURL } from 'node:url';
 export const TIMED_OUT = 124; // what coreutils' `timeout` exits with, so a caller reads it the same way
 const GRACE_MS = 10_000;
 const CHECK_MS = 5_000;
+const GONE_MS = 5_000; // what is left is given this long to stop by itself, then killed
+const KILLED_MS = 2_000; // and this long to go once killed
+const LOOK_MS = 10;
 
 /** `{ minutes, cmd, args }` from the arguments after the script's own name, or `{ error }` saying what is wrong. */
 export function parseLimit(argv) {
@@ -83,7 +87,7 @@ export function crashReporters({ strict = false } = {}) {
   }
 }
 
-/** Stops the crash reporters the run left in `cwd` since `since`, and says which. */
+/** Stops the crash reporters the run left in `cwd` since `since`, says which, and gives their pids. */
 function stopStrayCrashReporters(cwd, since) {
   const pids = strayCrashReporters(crashReporters(), { cwd, since });
   for (const pid of pids) {
@@ -94,6 +98,7 @@ function stopStrayCrashReporters(cwd, since) {
     }
   }
   if (pids.length) console.error(`limit: stopped ${pids.length} crash reporter${pids.length === 1 ? '' : 's'} the run left (${pids.join(' ')})`);
+  return pids;
 }
 
 /** Sends a signal to a whole process group, quietly if it has already gone. */
@@ -103,6 +108,27 @@ function signalGroup(pid, signal) {
   } catch {
     // ESRCH: nothing left in the group
   }
+}
+
+/** Whether a pid (or, negative, any of a process group) is still there. */
+function there(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === 'EPERM'; // there, and not ours
+  }
+}
+
+/** Waits up to `ms` for every one of `pids` to go (negative for a group), and gives those still there. */
+async function gone(pids, ms) {
+  const until = Date.now() + ms;
+  let left = pids.filter(there);
+  while (left.length && Date.now() < until) {
+    await new Promise((done) => setTimeout(done, LOOK_MS));
+    left = left.filter(there);
+  }
+  return left;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -133,10 +159,19 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     console.error(`limit: couldn't start ${cmd} (${error.message})`);
     process.exit(127);
   });
-  child.on('exit', (code, signal) => {
+  child.on('exit', async (code, signal) => {
     clearInterval(timer);
     signalGroup(child.pid, timedOut ? 'SIGKILL' : 'SIGTERM');
-    stopStrayCrashReporters(cwd, since);
+    const stopped = [-child.pid, ...stopStrayCrashReporters(cwd, since)];
+    const slow = await gone(stopped, GONE_MS);
+    for (const pid of slow) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch {
+        // gone in the meantime
+      }
+    }
+    if ((await gone(slow, KILLED_MS)).length) console.error('limit: something it stopped has not gone');
     process.exit(timedOut ? TIMED_OUT : (code ?? (signal ? 128 : 1)));
   });
 }
