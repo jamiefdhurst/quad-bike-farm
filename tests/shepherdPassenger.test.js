@@ -91,7 +91,7 @@ describe('a girl on the back of the farm bike', () => {
 });
 
 describe.each(['natural', 'medium', 'large', 'huge'])('her seat, at the figure %s', (figure) => {
-  // She hung 1 to 11 cm over it. She is on it now in whatever she has on her legs, by no more than its padding gives.
+  // She hung up to 9 cm over it. She is on it now in whatever she has on her legs, by no more than its padding gives.
   let girls;
   let cushion;
   beforeAll(async () => {
@@ -109,7 +109,7 @@ describe.each(['natural', 'medium', 'large', 'huge'])('her seat, at the figure %
         const { least, touching } = ride(who, vehicles.shepherd, how, ({ rig: hers }) => onSeat(hers, cushion));
         expect(least, `${bottoms}, ${name}: m from the cushion to her`).toBeLessThan(0.003);
         expect(least, `${bottoms}, ${name}: m from the cushion to her`).toBeGreaterThan(bottoms === 'shorts' ? -0.045 : -0.03); // (the shorts' loose legs lie under her)
-        expect(touching, `${bottoms}, ${name}: square cm of it with her on it`).toBeGreaterThan(15);
+        expect(touching, `${bottoms}, ${name}: square cm of it with her on it`).toBeGreaterThan(/side/i.test(name) ? 15 : 50);
       }
     }
   }, 120000);

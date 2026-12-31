@@ -4094,7 +4094,7 @@ const VEE_CLEAR = -0.011; // from this far above where a layer's front closes (m
 const IN_SKIRT = { under: 0.012, up: 0.12 };
 
 /** Which points of a top are her sleeves': carried more than `most` by her arms. */
-function sleeved(top: GarmentMesh, data: DressBody | undefined, most = 0.5): boolean[] {
+export function sleeved(top: GarmentMesh, data: DressBody | undefined, most = 0.5): boolean[] {
   const arm = (data?.boneNames ?? []).map((n) => /Arm|Hand/.test(n));
   return top.verts.map(({ weights }) => weights.reduce((s, [b, w]) => s + (arm[b] ? w : 0), 0) > most);
 }

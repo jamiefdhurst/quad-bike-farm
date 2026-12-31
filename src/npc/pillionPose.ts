@@ -295,6 +295,7 @@ export class PillionPose {
     this.updateHead(dt, rider);
     // She sinks into the seat a little as she's squashed down, and shuffles up to you.
     c.root.position.y += this.dynamics.heave.x * 0.4;
+    // (side-saddle too, though she sits further back there: on the Shepherd she is on the top of its hump, and stays there.)
     const already: number = quad.pillionAnchor?.userData.perch?.forward ?? 0; // where a seat has her nearer you as it is, she has less far to go
     c.root.position.z += Math.max(0, p.hugSlide - already) * smooth(this.together) * (1 - smooth(this.upright));
   }
