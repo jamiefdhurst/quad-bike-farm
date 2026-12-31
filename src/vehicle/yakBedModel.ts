@@ -44,8 +44,11 @@ export function treadStuds(w: number, d: number, pitch: number): THREE.BufferGeo
 /** A side's section, [x, y]: the bead along its foot, the flat with the name on it, the groove, the rail, and inside, the foot sloping in over the tyre. */
 const SIDE: [number, number][] = [
   [0.628, 0.745], [0.645, 0.752], [0.645, 0.768], [0.633, 0.779], [0.633, 0.842], [0.645, 0.853], [0.645, 0.978], [0.633, 0.986], [0.633, 1.002], [0.645, 1.010], [0.645, 1.062],
-  [0.639, 1.068], [0.606, 1.068], [0.600, 1.062], [0.600, 1.044], [0.614, 1.034], [0.614, 0.955], [0.588, 0.888], [0.522, 0.822], [0.500, 0.784], [0.500, 0.745],
+  [0.639, 1.068], [0.606, 1.068], [0.600, 1.062], [0.600, 1.044], [0.614, 1.034], [0.614, 0.955], [0.588, 0.892], [0.522, 0.840], [0.500, 0.800], [0.500, 0.745],
 ];
+/** The same over the wheel, where the mudguard hides that its foot is cut away for the tyre to rise. */
+const OVER_WHEEL: [number, number][] = [...SIDE.slice(5, 19), [0.500, 0.802], [0.500, 0.784], [0.514, 0.784], [0.534, 0.832], [0.592, 0.874], [0.633, 0.880]];
+const WELL = { front: -0.665, back: -1.30 };
 /** The front wall's, [z, y], a little higher than the sides. */
 const FRONT: [number, number][] = [
   [-0.628, 0.745], [-0.628, 1.094], [-0.634, 1.100], [-0.670, 1.100], [-0.676, 1.092], [-0.676, 1.072], [-0.654, 1.062], [-0.654, 0.965], [-0.690, 0.905], [-0.700, 0.858], [-0.752, 0.784], [-0.752, 0.745],
@@ -66,7 +69,7 @@ export function addYakBed(bed: THREE.Object3D, M: YakMats, sheet: YakSheet, yc: 
   put(at(merged([box(1.02, 0.02, deep - 0.09, 0, B.floorY + 0.008, mid - 0.04, 0.003), treadStuds(1.0, deep - 0.12, 0.052).translate(0, B.floorY + 0.018, mid - 0.04)])), M.paint, bed, 'bedFloor');
   put(at(along(FRONT, -0.61, 0.61, 0.002)), M.paint, bed, 'bedFront');
   const side = merged([
-    plate(SIDE, B.gate + 0.012, deep - 0.012, 0.002), box(0.052, 0.336, 0.034, 0.621, 0.905, B.gate + 0.022, 0.004), // its folded corner post at the back
+    plate(SIDE, B.gate + 0.012, WELL.back - B.gate - 0.012, 0.001), plate(OVER_WHEEL, WELL.back, WELL.front - WELL.back, 0.001), plate(SIDE, WELL.front, B.front - WELL.front, 0.001), box(0.052, 0.336, 0.034, 0.621, 0.905, B.gate + 0.022, 0.004), // its folded corner post at the back
     box(0.03, 0.34, 0.05, 0.626, 0.92, B.front - 0.012, 0.004),
   ]);
   for (const s of [1, -1]) put(at(forSide(side, s).clone()), M.paint, bed, 'bedSide');

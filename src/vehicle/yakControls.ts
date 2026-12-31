@@ -166,8 +166,8 @@ const BAND = { y: 0.107, z: -0.0205 };
 const CTRL = {
   gear: { x: -0.098, y: 0.004 }, // F at the top, N, R at the bottom
   range: { x: -0.036, y: 0.004 }, // H at the top, L at the bottom (#919)
-  fourWd: { x: 0.026, y: 0.010 }, // a round knob each, up for two-wheel drive and unlocked, down for four and locked
-  lock: { x: 0.096, y: 0.010 },
+  fourWd: { x: 0.020, y: 0.010 }, // a round knob each, up for two-wheel drive and unlocked, down for four and locked
+  lock: { x: 0.084, y: 0.010 },
 };
 const SWITCH = { lights: -0.092, tip: -0.040, hazard: 0.012 }; // along the band
 const CAP = { w: 0.026, h: 0.030 };
@@ -189,8 +189,8 @@ function podLegend(g: CanvasRenderingContext2D, w: number, h: number) {
   word('R', gear.x - 0.022, gear.y - 0.026, 0.0115, '#ff7a5a');
   word('H', range.x - 0.020, range.y + 0.018, 0.0115);
   word('L', range.x - 0.020, range.y - 0.018, 0.0115, '#f1c40f');
-  word('DRIVE', gear.x, -0.047, 0.0065);
-  word('RANGE', range.x, -0.047, 0.0065);
+  word('DRIVE', gear.x, -0.0425, 0.0065);
+  word('RANGE', range.x, -0.0425, 0.0065);
   const arrows = (x: number, y: number) => {
     g.fillStyle = '#e9e9e9';
     for (const s of [1, -1]) {
@@ -201,14 +201,14 @@ function podLegend(g: CanvasRenderingContext2D, w: number, h: number) {
       g.fill();
     }
   };
-  word('2WD', fourWd.x + 0.026, 0.024);
-  arrows(fourWd.x + 0.026, 0.008);
-  word('4WD', fourWd.x + 0.026, -0.008);
-  word('DIFFERENTIAL', lock.x, 0.047, 0.0068);
-  word('UN-', lock.x + 0.028, 0.032, 0.0066);
-  word('LOCK', lock.x + 0.028, 0.0245, 0.0066);
-  arrows(lock.x + 0.028, 0.008);
-  word('LOCK', lock.x + 0.028, -0.008, 0.0066);
+  word('2WD', fourWd.x + 0.0315, 0.024);
+  arrows(fourWd.x + 0.0315, 0.008);
+  word('4WD', fourWd.x + 0.0315, -0.008);
+  word('DIFFERENTIAL', lock.x, 0.0455, 0.0068);
+  word('UN-', lock.x + 0.034, 0.032, 0.0066);
+  word('LOCK', lock.x + 0.034, 0.0245, 0.0066);
+  arrows(lock.x + 0.034, 0.008);
+  word('LOCK', lock.x + 0.034, -0.008, 0.0066);
 }
 
 /** A lever in its gate: a stalk out of the plate that bends up to a round knob on its end. */
@@ -257,7 +257,7 @@ function buildConsole(root: THREE.Object3D, M: YakMats): void {
   const icons: Partial<Record<IconKind, Icon>> = {};
   for (const [kind, at] of [['fourWd', fourWd], ['lock', lock]] as const) {
     const sym = icon(kind, 0.017, 0.0195, M.lit);
-    sym.mesh.position.set(at.x, -0.038, -0.0042);
+    sym.mesh.position.set(at.x, -0.034, -0.0042);
     pod.add(sym.mesh);
     icons[kind] = sym;
   }
@@ -302,7 +302,7 @@ export function addYakDash(root: THREE.Object3D, M: YakMats, sheet: YakSheet): v
   put(pull(0.40), M.dark, root, 'gloveboxHandle');
   put(merged([lid(-0.392, 0.43), box(0.02, 0.112, 0.016, 0.158, 0.960, 0.491, 0.003), box(0.02, 0.112, 0.016, -0.158, 0.960, 0.491, 0.003)]), M.dash, root);
   put(pull(-0.52), M.dark, root);
-  put(printed(sheet.warning, 0.115, 0, 0, 0).rotateY(Math.PI).translate(0.275, 0.944, 0.4848), sheet.material, root, 'gloveboxWarning').userData.wearNookMax = 0.12;
+  put(printed(sheet.warning, 0.098, 0, 0, 0).rotateY(Math.PI).translate(0.275, 0.957, 0.4848), sheet.material, root, 'gloveboxWarning').userData.wearNookMax = 0.12;
   // A blanked socket and its cap at the left of the band, and the screws along it.
   put(merged([turned([0.33, 1.066, 0.4785], [0.33, 1.066, -1], [[0.018, 0], [0.018, 0.003], [0.0145, 0.005], [0.0145, 0.009], [0.012, 0.011], [0.0005, 0.011]], 18), ...[0.62, -0.62, 0.17, -0.17].map((x) => boltHead([x, 1.036, 0.4785], [x, 1.036, 0.4755], 0.005))]), M.dark, root);
   buildConsole(root, M);
@@ -354,7 +354,8 @@ export function addYakPedals(root: THREE.Object3D, M: YakMats): void {
   const F = YAK_FLOOR;
   // The brake, a wide studded steel pad on its arm, and right of it the tall black accelerator, hinged at its foot (the driver's right is -x).
   const pad = merged([box(0.105, 0.008, 0.075, 0, 0, 0, 0.002), ...[-0.034, 0, 0.034].flatMap((x) => [-0.02, 0.02].map((z) => turned([x, 0.0035, z], [x, 1, z], [[0.0095, 0], [0.0085, 0.004], [0.0055, 0.0045]], 9)))]);
-  put(merged([pad.rotateX(-1.02).translate(-0.285, F + 0.105, 0.475), bentTube([[-0.285, F + 0.103, 0.482], [-0.285, F + 0.14, 0.55], [-0.285, 0.80, 0.585]], 0.009, { bend: 0.05, steps: 3, radial: 8 })]), M.steel, root, 'brakePedal');
+  put(merged([pad.rotateX(-1.02).translate(-0.285, F + 0.105, 0.475), bentTube([[-0.285, F + 0.103, 0.482], [-0.285, F + 0.14, 0.55], [-0.285, 0.80, 0.625]], 0.009, { bend: 0.05, steps: 3, radial: 8 })]), M.steel, root, 'brakePedal');
+  put(rod([-0.425, F + 0.078, 0.498], [-0.425, F + 0.085, 0.60], 0.007, 8), M.steel, root);
   put(merged([box(0.056, 0.012, 0.155, 0, 0, 0, 0.004), ...[-0.05, -0.025, 0, 0.025, 0.05].map((z) => box(0.044, 0.004, 0.006, 0, 0.007, z, 0.001))]).rotateX(-0.95).translate(-0.425, F + 0.078, 0.495), M.plastic, root, 'accelerator');
 }
 
@@ -367,4 +368,19 @@ export function addYakHandbrake(root: THREE.Object3D, M: YakMats): void {
   put(rod([0, 0, 0.250], [0, 0, 0.268], 0.0065, 10), M.steel, lever, 'handbrakeButton');
   root.add(lever);
   put(boot([-0.62, 0.562, -0.165], [-0.62, 0.606, -0.075], 0.036, 0.017, 5, 10), M.rubber, root, 'handbrakeBoot');
+}
+
+/**
+ * The instruments' housing, about the middle of the cluster's own drawing (dash.ts buildUtv: 1 unit a millimetre, +x to the driver's left): a block with an arched
+ * top set in the dash's band, and a rim standing proud round its face to shade it.
+ */
+export function yakBinnacle(ox: number, oy: number): THREE.BufferGeometry {
+  const outline = (inn: number): THREE.Vector2[] => {
+    const arch = Array.from({ length: 13 }, (_, i) => { const k = i / 12; return [26 + inn + (312 - inn * 2) * k, 4 + inn - 24 * Math.sin(Math.PI * k) ** 0.8]; });
+    return [[26 + inn, 118 - inn], ...arch, [338 - inn, 118 - inn], [330 - inn, 126 - inn], [34 + inn, 126 - inn]].map(([x, y]) => new THREE.Vector2(-(x - ox) * 0.001, -(y - oy) * 0.001));
+  };
+  const block = new THREE.ExtrudeGeometry(new THREE.Shape(outline(1)), { depth: 0.07, bevelEnabled: false }).translate(0, 0, -0.034);
+  const rim = new THREE.Shape(outline(1.5));
+  rim.holes.push(new THREE.Path(outline(7)));
+  return merged([block, new THREE.ExtrudeGeometry(rim, { depth: 0.017, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0015, bevelSegments: 1 }).translate(0, 0, -0.0525)]);
 }

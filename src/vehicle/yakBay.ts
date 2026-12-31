@@ -214,7 +214,7 @@ export function buildBonnetBay(root: THREE.Object3D): THREE.Group {
   }
   cyl(0.012, 0.004, m.rubber, sx + 0.1, sy + 0.011, sz - 0.1, null, 10); // its drain plug
   // The loom along the left to the lamps, clipped to the body.
-  mesh(cableGeometry([[0.38, top(0.38, 0.7) + 0.006, 0.7], [0.39, top(0.39, 1.0) + 0.006, 1.0], [0.38, top(0.38, 1.28) + 0.006, 1.28]], 0.006, { sag: 0.004 }), m.plastic, g);
+  mesh(cableGeometry([[0.37, top(0.37, 0.76) + 0.004, 0.76], [0.36, top(0.36, 1.0) + 0.004, 1.0], [0.33, top(0.33, 1.27) + 0.004, 1.27]], 0.006, { sag: 0 }), m.plastic, g);
   mergeStatic(g);
   return g;
 }

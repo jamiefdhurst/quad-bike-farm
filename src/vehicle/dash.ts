@@ -13,6 +13,7 @@ import { buildJuniorKey } from './juniorKey.ts';
 import { buildPloverDash } from './ploverDash.ts';
 import { buildT185Key } from './t185Key.ts';
 import { buildMowerDash } from './mowerDash.ts';
+import { yakBinnacle } from './yakControls.ts';
 import { buildHartleyDash, HARTLEY_DIALS, HARTLEY_LAMPS_AT } from './hartleyDash.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
@@ -849,16 +850,18 @@ function buildUtv(): Dash {
   const group = new THREE.Group();
   group.name = 'dash';
   const O = { ox: 180, oy: 60 };
-  // A side-by-side cluster (TODO 99), after the photos: one grey moulded binnacle holding a round chrome-bezelled speedo (0 to 40 mph, the
+  // A side-by-side cluster (TODO 99), after the photos: one grey moulded binnacle with an arched hood (yakControls.ts) holding a round chrome-bezelled speedo (0 to 40 mph, the
   // odometer's drums under its hub) with a pocket either side of it for two lamps each (glow plug and charge on the left, oil and parking
   // brake on the right), a thin strip of the rest of the tell-tales under it (water, belt, headlamp, indicators, 4WD) and, set into the
   // moulding's left end, a separate small round unit with the fuel gauge (a bar, E to F with quarters marked) over the hours' LCD. The key
   // switch stands out of the right-hand end (`ignitionKey`, turned by the update).
   const BODY = { x: 36, y: 12, w: 292, h: 104 };
-  housing(group, { ...BODY, r: 16, ...O, material: charcoal });
-  const speedo = { cx: 196, cy: 58, r: 35 };
+  const hood = new THREE.Mesh(yakBinnacle(O.ox, O.oy), charcoal);
+  hood.name = 'dashHousing';
+  group.add(hood);
+  const speedo = { cx: 186, cy: 53, r: 38 };
   const unit = { cx: 78, cy: 62, r: 29 }; // the fuel and hours unit
-  const pockets: { cx: number; cy: number; r?: number }[] = [{ cx: 140, cy: 46 }, { cx: 140, cy: 74 }, { cx: 252, cy: 46 }, { cx: 252, cy: 74 }];
+  const pockets: { cx: number; cy: number; r?: number }[] = [{ cx: 134, cy: 40 }, { cx: 128, cy: 66 }, { cx: 238, cy: 40 }, { cx: 244, cy: 66 }];
   // The rest of the tell-tales, in the same round bezels in a row along the bottom: the left indicator at the left edge, the right at the right.
   const strip = [{ cx: 128, cy: 105, r: 6.4, kind: 'turnLeft' }, { cx: 176, cy: 105, r: 6.4, kind: 'temp' }, { cx: 216, cy: 105, r: 6.4, kind: 'belt' }, { cx: 264, cy: 105, r: 6.4, kind: 'turnRight' }];
   const face = mmPanel({ ...BODY, ...O });

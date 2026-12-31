@@ -139,8 +139,9 @@ export const PROPORTION_TOLERANCE = 0.08;
  * The RB300's too (1,120 mm, tests/rb300Shape.test.js): its track is the handling's 96 cm against 85 (#2333).
  * The Asp's published length is its body's, bumper to tail (tests/juniorShape.test.js): its tyres stand past both ends, on the real one as well.
  * Its wheels are where its handling has them, 10 cm further apart across it than the real one's 50 (#2336).
+ * The Yak's tyres are the handling's 68 cm across against the real one's 58 (23 inches; two sources, #2344).
  */
-export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 } };
+export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 }, yak: { tyre: 0.12 } };
 
 /** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {

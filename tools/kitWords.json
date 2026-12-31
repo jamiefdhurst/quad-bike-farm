@@ -83,7 +83,7 @@
       "why": "a gear lever's gate on a dashboard"
     },
     {
-      "file": "src/vehicle/yakDetail.ts",
+      "file": "src/vehicle/yakBedModel.ts",
       "name": "addYakGate",
       "why": "a vehicle's tailgate"
     },

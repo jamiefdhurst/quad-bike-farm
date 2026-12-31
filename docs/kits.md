@@ -570,7 +570,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `knobGeometry` | A gear or lever knob of `kind`, sitting on the origin | kind, size, round | ball, pear, mushroom, tHandle, billet |  | 1 | 252 | 1 | 0 |
 | `buildLever` | A floor lever (steel rod with a knob) and its rubber gaiter, which stays on the floor beside the pivot | { length, crank, knob, knobSize, round, gaiter, mats } |  |  | 4 | 732 | 3 | 1 |
-| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a slim one, a flat upright one, a pistol grip or a ratchet with its quadrant | kind (centre, slim, flat, pistol, ratchet), { mats } |  |  | 14 | 2,560 | 7 | 5 |
+| `buildHandbrake` | A handbrake pivoting at its origin, the lever running forward (+z) and up: a centre lever, a slim one, a flat upright one, a pistol grip or a ratchet with its quadrant | kind (centre, slim, flat, pistol, ratchet), { mats } |  |  | 14 | 2,560 | 7 | 4 |
 | `buildPedal` | A pedal hanging from its pivot with the pad facing back (-z): a ribbed rubber pad, an organ throttle or a steel tractor pad | kind (pad, organ, tractor), { drop, mats } |  |  | 6 | 1,676 | 2 | 0 |
 
 ### Car seats
@@ -626,7 +626,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, crest, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 22 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 21 |
 
 ### Fittings
 
@@ -638,7 +638,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | `buildGrabHandle` | A grab handle on two stands, running along x | { len, stand, r, mats } |  |  | 1 | 64 | 1 | 2 |
 | `buildBonnetCatch` | A bonnet catch, shut or open | { open, mats } |  |  | 2 | 296 | 1 | 1 |
 | `buildHinge` | A door or bonnet hinge with its pin | { len, w, mats } |  |  | 3 | 196 | 1 | 1 |
-| `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 3 |
+| `buildGrille` | A radiator grille in a frame, of slats or other bars, facing +z | { w, h, kind, n, mats } |  |  | 3 | 1,190 | 2 | 2 |
 | `buildWiper` | A windscreen wiper: arm and blade, pivoting at its origin | { len, mats } |  |  | 2 | 364 | 2 | 7 |
 | `buildWindowSeal` | A rubber seal round a window opening, facing +z, as one mesh | { w, h, r, thick, mats } |  |  | 1 | 240 | 1 | 0 |
 
@@ -681,8 +681,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 23 |
-| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 13 |
+| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 25 |
+| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 14 |
 | `thinPanel` | A bike's thin panel, seen from both sides, all its edges turned in by one thickness | net, { edges, thick, back, crease } |  |  | 1 | 96 | 1 | 6 |
 | `gapPlate` | A plate over a gap in a net, with holes through it for lamps and a grille | net, gap, holes, deep |  |  | 1 | 54 | 1 | 2 |
 

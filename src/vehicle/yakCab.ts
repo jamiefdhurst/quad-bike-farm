@@ -69,7 +69,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   const bars = [[1.45, 0.017], [1.135, 0.019], [0.80, 0.019]].map(([y, r]) => rod([-R.x, y, R.z], [R.x, y, R.z], r, 10));
   const pads: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 9; i++) for (const y of [0.90, 1.035]) pads.push(box(0.094, 0.105, 0.016, (i - 4) * 0.118, y, R.z - 0.024, 0.006));
-  put(merged([...bars, box(1.10, 0.29, 0.012, 0, 0.968, R.z - 0.012, 0.004), ...pads]), M.frame, root);
+  put(merged([...bars, box(1.10, 0.327, 0.012, 0, 0.968, R.z - 0.012, 0.004), ...pads]), M.frame, root);
   put(both(merged([boltHead([C.rail.x - 0.018, R.top + 0.030, R.z + 0.054], [C.rail.x - 0.018, R.top + 0.036, R.z + 0.054], 0.007), boltHead([C.rail.x + 0.012, R.top - 0.030, R.z + 0.067], [C.rail.x + 0.012, R.top - 0.030, R.z + 0.074], 0.007),
     ...[-0.026, 0.026].map((d) => boltHead([P.x + d, 0.906, legZ(0.902) + 0.032], [P.x + d, 0.914, legZ(0.902) + 0.032], 0.007))])), M.steel, root);
   // The passenger's grab handle on the front hoop's leg.

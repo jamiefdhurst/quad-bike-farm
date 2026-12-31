@@ -128,7 +128,7 @@ export const YAK_SILL = { x: 0.655, half: 0.045, y0: 0.335, y1: 0.437, front: 0.
 export const YAK_QUARTER: readonly Pt[] = [[-0.474, 0.43], [-0.594, 0.43], [-0.672, 0.60], [-0.755, 0.672], [-0.612, 0.70]];
 
 /** The bench: its cushion's top at the seats' own height, the back's band, and the boxes under it. */
-export const YAK_SEAT = { half: 0.575, top: 0.762, under: 0.598, front: 0.075, back: -0.40, rest: { y0: 0.86, y1: 1.255, z: -0.43, lean: 0.12, thick: 0.085 }, box: 0.55 };
+export const YAK_SEAT = { half: 0.575, top: 0.762, under: 0.598, front: 0.055, back: -0.40, rest: { y0: 0.86, y1: 1.255, z: -0.43, lean: 0.12, thick: 0.085 }, box: 0.55 };
 
 /** The door nets: a frame and a mesh between the wing's back edge and the rear hoop at each side, swinging out from the front. */
 export const YAK_DOOR = { x: 0.69, y0: 0.93, y1: 1.33, front: 0.655, rear: -0.5, open: 1.35 };

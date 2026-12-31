@@ -13,21 +13,21 @@ import { YAK_BED, YAK_HITCH, YAK_WHEELS } from './yakBody.ts';
 
 const tyres: { f?: THREE.BufferGeometry; r?: THREE.BufferGeometry } = {};
 const tyre = (front: boolean): THREE.BufferGeometry =>
-  (tyres[front ? 'f' : 'r'] ??= treadTyre('allTerrain', { radius: YAK_WHEELS.radius, width: front ? YAK_WHEELS.front : YAK_WHEELS.rear, rimR: YAK_WHEELS.rim, count: 22, segments: 26 }));
+  (tyres[front ? 'f' : 'r'] ??= treadTyre('allTerrain', { radius: YAK_WHEELS.radius, width: front ? YAK_WHEELS.front : YAK_WHEELS.rear, rimR: YAK_WHEELS.rim, count: 24, segments: 26 }));
 
 /** A wheel in its `spin` group, `side` 1 on the left: the rim's barrel, the pressed disc with its hand holes, the hub, its cap and four nuts, all inside the tyre's face. */
 export function buildYakSpin(spin: THREE.Object3D, M: Pick<YakMats, 'rubber' | 'rim' | 'cast' | 'steel' | 'plastic'>, front: boolean, side: number): void {
   const W = front ? YAK_WHEELS.front : YAK_WHEELS.rear;
   const R = YAK_WHEELS.rim;
   const face = W / 2;
-  put(tyre(front), M.rubber, spin);
+  put(tyre(front), M.rubber, spin, 'tyre');
   const turn = (from: number, profile: [number, number][], seg = 28): THREE.BufferGeometry => turned([side * from, 0, 0], [side * (from + 1), 0, 0], profile, seg);
   // The barrel: a rolled lip each side, stepping down to its well.
   put(turn(-face + 0.02, [[R - 0.016, 0.012], [R + 0.004, 0.006], [R + 0.008, 0], [R + 0.013, 0.004], [R + 0.010, 0.012], [R - 0.010, 0.022], [R - 0.024, 0.055], [R - 0.024, W - 0.095], [R - 0.010, W - 0.062], [R + 0.010, W - 0.052], [R + 0.013, W - 0.044], [R + 0.008, W - 0.040], [R + 0.003, W - 0.045], [R - 0.016, W - 0.058], [R - 0.030, W - 0.092], [R - 0.030, 0.058], [R - 0.016, 0.028], [R - 0.016, 0.012]]), M.rim, spin, 'wheelRim');
   // The disc, dished in from the barrel to the hub's flange.
   const d = face - 0.088;
   put(turn(d, [[R - 0.028, 0], [R - 0.031, 0.020], [R - 0.044, 0.027], [0.092, 0.018], [0.080, 0.021], [0.030, 0.021], [0.030, 0.016], [0.078, 0.016], [0.090, 0.013], [R - 0.046, 0.021], [R - 0.036, 0.014], [R - 0.034, 0]]), M.rim, spin, 'wheelDisc');
-  put(turn(d - 0.02, [[0.0005, 0], [0.052, 0], [0.052, 0.034], [0.0005, 0.034]], 18), M.cast, spin, 'wheelHub');
+  put(turn(d - 0.02, [[0.0005, 0], [0.052, 0], [0.052, 0.0365], [0.0005, 0.0365]], 18), M.cast, spin, 'wheelHub');
   put(turn(d, [[0.066, 0.0205], [0.066, 0.0235], [0.036, 0.0245], [0.034, 0.0205]], 24), M.rim, spin, 'wheelFlange');
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -36,6 +36,9 @@ export function buildYakSpin(spin: THREE.Object3D, M: Pick<YakMats, 'rubber' | '
   }
   put(turn(d, [[0.030, 0.020], [0.031, 0.036], [0.029, 0.044], [0.022, 0.049], [0.0005, 0.051]], 20), M.plastic, spin, 'wheelCap');
 }
+
+/** How high the wheels' middles stand in the model on its springs at rest (8.8 cm up, measured): the axles are drawn to them there. */
+const HUB = YAK_WHEELS.radius + 0.088;
 
 export function addYakChassis(root: THREE.Object3D, M: YakMats): void {
   const half = [ // the left half, mirrored
@@ -47,21 +50,22 @@ export function addYakChassis(root: THREE.Object3D, M: YakMats): void {
   ]), M.frame, root);
   // The axles: the front final drive with a half shaft each side in its bellows, on a lower arm and a strut; the transaxle behind the engine, its tubes, and a sprung arm each side.
   const front = [
-    rod([0.09, 0.335, 0.98], [0.60, 0.34, 0.98], 0.014, 8), bentTube([[0.38, 0.35, 0.82], [0.565, 0.300, 0.98], [0.38, 0.35, 1.14]], 0.013, { bend: 0.03, steps: 2, radial: 7 }), rod([0.545, 0.30, 0.98], [0.492, 0.80, 0.955], 0.013, 8),
-    rod([0.532, 0.43, 0.974], [0.505, 0.68, 0.961], 0.021, 10), box(0.03, 0.17, 0.05, 0.555, 0.345, 0.98, 0.004),
+    rod([0.09, 0.39, 0.98], [0.66, HUB, 0.98], 0.014, 8), bentTube([[0.38, 0.355, 0.82], [0.545, 0.378, 0.98], [0.38, 0.355, 1.14]], 0.013, { bend: 0.03, steps: 2, radial: 7 }), rod([0.535, 0.38, 0.98], [0.492, 0.80, 0.955], 0.013, 8),
+    rod([0.524, 0.48, 0.974], [0.504, 0.69, 0.961], 0.021, 10), box(0.028, 0.15, 0.05, 0.545, 0.425, 0.98, 0.004),
   ];
   const rear = [
-    rod([0.10, 0.34, -0.98], [0.60, 0.34, -0.98], 0.032, 10), rod([0.40, 0.375, -0.45], [0.44, 0.325, -0.98], 0.017, 8), rod([0.475, 0.34, -1.02], [0.465, 0.68, -1.06], 0.013, 8), rod([0.472, 0.46, -1.034], [0.467, 0.64, -1.055], 0.022, 10),
+    rod([0.10, 0.435, -0.98], [0.70, HUB, -0.98], 0.032, 10), rod([0.40, 0.375, -0.45], [0.44, 0.415, -0.98], 0.017, 8), rod([0.475, 0.42, -1.02], [0.465, 0.70, -1.06], 0.013, 8), rod([0.472, 0.51, -1.034], [0.467, 0.66, -1.055], 0.022, 10),
+    box(0.26, 0.03, 0.04, 0.31, 0.40, -0.895, 0.004), // the engine's mounts to the rails
   ];
-  const spring = (y: number, x: number, z: number): THREE.BufferGeometry => strip(springGeometry(0.20, 0.036, 0.0062, 5)).translate(x, y, z);
-  const boots = [turned([0.13, 0.336, 0.98], [1, 0.336, 0.98], [[0.036, 0], [0.041, 0.010], [0.032, 0.018], [0.036, 0.026], [0.027, 0.034], [0.029, 0.042], [0.018, 0.052]], 12), turned([0.52, 0.339, 0.98], [-1, 0.339, 0.98], [[0.036, 0], [0.041, 0.010], [0.032, 0.018], [0.036, 0.026], [0.027, 0.034], [0.029, 0.042], [0.018, 0.052]], 12)];
-  put(merged([both(merged([...front, ...rear, spring(0.60, 0.516, 0.967), spring(0.60, 0.468, -1.05)])), box(0.24, 0.14, 0.20, 0, 0.345, 0.98, 0.02), box(0.32, 0.20, 0.22, 0.08, 0.44, -1.04, 0.02), box(0.36, 0.012, 0.14, 0, 0.545, -1.04, 0.003)]), M.steel, root);
+  const spring = (y: number, x: number, z: number): THREE.BufferGeometry => strip(springGeometry(0.17, 0.036, 0.0062, 5)).translate(x, y, z);
+  const boots = [turned([0.13, 0.394, 0.98], [1, 0.394, 0.98], [[0.036, 0], [0.041, 0.010], [0.032, 0.018], [0.036, 0.026], [0.027, 0.034], [0.029, 0.042], [0.0142, 0.052]], 12), turned([0.51, 0.418, 0.98], [-1, 0.350, 0.98], [[0.036, 0], [0.041, 0.010], [0.032, 0.018], [0.036, 0.026], [0.027, 0.034], [0.029, 0.042], [0.0142, 0.052]], 12)];
+  put(merged([both(merged([...front, ...rear, spring(0.655, 0.514, 0.967), spring(0.655, 0.468, -1.05)])), box(0.24, 0.14, 0.20, 0, 0.385, 0.98, 0.02), box(0.32, 0.20, 0.22, 0.08, 0.44, -1.04, 0.02), box(0.36, 0.012, 0.14, 0, 0.545, -1.04, 0.003)]), M.steel, root);
   put(both(merged(boots)), M.rubber, root);
   // The engine under the bed (#924): a plain block in its outline from the start, and the engine in full (yakBay.ts) built inside its faces the first time the bed tips.
   put(box(0.40, 0.26, 0.18, 0, 0.465, -0.82, 0.02), M.cast, root);
   // The exhaust: from the manifold's down pipe (yakBay.ts) to the silencer lying across under the back of the bed, and out behind it.
   put(merged([turned([-0.375, 0.485, -1.30], [1, 0.485, -1.30], [[0.0005, 0], [0.052, 0.002], [0.064, 0.012], [0.066, 0.020], [0.066, 0.245], [0.064, 0.253], [0.052, 0.263], [0.0005, 0.265]], 20), rod([-0.27, 0.48, -1.10], [-0.27, 0.485, -1.245], 0.022, 10), turned([-0.27, 0.48, -1.115], [-0.27, 0.4804, -1.245], [[0.022, 0], [0.034, 0.001], [0.034, 0.009], [0.022, 0.010]], 12)]), M.rust, root, 'silencer');
-  put(merged([bentTube([[-0.33, 0.47, -1.35], [-0.33, 0.47, -1.46], [-0.27, 0.47, -1.51], [-0.27, 0.48, -1.60]], 0.019, { bend: 0.05, steps: 4, radial: 10 }), box(0.012, 0.10, 0.03, -0.24, 0.58, -1.30, 0.002)]), M.steel, root);
+  put(merged([bentTube([[-0.33, 0.47, -1.35], [-0.33, 0.47, -1.46], [-0.27, 0.47, -1.51], [-0.27, 0.48, -1.60]], 0.019, { bend: 0.05, steps: 4, radial: 10 }), box(0.08, 0.03, 0.12, -0.10, 0.47, -1.20, 0.003)]), M.steel, root);
   partMark(root, 'exhaustJoint', -0.27, 0.48, -1.1); // the exhaust jobs by hand (#1463): where the pipe from the manifold goes into the silencer
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';

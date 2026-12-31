@@ -110,8 +110,8 @@ const MAT = {
   reverse: new THREE.MeshStandardMaterial({ color: 0x4d5254, roughness: 0.2 }), // the reverse lens on each tail lamp: smoked until it lights
   buckleRed: new THREE.MeshStandardMaterial({ color: 0xc8261e, roughness: 0.45 }), // the red release button on a seat belt buckle
   grille: new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.6 }),
-  bumper: new THREE.MeshStandardMaterial({ color: 0x252628, roughness: 0.9, bumpScale: 0.6 }), // moulded black plastic with a grain (its map is made when the first model is built)
-  glovebox: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6 }),
+  bumper: new THREE.MeshStandardMaterial({ color: 0x323437, roughness: 0.85, bumpScale: 0.6 }), // moulded black plastic with a grain (its map is made when the first model is built)
+  glovebox: new THREE.MeshStandardMaterial({ color: 0x3a3c3f, roughness: 0.62 }),
   rim: new THREE.MeshStandardMaterial({ color: 0x2a2e2d, roughness: 0.55, metalness: 0.45 }), // the wheels: black steel
   roof: new THREE.MeshStandardMaterial({ color: 0xb4b6b0, roughness: 0.55 }), // the flat grey roof panel
   glass: new THREE.MeshStandardMaterial({ color: 0xaec4cc, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }), // the windscreen

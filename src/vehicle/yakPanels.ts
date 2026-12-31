@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { box, merged, put, strip } from './quadPieces.ts';
 import { bentTube } from './quadGeometry.ts';
-import { boltHead, plate, turned } from './barPieces.ts';
+import { along, boltHead, plate, turned } from './barPieces.ts';
 import { bothSides, fairNet, forSide, netNormals, netSkin, turnedEdge, type NetSide } from './detail/plastics.ts';
 import { type Vec3 } from './detail/moulded.ts';
 import { decalMesh, MAKER_FOR } from './detail/decals.ts';
@@ -57,6 +57,10 @@ function frontRow(y: number, us: readonly number[]): Vec3[] {
   return us.map((u): Vec3 => [u * half, y, z - YAK_NOSE.turn * u ** 3 - 0.028 * Math.max(0, (u - 0.9) / 0.1) ** 2]);
 }
 
+/** A wall straight back to `z` from the outer end of each row, so the seam beside it is a groove and not a hole. */
+const wallBack = (rows: readonly Vec3[][], from: 'start' | 'end', z: number): THREE.BufferGeometry =>
+  netSkin(facing(rows.map((r) => { const [x, y, near] = r[from === 'end' ? r.length - 1 : 0]; return [[x, y, near], [x, y, z]]; }), [from === 'end' ? 1 : -1, 0, 0]));
+
 /** The height of the bonnet's skin at (x, z), for what stands on it. */
 export function onBonnet(x: number, z: number): number {
   const u = Math.abs(x) / onLine(YAK_BONNET_HALF, z);
@@ -65,9 +69,9 @@ export function onBonnet(x: number, z: number): number {
 
 function bonnetSkin(): THREE.BufferGeometry {
   const zs = [0.745, 0.77, 0.83, 0.903, 0.97, 1.035, 1.10, 1.17, 1.235, 1.295];
-  const over = [[1.330, 1.0215, 1], [1.352, 1.003, 0.75], [1.370, 0.984, 0.5]].map(([z, y, k]): Vec3[] => { // rolling over the nose, the drop at its edges running out into the front
+  const over = [[1.330, 1.0215, 1, 0.43], [1.352, 1.003, 0.75, 0.63], [1.370, 0.984, 0.5, 0.84]].map(([z, y, k, back]): Vec3[] => { // rolling over the nose, the drop at its edges running out into the front
     const half = onLine(YAK_BONNET_HALF, z);
-    return ACROSS.map(([u, down]): Vec3 => [u * half, y - down * k * 0.9, z - (1 - k) * 2 * (YAK_NOSE.turn * u ** 3 + 0.028 * Math.max(0, (u - 0.9) / 0.1) ** 2) * 0.9]);
+    return ACROSS.map(([u, down]): Vec3 => [u * half, Math.max(y - down * k * 0.9, G.lip + (y - G.lip) * 0.22), z - back * (YAK_NOSE.turn * u ** 3 + 0.028 * Math.max(0, (u - 0.9) / 0.1) ** 2)]);
   });
   const us = ACROSS.map(([u]) => u);
   const front = [G.lip, 0.945, 0.9].map((y) => frontRow(y, us));
@@ -81,7 +85,7 @@ function bonnetSkin(): THREE.BufferGeometry {
   });
   return both(merged([
     moulded(top, [0, 1, 0.3], { edges: ['first'], thick: 0.004, back: 0.02 }),
-    moulded(cheeks, [0, 0, 1], { edges: ['last', 'start'], back: 0.02 }),
+    moulded(cheeks, [0, 0, 1], { edges: ['last', 'start'], back: 0.02 }), wallBack(cheeks, 'end', 1.27),
     netSkin(facing([bonnetRow(0.745).slice(-1).concat([[0.41, 1.10, 0.745]]), ...[0.97, 1.17, 1.295].map((z): Vec3[] => { const e = bonnetRow(z).slice(-1)[0]; return [e, [e[0] - 0.02, e[1] - 0.012, z]]; })], [1, 0, 0])), // its edge turned under, into the groove
   ]));
 }
@@ -104,6 +108,7 @@ function hoodParts(hood: THREE.Object3D, M: YakMats): void {
   }
   const vents = [0, 1, 2, 3].map((i) => swell(0.318, 0.318, 1.205 + i * 0.017, 1.214 + i * 0.017, 0.062, 0.0035));
   put(both(merged(vents)), M.paint, hood);
+  put(both(box(0.034, 0.024, 0.030, 0.352, 1.001, 1.303)), M.dark, hood); // what each catch is bolted to under the skin
   const bolts = [0.24, 0.36].flatMap((x) => [x, -x]).map((x) => boltHead([x, onBonnet(x, 0.768) - 0.001, 0.768], [x, onBonnet(x, 0.768) + 0.003, 0.768], 0.008));
   put(merged(bolts), M.dark, hood);
 }
@@ -141,9 +146,8 @@ function addNose(root: THREE.Object3D, M: YakMats): void {
   const c = us.findIndex((u) => u === HOLE.x / 0.392);
   const below = [HOLE.foot, 0.775, 0.752, YAK_NOSE.foot].map((y) => frontRow(y, us));
   const beside = [YAK_NOSE.seam - 0.004, 0.83, HOLE.foot].map((y) => frontRow(y, us).slice(c));
-  const strip = [G.lip - 0.004, HOLE.top].map((y) => frontRow(y, us).slice(0, c + 1).map(([x, h, z]): Vec3 => [x, h, z]));
   const skin = both(merged([
-    moulded(below, [0, 0, 1], { edges: ['last'], back: 0.03 }), moulded(beside, [0, 0, 1], { edges: ['first'] }), moulded(strip, [0, 0, 1], { edges: ['first'] }),
+    moulded(below, [0, 0, 1], { edges: ['last'], back: 0.03 }), moulded(beside, [0, 0, 1], { edges: ['first'] }), wallBack([...beside, ...below], 'end', 1.27),
   ]));
   put(skin, M.paint, root);
   // The grille: a raised frame round it, walls back into the dark and the honeycomb set in.
@@ -151,8 +155,7 @@ function addNose(root: THREE.Object3D, M: YakMats): void {
   grille.name = 'grille';
   root.add(grille);
   const z = onLine(YAK_FRONT, G.y);
-  const loop = (w: number, h: number, dz: number): Vec3[] => {
-    const r = 0.018;
+  const loop = (w: number, h: number, dz: number, r = 0.018): Vec3[] => {
     const pts = [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([sx, sy], q) => [0, 1, 2, 3].map((i): Vec3 => {
       const a = ((q + i / 3) * Math.PI) / 2;
       const x = sx * (w / 2 - r) + r * Math.cos(a);
@@ -160,13 +163,14 @@ function addNose(root: THREE.Object3D, M: YakMats): void {
     }));
     return [...pts, pts[0]];
   };
-  put(netSkin(facing([loop(HOLE.x * 2 + 0.004, HOLE.top - HOLE.foot + 0.006, -0.006), loop(HOLE.x * 2 - 0.004, HOLE.top - HOLE.foot - 0.002, 0.007), loop(G.w + 0.008, G.h + 0.008, 0.007), loop(G.w - 0.004, G.h - 0.004, 0), loop(G.w - 0.008, G.h - 0.008, -0.034)], [0, 0, 1]), { crease: 0.5 }), M.paint, grille);
+  put(netSkin(facing([loop(HOLE.x * 2 + 0.006, HOLE.top - HOLE.foot + 0.006, -0.006, 0.002), loop(HOLE.x * 2 - 0.004, HOLE.top - HOLE.foot - 0.002, 0.007), loop(G.w + 0.008, G.h + 0.008, 0.007), loop(G.w - 0.004, G.h - 0.004, 0), loop(G.w - 0.008, G.h - 0.008, -0.034)], [0, 0, 1]), { crease: 0.5 }), M.paint, grille);
   put(honeycomb(G.w - 0.004, G.h - 0.004).translate(0, G.y, z - 0.021), M.paint, grille);
-  put(merged([box(G.w, G.h, 0.004, 0, G.y, z - 0.055), box(0.62, 0.30, 0.004, 0, 0.60, 1.318)]), M.dark, grille); // the dark behind it, and below
+  put(merged([box(G.w - 0.004, G.h - 0.004, 0.004, 0, G.y, z - 0.034), box(0.66, 0.30, 0.008, 0, 0.60, 1.3255), box(0.62, 0.008, 0.06, 0, 0.742, 1.350)]), M.dark, grille); // the dark behind it, and below
   const badge = decalMesh('badge', { maker: MAKER_FOR.yak }, { width: 0.20, name: 'badge' });
   badge.position.set(0, G.y, z - 0.0125);
   badge.userData.wearNookMax = 0.12;
   root.add(badge);
+  put(both(box(0.06, 0.020, 0.03, 0.364, 0.925, 1.300)), M.dark, root); // what the bonnet's catches hold on to
   // The radiator's mesh, seen in the gap over the bumper and between its legs.
   const wires: THREE.BufferGeometry[] = [];
   for (let i = 0; i < 26; i++) wires.push(new THREE.BoxGeometry(0.004, 0.21, 0.004).translate(-0.30 + i * 0.024, 0.625, 1.330));
@@ -195,26 +199,27 @@ function addWings(root: THREE.Object3D, M: YakMats): void {
     return [0.392, 0.415, 0.5, out - 0.02, out].map((x, i): Vec3 => [x, y - (i === 4 && y > 0.99 ? 0.008 : 0), i === 4 ? last[6][2] - 0.004 + (z - 1.306) * 0.6 : z - 0.02 * Math.max(0, (x - 0.5) / 0.1) ** 2 * 0.4]);
   });
   const close = [rows[rows.length - 1].slice(1, 6), front[0].map(([x, y, z], i): Vec3 => [i === 0 ? rows[9][1][0] : x, y + 0.0005, z])]; // the rounded top corner over the lamp
-  const sideClose = front.map((r): Vec3[] => { const p = r[4]; return [p, [onLine(W.out, 1.306) - 0.004, p[1], 1.303]]; });
+  const tail = rows[rows.length - 1].slice(5).map(([x, y]): [number, number] => [y, x]);
+  const sideClose = front.map((r): Vec3[] => { const p = r[4]; return [[p[0], p[1], p[2] + 0.0005], [onLine(tail, p[1]) + 0.0003, p[1], 1.3055]]; });
   put(both(merged([
-    moulded(rows, [0.4, 1, 0], { edges: ['first', 'end'], back: 0.02, crease: 0.5 }), moulded(front, [0, 0, 1], { edges: ['last'], back: 0.02 }),
+    moulded(rows, [0.4, 1, 0], { edges: ['first', 'end'], back: 0.02, crease: 0.5 }), moulded(front, [0, 0, 1], { edges: ['last'], back: 0.02 }), wallBack(front, 'start', 1.24),
     netSkin(facing(close, [0, 1, 1])), netSkin(facing(sideClose, [1, 0, 0.4])),
   ])), M.paint, root, 'frontBody');
   // The cup holder let in to each wing's top by the dash.
-  const cy = 1.147;
-  put(both(merged([turned([0.552, cy - 0.052, 0.80], [0.552, cy + 0.01, 0.80], [[0.0005, 0.002], [0.036, 0.002], [0.040, 0.056], [0.044, 0.060], [0.044, 0.064], [0.047, 0.0635], [0.048, 0.056]], 18)])), M.dark, root);
+  const cup: Vec3 = [0.552, 1.1505, 0.80];
+  put(both(turned(cup, [cup[0], cup[1] + 1, cup[2] + 0.12], [[0.049, -0.006], [0.049, 0.002], [0.046, 0.0045], [0.042, 0.0035], [0.040, 0.0015], [0.030, 0.0012], [0.0005, 0.001]], 22)), M.dark, root);
   // The lamps: a square black panel let in, a round lamp in it in a bright bowl under its glass, and an amber lens down its outer edge.
   const L = YAK_NOSE.lamp;
   const face = (y: number): number => onLine(W.face, y);
   for (const s of [1, -1]) {
     const lean = Math.atan2(face(L.y + 0.05) - face(L.y - 0.05), 0.1);
-    const lay = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(-lean).translate(0, L.y, face(L.y));
+    const lay = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(-lean).translate(0, L.y, face(L.y) + 0.006);
     const P = L.panel;
     const ring = turned([s * L.x, 0, 0.004], [s * L.x, 0, 1], [[L.r + 0.014, 0], [L.r + 0.013, 0.007], [L.r + 0.004, 0.011], [L.r - 0.001, 0.008], [L.r - 0.004, -0.004]], 28);
-    put(lay(merged([box(P.w, P.h, 0.02, s * P.x, 0, -0.002, 0.004), ring, box(0.030, P.h - 0.02, 0.010, s * (P.x + P.w / 2 - 0.021), 0, 0.007, 0.003)])), M.plastic, root, 'lampHousing');
+    put(lay(merged([box(P.w, P.h, 0.024, s * P.x, 0, -0.0045, 0.004), ring, box(0.030, P.h - 0.02, 0.010, s * (P.x + P.w / 2 - 0.021), 0, 0.006, 0.003)])), M.plastic, root, 'lampHousing');
     put(lay(turned([s * L.x, 0, 0], [s * L.x, 0, 1], [[L.r - 0.002, 0.012], [L.r * 0.8, 0.0095], [L.r * 0.45, 0.0085], [0.013, 0.0085], [0.012, 0.013], [0.0005, 0.0135]], 24)), M.reflector, root);
     put(lay(turned([s * L.x, 0, 0], [s * L.x, 0, 1], [[L.r, 0.012], [L.r * 0.9, 0.0165], [L.r * 0.6, 0.020], [L.r * 0.3, 0.0218], [0.0005, 0.0222]], 24)), M.lens, root, 'headlamp');
-    put(lay(box(0.020, P.h - 0.034, 0.008, s * (P.x + P.w / 2 - 0.021), 0, 0.0125, 0.003)), M.indicator, root, 'indicator');
+    put(lay(box(0.020, P.h - 0.034, 0.008, s * (P.x + P.w / 2 - 0.021), 0, 0.0115, 0.003)), M.indicator, root, 'indicator');
   }
 }
 
@@ -274,9 +279,8 @@ function addBumper(root: THREE.Object3D, M: YakMats): void {
   put(boxUv(both(moulded(leg, [0, -0.2, 1], { crease: 0.45, edges: ['first', 'last', 'start', 'end'], back: 0.02 }))), M.bumper, root, 'bumperRib');
   const bar = plate([[0.03, -0.012], [0.03, 0.002], [0.012, 0.014], [-0.045, 0.014], [-0.045, -0.012]], -B.half, B.half * 2, 0.002).applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0))).translate(0, B.y, B.z);
   put(bar, M.frame, root, 'skidPlate');
-  // A small dark pocket at each end of its face, with the lamp's blank in it, and the bolts along its foot.
+  // A small dark pocket at each end of its face.
   put(both(merged([box(0.052, 0.022, 0.006, 0, 0, 0, 0.002).rotateY(0.47).translate(0.435, 0.700, 1.4725)])), M.dark, root, 'bumperPocket');
-  put(both(merged([0.10, 0.27].map((x) => boltHead([x, 0.632, 1.4995], [x, 0.632, 1.5045], 0.009)))), M.steel, root);
   bumper.userData.wearNookMax = 0.2;
   for (const s of [1, -1]) { // its arm back to the rail, and the tow loop under it
     put(merged([box(0.045, 0.05, 0.42, s * 0.36, 0.40, 1.20), box(0.05, 0.20, 0.03, s * 0.30, 0.50, 1.385)]), M.frame, root);
@@ -285,6 +289,7 @@ function addBumper(root: THREE.Object3D, M: YakMats): void {
 }
 
 function addSills(root: THREE.Object3D, M: YakMats): void {
+  put(boxUv(both(along([[0.552, 0.436], [0.690, 0.436], [0.738, 0.90], [0.515, 0.90]], 0.622, 0.634, 0.002))), M.bumper, root); // the lining down from the dash's end to the floor
   const S = YAK_SILL;
   const section: [number, number][] = [[S.x - S.half - 0.02, S.y1 - 0.004], [S.x - S.half, S.y1], [S.x + S.half - 0.02, S.y1], [S.x + S.half - 0.004, S.y1 - 0.010], [S.x + S.half, S.y1 - 0.030], [S.x + S.half - 0.004, S.y0 + 0.02], [S.x + S.half - 0.018, S.y0], [S.x - S.half, S.y0], [S.x - S.half, S.y0 + 0.015]];
   const run = (from: number, to: number): THREE.BufferGeometry => moulded([from, to].map((z) => section.map(([x, y]): Vec3 => [x, y - 0.012 * Math.max(0, z), z])), [1, 0.4, 0], { edges: ['first', 'last'], crease: 0.45 });

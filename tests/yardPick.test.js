@@ -525,7 +525,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
   // panel. docs/decisions/items.md, "#1870", has the count on every vehicle.
   const GLOW_NOTHING = {
     farm300: [],
-    yak: ['battery', 'blackTerminal', 'tankFiller'],
+    yak: ['battery', 'blackTerminal'],
     hartley: ['engineMounts', 'drainPlug', 'battery'],
     shepherd: ['chainGuard'],
   };

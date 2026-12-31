@@ -4,7 +4,7 @@ import { YAK_BONNET, YAK_DOOR, YAK_BED, YAK_ROOF, YAK_WING, loftTop } from '../s
 import { buildBuckledBelt, tongueGeometry } from '../src/vehicle/detail/belts.ts';
 import { poseUtvDoors, poseUtvBelts, BELTS, UTV_SEATS } from '../src/vehicle/utvModel.ts';
 import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
-import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION } from '../src/vehicle/detail/realSizes.ts';
+import { measureModel, proportionErrors, REAL_SIZES, IN_PROPORTION, OUT_ON_PURPOSE } from '../src/vehicle/detail/realSizes.ts';
 import { MAKER_FOR } from '../src/vehicle/detail/decals.ts';
 import { buildAllModels, fakeCanvas } from './helpers/vehicleModels.js';
 
@@ -16,7 +16,7 @@ describe('the UTV’s numbers', () => {
   it('finds the hood’s top between its stations, for the ribs to stand on', () => {
     expect(loftTop(YAK_BONNET, 0, YAK_BONNET[0].z)).toBeCloseTo(YAK_BONNET[0].y1, 6);
     expect(loftTop(YAK_BONNET, 0, YAK_BONNET[2].z)).toBeCloseTo(YAK_BONNET[2].y1, 6);
-    expect(loftTop(YAK_BONNET, 0.27, 1.0)).toBeLessThan(YAK_BONNET[1].y1);
+    expect(loftTop(YAK_BONNET, 0.27, YAK_BONNET[1].z)).toBeLessThan(YAK_BONNET[1].y1);
   });
 
   it('keeps the tailgate at the bed’s end, the door nets inside the cage’s width and the roof at the real height', () => {
@@ -61,7 +61,7 @@ describe('the UTV’s model', () => {
   it('is in proportion to the real one on every measure', () => {
     expect(IN_PROPORTION).toContain('yak');
     const errors = proportionErrors(measureModel(utv.model, utv.layout), REAL_SIZES.yak);
-    for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), k).toBeLessThan(0.08);
+    for (const [k, e] of Object.entries(errors)) expect(Math.abs(e), k).toBeLessThan(OUT_ON_PURPOSE.yak[k] ?? 0.08);
     expect(MAKER_FOR.yak).toBe('ridgeback');
     expect(YAK_SPEC.bodyColor).toBe(0x3b5b3a);
   });
