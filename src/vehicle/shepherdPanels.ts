@@ -158,9 +158,9 @@ export function guardNet(rows: readonly GuardRow[]): Net {
   });
 }
 const guard = (rows: readonly GuardRow[]): THREE.BufferGeometry => bothSides(thinPanel(fairNet(guardNet(rows), { along: 1, across: 1, sharpCols: [2] }), { edges: ['first', 'last', 'end'], thick: 0.0028, back: 0.007 }));
-/** A rubber flap 4 mm thick through [z, y, half width] from its top down, its foot rounded off, its edges bent `curl` forward. */
-function flap(rows: readonly (readonly [number, number, number])[], curl: number): THREE.BufferGeometry {
-  const face = (dz: number): Vec3[][] => rows.map(([z, y, w]): Vec3[] => [[-w, y, z + curl + dz * 0.5], [-w * 0.72, y, z + curl * 0.3 + dz], [0, y, z + dz], [w * 0.72, y, z + curl * 0.3 + dz], [w, y, z + curl + dz * 0.5]]);
+/** A rubber flap 4 mm thick through [z, y, half width] from its top down, its foot rounded off, its edges bent `curlOf` its half width forward. */
+function flap(rows: readonly (readonly [number, number, number])[], curlOf: (w: number) => number): THREE.BufferGeometry {
+  const face = (dz: number): Vec3[][] => rows.map(([z, y, w]): Vec3[] => { const curl = curlOf(w); return [[-w, y, z + curl + dz * 0.5], [-w * 0.72, y, z + curl * 0.3 + dz], [0, y, z + dz], [w * 0.72, y, z + curl * 0.3 + dz], [w, y, z + curl + dz * 0.5]]; });
   const net = face(0.002);
   return merged([netSkin(net), netSkin(face(-0.002), { flip: true }), turnedEdge(net, 'last', { thick: 0.004, back: 0 })]);
 }
@@ -169,8 +169,8 @@ function flap(rows: readonly (readonly [number, number, number])[], curl: number
 export function addShepherdFrontFender(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   put(guard(AG_FRONT_FENDER).translate(...BARE), paint, bars, 'frontFender');
   put(merged([
-    flap(AG_FRONT_FLAP, 0.026), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
-    ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2460], [x, 0.486, 0.2220], 0.0065)),
+    flap(AG_FRONT_FLAP, (w) => 3.3 * w * w), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
+    ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2470], [x, 0.486, 0.2300], 0.0065)),
   ]).translate(...BARE), MAT.rubber, bars);
 }
 
@@ -184,7 +184,7 @@ function flipped(g: THREE.BufferGeometry): THREE.BufferGeometry {
 /** The rear mudguard with its flap, the racks over it, the box between them, and at the tail the lamp, its indicators and the plate's bracket. */
 export function addShepherdRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material, rack: THREE.Material, twine: THREE.Material): void {
   put(guard(AG_REAR_FENDER), paint, root, 'rearFender');
-  put(merged([flap(AG_REAR_FLAP, 0.010), ...[-0.036, 0.036].map((x) => boltHead([x, 0.710, -0.948], [x, 0.716, -0.976], 0.0060))]), MAT.rubber, root, 'mudFlap');
+  put(merged([flap(AG_REAR_FLAP, () => 0.010), ...[-0.036, 0.036].map((x) => boltHead([x, 0.710, -0.948], [x, 0.716, -0.976], 0.0060))]), MAT.rubber, root, 'mudFlap');
   // Under the seat a black inner guard carries on down in front of the wheel, between it and the engine.
   const inner = bothSides(netSkin(([[-0.262, 0.440], [-0.284, 0.560], [-0.336, 0.668], [-0.420, 0.738], [-0.500, 0.776]] as const).map(([z, y]): Vec3[] => [[0, y, z], [0.060, y - 0.002, z], [0.076, y - 0.014, z - 0.010]]).reverse(), { crease: 0.7 }));
   put(merged([inner, flipped(inner)]), MAT.plastic, root);

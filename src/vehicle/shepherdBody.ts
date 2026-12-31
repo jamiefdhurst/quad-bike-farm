@@ -82,7 +82,7 @@ export const AG_FRONT_FENDER: readonly GuardRow[] = [
   [0.835, 0.757, 0.081, 0.030], [0.880, 0.714, 0.077, 0.020], [0.898, 0.692, 0.068, 0.012], [0.905, 0.683, 0.052, 0.006],
 ];
 /** The black flap on its foot, and the one behind the back wheel: from the top down, [z, y] and the half width. */
-export const AG_FRONT_FLAP = [[0.2328, 0.494, 0.030], [0.2285, 0.452, 0.060], [0.2210, 0.360, 0.080], [0.2170, 0.288, 0.088], [0.2160, 0.256, 0.076], [0.2160, 0.240, 0.050]] as const;
+export const AG_FRONT_FLAP = [[0.2465, 0.494, 0.032], [0.2425, 0.452, 0.040], [0.2360, 0.416, 0.064], [0.2235, 0.350, 0.080], [0.2175, 0.288, 0.088], [0.2160, 0.256, 0.076], [0.2160, 0.240, 0.050]] as const;
 export const AG_REAR_FLAP = [[-0.949, 0.724, 0.062], [-0.971, 0.692, 0.068], [-1.006, 0.650, 0.084], [-1.060, 0.560, 0.094], [-1.118, 0.444, 0.098], [-1.136, 0.410, 0.092]] as const;
 /** The rear one, on the frame, from under the seat to the tail. */
 export const AG_REAR_FENDER: readonly GuardRow[] = [
