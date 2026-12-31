@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as THREE from 'three';
 import { buildTorModel, poseTorDoors, poseTorTailgate } from '../src/vehicle/torModel.ts';
-import { TOR_DASH, TOR_END, TOR_TUB, TOR_TUB_SPOTS, TOR_DOOR, TOR_HITCH, TOR_GATE, TOR_SCREEN, TOR_ROOF, screenZ, TOR_SCREEN_TOP_Z } from '../src/vehicle/torBody.ts';
+import { TOR_DASH, TOR_END, TOR_TUB, TOR_TUB_SPOTS, TOR_DOOR, TOR_HITCH, TOR_GATE, TOR_SCREEN, TOR_ROOF, cabX, screenZ, TOR_SCREEN_TOP_Z } from '../src/vehicle/torBody.ts';
 import { setHeadlights } from '../src/vehicle/quadModel.ts';
 import { TOR_LAYOUT, CAB_SEATS } from '../src/vehicle/cabModel.ts';
 import { buildAllModels } from './helpers/vehicleModels.js';
@@ -83,11 +83,11 @@ describe('the tailgate', () => {
     for (const open of [0, 0.4, 1]) {
       poseTorTailgate(model, open);
       model.updateMatrixWorld(true);
-      for (const [name, x] of [['gateChainLeft', 0.775], ['gateChainRight', -0.775]]) {
+      for (const [name, x] of [['gateChainLeft', TOR_GATE.chainX], ['gateChainRight', -TOR_GATE.chainX]]) {
         const chain = model.getObjectByName(name);
         const end = new THREE.Vector3(0, 0, 1).multiplyScalar(chain.scale.z).applyQuaternion(chain.quaternion).add(chain.position);
         const a = -open * Math.PI / 2;
-        const want = new THREE.Vector3(x, TOR_GATE.hingeY + (TOR_GATE.height - 0.03) * Math.cos(a), TOR_END + (TOR_GATE.height - 0.03) * Math.sin(a));
+        const want = new THREE.Vector3(x, TOR_GATE.hingeY + (TOR_GATE.height - 0.03) * Math.cos(a) - TOR_GATE.inside * Math.sin(a), TOR_END + (TOR_GATE.height - 0.03) * Math.sin(a) + TOR_GATE.inside * Math.cos(a)); // on its inside face
         expect(end.distanceTo(want)).toBeLessThan(1e-4);
       }
     }
@@ -117,16 +117,16 @@ describe('the tub', () => {
     expect(hand.x).toBeLessThan(TOR_DASH.radio.x - TOR_DASH.radio.w / 2); // to the driver's side of the radio
     expect(hand.x).toBeGreaterThan(-0.2);
     for (const k of [choke, hand]) {
-      expect(k.y).toBeLessThan(TOR_DASH.deck.y - TOR_DASH.deck.t); // under the shelf
-      expect(k.y).toBeGreaterThan(TOR_DASH.tray.y + 0.06); // above the tray's height
+      expect(k.y).toBeLessThan(TOR_DASH.pad.y - 0.03); // under the shelf
+      expect(k.y).toBeGreaterThan(0.94); // above your knees
     }
     expect(Math.abs(choke.x + 0.42)).toBeGreaterThan(0.21); // outside the wheel's rim, which is 0.21 m out from its column
   });
 
-  it('has a radio standing proud of the shelf\'s lip, a gap under it, and the kit\'s wipers on the glass', () => {
-    expect(TOR_DASH.radio.z0).toBeLessThan(TOR_DASH.deck.z0); // its face is in front of the lip
-    expect(TOR_DASH.radio.y + TOR_DASH.radio.h / 2).toBeLessThan(TOR_DASH.deck.y); // under the shelf
-    expect(TOR_DASH.radio.y - TOR_DASH.radio.h / 2).toBeGreaterThan(TOR_DASH.tray.y + 0.1); // with the tray's gap below
+  it('has a radio standing proud of the open tray it hangs from, a gap under it, and the kit\'s wipers on the glass', () => {
+    expect(TOR_DASH.radio.z0).toBeLessThan(TOR_DASH.shelf.z0 + 0.03); // its face is by the tray's front, not back under it
+    expect(TOR_DASH.radio.y + TOR_DASH.radio.h / 2).toBeLessThan(TOR_DASH.shelf.floor); // under the tray
+    expect(TOR_DASH.radio.y - TOR_DASH.radio.h / 2).toBeGreaterThan(0.95); // with the heater's gap below
     const wipers = [];
     model.traverse((o) => { if (o.name === 'wiper') wipers.push(o); });
     expect(wipers).toHaveLength(2);
@@ -175,6 +175,7 @@ describe('the tub', () => {
     }
     for (let x = -0.8; x <= 0.8; x += 0.0497) {
       for (let y = 1.0; y <= 1.84; y += 0.0497) {
+        if (y > TOR_TUB.top && Math.abs(x) > cabX(y) - 0.01) continue; // beside the cab, over the tub's sides: open air
         const h = firstHit([x, y, -4], [0, 0, 1]);
         if (!h || h.point.z > -0.6) holes.push(`back x ${x.toFixed(2)} y ${y.toFixed(2)}`);
       }

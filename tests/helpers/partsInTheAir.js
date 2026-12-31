@@ -12,7 +12,7 @@ export const IN_THE_AIR = {
   bearing: ALL,
   caliper: ALL.filter((id) => id !== 'plover'),
   brakeDrum: ['plover'],
-  tyre: ['plover', 'shepherd', 't185', 'tor', 'tz65'],
+  tyre: ['plover', 'shepherd', 't185', 'tz65'],
   valve: ['hartley', 'plover', 'shepherd', 't185', 'tz65'],
   valve_fl: ['plover', 'shepherd', 't185', 'tz65'],
   valve_rl: ['hartley', 'plover', 'shepherd', 'tz65'],

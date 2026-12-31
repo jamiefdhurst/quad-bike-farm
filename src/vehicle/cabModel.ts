@@ -122,7 +122,7 @@ export function cabEyeToGlass(): number {
 }
 
 /** The starting handle's hole in the front bumper, in the model's frame: where you stand to swing it, and the towing jaw behind. */
-export const CRANK_HOLE = { x: 0, y: 0.56, z: 1.84 };
+export const CRANK_HOLE = { x: 0, y: 0.56, z: 1.76 };
 export const TOW_HITCH = { x: 0, y: 0.56, z: -2.02 };
 
 /**

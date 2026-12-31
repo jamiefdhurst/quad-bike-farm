@@ -658,7 +658,7 @@ export const BIG = {
     },
     {
       q: 'Do the Yak and Moorlands have a reverse light?',
-      a: `Yes. A clear lamp at the back lights up (the Tor has just the one, on the driver's side; the Yak and the Crag have one each side) when you select reverse with the key on: the F / N / R lever on the Yak's dash, or reverse gear in a Moorland.
+      a: `Yes. A clear lamp at the back lights up (the Tor has just the one, on the passenger's side; the Yak and the Crag have one each side) when you select reverse with the key on: the F / N / R lever on the Yak's dash, or reverse gear in a Moorland.
           Look over your shoulder (<kbd>C</kbd>) or watch someone else back up at dusk to see it.`,
     },
     {

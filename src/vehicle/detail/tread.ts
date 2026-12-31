@@ -44,6 +44,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   rib: { section: 3, depth: 0, count: 0, crown: [{ x: -0.42, w: 0.16, d: 0.12 }, { x: 0, w: 0.16, d: 0.12 }, { x: 0.42, w: 0.16, d: 0.12 }] }, // a tractor front: three ribs
   ribbed: { section: 3.2, depth: 0, count: 0, crown: [{ x: -0.46, w: 0.2, d: 0.055 }, { x: 0, w: 0.2, d: 0.055 }, { x: 0.46, w: 0.2, d: 0.055 }] }, // an old tractor's front (#2343): three broad shallow ribs with a groove between
   allTerrain: { section: 4, depth: 0.14, count: 26 }, // a Tor's or Crag's or a UTV's: two staggered rows of blocks with a zigzag between, and shoulders
+  trail: { section: 4, depth: 0.075, count: 26, bead: 0.02 }, // an old truck's (#2345): narrow, small blocks close together in waving rows, and blocks over the shoulder
   road: { section: 5, depth: 0.05, count: 40, crown: [{ x: -0.32, w: 0.09, d: -0.06 }, { x: 0.32, w: 0.09, d: -0.06 }] }, // a car's: grooves round it, sipes on the shoulders
 };
 
@@ -173,6 +174,13 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           block(i, s > 0 ? 0 : 0.5, { x: s * W * 0.15, w: W * 0.26, l: depth * 3.2, yaw: -s * 0.18 });
           block(i, s > 0 ? 0.5 : 0, { x: s * W * 0.38, w: W * 0.2, l: depth * 3.4, lean: s * 0.45, out: depth * 0.25 });
           break;
+        case 'trail': {
+          const l = ((Math.PI * 2 * radius) / n) * 0.76;
+          block(i, 0, { x: s * W * 0.095, w: W * 0.165, l, yaw: s * 0.3, taper: 0.9 });
+          block(i, 0.5, { x: s * W * 0.27, w: W * 0.15, l, yaw: -s * 0.3, lean: s * 0.06, out: depth * 0.06, taper: 0.9 });
+          block(i, 0, { x: s * W * 0.415, w: W * 0.13, l, lean: s * 0.45, out: depth * 0.75, taper: 0.9 });
+          break;
+        }
         case 'road':
           block(i, 0, { x: s * W * 0.43, w: W * 0.16, l: ((Math.PI * 2 * radius) / n) * 0.7, lean: s * 0.5, out: depth * 0.3, taper: 0.95 });
           break;
