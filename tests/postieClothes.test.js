@@ -157,6 +157,38 @@ describe('Bev\'s uniform and her satchel, put right', () => {
     }
   }, 60000);
 
+  it('has no crack along the foot of her shorts\' waistband for her red polo to show through as she squats, and the polo\'s tail ends inside the band (#1562)', async () => {
+    const { buildShorts, SHORTS } = await import('../src/npc/shorts.ts');
+    const { openEdges } = await import('../src/npc/garmentMesh.ts');
+    const { rig } = bevIn(DRY);
+    const { shell } = buildShorts(outfits.bodyData(rig, outfits.bodyMesh(rig)));
+    const seam = shell.verts.filter((v) => v.edge === 'band' && !v.apart);
+    const off = (a, b) => Math.hypot(...a.bind.map((x, k) => x - b.bind[k]));
+    // The two sides of the line have points of their own there: where they stand apart, triangles join them.
+    const parted = (v) => Math.min(...seam.filter((o) => !!o.outside !== !!v.outside).map((o) => off(o, v)));
+    expect(seam.filter((v) => parted(v) > 0.0005).length).toBeGreaterThan(5); // they do part, across her back
+    const cracks = openEdges(shell).map((e) => e.map((i) => shell.verts[i])).filter((e) => e.every((v) => v.edge === 'band' && !v.apart) && e.some((v) => parted(v) > 2e-5));
+    expect(cracks.map((e) => e.map((v) => v.rest.map((x) => x.toFixed(3)).join(' ')).join(' > '))).toEqual([]);
+    for (const [, weather] of WEATHERS) expect(postieOutfit(weather).outfit.poloCut.hemDrop).toBeLessThan(SHORTS.band - 0.01);
+  });
+
+  it('runs the hem band of the mover\'s work jacket and her own waterproof level round them, with no lump over a hip (#1562)', async () => {
+    const polo = await import('../src/npc/polo.ts');
+    const { CharacterRig } = await import('../src/npc/characterRig.ts');
+    const { ROLES } = await import('../src/npc/roles.ts');
+    const { POSTIE } = await import('../src/world/postRound.ts');
+    for (const [cut, height] of [['WORK_JACKET', ROLES.mover.height], ['WATERPROOF', POSTIE.height]]) {
+      const rig = new CharacterRig(gltf, height);
+      outfits.applyOutfit(rig, outfits.OUTFITS.farmPolo);
+      const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
+      const { shell } = polo.buildTop(data, polo[cut]);
+      const arm = (v) => v.weights.reduce((s, [b, w]) => s + (/Arm|Hand/.test(data.boneNames[b]) ? w : 0), 0);
+      const top = shell.verts.filter((v) => v.edge === 'hemBand' && !v.apart && arm(v) < 0.5).map((v) => v.rest[1]);
+      expect(top.length, cut).toBeGreaterThan(50);
+      expect(Math.max(...top) - Math.min(...top), cut).toBeLessThan(0.003); // it was 17 mm, all at her right hip
+    }
+  });
+
   it('stands her collar as high on one side as the other', () => {
     for (const [name, weather] of WEATHERS) {
       const { rig } = bevIn(weather);

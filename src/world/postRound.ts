@@ -41,6 +41,7 @@ export type PostieOutfit = {
   boots: string;
   logo: { horn: boolean; across: number; down: number; width: number; height: number; grid: number };
   levelCollar: boolean;
+  poloCut: { hemDrop: number };
   jumper?: string;
   fleece?: boolean;
   coat?: string;
@@ -104,6 +105,8 @@ const SHORTS = '#1f2a44';
 const BOOTS = '#17181a'; // black walking boots: in the model's slip-ons the ends of its jeans, painted as her bare legs, stood off her ankles as cuffs (#1553)
 // The post's horn on her polo's chest (world/postHorn.ts), not the farm's hare: on her right, where her satchel's strap, from her left shoulder, never crosses it.
 const HORN = { horn: true, across: -0.08, down: 0.085, width: 0.04, height: 0.04, grid: 9 };
+// Her polo's tail stops inside her waistband: at the girls' 3.5 cm its edge came through the back of her shorts as she squats, red on navy (#1562).
+const SHORT_TAIL = { hemDrop: 0.018 };
 
 /**
  * What she has on today, for the weather: her red uniform polo always and navy shorts and black boots in any weather (the post's way), her navy fleece over the polo when it
@@ -122,6 +125,7 @@ export function postieOutfit(
     boots: BOOTS,
     logo: HORN,
     levelCollar: true,
+    poloCut: SHORT_TAIL,
     style: { kind: 'polo', ponytail: true, band: POSTIE.band }, // her hair tied back every day (outfit.js `addPonytail`)
     ...(fleece ? { jumper: FLEECE, fleece: true } : {}),
     ...(jacket ? { coat: JACKET, waterproof: true } : {}),
