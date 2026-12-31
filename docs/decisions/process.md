@@ -1516,3 +1516,11 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - `tools/upToDate.sh` now pulls the main checkout itself. Two sessions had stopped on it with nothing for Jamie to decide, and he said: "You pull it then", then "Don't ask me from now on, just do it".
 - It only fast-forwards, and only when that checkout is on `main`. A file changed there that the pull would overwrite, a commit of its own or another branch makes it stop and say which, with nothing touched. All three were tried on a scratch repository.
 - When it pulls, it says so, and the session reads the command's file again, as what it was started with may be old.
+
+## Ready before certifying, and the likeliest failures first (31 December 2026)
+
+- **Why.** In the last seven days 59 of 182 certified runs failed, 316 of 1,371 minutes, and a failure at the unit tests came about four minutes in. Jamie: "We can be clever about the certified runs surely, and only run them when we're VERY SURE that everything is ready".
+- **Before the queue.** `certify` refuses a branch behind `origin/main` or one whose recheck isn't on its issue, as either means a second run. If GitHub can't be asked it says so and carries on.
+- **What failed.** Of the 17 failed unit runs whose branch could still be compared, the tests whose imports reach the change were about 600 of 1,204 files for a usual branch, so running "related" first is half the run. At least five named a speed test, and others a test that reads the whole source (`keyWords`, `glossary`, `kitsByThing`), which no import leads to.
+- **The order.** The changed tests, the last run's failures and the whole-source tests go first, then the rest, then the two speed tests alone. Every file still runs, once.
+- **Not done.** The rest isn't stopped at its first failure: that would show one fault a run, and each fix starts the run again. Failures in the smoke test (20 of the 59) aren't helped by this but for the rebase and the recheck.
