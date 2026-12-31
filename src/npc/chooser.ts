@@ -129,6 +129,7 @@ export const OFFER_KINDS: Record<string, OfferKind | undefined> = {
   makeUpTea: { label: 'take her friend a cup of tea to make up', satisfies: { company: 1, purpose: 0.4 } },
   makeUpQuad: { label: 'offer her friend her own quad to make up', satisfies: { company: 1, purpose: 0.4 } },
   moverWatch: { label: 'watch the mover load or unload a vehicle', satisfies: { purpose: 0.6, excitement: 0.5, company: 0.2 }, pace: 'brisk' },
+  meetPost: { label: 'go and meet the post at the barn door', satisfies: { purpose: 0.6, company: 0.8, excitement: 0.5 }, pace: 'brisk' },
   lift: { label: 'go a long way: ask you for a lift, or take a quad', satisfies: { purpose: 0.6, rest: 0.1 }, pace: 'brisk' },
   tagAlong: { label: 'tag along with her friend', satisfies: { company: 0.8, purpose: 0.5 }, pace: 'brisk' },
 };

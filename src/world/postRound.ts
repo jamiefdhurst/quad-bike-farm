@@ -62,7 +62,12 @@ export const DEFAULT_POST_PARAMS = {
   waveEvery: 45, // s before she waves at the same one again
   waveSeconds: 2.2, // s a wave lasts
   waveSpeedMax: 11, // m/s: faster than this she keeps both hands on the wheel
-  chatRange: 30, // m: Jess within this of the barn door has a word with her there
+  chatRange: 30, // m: Jess within this of the barn door comes over to meet her there, or has a word from where she is (Amy the same, without coming over)
+  meetWeight: 4, // how keen Jess is to come over to the barn door as the van stops, against the rest of what she might do (npc/meetPost.ts, #1557)
+  meetAhead: 1.6, // m in front of Bev Jess stands to meet her, facing her over the parcel
+  meetThere: 1.5, // m from that spot that counts as there
+  noticeSeconds: 8, // s Bev gives Jess, near and free, to choose to come over before she has the word with her from where she is
+  fetchSeconds: 30, // s Bev keeps her word for Jess while she is off fetching a jumper or a coat, before she turns to Amy or you
   greetRange: 14, // m: you within this of the barn door get a word from her (when Jess isn't there)
   chatHoldSeconds: 14, // s at most she stays at the door for the word with Jess
   warmFrom: 15, // °C: from this she is in her polo alone; under it, her fleece over it
@@ -81,6 +86,11 @@ export const POST_PARAM_RANGES = {
   waveSeconds: [0.5, 6, 0.1],
   waveSpeedMax: [2, 20, 0.5],
   chatRange: [5, 80, 1],
+  meetWeight: [0, 10, 0.1],
+  meetAhead: [0.8, 4, 0.1],
+  meetThere: [0.5, 4, 0.1],
+  noticeSeconds: [0, 30, 1],
+  fetchSeconds: [0, 60, 1],
   greetRange: [3, 40, 1],
   chatHoldSeconds: [3, 40, 1],
   warmFrom: [0, 30, 1],
@@ -169,6 +179,14 @@ export function postRoutes(van: Van, door: XZ): { toDoor: XZ[]; toCab: XZ[] } {
   return { toDoor, toCab };
 }
 
+/** Where Jess stands to meet her (#1557): `ahead` metres in front of her as she stands at the barn door, the parcel between them, facing her. */
+export function meetSpot(van: Van, door: XZ, ahead: number = DEFAULT_POST_PARAMS.meetAhead): XZ & { facing: number } {
+  const { toDoor } = postRoutes(van, door);
+  const from = toDoor[toDoor.length - 2];
+  const facing = Math.atan2(door.x - from.x, door.z - from.z);
+  return { x: door.x + Math.sin(facing) * ahead, z: door.z + Math.cos(facing) * ahead, facing: Math.atan2(-Math.sin(facing), -Math.cos(facing)) };
+}
+
 /**
  * The steps of the post's call once the van has stopped at the barn (`van` { x, z, yaw } where it stands), in traffic.ts's step language plus `act`:
  * { type: 'act', act, seconds, doors: { driver | back: curve }, startEvent, endEvent, carry }. Acts: climbOut, stepBack, openBack, reach, shutBack, putDown, stepUp, climbIn. One with `from` moves her
@@ -187,7 +205,7 @@ export function postSteps(van: Van, door: XZ): PostStep[] {
     { type: 'act', act: 'shutBack', seconds: 'backShutSeconds', doors: { back: 'shut' }, endEvent: 'backShut', at: w(VAN_SPOTS.back) },
     { type: 'walk', to: toDoor },
     { type: 'act', act: 'putDown', seconds: 'putDownSeconds', carry: false, endEvent: 'parcel', at: door },
-    { type: 'wait', seconds: 'parcelSeconds', event: 'atDoor', at: door, hold: 'chatHoldSeconds' }, // a word with Jess, or with you, keeps her here
+    { type: 'wait', seconds: 'parcelSeconds', event: 'atDoor', at: door, hold: 'chatHoldSeconds' }, // a word, or Jess on her way over for one, keeps her here
     { type: 'walk', to: toCab },
     ...cabIn(van),
     { type: 'event', event: 'started' }, // the engine on and the handbrake off

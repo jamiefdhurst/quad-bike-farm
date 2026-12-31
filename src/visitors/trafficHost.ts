@@ -19,7 +19,8 @@ import { RollingRoadHost } from './rollingRoadHost.ts';
 import { DeliveryHost } from './deliveryHost.ts';
 import { CollectionHost } from './collectionHost.ts';
 import { LANE_TARMAC_LIFT } from '../world/props.ts';
-import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, POSTIE } from '../world/postRound.ts';
+import { DEFAULT_POST_PARAMS, POST_PARAM_RANGES, validJoke, tellJoke, meetSpot, POSTIE } from '../world/postRound.ts';
+import { MeetPost, type PostGirl, type WordWith } from '../npc/meetPost.ts';
 import { POSTIE_VOICE } from '../npc/postieLines.ts';
 import { CompanionSounds } from '../audio/companionAudio.ts';
 import { VanAudio, DEFAULT_VAN_SOUND, VAN_SOUND_RANGES } from '../audio/vanAudio.ts';
@@ -43,8 +44,11 @@ import type { RoadGame, RoadGirl, RoadUnit, Later } from './rollingRoadHost.ts';
 
 type XZ = { x: number, z: number };
 
-/** A girl as the traffic reads her: the rolling road's, and on a quad or not (the turn-round's). */
-export type TrafficGirl = RoadGirl & { quad: unknown };
+/** A girl as the traffic reads her: the rolling road's, on a quad or not (the turn-round's), and coming to meet the post. */
+export type TrafficGirl = RoadGirl & PostGirl & { quad: unknown };
+
+/** The barn's rail as the post reads it: what each girl is off fetching from it (npc/jumpers.ts). */
+interface Rail { pending: Record<string, { kind: string } | undefined> }
 
 /** A farm vehicle as the traffic, the rolling road and the mover read it. */
 export type TrafficUnit = MoverUnit & RoadUnit;
@@ -76,6 +80,8 @@ export interface TrafficGame {
   weather?: { temperature: number, rain: number, frost: number } | null;
   farm?: { day: number, save?: Record<string, unknown> | null } | null; // post, checked by restorePost
   drag?: { active: boolean } | null;
+  jumpers?: Rail | null;
+  coats?: Rail | null;
   interaction: RoadGame['interaction'];
   notice(kind: string, at: { x: number, y: number, z: number }, o: { key: string, strength: number }): void;
   spares: { deliver(): boolean };
@@ -113,6 +119,7 @@ export class TrafficHost {
   declare surfaceAt: ReturnType<typeof createSurfaceSampler>;
   declare joke: Joke;
   declare chatting: boolean;
+  declare meet: MeetPost;
   declare bevSaid: Map<string, number>;
   declare bevLast: Map<string, string>;
   declare bevLines: () => number;
@@ -149,6 +156,12 @@ export class TrafficHost {
     this.surfaceAt = createSurfaceSampler(world);
     this.restorePost(game.farm?.save?.post); // where the joke had got to, kept by the farm (farm/farmSave.ts); a fresh one on a new farm
     this.chatting = false; // a word at the barn door is going on: she stays for it
+    this.meet = new MeetPost(this.postParams, {
+      get girls() { return game.companions; },
+      get you() { return game.player.position; },
+      fetching: (id) => [game.jumpers, game.coats].some((rail) => rail?.pending[id]?.kind === 'fetch'),
+      stay: () => this.params.parcelSeconds,
+    }); // Jess coming to the barn door for it, and who Bev has it with (#1557)
     this.bevSaid = new Map(); // line kind -> game seconds when she last said it
     this.bevLast = new Map(); // line kind -> the text, so it isn't said twice running
     this.bevLines = stream(game.seed, 'bevLines'); // which of a kind of line she says
@@ -295,10 +308,11 @@ export class TrafficHost {
       holdVisits: !!drag,
       gate: road ? { get isOpen() { return road.isOpen; }, set: (open) => road.set(open, blockers).ok } : undefined,
       watchers: this.postWatchers(),
-      holdAtDoor: this.chatting,
+      holdAtDoor: this.chatting || this.meet.holding,
     };
     this.traffic.day = g.farm?.day ?? null;
     for (const e of this.traffic.update(dt, ctx)) this.onEvent(e);
+    this.lookAtDoor(dt);
     this.road.update(dt, ctx);
     this.mover.update(dt, ctx);
     this.collector.update(dt, ctx);
@@ -398,42 +412,38 @@ export class TrafficHost {
     return seconds;
   }
 
+  /** All the while Bev is at the barn door she looks for someone to have her word with (npc/meetPost.ts, #1557); once she has turned back to her cab, she doesn't. */
+  lookAtDoor(dt: number): void {
+    const visit = this.traffic.visit;
+    if (this.meet.door && (visit?.kind !== 'post' || (this.meet.waited !== null && visit.current?.type !== 'wait'))) this.meet.end();
+    const who = this.meet.update(dt, this.chatting);
+    if (who) this.wordAtDoor(who, this.places.door);
+  }
+
   /**
-   * She has put the parcel down at the barn door: a word with Jess if she is near and free to talk (the running joke, a step a day), else a word with Amy, else
-   * with you if you are near. She stays at the door while it goes on (`holdAtDoor`).
+   * A word at the barn door with Jess (the running joke, a step a day), Amy or you, whichever `meet` says is there and free. She stays at the door while it
+   * goes on (`holdAtDoor`).
    */
-  wordAtDoor(at: XZ): void {
+  wordAtDoor(who: WordWith, at: XZ): void {
     const g = this.g;
-    const p = this.postParams;
-    const near = (c: TrafficGirl | undefined, r: number): boolean | undefined => c && Math.hypot(c.root.position.x - at.x, c.root.position.z - at.z) < r && c.availability().canRemark;
-    const jess = g.companions.find((c) => c.character.id === 'jess');
-    const amy = g.companions.find((c) => c.character.id === 'amy');
     const done = (after: number): number => this.later.push({ left: after, run: () => (this.chatting = false) });
-    if (near(jess, p.chatRange)) {
-      g.notice('traffic', { x: at.x, y: g.world.groundHeightAt(at.x, at.z) + 1.5, z: at.z }, { key: 'visitor', strength: 1 }); // she turns to look
-      const { step, again } = tellJoke(this.joke, g.farm?.day ?? 0);
-      this.chatting = true;
-      this.lastEvent = again ? 'Bev had a word with Jess (no news since this morning)' : `Bev and Jess: the wellies, step ${step + 1}`;
-      if (again) {
-        done(this.bevSay('jokeAgain') + 0.5);
-        return;
-      }
-      if (!jess) throw new TypeError('Jess is not here'); // (near her) her voice threw
-      const said = jess.voice.say(`postJoke${step}`, { force: true });
-      const first = said ? Math.max(1.5, jess.voice.lastSeconds || 2.5) : 0;
-      this.later.push({ left: first + 0.4, run: () => done(this.bevSay(`joke${step}`) + 0.6) });
+    this.chatting = true;
+    if (who !== 'jess') {
+      done(this.bevSay(who === 'amy' ? 'greetAmy' : 'greetYou') + 0.5);
       return;
     }
-    if (near(amy, p.chatRange)) {
-      this.chatting = true;
-      done(this.bevSay('greetAmy') + 0.5);
+    const jess = g.companions.find((c) => c.character.id === 'jess');
+    if (!jess) throw new TypeError('Jess is not here'); // (she was picked)
+    g.notice('traffic', { x: at.x, y: g.world.groundHeightAt(at.x, at.z) + 1.5, z: at.z }, { key: 'visitor', strength: 1 }); // she turns to look
+    const { step, again } = tellJoke(this.joke, g.farm?.day ?? 0);
+    this.lastEvent = again ? 'Bev had a word with Jess (no news since this morning)' : `Bev and Jess: the wellies, step ${step + 1}`;
+    if (again) {
+      done(this.bevSay('jokeAgain') + 0.5);
       return;
     }
-    const you = g.player.position;
-    if (Math.hypot(you.x - at.x, you.z - at.z) < p.greetRange) {
-      this.chatting = true;
-      done(this.bevSay('greetYou') + 0.5);
-    }
+    const said = jess.voice.say(`postJoke${step}`, { force: true });
+    const first = said ? Math.max(1.5, jess.voice.lastSeconds || 2.5) : 0;
+    this.later.push({ left: first + 0.4, run: () => done(this.bevSay(`joke${step}`) + 0.6) });
   }
 
   /** What the farm keeps of the post: the running joke with Jess (farm/farmSave.ts). */
@@ -461,6 +471,7 @@ export class TrafficHost {
     } else if (e.type === 'arrived') {
       const v = this.traffic.visit;
       this.lastEvent = `${v?.kind} arrived at the barn`;
+      if (v?.kind === 'post') this.meet.start(places.door, meetSpot(v.drive, places.door, this.postParams.meetAhead)); // Jess may come over (npc/meetPost.ts, #1557)
       // (an arrival always says where)
       g.notice('traffic', at(e.x ?? NaN, e.z ?? NaN), { key: 'visitor', strength: 1 });
       this.remark(v?.kind === 'post' ? 'postVan' : 'neighbourCalls', e, 0.9);
@@ -517,7 +528,7 @@ export class TrafficHost {
       return true;
     }
     if (e.type === 'atDoor') {
-      this.wordAtDoor({ x: e.x ?? NaN, z: e.z ?? NaN }); // (she is at the door: it says where)
+      this.meet.reached();
       return true;
     }
     if (e.type === 'started') {
@@ -612,7 +623,7 @@ export class TrafficHost {
     const v = this.traffic.visit;
     const doing = v?.kind === 'post' ? v.driver.action?.kind ?? (v.driver.walking ? 'walking' : v.current?.type ?? 'driving') : 'not here';
     const wears = this.view.rigs.post?.figure.wears?.join(', ') ?? 'not dressed yet';
-    return `${POSTIE.name}: ${doing}; wears ${wears}; the wellies joke at step ${this.joke.step + 1} of 8, told ${this.joke.told} times${this.lastBev ? `; last said "${this.lastBev}"` : ''}`;
+    return `${POSTIE.name}: ${doing}; wears ${wears}; ${this.meet.describe()}; the wellies joke at step ${this.joke.step + 1} of 8, told ${this.joke.told} times${this.lastBev ? `; last said "${this.lastBev}"` : ''}`;
   }
 
   debugKids(count?: number): boolean {
@@ -640,7 +651,7 @@ export const trafficFeature = defineFeature({
   tier: 'every',
   why: 'moves',
   needs: [
-    'RAPIER', 'audioHub', 'camera', 'companions', 'daylight', 'drag', 'farm', 'farmSeed', 'hud', 'interaction', 'looksAhead', 'market',
+    'RAPIER', 'audioHub', 'camera', 'coats', 'companions', 'daylight', 'drag', 'farm', 'farmSeed', 'hud', 'interaction', 'jumpers', 'looksAhead', 'market',
     'models', 'notice', 'physics', 'player', 'refreshMarketViews', 'renderer', 'roles', 'scene', 'seed', 'spares', 'specsById', 'units',
     'updateSmokeScale', 'weather', 'world',
   ],

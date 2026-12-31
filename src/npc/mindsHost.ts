@@ -15,6 +15,7 @@ import { GAZE_PARAMS, EYE_GAZE_PARAM_RANGES } from './eyeGaze.ts';
 import { DEFAULT_CALL_PARAMS, CALL_PARAM_RANGES, callThem, callSummary, type CallAnswer } from './callThem.ts';
 import { nearestNamedSpot } from './spotNames.ts';
 import { underCover } from './soaking.ts';
+import type { MeetPost } from './meetPost.ts';
 import { MoverWatchHost, type MoverWatchGame } from './moverWatchHost.ts';
 import { GirlShedHost, type GirlShedGame } from './girlShedHost.ts';
 import { DEFAULT_FAR_WALK_PARAMS, FAR_WALK_PARAM_RANGES, splitFar, liftOffer, howShePlans, liftDrop, onTheWay } from './farWalk.ts';
@@ -64,7 +65,7 @@ export interface MindsGame extends MoverWatchGame, GirlShedGame {
   guard: { run(name: string, fn: () => void): void };
   favour: GirlShedGame['favour'] & { setWant(id: string, want: number): void };
   weather: { def: { sky: { sunIntensity: number } }, rain: number, sunUp: number, target: number, warmth: number, chill: number };
-  trafficHost: NonNullable<MoverWatchGame['trafficHost']> & { kidsWatching: boolean, kidsParams: Parameters<typeof showOffBoost>[2], girlChose(c: Girl, key: string): void };
+  trafficHost: NonNullable<MoverWatchGame['trafficHost']> & { kidsWatching: boolean, kidsParams: Parameters<typeof showOffBoost>[2], girlChose(c: Girl, key: string): void, meet: Pick<MeetPost, 'offers' | 'take'> };
   lessonGirls(ridden: Ridden | null | undefined): string[];
   askBeforeGoing(c: Girl, pick: Taken, planned: Taken | null): boolean;
   world: MoverWatchGame['world'] & GirlShedGame['world'] & {
@@ -483,6 +484,7 @@ export class MindsHost {
       ...mine(g.girlBench.offers(g.girlBenchContext()), (o) => g.handleGirlBench(g.girlBench.take(o))),
       ...mine(g.trailerGuide.offers(g.trailerGuideContext(ridden)), (o) => g.handleTrailerGuide(g.trailerGuide.take(o))),
       ...mine(this.moverWatch.offers(), (o) => this.moverWatch.take(o)),
+      ...mine(g.trafficHost.meet.offers(), () => g.trafficHost.meet.take()), // Jess coming over to meet the post at the barn door (npc/meetPost.ts, #1557)
       ...mine(this.girlShed.offers(), (o) => this.girlShed.take(o)),
       ...mine(g.workLight.offers(g.workLightContext(c)), (o) => {
         c.voice.say('workLightOffer', { urgent: true, force: true });
