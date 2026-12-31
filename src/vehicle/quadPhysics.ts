@@ -434,6 +434,7 @@ export class QuadPhysics {
     this.body.setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w }, true);
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+    this.syncTail(); // update() isn't run while it is held
   }
 
   reset(x: number, y: number, z: number, yaw: number): void {

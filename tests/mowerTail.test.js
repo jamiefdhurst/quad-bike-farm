@@ -120,6 +120,16 @@ describe('the mower with its collector on (#2342)', () => {
     expect(Math.abs(behind(mower) - at)).toBeLessThan(0.1); // a step behind it
   });
 
+  it('goes with it while a trailer holds it', () => {
+    const { world, mower } = farm(MOWER_LAYOUT);
+    const at = behind(mower);
+    for (let i = 0; i < 5; i++) {
+      mower.pin({ x: 20, y: 1, z: 4 }, { x: 0, y: 1, z: 0, w: 0 });
+      world.step();
+    }
+    expect(behind(mower)).toBeCloseTo(at, 3);
+  });
+
   it('is spawned and parked with room for all of it', () => {
     expect(footprint('clipper').hz).toBeGreaterThan(MOWER_TAIL + 0.1);
     expect(footprint('farm300')).toEqual({ hx: 0.9, hz: 1.5 });
