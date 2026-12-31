@@ -2118,4 +2118,7 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **The speedo has no maker's name,** as the real one's hasn't.
 - **From far off** its cables, small castings and the chain in its case are left out, and what stands inside its outline casts no shadow. Its swing arm has a paint of its own, a shade off the racks', so the two aren't merged and drawn on together from the village: with them the street was over its triangles.
 - **Tests measured again:** `shepherdBody.test.js` (her height is taken from her seat and not from its anchor, as the seat has a hump under her; and the seat reaches 4 cm or more behind her anchor and not 10, as the real one stops 5.4 cm behind it), `ploverBody.test.js` (the fender test went with the fender), `partsInTheAir.js` and `yardPick.test.js` for the new parts. The plug's and the dipstick's texts in `handJob.ts` say where they are now.
-- **Cost:** 97 draw calls (101 before), 37,996 triangles (37,450), 32 materials (32).
+- **Its rims** are 6 cm wide in front and 7.4 behind, dull alloy, the tyre's foot drawn in to them (`foot` in `TREAD_KINDS`). They were first as wide as the tyres in chrome, and their insides showed as a broad white band.
+- **Its tank sits astride the frame's top tube:** the tunnel under it opens at the nose (`roof` in `AG_TANK`), and the tube leaves the headstock 2.5 cm lower than it did, as it went in through the paint.
+- **It leans whole:** in a turn its body, stands and both seats roll together (`tests/shepherdStand.test.js`).
+- **Cost:** 99 draw calls (101 before), 37,996 triangles (37,450), 32 materials (32).
