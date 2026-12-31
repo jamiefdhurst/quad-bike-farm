@@ -3148,3 +3148,13 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **The pavement's back edge** had no face, so you saw in under the flags to a lamp post's foot. It has an edging of the kerb's stone now, the length of the street.
 - **Out of the rain** (the same day). `World.covered` knows both shelters, so no rain or snow falls inside one and a girl in one is under a roof. The snow coat asks `snowCovered` instead, which leaves them out: it takes a low mesh under a roof to be indoors, and would have left the shelter's own roof bare.
 - **The puddle ice's cracks are drawn at load** (`src/world/puddleIceView.ts`). Drawn at the first crack, they were built in a frame of play, which failed this item's smoke test on a branch that doesn't touch them.
+
+## Bev as matt as the girls, her waterproof, her boots and her hands on the parcel (#1553)
+
+- **The shine was the wax jacket.** Her skin, polo, shorts and hair already had the girls' materials (roughness 0.85 to 0.92). Her cold and wet layer was the girls' wax jacket in the post's red: roughness 0.42, right for dull green waxed cotton and like vinyl in bright red, with brass studs and a brown cord collar.
+- **Her own waterproof and fleece** (`WATERPROOF` and `FLEECE` in `src/npc/polo.ts`, roughness 0.9 and 1): a zip drawn along its tape, a stand collar, cuffs, pockets (flapped on the jacket, welted on the fleece) and the horn. They are still built as the `coat` and the `jumper`, so what tucks under what is unchanged. The girls' own jackets are as they were.
+- **One horn.** The roundel on her Crag's doors moved to `src/world/postHorn.ts` and is drawn on her polo, fleece and waterproof too. Her polo had the farm's hare on it.
+- **The cuffs were the model's jeans.** Bare legs are the model's jeans painted as skin, and their flared hems stood out over her slip-on shoes. The girls' wellies hide theirs. She has black boots now, and her legs stop being drawn inside them (`LEG_STOPS.boots`).
+- **Her hands go where the parcel is.** The old pose reached for points her arms couldn't get to and then centred the parcel between her hands, which put them inside it. Now her wrists are worked out from `PARCEL`'s size, and the parcel hangs from her left hand, which never leaves it. Her right hand comes off to shut the van's door.
+- **She squats to put it down,** her feet kept on the ground, and it stays where she let go of it. It used to vanish for about half a second before the one at the door appeared.
+- **The look bench stands people up** (`src/debug/benchFigures.ts`): `bev`, `bevFleece`, `bevJacket`, and the first and last beside Amy.
