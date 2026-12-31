@@ -49,8 +49,8 @@ export const AG_SEAT_SPLIT = 5;
 /** The strap across the seat for her hands (fixed points). */
 export const AG_STRAP = { z: -0.4, y: 0.839, half: 0.1 };
 
-/** The tank from its tail forward: z, the top, the half width, the height it is widest at, and the underside. */
-export const AG_TANK = {
+/** The tank from its tail forward: z, the top, the half width, the height it is widest at, the underside, and the roof of the tunnel under it where the frame's top tube comes out. */
+export const AG_TANK: { stations: readonly { z: number; y1: number; w: number; mid: number; y0: number; roof?: number }[]; cap: { x: number; z: number; r: number } } = {
   stations: [
     { z: -0.142, y1: 0.806, w: 0.090, mid: 0.752, y0: 0.703 },
     { z: -0.108, y1: 0.846, w: 0.106, mid: 0.770, y0: 0.700 },
@@ -58,10 +58,10 @@ export const AG_TANK = {
     { z: 0.000, y1: 0.914, w: 0.132, mid: 0.798, y0: 0.722 },
     { z: 0.060, y1: 0.942, w: 0.139, mid: 0.808, y0: 0.726 },
     { z: 0.125, y1: 0.959, w: 0.141, mid: 0.815, y0: 0.708 },
-    { z: 0.180, y1: 0.962, w: 0.136, mid: 0.820, y0: 0.702 },
-    { z: 0.216, y1: 0.950, w: 0.128, mid: 0.826, y0: 0.716 },
-    { z: 0.240, y1: 0.920, w: 0.110, mid: 0.832, y0: 0.750 },
-    { z: 0.250, y1: 0.886, w: 0.082, mid: 0.836, y0: 0.786 },
+    { z: 0.180, y1: 0.962, w: 0.136, mid: 0.820, y0: 0.702, roof: 0.780 },
+    { z: 0.216, y1: 0.950, w: 0.128, mid: 0.826, y0: 0.716, roof: 0.862 },
+    { z: 0.240, y1: 0.920, w: 0.110, mid: 0.832, y0: 0.750, roof: 0.871 },
+    { z: 0.250, y1: 0.886, w: 0.082, mid: 0.836, y0: 0.786, roof: 0.874 },
   ],
   cap: { x: 0.030, z: 0.098, r: 0.038 },
 };

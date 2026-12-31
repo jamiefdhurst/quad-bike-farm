@@ -19,16 +19,17 @@ const BARE = [0, -AG_BARS_AT[1], -AG_BARS_AT[2]] as const;
 
 /** The tank's left half as a net, from its tail forward and from its crown down round to the middle underneath: a broad top, a slope, then a side that leans in under. */
 export function tankNet(): Net {
-  const rows = AG_TANK.stations.map(({ z, y1, w, mid, y0 }): Vec3[] => {
+  const rows = AG_TANK.stations.map(({ z, y1, w, mid, y0, roof = y0 + 0.030 }): Vec3[] => {
     const down = y1 - mid;
     return [
       [0, y1, z], [w * 0.40, y1 - 0.004, z], [w * 0.74, y1 - down * 0.13, z], [w * 0.935, y1 - down * 0.40, z], [w * 0.985, y1 - down * 0.74, z], [w, mid, z],
-      [w * 0.985, mid - (mid - y0) * 0.45, z], [w * 0.90, mid - (mid - y0) * 0.82, z], [w * 0.74, y0, z], [w * 0.38, y0 + 0.018, z], [0, y0 + 0.030, z], // the tunnel over the frame's tube, a round arch
+      [w * 0.985, mid - (mid - y0) * 0.45, z], [w * 0.90, mid - (mid - y0) * 0.82, z], [w * 0.74, y0, z], [w * 0.38, roof - 0.012, z], [0, roof, z], // the tunnel over the frame's tube, a round arch
     ];
   });
   const flat = (row: readonly Vec3[], dz: number, k: number): Vec3[] => { const [, y] = [0, (row[0][1] + row[8][1]) / 2]; return row.map(([x, h, z]): Vec3 => [x * k, y + (h - y) * k, z + dz]); };
+  const shut = (row: readonly Vec3[], dz: number, k: number): Vec3[] => row.map((p, i): Vec3 => { const q = row[row.length - 1 - i]; return [p[0] + (q[0] - p[0]) * k / 2, p[1] + (q[1] - p[1]) * k / 2, p[2] + dz]; }); // its outside met by the tunnel's wall, so the tunnel stays open
   const [tail, nose] = [rows[0], rows[rows.length - 1]];
-  return [flat(tail, -0.004, 0.02), flat(tail, -0.003, 0.82), ...rows, flat(nose, 0.004, 0.72), flat(nose, 0.005, 0.02)];
+  return [flat(tail, -0.004, 0.02), flat(tail, -0.003, 0.82), ...rows, shut(nose, 0.004, 0.30), shut(nose, 0.005, 1)];
 }
 
 /**

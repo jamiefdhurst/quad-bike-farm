@@ -206,7 +206,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => v * v * 5.2, 0.0060, 0.040, (u, v, w) => [-v, u, 0.0580 + w]);
   const guard = up > 0 ? flip(face.scale(-1, 1, 1)) : face;
   put(merged([guard,
-    turned([0, -0.022, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe
+    turned([0, 0.001, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe, in behind the guard
     new THREE.BoxGeometry(0.012, 0.060, 0.030).translate(0.030, long * 0.42, -0.020), new THREE.BoxGeometry(0.012, 0.040, 0.030).translate(0.030, long * 0.86, -0.020),
   ]), CHARCOAL(), can, 'silencer');
   partMark(can, 'exhaustJoint', 0, 0, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)

@@ -120,7 +120,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   const [pz, py] = S.pivot;
   put(merged([
     rod(head(F.head[0]), head(F.head[1]), 0.0225, 12), ...[F.head[0], F.head[1] - 0.010].map((y) => rod(head(y), head(y + 0.010), 0.0265, 12)),
-    bentTube([head(0.915), ...run(F.top.slice(1), () => 0)], 0.0190, { bend: 0.05, steps: 2, radial: 8 }), bentTube([head(0.880), ...run(F.downtube.slice(1), () => 0)], 0.0175, { bend: 0.10, steps: 3, radial: 9 }),
+    bentTube([head(0.890), ...run(F.top.slice(1), () => 0)], 0.0190, { bend: 0.05, steps: 2, radial: 8 }), bentTube([head(0.880), ...run(F.downtube.slice(1), () => 0)], 0.0175, { bend: 0.10, steps: 3, radial: 9 }),
     ...pair([[0.012, 0.706, -0.105], ...run(F.seatRail, (i) => [F.x - 0.010, F.x, 0.060][i])], 0.0110, { bend: 0.05, steps: 2, radial: 6 }),
     ...pair(run(F.seatStay.slice(0, 3), (i) => [0.088, 0.120, 0.124][i]), 0.0120, { bend: 0.05, steps: 2, radial: 6 }), ...[1, -1].map((s) => bentTube(run(F.brace, (i) => s * [0.122, 0.124, s > 0 ? 0.116 : 0.094, F.x][i]), 0.0105, { bend: 0.05, steps: 2, radial: 7 })), // in on the right, behind the silencer
     // The pivot's castings, a plate each side with the arm between them, and the cross tubes.
