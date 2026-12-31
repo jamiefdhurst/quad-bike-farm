@@ -139,9 +139,8 @@ export const PROPORTION_TOLERANCE = 0.08;
  * The RB300's too (1,120 mm, tests/rb300Shape.test.js): its track is the handling's 96 cm against 85 (#2333).
  * The Asp's published length is its body's, bumper to tail (tests/juniorShape.test.js): its tyres stand past both ends, on the real one as well.
  * Its wheels are where its handling has them, 10 cm further apart across it than the real one's 50 (#2336).
- * The mower's steering wheel is where your hands on it are fixed, 7 cm higher than the real one's (tests/mowerShape.test.js), and is measured here with its springs hanging, 5 cm up (#2342).
  */
-export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 }, clipper: { height: 0.11 } };
+export const OUT_ON_PURPOSE: Record<string, Record<string, number> | undefined> = { farm300: { width: 0.13, track: 0.09 }, bruin: { width: 0.11 }, ursa: { width: 0.13, track: 0.16 }, rb300: { track: 0.12 }, asp: { length: 0.09, width: 0.21, track: 0.20 } };
 
 /** What the real sizes kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {

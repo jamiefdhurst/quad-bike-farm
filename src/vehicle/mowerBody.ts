@@ -50,7 +50,7 @@ export const MOWER_NOSE = [
   { y: 0.546, front: 0.846, half: 0.172, back: 0.690 },
   { y: 0.538, front: 0.824, half: 0.166, back: 0.686 }, // and under them the four ribs, set back
 ] as const;
-export const MOWER_GRILLE = { top: 0.530, foot: 0.354, front: [0.812, 0.738], half: [0.164, 0.136], back: [0.690, 0.672], ribs: 4 } as const;
+export const MOWER_GRILLE = { top: 0.530, foot: 0.354, front: [0.812, 0.738], half: [0.164, 0.130], back: [0.690, 0.672], ribs: 4 } as const;
 /** The lamps, side by side in the nose with the badge between: where each one's middle is, and its size. */
 export const MOWER_LAMP = { x: 0.118, y: 0.630, z: 0.862, w: 0.084, h: 0.082 } as const;
 

@@ -36,6 +36,7 @@ export const MOWER_LAYOUT = {
     { name: 'wheel_rr', x: -MOWER_WHEELS.rearX, z: MOWER_WHEELS.rearZ, front: false, radius: MOWER_WHEELS.rearR, y: wheelY(MOWER_WHEELS.rearR) },
   ],
   topY: wheelY(MOWER_WHEELS.rearR),
+  restSag: MOWER_STOOD, // how far its springs go down with it stood on them, as it is drawn (realSizes.ts)
   chassis: { hx: 0.3, hy: 0.2, hz: 0.9, y: 0.3 + MOWER_GROUND_OFFSET },
 };
 
@@ -70,6 +71,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   quad.userData.lensMaterial = lensMat;
   quad.userData.seatMaterial = seatMat;
   quad.userData.steerGain = 1.1;
+  quad.userData.drawnStood = true; // its ad's picture has its wheels up where they stand (vehiclePictures.ts)
   const body = new THREE.Group();
   body.name = 'body';
   quad.add(body);

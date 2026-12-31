@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rod } from './quadGeometry.ts';
 import { box, merged, put } from './quadPieces.ts';
 import { rib, turned } from './barPieces.ts';
-import { agedSteel, blackMat, housing, mmPanel, type MmPanel } from './dashParts.ts';
+import { agedSteel, blackMat, mmPanel, type MmPanel } from './dashParts.ts';
 import { MOWER_DASH_AT, MOWER_FACE, MOWER_STOOD, MOWER_TOWER } from './mowerBody.ts';
 
 // The mower's dash (#2342): the hour meter and its two lamps in a small black panel on the tower's top, which the real one hasn't and the game reads, and on
@@ -36,10 +36,8 @@ export function buildMowerDash(): { group: THREE.Group; face: MmPanel; turn: (on
   panel.scale.setScalar(1.3);
   set.add(panel);
   const face = mmPanel({ ...MOWER_PANEL, z: -0.0070 });
-  const lid = new THREE.Group();
-  housing(lid, { ...MOWER_PANEL, r: 4, material: blackMat, depth: 0.03 });
-  lid.position.z = 0.0286; // sunk into the moulding, its face just under the glass
-  panel.add(lid, face.mesh);
+  put(box(0.0670, 0.0350, 0.0300, 0, 0, 0.0084, 0.0015), blackMat, panel); // sunk into the moulding, its face just under the print
+  panel.add(face.mesh);
   const here = onTowerBack(MOWER_FACE.x, MOWER_FACE.key);
   put(merged([
     turned([0, 0, -0.004], [0, 0, 1], [[0.0170, 0], [0.0170, 0.008], [0.0140, 0.0110], [0.0110, 0.0110]], 14).applyMatrix4(here),

@@ -148,9 +148,9 @@ export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint
     box(0.220, 0.088, 0.300, 0, 0.602, -0.330, 0.004), box(0.250, 0.014, 0.320, 0, 0.560, -0.330, 0.003),
   ]), paint, root);
   const L = [...MOWER_TOP].reverse();
-  const cap = fairNet(L.map(([z, y]): Vec3[] => [[0, y + 0.002, z], [0.062, y + 0.0015, z], [0.112, y, z], [0.131, y - 0.005, z], [0.1425, y - 0.016, z], z > 0.13 ? [0.1440, y - 0.022, z] : [0.1485, y - 0.034, z]]), { along: 1, across: 1 });
+  const cap = fairNet(L.map(([z, y]): Vec3[] => [[0, y + 0.002, z], [0.062, y + 0.0015, z], [0.112, y, z], [0.131, y - 0.005, z], [0.1425, y - 0.016, z], z > 0.13 || z < -0.05 ? [0.1450, y - 0.022, z] : [0.1485, y - 0.034, z]]), { along: 1, across: 1 });
   // Its side runs on down between the tower's plate and the bonnet.
-  const band: Vec3[][] = [[-0.010, 0.902, 0.098], [0.014, 0.870, 0.146], [0.050, 0.830, 0.148], [0.075, 0.800, 0.150], [0.086, 0.785, 0.147], [0.158, 0.680, 0.196], [0.226, 0.602, 0.240]].map(([z, y, to]): Vec3[] => [[0.1440, y, z - 0.004], [0.1436, y, (z + to) / 2], [0.1385, y, to]]);
+  const band: Vec3[][] = [[[0.1436, 0.880, 0.002], [0.1425, 0.903, 0.064], [0.1385, 0.890, 0.128]], ...[[0.014, 0.866, 0.146], [0.050, 0.830, 0.148], [0.075, 0.800, 0.150], [0.086, 0.785, 0.147], [0.158, 0.680, 0.196], [0.226, 0.602, 0.240]].map(([z, y, to]): Vec3[] => [[0.1440, y, z - 0.004], [0.1436, y, (z + to) / 2], [0.1385, y, to]])];
   const top = put(merged([
     bothSides(merged([netSkin(cap, { crease: 0.7 }), turnedEdge(cap, 'first', { thick: 0.003, back: 0.006 }), turnedEdge(cap, 'end', { thick: 0.003, back: 0.006 }), netSkin(band)])),
     // Two ridges moulded along it each side of the column, and the cover on the tunnel with the handle to lift it by.

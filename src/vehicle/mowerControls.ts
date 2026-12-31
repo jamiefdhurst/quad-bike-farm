@@ -71,7 +71,7 @@ export function addMowerLevers(root: THREE.Object3D, MAT: MatSet, chokeSign: THR
   const arm: Vec3[] = [[0, -0.012, 0], [0.012, 0.030, 0], [0.050, 0.066, 0], [0.108, 0.100, 0]];
   put(merged([bentTube(arm, 0.0062, { bend: 0.02, steps: 2, radial: 6 }), rod([0, 0, -0.012], [0, 0, 0.012], 0.0110, 10)]), MAT.steel, blade);
   put(turned([0.090, 0.0895, 0], [0.090 + 0.863, 0.0895 + 0.506, 0], LEVER, 12), MAT.plastic, blade);
-  put(box(0.034, 0.010, 0.062, 0.120, 0.913, 0.086, 0.003), MAT.plastic, root); // the slot it comes up through
+  put(turned([0.120, 0.900, 0.086], [0.120, 1, 0.086], [[0.0240, 0], [0.0215, 0.0230], [0.0160, 0.0290], [0.0001, 0.0295]], 12), MAT.plastic, root); // the rubber it comes up through
 
   // The choke's: a black tab standing out of a slot in the tower's back. Its mount's +y runs down it, so the game's pulling down slides it up.
   const slot = onTowerBack(MOWER_FACE.x, MOWER_FACE.choke);
@@ -99,9 +99,9 @@ export function addMowerLevers(root: THREE.Object3D, MAT: MatSet, chokeSign: THR
 
   // The gear and range levers up through the tunnel's top on the right, and the parking brake's down outside it with its spring.
   const stick = (from: Vec3, to: Vec3): THREE.BufferGeometry[] => [rod(from, to, 0.0050, 6)];
-  const knobs: [Vec3, Vec3][] = [[[-0.112, 0.560, -0.030], [-0.124, 0.640, -0.044]], [[-0.112, 0.560, -0.150], [-0.120, 0.616, -0.158]], [[-0.162, 0.400, -0.160], [-0.164, 0.520, -0.176]]];
-  put(merged([...knobs.flatMap(([p, q]) => stick(p, q)), ...Array.from({ length: 7 }, (_, i) => new THREE.TorusGeometry(0.0085, 0.0018, 4, 8).rotateX(Math.PI / 2).translate(-0.1625, 0.412 + i * 0.0075, -0.162)), rod([-0.146, 0.404, -0.160], [-0.170, 0.404, -0.160], 0.0090, 8)]), MAT.steel, root);
-  put(merged([...knobs.map(([p, q]) => turned(q, [q[0] * 2 - p[0], q[1] * 2 - p[1], q[2] * 2 - p[2]], LEVER.map(([r, y]): [number, number] => [r * 0.92, y * 0.86]), 10)), ...[-0.030, -0.150].map((z) => rib(0.018, 0.003, 0.060, -0.112, 0.5605, z))]), MAT.plastic, root);
+  const knobs: [Vec3, Vec3][] = [[[-0.112, 0.560, -0.030], [-0.124, 0.640, -0.044]], [[-0.112, 0.560, -0.088], [-0.122, 0.612, -0.094]], [[-0.162, 0.400, -0.160], [-0.164, 0.520, -0.176]]];
+  put(merged([...knobs.flatMap(([p, q]) => stick(p, q)), ...Array.from({ length: 7 }, (_, i) => new THREE.TorusGeometry(0.0085, 0.0018, 4, 8).rotateX(Math.PI / 2).rotateX(-0.133).translate(-0.1622 - i * 0.0001, 0.412 + i * 0.0075, -0.1616 - i * 0.0010)), rod([-0.146, 0.404, -0.160], [-0.170, 0.404, -0.160], 0.0090, 8)]), MAT.steel, root);
+  put(merged([...knobs.map(([p, q]) => turned(q, [q[0] * 2 - p[0], q[1] * 2 - p[1], q[2] * 2 - p[2]], LEVER.map(([r, y]): [number, number] => [r * 0.92, y * 0.86]), 10)), ...[-0.030, -0.088].map((z) => rib(0.018, 0.003, 0.050, -0.112, 0.5605, z))]), MAT.plastic, root);
 }
 
 /** The fuel tap on the left under the back of the bonnet: a brass body on a strap from the frame, a black lever the game turns, and its hoses. */

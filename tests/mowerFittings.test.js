@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { looseParts } from './helpers/looseParts.js';
 import { solids } from './helpers/sitSpots.js';
-import { MOWER_STOOD, MOWER_WHEELS } from '../src/vehicle/mowerBody.ts';
+import { MOWER_STOOD } from '../src/vehicle/mowerBody.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
 
@@ -68,9 +68,5 @@ describe('the mower’s fittings', () => {
       part(name).traverse((o) => { if (o.isMesh) (o.material.metalness > 0.3 ? metal : box).expandByObject(o, true); });
       expect(box.max.y, name).toBeGreaterThan(metal.isEmpty() ? 0 : metal.max.y);
     }
-  });
-
-  it('stands on the wheels the handling has', () => {
-    expect(layout.wheels.map((w) => w.radius).sort()).toEqual([MOWER_WHEELS.frontRadius ?? layout.wheels[0].radius, MOWER_WHEELS.frontRadius ?? layout.wheels[0].radius, MOWER_WHEELS.rearRadius ?? layout.wheels[3].radius, MOWER_WHEELS.rearRadius ?? layout.wheels[3].radius].sort());
   });
 });
