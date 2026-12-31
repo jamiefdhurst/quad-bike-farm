@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { insideOf } from './facing.ts';
 import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, WATERPROOF, WORK_JACKET, FLEECE, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
@@ -1114,6 +1115,18 @@ const HEEL_ROUND = [[0, 0.018], [0.55, 0.015], [0.85, 0.008]]; // the back of a 
 const ANKLE_BALL = 0.053; // m round her ankle that a boot's foot carries a ball, for the shaft to end on: however she bends it, neither has an open end showing
 
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
+/** The ball round her ankle, without what of it is buried in the boot's foot (`shell`), which nothing ever shows. */
+function ankleBall(ankle: THREE.Vector3, shell: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ball = new THREE.SphereGeometry(ANKLE_BALL, 14, 10).translate(ankle.x, ankle.y, ankle.z).deleteAttribute('uv');
+  const foot = Array.from(shell.toNonIndexed().attributes.position.array);
+  const { position, normal } = ball.attributes;
+  const buried = Array.from({ length: position.count }, (_, i) => insideOf(
+    [position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i) + 1.3e-4, normal.getY(i) + 0.7e-4, normal.getZ(i) - 0.9e-4], foot, -1, 0.5));
+  const all = Array.from(ball.getIndex()?.array ?? []);
+  ball.setIndex(all.filter((_, k) => !all.slice(k - (k % 3), k - (k % 3) + 3).every((i) => buried[i])));
+  return ball;
+}
+
 function addWellies(rig: OutfitRig, color: string, socks: string | null | undefined = null): void {
   const mesh = bodyMesh(rig);
   if (!mesh) return;
@@ -1156,7 +1169,7 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
       fallback: 0.035,
       even: RING_EVEN.foot,
     });
-    const ball = new THREE.SphereGeometry(ANKLE_BALL, 14, 6).translate(ankle.x, ankle.y, ankle.z).deleteAttribute('uv');
+    const ball = ankleBall(ankle, shell);
     const foot = new THREE.Mesh(mergeGeometries([ball, shell]), mat);
     foot.name = `${side.toLowerCase()}WellyFoot`;
     attachToBone(rig, foot, `${side}Foot`);
