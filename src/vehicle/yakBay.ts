@@ -97,7 +97,7 @@ export function buildBedBay(root: THREE.Object3D): THREE.Group {
   }
   box(0.07, 0.12, 0.1, 0.012, m.alloy, -0.27, 0.47, zc - 0.02, 'injectionPump');
   partMark(g, 'throttleCable', -0.27, 0.54, zc - 0.06); // the throttle cable on the pump's lever, for the job by hand (#1466)
-  const pipes = [-0.13, 0, 0.13].map((x, i) => cableGeometry([[-0.27, 0.535, zc - 0.05 + i * 0.025], [-0.25, 0.655, injZ + 0.01 + i * 0.012], [x, 0.655, injZ]], 0.0035, { sag: 0 }));
+  const pipes = [-0.13, 0, 0.13].map((x, i) => cableGeometry([[-0.27, 0.535, zc - 0.05 + i * 0.025], [-0.25, 0.655, injZ + 0.01 + i * 0.012], [x, 0.662, injZ], [x, 0.640, injZ]], 0.0035, { sag: 0 }));
   mesh(merge(pipes), m.steel, g);
   // The inlet manifold on the head's face, and the air cleaner's canister lying across the front of the bay with its hose to it.
   box(0.34, 0.045, 0.04, 0.01, m.alloy, 0, 0.55, E.front - 0.015);
@@ -179,7 +179,7 @@ export function buildBonnetBay(root: THREE.Object3D): THREE.Group {
   partMark(g, 'hoseClip', -0.22, ry + 0.05, rz - 0.03); // its clip on the tank (#1461)
   mesh(topHose.hose, m.rubber, g);
   if (topHose.clamps) mesh(topHose.clamps, m.steel, g);
-  cyl(0.032, 0.012, m.rubber, -0.27, tz + 0.002, 1.1, null, 14); // the grommet it goes through
+  mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.014, 14).rotateX(0.32).translate(-0.266, tz + 0.004, 1.118), m.rubber, g); // the grommet it goes through, on the tub's slope
 
   // The coolant's reserve tank on the left: yellowed translucent plastic with FULL and LOW on its face, its cap and the overflow hose.
   const cx = 0.3;

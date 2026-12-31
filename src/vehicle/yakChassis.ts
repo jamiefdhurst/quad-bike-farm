@@ -23,7 +23,8 @@ export function buildYakSpin(spin: THREE.Object3D, M: Pick<YakMats, 'rubber' | '
   put(tyre(front), M.rubber, spin, 'tyre');
   const turn = (from: number, profile: [number, number][], seg = 28): THREE.BufferGeometry => turned([side * from, 0, 0], [side * (from + 1), 0, 0], profile, seg);
   // The barrel: a rolled lip each side, stepping down to its well.
-  put(turn(-face + 0.02, [[R - 0.016, 0.012], [R + 0.004, 0.006], [R + 0.008, 0], [R + 0.013, 0.004], [R + 0.010, 0.012], [R - 0.010, 0.022], [R - 0.024, 0.055], [R - 0.024, W - 0.095], [R - 0.010, W - 0.062], [R + 0.010, W - 0.052], [R + 0.013, W - 0.044], [R + 0.008, W - 0.040], [R + 0.003, W - 0.045], [R - 0.016, W - 0.058], [R - 0.030, W - 0.092], [R - 0.030, 0.058], [R - 0.016, 0.028], [R - 0.016, 0.012]]), M.rim, spin, 'wheelRim');
+  const L = W * 0.9 + 0.04; // its lips stand just outside the tyre's beads
+  put(turn(-face * 0.9, [[R - 0.016, 0.012], [R + 0.004, 0.006], [R + 0.008, 0], [R + 0.013, 0.004], [R + 0.010, 0.012], [R - 0.010, 0.022], [R - 0.024, 0.055], [R - 0.024, L - 0.095], [R - 0.010, L - 0.062], [R + 0.010, L - 0.052], [R + 0.013, L - 0.044], [R + 0.008, L - 0.040], [R + 0.003, L - 0.045], [R - 0.016, L - 0.058], [R - 0.030, L - 0.092], [R - 0.030, 0.058], [R - 0.016, 0.028], [R - 0.016, 0.012]], 36), M.rim, spin, 'wheelRim');
   // The disc, dished in from the barrel to the hub's flange.
   const d = face - 0.088;
   put(turn(d, [[R - 0.028, 0], [R - 0.031, 0.020], [R - 0.044, 0.027], [0.092, 0.018], [0.080, 0.021], [0.030, 0.021], [0.030, 0.016], [0.078, 0.016], [0.090, 0.013], [R - 0.046, 0.021], [R - 0.036, 0.014], [R - 0.034, 0]]), M.rim, spin, 'wheelDisc');
@@ -65,7 +66,7 @@ export function addYakChassis(root: THREE.Object3D, M: YakMats): void {
   put(box(0.40, 0.26, 0.18, 0, 0.465, -0.82, 0.02), M.cast, root);
   // The exhaust: from the manifold's down pipe (yakBay.ts) to the silencer lying across under the back of the bed, and out behind it.
   put(merged([turned([-0.375, 0.485, -1.30], [1, 0.485, -1.30], [[0.0005, 0], [0.052, 0.002], [0.064, 0.012], [0.066, 0.020], [0.066, 0.245], [0.064, 0.253], [0.052, 0.263], [0.0005, 0.265]], 20), rod([-0.27, 0.48, -1.10], [-0.27, 0.485, -1.245], 0.022, 10), turned([-0.27, 0.48, -1.115], [-0.27, 0.4804, -1.245], [[0.022, 0], [0.034, 0.001], [0.034, 0.009], [0.022, 0.010]], 12)]), M.rust, root, 'silencer');
-  put(merged([bentTube([[-0.33, 0.47, -1.35], [-0.33, 0.47, -1.46], [-0.27, 0.47, -1.51], [-0.27, 0.48, -1.60]], 0.019, { bend: 0.05, steps: 4, radial: 10 }), box(0.08, 0.03, 0.12, -0.10, 0.47, -1.20, 0.003)]), M.steel, root);
+  put(merged([bentTube([[-0.33, 0.47, -1.35], [-0.33, 0.47, -1.46], [-0.27, 0.47, -1.51], [-0.27, 0.48, -1.575]], 0.019, { bend: 0.05, steps: 4, radial: 10 }), turned([-0.27, 0.48, -1.568], [-0.27, 0.48, -2], [[0.0192, 0], [0.0205, 0.003], [0.0205, 0.034], [0.0165, 0.034], [0.016, 0.009], [0.0005, 0.009]], 14), box(0.08, 0.03, 0.12, -0.10, 0.47, -1.20, 0.003)]), M.steel, root);
   partMark(root, 'exhaustJoint', -0.27, 0.48, -1.1); // the exhaust jobs by hand (#1463): where the pipe from the manifold goes into the silencer
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';

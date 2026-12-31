@@ -89,7 +89,7 @@ export const YAK_FLARES: Record<'front' | 'rear', { top: readonly Pt[]; lip: rea
 
 /** The bumper across its left half: each column's [x, its top's height, its lowest edge, how far forward]; and its two legs down to the bar between them. */
 export const YAK_BUMPER: { columns: readonly (readonly [number, number, number, number])[]; leg: Record<'top' | 'foot' | 'y' | 'z', Pt>; bar: { y: number; z: number; half: number } } = {
-  columns: [[0, 0.718, 0.592, 1.502], [0.217, 0.718, 0.592, 1.503], [0.245, 0.795, 0.590, 1.503], [0.365, 0.786, 0.575, 1.505], [0.385, 0.782, 0.580, 1.497], [0.5, 0.770, 0.628, 1.437], [0.612, 0.758, 0.674, 1.380], [0.635, 0.750, 0.692, 1.318], [0.664, 0.744, 0.702, 1.272]],
+  columns: [[0, 0.718, 0.592, 1.502], [0.217, 0.718, 0.592, 1.503], [0.245, 0.795, 0.590, 1.503], [0.365, 0.786, 0.575, 1.505], [0.385, 0.782, 0.580, 1.497], [0.5, 0.770, 0.628, 1.437], [0.612, 0.758, 0.674, 1.380], [0.638, 0.752, 0.688, 1.336], [0.662, 0.744, 0.702, 1.297]],
   leg: { top: [0.199, 0.330], foot: [0.193, 0.358], y: [0.605, 0.383], z: [1.490, 1.318] },
   bar: { y: 0.373, z: 1.306, half: 0.345 },
 };
@@ -137,7 +137,7 @@ export const YAK_DOOR = { x: 0.69, y0: 0.93, y1: 1.33, front: 0.655, rear: -0.5,
 export const YAK_BED = { half: 0.645, front: -0.64, gate: -1.64, floorY: 0.765, hinge: { y: 0.66, z: -1.64 }, rail: 1.068, foot: 0.745 };
 
 /** The lamps under the bed's back corners and the bar they stand on. */
-export const YAK_TAIL = { y: 0.672, z: -1.575, x: 0.505, plateW: 1.2, housing: 0.2 };
+export const YAK_TAIL = { y: 0.672, z: -1.575, x: 0.535, plateW: 1.24, housing: 0.2 };
 
 /** The tow hitch under the tailgate: a receiver plate and a ball. */
 export const YAK_HITCH = { y: 0.42, z: -1.6 };

@@ -10,7 +10,7 @@ import { buildMirror } from './detail/mirrors.ts';
 import { markWiper, addRainGlassBetween } from './wiperModel.ts';
 import { both, facing, type YakMats } from './yakPanels.ts';
 import { treadStuds } from './yakBedModel.ts';
-import { onLine, YAK_CAB, YAK_DOOR, YAK_FLOOR, YAK_GRAB, YAK_ROOF, YAK_SEAT, YAK_TAIL } from './yakBody.ts';
+import { onLine, YAK_CAB, YAK_DOOR, YAK_FLOOR, YAK_GRAB, YAK_ROOF, YAK_SEAT, YAK_TAIL, YAK_WING } from './yakBody.ts';
 
 // The Yak's cab (#2344): the round-tube cage with its joints and clamps, the mesh screen behind the seat, the windscreen and roof the farm has on it, the door nets, the
 // bench with its hip rails and the boxes under it, the tread-plate floor and the lamps under the bed. The numbers are yakBody.ts's.
@@ -60,7 +60,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   // The front hoop off the mudguards, the rear one off the sills, the rails between with their sleeves, and a pad bolted down at each foot.
   const onGuard = (g: THREE.BufferGeometry, s: number): THREE.BufferGeometry => g.rotateX(0.565).translate(s * P.x, 0.902, legZ(0.902)); // lying on the mudguard's slope
   const feet = [1, -1].flatMap((s) => [
-    onGuard(box(0.080, 0.012, 0.095, 0, 0, 0, 0.003), s), rod([s * P.x, 1.345, legZ(1.345)], [s * P.x, 1.377, legZ(1.377)], P.r + 0.004, 12), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
+    onGuard(box(0.080, 0.024, 0.095, 0, -0.007, 0, 0.003), s), rod([s * P.x, 1.345, legZ(1.345)], [s * P.x, 1.377, legZ(1.377)], P.r + 0.004, 12), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
     rod([s * C.rail.x, P.head[0], P.head[1]], [s * C.rail.x, R.top, R.z], C.rail.r, 12),
     rod([s * C.rail.x, R.top, R.z + 0.020], [s * C.rail.x, R.top, R.z + 0.135], C.rail.r + 0.004, 12), rod([s * C.rail.x, P.head[0], P.head[1] - 0.02], [s * C.rail.x, P.head[0], P.head[1] - 0.10], C.rail.r + 0.0035, 12),
     box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.046, 0.002), box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.062, 0.002), // the clamp's two halves
@@ -128,7 +128,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   if (L < 0.5) throw new RangeError('yakCab: the windscreen is too short for its wiper');
   // The mirrors on the front hoop's legs.
   for (const s of [-1, 1]) {
-    const m = buildMirror('arm', { side: s, w: 0.1, h: 0.075 });
+    const m = buildMirror('arm', { side: s, w: 0.25, h: 0.16 });
     m.scale.setScalar(0.5);
     m.position.set(s * P.x, 1.36, legZ(1.36));
     root.add(m);
@@ -174,7 +174,7 @@ export function addYakDoors(root: THREE.Object3D, M: YakMats): { left?: THREE.Gr
     const tube = bentTube(shape.map(([b, y]): Point => [0, y, -b]), 0.0115, { bend: 0.05, closed: true, steps: 3, radial: 8 });
     put(merged([tube, rod([0, 0, -length * 0.55], [0, h, -length * 0.55], 0.009, 7)]), M.frame, g, 'doorNetFrame');
     put(merged([box(0.022, 0.05, 0.05, 0, h * 0.55, -length - 0.004, 0.004), rod([s * 0.008, h * 0.55, -length + 0.02], [s * 0.034, h * 0.55, -length + 0.02], 0.006, 8), rod([s * 0.034, h * 0.55 - 0.02, -length + 0.02], [s * 0.034, h * 0.55 + 0.02, -length + 0.02], 0.007, 8)]), M.steel, g, 'doorLatch');
-    for (const y of [0.05, low - 0.05]) put(merged([rod([0, y - 0.028, 0.012], [0, y + 0.028, 0.012], 0.0105, 8), box(0.008, 0.044, 0.075, -s * 0.004, y, 0.046, 0.002)]), M.steel, g, 'doorHinge');
+    for (const y of [0.05, low - 0.05]) put(merged([rod([0, y - 0.028, 0.012], [0, y + 0.028, 0.012], 0.0105, 8), box(0.008, 0.044, onLine(YAK_WING.back, D.y0 + y) - D.front - 0.004, -s * 0.007, y, (onLine(YAK_WING.back, D.y0 + y) - D.front) / 2 + 0.006, 0.002)]), M.steel, g, 'doorHinge');
     root.add(g);
     out[s > 0 ? 'left' : 'right'] = g;
   }
@@ -203,7 +203,9 @@ export function addYakSeat(root: THREE.Object3D, M: YakMats): void {
   const end = (s: number): THREE.BufferGeometry[] => [
     box(0.245, S.box - F, 0.36, s * 0.532, (S.box + F) / 2, -0.115, 0.010), ...[0.468, 0.505].map((y) => box(0.010, 0.012, 0.24, s * 0.655, y, -0.10, 0.004)), ...[0.468, 0.505].map((y) => box(0.17, 0.012, 0.010, s * 0.54, y, 0.066, 0.004)),
   ];
-  put(merged([...end(1), ...end(-1), box(0.84, S.under - F, 0.02, 0, (S.under + F) / 2, 0.02, 0.004), box(1.10, 0.03, 0.40, 0, S.under - 0.012, -0.18, 0.004), ...[-0.24, 0, 0.24].map((x) => box(0.15, 0.09, 0.008, x, 0.515, 0.031, 0.006)), box(0.2, 0.13, 0.14, 0.4, 0.515, -0.2, 0.006)]), M.plastic, root, 'seatBase');
+  // (the last piece is the socket the drive cover's cooling duct plugs into)
+  put(merged([...end(1), ...end(-1), box(0.84, S.under - F, 0.02, 0, (S.under + F) / 2, 0.02, 0.004), box(1.10, 0.03, 0.40, 0, S.under - 0.012, -0.18, 0.004), ...[-0.24, 0, 0.24].map((x) => box(0.15, 0.09, 0.008, x, 0.515, 0.031, 0.006)), box(0.2, 0.13, 0.14, 0.4, 0.515, -0.2, 0.006),
+    turned([0.3, 0.6, -0.436], [0.3, 0.6, 1], [[0.0005, 0.012], [0.034, 0.012], [0.036, 0], [0.043, 0.003], [0.043, 0.062], [0.0005, 0.064]], 16)]), M.plastic, root, 'seatBase');
   put(merged([-0.15, -0.25].map((z) => rod([0.4, 0.575, z], [0.4, 0.594, z], 0.010, 8))), M.steel, root);
   // The filler on the right-hand box: its neck and the black cap you turn off.
   put(merged([rod([-0.648, 0.522, -0.02], [-0.664, 0.522, -0.02], 0.033, 16), turned([-0.662, 0.522, -0.02], [-1, 0.522, -0.02], [[0.029, 0], [0.030, 0.004], [0.030, 0.020], [0.026, 0.025], [0.0005, 0.026]], 14), ...[0, 1, 2, 3, 4, 5].map((i) => box(0.018, 0.006, 0.008, -0.674, 0, 0.030, 0.001).rotateX((i * Math.PI) / 3).translate(0, 0.522, -0.02))]), M.dark, root, 'fillerCap');

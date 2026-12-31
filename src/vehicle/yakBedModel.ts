@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, laid, merged, put } from './quadPieces.ts';
 import { bentTube, rod } from './quadGeometry.ts';
 import { along, boltHead, plate, printed, turned } from './barPieces.ts';
+import { keepGroup } from './detail/parts.ts';
+import { type Vec3 } from './detail/moulded.ts';
 import { forSide } from './detail/plastics.ts';
 import { type SheetPlace } from './detail/decals.ts';
 import { boxUv } from './engineBay.ts';
@@ -47,8 +49,8 @@ const SIDE: [number, number][] = [
   [0.639, 1.068], [0.606, 1.068], [0.600, 1.062], [0.600, 1.044], [0.614, 1.034], [0.614, 0.955], [0.588, 0.892], [0.522, 0.840], [0.500, 0.800], [0.500, 0.745],
 ];
 /** The same over the wheel, where the mudguard hides that its foot is cut away for the tyre to rise. */
-const OVER_WHEEL: [number, number][] = [...SIDE.slice(5, 19), [0.500, 0.802], [0.500, 0.784], [0.514, 0.784], [0.534, 0.832], [0.592, 0.874], [0.633, 0.880]];
-const WELL = { front: -0.665, back: -1.30 };
+const OVER_WHEEL: [number, number][] = [...SIDE.slice(4, 19), [0.500, 0.802], [0.500, 0.784], [0.514, 0.784], [0.534, 0.832], [0.592, 0.874], [0.620, 0.878], [0.622, 0.842]];
+const WELL = { front: -0.74, back: -1.30 };
 /** The front wall's, [z, y], a little higher than the sides. */
 const FRONT: [number, number][] = [
   [-0.628, 0.745], [-0.628, 1.094], [-0.634, 1.100], [-0.670, 1.100], [-0.676, 1.092], [-0.676, 1.072], [-0.654, 1.062], [-0.654, 0.965], [-0.690, 0.905], [-0.700, 0.858], [-0.752, 0.784], [-0.752, 0.745],
@@ -90,6 +92,30 @@ function sideName(place: SheetPlace, s: number): THREE.BufferGeometry {
   return printed(place, 0.36, 0, 0, 0).rotateY((s * Math.PI) / 2).translate(s * 0.6470, 0.916, -0.90);
 }
 
+/** Where a gate wire is pinned: on the gate's end, up from its hinge, and on the bed's corner post in the body's frame. */
+const WIRE_AT = 0.272;
+const WIRE_POST: Vec3 = [0.6525, 0.96, YAK_BED.gate + 0.022];
+/** The two wires that hold the tailgate level when it is down, each a unit long until it is posed. */
+export function addYakWires(bed: THREE.Object3D, M: YakMats, yc: (y: number) => number, zc: (z: number) => number): void {
+  for (const s of [1, -1]) {
+    const wire = keepGroup('gateWire');
+    wire.position.set(s * WIRE_POST[0], yc(WIRE_POST[1]), zc(WIRE_POST[2]));
+    put(rod([0, 0, 0], [0, 0, 1], 0.003, 6), M.steel, wire);
+    bed.add(wire);
+  }
+}
+const toGate = new THREE.Vector3();
+const ALONG = new THREE.Vector3(0, 0, 1);
+/** Draws each wire from its post to the gate's end, wherever that has swung to. */
+export function poseYakWires(bed: THREE.Object3D, gate: THREE.Object3D): void {
+  bed.userData.gateWires ??= bed.children.filter((c) => c.name === 'gateWire');
+  for (const wire of bed.userData.gateWires) {
+    toGate.set(Math.sign(wire.position.x) * 0.606, WIRE_AT, -0.006).applyQuaternion(gate.quaternion).add(gate.position).sub(wire.position);
+    wire.scale.z = toGate.length();
+    wire.quaternion.setFromUnitVectors(ALONG, toGate.normalize());
+  }
+}
+
 export function addYakGate(gate: THREE.Object3D, M: YakMats, sheet: YakSheet): void {
   const skin = put(along(GATE, -0.594, 0.594, 0.002), M.paint, gate, 'gateSkin');
   put(rod([-0.594, 0, 0], [0.594, 0, 0], 0.0085, 8), M.steel, gate, 'gateHinge');
@@ -97,8 +123,8 @@ export function addYakGate(gate: THREE.Object3D, M: YakMats, sheet: YakSheet): v
     // The latch: a steel pin through the top edge and a black grip hanging from it.
     put(merged([box(0.055, 0.010, 0.022, s * 0.525, 0.258, -0.020, 0.002), rod([s * 0.525, 0.258, -0.024], [s * 0.525, 0.226, -0.030], 0.0065, 7), turned([s * 0.525, 0.230, -0.030], [s * 0.525, 0.10, -0.034], [[0.0005, 0], [0.011, 0.001], [0.0125, 0.006], [0.0125, 0.082], [0.010, 0.088], [0.0005, 0.089]], 10)]), M.dark, gate, 'gateLatch');
   }
-  // The wire that holds it level when it is down, looped outside while it is shut.
-  put(both(merged([bentTube([[0.598, 0.275, 0], [0.635, 0.25, -0.020], [0.650, 0.15, -0.045], [0.635, 0.06, -0.025], [0.598, 0.045, -0.004]], 0.0028, { bend: 0.06, radial: 5 }), boltHead([0.592, 0.275, 0], [0.606, 0.275, 0], 0.008), boltHead([0.592, 0.045, -0.002], [0.606, 0.045, -0.002], 0.008)])), M.steel, gate);
+  // What the wire that holds it level is pinned to; the wire itself is drawn from the bed's post to here as it swings (poseYakWires).
+  put(both(boltHead([0.592, WIRE_AT, -0.006], [0.610, WIRE_AT, -0.006], 0.009)), M.steel, gate);
   const onto = new THREE.Mesh(skin.geometry, M.floor);
   const wide = 0.36;
   const name = laid([wide, wide / sheet.badge.shape], onto, [0, 0.216, -0.5], [0, 0, 1], [-1, 0, 0], [2, 10], { across: sheet.badge.u, crop: sheet.badge.v });

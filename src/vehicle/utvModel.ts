@@ -10,12 +10,12 @@ import { bayMaterials } from './engineBay.ts';
 import { addYakPanels, type YakMats } from './yakPanels.ts';
 import { addYakCab, addYakDoors, addYakSeat, addYakStickers, addYakTail, yakSheet } from './yakCab.ts';
 import { addYakColumn, addYakDash, addYakHandbrake, addYakPedals, type Icon, type IconKind } from './yakControls.ts';
-import { addYakBed, addYakGate, GATE_HINGE_Y } from './yakBedModel.ts';
+import { addYakWires, addYakBed, addYakGate, GATE_HINGE_Y, poseYakWires } from './yakBedModel.ts';
 import { addYakChassis, buildYakSpin } from './yakChassis.ts';
 import { addFloorMarks } from './footMarks.ts';
 import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_FEET, YAK_FLOOR } from './yakBody.ts';
 
-// The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.ts has the numbers, yakDetail.ts the parts),
+// The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.ts has the numbers, yakPanels.ts, yakCab.ts, yakControls.ts, yakBedModel.ts and yakChassis.ts its parts),
 // procedural like the quads and the tractor. A diesel, with a bench seat for
 // three under a roll cage and flat roof, a windscreen, a mesh behind the seat and door nets that swing out, a steering wheel on the right (it's British), a pedal pair on the floor, a centre console with the
 // forward and reverse lever, the 4WD and diff lock switches, the light switch and the bed's tip lever, and a black tipping bed behind the seat with a drop-down tailgate. Same named parts as a quad's model so Quad
@@ -354,6 +354,8 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' }: { bod
   gate.position.set(0, yc(GATE_HINGE_Y), zc(YAK_BED.gate));
   addYakGate(gate, M, sheet);
   bed.add(gate);
+  addYakWires(bed, M, yc, zc);
+  poseYakWires(bed, gate);
   addYakSplashes(root, bed, gate, yc, zc);
   buildBedPivots(root, bed, { mats: MAT, yc, zc }); // its pivots on the frame and the strut that holds it up (yakBay.ts)
   bed.userData.mudRest = [0, HINGE.y, HINGE.z]; // the dirt on the bed and the tailgate stays on them as they tip and swing (effects/mudCoat.ts)
@@ -434,7 +436,9 @@ export function poseUtvBed(model: THREE.Object3D, { tip, gate }: { tip: number; 
   let bay = model.getObjectByName('bedBay');
   if (!bay && tip > 0.001) bay = buildBedBay(got(part(model, 'bodyRoot'), 'bodyRoot')); // the engine in full, the first time the bed goes up
   if (bay) bay.visible = tip > 0.001;
-  got(part(model, 'tailgate'), 'tailgate').rotation.x = TAILGATE_OPEN * gate;
+  const tailgate = got(part(model, 'tailgate'), 'tailgate');
+  tailgate.rotation.x = TAILGATE_OPEN * gate;
+  poseYakWires(got(part(model, 'bed'), 'bed'), tailgate);
   const parts = consoleParts(model);
   got(parts.tip, 'bed rocker').rotation.x = 0.3 - 0.6 * tip; // the lower half goes in as the bed goes up
   got(parts.icons.tip, 'bed symbol').set(tip > 0.02);

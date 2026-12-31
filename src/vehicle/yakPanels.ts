@@ -8,7 +8,7 @@ import { decalMesh, MAKER_FOR } from './detail/decals.ts';
 import { boxUv, buildBonnet } from './engineBay.ts';
 import { buildBonnetBay } from './yakBay.ts';
 import {
-  loftTop, onLine, YAK_BODY, YAK_BONNET, YAK_BONNET_HALF, YAK_BUMPER, YAK_CROWN, YAK_FLARES, YAK_FRONT, YAK_NOSE, YAK_QUARTER, YAK_SILL, YAK_WING,
+  onLine, YAK_BODY, YAK_BONNET, YAK_BONNET_HALF, YAK_BUMPER, YAK_CROWN, YAK_FLARES, YAK_FRONT, YAK_NOSE, YAK_QUARTER, YAK_SILL, YAK_WING,
 } from './yakBody.ts';
 
 // The Yak's outside (#2344), drawn through the points yakBody.ts measured: the moulded bonnet with its ribs, the nose round the honeycomb grille, the wings either
@@ -102,7 +102,7 @@ function hoodParts(hood: THREE.Object3D, M: YakMats): void {
       const z = mix(z0, z1, k);
       const x = mix(x0, x1, k);
       const up = high * Math.min(1, Math.min(k, 1 - k) * 5);
-      return [[-1, -0.0015], [-0.62, 0.8], [0, 1], [0.62, 0.8], [1, -0.0015]].map(([a, h]): Vec3 => { const px = x + a * wide * 0.5; return [px, onBonnet(px, z) + (h < 0 ? h : up * h) + 0.0002, z]; });
+      return [[-1, -0.0015], [-0.62, 0.8], [0, 1], [0.62, 0.8], [1, -0.0015]].map(([a, h]): Vec3 => { const px = x + a * wide * 0.5; return [px, onBonnet(px, z) + (h < 0 ? 0 : up * h) + 0.0006, z]; });
     });
     return netSkin(facing(rows, [0, 1, 0]), { crease: 0.5 });
   };
@@ -165,9 +165,9 @@ function addNose(root: THREE.Object3D, M: YakMats): void {
     }));
     return [...pts, pts[0]];
   };
-  put(netSkin(facing([loop(HOLE.x * 2 + 0.006, HOLE.top - HOLE.foot + 0.006, -0.05, 0.002), loop(HOLE.x * 2 + 0.006, HOLE.top - HOLE.foot + 0.006, -0.006, 0.002), loop(HOLE.x * 2 - 0.004, HOLE.top - HOLE.foot - 0.002, 0.007), loop(G.w + 0.008, G.h + 0.008, 0.007), loop(G.w - 0.004, G.h - 0.004, 0), loop(G.w - 0.008, G.h - 0.008, -0.034)], [0, 0, 1]), { crease: 0.5 }), M.paint, grille);
+  put(netSkin(facing([loop(HOLE.x * 2 + 0.010, HOLE.top - HOLE.foot + 0.010, -0.05, 0.002), loop(HOLE.x * 2 + 0.010, HOLE.top - HOLE.foot + 0.010, 0.001, 0.002), loop(HOLE.x * 2 - 0.004, HOLE.top - HOLE.foot - 0.002, 0.007), loop(G.w + 0.008, G.h + 0.008, 0.007), loop(G.w - 0.004, G.h - 0.004, 0), loop(G.w - 0.008, G.h - 0.008, -0.034)], [0, 0, 1]), { crease: 0.5 }), M.paint, grille);
   put(honeycomb(G.w - 0.004, G.h - 0.004).translate(0, G.y, z - 0.021), M.paint, grille);
-  put(merged([box(G.w - 0.004, G.h - 0.004, 0.004, 0, G.y, z - 0.034), box(0.66, 0.30, 0.008, 0, 0.60, 1.3255), box(0.62, 0.008, 0.06, 0, 0.742, 1.350)]), M.dark, grille); // the dark behind it, and below
+  put(merged([box(G.w - 0.004, G.h - 0.004, 0.004, 0, G.y, z - 0.034), box(0.66, 0.30, 0.008, 0, 0.60, 1.3255), box(0.62, 0.008, 0.04, 0, 0.742, 1.334), box(0.212, 0.040, 0.006, 0, G.y, z - 0.0165, 0.002)]), M.dark, grille); // the dark behind it, and below
   const badge = decalMesh('badge', { maker: MAKER_FOR.yak }, { width: 0.20, name: 'badge' });
   badge.position.set(0, G.y, z - 0.0125);
   badge.userData.wearNookMax = 0.12;
@@ -223,16 +223,15 @@ function addWings(root: THREE.Object3D, M: YakMats): void {
     return [[inner, y - 0.05, z], [inner + 0.002, y - 0.004 + (z < 1 ? 0.004 : 0), z], [inner + 0.012, y + 0.001, z], [mix(inner, out, 0.215), y + dip * 0.6, z], [mix(inner, out, 0.67), y + dip * 0.6, z], [out - 0.022, y + 0.001, z], [out - 0.006, y - 0.004, z], ...side];
   });
   const last = rows[rows.length - 1];
-  const front = [last.slice(1, 7), ...[0.968, 0.942, 0.90, 0.864, 0.825, 0.79, 0.765].map((y): Vec3[] => {
+  const side = last.slice(6).map(([x, y]): [number, number] => [y, x]);
+  const faceAt = (x: number, y: number): number => onLine(W.face, y) - 0.8 * Math.max(0, x - 0.5) ** 2;
+  const front = [last.slice(1, 8), ...[0.968, 0.942, 0.90, 0.864, 0.825, 0.79, 0.765].map((y): Vec3[] => {
     const z = onLine(W.face, y);
     const out = 0.622 - 0.02 * (0.994 - y) - 0.004;
-    return [0.392, 0.415, 0.46, 0.54, out - 0.02, out].map((x, i): Vec3 => [x, y, i === 5 ? last[7][2] - 0.004 + (z - 1.306) * 0.6 : z - 0.02 * Math.max(0, (x - 0.5) / 0.1) ** 2 * 0.4]);
+    return [...[0.392, 0.415, 0.46, 0.54, out - 0.02, out].map((x, i): Vec3 => [x, y, i === 5 ? 1.302 + (z - 1.306) * 0.6 : faceAt(x, y)]), [onLine(side, y), y, 1.306]]; // round its outer corner to the wing's side
   })];
-  const tail = last.slice(6).map(([x, y]): [number, number] => [y, x]);
-  const sideClose = front.map((r): Vec3[] => { const p = r[5]; return [[p[0], p[1], p[2] + 0.0005], [onLine(tail, p[1]) + 0.0003, p[1], 1.3055]]; });
   put(both(merged([
     ...cupHole(rows), moulded(front, [0, 0, 1], { edges: ['last'], back: 0.02 }), wallBack(front, 'start', 1.24),
-    netSkin(facing(sideClose, [1, 0, 0.4])),
   ])), M.paint, root, 'frontBody');
   // The cup holder let in to each wing's top by the dash: a deep dark well with a lip round it, and the black web shutting the wing's back edge to the dash.
   put(both(turned(CUP, [CUP[0], CUP[1] + 1, CUP[2] + 0.13], [[0.0475, -0.004], [0.049, 0.002], [0.0465, 0.0045], [0.0425, 0.003], [0.040, -0.006], [0.037, -0.062], [0.033, -0.066], [0.0005, -0.066]], 24)), M.dark, root);
@@ -243,13 +242,17 @@ function addWings(root: THREE.Object3D, M: YakMats): void {
   const face = (y: number): number => onLine(W.face, y);
   for (const s of [1, -1]) {
     const lean = Math.atan2(face(L.y + 0.05) - face(L.y - 0.05), 0.1);
+    const sunk = 0.8 * 0.078 ** 2; // how far the face has fallen back by the amber lens
     const lay = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(-lean).translate(0, L.y, face(L.y) + 0.0035);
     const P = L.panel;
     const ring = turned([s * L.x, 0, 0.004], [s * L.x, 0, 1], [[L.r + 0.014, 0], [L.r + 0.013, 0.007], [L.r + 0.004, 0.011], [L.r - 0.001, 0.008], [L.r - 0.004, -0.004]], 28);
-    put(lay(merged([box(P.w, P.h, 0.024, s * P.x, 0, -0.0045, 0.004), ring, box(0.030, P.h - 0.02, 0.010, s * (P.x + P.w / 2 - 0.021), 0, 0.006, 0.003)])), M.plastic, root, 'lampHousing');
+    put(lay(merged([ring, box(0.030, P.h - 0.02, 0.010, s * (P.x + P.w / 2 - 0.021), 0, 0.0045 - sunk, 0.003)])), M.plastic, root, 'lampHousing');
+    // The panel they are in lies on the wing's face and goes round with it.
+    const flat = [-0.5, -0.17, 0.17, 0.5].map((v): Vec3[] => [-0.5, -0.25, 0, 0.18, 0.34, 0.5].map((u): Vec3 => { const [x, y] = [P.x + u * P.w, L.y + v * P.h]; return [s * x, y, faceAt(x, y) + 0.0045]; }));
+    put(moulded(flat, [0, 0, 1], { thick: 0.012, back: 0.004 }), M.plastic, root);
     put(lay(turned([s * L.x, 0, 0], [s * L.x, 0, 1], [[L.r - 0.002, 0.012], [L.r * 0.8, 0.0095], [L.r * 0.45, 0.0085], [0.013, 0.0085], [0.012, 0.013], [0.0005, 0.0135]], 24)), M.reflector, root);
     put(lay(turned([s * L.x, 0, 0], [s * L.x, 0, 1], [[L.r, 0.012], [L.r * 0.9, 0.0165], [L.r * 0.6, 0.020], [L.r * 0.3, 0.0218], [0.0005, 0.0222]], 24)), M.lens, root, 'headlamp');
-    put(lay(box(0.020, P.h - 0.034, 0.008, s * (P.x + P.w / 2 - 0.021), 0, 0.0115, 0.003)), M.indicator, root, 'indicator');
+    put(lay(box(0.020, P.h - 0.034, 0.008, s * (P.x + P.w / 2 - 0.021), 0, 0.010 - sunk, 0.003)), M.indicator, root, 'indicator');
   }
 }
 
@@ -289,15 +292,16 @@ function addBumper(root: THREE.Object3D, M: YakMats): void {
   const cols = YAK_BUMPER.columns;
   const column = ([x, top, low, z]: readonly [number, number, number, number], i: number): Vec3[] => {
     const back = i > 5 ? 0.075 : 0.115;
+    const butt = (p: Vec3): Vec3 => [p[0], p[1], Math.max(p[2], 1.2795)]; // its end is butted up to the mudguard's
     const h = top - low;
     return [
       [x, top - 0.035, z - back], [x, top - 0.003, z - back + 0.004], [x, top, z - back + 0.014], [x, top - 0.004, z - 0.020], [x, top - 0.016, z - 0.006], [x, low + h * 0.42, z],
       [x, low + 0.018, z - 0.014], [x, low, z - 0.030], [x, low + 0.012, z - 0.075],
-    ];
+    ].map((p) => (i > 6 ? butt([p[0], p[1], p[2]]) : [p[0], p[1], p[2]]));
   };
   const half = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((r): Vec3[] => cols.map((c, i) => column(c, i)[r]));
   const net = facing(half, [0, 0.3, 1]);
-  const body = both(merged([netSkin(net, { crease: 0.45 }), endCap(column(cols[cols.length - 1], cols.length - 1), [cols[cols.length - 1][0] - 0.004, 0.722, 1.235], [1, 0, 0.3])]));
+  const body = both(merged([netSkin(net, { crease: 0.45 }), endCap(column(cols[cols.length - 1], cols.length - 1), [cols[cols.length - 1][0] - 0.001, 0.722, 1.285], [1, 0, 0.3])]));
   const bumper = put(boxUv(body), M.bumper, root, 'bumper');
   // The two raked legs and the bar across their feet, which guards the frame's front end.
   const L = YAK_BUMPER.leg;
@@ -343,9 +347,8 @@ export function addYakPanels(root: THREE.Object3D, M: YakMats): void {
     stations: YAK_BONNET, exponent: 4, paint: M.paint, frame: false, catchX: 0.352, bay: 'bonnetBay', skin: (inner) => put(bonnetSkin(), M.paint, inner), extras: (hood) => hoodParts(hood, M),
   });
   buildBonnetBay(root);
-  // The rubber seal along each side of the bay that the bonnet's edge shuts on, and the ribs pressed in the tub's floor.
+  // The rubber seal along each side of the bay that the bonnet's edge shuts on.
   put(both(bentTube([0.77, 0.9, 1.05, 1.2, 1.27].map((z): Vec3 => [onLine(YAK_BONNET_HALF, z) - 0.012, onLine(YAK_WING.crease, z) - 0.056, z]), 0.007, { bend: 0.03, steps: 2, radial: 6 })), M.rubber, root);
-  put(merged([0.84, 0.92, 1.0, 1.08, 1.16].map((z) => box(0.13, 0.010, 0.022, -0.27, loftTop(YAK_BODY, 0.27, z) - 0.006, z, 0.004))), M.dark, root);
   addNose(root, M);
   addWings(root, M);
   addFlares(root, M);
