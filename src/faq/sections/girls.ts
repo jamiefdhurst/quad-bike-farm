@@ -76,7 +76,7 @@ export const GIRLS = {
     },
     {
       q: 'Why did she cover her ears, or flinch?',
-      a: `They react to what happens near them. A backfire or a bang makes them flinch, a quad leaping forward right by them makes them hop
+      a: `They react to what happens near them. A backfire or a bang makes them flinch (a girl driving, or sat behind somebody, keeps hold), a quad leaping forward right by them makes them hop
           back, and revving flat out beside them makes Amy cover her ears (Jess likes the noise). A quad going over gets a gasp, a good jump a
           cheer (Jess throws her arms up, Amy claps), and Amy turns away from two-stroke smoke.`,
       tip: 'Land a jump where the girls can see it and Jess will cheer.',
