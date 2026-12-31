@@ -14,7 +14,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { litFromWindows, putPair, putPanel } from './skinFit.ts';
 import { mirrored } from './skinPanels.ts';
 import type { Panel } from './skinPanels.ts';
-import { all, flat, fold, oblong, ringAt, roofPanel, round, rubber, reveal, sheet, sideX, torPanels, SCREEN_PLANE, SHOULDER, SIDE_TOP } from './torPanels.ts';
+import { all, cabRail, flat, fold, oblong, ringAt, roofPanel, round, rubber, reveal, sheet, sideX, torPanels, SCREEN_PLANE, SHOULDER, SIDE_TOP } from './torPanels.ts';
 import {
   TOR_BONNET, TOR_CAB, TOR_DOOR, TOR_END, TOR_FILLER, TOR_FRONT, TOR_GATE, TOR_HITCH, TOR_LAMPS, TOR_ROOF, TOR_SCREEN, TOR_SCUTTLE, TOR_SIDE, TOR_SPARE, TOR_TUB, TOR_WING, cabX, screenZ,
 } from './torBody.ts';
@@ -220,7 +220,8 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
         add((passing ? cached('torTyrePassing', TOR_PASSING_TYRE) : cached('torTyre', TOR_TYRE)).clone().rotateY(-Math.PI / 2).applyMatrix4(place), MAT.rubber, on);
         addTorWheel(on, place, passing ? 16 : 24);
         for (const s of [-1, 1]) box(0.05, 0.034, 0.05, paint, s * 0.3, 1.134, B.front - 0.008, on); // what its catches are riveted to, behind the lip
-        for (const s of [-1, 1]) box(0.05, 0.007, 0.1, MAT.galv, s * 0.42, 1.2005, B.back + 0.045, on, undefined, 0.002); // its hinges' straps
+        for (const s of [-1, 1]) box(0.05, 0.007, 0.1, MAT.galv, s * 0.42, 1.2075, B.back + 0.045, on, undefined, 0.002); // its hinges' straps
+        box(0.03, 0.05, 0.03, paint, 0.3, 1.162, B.back + 0.512, on); // the lug the stay hooks into
         // The dished ring it sits in, and the clamp through its middle with a wing nut.
         const ring = add(new THREE.LatheGeometry([[0.3, -0.108], [0.3, -0.094], [0.286, -0.09], [0.24, -0.094], [0.235, -0.108]].map(([r, h]) => new THREE.Vector2(r, h)), passing ? 16 : 28), paint, on);
         ring.position.set(0, TOR_SPARE.y, TOR_SPARE.z);
@@ -422,6 +423,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     heads([...row(6, (t) => [cabX(1.29 + t * 0.46), 1.29 + t * 0.46, -0.552])], [1, 0.05, 0], 0.01, paint);
     // The roof: a shallow dome in Limestone with a rolled gutter round its foot, and its lining.
     put(roofPanel(0, passing ? 3 : 6), MAT.roof, 'roof');
+    put(cabRail(passing ? 3 : 6), paint);
     if (!passing) litFromWindows(put(roofPanel(0.014, 2), mats.lining));
     const R = TOR_ROOF;
     const [w, r] = [R.w / 2, 0.11];

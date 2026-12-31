@@ -96,6 +96,7 @@ interface QuadBay {
   front?: number;
   hinge: { y: number; z: number };
   open: number;
+  stayTop?: number; // how far under the hinge's height the stay hooks into the shut bonnet, where it isn't the usual 0.12
   engine: string;
 }
 /** A car's bay: where its nose and its hinge are, how far its bonnet lifts, and which engine. */
@@ -103,7 +104,7 @@ interface CarBay { car: true; face: number; hingeZ: number; open: number; engine
 export type Bay = QuadBay | CarBay;
 
 export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay; vauclair: CarBay; yak: QuadBay } = {
-  tor: { face: 1.535, inner: 0.36, wall: 0.398, wingTop: 1.105, bulkhead: 0.42, front: 1.4, hinge: { y: 1.2, z: 0.44 }, open: 1.12, engine: 'petrol' },
+  tor: { face: 1.535, inner: 0.36, wall: 0.398, wingTop: 1.105, bulkhead: 0.42, front: 1.4, hinge: { y: 1.2, z: 0.44 }, open: 1.12, stayTop: 0.05, engine: 'petrol' },
   crag: { face: 1.72, inner: 0.4, wall: 0.412, wingTop: 1.06, bulkhead: 0.63, front: 1.67, hinge: { y: 1.19, z: 0.62 }, open: 1.22, engine: 'tdi' },
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },
@@ -229,7 +230,7 @@ function stayRod(root: THREE.Object3D, clip: THREE.Vector3, top: Xyz, hinge: { y
 
 function stayTop(kind: string) {
   const b = quadBay(kind);
-  return [b.inner - 0.06, -0.12, 0.5];
+  return [b.inner - 0.06, -(b.stayTop ?? 0.12), 0.5];
 }
 
 /** Lifts the bonnet, 0 (shut) to 1 (up on its stay), swings the stay up into it, and shows the bay only while it is off. */

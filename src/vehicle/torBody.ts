@@ -54,7 +54,7 @@ export const cabX = (y: number): number => 0.77 - (y - 1.25) * 0.052;
 /** The cab behind the doors: its back, how round its corners are, and the window in each corner and the sliding one between them. */
 export const TOR_CAB = { rear: -0.735, corner: 0.1, top: 1.792, window: { y0: 1.342, y1: 1.718, z: -0.632, x: 0.572 }, back: { half: 0.512, y0: 1.262, y1: 1.768, glassHalf: 0.466, glass0: 1.418, glass1: 1.726 } };
 /** The roof: a shallow dome with a rolled gutter round its foot (z from, z to, the gutter's height and the dome's top). */
-export const TOR_ROOF = { z0: 0.158, z1: -0.758, y: 1.79, top: 1.952, w: 1.5 };
+export const TOR_ROOF = { z0: 0.158, z1: -0.758, y: 1.814, top: 1.952, w: 1.5 };
 
 /** The tub: its floor, the boxes over the wheels (their tops and inner faces), the sides' top, the tailgate between the corner panels, and its chains' pins and how far in from its outer face they are fixed to it. */
 export const TOR_TUB = { floor: 0.7, top: 1.25, front: TOR_CAB.rear, side: TOR_SIDE.in, box: 0.952, boxIn: 0.462, gateHalf: 0.462 };

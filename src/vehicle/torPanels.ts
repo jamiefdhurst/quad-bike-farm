@@ -370,25 +370,33 @@ export function rubber(loop: Loop, at: (u: number, v: number) => Point, out: (p:
 }
 
 /** The roof's edge in rings from the gutter in: [in from the edge, up]. The front's slope is longer. Inside the last of them it is one shallow crown, with no ridge. */
-const DOME: readonly Flat[] = [[0, 0], [0.004, 0.018], [0.014, 0.038], [0.031, 0.058], [0.056, 0.081], [0.092, 0.102], [0.142, 0.121], [0.21, 0.135]];
+const DOME: readonly Flat[] = [[0, 0], [0.004, 0.016], [0.013, 0.033], [0.029, 0.05], [0.052, 0.067], [0.086, 0.082], [0.136, 0.097], [0.21, 0.109]];
+/** One ring of the roof, `d` in from the gutter's edge and `h` over it, its corners round. */
+const roofRing = (by: number, steps: number) => ([d, h]: Flat): Point[] => {
+  const R = TOR_ROOF;
+  const inX = d + by;
+  const [zf, zb] = [R.z0 - by - d * 1.35, R.z1 + by + d];
+  const w = Math.max(0.02, R.w / 2 - inX);
+  const zMid = (R.z0 + R.z1) / 2 - 0.05;
+  const [f, b] = [Math.max(zMid + 0.02, zf), Math.min(zMid - 0.02, zb)];
+  const r = Math.min(0.11, w * 0.6, (f - b) * 0.45);
+  const out: Point[] = [];
+  for (const [cx, cz, from] of [[w - r, f - r, 1], [-w + r, f - r, 2], [-w + r, b + r, 3], [w - r, b + r, 4]]) for (let i = 0; i <= steps; i++) {
+    const a = ((from + i / steps - 1) * Math.PI) / 2;
+    out.push([cx + r * Math.cos(a), R.y + h - by, cz + r * Math.sin(a)]);
+  }
+  return [...out, out[0]];
+};
+
+/** The rail round the top of the cab, in the body's colour, which the roof is bolted down on. */
+export function cabRail(steps = 4): Panel {
+  return sheet([[0.013, -0.027], [0.013, 0.004]].map(([d, h]) => roofRing(0, steps)([d, h])), (q) => [q[0], 0, (q[2] + 0.3) * 1.6]);
+}
+
 /** The roof (or, `by` a centimetre in, its lining), one half of it and the other. */
 export function roofPanel(by = 0, steps = 4): Panel {
   const R = TOR_ROOF;
-  const ring = ([d, h]: Flat): Point[] => {
-    const inX = d + by;
-    const [zf, zb] = [R.z0 - by - d * 1.35, R.z1 + by + d];
-    const w = Math.max(0.02, R.w / 2 - inX);
-    const zMid = (R.z0 + R.z1) / 2 - 0.05;
-    const [f, b] = [Math.max(zMid + 0.02, zf), Math.min(zMid - 0.02, zb)];
-    const r = Math.min(0.11, w * 0.6, (f - b) * 0.45);
-    const out: Point[] = [];
-    for (const [cx, cz, from] of [[w - r, f - r, 1], [-w + r, f - r, 2], [-w + r, b + r, 3], [w - r, b + r, 4]]) for (let i = 0; i <= steps; i++) {
-      const a = ((from + i / steps - 1) * Math.PI) / 2;
-      out.push([cx + r * Math.cos(a), R.y + h - by, cz + r * Math.sin(a)]);
-    }
-    return [...out, out[0]];
-  };
-  const edges = DOME.map(ring);
+  const edges = DOME.map(roofRing(by, steps));
   const last = edges[edges.length - 1];
   const [hw, ...zs] = [Math.max(...last.map((q) => q[0])), ...last.map((q) => q[2])];
   const [zc, hl] = [(Math.max(...zs) + Math.min(...zs)) / 2, (Math.max(...zs) - Math.min(...zs)) / 2];
