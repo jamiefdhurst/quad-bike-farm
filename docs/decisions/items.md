@@ -760,8 +760,8 @@ Jamie, 24 December 2026: "we should need to pick the new part from the shelf in 
 
 ## The yard's one spot is cleared like a bay (#1611, 31 December 2026)
 
-- **Why.** GitHub's play job failed again with "adder under the ground", on a branch that changes nothing in the game. Scene after scene puts a vehicle on the yard's one spot with `tp <vehicle> to yard`, and that run had put 17 down overlapping the Adder. The pile pressing it through the ground is the likely cause and was not caught in the act, so #1611 stays open until the play part has gone on passing.
+- **Why.** GitHub's play job failed again with "adder under the ground", on a branch that changes nothing in the game. Scene after scene puts a vehicle on the yard's one spot with `tp <vehicle> to yard`, and that run had put a vehicle down overlapping the Adder 15 times. The pile pressing it through the ground is the likely cause and was not caught in the act, so #1611 stays open until the play part has gone on passing.
 - **What.** `tp` to the yard's spot goes through `parkClear`, as a bay does (#2207): what stands there goes to its own place, or the nearest open ground, and the console says so. With someone on the one in the way it is put there all the same, and said. Anywhere else `tp` still puts a thing where you say.
 - **Checked** in the real game with 20 of the yard's scenes in a row: no overlap, where five of them on the code before gave nine.
 - **If it comes back**, the failure now gives where the vehicle is, the ground there, and what last placed it and on what.
-- **Found on the way.** A vehicle read as being where it had been until the next frame, so the scenes that put one in the yard "and you beside it" stood you at its old place, up to 270 m off. `placeAt` moves the model at once.
+- **Found on the way.** A vehicle read as being where it had been until the next frame, so the scenes that put one in the yard "and you beside it" stood you at its old place, up to 256 m off. `placeAt` moves the model at once.
