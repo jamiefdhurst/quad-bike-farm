@@ -98,6 +98,14 @@ export function fold(line: readonly Point[], by: Point, from: Point): Panel {
   return facing(out);
 }
 
+/** The edge of a hole turned in: as `fold`, facing in over the hole. */
+export function reveal(line: readonly Point[], by: Point): Panel {
+  const mean = (k: 0 | 1 | 2) => line.reduce((s, p) => s + p[k] / line.length, 0);
+  return turnedRound(fold(line, by, [mean(0), mean(1), mean(2)]));
+}
+/** A panel facing the other way. */
+export const turnedRound = (p: Panel): Panel => ({ position: p.position, normal: p.normal.map((v) => -v), index: p.index.map((_, i) => p.index[i - (i % 3) + [0, 2, 1][i % 3]]) });
+
 /** Pieces as one. */
 export function all(...parts: readonly Panel[]): Panel {
   const out: Panel = { position: [], normal: [], index: [] };
@@ -207,11 +215,11 @@ function wing(): Panel {
   const well = ringAt(oblong(a0, y0, b0, y1, 0.035), (x, y) => [x, y, face]);
   const [p0, p1, q0, q1] = TOR_LAMPS.plate;
   const plate = oblong(p0, q0, p1, q1, 0.05);
-  const proud = 0.004; // the pressed plate the lamps stand on
+  const proud = 0.007; // the pressed plate the lamps stand on
   const whole = all(side, front, post, over, top, fold(hem, [-FOLD, 0, 0], [S.x, 1.0, 1.0]),
     fold([[S.x, S.foot, W.rear + GAP], [S.x, high, W.rear + GAP]], [-FOLD, 0, 0], [S.x, 0.9, 1]),
     fold([[W.inner, W.bottom, face], [S.x - r, W.bottom, face]], [0, 0, -FOLD], [0.6, 0.9, face]),
-    fold(well.map((q): Point => [q[0], q[1], face + proud]), [0, 0, -0.014 - proud], [0.55, 0.92, face]),
+    reveal(well.map((q): Point => [q[0], q[1], face + proud]), [0, 0, -0.014 - proud]),
     round(plate, oblong(a0, y0, b0, y1, 0.035), (x, y) => [x, y, face + proud], () => [0, 0, 1]), fold(ringAt(plate, (x, y) => [x, y, face + proud]), [0, 0, -proud - 0.001], [0.57, 0.9, face]),
     flat(oblong(a0 - 0.004, y0 - 0.004, b0 + 0.004, y1 + 0.004, 0.037), (x, y) => [x, y, face - 0.013], [0, 0, 1]),
     flat([[W.bottom, face], [W.top - 0.002, face], [W.top - 0.002, 1.3], [W.bottom, 1.3]], (y, z) => [W.inner, y, z], [-1, 0, 0])); // its inner end, seen beside the grille
@@ -275,7 +283,7 @@ export function torPanels(): TorPanels {
   p.wing = wing();
   p.bonnet = bonnet();
   p.pillar = all(flank(TOR_WING.rear - GAP, D.hinge + GAP, [[TOR_WING.rear - GAP, S.foot], [D.hinge + GAP, S.foot]]),
-    flat([[0.75, 1.085], [S.x, 1.085], ...SHOULDER, [S.in, SIDE_TOP], [0.75, SIDE_TOP]], (x, y) => [x, y, TOR_WING.rear - GAP - 0.0015], [0, 0, 1])); // closed across to the bulkhead over the wing
+    flat([[0.75, 1.03], [S.x, 1.03], ...SHOULDER, [S.in, SIDE_TOP], [0.75, SIDE_TOP]], (x, y) => [x, y, TOR_WING.rear - GAP - 0.004], [0, 0, 1])); // closed across to the bulkhead over the wing
   p.door = flank(D.hinge - GAP, D.rear + GAP, [[D.hinge - GAP, S.foot + GAP], [D.rear + GAP, S.foot + GAP]]);
   // The tub's side in one piece from the door to the tail, its arch cut in it.
   const rear = TOR_ARCH.rear.filter(([, y], i) => y >= S.foot || i > 4);
@@ -299,7 +307,7 @@ export function torPanels(): TorPanels {
   const pane: Flat[] = [[front(G.y1) - 0.044, G.y1], [G.back, G.y1], [G.back, G.y0], [front(G.y0) - 0.044, G.y0]];
   const onTop = (off: number) => (z: number, y: number): Point => [cabX(y) + off, y, z];
   const lean = unit([1, 0.052, 0]);
-  p.doorTop = all(round(top, dense(pane), onTop(0), () => lean), fold(ringAt(top, onTop(0)), [-0.028, 0, 0], [0.75, 1.5, -0.2]), fold(ringAt(pane, onTop(0)), [-0.028, 0, 0], [0.75, 1.5, 9]));
+  p.doorTop = all(round(top, dense(pane), onTop(0), () => lean), fold(ringAt(top, onTop(0)), [-0.028, 0, 0], [0.75, 1.5, -0.2]), reveal(ringAt(pane, onTop(0)), [-0.028, 0, 0]));
   p.doorTopInner = round(top, dense(pane), onTop(-0.028), () => [-1, 0, 0]);
   p.doorGlass = flat(pane, onTop(-0.014), lean);
 
@@ -312,10 +320,11 @@ export function torPanels(): TorPanels {
   p.cab = all(round([[0, 1.24], [endS, 1.24], [endS, C.top], [0, C.top]], holes, onCab, face, 2), fold([onCab(0, 1.24), onCab(0, C.top)], [-0.03, 0, 0], [0.7, 1.5, -0.6]));
   p.cornerGlass = sheet([K.y0 - 0.004, K.y1 + 0.004].map((y) => Array.from({ length: 9 }, (_, i) => { const q = onCab(PILLAR - K.z - 0.004 + ((roundTo(K.x, 1.5) - PILLAR + K.z + 0.008) * i) / 8, y); return inward(q, 0.006); })), face);
   p.cornerRubber = rubber(holes, onCab, face, 0.016, 0.007);
+  p.cornerSeal = turnedRound(rubber(holes, onCab, face, 0.02, -0.012)); // its inside, gripping the panel's back
 
   // Everything a slit would show through to: the dark behind the shut lines, 2 cm in.
   const dark = (z: number, y0: number, y1: number): Panel => sheet([y0, 0.9, S.turn - 0.02, S.neck, y1].filter((y) => y <= y1).map((y) => [z + 0.022, z - 0.022].map((q): Point => [sideX(y) - FOLD - 0.002, y, q])), () => outward);
-  p.dark = all(dark(TOR_WING.rear, S.foot, 1.09), dark(D.hinge, S.foot, 1.235), dark(D.rear, S.foot, 1.235), flat([[0.58, 0.59], [-0.7, 0.59], [-0.7, 0.64], [0.58, 0.64]], (z, y) => [S.x - FOLD - 0.006, y, z], outward),
+  p.dark = all(dark(TOR_WING.rear, S.foot, 1.04), dark(D.hinge, S.foot, 1.235), dark(D.rear, S.foot, 1.235), flat([[0.58, 0.59], [-0.7, 0.59], [-0.7, 0.64], [0.58, 0.64]], (z, y) => [S.x - FOLD - 0.006, y, z], outward),
     sheet([1.235, D.top + 0.02].map((y) => [0.022, -0.03].map((q): Point => [cabX(y) - 0.032, y, D.rear + q])), () => outward));
   made = p;
   return p;
@@ -352,7 +361,7 @@ export function rubber(loop: Loop, at: (u: number, v: number) => Point, out: (p:
 }
 
 /** The roof's edge in rings from the gutter in: [in from the edge, up]. The front's slope is longer. Inside the last of them it is one shallow crown, with no ridge. */
-const DOME: readonly Flat[] = [[0, 0], [0.004, 0.018], [0.014, 0.038], [0.031, 0.058], [0.056, 0.077], [0.092, 0.095], [0.142, 0.112]];
+const DOME: readonly Flat[] = [[0, 0], [0.004, 0.018], [0.014, 0.038], [0.031, 0.058], [0.056, 0.081], [0.092, 0.102], [0.142, 0.121], [0.21, 0.135]];
 /** The roof (or, `by` a centimetre in, its lining), one half of it and the other. */
 export function roofPanel(by = 0, steps = 4): Panel {
   const R = TOR_ROOF;
@@ -375,10 +384,8 @@ export function roofPanel(by = 0, steps = 4): Panel {
   const [hw, ...zs] = [Math.max(...last.map((q) => q[0])), ...last.map((q) => q[2])];
   const [zc, hl] = [(Math.max(...zs) + Math.min(...zs)) / 2, (Math.max(...zs) - Math.min(...zs)) / 2];
   const crown = R.top - R.y - DOME[DOME.length - 1][1];
-  const rings = [...edges, ...[0.78, 0.55, 0.32, 0.08].map((t) => last.map(([x, y, z]): Point => [x * t, y + crown * (1 - ((x * t) / hw) ** 2) * (1 - (((z - zc) * t) / hl) ** 2), zc + (z - zc) * t]))];
-  const lid = rings[rings.length - 1].slice(0, -1);
+  const rings = [...edges, ...[0.75, 0.5, 0.25, 0].map((t) => last.map(([x, y, z]): Point => [x * t, y + crown * (1 - ((x * t) / hw) ** 2) * (1 - (((z - zc) * t) / hl) ** 2), zc + (z - zc) * t]))];
   const s = by ? -1 : 1;
-  const dome = sheet(rings, (q) => [q[0] * 0.6 * s, s * 0.5, (q[2] + 0.35) * 0.6 * s]);
-  return all(dome, flat(lid.map((q): Flat => [q[0], q[2]]), (x, z) => [x, lid[0][1], z], [0, s, 0]));
+  return sheet(rings, (q) => [q[0] * 0.6 * s, s * 0.5, (q[2] + 0.35) * 0.6 * s]);
 }
 export const SCREEN_PLANE = { at: (x: number, y: number, off = 0): Point => [x, y, screenZ(y) + off], out: unit([0, Math.tan(TOR_SCREEN.rake), 1]) };

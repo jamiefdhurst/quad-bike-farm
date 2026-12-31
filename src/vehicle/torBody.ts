@@ -33,7 +33,7 @@ export const TOR_BONNET = { back: 0.44, front: 1.405, halfBack: 0.655, halfFront
 
 /** The bulkhead's face behind the bonnet, up to the windscreen's foot, with the two vents' flaps in it, and the spare wheel lying on the bonnet. */
 export const TOR_SCUTTLE = { top: 1.385, face: 0.42, vent: { x0: 0.03, x1: 0.69, y0: 1.272, y1: 1.366 } };
-export const TOR_SPARE = { z: 1.0, y: 1.305 }; // forward enough that it clears the windscreen with the bonnet up (#920)
+export const TOR_SPARE = { z: 1.0, y: 1.312 }; // forward enough that it clears the windscreen with the bonnet up (#920)
 
 /** The windscreen's frame, bolted down on the bulkhead: the front face's foot, how far it leans back, its top under the roof, and half its width at each. */
 export const TOR_SCREEN = { baseY: 1.385, baseZ: 0.266, rake: 0.297, topY: 1.768, half: 0.752, halfTop: 0.713 };
@@ -84,7 +84,7 @@ export const TOR_LAMPS = {
  */
 export const TOR_DASH = {
   y: 1.0, z: 0.285, tilt: 0.45, panel: { x0: -0.76, x1: -0.1, y0: 0.0, y1: 0.25 },
-  pad: { y: 1.379, z0: 0.215, z1: 0.41, half: 0.745 }, shelf: { x0: -0.1, x1: 0.745, lip: 1.17, floor: 1.09, z0: 0.2, z1: 0.41 },
+  pad: { y: 1.379, z0: 0.17, z1: 0.41, half: 0.745 }, shelf: { x0: -0.1, x1: 0.745, lip: 1.17, floor: 1.09, z0: 0.2, z1: 0.41 },
   radio: { x: 0.24, w: 0.24, h: 0.075, y: 1.02, z0: 0.225, z1: 0.4 },
   knobX: [-0.66, 0.05], knobY: 0.97, knobZ: 0.3,
 };

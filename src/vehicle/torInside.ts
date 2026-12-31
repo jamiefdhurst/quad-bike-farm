@@ -85,7 +85,8 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
       if (fine) for (const x of [0.3, 0.42, 0.54, 0.66]) { const rib = box(0.02, 0.008, 0.1, paint, s * x, 0.6755, wall - 0.047); rib.rotation.x = -0.75; }
       box(0.02, 0.64, 0.07, paint, s * 0.772, 0.93, wall - 0.021); // the footwell's outer side, ahead of the door
       box(0.036, 0.27, 0.235, paint, s * 0.762, 1.09, -0.648);
-      box(0.036, 0.1, 0.05, paint, s * 0.761, 1.245, -0.552); // the foot of the door's pillar, over the capping's end // boxed in behind the door: the filler's dish is behind the right one, and the belts' reels are on them
+      box(0.036, 0.05, 0.19, paint, s * 0.7588, 1.236, -0.627); // and over the capping, where it runs on outside
+      box(0.036, 0.1, 0.05, paint, s * 0.7555, 1.245, -0.552); // the foot of the door's pillar, over the capping's end // boxed in behind the door: the filler's dish is behind the right one, and the belts' reels are on them
       box(0.05, 0.026, TOR_DOOR.hinge - TOR_DOOR.rear - 0.02, MAT.galv, s * 0.782, 0.629, (TOR_DOOR.hinge + TOR_DOOR.rear) / 2); // the sill's tread
     }
     const across = Array.from({ length: fine ? 15 : 9 }, (_, i) => Math.PI * (1 - i / (fine ? 14 : 8)));
@@ -152,7 +153,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     for (const x of [0.27, 0.65]) tube([x, S.lip - 0.06, S.z0 + 0.03], [x, S.lip - 0.04, S.z0 - 0.034], 0.007, trim.black, root, 7); // the grab rail across it
     tube([0.255, S.lip - 0.04, S.z0 - 0.034], [0.665, S.lip - 0.04, S.z0 - 0.034], 0.0095, trim.black, root, 8);
     box(0.02, 0.29, 0.13, trim.plastic, S.x1 + 0.008, 1.19, 0.345); // the tray's closed end, by the door
-    box(0.02, 0.24, 0.11, trim.plastic, S.x0 + 0.006, 1.19, 0.352); // and its end by the dials
+    box(0.02, 0.28, 0.11, trim.plastic, S.x0 + 0.006, 1.205, 0.352); // and its end by the dials
     box(S.x1 - S.x0, 0.24, 0.006, MAT.chassis, (S.x0 + S.x1) / 2, 1.2, wall - 0.004); // the bulkhead behind it, with the vents' levers and the duct up to the screen
     if (fine) {
       for (const x of [0.12, 0.6]) { box(0.05, 0.075, 0.012, MAT.galv, x, 1.26, wall - 0.012); box(0.012, 0.055, 0.035, trim.black, x, 1.235, wall - 0.03).rotation.x = 0.5; }
@@ -178,6 +179,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     grained(bevelBox(Q.x1 - Q.x0, 0.05, 0.12, 0.012).translate(px, 0.99, 0.345)); // the roll under it, over the column
     const plate = add(new THREE.BoxGeometry(0.155, 0.215, 0.004), trim.black, fascia);
     plate.position.set(-0.668, 0.127, -0.001);
+    box(Q.x1 - Q.x0 + 0.02, 0.14, 0.012, trim.plastic, px, 1.285, wall - 0.008); // black on up to the shelf's top, behind it
     /** Each faces you (the panel's face is its +z side, so they are turned half round). */
     const fit = (g: THREE.Object3D, x: number, y: number) => {
       g.position.set(x, y, -0.003);
