@@ -93,7 +93,7 @@ export default defineConfig({
     include: ['tests/**/*.test.js'],
     environment: 'node',
     // Tests that build vehicle models took 3 to 5 s of the default 5 s on a busy Mac and timed out with nothing wrong (#770); the slowest set their own longer limit.
-    testTimeout: 30000,
+    testTimeout: 60000,
     // A file's setup builds the same models as its tests, and Vitest's own 10 s for it ran out on GitHub's slower machine (31 December 2026).
     hookTimeout: 60000,
   },
