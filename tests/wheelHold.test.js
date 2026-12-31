@@ -86,7 +86,8 @@ describe('her hands on a steering wheel (#2342)', () => {
         for (const [hand, { across, tip, bend }] of Object.entries(drive(girl, models[id], turn))) {
           expect(bend, `${girl.id}'s ${hand} at ${turn}: bend`).toBeGreaterThan(60);
           expect(across, `${girl.id}'s ${hand} at ${turn}: across`).toBeGreaterThan(0.95);
-          expect(tip, `${girl.id}'s ${hand} at ${turn}: last joint off the rim`).toBeLessThan(0.05);
+          expect(tip, `${girl.id}'s ${hand} at ${turn}: last joint off the rim`).toBeLessThan(0.045);
+          expect(tip, `${girl.id}'s ${hand} at ${turn}: last joint in the rim`).toBeGreaterThan(0.015);
         }
       }
     }

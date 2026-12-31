@@ -3,7 +3,7 @@ import * as THREE from 'three';
 // How a girl's hands go round a steering wheel's rim as she drives (#2342). On handlebars her fingers go forward over the bar; at the
 // sides of a wheel the rim runs forward too, so there they lay along it, open. Here they go across the rim wherever it has turned to.
 
-export const WHEEL_CURL = 1.45; // radians a finger joint: closed round a rim 3 cm thick
+export const WHEEL_CURL = 1.9; // radians a finger joint: closed round a rim 3 cm thick
 const ALONG = 0.8; // how much of what would lie along the rim is taken out of the way her fingers point
 const _along = new THREE.Vector3();
 const _q = new THREE.Quaternion();
