@@ -104,7 +104,7 @@ describe('her pegs', () => {
     }
   });
 
-  it('are clear of the swing arm, its stays and the chain’s case with the springs from hanging to right down', () => {
+  it('are clear of the exhaust, the kick, the stands, and the swing arm and chain’s case with the springs from hanging to right down', () => {
     const heights = [AG_WHEELS.radius, AG_WHEELS.radius];
     const { arms, r } = AG_PILLION_HANGER;
     const along = [1, -1].flatMap((s) => arms.flatMap(([a, b]) => Array.from({ length: 21 }, (_, i) => v().set(...a).lerp(v().set(...b), i / 20).multiply(v().set(s, 1, 1)))));
@@ -119,5 +119,17 @@ describe('her pegs', () => {
     }
     poseSuspension(model, heights);
     model.updateMatrixWorld(true);
+    // And of the exhaust, the kickstart's swing and both stands' (tests/shepherdShape.test.js swings those past the rest of the bike).
+    const rest = [...kicked(), ...facesOf(['silencer', 'silencerTip', 'heatShield', 'exhaustPipe'].flatMap((n) => meshes(model.getObjectByName(n))))];
+    for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+      model.userData.stand(k, heights);
+      model.updateMatrixWorld(true);
+      rest.push(...facesOf(['standLeft', 'standRight'].flatMap((n) => meshes(model.getObjectByName(n)))));
+    }
+    model.userData.stand(0, heights);
+    model.updateMatrixWorld(true);
+    expect(apart(pegs, rest), 'her pegs from the exhaust, the kick and the stands').toBeGreaterThan(0.004);
+    const faces = rest.map((t) => new THREE.Triangle(...t));
+    expect(Math.min(...along.map((p) => Math.min(...faces.map((t) => t.closestPointToPoint(p, v()).distanceTo(p))))) - r, 'their hangers from them').toBeGreaterThan(0.002);
   });
 });

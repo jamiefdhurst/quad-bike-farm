@@ -51,10 +51,11 @@ const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of bal
  * corners on top of each other. The ring of those corners is drawn in to its middle, so no slit is left. What the clock and the chain share with other bikes is
  * left alone. (These paid for the gaiters' folds and the front hub's flange.)
  */
-function dropSlivers(o: THREE.Object3D): void {
+function dropSlivers(o: THREE.Object3D, done = new Map<THREE.BufferGeometry, THREE.BufferGeometry>()): void {
   if (o.name === 'dash' || o.name === 'chainDrive') return;
-  if (o instanceof THREE.Mesh && o.geometry instanceof THREE.BufferGeometry) {
-    const from = o.geometry;
+  const from: unknown = o instanceof THREE.Mesh ? o.geometry : null;
+  if (o instanceof THREE.Mesh && from instanceof THREE.BufferGeometry && done.has(from)) o.geometry = done.get(from);
+  else if (o instanceof THREE.Mesh && from instanceof THREE.BufferGeometry && !from.groups.length) {
     const { index } = from;
     const at = Array.from({ length: from.attributes.position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(from.attributes.position, i));
     const kept: number[] = [];
@@ -74,9 +75,10 @@ function dropSlivers(o: THREE.Object3D): void {
         for (const i of ring) g.attributes.position.setXYZ(i, middle.x, middle.y, middle.z);
       }
       o.geometry = index ? g : g.toNonIndexed();
+      done.set(from, o.geometry);
     }
   }
-  for (const child of o.children) dropSlivers(child);
+  for (const child of o.children) dropSlivers(child, done);
 }
 /** Two corners nearer than this, in metres, are one: the ring is 0.2 mm across. */
 const SLIVER = 0.00025;
