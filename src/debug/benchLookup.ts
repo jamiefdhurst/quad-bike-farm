@@ -8,6 +8,9 @@ import { KITS, type KitModule } from './kitList.ts';
 import { QUAD_SPECS, EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC } from '../vehicle/quadSpecs.ts';
 import { pictureModel, type PictureSpec } from '../vehicle/vehiclePictures.ts';
 
+/** The old bike with its centre stand folded, as it is ridden; it is built parked, the stand down (#2340). */
+const STAND_UP: BenchPose = { name: 'standup', pose: (model) => model.userData.stand(0, [0, 0]) };
+
 /** Every vehicle there is, by its spec. */
 export const BENCH_VEHICLES: readonly PictureSpec[] = [...QUAD_SPECS, ...EXTRA_SPECS, PLOVER_SPEC, HARTLEY_SPEC, YAK_SPEC, TOR_SPEC, CRAG_SPEC, FINCH_SPEC, GRIFFIN_SPEC, VAUCLAIR_SPEC];
 
@@ -30,7 +33,7 @@ export function findPiece(name: string, from: BenchSources = SOURCES): FoundPiec
     return { name, from: 'kit', build: () => kitPiece.sample(kind), poses: [] };
   }
   const spec = from.vehicles.find((s) => s.id === name);
-  if (spec) return { name, from: 'vehicle', build: () => dialsDrawn(pictureModel(spec).model), poses: [] };
+  if (spec) return { name, from: 'vehicle', build: () => dialsDrawn(pictureModel(spec).model), poses: spec.classicBike ? [STAND_UP] : [] };
   return null;
 }
 

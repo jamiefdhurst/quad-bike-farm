@@ -102,6 +102,7 @@ function standOnWheels(model: THREE.Object3D, layout: PictureLayout): void {
   });
   model.updateMatrixWorld(true);
   if (model.userData.suspension) poseSuspension(model, wheelY);
+  model.userData.stand?.(1, wheelY); // parked on its centre stand, if it has one (the Plover, #2340)
   model.position.y -= sag;
   model.updateMatrixWorld(true);
 }

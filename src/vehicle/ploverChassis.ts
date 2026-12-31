@@ -7,10 +7,10 @@ import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { treadTyre } from './detail/tread.ts';
 import { buildChainDrive } from './detail/chainDrive.ts';
-import { forkZ, PLOVER_BRAKE_WIRE, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_RAKE, PLOVER_SADDLE_SPRING, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
+import { forkZ, PLOVER_BRAKE_WIRE, PLOVER_CHAIN, PLOVER_FORK, PLOVER_FRAME, PLOVER_PEGS, PLOVER_PLUNGER, PLOVER_RAKE, PLOVER_SADDLE_SPRING, PLOVER_STAND, PLOVER_STEM, PLOVER_WHEELS } from './ploverBody.ts';
 
 // What the old bike rolls on (#2340), off photos of a real one: spoked wheels with green rims and small drum brakes, the fork's lower legs, the loop of green
-// tube with its sprung back end, the pedals, the stand folded up under it, and what moves with the springs.
+// tube with its sprung back end, the pedals, the stand and how it swings, and what moves with the springs.
 
 const R = PLOVER_WHEELS.radius;
 
@@ -166,7 +166,7 @@ export function addPloverFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.M
   return { chain: drive.group, guard };
 }
 
-/** The rests your boots go on, with the brake pedal under the left one and the gear pedal ahead of the right, and the centre stand folded up under the frame. Returns the back brake's rod, which goes with the wheel. */
+/** The rests your boots go on, with the brake pedal under the left one and the gear pedal ahead of the right, and the bar the stand turns on. Returns the back brake's rod, which goes with the wheel. */
 export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Material): THREE.Object3D {
   const P = PLOVER_PEGS;
   const rubber = (s: number): THREE.BufferGeometry => {
@@ -196,10 +196,55 @@ export function addPloverPegs(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   ]), MAT.steel, root);
   partMark(root, 'gearPedal', -0.184, 0.262, 0.020);
   put(turned([-0.166, 0.262, 0.020], [-1, 0.262, 0.020], [[0.0001, 0], [0.0095, 0.001], [0.0110, 0.005], [0.0110, 0.032], [0.0085, 0.036], [0.0001, 0.037]], 12), MAT.rubber, root);
-  // The stand, folded back and up along the lower tubes with its two curled feet either side of the wheel, and the spring that holds it there.
-  const legs: Vec3[] = [[0.045, 0.186, -0.080], [0.076, 0.180, -0.100], [0.090, 0.166, -0.330], [0.092, 0.172, -0.372], [0.116, 0.176, -0.384]];
-  put(merged([...pair(legs, 0.0085, { bend: 0.022, steps: 2, radial: 6 }), rod([-0.076, 0.186, -0.082], [0.076, 0.186, -0.082], 0.0100, 10), rod([-0.083, 0.173, -0.210], [0.083, 0.173, -0.210], 0.0065, 8)]), paint, root);
-  partMark(root, 'stand', 0, 0.173, -0.210);
-  put(merged([rod([0.030, 0.173, -0.210], [0.030, 0.199, -0.290], 0.0060, 7), rod([0.030, 0.199, -0.288], [0.032, 0.206, -0.292], 0.0030, 6)]), MAT.steel, root).userData.farOff = true;
+  put(rod([-0.066, PLOVER_STAND.y, PLOVER_STAND.z], [0.066, PLOVER_STAND.y, PLOVER_STAND.z], 0.0125, 8), paint, root); // the stand's pivot, across under the lower tubes
   return brakeRod;
+}
+
+/**
+ * The centre stand (#2340): two legs with a foot curled out at the end of each, the bar across them, and the black spring by the left one. It is one mesh, the
+ * spring black by its shades (`blackenStandSpring`), so it costs one draw call. It is drawn folded, and `posePloverStand` swings it on its pivot.
+ */
+export function addPloverStand(root: THREE.Object3D, paint: THREE.Material): THREE.Group {
+  const S = PLOVER_STAND;
+  const stand = new THREE.Group();
+  stand.name = 'stand';
+  stand.userData.keep = true;
+  stand.position.set(0, S.y, S.z);
+  stand.rotation.x = S.up;
+  root.add(stand);
+  const leg: Vec3[] = [[0.050, 0, 0], [0.076, -S.long * 0.62, 0], [0.082, -S.long, 0], [S.foot, -S.long, 0]];
+  const bar = S.long * 0.60;
+  const spring = [rod([0.036, -0.006, 0.004], [0.046, -bar, 0.004], 0.0018, 4), rod([0.0375, -0.020, 0.004], [0.0440, -bar + 0.014, 0.004], 0.0064, 7)];
+  const mesh = put(merged([...pair(leg, S.r, { bend: 0.020, steps: 3, radial: 7 }), rod([-0.075, -bar, 0], [0.075, -bar, 0], 0.0085, 7), ...spring]), paint, stand);
+  mesh.userData.spring = spring.reduce((n, g) => n + g.attributes.position.count, 0); // the last of its points
+  mesh.userData.farOff = true; // not to be made out from across the farm
+  return stand;
+}
+
+/** Blackens the stand's spring and dirties its legs, the lowest thing on the bike, after its paint has had its shades (ageBike). */
+export function blackenStandSpring(stand: THREE.Object3D): void {
+  for (const o of stand.children) {
+    if (!(o instanceof THREE.Mesh)) continue;
+    const { color } = o.geometry.attributes;
+    const from = color.count - o.userData.spring;
+    for (let i = 0; i < color.count; i++) {
+      if (i >= from) color.setXYZ(i, 0.10, 0.09, 0.10);
+      else color.setXYZ(i, color.getX(i) * 0.78, color.getY(i) * 0.75, color.getZ(i) * 0.72);
+    }
+  }
+}
+
+/**
+ * Swings the stand: `down` 0 folded to 1 down, `wheelY` each wheel's height in the body's frame, the front's first. Its feet stand on the line the tyres do.
+ * The real one lifts the bike as it goes over; ours doesn't rise, so the legs are drawn a little shorter on their way past upright and never go into the ground.
+ */
+export function posePloverStand(stand: THREE.Object3D, down: number, wheelY: readonly number[]): void {
+  const S = PLOVER_STAND;
+  const turn = THREE.MathUtils.lerp(S.up, -S.lean, down);
+  const { frontZ, rearZ } = PLOVER_WHEELS;
+  const ground = THREE.MathUtils.lerp(wheelY[1], wheelY[0], (S.z - rearZ) / (frontZ - rearZ)) - R;
+  const reach = S.long * Math.max(0, Math.cos(turn)) + S.r; // how far under its pivot it comes
+  const fit = THREE.MathUtils.clamp((S.y - ground) / reach, 0.6, 1 + 0.12 * down); // down, it follows the springs and the ground a little either way
+  stand.rotation.x = turn;
+  stand.scale.set(1, fit, fit);
 }
