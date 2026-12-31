@@ -506,6 +506,22 @@ export function sitQuads(g: SceneGame): string[] {
   return out;
 }
 
+/** Jess on the back of the Farm 300 by herself, then Amy getting on to drive it, for what Jess's hands do behind each (after #2342). */
+export function friendBack(g: SceneGame): string[] {
+  const missing = stillDown(g);
+  if (missing.length) return missing;
+  const u = g.units.find((x) => x.model === 'farm300');
+  if (!u) return ['this farm has no Farm 300 here today'];
+  if (u.quad.rider || u.quad.driver) return ['the Farm 300 has someone on it already: scene end, then get off it'];
+  const [amy, jess] = ['amy', 'jess'].map((id) => g.companions.find((x) => x.character.id === id));
+  if (!amy?.availability({ asked: true }).free || !jess?.availability({ asked: true }).free) return ["the girls aren't both free just now: try again in a moment"];
+  g.settleGirl(amy);
+  g.settleGirl(jess);
+  jess.requestMount(u.quad, { seat: 'pillion' });
+  amy.requestDrive(u.quad);
+  return ["Jess gets on the back, her hands on her thighs while she's by herself, and takes hold of Amy round the waist once Amy is on to drive"];
+}
+
 /** Jess in her polo with its neck open all the way, off to ride the RB300 by you, to watch her open neck as the quad shakes her (#1687). */
 export function poloShake(g: SceneGame): string[] {
   const u = g.units.find((x) => x.model === 'rb300');
@@ -1743,4 +1759,4 @@ export function grips(g: SceneGame, say: Say): string[] {
   ];
 }
 
-export const SETUPS = { clipperBeside, hartleyBeside, yakBeside, torBeside, yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, softCarTyres, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handPlugFetch, scrapBin, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, brandNewBeside, aspBeside, tz65Beside, ploverBeside, t185Beside, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };
+export const SETUPS = { friendBack, clipperBeside, hartleyBeside, yakBeside, torBeside, yardToolbox, yardPuncture, yardSilencer, yardCarSilencer, yardPod, yardTractorPod, yardPodOff, yardService, yardTractorService, yardMounts, yardTerminals, yardTap, yardStrip, handBleed, handPumpOut, handWater, yardFilter: yardFilterScene, tuneIdle, tuneTractorIdle, tuneJet, tuneStop, tuneStopBruin, tuneRevs, tuneClutch, tuneTyres, tuneTyresCompressor, tuneStock, softCarTyres, seatOff, shedCatalogue, smallAds, bonnet, yakBay, finchBonnet: carBonnet('finch'), griffinBonnet: carBonnet('griffin'), vauclairBonnet: carBonnet('vauclair'), benchMenu, handPlug, handPlugFetch, scrapBin, handTyre, handCar, handPoints, handCarb, handCarCarb, handFuel, handOil, handSump, handCoolant, handFilter, handBoot, handSnorkel, handPacking, handPatch, handJoint, handTopEnd, handBore, handValves, handTractorValves, handMounts, handTractorMounts, handGasket, handPull, handSwap, handChain, handChainWash, handBelt, handCable, handTractorCable, handClutch, handElectrics, handBatteryOut, handBatteryIn, handSpotlamps, handBrake, handBrakeWash, handCaliper, handBearing, handCrash, handPlastic, handTarp, handSnowBlade, handKick, manualAmy, transporter, whichone, talking, talkHands, eyes, lowrangeauto, seatMove, beltsWorn, carFeet, forgetWipers, farHedges, dusk, foxNight, prepare: getOff, wardrobe, kitLineup, cardigans, rugbyShirts, dungareesOn, benchClothes, greaseHands, faces, moto, flock, flask, earlier, splitter, woodTrailer, hotrev, zoomBack, hotpink, carboil, bodyWear, brandNewBeside, aspBeside, tz65Beside, ploverBeside, t185Beside, bulbcheck, hotdash, bodges, walkGround, dutchBarnWalk, gateClimb, controlsHands, lookingLow, frostBreath, grips, sitBales, sitQuads, poloShake, poloLookDown, notebook, tinOpen, rackTea, lightUp, girlAtBench, end: endScene };
