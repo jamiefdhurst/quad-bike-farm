@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { DEF_DOOR } from './cragBody.ts';
 import { CRAG_SURFACE } from './cragPanels.ts';
 import { context2d } from '../core/pageElement.ts';
+import { drawPostHorn } from '../world/postHorn.ts';
 
 export const POST_NAME = 'DALES POST';
 export const POST_LINE = 'Letters · Parcels';
@@ -23,42 +24,7 @@ function logoTexture(): THREE.CanvasTexture | null {
   const g = context2d(c, 'The post\'s logo');
   g.clearRect(0, 0, 512, 414);
   const cx = 256;
-  const cy = 128;
-  g.fillStyle = '#f2c21b';
-  g.beginPath();
-  g.arc(cx, cy, 112, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = '#a80f1d';
-  g.lineWidth = 14;
-  g.beginPath();
-  g.arc(cx, cy, 98, 0, Math.PI * 2);
-  g.stroke();
-  // The post horn: a curled tube with its bell to the right and a mouthpiece to the left, a cord hanging from the curl.
-  g.lineWidth = 13;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.arc(cx - 12, cy - 4, 34, Math.PI * 0.15, Math.PI * 1.9);
-  g.stroke();
-  g.beginPath();
-  g.moveTo(cx + 20, cy - 18);
-  g.quadraticCurveTo(cx + 52, cy - 22, cx + 70, cy - 34);
-  g.stroke();
-  g.fillStyle = '#a80f1d';
-  g.beginPath(); // the bell
-  g.moveTo(cx + 62, cy - 52);
-  g.lineTo(cx + 84, cy - 20);
-  g.lineTo(cx + 92, cy - 58);
-  g.closePath();
-  g.fill();
-  g.beginPath(); // the mouthpiece
-  g.moveTo(cx - 46, cy + 10);
-  g.lineTo(cx - 74, cy + 2);
-  g.stroke();
-  g.lineWidth = 5;
-  g.beginPath(); // the cord
-  g.moveTo(cx - 12, cy + 30);
-  g.quadraticCurveTo(cx - 4, cy + 62, cx + 18, cy + 58);
-  g.stroke();
+  drawPostHorn(g, cx, 128);
   // The name and the line, in the yellow, with a thin red edge so they read on the red door.
   g.textAlign = 'center';
   g.font = 'bold 78px sans-serif';

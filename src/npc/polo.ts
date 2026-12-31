@@ -48,7 +48,7 @@ export interface PocketCut {
 }
 
 /** An embroidered logo or badge on her left chest (buildLogo). */
-export interface LogoCut { across: number, down: number, width: number, height: number, lift: number, badge?: boolean, grid?: number }
+export interface LogoCut { across: number, down: number, width: number, height: number, lift: number, badge?: boolean, horn?: boolean, grid?: number }
 
 /** What sets one top apart from another (POLO and the rest below): POLO's fields, which every cut has, and those only some have. */
 export interface TopCut {
@@ -64,13 +64,13 @@ export interface TopCut {
   buttonRadius: number, buttonShade: number, open: number, veeWidths: number[], veeBows: number[], veeStop: number,
   cleavage: number, veeShadow: number, insetReach: number, insetStrip: number, insetPast: number, insetUnder: number,
   cleavageWidth: number, bustRound: number, bustRadius: number,
-  roughness?: number, skirt?: number, skirtFlare?: number, skirtLeg?: number, placketToHem?: number | null, studs?: number,
+  roughness?: number, skirt?: number, skirtWhole?: boolean, skirtFlare?: number, skirtLeg?: number, placketToHem?: number | null, studs?: number,
   buttonColour?: string, buttonMetal?: number, placketShade?: number, buttonHoles?: boolean, slits?: boolean, veeMeasured?: boolean,
   inset?: boolean, quilt?: boolean, unfoldRounds?: number, armless?: number, pockets?: PocketCut[], chestPocket?: PocketCut,
   suit?: boolean, plaid?: boolean, clearShorts?: number, veeNeck?: number, veeDrop?: number, veeFloor?: number, veeEase?: number,
   elbowEase?: number, cuffButtons?: boolean, pocket?: PocketCut | null, tieOver?: boolean, vent?: { height: number, width: number },
   hoops?: boolean, hoop?: number, closedWidth?: number, bandsFollow?: boolean, veeToBust?: number, veeAlways?: boolean,
-  slitLength?: number, slitWidth?: number, rib?: boolean,
+  slitLength?: number, slitWidth?: number, rib?: boolean, zip?: boolean,
 }
 
 /** Her body as a top is cut from it (outfit.js bodyData): with the top of her shorts, whether it was split and its bust covered, and each bone's own skin. */
@@ -327,6 +327,64 @@ export const SOFTSHELL = {
   logo: { across: 0.075, down: 0.1, width: 0.026, height: 0.018, lift: 0.0012 },
   wordLogo: { width: 0.07, height: 0.013, grid: 11, lift: 0.002 },
   roughness: 0.78, // a matt brushed face
+};
+
+// The post's red waterproof (#1553): the wax jacket's loose cut in a matt shell, not waxed cotton, zipped up the front with the top of the zip open
+// so her polo's collar shows inside its stand collar (ZIP_COLLAR in collar.ts); cuffs drawn in at her wrists, two hip pockets under flaps, and
+// the post's horn on her chest. The zip is drawn along its tape (outfit.ts `zipTape`), its puller where it is done up to.
+export const WATERPROOF = {
+  ...COAT,
+  neckBack: 0.012,
+  neckSide: 0.008,
+  neckFront: -0.016,
+  neckRing: 0.07, // wide, so her polo's collar comes out inside its own
+  neckBand: 0.01,
+  neckEase: 0.026,
+  sleeveLength: 0.97, // any longer and the cuff caught her hand's cloth and trailed a thread to her leg
+  cuff: 0.045,
+  cuffEase: 0.01, // drawn in at the wrist
+  skirtWhole: true,
+  skirt: 0.085, // longer than the wax jacket, down over the tops of her shorts
+  hemBand: 0.02,
+  hemEase: 0.034, // turned up, hanging as loose as the rest of it
+  bandShade: 0.74,
+  placketWidth: 0.02,
+  placketLift: 0.003,
+  zip: true,
+  studs: 8,
+  buttonRadius: 0.0045, // the puller
+  buttonColour: '#c4c6c8',
+  open: 1,
+  veeWidths: [0, 0.034],
+  veeBows: [1, 0.8],
+  veeStop: 0.004,
+  logo: { across: 0.085, down: 0.125, width: 0.05, height: 0.05, lift: 0.0014, horn: true, grid: 7 },
+  pockets: [
+    { across: 0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.002, hem: 0.006, shade: 0.45, offArms: true },
+    { across: 0.098, up: 0.12, width: 0.114, height: 0.042, lift: 0.008, hem: 0, shade: 0.36, offArms: true },
+    { across: -0.098, up: 0.035, width: 0.105, height: 0.12, lift: 0.002, hem: 0.006, shade: 0.45, offArms: true },
+    { across: -0.098, up: 0.12, width: 0.114, height: 0.042, lift: 0.008, hem: 0, shade: 0.36, offArms: true },
+  ],
+  roughness: 0.9, // a matt woven shell, as matt as the girls' polos: the wax jacket's 0.42, in the post's red, shone like vinyl
+};
+
+// And her navy fleece, to the same standard: closer, soft and wholly matt, zipped, its cuffs and hem bound, welted hand pockets, the horn on it too.
+export const FLEECE = {
+  ...WATERPROOF,
+  ease: 0.026,
+  cuff: 0.03,
+  cuffEase: 0.008,
+  hemBand: 0.024,
+  hemEase: 0.018,
+  skirt: 0.02,
+  bandShade: 0.62,
+  placketWidth: 0.016,
+  placketLift: 0.0025,
+  pockets: [
+    { across: 0.095, up: 0.06, width: 0.095, height: 0.022, slant: 0.7, lift: 0.0024, hem: 0, shade: 0.7, slit: true, offArms: true },
+    { across: -0.095, up: 0.06, width: 0.095, height: 0.022, slant: -0.7, lift: 0.0024, hem: 0, shade: 0.7, slit: true, offArms: true },
+  ],
+  roughness: 1,
 };
 
 // A quilted farm gilet over her polo or plaid (#184): the softshell's cut without sleeves, the armholes cut round her shoulders and bound
@@ -1726,7 +1784,11 @@ export function unarm(mesh: GarmentMesh, body: Pick<TopBody, 'boneNames' | 'bone
 function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
   const { boneNames, bones } = body;
   const neck = bones.Neck;
-  const edges = openEdges(mesh).filter(([a, b]) => mesh.verts[a].edge === 'hem' && mesh.verts[b].edge === 'hem');
+  // `skirtWhole` (#1553): a point of her own the hem runs through is not marked as the cut's, and passed over it left a slit up the skirt at her
+  // hip, her shorts showing in it. Only where a cut asks for it, so the wax jacket's is as it was.
+  const hem = body.waist - p.hemDrop;
+  const onHem = (v: GarmentVert): boolean => v.edge === 'hem' || (!!p.skirtWhole && !v.edge && Math.abs(v.rest[1] - hem) < 0.01);
+  const edges = openEdges(mesh).filter(([a, b]) => [a, b].every((i) => onHem(mesh.verts[i])));
   if (!edges.length) return;
   // A point her thigh carries alone, at its top, for each side: its skin is the thigh's.
   const thigh: Record<string, GarmentVert | undefined> = {};
