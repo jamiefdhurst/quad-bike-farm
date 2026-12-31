@@ -2837,8 +2837,10 @@ function addBoots(rig: OutfitRig, color: string, top = 0.7, laced = false): Made
  * the cuff by rays from in front, the way her toes point. One mesh, in its own colours.
  */
 function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, toe: THREE.Vector3, top: number, material: THREE.Material): THREE.Mesh | null {
-  const ahead = toe.clone().sub(ankle).setY(0).normalize();
-  const across = new THREE.Vector3(0, 1, 0).cross(ahead);
+  // Square to her shin, which leans, or a row near its top went over the edge of one boot and not the other.
+  const shin = ankle.clone().sub(knee).normalize();
+  const ahead = toe.clone().sub(ankle).projectOnPlane(shin).normalize();
+  const across = ahead.clone().cross(shin);
   const ray = new THREE.Raycaster();
   cuff.updateMatrixWorld(true);
   const on = (t: number, x: number, off: number): THREE.Vector3 | null => {
@@ -2848,13 +2850,17 @@ function bootLaces(cuff: THREE.Mesh, knee: THREE.Vector3, ankle: THREE.Vector3, 
     return h && h.point.clone().sub(knee.clone().lerp(ankle, t)).dot(ahead) > 0 ? h.point.clone().addScaledVector(ahead, off) : null;
   };
   const rows = 6;
+  // From just under its top edge at the front, which leans as her shin does.
+  let first = top;
+  while (first < 0.9 && !(on(first, -0.016, 0) && on(first, 0.016, 0))) first += 0.01;
+  first += 0.03;
   const pairs: THREE.Vector3[][] = [];
   for (let i = 0; i < rows; i++) {
-    const t = top + 0.05 + ((0.97 - top - 0.05) * i) / (rows - 1);
+    const t = first + ((0.97 - first) * i) / (rows - 1);
     const pair = [on(t, -0.016, 0.0015), on(t, 0.016, 0.0015)].filter((p) => p !== null);
     if (pair.length === 2) pairs.push(pair);
   }
-  if (pairs.length < 2) return null;
+  if (pairs.length < rows) return null;
   const parts: [THREE.BufferGeometry, string][] = [];
   const lace = (points: THREE.Vector3[]): void => {
     parts.push([new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 3, 0.0021, 5), '#8d7a55']);

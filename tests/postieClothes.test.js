@@ -136,17 +136,22 @@ describe('Bev\'s uniform and her satchel, put right', () => {
     const { CharacterRig } = await import('../src/npc/characterRig.ts');
     const { shapeFigure } = await import('../src/npc/figure.ts');
     const { figureOf } = await import('../src/npc/figures.ts');
-    for (const who of ['amy', 'jess', 'the model']) {
-      const rig = new CharacterRig(gltf, 1.7);
-      if (who !== 'the model') shapeFigure(rig, figureOf(who, 'natural'));
+    const { CHARACTERS } = await import('../src/npc/characters.ts');
+    const { ROLES } = await import('../src/npc/roles.ts');
+    const hers = ['COAT', 'COAT_OVER_CARDIGAN', 'COAT_OVER_GILET', 'GILET'];
+    const worn = { amy: hers, jess: hers, neighbour: ['COAT'], tuner: ['SOFTSHELL'], mover: ['WORK_JACKET'] };
+    for (const [who, cuts] of Object.entries(worn)) {
+      // Each at her own height, in what she wears: at 1.7 m Jess's coat has no slit.
+      const girl = CHARACTERS.find((c) => c.id === who);
+      const rig = new CharacterRig(gltf, girl ? girl.params.height : ROLES[who].height);
+      if (girl) shapeFigure(rig, figureOf(who, 'natural'));
       outfits.applyOutfit(rig, outfits.OUTFITS.farmPolo);
       const data = outfits.bodyData(rig, outfits.bodyMesh(rig));
-      // Those only the girls wear, on the girls.
-      for (const name of ['COAT', 'SOFTSHELL', 'WORK_JACKET', ...(who === 'the model' ? [] : ['COAT_OVER_CARDIGAN', 'COAT_OVER_GILET', 'GILET'])]) {
+      for (const name of cuts) {
         const cut = polo[name];
         const { shell } = polo.buildTop(data, { ...cut, hemBand: 0, lips: [] });
         const top = data.waist - cut.hemDrop;
-        const slits = openEdges(shell).map((e) => e.map((i) => shell.verts[i].rest)).filter(([a, b]) => Math.min(a[1], b[1]) < top - 0.005 && Math.abs(a[1] - b[1]) > Math.max(0.002, Math.hypot(a[0] - b[0], a[2] - b[2])));
+        const slits = openEdges(shell).map((e) => e.map((i) => shell.verts[i].rest)).filter(([a, b]) => Math.min(a[1], b[1]) < top - 0.005 && Math.abs(a[1] - b[1]) > 0.01 && Math.hypot(a[0] - b[0], a[2] - b[2]) < 0.001); // straight down, as the skirt's columns are, not its hem's own waver
         expect(slits.map((s) => s.map((p) => p.map((x) => x.toFixed(4)).join(' ')).join(' > ')), `${who}'s ${name}`).toEqual([]);
       }
     }
@@ -201,7 +206,6 @@ describe('Bev\'s uniform and her satchel, put right', () => {
         rig.update(0.05);
         bev.afterRig(visit);
         rig.root.updateMatrixWorld(true);
-        rig.bones.Hips.getWorldPosition(new THREE.Vector3());
         rig.root.getObjectByName('polo').skeleton.update();
         const say = `${name}, ${k.toFixed(1)} of the way`;
         const off = at(bag).sub(at(rig.bones.Hips));
@@ -232,6 +236,33 @@ describe('Bev\'s uniform and her satchel, put right', () => {
       expect(laces.max.y, side).toBeLessThan(boot.max.y + 0.005);
       expect(laces.max.y - laces.min.y, side).toBeGreaterThan(0.05);
       expect(laces.max.z, side).toBeGreaterThan(boot.max.z - 0.03);
+    }
+    const [left, right] = ['left', 'right'].map((side) => on.get(`${side}BootLaces`));
+    expect(left.geometry.attributes.position.count, 'both laced alike').toBe(right.geometry.attributes.position.count);
+  });
+
+  it('holds her free arm out over the bag, not through it', () => {
+    for (const [name, weather] of WEATHERS) {
+      const bev = bevIn(weather);
+      const { rig } = bev;
+      const van = { object: new THREE.Group(), seat: new THREE.Group() };
+      const driver = { mode: 'foot', action: null, x: 0, z: 0, heading: 0, walking: false, carrying: false };
+      const visit = { driver, drive: { yaw: 0 }, doors: { driver: 0, back: 0 }, waving: 0, postParams: { waveSeconds: 1 } };
+      for (let i = 0; i < 90; i++) {
+        bev.place(visit, van, () => 0);
+        rig.update(1 / 60);
+      }
+      rig.root.updateMatrixWorld(true);
+      const body = outfits.bodyMesh(rig);
+      body.skeleton.update();
+      const { index } = body.geometry;
+      let inside = 0;
+      for (let i = 0; i < Math.min(index.count, body.geometry.drawRange.count); i++) {
+        const p = bev.bag.worldToLocal(body.getVertexPosition(index.getX(i), new THREE.Vector3()).applyMatrix4(body.matrixWorld));
+        // The outer half of it, where her arm goes by (her hip is against the other).
+        if (p.x < 0 && p.x > -0.035 && Math.abs(p.y) < 0.1 && Math.abs(p.z) < 0.13) inside++;
+      }
+      expect(inside, name).toBe(0);
     }
   });
 });

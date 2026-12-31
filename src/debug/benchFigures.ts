@@ -6,6 +6,7 @@ import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
 import { applyOutfit, refitOutfit, isOutfit, OUTFITS, type Outfit } from '../npc/outfit.ts';
 import { shapeFigure } from '../npc/figure.ts';
 import { figureOf } from '../npc/figures.ts';
+import { CHARACTERS } from '../npc/characters.ts';
 import { PostieFigure, type Driver } from '../visitors/postieView.ts';
 import { ROLES, dealRole, roleOutfit, type RoleWeather } from '../npc/roles.ts';
 import { createRandom } from '../core/random.ts';
@@ -57,11 +58,11 @@ function bev(weather: RoleWeather, besideAmy = false): (gltf: CharacterModel) =>
 }
 
 /** Someone stood in `outfit`, `height` tall. */
-function stood(outfit: () => object, height: number, shape = false): (gltf: CharacterModel) => THREE.Object3D {
+function stood(outfit: () => object, height: number, shape?: 'amy' | 'jess'): (gltf: CharacterModel) => THREE.Object3D {
   return (gltf) => {
     const group = new THREE.Group();
     const rig = new CharacterRig(gltf, height);
-    if (shape) shapeFigure(rig, figureOf('amy', 'natural'));
+    if (shape) shapeFigure(rig, figureOf(shape, 'natural'));
     const wears = outfit();
     if (!isOutfit(wears)) throw new TypeError('an outfit with a colour that is not one');
     applyOutfit(rig, wears);
@@ -73,7 +74,8 @@ function stood(outfit: () => object, height: number, shape = false): (gltf: Char
   };
 }
 const mover = (weather: RoleWeather) => (): object => roleOutfit(ROLES.mover, dealRole(ROLES.mover, createRandom(5)), weather).outfit;
-const amyInHerCoat = (): Outfit => ({ ...OUTFITS.farmPolo, coat: '#4a4a32' });
+const heightOf = (id: string): number => CHARACTERS.find((c) => c.id === id)?.params.height ?? 1.7;
+const inWax = (outfit: Outfit) => (): Outfit => ({ ...outfit, coat: '#4a4a32' });
 
 export const BENCH_FIGURES: readonly BenchFigure[] = [
   { name: 'bev', build: bev({ temperature: 20, rain: 0 }), poses: POSES },
@@ -81,6 +83,7 @@ export const BENCH_FIGURES: readonly BenchFigure[] = [
   { name: 'bevJacket', build: bev({ temperature: 2, rain: 0 }), poses: POSES },
   { name: 'bevBesideAmy', build: bev({ temperature: 20, rain: 0 }, true), poses: POSES },
   { name: 'mover', build: stood(mover({ temperature: 2, rain: 0 }), ROLES.mover.height), poses: [] },
-  { name: 'amyWaxJacket', build: stood(amyInHerCoat, 1.7, true), poses: [] },
+  { name: 'amyWaxJacket', build: stood(inWax(OUTFITS.farmPolo), heightOf('amy'), 'amy'), poses: [] },
+  { name: 'jessWaxJacket', build: stood(inWax(OUTFITS.jessPolo), heightOf('jess'), 'jess'), poses: [] },
   { name: 'bevJacketBesideAmy', build: bev({ temperature: 2, rain: 0 }, true), poses: POSES },
 ];

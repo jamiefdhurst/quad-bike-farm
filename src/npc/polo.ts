@@ -1780,6 +1780,38 @@ export function unarm(mesh: GarmentMesh, body: Pick<TopBody, 'boneNames' | 'bone
 }
 
 /**
+ * The points of a coat's hem the cut left unmarked (`skirtWhole`, #1553): points of her own the hem runs through, which passed over left a slit up the
+ * skirt at her hip, her shorts showing in it. Each run of them along the open edge from one marked point to another, near the hem's height `at`
+ * (stood clear of her shorts, a coat's can be moved a little up or down), and never another edge that comes by there, as her sleeve's cut does.
+ */
+function wholeHem(mesh: GarmentMesh, open: number[][], at: number): Set<number> {
+  const next = new Map<number, number[]>();
+  for (const [a, b] of open) for (const [i, j] of [[a, b], [b, a]]) next.set(i, [...(next.get(i) ?? []), j]);
+  const found = new Set<number>();
+  const seen = new Set<number>();
+  for (const start of next.keys()) {
+    if (seen.has(start) || mesh.verts[start].edge) continue;
+    const run = [start];
+    const ends = new Set<number>();
+    let near = true;
+    seen.add(start);
+    for (const i of run) {
+      if (Math.abs(mesh.verts[i].rest[1] - at) > 0.04) near = false;
+      for (const j of next.get(i) ?? []) {
+        if (mesh.verts[j].edge === 'hem') ends.add(j);
+        else if (mesh.verts[j].edge) near = false;
+        else if (!seen.has(j)) {
+          seen.add(j);
+          run.push(j);
+        }
+      }
+    }
+    if (near && ends.size > 1) for (const i of run) found.add(i);
+  }
+  return found;
+}
+
+/**
  * A coat's skirt: the cloth carried on down from the hem as she stands, flaring a little, so it reaches below her hips where her
  * body's triangles are her legs'. Each column keeps the skinning of the hem point it hangs from, blended towards her thigh's
  * further down (`skirtLeg`), so when she sits the front rides up over her lap rather than her thighs coming through it. The new
@@ -1788,11 +1820,9 @@ export function unarm(mesh: GarmentMesh, body: Pick<TopBody, 'boneNames' | 'bone
 function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
   const { boneNames, bones } = body;
   const neck = bones.Neck;
-  // `skirtWhole` (#1553): a point of her own the hem runs through is not marked as the cut's, and passed over it left a slit up the skirt at her
-  // hip, her shorts showing in it.
-  const hem = body.waist - p.hemDrop;
-  const onHem = (v: GarmentVert): boolean => v.edge === 'hem' || (!!p.skirtWhole && !v.edge && Math.abs(v.rest[1] - hem) < 0.01);
-  const edges = openEdges(mesh).filter(([a, b]) => [a, b].every((i) => onHem(mesh.verts[i])));
+  const open = openEdges(mesh);
+  const hem = p.skirtWhole ? wholeHem(mesh, open, body.waist - p.hemDrop) : new Set<number>();
+  const edges = open.filter((e) => e.every((i) => mesh.verts[i].edge === 'hem' || hem.has(i)));
   if (!edges.length) return;
   // A point her thigh carries alone, at its top, for each side: its skin is the thigh's.
   const thigh: Record<string, GarmentVert | undefined> = {};

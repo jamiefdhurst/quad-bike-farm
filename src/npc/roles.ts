@@ -192,7 +192,8 @@ export function roleOutfit(role: Role, deal: RoleDeal, weather: RoleWeather = {}
   const on = roleLayers(role, weather);
   const outfit: RoleOutfit = {
     ...base,
-    colors: { ...(role.colors ?? {}), ...(base.colors ?? {}), shirt: deal.polo },
+    // Under a work jacket the model's own shirt is painted as her jeans, or its tail hung out below the jacket's hem all round.
+    colors: { ...(role.colors ?? {}), ...(base.colors ?? {}), shirt: on.coat && role.workJacket ? 'trousers' : deal.polo },
     polo: deal.polo,
     poloOpen: deal.poloOpen,
     style: deal.style,
