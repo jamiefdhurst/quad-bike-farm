@@ -89,11 +89,12 @@ export interface ShepherdSprung { gaiters: THREE.Object3D; arm: THREE.Object3D; 
  */
 export function poseShepherdSprings({ gaiters, arm, chain }: ShepherdSprung, front: THREE.Object3D, wheelY: readonly number[]): void {
   const [f, r] = wheelY;
-  const back = AG_RAKE * (f - R);
+  const up = Math.max(0, f - R); // the fork at full stretch goes no further
+  const back = AG_RAKE * up;
   front.position.x -= back * Math.sin(front.rotation.y);
   front.position.z -= back * Math.cos(front.rotation.y);
   const [lo, hi] = AG_FORK.gaiter;
-  gaiters.scale.y = Math.max(0.15, (hi - lo - (f - R)) / (hi - lo));
+  gaiters.scale.y = Math.max(0.15, (hi - lo - up) / (hi - lo));
   const [pz, py] = AG_SWINGARM.pivot;
   reachAxle(arm, r - R, [py, pz], [R, AG_WHEELS.rearZ]);
   reachAxle(chain, r - R, [AG_CHAIN.front.y, AG_CHAIN.front.z], [R, AG_WHEELS.rearZ]);
