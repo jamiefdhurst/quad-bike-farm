@@ -217,7 +217,7 @@ function splashMaterial(): THREE.MeshStandardMaterial {
 }
 
 /**
- * Mud flung up the sides: splash bands standing on the flat flanks, a millimetre off them: the bed's two sides and its tailgate (in their own
+ * Mud flung up the sides: splash bands standing up the flanks, a millimetre off what stands furthest out of them: the bed's two sides and its tailgate (in their own
  * frames, so they tip and swing with them), and the rocker panels and the body's flanks (in the body's).
  */
 function addYakSplashes(root: THREE.Object3D, bed: THREE.Object3D, gate: THREE.Object3D, yc: (y: number) => number, zc: (z: number) => number): void {

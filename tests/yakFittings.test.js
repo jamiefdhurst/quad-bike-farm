@@ -33,7 +33,6 @@ describe('the Yak’s fittings', () => {
     stand(STOOD);
     const solid = new Set();
     model.traverseVisible((o) => { if (o.isMesh && !/Beam|Halo/.test(o.name)) solid.add(o); });
-    require('node:fs').writeFileSync('/tmp/l44.json', JSON.stringify(looseParts(model, 0.0015, (o) => o.material.transparent || !solid.has(o))));
     expect(looseParts(model, 0.0015, (o) => o.material.transparent || !solid.has(o))).toEqual([]);
   }, 60000);
 
@@ -59,7 +58,6 @@ describe('the Yak’s fittings', () => {
     }
     stand(STOOD);
     expect(tried).toBeGreaterThan(500);
-    require('node:fs').writeFileSync('/tmp/t44.json', JSON.stringify([...into]));
     expect([...into]).toEqual([]);
   }, 60000);
 });

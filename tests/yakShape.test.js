@@ -1,14 +1,17 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
 import { buildAllModels, fakeCanvas } from './helpers/vehicleModels.js';
+import { measureModel, REAL_SIZES } from '../src/vehicle/detail/realSizes.ts';
 
 vi.stubGlobal('document', { createElement: () => fakeCanvas() });
 
 // The Yak's shape against the real one's (#2344): points off the photos in the issue, in metres in the model's frame, not taken from its body file. Everything round
 // an axle is measured from that axle, as the game's wheels stand 9 cm further apart than the real ones.
 let root;
+let size;
 beforeAll(async () => {
-  const [{ model }] = await buildAllModels(['yak']);
+  const [{ model, layout }] = await buildAllModels(['yak']);
+  size = measureModel(model, layout);
   root = model.getObjectByName('bodyRoot');
   model.position.set(0, 0, 0);
   root.traverse((o) => { if (/^(roof|windscreen|wiper|bedProxy|doorNet.*|mirror.*|headlight.*|taillight.*)$/.test(o.name)) o.visible = false; });
@@ -28,6 +31,14 @@ const both = (check) => { for (const s of [1, -1]) check(s); };
 const near = (got, want, by, what) => expect(got === undefined || got === null ? 99 : Math.abs(got - want), `${what}: ${got?.toFixed?.(3)} for ${want}`).toBeLessThan(by);
 
 describe('the Yak’s shape, against the photos', () => {
+  it('has the published height and width, and is only as much longer as the game’s axles and seats make it', () => {
+    const mm = (k, by, off = 0) => expect(Math.abs(size[k] * 1000 - REAL_SIZES.yak[k] - off), `${k}: ${size[k]} m`).toBeLessThanOrEqual(by);
+    mm('height', 20);
+    mm('width', 20);
+    mm('wheelbase', 1, 90); // the handling's, 1.96 m
+    mm('length', 20, 200); // that, the seats' fixed place with the bed behind them, and our tow ball
+  });
+
   it('has the bonnet’s line, from its back edge over the nose', () => {
     for (const [z, y] of [[0.79, 1.186], [0.903, 1.166], [1.035, 1.137], [1.17, 1.095], [1.295, 1.043]]) both((s) => near(meets([s * 0.02, 1.4, z], [0, -1, 0])?.y, y, 0.02, `bonnet at ${z}`));
   });
