@@ -99,6 +99,7 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   put(turned([0, 1.090, 0.985], [0, 9, 0.985], [[0.026, 0], [0.026, 0.074], [0.034, 0.075], [0.036, 0.080], [0.036, 0.090], [0.022, 0.097], [0.0001, 0.098]], 14), M.brass, root, 'radiatorCap');
 
   // What the jobs by hand look for (#1461 to #1465, #1468): each where that part is drawn.
+  partMark(root, 'oilFiller', 0, 0.972, 0.600);
   partMark(root, 'thermostatHousing', 0, 0.920, 0.745);
   partMark(root, 'hoseClip', 0.020, 1.038, 0.926);
   partMark(root, 'rockerCover', 0, 0.965, 0.500);
@@ -111,7 +112,7 @@ export function addHartleyEngine(root: THREE.Object3D, M: HartleyMats): void {
   const bx = 0.105;
   put(merged([box(0.170, 0.140, 0.150, bx - 0.010, 1.022, 0.215, 0.006), ...[0.045, -0.045].map((d) => turned([bx + 0.040, 1.090, 0.215 + d], [bx + 0.040, 9, 0.215 + d], [[0.0095, 0], [0.0085, 0.014], [0.0001, 0.0145]], 8))]), M.black, root);
   put(merged([box(0.200, 0.008, 0.180, bx - 0.010, 0.948, 0.215, 0.002), box(0.186, 0.010, 0.020, bx - 0.010, 1.094, 0.215, 0.002), rod([bx - 0.099, 0.945, 0.215], [bx - 0.099, 1.104, 0.215], 0.004, 6), rod([bx + 0.081, 0.945, 0.215], [bx + 0.081, 1.104, 0.215], 0.004, 6)]), M.dark, root);
-  markBattery(root, { battery: [bx - 0.010, 1.022, 0.215], red: [bx + 0.040, 1.100, 0.260], black: [bx + 0.040, 1.100, 0.170], holdDown: [bx + 0.081, 1.100, 0.215] });
+  markBattery(root, { battery: [bx - 0.010, 1.092, 0.215], red: [bx + 0.040, 1.100, 0.260], black: [bx + 0.040, 1.100, 0.170], holdDown: [bx + 0.081, 1.100, 0.215] });
 }
 
 /** The red stack of the air cleaner up through the bonnet: short and fat, in a collar, with a deep round cap. */

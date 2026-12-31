@@ -233,7 +233,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 63 |
+| `paletteMaterial` | One stuff's shared material, the same one for the same settings | stuff, { colour, wear } | paintedSteel, galvanised, rust, castIron, timber, paintedTimber, stone, rubble, dressedStone, gravel, brick, slate, concrete, rubber, glass, plastic |  | 1 | 288 | 1 | 65 |
 
 ### Stone
 
@@ -626,7 +626,7 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `decalTexture` | A decal's texture of `kind` (badge, crest, stripes, warning, chassis, number, dealer, lettering, flash, sign), drawn once and shared | kind, { maker, model, colours, text, ink, ground, seed, year } |  |  | 1 | 2 | 1 | 0 |
-| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 23 |
+| `decalMesh` | A decal on a plane facing +z, to sit a millimetre off its surface; the kinds are badge, crest, stripes, warning, chassis, number, dealer, lettering, flash and sign | kind, { maker, model, colours, text, ink, ground, seed, year }, { width, roughness, name } |  |  | 9 | 18 | 9 | 22 |
 
 ### Fittings
 
@@ -681,8 +681,8 @@ No pieces of its own: Numbers only: the triangle budgets and the lookup that pic
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 21 |
-| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 12 |
+| `netSkin` | The skin over a net of points, crisp where it turns hard | net, { crease, gap, flip } |  |  | 1 | 32 | 1 | 23 |
+| `turnedEdge` | The plastic's thickness along a free edge, with the lip turned in under it | net, side, { thick, back, from, to } |  |  | 1 | 16 | 1 | 13 |
 | `thinPanel` | A bike's thin panel, seen from both sides, all its edges turned in by one thickness | net, { edges, thick, back, crease } |  |  | 1 | 96 | 1 | 6 |
 | `gapPlate` | A plate over a gap in a net, with holes through it for lamps and a grille | net, gap, holes, deep |  |  | 1 | 54 | 1 | 2 |
 
@@ -774,7 +774,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `trimTexture` | A small tiling canvas of a trim, used as both colour map and bump map, drawn once per kind and shared | kind | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 2 | 1 | 0 |
-| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 10 |
+| `trimMaterial` | A material of a trim in a colour, the pattern as its map and its bump (needs UVs on the geometry) | kind, colour, { roughness } | vinyl, cloth, houndstooth, stripeCloth, carpet, rubberMat, headlining, doorCard, pleats, plastic, knit, wax |  | 1 | 288 | 1 | 11 |
 
 ### Wear
 

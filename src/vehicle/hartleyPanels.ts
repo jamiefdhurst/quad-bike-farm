@@ -25,13 +25,13 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 const SHEET = { thick: 0.0024, back: 0.012 };
 
 /** Its stickers off the one sheet: the maker's name for each side and the nose, and the plate on the cowl. */
-export interface HartleySheet { material: THREE.Material; name: SheetPlace; badge: SheetPlace; data: SheetPlace }
+export interface HartleySheet { material: THREE.Material; badge: SheetPlace; data: SheetPlace }
 export function hartleySheet(): HartleySheet {
   const { material, places: p } = decalSheet([
-    { kind: 'badge', opts: { maker: MAKER_FOR.hartley, model: '35' } }, { kind: 'badge', opts: { maker: MAKER_FOR.hartley } },
+    { kind: 'badge', opts: { maker: MAKER_FOR.hartley } },
     { kind: 'label', opts: { text: 'HARTLEY TRACTORS|TYPE 35 D|No. 35 1960|12 VOLT + EARTH', ink: '#3a3428', ground: '#a9a496' } },
   ]);
-  return { material, name: p[0], badge: p[1], data: p[2] };
+  return { material, badge: p[0], data: p[1] };
 }
 
 // The bonnet ----------------------------------------------------------------------
@@ -100,7 +100,18 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   ]), M.rubber, root);
   // Its two catches: a chrome turn-button on a plate, one behind and one at the front.
   put(merged(L.catches.flatMap((z) => { const y = lidAt(z) + L.high - 0.001; return [turned([0, y, z], [0, 1, 0], [[0.0165, 0], [0.0165, 0.0025], [0.0075, 0.0040], [0.0070, 0.0085], [0.0001, 0.0095]], 12), box(0.006, 0.009, 0.026, 0, y + 0.0105, z, 0.0015)]; })), M.chrome, root);
-  put(mergeGeometries([1, -1].map((s) => stuck(sheet.name, 0.250, bonnet, [s * 0.5, 1.058, s > 0 ? 0.735 : 0.690], [-s, 0, 0], [0, 0, -s], [8, 5], 0.0014))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
+  // The number after its name, in bright figures on the paint, as the real one's is.
+  const ray = new THREE.Raycaster();
+  const figure = (path: readonly [number, number][], s: number, z: number): THREE.BufferGeometry => bentTube(path.map(([along, up]): Vec3 => {
+    const at = z - s * (along + up * 0.14);
+    ray.set(new THREE.Vector3(s * 0.5, 1.055 + up, at), new THREE.Vector3(-s, 0, 0));
+    const [hit] = ray.intersectObject(bonnet);
+    return [hit ? hit.point.x + s * 0.0012 : s * 0.24, 1.055 + up, at];
+  }), 0.0030, { bend: 0.004, steps: 1, radial: 5 });
+  const three: [number, number][] = [[0, 0.034], [0.018, 0.034], [0.008, 0.020], [0.019, 0.013], [0.015, 0.001], [0, 0.002]];
+  const five: [number, number][] = [[0.046, 0.034], [0.029, 0.034], [0.028, 0.019], [0.043, 0.020], [0.045, 0.004], [0.027, 0.001]];
+  put(merged([1, -1].flatMap((s) => [three, five].map((f) => figure(f, s, s > 0 ? 0.560 : 0.500)))), M.chrome, root);
+  put(mergeGeometries([1, -1].map((s) => stuck(sheet.badge, 0.250, bonnet, [s * 0.5, 1.072, s > 0 ? 0.735 : 0.690], [-s, 0, 0], [0, 0, -s], [8, 5], 0.0014))), sheet.material, root, 'bonnetName').userData.wearNookMax = NOOK;
 }
 
 // The nose ------------------------------------------------------------------------
@@ -248,9 +259,9 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
     put(s > 0 ? skin : otherSide(skin), M.paint, root, 'mudguard');
     // The cast bracket on the axle's trumpet that its inner side is bolted to, and the strap under its crown.
     put(merged([
-      box(0.026, 0.210, 0.150, s * (G.in - 0.024), cy + 0.330, cz, 0.004), box(0.090, 0.026, 0.150, s * (G.in - 0.055), cy + 0.232, cz, 0.004), box(0.070, 0.160, 0.030, s * (G.in - 0.060), cy + 0.160, cz, 0.005),
+      box(0.026, 0.210, 0.150, s * (G.in - 0.0165), cy + 0.330, cz, 0.004), box(0.090, 0.026, 0.150, s * (G.in - 0.055), cy + 0.232, cz, 0.004), box(0.070, 0.160, 0.030, s * (G.in - 0.060), cy + 0.160, cz, 0.005),
       ...[-0.045, 0.045].map((dz) => hexBolt([s * (G.in - 0.030), cy + 0.385, cz + dz], [s * (G.in - 0.050), cy + 0.385, cz + dz], 0.0095)),
-      bentTube([[s * (G.in - 0.012), cy + 0.42, cz - 0.02], [s * (G.in + 0.012), cy + G.r - 0.080, cz - 0.02], [s * (G.in + 0.060), cy + G.r - 0.014, cz - 0.02], [s * 0.74, cy + G.r - 0.004, cz - 0.02]], 0.0085, { bend: 0.05, steps: 2, radial: 6 }),
+      bentTube([[s * (G.in + 0.006), cy + G.r - 0.200, cz - 0.02], [s * (G.in + 0.014), cy + G.r - 0.080, cz - 0.02], [s * (G.in + 0.060), cy + G.r - 0.014, cz - 0.02], [s * 0.74, cy + G.r - 0.004, cz - 0.02]], 0.0085, { bend: 0.05, steps: 2, radial: 6 }),
     ]), M.grey, root);
     // Its lamp: a red pod on a folded bracket, its lens looking back.
     const a = 1.92;

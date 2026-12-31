@@ -1717,7 +1717,7 @@ describe('the drive by hand: the chain, the belt, the throttle cable and the clu
     expect(upTo('yak', 'belt', 'tension').guide()).toMatchObject({ name: 'drive belt', where: 'under the belt cover, round the pulleys' });
     expect(job('farm300', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the throttle lever', name: 'throttle cable', tool: 'pliers' });
     expect(job('plover', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the twist grip' });
-    expect(job('hartley', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the hand throttle', where: 'at the hand throttle, under the steering wheel' });
+    expect(job('hartley', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the hand throttle', where: 'at the hand throttle, on the right of the cowl' });
     expect(upTo('tor', 'cable', 'play').guide()).toMatchObject({ text: 'Set the free play at the carb: a little, not none', tool: '10 mm spanner' });
     expect(job('crag', 'cable').guide()).toMatchObject({ text: 'Undo the cable at the injection pump' });
     expect(upTo('rb300', 'clutch', 'out').guide()).toMatchObject({ name: 'clutch plates', tool: '10 mm spanner' });

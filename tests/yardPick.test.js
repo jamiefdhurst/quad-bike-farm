@@ -526,7 +526,7 @@ describe('the parts the open toolbox has a job on glow (#1870)', () => {
   const GLOW_NOTHING = {
     farm300: [],
     yak: ['battery', 'blackTerminal', 'tankFiller'],
-    hartley: ['engineMounts', 'drainPlug', 'battery', 'blackTerminal', 'podClamp'],
+    hartley: ['engineMounts', 'drainPlug', 'battery'],
     shepherd: ['chainGuard'],
   };
 

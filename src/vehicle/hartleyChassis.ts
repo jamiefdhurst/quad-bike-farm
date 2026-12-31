@@ -209,6 +209,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   // The hub: the back axle's end in a recess, the front one's grease cap standing out.
   put(rear ? spun([[0.066, 0.066], [0.062, 0.046], [0.046, 0.045], [0.044, 0.058], [0.0001, 0.059]], 18) : spun([[0.044, 0.044], [0.042, 0.022], [0.036, 0.016], [0.0001, 0.015]], 14), M.grey, spin, 'wheelHub');
   put(new THREE.CylinderGeometry(rear ? 0.018 : 0.012, rear ? 0.018 : 0.012, 0.012, rear ? 10 : 6).rotateZ(Math.PI / 2).translate(side * (face - (rear ? 0.054 : 0.010)), 0, 0), M.steel, spin, 'wheelCap');
+  if (rear) wheel.userData.hubOut = face - hub.at + 0.025; // its nuts are well in from the tyre's face, which the jobs by hand point at (workshop/handJobHost.ts)
   if (rear) put(spun([[0.150, 0.120], [0.150, 0.240], [0.110, 0.250], [0.060, 0.252], [0.0001, 0.252]], 18), M.dark, spin); // the brake's drum behind it
   else {
     // The stub axle and the kingpin going up into the beam's end, which turn with the wheel as it is steered.
