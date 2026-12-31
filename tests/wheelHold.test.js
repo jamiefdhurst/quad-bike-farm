@@ -19,7 +19,7 @@ let girls;
 let models;
 
 /** Her rig after a second of driving, `turn` radians on the wheel; `off` seconds more with her hands let go. */
-function drive({ id, rig }, model, turn = 0, off = 0) {
+function drive({ id, rig }, model, turn = 0, off = 0, hers = {}) {
   const params = { ...DEFAULT_COMPANION_PARAMS, ...(CHARACTERS.find((c) => c.id === id)?.params ?? {}) };
   const bars = model.getObjectByName('gripLeft').parent;
   const was = bars.quaternion.clone();
@@ -30,6 +30,7 @@ function drive({ id, rig }, model, turn = 0, off = 0) {
     quad: { model, physics: { body: { linvel: () => ({ x: 0, y: 0, z: 0 }), angvel: () => ({ x: 0, y: 0, z: 0 }) } } },
     fsm: { is: (...s) => on && s.includes('driving'), time: 1, data: {} },
     ridingStance: { lean: 0, stand: 0, sitBack: 0, live: true, update() {}, reset() {} },
+    ...hers,
   });
   const anchor = model.getObjectByName('riderAnchor');
   const hips = rig.measureHips('SitIdle', 0);
@@ -90,6 +91,14 @@ describe('her hands on a steering wheel (#2342)', () => {
           expect(tip, `${girl.id}'s ${hand} at ${turn}: last joint in the rim`).toBeGreaterThan(0.015);
         }
       }
+    }
+  });
+
+  it('opens the hand she takes to the key, and no other', () => {
+    for (const girl of girls) {
+      const { Left, Right } = drive(girl, models.clipper, 0, 0, { ctlHand: { arm: -1 }, ctlHandK: 1 });
+      expect(Right.bend).toBeLessThan(30);
+      expect(Left.bend).toBeGreaterThan(60);
     }
   });
 

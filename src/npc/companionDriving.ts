@@ -267,6 +267,8 @@ export interface DrivingGirl extends DrivingMixin {
   pushEvents: string[];
   afterDismount?: (() => void) | null;
   probeIgnore?: number | null;
+  ctlHand?: { arm: number } | null;
+  ctlHandK?: number;
   onPractice?: ((what: string) => void) | null;
   crankAttempt?: CrankAttempt | null;
   crankParams?: typeof DEFAULT_CRANK_ATTEMPT_PARAMS | null;
@@ -1206,7 +1208,7 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const terrain = this.world.terrain.collider.handle;
     const own = this.collider.handle;
     const bike = quad.physics.collider.handle;
-    const tail = quad.physics.tail?.collider.handle; // the mower's collector, and that of one she is following
+    const tail = quad.physics.tail?.collider.handle; // the mower's collector (following someone, any there is)
     const hit = this.physics.castRay(ray, distance, true, undefined, undefined, undefined, undefined, (c) => {
       // Following you, your quad isn't an obstacle: she keeps her gap from it anyway.
       return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== tail && c.handle !== this.probeIgnore && !(this.probeIgnore != null && isTail(c)) && !towedBy(this.trailers?.() ?? [], c.handle, quad);
@@ -1277,8 +1279,9 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
         else _palm.set(0, -1, 0.15);
         _palm.normalize().applyQuaternion(modelQ);
         orientHand(b[a.hand], b[a.finger], b[a.thumb], _fingers, _palm, a.side, k);
-        // Closed round a wheel's rim; open again as she puts her arm out.
-        if (wheel) curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * (1 - signalling), k);
+        // Closed round a wheel's rim; open again as she puts her arm out, or takes that hand to the key or the choke (companionControlHands.ts).
+        const away = this.ctlHand?.arm === a.side ? smooth(Math.min(1, this.ctlHandK ?? 0)) : 0;
+        if (wheel) curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * (1 - signalling) * (1 - away), k);
       }
     }
   },
