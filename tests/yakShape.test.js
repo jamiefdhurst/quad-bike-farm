@@ -44,16 +44,16 @@ describe('the Yak’s shape, against the photos', () => {
   });
 
   it('runs its bumper across below the grille, notched in the middle and swept back at its ends', () => {
-    near(meets([0, 0.66, 3], [0, 0, -1])?.z, 1.466, 0.015, 'the middle');
-    both((s) => near(meets([s * 0.3, 0.76, 3], [0, 0, -1])?.z, 1.46, 0.02, 'the raised part'));
-    expect(meets([0.1, 0.75, 3], [0, 0, -1])?.z, 'the notch').toBeLessThan(1.42);
-    both((s) => near(meets([s * 0.61, 0.73, 3], [0, 0, -1])?.z, 1.385, 0.03, 'its ends'));
-    both((s) => near(meets([s * 0.24, 0.45, 3], [0, 0, -1])?.z, 1.335, 0.04, 'its legs'));
+    near(meets([0, 0.66, 3], [0, 0, -1])?.z, 1.502, 0.015, 'the middle');
+    both((s) => near(meets([s * 0.3, 0.76, 3], [0, 0, -1])?.z, 1.503, 0.02, 'the raised part'));
+    expect(meets([0.1, 0.75, 3], [0, 0, -1])?.z, 'the notch').toBeLessThan(1.46);
+    both((s) => near(meets([s * 0.61, 0.73, 3], [0, 0, -1])?.z, 1.38, 0.02, 'its ends'));
+    both((s) => near(meets([s * 0.24, 0.45, 3], [0, 0, -1])?.z, 1.395, 0.02, 'its legs'));
   });
 
   it('has the mudguards’ tops and their lips over the tyres', () => {
     for (const [z, y] of [[1.135, 0.873], [1.029, 0.94], [0.895, 0.96], [0.789, 0.941]]) both((s) => near(meets([s * 0.745, 1.05, z], [0, -1, 0])?.y, y, 0.035, `front at ${z}`));
-    for (const [z, y] of [[-0.758, 0.841], [-0.886, 0.866], [-1.241, 0.906], [-1.403, 0.808]]) both((s) => near(meets([s * 0.75, 1.03, z], [0, -1, 0])?.y, y, 0.035, `rear at ${z}`));
+    for (const [z, y] of [[-0.758, 0.841], [-0.886, 0.866], [-1.241, 0.906], [-1.38, 0.823]]) both((s) => near(meets([s * 0.75, 1.03, z], [0, -1, 0])?.y, y, 0.035, `rear at ${z}`));
     both((s) => near(meets([s * 1.5, 0.87, 0.9], [-s, 0, 0])?.x, s * 0.77, 0.02, 'how wide the front ones are'));
     both((s) => near(meets([s * 1.5, 0.83, -1.05], [-s, 0, 0])?.x, s * 0.78, 0.02, 'and the rear ones'));
   });

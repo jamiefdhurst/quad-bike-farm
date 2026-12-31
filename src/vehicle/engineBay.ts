@@ -108,7 +108,7 @@ export const BAY: { tor: QuadBay; crag: QuadBay; finch: CarBay; griffin: CarBay;
   finch: { car: true, face: 1.735, hingeZ: 0.86, open: 1.05, engine: 'finch' },
   griffin: { car: true, face: 1.88, hingeZ: 1.05, open: 1.05, engine: 'griffin' },
   vauclair: { car: true, face: 1.95, hingeZ: 1.03, open: 1.05, engine: 'vauclair' },
-  yak: { face: 1.41, inner: 0.4, wingTop: 0.81, hinge: { y: 0.9, z: 0.6 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
+  yak: { face: 1.41, inner: 0.4, wingTop: 0.95, hinge: { y: 1.17, z: 0.765 }, open: 1.0, engine: 'yak' }, // (#924) over the cooling: its engine is under the bed (yakBay.js)
 };
 
 /** Which of BAY a vehicle's spec has: a car's own, the Crag's or the Tor's. */

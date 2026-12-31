@@ -25,7 +25,7 @@ export const REAL_SIZES: Record<string, RealSize> = {
   dene: { length: 6000, width: 2500, height: 2950, wheelbase: 2450, track: 1900, tyre: 1450 }, // the neighbour's 100 hp four-wheel-drive tractor with a front loader, its bucket down: about 6 m from the drawbar to the bucket's lip, 2.5 m over the rear tyres, 2.95 m to the top of the beacon, a 600/65R38 rear tyre about 1.5 m across
   drover: { length: 5520, width: 1880, height: 1950, wheelbase: 3220, track: 1560, tyre: 780 }, // the vehicle mover's double-cab pickup (#1345): a typical one's 5.36 m with a towbar's 16 cm, 1.86 m over the flares, about 1.82 m high and 1.95 m to the top of a light bar, 265/65 R17 tyres
   hartley: { length: 2970, width: 1650, height: 1920, wheelbase: 1830, track: 1270, tyre: 1170 }, // height is to the top of the exhaust
-  yak: { length: 3015, width: 1580, height: 1925, wheelbase: 1910, track: 1230, tyre: 650 },
+  yak: { length: 3005, width: 1575, height: 1925, wheelbase: 1870, track: 1230, tyre: 584 },
   tor: { length: 3640, width: 1680, height: 1970, wheelbase: 2235, track: 1310, tyre: 757 },
   crag: { length: 3883, width: 1790, height: 1963, wheelbase: 2360, track: 1486, tyre: 757 },
   finch: { length: 3565, width: 1567, height: 1360, wheelbase: 2286, track: 1340, tyre: 537 },

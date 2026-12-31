@@ -48,7 +48,7 @@ const PARTS = {
   wheel_fl: [1, 'steers'], wheel_fr: [1, 'steers'], wheel_rl: [1, 'rises'], wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'], wheelRim: [4, 'of a wheel'], wheelDisc: [4, 'of a wheel'], wheelHub: [4, 'of a wheel'], wheelNut: [16, 'the wheel nuts'], wheelCap: [4, 'the hubs'],
 };
 /** What shows only when it is wanted, or never. */
-const EDGES_COVERED = /^(bedFloor|bedFront|gateBadge|gateHinge|gateSkin|handbrakeButton|mudGate|rearNet|wheelCap|windscreen|wiperPivot)$/; // seen, but by their middles alone
+const EDGES_COVERED = /^(bedFloor|bedFront|bedSide|doorNetMesh|mudBedSide|gateBadge|gateHinge|gateSkin|handbrakeButton|mudGate|rearNet|wheelCap|windscreen|wiperPivot)$/; // seen, but by their middles alone
 const HIDDEN = /^(fuelTap|chokeLever|riderHands|bedProxy|bedBay|rockerCover|oilFiller|injectionPump|airCleaner|cvtCover|exhaustManifold|dipstickLoop|fuelFilter|waterTrap|bonnetBay|radiatorTank|radiatorCap|reserveTank|reserveCap|masterCylinder|brakeFluid|storageTray|bonnetStay|stay(Rod|Eye|Hook)|worn|strut(Rod|Body)|bedStrut|catch.*|bonnetCatch|.*Beam|.*Halo)$/;
 
 let model;
@@ -108,9 +108,9 @@ describe('every part of the Yak', () => {
   });
 
   it('tips its bed, drops its tailgate, lifts its bonnet and swings its nets', () => {
-    const [gate, cargo, hood, latch] = ['gateBadge', 'bedCargo0', 'badge', 'doorLatch'].map((n) => middle(on(n)));
+    const [gate, cargo, hood, latch] = ['gateLatch', 'bedCargo0', 'badge', 'doorLatch'].map((n) => middle(on(n)));
     poseUtvBed(model, { tip: 0, gate: 1 });
-    expect(middle(on('gateBadge')).z, 'the tailgate lies back').toBeLessThan(gate.z - 0.1);
+    expect(middle(on('gateLatch')).z, 'the tailgate lies back').toBeLessThan(gate.z - 0.1);
     poseUtvBed(model, { tip: 1, gate: 1 });
     expect(middle(on('bedCargo0')).y, 'what is in the bed goes up with it').toBeGreaterThan(cargo.y + 0.4);
     expect(on('bedBay').visible).toBe(true);

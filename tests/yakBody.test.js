@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import * as THREE from 'three';
-import { YAK_BONNET, YAK_DASH, YAK_DOOR, YAK_BED, YAK_ROOF, loftTop } from '../src/vehicle/yakBody.ts';
+import { YAK_BONNET, YAK_DOOR, YAK_BED, YAK_ROOF, YAK_WING, loftTop } from '../src/vehicle/yakBody.ts';
 import { buildBuckledBelt, tongueGeometry } from '../src/vehicle/detail/belts.ts';
 import { poseUtvDoors, poseUtvBelts, BELTS, UTV_SEATS } from '../src/vehicle/utvModel.ts';
 import { YAK_SPEC } from '../src/vehicle/quadSpecs.ts';
@@ -14,8 +14,8 @@ vi.stubGlobal('document', { createElement: () => fakeCanvas() });
 
 describe('the UTV’s numbers', () => {
   it('finds the hood’s top between its stations, for the ribs to stand on', () => {
-    expect(loftTop(YAK_BONNET, 0, 0.6)).toBeCloseTo(YAK_BONNET[0].y1, 6);
-    expect(loftTop(YAK_BONNET, 0, 1.38)).toBeCloseTo(YAK_BONNET[2].y1, 6);
+    expect(loftTop(YAK_BONNET, 0, YAK_BONNET[0].z)).toBeCloseTo(YAK_BONNET[0].y1, 6);
+    expect(loftTop(YAK_BONNET, 0, YAK_BONNET[2].z)).toBeCloseTo(YAK_BONNET[2].y1, 6);
     expect(loftTop(YAK_BONNET, 0.27, 1.0)).toBeLessThan(YAK_BONNET[1].y1);
   });
 
@@ -82,7 +82,7 @@ describe('the UTV’s model', () => {
     expect(Math.abs(left.rotation.y)).toBe(0);
     poseUtvDoors(utv.model, { left: 1, right: 0 });
     utv.model.updateMatrixWorld(true);
-    const latch = (net) => net.getObjectByName('doorLatch').getWorldPosition(new THREE.Vector3());
+    const latch = (net) => new THREE.Box3().setFromObject(net.getObjectByName('doorLatch')).getCenter(new THREE.Vector3());
     expect(latch(left).x).toBeGreaterThan(YAK_DOOR.x + 0.5); // the free end swung out to the left
     expect(Math.abs(right.rotation.y)).toBe(0); // the other side stays shut
     expect(Math.abs(latch(right).x)).toBeLessThan(YAK_DOOR.x + 0.05);
@@ -92,14 +92,14 @@ describe('the UTV’s model', () => {
     poseUtvDoors(utv.model, { left: 0, right: 0 });
   });
 
-  it('lights its tail lamps in a row, outer to inner the indicator, the brake and the reverse, on a narrow plate, all dark until lit', () => {
+  it('lights its tail lamps in a row, outer to inner the indicator, the brake and the reverse, on a bar under the bed, all dark until lit', () => {
     const m = utv.model;
     m.updateMatrixWorld(true);
-    const x = (n) => { const o = []; m.traverse((c) => { if (c.name === n) o.push(c); }); return o.map((c) => Math.abs(c.position.x)).sort()[0]; };
+    const x = (n) => { const o = []; m.traverse((c) => { if (c.name === n) o.push(c); }); return o.map((c) => Math.abs(new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3()).x)).sort()[0]; };
     expect(x('tailIndicator')).toBeGreaterThan(x('tailLens'));
     expect(x('tailLens')).toBeGreaterThan(x('tailReverse'));
     const plate = new THREE.Box3().setFromObject(m.getObjectByName('tailPlate'));
-    expect(plate.max.x - plate.min.x).toBeLessThan(1.0);
+    expect(plate.max.x - plate.min.x, 'no wider than the bed').toBeLessThan(YAK_BED.half * 2);
     const dark = (mat) => Math.max(mat.color.r, mat.color.g, mat.color.b);
     expect(dark(m.userData.signalMaterials.left)).toBeLessThan(0.4);
     expect(dark(m.userData.signalMaterials.reverse)).toBeLessThan(0.4);
@@ -111,11 +111,11 @@ describe('the UTV’s model', () => {
     const lamp = new THREE.Box3().setFromObject(m.getObjectByName('lampHousing'));
     const bumper = new THREE.Box3().setFromObject(m.getObjectByName('bumper'));
     expect(lamp.min.y).toBeGreaterThan(bumper.max.y + 0.02);
-    expect(new THREE.Box3().setFromObject(m.getObjectByName('headlamp')).max.z, 'the lens shows, outside the nose block').toBeGreaterThan(1.4);
+    expect(new THREE.Box3().setFromObject(m.getObjectByName('headlamp')).max.z, 'the lens shows, ahead of the wing it is let into').toBeGreaterThan(YAK_WING.face[2][1]);
     const nose = new THREE.Box3().setFromObject(m.getObjectByName('frontBody'));
     expect(lamp.max.y).toBeLessThan(nose.max.y); // the housing sits in the body, not above it
-    expect(lamp.max.z).toBeGreaterThan(1.38); // and its face stands just proud of the nose's
-    expect(lamp.min.z).toBeLessThan(1.37); // with its back inside it
+    expect(lamp.max.z).toBeGreaterThan(1.325); // and its face stands just proud of the wing's, 1.32 in the photos (#2344)
+    expect(lamp.min.z).toBeLessThan(1.315); // with its back inside it
     expect(m.getObjectByName('bumper').material.bumpMap).toBeTruthy();
     expect(m.getObjectByName('bumperRib')).toBeTruthy();
   });
@@ -157,8 +157,10 @@ describe('the UTV’s model', () => {
     expect(pivot.intersectsBox(box('dashPanel').expandByScalar(0.02))).toBe(true); // the wiper stands on the dash
     expect(box('wiperArm').intersectsBox(pivot.clone().expandByScalar(0.01))).toBe(true);
     expect(box('mirrorArm').min.x).toBeLessThan(0.7);
-    expect(box('grabHandle').min.y).toBeLessThan(loftTop(YAK_DASH, 0.14, 0.4, 3) + 0.01); // its feet are in the dash's top
-    expect(box('tailPlate').min.z).toBeGreaterThan(-0.7); // right behind the rear hoop, bolted to it
+    expect(box('grabHandle').intersectsBox(box('cage'))).toBe(true); // on the front hoop's leg, as the real one's is (#2344)
+    expect(box('grabHandle').min.x).toBeGreaterThan(0.6); // the passenger's side
+    expect(box('tailPlate').max.y).toBeLessThan(YAK_BED.floorY); // under the bed's back corners, clear of it as it tips
+    expect(box('tailPlate').min.z).toBeLessThan(YAK_BED.gate + 0.1);
     expect(m.getObjectByName('gateBadge').position.x).toBe(0);
     expect(m.getObjectByName('hornPad').getObjectByName('wheelBadge')).toBeTruthy(); // the maker's name on the wheel
     expect(m.getObjectByName('parkBrakeLever').getObjectByName('handbrakeButton')).toBeTruthy(); // a car's lever with its release button
