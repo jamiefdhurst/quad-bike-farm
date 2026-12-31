@@ -4,6 +4,7 @@
 // stands for the same files under another commit (CI tests the PR merged with main, a commit of its own) and never for different ones.
 //
 //   node tools/certify.mjs         runs what CI would for this branch's changes, and saves a record if all of it passed
+//   node tools/certify.mjs run --solo   the same without asking for the recheck, for an item Jamie said to do without one
 //   node tools/certify.mjs post    posts the record for HEAD's tree as commit statuses local/unit and local/smoke on HEAD (push first)
 //   node tools/certify.mjs check <pr>   says whether CI may skip Unit and Smoke for the PR, from those statuses (the Changes job runs it, #1523)
 //   node tools/certify.mjs table   prints the frame's before-and-after table for HEAD's tree, for the PR's body, when it moved beyond the noise
@@ -41,11 +42,12 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { needsChecks, needsSmoke } from './ciChanges.mjs';
 import { BUSY_CPU, confirmed, costAllowance, frameLines, frameVerdict } from './frameCheck.mjs';
 import { report } from './perfReport.mjs';
+import { behindRefusal, failedFiles, recheckRefusal } from './certifyOrder.mjs';
 
 /** The commit status each part is posted as. */
 export const CONTEXTS = { unit: 'local/unit', smoke: 'local/smoke' };
@@ -58,6 +60,10 @@ const STRAYS = fileURLToPath(new URL('./strays.mjs', import.meta.url));
 const TEST_REACH = fileURLToPath(new URL('./testReach.mjs', import.meta.url));
 /** Seconds tools/testReach.mjs may take to read the imports: about 4 on a busy Mac in December 2026. */
 const REACH_LIMIT_S = 120;
+const ORDER = fileURLToPath(new URL('./certifyFirst.mjs', import.meta.url));
+/** The steps that run test files, each file in one of them (tools/certifyOrder.mjs). */
+export const TEST_STEPS = ['first', 'unit', 'alone'];
+const NO_ORDER = { first: [], alone: [] };
 
 /** A command as it runs under the step limit: `node tools/limit.mjs <minutes> <cmd> <args>`, which stops it and all it started at the limit. */
 export function limited(cmd, args, minutes = STEP_LIMIT_MIN) {
@@ -98,18 +104,21 @@ export const SIDE_BY_SIDE = 'load and play';
  * The commands for the parts, in order: the lint and the type check, which fail in seconds, then the unit tests (CI's Unit job runs all three),
  * then the build, and the smoke test's load part on that build beside its play part on the dev server (which the coverage floors need), as CI's
  * two Smoke jobs run. `unitJson` is where Vitest also writes its results, for the count of tests; `leaveOut` the test files the unit tests
- * leave out (#2065), each given to Vitest as `--exclude`, which adds to the config's.
+ * leave out (#2065), each given to Vitest as `--exclude`, which adds to the config's. `order` is the test files run in a step before the rest and
+ * in one after them, one at a time (tools/certifyOrder.mjs), which the rest then leave out.
  */
-export function steps(parts, unitJson = '', leaveOut = []) {
+export function steps(parts, unitJson = '', leaveOut = [], order = NO_ORDER) {
   const list = [];
   const reporters = unitJson ? ['--reporter=default', '--reporter=json', `--outputFile.json=${unitJson}`] : [];
-  const vitest = [...reporters, ...leaveOut.flatMap((file) => ['--exclude', file])];
+  const vitest = [...reporters, ...[...leaveOut, ...order.first, ...order.alone].flatMap((file) => ['--exclude', file])];
   const report = vitest.length ? ['--', ...vitest] : [];
   // The lint (#1883) and the type check (#1889) go with the unit tests: CI runs them in the Unit job, so a certified unit part has to have
   // passed them too. First (#2064): a lint failure used to be found after the unit tests' four minutes.
   if (parts.unit) list.push({ part: 'unit', name: 'lint', cmd: 'npm', args: ['run', 'lint'], env: {} });
   if (parts.unit) list.push({ part: 'unit', name: 'typecheck', cmd: 'npm', args: ['run', 'typecheck'], env: {} });
+  if (parts.unit && order.first.length) list.push({ part: 'unit', name: 'first', cmd: 'npm', args: ['test', '--', ...reporters, ...order.first], env: {} });
   if (parts.unit) list.push({ part: 'unit', name: 'unit', cmd: 'npm', args: ['test', ...report], env: {} });
+  if (parts.unit && order.alone.length) list.push({ part: 'unit', name: 'alone', cmd: 'npm', args: ['test', '--', ...reporters, '--no-file-parallelism', ...order.alone], env: {} });
   if (parts.smoke) {
     list.push(
       { part: 'smoke', name: 'build', cmd: 'npm', args: ['run', 'build'], env: {} },
@@ -175,7 +184,7 @@ const leftOutSaid = (n) => (typeof n !== 'number' ? '' : n ? `, ${n} test files 
 /** A status's description: the tree first, as that is what CI compares, then what ran. */
 export function describe(tree, part, result) {
   const what = part === 'unit'
-    ? `${result.tests ?? '?'} tests in ${result.seconds.unit} s${leftOutSaid(result.leftOut)}`
+    ? `${result.tests ?? '?'} tests in ${TEST_STEPS.reduce((sum, name) => sum + (result.seconds[name] ?? 0), 0)} s${leftOutSaid(result.leftOut)}`
     : `${Object.entries(result.seconds).map(([name, s]) => `${name} ${s} s`).join(', ')}${result.together ? `, ${SIDE_BY_SIDE} together ${result.together} s` : ''}`;
   return `tree ${tree} ${what}`.slice(0, DESCRIPTION_MAX);
 }
@@ -393,6 +402,8 @@ export function logLine({ joined, started, ended, worktree, result }) {
     ...(typeof run.leftOut === 'number' ? { leftOut: run.leftOut } : {}),
     result: outcome,
     ...(run.failed?.length ? { failed: run.failed } : {}),
+    // Which test files failed, so what fails most can be counted.
+    ...(run.tests?.length ? { tests: run.tests } : {}),
     ...(outcome === 'failed' || outcome === 'refused' ? { why: result.message.split('\n')[0].slice(0, 300) } : {}),
   };
 }
@@ -438,12 +449,14 @@ export function log(io) {
 /**
  * Runs what CI would and saves a record if all of it passed, once the runs that joined the queue before it have ended. `io` is everything it
  * touches (git, the commands, the clock, the record, the queue), so the tests give it stand-ins. Returns `{ ok, message, record? }`. A worktree
- * that isn't clean and a branch of prose alone are answered at once, without queueing; a run that took a turn adds its line to the log (#2064).
+ * that isn't clean, a branch of prose alone, one behind origin/main and one whose recheck isn't done are answered at once, without queueing; a run that took a turn adds its line to the log (#2064).
  */
 export function certify(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
   if (!changedParts(io).unit) return PROSE_ALONE;
+  const notReady = behindRefusal(io.behind()) || recheckRefusal(io.recheck());
+  if (notReady) return { ok: false, message: notReady };
   const joined = io.now();
   const giveBack = takeTurn(io);
   const started = io.now();
@@ -471,6 +484,8 @@ export function certify(io) {
 function runNow(io) {
   const before = untidy(io);
   if (before.length) return { ok: false, message: dirtyRefusal(before) };
+  const behind = behindRefusal(io.behind()); // again, as main may have moved in the wait
+  if (behind) return { ok: false, message: behind };
   const { tree, head } = where(io);
   const changed = changedPaths(io);
   const parts = partsNeeded(changed);
@@ -480,8 +495,10 @@ function runNow(io) {
   const loaded = io.loadProgress(tree);
   const then = loaded?.tree === tree && loaded?.head === head && Array.isArray(loaded.leftOut) ? loaded : null;
   const left = leaveOut(io, changed, then);
-  const list = steps(parts, io.unitJson, left.files);
-  const progress = { tree, head, leftOut: left.files, steps: keptFrom(then, tree, head, list) };
+  // Each file is in the step it was in for the run before, or one could be in none. Progress from before the order has none: all in `unit`.
+  const order = then ? then.order ?? NO_ORDER : io.order(changed.map((p) => p.trim()).filter(Boolean), left.files);
+  const list = steps(parts, io.unitJson, left.files, order);
+  const progress = { tree, head, leftOut: left.files, order, steps: keptFrom(then, tree, head, list) };
   // `dist/` is the kept build's only if not one file in it has been made or changed since: a build empties it and writes every file afresh.
   const builtThen = progress.steps.build?.dist;
   const run = toRun(list, progress.steps, Boolean(builtThen) && io.distMark() === builtThen);
@@ -503,7 +520,7 @@ function runNow(io) {
     if (same) {
       for (const result of results.filter((r) => r.code === 0)) {
         const passed = { seconds: result.seconds ?? all };
-        if (result.name === 'unit') passed.tests = io.unitTests();
+        if (TEST_STEPS.includes(result.name)) passed.tests = io.unitTests();
         if (result.name === 'build') passed.dist = io.distMark();
         if (result.frame) passed.frame = result.frame;
         if (stage.length > 1) passed.together = all;
@@ -513,6 +530,11 @@ function runNow(io) {
     }
     const names = stage.map((step) => step.name).join(' and ');
     if (failed.length) {
+      // The next run, on another commit, starts with the test files that failed this one.
+      if (TEST_STEPS.includes(failed[0].name)) {
+        did.tests = io.unitFailed();
+        io.saveFailed(did.tests);
+      }
       const why = failed.length > 1 ? failed.map((f) => `${f.name}: ${f.why || `exit ${f.code}`}`).join('; ') : failed[0].why || `exit ${failed[0].code}`;
       // With a file changed or HEAD moved as well, nothing of this stage was kept, and what was kept before is for a tree this no longer is.
       const again = !same
@@ -530,7 +552,7 @@ function runNow(io) {
     const passed = progress.steps[step.name];
     record[step.part] ??= { passed: true, seconds: {} };
     record[step.part].seconds[step.name] = passed.seconds;
-    if (step.name === 'unit') Object.assign(record.unit, { tests: passed.tests, leftOut: progress.leftOut.length });
+    if (step.name === 'unit') Object.assign(record.unit, { tests: testsIn(progress.steps), leftOut: progress.leftOut.length });
     if (passed.frame) record.frame = passed.frame;
   }
   // The time the two parts took side by side, when this run ran them so: on a run that started again at one of them there is no such time.
@@ -538,9 +560,16 @@ function runNow(io) {
   if (beside.length > 1 && beside.every((seconds) => seconds !== undefined && seconds === beside[0])) record.smoke.together = beside[0];
   io.save(record);
   io.clearProgress(tree);
+  io.saveFailed([]);
   const ran = Object.keys(CONTEXTS).filter((part) => record[part]).map((part) => describe(tree, part, record[part]).replace(`tree ${tree} `, `${part}: `));
   const table = record.frame?.table ? '\nThe frame moved beyond the noise: put `node tools/certify.mjs table` in the PR\'s body.' : '';
   return { ok: true, record, run: did, message: `certify: passed and recorded for tree ${tree}\n  ${ran.join('\n  ')}${table}\nPush, then: node tools/certify.mjs post` };
+}
+
+/** The tests the three steps passed between them, or undefined when one's count couldn't be read. */
+function testsIn(passed) {
+  const counts = TEST_STEPS.filter((name) => passed[name]).map((name) => passed[name].tests);
+  return counts.every((n) => typeof n === 'number') ? counts.reduce((sum, n) => sum + n, 0) : undefined;
 }
 
 /** The frame's table from the record for HEAD's tree, for the PR's body (#1899): '' when nothing moved beyond the noise or nothing was timed. */
@@ -570,7 +599,7 @@ export function post(io) {
  * Paths that always run in full: the runner's install and the jobs themselves, which a local run can't speak for, and what decides which test
  * files a local run leaves out (#2065). A trailing / is a folder.
  */
-export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs', 'tools/testReach.mjs'];
+export const FULL_RUN = ['.github/', 'package.json', 'package-lock.json', 'mise.toml', 'tools/certify.mjs', 'tools/certifyOrder.mjs', 'tools/testReach.mjs'];
 /** How a push to an open PR waits for `post`, which can only run once the push has started the workflow: a look every 5 s for 20 s. */
 export const WAIT = { every: 5000, for: 20000 };
 
@@ -696,13 +725,22 @@ export function distMark(root) {
 }
 
 /** The real git, npm, gh and files. */
-function realIo() {
+function realIo({ solo = false } = {}) {
   const git = (args) => execFileSync('git', args, { encoding: 'utf8' });
   const dir = join(git(['rev-parse', '--path-format=absolute', '--git-common-dir']).trim(), 'certify');
   const unitJson = join(tmpdir(), `certify-unit-${process.pid}.json`);
   const gh = (args) => spawnSync('gh', ['api', ...args], { encoding: 'utf8' });
   const queue = join(dir, 'queue');
   const progressDir = join(dir, 'progress');
+  const top = git(['rev-parse', '--show-toplevel']).trim();
+  const failedFile = join(dir, 'failed', `${basename(top)}.json`);
+  const readJson = (file) => {
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      return null; // none, or not whole
+    }
+  };
   return {
     git,
     unitJson,
@@ -745,6 +783,44 @@ function realIo() {
       }
     },
     othersCpu: () => othersCpu(spawnSync('ps', ['-Ao', 'pid=,ppid=,%cpu='], { encoding: 'utf8' }).stdout ?? '', process.pid),
+    // How many commits origin/main has that this branch doesn't, or null when GitHub couldn't be asked: said, and never a reason to refuse.
+    behind() {
+      const fetched = spawnSync('git', ['fetch', '-q', 'origin', 'main'], { encoding: 'utf8', timeout: 60_000 });
+      if (fetched.status === 0) return Number(git(['rev-list', '--count', 'HEAD..origin/main']));
+      console.log(`certify: could not fetch origin/main, so whether this branch is behind it is not known: ${(fetched.stderr ?? '').trim().split('\n')[0]}`);
+      return null;
+    },
+    recheck() {
+      const n = /^issue-(\d+)/.exec(git(['rev-parse', '--abbrev-ref', 'HEAD']).trim())?.[1];
+      if (solo || !n) return { issue: null };
+      const got = spawnSync('gh', ['issue', 'view', n, '--json', 'labels,body,comments'], { encoding: 'utf8', timeout: 60_000, maxBuffer: 1 << 26 });
+      if (got.status !== 0) {
+        console.log(`certify: could not read issue #${n}, so whether it was rechecked is not known`);
+        return { issue: null };
+      }
+      const issue = JSON.parse(got.stdout);
+      const lines = [...git(['diff', '--shortstat', 'origin/main...HEAD']).matchAll(/(\d+) (?:insertion|deletion)/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+      // When it was written, which a rebase keeps, not when it was last committed.
+      const since = git(['log', '--reverse', '--format=%aI', 'origin/main..HEAD']).split('\n')[0];
+      return { issue: { ...issue, labels: issue.labels.map((label) => label.name) }, lines, since };
+    },
+    // In a process of its own, as it lists the source with packages CI's Changes job, running `check` from this file, doesn't have.
+    order(changed, leftOut) {
+      const ran = spawnSync(process.execPath, [ORDER], { input: JSON.stringify({ changed, leftOut, failed: readJson(failedFile) ?? [] }), encoding: 'utf8', timeout: REACH_LIMIT_S * 1000, maxBuffer: 1 << 24 });
+      if (ran.status === 0) return JSON.parse(ran.stdout);
+      console.log(`certify: running the tests in one step, as tools/certifyFirst.mjs failed: ${(ran.stderr ?? '').trim().split('\n')[0]}`);
+      return NO_ORDER;
+    },
+    unitFailed() {
+      const files = failedFiles(readJson(unitJson), top);
+      rmSync(unitJson, { force: true });
+      return files;
+    },
+    saveFailed(files) {
+      if (!files.length) return rmSync(failedFile, { force: true });
+      mkdirSync(join(dir, 'failed'), { recursive: true });
+      writeFileSync(failedFile, `${JSON.stringify(files)}\n`);
+    },
     issueBody() {
       const n = /^issue-(\d+)/.exec(git(['rev-parse', '--abbrev-ref', 'HEAD']).trim())?.[1];
       const got = n ? spawnSync('gh', ['issue', 'view', n, '--json', 'body', '--jq', '.body'], { encoding: 'utf8' }) : null;
@@ -876,10 +952,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     }
     const commands = { run: certify, post, table, log };
     if (!commands[command]) {
-      console.error('usage: node tools/certify.mjs [post | table | log | check <pr>]');
+      console.error('usage: node tools/certify.mjs [run --solo | post | table | log | check <pr>]');
       process.exit(2);
     }
-    const result = commands[command](realIo());
+    const result = commands[command](realIo({ solo: process.argv.includes('--solo') }));
     (result.ok ? console.log : console.error)(result.message);
     process.exit(result.ok ? 0 : 1);
   }
