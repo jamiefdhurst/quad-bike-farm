@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, flipX, laid, merged, pair, put, strip, weldedTube } from './quadPieces.ts';
 import { boltHead, plate, rib, roundedOutline, turned } from './barPieces.ts';
@@ -31,23 +31,29 @@ export function tankNet(): Net {
   return [flat(tail, -0.004, 0.02), flat(tail, -0.003, 0.82), ...rows, flat(nose, 0.004, 0.72), flat(nose, 0.005, 0.02)];
 }
 
-/** A pad pressed up out of a panel, `high` proud of it: its edge points, [y, z] seen from the side, down one edge and back up the other, met on the panel by rays from side `s`. */
-function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, number])[], high: number): THREE.BufferGeometry {
+/**
+ * A land pressed up out of the tank's shoulder on side `s`, `high` proud of it: from `up` radians above level down to `down`, seen from the tank's middle, between the
+ * lines `z0` and `z1` at its top, leaning back `lean` towards its foot. Its face is met on the tank all over, a little in from its edges, so none of it sinks into the curve.
+ */
+function land(onto: THREE.Mesh, s: number, up: number, down: number, [z0, z1]: readonly [number, number], lean: number, high: number): THREE.BufferGeometry {
   const ray = new THREE.Raycaster();
-  const at = corners.map(([y, z]) => {
-    ray.set(new THREE.Vector3(s * 0.5, y, z), new THREE.Vector3(-s, 0, 0));
+  const at = (k: number, z: number, off: number): number[] => {
+    const a = up + (down - up) * k;
+    const out = new THREE.Vector3(s * Math.cos(a), Math.sin(a), 0);
+    const from = new THREE.Vector3(0, 0.815, z - lean * k);
+    ray.set(from.clone().addScaledVector(out, 0.5), out.clone().negate());
     const hit = ray.intersectObject(onto, false)[0];
-    if (!hit?.face) throw new TypeError('shepherdPanels: a pad hangs off the tank');
-    return { p: hit.point, n: hit.face.normal };
-  });
-  const mid = at.reduce((a, { p }) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length);
-  const low = at.map(({ p, n }) => p.clone().addScaledVector(n, -0.002).toArray());
-  const top = at.map(({ p, n }, i) => p.clone().lerp(mid, 0.14).addScaledVector(n, high * (Math.abs(i - (corners.length - 1) / 2) < 1 ? 0.45 : 1)).toArray()); // running out into the panel at its foot
-  const n = at.length;
-  const quads: number[][][] = [...Array.from({ length: n / 2 - 1 }, (_, i) => [top[i], top[i + 1], top[n - 2 - i], top[n - 1 - i]]), ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
+    if (!hit) throw new TypeError('shepherdPanels: a land hangs off the tank');
+    return hit.point.addScaledVector(out, off).toArray();
+  };
+  const IN = 0.0035;
+  const ks = [0, 0.33, 0.67, 1];
+  const low = [...ks.map((k) => at(k, z0, -0.002)), ...ks.map((k) => at(1 - k, z1, -0.002))];
+  const top = [...ks.map((k) => at(0.05 + 0.9 * k, z0 - IN, high)), ...ks.map((k) => at(0.95 - 0.9 * k, z1 + IN, high))];
+  const n = low.length;
+  const quads = [...[0, 1, 2].map((i) => [top[i], top[i + 1], top[n - 2 - i], top[n - 1 - i]]), ...low.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([a, b, c, d]) => (s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])).flat(), 3));
-  g.computeVertexNormals();
-  return g;
+  return toCreasedNormals(g, 0.5);
 }
 
 /** The colours of its stickers: a warm orange, near black, sand and yellow. */
@@ -62,11 +68,9 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const shell = bothSides(netSkin(fairNet(tankNet(), { along: 2, across: 1 }), { crease: 0.55 }));
   const tank = put(shell, paint, root, 'tank');
   tank.updateMatrixWorld(true);
-  const crown = (z: number): number => { const i = Math.max(1, AG_TANK.stations.findIndex((t) => t.z >= z)); const [a, b] = [AG_TANK.stations[i - 1], AG_TANK.stations[i]]; return a.y1 + ((b.y1 - a.y1) * (z - a.z)) / (b.z - a.z); };
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {
     const z = 0.104 - i * 0.037;
-    const at = (z1: number, k: number): [number, number] => [crown(z1) - 0.009 - k * (Math.min(0.052, crown(z1) - BAND.top(z1) - 0.017) - 0.009), z1]; // down to just over the band
-    return strip(pad(tank, s, [0, 0.33, 0.67, 1].map((k) => at(z - 0.010 * k, k)).concat([1, 0.67, 0.33, 0].map((k) => at(z - 0.025 - 0.010 * k, k))), 0.0062));
+    return strip(land(tank, s, 0.98 - i * 0.05, [0.66, 0.56][i] ?? 0.30 - i * 0.01, [z, z - 0.027], 0.010, 0.0056)); // down to just over the band, the first two only as far as its letters
   }));
   tank.geometry = merged([shell, ...pads]);
 
