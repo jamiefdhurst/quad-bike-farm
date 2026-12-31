@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { pose, POSES } from './helpers/clothesThrough.js';
 import { through } from './helpers/hems.js';
+import * as THREE from 'three';
 
 // Sat on a quad, her seat came out through the back of her gilet just above its hem, a patch of her jeans the size of a hand (after #2342).
 // Its own ease only just cleared her as she stood; it is stood clear of her bottoms at her hips now, as a jumper is (polo.ts, GILET clearShorts).
@@ -54,5 +55,41 @@ describe.concurrent('her gilet over her bottoms at the back of her hips', () => 
         expect(found, 'rays from behind meeting her bottoms before the gilet over them').toEqual({});
       }, 300000);
     }
+  }
+});
+
+// Sat, the left half of its back hung 4 to 6 cm lower than the right with a notch between: only her left thigh carried the skirt (polo.ts addSkirt).
+describe.concurrent('the hem of her gilet as she sits', () => {
+  for (const id of ['amy', 'jess']) {
+    it(`${id}: both halves alike, with no step in it`, async () => {
+      const outfit = await import('../src/npc/outfit.ts');
+      const { completeStyle } = await import('../src/npc/outfits.ts');
+      const { CHARACTERS } = await import('../src/npc/characters.ts');
+      const [{ rig }] = await buildAllGirls({ paint: true, only: id });
+      const base = outfit.OUTFITS[CHARACTERS.find((c) => c.id === id).params.outfit];
+      for (const jumper of [null, '#5a4632']) {
+        outfit.restyle(rig, { ...base, coat: null, jumper }, completeStyle({ kind: 'polo', bottoms: 'jeans', gilet: '#232c40' }));
+        let cloth;
+        rig.root.traverse((o) => { if (o.name === 'gilet') cloth = o; });
+        const place = () => Array.from({ length: cloth.geometry.attributes.position.count }, (_, i) => rig.bones.Hips.worldToLocal(cloth.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(cloth.matrixWorld)));
+        const hips = new THREE.Matrix4();
+        let rest;
+        rig.withRestPose(() => {
+          rig.root.updateMatrixWorld(true);
+          hips.copy(rig.root.matrixWorld).invert().multiply(rig.bones.Hips.matrixWorld);
+          rest = place().map((p) => p.applyMatrix4(hips));
+        });
+        const low = Math.min(...rest.map((p) => p.y));
+        await pose(rig, POSES.astride);
+        // Each point of the hem round her, by how far round from the middle of her back (degrees, her left more than 0), and its height as her hips have it.
+        const hem = place().map((p, i) => ({ at: rest[i], y: p.applyMatrix4(hips).y })).filter(({ at }) => at.y < low + 0.012)
+          .map(({ at, y }) => ({ round: THREE.MathUtils.radToDeg(Math.atan2(at.x, -at.z)), y })).sort((a, b) => a.round - b.round);
+        const at = (round) => { const k = hem.findIndex((h) => h.round >= round); return THREE.MathUtils.mapLinear(round, hem[k - 1].round, hem[k].round, hem[k - 1].y, hem[k].y); };
+        for (const round of [15, 30, 45, 60]) expect(Math.abs(at(round) - at(-round)), `${jumper ? 'over a jumper' : 'over a polo'}: m between its halves ${round} degrees round from her back`).toBeLessThan(0.015);
+        const back = hem.filter((h) => Math.abs(h.round) < 60);
+        const steps = back.slice(1).map((h, k) => Math.abs(h.y - back[k].y));
+        expect(Math.max(...steps), `${jumper ? 'over a jumper' : 'over a polo'}: m from one point of its back to the next`).toBeLessThan(0.015);
+      }
+    }, 300000);
   }
 });
