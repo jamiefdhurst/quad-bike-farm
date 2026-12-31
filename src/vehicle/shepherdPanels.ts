@@ -22,7 +22,7 @@ export function tankNet(): Net {
   const rows = AG_TANK.stations.map(({ z, y1, w, mid, y0 }): Vec3[] => {
     const down = y1 - mid;
     return [
-      [0, y1, z], [w * 0.40, y1 - 0.004, z], [w * 0.70, y1 - down * 0.14, z], [w * 0.905, y1 - down * 0.42, z], [w * 0.98, y1 - down * 0.76, z], [w, mid, z],
+      [0, y1, z], [w * 0.40, y1 - 0.004, z], [w * 0.74, y1 - down * 0.13, z], [w * 0.935, y1 - down * 0.40, z], [w * 0.985, y1 - down * 0.74, z], [w, mid, z],
       [w * 0.985, mid - (mid - y0) * 0.45, z], [w * 0.90, mid - (mid - y0) * 0.82, z], [w * 0.74, y0, z], [w * 0.34, y0 + 0.004, z], [0, y0 + 0.030, z],
     ];
   });
@@ -31,7 +31,7 @@ export function tankNet(): Net {
   return [flat(tail, -0.004, 0.02), flat(tail, -0.003, 0.82), ...rows, flat(nose, 0.004, 0.72), flat(nose, 0.005, 0.02)];
 }
 
-/** A pad pressed up out of a panel, `high` proud of it: its six edge points, [y, z] seen from the side, down one edge and back up the other, met on the panel by rays from side `s`. */
+/** A pad pressed up out of a panel, `high` proud of it: its edge points, [y, z] seen from the side, down one edge and back up the other, met on the panel by rays from side `s`. */
 function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, number])[], high: number): THREE.BufferGeometry {
   const ray = new THREE.Raycaster();
   const at = corners.map(([y, z]) => {
@@ -42,9 +42,9 @@ function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, n
   });
   const mid = at.reduce((a, { p }) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length);
   const low = at.map(({ p, n }) => p.clone().addScaledVector(n, -0.002).toArray());
-  const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.22).addScaledVector(n, high).toArray());
+  const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.14).addScaledVector(n, high).toArray());
   const n = at.length;
-  const quads: number[][][] = [[top[0], top[1], top[4], top[5]], [top[1], top[2], top[3], top[4]], ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
+  const quads: number[][][] = [...Array.from({ length: n / 2 - 1 }, (_, i) => [top[i], top[i + 1], top[n - 2 - i], top[n - 1 - i]]), ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([a, b, c, d]) => (s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])).flat(), 3));
   g.computeVertexNormals();
   return g;
@@ -66,7 +66,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {
     const z = 0.104 - i * 0.037;
     const at = (z1: number, k: number): [number, number] => [crown(z1) - 0.009 - k * (Math.min(0.052, crown(z1) - BAND.top(z1) - 0.010) - 0.009), z1]; // down to just over the band
-    return strip(pad(tank, s, [at(z, 0), at(z - 0.005, 0.5), at(z - 0.010, 1), at(z - 0.038, 1), at(z - 0.033, 0.5), at(z - 0.028, 0)], 0.0036));
+    return strip(pad(tank, s, [0, 0.33, 0.67, 1].map((k) => at(z - 0.010 * k, k)).concat([1, 0.67, 0.33, 0].map((k) => at(z - 0.025 - 0.010 * k, k))), 0.0062));
   }));
   tank.geometry = merged([shell, ...pads]);
 
@@ -131,9 +131,10 @@ export function addShepherdSeat(root: THREE.Object3D, MAT: MatSet, seatMat: THRE
   const pleats = Array.from({ length: 5 }, (_, i) => { const z = -0.446 - i * 0.026; const wide = 0.104 - i * 0.004; return sweepGeometry([-1, -0.5, 0, 0.5, 1].map((k) => new THREE.Vector3(...over(k * wide, z - (1 - k * k) * 0.016 + 0.008))), (t) => 0.0052 * Math.sin(Math.PI * (0.08 + 0.84 * t)) ** 0.4, { radial: 5 }); });
   put(merged([seatPart(net, AG_SEAT_SPLIT, UNDER, true), ...pleats]), seatMat, root, 'pillionSeat');
   const S = AG_STRAP;
-  const edge = (s: number): Vec3 => [s * 0.146, 0.770, S.z];
-  const run = [edge(-1), [-0.141, 0.808, S.z], [-S.half, S.y - 0.004, S.z], [0, S.y, S.z], [S.half, S.y - 0.004, S.z], [0.141, 0.808, S.z], edge(1)].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
-  const band = sweepGeometry(new THREE.CatmullRomCurve3(run, false, 'centripetal').getPoints(12), 0.0030, { radial: 4 });
+  // Over the seat, down its sides and in under its base.
+  const side = (s: number): Vec3[] => [[s * 0.1350, 0.645, S.z], [s * 0.1485, 0.668, S.z], [s * 0.1510, 0.740, S.z], [s * 0.1440, 0.800, S.z]];
+  const run = [...side(-1), [-S.half, S.y - 0.004, S.z], [0, S.y, S.z], [S.half, S.y - 0.004, S.z], ...side(1).reverse()].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  const band = sweepGeometry(new THREE.CatmullRomCurve3(run, false, 'centripetal').getPoints(18), 0.0030, { radial: 4 });
   const { position } = band.attributes;
   for (let i = 0; i < position.count; i++) position.setZ(i, S.z + (position.getZ(i) - S.z) * 4.2); // a flat band, 2.5 cm wide
   put(band, MAT.rubber, root, 'grabStrap');
@@ -164,7 +165,7 @@ export function addShepherdFrontFender(bars: THREE.Object3D, MAT: MatSet, paint:
   put(guard(AG_FRONT_FENDER).translate(...BARE), paint, bars, 'frontFender');
   put(merged([
     flap(AG_FRONT_FLAP, 0.008), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
-    ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2440], [x, 0.486, 0.2160], 0.0065)),
+    ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2460], [x, 0.486, 0.2220], 0.0065)),
   ]).translate(...BARE), MAT.rubber, bars);
 }
 

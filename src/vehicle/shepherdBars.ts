@@ -129,7 +129,7 @@ function addFork(bars: THREE.Object3D, MAT: MatSet): THREE.Object3D {
 
 /** The headlamp's glass, clear over a bright dish: a dark bulb in its middle, a ring round that and the dish, painted on its points. */
 function lampGlass(r: number): THREE.BufferGeometry {
-  const rings = [[0.12, 0.0180, 0.08, 0.08], [0.17, 0.0180, 0.80, 0.80], [0.34, 0.0165, 0.62, 0.22], [0.40, 0.0156, 0.24, 0.16], [0.46, 0.0147, 0.90, 0.40], [0.86, 0.0050, 0.52, 0.16], [1, 0, 0.26, 0.20]] as const;
+  const rings = [[0.10, 0.0180, 0.50, 0.50], [0.16, 0.0180, 0.24, 0.24], [0.22, 0.0175, 0.90, 0.46], [0.40, 0.0156, 0.56, 0.16], [0.50, 0.0140, 0.92, 0.30], [0.86, 0.0050, 0.56, 0.12], [1, 0, 0.22, 0.14]] as const;
   const n = 24;
   const pos: number[] = [];
   const colour: number[] = [];
@@ -140,11 +140,12 @@ function lampGlass(r: number): THREE.BufferGeometry {
     colour.push(light * 0.96, light * 0.98, light);
   };
   for (let i = 0; i < n; i++) {
-    point(0, i, i); point(0, i + 1, i); pos.push(0, 0, rings[0][1]); colour.push(0.16, 0.16, 0.18);
-    for (let j = 1; j < rings.length; j++) { point(j, i, i); point(j, i + 1, i); point(j - 1, i + 1, i); point(j, i, i); point(j - 1, i + 1, i); point(j - 1, i, i); }
+    point(0, i, i); point(0, i + 1, i + 1); pos.push(0, 0, rings[0][1]); colour.push(0.70, 0.72, 0.76);
+    for (let j = 1; j < rings.length; j++) { point(j, i, i); point(j, i + 1, i + 1); point(j - 1, i + 1, i + 1); point(j, i, i); point(j - 1, i + 1, i + 1); point(j - 1, i, i); }
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
-  g.computeVertexNormals();
+  // Round, not in flats: each point's normal leans out from the middle as the glass does.
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: pos.length / 3 }, (_, i) => new THREE.Vector3(pos[i * 3] * 5, pos[i * 3 + 1] * 5, 1).normalize().toArray()).flat(), 3));
   return g;
 }
 
@@ -206,4 +207,4 @@ export function addShepherdBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THRE
 /** The stop's rocker and the horn's button. */
 const RED = (): THREE.Material => paletteMaterial('plastic', { colour: 0xd8231c });
 /** The gaiters' blue rubber. */
-const GAITER = (): THREE.Material => paletteMaterial('rubber', { colour: 0x1c3f9a });
+const GAITER = (): THREE.Material => paletteMaterial('rubber', { colour: 0x1b3180 });

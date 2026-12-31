@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAT, addHeadlightBeams, addTailLights } from './quadModel.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
+import { stained } from './ploverModel.ts';
 import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS, AG_STRAP } from './shepherdBody.ts';
 import { addPillionFootMarks } from './footMarks.ts';
 import { ageBike } from './ploverPanels.ts';
@@ -41,9 +42,8 @@ export const AG_PROXY = { w: 0.9, h: 1.35, d: 2.0 };
 /** The bright tube of its bars, its racks and its guards, the swing arm and the fork's legs: painted silver. */
 const SILVER = paletteMaterial('paintedSteel', { colour: 0x9da1a4 });
 /** The engine's castings and its covers, taking their oil and dirt from the shades on their points (ageBike). */
-const CASTINGS = MAT.engine.clone();
-const COVERS = MAT.alloy.clone();
-for (const m of [CASTINGS, COVERS]) m.vertexColors = true;
+const CASTINGS = stained(MAT.engine);
+const COVERS = stained(MAT.alloy);
 const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of baler twine on the rack
 
 function buildWheel(w: { front: boolean }) {

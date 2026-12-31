@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, rod, sweepGeometry } from './quadGeometry.ts';
 import { box, merged, put, strip } from './quadPieces.ts';
 import { boltHead, hexBolt, plate, rib, roundedOutline, turned } from './barPieces.ts';
@@ -71,13 +72,13 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   barrel.rotation.x = B.lean;
   root.add(barrel);
   const up = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.rotateX(-Math.PI / 2);
-  const fin = (w: number, d: number, y: number, thick = 0.0034): THREE.BufferGeometry => up(sheet(roundedOutline(w, d, 0.016, 1), y, thick));
+  const fin = (w: number, d: number, y: number, thick = 0.0034): THREE.BufferGeometry => up(sheet(roundedOutline(w, d, 0.026, 1), y, thick));
   const top = 0.012 + B.fins * B.gap;
   put(merged([
     ...Array.from({ length: B.fins }, (_, i) => fin(0.124 + Math.min(i, 3) * 0.004, 0.142 + Math.min(i, 3) * 0.004, 0.012 + i * B.gap)),
     ...[1, -1].flatMap((x) => [1, -1].map((z) => rod([x * 0.047, 0.004, z * 0.047], [x * 0.047, top, z * 0.047], 0.0060, 5))), box(0.020, top - 0.010, 0.060, 0.050, top / 2, -0.004, 0.003), // the studs, and the cam chain's tower on the left
   ]), MAT.engine, barrel);
-  put(box(0.096, top, 0.108, 0, top / 2, 0, 0.012), MAT.frame, barrel); // the barrel itself, dark between its fins
+  put(box(0.096, top, 0.108, 0, top / 2, 0, 0.012), CHARCOAL(), barrel); // the barrel itself, in shadow between its fins
   // The head: three deeper fins, the cam's box over them with a round cover each end and a square one over each valve.
   const H = top + 0.002;
   put(merged([
@@ -177,8 +178,7 @@ function pierced(us: readonly number[], slots: readonly number[], edge: readonly
     if (!solid(i - 1, j)) wall(i, j + 1, i, j);
   }
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
+  return toCreasedNormals(g, 0.7); // pressed round, not folded
 }
 
 function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
@@ -203,7 +203,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const up = new THREE.Vector3().crossVectors(dir, out).y > 0 ? 1 : -1; // which way up its own x is
   const lines = [0.004, 0.046, 0.068, 0.106, 0.138, 0.182, 0.216, 0.262, 0.298, 0.348, 0.404, long - 0.006];
   const heights = ([[-0.030, 0.026], [-0.050, 0.042], [-0.053, 0.046], [-0.056, 0.052], [-0.056, 0.055], [-0.056, 0.058], [-0.056, 0.060], [-0.055, 0.061], [-0.054, 0.061], [-0.052, 0.061], [-0.048, 0.060], [-0.036, 0.050]] as const);
-  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => Math.max(0, Math.abs(v) - 0.031) * 0.75, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
+  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => v * v * 5.2, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
   const guard = up > 0 ? flip(face.scale(-1, 1, 1)) : face;
   put(merged([guard,
     turned([0, -0.022, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe
@@ -225,7 +225,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const upright = new THREE.Vector3().crossVectors(new THREE.Vector3(-1, 0, 0), u);
   const cells = Array.from({ length: 13 }, (_, i) => -l / 2 + (i / 12) * l);
   const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.5, (v) => v * v * 26, 0.0040, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
-  put(merged([shield, ...[0.10, 0.90].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), CHARCOAL(), root, 'heatShield');
+  put(merged([shield, ...[0.045, 0.955].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), CHARCOAL(), root, 'heatShield');
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';
   tip.position.copy(to).addScaledVector(dir, 0.040);
@@ -243,8 +243,7 @@ function flip(g: THREE.BufferGeometry): THREE.BufferGeometry {
     position.setXYZ(i + 1, position.getX(i + 2), position.getY(i + 2), position.getZ(i + 2));
     position.setXYZ(i + 2, x, y, z);
   }
-  g.computeVertexNormals();
-  return g;
+  return toCreasedNormals(g, 0.7);
 }
 
 /** The kickstart: a bright bent lever standing up beside the cover from its shaft, with a ribbed foot along the top of it; named `kickStart` (the game swings it back and down). */

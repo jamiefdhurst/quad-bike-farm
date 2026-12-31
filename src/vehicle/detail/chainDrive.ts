@@ -95,11 +95,11 @@ function longestChain(front: Sprocket, rear: Sprocket): LinkPlace[] {
 
 /**
  * Adds the chain drive to `parent`. `front` and `rear` are the sprockets' centres and the radius their rollers sit at ({ y, z, r } in
- * `parent`'s frame), `x` the chain's plane; `guard` false where the model names its own chainguard. Returns the drive (`set`, `spin`, and the meshes by name).
+ * `parent`'s frame), `x` the chain's plane; `guard` false where the model names its own chainguard, `shut` where a case hides it all, so its sprockets are plain discs. Returns the drive (`set`, `spin`, and the meshes by name).
  */
 export function buildChainDrive(
   parent: THREE.Object3D,
-  { x, front, rear, width = 0.006, sprocketColour = null, guard = true }: { x: number; front: Sprocket; rear: Sprocket; width?: number; sprocketColour?: THREE.ColorRepresentation | null; guard?: boolean },
+  { x, front, rear, width = 0.006, sprocketColour = null, guard = true, shut = false }: { x: number; front: Sprocket; rear: Sprocket; width?: number; sprocketColour?: THREE.ColorRepresentation | null; guard?: boolean; shut?: boolean },
 ): ChainDrive {
   const group = new THREE.Group();
   group.name = 'chainDrive';
@@ -107,10 +107,11 @@ export function buildChainDrive(
   parent.add(group);
   const chainMat = new THREE.MeshStandardMaterial({ color: OILED, roughness: 0.45, metalness: 0.85 });
   const sprocketMat = new THREE.MeshStandardMaterial({ color: sprocketColour ?? SPROCKET_OILED, roughness: 0.5, metalness: 0.8 });
-  const frontMesh = new THREE.Mesh(sprocketGeometry(front.r, 0, width), sprocketMat);
+  const wheelOf = (r: number, hook: number): THREE.BufferGeometry => (shut ? new THREE.CylinderGeometry(r + 0.003, r + 0.003, width, 20).rotateZ(Math.PI / 2) : sprocketGeometry(r, hook, width));
+  const frontMesh = new THREE.Mesh(wheelOf(front.r, 0), sprocketMat);
   frontMesh.name = 'chainFrontSprocket';
   frontMesh.position.set(x, front.y, front.z);
-  const rearMesh = new THREE.Mesh(sprocketGeometry(rear.r, 0, width), sprocketMat);
+  const rearMesh = new THREE.Mesh(wheelOf(rear.r, 0), sprocketMat);
   rearMesh.name = 'chainRearSprocket';
   rearMesh.position.set(x, rear.y, rear.z);
   const chain = new THREE.Mesh(chainGeometry(longestChain(front, rear)), chainMat);
@@ -130,7 +131,7 @@ export function buildChainDrive(
     const key = `${c.r}:${hook}`;
     let geo = sprockets.get(key);
     if (!geo) {
-      geo = sprocketGeometry(c.r, hook, width);
+      geo = wheelOf(c.r, hook);
       sprockets.set(key, geo);
     }
     return geo;
@@ -189,7 +190,7 @@ export const KIT: Kit = {
   pieces: [
     {
       name: 'buildChainDrive', about: 'A chain drive between two sprockets with the job marks on it, added to a parent: sprockets, one mesh of chain, `set` and `spin`',
-      takes: 'parent, { x, front, rear, width, sprocketColour, guard }', sample: (): THREE.Object3D => {
+      takes: 'parent, { x, front, rear, width, sprocketColour, guard, shut }', sample: (): THREE.Object3D => {
         const parent = new THREE.Group();
         buildChainDrive(parent, { x: 0, front: { y: 0.3, z: 0.1, r: 0.04 }, rear: { y: 0.3, z: -0.4, r: 0.075 } });
         return parent;
