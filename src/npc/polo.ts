@@ -967,6 +967,7 @@ function offsetNormals(mesh: GarmentMesh, rounds: (v: GarmentVert) => number): V
 /** Lines a top is cut along that have its cloth on both sides: not edges where what is under it shows (hiddenUnder). */
 const SEAMS = ['cuffBand'];
 
+const UNDER_CUFF = 0.002; // no further than this past a cuff's end (m), a sleeve's end under it is inside it (hiddenUnder)
 const BESIDE = 0.014; // this near a layer's neck edge (m), what is under it stays drawn (hiddenUnder, #2302)
 
 /** The nearest face found so far: its point nearest, the square of how far that is, its index and its corners. */
@@ -978,12 +979,13 @@ interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
  * point is behind that face or less than `through` in front of it. Pushed out of a tight corner a top can come a few millimetres
  * through a layer (the polo showed through Jess's jumper under her bust, from below); drawn only where it can be seen, it can't. One
  * flag per point of `inner`. `ownEdges` false for a piece laid on the top (its placket, #1657), whose points carry the edges of the
- * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges.
+ * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges;
+ * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there.
  */
 export function hiddenUnder(
   inner: { verts: Pick<GarmentVert, 'rest' | 'edge' | 'lipOf'>[] },
   outer: GarmentMesh,
-  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[] } = {},
+  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[] } = {},
 ): boolean[] {
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
@@ -1002,8 +1004,8 @@ export function hiddenUnder(
     });
     return beside;
   };
-  const flags = inner.verts.map((v) => {
-    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
+  const flags = inner.verts.map((v, i) => {
+    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !(sleeve?.[i] && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
     const p = v.rest;
     const best = ((): NearFace | null => {
@@ -1023,13 +1025,18 @@ export function hiddenUnder(
     const corners = outer.tris[best.t].map((n) => outer.verts[n]);
     // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
     // down an open V beside its edge, and what is under it there shows in the opening.
-    if (corners.some((c) => (c.edge && !seam.has(c.edge)) || !c.normal)) return false;
+    // A sleeve's end squarely under the cuff over it is hidden too; past the cuff's end it isn't, and shows.
+    const cuff = !!sleeve?.[i] && corners.every((c) => !c.edge || c.edge === 'sleeve' || seam.has(c.edge));
+    if (corners.some((c) => (c.edge && !seam.has(c.edge) && !cuff) || !c.normal)) return false;
     // Nor within a few millimetres of its neck's edge, whichever of its faces is nearest: beside a front worn open, what is under it is
     // seen past the edge from in front (#2302).
     if (ownEdges && besideNeck(p)) return false;
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
-    return dot(sub(v.rest, best.q), n) < through;
+    const off = sub(v.rest, best.q);
+    const out = dot(off, n);
+    if (cuff && corners.some((c) => c.edge === 'sleeve') && Math.sqrt(Math.max(0, best.d2 - out * out)) > UNDER_CUFF) return false;
+    return out < through;
   });
   // A turned-in edge's strip folds in from the edge, so it shows only where the edge does: each copy as the point it was copied from.
   // Judged on its own, the copy turned in at a sleeve's edge was left drawn where the cuff over it stood further off (#1644).
