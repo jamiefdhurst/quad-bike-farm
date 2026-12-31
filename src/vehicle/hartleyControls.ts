@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { bentTube, rod, springGeometry } from './quadGeometry.ts';
 import { box, merged, put } from './quadPieces.ts';
-import { boot, hexBolt, plate, rib, turned } from './barPieces.ts';
+import { boot, boltHead, plate, rib, turned } from './barPieces.ts';
 import { capRing, type Vec3 } from './detail/moulded.ts';
 import { netSkin } from './detail/plastics.ts';
 import { facing } from './mowerPanels.ts';
 import { partMark } from './partMarks.ts';
-import { HARTLEY_COWL, HARTLEY_COWL_SHOULDER, HARTLEY_LEVERS, HARTLEY_PEDALS, HARTLEY_SEAT, lineAt, MF_STEERING } from './hartleyBody.ts';
+import { HARTLEY_COWL, cowlShoulder, HARTLEY_LEVERS, HARTLEY_PEDALS, HARTLEY_SEAT, lineAt, MF_STEERING } from './hartleyBody.ts';
 import { backOf, type HartleyMats } from './hartleyPanels.ts';
 
 // What you drive the tractor with (#2343), each control off photos of real ones: the black wheel on its chrome column, the thin rod of the hand throttle, the stop
@@ -29,7 +29,7 @@ export function cowlAt(x: number, z: number): { y: number; slope: number } {
   const C = HARTLEY_COWL;
   const line = (values: readonly number[]): number => lineAt(C.z.map((at, i): [number, number] => [at, values[i]]).reverse(), z);
   const [half, top, foot] = [C.half, C.top, C.foot].map(line);
-  const y = (u: number): number => top - lineAt(HARTLEY_COWL_SHOULDER, Math.min(0.999, Math.abs(u) / half)) * (top - foot);
+  const y = (u: number): number => top - lineAt(cowlShoulder(z), Math.min(0.999, Math.abs(u) / half)) * (top - foot);
   return { y: y(x), slope: Math.atan((y(x - 0.004) - y(x + 0.004)) / 0.008) };
 }
 
@@ -45,7 +45,7 @@ export function addHartleySteering(root: THREE.Object3D, M: HartleyMats): void {
   put(turned([0, -0.02, 0], [0, 1, 0], [[0.0245, 0], [0.0245, 0.094], [0.0285, 0.096], [0.0285, 0.116], [0.0230, 0.120], [0.0230, 0.142]], 16), M.chrome, column);
   put(merged([boot([0, 0.012, 0], [0, 0.056, 0], 0.044, 0.026, 2, 16)]), M.rubber, column);
   const wheel = group('handlebars', [0, S.length, 0], column);
-  put(new THREE.TorusGeometry(S.r, 0.0138, 9, 42).rotateX(Math.PI / 2), M.black, wheel, 'wheelRim');
+  put(new THREE.TorusGeometry(S.r, 0.0138, 8, 38).rotateX(Math.PI / 2), M.black, wheel, 'wheelRim');
   put(turned([0, -0.046, 0], [0, 1, 0], [[0.0230, 0], [0.0330, 0.006], [0.0400, 0.020], [0.0500, 0.030], [0.0520, 0.042], [0.0500, 0.050], [0.0470, 0.0515], [0.0440, 0.0590], [0.0300, 0.0670], [0.0140, 0.0705], [0.0001, 0.0710]], 22), M.black, wheel, 'wheelHub');
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 - Math.PI / 2; // one straight out to your right
@@ -64,10 +64,10 @@ export function addHartleyLevers(root: THREE.Object3D, M: HartleyMats): void {
   const on = cowlAt(hx, hz);
   const hand = group('handThrottle', [hx, on.y + 0.014, hz], root);
   partMark(hand, 'throttleCable', 0, 0, 0); // the cable at its pivot, for the job by hand (#1466)
-  put(merged([turned([0.020, 0, 0], [-9, 0, 0], [[0.0001, 0], [0.0085, 0.001], [0.0145, 0.005], [0.0145, 0.031], [0.0085, 0.035], [0.0001, 0.036]], 14), bentTube([[0, 0, 0], [0, 0.050, 0], [-0.020, 0.215, 0]], (t) => 0.0062 - 0.0012 * t, { bend: 0.03, steps: 2, radial: 7 })]), M.steel, hand);
-  put(turned([-0.0195, 0.206, 0], [-0.0245, 0.246, 0], [[0.0001, 0], [0.0070, 0], [0.0125, 0.008], [0.0155, 0.024], [0.0130, 0.038], [0.0001, 0.044]], 12), M.black, hand, 'throttleGrip');
+  put(merged([turned([0.020, 0, 0], [-9, 0, 0], [[0.0001, 0], [0.0085, 0.001], [0.0145, 0.005], [0.0145, 0.031], [0.0085, 0.035], [0.0001, 0.036]], 14), bentTube([[0, 0, 0], [0, 0.040, 0], [-0.020, 0.140, 0]], (t) => 0.0062 - 0.0012 * t, { bend: 0.03, steps: 2, radial: 7 })]), M.steel, hand);
+  put(turned([-0.0185, 0.132, 0], [-0.0265, 0.172, 0], [[0.0001, 0], [0.0070, 0], [0.0125, 0.008], [0.0155, 0.024], [0.0130, 0.038], [0.0001, 0.044]], 12), M.black, hand, 'throttleGrip');
   const lie = new THREE.Matrix4().makeRotationZ(-Math.abs(on.slope) * -1).setPosition(hx, on.y, hz);
-  put(merged([box(0.066, 0.010, 0.046, 0, 0.002, 0, 0.003), ...[0.0245, -0.0245].map((x) => box(0.008, 0.024, 0.028, x, 0.010, 0, 0.002)), ...[1, -1].map((s) => hexBolt([0, 0.006, s * 0.0160], [0, 0.0110, s * 0.0160], 0.0052))]).applyMatrix4(lie), M.dark, root, 'throttleBracket');
+  put(merged([box(0.060, 0.010, 0.036, 0, 0.0005, 0, 0.003), ...[0.0245, -0.0245].map((x) => box(0.008, 0.024, 0.028, x, 0.010, 0, 0.002)), ...[1, -1].map((s) => boltHead([0, 0.006, s * 0.0125], [0, 0.0095, s * 0.0125], 0.0046))]).applyMatrix4(lie), M.dark, root, 'throttleBracket');
   // The stop knob, low on the cowl's back at the right: pulled out to stop it, as the diesel's key does not.
   const [sx, sy] = [-0.105, 1.010];
   const stop = group('stopKnob', [sx, sy, backOf(sy)], root);
@@ -164,11 +164,11 @@ export function addHartleySeat(root: THREE.Object3D, M: HartleyMats): void {
   put(merged([netSkin(pad, { crease: 0.8 }), capRing(closed(pad[0]), [0, 0, 1]), capRing(closed(pad[5]), [0, 0, -1])]).applyMatrix4(stand), M.seat, root, 'seatBack');
   const arm = 0.921;
   put(merged([
-    ...[1, -1].flatMap((s) => [bentTube([[s * 0.085, S.pan - 0.012, S.z - d + 0.030], [s * 0.085, S.pan - 0.014, S.z - d - 0.040], [s * 0.085, 1.090, B.z + 0.018], [s * 0.085, 1.235, B.z - 0.036]], 0.0105, { bend: 0.03, steps: 3, radial: 7 }), hexBolt([s * 0.085, 1.205, B.z - 0.024], [s * 0.085, 1.203, B.z - 0.042], 0.0090)]),
+    ...[1, -1].flatMap((s) => [bentTube([[s * 0.085, S.pan - 0.012, S.z - d + 0.030], [s * 0.085, S.pan - 0.014, S.z - d - 0.040], [s * 0.085, 1.090, B.z + 0.018], [s * 0.085, 1.235, B.z - 0.036]], 0.0105, { bend: 0.03, steps: 3, radial: 7 }), boltHead([s * 0.085, 1.205, B.z - 0.024], [s * 0.085, 1.203, B.z - 0.042], 0.0090)]),
     box(0.200, 0.030, 0.008, 0, 1.130, B.z - 0.004, 0.002),
   ]), M.paint, root);
   // What it stands on: a bracket bolted to the lift's cover, the flat arm back from it, curled up at its end, and the two springs on that.
-  put(merged([box(0.130, 0.046, 0.110, 0, 0.886, -0.640, 0.005), ...[1, -1].map((s) => hexBolt([s * 0.045, 0.908, -0.640], [s * 0.045, 0.930, -0.640], 0.0100))]), M.paint, root, 'seatBracket');
+  put(merged([box(0.130, 0.046, 0.110, 0, 0.886, -0.640, 0.005), ...[1, -1].map((s) => boltHead([s * 0.045, 0.908, -0.640], [s * 0.045, 0.930, -0.640], 0.0100))]), M.paint, root, 'seatBracket');
   put(merged([facing([[-0.595, 0.920], [-0.595, arm - 0.012], [-0.830, arm - 0.012], [-0.900, arm - 0.008], [-0.940, arm + 0.014], [-0.952, S.pan - 0.020], [-0.942, S.pan - 0.020], [-0.932, arm + 0.022], [-0.898, arm + 0.003], [-0.830, 0.920]], -0.034, 0.068, 0.002)]), M.paint, root, 'seatArm');
   put(merged([1, -1].map((s) => springGeometry(S.pan - 0.022 - 0.919, 0.0230, 0.0045, 4).translate(s * 0.028, S.pan - 0.022, S.z + 0.010))), M.steel, root, 'seatSpring');
 }

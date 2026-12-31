@@ -70,6 +70,11 @@ export const HARTLEY_COWL = {
 };
 /** Its squarer shoulder, flat enough on top for the instruments: [out, down], of the whole way. */
 export const HARTLEY_COWL_SHOULDER: Line = [[0, 0], [0.34, 0], [0.60, 0.004], [0.74, 0.030], [0.85, 0.105], [0.93, 0.230], [0.98, 0.420], [1, 0.640], [1, 1]];
+/** The cowl's shoulder at `z`: its front is the bonnet's own section, so the two meet all the way round. */
+export const cowlShoulder = (z: number): Line => {
+  const k = Math.min(1, Math.max(0, (z - 0.035) / 0.086)) ** 1.5;
+  return HARTLEY_COWL_SHOULDER.map(([u, v], i): [number, number] => [u + (HARTLEY_SHOULDER[i][0] - u) * k, v + (HARTLEY_SHOULDER[i][1] - v) * k]);
+};
 /** Where the instruments' plate lies on it: its middle and how it is tilted, off the ground. */
 export const HARTLEY_FACE = { at: at(0, 1.1485, 0.0285), tilt: Math.PI / 2 - Math.atan(0.452), scale: 1.4 };
 /** The dash group's fixed place in the body's own frame (tests/fixedPoints.json), its tilt and its scale: what is drawn in it is set back onto the cowl. */

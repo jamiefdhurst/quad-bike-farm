@@ -10,7 +10,7 @@ import { ageBike } from './ploverPanels.ts';
 import { HARTLEY_DASH_AT, HARTLEY_FOOT, HARTLEY_STOOD, MF_GUARD, MF_WHEELS } from './hartleyBody.ts';
 import { addHartleyBonnet, addHartleyCowl, addHartleyFootplates, addHartleyLamps, addHartleyMudguards, addHartleyNose, hartleySheet, type HartleyMats } from './hartleyPanels.ts';
 import { addHartleyEngine, addHartleyExhaust, addHartleyStack } from './hartleyEngine.ts';
-import { addHartleyAxle, addHartleyCastings, addHartleyLinkage, buildHartleyWheel } from './hartleyChassis.ts';
+import { addHartleyAxle, addHartleyCastings, addHartleyLinkage, buildHartleyStubs, buildHartleyWheel } from './hartleyChassis.ts';
 import { addHartleyLevers, addHartleyPedals, addHartleySeat, addHartleySteering, cowlAt } from './hartleyControls.ts';
 import { hartleyDashPlate } from './hartleyDash.ts';
 import { addHeadlightBeams, addTailLights } from './quadModel.ts';
@@ -96,7 +96,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.46, side: THREE.DoubleSide }); // its shades are ageBike's
   const grey = new THREE.MeshStandardMaterial({ color: 0x8f9394, vertexColors: true, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide }); // the engine, the castings and the wheels, all sprayed the one grey
   const bolt = grey.clone(); // its bolts are the same grey, on their own so they can be left out from across the farm
-  const lensMat = new THREE.MeshStandardMaterial({ color: 0x8d9392, roughness: 0.16, metalness: 0.4, emissive: 0x000000 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0xc3cbcb, roughness: 0.10, metalness: 0.35, emissive: 0x000000 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x9a120c, roughness: 0.2, emissive: 0x2a0000 }); // the guards' tail lamps: addTailLights makes them light with the headlamps and brighter on the brake
   const seatMat = trimMaterial('vinyl', 0x55585a, { roughness: 0.6 }).clone(); // its own, so the frost on this seat is not on anything else's
   const M: HartleyMats = {
@@ -176,9 +176,11 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   spikeMast.userData.keep = true;
   for (const s of [-1, 1]) {
     tube([s * 0.3, 0.45, SPIKE_RAIL_Z], [s * 0.3, 2.2, SPIKE_RAIL_Z], 0.028, MAT.red, spikeMast);
-    tube([s * 0.3, 1.45, SPIKE_RAIL_Z], [s * 0.4, 0.58, -1.45], 0.02, MAT.steel, spikeMast); // a stay down the back of the rail to the lower link's end: it stays behind the guards (they end at z -1.6 and the stay is at x 0.3 to 0.4, inside their 0.43), so nothing crosses them from any side
+    tube([s * 0.3, 1.45, SPIKE_RAIL_Z], [s * 0.4, 0.52, -1.45], 0.02, MAT.steel, spikeMast); // a stay down the back of the rail to the lower link's end: it stays behind the guards (they end at z -1.6 and the stay is at x 0.3 to 0.4, inside their 0.43), so nothing crosses them from any side
     tube([s * 0.3, 0.55, SPIKE_RAIL_Z], [s * 0.4, 0.5, -1.45], 0.02, MAT.steel, spikeMast);
   }
+  rbox(0.60, 0.045, 0.014, 0.004, MAT.red, 0, 1.0, SPIKE_RAIL_Z + 0.030, spikeMast); // the bar the top link pulls on, ahead of the carriage
+  tube([0, 1.0, SPIKE_RAIL_Z + 0.030], [0, 0.880 + HARTLEY_STOOD, -1.105], 0.016, MAT.steel, spikeMast);
   rbox(0.68, 0.05, 0.05, 0.015, MAT.red, 0, 2.2, SPIKE_RAIL_Z, spikeMast);
   rbox(0.6, 0.05, 0.05, 0.015, MAT.red, 0, 0.5, SPIKE_RAIL_Z, spikeMast); // and a foot bar across the bottom, so the rails are one frame
   const carriage = new THREE.Group();
@@ -199,7 +201,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   const by = SPLITTER.beamY;
   for (const s of [-1, 1]) {
     tube([s * 0.4, 0.5, -1.45], [s * 0.3, by, -1.85], 0.022, MAT.steel, splitter);
-    tube([s * 0.3, by, -1.85], [s * 0.3, by + 0.5, SPIKE_RAIL_Z + 0.5], 0.02, MAT.steel, splitter); // up and forward to the top link
+    tube([s * 0.3, by, -1.85], [s * 0.030, 0.880 + HARTLEY_STOOD, -1.105], 0.02, MAT.steel, splitter); // up and forward to the top link's pin
   }
   rbox(0.7, 0.1, 0.1, 0.02, MAT.red, 0, by, -1.85, splitter);
   const beamLen = 1.4;
@@ -260,6 +262,13 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
     quad.add(wheel);
   }
 
+  const stubs = buildHartleyStubs(M);
+  for (const g of stubs) {
+    ageBike(g, [grey], MF_WHEELS.frontR);
+    root.add(g);
+  }
+  quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => stubs.forEach((g, i) => { g.position.y = wheelAt[i]; }) }; // the layout's first two wheels are the front ones, left then right
+
   addHeadlightBeams(quad);
   addTailLights(quad, tailMat);
   mergeStatic(root);
@@ -319,12 +328,19 @@ export function poseTractorControls(
   knob.position.z = knob.userData.z0 - 0.06 * stop; // pulled out towards the driver (the shank points that way)
 }
 
+/** The tractor's own top link hangs folded down only while nothing is on its links. */
+function foldTopLink(model: THREE.Object3D): void {
+  const fitted = ['baleSpike', 'logSplitter'].some((name) => model.getObjectByName(name)?.visible);
+  got(model.getObjectByName('topLink'), 'topLink').visible = !fitted;
+}
+
 /** Poses the bale spike's carriage at `plateY` metres up and its lever in the cab at `lift` (0 to 1), and hides the whole fitting while `shown` is false (a trailer on the drawbar). */
 export function poseBaleSpike(model: THREE.Object3D, plateY: number, shown = true, lift = 0): void {
   const mast = model.getObjectByName('baleSpike');
   if (!mast) return;
   got(model.getObjectByName('spikeLever'), 'spikeLever').rotation.x = 0.6 - 1.2 * lift;
   mast.visible = shown;
+  foldTopLink(model);
   got(model.getObjectByName('spikeCarriage'), 'spikeCarriage').position.y = plateY;
 }
 
@@ -333,5 +349,6 @@ export function poseLogSplitter(model: THREE.Object3D, ram = 0, shown = true): v
   const g = model.getObjectByName('logSplitter');
   if (!g) return;
   g.visible = shown;
+  foldTopLink(model);
   got(model.getObjectByName('splitterRam'), 'splitterRam').position.z = -SPLITTER.stroke * ram;
 }

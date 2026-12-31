@@ -31,16 +31,17 @@ export function buildHartleyDash(): { group: THREE.Group; face: MmPanel; turn: (
   set.add(face.mesh);
   for (const d of HARTLEY_DIALS) {
     chromeRing(set, { ...d, r: d.r + 1.2, ox: 180, oy: 70, material: chromeMat, tube: 0.0030 });
-    chromeRing(set, { ...d, r: d.r + 2.8, ox: 180, oy: 70, z: -0.0345, material: chromeMat, tube: 0.0020 }); // and the bezel's rolled outer lip
+    const [x, y, r] = [(180 - d.cx) * 0.001, (70 - d.cy) * 0.001, (d.r + 2.8) * 0.001];
+    put(new THREE.TorusGeometry(r, 0.0020, 4, 26), chromeMat, set).position.set(x, y, -0.0345); // and the bezel's rolled outer lip
   }
   const brass = paletteMaterial('paintedSteel', { colour: 0xb39a5a, wear: 0.2 });
   const L = HARTLEY_LAMPS_AT;
-  put(merged(L.x.map((x) => turned([(180 - x) * 0.001, (70 - L.y) * 0.001, -0.0330], [(180 - x) * 0.001, (70 - L.y) * 0.001, -9], [[L.r * 0.001 + 0.0024, 0], [L.r * 0.001 + 0.0022, 0.0040], [L.r * 0.001 + 0.0008, 0.0052], [L.r * 0.001, 0.0032]], 16))), chromeMat, set);
+  put(merged(L.x.map((x) => turned([(180 - x) * 0.001, (70 - L.y) * 0.001, -0.0330], [(180 - x) * 0.001, (70 - L.y) * 0.001, -9], [[L.r * 0.001 + 0.0024, 0], [L.r * 0.001 + 0.0022, 0.0040], [L.r * 0.001 + 0.0008, 0.0052], [L.r * 0.001, 0.0032]], 12))), chromeMat, set);
   // The key: a round brass plate with a barrel in it and a chrome lever that turns over it.
   const key = new THREE.Group();
   key.name = 'ignitionSwitch';
   key.position.set(0.0740, -0.0265, -0.0335);
-  put(turned([0, 0, 0], [0, 0, -9], [[0.0145, 0], [0.0145, 0.0016], [0.0138, 0.0024], [0.0070, 0.0024], [0.0066, 0.0070], [0.0052, 0.0082], [0.0001, 0.0084]], 24), brass, key);
+  put(turned([0, 0, 0], [0, 0, -9], [[0.0145, 0], [0.0145, 0.0016], [0.0138, 0.0024], [0.0070, 0.0024], [0.0066, 0.0070], [0.0052, 0.0082], [0.0001, 0.0084]], 16), brass, key);
   const lever = new THREE.Group();
   lever.userData.keep = true;
   lever.position.z = -0.0100;

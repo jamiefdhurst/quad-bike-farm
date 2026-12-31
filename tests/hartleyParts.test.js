@@ -27,7 +27,7 @@ const PARTS = {
   wheel_fl: [1, 'steers'], wheel_fr: [1, 'steers'], wheel_rl: [1, 'rises'], wheel_rr: [1, 'rises'], spin: [4, 'turns with the road'], wheelDisc: [4, 'the centres'], wheelNut: [28, 'the wheel nuts'], wheelCap: [4, 'the hubs'],
 };
 /** What shows only when it is wanted. */
-const HIDDEN = /^(fuelTap|chokeLever|riderHands|logSplitter|splitterRam|accelPedal|lampBracket|seatArm|tankCap|wheelCap)$/;
+const HIDDEN = /^(fuelTap|chokeLever|riderHands|logSplitter|splitterRam|accelPedal|lampBracket|seatArm|tankCap|wheelCap|wheel_f[lr])$/; // (a front wheel is all tyre, rim and hub, each looked for by its own name)
 
 let model;
 beforeAll(async () => {
