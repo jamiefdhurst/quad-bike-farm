@@ -127,16 +127,16 @@ function addFork(bars: THREE.Object3D, MAT: MatSet): THREE.Object3D {
   return g;
 }
 
-/** The headlamp's glass, clear over a bright dish: a dark bulb in its middle, a ring round that and the dish in facets, light and dark by turns, painted on its points. */
+/** The headlamp's glass, clear over a bright dish: a dark bulb in its middle, a ring round that and the dish, painted on its points. */
 function lampGlass(r: number): THREE.BufferGeometry {
-  const rings = [[0.15, 0.0180, 0.10, 0.10], [0.20, 0.0180, 0.92, 0.92], [0.40, 0.0158, 0.62, 0.40], [0.46, 0.0150, 0.30, 0.34], [0.52, 0.0140, 0.80, 0.70], [0.88, 0.0045, 0.60, 0.44], [1, 0, 0.32, 0.30]] as const;
-  const n = 20;
+  const rings = [[0.12, 0.0180, 0.08, 0.08], [0.17, 0.0180, 0.80, 0.80], [0.34, 0.0165, 0.62, 0.22], [0.40, 0.0156, 0.24, 0.16], [0.46, 0.0147, 0.90, 0.40], [0.86, 0.0050, 0.52, 0.16], [1, 0, 0.26, 0.20]] as const;
+  const n = 24;
   const pos: number[] = [];
   const colour: number[] = [];
   const point = (j: number, i: number, k: number): void => {
     const [at, z, a, b] = rings[j];
     pos.push(Math.cos((i / n) * Math.PI * 2) * at * r, Math.sin((i / n) * Math.PI * 2) * at * r, z);
-    const light = k % 2 ? b : a;
+    const light = b + (a - b) * Math.abs(Math.cos((k / n) * Math.PI * 2 - 0.35)) ** 1.5; // bright to either side, darker above and below, as a dish is
     colour.push(light * 0.96, light * 0.98, light);
   };
   for (let i = 0; i < n; i++) {
@@ -187,7 +187,7 @@ export function addShepherdBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THRE
   const { brace } = AG_BARS;
   const end = barAt(BAR, 0.400);
   put(merged([
-    wholeBar(BAR, 0.0112, 0.045, 9), ...pair([barAt(BAR, 0.165).toArray(), [0.150, 0.052, 0.012], [0, 0.052, 0.012]], 0.0062, { bend: 0.02, steps: 2, radial: 7 }),
+    wholeBar(BAR, 0.0112, 0.045, 8), ...pair([barAt(BAR, 0.165).toArray(), [0.150, 0.052, 0.012], [0, 0.052, 0.012]], 0.0062, { bend: 0.02, steps: 2, radial: 7 }),
   ]), silver, bars);
   // The loops round the levers: from the bar's end out and forward, in ahead of the lever, and back to the bar by the brace.
   const loop: Vec3[] = [[0.420, end.y + 0.002, end.z - 0.008], [0.446, 0.072, -0.040], [0.440, 0.058, 0.060], [0.370, 0.046, 0.112], [0.250, 0.040, 0.116], [0.188, 0.044, 0.070], [brace.x, 0.040, 0.004]];

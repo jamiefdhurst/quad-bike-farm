@@ -63,7 +63,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.36, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.10, metalness: 0.15, emissive: 0x000000 });
   const { h, s } = new THREE.Color(bodyColor).getHSL({ h: 0, s: 0, l: 0 });
-  const seatMat = trimMaterial('vinyl', s > 0.3 && h > 0.55 && h < 0.7 ? 0x24255c : 0x232326, { roughness: 0.62 }); // navy with the blue, as the real one's is, and black with the others; its own so frost on one seat is not on them all
+  const seatMat = trimMaterial('vinyl', s > 0.3 && h > 0.55 && h < 0.7 ? 0x38357f : 0x232326, { roughness: 0.62 }); // navy with the blue, as the real one's is, and black with the others; its own so frost on one seat is not on them all
   seatMat.side = THREE.DoubleSide;
   const quad = new THREE.Group();
   quad.name = 'quad';
@@ -155,6 +155,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
 
   addHeadlightBeams(quad);
   addTailLights(quad);
+  quad.userData.tailMaterial.color.setHex(0xa3181a); // its lens is a clear red one, bright with the lamp off
   mergeStatic(root);
   mergeStatic(bars);
   ageBike(root, [paint, CASTINGS, COVERS]);
@@ -165,7 +166,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   }
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
-      o.castShadow = true;
+      o.castShadow = !(o.userData.farOff || o.material === CASTINGS || /^(tankFlash|badge|chain|silencerBaffle)$/.test(o.name)); // what stands inside the outline adds nothing to its shadow
       o.receiveShadow = true;
     }
   });

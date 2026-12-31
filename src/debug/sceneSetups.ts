@@ -806,6 +806,7 @@ const besideOwn = (model: string, name: string, then: string) => (g: SceneGame, 
 export const aspBeside = besideOwn('asp', 'kids\' quad', 'walk round it, then get on and look down at its bars');
 export const tz65Beside = besideOwn('tz65', 'mini moto', 'walk round it, then get on, turn the key and hold [O] and let go to kick it over');
 export const ploverBeside = besideOwn('plover', 'Plover', 'walk round it, then get on, tap and key on, tickle it with [Y] and hold [O] and let go to kick it over');
+export const shepherdBeside = besideOwn('shepherd', 'farm bike', 'walk round it, then get on, tap and key on, and hold [O] and let go to kick it over');
 export const t185Beside = besideOwn('t185', 'three-wheeler', 'walk round it, then get on, tap and key on, and hold [O] and let go to pull its cord');
 export const clipperBeside = besideOwn('clipper', 'mower', 'walk round it, then get on, key on and hold [R] to start it, and let the blade in with [T]');
 export const hartleyBeside = besideOwn('hartley', 'tractor', 'walk round it, then get on, key on, wait for the GLOW lamp and hold [R] to start it');

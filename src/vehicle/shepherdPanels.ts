@@ -42,7 +42,7 @@ function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, n
   });
   const mid = at.reduce((a, { p }) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length);
   const low = at.map(({ p, n }) => p.clone().addScaledVector(n, -0.002).toArray());
-  const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.10).addScaledVector(n, high).toArray());
+  const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.22).addScaledVector(n, high).toArray());
   const n = at.length;
   const quads: number[][][] = [[top[0], top[1], top[4], top[5]], [top[1], top[2], top[3], top[4]], ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([a, b, c, d]) => (s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])).flat(), 3));
@@ -148,7 +148,7 @@ export function guardNet(rows: readonly GuardRow[]): Net {
     const [a, b] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [nz, ny] = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
-    return ([[0, 0], [0.62, 0.04], [0.76, 0.12], [0.90, 0.44], [1, 1]] as const).map(([k, d]): Vec3 => [half * k, y - ny * drop * d, z - nz * drop * d]);
+    return ([[0, 0], [0.62, 0.02], [0.72, 0.17], [0.90, 0.46], [1, 1]] as const).map(([k, d]): Vec3 => [half * k, y - ny * drop * d, z - nz * drop * d]);
   });
 }
 const guard = (rows: readonly GuardRow[]): THREE.BufferGeometry => bothSides(thinPanel(fairNet(guardNet(rows), { along: 1, across: 1, sharpCols: [2] }), { edges: ['first', 'last', 'end'], thick: 0.0028, back: 0.007 }));

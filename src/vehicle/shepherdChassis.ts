@@ -25,7 +25,7 @@ export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: bool
   const wide = front ? 0.0345 : 0.0420;
   put(treadTyre('scrambler', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0060, segments: 24, open: true }), MAT.rubber, spin);
   const face: [number, number][] = [[rim + 0.0045, wide], [rim - 0.0020, wide], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -wide], [rim + 0.0045, -wide]];
-  put(strip(lathe(face, 28).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
+  put(strip(lathe(face, 24).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
   const spokes: THREE.BufferGeometry[] = [];
   const n = 18;
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { // half of them each way round
@@ -64,7 +64,7 @@ export function buildShepherdFork(wheel: THREE.Object3D, MAT: MatSet, silver: TH
   ])), silver, wheel);
   const brake = brakePlate(1, 2.5);
   put(merged([brake.plate, brake.steel]), MAT.alloy, wheel, 'brakePlate');
-  put(merged([rod(at(1, 0.508, -0.0245), [0.0615, 0.037, -0.097], 0.0028, 4), rod([-F.x - 0.034, 0, 0.001], [F.x + 0.040, 0, 0.001], 0.0068, 8), hexBolt([F.x + 0.027, 0, 0.001], [F.x + 0.037, 0, 0.001], 0.0125), hexBolt([-F.x - 0.0265, 0, 0.001], [-F.x - 0.034, 0, 0.001], 0.0125), rod(at(1, 0.500, -0.0245), at(1, 0.512, -0.0245), 0.006, 6)]), MAT.steel, wheel).userData.farOff = true;
+  put(merged([rod(at(1, 0.580, -0.0325), at(1, 0.505, -0.0325), 0.0032, 5), rod(at(1, 0.508, -0.0325), [0.0615, 0.037, -0.097], 0.0028, 4), rod([-F.x - 0.034, 0, 0.001], [F.x + 0.040, 0, 0.001], 0.0068, 8), hexBolt([F.x + 0.027, 0, 0.001], [F.x + 0.037, 0, 0.001], 0.0125), hexBolt([-F.x - 0.0265, 0, 0.001], [-F.x - 0.034, 0, 0.001], 0.0125), rod(at(1, 0.500, -0.0245), at(1, 0.512, -0.0245), 0.006, 6)]), MAT.steel, wheel).userData.farOff = true;
 }
 
 /** The rear brake's plate with its arm, and the axle through the swing arm's ends: all of it goes up and down with the wheel. */
@@ -115,8 +115,8 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   put(merged([
     rod(head(F.head[0]), head(F.head[1]), 0.0225, 12), ...[F.head[0], F.head[1] - 0.010].map((y) => rod(head(y), head(y + 0.010), 0.0265, 12)),
     bentTube([head(0.915), ...run(F.top.slice(1), () => 0)], 0.0190, { bend: 0.05, steps: 2, radial: 8 }), bentTube([head(0.880), ...run(F.downtube.slice(1), () => 0)], 0.0175, { bend: 0.10, steps: 3, radial: 9 }),
-    ...pair([[0.012, 0.706, -0.105], ...run(F.seatRail, (i) => [F.x - 0.010, F.x, 0.060][i])], 0.0110, { bend: 0.05, steps: 2, radial: 7 }),
-    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.088, 0.120, 0.124][i]), 0.0120, { bend: 0.05, steps: 2, radial: 7 }), ...[1, -1].map((s) => bentTube(run(F.brace, (i) => s * [0.122, 0.124, s > 0 ? 0.116 : 0.094, F.x][i]), 0.0105, { bend: 0.05, steps: 2, radial: 7 })), // in on the right, behind the silencer
+    ...pair([[0.012, 0.706, -0.105], ...run(F.seatRail, (i) => [F.x - 0.010, F.x, 0.060][i])], 0.0110, { bend: 0.05, steps: 2, radial: 6 }),
+    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.088, 0.120, 0.124][i]), 0.0120, { bend: 0.05, steps: 2, radial: 6 }), ...[1, -1].map((s) => bentTube(run(F.brace, (i) => s * [0.122, 0.124, s > 0 ? 0.116 : 0.094, F.x][i]), 0.0105, { bend: 0.05, steps: 2, radial: 7 })), // in on the right, behind the silencer
     // The pivot's castings, a plate each side with the arm between them, and the cross tubes.
     ...[1, -1].map((s) => plate([[-0.206, 0.396], [-0.254, 0.392], [-0.264, 0.364], [-0.238, 0.310], [-0.224, 0.262], [-0.198, 0.262], [-0.184, 0.310], [-0.194, 0.370]].map(([z, y]): [number, number] => [-z, y]), s * 0.1235 - 0.004, 0.008, 0.002).rotateY(Math.PI / 2)),
     rod([-0.086, 0.286, -0.216], [0.086, 0.286, -0.216], 0.0110, 8), rod([-0.074, 0.716, -0.440], [0.074, 0.716, -0.440], 0.0095, 7), rod([-0.064, 0.778, -0.840], [0.064, 0.778, -0.840], 0.0085, 7), rod([-0.090, 0.690, -0.133], [0.090, 0.690, -0.133], 0.0100, 7),
@@ -131,7 +131,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   // The bright tubes round the engine: a loop each side from the front tube's foot out, down and back under it, tied across the front.
   const under: Vec3[] = [[0.018, 0.452, 0.166], [0.090, 0.432, 0.192], [0.112, 0.384, 0.200], [0.104, 0.300, 0.176], [0.084, 0.276, 0.096], [0.064, 0.272, -0.080], [0.066, 0.288, -0.196]];
   put(merged([
-    ...pair(under, 0.0090, { bend: 0.045, steps: 3, radial: 7 }), rod([-0.110, 0.372, 0.197], [0.110, 0.372, 0.197], 0.0080, 7), rod([-0.086, 0.278, 0.104], [0.086, 0.278, 0.104], 0.0080, 7), ...pair([[0.040, 0.372, 0.197], [0.030, 0.278, 0.104]], 0.0070, { radial: 6 }),
+    ...pair(under, 0.0090, { bend: 0.045, steps: 2, radial: 7 }), rod([-0.110, 0.372, 0.197], [0.110, 0.372, 0.197], 0.0080, 7), rod([-0.086, 0.278, 0.104], [0.086, 0.278, 0.104], 0.0080, 7), ...pair([[0.040, 0.372, 0.197], [0.030, 0.278, 0.104]], 0.0070, { radial: 6 }),
   ]), silver, root);
 
   // The swing arm in one keep, with the case on its left, the bellows ahead of that and the black loop that keeps a boot out of the wheel.

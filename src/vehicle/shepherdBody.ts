@@ -152,7 +152,7 @@ export const AG_STAND: { pivot: Vec3; folded: Vec3; down: { x: number; z: number
 /** The racks: a loop of tube each side of the back wheel with a flat frame inside them, and a small one round the headlamp (these in the model's frame, wheels straight). */
 export const AG_REAR_RACK: { side: readonly Vec3[]; under: readonly Vec3[]; inner: { x: number; y: number; z0: number; z1: number; bars: readonly number[] } } = {
   side: [[0.135, 0.747, -0.602], [0.150, 0.850, -0.612], [0.164, 0.882, -0.660], [0.214, 0.888, -0.930], [0.196, 0.888, -1.018], [0, 0.888, -1.026]],
-  under: [[0.135, 0.747, -0.602], [0.160, 0.764, -0.760], [0.196, 0.786, -0.930], [0.200, 0.822, -0.984], [0.176, 0.886, -1.018]],
+  under: [[0.135, 0.747, -0.602], [0.160, 0.764, -0.760], [0.196, 0.786, -0.930], [0.200, 0.822, -0.984], [0.146, 0.888, -1.021]],
   inner: { x: 0.100, y: 0.904, z0: -0.640, z1: -1.010, bars: [-0.745, -0.915] },
 };
 export const AG_FRONT_RACK = { y: 1.092, front: { x: 0.076, z: 0.592 }, back: { x: 0.104, z: 0.452 }, foot: [0.094, 0.868, 0.462] };

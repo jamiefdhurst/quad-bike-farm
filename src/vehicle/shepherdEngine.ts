@@ -158,11 +158,11 @@ function addTap(root: THREE.Object3D, MAT: MatSet): void {
 
 /**
  * A pressed guard with slots through it, in cells: `us` the lines across it and `slots` which of the spaces between them are open but for its top and foot, `edge`
- * its foot and its top at each line, `lean` how far a line leans along it for its height. `at` puts [along, up, out] where it goes.
+ * its foot and its top at each line, `lean` how far a line leans along it for its height, `bend` how far its face falls back at a height. `at` puts [along, up, out] where it goes.
  */
-function pierced(us: readonly number[], slots: readonly number[], edge: readonly (readonly [number, number])[], lean: number, curl: number, thick: number, at: (u: number, v: number, w: number) => Vec3): THREE.BufferGeometry {
+function pierced(us: readonly number[], slots: readonly number[], edge: readonly (readonly [number, number])[], lean: number, bend: (up: number) => number, thick: number, at: (u: number, v: number, w: number) => Vec3): THREE.BufferGeometry {
   const share = [0, 0.24, 0.5, 0.78, 1];
-  const point = (i: number, j: number, w: number): Vec3 => { const v = edge[i][0] + (edge[i][1] - edge[i][0]) * share[j]; return at(us[i] + (i % (us.length - 1) ? v * lean : 0), v, w - v * v * curl); };
+  const point = (i: number, j: number, w: number): Vec3 => { const v = edge[i][0] + (edge[i][1] - edge[i][0]) * share[j]; return at(us[i] + (i % (us.length - 1) ? v * lean : 0), v, w - bend(v)); };
   const solid = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < us.length - 1 && j < 4 && !(slots.includes(i) && (j === 1 || j === 2));
   const pos: number[] = [];
   const quad = (a: Vec3, b: Vec3, c: Vec3, d: Vec3): void => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); };
@@ -184,7 +184,7 @@ function pierced(us: readonly number[], slots: readonly number[], edge: readonly
 function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const X = AG_EXHAUST;
   const line = new THREE.CatmullRomCurve3(X.path.map(([x, y, z]) => new THREE.Vector3(x, y, z)), false, 'centripetal');
-  put(sweepGeometry(line.getPoints(26), X.r, { radial: 9 }), MAT.plastic, root, 'exhaustPipe');
+  put(sweepGeometry(line.getPoints(24), X.r, { radial: 8 }), MAT.plastic, root, 'exhaustPipe');
   const [a, b] = [X.path[0], X.path[1]];
   put(merged([turned([a[0], a[1], a[2]], [b[0], b[1], b[2]], [[0.0185, 0.004], [0.0280, 0.005], [0.0280, 0.014], [0.0230, 0.018], [0.0185, 0.018]], 12), ...[1, -1].map((s) => hexBolt([a[0] + s * 0.026, a[1] + 0.004, a[2] + 0.002], [a[0] + s * 0.026, a[1] + 0.004, a[2] + 0.022], 0.0055))]), MAT.steel, root, 'exhaustFlange');
   const from = new THREE.Vector3(...X.can.from);
@@ -203,7 +203,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const up = new THREE.Vector3().crossVectors(dir, out).y > 0 ? 1 : -1; // which way up its own x is
   const lines = [0.004, 0.046, 0.068, 0.106, 0.138, 0.182, 0.216, 0.262, 0.298, 0.348, 0.404, long - 0.006];
   const heights = ([[-0.030, 0.026], [-0.050, 0.042], [-0.053, 0.046], [-0.056, 0.052], [-0.056, 0.055], [-0.056, 0.058], [-0.056, 0.060], [-0.055, 0.061], [-0.054, 0.061], [-0.052, 0.061], [-0.048, 0.060], [-0.036, 0.050]] as const);
-  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.28, 7, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
+  const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.5, (v) => Math.max(0, Math.abs(v) - 0.031) * 0.75, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
   const guard = up > 0 ? flip(face.scale(-1, 1, 1)) : face;
   put(merged([guard,
     turned([0, -0.022, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe
@@ -224,7 +224,7 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const u = strap.clone().normalize();
   const upright = new THREE.Vector3().crossVectors(new THREE.Vector3(-1, 0, 0), u);
   const cells = Array.from({ length: 13 }, (_, i) => -l / 2 + (i / 12) * l);
-  const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.3, 26, 0.0040, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
+  const shield = pierced(cells, [1, 3, 5, 7, 9], cells.map((_, i) => (i % 12 ? [-0.019, 0.019] : [-0.012, 0.012])), 0.5, (v) => v * v * 26, 0.0040, (along, v, w) => s0.clone().lerp(s1, 0.5).addScaledVector(u, along).addScaledVector(upright, v).add(new THREE.Vector3(-0.0235 - w, 0, 0)).toArray());
   put(merged([shield, ...[0.10, 0.90].map((k) => { const p = s0.clone().lerp(s1, k); return hexBolt([p.x - 0.014, p.y, p.z], [p.x - 0.0300, p.y, p.z], 0.0058); })]), CHARCOAL(), root, 'heatShield');
   const tip = new THREE.Object3D();
   tip.name = 'exhaustTip';

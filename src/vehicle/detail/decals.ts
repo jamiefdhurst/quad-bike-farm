@@ -18,7 +18,7 @@ export interface DecalOpts { maker?: string; model?: string; colours?: string[];
 /** One thing to draw (see `decalLayout`). A fill or stroke of null draws nothing, as a canvas ignores it. */
 export type DecalOp =
   | { op: 'rect'; x: number; y: number; w: number; h: number; fill: string | null; r?: number }
-  | { op: 'text'; text: string; x: number; y: number; size: number; maxW: number; fill: string | null; stroke?: string | null; weight?: string; italic?: boolean; align?: CanvasTextAlign }
+  | { op: 'text'; text: string; x: number; y: number; size: number; maxW: number; fill: string | null; to?: string; stroke?: string | null; weight?: string; italic?: boolean; align?: CanvasTextAlign }
   | { op: 'tri'; x: number; y: number; size: number; fill: string; stroke: string }
   | { op: 'poly'; points: [number, number][]; fill: string }
   | { op: 'dot'; x: number; y: number; r: number; fill: string }
@@ -182,8 +182,8 @@ export function decalLayout(kind: string, opts: DecalOpts = {}): DecalLayout {
     case 'stack': { // two slanted capitals, the second below and in front of the first: at its right, or with `lead` at its left (#2339)
       const [w, h] = [360, 440];
       const [first = '#f7a51c', second = '#ee5a1a', edge = '#14141a'] = opts.colours ?? [];
-      const letter = (i: number, x: number, y: number, fill: string): DecalOp => ({ op: 'text', text: (opts.text ?? '')[i] ?? '', x: opts.lead ? w - x : x, y, size: 236, maxW: 190, fill, stroke: edge, weight: '900', italic: true });
-      return { w, h, ops: [letter(0, 118, 118, first), letter(1, 236, 322, second)] };
+      const letter = (i: number, x: number, y: number, fill: string, to: string): DecalOp => ({ op: 'text', to, text: (opts.text ?? '')[i] ?? '', x: opts.lead ? w - x : x, y, size: 236, maxW: 190, fill, stroke: edge, weight: '900', italic: true });
+      return { w, h, ops: [letter(0, 118, 118, first, second), letter(1, 236, 322, second, first)] };
     }
     case 'plaque': { // its side cover's (#2339): the model's number at the pointed back end and the maker on a warm block ahead of it
       const [w, h] = [1024, 236];
@@ -384,6 +384,12 @@ export function drawDecal(g: CanvasRenderingContext2D, layout: DecalLayout): voi
         g.strokeText(o.text, o.x, o.y);
       }
       if (o.fill !== null) g.fillStyle = o.fill;
+      if (o.fill !== null && o.to) { // from `fill` at its foot to `to` at its head
+        const shade = g.createLinearGradient(0, o.y + o.size * 0.36, 0, o.y - o.size * 0.36);
+        shade.addColorStop(0, o.fill);
+        shade.addColorStop(1, o.to);
+        g.fillStyle = shade;
+      }
       g.fillText(o.text, o.x, o.y);
     }
   }

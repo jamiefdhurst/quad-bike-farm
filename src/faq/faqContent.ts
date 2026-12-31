@@ -65,8 +65,8 @@ export const VEHICLE_NOTES: Record<string, VehicleNote> = {
     tips: ['Lean it to turn it.', 'Grab the brake mid-corner and the front tucks.', 'T picks it up when it goes down.', 'It has no starter: kick it (hold O, then let go). The choke knob and the fuel tap are by the carb.'],
   },
   shepherd: {
-    blurb: 'The Ridgeback Shepherd 200, a faded blue hill-farm trail bike: tall and narrow, long forks, a long flat seat for two, steel racks front and back with a bit of baler twine on one, hand guards and an upswept silencer. The first bike with room on the back.',
-    tips: ['Lean it to turn it, and with someone on the back it leans a little slower.', 'A clutch (Shift) and a four-speed box.', 'The key starts it, or kick it over (O).', 'The choke plunger and the fuel tap are by the carb.', 'P switches the lamp on and off.'],
+    blurb: 'The Ridgeback Shepherd 200, a blue hill-farm trail bike: tall and narrow, a deep tank with big slanting letters down it, long forks in blue rubber gaiters, high mudguards with black flaps, a seat for two that rises to a pleated hump, steel racks front and back with a bit of baler twine on one, a loop of tube round each hand, a finned engine in the open, a high silencer in a slotted guard and the chain shut in its own case. The first bike with room on the back.',
+    tips: ['Lean it to turn it, and with someone on the back it leans a little slower.', 'A clutch (Shift) and a four-speed box.', 'The key starts it, or kick it over (O).', 'The choke plunger and the fuel tap are by the carb.', 'P switches the lamp on and off.', 'It has a stand each side: they drop as you get off and fold as you get on.'],
   },
   clipper: {
     blurb: 'The Ridgeback Clipper 12, a faded green ride-on mower: small wheels in front and fat turf tyres behind, a long square bonnet with a black nose and two lamps, a tall dash, ribbed footboards, a moulded seat with a back, a cutting deck underneath with grass caked round it, and a sweeper and a net collector on the back. Slow and simple.',

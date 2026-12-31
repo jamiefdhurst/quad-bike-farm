@@ -34,7 +34,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   farm: { section: 5, depth: 0.2, count: 16 }, // an old farm ATV tyre: square blocks in three rows and big shoulder blocks
   chunky: { section: 4.5, depth: 0.105, count: 20 }, // a farm quad's as it left the works: low broad blocks close together, a V of them on the crown and square ones on the shoulders
   knobbly: { section: 2.2, depth: 0.28, count: 24 }, // a dirt bike's: separate square knobs, centre then pairs, and shoulder knobs
-  scrambler: { section: 2.2, depth: 0.19, count: 24, steps: 4 }, // a farm bike's (#2339): the same knobs lower and longer, close behind each other in rows that step past each other
+  scrambler: { section: 2.2, depth: 0.16, count: 28, steps: 4 }, // a farm bike's (#2339): the same knobs lower and longer, close behind each other in rows that step past each other
   balloon: { section: 2.2, depth: 0.08, count: 22 }, // a three-wheeler's fat soft tyre: low short bars in a shallow chevron
   sport: { section: 3.4, depth: 0.11, count: 16 }, // a sports quad's (#2334): small square knobs well apart, in staggered rows, over a square carcass
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
