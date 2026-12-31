@@ -54,6 +54,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
     boss(-1, 0.100, 0.500, -0.118, [[0.0150, 0], [0.0150, 0.0170], [0.0120, 0.0200], [0.0001, 0.0200]], 9), ...[0, 1].map((i) => rib(0.0060, i ? 0.0060 : 0.0280, i ? 0.0280 : 0.0060, -0.119, 0.500, -0.118)), // the oil's plug with its dipstick
     boss(1, 0.0560, 0.446, 0.146, [[0.0001, 0], [0.0290, 0], [0.0290, 0.0100], [0.0240, 0.0140], [0.0001, 0.0140]], 12), rod([0.008, 0.446, 0.162], [0.060, 0.446, 0.146], 0.0090, 6), // the horn, on the front tube
   ]), MAT.plastic, root);
+  put(merged([rod([-0.036, 0.480, 0.112], [0.062, 0.480, 0.112], 0.0245, 12), rod([0.060, 0.480, 0.112], [0.078, 0.480, 0.112], 0.0190, 10)]), MAT.alloy, root, 'starterMotor'); // low on the front of the crankcase
   partMark(root, 'horn', 0.070, 0.446, 0.146);
   partMark(root, 'dipstickLoop', -0.122, 0.500, -0.118);
   partMark(root, 'clutchPlates', c.x + 0.020, c.y, c.z); // the plates under the cover, for fitting a new one by hand (#1466)
@@ -85,16 +86,16 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   ]), MAT.engine, barrel);
   // The plug, low in the right of the head, leaning out; the job by hand pulls its cap off (#1458).
   const P: Vec3 = [-0.050, H + 0.030, 0.020];
-  const lean = new THREE.Matrix4().makeRotationZ(0.95).setPosition(...P);
+  const lean = new THREE.Matrix4().makeRotationZ(0.92).setPosition(...P);
   const seat = new THREE.Object3D();
   seat.name = 'plugSeat';
   seat.position.set(...P);
-  seat.rotation.z = 0.95;
+  seat.rotation.z = 0.92;
   barrel.add(seat);
   put(merged([rod([0, 0, 0], [0, 0.010, 0], 0.0095, 6), rod([0, 0.008, 0], [0, 0.024, 0], 0.0055, 6)]).applyMatrix4(lean), MAT.steel, barrel).userData.farOff = true;
   const cap = put(turned([0, 0, 0], [0, 1, 0], [[0.0090, 0.012], [0.0100, 0.013], [0.0100, 0.020], [0.0085, 0.022], [0.0085, 0.044], [0.0050, 0.050], [0.0001, 0.050]], 9), MAT.plastic, barrel, 'plugCap');
   cap.position.set(...P);
-  cap.rotation.z = 0.95;
+  cap.rotation.z = 0.92;
   const e = new THREE.Vector3(0, 0.048, 0).applyMatrix4(lean);
   put(cableGeometry([[e.x, e.y, e.z], [e.x - 0.016, e.y + 0.022, e.z - 0.010], [-0.066, H + 0.082, -0.020], [-0.034, H + 0.078, -0.060], [-0.012, H + 0.052, -0.084]], 0.0036, { sag: 0, steps: 4, radial: 4 }), MAT.rubber, barrel).userData.farOff = true;
   partMark(barrel, 'cylinder', 0.050, top * 0.5, 0); // the jobs inside it by hand (#1464)
@@ -111,13 +112,13 @@ function addCarb(root: THREE.Object3D, MAT: MatSet): void {
     rod([C.x, C.y, C.z + 0.034], [C.x, C.y, C.z - 0.036], C.r, 12), rod([C.x - 0.034, C.y + 0.006, C.z], [C.x + C.len / 2 + 0.010, C.y + 0.006, C.z], 0.0085, 8), box(0.010, 0.030, 0.026, -0.034, C.y + 0.010, C.z, 0.002),
   ]), MAT.engine, root, 'carb'), 'floatBowl'); // the float bowl's screws under it, for the carb jobs by hand (#1460)
   put(merged([
-    turned([C.x, C.y, C.z - 0.026], [C.x, C.y - 0.006, C.z - 1], [[0.0225, 0], [0.0265, 0.002], [0.0265, 0.012], [0.0235, 0.015], [0.0270, 0.026], [0.0250, 0.034], [0.0290, 0.046], [0.0290, 0.092]], 12), box(0.110, 0.110, 0.080, 0, 0.604, -0.232, 0.014), // the boot back to the filter's box, under the seat
+    turned([C.x, C.y, C.z - 0.026], [C.x, C.y - 0.006, C.z - 1], [[0.0225, 0], [0.0265, 0.002], [0.0265, 0.012], [0.0235, 0.015], [0.0270, 0.026], [0.0250, 0.034], [0.0290, 0.046], [0.0290, 0.092]], 12), box(0.110, 0.100, 0.070, 0, 0.604, -0.222, 0.014), // the boot back to the filter's box, under the seat
     rod([C.x, C.y, C.z + 0.026], [C.x, C.y + 0.004, C.z + 0.058], 0.0250, 12),
   ]), MAT.rubber, root, 'airHose');
   partMark(root, 'airFilter', 0, 0.604, -0.232); // the air jobs by hand (#1462): the filter in its box, the boot on to the cylinder
   partMark(root, 'intakeBoot', C.x, C.y, C.z + 0.056);
-  markBattery(root, { battery: [-0.056, 0.612, -0.300], red: [-0.056, 0.668, -0.262], black: [-0.056, 0.668, -0.338], holdDown: [-0.056, 0.672, -0.300] }); // under the right side cover, below the seat, for taking it out by hand (#1468)
-  put(merged([box(0.046, 0.090, 0.110, -0.052, 0.606, -0.316, 0.003), rib(0.050, 0.0040, 0.024, -0.052, 0.654, -0.316)]), MAT.plastic, root);
+  markBattery(root, { battery: [-0.060, 0.620, -0.285], red: [-0.060, 0.676, -0.233], black: [-0.060, 0.676, -0.337], holdDown: [-0.060, 0.676, -0.285] }); // under the right side cover, below the seat, for taking it out by hand (#1468)
+  put(merged([box(0.046, 0.080, 0.110, -0.052, 0.630, -0.285, 0.003), rib(0.050, 0.0040, 0.024, -0.052, 0.672, -0.285)]), MAT.plastic, root);
   // The choke's plunger, out of the left of the carb (the game moves it along its own y).
   const mount = new THREE.Group();
   mount.userData.keep = true;
@@ -203,13 +204,15 @@ function addExhaust(root: THREE.Object3D, MAT: MatSet): void {
   const face = pierced(lines, [1, 3, 5, 7, 9], heights, 0.28, 7, 0.0060, (u, v, w) => [-v, u, 0.0580 + w]);
   const guard = up > 0 ? flip(face.scale(-1, 1, 1)) : face;
   put(merged([guard,
-    turned([0, 0, 0], [0, 1, 0], [[0.0185, 0], [r0 - 0.006, 0.014], [r0, 0.030], [r1, long * 0.5], [r1, long - 0.030], [r1 - 0.010, long - 0.008], [0.0240, long], [0.0001, long]], 16),
     turned([0, -0.022, 0], [0, 1, 0], [[0.0190, 0], [0.0232, 0.001], [0.0232, 0.018], [0.0190, 0.019]], 12), // the clamp on the pipe
     new THREE.BoxGeometry(0.012, 0.060, 0.030).translate(0.030, long * 0.42, -0.020), new THREE.BoxGeometry(0.012, 0.040, 0.030).translate(0.030, long * 0.86, -0.020),
   ]), MAT.plastic, can, 'silencer');
   partMark(can, 'exhaustJoint', 0, 0, 0); // where the pipe slides into the can under its clamp, for the exhaust jobs by hand (#1463)
   put(merged([turned([0, long - 0.004, 0], [0, long + 1, 0], [[0.0240, 0], [0.0240, 0.040], [0.0205, 0.040], [0.0200, 0.006]], 12), ...[0.160, 0.323].map((y) => hexBolt([0, y, 0.0420], [0, y, 0.0640], 0.0085))]), MAT.steel, can, 'silencerTip');
-  put(new THREE.CircleGeometry(0.0205, 12).rotateX(-Math.PI / 2).translate(0, long + 0.012, 0), MAT.hole, can, 'silencerBaffle'); // named: kept apart, off with the can (#1615)
+  put(merged([
+    turned([0, 0, 0], [0, 1, 0], [[0.0185, 0], [r0 - 0.006, 0.014], [r0, 0.030], [r1, long * 0.5], [r1, long - 0.030], [r1 - 0.010, long - 0.008], [0.0240, long], [0.0001, long]], 16),
+    strip(new THREE.CircleGeometry(0.0205, 12).rotateX(-Math.PI / 2)).translate(0, long + 0.012, 0),
+  ]), MAT.hole, can, 'silencerBaffle'); // the can itself, matt black, so its guard's slots show; named: kept apart, off with the rest of it (#1615)
   // Its two stays, in to the rail under the seat.
   put(merged([0.44, 0.88].map((k, i) => { const p = from.clone().lerp(to, k); return rod([p.x + 0.020, p.y + 0.010, p.z], [-0.066, i ? 0.784 : 0.742, p.z + 0.010], 0.0070, 6); })), MAT.frame, root);
   // The pierced strip over the pipe beside the engine, held off it by its two bolts.

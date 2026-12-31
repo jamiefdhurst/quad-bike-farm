@@ -4,6 +4,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS, AG_STRAP } from './shepherdBody.ts';
 import { addPillionFootMarks } from './footMarks.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { trimMaterial } from './detail/trim.ts';
 import { addShepherdFrame, addShepherdPegs, addShepherdStands, buildShepherdFork, buildShepherdRearHub, buildShepherdSpin, poseShepherdSprings, poseShepherdStands } from './shepherdChassis.ts';
 import { addShepherdEngine } from './shepherdEngine.ts';
@@ -37,8 +38,8 @@ export const AG_LAYOUT = {
 export const AG_PROXY = { w: 0.9, h: 1.35, d: 2.0 };
 
 /** The bright tube of its bars, its racks and its guards, the swing arm and the fork's legs: painted silver. */
-const SILVER = new THREE.MeshStandardMaterial({ color: 0xb4b8bb, metalness: 0.55, roughness: 0.38 });
-const TWINE = new THREE.MeshStandardMaterial({ color: 0xe2702a, roughness: 0.9 }); // a loop of baler twine on the rack
+const SILVER = paletteMaterial('paintedSteel', { colour: 0xb9bdc0 });
+const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of baler twine on the rack
 
 function buildWheel(w: { front: boolean }) {
   const wheel = new THREE.Group();

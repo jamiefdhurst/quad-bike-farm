@@ -24,14 +24,14 @@ export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: bool
   const rim = front ? AG_WHEELS.rim : AG_WHEELS.rimRear;
   const wide = front ? 0.0345 : 0.0420;
   put(treadTyre('knobbly', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0060, segments: 24, open: true }), MAT.rubber, spin);
-  const face: [number, number][] = [[rim + 0.0045, wide], [rim + 0.0005, wide + 0.0015], [rim - 0.0080, wide * 0.72], [rim - 0.0130, 0], [rim - 0.0080, -wide * 0.72], [rim + 0.0005, -wide - 0.0015], [rim + 0.0045, -wide]];
+  const face: [number, number][] = [[rim + 0.0045, wide], [rim - 0.0020, wide], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -wide], [rim + 0.0045, -wide]];
   put(strip(lathe(face, 28).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
   const spokes: THREE.BufferGeometry[] = [];
   const n = 18;
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { // half of them each way round
     const a = ((i + (s > 0 ? 0.5 : 0)) / n) * Math.PI * 2;
     const b = a + (i % 2 ? 0.34 : -0.34);
-    spokes.push(rod([s * 0.0290, Math.sin(a) * (DRUM.r + 0.004), Math.cos(a) * (DRUM.r + 0.004)], [s * 0.004, Math.sin(b) * (rim - 0.0095), Math.cos(b) * (rim - 0.0095)], 0.0014, 3));
+    spokes.push(rod([s * 0.0290, Math.sin(a) * (DRUM.r + 0.004), Math.cos(a) * (DRUM.r + 0.004)], [s * 0.004, Math.sin(b) * (rim - 0.0070), Math.cos(b) * (rim - 0.0070)], 0.0014, 3));
   }
   put(merged(spokes), MAT.chrome, spin).userData.farOff = true;
   // The drum, with a flange each side for the spokes; its open side is shut by the brake's plate.
@@ -124,7 +124,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
     ...[1, -1].map((s) => plate([[0.196, 0.500], [0.158, 0.505], [0.092, 0.470], [0.090, 0.430], [0.140, 0.410], [0.176, 0.440]].map(([z, y]): [number, number] => [-z, y]), s * 0.024 - 0.002, 0.004, 0.0008).rotateY(Math.PI / 2)),
     ...[1, -1].map((s) => rod([s * 0.030, 0.755, 0.012], [s * 0.030, 0.690, 0.030], 0.0060, 5)),
     ...[1, -1].flatMap((s) => [rod([s * 0.078, 0.550, -0.182], [s * 0.1195, 0.552, -0.182], 0.0065, 6), rod([s * 0.070, 0.704, -0.260], [s * 0.1265, 0.680, -0.262], 0.0065, 6)]), // the pegs the side covers push on to
-    turned([0, AG_SHOCK.top[1], AG_SHOCK.top[0]], [0, AG_SHOCK.bottom[1], AG_SHOCK.bottom[0]], [[0.0160, 0], [0.0290, 0.004], ...Array.from({ length: 6 }, (_, i): [number, number][] => [[0.0290, 0.012 + i * 0.022], [0.0235, 0.022 + i * 0.022]]).flat(), [0.0200, 0.150], [0.0001, 0.150]], 9), // the spring, up under the seat
+    turned([0, AG_SHOCK.top[1], AG_SHOCK.top[0]], [0, AG_SHOCK.bottom[1], AG_SHOCK.bottom[0]], [[0.0160, 0], [0.0290, 0.004], ...Array.from({ length: 5 }, (_, i): [number, number][] => [[0.0290, 0.012 + i * 0.022], [0.0235, 0.022 + i * 0.022]]).flat(), [0.0200, 0.128], [0.0001, 0.130]], 9), // the spring, up under the seat
     rod([-0.030, AG_SHOCK.top[1], AG_SHOCK.top[0]], [0.030, AG_SHOCK.top[1], AG_SHOCK.top[0]], 0.0090, 6),
   ]), MAT.frame, root);
 
@@ -144,7 +144,7 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
       beam(s * S.x, [pz - 0.006, py], [-0.625, 0.337], S.w, S.h), beam(s * (S.x - 0.004), [-0.585, 0.355], [bz + 0.004, by], S.w * 0.8, 0.036),
       plate([[-0.590, 0.360], [-0.640, 0.372], [-0.692, 0.352], [-0.704, 0.332], [-0.690, 0.318], [-0.600, 0.312]].map(([z, y]): [number, number] => [-z, y]), s * S.x - 0.0060, 0.0120, 0.002).rotateY(Math.PI / 2),
     ]),
-    rod([-0.108, py, pz], [0.108, py, pz], 0.0210, 10), rod([-0.100, by, bz], [0.100, by, bz], 0.0130, 8), rod([0, by, bz], [0, 0.606, -0.318], 0.0085, 7), beam(0, [-0.275, 0.366], [-0.290, 0.366], 0.180, 0.040), // the cross that joins the two, ahead of the tyre
+    rod([-0.108, py, pz], [0.108, py, pz], 0.0210, 10), rod([-0.100, by, bz], [0.100, by, bz], 0.0130, 8), rod([0, by, bz], [0, 0.630, -0.268], 0.0085, 7), beam(0, [-0.275, 0.366], [-0.290, 0.366], 0.180, 0.040), // the cross that joins the two, ahead of the tyre
   ]), silver, arm, 'swingarm');
   const C = AG_CHAIN;
   const face = 0.0880;

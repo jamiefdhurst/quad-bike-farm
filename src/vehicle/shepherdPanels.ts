@@ -6,6 +6,7 @@ import { boltHead, plate, rib, roundedOutline, turned } from './barPieces.ts';
 import { bothSides, fairNet, netSkin, otherSide, seatPart, thinPanel, turnedEdge, type Net } from './detail/plastics.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { decalSheet, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
 import { AG_BARS_AT, AG_FRONT_FENDER, AG_FRONT_FLAP, AG_PANEL, AG_REAR_FENDER, AG_REAR_FLAP, AG_REAR_RACK, AG_SEAT, AG_SEAT_SPLIT, AG_STRAP, AG_TAIL, AG_TANK, type GuardRow } from './shepherdBody.ts';
 
@@ -62,7 +63,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {
     const z = 0.112 - i * 0.044;
     const y = (at: number, down: number): number => crown(at) - down;
-    return strip(pad(tank, s, [[y(z, 0.020), z], [y(z - 0.012, 0.068), z - 0.012], [y(z - 0.049, 0.068), z - 0.049], [y(z - 0.037, 0.020), z - 0.037]], 0.0028));
+    return strip(pad(tank, s, [[y(z, 0.020), z], [y(z - 0.012, 0.068), z - 0.012], [y(z - 0.049, 0.068), z - 0.049], [y(z - 0.037, 0.020), z - 0.037]], 0.0046));
   }));
   tank.geometry = merged([shell, ...pads]);
 
@@ -96,7 +97,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   };
   const bare = new THREE.Mesh(shell, paint);
   // Its big capitals step down towards the front on both sides, over the front end of the band.
-  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.284, 0.074], 0.783, 0.028, [10, 3], places[i]), on(bare, s, [0.112, 0.137], 0.812, 0.112, [5, 5], places[2 + i], 0.0008)]; });
+  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], 0.796, 0.036, [10, 3], places[i]), on(bare, s, [0.132, 0.161], 0.822, 0.104, [5, 5], places[2 + i], 0.0008)]; });
   put(mergeGeometries(flash), material, root, 'tankFlash').userData.wearNookMax = NOOK;
   for (const s of [1, -1]) {
     const cover = covers.get(s);
@@ -112,18 +113,20 @@ export const seatNet = (): Net => AG_SEAT.slice().reverse().map(({ z, w, y0, y1 
   return [[0, y1, z], [w * 0.42, y1, z], [w * 0.74, y1 - 0.005, z], [w * 0.92, y1 - Math.min(0.022, deep * 0.3), z], [w, y1 - Math.min(0.050, deep * 0.6), z], [w * 0.985, y0 + deep * 0.12, z], [w * 0.95, y0, z]];
 });
 
+/** How low the seat's base is along its middle: over the back tyre with the springs right down. */
+const UNDER = 0.794;
+
 /** The seat in one cover, parted where hers begins, the pleats over its hump, and the strap across it. */
 export function addShepherdSeat(root: THREE.Object3D, MAT: MatSet, seatMat: THREE.Material): void {
   const net = seatNet();
-  const skirt = net.map((r) => r[6][1]);
-  put(seatPart(net, AG_SEAT_SPLIT, Math.min(...skirt), false), seatMat, root, 'seat');
+  put(seatPart(net, AG_SEAT_SPLIT, UNDER, false), seatMat, root, 'seat');
   const top = new THREE.Mesh(bothSides(netSkin(fairNet(net, { along: 2, across: 2 }))), seatMat);
   top.updateMatrixWorld(true);
   const down = new THREE.Raycaster();
   const over = (x: number, z: number): Vec3 => { down.set(new THREE.Vector3(x, 2, z), new THREE.Vector3(0, -1, 0)); const hit = down.intersectObject(top, false)[0]; if (!hit) throw new TypeError('shepherdPanels: a pleat runs off the seat'); return [x, hit.point.y - 0.0010, z]; };
   // Its pleats: five rolls fanned across the hump, a line of stitching between them.
   const pleats = Array.from({ length: 5 }, (_, i) => { const z = -0.446 - i * 0.026; const wide = 0.104 - i * 0.004; return sweepGeometry([-1, -0.5, 0, 0.5, 1].map((k) => new THREE.Vector3(...over(k * wide, z - (1 - k * k) * 0.016 + 0.008))), (t) => 0.0052 * Math.sin(Math.PI * (0.08 + 0.84 * t)) ** 0.4, { radial: 5 }); });
-  put(merged([seatPart(net, AG_SEAT_SPLIT, Math.min(...skirt), true), ...pleats]), seatMat, root, 'pillionSeat');
+  put(merged([seatPart(net, AG_SEAT_SPLIT, UNDER, true), ...pleats]), seatMat, root, 'pillionSeat');
   const S = AG_STRAP;
   const edge = (s: number): Vec3 => [s * 0.146, 0.770, S.z];
   const run = [edge(-1), [-0.141, 0.808, S.z], [-S.half, S.y - 0.004, S.z], [0, S.y, S.z], [S.half, S.y - 0.004, S.z], [0.141, 0.808, S.z], edge(1)].map((p) => new THREE.Vector3(p[0], p[1], p[2]));
@@ -205,6 +208,5 @@ export function addShepherdRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   put(merged([...[0, 1, 2, 3].map((i) => new THREE.TorusGeometry(0.0098, 0.0022, 3, 7).rotateY(i % 2 ? 0.25 : -0.2).translate(0.2135, 0.8878, -0.905 + i * 0.0046)), rod([0.2130, 0.8790, -0.900], [0.2190, 0.8260, -0.908], 0.0018, 4)]), twine, root, 'twine');
 }
 
-let amber: THREE.MeshStandardMaterial | undefined;
 /** The indicators' lenses, all four. */
-export const AMBER = (): THREE.MeshStandardMaterial => (amber ??= new THREE.MeshStandardMaterial({ color: 0xe07a14, roughness: 0.22 }));
+export const AMBER = (): THREE.Material => paletteMaterial('plastic', { colour: 0xe07a14 });

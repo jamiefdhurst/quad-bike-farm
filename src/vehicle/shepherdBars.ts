@@ -10,6 +10,7 @@ import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
 import type { MatSet } from './detail/parts.ts';
 import { cableGeometry } from '../world/kits/cables.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { AG_BAR, AG_BARS, AG_BARS_AT, AG_FORK, AG_FRONT_INDICATOR, AG_FRONT_RACK, AG_LAMP, AG_RAKE, forkZ } from './shepherdBody.ts';
 
 // The farm bike's bars and all that turns with them (#2339), in the bars' own frame, each control off a close photo of a real one: silver bars with a brace
@@ -175,6 +176,5 @@ export function addShepherdBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THRE
   return addFork(bars, MAT);
 }
 
-let blue: THREE.MeshStandardMaterial | undefined;
 /** The gaiters' blue rubber. */
-const GAITER = (): THREE.MeshStandardMaterial => (blue ??= new THREE.MeshStandardMaterial({ color: 0x1c3f9a, roughness: 0.62 }));
+const GAITER = (): THREE.Material => paletteMaterial('rubber', { colour: 0x1c3f9a });

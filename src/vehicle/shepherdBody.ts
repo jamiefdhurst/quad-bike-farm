@@ -78,7 +78,7 @@ export type GuardRow = readonly [z: number, y: number, half: number, drop: numbe
 export const AG_FRONT_FENDER: readonly GuardRow[] = [
   [0.234, 0.468, 0.044, 0.014], [0.243, 0.530, 0.052, 0.022], [0.262, 0.600, 0.056, 0.026], [0.296, 0.672, 0.056, 0.028], [0.342, 0.740, 0.054, 0.028], [0.396, 0.795, 0.052, 0.026],
   [0.455, 0.829, 0.052, 0.024], [0.505, 0.847, 0.054, 0.026], [0.560, 0.857, 0.070, 0.036], [0.625, 0.857, 0.080, 0.044], [0.700, 0.840, 0.082, 0.045], [0.770, 0.805, 0.080, 0.040],
-  [0.835, 0.757, 0.074, 0.030], [0.880, 0.714, 0.064, 0.018], [0.903, 0.686, 0.052, 0.006],
+  [0.835, 0.757, 0.081, 0.030], [0.880, 0.714, 0.078, 0.020], [0.903, 0.686, 0.074, 0.010],
 ];
 /** The black flap on its foot, and the one behind the back wheel: from the top down, [z, y] and the half width. */
 export const AG_FRONT_FLAP = [[0.236, 0.500, 0.046], [0.230, 0.440, 0.060], [0.222, 0.340, 0.064], [0.216, 0.262, 0.056], [0.214, 0.238, 0.036]] as const;
@@ -101,9 +101,9 @@ export const AG_FRAME = {
 };
 
 /** The swing arm: from its pivot [z, y] to the axle, with a stay from there up to the spring. */
-export const AG_SWINGARM = { x: 0.103, w: 0.022, h: 0.046, pivot: [-0.240, 0.365], axle: [-0.650, 0.335], brace: [-0.392, 0.560] };
+export const AG_SWINGARM = { x: 0.103, w: 0.022, h: 0.046, pivot: [-0.240, 0.365], axle: [-0.650, 0.335], brace: [-0.364, 0.574] };
 /** The single spring under the seat, from the top of the arm's stays forward and up to the frame. */
-export const AG_SHOCK = { bottom: [-0.392, 0.560], top: [-0.190, 0.672] };
+export const AG_SHOCK = { bottom: [-0.292, 0.618], top: [-0.176, 0.680] };
 /** The case the chain runs in, on the left, [z, y], and the rubber bellows between it and the engine. */
 export const AG_CHAIN = { x: 0.0665, front: { y: 0.352, z: -0.170, r: 0.030 }, rearR: 0.078 };
 export const AG_CHAINCASE: Outline = [
@@ -163,6 +163,6 @@ export const AG_FRONT_INDICATOR: Vec3 = [0.168, 1.026, 0.464];
 /** The tail: the lamp's middle, and an indicator each side of it. */
 export const AG_TAIL: { y: number; z: number; indicator: Vec3 } = { y: 0.796, z: -0.984, indicator: [0.209, 0.806, -0.978] };
 
-/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits `lift` above her anchor, on the hump. */
+/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits `lift` above her anchor, on the hump, as close to it as the rider to the dip. */
 export const AG_RIDER = { y: 0.835, z: -0.12, camera: 1.625 };
-export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, lift: 0.125 };
+export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, lift: 0.07 };
