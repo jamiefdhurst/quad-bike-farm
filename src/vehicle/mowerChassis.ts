@@ -24,11 +24,14 @@ const tyre = (front: boolean): THREE.BufferGeometry => (tyres[front ? 'f' : 'r']
 /** The turf tyre on its pressed wheel: a rolled rim, a dished face and a black cap over the axle's end, and the valve. `side` is which way it faces. */
 export function buildMowerSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean, side: number, rimMat: THREE.Material): void {
   const [r, h] = front ? [W.frontRim, W.frontW / 2] : [W.rearRim, W.rearW / 2];
-  put(tyre(front), MAT.rubber, spin);
+  put(tyre(front), MAT.rubber, spin).userData.farOff = true; // from across the farm only the plain casing inside it is drawn
   const face: [number, number][] = [[r + 0.004, h - 0.026], [r + 0.014, h - 0.018], [r + 0.007, h - 0.012], [r - 0.004, h - 0.014], [r - 0.010, h - 0.026], [r - 0.013, h - 0.052], [r * 0.70, h - 0.056], [r * 0.58, h - 0.044], [0.034, h - 0.042], [0.030, h - 0.034], [0.0001, h - 0.034]];
   put(merged([1, -1].map((s) => strip(toCreasedNormals(lathe(s > 0 ? face : face.map(([a, b]): [number, number] => [a, -b]).reverse(), 18), 0.6).rotateZ(-Math.PI / 2)))), rimMat, spin);
   const x = (d: number): number => side * (h - d);
+  const R = front ? W.frontR : W.rearR;
+  const casing: [number, number][] = [[r - 0.004, -h * 0.70], [r + 0.012, -h * 0.84], [R * 0.86, -h * 0.88], [R - 0.022, -h * 0.66], [R - 0.020, 0], [R - 0.022, h * 0.66], [R * 0.86, h * 0.88], [r + 0.012, h * 0.84], [r - 0.004, h * 0.70]];
   put(merged([
+    strip(lathe(casing, 16).rotateZ(-Math.PI / 2)),
     turned([x(0.036), 0, 0], [x(0.036) + side, 0, 0], [[0.0210, 0], [0.0205, 0.018], [0.0150, 0.025], [0.0001, 0.026]], 12),
     turned([x(0.050), r * 0.62, 0], [x(0.050) + side, r * 0.66, 0], [[0.0050, 0], [0.0045, 0.022], [0.0001, 0.024]], 6),
   ]), MAT.plastic, spin);

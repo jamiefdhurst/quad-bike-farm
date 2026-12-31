@@ -71,10 +71,10 @@ describe('the mower’s fittings', () => {
       expect(box.max.y, name).toBeGreaterThan(metal.isEmpty() ? 0 : metal.max.y);
     }
   });
-  it('leaves its mats, knobs, bolts and belt out from across the farm, so it is drawn there in no more than 26,000 triangles', () => {
+  it('leaves its mats, knobs, bolts and belt out from across the farm, so it is drawn there in no more than 15,000 triangles', () => {
     let left = 0;
     model.traverseVisible((o) => { if (o.isMesh && !isSmallPart(o) && !o.userData.farOff) left += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
-    expect(left).toBeLessThanOrEqual(26000);
+    expect(left).toBeLessThanOrEqual(15000);
   });
   it('has its pull handle where a girl who has to pull it can find it, out on the right under the bonnet', () => {
     const at = pullCordAt({ model, engine: { params: { pullStart: true, noStarter: true } } });
