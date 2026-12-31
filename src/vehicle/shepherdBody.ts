@@ -168,6 +168,6 @@ export const AG_FRONT_INDICATOR: Vec3 = [0.168, 1.026, 0.464];
 /** The tail: the lamp's middle, and an indicator each side of it. */
 export const AG_TAIL: { y: number; z: number; indicator: Vec3 } = { y: 0.796, z: -0.984, indicator: [0.209, 0.806, -0.978] };
 
-/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits on the front of the hump, `up` and `forward` of her anchor, and side-saddle on the top of it, slid towards the side her legs are, her feet `feet` out past the pegs and the silencer; astride her knees go `knees` out, clear of its sides. */
+/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits on the front of the hump, `up` and `forward` of her anchor, going down its `slope` as she slides up to who is in front, and side-saddle on the top of it, slid towards the side her legs are, her feet `feet` out past the pegs and the silencer; astride her knees go `knees` out, clear of its sides. */
 export const AG_RIDER = { y: 0.835, z: -0.12, camera: 1.625 };
-export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, up: 0.014, forward: 0.085, side: { forward: 0.02, across: 0.11 }, feet: 0.41, knees: 0.2 };
+export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, up: 0.014, forward: 0.085, slope: 0.26, side: { forward: 0.02, across: 0.11 }, feet: 0.41, knees: 0.2 };

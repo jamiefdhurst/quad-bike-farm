@@ -35,6 +35,12 @@ export async function passengers() {
   return Object.fromEntries((await buildAllModels()).map((m) => [m.id, m]));
 }
 
+/** Builds the girls again at one of the figures the game offers, their clothes with their textures, to be dressed; returns them. */
+export async function girlsAt(figure) {
+  girls = await buildAllGirls({ paint: true, figure });
+  return girls;
+}
+
 const paramsOf = (id) => ({ ...DEFAULT_COMPANION_PARAMS, ...(CHARACTERS.find((c) => c.id === id)?.params ?? {}) });
 
 function onSeat(rig, anchor, params) {

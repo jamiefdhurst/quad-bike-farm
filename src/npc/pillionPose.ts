@@ -444,15 +444,16 @@ export class PillionPose {
     const { rig, params: p, reach } = this;
     const away = this.awaySide();
     for (let i = 0; i < BOTH.length; i++) _wrists[i] = BOTH[i].side === away ? null : waistHold(_holds[i], rig, BOTH[i].side, friend.rig, this.waist, p, away ? p.waistSideBack : 0).wrist;
-    // Sat sideways she goes along the seat, in whatever she is a child of: the quad, or the farm once she is getting off.
-    if (away) {
-      _ahead.set(0, 0, 1).applyQuaternion(seat.getWorldQuaternion(_q));
+    // Sat sideways she goes along the seat, and down one that falls away in front of her, in whatever she is a child of: the quad, or the farm once she is getting off.
+    const slope: number = seat.userData.perch?.slope ?? 0;
+    if (away || slope) {
+      _ahead.set(0, -slope, 1).normalize().applyQuaternion(seat.getWorldQuaternion(_q));
       if (rig.root.parent) _ahead.applyQuaternion(rig.root.parent.getWorldQuaternion(_q).invert());
     }
     reach.gripSlideMax = p.waistSlideMax;
     reach.gripLeanMax = away ? p.waistSideLean : p.waistLeanMax; // sideways any further would put her helmet on her friend's
     reach.gripShoulderMax = p.waistShoulderMax;
-    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away ? _ahead : null) * k * reach.gripLeanMax * 0.7;
+    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away || slope ? _ahead : null) * k * reach.gripLeanMax * 0.7;
     rig.rotateAboutRootAxis(rig.bones.Neck, AXIS_X, -lean * 0.4 * (away ? 0 : 1));
     rig.rotateAboutRootAxis(rig.bones.Head, AXIS_X, -lean * 0.6 * (away ? 0 : 1));
   }
