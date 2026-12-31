@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ALONE, behindRefusal, failedFiles, order, recheckRefusal, wholeSource } from '../tools/certifyOrder.mjs';
+import { ALONE, LANDING_MS, behindRefusal, failedFiles, landing, order, recheckRefusal, wholeSource } from '../tools/certifyOrder.mjs';
 import { TEST_STEPS, describe as said, steps } from '../tools/certify.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -83,5 +83,19 @@ describe('what is asked before the queue', () => {
     const world = (at) => ({ issue: issue({ labels: ['🌾 world'], comments: [{ body: 'Done', createdAt: at }, count(at)] }), lines: 5, since });
     expect(recheckRefusal(world('2026-12-30T12:00:00Z'))).toBe('');
     expect(recheckRefusal(world('2026-12-29T12:00:00Z'))).toContain('needs a recheck');
+  });
+});
+
+describe('a branch about to merge', () => {
+  const line = { at: '2026-12-31T18:00:00.000Z', waited: 60, seconds: 600, result: 'passed', head: 'abc', worktree: '/farm/a' };
+  const ended = Date.parse(line.at) + 660_000;
+  it('is the last to pass on another worktree, for a few minutes after it ended', () => {
+    expect(landing([line], ended + 1000, '/farm/b')).toEqual({ worktree: '/farm/a', head: 'abc', until: ended + LANDING_MS });
+    expect(landing([line], ended + LANDING_MS, '/farm/b')).toBe(null);
+  });
+  it('is never a run that failed or this worktree\'s own', () => {
+    expect(landing([{ ...line, result: 'failed' }], ended, '/farm/b')).toBe(null);
+    expect(landing([line], ended, '/farm/a')).toBe(null);
+    expect(landing([], ended, '/farm/a')).toBe(null);
   });
 });
