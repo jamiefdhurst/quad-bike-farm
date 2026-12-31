@@ -48,7 +48,7 @@ export function addHartleyCastings(root: THREE.Object3D, M: HartleyMats): void {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.26; bolts.push(boltHead([Math.cos(a) * 0.184, 0.560 + Math.sin(a) * 0.184, -1.082], [Math.cos(a) * 0.184, 0.560 + Math.sin(a) * 0.184, -1.0945], 0.0088)); }
   bolts.push(turned([0, 0.372, 0.030], [0, -9, 0.030], [[0.022, 0], [0.022, 0.012], [0.012, 0.014], [0.012, 0.026], [0.0001, 0.026]], 8), boltHead([0, 0.420, -0.520], [0, 0.378, -0.520], 0.016)); // the drain plugs
   // The top cover the levers stand on, the steering's box under the cowl, and the lift's cover under the seat with the bolts round them.
-  const covers = [box(0.236, 0.050, 0.300, 0, 0.768, -0.430, 0.008), box(0.190, 0.028, 0.205, 0, 0.800, -0.400, 0.006), box(0.180, 0.150, 0.170, 0, 0.810, 0.000, 0.014), box(0.320, 0.020, 0.260, 0, 0.752, 0.010, 0.004), turned([0, 0.870, 0.010], [0, 1.6, -0.420], [[0.060, 0], [0.050, 0.030], [0.034, 0.050], [0.034, 0.120], [0.0001, 0.120]], 16)];
+  const covers = [box(0.236, 0.050, 0.300, 0, 0.768, -0.430, 0.008), box(0.190, 0.028, 0.205, 0, 0.800, -0.400, 0.006), box(0.180, 0.150, 0.250, 0, 0.810, 0.045, 0.014), box(0.320, 0.020, 0.260, 0, 0.752, 0.010, 0.004), turned([0, 0.870, 0.0876], [0, 0.870 + Math.cos(0.75), 0.0876 - Math.sin(0.75)], [[0.060, 0], [0.050, 0.030], [0.035, 0.050], [0.035, 0.152], [0.0001, 0.152]], 16)];
   for (const s of [1, -1]) for (const z of [-0.310, -0.390, -0.470, -0.550]) bolts.push(boltHead([s * 0.106, 0.790, z], [s * 0.106, 0.8010, z], 0.0078));
   for (const s of [1, -1]) for (const z of [-0.085, 0.105]) bolts.push(boltHead([s * 0.140, 0.760, z], [s * 0.140, 0.7710, z], 0.0085));
   put(merged(covers), M.grey, root);
@@ -56,7 +56,7 @@ export function addHartleyCastings(root: THREE.Object3D, M: HartleyMats): void {
   for (const s of [1, -1]) for (const z of [-0.620, -0.720, -0.820, -0.920]) bolts.push(boltHead([s * 0.137, 0.822, z], [s * 0.137, 0.8340, z], 0.0085));
   // What the bare sides of the clutch's housing and the gearbox show close to: ribs, a round cover, a plate with its bolts, a filler's plug, and the lip at the foot.
   for (const s of [1, -1]) {
-    for (const z of [0.105, 0.010]) bolts.push(rib(0.012, 0.240, 0.012, s * 0.158, 0.560, z).rotateX(0));
+    bolts.push(rib(0.012, 0.240, 0.012, s * 0.153, 0.560, -0.060));
     bolts.push(turned([s * 0.147, 0.500, -0.170], [s * 9, 0.500, -0.170], [[0.058, 0], [0.058, 0.008], [0.050, 0.012], [0.020, 0.014], [0.0001, 0.014]], 16));
     for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; bolts.push(boltHead([s * 0.157, 0.500 + Math.sin(a) * 0.045, -0.170 + Math.cos(a) * 0.045], [s * 0.1640, 0.500 + Math.sin(a) * 0.045, -0.170 + Math.cos(a) * 0.045], 0.0062)); }
     bolts.push(box(0.010, 0.120, 0.150, s * 0.1525, 0.575, -0.520, 0.003), rib(0.012, 0.014, 0.330, s * 0.151, 0.420, -0.455), rib(0.012, 0.280, 0.012, s * 0.151, 0.560, -0.325), turned([s * 0.150, 0.470, -0.385], [s * 9, 0.470, -0.385], [[0.022, 0], [0.022, 0.006], [0.012, 0.007], [0.012, 0.018], [0.0001, 0.018]], 8));
@@ -103,7 +103,7 @@ export function addHartleyLinkage(root: THREE.Object3D, M: HartleyMats): void {
   }
   // The cross shaft the drawbar hangs on, the drawbar with its pin, and the top link folded down to it.
   pieces.push(rod([-0.418, 0.50 - up, -1.45], [0.418, 0.50 - up, -1.45], 0.0150, 10));
-  pieces.push(box(0.076, 0.036, 0.735, 0, 0.50 - up, -1.3225, 0.005), ...[-1.650, -1.580].map((z) => turned([0, 0.518 - up - 0.0005, z], [0, 9, z], [[0.0170, 0], [0.0170, 0.0014], [0.0001, 0.0014]], 10)), box(0.110, 0.080, 0.030, 0, 0.452, -1.150, 0.006));
+  pieces.push(box(0.076, 0.036, 0.735, 0, 0.50 - up, -1.3225, 0.005), box(0.118, 0.066, 0.046, 0, 0.50 - up, -1.45, 0.006),  ...[-1.650, -1.580].map((z) => turned([0, 0.518 - up - 0.0005, z], [0, 9, z], [[0.0170, 0], [0.0170, 0.0014], [0.0001, 0.0014]], 10)), box(0.110, 0.080, 0.030, 0, 0.452, -1.150, 0.006));
   bright.push(turned([0, 0.450 - up, -1.5], [0, 9, -1.5], [[0.0001, 0], [0.0170, 0.003], [0.0170, 0.088], [0.0250, 0.092], [0.0250, 0.102], [0.0001, 0.106]], 10), new THREE.TorusGeometry(0.018, 0.0028, 5, 12).translate(0, 0.572 - up, -1.5));
   const folded: THREE.BufferGeometry[] = [];
   const [ta, tb]: [Vec3, Vec3] = [[0, 0.880, -1.105], [0, 0.690, -1.395]];
@@ -187,7 +187,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   const W = MF_WHEELS;
   const [rimR, wide, count] = rear ? [W.rearRim, W.rearW, 8] : [W.frontRim, W.frontW, 6];
   const face = wide / 2; // the tyre's outer face
-  put(once(rear ? 'rear tyre' : 'front tyre', () => (rear ? treadTyre('bars', { radius: W.rearR, width: wide, rimR, segments: 40, open: true }) : treadTyre('rib', { radius: W.frontR, width: wide, rimR, segments: 32 }))), M.rubber, spin, 'tyre');
+  put(once(rear ? 'rear tyre' : 'front tyre', () => (rear ? treadTyre('bars', { radius: W.rearR, width: wide, rimR, segments: 40, open: true }) : treadTyre('ribbed', { radius: W.frontR, width: wide, rimR, segments: 32 }))), M.rubber, spin, 'tyre');
   /** Something turned about the axle: [radius, metres in from the tyre's outer face]. */
   const spun = (profile: readonly [number, number][], n: number): THREE.BufferGeometry => turned([side * face, 0, 0], [-side * 9, 0, 0], profile, n);
   // The rim is a trough with a rolled flange each side of it, seen from inside and out.

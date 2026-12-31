@@ -64,7 +64,7 @@ const GATE: Record<string, [number, number]> = { '-1': [0.3, -0.22], 0: [0, 0], 
 const RANGE_LEAN = 0.3;
 
 const MAT = {
-  rubber: new THREE.MeshStandardMaterial({ color: 0x1a1917, roughness: 0.95 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x262421, roughness: 0.95 }),
   steel: new THREE.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.5, metalness: 0.6 }),
   rust: new THREE.MeshStandardMaterial({ color: 0x4b3a2e, roughness: 0.7, metalness: 0.5 }),
   castDark: new THREE.MeshStandardMaterial({ color: 0x5b5e5f, roughness: 0.65, metalness: 0.35 }),
@@ -272,6 +272,7 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
   addHeadlightBeams(quad);
   addTailLights(quad, tailMat);
   mergeStatic(root);
+  foldTopLink(quad);
   // From across the farm its hoses, wires, bolts and dials can't be told apart, so they are left out there with the other vehicles' (world/farDetail.ts).
   leaveOutFarOff(root, [MAT.rubber, MAT.steel, MAT.chrome, M.hole, M.brass, MAT.castDark, bolt]);
   ageBike(root, [paint, grey, bolt], -HARTLEY_STOOD);
@@ -331,7 +332,8 @@ export function poseTractorControls(
 /** The tractor's own top link hangs folded down only while nothing is on its links. */
 function foldTopLink(model: THREE.Object3D): void {
   const fitted = ['baleSpike', 'logSplitter'].some((name) => model.getObjectByName(name)?.visible);
-  got(model.getObjectByName('topLink'), 'topLink').visible = !fitted;
+  const link = model.getObjectByName('topLink');
+  if (link) link.visible = !fitted;
 }
 
 /** Poses the bale spike's carriage at `plateY` metres up and its lever in the cab at `lift` (0 to 1), and hides the whole fitting while `shown` is false (a trailer on the drawbar). */

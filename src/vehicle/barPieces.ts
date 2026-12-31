@@ -186,6 +186,7 @@ export const KIT: Kit = {
   name: 'Handlebar pieces',
   about: 'What a quad\'s bars and the controls on them are put together with when they are built from photos',
   helpers: {
+    boltHead: 'a bolt\'s head for a machine with rows of them, as a geometry',
     barAt: 'the middle of the bar at a distance out',
     onBar: 'a frame square to the bar, for what is clamped to it',
     movingIn: 'a group in a frame, for what moves in it',

@@ -764,7 +764,7 @@ No pieces of its own: Only finders and packers of numbers: the touch points a mo
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `treadTyre` | A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius` | kind, { radius, width, rimR, count, segments } | atv, farm, chunky, knobbly, balloon, sport, trike, trikeKnob, roadster, turf, tractor, rib, allTerrain, road |  | 1 | 2,544 | 1 | 17 |
+| `treadTyre` | A whole tyre, carcass and every tread block in one geometry with the axle along x, the tread tops exactly on `radius` | kind, { radius, width, rimR, count, segments } | atv, farm, chunky, knobbly, balloon, sport, trike, trikeKnob, roadster, turf, tractor, bars, rib, ribbed, allTerrain, road |  | 1 | 2,544 | 1 | 17 |
 | `wornTyre` | The same tyre as one `treadTyre` made, with the tread worn down to a look (0 new, 3 bald), built once and shared | geometry, look |  |  | 1 | 2,544 | 1 | 4 |
 
 ### Trim

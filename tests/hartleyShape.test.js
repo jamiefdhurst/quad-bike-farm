@@ -122,8 +122,8 @@ describe('the tractor’s shape, off photos of real ones', () => {
     near(up(0.08, 0.350), 0.390, 'the sump');
     near(inward(1, 0.500, -0.280, named('gearbox')), 0.172, 'the flange');
     for (const s of [1, -1]) {
-      near(down(s * 0.42, -0.320, named('footplate')), 0.508, 'a footplate');
-      near(forward(s * 0.42, 0.500, named('footplate')), -0.420, 'its back edge');
+      near(down(s * 0.40, -0.320, named('footplate')), 0.508, 'a footplate');
+      near(forward(s * 0.40, 0.500, named('footplate')), -0.420, 'its back edge');
     }
   });
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bentTube, rod } from './quadGeometry.ts';
 import { box, merged, put } from './quadPieces.ts';
-import { boltHead, plate, rib, roundedOutline, turned } from './barPieces.ts';
+import { boltHead, plate, rib, turned } from './barPieces.ts';
 import { bothSides, fairNet, netNormals, netSkin, otherSide, turnedEdge } from './detail/plastics.ts';
 import { capRing, type Vec3 } from './detail/moulded.ts';
 import { decalSheet, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
@@ -120,7 +120,8 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
 export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: HartleySheet): void {
   const N = HARTLEY_NOSE;
   const heights = [N.seam - 0.0012, 0.991, 0.982, 0.965, 0.9475, 0.915, 0.874, 0.815, 0.745, 0.67, 0.60, N.foot + 0.014, N.foot + 0.003, N.foot];
-  const net = heights.map((y, i): Vec3[] => noseRow(y).map(([x, up, z]): Vec3 => (i < 12 ? [x, up, z] : [x * (i === 12 ? 0.985 : 0.95), up, z - (i === 12 ? 0.003 : 0.012) * Math.max(0, (z - 1.03) / 0.08)])));
+  const tuck = (z: number): number => Math.min(1, Math.max(0, (z - 1.03) / 0.06)); // its foot turns under at the front, not at its back corners
+  const net = heights.map((y, i): Vec3[] => noseRow(y).map(([x, up, z]): Vec3 => (i < 12 ? [x, up, z] : [x * (1 - (i === 12 ? 0.015 : 0.05) * tuck(z)), up, z - (i === 12 ? 0.003 : 0.012) * tuck(z)])));
   const nose = put(bothSides(merged([netSkin(net, { crease: 0.6 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'end', { thick: 0.0024, back: 0.016 }), turnedEdge(net, 'last', { thick: 0.0024, back: 0.010 })])), M.paint, root, 'nose');
   nose.updateMatrixWorld(true);
   const G = HARTLEY_GRILLE;
@@ -138,7 +139,7 @@ export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: Hart
   const [inner, outer] = [G.strip / G.halfTop, 1 - G.frame / G.halfTop];
   const vs = [0, 0.02, 0.05, 0.10, 0.22, 0.36, 0.5, 0.64, 0.78, 0.90, 0.95, 0.98, 1];
   // Behind the slots, dark; over it the plate: its rim and its plain middle, and a louvre between each two slots, standing out along its lower edge.
-  put(bothSides(patch([0, 0.12, 0.25, 0.36, 0.48, 0.60, 0.72, 0.84, 0.985], vs, () => 0.0020)), M.hole, root, 'grilleDark');
+  put(bothSides(patch([0, 0.12, 0.25, 0.36, 0.48, 0.60, 0.72, 0.84, 0.985], vs, (i) => (i === 0 || i === vs.length - 1 ? -0.0040 : 0.0020))), M.hole, root, 'grilleDark');
   const [top, foot] = [0.045, 0.955];
   const slats = Array.from({ length: G.slots + 1 }, (_, i) => {
     const pitch = (foot - top) / G.slots;
@@ -150,9 +151,9 @@ export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: Hart
   });
   const rim = patch([outer, outer + 0.025, 0.985, 1, 1.004], vs, (_, j) => [0.0035, 0.0068, 0.0068, 0.0045, -0.002][j]);
   const strip = patch([0, inner * 0.72, inner * 0.94, inner], vs, (_, j) => [0.0082, 0.0082, 0.0066, 0.003][j]);
-  const across = [[0, 0.004, top - 0.012, top], [foot, foot + 0.012, 0.996, 1]].map((v, e) => patch([0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.85, 0.985], v, (i) => (e ? [0.003, 0.0068, 0.0068, -0.002] : [-0.002, 0.0068, 0.0068, 0.003])[i]));
+  const across = [[0, 0.004, top - 0.012, top], [foot, foot + 0.012, 0.996, 1]].map((v, e) => patch([0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.85, 0.985], v, (i) => (e ? [0.0062, 0.0068, 0.0068, -0.002] : [-0.002, 0.0068, 0.0068, 0.0062])[i]));
   put(bothSides(merged([...slats, rim, strip, ...across])), M.grey, root, 'grille');
-  const screw = on(0.90, 0.045, 0.0068);
+  const screw = on(0.82, 0.024, 0.0066);
   put(bothSides(merged([turned(screw, [screw[0], screw[1], screw[2] + 1], [[0.0068, 0], [0.0060, 0.0028], [0.0001, 0.0034]], 8)])), M.steel, root);
   put(merged([turned([0, 0.574, onNose(0, 0.574) - 0.002], [0, 0.574 - 0.22, onNose(0, 0.574) + 0.998], [[0.0170, 0], [0.0170, 0.0036], [0.0001, 0.0036]], 14)]), M.hole, root); // where the starting handle goes in
   // The seam down each corner, where the front panel is let into the sides, going on up and in over the bonnet to its lid.
@@ -164,10 +165,12 @@ export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: Hart
     const x = u * (y > N.seam ? halfOver(y) : lineAt(N.half, y));
     ray.set(new THREE.Vector3(x, y, 2), new THREE.Vector3(0, 0, -1));
     const [hit] = ray.intersectObjects(skins);
-    return [x + 0.0005, y + (y > 1.09 ? 0.0008 : 0), (hit ? hit.point.z : onNose(x, y)) + 0.0009];
+    const n = hit?.face?.normal ?? new THREE.Vector3(0, 0, 1);
+    const k = Math.sign(n.z) * 0.0013;
+    return [x + n.x * k, y + n.y * k, (hit ? hit.point.z : onNose(x, y)) + n.z * k];
   };
   const down = corner.slice(1).flatMap(([u, y], i) => { const [v, from] = corner[i]; const n = Math.max(1, Math.round(Math.hypot((u - v) * 0.22, y - from) / 0.022)); return Array.from({ length: n }, (_, k): [number, number] => [mix(v, u, k / n), mix(from, y, k / n)]); }).concat([[0.520, 1.151]]);
-  put(bothSides(netSkin(down.map(([u, y]): Vec3[] => [-0.0065, 0.0065].map((d) => laid(u + d, y))))), M.hole, root);
+  put(bothSides(netSkin(down.map(([u, y]): Vec3[] => [-0.0105, 0.0105].map((d) => laid(u + d, y))))), M.hole, root);
   // Behind the seam between it and the bonnet, back from the grille and down to the arch: the lip the two are screwed to, so no daylight comes through.
   const edge: Vec3[] = [...noseRow(N.seam).slice(2), [0.2400, 0.9835, 0.862], [0.2440, 0.9500, 0.826], [0.2445, 0.9505, 0.8165]];
   put(bothSides(netSkin(edge.map(([x, y, z], i): Vec3[] => [i === edge.length - 1 ? -0.002 : -0.011, 0.011].map((up): Vec3 => [x * 0.968, y + up, i < 4 ? z - 0.010 : z])))), M.hole, root);
@@ -282,7 +285,7 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
     // Its lamp: a red pod on a folded bracket, its lens looking back.
     const a = 1.92;
     const [y, z] = [cy + G.r * Math.sin(a), cz + G.r * Math.cos(a)];
-    put(merged([box(0.050, 0.060, 0.030, 0, 0.028, 0, 0.003).rotateX(Math.PI / 2 - a).translate(s * 0.640, y, z), turned([s * 0.640, y + 0.076, z + 0.036], [s * 0.640, y + 0.076, z - 9], [[0.0001, 0], [0.024, 0.002], [0.0355, 0.012], [0.0385, 0.030], [0.0385, 0.072], [0.0340, 0.072]], 16)]), M.paint, root);
+    put(merged([box(0.050, 0.060, 0.030, 0, 0.0350, 0, 0.003).rotateX(Math.PI / 2 - a).translate(s * 0.640, y, z), turned([s * 0.640, y + 0.076, z + 0.036], [s * 0.640, y + 0.076, z - 9], [[0.0001, 0], [0.024, 0.002], [0.0355, 0.012], [0.0385, 0.030], [0.0385, 0.072], [0.0340, 0.072]], 16)]), M.paint, root);
     put(turned([s * 0.640, y + 0.076, z - 0.033], [s * 0.640, y + 0.076, -9], [[0.0350, 0], [0.0350, 0.0055], [0.0250, 0.0085], [0.0120, 0.0095], [0.0001, 0.0098]], 16), M.tail, root, 'guardLamp');
   }
 }
@@ -290,14 +293,16 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
 /** The footplates: a pressed plate each side with holes to shed the mud, turned up along its front, on a bar from under the gearbox; and the red toolbox. */
 export function addHartleyFootplates(root: THREE.Object3D, M: HartleyMats): void {
   const F = HARTLEY_FOOT;
-  const [w, d] = [F.x1 - F.x0, F.z1 - F.z0];
+  const w = F.x1 - F.x0;
   for (const s of [1, -1]) {
     const x = s * (F.x0 + F.x1) / 2;
-    const flat = plate(roundedOutline(w, d, 0.030, 3), -0.006, 0.006, 0.001).rotateX(-Math.PI / 2).translate(x, F.y, (F.z0 + F.z1) / 2);
-    put(merged([flat, box(w - 0.02, F.lip, 0.006, x, F.y + F.lip / 2 - 0.004, F.z1 - 0.003, 0.001), box(w - 0.03, 0.022, 0.005, x, F.y - 0.013, F.z0 + 0.014, 0.001)]), M.grey, root, 'footplate');
+    // Its back outer corner is cut away for the back tyre, which turns 3 cm behind it.
+    const outline: [number, number][] = [[F.x0, F.z0 + 0.02], [F.x0 + 0.02, F.z0], [F.cut - 0.02, F.z0], [F.cut, F.z0 + 0.02], [F.cut, -0.340], [F.cut + 0.012, -0.312], [F.x1, -0.262], [F.x1, F.z1], [F.x0, F.z1]];
+    const flat = plate((s > 0 ? outline : outline.slice().reverse()).map(([u, z]): [number, number] => [s * u, -z]).reverse(), -0.006, 0.006, 0.001).rotateX(-Math.PI / 2).translate(0, F.y, 0);
+    put(merged([flat, box(w - 0.02, F.lip, 0.006, x, F.y + F.lip / 2 - 0.004, F.z1 - 0.003, 0.001), box(F.cut - F.x0 - 0.05, 0.022, 0.005, s * (F.x0 + F.cut) / 2, F.y - 0.013, F.z0 + 0.014, 0.001)]), M.grey, root, 'footplate');
     put(merged([bentTube([[s * 0.13, F.y - 0.010, -0.250], [s * 0.30, F.y - 0.020, -0.250], [s * (F.x1 - 0.03), F.y - 0.020, -0.250]], 0.0135, { bend: 0.03, steps: 2, radial: 7 }), ...[0.30, 0.44].map((u) => boltHead([s * u, F.y - 0.002, -0.250], [s * u, F.y + 0.0045, -0.250], 0.0095))]), M.grey, root);
     const holes: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) holes.push(new THREE.CircleGeometry(0.0078, 7).rotateX(-Math.PI / 2).translate(s * (F.x0 + 0.055 + i * 0.052), F.y + 0.0006, F.z1 - 0.085 - j * 0.066 - (i % 2) * 0.030));
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) if (i < 4 || j < 2) holes.push(new THREE.CircleGeometry(0.0078, 7).rotateX(-Math.PI / 2).translate(s * (F.x0 + 0.055 + i * 0.052), F.y + 0.0006, F.z1 - 0.085 - j * 0.066 - (i % 2) * 0.030));
     put(merged(holes), M.hole, root);
   }
   const T = HARTLEY_TOOLBOX;

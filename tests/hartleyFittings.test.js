@@ -102,6 +102,18 @@ describe('the tractor’s fittings', () => {
     poseBaleSpike(model, 1.1);
   }, 60000);
 
+  it('keeps its footplates 2 cm clear of the back tyres, which bounce past them', () => {
+    const [plate, tyre] = ['footplate', 'wheel_rl'].map(part);
+    const pos = plate.geometry.attributes.position;
+    let near = Infinity;
+    const wheel = tyre.getWorldPosition(new THREE.Vector3());
+    for (let i = 0; i < pos.count; i++) {
+      const p = plate.localToWorld(new THREE.Vector3().fromBufferAttribute(pos, i));
+      if (Math.abs(p.x) > 0.46) near = Math.min(near, Math.hypot(p.y - wheel.y, p.z - wheel.z) - 0.585);
+    }
+    expect(near).toBeGreaterThan(0.02);
+  });
+
   it('closes the ball of each lever over its end, and stands the pod’s post on the cowl', () => {
     for (const name of ['gearLever', 'rangeLever', 'spikeLever', 'handThrottle']) {
       const [knob, metal] = [new THREE.Box3(), new THREE.Box3()];
