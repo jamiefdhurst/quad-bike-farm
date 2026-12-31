@@ -346,7 +346,7 @@ function groovedStem(g: CanvasRenderingContext2D, line: readonly Along[], w0: nu
  */
 function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
   const dark = { fill: ['#2a4422', '#2f4b26'], light: ['#3a592e', '#406033'], rib: '#5d7c4a', sunk: 'rgba(26,44,20,0.7)', pad: 'rgba(96,130,74,0.2)' };
-  const lit = { fill: ['#32562a', '#395e2f', '#3e6433', '#355a2c'], light: ['#446c38', '#4a733d', '#416735'], rib: '#739459', sunk: 'rgba(34,66,28,0.72)', pad: 'rgba(142,178,108,0.24)' };
+  const lit = { fill: ['#294823', '#2e4f27', '#33552b', '#2b4b25'], light: ['#375a2e', '#3c6032', '#35572c'], rib: '#61804b', sunk: 'rgba(34,66,28,0.72)', pad: 'rgba(120,156,92,0.24)' };
   for (let s = 0; s < 5; s++) {
     const tone = s < 2 ? dark : lit; // the two behind darker
     const foot = (rnd() - 0.5) * 0.1;
@@ -561,7 +561,7 @@ function paintThistle(g: CanvasRenderingContext2D, rnd: () => number): void {
 /**
  * Cow parsley in flower: a skirt of fern-like leaves arching up and out at its foot, each cut into pairs of toothed leaflets with light between them, three
  * grooved green stems that branch from a small leaf at each joint, and on each branch a head of rays, every ray ending in a small dome of white flowers of
- * its own with sky between it and the next (#1567). A stem is two pixels of the page wide at least, so it still shows at 10 m. After the Woodland
+ * its own with sky between it and the next (#1567). A stem is about two pixels of the page wide and a branch over one, which with the wash under them (`SPRIG_WASH`) still show at 10 m. After the Woodland
  * Trust's, Kent Wildlife Trust's and Plantlife's cow parsley pages, and photographs of *Anthriscus sylvestris* on Wikimedia Commons.
  */
 function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
@@ -576,9 +576,12 @@ function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
     for (let i = 0; i < pairs; i++) {
       const t = 0.27 + (0.66 * i) / pairs;
       const { p: [x, y], a } = sprigAt(line, t);
-      const l = len * 0.5 * (1 - t) ** 0.8;
+      const full = len * 0.5 * (1 - t) ** 0.8;
       for (const side of [-1, 1]) {
-        const pinna = bentLine(x, y, a + side * (0.95 + rnd() * 0.15), l, 0.25, 6);
+        const ang = a + side * (0.95 + rnd() * 0.15);
+        const dip = -Math.sin(ang) + 0.3; // one hanging towards the ground is cut short of it, or the card's bottom edge cuts it off level (#1567)
+        const l = dip > 0.3 ? Math.min(full, Math.max(0.012, ((y - 0.022) * 0.72) / dip)) : full;
+        const pinna = bentLine(x, y, ang, l, 0.25, 6);
         if (l > 0.05) for (const k of [0.3, 0.58]) { // the bigger ones cut again
           const { p: [px, py], a: pa } = sprigAt(pinna, k);
           for (const s2 of [-1, 1]) leaflet(bentLine(px, py, pa + s2 * 0.85, l * 0.42 * (1.2 - k), 0.1, 5), l * 0.42 * (1.2 - k));
@@ -629,15 +632,15 @@ function paintParsley(g: CanvasRenderingContext2D, rnd: () => number): void {
   for (const [{ p: [x, y], a }, len] of small) fern(bentLine(x, y, a, len, 0.5, 8), len); // a small leaf at each joint
   // The skirt, over the stems' feet: a few whole fronds of uneven length with ground to be seen between them, none reaching the ground at its sides or as high
   // as the short cards that lie out round the foot are cut (`SPRIG`'s `lowV`), so no card ends its leaves on a straight line.
-  for (const [side, up, len] of [[1, 0.62, 0.27], [-1, 0.78, 0.31], [1, 1.12, 0.29], [-1, 1.3, 0.25], [-1, 0.5, 0.17], [1, 0.42, 0.14]] as const) {
+  for (const [side, up, len] of [[1, 0.62, 0.27], [-1, 0.78, 0.31], [1, 1.12, 0.29], [-1, 1.3, 0.25], [-1, 0.6, 0.2], [1, 0.5, 0.17]] as const) {
     const at = up + (rnd() - 0.5) * 0.1;
-    fern(bentLine(0, 0.012, side > 0 ? at : Math.PI - at, len, 0.4, 8), len);
+    fern(bentLine(0, 0.03, side > 0 ? at : Math.PI - at, len, 0.4, 8), len);
   }
 }
 
 /** What each sprig's clear ground is washed with, too faint to be drawn (`alphaTest`), from its foot to its top: what the smaller mipmaps mix a leaf's edge with (#1567). */
 const SPRIG_WASH: Partial<Record<WeedKind | 'dockLeaf', readonly [string, string]>> = {
-  nettle: ['#466f38', '#507a42'], parsley: ['#48702f', '#8ba06a'], dock: ['#5e4430', '#5e4430'], dockLeaf: ['#4a6c35', '#4a6c35'],
+  nettle: ['#33552b', '#3b5f32'], parsley: ['#48702f', '#8ba06a'], dock: ['#5e4430', '#5e4430'], dockLeaf: ['#4a6c35', '#4a6c35'],
 };
 /** How strong that wash is: under the material's `alphaTest` with room to spare, and strong enough to carry its colour and to hold a thin stem at 10 m. */
 const WASH = 0.16;
