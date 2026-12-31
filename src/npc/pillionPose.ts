@@ -47,7 +47,7 @@ const _wrists: (THREE.Vector3 | null)[] = [null, null];
 const _holds = [newBarHold(), newBarHold()];
 const _rests = [newBarHold(), newBarHold()];
 const BOTH = [ARMS[1], ARMS[-1]];
-const AHEAD = new THREE.Vector3(0, 0, 1); // the way she slides up to her friend, along the seat
+const _ahead = new THREE.Vector3();
 
 /** You in front of her as she reads you: whether you're looking back at her, and where your eyes are. */
 export interface PillionRider {
@@ -192,6 +192,7 @@ export class PillionPose {
     this.dynamics.reset();
     const quad = this.quad();
     this.together = quad.rider ? 1 : 0;
+    this.friend = null; // measured again, as she may have put a coat on since
     this.near = this.takeHold(quad) ? 1 : 0;
     // Start with her hands wherever the hold wants them, so she doesn't swing in from nowhere.
     for (const a of this.arms) {
@@ -375,19 +376,20 @@ export class PillionPose {
 
     // Arms: round you, on her friend's waist, or on her own thighs, and on the way from one to another.
     const near = smooth(this.near) * (1 - hold);
-    const rest = Math.max(0, 1 - hold - near);
-    if (near > 0.001) this.reachFriend(near * W);
+    const away = this.awaySide();
+    // Side-saddle, the hand on the side away from her friend can't get to her: it lies on her thigh.
+    const rest = Math.max(0, 1 - hold - (away ? 0 : near));
+    // Up to her by as much as she has a hand on her: sat up again to stretch.
+    if (near > 0.001) this.reachFriend(near * smooth(Math.max(this.arms[0].weight, this.arms[1].weight)) * W, seat);
     // Her hands lie on her thighs, so her feet go on their marks first and her thighs with them, and not again after (companion.ts).
     this.footed = rest > 0.001 && !!this.companion.poseCarFeet;
     if (this.footed) this.companion.poseCarFeet?.();
     const seatQ = seat.getWorldQuaternion(_q);
     _up.set(0, 1, 0).applyQuaternion(seatQ);
-    const away = this.awaySide();
     for (let i = 0; i < this.arms.length; i++) {
       const a = this.arms[i];
       const w = a.weight * W;
       if (w < 0.002) continue;
-      // Side-saddle, the hand on the side away from her friend can't get to her: it lies on her thigh.
       const onHer = a.side === away ? 0 : near;
       const onThigh = Math.max(0, 1 - hold - onHer);
       // Shoulders come forward to reach round you.
@@ -425,16 +427,21 @@ export class PillionPose {
   }
 
   /** Up the seat to her friend and leant to her, by no more than gets her hands to her waist, her head kept up. */
-  reachFriend(k: number): void {
+  reachFriend(k: number, seat: THREE.Object3D): void {
     const friend = this.friend;
     if (!friend) return;
     const { rig, params: p, reach } = this;
     const away = this.awaySide();
-    for (let i = 0; i < BOTH.length; i++) _wrists[i] = BOTH[i].side === away ? null : waistHold(_holds[i], rig, BOTH[i].side, friend.rig, this.waist, p).wrist;
+    for (let i = 0; i < BOTH.length; i++) _wrists[i] = BOTH[i].side === away ? null : waistHold(_holds[i], rig, BOTH[i].side, friend.rig, this.waist, p, away ? p.waistSideBack : 0).wrist;
+    // Sat sideways she goes along the seat, in whatever she is a child of: the quad, or the farm once she is getting off.
+    if (away) {
+      _ahead.set(0, 0, 1).applyQuaternion(seat.getWorldQuaternion(_q));
+      if (rig.root.parent) _ahead.applyQuaternion(rig.root.parent.getWorldQuaternion(_q).invert());
+    }
     reach.gripSlideMax = p.waistSlideMax;
-    reach.gripLeanMax = p.waistLeanMax;
+    reach.gripLeanMax = away ? p.waistSideLean : p.waistLeanMax; // sideways any further would put her helmet on her friend's
     reach.gripShoulderMax = p.waistShoulderMax;
-    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away ? AHEAD : null) * k * p.waistLeanMax * 0.7;
+    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away ? _ahead : null) * k * reach.gripLeanMax * 0.7;
     rig.rotateAboutRootAxis(rig.bones.Neck, AXIS_X, -lean * 0.4 * (away ? 0 : 1));
     rig.rotateAboutRootAxis(rig.bones.Head, AXIS_X, -lean * 0.6 * (away ? 0 : 1));
   }

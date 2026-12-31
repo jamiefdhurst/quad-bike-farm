@@ -192,6 +192,7 @@ describe('a passenger\'s hands', () => {
           // Sat as she might: still on the seat and leant no more than she can.
           expect(rig.gripSlide.to.distanceTo(rig.gripSlide.from), `${who}, ${name}: slid up the seat`).toBeLessThan(0.17);
           expect(leanOf(rig), `${who}, ${name}: leant to her`).toBeLessThan(50);
+          expect(place(rig, 'Head').distanceTo(place(friend, 'Head')), `${who}, ${name}: room for two helmets`).toBeGreaterThan(0.3);
           expect(reachOf(rig), `${who}, ${name}: arms at full stretch`).toBeLessThan(0.99);
         });
       }
@@ -221,23 +222,46 @@ describe('a passenger\'s hands', () => {
     }
   });
 
-  it('holds her with the near one side-saddle, the other on her thigh', () => {
-    for (const side of [1, -1]) {
-      for (const id of ['farm300', 'hornet']) {
-        ride('jess', vehicles[id], { side }, ({ rig, friend }) => {
-          const near = side > 0 ? 'Right' : 'Left';
-          const waist = skinOf(friend, /Spine|Hips/);
-          const t = touch(rig, near, waist, new THREE.Line3(friend.bones.Spine1.getWorldPosition(v()), friend.bones.Spine2.getWorldPosition(v())));
-          note(id, `side ${side}'s ${near}`, t, `slid ${mm(rig.gripSlide?.to.distanceTo(rig.gripSlide.from) ?? 0)} reach ${reachOf(rig)}`);
-          expect(Math.min(t.palm, t.fingers), `side ${side}: her hand off her friend`).toBeLessThan(0.012);
+  it.each(SEATS)('holds her with the near one side-saddle on the %s, the other on her thigh', (id) => {
+    for (const who of ['amy', 'jess']) {
+      for (const side of [1, -1]) {
+        ride(who, vehicles[id], { side }, ({ rig, friend }) => {
+          const [near, far] = side > 0 ? ['Right', 'Left'] : ['Left', 'Right'];
+          const t = touch(rig, near, skinOf(friend, /Spine|Hips/), new THREE.Line3(place(friend, 'Spine1'), place(friend, 'Spine2')));
+          const o = touch(rig, far, skinOf(rig, new RegExp(`${far}UpLeg`)), new THREE.Line3(place(rig, `${far}UpLeg`), place(rig, `${far}Leg`)));
+          note(id, `${who}, side ${side}'s ${near}`, t, `slid ${mm(rig.gripSlide?.to.distanceTo(rig.gripSlide.from) ?? 0)}`);
+          note(id, `${who}, side ${side}'s ${far}`, o, `heads ${mm(place(rig, 'Head').distanceTo(place(friend, 'Head')))} lean ${leanOf(rig).toFixed(0)}`);
+          expect(Math.min(t.palm, t.fingers), `${who}, side ${side}: her hand off her friend`).toBeLessThan(0.012);
+          expect(t.deep, `${who}, side ${side}: her hand in her friend`).toBeLessThan(0.016);
+          expect(Math.min(o.palm, o.fingers), `${who}, side ${side}: her other hand off her thigh`).toBeLessThan(0.015);
+          expect(o.deep, `${who}, side ${side}: her other hand in her thigh`).toBeLessThan(0.016);
+          expect(place(rig, 'Head').distanceTo(place(friend, 'Head')), `${who}, side ${side}: room for two helmets`).toBeGreaterThan(0.3);
         });
       }
     }
   });
 
+  it('goes on sliding along the seat, not across it, as she gets off side-saddle', () => {
+    const { model } = vehicles.farm300;
+    model.rotation.y = Math.PI / 2;
+    model.updateMatrixWorld(true);
+    ride('jess', vehicles.farm300, { side: 1 }, ({ rig, pose }) => {
+      new THREE.Scene().attach(rig.root);
+      const from = rig.root.position.clone();
+      pose.release();
+      rig.applyProcedural(STEP);
+      const moved = rig.root.position.clone().sub(from);
+      expect(moved.length()).toBeGreaterThan(0.05);
+      expect(Math.abs(moved.z)).toBeLessThan(0.02);
+    });
+    model.rotation.y = 0;
+    model.updateMatrixWorld(true);
+  });
+
   it('lets go for a fidget with her hands, and once nobody is there', () => {
-    ride('amy', vehicles.farm300, { fidget: { type: 'stretch', t: 0.5 } }, ({ pose }) => {
+    ride('amy', vehicles.farm300, { fidget: { type: 'stretch', t: 0.5 } }, ({ pose, rig }) => {
       expect(Math.max(...pose.arms.map((a) => a.weight))).toBeLessThan(0.05);
+      expect(rig.gripSlide?.on ? rig.gripSlide.to.distanceTo(rig.gripSlide.from) : 0).toBeLessThan(0.01);
     });
     ride('amy', vehicles.farm300, {}, ({ pose }) => {
       expect(pose.near).toBe(1);
@@ -245,6 +269,14 @@ describe('a passenger\'s hands', () => {
       for (let t = 0; t < 2; t += STEP) pose.update(STEP);
       expect(pose.near).toBe(0);
       expect(pose.friend).toBe(null);
+    });
+    // Off and on again behind the same girl, she measures her afresh.
+    ride('amy', vehicles.farm300, {}, ({ pose }) => {
+      const { across } = pose.waist;
+      pose.waist.across = 9;
+      pose.release();
+      pose.engage();
+      expect(pose.waist.across).toBeCloseTo(across, 5);
     });
   });
 });
