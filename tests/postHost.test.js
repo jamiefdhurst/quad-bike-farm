@@ -3,6 +3,9 @@ import { DEFAULT_TRAFFIC_PARAMS } from '../src/world/traffic.ts';
 import { freshJoke, validJoke, tellJoke } from '../src/world/postRound.ts';
 import { writeSave, readSave } from '../src/farm/farmSave.ts';
 import { TrafficHost } from '../src/visitors/trafficHost.ts';
+import { loadSounds } from '../src/audio/loadSounds.ts';
+import { VanAudio } from '../src/audio/vanAudio.ts';
+import { chances } from '../src/core/random.ts';
 
 // The post's call as the traffic's host runs it (#122): the van's sounds, her recorded lines and the joke kept by the save. Apart from
 // tests/postRound.test.js, which dresses her on her model (#1553): the host leads to most of the game, and a change to any of it would then
@@ -32,6 +35,30 @@ describe('her call at the barn, as the host runs it (#122)', () => {
     });
     host.postSound(1 / 30, { drive: { x: 0, z: 0, yaw: 0, speed: 0 } });
     expect(loads).toBe(1);
+  });
+});
+
+describe('the van\'s and the doors\' noises (#1555)', () => {
+  it('are made behind the start card, so the van pulling up makes no sound\'s samples in the frame', async () => {
+    let made = 0;
+    const param = () => ({ value: 0 });
+    const node = () => ({ gain: param(), frequency: param(), Q: param(), playbackRate: param(), connect: (to) => to, disconnect: () => {}, start: () => {} });
+    const ctx = {
+      sampleRate: 8000, currentTime: 0, createGain: node, createBiquadFilter: node, createBufferSource: node,
+      createBuffer: (channels, length) => (made++, { getChannelData: () => new Float32Array(length), copyToChannel: () => {} }),
+    };
+    const hub = { ctx, params: { latency: 0 }, chance: chances(1, 'sound'), rideBuffers: { grit: {}, loading: Promise.resolve() }, prepare: () => Promise.resolve() };
+    await loadSounds({ audioHub: hub, player: { position: { x: 0, y: 0, z: 0 } }, units: [], companions: [] }, () => {});
+    const behindTheCard = made;
+    expect(behindTheCard).toBeGreaterThan(8); // the vans' eight and the farm's doors'
+    expect(Object.keys(hub.doorBuffers)).toContain('car');
+    for (const who of ['post', 'tuner']) {
+      const van = new VanAudio(hub, chances(1, who));
+      van.voice.path = { input: node() };
+      for (const kind of ['handbrakeOn', 'doorOpen', 'doorShut', 'backOpen', 'backShut', 'handbrakeOff']) van.play(kind);
+      expect(van.buffers).toBe(hub.vanBuffers);
+    }
+    expect(made).toBe(behindTheCard);
   });
 });
 

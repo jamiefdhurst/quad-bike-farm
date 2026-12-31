@@ -28,6 +28,7 @@ import { built, liveContext, type Where } from './soundHub.ts';
 import { SoundFailure, type SoundFailureHooks } from './soundFailure.ts';
 import type { EngineEvent, EnginePulse } from '../engine/engineModel.ts';
 import type { DoorBuffers, RideBuffers } from './rideAudio.ts';
+import type { VanBuffers } from './vanAudio.ts';
 import type { Random } from '../core/saveData.ts';
 import type { Chances } from '../core/random.ts';
 
@@ -154,6 +155,8 @@ export class AudioHub {
   declare rideBuffers?: RideBuffers;
   /** The doors' buffers, made once for every vehicle by rideAudio.ts. */
   declare doorBuffers?: DoorBuffers;
+  /** The post's and the tuner's vans' one-shots, made once for both by vanAudio.ts. */
+  declare vanBuffers?: VanBuffers;
   declare failureHooks: FailureHooks;
   /** The watch on the context's own error, once there is a context (soundFailure.ts). */
   declare failure?: SoundFailure;

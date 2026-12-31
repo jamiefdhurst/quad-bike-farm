@@ -66,7 +66,26 @@ function toBuffer(ctx: BaseAudioContext, samples: Float32Array<ArrayBuffer>): Au
 }
 
 /** The van's one-shots. */
-interface VanBuffers { open: AudioBuffer[]; shut: AudioBuffer[]; slam: AudioBuffer[]; handbrakeOn: AudioBuffer; handbrakeOff: AudioBuffer }
+export interface VanBuffers { open: AudioBuffer[]; shut: AudioBuffer[]; slam: AudioBuffer[]; handbrakeOn: AudioBuffer; handbrakeOff: AudioBuffer }
+
+/**
+ * The one-shots every van shares, made once per AudioContext behind the start card (loadSounds.ts, #1555): made as the van pulled up, they held that
+ * frame 35 to 70 ms as the laptop.
+ */
+export function vanBuffers(hub: Pick<AudioHub, 'ctx' | 'vanBuffers'>): VanBuffers {
+  if (hub.vanBuffers) return hub.vanBuffers;
+  const ctx = liveContext(hub);
+  const prof = DOOR_PROFILES.car;
+  const takes = (what: string, p: typeof prof, seed: number): AudioBuffer[] => [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, what, p, s + seed)));
+  hub.vanBuffers = {
+    open: takes('open', prof, 10),
+    shut: takes('shut', prof, 10),
+    slam: takes('slam', { ...prof, ring: 260, size: 0.9 }, 20), // the back doors: bigger panels
+    handbrakeOn: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, true)),
+    handbrakeOff: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, false)),
+  };
+  return hub.vanBuffers;
+}
 
 export class VanAudio {
   declare hub: AudioHub;
@@ -128,14 +147,7 @@ export class VanAudio {
   build(): boolean {
     if (this.buffers || !this.voice.path) return !!this.buffers;
     const ctx = liveContext(this.hub);
-    const prof = DOOR_PROFILES.car;
-    this.buffers = {
-      open: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'open', prof, s + 10))),
-      shut: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'shut', prof, s + 10))),
-      slam: [1, 2].map((s) => toBuffer(ctx, doorSamples(ctx.sampleRate, 'slam', { ...prof, ring: 260, size: 0.9 }, s + 20))), // the back doors: bigger panels
-      handbrakeOn: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, true)),
-      handbrakeOff: toBuffer(ctx, handbrakeSamples(ctx.sampleRate, false)),
-    };
+    this.buffers = vanBuffers(this.hub);
     const ride = rideBuffers(this.hub);
     this.ride = ride;
     // The tyres: grit noise looped through a band-pass, louder on gravel and concrete than on tarmac, rising with speed.
