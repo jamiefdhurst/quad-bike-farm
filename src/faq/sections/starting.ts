@@ -152,7 +152,7 @@ export const STARTING = {
           half their speed (the Bruin and the Ursa about 23 mph, the Yak about 12), pull much harder and hold you back down a bank. On them,
           stop and hold the brake (<kbd>S</kbd>) instead of a clutch, and press <kbd>G</kbd>: on the Bruin and the Yak it steps 2WD, 4WD, 4WD low
           like the Tor, and on the Ursa it moves the lever between H and L. The lever by your left knee on the Bruin and the Ursa, and the one
-          at the far end of the Yak's console from the F / N / R lever, shows which. Every day starts in high.`,
+          beside the Yak's F / N / R lever, shows which. Every day starts in high.`,
       tip: 'Low range: stop, hold Shift (or the brake on the Bruin, Ursa and Yak) and press G. Slower and stronger, for a bank or a full trailer.',
     },
     {

@@ -827,8 +827,11 @@ function cutNeckline(rig: OutfitRig, body: THREE.SkinnedMesh, line: NeckLine | n
 /** The polo's neckline as her paint is cut to it (poloNeckPaint): a point's height above it, and whether it is near her neck. */
 interface NeckLine { above(i: number): number, near(i: number): boolean }
 
-/** How far a welly's shaft stands off her shin at `t` (0 her knee, 1 her ankle) where she is `r` from its middle. */
-const wellyShaft = (t: number, r: number): number => Math.min(r, 0.075) + 0.006 + (t < 0.32 ? 0.012 * (1 - (t - 0.24) / 0.08) : 0) + (t > 0.85 ? (0.018 * (t - 0.85)) / 0.15 : 0);
+/**
+ * How far a welly's shaft stands off her shin at `t` (0 her knee, 1 her ankle) where she is `r` from its middle: a little fuller over the ankle, as the front
+ * of her shin comes forward there when she sits with her toes down, and showed through it (#2344).
+ */
+const wellyShaft = (t: number, r: number): number => Math.min(r, 0.075) + 0.006 + (t > 0.5 && t < 0.95 ? 0.012 * Math.sin(((t - 0.5) / 0.45) * Math.PI) : 0) + (t < 0.32 ? 0.012 * (1 - (t - 0.24) / 0.08) : 0) + (t > 0.85 ? (0.018 * (t - 0.85)) / 0.15 : 0);
 
 /**
  * A thick welly sock (#183), as geometry: come up out of the welly and folded down over its top, a ribbed band from just above its rim to a

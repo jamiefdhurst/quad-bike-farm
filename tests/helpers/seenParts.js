@@ -5,9 +5,9 @@ import { quickRays } from './rays.js';
 // buried: the Bruin's filler cap stayed where the old tank's top was, inside the new one, and every test that asks for it was content.
 
 /** Eyes round a vehicle: low, at the axles' height, standing and from above, all the way round it, then straight over it and where you sit. */
-const EYES = [
-  ...[0.15, 0.7, 1.7, 2.6].flatMap((y) => Array.from({ length: 12 }, (_, i) => new THREE.Vector3(Math.sin((i / 6) * Math.PI) * 1.8, y, Math.cos((i / 6) * Math.PI) * 1.8))),
-  new THREE.Vector3(0, 3, 0), new THREE.Vector3(0, 1.69, -0.22),
+const eyesRound = (off, sat) => [
+  ...[0.15, 0.7, 1.7, 2.6].flatMap((y) => Array.from({ length: 12 }, (_, i) => new THREE.Vector3(Math.sin((i / 6) * Math.PI) * off, y, Math.cos((i / 6) * Math.PI) * off))),
+  new THREE.Vector3(0, 3, 0), new THREE.Vector3(...sat),
 ];
 /** Points tried on each part, and how many of them one eye has to see for it to count. */
 const POINTS = 30;
@@ -20,8 +20,12 @@ const drawn = (o) => {
   return true;
 };
 
-/** Those of `names` that `model` draws but no eye sees a tenth of. A name with nothing drawn (a marker, a part not out yet) isn't counted. */
-export function unseenParts(model, names) {
+/**
+ * Those of `names` that `model` draws but no eye sees a tenth of. A name with nothing drawn (a marker, a part not out yet) isn't counted. `off` is how far
+ * from its middle the eyes stand (further for one longer than a quad) and `sat` where yours are, sat on it.
+ */
+export function unseenParts(model, names, { off = 1.8, sat = [0, 1.69, -0.22] } = {}) {
+  const EYES = eyesRound(off, sat);
   quickRays(model);
   model.updateMatrixWorld(true);
   const solid = [];

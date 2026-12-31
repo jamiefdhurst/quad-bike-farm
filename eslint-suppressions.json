@@ -741,7 +741,7 @@
   },
   "src/vehicle/utvModel.ts": {
     "farm/material-from-kit": {
-      "count": 35
+      "count": 28
     }
   },
   "src/vehicle/vauclairModel.ts": {
@@ -757,11 +757,6 @@
   "src/vehicle/yakBay.ts": {
     "farm/material-from-kit": {
       "count": 8
-    }
-  },
-  "src/vehicle/yakDetail.ts": {
-    "farm/material-from-kit": {
-      "count": 2
     }
   },
   "src/vibration/vibrationModel.ts": {

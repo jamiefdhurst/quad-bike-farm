@@ -20,17 +20,13 @@ export const IN_THE_AIR = {
   spotlamps: ['adder', 'bruin', 'clipper', 'crag', 'hornet', 'plover', 'shepherd', 't185', 'tor', 'ursa'],
   spotStalks: ['shepherd'],
   silencer: ['bruin', 'farm300', 'rb300'],
-  battery: ['crag', 'tor', 'yak'],
-  redTerminal: ['yak'],
-  blackTerminal: ['yak'],
-  holdDown: ['yak'],
+  battery: ['crag', 'tor'],
   snorkelPipe: ['crag', 'tor'],
   snorkelJoint: ['crag', 'tor'],
   airFilter: ['hartley'],
   drainPlug: ['crag', 'vauclair'],
   podClamp: ['hartley'],
   bleedScrew: ['yak'],
-  tankFiller: ['yak'],
 };
 
 /** Whether part `key` on vehicle `id` is on the list. */
