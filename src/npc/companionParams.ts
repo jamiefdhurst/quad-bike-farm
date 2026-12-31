@@ -238,6 +238,9 @@ export const DEFAULT_COMPANION_PARAMS = {
   gripLeanMax: 0.7, // radians she may lean forward from the small of her back with it
   gripShoulderMax: 0.5, // radians each shoulder may come forward with it, at the most lean
   gripSlack: 0.985, // of her arm's length, how straight it may be on a grip: a touch short of locked
+  barDepth: 0.027, // metres from the middle of a handlebar's grip to the bones of the hand closed on it (barHold.ts)
+  barKnuckle: 0.014, // metres short of her knuckles that her palm touches the grip
+  barDip: 0.3, // radians her hand dips forward over the grip from level
   rideStandForFun: 0, // chance a second she stands up for the fun of it on a good straight run (Jess)
   rideFunMin: 2, // seconds she stays up for fun
   rideFunMax: 5,
@@ -692,6 +695,9 @@ export const COMPANION_PARAM_RANGES = {
   gripLeanMax: [0, 1.2, 0.01],
   gripShoulderMax: [0, 0.8, 0.01],
   gripSlack: [0.9, 1, 0.005],
+  barDepth: [0.02, 0.05, 0.001],
+  barKnuckle: [-0.02, 0.05, 0.001],
+  barDip: [-0.6, 1.2, 0.02],
   rideStandForFun: [0, 0.5, 0.005],
   rideFunMin: [0.5, 10, 0.5],
   rideFunMax: [0.5, 15, 0.5],

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
+import { barHold, newBarHold } from '../src/npc/barHold.ts';
 import { SEAT_POSES } from '../src/npc/poseMoves.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { candidates } from '../src/npc/attention.ts';
@@ -148,7 +149,7 @@ describe('her body turned in the driving pose (#194)', () => {
       const r = farm300.worldToLocal(rig.bones.RightArm.getWorldPosition(new THREE.Vector3()));
       const turn = Math.atan2(l.z - r.z, l.x - r.x);
       const grip = Math.max(...['Left', 'Right'].map((s) => {
-        const target = farm300.getObjectByName(`grip${s}`).localToWorld(new THREE.Vector3(0, 0.055, 0));
+        const target = barHold(newBarHold(), rig, farm300.getObjectByName(`grip${s}`), s === 'Left' ? 1 : -1, farm300.getWorldQuaternion(new THREE.Quaternion()), p).wrist;
         return rig.bones[`${s}Hand`].getWorldPosition(new THREE.Vector3()).distanceTo(target);
       }));
       return { turn, grip };
