@@ -4,6 +4,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { buildDash } from './dash.ts';
 import { MOWER_DASH_AT, MOWER_FOOT, MOWER_RIDER, MOWER_STOOD, MOWER_WHEELS } from './mowerBody.ts';
+import { L_PLATE_AT, type KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
 import { addMowerFootrests, addMowerBonnet, addMowerNose, addMowerSeat, addMowerTower, mowerSheet } from './mowerPanels.ts';
 import { addMowerDeck, addMowerFrame, addMowerHeightLever, addMowerSweeper, buildMowerHub, buildMowerSpin } from './mowerChassis.ts';
@@ -61,7 +62,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   const seatMat = trimMaterial('vinyl', 0x1c1c1b, { roughness: 0.5 });
   const rimMat = paletteMaterial('paintedSteel', { colour: 0xd8d2bd, wear: 0.3 }); // cream
   const black = bothFaces(MAT.plastic);
-  const grassMat = paletteMaterial('plastic', { colour: 0x4d6a2a, wear: 0.3 }); // wet cut grass, caked on
+  const grassMat = paletteMaterial('plastic', { colour: 0x3c5420, wear: 0 }); // wet cut grass, caked on
   const net = trimMaterial('cloth', 0x2b2c2a, { roughness: 0.95 });
   net.side = THREE.DoubleSide;
   const quad = new THREE.Group();
@@ -75,6 +76,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   const root = new THREE.Group();
   root.name = 'bodyRoot';
   body.add(root);
+  root.userData.kitFit = { lPlate: L_PLATE_AT.clipper, spot: { y: 0.893, z: 0.735, rise: 0.074, back: -0.02, x: 0.105 } } satisfies KitFit; // the spotlamps on top of the nose, not in front of its lamps
 
   // Drawn as it stands in play, every height off the ground, then lifted to where that is in the body's own frame (MOWER_STOOD).
   const stood = new THREE.Group();

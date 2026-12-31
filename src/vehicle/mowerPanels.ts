@@ -76,9 +76,9 @@ export function addMowerBonnet(root: THREE.Object3D, black: THREE.Material, hole
   const louvre = Array.from({ length: L.count }, (_, i) => mix(L.top, L.foot, i / (L.count - 1)));
   const bonnet = put(bothSides(merged([
     netSkin(net, { crease: 0.5 }), turnedEdge(net, 'first', { thick: 0.002, back: 0.012 }), turnedEdge(net, 'last', { thick: 0.002, back: 0.012 }), turnedEdge(net, 'end', { thick: 0.002, back: 0.014 }), netSkin(hump, { crease: 0.7 }),
-    ...louvre.map((y) => box(0.013, 0.0105, L.z1 - L.z0, side - 0.0015, y, (L.z0 + L.z1) / 2, 0.0045)),
+    ...louvre.map((y) => box(0.013, 0.0085, L.z1 - L.z0, side - 0.0015, y, (L.z0 + L.z1) / 2, 0.0045)),
   ])), paint, root);
-  put(bothSides(merged(louvre.map((y) => rib(0.006, 0.0034, L.z1 - L.z0 - 0.012, side + 0.0005, y - 0.0068, (L.z0 + L.z1) / 2)))), hole, root).userData.farOff = true;
+  put(bothSides(merged(louvre.map((y) => rib(0.006, 0.0072, L.z1 - L.z0 - 0.010, side + 0.0005, y - 0.0076, (L.z0 + L.z1) / 2)))), hole, root).userData.farOff = true;
   // The rubber the bonnet shuts down on, round the front of the tower.
   const seal = MOWER_BONNET_BACK.slice(1).reverse().map(([z, y]): Vec3 => [MOWER_BONNET.half[0] + 0.0005, y, z - 0.004]);
   const over: Vec3[] = [[MOWER_BONNET.half[0] - 0.010, 0.858, 0.146], [MOWER_BONNET.half[0] - 0.040, 0.866, 0.147]];
@@ -150,7 +150,7 @@ export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint
   const L = [...MOWER_TOP].reverse();
   const cap = fairNet(L.map(([z, y]): Vec3[] => [[0, y + 0.002, z], [0.062, y + 0.0015, z], [0.112, y, z], [0.131, y - 0.005, z], [0.1425, y - 0.016, z], z > 0.13 ? [0.1440, y - 0.022, z] : [0.1485, y - 0.034, z]]), { along: 1, across: 1 });
   // Its side runs on down between the tower's plate and the bonnet.
-  const band: Vec3[][] = [[0.024, 0.902], [0.075, 0.800], [0.158, 0.680], [0.226, 0.602]].map(([z, y]): Vec3[] => [[0.1440, y, z - 0.004], [0.1445, y, lineAt(MOWER_BONNET_BACK, y) + 0.004]]);
+  const band: Vec3[][] = [[0.024, 0.902, 0.098], [0.040, 0.870, 0.146], [0.075, 0.800, 0.150], [0.086, 0.785, 0.147], [0.158, 0.680, 0.196], [0.226, 0.602, 0.240]].map(([z, y, to]): Vec3[] => [[0.1440, y, z - 0.004], [0.1436, y, (z + to) / 2], [0.1385, y, to]]);
   const top = put(merged([
     bothSides(merged([netSkin(cap, { crease: 0.7 }), turnedEdge(cap, 'first', { thick: 0.003, back: 0.006 }), turnedEdge(cap, 'end', { thick: 0.003, back: 0.006 }), netSkin(band)])),
     // Two ridges moulded along it each side of the column, and the cover on the tunnel with the handle to lift it by.

@@ -18,7 +18,7 @@ import { MOWER_DECK, MOWER_FRAME, MOWER_HEIGHT, MOWER_SWEEPER, MOWER_WHEELS as W
 
 const tyres: { f?: THREE.BufferGeometry; r?: THREE.BufferGeometry } = {};
 const tyre = (front: boolean): THREE.BufferGeometry => (tyres[front ? 'f' : 'r'] ??= treadTyre('turf', {
-  radius: front ? W.frontR : W.rearR, width: front ? W.frontW : W.rearW, rimR: front ? W.frontRim : W.rearRim, count: front ? 20 : 22, segments: 24, open: true,
+  radius: front ? W.frontR : W.rearR, width: front ? W.frontW : W.rearW, rimR: front ? W.frontRim : W.rearRim, count: front ? 24 : 28, segments: 24, open: true,
 }));
 
 /** The turf tyre on its pressed wheel: a rolled rim, a dished face and a black cap over the axle's end, and the valve. `side` is which way it faces. */
