@@ -124,7 +124,8 @@ export function poseYakWires(bed: THREE.Object3D, gate: THREE.Object3D): void {
     const slack = Math.sqrt(Math.max(0, WIRE_LONG ** 2 - toGate.lengthSq()));
     const point = (t: number, out: THREE.Vector3): THREE.Vector3 => {
       const hang = 4 * t * (1 - t);
-      return out.copy(toGate).multiplyScalar(t).add(middle.set(s * hang * Math.min(0.012, slack * 0.05), -hang * slack * 0.5, Math.sin(t * Math.PI * 2) * slack * 0.09));
+      const round = Math.min(1, t / 0.08) * (t < 0.85 ? 0.012 + 0.0465 * t : (0.0515 * (1 - t)) / 0.15); // outside the corner post, then round behind it to the gate's end
+      return out.copy(toGate).multiplyScalar(t).add(middle.set((s * round * slack) / WIRE_LONG, -hang * slack * 0.5, Math.sin(t * Math.PI * 2) * slack * 0.09));
     };
     const p = mesh.geometry.attributes.position;
     const n = mesh.geometry.attributes.normal;

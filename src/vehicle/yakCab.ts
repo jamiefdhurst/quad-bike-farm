@@ -134,6 +134,7 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
     for (const o of m.children) {
       if (!(o instanceof THREE.Mesh) || o.name === 'mirrorGlass') continue;
       o.material = M.plastic;
+      if (o.name === 'mirrorArm') o.geometry = bentTube([[0, 0, 0], [s * 0.10, 0, mz + 0.020], [mx, 0.01, mz + 0.020], [mx, my - 0.115, mz + 0.020]], 0.0075, { bend: 0.03, steps: 3, radial: 7 }); // in from below, so it crosses nothing of the glass
       if (o.name === 'mirrorHousing') o.geometry = merged([rounded(0.284, 0.194, 0.070, 0.026).translate(mx, my, mz + 0.035), rounded(0.050, 0.060, 0.040, 0.012).translate(mx, my - 0.105, mz + 0.020)]);
     }
     m.scale.setScalar(0.5);

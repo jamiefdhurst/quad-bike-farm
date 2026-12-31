@@ -13,6 +13,7 @@ import { addYakColumn, addYakDash, addYakHandbrake, addYakPedals, type Icon, typ
 import { addYakWires, addYakBed, addYakGate, GATE_HINGE_Y, poseYakWires } from './yakBedModel.ts';
 import { addYakChassis, buildYakSpin } from './yakChassis.ts';
 import { addFloorMarks } from './footMarks.ts';
+import type { KitFit } from './kitFit.ts';
 import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_FEET, YAK_FLOOR } from './yakBody.ts';
 
 // The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.ts has the numbers, yakPanels.ts, yakCab.ts, yakControls.ts, yakBedModel.ts and yakChassis.ts its parts),
@@ -256,6 +257,7 @@ export function buildUtvModel({ bodyColor = 0x367c2b, dashStyle = 'utv' }: { bod
   quad.add(body);
   const root = new THREE.Group();
   root.name = 'bodyRoot';
+  root.userData.kitFit = { lPlate: { x: 0, y: 0.640, z: -1.556, lean: 0 } } satisfies KitFit; // hung from the bar its tail lamps are on, over the tow ball
   body.add(root);
 
   const M: YakMats = {
