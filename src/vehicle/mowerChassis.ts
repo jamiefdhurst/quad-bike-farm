@@ -18,7 +18,7 @@ import { MOWER_DECK, MOWER_FRAME, MOWER_HEIGHT, MOWER_SWEEPER, MOWER_WHEELS as W
 
 const tyres: { f?: THREE.BufferGeometry; r?: THREE.BufferGeometry } = {};
 const tyre = (front: boolean): THREE.BufferGeometry => (tyres[front ? 'f' : 'r'] ??= treadTyre('turf', {
-  radius: front ? W.frontR : W.rearR, width: front ? W.frontW : W.rearW, rimR: front ? W.frontRim : W.rearRim, count: front ? 24 : 28, segments: 24, open: true,
+  radius: front ? W.frontR : W.rearR, width: front ? W.frontW : W.rearW, rimR: front ? W.frontRim : W.rearRim, count: front ? 28 : 34, segments: 24, open: true,
 }));
 
 /** The turf tyre on its pressed wheel: a rolled rim, a dished face and a black cap over the axle's end, and the valve. `side` is which way it faces. */
@@ -69,7 +69,7 @@ export function addMowerFrame(root: THREE.Object3D, MAT: MatSet, paint: THREE.Ma
   put(merged([rod([0, 0.3342, -0.722], [0, 0.3348, -0.722], 0.0110, 10)]), MAT.hole, root).userData.farOff = true;
   put(merged([
     ...[0.640, 0.520, 0.180, -0.290].flatMap((z) => [1, -1].map((s) => hexBolt([s * 0.144, 0.350, z], [s * 0.153, 0.350, z], 0.0085))), ...[1, -1].map((s) => hexBolt([s * 0.062, 0.300, front], [s * 0.074, 0.300, front], 0.0110)),
-    ...[1, -1].flatMap((s) => [0.500, 0.430].map((y) => hexBolt([s * 0.120, y, -0.632], [s * 0.120, y, -0.641], 0.0075))),
+    ...[1, -1].map((s) => hexBolt([s * 0.1365, 0.300, 0.732], [s * 0.1450, 0.300, 0.732], 0.0085)), ...[1, -1].flatMap((s) => [0.500, 0.430].map((y) => hexBolt([s * 0.120, y, -0.632], [s * 0.120, y, -0.641], 0.0075))),
     // The steering's drag link down the left, from the foot of the column to the upright, and the rod across.
     rod([0.140, 0.470, 0.215], [0.194, 0.462, 0.215], 0.0110, 8), rod([-0.236, 0.196, 0.560], [0.236, 0.196, 0.560], 0.0075, 7),
     ...[1, -1].map((s) => rod([s * 0.236, 0.200, 0.556], [s * 0.262, 0.204, 0.618], 0.0090, 7)), rod([0.236, 0.196, 0.566], [0.236, 0.330, 0.590], 0.0080, 7),
@@ -123,7 +123,7 @@ export function addMowerDeck(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
     turned([0, D.top, -0.010], [0, 1, -0.010], [[0.165, 0], [0.158, 0.010], [0.120, 0.014], [0.060, 0.016]], 20),
     ...[0.6, 2.1, 3.9, 5.4].map((a) => rib(0.020, 0.056, 0.006, 0, 0.028, 0.132).applyMatrix4(new THREE.Matrix4().makeRotationY(a)).translate(0, D.top + 0.010, -0.010)),
     ...[1, -1].flatMap((s) => [box(0.008, 0.052, 0.040, s * 0.205, D.top + 0.022, 0.115, 0.0015), box(0.008, 0.052, 0.040, s * 0.205, D.top + 0.022, -0.150, 0.0015)]),
-    ...[1, -1].map((s) => rod([s * 0.200, D.top + 0.036, 0.115], [s * 0.150, 0.336, 0.470], 0.0085, 7)), // the arms it hangs by, up to the frame
+    ...[1, -1].map((s) => rod([s * 0.200, D.top + 0.036, 0.115], [s * 0.150, 0.350, 0.470], 0.0085, 7)), // the arms it hangs by, up to the frame
   ]), paint, pan);
   put(merged([
     turned([0, D.top + 0.012, -0.010], [0, 1, -0.010], [[0.030, 0], [0.030, 0.012], [0.112, 0.014], [0.112, 0.018], [0.098, 0.022], [0.098, 0.030], [0.112, 0.034], [0.112, 0.038], [0.034, 0.040], [0.030, 0.048], [0.0001, 0.048]], 22),
@@ -135,7 +135,7 @@ export function addMowerDeck(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
   ]), MAT.rubber, pan);
   put(merged([
     ...[1, -1].flatMap((s) => [[0.395, D.back + 0.020]].flatMap(([x, z]) => [-1, 1].map((e) => box(0.0035, 0.060, 0.030, s * x + e * 0.0235, 0.082, z + Math.sign(z) * 0.026, 0.001)))),
-    ...[1, -1].flatMap((s) => [0.115, -0.150].map((z) => hexBolt([s * 0.209, D.top + 0.034, z], [s * 0.219, D.top + 0.034, z], 0.0085))), rod([-0.150, D.top + 0.110, 0.115], [0.150, D.top + 0.110, 0.115], 0.0080, 7), ...[1, -1].map((s) => rod([s * 0.150, D.top + 0.110, 0.115], [s * 0.205, D.top + 0.030, 0.115], 0.0070, 6)),
+    ...[1, -1].flatMap((s) => [0.115, -0.150].map((z) => hexBolt([s * 0.209, D.top + 0.034, z], [s * 0.219, D.top + 0.034, z], 0.0085))), rod([-0.150, 0.350, 0.130], [0.150, 0.350, 0.130], 0.0080, 7), ...[1, -1].map((s) => rod([s * 0.152, 0.350, 0.130], [s * 0.205, D.top + 0.030, 0.115], 0.0070, 6)),
   ]), MAT.steel, pan);
   // Cut grass caked round its foot, thickest where it comes out on the right.
   const caked = Array.from({ length: 16 }, (_, i) => {
@@ -165,7 +165,7 @@ export function addMowerHeightLever(root: THREE.Object3D, MAT: MatSet, galvanise
   // Its plate, the notches round its top edge, and the angle that bolts it to the deck.
   const n = 7;
   const teeth: [number, number][] = Array.from({ length: n }, (_, i) => { const a = 0.75 + (i / (n - 1)) * 1.35; return [[-0.05, 0.112], [-0.03, 0.098], [0.03, 0.098], [0.05, 0.112]].map(([d, r]): [number, number] => [foot[2] - 0.004 + Math.cos(a + d) * r, 0.172 + Math.sin(a + d) * r]); }).flat();
-  put(merged([facing([[foot[2] + 0.092, 0.176], ...teeth, [foot[2] - 0.082, 0.176]], foot[0] + 0.012, 0.004), box(0.044, 0.005, 0.150, foot[0] + 0.030, 0.2285, foot[2] - 0.006, 0.001), rod([foot[0] - 0.012, foot[1], foot[2]], [foot[0] + 0.030, foot[1], foot[2]], 0.0090, 8)]), galvanised, root);
+  put(merged([facing([[foot[2] + 0.092, 0.176], ...teeth, [foot[2] - 0.082, 0.176]], foot[0] + 0.012, 0.004), box(0.044, 0.005, 0.200, foot[0] + 0.030, 0.2285, foot[2] + 0.004, 0.001), hexBolt([foot[0] - 0.012, foot[1], foot[2]], [foot[0] - 0.022, foot[1], foot[2]], 0.0095), rod([foot[0] - 0.013, foot[1], foot[2]], [foot[0] + 0.030, foot[1], foot[2]], 0.0090, 8)]), galvanised, root);
 }
 
 // The sweeper and its collector ------------------------------------------------------------
@@ -202,11 +202,11 @@ export function addMowerSweeper(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     ...both((s) => [rod([s * (S.x - 0.004), 0.188, -0.930], [s * (S.x + 0.024), 0.188, -0.930], 0.0480, 14)]), // the rollers it runs on, each side
   ]), MAT.plastic, root);
   put(merged([
-    ...both((s) => [hexBolt([s * S.x, 0.420, -0.962], [s * (S.x + 0.010), 0.420, -0.962], 0.0100), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), hexBolt([s * S.x, 0.770, -1.092], [s * (S.x + 0.009), 0.770, -1.092], 0.0085), rod([s * (S.x + 0.004), 0.640, -1.120], [s * (S.x + 0.004), 0.330, -1.050], 0.0050, 6)]),
-    ...both((s) => [rod([s * hx, 0.410, -0.970], [s * hx, 0.412, -0.930], 0.0070, 6)]),
+    ...both((s) => [hexBolt([s * S.x, 0.410, -0.944], [s * (S.x + 0.010), 0.410, -0.944], 0.0100), ...[-0.925, -1.045].map((z) => hexBolt([s * (S.x + 0.003), 0.450, z], [s * (S.x + 0.011), 0.450, z], 0.0085)), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), hexBolt([s * S.x, 0.770, -1.092], [s * (S.x + 0.009), 0.770, -1.092], 0.0085), rod([s * (S.x + 0.004), 0.640, -1.120], [s * (S.x + 0.004), 0.330, -1.050], 0.0050, 6)]),
+    ...both((s) => [rod([s * hx, 0.410, -0.944], [s * (S.x - 0.002), 0.410, -0.944], 0.0080, 6)]),
   ]), MAT.steel, root);
   // What has stuck in its mouth, and a lamp each side at the back.
-  put(merged(Array.from({ length: 7 }, (_, i) => strip(new THREE.IcosahedronGeometry(0.024, 0).scale(1.6, 0.5, 1)).translate(-0.280 + i * 0.094, 0.234 + (i % 3) * 0.002, -1.050 - (i % 2) * 0.030))), grassMat, root);
+  put(merged(Array.from({ length: 16 }, (_, i) => { const k = ((i * 7) % 16) / 15; const big = 0.7 + ((i * 5) % 7) * 0.13; return strip(new THREE.IcosahedronGeometry(0.030, 0).scale(1.9 * big, 0.55, 0.9 * big)).rotateZ(((i * 3) % 5) * 0.12 - 0.24).rotateY(i * 1.9).translate(-0.300 + k * 0.600, 0.236, -1.062 - ((i * 11) % 6) * 0.007); })), grassMat, root);
   put(merged(both((s) => [box(0.092, 0.050, 0.016, s * 0.240, 0.330, -1.342, 0.004), box(0.020, 0.016, 0.060, s * 0.240, 0.330, -1.316, 0.002)])), MAT.plastic, root);
   put(rod([-S.x + 0.002, 0.330, -1.326], [S.x - 0.002, 0.330, -1.326], 0.0060, 6), MAT.steel, root); // what they are bolted to
   for (const s of [1, -1]) put(plate(roundedOutline(0.080, 0.038, 0.008, 2), 0, 0.008, 0.002).rotateY(Math.PI).translate(s * 0.240, 0.330, -1.349), MAT.tail, root, 'tailLight');

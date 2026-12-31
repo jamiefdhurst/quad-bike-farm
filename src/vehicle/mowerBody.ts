@@ -50,15 +50,15 @@ export const MOWER_NOSE = [
   { y: 0.546, front: 0.846, half: 0.172, back: 0.690 },
   { y: 0.538, front: 0.824, half: 0.166, back: 0.686 }, // and under them the four ribs, set back
 ] as const;
-export const MOWER_GRILLE = { top: 0.530, foot: 0.354, front: [0.812, 0.738], half: [0.164, 0.142], back: [0.690, 0.672], ribs: 4 } as const;
+export const MOWER_GRILLE = { top: 0.530, foot: 0.354, front: [0.812, 0.738], half: [0.164, 0.136], back: [0.690, 0.672], ribs: 4 } as const;
 /** The lamps, side by side in the nose with the badge between: where each one's middle is, and its size. */
 export const MOWER_LAMP = { x: 0.118, y: 0.630, z: 0.862, w: 0.084, h: 0.082 } as const;
 
 /** The tower's side plate and the tunnel's behind it, in one: from the top of the tower's back round by its front. */
 export const MOWER_TOWER: { side: Line; x: number; back: Line } = {
   x: 0.146,
-  side: [[-0.046, 0.872], [0.020, 0.905], [0.075, 0.800], [0.158, 0.680], [0.228, 0.600], [0.238, 0.545], [0.196, 0.462], [0.186, 0.384], [-0.600, 0.384], [-0.600, 0.552], [-0.020, 0.560], [0.000, 0.640]],
-  back: [[-0.046, 0.872], [0.000, 0.640], [-0.020, 0.560]],
+  side: [[-0.046, 0.856], [0.020, 0.886], [0.075, 0.800], [0.158, 0.680], [0.228, 0.600], [0.238, 0.545], [0.196, 0.462], [0.186, 0.384], [-0.600, 0.384], [-0.600, 0.552], [-0.020, 0.560], [0.000, 0.640]],
+  back: [[-0.044, 0.862], [0.000, 0.640], [-0.020, 0.560]],
 };
 /** The black moulding on its top, front to back from the bonnet to over the tower's back: [z, y]. */
 export const MOWER_TOP: Line = [[0.162, 0.866], [0.140, 0.893], [0.108, 0.922], [0.070, 0.930], [0.020, 0.914], [-0.040, 0.886], [-0.054, 0.876], [-0.054, 0.862]];
@@ -89,13 +89,13 @@ export const MOWER_STEER = { base: [0, 0.8, 0.09], tilt: 0.4, length: 0.22, whee
 /** The cutter deck: a pan 38 inches across, round in front. `z` is where its group stands. */
 export const MOWER_DECK = { z: 0.05, half: 0.470, front: 0.265, back: -0.252, top: 0.225, foot: 0.085 } as const;
 /** The height lever outside the right footboard, from its foot in the notched plate up to its knob. */
-export const MOWER_HEIGHT = { foot: [-0.372, 0.180, -0.080], bend: [-0.392, 0.330, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
+export const MOWER_HEIGHT = { foot: [-0.372, 0.250, -0.084], bend: [-0.392, 0.330, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
 
 /** The sweeper behind, and the net collector it throws into, whose sides are cut 32 cm shorter than the real one's so that it is no longer than the game takes it to be. */
 export const MOWER_SWEEPER = {
   x: 0.360,
   side: [[-0.735, 0.300], [-0.715, 0.480], [-0.760, 0.560], [-0.930, 0.560], [-0.985, 0.300], [-0.960, 0.190], [-0.900, 0.150], [-0.800, 0.160]],
-  hoop: [[0.345, 0.410, -0.970], [0.345, 0.661, -0.940], [0.345, 0.862, -0.795]],
+  hoop: [[0.345, 0.400, -0.944], [0.345, 0.661, -0.938], [0.345, 0.862, -0.795]],
   collector: [[-1.005, 0.250], [-0.990, 0.560], [-1.040, 0.800], [-1.080, 0.838], [-1.250, 0.838], [-1.310, 0.790], [-1.334, 0.620], [-1.334, 0.340], [-1.290, 0.236], [-1.240, 0.222], [-1.040, 0.222]],
 } as const satisfies { x: number; side: Line; hoop: readonly Vec3[]; collector: Line };
 
@@ -111,4 +111,4 @@ export const MOWER_FUEL = { cap: [-0.098, 0.916, 0.082], tap: [0.166, 0.500, 0.2
 /** Where the game stands the dash, in the body's own frame (a fixed point): mowerDash.ts sets its panel, its key and its switch out from there. */
 export const MOWER_DASH_AT = { at: [0.1, 0.882, 0.085], tilt: 1.1, scale: 1.7 } as const;
 /** What is on the tower's back, up it from the choke's slot to the switch over the key, and the panel on its top beside the wheel: x to the left, heights off the ground. */
-export const MOWER_FACE = { x: 0.090, choke: 0.690, key: 0.784, rocker: 0.826, panel: [0.082, 0.9125, -0.006], panelTilt: 1.13 } as const;
+export const MOWER_FACE = { x: 0.090, choke: 0.690, key: 0.784, rocker: 0.826, panel: [0.082, 0.9150, -0.004], panelTilt: 1.13 } as const;

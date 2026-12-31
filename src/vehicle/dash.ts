@@ -714,8 +714,8 @@ function buildMower(): Dash {
     ctx.fillRect(118, 24, 64, 32);
     text(ctx, 'HOURS', 136, 30, 3.6, '#b4b4ac', { align: 'center', spacing: 0.3 });
     drum(ctx, 124, 33, L.hours, 8);
-    lamp(ctx, 134, 50, LAMP.red, 'CHARGE', L.charge, { r: 2.6 });
-    lamp(ctx, 164, 50, LAMP.amber, 'BLADE', L.blade, { r: 2.6 });
+    lamp(ctx, 134, 47.4, LAMP.red, 'CHARGE', L.charge, { r: 2.6 });
+    lamp(ctx, 164, 47.4, LAMP.amber, 'BLADE', L.blade, { r: 2.6 });
     makerBadge(ctx, 'ridgeback', 165, 33, 4.6, 26);
   }
   return {
