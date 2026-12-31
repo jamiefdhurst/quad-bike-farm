@@ -4,7 +4,7 @@ import { leaveOutFarOff } from './detail/parts.ts';
 import { mergeStatic } from './quadGeometry.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { buildDash } from './dash.ts';
-import { MOWER_DASH_AT, MOWER_FOOT, MOWER_RIDER, MOWER_STOOD, MOWER_WHEELS } from './mowerBody.ts';
+import { MOWER_DASH_AT, MOWER_FOOT, MOWER_RIDER, MOWER_STOOD, MOWER_SWEEPER, MOWER_TAIL, MOWER_WHEELS } from './mowerBody.ts';
 import { L_PLATE_AT, type KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
 import { addMowerFootrests, addMowerBonnet, addMowerNose, addMowerSeat, addMowerTower, mowerSheet } from './mowerPanels.ts';
@@ -39,6 +39,7 @@ export const MOWER_LAYOUT = {
   topY: wheelY(MOWER_WHEELS.rearR),
   restSag: MOWER_STOOD, // how far its springs go down with it stood on them, as it is drawn (realSizes.ts)
   chassis: { hx: 0.3, hy: 0.2, hz: 0.9, y: 0.3 + MOWER_GROUND_OFFSET },
+  tail: { hx: MOWER_SWEEPER.x, hy: 0.3, hz: (MOWER_TAIL - 0.9) / 2, y: 0.6 + MOWER_GROUND_OFFSET, z: -(MOWER_TAIL + 0.9) / 2 }, // the sweeper and its collector, for people to walk round
 };
 
 /** The invisible box you look at to get on. */

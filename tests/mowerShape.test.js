@@ -98,6 +98,19 @@ describe('the mower’s shape, off photos of real ones', () => {
     near(down(0.150, -0.795), 0.862, 'the hoop over the sweeper');
   });
 
+  it('has its collector as long as the real one, all round its steel sides', () => {
+    const x = 0.3585; // in the thickness of a side, 3 mm of steel at 0.36
+    for (const s of [1, -1]) {
+      for (const [y, z] of [[0.308, -1.661], [0.386, -1.674], [0.453, -1.674], [0.519, -1.659], [0.630, -1.610], [0.729, -1.575]]) near(meets([s * x, y, -3], [0, 0, 1])?.[2], z, `its back at ${y}`);
+      for (const [y, z] of [[0.583, -1.105], [0.656, -1.112], [0.736, -1.124]]) near(meets([s * x, y, -0.90], [0, 0, -1])?.[2], z, `its front at ${y}`);
+      for (const [z, y] of [[-1.209, 0.851], [-1.322, 0.844], [-1.462, 0.833]]) near(meets([s * x, 1.5, z], [0, -1, 0])?.[1], y, `its top at ${z}`);
+      for (const [z, y] of [[-1.200, 0.226], [-1.311, 0.224], [-1.523, 0.225]]) near(meets([s * x, 0.01, z], [0, 1, 0])?.[1], y, `its foot at ${z}`);
+    }
+    const net = (z) => down(0, z);
+    near(net(-1.020), 0.645, 'the net slung down from its top to the sweeper'); // off its edge in the photo
+    near(net(-1.350), 0.835, 'the net over its top');
+  });
+
   it('is as long, as high at the wheel and as long between its wheels as the published size and the photos have it', () => {
     const box = new THREE.Box3();
     for (const y of [0.33, 0.35, 0.58, 0.60, 0.62]) box.expandByPoint(new THREE.Vector3(0, y, back(0, y) ?? 0));

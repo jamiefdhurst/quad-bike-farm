@@ -91,15 +91,18 @@ export const MOWER_DECK = { z: 0.05, half: 0.470, front: 0.265, back: -0.252, to
 /** The height lever outside the right footboard, from its foot in the notched plate up to its knob. */
 export const MOWER_HEIGHT = { foot: [-0.372, 0.300, -0.084], bend: [-0.392, 0.375, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
 
-/** The sweeper behind, and the net collector it throws into, whose sides are cut 32 cm shorter than the real one's so that it is no longer than the game takes it to be. */
+/** The sweeper behind, and the net collector it throws into, as long as the real one: its sides' outline and, slung between them, its net, from the sweeper's hood up over the top, down the back and under. */
 export const MOWER_SWEEPER = {
   x: 0.360,
   side: [[-0.776, 0.562], [-0.830, 0.462], [-0.908, 0.411], [-0.979, 0.342], [-1.018, 0.278], [-1.020, 0.225], [-0.988, 0.186], [-0.942, 0.171], [-0.852, 0.170], [-0.783, 0.181], [-0.766, 0.270], [-0.780, 0.342], [-0.713, 0.456], [-0.714, 0.500]],
   /** The upright plate behind its side that the hoop and the collector's arm are bolted to. */
   arm: [[-0.860, 0.462], [-0.901, 0.531], [-1.079, 0.531], [-1.093, 0.427], [-1.068, 0.313], [-1.092, 0.205], [-1.078, 0.178], [-1.045, 0.176], [-1.010, 0.196], [-0.960, 0.327]],
   hoop: [[0.345, 0.400, -0.944], [0.345, 0.661, -0.938], [0.345, 0.862, -0.795]],
-  collector: [[-1.005, 0.250], [-0.990, 0.560], [-1.040, 0.800], [-1.080, 0.838], [-1.250, 0.838], [-1.310, 0.790], [-1.334, 0.620], [-1.334, 0.340], [-1.290, 0.236], [-1.240, 0.222], [-1.040, 0.222]],
-} as const satisfies { x: number; side: Line; arm: Line; hoop: readonly Vec3[]; collector: Line };
+  collector: [[-1.067, 0.300], [-1.098, 0.491], [-1.105, 0.583], [-1.112, 0.656], [-1.124, 0.736], [-1.136, 0.803], [-1.167, 0.838], [-1.209, 0.851], [-1.322, 0.844], [-1.462, 0.833], [-1.517, 0.809], [-1.575, 0.729], [-1.610, 0.630], [-1.659, 0.519], [-1.674, 0.453], [-1.674, 0.386], [-1.661, 0.308], [-1.604, 0.249], [-1.523, 0.225], [-1.311, 0.224], [-1.164, 0.226], [-1.110, 0.246]],
+  net: [[-0.826, 0.472], [-0.888, 0.516], [-1.055, 0.690], [-1.150, 0.824], [-1.206, 0.848], [-1.322, 0.842], [-1.458, 0.831], [-1.514, 0.806], [-1.571, 0.728], [-1.606, 0.630], [-1.655, 0.518], [-1.670, 0.452], [-1.670, 0.386], [-1.657, 0.310], [-1.602, 0.253], [-1.523, 0.229], [-1.164, 0.230]],
+} as const satisfies { x: number; side: Line; arm: Line; hoop: readonly Vec3[]; collector: Line; net: Line };
+/** How far behind its middle the collector's back is: what people walk round (mowerModel.ts). */
+export const MOWER_TAIL = 1.68;
 
 /** Where the rider sits and the camera, after the other vehicles, in the body's own frame; `drop` is how far down onto the seat a girl goes, up here, as it is higher than the old one. */
 export const MOWER_RIDER = { y: 0.64, z: -0.22, camera: 1.4, drop: -0.150 };

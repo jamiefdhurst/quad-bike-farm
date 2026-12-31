@@ -1204,9 +1204,10 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     const terrain = this.world.terrain.collider.handle;
     const own = this.collider.handle;
     const bike = quad.physics.collider.handle;
+    const tail = quad.physics.tail?.collider.handle; // the mower's collector
     const hit = this.physics.castRay(ray, distance, true, undefined, undefined, undefined, undefined, (c) => {
       // Following you, your quad isn't an obstacle: she keeps her gap from it anyway.
-      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== this.probeIgnore && !towedBy(this.trailers?.() ?? [], c.handle, quad);
+      return c.handle !== terrain && c.handle !== own && c.handle !== bike && c.handle !== tail && c.handle !== this.probeIgnore && !towedBy(this.trailers?.() ?? [], c.handle, quad);
     });
     return hit ? (hit.timeOfImpact ?? hit.toi ?? NaN) : Infinity; // a hit always has one of the two, by the Rapier version
   },

@@ -3,7 +3,7 @@
 
 import type * as R from '@dimforge/rapier3d';
 
-const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
+export const NO_CONTACT_FORCES = 0xffff0000; // in every solver group, pushes against none
 const BOX_BOTTOM = 0.2; // above the axle's ground: high enough to clear the grass, low enough that a ray at knee height hits it
 const BOX_TOP = 1.0;
 
