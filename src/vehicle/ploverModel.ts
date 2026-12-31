@@ -3,7 +3,7 @@ import { MAT as SHARED, addHeadlightBeams, addTailLights } from './quadModel.ts'
 import { mergeStatic } from './quadGeometry.ts';
 import { OWN_PLATES } from './ownPlates.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
-import { PLOVER_BARS_AT, PLOVER_PEGS, PLOVER_RIDER, PLOVER_STOOD, PLOVER_WHEELS } from './ploverBody.ts';
+import { PLOVER_BARS_AT, PLOVER_PEGS, PLOVER_RIDER, PLOVER_WHEELS } from './ploverBody.ts';
 import type { KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
 import { addPloverFrame, addPloverPegs, addPloverStand, blackenStandSpring, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings, posePloverStand } from './ploverChassis.ts';
@@ -36,7 +36,6 @@ export const PLOVER_LAYOUT = {
     { name: 'wheel_rl', x: 0, z: PLOVER_WHEELS.rearZ, front: false },
   ],
   topY: wheelY,
-  restSag: PLOVER_STOOD, // how far its springs go down with it stood on them, for its ad's picture (vehiclePictures.ts) and its size (realSizes.ts)
   chassis: { hx: 0.18, hy: 0.25, hz: 0.75, y: 0.22 },
 };
 

@@ -130,6 +130,17 @@ describe('the old bike’s centre stand', () => {
     isUp(q.model);
   });
 
+  it('has the still merge put the bike back whole for all of its swing, and leaves it be after (#1402)', () => {
+    const { q, run } = plover();
+    run(2);
+    expect(q.stirred()).toBe(false);
+    q.towed = true; // (which stirs nothing itself)
+    const stirs = [];
+    run(1, () => stirs.push([q.stand.moving, q.stirred()]));
+    expect(stirs.filter(([moving]) => moving).length).toBeGreaterThan(15);
+    for (const [moving, stirred] of stirs) expect(stirred).toBe(moving);
+  });
+
   it('stays down while it is worked on at the bench', () => {
     const { q, run } = plover();
     run(2);

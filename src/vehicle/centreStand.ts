@@ -2,6 +2,7 @@
 // along, towed, carried or on its side. Pure logic, no Three.js: quad.ts says what is being done to the bike, and the model poses the stand
 // (`userData.stand`, ploverChassis.ts). It is only drawn: a parked bike is held up by the balance in bikeLean.ts, with its stand down or up.
 
+// Fixed, not tuned in the panel: a foot's push and a spring's pull.
 const SWING_SECONDS = 0.4; // from right up to right down
 const STILL_SPEED = 0.25; // m/s: any faster and it is being moved
 const STILL_SECONDS = 0.3; // how long it has been still before the stand goes down, so that it doesn't flap at a nudge
@@ -12,7 +13,7 @@ export interface StandState {
   ridden: boolean;
   /** someone on foot is wheeling it along */
   pushed: boolean;
-  /** it is being towed, or held on a trailer or the rolling road */
+  /** it is being towed, or held on a trailer */
   carried: boolean;
   /** it is on its side */
   tipped: boolean;

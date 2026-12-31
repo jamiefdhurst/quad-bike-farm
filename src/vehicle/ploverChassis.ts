@@ -247,7 +247,7 @@ export function posePloverStand(stand: THREE.Object3D, down: number, wheelY: rea
   const { frontZ, rearZ } = PLOVER_WHEELS;
   const ground = THREE.MathUtils.lerp(wheelY[1], wheelY[0], (S.z - rearZ) / (frontZ - rearZ)) - R;
   const reach = S.long * Math.max(0, Math.cos(turn)) + S.r; // how far under its pivot it comes
-  const fit = THREE.MathUtils.clamp((S.y - ground) / reach, 0.6, 1 + 0.12 * down); // down, it follows the springs and the ground a little either way
+  const fit = THREE.MathUtils.clamp((S.y - ground) / reach, 0.6, 1 + 0.6 * down); // down, it follows the springs and the ground; with them hanging, as in its ad's picture, it is as long as the real one
   stand.rotation.x = turn;
   stand.scale.set(1, fit, fit);
 }
