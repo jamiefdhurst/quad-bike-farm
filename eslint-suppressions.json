@@ -701,7 +701,7 @@
   },
   "src/vehicle/torModel.ts": {
     "farm/material-from-kit": {
-      "count": 13
+      "count": 9
     }
   },
   "src/vehicle/tractorModel.ts": {

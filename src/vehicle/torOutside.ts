@@ -510,7 +510,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     heads([0.66, 0.76, 0.86, 0.96, 1.06, 1.2].flatMap((y) => [[sideX(y) - 0.016, y, z - proud]]), [0, 0, -1], 0.01, MAT.galv);
     heads([0.66, 0.76, 0.86, 0.96, 1.06, 1.2].map((y) => [sideX(y) + proud, y, z + 0.018]), [1, 0, 0], 0.01, MAT.galv);
     for (const s of [-1, 1]) {
-      box(0.345, 0.044, 0.05, MAT.galv, s * 0.6345, 1.2275, z + 0.02, root, undefined, 0.004);
+      box(0.348, 0.044, 0.05, MAT.galv, s * 0.633, 1.2275, z + 0.02, root, undefined, 0.004);
       // The plate the tailgate's pin goes through, the pin on its short chain, and the hook beside it.
       box(0.075, 0.1, 0.008, MAT.galv, s * 0.505, 1.151, z - 0.003);
       box(0.018, 0.034, 0.03, MAT.galv, s * 0.476, 1.152, z - 0.018, root, undefined, 0.003);
@@ -570,7 +570,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     fit(w, 0.036, 0.022, paint, 0, h - 0.047, 0, 0.004);
     for (const x of [-G.half + 0.016, 0, G.half - 0.016]) fit(x ? 0.032 : 0.05, h - 0.06, x ? 0.022 : 0.026, paint, x, h / 2 - 0.015, 0, x ? 0.004 : 0.007);
     if (!passing) for (const x of [-0.31, 0, 0.31]) for (const [y, z, c] of [[h - 0.088, -0.004, 0.02], [h - 0.1, -0.02, 0.008]]) fit(0.034, c === 0.02 ? 0.03 : 0.026, c === 0.02 ? 0.028 : 0.006, paint, x, y, z); // the three hooks for a sheet's rope
-    for (const s of [-1, 1]) fit(0.15, 0.05, 0.02, paint, s * (G.half - 0.055), 0.057, -0.0045, 0.005).rotation.z = s * 0.75; // the pressing's cut corners
+    for (const s of [-1, 1]) fit(0.13, 0.05, 0.02, paint, s * (G.half - 0.08), 0.062, -0.0045, 0.005).rotation.z = s * 0.75; // the pressing's cut corners
     fit(w, 0.036, 0.036, MAT.galv, 0, h - 0.018, 0.006, 0.005); // the rail along its top
     for (const s of [-1, 1]) {
       fit(0.03, 0.34, 0.012, MAT.galv, s * 0.425, 0.155, -0.015, 0.003); // the hinge's strap up its face

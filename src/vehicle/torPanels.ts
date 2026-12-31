@@ -232,12 +232,12 @@ function wing(): Panel {
   return whole;
 }
 
-/** The shadow line round each of the two plates pressed in a wing's face, which their few millimetres don't show from every side. */
+/** The shadow line round the plate pressed in a wing's face, which its few millimetres don't show from every side. */
 function lampSeams(): Panel {
   const { plate: [p0, p1, q0, q1] } = TOR_LAMPS;
   const loop = oblong(p0, q0, p1, q1, 0.05);
   const face = TOR_FRONT.wingFace;
-  return sheet([0, 0.0022].map((by) => ringAt(loop, (x, y) => [x + Math.sign(x - (p0 + p1) / 2) * by, y + Math.sign(y - (q0 + q1) / 2) * by, face + 0.0012])), () => [0, 0, 1]);
+  return sheet([0, 0.0045].map((by) => ringAt(loop, (x, y) => [x + Math.sign(x - (p0 + p1) / 2) * by, y + Math.sign(y - (q0 + q1) / 2) * by, face + 0.0012])), () => [0, 0, 1]);
 }
 
 // The bonnet: a lid with its edges rolled over, wider at the back.
