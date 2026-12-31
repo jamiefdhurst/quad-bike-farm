@@ -25,6 +25,8 @@ const net = roadNetwork(LAYOUT);
 const reach = laneReach(gate, (x, z) => net.onRoad('lane', x, z));
 const plan = entrancePlan(gate, reach);
 const f = plan.frame;
+/** Which way each piece of its litter is turned, as main dealt them before #1567 parted two weeds. */
+const LITTER_YAWS = ['3.431353', '4.576303', '0.374291', '4.005675', '1.005264', '4.914113', '0.624825', '4.039048', '5.261585', '4.679610'];
 
 describe('where the lane entrance stands', () => {
   it('is the pit\'s shut lane gate at plan (885, 110), with the lane\'s tarmac about 17 m out', () => {
@@ -83,6 +85,13 @@ describe('where the lane entrance stands', () => {
     const inHedge = plan.litter.filter((l) => Math.abs(l.u - ENTRANCE.hedge.u) < 1.5 && Math.abs(l.v) >= ENTRANCE.hedge.from && Math.abs(l.v) <= ENTRANCE.hedge.to);
     expect(inHedge.length).toBeGreaterThanOrEqual(4);
     expect(inHedge.some((l) => l.y > 0.5)).toBe(true); // snagged up in it, not only at its foot
+  });
+  it('stands no weed on top of another, the nettle and the cow parsley by the gate post among them, and leaves the litter where it was (#1567)', () => {
+    plan.weeds.forEach((w, i) => {
+      for (const o of plan.weeds.slice(0, i)) expect(Math.hypot(w.x - o.x, w.z - o.z), `${w.kind} and ${o.kind} at ${w.u.toFixed(2)}, ${w.v.toFixed(2)}`).toBeGreaterThan(0.2);
+      expect(f.at(w.u, w.v)).toEqual({ x: w.x, z: w.z });
+    });
+    expect(plan.litter.map((l) => l.yaw.toFixed(6))).toEqual(LITTER_YAWS); // dealt straight after the weeds, so a number more or less would turn it
   });
   it('washes chippings onto the lane\'s near half, and nothing else stands on its tarmac', () => {
     const onLane = plan.gravel.filter((g) => g.onLane);

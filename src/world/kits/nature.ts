@@ -380,9 +380,9 @@ function paintNettle(g: CanvasRenderingContext2D, rnd: () => number): void {
       }
     }
     const { p: [tx, ty], a: ta } = sprigAt(stem, 1);
-    for (const off of [-1.25, 1.2, -0.55, 0.6]) { // the young leaves at the top, held up and out round the growing tip
-      const l = (Math.abs(off) > 1 ? 0.045 : 0.034) + rnd() * 0.012;
-      veined(bentLine(tx, ty - 0.006, ta + off + (rnd() - 0.5) * 0.3, l, 0.6, 6), l, 0.34, 6);
+    for (const off of [-1.35, 1.25, -0.4, 0.5]) { // the young leaves at the top, held up and out round the growing tip
+      const l = (Math.abs(off) > 1 ? 0.042 : 0.03) + rnd() * 0.012;
+      veined(bentLine(tx, ty - 0.006, ta + off + (rnd() - 0.5) * 0.3, l, 0.6, 6), l, 0.27, 6);
     }
   }
 }
@@ -1062,7 +1062,7 @@ function drawLandmarkLeaves(
 export function drawMoorPage(g: CanvasRenderingContext2D, w = MOOR_PAGE_WIDTH, h = MOOR_PAGE_HEIGHT): void {
   g.clearRect(0, 0, w, h);
   g.fillStyle = '#ffffff';
-  g.fillRect((WHITE_UV[0] - 0.008) * w, 0, 0.016 * w, h); // round the one point it is read at (`coloured`), not its whole column: at 10 m the dock's leaf and the nettle on either side took it in as a white line (#1567)
+  g.fillRect((WHITE_UV[0] - 0.008) * w, (WHITE_UV[1] - 0.016) * h, 0.016 * w, 0.032 * h); // round the one point it is read at (`coloured`), not its whole column: at 10 m the dock's leaf and the nettle on either side took it in as a white line (#1567)
   const seededRnd = (seed: number): (() => number) => { let v = seed; return () => ((v = (v * 16807) % 2147483647) - 1) / 2147483646; };
   const inColumn = (k: MoorColumn, draw: (bw: number) => void): void => {
     const x0 = MOOR_PAGE[k][0] * w;
@@ -1618,6 +1618,8 @@ function raisedTussock(random: Random, { height, blades, width, straw }: { heigh
 export function cottonHeadModel(): THREE.BufferGeometry {
   const heads = [0, 1, 2].map((k) => strip({ y: -1, yaw: (k * Math.PI) / 3, len: 2, width: 2, lean: 0, droop: 0, segs: 1, col: 'cotton', taper: 0 }));
   const stalk = strip({ y: -12, len: 11.2, width: 0.07, lean: 0, droop: 0, segs: 1, col: 'white', taper: 0, shade: '#6f7f3c' }); // down to the tuft it stands over
+  const plain = stalk.getAttribute('uv');
+  for (let i = 0; i < plain.count; i++) plain.setXY(i, WHITE_UV[0], WHITE_UV[1]); // one point of the white patch, as `coloured` has it, not up its whole column (#1567)
   const geo = merge([...heads, stalk]);
   const normal = geo.getAttribute('normal');
   for (let i = 0; i < normal.count; i++) normal.setXYZ(i, 0, 1, 0);
