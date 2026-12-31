@@ -748,6 +748,31 @@ describe('specks: parts too small on the screen to see', () => {
     for (let i = 0; i < 25; i++) far.update(at(500), 1, true);
     expect(v.bolt.layers.isEnabled(0)).toBe(true);
   });
+  it('draws a part again that was left out before it went from one thing to another: a far-off girl\'s helmet as she gets on a quad and rides up, or off it', () => {
+    const v = vehicle(0);
+    const girl = new THREE.Group();
+    const [shell, strap] = [box(0.17), box(0.02)]; // spheres of 15 and 2 cm
+    girl.add(shell, strap);
+    const scene = sceneWith(v.g, girl);
+    scene.updateMatrixWorld(true);
+    const far = new FarDetail(scene, params);
+    far.pixelsPerRadian = PPR;
+    const look = (x, times = 1) => { for (let i = 0; i < times; i++) far.update(at(x), 1, true); };
+    const drawn = () => [shell, strap].map((m) => m.layers.isEnabled(0));
+    look(120);
+    expect(drawn()).toEqual([false, false]);
+    look(85); // 1.1 points: past the threshold but inside the margin, so it stays out
+    expect(drawn()).toEqual([false, false]);
+    v.g.add(girl);
+    look(85, 25);
+    look(5);
+    expect(drawn(), 'on the quad beside you').toEqual([true, true]);
+    look(120);
+    expect(drawn()).toEqual([false, false]);
+    scene.add(girl);
+    look(5);
+    expect(drawn(), 'off it beside you').toEqual([true, true]);
+  });
   it('leaves the set pieces, the barn\'s props and the camera to their own rules', () => {
     for (const name of [SET_PIECE_NAMES[0], BARN_PROP_NAMES[0]]) {
       const g = new THREE.Group();
