@@ -553,7 +553,7 @@ export const FARM = {
     },
     {
       q: 'Can I park on the village pavement?',
-      a: `You can. The pavements stand a kerb's height above the street, so a wheel bumps up onto one and drops off it again, and a car or quad left half on the pavement sits with those wheels up on the paving. Where the car park opens onto the street, and at the garage's way in and way out, the kerb is dropped, so you drive straight in. Parked anywhere on the roads, the pavements, the car park or the garage's forecourt, the tyres rest on the tarmac or the concrete you see rather than sinking into it.`,
+      a: `You can. The pavements stand a kerb's height above the street, so a wheel bumps up onto one and drops off it again, and a car or quad left half on the pavement sits with those wheels up on the paving. Where the car park opens onto the street, and at the garage's way in and way out, the kerb is dropped, so you drive straight in. Parked anywhere on the roads, the pavements, the car park, the garage's forecourt or the paving in front of the pub, the shop and the cottages, the tyres rest on what you see rather than sinking into it.`,
       tip: 'The village pavements have a real kerb: your wheels bump up onto them.',
     },
     {

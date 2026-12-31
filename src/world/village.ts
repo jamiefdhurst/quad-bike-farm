@@ -10,7 +10,7 @@ import { mouthDistance, mouthKerbLine, mouthLift, mouthOver, mouthReach, warning
 import { kerbSlope, laneFootway, type FootwayStation } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
-import { FRONT_GARDEN, houseToWorld, laneGardenBox } from './houseGarden.ts';
+import { FRONT_GARDEN, houseToWorld } from './houseGarden.ts';
 import { frontPaving, pavingLiftAt, UNDER_PAVEMENT } from './villageFronts.ts';
 import { gardenPaving } from './streetGardens.ts';
 
