@@ -1524,3 +1524,9 @@ Split from #1895 with Jamie's yes, 21 December 2026. Nothing told a session what
 - **What failed.** Of the 17 failed unit runs whose branch could still be compared, the tests whose imports reach the change were about 600 of 1,204 files for a usual branch, so running "related" first is half the run. At least five named a speed test, and others a test that reads the whole source (`keyWords`, `glossary`, `kitsByThing`), which no import leads to.
 - **The order.** The changed tests, the last run's failures and the whole-source tests go first, then the rest, then the two speed tests alone. Every file still runs, once.
 - **Not done.** The rest isn't stopped at its first failure: that would show one fault a run, and each fix starts the run again. Failures in the smoke test (20 of the 59) aren't helped by this but for the rebase and the recheck.
+
+## Failures a branch can't have caused aren't chased (31 December 2026)
+
+- **Why.** A branch that changed only the certifying tool failed GitHub twice, once on the village 0.07% over its triangles and once on the browser's audio stopping and coming back, and hours went on failures that said nothing of it. Jamie: "all these stupid little transient errors shouldn't flake out on every build, this is where we're here for ages".
+- **The rule.** Such a failure is run again once and reported. One seen before has its check put right in a small PR of its own. The game's own code throwing is still traced.
+- **The audio error on GitHub** is a warning when every context that failed is running again by the end. The runners have no sound card, and it has failed Smoke play there at least three times with no cause found (#2015). It still fails on the Mac, or when the sound doesn't come back.

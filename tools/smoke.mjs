@@ -46,7 +46,7 @@ import { STILL_FRAMES, checkProgramWork, installProgramCounter } from './program
 import { KINDS, builtSummary, checkBuilt, installBuildCounter, readBuilt, seedRandom, startCounting } from './builtInPlay.mjs';
 import { dealtDifferences, dealtHoles, dealtLine, dealtSummary } from './smokeDealt.mjs';
 import { installPlacedWatch, placedLines } from './smokePlaced.mjs';
-import { deviceFailuresFor, installSoundWatch, readSoundWatch, soundErrorLines } from './smokeSound.mjs';
+import { deviceFailuresFor, forgetBrowserLines, installSoundWatch, readSoundWatch, soundErrorLines, soundRecovered } from './smokeSound.mjs';
 
 const SECONDS = Number(process.env.SMOKE_SECONDS || 20);
 const MADE_TO_RUN_SECONDS = 60; // how long, in the game's time, the girls have to choose and the radio to be heard; only a failure waits this long (#770)
@@ -120,6 +120,12 @@ async function run() {
   const t0 = Date.now();
   const seen = new Map();
   const note = (k) => seen.set(k, (seen.get(k) || 0) + 1);
+  // The sound's own errors fail the run, but on GitHub, which has no sound card, one the sound came back from is only said (smokeSound.mjs).
+  const noteSound = (sound, lines) => {
+    if (!soundRecovered(sound, process.env.CI)) return lines.forEach(note);
+    forgetBrowserLines(seen, sound.errors.length);
+    for (const l of lines) console.log(`warning, not a failure: ${l}`);
+  };
   const page = await browser.newPage();
   await page.setViewport({ width: 320, height: 200 });
   page.on('pageerror', (e) => note(`page error: ${e.message} @ ${(e.stack || '').split('\n').slice(1, 3).join(' | ').trim()}`));
@@ -198,7 +204,7 @@ async function run() {
   const sound = await page.evaluate(readSoundWatch);
   // On a Mac, the audio server's own failures since the page began to load say when it was the device (smokeSound.mjs, #2192); read only after an error.
   const device = deviceFailuresFor(sound);
-  for (const l of soundErrorLines(sound, device)) note(l); // as well as the browser's own console.error, never instead
+  noteSound(sound, soundErrorLines(sound, device)); // as well as the browser's own console.error, never instead
   const guarded = await page.evaluate(() => game.guard.summary());
   for (const g of guarded) note(`feature ${g.name} threw ${g.count}x: ${g.message}`);
   const ran = await page.evaluate(() => game.firstFrameDone === true);
@@ -217,7 +223,7 @@ async function run() {
     for (const l of close) process.env.CI ? console.log(`close to its floor: ${l}`) : note(`reach: ${l}`);
   } else console.log('reached: not measured (it needs the dev server: SMOKE_DEV=1)');
   await page.close();
-  if (dealt) await loadAgain(dealt, note);
+  if (dealt) await loadAgain(dealt, note, noteSound);
   const bad = [...seen].map(([k, n]) => `${n}x ${k}`);
   const did = [LOADS && 'the frame budget', PLAYS && 'every action, ride and scene', LOADS && PHASES.map((p) => p.name).join(', then '), LOADS && 'the seed loaded again'].filter(Boolean).join('; ');
   console.log(`${bad.length ? 'FAIL' : 'ok  '} ${PART || 'both parts'}: ${did} (loaded in ${Math.round((loaded - t0) / 1000)} s, ${Math.round((Date.now() - loaded) / 1000)} s played)${bad.length ? '\n  ' + bad.join('\n  ') : ''}`);
@@ -226,7 +232,7 @@ async function run() {
 
 // The same farm loaded again in a browser of its own, so nothing saved carries over, must deal what the first load did (#1893): the
 // fleet and where each was parked, the date and the weather, the girls' clothes and what each has in mind. Only to Ready, before any play.
-async function loadAgain(first, note) {
+async function loadAgain(first, note, noteSound) {
   for (const h of dealtHoles(first)) note(`what the seed dealt can't be compared: ${h}`);
   // The first load's own seed, so a SMOKE_QUERY with none (which makes a new seed each load) compares the same farm.
   const query = new URLSearchParams(QUERY);
@@ -250,7 +256,7 @@ async function loadAgain(first, note) {
     for (const d of diffs) note(`dealt differently on a second load of the seed: ${d}`);
     const sound = await page.evaluate(readSoundWatch);
     const device = deviceFailuresFor(sound);
-    for (const l of soundErrorLines(sound, device)) note(`${l}, on the second load`);
+    noteSound(sound, soundErrorLines(sound, device).map((l) => `${l}, on the second load`));
   } finally {
     await context.close();
   }

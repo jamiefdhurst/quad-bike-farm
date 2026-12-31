@@ -67,6 +67,28 @@ export function soundErrorLines({ errors, states, since }, device = []) {
   });
 }
 
+/** Chrome's own words for a context's error, as the console gives them. */
+const BROWSER_WORDS = 'The AudioContext encountered an error from the audio device or the WebAudio renderer';
+
+/**
+ * Whether the sound's errors are only a warning: on GitHub (`ci`), whose runners have no sound card, when every context that failed was running
+ * again by the end (Jamie, 31 December 2026: "all these stupid little transient errors shouldn't flake out on every build"). Off GitHub, or with a
+ * context still not running, they fail the run as they did.
+ */
+export const soundRecovered = ({ errors, states }, ci) => Boolean(ci) && errors.length > 0 && errors.every((e) => states[e.context] === 'running');
+
+/** Takes the browser's own line for each of `count` recovered errors out of what a run noted (`seen`, a line to its count), and no other line. */
+export function forgetBrowserLines(seen, count) {
+  let left = count;
+  for (const [line, n] of [...seen]) {
+    if (!left || !line.startsWith('console.error') || !line.includes(BROWSER_WORDS)) continue;
+    const taken = Math.min(n, left);
+    left -= taken;
+    if (n > taken) seen.set(line, n - taken);
+    else seen.delete(line);
+  }
+}
+
 /** The audio server's failures for a page's errors (readSoundWatch), read from when the page began to load, and only after an error: [] with
  * none, so a run with working sound pays nothing. Used for both of the smoke test's loads. */
 export function deviceFailuresFor(sound, read = readDeviceFailures) {
