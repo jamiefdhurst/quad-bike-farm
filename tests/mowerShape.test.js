@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { REAL_SIZES } from '../src/vehicle/detail/realSizes.ts';
 
-// The mower's shape against the points measured off photos of real ones (#2342): seven cameras worked out together with the wheelbase as the rule, every point in
+// The mower's shape against the points measured off photos of real ones (#2342): seven cameras worked out together with the published length as the rule, every point in
 // metres off the ground as it stands in play. A ray from outside meets the model within 2 cm of where the photos have it. What the game fixes somewhere else (the
 // tower 5 cm further forward for the driver's legs, the mudguards out over its wider wheels) says so beside its number.
 
@@ -70,18 +70,30 @@ describe('the mower’s shape, off photos of real ones', () => {
       near(down(s * 0.200, 0.232), 0.406, 'its front flap');
       near(down(s * 0.280, -0.500), 0.540, 'the mudguard');
       near(inward(s, 0.341, -0.05), 0.300, 'the outside edge of the board');
+      near(inward(s, 0.537, -0.500), 0.462, 'the outside edge of the mudguard'); // 0.353 on the real one: ours covers the handling's wider track and tyres
     }
+  });
+
+  it('has its seat where the driver sits', () => {
+    near(down(0, -0.330), 0.694, 'the cushion'); // 4 cm lower and 20 cm further forward than the real one, where the game has the driver
+    const seat = [model.getObjectByName('seat')];
+    let top = -Infinity;
+    for (let z = -0.62; z < -0.50; z += 0.004) top = Math.max(top, meets([0, 1.4, z], [0, -1, 0], seat)?.[1] ?? 0);
+    near(top, 0.955, 'the top of its back');
   });
 
   it('has a deck 38 inches across, round in front', () => {
     const deck = [model.getObjectByName('deck')];
-    for (const s of [1, -1]) near(meets([s, 0.15, 0.05], [-s, 0, 0], deck)[0] * s, (0.965 / 2) * LIFE, 'its side');
-    near(meets([0.1, 0.13, 1], [0, 0, -1], deck)[2], 0.300, 'its front'); // 4 cm further forward than the real one's, clear of our bigger back tyres
-    expect(meets([0.36, 0.13, 1], [0, 0, -1], deck)[2]).toBeLessThan(0.24);
+    for (const s of [1, -1]) near(meets([s, 0.20, 0.05], [-s, 0, 0], deck)[0] * s, (0.965 / 2) * LIFE, 'its side');
+    near(meets([0.1, 0.18, 1], [0, 0, -1], deck)[2], 0.300, 'its front'); // 4 cm further forward than the real one's, clear of our bigger back tyres
+    near(meets([0.467, 0, 0.05], [0, 1, 0], deck)[1], 0.135, 'its foot');
+    expect(meets([0.36, 0.18, 1], [0, 0, -1], deck)[2]).toBeLessThan(0.24);
   });
 
   it('has the sweeper’s hoop and the collector’s sides where the photos have them', () => {
     near(inward(1, 0.400, -0.850), 0.360, "the sweeper's side");
+    near(inward(1, 0.200, -0.860), 0.360, 'its drum');
+    near(inward(1, 0.500, -1.000), 0.3565, 'the plate the hoop is bolted to');
     near(inward(1, 0.500, -1.150), 0.360, "the collector's side");
     near(down(0.150, -0.795), 0.862, 'the hoop over the sweeper');
   });

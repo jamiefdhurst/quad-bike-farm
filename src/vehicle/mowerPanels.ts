@@ -58,7 +58,7 @@ function bonnetNet(): Vec3[][] {
     const out = MOWER_SWAGE.out * (k < 0.05 ? 0 : 1);
     const S = MOWER_SWAGE.y;
     const section: [number, number][] = [
-      [0, crown + 0.003], [half * 0.45, crown + 0.0025], [half - 0.046, crown], [half - 0.022, crown - 0.004], [half - 0.007, crown - 0.013], [half - 0.001, crown - 0.027], [half, crown - 0.044],
+      [0, crown + 0.003], [half * 0.45, crown + 0.0025], [half - 0.050, crown - 0.001], [half - 0.028, crown - 0.007], [half - 0.012, crown - 0.018], [half - 0.003, crown - 0.032], [half, crown - 0.050],
       [half, S + 0.010], [half + 0.002, S + 0.004], [half + out - 0.002, S - 0.003], [half + out, S - 0.009], [half + out + 0.001, low + 0.012], [half + out - 0.004, low + 0.002], [half + out - 0.014, low],
     ];
     return section.map(([x, y]): Vec3 => [x, y, mix(lineAt(MOWER_BONNET_BACK, y), mix(B.front[0], B.front[1], (B.crown[1] - y) / (B.crown[1] - B.low[1])), k)]);
@@ -85,7 +85,7 @@ export function addMowerBonnet(root: THREE.Object3D, black: THREE.Material, hole
   const edge = [...seal, ...over];
   put(bentTube([...edge, ...edge.slice().reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0062, { bend: 0.02, steps: 2, radial: 6 }), black, root);
   bonnet.updateMatrixWorld(true);
-  stickers(root, sheet, [1, -1].map((s) => stuck(sheet.stripe[s > 0 ? 0 : 1], 0.560, bonnet, [s * 0.4, 0.7765, 0.442], [-s, 0, 0], [0, 0.058 * s, -s], [6, 2])));
+  stickers(root, sheet, [1, -1].map((s) => stuck(sheet.stripe[s > 0 ? 0 : 1], 0.560, bonnet, [s * 0.4, 0.7825, 0.442], [-s, 0, 0], [0, 0.058 * s, -s], [6, 2])));
 }
 
 // The nose ------------------------------------------------------------------------
@@ -148,13 +148,12 @@ export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint
     box(0.220, 0.088, 0.300, 0, 0.602, -0.330, 0.004), box(0.250, 0.014, 0.320, 0, 0.560, -0.330, 0.003),
   ]), paint, root);
   const L = [...MOWER_TOP].reverse();
-  const cap = fairNet(L.map(([z, y]): Vec3[] => [[0, y + 0.002, z], [0.062, y + 0.0015, z], [0.112, y, z], [0.131, y - 0.005, z], [0.1425, y - 0.016, z], z > 0.13 || z < -0.05 ? [0.1450, y - 0.022, z] : [0.1485, y - 0.034, z]]), { along: 1, across: 1 });
+  const cap = fairNet(L.map(([z, y]): Vec3[] => [[0, y + 0.002, z], [0.062, y + 0.0015, z], [0.112, y, z], [0.131, y - 0.005, z], [0.1425, y - 0.016, z], z > 0.13 || z < -0.05 ? [0.1445, y - 0.018, z] : [0.1485, y - 0.034, z]]), { along: 1, across: 1 });
   // Its side runs on down between the tower's plate and the bonnet.
   const band: Vec3[][] = [[[0.1436, 0.880, 0.002], [0.1425, 0.903, 0.064], [0.1385, 0.890, 0.128]], ...[[0.014, 0.866, 0.146], [0.050, 0.830, 0.148], [0.075, 0.800, 0.150], [0.086, 0.785, 0.147], [0.158, 0.680, 0.196], [0.226, 0.602, 0.240]].map(([z, y, to]): Vec3[] => [[0.1440, y, z - 0.004], [0.1436, y, (z + to) / 2], [0.1385, y, to]])];
   const top = put(merged([
     bothSides(merged([netSkin(cap, { crease: 0.7 }), turnedEdge(cap, 'first', { thick: 0.003, back: 0.006 }), turnedEdge(cap, 'end', { thick: 0.003, back: 0.006 }), netSkin(band)])),
-    // Two ridges moulded along it each side of the column, and the cover on the tunnel with the handle to lift it by.
-    ...[1, -1].map((s) => bentTube(MOWER_TOP.slice(1, 6).map(([z, y]): Vec3 => [s * 0.052, y + 0.0005, z]), 0.0045, { bend: 0.02, steps: 1, radial: 5 })),
+    // The cover on the tunnel with the handle to lift it by.
     box(0.200, 0.012, 0.150, 0, 0.5635, -0.108, 0.004), ...[-0.066, 0.066].map((x) => box(0.012, 0.030, 0.014, x, 0.580, -0.128, 0.003)), rod([-0.070, 0.596, -0.128], [0.070, 0.596, -0.128], 0.0085, 8),
     ...[-0.146, -0.130, -0.082, -0.066].map((z) => rib(0.170, 0.003, 0.005, 0, 0.5705, z)),
   ]), black, root);
@@ -165,7 +164,7 @@ export function addMowerTower(root: THREE.Object3D, black: THREE.Material, paint
     ...Array.from({ length: 8 }, (_, i) => rib(0.004, 0.012, 0.006, 0.0296, 0, 0).rotateY((i / 8) * Math.PI * 2).translate(cx, cy + 0.0135, cz)),
   ]), black, root);
   // Along the foot of the tunnel, the fold it is bolted down by, with the bolts, and the two that hold its front plate.
-  put(bothSides(merged([[0.410, -0.440], [0.410, -0.180], [0.410, 0.060], [0.640, 0.075], [0.760, 0.020]].flatMap(([y, z]) => [turned([0.1445, y, z], [1, y, z], [[0.0085, 0], [0.0085, 0.005], [0.0060, 0.0075], [0.0001, 0.008]], 7)]))), steel, root).userData.farOff = true;
+  put(bothSides(merged([[0.424, -0.440], [0.424, -0.180], [0.424, 0.060], [0.640, 0.075], [0.760, 0.020]].flatMap(([y, z]) => [turned([0.1445, y, z], [1, y, z], [[0.0085, 0], [0.0085, 0.005], [0.0060, 0.0075], [0.0001, 0.008]], 7)]))), steel, root).userData.farOff = true;
   for (const m of [body, top]) m.updateMatrixWorld(true);
   const wide = 0.205;
   stickers(root, sheet, [
@@ -200,6 +199,7 @@ export function addMowerFootrests(root: THREE.Object3D, MAT: MatSet, paint: THRE
   const guard: Vec3[][] = [M.z1, M.z0].map((z): Vec3[] => [[M.x0, M.y, z], [M.x1 - 0.004, M.y, z], [M.x1, M.y - 0.004, z], [M.x1, M.y - M.lip, z]]);
   put(bothSides(merged([
     thinPanel(board, { edges: ['last', 'end'], thick: 0.002, back: 0.010, crease: 0.12 }), thinPanel(guard, { edges: ['end'], thick: 0.002, back: 0.010, crease: 0.9 }),
+    box(0.014, 0.062, 0.330, 0.152, 0.373, -0.0725, 0.002), // its inner edge, turned up against the tunnel and bolted there
     // The flap turned down across the front of the board, and across the back of the mudguard.
     netSkin([[under(B.front.inner, 0.024), under(B.front.outer, 0.024)], [B.front.inner, B.front.outer]], { flip: true }), netSkin([[[M.x0, M.y - 0.026, M.z1], [M.x1, M.y - 0.026, M.z1]], [[M.x0, M.y, M.z1], [M.x1, M.y, M.z1]]]),
   ])), paint, root);

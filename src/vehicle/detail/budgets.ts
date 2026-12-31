@@ -6,7 +6,7 @@ import type { Kit } from '../../world/kits/catalogue.ts';
 export const TRIANGLE_BUDGETS = {
   quad: 65000, // the five quads, the kids' quad and the loan
   small: 38000, // the mini moto and the three-wheeler (was 35k; the toothed sprockets and link-by-link chain of #48 are 2k to 3k on each)
-  clipper: 60000, // the ride-on mower: a deck, a box and a bonnet, but nothing small or fussy
+  clipper: 60000, // the ride-on mower: a deck, a collector and a bonnet, but nothing small or fussy
   hartley: 70000,
   yak: 100000, // was 80k: its two bays (#924), the engine under the bed and the cooling under the bonnet, as the Tor, the Crag and the cars have
   big: 100000, // the Tor, the Crag and the cars

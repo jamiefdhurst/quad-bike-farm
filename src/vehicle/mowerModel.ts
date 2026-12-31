@@ -160,7 +160,7 @@ export function buildMowerModel({ bodyColor = 0x2f5f35, dashStyle = 'mower' }: {
   mergeStatic(seat);
   for (const n of ['deck', 'heightLever', 'steeringWheel', 'bladeLever']) { const g = root.getObjectByName(n); if (g) mergeStatic(g); }
   // From across the farm its mats, knobs, bolts, belt, hoses and clippings can't be told apart, so they are left out there with the other vehicles' (world/farDetail.ts).
-  leaveOutFarOff(root, [MAT.plastic, MAT.steel, MAT.rubber, MAT.chrome, grassMat]);
+  leaveOutFarOff(root, [MAT.plastic, MAT.steel, MAT.rubber, MAT.chrome, MAT.engine, MAT.engineDark, grassMat]);
   const wheel = root.getObjectByName('steeringWheel');
   wheel?.traverse((o) => { if (o instanceof THREE.Mesh && o.material === MAT.plastic) o.userData.farOff = false; }); // but not its steering wheel
   ageBike(root, [paint], -MOWER_STOOD);

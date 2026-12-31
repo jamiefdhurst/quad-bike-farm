@@ -39,8 +39,8 @@ function addBarrel(root: THREE.Object3D, MAT: MatSet): void {
   mark('airFilter', 0.112, 0.600, 0.470);
   mark('intakeBoot', 0.062, 0.496, 0.415);
   mark('throttleCable', 0.112, 0.508, 0.352);
-  mark('beltCover', 0, 0.302, 0.330); // the drive belt's pulley under the engine, and the belt round it (#1466)
-  mark('driveBelt', 0, 0.280, 0.330);
+  mark('beltCover', 0, 0.347, 0.330); // the drive belt's pulley under the engine, and the belt round it (#1466)
+  mark('driveBelt', 0, 0.334, 0.330);
   mark('dipstickLoop', -0.112, 0.634, 0.262);
   mark('rockerCover', 0, 0.554, 0.585);
   mark('valveAdjusters', 0.040, 0.548, 0.565);
@@ -102,7 +102,9 @@ export function addMowerEngine(root: THREE.Object3D, MAT: MatSet, rust: THREE.Ma
   // The pull start: its cord brought out low on the right under the bonnet, through an eye on a strap, to a T handle.
   put(merged([box(0.004, 0.130, 0.022, -0.1470, 0.446, 0.440, 0.001), new THREE.TorusGeometry(0.0085, 0.0028, 5, 10).rotateY(Math.PI / 2).translate(-0.1500, 0.500, 0.440)]), MAT.steel, root);
   put(merged([cableGeometry([[-0.080, 0.670, 0.262], [-0.124, 0.560, 0.400], [-0.150, 0.500, 0.440], [-0.172, 0.500, 0.440]], 0.0026, { sag: 0.004, steps: 3, radial: 5 })]), MAT.rubber, root, 'pullCord');
-  put(merged([turned([-0.158, 0.500, 0.440], [-1, 0.500, 0.440], [[0.0060, 0], [0.0095, 0.006], [0.0095, 0.014], [0.0001, 0.015]], 8), box(0.020, 0.021, 0.086, -0.1800, 0.500, 0.440, 0.007)]), MAT.plastic, root, 'pullHandle');
+  const handle = put(merged([turned([0.022, 0, 0], [-1, 0, 0], [[0.0060, 0], [0.0095, 0.006], [0.0095, 0.014], [0.0001, 0.015]], 8), box(0.020, 0.021, 0.086, 0, 0, 0, 0.007)]), MAT.plastic, root, 'pullHandle');
+  handle.position.set(-0.180, 0.500, 0.440);
+  handle.userData.named = true; // where a girl stands to pull it, and puts her hand (npc/companionControlHands.ts)
   const lid = new THREE.Mesh(box(0.140, 0.004, 0.200, 0, 0.634, 0.545, 0.001));
   stickers(root, sheet, [stuck(sheet.engine, 0.100, lid, [0, 1, 0.560], [0, -1, 0], [-1, 0, 0], [1, 1])]);
 }

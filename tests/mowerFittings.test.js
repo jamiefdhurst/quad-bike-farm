@@ -4,6 +4,7 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { looseParts } from './helpers/looseParts.js';
 import { isSmallPart } from '../src/world/farDetail.ts';
 import { solids } from './helpers/sitSpots.js';
+import { pullCordAt } from '../src/npc/companionControlHands.ts';
 import { MOWER_STOOD } from '../src/vehicle/mowerBody.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
 import { DEFAULT_VEHICLE_PARAMS } from '../src/vehicle/vehicleParams.ts';
@@ -74,5 +75,10 @@ describe('the mower’s fittings', () => {
     let left = 0;
     model.traverseVisible((o) => { if (o.isMesh && !isSmallPart(o) && !o.userData.farOff) left += (o.geometry.index ?? o.geometry.attributes.position).count / 3; });
     expect(left).toBeLessThanOrEqual(26000);
+  });
+  it('has its pull handle where a girl who has to pull it can find it, out on the right under the bonnet', () => {
+    const at = pullCordAt({ model, engine: { params: { pullStart: true, noStarter: true } } });
+    expect(at?.x).toBeCloseTo(-0.18, 2);
+    expect(at?.z).toBeCloseTo(0.44, 2);
   });
 });

@@ -26,7 +26,7 @@ export function buildMowerSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean
   const [r, h] = front ? [W.frontRim, W.frontW / 2] : [W.rearRim, W.rearW / 2];
   put(tyre(front), MAT.rubber, spin);
   const face: [number, number][] = [[r + 0.004, h - 0.026], [r + 0.014, h - 0.018], [r + 0.007, h - 0.012], [r - 0.004, h - 0.014], [r - 0.010, h - 0.026], [r - 0.013, h - 0.052], [r * 0.70, h - 0.056], [r * 0.58, h - 0.044], [0.034, h - 0.042], [0.030, h - 0.034], [0.0001, h - 0.034]];
-  put(merged([1, -1].map((s) => strip(toCreasedNormals(lathe(s > 0 ? face : face.map(([a, b]): [number, number] => [a, -b]).reverse(), 22), 0.6).rotateZ(-Math.PI / 2)))), rimMat, spin);
+  put(merged([1, -1].map((s) => strip(toCreasedNormals(lathe(s > 0 ? face : face.map(([a, b]): [number, number] => [a, -b]).reverse(), 18), 0.6).rotateZ(-Math.PI / 2)))), rimMat, spin);
   const x = (d: number): number => side * (h - d);
   put(merged([
     turned([x(0.036), 0, 0], [x(0.036) + side, 0, 0], [[0.0210, 0], [0.0205, 0.018], [0.0150, 0.025], [0.0001, 0.026]], 12),
@@ -115,18 +115,18 @@ export function addMowerDeck(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
   const top = (by: number, y: number, k: number): Vec3[] => at(by, y).map(([x, , z]): Vec3 => [x * k, y, z * k]);
   const round = (r: number, y: number, z: number, from: number): Vec3[] => Array.from({ length: 9 }, (_, i) => { const a = from + (i / 8) * Math.PI; return [r * Math.cos(a), y, z + r * Math.sin(a)]; });
   const belt = [...round(0.1015, D.top + 0.038, -0.010, Math.PI), ...round(0.0455, D.top + 0.059, 0.280, 0)];
-  const rows = [at(0.010, D.foot + 0.001), at(0.001, D.foot), at(0, D.foot + 0.006), at(0.0045, D.foot + 0.012), at(0.005, D.top - 0.011), at(0.0075, D.top - 0.003), at(0.014, D.top), top(0.024, D.top, 0.7), top(0.024, D.top + 0.002, 0.30)];
+  const rows = [at(0.010, D.foot + 0.001), at(0.001, D.foot), at(0, D.foot + 0.006), at(0.0045, D.foot + 0.012), at(0.005, D.top - 0.060), at(0.0080, D.top - 0.050), at(0.018, D.top - 0.044), top(0.024, D.top - 0.004, 0.84), top(0.024, D.top, 0.78), top(0.024, D.top + 0.002, 0.30)];
   put(bothSides(merged([
     netSkin(rows, { crease: 0.5, flip: true }), netSkin([rows[rows.length - 1], rows[rows.length - 1].map((): Vec3 => [0, D.top + 0.002, 0])], { flip: true }),
-    netSkin([at(0.010, D.foot + 0.001), at(0.012, D.top - 0.030), top(0.030, D.top - 0.012, 0.02)], { crease: 0.5 }), // its inside
+    netSkin([at(0.010, D.foot + 0.001), at(0.012, D.top - 0.066), top(0.024, D.top - 0.012, 0.76), top(0.030, D.top - 0.012, 0.02)], { crease: 0.5 }), // its inside
   ])), paint, pan);
   put(merged([
     // The turret the blades' spindle stands in, the guard round the pulley, and the hangers.
     turned([0, D.top, -0.010], [0, 1, -0.010], [[0.165, 0], [0.158, 0.010], [0.120, 0.014], [0.060, 0.016]], 20),
     ...[1, -1].map((s) => turned([s * 0.225, D.top - 0.001, -0.010], [s * 0.225, 1, -0.010], [[0.052, 0], [0.050, 0.008], [0.030, 0.011], [0.028, 0.026], [0.0001, 0.027]], 14)), // over each blade's bearing
     ...[0.6, 2.1, 3.9, 5.4].map((a) => rib(0.020, 0.056, 0.006, 0, 0.028, 0.132).applyMatrix4(new THREE.Matrix4().makeRotationY(a)).translate(0, D.top + 0.010, -0.010)),
-    ...[1, -1].flatMap((s) => [box(0.008, 0.052, 0.040, s * 0.205, D.top + 0.022, 0.115, 0.0015), box(0.008, 0.052, 0.040, s * 0.205, D.top + 0.022, -0.150, 0.0015)]),
-    ...[1, -1].map((s) => rod([s * 0.200, D.top + 0.036, 0.115], [s * 0.150, 0.350, 0.470], 0.0085, 7)), // the arms it hangs by, up to the frame
+    ...[1, -1].flatMap((s) => [box(0.008, 0.034, 0.040, s * 0.205, D.top + 0.013, 0.115, 0.0015), box(0.008, 0.034, 0.040, s * 0.205, D.top + 0.013, -0.150, 0.0015)]),
+    ...[1, -1].map((s) => rod([s * 0.200, D.top + 0.018, 0.115], [s * 0.150, 0.350, 0.470], 0.0085, 7)), // the arms it hangs by, up to the frame
   ]), paint, pan);
   put(merged([
     turned([0, D.top + 0.012, -0.010], [0, 1, -0.010], [[0.030, 0], [0.030, 0.012], [0.112, 0.014], [0.112, 0.018], [0.098, 0.022], [0.098, 0.030], [0.112, 0.034], [0.112, 0.038], [0.034, 0.040], [0.030, 0.048], [0.0001, 0.048]], 22),
@@ -134,26 +134,26 @@ export function addMowerDeck(root: THREE.Object3D, MAT: MatSet, paint: THREE.Mat
     turned([0, D.top + 0.050, 0.280], [0, 1, 0.280], [[0.050, 0], [0.050, 0.003], [0.042, 0.006], [0.042, 0.012], [0.050, 0.015], [0.050, 0.018], [0.0001, 0.019]], 14),
   ]), MAT.plastic, pan);
   put(merged([
-    ...[1, -1].flatMap((s) => [[0.395, D.back + 0.020]].flatMap(([x, z]) => [rod([s * x - 0.0220, 0.058, z + Math.sign(z) * 0.034], [s * x + 0.0220, 0.058, z + Math.sign(z) * 0.034], 0.0280, 12)])),
+    ...[1, -1].flatMap((s) => [[0.395, D.back + 0.020]].flatMap(([x, z]) => [rod([s * x - 0.0220, D.foot - 0.027, z + Math.sign(z) * 0.034], [s * x + 0.0220, D.foot - 0.027, z + Math.sign(z) * 0.034], 0.0280, 12)])),
   ]), MAT.rubber, pan);
   put(merged([
-    ...[1, -1].flatMap((s) => [[0.395, D.back + 0.020]].flatMap(([x, z]) => [-1, 1].map((e) => box(0.0035, 0.060, 0.030, s * x + e * 0.0235, 0.082, z + Math.sign(z) * 0.026, 0.001)))),
+    ...[1, -1].flatMap((s) => [[0.395, D.back + 0.020]].flatMap(([x, z]) => [-1, 1].map((e) => box(0.0035, 0.060, 0.030, s * x + e * 0.0235, D.foot - 0.003, z + Math.sign(z) * 0.026, 0.001)))),
     ...[1, -1].flatMap((s) => [box(0.410, 0.005, 0.050, s * 0.215, D.foot + 0.020, -0.010, 0.001), rod([s * 0.215, D.foot + 0.016, -0.010], [s * 0.215, D.top, -0.010], 0.0160, 8)]), // the two blades
-    ...[1, -1].flatMap((s) => [0.115, -0.150].map((z) => hexBolt([s * 0.209, D.top + 0.034, z], [s * 0.219, D.top + 0.034, z], 0.0085))), rod([-0.150, 0.350, 0.130], [0.150, 0.350, 0.130], 0.0080, 7), ...[1, -1].map((s) => rod([s * 0.152, 0.350, 0.130], [s * 0.205, D.top + 0.030, 0.115], 0.0070, 6)),
+    ...[1, -1].flatMap((s) => [0.115, -0.150].map((z) => hexBolt([s * 0.209, D.top + 0.016, z], [s * 0.219, D.top + 0.016, z], 0.0085))), rod([-0.150, 0.350, 0.130], [0.150, 0.350, 0.130], 0.0080, 7), ...[1, -1].map((s) => rod([s * 0.152, 0.350, 0.130], [s * 0.205, D.top + 0.016, 0.115], 0.0070, 6)),
   ]), MAT.steel, pan);
-  // Cut grass caked round its foot, thickest where it comes out on the right.
-  const caked = Array.from({ length: 16 }, (_, i) => {
-    const line = at(0.004, 0);
-    const [x, , z] = line[2 + ((i * 5) % (line.length - 4))];
-    const s = i % 3 === 0 ? 1 : -1;
-    const big = Math.abs(x) > 0.33 && z < 0 ? 0.35 : 0.6 + ((i * 7) % 5) * 0.14; // (small by the little wheels)
-    return strip(new THREE.IcosahedronGeometry(0.020, 0).scale(1.1 * big, 0.42 * big, 1.1 * big)).translate(s * x * 0.985, D.foot + 0.004, z * 0.985);
+  // Cut grass caked round its foot in one uneven crust, thickest at the back where it is thrown out, and thinning to nothing in places.
+  const line = at(0, 0).filter(([x]) => x >= 0);
+  const crust = [1, -1].map((s) => {
+    const dense = new THREE.CatmullRomCurve3(line.map(([x, , z]) => new THREE.Vector3(Math.abs(x), 0, z)), false, 'catmullrom', 0.2).getSpacedPoints(44);
+    const rough = (i: number, k: number): number => 0.5 + 0.5 * Math.sin(i * 1.7 + k * 2.3 + s) * Math.sin(i * 0.61 + k);
+    const net = dense.map((p, i): Vec3[] => {
+      const out = p.clone().setY(0).normalize();
+      const thick = Math.min(1, i / 3, (44 - i) / 3) * (0.35 + 0.65 * rough(i, 0));
+      return [[-0.004, -0.004], [0.002 + 0.008 * thick * rough(i, 1), -0.006], [0.003 + 0.010 * thick, 0.006 + 0.004 * rough(i, 2)], [-0.003, 0.010 + 0.024 * thick * rough(i, 3)]].map(([o, y]): Vec3 => [s * (p.x + out.x * o), D.foot + y, p.z + out.z * o]);
+    });
+    return bothSides(netSkin(net, { crease: 1 }));
   });
-  const dropped = Array.from({ length: 14 }, (_, i) => { // and what has dropped on its top
-    const big = 0.5 + ((i * 7) % 5) * 0.16;
-    return strip(new THREE.IcosahedronGeometry(0.014, 0).scale(1.6 * big, 0.3 * big, big)).rotateY(i * 1.9).translate((i % 2 ? 1 : -1) * (0.175 + ((i * 5) % 7) * 0.024), D.top + 0.001, -0.150 + ((i * 11) % 14) * 0.022);
-  });
-  put(merged([...caked, ...dropped]), grassMat, pan);
+  put(merged(crust), grassMat, pan);
 }
 
 /** The height lever on the right: a bent steel rod with a black grip, out of a grey plate with a notch cut in it for each height. */
@@ -172,8 +172,8 @@ export function addMowerHeightLever(root: THREE.Object3D, MAT: MatSet, galvanise
   put(merged([turned(to(-0.030), to(1), [[0.0001, 0], [0.0080, 0.0005], [0.0090, 0.006], [0.0150, 0.022], [0.0195, 0.040], [0.0190, 0.056], [0.0130, 0.064], [0.0001, 0.066]], 12)]), MAT.plastic, lever);
   // Its plate, the notches round its top edge, and the angle that bolts it to the deck.
   const n = 7;
-  const teeth: [number, number][] = Array.from({ length: n }, (_, i) => { const a = 0.75 + (i / (n - 1)) * 1.35; return [[-0.05, 0.112], [-0.03, 0.098], [0.03, 0.098], [0.05, 0.112]].map(([d, r]): [number, number] => [foot[2] - 0.004 + Math.cos(a + d) * r, 0.172 + Math.sin(a + d) * r]); }).flat();
-  put(merged([facing([[foot[2] + 0.092, 0.2265], ...teeth, [foot[2] - 0.082, 0.2265]], foot[0] + 0.012, 0.004), box(0.044, 0.005, 0.200, foot[0] + 0.030, 0.2285, foot[2] + 0.004, 0.001), ...[-0.082, 0.090].map((z) => hexBolt([foot[0] + 0.036, 0.2300, foot[2] + z], [foot[0] + 0.036, 0.2390, foot[2] + z], 0.0080)), hexBolt([foot[0] - 0.012, foot[1], foot[2]], [foot[0] - 0.022, foot[1], foot[2]], 0.0095), rod([foot[0] - 0.013, foot[1], foot[2]], [foot[0] + 0.030, foot[1], foot[2]], 0.0090, 8)]), galvanised, root);
+  const teeth: [number, number][] = Array.from({ length: n }, (_, i) => { const a = 0.75 + (i / (n - 1)) * 1.35; return [[-0.05, 0.112], [-0.03, 0.098], [0.03, 0.098], [0.05, 0.112]].map(([d, r]): [number, number] => [foot[2] - 0.004 + Math.cos(a + d) * r, foot[1] - 0.064 + Math.sin(a + d) * r]); }).flat();
+  put(merged([facing([[foot[2] + 0.092, MOWER_DECK.top + 0.0015], ...teeth, [foot[2] - 0.082, MOWER_DECK.top + 0.0015]], foot[0] + 0.012, 0.004), box(0.044, 0.030, 0.200, foot[0] + 0.030, MOWER_DECK.top - 0.0090, foot[2] + 0.004, 0.001), ...[-0.082, 0.090].map((z) => hexBolt([foot[0] + 0.036, MOWER_DECK.top + 0.0050, foot[2] + z], [foot[0] + 0.036, MOWER_DECK.top + 0.0140, foot[2] + z], 0.0080)), hexBolt([foot[0] - 0.012, foot[1], foot[2]], [foot[0] - 0.022, foot[1], foot[2]], 0.0095), rod([foot[0] - 0.013, foot[1], foot[2]], [foot[0] + 0.030, foot[1], foot[2]], 0.0090, 8)]), galvanised, root);
 }
 
 // The sweeper and its collector ------------------------------------------------------------
@@ -189,12 +189,12 @@ export function addMowerSweeper(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const both = (g: (s: number) => THREE.BufferGeometry[]): THREE.BufferGeometry[] => [1, -1].flatMap(g);
   const [hx] = S.hoop[0];
   put(merged([
-    ...both((s) => [facing(side, s > 0 ? S.x - 0.003 : -S.x, 0.003), facing(end, s > 0 ? S.x - 0.003 : -S.x, 0.003)]),
+    ...both((s) => [facing(side, s > 0 ? S.x - 0.003 : -S.x, 0.003), facing(S.arm, s > 0 ? S.x - 0.0055 : -S.x + 0.0025, 0.003), facing(end, s > 0 ? S.x - 0.003 : -S.x, 0.003)]),
     // Its hood, open to the back, and the tray under the collector's mouth.
-    netSkin([[-0.985, 0.300], [-0.930, 0.556], [-0.760, 0.556], [-0.717, 0.480], [-0.737, 0.300]].map(([z, y]): Vec3[] => [[-S.x + 0.003, y, z], [S.x - 0.003, y, z]]), { crease: 0.5 }),
+    netSkin([[-0.830, 0.460], [-0.778, 0.558], [-0.716, 0.498], [-0.716, 0.456], [-0.780, 0.342], [-0.769, 0.270], [-0.784, 0.190]].map(([z, y]): Vec3[] => [[-S.x + 0.003, y, z], [S.x - 0.003, y, z]]), { crease: 0.5 }),
     box(S.x * 2, 0.004, 0.120, 0, 0.228, -1.080, 0.001), ...both((s) => [box(0.020, 0.030, 0.150, s * 0.150, 0.350, -0.800, 0.003)]),
     bentTube([...S.hoop.map(([x, y, z]): Vec3 => [x, y, z]), ...[...S.hoop].reverse().map(([x, y, z]): Vec3 => [-x, y, z])], 0.0105, { bend: 0.045, steps: 3, radial: 8 }),
-    ...both((s) => [box(0.005, 0.030, 0.150, s * (S.x + 0.0015), 0.450, -0.985, 0.001)]), // the arm each side that carries the collector
+    ...both((s) => [box(0.007, 0.030, 0.150, s * (S.x + 0.0005), 0.450, -0.985, 0.001)]), // the arm each side that carries the collector
     // The rods along the collector's edges that carry the net.
     ...[[-1.080, 0.834], [-1.250, 0.834], [-1.330, 0.500], [-1.020, 0.560]].map(([z, y]) => rod([-S.x + 0.002, y, z], [S.x - 0.002, y, z], 0.0070, 7)),
   ]), paint, root);
@@ -203,14 +203,14 @@ export function addMowerSweeper(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const net = run.map(([z, y, sag]): Vec3[] => [-1, -0.6, -0.2, 0.2, 0.6, 1].map((k): Vec3 => { const d = sag * (1 - k * k); return [k * (S.x - 0.0022), y - (z > -1.27 ? d : 0), z + (z > -1.27 ? 0 : d)]; }));
   const cloth = netSkin(net, { crease: 1 });
   const { position } = cloth.attributes;
-  cloth.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getY(i) - position.getZ(i)]).flat(), 2));
+  cloth.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: position.count }, (_, i) => [position.getX(i) * 0.35, (position.getY(i) - position.getZ(i)) * 0.35]).flat(), 2));
   put(trimScale(cloth, 'cloth'), netMat, root);
   put(merged([
     rod([-S.x + 0.004, 0.300, -0.860], [S.x - 0.004, 0.300, -0.860], 0.0450, 10), ...Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return rib(S.x * 2 - 0.020, 0.070, 0.012, 0, 0.078, 0).applyMatrix4(new THREE.Matrix4().makeRotationX(a)).translate(0, 0.300, -0.860); }), // its brushes
     ...both((s) => [rod([s * (S.x - 0.004), 0.188, -0.930], [s * (S.x + 0.024), 0.188, -0.930], 0.0480, 14)]), // the rollers it runs on, each side
   ]), MAT.plastic, root);
   put(merged([
-    ...both((s) => [hexBolt([s * S.x, 0.410, -0.944], [s * (S.x + 0.010), 0.410, -0.944], 0.0100), ...[-0.925, -1.045].map((z) => hexBolt([s * (S.x + 0.003), 0.450, z], [s * (S.x + 0.011), 0.450, z], 0.0085)), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), hexBolt([s * S.x, 0.770, -1.092], [s * (S.x + 0.009), 0.770, -1.092], 0.0085), rod([s * (S.x + 0.004), 0.640, -1.120], [s * (S.x + 0.004), 0.330, -1.050], 0.0050, 6)]),
+    ...both((s) => [hexBolt([s * (S.x - 0.004), 0.410, -0.944], [s * (S.x + 0.010), 0.410, -0.944], 0.0100), ...[-0.925, -1.045].map((z) => hexBolt([s * (S.x + 0.003), 0.450, z], [s * (S.x + 0.011), 0.450, z], 0.0085)), hexBolt([s * S.x, 0.300, -0.860], [s * (S.x + 0.012), 0.300, -0.860], 0.0150), hexBolt([s * S.x, 0.770, -1.092], [s * (S.x + 0.009), 0.770, -1.092], 0.0085), rod([s * (S.x + 0.004), 0.640, -1.120], [s * (S.x + 0.004), 0.330, -1.050], 0.0050, 6)]),
     ...both((s) => [rod([s * hx, 0.410, -0.944], [s * (S.x - 0.002), 0.410, -0.944], 0.0080, 6)]),
   ]), MAT.steel, root);
   // What has stuck in its mouth, and a lamp each side at the back.

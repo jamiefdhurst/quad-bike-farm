@@ -1,6 +1,6 @@
 // After a Westwood T1200 garden tractor.
 // The ride-on mower's numbers (#76, built again from photos in #2342): the Ridgeback Clipper 12, a small garden tractor of the late '80s in folded steel. Measured
-// off seven photos of real ones of the one model with their cameras worked out together, the wheelbase as the rule: a real one's is 1,147 mm and the game's
+// off seven photos of real ones of the one model with their cameras worked out together, the published length as the rule: a real one's wheelbase comes out at 1,147 mm and the game's is
 // 1,120, so everything is 0.976 of life size. Pure numbers, no materials, so a test can check them (tests/mowerShape.test.js). +z is forward and +x the rider's left.
 // Heights are off the ground as it stands in play, but for what the game fixes in the body's own frame (MOWER_STEER, MOWER_RIDER, MOWER_FOOT): the springs sit
 // down by MOWER_STOOD under its weight, and mowerModel.ts lifts all the rest by that.
@@ -37,8 +37,8 @@ export const MOWER_HUMP = { z0: 0.165, z1: 0.330, half: 0.058, high: 0.016 } as 
 
 /** The top of the black nose, the left half of it from the middle out and round to its back edge: where it meets the bonnet, and the two rows it rounds over by. */
 export const MOWER_NOSE_TOP: readonly (readonly Vec3[])[] = [
-  [[0, 0.846, 0.766], [0.086, 0.846, 0.766], [0.130, 0.844, 0.766], [0.156, 0.838, 0.766], [0.168, 0.826, 0.764], [0.172, 0.812, 0.761], [0.172, 0.800, 0.758]],
-  [[0, 0.838, 0.808], [0.080, 0.838, 0.807], [0.122, 0.836, 0.801], [0.151, 0.830, 0.790], [0.167, 0.819, 0.777], [0.172, 0.806, 0.766], [0.1725, 0.792, 0.756]],
+  [[0, 0.846, 0.766], [0.086, 0.846, 0.766], [0.122, 0.8445, 0.766], [0.144, 0.8385, 0.766], [0.160, 0.8275, 0.764], [0.169, 0.8135, 0.761], [0.172, 0.7955, 0.757]],
+  [[0, 0.838, 0.808], [0.080, 0.838, 0.807], [0.122, 0.836, 0.801], [0.148, 0.829, 0.790], [0.164, 0.816, 0.777], [0.171, 0.803, 0.766], [0.1725, 0.792, 0.756]],
   [[0, 0.815, 0.826], [0.080, 0.815, 0.825], [0.130, 0.814, 0.819], [0.158, 0.811, 0.804], [0.171, 0.804, 0.784], [0.1735, 0.796, 0.768], [0.1735, 0.782, 0.753]],
 ];
 /** And on down, ring by ring: how far forward it is in the middle, its half-width, and where its back edge is on the side. */
@@ -87,17 +87,19 @@ export const MOWER_FOOT = { x: 0.225, y: 0.394, z0: 0.090, z1: -0.235, w: 0.15 }
 export const MOWER_STEER = { base: [0, 0.8, 0.09], tilt: 0.4, length: 0.22, wheelR: 0.17 };
 
 /** The cutter deck: a pan 38 inches across, round in front. `z` is where its group stands. */
-export const MOWER_DECK = { z: 0.05, half: 0.470, front: 0.265, back: -0.252, top: 0.225, foot: 0.085 } as const;
+export const MOWER_DECK = { z: 0.05, half: 0.470, front: 0.265, back: -0.252, top: 0.275, foot: 0.135 } as const;
 /** The height lever outside the right footboard, from its foot in the notched plate up to its knob. */
-export const MOWER_HEIGHT = { foot: [-0.372, 0.250, -0.084], bend: [-0.392, 0.330, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
+export const MOWER_HEIGHT = { foot: [-0.372, 0.300, -0.084], bend: [-0.392, 0.375, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
 
 /** The sweeper behind, and the net collector it throws into, whose sides are cut 32 cm shorter than the real one's so that it is no longer than the game takes it to be. */
 export const MOWER_SWEEPER = {
   x: 0.360,
-  side: [[-0.735, 0.300], [-0.715, 0.480], [-0.760, 0.560], [-0.930, 0.560], [-0.985, 0.300], [-0.960, 0.190], [-0.900, 0.150], [-0.800, 0.160]],
+  side: [[-0.776, 0.562], [-0.830, 0.462], [-0.908, 0.411], [-0.979, 0.342], [-1.018, 0.278], [-1.020, 0.225], [-0.988, 0.186], [-0.942, 0.171], [-0.852, 0.170], [-0.783, 0.181], [-0.766, 0.270], [-0.780, 0.342], [-0.713, 0.456], [-0.714, 0.500]],
+  /** The upright plate behind its side that the hoop and the collector's arm are bolted to. */
+  arm: [[-0.860, 0.462], [-0.901, 0.531], [-1.079, 0.531], [-1.093, 0.427], [-1.068, 0.313], [-1.092, 0.205], [-1.078, 0.178], [-1.045, 0.176], [-1.010, 0.196], [-0.960, 0.327]],
   hoop: [[0.345, 0.400, -0.944], [0.345, 0.661, -0.938], [0.345, 0.862, -0.795]],
   collector: [[-1.005, 0.250], [-0.990, 0.560], [-1.040, 0.800], [-1.080, 0.838], [-1.250, 0.838], [-1.310, 0.790], [-1.334, 0.620], [-1.334, 0.340], [-1.290, 0.236], [-1.240, 0.222], [-1.040, 0.222]],
-} as const satisfies { x: number; side: Line; hoop: readonly Vec3[]; collector: Line };
+} as const satisfies { x: number; side: Line; arm: Line; hoop: readonly Vec3[]; collector: Line };
 
 /** Where the rider sits and the camera, after the other vehicles, in the body's own frame; `drop` is how far down onto the seat a girl goes, up here, as it is higher than the old one. */
 export const MOWER_RIDER = { y: 0.64, z: -0.22, camera: 1.4, drop: -0.150 };
