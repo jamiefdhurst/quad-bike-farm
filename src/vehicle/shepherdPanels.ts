@@ -169,7 +169,7 @@ function flap(rows: readonly (readonly [number, number, number])[], curl: number
 export function addShepherdFrontFender(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   put(guard(AG_FRONT_FENDER).translate(...BARE), paint, bars, 'frontFender');
   put(merged([
-    flap(AG_FRONT_FLAP, 0.008), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
+    flap(AG_FRONT_FLAP, 0.026), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
     ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2460], [x, 0.486, 0.2220], 0.0065)),
   ]).translate(...BARE), MAT.rubber, bars);
 }
