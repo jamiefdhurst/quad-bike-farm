@@ -80,3 +80,8 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 - **Its scene, `<id>body`,** needs a `besideOwn` setup in `src/debug/sceneSetups.ts`, or it fails on a farm without that vehicle.
 - **Evidence from `tools/cost.mjs`** goes on the issue's list without `run:`, which `issueCheck.mjs post` refuses for it.
 - **Shared code keyed on a flag other vehicles carry** changes them too: hash every other vehicle's vertices on main and on the branch, and compare.
+- **Run `tools/budget.mjs` after every judged round,** not only when the body stands and before certifying: a round's fixes add triangles a few at a time. Run the glossary and kit catalogue tests before certifying too, and edit no tracked file while a certified run is going (the Yak lost two runs to these).
+- **A vehicle that also goes by, or stands in the village,** takes a plainer build of the same numbers (the Tor's `passing`): half the triangles, and the farm's own keeps its rivets.
+- **Lay the photo flat before believing a shape test.** Map each side photo on to the body's side plane with the solved camera and draw the arches and shut lines on it: the test holds only the points you read, and the Tor's arches were read off the inner wing. An arch's green inner bodywork and the sun's highlights count against the outline's score, so sort the misses before giving it (#2345).
+- **A hole's edge faces into the hole:** `fold` in `torPanels.ts` turns an outer edge and `reveal` a window's or a lamp's, or the glass seems to stop short of its frame from inside.
+- **A box behind a rolled edge** pokes through where the edge curves away: check its corners against the curve, not the flat.
