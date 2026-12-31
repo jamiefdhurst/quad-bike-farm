@@ -101,10 +101,10 @@ export function carParkCrossing({ road, eastward, roadHalfWidth: half, curb, car
 export const PAVEMENT_COLS = 5;
 
 /**
- * A metre of pavement as a solid block: its top's corners, and for the street's, into how many parts across it is drawn, each following the ground, and whether
- * each part's two triangles meet along the line from its start's inner corner (or from its outer). `straight` is an end drawn straight across, not on the ground.
+ * A metre of pavement as a solid block: its top's corners, and for the street's, into how many parts across it is drawn, each following the ground.
+ * `straight` is an end drawn straight across, not on the ground.
  */
-export interface PavementBlock { corners: number[][]; cols?: number; fromInner?: boolean; straight?: 'start' | 'end' }
+export interface PavementBlock { corners: number[][]; cols?: number; straight?: 'start' | 'end' }
 
 /**
  * The pavements as solid blocks (#392): one for each metre of each, its top on the drawn paving's four corners there, so a tyre meets the kerb as a
@@ -126,7 +126,7 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
     };
     for (let i = PAVEMENT_FROM; i < pts.length - 1; i++) {
       if (skip(pts[i], i) || skip(pts[i + 1], i + 1) || (S.corner && side === (S.eastward ? -1 : 1) && i < S.corner.joins)) continue; // (the footway is laid as far as there)
-      out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)], cols: PAVEMENT_COLS - 1, fromInner: side < 0 });
+      out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)], cols: PAVEMENT_COLS - 1 });
     }
   }
   // Their ends by the A-road, down the dropped kerbs in two blocks each (#1531), after all the rest, whose order is as it was.
@@ -154,7 +154,7 @@ function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => numb
   // The dropped ends meet the street's own pavement in a row lying as it does, across the ground, and are straight across from there.
   const ends = S.crossing.map(({ run, meets }) => blocks(run).map((b, i): PavementBlock => {
     if (i !== (meets === 'first' ? 0 : run.length - 2)) return b;
-    return { ...b, cols: PAVEMENT_COLS - 1, fromInner: true, straight: meets === 'first' ? 'end' : 'start' };
+    return { ...b, cols: PAVEMENT_COLS - 1, straight: meets === 'first' ? 'end' : 'start' };
   }));
   return [...[...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : [])].flatMap(blocks), ...ends.flat()];
 }

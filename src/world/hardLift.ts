@@ -131,7 +131,7 @@ const BLOCK_OFF = 0.005; // m a block's flat top may lie off the paving drawn ov
  * left a wheel up to 7 cm off what is drawn.
  */
 export function blockStrips(block: PavementBlock, heightAt: HeightAt): Array<PavementBlock & { strip?: boolean }> {
-  const { corners: [i0, o0, i1, o1], cols = 1, fromInner = false, straight } = block;
+  const { corners: [i0, o0, i1, o1], cols = 1, straight } = block;
   /** The paving `t` of the way across one end, from its inner corner to its outer: on the ground there, as high over it as the corners are. */
   const across = (a: number[], b: number[], t: number, bows: boolean): number[] => {
     const at = (k: number): number => a[k] + (b[k] - a[k]) * t;
@@ -150,19 +150,7 @@ export function blockStrips(block: PavementBlock, heightAt: HeightAt): Array<Pav
   while (parts * 2 <= cols && !follows(parts)) parts *= 2;
   if (parts === 1) return [block];
   const step = cols / parts;
-  const strips = Array.from({ length: parts }, (_, k) => [ends[0][k * step], ends[0][(k + 1) * step], ends[1][k * step], ends[1][(k + 1) * step]]);
-  return strips.flatMap((s) => (parts === cols ? quarters(s, fromInner) : [s])).map((s) => ({ corners: s, strip: true }));
-}
-
-const TWIST_OFF = 0.012; // m a strip's flat top may lie off the two triangles drawn over it, where they fold along their shared edge, before it is quartered
-
-/** One part of the paving, its two triangles folded along the line from its start's inner corner to its end's outer (`fromInner`) or the other: itself, or where they fold too far for one flat top, its quarters. */
-function quarters([i0, o0, i1, o1]: number[][], fromInner: boolean): number[][][] {
-  if (Math.abs(i0[1] + o1[1] - o0[1] - i1[1]) / 4 <= TWIST_OFF) return [[i0, o0, i1, o1]];
-  const mid = (a: number[], b: number[]): number[] => a.map((v, k) => (v + b[k]) / 2);
-  const [start, end, inner, outer] = [mid(i0, o0), mid(i1, o1), mid(i0, i1), mid(o0, o1)];
-  const middle = fromInner ? mid(i0, o1) : mid(o0, i1);
-  return [[i0, start, inner, middle], [start, o0, middle, outer], [inner, middle, i1, end], [middle, outer, end, o1]];
+  return Array.from({ length: parts }, (_, k) => ({ corners: [ends[0][k * step], ends[0][(k + 1) * step], ends[1][k * step], ends[1][(k + 1) * step]], strip: true }));
 }
 
 /** The village's pavements as fixed boxes in the physics world, with the ground's friction: what terrain.ts adds beside the heightfield. */
