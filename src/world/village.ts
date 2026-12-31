@@ -11,6 +11,7 @@ import { kerbSlope, laneFootway, type FootwayStation } from './laneFootway.ts';
 import { plateYards } from './footwaySignFace.ts';
 import { frameRect, frameWorld, quarterTurn, type Framed } from './buildingFrame.ts';
 import { FRONT_GARDEN, frontPath, houseToWorld, worldToHouse } from './houseGarden.ts';
+import { GARDEN_FLAGS_LIFT, laneGarden } from './laneGardens.ts';
 import { benchPadAt, frontPaving, pavementEdgeAt, pavingLiftAt, UNDER_PAVEMENT } from './villageFronts.ts';
 import { gardenPaving } from './streetGardens.ts';
 import { BENCH_PAD } from './streetCastings.ts';
@@ -96,17 +97,26 @@ export function carParkCrossing({ road, eastward, roadHalfWidth: half, curb, car
   ];
 }
 
+/** How many points across it each metre of the street's pavement is drawn through (villageProps.ts). */
+export const PAVEMENT_COLS = 5;
+
+/**
+ * A metre of pavement as a solid block: its top's corners, and for the street's, into how many parts across it is drawn, each following the ground, and whether
+ * each part's two triangles meet along the line from its start's inner corner (or from its outer). `straight` is an end drawn straight across, not on the ground.
+ */
+export interface PavementBlock { corners: number[][]; cols?: number; fromInner?: boolean; straight?: 'start' | 'end' }
+
 /**
  * The pavements as solid blocks (#392): one for each metre of each, its top on the drawn paving's four corners there, so a tyre meets the kerb as a
  * step and stands on the paving (the ground's 1 m heightfield could only ramp up across it). [{ corners: [[x, y, z] x4] }] in the order inner start,
  * outer start, inner end, outer end; terrain.ts makes the colliders.
  */
-export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
+export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number, z: number) => number): PavementBlock[] {
   const S = villageShape(layout);
   if (!S) return [];
   const pts = S.road;
   const hw = S.roadHalfWidth;
-  const out: Array<{ corners: number[][] }> = [];
+  const out: PavementBlock[] = [];
   for (const side of [-1, 1]) {
     const skip = pavementSkip(S, side);
     const corner = (p: Heading, o: number): number[] => {
@@ -116,7 +126,7 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
     };
     for (let i = PAVEMENT_FROM; i < pts.length - 1; i++) {
       if (skip(pts[i], i) || skip(pts[i + 1], i + 1) || (S.corner && side === (S.eastward ? -1 : 1) && i < S.corner.joins)) continue; // (the footway is laid as far as there)
-      out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)] });
+      out.push({ corners: [corner(pts[i], side * hw), corner(pts[i], side * S.curb), corner(pts[i + 1], side * hw), corner(pts[i + 1], side * S.curb)], cols: PAVEMENT_COLS - 1, fromInner: side < 0 });
     }
   }
   // Their ends by the A-road, down the dropped kerbs in two blocks each (#1531), after all the rest, whose order is as it was.
@@ -135,12 +145,18 @@ export function pavementBlocks(layout: VillageShapeLayout, heightAt: (x: number,
 }
 
 /** The footway from the lane's bridge round the garage's corner, then the one past the lane's houses, and the pavement's ends by the car park's way in (#1536), as blocks like the pavements' (#1520): one between each two of its stations. */
-function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => number): Array<{ corners: number[][] }> {
+function footwayBlocks(S: VillageShape, heightAt: (x: number, z: number) => number): PavementBlock[] {
   const top = ([x, z]: readonly number[], lift: number): number[] => [x, heightAt(x, z) + lift, z];
-  return [...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : []), ...S.crossing.map((c) => c.run)].flatMap((run) => run.slice(1).map((b, i) => {
+  const blocks = (run: readonly FootwayStation[]): PavementBlock[] => run.slice(1).map((b, i) => {
     const a = run[i];
     return { corners: [top(a.kerb, a.lift), top(a.back, a.lift), top(b.kerb, b.lift), top(b.back, b.lift)] };
+  });
+  // The dropped ends meet the street's own pavement in a row lying as it does, across the ground, and are straight across from there.
+  const ends = S.crossing.map(({ run, meets }) => blocks(run).map((b, i): PavementBlock => {
+    if (i !== (meets === 'first' ? 0 : run.length - 2)) return b;
+    return { ...b, cols: PAVEMENT_COLS - 1, fromInner: true, straight: meets === 'first' ? 'end' : 'start' };
   }));
+  return [...[...(S.corner?.footway ?? []), ...(S.laneWay ? [S.laneWay.run] : [])].flatMap(blocks), ...ends.flat()];
 }
 
 /**
@@ -574,6 +590,8 @@ function buildShape(layout: VillageShapeLayout) {
     if (b.kind !== 'cottage') continue; // the farm's house has its yard before it
     const path = frontPath(b, laneWay);
     inFrame(b, { minX: path.x - path.half, maxX: path.x + path.half, minZ: path.from, maxZ: path.to }, path.lift, (x, z) => !!laneWay && inRect(laneWay.box, x, z) && x >= laneWay.box.minX + CLEAR_OF_KERB);
+    // Its other flags, as a quad can turn off the path inside the gate (#1567); a level slab is a solid of its own.
+    for (const { r, level } of laneGarden(b, gardenDepth(b))?.flags ?? []) if (!level) inFrame(b, r, () => GARDEN_FLAGS_LIFT);
   }
   function drawnLiftAt(x: number, z: number, ground: (x: number, z: number) => number, reach = 0): { on: number, near: number } {
     let on = 0;
