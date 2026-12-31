@@ -7,6 +7,9 @@
 import * as THREE from 'three';
 import { worldBox, canvasTexture } from './outbuildingProps.ts';
 import { galvanisedTexture } from './kits/metal.ts';
+import { band, bentLine, dot, leaf, litFromAbove, sprigAt, type Along } from './kits/nature.ts';
+import { skipDraws } from './propStreams.ts';
+import { stream } from '../core/random.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.ts';
 import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
@@ -22,8 +25,8 @@ export interface LockMaterials { chain: THREE.Material; lock: THREE.Material; da
 export interface EntranceMaterials extends LockMaterials {
   concrete: THREE.MeshStandardMaterial; galv: THREE.MeshStandardMaterial; paint: THREE.MeshStandardMaterial; tape: THREE.MeshStandardMaterial; tapeWhite: THREE.MeshStandardMaterial; earth: THREE.MeshStandardMaterial; heightPlate: THREE.MeshStandardMaterial;
 }
-/** A buddleia's materials. */
-export interface BuddleiaMaterials { stem: THREE.MeshStandardMaterial; leaf: THREE.MeshLambertMaterial; flower: THREE.MeshStandardMaterial; old: THREE.MeshStandardMaterial }
+/** A buddleia's one material: its page, bark and sprays alike. */
+export interface BuddleiaMaterials { bush: THREE.MeshLambertMaterial }
 /** The litter's materials. */
 export interface LitterMaterials { can: THREE.MeshStandardMaterial; packet: THREE.MeshStandardMaterial; bag: THREE.MeshStandardMaterial; bottle: THREE.MeshStandardMaterial }
 /** Where a padlock hangs. */
@@ -275,64 +278,215 @@ export function addSignBoard(
 
 // Plants and litter ---------------------------------------------------------------------------------------------------------------------------
 
-/** Buddleia's long grey-green leaves (a lance on transparent) and its flower spikes (tiny purple florets on a cone), as two textures. */
-export function buddleiaMaterials(): BuddleiaMaterials {
-  const flowers = canvasTexture(64, 128, (ctx, w, h) => {
-    ctx.fillStyle = '#5b3a78';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 520; i++) {
-      const x = (i * 37) % w;
-      const y = (i * 53) % h;
-      ctx.fillStyle = i % 5 === 0 ? '#e0b64a' : i % 2 ? '#9a6cc0' : '#7d52a8'; // lilac florets with their orange eyes
-      ctx.fillRect(x, y, 3, 3);
+/** m: the card a buddleia's shoot is painted on, its foot at the middle of the bottom. */
+const SHOOT = { w: 0.44, h: 0.82 };
+/** The columns of a buddleia's page, across it: a shoot in flower, one gone over to brown, one with leaves alone, and the canes' bark. */
+const BUSH_PAGE = { flower: [0, 0.32], over: [0.32, 0.64], leafy: [0.64, 0.96], bark: [0.965, 1] } as const;
+type ShootKind = 'flower' | 'over' | 'leafy';
+const PAGE = { w: 1024, h: 512, gutter: 6 }; // px: about 1.5 mm to a texel on a shoot, what a screen shows of one from 2 m; a clear gutter round each
+
+/**
+ * One shoot of buddleia from the side, painted in metres: a pale square stem, pairs of long lance leaves set opposite all the way up and arching over at their
+ * tips, grey-green with a pale midrib, one here and there turned to show its felted white underside, and at the tip a long tapering flower head, a smaller one
+ * held close either side of its foot (`flower` lilac, each floret with its orange eye, `over` the brown seed heads that stay on it), or young leaves (`leafy`). After
+ * photographs of Buddleja davidii on Wikimedia Commons.
+ */
+function paintShoot(g: CanvasRenderingContext2D, kind: ShootKind, rnd: () => number): void {
+  const pick = (list: readonly string[]): string => list[Math.floor(rnd() * list.length)] ?? '#ffffff';
+  const top = kind === 'leafy' ? 0.7 : 0.5; // m up it that the leaves stop
+  const stem = bentLine(0, 0, Math.PI / 2, top, 0.06, 8);
+  const lance = (from: Along, side: number, len: number, up: number, droop: number): void => {
+    const line = bentLine(from.p[0], from.p[1], from.a - side * (Math.PI / 2 - up), len, droop, 10);
+    const half = (t: number): number => len * 0.125 * Math.pow(Math.sin(Math.PI * Math.pow(Math.min(1, t), 0.72)), 0.9);
+    const under = rnd() < 0.2;
+    const paint = under ? { fill: '#aab59c', light: '#c3cbb6', rib: '#8b987c' } : { fill: pick(['#46603c', '#4f6a44', '#58744b']), light: pick(['#64815a', '#6e8a62', '#768f69']), rib: '#a3b390' };
+    leaf(g, line, half, { ...paint, teeth: 14, cut: 0.05 });
+    for (let t = 0.16; t < 0.84; t += 0.085) { // its side veins, sunk in it
+      const { p: [x, y], a } = sprigAt(line, t);
+      for (const s of [-1, 1]) band(g, bentLine(x, y, a + s * 0.85, half(t) * 1.05, 0, 2), 0.0016, 0.0008, under ? '#98a48a' : '#456039');
     }
-  });
-  return {
-    stem: new THREE.MeshStandardMaterial({ color: 0x6a5c49, roughness: 0.95 }),
-    leaf: new THREE.MeshLambertMaterial({ map: leafTexture('#6f8466', 2), alphaTest: 0.5, side: THREE.DoubleSide }),
-    flower: new THREE.MeshStandardMaterial({ map: flowers, roughness: 0.9 }),
-    old: new THREE.MeshStandardMaterial({ color: 0x5c4634, roughness: 1 }), // last year's spikes, gone brown
   };
+  const nodes = kind === 'leafy' ? 7 : 5;
+  for (const behind of [true, false]) {
+    if (!behind) band(g, stem, 0.011, 0.005, '#8a8a62');
+    for (let n = 0; n < nodes; n++) {
+      if ((n % 2 === 1) !== behind) continue; // every other pair stands across the first, seen shorter and behind the stem
+      const f = (n + 0.7) / nodes;
+      const at = sprigAt(stem, f);
+      const len = (0.235 - 0.08 * f) * (0.88 + rnd() * 0.24);
+      for (const side of [-1, 1]) lance(at, side, behind ? len * 0.8 : len, (behind ? 0.75 : 0.45) + rnd() * 0.25 + f * 0.2, 0.75 + rnd() * 0.5);
+    }
+  }
+  const tip = sprigAt(stem, 1);
+  if (kind === 'leafy') {
+    for (const [side, up] of [[-1, 1.2], [1, 1.2], [-1, 0.8], [1, 0.8]]) lance(tip, side, 0.08 + rnd() * 0.02, up, 0.3);
+    return;
+  }
+  const tones = kind === 'flower' ? { back: ['#6a4a92', '#5f4286'], front: ['#8f68b8', '#a07cc6', '#b294d2', '#9870bd'], eye: '#e0a24a' } : { back: ['#4d3a28', '#43321f'], front: ['#6d523a', '#7c6044', '#5c4530'], eye: '#8a7050' };
+  const head = (line: readonly Along[], wide: number, count: number): void => { // clusters of florets round a spike, closer and smaller to its tip
+    band(g, line, 0.006, 0.002, kind === 'flower' ? '#7f8a5a' : '#5f4a34');
+    for (let i = 0; i < count; i++) {
+      const t = Math.pow(rnd(), 0.85);
+      const { p: [x, y], a } = sprigAt(line, t);
+      const whorl = 0.8 + 0.2 * Math.cos(t * 60); // in rings up it, so its edge is lumpy and not a smooth cone
+      const half = wide * (1 - t * 0.68) * whorl;
+      const off = (rnd() + rnd() - 1) * half * 1.15;
+      const [fx, fy] = [x - Math.sin(a) * off, y + Math.cos(a) * off];
+      const r = 0.0056 - 0.0016 * t;
+      dot(g, fx, fy, r, pick(i < count * 0.4 ? tones.back : tones.front));
+      if (i > count * 0.6 && t < 0.7) dot(g, fx, fy, r * 0.3, tones.eye);
+    }
+  };
+  for (const side of [-1, 1]) head(bentLine(tip.p[0], tip.p[1] - 0.02, Math.PI / 2 - side * 0.34, 0.1, 0.2, 6), 0.022, 130);
+  head(bentLine(tip.p[0], tip.p[1], Math.PI / 2 - 0.05, 0.27, 0.35, 10), 0.046, 860);
+}
+
+/** Paints a buddleia's page: its three shoots, each in its own column clear of the next, and the canes' ragged pale bark. */
+function drawBuddleia(g: CanvasRenderingContext2D, w: number, h: number): void {
+  g.clearRect(0, 0, w, h);
+  for (const kind of ['flower', 'over', 'leafy'] as const) {
+    const [x0, x1] = BUSH_PAGE[kind].map((u) => u * w);
+    g.save();
+    g.beginPath();
+    g.rect(x0 + PAGE.gutter, PAGE.gutter, x1 - x0 - 2 * PAGE.gutter, h);
+    g.clip();
+    g.setTransform((x1 - x0) / SHOOT.w, 0, 0, -h / SHOOT.h, (x0 + x1) / 2, h);
+    paintShoot(g, kind, stream(1567, 'buddleiaPage', kind));
+    g.restore();
+  }
+  const rnd = stream(1567, 'buddleiaBark');
+  const [b0, b1] = BUSH_PAGE.bark.map((u) => u * w);
+  g.fillStyle = '#8f7d63';
+  g.fillRect(b0, 0, b1 - b0, h);
+  for (let i = 0; i < 150; i++) { // long strips of it, peeling
+    g.fillStyle = ['rgba(92,74,54,0.6)', 'rgba(176,160,134,0.55)', 'rgba(70,56,42,0.5)'][i % 3];
+    g.fillRect(b0 + rnd() * (b1 - b0), rnd() * h, 1 + rnd() * 2, 20 + rnd() * 70);
+  }
+}
+
+let bushMaterial: THREE.MeshLambertMaterial | null = null;
+/** A buddleia's one material, its page drawn once for every bush: the canes' bark and the shoots, cut out where it is clear, both faces lit alike. */
+export function buddleiaMaterials(): BuddleiaMaterials {
+  bushMaterial ??= litFromAbove(new THREE.MeshLambertMaterial({ map: canvasTexture(PAGE.w, PAGE.h, drawBuddleia), vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide }));
+  return { bush: bushMaterial };
+}
+
+/** Numbers the bush drew from its place's stream before it had one of its own (#1567): one for how many canes it had, 8 to 11, and 40 for each. */
+export function skipOldBuddleia(random: () => number): void {
+  skipDraws(random, (8 + Math.floor(random() * 4)) * 40);
+}
+
+/** One buddleia's triangles as they are laid. */
+class Bush {
+  readonly pos: number[] = [];
+  readonly uv: number[] = [];
+  readonly normal: number[] = [];
+  readonly color: number[] = [];
+
+  /** A quad's corners, `a` and `b` along its foot and `c` and `d` over them, each a point, its uv and which way it is lit from. */
+  quad(corners: ReadonlyArray<{ p: THREE.Vector3; uv: readonly [number, number]; n: THREE.Vector3; shade: THREE.Color }>): void {
+    for (const i of [0, 1, 3, 0, 3, 2]) {
+      const { p, uv, n, shade } = corners[i];
+      this.pos.push(p.x, p.y, p.z);
+      this.uv.push(...uv);
+      this.normal.push(n.x, n.y, n.z);
+      this.color.push(shade.r, shade.g, shade.b);
+    }
+  }
+
+  geometry(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    for (const [name, list, size] of [['position', this.pos, 3], ['normal', this.normal, 3], ['uv', this.uv, 2], ['color', this.color, 3]] as const) geo.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
+    return geo;
+  }
 }
 
 /**
- * A buddleia bush `h` m tall at (x, y, z): arching stems from a woody base, pairs of long leaves along their upper parts, and a purple flower spike
- * drooping at the end of each (or last year's, brown). Into `parts`, with `random` for its shape.
+ * A buddleia bush about `h` m tall at (x, y, z): peeling canes arching up and out from a woody foot, and all over them shoots off its page (`paintShoot`), each bent
+ * over by its own weight, the ones at the canes' ends in flower or gone over to brown, thick enough that the canes show only low down. Into `parts`, dealt from a
+ * stream of its own by where it stands; `random` gives up the numbers its place's stream always gave it, so nothing after it moves.
  */
 export function addBuddleia(parts: Parts, mats: BuddleiaMaterials, x: number, y: number, z: number, h: number, random: () => number): void {
-  const stems = 8 + Math.floor(random() * 4);
-  parts.add(mats.stem, new THREE.CylinderGeometry(0.09, 0.14, 0.35, 8), x, y + 0.15, z);
-  for (let s = 0; s < stems; s++) {
-    const yaw = (s / stems) * TAU + random() * 0.5;
-    const out = (0.35 + random() * 0.45) * h;
-    const up = (0.7 + random() * 0.3) * h;
-    const dx = Math.cos(yaw);
-    const dz = Math.sin(yaw);
-    const pts = [
-      [x + dx * 0.05, y + 0.2, z + dz * 0.05],
-      [x + dx * out * 0.3, y + up * 0.55, z + dz * out * 0.3],
-      [x + dx * out * 0.7, y + up * 0.92, z + dz * out * 0.7],
-      [x + dx * out, y + up * 0.8, z + dz * out],
-    ];
-    for (let i = 0; i < 3; i++) parts.rod(mats.stem, pts[i], pts[i + 1], 0.024 - i * 0.005, 0.019 - i * 0.005, 5);
-    // Leaves in pairs along the upper two pieces, each a card from the stem outwards and down a little.
-    for (let i = 1; i < 3; i++) {
-      for (let k = 0; k < 3; k++) {
-        const f = (k + 0.5) / 3;
-        const p = pts[i].map((c, j) => c + (pts[i + 1][j] - c) * f);
-        for (const side of [-1, 1]) {
-          const a = yaw + side * (Math.PI / 2) + (random() - 0.5) * 0.6;
-          const len = 0.16 + random() * 0.08;
-          const leaf = new THREE.PlaneGeometry(0.05, len).translate(0, len / 2, 0).rotateX(-1.1 - random() * 0.5);
-          parts.add(mats.leaf, leaf, p[0], p[1], p[2], 0, -a + Math.PI / 2, 0);
-        }
+  skipOldBuddleia(random);
+  const own = stream(1567, 'buddleia', x.toFixed(2), z.toFixed(2));
+  const bush = new Bush();
+  const up = new THREE.Vector3(0, 1, 0);
+  const heart = new THREE.Vector3(0, h * 0.12, 0);
+  const size = Math.min(1, 0.5 + h * 0.2); // a young bush's shoots are shorter, but not by as much as it is
+  /** Lit from outside the bush and above, so it is a round crown and not a heap of cards; by `lean`, how far each shoot faces up, so snow lies on some and not others. */
+  const litFrom = (p: THREE.Vector3, lean: number): THREE.Vector3 => p.clone().sub(heart).setY(Math.max(0, p.y - heart.y) * 0.45).normalize().addScaledVector(up, lean).normalize();
+  /** Darker in its heart and at its foot, where its own leaves shade it. */
+  const shadeAt = (p: THREE.Vector3, k: number): THREE.Color => {
+    const out = Math.min(1, Math.hypot(p.x, p.z) / (h * 0.45) * 0.6 + Math.max(0, p.y / h) * 0.6);
+    const v = (0.5 + 0.5 * out) * k;
+    return new THREE.Color(v, v, v * 0.97);
+  };
+  const shoot = (foot: THREE.Vector3, along: THREE.Vector3, kind: ShootKind, k: number, roll: number): void => {
+    const [u0, u1] = BUSH_PAGE[kind].map((u, i) => u + ((i ? -1 : 1) * PAGE.gutter) / PAGE.w);
+    const [a, b] = own() < 0.5 ? [u0, u1] : [u1, u0];
+    const d = along.clone().normalize();
+    const side = new THREE.Vector3().crossVectors(d, up).normalize().applyAxisAngle(d, roll).multiplyScalar((SHOOT.w * k) / 2);
+    const tone = 0.86 + own() * 0.14;
+    const lean = own() * 0.75 - 0.25;
+    let p = foot.clone();
+    let row = [-1, 1].map((s) => p.clone().addScaledVector(side, s));
+    for (let i = 0; i < 3; i++) {
+      const next = p.clone().addScaledVector(d, (SHOOT.h * k) / 3);
+      const over = [-1, 1].map((s) => next.clone().addScaledVector(side, s));
+      bush.quad([...row, ...over].map((q, c) => ({ p: q, uv: [c % 2 ? b : a, (i + (c > 1 ? 1 : 0)) / 3 * (1 - PAGE.gutter / PAGE.h)] as const, n: litFrom(q, lean), shade: shadeAt(q, tone) })));
+      if (i === 2 && kind !== 'leafy') { // its flower head again, across the first, so it is as thick from the side
+        const across = side.clone().applyAxisAngle(d, Math.PI / 2).multiplyScalar(0.55);
+        const mid = (u0 + u1) / 2;
+        const head = [p, next].flatMap((q) => [-1, 1].map((s) => q.clone().addScaledVector(across, s)));
+        bush.quad(head.map((q, c) => ({ p: q, uv: [mid + (c % 2 ? 0.275 : -0.275) * (b - a), (i + (c > 1 ? 1 : 0)) / 3 * (1 - PAGE.gutter / PAGE.h)] as const, n: litFrom(q, lean), shade: shadeAt(q, tone) })));
       }
+      [p, row] = [next, over];
+      d.y -= 0.24; // over by its own weight
+      d.normalize();
     }
-    // The flower spike, hanging from the tip.
-    const tip = pts[3];
-    const spike = new THREE.ConeGeometry(0.055, 0.3, 7).translate(0, -0.15, 0);
-    parts.add(random() < 0.8 ? mats.flower : mats.old, spike, tip[0], tip[1], tip[2], 0.3 * dz, 0, -0.3 * dx);
+  };
+  const canes = 12 + Math.floor(own() * 3);
+  for (let s = 0; s < canes; s++) {
+    const yaw = (s / canes) * TAU + (own() - 0.5) * 0.5;
+    // By turns one stood up in the middle, one arching out from it and one low down round the foot.
+    const [out, tall] = [[0.1 + own() * 0.12, 0.7 + own() * 0.12], [0.26 + own() * 0.14, 0.52 + own() * 0.14], [0.28 + own() * 0.1, 0.34 + own() * 0.14]][s % 3].map((v) => v * h);
+    const way = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    /** The cane `t` of the way up it: steep from the foot and leaning out further the higher it goes. */
+    const at = (t: number): THREE.Vector3 => way.clone().multiplyScalar(0.05 + out * Math.pow(Math.max(0, t), 1.5)).setY(-0.1 + (tall + 0.1) * Math.sin((t * Math.PI) / 2 * 0.86) / Math.sin((Math.PI / 2) * 0.86));
+    const going = (t: number): THREE.Vector3 => at(t + 0.02).sub(at(t - 0.02)).normalize();
+    const ring = (t: number): Array<{ p: THREE.Vector3; n: THREE.Vector3 }> => {
+      const [c, d] = [at(t), going(t)];
+      const e = new THREE.Vector3().crossVectors(d, up).normalize();
+      const f = new THREE.Vector3().crossVectors(e, d);
+      const r = (0.021 - 0.014 * t) * (0.5 + h * 0.22);
+      return Array.from({ length: 5 }, (_, i) => {
+        const n = e.clone().multiplyScalar(Math.cos((i / 4) * TAU)).addScaledVector(f, Math.sin((i / 4) * TAU));
+        return { p: c.clone().addScaledVector(n, r), n };
+      });
+    };
+    const [v0, v1] = BUSH_PAGE.bark;
+    for (let i = 0, low = ring(0); i < 5; i++) {
+      const high = ring((i + 1) / 5);
+      for (let k = 0; k < 4; k++) {
+        bush.quad([low[k], low[k + 1], high[k], high[k + 1]].map((q, c) => ({ ...q, uv: [v0 + 0.004 + (v1 - v0 - 0.008) * ((k + (c % 2)) / 4), (i + (c > 1 ? 1 : 0)) / 5] as const, shade: shadeAt(q.p, 0.95) })));
+      }
+      low = high;
+    }
+    // Its shoots, turn about up it from low down, and three at its end, one going on and one either side.
+    for (let k = 0; k < 9; k++) {
+      const t = 0.16 + (k / 9) * 0.79;
+      const a = yaw + (k % 2 ? 1 : -1) * (0.5 + own() * 1.1);
+      const along = new THREE.Vector3(Math.cos(a), 0.5 + own() * 0.5 + t * 0.2, Math.sin(a));
+      const deal = own();
+      const kind = t < 0.5 || deal < 0.4 ? 'leafy' : deal < 0.85 ? 'flower' : 'over';
+      shoot(at(t), along, kind, size * (0.68 + own() * 0.25), (own() - 0.5) * 2.2);
+    }
+    for (const turn of [-0.6, 0.05, 0.6]) {
+      const along = going(1).applyAxisAngle(up, turn + (own() - 0.5) * 0.3).addScaledVector(up, 0.45);
+      shoot(at(1 - Math.abs(turn) * 0.06), along, own() < 0.72 ? 'flower' : 'over', size * (0.85 + own() * 0.2), (own() - 0.5) * 1.6);
+    }
   }
+  parts.add(mats.bush, bush.geometry(), x, y, z);
 }
 
 /** The litter's materials: a faded can, a foil crisp packet, a white carrier bag and green bottle glass. */
@@ -482,6 +636,7 @@ function sampleParts(add: (parts: Parts) => void): THREE.Group {
 /** What the entrance kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'The entrance',
+  helpers: { skipOldBuddleia: 'drops the numbers a buddleia drew from its place\'s stream before it had its own; addBuddleia calls it' },
   about: 'The way into a yard or a works off a lane: chain and padlock, hinges, concrete blocks, a height barrier, a works sign, buddleia, litter, tarmac',
   pieces: [
     {
@@ -534,11 +689,11 @@ export const KIT: Kit = {
       sample: () => sampleParts((parts) => { addSignBoard(parts, entranceMaterials(sampleRandom()), sampleMaterial()); }),
     },
     {
-      name: 'buddleiaMaterials', about: 'Buddleia\'s grey-green lance leaves, its purple flower spikes, woody stems and last year\'s brown spikes', takes: 'nothing',
+      name: 'buddleiaMaterials', about: 'A buddleia\'s one material: the page its leafy shoots, purple flower heads, brown seed heads and bark are painted on', takes: 'nothing',
       sample: () => sideBySide(Object.values(buddleiaMaterials()).map((m) => materialBall(m)), 0.05),
     },
     {
-      name: 'addBuddleia', about: 'A buddleia bush: arching stems, pairs of long leaves and a drooping purple flower spike at the end of each', takes: 'parts, materials, x, y, z, height, random',
+      name: 'addBuddleia', about: 'A buddleia bush: arching canes thick with shoots of long grey-green leaves, purple flower heads at their ends and some gone over to brown', takes: 'parts, materials, x, y, z, height, random',
       sample: () => sampleParts((parts) => { addBuddleia(parts, buddleiaMaterials(), 0, 0, 0, 2.2, sampleRandom()); }),
     },
     {
@@ -565,37 +720,3 @@ export const KIT: Kit = {
     },
   ],
 };
-
-/** The buddleia's leaf: a serrated, veined leaf in a green on transparent (the lane verge's, until its weeds came from the nature kit, #1422). */
-function leafTexture(base = '#4c7a35', serrate = 6): THREE.CanvasTexture {
-  return canvasTexture(128, 128, (ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = base;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, h - 2);
-    for (let i = 0; i <= serrate * 2; i++) {
-      const t = i / (serrate * 2);
-      const spread = Math.sin(t * Math.PI) * (w * 0.42) * (i % 2 ? 0.82 : 1);
-      ctx.lineTo(w / 2 + spread, h - 6 - t * (h - 12));
-    }
-    for (let i = serrate * 2; i >= 0; i--) {
-      const t = i / (serrate * 2);
-      const spread = Math.sin(t * Math.PI) * (w * 0.42) * (i % 2 ? 0.82 : 1);
-      ctx.lineTo(w / 2 - spread, h - 6 - t * (h - 12));
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(20,50,15,0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(w / 2, h - 4);
-    ctx.lineTo(w / 2, 8);
-    for (let i = 1; i < 5; i++) {
-      ctx.moveTo(w / 2, h - 8 - i * 20);
-      ctx.lineTo(w / 2 + 34, h - 30 - i * 20);
-      ctx.moveTo(w / 2, h - 8 - i * 20);
-      ctx.lineTo(w / 2 - 34, h - 30 - i * 20);
-    }
-    ctx.stroke();
-  });
-}

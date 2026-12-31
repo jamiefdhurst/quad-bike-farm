@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { villageShape, roadMarks, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVING_LONG, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
+import { villageShape, roadMarks, pavementSkip, STREET_LIFT, PAVEMENT_LIFT, PAVEMENT_FROM, PAVEMENT_COLS, PAVING_LONG, TERRACE_LIFT, PAVEMENT_END, pavementEndRun, pavementEndRows, besideRun } from './village.ts';
 import { roadStrip as sharedStrip, paintMarks as sharedMarks, kerbFace as sharedKerb, topOf, mouthedStrip, mouthKerbMeshes, raisedPaint, FLAT_PAINT } from './roadMesh.ts';
 import { approachSlabs, giveWaySlabs, triangleSlabs } from './roadMouth.ts';
 import { buildGiveWaySign } from './roadSigns.ts';
@@ -550,7 +550,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   for (const side of [-1, 1]) {
     const skip = skipFor(side);
     const [a, b] = side < 0 ? [-curb, -hw] : [hw, curb];
-    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1, along: PAVING_LONG });
+    roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1, along: PAVING_LONG, cols: PAVEMENT_COLS });
     kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
     kerbFace(ctx, side * curb, -0.1, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip }); // its edging behind: with none you saw in under the flags, to the foot of a lamp post on the edge (#1548)
   }

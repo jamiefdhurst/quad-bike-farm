@@ -9,7 +9,7 @@ import type { Random } from '../core/saveData.ts';
 import { GroundGrid } from './groundTiles.ts';
 import { appleModel, birchModel, gardenShrubModel, litFromAbove, plantMaterial, BEDDING_INSET, BEDDING_PAGE, type Tint } from './kits/nature.ts';
 import { binPart, wheelieBin, wheelieBinMaterial } from './kits/streetFurniture.ts';
-import { diverterEnds, gardenGround, laneGarden, type GardenFlags, type GardenThing, type LaneGarden } from './laneGardens.ts';
+import { GARDEN_FLAGS_LIFT, diverterEnds, gardenGround, laneGarden, type GardenFlags, type GardenThing, type LaneGarden } from './laneGardens.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { Parts } from './parts.ts';
 import type { Bounds } from './polygons.ts';
@@ -27,7 +27,7 @@ type GardenContext = Pick<VillageContext, 'root' | 'groups' | 'M'> & { heights: 
 export const LANE_GARDEN_GROUND = 'lane-garden-ground';
 
 /** m over the drawn ground: the lawn's top, the soil's and the flags'. The lawn stands over both, cut down to them at its edges. */
-export const LIFT = { lawn: 0.055, soil: 0.02, flags: 0.042 };
+export const LIFT = { lawn: 0.055, soil: 0.02, flags: GARDEN_FLAGS_LIFT };
 /** m between two flags. */
 const JOINT = 0.012;
 

@@ -208,9 +208,9 @@ export function drawPlantAtlas(g: CanvasRenderingContext2D, w = ATLAS_WIDTH, h =
 }
 
 /** A point on a sprig's card, in metres from the middle of its foot, y up. */
-type Pt = [number, number];
+export type Pt = [number, number];
 /** A point along a painted line and which way the line runs there (radians from +x, y up). */
-interface Along { p: Pt; a: number }
+export interface Along { p: Pt; a: number }
 
 /** Fills `pts` (metres on the card) in `fill`. */
 function fillPts(g: CanvasRenderingContext2D, pts: readonly Pt[], fill: string): void {
@@ -222,7 +222,7 @@ function fillPts(g: CanvasRenderingContext2D, pts: readonly Pt[], fill: string):
 }
 
 /** A line from (x, y) setting off at `ang`, `len` long, turning down by `droop` radians by its end, as `n` pieces: a stem's, a leaf's or a blade's axis. */
-function bentLine(x: number, y: number, ang: number, len: number, droop: number, n = 8): Along[] {
+export function bentLine(x: number, y: number, ang: number, len: number, droop: number, n = 8): Along[] {
   const down = Math.cos(ang) >= 0 ? -1 : 1; // a line heading right turns clockwise to fall, one heading left the other way
   const out: Along[] = [{ p: [x, y], a: ang }];
   let px = x;
@@ -237,7 +237,7 @@ function bentLine(x: number, y: number, ang: number, len: number, droop: number,
 }
 
 /** Where `line` is `t` of the way along (0 to 1). */
-function sprigAt(line: readonly Along[], t: number): Along {
+export function sprigAt(line: readonly Along[], t: number): Along {
   const f = Math.max(0, Math.min(1, t)) * (line.length - 1);
   const i = Math.min(line.length - 2, Math.floor(f));
   const k = f - i;
@@ -247,7 +247,7 @@ function sprigAt(line: readonly Along[], t: number): Along {
 }
 
 /** A band along `line`, `w0` wide at its start and `w1` at its end (0 to a point): a stem, a stalk or a grass blade. */
-function band(g: CanvasRenderingContext2D, line: readonly Along[], w0: number, w1: number, fill: string): void {
+export function band(g: CanvasRenderingContext2D, line: readonly Along[], w0: number, w1: number, fill: string): void {
   const left: Pt[] = [];
   const right: Pt[] = [];
   line.forEach(({ p: [x, y], a }, i) => {
@@ -259,13 +259,13 @@ function band(g: CanvasRenderingContext2D, line: readonly Along[], w0: number, w
 }
 
 /** How a painted leaf is coloured and cut: its fill, its upper half's lighter tone, its midrib, how many teeth a side and how deep (a share of its width). */
-interface LeafPaint { fill: string; light: string; rib: string; teeth?: number; cut?: number }
+export interface LeafPaint { fill: string; light: string; rib: string; teeth?: number; cut?: number }
 
 /**
  * A leaf along `line`, `half(t)` wide either side at `t` of the way to its tip, its edge cut into `teeth` points leaning to its tip, its upper half
  * lighter as the light falls on it and its midrib drawn in. Returns its teeth's points, for a thistle's spines.
  */
-function leaf(g: CanvasRenderingContext2D, line: readonly Along[], half: (t: number) => number, { fill, light, rib, teeth = 0, cut = 0.25 }: LeafPaint): Pt[] {
+export function leaf(g: CanvasRenderingContext2D, line: readonly Along[], half: (t: number) => number, { fill, light, rib, teeth = 0, cut = 0.25 }: LeafPaint): Pt[] {
   const steps = Math.max(16, teeth * 2);
   const edge = (side: number): Pt[] => {
     const pts: Pt[] = [];
@@ -287,7 +287,7 @@ function leaf(g: CanvasRenderingContext2D, line: readonly Along[], half: (t: num
 }
 
 /** A filled round blob of radius `r` at (x, y): a seed, a floret. Circular on the card whatever the column's squeeze, as it is drawn in metres. */
-function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
+export function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string): void {
   g.fillStyle = fill;
   g.beginPath();
   g.ellipse(x, y, r, r, 0, 0, TAU);
@@ -2876,6 +2876,11 @@ export const KIT: Kit = {
     drawMoorPage: 'paints the Moor\'s page onto a canvas handed in; moorPlantAtlas is the piece',
     drawBeddingPage: 'paints the bedding page onto a canvas handed in; beddingMaterial is the piece',
     litFromAbove: 'lights both faces of a two-sided plant by its own normals, so a card\'s back is not drawn near black',
+    bentLine: 'a stem\'s or a leaf\'s line on a painted sprig, for what paints one',
+    sprigAt: 'where a painted line is part of the way along, for what paints a sprig',
+    band: 'paints a stem or a blade along a line',
+    leaf: 'paints a leaf along a line, its lighter half, its midrib and its teeth',
+    dot: 'paints a seed or a floret',
     columnSpan: 'says where a column is across its page of the atlas',
   },
   pieces: [

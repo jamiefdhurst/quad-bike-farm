@@ -4,7 +4,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { headlessContext } from './helpers/worldModels.js';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { roadNetwork } from '../src/world/roads.ts';
-import { villageShape, motBayRect, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.ts';
+import { villageShape, motBayRect, pavementBlocks, PAVEMENT_FROM, PAVEMENT_LIFT, STREET_LIFT } from '../src/world/village.ts';
 import { carParkBays } from '../src/world/villagePlaces.ts';
 import { buildRoadMesh } from '../src/world/roadMesh.ts';
 import { buildVillage } from '../src/world/villageProps.ts';
@@ -15,9 +15,10 @@ import { BENCH_FLAGS, greenSpots } from '../src/world/villageGreen.ts';
 import { BENCH_PAD } from '../src/world/streetCastings.ts';
 import { frontPath, houseToWorld } from '../src/world/houseGarden.ts';
 import { busStops, inShelter, slabTop, SHELTER } from '../src/world/busStops.ts';
+import { laneGarden } from '../src/world/laneGardens.ts';
 import { KIOSK } from '../src/world/phoneKiosk.ts';
 import { GroundGrid, groundBounds } from '../src/world/groundTiles.ts';
-import { createHardLift, raiseUnderHard, addPavementColliders, HARD_REACH } from '../src/world/hardLift.ts';
+import { createHardLift, raiseUnderHard, addPavementColliders, blockStrips, HARD_REACH } from '../src/world/hardLift.ts';
 
 // A parked car's tyres rest on the tarmac you see (#392): the lane, the A-road, the village street, its pavements, the car park and the garage's
 // forecourt are drawn over the ground, and the heightfield the wheels stand on is raised under them to match (world/hardLift.js). Each place is
@@ -173,6 +174,45 @@ describe('a parked car stands on the drawn tarmac', () => {
     for (const w of wheels) expect(w.drawn - w.ground).toBeCloseTo(PAVEMENT_LIFT, 2);
   });
 
+  it('on both of the street\'s pavements along their whole length, from just in from the kerb to just short of the back edge (#1567)', () => {
+    const S = villageShape(c.layout);
+    const on = S.road[200];
+    const y0 = c.heights.heightAt(on.x - on.tz * 3.2, on.z + on.tx * 3.2);
+    const flags = new THREE.Raycaster(new THREE.Vector3(on.x - on.tz * 3.2, y0 + 0.4, on.z + on.tx * 3.2), new THREE.Vector3(0, -1, 0), 0, 0.5).intersectObjects(drawn, false)[0].object.material;
+    const paving = drawn.filter((o) => o.material === flags); // the paving alone, its dropped ends by the car park's way in too, not what stands on it
+    const wide = S.curb - S.roadHalfWidth;
+    for (const side of [-1, 1]) {
+      let walked = 0;
+      const off = [];
+      for (let i = PAVEMENT_FROM; i < S.road.length - 1; i++) for (const t of [0, 0.25, 0.5, 0.75]) for (const f of [0.03, 0.15, 0.25, 0.4, 0.5, 0.6, 0.75, 0.85, 0.97]) {
+        const [a, b] = [S.road[i], S.road[i + 1]];
+        const o = side * (S.roadHalfWidth + wide * f);
+        const x = a.x + (b.x - a.x) * t - (a.tz + (b.tz - a.tz) * t) * o;
+        const z = a.z + (b.z - a.z) * t + (a.tx + (b.tx - a.tx) * t) * o;
+        const y = c.heights.heightAt(x, z) + 0.4;
+        const hit = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0), 0, 0.5).intersectObjects(paving, false)[0];
+        if (!hit) continue; // across the car park's way in or the garage's
+        const ray = new RAPIER.Ray({ x, y, z }, { x: 0, y: -1, z: 0 });
+        const down = pavements.map((q) => q.castRay(ray, 2, true)).filter((q) => q !== null && q >= 0);
+        const by = down.length ? y - Math.min(...down) - hit.point.y : NaN;
+        walked += 1;
+        if (!(Math.abs(by) < TOLERANCE)) off.push(`(${x.toFixed(1)}, ${z.toFixed(1)}) ${(by * 100).toFixed(1)} cm`);
+      }
+      expect(walked, `places looked at on side ${side}`).toBeGreaterThan(9000);
+      expect(off, `side ${side}: ${off.length} of ${walked} off the paving`).toEqual([]);
+    }
+  });
+
+  it('with a pavement cut into strips only where the ground dips or swells across it (#1567)', () => {
+    const blocks = pavementBlocks(c.layout, c.heights.heightAt);
+    const cut = blocks.map((b) => blockStrips(b, c.heights.heightAt).length);
+    expect(cut.filter((n) => n > 1).length).toBeGreaterThan(20);
+    expect(pavements.length).toBe(cut.reduce((a, b) => a + b, 0));
+    expect(pavements.length - blocks.length).toBeLessThan(blocks.length * 0.2);
+    const flat = { corners: [[0, 1, 0], [0, 1, 1.7], [1, 1, 0], [1, 1, 1.7]], cols: 4 };
+    expect(blockStrips(flat, () => 0.84)).toEqual([flat]);
+  });
+
   it('in the car park\'s empty disabled bay', () => {
     const cp = villageShape(c.layout).carPark;
     const bay = carParkBays(cp.maxX - cp.minX, cp.maxZ - cp.minZ, [cp.entry.minX - cp.minX, cp.entry.maxX - cp.minX]).find((b) => b.disabled);
@@ -315,6 +355,20 @@ describe('a wheel on the village\'s small paving stands on it (#1566)', () => {
       const places = over({ minX: path.x - path.half, maxX: path.x + path.half, minZ: path.from, maxZ: path.to }, (x, z) => houseToWorld(b, x, z), [0.15, 0.5, 0.85], [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 0.98]);
       standOff(`${b.id ?? b.design}'s path`, places.filter((p) => drawnGap(p).length), 0.03, paving());
       expect(places.filter((p) => drawnGap(p).length).length, 'most of it is flags and not joints').toBeGreaterThan(18);
+    }
+  });
+
+  it('on the flags round each of the lane\'s houses, which a quad can turn on to from the path (#1567)', () => {
+    const S = villageShape(c.layout);
+    const homes = S.laneBuildings.filter((b) => b.kind === 'cottage');
+    for (const b of homes) {
+      const laid = laneGarden(b, S.gardenDepth(b)).flags.filter((q) => !q.level && Math.min(q.r.maxX - q.r.minX, q.r.maxZ - q.r.minZ) > 0.3);
+      expect(laid.length).toBeGreaterThan(2);
+      for (const { r } of laid) {
+        const places = over(r, (x, z) => houseToWorld(b, x, z), [0.11, 0.37, 0.59, 0.88]).filter((p) => drawnGap(p).length);
+        expect(places.length, 'most of it is flags and not joints').toBeGreaterThan(5);
+        standOff(`${b.id ?? b.design}'s flags`, places, 0.025, paving());
+      }
     }
   });
 
