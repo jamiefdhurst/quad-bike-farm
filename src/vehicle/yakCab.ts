@@ -6,7 +6,8 @@ import { boltHead, plate, printed, roundedOutline, turned } from './barPieces.ts
 import { netSkin } from './detail/plastics.ts';
 import { type Vec3 } from './detail/moulded.ts';
 import { decalSheet, MAKER_FOR, type SheetPlace } from './detail/decals.ts';
-import { buildMirror } from './detail/mirrors.ts';
+import { buildMirror, mirrorOffset } from './detail/mirrors.ts';
+import { rounded } from './detail/parts.ts';
 import { markWiper, addRainGlassBetween } from './wiperModel.ts';
 import { both, facing, type YakMats } from './yakPanels.ts';
 import { treadStuds } from './yakBedModel.ts';
@@ -126,9 +127,15 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   markWiper(wiper, 2.2); // from lying along the foot, up past upright and over towards the driver's pillar
   addRainGlassBetween(root, { foot: [Gl.base[1], Gl.base[0]], top: [Gl.top[1], Gl.top[0]], halfFoot: Gl.half, halfTop: Gl.half });
   if (L < 0.5) throw new RangeError('yakCab: the windscreen is too short for its wiper');
-  // The mirrors on the front hoop's legs.
+  // The mirrors on the front hoop's legs: the kit's glass on its arm, in a deep black moulded shell with a socket for the arm.
   for (const s of [-1, 1]) {
     const m = buildMirror('arm', { side: s, w: 0.25, h: 0.16 });
+    const [mx, my, mz] = mirrorOffset('arm', s);
+    for (const o of m.children) {
+      if (!(o instanceof THREE.Mesh) || o.name === 'mirrorGlass') continue;
+      o.material = M.plastic;
+      if (o.name === 'mirrorHousing') o.geometry = merged([rounded(0.284, 0.194, 0.070, 0.026).translate(mx, my, mz + 0.035), rounded(0.050, 0.060, 0.040, 0.012).translate(mx, my - 0.105, mz + 0.020)]);
+    }
     m.scale.setScalar(0.5);
     m.position.set(s * P.x, 1.36, legZ(1.36));
     root.add(m);
