@@ -72,8 +72,8 @@ export const POSES = {
   astride: { clip: 'SitIdle', spread: 0.38 },
   driving: { clip: 'SitIdle', spread: 0.38, lean: 0.18, hands: { at: [-0.08, -0.3, 0.42], pole: [0.35, -0.25, -0.1] } },
   armsUp: { clip: 'Idle', hands: { at: [0.28, 0.5, 0.1], pole: [0.5, 0, -0.1] } },
-  // On the back with nobody in front, holding the rails beside her hips (pillionPose.js, aloneHold: a quad's pillionGripLeft and
-  // Right), her elbows out and back (#306).
+  // Her hands down beside her hips, as low as they go, her elbows out and back (#306): how she sat on the back alone until her hands went on her
+  // thighs (friendHold.ts), and still the hardest her clothes are pulled that way.
   gripping: { clip: 'SitIdle', spread: 0.38, hands: { at: [0.05, -0.47, 0.05], pole: [0.3, 0, -0.3] } },
   sideSaddle: { clip: 'SitIdle', spread: 0 },
 };

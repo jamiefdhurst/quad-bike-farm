@@ -2,6 +2,10 @@ import * as THREE from 'three';
 import { PillionDynamics } from './pillionDynamics.ts';
 import { DEFAULT_PILLION_PARAMS } from './pillionParams.ts';
 import { solveTwoBone, orientHand } from './armIK.ts';
+import { ARMS, type GripRig } from './companionGrip.ts';
+import { closeOnBar, newBarHold, type BarHold } from './barHold.ts';
+import { reachForGrips, type GripParams, type GripRig as ReachRig } from './gripReach.ts';
+import { thighRest, waistHold, waistOf, type HeldRig, type Waist } from './friendHold.ts';
 import type { At } from './attention.ts';
 import type { Chances } from '../core/random.ts';
 
@@ -17,8 +21,8 @@ const SPINE = [
   ['Spine2', 0.25],
 ] as const;
 const SIDES = [
-  { side: 1, arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand', finger: 'LeftHandIndex1', thumb: 'LeftHandThumb1', clavicle: 'LeftShoulder', grip: 'pillionGripLeft' },
-  { side: -1, arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand', finger: 'RightHandIndex1', thumb: 'RightHandThumb1', clavicle: 'RightShoulder', grip: 'pillionGripRight' },
+  { side: 1, arm: 'LeftArm', fore: 'LeftForeArm', hand: 'LeftHand', finger: 'LeftHandIndex1', thumb: 'LeftHandThumb1', clavicle: 'LeftShoulder' },
+  { side: -1, arm: 'RightArm', fore: 'RightForeArm', hand: 'RightHand', finger: 'RightHandIndex1', thumb: 'RightHandThumb1', clavicle: 'RightShoulder' },
 ];
 // Where her head goes while riding behind you: [yaw, pitch, lean], with yaw and lean
 // mirrored for the side. Lean tips her upper body over so she can see past you.
@@ -38,8 +42,12 @@ const _target = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _fingers = new THREE.Vector3();
 const _palm = new THREE.Vector3();
-const _hugFingers = new THREE.Vector3();
-const _gripFingers = new THREE.Vector3();
+const _up = new THREE.Vector3();
+const _wrists: (THREE.Vector3 | null)[] = [null, null];
+const _holds = [newBarHold(), newBarHold()];
+const _rests = [newBarHold(), newBarHold()];
+const BOTH = [ARMS[1], ARMS[-1]];
+const AHEAD = new THREE.Vector3(0, 0, 1); // the way she slides up to her friend, along the seat
 
 /** You in front of her as she reads you: whether you're looking back at her, and where your eyes are. */
 export interface PillionRider {
@@ -55,12 +63,17 @@ export interface PillionQuad {
   pillionAnchor: THREE.Object3D | null;
   forwardSpeed: number;
   physics: { body: { linvel(): { x: number, y: number, z: number }, angvel(): { x: number, y: number, z: number } } };
+  /** her friend sat driving it, for her to hold round the waist (companionDriving.ts) */
+  frontGirl?: FrontGirl | null;
 }
 
+/** Her friend in front of her, as she holds on to her: her rig, and whether she is stood up on the quad waving for help (nothing to hold then). */
+export interface FrontGirl { rig: HeldRig, stranded?: unknown }
+
 /** Her rig as the pose turns it. */
-export interface PillionRig {
+export interface PillionRig extends Pick<GripRig, 'restPose' | 'restTurns'>, Pick<ReachRig, 'armLengths' | 'gripSlide'> {
   root: THREE.Object3D;
-  bones: Partial<Record<string, THREE.Object3D>>;
+  bones: Record<string, THREE.Bone>;
   rotateAboutRootAxis(bone: THREE.Object3D | null | undefined, axis: THREE.Vector3, angle: number): void;
 }
 
@@ -74,6 +87,8 @@ export interface PillionGirl {
   fidget: { type: string, t: number, side: number } | null | undefined;
   sideAngle: number;
   params: { sideSaddleTwist: number };
+  /** Puts her feet where they go on this seat (companionHayRide.ts), for her hands to lie on her thighs as they will be. */
+  poseCarFeet?(): void;
 }
 
 /** One of her arms: its bones by name, where its hand is going in seat space and how firmly. */
@@ -85,19 +100,22 @@ interface PillionArm {
   finger: string;
   thumb: string;
   clavicle: string;
-  grip: string;
   pos: THREE.Vector3;
   weight: number;
   aim: number;
 }
 
-/** A quad's two grip anchors, and whether they are a strap. */
-interface Grips { left: THREE.Object3D, right: THREE.Object3D, strap: boolean }
-
 /** The seat she is sat on: the quad's pillion anchor, which every quad she rides pillion on has. */
 function seatOf(quad: PillionQuad): THREE.Object3D {
   if (!quad.pillionAnchor) throw new TypeError('her quad has no pillion seat');
   return quad.pillionAnchor;
+}
+
+/** Adds `k` of a hold to where her hand is going and which ways it points. */
+function addHold(h: BarHold, k: number): void {
+  _target.addScaledVector(h.wrist, k);
+  _fingers.addScaledVector(h.fingers, k);
+  _palm.addScaledVector(h.palm, k);
 }
 
 /** A bone she has, by name: one the pose turns without asking. */
@@ -109,7 +127,7 @@ function boneOf(rig: PillionRig, name: string): THREE.Object3D {
 
 /**
  * Her body language sitting pillion: arms round your waist when you're in
- * front, hands on the rails (or her thighs) when you're not, leaning with the
+ * front, round her friend's when she is, hands on her thighs when nobody is, leaning with the
  * quad, bobbing over bumps and looking about. Layered on top of the sitting
  * clip by the rig, after its own procedural offsets.
  *
@@ -129,7 +147,11 @@ export class PillionPose {
   declare head: { yaw: number, pitch: number, lean: number };
   declare glance: { kind: string, side: number, left: number, timer: number };
   declare lookBack: number;
-  declare grips: WeakMap<PillionQuad, Grips | null>;
+  declare near: number;
+  declare footed: boolean;
+  declare friend: FrontGirl | null;
+  declare waist: Waist;
+  declare reach: GripParams;
   declare nap: number;
   declare napSide: number;
   declare throttleReach: number;
@@ -143,11 +165,15 @@ export class PillionPose {
     this.attend = null; // what has caught her eye (attention.js), set by the companion each frame
     this.weight = 0; // overall, fades in on the seat and out when she gets off
     this.together = 0; // 0 alone on the back, 1 arms round you
+    this.near = 0; // 0 alone, 1 holding her friend round the waist (friendHold.ts)
+    this.footed = false; // whether this frame's pose has put her feet on their marks already
+    this.friend = null; // her friend she is holding, or was until just now
+    this.waist = { across: 0.12, deep: 0.12, ahead: 0.04 }; // her friend's, measured as she takes hold
+    this.reach = { gripSlideMax: 0, gripLeanMax: 0, gripShoulderMax: 0, gripSlack: 0.985 }; // how far she may come forward to her
     this.arms = SIDES.map((s) => ({ ...s, pos: new THREE.Vector3(), weight: 0, aim: 0 }));
     this.head = { yaw: 0, pitch: 0, lean: 0 };
     this.glance = { kind: 'ahead', side: 1, left: 0, timer: 2 };
     this.lookBack = 0; // how much she's looking at you looking back at her
-    this.grips = new WeakMap();
     this.nap = 0; // 0..1: her head down on your shoulder and her grip going slack (backNap.js)
     this.napSide = 1; // which shoulder it's on: 1 her left, -1 her right
     this.throttleReach = 0; // 0..1: her right hand going round you to your throttle grip (throttleGrab.js)
@@ -166,11 +192,23 @@ export class PillionPose {
     this.dynamics.reset();
     const quad = this.quad();
     this.together = quad.rider ? 1 : 0;
+    this.near = this.takeHold(quad) ? 1 : 0;
     // Start with her hands wherever the hold wants them, so she doesn't swing in from nowhere.
     for (const a of this.arms) {
-      this.wantedHold(a, quad, a.pos);
+      this.hug(a, a.pos);
       a.weight = 0;
     }
+  }
+
+  /** Whether her friend is sat in front for her to hold; her waist is measured as she first takes hold. */
+  takeHold(quad: PillionQuad): boolean {
+    const friend = quad.frontGirl;
+    if (!friend || friend.stranded || quad.rider) return false;
+    if (friend !== this.friend) {
+      this.friend = friend;
+      waistOf(this.waist, friend.rig, this.params.waistUp);
+    }
+    return true;
   }
 
   /** She's getting off; her body language fades back to the clips. */
@@ -178,44 +216,10 @@ export class PillionPose {
     this.active = false;
   }
 
-  /** The quad's grip anchors, if it has any. */
-  gripsOf(quad: PillionQuad): Grips | null | undefined {
-    if (!this.grips.has(quad)) {
-      const left = quad.model.getObjectByName('pillionGripLeft');
-      const right = quad.model.getObjectByName('pillionGripRight');
-      this.grips.set(quad, left && right ? { left, right, strap: !!left.userData.strap } : null);
-    }
-    return this.grips.get(quad);
-  }
-
-  /**
-   * Where one hand wants to be with nobody in front, in seat space, and how
-   * firmly (0 leaves it where the sitting clip puts it, on her thigh).
-   */
-  aloneHold(arm: PillionArm, quad: PillionQuad, out: THREE.Vector3): number {
-    const grips = this.gripsOf(quad);
-    if (!grips) return 0;
-    // A strap between her knees is only worth leaning for when the quad's moving.
-    if (grips.strap && Math.abs(quad.forwardSpeed) < 1.5) return 0;
-    const g = arm.side > 0 ? grips.left : grips.right;
-    g.getWorldPosition(out);
-    seatOf(quad).worldToLocal(out);
-    // The wrist sits above the rail with the fingers wrapped over it.
-    out.y += 0.055;
-    out.x -= arm.side * 0.025;
-    return 1;
-  }
-
-  wantedHold(arm: PillionArm, quad: PillionQuad, out: THREE.Vector3): number {
+  /** Where one hand goes round you, in seat space. */
+  hug(arm: PillionArm, out: THREE.Vector3): THREE.Vector3 {
     const p = this.params;
-    const hug = _w.set(arm.side * p.hugGap, p.hugHeight, p.hugAhead);
-    const aloneWeight = this.aloneHold(arm, quad, out);
-    if (aloneWeight === 0) out.copy(hug);
-    const k = smooth(clamp(this.together, 0, 1));
-    out.lerp(hug, k);
-    // Lift the hand clear of her thigh on the way between holds.
-    out.y += 0.05 * Math.sin(Math.PI * k) * aloneWeight;
-    return aloneWeight + (1 - aloneWeight) * k;
+    return out.set(arm.side * p.hugGap, p.hugHeight, p.hugAhead);
   }
 
   /** Called from the seated state every frame. */
@@ -242,10 +246,12 @@ export class PillionPose {
     const rider = quad.rider;
     const blend = Math.min(1, dt / Math.max(0.01, p.gripBlendTime));
     this.together = clamp(this.together + (rider ? blend : -blend), 0, 1);
+    this.near = clamp(this.near + (this.takeHold(quad) ? blend : -blend), 0, 1);
+    if (this.near === 0) this.friend = null; // measured again the next time: she may have changed
 
     // Holding on to you she glances about instead of fidgeting.
     if (rider) c.fidgetTimer = Math.max(c.fidgetTimer, 1);
-    // A fidget can take a hand off the rails while the quad's parked.
+    // A fidget can take a hand off her friend, or her own thigh, while the quad's parked.
     const f = c.fidget;
     let freeSide = 0;
     let free = 0;
@@ -255,7 +261,8 @@ export class PillionPose {
     }
     const follow = Math.min(1, (dt * 3) / Math.max(0.01, p.gripBlendTime));
     for (const a of this.arms) {
-      let want = this.wantedHold(a, quad, _target);
+      let want = 1;
+      this.hug(a, _target);
       if (a.side < 0 && this.throttleReach > 0.01 && quad.rider) {
         // Reaching round you to the grip your hand is on: the right one.
         const grip = quad.model.getObjectByName('gripRight');
@@ -321,6 +328,7 @@ export class PillionPose {
   apply(dt: number): void {
     const p = this.params;
     this.weight += ((this.active ? 1 : 0) - this.weight) * Math.min(1, dt * 5);
+    this.footed = false;
     if (this.weight < 0.002) return;
     const W = smooth(this.weight);
     const rig = this.rig;
@@ -365,28 +373,70 @@ export class PillionPose {
     // A little tilt into the corner, against the lean, keeps her eyes level.
     rig.rotateAboutRootAxis(b.Head, AXIS_Z, roll * 0.5 - this.napSide * nap * 0.3 * W);
 
-    // Arms.
+    // Arms: round you, on her friend's waist, or on her own thighs, and on the way from one to another.
+    const near = smooth(this.near) * (1 - hold);
+    const rest = Math.max(0, 1 - hold - near);
+    if (near > 0.001) this.reachFriend(near * W);
+    // Her hands lie on her thighs, so her feet go on their marks first and her thighs with them, and not again after (companion.ts).
+    this.footed = rest > 0.001 && !!this.companion.poseCarFeet;
+    if (this.footed) this.companion.poseCarFeet?.();
     const seatQ = seat.getWorldQuaternion(_q);
-    for (const a of this.arms) {
+    _up.set(0, 1, 0).applyQuaternion(seatQ);
+    const away = this.awaySide();
+    for (let i = 0; i < this.arms.length; i++) {
+      const a = this.arms[i];
       const w = a.weight * W;
       if (w < 0.002) continue;
+      // Side-saddle, the hand on the side away from her friend can't get to her: it lies on her thigh.
+      const onHer = a.side === away ? 0 : near;
+      const onThigh = Math.max(0, 1 - hold - onHer);
       // Shoulders come forward to reach round you.
       rig.rotateAboutRootAxis(b[a.clavicle], AXIS_Y, -a.side * 0.3 * hold * W);
       const shoulder = boneOf(rig, a.arm).getWorldPosition(_s);
       seat.worldToLocal(shoulder);
-      // Elbows out round your waist when holding you; out and back holding the rails.
-      _pole.set(a.side * (0.3 + 0.15 * hold), -0.12 - 0.1 * hold, -0.25 + 0.2 * hold).add(shoulder);
+      // Elbows out round your waist or hers; out and back with her hands on her thighs.
+      const round = hold + onHer;
+      _pole.set(a.side * (0.3 + 0.15 * round), -0.12 - 0.1 * round, -0.25 + 0.2 * round).add(shoulder);
       seat.localToWorld(_pole);
       seat.localToWorld(_target.copy(a.pos));
+      // Fingers round your middle and palms against you.
+      _fingers.set(-a.side * 0.9, -0.15, 0.4).normalize().applyQuaternion(seatQ);
+      _palm.set(0, 0, -1).applyQuaternion(seatQ);
+      if (hold < 1) {
+        _target.multiplyScalar(hold);
+        _fingers.multiplyScalar(hold);
+        _palm.multiplyScalar(hold);
+        if (onHer > 0) addHold(_holds[i], onHer);
+        if (onThigh > 0) addHold(thighRest(_rests[i], rig, a.side, _up, p), onThigh);
+        // Lifted clear of her thigh on the way between holds, and sagging as she nods off.
+        _target.addScaledVector(_up, 0.2 * (round * onThigh) - 0.05 * this.nap * (1 - hold));
+        _fingers.normalize();
+        _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize();
+      }
       solveTwoBone(boneOf(rig, a.arm), boneOf(rig, a.fore), boneOf(rig, a.hand), _target, _pole, w);
-
-      // Fingers round your middle and palms against you, or wrapped over the rail.
-      _hugFingers.set(-a.side * 0.9, -0.15, 0.4);
-      _gripFingers.set(a.side * 0.35, -0.55, 0.75);
-      _fingers.lerpVectors(_gripFingers, _hugFingers, hold).normalize().applyQuaternion(seatQ);
-      _palm.set(a.side * 0.3 * (1 - hold), -(1 - hold), -hold).normalize().applyQuaternion(seatQ);
       orientHand(boneOf(rig, a.hand), boneOf(rig, a.finger), boneOf(rig, a.thumb), _fingers, _palm, a.side, w);
+      if (hold < 1) closeOnBar(rig, a.side, onHer > onThigh ? _holds[i] : _rests[i], _fingers, _palm, w * Math.max(onHer, onThigh));
     }
+  }
+
+  /** Which of her arms is on the far side from her friend as she sits side-saddle: 1 her left, -1 her right, 0 astride. */
+  awaySide(): number {
+    return Math.abs(this.companion.sideAngle) > 0.3 ? Math.sign(this.companion.sideAngle) : 0;
+  }
+
+  /** Up the seat to her friend and leant to her, by no more than gets her hands to her waist, her head kept up. */
+  reachFriend(k: number): void {
+    const friend = this.friend;
+    if (!friend) return;
+    const { rig, params: p, reach } = this;
+    const away = this.awaySide();
+    for (let i = 0; i < BOTH.length; i++) _wrists[i] = BOTH[i].side === away ? null : waistHold(_holds[i], rig, BOTH[i].side, friend.rig, this.waist, p).wrist;
+    reach.gripSlideMax = p.waistSlideMax;
+    reach.gripLeanMax = p.waistLeanMax;
+    reach.gripShoulderMax = p.waistShoulderMax;
+    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away ? AHEAD : null) * k * p.waistLeanMax * 0.7;
+    rig.rotateAboutRootAxis(rig.bones.Neck, AXIS_X, -lean * 0.4 * (away ? 0 : 1));
+    rig.rotateAboutRootAxis(rig.bones.Head, AXIS_X, -lean * 0.6 * (away ? 0 : 1));
   }
 
   /** Head yaw and pitch, in her root's frame, to look at the rider's eyes. */

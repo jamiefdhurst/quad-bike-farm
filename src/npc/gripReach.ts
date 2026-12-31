@@ -16,6 +16,12 @@ const STEPS = 12; // halvings: the reach to within a fraction of a millimetre
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
+const _from = new THREE.Vector3();
+const _way = new THREE.Vector3();
+const _across = new THREE.Vector3();
+const _turn = new THREE.Quaternion();
+const _bones: (THREE.Object3D | null)[] = [];
+const _saved = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
 
 /** One arm's bones by name, and its side (1 her left). */
 export interface GripArm { side: number, arm: string, fore: string, hand: string }
@@ -51,7 +57,7 @@ function armLength(rig: GripRig, arm: GripArm): number {
 }
 
 /** How much further than a straight-enough arm each wrist's target is, the most of the arms, in metres (<= 0 when both reach). */
-function shortfall(rig: GripRig, arms: GripArm[], targets: (THREE.Vector3 | null)[], slack: number): number {
+function shortfall(rig: GripRig, arms: readonly GripArm[], targets: readonly (THREE.Vector3 | null)[], slack: number): number {
   let worst = -Infinity;
   for (let i = 0; i < arms.length; i++) {
     const target = targets[i];
@@ -73,52 +79,67 @@ function undoSlide(rig: GripRig): void {
 /**
  * Slides her forward, leans her and brings her shoulders forward until each arm can reach its target (world points, `targets[i]` for
  * `arms[i]`, each { side, arm, fore, hand } with `side` 1 for her left), by `k` (0 none, 1 all of it), as far as her `gripSlideMax`,
- * `gripLeanMax` and `gripShoulderMax` (companionParams.js) let her. Returns how much of the most it took, 0 to 1.
+ * `gripLeanMax` and `gripShoulderMax` (companionParams.js) let her. `way` is the way she slides and leans, in her parent's frame: her own forward unless
+ * she sits turned from it (side-saddle, reaching for her friend). Returns how much of the most it took, 0 to 1. Makes nothing each frame.
  */
-export function reachForGrips(rig: GripRig, arms: GripArm[], targets: (THREE.Vector3 | null)[], k = 1, p: GripParams = DEFAULT_COMPANION_PARAMS): number {
+export function reachForGrips(rig: GripRig, arms: readonly GripArm[], targets: readonly (THREE.Vector3 | null)[], k = 1, p: GripParams = DEFAULT_COMPANION_PARAMS, way: THREE.Vector3 | null = null): number {
   const b: Partial<Record<string, THREE.Object3D>> = rig.bones;
   undoSlide(rig);
   const spine = b.Spine;
   if (!spine || k <= 0.001) return 0;
-  const bones = [spine, ...arms.map((a) => b[a.arm]?.parent ?? null)];
-  const saved = bones.map((o) => o?.quaternion.clone());
-  const from = rig.root.position.clone();
-  const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(rig.root.quaternion); // her forward, in her parent's frame
-  const apply = (e: number): void => {
-    bones.forEach((o, i) => {
-      const q = saved[i];
-      if (o && q) o.quaternion.copy(q);
-    });
-    rig.root.position.copy(from).addScaledVector(forward, e * p.gripSlideMax);
-    rig.root.updateMatrixWorld(true);
-    if (e > 0) {
-      rig.rotateAboutRootAxis(spine, AXIS_X, e * p.gripLeanMax);
-      arms.forEach((a, i) => {
-        const clav = bones[i + 1];
-        if (!clav || clav === b.Spine2 || clav === b.Spine1) return; // no shoulder bone of its own
-        // Forward (about her up) and a touch down, as a shoulder rolls forward reaching.
-        rig.rotateAboutRootAxis(clav, AXIS_Y, -a.side * e * p.gripShoulderMax);
-        rig.rotateAboutRootAxis(clav, AXIS_Z, -a.side * e * p.gripShoulderMax * 0.3);
-      });
-    }
-    rig.root.updateMatrixWorld(true);
-  };
   rig.root.updateMatrixWorld(true);
   if (shortfall(rig, arms, targets, p.gripSlack) <= 0) return 0;
+  _bones[0] = spine;
+  for (let i = 0; i < arms.length; i++) _bones[i + 1] = b[arms[i].arm]?.parent ?? null;
+  for (let i = 0; i <= arms.length; i++) {
+    const o = _bones[i];
+    if (o) _saved[i].copy(o.quaternion);
+  }
+  _from.copy(rig.root.position);
+  if (way) _way.copy(way).normalize();
+  else _way.copy(AXIS_Z).applyQuaternion(rig.root.quaternion); // her forward, in her parent's frame
+  // Leaning that way is a turn about what is across it, in her own frame.
+  if (way) _across.crossVectors(AXIS_Y, _a.copy(_way).applyQuaternion(_turn.copy(rig.root.quaternion).invert())).normalize();
+  else _across.copy(AXIS_X);
   let lo = 0;
   let hi = 1;
-  apply(1);
+  reachBy(rig, arms, 1, p);
   if (shortfall(rig, arms, targets, p.gripSlack) > 0) lo = 1; // as far as she goes, and the arms do what they can from there
   else {
     for (let i = 0; i < STEPS; i++) {
       const mid = (lo + hi) / 2;
-      apply(mid);
+      reachBy(rig, arms, mid, p);
       if (shortfall(rig, arms, targets, p.gripSlack) > 0) lo = mid;
       else hi = mid;
     }
     lo = hi;
   }
-  apply(lo * k);
-  if (lo * k > 0) rig.gripSlide = { from, to: rig.root.position.clone(), on: true };
+  reachBy(rig, arms, lo * k, p);
+  if (lo * k > 0) {
+    const slide = (rig.gripSlide ??= { from: new THREE.Vector3(), to: new THREE.Vector3(), on: true });
+    slide.from.copy(_from);
+    slide.to.copy(rig.root.position);
+    slide.on = true;
+  }
   return lo;
+}
+
+/** Her body `e` of the way into the most of the reach, from how she sat (`_from`, `_saved`), the way it goes (`_way`, `_across`). */
+function reachBy(rig: GripRig, arms: readonly GripArm[], e: number, p: GripParams): void {
+  const b: Partial<Record<string, THREE.Object3D>> = rig.bones;
+  for (let i = 0; i <= arms.length; i++) _bones[i]?.quaternion.copy(_saved[i]);
+  rig.root.position.copy(_from).addScaledVector(_way, e * p.gripSlideMax);
+  rig.root.updateMatrixWorld(true);
+  const spine = _bones[0];
+  if (e > 0 && spine) {
+    rig.rotateAboutRootAxis(spine, _across, e * p.gripLeanMax);
+    for (let i = 0; i < arms.length; i++) {
+      const clav = _bones[i + 1];
+      if (!clav || clav === b.Spine2 || clav === b.Spine1) continue; // no shoulder bone of its own
+      // Forward (about her up) and a touch down, as a shoulder rolls forward reaching.
+      rig.rotateAboutRootAxis(clav, AXIS_Y, -arms[i].side * e * p.gripShoulderMax);
+      rig.rotateAboutRootAxis(clav, AXIS_Z, -arms[i].side * e * p.gripShoulderMax * 0.3);
+    }
+  }
+  rig.root.updateMatrixWorld(true);
 }

@@ -4,7 +4,7 @@
 import type * as THREE from 'three';
 import type { Quad } from '../vehicle/quad.ts';
 import type { State } from './stateMachine.ts';
-import type { PillionRider } from './pillionPose.ts';
+import type { FrontGirl, PillionRider } from './pillionPose.ts';
 
 /** A point on the ground. */
 interface Flat { x: number, z: number }
@@ -20,11 +20,11 @@ export interface GirlUnit {
 /**
  * A vehicle as the girls ride and drive it: the one class for them all (vehicle/quad.ts), the farm's unit it belongs to if any, and what
  * they keep on it: the girl at its driver's door (utvMount.ts driverBusy) and its grips, found once; and you on its front seat, as she reads you
- * from behind (pillionPose.ts); and, on the UTV and the cabs, what she sits in (utvMount.ts), whose driver's door she waits for.
+ * from behind (pillionPose.ts); the girl sat driving it, for her friend behind to hold; and, on the UTV and the cabs, what she sits in (utvMount.ts), whose driver's door she waits for.
  */
 export type GirlQuad = Quad & {
   unit: GirlUnit | null, driverGirl?: unknown, grips?: Record<string, THREE.Object3D | undefined>, rider?: PillionRider | null,
-  mount?: RideMount | null,
+  mount?: RideMount | null, frontGirl?: FrontGirl | null,
 };
 
 /** A seat on something she rides on the back of: the bale trailer, the tipping trailer, the tractor's mudguards, the UTV's seats. */
