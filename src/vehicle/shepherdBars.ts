@@ -115,7 +115,7 @@ function addFork(bars: THREE.Object3D, MAT: MatSet): THREE.Object3D {
   put(merged([1, -1].flatMap((s) => [rod(leg(s, F.gaiter[1] - 0.05), leg(s, F.upperTop), 0.0180, 14), rod(leg(s, F.upperTop - 0.001), leg(s, F.upperTop + 0.004), 0.0125, 6)])), MAT.chrome, bars);
   const [lo, hi] = F.gaiter;
   const long = new THREE.Vector3(...leg(1, hi)).distanceTo(new THREE.Vector3(...leg(1, lo)));
-  const folds = 11;
+  const folds = 16;
   const bellows: [number, number][] = [[0.0190, 0], [0.0255, 0.001], [0.0255, 0.012], ...Array.from({ length: folds }, (_, i): [number, number][] => { const t = (k: number) => 0.014 + ((i + k) / folds) * (long - 0.028); return [[0.0215, t(0.04)], [0.0300, t(0.5)]]; }).flat(), [0.0215, long - 0.013], [0.0255, long - 0.012], [0.0255, long - 0.001], [0.0190, long]];
   const g = new THREE.Group();
   g.name = 'gaiters';
@@ -177,8 +177,8 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, lensMat: THREE.Material, sil
   ]), silver, bars);
   put(merged([
     ...[1, -1].map((s) => rod([s * 0.020, b[1] + 0.010, 0.142], [s * 0.030, f[1] + 0.012, f[2] - 0.012], 0.0026, 4)), rod([-0.030, f[1] + 0.012, f[2] - 0.012], [0.030, f[1] + 0.012, f[2] - 0.012], 0.0026, 4), rod([-0.034, b[1] + 0.010, 0.142], [0.034, b[1] + 0.010, 0.142], 0.0065, 6), // the sprung clip that holds a load down
-    ...[1, -1].flatMap((s) => [hexBolt([s * 0.0780, y, 0.090], [s * 0.1130, y, 0.090], 0.0085), rod([s * 0.0700, foot[1] + 0.004, foot[2] - 0.010], [s * 0.114, foot[1] + 0.004, foot[2]], 0.0090, 7), rod([s * 0.1040, 0.004, 0.030], [s * (ix - 0.018), iy, iz - 0.014], 0.0085, 7), box(0.042, 0.042, 0.032, s * ix, iy, iz - 0.012, 0.006)]),
-    ...[1, -1].flatMap((s) => [rod([s * 0.080, 0.002, 0.016], [s * 0.107, 0.002, 0.016], 0.0100, 7), rod([s * 0.080, -0.100, 0.044], [s * 0.107, -0.100, 0.044], 0.0090, 7)]), // the plates' rubbers on the legs
+    ...[1, -1].flatMap((s) => [hexBolt([s * 0.0780, y, 0.090], [s * 0.1130, y, 0.090], 0.0085), rod([s * 0.0700, foot[1] + 0.004, foot[2] - 0.010], [s * 0.1175, foot[1] + 0.004, foot[2]], 0.0090, 7), rod([s * 0.1040, 0.004, 0.030], [s * (ix - 0.018), iy, iz - 0.014], 0.0085, 7), box(0.042, 0.042, 0.032, s * ix, iy, iz - 0.012, 0.006)]),
+    ...[1, -1].flatMap((s) => [rod([s * 0.080, 0.002, 0.016], [s * 0.1105, 0.002, 0.016], 0.0100, 7), rod([s * 0.080, -0.100, 0.044], [s * 0.1105, -0.100, 0.044], 0.0090, 7)]), // the plates' rubbers on the legs
   ]), MAT.plastic, bars);
   put(merged([1, -1].map((s) => box(0.042, 0.042, 0.022, s * ix, iy, iz + 0.014, 0.005))), AMBER(), bars, 'indicator');
 }
