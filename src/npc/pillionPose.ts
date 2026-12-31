@@ -296,8 +296,10 @@ export class PillionPose {
     // She sinks into the seat a little as she's squashed down, and shuffles up to you.
     c.root.position.y += this.dynamics.heave.x * 0.4;
     // (side-saddle too, though she sits further back there: on the Shepherd she is on the top of its hump, and stays there.)
-    const already: number = quad.pillionAnchor?.userData.perch?.forward ?? 0; // where a seat has her nearer you as it is, she has less far to go
-    c.root.position.z += Math.max(0, p.hugSlide - already) * smooth(this.together) * (1 - smooth(this.upright));
+    const perch = quad.pillionAnchor?.userData.perch;
+    const slide = Math.max(0, p.hugSlide - (perch?.forward ?? 0)) * smooth(this.together) * (1 - smooth(this.upright)); // where a seat has her nearer you as it is, she has less far to go
+    c.root.position.z += slide;
+    c.root.position.y -= slide * (perch?.slope ?? 0); // down with the cushion, as she goes up to a friend (reachFriend)
   }
 
   /** Glances about while riding behind you, and looks at you when you look back at her. */

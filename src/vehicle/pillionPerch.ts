@@ -19,7 +19,7 @@ export interface PillionPerch {
 export const PILLION_PERCH = {
   farm300: { forward: 0.05, drop: 0.043, side: { forward: 0.1, across: 0.13, drop: 0.075 } }, // a flat pad between two rails
   bruin: { forward: 0.03, drop: 0.06, slope: 0.25, side: { forward: 0.03, across: 0.1, drop: 0.098 } }, // the back of one long seat, which falls away in front of her
-  ursa: { forward: 0.05, drop: 0.058, slope: 0.1, side: { forward: 0.07, across: 0.11, drop: 0.094 } },
+  ursa: { forward: 0.05, drop: 0.058, slope: 0.1, side: { forward: 0.07, across: 0.11, drop: 0.096 } },
   rb300: { forward: 0.05, drop: 0.013, slope: 0.015, side: { forward: 0.05, across: 0.13, drop: 0.056 } }, // a pad 2 to 3 cm higher than the others'
   hornet: { forward: 0.05, drop: 0.058, slope: 0.35, side: { forward: 0.03, across: 0.08, drop: 0.08 } }, // a short narrow pad, with a step down off its front
 } satisfies Record<string, PillionPerch>;

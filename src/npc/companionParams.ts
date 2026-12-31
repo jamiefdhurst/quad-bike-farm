@@ -323,7 +323,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   buzzSwitchLead: 40, // shake-seconds one quad must lead her favourite by to take over as her favourite
   sideSaddleChance: 0.35, // each time she gets on the back, that she sits side-saddle
   sideSaddleTurn: 1.3, // radians her hips turn towards the side her legs hang
-  sideSaddleShift: 0.2, // metres she sits towards that side, so her legs hang outside the rear fender (#611)
+  sideSaddleShift: 0.2, // metres she sits towards that side, on a back seat with no place of its own for it (every one now has: vehicle/pillionPerch.ts and the Shepherd's)
   sideSaddleTwist: 0.8, // fraction of that turn her back twists back to face forward
   exhaustSideChance: 0, // getting off a quad, that she swings off the exhaust side when the other is free (Amy never does)
   burnFrom: 0.35, // pipe heat (0..1) under which a leg against it doesn't hurt

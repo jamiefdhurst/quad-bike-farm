@@ -9,6 +9,8 @@ export const QUADS = ['farm300', 'bruin', 'ursa', 'rb300', 'hornet'];
 export const SITS = {
   ...Object.fromEntries(Object.entries(RIDES).map(([name, r]) => [name, { ride: r }])),
   'nobody in front': { alone: true }, 'behind you': { you: true },
+  'side-saddle behind you, to her left': { side: 1, you: true }, 'side-saddle behind you, to her right': { side: -1, you: true },
+  ...Object.fromEntries(Object.entries(RIDES).filter(([name]) => /turn/.test(name)).flatMap(([name, r]) => [1, -1].map((side) => [`side-saddle to her ${side > 0 ? 'left' : 'right'}, ${name}`, { side, ride: r }]))),
   'side-saddle to her left': { side: 1 }, 'side-saddle to her right': { side: -1 }, 'side-saddle with nobody in front': { side: 1, alone: true },
 };
 
