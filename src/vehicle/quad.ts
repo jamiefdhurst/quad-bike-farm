@@ -2310,6 +2310,9 @@ export class Quad {
     this.recordTransform();
     this.prevPos.copy(this.currPos);
     this.prevQuat.copy(this.currQuat);
+    // Its model too, not at the next frame: `position` reads it, and `tp me <vehicle>` straight after stood you where the vehicle had been.
+    this.model.position.copy(this.currPos);
+    this.model.quaternion.copy(this.currQuat);
   }
 
   /** Lays it on its side where it stands (the debug panel's way of tipping it). */
