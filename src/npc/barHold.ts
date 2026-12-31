@@ -29,23 +29,22 @@ export const newBarHold = (): BarHold => ({ wrist: new THREE.Vector3(), fingers:
 export function barHold(out: BarHold, rig: Pick<GripRig, 'bones'>, grip: THREE.Object3D, side: number, vehicle: THREE.Quaternion, p: BarParams = DEFAULT_COMPANION_PARAMS): BarHold {
   const b = rig.bones;
   const a = ARMS[side];
-  const wrist = b[a.hand].getWorldPosition(_a);
-  const knuckle = b[a.fingers[0]].getWorldPosition(_b);
-  const palmLong = wrist.distanceTo(knuckle);
-  const middle = b[a.fingers[1]].getWorldPosition(_c);
-  const half = knuckle.distanceTo(middle) / 2;
-  const next = middle.distanceTo(b[a.fingers[2]].getWorldPosition(_b)) / 2;
+  // Her finger bones' own lengths, at the size she is drawn: each bone stands off the one before by its place in it.
+  const size = b[a.hand].matrixWorld.getMaxScaleOnAxis();
+  const palmLong = b[a.fingers[0]].position.length() * size;
+  const half = (b[a.fingers[1]].position.length() * size) / 2;
+  const next = (b[a.fingers[2]].position.length() * size) / 2;
   // Square across the grip, which runs out along its own y: level ahead over it, then dipped about it, her palm down on it.
   _axis.set(0, 1, 0).transformDirection(grip.matrixWorld);
   _a.set(0, 0, 1).applyQuaternion(vehicle);
   _a.addScaledVector(_axis, -_a.dot(_axis)).normalize();
-  _b.crossVectors(_axis, _a).multiplyScalar(side); // down
+  _b.crossVectors(_axis, _a).multiplyScalar(side);
   const cos = Math.cos(p.barDip);
   const sin = Math.sin(p.barDip);
   out.fingers.copy(_a).multiplyScalar(cos).addScaledVector(_b, sin);
   out.palm.copy(_b).multiplyScalar(cos).addScaledVector(_a, -sin);
-  // The bones run round the grip `barDepth` from its middle: her palm touches that circle `barKnuckle` short of her knuckles and each
-  // piece of her fingers touches it halfway along, so each joint turns by the angle between one touch and the next.
+  // The bones run round it `barDepth` from its middle: her palm touches that circle `barKnuckle` short of her knuckles and each piece of
+  // her fingers touches it halfway along, so each joint turns by the angle between one touch and the next.
   const first = Math.atan(half / p.barDepth);
   const second = Math.atan(next / p.barDepth);
   out.curl[0] = Math.atan(p.barKnuckle / p.barDepth) + first;
@@ -55,10 +54,10 @@ export function barHold(out: BarHold, rig: Pick<GripRig, 'bones'>, grip: THREE.O
   return out;
 }
 
-/** Closes her fingers over the grip and her thumb under it by `k`, once her hand is on it. */
-export function closeOnBar(rig: GripRig, side: number, hold: BarHold, k: number): void {
-  curlHand(rig, side, hold.fingers, hold.palm, hold.curl, k);
+/** Closes her fingers over the grip and her thumb under it by `k`, once her hand is on it; `fingers` and `palm`, square to each other, are the ways her hand has really been turned. */
+export function closeOnBar(rig: GripRig, side: number, hold: BarHold, fingers: THREE.Vector3, palm: THREE.Vector3, k: number): void {
   if (k <= 0.001) return;
+  curlHand(rig, side, fingers, palm, hold.curl, k, false);
   const b = rig.bones;
   const thumb = ARMS[side].thumb;
   for (let i = 0; i < thumb.length; i++) {
@@ -66,7 +65,7 @@ export function closeOnBar(rig: GripRig, side: number, hold: BarHold, k: number)
     const tip = bone?.children[0];
     if (!tip) continue;
     _a.subVectors(tip.getWorldPosition(_b), bone.getWorldPosition(_c)).normalize();
-    _b.copy(hold.fingers).multiplyScalar(Math.cos(THUMB[i])).addScaledVector(hold.palm, Math.sin(THUMB[i]));
+    _b.copy(fingers).multiplyScalar(Math.cos(THUMB[i])).addScaledVector(palm, Math.sin(THUMB[i]));
     rotateBoneWorld(bone, _q.setFromUnitVectors(_a, _b), k);
   }
 }

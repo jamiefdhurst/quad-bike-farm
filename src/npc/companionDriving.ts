@@ -1285,8 +1285,9 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
         // Closed round it; open again as she puts her arm out, or takes that hand to the key or the choke (companionControlHands.ts).
         const away = this.ctlHand?.arm === a.side ? smooth(Math.min(1, this.ctlHandK ?? 0)) : 0;
         const closed = (1 - signalling) * (1 - away);
-        if (!wheel) closeOnBar(rig, a.side, _holds[i], closed * k);
-        else curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * closed, k);
+        _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize();
+        if (wheel) curlHand(rig, a.side, _fingers, _palm, WHEEL_CURL * closed, k);
+        else closeOnBar(rig, a.side, _holds[i], _fingers, _palm, closed * k);
       }
     }
   },

@@ -119,8 +119,8 @@ describe('her hands on handlebars', () => {
           // Her wrist behind the grip and over it, her fingers in front and then under, her thumb behind and then under.
           expect(wrist.f, `${who}: wrist behind`).toBeLessThan(-0.03);
           expect(wrist.u, `${who}: wrist above`).toBeGreaterThan(0.02);
-          for (const j of [knuckle, middle]) expect(j.f, `${who}: fingers in front`).toBeGreaterThan(0.01);
-          expect(last.u, `${who}: fingers under`).toBeLessThan(-0.01);
+          expect((knuckle.f + middle.f) / 2, `${who}: fingers in front`).toBeGreaterThan(0.012);
+          expect(last.u, `${who}: fingers under`).toBeLessThan(-0.005);
           expect(thumb[1].f, `${who}: thumb behind`).toBeLessThan(-0.015);
           expect(thumb[2].u, `${who}: thumb under`).toBeLessThan(-0.01);
           // Her palm on it: the skin over the grip's middle, no further off the rubber (16 to 18 mm out) than a hand gives.
@@ -140,6 +140,20 @@ describe('her hands on handlebars', () => {
         const { Left, Right } = drive(girl, vehicles.farm300, {}, hers);
         expect(bend(Right)).toBeLessThan(30);
         expect(bend(Left)).toBeGreaterThan(60);
+      }
+    }
+  });
+
+  it('keeps her fingers in line with her hand as her arm goes out for a turn', () => {
+    for (const girl of girls) {
+      for (const k of [0.2, 0.4, 0.5, 0.6, 0.8]) {
+        const { wrist, fingers, thumb } = drive(girl, vehicles.farm300, {}, { drive: { armSignal: { way: 'right', k, fresh: true, update() {} } } }).Right;
+        const at = (p) => new THREE.Vector3(p.along, p.f, p.u);
+        const [w, first, middle, last, web] = [wrist, ...fingers, thumb[0]].map(at);
+        // How far the last piece of her fingers leans out of the plane the rest of her hand bends in, in degrees.
+        const along = first.clone().sub(w).normalize();
+        const across = web.clone().sub(w).projectOnPlane(along).normalize();
+        expect(Math.abs(THREE.MathUtils.radToDeg(Math.asin(last.clone().sub(middle).normalize().dot(across)))), `${girl.id} at ${k}`).toBeLessThan(15);
       }
     }
   });

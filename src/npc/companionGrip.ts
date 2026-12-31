@@ -61,9 +61,9 @@ function restOf(rig: GripRig, bone: THREE.Object3D): THREE.Quaternion | null {
  * Closes her hand by `curl` radians a finger joint, about the axis that takes her fingers (`fingers`) towards where her palm faces
  * (`palm`), both world directions; her thumb a little less, towards her palm. Each joint starts from its rest turn, as the clips don't
  * all set the fingers and a curl mustn't build up frame on frame. Blended by `k`. `curl` may be a bend for each finger joint in turn; the
- * thumb goes by the first.
+ * thumb goes by the first. Without `thumb` her thumb is only put back to its rest, for the caller to place.
  */
-export function curlHand(rig: GripRig, side: number, fingers: THREE.Vector3, palm: THREE.Vector3, curl: number | readonly number[], k = 1): void {
+export function curlHand(rig: GripRig, side: number, fingers: THREE.Vector3, palm: THREE.Vector3, curl: number | readonly number[], k = 1, thumb = true): void {
   if (k <= 0.001) return;
   const b = rig.bones;
   const a = ARMS[side];
@@ -74,15 +74,17 @@ export function curlHand(rig: GripRig, side: number, fingers: THREE.Vector3, pal
   }
   b[a.hand].updateMatrixWorld(true);
   _axis.crossVectors(fingers, palm).normalize();
-  const bend = (i: number): number => (typeof curl === 'number' ? curl : curl[i]);
-  for (let i = 0; i < a.fingers.length; i++) if (b[a.fingers[i]]) rotateBoneWorld(b[a.fingers[i]], _q.setFromAxisAngle(_axis, bend(i) * k));
+  for (let i = 0; i < a.fingers.length; i++) {
+    if (b[a.fingers[i]]) rotateBoneWorld(b[a.fingers[i]], _q.setFromAxisAngle(_axis, (typeof curl === 'number' ? curl : curl[i]) * k));
+  }
+  if (!thumb) return;
   // The thumb turns in towards the palm across its own line.
   const t1 = b[a.thumb[1]];
   const t2 = b[a.thumb[2]];
   if (t1 && t2) {
     _t.subVectors(t2.getWorldPosition(_a), t1.getWorldPosition(_b)).normalize();
     _axis.crossVectors(_t, palm).normalize();
-    if (_axis.lengthSq() > 1e-8) for (const bone of [t1, t2]) rotateBoneWorld(bone, _q.setFromAxisAngle(_axis, bend(0) * THUMB_CURL * k));
+    if (_axis.lengthSq() > 1e-8) for (const bone of [t1, t2]) rotateBoneWorld(bone, _q.setFromAxisAngle(_axis, (typeof curl === 'number' ? curl : curl[0]) * THUMB_CURL * k));
   }
 }
 
