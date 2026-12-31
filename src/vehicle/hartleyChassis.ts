@@ -93,7 +93,7 @@ export function addHartleyLinkage(root: THREE.Object3D, M: HartleyMats): void {
   }
   // The cross shaft the drawbar hangs on, the drawbar with its pin, and the top link folded down to it.
   pieces.push(rod([-0.418, 0.50 - up, -1.45], [0.418, 0.50 - up, -1.45], 0.0150, 10));
-  pieces.push(box(0.076, 0.036, 0.690, 0, 0.50 - up, -1.300, 0.005), ...[-1.610, -1.555].map((z) => turned([0, 0.518 - up - 0.0005, z], [0, 9, z], [[0.0170, 0], [0.0170, 0.0014], [0.0001, 0.0014]], 10)), box(0.110, 0.080, 0.030, 0, 0.452, -1.150, 0.006));
+  pieces.push(box(0.076, 0.036, 0.735, 0, 0.50 - up, -1.3225, 0.005), ...[-1.650, -1.580].map((z) => turned([0, 0.518 - up - 0.0005, z], [0, 9, z], [[0.0170, 0], [0.0170, 0.0014], [0.0001, 0.0014]], 10)), box(0.110, 0.080, 0.030, 0, 0.452, -1.150, 0.006));
   bright.push(turned([0, 0.450 - up, -1.5], [0, 9, -1.5], [[0.0001, 0], [0.0170, 0.003], [0.0170, 0.088], [0.0250, 0.092], [0.0250, 0.102], [0.0001, 0.106]], 10), new THREE.TorusGeometry(0.018, 0.0028, 5, 12).translate(0, 0.572 - up, -1.5));
   const [ta, tb]: [Vec3, Vec3] = [[0, 0.880, -1.105], [0, 0.690, -1.395]];
   pieces.push(...[1, -1].map((s) => facing([[-1.075, 0.905], [-1.110, 0.908], [-1.126, 0.884], [-1.110, 0.858], [-1.075, 0.850]], s * 0.026 - 0.006, 0.012, 0.002)), rod([-0.038, ta[1], ta[2]], [0.038, ta[1], ta[2]], 0.0100, 8));
@@ -179,7 +179,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   put(spun([[r - 0.004, 0.030], [r + 0.014, 0.020], [r + 0.020, 0.024], [r + 0.012, 0.034], [r - 0.002, 0.040], [r - 0.006, 0.075], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.012, wide - 0.034], [r + 0.020, wide - 0.024], [r + 0.012, wide - 0.020], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
   if (rear) {
     // A deep dome standing out of the rim, drawn in again to the hub, its edge an octagon so there is daylight between it and the rim between the lugs.
-    const disc = spun([[0.310, 0.158], [0.306, 0.150], [0.268, 0.136], [0.230, 0.098], [0.196, 0.072], [0.165, 0.064], [0.140, 0.068], [0.122, 0.086], [0.100, 0.092], [0.050, 0.092]], 32);
+    const disc = spun([[0.310, 0.158], [0.306, 0.150], [0.268, 0.136], [0.230, 0.098], [0.196, 0.072], [0.165, 0.064], [0.140, 0.068], [0.124, 0.078], [0.100, 0.080], [0.050, 0.080]], 32);
     const p = disc.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const [y, z] = [p.getY(i), p.getZ(i)];
@@ -200,15 +200,15 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
     }
     put(merged(lugs), M.grey, spin);
   } else put(spun([[r - 0.018, 0.074], [r - 0.034, 0.058], [r - 0.062, 0.046], [0.112, 0.044], [0.090, 0.056], [0.030, 0.056]], 26), M.grey, spin, 'wheelDisc');
-  const hub = rear ? { r: 0.112, at: 0.084, ring: 0.086, nut: 0.0175, cap: 0.050 } : { r: 0.084, at: 0.048, ring: 0.063, nut: 0.0130, cap: 0.033 };
+  const hub = rear ? { r: 0.112, at: 0.070, ring: 0.086, nut: 0.0175, cap: 0.050 } : { r: 0.084, at: 0.048, ring: 0.063, nut: 0.0130, cap: 0.033 };
   put(new THREE.CylinderGeometry(hub.r, hub.r, 0.012, 20).rotateZ(Math.PI / 2).translate(side * (face - hub.at), 0, 0), M.grey, spin, 'wheelFlange');
   for (let i = 0; i < count; i++) {
     const a = ((i + 0.5) / count) * Math.PI * 2;
-    put(new THREE.CylinderGeometry(hub.nut, hub.nut, 0.022, 6).rotateZ(Math.PI / 2).translate(side * (face - hub.at + 0.014), Math.sin(a) * hub.ring, Math.cos(a) * hub.ring), M.steel, spin, 'wheelNut');
+    put(new THREE.CylinderGeometry(hub.nut, hub.nut, 0.022, 6).rotateZ(Math.PI / 2).translate(side * (face - hub.at + 0.014), Math.sin(a) * hub.ring, Math.cos(a) * hub.ring), M.grey, spin, 'wheelNut');
   }
   // The hub: the back axle's end in a recess, the front one's grease cap standing out.
-  put(rear ? spun([[0.066, 0.079], [0.062, 0.058], [0.046, 0.057], [0.044, 0.070], [0.0001, 0.071]], 18) : spun([[0.044, 0.044], [0.042, 0.022], [0.036, 0.016], [0.0001, 0.015]], 14), M.grey, spin, 'wheelHub');
-  put(new THREE.CylinderGeometry(rear ? 0.018 : 0.012, rear ? 0.018 : 0.012, 0.012, rear ? 10 : 6).rotateZ(Math.PI / 2).translate(side * (face - (rear ? 0.066 : 0.010)), 0, 0), M.steel, spin, 'wheelCap');
+  put(rear ? spun([[0.066, 0.066], [0.062, 0.046], [0.046, 0.045], [0.044, 0.058], [0.0001, 0.059]], 18) : spun([[0.044, 0.044], [0.042, 0.022], [0.036, 0.016], [0.0001, 0.015]], 14), M.grey, spin, 'wheelHub');
+  put(new THREE.CylinderGeometry(rear ? 0.018 : 0.012, rear ? 0.018 : 0.012, 0.012, rear ? 10 : 6).rotateZ(Math.PI / 2).translate(side * (face - (rear ? 0.054 : 0.010)), 0, 0), M.steel, spin, 'wheelCap');
   if (rear) put(spun([[0.150, 0.120], [0.150, 0.240], [0.110, 0.250], [0.060, 0.252], [0.0001, 0.252]], 18), M.dark, spin); // the brake's drum behind it
   else {
     // The stub axle and the kingpin going up into the beam's end, which turn with the wheel as it is steered.

@@ -204,19 +204,22 @@ export function backOf(y: number): number {
 /** One mudguard's skin (the left's), in the ground's frame: an arch over the tyre whose inner side turns down and draws in to the axle. */
 function guardNet(): Vec3[][] {
   const G = MF_GUARD;
-  const at = (x: number, r: number, a: number): Vec3 => [x, MF_WHEELS.rearR - HARTLEY_STOOD + r * Math.sin(a), MF_WHEELS.rearZ + r * Math.cos(a)];
-  const n = 15;
+  const n = 17;
   return Array.from({ length: n }, (_, i) => {
     const k = i / (n - 1);
-    const a = mix(G.from, G.to, k);
-    const end = Math.min(1, Math.min(k, 1 - k) / 0.10);
-    const round = Math.sqrt(1 - (1 - end) ** 2); // its ends are rounded off
-    const deep = G.deep * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.02) / 0.94))) ** 0.62;
-    const outer = mix(G.out - 0.10, G.out, round);
-    return [
-      at(outer - 0.004, G.r - 0.020, a), at(outer, G.r - 0.010, a), at(outer - 0.010, G.r, a), at(mix(0.60, outer, 0.66), G.r + 0.006, a), at(0.60, G.r + 0.005, a), at(0.52, G.r - 0.004, a),
-      at(0.470, G.r - 0.022, a), at(G.in + 0.008, G.r - 0.052, a), at(G.in, G.r - 0.052 - Math.max(0.014, deep * 0.32), a), at(G.in - 0.004, G.r - 0.052 - Math.max(0.022, deep * 0.68), a), at(G.in - 0.004, G.r - 0.052 - Math.max(0.030, deep), a),
+    const deep = 0.058 + (G.deep - 0.058) * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.03) / 0.92))) ** 0.7;
+    // Its section, from the rolled outer edge over its crown and down its inner side.
+    const section: [number, number][] = [
+      [G.out - 0.004, 0.020], [G.out, 0.010], [G.out - 0.010, 0], [0.735, -0.006], [0.650, -0.007], [0.570, -0.002], [0.510, 0.008], [0.468, 0.026], [G.in + 0.006, 0.054], [G.in, 0.054 + Math.max(0.012, (deep - 0.054) * 0.30)], [G.in - 0.004, 0.054 + Math.max(0.020, (deep - 0.054) * 0.68)], [G.in - 0.004, Math.max(0.082, deep)],
     ];
+    return section.map(([x, inwards], j): Vec3 => {
+      // Its ends are rounded off, across from its outer corner to where its inner side has come up to nothing.
+      const q = Math.abs((j / (section.length - 1)) * 2 - 1);
+      const round = 0.26 * (1 - Math.sqrt(1 - Math.min(1, q) ** 2.6));
+      const a = mix(G.from + round * 0.8, G.to - round, k);
+      const r = G.r - inwards;
+      return [x, MF_WHEELS.rearR - HARTLEY_STOOD + r * Math.sin(a), MF_WHEELS.rearZ + r * Math.cos(a)];
+    });
   });
 }
 
@@ -227,7 +230,7 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
   const left = merged([netSkin(net, { crease: 0.5 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'last', SHEET), turnedEdge(net, 'end', SHEET), turnedEdge(net, 'start', { thick: 0.0035, back: 0.010 })]);
   const n = netNormals(net);
   const row = Math.round(net.length * 0.5);
-  const bolts = [[4, 7], [9, 7], [14, 7], [19, 7], [24, 7], [row - 2, 9], [row + 2, 9]].map(([i, j]) => { const [p, m] = [net[i][j], n[i][j]]; return turned([p[0] - m[0] * 0.001, p[1] - m[1] * 0.001, p[2] - m[2] * 0.001], [p[0] + m[0], p[1] + m[1], p[2] + m[2]], [[0.0105, 0], [0.0090, 0.0040], [0.0045, 0.0060], [0.0001, 0.0064]], 8); });
+  const bolts = [[4, 7], [10, 7], [16, 7], [22, 7], [28, 7], [row - 2, 10], [row + 2, 10]].map(([i, j]) => { const [p, m] = [net[i][j], n[i][j]]; return turned([p[0] - m[0] * 0.001, p[1] - m[1] * 0.001, p[2] - m[2] * 0.001], [p[0] + m[0], p[1] + m[1], p[2] + m[2]], [[0.0105, 0], [0.0090, 0.0040], [0.0045, 0.0060], [0.0001, 0.0064]], 8); });
   const skin = merged([left, ...bolts]);
   const G = MF_GUARD;
   const [cy, cz] = [MF_WHEELS.rearR - HARTLEY_STOOD, MF_WHEELS.rearZ];

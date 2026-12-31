@@ -122,7 +122,7 @@ export function addHartleyStack(root: THREE.Object3D, M: HartleyMats): void {
   const cap = put(new THREE.CylinderGeometry(0.0480, 0.0520, 0.034, 18), M.paint, root, 'airCleanerCap');
   cap.position.set(S.x, S.top + 0.006, S.z);
   put(merged([turned([S.x, S.top + 0.022, S.z], [S.x, 9, S.z], [[0.0480, 0], [0.040, 0.008], [0.020, 0.013], [0.0001, 0.014]], 18), turned([S.x, S.top - 0.052, S.z], [S.x, 9, S.z], [[0.0310, 0], [0.0390, 0.004], [0.0520, 0.036], [0.0520, 0.042]], 18)]), M.paint, root);
-  put(turned([S.x, 1.140, S.z], [S.x, 9, S.z], [[0.0480, 0], [0.0460, 0.020], [0.0370, 0.028], [0.0325, 0.030]], 16), M.rubber, root); // the collar it stands in
+  put(turned([S.x, 1.1555, S.z], [S.x - 0.33, 2.1555, S.z], [[0.0440, 0], [0.0440, 0.0060], [0.0390, 0.0110], [0.0300, 0.0130]], 18), M.rubber, root); // the rubber it stands in, square to the bonnet there
 }
 
 /** The exhaust: the rusty manifold along the head to an elbow at its back, the galvanised sleeve of the silencer and the plain pipe up out of it, with its flap. */

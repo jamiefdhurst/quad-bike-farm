@@ -1,0 +1,139 @@
+import { describe, it, expect, beforeAll } from 'vitest';
+import * as THREE from 'three';
+import { buildAllModels } from './helpers/vehicleModels.js';
+
+// The tractor's shape against the points measured off photos of real ones (#2343): four cameras worked out together with the published 1,830 mm wheelbase as the
+// rule, every point in metres off the ground as it stands in play. A ray from outside meets the model within 2 cm of where the photos have it. The game's
+// steering wheel is 8 cm further forward against the body than the real one, so the cowl's points are carried forward by what hartleyBody.ts's `aft` says; what else
+// the game fixes somewhere else says so beside its number.
+
+const STOOD = 0.0945; // how far its springs sit down in play
+const NEAR = 0.02;
+/** Where the photos' `z` behind the bonnet's middle is on ours. */
+const carried = (z) => z + 0.145 * ((0.8 - z) / 0.99);
+
+let model;
+let meshes;
+beforeAll(async () => {
+  const [{ model: m, layout }] = await buildAllModels(['hartley']);
+  model = m;
+  for (const w of layout.wheels) model.getObjectByName(w.name).position.set(w.x, w.radius + STOOD, w.z);
+  for (const n of ['baleSpike', 'logSplitter']) model.getObjectByName(n).removeFromParent();
+  model.updateMatrixWorld(true);
+  meshes = [];
+  model.traverse((o) => { if (o.isMesh && o.visible && !/Beam/.test(o.name)) meshes.push(o); });
+}, 60000);
+
+const named = (...names) => meshes.filter((o) => names.includes(o.name));
+/** Where a ray from `from` going `way` first meets the tractor, or `on` part of it, heights off the ground. */
+const meets = (from, way, on = meshes) => {
+  const [hit] = new THREE.Raycaster(new THREE.Vector3(from[0], from[1] + STOOD, from[2]), new THREE.Vector3(...way)).intersectObjects(on, true);
+  return hit && [hit.point.x, hit.point.y - STOOD, hit.point.z];
+};
+const inward = (s, y, z, on) => { const p = meets([s * 1, y, z], [-s, 0, 0], on); return p && p[0] * s; };
+const down = (x, z, on) => meets([x, 2.4, z], [0, -1, 0], on)?.[1];
+const up = (x, z, on) => meets([x, 0, z], [0, 1, 0], on)?.[1];
+const back = (x, y, on) => meets([x, y, 2], [0, 0, -1], on)?.[2];
+const forward = (x, y, on) => meets([x, y, -2], [0, 0, 1], on)?.[2];
+/** The height a side stops at, coming up it from below. */
+const foot = (s, z, on) => { for (let y = 0.88; y < 1.05; y += 0.001) if (inward(s, y, z, on) !== undefined) return y; return undefined; };
+const near = (got, want, what, by = NEAR) => {
+  expect(got, what).toBeDefined();
+  expect(Math.abs(got - want), `${what}: ${got?.toFixed(3)} where the photos have ${want.toFixed(3)}`).toBeLessThan(by);
+};
+
+describe('the tractor’s shape, off photos of real ones', () => {
+  it('has a bonnet with a round shoulder, flat sides and a crease along them, ending over the engine', () => {
+    const tin = named('bonnet', 'bonnetLid');
+    for (const [z, y] of [[0.857, 1.173], [0.649, 1.177], [0.438, 1.180], [0.223, 1.182]]) near(down(0.03, z, tin), y, `the lid at ${z}`);
+    for (const s of [1, -1]) {
+      near(down(s * 0.156, 0.300, tin), 1.145, 'its shoulder');
+      near(inward(s, 1.060, 0.500, tin), 0.232, 'its side');
+      near(inward(s, 0.990, 0.500, tin), 0.258, 'the band under the crease');
+      for (const [z, y] of [[0.400, 0.973], [0.614, 0.969], [0.752, 0.964], [0.819, 0.943]]) near(foot(s, z, tin), y, `its lower edge at ${z}`);
+    }
+    expect(inward(1, 0.985, 0.5, tin) - inward(1, 1.030, 0.5, tin)).toBeGreaterThan(0.008); // the crease stands out
+  });
+
+  it('has a tall nose, round at the top and narrower lower down, with an open arch behind it', () => {
+    const tin = named('bonnet', 'nose', 'grille', 'grilleDark', 'badgeMount');
+    for (const [y, z] of [[1.137, 1.085], [1.094, 1.119], [1.055, 1.133], [1.012, 1.138], [0.832, 1.132], [0.700, 1.123], [0.598, 1.106]]) near(back(0.02, y, tin), z, `its front at ${y}`);
+    for (const s of [1, -1]) {
+      near(inward(s, 0.992, 1.053, tin), 0.216, 'its corner at the seam');
+      near(inward(s, 0.660, 1.050, tin), 0.190, 'and low down');
+      for (const [y, z] of [[0.625, 0.973], [0.741, 0.977], [0.815, 0.960], [0.874, 0.922], [0.915, 0.861]]) near(forward(s * (inward(s, y, z + 0.010, tin) - 0.002), y, tin), z, `the arch at ${y}`);
+    }
+    near(up(0, 1.090, tin), 0.545, 'its foot');
+  });
+
+  it('has a pressed grille with slots across it either side of a plain strip, let into the nose', () => {
+    const grille = named('grille');
+    const box = new THREE.Box3().setFromObject(grille[0]);
+    near(box.max.y - STOOD, 1.037, 'its top');
+    near(box.min.y - STOOD, 0.632, 'its foot');
+    near(box.max.x, 0.156, 'its half width');
+    // Down each bank it is plate, slot, plate, slot: count the slots a ray goes through.
+    for (const x of [0.08, -0.08]) {
+      let slots = 0;
+      let solid = true;
+      for (let y = 1.03; y > 0.64; y -= 0.001) { const hit = meets([x, y, 2], [0, 0, -1], grille); if (solid && !hit) slots += 1; solid = !!hit; }
+      expect(slots).toBe(17);
+    }
+    expect(back(0.0, 0.85, grille)).toBeDefined(); // the strip has none
+  });
+
+  it('has round lamps on stalks out from the nose, and none sunk in it', () => {
+    const lamps = named('headlight').map((o) => new THREE.Box3().setFromObject(o));
+    expect(lamps.length).toBe(2);
+    for (const b of lamps) {
+      near(Math.abs((b.min.x + b.max.x) / 2), 0.305, 'its middle, out');
+      near((b.min.y + b.max.y) / 2 - STOOD, 0.920, 'its middle, up');
+      expect(Math.min(Math.abs(b.min.x), Math.abs(b.max.x))).toBeGreaterThan(0.215); // clear of the nose's side
+    }
+  });
+
+  it('has a cowl whose top slopes down to you and whose back leans in at its foot', () => {
+    const tin = named('cowl');
+    for (const [z, y] of [[-0.049, 1.168], [-0.099, 1.143], [-0.134, 1.124], [-0.180, 1.107]]) near(down(0.17, carried(z), tin), y - 0.004, `its top at ${z}`);
+    near(forward(0.05, 1.018, tin), carried(-0.181), 'its back');
+    near(forward(0.05, 0.965, tin), carried(-0.170), 'the foot of it');
+    for (const s of [1, -1]) near(inward(s, 1.000, carried(-0.050), tin), 0.246, 'its side');
+  });
+
+  it('has clam-shell mudguards, their inner sides turned down to the axle, over full-sized tyres', () => {
+    const tin = named('mudguard');
+    for (const s of [1, -1]) {
+      near(inward(s, 1.241, -0.915, tin), 0.805, 'its outer edge');
+      near(down(s * 0.62, -0.915, tin), 1.2555, 'its crown'); // 7 cm over the tyre in play, as the bounce of its springs needs: the real ones clear it by about 5
+      near(-meets([0, 1.000, -0.915], [s, 0, 0], tin)[0] * -s, 0.436, 'its inner side');
+      expect(meets([0, 0.930, -0.915], [s, 0, 0], tin)?.[0] * s, 'and it comes well down').toBeCloseTo(0.432, 2);
+      const [front, rear] = [back(s * 0.70, 0.66, tin), forward(s * 0.62, 1.05, tin)];
+      near(front, -0.915 + 0.765 * Math.cos(Math.asin((0.66 - 0.4905) / 0.765)), 'its front');
+      expect(rear).toBeGreaterThan(-1.56);
+    }
+    // It is curved across as well as round.
+    expect(down(0.62, -0.915, tin) - down(0.80, -0.915, tin)).toBeGreaterThan(0.008);
+  });
+
+  it('has its castings, flange and footplates where they are', () => {
+    near(up(0.08, 0.020), 0.363, 'the clutch housing’s foot', 0.03);
+    near(up(0.08, 0.350), 0.390, 'the sump');
+    near(inward(1, 0.500, -0.280, named('gearbox')), 0.172, 'the flange');
+    for (const s of [1, -1]) {
+      near(down(s * 0.42, -0.320, named('footplate')), 0.508, 'a footplate');
+      near(forward(s * 0.42, 0.500, named('footplate')), -0.420, 'its back edge');
+    }
+  });
+
+  it('is as long, wide and far between its wheels as the real one is published', () => {
+    const box = new THREE.Box3();
+    for (const o of meshes) box.expandByObject(o);
+    near(box.max.z - box.min.z, 2.97, 'its length');
+    near(box.max.x - box.min.x, 1.615, 'its width');
+    near(model.getObjectByName('wheel_fl').position.z - model.getObjectByName('wheel_rl').position.z, 1.83, 'its wheelbase');
+    near(box.max.y - STOOD, 1.92, 'the top of its exhaust');
+    // Published as 1.37 m high at the steering wheel: ours is where your hands are (tests/fixedPoints.json), 10 cm lower.
+    const wheel = new THREE.Box3().setFromObject(model.getObjectByName('handlebars'));
+    near(wheel.max.y - STOOD, 1.27, 'the top of its steering wheel');
+  });
+});
