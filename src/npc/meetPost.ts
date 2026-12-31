@@ -51,7 +51,7 @@ export class MeetPost {
 
   constructor(p: MeetParams, game: PostGame) {
     this.p = p;
-    this.g = game;
+    this.about = game;
     this.door = null; // the barn door, while the van is stood by it and Bev has still to turn back to her cab
     this.spot = null; // where Jess stands to meet her there
     this.waited = null; // s Bev has stood at the door, null until she is at it
@@ -121,7 +121,7 @@ export class MeetPost {
       jess.release(HOLD);
       this.coming = null;
     }
-    this.fetched = this.g.fetching(JESS) || (this.fetched && !this.girl(JESS)?.availability().canRemark);
+    this.fetched = this.about.fetching(JESS) || (this.fetched && !this.girl(JESS)?.availability().canRemark);
     if (this.waited === null || this.word) return null;
     this.waited += dt;
     const who = this.pick(this.waited);
@@ -142,11 +142,11 @@ export class MeetPost {
       const { free, canRemark } = jess.availability();
       // Free and further off, she has a moment to choose to come; sat resting, or not coming after all, she has it from where she is.
       if (canRemark && (this.there(jess) || !free || waited >= p.noticeSeconds)) return 'jess';
-      const stay = this.g.stay();
+      const stay = this.about.stay();
       if (canRemark || (this.coming === jess && waited < stay) || (this.fetched && waited < Math.min(p.fetchSeconds, stay / 2))) return null;
     }
     if (near('amy')?.availability().canRemark) return 'amy';
-    return away(this.g.you, this.door) < p.greetRange ? 'you' : null;
+    return away(this.about.you, this.door) < p.greetRange ? 'you' : null;
   }
 
   there(c: PostGirl): boolean {
@@ -154,7 +154,7 @@ export class MeetPost {
   }
 
   girl(id: string): PostGirl | undefined {
-    return this.g.girls.find((c) => c.character.id === id);
+    return this.about.girls.find((c) => c.character.id === id);
   }
 
   /** For the panel and the console. */
