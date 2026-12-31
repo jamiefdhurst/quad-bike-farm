@@ -71,6 +71,10 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 - **Texts that describe a part by where it is** are in `src/workshop/handJob.ts`, with spots a job points at: grep it for the vehicle's id, and the FAQ, `src/hud/controls.ts` and `docs/game.md` too.
 - **Keep about 1,500 triangles** under the cap for the critic's round. The tyres' blocks are the biggest single share.
 - **To get a girl driving in a script:** `game.settleGirl(c)`, wait for her to be `idle`, `tp` her beside it, then `c.requestDrive(quad)`. The console's `girl <id> drive` is refused while she is busy.
+- **Set a script's camera from `bodyRoot`,** inside `renderer.render`: the model's own origin is elsewhere on a big vehicle, and a moving one leaves a camera set earlier behind (#2344).
+- **Fold a corner where two skins meet, don't cover it:** bring both edges to one line of points that has already turned the corner. A rod laid over the crack failed with the next judge (the Yak's wings, `yakPanels.ts`).
+- **Look at boots as well as hands,** and pitch the foot marks (`FloorFeet` `tilt`, `up`) where there are pedals: toes pointed down push her shins through her wellies (`tests/yakRider.test.js` counts it).
+- **A vehicle parked in the village is in its drawing's hash** (`tests/laneVillageMoorStill.test.js`): record it again after the last change to the model, and prove with main's model that nothing else moved it.
 - **The critic gets full file paths** to the change's shots and its reference shots, never folders: it couldn't open the pit's for the mower.
 - **Look for names on the finished model,** after the last merge, for every part a girl or a job reaches for: the merge blanks the names of what it takes in, and they then reach for a place in the air (the mower's pull handle). Run `tests/handJobReachOthers.test.js` as soon as the body stands.
 - **Its scene, `<id>body`,** needs a `besideOwn` setup in `src/debug/sceneSetups.ts`, or it fails on a farm without that vehicle.
