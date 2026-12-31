@@ -146,6 +146,33 @@ describe('parking a vehicle where another stands', () => {
     expect(inBay(BAY, where(units.ursa).x, where(units.ursa).z)).toBe(true);
   });
 
+  it('clears the yard\'s one spot too, and stands one that a pile had pressed under the ground back at rest (#1611)', () => {
+    const { g, units, step } = farm({ adder: { x: -9, z: 2, home: { x: -9, z: 2 } }, crag: { x: 9, z: 6, home: { x: 9, z: 6 } }, hornet: { x: -9, z: 8, home: { x: -9, z: 8 } } });
+    const host = createHost({ ...g, companions: [], villageHost: {} });
+    const { yard } = g.world.layout;
+    host.put('adder', yard);
+    step(1 / 60); // so its own body has left its place
+    units.adder.quad.physics.reset(yard.x, -1.5, yard.z, 0); // as the pile left it
+    expect(host.put('crag', yard)).toMatch(/; the adder moved out of its way$/);
+    expect(host.put('hornet', yard)).toMatch(/; the crag moved out of its way$/);
+    step(2);
+    for (const a of g.units) {
+      expect(where(a).y, a.id).toBeGreaterThan(0.3);
+      for (const b of g.units) if (a !== b) expect(touching(a, b), `${a.id} on ${b.id}`).toBe(false);
+    }
+    expect(where(units.adder).x).toBeCloseTo(-9, 1);
+  });
+
+  it('still puts it on the yard\'s spot, and says who is there, when the one in the way has someone on it', () => {
+    const { g, units } = farm({ adder: { x: -9, z: 2 }, crag: { x: 9, z: 6 } });
+    const host = createHost({ ...g, companions: [], villageHost: {} });
+    const { yard } = g.world.layout;
+    host.put('adder', yard);
+    units.adder.quad.rider = {};
+    expect(host.put('crag', yard)).toMatch(/; the adder is where the crag goes, with someone on it/);
+    expect(where(units.crag).x).toBeCloseTo(yard.x, 2);
+  });
+
   it('knows both bays, turned as they are', () => {
     const layout = { bay: BAY, bay2: BAY2 };
     expect(inABay(layout, 0.95, -30.35)).toBe(true);

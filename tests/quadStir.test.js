@@ -54,6 +54,16 @@ function bruin() {
 // A rider's keys with nothing held.
 const keys = () => new Proxy({ wasPressed: () => false, isDown: () => false, takeWheelSteps: () => 0 }, { get: (t, k) => (k in t ? t[k] : () => 0) });
 
+describe('a vehicle put somewhere', () => {
+  it('reads as being there at once, before a frame has drawn it, so `tp me <vehicle>` straight after stands you beside it', () => {
+    const { q } = bruin();
+    q.placeAt(12, -7, 1.2);
+    expect(q.position.x).toBeCloseTo(12, 5);
+    expect(q.position.z).toBeCloseTo(-7, 5);
+    expect(q.yaw).toBeCloseTo(1.2, 5);
+  });
+});
+
 describe('a parked vehicle stirs the still merge at any touch (#1402)', () => {
   it('does not stir it while nobody does anything to it, from its first frame', () => {
     const { frames } = bruin();

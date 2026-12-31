@@ -581,8 +581,19 @@ export function createHost(g: HostGame, { copy = (_text: string): void => {} } =
       } else if (unitOf(thing)) {
         const q = needUnit(thing).quad;
         if (q.rider || q.driver) throw new Error(`${thing} has someone on it: they would go too, so get them off first`);
-        // In a painted bay nothing else is left standing where it goes (#2207); anywhere else they are put where you say, one on another or not.
-        if (inABay(g.world.layout, x, z)) moved = parkClear(g, needUnit(thing), { x, z, yaw: rad ?? q.yaw }).map((u) => `; the ${u.label} moved out of its way`).join('');
+        // In a painted bay nothing else is left standing where it goes (#2207), nor on the yard's one spot, where scene after scene puts one and the
+        // pile pressed a vehicle through the ground (#1611); anywhere else they are put where you say, one on another or not.
+        const { yard } = g.world.layout;
+        const clear = (): string => parkClear(g, needUnit(thing), { x, z, yaw: rad ?? q.yaw }).map((u) => `; the ${u.label} moved out of its way`).join('');
+        if (inABay(g.world.layout, x, z)) moved = clear();
+        else if (yard && Math.hypot(yard.x - x, yard.z - z) < 0.01) {
+          try {
+            moved = clear();
+          } catch (error) { // someone on the one in the way, or nowhere to move it to: put there all the same, as before, and said
+            q.placeAt(x, z, rad ?? q.yaw);
+            moved = `; ${error instanceof Error ? error.message : String(error)}`;
+          }
+        }
         else q.placeAt(x, z, rad ?? q.yaw);
       } else if (girlOf(thing)) {
         const c = needGirl(thing);

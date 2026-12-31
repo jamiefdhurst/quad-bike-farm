@@ -402,7 +402,10 @@ function oddPositions() {
   for (const u of game.units) {
     const q = u.quad.position;
     if (!Number.isFinite(q.x + q.y + q.z)) out.push(`${u.id} NaN position`);
-    else if (q.y < game.world.heightAt(q.x, q.z) - 2) out.push(`${u.id} under the ground`);
+    else if (q.y < game.world.heightAt(q.x, q.z) - 2) {
+      const last = u.quad.smokePlaced; // set in the play part (smokePlaced.mjs)
+      out.push(`${u.id} under the ground: at x ${q.x.toFixed(1)}, y ${q.y.toFixed(2)}, z ${q.z.toFixed(1)}, the ground ${game.world.heightAt(q.x, q.z).toFixed(2)}${last ? `, last placed by ${last.doing} at y ${last.y.toFixed(2)}${last.over.length ? ` overlapping ${last.over.join(' and ')}` : ''}` : ''}`);
+    }
   }
   return out;
 }
