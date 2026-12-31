@@ -506,6 +506,12 @@ export const FARM = {
       tip: 'Every lamp post in Nether Thornby has its number on it, counted from the lane.',
     },
     {
+      q: 'Can I catch a bus in Nether Thornby?',
+      a: `No, no bus calls yet. There is a stop on each side of the street all the same: an oak shelter you can walk into, with a bench, a timetable for the 12 between Kelby and
+          Ashwell and a lamp for after dark, a bus stop sign on a post by the kerb facing the traffic, and a yellow BUS STOP box on the road.`,
+      tip: 'The bus shelters in Nether Thornby are open: step in and read the timetable.',
+    },
+    {
       q: 'Can I see into the houses in Nether Thornby?',
       a: `A little, by day. Every window has a room behind it: curtains tied back, nets, a blind part way down, a lamp or a plant on the sill, and no two side by side
           are the same. The glass gives back the sky and the roofs across the road as well, and both move as you ride past. After dark the windows are lit from inside

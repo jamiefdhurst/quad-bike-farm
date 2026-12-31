@@ -40,9 +40,11 @@ export const BUDGETS = {
   // other spot moved.
   // Since #1724 (the lane's bridge at the village's end laid stone by stone) the village's triangles are 2.6M, from 2.45M (Jamie, 26 December 2026, asked: "Yes to all of
   // these"); its calls and the laptop's 33 ms are as they were.
+  // Since #1548 (a bus stop each side of the street, with a shelter, a flag and a box on the road) the village's triangles are 2.7M, from 2.6M (Jamie, 31 December 2026: "Yes, raise
+  // the budget"); its calls and the laptop's 33 ms are as they were.
   spawn: { calls: 340, triangles: 2.03e6 },
   yard: { calls: 1020, triangles: 2.02e6 },
-  village: { calls: 940, triangles: 2.60e6 },
+  village: { calls: 940, triangles: 2.70e6 },
   wood: { calls: 1020, triangles: 3.69e6 },
   hilltop: { calls: 890, triangles: 2.30e6 },
   hairpins: { calls: 1040, triangles: 2.25e6 },

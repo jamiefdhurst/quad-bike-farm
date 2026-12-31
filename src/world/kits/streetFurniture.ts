@@ -11,6 +11,9 @@ import { paintedSteelTexture } from './metal.ts';
 import { plank, timberTexture } from './timber.ts';
 import { streamFor } from '../propStreams.ts';
 import { sampleMesh, texturePanel, materialBall, type Kit } from './catalogue.ts';
+import { BUS_PATCHES, BUS_SHEET, busStopSheet } from '../busStopTextures.ts';
+import { FLAG } from '../busStops.ts';
+import { onSheet, type Patch } from '../shopFrontTextures.ts';
 import { castingsLit, castingsRough, castingsTexture } from '../streetCastingsTextures.ts';
 import { lampGlassGeometry, lampNumberGeometry, streetLampGeometry, pillarBoxGeometry, streetBenchGeometry, type InTwo } from '../streetCastingsModels.ts';
 
@@ -496,10 +499,70 @@ export function streetBench(): THREE.Group {
   return inTwo('streetBench', streetBenchGeometry());
 }
 
+/** `geo`'s own uvs, 0 to 1 over each face, laid on a patch of the bus stops' sheet. Indexed or not, it comes back without an index, to join the others. */
+export function onBusSheet(geo: THREE.BufferGeometry, patch: Patch = BUS_PATCHES.steel): THREE.BufferGeometry {
+  const out = geo.index ? geo.toNonIndexed() : geo;
+  const uv = out.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, ...onSheet(patch, BUS_SHEET, uv.getX(i), uv.getY(i)));
+  return out;
+}
+
+/** A steel plate `w` by `h` with its corners rounded, 5 mm thick, `patches` down its height on both of its faces, the right way round on each. */
+function letteredPlate(w: number, h: number, panels: ReadonlyArray<{ patch: Patch, h: number }>): THREE.BufferGeometry[] {
+  const r = 0.018;
+  const [x, y] = [w / 2, h / 2];
+  const shape = new THREE.Shape();
+  shape.moveTo(-x + r, -y).lineTo(x - r, -y).absarc(x - r, -y + r, r, -Math.PI / 2, 0, false).lineTo(x, y - r).absarc(x - r, y - r, r, 0, Math.PI / 2, false)
+    .lineTo(-x + r, y).absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false).lineTo(-x, -y + r).absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+  const core = new THREE.ExtrudeGeometry(shape, { depth: 0.005, bevelEnabled: false, curveSegments: 3 }).translate(0, 0, -0.0025);
+  const uv = core.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5, 0.5);
+  const out = [onBusSheet(core)];
+  let top = y;
+  for (const { patch, h: high } of panels) {
+    for (const turn of [0, Math.PI]) out.push(onBusSheet(new THREE.PlaneGeometry(w - 0.012, high - 0.006).translate(0, top - high / 2, 0.0065).rotateY(turn), patch));
+    top -= high;
+  }
+  return out;
+}
+
+/**
+ * A bus stop's flag (diagram 970) on its own post by the kerb: a capped galvanised post, the plate held out from it to -x by two clips, lettered on both faces, with the stop's name on a panel
+ * under it, and with `times` a timetable in a case on the post. Its face looks along +z, at the traffic that stops there, and its foot is in the ground at y 0.
+ */
+export function busStopFlag(name: 'village' | 'road' = 'village', { times = false }: { times?: boolean } = {}): THREE.Group {
+  const { w, h, name: under, foot, post: r, high, out } = FLAG;
+  const geos: THREE.BufferGeometry[] = [];
+  const add = (geo: THREE.BufferGeometry, x: number, y: number, z: number, patch?: Patch): void => void geos.push(onBusSheet(geo, patch).translate(x, y, z));
+  add(new THREE.CylinderGeometry(r, r, high + 0.35, 14, 1, true), 0, (high - 0.35) / 2, 0);
+  add(new THREE.CylinderGeometry(r * 0.55, r + 0.005, 0.03, 14), 0, high + 0.014, 0);
+  add(new THREE.CylinderGeometry(r + 0.012, r + 0.018, 0.4, 14), 0, 0.02, 0); // the sleeve it is socketed in
+  const all = h + under;
+  const plate = letteredPlate(w, all, [{ patch: BUS_PATCHES.stop, h }, { patch: BUS_PATCHES[name], h: under }]).map((g) => g.translate(-out - w / 2, foot + all / 2, 0));
+  add(new THREE.BoxGeometry(0.022, all + 0.02, 0.026), -out - 0.006, foot + all / 2, 0); // the channel down the plate's edge
+  for (const y of [foot + 0.07, foot + all - 0.07]) {
+    add(new THREE.CylinderGeometry(r + 0.007, r + 0.007, 0.036, 14), 0, y, 0);
+    add(new THREE.BoxGeometry(0.03, 0.03, 0.036), -out + 0.006, y, 0);
+    for (const side of [-1, 1]) add(new THREE.CylinderGeometry(0.008, 0.008, 0.014, 6).rotateX(Math.PI / 2), -out + 0.006, y, side * 0.024);
+  }
+  if (times) {
+    const z = r + 0.028;
+    add(new THREE.BoxGeometry(0.35, 0.48, 0.034), 0, 1.45, z);
+    add(new THREE.PlaneGeometry(0.31, 0.44), 0, 1.45, z + 0.0195, BUS_PATCHES.times);
+    for (const y of [1.3, 1.6]) add(new THREE.CylinderGeometry(r + 0.007, r + 0.007, 0.036, 14), 0, y, 0);
+  }
+  const parts = [['busStopFlag', geos], ['busStopPlate', plate]] as const;
+  return new THREE.Group().add(...parts.map(([part, list]) => {
+    const mesh = new THREE.Mesh(mergeGeometries([...list]), busStopSheet());
+    mesh.name = part;
+    return mesh;
+  }));
+}
+
 /** What the street furniture kit holds (#1474, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Street furniture',
-  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street\'s castings in one material: a pillar box, a lamp post and a bench',
+  about: 'Wheelie bins and recycling boxes, in one material with their colours in the vertices, a private letter box and a name board for a wall, and a village street\'s castings in one material: a pillar box, a lamp post and a bench. And a bus stop flag',
   pieces: [
     { name: 'wheelieBin', about: 'A moulded wheelie bin with its lid, handle, wheels and painted number, the handle side +z', takes: 'colours of its body, lid and dirt, its house number', sample: () => sampleMesh(wheelieBin({ body: '#3d7f45', lid: '#2f6a37' }), wheelieBinMaterial()) },
     { name: 'recyclingBox', about: 'A kerbside recycling box with its rim, what is in it and a net over it', takes: 'colours of the box and its net, random', sample: () => sampleMesh(recyclingBox({ box: '#2a64c0', net: '#2c4a2a' }, streamFor('kitSample')), wheelieBinMaterial()) },
@@ -510,10 +573,12 @@ export const KIT: Kit = {
     { name: 'wheelieBinMaterial', about: 'The one material every bin and box is drawn in', takes: 'nothing', sample: () => materialBall(wheelieBinMaterial()) },
     { name: 'pillarBox', about: 'A British pillar box: a black plinth, a red body, a domed cap with a fluted lip, a hooded slot, an enamel collection plate, and a crown and POST OFFICE in relief on its door, the slot +z', takes: 'nothing', sample: pillarBox },
     { name: 'streetLamp', about: 'A cast iron street lamp: a fluted foot with a door, collars and a ladder bar, a scrolled bracket and a glazed lantern hung from it towards +z, its number on a plate', takes: 'its number, 1 to 24', sample: () => streetLamp(7) },
+    { name: 'busStopFlag', about: 'A bus stop flag (diagram 970) on its own post: the plate held out to -x on clips, lettered on both faces, the stop\'s name under it, its face +z', takes: 'its name, village or road, { times } for a timetable on the post', sample: () => busStopFlag('village', { times: true }) },
     { name: 'streetBench', about: 'A street bench with cast iron ends and weathered slats bolted through them, its seat facing +z', takes: 'nothing', sample: streetBench },
   ],
   helpers: {
     binPart: 'colours and textures a geometry for the shared material, for a place that adds its own bits to a stand of bins',
+    onBusSheet: 'lays a geometry\'s uvs on a patch of the bus stops\' sheet, for the shelter\'s own lettered boards',
     castingMaterials: 'the two materials the street\'s castings and their panes are drawn in, for whoever lights or tests them',
     lightLanterns: 'lights the lanterns after dark, for the village\'s night',
   },

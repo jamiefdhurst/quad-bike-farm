@@ -19,6 +19,7 @@ import { shopFrontThings } from '../src/world/shopFront.ts';
 import { greenSpots, greenThings } from '../src/world/villageGreen.ts';
 import { frameWorld } from '../src/world/buildingFrame.ts';
 import { streetTurnAt } from '../src/world/villageFronts.ts';
+import { busStops } from '../src/world/busStops.ts';
 import { carParkThings, cottageShed, giveWaySpot, pubGardenThings, shopParts, smallFarmGarden, smallFarmYardSpots, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
 import { sAlong, footpathSide } from '../src/world/laneSigns.ts';
@@ -79,6 +80,23 @@ function withMainsCastings(boxes) {
   boxes[i] = [mx, heights.heightAt(mx, mz) + 0.45, mz, VILLAGE_SOLID.bench[0], 0.45, VILLAGE_SOLID.bench[1], streetTurnAt(S, mx)];
 }
 
+/** Takes out the two bus stops #1548 made, the last things the village makes, and puts main's one box round its shelter back, straight after the phone box. */
+function withMainsBusStop(boxes) {
+  const S = villageShape(LAYOUT);
+  const stops = busStops(S);
+  const cut = boxes.splice(-BUS_STOP_BOXES * stops.length);
+  for (const [i, stop] of stops.entries()) {
+    const mine = cut.slice(i * BUS_STOP_BOXES, (i + 1) * BUS_STOP_BOXES);
+    for (const [x, , z] of mine) expect(Math.hypot(x - stop.x, z - stop.z)).toBeLessThan(4);
+    expect([mine[BUS_STOP_BOXES - 1][0], mine[BUS_STOP_BOXES - 1][2]]).toEqual([stop.flag.x, stop.flag.z]);
+  }
+  const phone = boxes.findIndex(([x, , z]) => x === S.v.phone.x && z === S.v.phone.z);
+  expect(phone).toBeGreaterThan(-1);
+  const { x, z } = S.v.busStop;
+  boxes.splice(phone + 1, 0, [x, heights.heightAt(x, z) + 1.2, z, 1.7, 1.25, 0.75, streetTurnAt(S, x)]);
+}
+const BUS_STOP_BOXES = 6; // a slab, a back, two ends, a bench and a flag's post
+
 /** Takes out what #1547 stood on the green, the last things the village makes, and puts main's boxes back round its bench and its memorial in place of the ones they have now. */
 function withMainsGreen(boxes) {
   const S = villageShape(LAYOUT);
@@ -123,7 +141,8 @@ function built(name, alter = null, random = streamFor(name), putBack = null) {
     laneTexture: () => fakeCanvas(),
   };
   BUILDERS[name](c);
-  if (name === 'buildVillage' && (alter || putBack) && putBack !== withMainsGreen) withMainsGreen(boxes); // (#1547)
+  if (name === 'buildVillage' && (alter || putBack) && putBack !== withMainsBusStop) withMainsBusStop(boxes); // (#1548)
+  if (name === 'buildVillage' && (alter || putBack) && ![withMainsGreen, withMainsBusStop].includes(putBack)) withMainsGreen(boxes); // (#1547)
   if (putBack === withMainsKiosk) withMainsCastings(boxes); // (#1546)
   if (alter && name === 'buildVillage') withMainsShopFront(boxes); // (#1544)
   if (alter && name === 'buildVillage') withMainsCastings(boxes); // (it finds the shop's pillar box where it is now, so after that)
@@ -157,7 +176,9 @@ const BEFORE = {
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
-  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '4f19f4ee' },
+  // #1548 rebuilt the bus bay's flag from the street furniture kit and turned it to the traffic: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026),
+  // and with main's flag put back everything drawn is main's (`withMainsFlag`, in the tests below).
+  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '8a76c919' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -238,7 +259,9 @@ const BEFORE = {
   // src/vehicle put back everything drawn is main's, by main's own hash.
   // #2345 rebuilt the Tor, and the village and its small farm have some parked in them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above),
   // and with main's src/vehicle put back everything drawn is main's, by main's own hash.
-  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: 'bfc71baf' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #1548 built a bus stop each side of the street in place of the one shelter, after everything else, and closed the pavement's back edge: re-recorded for its twelve colliders, and with
+  // them taken out and main's one box put back every collider is main's 901 and ba3bd1e8 (the last test below). No chance drawn is another's.
+  buildVillage: { colliders: 912, colliderHash: '1877087f', drawnHash: 'f99af003' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
@@ -359,8 +382,26 @@ function withRepeaterPost(boxes) {
   boxes.splice(i + 1, 0, [repeater.x, heights.heightAt(repeater.x, repeater.z) + 1, repeater.z, 0.08, 1.1, 0.08]);
 }
 
+/** Puts main's flag back at the bus bay in place of the kit's (#1548), its box where it was all along: facing the road, on its concrete foot. */
+function withMainsFlag(scene) {
+  let flag;
+  scene.traverse((o) => { if (o.name === 'busStopFlag') flag = o.parent; });
+  flag.clear();
+  flag.rotation.y += Math.PI / 2;
+  const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo); m.position.set(x, y, z); flag.add(m); };
+  add(new THREE.CylinderGeometry(0.035, 0.04, 3.1, 8), 0, 1.4, 0);
+  add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 8), 0, 2.96, 0);
+  add(new THREE.BoxGeometry(0.4, 0.12, 0.4), 0, -0.12, 0);
+  add(new THREE.PlaneGeometry(0.42, 0.56), 0, 2.55, 0.06);
+  add(new THREE.BoxGeometry(0.44, 0.58, 0.02), 0, 2.55, 0.045);
+  for (const y of [2.35, 2.75]) add(new THREE.BoxGeometry(0.1, 0.04, 0.1), 0, y, 0.02);
+  add(new THREE.BoxGeometry(0.34, 0.46, 0.05), 0, 1.55, 0.07);
+  add(new THREE.PlaneGeometry(0.28, 0.4), 0, 1.55, 0.0955);
+}
+
 /** Puts back the national limit disc that stood across the A-road from the lane's north junction (#1534 took it out), where main had it, after the junction's grit bin. */
 function withNorthDisc(scene, boxes) {
+  withMainsFlag(scene);
   const [s, ...rest] = junctionSites(roadNetwork(LAYOUT), LAYOUT.junctions);
   const bin = junctionFittings([s, ...rest]).find((f) => f.kind === 'gritBin');
   const [x, z] = [s.mouth.x + s.out.x * (s.aHalf + 2.4), s.mouth.z + s.out.z * (s.aHalf + 2.4)];
@@ -651,5 +692,18 @@ describe('the green (#1547)', () => {
     const chance = streamFor('buildVillage');
     const now = built('buildVillage', null, chance, withMainsGreen);
     expect([now.colliders, now.colliderHash, chance()]).toEqual([863, '969934df', 0.5856729686126793]);
+  });
+});
+
+describe('the bus stops (#1548)', () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  it("are all that changed: without them, and main's one box round its shelter back, every collider is main's, and no chance drawn is another's", () => {
+    const chance = streamFor('buildVillage');
+    const now = built('buildVillage', null, chance, withMainsBusStop);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual([901, 'ba3bd1e8', 0.5856729686126793]);
+  });
+  it("are all the A-road changed: with main's flag back at its bus bay every collider and everything drawn is main's", () => {
+    expect(built('buildARoadProps', withMainsFlag)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: '4f19f4ee' });
   });
 });

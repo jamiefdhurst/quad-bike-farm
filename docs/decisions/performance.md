@@ -985,3 +985,7 @@ The sections below are the record, oldest first. A new decision goes at the end.
 - **What.** `BUDGET_NOISE`, 1% of each budget. Inside it a spot is said to be over and passes. The budgets themselves are as they were.
 - **Why that is safe.** The counts stand in for time, and the frame's time is held on its own by `certify` (#1899). The village was 24.7 ms as the laptop that day against its 33.
 - **Not found:** what the 8 calls were. The hunt was stopped as not worth its cost.
+
+## The village's triangle budget is 2.70M (#1548, 31 December 2026)
+
+- The village stood 3,000 triangles under its 2.60M before two bus stops were built in it. Jamie: "Yes, raise the budget". It is 2.70M; the 940 calls and the laptop's 33 ms are as they were. With the stops in, the build measures 900 calls and 2,615,619 triangles.

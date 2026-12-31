@@ -887,9 +887,9 @@ export function shopGoodsMaterial(map: MeshStandardMaterial['map']): MeshStandar
   return new MeshStandardMaterial({ map, vertexColors: true, alphaTest: 0.5, side: DoubleSide, roughness: 0.8 });
 }
 
-/** The material of a sheet whose clear parts are cut away, seen from both sides (the green's papers, plates and chain, #1547). */
-export function cutSheetMaterial(map: MeshStandardMaterial['map']): MeshStandardMaterial {
-  return new MeshStandardMaterial({ map, alphaTest: 0.3, side: DoubleSide, roughness: 0.62 });
+/** The material of a sheet whose clear parts are cut away, seen from both sides (the green's papers, plates and chain, #1547); `cut` 0 for a sheet with none (the bus stops', #1548), whose shadow is then drawn with the rest's. */
+export function cutSheetMaterial(map: MeshStandardMaterial['map'], cut = 0.3): MeshStandardMaterial {
+  return new MeshStandardMaterial({ map, alphaTest: cut, side: DoubleSide, roughness: 0.62 });
 }
 
 /**

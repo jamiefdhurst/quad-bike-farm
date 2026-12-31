@@ -18,6 +18,7 @@ import { junctionSites, junctionFittings, junctionBreaks, directionSignsOf, plac
 import * as signs from './roadSigns.ts';
 import { printSigns, standSign, standFlag, joinSigns, signModel, type SignParts } from './directionSigns.ts';
 import * as furniture from './roadFurniture.ts';
+import { busStopFlag } from './kits/streetFurniture.ts';
 import type { BuildContext } from './buildContext.ts';
 
 export const A_ROAD_HEDGE_HEIGHT = 2.0; // m: a trimmed roadside hedge, lower than a single-track lane's
@@ -84,9 +85,9 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
   // The bus bay's bus stop flag, at its south end.
   const by = layByOf(a, layout.aRoadFittings.layBy);
   if (by) {
-    const flag = furniture.buildBusStopFlag();
+    const flag = busStopFlag('road', { times: true });
     flag.position.set(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) - SIGN_FOOT, by.flag.z);
-    flag.rotation.y = by.flag.yaw;
+    flag.rotation.y = by.flag.yaw - Math.PI / 2; // at the traffic that stops there, not across the road (#1548)
     group.add(flag);
     fixedBox(by.flag.x, heights.heightAt(by.flag.x, by.flag.z) + 1.5, by.flag.z, FLAG_POST, 1.5, FLAG_POST); // listed as lanePlaces.ts `busStopThing` (#1228)
   }
