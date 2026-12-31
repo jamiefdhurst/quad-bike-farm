@@ -1220,7 +1220,7 @@
   },
   "src/world/roadFurniture.ts": {
     "farm/material-from-kit": {
-      "count": 12
+      "count": 8
     }
   },
   "src/world/roadMesh.ts": {
@@ -1327,7 +1327,7 @@
   },
   "src/world/villageProps.ts": {
     "farm/material-from-kit": {
-      "count": 8
+      "count": 7
     }
   },
   "src/world/villageTextures.ts": {

@@ -27,7 +27,12 @@ import { directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT } from '../world/aRoa
 import { roadNetwork } from '../world/roads.ts';
 import * as furniture from '../world/roadFurniture.ts';
 import { buildLorryModel } from '../world/lorryModel.ts';
-import { buildDrainGrate } from '../world/kits/ground.ts';
+import { buildDrainGrate, yellowMarkingMaterial } from '../world/kits/ground.ts';
+import { busStopFlag } from '../world/kits/streetFurniture.ts';
+import { busBoxSlabs, busStops, BUS_BOX } from '../world/busStops.ts';
+import { buildBusStops } from '../world/busStopProps.ts';
+import { raisedPaint } from '../world/roadMesh.ts';
+import { paletteMaterial } from '../world/kits/palette.ts';
 import { buildCow } from '../world/cattleModel.ts';
 import { buildTyreRackModel } from '../workshop/tyreRackModel.ts';
 import { buildSparesModel } from '../workshop/sparesModel.ts';
@@ -191,6 +196,41 @@ function greenThing(k: BenchKit, name: string, build: (ctx: Parameters<typeof bu
   const out = new THREE.Group().add(root);
   out.rotation.y = -rotation.y;
   return new THREE.Group().add(out);
+}
+
+/** The village's south bus stop on flat ground, its shelter's middle at the bench's and its flag by the kerb in front. */
+function busStopOn(k: BenchKit): THREE.Group {
+  const S = villageShape(k.layout);
+  const root = new THREE.Group();
+  if (!S) return root;
+  k.trace(buildBusStops)({ ...FLAT, root, S, M: makeVillageMaterials(k.seeded(1548)), groups: [] });
+  const [{ x, z, yaw, flag }] = busStops(S);
+  for (const o of [...root.children]) {
+    const at = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    if (Math.min(Math.hypot(at.x - x, at.z - z), Math.hypot(at.x - flag.x, at.z - flag.z)) > 4) root.remove(o);
+  }
+  root.position.set(-x, 0, -z);
+  const out = new THREE.Group().add(root);
+  out.rotation.y = -yaw;
+  return new THREE.Group().add(out);
+}
+
+/** The south stop's box on a flat piece of tarmac, read as its driver reads it. */
+function busBoxOn(k: BenchKit): THREE.Group {
+  const S = villageShape(k.layout);
+  const g = new THREE.Group();
+  if (!S) return g;
+  const [stop] = busStops(S);
+  const mid = stop.inBox(BUS_BOX.long / 2, BUS_BOX.across / 2);
+  const road = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 14).translate(0, -0.02, 0), paletteMaterial('rubber', { colour: 0x4a4b4d }));
+  const paint = k.trace(raisedPaint)(busBoxSlabs(stop).map((s) => {
+    const own = ({ x, z }: { x: number, z: number }): { x: number, z: number } => ({ x: (x - mid.x) * Math.sin(stop.turn) + (z - mid.z) * Math.cos(stop.turn), z: -(x - mid.x) * Math.cos(stop.turn) + (z - mid.z) * Math.sin(stop.turn) });
+    return { ...s, left: s.left.map(own), right: s.right.map(own) };
+  }), () => 0, yellowMarkingMaterial());
+  g.add(road, paint);
+  g.rotation.set(Math.PI / 2, 0, Math.PI, 'ZXY'); // stood on its end, as from the driver's seat it is a sliver
+  g.position.y = 7;
+  return new THREE.Group().add(g);
 }
 
 /** What `buildPubGarden` stands that `keep` says to, on flat ground about its middle. */
@@ -403,7 +443,9 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'gritHeap', (k) => k.trace(furniture.buildGritHeap)()),
   piece('world', 'postbox', (k) => k.trace(furniture.buildPostbox)(k.random)),
   piece('world', 'binStand', (k) => k.trace(furniture.buildBinStand)(k.random)),
-  piece('world', 'busStopFlag', (k) => k.trace(furniture.buildBusStopFlag)()),
+  piece('world', 'busStopFlag', (k) => k.trace(busStopFlag)('road', { times: true })), // the A-road's
+  piece('world', 'villageBusStop', (k) => busStopOn(k)), // the village's shelter with its flag by the kerb, on flat ground (#1548)
+  piece('world', 'busStopBox', (k) => busBoxOn(k)), // and the box on the road
   piece('world', 'lorry', (k) => k.trace(buildLorryModel)()),
   piece('world', 'drainGrate', (k) => k.trace(buildDrainGrate)()),
   piece('world', 'stile', (k) => k.trace(signs.buildStile)(k.random)),

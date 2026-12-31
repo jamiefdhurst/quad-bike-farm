@@ -24,14 +24,16 @@ import { buildCarParkEdge, CAR_PARK_GROUND } from './carParkProps.ts';
 import { buildPubGarden } from './pubGardenProps.ts';
 import { buildGreen, buildGreenBench, buildMemorial, villageOaks } from './villageGreenProps.ts';
 import { lampPost, limitPost, streetBench, approachSigns, footwaySigns } from './villageFurniture.ts';
-import { roadClosedTexture, noticeTexture, shopGoodsMaterial, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
+import { roadClosedTexture, shopGoodsMaterial, VILLAGE_SIGN_DRAWS } from './villageTextures.ts';
 import { buildShopFront } from './shopFrontProps.ts';
 import { phoneBox } from './phoneKioskProps.ts';
 import { shopGoodsTexture } from './shopFrontTextures.ts';
 import { stream } from '../core/random.ts';
 import { skipDraws, streamFor } from './propStreams.ts';
 import { paletteMaterial } from './kits/palette.ts';
-import { gravelEnd } from './kits/ground.ts';
+import { gravelEnd, yellowMarkingMaterial } from './kits/ground.ts';
+import { busBoxSlabs, busStops, inBusBox } from './busStops.ts';
+import { buildBusStops } from './busStopProps.ts';
 import { worldBox } from './outbuildingProps.ts';
 import { gateLeaf, gatePost } from './kits/gates.ts';
 import { drystoneWall, type WallSide } from './kits/walls.ts';
@@ -59,6 +61,7 @@ const smooth = (t: number): number => t * t * (3 - 2 * t);
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ROAD_LIFT = STREET_LIFT;
 const KIOSK_DRAWS = 3044; // what the old kiosk's sign and notice drew (#1545), so all after it is as it was
+const SHELTER_DRAWS = 10; // and what the old bus shelter's timetable did, before each side of the street had a stop of its own (#1548)
 const BEYOND_OUTER = 2.3; // m the road past the gate's hedges stand out from its edge, at their outer face
 const BEYOND_HEDGE = 2.4; // m the hedges stand over that road
 
@@ -252,41 +255,6 @@ function kerbFace(
   ctx: Pick<VillageContext, 'S' | 'heights' | 'root'>, off: number, y0: number, y1: number, material: THREE.Material, opts?: Parameters<typeof sharedKerb>[5],
 ): void {
   ctx.root.add(sharedKerb({ samples: ctx.S.road, heights: ctx.heights }, off, y0, y1, material, opts));
-}
-
-/** A bus shelter: timber posts and roof rail, glazed back and ends, a bench, a timetable, facing the road. */
-function busShelter(ctx: VillageContext): void {
-  const { M, S, heights, random } = ctx;
-  const { x, z } = S.v.busStop;
-  const y = heights.heightAt(x, z);
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-  const turn = streetTurnAt(S, x);
-  g.rotation.y = Math.PI + turn; // open to the north, along the kerb
-  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, px: number, py: number, pz: number): THREE.Mesh => {
-    const o = new THREE.Mesh(geo, mat);
-    o.position.set(px, py, pz);
-    g.add(o);
-    return o;
-  };
-  const W = VILLAGE_SOLID.shelter.w; // as the placement list has it (villagePlaces.ts, #1228)
-  const D = VILLAGE_SOLID.shelter.d;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.12, 2.5, 0.12), M.timber, sx * W / 2, 1.25, sz * D / 2);
-  add(worldBox(W + 0.4, 0.1, D + 0.4, 0.6), M.timber, 0, 2.55, 0);
-  const roof = add(new THREE.BoxGeometry(W + 0.5, 0.06, D + 0.5), M.lead, 0, 2.66, 0);
-  roof.rotation.x = 0.06;
-  add(new THREE.PlaneGeometry(W - 0.1, 1.9), M.clear, 0, 1.4, -D / 2);
-  for (const sx of [-1, 1]) {
-    const e = add(new THREE.PlaneGeometry(D - 0.1, 1.9), M.clear, sx * W / 2, 1.4, 0);
-    e.rotation.y = Math.PI / 2;
-  }
-  add(new THREE.BoxGeometry(W - 0.2, 0.05, 0.4), M.timber, 0, 0.5, -D / 2 + 0.3);
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.5, 0.35), M.iron, sx * (W / 2 - 0.3), 0.25, -D / 2 + 0.3);
-  add(new THREE.PlaneGeometry(0.5, 0.7), new THREE.MeshStandardMaterial({ map: noticeTexture(random, 'BUS TIMES', 10), roughness: 0.6 }), 0.9, 1.3, -D / 2 + 0.03);
-  add(new THREE.BoxGeometry(0.7, 0.12, 0.05), M.signGlow, 0, 2.45, -D / 2 + 0.05);
-  ctx.root.add(g);
-  ctx.groups.push(g);
-  ctx.fixedBox(x, y + 1.2, z, W / 2 + VILLAGE_SOLID.shelter.over, 1.25, D / 2 + VILLAGE_SOLID.shelter.over, turn);
 }
 
 /** What an oak's twelve blobs of leaves drew from the village's stream before it was a real one (#1547): still taken, and its trunk's collider made, where they were, so all after it is as it was. */
@@ -572,10 +540,13 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   const wayUp = [{ x: m.x, z: m.z, tx: S.road[0].tx, tz: S.road[0].tz }, ...S.road.slice(0, S.markedTo + 1)];
   const lines = approachSlabs(m, wayUp, clear, { warning, dash: [Infinity, 0], width: 0.1, edge: S.street.markings.edge ? [1] : [] });
   root.add(raisedPaint([...giveWaySlabs(m, clear), ...triangleSlabs(m, clear), ...lines], top, line), ...mouthKerbMeshes(m, heights, ROAD_LIFT));
+  const stops = busStops(S);
   for (const side of S.street.markings.edge ? [-1, 1] : []) {
     // (from its lower offset to its higher, whichever side it is on: the other way round the north one faced the ground and was never seen, #1531)
     const [near, far] = [side * (hw - 0.3), side * (hw - 0.2)].sort((p, q) => p - q);
-    roadStrip(onTarmac, near, far, ROAD_LIFT + FLAT_PAINT, line, { from: side > 0 ? S.markedTo : 14, skip: skipFor(side), cols: 2 });
+    const box = stops.find((stop) => (stop.side === 'south') === (side > 0) === S.eastward)?.box; // where a bus stop's box is, its own line is the edge's
+    const skip = skipFor(side);
+    roadStrip(onTarmac, near, far, ROAD_LIFT + FLAT_PAINT, line, { from: side > 0 ? S.markedTo : 14, skip: (p, i) => skip(p, i) || inBusBox(S.road, i, box), cols: 2 });
   }
   // Pavements start past the mouth (the road is wider there), one each side, with kerbs.
   for (const side of [-1, 1]) {
@@ -610,7 +581,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   lampSpots(S).forEach((p, i) => lampPost(ctx, p.x, p.z, p.towards, i + 1)); // numbered from the lane
   skipDraws(random, KIOSK_DRAWS);
   phoneBox(ctx, S.v.phone, streetTurnAt(S, S.v.phone.x));
-  busShelter(ctx);
+  skipDraws(random, SHELTER_DRAWS);
   buildGreenBench(ctx); // where the green's were made before the rest of it was (#1547)
   buildMemorial(ctx);
   skipDraws(random, 4 * VILLAGE_SIGN_DRAWS); // what the two village signs at the junction drew before they went (#1530), so all after stands where it stood
@@ -675,13 +646,17 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
   const goods = shopGoodsMaterial(shopGoodsTexture(stream(1544, 'shopGoods')));
   buildShopFront(ctx, { signs: officeSigns, goods });
   buildGreen(ctx, { goods }); // and the rest of the green (#1547)
+  // And the two bus stops with their boxes on the road (#1548).
+  buildBusStops(ctx);
+  const yellow = yellowMarkingMaterial();
+  root.add(raisedPaint(stops.flatMap(busBoxSlabs), top, yellow));
 
   for (const g of ctx.groups) mergeInto(g);
   for (const place of [root, garage]) enableShadows(place);
   for (const g of root.children) if (g.name === STREET_GARDEN_GROUND || g.name === CAR_PARK_GROUND) g.traverse((o) => { o.castShadow = false; });
   // What lies flat on the ground (the tarmac, its lines, the forecourt's concrete and the paint on it) throws no shadow to draw.
   // Nor do the shop's goods and signs, whose stand, pallets and bracket do: its front faces north, in the shop's own shadow (#1544).
-  for (const m of [road, line, M.groundPaint, M.grating, goods, officeSigns]) m.userData.flat = true;
+  for (const m of [road, line, yellow, M.groundPaint, M.grating, goods, officeSigns]) m.userData.flat = true;
   for (const place of [root, garage]) place.traverse((o) => { if (o instanceof THREE.Mesh && (o.userData.noShadow || (o.material instanceof THREE.Material && o.material.userData.flat))) o.castShadow = false; });
   scene.add(root, garage);
   // The garage's far shapes are the last of the village's, so the two are one mesh while both are far, and a mesh of its own while the street alone is full (`FarShare`).

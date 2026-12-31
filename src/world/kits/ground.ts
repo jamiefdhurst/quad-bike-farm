@@ -32,6 +32,14 @@ import { paletteMaterial } from './palette.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { materialBall, rolePieces, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
+let yellow: THREE.MeshStandardMaterial | null = null;
+/** The yellow of a road's markings, worn by tyres, drawn over the tarmac it lies on from however far off (a bus stop's box, #1548). */
+export function yellowMarkingMaterial(): THREE.MeshStandardMaterial {
+  yellow ??= new THREE.MeshStandardMaterial({ color: 0xd3a92c, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  yellow.name = 'yellow road marking';
+  return yellow;
+}
+
 /** A piece of a grate: its geometry, lying flat in the grate's frame, and the material it takes by role. */
 export interface GratePiece { role: string; geo: THREE.BufferGeometry }
 
@@ -539,6 +547,7 @@ export const KIT: Kit = {
     { name: 'wetEarthMaterial', about: 'Wet mud for the water\'s edge, darkened and faded into the ground by its vertices, one shared material', takes: 'nothing', sample: () => materialBall(wetEarthMaterial()) },
     { name: 'earthMaterial', about: 'Earth\'s shared material of a kind, the tracks alone see-through', takes: 'kind', sample: () => materialBall(earthMaterial('bank')) },
     { name: 'grassMaterial', about: 'The verge\'s grass as a ground of its own, a tile every 1.5 m: the look bench stands a piece on it, and the small farmhouse\'s lawns are it', takes: 'across, tile, size', sample: () => materialBall(grassMaterial(2)) },
+    { name: 'yellowMarkingMaterial', about: 'The yellow of a road\'s markings, one shared material (the bus stops\' boxes)', takes: 'nothing', sample: () => materialBall(yellowMarkingMaterial()) },
     { name: 'stripedGrass', about: '`grassMaterial` with the mesh\'s own colours over it, for a lawn\'s mown stripes (the village street\'s gardens)', takes: 'grass', sample: () => materialBall(stripedGrass(grassMaterial(2))) },
   ],
 };
