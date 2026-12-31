@@ -633,7 +633,7 @@ const AIR_SPECS: Record<string, AirSpec | undefined> = {
   shepherd: ON_CARB('between the carb and the cylinder'),
   plover: ON_CARB('between the carb and the cylinder'),
   clipper: ON_CARB('between the carb and the cylinder, under the bonnet'),
-  hartley: { box: 'airCleaner', boxAt: 'up in front of the screen', filterAt: 'in the air cleaner, under the bonnet' },
+  hartley: { box: 'airCleaner', boxAt: 'the red stack up through the bonnet', filterAt: 'in the foot of the air cleaner, on the right under the back of the bonnet' },
   yak: { box: 'airCleaner', boxAt: 'across the front of the engine, under the bed', filterAt: 'in the end of the air cleaner, under the bed' },
   tor: { box: 'airCleaner', filterAt: 'in the air cleaner\'s drum, on the right wing', bootAt: 'on the hose from the air cleaner to the carb', snorkel: true },
   crag: { box: 'airCleaner', boxAt: 'at the back of the air cleaner, on the right wing', filterAt: 'in the air cleaner, on the right wing', snorkel: true },
@@ -962,7 +962,7 @@ const MOUNTING_SPECS: Record<string, MountingSpec | undefined> = {
   plover: BIKE_MOUNTING,
   shepherd: { ...BIKE_MOUNTING, gasket: true },
   clipper: { sumpAt: 'under the engine, under the bonnet', mountsAt: 'on the side of the engine, under the bonnet', topAt: 'on top of the engine, under the bonnet', gasket: true, swap: true },
-  hartley: { sumpAt: 'under the engine, from the pit', mountsAt: 'on the side of the block, under the bonnet', gasket: true },
+  hartley: { sumpAt: 'under the engine, from the pit', mountsAt: 'low on the side of the block, at the front', gasket: true },
   yak: { ...BAY_MOUNTING, mountsAt: 'on the side of the block, under the bed', gasket: true },
   tor: { ...BAY_MOUNTING, gasket: true },
   crag: { ...BAY_MOUNTING, gasket: true },
@@ -1105,7 +1105,7 @@ const DRIVE_SPECS: Record<string, DriveSpec | undefined> = {
   plover: { ...GRIP, clutch: { coverAt: 'the big primary cover on the right of the crankcase', platesAt: 'under the clutch cover' }, chain: BIKE_CHAIN },
   clipper: { cableAt: 'at the carb, under the bonnet', at: 'carb', belt: { coverAt: 'under the engine, round its pulley', beltAt: 'round the engine pulley, under its guard', check: true } },
   yak: { cableAt: 'at the injection pump, under the bed', at: 'injection pump', belt: { coverAt: 'down the left end of the engine, under the bed', beltAt: 'under the belt cover, round the pulleys', check: true } },
-  hartley: { cableAt: 'at the hand throttle, under the steering wheel', at: 'hand throttle' },
+  hartley: { cableAt: 'at the hand throttle, on the right of the cowl', at: 'hand throttle' },
   tor: { cableAt: 'at the carb, under the bonnet', at: 'carb' },
   crag: { cableAt: 'at the injection pump, under the bonnet', at: 'injection pump' },
   finch: { cableAt: 'at the carb, under the bonnet', at: 'carb' },
@@ -1744,7 +1744,7 @@ export const BLEED_SCREW = 10;
  * flap, or a marker at `spot` (the model's own frame, x to the left) on the body where the filler is, as the model draws none to name.
  */
 const FILLERS: Record<string, { key: string, where?: string, spot?: number[] } | undefined> = {
-  hartley: { key: 'tankCap', where: 'on the cowl, behind the dash' },
+  hartley: { key: 'tankCap', where: 'on the left of the cowl, ahead of the dash' },
   finch: { key: 'fuelFlap', where: 'on the right side, just behind the door' },
   vauclair: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
   tor: { key: 'tankFiller', spot: [-0.87, 0.95, -0.75], where: 'on the right side, behind the door' },
