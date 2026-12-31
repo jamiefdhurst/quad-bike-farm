@@ -363,8 +363,14 @@ export async function measureInPage({ spots, headings, frames, dwell = 0, viewHe
 export const MEASURE_ARGS = { spots: SPOTS, headings: [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2], frames: 3, viewHeight: 1000, movers: true, views: VIEW_SPOTS, viewDistances: VIEW_DISTANCES };
 
 /**
- * Compare measured numbers with the budgets.
- * @returns {{ rows: { spot: string, calls: number, triangles: number, budget: object, over: string[], known: boolean }[], failures: string[], missing: string[] }}
+ * How far over its budget a spot may count before it fails. The count isn't quite the same on every run: the village was 899 calls and 2,597,133
+ * triangles on main and 907 and 2,601,925 on a branch that didn't touch the game, which failed by 0.07%. Inside it the spot is said to be over.
+ */
+export const BUDGET_NOISE = 0.01;
+
+/**
+ * Compare measured numbers with the budgets. A spot over its budget is `over`, and a failure only once past BUDGET_NOISE as well.
+ * @returns {{ rows: { spot: string, calls: number, triangles: number, budget: object, over: string[], known: boolean, within: boolean }[], failures: string[], missing: string[] }}
  */
 export function check(measured, budgets = BUDGETS, knownOver = KNOWN_OVER) {
   const rows = [];
@@ -381,7 +387,10 @@ export function check(measured, budgets = BUDGETS, knownOver = KNOWN_OVER) {
     if (m.triangles > budget.triangles) over.push(`${Math.round(m.triangles)} triangles > ${budget.triangles}`);
     const known = knownOver.includes(spot);
     rows.push({ spot, calls: m.calls, triangles: m.triangles, budget, over, known });
-    if (over.length && !known) failures.push(`${spot}: ${over.join(', ')}`);
+    const past = 1 + BUDGET_NOISE;
+    const within = over.length > 0 && m.calls <= budget.calls * past && m.triangles <= budget.triangles * past;
+    rows.at(-1).within = within;
+    if (over.length && !known && !within) failures.push(`${spot}: ${over.join(', ')}`);
   }
   return { rows, failures, missing };
 }
@@ -409,7 +418,7 @@ export function summary(measured, main, budgets = BUDGETS, knownOver = KNOWN_OVE
   const lines = ['### Frame budget', '', '| Spot | Draw calls | Triangles | Budget | Room left | |', '| --- | --- | --- | --- | --- | --- |'];
   for (const r of rows) {
     const b = main?.[r.spot];
-    const status = r.over.length ? (r.known ? 'over, known overrun' : 'OVER') : 'ok';
+    const status = r.over.length ? (r.known ? 'over, known overrun' : r.within ? 'over, within the noise' : 'OVER') : 'ok';
     lines.push(
       `| ${r.spot} | ${n0(r.calls)}${delta(r.calls, b?.calls, n0)} | ${tri(r.triangles)}${delta(r.triangles, b?.triangles, tri)} | ${n0(r.budget.calls)} calls, ${tri(r.budget.triangles)} | ${room(r)} | ${status} |`,
     );

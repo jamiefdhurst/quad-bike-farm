@@ -15,12 +15,22 @@ describe('the frame budget', () => {
 
   it('fails a spot over on calls or on triangles, naming it', () => {
     const m = under();
-    m.yard = { calls: BUDGETS.yard.calls + 1, triangles: 0 };
-    m.wood = { calls: 0, triangles: BUDGETS.wood.triangles + 1 };
+    m.yard = { calls: BUDGETS.yard.calls * 1.02, triangles: 0 };
+    m.wood = { calls: 0, triangles: BUDGETS.wood.triangles * 1.02 };
     const r = check(m);
     expect(r.failures).toHaveLength(2);
     expect(r.failures[0]).toContain('yard');
     expect(r.failures[1]).toContain('wood');
+  });
+
+  it('says a spot is over but passes it within the noise of the count, as the village was on a branch that did not touch the game', () => {
+    const budgets = { village: { calls: 940, triangles: 2.6e6 } };
+    const r = check({ village: { calls: 907, triangles: 2601925 } }, budgets, []);
+    expect(r.failures).toEqual([]);
+    expect(r.rows[0]).toMatchObject({ within: true, over: ['2601925 triangles > 2600000'] });
+    expect(summary({ village: { calls: 907, triangles: 2601925 } }, null, budgets, [])).toContain('over, within the noise');
+    expect(check({ village: { calls: 907, triangles: 2.6e6 * 1.011 } }, budgets, []).failures).toHaveLength(1);
+    expect(check({ village: { calls: 960, triangles: 2601925 } }, budgets, []).failures).toHaveLength(1);
   });
 
   it('reports a known overrun without failing on it', () => {
@@ -56,7 +66,7 @@ describe('the frame budget', () => {
 
   it('fails the movers over their budget, as a spot is', () => {
     const m = under();
-    m.movers = { calls: BUDGETS.movers.calls + 1, triangles: 0 };
+    m.movers = { calls: BUDGETS.movers.calls * 1.02, triangles: 0 };
     const r = check(m);
     expect(r.failures).toHaveLength(1);
     expect(r.failures[0]).toContain('movers');
@@ -400,7 +410,7 @@ describe('the budgets (#692)', () => {
     for (const k of ['spawn', 'yard', 'village', 'wood', 'hilltop', 'hairpins', 'junction', 'pitGate', 'moorRidge', 'moorMiddle', 'viewHilltop', 'viewMoorRidge', 'viewBackLane', 'movers']) expect(BUDGETS[k], k).toBeDefined();
   });
   it('fail a spot that is over its budget, and call a spot the farm lacks missing', () => {
-    const over = check({ hairpins: { calls: BUDGETS.hairpins.calls + 1, triangles: 1 } }, { hairpins: BUDGETS.hairpins }, []);
+    const over = check({ hairpins: { calls: BUDGETS.hairpins.calls * 1.02, triangles: 1 } }, { hairpins: BUDGETS.hairpins }, []);
     expect(over.failures.length).toBe(1);
     expect(check({}, { junction: BUDGETS.junction }, []).missing).toEqual(['junction']);
   });
