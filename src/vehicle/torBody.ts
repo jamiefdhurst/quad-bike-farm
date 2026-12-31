@@ -86,7 +86,7 @@ export const TOR_DASH = {
   y: 1.0, z: 0.285, tilt: 0.45, panel: { x0: -0.76, x1: -0.1, y0: 0.0, y1: 0.25 },
   pad: { y: 1.379, z0: 0.17, z1: 0.41, half: 0.745 }, shelf: { x0: -0.1, x1: 0.745, lip: 1.17, floor: 1.09, z0: 0.2, z1: 0.41 },
   radio: { x: 0.24, w: 0.24, h: 0.075, y: 1.02, z0: 0.225, z1: 0.4 },
-  knobX: [-0.68, 0.05], knobY: 0.97, knobZ: 0.266,
+  knobX: [-0.68, 0.05], knobY: 0.97, knobZ: 0.255,
 };
 
 /** The floor's rubber, the gearbox's cover on it (its top, half its width, from the bulkhead to the seat box), and the seats' pads (carSeats.ts). */

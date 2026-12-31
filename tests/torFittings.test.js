@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { looseParts } from './helpers/looseParts.js';
 import { buildTorModel, poseTorDoors, poseTorTailgate } from '../src/vehicle/torModel.ts';
+import { TOR_SCUTTLE } from '../src/vehicle/torBody.ts';
 import { TOR_LAYOUT } from '../src/vehicle/cabModel.ts';
 
 // The Tor's fittings (#2345): nothing left in the air, nothing its tyres run into, nothing of its inside showing through its panels, and what one that is
@@ -90,5 +91,13 @@ describe('the Tor’s fittings', () => {
     });
     expect(box.isEmpty()).toBe(false);
     expect(box.max.x).toBeLessThan(0.768);
+  });
+
+  it('keeps its knobs\u2019 rods out of the engine bay with both pushed home', () => {
+    for (const name of ['chokeKnob', 'handThrottleKnob']) {
+      const knob = model.getObjectByName(name);
+      const reach = new THREE.Box3().setFromObject(knob).max.z - knob.getWorldPosition(new THREE.Vector3()).z;
+      expect(model.userData.knobZ + reach, name).toBeLessThan(TOR_SCUTTLE.face - 0.01);
+    }
   });
 });

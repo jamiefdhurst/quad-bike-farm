@@ -362,6 +362,7 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
   partMark(g, 'hoseClip', -0.08, rTop + 0.01, rz - 0.05);
   hose([[0.06, yBlock - 0.05, z0 + len + 0.04], [0.14, rBot - 0.02, (z0 + len + rz) / 2], [0.16, rBot - 0.02, rz - 0.05]], 0.022);
   hose([[0.15, yHead - 0.02, z0 + 0.12], [0.25, yHead - 0.04, z0 + 0.02], [0.24, yHead - 0.08, bulkhead + 0.005]], 0.012);
+  if (b.engine === 'petrol') cyl(0.0105, 0.05, m.steel, 0.14, yHead - 0.02, z0 + 0.12, 'x', 10); // the stub on the Tor's head that hose pushes on to
   hose([[0.15, yBlock + 0.05, z0 + 0.2], [0.28, yBlock + 0.02, z0 + 0.05], [0.28, yBlock - 0.02, bulkhead + 0.005]], 0.012);
 
   // The battery in its tray on the left, behind the headlamp: the tray on the inner wing, rusty, the battery, its clamp and terminals.
