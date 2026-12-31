@@ -40,7 +40,7 @@ const away = (a: Flat, b: Flat): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 export class MeetPost {
   declare p: MeetParams;
-  declare g: PostGame;
+  declare about: PostGame;
   declare door: Flat | null;
   declare spot: MeetSpot | null;
   declare waited: number | null;
