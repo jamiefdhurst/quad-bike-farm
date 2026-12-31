@@ -656,7 +656,7 @@ export class Companion {
     this.helmetWasOn = undefined; // her helmet on her head last frame (helmetOnHead); unknown until the first
     this.rig.posers.push((dt) => this.poseDonning(dt));
     // A reaction (a flinch, hands over her ears, a cheer: companionReacting.js) shows over everything else, so it goes last.
-    this.reaction = null; // { type, t, from, strength }
+    this.reaction = null; // { type, t, from, strength, hold, close }
     this.reactTurn = null; // a heading to turn to while she turns away from something
     this.rig.posers.push(() => this.poseReacting());
     // Her head tipped back as she laughs, after everything else.
@@ -818,8 +818,13 @@ export class Companion {
 
   /** On the back, or getting on or off it, with you or her friend close in front of her: no room there for her arms (companionReacting.ts, companionDonning.ts). */
   get behindSomeone(): boolean {
-    const q = this.claimedSeat === 'pillion' && !this.fsm.is('walking') ? this.quad : null;
-    return !!(q?.rider || q?.frontGirl);
+    const seat = this.claimedSeat;
+    if ((seat !== 'pillion' && seat !== 'both') || this.fsm.is('walking')) return false;
+    const q = this.quad;
+    if (q.rider || (q.frontGirl && q.frontGirl !== this)) return true;
+    // Or her friend on her way onto the front seat or off it: she is only the quad's `frontGirl` while she drives it.
+    for (const o of this.others()) if (o.claimedQuad === q && o.claimedSeat === 'rider' && o.fsm.is('mounting', 'dismounting')) return true;
+    return false;
   }
 
   /** Her hands on the bars or a wheel: startled, she keeps hold rather than letting go (companionReacting.ts). */
