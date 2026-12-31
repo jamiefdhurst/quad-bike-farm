@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { dress, pose, POSES } from './helpers/clothesThrough.js';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { hiddenUnder } from '../src/npc/polo.ts';
+import { sleeved } from '../src/npc/outfit.ts';
 
 // The second polo at her armpits (#306). On a two-polos day her own polo came out through the one over it under her arms, with her
 // arms moving: driving, holding on, reaching up. Her polo is now left undrawn where the second one covers it (outfit.js, hideUnder),
@@ -117,8 +118,9 @@ describe('the second polo at her armpits (#306)', () => {
   for (const id of ['amy', 'jess']) {
     it(`leaves ${id}'s polo drawn wherever a corner of it shows below the second polo`, () => {
       const { rig, polo } = girls[id];
-      const shell = rig.wardrobe.get('polo').made.built.shell;
-      const covered = hiddenUnder(shell, rig.wardrobe.get('overPolo').made.built.shell);
+      const { built: { shell }, data } = rig.wardrobe.get('polo').made;
+      const over = rig.wardrobe.get('overPolo').made;
+      const covered = hiddenUnder(shell, over.built.shell, { sleeve: sleeved(shell, data) });
       const key = (t) => [...t].sort((x, y) => x - y).join();
       const drawn = new Set();
       const index = polo.geometry.index.array;
@@ -126,6 +128,19 @@ describe('the second polo at her armpits (#306)', () => {
       const lip = (i) => shell.verts[i].apart && shell.verts[i].edge === 'sleeve';
       const wrong = shell.tris.filter((t) => !drawn.has(key(t)) && !t.every((i) => covered[i]) && !t.every(lip));
       expect(wrong.length, 'triangles undrawn with a corner not covered').toBe(0);
+      // And under a shorter one, the second polo's sleeves cut off 6 cm higher: what hangs 2 cm or more out below them is not taken for covered.
+      const arms = sleeved(over.built.shell, over.data);
+      const rest = over.built.shell.verts.map((v) => v.rest[1]);
+      const cut = Math.min(...rest.filter((_, i) => arms[i])) + 0.06;
+      const tris = over.built.shell.tris.filter((t) => !t.some((i) => arms[i] && rest[i] < cut));
+      const gone = new Set(over.built.shell.tris.filter((t) => !tris.includes(t)).flat());
+      const verts = over.built.shell.verts.map((v, i) => (gone.has(i) && arms[i] ? { ...v, edge: 'sleeve' } : v));
+      const mine = sleeved(shell, data);
+      const plain = hiddenUnder(shell, { verts, tris }); // (her side, which she hangs her arms by, has some of it already)
+      const short = hiddenUnder(shell, { verts, tris }, { sleeve: mine });
+      const out = shell.verts.flatMap((v, i) => (mine[i] && v.rest[1] < cut - 0.02 ? [i] : []));
+      expect(out.length, 'points of her sleeve out below it').toBeGreaterThan(20);
+      expect(out.filter((i) => short[i] && !plain[i]).length, 'of them, taken for covered').toBe(0);
     });
   }
 

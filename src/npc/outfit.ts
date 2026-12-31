@@ -4093,6 +4093,12 @@ const VEE_CLEAR = -0.011; // from this far above where a layer's front closes (m
 // skirt, to where hiddenUnder has what is under it.
 const IN_SKIRT = { under: 0.012, up: 0.12 };
 
+/** Which points of a top are her sleeves': carried more than `most` by her arms. */
+export function sleeved(top: GarmentMesh, data: DressBody | undefined, most = 0.5): boolean[] {
+  const arm = (data?.boneNames ?? []).map((n) => /Arm|Hand/.test(n));
+  return top.verts.map(({ weights }) => weights.reduce((s, [b, w]) => s + (arm[b] ? w : 0), 0) > most);
+}
+
 /**
  * Which points of a top's tail are inside a gilet's skirt: above its hem beside them (or only just below it), and not her sleeves', which
  * hang by it. Sat down the skirt goes some of the way with her thighs and the tail doesn't, so it came out through it all round, just above
@@ -4100,9 +4106,9 @@ const IN_SKIRT = { under: 0.012, up: 0.12 };
  */
 function insideSkirt(tail: GarmentMesh, skirt: GarmentMesh, data: DressBody | undefined): boolean[] {
   const hem = skirt.verts.filter((v) => v.edge === 'hem').map((v) => v.rest);
-  const arm = (data?.boneNames ?? []).map((n) => /Arm|Hand/.test(n));
-  return tail.verts.map(({ rest, weights }) => {
-    if (weights.reduce((s, [b, w]) => s + (arm[b] ? w : 0), 0) > 0.3) return false;
+  const sleeve = sleeved(tail, data, 0.3);
+  return tail.verts.map(({ rest }, i) => {
+    if (sleeve[i]) return false;
     const over = rest[1] - beside(hem, rest);
     return over > -IN_SKIRT.under && over < IN_SKIRT.up;
   });
@@ -4126,7 +4132,14 @@ function hideUnder(piece: Made | null, ...layers: (Made | null)[]): void {
   const built = there(top.built, 'a top\'s build');
   const shell = built.shell;
   // Dungarees' straps are edges all along (so what is under them stays drawn) but hide under a layer as the rest of them does (#870).
-  const hidden = over.map((l) => hiddenOnce(top, 'shell', l, () => hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : undefined)));
+  const hidden = over.map((l) => hiddenOnce(top, 'shell', l, () => {
+    const sleeve = sleeved(shell, top.data);
+    const under = hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : { sleeve });
+    if (!l.spec || !('armless' in l.spec) || !l.spec.armless) return under;
+    // As she is fitted her arms hang against her sides, and the nearest of a gilet to the inside of a sleeve is its side: hidden by it, the sleeve
+    // had holes at the inside of her elbow and her upper arm as soon as she lifted them. It has no sleeves to hide one in.
+    return under.map((h, i) => h && !sleeve[i]);
+  }));
   // (not dungarees': they are her bottoms too, with nothing under them to see instead)
   for (const l of over) if (l.spec && 'skirt' in l.spec && l.spec.quilt && !top.hideEdges) hidden.push(hiddenOnce(top, 'tail', l, () => insideSkirt(shell, l.built.shell, top.data)));
   const covered = (i: number): boolean => hidden.some((h) => h[i]);

@@ -295,7 +295,9 @@ export class PillionPose {
     this.updateHead(dt, rider);
     // She sinks into the seat a little as she's squashed down, and shuffles up to you.
     c.root.position.y += this.dynamics.heave.x * 0.4;
-    c.root.position.z += p.hugSlide * smooth(this.together) * (1 - smooth(this.upright));
+    // (side-saddle too, though she sits further back there: on the Shepherd she is on the top of its hump, and stays there.)
+    const already: number = quad.pillionAnchor?.userData.perch?.forward ?? 0; // where a seat has her nearer you as it is, she has less far to go
+    c.root.position.z += Math.max(0, p.hugSlide - already) * smooth(this.together) * (1 - smooth(this.upright));
   }
 
   /** Glances about while riding behind you, and looks at you when you look back at her. */
@@ -443,15 +445,16 @@ export class PillionPose {
     const { rig, params: p, reach } = this;
     const away = this.awaySide();
     for (let i = 0; i < BOTH.length; i++) _wrists[i] = BOTH[i].side === away ? null : waistHold(_holds[i], rig, BOTH[i].side, friend.rig, this.waist, p, away ? p.waistSideBack : 0).wrist;
-    // Sat sideways she goes along the seat, in whatever she is a child of: the quad, or the farm once she is getting off.
-    if (away) {
-      _ahead.set(0, 0, 1).applyQuaternion(seat.getWorldQuaternion(_q));
+    // Sat sideways she goes along the seat, and down one that falls away in front of her, in whatever she is a child of: the quad, or the farm once she is getting off.
+    const slope: number = seat.userData.perch?.slope ?? 0;
+    if (away || slope) {
+      _ahead.set(0, -slope, 1).normalize().applyQuaternion(seat.getWorldQuaternion(_q));
       if (rig.root.parent) _ahead.applyQuaternion(rig.root.parent.getWorldQuaternion(_q).invert());
     }
     reach.gripSlideMax = p.waistSlideMax;
     reach.gripLeanMax = away ? p.waistSideLean : p.waistLeanMax; // sideways any further would put her helmet on her friend's
     reach.gripShoulderMax = p.waistShoulderMax;
-    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away ? _ahead : null) * k * reach.gripLeanMax * 0.7;
+    const lean = reachForGrips(rig, BOTH, _wrists, k, reach, away || slope ? _ahead : null) * k * reach.gripLeanMax * 0.7;
     rig.rotateAboutRootAxis(rig.bones.Neck, AXIS_X, -lean * 0.4 * (away ? 0 : 1));
     rig.rotateAboutRootAxis(rig.bones.Head, AXIS_X, -lean * 0.6 * (away ? 0 : 1));
   }

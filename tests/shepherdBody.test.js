@@ -41,9 +41,11 @@ describe('the farm bike’s numbers', () => {
     const top = (z) => Math.max(...AG_SEAT.filter((s) => Math.abs(s.z - z) < 0.2).map((s) => s.y1));
     expect(AG_RIDER.y - top(AG_RIDER.z)).toBeGreaterThan(0.02);
     expect(AG_RIDER.y - top(AG_RIDER.z)).toBeLessThan(0.08);
-    const hers = AG_PILLION.y + AG_PILLION.lift; // the real seat rises to a hump under her, 5 cm over the anchor, and she sits up on it (#2339)
-    expect(hers - top(AG_PILLION.z)).toBeGreaterThan(0.02);
-    expect(hers - top(AG_PILLION.z)).toBeLessThan(0.08);
+    // The hump rises over her anchor: she is raised to the cushion right under where she sits, and tests/shepherdPassenger.test.js has her on it.
+    const at = AG_PILLION.z + AG_PILLION.forward;
+    const k = AG_SEAT.findIndex((s) => s.z <= at);
+    const under = THREE.MathUtils.mapLinear(at, AG_SEAT[k].z, AG_SEAT[k - 1].z, AG_SEAT[k].y1, AG_SEAT[k - 1].y1);
+    expect(Math.abs(AG_PILLION.y + AG_PILLION.up - under)).toBeLessThan(0.02);
     expect(AG_RIDER.z - AG_PILLION.z).toBeGreaterThan(0.35); // room for the rider’s hips and hers
     expect(AG_RIDER.camera - AG_RIDER.y).toBeCloseTo(0.79, 6);
     const reach = AG_BARS_AT[2] + AG_BARS.grip[2] - AG_RIDER.z;

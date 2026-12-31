@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import * as THREE from 'three';
-import { RIDES, v, passengers, ride, skinOf } from './helpers/passenger.js';
+import { RIDES, v, passengers, girlsAt, ride, skinOf } from './helpers/passenger.js';
 import { corners, meshes } from './helpers/shapeOf.js';
+import { cushionOf, onSeat } from './helpers/onSeat.js';
+import { CHARACTERS } from '../src/npc/characters.ts';
 import { AG_PILLION_HANGER, AG_PILLION_PEGS, AG_WHEELS } from '../src/vehicle/shepherdBody.ts';
 import { poseSuspension } from '../src/vehicle/quadModel.ts';
 import { EXTRA_SPECS } from '../src/vehicle/quadSpecs.ts';
@@ -86,6 +88,31 @@ describe('a girl on the back of the farm bike', () => {
       });
     }
   }, 90000);
+});
+
+describe.each(['natural', 'medium', 'large', 'huge'])('her seat, at the figure %s', (figure) => {
+  // She hung up to 9 cm over it. She is on it now in whatever she has on her legs, by no more than its padding gives.
+  let girls;
+  let cushion;
+  beforeAll(async () => {
+    girls = await girlsAt(figure);
+    cushion = cushionOf(model);
+  }, 120000);
+  it.each(['amy', 'jess'])('is on the cushion, neither over it nor through it, however she sits: %s', async (who) => {
+    const { restyle, OUTFITS } = await import('../src/npc/outfit.ts');
+    const { completeStyle } = await import('../src/npc/outfits.ts');
+    const { rig } = girls.find((g) => g.id === who);
+    const base = OUTFITS[CHARACTERS.find((c) => c.id === who).params.outfit];
+    for (const bottoms of ['leggings', 'jeans', 'shorts']) {
+      restyle(rig, { ...base, coat: null, jumper: null }, completeStyle({ kind: 'polo', bottoms }));
+      for (const [name, how] of Object.entries(SITS)) {
+        const { least, touching } = ride(who, vehicles.shepherd, how, ({ rig: hers }) => onSeat(hers, cushion));
+        expect(least, `${bottoms}, ${name}: m from the cushion to her`).toBeLessThan(0.003);
+        expect(least, `${bottoms}, ${name}: m from the cushion to her`).toBeGreaterThan(bottoms === 'shorts' ? -0.045 : -0.03); // (the shorts' loose legs lie under her)
+        expect(touching, `${bottoms}, ${name}: square cm of it with her on it`).toBeGreaterThan(/side/i.test(name) ? 15 : 50);
+      }
+    }
+  }, 120000);
 });
 
 describe('her pegs', () => {

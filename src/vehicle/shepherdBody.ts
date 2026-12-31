@@ -143,10 +143,10 @@ export const AG_KICK = { x: -0.140, y: 0.372, z: -0.158, restAngle: 0, sweep: -1
 
 /** The foot rests: the rider's (fixed points) and the passenger's pair, up and ahead of her so she sits with her knees bent. The real one carries nobody and has none. */
 export const AG_PEGS = { x: 0.2, y: 0.33, z: -0.06 };
-export const AG_PILLION_PEGS = { x: 0.2, y: 0.46, z: -0.40 };
+export const AG_PILLION_PEGS = { x: 0.2, y: 0.48, z: -0.375 };
 /** What hers hang on, the left's: two arms from the frame's back tube out and down to the peg's inner end, behind the kickstart's swing. */
 export const AG_PILLION_HANGER: { r: number; arms: readonly (readonly [Vec3, Vec3])[] } = {
-  r: 0.0085, arms: [[[0.124, 0.492, -0.325], [0.165, 0.456, -0.400]], [[0.118, 0.545, -0.362], [0.165, 0.456, -0.400]]],
+  r: 0.0085, arms: [[[0.124, 0.492, -0.325], [0.165, 0.476, -0.375]], [[0.118, 0.545, -0.362], [0.165, 0.476, -0.375]]],
 };
 /**
  * The two stands, one a side, each on a pivot under the swing arm's: where its foot is folded back along the arm, and how far out and forward of the pivot it is
@@ -168,6 +168,6 @@ export const AG_FRONT_INDICATOR: Vec3 = [0.168, 1.026, 0.464];
 /** The tail: the lamp's middle, and an indicator each side of it. */
 export const AG_TAIL: { y: number; z: number; indicator: Vec3 } = { y: 0.796, z: -0.984, indicator: [0.209, 0.806, -0.978] };
 
-/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits `lift` above her anchor, on the hump, as close to it as the rider to the dip. */
+/** The rider's and the camera's places (the camera's eyes are 0.79 m above the seat's anchor, as on the other bikes), and the passenger's; she sits on the front of the hump, `up` and `forward` of her anchor, going down its `slope` as she slides up to who is in front, and side-saddle on the top of it, slid towards the side her legs are, her feet `feet` out past the pegs and the silencer; astride her knees go `knees` out, clear of its sides. */
 export const AG_RIDER = { y: 0.835, z: -0.12, camera: 1.625 };
-export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, lift: 0.07 };
+export const AG_PILLION = { y: 0.84, z: -0.55, camera: 1.63, up: 0.014, forward: 0.085, slope: 0.26, side: { forward: 0.02, across: 0.11 }, feet: 0.41, knees: 0.2 };

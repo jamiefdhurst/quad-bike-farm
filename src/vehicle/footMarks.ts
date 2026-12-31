@@ -87,10 +87,10 @@ const SIDE_KNEES = -0.03;
  * Where her feet go on the back of a quad or a bike (#611): with the sitting clip's legs, hanging straight down from her knees, her shins went
  * 2 to 5 cm into the rear fenders and bulkheads. Astride, each foot goes on the rest on its own side at `[x, y, z]` (and `-x`), its top face
  * in `parent`'s frame; side-saddle (the `sideL` and `sideR` marks: her legs over the left side or the right), both on that side's, one ahead
- * of the other, `sideX` out from the middle. The marks are for the seat whose anchor is named `anchor`.
+ * of the other, `sideX` out from the middle. `kneesOut`: how far out her knees go astride, if not as usual. The marks are for the seat whose anchor is named `anchor`.
  */
-export function addPillionFootMarks(parent: THREE.Object3D, anchor: string, [x, y, z]: Xyz, sideX = x): void {
-  mark(parent, footMarkName(anchor, 'L'), x, y, z);
+export function addPillionFootMarks(parent: THREE.Object3D, anchor: string, [x, y, z]: Xyz, sideX = x, kneesOut?: number): void {
+  mark(parent, footMarkName(anchor, 'L'), x, y, z).userData.kneesOut = kneesOut;
   mark(parent, footMarkName(anchor, 'R'), -x, y, z);
   // Turned to her left, her right foot is the front one; to her right, her left.
   mark(parent, footMarkName(anchor, 'L', 'sideL'), sideX, y, z - SIDE_APART / 2).userData.kneesOut = SIDE_KNEES;

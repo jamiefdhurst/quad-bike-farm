@@ -967,6 +967,7 @@ function offsetNormals(mesh: GarmentMesh, rounds: (v: GarmentVert) => number): V
 /** Lines a top is cut along that have its cloth on both sides: not edges where what is under it shows (hiddenUnder). */
 const SEAMS = ['cuffBand'];
 
+const UNDER_CUFF = 0.002; // no further than this past a cuff's end (m), a sleeve's end under it is inside it (hiddenUnder)
 const BESIDE = 0.014; // this near a layer's neck edge (m), what is under it stays drawn (hiddenUnder, #2302)
 
 /** The nearest face found so far: its point nearest, the square of how far that is, its index and its corners. */
@@ -978,12 +979,13 @@ interface NearFace { q: V3, d2: number, t: number, a: V3, b: V3, e: V3 }
  * point is behind that face or less than `through` in front of it. Pushed out of a tight corner a top can come a few millimetres
  * through a layer (the polo showed through Jess's jumper under her bust, from below); drawn only where it can be seen, it can't. One
  * flag per point of `inner`. `ownEdges` false for a piece laid on the top (its placket, #1657), whose points carry the edges of the
- * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges.
+ * cloth they were copied from without being edges themselves; `seams`, the lines of `outer` that count as cloth rather than edges;
+ * `sleeve`, which points of `inner` are its sleeves': its hem's line runs on across them, hanging beside it, and is no edge there.
  */
 export function hiddenUnder(
   inner: { verts: Pick<GarmentVert, 'rest' | 'edge' | 'lipOf'>[] },
   outer: GarmentMesh,
-  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[] } = {},
+  { reach = 0.04, through = 0.01, ownEdges = true, seams = SEAMS, sleeve }: { reach?: number, through?: number, ownEdges?: boolean, seams?: string[], sleeve?: boolean[] } = {},
 ): boolean[] {
   const seam = new Set<string | null | undefined>(seams);
   const around = faceGrid(outer, 0.04);
@@ -1002,8 +1004,8 @@ export function hiddenUnder(
     });
     return beside;
   };
-  const flags = inner.verts.map((v) => {
-    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge)) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
+  const flags = inner.verts.map((v, i) => {
+    if (ownEdges && v.edge && !/^(sleeve|cuffBand)$/.test(v.edge) && !(sleeve?.[i] && /^hem/.test(v.edge))) return false; // its neck (under its collar) and hem always drawn; its cuffs hidden as the rest (#1644)
     if (around.further(v.rest, reach)) return false; // further than `reach` from all of the layer: dungarees' legs under a jumper (#1761)
     const p = v.rest;
     const best = ((): NearFace | null => {
@@ -1023,13 +1025,18 @@ export function hiddenUnder(
     const corners = outer.tris[best.t].map((n) => outer.verts[n]);
     // A cuff's line is a seam in the colour with the sleeve either side of it, not an edge (#1644). The neck band's stays one: it runs
     // down an open V beside its edge, and what is under it there shows in the opening.
-    if (corners.some((c) => (c.edge && !seam.has(c.edge)) || !c.normal)) return false;
+    // A sleeve's end squarely under the cuff over it is hidden too; past the cuff's end it isn't, and shows.
+    const cuff = !!sleeve?.[i] && corners.every((c) => !c.edge || c.edge === 'sleeve' || seam.has(c.edge));
+    if (corners.some((c) => (c.edge && !seam.has(c.edge) && !cuff) || !c.normal)) return false;
     // Nor within a few millimetres of its neck's edge, whichever of its faces is nearest: beside a front worn open, what is under it is
     // seen past the edge from in front (#2302).
     if (ownEdges && besideNeck(p)) return false;
     let n = norm(cross(sub(best.b, best.a), sub(best.e, best.a)));
     if (dot(n, corners.reduce((sum, c) => add(sum, applySkinDir(c.skin, c.normal)), [0, 0, 0])) < 0) n = scale(n, -1);
-    return dot(sub(v.rest, best.q), n) < through;
+    const off = sub(v.rest, best.q);
+    const out = dot(off, n);
+    if (cuff && corners.some((c) => c.edge === 'sleeve') && Math.sqrt(Math.max(0, best.d2 - out * out)) > UNDER_CUFF) return false;
+    return out < through;
   });
   // A turned-in edge's strip folds in from the edge, so it shows only where the edge does: each copy as the point it was copied from.
   // Judged on its own, the copy turned in at a sleeve's edge was left drawn where the cuff over it stood further off (#1644).
@@ -1811,6 +1818,8 @@ function wholeHem(mesh: GarmentMesh, open: number[][], at: number): Set<number> 
   return found;
 }
 
+const SKIRT_MIDDLE = 0.06; // m each side of her middle over which a skirt goes from one thigh to the other
+
 /**
  * A coat's skirt: the cloth carried on down from the hem as she stands, flaring a little, so it reaches below her hips where her
  * body's triangles are her legs'. Each column keeps the skinning of the hem point it hangs from, blended towards her thigh's
@@ -1824,16 +1833,19 @@ function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
   const hem = p.skirtWhole ? wholeHem(mesh, open, body.waist - p.hemDrop) : new Set<number>();
   const edges = open.filter((e) => e.every((i) => mesh.verts[i].edge === 'hem' || hem.has(i)));
   if (!edges.length) return;
-  // A point her thigh carries alone, at its top, for each side: its skin is the thigh's.
-  const thigh: Record<string, GarmentVert | undefined> = {};
-  for (const side of ['Left', 'Right']) {
-    const name = `${side}UpLeg`;
+  // The point each thigh carries most, for each side: its skin is as near as any to the thigh's alone. (Asked for 95% of one, her right had
+  // none and her left just had: only the left half of a skirt went with her as she sat, and its hem had a step in it at her back.)
+  const onThigh = (v: Pick<GarmentVert, 'weights'>, of = /UpLeg$/) => v.weights.reduce((s, [b, k]) => s + (of.test(boneNames[b]) ? k : 0), 0);
+  const thigh = [/^LeftUpLeg$/, /^RightUpLeg$/].map((of) => {
+    let most = 0;
+    let at: GarmentVert | undefined;
     for (const v of body.verts) {
-      const w = v.weights.reduce((s, [b, k]) => s + (boneNames[b] === name ? k : 0), 0);
-      const top = thigh[side];
-      if (w > 0.95 && (!top || v.rest[1] > top.rest[1])) thigh[side] = v;
+      const w = onThigh(v, of);
+      if (w > most) [most, at] = [w, v];
     }
-  }
+    return at;
+  });
+  const [left, right] = thigh;
   const rows = 3;
   const skirt = p.skirt ?? NaN;
   const columns = new Map<number, number[]>();
@@ -1844,13 +1856,21 @@ function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
     const dx = v.rest[0] - neck[0];
     const dz = v.rest[2] - neck[2];
     const r = Math.hypot(dx, dz) || 1;
-    const leg = thigh[dx > 0 ? 'Left' : 'Right']; // her left is +x as she stands
+    // Her left is +x as she stands. Across her middle one hands over to the other, or the hem steps there.
+    const toLeft = smooth01((dx / SKIRT_MIDDLE + 1) / 2);
+    // A sleeve's cuff hanging as low as the hem comes in here too, and it goes with her arm.
+    const onArm = v.weights.reduce((s, [b, k]) => s + (/Arm|Hand/.test(boneNames[b]) ? k : 0), 0) > 0.5;
+    const leg = !onArm && left && right && { skin: lerp(right.skin, left.skin, toLeft), weights: blendWeights(right.weights, left.weights, toLeft) };
+    // Her thighs' part is brought up to the share, not added to what her body gives them there, which is more on her right than on her left.
+    const has = onThigh(v);
+    const all = leg ? onThigh(leg) : 0;
     const ids = [i];
     for (let k = 1; k <= rows; k++) {
       const t = k / rows;
       const flare = (p.skirtFlare ?? NaN) * t * t;
       const rest = [v.rest[0] + (dx / r) * flare, v.rest[1] - skirt * t, v.rest[2] + (dz / r) * flare];
-      const share = leg ? (p.skirtLeg ?? NaN) * t : 0;
+      const want = (p.skirtLeg ?? NaN) * t;
+      const share = leg && want > has && all > want ? (want - has) / (all - has) : 0;
       // (share is only ever something with a thigh to blend towards)
       const skin = share && leg ? lerp(v.skin, leg.skin, share) : v.skin;
       const weights = share && leg ? blendWeights(v.weights, leg.weights, share) : v.weights;
