@@ -143,6 +143,16 @@ export const PLOVER_BRAKE_WIRE: { arm: Vec3; stop: Vec3; top: Vec3 } = { arm: [0
 /** The kickstart on the shaft through the primary cover: it stands up at rest and swings down and back, and its foot lies back over the silencer. */
 export const PLOVER_KICK = { x: -0.127, y: 0.323, z: -0.185, up: [-0.054, 0.133, -0.030], restAngle: 0, sweep: -1.35, foot: 0.076 };
 
+/** How far the wheels go up against the body with the bike stood on them, as it is parked: it is drawn with its springs hanging (tests/ploverStand.test.js holds it to the physics). */
+export const PLOVER_STOOD = 0.068;
+/**
+ * The centre stand, off two photos of it down: two legs on a pivot under the frame, a bar across them and a foot curled out at the end of each. `lean` is how
+ * far past upright its legs go forward when it is down, and `up` how far back from upright when it is folded, radians. The real one lifts a wheel; ours is
+ * parked with its springs down, 7 cm lower, so `long` (the pivot to the middle of a foot) is what reaches the ground there, a third shorter than the real leg.
+ */
+const [PIVOT_Y, STAND_LEAN, STAND_R] = [0.183, 0.285, 0.0100];
+export const PLOVER_STAND = { y: PIVOT_Y, z: -0.088, lean: STAND_LEAN, up: 1.31, r: STAND_R, long: (PIVOT_Y - PLOVER_STOOD) / Math.cos(STAND_LEAN) - STAND_R, foot: 0.112 };
+
 /** The foot rests' rubbers (fixed points: the real ones are 9 cm lower, under the engine), and the marks your soles go on. */
 export const PLOVER_PEGS = { x: 0.19, y: 0.29, z: -0.12, r: 0.0165, long: 0.092 };
 /** The toolbox on the right under the saddle's nose, [z, y] of its middle, its size and how far out its lid is. */

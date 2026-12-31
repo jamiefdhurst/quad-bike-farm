@@ -21,6 +21,11 @@ export const SECRETS = {
           you try. It has no battery, so no charger job. It is not for sale.`,
     },
     {
+      q: 'Do I have to put the old bike on its stand?',
+      spoiler: true,
+      a: 'No. Its centre stand folds up as you or a girl get on, or as it is pushed, towed or carried, and goes down again by itself once it is left standing.',
+    },
+    {
       q: 'How do I start the old bike?',
       spoiler: true,
       a: `The old way, in this order. Fuel tap on (<kbd>F</kbd>) and the key on (<kbd>K</kbd>). If it is cold, tickle the carb with <kbd>Y</kbd>: once or twice, and watch the

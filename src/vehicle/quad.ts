@@ -82,6 +82,7 @@ import { PlasticMarks } from './plasticMarks.ts';
 import { partsAheadSteps, tyresOf, nextLook } from './partsAhead.ts';
 import { toppleLoad } from './topple.ts';
 import { BikeLean, DEFAULT_BIKE_PARAMS } from './bikeLean.ts';
+import { CentreStand, type StandState } from './centreStand.ts';
 import { RiderLean, DEFAULT_RIDER_LEAN_PARAMS } from './riderLean.ts';
 import { holdsItself } from './handbrake.ts';
 import { BrakeState } from './brakeState.ts';
@@ -436,6 +437,7 @@ export class Quad {
   declare chokeLever: THREE.Object3D | undefined;
   declare kickStart: THREE.Object3D | undefined;
   declare kickFoot: THREE.Object3D | undefined;
+  declare stand: CentreStand | null;
   declare kickOut: number; // how far its folding foot is turned out, 0 to 1
   declare advanceArm: THREE.Object3D | undefined;
   declare tickler: THREE.Object3D | undefined;
@@ -700,6 +702,7 @@ export class Quad {
     this.chokeLever = part('chokeLever');
     this.kickFoot = part('kickFoot');
     this.kickOut = 0;
+    this.stand = this.model.userData.stand ? new CentreStand() : null; // the old bike's (centreStand.ts)
     this.kickStart = part('kickStart'); // the old bike's pedal, its advance-retard lever's arm and the carb's tickler (ploverModel.js): posed from the engine's state
     this.advanceArm = part('advanceArm');
     this.tickler = part('tickler');
@@ -1917,6 +1920,7 @@ export class Quad {
       this.wheelHeights[i] = w.object.position.y - this.groundOffset;
     }
     if (this.model.userData.suspension) poseSuspension(this.model, this.wheelHeights);
+    if (this.stand) this.model.userData.stand(this.stand.update(dt, this.standState()), this.wheelHeights);
     if (this.chainDrive) {
       // The chain hangs as slack as the fault says, and its sprockets turn with the rear wheel.
       this.chainDrive.set(chainWear(this.faults));
@@ -1942,7 +1946,7 @@ export class Quad {
 
   /**
    * Whether anything is being done to it this frame (#1402): the starter turning, a pull-start, kickstart or starting handle drawn or turning, pushed or
-   * open at the bench, all the while they last; the engine
+   * open at the bench, or its centre stand swinging, all the while they last; the engine
    * starting or stopping, someone getting on or off, or its key, choke or hand throttle worked, the frame it happens. Each shakes or moves its parts, so
    * far detail keeps none of it merged meanwhile. Neither someone sat on it nor an engine idling is a touch after it began: the game opens with you in the
    * car and a car idling by the spawn, each merged as before, its parts that shake past `EPS` left out (world/staticMerge.ts).
@@ -1958,7 +1962,7 @@ export class Quad {
     this.seenHand = this.handSetting;
     this.seenOn = aboard;
     this.seenRun = running;
-    return worked || this.starter || this.pullHeld > 0 || e.pullLeft > 0 || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand;
+    return worked || this.starter || this.pullHeld > 0 || e.pullLeft > 0 || this.pushDir !== 0 || this.pushLeft > 0 || this.inHand || !!this.stand?.moving;
   }
 
   /**
@@ -1974,6 +1978,14 @@ export class Quad {
   /** Whether the mower's blade lever is over to on. */
   get bladeOn(): boolean {
     return !!this.blade?.engaged;
+  }
+
+  /** What the centre stand goes by. */
+  standState(): StandState {
+    return {
+      ridden: !!(this.input || this.rider || this.driver || this.passenger || this.ghost), pushed: this.pushDir !== 0 || this.pushLeft > 0,
+      carried: this.towed || !!this.pinned, tipped: this.isTipped, speed: Math.abs(this.forwardSpeed),
+    };
   }
 
   /** Moves each seat on its own spring from the frame's bumps, and notes any that slam (seatRide.js). */

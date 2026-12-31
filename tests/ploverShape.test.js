@@ -4,8 +4,9 @@ import { buildAllModels } from './helpers/vehicleModels.js';
 import { looseParts } from './helpers/looseParts.js';
 import { quickRays } from './helpers/rays.js';
 import { openTubeEnds, tubeEnds } from './helpers/tubeEnds.js';
-import { forkZ, PLOVER_BARS_AT, PLOVER_WHEELS } from '../src/vehicle/ploverBody.ts';
+import { forkZ, PLOVER_BARS_AT, PLOVER_STOOD, PLOVER_WHEELS } from '../src/vehicle/ploverBody.ts';
 import { isSmallPart } from '../src/world/farDetail.ts';
+import { poseSuspension } from '../src/vehicle/quadModel.ts';
 import { PLOVER_SPEC } from '../src/vehicle/quadSpecs.ts';
 
 // The old bike held to the real machine it was measured off (#2340), as the mini moto is (tests/tz65Shape.test.js): points marked in two to seven photos of
@@ -149,6 +150,30 @@ describe('the old bike’s shape', () => {
     const down = swing(pedal.userData.sweep)(rubber.clone());
     expect(down.z).toBeLessThan(rubber.z - 0.08);
     expect(down.y).toBeLessThan(rubber.y - 0.08);
+  }, 60000);
+
+  it('swings its stand from folded to down through nothing, its springs hanging, as it stands parked and right down', () => {
+    const stand = part('stand');
+    const pivot = stand.getWorldPosition(new THREE.Vector3());
+    const reach = new THREE.Box3().setFromCenterAndSize(pivot, new THREE.Vector3(0.5, 0.5, 0.5));
+    const were = { turn: stand.rotation.x, scale: stand.scale.clone() };
+    const heights = layout.wheels.map(({ name }) => part(name).position.y);
+    for (const lift of [0, PLOVER_STOOD, PLOVER_SPEC.vehicle.maxSuspensionTravel]) {
+      const at = heights.map((y) => y + lift);
+      layout.wheels.forEach(({ name }, i) => { part(name).position.y = at[i]; });
+      poseSuspension(model, at); // the brake's rod and the chain come up with the wheel
+      for (let k = 0; k <= 12; k++) {
+        model.userData.stand(k / 12, at);
+        model.updateMatrixWorld(true);
+        // It meets the frame at its pivot alone.
+        expect(goesThrough(meshes(stand), [(p) => p], reach, (p) => Math.hypot(p.y - pivot.y, p.z - pivot.z) < 0.016 && Math.abs(p.x) < 0.07), `${k} twelfths down, up ${lift}`).toEqual([]);
+      }
+    }
+    layout.wheels.forEach(({ name }, i) => { part(name).position.y = heights[i]; });
+    poseSuspension(model, heights);
+    stand.rotation.x = were.turn;
+    stand.scale.copy(were.scale);
+    model.updateMatrixWorld(true);
   }, 60000);
 
   it('keeps both tyres clear of everything as it stands, and the front one of the frame at full lock', () => {

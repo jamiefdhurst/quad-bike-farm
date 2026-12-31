@@ -26,6 +26,7 @@ const PARTS = {
   headlight: [1, 'lights up'], lampShell: [1, 'round it'], tailLight: [1, 'lights up'], tailHousing: [1, 'round it'], numberPlate: [1, 'what the rear one is on'],
   seat: [1, 'yours'], riderAnchor: [1, 'the seat'], cameraAnchor: [1, 'your eyes'], pillionCameraAnchor: [1, 'your eyes behind'], pegLeft: [1, "the rider's foot"], pegRight: [1, "the rider's foot"],
   wheel_fl: [1, 'steers and rises'], wheel_rl: [1, 'rises'], spin: [2, 'turns with the road'], brakePlate: [1, 'the brake'], frontFender: [1, 'turns with the bars'], rearFender: [1, 'over the back wheel'],
+  stand: [1, 'down when it is parked, up when it is ridden'],
 };
 /** What is behind something until a job takes it off, or down inside another. */
 const HIDDEN = /^(points|silencerBaffle|clutchPlates)/;
@@ -59,7 +60,7 @@ describe('every part of the old bike', () => {
   });
 
   it('keeps what the game moves apart from what it is merged with, and moves its choke, its tickler and its spark lever', () => {
-    for (const n of ['chokeLever', 'fuelTap', 'dash', 'handlebars', 'kickStart', 'advanceLever', 'advanceArm', 'tickler', 'lightsRocker', 'points']) expect(on(n).userData.keep, n).toBe(true);
+    for (const n of ['chokeLever', 'fuelTap', 'dash', 'handlebars', 'kickStart', 'advanceLever', 'advanceArm', 'tickler', 'lightsRocker', 'points', 'stand']) expect(on(n).userData.keep, n).toBe(true);
     expect(on('chokeLever').userData.travel).toBe(0.07);
     expect(on('tickler').userData.travel).toBe(0.012);
     expect(Number.isFinite(on('kickStart').userData.restAngle)).toBe(true);

@@ -6,7 +6,7 @@ import { buildDash, DASH_PLACE } from './dash.ts';
 import { PLOVER_BARS_AT, PLOVER_PEGS, PLOVER_RIDER, PLOVER_WHEELS } from './ploverBody.ts';
 import type { KitFit } from './kitFit.ts';
 import { addFootPair } from './footMarks.ts';
-import { addPloverFrame, addPloverPegs, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings } from './ploverChassis.ts';
+import { addPloverFrame, addPloverPegs, addPloverStand, blackenStandSpring, buildPloverFork, buildPloverRearBrake, buildPloverSpin, posePloverSprings, posePloverStand } from './ploverChassis.ts';
 import { addPloverEngine } from './ploverEngine.ts';
 import { trimMaterial } from './detail/trim.ts';
 import { addPloverFrontFender, addPloverRear, addPloverSaddle, addPloverTank, ageBike } from './ploverPanels.ts';
@@ -16,7 +16,8 @@ import { addPloverBars, legAt } from './ploverBars.ts';
 // chassis, bars and dash are in files of their own). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). It has two wheels in a line and leans: the chassis
 // rolls under the balance in bikeLean.ts (`userData.bike` tells Quad to run it). The whole front end turns about the bars' vertical axis
 // (`userData.steerPivotZ`, which quad.ts reads). Its own parts: `kickStart` (the pedal), `advanceLever` (the lever on the left bar, its `advanceArm`
-// child swung by the engine's setting) and `tickler` (the carb's button).
+// child swung by the engine's setting), `tickler` (the carb's button)
+// and `stand`, posed by `userData.stand` (down when it is parked: centreStand.ts).
 //
 // +Z is forward and +X is the rider's left.
 
@@ -83,6 +84,8 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   addPloverRear(root, MAT, paint, registration);
   addPloverEngine(root, MAT);
   const brakeRod = addPloverPegs(root, MAT, paint);
+  const stand = addPloverStand(root, paint);
+  quad.userData.stand = (down: number, wheelAt: readonly number[]) => posePloverStand(stand, down, wheelAt); // quad.ts says how far down it is
 
   // The bars and the upper fork, turning with the steering; the headlamp, the speedo, the front mudguard and the pod's mount are on them.
   const bars = new THREE.Group();
@@ -144,6 +147,7 @@ export function buildPloverModel({ bodyColor = 0x7f9a74, dashStyle = 'plover', r
   mergeStatic(root);
   mergeStatic(bars);
   ageBike(root, [paint, MAT.engine, MAT.alloy]);
+  blackenStandSpring(stand);
   // From across the farm its bolts, levers, cables and small castings aren't to be made out, so they are left out there (world/farDetail.ts).
   const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.engineDark, MAT.plastic, MAT.alloy];
   for (const o of [...root.children, ...bars.children]) {
