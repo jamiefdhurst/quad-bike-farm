@@ -53,7 +53,7 @@ function addCases(root: THREE.Object3D, MAT: MatSet): void {
   ]), MAT.alloy, root, 'clutchCover');
   // The oil's filler, and the horn.
   put(merged([
-    boss(-1, 0.100, 0.498, -0.118, [[0.0001, -0.0400], [0.0150, -0.0400], [0.0150, 0.0170], [0.0120, 0.0200], [0.0001, 0.0200]], 7), ...[0, 1].map((i) => rib(0.0060, i ? 0.0060 : 0.0280, i ? 0.0280 : 0.0060, -0.119, 0.500, -0.118)), // the oil's plug with its dipstick
+    boss(-1, 0.100, 0.487, -0.112, [[0.0001, -0.0160], [0.0125, -0.0160], [0.0125, 0.0150], [0.0100, 0.0180], [0.0001, 0.0180]], 7), ...[0, 1].map((i) => rib(0.0060, i ? 0.0050 : 0.0230, i ? 0.0230 : 0.0050, -0.117, 0.487, -0.112)), // the oil's plug with its dipstick
     boss(-1, 0.0260, 0.666, 0.182, [[0.0001, 0], [0.0290, 0], [0.0290, 0.0130], [0.0240, 0.0180], [0.0001, 0.0170]], 12), rod([-0.030, 0.666, 0.186], [0, 0.680, 0.262], 0.0060, 5), // the horn, under the nose of the tank off the front tube
   ]), MAT.plastic, root);
   put(merged([rod([-0.036, 0.480, 0.112], [0.062, 0.480, 0.112], 0.0245, 12), rod([0.060, 0.480, 0.112], [0.078, 0.480, 0.112], 0.0190, 10)]), MAT.alloy, root, 'starterMotor'); // low on the front of the crankcase
@@ -162,7 +162,7 @@ function addTap(root: THREE.Object3D, MAT: MatSet): void {
  * its foot and its top at each line, `lean` how far a line leans along it for its height, `bend` how far its face falls back at a height, `deep` how far its outer edge is turned in, to meet what it guards. `at` puts [along, up, out] where it goes.
  */
 function pierced(us: readonly number[], slots: readonly number[], edge: readonly (readonly [number, number])[], lean: number, bend: (up: number) => number, thick: number, deep: number, at: (u: number, v: number, w: number) => Vec3): THREE.BufferGeometry {
-  const share = [0, 0.24, 0.5, 0.78, 1];
+  const share = [0, 0.31, 0.5, 0.74, 1];
   const point = (i: number, j: number, w: number, k = 1): Vec3 => { const v = edge[i][0] + (edge[i][1] - edge[i][0]) * share[j]; return at(us[i] + (i % (us.length - 1) ? v * lean : 0), v * k, w - bend(v)); };
   const solid = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < us.length - 1 && j < 4 && !(slots.includes(i) && (j === 1 || j === 2));
   const pos: number[] = [];
