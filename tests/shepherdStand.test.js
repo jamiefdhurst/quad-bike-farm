@@ -129,7 +129,7 @@ describe('the farm bike’s springs', () => {
       poseSuspension(model, [AG_WHEELS.radius + up, AG_WHEELS.radius + up]);
       model.updateMatrixWorld(true);
       const world = on('bodyRoot').matrixWorld.clone().invert();
-      return { front: on('wheel_fl').position.clone(), gaiters: boxOf(on('gaiters')).applyMatrix4(world), arm: boxOf(on('swingarm')).applyMatrix4(world), case: boxOf(on('chainGuard')).applyMatrix4(world) };
+      return { front: on('wheel_fl').position.clone(), gaiters: boxOf(on('gaiters')).applyMatrix4(world), arm: new THREE.Box3().setFromPoints([on('swingarm').localToWorld(new THREE.Vector3(0.103, 0.335, -0.65))]).applyMatrix4(world), case: boxOf(on('chainGuard')).applyMatrix4(world) };
     };
     const [a, b] = [place(0), place(0.12)];
     expect(a.front.z - b.front.z).toBeGreaterThan(0.045); // back along the fork's slope

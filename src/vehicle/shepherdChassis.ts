@@ -23,7 +23,7 @@ const DRUM = { r: 0.071, half: 0.030 } as const;
 export function buildShepherdSpin(spin: THREE.Object3D, MAT: MatSet, front: boolean): void {
   const rim = front ? AG_WHEELS.rim : AG_WHEELS.rimRear;
   const wide = front ? 0.0345 : 0.0420;
-  put(treadTyre('knobbly', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0060, segments: 24, open: true }), MAT.rubber, spin);
+  put(treadTyre('scrambler', { radius: R, width: front ? 0.082 : 0.104, rimR: rim - 0.0060, segments: 24, open: true }), MAT.rubber, spin);
   const face: [number, number][] = [[rim + 0.0045, wide], [rim - 0.0020, wide], [rim - 0.0050, wide * 0.66], [rim - 0.0085, 0], [rim - 0.0050, -wide * 0.66], [rim - 0.0020, -wide], [rim + 0.0045, -wide]];
   put(strip(lathe(face, 28).rotateZ(-Math.PI / 2)), MAT.chrome, spin);
   const spokes: THREE.BufferGeometry[] = [];
@@ -49,7 +49,7 @@ function brakePlate(s: number, arm: number): { plate: THREE.BufferGeometry; stee
       turned([s * x, 0, 0], [s, 0, 0], [[DRUM.r + 0.003, 0], [DRUM.r + 0.003, 0.0030], [DRUM.r - 0.004, 0.0060], [0.0300, 0.0100], [0.0220, 0.0170], [0.0220, 0.0270], [0.0001, 0.0270]], 16),
       ...Array.from({ length: 6 }, (_, i) => rib(0.0060, 0.0050, 0.042, s * (x + 0.0080), 0, 0.047).applyMatrix4(new THREE.Matrix4().makeRotationX((i / 6) * Math.PI * 2 + 0.3))), rod([s * x, py, pz], [s * (x + 0.0160), py, pz], 0.0105, 8),
     ]),
-    steel: merged([rod([s * (x + 0.014), py, pz], [s * (x + 0.0270), py, pz], 0.0055, 6), plate([[-0.0065, -0.008], [0.0065, -0.008], [0.0045, 0.062], [-0.0045, 0.062]], 0, 0.0045, 0.0007).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)).rotateX(-arm + Math.PI / 2 - 0.5).translate(s * (x + 0.0215) - 0.0022, py, pz)]),
+    steel: merged([rod([s * (x + 0.014), py, pz], [s * (x + 0.0330), py, pz], 0.0055, 6), plate([[-0.0065, -0.008], [0.0065, -0.008], [0.0045, 0.062], [-0.0045, 0.062]], 0, 0.0045, 0.0007).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2)).rotateX(-arm + Math.PI / 2 - 0.5).translate(s * (x + 0.0280) - 0.0022, py, pz)]),
   };
 }
 
@@ -59,20 +59,20 @@ export function buildShepherdFork(wheel: THREE.Object3D, MAT: MatSet, silver: TH
   const at = (s: number, y: number, ahead = 0): Vec3 => [s * F.x, y - R, forkZ(y) - AG_WHEELS.frontZ + ahead];
   const leg = new THREE.Vector3(...at(1, F.lowerTop)).distanceTo(new THREE.Vector3(...at(1, 0.262)));
   put(merged([1, -1].flatMap((s) => [
-    turned(at(s, 0.262), at(s, F.lowerTop), [[0.0001, 0], [0.0170, 0.001], [0.0205, 0.006], [0.0205, 0.040], [0.0225, 0.052], [0.0225, 0.105], [0.0215, 0.115], [0.0225, leg - 0.030], [0.0262, leg - 0.026], [0.0262, leg - 0.002], [0.0170, leg]], 11),
+    turned(at(s, 0.262), at(s, F.lowerTop), [[0.0001, 0], [0.0170, 0.001], [0.0205, 0.006], [0.0205, 0.040], [0.0225, 0.052], [0.0225, 0.105], [0.0215, 0.115], [0.0225, leg - 0.064], [0.0264, leg - 0.060], [0.0264, leg - 0.050], [0.0180, leg - 0.048], [0.0180, leg]], 11),
     rod([s * (F.x - 0.024), 0, 0.001], [s * (F.x + 0.027), 0, 0.001], 0.0205, 10),
   ])), silver, wheel);
   const brake = brakePlate(1, 2.5);
-  put(brake.plate, MAT.alloy, wheel, 'brakePlate');
-  put(merged([brake.steel, rod([-F.x - 0.034, 0, 0.001], [F.x + 0.040, 0, 0.001], 0.0068, 8), hexBolt([F.x + 0.027, 0, 0.001], [F.x + 0.037, 0, 0.001], 0.0125), hexBolt([-F.x - 0.0265, 0, 0.001], [-F.x - 0.034, 0, 0.001], 0.0125), rod(at(1, 0.500, -0.0245), at(1, 0.512, -0.0245), 0.006, 6)]), MAT.steel, wheel).userData.farOff = true;
+  put(merged([brake.plate, brake.steel]), MAT.alloy, wheel, 'brakePlate');
+  put(merged([rod(at(1, 0.508, -0.0245), [0.0615, 0.037, -0.097], 0.0028, 4), rod([-F.x - 0.034, 0, 0.001], [F.x + 0.040, 0, 0.001], 0.0068, 8), hexBolt([F.x + 0.027, 0, 0.001], [F.x + 0.037, 0, 0.001], 0.0125), hexBolt([-F.x - 0.0265, 0, 0.001], [-F.x - 0.034, 0, 0.001], 0.0125), rod(at(1, 0.500, -0.0245), at(1, 0.512, -0.0245), 0.006, 6)]), MAT.steel, wheel).userData.farOff = true;
 }
 
 /** The rear brake's plate with its arm, and the axle through the swing arm's ends: all of it goes up and down with the wheel. */
 export function buildShepherdRearHub(wheel: THREE.Object3D, MAT: MatSet): void {
   wheel.userData.wheelSize = { r: R, w: 0.104, cx: 0 }; // its tyre's width, for a job on it: the axle reaches out past it through the swing arm
   const brake = brakePlate(-1, 0.55);
-  put(brake.plate, MAT.alloy, wheel, 'brakePlate');
-  put(merged([brake.steel, rod([-0.126, 0, 0], [0.126, 0, 0], 0.0080, 8), ...[1, -1].flatMap((s) => [hexBolt([s * 0.1145, 0, 0], [s * 0.1225, 0, 0], 0.0140), rod([s * 0.057, 0, 0], [s * 0.094, 0, 0], 0.0150, 9)])]), MAT.steel, wheel);
+  put(merged([brake.plate, brake.steel]), MAT.alloy, wheel, 'brakePlate');
+  put(merged([rod([-0.126, 0, 0], [0.126, 0, 0], 0.0080, 8), ...[1, -1].flatMap((s) => [hexBolt([s * 0.1145, 0, 0], [s * 0.1225, 0, 0], 0.0140), rod([s * 0.057, 0, 0], [s * 0.094, 0, 0], 0.0150, 9)])]), MAT.steel, wheel);
 }
 
 // The springs --------------------------------------------------------------------
@@ -116,10 +116,10 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
     rod(head(F.head[0]), head(F.head[1]), 0.0225, 12), ...[F.head[0], F.head[1] - 0.010].map((y) => rod(head(y), head(y + 0.010), 0.0265, 12)),
     bentTube([head(0.915), ...run(F.top.slice(1), () => 0)], 0.0190, { bend: 0.05, steps: 2, radial: 8 }), bentTube([head(0.880), ...run(F.downtube.slice(1), () => 0)], 0.0175, { bend: 0.10, steps: 3, radial: 9 }),
     ...pair([[0.012, 0.706, -0.105], ...run(F.seatRail, (i) => [F.x - 0.010, F.x, 0.060][i])], 0.0110, { bend: 0.05, steps: 2, radial: 7 }),
-    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.050, 0.086, 0.080][i]), 0.0120, { bend: 0.05, steps: 2, radial: 7 }), ...pair(run(F.brace, (i) => [0.082, 0.088, 0.088, F.x][i]), 0.0105, { bend: 0.05, steps: 2, radial: 7 }),
+    ...pair(run(F.seatStay.slice(0, 3), (i) => [0.088, 0.120, 0.124][i]), 0.0120, { bend: 0.05, steps: 2, radial: 7 }), ...[1, -1].map((s) => bentTube(run(F.brace, (i) => s * [0.122, 0.124, s > 0 ? 0.116 : 0.094, F.x][i]), 0.0105, { bend: 0.05, steps: 2, radial: 7 })), // in on the right, behind the silencer
     // The pivot's castings, a plate each side with the arm between them, and the cross tubes.
-    ...[1, -1].map((s) => plate([[-0.196, 0.420], [-0.262, 0.410], [-0.282, 0.366], [-0.250, 0.300], [-0.236, 0.262], [-0.196, 0.262], [-0.176, 0.310], [-0.182, 0.380]].map(([z, y]): [number, number] => [-z, y]), s * 0.0820 - 0.004, 0.008, 0.002).rotateY(Math.PI / 2)),
-    rod([-0.084, 0.286, -0.216], [0.084, 0.286, -0.216], 0.0110, 8), rod([-0.074, 0.716, -0.440], [0.074, 0.716, -0.440], 0.0095, 7), rod([-0.064, 0.778, -0.840], [0.064, 0.778, -0.840], 0.0085, 7), rod([-0.052, 0.680, -0.150], [0.052, 0.680, -0.150], 0.0100, 7),
+    ...[1, -1].map((s) => plate([[-0.206, 0.396], [-0.254, 0.392], [-0.264, 0.364], [-0.238, 0.310], [-0.224, 0.262], [-0.198, 0.262], [-0.184, 0.310], [-0.194, 0.370]].map(([z, y]): [number, number] => [-z, y]), s * 0.1235 - 0.004, 0.008, 0.002).rotateY(Math.PI / 2)),
+    rod([-0.086, 0.286, -0.216], [0.086, 0.286, -0.216], 0.0110, 8), rod([-0.074, 0.716, -0.440], [0.074, 0.716, -0.440], 0.0095, 7), rod([-0.064, 0.778, -0.840], [0.064, 0.778, -0.840], 0.0085, 7), rod([-0.090, 0.690, -0.133], [0.090, 0.690, -0.133], 0.0100, 7),
     // The engine's plates off the front tube, and its two hangers under the tank.
     ...[1, -1].map((s) => plate([[0.196, 0.500], [0.158, 0.505], [0.092, 0.470], [0.090, 0.430], [0.140, 0.410], [0.176, 0.440]].map(([z, y]): [number, number] => [-z, y]), s * 0.024 - 0.002, 0.004, 0.0008).rotateY(Math.PI / 2)),
     ...[1, -1].map((s) => rod([s * 0.030, 0.755, 0.012], [s * 0.030, 0.690, 0.030], 0.0060, 5)),
@@ -141,10 +141,11 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   const [bz, by] = S.brace;
   put(merged([
     ...[1, -1].flatMap((s) => [
-      beam(s * S.x, [pz - 0.006, py], [-0.625, 0.337], S.w, S.h), beam(s * (S.x - 0.004), [-0.585, 0.355], [bz + 0.004, by], S.w * 0.8, 0.036),
+      beam(s * S.x, [pz - 0.006, py], [-0.625, 0.337], S.w, S.h), beam(s * (S.x - (s > 0 ? 0.004 : 0.013)), [-0.585, 0.355], [bz + 0.050, by + 0.056], S.w * 0.8, 0.036),
       plate([[-0.590, 0.360], [-0.640, 0.372], [-0.692, 0.352], [-0.704, 0.332], [-0.690, 0.318], [-0.600, 0.312]].map(([z, y]): [number, number] => [-z, y]), s * S.x - 0.0060, 0.0120, 0.002).rotateY(Math.PI / 2),
     ]),
     rod([-0.108, py, pz], [0.108, py, pz], 0.0210, 10), rod([-0.100, by, bz], [0.100, by, bz], 0.0130, 8), rod([0, by, bz], [0, 0.630, -0.268], 0.0085, 7), beam(0, [-0.275, 0.366], [-0.290, 0.366], 0.180, 0.040), // the cross that joins the two, ahead of the tyre
+    rod([-0.0630, 0.410, -0.584], [-0.088, 0.300, -0.214], 0.0028, 4), // the rod from the brake pedal back to its lever on the drum
   ]), silver, arm, 'swingarm');
   const C = AG_CHAIN;
   const face = 0.0880;
@@ -156,13 +157,13 @@ export function addShepherdFrame(root: THREE.Object3D, MAT: MatSet, silver: THRE
   ]), MAT.alloy, arm, 'chainGuard');
   guard.userData.comesOff = true; // no rust patch on it, to be left floating when it comes off (rustyDamage.ts)
   put(merged([turned([face - 0.0010, 0.415, -0.390], [1, 0.415, -0.390], [[0.0205, 0], [0.0205, 0.0020], [0.0001, 0.0026]], 12)]), MAT.rubber, guard); // the plug it is looked at through
-  const loop: Vec3[] = [[0.112, 0.352, -0.420], [0.122, 0.262, -0.455], [0.126, 0.238, -0.520], [0.126, 0.206, -0.550], [0.126, 0.204, -0.680], [0.126, 0.240, -0.700], [0.126, 0.284, -0.690], [0.126, 0.286, -0.560], [0.126, 0.244, -0.530]];
+  const loop: Vec3[] = [[0.114, 0.352, -0.440], [0.122, 0.262, -0.455], [0.126, 0.238, -0.520], [0.126, 0.206, -0.550], [0.126, 0.204, -0.680], [0.126, 0.240, -0.700], [0.126, 0.284, -0.690], [0.126, 0.286, -0.560], [0.126, 0.252, -0.536], [0.126, 0.222, -0.535]];
   put(merged([
-    bentTube(loop, 0.0060, { bend: 0.025, steps: 2, radial: 6 }), rod([0.090, 0.300, -0.590], [0.126, 0.284, -0.590], 0.0055, 5),
+    bentTube(loop, 0.0060, { bend: 0.025, steps: 2, radial: 6 }), rod([0.108, 0.332, -0.590], [0.126, 0.284, -0.590], 0.0055, 5),
     ...[1, -1].flatMap((s) => [boltHead([s * 0.110, 0.352, -0.440], [s * 0.1195, 0.352, -0.440], 0.0085), rod([s * 0.1030, 0.334, -0.696], [s * 0.1030, 0.334, -0.722], 0.0052, 6)]), // and the chain's adjusters
   ]), MAT.frame, arm).userData.farOff = true;
   // The rubber bellows between the engine and the case.
-  const folds = Array.from({ length: 7 }, (_, i): [number, number][] => [[0.0380, 0.004 + i * 0.0205], [0.0440, 0.0140 + i * 0.0205]]).flat();
+  const folds = Array.from({ length: 9 }, (_, i): [number, number][] => [[0.0395, 0.004 + i * 0.0158], [0.0435, 0.0119 + i * 0.0158]]).flat();
   put(turned([0, 0, 0], [0, 0, -1], [[0.0300, 0], ...folds, [0.0380, 0.1480], [0.0001, 0.1480]], 10).scale(0.40, 2.1, 1).translate(C.x + 0.007, 0.364, -0.192), MAT.rubber, root);
   const drive = buildChainDrive(root, { x: C.x, front: C.front, rear: { y: R, z: AG_WHEELS.rearZ, r: C.rearR }, guard: false });
   return { arm, chain: drive.group };
@@ -179,7 +180,7 @@ export function addShepherdPegs(root: THREE.Object3D, MAT: MatSet): void {
   }
   put(merged([
     // Yours come out from the frame's foot, hers down and out from the tubes under the seat.
-    ...pair([[0.072, 0.300, -0.200], [0.118, 0.300, -0.170], [0.142, 0.318, -0.080], [0.166, 0.325, P.z]], 0.0100, { bend: 0.03, steps: 2, radial: 7 }), ...pair([[0.086, 0.640, -0.440], [0.116, 0.560, -0.480], [0.128, 0.420, -0.516], [0.166, 0.355, Q.z]], 0.0080, { bend: 0.04, steps: 2, radial: 6 }),
+    ...pair([[0.072, 0.300, -0.200], [0.118, 0.300, -0.170], [0.142, 0.318, -0.080], [0.166, 0.325, P.z]], 0.0100, { bend: 0.03, steps: 2, radial: 7 }), ...pair([[0.106, 0.640, -0.440], [0.116, 0.560, -0.480], [0.128, 0.420, -0.516], [0.166, 0.355, Q.z]], 0.0080, { bend: 0.04, steps: 2, radial: 6 }),
     // The brake pedal, off its pivot behind your peg, and the gear pedal on its splined shaft.
     bentTube([[-0.078, 0.292, -0.206], [-0.126, 0.276, -0.130], [-0.150, 0.272, -0.020], [-0.158, 0.294, 0.036]], 0.0062, { bend: 0.03, steps: 2, radial: 6 }), box(0.046, 0.0060, 0.026, -0.160, 0.300, 0.044, 0.0014), ...[-0.007, 0.001, 0.009].map((z) => rib(0.042, 0.0026, 0.0028, -0.160, 0.3040, 0.044 + z)),
     rod([0.092, 0.334, -0.108], [0.122, 0.334, -0.108], 0.0110, 8), bentTube([[0.116, 0.334, -0.108], [0.124, 0.322, -0.050], [0.132, 0.302, 0.030], [0.140, 0.298, 0.042]], 0.0056, { bend: 0.02, steps: 2, radial: 6 }),
@@ -213,8 +214,8 @@ export function addShepherdStands(root: THREE.Object3D, MAT: MatSet): THREE.Grou
     const flat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(s * (AG_STAND.down.x - PX), -0.205, AG_STAND.down.z - PZ).normalize()).invert();
     const foot = strip(new THREE.CylinderGeometry(0.026, 0.030, 0.0080, 10)).scale(1, 1, 1.25).translate(0, -PAD + 0.004, 0).applyQuaternion(flat).translate(0, -LONG, 0);
     put(merged([
-      rod([0, 0, 0], [0, -LONG, 0], AG_STAND.r, 8), rod([-0.016, 0, 0], [0.016, 0, 0], 0.0150, 8), foot,
-      sweepGeometry(Array.from({ length: 11 }, (_, i) => new THREE.Vector3(s * 0.0165, -0.020 - i * 0.0105, 0)), (_t, i) => (i % 2 ? 0.0056 : 0.0036), { radial: 5 }), rod([0, -0.128, 0], [s * 0.0180, -0.124, 0], 0.0030, 4),
+      rod([0, 0, 0], [0, -LONG, 0], AG_STAND.r, 7), rod([-0.016, 0, 0], [0.016, 0, 0], 0.0150, 8), foot,
+      sweepGeometry(Array.from({ length: 9 }, (_, i) => new THREE.Vector3(s * 0.0165, -0.020 - i * 0.0130, 0)), (_t, i) => (i % 2 ? 0.0056 : 0.0036), { radial: 4 }), rod([0, -0.128, 0], [s * 0.0180, -0.124, 0], 0.0030, 4),
     ]), MAT.frame, leg).userData.farOff = true; // not to be made out from across the farm
   }
   poseShepherdStands(stands, 0, [R, R]);

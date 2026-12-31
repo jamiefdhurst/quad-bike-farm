@@ -31,7 +31,7 @@ export function tankNet(): Net {
   return [flat(tail, -0.004, 0.02), flat(tail, -0.003, 0.82), ...rows, flat(nose, 0.004, 0.72), flat(nose, 0.005, 0.02)];
 }
 
-/** A pad pressed up out of a panel, `high` proud of it: its four corners, [y, z] seen from the side, met on the panel by rays from side `s`. */
+/** A pad pressed up out of a panel, `high` proud of it: its six edge points, [y, z] seen from the side, down one edge and back up the other, met on the panel by rays from side `s`. */
 function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, number])[], high: number): THREE.BufferGeometry {
   const ray = new THREE.Raycaster();
   const at = corners.map(([y, z]) => {
@@ -43,7 +43,8 @@ function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, n
   const mid = at.reduce((a, { p }) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / at.length);
   const low = at.map(({ p, n }) => p.clone().addScaledVector(n, -0.002).toArray());
   const top = at.map(({ p, n }) => p.clone().lerp(mid, 0.10).addScaledVector(n, high).toArray());
-  const quads: number[][][] = [top, ...at.map((_, i) => [low[i], low[(i + 1) % 4], top[(i + 1) % 4], top[i]])];
+  const n = at.length;
+  const quads: number[][][] = [[top[0], top[1], top[4], top[5]], [top[1], top[2], top[3], top[4]], ...at.map((_, i) => [low[i], low[(i + 1) % n], top[(i + 1) % n], top[i]])];
   const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(quads.flatMap(([a, b, c, d]) => (s > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c])).flat(), 3));
   g.computeVertexNormals();
   return g;
@@ -51,6 +52,8 @@ function pad(onto: THREE.Mesh, s: number, corners: readonly (readonly [number, n
 
 /** The colours of its stickers: a warm orange, near black, sand and yellow. */
 const [WARM, DARK, SAND, YELLOW] = ['#f0601a', '#16161c', '#d8a05a', '#f7d11c'];
+/** Where the tank's band lies: its middle, how much it drops as it comes forward, and its top edge at z. */
+const BAND = { y: 0.782, z: 0.036, slope: 0.17, top: (z: number): number => 0.819 - 0.17 * (z - 0.036) };
 /** Flat on a panel, a sticker would count as a crevice all over and be buried in dried mud (numberPlates.ts). */
 const NOOK = 0.12;
 
@@ -61,9 +64,9 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   tank.updateMatrixWorld(true);
   const crown = (z: number): number => { const i = Math.max(1, AG_TANK.stations.findIndex((t) => t.z >= z)); const [a, b] = [AG_TANK.stations[i - 1], AG_TANK.stations[i]]; return a.y1 + ((b.y1 - a.y1) * (z - a.z)) / (b.z - a.z); };
   const pads = [1, -1].flatMap((s) => Array.from({ length: 5 }, (_, i) => {
-    const z = 0.112 - i * 0.044;
-    const y = (at: number, down: number): number => crown(at) - down;
-    return strip(pad(tank, s, [[y(z, 0.020), z], [y(z - 0.012, 0.068), z - 0.012], [y(z - 0.049, 0.068), z - 0.049], [y(z - 0.037, 0.020), z - 0.037]], 0.0046));
+    const z = 0.104 - i * 0.037;
+    const at = (z1: number, k: number): [number, number] => [crown(z1) - 0.009 - k * (Math.min(0.052, crown(z1) - BAND.top(z1) - 0.010) - 0.009), z1]; // down to just over the band
+    return strip(pad(tank, s, [at(z, 0), at(z - 0.005, 0.5), at(z - 0.010, 1), at(z - 0.038, 1), at(z - 0.033, 0.5), at(z - 0.028, 0)], 0.0036));
   }));
   tank.geometry = merged([shell, ...pads]);
 
@@ -97,11 +100,11 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   };
   const bare = new THREE.Mesh(shell, paint);
   // Its big capitals step down towards the front on both sides, over the front end of the band.
-  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], 0.796, 0.036, [10, 3], places[i]), on(bare, s, [0.132, 0.161], 0.822, 0.104, [5, 5], places[2 + i], 0.0008)]; });
+  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], BAND.y, BAND.z, [13, 4], places[i], 0.0012, s * BAND.slope), on(bare, s, [0.132, 0.161], 0.816, 0.106, [6, 6], places[2 + i], 0.0040)]; });
   put(mergeGeometries(flash), material, root, 'tankFlash').userData.wearNookMax = NOOK;
   for (const s of [1, -1]) {
     const cover = covers.get(s);
-    if (cover) put(on(cover, s, [0.184, 0.0424], 0.612, -0.272, [5, 1], places[s > 0 ? 4 : 5], 0, s * 0.16), material, root, 'badge').userData.wearNookMax = NOOK;
+    if (cover) put(on(cover, s, [0.214, 0.0494], 0.613, -0.272, [5, 1], places[s > 0 ? 4 : 5], 0, s * 0.16), material, root, 'badge').userData.wearNookMax = NOOK;
   }
 }
 
@@ -160,8 +163,8 @@ function flap(rows: readonly (readonly [number, number, number])[], curl: number
 export function addShepherdFrontFender(bars: THREE.Object3D, MAT: MatSet, paint: THREE.Material): void {
   put(guard(AG_FRONT_FENDER).translate(...BARE), paint, bars, 'frontFender');
   put(merged([
-    flap(AG_FRONT_FLAP, 0.024), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
-    ...[-0.026, 0.026].map((x) => boltHead([x, 0.496, 0.2440], [x, 0.496, 0.2320], 0.0065)),
+    flap(AG_FRONT_FLAP, 0.008), box(0.090, 0.012, 0.060, 0, 0.838, 0.466, 0.003), // the block it is bolted up to the lower yoke by
+    ...[-0.026, 0.026].map((x) => boltHead([x, 0.486, 0.2440], [x, 0.486, 0.2160], 0.0065)),
   ]).translate(...BARE), MAT.rubber, bars);
 }
 
@@ -186,7 +189,7 @@ export function addShepherdRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   const legs = [1, -1].flatMap((s) => ([[-0.650, 0.163, 0.882, -0.660], [-0.956, 0.2055, 0.888, -0.968]] as const).map(([z, tx, ty, tz]) => rod([s * x, y, z], [s * tx, ty, tz], 0.0050, 5))); // the flat frame's feet, out to the loop
   put(merged([
     bentTube([...R.side, ...flipX(R.side).reverse().slice(1)], T, { bend: 0.045, steps: 2, radial: 6 }), ...pair(R.under, T, { bend: 0.035, steps: 2, radial: 6 }),
-    ...pair([[x, y, z0], [x, y, z1]], 0.0062, { radial: 5 }), across(z0 - 0.0080), across(z1 + 0.0080), ...bars.map(across), ...legs,
+    bentTube([[0, y, z0], [x, y, z0], [x, y, z1], [-x, y, z1], [-x, y, z0], [0, y, z0]], 0.0060, { bend: 0.022, steps: 2, radial: 5 }), ...bars.map(across), ...legs,
     rod([-0.140, 0.760, -0.690], [0.140, 0.760, -0.690], 0.0060, 6), // across under the mudguard
     ...[1, -1].flatMap((s) => [plate(roundedOutline(0.052, 0.040, 0.012, 2), -0.002, 0.004, 0.0006).applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(s * 0.128, 0.752, -0.612)), box(0.050, 0.010, 0.022, s * 0.105, 0.748, -0.612, 0.002)]),
     ...[1, -1].flatMap((s) => [-0.770, -0.890].map((z) => rib(0.0260, 0.0028, 0.0220, s * (x - 0.017), y - 0.004, z))), // the tabs to bolt something down to
@@ -205,7 +208,7 @@ export function addShepherdRear(root: THREE.Object3D, MAT: MatSet, paint: THREE.
     plate([[-0.054, 0.012], [0.054, 0.012], [0.054, -0.012], [0.040, -0.024], [-0.040, -0.024], [-0.054, -0.012]], -0.0012, 0.0024, 0.0005).applyMatrix4(new THREE.Matrix4().makeRotationX(0.62).setPosition(0, 0.722, -0.976)),
     rib(0.030, 0.050, 0.0024, 0, 0.744, -0.965),
   ]), MAT.alloy, root, 'numberPlate');
-  put(merged([...[0, 1, 2, 3].map((i) => new THREE.TorusGeometry(0.0098, 0.0022, 3, 7).rotateY(i % 2 ? 0.25 : -0.2).translate(0.2135, 0.8878, -0.905 + i * 0.0046)), rod([0.2130, 0.8790, -0.900], [0.2190, 0.8260, -0.908], 0.0018, 4)]), twine, root, 'twine');
+  put(merged([...[0, 1, 2, 3].map((i) => new THREE.TorusGeometry(0.0098, 0.0022, 3, 7).rotateY(i % 2 ? 0.25 : -0.2).translate(0.2094, 0.8874, -0.905 + i * 0.0040)), rod([0.2150, 0.8810, -0.898], [0.2170, 0.8560, -0.902], 0.0018, 4)]), twine, root, 'twine');
 }
 
 /** The indicators' lenses, all four. */

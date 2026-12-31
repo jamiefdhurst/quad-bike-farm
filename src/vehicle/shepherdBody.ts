@@ -81,7 +81,7 @@ export const AG_FRONT_FENDER: readonly GuardRow[] = [
   [0.835, 0.757, 0.081, 0.030], [0.880, 0.714, 0.078, 0.020], [0.903, 0.686, 0.074, 0.010],
 ];
 /** The black flap on its foot, and the one behind the back wheel: from the top down, [z, y] and the half width. */
-export const AG_FRONT_FLAP = [[0.236, 0.500, 0.046], [0.230, 0.440, 0.060], [0.222, 0.340, 0.064], [0.216, 0.262, 0.056], [0.214, 0.238, 0.036]] as const;
+export const AG_FRONT_FLAP = [[0.221, 0.496, 0.038], [0.218, 0.452, 0.054], [0.216, 0.340, 0.062], [0.215, 0.272, 0.058], [0.214, 0.248, 0.044], [0.214, 0.238, 0.024]] as const;
 export const AG_REAR_FLAP = [[-0.949, 0.724, 0.062], [-0.971, 0.692, 0.068], [-1.006, 0.650, 0.084], [-1.060, 0.560, 0.094], [-1.118, 0.444, 0.098], [-1.136, 0.410, 0.092]] as const;
 /** The rear one, on the frame, from under the seat to the tail. */
 export const AG_REAR_FENDER: readonly GuardRow[] = [
@@ -107,7 +107,7 @@ export const AG_SHOCK = { bottom: [-0.292, 0.618], top: [-0.176, 0.680] };
 /** The case the chain runs in, on the left, [z, y], and the rubber bellows between it and the engine. */
 export const AG_CHAIN = { x: 0.0665, front: { y: 0.352, z: -0.170, r: 0.030 }, rearR: 0.078 };
 export const AG_CHAINCASE: Outline = [
-  [-0.330, 0.462], [-0.420, 0.470], [-0.560, 0.468], [-0.640, 0.456], [-0.705, 0.424], [-0.742, 0.376], [-0.748, 0.326], [-0.730, 0.276], [-0.690, 0.240], [-0.630, 0.226], [-0.520, 0.236], [-0.400, 0.254], [-0.330, 0.268],
+  [-0.330, 0.462], [-0.420, 0.470], [-0.560, 0.468], [-0.625, 0.460], [-0.676, 0.443], [-0.713, 0.416], [-0.738, 0.383], [-0.749, 0.345], [-0.746, 0.307], [-0.729, 0.273], [-0.700, 0.246], [-0.664, 0.231], [-0.630, 0.226], [-0.520, 0.236], [-0.400, 0.254], [-0.330, 0.268],
 ];
 
 /** The engine: the case with a cover each side, and a finned barrel leaning a little forward. */
@@ -131,7 +131,7 @@ export const AG_TAP = { pos: [0.064, 0.690, -0.012] };
 
 /** The exhaust: out of the front of the head, down round the right of the frame's tube, back up along the engine and into a silencer slung under the rack. */
 export const AG_EXHAUST: { path: readonly Vec3[]; r: number; can: { from: Vec3; to: Vec3; r0: number; r1: number }; shield: { from: Vec3; to: Vec3 } } = {
-  path: [[-0.030, 0.612, 0.112], [-0.046, 0.606, 0.150], [-0.078, 0.560, 0.180], [-0.106, 0.496, 0.182], [-0.122, 0.452, 0.150], [-0.130, 0.462, 0.100], [-0.134, 0.500, 0.036], [-0.130, 0.545, -0.050], [-0.106, 0.576, -0.140], [-0.100, 0.588, -0.240], [-0.112, 0.598, -0.330], [-0.142, 0.624, -0.420]],
+  path: [[-0.030, 0.612, 0.112], [-0.046, 0.606, 0.150], [-0.078, 0.560, 0.180], [-0.106, 0.496, 0.182], [-0.122, 0.452, 0.150], [-0.130, 0.462, 0.100], [-0.134, 0.500, 0.036], [-0.118, 0.547, -0.056], [-0.080, 0.576, -0.140], [-0.080, 0.588, -0.240], [-0.106, 0.599, -0.330], [-0.142, 0.624, -0.420]],
   r: 0.0185,
   can: { from: [-0.142, 0.624, -0.410], to: [-0.166, 0.734, -0.868], r0: 0.040, r1: 0.044 },
   shield: { from: [-0.134, 0.470, 0.088], to: [-0.128, 0.556, -0.072] }, // the pierced strip over the pipe beside the engine

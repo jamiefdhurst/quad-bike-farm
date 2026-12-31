@@ -15,9 +15,10 @@ const CHEVRON = 0.5;
 /**
  * What each kind looks like. `section` is how square the carcass is (2 round, 6 square), `depth` the tread depth as a share of the
  * section height, `count` blocks (or pairs) round the tyre. `crown` adds ribs (d > 0) or grooves (d < 0) to the carcass across its
- * crown, as fractions of the half width; `bead` a raised ring round each sidewall, the same way.
+ * crown, as fractions of the half width; `bead` a raised ring round each sidewall, the same way, and `steps` how finely the wall is
+ * rounded, where 7 is more than a narrow tyre needs.
  */
-export interface TreadKind { section: number; depth: number; count: number; crown?: { x: number; w: number; d: number }[]; bead?: number }
+export interface TreadKind { section: number; depth: number; count: number; crown?: { x: number; w: number; d: number }[]; bead?: number; steps?: number }
 
 /** One tread block, as `treadBlocks` lays it out (see there). */
 export interface TreadBlock { th: number; yaw: number; lean: number; out: number; taper: number; h: number; x: number; w: number; l: number }
@@ -33,6 +34,7 @@ export const TREAD_KINDS: Record<string, TreadKind> = {
   farm: { section: 5, depth: 0.2, count: 16 }, // an old farm ATV tyre: square blocks in three rows and big shoulder blocks
   chunky: { section: 4.5, depth: 0.105, count: 20 }, // a farm quad's as it left the works: low broad blocks close together, a V of them on the crown and square ones on the shoulders
   knobbly: { section: 2.2, depth: 0.28, count: 24 }, // a dirt bike's: separate square knobs, centre then pairs, and shoulder knobs
+  scrambler: { section: 2.2, depth: 0.19, count: 24, steps: 4 }, // a farm bike's (#2339): the same knobs lower and longer, close behind each other in rows that step past each other
   balloon: { section: 2.2, depth: 0.08, count: 22 }, // a three-wheeler's fat soft tyre: low short bars in a shallow chevron
   sport: { section: 3.4, depth: 0.11, count: 16 }, // a sports quad's (#2334): small square knobs well apart, in staggered rows, over a square carcass
   trike: { section: 2.4, depth: 0.2, count: 20 }, // an old three-wheeler's: fat and round, chunky square blocks in staggered rows with big shoulder blocks
@@ -62,7 +64,7 @@ export function carcassProfile(kind: string, { radius, width, rimR }: TyreSize):
   const half: [number, number][] = [];
   half.push([rimR + 0.004, -h * 0.8], [rimR + sectionH * 0.15, -h * 0.94]);
   // The upper sidewall and shoulder: a superellipse from the widest point round to the crown.
-  const steps = 7;
+  const steps = k.steps ?? 7;
   for (let i = 0; i <= steps; i++) {
     const a = (i / steps) * (Math.PI / 2) * 0.82;
     const c = Math.cos(a);
@@ -122,6 +124,13 @@ export function treadBlocks(kind: string, { radius, width, rimR, count }: TyreSi
           if (i % 2 === 1) block(i, 0, { x: s * W * 0.27, w: W * 0.24, l: W * 0.24, lean: s * 0.35, out: depth * 0.15 });
           if (i % 2 === 0) block(i, 0.5, { x: s * W * 0.35, w: W * 0.18, l: W * 0.24, lean: s * 0.8, out: depth * 0.6 });
           break;
+        case 'scrambler': {
+          const l = ((Math.PI * 2 * radius) / n) * 0.58;
+          if (s < 0 && i % 2 === 0) block(i, 0, { x: 0, w: W * 0.34, l, taper: 0.9 });
+          if (i % 2 === 1) block(i, 0, { x: s * W * 0.22, w: W * 0.27, l, lean: s * 0.3, out: depth * 0.15, taper: 0.9 });
+          if (i % 2 === 0) block(i, 0.05, { x: s * W * 0.37, w: W * 0.18, l, lean: s * 0.8, out: depth * 0.6, taper: 0.9 });
+          break;
+        }
         case 'sport': {
           const l = Math.min(W * 0.17, ((Math.PI * 2 * radius) / n) * 0.34);
           if (s < 0) block(i, 0, { x: 0, w: W * 0.13, l });

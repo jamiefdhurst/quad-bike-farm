@@ -4,6 +4,7 @@ import { mergeStatic } from './quadGeometry.ts';
 import { buildDash, DASH_PLACE } from './dash.ts';
 import { AG_WHEELS, AG_BARS_AT, AG_RIDER, AG_PILLION, AG_PILLION_PEGS, AG_STRAP } from './shepherdBody.ts';
 import { addPillionFootMarks } from './footMarks.ts';
+import { ageBike } from './ploverPanels.ts';
 import { paletteMaterial } from '../world/kits/palette.ts';
 import { trimMaterial } from './detail/trim.ts';
 import { addShepherdFrame, addShepherdPegs, addShepherdStands, buildShepherdFork, buildShepherdRearHub, buildShepherdSpin, poseShepherdSprings, poseShepherdStands } from './shepherdChassis.ts';
@@ -38,7 +39,11 @@ export const AG_LAYOUT = {
 export const AG_PROXY = { w: 0.9, h: 1.35, d: 2.0 };
 
 /** The bright tube of its bars, its racks and its guards, the swing arm and the fork's legs: painted silver. */
-const SILVER = paletteMaterial('paintedSteel', { colour: 0xb9bdc0 });
+const SILVER = paletteMaterial('paintedSteel', { colour: 0x9da1a4 });
+/** The engine's castings and its covers, taking their oil and dirt from the shades on their points (ageBike). */
+const CASTINGS = MAT.engine.clone();
+const COVERS = MAT.alloy.clone();
+for (const m of [CASTINGS, COVERS]) m.vertexColors = true;
 const TWINE = paletteMaterial('plastic', { colour: 0xe2702a }); // a loop of baler twine on the rack
 
 function buildWheel(w: { front: boolean }) {
@@ -55,9 +60,10 @@ function buildWheel(w: { front: boolean }) {
 }
 
 export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bodyColor?: THREE.ColorRepresentation; dashStyle?: string } = {}): THREE.Group {
-  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.36, side: THREE.DoubleSide });
+  const paint = new THREE.MeshStandardMaterial({ color: bodyColor, vertexColors: true, roughness: 0.36, side: THREE.DoubleSide });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.10, metalness: 0.15, emissive: 0x000000 });
-  const seatMat = trimMaterial('vinyl', 0x232326, { roughness: 0.62 }); // black, its own so frost on one seat is not on them all
+  const { h, s } = new THREE.Color(bodyColor).getHSL({ h: 0, s: 0, l: 0 });
+  const seatMat = trimMaterial('vinyl', s > 0.3 && h > 0.55 && h < 0.7 ? 0x24255c : 0x232326, { roughness: 0.62 }); // navy with the blue, as the real one's is, and black with the others; its own so frost on one seat is not on them all
   seatMat.side = THREE.DoubleSide;
   const quad = new THREE.Group();
   quad.name = 'quad';
@@ -78,7 +84,7 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   addShepherdTank(root, MAT, paint);
   addShepherdSeat(root, MAT, seatMat);
   addShepherdRear(root, MAT, paint, SILVER, TWINE);
-  addShepherdEngine(root, MAT);
+  addShepherdEngine(root, { ...MAT, engine: CASTINGS, alloy: COVERS });
   addShepherdPegs(root, MAT);
   const stands = addShepherdStands(root, MAT);
   quad.userData.stand = (down: number, wheelAt: readonly number[]) => poseShepherdStands(stands, down, wheelAt); // quad.ts says how far down they are
@@ -151,6 +157,12 @@ export function buildAgModel({ bodyColor = 0x2f5fa0, dashStyle = 'trail' }: { bo
   addTailLights(quad);
   mergeStatic(root);
   mergeStatic(bars);
+  ageBike(root, [paint, CASTINGS, COVERS]);
+  // From across the farm its cables, small castings and clips aren't to be made out, nor the chain shut in its case, so they are left out there (world/farDetail.ts).
+  const FINE: THREE.Material[] = [MAT.steel, MAT.rubber, MAT.plastic, MAT.hole, COVERS];
+  for (const o of [...root.children, ...bars.children, ...chain.children]) {
+    if (o instanceof THREE.Mesh && (o.name === 'chain' || (!/^(grip|peg|badge|mudFlap|numberPlate|exhaustPipe)/.test(o.name) && FINE.includes(o.material)))) o.userData.farOff = true;
+  }
   quad.traverse((o) => {
     if (o instanceof THREE.Mesh) {
       o.castShadow = true;

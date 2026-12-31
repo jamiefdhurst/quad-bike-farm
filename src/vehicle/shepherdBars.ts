@@ -1,10 +1,9 @@
 import * as THREE from 'three';
 import { bentTube, rod } from './quadGeometry.ts';
-import { box, flipX, merged, pair, put } from './quadPieces.ts';
+import { box, flipX, merged, pair, put, strip } from './quadPieces.ts';
 import { along, barAt, blade, boot, capRibs, clampRing, hexBolt, movingIn, onBar, plate, rib, roundedOutline, standGrips, stave, turned, wholeBar } from './barPieces.ts';
 import { inFrame } from './sportControls.ts';
 import { ringAt } from './ploverPanels.ts';
-import { flutedGlass } from './ploverBars.ts';
 import { AMBER } from './shepherdPanels.ts';
 import { partMark } from './partMarks.ts';
 import type { Vec3 } from './detail/moulded.ts';
@@ -68,14 +67,16 @@ function addControls(bars: THREE.Object3D, MAT: MatSet, silver: THREE.Material):
   ]).applyMatrix4(L), MAT.plastic, bars, 'lightsSwitchHousing');
   const lights = movingIn(bars, 'lightsRocker', L, [-0.0050, 0.0185, 0.0235]);
   put(merged([box(0.0205, 0.0215, 0.0090, 0, 0, 0.0020, 0.0022), ...capRibs(0.0150, 0.0110, 3, 0, 0.0040, 0.0066)]), MAT.engine, lights, 'lightsRockerCap');
-  put(merged([box(0.0240, 0.0110, 0.0070, 0, -0.0215, 0.0285, 0.0018)]).applyMatrix4(L), MAT.tail, bars, 'hornButton');
+  // What each is for, in white: an arrow either side of the slide, a lamp over it.
+  put(merged([...[1, -1].map((k) => strip(new THREE.CircleGeometry(0.0034, 3)).rotateZ(k > 0 ? 0 : Math.PI).translate(k * 0.0125, -0.0020, 0.0274)), strip(new THREE.CircleGeometry(0.0026, 6)).translate(0.0140, 0.0100, 0.0261)]).applyMatrix4(L), silver, bars);
+  put(merged([box(0.0240, 0.0110, 0.0070, 0, -0.0215, 0.0285, 0.0018)]).applyMatrix4(L), RED(), bars, 'hornButton');
   // The right pod, narrower: the stop's red rocker over the start's grey button.
   const Q = onBar(BAR, -SHEPHERD_AT.stop, 0.42);
   put(merged([
     along([[-0.0180, 0.0160], [0.0120, 0.0330], [0.0225, 0.0310], [0.0255, 0.0040], [0.0230, -0.0270], [0.0080, -0.0310], [-0.0190, -0.0140]], -0.0140, 0.0140, 0.0028),
     plate(roundedOutline(0.0200, 0.0130, 0.0025, 1, [0, -0.0170]), 0.0235, 0.0032, 0.0007),
   ]).applyMatrix4(Q), MAT.plastic, bars);
-  put(box(0.0150, 0.0230, 0.0090, 0, 0, 0.0020, 0.0022), MAT.tail, movingIn(bars, 'stopRocker', Q, [0, 0.0120, 0.0245]), 'stopRockerCap');
+  put(box(0.0150, 0.0230, 0.0090, 0, 0, 0.0020, 0.0022), RED(), movingIn(bars, 'stopRocker', Q, [0, 0.0120, 0.0245]), 'stopRockerCap');
   put(box(0.0145, 0.0085, 0.0070, 0, 0, 0.0020, 0.0016), MAT.engine, movingIn(bars, 'startButton', Q, [0, -0.0170, 0.0270]), 'startButtonCap');
   // The twist grip's drum against the grip, with the black elbow its cable comes out of and the long boot on that.
   const T = onBar(BAR, -SHEPHERD_AT.throttle, 1.30);
@@ -88,9 +89,9 @@ function addControls(bars: THREE.Object3D, MAT: MatSet, silver: THREE.Material):
   const t0 = at(-0.0300, 0.0190, 0.0400);
   const t1 = at(-0.0760, 0.0230, 0.0370);
   put(merged([
-    boot(t0, t1, 0.0105, 0.0058, 2, 8), run([at(-0.0740, 0.0229, 0.0371), [-0.120, t1[1] - 0.010, 0.050], [-0.040, 0.062, 0.076], [0.022, 0.012, 0.070], [0.034, -0.070, 0.050], [0.020, -0.150, 0.030]]),
+    boot(t0, t1, 0.0105, 0.0058, 2, 8), run([at(-0.0740, 0.0229, 0.0371), [-0.120, t1[1] - 0.010, 0.044], [-0.052, 0.050, 0.046], [-0.044, -0.010, 0.034], [-0.034, -0.080, 0.024], [-0.012, -0.150, 0.030]]),
   ]), MAT.rubber, bars, 'throttleCable');
-  put(run([clutch, [clutch[0] - 0.050, clutch[1] + 0.004, clutch[2] + 0.012], [0.060, 0.046, 0.066], [-0.010, 0.014, 0.072], [-0.030, -0.070, 0.050], [-0.018, -0.150, 0.030]]), MAT.rubber, bars, 'clutchCable');
+  put(run([clutch, [clutch[0] - 0.050, clutch[1] + 0.004, clutch[2] + 0.012], [0.066, 0.046, 0.048], [0.050, -0.010, 0.036], [0.036, -0.080, 0.024], [0.014, -0.150, 0.030]]), MAT.rubber, bars, 'clutchCable');
   // The front brake's goes down in front of the yokes and behind the left leg, where it meets the wire up from the drum (buildShepherdFork).
   put(merged([
     run([brake, [brake[0] + 0.050, brake[1] + 0.004, brake[2] + 0.012], [-0.040, 0.026, 0.078], [0.050, -0.070, 0.062], local(AG_FORK.x - 0.008, 0.800, -0.040), local(AG_FORK.x, 0.700, -0.0330), local(AG_FORK.x, 0.560, -0.0300)]),
@@ -114,15 +115,36 @@ function addFork(bars: THREE.Object3D, MAT: MatSet): THREE.Object3D {
   put(merged([1, -1].flatMap((s) => [rod(leg(s, F.gaiter[1] - 0.05), leg(s, F.upperTop), 0.0180, 14), rod(leg(s, F.upperTop - 0.001), leg(s, F.upperTop + 0.004), 0.0125, 6)])), MAT.chrome, bars);
   const [lo, hi] = F.gaiter;
   const long = new THREE.Vector3(...leg(1, hi)).distanceTo(new THREE.Vector3(...leg(1, lo)));
-  const folds = 8;
+  const folds = 11;
   const bellows: [number, number][] = [[0.0190, 0], [0.0255, 0.001], [0.0255, 0.012], ...Array.from({ length: folds }, (_, i): [number, number][] => { const t = (k: number) => 0.014 + ((i + k) / folds) * (long - 0.028); return [[0.0215, t(0.04)], [0.0300, t(0.5)]]; }).flat(), [0.0215, long - 0.013], [0.0255, long - 0.012], [0.0255, long - 0.001], [0.0190, long]];
   const g = new THREE.Group();
   g.name = 'gaiters';
   g.userData.keep = true;
   g.position.set(...local(0, hi));
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, AG_RAKE).normalize());
-  put(merged([1, -1].map((s) => turned([s * F.x, 0, 0], [s * F.x, 1, 0], bellows, 9))), GAITER(), g);
+  put(merged([1, -1].map((s) => turned([s * F.x, 0, 0], [s * F.x, 1, 0], bellows, 7))), GAITER(), g);
   bars.add(g);
+  return g;
+}
+
+/** The headlamp's glass, clear over a bright dish: a dark bulb in its middle, a ring round that and the dish in facets, light and dark by turns, painted on its points. */
+function lampGlass(r: number): THREE.BufferGeometry {
+  const rings = [[0.15, 0.0180, 0.10, 0.10], [0.20, 0.0180, 0.92, 0.92], [0.40, 0.0158, 0.62, 0.40], [0.46, 0.0150, 0.30, 0.34], [0.52, 0.0140, 0.80, 0.70], [0.88, 0.0045, 0.60, 0.44], [1, 0, 0.32, 0.30]] as const;
+  const n = 20;
+  const pos: number[] = [];
+  const colour: number[] = [];
+  const point = (j: number, i: number, k: number): void => {
+    const [at, z, a, b] = rings[j];
+    pos.push(Math.cos((i / n) * Math.PI * 2) * at * r, Math.sin((i / n) * Math.PI * 2) * at * r, z);
+    const light = k % 2 ? b : a;
+    colour.push(light * 0.96, light * 0.98, light);
+  };
+  for (let i = 0; i < n; i++) {
+    point(0, i, i); point(0, i + 1, i); pos.push(0, 0, rings[0][1]); colour.push(0.16, 0.16, 0.18);
+    for (let j = 1; j < rings.length; j++) { point(j, i, i); point(j, i + 1, i); point(j - 1, i + 1, i); point(j, i, i); point(j - 1, i + 1, i); point(j - 1, i, i); }
+  }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
   return g;
 }
 
@@ -131,9 +153,9 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, lensMat: THREE.Material, sil
   const L = AG_LAMP;
   const y = L.y - OY;
   const rim = L.rimZ - OZ;
-  put(ringAt([[0.0001, rim - 0.096], [0.0300, rim - 0.095], [0.0600, rim - 0.078], [0.0780, rim - 0.050], [L.r - 0.0010, rim - 0.012], [L.r - 0.0010, rim - 0.002]], y, 24), MAT.plastic, bars, 'lampShell');
-  put(ringAt([[L.r - 0.0010, rim - 0.006], [L.r + 0.0020, rim - 0.004], [L.r + 0.0020, rim + 0.004], [L.r - 0.0030, rim + 0.0085], [L.r - 0.0080, rim + 0.0060]], y, 28), MAT.chrome, bars);
-  put(flutedGlass(L.r - 0.0015).translate(0, y, rim + 0.0030), lensMat, bars, 'headlight');
+  put(ringAt([[0.0001, rim - 0.096], [0.0300, rim - 0.095], [0.0600, rim - 0.078], [0.0780, rim - 0.050], [L.r - 0.0010, rim - 0.012], [L.r - 0.0010, rim - 0.002]], y, 18), MAT.plastic, bars, 'lampShell');
+  put(ringAt([[L.r - 0.0010, rim - 0.006], [L.r + 0.0020, rim - 0.004], [L.r + 0.0020, rim + 0.004], [L.r - 0.0030, rim + 0.0085], [L.r - 0.0080, rim + 0.0060]], y, 24), MAT.chrome, bars);
+  put(lampGlass(L.r - 0.0015).translate(0, y, rim + 0.0030), lensMat, bars, 'headlight');
   // A plate each side from the stanchions forward to the lamp, with a hole in it.
   const outline = new THREE.Shape([[0.010, 0.010], [-0.030, 0.012], [-0.098, -0.008], [-0.112, -0.030], [-0.100, -0.048], [-0.058, -0.062], [-0.052, -0.110], [-0.026, -0.112], [0.002, -0.050]].map(([u, v]) => new THREE.Vector2(u, v)));
   outline.holes.push(new THREE.Path(roundedOutline(0.034, 0.026, 0.010, 2, [-0.056, -0.022]).map(([u, v]) => new THREE.Vector2(u, v)).reverse()));
@@ -143,15 +165,17 @@ function addLamp(bars: THREE.Object3D, MAT: MatSet, lensMat: THREE.Material, sil
   const K = AG_FRONT_RACK;
   const f: Vec3 = here([K.front.x, K.y, K.front.z]);
   const b: Vec3 = here([K.back.x, K.y - 0.006, K.back.z]);
-  const foot: Vec3 = here([K.foot[0] + 0.012, K.foot[1], K.foot[2]]);
+  const foot: Vec3 = here([K.foot[0] + 0.012, K.foot[1], K.foot[2] - 0.030]);
   const loop: Vec3[] = [foot, [b[0], b[1] - 0.070, b[2] - 0.004], b, f];
   put(merged([
     ...[1, -1].map((s) => ear.clone().translate(s * 0.1060 - 0.0015, 0, 0)),
     // Its loop: up from the lower yoke, forward and across the front; a rail across the back and one between, and a stay down to the plate each side.
     bentTube([...loop, ...flipX(loop).reverse()], 0.0078, { bend: 0.034, steps: 2, radial: 7 }), rod([-b[0], b[1] - 0.020, b[2] + 0.002], [b[0], b[1] - 0.020, b[2] + 0.002], 0.0072, 6), rod([-0.090, b[1] + 0.003, 0.142], [0.090, b[1] + 0.003, 0.142], 0.0050, 7),
     ...pair([[0.086, f[1] - 0.001, f[2] - 0.030], [0.094, 0.030, 0.150], [0.104, -0.030, 0.092]], 0.0056, { bend: 0.03, steps: 2, radial: 6 }),
+    ...pair([[0.036, b[1] - 0.016, b[2] + 0.002], [0.036, f[1], f[2]]], 0.0040, { radial: 5 }), // two thin ones fore and aft
   ]), silver, bars);
   put(merged([
+    ...[1, -1].map((s) => rod([s * 0.020, b[1] + 0.010, 0.142], [s * 0.030, f[1] + 0.012, f[2] - 0.012], 0.0026, 4)), rod([-0.030, f[1] + 0.012, f[2] - 0.012], [0.030, f[1] + 0.012, f[2] - 0.012], 0.0026, 4), rod([-0.034, b[1] + 0.010, 0.142], [0.034, b[1] + 0.010, 0.142], 0.0065, 6), // the sprung clip that holds a load down
     ...[1, -1].flatMap((s) => [hexBolt([s * 0.0780, y, 0.090], [s * 0.1130, y, 0.090], 0.0085), rod([s * 0.0700, foot[1] + 0.004, foot[2] - 0.010], [s * 0.114, foot[1] + 0.004, foot[2]], 0.0090, 7), rod([s * 0.1040, 0.004, 0.030], [s * (ix - 0.018), iy, iz - 0.014], 0.0085, 7), box(0.042, 0.042, 0.032, s * ix, iy, iz - 0.012, 0.006)]),
     ...[1, -1].flatMap((s) => [rod([s * 0.080, 0.002, 0.016], [s * 0.107, 0.002, 0.016], 0.0100, 7), rod([s * 0.080, -0.100, 0.044], [s * 0.107, -0.100, 0.044], 0.0090, 7)]), // the plates' rubbers on the legs
   ]), MAT.plastic, bars);
@@ -176,5 +200,7 @@ export function addShepherdBars(bars: THREE.Object3D, MAT: MatSet, lensMat: THRE
   return addFork(bars, MAT);
 }
 
+/** The stop's rocker and the horn's button. */
+const RED = (): THREE.Material => paletteMaterial('plastic', { colour: 0xd8231c });
 /** The gaiters' blue rubber. */
 const GAITER = (): THREE.Material => paletteMaterial('rubber', { colour: 0x1c3f9a });
