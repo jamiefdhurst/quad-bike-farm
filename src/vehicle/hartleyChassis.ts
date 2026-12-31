@@ -176,7 +176,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   // The rim is a trough with a rolled flange each side of it, seen from inside and out.
   const r = rimR;
   const lip = rear ? 0 : 0.014; // the ribbed tyre's bead sits further out in it
-  put(spun([[r - 0.004, 0.030 - lip], [r + 0.014, 0.020 - lip], [r + 0.020, 0.024 - lip], [r + 0.012, 0.034 - lip], [r - 0.002, 0.040], [r - 0.006, 0.075], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.012, wide - 0.034 + lip], [r + 0.020, wide - 0.024 + lip], [r + 0.012, wide - 0.020 + lip], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
+  put(spun([[r - 0.004, 0.030 - lip], [r + 0.014, 0.020 - lip], [r + 0.020, 0.024 - lip], [r + 0.012, 0.034 - lip], [r - 0.002, 0.040], [r - 0.006, rear ? 0.075 : 0.050], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.012, wide - 0.034 + lip], [r + 0.020, wide - 0.024 + lip], [r + 0.012, wide - 0.020 + lip], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
   if (rear) {
     // A deep dome standing out of the rim, drawn in again to the hub, its edge an octagon so there is daylight between it and the rim between the lugs.
     const disc = spun([[0.310, 0.158], [0.306, 0.150], [0.268, 0.136], [0.230, 0.098], [0.196, 0.072], [0.165, 0.064], [0.140, 0.068], [0.124, 0.078], [0.100, 0.080], [0.050, 0.080]], 32);
@@ -199,7 +199,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
       lugs.push(box(0.022, 0.062, 0.060, 0, 0.330, 0, 0.002).rotateX(Math.PI / 2 - a).translate(side * (face - 0.162), 0, 0), hexBolt(at(0.306, 0.146), at(0.306, 0.134), 0.0145));
     }
     put(merged(lugs), M.grey, spin);
-  } else put(spun([[r - 0.004, 0.076], [r - 0.034, 0.058], [r - 0.062, 0.046], [0.112, 0.044], [0.090, 0.056], [0.030, 0.056]], 26), M.grey, spin, 'wheelDisc');
+  } else put(spun([[r - 0.0235, 0.076], [r - 0.034, 0.058], [r - 0.062, 0.046], [0.112, 0.044], [0.090, 0.056], [0.030, 0.056]], 26), M.grey, spin, 'wheelDisc');
   const hub = rear ? { r: 0.112, at: 0.070, ring: 0.086, nut: 0.0175, cap: 0.050 } : { r: 0.084, at: 0.050, ring: 0.063, nut: 0.0130, cap: 0.033 };
   put(new THREE.CylinderGeometry(hub.r, hub.r, 0.012, 20).rotateZ(Math.PI / 2).translate(side * (face - hub.at), 0, 0), M.grey, spin, 'wheelFlange');
   for (let i = 0; i < count; i++) {

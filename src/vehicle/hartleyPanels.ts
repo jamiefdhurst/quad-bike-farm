@@ -211,8 +211,12 @@ export function addHartleyCowl(root: THREE.Object3D, M: HartleyMats, sheet: Hart
   put(mergeGeometries([stuck(sheet.data, 0.056, cowl, [0.088, 1.022, -1], [0, 0, 1], [-1, 0, 0], [1, 1], 0.0012)]), sheet.material, root, 'dataPlate').userData.wearNookMax = NOOK;
   put(merged([[0.0635, 0.996], [0.1125, 0.996], [0.0635, 1.048], [0.1125, 1.048]].map(([x, y]) => turned([x, y, backOf(y) + 0.0006], [x, y, -9], [[0.0030, 0], [0.0022, 0.0022], [0.0001, 0.0026]], 6))), M.steel, root);
   // The filler's cap, behind the big dial under the lid's end on the real one; here in the open on the cowl's shoulder, where it can be got at.
-  const [x, z] = [0.166, 0.078];
-  put(turned([x, 1.140, z], [x + 0.20, 2.14, z], [[0.0290, 0], [0.0290, 0.0100], [0.0325, 0.0110], [0.0325, 0.0230], [0.0290, 0.0270], [0.0001, 0.0285]], 14), M.dark, root, 'tankCap');
+  const [x, z] = [0.176, 0.078];
+  const ray = new THREE.Raycaster(new THREE.Vector3(x, 2, z), new THREE.Vector3(0, -1, 0));
+  const [seat] = ray.intersectObject(cowl);
+  if (!seat?.face) throw new TypeError('hartleyPanels: no cowl under the tank cap');
+  const [{ x: px, y: py, z: pz }, up] = [seat.point, seat.face.normal.clone().setY(Math.abs(seat.face.normal.y))];
+  put(turned([px - up.x * 0.004, py - up.y * 0.004, pz - up.z * 0.004], [px + up.x, py + up.y, pz + up.z], [[0.0290, 0], [0.0290, 0.0100], [0.0325, 0.0110], [0.0325, 0.0230], [0.0290, 0.0270], [0.0001, 0.0285]], 16), M.dark, root, 'tankCap');
 }
 /** Where the cowl's back is at the height `y`. */
 export function backOf(y: number): number {
@@ -257,11 +261,10 @@ export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void 
   const [cy, cz] = [MF_WHEELS.rearR - HARTLEY_STOOD, MF_WHEELS.rearZ];
   for (const s of [1, -1]) {
     put(s > 0 ? skin : otherSide(skin), M.paint, root, 'mudguard');
-    // The cast bracket on the axle's trumpet that its inner side is bolted to, and the strap under its crown.
+    // The cast bracket on the axle's trumpet that its inner side is bolted to.
     put(merged([
       box(0.026, 0.210, 0.150, s * (G.in - 0.0165), cy + 0.330, cz, 0.004), box(0.090, 0.026, 0.150, s * (G.in - 0.055), cy + 0.232, cz, 0.004), box(0.070, 0.160, 0.030, s * (G.in - 0.060), cy + 0.160, cz, 0.005),
       ...[-0.045, 0.045].map((dz) => hexBolt([s * (G.in - 0.030), cy + 0.385, cz + dz], [s * (G.in - 0.050), cy + 0.385, cz + dz], 0.0095)),
-      bentTube([[s * (G.in + 0.006), cy + G.r - 0.200, cz - 0.02], [s * (G.in + 0.014), cy + G.r - 0.080, cz - 0.02], [s * (G.in + 0.060), cy + G.r - 0.014, cz - 0.02], [s * 0.74, cy + G.r - 0.004, cz - 0.02]], 0.0085, { bend: 0.05, steps: 2, radial: 6 }),
     ]), M.grey, root);
     // Its lamp: a red pod on a folded bracket, its lens looking back.
     const a = 1.92;
