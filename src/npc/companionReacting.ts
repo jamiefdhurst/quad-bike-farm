@@ -22,15 +22,16 @@ const _target = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _turn = new THREE.Quaternion();
 const _held = new THREE.Quaternion();
-// Where each hand and elbow is before she hunches with someone in front of her, for her to keep hold of them.
+// Where each hand and elbow is before she hunches with someone in front of her or her hands on the bars, for her to keep hold.
 const HELD = ARMS.map(() => ({ wrist: new THREE.Vector3(), elbow: new THREE.Vector3(), turn: new THREE.Quaternion() }));
+const HOLD_SECONDS = 0.15; // how soon her hands are down again if somebody gets on in front of her, or she takes the bars, as she starts
 const CLOSE_HUNCH = 0.25; // how much of her hunch there is room for behind somebody: any more puts her helmet in theirs
 
 /** A point in the world, its height left out where it doesn't matter. */
 interface From { x: number, y?: number, z: number }
 
-/** The reaction under way: its type, seconds in, where the thing is, and how big. */
-export interface Reacting { type: string, t: number, from: { x: number, y: number, z: number } | null, strength: number }
+/** The reaction under way: its type, seconds in, where the thing is, how big, and how far she keeps her hands where they are (0..1) and stays off whoever is in front (0..1). */
+export interface Reacting { type: string, t: number, from: { x: number, y: number, z: number } | null, strength: number, hold: number, close: number }
 
 /** What the mixin adds to her. */
 export interface ReactingMixin {
@@ -64,6 +65,7 @@ interface ReactingGirl extends ReactingMixin {
   warmingAt?: unknown;
   donning?: unknown;
   behindSomeone?: boolean;
+  atControls?: boolean;
   waitHands?(): boolean;
   jumpBack(from: From): void;
   waveOff(seconds: number): void;
@@ -78,7 +80,7 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
   react(type, { from = null, strength = 1, force = false } = {}) {
     if (!REACTIONS[type] || !this.mayReact(type)) return false;
     if (!force && !mayInterrupt(type, this.reaction)) return false;
-    this.reaction = { type, t: 0, from: from ? { x: from.x, y: from.y ?? 0, z: from.z } : null, strength };
+    this.reaction = { type, t: 0, from: from ? { x: from.x, y: from.y ?? 0, z: from.z } : null, strength, hold: this.behindSomeone || this.atControls ? 1 : 0, close: this.behindSomeone ? 1 : 0 };
     if (type === 'stepBack' && from) this.jumpBack(from);
     if (type === 'turnAway') this.waveOff(REACTIONS.turnAway.seconds - 0.6);
     return true;
@@ -115,6 +117,9 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
     this.reactTurn = null;
     if (!r) return;
     r.t += dt;
+    // Eased in if it comes to that part-way, and kept to the end of it: her hands don't fly up as whoever it was gets off.
+    if (this.behindSomeone) r.close = Math.min(1, r.close + dt / HOLD_SECONDS);
+    if (r.close > 0 || this.atControls) r.hold = Math.min(1, r.hold + dt / HOLD_SECONDS);
     if (r.t >= REACTIONS[r.type].seconds) {
       this.reaction = null;
       return;
@@ -137,7 +142,7 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
   poseReacting() {
     const r = this.reaction;
     if (!r) return;
-    const k = reactionWeight(r.type, r.t) * Math.min(1.2, r.strength ?? 1);
+    let k = reactionWeight(r.type, r.t) * Math.min(1.2, r.strength ?? 1);
     if (k < 0.01) return;
     const rig = this.rig;
     const b = rig.bones;
@@ -146,10 +151,11 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
     if (r.type === 'flinch' || r.type === 'stepBack') {
       // Hunched forward, shoulders up, head down (and on a flinch, her hands up in front of her: placed below).
       const f = k * p.reactFlinch * (r.type === 'stepBack' ? 0.6 : 1);
-      // Sat behind you or her friend there is no room for her hands: they went up through whoever it was. She holds on instead.
-      const close = !!this.behindSomeone;
-      const bent = close ? CLOSE_HUNCH * f : f;
-      if (close) for (let i = 0; i < ARMS.length; i++) {
+      // Sat behind you or her friend there is no room for her hands: they went up through whoever it was. She holds on instead, and with
+      // her hands on the bars or a wheel she keeps them there: driving, she let go of both.
+      const hold = r.type === 'flinch' ? r.hold : r.close;
+      const bent = f * (1 - (1 - CLOSE_HUNCH) * r.close);
+      if (hold > 0) for (let i = 0; i < ARMS.length; i++) {
         b[ARMS[i].hand].getWorldPosition(HELD[i].wrist);
         b[ARMS[i].hand].getWorldQuaternion(HELD[i].turn);
         b[ARMS[i].fore].getWorldPosition(HELD[i].elbow);
@@ -157,12 +163,13 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
       rig.rotateAboutRootAxis(b.Spine2, AXIS_X, 0.18 * bent);
       for (const a of ARMS) rig.rotateAboutRootAxis(b[a.clavicle], AXIS_Z, a.side * 0.15 * bent);
       rig.rotateAboutRootAxis(b.Neck, AXIS_X, 0.15 * bent);
-      if (close) for (let i = 0; i < ARMS.length; i++) {
+      if (hold > 0) for (let i = 0; i < ARMS.length; i++) {
         const { hand, arm, fore } = ARMS[i];
         solveTwoBone(b[arm], b[fore], b[hand], HELD[i].wrist, HELD[i].elbow);
         rotateBoneWorld(b[hand], _turn.copy(HELD[i].turn).multiply(b[hand].getWorldQuaternion(_held).invert()));
       }
-      if (r.type === 'stepBack' || close) return;
+      if (r.type === 'stepBack' || hold >= 1) return;
+      k *= 1 - hold;
     }
     if (r.type === 'slip') {
       // A foot gone from under her (groundGait.js): both arms flung out and up (not with her hands full), her weight thrown back, her head up.

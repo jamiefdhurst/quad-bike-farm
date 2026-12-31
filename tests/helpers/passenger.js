@@ -49,8 +49,15 @@ function onSeat(rig, anchor, params) {
   rig.gripSlide = undefined;
 }
 
+/** A stand-in girl with the game's own drive, reactions, helmet and seat. */
+function girl() {
+  const c = Object.create(Object.defineProperties({}, Object.assign({}, ...[drivingMethods, reactingMethods, donningMethods].map((m) => Object.getOwnPropertyDescriptors(m)))));
+  for (const k of ['behindSomeone', 'atControls', 'claimedSeat', 'claimedQuad', 'fidgetFits', 'updateFidget', 'isSeated']) { const d = Object.getOwnPropertyDescriptor(Companion.prototype, k); if (d) Object.defineProperty(c, k, d); }
+  return Object.assign(c, { reaction: null, donning: null, others: () => [], gripReach: 0, scene: new THREE.Scene() });
+}
+
 /** `who` on the back of `vehicle` for two seconds, her friend driving it as `ride` says, `you` or nobody in front of her. Runs `see` on them
- * as they sit. `act`: something she does then, { seconds, start(her), before(her) each step, each(what `see` is given) }, before it. */
+ * as they sit. `act`: something she does then, { seconds, start(her, her friend driving), before(her) each step, each(what `see` is given) }, before it. */
 export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone = false, side = 0, fidget = null, bump = false, you = false, act = null }, see) {
   const her = girls.find((g) => g.id === who);
   const friend = alone || you ? null : girls.find((g) => g.id !== who);
@@ -67,13 +74,13 @@ export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone 
     onSeat(rig, anchor, params);
     const hips = rig.measureHips('SitIdle', 0);
     const seat = v().set(-hips.x, -hips.y + params.driveSeatRaise - (anchor.userData.perch?.drop ?? 0), -hips.z + params.driveSeatForward);
-    front = Object.assign(Object.create(drivingMethods), {
-      chance: chances(1, 'test'), rig, params, character: { id: friend.id }, gripReach: 0, quad,
+    front = Object.assign(girl(), {
+      chance: chances(1, 'test'), rig, root: rig.root, params, character: { id: friend.id }, quad,
       fsm: { is: (...s) => s.includes('driving'), time: 1, data: {} },
       ridingStance: { lean: 0, stand: 0, sitBack: 0, ...stance, live: true, update() {}, reset() {} },
     });
-    rig.posers.push((dt) => front.poseDriving(dt));
-    front.step = () => { rig.root.position.copy(seat); rig.mixer.update(STEP); rig.applyProcedural(STEP); placeFeet(rig, footMarksFor(anchor)); };
+    rig.posers.push((dt) => front.poseDriving(dt), () => front.poseReacting());
+    front.step = () => { front.updateReaction(STEP); rig.root.position.copy(seat); rig.mixer.update(STEP); rig.applyProcedural(STEP); placeFeet(rig, footMarksFor(anchor)); };
     quad.frontGirl = front;
   }
   const params = paramsOf(who);
@@ -82,11 +89,10 @@ export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone 
   const o = pillionOffset(rig.measureHips('SitIdle', 0), params, side, quad.pillionAnchor.userData.perch);
   if (side) { rig.legSpread = 0; rig.pose = SEAT_POSES.side ?? SEAT_POSES.astride; rig.root.rotation.y = side * params.sideSaddleTurn; }
   const feet = () => placeFeet(rig, footMarksFor(quad.pillionAnchor, side ? (side > 0 ? 'sideL' : 'sideR') : ''));
-  const c = Object.create(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(reactingMethods), ...Object.getOwnPropertyDescriptors(donningMethods) }));
-  for (const k of ['behindSomeone', 'claimedSeat', 'claimedQuad', 'fidgetFits', 'updateFidget', 'isSeated']) { const d = Object.getOwnPropertyDescriptor(Companion.prototype, k); if (d) Object.defineProperty(c, k, d); }
+  const c = girl();
   Object.assign(c, {
     chance: chances(1, 'test'), rig, root: rig.root, quad, fidgetTimer: 9, fidget, sideAngle: side * params.sideSaddleTurn, params, poseCarFeet: feet, character: { id: who },
-    fsm: { is: (...is) => is.includes('seated') }, seatKind: 'pillion', scene: new THREE.Scene(), reaction: null, donning: null, setUnderHelmet() {}, dozeK: 0, isDozing: false, reach: 0,
+    fsm: { is: (...is) => is.includes('seated') }, seatKind: 'pillion', setUnderHelmet() {}, dozeK: 0, isDozing: false, reach: 0,
   });
   const pose = new PillionPose(c);
   pose.engage();
@@ -103,9 +109,9 @@ export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone 
   };
   for (let t = 0; t < 2; t += STEP) step(t);
   model.updateMatrixWorld(true);
-  const all = { rig, pose, friend: friend?.rig, model, her: c };
+  const all = { rig, pose, friend: friend?.rig, model, her: c, front };
   if (act) {
-    act.start?.(c);
+    act.start?.(c, front);
     for (let t = 0; t < act.seconds; t += STEP) {
       step(2 + t);
       model.updateMatrixWorld(true);

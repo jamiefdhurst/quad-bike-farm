@@ -84,3 +84,32 @@ export function holes(rig, inner = 'jeans', outer = 'jumper') {
   }
   return n;
 }
+
+/**
+ * A top's tail is left undrawn inside a gilet (outfit.ts, insideSkirt). Of rays at her hips from all round, how many would meet it whole with
+ * none of the gilet in front or just behind, and as drawn meet neither it nor her bottoms there: a hole under the gilet's hem.
+ */
+export function tailHoles(rig, tail, bottoms = 'jeans', outer = 'gilet') {
+  const parts = [];
+  for (const part of rig.outfitParts) part.traverse((o) => o.isSkinnedMesh && o.geometry.index && parts.push(o));
+  const mesh = parts.find((m) => m.name === tail);
+  const shown = [tail, bottoms, outer].map((name) => posed(parts.find((m) => m.name === name)));
+  const index = mesh.geometry.index;
+  mesh.geometry.setIndex(mesh.userData.shellIndex);
+  const whole = posed(mesh);
+  mesh.geometry.setIndex(index);
+  const hips = rig.bones.Hips.getWorldPosition(new THREE.Vector3());
+  const ray = new THREE.Raycaster();
+  const first = (m) => ray.intersectObject(m)[0]?.distance ?? Infinity;
+  let n = 0;
+  for (let y = hips.y - 0.12; y <= hips.y + 0.1; y += 0.004) {
+    for (let deg = 0; deg < 360; deg += 3) {
+      const dir = new THREE.Vector3(Math.sin((deg * Math.PI) / 180), 0, Math.cos((deg * Math.PI) / 180));
+      ray.set(new THREE.Vector3(hips.x, y, hips.z).addScaledVector(dir, 0.6), dir.clone().negate());
+      ray.far = 0.6;
+      const w = first(whole);
+      if (w < Infinity && Math.min(...shown.map(first)) > w + 0.1) n++; // (as her belly folds, sat, the gilet's front is up to 8 cm in from where a jumper's hem stuck out)
+    }
+  }
+  return n;
+}

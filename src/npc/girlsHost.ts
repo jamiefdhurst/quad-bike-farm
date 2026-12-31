@@ -263,10 +263,14 @@ function makeGirl(game: GirlsLoadGame, character: Character, quad: LoadQuad, flo
   if (!(made instanceof Companion)) throw new Error('A girl was built without what the farm wires onto her');
   const c = Object.assign(made, { character });
   c.opinion.girl = character.id; // her hunches are her own (npc/quadOpinion.ts)
+  let among: Companion[] | null = null, friends: Companion[] = [];
   const heard = Object.assign(c, {
     agenda: new Agenda(character.agendaOdds, c.params, made.chance('agenda')),
     quads: game.girlUnits.map((u) => u.quad),
-    others: () => game.companions.filter((o) => o !== girl),
+    others: () => {
+      if (among !== game.companions) (among = game.companions), (friends = among.filter((o) => o !== girl)); // listed once, as she asks each frame she is startled
+      return friends;
+    },
     trailers: () => [game.trailer, game.tipTrailer, game.sprayer, game.harrows], // obstacles on foot and on wheels (vehicle/trailerObstacle.ts)
     followTarget: () => game.riddenUnit?.quad ?? null,
     sounds: new CompanionSounds(game.audioHub, { voiceBank: character.voiceBank, rate: character.soundRate }),
