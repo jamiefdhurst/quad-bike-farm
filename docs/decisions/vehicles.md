@@ -2114,6 +2114,6 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **Ours, kept:** mph and an ignition lamp on the speedo, the choke's plunger on the carburettor where the hand goes to it (the real one's is on the bars), a starter motor, the strap across the seat and the baler twine. There are no mirrors, as on the 1996 one. The seat is navy with the blue bike, as the real one's is, and black with the other colours.
 - **Its kick** has a sweep of its own, 83 degrees, the arm the real one's.
 - **Her seat rises 7 cm** on the hump (`AG_PILLION.lift`), so her hands lie on her thighs and her arms reach round her friend.
-- **From far off** its cables, small castings and the chain in its case are left out, and what stands inside its outline casts no shadow: with them the village street was over its triangles.
+- **From far off** its cables, small castings and the chain in its case are left out, and what stands inside its outline casts no shadow. Its swing arm has a paint of its own, a shade off the racks', so the two aren't merged and drawn on together from the village: with them the street was over its triangles.
 - **Tests measured again:** `shepherdBody.test.js` (the seat under her anchor, now raised), `ploverBody.test.js` (the fender test went with the fender), `partsInTheAir.js` and `yardPick.test.js` for the new parts. The plug's and the dipstick's texts in `handJob.ts` say where they are now.
-- **Cost:** 98 draw calls (101 before), 37,626 triangles (37,450), 31 materials (32).
+- **Cost:** 96 draw calls (101 before), 37,626 triangles (37,450), 32 materials (32).
