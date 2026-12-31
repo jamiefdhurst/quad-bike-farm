@@ -43,7 +43,8 @@ const BEFORE = {
   // drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1724 put the sedge's flower heads on their stems, in the kit: the quarry's and the hill's drawn re-recorded, with nothing else of either moved.
   // #1535 let the pit fence's struts into their posts and buried their feet: its drawn re-recorded, and with its two fences left out the rest hashes as main's.
-  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: 'bb672076' },
+  // #1567 built its buddleia again: its drawn re-recorded, its colliders main's, and with the old bush (helpers/oldBuddleia.js) stood in the drawn hashes as main's.
+  buildQuarry: { colliders: 301, colliderHash: '77177e41', drawnHash: 'ea4e37d5' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
