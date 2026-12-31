@@ -117,6 +117,31 @@ describe('the farm bike’s stands', () => {
     isUp(q.model);
   });
 
+  it('lean over with the bike in a turn, folded, as its body, its seat and the places you and she sit do', () => {
+    const { q, run } = shepherd();
+    run(2);
+    const on = { controls: { throttle: 0, brake: 0, steer: 0, reverse: false } };
+    q.setDriver(on);
+    run(1);
+    q.physics.body.setLinvel({ x: 0, y: 0, z: 8 }, true);
+    on.controls.steer = 0.8;
+    const parts = ['bodyRoot', 'tank', 'seat', 'standLeft', 'standRight', 'riderAnchor', 'pillionAnchor'].map((n) => q.model.getObjectByName(n));
+    const turned = (o) => o.getWorldQuaternion(new THREE.Quaternion());
+    const against = (o) => turned(parts[0]).invert().multiply(turned(o)); // how it stands to the body
+    q.model.updateMatrixWorld(true);
+    const upright = parts.map(against);
+    let most = 0;
+    let apart = 0;
+    run(1.2, () => {
+      q.model.updateMatrixWorld(true);
+      most = Math.max(most, Math.abs(new THREE.Vector3(1, 0, 0).transformDirection(parts[0].matrixWorld).y));
+      parts.forEach((p, i) => { apart = Math.max(apart, against(p).angleTo(upright[i])); });
+      for (const leg of legs(q.model)) expect(boxOf(leg).min.y, `${leg.name}, off the ground`).toBeGreaterThan(0.03);
+    });
+    expect(most, 'how far it leans').toBeGreaterThan(0.2);
+    expect(apart, 'a part left behind, radians').toBeLessThan(0.01);
+  });
+
   it('are down in its small ad’s picture', () => isDown(mods.pictureModel(SPEC).model));
 });
 
