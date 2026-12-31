@@ -3,13 +3,16 @@
 // round them are `gardenHedges` (village.ts) and the front path is villageHouses.ts's. laneGardenProps.ts draws it and villagePlaces.ts lists it. Pure: no Three.js.
 
 import type { Bounds } from './polygons.ts';
-import { frontDoorX, laneGardenBox, type GardenHouse } from './village.ts';
+import { frontDoorX, laneGardenBox, type GardenHouse } from './houseGarden.ts';
 
 /** Something that stands in a garden: what it is, where, the way its front looks (`yaw`, 0 along +z) and its half sizes as it stands. */
 export interface GardenThing { kind: string; x: number; z: number; yaw: number; hx: number; hz: number; tree?: true }
 
 /** Flags laid over `r`: lying as the ground does, or `level` as a slab is. */
 export interface GardenFlags { r: Bounds; level?: true }
+
+/** m: how far a garden's flags stand over the drawn ground, for what draws them and for a wheel on them. */
+export const GARDEN_FLAGS_LIFT = 0.042;
 
 /** A bed dug over `r`, its tall plants along its `back` edge. */
 export interface GardenBed { r: Bounds; back: 'minX' | 'maxX' | 'minZ' | 'maxZ'; /** the bare soil round a downpipe's gully, with nothing planted in it */ bare?: true }
