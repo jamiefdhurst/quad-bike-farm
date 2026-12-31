@@ -1851,7 +1851,9 @@ function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
     const r = Math.hypot(dx, dz) || 1;
     // Her left is +x as she stands. Across her middle one hands over to the other, or the hem steps there.
     const toLeft = smooth01((dx / SKIRT_MIDDLE + 1) / 2);
-    const leg = left && right && { skin: lerp(right.skin, left.skin, toLeft), weights: blendWeights(right.weights, left.weights, toLeft) };
+    // A sleeve's cuff hanging as low as the hem comes in here too, and it goes with her arm.
+    const onArm = v.weights.reduce((s, [b, k]) => s + (/Arm|Hand/.test(boneNames[b]) ? k : 0), 0) > 0.5;
+    const leg = !onArm && left && right && { skin: lerp(right.skin, left.skin, toLeft), weights: blendWeights(right.weights, left.weights, toLeft) };
     // Her thighs' part is brought up to the share, not added to what her body gives them there, which is more on her right than on her left.
     const has = onThigh(v);
     const all = leg ? onThigh(leg) : 0;
@@ -1860,7 +1862,8 @@ function addSkirt(mesh: GarmentMesh, body: TopBody, p: TopCut): void {
       const t = k / rows;
       const flare = (p.skirtFlare ?? NaN) * t * t;
       const rest = [v.rest[0] + (dx / r) * flare, v.rest[1] - skirt * t, v.rest[2] + (dz / r) * flare];
-      const share = leg ? Math.max(0, ((p.skirtLeg ?? NaN) * t - has) / (all - has)) : 0;
+      const want = (p.skirtLeg ?? NaN) * t;
+      const share = leg && want > has && all > want ? (want - has) / (all - has) : 0;
       // (share is only ever something with a thigh to blend towards)
       const skin = share && leg ? lerp(v.skin, leg.skin, share) : v.skin;
       const weights = share && leg ? blendWeights(v.weights, leg.weights, share) : v.weights;
