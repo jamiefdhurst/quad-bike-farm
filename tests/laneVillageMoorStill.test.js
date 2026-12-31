@@ -234,7 +234,9 @@ const BEFORE = {
   // put back every collider is main's 863 and 969934df (the last test below). No chance drawn is another's.
   // #2301 gave the parked Tors real number plates: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and of every triangle drawn, sorted
   // and compared with main's 655,139, only the 8 of their old plates have gone and only the 368 of the new ones, at the same four places, have come.
-  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: '9740c6b2' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
+  // #2344 rebuilt the Yak, and the pub's car park has one parked in it: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with main's
+  // src/vehicle put back everything drawn is main's, by main's own hash.
+  buildVillage: { colliders: 901, colliderHash: 'ba3bd1e8', drawnHash: 'e4b9af56' }, // the lane houses' gardens closed and furnished (#1516); without those houses it is main's (the two counts below)
 };
 
 describe("the lanes', the village's and the Moor's fittings stand where they stood (#1228)", () => {
