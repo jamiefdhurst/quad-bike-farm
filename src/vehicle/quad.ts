@@ -694,7 +694,7 @@ export class Quad {
     this.handlebars = partOf(this.model, 'handlebars');
     this.handlebarsBase = this.handlebars.position.clone();
     this.fuelTap = part('fuelTap');
-    this.bladeLever = part('bladeLever'); // the mower's blade engage lever, swung forward while the blade is on
+    this.bladeLever = part('bladeLever'); // the mower's blade engage lever, swung back while the blade is on
     this.bladeShown = 0;
     this.sedimentWater = part('sedimentWater'); // the water showing in the glass bowl under the tap (not on the diesels, which have no tap)
     this.chokeLever = part('chokeLever');
@@ -1971,7 +1971,7 @@ export class Quad {
     this.world?.farDetail?.stir?.(root);
   }
 
-  /** Whether the mower's blade lever is forward. */
+  /** Whether the mower's blade lever is over to on. */
   get bladeOn(): boolean {
     return !!this.blade?.engaged;
   }
@@ -2239,7 +2239,7 @@ export class Quad {
     else if (this.chokeStyle === 'slide') this.chokeLever.position.x = this.chokeLever.userData.baseX - this.displayChoke * POD.slide; // pulled along its slot to apply
     else this.chokeLever.rotation.x = 0.5 - this.displayChoke * 1.45;
     if (this.bladeLever) {
-      // The blade lever rests leaning back (off) and is swung forward to engage, a little slower than the blade's own spin-up.
+      // The blade lever rests leaning forward (off) and is swung back to engage, a little slower than the blade's own spin-up.
       this.bladeShown += ((this.bladeOn ? 1 : 0) - this.bladeShown) * Math.min(1, 10 * dt);
       this.bladeLever.rotation.x = this.bladeLever.userData.restAngle - this.bladeShown * 0.9;
     }

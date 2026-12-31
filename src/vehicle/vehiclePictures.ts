@@ -91,7 +91,7 @@ export function pictureModel(spec: PictureSpec | null | undefined, colour: numbe
  */
 function standOnWheels(model: THREE.Object3D, layout: PictureLayout): void {
   model.updateMatrixWorld(true);
-  const sag = model.userData.suspension?.follow ? layout.restSag ?? 0 : 0; // one drawn as it stands on its springs, not as it hangs from them (the T185, #2341)
+  const sag = model.userData.suspension?.follow || model.userData.drawnStood ? layout.restSag ?? 0 : 0; // one drawn as it stands on its springs, not as it hangs from them (the T185, #2341, and the mower, #2342)
   const wheelY = layout.wheels.map((w) => {
     const wheel = model.getObjectByName(w.name);
     if (!wheel) return 0;

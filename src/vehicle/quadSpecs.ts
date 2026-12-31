@@ -1008,8 +1008,8 @@ export const EXTRA_SPECS = [
     style: 'utility', // the quad body styles are unused (the model is its own), but the spec must name one that exists
     dashStyle: 'mower',
     reverseStyle: 'none', // where the reverse is and what it takes to use it (controls.js)
-    chokeStyle: 'plunger', // a pull knob on the dash panel (the model places it itself)
-    tapStyle: 'carbLeft', // the tap is under the tank (the model places it itself)
+    chokeStyle: 'plunger', // a slide on the back of the dash (the model places it itself)
+    tapStyle: 'carbLeft', // the tap is under the back of the bonnet (the model places it itself)
     hoursRange: [60, 900], // engine hours showing when the game starts
     odoRange: [40, 600], // odometer miles showing when the game starts
     wearRange: [0.1, 0.35], // engine wear it comes with (0 new, 1 shot), pulled up by a high hour meter; see history.js

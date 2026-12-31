@@ -81,12 +81,12 @@ function drive(id, rig, stance, model) {
 describe('her hands on a quad\'s grips (#1638)', () => {
   beforeAll(async () => {
     girls = await buildAllGirls();
-    models = Object.fromEntries((await buildAllModels(['farm300', 't185'])).map((m) => [m.id, m.model]));
+    models = Object.fromEntries((await buildAllModels(['farm300', 't185', 'clipper'])).map((m) => [m.id, m.model]));
     for (const m of Object.values(models)) m.updateMatrixWorld(true);
   }, 120000);
 
   // The T185 as well (#2341), whose lower seat drops her 3.6 cm while its grips stay where they were.
-  for (const [vehicle, name, stance] of ['farm300', 't185'].flatMap((v) => Object.entries(STANCES).map((s) => [v, ...s]))) {
+  for (const [vehicle, name, stance] of ['farm300', 't185', 'clipper'].flatMap((v) => Object.entries(STANCES).map((s) => [v, ...s]))) {
     it(`puts each girl's wrists on the ${vehicle}'s grips, ${name}`, () => {
       for (const { id, rig } of girls) {
         const gaps = drive(id, rig, stance, models[vehicle]);

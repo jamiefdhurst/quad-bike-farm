@@ -1,83 +1,116 @@
-// After a Westwood garden tractor.
-// The ride-on mower's numbers (#76): the Ridgeback Clipper 12, after an old British garden tractor. A low
-// four-wheeled machine with small front wheels and fat turf-tread rears, a bonnet over a single-cylinder engine with a grille and a
-// headlamp, a moulded seat with a back over the rear wheels, a cutting deck slung under the middle with a chute on the right and a height
-// lever beside the seat, a grass box behind, a steering wheel and a little dash with the key, the choke and the blade lever, and a pull cord on
-// the engine for when the battery is flat. No photos: built from the issue's Looks like list and the proportions of a 42 inch garden tractor
-// (about 2.1 m long with the box, 0.95 m across the wheels, 1.1 m to the top of the steering wheel). Every point is in the model's own frame
-// (ground at y 0, +z forward, +x the rider's left, so the chute on the right is -x). Pure numbers, no materials, so a test can check them.
+// After a Westwood T1200 garden tractor.
+// The ride-on mower's numbers (#76, built again from photos in #2342): the Ridgeback Clipper 12, a small garden tractor of the late '80s in folded steel. Measured
+// off seven photos of real ones of the one model with their cameras worked out together, the published length as the rule: a real one's wheelbase comes out at 1,147 mm and the game's is
+// 1,120, so everything is 0.976 of life size. Pure numbers, no materials, so a test can check them (tests/mowerShape.test.js). +z is forward and +x the rider's left.
+// Heights are off the ground as it stands in play, but for what the game fixes in the body's own frame (MOWER_STEER, MOWER_RIDER, MOWER_FOOT): the springs sit
+// down by MOWER_STOOD under its weight, and mowerModel.ts lifts all the rest by that.
 
-/** The wheels (the layout in mowerModel.js has the same numbers): small ribbed fronts and fat turf-tread rears. */
+import type { Vec3 } from './detail/moulded.ts';
+
+/** A line down a side view, as [z, y]. */
+type Line = readonly (readonly [number, number])[];
+
+/** How far the wheels stand up into the body at rest in play, metres. */
+export const MOWER_STOOD = 0.055;
+
+/** The wheels (the layout in mowerModel.ts has the same numbers): small fronts and fat rears, as the handling has them, where the real one's are 0.372 and 0.446 across. */
 export const MOWER_WHEELS = {
   frontR: 0.17, frontW: 0.13, frontRim: 0.1, frontX: 0.36, frontZ: 0.62,
   rearR: 0.24, rearW: 0.22, rearRim: 0.135, rearX: 0.39, rearZ: -0.5,
 };
 
-/** The chassis: two steel rails from the front axle's bracket to the back, with cross members. */
-export const MOWER_FRAME = { x: 0.2, y: 0.26, z0: 0.74, z1: -0.82, h: 0.07, w: 0.04 };
-
-/** The bonnet: stations (z, width, y0, y1) from the nose back to the dash. A long flat-topped moulding that slopes down at the nose. */
-export const MOWER_BONNET = [
-  { z: 0.85, w: 0.34, y0: 0.4, y1: 0.62 },
-  { z: 0.8, w: 0.4, y0: 0.37, y1: 0.68 },
-  { z: 0.62, w: 0.46, y0: 0.36, y1: 0.74 },
-  { z: 0.4, w: 0.5, y0: 0.36, y1: 0.77 },
-  { z: 0.2, w: 0.5, y0: 0.36, y1: 0.78 },
-  { z: 0.14, w: 0.48, y0: 0.38, y1: 0.77 },
-];
-
-/** The grille in the bonnet's nose and the headlamp above it: centre, size and how far they stand proud of the nose. */
-export const MOWER_GRILLE = { z: 0.856, y: 0.5, w: 0.26, h: 0.14 };
-export const MOWER_LAMP = { y: 0.655, z: 0.82, x: 0.11, r: 0.05 };
-
-/** The front wings: a flat mudguard over each front wheel, in stations along z (half width w about the wheel's x, underside y0, top y1). */
-export const MOWER_FRONT_WING = [
-  { z: 0.46, w: 0.17, y0: 0.33, y1: 0.355 },
-  { z: 0.56, w: 0.19, y0: 0.37, y1: 0.395 },
-  { z: 0.68, w: 0.19, y0: 0.37, y1: 0.395 },
-  { z: 0.78, w: 0.15, y0: 0.31, y1: 0.335 },
-];
-
-/** The rear body: a tub under the seat between the rear wheels with a fender over each wheel; stations along z, x is the wheel's. */
-export const MOWER_TUB = [
-  { z: 0.1, w: 0.4, y0: 0.4, y1: 0.5 },
-  { z: -0.1, w: 0.5, y0: 0.38, y1: 0.55 },
-  { z: -0.4, w: 0.52, y0: 0.38, y1: 0.55 },
-  { z: -0.7, w: 0.44, y0: 0.4, y1: 0.53 },
-];
-export const MOWER_REAR_WING = [
-  { z: -0.2, w: 0.25, y0: 0.5, y1: 0.535 },
-  { z: -0.35, w: 0.27, y0: 0.53, y1: 0.565 },
-  { z: -0.5, w: 0.27, y0: 0.53, y1: 0.565 },
-  { z: -0.66, w: 0.24, y0: 0.5, y1: 0.535 },
-  { z: -0.76, w: 0.18, y0: 0.42, y1: 0.45 },
-];
-
-/** The seat: a moulded pan with a high back, over the tub. The cushion's top is at `top`; the rider sits `sit` back of its front edge. */
-export const MOWER_SEAT = { z: -0.25, top: 0.64, width: 0.44, depth: 0.4, back: 0.3 };
-
-/** The footplates either side of the bonnet's tail and the dash panel across the front of the seat. */
-export const MOWER_FOOT = { x: 0.35, y: 0.3, z0: 0.14, z1: -0.1, w: 0.24 };
-export const MOWER_DASH = { z: 0.1, y: 0.8, w: 0.3, h: 0.14, d: 0.1 };
-
 /**
- * The steering column: up through the dash panel and back towards the rider, tilted this far from upright, and the wheel at its top. Its
- * foot was 5 cm further back, it leant 0.55 and it was 0.27 long, which put the rim's near edge 0.17 m from the seat's back, inside a girl
- * sat there (#193): now the wheel is about 0.12 m further forward at much the same height.
+ * The tower, the bonnet's back edge and what stands on them are this much further forward than the real one's: the driver's place is fixed 20 cm ahead of the
+ * real seat's, and their legs go each side of it.
  */
+export const MOWER_FORWARD = 0.05;
+
+/** The bonnet: its half-width, crown and foot at its back and at the black nose; the line its back edge takes down the side, [z, y], and where the nose starts at the crown and at the foot. */
+export const MOWER_BONNET = { half: [0.146, 0.172], crown: [0.862, 0.846], low: [0.545, 0.555], front: [0.768, 0.694] } as const;
+export const MOWER_BONNET_BACK: Line = [[0.150, 0.870], [0.148, 0.840], [0.131, 0.785], [0.176, 0.690], [0.258, 0.545]];
+/** The pressing down each side: its top edge, how far it stands out, and where it starts and stops. */
+export const MOWER_SWAGE = { y: 0.696, out: 0.014, back: 0.236 } as const;
+/** The five louvres in it, from the top one down. */
+export const MOWER_LOUVRES = { z0: 0.262, z1: 0.402, top: 0.668, foot: 0.592, count: 5 } as const;
+/** The hump at the back of the bonnet's top. */
+export const MOWER_HUMP = { z0: 0.165, z1: 0.330, half: 0.058, high: 0.016 } as const;
+
+/** The top of the black nose, the left half of it from the middle out and round to its back edge: where it meets the bonnet, and the two rows it rounds over by. */
+export const MOWER_NOSE_TOP: readonly (readonly Vec3[])[] = [
+  [[0, 0.846, 0.766], [0.086, 0.846, 0.766], [0.122, 0.8445, 0.766], [0.144, 0.8385, 0.766], [0.160, 0.8275, 0.764], [0.169, 0.8135, 0.761], [0.172, 0.7955, 0.757]],
+  [[0, 0.838, 0.808], [0.080, 0.838, 0.807], [0.122, 0.836, 0.801], [0.148, 0.829, 0.790], [0.164, 0.816, 0.777], [0.171, 0.803, 0.766], [0.1725, 0.792, 0.756]],
+  [[0, 0.815, 0.826], [0.080, 0.815, 0.825], [0.130, 0.814, 0.819], [0.158, 0.811, 0.804], [0.171, 0.804, 0.784], [0.1735, 0.796, 0.768], [0.1735, 0.782, 0.753]],
+];
+/** And on down, ring by ring: how far forward it is in the middle, its half-width, and where its back edge is on the side. */
+export const MOWER_NOSE = [
+  { y: 0.785, front: 0.832, half: 0.174, back: 0.752 },
+  { y: 0.710, front: 0.846, half: 0.177, back: 0.734 },
+  { y: 0.701, front: 0.860, half: 0.186, back: 0.732 }, // the lip along over the lamps
+  { y: 0.560, front: 0.862, half: 0.181, back: 0.696 },
+  { y: 0.546, front: 0.846, half: 0.172, back: 0.690 },
+  { y: 0.538, front: 0.824, half: 0.166, back: 0.686 }, // and under them the four ribs, set back
+] as const;
+export const MOWER_GRILLE = { top: 0.530, foot: 0.354, front: [0.812, 0.738], half: [0.164, 0.130], back: [0.690, 0.672], ribs: 4 } as const;
+/** The lamps, side by side in the nose with the badge between: where each one's middle is, and its size. */
+export const MOWER_LAMP = { x: 0.118, y: 0.630, z: 0.862, w: 0.084, h: 0.082 } as const;
+
+/** The tower's side plate and the tunnel's behind it, in one: from the top of the tower's back round by its front. */
+export const MOWER_TOWER: { side: Line; x: number; back: Line } = {
+  x: 0.146,
+  side: [[-0.046, 0.856], [0.020, 0.886], [0.075, 0.800], [0.158, 0.680], [0.228, 0.600], [0.238, 0.545], [0.196, 0.462], [0.186, 0.384], [-0.600, 0.384], [-0.600, 0.552], [-0.020, 0.560], [0.000, 0.640]],
+  back: [[-0.044, 0.862], [0.000, 0.640], [-0.020, 0.560]],
+};
+/** The black moulding on its top, front to back from the bonnet to over the tower's back: [z, y]. */
+export const MOWER_TOP: Line = [[0.162, 0.866], [0.140, 0.893], [0.108, 0.922], [0.070, 0.930], [0.020, 0.914], [-0.040, 0.886], [-0.054, 0.876], [-0.054, 0.862]];
+
+/** The footboard on the left, and the right one its mirror image but for a third mat: each corner's x, y and z, from its front flap back to the mudguard. */
+export const MOWER_BOARD = {
+  front: { inner: [0.150, 0.438, 0.290], outer: [0.269, 0.424, 0.282] },
+  knee: { inner: [0.150, 0.342, 0.090], outer: [0.298, 0.339, 0.085] },
+  heel: { inner: [0.150, 0.345, -0.235], outer: [0.318, 0.343, -0.237] },
+  up: { inner: [0.150, 0.538, -0.372], outer: [0.460, 0.536, -0.376] },
+} as const satisfies Record<string, { inner: Vec3; outer: Vec3 }>;
+/** The flat mudguard behind it: wider than the real one's 0.353, as our back tyres stand 15 cm further out. */
+export const MOWER_MUDGUARD = { x0: 0.146, x1: 0.462, y: 0.540, z0: -0.374, z1: -0.612, lip: 0.046 } as const;
+
+/** The frame: two folded channels, their middle lines at `x`. */
+export const MOWER_FRAME = { x: 0.130, y0: 0.316, y1: 0.384, z0: 0.700, z1: -0.640 } as const;
+
+/** The seat's outline down the middle, from under its front lip over the cushion to the top of its back: [z, y]. The real one's is 20 cm further back and 4 cm higher. */
+export const MOWER_SEAT: Line = [[-0.150, 0.655], [-0.124, 0.684], [-0.150, 0.706], [-0.220, 0.706], [-0.330, 0.694], [-0.420, 0.696], [-0.474, 0.722], [-0.500, 0.780], [-0.520, 0.850], [-0.545, 0.925], [-0.566, 0.952], [-0.588, 0.944]];
+export const MOWER_SEAT_HALF = 0.215;
+
+/** The footplates' flat part, in the body's own frame, where a girl's boots go. */
+export const MOWER_FOOT = { x: 0.225, y: 0.394, z0: 0.090, z1: -0.235, w: 0.15 };
+
+/** The steering column: up out of the top of the tower and back towards the rider, tilted this far from upright, and the wheel at its top. In the body's own frame. */
 export const MOWER_STEER = { base: [0, 0.8, 0.09], tilt: 0.4, length: 0.22, wheelR: 0.17 };
 
-/** The cutting deck: slung under the middle between the axles, with a chute on the right and anti-scalp wheels. */
-export const MOWER_DECK = { z: 0.1, y0: 0.07, y1: 0.19, hw: 0.5, hd: 0.32, chuteX: -0.5 };
+/** The cutter deck: a pan 38 inches across, round in front. `z` is where its group stands. */
+export const MOWER_DECK = { z: 0.05, half: 0.470, front: 0.265, back: -0.252, top: 0.275, foot: 0.135 } as const;
+/** The height lever outside the right footboard, from its foot in the notched plate up to its knob. */
+export const MOWER_HEIGHT = { foot: [-0.372, 0.300, -0.084], bend: [-0.392, 0.375, -0.150], knob: [-0.392, 0.630, -0.330] } as const;
 
-/** The grass box behind the seat on a frame, with its handle, and the chute that feeds it from the deck. */
-export const MOWER_BOX = { z0: -0.8, z1: -1.16, y0: 0.4, y1: 0.78, w: 0.26 };
+/** The sweeper behind, and the net collector it throws into, whose sides are cut 32 cm shorter than the real one's so that it is no longer than the game takes it to be. */
+export const MOWER_SWEEPER = {
+  x: 0.360,
+  side: [[-0.776, 0.562], [-0.830, 0.462], [-0.908, 0.411], [-0.979, 0.342], [-1.018, 0.278], [-1.020, 0.225], [-0.988, 0.186], [-0.942, 0.171], [-0.852, 0.170], [-0.783, 0.181], [-0.766, 0.270], [-0.780, 0.342], [-0.713, 0.456], [-0.714, 0.500]],
+  /** The upright plate behind its side that the hoop and the collector's arm are bolted to. */
+  arm: [[-0.860, 0.462], [-0.901, 0.531], [-1.079, 0.531], [-1.093, 0.427], [-1.068, 0.313], [-1.092, 0.205], [-1.078, 0.178], [-1.045, 0.176], [-1.010, 0.196], [-0.960, 0.327]],
+  hoop: [[0.345, 0.400, -0.944], [0.345, 0.661, -0.938], [0.345, 0.862, -0.795]],
+  collector: [[-1.005, 0.250], [-0.990, 0.560], [-1.040, 0.800], [-1.080, 0.838], [-1.250, 0.838], [-1.310, 0.790], [-1.334, 0.620], [-1.334, 0.340], [-1.290, 0.236], [-1.240, 0.222], [-1.040, 0.222]],
+} as const satisfies { x: number; side: Line; arm: Line; hoop: readonly Vec3[]; collector: Line };
 
-/** Where the rider sits and the camera, after the other vehicles (eyes 0.76 m above the seat's top, as on the tractor). */
-export const MOWER_RIDER = { y: 0.64, z: -0.22, camera: 1.4 };
+/** Where the rider sits and the camera, after the other vehicles, in the body's own frame; `drop` is how far down onto the seat a girl goes, up here, as it is higher than the old one. */
+export const MOWER_RIDER = { y: 0.64, z: -0.22, camera: 1.4, drop: -0.150 };
 
-/** The height lever on the right of the seat, the blade lever on the left. */
-export const MOWER_LEVERS = { height: [-0.3, 0.44, -0.08], blade: [0.3, 0.44, -0.05] };
+/** The engine under the bonnet: a single on its side with an upright shaft, its head to the front, its silencer low on the left of that. */
+export const MOWER_ENGINE = { shaft: [0, 0.330], barrelY: 0.490, silencer: [0.150, 0.452, 0.640] } as const;
 
-/** The engine under the bonnet: a single-cylinder with its recoil starter at the front on the right, and a silencer at the back right. */
-export const MOWER_ENGINE = { x: 0, y: 0.5, z: 0.42, cord: [-0.2, 0.48, 0.72], silencer: [-0.3, 0.34, -0.4] };
+/** The tank cap up through the tower's top, over the tank, and the tap on the left under the back of the bonnet. */
+export const MOWER_FUEL = { cap: [-0.098, 0.916, 0.082], tap: [0.166, 0.500, 0.262] } as const satisfies Record<string, Vec3>;
+
+/** Where the game stands the dash, in the body's own frame (a fixed point): mowerDash.ts sets its panel, its key and its switch out from there. */
+export const MOWER_DASH_AT = { at: [0.1, 0.882, 0.085], tilt: 1.1, scale: 1.7 } as const;
+/** What is on the tower's back, up it from the choke's slot to the switch over the key, and the panel on its top beside the wheel: x to the left, heights off the ground. */
+export const MOWER_FACE = { x: 0.090, choke: 0.690, key: 0.784, rocker: 0.826, panel: [0.082, 0.9150, -0.004], panelTilt: 1.13 } as const;

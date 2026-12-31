@@ -55,8 +55,8 @@ A row is for a name with a choice in it. A thing with one obvious name does not 
 | pit climb | The timed run up the gravel pit's steep wall, from the cones on the floor to the cones over the lip | gravel climb, wall climb |
 | cone course | Amy's timed slalom in the field west of the middle: four green START cones, six gates of orange cones numbered 1 to 6 on plates and ridden in order, four blue FINISH cones, and her board by the start | slalom course, cones course |
 | slalom pole | The pole with an orange-and-white flag that stands in the next gate's cones while you run the cone course | marker pole, gate marker |
-| mower | The Ridgeback Clipper 12, the little ride-on with the cutting deck and the grass box; its job is mowing the lawns | lawnmower, lawn mower, lawn tractor, grass cutter |
-| blade lever | The red-knobbed lever on the left of the mower's seat that engages the blade (T), with the amber BLADE lamp on the dash | PTO lever, cutter lever, deck lever |
+| mower | The Ridgeback Clipper 12, the little ride-on with the cutting deck and the sweeper and net collector behind; its job is mowing the lawns | lawnmower, lawn mower, lawn tractor, grass cutter |
+| blade lever | The black-knobbed lever on the left of the mower's steering wheel that engages the blade (T), with the amber BLADE lamp on the dash | PTO lever, cutter lever, deck lever |
 | snow chains | The ladder-pattern steel chains for the Tor's and Crag's wheels, one for each wheel, carried in a canvas bag in the back and fitted or taken off at a wheel by holding E: grip in snow, a clank and wear on the road | tyre chains, wheel chains |
 | snow blade | The curved black blade on a push frame under the RB300's nose, fitted and taken off at the workbench: T from the seat lets it down or winds it up on the winch, and E at it on foot moves its angle pin (straight, left or right) | snowplough, snow plow, dozer blade |
 | light bar | The black bar of six square lamps on a bodged quad's front rack, with its toggle in a little box by the bars (9). A previous owner wired it past the key, so it lights only with the key off | LED bar, work light bar |

@@ -12,6 +12,7 @@ import { bothFaces } from './detail/plastics.ts';
 import { buildJuniorKey } from './juniorKey.ts';
 import { buildPloverDash } from './ploverDash.ts';
 import { buildT185Key } from './t185Key.ts';
+import { buildMowerDash } from './mowerDash.ts';
 import { BRUIN_FACE, bruinDashHousing, hoodOutline } from './bruinDash.ts';
 import { URSA_DASH, ursaDashHousing } from './ursaDash.ts';
 import { rb300Faces, rb300SpeedoCup } from './rb300Panel.ts';
@@ -702,31 +703,26 @@ function buildT185(): Dash {
 
 // The ride-on mower ------------------------------------------------------------------------
 
-// A small black panel on the dash: the hour meter, a red charge lamp that is lit with the key on and the engine not yet charging, an amber lamp
-// that lights while the blade is engaged, and the key switch. No speedo: you judge your speed by the grass.
+// A small black panel on the tower's top: the hour meter, a red charge lamp that is lit with the key on and the engine not yet charging, and an amber lamp that
+// lights while the blade is engaged; the key and its switch are on the tower's back (mowerDash.ts). No speedo: you judge your speed by the grass.
 function buildMower(): Dash {
   type Look = { hours: Counter; charge: boolean; blade: boolean };
-  const group = new THREE.Group();
-  group.name = 'dash';
-  const O = { ox: 150, oy: 40 };
-  housing(group, { x: 118, y: 24, w: 64, h: 32, r: 4, ...O, material: blackMat, depth: 0.03 });
-  const face = mmPanel({ x: 118, y: 24, w: 64, h: 32, ...O });
-  group.add(face.mesh);
+  const { group, face, turn } = buildMowerDash();
   const gate = changeGate();
   function draw(ctx: Ctx, s: DashState, L: Look) {
     ctx.fillStyle = '#121212';
     ctx.fillRect(118, 24, 64, 32);
-    text(ctx, 'HOURS', 134, 31, 3.4, '#9a9a94', { align: 'center', spacing: 0.3 });
-    drum(ctx, 124, 34, L.hours, 7);
-    lamp(ctx, 134, 51, LAMP.red, 'CHARGE', L.charge, { r: 2.4 });
-    lamp(ctx, 150, 51, LAMP.amber, 'BLADE', L.blade, { r: 2.4 });
-    makerBadge(ctx, 'ridgeback', 166, 31, 4.4, 20);
-    keySwitch(ctx, 166, 45, s.keyOn);
+    text(ctx, 'HOURS', 136, 30, 3.6, '#b4b4ac', { align: 'center', spacing: 0.3 });
+    drum(ctx, 124, 33, L.hours, 8);
+    lamp(ctx, 134, 47.4, LAMP.red, 'CHARGE', L.charge, { r: 2.6 });
+    lamp(ctx, 164, 47.4, LAMP.amber, 'BLADE', L.blade, { r: 2.6 });
+    makerBadge(ctx, 'ridgeback', 165, 33, 4.6, 26);
   }
   return {
     group,
     mount: null,
     update(s) {
+      turn(!!s.keyOn);
       const h = counterDigits(s.hours, 4);
       const L = bulbCheck({ hours: h, charge: !!s.keyOn && !!s.ignition && s.rpm < 1200, blade: !!s.bladeOn && !!s.ignition }, DASH_LAMPS.mower, s);
       if (gate(lookKey(s, [h.key, L.charge, L.blade]))) face.redraw((ctx) => draw(ctx, s, L));

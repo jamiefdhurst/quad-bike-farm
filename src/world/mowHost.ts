@@ -64,7 +64,7 @@ export class MowHost {
     return (unit.quad.blade ??= new MowBlade(this.params));
   }
 
-  /** T on the mower: the blade lever forward or back. It will only go forward with the engine running. */
+  /** T on the mower: the blade lever back (on) or forward (off). It will only go on with the engine running. */
   toggleBlade(unit: MowUnit): unknown {
     const blade = this.bladeOf(unit);
     const running = unit.quad.engine.isRunning;

@@ -733,7 +733,7 @@ const EXHAUST_SPECS: Record<string, ExhaustSpec | undefined> = {
   t185: { silencerAt: 'on the right, behind the engine', jointAt: 'where the pipe goes into the silencer', twoStroke: true },
   plover: { silencerAt: 'low down on the right', jointAt: 'where the pipe goes into the silencer', twoStroke: true },
   shepherd: { silencerAt: 'up on the right, under the rack', jointAt: 'where the pipe goes into the silencer' },
-  clipper: { silencerAt: 'low at the back on the right', jointAt: 'where the pipe goes into the silencer' },
+  clipper: { silencerAt: 'low at the front on the left', jointAt: 'where the pipe goes into the silencer' },
   hartley: { silencerAt: 'on the upright exhaust, beside the bonnet', jointAt: 'at the foot of the upright exhaust, on the manifold\'s pipe' },
   yak: { silencerAt: 'under the back of the bed, on the right', jointAt: 'at the front of the silencer, under the bed' },
   tor: { silencerAt: 'under the right side', jointAt: 'at the back of the silencer, where the tailpipe goes in' },
@@ -1330,7 +1330,7 @@ const BATTERY_SPECS: Record<string, { cover: string | null, strap?: boolean, at:
   farm300: QUAD_BATTERY, bruin: QUAD_BATTERY, hornet: { ...QUAD_BATTERY, nudge: [0, 0.06, 0] }, rb300: QUAD_BATTERY, adder: QUAD_BATTERY, asp: QUAD_BATTERY, ursa: QUAD_BATTERY,
   rusty: QUAD_BATTERY, // whichever quad it was, its battery is under the seat
   shepherd: { cover: null, at: 'under the right side panel, below the seat' },
-  clipper: { cover: null, at: 'under the seat, in the tub' },
+  clipper: { cover: null, at: 'behind the engine, under the dash' },
   hartley: { cover: null, at: 'under the back of the bonnet, ahead of the dash' },
   yak: { cover: null, at: 'under the left end of the bench' },
   tor: CAR_BATTERY, crag: CAR_BATTERY, griffin: CAR_BATTERY, vauclair: CAR_BATTERY,
@@ -1612,7 +1612,7 @@ const ENGINE_SPECS: Record<string, VehicleJobSpec | undefined> = {
   ursa: quadSpec('on the left of the cylinder head, under the tank', 16),
   rb300: quadSpec('on the left of the cylinder head, under the tank', 18),
   shepherd: quadSpec('on top of the cylinder head', 18, { shows: [], pull: [0.03, 0.004, 0] }), // the bikes' and the three-wheeler's engines are in the open
-  clipper: quadSpec('on the back of the cylinder head, under the bonnet', 16, { battery: false, fourStroke: false }), // its cap swings off about its lead (mowerDetail.js) // the mower's head is under its bonnet, by your feet
+  clipper: quadSpec('on the front of the cylinder head, under the bonnet', 16, { battery: false, fourStroke: false }), // its cap swings off about its lead (mowerEngine.ts); its head is behind the lamps (#2342)
   hornet: quadSpec('on the left of the cylinder head', 21, { fourStroke: false }),
   adder: quadSpec('on top of the cylinder head, under the tank', 21, { shows: ['cylinder'], fourStroke: false }),
   asp: quadSpec('in the front of the engine, in the middle of the cylinder head', 21, { fourStroke: false, battery: false }),
@@ -1673,7 +1673,7 @@ const FUEL_SPECS: Record<string, FuelSpec | undefined> = {
   tz65: { carbAt: 'behind the cylinder', box: 'airBox', tapAt: "on the tank's left edge" },
   t185: { carbAt: 'behind the cylinder', box: 'airBox', tapAt: "on the tank's left edge" },
   shepherd: { carbAt: 'behind the cylinder', tapAt: 'under the tank, on the left' },
-  clipper: { carbAt: 'on the left of the engine, under the bonnet', tapAt: 'under the tank, on the left of the bonnet' },
+  clipper: { carbAt: 'on the left of the engine, under the bonnet', tapAt: 'under the back of the bonnet, on the left' },
   plover: { carbAt: 'behind the cylinder', tapAt: 'under the tank, on the left', drain: 'fuelLine', drainAt: 'from the fuel tap down to the carb' },
   rusty: { ...QUAD_CARB, tapAt: 'under the tank', drain: 'sedimentBowl', drainAt: 'under the fuel tap' }, // whichever quad it was, its carb, tap and bowl are where every quad's are
   tor: { carbAt: 'on the right of the engine, under the bonnet', box: 'airCleaner' },
@@ -1701,7 +1701,7 @@ export const STOP_AT: Record<string, { near: string[], nut: number[], screw: num
   hornet: { near: ['thumbHousing', 'throttleCable'], nut: [0, 0.008, -0.03], screw: [0.010, 0.060, -0.003] }, // the limiter's own long screw, up out of the top of its housing (#2367)
   bike: { near: ['gripRight', 'throttleCable'], nut: [0.025, 0, -0.03], screw: [-0.025, 0, -0.03] },
   linkage: { near: ['throttleCable'], nut: [0.06, 0.012, -0.03], screw: [0.06, -0.038, -0.03] },
-  clipper: { near: ['throttleCable'], nut: [0.1, 0.012, -0.03], screw: [0.1, -0.038, -0.03] },
+  clipper: { near: ['throttleCable'], nut: [0.01, 0.004, -0.022], screw: [0.01, -0.046, -0.045] },
 };
 /**
  * Where an idle screw sits on a vehicle whose carb or throttle is drawn smaller or higher than the rest (#1878), from the carb or the
@@ -1751,7 +1751,7 @@ const FILLERS: Record<string, { key: string, where?: string, spot?: number[] } |
   crag: { key: 'tankFiller', spot: [-0.79, 0.955, -1.62], where: 'on the right side, behind the rear wheel' },
   griffin: { key: 'fuelFlap', where: 'behind the fuel flap, on the right rear quarter' },
   yak: { key: 'tankFiller', spot: [-0.77, 0.85, -0.7], where: 'on the right of the bed, behind the seat' },
-  clipper: { key: 'tankFiller', spot: [0.12, 0.81, 0.34], where: 'on top of the bonnet' },
+  clipper: { key: 'tankFiller', spot: [-0.098, 0.985, 0.082], where: 'on the right of the dash' },
 };
 
 /** Where a diesel's engine is got at, for the lift pump's words (#1613): the tractor's is in the open. */

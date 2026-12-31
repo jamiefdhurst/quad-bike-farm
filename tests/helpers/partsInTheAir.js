@@ -18,7 +18,7 @@ export const IN_THE_AIR = {
   valve_rl: ['hartley', 'plover', 'shepherd', 'tz65'],
   valve_rr: ['hartley'],
   spotlamps: ['adder', 'bruin', 'clipper', 'crag', 'hornet', 'plover', 'shepherd', 't185', 'tor', 'ursa'],
-  spotStalks: ['clipper', 'shepherd'],
+  spotStalks: ['shepherd'],
   silencer: ['bruin', 'farm300', 'rb300'],
   battery: ['crag', 'tor', 'yak'],
   redTerminal: ['hartley', 'yak'],
@@ -26,13 +26,12 @@ export const IN_THE_AIR = {
   holdDown: ['hartley', 'yak'],
   snorkelPipe: ['crag', 'tor'],
   snorkelJoint: ['crag', 'tor'],
-  airFilter: ['clipper', 'hartley'],
+  airFilter: ['hartley'],
   drainPlug: ['crag', 'vauclair'],
   hoseClip: ['hartley'],
   podClamp: ['hartley'],
   bleedScrew: ['yak'],
   tankFiller: ['yak'],
-  engineTop: ['clipper'],
 };
 
 /** Whether part `key` on vehicle `id` is on the list. */

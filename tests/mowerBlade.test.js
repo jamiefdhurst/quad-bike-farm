@@ -150,3 +150,15 @@ describe('the log splitter on the tractor keeps its own feed (#1400)', () => {
     expect(pressing).toBeCloseTo(SPLITTER_PRESSING_RPM, 0);
   });
 });
+
+it('is drawn with its wheels where they stand against the body in play (#2342)', async () => {
+  const { MOWER_STOOD, MOWER_WHEELS } = await import('../src/vehicle/mowerBody.ts');
+  const { MOWER_GROUND_OFFSET } = await import('../src/vehicle/mowerModel.ts');
+  const { q, controls, step } = running('clipper');
+  controls.brake = 1;
+  for (let t = 0; t < 4; t += DT) step();
+  q.update(DT);
+  for (const [name, hangs] of [['wheel_fl', MOWER_WHEELS.frontR], ['wheel_rl', MOWER_WHEELS.rearR]]) {
+    expect(Math.abs(q.model.getObjectByName(name).position.y - MOWER_GROUND_OFFSET - hangs - MOWER_STOOD), name).toBeLessThan(0.008);
+  }
+});
