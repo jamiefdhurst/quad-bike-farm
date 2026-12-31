@@ -3158,3 +3158,12 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **Her hands go where the parcel is.** The old pose reached for points her arms couldn't get to and then centred the parcel between her hands, which put them inside it. Now her wrists are worked out from `PARCEL`'s size, and the parcel hangs from her left hand, which never leaves it. Her right hand comes off to shut the van's door.
 - **She squats to put it down,** both feet on the ground, and lets go with it 3 cm up; it stays there. It used to vanish for about half a second before the one at the door appeared.
 - **The look bench stands people up** (`src/debug/benchFigures.ts`): `bev`, `bevFleece`, `bevJacket`, and the first and last beside Amy.
+
+## Bev's badge, collar and satchel, and the mover's coat (left over from #1553)
+
+- **The vehicle mover's coat** is `WORK_JACKET` (`src/npc/polo.ts`): Bev's `WATERPROOF` cut in hi-vis orange at roughness 0.9, no horn, at the wax jacket's length, as at Bev's it came 61 mm through her jeans astride. It has no reflective tape. The model's own shirt is painted as her jeans under it, as its tail hung out below the hem. The neighbour's wax coats are olive or brown and keep their sheen; the tuner's softshell was matt already and the kids have no coat.
+- **The slit at the left hip** is closed on the wax jacket and what is cut from it (the softshell, the gilet) by `skirtWhole` on `COAT`, which now follows the open edge between the hem's marked points (`wholeHem`) rather than taking what is within 1 cm of its height: over a cardigan or a gilet the coat is stood clear of her shorts and that missed Jess's. Amy's plain one never had it.
+- **One point of her collar stood 10 mm higher** because the model stands on one leg with her left shoulder nearly 5 cm the higher, so the neckline is cut higher on that side. `level` (`src/npc/collar.ts`) makes the difference up in the stand, half on each side. The girls' collars are as they were.
+- **The horn is on her right breast** on all three layers, so it doesn't change sides as she puts a coat on.
+- **The bag hangs on her hips' bone and the strap is skinned** as the cloth under it is, one strap from the bag up her back and down her front. On her upper back's bone it all swung up as she bent. It isn't laid on her right sleeve, which hangs over its way in a thick coat.
+- **Her right arm is held out over the bag** when it is free: her forearm ran through it.

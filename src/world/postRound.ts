@@ -37,7 +37,8 @@ export type PostieOutfit = {
   shorts: string;
   style: { kind: string; ponytail: boolean; band: string };
   boots: string;
-  logo: { horn: boolean; width: number; height: number; grid: number };
+  logo: { horn: boolean; across: number; down: number; width: number; height: number; grid: number };
+  levelCollar: boolean;
   jumper?: string;
   fleece?: boolean;
   coat?: string;
@@ -89,7 +90,8 @@ const FLEECE = '#1f2a44'; // navy
 const JACKET = '#b3141f'; // a brighter red, the waterproof
 const SHORTS = '#1f2a44';
 const BOOTS = '#17181a'; // black walking boots: in the model's slip-ons the ends of its jeans, painted as her bare legs, stood off her ankles as cuffs (#1553)
-const HORN = { horn: true, width: 0.034, height: 0.034, grid: 5 }; // the post's horn on her polo's chest (world/postHorn.ts), not the farm's hare
+// The post's horn on her polo's chest (world/postHorn.ts), not the farm's hare: on her right, where her satchel's strap, from her left shoulder, never crosses it.
+const HORN = { horn: true, across: -0.08, down: 0.085, width: 0.04, height: 0.04, grid: 9 };
 
 /**
  * What she has on today, for the weather: her red uniform polo always and navy shorts and black boots in any weather (the post's way), her navy fleece over the polo when it
@@ -107,6 +109,7 @@ export function postieOutfit(
     shorts: SHORTS,
     boots: BOOTS,
     logo: HORN,
+    levelCollar: true,
     style: { kind: 'polo', ponytail: true, band: POSTIE.band }, // her hair tied back every day (outfit.js `addPonytail`)
     ...(fleece ? { jumper: FLEECE, fleece: true } : {}),
     ...(jacket ? { coat: JACKET, waterproof: true } : {}),
