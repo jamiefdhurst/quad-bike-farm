@@ -6,6 +6,8 @@ import { DEFAULT_STARTING_PARAMS } from './startingAttempt.ts';
 import { DEFAULT_LINEUP_PARAMS, parkRoute, type Placed } from './lineUp.ts';
 import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.ts';
 import { solveTwoBone, orientHand } from './armIK.ts';
+import { curlHand } from './companionGrip.ts';
+import { WHEEL_CURL, isWheelGrip, wheelFingers } from './wheelHold.ts';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
 import { CrankAttempt, DEFAULT_CRANK_ATTEMPT_PARAMS, needsStartingHandle } from './crankAttempt.ts';
@@ -216,7 +218,7 @@ export interface DrivingGirl extends DrivingMixin {
   heading: number;
   character: { id: string };
   fsm: { is(...states: string[]): boolean, transition(name: string, data?: GirlData): void, data: GirlData | null, time: number };
-  rig: Pick<CharacterRig, 'bones' | 'play' | 'legSpread' | 'rotateAboutRootAxis' | 'setTimeScale'> & Parameters<typeof poseRiding>[0]['rig'];
+  rig: Pick<CharacterRig, 'bones' | 'play' | 'legSpread' | 'rotateAboutRootAxis' | 'setTimeScale' | 'restPose' | 'restTurns'> & Parameters<typeof poseRiding>[0]['rig'];
   world: {
     fields?: DriveFields | null;
     roads?: { tarmacAt(x: number, z: number): number, road(name: string): unknown, onRoad(name: string, x: number, z: number): boolean } | null;
@@ -1264,11 +1266,19 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
       model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25 - 0.1 * signalling, -0.1 + 0.05 * signalling));
       model.localToWorld(_pole);
       solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
-      // Fingers over the front of the grip, palm down on it; held out, fingers pointing out to her side and palm down.
+      // Fingers over the front of a handlebar's grip, palm down on it, or across a wheel's rim and round it; held out, fingers pointing out to her side and palm down.
       if (b[a.finger] && b[a.thumb]) {
-        _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize().lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
-        _palm.set(0, -1, 0.15).normalize().applyQuaternion(modelQ);
+        const grip = needs(q.grips, 'grips')[a.grip];
+        const wheel = !!grip && isWheelGrip(grip);
+        if (wheel) wheelFingers(_fingers, grip, a.side, modelQ);
+        else _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize();
+        _fingers.lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
+        if (wheel) _palm.set(-a.side * 0.4 * (1 - signalling), -1, 0);
+        else _palm.set(0, -1, 0.15);
+        _palm.normalize().applyQuaternion(modelQ);
         orientHand(b[a.hand], b[a.finger], b[a.thumb], _fingers, _palm, a.side, k);
+        // Closed round a wheel's rim; open again as she puts her arm out.
+        if (wheel) curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * (1 - signalling), k);
       }
     }
   },
