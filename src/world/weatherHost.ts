@@ -47,6 +47,7 @@ export interface WeatherHostGame {
     snowCoverAt?: (x: number, z: number) => number;
     setWeather(w: Weather): void;
     covered: Covered;
+    snowCovered: Covered;
     props?: {
       yardLights?: { userData: { set(level: number): void } } | null,
       vane?: { userData: { heading?: number, set(heading: number): void } } | null,
@@ -273,7 +274,7 @@ export class WeatherHost {
     this.snowCoated = true;
     const g = this.g;
     const p = g.snowCoatParams;
-    const covered = (x: number, z: number): boolean => g.world.covered(x, z);
+    const covered = (x: number, z: number): boolean => g.world.snowCovered(x, z);
     const terrain = g.world.terrain;
     if (!terrain) throw new TypeError('no ground to lay the snow on'); // reading its mesh threw
     terrain.mesh.userData.snowOwn = true; // the terrain shader draws the ground's own
@@ -295,7 +296,7 @@ export class WeatherHost {
    * the game's own materials back, or null while it is snowing (nothing made since is coated) or when nothing takes the coat. The game's materials
    * are never touched: taking a coat off again changed their shape, and that slowed every draw of them.
    */
-  standInCoat(root: Object3D, covered: Covered | null = (x: number, z: number): boolean => this.g.world.covered(x, z)): (() => void) | null {
+  standInCoat(root: Object3D, covered: Covered | null = (x: number, z: number): boolean => this.g.world.snowCovered(x, z)): (() => void) | null {
     if (this.snowCoated) return null;
     const g = this.g;
     const p = g.snowCoatParams;

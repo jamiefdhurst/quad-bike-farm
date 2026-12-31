@@ -11,7 +11,7 @@ import { PAVEMENT_LIFT, pavementBlocks, roadMarks, villageShape } from '../src/w
 import { pavementEdgeAt } from '../src/world/villageFronts.ts';
 import { buildingPartThings, lampSpots, streetFurnitureThings, streetSolids, VILLAGE_SOLID } from '../src/world/villagePlaces.ts';
 import { boxCorners, placementBreaks } from '../src/world/farmPlacement.ts';
-import { BUS_BOX, BUS_WORDS, FLAG, FLAG_LINES, GLYPHS, SHELTER, boxLetters, boxLines, busBoxSlabs, busStops, inBusBox, inShelter, slabTop } from '../src/world/busStops.ts';
+import { BUS_BOX, BUS_WORDS, FLAG, FLAG_LINES, GLYPHS, SHELTER, boxLetters, boxLines, busBoxSlabs, busStops, inBusBox, inShelter, slabTop, underShelter } from '../src/world/busStops.ts';
 import { BACK, BUS_PATCHES, BUS_SHEET, CALLS, busStopSheet } from '../src/world/busStopTextures.ts';
 import { buildBusStops } from '../src/world/busStopProps.ts';
 import { busStopFlag } from '../src/world/kits/streetFurniture.ts';
@@ -374,5 +374,22 @@ describe('the shelter', () => {
       }
     }
     world.free();
+  });
+});
+
+describe('out of the rain in a bus shelter', () => {
+  it('is dry all over the floor between the walls, at both stops', () => {
+    for (const stop of stops) for (const x of [-1.5, 0, 1.5]) for (const z of [-0.6, 0, 0.6]) {
+      const p = inShelter(stop, x, z);
+      expect(underShelter(stops, p.x, p.z), `${stop.side} at ${x}, ${z}`).toBe(true);
+    }
+  });
+
+  it('is wet past the roof on every side, and out in the street', () => {
+    for (const stop of stops) for (const [x, z] of [[2, 0], [-2, 0], [0, 1.1], [0, -1.1]]) {
+      const p = inShelter(stop, x, z);
+      expect(underShelter(stops, p.x, p.z), `${stop.side} at ${x}, ${z}`).toBe(false);
+    }
+    expect(underShelter(stops, (south.x + north.x) / 2, (south.z + north.z) / 2)).toBe(false);
   });
 });

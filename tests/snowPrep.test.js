@@ -18,7 +18,7 @@ function standIn(weather = { cover: 0, snow: 0 }) {
     scene,
     weather,
     snowCoatParams: { ...DEFAULT_SNOW_COAT_PARAMS },
-    world: { covered: () => false },
+    world: { covered: () => false, snowCovered: () => false },
     units: [{ quad: { model: quadModel, position: { x: 0, z: 0 } } }],
   };
   g.worldSnow = new WorldSnow(g.snowCoatParams);
