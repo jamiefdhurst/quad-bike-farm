@@ -80,7 +80,8 @@ export function addHartleyBonnet(root: THREE.Object3D, M: HartleyMats, sheet: Ha
   // Over the seam the front rounds down to the nose in one piece with it.
   const N = HARTLEY_NOSE;
   const crown = lineAt(B.crown, B.to);
-  const front = [crown - 0.0004, 1.165, 1.157, 1.144, 1.125, 1.098, 1.066, 1.034, N.seam + 0.0028].map(noseRow);
+  const rim = bonnetRow(B.to).slice(1, HARTLEY_SHOULDER.length).map(([, y]) => y).filter((y) => y > N.seam + 0.006); // the bonnet's own heights, so the two meet point for point with no crack between
+  const front = [crown - 0.0004, ...rim, N.seam + 0.0028].map(noseRow);
   const bonnet = put(bothSides(merged([
     netSkin(net, { crease: 0.42 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'end', SHEET),
     netSkin(front, { crease: 0.6 }), turnedEdge(front, 'last', SHEET),
