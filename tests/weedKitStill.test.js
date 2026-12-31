@@ -14,6 +14,13 @@ import { fakeCanvas } from './helpers/vehicleModels.js';
 // so nothing it builds after its weeds moves. These are main's numbers from before the move: each place's weeds' instance matrices (sorted, as the
 // kinds are drawn as separate meshes now), a hash of everything else it drew in the order it was made, and where its stream had got to.
 
+// The pit's buddleia was built again in #1567. The bush it was stands in for it here, so the hashes go on holding everything else to where it was; that today's bush
+// takes the same numbers from its place's stream is tests/buddleia.test.js's.
+vi.mock('../src/world/entranceKit.ts', async (real) => {
+  const { addOldBuddleia, oldBuddleiaMaterials } = await import('./helpers/oldBuddleia.js');
+  return { ...(await real()), addBuddleia: addOldBuddleia, buddleiaMaterials: oldBuddleiaMaterials };
+});
+
 /** FNV-1a over a string, as hex. */
 function hash(s) {
   let h = 2166136261;
