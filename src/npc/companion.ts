@@ -816,6 +816,12 @@ export class Companion {
     return 'rider'; // starting it or driving it
   }
 
+  /** On the back, or getting on or off it, with you or her friend close in front of her: no room there for her arms (companionReacting.ts, companionDonning.ts). */
+  get behindSomeone(): boolean {
+    const q = this.claimedSeat === 'pillion' && !this.fsm.is('walking') ? this.quad : null;
+    return !!(q?.rider || q?.frontGirl);
+  }
+
   /**
    * Another companion is busy with this quad (or, given a seat, with that seat
    * of it), so she leaves it alone. With a seat each, they can share one: one

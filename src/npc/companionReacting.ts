@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { REACTIONS, reactionTo, reactionWeight, mayInterrupt } from './reactions.ts';
 import { headingTo, type NoticeIn } from './attention.ts';
-import { solveTwoBone } from './armIK.ts';
+import { rotateBoneWorld, solveTwoBone } from './armIK.ts';
 import type { CompanionParams } from './companionParams.ts';
 import type { CharacterRig } from './characterRig.ts';
 import type { Chances } from '../core/random.ts';
@@ -20,6 +20,11 @@ const _head = new THREE.Vector3();
 const _shoulder = new THREE.Vector3();
 const _target = new THREE.Vector3();
 const _pole = new THREE.Vector3();
+const _turn = new THREE.Quaternion();
+const _held = new THREE.Quaternion();
+// Where each hand and elbow is before she hunches with someone in front of her, for her to keep hold of them.
+const HELD = ARMS.map(() => ({ wrist: new THREE.Vector3(), elbow: new THREE.Vector3(), turn: new THREE.Quaternion() }));
+const CLOSE_HUNCH = 0.25; // how much of her hunch there is room for behind somebody: any more puts her helmet in theirs
 
 /** A point in the world, its height left out where it doesn't matter. */
 interface From { x: number, y?: number, z: number }
@@ -58,6 +63,7 @@ interface ReactingGirl extends ReactingMixin {
   pat?: unknown;
   warmingAt?: unknown;
   donning?: unknown;
+  behindSomeone?: boolean;
   waitHands?(): boolean;
   jumpBack(from: From): void;
   waveOff(seconds: number): void;
@@ -140,10 +146,23 @@ export const reactingMethods: ReactingMixin & ThisType<ReactingGirl> = {
     if (r.type === 'flinch' || r.type === 'stepBack') {
       // Hunched forward, shoulders up, head down (and on a flinch, her hands up in front of her: placed below).
       const f = k * p.reactFlinch * (r.type === 'stepBack' ? 0.6 : 1);
-      rig.rotateAboutRootAxis(b.Spine2, AXIS_X, 0.18 * f);
-      for (const a of ARMS) rig.rotateAboutRootAxis(b[a.clavicle], AXIS_Z, a.side * 0.15 * f);
-      rig.rotateAboutRootAxis(b.Neck, AXIS_X, 0.15 * f);
-      if (r.type === 'stepBack') return;
+      // Sat behind you or her friend there is no room for her hands: they went up through whoever it was. She holds on instead.
+      const close = !!this.behindSomeone;
+      const bent = close ? CLOSE_HUNCH * f : f;
+      if (close) for (let i = 0; i < ARMS.length; i++) {
+        b[ARMS[i].hand].getWorldPosition(HELD[i].wrist);
+        b[ARMS[i].hand].getWorldQuaternion(HELD[i].turn);
+        b[ARMS[i].fore].getWorldPosition(HELD[i].elbow);
+      }
+      rig.rotateAboutRootAxis(b.Spine2, AXIS_X, 0.18 * bent);
+      for (const a of ARMS) rig.rotateAboutRootAxis(b[a.clavicle], AXIS_Z, a.side * 0.15 * bent);
+      rig.rotateAboutRootAxis(b.Neck, AXIS_X, 0.15 * bent);
+      if (close) for (let i = 0; i < ARMS.length; i++) {
+        const { hand, arm, fore } = ARMS[i];
+        solveTwoBone(b[arm], b[fore], b[hand], HELD[i].wrist, HELD[i].elbow);
+        rotateBoneWorld(b[hand], _turn.copy(HELD[i].turn).multiply(b[hand].getWorldQuaternion(_held).invert()));
+      }
+      if (r.type === 'stepBack' || close) return;
     }
     if (r.type === 'slip') {
       // A foot gone from under her (groundGait.js): both arms flung out and up (not with her hands full), her weight thrown back, her head up.
