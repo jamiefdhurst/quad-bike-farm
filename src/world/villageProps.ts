@@ -554,6 +554,7 @@ export function buildVillage(c: Pick<BuildContext, 'scene' | 'layout' | 'heights
     const [a, b] = side < 0 ? [-curb, -hw] : [hw, curb];
     roadStrip(ctx, a, b, PAVEMENT_LIFT, M.paving, { from: PAVEMENT_FROM, skip, uv: 1, along: PAVING_LONG });
     kerbFace(ctx, side * hw, ROAD_LIFT, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip });
+    kerbFace(ctx, side * curb, -0.1, PAVEMENT_LIFT, M.kerb, { from: PAVEMENT_FROM, skip }); // its edging behind: with none you saw in under the flags, to the foot of a lamp post on the edge (#1548)
   }
 
   pavementEnds(ctx, layout);
