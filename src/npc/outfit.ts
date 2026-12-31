@@ -3716,7 +3716,7 @@ function wearFeet(rig: OutfitRig, outfit: Outfit): void {
   const feet = feetOf(style);
   if (wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
   else if (wellies) wear(rig, 'wellies', [wellies, feet.socks], () => addWellies(rig, wellies, feet.socks)); // socks drawn with the shaft
-  drawBody(rig, wellies && !feet.trainers ? (suited || bottomsOf(style) !== 'shorts' ? LEG_STOPS.long : LEG_STOPS.bare) : null, false);
+  drawBody(rig, wellies && !feet.trainers ? (suited || bottomsOf(style) !== 'shorts' ? LEG_STOPS.long : LEG_STOPS.bare) : null, !!style.gloves);
 }
 
 /** Her body garments (#1641): pure work on her body data and what is fitted on it, so it can be done in a worker (fitBodyRecorded). */

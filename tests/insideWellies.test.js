@@ -9,7 +9,8 @@ import { withDungarees } from '../src/npc/bottoms.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
 import { footMarkName } from '../src/vehicle/footMarks.ts';
 
-// Nothing of a girl's own legs, nor of what she has on them, comes out through her wellies in any seat with marks for her feet, whatever she wears. (After #2342: in most cars her shins and ankles came through by up to 12 mm.)
+// Nothing of a girl's own legs, nor of what she has on them, comes out through her wellies in any seat with marks for her feet, whatever she wears; and nothing of
+// her hands is drawn inside her gloves. (After #2342: in most cars her shins and ankles came through by up to 12 mm, and her skin showed in the fold of her thumb.)
 
 const STYLES = {
   shorts: { bottoms: 'shorts' },
@@ -97,4 +98,26 @@ describe('her legs in her wellies', () => {
       expect(geometry.drawRange.count, id).toBe(Infinity);
     }
   });
+});
+
+describe('her hands in her gloves', () => {
+  it('are not drawn where the gloves are, and are again without them', async () => {
+    for (const { id, rig } of await buildAllGirls({ paint: true })) {
+      const names = bodyMesh(rig).skeleton.bones.map((b) => b.name);
+      const hands = () => {
+        const { geometry } = bodyMesh(rig);
+        const { skinIndex, skinWeight } = geometry.attributes;
+        const hand = (i) => [0, 1, 2, 3].reduce((s, k) => s + (/Hand/.test(names[skinIndex.getComponent(i, k)]) ? skinWeight.getComponent(i, k) : 0), 0) >= 0.5;
+        let n = 0;
+        for (let t = 0; t < Math.min(geometry.index.count, geometry.drawRange.count); t += 3) if ([0, 1, 2].every((k) => hand(geometry.index.getX(t + k)))) n++;
+        return n;
+      };
+      const bare = hands();
+      expect(bare, id).toBeGreaterThan(1000);
+      restyle(rig, outfitOf(id), { kind: 'polo', bottoms: 'jeans', gloves: '#262629' });
+      expect(hands(), id).toBe(0);
+      restyle(rig, outfitOf(id), { kind: 'polo', bottoms: 'jeans' });
+      expect(hands(), id).toBe(bare);
+    }
+  }, 60000);
 });
