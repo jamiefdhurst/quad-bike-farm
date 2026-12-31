@@ -138,6 +138,7 @@ function canvasWeave(): THREE.CanvasTexture | null {
 }
 const BAG = new THREE.MeshStandardMaterial({ color: typeof document === 'undefined' ? 0x9e1a22 : 0xffffff, roughness: 0.85, map: canvasWeave() });
 const STRAP = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.8 });
+const WORN_STRAP = STRAP.clone(); // the strap on her has its own: the snow coat goes on what isn't skinned, and through one they shared it reached the strap, whose shader was then built in play
 const BUCKLE = new THREE.MeshStandardMaterial({ color: 0xb9b9b4, roughness: 0.3, metalness: 0.8 });
 const STRAP_WIDTH = 0.038;
 /** The bag: thin across (x, its flap's face outwards at -x), long front to back (z). */
@@ -194,7 +195,7 @@ export function satchelModel(): THREE.Group {
     m.name = name;
     bag.add(m);
   }
-  const strap = new THREE.SkinnedMesh(new THREE.BufferGeometry(), STRAP); // laid over her front and her back, and skinned to her as her clothes are, by `fitStrap`
+  const strap = new THREE.SkinnedMesh(new THREE.BufferGeometry(), WORN_STRAP); // laid over her front and her back, and skinned to her as her clothes are, by `fitStrap`
   strap.name = 'strap';
   strap.frustumCulled = false;
   g.add(strap);
@@ -209,34 +210,59 @@ type StrapSkin = Map<number, number>;
 /** Where the strap touches her: the point, in her own frame, which way her cloth faces there and how it moves. */
 interface StrapTouch { at: THREE.Vector3; faces: THREE.Vector3; skin: StrapSkin }
 
-/** A garment as she stands now, in the world and not skinned: posed once, where a ray at the garment itself poses each of its triangles afresh. */
-function stoodStill(from: THREE.SkinnedMesh): THREE.Mesh {
-  const { position, skinIndex, skinWeight } = from.geometry.attributes;
+type Corners = THREE.BufferGeometry['attributes'][string];
+/** A garment as she stands now: its points in the world, its triangles and its skinning, in plain lists, as she is dressed in play, where nothing is built. */
+interface Cloth { at: Float32Array; tris: THREE.BufferAttribute | null; from: number; to: number; side: THREE.Side; box: THREE.Box3; skinIndex: Corners; skinWeight: Corners }
+/** Where a ray meets one: how far along it, which triangle, and where in it. */
+interface ClothHit { distance: number; at: THREE.Vector3; faces: THREE.Vector3; skin: StrapSkin }
+
+/** The garment posed once, where a ray at the garment itself poses each of its triangles afresh. */
+function stoodStill(mesh: THREE.SkinnedMesh): Cloth {
+  const { attributes: { position, skinIndex, skinWeight }, index, drawRange } = mesh.geometry;
   const p = new THREE.Vector3();
   const at = new Float32Array(position.count * 3);
-  for (let i = 0; i < position.count; i++) from.getVertexPosition(i, p).applyMatrix4(from.matrixWorld).toArray(at, i * 3);
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(at, 3));
-  geo.setAttribute('skinIndex', skinIndex);
-  geo.setAttribute('skinWeight', skinWeight);
-  geo.setIndex(from.geometry.index);
-  geo.setDrawRange(from.geometry.drawRange.start, from.geometry.drawRange.count);
-  return new THREE.Mesh(geo, from.material);
+  const box = new THREE.Box3();
+  for (let i = 0; i < position.count; i++) {
+    box.expandByPoint(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld));
+    p.toArray(at, i * 3);
+  }
+  const { side } = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+  return { at, tris: index, from: drawRange.start, to: Math.min(index ? index.count : position.count, drawRange.start + drawRange.count), side, box, skinIndex, skinWeight };
 }
 
-/** The skinning of the cloth (or skin) a ray hit: its triangle's three points' weights, each by how near it the hit is. */
-function skinHit(h: THREE.Intersection): StrapSkin {
+/** The skinning of a point of a garment's triangle: its three corners' weights, each by how near it the point is. */
+function skinAt({ skinIndex, skinWeight }: Cloth, corners: number[], near: THREE.Vector3): StrapSkin {
   const skin: StrapSkin = new Map();
-  const { object, face, barycoord } = h;
-  if (!(object instanceof THREE.Mesh) || !face || !barycoord) return skin;
-  const { skinIndex, skinWeight } = object.geometry.attributes;
-  [face.a, face.b, face.c].forEach((i, n) => {
+  corners.forEach((i, n) => {
     for (let k = 0; k < 4; k++) {
-      const w = skinWeight.getComponent(i, k) * barycoord.getComponent(n);
+      const w = skinWeight.getComponent(i, k) * near.getComponent(n);
       if (w > 0) skin.set(skinIndex.getComponent(i, k), (skin.get(skinIndex.getComponent(i, k)) ?? 0) + w);
     }
   });
   return skin;
+}
+
+const _corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] as const;
+const _met = new THREE.Vector3();
+const _near = new THREE.Vector3();
+
+/** The first of the garments' cloth a ray meets that `wanted` takes, seen from the side each is drawn on. */
+function firstCloth(ray: THREE.Ray, clothes: Cloth[], wanted: (skin: StrapSkin) => boolean): ClothHit | null {
+  let first: ClothHit | null = null;
+  const [a, b, c] = _corner;
+  for (const cloth of clothes) {
+    if (!ray.intersectsBox(cloth.box)) continue;
+    const { at, tris, side } = cloth;
+    for (let t = cloth.from; t + 2 < cloth.to; t += 3) {
+      for (let k = 0; k < 3; k++) _corner[k].fromArray(at, (tris ? tris.getX(t + k) : t + k) * 3);
+      if (!(side === THREE.BackSide ? ray.intersectTriangle(c, b, a, true, _met) : ray.intersectTriangle(a, b, c, side === THREE.FrontSide, _met))) continue;
+      const distance = _met.distanceTo(ray.origin);
+      if ((first && distance >= first.distance) || !THREE.Triangle.getBarycoord(_met, a, b, c, _near)) continue;
+      const skin = skinAt(cloth, [0, 1, 2].map((k) => (tris ? tris.getX(t + k) : t + k)), _near);
+      if (wanted(skin)) first = { distance, at: _met.clone(), faces: THREE.Triangle.getNormal(a, b, c, new THREE.Vector3()), skin };
+    }
+  }
+  return first;
 }
 
 /** Its four largest shares, made up to one. */
@@ -344,10 +370,10 @@ export class PostieFigure {
     rig.withRestPose(() => {
       rig.root.updateMatrixWorld(true);
       skeleton.update();
-      const targets: THREE.Object3D[] = [];
+      const clothes: Cloth[] = [];
       rig.model.traverse((o) => {
         if (!(o instanceof THREE.SkinnedMesh) || o.skeleton !== skeleton || /ponytail|strap|collar/i.test(o.name) || /ponytail/i.test(o.parent?.name ?? '')) return;
-        targets.push(stoodStill(o));
+        clothes.push(stoodStill(o));
       });
       const local = (n: string): THREE.Vector3 => rig.root.worldToLocal(rig.bones[n].getWorldPosition(new THREE.Vector3()));
       const hips = local('Hips');
@@ -355,16 +381,14 @@ export class PostieFigure {
       const sh = local('LeftShoulder');
       const arm = local('LeftArm');
       const L = neck.y - hips.y;
-      const ray = new THREE.Raycaster();
+      const ray = new THREE.Ray();
+      const right = skeleton.bones.map((b) => /^Right(Arm|ForeArm|Hand)/.test(b.name));
       const q = rig.root.getWorldQuaternion(new THREE.Quaternion());
       const hit = (x: number, y: number, z: number, dir: readonly [number, number, number]): StrapTouch | null => {
         ray.set(rig.root.localToWorld(new THREE.Vector3(x, y, z)), new THREE.Vector3(...dir).applyQuaternion(q));
         // Never on her right arm, which hangs beside her over where the strap goes: laid on its sleeve, the strap went with it.
-        for (const h of ray.intersectObjects(targets, false)) {
-          const skin = skinHit(h);
-          if ([...skin].reduce((s, [b, w]) => s + (/^Right(Arm|ForeArm|Hand)/.test(skeleton.bones[b].name) ? w : 0), 0) < 0.3) return { at: rig.root.worldToLocal(h.point.clone()), faces: (h.face?.normal.clone() ?? new THREE.Vector3(0, 1, 0)).applyQuaternion(q.clone().invert()), skin };
-        }
-        return null;
+        const h = firstCloth(ray, clothes, (skin) => [...skin].reduce((sum, [b, w]) => sum + (right[b] ? w : 0), 0) < 0.3);
+        return h && { at: rig.root.worldToLocal(h.at), faces: h.faces.applyQuaternion(q.clone().invert()), skin: h.skin };
       };
       const hipSkin: StrapSkin = new Map([[skeleton.bones.indexOf(bone), 1]]);
       // The point on top of her shoulder, halfway out along it, that both halves start from.

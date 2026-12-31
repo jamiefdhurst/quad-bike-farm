@@ -192,6 +192,24 @@ describe('Bev\'s uniform and her satchel, put right', () => {
     }
   });
 
+  it('is dressed again with nothing made but the strap itself, on a material of its own', () => {
+    const { bev, made } = (() => {
+      const bev = bevIn(COLD);
+      let made = 0;
+      Object.defineProperty(Object.prototype, 'isBufferGeometry', { // as the smoke test counts what is built in play (tools/builtInPlay.mjs)
+        configurable: true,
+        get: () => undefined,
+        set(value) { made++; Object.defineProperty(this, 'isBufferGeometry', { value, writable: true, enumerable: true, configurable: true }); },
+      });
+      try { bev.fitStrap(); } finally { delete Object.prototype.isBufferGeometry; }
+      return { bev, made };
+    })();
+    expect(made).toBe(1);
+    // The snow coat goes on a material by what isn't skinned: one the strap shared with the bag gave it a shader nothing had prepared.
+    const strap = bev.satchel.getObjectByName('strap');
+    bev.rig.root.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) expect(o.material, o.name).not.toBe(strap.material); });
+  });
+
   it('hangs the bag down by her hip all through the squat, its strap still joined to it and on her shoulder', () => {
     for (const [name, weather] of WEATHERS) {
       const bev = bevIn(weather);
