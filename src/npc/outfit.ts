@@ -596,15 +596,20 @@ function surfaceDistance(rig: OutfitRig, mesh: THREE.Mesh, centre: THREE.Vector3
 }
 
 /**
- * A closed ring's radii (the last repeats the first) with none more than `over` past the middle one of itself and the two either side of it: where a ray
- * passed over her ankle and met what is beyond, one or two points stood out of the ring as a spike.
+ * A closed ring's radii (the last repeats the first) with none more than `over` past the middle one of itself and the two either side of it:
+ * where a ray passed over her ankle and met what is beyond, one or two points stood out of the ring as a spike. Nor more than RING_STEP past
+ * the one beside it: where a shaft's foot goes from the width of her foot to her ankle in one point, that point was a barb.
  */
 function evenRing(radii: number[], over: number): number[] {
   const n = radii.length - 1;
-  return radii.map((r, i) => {
+  const ring = radii.slice(0, n).map((r, i) => {
     const near = [-2, -1, 0, 1, 2].map((k) => radii[(i + k + n) % n]).sort((a, b) => a - b);
     return Math.min(r, near[2] + over);
   });
+  // Twice round each way, as a low point holds down those after it past the join.
+  for (let i = 1; i < 2 * n; i++) ring[i % n] = Math.min(ring[i % n], ring[(i - 1) % n] + RING_STEP);
+  for (let i = 2 * n - 1; i > 0; i--) ring[(i - 1) % n] = Math.min(ring[(i - 1) % n], ring[i % n] + RING_STEP);
+  return [...ring, ring[0]];
 }
 
 /**
@@ -1088,7 +1093,8 @@ function drawBody(rig: OutfitRig, legs: number | null, gloves: boolean): void {
   geo.setDrawRange(0, drawn.length);
 }
 
-const RING_EVEN = { shaft: 0.006, foot: 0.002 }; // m a point of a welly may stand out past those beside it in its ring
+const RING_EVEN = { shaft: 0.006, foot: 0.002 }; // m a point of a welly may stand out past those about it in its ring
+const RING_STEP = 0.012; // m, and past the one beside it
 
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
 function addWellies(rig: OutfitRig, color: string, socks: string | null | undefined = null): void {
