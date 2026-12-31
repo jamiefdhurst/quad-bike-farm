@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BUDGETS, BUILT_IN_SPOTS, VIEW_SPOTS, VIEW_DISTANCES, KNOWN_OVER, MEASURE_ARGS, SPOTS, check, measureInPage, room, summary } from '../tools/frameBudget.mjs';
+import * as THREE from 'three';
+import { loadCompanionGltf } from './helpers/girlModels.js';
+import { createRandom } from '../src/core/random.ts';
 import { LAYOUT } from '../src/world/layout.ts';
 
 const under = () => Object.fromEntries(Object.keys(BUDGETS).map((s) => [s, { calls: BUDGETS[s].calls - 10, triangles: BUDGETS[s].triangles - 1000 }]));
@@ -423,4 +426,77 @@ describe("the frame budget's declarations for src (#1891)", () => {
     for (const key of Object.keys(MEASURE_ARGS)) expect(declared).toContain(`  ${key}: `);
     expect(declared.match(/^ {2}\w+: /gm)).toHaveLength(Object.keys(MEASURE_ARGS).length);
   });
+});
+
+// The post's call at the barn door (#1555). What it costs a frame is what it draws, held here from the real models, and that nothing is built in it: a change
+// of uniform was fitted on the page as she set out, which held one frame for about half a second as the laptop.
+describe('the post\'s call at the barn', () => {
+  /** Her van, Bev in her thickest uniform, her satchel and the parcel in her hands, with the van's shadow: about 8% over what they measured. */
+  const POST_CALL = { calls: 176, triangles: 196000 };
+  const COLD = { temperature: 4, rain: 0 };
+  const WEATHERS = [{ temperature: 22, rain: 0 }, { temperature: 12, rain: 0 }, COLD, { temperature: 22, rain: 0.6 }, { temperature: 22, rain: 0 }];
+
+  /** The lane's view with every visitor built as behind the start card (the lane's own bodies stood in for, as none of them comes), and the post's van. */
+  const called = async () => {
+    const { TrafficView, wantedBodies } = await import('../src/visitors/trafficView.ts');
+    const { Traffic, visitPlaces, VISITOR_KINDS, DEFAULT_TRAFFIC_PARAMS } = await import('../src/world/traffic.ts');
+    const scene = new THREE.Scene();
+    const view = new TrafficView(scene, () => 0, await loadCompanionGltf());
+    const { colour, regs } = VISITOR_KINDS.post;
+    const van = view.make('postCrag', colour, false, regs[0]);
+    view.shelve(van);
+    for (const b of wantedBodies()) view.masters.set(`${b.model}:${b.colour}:${b.reg ?? ''}`, van);
+    while (view.buildNext());
+    const visit = new Traffic({ places: visitPlaces(LAYOUT), params: DEFAULT_TRAFFIC_PARAMS, random: createRandom(3) }).startVisit('post', false, { parked: true });
+    const step = (dt) => {
+      visit.update(dt, { blockers: [], watchers: [], holdAtDoor: false });
+      if (!visit.done) view.update(dt, { vehicles: [], visit }, 0);
+      scene.updateMatrixWorld(true);
+    };
+    return { scene, view, van, visit, step };
+  };
+
+  it('builds nothing as she sets out, whatever the weather, nor through the whole call', async () => {
+    const { scene, view, visit, step } = await called();
+    const made = () => [new THREE.BufferGeometry().id, new THREE.MeshBasicMaterial().id, new THREE.Texture().id];
+    const from = made();
+    for (const weather of WEATHERS) {
+      view.dressPostie(weather);
+      expect(view.rigs.post.figure.wears.includes('jacket'), JSON.stringify(weather)).toBe(weather.temperature < 8 || weather.rain > 0);
+      expect(made().map((id, i) => id - from[i]), `built for ${JSON.stringify(weather)}`).toEqual([1, 1, 1]); // the three this asks with
+      made().forEach((id, i) => (from[i] = id));
+    }
+    expect(scene.children.filter((c) => c === view.rigs.post.rig.root)).toHaveLength(1);
+    expect([...view.bevs.values()].filter((b) => b.rig.root.parent)).toEqual([view.rigs.post]); // the uniforms she isn't in are out of the scene
+    for (let t = 0; !visit.done && t < 200; t += 1 / 30) step(1 / 30);
+    expect(visit.tookParcel).toBe(true);
+    expect(made().map((id, i) => id - from[i]), 'built in the call').toEqual([1, 1, 1]);
+  }, 60000);
+
+  it('draws no more than its budget at any moment of it, van, shadows and all', async () => {
+    const { view, van, visit, step } = await called();
+    view.dressPostie(COLD);
+    const most = { calls: 0, triangles: 0 };
+    for (let t = 0; !visit.done && t < 200; t += 1 / 10) {
+      step(1 / 10);
+      const now = { calls: 0, triangles: 0 };
+      const draws = (o) => {
+        if (!o.visible && o.name !== 'postShadow') return; // hidden from you, and drawn for the sun
+        if (o.isMesh && o.material.visible !== false) {
+          const times = o.castShadow && o.name !== 'postShadow' ? 2 : 1; // once for you, once for the sun
+          now.calls += times;
+          now.triangles += (times * (o.geometry.index?.count ?? o.geometry.attributes.position.count)) / 3;
+        }
+        o.children.forEach(draws);
+      };
+      draws(van.object); // with her in it while she is sat at the wheel
+      if (view.rigs.post.mode === 'foot') draws(view.rigs.post.rig.root);
+      draws(view.rigs.post.figure.parcel);
+      for (const k of ['calls', 'triangles']) most[k] = Math.max(most[k], now[k]);
+    }
+    expect(visit.tookParcel).toBe(true);
+    expect(most.calls).toBeLessThanOrEqual(POST_CALL.calls);
+    expect(most.triangles).toBeLessThanOrEqual(POST_CALL.triangles);
+    expect(most.calls).toBeGreaterThan(POST_CALL.calls * 0.8); // and it is counting all of it
+  }, 60000);
 });

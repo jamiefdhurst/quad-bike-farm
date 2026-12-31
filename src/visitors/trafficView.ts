@@ -11,6 +11,7 @@ import { CharacterRig } from '../npc/characterRig.ts';
 import { applyOutfit, isOutfit } from '../npc/outfit.ts';
 import { RolesToday, ROLES, type RoleWeather } from '../npc/roles.ts';
 import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
+import { postieOutfit, uniformWeathers } from '../world/postRound.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.ts';
 import { SliceClone } from '../world/sliceClone.ts';
@@ -45,10 +46,13 @@ interface VisitorFigure {
 /** A visitor's rig: sat in the seat or on foot, with what she is wearing. */
 interface VisitorRig { rig: CharacterRig; sitHips: THREE.Vector3; mode: string | null; anim?: string | null; wears?: string[]; figure?: VisitorFigure }
 
+/** Bev, in one of her uniforms. */
+type BevRig = VisitorRig & { figure: PostieFigure };
+
 /** The visitors' rigs by kind; the post's and the tuner's have figures of their own. */
 interface VisitorRigs {
   [kind: string]: VisitorRig | undefined;
-  post?: VisitorRig & { figure: PostieFigure };
+  post?: BevRig;
   tuner?: VisitorRig & { figure: TunerFigure };
 }
 
@@ -94,6 +98,9 @@ export function wantedBodies(): { model: string, colour: Paint, reg: string | nu
 
 const clock = (): number => performance.now();
 const WANTED = wantedBodies().map((b) => ({ ...b, key: bodyKey(b.model, b.colour, b.reg) }));
+/** Which of Bev's uniforms this weather puts her in, by what she wears. */
+const uniformKey = (weather: RoleWeather): string => postieOutfit(weather).wears.join();
+const UNIFORMS = uniformWeathers().map((weather) => ({ weather, key: uniformKey(weather) }));
 const WANTED_KEYS = WANTED.map((b) => b.key);
 
 export class TrafficView {
@@ -120,6 +127,8 @@ export class TrafficView {
   declare kidRigs: KidRig[];
   declare kidBikes: Map<KidRider, TrafficBody>;
   declare rigs: VisitorRigs;
+  declare bevs: Map<string, BevRig>;
+  declare bevWeather: RoleWeather;
   declare postShake: BodyShake | null;
   declare t: number;
 
@@ -158,6 +167,8 @@ export class TrafficView {
     this.kidRigs = []; // rider index -> { rig, sitHips, wears }: the kids, on the girls' rig scaled down, each dressed once from her place in the line
     this.kidBikes = new Map(); // rider -> body
     this.rigs = {}; // visitor kind -> { rig, sitHips }
+    this.bevs = new Map(); // Bev in each of her uniforms, by what she wears; the one she has on is `rigs.post`, the rest are kept out of the scene (#1555)
+    this.bevWeather = {}; // the weather she was last dressed for
     this.postShake = null; // how the post's Crag is shaking on its springs, from its own engine (trafficHost.ts)
     this.t = 0;
   }
@@ -230,7 +241,7 @@ export class TrafficView {
   ): boolean {
     const key = bodyKey(model, colour, reg);
     if (!this.masters.has(key) && !this.pool.get(key)?.length) return false;
-    if (visitor && this.gltf && !this.rigs[visitor]) return false;
+    if (visitor && this.gltf && (visitor === 'post' ? this.nextUniform() : !this.rigs[visitor])) return false;
     if (kid !== null && this.gltf && !this.kidRigs[kid]) return false;
     return true;
   }
@@ -279,11 +290,16 @@ export class TrafficView {
 
   /** Whether everything is built: every master, every rig and `spares` copies of each. */
   get finished(): boolean {
-    return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (!this.nextVisitorRig() && this.nextKidRig() === undefined));
+    return this.masters.size === WANTED.length && !this.short && !this.copying && (!this.gltf || (!this.nextVisitorRig() && !this.nextUniform() && this.nextKidRig() === undefined));
   }
 
   nextVisitorRig(): string | undefined {
     return Object.keys(VISITOR_KINDS).find((k) => !this.rigs[k]);
+  }
+
+  /** The weather of a uniform Bev has not been dressed in yet. */
+  nextUniform(): RoleWeather | undefined {
+    return UNIFORMS.find((u) => !this.bevs.has(u.key))?.weather;
   }
 
   nextKidRig(): number | undefined {
@@ -305,6 +321,12 @@ export class TrafficView {
     if (!this.gltf) return false;
     const kind = this.nextVisitorRig();
     if (kind) return !!this.rigFor(kind);
+    const weather = this.nextUniform();
+    if (weather) {
+      this.bevIn(weather, this.gltf);
+      this.roles.dress('post', { weather: this.bevWeather }); // what the console says she has on is still what she has on
+      return true;
+    }
     const slot = this.nextKidRig();
     if (slot === undefined) return false;
     return !!this.kidRig(slot);
@@ -368,13 +390,29 @@ export class TrafficView {
     }
   }
 
+  /**
+   * Bev dressed for this weather: a figure for each of her three uniforms, made behind the start card and kept out of the scene (#1555). Fitted on
+   * the one figure as she set out, a change of uniform held one frame for half a second as the laptop, and its strap laid was a quarter of that.
+   */
+  bevIn(weather: RoleWeather, gltf: GLTF): BevRig {
+    const key = uniformKey(weather);
+    let bev = this.bevs.get(key);
+    if (!bev) {
+      const figure = new PostieFigure(gltf, this.scene, this.roles, weather);
+      figure.shelve(true);
+      bev = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
+      this.bevs.set(key, bev);
+    }
+    return bev;
+  }
+
   /** A visitor's rig, made the first time she comes. */
   rigFor(kind: string): VisitorRig | null {
     if (this.rigs[kind] || !this.gltf) return this.rigs[kind] ?? null;
     if (kind === 'post') {
       // The post's driver is Bev, dressed for the weather, with her satchel, and posed from what she is doing (postieView.ts, #122).
-      const figure = new PostieFigure(this.gltf, this.scene, this.roles);
-      this.rigs.post = { rig: figure.rig, figure, sitHips: figure.sitHips, mode: null };
+      this.rigs.post = this.bevIn(this.bevWeather, this.gltf);
+      this.rigs.post.figure.shelve(false);
       return this.rigs.post;
     }
     if (kind === 'tuner') {
@@ -549,10 +587,18 @@ export class TrafficView {
     if (post) this.rigs.post?.figure.afterRig(post);
   }
 
-  /** Dresses the post's driver for the weather ({ temperature, rain }): once a day, before she comes (trafficHost.ts). */
+  /** Dresses the post's driver for the weather ({ temperature, rain }): once a day, before she comes (trafficHost.ts), by bringing out the figure that wears it. */
   dressPostie(weather: RoleWeather): boolean {
-    this.rigFor('post'); // makes `rigs.post`, which it gives
-    return this.rigs.post?.figure.dress(weather) ?? false;
+    if (!this.gltf) return false;
+    const was = this.rigs.post;
+    const bev = this.bevIn(weather, this.gltf);
+    this.bevWeather = weather;
+    this.roles.dress('post', { weather }); // what she has on today, for the console
+    if (bev === was) return false;
+    was?.figure.shelve(true);
+    bev.figure.shelve(false);
+    this.rigs.post = bev;
+    return true;
   }
 
   /** Dresses the rolling road's tuner for the weather ({ temperature, rain }), as she sets off for the farm (rollingRoadHost.ts). */

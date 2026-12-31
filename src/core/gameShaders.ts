@@ -27,7 +27,7 @@ interface Drawn {
 interface Rider { rig: { root: Object3D } }
 
 /** The lane's bodies and riders, as their shaders are prepared. */
-interface LaneView { masters: Map<string, { object: Object3D }>, rigs: Record<string, Rider | undefined>, kidRigs: (Rider | undefined)[] }
+interface LaneView { masters: Map<string, { object: Object3D }>, rigs: Record<string, Rider | undefined>, kidRigs: (Rider | undefined)[], bevs?: Map<string, Rider> }
 
 /** What the shader step behind the card cost (#372, #1805), and in ms where it went (#2034). */
 export interface ShaderPrep {
@@ -118,7 +118,9 @@ export function prepareAheadShaders(g: ShaderGame): Promise<number> | null {
   for (const m of g.trafficHost.view.masters.values()) roots.push(m.object);
   // The visitors and the kids, built one a frame beside the scene's own pass (TrafficView.stockUp): one built after it had gone by was prepared
   // nowhere, so the first kid out in a plaid shirt linked three programs in play (#1950).
-  const riders = [...Object.values(g.trafficHost.view.rigs), ...g.trafficHost.view.kidRigs].flatMap((r) => (r ? [r.rig.root] : [])).filter((r) => !prepared.has(r));
+  // Bev is one in each of her uniforms, all but the one she has on kept out of the scene (#1555).
+  const { rigs, bevs, kidRigs } = g.trafficHost.view;
+  const riders = [...new Set([...Object.values(rigs), ...bevs?.values() ?? [], ...kidRigs])].flatMap((r) => (r ? [r.rig.root] : [])).filter((r) => !prepared.has(r));
   roots.push(...riders);
   // The effects, items and props made with the game or behind the card, kept out of the scene or hidden in it (start/propsAhead.ts, #1806),
   // so the first look at one links no program of its own: the dip's pieces, the bench's parts, the batteries, the lunch bags and the rest.

@@ -317,8 +317,8 @@ export class PostieFigure {
   declare floor: number;
   declare load: THREE.Object3D | null;
 
-  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
-  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0)) {
+  /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts); `weather` what she is first dressed for. */
+  constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0), weather: RoleWeather = {}) {
     this.scene = scene;
     this.roles = roles;
     this.rig = new CharacterRig(gltf, POSTIE.height);
@@ -327,7 +327,7 @@ export class PostieFigure {
     const bag = this.satchel.getObjectByName('bag');
     if (!bag) throw new TypeError('The satchel has no bag');
     this.bag = bag;
-    this.dress({});
+    this.dress(weather);
     this.sitHips = this.rig.measureHips('SitIdle', 0);
     this.standHips = this.rig.measureHips('Idle', 0);
     this.rig.play('Idle', { fade: 0 });
@@ -489,6 +489,13 @@ export class PostieFigure {
     this.parcel.visible = false;
     this.scene.add(this.rig.root);
     this.mode = null;
+  }
+
+  /** Kept out of the scene while she is in another of her uniforms (trafficView.ts `bevs`), so what waits costs no frame anything; or back in it, hidden. */
+  shelve(away: boolean): void {
+    this.hide();
+    if (away) this.scene.remove(this.rig.root, this.parcel);
+    else this.scene.add(this.parcel);
   }
 
   /** Where her root goes sat in the van's seat, and which way it faces, in the world. */
