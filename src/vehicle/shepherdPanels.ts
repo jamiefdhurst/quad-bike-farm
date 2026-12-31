@@ -104,7 +104,7 @@ export function addShepherdTank(root: THREE.Object3D, MAT: MatSet, paint: THREE.
   };
   const bare = new THREE.Mesh(shell, paint);
   // Its big capitals step down towards the front on both sides, over the front end of the band.
-  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.272, 0.074], BAND.y, BAND.z, [13, 4], places[i], 0.0040, s * BAND.slope), on(bare, s, [0.132, 0.161], 0.816, 0.106, [6, 6], places[2 + i], 0.0062)]; });
+  const flash = [1, -1].flatMap((s) => { const i = s > 0 ? 0 : 1; return [on(bare, s, [0.264, 0.074], BAND.y, BAND.z + 0.004, [13, 5], places[i], 0.0042, s * BAND.slope), on(bare, s, [0.132, 0.161], 0.816, 0.106, [6, 6], places[2 + i], 0.0062)]; });
   put(mergeGeometries(flash), material, root, 'tankFlash').userData.wearNookMax = NOOK;
   for (const s of [1, -1]) {
     const cover = covers.get(s);
