@@ -31,6 +31,9 @@ const mix = (a: Point, b: Point, u: number): Point => ({ x: lerp(a.x, b.x, u), y
 // head, then down onto it.
 const HELMET_LOW = { y: -0.36, z: 0.42, tilt: 0.5 }; // in front of her chest, the opening turned towards her
 const HELMET_HIGH = { y: 0.2, z: 0.05, tilt: -0.15 }; // up over her head, about to come down
+// With somebody close in front of her: over the back of her head already, tipped back, and brought on from there.
+const CLOSE_LOW = { y: 0.12, z: -0.2, tilt: -0.5 };
+const CLOSE_HIGH = { y: 0.18, z: -0.1, tilt: -0.3 };
 
 // Her left wrist, in metres from the middle of the helmet's rim in her own frame (x to her left); the right is the mirror. The IK aims the
 // wrist, and the fingers reach on past it, up towards what she holds.
@@ -60,10 +63,14 @@ function handAt(step: string | undefined, u: number, goggles: string, t: number)
 
 /**
  * The pose `t` seconds into putting it on. `p`: the headgear params. `goggles`: 'down' (she wears them over her eyes) or 'up'.
- * Returns { step, done, k (how much her arms are posed, 0..1), helmet: { y, z, tilt } (from where it sits worn), hand: {x, y, z} (her left
- * wrist from the rim's middle), goggles (0 up on the shell, 1 down over her eyes) }.
+ * `close`: 1 with somebody sat close in front of her, with no room for a helmet between them, so it starts over her head; 0 with nobody.
+ * Returns { step, done, k (how much her arms are posed, 0..1), helmet: { y, z, tilt } (from where it sits worn), hand: {x, y, z} (her
+ * left wrist from the rim's middle), goggles (0 up on the shell, 1 down over her eyes) }.
  */
-export function donPose(t: number, p: DonParams, goggles = 'down'): DonPose {
+export function donPose(t: number, p: DonParams, goggles = 'down', close = 0): DonPose {
+  const between = (a: HelmetAt, b: HelmetAt): HelmetAt => ({ y: lerp(a.y, b.y, close), z: lerp(a.z, b.z, close), tilt: lerp(a.tilt, b.tilt, close) });
+  const low = between(HELMET_LOW, CLOSE_LOW);
+  const high = between(HELMET_HIGH, CLOSE_HIGH);
   const ends = [p.donLift, p.donLift + p.donStrap, donLength(p)];
   const done = t >= ends[2];
   const i = done ? 2 : ends.findIndex((e) => t < e);
@@ -76,17 +83,17 @@ export function donPose(t: number, p: DonParams, goggles = 'down'): DonPose {
     const up = 0.45;
     if (u < up) {
       const s = smooth(u / up);
-      helmet = { y: lerp(HELMET_LOW.y, HELMET_HIGH.y, s), z: lerp(HELMET_LOW.z, HELMET_HIGH.z, s), tilt: lerp(HELMET_LOW.tilt, HELMET_HIGH.tilt, s) };
+      helmet = { y: lerp(low.y, high.y, s), z: lerp(low.z, high.z, s), tilt: lerp(low.tilt, high.tilt, s) };
     } else {
       const s = smooth((u - up) / (1 - up));
-      helmet = { y: lerp(HELMET_HIGH.y, 0, s), z: lerp(HELMET_HIGH.z, 0, s), tilt: lerp(HELMET_HIGH.tilt, 0, s) };
+      helmet = { y: lerp(high.y, 0, s), z: lerp(high.z, 0, s), tilt: lerp(high.tilt, 0, s) };
     }
   }
   // Her hands, moving from the last step's place to this one's over the first BLEND seconds of it.
   let hand = handAt(step, u, goggles, t);
   if (i > 0 && t - start < BLEND) hand = mix(handAt(DON_STEPS[i - 1], 1, goggles, start), hand, smooth((t - start) / BLEND));
-  // Her arms come up quickly to take it, and go back down at the end.
-  const k = done ? 0 : Math.min(smooth(t / 0.15), smooth((ends[2] - t) / 0.3));
+  // Her arms come up quickly to take it, and go back down at the end; slower from round somebody, as they go out past them on the way.
+  const k = done ? 0 : Math.min(smooth(t / lerp(0.15, 0.2, close)), smooth((ends[2] - t) / 0.3));
   const g = goggles === 'down' ? (i < 2 ? 0 : smooth((u - 0.15) / 0.6)) : 0;
   return { step: done ? null : step, done, k, helmet, hand: { ...hand }, goggles: done && goggles === 'down' ? 1 : g };
 }

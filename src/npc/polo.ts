@@ -374,6 +374,7 @@ export const GILET = {
   quilt: true, // quilted by its material (outfit.js giletMaterial)
   skinSmoothing: 1, // once: evened out more, her belly came through it as she leant to the bars
   unfoldRounds: 60, // and its folds smoothed out longer: in 25 rounds one under her bust stayed turned over
+  clearShorts: 0.022, // clear of her jeans at her hips, as a jumper is: sat down, her seat came out through its back above the hem
   armless: 0.35, // carried a little more by her body and shoulders than her arms (unarm): her arm's whole pull lifted the armhole with it, and none brought her side out through it
   roughness: 0.66, // a nylon shell, with a soft sheen that breaks up on the puffs (at 0.5 it shone like vinyl)
   // Two hip pockets, slanted welts low on her front either side, and sometimes a chest pocket on her left (`chestPocket`).
@@ -729,6 +730,9 @@ export const JUMPER_PUSHED_OVER_CARDIGAN = { ...JUMPER_PUSHED, ...OVER_CARDIGAN,
 // The wax jacket over a cardigan (and anything over that) the same: roomier, and clear of her shorts by more than a cardigan over a plaid is.
 export const COAT_OVER_CARDIGAN = { ...COAT, ease: 0.04, sleeveEase: 0.03, sleeveFlare: 0.029, clearShorts: 0.036 };
 
+// Over a gilet, which stands clear of her bottoms at her hips (GILET clearShorts), further out again, or the gilet came out through its back.
+export const COAT_OVER_GILET = { ...COAT, clearShorts: 0.036 };
+
 // Over a plaid's untucked tail, which stands clear of her shorts at her hips (PLAID clearShorts), it stands clear of them further.
 // Its bands too, down its fronts and round its neck: at 1.9 cm the plaid's front came out through an open one's bands at her waist.
 const OVER_PLAID = { ease: 0.022, hemEase: 0.03, clearShorts: 0.024, veeEase: 0.025, neckEase: 0.022 };
@@ -986,13 +990,26 @@ export function clearOf(
   const arm = (v: GarmentVert) => v.weights.reduce((s, [b, w]) => s + (/Arm|Hand/.test(body.boneNames[b]) ? w : 0), 0);
   const mine = (v: GarmentVert) => v.rest[1] <= from && arm(v) <= 0.3;
   const pushed = new Map<GarmentVert, number>(); // point -> how far it has been moved out so far
+  // The points in one place move as one: where a band is cut from the cloth above it each has its own, and one pushed without the other left a slit.
+  const place = (v: GarmentVert) => v.rest.map((x) => Math.round(x * 1e5)).join();
+  const twins = new Map<string, GarmentVert[]>();
+  for (const v of mesh.verts) {
+    if (!mine(v)) continue;
+    const at = twins.get(place(v));
+    if (at) at.push(v);
+    else twins.set(place(v), [v]);
+  }
+  const together = new Map<GarmentVert, GarmentVert[]>();
+  for (const at of twins.values()) for (const v of at) together.set(v, at);
   const push = (v: GarmentVert, n: V3, by: number) => {
     const room = most - (pushed.get(v) ?? 0);
     if (by <= 0 || room <= 0) return;
     const d = Math.min(by, room);
-    v.bind = add(v.bind, unskinDir(v.skin, scale(n, d)));
-    v.rest = applySkin(v.skin, v.bind);
-    pushed.set(v, (pushed.get(v) ?? 0) + d);
+    for (const w of together.get(v) ?? [v]) {
+      w.bind = add(w.bind, unskinDir(w.skin, scale(n, d)));
+      w.rest = applySkin(w.skin, w.bind);
+      pushed.set(w, (pushed.get(w) ?? 0) + d);
+    }
   };
   // Each point out from the shorts' face nearest it: their outside, not the strips turned in at their edges, which face up at the
   // waistband and pushed the cloth up rather than out.

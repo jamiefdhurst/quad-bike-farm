@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, RIBS, RUGBY, frontMiddle } from './polo.ts';
+import { buildTop, buildInset, buttonShape, slitShape, layOnCloth, poloFields, tuckSleeves, hiddenUnder, logoThread, POLO, JUMPER, JUMPER_PUSHED, COAT, SOFTSHELL, PLAID, PLAID_OVER, PLAID_OPEN, OVER_POLO, SHIRT, SHIRT_OVER, SHIRT_ROLLED, SHIRT_ROLLED_OVER, GILET, GILET_OVER_JUMPER, BOILER, cardiganCut, JUMPER_OVER_CARDIGAN, JUMPER_PUSHED_OVER_CARDIGAN, COAT_OVER_CARDIGAN, COAT_OVER_GILET, RIBS, RUGBY, frontMiddle } from './polo.ts';
 import { buildTie } from './tie.ts';
 import type { Tie } from './tie.ts';
 import { shirtButtonsUndone } from './outfits.ts';
@@ -596,6 +596,23 @@ function surfaceDistance(rig: OutfitRig, mesh: THREE.Mesh, centre: THREE.Vector3
 }
 
 /**
+ * A closed ring's radii (the last repeats the first) with none more than `over` past the middle one of itself and the two either side of it:
+ * where a ray passed over her ankle and met what is beyond, one or two points stood out of the ring as a spike. Nor more than RING_STEP past
+ * the one beside it: where a shaft's foot goes from the width of her foot to her ankle in one point, that point was a barb.
+ */
+function evenRing(radii: number[], over: number): number[] {
+  const n = radii.length - 1;
+  const ring = radii.slice(0, n).map((r, i) => {
+    const near = [-2, -1, 0, 1, 2].map((k) => radii[(i + k + n) % n]).sort((a, b) => a - b);
+    return Math.min(r, near[2] + over);
+  });
+  // Twice round each way, as a low point holds down those after it past the join.
+  for (let i = 1; i < 2 * n; i++) ring[i % n] = Math.min(ring[i % n], ring[(i - 1) % n] + RING_STEP);
+  for (let i = 2 * n - 1; i > 0; i--) ring[(i - 1) % n] = Math.min(ring[(i - 1) % n], ring[i % n] + RING_STEP);
+  return [...ring, ring[0]];
+}
+
+/**
  * A shell that follows the body around a line from `a` to `b` (root space).
  * At each fraction t in `rings`, rays find the body's outline around the line
  * and `offset(t, radius)` gives the shell's radius there. Angles in `skip`
@@ -609,10 +626,10 @@ function fittedShell(
   rings: number[],
   offset: (t: number, r: number) => number,
   {
-    segments = 20, skip = null, only = null, toward = null, capEnd = false, fallback = 0.04, reach = 0.3, outermost = false,
+    segments = 20, skip = null, only = null, toward = null, capEnd = false, fallback = 0.04, reach = 0.3, outermost = false, even = null,
   }: {
     segments?: number, skip?: number | null, only?: number | null, toward?: THREE.Vector3 | null, capEnd?: boolean, fallback?: number, reach?: number,
-    outermost?: boolean,
+    outermost?: boolean, even?: number | null,
   } = {},
 ): THREE.BufferGeometry {
   const axis = b.clone().sub(a).normalize();
@@ -633,9 +650,11 @@ function fittedShell(
   const positions: number[] = [];
   const rows = rings.map((t) => {
     const centre = a.clone().lerp(b, t);
-    return angles.map((ang) => {
-      const dir = u.clone().multiplyScalar(Math.cos(ang)).addScaledVector(v, Math.sin(ang));
-      const r = offset(t, surfaceDistance(rig, mesh, centre, dir, reach, outermost) ?? fallback);
+    const dirs = angles.map((ang) => u.clone().multiplyScalar(Math.cos(ang)).addScaledVector(v, Math.sin(ang)));
+    const radii = dirs.map((dir) => offset(t, surfaceDistance(rig, mesh, centre, dir, reach, outermost) ?? fallback));
+    const ring = even === null ? radii : evenRing(radii, even);
+    return dirs.map((dir, i) => {
+      const r = ring[i];
       const p = centre.clone().addScaledVector(dir, r);
       positions.push(p.x, p.y, p.z);
       return positions.length / 3 - 1;
@@ -1074,6 +1093,9 @@ function drawBody(rig: OutfitRig, legs: number | null, gloves: boolean): void {
   geo.setDrawRange(0, drawn.length);
 }
 
+const RING_EVEN = { shaft: 0.006, foot: 0.002 }; // m a point of a welly may stand out past those about it in its ring
+const RING_STEP = 0.012; // m, and past the one beside it
+
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
 function addWellies(rig: OutfitRig, color: string, socks: string | null | undefined = null): void {
   const mesh = bodyMesh(rig);
@@ -1089,7 +1111,7 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
     const end = ankle.clone().addScaledVector(ankle.clone().sub(knee).normalize(), 0.065);
     // Flared at the top; widening again at the bottom to meet the boot foot. Short reach so the other leg isn't caught; outermost so the
     // jeans hem tucks inside.
-    let geo = fittedShell(rig, mesh, knee, end, [0.24, 0.3, 0.45, 0.6, 0.75, 0.88, 0.95, 1.0], wellyShaft, { segments: 16, fallback: 0.05, reach: 0.1, outermost: true });
+    let geo = fittedShell(rig, mesh, knee, end, [0.24, 0.3, 0.45, 0.6, 0.75, 0.88, 0.95, 1.0], wellyShaft, { segments: 16, fallback: 0.05, reach: 0.1, outermost: true, even: RING_EVEN.shaft });
     if (socks) {
       const rubber = geo.toNonIndexed();
       const c = new THREE.Color(color);
@@ -1115,6 +1137,7 @@ function addWellies(rig: OutfitRig, color: string, socks: string | null | undefi
         segments: 14,
         capEnd: true,
         fallback: 0.035,
+        even: RING_EVEN.foot,
       }),
       mat,
     );
@@ -3840,7 +3863,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     hideUnder(outer, suit);
   }
   if (suit) addCollar(rig, suit, [suit], outfit.overalls, POINT_COLLAR, 'boilerCollar');
-  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : COAT) : null; // roomier over a cardigan (#868)
+  const coat = layers.includes('coat') ? addCoat(rig, outfit.coat, gilet ?? jumper ?? top, cardigan ? COAT_OVER_CARDIGAN : gilet ? COAT_OVER_GILET : COAT) : null; // roomier over a cardigan (#868)
   if (coat && gilet && (jumper ?? top)) {
     // Her sleeves come out of the gilet's armholes into the coat's sleeves: tucked inside them, and hidden where either covers them.
     tuckUnder(jumper ?? top, coat);

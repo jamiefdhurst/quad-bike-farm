@@ -100,6 +100,7 @@ const REFIND = 20; // ticks between searches of a scene child for its small part
 /** Left-out parts are moved to this layer, which the camera does not draw (nor the sun's shadow pass): nothing else in the game uses layers or
  * is told about it, so a part it toggles with `visible` (a bowl, a tarp, a halo) is not fought over. */
 export const SPECK_LAYER = 1;
+const SPECK_MASK = 1 << SPECK_LAYER;
 
 /** 0 near, 1 beyond the detail distance, 2 beyond the shadow distance; `was` gives the margin. A distance of 0 switches that level off. */
 export function detailLevel(distance: number, params: Pick<GraphicsParams, 'shadowDistance' | 'vehicleDetailDistance'>, was = 0): number {
@@ -507,6 +508,7 @@ export class FarDetail {
           const c = this.centre.copy(s.center).applyMatrix4(m.matrixWorld);
           points = pointsAcross(s.radius * m.matrixWorld.getMaxScaleOnAxis(), Math.hypot(c.x - position.x, c.y - y, c.z - position.z), scale);
         }
+        p.off = m.layers.mask === SPECK_MASK; // read off the mesh, as it may have been left out under another scene child: a girl far off getting on a quad
         const off = isSpeck(points, threshold, p.off && !fresh);
         if (off !== p.off) {
           m.layers.set(off ? SPECK_LAYER : 0);

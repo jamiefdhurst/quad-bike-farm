@@ -86,6 +86,8 @@ export interface PillionGirl {
   fidgetTimer: number;
   fidget: { type: string, t: number, side: number } | null | undefined;
   sideAngle: number;
+  donning?: unknown;
+  fidgetFits?(type: string): boolean;
   params: { sideSaddleTwist: number };
   /** Puts her feet where they go on this seat (companionHayRide.ts), for her hands to lie on her thighs as they will be. */
   poseCarFeet?(): void;
@@ -155,6 +157,7 @@ export class PillionPose {
   declare nap: number;
   declare napSide: number;
   declare throttleReach: number;
+  declare upright: number;
 
   constructor(companion: PillionGirl, params: typeof DEFAULT_PILLION_PARAMS = { ...DEFAULT_PILLION_PARAMS }) {
     this.companion = companion;
@@ -176,6 +179,7 @@ export class PillionPose {
     this.lookBack = 0; // how much she's looking at you looking back at her
     this.nap = 0; // 0..1: her head down on your shoulder and her grip going slack (backNap.js)
     this.napSide = 1; // which shoulder it's on: 1 her left, -1 her right
+    this.upright = 0; // 0..1: sat up off you, both hands on the helmet she is putting on
     this.throttleReach = 0; // 0..1: her right hand going round you to your throttle grip (throttleGrab.js)
   }
 
@@ -256,10 +260,15 @@ export class PillionPose {
     const f = c.fidget;
     let freeSide = 0;
     let free = 0;
-    if (f && !rider && Math.abs(quad.forwardSpeed) < 1 && (f.type === 'arm' || f.type === 'stretch')) {
+    if (f && !rider && Math.abs(quad.forwardSpeed) < 1 && (f.type === 'arm' || f.type === 'stretch') && (c.fidgetFits?.(f.type) ?? true)) {
       free = smooth(Math.min(1, f.t / 0.3)) * smooth(Math.min(1, (1 - f.t) / 0.3));
       freeSide = f.type === 'stretch' ? 0 : f.side;
     }
+    if (c.donning) {
+      free = 1; // both on her helmet: she sits up from whoever is in front to put it on
+      freeSide = 0;
+    }
+    this.upright = clamp(this.upright + (c.donning ? blend : -blend), 0, 1);
     const follow = Math.min(1, (dt * 3) / Math.max(0.01, p.gripBlendTime));
     for (const a of this.arms) {
       let want = 1;
@@ -286,7 +295,7 @@ export class PillionPose {
     this.updateHead(dt, rider);
     // She sinks into the seat a little as she's squashed down, and shuffles up to you.
     c.root.position.y += this.dynamics.heave.x * 0.4;
-    c.root.position.z += p.hugSlide * smooth(this.together);
+    c.root.position.z += p.hugSlide * smooth(this.together) * (1 - smooth(this.upright));
   }
 
   /** Glances about while riding behind you, and looks at you when you look back at her. */
@@ -345,7 +354,7 @@ export class PillionPose {
     // and with the braking, slumping as the bumps squash her.
     const roll = (d.roll.x + this.head.lean * (1 - lb)) * W;
     // She sits up off your back to look at you when you turn round.
-    const pitch = (d.pitch.x + hold * p.hugLean * (1 - 0.6 * lb) - d.heave.x * p.bounceSlump + nap * 0.2) * W;
+    const pitch = (d.pitch.x + hold * p.hugLean * (1 - 0.6 * lb) * (1 - smooth(this.upright)) - d.heave.x * p.bounceSlump + nap * 0.2) * W;
     // Side-saddle her hips are turned to one side (companion.sideAngle); the back twists round to face forward again.
     const twist = -this.companion.sideAngle * this.companion.params.sideSaddleTwist * W;
     for (const [name, share] of SPINE) {
