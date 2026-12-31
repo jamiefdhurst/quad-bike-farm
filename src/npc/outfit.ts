@@ -3637,6 +3637,16 @@ function addBottom(rig: BodyRig, color: string | null | undefined, coat = false,
 // through it there (from 3 cm over it they still showed); behind her only well over it, as the hem rides up when she leans and left a hole.
 const UNDER_HEM = { front: -0.015, behind: 0.03 };
 
+/** How high a hem's points are beside `p`: the nearest of them, looked at from above. */
+function beside(hem: V3[], p: V3): number {
+  let near = Infinity, at = Infinity;
+  for (const h of hem) {
+    const d = (h[0] - p[0]) ** 2 + (h[2] - p[2]) ** 2;
+    if (d < near) (near = d), (at = h[1]);
+  }
+  return at;
+}
+
 /**
  * Her bottoms left undrawn above the hem of a jumper over them (#2302): leant over a quad's bars, they came out through it at her side as
  * her thigh lifted. The same mesh with fewer of its triangles, so putting a jumper on doesn't build them again.
@@ -3648,14 +3658,7 @@ function hideBottom(bottom: Made | null, jumper: Made | null): void {
   if ((bottom.hiddenKey ?? null) === key) return;
   const hem = jumper?.built ? jumper.built.shell.verts.filter((v) => v.edge === 'hem').map((v) => v.rest) : [];
   const middle = hem.reduce((n, h) => n + h[2], 0) / hem.length; // her front is +z
-  const above = verts.map(({ rest: [x, y, z] }) => {
-    let near = Infinity, at = Infinity;
-    for (const h of hem) {
-      const d = (h[0] - x) ** 2 + (h[2] - z) ** 2;
-      if (d < near) (near = d), (at = h[1]);
-    }
-    return y > at + (z > middle ? UNDER_HEM.front : UNDER_HEM.behind);
-  });
+  const above = verts.map(({ rest }) => rest[1] > beside(hem, rest) + (rest[2] > middle ? UNDER_HEM.front : UNDER_HEM.behind));
   bottom.mesh.geometry.setIndex(tris.filter((t) => !t.every((i) => above[i])).flat());
   bottom.hiddenKey = key;
 }
@@ -3952,7 +3955,7 @@ function wearBody(rig: BodyRig, outfit: Outfit): void {
     const tucked = !(feet.trainers && outfit.wellies);
     // Under a coat or a jumper tied round her waist (#186), the seat hangs no further off her than they do.
     const covered = !!outfit.coat || !!outfit.jumperTied;
-    hideBottom(wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked)), jumper);
+    hideBottom(wear(rig, 'shorts', [outfit.shorts, covered, kind, tucked], () => addBottom(rig, outfit.shorts, covered, kind, tucked)), gilet ? null : jumper); // (a gilet hides the jumper's tail, and they show under it)
   }
   settleTops(fittingOf(rig));
 }
@@ -4026,6 +4029,25 @@ function closesAt(layer: Made): number | null {
 const VEE_CLEAR = -0.011; // from this far above where a layer's front closes (m), the placket of the top under it is behind it (#1657;
 // 3 mm until #2302: a shirt over a smaller bust narrows more slowly there, and a row of the placket showed through it)
 
+// From how far under a gilet's hem what is inside it is left undrawn (a jumper over a cardigan ends 2 mm below it), to how far up (m): past its
+// skirt, to where hiddenUnder has what is under it.
+const IN_SKIRT = { under: 0.012, up: 0.12 };
+
+/**
+ * Which points of a top's tail are inside a gilet's skirt: above its hem beside them (or only just below it), and not her sleeves', which
+ * hang by it. Sat down the skirt goes some of the way with her thighs and the tail doesn't, so it came out through it all round, just above
+ * the hem (after #2416). Stood further out for it, the gilet opened holes.
+ */
+function insideSkirt(tail: GarmentMesh, skirt: GarmentMesh, data: DressBody | undefined): boolean[] {
+  const hem = skirt.verts.filter((v) => v.edge === 'hem').map((v) => v.rest);
+  const arm = (data?.boneNames ?? []).map((n) => /Arm|Hand/.test(n));
+  return tail.verts.map(({ rest, weights }) => {
+    if (weights.reduce((s, [b, w]) => s + (arm[b] ? w : 0), 0) > 0.3) return false;
+    const over = rest[1] - beside(hem, rest);
+    return over > -IN_SKIRT.under && over < IN_SKIRT.up;
+  });
+}
+
 /**
  * The triangles of a top worn under a jumper, a wax jacket or a second polo that it hides, left undrawn (polo.js, hiddenUnder):
  * wholly under any of the layers' cloth, they can't be seen, and where a corner pushed them a few millimetres through it they showed
@@ -4045,6 +4067,8 @@ function hideUnder(piece: Made | null, ...layers: (Made | null)[]): void {
   const shell = built.shell;
   // Dungarees' straps are edges all along (so what is under them stays drawn) but hide under a layer as the rest of them does (#870).
   const hidden = over.map((l) => hiddenOnce(top, 'shell', l, () => hiddenUnder(shell, l.built.shell, top.hideEdges ? { ownEdges: false } : undefined)));
+  // (not dungarees': they are her bottoms too, with nothing under them to see instead)
+  for (const l of over) if (l.spec && 'skirt' in l.spec && l.spec.quilt && !top.hideEdges) hidden.push(hiddenOnce(top, 'tail', l, () => insideSkirt(shell, l.built.shell, top.data)));
   const covered = (i: number): boolean => hidden.some((h) => h[i]);
   // In the strip turned in at a sleeve's edge, two of three covered is enough: a point alone in the crease between her arm and her side,
   // where the cloth nearest it is the layer's side rather than its sleeve, was left drawn among hidden ones, a sliver inside the
@@ -4090,7 +4114,7 @@ function shapeKey(piece: Made | null | undefined): string | null {
   return piece.shaped?.length ? `${piece.gen}(${piece.shaped.join(';')})` : `${piece.gen}`;
 }
 
-const KEPT_SHAPES = 48; // the most a piece remembers of its tucks and of what it hides under each layer (three kinds each), the oldest let go first (#1761)
+const KEPT_SHAPES = 48; // the most a piece remembers of its tucks and of what it hides under each layer (four kinds each), the oldest let go first (#1761)
 
 function remember<V>(map: Map<string, V>, key: string, value: V): void {
   map.set(key, value);
