@@ -48,7 +48,7 @@ export function addHartleyCastings(root: THREE.Object3D, M: HartleyMats): void {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + 0.26; bolts.push(boltHead([Math.cos(a) * 0.184, 0.560 + Math.sin(a) * 0.184, -1.082], [Math.cos(a) * 0.184, 0.560 + Math.sin(a) * 0.184, -1.0945], 0.0088)); }
   bolts.push(turned([0, 0.372, 0.030], [0, -9, 0.030], [[0.022, 0], [0.022, 0.012], [0.012, 0.014], [0.012, 0.026], [0.0001, 0.026]], 8), boltHead([0, 0.420, -0.520], [0, 0.378, -0.520], 0.016)); // the drain plugs
   // The top cover the levers stand on, the steering's box under the cowl, and the lift's cover under the seat with the bolts round them.
-  const covers = [box(0.236, 0.050, 0.300, 0, 0.768, -0.430, 0.008), box(0.190, 0.028, 0.205, 0, 0.800, -0.400, 0.006), box(0.180, 0.150, 0.250, 0, 0.810, 0.045, 0.014), box(0.320, 0.020, 0.260, 0, 0.752, 0.010, 0.004), turned([0, 0.870, 0.0876], [0, 0.870 + Math.cos(0.75), 0.0876 - Math.sin(0.75)], [[0.060, 0], [0.050, 0.030], [0.035, 0.050], [0.035, 0.152], [0.0001, 0.152]], 16)];
+  const covers = [box(0.236, 0.050, 0.300, 0, 0.768, -0.430, 0.008), box(0.190, 0.028, 0.205, 0, 0.800, -0.400, 0.006), box(0.180, 0.150, 0.250, 0, 0.810, 0.045, 0.014), box(0.320, 0.020, 0.260, 0, 0.752, 0.010, 0.004), turned([0, 0.870, 0.0876], [0, 0.870 + Math.cos(0.75), 0.0876 - Math.sin(0.75)], [[0.060, -0.048], [0.060, 0], [0.050, 0.030], [0.035, 0.050], [0.035, 0.152], [0.0001, 0.152]], 16)];
   for (const s of [1, -1]) for (const z of [-0.310, -0.390, -0.470, -0.550]) bolts.push(boltHead([s * 0.106, 0.790, z], [s * 0.106, 0.8010, z], 0.0078));
   for (const s of [1, -1]) for (const z of [-0.085, 0.105]) bolts.push(boltHead([s * 0.140, 0.760, z], [s * 0.140, 0.7710, z], 0.0085));
   put(merged(covers), M.grey, root);
@@ -164,7 +164,7 @@ export function addHartleyAxle(root: THREE.Object3D, M: HartleyMats): void {
     const D = HARTLEY_RODS.drag.map(F);
     bolts.push(bentTube(D, 0.0130, { bend: 0.20, steps: 3, radial: 8 }), turned(D[0], D[1], [[0.0185, 0.018], [0.0185, 0.070], [0.0130, 0.074]], 10), turned(D[2], D[1], [[0.0001, -0.012], [0.0215, -0.010], [0.0215, 0.018], [0.0175, 0.024], [0.0175, 0.075], [0.0130, 0.080]], 10));
     const arm = HARTLEY_RODS.arm.map(F);
-    bolts.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.020, 0.168], [0.020, 0.190], [0.0001, 0.191]], 14), boltHead(F([0.264, 0.650, -0.075]), F([0.238, 0.650, -0.075]), 0.011));
+    bolts.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.031, 0.168], [0.031, 0.194], [0.0001, 0.198]], 14), boltHead(F([0.264, 0.650, -0.075]), F([0.238, 0.650, -0.075]), 0.011));
     // The radius rod: flat and deep at the axle, round where it reaches the gearbox.
     const R = HARTLEY_RODS.radius.map(F);
     bolts.push(bentTube(R, (t) => 0.0260 - 0.0105 * t, { bend: 0.10, steps: 3, radial: 8 }), box(0.052, 0.062, 0.100, R[0][0], R[0][1] - 0.004, R[0][2] - 0.012, 0.006), turned(R[2], [s * 0.10, R[2][1], R[2][2] - 0.02], [[0.0001, -0.022], [0.026, -0.018], [0.026, 0.018], [0.020, 0.024], [0.020, 0.080]], 12));

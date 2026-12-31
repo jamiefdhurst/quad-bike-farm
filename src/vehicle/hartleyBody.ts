@@ -4,7 +4,7 @@
 // photos of others. Heights are off the ground as it stands in play, its body down on its springs by HARTLEY_STOOD, and tractorModel.ts lifts all of it by that;
 // what the game has fixed (MF_STEERING, the seat's anchor, the linkage's ends) is in the body's own frame and says so. +z is forward, +x the driver's left.
 //
-// The game's steering wheel is 13 cm lower and 8 cm further forward against the body than the real one, and stays: so the back of the bonnet and the cowl are
+// The game's steering wheel is 10 cm lower and 8 cm further forward against the body than the real one, and stays: so the back of the bonnet and the cowl are
 // drawn that much further forward (`aft`), or the wheel would turn inside them.
 import type { Vec3 } from './detail/moulded.ts';
 

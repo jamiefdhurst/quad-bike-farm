@@ -67,7 +67,7 @@ describe('the tractor’s fittings', () => {
           tried++;
           const { depth, what } = rest.depth(tyre.localToWorld(new THREE.Vector3().fromBufferAttribute(pos, i)));
           const key = `${w.name} in ${what}, ${how} at ${side}`;
-          if (depth > 0.003) { into.set(key, Math.max(depth, into.get(key) ?? 0)); if(process.env.WHERE) into.set(key+' '+tyre.localToWorld(new THREE.Vector3().fromBufferAttribute(pos, i)).toArray().map(v=>v.toFixed(3)), depth); }
+          if (depth > 0.003) { into.set(key, Math.max(depth, into.get(key) ?? 0)); }
         }
       }
     }
@@ -112,6 +112,19 @@ describe('the tractor’s fittings', () => {
       if (Math.abs(p.x) > 0.46) near = Math.min(near, Math.hypot(p.y - wheel.y, p.z - wheel.z) - 0.585);
     }
     expect(near).toBeGreaterThan(0.02);
+  });
+
+  it('keeps its radiator inside the nose, which is narrower lower down', () => {
+    const [nose, radiator] = ['nose', 'radiator'].map(part);
+    const widest = (o, s, y) => {
+      let far = 0;
+      for (let z = 0.94; z < 1.03; z += 0.004) {
+        const hit = new THREE.Raycaster(new THREE.Vector3(s, y + HARTLEY_STOOD, z), new THREE.Vector3(-s, 0, 0)).intersectObject(o)[0];
+        far = Math.max(far, hit ? hit.point.x * s : 0);
+      }
+      return far;
+    };
+    for (const s of [1, -1]) for (const y of [0.535, 0.560, 0.600, 0.660]) expect(widest(nose, s, y) - widest(radiator, s, y), `at ${y}, side ${s}`).toBeGreaterThan(0);
   });
 
   it('closes the ball of each lever over its end, and stands the pod’s post on the cowl', () => {
