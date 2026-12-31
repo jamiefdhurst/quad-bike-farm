@@ -84,7 +84,7 @@ export const FARM = {
     },
     {
       q: 'What are the weeds growing round the yard, the line-up and the pit?',
-      a: `The ones a British farm grows wherever the mower and the sprayer don't reach: stinging nettles, upright clumps of square stems with pairs of toothed, pointed leaves all the way up, the top ones small and drooping; broad-leaved docks, a rosette of long leaves lying out from the root, some gone red, with a rusty seed spike; tufts of rough grass; the odd spear thistle; and cow parsley along the lanes and up at the pit's gate. They grow at the foot of the yard's walls, behind the line-up's sleepers, round the pit's relics and its lane entrance, at the old gateposts and round the roller in the fields, each turned and sized its own way.`,
+      a: `The ones a British farm grows wherever the mower and the sprayer don't reach: stinging nettles, upright clumps of square stems with pairs of toothed, pointed leaves all the way up, the side veins sunk into every leaf; broad-leaved docks, a rosette of long leaves lying out from the root, some gone red, with a rusty seed spike; tufts of rough grass; the odd spear thistle; and cow parsley along the lanes and up at the pit's gate, ferny leaves at its foot and flat heads made of many little white ones. They grow at the foot of the yard's walls, behind the line-up's sleepers, round the pit's relics and its lane entrance, at the old gateposts and round the roller in the fields, each turned and sized its own way.`,
       tip: 'Nettles, docks, grass, thistles and cow parsley grow wherever the mower doesn\'t reach: the yard\'s walls, the line-up, the pit and the lanes.',
     },
     {
