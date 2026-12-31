@@ -210,6 +210,12 @@ function cupHole(rows: readonly Vec3[][]): THREE.BufferGeometry[] {
   return [g.toNonIndexed(), netSkin(facing(ring, [0, 1, 0]))];
 }
 
+/** A short round bar with its ends closed. */
+const capped = (a: Vec3, b: Vec3, r: number): THREE.BufferGeometry => {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  return turned(a, b, [[0.0005, 0], [r, 0.001], [r, long - 0.001], [0.0005, long]], 10);
+};
+
 function addWings(root: THREE.Object3D, M: YakMats): void {
   const W = YAK_WING;
   const zs = [0.729, 0.745, 0.855, 0.946, 1.0, 1.053, 1.12, 1.19, 1.25, 1.306];
@@ -232,6 +238,7 @@ function addWings(root: THREE.Object3D, M: YakMats): void {
   })];
   put(both(merged([
     ...cupHole(rows), moulded(front, [0, 0, 1], { edges: ['last'], back: 0.02 }), wallBack(front, 'start', 1.24),
+    capped([0.6185, 0.763, 1.3015], [onLine(side, 0.972) - 0.0035, 0.972, 1.3015], 0.0055), // the rounded corner its two skins meet in
   ])), M.paint, root, 'frontBody');
   // The cup holder let in to each wing's top by the dash: a deep dark well with a lip round it, and the black web shutting the wing's back edge to the dash.
   put(both(turned(CUP, [CUP[0], CUP[1] + 1, CUP[2] + 0.13], [[0.0475, -0.004], [0.049, 0.002], [0.0465, 0.0045], [0.0425, 0.003], [0.040, -0.006], [0.037, -0.062], [0.033, -0.066], [0.0005, -0.066]], 24)), M.dark, root);

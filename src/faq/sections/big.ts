@@ -458,6 +458,13 @@ export const BIG = {
           they are pulling). You can't walk through them either. Quads and the tractor still pass through an empty trailer if you drive them into it.`,
     },
     {
+      q: "What are the levers and knobs on the Yak's dash?",
+      a: `They are on the black plate in the middle, with their names printed by them. Nearest you is the F / N / R lever (<kbd>B</kbd>), and beside it the shorter
+          range lever, H and L. The two round knobs are 4WD (part of <kbd>G</kbd>, which steps from 2WD to 4WD to 4WD low) and the diff lock (<kbd>U</kbd>): up is off,
+          down is on, and a symbol by each lights while it is in. Over them are the light switch (<kbd>P</kbd>), the bed's tipper (<kbd>T</kbd>) and the red hazard
+          switch (<kbd>=</kbd>). The hand brake is by your right hip, and the fuel cap is under it, in the box below the seat.`,
+    },
+    {
       q: "Can I carry things in the Yak's bed?",
       a: `Yes. Hold a jerry can, the toolbox, the jump leads or a bottle, look into the bed and press <kbd>E</kbd> (the bed has to be down). It holds six.
           They ride along, and you pick one up again the same way as from the floor. Tip the bed (<kbd>T</kbd>, stopped) and everything slides out of the back.`,

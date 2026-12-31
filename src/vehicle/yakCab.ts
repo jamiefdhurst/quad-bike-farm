@@ -60,12 +60,12 @@ export function addYakCab(root: THREE.Object3D, M: YakMats): void {
   // The front hoop off the mudguards, the rear one off the sills, the rails between with their sleeves, and a pad bolted down at each foot.
   const onGuard = (g: THREE.BufferGeometry, s: number): THREE.BufferGeometry => g.rotateX(0.565).translate(s * P.x, 0.902, legZ(0.902)); // lying on the mudguard's slope
   const feet = [1, -1].flatMap((s) => [
-    onGuard(box(0.080, 0.024, 0.095, 0, -0.007, 0, 0.003), s), rod([s * P.x, 1.345, legZ(1.345)], [s * P.x, 1.377, legZ(1.377)], P.r + 0.004, 12), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
+    onGuard(box(0.080, 0.036, 0.095, 0, -0.013, 0, 0.003), s), rod([s * P.x, 1.345, legZ(1.345)], [s * P.x, 1.377, legZ(1.377)], P.r + 0.004, 12), turned([s * R.x, R.foot, R.z], [s * R.x, 1, R.z], [[0.040, 0.008], [0.040, 0.018], [R.r + 0.004, 0.030], [R.r + 0.001, 0.045]], 14),
     rod([s * C.rail.x, P.head[0], P.head[1]], [s * C.rail.x, R.top, R.z], C.rail.r, 12),
     rod([s * C.rail.x, R.top, R.z + 0.020], [s * C.rail.x, R.top, R.z + 0.135], C.rail.r + 0.004, 12), rod([s * C.rail.x, P.head[0], P.head[1] - 0.02], [s * C.rail.x, P.head[0], P.head[1] - 0.10], C.rail.r + 0.0035, 12),
     box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.046, 0.002), box(0.050, 0.064, 0.012, s * C.rail.x, R.top, R.z + 0.062, 0.002), // the clamp's two halves
   ]);
-  put(merged([hoop([P.x, 0.80, legZ(0.86) + 0.035], [P.x, P.head[0], P.head[1]], P.r, 0.13), hoop([R.x, R.foot, R.z], [R.x, R.top, R.z], R.r, 0.12), ...feet]), M.frame, root, 'cage');
+  put(merged([hoop([P.x, 0.886, legZ(0.886)], [P.x, P.head[0], P.head[1]], P.r, 0.13), hoop([R.x, R.foot, R.z], [R.x, R.top, R.z], R.r, 0.12), ...feet]), M.frame, root, 'cage');
   // The bars across the rear hoop: the one the belts hang from, and the two the seat's back is bolted to, with its ribbed black panel.
   const bars = [[1.45, 0.017], [1.135, 0.019], [0.80, 0.019]].map(([y, r]) => rod([-R.x, y, R.z], [R.x, y, R.z], r, 10));
   const pads: THREE.BufferGeometry[] = [];

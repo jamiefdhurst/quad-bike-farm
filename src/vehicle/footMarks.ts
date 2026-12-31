@@ -57,13 +57,14 @@ export function addFootMarks(root: THREE.Object3D, { seats, matTop, rear = null 
   }
 }
 
-/** Where both feet go on the floor in front of a seat: the middle of the two, how far apart, and how her knees lie (npc/carFeet.ts FootMarks). */
-export interface FloorFeet { x: number; z: number; apart: number; kneesOut: number; kneesOver?: number }
+/** Where both feet go on the floor in front of a seat: the middle of the two, how far apart, how her knees lie (npc/carFeet.ts FootMarks), and on pedals how far up and tipped back her toes are. */
+export interface FloorFeet { x: number; z: number; apart: number; kneesOut: number; kneesOver?: number; up?: number; tilt?: number }
 
 /** Marks for both feet of the seat whose anchor is `anchor`, on the floor at `y`: for a cab whose seats each have their own room (the Crag's, #2330). */
-export function addFloorMarks(root: THREE.Object3D, anchor: string, { x, z, apart, kneesOut, kneesOver }: FloorFeet, y: number): void {
-  Object.assign(mark(root, footMarkName(anchor, 'L'), x + apart, y, z).userData, { kneesOut, kneesOver });
-  mark(root, footMarkName(anchor, 'R'), x - apart, y, z);
+export function addFloorMarks(root: THREE.Object3D, anchor: string, { x, z, apart, kneesOut, kneesOver, up = 0, tilt = 0 }: FloorFeet, y: number): void {
+  const feet = [mark(root, footMarkName(anchor, 'L'), x + apart, y + up, z), mark(root, footMarkName(anchor, 'R'), x - apart, y + up, z)];
+  for (const foot of feet) foot.rotation.x = -tilt;
+  Object.assign(feet[0].userData, { kneesOut, kneesOver });
 }
 
 /** The driver's marks, on the pads of the clutch and the accelerator (cabModel.ts addPedals, which must be built first). */

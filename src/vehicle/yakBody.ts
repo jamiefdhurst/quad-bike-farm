@@ -77,7 +77,7 @@ export const YAK_FLARES: Record<'front' | 'rear', { top: readonly Pt[]; lip: rea
   front: {
     top: [[1.284, 0.802], [1.21, 0.838], [1.135, 0.873], [1.029, 0.940], [0.895, 0.960], [0.789, 0.941], [0.684, 0.893], [0.656, 0.833], [0.630, 0.680], [0.596, 0.560], [0.561, 0.440]],
     lip: [[1.281, 0.705], [1.205, 0.706], [1.13, 0.742], [1.046, 0.784], [0.90, 0.803], [0.786, 0.788], [0.722, 0.715], [0.690, 0.642], [0.645, 0.575], [0.612, 0.505], [0.578, 0.440]],
-    in: 0.615, out: 0.772, bolts: [0.2, 0.56],
+    in: 0.615, out: 0.772, bolts: [0.09, 0.56],
   },
   // The tyres are 5 cm taller over the axle than the real one's and the springs let the bed 9 cm down on them, so the lips are 4 cm higher than the photos'.
   rear: {
@@ -142,9 +142,9 @@ export const YAK_TAIL = { y: 0.672, z: -1.575, x: 0.535, plateW: 1.24, housing: 
 /** The tow hitch under the tailgate: a receiver plate and a ball. */
 export const YAK_HITCH = { y: 0.42, z: -1.6 };
 
-/** Where the girls' feet go in each seat, on the floor (npc/carFeet.ts). */
+/** Where the girls' feet go in each seat (npc/carFeet.ts): on the floor, near enough that her shins don't lean through her wellies, and at the wheel on the two pedals. */
 export const YAK_FEET: Record<string, FloorFeet> = {
-  riderAnchor: { x: -0.34, z: 0.40, apart: 0.1, kneesOut: 0.06 },
-  seatMid: { x: 0, z: 0.40, apart: 0.08, kneesOut: 0.02 },
-  seatLeft: { x: 0.34, z: 0.40, apart: 0.1, kneesOut: 0.04 },
+  riderAnchor: { x: -0.355, z: 0.42, apart: 0.075, kneesOut: 0.06, up: 0.065, tilt: 0.6 },
+  seatMid: { x: 0, z: 0.34, apart: 0.08, kneesOut: 0.02, up: 0.03, tilt: 0.35 },
+  seatLeft: { x: 0.34, z: 0.34, apart: 0.1, kneesOut: 0.04, up: 0.03, tilt: 0.35 },
 };

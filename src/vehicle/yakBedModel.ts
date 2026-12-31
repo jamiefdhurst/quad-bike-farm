@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, laid, merged, put } from './quadPieces.ts';
-import { bentTube, rod } from './quadGeometry.ts';
+import { bentTube, rod, sweepGeometry } from './quadGeometry.ts';
 import { along, boltHead, plate, printed, turned } from './barPieces.ts';
 import { keepGroup } from './detail/parts.ts';
 import { type Vec3 } from './detail/moulded.ts';
@@ -95,24 +95,56 @@ function sideName(place: SheetPlace, s: number): THREE.BufferGeometry {
 /** Where a gate wire is pinned: on the gate's end, up from its hinge, and on the bed's corner post in the body's frame. */
 const WIRE_AT = 0.272;
 const WIRE_POST: Vec3 = [0.6525, 0.96, YAK_BED.gate + 0.022];
-/** The two wires that hold the tailgate level when it is down, each a unit long until it is posed. */
+const WIRE_LONG = 0.372; // metres: just taut with the tailgate level
+const WIRE_RINGS = 16;
+const WIRE_SIDES = 5;
+/** The two wires that hold the tailgate level when it is down and hang in a loop when it is shut: each drawn where it goes as it is posed. */
 export function addYakWires(bed: THREE.Object3D, M: YakMats, yc: (y: number) => number, zc: (z: number) => number): void {
   for (const s of [1, -1]) {
     const wire = keepGroup('gateWire');
     wire.position.set(s * WIRE_POST[0], yc(WIRE_POST[1]), zc(WIRE_POST[2]));
-    put(rod([0, 0, 0], [0, 0, 1], 0.003, 6), M.steel, wire);
+    put(sweepGeometry(Array.from({ length: WIRE_RINGS }, (_, i): Vec3 => [0, 0, i / 20]), 0.003, { radial: WIRE_SIDES, caps: false }), M.steel, wire);
     bed.add(wire);
   }
 }
 const toGate = new THREE.Vector3();
-const ALONG = new THREE.Vector3(0, 0, 1);
-/** Draws each wire from its post to the gate's end, wherever that has swung to. */
+const middle = new THREE.Vector3();
+const along3 = new THREE.Vector3();
+const [side3, up3] = [new THREE.Vector3(), new THREE.Vector3()];
+/** Draws each wire from its post to the tailgate's end, wherever that has swung to: straight when it is down, hung in a loop outside the post when it is shut. */
 export function poseYakWires(bed: THREE.Object3D, gate: THREE.Object3D): void {
-  bed.userData.gateWires ??= bed.children.filter((c) => c.name === 'gateWire');
-  for (const wire of bed.userData.gateWires) {
-    toGate.set(Math.sign(wire.position.x) * 0.606, WIRE_AT, -0.006).applyQuaternion(gate.quaternion).add(gate.position).sub(wire.position);
-    wire.scale.z = toGate.length();
-    wire.quaternion.setFromUnitVectors(ALONG, toGate.normalize());
+  if (bed.userData.wiresAt === gate.rotation.x) return;
+  bed.userData.wiresAt = gate.rotation.x;
+  for (const wire of bed.children) {
+    if (wire.name !== 'gateWire') continue;
+    const mesh = wire.children[0];
+    if (!(mesh instanceof THREE.Mesh)) continue;
+    const s = Math.sign(wire.position.x);
+    toGate.set(s * 0.606, WIRE_AT, -0.006).applyQuaternion(gate.quaternion).add(gate.position).sub(wire.position);
+    const slack = Math.sqrt(Math.max(0, WIRE_LONG ** 2 - toGate.lengthSq()));
+    const point = (t: number, out: THREE.Vector3): THREE.Vector3 => {
+      const hang = 4 * t * (1 - t);
+      return out.copy(toGate).multiplyScalar(t).add(middle.set(s * hang * Math.min(0.012, slack * 0.05), -hang * slack * 0.5, Math.sin(t * Math.PI * 2) * slack * 0.09));
+    };
+    const p = mesh.geometry.attributes.position;
+    const n = mesh.geometry.attributes.normal;
+    const each = p.count / WIRE_RINGS;
+    for (let i = 0; i < WIRE_RINGS; i++) {
+      const t = i / (WIRE_RINGS - 1);
+      along3.copy(point(Math.min(1, t + 0.01), up3)).sub(point(Math.max(0, t - 0.01), side3)).normalize();
+      side3.set(1, 0, 0).addScaledVector(along3, -along3.x).normalize();
+      up3.crossVectors(along3, side3);
+      const at = point(t, along3);
+      for (let k = 0; k < each; k++) {
+        const a = (k / WIRE_SIDES) * Math.PI * 2;
+        const [c, d] = [Math.cos(a), Math.sin(a)];
+        const [x, y, z] = [side3.x * c + up3.x * d, side3.y * c + up3.y * d, side3.z * c + up3.z * d];
+        n.setXYZ(i * each + k, x, y, z);
+        p.setXYZ(i * each + k, at.x + x * 0.003, at.y + y * 0.003, at.z + z * 0.003);
+      }
+    }
+    p.needsUpdate = n.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
   }
 }
 

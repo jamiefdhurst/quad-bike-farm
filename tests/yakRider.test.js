@@ -67,6 +67,34 @@ function legs(rig) {
   return out;
 }
 
+/** How many points of her shins stand out through her wellies, looked at from the middle of each shin outwards. */
+function throughHerWellies(rig) {
+  const body = bodyMesh(rig);
+  body.updateMatrixWorld(true);
+  const names = body.skeleton.bones.map((b) => b.name);
+  const { skinIndex, position } = body.geometry.attributes;
+  const [ray, p] = [new THREE.Raycaster(), new THREE.Vector3()];
+  let out = 0;
+  for (const side of ['Left', 'Right']) {
+    const boot = rig.root.getObjectByName(`${side.toLowerCase()}Welly`);
+    expect(boot, `${side} welly`).toBeTruthy();
+    const knee = rig.bones[`${side}Leg`].getWorldPosition(new THREE.Vector3());
+    const shin = rig.bones[`${side}Foot`].getWorldPosition(new THREE.Vector3()).sub(knee);
+    for (let i = 0; i < position.count; i++) {
+      if (!names[skinIndex.getX(i)].match(`^${side}(Leg|Foot)$`)) continue;
+      body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld);
+      const t = p.clone().sub(knee).dot(shin) / shin.lengthSq();
+      if (t < 0.35 || t > 0.95) continue;
+      const middle = knee.clone().addScaledVector(shin, t);
+      const far = p.distanceTo(middle);
+      ray.set(middle, p.clone().sub(middle).normalize());
+      const hits = ray.intersectObject(boot, false);
+      if (hits.length && hits[hits.length - 1].distance < far) out++;
+    }
+  }
+  return out;
+}
+
 describe('the girls\' legs in the Yak (#2344)', () => {
   it('has a mark for each foot in every seat', () => {
     for (const anchor of Object.keys(YAK_FEET)) expect(footMarksFor(model.getObjectByName(anchor)), anchor).toBeTruthy();
@@ -77,7 +105,9 @@ describe('the girls\' legs in the Yak (#2344)', () => {
       for (const { id, rig } of girls) {
         const stand = await sit(rig, model, seat);
         const { low, deep, where } = legs(rig);
+        const bare = throughHerWellies(rig);
         stand();
+        expect(bare, `${id}: her shins through her wellies`).toBe(0);
         expect(low, `${id}: through the floor`).toBeGreaterThan(YAK_FLOOR - THROUGH);
         expect(low, `${id}: off the floor`).toBeLessThan(YAK_FLOOR + 0.03);
         expect(deep, `${id}: ${where}`).toBeLessThan(THROUGH);
