@@ -398,9 +398,9 @@ function paintDockLeaf(g: CanvasRenderingContext2D, rnd: () => number): void {
   const line = bentLine(0, 0, Math.PI / 2, len, 0.05, 16);
   const from = 0.07; // the blade starts this far up its stalk, so the heart of the rosette is stalks and shade
   const blade = Array.from({ length: 17 }, (_, i) => sprigAt(line, from + ((1 - from) * i) / 16));
-  const half = (t: number): number => DOCK_LEAF.w * 0.45 * Math.min(1, (t / 0.07) ** 0.5) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.07 + t * 0.93) ** 0.76), 0.5) * (1 + 0.05 * Math.sin(t * 23) + 0.03 * Math.sin(t * 41 + 1));
+  const half = (t: number): number => DOCK_LEAF.w * 0.45 * Math.min(1, (t / 0.07) ** 0.5, (Math.max(0, 1.004 - t) / 0.16) ** 0.6) * Math.pow(Math.sin(Math.PI * Math.min(1, 0.07 + t * 0.93) ** 0.76), 0.5) * (1 + 0.05 * Math.sin(t * 23) + 0.03 * Math.sin(t * 41 + 1));
   leaf(g, blade, half, { fill: '#41632f', light: '#52763a', rib: '#9a6a4a', teeth: 22, cut: 0.05 });
-  sideVeins(g, blade, half, { pairs: 9, sunk: 'rgba(38,62,28,0.6)', pad: 'rgba(132,164,92,0.2)', width: 0.003 });
+  sideVeins(g, blade, half, { pairs: 8, sunk: 'rgba(40,66,30,0.36)', pad: 'rgba(140,170,98,0.2)', width: 0.0021 });
   for (let i = 0; i < 34; i++) { // rust spots and paler patches, small and uneven
     const t = 0.12 + rnd() * 0.8;
     const { p: [x, y] } = sprigAt(blade, t);
