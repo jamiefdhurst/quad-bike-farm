@@ -163,7 +163,7 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
     if (fine) {
       for (const x of [0.12, 0.6]) { box(0.05, 0.075, 0.012, MAT.galv, x, 1.26, wall - 0.012); box(0.012, 0.055, 0.035, trim.black, x, 1.235, wall - 0.03).rotation.x = 0.5; }
       add(bellowsGeometry(0.036, 0.034, 0.12, 6, { around: 10 }), trim.black, root).position.set(0.4, S.floor, 0.35);
-      add(new THREE.CylinderGeometry(0.027, 0.027, 0.13, 14), trim.black, root).position.set(0.4, S.floor + 0.15, 0.35);
+      add(new THREE.CylinderGeometry(0.027, 0.027, 0.17, 14), trim.black, root).position.set(0.4, S.floor + 0.17, 0.35); // up into the shelf's top
       box(0.13, 0.026, 0.02, MAT.galv, 0.01, 1.328, 0.3); // the panel's lamp, under the shelf's top
     }
 

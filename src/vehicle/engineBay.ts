@@ -410,6 +410,7 @@ export function buildEngineBay(root: THREE.Object3D, kind: string): THREE.Group 
       mesh(cableGeometry([[dx + Math.cos(a) * 0.028, yBlock + 0.115, dz + Math.sin(a) * 0.028], [0.22, yHead + 0.06, (pz + dz) / 2], end], 0.005, { sag: 0.03 }), m.lead, g);
     }
     cyl(0.03, 0.12, m.steel, b.inner - 0.06, b.wingTop - 0.15, bulkhead + 0.12, null, 12); // the coil, bracketed to the wing
+    mesh(new THREE.BoxGeometry(0.045, 0.026, 0.036).translate(b.inner - 0.02, b.wingTop - 0.15, bulkhead + 0.12), m.steel, g); // its bracket
     cyl(0.012, 0.034, m.bakelite, b.inner - 0.06, b.wingTop - 0.075, bulkhead + 0.12, null, 10); // its tower, the lead out of the top
     mesh(cableGeometry([[b.inner - 0.06, b.wingTop - 0.06, bulkhead + 0.12], [0.25, yHead + 0.08, (bulkhead + 0.12 + dz) / 2], [dx, yBlock + 0.145, dz]], 0.005, { sag: 0.04 }), m.lead, g); // the king lead
     box(0.08, 0.1, 0.09, 0.01, m.alloy, -0.19, yBlock + 0.1, zc - 0.02); // the carburettor
