@@ -409,7 +409,7 @@ export class PillionPose {
         _fingers.multiplyScalar(hold);
         _palm.multiplyScalar(hold);
         if (onHer > 0) addHold(_holds[i], onHer);
-        if (onThigh > 0) addHold(thighRest(_rests[i], rig, a.side, _up, p), onThigh);
+        if (onThigh > 0) addHold(thighRest(_rests[i], rig, a.side, _up, p, away && this.friend ? p.thighRound : 0), onThigh);
         // Lifted clear of her thigh on the way between holds, and sagging as she nods off.
         _target.addScaledVector(_up, 0.2 * (round * onThigh) - 0.05 * this.nap * (1 - hold));
         _fingers.normalize();

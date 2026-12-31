@@ -17,6 +17,7 @@ const _ahead = new THREE.Vector3();
 const _mid = new THREE.Vector3();
 const _palm = new THREE.Vector3();
 const _p = new THREE.Vector3();
+const _way = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _m = new THREE.Matrix4();
 
@@ -87,8 +88,9 @@ export function waistHold(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
   return out;
 }
 
-/** One hand laid on her own thigh, `p.thighAlong` of the way to her knee, her fingers towards it. `up` is her up. Fills in `out`. */
-export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: number, up: THREE.Vector3, p: FriendParams = DEFAULT_PILLION_PARAMS): BarHold {
+/** One hand laid on her own thigh, `p.thighAlong` of the way to her knee, her fingers towards it. `up` is her up. With `round` it goes that many
+ * radians round the outside, for an arm that hangs straight down to it, or her wrist folds. Fills in `out`. */
+export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: number, up: THREE.Vector3, p: FriendParams = DEFAULT_PILLION_PARAMS, round = 0): BarHold {
   const b = rig.bones;
   const knee = b[side > 0 ? 'LeftLeg' : 'RightLeg'];
   knee.updateWorldMatrix(true, false); // her feet have only just been put where they go
@@ -97,7 +99,12 @@ export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
   _mid.addScaledVector(_ahead, p.thighAlong);
   _ahead.normalize();
   _palm.copy(up).negate().addScaledVector(_ahead, up.dot(_ahead)).normalize();
-  roundHold(out, rig, side, _mid, _ahead, _palm, p.thighSkin, 0, -0.18); // her fingers droop by themselves
+  if (round) {
+    // Round the thigh, and her fingers slanted down it as much.
+    _palm.applyQuaternion(_q.setFromAxisAngle(_ahead, -side * round));
+    _way.copy(_ahead).applyQuaternion(_q.setFromAxisAngle(_palm, -side * round));
+  } else _way.copy(_ahead);
+  roundHold(out, rig, side, _mid, _way, _palm, p.thighSkin, 0, -0.18); // her fingers droop by themselves
   // Back along it to where her arm reaches, as her knee drops away from her or she leans off to one side.
   const a = ARMS[side];
   _p.setFromMatrixPosition(b[a.arm].matrixWorld);
@@ -110,6 +117,6 @@ export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
     out.wrist.addScaledVector(_ahead, -Math.max(0, along - Math.sqrt(Math.max(0, along * along - over))));
   }
   out.thumb = FLAT;
-  out.curl.fill(0.03); // her thigh runs straight on under them: only as bent as a hand lies
+  out.curl.fill(0.04); // her thigh runs straight on under them: only as bent as a hand lies
   return out;
 }

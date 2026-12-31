@@ -34,6 +34,7 @@ export const DEFAULT_PILLION_PARAMS = {
   waistSideBack: 0.9, // radians behind her friend's side her hand goes when she sits side-saddle
   waistSideLean: 0.3, // radians she may lean over to her sat like that
   thighAlong: 0.55, // how far from her hip to her knee
+  thighRound: 1, // radians round the outside of her thigh the far hand goes, side-saddle behind her friend
   thighSkin: 0.101, // metres above the middle of her thigh her hand's bones lie
 
   // Looking about while riding behind you
@@ -73,6 +74,7 @@ export const PILLION_PARAM_RANGES = {
   waistSideBack: [0, 1.5, 0.05],
   waistSideLean: [0, 0.8, 0.05],
   thighAlong: [0.2, 0.9, 0.01],
+  thighRound: [0, 1.5, 0.05],
   thighSkin: [0.04, 0.15, 0.001],
   glanceEveryMin: [0.5, 20, 0.5],
   glanceEveryMax: [0.5, 40, 0.5],
