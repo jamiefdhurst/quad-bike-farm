@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { CharacterRig, type CharacterModel } from '../npc/characterRig.ts';
 import { applyOutfit, refitOutfit, isOutfit } from '../npc/outfit.ts';
+import { ARMS, curlHand } from '../npc/companionGrip.ts';
 import { MOVES, sampleMove, EMPTY_POSE, type Pose, type PoseHand } from '../npc/poseMoves.ts';
 import { POSTIE } from '../world/postRound.ts';
 import { RolesToday, type RoleWeather } from '../npc/roles.ts';
@@ -46,6 +47,22 @@ const _b = new THREE.Vector3();
 
 /** A parcel: brown card with its tape across, the size of the one on top of the van's stack. */
 export const PARCEL = { w: 0.46, h: 0.3, d: 0.34 };
+// How she holds it (#1553), from its size: her wrists off its sides by half a hand, near its back, so her palms lie on its faces, her knuckles come at its
+// bottom edge and her fingers go under it. Metres; the parcel's middle is in her chest's frame (x her left, y up, z forward).
+const GRIP = { off: 0.026, up: 0.058, in: 0.03, fingers: [0, -0.98, 0.2], curl: [1.3, 0.15, 0] };
+const CARRY = [0, -0.1, PARCEL.d / 2 + 0.21]; // against her front, clear of her jacket (0.195 m out from her spine), as high as her arms hold it
+const LOW = [0, -0.22, PARCEL.d / 2 + 0.26]; // down past her knees, to set it on the ground
+const REACH = [0, -0.13, 0.5]; // leant into the van's back for it
+const WRIST = [PARCEL.w / 2 + GRIP.off, GRIP.up - PARCEL.h / 2, GRIP.in - PARCEL.d / 2]; // her left wrist from its middle
+const LET_GO = 0.5; // of the way through putting it down: at the bottom of it
+/** How far she has opened her hands off the parcel, `k` 0..1 of putting it down: her fingers out from under it, then her palms off its sides. */
+const opened = (k: number): number => smooth(Math.min(1, Math.max(0, (k - LET_GO + 0.08) / 0.08)));
+const PARTED = 0.05; // m, each palm off its side once she has let go
+const SET_DOWN = 0.12; // of the way on from there, the parcel settled on the ground under her hands
+const SQUAT = { thigh: 1.45, shin: 0.6 }; // radians her thighs come up in front and her shins lean, at the bottom
+const ANKLE = 0.07; // m, her ankles above the ground as she stands
+/** How far ahead of her feet she sets the parcel down (m). */
+export const SET_AHEAD = 0.55;
 /** Brown card: its fibre, a printed address label and scuffed edges. Drawn once, where there is a canvas. */
 function cardTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -169,6 +186,8 @@ export class PostieFigure {
   declare anim: string | null;
   declare waveT: number;
   declare wears: string[];
+  declare curled: boolean;
+  declare floor: number;
 
   /** `gltf` the girls' model; `scene` where she stands when out of the van; `roles` the day's clothes (npc/roles.ts). */
   constructor(gltf: CharacterModel, scene: THREE.Object3D, roles: Pick<RolesToday, 'dress'> = new RolesToday(0, 0)) {
@@ -189,6 +208,8 @@ export class PostieFigure {
     this.mode = null;
     this.anim = null;
     this.waveT = 0;
+    this.curled = false;
+    this.floor = 0;
   }
 
   /** Dresses her for the weather ({ temperature, rain }) she sets out in, once a day (she calls once), from the day's deal for her role. */
@@ -328,7 +349,8 @@ export class PostieFigure {
       } else {
         // At the back door her hands go on its free edge as it swings (`doorEdge`, a point carried on the door).
         rig.poseSeat = act?.kind === 'openBack' || act?.kind === 'shutBack' ? this.doorEdge(body) : null;
-        rig.root.position.set(d.x, groundAt(d.x, d.z), d.z);
+        this.floor = groundAt(d.x, d.z);
+        rig.root.position.set(d.x, this.floor, d.z);
         rig.root.rotation.set(0, d.heading, 0);
         const anim = d.walking ? 'Walking' : 'Idle';
         if (this.anim !== anim) {
@@ -343,11 +365,22 @@ export class PostieFigure {
 
   /** Her pose on her feet: at the back doors, leaning in, carrying, putting it down. Frames are her chest's (x her left, y up, z forward). */
   handsFor(act: DriverAction | null | undefined, carrying: boolean | undefined): Pose {
-    const both = (x: number, y: number, z: number, w = 1, poleY = -0.4): Record<string, PoseHand> => ({
-      left: { frame: 'chest', at: [x, y, z], pole: [0.6, poleY, -0.2], w },
-      right: { frame: 'chest', at: [-x, y, z], pole: [-0.6, poleY, -0.2], w },
+    // Both hands on the parcel's sides, its middle at `m`.
+    const side = (m: readonly number[], s: 1 | -1, w = 1, off = 0): PoseHand => ({
+      frame: 'chest', at: [m[0] + s * (WRIST[0] + off), m[1] + WRIST[1], m[2] + WRIST[2]], pole: [s * 0.9, -0.5, -0.3], w, fingers: GRIP.fingers, palm: [-s, 0, 0],
     });
+    const both = (m: readonly number[], w = 1, off = 0): Record<string, PoseHand> => ({ left: side(m, 1, w, off), right: side(m, -1, w, off) });
     const k = act?.k ?? 0;
+    if (act?.kind === 'shutBack' && carrying) {
+      // The parcel kept in the crook of her left arm, her right hand off its side to push the door to and back again, out round its corner.
+      const t = smooth(Math.min(1, k / 0.2, (1 - k) / 0.25));
+      const hold = side(CARRY, -1);
+      const edge = this.edgeFromChest();
+      const at = hold.at.map((x, i) => x + (edge[i] - x) * t);
+      at[0] = Math.min(at[0] - 0.08 * Math.sin(Math.PI * t), hold.at[0]); // never in past the parcel's side: the door goes on to at her push
+      at[2] = Math.min(at[2], 0.32);
+      return { bones: {}, hands: { left: side(CARRY, 1), right: { ...hold, at, pole: [-0.9, -0.5 + 0.6 * t, -0.3], fingers: [0, -0.98 + 1.1 * t, 0.2 + 0.8 * t], palm: [t - 1, 0, t] } } };
+    }
     if (act?.kind === 'openBack' || act?.kind === 'shutBack') {
       // Both hands on the door's free edge (the 'seat' frame is the edge's point, set in `place`), one at the handle and one lower.
       const w = smooth(Math.min(1, (act.kind === 'openBack' ? k : 1 - k) * 4 + (act.kind === 'shutBack' ? 0.3 : 0)));
@@ -361,14 +394,38 @@ export class PostieFigure {
     }
     if (act?.kind === 'reach') {
       const lean = Math.sin(Math.PI * k); // in and back out
-      return { bones: { Spine: [0.55 * lean, 0, 0], Spine1: [0.25 * lean, 0, 0] }, hands: both(0.17, -0.3 + 0.08 * (1 - lean), 0.45 + 0.25 * lean, 1) };
+      return { bones: { Spine: [0.55 * lean, 0, 0], Spine1: [0.25 * lean, 0, 0] }, hands: both(CARRY.map((x, i) => x + (REACH[i] - x) * lean)) };
     }
     if (act?.kind === 'putDown') {
       const down = Math.sin(Math.PI * k);
-      return { bones: { Spine: [0.7 * down, 0, 0], Spine1: [0.3 * down, 0, 0], LeftUpLeg: [-0.5 * down, 0, 0], RightUpLeg: [-0.5 * down, 0, 0], LeftLeg: [0.9 * down, 0, 0], RightLeg: [0.9 * down, 0, 0] }, hands: both(0.2, -0.36 - 0.25 * down, 0.3 + 0.1 * down, 1 - smooth(Math.max(0, (k - 0.6) / 0.4))) };
+      const turn = (x: number): number[] => [x * down, 0, 0];
+      const legs = { UpLeg: turn(-SQUAT.thigh), Leg: turn(SQUAT.thigh + SQUAT.shin), Foot: turn(-SQUAT.shin) }; // her feet flat (`plant` lowers her)
+      const bones = Object.fromEntries(['Left', 'Right'].flatMap((l) => Object.entries(legs).map(([b, r]) => [l + b, r])));
+      return { bones: { Spine: turn(0.75), Spine1: turn(0.35), ...bones }, hands: both(CARRY.map((x, i) => x + (LOW[i] - x) * down), 1 - smooth(Math.min(1, Math.max(0, (k - LET_GO - SET_DOWN) / 0.3))), PARTED * opened(k)) };
     }
-    if (carrying) return { bones: {}, hands: both(0.2, -0.36, 0.3, 1) }; // the parcel in both hands, in front of her
+    if (carrying) return { bones: {}, hands: both(CARRY) }; // the parcel in both hands, in front of her
     return EMPTY_POSE;
+  }
+
+  /** Lowers her by however far her bent legs have lifted her lower foot off the ground, so she squats on her feet as she puts the parcel down. */
+  plant(x: number, z: number, down: number): void {
+    const { LeftFoot, RightFoot } = this.rig.bones;
+    if (!LeftFoot || !RightFoot) return;
+    LeftFoot.getWorldPosition(_a);
+    RightFoot.getWorldPosition(_b);
+    const { position, rotation } = this.rig.root;
+    const [sin, cos] = [Math.sin(rotation.y), Math.cos(rotation.y)];
+    const ahead = (((_a.x + _b.x) / 2 - x) * sin + ((_a.z + _b.z) / 2 - z) * cos) * down; // and back under her, as her knees went forward
+    position.set(position.x - sin * ahead, position.y - Math.max(0, Math.min(_a.y, _b.y) - this.floor - ANKLE), position.z - cos * ahead);
+    this.rig.root.updateMatrixWorld(true);
+  }
+
+  /** The back door's edge, where her hands go on it, in her chest's frame. */
+  edgeFromChest(): number[] {
+    const { rig } = this;
+    const chest = rig.handFrame('chest');
+    if (!chest || !rig.poseSeat) return CARRY;
+    return rig.poseSeat.getWorldPosition(_a).sub(chest.origin).applyQuaternion(_q.copy(chest.q).invert()).toArray();
   }
 
   /** A point on the free edge of the Crag's back door at its handle's height, carried on the door so it swings with it; made once per body. */
@@ -396,23 +453,37 @@ export class PostieFigure {
     return edge;
   }
 
-  /** After the rig has updated: the parcel in her hands or going down. */
+  /**
+   * After the rig has updated: her fingers closed under the parcel, and it in her hands, or on the ground where she let it go. It goes where her left
+   * hand is, which never leaves it, so it can't come apart from her.
+   */
   afterRig(visit: Pick<PostVisit, 'driver'>): void {
     const rig = this.rig;
     const d = visit.driver;
     const act = d.action;
-    const holding = d.carrying || (act?.kind === 'reach' && act.k > 0.55) || (act?.kind === 'putDown' && act.k < 0.6);
+    const down = act?.kind === 'putDown' ? Math.max(0, act.k - LET_GO) : 0;
+    const holding = d.carrying || (act?.kind === 'reach' && act.k > 0.55);
     this.parcel.visible = !!holding && rig.root.visible;
-    if (this.parcel.visible) {
-      const l = rig.bones.LeftHand;
-      const r = rig.bones.RightHand;
-      if (l && r) {
-        l.getWorldPosition(_a);
-        r.getWorldPosition(_b);
-        this.parcel.position.copy(_a).add(_b).multiplyScalar(0.5).addScaledVector(UP, -0.03);
-        rig.root.getWorldQuaternion(_q);
-        this.parcel.quaternion.copy(_q);
-      }
+    const l = rig.bones.LeftHand;
+    if (act?.kind === 'putDown') this.plant(d.x, d.z, Math.sin(Math.PI * act.k));
+    if (!l || !(this.parcel.visible || this.curled)) return;
+    rig.root.getWorldQuaternion(_q);
+    const held = this.parcel.visible && down < SET_DOWN;
+    const open = act?.kind === 'putDown' ? opened(act.k) : 0;
+    for (const side of [1, -1]) {
+      if (!rig.bones[ARMS[side].hand]) continue;
+      // Her right hand is off it while it shuts the van's door; let go, her fingers go back to how she has them.
+      const closed = held && !(side < 0 && act?.kind === 'shutBack');
+      curlHand(rig, side, _a.fromArray(GRIP.fingers).applyQuaternion(_q), _b.set(-side, 0, 0).applyQuaternion(_q), closed ? GRIP.curl.map((c) => c * (1 - open)) : 0, 1, false);
     }
+    this.curled = held;
+    if (!this.parcel.visible) return;
+    this.parcel.quaternion.copy(_q);
+    this.parcel.position.copy(_a.fromArray(WRIST).setX(WRIST[0] + PARTED * open).applyQuaternion(_q)).negate().add(l.getWorldPosition(_b));
+    if (down <= 0) return;
+    // Set down: from her hands onto the ground, where the one that is left there will be (trafficHost.ts), and there while she straightens up.
+    _a.set(d.x + Math.sin(d.heading) * SET_AHEAD, this.floor + PARCEL.h / 2, d.z + Math.cos(d.heading) * SET_AHEAD);
+    if (down < SET_DOWN) this.parcel.position.lerp(_a, smooth(down / SET_DOWN));
+    else this.parcel.position.copy(_a);
   }
 }

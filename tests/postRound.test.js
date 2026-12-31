@@ -10,6 +10,7 @@ import { OUTFITS } from '../src/npc/outfit.ts';
 import { writeSave, readSave } from '../src/farm/farmSave.ts';
 import { TrafficHost } from '../src/visitors/trafficHost.ts';
 import { VanAudio } from '../src/audio/vanAudio.ts';
+import { loadCompanionGltf } from './helpers/girlModels.js';
 
 // The post's driver and her call (#122): who she is and what she wears, every step of her call (out of the cab, the back door, the parcel carried to
 // the barn door, back in), her wave, the post once a day, and the running joke with Jess kept by the save.
@@ -325,6 +326,51 @@ describe('Bev\'s satchel strap (#1503)', () => {
     }
     expect(s.front[2][2]).toBeGreaterThan(front[1][2] + STRAP_OFF); // bridged over the hollow between the other two
   });
+});
+
+describe('Bev\'s hands on the parcel (#1553)', () => {
+  it('keeps her hands and forearms outside it from the van to the barn door, her palms at its sides', async () => {
+    const THREE = await import('three');
+    const { PostieFigure, PARCEL } = await import('../src/visitors/postieView.ts');
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
+    const gltf = await loadCompanionGltf({ paint: true });
+    const bev = new PostieFigure(gltf, new THREE.Scene());
+    const body = buildVehicleBody('postCrag', 0xc8102e, 'G342 TVR');
+    const van = { object: body.object, seat: body.object };
+    const v = new Traffic({ places, params: P, random: createRandom(3) }).startVisit('post', false, { parked: true });
+    const inside = [];
+    const seen = new Set();
+    const p = new THREE.Vector3();
+    const elbow = new THREE.Vector3();
+    for (let time = 0; !v.done && time < 400 && !(seen.has('putDown') && v.driver.action?.kind !== 'putDown'); time += 1 / 30) {
+      v.update(1 / 30, { blockers: [], watchers: [], holdAtDoor: false });
+      body.object.position.set(v.drive.x, 0, v.drive.z);
+      body.object.rotation.y = v.drive.yaw;
+      body.object.updateMatrixWorld(true);
+      bev.place(v, van, () => 0);
+      bev.rig.update(1 / 30);
+      bev.afterRig(v);
+      if (v.driver.mode !== 'foot' || !bev.parcel.visible) continue;
+      bev.rig.root.updateMatrixWorld(true);
+      bev.parcel.updateMatrixWorld(true);
+      const what = v.driver.action?.kind ?? (v.driver.walking ? 'walk' : 'stand');
+      seen.add(what);
+      const into = bev.parcel.matrixWorld.clone().invert();
+      const check = (name, at) => {
+        const deep = Math.min(PARCEL.w / 2 - Math.abs(at.x), PARCEL.h / 2 - Math.abs(at.y), PARCEL.d / 2 - Math.abs(at.z));
+        if (deep > 0) inside.push(`${what} ${v.driver.action?.k.toFixed(2) ?? ''}: ${name} ${Math.round(deep * 1000)} mm in`);
+      };
+      for (const side of ['Left', 'Right']) {
+        for (const [name, bone] of Object.entries(bev.rig.bones)) if (name.startsWith(`${side}Hand`)) check(name, bone.getWorldPosition(p).applyMatrix4(into));
+        bev.rig.bones[`${side}ForeArm`].getWorldPosition(elbow).applyMatrix4(into);
+        const wrist = bev.rig.bones[`${side}Hand`].getWorldPosition(new THREE.Vector3()).applyMatrix4(into);
+        for (let i = 0; i < 10; i++) check(`${side}ForeArm`, p.copy(elbow).lerp(wrist, i / 10)); // all along it, not only its elbow
+        if (what === 'walk') expect(Math.abs(wrist.x) - PARCEL.w / 2, 'a palm off the side it holds').toBeLessThan(0.04);
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['reach', 'shutBack', 'walk', 'putDown']));
+    expect(inside, inside.slice(0, 12).join('\n')).toEqual([]);
+  }, 60000);
 });
 
 describe('the console\'s lane.post (found testing #1204)', () => {
