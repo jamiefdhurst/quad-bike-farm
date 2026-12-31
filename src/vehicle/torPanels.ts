@@ -210,7 +210,7 @@ function wing(): Panel {
   // Up over the edge: the same quarter turn along the side, round the corner and along the front.
   const plan: { p: Flat; n: Flat }[] = [{ p: [S.x - r, W.rear + GAP], n: [1, 0] }, ...quarter.map((a): { p: Flat; n: Flat } => ({ p: [S.x - r, face - r], n: [Math.cos(a), Math.sin(a)] })), { p: [W.inner, face - r], n: [0, 1] }];
   const over = sheet(quarter.map((t) => plan.map(({ p, n }): Point => [p[0] + n[0] * r * Math.cos(t), high + r * Math.sin(t), p[1] + n[1] * r * Math.cos(t)])), (p) => [p[0] - S.x + r + 1e-4, p[1] - high + 1e-3, p[2] - face + r > 0 ? p[2] - face + r : 0]);
-  const top = flat([[S.x - r, W.rear + GAP], [S.x - r, face - r], [W.inner, face - r], [W.inner, 1.34], [0.4, 1.2], [0.52, W.rear + GAP]], (x, z) => [x, W.top, z], [0, 1, 0]);
+  const top = flat([[S.x - r, W.rear + GAP], [S.x - r, face - r], [W.inner, face - r], [W.inner, W.rear + GAP]], (x, z) => [x, W.top, z], [0, 1, 0]);
   const hem: Point[] = foot.map(([z, y]) => [S.x, y, z]);
   const well = ringAt(oblong(a0, y0, b0, y1, 0.035), (x, y) => [x, y, face]);
   const [p0, p1, q0, q1] = TOR_LAMPS.plate;
@@ -220,7 +220,7 @@ function wing(): Panel {
     fold([[S.x, S.foot, W.rear + GAP], [S.x, high, W.rear + GAP]], [-FOLD, 0, 0], [S.x, 0.9, 1]),
     fold([[W.inner, W.bottom, face], [S.x - r, W.bottom, face]], [0, 0, -FOLD], [0.6, 0.9, face]),
     reveal(well.map((q): Point => [q[0], q[1], face + proud]), [0, 0, -0.014 - proud]),
-    round(plate, oblong(a0, y0, b0, y1, 0.035), (x, y) => [x, y, face + proud], () => [0, 0, 1]), fold(ringAt(plate, (x, y) => [x, y, face + proud]), [0, 0, -proud - 0.001], [0.57, 0.9, face]),
+    sheet([oblong(a0, y0, b0, y1, 0.035), plate].map((l) => ringAt(l, (x, y) => [x, y, face + proud])), () => [0, 0, 1]), fold(ringAt(plate, (x, y) => [x, y, face + proud]), [0, 0, -proud - 0.001], [0.57, 0.9, face]),
     flat(oblong(a0 - 0.004, y0 - 0.004, b0 + 0.004, y1 + 0.004, 0.037), (x, y) => [x, y, face - 0.013], [0, 0, 1]),
     flat([[W.bottom, face], [W.top - 0.002, face], [W.top - 0.002, 1.3], [W.bottom, 1.3]], (y, z) => [W.inner, y, z], [-1, 0, 0])); // its inner end, seen beside the grille
   // Its outer face comes in a little towards the front.
@@ -230,6 +230,14 @@ function wing(): Panel {
     if (u > 0) P[i] -= W.taper * u * Math.min(1, Math.max(0, w));
   }
   return whole;
+}
+
+/** The shadow line round each of the two plates pressed in a wing's face, which their few millimetres don't show from every side. */
+function lampSeams(): Panel {
+  const { plate: [p0, p1, q0, q1] } = TOR_LAMPS;
+  const loop = oblong(p0, q0, p1, q1, 0.05);
+  const face = TOR_FRONT.wingFace;
+  return sheet([0, 0.0022].map((by) => ringAt(loop, (x, y) => [x + Math.sign(x - (p0 + p1) / 2) * by, y + Math.sign(y - (q0 + q1) / 2) * by, face + 0.0012])), () => [0, 0, 1]);
 }
 
 // The bonnet: a lid with its edges rolled over, wider at the back.
@@ -282,6 +290,7 @@ export function torPanels(): TorPanels {
   const p: TorPanels = {};
   p.wing = wing();
   p.bonnet = bonnet();
+  p.lampSeams = lampSeams();
   p.pillar = all(flank(TOR_WING.rear - GAP, D.hinge + GAP, [[TOR_WING.rear - GAP, S.foot], [D.hinge + GAP, S.foot]]),
     flat([[0.75, 1.03], [S.x, 1.03], ...SHOULDER, [S.in, SIDE_TOP], [0.75, SIDE_TOP]], (x, y) => [x, y, TOR_WING.rear - GAP - 0.004], [0, 0, 1])); // closed across to the bulkhead over the wing
   p.door = flank(D.hinge - GAP, D.rear + GAP, [[D.hinge - GAP, S.foot + GAP], [D.rear + GAP, S.foot + GAP]]);
@@ -301,7 +310,7 @@ export function torPanels(): TorPanels {
   p.sill = all(flat(sill, (z, y) => [S.x, y, z], outward), fold([...sill, sill[0]].map(([z, y]): Point => [S.x, y, z]), [-FOLD * 2, 0, 0], [S.x, 0.58, 0]));
 
   // The door's top: a frame round the two panes, its front edge raked with the screen's.
-  const front = (y: number) => screenZ(y) - 0.052;
+  const front = (y: number) => screenZ(y) - 0.05;
   const top: Flat[] = [[front(D.top), D.top], [D.rear + GAP, D.top], [D.rear + GAP, D.y1], [front(D.y1), D.y1]];
   const G = D.glass;
   const pane: Flat[] = [[front(G.y1) - 0.044, G.y1], [G.back, G.y1], [G.back, G.y0], [front(G.y0) - 0.044, G.y0]];

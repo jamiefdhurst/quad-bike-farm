@@ -8,10 +8,10 @@ import { webbingMaterial } from './detail/belts.ts';
 import { leaveOutFarOff } from './detail/parts.ts';
 import { bevelBox, mergeTrim } from './detail/moulded.ts';
 import { buildEngineBay, bayMaterials } from './engineBay.ts';
-import { MAT, add, axleCyl, cached, tube, tyre, CAB_SEATS, CRANK_HOLE, R, TOR_LAYOUT, WHEELBASE } from './cabModel.ts';
+import { MAT, add, axleCyl, cached, tube, CAB_SEATS, CRANK_HOLE, R, TOR_LAYOUT, WHEELBASE } from './cabModel.ts';
 import { TOR_CAB, TOR_DASH, TOR_DOOR, TOR_END, TOR_GATE, TOR_HITCH, TOR_SCUTTLE, TOR_TUB, TOR_TUB_PROXY, TOR_TUB_SPOTS } from './torBody.ts';
 import { addTorInside, torTrim } from './torInside.ts';
-import { TOR_PASSING_TYRE, addTorOutside, addTorWheel } from './torOutside.ts';
+import { TOR_PASSING_TYRE, TOR_TYRE, addTorOutside, addTorWheel } from './torOutside.ts';
 
 // The Tor pick-up at its real size (TODO 100, #2345): its outside is torOutside.ts's, of the flat panels in torPanels.ts, its cab is torInside.ts's, and what is
 // under it is here. It is driven by Quad through the
@@ -140,7 +140,7 @@ export function buildTorModel(
     const spin = new THREE.Group();
     spin.name = 'spin';
     spin.userData.keep = true;
-    add(passing ? cached('torTyrePassing', TOR_PASSING_TYRE) : cached('tyre', tyre), MAT.rubber, spin);
+    add(passing ? cached('torTyrePassing', TOR_PASSING_TYRE) : cached('torTyre', TOR_TYRE), MAT.rubber, spin);
     addTorWheel(spin, new THREE.Matrix4().makeRotationY((Math.sign(w.x) * Math.PI) / 2), passing ? 16 : 24);
     wheelModel.add(spin);
     quad.add(wheelModel);

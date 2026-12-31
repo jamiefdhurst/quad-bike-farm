@@ -36,7 +36,7 @@ export const TOR_SCUTTLE = { top: 1.385, face: 0.42, vent: { x0: 0.03, x1: 0.69,
 export const TOR_SPARE = { z: 1.0, y: 1.312 }; // forward enough that it clears the windscreen with the bonnet up (#920)
 
 /** The windscreen's frame, bolted down on the bulkhead: the front face's foot, how far it leans back, its top under the roof, and half its width at each. */
-export const TOR_SCREEN = { baseY: 1.385, baseZ: 0.266, rake: 0.297, topY: 1.768, half: 0.752, halfTop: 0.713 };
+export const TOR_SCREEN = { baseY: 1.385, baseZ: 0.334, rake: 0.483, topY: 1.768, half: 0.752, halfTop: 0.713 };
 const screenH = (TOR_SCREEN.topY - TOR_SCREEN.baseY) / Math.cos(TOR_SCREEN.rake);
 export const TOR_SCREEN_H = screenH;
 export const TOR_SCREEN_TOP_Z = TOR_SCREEN.baseZ - screenH * Math.sin(TOR_SCREEN.rake);
@@ -58,7 +58,7 @@ export const TOR_ROOF = { z0: 0.158, z1: -0.758, y: 1.79, top: 1.952, w: 1.5 };
 
 /** The tub: its floor, the boxes over the wheels (their tops and inner faces), the sides' top, the tailgate between the corner panels, and its chains' pins and how far in from its outer face they are fixed to it. */
 export const TOR_TUB = { floor: 0.7, top: 1.25, front: TOR_CAB.rear, side: TOR_SIDE.in, box: 0.952, boxIn: 0.462, gateHalf: 0.462 };
-export const TOR_GATE = { hingeY: 0.69, height: 0.545, half: 0.456, pinY: 1.12, chainX: 0.44, inside: 0.03 };
+export const TOR_GATE = { hingeY: 0.69, height: 0.545, half: 0.456, pinY: 1.12, chainX: 0.42, inside: 0.03 };
 
 /** Where cargo stands in the tub (two rows of three between the wheel boxes) and the box to look at to put something in. */
 export const TOR_TUB_SPOTS = [-0.23, 0.23].flatMap((x) => [-1.0, -1.28, -1.56].map((z) => ({ x, z })));

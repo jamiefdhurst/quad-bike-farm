@@ -85,8 +85,8 @@ export function addTorInside({ quad, root, paint, trim, webbing, dashStyle, pass
       if (fine) for (const x of [0.3, 0.42, 0.54, 0.66]) { const rib = box(0.02, 0.008, 0.1, paint, s * x, 0.6755, wall - 0.047); rib.rotation.x = -0.75; }
       box(0.02, 0.64, 0.07, paint, s * 0.772, 0.93, wall - 0.021); // the footwell's outer side, ahead of the door
       box(0.036, 0.27, 0.235, paint, s * 0.762, 1.09, -0.648);
-      box(0.036, 0.05, 0.19, paint, s * 0.7588, 1.236, -0.627); // and over the capping, where it runs on outside
-      box(0.036, 0.1, 0.05, paint, s * 0.7555, 1.245, -0.552); // the foot of the door's pillar, over the capping's end // boxed in behind the door: the filler's dish is behind the right one, and the belts' reels are on them
+      box(0.036, 0.05, 0.19, paint, s * 0.7588, 1.2335, -0.627); // and over the capping, where it runs on outside
+      box(0.022, 0.1, 0.05, paint, s * 0.7555, 1.245, -0.552); // the foot of the door's pillar, over the capping's end, boxed in behind the door: the filler's dish is behind the right one, and the belts' reels are on them
       box(0.05, 0.026, TOR_DOOR.hinge - TOR_DOOR.rear - 0.02, MAT.galv, s * 0.782, 0.629, (TOR_DOOR.hinge + TOR_DOOR.rear) / 2); // the sill's tread
     }
     const across = Array.from({ length: fine ? 15 : 9 }, (_, i) => Math.PI * (1 - i / (fine ? 14 : 8)));

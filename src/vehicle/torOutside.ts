@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { numberPlate } from '../world/kits/numberPlates.ts';
 import { boltsMesh } from '../world/kits/fixings.ts';
-import { MAT, add, badge, cached, fitText, label, tube, tyre, CRANK_HOLE, R } from './cabModel.ts';
+import { MAT, add, badge, cached, fitText, label, tube, CRANK_HOLE, R } from './cabModel.ts';
 import { treadTyre } from './detail/tread.ts';
 import type { Point } from './carSkin.ts';
 import { cabMats } from './detail/parts.ts';
@@ -47,6 +47,9 @@ const LENS = [[1, 0], [1, 0.35], [0.9, 0.52], [0.64, 0.62], [0.58, 0.54], [0.3, 
 const DISH = [[0.226, 0.09], [0.218, 0.104], [0.21, 0.106], [0.203, 0.1], [0.198, 0.086], [0.186, 0.074], [0.168, 0.07], [0.158, 0.06], [0.154, 0.036], [0.146, 0.027], [0.124, 0.027], [0.119, 0.03], [0.105, 0.052], [0.1, 0.055], [0.06, 0.056]] as const;
 const BACK = [[0, -0.03], [0.19, -0.03], [0.196, -0.09], [0.205, -0.107], [0.226, -0.088]] as const;
 const wheelParts = (key: string, parts: () => THREE.BufferGeometry[]) => cached(`torWheel${key}`, () => mergeTrim(parts()));
+
+/** Its tyre: narrow, with small blocks close together. */
+export const TOR_TYRE = (): THREE.BufferGeometry => treadTyre('trail', { radius: R, width: 0.21, rimR: 0.21, open: true, segments: 40 });
 
 /** The tyre of one that isn't the farm's: fewer and broader blocks. */
 export const TOR_PASSING_TYRE = (): THREE.BufferGeometry => treadTyre('allTerrain', { radius: R, width: 0.21, rimR: 0.21, count: 14, segments: 22 });
@@ -121,6 +124,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     const L = TOR_LAMPS;
     pair(P.wing, paint, 'wingTop'); // each wing in one piece, its flat top where a mug stands
     pair(P.pillar, paint);
+    if (!passing) pair(P.lampSeams, MAT.chassis);
     pair(P.sill, paint);
     pair(P.dark, MAT.chassis);
     for (const s of [-1, 1]) {
@@ -143,7 +147,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     // The panel between them, set back, and the apron sloping down from it to the bumper.
     const half = TOR_WING.inner + 0.002;
     const z = F.panel;
-    put(flat([[-half, 0.7], [half, 0.7], [half, 1.12], [0.33, 1.12], [0.33, 1.166], [-0.33, 1.166], [-0.33, 1.12], [-half, 1.12]], (x, y) => [x, y, z], [0, 0, 1]), paint);
+    put(flat([[-half, 0.7], [half, 0.7], [half, 1.122], [0.35, 1.13], [0.31, 1.166], [-0.31, 1.166], [-0.35, 1.13], [-half, 1.122]], (x, y) => [x, y, z], [0, 0, 1]), paint);
     const slope = [[0.745, z], [0.738, z + 0.012], [0.7, 1.5], [0.69, 1.524], [0.676, 1.535], [0.6, 1.535]];
     put(sheet(slope.map(([y, zz]) => [-half, 0, half].map((x): Point => [x, y, zz])), () => [0, 0.7, 0.7]), paint);
     // The grille: a silver plastic frame, slats down its middle over a dark mesh, a panel of mesh either side, and the maker's name on a plate at its top.
@@ -213,7 +217,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       skin: (on) => putPanel(on, P.bonnet, paint),
       extras: (on) => {
         const place = new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, TOR_SPARE.y, TOR_SPARE.z);
-        add((passing ? cached('torTyrePassing', TOR_PASSING_TYRE) : cached('tyre', tyre)).clone().rotateY(-Math.PI / 2).applyMatrix4(place), MAT.rubber, on);
+        add((passing ? cached('torTyrePassing', TOR_PASSING_TYRE) : cached('torTyre', TOR_TYRE)).clone().rotateY(-Math.PI / 2).applyMatrix4(place), MAT.rubber, on);
         addTorWheel(on, place, passing ? 16 : 24);
         for (const s of [-1, 1]) box(0.05, 0.034, 0.05, paint, s * 0.3, 1.134, B.front - 0.008, on); // what its catches are riveted to, behind the lip
         for (const s of [-1, 1]) box(0.05, 0.007, 0.1, MAT.galv, s * 0.42, 1.2005, B.back + 0.045, on, undefined, 0.002); // its hinges' straps
@@ -239,16 +243,16 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     const V = K.vent;
     const [half, z] = [0.772, K.face];
     box(1.5, 0.79, 0.02, paint, 0, 0.965, z - 0.017);
-    const hole = (s: number): [number, number][] => (s > 0 ? [[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]] : [[-V.x1, V.y0], [-V.x0, V.y0], [-V.x0, V.y1], [-V.x1, V.y1]]);
     for (const s of [-1, 1]) {
       const ends: [number, number][] = s > 0 ? [[0, 1.09], [half, 1.09], [half, K.top], [0, K.top]] : [[-half, 1.09], [0, 1.09], [0, K.top], [-half, K.top]];
-      put(round(ends, hole(s), (x, y) => [x, y, z], () => [0, 0, 1]), paint);
-      box(V.x1 - V.x0, V.y1 - V.y0, 0.01, MAT.chassis, (s * (V.x0 + V.x1)) / 2, (V.y0 + V.y1) / 2, z - 0.003);
-      // The flap: hinged along its foot, standing a little proud of the face, with a rolled edge and its two hinges.
-      const [w, h] = [V.x1 - V.x0 - 0.012, V.y1 - V.y0 - 0.01];
-      const lid = add(bevelBox(w, h, 0.014, 0.005), paint, root);
-      lid.position.set((s * (V.x0 + V.x1)) / 2, (V.y0 + V.y1) / 2, z + 0.007);
-      for (const x of [0.14, 0.58]) box(0.05, 0.022, 0.012, MAT.galv, s * x, V.y0 - 0.002, z + 0.01, root, undefined, 0.003);
+      put(flat(ends, (x, y) => [x, y, z], [0, 0, 1]), paint);
+      // The flap: hung on two straps at its top, standing a little proud of the face, round-cornered, with its black seal showing all round it.
+      const [seal, lid] = [0, 0.007].map((by) => oblong(V.x0 + by, V.y0 + by, V.x1 - by, V.y1 - by, 0.024 - by, passing ? 2 : 4));
+      const rim = flat(seal, (x, y) => [x, y, z + 0.0025], [0, 0, 1]);
+      const flap = all(flat(lid, (x, y) => [x, y, z + 0.012], [0, 0, 1]), fold(ringAt(lid, (x, y) => [x, y, z + 0.012]), [0, 0, -0.011], [0.36, 1.32, z]));
+      put(s > 0 ? rim : mirrored(rim), MAT.chassis);
+      put(s > 0 ? flap : mirrored(flap), paint);
+      for (const x of [0.14, 0.58]) box(0.045, 0.034, 0.008, paint, s * x, V.y1 - 0.006, z + 0.0125, root, undefined, 0.002);
       const side: [number, number][] = [[z, 1.09], [z, K.top], [screenZ(K.top) - 0.05, K.top], [screenZ(1.25) - 0.05, 1.236], [z - 0.02, 1.236], [z - 0.02, 1.09]];
       const end = flat(side, (zz, y) => [half, y, zz], [1, 0, 0]);
       put(s > 0 ? end : mirrored(end), paint);
@@ -257,7 +261,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       // The bracket the screen folds on, and the top hinge's plate on the pillar.
       box(0.022, 0.09, 0.05, MAT.galv, s * (half + 0.004), K.top + 0.002, screenZ(K.top) + 0.014, root, undefined, 0.005);
     }
-    put(flat([[-half, z], [half, z], [half, 0.222], [-half, 0.222]], (x, zz) => [x, K.top, zz], [0, 1, 0]), paint);
+    put(flat([[-half, z], [half, z], [half, 0.286], [-half, 0.286]], (x, zz) => [x, K.top, zz], [0, 1, 0]), paint);
   }
 
   /** The windscreen: two flat panes in a galvanised frame leaning back, a post between them, a wiper on each, the rain on them and the mirror inside. */
@@ -273,7 +277,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       const place = (off: number) => (x: number, y: number) => at(x, y, off);
       put(all(round(outer, dense(pane(s)), place(0), () => out), round(outer, dense(pane(s)), place(-0.046), () => [-out[0], -out[1], -out[2]]),
         reveal(ringAt(pane(s), place(0)), [0, 0, -0.046])), MAT.galv);
-      put(flat([[S.baseY, 0], [S.topY, 0], [S.topY, -0.046], [S.baseY, -0.046]], (y, d) => at(s * halfAt(y), y, d), [s, 0, 0]), MAT.galv);
+      put(flat([[S.baseY, 0], [S.topY, 0], [S.topY, -0.0495], [S.baseY, -0.0495]], (y, d) => at(s * halfAt(y), y, d), [s, 0, 0]), MAT.galv);
       const lap: [number, number][] = [[halfAt(S.baseY) - 0.012, S.baseY], [cabX(S.baseY) - 0.003, S.baseY], [cabX(S.topY) - 0.003, S.topY], [halfAt(S.topY) - 0.012, S.topY]];
       const flange = all(flat(lap, (x, y) => at(x, y, -0.0465), out), flat(lap, (x, y) => at(x, y, -0.0495), [-out[0], -out[1], -out[2]])); // the flange the door shuts against
       put(s > 0 ? flange : mirrored(flange), MAT.galv);
@@ -288,10 +292,10 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     g.rotation.x = -S.rake;
     root.add(g);
     for (const s of [-1, 1]) {
-      const wiper = buildWiper({ len: 0.36, mats: { arm: MAT.black } });
-      wiper.position.set(s * 0.2, 0.026, 0.002); // its spindle in the bottom rail, below the glass
-      wiper.rotation.z = s > 0 ? 0.1 : Math.PI - 0.1;
-      g.add(markWiper(wiper, s * 1.45)); // each sweeps up its own pane from the bottom rail to about upright (#103)
+      const wiper = buildWiper({ len: 0.35, mats: { arm: MAT.black } });
+      wiper.position.set(s * 0.41, 0.026, 0.002); // its spindle in the bottom rail, below the glass
+      wiper.rotation.z = s > 0 ? Math.PI - 0.17 : 0.17;
+      g.add(markWiper(wiper, -s * 1.95)); // each lies in towards the middle and sweeps up and out over its own pane, past upright (#103)
     }
     addRainGlassBetween(root, { foot: [screenZ(y0) - 0.016, y0], top: [screenZ(y1) - 0.016, y1], halfFoot: halfAt(y0) - 0.05, halfTop: halfAt(y1) - 0.047 });
     const [my, mz] = [S.topY - 0.075, screenZ(S.topY) - 0.085];
@@ -321,7 +325,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     // The glass: black channel round it, and the bright bar where the back pane slides behind the front one.
     const G = D.glass;
     const gx = (y: number) => cabX(y);
-    const lineZ = (y: number) => screenZ(y) - 0.096;
+    const lineZ = (y: number) => screenZ(y) - 0.094;
     const channel: [number, number][] = [[lineZ(G.y1), G.y1], [G.back, G.y1], [G.back, G.y0], [lineZ(G.y0), G.y0]];
     on(rubber(channel, (z, y) => [gx(y), y, z], () => [1, 0.05, 0], 0.012, 0.004), MAT.black);
     const bar = (off: number, w: number): Panel => flat([[G.bar - w, G.y0], [G.bar + w, G.y0], [G.bar + w, G.y1], [G.bar - w, G.y1]], (z, y) => [gx(y) + off, y, z], [off > -0.01 ? 1 : -1, 0, 0]);
@@ -356,7 +360,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     mirror.userData.keep = true;
     mirror.position.set(s * 0.925 - hinge[0], 1.415, 0.3 - hinge[2]);
     add(cached('torMirror', () => new THREE.ExtrudeGeometry(new THREE.Shape(oblong(-0.055, -0.09, 0.055, 0.09, 0.026, 3).map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.016, bevelSize: 0.005, bevelThickness: 0.006, bevelSegments: 1 }).translate(0, 0, -0.01)), MAT.black, mirror);
-    box(0.102, 0.172, 0.004, MAT.glass, 0, 0, -0.0185, mirror, 'mirrorGlass'); // looking back (mirrorView.ts draws on its back face)
+    box(0.092, 0.158, 0.004, MAT.glass, 0, 0, -0.0185, mirror, 'mirrorGlass'); // inside the case's round corners, looking back (mirrorView.ts draws on its back face)
     tube([0, -0.05, 0.008], [s * -0.04, -0.12, 0.045], 0.007, MAT.black, mirror, 6);
     tube([s * -0.04, -0.12, 0.045], [s * -0.101, -0.17, 0.05], 0.008, MAT.black, mirror, 6);
     tube([s * -0.101, -0.2, 0.05], [s * -0.101, -0.15, 0.05], 0.013, MAT.black, mirror, 8);
@@ -373,8 +377,9 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     const x = 0.782;
     on(flat([[z0, 0.63], [z1, 0.63], [z1, 1.235], [z0, 1.235]], (z, y) => [x + 0.014, y, z], [-1, 0, 0]), paint); // the skin's back, let in
     for (const [y, h] of [[0.65, 0.05], [1.105, 0.045], [1.205, 0.04]]) fit(y > 1.2 ? 0.014 : 0.03, h, z0 - z1, paint, y > 1.2 ? x - 0.003 : x, y, mid, 0.004);
-    for (const z of [z0 - 0.022, z1 + 0.022]) fit(0.012, 0.58, 0.044, paint, x - 0.011, 0.93, z, 0.004);
+    for (const z of [z0 - 0.022, z1 + 0.022]) fit(0.012, 0.58, 0.044, paint, x - 0.016, 0.93, z, 0.004);
     fit(0.03, 0.5, 0.03, paint, x + 0.004, 0.88, 0.02, 0.004);
+    fit(0.014, 0.05, 0.052, paint, x - 0.0215, 1.193, z1 + 0.012, 0.003); // the gusset over the end of the door's turned edge, under the capping
     // The latch: a steel box screwed to the back edge, its black lever, and the bolt that goes into the pillar.
     fit(0.03, 0.12, 0.13, MAT.chassis, x - 0.02, 0.965, z1 + 0.075, 0.004);
     fit(0.012, 0.022, 0.1, MAT.black, x - 0.044, 0.95, z1 + 0.15, 0.004).rotation.x = 0.2;
@@ -383,7 +388,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     // The pull: a black bar on two feet under the capping. The strap that stops the door, and the catch that locks the sliding glass.
     for (const z of [-0.27, -0.09]) fit(0.07, 0.02, 0.022, mats.inner, x - 0.015, 1.155, z, 0.004);
     fit(0.018, 0.026, 0.23, mats.inner, x - 0.052, 1.155, -0.18, 0.007);
-    fit(0.012, 0.018, 0.16, MAT.chassis, x + 0.008, 1.02, z0 - 0.062);
+    tube([s * (x - 0.012) - hinge[0], 1.02, z0 + 0.012 - hinge[2]], [s * (x + 0.012) - hinge[0], 1.02, z0 - 0.11 - hinge[2]], 0.005, MAT.galv, d, 6);
     // The grab handle you pull yourself in by, slanting across the capping at the front of it.
     for (const [y, z] of [[1.155, z0 - 0.16], [1.29, z0 - 0.075]]) fit(0.03, 0.026, 0.026, mats.inner, x - 0.026, y, z, 0.004);
     fit(0.02, 0.2, 0.032, mats.inner, x - 0.046, 1.2225, z0 - 0.1175, 0.008).rotation.x = 0.56;
@@ -446,9 +451,9 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       // The capping: a galvanised rail from the door to the tail, standing on the side, and the pieces under the cab's foot.
       box(0.052, 0.04, D_BACK - TOR_END, MAT.galv, s * 0.781, 1.2345, (D_BACK + TOR_END) / 2, root, undefined, 0.005);
       box(0.052, 0.04, TOR_WING.rear - TOR_DOOR.hinge + 0.001, MAT.galv, s * 0.781, 1.232, (TOR_WING.rear + TOR_DOOR.hinge + 0.007) / 2);
-      box(0.046, 0.007, 0.15, MAT.galv, s * 0.757, 1.2565, T.front - 0.06, root, undefined, 0.002); // the cab's foot: a long flat bracket on the capping, turned up against the cab's corner
-      box(0.046, 0.05, 0.007, MAT.galv, s * 0.635, 1.279, T.front - 0.0076, root, undefined, 0.002);
-      box(0.16, 0.007, 0.03, MAT.galv, s * 0.692, 1.2565, T.front - 0.018, root, undefined, 0.002);
+      box(0.046, 0.007, 0.12, MAT.galv, s * 0.757, 1.2565, T.front - 0.075, root, undefined, 0.002); // the cab's foot: a flat bracket on the capping, and a long angle from it bolted up the cab's back
+      box(0.262, 0.007, 0.036, MAT.galv, s * 0.65, 1.2585, T.front - 0.0205, root, undefined, 0.002);
+      box(0.13, 0.036, 0.008, MAT.galv, s * 0.58, 1.279, T.front - 0.0065, root, undefined, 0.002);
       for (const z of [-0.855, -1.222, -1.6]) { // the hooks: a loop of rod with its ends in the side
         const x = TOR_SIDE.in;
         const loop: [number, number, number][] = [[x - 0.004, 1.204, z + 0.02], [x + 0.014, 1.204, z + 0.02], [x + 0.014, 1.186, z + 0.012], [x + 0.014, 1.186, z - 0.012], [x + 0.014, 1.204, z - 0.02], [x - 0.004, 1.204, z - 0.02]];
@@ -496,6 +501,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     const inX = TOR_TUB.gateHalf;
     const face: (readonly [number, number])[] = [[inX, 0.655], [TOR_SIDE.x, 0.625], [TOR_SIDE.x, TOR_SIDE.turn], ...SHOULDER, [TOR_SIDE.in, SIDE_TOP], [inX, SIDE_TOP]];
     pair(all(flat(face, (x, y) => [x, y, z], [0, 0, -1]), flat([[0.655, z], [SIDE_TOP, z], [SIDE_TOP, z + 0.04], [0.655, z + 0.04]], (y, zz) => [inX, y, zz], [-1, 0, 0]), flat(face, (x, y) => [x - (x > 0.6 ? 0.012 : 0), y, z + 0.012], [0, 0, 1])), paint);
+    pair(flat([[inX, 0.6088], [0.68, 0.6088], [0.68, 0.645], [inX, 0.67]], (x, y) => [x, y, z + 0.0185], [0, 0, -1]), paint); // and down on to the crossmember behind its sloping foot
     // The angles down its corners, over both sheets, and the caps along its top.
     const ys = [0.622, 0.9, ...SHOULDER.map(([, y]) => y), 1.212];
     const proud = 0.0025;
@@ -562,8 +568,9 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
     fit(w, h - 0.036, 0.008, paint, 0, h / 2 - 0.012, 0.006); // the skin, let in to its frame
     fit(w, 0.03, 0.022, paint, 0, 0.016, 0, 0.004);
     fit(w, 0.036, 0.022, paint, 0, h - 0.047, 0, 0.004);
-    for (const x of [-G.half + 0.016, 0, G.half - 0.016]) fit(x ? 0.032 : 0.042, h - 0.06, 0.018, paint, x, h / 2 - 0.015, 0, 0.004);
-    for (const s of [-1, 1]) fit(0.115, 0.026, 0.016, paint, s * (G.half - 0.06), 0.062, 0.0005, 0.004).rotation.z = s * 0.7; // the pressing's cut corners
+    for (const x of [-G.half + 0.016, 0, G.half - 0.016]) fit(x ? 0.032 : 0.05, h - 0.06, x ? 0.022 : 0.026, paint, x, h / 2 - 0.015, 0, x ? 0.004 : 0.007);
+    if (!passing) for (const x of [-0.31, 0, 0.31]) for (const [y, z, c] of [[h - 0.088, -0.004, 0.02], [h - 0.1, -0.02, 0.008]]) fit(0.034, c === 0.02 ? 0.03 : 0.026, c === 0.02 ? 0.028 : 0.006, paint, x, y, z); // the three hooks for a sheet's rope
+    for (const s of [-1, 1]) fit(0.15, 0.05, 0.02, paint, s * (G.half - 0.055), 0.057, -0.0045, 0.005).rotation.z = s * 0.75; // the pressing's cut corners
     fit(w, 0.036, 0.036, MAT.galv, 0, h - 0.018, 0.006, 0.005); // the rail along its top
     for (const s of [-1, 1]) {
       fit(0.03, 0.34, 0.012, MAT.galv, s * 0.425, 0.155, -0.015, 0.003); // the hinge's strap up its face
@@ -586,7 +593,7 @@ export function addTorOutside(root: THREE.Group, mats: TorMats, { reg, passing =
       if (passing) add(new THREE.CylinderGeometry(0.0045, 0.0045, 1, 4).rotateX(Math.PI / 2).translate(0, 0, 0.5), MAT.galv, chain);
       else add(chainLinks(), MAT.galv, chain);
       root.add(chain);
-      tube([s * 0.432, G.pinY, TOR_END + 0.03], [s * 0.468, G.pinY, TOR_END + 0.03], 0.005, MAT.galv, root, 6); // the pin it hangs on
+      tube([s * 0.412, G.pinY, TOR_END + 0.03], [s * 0.468, G.pinY, TOR_END + 0.03], 0.005, MAT.galv, root, 6); // the pin it hangs on
     }
   }
 }
