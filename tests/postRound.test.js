@@ -383,6 +383,7 @@ describe('the post\'s Crag, whole (#1554)', () => {
   }
 
   it('has every named part the farm\'s own Crag has, as many of each, and every triangle of it', async () => {
+    await loadCompanionGltf(); // and the canvas the textures are drawn on
     const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
     const { readyPostVan } = await import('../src/visitors/postVan.ts');
     const names = (o) => {
@@ -403,6 +404,8 @@ describe('the post\'s Crag, whole (#1554)', () => {
     readyPostVan(post);
     expect(triangles(post)).toBe(triangles(farm) + logos + load);
     expect(drawn(post).length).toBeLessThan(calls / 2);
+    for (const n of ['body', 'bodyRoot', 'doorLeft', 'doorRight', 'backDoor', 'parkBrakeLever', 'postParcel', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) expect(post.getObjectByName(n), n).toBeTruthy(); // what moves on it
+    expect(post.getObjectsByProperty('name', 'postLogo')).toHaveLength(2);
   });
 
   it('has the parcel in the back until it is in her hands, never in both and never in neither, and two boxes of other sizes that stay', async () => {
@@ -483,6 +486,59 @@ describe('the post\'s Crag, whole (#1554)', () => {
       }
     }
     expect(seen).toBe(1);
+  }, 60000);
+
+  it('casts its shadow from a few meshes the camera never draws, only while it is out', async () => {
+    const { shadowOnly, StaticMerge } = await import('../src/world/staticMerge.ts');
+    shadowOnly.clear(); // what the calls above left out on their farms
+    const { visit, step, object, view } = await call();
+    step(1 / 60);
+    const own = object.getObjectsByProperty('name', 'postShadow');
+    expect([...shadowOnly].sort((a, b) => a.id - b.id)).toEqual([...own].sort((a, b) => a.id - b.id));
+    expect(own.every((m) => !m.visible && m.castShadow)).toBe(true);
+    const merge = new StaticMerge();
+    merge.shadowPass(true);
+    expect(own.every((m) => m.visible)).toBe(true);
+    merge.shadowPass(false);
+    expect(own.every((m) => !m.visible)).toBe(true);
+    visit.done = true;
+    view.update(1 / 60, { vehicles: [], visit: null }, 0);
+    expect(shadowOnly.size).toBe(0);
+  }, 60000);
+
+  it('casts the whole shadow the farm\'s own does as the renderer walks it, hidden meshes and all', async () => {
+    const { THREE, view, step, object } = await call();
+    const { FarDetail, isSmallPart } = await import('../src/world/farDetail.ts');
+    const { buildVehicleBody } = await import('../src/vehicle/vehicleBodies.ts');
+    const { scene } = view;
+    const { DEFAULT_GRAPHICS_PARAMS } = await import('../src/core/graphics.ts');
+    const far = new FarDetail(scene, { ...DEFAULT_GRAPHICS_PARAMS });
+    const camera = new THREE.PerspectiveCamera();
+    const cast = (o) => {
+      let n = 0;
+      const walk = (x) => {
+        if (!x.visible) return;
+        if (x.isMesh && x.castShadow && x.material.visible && x.layers.test(camera.layers)) n += trianglesOf(x);
+        x.children.forEach(walk);
+      };
+      walk(o);
+      return n;
+    };
+    let shadow = 0;
+    const renderer = {
+      render(s, c) { s.updateMatrixWorld(); s.onBeforeRender(renderer, s, c, null); renderer.shadowMap.render(); },
+      shadowMap: { render() { shadow = cast(object); } },
+    };
+    far.drawShadowsWith(renderer);
+    far.standing.drawWith(renderer, scene);
+    step(1 / 60);
+    camera.position.copy(object.position).add(new THREE.Vector3(4, 1.7, 0));
+    camera.updateMatrixWorld();
+    far.update(camera.position, 0, true, true);
+    renderer.render(scene, camera);
+    const farm = buildVehicleBody('crag', 0xc8102e, 'G342 TVR').object;
+    farm.traverse((m) => { if (m.isMesh && isSmallPart(m)) m.castShadow = false; });
+    expect(shadow).toBeGreaterThanOrEqual(cast(farm));
   }, 60000);
 
   it('shakes its body as its engine idles, over wheels that stand still, and stops with the engine', async () => {

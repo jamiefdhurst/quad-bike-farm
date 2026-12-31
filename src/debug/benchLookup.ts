@@ -25,9 +25,11 @@ const POST_CRAG: Omit<FoundPiece, 'name'> = {
   from: 'visitor',
   build: () => {
     const { object } = buildVehicleBody('postCrag', VISITOR_KINDS.post.colour, VISITOR_KINDS.post.regs[0]);
-    for (const o of [...object.getObjectsByProperty('name', 'headlightBeam')]) o.visible = false; // unlit, but the bench would frame them
+    for (const o of object.getObjectsByProperty('name', 'headlightBeam')) o.removeFromParent(); // unlit, but the bench would frame them
     readyPostVan(object);
-    return object;
+    for (const o of object.getObjectsByProperty('name', 'postShadow')) o.visible = true; // the bench has no shadow pass of the farm's to show them for
+    object.position.y = -new THREE.Box3().setFromObject(object).min.y; // stood on its tyres
+    return new THREE.Group().add(object);
   },
   poses: [{ name: 'open', pose: (model) => { poseCragBackDoor(model, 1); poseTorDoors(model, { left: 0, right: 1 }); } }],
 };

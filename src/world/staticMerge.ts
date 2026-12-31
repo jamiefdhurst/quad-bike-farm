@@ -308,6 +308,9 @@ export function shadowMergeable(m: SingleMesh): boolean {
   return !(mat.alphaTest > 0) && !mat.alphaToCoverage && !Reflect.get(mat, 'alphaMap') && !Reflect.get(mat, 'displacementMap') && !mat.clippingPlanes?.length;
 }
 
+/** Shadow meshes that belong to no root of the merge's: shown for the sun's shadow pass and hidden after it, like its own (#1554). */
+export const shadowOnly = new Set<THREE.Object3D>();
+
 const casterMaterials = new Map<string, THREE.MeshBasicMaterial>(); // `side|shadowSide` -> the plain material a shadow mesh is drawn with (only its sides matter to the shadow pass)
 /** The plain material for a shadow mesh whose faces are drawn `side` and `shadowSide`; every pair three has is made when this loads, not in play (#1804). */
 function casterMaterial(side: THREE.Side, shadowSide: THREE.Side | null): THREE.MeshBasicMaterial {
@@ -324,8 +327,7 @@ for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) for (con
 /**
  * The shadows of `list` ({ mesh, matrix }, each `shadowMergeable`) as one mesh for each way round its faces are drawn, whatever their materials: only their
  * positions, in the root's space. Hidden but for the sun's shadow pass (`StaticMerge.shadowPass`), so the camera never draws it. Returns { proxies, casters }:
- * the new meshes and the meshes whose shadows they draw. One left shown writes nothing to the picture, so a body merged for good needs no shadow pass of its own
- * (visitors/postVan.ts). A mesh turned inside out by a negative scale is left to cast its own.
+ * the new meshes and the meshes whose shadows they draw. A body merged for good (visitors/postVan.ts) puts its own in `shadowOnly` while it is out. A mesh turned inside out by a negative scale is left to cast its own.
  */
 export function mergeShadows(list: readonly MergeItem[]): { proxies: SingleMesh[], casters: Set<SingleMesh> } {
   return whole(mergeShadowsSteps(list));
@@ -429,6 +431,7 @@ export class StaticMerge {
    * after it (`on` false) all is as it was, so the camera never draws a shadow mesh and nothing else ever sees a cast turned off.
    */
   shadowPass(on: boolean): void {
+    for (const p of shadowOnly) p.visible = on;
     if (on) {
       for (const e of this.live) {
         for (const p of e.shadowProxies) p.visible = true;

@@ -14,7 +14,7 @@ import { neighbourOutfit, NEIGHBOUR_HEIGHT } from '../world/neighbourLook.ts';
 import { PostieFigure, parcelModel, PARCEL } from './postieView.ts';
 import { TunerFigure } from './tunerView.ts';
 import { SliceClone } from '../world/sliceClone.ts';
-import { poseVan, readyPostVan, type BodyShake } from './postVan.ts';
+import { castVan, poseVan, readyPostVan, type BodyShake } from './postVan.ts';
 import type { Driver, VanBody } from './postieView.ts';
 import type { TrafficVehicle, TrafficParams } from '../world/traffic.ts';
 import type { KidRider } from '../world/kids.ts';
@@ -520,6 +520,7 @@ export class TrafficView {
       const visit = 'steps' in v && v.steps ? v : null;
       if (visit ? !visits.includes(visit) : !live.has(v)) {
         if (visit) this.hideDriver(visit.kind);
+        if (visit?.kind === 'post') castVan(body.object, false);
         this.release(body);
         this.shown.delete(v);
       }
@@ -537,6 +538,7 @@ export class TrafficView {
       if (!body) {
         body = this.take(visit.model, visit.colour, false, visit.reg);
         this.shown.set(visit, body);
+        if (visit.kind === 'post') castVan(body.object, true);
       }
       this.place(body, visit.drive, darkness, dt);
       if (visit.kind === 'post') poseVan(body.object, this.postShake, visit.driver.mode === 'foot' || visit.drive.speed < 0.05);

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { part } from '../vehicle/part.ts';
 import { HANDBRAKE_OFF, HANDBRAKE_ON } from '../vehicle/cabModel.ts';
 import { isSmallPart } from '../world/farDetail.ts';
-import { mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable, type MergeItem, type SingleMesh } from '../world/staticMerge.ts';
+import { mergeByMaterial, mergeCandidate, mergeShadows, shadowMergeable, shadowOnly, type MergeItem, type SingleMesh } from '../world/staticMerge.ts';
 import { LOAD_X } from '../world/postRound.ts';
 import { DEF_LOAD_SPOTS } from '../vehicle/cragBody.ts';
 import { PARCEL, parcelModel, type ParcelSize } from './postieView.ts';
@@ -20,6 +20,7 @@ export const ROUND_BOXES: readonly { size: ParcelSize, x: number, z: number, on:
   { size: { w: 0.38, h: 0.22, d: 0.33 }, x: -0.065, z: 0.03, on: 0, turn: 0 },
   { size: { w: 0.27, h: 0.15, d: 0.2 }, x: -0.085, z: 0.05, on: 0.22, turn: 0.14 },
 ];
+const SHADOW = 'postShadow'; // the name of a mesh that only casts a shadow, hidden from the camera
 const PARCEL_Z = 0.027; // m ahead of its spot: clear of the handle inside the back door, and of the bench's back
 
 /** Stands the day's post on the Crag's own load spots: the parcel she takes on her side of it, and two boxes that stay. */
@@ -91,8 +92,9 @@ function mergeForGood(host: THREE.Object3D, apart: ReadonlySet<THREE.Object3D>):
   const farOff = merged(off);
   for (const p of [...made, ...shadows.proxies]) {
     cutToSize(p.geometry);
-    p.userData = farOff.includes(p) ? { farOff: true } : {};
-    p.visible = true; // a shadow's mesh too: it writes nothing to the picture (staticMerge.ts)
+    const shadow = shadows.proxies.includes(p);
+    p.userData = shadow ? { shadowProxy: true } : farOff.includes(p) ? { farOff: true } : {}; // the renderer's walk keeps a hidden mesh only by that mark (world/standStill.ts)
+    if (shadow) p.name = SHADOW;
     host.add(p);
   }
 }
@@ -121,6 +123,14 @@ export function readyPostVan(model: THREE.Object3D): void {
   for (const host of [body, ...apart]) mergeForGood(host, apart);
   pruneEmpty(body);
   body.userData.apart = true; // the far detail's own merge leaves it be: it is done, and it shakes
+}
+
+/** Has the van's shadow drawn while it is out on the farm (`on`), and not while it waits in the stock. */
+export function castVan(model: THREE.Object3D, on: boolean): void {
+  for (const p of model.getObjectsByProperty('name', SHADOW)) {
+    if (on) shadowOnly.add(p);
+    else shadowOnly.delete(p);
+  }
 }
 
 /** How far the body is off its rest on its springs (vibration/vibrationModel.ts). */
