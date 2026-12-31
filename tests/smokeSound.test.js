@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { DEVICE_AFTER_MS, deviceFailuresFor, deviceFailuresFrom, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, stampMs } from '../tools/smokeSound.mjs';
+import { DEVICE_AFTER_MS, deviceFailuresFor, deviceFailuresFrom, forgetBrowserLines, installSoundWatch, readDeviceFailures, readSoundWatch, soundErrorLines, soundRecovered, stampMs } from '../tools/smokeSound.mjs';
 
 // The smoke test's watch on the sound (#2015): when the browser's audio context fails, the failure says what the run was doing and
 // whether the context was running again by the end. A stand-in page and context; no sound is made.
@@ -69,6 +69,25 @@ const LOG = [
   '{"count":3,"finished":1}',
 ].join('\n');
 const AT = Date.parse('2026-12-24T10:09:40.103Z');
+
+describe('a sound error GitHub gets over is a warning', () => {
+  const LINE = 'console.error: The AudioContext encountered an error from the audio device or the WebAudio renderer.';
+  const error = (context) => ({ context, doing: 'vehicle verb plover mist', at: 64, state: 'running' });
+
+  it('is one only on GitHub, and only when every context that failed is running again', () => {
+    expect(soundRecovered({ errors: [error(0)], states: ['running'] }, 'true')).toBe(true);
+    expect(soundRecovered({ errors: [error(0)], states: ['running'] }, undefined)).toBe(false);
+    expect(soundRecovered({ errors: [error(0), error(1)], states: ['running', 'suspended'] }, 'true')).toBe(false);
+    expect(soundRecovered({ errors: [], states: ['running'] }, 'true')).toBe(false);
+  });
+  it("takes out the browser's line once for each error, and leaves every other failure", () => {
+    const seen = new Map([[LINE, 3], ['console.error: the radio broke', 1], ['page error: x is not defined', 1]]);
+    forgetBrowserLines(seen, 2);
+    expect([...seen]).toEqual([[LINE, 1], ['console.error: the radio broke', 1], ['page error: x is not defined', 1]]);
+    forgetBrowserLines(seen, 5);
+    expect([...seen.keys()]).toEqual(['console.error: the radio broke', 'page error: x is not defined']);
+  });
+});
 
 describe('the smoke test names the device when the audio server failed (#2192)', () => {
   it("reads the audio server's failures and their times from the system log", () => {

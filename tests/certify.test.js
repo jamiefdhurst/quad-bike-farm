@@ -104,6 +104,16 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
       io.counted += 1;
       return 5210;
     },
+    // What is asked before the queue, and the order of the tests: up to date, no recheck needed and one step of tests unless a test says so.
+    late: 0,
+    behind: () => io.late,
+    review: { issue: null },
+    recheck: () => io.review,
+    ordered: { first: [], alone: [] },
+    order: () => io.ordered,
+    unitFailed: () => ['tests/broken.test.js'],
+    failedBefore: null,
+    saveFailed: (files) => void (io.failedBefore = files),
     args: {},
     reach,
     asked: [],
@@ -1155,5 +1165,54 @@ suite("the frame's time (#1899)", () => {
   it("counts the CPU of every process outside the run's own tree", () => {
     const ps = ' 1 0 10.0\n 50 1 120.5\n 100 1 5.0\n 101 100 300.0\n 102 101 80.0\n 7 1 30\n';
     expect(othersCpu(ps, 100)).toBeCloseTo(160.5);
+  });
+});
+
+suite('ready before the queue, and the likeliest failures first', () => {
+  const ORDERED = { first: ['tests/keyWords.test.js'], alone: ['tests/beltLaidAhead.test.js'] };
+  const needsRecheck = { issue: { labels: ['🌾 world'], body: '', comments: [] }, lines: 5, since: '2026-12-30T10:00:00Z' };
+
+  it('refuses a branch behind main or not rechecked at once, with no ticket taken and nothing run', () => {
+    for (const set of [(io) => (io.late = 2), (io) => (io.review = needsRecheck)]) {
+      const io = standIn();
+      set(io);
+      expect(certify(io).ok).toBe(false);
+      expect([io.ran, io.turn.wrote, io.logged]).toEqual([[], [], []]);
+    }
+  });
+  it('refuses when main moved while it waited its turn, before any step', () => {
+    const io = standIn();
+    let asked = 0;
+    io.behind = () => (asked++ ? 1 : 0);
+    expect(certify(io).message).toContain('Rebase first');
+    expect(io.ran).toEqual([]);
+    expect(io.turn.tickets.size).toBe(0);
+  });
+  it('stops at the first tests when one fails, keeps which for the next run, and names them in the log', () => {
+    const io = standIn({ fail: 'first' });
+    io.ordered = ORDERED;
+    expect(certify(io).message).toContain('first failed');
+    expect(io.ran).toEqual(['lint', 'typecheck', 'first']);
+    expect(io.failedBefore).toEqual(['tests/broken.test.js']);
+    expect(io.logged[0].tests).toEqual(['tests/broken.test.js']);
+  });
+  it('counts the tests of all three steps once passed, and forgets what failed before', () => {
+    const io = standIn();
+    io.ordered = ORDERED;
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran.slice(2, 5)).toEqual(['first', 'unit', 'alone']);
+    expect(io.saved.unit.tests).toBe(3 * 5210);
+    expect(io.failedBefore).toEqual([]);
+  });
+  it('keeps each file in the step it was in when it starts again on the same commit, so none falls between two', () => {
+    const io = standIn({ fail: 'unit' });
+    io.ordered = ORDERED;
+    certify(io);
+    io.fail = '';
+    io.ran = [];
+    io.ordered = { first: [], alone: [] };
+    expect(certify(io).ok).toBe(true);
+    expect(io.ran.slice(0, 2)).toEqual(['unit', 'alone']);
+    expect(io.args.unit).toContain('tests/keyWords.test.js');
   });
 });
