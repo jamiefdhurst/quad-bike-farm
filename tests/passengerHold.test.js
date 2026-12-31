@@ -168,6 +168,14 @@ const bendOf = (rig, h) => {
   const [e, w, f] = ['ForeArm', 'Hand', 'HandIndex1'].map((b) => place(rig, h + b));
   return THREE.MathUtils.radToDeg(f.sub(w).angleTo(w.clone().sub(e)));
 };
+/** How far a hand is turned about her forearm at the wrist, in degrees: past about 90 her wrist pinches to a point. */
+const turnOf = (rig, h) => {
+  const hand = rig.bones[`${h}Hand`];
+  const rest = rig.restPose.find(([b]) => b === hand)[2];
+  const q = hand.quaternion.clone().multiply(rest.clone().invert());
+  const turn = THREE.MathUtils.radToDeg(2 * Math.atan2(v().set(q.x, q.y, q.z).dot(hand.position.clone().normalize()), q.w));
+  return Math.abs(THREE.MathUtils.euclideanModulo(turn + 180, 360) - 180);
+};
 /** How much of the longer-stretched arm's length she is using. */
 const reachOf = (rig) => Math.max(...HANDS.map((h) => {
   const [s, e, w] = ['Arm', 'ForeArm', 'Hand'].map((b) => place(rig, h + b));
@@ -218,10 +226,11 @@ describe('a passenger\'s hands', () => {
         for (const hand of HANDS) {
           const leg = skinOf(rig, new RegExp(`${hand}UpLeg`));
           const t = touch(rig, hand, leg, new THREE.Line3(rig.bones[`${hand}UpLeg`].getWorldPosition(v()), rig.bones[`${hand}Leg`].getWorldPosition(v())));
-          note(id, `${who}'s ${hand}, alone`, t, `wrist bent ${bendOf(rig, hand).toFixed(0)}`);
+          note(id, `${who}'s ${hand}, alone`, t, `turned ${turnOf(rig, hand).toFixed(0)} wrist bent ${bendOf(rig, hand).toFixed(0)}`);
           expect(t.palm, `${who}'s ${hand}: palm off her thigh`).toBeLessThan(0.012);
           expect(t.fingers, `${who}'s ${hand}: fingers off her thigh`).toBeLessThan(0.03);
           expect(t.deep, `${who}'s ${hand}: in her thigh`).toBeLessThan(0.016);
+          expect(turnOf(rig, hand), `${who}'s ${hand}: wrist wrung`).toBeLessThan(75);
         }
       });
     }
@@ -235,12 +244,13 @@ describe('a passenger\'s hands', () => {
           const t = touch(rig, near, skinOf(friend, /Spine|Hips/), new THREE.Line3(place(friend, 'Spine1'), place(friend, 'Spine2')));
           const o = touch(rig, far, skinOf(rig, new RegExp(`${far}UpLeg`)), new THREE.Line3(place(rig, `${far}UpLeg`), place(rig, `${far}Leg`)));
           note(id, `${who}, side ${side}'s ${near}`, t, `slid ${mm(rig.gripSlide?.to.distanceTo(rig.gripSlide.from) ?? 0)}`);
-          note(id, `${who}, side ${side}'s ${far}`, o, `wrist bent ${bendOf(rig, far).toFixed(0)} heads ${mm(place(rig, 'Head').distanceTo(place(friend, 'Head')))} lean ${leanOf(rig).toFixed(0)}`);
+          note(id, `${who}, side ${side}'s ${far}`, o, `turned ${turnOf(rig, far).toFixed(0)} wrist bent ${bendOf(rig, far).toFixed(0)} heads ${mm(place(rig, 'Head').distanceTo(place(friend, 'Head')))} lean ${leanOf(rig).toFixed(0)}`);
           expect(Math.min(t.palm, t.fingers), `${who}, side ${side}: her hand off her friend`).toBeLessThan(0.012);
           expect(t.deep, `${who}, side ${side}: her hand in her friend`).toBeLessThan(0.016);
           expect(Math.min(o.palm, o.fingers), `${who}, side ${side}: her other hand off her thigh`).toBeLessThan(0.015);
           expect(o.deep, `${who}, side ${side}: her other hand in her thigh`).toBeLessThan(0.016);
           expect(bendOf(rig, far), `${who}, side ${side}: her other wrist folded`).toBeLessThan(100);
+          expect(turnOf(rig, far), `${who}, side ${side}: her other wrist wrung`).toBeLessThan(75);
           expect(place(rig, 'Head').distanceTo(place(friend, 'Head')), `${who}, side ${side}: room for two helmets`).toBeGreaterThan(0.3);
         });
       }

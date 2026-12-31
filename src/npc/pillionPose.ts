@@ -5,7 +5,7 @@ import { solveTwoBone, orientHand } from './armIK.ts';
 import { ARMS, type GripRig } from './companionGrip.ts';
 import { closeOnBar, newBarHold, type BarHold } from './barHold.ts';
 import { reachForGrips, type GripParams, type GripRig as ReachRig } from './gripReach.ts';
-import { thighRest, waistHold, waistOf, type HeldRig, type Waist } from './friendHold.ts';
+import { shareTwist, thighRest, waistHold, waistOf, type HeldRig, type Waist } from './friendHold.ts';
 import type { At } from './attention.ts';
 import type { Chances } from '../core/random.ts';
 
@@ -417,6 +417,7 @@ export class PillionPose {
       }
       solveTwoBone(boneOf(rig, a.arm), boneOf(rig, a.fore), boneOf(rig, a.hand), _target, _pole, w);
       orientHand(boneOf(rig, a.hand), boneOf(rig, a.finger), boneOf(rig, a.thumb), _fingers, _palm, a.side, w);
+      if (onThigh > 0) shareTwist(rig, a.side, onThigh * w);
       if (hold < 1) closeOnBar(rig, a.side, onHer > onThigh ? _holds[i] : _rests[i], _fingers, _palm, w * Math.max(onHer, onThigh));
     }
   }

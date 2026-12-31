@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DEFAULT_PILLION_PARAMS } from './pillionParams.ts';
 import { roundHold, type BarHold } from './barHold.ts';
-import { ARMS, type GripRig } from './companionGrip.ts';
+import { ARMS, restOf, type GripRig } from './companionGrip.ts';
 
 // Where a girl's hands go on the back of a quad with nobody but her friend in front, or nobody at all (after #2342). Her arms are 37 to 39 cm from shoulder
 // to wrist, and sat up there a grab rail is 17 to 22 cm further from her shoulder than that and a seat's strap 26 to 29: leant as far as she goes she still
@@ -104,7 +104,7 @@ export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
     _palm.applyQuaternion(_q.setFromAxisAngle(_ahead, -side * round));
     _way.copy(_ahead).applyQuaternion(_q.setFromAxisAngle(_palm, -side * round));
   } else _way.copy(_ahead);
-  roundHold(out, rig, side, _mid, _way, _palm, p.thighSkin, 0, -0.18); // her fingers droop by themselves
+  roundHold(out, rig, side, _mid, _way, _palm, p.thighSkin - (round ? 0.003 : 0), 0, -0.18); // her fingers droop by themselves
   // Back along it to where her arm reaches, as her knee drops away from her or she leans off to one side.
   const a = ARMS[side];
   _p.setFromMatrixPosition(b[a.arm].matrixWorld);
@@ -117,6 +117,26 @@ export function thighRest(out: BarHold, rig: Pick<GripRig, 'bones'>, side: numbe
     out.wrist.addScaledVector(_ahead, -Math.max(0, along - Math.sqrt(Math.max(0, along * along - over))));
   }
   out.thumb = FLAT;
-  out.curl.fill(0.04); // her thigh runs straight on under them: only as bent as a hand lies
+  out.curl.fill(round ? 0.05 : 0.03); // her thigh runs straight on under them: only as bent as a hand lies
   return out;
+}
+
+/**
+ * Turns her forearm with the hand on the end of it, by half of what the hand is turned about it and `k` of the way, the hand staying as it is: all of
+ * the turn at her wrist pinched it to a point.
+ */
+export function shareTwist(rig: GripRig, side: number, k: number): void {
+  const fore = rig.bones[ARMS[side].fore];
+  const hand = rig.bones[ARMS[side].hand];
+  const rest = hand && restOf(rig, hand);
+  if (!fore || !rest || k <= 0.001) return;
+  _ahead.copy(hand.position).normalize(); // down her forearm, in its own space
+  _q.copy(rest).invert().premultiply(hand.quaternion);
+  let turn = 2 * Math.atan2(_q.x * _ahead.x + _q.y * _ahead.y + _q.z * _ahead.z, _q.w);
+  if (turn > Math.PI) turn -= 2 * Math.PI;
+  else if (turn < -Math.PI) turn += 2 * Math.PI;
+  _q.setFromAxisAngle(_ahead, (turn / 2) * k);
+  fore.quaternion.multiply(_q);
+  hand.quaternion.premultiply(_q.invert());
+  fore.updateMatrixWorld(true);
 }
