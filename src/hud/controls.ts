@@ -109,7 +109,7 @@ export const CONTROLS = [
     title: 'The Yak',
     lines: [
       `<kbd>K</kbd> key (wait for the GLOW lamp to go out), hold <kbd>R</kbd> to crank; the key stops it again. It is a diesel: red diesel only`,
-      `<kbd>W</kbd> throttle, <kbd>S</kbd> brake, <kbd>A</kbd><kbd>D</kbd> steer. Stopped, <kbd>B</kbd> moves the console's lever from F to R, then <kbd>S</kbd> backs up`,
+      `<kbd>W</kbd> throttle, <kbd>S</kbd> brake, <kbd>A</kbd><kbd>D</kbd> steer. Stopped, <kbd>B</kbd> moves the lever in the dash from F to R, then <kbd>S</kbd> backs up`,
       `<kbd>G</kbd> 2WD, 4WD, then 4WD low (the shorter lever beside the F / N / R one goes down to L: about half the speed and much stronger; only stopped with the brake held), <kbd>U</kbd> diff lock (a round knob each on the dash, down for on), <kbd>P</kbd> lights: off, dipped, main beam (the LIGHTS lamp goes blue), <kbd>,</kbd> <kbd>.</kbd> left and right indicators (they cancel when you straighten up) and <kbd>=</kbd> hazards, <kbd>L</kbd> horn, <kbd>;</kbd> seat belt (leave it off, or leave the driver's seat empty, with the key on and the BELT lamp flashes and it bongs every couple of seconds; the girls always put theirs on)`,
       `<kbd>T</kbd> tip the bed (stopped, from the seat or beside it), again to lower it. Stop with it running and the girls may climb in. Ask them from the wheel too`,
     ],

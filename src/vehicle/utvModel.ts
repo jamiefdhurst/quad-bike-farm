@@ -18,8 +18,8 @@ import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_FEET, YAK_FLOOR } from './yakBody.ts
 
 // The farm UTV (TODO 99): the Ridgeback Yak 4010, a side-by-side (yakBody.ts has the numbers, yakPanels.ts, yakCab.ts, yakControls.ts, yakBedModel.ts and yakChassis.ts its parts),
 // procedural like the quads and the tractor. A diesel, with a bench seat for
-// three under a roll cage and flat roof, a windscreen, a mesh behind the seat and door nets that swing out, a steering wheel on the right (it's British), a pedal pair on the floor, a centre console with the
-// forward and reverse lever, the 4WD and diff lock switches, the light switch and the bed's tip lever, and a black tipping bed behind the seat with a drop-down tailgate. Same named parts as a quad's model so Quad
+// three under a roll cage and flat roof, a windscreen, a mesh behind the seat and door nets that swing out, a steering wheel on the right (it's British), a pedal pair on the floor, a plate in the dash with the
+// forward and reverse lever, the 4WD and diff lock knobs, the light switch and the bed's tipper, and a steel tipping bed behind the seat with a drop-down tailgate. Same named parts as a quad's model so Quad
 // drives it unchanged (see quadModel.ts), plus the ones only it has:
 //
 //   quad
@@ -27,7 +27,7 @@ import { YAK_WHEELS, YAK_BED, YAK_DOOR, YAK_FEET, YAK_FLOOR } from './yakBody.ts
 //   │   └── bodyRoot               ground-referenced: y = 0 is the ground at rest, so it sits at UTV_GROUND_OFFSET in the chassis
 //   │       ├── bonnet, fenders, dash panel, floor, bench seat (seatLeft, seatMid anchors), roll cage, roof, exhaust
 //   │       ├── dash                       the digital cluster, on the dash panel in front of the driver, not turning with the wheel
-//   │       ├── driveLever, driveSwitchRocker, diffLockButton, lightRocker, tipLever    the centre console (poseUtvControls, poseUtvBed)
+//   │       ├── driveLever, driveSwitchRocker, diffLockButton, lightRocker, tipLever    the plate in the dash (poseUtvControls, poseUtvBed)
 //   │       ├── steeringColumn > handlebars    the wheel; turns about the column's axis (and holds riderHands, gripLeft, gripRight)
 //   │       ├── bed                        hinged at the back: tips up (rotation.x negative). Holds bedSeat and the tailgate
 //   │       │   └── tailgate               hinged at its bottom edge: 0 shut, -pi/2 lying flat
@@ -447,7 +447,7 @@ export function poseUtvBed(model: THREE.Object3D, { tip, gate }: { tip: number; 
 }
 
 /**
- * Poses the console: the F / N / R lever (up for forward, down for reverse), the range lever (up for H, down for L), the four rockers (the selected half goes in: the lower half
+ * Poses the console: the F / N / R lever (up for forward, down for reverse), the range lever (up for H, down for L), the two round knobs and the lights rocker (up or down, the selected half in: the lower half
  * for 4WD, the lock and the bed up, and for the lights the top for off, the middle for dipped and the lower for main beam) with their
  * symbols lit (the lamp green for dipped and blue for main beam), the horn pad on the wheel and the parking brake handle.
  */
@@ -462,8 +462,8 @@ export function poseUtvControls(
   const parts = consoleParts(model);
   got(parts.lever, 'driveLever').rotation.x = reverse ? -0.45 : neutral ? 0 : 0.45;
   got(parts.range, 'rangeLever').rotation.x = low ? -0.35 : 0.35; // up in H, down in L
-  got(parts.fourWd, '4WD rocker').rotation.x = fourWd ? -0.3 : 0.3;
-  got(parts.lock, 'diff lock rocker').rotation.x = locked ? -0.3 : 0.3;
+  got(parts.fourWd, '4WD knob').rotation.x = fourWd ? -0.3 : 0.3;
+  got(parts.lock, 'diff lock knob').rotation.x = locked ? -0.3 : 0.3;
   got(parts.lights, 'lights rocker').rotation.x = (lights === undefined ? undefined : LIGHT_TILT[lights]) ?? 0;
   got(parts.icons.fourWd, '4WD symbol').set(!!fourWd);
   got(parts.icons.lock, 'diff lock symbol').set(!!locked);
