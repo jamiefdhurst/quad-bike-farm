@@ -460,9 +460,16 @@ describe('the post\'s Crag, whole (#1554)', () => {
     const { visit, step, object, view, THREE } = await call();
     const { PARCEL, PICK } = await import('../src/visitors/postieView.ts');
     const load = object.getObjectByName('postParcel');
+    // Someone else posed after her each frame, facing another way, as the girls are in the game: her hands go by her own heading.
+    step(1 / 60);
+    view.rigFor('tuner');
+    const other = view.rigs.tuner.rig;
     const p = new THREE.Vector3();
     let seen = 0;
     for (let t = 0; t < 60 && seen < 1; t += 1 / 60) {
+      other.root.rotation.y = 2;
+      other.root.visible = true;
+      other.pose = { bones: { Spine: [0.1, 0, 0] } };
       step(1 / 60);
       const act = visit.driver.action;
       if (act?.kind !== 'reach' || act.k < PICK - 0.015) continue;

@@ -25,6 +25,7 @@ const POST_CRAG: Omit<FoundPiece, 'name'> = {
   from: 'visitor',
   build: () => {
     const { object } = buildVehicleBody('postCrag', VISITOR_KINDS.post.colour, VISITOR_KINDS.post.regs[0]);
+    for (const o of [...object.getObjectsByProperty('name', 'headlightBeam')]) o.visible = false; // unlit, but the bench would frame them
     readyPostVan(object);
     return object;
   },
