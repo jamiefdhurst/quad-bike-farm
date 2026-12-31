@@ -169,8 +169,8 @@ export function addHartleyNose(root: THREE.Object3D, M: HartleyMats, sheet: Hart
   const down = corner.slice(1).flatMap(([u, y], i) => { const [v, from] = corner[i]; const n = Math.max(1, Math.round(Math.hypot((u - v) * 0.22, y - from) / 0.022)); return Array.from({ length: n }, (_, k): [number, number] => [mix(v, u, k / n), mix(from, y, k / n)]); }).concat([[0.520, 1.151]]);
   put(bothSides(netSkin(down.map(([u, y]): Vec3[] => [-0.0065, 0.0065].map((d) => laid(u + d, y))))), M.hole, root);
   // Behind the seam between it and the bonnet, back from the grille and down to the arch: the lip the two are screwed to, so no daylight comes through.
-  const edge: Vec3[] = [...noseRow(N.seam).slice(2, 6), [lineAt(N.half, N.seam), N.seam + 0.001, 0.905], [0.2400, 0.9835, 0.862], [0.2440, 0.9500, 0.826]];
-  put(bothSides(netSkin(edge.map(([x, y, z], i): Vec3[] => [0.011, -0.011].map((up): Vec3 => [x * 0.968, y + up, i < 4 ? z - 0.010 : z])))), M.hole, root);
+  const edge: Vec3[] = [...noseRow(N.seam).slice(2), [0.2400, 0.9835, 0.862], [0.2440, 0.9500, 0.826], [0.2445, 0.9505, 0.8165]];
+  put(bothSides(netSkin(edge.map(([x, y, z], i): Vec3[] => [i === edge.length - 1 ? -0.002 : -0.011, 0.011].map((up): Vec3 => [x * 0.968, y + up, i < 4 ? z - 0.010 : z])))), M.hole, root);
   const badge = stuck(sheet.badge, 0.120, front(root), [0, 1.0935, 2], [0, 0, -1], [1, 0, 0], [8, 5], 0.0016);
   put(badge, sheet.material, root, 'badgeMount').userData.wearNookMax = NOOK;
 }
@@ -245,14 +245,14 @@ function guardNet(): Vec3[][] {
   const n = 17;
   return Array.from({ length: n }, (_, i) => {
     const k = i / (n - 1);
-    const deep = 0.086 + (G.deep - 0.086) * Math.sin(Math.PI * k) ** 0.9;
+    const deep = 0.100 + (G.deep - 0.100) * Math.sin(Math.PI * k) ** 0.9;
     // Its section, from the rolled outer edge over its crown and down its inner side.
     const section: [number, number][] = [
-      [G.out - 0.004, 0.020], [G.out, 0.010], [G.out - 0.010, 0], [0.735, -0.006], [0.650, -0.007], [0.570, -0.002], [0.510, 0.008], [0.468, 0.026], [G.in + 0.006, 0.054], [G.in, 0.054 + Math.max(0.012, (deep - 0.054) * 0.30)], [G.in - 0.004, 0.054 + Math.max(0.020, (deep - 0.054) * 0.68)], [G.in - 0.004, Math.max(0.082, deep)],
+      [G.out - 0.004, 0.020], [G.out, 0.010], [G.out - 0.010, 0], [0.735, -0.006], [0.650, -0.007], [0.570, -0.002], [0.510, 0.008], [0.468, 0.026], [G.in + 0.006, 0.054], [G.in, 0.054 + (deep - 0.054) * 0.30], [G.in - 0.004, 0.054 + (deep - 0.054) * 0.68], [G.in - 0.004, deep],
     ];
     return section.map(([x, inwards], j): Vec3 => {
-      // Its ends are rounded off, across from its outer corner to where its inner side has come up to nothing.
-      const q = Math.abs((j / (section.length - 1)) * 2 - 1);
+      // Its ends are rounded off, at the outer corner; its inner side comes up to a hand's depth there.
+      const q = Math.max(0, 1 - (j / (section.length - 1)) * 2);
       const round = 0.15 * q ** 3;
       const a = mix(G.from + round * 0.8, G.to - round, k);
       const r = G.r - inwards;
@@ -265,7 +265,7 @@ function guardNet(): Vec3[][] {
 export function addHartleyMudguards(root: THREE.Object3D, M: HartleyMats): void {
   const net = fairNet(guardNet(), { along: 2, across: 1 });
   // (its rows go round from the front and its columns inwards, so its skin is outwards as it stands)
-  const left = merged([netSkin(net, { crease: 0.5 }), turnedEdge(net, 'first', SHEET), turnedEdge(net, 'last', SHEET), turnedEdge(net, 'end', { thick: 0.0024, back: 0.006 }), turnedEdge(net, 'start', { thick: 0.0035, back: 0.010 })]);
+  const left = merged([netSkin(net, { crease: 0.5 }), turnedEdge(net, 'first', { thick: 0.0024, back: 0.006 }), turnedEdge(net, 'last', { thick: 0.0024, back: 0.006 }), turnedEdge(net, 'end', { thick: 0.0024, back: 0.006 }), turnedEdge(net, 'start', { thick: 0.0035, back: 0.010 })]);
   const n = netNormals(net);
   const row = Math.round(net.length * 0.5);
   const bolts = [[4, 7], [10, 7], [16, 7], [22, 7], [28, 7], [row - 2, 10], [row + 2, 10]].map(([i, j]) => { const [p, m] = [net[i][j], n[i][j]]; return turned([p[0] - m[0] * 0.001, p[1] - m[1] * 0.001, p[2] - m[2] * 0.001], [p[0] + m[0], p[1] + m[1], p[2] + m[2]], [[0.0105, 0], [0.0090, 0.0040], [0.0045, 0.0060], [0.0001, 0.0064]], 8); });

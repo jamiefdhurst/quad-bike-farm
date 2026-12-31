@@ -193,7 +193,7 @@ export function buildHartleyWheel(w: { x: number; front: boolean }, M: HartleyMa
   // The rim is a trough with a rolled flange each side of it, seen from inside and out.
   const r = rimR;
   const lip = rear ? 0 : 0.0108; // the ribbed tyre's bead sits further out in it
-  put(spun([[r - 0.004, 0.030 - lip], [r + 0.013, 0.012 - lip], [r + 0.022, 0.010 - lip], [r + 0.024, 0.020 - lip], [r - 0.002, 0.040], [r - 0.006, rear ? 0.075 : 0.050], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.024, wide - 0.020 + lip], [r + 0.022, wide - 0.010 + lip], [r + 0.013, wide - 0.012 + lip], [r - 0.004, wide - 0.030 + lip], [r - 0.006, wide - 0.042]], rear ? 36 : 28), M.grey, spin, 'wheelRim');
+  put(spun([[r - 0.004, 0.030 - lip], [r + 0.013, 0.012 - lip], [r + 0.022, 0.010 - lip], [r + 0.024, 0.020 - lip], [r - 0.002, 0.040], [r - 0.006, rear ? 0.075 : 0.050], [r - 0.024, wide * 0.42], [r - 0.024, wide * 0.62], [r - 0.006, wide - 0.075 * (rear ? 1 : 0.6)], [r - 0.002, wide - 0.040], [r + 0.024, wide - 0.020 + lip], [r + 0.022, wide - 0.010 + lip], [r + 0.013, wide - 0.012 + lip], [r - 0.004, wide - 0.030 + lip], [r - 0.006, wide - 0.042]], rear ? 34 : 26), M.grey, spin, 'wheelRim');
   if (rear) {
     // A deep dome standing out of the rim, drawn in again to the hub, its edge an octagon so there is daylight between it and the rim between the lugs.
     const disc = spun([[0.310, 0.158], [0.306, 0.150], [0.268, 0.136], [0.230, 0.098], [0.196, 0.072], [0.165, 0.064], [0.140, 0.068], [0.124, 0.078], [0.100, 0.080], [0.050, 0.080]], 32);
