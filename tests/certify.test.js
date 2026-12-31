@@ -107,6 +107,7 @@ function standIn({ changed = ['src/game.ts'], porcelain = '', fail = '', tree = 
     // What is asked before the queue, and the order of the tests: up to date, no recheck needed and one step of tests unless a test says so.
     late: 0,
     behind: () => io.late,
+    inMain: () => false,
     review: { issue: null },
     recheck: () => io.review,
     ordered: { first: [], alone: [] },
@@ -1187,6 +1188,26 @@ suite('ready before the queue, and the likeliest failures first', () => {
     expect(certify(io).message).toContain('Rebase first');
     expect(io.ran).toEqual([]);
     expect(io.turn.tickets.size).toBe(0);
+  });
+  const passedJustNow = { at: new Date(0).toISOString(), waited: 0, seconds: 60, result: 'passed', head: 'abc', worktree: '/farm/other' };
+  it('lets a branch that has just passed merge first, and then asks for the rebase with nothing run', () => {
+    const io = standIn();
+    io.logged.push(passedJustNow);
+    io.behind = () => (io.turn.slept.length > 3 ? 1 : 0);
+    expect(certify(io).message).toContain('Rebase first');
+    expect(io.ran).toEqual([]);
+    expect(io.said.join()).toContain('waiting for /farm/other to merge');
+    expect(io.turn.tickets.size).toBe(0);
+  });
+  it('waits no longer than it has, and not at all once that branch is in main', () => {
+    const late = standIn();
+    late.logged.push(passedJustNow);
+    expect(certify(late).ok).toBe(true);
+    const merged = standIn();
+    merged.logged.push(passedJustNow);
+    merged.inMain = () => true;
+    expect(certify(merged).ok).toBe(true);
+    expect(merged.turn.slept).toHaveLength(1); // the queue's own settling
   });
   it('stops before the next step when main moves while it runs, and records nothing', () => {
     const io = standIn();

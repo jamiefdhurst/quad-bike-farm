@@ -47,7 +47,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { needsChecks, needsSmoke } from './ciChanges.mjs';
 import { BUSY_CPU, confirmed, costAllowance, frameLines, frameVerdict } from './frameCheck.mjs';
 import { report } from './perfReport.mjs';
-import { behindRefusal, failedFiles, recheckRefusal } from './certifyOrder.mjs';
+import { behindRefusal, failedFiles, landing, recheckRefusal } from './certifyOrder.mjs';
 
 /** The commit status each part is posted as. */
 export const CONTEXTS = { unit: 'local/unit', smoke: 'local/smoke' };
@@ -206,7 +206,7 @@ const untidy = (io) => dirty(io.git(['status', '--porcelain', '--untracked-files
 
 /** How often a waiting run looks again, and how long one that has just joined waits before its first look, so two that joined in the same
  * millisecond have both written their tickets before either reads the queue. */
-export const TURN = { every: 5000, settle: 200 };
+export const TURN = { every: 5000, settle: 200, landing: 15_000 };
 
 /** The tickets among a folder's file names, in the order their runs go: by the number each joined at, then by process for two with the same. A
  * ticket is `<number>-<pid>.json`, so no two runs ever write the same name and removing a dead run's can never take a live one's. */
@@ -459,9 +459,11 @@ export function certify(io) {
   if (notReady) return { ok: false, message: notReady };
   const joined = io.now();
   const giveBack = takeTurn(io);
-  const started = io.now();
+  let started = io.now();
   let result = { ok: false, threw: true, message: 'certify: the run threw before it ended' };
   try {
+    letItLand(io);
+    started = io.now();
     result = runNow(io);
     return { ok: result.ok, message: result.message, ...(result.record ? { record: result.record } : {}) };
   } finally {
@@ -471,6 +473,18 @@ export function certify(io) {
     } catch {
       // The log is for counting runs afterwards: a line that can't be written never fails the run it is about.
     }
+  }
+}
+
+/** Waits, holding its turn, while the branch that passed just before this one merges: until main moves, that branch is in it, or its time is up. */
+function letItLand(io) {
+  const next = landing(io.readLog(), io.now(), io.turn.worktree);
+  if (!next) return;
+  let said = false;
+  while (io.now() < next.until && !io.behind() && !io.inMain(next.head)) {
+    if (!said) io.say(`certify: waiting for ${next.worktree} to merge, as it has just passed: a run begun now would stop for a rebase when it does`);
+    said = true;
+    io.turn.sleep(TURN.landing);
   }
 }
 
@@ -793,6 +807,7 @@ function realIo({ solo = false } = {}) {
       console.log(`certify: could not fetch origin/main, so whether this branch is behind it is not known: ${(fetched.stderr ?? '').trim().split('\n')[0]}`);
       return null;
     },
+    inMain: (head) => spawnSync('git', ['merge-base', '--is-ancestor', head, 'origin/main']).status === 0, // `behind` has just fetched it
     recheck() {
       const n = /^issue-(\d+)/.exec(git(['rev-parse', '--abbrev-ref', 'HEAD']).trim())?.[1];
       if (solo || !n) return { issue: null };

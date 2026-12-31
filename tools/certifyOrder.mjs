@@ -52,6 +52,19 @@ export function behindRefusal(behind) {
     + 'Rebase first: git fetch origin && git rebase origin/main. Then the tests of what you changed (npx vitest related --run <files>), and this again.';
 }
 
+/** How long a branch that has just passed is given to merge before the next run starts: the push, the PR and CI's short checks took 2 to 4 minutes. */
+export const LANDING_MS = 5 * 60_000;
+
+/**
+ * The run that is probably about to merge: the newest in the log to pass on another worktree, if it ended under `LANDING_MS` ago. A run begun now
+ * would stop for a rebase when it does. Returns `{ worktree, head, until }`, or null.
+ */
+export function landing(lines, now, worktree) {
+  const last = lines.filter((line) => line.result === 'passed' && line.head && line.worktree !== worktree).at(-1);
+  const until = last ? Date.parse(last.at) + (last.waited + last.seconds) * 1000 + LANDING_MS : 0;
+  return until > now ? { worktree: last.worktree, head: last.head, until } : null;
+}
+
 const COUNT = /^`?Recheck count: \d+ fix/m;
 /** Over this many changed lines any item is rechecked (.claude/commands/todo.md, step 8). */
 export const RECHECK_LINES = 150;
