@@ -52,7 +52,7 @@ export function handHold(rig: Pick<CharacterRig, 'bones'>, side: number): HoldRe
 }
 
 /** The rest pose's local turn of a bone (characterRig.js keeps it), or null. */
-function restOf(rig: GripRig, bone: THREE.Object3D): THREE.Quaternion | null {
+export function restOf(rig: GripRig, bone: THREE.Object3D): THREE.Quaternion | null {
   rig.restTurns ??= new Map((rig.restPose ?? []).map(([b, , q]) => [b, q]));
   return rig.restTurns.get(bone) ?? null;
 }

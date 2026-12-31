@@ -627,7 +627,7 @@ export class Companion {
     this.hayLanded = false;
     this.rig.posers.push((dt) => this.poseHayRide(dt));
     // Her feet on the floor or the pedals in a car (carFeet.js).
-    this.rig.posers.push(() => this.poseCarFeet());
+    this.rig.posers.push(() => { if (!this.pillion.footed) this.poseCarFeet(); });
     // Her feet on the ground in front of a low rest spot (companionResting.js, #611).
     this.rig.posers.push(() => this.poseRestFeet());
     // Waving two-stroke smoke away (companionWaving.js).
@@ -1548,7 +1548,7 @@ export class Companion {
     this.root.rotation.y = this.sideAngle;
     const q = this.quad;
     const a = this.pillion.dynamics.accel;
-    const event = this.sideSlip.update(dt, { speed: q.speed, lateral: a.left, up: a.up, side: this.sideSaddle, holding: !!q.rider }, p);
+    const event = this.sideSlip.update(dt, { speed: q.speed, lateral: a.left, up: a.up, side: this.sideSaddle, holding: !!(q.rider || this.pillion.near) }, p);
     if (event === 'wobble') this.selfEvents.push('sideWobble');
     else if (event === 'off') {
       this.selfEvents.push('sideSlip');

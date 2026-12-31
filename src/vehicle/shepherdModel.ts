@@ -10,7 +10,7 @@ import { buildAgSpin, buildAgFork, buildAgRearBrake, addAgFrame, addAgBody, addA
 // parts). Same named parts as a quad's model so Quad drives it unchanged (see quadModel.ts). It has two wheels in a line and leans: the chassis
 // rolls under the balance in bikeLean.ts (`userData.bike` tells Quad to run it). The whole front end turns about the bars' vertical axis
 // (`userData.steerPivotZ`, which quad.ts reads). It is the first two-wheeler with room on the back: a `pillionAnchor` on the long dual seat, with
-// a grab strap's two ends for her to hold (`pillionGripLeft` and `pillionGripRight`) and her own pegs.
+// a grab strap's two ends (`pillionGripLeft` and `pillionGripRight`, out of the girls' reach) and her own pegs.
 //
 // +Z is forward and +X is the rider's left.
 

@@ -913,8 +913,8 @@ function fenders(root: THREE.Object3D, style: string, paint: THREE.Material) {
 }
 
 /**
- * Where a passenger holds on with nobody in front: pillionGripLeft and
- * pillionGripRight, on the rails or either end of a grab strap.
+ * Where a passenger would hold on with nobody in front: pillionGripLeft and
+ * pillionGripRight, on the rails or either end of a grab strap. The girls' arms don't reach them (npc/friendHold.ts).
  */
 function pillionGrips(root: THREE.Object3D, x: number, y: number, z: number, strap: boolean) {
   for (const s of [-1, 1]) {

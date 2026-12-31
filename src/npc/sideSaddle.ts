@@ -30,7 +30,7 @@ export class SideSaddleSlip {
 
   /**
    * One step, side-saddle on the back. `m`: speed (m/s), lateral (m/s^2 sideways, positive towards her left), up (m/s^2 along
-   * the seat's up), side (+1 or -1, which way her legs hang), holding (her arms are round you).
+   * the seat's up), side (+1 or -1, which way her legs hang), holding (her arms are round you, or a hand on her friend in front).
    * Returns 'wobble' (it's getting away from her), 'off' (she's gone) or null.
    */
   update(dt: number, m: { speed: number, lateral: number, up: number, side: number, holding?: unknown }, p: SlipParams): 'wobble' | 'off' | null {

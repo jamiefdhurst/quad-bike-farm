@@ -1025,6 +1025,55 @@ function trainerGeometry(data: DressBody, side: string, ankle: THREE.Vector3, to
   return mergeGeometries([shell.toNonIndexed(), painted(laces)]);
 }
 
+// How far down her shin (0 her knee, 1 her ankle) her own leg stops being drawn in wellies: well inside the top of a boot you can look down into with bare
+// legs, and from just under her knee in long bottoms, which come up out of it as she bends and showed a band of her between the two.
+const LEG_STOPS = { bare: 0.36, long: 0.1 };
+
+/**
+ * What of her is left undrawn inside what she has on, or all of her drawn again: her legs in her wellies from `legs` down her shin (null: not in
+ * wellies) and her hands in `gloves`. The boots are stiff and her legs are not, so sat with her toes down her shins and ankles came through them in most
+ * seats, and no boot full enough to hide that is a boot's shape; and in the fold of her thumb the glove, out along her skin's own normals, lies under it.
+ * Her triangles are all kept, those not drawn put last in the list, as her clothes are fitted round every one of them.
+ */
+function drawBody(rig: OutfitRig, legs: number | null, gloves: boolean): void {
+  const body = bodyMesh(rig);
+  const index = body?.geometry.index;
+  if (!body || !index) return;
+  const geo = body.geometry;
+  const was: { legs: number | null, gloves: boolean, of: THREE.BufferAttribute } | undefined = geo.userData.drawn;
+  if (was?.of === index && was.legs === legs && was.gloves === gloves) return;
+  geo.userData.drawn = { legs, gloves, of: index };
+  geo.setDrawRange(0, Infinity);
+  if (legs === null && !gloves) return;
+  const data = bodyData(rig, body);
+  const { verts, bones, boneNames } = data;
+  const inside = verts.map(({ rest, weights }, i) => {
+    if (gloves && weights.reduce((s, [bi, k]) => s + (/^(Left|Right)Hand/.test(boneNames[bi]) ? k : 0), 0) >= 0.5) return data.paint(i) === 'skin'; // as addGloves covers
+    if (legs === null) return false;
+    let most = weights[0];
+    for (const w of weights) if (w[1] > most[1]) most = w;
+    const side = /^(Left|Right)(Leg|Foot|Toe)/.exec(most ? boneNames[most[0]] : '')?.[1];
+    const knee = side && bones[`${side}Leg`];
+    const ankle = side && bones[`${side}Foot`];
+    if (!knee || !ankle) return false;
+    let along = 0;
+    let long = 0;
+    for (let k = 0; k < 3; k++) {
+      along += (rest[k] - knee[k]) * (ankle[k] - knee[k]);
+      long += (ankle[k] - knee[k]) ** 2;
+    }
+    return along / long > legs;
+  });
+  const [drawn, left]: [number[], number[]] = [[], []];
+  for (let t = 0; t < index.count; t += 3) {
+    const tri = [index.getX(t), index.getX(t + 1), index.getX(t + 2)];
+    (tri.every((i) => inside[i]) ? left : drawn).push(...tri);
+  }
+  index.copyArray([...drawn, ...left]);
+  index.needsUpdate = true;
+  geo.setDrawRange(0, drawn.length);
+}
+
 /** Rubber boots: a shaft fitted round each shin and a chunky foot over the shoe. */
 function addWellies(rig: OutfitRig, color: string, socks: string | null | undefined = null): void {
   const mesh = bodyMesh(rig);
@@ -3667,6 +3716,7 @@ function wearFeet(rig: OutfitRig, outfit: Outfit): void {
   const feet = feetOf(style);
   if (wellies && feet.trainers) wear(rig, 'trainers', [TRAINER_COLOUR], () => addTrainers(rig));
   else if (wellies) wear(rig, 'wellies', [wellies, feet.socks], () => addWellies(rig, wellies, feet.socks)); // socks drawn with the shaft
+  drawBody(rig, wellies && !feet.trainers ? (suited || bottomsOf(style) !== 'shorts' ? LEG_STOPS.long : LEG_STOPS.bare) : null, !!style.gloves);
 }
 
 /** Her body garments (#1641): pure work on her body data and what is fitted on it, so it can be done in a worker (fitBodyRecorded). */

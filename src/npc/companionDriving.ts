@@ -425,6 +425,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       const q = this.quad;
       this.setColliderEnabled(false);
       needs(q.riderAnchor, 'driving seat').add(this.root);
+      q.frontGirl = this;
       this.root.position.copy(this.seatOffset(true));
       this.root.quaternion.identity();
       this.rig.play('SitIdle', { fade: 0.4 });
@@ -596,6 +597,7 @@ export const drivingStates: Record<string, GirlState<DrivingGirl>> = {
       this.motoRide = false;
       this.motoNerve?.end();
       if (this.quad.driver === this.drive) this.quad.setDriver(null);
+      if (this.quad.frontGirl === this) this.quad.frontGirl = null;
     },
   },
 

@@ -339,6 +339,11 @@ export const GIRLS = {
       tip: 'Ring the bell by the barn doors and the girls come back from anywhere on the farm.',
     },
     {
+      q: 'What does a girl hold on to on the back?',
+      a: `Whoever is in front: you or her friend, round the waist. Left on the back by herself she rests her hands on her thighs, as the rails and the strap
+          are too far down for her to reach.`,
+    },
+    {
       q: 'Why won’t Amy ride that quad?',
       a: `She knows it has a fault, from her walk-round or her logbook. She won't ride it until it's put right, in the yard or at the bench. Jess rides it anyway.`,
     },

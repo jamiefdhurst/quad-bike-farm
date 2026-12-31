@@ -332,7 +332,7 @@ export const DEFAULT_COMPANION_PARAMS = {
   slipLateral: 5, // m/s^2 of sideways push she takes before she starts to slide, side-saddle with nothing to hold
   slipBump: 25, // m/s^2 up a bump or landing she takes the same way
   slipBackedOff: 0.5, // how much of a push counts when it's the way she has the seat behind her
-  slipHoldingGrip: 1.6, // times the limits when her arms are round you
+  slipHoldingGrip: 1.6, // times the limits when her arms are round you, or a hand on her friend in front
   slipRate: 0.8, // per second, per unit over the limit, that she slides
   slipRecover: 0.5, // per second she gets herself back
   slipWobbleAt: 0.5, // slip at which she yelps

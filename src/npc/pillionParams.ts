@@ -23,6 +23,19 @@ export const DEFAULT_PILLION_PARAMS = {
   hugHeight: 0.13, // metres above it
   hugGap: 0.06, // metres either side of the middle for each hand
   gripBlendTime: 0.5, // seconds to move her hands between holds
+  // Her friend driving, she holds her by the waist (friendHold.ts)
+  waistUp: 0.03, // metres above the small of her friend's back that she holds her
+  waistSkin: 0.036, // metres from her hand's bones to what her palm is on
+  waistCurl: 0.6, // how much of the way round a circle that size her fingers bend
+  waistSlideMax: 0.2, // metres she may slide forward on the seat to reach
+  waistLeanMax: 0.7, // radians she may lean with it
+  waistShoulderMax: 0.5, // radians each shoulder may come forward with it
+  // Nobody in front, her hands lie on her thighs
+  waistSideBack: 0.9, // radians behind her friend's side her hand goes when she sits side-saddle
+  waistSideLean: 0.3, // radians she may lean over to her sat like that
+  thighAlong: 0.55, // how far from her hip to her knee
+  thighRound: 1, // radians round the outside of her thigh the far hand goes, side-saddle behind her friend
+  thighSkin: 0.101, // metres above the middle of her thigh her hand's bones lie
 
   // Looking about while riding behind you
   glanceEveryMin: 2.5, // seconds
@@ -52,6 +65,17 @@ export const PILLION_PARAM_RANGES = {
   hugHeight: [-0.1, 0.4, 0.005],
   hugGap: [0, 0.2, 0.005],
   gripBlendTime: [0.05, 2, 0.05],
+  waistUp: [-0.05, 0.12, 0.005],
+  waistSkin: [0, 0.05, 0.001],
+  waistCurl: [0, 1.2, 0.02],
+  waistSlideMax: [0, 0.25, 0.005],
+  waistLeanMax: [0, 1.2, 0.01],
+  waistShoulderMax: [0, 0.8, 0.01],
+  waistSideBack: [0, 1.5, 0.05],
+  waistSideLean: [0, 0.8, 0.05],
+  thighAlong: [0.2, 0.9, 0.01],
+  thighRound: [0, 1.5, 0.05],
+  thighSkin: [0.04, 0.15, 0.001],
   glanceEveryMin: [0.5, 20, 0.5],
   glanceEveryMax: [0.5, 40, 0.5],
   glanceHoldMin: [0.2, 10, 0.1],
