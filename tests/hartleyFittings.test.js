@@ -127,6 +127,21 @@ describe('the tractor’s fittings', () => {
     for (const s of [1, -1]) for (const y of [0.535, 0.560, 0.600, 0.660]) expect(widest(nose, s, y) - widest(radiator, s, y), `at ${y}, side ${s}`).toBeGreaterThan(0);
   });
 
+  it('rocks its front axle on its pin with its wheels, each rod still held at the gearbox', () => {
+    const { follow } = model.userData.suspension;
+    const rest = part('stubAxleLeft').position.y;
+    const at = (name, x, y, z) => { model.updateMatrixWorld(true); return part('bodyRoot').worldToLocal(part(name).localToWorld(new THREE.Vector3(x, y, z))); };
+    follow([rest + 0.05, rest - 0.05]);
+    for (const [s, name] of [[1, 'axleRodsLeft'], [-1, 'axleRodsRight']]) {
+      expect(at('axleBeam', s * 0.456, 0, 0.915).y - (0.470 + HARTLEY_STOOD), 'the kingpin’s housing').toBeCloseTo(s * 0.039, 2);
+      const front = 0.878 - part(name).position.z;
+      expect(at(name, s * 0.292, 0, front).y - at(name, s * 0.292, 0, 0).y, 'the drag link’s front end').toBeCloseTo(s * 0.031, 2);
+      expect(part(name).position.y - HARTLEY_STOOD, 'its back end').toBeCloseTo(0.625, 2);
+    }
+    follow([rest, rest]);
+    expect(part('axleBeam').rotation.z).toBe(0);
+  });
+
   it('closes the ball of each lever over its end, and stands the pod’s post on the cowl', () => {
     for (const name of ['gearLever', 'rangeLever', 'spikeLever', 'handThrottle']) {
       const [knob, metal] = [new THREE.Box3(), new THREE.Box3()];

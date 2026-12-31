@@ -19,7 +19,7 @@ const once = (key: string, make: () => THREE.BufferGeometry): THREE.BufferGeomet
   return g;
 };
 const flip = (s: number) => ([x, y, z]: Vec3): Vec3 => [x * s, y, z];
-/** A length of chain from `a` to `b`, hanging by `sag`: its links turned a quarter each to the next. */
+/** A length of chain from `a` to `b`, hanging by `sag`: its links turned a quarter each to the next. (The world's `chainAlong` has bigger links and costs several times this, for a chain a gate hangs on.) */
 function chain(a: Vec3, b: Vec3, sag: number, n: number): THREE.BufferGeometry[] {
   const at = (t: number): THREE.Vector3 => new THREE.Vector3(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t);
   return Array.from({ length: n }, (_, i) => {
@@ -143,13 +143,24 @@ export function addHartleyAxle(root: THREE.Object3D, M: HartleyMats): void {
     turned([0, A.y, 0.760], [0, A.y, 9], [[0.0001, 0], [0.030, 0.002], [0.030, 0.300], [0.022, 0.306], [0.0001, 0.308]], 14),
   ]), M.grey, root);
   // The middle is a channel, open behind; the ends slide in it.
+  // It rocks on its pin as the front wheels go up and down (`rockHartleyAxle`), and the rods each side hinge where they meet the gearbox.
+  const rocker = (name: string, y: number, z: number): THREE.Group => {
+    const g = new THREE.Group();
+    g.name = name;
+    g.userData.keep = true;
+    g.position.set(0, y, z);
+    root.add(g);
+    return g;
+  };
+  const beam = rocker('axleBeam', A.y, 0);
   const h = A.deep / 2;
   put(merged([
     box(0.560, A.deep, 0.014, 0, A.y, A.z + 0.034, 0.002), box(0.560, 0.012, 0.070, 0, A.y + h - 0.006, A.z, 0.002), box(0.560, 0.012, 0.070, 0, A.y - h + 0.006, A.z, 0.002),
     ...[1, -1].map((s) => box(A.half - 0.170, A.deep - 0.026, 0.040, s * (0.170 + A.half) / 2, A.y, A.z, 0.004)),
-  ]), M.grey, root, 'frontAxle');
+  ]).translate(0, -A.y, 0), M.grey, beam, 'frontAxle');
   const holes: THREE.BufferGeometry[] = [];
   const bolts: THREE.BufferGeometry[] = [];
+  const fixed: THREE.BufferGeometry[] = [];
   for (const s of [1, -1]) {
     for (const x of [0.110, 0.150, 0.190]) holes.push(new THREE.CircleGeometry(0.0085, 8).translate(s * x, A.y, A.z + 0.0416));
     for (const x of [0.300, 0.340]) holes.push(new THREE.CircleGeometry(0.0085, 8).translate(s * x, A.y, A.z + 0.0205));
@@ -158,19 +169,33 @@ export function addHartleyAxle(root: THREE.Object3D, M: HartleyMats): void {
     bolts.push(turned([s * A.kingpin, A.y - 0.062, A.z], [s * A.kingpin, 9, A.z], [[0.0001, 0], [0.024, 0], [0.030, 0.012], [0.030, 0.120], [0.026, 0.128], [0.018, 0.130], [0.018, 0.154], [0.0001, 0.156]], 14));
     const ball = HARTLEY_RODS.drag[0];
     const F = flip(s);
+    const rods: THREE.BufferGeometry[] = [];
     bolts.push(bentTube([F([A.kingpin, A.y + 0.084, A.z]), F([A.kingpin - 0.045, A.y + 0.120, A.z - 0.006]), F([ball[0] + 0.045, ball[1] - 0.040, ball[2] + 0.004]), F([ball[0] - 0.004, ball[1] - 0.026, ball[2]])], (t) => 0.0180 - 0.005 * t, { bend: 0.04, steps: 3, radial: 8 }));
     bolts.push(turned(F([ball[0], ball[1] - 0.030, ball[2]]), F([ball[0], 9, ball[2]]), [[0.0110, -0.020], [0.0110, 0.004], [0.0225, 0.008], [0.0245, 0.030], [0.0200, 0.046], [0.0001, 0.050]], 12));
     // The drag link back to the drop arm, and the drop arm down from the steering's box.
     const D = HARTLEY_RODS.drag.map(F);
-    bolts.push(bentTube(D, 0.0130, { bend: 0.20, steps: 3, radial: 8 }), turned(D[0], D[1], [[0.0185, 0.018], [0.0185, 0.070], [0.0130, 0.074]], 10), turned(D[2], D[1], [[0.0001, -0.012], [0.0215, -0.010], [0.0215, 0.018], [0.0175, 0.024], [0.0175, 0.075], [0.0130, 0.080]], 10));
+    rods.push(bentTube(D, 0.0130, { bend: 0.20, steps: 3, radial: 8 }), turned(D[0], D[1], [[0.0185, 0.018], [0.0185, 0.070], [0.0130, 0.074]], 10), turned(D[2], D[1], [[0.0001, -0.012], [0.0215, -0.010], [0.0215, 0.018], [0.0175, 0.024], [0.0175, 0.075], [0.0130, 0.080]], 10));
     const arm = HARTLEY_RODS.arm.map(F);
-    bolts.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.031, 0.168], [0.031, 0.194], [0.0001, 0.198]], 14), boltHead(F([0.264, 0.650, -0.075]), F([0.238, 0.650, -0.075]), 0.011));
+    fixed.push(bentTube(arm, (t) => 0.0230 - 0.007 * t, { bend: 0.05, steps: 3, radial: 8 }), turned([s * 0.060, arm[0][1], arm[0][2]], [s * 9, arm[0][1], arm[0][2]], [[0.044, 0], [0.044, 0.100], [0.034, 0.104], [0.034, 0.164], [0.031, 0.168], [0.031, 0.194], [0.0001, 0.198]], 14), boltHead(F([0.264, 0.650, -0.075]), F([0.238, 0.650, -0.075]), 0.011));
     // The radius rod: flat and deep at the axle, round where it reaches the gearbox.
     const R = HARTLEY_RODS.radius.map(F);
-    bolts.push(bentTube(R, (t) => 0.0260 - 0.0105 * t, { bend: 0.10, steps: 3, radial: 8 }), box(0.052, 0.062, 0.100, R[0][0], R[0][1] - 0.004, R[0][2] - 0.012, 0.006), turned(R[2], [s * 0.10, R[2][1], R[2][2] - 0.02], [[0.0001, -0.022], [0.026, -0.018], [0.026, 0.018], [0.020, 0.024], [0.020, 0.080]], 12));
+    rods.push(bentTube(R, (t) => 0.0260 - 0.0105 * t, { bend: 0.10, steps: 3, radial: 8 }), box(0.052, 0.062, 0.100, R[0][0], R[0][1] - 0.004, R[0][2] - 0.012, 0.006), turned(R[2], [s * 0.10, R[2][1], R[2][2] - 0.02], [[0.0001, -0.022], [0.026, -0.018], [0.026, 0.018], [0.020, 0.024], [0.020, 0.080]], 12));
+    const [y, z] = [(R[2][1] + D[2][1]) / 2, (R[2][2] + D[2][2]) / 2];
+    put(merged(rods).translate(0, -y, -z), M.grey, rocker(s > 0 ? 'axleRodsLeft' : 'axleRodsRight', y, z));
   }
-  put(merged(holes), M.hole, root);
-  put(merged(bolts), M.grey, root);
+  put(merged(holes).translate(0, -A.y, 0), M.hole, beam);
+  put(merged(bolts).translate(0, -A.y, 0), M.grey, beam);
+  put(merged(fixed), M.grey, root);
+}
+
+/** Rocks the front axle to its wheels: `left` and `right` are how high each stands. The beam turns on its pin, and the rods each side follow its end up and down. */
+export function rockHartleyAxle(model: THREE.Object3D): (left: number, right: number) => void {
+  const [beam, ...rods] = ['axleBeam', 'axleRodsLeft', 'axleRodsRight'].map((name) => model.getObjectByName(name));
+  return (left, right) => {
+    const roll = Math.atan2(left - right, 2 * MF_WHEELS.frontX);
+    if (beam) beam.rotation.z = roll;
+    rods.forEach((g, i) => { if (g) g.rotation.x = -Math.atan2((i ? -1 : 1) * Math.tan(roll) * HARTLEY_RODS.radius[0][0], HARTLEY_AXLE.z - g.position.z); });
+  };
 }
 
 // Wheels ------------------------------------------------------------------------------

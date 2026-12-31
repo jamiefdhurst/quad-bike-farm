@@ -10,7 +10,7 @@ import { ageBike } from './ploverPanels.ts';
 import { HARTLEY_DASH_AT, HARTLEY_FOOT, HARTLEY_STOOD, MF_GUARD, MF_WHEELS } from './hartleyBody.ts';
 import { addHartleyBonnet, addHartleyCowl, addHartleyFootplates, addHartleyLamps, addHartleyMudguards, addHartleyNose, hartleySheet, type HartleyMats } from './hartleyPanels.ts';
 import { addHartleyEngine, addHartleyExhaust, addHartleyStack } from './hartleyEngine.ts';
-import { addHartleyAxle, addHartleyCastings, addHartleyLinkage, buildHartleyStubs, buildHartleyWheel } from './hartleyChassis.ts';
+import { addHartleyAxle, addHartleyCastings, addHartleyLinkage, buildHartleyStubs, buildHartleyWheel, rockHartleyAxle } from './hartleyChassis.ts';
 import { addHartleyLevers, addHartleyPedals, addHartleySeat, addHartleySteering, cowlAt } from './hartleyControls.ts';
 import { hartleyDashPlate } from './hartleyDash.ts';
 import { addHeadlightBeams, addTailLights } from './quadModel.ts';
@@ -262,12 +262,13 @@ export function buildTractorModel({ bodyColor = 0xb02a20, dashStyle = 'tractor' 
     quad.add(wheel);
   }
 
+  const rock = rockHartleyAxle(root);
   const stubs = buildHartleyStubs(M);
   for (const g of stubs) {
     ageBike(g, [grey], MF_WHEELS.frontR);
     root.add(g);
   }
-  quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => stubs.forEach((g, i) => { g.position.y = wheelAt[i]; }) }; // the layout's first two wheels are the front ones, left then right
+  quad.userData.suspension = { links: [], shocks: [], follow: (wheelAt: readonly number[]) => { stubs.forEach((g, i) => { g.position.y = wheelAt[i]; }); rock(wheelAt[0], wheelAt[1]); } }; // the layout's first two wheels are the front ones, left then right
 
   addHeadlightBeams(quad);
   addTailLights(quad, tailMat);
@@ -341,8 +342,10 @@ export function poseBaleSpike(model: THREE.Object3D, plateY: number, shown = tru
   const mast = model.getObjectByName('baleSpike');
   if (!mast) return;
   got(model.getObjectByName('spikeLever'), 'spikeLever').rotation.x = 0.6 - 1.2 * lift;
-  mast.visible = shown;
-  foldTopLink(model);
+  if (mast.visible !== shown) {
+    mast.visible = shown;
+    foldTopLink(model);
+  }
   got(model.getObjectByName('spikeCarriage'), 'spikeCarriage').position.y = plateY;
 }
 
@@ -350,7 +353,9 @@ export function poseBaleSpike(model: THREE.Object3D, plateY: number, shown = tru
 export function poseLogSplitter(model: THREE.Object3D, ram = 0, shown = true): void {
   const g = model.getObjectByName('logSplitter');
   if (!g) return;
-  g.visible = shown;
-  foldTopLink(model);
+  if (g.visible !== shown) {
+    g.visible = shown;
+    foldTopLink(model);
+  }
   got(model.getObjectByName('splitterRam'), 'splitterRam').position.z = -SPLITTER.stroke * ram;
 }
