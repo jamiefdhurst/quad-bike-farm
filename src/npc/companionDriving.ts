@@ -7,6 +7,7 @@ import { DEFAULT_LINEUP_PARAMS, parkRoute, type Placed } from './lineUp.ts';
 import { DEFAULT_HOME_PARAMS, bringsItHome, pickHomeSpot } from './homeParking.ts';
 import { solveTwoBone, orientHand } from './armIK.ts';
 import { curlHand } from './companionGrip.ts';
+import { barHold, closeOnBar, newBarHold } from './barHold.ts';
 import { WHEEL_CURL, isWheelGrip, wheelFingers } from './wheelHold.ts';
 import { AutoShifter, NoviceShifter, DEFAULT_SHIFTER_PARAMS, DEFAULT_NOVICE_PARAMS } from '../vehicle/autoShifter.ts';
 import { DEFAULT_TRACTOR_START_PARAMS } from './tractorStart.ts';
@@ -384,11 +385,13 @@ const SHUFFLE_DURATION = 0.9; // seconds to slide between the front seat and the
 
 const _target = new THREE.Vector3();
 const _targets = [new THREE.Vector3(), new THREE.Vector3()];
+const _holds = [newBarHold(), newBarHold()];
 const _hole = new THREE.Vector3();
 const _pole = new THREE.Vector3();
 const _fingers = new THREE.Vector3();
 const _palm = new THREE.Vector3();
 const _q = new THREE.Quaternion();
+const _toModel = new THREE.Quaternion();
 const AXIS_X = new THREE.Vector3(1, 0, 0);
 const AXIS_Y = new THREE.Vector3(0, 1, 0);
 const AXIS_Z = new THREE.Vector3(0, 0, 1);
@@ -1244,7 +1247,8 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
     // Leant and her shoulders forward as far as she needs to get her hands there: her arms are short for a quad's bars (gripReach.js, #1638).
     const targets = ARMS.map((a, i) => {
       const grip = (q.grips ??= {})[a.grip] ??= model.getObjectByName(a.grip);
-      return grip && b[a.arm] ? grip.localToWorld(_targets[i].set(0, 0.055, 0)) : null;
+      if (!grip || !b[a.arm]) return null;
+      return isWheelGrip(grip) ? grip.localToWorld(_targets[i].set(0, 0.055, 0)) : _targets[i].copy(barHold(_holds[i], rig, grip, a.side, modelQ, this.params).wrist);
     });
     // An arm out for a turn off the lane, on a quad with no indicators (girlControls.js, #195): eased off its grip, straight out to her side.
     const arm = this.drive?.armSignal;
@@ -1268,20 +1272,22 @@ export const drivingMethods: DrivingMixin & ThisType<DrivingGirl> = {
       model.worldToLocal(_pole).add(_fingers.set(a.side * 0.35, -0.25 - 0.1 * signalling, -0.1 + 0.05 * signalling));
       model.localToWorld(_pole);
       solveTwoBone(b[a.arm], b[a.fore], b[a.hand], _target, _pole, k);
-      // Fingers over the front of a handlebar's grip, palm down on it, or across a wheel's rim and round it; held out, fingers pointing out to her side and palm down.
+      // Over a handlebar's grip or across a wheel's rim, and round it; held out, fingers pointing out to her side and palm down.
       if (b[a.finger] && b[a.thumb]) {
         const grip = needs(q.grips, 'grips')[a.grip];
         const wheel = !!grip && isWheelGrip(grip);
         if (wheel) wheelFingers(_fingers, grip, a.side, modelQ);
-        else _fingers.set(-a.side * 0.25, -0.45, 0.85).normalize();
+        else _fingers.copy(_holds[i].fingers).applyQuaternion(_toModel.copy(modelQ).invert());
         _fingers.lerp(_palm.set(a.side, -0.05, 0.1).normalize(), signalling).normalize().applyQuaternion(modelQ);
-        if (wheel) _palm.set(-a.side * 0.4 * (1 - signalling), -1, 0);
-        else _palm.set(0, -1, 0.15);
-        _palm.normalize().applyQuaternion(modelQ);
+        if (wheel) _palm.set(-a.side * 0.4 * (1 - signalling), -1, 0).normalize().applyQuaternion(modelQ);
+        else _palm.set(0, -1, 0).applyQuaternion(modelQ).lerp(_holds[i].palm, 1 - signalling).normalize();
         orientHand(b[a.hand], b[a.finger], b[a.thumb], _fingers, _palm, a.side, k);
-        // Closed round a wheel's rim; open again as she puts her arm out, or takes that hand to the key or the choke (companionControlHands.ts).
+        // Closed round it; open again as she puts her arm out, or takes that hand to the key or the choke (companionControlHands.ts).
         const away = this.ctlHand?.arm === a.side ? smooth(Math.min(1, this.ctlHandK ?? 0)) : 0;
-        if (wheel) curlHand(rig, a.side, _fingers, _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize(), WHEEL_CURL * (1 - signalling) * (1 - away), k);
+        const closed = (1 - signalling) * (1 - away);
+        _palm.addScaledVector(_fingers, -_palm.dot(_fingers)).normalize();
+        if (wheel) curlHand(rig, a.side, _fingers, _palm, WHEEL_CURL * closed, k);
+        else closeOnBar(rig, a.side, _holds[i], _fingers, _palm, closed * k);
       }
     }
   },

@@ -3,6 +3,8 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { drivingMethods } from '../src/npc/companionDriving.ts';
+import { barHold, newBarHold } from '../src/npc/barHold.ts';
+import { isWheelGrip } from '../src/npc/wheelHold.ts';
 import { SEAT_POSES } from '../src/npc/poseMoves.ts';
 import { DEFAULT_COMPANION_PARAMS } from '../src/npc/companionParams.ts';
 import { CHARACTERS } from '../src/npc/characters.ts';
@@ -11,7 +13,8 @@ import { chances } from '../src/core/random.ts';
 // A girl's hands on a quad's grips (#1638). Each girl sat at the Farm 300's bars as the driving state sits her (the sitting clip, her
 // thighs spread to straddle it, the astride pose, her hips on the rider's anchor raised as her params say), then the game's own poser
 // (`poseDriving`, with ridingPose.js's stance inside it) run on her over a second: sat, stood on the footboards and sat back downhill.
-// Each wrist must end within 3 cm of where the poser aims it, the grip plus 5.5 cm up. Before #1638 Jess's wrists stopped about 20 cm short.
+// Each wrist must end within 3 cm of where the poser aims it (`barHold`, or the grip plus 5.5 cm up on a wheel): behind the grip and over it
+// since her hands closed round handlebars (after #2342), where her wrist used to be on the grip itself. Before #1638 Jess's wrists stopped about 20 cm short.
 
 const NEAR = 0.03; // metres a wrist may be from its target
 const STEP = 1 / 60;
@@ -47,6 +50,13 @@ function driver(id, rig, model, stance) {
   });
 }
 
+/** Where the poser aims the wrist of the hand on `name`, from the game's own hold. */
+function aimOf(rig, model, name, params) {
+  const grip = model.getObjectByName(name);
+  if (isWheelGrip(grip)) return grip.localToWorld(new THREE.Vector3(0, 0.055, 0));
+  return barHold(newBarHold(), rig, grip, name === 'gripLeft' ? 1 : -1, model.getWorldQuaternion(new THREE.Quaternion()), params).wrist;
+}
+
 /** Sits her on the rider's anchor as the driving state does and runs a second of her poser; returns each wrist's gap to its target. */
 function drive(id, rig, stance, model) {
   const p = paramsOf(id);
@@ -70,7 +80,7 @@ function drive(id, rig, stance, model) {
   model.updateMatrixWorld(true);
   const gaps = {};
   for (const [hand, grip] of GRIPS) {
-    const target = model.getObjectByName(grip).localToWorld(new THREE.Vector3(0, 0.055, 0));
+    const target = aimOf(rig, model, grip, p);
     gaps[hand] = rig.bones[hand].getWorldPosition(new THREE.Vector3()).distanceTo(target);
   }
   rig.posers.length = 0;

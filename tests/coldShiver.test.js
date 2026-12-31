@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { buildAllGirls } from './helpers/girlModels.js';
 import { buildAllModels } from './helpers/vehicleModels.js';
 import { drivingMethods } from '../src/npc/companionDriving.ts';
+import { barHold, newBarHold } from '../src/npc/barHold.ts';
 import { shiverMethods } from '../src/npc/companionShiver.ts';
 import { shiverShare, shiverAmounts, ColdShiver } from '../src/npc/coldShiver.ts';
 import { DEFAULT_SOAK_PARAMS } from '../src/npc/soaking.ts';
@@ -226,10 +227,10 @@ describe('a soaked girl shivers walking, sat and driving (#608)', () => {
       expect(full.hunch, `${id} driving: hunch at 1 against 0.5`).toBeGreaterThan(half.hunch * 1.5);
       expect(half.shake, `${id} driving: shake at 0.5`).toBeGreaterThan(0.001);
       expect(full.shake, `${id} driving: shake at 1 against 0.5`).toBeGreaterThan(half.shake * 1.5);
-      // Each wrist on its grip (where poseDriving aims it, the grip plus 5.5 cm) in every frame, shivering or not (gripReach.test.js).
+      // Each wrist on its grip (where poseDriving aims it, barHold.ts) in every frame, shivering or not (gripReach.test.js).
       farm300.updateMatrixWorld(true);
       for (const hand of ['LeftHand', 'RightHand']) {
-        const grip = farm300.getObjectByName(hand === 'LeftHand' ? 'gripLeft' : 'gripRight').localToWorld(new THREE.Vector3(0, 0.055, 0));
+        const grip = barHold(newBarHold(), rig, farm300.getObjectByName(hand === 'LeftHand' ? 'gripLeft' : 'gripRight'), hand === 'LeftHand' ? 1 : -1, farm300.getWorldQuaternion(new THREE.Quaternion()), params).wrist;
         for (const [i, frames] of [base, ...runs].entries()) {
           const worst = Math.max(...frames.map((f) => f[hand].distanceTo(grip)));
           expect(worst, `${id}'s ${hand} driving, run ${i}: ${Math.round(worst * 1000)} mm off`).toBeLessThan(0.03);

@@ -85,3 +85,7 @@ The way to do a car or a truck, and the bar for the rest. Jamie on the Finch: "a
 - **Lay the photo flat before believing a shape test.** Map each side photo on to the body's side plane with the solved camera and draw the arches and shut lines on it: the test holds only the points you read, and the Tor's arches were read off the inner wing. An arch's green inner bodywork and the sun's highlights count against the outline's score, so sort the misses before giving it (#2345).
 - **A hole's edge faces into the hole:** `fold` in `torPanels.ts` turns an outer edge and `reveal` a window's or a lamp's, or the glass seems to stop short of its frame from inside.
 - **A box behind a rolled edge** pokes through where the edge curves away: check its corners against the curve, not the flat.
+- **Don't edit `src` while a browser script is using the dev server:** the page reloads under it and the shots are lost (#2345).
+- **Before certifying a truck** run `npx vitest run tests/cabModel.test.js tests/cragModel.test.js tests/snowChains.test.js tests/laneVillageMoorStill.test.js`: they hold the cabs, the chains on their wheels and the one parked in the village, and each costs a whole certified run to find out late (#2345).
+- **Have the cab and the engine bay judged on their own, early:** rounds of the whole truck passed them while small parts in them floated (#2345).
+- **Commit before any step that puts old files back** (main's model for a before picture or a comparison), or the round's work goes with them (#2345).
