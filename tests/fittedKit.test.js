@@ -9,7 +9,7 @@ import { quickRays } from './helpers/rays.js';
 let models;
 let kit;
 beforeAll(async () => {
-  models = await buildAllModels(['farm300', 'bruin', 'rb300', 'ursa', 'hornet', 't185']);
+  models = await buildAllModels(['farm300', 'bruin', 'rb300', 'ursa', 'hornet', 't185', 'hartley']);
   const [{ addSpotlamps }, { addBodges }, { LPlateSet }] = await Promise.all(['spotlampModel', 'bodgeModel', 'lPlateModel'].map((m) => import(`../src/vehicle/${m}.ts`)));
   kit = { addSpotlamps, addBodges, LPlateSet };
   for (const { model } of models) { model.updateMatrixWorld(true); quickRays(model); }
@@ -143,6 +143,24 @@ describe('the kit fitted to a quad', () => {
       }
     }
     for (const x of [-0.07, 0.07]) expect(Math.min(...[0.076, 0.08, 0.085, 0.09].map((y) => past(x, y).gap)), 'its tape').toBeLessThan(0.012);
+    set.showOn(null);
+  });
+
+  it('tapes the tractor’s to its grille, with nothing through it and no air behind it', () => {
+    const root = id('hartley').getObjectByName('bodyRoot');
+    const set = new kit.LPlateSet();
+    set.showOn(root, 'tractor');
+    root.updateMatrixWorld(true);
+    const own = new Set();
+    set.plate.traverse((o) => own.add(o));
+    const body = solid(root, (o) => own.has(o));
+    const gaps = [];
+    for (let x = -0.08; x < 0.081; x += 0.01) for (let y = -0.08; y < 0.081; y += 0.01) {
+      const hit = new THREE.Raycaster(set.plate.localToWorld(new THREE.Vector3(x, y, 0.5)), new THREE.Vector3(0, 0, -1)).intersectObjects(body, false)[0];
+      gaps.push(hit ? hit.distance - 0.5 : Infinity);
+    }
+    expect(Math.min(...gaps)).toBeGreaterThan(0);
+    expect(Math.min(...gaps)).toBeLessThan(0.012);
     set.showOn(null);
   });
 });
