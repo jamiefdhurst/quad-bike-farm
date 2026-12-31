@@ -50,7 +50,7 @@ function onSeat(rig, anchor, params) {
 }
 
 /** `who` on the back of `vehicle` for two seconds, her friend driving it as `ride` says, `you` or nobody in front of her. Runs `see` on them
- * as they sit. `act`: something she does then, { seconds, start(her), each(what `see` is given) }, before it. */
+ * as they sit. `act`: something she does then, { seconds, start(her), before(her) each step, each(what `see` is given) }, before it. */
 export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone = false, side = 0, fidget = null, bump = false, you = false, act = null }, see) {
   const her = girls.find((g) => g.id === who);
   const friend = alone || you ? null : girls.find((g) => g.id !== who);
@@ -83,16 +83,17 @@ export function ride(who, { model }, { ride: [stance, motion] = [{}, {}], alone 
   if (side) { rig.legSpread = 0; rig.pose = SEAT_POSES.side ?? SEAT_POSES.astride; rig.root.rotation.y = side * params.sideSaddleTurn; }
   const feet = () => placeFeet(rig, footMarksFor(quad.pillionAnchor, side ? (side > 0 ? 'sideL' : 'sideR') : ''));
   const c = Object.create(Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(reactingMethods), ...Object.getOwnPropertyDescriptors(donningMethods) }));
-  for (const k of ['behindSomeone', 'claimedSeat', 'claimedQuad']) { const d = Object.getOwnPropertyDescriptor(Companion.prototype, k); if (d) Object.defineProperty(c, k, d); }
+  for (const k of ['behindSomeone', 'claimedSeat', 'claimedQuad', 'fidgetFits', 'updateFidget', 'isSeated']) { const d = Object.getOwnPropertyDescriptor(Companion.prototype, k); if (d) Object.defineProperty(c, k, d); }
   Object.assign(c, {
     chance: chances(1, 'test'), rig, root: rig.root, quad, fidgetTimer: 9, fidget, sideAngle: side * params.sideSaddleTurn, params, poseCarFeet: feet, character: { id: who },
-    fsm: { is: (...is) => is.includes('seated') }, seatKind: 'pillion', scene: new THREE.Scene(), reaction: null, donning: null, setUnderHelmet() {},
+    fsm: { is: (...is) => is.includes('seated') }, seatKind: 'pillion', scene: new THREE.Scene(), reaction: null, donning: null, setUnderHelmet() {}, dozeK: 0, isDozing: false, reach: 0,
   });
   const pose = new PillionPose(c);
   pose.engage();
   rig.posers.push((dt) => pose.apply(dt), () => { if (!pose.footed) feet(); }, (dt) => c.poseDonning(dt), () => c.poseReacting());
   const step = (t) => {
     if (bump) at.y = 0.6 * Math.sin(t * 14);
+    act?.before?.(c, t);
     front?.step();
     rig.root.position.set(o.x, o.y, o.z);
     pose.update(STEP);

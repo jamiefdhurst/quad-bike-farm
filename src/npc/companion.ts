@@ -822,6 +822,11 @@ export class Companion {
     return !!(q?.rider || q?.frontGirl);
   }
 
+  /** Room for this fidget: turned side-saddle with somebody close beside her, an arm out went through them, so she sits it out. */
+  fidgetFits(type: string): boolean {
+    return type === 'lean' || !this.sideAngle || !this.behindSomeone;
+  }
+
   /**
    * Another companion is busy with this quad (or, given a seat, with that seat
    * of it), so she leaves it alone. With a seat each, they can share one: one
@@ -2233,6 +2238,7 @@ Companion.prototype.updateFidget = function (this: Companion, dt: number) {
   }
   // Ease in, hold, ease out.
   const k = smooth(Math.min(1, f.t / 0.3)) * smooth(Math.min(1, (1 - f.t) / 0.3)) * p.fidgetScale;
+  if (!this.fidgetFits(f.type)) return;
   Object.assign(offsets, needs(FIDGETS[f.type], 'fidget')(k, f.side));
 };
 

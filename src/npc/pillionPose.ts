@@ -87,6 +87,7 @@ export interface PillionGirl {
   fidget: { type: string, t: number, side: number } | null | undefined;
   sideAngle: number;
   donning?: unknown;
+  fidgetFits?(type: string): boolean;
   params: { sideSaddleTwist: number };
   /** Puts her feet where they go on this seat (companionHayRide.ts), for her hands to lie on her thighs as they will be. */
   poseCarFeet?(): void;
@@ -259,7 +260,7 @@ export class PillionPose {
     const f = c.fidget;
     let freeSide = 0;
     let free = 0;
-    if (f && !rider && Math.abs(quad.forwardSpeed) < 1 && (f.type === 'arm' || f.type === 'stretch')) {
+    if (f && !rider && Math.abs(quad.forwardSpeed) < 1 && (f.type === 'arm' || f.type === 'stretch') && (c.fidgetFits?.(f.type) ?? true)) {
       free = smooth(Math.min(1, f.t / 0.3)) * smooth(Math.min(1, (1 - f.t) / 0.3));
       freeSide = f.type === 'stretch' ? 0 : f.side;
     }

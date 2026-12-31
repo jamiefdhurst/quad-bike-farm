@@ -19,8 +19,10 @@ const ARMS = [
 
 const WIDE = { out: 0.25, back: 0.2 }; // m her hands go out and back on their way from somebody close in front of her to her helmet, and down again
 
-/** Her putting it on: how far through, the headgear's timings, how she wears her goggles, and whether somebody was close in front of her as she began. */
-export interface Donning { t: number, params: DonParams, goggles: string, close: boolean }
+const CLOSE_SECONDS = 0.3; // and how long she takes to bring the helmet back from in front of her when somebody gets on there
+
+/** Her putting it on: how far through, the headgear's timings, how she wears her goggles, and how far (0..1) she does it as with somebody close in front. */
+export interface Donning { t: number, params: DonParams, goggles: string, close: number }
 
 /** What the mixin adds to her. */
 export interface DonningMixin {
@@ -48,7 +50,7 @@ interface DonningGirl extends DonningMixin {
 export const donningMethods: DonningMixin & ThisType<DonningGirl> = {
   /** Starts putting her helmet on. `params`: the headgear params (its timings); `goggles`: 'down' or 'up', how she wears them. */
   startDonning(params, goggles) {
-    this.donning = { t: 0, params, goggles: goggles ?? 'up', close: !!this.behindSomeone };
+    this.donning = { t: 0, params, goggles: goggles ?? 'up', close: this.behindSomeone ? 1 : 0 };
     // Her head stays still while she does it (updateAttention counts it as her head being posed), so her hands find the strap and goggles.
     this.talkHands = null; // her hands are on the helmet, not going with what she says
     if (this.pointing?.talk) this.pointing = null;
@@ -84,6 +86,7 @@ export const donningMethods: DonningMixin & ThisType<DonningGirl> = {
     const d = this.donning;
     if (!d) return;
     d.t += dt;
+    if (this.behindSomeone) d.close = Math.min(1, d.close + dt / CLOSE_SECONDS); // they got on as she did it
     if (d.t >= donLength(d.params) || !this.helmetAnchor) {
       this.donning = null;
       return;
@@ -95,7 +98,7 @@ export const donningMethods: DonningMixin & ThisType<DonningGirl> = {
     root.updateMatrixWorld(true);
     // In her own frame: x to her left, y up, z forward, from the middle of the helmet's rim wherever it is now.
     root.worldToLocal(this.helmetAnchor.getWorldPosition(_rim));
-    const wide = d.close ? 1 - pose.k : 0; // round the head of whoever is in front, not through it
+    const wide = d.close * (1 - pose.k); // round the head of whoever is in front, not through it
     for (const a of ARMS) {
       _target.set(_rim.x + a.side * (pose.hand.x + WIDE.out * wide), _rim.y + pose.hand.y, _rim.z + pose.hand.z - WIDE.back * wide);
       root.localToWorld(_target);
