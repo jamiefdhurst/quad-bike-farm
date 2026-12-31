@@ -2118,4 +2118,4 @@ In the Yak, a car, the Tor or the Crag, `E` from any seat moves you to the free 
 - **The speedo has no maker's name,** as the real one's hasn't.
 - **From far off** its cables, small castings and the chain in its case are left out, and what stands inside its outline casts no shadow. Its swing arm has a paint of its own, a shade off the racks', so the two aren't merged and drawn on together from the village: with them the street was over its triangles.
 - **Tests measured again:** `shepherdBody.test.js` (her height is taken from her seat and not from its anchor, as the seat has a hump under her; and the seat reaches 4 cm or more behind her anchor and not 10, as the real one stops 5.4 cm behind it), `ploverBody.test.js` (the fender test went with the fender), `partsInTheAir.js` and `yardPick.test.js` for the new parts. The plug's and the dipstick's texts in `handJob.ts` say where they are now.
-- **Cost:** 97 draw calls (101 before), 37,978 triangles (37,450), 32 materials (32).
+- **Cost:** 97 draw calls (101 before), 37,994 triangles (37,450), 32 materials (32).
