@@ -26,7 +26,7 @@ type VergeRoad = Pick<Road, 'halfWidth' | 'pavement' | 'verge' | 'bays' | 'sampl
 export const VERGE_KINDS = { parsley: 0.45, nettle: 0.3, dock: 0.25 }; // the share of the verge each takes
 export const VERGE_STEP = 1.5; // m along the road between plants on a side, on average
 
-/** m a passing place's tarmac widens `road` by on `side` at `s` m along: the bay's full width over its length (roadMesh.ts lays it square), else 0. */
+/** m from `road`'s edge that a passing place is kept clear of weeds on `side` at `s` m along: the bay's full width over its length, beside its tapered ends too, so who pulls in sees it whole, else 0. */
 function bayAt(road: Pick<Road, 'bays'>, s: number, side: number): number {
   let w = 0;
   for (const b of road.bays ?? []) if (b.side === side && Math.abs(s - b.s) <= b.length / 2 + 0.5) w = Math.max(w, b.bay);

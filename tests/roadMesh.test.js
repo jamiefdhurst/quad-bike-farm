@@ -3,10 +3,27 @@ import * as THREE from 'three';
 import { LAYOUT } from '../src/world/layout.ts';
 import { roadNetwork, dashes } from '../src/world/roads.ts';
 import { grassStripPixels, tarmacPixels, buildRoadMesh, roadStrip, paintMarks, kerbFace } from '../src/world/roadMesh.ts';
+import { gritPixels } from '../src/world/kits/stone.ts';
 import { LANE_TARMAC_LIFT } from '../src/world/props.ts';
 
 const net = roadNetwork(LAYOUT);
 const heights = { heightAt: (x, z) => 0.01 * x + 0.02 * z };
+
+describe('the grit along a passing place\'s outer edge (#1744)', () => {
+  it('is thickest inside the strip, gone at its two sides, and each fleck there or not there, so snow lies on it', () => {
+    const size = 64;
+    const d = gritPixels({ size });
+    const share = (x0, x1) => {
+      let n = 0;
+      for (let y = 0; y < size; y++) for (let x = x0; x < x1; x++) n += d[(y * size + x) * 4 + 3] / 255;
+      return n / (size * (x1 - x0));
+    };
+    expect(share(34, 44)).toBeGreaterThan(0.2);
+    expect(share(0, 6)).toBeLessThan(0.08);
+    expect(share(size - 3, size)).toBeLessThan(0.08);
+    expect([...new Set(d.filter((_, i) => i % 4 === 3))].sort()).toEqual([0, 255]);
+  });
+});
 
 describe('the tarmac of a road', () => {
   const px = (data, size, x, y) => data[(y * size + x) * 4];

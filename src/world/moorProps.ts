@@ -450,7 +450,7 @@ export function buildMoorProps(c: BuildContext): {
     gate.rotation.y = Math.atan2(gp.tx, gp.tz); // its length along the lane
     group.add(gate);
     fixedBox(gp.x, gy + 0.6, gp.z, BRIDLE_SOLID.half, 0.6, BRIDLE_SOLID.thick, gp.turn);
-    // The signs: the grid warning 24 m out each way and the sheep sign 40 m out, on the verge, each facing the traffic that comes to it; the four are merged to a mesh a material.
+    // The signs: the grid warning about 24 m out each way and the sheep sign about 40 m out, on the verge, each facing the traffic that comes to it; the four are merged to a mesh a material.
     const posts = new THREE.Group();
     for (const at of gridSigns(lane, gr)) {
       const sg = signs[at.kind].clone();

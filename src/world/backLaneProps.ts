@@ -23,6 +23,7 @@ import { crownAt, roadStrip, washTexture } from './roadMesh.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { mergeInto } from './villageProps.ts';
 import { streamFor } from './propStreams.ts';
+import { drawnGround } from './pitLitter.ts';
 import { paintSlow, SLOW_MARK } from './warningFaces.ts';
 import { buildVerge } from './laneVerge.ts';
 import { concreteTexture } from './kits/concrete.ts';
@@ -243,13 +244,24 @@ function buildFord(road: Road, c: BuildContext, groupAt: GroupAt, points: RoadSa
   stoneTexture(random); // the wall's face the blocks once wore, still dealt so that nothing after it on the lane moves
   const stone = new THREE.MeshStandardMaterial({ map: stoneTexture(streamFor('backLaneFordStone'), 'tooled'), roughness: 0.95 });
   const blocks: THREE.Matrix4[] = [];
+  // m: where the first block is, one to the next, how high they stand over the ground, and the last three at each end, dropped as a real kerb is.
+  const KERB = { from: 5.4, step: 0.62, up: 0.24, drop: [0.03, 0.1, 0.17] };
+  const ground = (x: number, z: number): number => drawnGround(heights.heightAt, x, z); // as it is seen, which cuts across the bank's brow
   for (const side of [1, -1]) {
-    for (let d = -5.4; d <= 5.4; d += 0.62) {
-      const p = sidePoint(road, s + d, side, road.halfWidth + 0.38);
-      const yaw = Math.atan2(-p.tz, p.tx);
-      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw + (random() - 0.5) * 0.1);
+    const last = Math.floor((2 * KERB.from) / KERB.step);
+    for (let i = 0; i <= last; i++) {
+      const p = sidePoint(road, s - KERB.from + i * KERB.step, side, road.halfWidth + 0.38);
+      // Each lies on the fall of the ground along it, and its foot is down in the lowest ground under its four corners.
+      const at = (along: number, out: number): number => ground(p.x + p.tx * along - p.tz * out, p.z + p.tz * along + p.tx * out);
+      const ends = [-0.27, 0.27].map((d) => [at(d, -0.15), at(d, 0.15)]);
+      const mid = ends.map(([a, b]) => (a + b) / 2);
+      const lean = [1, 0.6, 0.3][Math.min(i, last - i)] ?? 0; // the dropped ones lie over with the verge, so the last is flush with it all round
+      const roll = lean * Math.atan2((ends[0][0] + ends[1][0] - ends[0][1] - ends[1][1]) / 2, 0.3);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(roll, Math.atan2(-p.tz, p.tx) + (random() - 0.5) * 0.1, Math.atan2(mid[1] - mid[0], 0.54), 'YZX'));
       const long = 0.5 + random() * 0.1;
-      blocks.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, heights.heightAt(p.x, p.z) + 0.1, p.z), q, new THREE.Vector3(long, 0.26 + random() * 0.05, 0.3)));
+      const sunk = random() * 0.05 + Math.max(...ends.map(([a, b]) => Math.abs(a - b) / 2)) + 0.03;
+      const up = KERB.drop[Math.min(i, last - i)] ?? KERB.up;
+      blocks.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x, (mid[0] + mid[1]) / 2 + (up - sunk) / 2, p.z), q, new THREE.Vector3(long, up + sunk, 0.3)));
     }
   }
   // The setts: two rows across each end of the bed, all on the concrete so none of the tarmac is under them, worn nearly flush, from a stream of their own so the kerb and what comes after are dealt as they were.

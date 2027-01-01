@@ -176,7 +176,9 @@ const BEFORE = {
   // with the nettle's `lightLean` left out everything drawn is main's, by main's own hashes.
   // #1651, #1652, #1653 and #1650 redrew its signs, stood its warnings, chevrons and depth gauge where its bends, blind summits and ford are, painted SLOW and laid the ford's bed
   // anew: re-recorded for those signs' posts, and with main's eleven put back every collider is main's 862 and d3319881 (the test below). No chance drawn is another's.
-  buildBackLaneProps: { colliders: 868, colliderHash: '02f042b1', drawnHash: '888f0ddd' },
+  // #1744, #1751, #1745 and #1752 swung its hedge out further round the passing places, solid in shorter pieces there, moved its signs and seated the ford's kerb ends: re-recorded, and
+  // all else that is solid is main's (the test below, by its passing places). No chance drawn is another's.
+  buildBackLaneProps: { colliders: 925, colliderHash: '99f1563a', drawnHash: '3ca64843' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
@@ -187,7 +189,8 @@ const BEFORE = {
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
   // #1651 drew its grid and sheep signs as the regulations have them: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above).
-  buildMoorProps: { colliders: 363, colliderHash: '003be1eb', drawnHash: 'e4562347' },
+  // #1752 moved its grid and sheep sign at the south grid out of a passing place and the chevrons: re-recorded for their posts, and all else is main's (the test below, by the lane's passing places).
+  buildMoorProps: { colliders: 363, colliderHash: '029fb73f', drawnHash: '674e6bcd' },
   // The lane fittings' drawn hash re-recorded for the drive's lamp box (#1473), its colliders and colliderHash exactly main's (Jamie, 24 December 2026, "OK sure").
   // #1474 rebuilt the bin stand from the Street furniture kit: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces).
@@ -576,7 +579,8 @@ describe("the small farm's yard things (#1514)", () => {
 // #1492 latched and re-hung its field gates' leaves, re-recorded the same way.
 // #1529 clipped its national limit signs' discs to their posts, re-recorded the same way.
 // #1651, #1652, #1653 and #1650 changed its signs and its ford: re-recorded the same way as `BEFORE`'s, and with main's signs back the colliders are main's 863 and c0e5abde still.
-const WITH_STILE = { colliders: 869, colliderHash: '63de1d6e', drawnHash: 'a1151a82' };
+// #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
+const WITH_STILE = { colliders: 926, colliderHash: 'd050fa17', drawnHash: 'a0626edc' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
@@ -612,7 +616,21 @@ describe("Back Lane's signs (#1651, #1652, #1653, #1650)", () => {
       mine = withMainsLaneSigns(boxes);
     });
     expect(mine).toBe(17); // twelve warnings, four chevron boards and the gauge
-    expect([now.colliders, now.colliderHash]).toEqual([862, 'd3319881']);
+    expect([now.colliders, now.colliderHash]).toEqual([919, 'df852467']); // main's were 862 and d3319881 before the hedge and the other signs moved round the passing places (#1744, #1751, #1745, #1752)
+  });
+});
+
+describe("Back Lane's hedge, trees and signs round its passing places (#1744, #1751, #1745, #1752)", () => {
+  beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
+
+  const HEDGE_HALF = 1.3; // hedgeSolid.ts `HEDGE_SOLID_HALF`, the half thickness of no other box of these builders'
+  const SIGN_POST = 0.07;
+  // Main's own, counted the same way, but for Back Lane's: f8ac5494 there, as one tree in the hedge, 675 m along where it starts to swing out, stands a centimetre further out with it.
+  const LEFT = { buildBackLaneProps: [84, 'a1edf6fe', 0.8302248258425154], buildMoorProps: [355, '61a9d7f0', 0.26137244027235773], buildARoadProps: [35, '8a7f2d2c', 0.3628073603499749] };
+  it.each(Object.entries(LEFT))('are all the colliders that moved: without the hedge boxes and the sign posts, every one of %s is main\'s, in its order, and no chance drawn is another\'s', (name, main) => {
+    const chance = streamFor(name);
+    const now = built(name, (_scene, boxes) => boxes.splice(0, boxes.length, ...boxes.filter((b) => b[5] !== HEDGE_HALF && b[3] !== SIGN_POST)), chance);
+    expect([now.colliders, now.colliderHash, chance()]).toEqual(main);
   });
 });
 

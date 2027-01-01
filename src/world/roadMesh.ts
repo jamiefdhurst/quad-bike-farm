@@ -7,11 +7,12 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { dashes, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
+import { dashes, bayCurve, BAY_TAPER, type RoadPoint, type Road, type RoadNetwork } from './roads.ts';
 import { mouthPoint, mouthDistance, mouthLift, mouthCrown, mouthReach, mouthRows, mouthKerbs, kerbBacking, giveWaySlabs, triangleSlabs, approachSlabs, MOUTH_COLS, type RoadMouth, type PaintSlab } from './roadMouth.ts';
 import { canvasTexture, paintPixels } from './outbuildingProps.ts';
 import { paletteMaterial } from './kits/palette.ts';
 import { chippingGeometry } from './kits/nature.ts';
+import { roadGritMaterial } from './kits/stone.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
 
@@ -430,13 +431,18 @@ export function buildRoadMesh(
     const inside = (p: RunPoint): boolean => rects.some(([x0, z0, x1, z1]) => p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1);
     meshes.push(...asOne(roadStrip(ctx, -half, half, lift + 0.015, grass, { skip: (p, i) => !inside(p) || inGap(p, i) || bare.some((b) => i > b.from && i < b.to) })));
   }
-  // Passing places: each widens the carriageway on its side by `bay` m for `length` m (the road's `bays`, roads.js), in the same tarmac, a hair above the road's
-  // own strip so the two meet without a seam, and with a gritty edge where it meets the verge.
-  // A bus bay (`layBys`, the A-road's) is the same widening, `width` m deep.
-  for (const b of [...(road.bays ?? []), ...(road.layBys ?? []).map((l) => ({ ...l, bay: l.width }))]) {
+  // Passing places: each widens the carriageway on its side by up to `bay` m over `length` m (the road's `bays`, roads.ts), in the carriageway's mesh (`bayGeometry`), with the grit that gathers along its outer edge, all of them in one mesh.
+  const first = meshes[0];
+  if (road.bays?.length && first) {
+    first.geometry = mergeGeometries([first.geometry, ...road.bays.map((b) => bayGeometry(ctx, road.halfWidth, b, lift, crown))], false);
+    first.geometry.computeBoundingSphere();
+    meshes.push(laid(mergeGeometries(road.bays.map((b) => gritGeometry(ctx, road.halfWidth, b, lift)), false), roadGritMaterial()));
+  }
+  // A bus bay (`layBys`, the A-road's) is a plain strip `width` m deep, a hair above the road's own so the two meet without a seam.
+  for (const b of road.layBys ?? []) {
     const from = Math.floor(b.s - b.length / 2);
     const to = Math.ceil(b.s + b.length / 2);
-    const [a, z] = b.side > 0 ? [-(road.halfWidth + b.bay), -road.halfWidth + 0.1] : [road.halfWidth - 0.1, road.halfWidth + b.bay]; // roadStrip's offsets run the other way round from a side's
+    const [a, z] = b.side > 0 ? [-(road.halfWidth + b.width), -road.halfWidth + 0.1] : [road.halfWidth - 0.1, road.halfWidth + b.width]; // roadStrip's offsets run the other way round from a side's
     meshes.push(...roadStrip(ctx, a, z, lift + 0.004, body, { from, to, cols: 3 }));
   }
   // Give-way lines (`markings.giveWay`: true for both ends, 'start' or 'end' for one): a double row of dashes across the road, `markings.giveWayAt` m (3 if none) in from the end, or out from the main road's edge for a road with a mouth, for
@@ -499,6 +505,96 @@ export function joiningGiveWays(net: Pick<RoadNetwork, 'roads' | 'pointsAlong'>,
       const side = corner && p ? Math.sign((corner.x - p.x) * -p.tz + (corner.z - p.z) * p.tx) : 0;
       return { road: r, points: net.pointsAlong(r.id, { step: 1 }), mouth: ends.length && side ? { from: Math.min(...ends) + 1, to: Math.max(...ends) - 1, side } : null };
     });
+}
+
+/** m a passing place's tarmac runs in over the road's edge, past the crumbled edge the road's texture has there. */
+export const BAY_LAP = 0.3;
+const BAY_ROWS = 2; // rows of a passing place's tarmac to a sample of the road, so its tapered ends are curves
+
+/** Where a passing place's rows of points are, m along the road: its two ends, and every half metre of the road's between them, each of the road's own rows among them. */
+function bayRows(b: { s: number, length: number }): number[] {
+  const [first, last] = [b.s - b.length / 2, b.s + b.length / 2];
+  const rows = [first];
+  for (let s = (Math.floor(first * BAY_ROWS) + 1) / BAY_ROWS; s < last; s += 1 / BAY_ROWS) rows.push(s);
+  return [...rows, last];
+}
+
+const GRIT = { in: 0.6, out: 0.22, long: 0.9 }; // m the grit along a passing place's outer edge lies in over its tarmac and out over the verge, where it is full width, and to a length of its texture
+
+/** The grit along a passing place's outer edge, over the tarmac and out over the verge's edge, drawn in to nothing at its two ends. */
+function gritGeometry({ samples, heights }: RoadRun, halfWidth: number, b: { s: number, length: number, side: number, bay: number }, lift: number): THREE.BufferGeometry {
+  const sign = b.side > 0 ? -1 : 1;
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  bayRows(b).forEach((s, k) => {
+    const p = pointOn(samples, s);
+    const out = bayCurve(b, s, 0, BAY_TAPER);
+    const edge = halfWidth + b.bay * out;
+    const wide = Math.sqrt(out);
+    [edge - GRIT.in * wide, edge, edge + GRIT.out * wide].forEach((o, c) => {
+      const [x, z] = [p.x - p.tz * sign * o, p.z + p.tx * sign * o];
+      pos.push(x, heights.heightAt(x, z) + (c < 2 ? lift + 0.012 : 0.03), z);
+      uvs.push([0, GRIT.in, GRIT.in + GRIT.out][c] / (GRIT.in + GRIT.out), s / GRIT.long);
+      if (k > 0 && c > 0) {
+        const [i0, i1] = [(k - 1) * 3 + c - 1, k * 3 + c - 1];
+        idx.push(...(sign > 0 ? [i0, i0 + 1, i1, i0 + 1, i1 + 1, i1] : [i0, i1, i0 + 1, i0 + 1, i1, i1 + 1]));
+      }
+    });
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * A passing place's tarmac (#1744): from BAY_LAP inside the road's edge out to its own, which runs on the one curve (`bayCurve`) from the road's edge at the
+ * bay's ends to its full depth. Over the road it lies on the road's own flats, a hair up, in the road's own texture at the same place; from there the texture runs
+ * back in over its clean tarmac and out again, its crumbled edge only along the bay's outer side, all at the road's own scale.
+ */
+export function bayGeometry({ samples, heights }: RoadRun, halfWidth: number, b: { s: number, length: number, side: number, bay: number }, lift: number, crown: Crown | null = null): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  const idx: number[] = [];
+  const sign = b.side > 0 ? -1 : 1; // roadStrip's offsets run the other way round from a side's
+  const u = (o: number): number => (sign * o + halfWidth) / (2 * halfWidth); // the carriageway's texture, o m out on the bay's side
+  const rows = bayRows(b);
+  const inner = halfWidth - BAY_LAP;
+  const top = (p: RoadPoint, o: number): number => heights.heightAt(p.x - p.tz * sign * o, p.z + p.tx * sign * o) + lift + (crown ? crownAt(crown, o) : 0);
+  // The road's strip is flat from a point half way out to its edge, and from one sample to the next.
+  const roadTop = (s: number, o: number): number => {
+    const i = Math.max(0, Math.min(samples.length - 2, Math.floor(s)));
+    const t = (o - halfWidth / 2) / (halfWidth / 2);
+    const [y0, y1] = [samples[i], samples[i + 1]].map((p) => top(p, halfWidth / 2) * (1 - t) + top(p, halfWidth) * t);
+    return y0 + (y1 - y0) * (s - i);
+  };
+  const cols = 6;
+  rows.forEach((s, k) => {
+    const p = pointOn(samples, s);
+    const edge = halfWidth + b.bay * bayCurve(b, s, 0, BAY_TAPER);
+    const fold = inner + (edge - halfWidth) / 2; // where the texture turns back out: both halves at the road's own scale, and no fold at the bay's ends
+    const [a, z] = [Math.min(fold, halfWidth), Math.max(fold, halfWidth)];
+    for (const o of [inner, a, z, z + (edge - z) / 3, z + ((edge - z) * 2) / 3, edge]) {
+      pos.push(p.x - p.tz * sign * o, (o <= halfWidth ? roadTop(s, o) : top(p, o)) + 0.004, p.z + p.tx * sign * o);
+      uvs.push(u(o <= fold ? 2 * inner - o : halfWidth - (edge - o)), s / 4);
+    }
+    if (k > 0) {
+      for (let c = 0; c < cols - 1; c++) {
+        const [i0, i1] = [(k - 1) * cols + c, k * cols + c];
+        if (sign > 0) idx.push(i0, i0 + 1, i1, i0 + 1, i1 + 1, i1);
+        else idx.push(i0, i1, i0 + 1, i0 + 1, i1, i1 + 1);
+      }
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** A mesh over the ground as the roads' are: lit, shadowed, never merged or left out by its bounds. */

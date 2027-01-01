@@ -10,6 +10,7 @@ import { laneSignSpots } from '../src/world/lanePlaces.ts';
 import { buildBackLaneProps } from '../src/world/backLaneProps.ts';
 import { coatable, materialKind } from '../src/world/snowCoat.ts';
 import { streamFor } from '../src/world/propStreams.ts';
+import { drawnGround } from '../src/world/pitLitter.ts';
 import { fakeCanvas } from './helpers/vehicleModels.js';
 import { glbModel } from './helpers/hedgeModels.js';
 
@@ -111,6 +112,23 @@ describe('where the lane meets the ford', () => {
       rows[end].push(hit.d);
     }
     for (const r of Object.values(rows)) expect(r.length).toBeGreaterThan(20);
+  });
+});
+
+describe('the kerb each side of the ford', () => {
+  it('has each block\'s foot in the ground from end to end, and its last at each corner down at the ground', () => {
+    const [stone] = named('fordStone');
+    const m = new THREE.Matrix4();
+    const at = new THREE.Vector3();
+    const blocks = Array.from({ length: 36 }, (_, i) => {
+      stone.getMatrixAt(i, m);
+      const corner = (y) => [-0.5, 0.5].flatMap((x) => [-0.5, 0.5].map((z) => at.set(x, y, z).applyMatrix4(m).clone()));
+      const over = (list) => list.map((p) => p.y - drawnGround(heights.heightAt, p.x, p.z));
+      return { foot: Math.max(...over(corner(-0.5))), top: Math.max(...over(corner(0.5))) };
+    });
+    for (const [i, b] of blocks.entries()) expect(b.foot, `block ${i}'s foot`).toBeLessThan(0.02);
+    for (const i of [0, 17, 18, 35]) expect(blocks[i].top, `block ${i}, the last`).toBeLessThan(0.1); // m over the ground as it is drawn, no more than the road's own lift
+    for (const i of [8, 26]) expect(blocks[i].top, `block ${i}, in the water`).toBeGreaterThan(0.2);
   });
 });
 

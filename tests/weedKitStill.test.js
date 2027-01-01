@@ -81,7 +81,8 @@ const PLACES = {
 const BEFORE = {
   yard: { weeds: 76, weedHash: '061f2b91', restHash: 'c6585a5c', next: '0.17010283' },
   lineUp: { restHash: 'a2783bce' },
-  verge: { weeds: 3433, weedHash: '73027b9b', restHash: '811c9dc5', next: '0.94924334' },
+  // #1751 swings Back Lane's hedge out over 5 m before each passing place, not 2 m into it, so the verge is wider there: 21 more of the plants dealt find room, and the next chance drawn is main's.
+  verge: { weeds: 3454, weedHash: '5576de05', restHash: '811c9dc5', next: '0.94924334' },
   // restHash re-recorded by #1724, which put the sedge's flower heads on their stems, and by #1535, which put the struts of the
   // pit's fence right (with that fence left out, the rest is as it was); the weeds are where they were.
   // #1569 built the pit's trees and scrub again: re-recorded for them, every other mesh as main's.
