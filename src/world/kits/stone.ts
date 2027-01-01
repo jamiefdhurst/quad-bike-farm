@@ -705,7 +705,8 @@ export function hardcoreMaterial(map: Texture, { near = 35, far = 80 }: { near?:
 
 /**
  * The grit a passing place gathers along its outer edge as pixels, `size` square RGBA: loose chippings and crumbs of earth, `x` across the strip and `y` along it,
- * thickest a little in from the tarmac's edge and thinning out to either side, each there or not there so snow lies on it as on the road. Seeded, pure.
+ * thickest a little in from the tarmac's edge and thinning out to either side, and the verge's turf creeping in over that edge in bites. Each is there or not
+ * there, so snow lies on it as on the road. Seeded, pure.
  */
 export function gritPixels({ size = 128, seed = 1744 }: { size?: number, seed?: number } = {}): Uint8ClampedArray {
   const data = new Uint8ClampedArray(size * size * 4);
@@ -714,22 +715,26 @@ export function gritPixels({ size = 128, seed = 1744 }: { size?: number, seed?: 
     s = (s * 16807) % 2147483647;
     return s / 2147483647;
   };
-  for (let n = 0; n < size * size * 0.16; n++) {
+  const put = (x: number, y: number, [r, g, b]: number[], lit: number): void => data.set([r + lit, g + lit, b + lit * 0.9, 255], ((y % size) * size + x) * 4);
+  const waves = [1, 2, 5].map((n) => ({ n, at: rand() * Math.PI * 2 }));
+  /** How much has drifted together at `y`, 0 to 1, the same at the strip's two ends so it repeats without a line. */
+  const drift = (y: number): number => 0.5 + waves.reduce((sum, w) => sum + Math.sin((y / size) * Math.PI * 2 * w.n + w.at), 0) / 6;
+  for (let n = 0; n < size * size * 0.3; n++) {
     const across = rand();
     const y = Math.floor(rand() * size);
     const thin = Math.abs(across - 0.62) / (across < 0.62 ? 0.62 : 0.38); // 0 where it is thickest, 1 at the strip's two sides
-    if (rand() < thin ** 0.6) continue;
-    const earth = rand() < 0.45;
-    const tone = rand() * 46;
-    const big = rand() < 0.3 ? 3 : 2;
-    for (let i = 0; i < big; i++) {
-      for (let j = 0; j < big; j++) {
-        const x = Math.floor(across * (size - 4)) + 1 + i;
-        const k = (((y + j) % size) * size + x) * 4;
-        const lit = tone - (i + j) * 7;
-        data.set(earth ? [84 + lit, 72 + lit, 54 + lit * 0.9, 255] : [112 + lit, 110 + lit, 103 + lit, 255], k);
-      }
-    }
+    if (rand() < thin ** 0.5 || rand() > 0.15 + drift(y)) continue;
+    const pick = rand();
+    const stuff = pick < 0.55 ? [64, 55, 42] : pick < 0.88 ? [80, 79, 75] : [122, 119, 110]; // crumbs of earth, chippings of the road's own stone, a pale one here and there
+    const big = pick < 0.5 ? 1 : 1 + Math.floor(rand() * 3);
+    const tone = rand() * 30;
+    for (let a = 0; a < big; a++) for (let b = 0; b < big; b++) put(Math.floor(across * (size - 4)) + 1 + a, y + b, stuff, tone - (a + b) * 7);
+  }
+  // The verge's turf creeping in over the tarmac's edge, in bites, as it does along the rest of the road.
+  let bite = 0;
+  for (let y = 0; y < size; y++) {
+    if (rand() < 0.35) bite = rand() * rand() * 0.3 * (1.2 - drift(y));
+    for (let x = Math.floor((0.76 - bite) * size); x < 0.76 * size; x++) if (rand() < 0.9) put(x, y, [0x56, 0x62, 0x38], rand() * 16);
   }
   return data;
 }
