@@ -9,12 +9,17 @@ import { createQuarry, dealtLayout } from '../src/world/quarry.ts';
 import { roadNetwork } from '../src/world/roads.ts';
 import { farmPlacements, placementBreaks, placementContext } from '../src/world/farmPlacement.ts';
 import { laneGateOf, laneReach, entrancePlan, spoilBankOf, bankRise, ENTRANCE, SIGN_WORDS, bellmouthHalf, intoRoad, hardcoreSink, hardcoreShows } from '../src/world/pitEntrance.ts';
+import { streamFor } from '../src/world/propStreams.ts';
 import { SET_PIECE_NAMES } from '../src/world/farDetail.ts';
 import { CAPSULE_RADIUS } from '../src/player/player.ts';
 import { DEFAULT_PLAYER_PARAMS } from '../src/player/playerParams.ts';
 import { DEFAULT_GATE_PARAMS } from '../src/world/gates.ts';
 import { headlessContext } from './helpers/worldModels.js';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { GroundGrid } from '../src/world/groundTiles.ts';
 import { coplanarOverlaps } from './helpers/coplanar.js';
+import { hedgeScene } from './helpers/hedgeModels.js';
+import { heights as farmGround } from './helpers/pitHillWood.js';
 import { isSource } from '../tools/sourceFiles.mjs';
 
 // The Old Pit's lane entrance (#1002): the shut lane gate dressed, its bellmouth, blocks, barrier, signs, weeds, buddleia, hedge and litter, and the
@@ -283,6 +288,117 @@ describe('the lane entrance as a model', () => {
     kit.addChainAndLock(p, mats, 0.92, 0.1);
     const fights = coplanarOverlaps(p.build(), { gap: 0.003, minArea: 2e-5, textured: true });
     expect(fights.map((x) => `${x.a}/${x.b} at ${x.at.map((n) => n.toFixed(2))} axis ${x.axis}`)).toEqual([]);
+  });
+});
+
+// The litter with the farm's real hedge model laid as the game lays it (#1568): it used to hang 0.55 to 0.85 m out from the leaves, at a place worked out from how far they reach.
+describe('the lane entrance\'s litter rests on something', () => {
+  const { scene: model, leafAt } = hedgeScene();
+  const ground = (x, z) => farmGround.heightAt(x, z);
+  /** The ground as drawn: 1 m squares cut in two (groundTiles.ts `surfaceAt`). */
+  const tile = (x, z) => {
+    const bounds = { minX: Math.floor(x) - 1, maxX: Math.floor(x) + 2, minZ: Math.floor(z) - 1, maxZ: Math.floor(z) + 2 };
+    return new GroundGrid(bounds, ground).surfaceAt(x, z);
+  };
+  let group;
+  let litter;
+  let build;
+  /** How far out the first real leaf is met, coming level from the lane at `v` along and height `y`: the leaves' own picture says what is leaf and what is clear. */
+  const leafOut = (v, y) => {
+    const [a, b] = [f.at(6, v), f.at(5, v)];
+    const ray = new THREE.Raycaster(new THREE.Vector3(a.x, y, a.z), new THREE.Vector3(b.x - a.x, 0, b.z - a.z), 0, 3);
+    const hit = ray.intersectObject(group.userData.hedge, true).find((h) => leafAt(h.uv));
+    return hit ? 6 - hit.distance : -Infinity;
+  };
+  const vertices = (stood) => {
+    const p = litter.children[0].geometry.getAttribute('position');
+    return Array.from({ length: stood.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, stood.from + i));
+  };
+  beforeAll(async () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const { buildPitEntrance } = await import('../src/world/quarryProps.ts');
+    build = buildPitEntrance;
+    group = build({ ...headlessContext(), scene: new THREE.Scene(), heights: farmGround, models: { hedge: { scene: model } } });
+    group.updateMatrixWorld(true);
+    group.userData.hedge.updateMatrixWorld(true);
+    litter = group.getObjectByName('litter');
+  });
+
+  it('stands all ten pieces, five of them in the hedge, in one draw call and under 2,700 triangles', () => {
+    const { stood } = litter.userData;
+    expect(stood.map((s) => s.kind)).toEqual(plan.litter.map((l) => l.kind));
+    expect(stood.filter((s) => s.snagged)).toHaveLength(5);
+    const [mesh, ...rest] = litter.children;
+    expect(stood.reduce((n, s) => n + s.count, 0)).toBe(mesh.geometry.getAttribute('position').count);
+    expect(mesh.geometry.getAttribute('position').count / 3).toBeLessThan(2700);
+    expect(rest.map((o) => o.name)).toEqual(['pitEntranceLitterGrass']);
+  });
+  it('catches every snagged piece 2 to 8 cm inside the hedge\'s leaves at its own height and place, and lets none of it hang far out from them', () => {
+    for (const s of litter.userData.stood.filter((o) => o.snagged)) {
+      const { u, v } = f.toFrame(s.at.x, s.at.z);
+      const inside = leafOut(v, s.at.y) - u;
+      expect(inside, `${s.kind} at v ${v.toFixed(2)}`).toBeGreaterThanOrEqual(0.02);
+      expect(inside, `${s.kind} at v ${v.toFixed(2)}`).toBeLessThanOrEqual(0.08);
+      const all = vertices(s).map((p) => ({ ...f.toFrame(p.x, p.z), y: p.y }));
+      const out = all.map((p) => p.u - Math.max(...[-0.08, 0, 0.08].flatMap((d) => [leafOut(p.v + d, p.y), leafOut(p.v, p.y + d)])));
+      expect(out.filter((d) => d < 0).length, `${s.kind}'s points in the leaves`).toBeGreaterThan(10);
+      expect(Math.max(...out), `${s.kind}'s furthest point from the leaves`).toBeLessThan(s.kind === 'bag' ? 0.25 : 0.16); // from the leaf standing furthest out within 8 cm of it; a bag has some air in it
+      for (const p of all) expect(p.y).toBeGreaterThan(tile(f.at(p.u, p.v).x, f.at(p.u, p.v).z));
+    }
+  });
+  it('lies every other piece with its lowest point within 3 cm of the ground as it is drawn', () => {
+    const lying = litter.userData.stood.filter((o) => !o.snagged);
+    expect(lying).toHaveLength(5);
+    for (const s of lying) {
+      const clear = Math.min(...vertices(s).map((p) => p.y - tile(p.x, p.z)));
+      expect(Math.abs(clear), s.kind).toBeLessThan(0.03);
+    }
+  });
+  it('hangs each bag from its twig: both handles go over the top of it where they meet', async () => {
+    const { litterGeometry, litterMaterials } = await import('../src/world/entranceKit.ts');
+    expect(litterMaterials().litter.map).toBeTruthy();
+    for (const seed of plan.litter.filter((l) => l.kind === 'bag').map((l) => l.tip)) {
+      const geo = litterGeometry('bag', seed);
+      const [p, uv] = [geo.getAttribute('position'), geo.getAttribute('uv')];
+      const wood = [];
+      const film = [];
+      for (let i = 0; i < p.count; i++) (uv.getX(i) > 0.5 ? wood : film).push(new THREE.Vector3().fromBufferAttribute(p, i)); // the twig is painted from the page's right half, the film from its left
+      const reach = wood.filter((q) => q.z < 0.07 && q.z > 0); // the ring of it the handles lie by
+      const top = Math.max(...reach.map((q) => q.y));
+      const over = film.filter((q) => q.y > top);
+      expect(Math.min(...reach.map((q) => q.y))).toBeLessThan(0);
+      expect(top).toBeGreaterThan(0.002);
+      for (const side of [-1, 1]) expect(over.some((q) => Math.sign(q.x) === side && Math.abs(q.x) < 0.012)).toBe(true);
+      expect(Math.max(...film.map((q) => q.y)) - top).toBeLessThan(0.012); // and lie on it, not above
+    }
+  });
+  it('leaves a snagged piece out where there are no leaves for it, and the rest as they were', async () => {
+    const { standLitter } = await import('../src/world/pitLitter.ts');
+    const bare = new THREE.Group();
+    standLitter(bare, plan, ground, null);
+    expect(bare.userData.stood.map((s) => s.snagged)).toEqual([false, false, false, false, false]);
+  });
+  it('leaves everything else of the entrance as it was: its colliders, all it draws but the litter, and where its stream had got to', () => {
+    const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
+    const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+    const boxes = [];
+    const drawn = [];
+    const scene = new THREE.Scene();
+    const random = streamFor('entranceStill');
+    build({ ...headlessContext(), scene, heights: farmGround, random, fixedBox: (...b) => boxes.push(fixed(b, 5)) });
+    scene.getObjectByName('litter').removeFromParent();
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      drawn.push(`${o.name}|${fixed(o.matrixWorld.elements, 4)}|${fixed(o.geometry.getAttribute('position').array, 3)}`);
+      if (o.isInstancedMesh) drawn.push(`${o.count}|${fixed(o.instanceMatrix.array.slice(0, o.count * 16), 4)}`);
+    });
+    const now = { boxes: boxes.length, solid: hash(boxes.join(';')).toString(16), drawn: hash(drawn.join(';')).toString(16), next: random().toFixed(8) };
+    if (process.env.ENTRANCE_HASHES) console.log(JSON.stringify(now));
+    expect(now).toEqual({ boxes: 12, solid: 'b54a2692', drawn: '8fe5b492', next: '0.97531185' }); // main's, before #1568
+  });
+  it('would have failed on the places the plan gives: they are half a metre and more out from the leaves', () => {
+    for (const l of plan.litter.filter((o) => o.y > 0)) expect(l.u - leafOut(l.v, ground(l.x, l.z) + l.y), `${l.kind} at v ${l.v}`).toBeGreaterThan(0.3);
   });
 });
 

@@ -262,7 +262,7 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
   for (const h of [-1, 1]) for (let i = 0; i < 8; i++) weed(E.hedge.u + 1.2 + random() * 0.6, h * (E.hedge.from + random() * (E.hedge.to - E.hedge.from)), kinds[Math.floor(random() * 3)]);
   partWeeds(weeds, f);
   // Litter: snagged in the hedge, at the foot of the fence, and thrown on the verge by the mouth.
-  // Snagged on the hedge's face towards the lane (its leaves reach about 1.3 m from its line), half in it, so it shows.
+  // A snagged piece (`y`, m up) is on the hedge's face towards the lane: how far out its leaves are there, `standLitter` (pitLitter.ts) finds from the hedge as built (#1568).
   const litter = [
     { kind: 'bag', u: E.hedge.u + 1.25, v: 9.8, y: 0.95 },
     { kind: 'packet', u: E.hedge.u + 1.3, v: 14.2, y: 0.55 },
@@ -271,8 +271,8 @@ export function entrancePlan(gate: PitGate, reach: number): EntrancePlan {
     { kind: 'bag', u: E.hedge.u + 1.2, v: -22.3, y: 1.2 },
     { kind: 'packet', u: E.hedge.u + 1.3, v: 21.5, y: 0.35 },
     { kind: 'bottle', u: 0.35, v: 6.4, y: 0 },
-    { kind: 'can', u: 0.3, v: -7.9, y: 0 },
-    { kind: 'packet', u: -0.25, v: 3.6, y: 0 },
+    { kind: 'can', u: 0.6, v: -7.8, y: 0 }, // out from under the nettles
+    { kind: 'packet', u: 0.4, v: 4.3, y: 0 }, // clear of the strainer's strut
     { kind: 'can', u: reach - 1.2, v: half(reach - 1.2) + 1.1, y: 0 },
   ].map((l) => ({ ...l, ...f.at(l.u, l.v), yaw: random() * Math.PI * 2, tip: random() }));
   // Chippings washed out of the hardcore onto the lane's near half, thickest by the mouth.

@@ -29,6 +29,7 @@ import { gorseTexture, gorseBushGeometry, brambleLeafTexture, brambleGeometry, s
 import { roadNetwork } from './roads.ts';
 import { crownAt } from './roadMesh.ts';
 import { leafReach } from './hedgeSolid.ts';
+import { standLitter } from './pitLitter.ts';
 import { standingWater } from './yardKit.ts';
 import { gatePostPieces, gateLeafPieces, addPieces, type GateMaterials } from './kits/gates.ts';
 import { OLD_VERGE_DRAWS } from './laneVerge.ts';
@@ -38,7 +39,7 @@ import { dangerSignTexture } from './kits/safetySigns.ts';
 import { laneGateOf, laneReach, entrancePlan, entranceHedges, rutDip, tarmacAt, intoRoad, hardcoreSink, hardcoreShows, ENTRANCE, SIGN_WORDS } from './pitEntrance.ts';
 import {
   entranceMaterials, addHinges, addChainAndLock, addConcreteBlock, addHeightBarrier, addSignBoard, buddleiaMaterials, addBuddleia,
-  litterMaterials, addLitter, drapeGeometry, tarmacChunkGeometry,
+  drapeGeometry, tarmacChunkGeometry,
 } from './entranceKit.ts';
 import { buildExcavator, excavatorMaterials } from './excavatorModel.ts';
 import { buildContainer, containerMaterials } from './containerModel.ts';
@@ -997,15 +998,10 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
     }
   }
 
-  // Litter: in the hedge, at the fence's foot and on the verge.
-  {
-    const lp = new Parts();
-    const lm = litterMaterials(random);
-    for (const l of plan.litter) addLitter(lp, lm, l.kind ?? '', l.x, ground(l.x, l.z) + (l.y ?? NaN), l.z, l.yaw, l.tip ?? NaN);
-    const litter = lp.build({ castShadow: false });
-    litter.name = 'litter';
-    group.add(litter);
-  }
+  skipDraws(random, 1); // the litter's old label took one, before its page had a stream of its own (#1568)
+  const litter = new THREE.Group(); // stood once the hedge is, as some of it is caught in that
+  litter.name = 'litter';
+  group.add(litter);
 
   const built = parts.build({ castShadow: true });
   built.name = 'pitEntranceParts';
@@ -1052,5 +1048,6 @@ export function buildPitEntrance(c: BuildContext): THREE.Group | null {
       group.userData.hedgeSwap = new HedgeSwap(hedge, far);
     }
   }
+  standLitter(litter, plan, ground, group.userData.hedge ?? null); // in the hedge as it is built, at the fence's foot and on the verge
   return group;
 }

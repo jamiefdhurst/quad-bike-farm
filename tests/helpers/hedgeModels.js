@@ -1,5 +1,7 @@
 import fs from 'node:fs';
+import * as THREE from 'three';
 import { leafReach } from '../../src/world/hedgeSolid.ts';
+import { decodePng, glbImage } from './png.js';
 
 // The hedge and bush models read straight from their .glb files, for the tests that lay hedges as the game does without Three.js's loader
 // (hedgeColliders.test.js, farmPlacement.test.js).
@@ -42,4 +44,32 @@ export function outline(verts) {
 export function hedgeReach() {
   const hedge = glbModel('hedge');
   return { block: leafReach(hedge.root, hedge.size) };
+}
+
+/** The hedge block as the game loads it, a mesh of its real triangles and uvs in a group, for a test that fires rays at it; `leafAt(uv)` says whether its picture has leaf there. */
+export function hedgeScene() {
+  const b = fs.readFileSync(new URL('../../public/models/hedge.glb', import.meta.url));
+  const n = b.readUInt32LE(12);
+  const j = JSON.parse(b.subarray(20, 20 + n).toString());
+  const read = (i, Type, size) => {
+    const a = j.accessors[i];
+    const v = j.bufferViews[a.bufferView];
+    const from = b.byteOffset + 20 + n + 8 + (v.byteOffset || 0) + (a.byteOffset || 0);
+    return new Type(b.buffer.slice(from, from + a.count * size * Type.BYTES_PER_ELEMENT));
+  };
+  const { attributes, indices } = j.meshes[0].primitives[0];
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(read(attributes.POSITION, Float32Array, 3), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(read(attributes.TEXCOORD_0, Float32Array, 2), 2));
+  geo.setIndex(new THREE.BufferAttribute(read(indices, Uint16Array, 1), 1));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }));
+  mesh.scale.setScalar(j.nodes.find((x) => x.mesh !== undefined).scale[0]);
+  const scene = new THREE.Group();
+  scene.add(mesh);
+  const picture = decodePng(glbImage(b));
+  const leafAt = (uv) => {
+    const [x, y] = [uv.x, uv.y].map((c, i) => Math.floor((c - Math.floor(c)) * [picture.width, picture.height][i]));
+    return picture.data[(y * picture.width + x) * 4 + 3] >= 128; // the game draws the leaves cut out at half (assets.ts)
+  };
+  return { scene, leafAt };
 }
