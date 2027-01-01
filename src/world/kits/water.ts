@@ -3,7 +3,7 @@
 // looking down, most of it looking across. What moves it (the drift, the rain on it) is shared, as the reeds' frost is.
 
 import * as THREE from 'three';
-import { materialBall, type Kit } from './catalogue.ts';
+import type { Kit } from './catalogue.ts';
 
 /**
  * The order the see-through layers at the water are drawn in, one over the next. Left to three.js they sort by how far off their middles are, so a turn of the
@@ -171,6 +171,15 @@ export function fanWater(positions: readonly number[], reach: number, deep: numb
   return new THREE.Float32BufferAttribute(out, 4);
 }
 
+/** A metre of still water for the samples, with the numbers both materials read: on a plain ball the water was all rim, and nothing of it showed. */
+function samplePool(): THREE.BufferGeometry {
+  const geo = new THREE.CircleGeometry(0.5, 24).rotateX(-Math.PI / 2).translate(0, 0.02, 0);
+  const at = geo.getAttribute('position');
+  geo.setAttribute('water', fanWater(Array.from(at.array), 0.5, 0.3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(at.count * 4).fill(1), 4));
+  return geo;
+}
+
 /** What the water kit holds (#1895, world/kits/catalogue.ts). */
 export const KIT: Kit = {
   name: 'Water',
@@ -181,7 +190,7 @@ export const KIT: Kit = {
     fanWater: 'those numbers for a pond\'s whole fan, an attribute',
   },
   pieces: [
-    { name: 'waterMaterial', about: 'Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it', takes: '{ map, shaded, still }', sample: () => materialBall(waterMaterial({ still: true })) },
-    { name: 'foamMaterial', about: 'The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen', takes: 'map', sample: () => materialBall(foamMaterial(rippleTexture())) },
+    { name: 'waterMaterial', about: 'Water: clear and green-brown over a shallow bed, dark where it is deep, pale at its edge, rippled along its flow or still, with the sky in it', takes: '{ map, shaded, still }', sample: () => new THREE.Mesh(samplePool(), waterMaterial({ still: true })) },
+    { name: 'foamMaterial', about: 'The broken water of a riffle, from a picture of its flecks: more of it shows the lower it is seen', takes: 'map', sample: () => new THREE.Mesh(samplePool(), foamMaterial(rippleTexture())) },
   ],
 };
