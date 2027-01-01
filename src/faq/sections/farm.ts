@@ -361,7 +361,7 @@ export const FARM = {
     },
     {
       q: 'What counts as taking a dare?',
-      a: `The ramp: a proper jump off it, in the air for half a second or more, landing counted even if you fall off. The ford: through it at a good speed on a quad, not wading. The fence: it has to jolt you or the quad you are on. The bank: on the mini moto, down the steepest bank on the hill pasture (the big one the fence runs along), rolling and upright. The mini moto dare only comes up if the mini moto is on the farm. Each one goes on the bucket list.`,
+      a: `The ramp: a proper jump off it, in the air for half a second or more, landing counted even if you fall off. The ford: through it at a good speed on a quad, not wading. The fence: it has to jolt you or the quad you are on. The bank: on the mini moto, down the steepest bank on the hill pasture (the big one, west of the climb), rolling and upright. The mini moto dare only comes up if the mini moto is on the farm. Each one goes on the bucket list.`,
     },
     {
       q: 'How do I open and shut the gates?',
