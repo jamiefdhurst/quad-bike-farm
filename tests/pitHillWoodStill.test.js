@@ -85,7 +85,7 @@ const BEFORE = {
   // #1675 ran the river's water on from the stream, and #1680 built the reeds, rushes and sedge again and stood every plant on the slope: the hill's, the wood's (its pond's
   // reeds) and the pit's (its pond's plants) drawn re-recorded, here and in the tests below, their colliders main's. With those left out all three are main's (the last test).
   // #564 grew its willows and pollards again: the hill's drawn re-recorded, here and in the tests below, its colliders main's, and with those left out every other mesh is main's (the last test).
-  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '863d5459' },
+  buildHill: { colliders: 559, colliderHash: '785cfdb3', drawnHash: '793c4af6' },
   buildWoods: { colliders: 559, colliderHash: '62990810', drawnHash: 'ec1a9af1' },
   // #1422, as buildQuarry's. #2299 moved the brook's five alders beside its stock fence 3 m back from it: re-recorded for them, the same count.
   buildFieldLandmarks: { colliders: 19, colliderHash: 'ae919ec7', drawnHash: '1030ef70' },
@@ -106,12 +106,12 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
   });
 
   it("draws everything else on the hill as it was before the electric fence's gap was narrowed (#1647)", () => {
-    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'dfbb196f' });
+    expect(built('buildHill', undefined, 'electric fence')).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'c71ca82c' });
   });
 
   // Main's with the same left out of it, mesh by mesh.
   it('draws everything else on the hill as it was before the river crossing and the gravel bars were built again (#1676 to #1679)', () => {
-    expect(built('buildHill', undefined, ['brook', 'riffles', 'crossingPosts', 'gravel', 'ruts', 'crossingStones', 'barTufts', 'riverBar'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'df239d4a' });
+    expect(built('buildHill', undefined, ['brook', 'riffles', 'crossingPosts', 'gravel', 'ruts', 'crossingStones', 'barTufts', 'riverBar'])).toEqual({ colliders: 559, colliderHash: '785cfdb3', drawnHash: 'e69a15f5' });
   });
 
   it("draws everything else in the pit as it was before its heaps' stones were laid over them (#1595)", () => {
@@ -120,7 +120,7 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
 
   // #1680 and #1675: main's hashes with the same left out of it, so nothing but the river's water, its plants and the ponds' reeds is drawn another way.
   it.each([
-    ['buildHill', ['brook', 'riffles', 'stream', 'reeds', 'reeds-tall', 'reeds-mid', 'reeds-rush', 'rushes', 'brookRushes', 'sedge', 'brookSedge', 'meadowTussocks', 'barTufts', 'thistles', 'docks', 'cowpats'], 'c57b825e'],
+    ['buildHill', ['brook', 'riffles', 'stream', 'reeds', 'reeds-tall', 'reeds-mid', 'reeds-rush', 'rushes', 'brookRushes', 'sedge', 'brookSedge', 'meadowTussocks', 'barTufts', 'thistles', 'docks', 'cowpats'], 'e253a789'],
     ['buildWoods', ['reeds'], '70fd01d1'],
     ['buildQuarry', ['pit-reeds', 'pit-rushes', 'pit-sedge'], 'fe7e8f95'],
   ])("%s: draws everything else as it was before the river's plants were built again and seated (#1675, #1680)", (name, without, drawnHash) => {

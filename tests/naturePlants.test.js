@@ -66,7 +66,7 @@ describe('the landmark trees\' leaves in the atlas (#955)', () => {
     expect(ATLAS.holly.map((u) => u * ATLAS_WIDTH)).toEqual([480, 512]);
     const added = ['oak', 'alder'].map((k) => ATLAS[k].map((u) => u * ATLAS_WIDTH));
     expect(added).toEqual([[512, 640], [640, 768]]);
-    for (const [k, [, u1]] of Object.entries(ATLAS)) expect(u1 * ATLAS_WIDTH, k).toBeLessThanOrEqual(768); // 768 to 1024 left for the next
+    for (const [k, [, u1]] of Object.entries(ATLAS)) expect(u1 * ATLAS_WIDTH, k).toBeLessThanOrEqual(768); // 768 to 1024 is the willow's, WILLOW_ATLAS (#564)
   });
 
   it('paints each of the two on its own column: a leaf drawn in every one, the oak\'s and the alder\'s with its cones', () => {

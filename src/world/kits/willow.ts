@@ -99,6 +99,7 @@ function spraysOn(random: Random, twigs: readonly WillowStem[], { cards, from, l
   const box = new THREE.Box3().setFromPoints(twigs.flatMap((t) => t.pts));
   const mid = box.getCenter(new THREE.Vector3());
   const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  twigs = twigs.filter((t) => t.pts.every((p) => p.y > floor)); // a twig cattle can reach is bare
   for (let i = 0; i < cards; i++) {
     const twig = twigs[i % twigs.length];
     if (!twig) break;
@@ -110,11 +111,14 @@ function spraysOn(random: Random, twigs: readonly WillowStem[], { cards, from, l
     const light = outward.clone().addScaledVector(UP, 2).normalize();
     const way = dir.clone().multiplyScalar(0.75).add(new THREE.Vector3(random() * 2 - 1, random() * 1.6 - 0.8, random() * 2 - 1).multiplyScalar(0.75)).addScaledVector(outward, 0.25).addScaledVector(UP, -droop * random() * Math.min(1, e.length()) * Math.max(0.15, Math.min(1, 1 + e.y))).normalize();
     const long = len * (0.75 + random() * 0.5);
-    if (at.y + way.y * long < floor) way.setY(Math.abs(way.y) * 0.4).normalize();
     // Faced out level from the trunk, where it is seen from (one facing the sky is a streak from the ground), the low ones tipped down a little, each turned its own way.
     const facing = outward.clone().setY(Math.min(0, e.y) * 0.6).normalize().add(new THREE.Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).multiplyScalar(0.5));
     const side = new THREE.Vector3().crossVectors(facing, way).normalize();
-    const k = (0.8 + 0.2 * Math.min(1, e.length())) * (0.86 + 0.14 * Math.max(0, Math.min(1, (e.y + 1) / 2))) * (0.9 + random() * 0.2);
+    if (at.y + Math.min(0, way.y * long) - (Math.abs(side.y) * long) / SPRAY_SHAPE < floor) { // no corner of it hangs lower: held out level, or rising
+      way.setY(Math.abs(way.y) * 0.4).normalize();
+      side.crossVectors(UP, way).normalize();
+    }
+    const k = (0.6 + 0.32 * Math.min(1, e.length())) * (0.76 + 0.24 * Math.max(0, Math.min(1, (e.y + 1) / 2))) * (0.9 + random() * 0.2);
     addCard(out, at, way, side, long, long / SPRAY_SHAPE, 1, 0, WILLOW_ATLAS.leaves, sprayShade(random, leaf, k), light);
   }
   return cardGeometry(out);
@@ -122,7 +126,7 @@ function spraysOn(random: Random, twigs: readonly WillowStem[], { cards, from, l
 
 /** The sides each part of a tree is drawn with, how many tiles of bark go round it, and its colour. */
 const SKIN: Record<WillowStem['part'], { sides: number, round: number, flutes?: number, depth?: number, twist?: number, shade: string }> = {
-  trunk: { sides: 20, round: 4, flutes: 5, depth: 0.07, twist: 0.5, shade: WOOD.old },
+  trunk: { sides: 20, round: 4, flutes: 5, depth: 0.1, twist: 0.5, shade: WOOD.old },
   limb: { sides: 6, round: 2, shade: WOOD.old },
   branch: { sides: 4, round: 1, shade: WOOD.branch },
   twig: { sides: 3, round: 1, shade: WOOD.twig },
@@ -184,7 +188,7 @@ export const WILLOW_SPRAYS = 1510;
 export function crackWillowModel(random: Random, { leaf = NO_TINT }: { leaf?: Tint } = {}): THREE.BufferGeometry {
   const stems = crackWillowFrame(random);
   const of = (...parts: Array<WillowStem['part']>): WillowStem[] => stems.filter((s) => parts.includes(s.part));
-  const sprays = spraysOn(random, of('twig'), { cards: WILLOW_SPRAYS, from: 0.1, len: 1.08, droop: 1.2, leaf, floor: BROWSED });
+  const sprays = spraysOn(random, of('twig'), { cards: WILLOW_SPRAYS, from: 0.1, len: 1.08, droop: 1.9, leaf, floor: BROWSED });
   return clothe([...of('trunk').map((s) => skin(s)), ...of('limb').map((s) => shadedAsTrunk(skin(s)))], of('branch', 'twig').map((s) => skin(s)), sprays);
 }
 
@@ -242,7 +246,7 @@ export function pollardModel(random: Random, { leaf = NO_TINT }: { leaf?: Tint }
   const [lumps, whips] = [knobs.map(({ at, r }) => knob(random, at, r)), shoots.map((s) => skin(s, WOOD.shoot))];
   const [lump, whip] = [(i: number): boolean => i % 2 === 0, (i: number): boolean => i % 8 === 5];
   const heavy = [skin(trunk), ...lumps.filter((_, i) => lump(i)), ...whips.filter((_, i) => whip(i))];
-  return clothe(heavy, [...lumps.filter((_, i) => !lump(i)), ...whips.filter((_, i) => !whip(i))], spraysOn(random, shoots, { cards: POLLARD.sprays, from: 0.22, len: 0.62, droop: 0.15, leaf }));
+  return clothe(heavy, [...lumps.filter((_, i) => !lump(i)), ...whips.filter((_, i) => !whip(i))], spraysOn(random, shoots, { cards: POLLARD.sprays, from: 0.22, len: 0.62, droop: 0.15, leaf, floor: BROWSED }));
 }
 
 /** A willow from far off: its trunk and limbs as they are, and one in `keep` of its sprays (a fifth, a pollard's finer crown a quarter) grown to keep the crown's mass, in the same material. */

@@ -84,14 +84,21 @@ describe('a willow is joined up (#564)', () => {
 });
 
 describe('a willow\'s size and cost (#564)', () => {
-  it.each(MODELS)('%s: under 6,000 triangles near and a third of that or less far, its trunk inside its collider to where it forks', (_name, make) => {
+  it.each(MODELS)('%s: under 6,000 triangles near and a third of that or less far, and as tall far as near', (name, make) => {
     const near = make();
-    const far = farWillowModel(near, _name === 'the pollard' ? 4 : undefined);
+    const far = farWillowModel(near, name === 'pollard' ? 4 : undefined);
     expect(tris(near)).toBeLessThan(6000);
     expect(tris(far)).toBeLessThan(tris(near) / 3);
     const box = (g) => { g.computeBoundingBox(); return g.boundingBox.getSize(new THREE.Vector3()); };
     expect(box(far).y / box(near).y).toBeGreaterThan(0.85); // the far one the same size, so nothing jumps
     expect(box(far).y / box(near).y).toBeLessThan(1.15);
+  });
+  it.each(MODELS)('%s: hangs no leaf where cattle would have browsed it, 2.15 m and less', (_name, make) => {
+    const geo = make();
+    const p = geo.attributes.position;
+    let low = Infinity;
+    for (let i = geo.userData.solid * 3; i < p.count; i++) low = Math.min(low, p.getY(i));
+    expect(low).toBeGreaterThanOrEqual(2.149);
   });
   it('is a tree\'s height: the crack willow 6.5 to 9 m at its own size, the pollard 3.8 to 5.4 m on a 2 m trunk', () => {
     const top = (g) => { g.computeBoundingBox(); return g.boundingBox.max.y; };
