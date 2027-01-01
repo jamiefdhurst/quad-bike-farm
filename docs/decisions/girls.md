@@ -2207,7 +2207,7 @@ A girl's walk now follows what is under her and the air round her (`src/npc/grou
 - **A girl riding with you can warn you.** The river's two remarks took only a girl stood about (`canRemark`), so a girl coming down to the crossing with you, on the back or on her own quad, never could. `canWarnAtRiver` lets one sat on a vehicle or driving one speak too (decided without Jamie: the warning is for the ride down).
 - **Where she is, not where her seat is.** Sat on a vehicle she hangs from its seat, so `root.position` was her place on the seat, half a metre from its middle, and she counted as hundreds of metres away. `riverListeners` takes her world position. The bodge and helmet remarks read the same local position: #1683 gives every remark one list.
 - **Said, or tried again.** Both remarks are now urgent (past her quiet gap, after her line ends), and one she couldn't get said is tried again next frame while it holds (`missed`) rather than spending the 400 s cooldown on a line nobody heard.
-- The readout that would have shown all three at once, and a scene to ride down with Amy, are #1684.
+- The readout that would have shown all three at once, and a scene to ride down with Amy, came with #1684, at the end of this file.
 
 ## Legs out of what they sit on (#611)
 
@@ -2536,3 +2536,11 @@ Two faults left by the section above and the Shepherd's seat ("#2339" in `vehicl
 - **A driver doesn't float: she sits 16 to 26 cm into the seat** on all five by the same measure (#2360). Lifting her moves her reach to the bars, her knees and her lean on every vehicle with a saddle, so it is left as a piece of its own.
 - **Her wellies looked torn open at the ankle from behind.** The foot was open at the heel, hidden by the shaft, which went 6.5 cm past her ankle and flared; bent as she rides, both ends stood open. The foot's heel is closed and rounded now and carries a ball round her ankle, and the shaft ends in a circle on the ball, so they meet however she bends it (`addWellies`; `tests/wellyAnkle.test.js`, stood, walking and on every back seat). No draw call more.
 - **Left: a speck of black behind her knee in jeans.** It isn't a hole: the cloth folds through itself in the crook of her knee and a sliver of its shaded side shows. It needs the jeans' skin weights there eased, for every kind of long bottoms.
+
+## Why she did or didn't warn you at the crossing (#1684)
+
+- **`river.warn`** in the console, and a line beside the river's others in the panel, say the last decision: "3 s ago you came within reach: Amy said it. Amy 1 m, seated, could warn; Jess 288 m, idle, out of hearing". In place of "Amy said it" it may say "cooling down, 220 s left", "nobody could warn you" or "Amy mid-line, to be tried again", and a girl may be "not free". A warning tried again still counts from when you came within reach.
+- **Plain values, worded when read.** `RiverWatch` keeps one record and fills it in again (`keep`, `missed`), and `describe` makes the words, so nothing is built each step and nothing more is drawn from its chance. Who is picked and when is as it was: old and new gave the same events and draws over 450,000 random steps.
+- **Mid-line was not the only reason she couldn't.** Her voice also refuses the line while she is asleep on the back, with her talk turned off, and for 240 s after she last said it, which the watch never knew. The readout names each (`whyQuiet` on `CompanionVoice`), or "mid-line" would have sent you after the wrong fault, as in #1226.
+- **Scene `riverWarn`** clears that 240 s as well as the watch's 400, or a second ride down within four minutes would be met with silence. It puts the quad on the landing with its brake on, as it would roll off before Amy is sat (about 3.5 s).
+- **Ridden in the game,** headless and twice running: Amy warned you both times and `river.warn` said so, the second within a minute of the first.
