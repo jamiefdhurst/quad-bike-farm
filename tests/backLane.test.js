@@ -108,7 +108,7 @@ describe('the signs along it', () => {
     const of = (k) => signs.filter((s) => s.kind === k);
     for (const k of SIGN_KINDS.filter((n) => n !== 'doubleLeft')) expect(of(k).length, k).toBeGreaterThan(0);
     expect(of('singleTrack').map((s) => s.facing).sort()).toEqual([-1, 1]);
-    expect(of('nationalLimit').length).toBe(2);
+    expect([of('giveWay').length, of('giveWayAhead').length]).toEqual([2, 2]); // the national limit discs came off both ends (#1756)
     expect(of('passingPlace').length).toBe(2 * road.bays.length);
     // Chevrons (#1652): every one in a bend tight enough to need it, and every such bend with one, where there were three round each "hairpin", bend or not.
     const chevrons = signs.filter((s) => s.kind.startsWith('chevron'));
@@ -120,7 +120,7 @@ describe('the signs along it', () => {
     expect(['bendLeft', 'bendRight', 'doubleLeft', 'doubleRight'].map((k) => of(k).map((s) => s.facing).sort())).toEqual([[1], [-1], [], [-1, 1]]);
     expect(of('ford').length).toBe(2);
     // Each one stands on the left of the way that reads it.
-    for (const s of signs.filter((x) => ['singleTrack', 'nationalLimit', 'bendLeft', 'bendRight', 'doubleLeft', 'doubleRight', 'summit', 'ford'].includes(x.kind))) expect(s.side).toBe(s.facing);
+    for (const s of signs.filter((x) => ['singleTrack', 'giveWay', 'giveWayAhead', 'bendLeft', 'bendRight', 'doubleLeft', 'doubleRight', 'summit', 'ford'].includes(x.kind))) expect(s.side).toBe(s.facing);
     for (const s of signs) {
       expect(s.s).toBeGreaterThan(0);
       expect(s.s).toBeLessThan(road.length);

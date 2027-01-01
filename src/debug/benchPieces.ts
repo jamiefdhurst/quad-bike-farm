@@ -27,6 +27,8 @@ import { buildDirectionSign } from '../world/directionSigns.ts';
 import { directionSignsOf, placeFlagFaces, PLACE_FLAG_FOOT } from '../world/aRoadFittings.ts';
 import { roadNetwork } from '../world/roads.ts';
 import * as furniture from '../world/roadFurniture.ts';
+import { buildGritBin } from '../world/gritBin.ts';
+import { buildFingerpost } from '../world/footpathPost.ts';
 import { buildLorryModel } from '../world/lorryModel.ts';
 import { buildDrainGrate, yellowMarkingMaterial } from '../world/kits/ground.ts';
 import { busBoxSlabs, busStops, BUS_BOX } from '../world/busStops.ts';
@@ -466,8 +468,9 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'sheepSign', (k) => k.trace(signs.buildWarningSign)('sheep')),
   piece('world', 'chevronBoard', (k) => k.trace(signs.buildChevronBoard)()),
   piece('world', 'depthGauge', (k) => k.trace(signs.buildDepthGauge)(k.random)),
-  piece('world', 'fingerpost', (k) => k.trace(signs.buildFingerpost)(k.random)),
+  piece('world', 'fingerpost', (k) => k.trace(buildFingerpost)()),
   piece('world', 'giveWaySign', (k) => k.trace(signs.buildGiveWaySign)()),
+  piece('world', 'giveWayAheadSign', (k) => k.trace(signs.buildGiveWayAheadSign)()), // 100 yards before each of Back Lane's lines (#1756)
   piece('world', 'noFootwaySign', (k) => k.trace(signs.buildNoFootwaySign)(15)), // on each way up to the lane's bridge (#1520)
   piece('world', 'wayInSign', (k) => k.trace(signs.buildForecourtSign)([{ face: 'wayIn', yaw: 0 }, { face: 'noEntry', yaw: Math.PI }])), // by the garage's way in, and by its way out (#1533)
   piece('world', 'wayOutSign', (k) => k.trace(signs.buildForecourtSign)([{ face: 'noEntry', yaw: 0 }, { face: 'wayOut', yaw: Math.PI }])),
@@ -478,7 +481,7 @@ export const BENCH_PIECES: readonly BenchPiece[] = [
   piece('world', 'advanceSignNorth', (k) => k.trace(buildDirectionSign)(directionSignsOf(roadNetwork(k.layout), k.layout)[0].faces)),
   piece('world', 'townsSign', (k) => k.trace(buildDirectionSign)(directionSignsOf(roadNetwork(k.layout), k.layout)[2].faces, { foot: 1.1 })),
   piece('world', 'placeFlag', (k) => k.trace(buildDirectionSign)(placeFlagFaces('village', 'Nether Thornby'), { foot: PLACE_FLAG_FOOT, flag: true })),
-  piece('world', 'gritBin', (k) => k.trace(furniture.buildGritBin)()),
+  piece('world', 'gritBin', (k) => k.trace(buildGritBin)()),
   piece('world', 'gritHeap', (k) => k.trace(furniture.buildGritHeap)()),
   piece('world', 'postbox', (k) => k.trace(furniture.buildPostbox)(k.random)),
   piece('world', 'binStand', (k) => k.trace(furniture.buildBinStand)(k.random)),

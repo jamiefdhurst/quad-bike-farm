@@ -85,7 +85,7 @@ export function warningHigh(kind: WarningKind): number {
 }
 
 /** A few years by the road: dust thrown up on the lower part, and faint streaks run down from the top. */
-function aged(ctx: CanvasRenderingContext2D, w: number, top: number, h: number): void {
+export function aged(ctx: CanvasRenderingContext2D, w: number, top: number, h: number): void {
   const dust = ctx.createLinearGradient(0, top + h * 0.55, 0, top + h);
   dust.addColorStop(0, 'rgba(96,82,58,0)');
   dust.addColorStop(1, 'rgba(96,82,58,0.2)');

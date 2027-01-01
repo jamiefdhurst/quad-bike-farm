@@ -9,7 +9,7 @@ import { blindSummits, shareSigns, tightBends } from './laneHazards.ts';
 /** A sign: `s` m along the road, the verge it stands on and the way of travel that reads it, and which of the Moor's cattle grids (0 or 1, in the plan's order) for one of its signs. */
 export interface LaneSign { kind: string; s: number; side: number; facing: number; grid?: number }
 
-export const SIGN_KINDS: string[] = ['singleTrack', 'nationalLimit', 'passingPlace', 'bendLeft', 'bendRight', 'doubleLeft', 'doubleRight', 'summit', 'chevronLeft', 'chevronRight', 'ford', 'gauge', 'fingerpost', 'grid', 'sheep'];
+export const SIGN_KINDS: string[] = ['singleTrack', 'giveWay', 'giveWayAhead', 'passingPlace', 'bendLeft', 'bendRight', 'doubleLeft', 'doubleRight', 'summit', 'chevronLeft', 'chevronRight', 'ford', 'gauge', 'fingerpost', 'grid', 'sheep'];
 /** The Moor's among them, which its builder stands (moorPlaces.ts `gridSigns`), and how many m out from a cattle grid each stands, or further where something is in the way there. */
 export const MOOR_SIGN_AT = { grid: 24, sheep: 40 };
 export const MOOR_SIGNS = Object.keys(MOOR_SIGN_AT);
@@ -30,8 +30,12 @@ const BAY_SIGN_BEFORE = 1;
 /** m: a passing place's sign stands no further back than this from its middle, and one of the Moor's than this from its grid. */
 const BAY_SIGN_AT_MOST = 40;
 const MOOR_SIGN_AT_MOST = 80;
-/** m from the junction the junction's signs stand. */
-export const JUNCTION_SIGNS = 8;
+/** m from the junction the sign for who comes in off it stands. */
+export const JUNCTION_SIGNS = 10;
+/** m from the lane's middle that the give-way sign stands for who comes out: a car's length back from the line, clear of the mouth's corner. */
+const GIVE_WAY_SIGN_AT = 7;
+/** m from the lane's middle that its warning stands, and the most: the 100 yards on its plate back from the line, which is 2.7 m out. */
+const GIVE_WAY_AHEAD_AT = [94, 97];
 /** m along the road of the point nearest (x, z). */
 export function sAlong(road: { samples: Array<{ x: number; z: number; s: number }> }, x: number, z: number): number {
   let best = Infinity;
@@ -71,9 +75,12 @@ export function laneSlows(road: Pick<Road, 'samples' | 'length'>): Array<{ s: nu
 
 /** The signs that don't hang on the ground's shape, in the order they are placed: the ends', the bends' chevrons, the gauge and the fingerpost, which stand where they must, then the passing places' and the Moor's. And what the warnings keep clear of with them there. */
 function knownSigns(road: Road, taken: readonly Taken[]): { ends: LaneSign[], fixed: LaneSign[], bays: LaneSign[], moor: LaneSign[], inWay: Taken[] } {
-  // At each end of the lane: what the entry says, standing on the left of the way in, the limit first.
-  const ends = [[JUNCTION_SIGNS, 1], [road.length - JUNCTION_SIGNS, -1]].flatMap(([s, facing]) =>
-    [['singleTrack', SIGNS_APART - 3], ['nationalLimit', -3]].map(([kind, on]) => ({ kind: String(kind), s: s + facing * Number(on), side: facing, facing })));
+  // At each end of the lane, each on its reader's left: what the entry says to who comes in, and for who goes out the give-way sign at the line and its warning (#1756).
+  const ends: LaneSign[] = [[JUNCTION_SIGNS, 1], [road.length - JUNCTION_SIGNS, -1]].map(([s, facing]) => ({ kind: 'singleTrack', s, side: facing, facing }));
+  for (const [end, out] of [[0, -1], [road.length, 1]]) {
+    ends.push({ kind: 'giveWay', s: end - out * GIVE_WAY_SIGN_AT, side: out, facing: out });
+    ends.push({ kind: 'giveWayAhead', s: standAt(end, out, out, GIVE_WAY_AHEAD_AT, taken), side: out, facing: out });
+  }
   // Chevrons round the outside of each tight bend, a face to each way of traffic, pointing the way the road goes.
   const fixed: LaneSign[] = tightBends(road).flatMap((b) => {
     const n = Math.max(1, Math.round((b.to - b.from) / CHEVRON_EVERY));

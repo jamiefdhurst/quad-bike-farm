@@ -1054,6 +1054,7 @@ export const BACK_LANE_PLAN = {
     [10, 572], [10, 700], [2, 792], [-30, 840], [60, 874], [300, 880], [560, 878], [820, 880], [905, 886],
   ],
   halfWidth: 1.6,
+  bellmouth: { width: 1.5, length: 8, radius: 3.5, fit: 3.5 }, // `fit` as the lane's own bend at the north end isn't even further out; each end's mouth onto the lane (#1756): its corners tighter than the street's 4.5 m, as the lane is two thirds the width
   passing: { spacing: 190, length: 10, bay: 1.7 },
   strip: { half: 0.35, rects: [[-20, 90, 60, 800], [60, 850, 880, 900]] }, // the grass down the middle, on the west and south stretches only: plan rectangles [minX, minZ, maxX, maxZ] (settled 13 November)
   verge: 2.6,
@@ -1075,7 +1076,7 @@ function backLaneLayout(B = BACK_LANE_PLAN) {
   return {
     id: 'backLane', name: 'Back Lane', surface: 'tarmac', halfWidth: B.halfWidth, points: B.points.map(fromPlan),
     junction: [{ end: 'start', onto: 'lane' }, { end: 'end', onto: 'lane' }], passing: { ...B.passing },
-    markings: { centre: 'none', giveWay: true }, verge: B.verge, hedged: true, draw: 'mesh', lift: 0.05, level: { ...B.level }, camber: 0.04,
+    markings: { centre: 'none', giveWay: true, giveWayAt: GIVE_WAY_CLEAR }, bellmouth: { ...B.bellmouth }, verge: B.verge, hedged: true, draw: 'mesh', lift: 0.05, level: { ...B.level }, camber: 0.04,
     cuttings: B.cuttings.map(([from, to]) => ({ from, to })),
     ditch: { ...B.ditch },
     strip: { half: B.strip.half, rects: B.strip.rects.map(([x0, z0, x1, z1]) => [...fromPlan([x0, z0]), ...fromPlan([x1, z1])]) },
