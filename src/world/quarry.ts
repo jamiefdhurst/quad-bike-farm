@@ -13,7 +13,7 @@ import { polygonEdges, pointInPolygon, outsidePolygon, polygonBounds, outsideBou
 import { laneGateOf, spoilBankOf, bankRise, type PitGate } from './pitEntrance.ts';
 import { streamFor } from './propStreams.ts';
 import { byArea, fieldArea, bowlArea, scrubOk } from './pitScrub.ts';
-import { climbWay, endShortOfWay } from './pitWay.ts';
+import { WAY, climbWay, endShortOfWay } from './pitWay.ts';
 
 type XZ = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -534,6 +534,14 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     return rd.d === Infinity ? 0 : 1 - smoothstep(roadHalf - 0.6, roadHalf + 0.4, rd.d);
   };
 
+  /** Whether the ground at (x, z) was shaped again for the climb (#1591): on its way or the sides of it, or along the lower half of a haul road. */
+  const relaid = (x: number, z: number): boolean => {
+    if (!inPit(x, z)) return false;
+    const d = alongClimb(x, z);
+    const rd = roadNear(x, z);
+    return (d > WAY.flat && climbUp.outside(d, acrossClimb(x, z)) < 0) || (rd.t > WAY.steepenFrom && rd.d < roadHalf + ROAD_SHOULDER);
+  };
+
   // The pit climb: start gate on the floor at the climb wall's foot, one on the bank and the finish just past the lip, all facing up the wall,
   // `gateHalf` wide: the line up the wall is yours (npc/hillClimb.ts's gates).
   const gateAt = (s: number): number[] => {
@@ -575,7 +583,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
 
   return {
     rect, outline, name: q.name, pit, gate, gates, way, pond, waitSpot, climb, held,
-    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
+    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, relaid, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
     bankAt: (x: number, z: number): number => bankAt(x, z, roadNear(x, z)),
     polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, reachMax,
     outside: (x: number, z: number): number => (outline && outlineEdges ? outsidePolygon(outline, x, z, outlineEdges) : outside(rect, x, z)),
