@@ -124,21 +124,25 @@ function gravelTexture(random: Random): THREE.CanvasTexture {
   const k = canvas.width / 128; // laid out on the 128 px it was first drawn at
   for (let i = 0; i < 1300; i++) {
     const l = 78 + Math.floor(random() * 60);
-    const solid = 0.55 + random() * 0.45;
+    const solid = 0.35 + random() * 0.65;
     const [x, y] = [random() * 128 * k, random() * 128 * k];
-    const [rx, ry] = [(0.5 + random() * 1.15) * k, (0.45 + random() * 0.8) * k];
+    const [rx, ry] = [(0.65 + random() * 1.35) * k, (0.55 + random() * 0.95) * k];
     const turn = random() * 3;
     const warm = (l * 7) % 31 > 24 ? 26 : (l * 7) % 31 > 12 ? 12 : 2; // rust, buff or grey, from the same number
-    const oval = (dx: number, dy: number, size: number, colour: string): void => {
-      g.fillStyle = colour;
-      g.beginPath();
-      g.ellipse(x + dx, y + dy, rx * size, ry * size, turn, 0, Math.PI * 2);
-      g.fill();
-    };
-    oval(0.8, 1.2, 1.1, `rgba(30,24,17,${solid * 0.6})`);
-    oval(0, 0, 1, `rgba(${(l + warm) * 0.82},${(l + warm * 0.4) * 0.82},${(l - warm * 0.5) * 0.82},${solid})`);
-    oval(-rx * 0.1, -ry * 0.14, 0.78, `rgba(${l + warm},${l + warm * 0.4},${l - warm * 0.5},${solid})`);
-    oval(-rx * 0.2, -ry * 0.3, 0.42, `rgba(255,246,226,${solid * 0.16})`);
+    // Itself, and two smaller ones of its kind elsewhere on the tile, worked out from it, so the gravel lies close without drawing more numbers.
+    for (const [at, size] of [[0, 1], [0.382, 0.72], [0.764, 0.5]] as const) {
+      const [cx, cy] = [(x + at * 512 * (1 + (l % 5) / 7)) % 512, (y + at * 512 * (1.3 + (l % 7) / 9)) % 512];
+      const oval = (dx: number, dy: number, scale: number, colour: string): void => {
+        g.fillStyle = colour;
+        g.beginPath();
+        g.ellipse(cx + dx, cy + dy, rx * size * scale, ry * size * scale, turn + at * 5, 0, Math.PI * 2);
+        g.fill();
+      };
+      oval(0.8, 1.2, 1.12, `rgba(30,24,17,${solid * 0.6})`);
+      oval(0, 0, 1, `rgba(${(l + warm) * 0.82},${(l + warm * 0.4) * 0.82},${(l - warm * 0.5) * 0.82},${solid})`);
+      oval(-rx * size * 0.1, -ry * size * 0.14, 0.78, `rgba(${l + warm},${l + warm * 0.4},${l - warm * 0.5},${solid})`);
+      oval(-rx * size * 0.2, -ry * size * 0.3, 0.42, `rgba(255,246,226,${solid * 0.16})`);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -167,8 +171,15 @@ function rutTexture() {
       g.lineTo(w * 0.76, y);
       g.stroke();
     }
-    g.fillStyle = 'rgba(120,130,135,0.25)'; // the sheen of water lying in the bottom
-    g.fillRect(w * 0.44, 0, w * 0.12, h);
+    for (let i = 0; i < 9; i++) { // water lying in the bottom in broken lengths, and clods pushed up between them: one line down it all read as a rail
+      const [y, long, wide] = [(i * 97) % h, 9 + ((i * 41) % 23), 4 + ((i * 5) % 5)];
+      g.fillStyle = i % 3 ? 'rgba(118,126,128,0.2)' : 'rgba(92,70,46,0.5)';
+      for (const dy of [-h, 0, h]) {
+        g.beginPath();
+        g.ellipse(w * (0.44 + ((i * 7) % 12) / 100), y + dy, wide, long, ((i % 5) - 2) * 0.06, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
   });
 }
 
@@ -186,9 +197,10 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
     const n = Math.ceil((r.to - r.from) / 0.4);
     for (let i = 0; i <= n; i++) {
       const z = r.from + ((r.to - r.from) * i) / n;
-      const wobble = Math.sin(z * 0.7) * 0.06; // a wheel's track is never quite straight
+      const wobble = Math.sin(z * 0.7) * 0.06 + Math.sin(z * 1.9 + r.x) * 0.035; // a wheel's track is never quite straight, nor one width
+      const wide = r.width * (1.35 + 0.18 * Math.sin(z * 1.3 + r.x * 3));
       for (const across of RUT_ACROSS) {
-        const x = r.x + wobble + (across * r.width) / 2;
+        const x = r.x + wobble + (across * wide) / 2;
         pos.push(x, heights.heightAt(x, z) + 0.015, z);
         uv.push((across + 1) / 2, z / 1.6);
         colour.push(1, 1, 1, rutOpacity(x, z, across, Math.min(z - r.from, r.to - z)));
@@ -207,6 +219,7 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: rutTexture(), vertexColors: true, roughness: 0.95, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide }));
   mesh.name = 'ruts';
+  mesh.renderOrder = -1; // over the gravel, which is a step further down, and both under the water
   mesh.receiveShadow = true;
   return mesh;
 }
@@ -395,6 +408,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
   // Each pebble is drawn more or less solid, so as the strip fades they drop out one by one (`alphaTest`) rather than all on a line.
   const gravel = new THREE.Mesh(ggeo, new THREE.MeshStandardMaterial({ map: gravelTexture(random), vertexColors: true, roughness: 0.8, transparent: true, alphaTest: 0.12, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
   gravel.name = 'gravel';
+  gravel.renderOrder = -2;
   gravel.receiveShadow = true;
   group.add(gravel);
   const places = shaped ? riversidePlaces(layout, heights.brook, { roads: c.roads }) : null;
