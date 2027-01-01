@@ -3252,3 +3252,9 @@ Jamie: "Village green is too bland - tree is too basic, bench looks strange with
 - **Each plant has a stream of its own** (`pitAsh`, `pitHawthorns`, `pitGorse`, `pitBramble`, `pitBirch`, `pitDeadTreeShapes`), where one stream ran through them all, so one built again leaves the rest alone. Every collider and every gorse and bramble stands where it did.
 - **The gatepost's trodden earth** is three quarters as wide: its edge showed on the grass side as a brown wedge.
 - **Triangles, near (far):** hawthorn about 790 (130), was 450 (62); ash 4,414 (1,674), was 1,060 (288); dead tree about 3,100, was 828; birch about 1,250 (440); gorse 192; bramble 276. Measured as the laptop: pit gate 944 to 959 calls and 2.06M to 2.13M triangles, 26.5 to 26.3 ms a frame; by the tree line 955 to 964 calls, 24.4 to 24.5 ms.
+
+## The damp on precast concrete starts at its foot (#1570)
+
+- **The dark band part-way up the lane gateposts** was the algae at the foot of the `precast` texture. three.js runs the picture on an extrusion's sides down from a metre along it, so the foot landed at knee height. `chamferedPostGeometry` now runs it from the foot, and a precast post from the ground.
+- **The algae fades out upwards in patches**, gone about a third of the way up the tile. It is worked out from the place and draws no random numbers, so all that is dealt after it is where it was.
+- **What shares the texture changes with it:** the lane entrance's blocks (their damp is along the bottom edge now, where it was a strip across the middle), the height barrier's footings, the yard pole's collar and the bays' wheel stops, whose foot is about as green as it was.

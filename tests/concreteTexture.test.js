@@ -5,6 +5,7 @@ import { slabTileAt } from '../src/world/neighbourFarmProps.ts';
 import { createRandom } from '../src/core/random.ts';
 import { concreteTexture } from '../src/world/kits/concrete.ts';
 import { gatePostPieces } from '../src/world/kits/gates.ts';
+import { addConcreteBlock } from '../src/world/entranceKit.ts';
 import { readSource } from '../tools/sourceFiles.mjs';
 
 // No canvas in node, so a recording context stands in: the drawing is the list of calls with their arguments (and the fill and stroke styles set), which two
@@ -105,5 +106,14 @@ describe('the damp on a precast post (#1570)', () => {
     const shaft = gatePostPieces('precast', { w: 0.3, h: 1.8, sink: 0.45 })[0].geo;
     const [p, uv] = [shaft.getAttribute('position'), shaft.getAttribute('uv')];
     for (let i = 0; i < p.count; i++) expect(uv.getY(i)).toBeCloseTo(p.getY(i) / 1.8, 5);
+  });
+
+  it('runs along the bottom edge of a concrete block, not up one end of it', () => {
+    const added = [];
+    addConcreteBlock({ add: (_, geo) => added.push(geo) }, { concrete: 'concrete', chain: 'chain' }, 0, 0, 0, 0);
+    const [p, n, uv] = ['position', 'normal', 'uv'].map((k) => added[0].getAttribute(k));
+    let sides = 0;
+    for (let i = 0; i < p.count; i++) if (Math.abs(n.getY(i)) < 0.1) { sides++; expect(uv.getY(i)).toBeCloseTo((p.getY(i) + 0.04) / 1.6, 5); }
+    expect(sides).toBeGreaterThan(0);
   });
 });

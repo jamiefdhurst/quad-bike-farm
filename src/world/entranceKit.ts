@@ -184,7 +184,15 @@ export function addPadlock(parts: Parts, mats: Pick<LockMaterials, 'lock' | 'dar
 
 /** A square section `w` across chamfered `c`, `l` long along local x, centred: the body of an interlocking block. */
 function blockBody(l: number, w: number, c: number): THREE.BufferGeometry {
-  return chamferedPostGeometry(w, l, c, l).translate(0, -l / 2, 0).rotateZ(Math.PI / 2); // one tile along it, so the texture's seam is not a course of bricks
+  const body = chamferedPostGeometry(w, l, c, l).translate(0, -l / 2, 0).rotateZ(Math.PI / 2);
+  // One tile along it, so the texture's seam is not a course of bricks, and up from its bottom edge, so the damp is at its foot and not at one end of it (#1570).
+  const [p, n, uv] = [body.getAttribute('position'), body.getAttribute('normal'), body.getAttribute('uv')];
+  for (let i = 0; i < uv.count; i++) {
+    const end = Math.abs(n.getX(i)) > 0.5;
+    const up = p.getY(i) + w / 2;
+    uv.setXY(i, (end ? p.getZ(i) : p.getX(i)) / l + 0.5, (Math.abs(n.getY(i)) > 0.9 ? up + p.getZ(i) + w / 2 : up) / l); // (the top runs on from its sides, clear of the damp)
+  }
+  return body;
 }
 
 /**
