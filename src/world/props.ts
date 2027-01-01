@@ -50,7 +50,9 @@ import { junctionBreaks, junctionMouths, layByOf, A_ROAD_PATCH } from './aRoadFi
 import { buildARoadProps } from './aRoadProps.ts';
 import { buildLaneFittings } from './laneFittingsProps.ts';
 import { fordBed, laneSlows } from './laneSigns.ts';
-import { buildRoadMesh, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { buildRoadMesh, cutHoles, grassStripTexture, joiningGiveWays } from './roadMesh.ts';
+import { laneDrains } from './lanePlaces.ts';
+import { drainHole } from './kits/ground.ts';
 import { fieldGatepost, laneGateMaterials } from './laneGateProps.ts';
 import { buildCattleGrid, buildReflectorPosts, buildDriveVerge } from './driveProps.ts';
 import { streamFor } from './propStreams.ts';
@@ -630,7 +632,8 @@ function buildBackLane({ scene, layout, heights }: Pick<BuildContext, 'scene' | 
   grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
   grass.colorSpace = THREE.SRGBColorSpace;
   const bare = laneSlows(road).map(({ s, facing }) => ({ from: Math.min(s, s + 3 * facing) - 1, to: Math.max(s, s + 3 * facing) + 1 })); // scraped off where SLOW is painted
-  buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
+  const [carriageway] = buildRoadMesh({ scene, road: { ...road, strip: { ...road.strip, texture: grass, bare }, gap: fordBed(road) }, points: net.pointsAlong('backLane', { step: 1 }), heights, texture: tarmac });
+  cutHoles(carriageway.geometry, laneDrains(road).map((d) => ({ x: d.x, z: d.z, yaw: d.yaw, ...drainHole(-d.side) })));
 }
 
 /** Worn grey tarmac: speckle, a darker band down each wheel track and a pale, crumbling edge (world/roadMesh.ts). */

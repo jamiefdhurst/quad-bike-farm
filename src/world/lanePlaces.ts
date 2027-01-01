@@ -105,10 +105,10 @@ export function laneFingerpost(road: Road): { s: number, x: number, z: number } 
 }
 
 /** Each drain's grate (`laneGrates`), in from the tarmac's edge, turned with its slots across the road. */
-export function laneDrains(road: Road): Array<{ s: number, x: number, z: number, yaw: number }> {
+export function laneDrains(road: Road): Array<{ s: number, side: number, x: number, z: number, yaw: number }> {
   return laneGrates(road).map((g) => {
     const p = sidePoint(road, g.s, g.side, road.halfWidth - DRAIN.in);
-    return { s: g.s, x: p.x, z: p.z, yaw: Math.atan2(-p.tz, p.tx) };
+    return { s: g.s, side: g.side, x: p.x, z: p.z, yaw: Math.atan2(-p.tz, p.tx) };
   });
 }
 

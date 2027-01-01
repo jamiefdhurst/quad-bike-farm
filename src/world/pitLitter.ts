@@ -34,6 +34,13 @@ export function drawnGround(ground: At, x: number, z: number): number {
   return fx + fz <= 1 ? a + (c - a) * fx + (b - a) * fz : d + (b - d) * (1 - fx) + (c - d) * (1 - fz);
 }
 
+/** The drawn ground about something stood at `at` and turned by `yaw`, in its own frame and over the height its origin stands at, `down` m under the ground's there. */
+export function groundAbout(ground: At, at: { x: number, z: number, yaw: number }, down = 0): (x: number, z: number) => number {
+  const [sin, cos] = [Math.sin(at.yaw), Math.cos(at.yaw)];
+  const y = ground(at.x, at.z) - down;
+  return (x, z) => drawnGround(ground, at.x + x * cos + z * sin, at.z - x * sin + z * cos) - y;
+}
+
 /**
  * How far out from the gate's line (the frame's `u`) the hedge's leaves first are for someone looking level from the lane at `v` along and height `y`, or null for none.
  * `sure` is false where a card's notched edge stands more than a centimetre in front of them, which may be leaf or may be clear.

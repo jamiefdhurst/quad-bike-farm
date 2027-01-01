@@ -6,10 +6,11 @@
 //     blot   a soft dark blot, drawn without a random stream (the rolling road's deck)
 //   slurrySpillTexture(random)   slurry spilt and dried, a ragged pool with drops thrown out (under the slurry store's loading pipe, #1489)
 //   gratePieces(kind):
-//     road   a cast-iron grating of seven slotted bars in a concrete frame, 0.6 by 0.4 m, flush with a road's edge (Back Lane's drains)
+//     road   a cast-iron grating of nine bars in a square frame, 0.7 by 0.5 m, bedded in a ring of newer tarmac over a well, silt and leaves against it (Back Lane's
+//            drains, #1759)
 //     gully  a kerbed square frame flush with the concrete, a dark sump and six slots across it, 0.64 m square (the yard's gully)
 //     trap   a downpipe's gully (#1512): a stone kerb 0.34 m square round a dark sump, four bars over it, few enough triangles for one at every pipe
-//   buildDrainGrate()   the road grate as a group, in its own materials
+//   buildDrainGrate(lie)   the road grate as a group, in its own materials, laid to the road's surface; `drainHole` is what to cut out of the road for it
 //   cattleGridPieces(size, random) (#1480): a cattle grid over its pit, the kerbs and sills its walls, bars kerb to kerb on bearers, silt and leaves
 //                       on its floor (the drive's grid; the Moor's, #1760)
 //   earthTexture(kind), earthMaterial(kind) (#1358):
@@ -29,6 +30,7 @@ import { streamFor } from '../propStreams.ts';
 import { edgeChips, grassStripTexture } from '../roadMesh.ts';
 import { chippingGeometry } from './nature.ts';
 import { paletteMaterial } from './palette.ts';
+import { BED_PICTURE, BED_SHEET, bedPiece, paintDrainBed } from '../drainBed.ts';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { materialBall, rolePieces, sampleRandom, texturePanel, type Kit } from './catalogue.ts';
 
@@ -327,11 +329,140 @@ export function stripedGrass(grass: THREE.MeshStandardMaterial): THREE.MeshStand
 
 const at = (role: string, geo: THREE.BufferGeometry, x: number, y: number, z: number): GratePiece => ({ role, geo: geo.translate(x, y, z) });
 
-/** The road grate: roles frame (its concrete), sump (the dark below the bars) and bars (cast iron). Its slots run across +x. */
-function roadGrate(): GratePiece[] {
-  const out = [at('frame', new THREE.BoxGeometry(0.7, 0.04, 0.5), 0, 0, 0), at('sump', new THREE.BoxGeometry(0.6, 0.02, 0.4), 0, 0.022, 0)];
-  for (let i = 0; i < 7; i++) out.push(at('bars', new THREE.BoxGeometry(0.045, 0.025, 0.4), -0.27 + i * 0.09, 0.04, 0));
-  for (const z of [-0.19, 0.19]) out.push(at('bars', new THREE.BoxGeometry(0.6, 0.025, 0.03), 0, 0.04, z));
+/** m: the road drain's iron, half its length along the road and half its width, and how far past it the tarmac is cut out for its bed: along the road, in from the verge and on the verge's side. */
+const ROAD_DRAIN = { hx: 0.35, hz: 0.25, ring: 0.14, verge: 0.035 };
+/** m: how far the iron lies under the road's surface, and the bars under their frame. */
+const SUNK = { frame: 0.006, bars: 0.005 };
+
+/** The hole a road drain is let into, in its own frame, with the verge on its `verge` side (1 is +z). */
+export function drainHole(verge: number): { minX: number, maxX: number, minZ: number, maxZ: number } {
+  const { hx, hz, ring, verge: by } = ROAD_DRAIN;
+  return { minX: -hx - ring, maxX: hx + ring, minZ: verge > 0 ? -hz - ring : -hz - by, maxZ: verge > 0 ? hz + by : hz + ring };
+}
+
+/**
+ * How a road drain lies: which one, for its own leaves and its odd bar; the road's `surface` and the `ground` under it about its middle, in its own frame and over
+ * its origin's height; which side the `verge` is (1 is +z) and which way along x the road falls (`down`).
+ */
+export interface DrainLie { id?: string; surface?: (x: number, z: number) => number; ground?: (x: number, z: number) => number; verge?: number; down?: number }
+
+const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
+
+/**
+ * The road grate (#1759), flush in the road: roles iron (a square frame and bars across the flow) and bed (everything else, on the one sheet of drainBed.ts: the
+ * ring of newer tarmac it is set in, its well with water and leaves in the bottom, the silt and leaves against it uphill, the grit fanned out downhill).
+ */
+function roadGrate({ id = 'bench', surface = () => 0, ground = () => -0.064, verge = 1, down = 1 }: DrainLie = {}): GratePiece[] {
+  const random = streamFor(`roadDrain:${id}`);
+  const { hx, hz } = ROAD_DRAIN;
+  const out: GratePiece[] = [];
+  /** `geo`, built flat with its own ups and downs from nought, laid on the road. */
+  const lay = (role: string, geo: THREE.BufferGeometry, top: (x: number, z: number) => number = surface): void => {
+    const p = geo.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + top(p.getX(i), p.getZ(i)));
+    geo.computeVertexNormals();
+    out.push({ role, geo: geo.index ? geo.toNonIndexed() : geo });
+  };
+  const edge = (z: number): number => Math.min(z * verge, hz + ROAD_DRAIN.verge + 0.014) * verge; // the tarmac's own edge is a centimetre past this, so nothing is laid past it
+  const onRoad = (x: number, z: number): number => surface(x, edge(z));
+  /** A box of iron, rusted down its sides and worn on top. */
+  const iron = (role: 'frame' | 'bars', w: number, h: number, d: number, x: number, y: number, z: number, worn: number, tone = 1): void => {
+    const geo = worldBox(w, h, d, 0.3).toNonIndexed();
+    const n = geo.getAttribute('normal');
+    const at = geo.getAttribute('position');
+    const colour = new Float32Array(n.count * 3);
+    for (let i = 0; i < n.count; i++) {
+      const flat = n.getY(i) > 0.5;
+      const k = flat ? 1 : at.getY(i) > 0 ? 0.55 : 0.2; // dark down between them
+      const wheel = worn * (0.82 + random() * 0.3);
+      colour.set(flat ? [wheel * 0.62 * tone, wheel * 1.18, wheel * 1.75] : [0.5 * k, 0.42 * k, 0.34 * k], i * 3); // (over the rust's picture: the brown taken out of it where it is worn to the iron)
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+    lay(role, geo.translate(x, y - h / 2, z));
+  };
+  for (const side of [-1, 1]) {
+    iron('frame', 2 * hx, 0.05, 0.04, 0, -SUNK.frame, side * (hz - 0.02), 0.55, 1.25);
+    iron('frame', 0.04, 0.05, 2 * hz - 0.08, side * (hx - 0.02), -SUNK.frame, 0, 0.55, 1.25);
+  }
+  const bars = 9;
+  const pitch = (2 * hx - 0.08) / bars;
+  const odd = 1 + Math.floor(random() * (bars - 2)); // put in since, and still red with rust
+  for (let i = 0; i < bars; i++) {
+    const at = -hx + 0.04 + pitch * (i + 0.5);
+    iron('bars', 0.032, 0.026, 2 * hz - 0.076, at, -SUNK.frame - SUNK.bars, 0, i === odd ? 0.62 : 1, i === odd ? 1.45 : 1);
+  }
+  // The well: four walls down from the frame and a floor just over the ground, dark as it is so little down.
+  const floor = (x: number, z: number): number => ground(x, z) + 0.009;
+  const [wx, wz] = [hx - 0.03, hz - 0.03];
+  lay('sump', bedPiece(new THREE.PlaneGeometry(2 * wx, 2 * wz, 4, 3).rotateX(-Math.PI / 2), 'well'), floor);
+  for (const [long, x, z, turn] of [[2 * wx, 0, -wz, 0], [2 * wx, 0, wz, Math.PI], [2 * wz, -wx, 0, Math.PI / 2], [2 * wz, wx, 0, -Math.PI / 2]]) {
+    const wall = bedPiece(new THREE.PlaneGeometry(long, 1, 1, 1).rotateY(turn).translate(x, 0, z), 'wall');
+    const p = wall.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) > 0 ? surface(p.getX(i), p.getZ(i)) - 0.03 : ground(p.getX(i), p.getZ(i)));
+    lay('sump', wall, () => 0);
+  }
+  // The ring: over the road's surface where it runs out past the hole, down in it to the iron, and raised uphill where the silt has washed up.
+  const hole = drainHole(verge);
+  const lines = (from: number, to: number, marks: readonly number[], step: number): number[] => {
+    const all = [from, ...marks, to];
+    return all.flatMap((a, i) => (i ? Array.from({ length: Math.ceil((a - all[i - 1]) / step) }, (_, k, { length } = { length: Math.ceil((a - all[i - 1]) / step) }) => all[i - 1] + ((a - all[i - 1]) * (k + 1)) / length) : [a]));
+  };
+  const xs = lines(BED_PICTURE.minX, BED_PICTURE.maxX, [hole.minX, -hx, hx, hole.maxX], 0.07);
+  const zs = lines(BED_PICTURE.minZ, BED_PICTURE.maxZ, [-hz - ROAD_DRAIN.ring, -hz, hz], 0.07); // as it lies with the verge at +z
+  const ringAt = (x: number, z: number): number => { // z the same way
+    const far = Math.max(0, Math.abs(x) - hx, Math.abs(z) - hz); // m out from the iron
+    const dip = 1 - clamp01(Math.max((Math.abs(x) - hx) / ROAD_DRAIN.ring, (-hz - z) / ROAD_DRAIN.ring, (z - hz) / (ROAD_DRAIN.verge + 0.02)));
+    const silt = Math.exp(-(((-x * down - hx - 0.07) / 0.09) ** 2)) * Math.exp(-((z - 0.06) ** 2) / 0.05) * 0.013;
+    return 0.006 - 0.017 * dip * dip * (3 - 2 * dip) + (far > 0 ? silt : 0);
+  };
+  const pos: number[] = [];
+  const uvs: number[] = [];
+  for (let i = 1; i < xs.length; i++) {
+    for (let j = 1; j < zs.length; j++) {
+      const [x0, x1, z0, z1] = [xs[i - 1], xs[i], zs[j - 1], zs[j]];
+      if (Math.abs((x0 + x1) / 2) < hx && Math.abs((z0 + z1) / 2) < hz) continue;
+      for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) {
+        pos.push(x, ringAt(x, z) - (Math.abs(x) <= hx && Math.abs(z) <= hz ? 0.002 : 0), z * verge);
+        uvs.push((x * down - BED_PICTURE.minX) / (BED_PICTURE.maxX - BED_PICTURE.minX), 1 - (z - BED_PICTURE.minZ) / (BED_PICTURE.maxZ - BED_PICTURE.minZ));
+      }
+    }
+  }
+  if (verge < 0) for (let i = 0; i < pos.length; i += 9) for (let k = 0; k < 3; k++) [pos[i + 3 + k], pos[i + 6 + k]] = [pos[i + 6 + k], pos[i + 3 + k]];
+  if (verge < 0) for (let i = 0; i < uvs.length; i += 6) for (let k = 0; k < 2; k++) [uvs[i + 2 + k], uvs[i + 4 + k]] = [uvs[i + 4 + k], uvs[i + 2 + k]];
+  const ring = new THREE.BufferGeometry();
+  ring.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  ring.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  lay('sump', bedPiece(ring, 'ring'), onRoad);
+  // Leaves: banked against the iron uphill, a few stuck on the bars and some down in the well.
+  const leaf = (x: number, z: number, up: number, top: (px: number, pz: number) => number, shade = 1): void => {
+    const s = 0.034 + random() * 0.026;
+    const geo = bedPiece(new THREE.PlaneGeometry(s * 1.5, s, 3, 1), 'leaf', Math.floor(random() * 4), shade * (0.7 + random() * 0.4)).rotateX(-Math.PI / 2);
+    const p = geo.getAttribute('position');
+    const curl = 2 + random() * 9;
+    for (let i = 0; i < p.count; i++) p.setY(i, p.getX(i) ** 2 * curl);
+    lay('sump', geo.rotateZ((random() - 0.5) * 0.5).rotateX((random() - 0.5) * 0.5).rotateY(random() * Math.PI * 2).translate(x, up, z), (px, pz) => top(px, edge(pz)));
+  };
+  for (let i = 0; i < 17; i++) leaf(-down * (hx + 0.015 + random() ** 1.6 * 0.17), (random() - 0.3) * 0.42 * verge, 0.016 + random() * 0.016, onRoad);
+  for (let i = 0; i < 5; i++) leaf(-down * random() * hx * 0.9, (random() - 0.5) * 0.4, 0.001 + random() * 0.004, surface);
+  for (let i = 0; i < 7; i++) leaf((random() - 0.5) * 0.56, (random() - 0.5) * 0.36, 0.005, floor, 0.5);
+  // A twig that caught across the bars, and the grit washed past.
+  const twig = (from: readonly [number, number], to: readonly [number, number], r: number, up: number): void => {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const geo = bedPiece(new THREE.CylinderGeometry(r * 0.6, r, long, 6, 5), 'twig');
+    const p = geo.getAttribute('position');
+    for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin((p.getY(i) / long) * 7 + r * 900) * 0.006);
+    geo.rotateZ(Math.PI / 2).rotateY(Math.atan2(-(from[1] - to[1]), from[0] - to[0])).translate((from[0] + to[0]) / 2, up, (from[1] + to[1]) / 2);
+    lay('sump', geo);
+  };
+  const along = (random() - 0.5) * 0.16;
+  twig([-0.2 * down, along - 0.13], [0.17 * down, along + 0.12], 0.0055, -0.0055);
+  twig([0.02 * down, along + 0.01], [0.13 * down, along - 0.09], 0.0035, -0.006);
+  for (let i = 0; i < 46; i++) {
+    const far = random();
+    const s = 0.003 + random() ** 2 * 0.006;
+    const chip = bedPiece(chippingGeometry(), 'plain', 0, 0.14 + random() * 0.2).scale(s, s * 0.7, s * 0.9).rotateY(random() * 6);
+    lay('sump', chip.translate(down * (hx + 0.02 + far * 0.48), 0.0055 + s * 0.3, (0.06 + (random() - 0.5) * (0.24 + far * 0.34)) * verge), onRoad);
+  }
   return out;
 }
 
@@ -359,25 +490,24 @@ export function gratePieces(kind: string): GratePiece[] {
   throw new Error(`no grate of kind "${kind}": the kinds are ${GRATE_KINDS.join(', ')}`);
 }
 
-/** A road drain: the road grate, 0.6 by 0.4 m in a 0.7 by 0.5 m frame, flush with the carriageway's edge, as a group of meshes. Lies flat, its slots across +x. */
-export function buildDrainGrate(): THREE.Group {
-  const g = new THREE.Group();
-  const grit = canvasTexture(64, 64, (ctx, w, h) => {
-    ctx.fillStyle = '#8f8d86';
-    ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 260; i++) {
-      ctx.fillStyle = i % 3 ? 'rgba(60,58,52,0.35)' : 'rgba(190,188,178,0.4)';
-      ctx.fillRect((i * 37) % w, (i * 53) % h, 2, 2);
-    }
-    ctx.fillStyle = 'rgba(70,64,50,0.3)'; // silt in the corners
-    ctx.fillRect(0, 0, 10, h);
+let drainIron: THREE.MeshStandardMaterial | null = null;
+let drainBed: THREE.MeshStandardMaterial | null = null;
+
+/** A road drain let into the road's surface, its slots across +x, as two meshes: its iron, and the bed it is set in with what has washed up to it. Cut `drainHole` out of the road for it. */
+export function buildDrainGrate(lie: DrainLie = {}): THREE.Group {
+  drainIron ??= new THREE.MeshStandardMaterial({ map: paletteMaterial('rust').map, metalness: 0.35, roughness: 0.6, vertexColors: true });
+  drainBed ??= new THREE.MeshStandardMaterial({
+    map: canvasTexture(BED_SHEET.w, BED_SHEET.h, (ctx, w, h) => paintDrainBed(ctx, w, h, streamFor('roadDrainBed'))), roughness: 0.95, alphaTest: 0.5, vertexColors: true, side: THREE.DoubleSide,
   });
-  const mats: Partial<Record<string, THREE.Material>> = {
-    frame: new THREE.MeshStandardMaterial({ map: grit, roughness: 1 }),
-    sump: new THREE.MeshStandardMaterial({ color: 0x0b0c0d, roughness: 1 }),
-    bars: new THREE.MeshStandardMaterial({ color: 0x23262a, metalness: 0.5, roughness: 0.55 }),
-  };
-  for (const p of gratePieces('road')) g.add(new THREE.Mesh(p.geo, mats[p.role]));
+  const g = new THREE.Group();
+  g.name = 'roadDrain';
+  const pieces = roadGrate(lie);
+  for (const [name, material] of [['drainIron', drainIron], ['drainBed', drainBed]] as const) {
+    const m = new THREE.Mesh(mergeGeometries(pieces.filter((p) => (p.role === 'sump') === (material === drainBed)).map((p) => p.geo)), material);
+    m.name = name;
+    m.receiveShadow = true;
+    g.add(m);
+  }
   return g;
 }
 
@@ -512,6 +642,24 @@ export function gravelEnd(
   return { rows, chips: loose };
 }
 
+/** A road drain as it is seen, let into a slab of the road, for the bench and the catalogue. */
+function drainInRoad(): THREE.Group {
+  const g = buildDrainGrate();
+  const hole = drainHole(1);
+  const tarmac = paletteMaterial('concrete', { colour: 0x4a4b4f });
+  const slab = (minX: number, maxX: number, minZ: number, maxZ: number): void => {
+    const m = new THREE.Mesh(worldBox(maxX - minX, 0.07, maxZ - minZ, 1), tarmac);
+    m.position.set((minX + maxX) / 2, -0.035, (minZ + maxZ) / 2);
+    g.add(m);
+  };
+  slab(hole.minX - 0.7, hole.minX, -1.2, hole.maxZ);
+  slab(hole.maxX, hole.maxX + 0.7, -1.2, hole.maxZ);
+  slab(hole.minX, hole.maxX, -1.2, hole.minZ);
+  const stood = new THREE.Group();
+  g.position.y = 0.07;
+  return stood.add(g);
+}
+
 /** What the ground kit holds (#1895, catalogue.ts). */
 export const KIT: Kit = {
   name: 'Ground',
@@ -531,7 +679,7 @@ export const KIT: Kit = {
     },
     { name: 'slurrySpillTexture', about: 'Slurry spilt on hard ground and dried, on a transparent ground: a ragged pool with drops thrown out', takes: 'random', sample: () => texturePanel(slurrySpillTexture(sampleRandom()), 1.7, 2.1) },
     {
-      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, kerb, sump, bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
+      name: 'gratePieces', about: 'A drain grate as pieces by role (frame, sump and bars, or kerb, sump and bars), lying flat with its slots across +x', takes: 'kind', kinds: GRATE_KINDS,
       sample: (kind = 'road') => rolePieces(gratePieces(kind)),
     },
     {
@@ -539,7 +687,7 @@ export const KIT: Kit = {
       sample: () => rolePieces(cattleGridPieces({ length: 3.6, width: 6.6, pitch: 0.16 }, sampleRandom())),
     },
     { name: 'pitMaterial', about: 'A cattle grid pit\'s leaves, coloured in their vertices', takes: 'nothing', sample: () => materialBall(pitMaterial()) },
-    { name: 'buildDrainGrate', about: 'A road drain: the road grate in its concrete frame, flat, its slots across +x', takes: 'nothing', sample: () => buildDrainGrate() },
+    { name: 'buildDrainGrate', about: 'A road drain let into the road: iron bars in a frame, in a ring of newer tarmac over its well, with silt, leaves, a twig and grit', takes: '{ id, surface, ground, verge, down }', sample: () => drainInRoad() },
     {
       name: 'earthTexture', about: 'Earth by kind: a jump\'s packed face with its tyre tracks and hard lip, a bank\'s rough side, the tracks alone, or wet mud', takes: 'kind', kinds: EARTH_KINDS,
       sample: (kind = 'ramp') => texturePanel(earthTexture(kind), 1, kind === 'ramp' ? 2 : 1),
@@ -550,4 +698,7 @@ export const KIT: Kit = {
     { name: 'yellowMarkingMaterial', about: 'The yellow of a road\'s markings, one shared material (the bus stops\' boxes)', takes: 'nothing', sample: () => materialBall(yellowMarkingMaterial()) },
     { name: 'stripedGrass', about: '`grassMaterial` with the mesh\'s own colours over it, for a lawn\'s mown stripes (the village street\'s gardens)', takes: 'grass', sample: () => materialBall(stripedGrass(grassMaterial(2))) },
   ],
+  helpers: {
+    drainHole: 'the hole buildDrainGrate is let into, which whoever draws the road cuts out of it (roadMesh.ts cutHoles)',
+  },
 };
