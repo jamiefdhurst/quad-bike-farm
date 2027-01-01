@@ -37,26 +37,51 @@ const small = (wide: number, high: number, ...strokes: Point[][]): Letter => ({ 
 
 const LETTERS: Record<string, Letter> = {
   A: capital(4.9, [[0.27, -PAST], [2.42, 6.4]], [[4.63, -PAST], [2.48, 6.4]], [[1.2, 1.75], [3.7, 1.75]]),
+  B: capital(4.2, stem(0.5, CAPITAL), [[0, 5.1], [2.2, 5.1], ...arc(2.2, 4.05, 1.1, 1.05, 90, -90), [0.5, 3]], [[0.5, 3], [2.3, 3], ...arc(2.3, 1.75, 1.4, 1.25, 90, -90), [0, 0.5]]),
+  C: capital(4.4, arc(2.6, 2.8, 2.1, 2.3, 44, 316, 30)),
+  E: capital(4, stem(0.5, CAPITAL), [[0, 5.1], [4, 5.1]], [[0.5, 2.9], [3.6, 2.9]], [[0, 0.5], [4, 0.5]]),
+  F: capital(3.8, stem(0.5, CAPITAL), [[0, 5.1], [3.8, 5.1]], [[0.5, 2.8], [3.4, 2.8]]),
+  G: capital(4.8, [...arc(2.6, 2.8, 2.1, 2.3, 44, 320, 30), [4.3, 1.3], [4.3, 2.6], [2.7, 2.6]]),
+  I: capital(1, stem(0.5, CAPITAL)),
   K: capital(4.7, stem(0.5, CAPITAL), [[4.6, 6.4], [0.9, 2.2]], [[1.95, 3.3], [4.75, -PAST]]),
+  L: capital(3.7, stem(0.5, CAPITAL), [[0, 0.5], [3.7, 0.5]]),
+  M: capital(5.6, stem(0.5, CAPITAL), stem(5.1, CAPITAL), [[0.3, 6.3], [2.8, 1.6], [5.3, 6.3]]),
   N: capital(4.7, stem(0.5, CAPITAL), stem(4.2, CAPITAL), [[0.2, 6.2], [4.5, -0.6]]),
+  P: capital(4, stem(0.5, CAPITAL), [[0, 5.1], [2.15, 5.1], ...arc(2.15, 3.75, 1.35, 1.35, 90, -90), [0.5, 2.4]]),
+  S: capital(4, [...arc(2, 4.05, 1.4, 1.05, 25, 270), ...arc(2, 1.75, 1.5, 1.25, 90, -155)]),
   T: capital(4.2, [[0, 5.1], [4.2, 5.1]], [[2.1, -PAST], [2.1, 5.1]]),
+  a: small(3.8, SMALL, [...arc(1.9, 2.4, 1.4, 1.1, 145, 0), [3.3, -PAST]], arc(1.9, 1.35, 1.4, 0.85, 0, 372, 33)),
   b: small(4.1, CAPITAL, stem(0.5, CAPITAL), arc(2.05, 2, 1.55, 1.5, 0, 372, 33)),
+  c: small(3.5, SMALL, arc(2, 2, 1.5, 1.5, 48, 312, 26)),
+  d: small(4.1, CAPITAL, stem(3.6, CAPITAL), arc(2.05, 2, 1.55, 1.5, 180, 552, 33)),
   e: small(4, SMALL, [[0.6, 2], [3.5, 2], ...arc(2, 2, 1.5, 1.5, 0, 318, 30)]),
+  g: { wide: 4.1, low: -1.7, high: SMALL, strokes: [arc(2.05, 2, 1.55, 1.5, 180, 552, 33), [[3.6, 4.8], [3.6, -0.1], ...arc(2.1, -0.1, 1.5, 1.1, 0, -150)]] },
   h: small(3.8, CAPITAL, stem(0.5, CAPITAL), [...arc(1.9, 2.3, 1.4, 1.2, 180, 0), [3.3, -PAST]]),
+  i: small(1, 5.7, [[0.5, -PAST], [0.5, SMALL]], [[0.5, 4.75], [0.5, 5.75]]),
+  k: small(3.8, CAPITAL, stem(0.5, CAPITAL), [[3.7, 4.7], [0.8, 1.5]], [[1.7, 2.4], [3.9, -PAST]]),
   l: small(1.8, CAPITAL, [[0.5, 6.4], ...curve([0.5, 1.6], [0.5, 0.8], [0.8, 0.5], [1.8, 0.5])]),
+  m: small(6.2, SMALL, stem(0.5, SMALL), [...arc(1.8, 2.3, 1.3, 1.2, 180, 0), [3.1, -PAST]], [...arc(4.4, 2.3, 1.3, 1.2, 180, 0), [5.7, -PAST]]),
   n: small(3.8, SMALL, stem(0.5, SMALL), [...arc(1.9, 2.3, 1.4, 1.2, 180, 0), [3.3, -PAST]]),
   o: small(4, SMALL, arc(2, 2, 1.5, 1.5, 0, 372, 33)),
+  p: { wide: 4.1, low: -1.7, high: SMALL, strokes: [[[0.5, -2.5], [0.5, 4.8]], arc(2.05, 2, 1.55, 1.5, 0, 372, 33)] },
   r: small(2.5, SMALL, stem(0.5, SMALL), curve([0.5, 2], [0.6, 3], [1.3, 3.5], [2.5, 3.45])),
   s: small(3.3, SMALL, [...arc(1.65, 2.75, 1.1, 0.75, 25, 270), ...arc(1.65, 1.25, 1.15, 0.75, 90, -155)]),
   t: small(2.5, 5.2, [[1, 6], ...curve([1, 1.6], [1, 0.8], [1.3, 0.5], [2.5, 0.5])], [[0, 3.5], [2.4, 3.5]]),
+  u: small(3.8, SMALL, [[0.5, 4.8], ...arc(1.9, 1.7, 1.4, 1.2, 180, 360)], stem(3.3, SMALL)),
   w: small(5.7, SMALL, [[0.25, 4.8], [1.65, -0.4], [2.85, 4.4], [4.05, -0.4], [5.45, 4.8]]),
   y: { wide: 4, low: -1.7, high: SMALL, strokes: [[[0.25, 4.8], [2.1, 0.1]], [[3.8, 4.8], ...curve([1.85, -0.45], [1.6, -1.05], [1.2, -1.2], [0.4, -1.2])]] },
+  0: capital(4, arc(2, 2.8, 1.5, 2.3, 0, 372, 33)),
+  1: capital(2.1, [[1.6, -PAST], [1.6, 6.4]], [[0, 4.1], [1.6, 5.3]]),
+  2: capital(3.9, [...arc(1.85, 3.95, 1.35, 1.15, 165, -35), [0.6, 0.5]], [[0, 0.5], [3.9, 0.5]]),
   3: capital(3.9, [...arc(1.85, 4.05, 1.3, 1.05, 155, -90), ...arc(1.85, 1.75, 1.5, 1.25, 90, -150)]),
   4: capital(4.2, [[2.95, -PAST], [2.95, 5.1], [0.7, 1.7], [4.2, 1.7]]),
+  5: capital(3.9, [[3.5, 5.1], [0.85, 5.1], [0.6, 2.8], ...arc(1.85, 1.95, 1.5, 1.45, 125, -150)]),
   6: capital(4, [...curve([3.3, 5.05], [1.6, 5.25], [0.5, 3.9], [0.5, 1.9]), ...arc(2, 1.9, 1.5, 1.4, 180, 552, 33)]),
   7: capital(3.9, [[0, 5.1], [3.45, 5.1], [1.1, -PAST]]),
   8: capital(4, arc(2, 4.1, 1.25, 1, 0, 372, 33), arc(2, 1.75, 1.5, 1.25, 0, 372, 33)),
 };
+/** A point, as in 0.5. */
+LETTERS['.'] = { wide: 1, low: 0, high: 1, strokes: [[[0, 0.5], [1, 0.5]]] };
 const HEAVY = 1.28; // the stroke of black letters on white, to light ones on green
 const NOSE = 0.42; // how far a flag's point stands out, of its height
 const GAP = 0.85; // between two letters
@@ -209,7 +234,12 @@ export function paintFace(ctx: CanvasRenderingContext2D, face: SignFace, left: n
     fill(plateOutline(board).map(move), p.border);
     if (p.line) fill(plateOutline(board, p.line).map(move), p.fill);
   }
-  for (const t of face.texts) {
+  paintWords(ctx, face.texts, px, py, scale);
+}
+
+/** Paints words on a canvas, `px` and `py` giving where a point of the sign is on it and `scale` px to a metre: black ones heavy, the rest medium. */
+export function paintWords(ctx: CanvasRenderingContext2D, texts: readonly FaceText[], px: (x: number) => number, py: (y: number) => number, scale: number): void {
+  for (const t of texts) {
     let x = t.x;
     ctx.strokeStyle = t.colour;
     const thick = t.colour === BLACK ? HEAVY : 1;

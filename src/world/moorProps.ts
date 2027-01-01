@@ -430,7 +430,7 @@ export function buildMoorProps(c: BuildContext): {
 
   // The cattle grids, each with its bridle gate in the hedge, a warning sign each way and a sheep sign.
   const grids = lane ? moorGrids(lane, layout) : [];
-  const signs = { grid: kit.buildCattleGridSign(), sheep: kit.buildSheepSign() };
+  const signs = { grid: kit.buildCattleGridSign(), sheep: kit.buildWarningSign('sheep') };
   for (const gr of grids) {
     if (!lane) throw new TypeError('A cattle grid needs Back Lane');
     const deck = buildMoorGrid(c, lane.halfWidth);

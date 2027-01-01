@@ -269,11 +269,6 @@
     },
     {
       "file": "src/world/roadSigns.ts",
-      "name": "buildSignPost",
-      "why": "a road sign's post, built with its sign"
-    },
-    {
-      "file": "src/world/roadSigns.ts",
       "name": "buildChevronBoard",
       "why": "a road sign, the chevrons at a bend"
     },
