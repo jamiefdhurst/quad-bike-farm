@@ -13,7 +13,7 @@ import { skipDraws, streamFor } from './propStreams.ts';
 import { stream } from '../core/random.ts';
 import { concreteTexture } from './kits/concrete.ts';
 import { chamferedPostGeometry } from './kits/gates.ts';
-import { reflectiveTapeTexture, heightPlateTexture } from './villageTextures.ts';
+import { hazardTapeMaterial, reflectiveTapeTexture, heightPlateTexture, TAPE_GAIN } from './villageTextures.ts';
 import { boltGeometry } from './kits/fixings.ts';
 import { Parts } from './parts.ts';
 import { sampleRandom, sampleMaterial, sampleMesh, texturePanel, materialBall, sideBySide, type Kit } from './kits/catalogue.ts';
@@ -35,8 +35,7 @@ export interface LitterMaterials { litter: THREE.MeshStandardMaterial }
 type At = { x: number, y: number, z: number };
 
 const TAU = Math.PI * 2;
-/** How much more light reflective tape gives back than plain white paint: its material's colour (1 is white). */
-export const TAPE_GAIN = 1.6;
+export { TAPE_GAIN }; // (the village textures' since the river's posts wear the same tape, #1676)
 
 /** A chain's and a padlock's materials, for anything chained shut: galvanised chain gone brown at the links' wear, the lock's steel, its dark keyway. */
 export function lockMaterials(): LockMaterials {
@@ -56,7 +55,7 @@ export function entranceMaterials(random: () => number): EntranceMaterials {
     paint: new THREE.MeshStandardMaterial({ map: rustyPaintTexture(random, '#a88a3e'), roughness: 0.85, metalness: 0.15 }), // a barrier's yellow, mostly rust now
     // Reflective tape gives back far more of a lamp than paint does: lit like everything else (dark with no light on it), but its colour taken past
     // white, so a headlamp's light comes back off it brighter than off the board or the paint round it.
-    tape: new THREE.MeshStandardMaterial({ map: reflectiveTapeTexture('hazard'), color: new THREE.Color(TAPE_GAIN, TAPE_GAIN, TAPE_GAIN), roughness: 0.12, metalness: 0 }),
+    tape: hazardTapeMaterial(),
     tapeWhite: new THREE.MeshStandardMaterial({ map: reflectiveTapeTexture('white'), color: new THREE.Color(TAPE_GAIN, TAPE_GAIN, TAPE_GAIN), roughness: 0.12, metalness: 0 }),
     ...lockMaterials(),
     earth: new THREE.MeshStandardMaterial({ color: 0x55462f, roughness: 1 }),

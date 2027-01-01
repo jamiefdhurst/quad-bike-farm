@@ -5,7 +5,7 @@
 import { crownJewels, crownShape, relief } from './castRelief.ts';
 import { canvasTexture } from './outbuildingProps.ts';
 import { segText } from '../vehicle/dashParts.ts';
-import { DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type CanvasTexture } from 'three';
+import { Color, DoubleSide, Float32BufferAttribute, MeshStandardMaterial, type CanvasTexture } from 'three';
 import { materialBall, sampleRandom, texturePanel, type Kit } from './kits/catalogue.ts';
 
 type Texture = CanvasTexture<HTMLCanvasElement>;
@@ -879,10 +879,12 @@ export function reflectiveTapeTexture(kind = 'hazard'): Texture {
   });
 }
 
+/** How far past white reflective tape's colour is taken, so a lamp's light comes back off it brighter than off paint. */
+export const TAPE_GAIN = 1.6;
 let hazardTape: MeshStandardMaterial | null = null;
 /** Red and white tape round a post for the lamps, one shared material. Never change or dispose of it. */
 export function hazardTapeMaterial(): MeshStandardMaterial {
-  hazardTape ??= new MeshStandardMaterial({ map: reflectiveTapeTexture('hazard'), roughness: 0.35 });
+  hazardTape ??= new MeshStandardMaterial({ map: reflectiveTapeTexture('hazard'), color: new Color(TAPE_GAIN, TAPE_GAIN, TAPE_GAIN), roughness: 0.12 });
   return hazardTape;
 }
 

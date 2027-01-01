@@ -217,13 +217,13 @@ function foamTexture(): THREE.CanvasTexture {
   const g = context2d(canvas, 'the riffles');
   // 4 m to a repeat: crests 10 to 50 cm long and a few cm across, crooked and of all sizes, thick in some places and gone in others, with flecks of foam
   // between them. Rows of streaks all one size read as roof tiles (#1678).
-  for (let i = 0; i < 620; i++) {
+  for (let i = 0; i < 1100; i++) {
     const [u, v] = [(i * 0.61803) % 1, (i * 0.7548 + (i % 13) * 0.031) % 1];
     const thick = 0.5 + 0.28 * Math.sin(Math.PI * 2 * (u + 2 * v)) + 0.22 * Math.sin(Math.PI * 2 * (3 * u - v) + 2);
     if (((i * 29) % 100) / 100 > thick) continue;
     const fleck = i % 3 === 0;
-    const [rx, ry] = fleck ? [0.8 + (i % 4) * 0.4, 0.7 + (i % 3) * 0.3] : [3 + ((i * 13) % 14), 0.7 + ((i * 5) % 5) * 0.3];
-    g.fillStyle = `rgba(255,255,255,${(fleck ? 0.5 : 0.25) + ((i * 11) % 7) * 0.07})`;
+    const [rx, ry] = fleck ? [0.8 + (i % 4) * 0.4, 0.7 + (i % 3) * 0.3] : [3 + ((i * 13) % 14), 0.9 + ((i * 5) % 5) * 0.45];
+    g.fillStyle = `rgba(255,255,255,${(fleck ? 0.55 : 0.4) + ((i * 11) % 7) * 0.07})`;
     const [x, y, turn] = [u * size, v * size, (((i * 17) % 11) - 5) * 0.05];
     for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) {
       if (x + dx < -rx || x + dx > size + rx || y + dy < -rx || y + dy > size + rx) continue;

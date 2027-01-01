@@ -143,7 +143,8 @@ function barPlaces(brook: Brook, clear: (x: number, z: number) => boolean): { ba
         const at = spot(along, random() * 2.8 - 0.7);
         const size = 0.05 + random() ** 2 * 0.08 + (1 - along) ** 3 * random() * 0.1;
         const yaw = random() * Math.PI * 2;
-        if (clear(at.x, at.z) && brook.barAt(at.x, at.z) > 0.4) barStones.push({ ...at, s: size, yaw, water: overWater(brook, at.x, at.z) < 0.03 });
+        const steep = overWater(brook, at.x, at.z - side * 0.6) < -0.2; // on the lip of a pool, where it would seem to float
+        if (clear(at.x, at.z) && brook.barAt(at.x, at.z) > 0.4 && !steep) barStones.push({ ...at, s: size, yaw, water: overWater(brook, at.x, at.z) < 0.06 });
       }
       for (let i = 0; i < 2 + length * 0.25; i++) {
         const at = spot(0.15 + random() * 0.8, 1.8 + random() * 2.2);

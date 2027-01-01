@@ -219,7 +219,7 @@ export function foamStrips(run: readonly FoamSection[]): Array<Array<FoamSection
     const c = run[i] ?? run[0];
     const z = c.z + f * (f < 0 ? n[i] ?? 0 : s[i] ?? 0);
     const drift = 0.5 + 0.3 * Math.sin(c.x * 1.1 + z * 2.3) + 0.2 * Math.sin(c.x * 2.7 - z * 1.7 + 1.1);
-    return (1 - Math.abs(f) ** 1.5) * c.a ** 2 * (0.25 + 0.75 * drift);
+    return Math.min(1, (1 - Math.abs(f) ** 1.5) * c.a ** 2 * (0.45 + 1.2 * drift));
   };
   return across.slice(1).map((to, k) => run.map((c, i) => {
     const from = across[k] ?? -1;

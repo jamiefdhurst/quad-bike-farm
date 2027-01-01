@@ -250,10 +250,11 @@ describe('the water as it is drawn (#1678)', () => {
   it('is laid as strips side by side that meet, two points a section', () => {
     const run = runs[0];
     const strips = waterStrips(run);
-    expect(strips).toHaveLength((run[0].offs.length - 1) * 2 + 1);
-    const mid = strips.at(-1);
-    expect(strips.at(-3)[5].hs).toBeCloseTo(-mid[5].hn, 6);
-    expect(-strips.at(-2)[5].hn).toBeCloseTo(mid[5].hs, 6);
+    expect(strips).toHaveLength(run[0].offs.length * 2) // (two each side of the middle);
+    const [north, south] = [strips.at(-2), strips.at(-1)];
+    expect(strips.at(-4)[5].hs).toBeCloseTo(-north[5].hn, 6);
+    expect(-strips.at(-3)[5].hn).toBeCloseTo(south[5].hs, 6);
+    expect([north[5].hs, south[5].hn]).toEqual([0, 0]);
     expect(Number.isFinite(ground(0.3, 200.7))).toBe(true);
   });
 });
