@@ -238,15 +238,15 @@ export const RIDING = {
       tip: 'Pull out onto the A-road and you are turned round, facing home. A girl with you says why.',
     },
     {
-      q: 'What do the white lines mean at the ends of the village street and the lane?',
+      q: 'What do the white lines mean at the ends of the village street, the lane and Back Lane?',
       a: `They tell you to give way. The hollow triangle painted on your side of the road says a give-way line is coming, and its point is towards you. The two rows of broken white
-          line right across the end, from kerb to kerb, are where you stop for the traffic on the road you are coming to: the A-road, or the lane at the street's garage end. On the village street the dashes down the middle turn longer with shorter gaps for
-          the last twenty-odd metres at either end: a warning line, for the junction ahead. The red triangle on its post, GIVE WAY, says the same.`,
+          line right across the end, from kerb to kerb, are where you stop for the traffic on the road you are coming to: the A-road, or the lane at the street's garage end and at both ends of Back Lane. On the village street the dashes down the middle turn longer with shorter gaps for
+          the last twenty-odd metres at either end: a warning line, for the junction ahead. The red triangle on its post, GIVE WAY, says the same, and on Back Lane an empty one over a plate, GIVE WAY 100 yds, warns you as you come up to either end.`,
       tip: 'A hollow white triangle painted on the road, its point towards you, means a give-way line is just ahead.',
     },
     {
       q: 'Who uses the lane, and what is by it?',
-      a: `The lane is a proper two-lane road, wider than Back Lane, with a dashed centre line, and other people use it: vans, cars and the odd tractor go by, and the post van and the neighbour turn in from the A-road to call at the farm. Along it there are the pair of cottages on its east side, the neighbour's two field gates in its hedge (both open), a yellow grit bin on the bend and, at the end of our drive, a postbox (a red lamp box bolted to a timber post, its collection times on a white plate) and a bin stand (a deck of weathered boards on sleepers with a green wheelie bin, a black one with a blue lid and a blue recycling box under a net). At each junction with the A-road there is a give-way sign, a fingerpost (Kelby 4 miles up the A-road, Ashwell 3 miles down it, and Haddon 6 miles on down the lane) and a grit bin or a heap of grit. The A-road has its own traffic: cars, vans and lorries going by at 50 to 60 mph. They are only for show and never come onto the farm.`,
+      a: `The lane is a proper two-lane road, wider than Back Lane, with a dashed centre line, and other people use it: vans, cars and the odd tractor go by, and the post van and the neighbour turn in from the A-road to call at the farm. Along it there are the pair of cottages on its east side, the neighbour's two field gates in its hedge (both open), the council's yellow grit bin on the bend by Back Lane and, at the end of our drive, a postbox (a red lamp box bolted to a timber post, its collection times on a white plate) and a bin stand (a deck of weathered boards on sleepers with a green wheelie bin, a black one with a blue lid and a blue recycling box under a net). At each junction with the A-road there is a give-way sign, a fingerpost (Kelby 4 miles up the A-road, Ashwell 3 miles down it, and Haddon 6 miles on down the lane) and a grit bin or a heap of grit. The A-road has its own traffic: cars, vans and lorries going by at 50 to 60 mph. They are only for show and never come onto the farm.`,
       tip: 'The A-road is for show: its cars and lorries go by at 50 to 60 mph and never come onto the farm.',
     },
     {
@@ -256,7 +256,7 @@ export const RIDING = {
     },
     {
       q: 'Where does the footpath off Back Lane go?',
-      a: `The fingerpost on the west side, on the Moor's open stretch just before the southern cattle grid, points up the hill to Upper Thornby (1 mile). You can see its roofs and church tower from the ridge, over the wall, but it is too far to reach: the path crosses the Moor to a ladder stile in the ridge wall, and climbing it turns you round.`,
+      a: `The old green-armed fingerpost on the west side, on the Moor's open stretch just before the southern cattle grid, points up the hill to Upper Thornby (1 mile). You can see its roofs and church tower from the ridge, over the wall, but it is too far to reach: the path crosses the Moor to a ladder stile in the ridge wall, and climbing it turns you round.`,
     },
     {
       q: 'Why is there no stile where the footpath leaves Back Lane?',
