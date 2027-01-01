@@ -424,20 +424,22 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     return Math.max(0, wayCut(x, z, s >= rim ? 0 : pit.depth * bankShape((rim - s) / runAt(a))));
   };
 
+  /** Metres from (x, z) to the strip the climb's way keeps level, from the START flags up: 0 or less in it. */
+  const clearOfWay = (x: number, z: number): number => Math.max(Math.abs(acrossClimb(x, z)) - gateHalf - WAY.verge, -alongClimb(x, z));
   /**
    * How much of a heap stands over the ground at (x, z) where the climb's way has raised it by `raised`. A heap stands on the floor, so a side of the
    * way that reaches one goes up round it rather than lifting it, and one dealt in the way itself is under the ramp, none of it left between the flags.
    */
   const heapOver = (x: number, z: number, raised: number): number => {
     const over = Math.max(0, heapRise(x, z) - raised);
-    return over > 0 ? Math.min(over, Math.max(0, Math.abs(acrossClimb(x, z)) - gateHalf - WAY.verge, -alongClimb(x, z))) : 0;
+    return over > 0 ? Math.min(over, Math.max(0, clearOfWay(x, z))) : 0;
   };
   /** Whether a heap is under the climb's way at (x, z), where it was dealt in the bay beside a buttress, and so isn't there to see. */
   const heapBuried = (x: number, z: number): boolean => {
     const { a, s } = polar(x, z);
     const cut = pit.depth * bankShape((rimAt(a) - s) / runAt(a));
     const raised = cut - wayCut(x, z, cut);
-    return raised > 0.05 && heapOver(x, z, raised) < 0.02;
+    return (raised > 0.05 || clearOfWay(x, z) <= 0) && heapOver(x, z, Math.max(0, raised)) < 0.02;
   };
 
   /**

@@ -123,6 +123,10 @@ describe("the pit climb's way up the wall (#1591)", () => {
         if (d > 14 && Math.abs(o) < 9) {
           under++;
           expect(quarry.heapBuried(h.x, h.z), name).toBe(true);
+          for (let a = 0; a < 24; a++) {
+            const p = { x: h.x + Math.cos(a) * h.r * 0.9, z: h.z + Math.sin(a) * h.r * 0.9 };
+            if (Math.abs(of(p).o) < 9.9) expect(quarry.heapBuried(p.x, p.z), `${name}, its edge`).toBe(true);
+          }
           expect(Math.abs(heightAt(h.x, h.z) - heightAt(...at(d, 0))), name).toBeLessThan(0.3);
         } else if (d < 8) {
           expect(quarry.heapBuried(h.x, h.z), name).toBe(false);
