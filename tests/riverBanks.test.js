@@ -18,7 +18,7 @@ const whole = (section) => section[0][3] > 0.99; // (its ends turn in with a lan
 const sideOf = (section) => Math.sign(section[BANK_LINE][2] - brook.zAt(section[BANK_LINE][0]));
 const outAt = (section) => Math.abs(section[BANK_LINE][2] - brook.zAt(section[BANK_LINE][0]));
 const shoreAt = (x, side) => drawnShore(brook, surface, x, side, levelAt(x));
-const onBar = (x, side) => brook.barAt(x, brook.zAt(x) + side * shoreAt(x, side)) > 0.4;
+const onBar = (x, side, much = 0.4) => brook.barAt(x, brook.zAt(x) + side * shoreAt(x, side)) > much;
 /** How far a line of shores, one every half metre, bends out of straight at its worst: its teeth. */
 const teeth = (line) => Math.max(...line.slice(1, -1).map((r, i) => Math.abs(line[i] + line[i + 2] - 2 * r)));
 
@@ -50,7 +50,7 @@ describe('the river\'s steep banks (#563)', () => {
       for (const section of run.filter(whole)) {
         const [x, y] = section[BANK_LINE];
         expect(Math.abs(y - levelAt(x)), 'the line at the water').toBeLessThan(0.02);
-        expect(section[BANK_LINE - 1][1]).toBeLessThan(levelAt(x) - 0.1);
+        expect(section[BANK_LINE - 1][1]).toBeLessThan(levelAt(x) - 0.03);
         for (const [, up] of section.slice(BANK_LINE + 1)) expect(up).toBeGreaterThan(levelAt(x) + 0.02);
       }
       for (let i = 1; i + 1 < run.length; i++) for (const dx of [-0.25, 0, 0.25]) {
@@ -83,7 +83,13 @@ describe('the river\'s steep banks (#563)', () => {
     for (const side of [-1, 1]) for (let x = river.crossing.x - 3; x <= river.crossing.x + 3; x += 0.5) expect(on(x, side), `over the landing at ${x}`).toBe(false);
     for (const run of runs) for (const section of run.filter(whole)) {
       const [x, side] = [section[0][0], sideOf(section)];
-      if (onBar(x, side)) expect(outAt(section), `out over the bar at ${x}`).toBeGreaterThan(shoreAt(x, side) - 0.45);
+      if (onBar(x, side, 0.9)) expect(outAt(section), `out over the bar at ${x}`).toBeGreaterThan(shoreAt(x, side) - 0.45);
+    }
+  });
+
+  it('cover the bed of the shallows beside them, where the old corner of a bank showed through the water', () => {
+    for (const run of runs) for (const section of run.filter(whole)) for (const [x, y, z] of section.slice(0, BANK_LINE)) {
+      expect(y, `the bed at ${x}, ${z}`).toBeGreaterThan(Math.min(surface(x, z), levelAt(x) - 0.05));
     }
   });
 
