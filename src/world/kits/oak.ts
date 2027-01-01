@@ -32,6 +32,62 @@ export function limb(a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number,
   return geo.translate(mid.x, mid.y, mid.z);
 }
 
+/** Where a bark lies on its texture: the column from `u0` to `u1`, and up it from `v0` to `v1`, laid up a stem `every` m at a time, there and back, so no join shows. */
+export interface BarkColumn { u0: number; u1: number; v0?: number; v1?: number; every: number }
+
+/** 0 to 1 and back to 0 as `v` goes 0 to 2, and so on. */
+export const thereAndBack = (v: number): number => 1 - Math.abs((v % 2) - 1);
+
+/**
+ * A stem through `points`, `radii` thick at each (#1569): one skin from end to end with no step at a bend, its bark run up it and round it there and back.
+ * `flutes` ribs stand `depth` of its radius proud and wind round it by `twist` radians a metre, as an old thorn's do. `snap` ends it in a torn splinter to one side.
+ * Non-indexed, with smooth normals and `shade` as its vertex colour.
+ */
+export function flutedStem(
+  points: THREE.Vector3[], radii: number[], bark: BarkColumn,
+  { sides = 6, flutes = 0, depth = 0, twist = 0, snap = false, shade = '#ffffff' }: { sides?: number, flutes?: number, depth?: number, twist?: number, snap?: boolean, shade?: THREE.ColorRepresentation } = {},
+): THREE.BufferGeometry {
+  const { v0 = 0.01, v1 = 0.99 } = bark;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  let side: THREE.Vector3 | null = null;
+  let along = 0;
+  points.forEach((p, i) => {
+    const before = points[i - 1] ?? p;
+    const dir = (points[i + 1] ?? p).clone().sub(before).normalize();
+    side = side ? side.addScaledVector(dir, -side.dot(dir)).normalize() : new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : UP).normalize();
+    const over = new THREE.Vector3().crossVectors(dir, side);
+    along += p.distanceTo(before);
+    const r = radii[i] ?? NaN;
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * TAU;
+      const out = r * (1 + depth * Math.cos(flutes * a + twist * along));
+      const q = p.clone().addScaledVector(side, Math.cos(a) * out).addScaledVector(over, Math.sin(a) * out);
+      pos.push(q.x, q.y, q.z);
+      uv.push(bark.u0 + (bark.u1 - bark.u0) * thereAndBack((j / sides) * 2), v0 + (v1 - v0) * thereAndBack(along / bark.every));
+      const [n, ring] = [(j + 1) % sides, i * sides];
+      if (i + 1 < points.length) index.push(ring + j, ring + n, ring + sides + n, ring + j, ring + sides + n, ring + sides + j);
+      else if (snap) index.push(ring + j, ring + n, ring + sides);
+    }
+    if (snap && i + 1 === points.length) {
+      const tip = p.clone().addScaledVector(dir, r * 2.4).addScaledVector(side, r * 0.7);
+      pos.push(tip.x, tip.y, tip.z);
+      uv.push((bark.u0 + bark.u1) / 2, v0 + (v1 - v0) * thereAndBack((along + r * 2.4) / bark.every));
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const whole = geo.toNonIndexed();
+  const colors = new Float32Array(whole.getAttribute('position').count * 3);
+  const c = new THREE.Color(shade);
+  for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
+  return whole.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
 /** The way a heading `az` round the sky and `e` up from level points. */
 const heading = (az: number, e: number): THREE.Vector3 => new THREE.Vector3(Math.cos(az) * Math.cos(e), Math.sin(e), Math.sin(az) * Math.cos(e));
 
@@ -247,6 +303,8 @@ export const KIT: Kit = {
     limb: 'a tapering limb between two points, its bark laid in metres, for any tree',
     arc: 'a branch\'s bending line, for a tree that grows its own way',
     along: 'a point and the way at it part of the way along a branch\'s line',
+    flutedStem: 'a stem through points as one skin with no step at a bend, its bark laid there and back, for any tree',
+    thereAndBack: 'a number that runs up to 1 and back, for laying a bark with no join',
     curved: 'a branch along its line as limbs that overlap at each bend',
     twigFrom: 'a twig off a branch, out of the crown, for whoever hangs leaves on it',
     oakFrame: 'the oak\'s limbs and twigs alone, for the landmarks, which add to them',

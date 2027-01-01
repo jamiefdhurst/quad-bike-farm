@@ -47,8 +47,8 @@ const BARK_INSET = 0.004 * FIRST;
  * The atlas's columns, as [u0, u1] across it; v runs 0 at a blade's foot to 1 at its tip. `white` is a patch of plain white for coloured parts. The first
  * 256 px are the first atlas's, pixel for pixel; the next 256 the wood's trees (#848): three barks and a silver birch's, and the grown birch's, ash's,
  * beech's, hazel's and holly's leaves, each a spray from its twig's foot to its tip. Then the landmark trees' leaves (#955), the oak's and the
- * alder's, 128 px each so a leaf keeps its shape close up; 768 to 1024 is still free. A column is added to the right of the last; when the atlas is
- * full it is widened again the way #955 widened it (`ATLAS_WIDTH` doubled, `FIRST` halved), which leaves every pixel drawn where it was.
+ * alder's, 128 px each so a leaf keeps its shape close up; 768 to 1024 is the crack willow's (`WILLOW_ATLAS`, #564). A column is added to the right of
+ * the last; the atlas is full now, so for the next it is widened again the way #955 widened it (`ATLAS_WIDTH` doubled, `FIRST` halved), which leaves every pixel drawn where it was.
  */
 export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
   blade: first(0, 0.0625), plume: first(0.0625, 0.125), rush: first(0.125, 0.1875), sedge: first(0.1875, 0.25), thistle: first(0.25, 0.3125),
@@ -57,6 +57,12 @@ export const ATLAS: Record<AtlasColumn, readonly [number, number]> = {
   beech: first(0.8125, 0.875), hazel: first(0.875, 0.9375), holly: first(0.9375, 1),
   oak: px(512, 640), alder: px(640, 768),
 };
+
+/**
+ * The crack willow's two columns (#564), in the 256 px the landmark trees' leaves left: a spray of its narrow leaves, and a tile of its bark that meets itself
+ * on every side. 16 px are left empty beside the leaves, and the bark is painted 12 px past its tile, so neither runs into the other when drawn small.
+ */
+export const WILLOW_ATLAS = { leaves: px(768, 864), bark: px(892, 1012) } as const;
 
 /** How wide the Moor's page is in pixels: 256 until the weeds' sprigs (#1422), each column the same share of it as before, so no uv moved. */
 export const MOOR_PAGE_WIDTH = 1024;
@@ -953,6 +959,7 @@ function drawWoodColumns(g: CanvasRenderingContext2D, w: number, h: number, rnd:
     g.restore();
   }
   drawLandmarkLeaves(g, h, rnd, span, leafAt, tone);
+  drawWillowColumns(g, w, h, rnd, leafAt, tone);
 }
 
 /**
@@ -1083,6 +1090,91 @@ function drawLandmarkLeaves(
         g.fillStyle = 'rgba(140,100,60,0.55)';
         for (let d = 0; d < 3; d++) g.fillRect(cx - 2 * s, cy - 3 * s + d * 2.4 * s, 4 * s, 0.9 * s);
       }
+    }
+  });
+}
+
+/**
+ * The crack willow's columns (#564), last of all so nothing drawn before moves. The spray is a shoot bowing over to one side with long narrow pointed leaves
+ * set alternately up it and its side shoots, all swept forward towards the tip, a third of them turned to show the pale grey underside: what makes the whole
+ * crown silvery. The bark is a mature tree's: thick ridges that fork and join, with deep dark fissures between them.
+ */
+function drawWillowColumns(
+  g: CanvasRenderingContext2D, w: number, h: number, rnd: () => number,
+  leafAt: (x: number, y: number, len: number, wide: number, angle: number, fill: string, vein: string, teeth?: number) => void,
+  tone: (r: number, gr: number, b: number, spread?: number) => string,
+): void {
+  const s = h / 256;
+  const inside = ([u0, u1]: readonly [number, number], margin: number, draw: () => void): void => {
+    g.save();
+    g.beginPath();
+    g.rect((u0 - margin / ATLAS_WIDTH) * w, 0, (u1 - u0 + (2 * margin) / ATLAS_WIDTH) * w, h);
+    g.clip();
+    g.translate(u0 * w, 0);
+    g.scale(((u1 - u0) * w) / (128 * s), s); // painted as 128 by 256
+    draw();
+    g.restore();
+  };
+  inside(WILLOW_ATLAS.leaves, 0, () => {
+    const leaf = (x: number, y: number, a: number, size: number): void => {
+      const under = rnd() < 0.32;
+      leafAt(x, y, (38 + rnd() * 14) * size, (3.4 + rnd() * 0.8) * size, a, under ? tone(184, 198, 166, 0.16) : tone(132, 156, 96, 0.34), under ? 'rgba(222,230,206,0.6)' : 'rgba(198,214,158,0.55)');
+    };
+    const shoot = (x0: number, y0: number, x1: number, y1: number, bow: number, n: number, size: number): void => {
+      const at = (t: number): [number, number] => [x0 + (x1 - x0) * t + bow * Math.sin(Math.PI * t), y0 + (y1 - y0) * t];
+      g.strokeStyle = '#7d7a45';
+      for (let i = 0; i < 8; i++) { // stout at its foot, so a spray seen small still reaches the twig it grows from
+        g.lineWidth = (4.4 - 2.9 * (i / 7)) * size;
+        g.beginPath(); g.moveTo(...at(i / 8)); g.lineTo(...at((i + 1.1) / 8)); g.stroke();
+      }
+      const lie = Math.atan2(x1 - x0, y0 - y1);
+      for (let i = 0; i < n; i++) {
+        const t = 0.04 + 0.94 * (i / (n - 1));
+        const [x, y] = at(t);
+        leaf(x, y, lie + (i % 2 ? 1 : -1) * (0.26 + rnd() * 0.5) * (1 - 0.35 * t), size * (1 - 0.22 * t));
+      }
+      const [x, y] = at(1);
+      leaf(x, y, lie, size * 0.75);
+    };
+    shoot(64, 256, 66, 36, 7, 19, 1);
+    shoot(65, 196, 31, 112, -3, 9, 0.9);
+    shoot(68, 168, 98, 84, 3, 9, 0.9);
+    shoot(69, 118, 44, 50, -2, 7, 0.8);
+  });
+  inside(WILLOW_ATLAS.bark, 12, () => {
+    g.fillStyle = '#50463a';
+    g.fillRect(-16, 0, 160, 256);
+    // Everything is drawn again a tile to each side and above and below, so the tile meets itself.
+    const tiled = (draw: () => void): void => {
+      for (const dx of [-128, 0, 128]) for (const dy of [-256, 0, 256]) { g.save(); g.translate(dx, dy); draw(); g.restore(); }
+    };
+    // Ridges: lighter plates of uneven width running up the trunk, each wandering its own way, breaking off and starting again, so the fissures between
+    // them open and close.
+    for (let i = 0; i < 15; i++) {
+      const x0 = (i + 0.2 + rnd() * 0.6) * (128 / 15);
+      const [a, b] = [rnd() * 6.28, rnd() * 6.28];
+      const wide = 5 + rnd() * 4.5;
+      const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 2 + a) * 3 + Math.sin((y / 256) * Math.PI * 6 + b) * 1.6;
+      const first = rnd() * 60;
+      for (let y = first; y < first + 246;) {
+        const run = Math.min(24 + rnd() * 50, first + 262 - y);
+        for (const [share, fill] of [[1, tone(106, 97, 82, 0.3)], [0.4, 'rgba(146,137,120,0.4)']] as const) {
+          const edge = Array.from({ length: 9 }, (_, k): [number, number] => [y + (run * k) / 8, ((wide * share) / 2) * Math.min(1, 1.5 * Math.sin(Math.PI * (k / 8)) + 0.12) * (0.85 + rnd() * 0.3)]);
+          tiled(() => {
+            g.fillStyle = fill;
+            g.beginPath();
+            edge.forEach(([yy, half], k) => (k ? g.lineTo(mid(yy) + half, yy) : g.moveTo(mid(yy) + half, yy)));
+            for (const [yy, half] of [...edge].reverse()) g.lineTo(mid(yy) - half, yy);
+            g.fill();
+          });
+        }
+        y += run * 0.9;
+      }
+    }
+    for (let i = 0; i < 260; i++) { // grain, and algae in the damp
+      const fill = i % 5 ? `rgba(${rnd() < 0.5 ? '30,26,20' : '168,158,138'},${0.12 + rnd() * 0.16})` : `rgba(104,122,66,${0.1 + rnd() * 0.16})`;
+      const [x, y, wide, tall] = [rnd() * 128, rnd() * 256, 1 + rnd() * 2, 4 + rnd() * 14];
+      tiled(() => { g.fillStyle = fill; g.fillRect(x, y, wide, tall); });
     }
   });
 }
@@ -1635,15 +1727,21 @@ export function litFromAbove<T extends THREE.Material>(mat: T): T {
 
 /** How nearly edge-on to you, as the cosine between a card's own face and the way you look at it, its first leaves go and its last. */
 export const CARD_EDGE = [0.05, 0.24] as const;
-/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. */
-function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
+/** Chains a fade onto a plant's material for a card seen from along it, which has no thickness and would show as a pale line: its leaves go one at a time as it turns. Given `leavesTo`, only what is cut from left of there on the atlas, where a tree's bark shares its material. */
+export function fadesEdgeOn<T extends THREE.Material>(mat: T, leavesTo?: number): T {
   const prior = mat.onBeforeCompile;
   const key = mat.customProgramCacheKey();
   const [last, first] = CARD_EDGE;
   mat.onBeforeCompile = (shader, renderer): void => {
     prior.call(mat, shader, renderer);
+    if (leavesTo !== undefined) { // told from the bark at the corners, all of a card's alike, so it holds over the whole card however it is seen
+      shader.vertexShader = `varying float vCardLeaf;\n${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>\nvCardLeaf = uv.x < ${leavesTo.toFixed(4)} ? 1.0 : 0.0;`);
+      shader.fragmentShader = `varying float vCardLeaf;\n${shader.fragmentShader}`;
+    }
     shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', `#ifdef USE_MAP
-{
+${leavesTo === undefined ? '' : `if (vCardLeaf > 0.5 && vMapUv.x > ${leavesTo.toFixed(4)}) discard; // the smoothed edge of a card seen exactly along it, read past its own column
+if (vCardLeaf > 0.5)
+`}{
   vec3 cardFace = cross(dFdx(vViewPosition), dFdy(vViewPosition));
   float cardFacing = abs(dot(cardFace, normalize(vViewPosition))) / max(length(cardFace), 1e-20);
   float cardLeaf = 0.5 + 0.5 * sin(vMapUv.x * 97.0 + vMapUv.y * 31.0) * sin(vMapUv.y * 53.0 - vMapUv.x * 41.0);
@@ -1653,7 +1751,7 @@ function fadesEdgeOn<T extends THREE.Material>(mat: T): T {
 #endif
 #include <alphatest_fragment>`);
   };
-  mat.customProgramCacheKey = (): string => `${key}|edgeOn`;
+  mat.customProgramCacheKey = (): string => `${key}|edgeOn${leavesTo ?? ''}`;
   return mat;
 }
 
@@ -2787,15 +2885,20 @@ const leafMaterials = new Map<LeafKind, THREE.MeshLambertMaterial>();
 export function treeLeafMaterial(kind: LeafKind): THREE.MeshLambertMaterial {
   const made = leafMaterials.get(kind);
   if (made) return made;
-  const m = plantMaterial();
+  const m = crownLit(plantMaterial());
   m.name = `${kind}Leaves`;
+  leafMaterials.set(kind, m);
+  return m;
+}
+
+/** Has a tree's material lit by its crown's shape from both faces: the landmark trees' leaves, and the willow's leaves and bark together (kits/willow.ts). */
+export function crownLit(m: THREE.MeshLambertMaterial): THREE.MeshLambertMaterial {
   // Lit by the crown's normal from whichever side a spray is seen: both faces drawn, a spray seen from behind would otherwise be lit as facing into
   // the crown, and the sprays on top of a crown, seen from the ground, came out black. One program for all four kinds.
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', ''));
   };
   m.customProgramCacheKey = (): string => 'crownLeaves';
-  leafMaterials.set(kind, m);
   return m;
 }
 
@@ -2814,15 +2917,15 @@ function across(n: THREE.Vector3, turn: number): THREE.Vector3 {
 }
 
 /** A leaf card's corners, uvs, colour and normal, as `CardBuffer` collects them: each triangle wound so its front is the side its normal is on. */
-interface CardBuffer { pos: number[]; uv: number[]; col: number[]; nrm: number[] }
+export interface CardBuffer { pos: number[]; uv: number[]; col: number[]; nrm: number[] }
 
 /**
  * A card from `foot` along `along`, its width along `side`, `len` long and `width` wide at its foot, in `segs` pieces bending down by `bend`, cut from
- * column `col` (v 0 at its foot, 1 at its tip), coloured `shade` and lit as `light`: a triangle whose front faced away from `light` is turned over,
+ * column `col`, or from u to u (v 0 at its foot, 1 at its tip), coloured `shade` and lit as `light`: a triangle whose front faced away from `light` is turned over,
  * so the side the light reaches is the side that is lit, whichever way round the card was laid.
  */
-function addCard(out: CardBuffer, foot: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, len: number, width: number, segs: number, bend: number, col: AtlasColumn, shade: THREE.Color, light: THREE.Vector3): void {
-  const [u0, u1] = ATLAS[col].map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET));
+export function addCard(out: CardBuffer, foot: THREE.Vector3, along: THREE.Vector3, side: THREE.Vector3, len: number, width: number, segs: number, bend: number, col: AtlasColumn | readonly [number, number], shade: THREE.Color, light: THREE.Vector3): void {
+  const [u0, u1] = (typeof col === 'string' ? ATLAS[col] : col).map((u, i) => u + (i ? -STRIP_INSET : STRIP_INSET));
   const at = (t: number): THREE.Vector3 => foot.clone().addScaledVector(along, len * t).add(new THREE.Vector3(0, -bend * len * t * t, 0));
   const half = (t: number): number => (width / 2) * (1 - 0.25 * t);
   const face = new THREE.Vector3();
@@ -2851,7 +2954,7 @@ function addCard(out: CardBuffer, foot: THREE.Vector3, along: THREE.Vector3, sid
 }
 
 /** The cards gathered as one non-indexed geometry. */
-function cardGeometry(b: CardBuffer): THREE.BufferGeometry {
+export function cardGeometry(b: CardBuffer): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
@@ -2861,7 +2964,7 @@ function cardGeometry(b: CardBuffer): THREE.BufferGeometry {
 }
 
 /** A spray's colour: `leaf` multiplied into the atlas's green, by a share that varies spray to spray, times `k` (how light it is here). */
-function sprayShade(random: Random, leaf: Tint, k: number): THREE.Color {
+export function sprayShade(random: Random, leaf: Tint, k: number): THREE.Color {
   const turn = 0.65 + random() * 0.35;
   return new THREE.Color(k * (1 + (leaf[0] - 1) * turn), k * (1 + (leaf[1] - 1) * turn), k * (1 + (leaf[2] - 1) * turn));
 }
@@ -3106,6 +3209,11 @@ export const KIT: Kit = {
   about: 'Reeds, rushes, thistles, birch, rocks and the other plants and lumps of ground a place scatters, from one plant atlas',
   helpers: {
     drawPlantAtlas: 'paints the atlas onto a canvas handed in; plantAtlas is the piece',
+    addCard: 'adds one leaf card to a buffer, for a tree of another kit that grows its own way (the willow)',
+    cardGeometry: 'the cards of such a buffer as a geometry',
+    sprayShade: 'a spray\'s colour, a little different each time',
+    crownLit: 'has a tree\'s material lit by its crown\'s shape from both faces',
+    fadesEdgeOn: 'fades a plant\'s cards out as they turn edge on to you, so none shows as a line',
     farTreeModel: 'makes the far version of one of the wood\'s trees from its geometry; each tree names it as its far version',
     farShrubModel: 'makes the lighter far version of one of the wood\'s shrubs (hazel, holly): a few sprays, no stems',
     weedModels: 'makes one of each weed a place asks for as [kind, model] pairs; weedModel is the piece',

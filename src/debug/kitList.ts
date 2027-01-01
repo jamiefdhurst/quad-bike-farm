@@ -16,6 +16,7 @@ import { KIT as metal } from '../world/kits/metal.ts';
 import { KIT as baleSpike } from '../world/kits/baleSpike.ts';
 import { KIT as nature } from '../world/kits/nature.ts';
 import { KIT as oak } from '../world/kits/oak.ts';
+import { KIT as willow } from '../world/kits/willow.ts';
 import { KIT as palette } from '../world/kits/palette.ts';
 import { KIT as safetySigns } from '../world/kits/safetySigns.ts';
 import { KIT as stone } from '../world/kits/stone.ts';
@@ -93,6 +94,7 @@ export const KITS: readonly KitModule[] = [
   { file: 'src/world/kits/baleSpike.ts', kit: baleSpike },
   { file: 'src/world/kits/nature.ts', kit: nature },
   { file: 'src/world/kits/oak.ts', kit: oak },
+  { file: 'src/world/kits/willow.ts', kit: willow },
   { file: 'src/world/kits/palette.ts', kit: palette },
   { file: 'src/world/kits/stone.ts', kit: stone },
   { file: 'src/world/kits/roads.ts', kit: roads },

@@ -20,7 +20,7 @@ import { frondGeometry, matrixAt } from './hillProps.ts';
 import { ATLAS, farTreeModel, hedgeAshModel, leafCrown, treeLeafMaterial, twigSprays, type AtlasColumn } from './kits/nature.ts';
 import { fitCards } from './treeFar.ts';
 import { HAWTHORN_PAGE } from './woodPlants.ts';
-import { limb, oakFrame, twigFrom, OAK_CARDS } from './kits/oak.ts';
+import { flutedStem, limb, oakFrame, twigFrom, OAK_CARDS, type BarkColumn } from './kits/oak.ts';
 import { swayMaterials } from '../effects/windSway.ts';
 import { wornEarthTexture } from './landmarkTextures.ts';
 import { stoneTexture } from './kits/stone.ts';
@@ -82,7 +82,7 @@ function keepDraws(random: () => number, n: number): void {
 }
 /** What `foliage` drew for each clump of a crown: its size, its turn, its colour and its shade. */
 const FOLIAGE_DRAWS = 4;
-/** What the riverside willow's crown drew (riverProps.ts `willowGeometry` without its trunk): five for each of its 64 curtains. */
+/** What the riverside willow's crown drew before #564 built those again: five for each of its 64 curtains. */
 const WILLOW_CROWN_DRAWS = 64 * 5;
 /** How far up a landmark tree leans in the wind as the farm's oaks do (windSway.ts): its bark and its leaves together, so a spray stays on its twig. */
 const SWAY_HEIGHT = 8;
@@ -189,59 +189,8 @@ export function sticks(random: () => number, n: number, spread: number, [shortes
   return mergeGeometries(parts);
 }
 
-/** Where a bark lies on its texture: the column from `u0` to `u1`, and up it from `v0` to `v1`, laid up a stem `every` m at a time, there and back, so no join shows. */
-export interface BarkColumn { u0: number; u1: number; v0?: number; v1?: number; every: number }
-
 /** A column of the plants' atlas as a stem's bark, kept off the column's edges. */
 const atlasBark = (col: AtlasColumn, every = 2.2, v0 = 0.01): BarkColumn => ({ u0: ATLAS[col][0] + 0.002, u1: ATLAS[col][1] - 0.002, v0, every });
-/** 0 to 1 and back to 0 as `v` goes 0 to 2, and so on. */
-const thereAndBack = (v: number): number => 1 - Math.abs((v % 2) - 1);
-
-/**
- * A stem through `points`, `radii` thick at each (#1569): one skin from end to end with no step at a bend, its bark run up it and round it there and back.
- * `flutes` ribs stand `depth` of its radius proud and wind round it by `twist` radians a metre, as an old thorn's do. `snap` ends it in a torn splinter to one side.
- * Non-indexed, with smooth normals and `shade` as its vertex colour.
- */
-export function flutedStem(
-  points: THREE.Vector3[], radii: number[], bark: BarkColumn,
-  { sides = 6, flutes = 0, depth = 0, twist = 0, snap = false, shade = '#ffffff' }: { sides?: number, flutes?: number, depth?: number, twist?: number, snap?: boolean, shade?: THREE.ColorRepresentation } = {},
-): THREE.BufferGeometry {
-  const { v0 = 0.01, v1 = 0.99 } = bark;
-  const pos: number[] = [];
-  const uv: number[] = [];
-  const index: number[] = [];
-  let side: THREE.Vector3 | null = null;
-  let along = 0;
-  points.forEach((p, i) => {
-    const before = points[i - 1] ?? p;
-    const dir = (points[i + 1] ?? p).clone().sub(before).normalize();
-    side = side ? side.addScaledVector(dir, -side.dot(dir)).normalize() : new THREE.Vector3().crossVectors(dir, Math.abs(dir.y) > 0.9 ? X : UP).normalize();
-    const over = new THREE.Vector3().crossVectors(dir, side);
-    along += p.distanceTo(before);
-    const r = radii[i] ?? NaN;
-    for (let j = 0; j < sides; j++) {
-      const a = (j / sides) * TAU;
-      const out = r * (1 + depth * Math.cos(flutes * a + twist * along));
-      const q = p.clone().addScaledVector(side, Math.cos(a) * out).addScaledVector(over, Math.sin(a) * out);
-      pos.push(q.x, q.y, q.z);
-      uv.push(bark.u0 + (bark.u1 - bark.u0) * thereAndBack((j / sides) * 2), v0 + (v1 - v0) * thereAndBack(along / bark.every));
-      const [n, ring] = [(j + 1) % sides, i * sides];
-      if (i + 1 < points.length) index.push(ring + j, ring + n, ring + sides + n, ring + j, ring + sides + n, ring + sides + j);
-      else if (snap) index.push(ring + j, ring + n, ring + sides);
-    }
-    if (snap && i + 1 === points.length) {
-      const tip = p.clone().addScaledVector(dir, r * 2.4).addScaledVector(side, r * 0.7);
-      pos.push(tip.x, tip.y, tip.z);
-      uv.push((bark.u0 + bark.u1) / 2, v0 + (v1 - v0) * thereAndBack((along + r * 2.4) / bark.every));
-    }
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  return tinted(geo.toNonIndexed(), () => new THREE.Color(shade));
-}
 
 /** `geo` with each vertex the colour `at` gives for where it is. */
 function tinted(geo: THREE.BufferGeometry, at: (p: THREE.Vector3) => THREE.Color): THREE.BufferGeometry {

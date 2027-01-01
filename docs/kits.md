@@ -7,9 +7,9 @@ Written by `node tools/kitCatalogue.mjs` from each kit module's `KIT` list (`src
 Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the draw calls, triangles and materials of one, built as its sample (of its first kind, if it has kinds). **Files** is how many files in `src` import the kit and name the piece. A texture or a material is priced as it is shown, on a panel or a ball, so its triangles are the display's, not its own.
 
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
-7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
+9 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`, `crackWillowModel`, `pollardModel`.
 
-70 kit modules, 366 pieces.
+71 kit modules, 369 pieces.
 
 ## Kits by thing
 
@@ -192,7 +192,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `treeLeafMaterial` | One kind of tree's leaves: the plants' material on its own so the season tints it, lit by the crown's shape from both faces | kind | oak, ash, alder |  | 1 | 288 | 1 | 5 |
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 2 |
-| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 17 |
+| `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 18 |
 | `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade, face, root } |  |  | 1 | 8 | 1 | 14 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 3 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 438 | 1 | 4 |
@@ -230,6 +230,16 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `oakModel` | A whole oak as two geometries, its bark and its leaves: a broad domed crown on low spreading limbs, its bole as high as it is asked | random, { s, bole, cards, shoots, wood, spray, girth } |  |  | 2 | 2,786 | 2 | 1 |
+
+### Willow
+
+`src/world/kits/willow.ts`: The riverbank's willows: the crack willow, heavy-limbed and loose-crowned, and the willow pollard, each one geometry in one material.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `crackWillowModel` | A crack willow, about 7.5 m: a short leaning trunk forking low into heavy limbs, and a loose silvery-green crown of narrow leaves | random, { leaf } | first, second, third | farWillowModel | 1 | 5,938 | 1 | 2 |
+| `pollardModel` | A willow pollard, about 5 m: a stout trunk, a knobbled head and a brush of straight leafy shoots growing out of it | random, { leaf } |  | farWillowModel | 1 | 3,826 | 1 | 2 |
+| `willowMaterial` | The willows' one material, bark and leaves together | nothing |  |  | 1 | 5,938 | 1 | 2 |
 
 ### Palette
 
