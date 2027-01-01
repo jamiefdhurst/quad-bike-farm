@@ -1212,7 +1212,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
         if (dist > rim + 2.5) continue;
         const v = hash01(S.grit, kx, kz);
         const cut = quarry.bowlCut(x, z);
-        const u = (rim - dist) / quarry.runAt(a);
+        const u = quarry.bankDown(x, z); // the climb's way as bank, where it is laid out over the floor (#1591)
         let col;
         let alpha = 0.98;
         if (u >= 1) {

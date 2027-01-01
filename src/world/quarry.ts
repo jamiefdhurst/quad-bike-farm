@@ -13,6 +13,7 @@ import { polygonEdges, pointInPolygon, outsidePolygon, polygonBounds, outsideBou
 import { laneGateOf, spoilBankOf, bankRise, type PitGate } from './pitEntrance.ts';
 import { streamFor } from './propStreams.ts';
 import { byArea, fieldArea, bowlArea, scrubOk } from './pitScrub.ts';
+import { climbWay, endShortOfWay } from './pitWay.ts';
 
 type XZ = { x: number; z: number };
 type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -103,7 +104,7 @@ function runFor(pit: Pit, a: number): number {
  */
 const bankShape = (u: number): number => (u <= 0 ? 0 : u >= 1 ? 1 : 0.55 * u + 0.45 * smoothstep(0, 1, u));
 /** The `u` at which the bank is `t` of the way down (the inverse of `bankShape`, by halving). */
-const bankAt = (t: number): number => {
+const bankDepth = (t: number): number => {
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 24; i++) {
@@ -135,7 +136,8 @@ export function dealPit(q: QuarryData, random: () => number): Pit {
     climbRun: depth * r(2.2, 2.3), // and on the climb wall, the longest and gentlest (about 25 degrees on average, 30 at its steepest)
     climbWidth: r(0.4, 0.55), // radians the climb wall takes before it eases
     buttresses: [],
-    // Two roads leave the lip point facing the gate, one `dir` round and one the other, each `sweep` radians down the wall (a grade of 20 to 25%, 12 to 14 degrees).
+    // Two roads leave the lip point facing the gate, one `dir` round and one the other, each `sweep` radians down the wall (a grade of 12 to 19% as dealt, and up to 25% on
+    // the lower half, as `endShortOfWay` finishes it before the climb: #1591).
     road: { dir: random() < 0.5 ? -1 : 1, from: 0, sweep: r(2.7, 2.8), halfWidth: 2.7, bend: r(-7, 7) },
     pond: { x: 0, z: 0, rx: 0, rz: 0, depth: 0, water: 0 }, // laid in the low corner below, once the floor's edge is known
     heaps: [],
@@ -242,7 +244,7 @@ export function descentPath(pit: Pit, dir: number): RoadPoint[] {
   let ts = share.map((v) => v / share[n]);
   const at = (i: number): RoadPoint => {
     const a = angle(i);
-    return { ...frameAt(a, rimAt(a) - bankAt(ts[i]) * baseRun(pit, a)), t: ts[i], at: 0, a, s: rimAt(a) - bankAt(ts[i]) * baseRun(pit, a) };
+    return { ...frameAt(a, rimAt(a) - bankDepth(ts[i]) * baseRun(pit, a)), t: ts[i], at: 0, a, s: rimAt(a) - bankDepth(ts[i]) * baseRun(pit, a) };
   };
   // The road is lower where it is nearer the middle, and passes less wall per radian there: space the depth by the length actually driven.
   for (let pass = 0; pass < 6; pass++) {
@@ -293,7 +295,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
 
   // The haul roads: from the gate straight (with a bend) to the lip on the side facing it, where they fork and go down the wall either way round, each
   // a ledge at the depth the bank has at that distance (so it is cut into the slope, not a ramp through it), its depth growing with the distance along
-  // it so the grade is even. Between their feet is the climb wall. Each point: where, how far down (0 on the lead-in, 1 at the floor), the angle round
+  // it so the grade is even, until the lower half, a little steeper to be on the floor short of the climb (#1591). Between their feet is the climb wall. Each point: where, how far down (0 on the lead-in, 1 at the floor), the angle round
   // the pit and how far from its middle. Down one and up the other is a loop.
   const road = pit.road;
   const roadHalf = road.halfWidth;
@@ -316,12 +318,21 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     for (let i = 1; i < pts.length; i++) pts[i].at = pts[i - 1].at + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
     return pts;
   };
-  const roadA = descend(road.dir);
-  const roadB = descend(-road.dir);
+  // The climb's line up the wall: metres up it from the START flags, and across it.
+  const gateHalf = 9;
+  const cAngle = climbAngle(pit);
+  const startS = floorEdge(cAngle) - 9;
+  const upX = Math.cos(cAngle + pit.yaw);
+  const upZ = Math.sin(cAngle + pit.yaw);
+  const alongClimb = (x: number, z: number): number => (x - pit.x) * upX + (z - pit.z) * upZ - startS;
+  const acrossClimb = (x: number, z: number): number => (z - pit.z) * upX - (x - pit.x) * upZ;
+  const climbUp = climbWay({ depth: pit.depth, lip: rimAt(cAngle) - startS, gateHalf });
+  const dealtRoads = [descend(road.dir), descend(-road.dir)];
+  const [roadA = [], roadB = []] = dealtRoads.map((pts) => endShortOfWay(pts, (p) => climbUp.outside(alongClimb(p.x, p.z), acrossClimb(p.x, p.z)), pit.heaps));
   const roadPts = [...lead, ...roadA.slice(1)]; // the main road: the lead-in and the way down the first side
   const rampPts = roadB; // and the way down the other, from the lip
   const roadLength = roadPts[roadPts.length - 1].at;
-  const roads = [roadPts, rampPts].map((pts) => ({
+  const boxed = (pts: RoadPoint[]): { pts: RoadPoint[]; box: Rect } => ({
     pts,
     box: {
       minX: Math.min(...pts.map((p) => p.x)) - roadHalf - 8,
@@ -329,7 +340,12 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
       minZ: Math.min(...pts.map((p) => p.z)) - roadHalf - 8,
       maxZ: Math.max(...pts.map((p) => p.z)) + roadHalf + 8,
     },
-  }));
+  });
+  const roads = [roadPts, rampPts].map(boxed);
+  // Where each comes off the wall: the ground from 6 to 11 m on in towards the pit's middle, kept down to the floor, as a bump of the wall's foot can
+  // stand across its end.
+  const mouths = [roadPts, rampPts].flatMap((pts) => pts.slice(-1)).map((p) => boxed([{ ...p, ...frameAt(p.a, p.s - 6) }, { ...p, ...frameAt(p.a, p.s - 11) }]));
+  const asDealt = [[...lead, ...(dealtRoads[0] ?? []).slice(1)], dealtRoads[1] ?? []].map(boxed);
 
   /** The nearest part of one road (`{ pts, box }`) to (x, z): its distance, how far down it is there (0..1) and the metres along it. Infinity far off. */
   const nearOne = (rd: { pts: RoadPoint[]; box: Rect }, x: number, z: number): RoadNear => {
@@ -354,15 +370,21 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     }
     return { d: Math.sqrt(best), t, at };
   };
-  /** The nearest part of any haul road to (x, z). */
-  const roadNear = (x: number, z: number): RoadNear => {
+  const nearest = (list: typeof roads, x: number, z: number): RoadNear => {
     let best = { d: Infinity, t: 0, at: 0 };
-    for (const rd of roads) {
+    for (const rd of list) {
       const n = nearOne(rd, x, z);
       if (n.d < best.d) best = n;
     }
     return best;
   };
+  /**
+   * The nearest part of any haul road as it was dealt to (x, z), its last metres under the climb's way and all: what keeps the plants, the stones and
+   * the rest clear of the roads, so nothing dealt moved when the roads were finished short of the climb (#1591).
+   */
+  const roadNear = (x: number, z: number): RoadNear => nearest(asDealt, x, z);
+  /** The nearest part of any haul road as it is laid: what the ground and its surface are made from. */
+  const laidNear = (x: number, z: number): RoadNear => nearest(roads, x, z);
 
   // The pond, as the wood's: an ellipse cut deeper than the water stands.
   const pond = pit.pond;
@@ -386,6 +408,12 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     return h;
   };
 
+  /** How deep a wall is at (x, z) below the pit's level, given `cut`, the bowl's: the climb's way laid over it (pitWay.ts). */
+  const wayCut = (x: number, z: number, cut: number): number => {
+    const d = alongClimb(x, z);
+    return -climbUp.join(-cut, -climbUp.cutAt(d), d, acrossClimb(x, z));
+  };
+
   /** How deep the bowl cuts at (x, z) below the pit's level: 0 outside the lip, the pit's depth on the floor. */
   const bowlCut = (x: number, z: number): number => {
     const dx = x - pit.x;
@@ -393,7 +421,20 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     if (dx * dx + dz * dz > reachMax * reachMax) return 0;
     const { a, s } = polar(x, z);
     const rim = rimAt(a);
-    return s >= rim ? 0 : pit.depth * bankShape((rim - s) / runAt(a));
+    return s >= rim ? 0 : wayCut(x, z, pit.depth * bankShape((rim - s) / runAt(a)));
+  };
+
+  /**
+   * How far down the wall (x, z) is, 0 at the lip to 1 at the foot and more out on the floor, for what the ground is made of there: by the bowl's run,
+   * or by its depth where the climb's way has raised or cut it, so the ramp is bank and not floor.
+   */
+  const bankDown = (x: number, z: number): number => {
+    const { a, s } = polar(x, z);
+    const u = (rimAt(a) - s) / runAt(a);
+    if (u <= 0) return u;
+    const cut = pit.depth * bankShape(u);
+    const now = wayCut(x, z, cut);
+    return Math.abs(now - cut) < 0.05 ? u : bankDepth(clamp(now / pit.depth, 0, 1));
   };
 
   /** 0..1 how much of the ground at (x, z) is the pit's own rather than the farmland round it: 1 in the field, fading out 40 m beyond its hedges. */
@@ -411,7 +452,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
     const dx = x - pit.x;
     const dz = z - pit.z;
     const near = dx * dx + dz * dz <= (reachMax + ZONE_FADE) ** 2;
-    const rd = roadNear(x, z);
+    const rd = laidNear(x, z);
     const rise = bankAt(x, z, rd);
     if (!near && rd.d > roadHalf + ROAD_SHOULDER) return h + rise;
     let base = h;
@@ -428,12 +469,29 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
       const n = nearOne(r, x, z);
       if (n.t > 0 && n.d < roadHalf + ROAD_SHOULDER) out += (base - pit.depth * n.t - out) * (1 - softRamp((n.d - roadHalf) / ROAD_SHOULDER));
     }
-    // The floor is rutted and rough.
-    if (cut >= pit.depth - 0.001) out += 0.1 * Math.sin(x * 0.7 + z * 0.37) * Math.sin(z * 0.53 - x * 0.21 + 1);
+    for (const m of near ? mouths : []) {
+      const n = nearOne(m, x, z);
+      if (n.d < roadHalf + ROAD_SHOULDER) out += Math.min(0, base - pit.depth - out) * (1 - softRamp((n.d - roadHalf) / ROAD_SHOULDER));
+    }
+    // The floor is rutted and rough, and so is the floor of the climb's way, less and less up its foot.
+    const rough = 0.1 * Math.sin(x * 0.7 + z * 0.37) * Math.sin(z * 0.53 - x * 0.21 + 1);
+    if (cut >= pit.depth - 0.001) out += rough;
+    // The climb's way up the wall goes over the bowl and the roads alike: a ramp as wide as its flags, its sides falling to the ground either side.
+    let filled = 0;
+    if (near) {
+      const d = alongClimb(x, z);
+      const before = out;
+      out = climbUp.join(out, base - climbUp.cutAt(d) + rough * (1 - smoothstep(6, 12, d)), d, acrossClimb(x, z));
+      filled = Math.max(0, out - before);
+    }
     // The screening plant's pad is level: the floor's roughness and the foot of a wall are levelled out under it, and eased back in beyond its edge.
     const flat = plantPadWeight(pit.plant, x, z);
     if (flat > 0) out += (level - pit.depth - out) * flat;
-    return out - pondCut(x, z) + heapRise(x, z) + rise;
+    // A heap stands on the floor, so a side of the climb's way that reaches one goes up round it rather than lifting it, and one that was dealt in the
+    // way itself is under the ramp, with nothing of it left standing between the flags.
+    let heap = Math.max(0, heapRise(x, z) - filled);
+    if (heap > 0) heap = Math.min(heap, Math.max(0, Math.abs(acrossClimb(x, z)) - gateHalf - 1, -alongClimb(x, z)));
+    return out - pondCut(x, z) + heap + rise;
   }
 
   /** 0..1 how much standing water there is at (x, z): the pond, where it is cut deeper than the water stands. */
@@ -446,7 +504,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
   function mudAt(x: number, z: number): number {
     if (!inRect(rect, x, z, -3)) return 0;
     let m = 0.8 * (1 - smoothstep(1, 1.35, pondR(x, z)));
-    const rd = roadNear(x, z);
+    const rd = laidNear(x, z);
     if (rd.t > 0.9) m = Math.max(m, 0.18 * (1 - smoothstep(roadHalf, roadHalf + 2, rd.d)));
     return m;
   }
@@ -461,32 +519,31 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
       const { a, s } = polar(x, z);
       const rim = rimAt(a);
       if (s < rim + 2) {
-        const u = (rim - s) / runAt(a);
+        const u = bankDown(x, z);
         g = (u >= 1 ? 0.7 : 0.7 + 0.3 * smoothstep(0.05, 0.45, u)) * (1 - smoothstep(0, 2, s - rim));
       }
     }
-    const rd = roadNear(x, z);
+    const rd = laidNear(x, z);
     if (rd.d < roadHalf + 1) g = Math.max(g, 0.75 * (1 - smoothstep(roadHalf - 0.4, roadHalf + 1, rd.d)));
     return g;
   }
 
   /** 0..1 the haul road's surface (worn bare gravel) at (x, z), with a soft edge. */
   const roadAt = (x: number, z: number): number => {
-    const rd = roadNear(x, z);
+    const rd = laidNear(x, z);
     return rd.d === Infinity ? 0 : 1 - smoothstep(roadHalf - 0.6, roadHalf + 0.4, rd.d);
   };
 
   // The pit climb: start gate on the floor at the climb wall's foot, one on the bank and the finish just past the lip, all facing up the wall,
   // `gateHalf` wide: the line up the wall is yours (npc/hillClimb.ts's gates).
-  const cAngle = climbAngle(pit);
   const gateAt = (s: number): number[] => {
     const p = frameAt(cAngle, s);
     return [p.x, p.z];
   };
   const finishS = rimAt(cAngle) + 5;
   const climb = {
-    points: [gateAt(floorEdge(cAngle) - 9), gateAt(rimAt(cAngle) - runAt(cAngle) * 0.5), gateAt(finishS)],
-    gateHalf: 9,
+    points: [gateAt(startS), gateAt(rimAt(cAngle) - runAt(cAngle) * 0.5), gateAt(finishS)],
+    gateHalf,
   };
   /** Whether the lip's fence must be open at angle `a` (the post at (x, z)): where the haul road comes in, and over the lip where the climb finishes. */
   const fenceOpen = (a: number, x: number, z: number): boolean => roadNear(x, z).d < roadHalf + 6 || Math.abs(angleDiff(a, cAngle)) * (rimAt(cAngle) + 2.4) < climb.gateHalf + 1.5;
@@ -518,7 +575,7 @@ function buildQuarry(layout: QuarryLayout, q: QuarryData & { pit: Pit }) {
 
   return {
     rect, outline, name: q.name, pit, gate, gates, way, pond, waitSpot, climb, held,
-    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
+    weight, groundAt, waterAt, mudAt, gravelAt, roadAt, pondCut, bowlCut, bankDown, heapRise, inQuarry, inPit, pastGate, plantOk, laneGate, bank,
     bankAt: (x: number, z: number): number => bankAt(x, z, roadNear(x, z)),
     polar, frameAt, rimAt, runAt, floorEdge, roadNear, fenceOpen, roadPoints: roadPts, rampPoints: rampPts, roadHalf, roadLength, reachMax,
     outside: (x: number, z: number): number => (outline && outlineEdges ? outsidePolygon(outline, x, z, outlineEdges) : outside(rect, x, z)),
