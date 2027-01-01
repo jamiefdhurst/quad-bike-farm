@@ -130,7 +130,8 @@ describe("the way of the pit's climb is clear", () => {
         for (const [x, z] of [[t.x, t.z], ...t.corners]) {
           expect(quarry.waterAt(x, z), `${name}: ${at(t)} in the pond`).toBe(0);
           expect(quarry.roadNear(x, z).d, `${name}: ${at(t)} on a road`).toBeGreaterThan(quarry.roadHalf);
-          if (!/trestle/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
+          // (The long conveyor, in the list since #1594, hangs over the skirt of the heap it ends above, as its trestles stand in it.)
+          if (!/trestle|long conveyor/.test(t.name)) expect(quarry.heapRise(x, z), `${name}: ${at(t)} in a heap`).toBeLessThan(0.05);
         }
       }
       const { heaps } = quarry.pit;

@@ -9,7 +9,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { Track } from '../src/world/track.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { dealtLayout } from '../src/world/quarry.ts';
-import { plantSite, plantPoint, PLANT } from '../src/world/plantSite.ts';
+import { plantSite, plantPoint, PLANT, FIRST_CONVEYOR, conveyorBoxes } from '../src/world/plantSite.ts';
 
 const random = () => 0.5;
 // A heap as the pit draws it: a cone of height h and radius r whose top is at `headX` along the conveyor, on a flat floor a little under the pad.
@@ -166,6 +166,31 @@ describe('walking on the plant', () => {
     expect(end.z).toBeLessThan(0.5); // across the edge and well onto it
     expect(end.feet).toBeGreaterThan(0.01); // standing on the pad (its top 6 cm over the ground), not at the foot of its lip
     expect(end.feet).toBeLessThan(0.1);
+  });
+
+  it.each([['the first', 1.9], ['the first, higher up', 3.4], ['the long one', 9.6], ['the long one, higher up', 12.3]])('stops a walking player at %s conveyor from either side (#1594)', async (_, x) => {
+    for (const side of [-1, 1]) {
+      const end = await walk([x, side * 2], [x, side * -2], 4);
+      expect(end.z * side, `from ${side}`).toBeGreaterThan(0.6);
+      expect(end.feet).toBeLessThan(0.1); // held at its side, not walked up over it
+    }
+  });
+
+  it('lets a walking player under the long conveyor where its high end is over your head (#1594)', async () => {
+    for (const side of [-1, 1]) {
+      const end = await walk([15.4, side * 2], [15.4, side * -2], 4);
+      expect(end.z * side).toBeLessThan(-1.9);
+    }
+  });
+
+  it('keeps every collider it had, in the order it had them, with the conveyors\' after them, and stops nothing with the heap or the way under the high end (#1594)', async () => {
+    const { boxes, headX, headY } = await build();
+    const runs = [conveyorBoxes(FIRST_CONVEYOR.tail, FIRST_CONVEYOR.head), conveyorBoxes([PLANT.tailX, PLANT.tailY], [headX, headY])];
+    expect(boxes.slice(-runs.flat().length)).toEqual(runs.flat());
+    for (const run of runs) for (let i = 1; i < run.length; i++) expect(run[i][0] - run[i][3]).toBeCloseTo(run[i - 1][0] + run[i - 1][3], 6); // no gap along it
+    for (const [, y, , , hy] of runs.flat()) expect(y - hy).toBeLessThan(2.31);
+    const last = runs[1].at(-1);
+    expect(last[0] + last[3]).toBeLessThan(headX - 1);
   });
 
   it('stops a walking player at the hopper, which is solid', async () => {

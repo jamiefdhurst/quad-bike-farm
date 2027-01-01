@@ -17,8 +17,9 @@ function hash(s) {
 const fixed = (list, dp) => Array.from(list, (v) => (Math.abs(v) < 0.5 * 10 ** -dp ? 0 : v).toFixed(dp)).join(',');
 
 /** What one builder stands: its colliders' count and hash (fixed boxes, then the physics world's), and a hash of everything it drew and scattered. */
-function built(name) {
-  const { scene, boxes, made, oaks, bushes, anchors } = buildOne(name);
+function built(name, but = () => false) {
+  const { scene, boxes: every, made, oaks, bushes, anchors } = buildOne(name);
+  const boxes = every.filter((b) => !but(b));
   scene.updateMatrixWorld(true);
   const drawn = [];
   scene.traverse((o) => {
@@ -56,7 +57,9 @@ const BEFORE = {
   // (1 to 2.7 m) and the rolled tyre half a metre off one: both hashes re-recorded, the same count. Piece by piece against main, every other collider and mesh is the same but for what
   // follows them: three loose boulders, the growth on that heap and at the plant, the weeds round the excavator and a few stones of scree.
   // #1593 fitted its site cabin together again: its drawn re-recorded, its colliders main's. With main's cabin put back every other mesh is as it was.
-  buildQuarry: { colliders: 301, colliderHash: '59ade0b0', drawnHash: 'c833caa5' },
+  // #1594 put its screening plant together again and made the plant's two conveyors solid, and stood the cabin's pallet against its front: both re-recorded, with 19
+  // boxes along the conveyors. Without those its colliders are main's still (the test below), and with main's plant and cabin put back every other mesh is as it was.
+  buildQuarry: { colliders: 320, colliderHash: '9b300c38', drawnHash: '779e0fb4' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
@@ -79,5 +82,10 @@ describe("the pit's, the hill's, the wood's and the landmarks' fittings stand wh
     const now = built(name);
     if (process.env.PIT_HILL_WOOD_HASHES) console.log(`${name}: ${JSON.stringify(now)}`);
     expect(now).toEqual(BEFORE[name]);
+  });
+
+  it("keeps every collider the pit had before the plant's conveyors were solid, in their order (#1594)", () => {
+    const { colliders, colliderHash } = built('buildQuarry', (b) => b[5] === 0.52); // the conveyors' boxes are the only ones that wide
+    expect({ colliders, colliderHash }).toEqual({ colliders: 301, colliderHash: '59ade0b0' });
   });
 });

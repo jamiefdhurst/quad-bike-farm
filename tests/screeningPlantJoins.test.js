@@ -221,3 +221,20 @@ describe("the plant's junction box (#1594)", () => {
     expect(Math.max(...ends.map((p) => p.box.max.y))).toBeLessThan(1.1); // hanging from under a box at chest height
   });
 });
+
+describe("the cabin's pallet (#1594)", () => {
+  // The two places the cabin is dealt by its plant (`cabinSpots` in pitPlaces.ts), on either side of it, in the plant's frame: [x, z, turn].
+  const SPOTS = [1, -1].flatMap((side) => [[4.2, side * 2.6, side > 0 ? 0 : Math.PI, side], [PLANT.padX0 - 2.8, 0, Math.PI / 2, side]]);
+
+  it.each(SPOTS)('is out from under the conveyor\'s legs, as is everything else of the cabin, with it at %f, %f turned %f', async (x, z, turn, side) => {
+    const { buildCabin, cabinMaterials } = await import('../src/world/siteCabinModel.ts');
+    const at = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z);
+    const cabin = buildCabin(cabinMaterials(seeded(3))).group.children.filter((o) => !o.material.transparent).flatMap((o) => shells(o.geometry.clone().applyMatrix4(at), `cabin ${o.name}`));
+    const boards = cabin.filter((p) => p.name === 'cabin wood' && p.box.min.y < 1);
+    expect(boards.length).toBeGreaterThan(12);
+    const plant = Object.entries(assembled({ headX: 16, headY: 4.2, side: -side })).filter(([k]) => k !== 'pad').flatMap(([, v]) => v);
+    expect(meet(cabin, plant)).toEqual([]);
+    const near = boards.flatMap((b) => plant.filter((q) => b.box.clone().expandByScalar(0.1).intersectsBox(q.box)).map((q) => `${where(b)} by ${where(q)}`));
+    expect(near).toEqual([]);
+  });
+});
