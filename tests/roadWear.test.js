@@ -162,6 +162,12 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
       expect(p.count, id).toBeGreaterThan(rows + 500);
       const road = surface([{ material: {}, geometry: new THREE.BufferGeometry().setAttribute('position', p).setIndex(Array.from(g.index.array).filter((_, i, a) => [0, 1, 2].every((k) => a[i - (i % 3) + k] < rows))) }]);
       const index = g.index.array;
+      const way = net.pointsAlong(id, { step: 1 });
+      const { repairs } = wearOf(net, id, heights.heightAt);
+      const mended = (x, z) => {
+        const q = way.reduce((b, n) => ((n.x - x) ** 2 + (n.z - z) ** 2 < (b.x - x) ** 2 + (b.z - z) ** 2 ? n : b));
+        return repairs.some((r) => q.s > r.from - 1 && q.s < r.to + 1);
+      };
       let laid = 0;
       for (let t = 0; t < index.length; t += 3) {
         const v = [index[t], index[t + 1], index[t + 2]];
@@ -169,11 +175,12 @@ describe('the tarmac of the roads past the farm (#1758)', () => {
         const [a, b, c] = v.map((i) => [p.getX(i), p.getY(i), p.getZ(i)]);
         expect((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2])).toBeGreaterThan(-1e-4); // but for a sliver, turned over by rounding half a kilometre out
         const [x, y, z] = [0, 1, 2].map((k) => (a[k] + b[k] + c[k]) / 3);
+        if (!mended(x, z)) continue; // the patch along its edge over a side road's mouth, which is in the same mesh
         const under = road(x, z);
         if (!under) continue; // cut out with a drain's hole, or on the line between two
         laid++;
-        expect(y - under[1]).toBeGreaterThan(0.002);
-        expect(y - under[1]).toBeLessThan(0.008);
+        expect(y - under[1]).toBeGreaterThan(0.0025);
+        expect(y - under[1]).toBeLessThan(0.0055);
       }
       expect(laid, id).toBeGreaterThan(500);
     }
