@@ -551,7 +551,7 @@ function buildBucket(out: Machine, m: ExcavatorMaterials, S: readonly number[], 
       const [u, v, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
       const t = Math.max(0, Math.min(1, (v + 0.3) / (SOLE + 0.3)));
       const floor = rest(S[0] + u, z) - S[1]; // where its floor has to be, down from the pin
-      pos.setXYZ(i, S[0] + u, S[1] + v + t * (floor - SOLE), z);
+      pos.setXYZ(i, S[0] + u, S[1] + Math.max(floor, v + t * (floor - SOLE)), z); // and nothing of it lower, its wear strips included
     }
     out.add(mat, g);
   }
@@ -696,8 +696,9 @@ function buildArm(p: Machine, m: ExcavatorMaterials, rest: Rest): ArmShape {
   both(E[0], E[1] - 0.08, 0.25, 0.17, 0.12);
   both(E[0] + 0.13, E[1] - 0.34, 0.17, 0.36, 0.08);
   both(ear[0], ear[1] - 0.05, 0.15, 0.09, 0.06);
-  both(S[0] + 0.42, S[1] - 0.22, 0.535, 0.62, 0.14);
-  both(S[0] + 0.72, S[1] - 0.33, 0.535, 0.5, 0.1);
+  const deep = Math.min(1, (S[1] - rest(S[0] + 0.6, zc) - 0.3) / (BUCKET_DROP - 0.27)); // how much of its full depth the bucket has on this floor
+  both(S[0] + 0.42, S[1] - 0.22, 0.535, 0.62 * deep, 0.14);
+  both(S[0] + 0.72, S[1] - 0.33, 0.535, 0.5 * deep, 0.1);
   for (const s of [-1, 1]) streaks.push({ x: 0.82, y: 1.385, z: zc + s * (0.47 + 0.093), normal: s > 0 ? '+z' : '-z', len: 0.11, w: 0.05 });
   both(lugB[0] - 0.02, lugB[1] + 0.11, 0.24, 0.1, 0.05);
   both(stickBase[0], stickBase[1] - 0.045, 0.1, 0.11, 0.05);

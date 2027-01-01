@@ -35,13 +35,10 @@ function bucketCorners(digger, from = 4.95, top = 0.9) {
 }
 
 describe('the bucket rests on what is under it (#1592)', () => {
-  it('lies on the plant\'s pad, or on the floor where there is none by it, on every farm tried: nothing of it under, its teeth and its floor within 2 cm', async () => {
+  it('lies on the plant\'s pad on every farm tried: nothing of it under, its teeth and its floor within 2 cm', async () => {
     const { buildQuarry } = await import('../src/world/quarryProps.ts');
     let onPad = 0;
-    let onFloor = 0;
-    const seeds = [0, 2, 3, 5, 9, 12, 19, 21]; // the plain layout, and the pits whose lie tips the machine most or whose floor lies highest and lowest under it
-    for (let n = 31; n <= 60 && onFloor < 1; n++) if (!plantSite(...(({ quarry, heightAt }) => [quarry, heightAt])(createTerrainHeight(dealtLayout(LAYOUT, n * 7919), new Track(LAYOUT.trackPoints))))?.dig) { seeds.push(n); onFloor++; }
-    onFloor = 0;
+    const seeds = [0, 2, 3, 5, 9, 12, 19, 21]; // the plain layout, and the pits whose lie tips the machine most and whose pad stands highest and lowest under it
     for (const n of seeds) {
       const layout = n ? dealtLayout(LAYOUT, n * 7919) : LAYOUT;
       const heights = createTerrainHeight(layout, new Track(layout.trackPoints));
@@ -68,11 +65,26 @@ describe('the bucket rests on what is under it (#1592)', () => {
       if (site?.dig) {
         onPad++;
         expect(teeth.every((o) => o.pad), `farm ${n}: every tooth is over the pad`).toBe(true);
-      } else onFloor++;
+      }
     }
     expect(onPad).toBeGreaterThan(5);
-    expect(onFloor).toBeGreaterThan(0);
   }, 120000);
+
+  it('lies on the floor where there is no plant beside it, whichever way that and the machine are tipped', () => {
+    const ground = (x, z) => -20 + x * 0.03 - z * 0.02;
+    const stand = new THREE.Object3D();
+    stand.position.set(4, ground(4, 7) - 0.03, 7);
+    stand.rotation.set(0.03, 1.1, -0.04, 'YXZ');
+    stand.updateMatrix();
+    const digger = model.buildExcavator(model.excavatorMaterials(seeded(3)), model.bucketRest(stand.matrix, ground)).group;
+    digger.applyMatrix4(stand.matrix);
+    const over = bucketCorners(digger).map(({ x, at }) => ({ x, up: at.y - ground(at.x, at.z) }));
+    for (const [from, to] of [[4.9, 5.2], [5.55, 5.8], [4.9, 7]]) {
+      const least = Math.min(...over.filter((o) => o.x > from && o.x < to).map((o) => o.up));
+      expect(least).toBeGreaterThan(-0.004);
+      expect(least).toBeLessThan(0.02);
+    }
+  });
 });
 
 describe('the excavator\'s steel (#1592)', () => {
