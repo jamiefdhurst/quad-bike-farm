@@ -227,18 +227,38 @@ export function pitGrowth(quarry: GrowthQuarry, { random = streamFor('pitGrowth'
   return out;
 }
 
+/** The excavator's tracks (excavatorModel.ts): their wheels' middles are `half` m either side of its middle, the loop `r` m round them, and the shoes `pitch` m apart. */
+export const TRACK = { half: 1.45, r: 0.4, shoes: 42, pitch: (4 * 1.45 + 2 * Math.PI * 0.4) / 42 };
+
 /**
- * Grass and weeds up through the excavator's tracks and round them (#1003), in its own frame (+x the way it looks, +z to its right, tracks 1 m
- * either side of its middle, 3.7 m long): `[{ x, z, s, yaw, kind }]`. Some stand in the loop between the runs, where they come up through it.
+ * Grass and weeds up round the excavator's tracks and through the gaps in them (#1003), in its own frame (+x the way it looks, +z to its right, tracks
+ * 1 m either side of its middle, 3.8 m long, each 0.69 to 1.31 m out): `[{ x, z, s, yaw, kind }]`. Every foot is clear of the steel (#1592): beside the
+ * track by most of the plant's own spread, or, for the ones `through` it, small, in the gap between two of its shoes and in the slot between the track
+ * frame and the shoes' ends, where they come up between the runs. The numbers are drawn as they were, so nothing dealt after them moves.
  */
 export function excavatorGrowth(random: () => number): Weed[] {
   const out: Weed[] = [];
   const r = (lo: number, hi: number): number => lo + random() * (hi - lo);
+  const spread = (kind: string, s: number): number => 0.62 * (kind === 'dock' ? 0.25 : 0.2) * s; // how far most of it reaches
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 9; i++) out.push({ x: r(-1.9, 1.9), z: side * r(1.33, 1.6), s: r(0.8, 1.4), yaw: random() * TAU, kind: random() < 0.75 ? 'grass' : 'dock' }); // against the outside of the track
-    for (let i = 0; i < 5; i++) out.push({ x: r(-1.6, 1.6), z: side * r(0.55, 0.7), s: r(0.8, 1.3), yaw: random() * TAU, kind: 'grass' }); // in the gap between the tracks
-    for (let i = 0; i < 4; i++) out.push({ x: r(-1.3, 1.3), z: side * r(0.85, 1.15), s: r(1.1, 1.6), yaw: random() * TAU, kind: random() < 0.5 ? 'nettle' : 'grass', through: true }); // up through the loop itself
-    for (const end of [-1, 1]) for (let i = 0; i < 2; i++) out.push({ x: end * r(1.95, 2.2), z: side * r(0.7, 1.3), s: r(0.8, 1.3), yaw: random() * TAU, kind: 'grass' }); // over the sprocket and the idler
+    for (let i = 0; i < 9; i++) { // against the outside of the track
+      const [x, t, s, yaw] = [r(-1.9, 1.9), random(), r(0.8, 1.4), random() * TAU];
+      const kind = random() < 0.75 ? 'grass' : 'dock';
+      out.push({ x, z: side * (1.33 + spread(kind, s) + t * 0.08), s, yaw, kind });
+    }
+    for (let i = 0; i < 5; i++) { // in the gap between the tracks
+      const [x, t, s, yaw] = [r(-1.6, 1.6), random(), r(0.8, 1.3), random() * TAU];
+      out.push({ x, z: side * (0.67 - spread('grass', s) - t * 0.2), s, yaw, kind: 'grass' });
+    }
+    for (let i = 0; i < 4; i++) { // up through the loop itself
+      const [x, t, s, yaw] = [r(-1, 1), random(), r(0.42, 0.62), random() * TAU];
+      const shoe = Math.round((x + TRACK.half) / TRACK.pitch - 0.5);
+      out.push({ x: (shoe + 0.5) * TRACK.pitch - TRACK.half, z: side * (t < 0.3 ? 0.755 : 1.245), s, yaw, kind: random() < 0.5 ? 'nettle' : 'grass', through: true });
+    }
+    for (const end of [-1, 1]) for (let i = 0; i < 2; i++) { // in front of the idler and behind the sprocket
+      const [t, z, s, yaw] = [random(), r(0.7, 1.3), r(0.8, 1.3), random() * TAU];
+      out.push({ x: end * (1.95 + spread('grass', s) + t * 0.2), z: side * z, s, yaw, kind: 'grass' });
+    }
   }
   return out;
 }
