@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cabMats, mesh, merge, rounded, type KitMats } from './parts.ts';
-import { cablePath } from '../../world/kits/cables.ts';
+import { cablePath, ribbonCorners, ribbonGeometry, ribbonIndex } from '../../world/kits/cables.ts';
 import { sampleMesh, sideBySide, texturePanel, type Kit } from '../../world/kits/catalogue.ts';
 import { bevelBox } from './moulded.ts';
 
@@ -20,9 +20,6 @@ type Numbers = { [i: number]: number; readonly length: number };
 
 const vec = (p: V3) => new THREE.Vector3(p[0], p[1], p[2]);
 
-/** Whether `face` is a face for each point rather than one for them all. */
-const isFaceList = (face: V3 | readonly V3[]): face is readonly V3[] => Array.isArray(face[0]);
-
 // Seat belts (TODO 340): webbing as a flat strip, the inertia reel low on the pillar, the D-loop at the shoulder, the tongue, and the
 // buckle on its stalk. A belt group has a `stowed` and a `worn` child, as the game's belt poser (poseUtvBelts) expects; the pure
 // part is where the webbing runs across someone sat in the seat (`beltRun`, tested).
@@ -41,77 +38,6 @@ export function beltRun({ top, low, buckle, hip }: BeltAnchors): { diagonal: num
   return { diagonal: cablePath(diagonal, { sag: 0, steps: 4 }), lap: cablePath(lap, { sag: 0, steps: 4 }) };
 }
 
-/**
- * A flat strip `width` wide and `thick` thick along `points`, its flat face turned towards `face` ([x, y, z]: the way it lies,
- * forward for a belt across a chest), or a face for each point (a list of them, as long as `points`). Webbing, straps, a fan belt.
- */
-export function ribbonGeometry(points: readonly V3[], width: number, thick: number, face: V3 | readonly V3[] = [0, 0, 1], { uv = false }: { uv?: boolean } = {}): THREE.BufferGeometry {
-  const pts = points.map(vec);
-  const faces = isFaceList(face) ? face.map(vec) : vec(face);
-  const pos = new Float32Array(pts.length * 12);
-  ribbonCorners(pos, 0, pts, width, thick, faces);
-  const idx: number[] = [];
-  ribbonIndex(idx, 0, pts.length);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  if (uv) {
-    const uvs: number[] = [];
-    let along = 0;
-    for (let i = 0; i < pts.length; i++) {
-      if (i) along += pts[i].distanceTo(pts[i - 1]);
-      for (const a of [-1, 1, 1, -1]) uvs.push(a < 0 ? 0 : 1, along); // across the strip, then along it in metres (the weave texture's repeat sets its scale)
-    }
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  }
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-
-const _T = new THREE.Vector3();
-const _side = new THREE.Vector3();
-const _up = new THREE.Vector3();
-const _face = new THREE.Vector3();
-const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-
-/**
- * A ribbon's corners, four a point of `pts` (Vector3s), written into `out` (flat x, y, z) from `at`: ribbonGeometry's shape made in place,
- * so a strip that moves every frame makes nothing new (#1781). `faces` is one Vector3 or one for each point. Returns where it stopped.
- */
-export function ribbonCorners(out: Numbers, at: number, pts: readonly THREE.Vector3[], width: number, thick: number, faces: THREE.Vector3 | readonly THREE.Vector3[]): number {
-  const each = faces instanceof THREE.Vector3 ? null : faces;
-  if (!each && faces instanceof THREE.Vector3) _face.copy(faces).normalize();
-  const n = pts.length;
-  for (let i = 0; i < n; i++) {
-    if (each) _face.copy(each[i]).normalize();
-    _T.subVectors(pts[Math.min(i + 1, n - 1)], pts[Math.max(i - 1, 0)]).normalize();
-    _side.crossVectors(_T, _face);
-    if (_side.lengthSq() < 1e-8) _side.set(1, 0, 0);
-    _side.normalize();
-    _up.crossVectors(_side, _T).normalize();
-    const p = pts[i];
-    for (let c = 0; c < 4; c++) {
-      const s = (CORNERS[c][0] * width) / 2;
-      const u = (CORNERS[c][1] * thick) / 2;
-      out[at++] = p.x + _side.x * s + _up.x * u;
-      out[at++] = p.y + _side.y * s + _up.y * u;
-      out[at++] = p.z + _side.z * s + _up.z * u;
-    }
-  }
-  return at;
-}
-
-/** The triangles of a ribbon of `n` points whose corners start at vertex `base`, pushed onto `idx`. */
-export function ribbonIndex(idx: number[], base: number, n: number): number[] {
-  for (let i = 0; i < n - 1; i++) {
-    for (let k = 0; k < 4; k++) {
-      const a = base + i * 4 + k;
-      const b = base + i * 4 + ((k + 1) % 4);
-      idx.push(a, b, a + 4, b, b + 4, a + 4);
-    }
-  }
-  return idx;
-}
 
 /** A seat belt's worn webbing in the seat's own shape (beltRun), before anyone is laid in it: yours, as you can't see yourself. */
 export function seatBeltWornGeometry({ top, low, buckle, hip, lapOnly = false }: BeltAnchors & { lapOnly?: boolean }): THREE.BufferGeometry {
@@ -475,8 +401,6 @@ export const KIT: Kit = {
   about: 'Seat belts for the vehicles: webbing ribbons, the tongue, a stowed and a worn belt with its loop, reel and buckle',
   helpers: {
     beltRun: 'a belt\'s run, as points',
-    ribbonCorners: 'a ribbon\'s corners, as numbers',
-    ribbonIndex: 'a ribbon\'s index, as numbers',
     wornBeltGeometry: 'laid over the girl wearing it from her fitting, not built by a place',
     WornBelt: 'the worn belt laid over a girl each frame, not built by a place',
     curvePoint: 'a point on a curve',
@@ -499,10 +423,6 @@ export const KIT: Kit = {
         for (const child of belt.children) child.visible = true;
         return belt;
       },
-    },
-    {
-      name: 'ribbonGeometry', about: 'A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave',
-      takes: 'points, width, thick, face, { uv }', sample: () => sampleMesh(ribbonGeometry([[0, 0, 0], [0, 0.4, 0.05], [0, 0.8, 0]], 0.046, 0.003), webbingMaterial()),
     },
     {
       name: 'seatBeltWornGeometry', about: 'The worn webbing of a seat belt in the seat\'s own shape, before anyone is laid in it',

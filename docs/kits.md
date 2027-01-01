@@ -9,7 +9,7 @@ Each piece is priced as `node tools/cost.mjs` prices a piece of the world: the d
 A piece placed in numbers goes through `placeInNumbers` (`src/world/kits/inNumbers.ts`, #2029), which draws it as one instanced mesh a tile, so the hundredth costs no draw call. **Far version** names the plain one a piece carries, which the far detail draws instead beyond `pieceFullDistance` (Graphics) when it is placed that way, so the piece can be detailed close up and cost little far off.
 7 pieces carry a far version: `birchModel`, `hedgeAshModel`, `ashModel`, `beechModel`, `hazelModel`, `hollyModel`, `snagModel`.
 
-68 kit modules, 352 pieces.
+69 kit modules, 356 pieces.
 
 ## Kits by thing
 
@@ -332,12 +332,24 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 ### Cables
 
-`src/world/kits/cables.ts`: Throttle and brake cables, wiring looms and hoses run through anchor points, as geometry for the model's own materials.
+`src/world/kits/cables.ts`: Throttle and brake cables, wiring looms, hoses and flat ribbons run through points, as geometry for the model's own materials.
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `cableGeometry` | A cable of radius `r` sagging through its anchors | anchors, r, { sag, steps, radial } |  |  | 1 | 300 | 1 | 33 |
 | `hoseGeometry` | A hose through its anchors, optionally ribbed, with a clamp at each end: rubber and steel in one group | anchors, r, { sag, steps, radial, ribbed, clamps, uvs } |  |  | 2 | 1,900 | 1 | 21 |
+| `ribbonGeometry` | A flat ribbon (webbing, a strap, a conveyor's belt) along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 2 |
+
+### Worn steel
+
+`src/world/kits/wornSteel.ts`: Painted steel left out for years, each big face on a part of a page of its own, and the bare rust, greyed black and rust runs that go with it.
+
+| Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
+| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| `paintPage` | A page of faded paint worn to primer and rust along each part's own edges | random, page, colour, wear |  |  | 1 | 12 | 1 | 1 |
+| `scaledRust` | Bare steel long gone to rust, one tile 1.2 m square | random |  |  | 1 | 2 | 1 | 1 |
+| `greyedBlack` | Black paint or perished rubber gone grey and dusty, one tile 1 m square | random |  |  | 1 | 2 | 1 | 1 |
+| `runsPage` | Rust run down from a pin, see-through between, `RUNS` different ones side by side | random |  |  | 1 | 2 | 1 | 1 |
 
 ### Number plates
 
@@ -399,7 +411,7 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 
 | Piece | What it is | Takes | Kinds | Far version | Draw calls | Triangles | Materials | Files |
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
-| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 50 |
+| `canvasTexture` | A repeating texture drawn by the function handed in, the start of every canvas texture the kits make | w, h, draw(ctx, w, h) |  |  | 1 | 2 | 1 | 51 |
 | `corrugatedTexture` | Corrugated sheet, rust running down from the laps and fixings; a tile is 1.2 m across and 3 m down | random, base colour, rust 0..1, and how strong the rust band at the foot is (0.6 of rust by default) |  |  | 1 | 2 | 1 | 6 |
 | `worldBox` | A box whose texture coordinates are in metres, so a texture repeats evenly on every face | w, h, d, tileU, tileV |  |  | 1 | 12 | 1 | 55 |
 
@@ -544,7 +556,6 @@ No pieces of its own: Pure fitting maths for laying belt webbing over a body: gu
 | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |
 | `buildSeatBelt` | A plain lap-and-diagonal belt with `stowed` and `worn` children (the worn one hidden) and its fixed loop, reel and buckle | name, { top, low, buckle, hip, lapOnly, mats } |  |  | 8 | 472 | 4 | 5 |
 | `buildBuckledBelt` | A three-point belt with woven stitched webbing, a steel tongue, D-loop, inertia reel and a buckle with its red button | name, { top, low, buckle, hip, faceZ, stowedRun, mats } |  |  | 19 | 2,505 | 7 | 1 |
-| `ribbonGeometry` | A flat ribbon of webbing along a path, its face turned towards `face`, optionally with UVs for the weave | points, width, thick, face, { uv } |  |  | 1 | 16 | 1 | 1 |
 | `seatBeltWornGeometry` | The worn webbing of a seat belt in the seat's own shape, before anyone is laid in it | { top, low, buckle, hip, lapOnly } |  |  | 1 | 224 | 1 | 1 |
 | `webbingMaterial` | The belt webbing's material: a dark grey twill with stitched edges, u across the strip and v along it | base colour |  |  | 1 | 2 | 1 | 6 |
 | `tongueGeometry` | The steel tongue plate with its webbing slot and latch hole, its top at y 0 and the plate hanging down | { w, h, t } |  |  | 2 | 548 | 1 | 0 |

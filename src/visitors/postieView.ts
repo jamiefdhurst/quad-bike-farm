@@ -13,7 +13,7 @@ import { MOVES, sampleMove, EMPTY_POSE, type Pose, type PoseHand } from '../npc/
 import { POSTIE } from '../world/postRound.ts';
 import { RolesToday, type RoleWeather } from '../npc/roles.ts';
 import { strapHalves, along, STRAP_OFF } from '../world/postieStrap.ts';
-import { ribbonGeometry } from '../vehicle/detail/belts.ts';
+import { ribbonGeometry } from '../world/kits/cables.ts';
 import { poseTorDoors } from '../vehicle/torModel.ts';
 import { poseCragBackDoor } from '../vehicle/cragModel.ts';
 import { part } from '../vehicle/part.ts';

@@ -9,7 +9,8 @@ import { TRACK } from './pitGrowth.ts';
 import { seeded, streamFor } from './propStreams.ts';
 import { boltsMesh } from './kits/fixings.ts';
 import { hoseGeometry, sweepGeometry } from './kits/cables.ts';
-import { RUNS, WORN, YELLOW, crazedGlass, dulledRod, greyedBlack, paintPage, ribbedLens, runsPage, scaledRust, sheet, type Page, type Rect } from './excavatorPaint.ts';
+import { WORN, YELLOW, crazedGlass, dulledRod, ribbedLens } from './excavatorPaint.ts';
+import { RUNS, greyedBlack, paintPage, runsPage, scaledRust, sheet, type Page, type Rect } from './kits/wornSteel.ts';
 import { oldPaintDraws } from './pitOldDraws.ts';
 
 type Mat = THREE.MeshStandardMaterial;
