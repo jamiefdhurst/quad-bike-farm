@@ -146,8 +146,12 @@ export interface RoadNetwork {
 }
 
 const DITCH_EASE = 2; // m past a gateway's opening that the ditch takes to come back to its full depth (#1016)
-const BAY_EASE = 2; // m past each end of a passing place that the ground laid level with it takes to ease back to the road's shoulder (#1016)
-const BAY_PUSH_EASE = 2; // m in from each end of a passing place that the hedge, and the ditch at its foot, take to swing out to the bay's full width
+/** The common is on Back Lane's west side as it runs south, which is side -1 (laneHedges.ts `sideOf`). */
+export const MOOR_SIDE = -1;
+/** m in from each end of a passing place that its tarmac takes to widen from the road's edge to the bay's full width (#1744). */
+export const BAY_TAPER = 3;
+/** m before each end of a passing place that the ground laid level for it, the hedge and the ditch at the hedge's foot start to swing out, all at their full width where the tarmac starts to (#1751). */
+export const BAY_SWING = 5;
 
 export const SURFACES: string[] = ['tarmac', 'stone', 'grass'];
 export const MARKINGS: string[] = ['dashed', 'solid', 'none'];
@@ -213,26 +217,29 @@ function gateOn(samples: RoadSample[], [x, z]: number[]): { s: number; side: num
   return { s: p.s, side: (x - p.x) * p.tz - (z - p.z) * p.tx >= 0 ? 1 : -1 };
 }
 
-/** m a passing place widens road `r` by on `side` at `s` m along: its full width along the bay, easing back to none over BAY_EASE past each end. */
-function bayWidening(r: Pick<Road, 'bays'>, s: number, side: number): number {
-  let w = 0;
-  for (const b of r.bays) {
-    if (b.side !== side) continue;
-    const past = Math.abs(s - b.s) - b.length / 2;
-    if (past < BAY_EASE) w = Math.max(w, b.bay * (1 - smoothstep(0, BAY_EASE, past)));
-  }
-  return w;
+/**
+ * The one curve everything round a passing place follows (#1744): how far out, 0 to 1 of the bay's depth, at `s` m along, rising smoothly from nothing
+ * `before` m before each end over `over` m. The tarmac takes it inside the bay's length (`bayWidening`), the ground, the hedge and the ditch ahead of it (`bayPush`).
+ */
+export function bayCurve(b: Pick<PassingBay, 's' | 'length'>, s: number, before: number, over: number): number {
+  return smoothstep(0, over, b.length / 2 + before - Math.abs(s - b.s));
 }
 
-/** m the hedge on `side` of road `road`, and the ditch at its foot, are pushed out by a passing place at `s` m along: easing out over BAY_PUSH_EASE inside each end of the bay. */
+/** How far out, in m, the deepest passing place on `side` of `road` is at `s` m along, on the curve `before` and `over` give. */
+function bayReach(road: Pick<Road, 'bays'>, s: number, side: number, before: number, over: number): number {
+  let out = 0;
+  for (const b of road.bays) if (b.side === side) out = Math.max(out, b.bay * bayCurve(b, s, before, over));
+  return out;
+}
+
+/** m a passing place's tarmac widens `road` by on `side` at `s` m along: nothing at the bay's two ends, its full width BAY_TAPER m in from them. */
+export function bayWidening(road: Pick<Road, 'bays'>, s: number, side: number): number {
+  return bayReach(road, s, side, 0, BAY_TAPER);
+}
+
+/** m the ground laid level with the road, the hedge on `side` of it and the ditch at the hedge's foot are all pushed out by a passing place at `s` m along: full along the bay's whole length, easing out over the BAY_SWING m before it. */
 export function bayPush(road: Pick<Road, 'bays'>, s: number, side: number): number {
-  let off = 0;
-  for (const b of road.bays) {
-    if (b.side !== side) continue;
-    const into = Math.min(s - (b.s - b.length / 2), b.s + b.length / 2 - s);
-    if (into > 0) off += b.bay * Math.min(1, into / BAY_PUSH_EASE);
-  }
-  return off;
+  return bayReach(road, s, side, BAY_SWING, BAY_SWING);
 }
 
 function buildRoad(def: RoadDef, step: number, cell: number): Road {
@@ -602,13 +609,13 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
     if (t < 1 && bays) {
       for (const bi of bays) {
         const p = r.bays[bi];
-        const dx = x - p.x;
-        const dz = z - p.z;
-        const out = (dx * p.tz - dz * p.tx) * p.side; // metres out to the bay's side of the middle
-        if (out < 0) continue; // the other side is the road's own
-        const dAlong = Math.max(Math.abs(dx * p.tx + dz * p.tz) - p.length / 2, 0);
-        const dOut = Math.max(out - (r.halfWidth + p.bay), 0);
-        t = Math.max(t, 1 - smoothstep(0, EDGE * 2, Math.hypot(dAlong, dOut)));
+        const at = nearestOn(r, x, z, null, r.halfWidth + p.bay + 2 * EDGE);
+        if (!at || (at.across >= 0 ? 1 : -1) !== p.side) continue; // the other side is the road's own
+        const k = bayCurve(p, at.s, 0, BAY_TAPER);
+        if (k <= 0) continue;
+        // Its soft edge runs out from the road's own at the bay's ends to all outside the tarmac where the bay is at its full width.
+        const edge = r.halfWidth + p.bay * k - EDGE * (1 - k);
+        t = Math.max(t, 1 - smoothstep(edge, edge + 2 * EDGE, at.d));
       }
     }
     return t;
@@ -770,7 +777,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       }
       const n = nearestOn(r, x, z, r.level.lead ?? null, kPad > 0 ? Infinity : r.halfWidth + shoulder + (r.passing ? r.passing.bay : 0));
       // A passing place is laid level with the road across its width, so its outer edge is not tipped up the bank or down into the ditch (#1016).
-      const wide = n && n.d > r.halfWidth && r.bays.length ? bayWidening(r, n.s, n.across >= 0 ? 1 : -1) : 0;
+      const wide = n && n.d > r.halfWidth && r.bays.length ? bayPush(r, n.s, n.across >= 0 ? 1 : -1) : 0;
       let k = n ? 1 - smoothstep(0, shoulder, n.d - r.halfWidth - wide) : 0;
       if (kPad > k) k = kPad;
       if (k <= 0) continue;
@@ -804,8 +811,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
    * (layout.landform), so on a road running north to south it is the east side, and where the road turns east to west there is no low side and no ditch,
    * fading out between a quarter and a half turn. It is piped under each gateway on its side (none across the gate's opening, `GATE_HALF` either side
    * of its middle, back to its full depth over DITCH_EASE m beyond), and pushed out by a passing place's width round the bay, staying at the hedge's foot
-   * as the hedge swings out (`bayPush`); where that leaves it nearer a bay's level ground than it runs to the road's edge elsewhere, at the bay's two
-   * ends, it shallows as if piped, so neither a gateway, a bay nor the hedge is cut (#1016).
+   * as the hedge swings out and as far from the level ground, which swings out with them (`bayPush`), so neither a gateway, a bay nor the hedge is cut (#1016, #1751).
    */
   function ditchAt(x: number, z: number): number {
     let cut = 0;
@@ -825,9 +831,7 @@ export function createRoads(defs: RoadDef[], { step = 1, cell = GRID_CELL }: { s
       const centre = r.halfWidth + r.ditch.centre + bayPush(r, n.s, side);
       const k = 1 - smoothstep(0, r.ditch.half, Math.abs(n.d - centre));
       if (k <= 0) continue;
-      // How far its near side is from the level ground (the carriageway and any bay), against how far it is from the road's edge on a plain stretch.
-      const clear = centre - r.ditch.half - (r.halfWidth + bayWidening(r, n.s, side));
-      let open = smoothstep(0, r.ditch.centre - r.ditch.half, clear);
+      let open = 1;
       for (const g of r.gateAt) if (g.side === side) open = Math.min(open, smoothstep(GATE_HALF, GATE_HALF + DITCH_EASE, Math.abs(n.s - g.s)));
       cut = Math.max(cut, r.ditch.depth * k * lowness * open);
     }

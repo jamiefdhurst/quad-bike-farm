@@ -2,10 +2,10 @@
 // lane's two ends, broken where a gate or the footpath's stile is, and pushed back where a passing place widens the road, so the bay is clear.
 // `laneHedgeRuns` says where hedge is and is not, `laneHedgePoint` where it stands at a distance along; props.ts lays blocks along each run.
 
-import { pointAt, bayPush, GATE_HALF, type Road, type RoadPoint } from './roads.ts';
+import { pointAt, bayPush, GATE_HALF, MOOR_SIDE, type Road, type RoadPoint } from './roads.ts';
 import { sAlong, footpathSide } from './laneSigns.ts';
 
-export { GATE_HALF }; // the gate's opening lives with the road, whose ditch is piped under it (#1016)
+export { GATE_HALF, MOOR_SIDE }; // the gate's opening lives with the road, whose ditch is piped under it (#1016), and the common's side with it, for the signs across from it (#1752)
 
 /** m of the road's two ends with no hedge, so the junction with the lane is open. */
 export const JUNCTION_OPEN = 9;
@@ -129,8 +129,6 @@ export function laneGates(road: Pick<Road, 'gates' | 'gateAt'>): Array<{ id: str
   return (road.gates ?? []).map((g, i) => ({ id: g.id, s: road.gateAt[i].s, side: road.gateAt[i].side }));
 }
 
-/** The common is on the lane's west side as it runs south, which is side -1 (laneHedges.js `sideOf`). */
-export const MOOR_SIDE = -1;
 export const BRIDLE_GATE_OFFSET = 3.2; // m along the lane from a cattle grid to its bridle gate, outside the unhedged stretch
 export const BRIDLE_HALF = 0.85; // m either side of a bridle gate's middle that the hedge leaves open: the leaf and a post each side
 
