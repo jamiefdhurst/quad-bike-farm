@@ -134,7 +134,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `addPieces` | Puts gate pieces into a `Parts` (or anything with `add`), each in its role's material, turned and moved into place | target, mats, pieces, x, y, z, yaw |  |  | 1 | 36 | 1 | 10 |
 | `gatePost` | A gate post as a group of meshes, standing at its origin | kind, mats, { w, h, sink, mid, tile, cap, side } | precast, stone, timber, gritstone, bridle, square, capped, pier |  | 3 | 76 | 1 | 3 |
 | `gateLeaf` | A gate leaf as a group of meshes, its hinge end at the origin and running along +x | kind, len, mats, { dir, latch } | five-bar, field, yard, steel, garden |  | 11 | 132 | 1 | 5 |
-| `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 2 |
+| `chamferedPostGeometry` | A square post with chamfered edges, its texture to scale | w, h, chamfer, tile |  |  | 1 | 28 | 1 | 3 |
 | `buildBridleGate` | A bridle gate between two iron-capped timber posts, swung shut, its length along z | random |  |  | 6 | 1,824 | 2 | 2 |
 
 ### Ground
@@ -193,7 +193,7 @@ No pieces of its own: only shapes: each animal is a piece of its own kit.
 | `leafCrown` | A tree's crown of leaf sprays filling clumps round its boughs' ends, lit as the crown's outside, darker within, with no solid mass in it (the ash's and the alders') | random, kind, clumps, { cards, size, flat, leaf } | ash, alder |  | 1 | 640 | 1 | 1 |
 | `twigSprays` | Leaf sprays growing from a tree's twigs, each with its foot on one and reaching out of the crown, lit as the crown's outside (the oaks') | random, kind, twigs, { cards, size, leaf } |  |  | 1 | 240 | 1 | 2 |
 | `plantMaterial` | The plants' material: the atlas cut out, both faces, tinted by vertex colour | nothing |  |  | 1 | 288 | 1 | 16 |
-| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 13 |
+| `strip` | One textured strip of a plant, bowing over, from its foot at the origin | { x, z, y, yaw, len, width, lean, droop, segs, col, taper, shade } |  |  | 1 | 8 | 1 | 14 |
 | `reedModel` | A clump of common reed with plumes and dead stalks, about 1.6 m | random, { height, blades, seeds, dead } |  |  | 1 | 264 | 1 | 2 |
 | `rushModel` | A clump of rushes, the Moor's with its flowers on its stems | random, { height, stems, onStem } | river, moor |  | 1 | 460 | 1 | 4 |
 | `sedgeModel` | A clump of sedge | random, { height, blades } |  |  | 1 | 252 | 1 | 3 |
@@ -462,6 +462,9 @@ No pieces of its own: A look over the ground, not a thing: the stone kit's hardc
 | `reflectorPostTexture` | A roadside reflector post | random |  |  | 1 | 2 | 1 | 1 |
 | `shopGoodsMaterial` | What the shop sells outside, off one sheet, tinted by its vertices | the sheet |  |  | 1 | 2 | 1 | 2 |
 | `reflectiveTapeTexture` | Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along | kind (hazard or white) |  |  | 1 | 2 | 1 | 2 |
+| `hazardTapeMaterial` | The red and white tape as one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
+| `depthScaleTexture` | A ford post's depth scale, 0.25 to 1.0 m, and the grime, flakes and algae on it, see-through over the post's own paint | random |  |  | 1 | 2 | 1 | 0 |
+| `depthScaleMaterial` | The depth scale and grime as one shared material | nothing |  |  | 1 | 288 | 1 | 1 |
 | `worksSignTexture` | A works sign: the operator's name and notices on a board | random, operator, lines |  |  | 1 | 2 | 1 | 1 |
 | `privatePlateTexture` | A small private plate for a gate | random, lines |  |  | 1 | 2 | 1 | 1 |
 | `postboxTexture` | A postbox face, the whole face one tile: a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering | random |  |  | 1 | 2 | 1 | 1 |

@@ -14,6 +14,8 @@
     "stain"
   ],
   "allowed": [
+    { "file": "src/world/riverCrossing.ts", "name": "buildCrossingPosts", "why": "the river crossing's depth posts put together from the kit's chamfered post (kits/gates.ts), its painted timber, its tape and its depth scale; cuts no post of its own (#1676)" },
+    { "file": "src/world/riverCrossing.ts", "name": "postStance", "why": "how far off true such a post stands, as numbers; builds nothing (#1676)" },
     { "file": "src/world/laneGateProps.ts", "name": "buildLaneGate", "why": "Back Lane's gate put together from the kit's latched five-bar leaf, hooks, catch and chamfered post (kits/gates.ts), with its chain, twine, stone and nettles from theirs (#1747)" },
     { "file": "src/world/laneGateProps.ts", "name": "weatheredPost", "why": "the kit's square post (kits/gates.ts) shaded up its height, for the lane's gates and the footpath's fingerpost; cuts no post of its own (#1753)" },
     { "file": "src/world/laneGateProps.ts", "name": "fieldGatepost", "why": "the same post at the size a pair of steel leaves hangs on (#1756)" },

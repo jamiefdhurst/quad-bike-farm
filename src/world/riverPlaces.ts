@@ -86,7 +86,6 @@ export function riffleFoam(brook: Brook | null | undefined, heightAt: (x: number
   });
 }
 
-/** m: half the square section of a river gate's post (riverProps.ts builds them 26 cm). */
 /** 0..1, smooth and the same every time, for ragged edges and bare patches: patches a metre or two across. */
 const patchy = (x: number, z: number): number => 0.5 + 0.22 * Math.sin(x * 2.1 + z * 1.3) + 0.16 * Math.sin(x * 4.7 - z * 3.1 + 1.7) + 0.12 * Math.sin(x * 9.3 + z * 7.9 + 0.6);
 const ease = (a: number, b: number, v: number): number => {
@@ -156,6 +155,7 @@ function barPlaces(brook: Brook, clear: (x: number, z: number) => boolean): { ba
 }
 
 export const RIVER_GATE_POST = 0.13;
+/** m: half the square section of a river gate's post (riverProps.ts builds them 26 cm). */
 
 /**
  * Where a post of the fence stands against the north post of the river gate at `x`, on its `side` (-1 west, 1 east): the gate fills its boundary's own gap there

@@ -879,6 +879,96 @@ export function reflectiveTapeTexture(kind = 'hazard'): Texture {
 }
 
 /**
+let hazardTape: MeshStandardMaterial | null = null;
+/** Red and white tape round a post for the lamps, one shared material. Never change or dispose of it. */
+export function hazardTapeMaterial(): MeshStandardMaterial {
+  hazardTape ??= new MeshStandardMaterial({ map: reflectiveTapeTexture('hazard'), roughness: 0.35 });
+  return hazardTape;
+}
+
+/**
+ * The page a depth post is worn and marked with (`depthScaleTexture`), `columns` side by side, each a post's face wide and `high` m tall: the `scale`, whose foot is
+ * nought and whose marks end at `marks` m; the `wet` grime, with the water's line `waterAt` m up it; and the `dry` grime of a post on the bank, from its foot.
+ */
+export const DEPTH_SCALE = { columns: 3, scale: 0, wet: 1, dry: 2, high: 1.6, marks: 1.04, waterAt: 0.6, every: 0.25 };
+
+/**
+ * A ford post's depth scale and the years on it (#1676), see-through over the post's own white timber: a black bar every 0.25 m with its depth under it in the
+ * road signs' figures, some of the paint gone from them; grime thickening to the foot, flakes with the grey wood showing; and on a post in the water a
+ * dark wet line with algae below it.
+ */
+export function depthScaleTexture(random: () => number): Texture {
+  const D = DEPTH_SCALE;
+  return canvasTexture(384, 768, (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+    ctx.clearRect(0, 0, w, h);
+    const cw = w / D.columns;
+    const m = h / D.high;
+    const face = 0.076; // m across, the post's flat between its worn edges
+    const across = cw / face;
+    const y = (up: number): number => h - up * m;
+    ctx.fillStyle = '#111111';
+    for (let n = 1; n * D.every < D.marks; n++) {
+      const up = n * D.every;
+      const words = up === 0.5 ? '0.5' : up === 1 ? '1.0' : up.toFixed(2);
+      ctx.fillRect(D.scale * cw, y(up + 0.011), cw, 0.022 * m);
+      // The figures are laid out in the post's own metres and stretched to the page's column with it.
+      const sw = Math.min(0.0085, 0.07 / wordsWide('0.25')); // all one size, the longest's
+      ctx.save();
+      ctx.scale(across / m, 1);
+      paintWords(ctx, [{ text: words, x: face / 2 - (wordsWide(words) / 2) * sw, y: up - 0.03 - 5.6 * sw, sw, colour: '#111111' }], (x) => x * m, y, m);
+      ctx.restore();
+      ctx.fillStyle = '#111111';
+    }
+    // Where the black has worn through to the white.
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 260; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.3 + random() * 0.6})`;
+      ctx.fillRect(D.scale * cw + random() * cw, random() * h, 1 + random() * 2, 2 + random() * 9);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (const column of [D.wet, D.dry]) {
+      const x0 = column * cw;
+      const foot = column === D.wet ? D.waterAt : 0;
+      const wash = (from: number, to: number, a: string, b: string): void => {
+        const g = ctx.createLinearGradient(0, y(from), 0, y(to));
+        g.addColorStop(0, a);
+        g.addColorStop(1, b);
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, y(to), cw, (to - from) * m);
+      };
+      wash(foot, foot + 0.55, 'rgba(84,72,50,0.72)', 'rgba(92,82,62,0)'); // splashed and grimed from the foot up
+      wash(foot + 0.05, foot + 0.9, 'rgba(120,114,96,0.3)', 'rgba(120,114,96,0)'); // chalky and dull all the way up
+      for (let i = 0; i < 46; i++) { // runs of dirt down it
+        const [x, top, len] = [x0 + random() * cw, foot + random() ** 1.5 * 1.1, 0.06 + random() * 0.3];
+        ctx.fillStyle = `rgba(70,62,46,${0.08 + random() * 0.16})`;
+        ctx.fillRect(x, y(top + len), 1 + random() * 3, len * m);
+      }
+      for (let i = 0; i < 34; i++) { // the paint flaked off to the grey wood, longer than it is wide as the grain lifts it, more of it low down
+        const [x, up, tall, wide] = [x0 + random() * cw * 0.94, foot + random() ** 1.6 * 1.25, 8 + random() * 36, 2 + random() * 7];
+        ctx.fillStyle = `rgb(${112 + random() * 24},${100 + random() * 22},${82 + random() * 18})`;
+        for (let k = 0; k < 4; k++) ctx.fillRect(Math.min(x0 + cw - wide, x + (random() - 0.5) * wide), y(up) + (k * tall) / 4, wide * (0.5 + random() * 0.6), tall / 4 + 1);
+        ctx.fillStyle = 'rgba(52,44,34,0.5)';
+        ctx.fillRect(x + wide * 0.4, y(up), 1, tall);
+      }
+      if (column !== D.wet) continue;
+      wash(0, D.waterAt + 0.015, 'rgba(44,52,26,0.97)', 'rgba(62,76,34,0.9)'); // algae, all that is under the water
+      wash(D.waterAt + 0.01, D.waterAt + 0.13, 'rgba(40,40,26,0.88)', 'rgba(70,64,44,0.12)'); // and the wet over it, where the ripples reach
+      for (let i = 0; i < 90; i++) { // slime hanging in strings from just over the line
+        const [x, top, len] = [x0 + random() * cw, D.waterAt + random() * 0.07, 0.05 + random() * 0.3];
+        ctx.fillStyle = random() < 0.5 ? 'rgba(84,104,42,0.55)' : 'rgba(34,40,20,0.5)';
+        ctx.fillRect(x, y(top), 1 + random() * 3, len * m);
+      }
+    }
+  });
+}
+
+let depthScale: MeshStandardMaterial | null = null;
+/** `depthScaleTexture` as one shared material, laid over a post's own paint. Never change or dispose of it. */
+export function depthScaleMaterial(): MeshStandardMaterial {
+  depthScale ??= new MeshStandardMaterial({ map: depthScaleTexture(streamFor('depthScale')), roughness: 0.85, transparent: true, depthWrite: false });
+  return depthScale;
+}
+
  * An old works-entrance board gone faded (#1002): the operator's name white on a washed-out blue band, `lines` under it in black and the last in red
  * on a cream face gone chalky, rust weeping from the four fixings, lichen at the foot and the paint flaking at the edges. 512 by 341, the board's 3:2.
  */
@@ -1209,6 +1299,9 @@ export const KIT: Kit = {
     { name: 'shopGoodsMaterial', about: 'What the shop sells outside, off one sheet, tinted by its vertices', takes: 'the sheet', sample: () => tinted(panelOf(noticeTexture(sampleRandom(), 'FOR SALE', 4), 0.6)) },
     { name: 'reflectiveTapeTexture', about: 'Reflective tape, red and white hazard bars or plain white, one tile 0.4 m along', takes: 'kind (hazard or white)', sample: () => panelOf(reflectiveTapeTexture(), 0.4) },
     { name: 'worksSignTexture', about: 'A works sign: the operator\'s name and notices on a board', takes: 'random, operator, lines', sample: () => panelOf(worksSignTexture(sampleRandom(), 'NORTHFIELD STONE', ['ALL VISITORS REPORT TO THE OFFICE', 'HARD HATS BEYOND THIS POINT']), 1.2) },
+    { name: 'hazardTapeMaterial', about: 'The red and white tape as one shared material', takes: 'nothing', sample: () => materialBall(hazardTapeMaterial()) },
+    { name: 'depthScaleTexture', about: 'A ford post\'s depth scale, 0.25 to 1.0 m, and the grime, flakes and algae on it, see-through over the post\'s own paint', takes: 'random', sample: () => panelOf(depthScaleTexture(sampleRandom()), 1.6) },
+    { name: 'depthScaleMaterial', about: 'The depth scale and grime as one shared material', takes: 'nothing', sample: () => materialBall(depthScaleMaterial()) },
     { name: 'privatePlateTexture', about: 'A small private plate for a gate', takes: 'random, lines', sample: () => panelOf(privatePlateTexture(sampleRandom(), ['PRIVATE', 'NO ENTRY']), 0.6) },
     { name: 'postboxTexture', about: 'A postbox face, the whole face one tile: a lamp box on a post at a drive end, red cast iron with its slot, plate and cast lettering', takes: 'random', sample: () => panelOf(postboxTexture(sampleRandom()), 0.4) },
     { name: 'heightPlateTexture', about: 'A height barrier\'s plate with its limit', takes: 'text', sample: () => panelOf(heightPlateTexture('2.1m'), 0.5) },
