@@ -75,6 +75,33 @@ export function secondLegs(headX: number): number[] {
   return legs;
 }
 
+/** The first conveyor's tail under the crusher and its head over the screen, [x, y] in the plant's frame: the top of its belt. */
+export const FIRST_CONVEYOR = { tail: [0.3, 0.75], head: [5.4, 2.55] };
+
+/** m: a conveyor's frame as you and a quad meet it, off the top of its belt: how far under it the return run and its rollers reach, its sides' tops and half its width; and how far up it is solid, its underside this high over the pad. */
+const CONVEYOR_SOLID = { under: 0.48, over: 0.08, half: 0.52, clear: 2.3, step: 0.55 };
+
+/**
+ * A conveyor's colliders (#1594), `[x, y, z, half x, half y, half z]` in the plant's frame: a run of boxes stepped along it from its tail at `a` towards its
+ * head at `b`, until its underside is well over your head and you walk under it. The model and the placement list both take them from here.
+ */
+export function conveyorBoxes(a: readonly number[], b: readonly number[]): number[][] {
+  const C = CONVEYOR_SOLID;
+  const slope = (b[1] - a[1]) / (b[0] - a[0]);
+  const from = a[0] - 0.2;
+  const n = Math.ceil((b[0] - from) / C.step);
+  const long = (b[0] - from) / n;
+  const out: number[][] = [];
+  for (let i = 0; i < n; i++) {
+    const x0 = from + i * long;
+    const low = a[1] + slope * (x0 - a[0]) - C.under;
+    if (low > C.clear) break;
+    const high = a[1] + slope * (x0 + long - a[0]) + C.over;
+    out.push([x0 + long / 2, (low + high) / 2, 0, long / 2, (high - low) / 2, C.half]);
+  }
+  return out;
+}
+
 /**
  * Where the plant's legs and posts stand on their footings (#1003), in its frame, for the weeds that grow round them: the hopper's four legs, the tail
  * posts and trestles of the first conveyor, the screen's posts, the second conveyor's trestles and the generator skid's corners (on the side

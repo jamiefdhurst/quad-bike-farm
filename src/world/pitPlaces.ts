@@ -3,7 +3,7 @@
 // making each one's materials (which draw from the same stream) where `makers` says; the placement list (farmPlacement.ts) deals the same with those
 // draws taken by `skippedMakers`, so it has the very things the builder stands (tests/pitListDealt.test.js).
 
-import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
+import { plantSite, plantPoint, plantFootprints, excavatorFootprint, inPlantsWay, secondLegs, conveyorBoxes, FIRST_CONVEYOR, EXCAVATOR_BOXES, PLANT, type PlantSite } from './plantSite.ts';
 import { KEPT, meets, stepClear, type Footprint } from './pitWay.ts';
 import { CONTAINER_SIZE, HARDSTANDING, framePoint, excavatorGrowth, drumWeeds, containerDressing } from './pitGrowth.ts';
 import { relicScrub, scrubOk } from './pitScrub.ts';
@@ -377,7 +377,7 @@ export const FENCE_SPAN_HALF = 0.07;
 
 /**
  * Everything buildSite stands with a collider, from its deal (#1229): each span of the fence that has its wire, the container, the plant's pad and the
- * second conveyor's trestles off it, the cabin, the excavator, the stack of tyres, the drums upright and on their sides and the tyre rolled off, and the
+ * second conveyor's trestles off it, both conveyors as far up as they are solid, the cabin, the excavator, the stack of tyres, the drums upright and on their sides and the tyre rolled off, and the
  * dead trees; and with no collider, the loose tyres, the pallet and the cabin's bucket, chair and table.
  */
 export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing[] {
@@ -398,6 +398,8 @@ export function pitSiteThings(deal: PitSiteDeal, owner: string | null): KitThing
     inFrame(p, p.turn, 'prop', "the Old Pit plant's pad",[[(PLANT.padX0 + PLANT.padX1) / 2, 0, (PLANT.padX1 - PLANT.padX0) / 2, PLANT.padHz]]);
     const off = secondLegs(p.headX).filter((x) => x + 0.2 > PLANT.padX1);
     inFrame(p, p.turn, 'prop', "a trestle of the pit plant's conveyor", off.flatMap((x) => [-1, 1].map((sz) => [x, sz * 0.75, 0.2, 0.22])));
+    const belts = [conveyorBoxes(FIRST_CONVEYOR.tail, FIRST_CONVEYOR.head), conveyorBoxes([PLANT.tailX, PLANT.tailY], [p.headX, p.headY])]; // as far up as they are solid (#1594)
+    belts.forEach((run, i) => inFrame(p, p.turn, 'prop', `the pit plant's ${i ? 'long' : 'short'} conveyor`, run.map(([x = NaN, , z = NaN, hx = NaN, , hz = NaN]) => [x, z, hx, hz])));
   }
   if (deal.cabin) {
     const { at, turn } = deal.cabin;
