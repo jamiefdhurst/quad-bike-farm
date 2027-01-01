@@ -18,6 +18,8 @@ import { junctionSites, junctionFittings, junctionBreaks, directionSignsOf, plac
 import * as signs from './roadSigns.ts';
 import { printSigns, standSign, standFlag, joinSigns, signModel, type SignParts } from './directionSigns.ts';
 import * as furniture from './roadFurniture.ts';
+import { buildGritBin } from './gritBin.ts';
+import { groundAbout } from './pitLitter.ts';
 import { busStopFlag } from './kits/streetFurniture.ts';
 import type { BuildContext } from './buildContext.ts';
 
@@ -53,7 +55,6 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
   // The junctions' furniture.
   const proto: Partial<Record<string, () => THREE.Group>> = {
     giveWay: () => signs.buildGiveWaySign(),
-    gritBin: () => furniture.buildGritBin(),
     gritHeap: () => furniture.buildGritHeap(),
   };
   const fittings = junctionFittings(junctionSites(net, layout.junctions));
@@ -75,7 +76,7 @@ export function buildARoadProps(c: BuildContext): { group: THREE.Group, hedgeSwa
     }
     const obj = f.kind === 'fingerpost'
       ? signs.buildFingerpostArms(random, [{ lines: f.lines, yaw: 0 }])
-      : made(proto[f.kind], f.kind);
+      : f.kind === 'gritBin' ? buildGritBin({ id: f.site, ground: groundAbout(heights.heightAt, f, SIGN_FOOT) }) : made(proto[f.kind], f.kind);
     obj.position.set(f.x, heights.heightAt(f.x, f.z) - SIGN_FOOT, f.z);
     obj.rotation.y = f.yaw;
     group.add(obj);
