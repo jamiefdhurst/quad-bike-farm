@@ -193,7 +193,7 @@ describe('a sedge\'s flower stems (#2300)', () => {
             return Math.max(...across) - Math.min(...across);
           });
           expect(Math.min(...widths), `seed ${seed}, piece ${piece}`).toBeGreaterThan(0.85 * Math.max(...widths));
-          expect(Math.min(...widths)).toBeGreaterThan(0.006);
+          expect(Math.min(...widths)).toBeGreaterThan(0.004);
         }
       }
       expect(stems).toBeGreaterThanOrEqual(2);

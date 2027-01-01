@@ -1722,7 +1722,7 @@ export function sedgeModel(random: Random, { height = 0.8, blades = 20 }: { heig
   for (let i = 0; i < n; i++) {
     const yaw = random() * Math.PI * 2;
     const h = height * (1 + random() * 0.3);
-    parts.push(flowerStem({ yaw, len: h, across: 0.011, lean: 0.12, droop: 0.15 }));
+    parts.push(flowerStem({ yaw, len: h, across: 0.007, lean: 0.12, droop: 0.15 }));
     // The flower head, a slim spike pointed at both ends, carrying on the way the stem's end is going from just under the end of it (`alongStrip` at this lean and droop).
     const tip = new THREE.LatheGeometry([new THREE.Vector2(0, -0.015), new THREE.Vector2(0.0085, 0.018), new THREE.Vector2(0, 0.075)], 4);
     tip.rotateZ(-0.59);
