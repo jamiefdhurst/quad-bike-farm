@@ -3,7 +3,7 @@ import { LAYOUT } from '../src/world/layout.ts';
 import { createTerrainHeight } from '../src/world/terrainHeight.ts';
 import { createFields } from '../src/world/fields.ts';
 import { createRiver } from '../src/world/river.ts';
-import { riversidePlaces } from '../src/world/riverPlaces.ts';
+import { riversidePlaces, gravelOpacity, rutOpacity } from '../src/world/riverPlaces.ts';
 import { Track } from '../src/world/track.ts';
 import { farmMapFeatures } from '../src/hud/farmMap.ts';
 import { createHost } from '../src/console/gameHost.ts';

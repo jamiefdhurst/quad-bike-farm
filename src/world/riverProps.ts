@@ -171,7 +171,10 @@ function rutTexture() {
   });
 }
 
-/** The crossing's two ruts (riverPlaces.js `ruts`): strips laid on the ground and the bed from the top of the north landing to the top of the south one. */
+/** The points across a rut, -1 to 1, where how much of it shows is set (`rutOpacity`). */
+const RUT_ACROSS = [-1, -0.5, 0.5, 1];
+
+/** The crossing's two ruts (riverPlaces.js `ruts`): strips laid on the ground and the bed from the top of the north landing to the top of the south one, biting in and fading out at both (#1677). */
 function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'heightAt'>): THREE.Mesh {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -185,7 +188,8 @@ function rutMesh(ruts: RiversidePlaces['ruts'], heights: Pick<TerrainHeight, 'he
       for (const across of RUT_ACROSS) {
         const x = r.x + wobble + (across * r.width) / 2;
         pos.push(x, heights.heightAt(x, z) + 0.015, z);
-        uv.push(side < 0 ? 0 : 1, z / 1.6);
+        uv.push((across + 1) / 2, z / 1.6);
+        colour.push(1, 1, 1, rutOpacity(x, z, across, Math.min(z - r.from, r.to - z)));
       }
       if (i < n) {
         const a = base + i * 2;
@@ -228,6 +232,7 @@ function buildRiversideCover(
   const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
   for (const [name, geo, spots, colour, sink] of kinds) {
     if (!spots.length) continue;
+    ['barTufts', tussockModel(bars), places.barTufts, () => tint(0.18 + bars() * 0.05, 0.12 + bars() * 0.2, 0.7 + bars() * 0.2), 0.02], // on the gravel bars (#1678)
     const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
     scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: name === 'cowpats' ? solid : material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
@@ -371,6 +376,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
     for (let i = 0; i < cols; i++) {
       const a = r * (cols + 1) + i;
       const b = a + cols + 1;
+      gcol.push(1, 1, 1, shaped ? gravelOpacity(x, z, Math.min(i, cols - i) * ((2 * w) / cols), ends - Math.abs(dz), Math.min(1, up)) : 1);
       gidx.push(a, b, a + 1, a + 1, b, b + 1);
     }
   }

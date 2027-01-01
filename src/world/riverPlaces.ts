@@ -35,11 +35,11 @@ export interface RiversidePlaces {
   bankSedge: RiversidePlant[];
   brookReeds: Array<RiversidePlant & { kind: string }>;
   stones: RiversidePlant[];
-  ruts: Array<{ x: number; from: number; to: number; width: number }>;
   /** The cobbles and the grass on the gravel bars, from their own stream (`barPlaces`, #1678). */
   barStones: RiversidePlant[];
   barTufts: RiversidePlant[];
   tussocks: RiversidePlant[];
+  ruts: Array<{ x: number; from: number; to: number; width: number }>;
   thistles: RiversidePlant[];
   docks: RiversidePlant[];
   dung: RiversidePlant[];
@@ -426,5 +426,7 @@ export function riversidePlaces(
   const ford = brook.ford?.();
   const offFord = (p: { x: number; z: number }): boolean => !ford || Math.abs(p.x - ford.x) >= ford.reach + 1 || Math.abs(p.z - ford.z) >= ford.half + (ford.back ?? NaN) + 1;
   const banks = brookBanks(brook, track);
-  return { rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), bankRushes: banks.rushes, bankSedge: banks.sedge, brookReeds: brookReeds.filter(offFord), stones, ruts, tussocks, thistles, docks, dung, fence: brookFence(layout, brook, roads) };
+  // The gravel bars' (#1678): off the crossing's landings, the cattle's drinking places, the farm bridge and any track or path.
+  const bars = barPlaces(brook, (x, z) => !byCrossing(x, 1) && !nearDrink(x, Math.sign(z - brook.zAt(x)) || 1, 4) && !byBridge(x) && !track(x, z) && !kept(x, z));
+  return { ...bars, rushes: rushes.filter(offFord), sedge: sedge.filter(offFord), bankRushes: banks.rushes, bankSedge: banks.sedge, brookReeds: brookReeds.filter(offFord), stones, ruts, tussocks, thistles, docks, dung, fence: brookFence(layout, brook, roads) };
 }
