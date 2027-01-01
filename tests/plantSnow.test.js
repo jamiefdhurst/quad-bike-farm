@@ -1,10 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { coatMaterial, plantSnowShare, snowPlant, snowUniforms, PLANT_SNOW } from '../src/world/snowCoat.ts';
 import { coatedStandIn } from '../src/world/snowCoatView.ts';
 import { beddingMaterial, litFromAbove, plantMaterial, weedMaterial, moorPlantMaterial, treeLeafMaterial } from '../src/world/kits/nature.ts';
 import { plantsMaterial } from '../src/world/laneGardenProps.ts';
 import { plantMaterial as woodPlantMaterial } from '../src/world/woodPlants.ts';
+import { fakeCanvas } from './helpers/vehicleModels.js';
+import { buildOne } from './helpers/pitHillWood.js';
 
 // Snow on a plant lit by normals that are leaned up. Read as the way a leaf faces, they turned a whole weed white under the first dusting.
 
@@ -63,6 +65,20 @@ describe('the plant\'s snow shader', () => {
       expect(fs).toContain(`vSnowPos * ${PLANT_SNOW.leaf.toFixed(3)}`);
       expect(fs).not.toContain('float snowUp =');
     }
+  });
+  it('is laid on the blades by the pit\'s pond, in its field, by the river and in Brook Meadow, and not on the cowpats', () => {
+    vi.stubGlobal('document', { createElement: () => fakeCanvas() });
+    const marked = new Map();
+    for (const name of ['buildQuarry', 'buildHill']) {
+      buildOne(name).scene.traverse((o) => {
+        if (o.isInstancedMesh) marked.set(o.name || o.parent.name, o.material.userData.snowPlant === true);
+      });
+    }
+    vi.unstubAllGlobals();
+    for (const name of ['pit-reeds', 'pit-rushes', 'pit-sedge', 'pit-grass', 'pit-birch', 'pit-tussock', 'pit-thistle', 'reeds-tall', 'reeds-mid', 'reeds-rush', 'rushes', 'sedge', 'meadowTussocks', 'brookRushes', 'brookSedge']) {
+      expect(marked.get(name), name).toBe(true);
+    }
+    expect(marked.get('cowpats')).toBe(false);
   });
   it('leaves the trees\' crowns, the plain plants, and the gardens\' soil and a cloth lit from above with the coat they had', () => {
     for (const m of [treeLeafMaterial('oak'), plantMaterial(), beddingMaterial(), plantsMaterial(), litFromAbove(new THREE.MeshStandardMaterial())]) {

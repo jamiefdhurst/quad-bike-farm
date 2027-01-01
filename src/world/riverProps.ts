@@ -18,6 +18,7 @@ import { plantMaterial, reedModel, rushModel, sedgeModel, tussockModel, thistleM
 import { stockFenceMaterials, wireFenceRun } from './kits/fencing.ts';
 import { buildBrookEdge } from './brookEdge.ts';
 import { placeInNumbers } from './kits/inNumbers.ts';
+import { snowPlant } from './snowCoat.ts';
 import { Parts } from './parts.ts';
 import { streamFor } from './propStreams.ts';
 import { context2d } from '../core/pageElement.ts';
@@ -217,10 +218,11 @@ function buildRiversideCover(
     ['brookRushes', rush, places.bankRushes, () => tint(0.22, 0.1 + own() * 0.15, 0.72 + own() * 0.2), 0.04],
     ['brookSedge', blades, places.bankSedge, () => tint(0.17 + own() * 0.04, 0.15 + own() * 0.2, 0.75 + own() * 0.17), 0.05],
   ];
+  const solid = plantMaterial(); // a cowpat is a lump and not a plant, so the snow covers it as it does a stone
   for (const [name, geo, spots, colour, sink] of kinds) {
     if (!spots.length) continue;
     const matrices = spots.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - sink, p.z, p.yaw, p.s, p.s * (0.85 + ((p.x * 7.3) % 0.3)), p.s));
-    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
+    scene.add(drawDistance.add(placeInNumbers({ geometry: geo, material: name === 'cowpats' ? solid : material }, matrices, { colors: spots.map(colour), name, tileSize: MODEL_TILE }), 'roughDistance'));
   }
   // The crossing's loose stones: grey-brown cobbles half sunk in the bed and the landings.
   const stones = places.stones.map((p) => matrixAt(p.x, heights.heightAt(p.x, p.z) - p.s * 0.25, p.z, p.yaw, p.s, p.s, p.s));
@@ -372,7 +374,7 @@ export function buildRiverside(c: BuildContext): { river: NonNullable<ReturnType
 
   // Reeds and rushes, built once for every wet edge: three heights of clump, tall in the shallows and shorter up the bank. The new farm's (#999) are
   // the textured reed (kits/nature.ts), placed from their own stream so the farm's list of placed things has the same ones.
-  const plants = places ? plantMaterial() : null;
+  const plants = places ? snowPlant(plantMaterial()) : null; // a blade that arches over is not a roof: read as one it went all white under thin snow
   const kinds: Record<string, ReedShape> = layout.hill.riverside.gates
     ? { tall: { height: 1.9, blades: 16, seeds: 0.6, dead: 3 }, mid: { height: 1.45, blades: 14, seeds: 0.45, dead: 2 }, rush: { height: 0.95, blades: 12, seeds: 0.25, dead: 1 } }
     : { mid: { height: 1.6, blades: 8, seeds: 0, dead: 0 } };

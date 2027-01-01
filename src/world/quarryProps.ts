@@ -577,7 +577,7 @@ function buildPitGrowth(c: BuildContext, quarry: Quarry, site: THREE.Group, reli
   const g = pitGrowth(quarry);
   const group = new THREE.Group();
   group.name = 'pitGrowth';
-  const material = plantMaterial();
+  const material = snowPlant(plantMaterial()); // a blade that arches over is not a roof: read as one it went all white under thin snow
   const tint = (h: number, s: number, l: number): THREE.Color => new THREE.Color().setHSL(h, s, l);
   skipDraws(grow, OLD_VERGE_DRAWS); // where its weeds were made before they came from the kit (#1422)
   const pitWeeds = streamFor('pitWeeds');
@@ -687,7 +687,7 @@ function buildFieldCover(c: BuildContext, quarry: Quarry, site: THREE.Group, rel
   const random = streamFor('pitCoverDraw');
   const cover = pitCover(quarry);
   skipDraws(random, OLD_VERGE_DRAWS); // where its nettles were made before they came from the kit (#1422)
-  const leaves = plantMaterial();
+  const leaves = snowPlant(plantMaterial()); // as the pond's reeds and grass are
   const kinds: Record<string, TiledKind> = {
     tussock: { geo: tussockModel(random, { height: 0.7, blades: 9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.13 + random() * 0.06, 0.25 + random() * 0.2, 0.6 + random() * 0.2) },
     thistle: { geo: thistleModel(random, { height: 0.9 }), mat: leaves, list: [], colour: () => new THREE.Color().setHSL(0.22, 0.1 + random() * 0.1, 0.8 + random() * 0.15) },
