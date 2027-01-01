@@ -1115,7 +1115,7 @@ function drawWillowColumns(
   inside(WILLOW_ATLAS.leaves, () => {
     const leaf = (x: number, y: number, a: number, size: number): void => {
       const under = rnd() < 0.32;
-      leafAt(x, y, (34 + rnd() * 12) * size, (3.5 + rnd() * 0.9) * size, a, under ? tone(150, 166, 128, 0.18) : tone(98, 126, 62, 0.34), under ? 'rgba(206,216,186,0.6)' : 'rgba(178,198,132,0.55)');
+      leafAt(x, y, (38 + rnd() * 14) * size, (3.4 + rnd() * 0.8) * size, a, under ? tone(184, 198, 166, 0.16) : tone(132, 156, 96, 0.34), under ? 'rgba(222,230,206,0.6)' : 'rgba(198,214,158,0.55)');
     };
     const shoot = (x0: number, y0: number, x1: number, y1: number, bow: number, n: number, size: number): void => {
       const at = (t: number): [number, number] => [x0 + (x1 - x0) * t + bow * Math.sin(Math.PI * t), y0 + (y1 - y0) * t];
@@ -1128,7 +1128,7 @@ function drawWillowColumns(
       for (let i = 0; i < n; i++) {
         const t = 0.1 + 0.88 * (i / (n - 1));
         const [x, y] = at(t);
-        leaf(x, y, lie + (i % 2 ? 1 : -1) * (0.42 + rnd() * 0.42) * (1 - 0.45 * t), size * (1 - 0.22 * t));
+        leaf(x, y, lie + (i % 2 ? 1 : -1) * (0.26 + rnd() * 0.5) * (1 - 0.35 * t), size * (1 - 0.22 * t));
       }
       const [x, y] = at(1);
       leaf(x, y, lie, size * 0.75);
@@ -1139,24 +1139,27 @@ function drawWillowColumns(
     shoot(69, 118, 44, 50, -2, 7, 0.8);
   });
   inside(WILLOW_ATLAS.bark, () => {
-    g.fillStyle = '#5a5043';
+    g.fillStyle = '#40382e';
     g.fillRect(0, 0, 128, 256);
-    // Ridges: each a lighter plate wandering up the trunk, leaning into the next and away again, so the fissures between them are a net of long lozenges.
-    for (let i = 0; i < 9; i++) {
-      const x0 = (i + 0.5) * (128 / 9);
-      const phase = (i % 2) * Math.PI + rnd() * 0.5;
-      const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 4 + phase) * 4.6;
-      for (const [wide, fill] of [[11, '#2f2922'], [8.2, '#7d7161'], [4.4, '#94897a']] as const) {
-        g.strokeStyle = fill;
-        g.lineWidth = wide;
-        g.beginPath();
-        for (let y = -8; y <= 264; y += 8) { const x = mid(y) + (rnd() - 0.5) * 1.8; if (y > -8) g.lineTo(x, y); else g.moveTo(x, y); }
-        g.stroke();
-      }
-      for (let y = 4; y < 256; y += 9 + rnd() * 16) { // the cracks across a ridge, where its plates have parted
-        g.strokeStyle = 'rgba(40,34,28,0.75)';
-        g.lineWidth = 1 + rnd() * 1.2;
-        g.beginPath(); g.moveTo(mid(y) - 4.5, y + (rnd() - 0.5) * 4); g.lineTo(mid(y) + 4.5, y + (rnd() - 0.5) * 4); g.stroke();
+    // Ridges: lighter plates of uneven width running up the trunk, each wandering its own way, breaking off and starting again, so the fissures between
+    // them open and close. Two waves of whole turns to the tile, out of step, so nothing in it reads as a pattern.
+    for (let i = 0; i < 11; i++) {
+      const x0 = (i + 0.3 + rnd() * 0.4) * (128 / 11);
+      const [a, b] = [rnd() * 6.28, rnd() * 6.28];
+      const wide = 6.5 + rnd() * 4;
+      const mid = (y: number): number => x0 + Math.sin((y / 256) * Math.PI * 2 + a) * 2.6 + Math.sin((y / 256) * Math.PI * 6 + b) * 1.5;
+      for (let y = -10; y < 256;) {
+        const run = 34 + rnd() * 70;
+        for (const [w, fill] of [[wide, tone(112, 102, 86, 0.24)], [wide * 0.45, 'rgba(160,150,132,0.55)']] as const) {
+          g.fillStyle = fill;
+          g.beginPath();
+          const n = 8;
+          const half = (k: number): number => (w / 2) * Math.min(1, 1.5 * Math.sin(Math.PI * (k / n)) + 0.12) * (0.85 + rnd() * 0.3);
+          for (let k = 0; k <= n; k++) { const yy = y + (run * k) / n; if (k) g.lineTo(mid(yy) + half(k), yy); else g.moveTo(mid(yy) + half(k), yy); }
+          for (let k = n; k >= 0; k--) { const yy = y + (run * k) / n; g.lineTo(mid(yy) - half(k), yy); }
+          g.fill();
+        }
+        y += run * (0.82 + rnd() * 0.1);
       }
     }
     for (let i = 0; i < 260; i++) { // grain, and algae in the damp

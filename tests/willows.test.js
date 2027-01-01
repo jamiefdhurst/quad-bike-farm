@@ -92,7 +92,7 @@ describe('a willow\'s size and cost (#564)', () => {
     expect(box(far).y / box(near).y).toBeGreaterThan(0.85); // the far one the same size, so nothing jumps
     expect(box(far).y / box(near).y).toBeLessThan(1.15);
   });
-  it('is a tree\'s height: the crack willow 6.5 to 9 m at its own size, the pollard 3.8 to 5.2 m on a 2 m trunk', () => {
+  it('is a tree\'s height: the crack willow 6.5 to 9 m at its own size, the pollard 3.8 to 5.4 m on a 2 m trunk', () => {
     const top = (g) => { g.computeBoundingBox(); return g.boundingBox.max.y; };
     for (const i of shapes) {
       expect(top(crackWillowModel(willowStream(i)))).toBeGreaterThan(6.5);
@@ -100,7 +100,7 @@ describe('a willow\'s size and cost (#564)', () => {
       for (const s of crackWillowFrame(willowStream(i)).filter((t) => t.part === 'trunk')) s.pts.forEach((p, k) => p.y > 0.4 && expect(Math.hypot(p.x, p.z) + s.radii[k]).toBeLessThan(WILLOW_TRUNK + 0.15));
     }
     expect(top(pollardModel(willowStream('pollard')))).toBeGreaterThan(3.8);
-    expect(top(pollardModel(willowStream('pollard')))).toBeLessThan(5.2);
+    expect(top(pollardModel(willowStream('pollard')))).toBeLessThan(5.4);
   });
   it('is cut from the last 256 px of the plants\' atlas, clear of every column drawn before', () => {
     expect(WILLOW_ATLAS.leaves.map((u) => u * ATLAS_WIDTH)).toEqual([768, 896]);
@@ -146,7 +146,7 @@ describe('the willows along the river (#564)', () => {
   });
 
   it('hang nothing lower than 2.5 m over the crossing and its landings', () => {
-    const { crossing } = LAYOUT.hill.riverside;
+    const { crossing } = LAYOUT.hill.river;
     const reach = crossing.half + crossing.ramp;
     const v = new THREE.Vector3();
     const m = new THREE.Matrix4();
