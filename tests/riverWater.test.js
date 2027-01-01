@@ -41,6 +41,7 @@ describe('the order the see-through layers at the water are drawn in (#563)', ()
   it('has a place of its own for each, from the gravel on the bed up to the ice', () => {
     const W = WATER_ORDER;
     expect([W.gravel, W.bars, W.onBed, W.water, W.foam, W.ice]).toEqual([...new Set(Object.values(W))].sort((a, b) => a - b));
+    expect(Math.max(...Object.values(W))).toBeLessThan(1); // where the tyre tracks and the spray are, with the smoke and the breath at 2
   });
 
   it('is never left to how far off they are: nothing see-through on the river shares the water\'s place', () => {
@@ -77,14 +78,19 @@ describe('a tyre\'s track in the water (#563)', () => {
   it('is not laid on the bed, where it was drawn over the river, and is again on the bank', () => {
     const laid = [];
     const ruts = { update: (_dt, wheels) => laid.push(wheels.map((w) => w.contact)) };
-    const info = [{ contact: true, mud: 0.5, puddle: 1 }, { contact: true, mud: 0.5, puddle: 0.1 }];
-    const wheels = info.map(() => ({ object: new THREE.Object3D(), x: 0 }));
+    const info = [0, 1, 2, 3].map(() => ({ contact: true, mud: 0.5, puddle: 0 }));
+    // In the middle of the crossing, where the water is only a wade, in a pond, on the landing, and in one of the yard's puddles, which is paint.
+    const c = heights.brook.river.crossing;
+    const pond = hill.getObjectByName('pond').geometry.getAttribute('position');
+    const puddle = heights.puddles[0];
+    const at = [[c.x, heights.brook.zAt(c.x)], [pond.getX(0), pond.getZ(0)], [c.x, heights.brook.zAt(c.x) - 11], [puddle.x, puddle.z]];
+    const wheels = at.map(([x, z]) => { const object = new THREE.Object3D(); object.position.set(x, 0, z); return { object, x: 0 }; });
     const mud = Object.assign(Object.create(QuadMud.prototype), {
-      params: DEFAULT_MUD_PARAMS, quad: { wheels, speed: 3, physics: { wheelInfo: info, spinSlip: 0 }, engine: {} }, world: { groundHeightAt: () => 0 },
-      state: { wheels: [0, 0], body: 0 }, coat: { update: () => {} }, spray: { update: () => {} }, ruts, rutWheels: wheels.map(() => ({ x: 0, z: 0, contact: false, mud: 0, chain: 0, width: 0.25 })),
+      params: DEFAULT_MUD_PARAMS, quad: { wheels, speed: 3, physics: { wheelInfo: info, spinSlip: 0 }, engine: {} }, world: { groundHeightAt: () => 0, waterBodyAt: heights.waterBodyAt },
+      state: { wheels: [0, 0, 0, 0], body: 0 }, coat: { update: () => {} }, spray: { update: () => {} }, ruts, rutWheels: wheels.map(() => ({ x: 0, z: 0, contact: false, mud: 0, chain: 0, width: 0.25 })),
     });
     mud.update(0.016);
-    expect(laid).toEqual([[false, true]]);
+    expect(laid).toEqual([[false, false, true, true]]);
   });
 });
 

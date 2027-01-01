@@ -7,9 +7,10 @@ import { materialBall, type Kit } from './catalogue.ts';
 
 /**
  * The order the see-through layers at the water are drawn in, one over the next. Left to three.js they sort by how far off their middles are, so a turn of the
- * head swapped the crossing's gravel with the water over it, and the gravel flashed on top of the river (#563). No two that overlap share a place.
+ * head swapped the crossing's gravel with the water over it, and the gravel flashed on top of the river (#563). No two that overlap share a place, and
+ * all are under 1, where the tyre tracks and the spray are, and 2, where the smoke and the breath are.
  */
-export const WATER_ORDER = { gravel: -3, bars: -2, onBed: -1, water: 0, foam: 1, ice: 2 } as const;
+export const WATER_ORDER = { gravel: -3, bars: -2, onBed: -1, water: 0, foam: 0.5, ice: 0.75 } as const;
 
 /** The water's own colour: a lowland river over gravel, green-brown. */
 export const WATER_COLOUR = 0x565a38;
@@ -113,6 +114,7 @@ export function waterMaterial({ map = null, shaded = false, still = false }: { m
         vec2 small = texture2D(uRipples, flowAt * vec2(2.3, 1.5) + vec2(run * -2.0 + uWaterTime * 0.05, uWaterTime * 0.09)).rg - 0.5;
         float broken = smoothstep(1.02, 1.4, waterShade); // over a riffle
         float edgeIn = min(vWater.x + vWater.y, vWater.z - vWater.x); // m in from the nearer edge
+        waterShows *= mix(1.0, smoothstep(0.0, 0.35, edgeIn + slopes.x * 0.2), uStill); // a pond thins out to nothing at its rim, and not along the fan's straight sides
         float deep = 1.0 - exp(-mix(3.0, 9.0, uStill) * (max(vWater.w, 0.0) + uWaterRise) * smoothstep(0.0, 0.7, edgeIn));
         // Clear amber over the gravel, its own green-brown by half a metre, dark in the pools.
         diffuseColor.rgb *= mix(vec3(1.5, 1.3, 0.95), vec3(0.62, 0.7, 0.66), deep) * mix(1.0, waterShade, 0.5);
