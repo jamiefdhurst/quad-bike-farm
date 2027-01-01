@@ -137,7 +137,7 @@ function built(name, alter = null, random = streamFor(name), putBack = null) {
     fixedBox: (...a) => void boxes.push(a), random, streamFor, later: [], anchors: [], gateParams: {},
     physics, RAPIER,
     drawDistance: { add: (o) => o },
-    scatter: { oaks: (_m, lists) => oaks.push(...lists.map((l, i) => `${i}:${l.map((m) => fixed(m.elements, 4)).join(';')}`)), bushes: () => {} },
+    scatter: { oaks: (lists) => oaks.push(...lists.map((l, i) => `${i}:${l.map((m) => fixed(m.elements, 4)).join(';')}`)), bushes: () => {} },
     models: new Proxy({}, { get: (_t, k) => (k === 'hedge' ? { scene: hedge, scenes: [], animations: [] } : stand()) }),
     laneTexture: () => fakeCanvas(),
   };

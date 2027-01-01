@@ -184,6 +184,9 @@ interface OakHabit {
 }
 
 /** An oak's frame as lines: every stem with what bears it, and the twigs its leaves hang on. `oakFrame` says how it grows. */
+/** radians: the sharpest turn in a crooked limb. */
+const SHARPEST = 0.55;
+
 function oakStems(
   random: () => number, s: number, bole: number, top: number, stag: boolean,
   { shoots: reaching = OAK_SHOOTS, wood: drawn = 1, crook = 0, uneven = 0, lop = 0, lift = 0, stout = 1, sides: [heavy, light, thin] = [7, 5, 4] }: OakHabit = {},
@@ -193,7 +196,15 @@ function oakStems(
   const fine = s * stout;
   // Knocks a limb's bends out of true, but never its foot or its end: what grows from it is found along the crooked line.
   const crooked = (pts: THREE.Vector3[]): THREE.Vector3[] => {
-    if (crook) for (const p of pts.slice(1, -1)) p.add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(2 * crook * s));
+    if (!crook) return pts;
+    for (const p of pts.slice(1, -1)) p.add(new THREE.Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(2 * crook * s));
+    // And eased where that turned it sharper than a limb grows: a right angle in it looked like bent pipe.
+    for (let pass = 0; pass < 30; pass++) {
+      pts.forEach((p, i) => {
+        const [a, b] = [pts[i - 1], pts[i + 1]];
+        if (a && b && p.clone().sub(a).angleTo(b.clone().sub(p)) > SHARPEST) p.lerp(a.clone().add(b).multiplyScalar(0.5), 0.25);
+      });
+    }
     return pts;
   };
   const side = lop ? random() * TAU : 0;
@@ -406,6 +417,16 @@ export function fieldOakFrame(random: () => number, i: number): { stems: OakStem
   const leafy = (p: THREE.Vector3): boolean => p.y > (shape.hang[Math.floor(Math.hypot(p.x, p.z) * 2)] ?? Infinity) + 0.1;
   const borne = new Map(stems.map((t, n) => [t, n]));
   const kept = stems.map((t) => ({ ...t, pts: t.pts.map(fitted), was: borne.get(t) ?? -1 })).filter((t) => t.part !== 'twig' || leafy(t.pts[1] ?? t.pts[0] ?? UP));
+  // A great limb swells out of the trunk from a point deep in it, and one off the leader is slimmer than the leader is there, so no stem starts in a cut end you can see.
+  for (const t of kept) {
+    const from = t.pts[0];
+    if (t.part !== 'limb' || !from) continue;
+    if (t.on < 0) t.pts.unshift(new THREE.Vector3(shape.foot[0] + (from.x - shape.foot[0]) * 0.5, from.y - 0.45, shape.foot[1] + (from.z - shape.foot[1]) * 0.5));
+    else {
+      const there = trunk.pts.reduce((best, p, n) => (p.distanceTo(from) < (trunk.pts[best]?.distanceTo(from) ?? Infinity) ? n : best), 0);
+      t.r0 = Math.min(t.r0, (trunk.radii[there] ?? t.r0) * 0.75);
+    }
+  }
   const now = new Map(kept.map((t, n) => [t.was, n]));
   return {
     stems: kept.map(({ was: _was, ...t }) => ({ ...t, on: now.get(t.on) ?? -1 })),
@@ -466,8 +487,9 @@ function smoothStem(pts: THREE.Vector3[], radii: number[], sides: number): THREE
 function fieldStem(t: OakStem): THREE.BufferGeometry {
   const radii = t.pts.map((_, i) => t.r0 + ((t.r1 - t.r0) * i) / Math.max(1, t.pts.length - 1));
   if (t.part !== 'limb' && t.part !== 'branch') return smoothStem(t.pts, radii, t.radial);
+  if (t.part === 'limb' && t.on < 0) return smoothStem(t.pts, [t.r0 * 0.2, t.r0 * 1.15, ...radii.slice(2)], t.radial); // it starts lower in the trunk, `fieldOakFrame`
   const collar = along(t.pts, (t.part === 'limb' ? 0.3 : 0.16) / (t.pts.length - 1)).at;
-  return smoothStem([...t.pts.slice(0, 1), collar, ...t.pts.slice(1)], [t.r0 * 0.75, t.r0 * 1.2, ...radii.slice(1)], t.radial);
+  return smoothStem([...t.pts.slice(0, 1), collar, ...t.pts.slice(1)], [t.r0 * 0.2, t.r0 * 1.1, ...radii.slice(1)], t.radial);
 }
 
 /** Takes off any spray of `leaves` a corner of which hangs lower than `shape` lets it, or reaches out past the old model's crown. */
@@ -508,11 +530,19 @@ export function fieldOakModel(random: () => number, i: number, { leaf }: { leaf?
     return geo;
   };
   const wood = (list: OakStem[]): THREE.BufferGeometry[] => list.filter((t) => t.part !== 'leader').map((t) => asFieldBark(fieldStem(t), WOOD_SHADE[t.part]));
-  const ends = (t: OakStem): OakStem => ({ ...t, pts: [t.pts[0], t.pts[Math.floor(t.pts.length / 2)], t.pts[t.pts.length - 1]].filter((p) => p !== undefined), r0: t.r0 * 1.1, radial: 3 });
+  // Far off: its low limbs in two lengths each, the rest in one, and the branches that reach furthest out, as many as the far trunk leaves room for.
+  const boughs = stems.filter((t) => t.part === 'limb');
+  const out = (t: OakStem): number => { const { at } = along(t.pts, 1); return Math.hypot(at.x, at.z); };
+  const bent = boughs.slice(0, 4);
+  const branches = stems.filter((t) => t.part === 'branch').sort((a, b) => out(b) - out(a)).slice(0, Math.max(0, 17 - boughs.length - bent.length));
+  const ends = (t: OakStem): THREE.BufferGeometry => {
+    const at = bent.includes(t) ? [0, 0.5, 1] : [0, 1];
+    return asFieldBark(smoothStem(at.map((s) => along(t.pts, s).at), at.map((s) => (t.r0 + (t.r1 - t.r0) * s) * 1.3), 3), WOOD_SHADE[t.part]);
+  };
   return {
     near: whole([...fieldTrunk(trunk, 15, true).map((g) => asFieldBark(g)), ...wood(stems)], sprays),
     far: whole([...fieldTrunk({ pts: trunk.pts.filter((_, n) => n !== 1 && n !== 4 && n !== 7), radii: trunk.radii.filter((_, n) => n !== 1 && n !== 4 && n !== 7).map((r) => r * 1.06) }, 6, false).map((g) => asFieldBark(g)),
-      ...wood(stems.filter((t) => t.part === 'limb').map(ends))], fitCards(thinCards(sprays, FIELD_FAR.keep, FIELD_FAR.grow), 0, sprays, 0)),
+      ...boughs.map(ends), ...branches.map(ends)], fitCards(thinCards(sprays, FIELD_FAR.keep, FIELD_FAR.grow), 0, sprays, 0)),
   };
 }
 

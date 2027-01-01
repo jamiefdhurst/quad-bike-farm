@@ -21,7 +21,7 @@ const grown = new Map<OakSeason, FieldOak[]>();
 
 /** The leaves' colour for shape `i`, by turns burnt orange and gold in autumn, so a wood is not one colour. */
 function leafTint(i: number, season: OakSeason): readonly [number, number, number] {
-  if (season === 'green') return i % 2 ? [1.12, 1.06, 0.92] : [1.18, 1.1, 0.96]; // a little over the atlas's own green, and not all one
+  if (season === 'green') return i % 2 ? [1.34, 1.27, 1.0] : [1.42, 1.32, 1.05]; // a little over the atlas's own green, and not all one
   const tints = season === 'autumn' ? AUTUMN_TINTS : WINTER_TINTS;
   const [r = 1, g = 1, b = 1] = i % 2 ? tints.fieldOakGold : tints.fieldOak;
   return [r, g, b];

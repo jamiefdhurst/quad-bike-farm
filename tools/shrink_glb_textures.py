@@ -2,7 +2,7 @@
 """Re-encodes the PNG textures inside a .glb as WebP (lossy, alpha kept), rewriting the binary chunk and the json to match. Geometry is
 untouched. three's GLTFLoader decodes any mime type the browser can, so no loader change is needed.
 
-  .scratch/cb/bin/python tools/shrink_glb_textures.py public/models/tree-oak-a.glb [--quality 88] [--max 2048]
+  .scratch/cb/bin/python tools/shrink_glb_textures.py public/models/bush.glb [--quality 88] [--max 2048]
 """
 import io, json, struct, sys
 from PIL import Image

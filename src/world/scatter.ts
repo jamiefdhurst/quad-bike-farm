@@ -1,8 +1,8 @@
 // The oaks and bushes the world's builders place (the boundary tree line, the hedgerow oaks, the lanes', the hill's and the river's, the wood's, the
 // bushes beside the hedges; none in the farm's own since #1124), gathered and scattered once when they are all placed (#837). Each builder used to scatter its own, so a 60 m tile
-// with oaks from two of them was two batches, and only the wood's oaks had a far version: the rest were the full 6,300-triangle oak and the full
+// with oaks from two of them was two batches, and only the wood's oaks had a far version: the rest were the full oak (6,300 triangles then) and the full
 // bush at any distance, a third of what the hedges cost in view. Now a tile is one batch a model, and each tile swaps for its far version (the far
-// oak, the far bush: treeFar.ts) beyond `treeFullDistance`, by the hedges' tile swap. docs/decisions/performance.md, "Oaks and bushes far away (#837)".
+// oak: fieldOaks.ts; the far bush: treeFar.ts) beyond `treeFullDistance`, by the hedges' tile swap. docs/decisions/performance.md, "Oaks and bushes far away (#837)".
 
 import * as THREE from 'three';
 import { instanceModel, modelScene, type LoadedModels } from './assets.ts';

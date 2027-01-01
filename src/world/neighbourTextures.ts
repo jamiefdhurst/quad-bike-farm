@@ -134,7 +134,7 @@ function fieldOakBark(random: () => number): Texture {
  * Bark by `kind`: 'oak' deep brown with wide furrows, 'elm' dead and bleached (grey wood, peeling, beetle galleries), 'ash' pale grey with diamond-crossing fissures, 'alder' dark
  * brown-grey and rough with lighter cracked plates, 'willow' deep grey ridges. One tile is a metre of trunk.
  */
-function treeBarkTexture(random: () => number, kind: string): Texture {
+function standingBarkTexture(random: () => number, kind: string): Texture {
   if (kind === 'fieldOak') return fieldOakBark(random);
   const bases: Record<string, [number, number, number] | undefined> = { oak: [88, 72, 54], elm: [128, 120, 108], ash: [124, 122, 112], alder: [74, 62, 52], willow: [86, 78, 66] };
   const base = bases[kind] ?? [100, 90, 80];
@@ -197,7 +197,7 @@ function treeBarkTexture(random: () => number, kind: string): Texture {
  * tile a metre of trunk, #815).
  */
 export function barkTexture(random: () => number, kind = 'log'): Texture {
-  if (kind !== 'log') return treeBarkTexture(random, kind);
+  if (kind !== 'log') return standingBarkTexture(random, kind);
   return timberTexture(random, 'bark');
 }
 

@@ -261,9 +261,9 @@ function buildScrub(c: BuildContext, quarry: Quarry, plants: PitPlants, site: TH
   // Through the kit (the birch is its piece), near and far each on its own: they swap with the rest of the pit's trees at `treeFullDistance`, not as a piece.
   for (const [model, farModel, list, castShadow] of sets) {
     if (!list.length) continue;
-    const named = (g: THREE.Group): THREE.Object3D[] => g.children.map((o) => Object.assign(o, { name: model.name }));
-    near.add(...named(placeInNumbers(model, list, { castShadow })));
-    far.add(...named(placeInNumbers(farModel, list, { castShadow })));
+    const named = (o: THREE.Object3D): THREE.Object3D => (model.name.startsWith('oak ') ? Object.assign(o, { name: model.name }) : o);
+    near.add(...placeInNumbers(model, list, { castShadow }).children.map(named));
+    far.add(...placeInNumbers(farModel, list, { castShadow }).children.map(named));
   }
   near.name = 'pitScrubNear';
   far.name = 'pitScrubFar';
