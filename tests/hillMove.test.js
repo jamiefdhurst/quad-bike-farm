@@ -138,7 +138,7 @@ describe('the climb', () => {
     const f = createElectricFence(two);
     const gap = f.pointAt(f.gap.at);
     expect(f.length).toBeGreaterThan(250); // about 300 m, from the stream to the south hedge
-    expect(f.near(f.from[0], f.from[1] + 30, 0.5)).toBe(true); // the wire starts past the gap
+    expect(f.near(f.from[0], f.from[1] + 30, 0.5)).toBe(true); // the wire runs on up the hill past the gap
     // From the girls' waiting place (just through the ford) to the climb's first cones, by the way a girl drives it (#1647): nothing in the way.
     const from = hill.waitSpot;
     const to = { x: gates[0].x, z: gates[0].z };
