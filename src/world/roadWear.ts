@@ -88,7 +88,7 @@ function seamed(rows: Array<[number, number, number]>, fill: Shade, seam: number
 }
 
 /** A new fill's tone: black where it is a year or two old, paler than the road where it has been there longest. */
-const fillTone = (random: Random): Shade => times([1, 1, 1.01], random() < 0.68 ? 0.5 + random() * 0.18 : 1.3 + random() * 0.22);
+const fillTone = (random: Random): Shade => times([1, 1, 1.01], random() < 0.8 ? 0.5 + random() * 0.2 : 1.14 + random() * 0.12);
 
 /** A trench along the road: a pipe's or a cable's, with square cut ends and edges that wander as the saw did. */
 function trench(random: Random, seam: number): { long: number, wide: number, cells: RepairCell[] } {
@@ -145,8 +145,8 @@ function crack(random: Random, wide: number): { long: number, wide: number, cell
     let y = start;
     let last: { u: number, y: number, half: number } | null = null;
     rows.forEach((u, i) => {
-      y = Math.max(-wide / 2 + 0.06, Math.min(wide / 2 - 0.06, y + drift + (random() - 0.5) * 0.17));
-      const half = (i === 0 || i === rows.length - 1 ? 0.35 : 1) * (0.022 + random() * 0.022);
+      if (i) y = Math.max(-wide / 2 + 0.06, Math.min(wide / 2 - 0.06, y + drift + (random() - 0.5) * 0.12));
+      const half = (i === rows.length - 1 ? 0.45 : 1) * (0.019 + random() * 0.01);
       const p = { u: from + way * u, y, half };
       if (last) cells.push({ at: [[last.u, last.y - last.half], [last.u, last.y + last.half], [p.u, p.y + p.half], [p.u, p.y - p.half]], shade: [TAR, TAR, TAR, TAR], fresh: false });
       last = p;
@@ -155,8 +155,8 @@ function crack(random: Random, wide: number): { long: number, wide: number, cell
   const start = (random() - 0.5) * wide * 0.6;
   line(-long / 2, long / 2, start, (random() - 0.5) * 0.03);
   if (random() < 0.45) {
-    const mid = cells[Math.floor(cells.length * (0.25 + random() * 0.4))].at[3];
-    line(mid[0], Math.min(long / 2, mid[0] + 1 + random() * 1.8), mid[1], (random() < 0.5 ? -1 : 1) * 0.11);
+    const [, , a, b] = cells[Math.floor(cells.length * (0.25 + random() * 0.4))].at; // off the middle of the first, so the two join
+    line(a[0], Math.min(long / 2, a[0] + 1 + random() * 1.8), (a[1] + b[1]) / 2, (random() < 0.5 ? -1 : 1) * 0.11);
   }
   return { long, wide, cells };
 }
@@ -320,8 +320,8 @@ export function wearOf(net: Pick<RoadNetwork, 'roads' | 'road' | 'pointsAlong'>,
     k -= track * kind.track * (1 + 0.7 * bend + 0.4 * climb + 0.5 * turning) * (1 + 0.35 * slow(s / 17 + 500));
     k += 0.14 * Math.exp(-((out / (0.2 * half)) ** 2));
     const tarmac = half + bayWidening(road, s, o > 0 ? -1 : 1);
-    const edge = clamp01(1 - (tarmac - out) / 0.5) * clamp01(0.55 + 0.45 * grit(s / 4.1 + (o < 0 ? 0 : 400)));
-    const washed = edge * (0.42 + 0.55 * bend + 0.4 * climb);
+    const edge = clamp01(1 - (tarmac - out) / 0.5) * clamp01(0.68 + 0.5 * grit(s / 4.1 + (o < 0 ? 0 : 400)));
+    const washed = edge * (0.58 + 0.5 * bend + 0.35 * climb);
     return mix(PLAIN, mix(times(PLAIN, 1 + k), SOIL, Math.min(0.85, washed)), here);
   };
   const step = (2 * half) / (kind.cols - 1);
