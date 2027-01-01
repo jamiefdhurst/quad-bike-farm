@@ -112,7 +112,8 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
     const shows = (side: number, half: number, off: number): number => {
       if (underAt(x) || !brook.banks) return 1;
       // By a steep bank it is all there, right up to it: thinned over each of the drawn ground's teeth, it let the bank's foot show through in notches.
-      const steep = brook.river ? steepBank(ground(x, z + side * (shore(x, side) + STEEP.rise)) - y) : 0;
+      // Only on the river, where the strips are (riverBanks.ts): the brook beyond it has no strip, and its shore thins out as it did.
+      const steep = brook.river && x < brook.river.toX ? smoothstep(0, 2, brook.river.toX - x) * steepBank(ground(x, z + side * (shore(x, side) + STEEP.rise)) - y) : 0;
       return Math.max(steep, smoothstep(0, W.clear, y - ground(x, z + side * Math.max(0, half - Math.min(off, half * 0.85) - W.reach))));
     };
     return { x, z, y, shade: waterShade(brook, x), hn, hs, n: offs.map((o) => shows(-1, hn, o)), s: offs.map((o) => shows(1, hs, o)), offs, mid: underAt(x) || !brook.banks ? 1 : smoothstep(0, W.clear, y - ground(x, z)) };

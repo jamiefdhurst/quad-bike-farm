@@ -91,6 +91,14 @@ describe('the river\'s steep banks (#563)', () => {
     for (const run of runs) for (const section of run) for (const [x, , z] of section.slice(0, BANK_LINE)) expect(Math.abs(z - section[BANK_LINE][2]), `a foot at ${x}`).toBeLessThan(0.25);
   });
 
+  it('have the water whole up to them, and leave the brook past the river\'s end its own thin shore, as it has no strip there', () => {
+    const plain = waterSections(Object.create(brook, { river: { value: { ...river, toX: river.toX - 100, rampOut: river.rampOut + 100 } } }), heights.heightAt).flat();
+    const now = waterSections(brook, heights.heightAt).flat();
+    const shore = (list, a, b) => list.filter((c) => c.x > a && c.x < b).map((c) => [c.x, c.n, c.s]);
+    expect(shore(now, river.toX, Infinity)).toEqual(shore(plain, river.toX, Infinity));
+    expect(shore(now, river.toX - 90, river.toX)).not.toEqual(shore(plain, river.toX - 90, river.toX));
+  });
+
   it('bury no post of the crossing, hardly any of the stock fence, and few plants by more than their foot', () => {
     const places = riversidePlaces(LAYOUT, brook, { roads: roadNetwork(LAYOUT) });
     for (const p of places.stones) expect(over(p.x, p.z)).toBe(0);
