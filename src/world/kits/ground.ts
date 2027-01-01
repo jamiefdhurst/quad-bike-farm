@@ -166,7 +166,7 @@ function earthGrain(ctx: CanvasRenderingContext2D, w: number, h: number, random:
 
 /** A river's cut bank (#563), a tile that meets itself along it: the water's side at the canvas's foot, and over the turf's lip nothing at all. */
 function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Random): void {
-  earthGrain(ctx, w, h, random, '#66512f', 220);
+  earthGrain(ctx, w, h, random, '#5e5037', 220);
   /** Where the turf's lip hangs to, `x` along: whole waves of the tile, so its ends meet. */
   const lip = (x: number): number => h * (0.27 + 0.035 * Math.sin((x / w) * Math.PI * 4 + 1) + 0.03 * Math.sin((x / w) * Math.PI * 10) + 0.018 * Math.sin((x / w) * Math.PI * 26 + 2));
   for (let i = 0; i < 16; i++) { // faint beds in the earth, level along the river
@@ -189,10 +189,10 @@ function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Ra
     }
   };
   for (let i = 0; i < 70; i++) blade(random() * w, h * (0.3 + random() * 0.12), 14 + random() * 34, (random() - 0.5) * 30, `rgba(${random() < 0.5 ? '128,104,70' : '46,34,21'},0.6)`, 0.8 + random()); // broken roots
-  const grass = (): string => (random() < 0.16 ? `rgba(${140 + random() * 30},${126 + random() * 24},${76 + random() * 16},0.95)` : `rgba(${48 + random() * 38},${78 + random() * 42},${26 + random() * 20},0.95)`);
+  const grass = (): string => (random() < 0.07 ? `rgba(${104 + random() * 30},${104 + random() * 24},${58 + random() * 16},0.9)` : `rgba(${50 + random() * 20},${80 + random() * 24},${32 + random() * 12},0.9)`);
   for (let i = 0; i < 9; i++) { // turf slumped down the face
     const [x, y] = [random() * w, h * (0.42 + random() * 0.26)];
-    for (let k = 0; k < 90; k++) blade(x + (random() + random() - 1) * 46, y + (random() + random() - 1) * 20, 8 + random() * 14, (random() - 0.5) * 12, grass(), 1 + random());
+    for (let k = 0; k < 90; k++) blade(x + (random() + random() - 1) * 46, y + (random() + random() - 1) * 20, 6 + random() * 14, (random() - 0.5) * 22, grass(), 1 + random() * 1.4);
   }
   ctx.globalCompositeOperation = 'destination-out'; // a little thinner here and there, never half gone, so that where it wears away it goes in clods
   for (let i = 0; i < 1024; i++) {
@@ -205,7 +205,7 @@ function cutBank(ctx: CanvasRenderingContext2D, w: number, h: number, random: Ra
   for (let i = 0; i < 5200; i++) { // the turf itself, lying over the edge, thinning upwards into the field's own
     const x = random() * w;
     const back = random() ** 1.6;
-    blade(x, lip(x) - 6 - back * h * 0.2, 12 + random() * 20, (random() - 0.5) * 16, grass(), 1 + random() * 1.3);
+    blade(x, lip(x) - 6 - back * h * 0.2, 8 + random() * 22, (random() - 0.5) * 34, grass(), 1 + random() * 1.6);
   }
 }
 

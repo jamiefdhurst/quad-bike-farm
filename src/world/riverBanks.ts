@@ -11,8 +11,8 @@ import type { Brook } from './brook.ts';
 type Height = (x: number, z: number) => number;
 
 /** Metres, but for `steep`: how far the ground stands over the water `rise` m up the bank where the strip begins to show and where all of it does; a step along; how
- * far along the bank its line and its face are evened out; how long a stretch is drawn as one; and how far past the farm bridge it begins. */
-export const RIVER_BANKS = { rise: 0.6, steep: [0.24, 0.42], step: 0.5, even: 1, tile: 40, bridge: 3 } as const;
+ * far along the bank its line and its face are evened out; how far past the steep part it runs on; how long a stretch is drawn as one; and how far past the farm bridge it begins. */
+export const RIVER_BANKS = { rise: 0.6, steep: [0.24, 0.42], step: 0.5, even: 1, past: 1.5, tile: 40, bridge: 3 } as const;
 /** Its cross-section: metres out from its line, and how far up the picture (kits/ground.ts, `cut`) each is. The first two are under the water. */
 const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.72, 0.56], [1.05, 0.74], [1.5, 0.98]] as const;
 /** Which of them is the waterline. */
@@ -58,15 +58,22 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
   for (const side of [-1, 1]) {
     const shore = xs.map((x) => drawnShore(brook, surface, x, side, levelAt(x)));
     const over = (x: number, r: number): number => surface(x, brook.zAt(x) + side * r) - levelAt(x);
-    const steep = evened(within(xs.map((x, i) => ease(B.steep[0], B.steep[1], over(x, (shore[i] ?? 0) + B.rise))), 3, Math.max), 3);
+    const raw = xs.map((x, i) => ease(B.steep[0], B.steep[1], over(x, (shore[i] ?? 0) + B.rise)));
+    const steep = evened(within(raw, Math.round(B.past / SAMPLE), Math.max), 4);
+    // Where the bank is not steep the line carries on from the nearest that is, or a gravel bar's shore drew it out into the river.
+    const own = shore.map((r, i) => {
+      for (let k = 0; k <= reach * 3; k++) for (const j of [i - k, i + k]) if ((raw[j] ?? 0) > 0.3) return shore[j] ?? r;
+      return r;
+    });
     // The nearest of the teeth round about, evened out no further than they were looked for, so it is never behind one.
-    const line = evened(within(shore, reach, Math.min), reach).map((r) => r - 0.06);
+    const line = evened(within(own, reach, Math.min), reach).map((r) => r - 0.06);
     // The bank's height so far out from that line, evened along the river, and never a shelf at the water where the drawn bank stands back.
     const faces = ACROSS.slice(BANK_LINE).map(([out]) => evened(xs.map((x, i) => Math.max(Math.min(0.3, out * 0.6), over(x, (line[i] ?? 0) + out))), reach));
     let run: EdgeRun = [];
     const close = (): void => {
       if (run.length > 3) {
         lift(run, surface);
+        for (const p of run.flat()) p[1] = (p[1] ?? NaN) - 0.3 * (1 - ease(0, 0.75, p[3] ?? 0)); // going into the bank at its ends, so it stops on no edge
         runs.push(run);
       }
       run = [];
@@ -104,7 +111,7 @@ export function buildRiverBanks(brook: Brook, surface: Height, levelAt: (x: numb
   /** How far up the picture a point is, the turf hanging lower in some places than others. */
   const up = (x: number, side: number, k: number): number => {
     const v = ACROSS[k]?.[1] ?? 0;
-    return v + 0.09 * ease(0.2, 0.7, v) * (Math.sin(x * 0.83 + side * 2) + 0.6 * Math.sin(x * 2.1 + side));
+    return Math.min(0.985, v + 0.09 * ease(0.2, 0.7, v) * (Math.sin(x * 0.83 + side * 2) + 0.6 * Math.sin(x * 2.1 + side)));
   };
   for (const cut of tiles.values()) {
     const geo = edgeGeometry(cut, (x, z, k) => [x / PICTURE + (z > brook.zAt(x) ? 0.37 : 0), up(x, Math.sign(z - brook.zAt(x)), k)], (_, x) => 0.92 + 0.08 * Math.sin(x * 0.47) + 0.05 * Math.sin(x * 1.3));
