@@ -73,7 +73,7 @@ export function heapFootChips(quarry: Pick<Quarry, 'pit' | 'heapBuried' | 'roadN
       const a = ((i + random() * 1.6) / HEAP_STONES) * Math.PI * 2;
       const d = heap.r * 0.93 + random() ** 1.6 * 0.75;
       const [x, z] = [heap.x + Math.cos(a) * d, heap.z + Math.sin(a) * d];
-      const s = { x, z, size: (heap.kind === 'sand' ? 0.014 : 0.02) + random() ** 2 * 0.032, yaw: random() * Math.PI * 2, flat: 0.55 + random() * 0.3, heap: hi };
+      const s = { x, z, size: (heap.kind === 'sand' ? 0.01 : 0.016) + random() ** 2 * (heap.kind === 'sand' ? 0.014 : 0.026), yaw: random() * Math.PI * 2, flat: 0.55 + random() * 0.3, heap: hi };
       if (quarry.roadNear(x, z).d > quarry.roadHalf && quarry.waterAt(x, z) <= 0 && !quarry.heapBuried(x, z)) out.push(s);
     }
   }
@@ -90,9 +90,9 @@ export function buildPitHeaps(c: Pick<BuildContext, 'heights' | 'drawDistance'>,
   layer.name = 'pitHeapLayer';
   layer.userData.keep = true; // it follows the ground: merging would only bake what it is
   group.add(tiled(layer));
-  const stones = heapFootChips(quarry, streamFor('pitHeapStones')).map((s) => chippingGeometry().scale(s.size, s.size * s.flat, s.size * 0.8).rotateY(s.yaw).translate(s.x, drawnGround(heightAt, s.x, s.z) + s.size * s.flat * 0.35, s.z));
+  const stones = heapFootChips(quarry, streamFor('pitHeapStones')).map((s) => chippingGeometry().scale(s.size, s.size * s.flat, s.size * 0.8).rotateY(s.yaw).translate(s.x, drawnGround(heightAt, s.x, s.z) + s.size * s.flat * 0.15, s.z));
   if (stones.length) {
-    const loose = new THREE.Mesh(mergeGeometries(stones), paletteMaterial('stone', { colour: 0xc4bba6 }));
+    const loose = new THREE.Mesh(mergeGeometries(stones), paletteMaterial('stone', { colour: 0xf2ead8 }));
     loose.name = 'pitHeapStones';
     loose.receiveShadow = true;
     group.add(tiled(loose));

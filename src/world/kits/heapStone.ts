@@ -90,7 +90,7 @@ export function heapSand(random: Random): Texture {
   return canvasTexture(HEAP_PAGE.pixels, HEAP_PAGE.pixels, (ctx, w, h) => {
     const [broad, mid, fine] = [lumpyNoise(random, 7), lumpyNoise(random, 34), lumpyNoise(random, 120)];
     // The rills: each wanders down the page and comes back to where it began, a V a centimetre or two wide with its far side lit.
-    const rills = Array.from({ length: 15 }, (_, i) => ({ x: (i + random() * 0.8) / 15, a: 0.004 + random() * 0.007, b: 0.002 + random() * 0.003, f: random() * 6.28, g: random() * 6.28, wide: (0.006 + random() ** 2 * 0.016) * P, deep: 0.35 + random() * 0.65 }));
+    const rills = Array.from({ length: 8 }, (_, i) => ({ x: (i + random() * 0.9) / 8, a: 0.004 + random() * 0.007, b: 0.002 + random() * 0.003, f: random() * 6.28, g: random() * 6.28, wide: (0.006 + random() ** 2 * 0.016) * P, deep: 0.35 + random() * 0.65 }));
     ctx.fillStyle = 'rgb(150,136,106)';
     ctx.fillRect(0, 0, w, h);
     paintPixels(ctx, w, h, (data) => {
@@ -99,7 +99,7 @@ export function heapSand(random: Random): Texture {
         const cut = new Float32Array(w);
         for (const r of rills) {
           const at = (r.x + r.a * Math.sin(t + r.f) + r.b * Math.sin(t * 4 + r.g)) * w;
-          const here = r.deep * (0.45 + 0.55 * Math.sin(t * 2 + r.g));
+          const here = r.deep * (0.25 + 0.75 * Math.sin(t + r.g)) * (0.75 + 0.25 * broad(r.x, y / h)); // it starts, deepens and runs out again
           if (here <= 0) continue;
           for (let d = -Math.ceil(r.wide * 1.6); d <= r.wide * 1.6; d++) {
             const u = d / r.wide;
@@ -133,9 +133,12 @@ export function heapSand(random: Random): Texture {
         ctx.stroke();
       });
     }
-    for (let i = 0; i < 950; i++) { // the small stones left standing as the sand washed from round them
-      const r = ((2 + random() ** 2.5 * 9) / 1000) * P;
-      stone(ctx, w, random, random() * w, random() * h, r, 104 + random() * 76, random() * 14);
+    const nests = Array.from({ length: 22 }, () => [random() * w, random() * h, 20 + random() * 60]);
+    for (let i = 0; i < 1500; i++) { // the stones left standing as the sand washed from round them, more of them in nests, one in a while a big one
+      const r = ((1.6 + random() ** 4 * 14) / 1000) * P;
+      const [nx = 0, ny = 0, wide = 0] = nests[i % 40] ?? [random() * w, random() * h, 0];
+      const [x, y] = [nx + (random() + random() - 1) * wide, ny + (random() + random() - 1) * wide].map((v) => ((v % w) + w) % w);
+      stone(ctx, w, random, x ?? 0, y ?? 0, r, 104 + random() * 76, random() * 14);
     }
   });
 }
@@ -159,8 +162,8 @@ export function heapTurf(random: Random): Texture {
       }
     });
     for (let i = 0; i < 9000; i++) {
-      const [x, y, len] = [random() * w, random() * h, 6 + random() * 15];
-      const a = -Math.PI / 2 + (random() - 0.5) * 2.6;
+      const [x, y, len] = [random() * w, random() * h, 8 + random() * 18];
+      const a = -Math.PI / 2 + lumps(x / w, y / h) * 1.5 + (random() - 0.5) * 1.3; // laid over a tuft at a time
       const bend = (random() - 0.5) * 6;
       const v = 62 + (i / 9000) * 46 + random() * 42; // the lowest first, and darkest
       const dead = random() < 0.13;

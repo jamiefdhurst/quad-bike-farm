@@ -103,7 +103,7 @@ export function buildQuarry(c: BuildContext): THREE.Group {
   buildBoulders(c, quarry, plants, site);
   const relics = buildSite(c, quarry, site);
   buildPitGrowth(c, quarry, site, relics);
-  site.add(buildPitHeaps(c, quarry));
+  c.scene.add(buildPitHeaps(c, quarry));
   buildFieldCover(c, quarry, site, relics, kit);
   buildLip(c, quarry, plants, site);
   site.userData.relics = relics; // where each relic stands, for the console's places and the scenes

@@ -179,33 +179,34 @@ export function heapLayerMaterial({ gravel, sand, turf }: HeapPages, patches: re
         float edge = min(f, 1.0 - f) * away * TURN / SECTORS;
         if (edge < 0.05) {
           vec3 next = page(f < 0.5 ? k - 1.0 : k + 1.0, l, lx, ly, sandy);
-          lift = mix(next, lift, clamp(0.5 + edge * 10.0 + (lift.g - next.g) * 1.5, 0.0, 1.0));
+          lift = mix(next, lift, clamp(0.5 + edge * 10.0 + (lift.g - next.g) * 1.5 * (1.0 - edge * 20.0), 0.0, 1.0));
         }
         float high = lift.g - 1.0;
-        lift = clamp(lift, 0.3, 1.9);
+        lift = clamp(lift, 0.3, 1.65);
         // The crust: silt and lichen have bound the stones grey-brown, all but where the face has run since and is clean.
         float crust = smoothstep(-0.03, 0.03, lump(w * 0.85 + 5.0) * 0.7 + lump(w * 3.1) * 0.3 - 0.44 + fine * 0.12 - high * 0.08);
-        lift = mix(lift * (sandy ? vec3(1.0) : vec3(0.95, 0.93, 0.88)), mix(vec3(1.0), lift, sandy ? 0.8 : 0.66) * vec3(0.93, 0.9, 0.82), crust);
+        lift = mix(lift * (sandy ? vec3(1.09, 1.09, 1.11) : vec3(1.12, 1.14, 1.19)), mix(vec3(1.0), lift, sandy ? 0.8 : 0.66) * vec3(1.02, 1.01, 0.97), crust); // about as light between them as the paint alone
         // The grass: what the paint has of it, softly (groundTexture.ts paintQuarry), and what there is, to the pixel.
         float up = vHeap.z - away;
         float from = 9.0; // how far it is from the nearest patch's middle, in that patch's radii
         int first = int(vCover.y + 0.5) * ${HEAP_PATCHES};
         for (int i = first; i < first + ${HEAP_PATCHES}; i++) if (patches[i].z > 0.0) from = min(from, distance(l, patches[i].xy) / patches[i].z);
-        float soft = (1.0 - smoothstep(0.55, 1.05, from)) * 0.95 * smoothstep(0.1, 0.5, up);
-        vec3 sod = pow(texture2D(turfMap, w / ${TURF_PAGE.metres.toFixed(2)}).rgb, GREY) / pow(textureLod(turfMap, vec2(0.5), 12.0).rgb, GREY);
-        float into = (0.8 - from) * vHeap.z * 0.33 + broad * 0.45 + fine * 0.14 - high * 0.05 + (sod.g - 1.0) * 0.06; // blades reach out over the stones
+        float soft = (1.0 - smoothstep(0.5, 0.85, from)) * 0.95 * smoothstep(0.1, 0.5, up);
+        vec3 sod = pow(textureGrad(turfMap, w / ${TURF_PAGE.metres.toFixed(2)}, lx / ${TURF_PAGE.metres.toFixed(2)}, ly / ${TURF_PAGE.metres.toFixed(2)}).rgb, GREY) / pow(textureLod(turfMap, vec2(0.5), 12.0).rgb, GREY);
+        float into = (0.93 - from) * vHeap.z * 0.33 + broad * 0.45 + fine * 0.14 - high * 0.05 + (sod.g - 1.0) * (sandy ? 0.3 : 0.14); // blades reach out over the stones
         float grass = smoothstep(-0.012, 0.012, into);
         float moss = (1.0 - grass) * smoothstep(0.02, 0.14, -high - 0.12 + into * 0.9) * step(-0.5, into);
         vec3 bare = sandy ? vec3(157.0, 143.0, 106.0) : vec3(117.0, 114.0, 100.0);
         vec3 green = vec3(90.0, 114.0, 50.0);
         vec3 old = vec3(94.0, 103.0, 56.0); // short, dry and grazed by rabbits: duller than the paint's
-        lift = mix(lift, clamp(sod, 0.3, 1.9), grass) * mix(bare, old, max(grass, moss * 0.85)) / mix(bare, green, soft * mix(0.5, 1.0, grass)); // not all of it outside the grass: what the dabs blurred would come out pink
+        lift = mix(lift, clamp(sod, 0.3, 1.9), grass) * mix(bare, old, max(grass, moss * 0.85)) / mix(bare, green, soft * mix(0.35, 1.0, grass)); // not all of it outside the grass: what the dabs blurred would come out pink
         // The tide: silt washed down the heap and stained dark, filling between the stones up to a wandering line, darkest along it.
-        float line = (sandy ? 0.2 : 0.28) + (lump(w * 0.7 + 3.0) - 0.5) * 0.3 + broad * 0.12 + fine * 0.05 - high * 0.05 - up;
-        float tide = smoothstep(-0.03, 0.03, line) * (1.0 - 0.6 * grass);
-        lift = mix(lift, mix(vec3(1.0), lift, 0.75) * (sandy ? vec3(0.86, 0.845, 0.79) : vec3(0.79, 0.775, 0.71)) * (1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.09, line))), tide);
+        float line = (sandy ? 0.17 : 0.2) + (lump(w * 0.7 + 3.0) - 0.5) * 0.5 + broad * 0.16 + fine * 0.08 - high * (sandy ? 0.16 : 0.06) - up;
+        float tide = smoothstep(-0.05, sandy ? 0.1 : 0.08, line) * (1.0 - 0.6 * grass);
+        lift = mix(lift, mix(vec3(1.0), lift, sandy ? 0.55 : 0.75) * (sandy ? vec3(0.86, 0.845, 0.79) : vec3(0.79, 0.775, 0.71)) * (1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.09, line))), tide);
         // The foot: it thins out stone by stone, the last of them a hand past it, none further.
-        float foot = smoothstep(0.0, 0.05, up + 0.03 + fine * 0.1 + clamp(high, -0.5, 0.5) * 0.14) * smoothstep(-${HEAP_SPILL.toFixed(2)}, -0.05, up);
+        // A sand heap's is a feather edge, grain by grain.
+        float foot = smoothstep(0.0, sandy ? 0.16 : 0.05, up + 0.03 + fine * 0.1 + clamp(high, -0.5, 0.5) * (sandy ? 0.5 : 0.14)) * smoothstep(-${HEAP_SPILL.toFixed(2)}, -0.05, up);
         gl_FragColor = vec4(mix(vec3(1.0), lift, foot * shown) * 0.5, 1.0);
       }`,
     ...OVER_GROUND,

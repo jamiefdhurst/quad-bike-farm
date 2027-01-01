@@ -1288,7 +1288,7 @@ function* paintQuarry(c: PaintContext, quarry: NonNullable<Fields['quarry']>): G
           const crust = 0.4 + 0.25 * hash01(S.heap + hi + 40, kx >> 2, kz >> 2); // weathered in blotches a metre or so across
           col = [col[0] * (1 - crust) + 104 * crust, col[1] * (1 - crust) + 100 * crust, col[2] * (1 - crust) + 80 * crust];
           let grass = 0;
-          for (const p of patches) grass = Math.max(grass, 1 - smoothstep(0.55, 1.05, Math.hypot(x - p.x, z - p.z) / p.r));
+          for (const p of patches) grass = Math.max(grass, 1 - smoothstep(0.5, 0.85, Math.hypot(x - p.x, z - p.z) / p.r)); // inside the edge its turf has close to (pitHeaps.ts)
           grass = Math.min(1, grass * (0.75 + 0.5 * v)) * smoothstep(0.1, 0.5, (1 - d) * h.r); // none at the very foot, where a dab runs on past it
           col = [col[0] * (1 - grass) + (78 + v * 30) * grass, col[1] * (1 - grass) + (100 + v * 30) * grass, col[2] * (1 - grass) + (46 + v * 14) * grass];
           const tide = smoothstep(0.78, 0.97, d) * 0.3;

@@ -63,7 +63,7 @@ const BEFORE = {
   // The pallet by the pond, dealt into a big boulder here, steps off it too, and the growth round its foot goes with it.
   // #1595 laid a layer of stones over its heaps and rolled a few to their feet: its drawn re-recorded, its colliders main's. Without those two meshes the drawn
   // hashes as main's, c51d450a (the test below).
-  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: 'c96663c8' },
+  buildQuarry: { colliders: 325, colliderHash: '0c586d58', drawnHash: '57da6b56' },
   // #1492 took out the river gateway's old gate, as #1448's stands in the same gap (Jamie, 25 December 2026, asked whether to: "Yes"): its two posts' and
   // leaf's colliders and its four meshes are gone, and every other collider and drawn piece is main's.
   // #1724 took the brook down to its new arch under the lane, so the last five lengths of the brook's stock fence (368 to 380) stand back on the lip of the
