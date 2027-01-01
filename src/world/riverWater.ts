@@ -53,6 +53,10 @@ const smoothstep = (a: number, b: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** 0..1 how much of a steep cut bank one is that stands `over` m above the water `STEEP.rise` m back from it: none of a landing or a bar, all of a wall (#563). */
+export const STEEP = { rise: 0.6, from: 0.24, full: 0.42 } as const;
+export const steepBank = (over: number): number => smoothstep(STEEP.from, STEEP.full, over);
+
 /** The brook's water as runs of sections, a new run where it goes dry under a culvert and comes out again. */
 export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] {
   const W = RIVER_WATER;
@@ -107,7 +111,9 @@ export function waterSections(brook: Brook, heightAt: Height): WaterSection[][] 
     /** How much shows `off` in from the edge: by its depth a little nearer the middle. */
     const shows = (side: number, half: number, off: number): number => {
       if (underAt(x) || !brook.banks) return 1;
-      return smoothstep(0, W.clear, y - ground(x, z + side * Math.max(0, half - Math.min(off, half * 0.85) - W.reach)));
+      // By a steep bank it is all there, right up to it: thinned over each of the drawn ground's teeth, it let the bank's foot show through in notches.
+      const steep = brook.river ? steepBank(ground(x, z + side * (shore(x, side) + STEEP.rise)) - y) : 0;
+      return Math.max(steep, smoothstep(0, W.clear, y - ground(x, z + side * Math.max(0, half - Math.min(off, half * 0.85) - W.reach))));
     };
     return { x, z, y, shade: waterShade(brook, x), hn, hs, n: offs.map((o) => shows(-1, hn, o)), s: offs.map((o) => shows(1, hs, o)), offs, mid: underAt(x) || !brook.banks ? 1 : smoothstep(0, W.clear, y - ground(x, z)) };
   };

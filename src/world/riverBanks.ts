@@ -6,13 +6,14 @@
 import * as THREE from 'three';
 import { edgeGeometry, lift, type EdgeRun } from './brookEdge.ts';
 import { cutBankMaterial } from './kits/ground.ts';
+import { STEEP, steepBank } from './riverWater.ts';
 import type { Brook } from './brook.ts';
 
 type Height = (x: number, z: number) => number;
 
-/** Metres, but for `steep`: how far the ground stands over the water `rise` m up the bank where the strip begins to show and where all of it does; a step along; how
- * far along the bank its face is evened out, and its line; how far past the steep part it runs on; how long a stretch is drawn as one; and how far past the farm bridge it begins. */
-export const RIVER_BANKS = { rise: 0.6, steep: [0.24, 0.42], step: 0.5, even: 1, curve: 1.5, past: 1.5, tile: 40, bridge: 3 } as const;
+/** Metres: a step along; how far along the bank its face is evened out, and its line; how far past the steep part it runs on; how long a stretch is drawn as one;
+ * and how far past the farm bridge it begins. */
+export const RIVER_BANKS = { step: 0.5, even: 1, curve: 1.5, past: 1, tile: 40, bridge: 3 } as const;
 /** Its cross-section: metres out from its line, and how far up the picture (kits/ground.ts, `cut`) each is. The first two are under the water. */
 const ACROSS = [[-0.55, 0], [-0.2, 0.1], [0, 0.18], [0.18, 0.27], [0.42, 0.4], [0.72, 0.56], [1.05, 0.74], [1.5, 0.98]] as const;
 /** Which of them is the waterline. */
@@ -45,7 +46,7 @@ export function drawnShore(brook: Brook, surface: Height, x: number, side: numbe
   return r;
 }
 
-/** The strips, both banks, a run for each steep stretch: sections of [x, y, z, how steep the bank is, 0 to 1] from under the water to over the lip. `surface` is the ground as
+/** The strips, both banks, a run for each steep stretch: sections of [x, y, z, how wide the strip is there, up to 1] from under the water to over the lip. `surface` is the ground as
  * it is drawn and `levelAt` the water's. */
 export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number) => number): EdgeRun[] {
   const [B, river] = [RIVER_BANKS, brook.river];
@@ -59,7 +60,7 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
   for (const side of [-1, 1]) {
     const shore = xs.map((x) => drawnShore(brook, surface, x, side, levelAt(x)));
     const over = (x: number, r: number): number => surface(x, brook.zAt(x) + side * r) - levelAt(x);
-    const raw = xs.map((x, i) => ease(B.steep[0], B.steep[1], over(x, (shore[i] ?? 0) + B.rise)));
+    const raw = xs.map((x, i) => steepBank(over(x, (shore[i] ?? 0) + STEEP.rise)));
     const steep = evened(within(raw, Math.round(B.past / SAMPLE), Math.max), 4);
     // Where the bank is not steep the line goes back to its own shore, as a landing's does, or, where a gravel bar's would draw it out into the river, stays with the bank.
     const own = shore.map((r, i) => {
@@ -89,8 +90,8 @@ export function riverBankRuns(brook: Brook, surface: Height, levelAt: (x: number
       run.push(ACROSS.map(([full], k) => {
         const out = full * (wide[i] ?? 1);
         const zz = z + side * (at + out);
-        const y = k < BANK_LINE ? Math.min(level + out, surface(x, zz) + 0.3) : level + (k === BANK_LINE ? 0.012 : (faces[k - BANK_LINE]?.[i] ?? 0) + 0.02);
-        return [x, y, zz, shows];
+        const y = k < BANK_LINE ? Math.min(level + full, surface(x, zz) + 0.3) : level + (k === BANK_LINE ? 0.012 : (faces[k - BANK_LINE]?.[i] ?? 0) + 0.02);
+        return [x, y, zz, wide[i] ?? 1];
       }));
     }
     close();
@@ -110,13 +111,17 @@ export function buildRiverBanks(brook: Brook, surface: Height, levelAt: (x: numb
     tiles.set(tile, [...(tiles.get(tile) ?? []), run.slice(from, i + 1)]);
     from = i;
   }
-  /** How far up the picture a point is, the turf hanging lower in some places than others. */
-  const up = (x: number, side: number, k: number): number => {
+  /** How far up the picture a point is, the turf hanging lower in some places than others, and none of it where the strip has narrowed to a landing's mud. */
+  const up = (x: number, side: number, k: number, wide: number): number => {
     const v = ACROSS[k]?.[1] ?? 0;
-    return Math.min(0.985, v + 0.09 * ease(0.2, 0.7, v) * (Math.sin(x * 0.83 + side * 2) + 0.6 * Math.sin(x * 2.1 + side)));
+    return Math.min(0.985, v + 0.09 * ease(0.2, 0.7, v) * (Math.sin(x * 0.83 + side * 2) + 0.6 * Math.sin(x * 2.1 + side))) * (0.5 + 0.5 * ease(0.2, 0.8, wide));
   };
   for (const cut of tiles.values()) {
-    const geo = edgeGeometry(cut.map((run) => run.map((section) => section.map(([x = NaN, y = NaN, z = NaN]) => [x, y, z, 1]))), (x, z, k) => [x / PICTURE + (z > brook.zAt(x) ? 0.37 : 0), up(x, Math.sign(z - brook.zAt(x)), k)], (_, x) => 0.92 + 0.08 * Math.sin(x * 0.47) + 0.05 * Math.sin(x * 1.3));
+    const geo = edgeGeometry(cut, ([x = NaN, , z = NaN, wide = 1], k) => {
+      const side = z > brook.zAt(x) ? 1 : -1;
+      const tone = (0.92 + 0.08 * Math.sin(x * 0.47) + 0.05 * Math.sin(x * 1.3)) * (0.7 + 0.3 * wide);
+      return { uv: [x / PICTURE + side * 0.19, up(x, side, k, wide)], tone, shows: 1 };
+    });
     const mesh = new THREE.Mesh(geo, cutBankMaterial());
     mesh.name = 'cutBank';
     mesh.receiveShadow = true;

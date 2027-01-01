@@ -78,18 +78,18 @@ export function brookEdgeRuns(brook: Brook, heightAt: (x: number, z: number) => 
   return runs;
 }
 
-/** Runs as one geometry, lit smoothly along each: `uvAt` and `toneAt` (how dark it is) are for its point (x, z), the `k`th of its section up from the water. */
-export function edgeGeometry(runs: readonly EdgeRun[], uvAt: (x: number, z: number, k: number) => [number, number], toneAt: (k: number, x: number) => number): THREE.BufferGeometry {
+/** Runs as one geometry, lit smoothly along each: `look` is how a point, the `k`th of its section up from the water, is painted, how light it is and how much of it shows. */
+export function edgeGeometry(runs: readonly EdgeRun[], look: (point: readonly number[], k: number) => { uv: [number, number], tone: number, shows: number }): THREE.BufferGeometry {
   const [position, uv, colour, index]: number[][] = [[], [], [], []];
   for (const run of runs) {
     const first = position.length / 3;
     const wide = run[0]?.length ?? 0;
     const turned = (run[0]?.[1]?.[2] ?? 0) > (run[0]?.[0]?.[2] ?? 0); // up the south bank or the north, so its faces look up on both
-    run.forEach((section, i) => section.forEach(([x = NaN, y = NaN, z = NaN, shows = NaN], k) => {
-      position.push(x, y, z);
-      uv.push(...uvAt(x, z, k));
-      const dry = toneAt(k, x);
-      colour.push(dry, dry, dry, shows);
+    run.forEach((section, i) => section.forEach((point, k) => {
+      const { uv: at, tone, shows } = look(point, k);
+      position.push(...point.slice(0, 3));
+      uv.push(...at);
+      colour.push(tone, tone, tone, shows);
       if (!i || !k) return;
       const [a, b, c, d] = [first + (i - 1) * wide + k - 1, first + (i - 1) * wide + k, first + i * wide + k - 1, first + i * wide + k];
       index.push(...(turned ? [a, b, c, c, b, d] : [a, c, b, b, c, d]));
@@ -106,7 +106,7 @@ export function edgeGeometry(runs: readonly EdgeRun[], uvAt: (x: number, z: numb
 
 /** The strips as one mesh, a tile of its own for the draw distance to cut off. */
 export function buildBrookEdge(brook: Brook, heightAt: (x: number, z: number) => number, laneX: number): THREE.Group {
-  const geo = edgeGeometry(brookEdgeRuns(brook, heightAt, laneX), (x, z) => [x, z], (k) => 0.6 + 0.08 * k); // darkest at the water
+  const geo = edgeGeometry(brookEdgeRuns(brook, heightAt, laneX), ([x = NaN, , z = NaN, shows = NaN], k) => ({ uv: [x, z], tone: 0.6 + 0.08 * k, shows })); // darkest at the water
   const mesh = new THREE.Mesh(geo, wetEarthMaterial());
   mesh.receiveShadow = true;
   mesh.renderOrder = WATER_ORDER.onBed; // before the water, which it hides where it stands over it
