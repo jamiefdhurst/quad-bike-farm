@@ -128,7 +128,7 @@ function lidGeometry(): THREE.BufferGeometry {
   const ring = (y: number, hx: number, hz: number, r: number, recess = 0): Ring => ({ y, hx, hz, r, recess });
   return moulded([
     ring(0.012, 0.47, 0.296, 0.06), ring(-0.03, 0.484, 0.31, 0.065), ring(-0.035, 0.49, 0.316, 0.07, 0.004), ring(-0.024, 0.498, 0.32, 0.075, 0.032), ring(0.006, 0.498, 0.32, 0.075, 0.036),
-    ring(0.016, 0.496, 0.318, 0.075, 0.01), ring(0.024, 0.49, 0.312, 0.078), ring(0.034, 0.472, 0.296, 0.085), ring(0.046, 0.44, 0.266, 0.09), ring(0.062, 0.39, 0.225, 0.09), ring(0.082, 0.28, 0.155, 0.08), ring(0.094, 0.15, 0.08, 0.04), ring(0.097, 0.02, 0.012, 0.008), ring(0.0972, 0.0081, 0.0081, 0.008),
+    ring(0.016, 0.496, 0.318, 0.075, 0.01), ring(0.024, 0.49, 0.312, 0.078), ring(0.034, 0.472, 0.296, 0.085), ring(0.046, 0.44, 0.266, 0.09), ring(0.062, 0.39, 0.225, 0.09), ring(0.082, 0.28, 0.155, 0.08), ring(0.094, 0.15, 0.08, 0.04), ring(0.097, 0.02, 0.012, 0.008), ring(0.0972, 0.0081, 0.0081, 0.008), ring(0.0972, 0.0002, 0.0002, 0.0001), // shut in the middle
   ]);
 }
 
@@ -294,15 +294,15 @@ export function buildGritBin({ id = 'lane', ground = () => 0 }: GritBinSpec = {}
 
   // The hinge moulded along the back: knuckles turn about from the lid's and the body's, with moss in the groove over them.
   for (let i = 0; i < 7; i++) bin.plastic.push(tinted(new THREE.CylinderGeometry(0.015, 0.015, 0.112, 10).rotateZ(Math.PI / 2), 0.5, 0.33, 0.06).translate((i - 3) * 0.118, GRIT_BIN.rim - 0.004, -0.318));
-  for (let i = 0; i < 60; i++) {
-    const s = 0.004 + random() ** 1.6 * 0.016;
-    bin.sheet.push(tinted(pictured(new THREE.IcosahedronGeometry(1, 1), 'moss', 0.05), 0.8 + random() * 0.9).scale(s * 1.4, s * 0.6, s).translate((random() - 0.5) * 0.84, GRIT_BIN.rim + 0.007, -0.327 + random() * 0.012));
+  for (let i = 0; i < 110; i++) { // more at one end, running together
+    const s = 0.003 + random() ** 1.6 * 0.011;
+    bin.sheet.push(tinted(pictured(new THREE.IcosahedronGeometry(1, 1), 'moss', 0.05), 0.8 + random() * 0.9).scale(s * 1.4, s * 0.6, s).translate(random() ** 1.5 * 0.84 - 0.42, GRIT_BIN.rim + 0.005 + random() * 0.004, -0.33 + random() * 0.018));
   }
 
   // What is left in it, seen under the lid, and the shovel shut in it.
-  const heap = new THREE.PlaneGeometry(0.86, 0.52, 8, 6).rotateX(-Math.PI / 2);
+  const heap = new THREE.PlaneGeometry(0.92, 0.56, 10, 8).rotateX(-Math.PI / 2);
   const at = heap.getAttribute('position');
-  for (let i = 0; i < at.count; i++) at.setY(i, 0.5 - 0.05 * Math.hypot(at.getX(i) / 0.43, at.getZ(i) / 0.26) + random() * 0.012);
+  for (let i = 0; i < at.count; i++) at.setY(i, 0.514 - 0.016 * Math.hypot(at.getX(i) / 0.46, at.getZ(i) / 0.28) + random() * 0.008);
   heap.computeVertexNormals();
   bin.sheet.push(tinted(pictured(heap, 'grit'), 0.62));
   const shovel = [

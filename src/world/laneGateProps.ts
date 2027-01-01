@@ -106,12 +106,12 @@ function stick(a: THREE.Vector3, dir: THREE.Vector3, long: number, r: number): T
  */
 function wedgeStone(id: string, up: number): THREE.BufferGeometry {
   const random = streamFor(`laneGateWedge:${id}`);
-  const geo = rockGeometry(random, 3, 'slab').rotateY(random() < 0.5 ? 0 : Math.PI).center();
+  const geo = rockGeometry(random, 1, 'slab').rotateY(random() < 0.5 ? 0 : Math.PI).center().toNonIndexed(); // broken faces, not worn round
   geo.computeBoundingBox();
   const size = (geo.boundingBox ?? new THREE.Box3()).getSize(new THREE.Vector3());
   const sunk = up * (0.45 + random() * 0.2);
-  const long = 0.38 + random() * 0.12;
-  const deep = 0.26 + random() * 0.05;
+  const long = 0.48 + random() * 0.14;
+  const deep = 0.32 + random() * 0.06;
   geo.scale(long / size.x, (up + sunk) / size.y, deep / size.z).rotateY((random() - 0.5) * 0.3).rotateX((random() - 0.5) * 0.16).translate(0, (up - sunk) / 2, 0).computeVertexNormals();
   const at = geo.getAttribute('position');
   const colour = geo.getAttribute('color');

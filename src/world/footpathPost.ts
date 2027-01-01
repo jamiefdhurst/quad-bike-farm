@@ -237,7 +237,7 @@ export function buildFingerpost({ ground = () => 0 }: FootpathPostSpec = {}): TH
     const p = new THREE.Vector3(x, y, ARM.thick / 2 + 0.002).applyMatrix4(hung);
     return [p.x, p.y, p.z];
   };
-  const bolts = boltsMesh([bolt(0, 0.143), bolt(0, 0.047)], [0, 0, 1], paletteMaterial('rust', { colour: 0xffc9a8 }), { size: 0.024, kind: 'dome', washer: true, name: 'fingerpostBolts' });
+  const bolts = boltsMesh([bolt(0, 0.143), bolt(0, 0.047)], [0, 0, 1], paletteMaterial('rust', { colour: 0xb39a8c }), { size: 0.019, kind: 'dome', washer: true, name: 'fingerpostBolts' });
   // The old disc nailed under it.
   print.push(tinted(pictured(new THREE.CircleGeometry(0.036, 22), DISC.x - DISC.r, DISC.y - DISC.r, 2 * DISC.r, 2 * DISC.r).rotateZ(0.2).translate(0.004, 1.58, half + 0.004), 1));
   wood.push(tinted(new THREE.CylinderGeometry(0.036, 0.036, 0.004, 22, 1, true).rotateX(Math.PI / 2).translate(0.004, 1.58, half + 0.002), 0.4, 0.2, 0.1));

@@ -182,14 +182,14 @@ const BEFORE = {
   // were and as wide; only the height of the ten gateposts and of the twelve lengths of hedge beside them went with the ground. No chance drawn is another's.
   // #1756, #1759 and #1753 stood give-way signs and their warnings at its two ends in place of the national limit discs, and built its drains and the fingerpost again: re-recorded, and with
   // the two discs' posts put back for those four every collider is main's (`withMainsEnds`, in the test of its signs below). No chance drawn is another's.
-  buildBackLaneProps: { colliders: 927, colliderHash: '22a2c5a8', drawnHash: '1cb75deb' },
+  buildBackLaneProps: { colliders: 927, colliderHash: '22a2c5a8', drawnHash: 'd6ebfedf' },
   // #1422, as buildBackLaneProps', and #1529's national limit discs the same way; #1530 took out the one across from the village street: put back, all is main's (the test below).
   // #1532 stood its direction signs at the village's turning, six posts, and a flag where the fingerpost was: with them out and it back, all is main's (the test below).
   // #1534 took out the national limit disc across from the lane's north junction: re-recorded, and with it put back all is main's (`withNorthDisc`, in the tests below).
   // #1548 rebuilt the bus bay's flag from the street furniture kit and turned it to the traffic: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026),
   // and with main's flag put back everything drawn is main's (`withMainsFlag`, in the tests below).
   // #1757 built the grit bin again: drawn re-recorded here and in the three tests below that count all this builder draws, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'ff1386b0' },
+  buildARoadProps: { colliders: 375, colliderHash: 'b0bf522a', drawnHash: '31da2b48' },
   // #1472 stood the standard warning triangle at the Moor's grids: drawn re-recorded, colliders and colliderHash exactly main's (Jamie, 24 December 2026,
   // "OK sure": a pinned drawn hash may be re-recorded when the issue rebuilds that builder's pieces, its colliders and colliderHash exactly the same).
   // #1492 latched the bridle gates and hung them on hooks: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
@@ -209,7 +209,7 @@ const BEFORE = {
   // every other mesh hashes as main's.
   // #1520 hung a second field gate, where the lane's houses had been: re-recorded for its three colliders, and with them taken out every collider is main's (the test below).
   // #1757 built the grit bin again: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule, 24 December 2026).
-  buildLaneFittings: { colliders: 20, colliderHash: '838812d1', drawnHash: '5a847fcd' },
+  buildLaneFittings: { colliders: 20, colliderHash: '838812d1', drawnHash: '3a30f8d6' },
   // #2238 ran the filling station pump's hoses through the cable kit's hose, the same points: drawn re-recorded, colliders and colliderHash
   // exactly main's (Jamie's rule above, 24 December 2026).
   // #1510 rebuilt the small farm's barn round its openings: drawn re-recorded, colliders and colliderHash exactly main's (Jamie's rule above), and with the
@@ -452,7 +452,7 @@ describe("the A-road's direction signs (#1532)", () => {
   beforeAll(() => vi.stubGlobal('document', { createElement: () => fakeCanvas() }));
 
   it("are all the A-road changed: taken out, with the fingerpost put back, every collider and everything drawn is main's", () => {
-    expect(built('buildARoadProps', withFingerpost)).toEqual({ colliders: 370, colliderHash: '30153484', drawnHash: '56537a05' });
+    expect(built('buildARoadProps', withFingerpost)).toEqual({ colliders: 370, colliderHash: '30153484', drawnHash: 'b2fefb7d' });
   });
 });
 
@@ -484,7 +484,7 @@ describe('the speed limit and village signs where British roads have them (#1530
       const post = mine.find((f) => f.kind === 'placeFlag'); // the last with a collider, where the fingerpost was (#1532)
       boxes.splice(boxes.findIndex((b) => b[0] === post.x && b[2] === post.z) + 1, 0, [x, y + 1.1, z, 0.07, 1.1, 0.07, 0]);
     });
-    expect(now).toEqual({ colliders: 371, colliderHash: '0c9dcf25', drawnHash: 'c86d05b0' });
+    expect(now).toEqual({ colliders: 371, colliderHash: '0c9dcf25', drawnHash: '70d7a598' });
   });
 });
 
@@ -588,7 +588,7 @@ describe("the small farm's yard things (#1514)", () => {
 // #1744, #1751, #1745 and #1752 moved its hedge and signs round the passing places: re-recorded the same way.
 // #1749, #1748 and #1747 graded, closed and rebuilt its gateways: re-recorded the same way.
 // #1756, #1759 and #1753 changed its end signs, its drains and its fingerpost: re-recorded the same way.
-const WITH_STILE = { colliders: 928, colliderHash: 'd20cf2b1', drawnHash: '9672c930' };
+const WITH_STILE = { colliders: 928, colliderHash: 'd20cf2b1', drawnHash: '2cedd77c' };
 /** That stile's one fixed box as main made it on the farm's ground: x, y, z, its half sizes and its turn. */
 const MAIN_STILE_BOX = [-522.02458, 34.84812, 425.79887, 0.62, 0.84769, 0.45, -1.86083];
 
@@ -789,6 +789,6 @@ describe('the bus stops (#1548)', () => {
     expect([now.colliders, now.colliderHash, chance()]).toEqual([901, 'ba3bd1e8', 0.5856729686126793]);
   });
   it("are all the A-road changed: with main's flag back at its bus bay every collider and everything drawn is main's", () => {
-    expect(built('buildARoadProps', withMainsFlag)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'd2d2fea3' });
+    expect(built('buildARoadProps', withMainsFlag)).toEqual({ colliders: 375, colliderHash: 'b0bf522a', drawnHash: 'dd2c449b' });
   });
 });
