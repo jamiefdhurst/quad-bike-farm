@@ -196,10 +196,10 @@ export function junctionMouths(net: Pick<FittingNet, 'roads'>, a: Pick<FittingRo
   });
 }
 
-/** The cat's eyes down the A-road's middle: [{ x, z, yaw }] every `every` m, none within `half` of a junction's mouth (`breaks`). */
+/** The cat's eyes down the A-road's middle: [{ x, z, yaw }] every `every` m, a metre short of it so each is in the gap between two dashes (every other one was hard against a dash's end, as a stray mark), none within `half` of a junction's mouth (`breaks`). */
 export function catsEyes(a: Pick<FittingRoad, 'length' | 'samples'>, every: number, breaks: RoadGap[] = []): Array<XZ & { yaw: number }> {
   const out: Array<XZ & { yaw: number }> = [];
-  for (let s = every; s < a.length - 1; s += every) {
+  for (let s = every - 1; s < a.length - 1; s += every) {
     if (breaks.some((b) => Math.abs(s - b.s) < b.half)) continue;
     const p = pointAt(a, s);
     out.push({ x: p.x, z: p.z, yaw: Math.atan2(p.tx, p.tz) });

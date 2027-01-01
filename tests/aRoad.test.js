@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LAYOUT } from '../src/world/layout.ts';
 import { fromPlan, A_ROAD_PLAN, LANE_PLAN, BACK_LANE_PLAN, STREET_STUB_PLAN } from '../src/world/layout.ts';
-import { roadNetwork } from '../src/world/roads.ts';
+import { dashes, roadNetwork } from '../src/world/roads.ts';
 import { neighbourLandShape, hedgeStretches } from '../src/world/neighbourLand.ts';
 import { junctionSites, junctionFittings, junctionBreaks, catsEyes, layByOf, bendBins } from '../src/world/aRoadFittings.ts';
 import { laneHedgeRuns, sidePoint, hedgeOffset } from '../src/world/laneHedges.ts';
@@ -114,6 +114,12 @@ describe('the junctions\' furniture', () => {
     const eyes = catsEyes(aRoad, aRoad.eyes ?? 18, breaks);
     expect(eyes.length).toBeGreaterThan(50);
     for (const e of eyes) expect(Math.min(...aRoad.samples.map((p) => dist(p, e)))).toBeLessThan(0.6);
+    // Each in the gap between two dashes (#1675): every other one was hard against the end of a dash, and looked like a stray mark across it.
+    const marks = dashes({ on: aRoad.dash[0], off: aRoad.dash[1], to: aRoad.length });
+    for (const e of eyes) {
+      const s = aRoad.samples.reduce((best, p) => (dist(p, e) < dist(best, e) ? p : best)).s;
+      expect(Math.min(...marks.map((m) => Math.abs(s - m.s) - m.len / 2)), `the eye at ${s}`).toBeGreaterThan(0.4);
+    }
     for (const b of breaks) for (const e of eyes) expect(Math.abs(aRoad.samples.reduce((best, p) => (dist(p, e) < dist(best, e) ? p : best)).s - b.s)).toBeGreaterThan(b.half - 1);
   });
 
